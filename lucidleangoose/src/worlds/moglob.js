@@ -15,6 +15,9 @@ import { withCompact } from './moglob-compact.js'
 import { createTerrain, localToGeodetic } from '../engine/terrain.js'
 import { DEM_CREDIT, WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
 import { sharedGovernor } from '../engine/governor.js'
+import { Matrix4, Vector3 } from 'three'
+import { parseGreens, placeTrees } from './moglob-greens.js'
+import { createTreeLayer, treeOptions } from './moglob-trees.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -44,6 +47,7 @@ export function moglobOptions(hash = globalThis.location?.hash ?? '', gov = shar
     terrainSSE: Number(q.get('tsse')) || 3 * f,
     site: q.get('site') ? q.get('site').split(',').map(Number) : null,
     compact: q.get('compact') !== '0',
+    trees: treeOptions(hash, lite || /quest|phone/.test(gov?.tier ?? '')),
   }
 }
 
@@ -118,7 +122,8 @@ export async function moglob(world, sun) {
   const frame = localFrame(DOCKLANDS)
   // Terrain: Moglob's world-base heights (Copernicus GLO-90) and the EGM96
   // geoid, the inputs the cells took their ground from. docs/terrain-20261214.md
-  let terrain = null
+  let terrain = null,
+    trees = null
   if (options.dem) {
     try {
       const [{ manifest, readTile }, geoidBytes] = await Promise.all([
@@ -132,7 +137,10 @@ export async function moglob(world, sun) {
         maxSSE: options.terrainSSE,
         governor,
         hole: LONDON_HOLE,
-        onChange: () => world.revision++,
+        onChange: () => {
+          world.revision++
+          trees?.groundChanged()
+        },
       })
     } catch (error) {
       console.warn('Moglob terrain unavailable; flat ground', error)
@@ -171,6 +179,30 @@ export async function moglob(world, sun) {
   world.add('moglobCells', cells)
   world.moglob = { streamer, options, frame, terrain, governor }
   world.cleanup(() => streamer.dispose())
+
+  // Evocative nature: illustrative SDF trees in OSM parks, woods and scrub,
+  // on the terrain. ?trees=0 turns them off. docs/sdf-nature-20261214.md
+  if (options.trees.on) {
+    try {
+      const doc = await fetch(base + 'moglob/greens.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('greens ' + r.status))))
+      trees = createTreeLayer({
+        trees: placeTrees(parseGreens(doc)),
+        groundAt: (x, z) => groundAt(x, z),
+        budget: world.moglob.budget,
+        governor: world.moglob.governor,
+        options: options.trees,
+      })
+      const forest = new Group()
+      forest.scale.setScalar(SCALE)
+      forest.add(trees.root)
+      world.add('moglobTrees', forest)
+      world.moglob.trees = trees
+      world.cleanup(() => trees.dispose())
+    } catch (error) {
+      console.warn('Moglob trees unavailable', error)
+      trees = null
+    }
+  }
 
   // Roads near the site, from the repository of their level-8 cell.
   const site = options.site ? { lon: options.site[0], lat: options.site[1] } : SITE
@@ -218,10 +250,14 @@ export async function moglob(world, sun) {
       'Moglob cells and roads: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL 1.0); ' +
         'heights GHS-BUILT-H © European Union, JRC (CC BY 4.0). Docklands model: © OpenStreetMap contributors (ODbL 1.0); ' +
         'aerial 2007–08 © Environment Agency (OGL v3.0).' +
+        (trees ? ' Trees: illustrative forms in OSM parks and woods, © OpenStreetMap contributors (ODbL 1.0).' : '') +
         (terrain ? ' ' + DEM_CREDIT : ''),
     ),
   )
 
+  const treeVP = new Matrix4(),
+    treeDir = new Vector3(),
+    metres = new Matrix4().makeScale(SCALE, SCALE, SCALE)
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
     update(camera) {
@@ -231,6 +267,12 @@ export async function moglob(world, sun) {
       const p = camera.position
       streamer.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
       terrain?.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
+      if (trees) {
+        // Clip from layer metres: the camera's view-projection times the 0.1 root.
+        camera.updateMatrixWorld?.()
+        treeVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(metres)
+        trees.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], treeVP, camera.getWorldDirection(treeDir))
+      }
     },
     reset() {},
   }
