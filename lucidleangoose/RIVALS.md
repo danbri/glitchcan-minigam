@@ -1,25 +1,25 @@
 # Rivals
 
-[Watch the foreleg hold](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=wild&grab) with both coats visible. Try 0.5× speed to see Silver pull against Red’s jaw, roll and skid. [Give the lighter fox the initiative](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=silver&view=red&grab) to see the hold fail.
+[Watch the foreleg hold](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=wild&grab) with both coats visible. Try 0.5× speed to see Silver pull against Red’s jaw, roll and skid. [Give the lighter fox the initiative](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=silver&view=red&grab) to see the hold fail.
 
 * **Grapple** asks the selected fox to try a foreleg hold on contact. Select the fox under **Anatomy**. During a committed move the next cue waits for separation. A cue requests an attempt. The opponent can resist or break free.
-* **Spar** cues a conventional challenge. In [the clearing](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring) the first encounter starts with a shoulder charge. Autonomous play includes both types of challenge, feints and sidesteps. The camera pulls back for a long slide. Manual orbit takes over until you reset the view.
+* **Spar** cues a conventional challenge. In [the clearing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring) the first encounter starts with a shoulder charge. Autonomous play includes both types of challenge, feints and sidesteps. The camera pulls back for a long slide. Manual orbit takes over until you reset the view.
 * **Sound** starts with a tap on the speaker. Tap it and then **Grapple** to hear the next hold. The short yelps and sustained cry are excerpts of [Rabe19’s woodland recording](https://commons.wikimedia.org/wiki/File:Rufe_nachts_im_Wald.ogg). The timing and distress interpretation are artistic choices. A slower body impact, a rasp, breathing, paw strikes and disturbed soil use generated sounds. See the [clip times and reuse terms](public/wildlife/audio/README.md).
 
 ## What happens during a hold
 
 Red tries to take Silver’s foreleg. A bite requires contact and suitable distance and height. The [grip solver](src/worlds/spar-grapple.js) applies equal and opposite horizontal forces. The holder pushes against the ground and drives a turn. The other fox brakes against the soil. Fatigue, mass, strength and purchase affect the result. A shared point guides the jaw and the wrist of the raised foreleg. When the hold ends, both bodies keep their velocities. A successful throw can add a short lift scaled by the work of the turn. Gravity, ground friction and the animal’s recovery then determine how far it slides.
 
-With [12 kg Red against 3 kg Silver](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=red&grab), the first turn covers about 180°. Silver leaves at 3.16 m/s horizontally, rises about 13 cm and travels about 1.88 m in the first 0.66 s including flight and sliding. [Reverse the roles](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=silver&grab) for a comparable throw. These deliberately extreme presets also remove the lighter fox’s coat. The 9.5 kg versus 4.2 kg preset keeps both coats. At separation, [loose tufts](src/worlds/spar-debris.js) inherit each coat’s pigment and velocity. Air drag slows them. Ground contact kicks up moss and dirt that bounce and settle.
+With [12 kg Red against 3 kg Silver](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=red&grab), the first turn covers about 180°. Silver leaves at 3.16 m/s horizontally, rises about 13 cm and travels about 1.88 m in the first 0.66 s including flight and sliding. [Reverse the roles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=silver&grab) for a comparable throw. These deliberately extreme presets also remove the lighter fox’s coat. The 9.5 kg versus 4.2 kg preset keeps both coats. At separation, [loose tufts](src/worlds/spar-debris.js) inherit each coat’s pigment and velocity. Air drag slows them. Ground contact kicks up moss and dirt that bounce and settle.
 
 ## Compare the same collision in both directions
 
 | Preset in Anatomy | Red | Silver |
 | --- | --- | --- |
-| [Red 9.5 vs 4.2 kg](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=wild) | Strength 1.47, full coat | Strength 0.81, full coat |
-| [Red 12 vs 3 kg](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=red) | All four sliders at maximum | All four at minimum |
-| [Silver 12 vs 3 kg](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=silver) | All four at minimum | All four at maximum |
-| [Default pair](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?match=stock) | 6 kg | 7.8 kg |
+| [Red 9.5 vs 4.2 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=wild) | Strength 1.47, full coat | Strength 0.81, full coat |
+| [Red 12 vs 3 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=red) | All four sliders at maximum | All four at minimum |
+| [Silver 12 vs 3 kg](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=silver) | All four at minimum | All four at maximum |
+| [Default pair](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?match=stock) | 6 kg | 7.8 kg |
 
 Selecting a matchup restarts the encounter and changes those four parameters on both animals. It keeps other edits such as pigments and field structure. A matchup link also applies its preset when opened. The presets deliberately vary multiple factors. Change an individual slider to isolate one of them.
 
@@ -27,7 +27,7 @@ In the Red 12 vs 3 kg preset the first impact transfers about 7.5 N·s over the 
 
 ## Try a controlled change
 
-Open [Anatomy](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?body). Choose **Red fox** or **Silver fox**. Drag a number vertically, drag its slider or tap the number to type. Change one setting at a time. The two models keep separate edits while the page stays open. Undo operates on the current selection. Save a copy in Live edit or Nodes before reloading.
+Open [Anatomy](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?body). Choose **Red fox** or **Silver fox**. Drag a number vertically, drag its slider or tap the number to type. Change one setting at a time. The two models keep separate edits while the page stays open. Undo operates on the current selection. Save a copy in Live edit or Nodes before reloading.
 
 | Control | Red | Silver | What changes |
 | --- | ---: | ---: | --- |
@@ -42,7 +42,7 @@ In a repeatable first approach with Silver at its defaults, increasing Red’s m
 
 ## Inspect the body
 
-* [Red in Live edit](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?sexpr) and [Silver in Live edit](https://lucid-goose.danbri.chatgpt.site/?v=20#sparring?view=silver&sexpr) open the editable S-expressions. Jump to **Parameters → mass**, then look up **Mantle**, **Foreleg**, **Hindleg**, **Collar**, **Jaw** or **Brush**. The Map and Graph show the same field definitions.
+* [Red in Live edit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?sexpr) and [Silver in Live edit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=20#sparring?view=silver&sexpr) open the editable S-expressions. Jump to **Parameters → mass**, then look up **Mantle**, **Foreleg**, **Hindleg**, **Collar**, **Jaw** or **Brush**. The Map and Graph show the same field definitions.
 * The stock [Red](public/wildlife/red-fox.sexpr) and [Silver](public/wildlife/silver-fox.sexpr) files are generated with `node scripts/spar-export.mjs`. Import a saved field to restore that fox. The scene identifies the fox by `sparringActor`. Loading a body does not restore the clock or a past contact.
 * [Live edit](LIVE-EDIT.md) and WebMCP address models `sparring` and `sparringSilver`. The XPath for the selected fox’s mass is `/scene/params/mass/value`. Changing actors through Anatomy keeps the current bout running.
 * In [Agent controls](AGENTS-CONTROL.md), `redFox` and `silverFox` accept cues `spar` and `grapple`. The browser keeps integrating motion between commands. Settings → Agent controls shows the current readings.

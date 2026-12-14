@@ -2,7 +2,7 @@
 
 ## Observation (owner, 2026-12-14)
 
-Tested https://lucid-goose.danbri.chatgpt.site/ in a Meta Quest 3. The owner said that progress on the unification
+Tested the version 28 app on its earlier host (now at https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/) in a Meta Quest 3. The owner said that progress on the unification
 of the graphics experiments is good, but also reported:
 1. jank,
 2. occasional juddering of the platform,

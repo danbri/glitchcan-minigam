@@ -1,6 +1,6 @@
 # Drift City in Lucid Goose
 
-Open [Drift City](https://lucid-goose.danbri.chatgpt.site/?v=28#expedition). **Play with sound** unlocks spatial audio and launches the opening descent. **Play quietly** follows the same route. **Free flight** takes you straight to the skyline. Use the top-left menu for travel, the map, stories, guided flights, weather, city simulation and controls. **Scenes** returns to the world picker. The number at the top is the rate of submitted scene frames, which can differ from the display refresh rate.
+Open [Drift City](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=28#expedition). **Play with sound** unlocks spatial audio and launches the opening descent. **Play quietly** follows the same route. **Free flight** takes you straight to the skyline. Use the top-left menu for travel, the map, stories, guided flights, weather, city simulation and controls. **Scenes** returns to the world picker. The number at the top is the rate of submitted scene frames, which can differ from the display refresh rate.
 
 | Try | Route |
 | --- | --- |
@@ -33,7 +33,7 @@ The starting point was the [Drift City source](https://github.com/danbri/glitchc
 - `src/expedition/` contains the city generator, terrain, navigation, spatial mixer, simulation, four room fields, physics, HUD, story, map and WebGPU passes. The 24 travel destinations include 13 sites on Titan and 11 views in space.
 - `scripts/expedition.mjs` assembles these files as one lazy ES module with a new scope per visit. `src/expedition.js` mounts its controls in a shadow root. Player supplies the WebGPU device, frame callbacks and XR render targets. Leaving the world removes the controls, stops audio, timers and input, saves the story and releases its graphics resources.
 - `public/titan/story/` contains the editable FINK sources and their compiled Ink JSON. Run `node scripts/titan-media.mjs` after changing stories or cast configuration. This builds the known local stories without running user-provided JavaScript. Credits are in `public/titan/CREDITS.md`.
-- The [graphic novel](https://lucid-goose.danbri.chatgpt.site/titan/novel/cellar.html), [cast](https://lucid-goose.danbri.chatgpt.site/titan/feed/index.html) and [field guide](https://lucid-goose.danbri.chatgpt.site/titan/bible/index.html) are companion pages. The novel has a separate save. The single HTML viewer embeds both main stories, portraits and audio, and links to the hosted companion pages.
+- The [graphic novel](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/titan/novel/cellar.html), [cast](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/titan/feed/index.html) and [field guide](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/titan/bible/index.html) are companion pages. The novel has a separate save. The single HTML viewer embeds both main stories, portraits and audio, and links to the hosted companion pages.
 
 ## Graphics and VR
 

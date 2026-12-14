@@ -1,6 +1,6 @@
 # Lean 4 and the renderer
 
-The [source package](./lucid-goose.zip) includes the Lake project in `lean/`. Three small generated JavaScript modules ship in the app. They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
+The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes the Lake project in `lean/`. Three small generated JavaScript modules ship in the app. They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
 
 ## Reproduce the build
 

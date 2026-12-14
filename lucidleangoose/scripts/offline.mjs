@@ -76,7 +76,7 @@ const importMap = '<script type="importmap">' + JSON.stringify({ imports }) + '<
 // Keep the original filename for headSpeaker and envelope lookup. Only the
 // audio element needs an embedded URL. Optional reading opens the hosted copy.
 function expedition(source) {
-  const site = 'https://lucid-goose.danbri.chatgpt.site/titan/'
+  const site = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/titan/'
   const city = source
     .replace(/a\.src\s*=\s*(GUIDE_AUDIO[^;]+);/, 'a.src = window.meridianResource($1);')
     .replace(/S\.el\.src\s*=\s*it\.url;/, 'S.el.src = window.meridianResource(it.url);')

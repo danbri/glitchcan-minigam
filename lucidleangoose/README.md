@@ -12,7 +12,7 @@ All 78 [Drift City](TITAN.md) addresses are available to scripts and WebMCP. **T
 
 ## Quest
 
-In Drift City, **VR** opens a screen with A and B for the next and previous stops. The sticks steer. Use the flat view for story panels. In other scenes, select **VR** beside playback in a headset browser. In a Rookstorm duel the button sits with Cast and Ward. Quest starts with a stationary screen for general scenes and a first-person stereo view for duels. Pick **Settings → VR start view** to override this, or open [Squibb on screen](https://lucid-goose.danbri.chatgpt.site/?v=26&screen=1#dragon) or [Squibb in stereo](https://lucid-goose.danbri.chatgpt.site/?v=26&screen=0#dragon) and tap VR. A session requires HTTPS and headset permission.
+In Drift City, **VR** opens a screen with A and B for the next and previous stops. The sticks steer. Use the flat view for story panels. In other scenes, select **VR** beside playback in a headset browser. In a Rookstorm duel the button sits with Cast and Ward. Quest starts with a stationary screen for general scenes and a first-person stereo view for duels. Pick **Settings → VR start view** to override this, or open [Squibb on screen](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26&screen=1#dragon) or [Squibb in stereo](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26&screen=0#dragon) and tap VR. A session requires HTTPS and headset permission.
 
 - **X** opens the scene list. Move the left stick to select a world, a Docklands variant, a duel or a Lucid example. Hold to scroll. Press **A** to visit. **X** or **B** dismisses the list. The list pauses the action and cancels held casts. Visiting another scene restarts that scene. Captured towers persist.
 - **Y** switches between a stationary screen and stereo within the same session. Click the right stick to recenter. Use the system menu to exit VR.
@@ -25,9 +25,9 @@ The bounded SDF renderer defaults to a portable WebGPU raymarcher on Quest and A
 
 ## Run the viewer
 
-For the standalone viewer, open the [standalone HTML download](https://lucid-goose.danbri.chatgpt.site/Lucid-Goose.html) in a WebGPU browser. This single file embeds the twelve worlds, the complete Lucid gallery, fonts and demo assets. Some managed browsers block local HTML. In that case, use the static server below. Recreate the standalone copy from the project directory with `npm run build && node scripts/offline.mjs`.
+For the standalone viewer, open the [standalone HTML download](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/Lucid-Goose.html) in a WebGPU browser. This single file embeds the twelve worlds, the complete Lucid gallery, fonts and demo assets. Some managed browsers block local HTML. In that case, use the static server below. Recreate the standalone copy from the project directory with `npm run build && node scripts/offline.mjs`.
 
-Use Node 24 and npm. The [source ZIP](https://lucid-goose.danbri.chatgpt.site/lucid-goose.zip) includes source, documentation, assets and tests. The production build creates `dist/`. All twelve worlds use local assets. For development run
+Use Node 24 and npm. The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes source, documentation, assets and tests. The production build creates `dist/`. All twelve worlds use local assets. For development run
 
 ```sh
 npm ci

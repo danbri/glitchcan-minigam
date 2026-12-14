@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "Q503477",
+      "geometry": { "type": "Point", "coordinates": [-0.019498, 51.5049022] },
+      "properties": { "title": "One Canada Square", "detail": "235 m · 50 floors · 1991", "anchorM": 240 }
+    },
+    {
+      "type": "Feature",
+      "id": "Q16258428",
+      "geometry": { "type": "Point", "coordinates": [-0.0254719, 51.5027781] },
+      "properties": { "title": "Landmark Pinnacle", "detail": "75 floors · Isle of Dogs", "anchorM": 238 }
+    },
+    {
+      "type": "Feature",
+      "id": "Q5031202",
+      "geometry": { "type": "Point", "coordinates": [-0.0286915, 51.5052001] },
+      "properties": { "title": "Canary Wharf Pier", "detail": "River Thames · Westferry Circus", "anchorM": 7 }
+    }
+  ]
+}

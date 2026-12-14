@@ -8,7 +8,7 @@ The [674 m circuit](./src/worlds/patrol-route.js) follows mapped streets and cro
 
 ## Night from Greenland Pier
 
-[View Canary Wharf from Greenland Pier](https://lucid-goose.danbri.chatgpt.site/#london?view=pier&night&clear). Tap once to restore the controls. From the regular Docklands skyline, **Night** moves the camera to the pier. **Day** keeps your viewpoint. Cycle through **Skyline**, **Aerial**, **River** and **Pier** or use `#london?view=aerial&night` to go straight to the aerial view. The eye icon hides the controls.
+[View Canary Wharf from Greenland Pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=pier&night&clear). Tap once to restore the controls. From the regular Docklands skyline, **Night** moves the camera to the pier. **Day** keeps your viewpoint. Cycle through **Skyline**, **Aerial**, **River** and **Pier** or use `#london?view=aerial&night` to go straight to the aerial view. The eye icon hides the controls.
 
 An anonymous CC0 photograph taken from Greenland (Surrey Quays) Pier informed the camera, colours, crown lighting, two cranes and navigation marker. The [pier view](src/worlds/greenland-pier.js) uses an estimated eye height of 4 m and a 17.37° vertical field of view at the original 4:3 aspect ratio. The position is adjusted to sit on the water side of the simplified shore. The 3D buildings and individual lit rooms continue around the corners as you orbit. Geometry for the temporary works is an estimate. Lighting, weather, aircraft and boats are simulated.
 

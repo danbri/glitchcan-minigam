@@ -6,20 +6,20 @@ This is a reading of [Drift City](https://danbri.github.io/glitchcan-minigam/dri
 
 ## Play the game
 
-Open [Drift City](https://lucid-goose.danbri.chatgpt.site/?v=28#expedition) for the planetary flight and story engine. See [Titan integration](TITAN.md) for quality modes, controls and the scripting API. The district below is the smaller editable Harbour scene.
+Open [Drift City](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=28#expedition) for the planetary flight and story engine. See [Titan integration](TITAN.md) for quality modes, controls and the scripting API. The district below is the smaller editable Harbour scene.
 
 ## Test the harbour in Lucid Goose
 
-1. Open [Drift Harbour](https://lucid-goose.danbri.chatgpt.site/?v=19#drift?edit) on a WebGPU browser. The initial tower is `drift/130/-141`. Change its height from approximately 39.8 m to 62 m. Tap another height-editable building to select it. Drag the number vertically or use the slider.
+1. Open [Drift Harbour](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=19#drift?edit) on a WebGPU browser. The initial tower is `drift/130/-141`. Change its height from approximately 39.8 m to 62 m. Tap another height-editable building to select it. Drag the number vertically or use the slider.
 2. **Fly to refinery** travels about 1.9 km to the twin stacks in nine simulation seconds. **Fly to port** returns to the same district. The rolling 32 × 32 window has replaced every lot in between. The edit should still be there. Use the circular arrow beside the height to restore the selected building. Overrides are local to this browser and origin. Blocked storage limits them to the live scene.
-3. Open [Trace view](https://lucid-goose.danbri.chatgpt.site/?v=19#drift?trace). Teal marks a marched building surface, amber a simplified box, grey the analytically intersected quay. The selected lot is lighter. The overlay colours the main district pass. The shuttles, sky, water and reflections retain their usual rendering. Zoom out to see more of the distant boxes. **Done** closes the editor and hides the overlay.
+3. Open [Trace view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=19#drift?trace). Teal marks a marched building surface, amber a simplified box, grey the analytically intersected quay. The selected lot is lighter. The overlay colours the main district pass. The shuttles, sky, water and reflections retain their usual rendering. Zoom out to see more of the distant boxes. **Done** closes the editor and hides the overlay.
 4. Watch a shuttle pass behind the tower. In Layers, toggle **Shuttles** for its Lucid field body, **Flight surfaces** for its mesh wings, or **Engine trails** for the Gaussian exhaust. Try a tower height of 8 m and look again.
 
 ### How much was carried over?
 
 The first milestone preserves Drift’s east/up/south coordinate convention, generator for this corridor, grid traversal and building functions for the harbour arm. The landing pads have larger bounds so the light masts fit. This port uses its own lighting, materials, fog, quays, camera, picking and two demonstration shuttles. It omits Drift’s full terrain, omnidirectional planetary flight, story and distant 9 km pass. A nine-second guided flight links the two viewpoints. At each stop you can orbit and zoom.
 
-The [source download](https://lucid-goose.danbri.chatgpt.site/lucid-goose.zip) contains the following files under `lucid-goose/`.
+The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) contains the following files.
 
 | File | Responsibility |
 | --- | --- |

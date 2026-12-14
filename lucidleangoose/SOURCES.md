@@ -10,3 +10,20 @@
 - `docs/lean-build-check-20261214.md`: the Lean build and axiom check in the Claude Code VM.
 
 Added 2026-12-14.
+
+## Hosting (since 2026-12-14)
+
+The app was hosted at lucid-goose.danbri.chatgpt.site. It is now served from GitHub Pages:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/ (for example
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=pier&night&clear).
+
+`app/` is the committed Vite build, because the Pages workflow does not build. `vite.config.js` uses `base: './'`,
+so the build works under this path. Rebuild after a source change, from `lucidleangoose/`:
+
+```sh
+npm ci && npm run build && rm -rf app && cp -a dist app && node scripts/offline.mjs app/Lucid-Goose.html
+```
+
+`app/Lucid-Goose.html` is the single-file offline viewer (22 MB). No file in the repository refers to chatgpt.site.
+The source folder replaces the earlier `lucid-goose.zip` download:
+https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose

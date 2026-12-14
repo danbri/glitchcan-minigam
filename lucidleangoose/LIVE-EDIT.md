@@ -1,12 +1,12 @@
 # Live model editing
 
-[Open Squibb in Live edit](https://lucid-goose.danbri.chatgpt.site/#dragon?live) or choose **Settings → Live edit**. Under **Slots**, search for `hornLength`, change **Horn Length** from `1` to `1.2` and tap the check mark. Both great horns grow because they share one parameter. Use **Undo** or **Redo** to compare the silhouettes.
+[Open Squibb in Live edit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#dragon?live) or choose **Settings → Live edit**. Under **Slots**, search for `hornLength`, change **Horn Length** from `1` to `1.2` and tap the check mark. Both great horns grow because they share one parameter. Use **Undo** or **Redo** to compare the silhouettes.
 
 The panel, JavaScript API and WebMCP tools share the active model in **one browser tab**. To keep an edit, download the **S-expression** before switching models or reloading. Restore a `.sexpr` file via **Scene layers → Open local file**. Sharing the site URL opens a separate session. Edits stay local to the session and leave the published site unchanged.
 
 ## Drag numbers in the model
 
-[Open the gull’s S-expression](https://lucid-goose.danbri.chatgpt.site/#gull?sexpr). Choose **Jump to… → Parameters → wingSpan**. Touch the amber number after `:value` and drag up to increase or down to decrease. Keep going outside the field. The floating readout tracks the candidate value and the gull previews it. Release to save a single edit, or press Escape on a keyboard to cancel. Tap a number to select its exact XPath under **Slots**, where you can type a value and tap the check mark.
+[Open the gull’s S-expression](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#gull?sexpr). Choose **Jump to… → Parameters → wingSpan**. Touch the amber number after `:value` and drag up to increase or down to decrease. Keep going outside the field. The floating readout tracks the candidate value and the gull previews it. Release to save a single edit, or press Escape on a keyboard to cancel. Tap a number to select its exact XPath under **Slots**, where you can type a value and tap the check mark.
 
 Use **Jump to…** for sections, parameters, definitions, channels and individual instances. Underlined references lead back to their definitions. The Back arrow beside the menu restores your reading position. Search highlights a match without changing the exported source. To scroll, start on a space or a word. Format versions are fixed. A live animation or physics driver can still override an authored default.
 
@@ -14,7 +14,7 @@ A drag owns a temporary preview. Until you release, API readers see the last com
 
 ## One template, six animals
 
-[Open Chunky Parametric](https://lucid-goose.danbri.chatgpt.site/#lucid/csg/chunky-parametric?sexpr). The original Lucid scene has one `quadruped` definition and six `ref` calls. Try these edits and undo each to compare.
+[Open Chunky Parametric](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#lucid/csg/chunky-parametric?sexpr). The original Lucid scene has one `quadruped` definition and six `ref` calls. Try these edits and undo each to compare.
 
 1. Jump to **Parameters → legLength**. Drag the value. The common front and back leg expressions multiply each animal’s own leg height by this parameter.
 2. Jump to **Instances → DOG/WOLF · quadruped**. Drag the middle number in `:bodyRadii [0.5 0.45 0.9]`. Only the dog changes.

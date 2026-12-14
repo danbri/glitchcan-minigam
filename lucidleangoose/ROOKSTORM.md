@@ -1,6 +1,6 @@
 # Rookstorm
 
-[Play Rookstorm](https://lucid-goose.danbri.chatgpt.site/?v=26#rookstorm) in a WebGPU browser. You are Frost, the blue wizard. Ember rises through the roof of Bank East and waits for your opening cast. Each duel is against a single scripted opponent. Sound begins on the first cast or when you enter VR. The **speaker** beside playback toggles all spell and bird sounds. [Hear a six-second stereo sample](https://lucid-goose.danbri.chatgpt.site/rookstorm-charge.mp3).
+[Play Rookstorm](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26#rookstorm) in a WebGPU browser. You are Frost, the blue wizard. Ember rises through the roof of Bank East and waits for your opening cast. Each duel is against a single scripted opponent. Sound begins on the first cast or when you enter VR. The **speaker** beside playback toggles all spell and bird sounds. [Hear a six-second stereo sample](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/rookstorm-charge.mp3).
 
 ## Building a storm
 
@@ -15,7 +15,7 @@ Every scene offers VR on supported headsets. Press **X** to pause and open the s
 Hold **A** on the right Touch controller to gather birds, then release to cast at the rival. Press **B** to raise a ward, including while charging. After the duel, press **A** again to continue. The same keys work on a keyboard, and standard gamepads use buttons 0 and 1.
 
 - In an ordinary 2D browser tab, tap the tower counter between the health bars to see whether the browser exposes a controller. A tab can only read buttons that the browser passes through.
-- If the headset keeps A and B for itself, choose **Play on a flat screen in VR** in that menu. Or open [the flat-screen link](https://lucid-goose.danbri.chatgpt.site/?v=26&screen=1#rookstorm) and select **2D VR**. Face forward when entering. A stationary screen shows both wizards and the familiar rooftop camera. This mode uses a WebXR session for direct access to the Touch buttons. Trigger and grip also work. Use the headset's system menu to leave.
+- If the headset keeps A and B for itself, choose **Play on a flat screen in VR** in that menu. Or open [the flat-screen link](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26&screen=1#rookstorm) and select **2D VR**. Face forward when entering. A stationary screen shows both wizards and the familiar rooftop camera. This mode uses a WebXR session for direct access to the Touch buttons. Trigger and grip also work. Use the headset's system menu to leave.
 - In the ordinary **VR** view, A and B are available alongside the motion controls. A aims at the rival automatically. A trigger throw uses your hand's direction and follow-through.
 
 If gamepad input starts a silent duel, tap the speaker once. Some browsers require a click to begin audio.
@@ -36,7 +36,7 @@ The headset displays both health bars, your towers, casting cues and delivered s
 
 Tap **Cast** for a quick aimed throw. A straight release is enough after a full hold. Drag sideways before releasing to adjust aim. Tap **Ward** when the incoming cue appears. The camera button cycles through both roofs, each individual wizard and an overhead shot. Drag the scene to orbit or pinch to zoom. Each wizard and each flock has its own Layers switch.
 
-Tap the tower counter between the health bars for the route and controls. Choose **Replay** on a captured roof to face its wizard again. Choose **Face** on the first unclaimed roof to resume your campaign. Switching duels starts a fresh round. You can also [watch the original automatic duel](https://lucid-goose.danbri.chatgpt.site/?v=26#rookstorm?watch) and use **Clash** to synchronise both casts. Selecting **Scenes → Rookstorm** returns to play.
+Tap the tower counter between the health bars for the route and controls. Choose **Replay** on a captured roof to face its wizard again. Choose **Face** on the first unclaimed roof to resume your campaign. Switching duels starts a fresh round. You can also [watch the original automatic duel](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26#rookstorm?watch) and use **Clash** to synchronise both casts. Selecting **Scenes → Rookstorm** returns to play.
 
 ## Winning towers
 
@@ -60,7 +60,7 @@ The controller and touch paths feed the same simulation in `src/worlds/rook-duel
 
 The stereo renderer uses the headset's two off-axis projection matrices and a common tracked origin. One simulation tick serves both eyes. The second eye reuses the bird state and computes visibility for its own view. VR uses lighter effects. Stereo starts at up to 75% of each requested eye dimension, capped at 1,100 pixels per side. Sustained low rates on Quest can reduce that by a fifth. The world, lighting and flocks render in WebGPU. A small WebGL pass copies the finished image to the browser's XRWebGLLayer. If the browser rejects a canvas transfer, the game retries inside the same session using asynchronous pixel transfers, capped at 704 pixels per side. This can add latency. The flat screen renders the duel once at 1024 × 576 on either transfer path. On Quest, the app updates the projected screen or corrects the latest stereo pair for head rotation on every tracked XR callback, including while the next scene render is busy. A large turn can still reveal a dark edge until the next pair arrives.
 
-If the display stays blank, [force buffered presentation](https://lucid-goose.danbri.chatgpt.site/?v=26&xr=buffer#rookstorm) and choose **VR**. After exiting, **Settings → Copy performance report** includes the last transfer method and any XR error. The report stays on your device until you share it.
+If the display stays blank, [force buffered presentation](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=26&xr=buffer#rookstorm) and choose **VR**. After exiting, **Settings → Copy performance report** includes the last transfer method and any XR error. The report stays on your device until you share it.
 
 The CPU updates 96 moving guides. A 3 KiB guide buffer carries their centres, velocities and impact cues to WebGPU. Each workgroup keeps a local neighbourhood of 32 birds. On each step the birds steer using their neighbours’ positions and velocities and a moving guide. They bank, glide, flap at independent rates and steer around both wizards. The controller choreographs the overall attack and return paths. Groups do not solve collisions between every pair of birds.
 
@@ -78,7 +78,7 @@ The GPU selects individual luminous birds after visibility and detail checks and
 
 ## Sound and source
 
-See `src/engine/world-xr.js` for the shared headset session, `src/engine/rook-xr.js` for the duel camera and controls, `rook-gestures.js` for throwing, steering and drawing in `src/engine/gpu-rooks.js`, bodies in `rook-wizard.js` and `rook-model.js`, and the wards and shots in `rookstorm.js` under `src/worlds/`. The [source and offline viewer](https://lucid-goose.danbri.chatgpt.site/lucid-goose.zip) include the [recordings and credits](https://lucid-goose.danbri.chatgpt.site/wildlife/audio/ROOKS.md). Both recordings are from North American corvids. The mix uses the projected centres of the flocks for stereo movement.
+See `src/engine/world-xr.js` for the shared headset session, `src/engine/rook-xr.js` for the duel camera and controls, `rook-gestures.js` for throwing, steering and drawing in `src/engine/gpu-rooks.js`, bodies in `rook-wizard.js` and `rook-model.js`, and the wards and shots in `rookstorm.js` under `src/worlds/`. The [source](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) and the [offline viewer](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/Lucid-Goose.html) include the [recordings and credits](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/wildlife/audio/ROOKS.md). Both recordings are from North American corvids. The mix uses the projected centres of the flocks for stereo movement.
 
 Run `npm test`, `npm run build` and `npm run test:rook` in the extracted source. The last command runs a Chromium WebGPU test using local files, samples the three draw counts, verifies touch controls, toggles Lite and checks that recorded audio plays. It measures scene behaviour on the test adapter, without estimating the frame rate on your phone.
 
