@@ -14,7 +14,7 @@ import { decodeRoads, roadGraph, roadKeys, walkingLoop } from './moglob-roads.js
 import { withCompact } from './moglob-compact.js'
 import { createTerrain, localToGeodetic } from '../engine/terrain.js'
 import { DEM_CREDIT, WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
-import { vertexBudget } from '../engine/vertex-budget.js'
+import { sharedGovernor } from '../engine/governor.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -29,17 +29,19 @@ export const LONDON_HOLE = Object.freeze({ x0: -3000, x1: 2350, z0: -2000, z1: 2
 /**
  * Options from the route hash: ?tiles=<root or repo URL>&sse=<px>&budget=<vertices>
  * &dem=<world-base root URL, or 0 for no terrain>&tsse=<terrain px>&site=<lon,lat>&compact=0.
+ * The memory governor's tier (?tier=, ?mem=; engine/governor.js) sets the defaults of sse, budget and tsse.
  */
-export function moglobOptions(hash = globalThis.location?.hash ?? '') {
+export function moglobOptions(hash = globalThis.location?.hash ?? '', gov = sharedGovernor()) {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
-  const lite = q.has('lite') || /OculusBrowser|Quest/.test(globalThis.navigator?.userAgent ?? '')
+  const lite = q.has('lite')
+  const f = Math.max(gov.sseScale(), lite ? 2 : 1)
   return {
     tiles: tileRoot(q.get('tiles') || MOGLOB_TILES),
-    maxSSE: Number(q.get('sse')) || (lite ? 48 : 24),
-    maxVertices: Number(q.get('budget')) || (lite ? 400_000 : 1_500_000),
+    maxSSE: Number(q.get('sse')) || 24 * f,
+    maxVertices: Number(q.get('budget')) || (lite ? Math.min(400_000, gov.budgets.vertices) : gov.budgets.vertices),
     view: q.get('view') || 'street',
     dem: q.get('dem') === '0' || q.get('dem') === 'off' ? null : q.get('dem') || WORLD_BASE,
-    terrainSSE: Number(q.get('tsse')) || (lite ? 6 : 3),
+    terrainSSE: Number(q.get('tsse')) || 3 * f,
     site: q.get('site') ? q.get('site').split(',').map(Number) : null,
     compact: q.get('compact') !== '0',
   }
@@ -110,9 +112,10 @@ function creditLine(text) {
 
 export async function moglob(world, sun) {
   const base = import.meta.env?.BASE_URL ?? '/'
-  const options = moglobOptions()
+  const governor = sharedGovernor()
+  const options = moglobOptions(undefined, governor)
+  governor.setLimits({ vertices: options.maxVertices })
   const frame = localFrame(DOCKLANDS)
-  const budget = vertexBudget(options.maxVertices)
   // Terrain: Moglob's world-base heights (Copernicus GLO-90) and the EGM96
   // geoid, the inputs the cells took their ground from. docs/terrain-20261214.md
   let terrain = null
@@ -124,10 +127,10 @@ export async function moglob(world, sun) {
       ])
       terrain = createTerrain({
         frame,
-        source: worldBaseSource({ manifest, readTile }),
+        source: worldBaseSource({ manifest, readTile, governor }),
         geoid: geoidSampler(new Uint8Array(geoidBytes)),
         maxSSE: options.terrainSSE,
-        budget,
+        governor,
         hole: LONDON_HOLE,
         onChange: () => world.revision++,
       })
@@ -160,13 +163,13 @@ export async function moglob(world, sun) {
     parse: (buffer) =>
       loader.parseAsync(buffer, '').then((gltf) => (options.compact ? withCompact(gltf) : gltf.scene)),
     onChange: () => world.revision++,
-    budget,
+    governor,
   })
   const cells = new Group()
   cells.scale.setScalar(SCALE)
   cells.add(streamer.root)
   world.add('moglobCells', cells)
-  world.moglob = { streamer, options, frame, terrain, budget }
+  world.moglob = { streamer, options, frame, terrain, governor }
   world.cleanup(() => streamer.dispose())
 
   // Roads near the site, from the repository of their level-8 cell.

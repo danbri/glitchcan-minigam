@@ -8,6 +8,7 @@ import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
 import { installWorldTools } from './engine/webmcp-world.js'
+import { peekGovernor } from './engine/governor.js'
 import { enterCity } from './expedition.js'
 import { bakeSplatScene } from './engine/splat-bake.js'
 import { splatStudio, queueSplatBake } from './splat-studio.js'
@@ -1485,6 +1486,7 @@ $('#copy-stats').onclick = async () => {
     ...(player.stage?.adapter ? ['Adapter · ' + player.stage.adapter] : []),
     ...[player.world?.rooks?.padStatus, player.xrDisplay, player.xrError].filter(Boolean),
     ...(player.stage?.timing?.lines() ?? []),
+    ...(peekGovernor()?.lines() ?? []),
     (timing?.width ?? canvas.width) +
       '×' +
       (timing?.height ?? canvas.height) +

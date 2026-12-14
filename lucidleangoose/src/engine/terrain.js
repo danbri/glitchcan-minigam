@@ -2,7 +2,7 @@
 // (WorldCRS84Quad, the tile scheme of the height data), chosen by screen-space
 // error, placed in any local frame of geo-frame.js (ENU or the Docklands model
 // frame) with the Earth's curvature computed in doubles, skirts to hide the
-// cracks between levels, a vertex budget (optionally shared with other pools),
+// cracks between levels, memory and vertices under the governor (governor.js),
 // and groundAt(x, z) that answers from the same data as the drawn ground.
 // After londat docklands/globe/terrain.js (patches, skirts, SSE) and
 // docklands/globe/base-tiles.js (height tiles); independent of the camera and
@@ -11,6 +11,7 @@
 // Design, measurements and limits: docs/terrain-20261214.md.
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
 import { tileAt, tileBounds, tileHeight } from './terrain-dem.js'
+import { createGovernor } from './governor.js'
 
 const A = 6378137,
   F = 1 / 298.257223563
@@ -220,6 +221,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
  *   maxSSE     pixels of geometric error before a patch is replaced by its four children
  *   maxVertices resident vertex budget of the terrain (or of `budget`, when shared)
  *   budget     optional shared budget (vertex-budget.js); the terrain reports to its pool "terrain"
+ *   governor   optional memory governor (governor.js; pool "terrain", kind geometry); in place of budget
  *   radius     metres from the eye beyond which no patch is drawn
  *   rootLevel  quadtree level of the roots (tiles of 180 / 2^level degrees)
  *   hole       { x0, x1, z0, z1, y, ground } a frame rectangle drawn by another layer (ground: its ground height)
@@ -232,6 +234,7 @@ export function createTerrain({
   maxSSE = 3,
   maxVertices = 300_000,
   budget = null,
+  governor = null,
   radius = 45_000,
   rootLevel = 7,
   seg = 32,
@@ -245,12 +248,40 @@ export function createTerrain({
     material ??
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, name: 'terrain' })
   const nodes = new Map()
-  const pool = budget?.pool('terrain')
-  const limit = () => budget?.max ?? maxVertices
-  const total = () => (budget ? budget.total() : resident)
+  const gov =
+    governor ?? budget?.governor ?? createGovernor({ tier: 'desktop', mem: Infinity, vertices: maxVertices })
   let resident = 0,
+    residentBytes = 0,
     frameNo = 0,
+    lastEye = [0, 0, 0],
     disposed = false
+  // Idle patches for the governor: meshes not drawn in this frame, never one on screen.
+  const idle = () => {
+    const out = []
+    for (const n of nodes.values())
+      if (n.mesh && n.used !== frameNo)
+        out.push({
+          bytes: n.bytes,
+          age: frameNo - n.used,
+          distance: Math.hypot(lastEye[0] - n.C[0], lastEye[2] - n.C[2]),
+          visible: n.mesh.visible,
+          free: () => {
+            const b = n.bytes
+            release(n)
+            changed()
+            return b
+          },
+        })
+    return out
+  }
+  // A fifth of the vertex cap is kept for the terrain: other pools cannot fill it (a GUESS of the share; street view settles under 150,000).
+  const pool = gov.pool('terrain', {
+    kind: 'geometry',
+    idle,
+    stats: () => ({ patches: stats.meshes }),
+    reserve: () => Math.min(150_000, 0.2 * gov.budgets.vertices),
+  })
+  const tell = () => pool.report({ bytes: residentBytes, vertices: resident })
   const stats = { drawn: 0, meshes: 0, built: 0, evicted: 0, vertices: 0, maxLevel: 0 }
   const changed = () => {
     if (!disposed) onChange()
@@ -284,6 +315,7 @@ export function createTerrain({
         mesh: null,
         dataL: -2,
         verts: 0,
+        bytes: 0,
         used: 0,
       }
       nodes.set(k, n)
@@ -346,9 +378,11 @@ export function createTerrain({
     n.mesh.geometry.dispose()
     n.mesh = null
     resident -= n.verts
-    n.verts = 0
+    residentBytes -= n.bytes
+    n.verts = n.bytes = 0
     n.dataL = -2
     stats.evicted++
+    tell()
   }
 
   function build(n) {
@@ -381,6 +415,9 @@ export function createTerrain({
       root.add(n.mesh)
       resident += g.vertices
       n.verts = g.vertices
+      n.bytes = g.position.byteLength + g.normal.byteLength + g.color.byteLength + g.index.byteLength
+      residentBytes += n.bytes
+      tell()
     }
     n.mesh.position.set(g.centre[0], g.centre[1], g.centre[2])
     n.mesh.updateMatrix()
@@ -398,6 +435,7 @@ export function createTerrain({
   function update(eye, K) {
     if (disposed) return []
     frameNo++
+    lastEye = eye
     source.frame()
     const drawn = []
     const [lon, lat] = localToGeodetic(frame, eye)
@@ -412,12 +450,12 @@ export function createTerrain({
       if (far(n)) return
       const d = Math.max(1, Math.hypot(eye[0] - n.C[0], eye[1] - n.C[1], eye[2] - n.C[2]) - n.r)
       const sse = (errorOf(n) * K) / d
-      if (sse > maxSSE && canSplit(n)) {
+      if (sse > maxSSE * gov.qualityScale() && canSplit(n)) {
         const kids = kidsOf(n).filter((k) => !far(k))
         // Ask for the children's data; split only when every child can draw at once.
         for (const k of kids) source.tile(k.L, k.x, k.y, changed)
         const ready = kids.every(ownReady)
-        if (ready && (total() < limit() || kids.every((k) => k.mesh))) {
+        if (ready && (kids.every((k) => k.mesh) || pool.room())) {
           for (const k of kids) visit(k)
           return
         }
@@ -448,17 +486,8 @@ export function createTerrain({
           change = true
         }
       }
-    pool?.set(resident)
-    if (total() > limit()) {
-      const idle = [...nodes.values()]
-        .filter((n) => n.mesh && n.used !== frameNo)
-        .sort((a, b) => a.used - b.used)
-      for (const n of idle) {
-        if (total() <= limit() * 0.9) break
-        release(n)
-        pool?.set(resident)
-      }
-    }
+    tell()
+    gov.enforce()
     // Forget bookkeeping for nodes unused for a long time (no meshes).
     if (nodes.size > 6000)
       for (const [k, n] of nodes) if (!n.mesh && frameNo - n.used > 600) nodes.delete(k)
@@ -527,12 +556,13 @@ export function createTerrain({
   function dispose() {
     disposed = true
     for (const n of nodes.values()) release(n)
-    pool?.set(0)
+    pool.dispose()
+    source.dispose?.()
     mat.dispose?.()
   }
 
   /** Load the height tile under lon, lat now (before placing a route or a character). */
   const ensure = (lon, lat) => source.ensure(lon, lat).then(() => changed())
 
-  return { root, update, groundAt, drawnAt, heightAt, ensure, dispose, stats, nodes, source }
+  return { root, update, groundAt, drawnAt, heightAt, ensure, dispose, stats, nodes, source, governor: gov }
 }

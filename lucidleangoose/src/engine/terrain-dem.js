@@ -61,9 +61,12 @@ export function geoidSampler(bytes) {
 /**
  * A world-base height source. `manifest` is base.json; `readTile(L, x, y)`
  * resolves to an Int16Array of 35 x 35 (injectable for tests). Tiles are
- * cached (about 2.4 kB each) with least-recently-used eviction above `maxTiles`.
+ * cached (about 2.4 kB each) with least-recently-used eviction above `maxTiles`
+ * (default 768), or, with a `governor` (governor.js), in its pool "dem" (kind
+ * height) by its byte budget (no tile cap unless `maxTiles` is given).
  */
-export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch = 6 }) {
+export function worldBaseSource({ manifest, readTile, maxTiles = null, maxFetch = 6, governor = null }) {
+  const cap = maxTiles ?? (governor ? Infinity : 768)
   const avail = new Map()
   for (const [L, a] of Object.entries(manifest.dem.tiles)) {
     const s = new Set()
@@ -79,6 +82,39 @@ export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch =
     tick = 0
   const stats = { loaded: 0, failed: 0, requested: 0, evicted: 0 }
   const key = (L, x, y) => L + '/' + x + '/' + y
+  let bytes = 0
+  const tell = () => pool?.report({ bytes })
+  // Ready tiles not read in this frame, oldest first; tiles carry no distance.
+  const pool = governor?.pool('dem', {
+    kind: 'height',
+    idle: () =>
+      [...tiles.entries()]
+        .filter(([, t]) => t.state === 'ready' && t.used < tick)
+        .map(([k, t]) => ({
+          bytes: t.h.byteLength,
+          age: tick - t.used,
+          visible: false,
+          free: () => drop(k),
+        })),
+    stats: () => ({ tiles: [...tiles.values()].filter((t) => t.state === 'ready').length }),
+  })
+  // Put a ready tile in the cache; drop one out of it.
+  function keep(k, t) {
+    const old = tiles.get(k)
+    if (old?.state === 'ready') bytes -= old.h.byteLength
+    tiles.set(k, t)
+    bytes += t.h.byteLength
+    tell()
+  }
+  function drop(k) {
+    const t = tiles.get(k)
+    if (t?.state !== 'ready') return 0
+    tiles.delete(k)
+    bytes -= t.h.byteLength
+    stats.evicted++
+    tell()
+    return t.h.byteLength
+  }
   const has = (L, x, y) => !!avail.get(L)?.has(x + ',' + y)
 
   function pump(onLoad) {
@@ -95,7 +131,7 @@ export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch =
           (h) => {
             if (!(h instanceof Int16Array) || h.length !== GRID * GRID)
               throw Error('bad height tile ' + best.k)
-            tiles.set(best.k, {
+            keep(best.k, {
               state: 'ready',
               L: best.L,
               x: best.x,
@@ -122,16 +158,14 @@ export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch =
   }
 
   function trim() {
+    governor?.enforce()
     let ready = 0
     for (const t of tiles.values()) if (t.state === 'ready') ready++
-    if (ready <= maxTiles) return
+    if (ready <= cap) return
     const old = [...tiles.entries()]
       .filter(([, t]) => t.state === 'ready' && t.used < tick)
       .sort((a, b) => a[1].used - b[1].used)
-    for (const [k] of old.slice(0, ready - maxTiles)) {
-      tiles.delete(k)
-      stats.evicted++
-    }
+    for (const [k] of old.slice(0, ready - cap)) drop(k)
   }
 
   return {
@@ -188,6 +222,10 @@ export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch =
       return -1
     },
     pending: () => inflight + queue.size,
+    /** Leave the governor (the terrain is gone). */
+    dispose() {
+      pool?.dispose()
+    },
     /** Load the deepest tile with data at a point (tools and tests; the layer uses tile()). */
     async ensure(lon, lat) {
       const L = this.levelAt(lon, lat)
@@ -196,7 +234,7 @@ export function worldBaseSource({ manifest, readTile, maxTiles = 768, maxFetch =
       const k = key(L, x, y)
       if (tiles.get(k)?.state !== 'ready') {
         const h = await readTile(L, x, y)
-        tiles.set(k, { state: 'ready', L, x, y, h, b: tileBounds(L, x, y), used: tick })
+        keep(k, { state: 'ready', L, x, y, h, b: tileBounds(L, x, y), used: tick })
         stats.loaded++
       }
       return tiles.get(k)

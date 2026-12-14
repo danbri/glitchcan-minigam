@@ -161,7 +161,7 @@ that the tests check.
 | 1 | `#moglob`: geo frame, Moglob cell streamer, roads, Crumble on a Moglob road loop (this commit) | S, done | — |
 | 2 | Floating origin and reversed-Z depth in Lucid's passes; tile matrices re-based in doubles | M | 1 |
 | 3 | Terrain layer: DEM tiles into a height pyramid (reuse Drift `pyramid-plan.js`), buildings and roads on the ground, characters on terrain | L | 2 |
-| 4 | Governor port: one budget across mesh tiles, splats, SDF windows, textures; device classes; Quest class | M | 1 |
+| 4 | Governor port: one budget across mesh tiles, splats, SDF windows, textures; device classes; Quest class (first part done: [governor-20261214.md](governor-20261214.md); splats, SDF windows, textures not yet wired) | M | 1 |
 | 5 | Tool registry: one schema for Moglob tools, `titan_*` and creature packets; `describe_view` for `#moglob` from features.json | M | 1 |
 | 6 | Measurement harness: scripted flight, GPU timestamps per layer, p95 frame time on desktop; the same script on Quest 3 later (not blocking) | S–M | other agent's GPU timing work |
 | 7 | Evocative region style, first case: SDF trees for OSM parks and WorldCover tree cover around Docklands, behind the speed condition | L | 3, 6 |

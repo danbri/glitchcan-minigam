@@ -1,11 +1,13 @@
 // Streams Moglob building cells (3D Tiles 1.1: tileset.json per level-8 cell,
 // glTF tiles with KHR_mesh_quantization and EXT_mesh_gpu_instancing) into a
 // local frame in metres. REPLACE refinement by screen-space error, a fetch
-// limit and a resident-vertex budget with least-recently-used eviction, after
-// londat docklands/globe/places.js and docklands/governor.js.
+// limit, and memory under the governor (engine/governor.js: pool "cells" for
+// tile geometry, pool "cell-index" for the tileset trees), after londat
+// docklands/globe/places.js and docklands/governor.js.
 // Plan and limits: docs/convergence-plan-20261214.md.
 import { Group } from 'three'
 import { DOCKLANDS, Y_UP_TO_Z_UP, cellBox, localFrame, mul4 } from '../engine/geo-frame.js'
+import { createGovernor, geometryBytes } from '../engine/governor.js'
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 const R2D = 180 / Math.PI
@@ -47,6 +49,7 @@ function sphereOf(region, frame) {
  *   budget     optional shared vertex budget (engine/vertex-budget.js): the
  *              streamer reports to its pool "cells" and checks the total
  *              against budget.max in place of maxVertices
+ *   governor   optional memory governor (engine/governor.js), in place of budget
  */
 export function cellStreamer({
   base = 'https://moglob.github.io/',
@@ -63,6 +66,7 @@ export function cellStreamer({
   parse,
   onChange = () => {},
   budget = null,
+  governor = null,
 } = {}) {
   const root = new Group()
   root.name = 'Moglob cells'
@@ -81,16 +85,65 @@ export function cellStreamer({
       state: null,
       root: null,
       credit: null,
+      nodes: 0,
+      used: 0,
     }
   })
   const loaded = new Set()
-  const pool = budget?.pool('cells')
-  const limit = () => budget?.max ?? maxVertices
-  const total = () => (pool?.set(resident), budget ? budget.total() : resident)
+  const gov =
+    governor ?? budget?.governor ?? createGovernor({ tier: 'desktop', mem: Infinity, vertices: maxVertices })
   let inflight = 0,
     frameNo = 0,
     resident = 0,
+    residentBytes = 0,
+    lastEye = [0, 0, 0],
     disposed = false
+  const far = (c) => Math.hypot(lastEye[0] - c[0], lastEye[2] - c[2])
+  // Idle tiles for the governor: loaded, not drawn or wanted in this frame, never one on screen.
+  const pool = gov.pool('cells', {
+    kind: 'geometry',
+    idle: () =>
+      [...loaded]
+        .filter((n) => n.used !== frameNo)
+        .map((n) => ({
+          bytes: n.bytes,
+          age: frameNo - n.used,
+          distance: far(n.c),
+          visible: n.object.visible,
+          free: () => {
+            const b = n.bytes
+            release(n)
+            onChange()
+            return b
+          },
+        })),
+    stats: () => ({ tiles: loaded.size, drawn: stats.drawn }),
+  })
+  // Tileset trees (a GUESS of 300 bytes a node in JS): a cell far out of reach with no tile loaded can go and be read again.
+  const NODE_BYTES = 300
+  const indexPool = gov.pool('cell-index', {
+    kind: 'cache',
+    idle: () =>
+      sets
+        .filter((s) => s.state === 'ready' && far(s.c) - s.rad > loadRadius && ![...loaded].some((n) => n.set === s))
+        .map((s) => ({
+          bytes: s.nodes * NODE_BYTES,
+          age: frameNo - s.used,
+          distance: far(s.c),
+          visible: false,
+          free: () => {
+            const b = s.nodes * NODE_BYTES
+            s.root = null
+            s.state = null
+            s.nodes = 0
+            tellIndex()
+            return b
+          },
+        })),
+    stats: () => ({ tilesets: sets.filter((s) => s.state === 'ready').length }),
+  })
+  const tell = () => pool.report({ bytes: residentBytes, vertices: resident })
+  const tellIndex = () => indexPool.report({ bytes: sets.reduce((t, s) => t + s.nodes * NODE_BYTES, 0) })
   const stats = { tilesets: 0, loaded: 0, drawn: 0, requested: 0, failed: 0, evicted: 0, vertices: 0 }
 
   function build(t, parentW, set, depth = 0) {
@@ -112,9 +165,11 @@ export function cellStreamer({
       state: null,
       object: null,
       verts: 0,
+      bytes: 0,
       used: 0,
     }
     node.kids = (t.children ?? []).map((k) => build(k, W, set, depth + 1))
+    set.nodes++
     return node
   }
 
@@ -137,11 +192,13 @@ export function cellStreamer({
       for (const m of [o.material].flat()) m?.dispose?.()
     })
     resident -= node.verts
+    residentBytes -= node.bytes
     node.object = null
-    node.verts = 0
+    node.verts = node.bytes = 0
     node.state = null
     loaded.delete(node)
     stats.evicted++
+    tell()
   }
 
   async function load(node) {
@@ -164,7 +221,10 @@ export function cellStreamer({
       root.add(holder)
       node.object = holder
       node.verts = count(holder)
+      node.bytes = geometryBytes(holder)
       resident += node.verts
+      residentBytes += node.bytes
+      tell()
       node.state = 'ready'
       loaded.add(node)
     } catch (error) {
@@ -183,9 +243,12 @@ export function cellStreamer({
       const json = await fetchJSON(set.url + 'tileset.json')
       if (disposed) return
       set.credit = json.asset?.extras?.credit ?? null
+      set.nodes = 0
       set.root = build(json.root, null, set)
       set.state = 'ready'
+      set.used = frameNo
       stats.tilesets++
+      tellIndex()
     } catch (error) {
       set.state = 'failed'
       if (!disposed) console.warn('Moglob cell', set.key, error)
@@ -203,17 +266,22 @@ export function cellStreamer({
   function update(eye, K) {
     if (disposed) return
     frameNo++
+    lastEye = eye
+    const sseMax = maxSSE * gov.qualityScale()
     const want = []
     const drawn = []
     for (const set of sets) {
       const d = Math.hypot(eye[0] - set.c[0], eye[2] - set.c[2]) - set.rad
       if (!set.state && d < loadRadius) openSet(set)
-      if (set.state === 'ready') select(set.root)
+      if (set.state === 'ready') {
+        set.used = frameNo
+        select(set.root)
+      }
     }
     function select(n) {
       const d = Math.max(1, Math.hypot(eye[0] - n.c[0], eye[1] - n.c[1], eye[2] - n.c[2]) - n.rad)
       const sse = (n.err * K) / d
-      const refine = n.kids.length > 0 && (!n.uri || (sse > maxSSE && !(n.within && d > n.within)))
+      const refine = n.kids.length > 0 && (!n.uri || (sse > sseMax && !(n.within && d > n.within)))
       if (refine) {
         const kidsReady = n.kids.every(ready)
         for (const k of n.kids) if (k.state === 'ready') k.used = frameNo
@@ -221,7 +289,7 @@ export function cellStreamer({
           for (const k of n.kids) select(k)
           return
         }
-        if (total() < limit() || !n.uri)
+        if (!n.uri || pool.room())
           for (const k of n.kids) if (k.uri && !k.state) want.push({ node: k, priority: sse })
       }
       if (!n.uri) return
@@ -244,24 +312,19 @@ export function cellStreamer({
         changed = true
       }
     }
-    if (total() > limit()) {
-      const idle = [...loaded].filter((n) => n.used !== frameNo).sort((a, b) => a.used - b.used)
-      for (const n of idle) {
-        if (total() <= limit() * 0.85) break
-        release(n)
-        changed = true
-      }
-    }
-    stats.loaded = loaded.size
     stats.drawn = drawn.length
+    tell()
+    gov.enforce()
+    stats.loaded = loaded.size
     stats.vertices = resident
-    pool?.set(resident)
     if (changed) onChange()
   }
 
   function dispose() {
     disposed = true
     for (const n of [...loaded]) release(n)
+    pool.dispose()
+    indexPool.dispose()
     stats.loaded = stats.drawn = stats.vertices = 0
   }
 
@@ -272,5 +335,6 @@ export function cellStreamer({
     stats,
     credits: () => [...new Set(sets.map((s) => s.credit).filter(Boolean))],
     sets,
+    governor: gov,
   }
 }
