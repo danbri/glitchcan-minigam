@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820" font-family="DejaVu Sans, sans-serif">
+<rect width="100%" height="100%" fill="#f4efe6"/>
+<line x1="40" x2="1060" y1="560.0" y2="560.0" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="564.0" font-size="12" fill="#7a6e5c">0.0 m</text>
+<line x1="40" x2="1060" y1="531.2" y2="531.2" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="535.2" font-size="12" fill="#7a6e5c">3.2 m</text>
+<line x1="40" x2="1060" y1="502.4" y2="502.4" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="506.4" font-size="12" fill="#7a6e5c">6.4 m</text>
+<line x1="40" x2="1060" y1="473.6" y2="473.6" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="477.6" font-size="12" fill="#7a6e5c">9.6 m</text>
+<line x1="40" x2="1060" y1="444.8" y2="444.8" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="448.8" font-size="12" fill="#7a6e5c">12.8 m</text>
+<line x1="40" x2="1060" y1="416.0" y2="416.0" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="420.0" font-size="12" fill="#7a6e5c">16.0 m</text>
+<line x1="40" x2="1060" y1="387.2" y2="387.2" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="391.2" font-size="12" fill="#7a6e5c">19.2 m</text>
+<line x1="40" x2="1060" y1="358.4" y2="358.4" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="362.4" font-size="12" fill="#7a6e5c">22.4 m</text>
+<line x1="40" x2="1060" y1="329.6" y2="329.6" stroke="#c9bfae" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="8" y="333.6" font-size="12" fill="#7a6e5c">25.6 m</text>
+<line x1="40" x2="1060" y1="560" y2="560" stroke="#5c5346" stroke-width="2"/>
+<path d="M212.0,560.0 L172.4,560.0 Q168.8,547.4 179.6,540.2 L181.4,492.5 L215.6,486.2 L210.2,542.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M248.0,560.0 L287.6,560.0 Q291.2,547.4 280.4,540.2 L278.6,492.5 L244.4,486.2 L249.8,542.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M183.2,491.6 C174.2,461.0 156.2,416.0 161.60000000000002,383.6 C167.0,358.4 201.2,354.79999999999995 230.0,356.6 C258.8,354.79999999999995 293.0,358.4 298.4,383.6 C303.8,416.0 285.8,461.0 276.8,491.6 Q230.0,502.4 183.2,491.6 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M160.7,389.0 C167.0,358.4 201.2,354.79999999999995 230.0,356.6 C258.8,354.79999999999995 293.0,358.4 299.3,389.0 L285.8,383.6 L275.0,392.6 L260.6,381.79999999999995 L240.8,387.20000000000005 L221.0,380.0 L201.2,389.0 L185.0,380.9 L172.4,390.79999999999995 Z" fill="#9a5a22" stroke="#3b2a1a" stroke-width="1.5"/>
+<path d="M181.85,383.6 L182.75,403.4 Q185.0,409.7 187.25,403.4 L188.15,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M257.45,383.6 L258.35,398.0 Q260.6,404.29999999999995 262.85,398.0 L263.75,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M217.85,383.6 L218.75,394.4 Q221.0,400.7 223.25,394.4 L224.15,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M282.65,383.6 L283.55,392.6 Q285.8,398.9 288.05,392.6 L288.95,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M230.0,396.20000000000005 C212.9,412.4 214.7,439.4 230.0,455.6 C245.3,439.4 247.1,412.4 230.0,396.20000000000005 Z" fill="#ff8a1c" stroke="#5a2c0e" stroke-width="4"/>
+<ellipse cx="230.0" cy="425.9" rx="6.3" ry="14.4" fill="#ffd36a"/>
+<path d="M226.4,454.7 L227.3,473.6 Q230.0,479.9 232.7,473.6 L233.6,454.7 Z" fill="#d9822a" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M170.6,378.20000000000005 C138.2,383.6 134.60000000000002,434.0 140.0,474.5 L163.39999999999998,473.6 C161.60000000000002,443.0 165.2,416.0 170.6,407.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M140.0,429.5 C136.39999999999998,447.5 138.2,465.5 140.0,474.5 L149.0,468.2 Z" fill="#9a5a22" opacity="0.85"/>
+<path d="M166.1,471.8 C170.6,498.8 161.60000000000002,520.4 149.89999999999998,521.3 C134.60000000000002,522.2 129.2,502.4 135.5,471.8 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M166.1,471.8 L135.5,471.8 L137.3,481.7 L164.3,482.6 Z" fill="#9a5a22"/>
+<path d="M289.4,378.20000000000005 C321.8,383.6 325.4,434.0 320.0,474.5 L296.6,473.6 C298.4,443.0 294.8,416.0 289.4,407.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M320.0,429.5 C323.6,447.5 321.8,465.5 320.0,474.5 L311.0,468.2 Z" fill="#9a5a22" opacity="0.85"/>
+<path d="M293.9,471.8 C289.4,498.8 298.4,520.4 310.1,521.3 C325.4,522.2 330.8,502.4 324.5,471.8 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M293.9,471.8 L324.5,471.8 L322.7,481.7 L295.7,482.6 Z" fill="#9a5a22"/>
+<path d="M212.0,392.6 C209.3,374.6 213.8,363.79999999999995 230.0,362.9 C246.2,363.79999999999995 250.7,374.6 248.0,392.6 Q230.0,401.6 212.0,392.6 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M211.1,371.9 Q230.0,365.6 248.9,371.9 L247.1,363.79999999999995 Q230.0,359.29999999999995 212.9,363.79999999999995 Z" fill="#9a5a22"/>
+<path d="M216.5,367.4 Q199.4,356.6 203.0,331.4 Q208.4,351.20000000000005 221.9,363.79999999999995 Z" fill="#5a2c0e" stroke="#3b2a1a" stroke-width="1.5"/>
+<ellipse cx="222.35" cy="379.1" rx="4.05" ry="2.6999999999999997" fill="#ffd36a" stroke="#5a2c0e" stroke-width="3"/>
+<path d="M243.5,367.4 Q260.6,356.6 257.0,331.4 Q251.6,351.20000000000005 238.1,363.79999999999995 Z" fill="#5a2c0e" stroke="#3b2a1a" stroke-width="1.5"/>
+<ellipse cx="237.65" cy="379.1" rx="4.05" ry="2.6999999999999997" fill="#ffd36a" stroke="#5a2c0e" stroke-width="3"/>
+<path d="M219.2,389.0 Q230.0,394.4 240.8,389.0 Q230.0,391.70000000000005 219.2,389.0 Z" fill="#7a2a0a" stroke="#5a2c0e" stroke-width="2"/>
+<path d="M533.0,560.0 L592.4,560.0 Q596.0,545.6 581.6,540.2 L579.8,488.0 L538.4,488.0 L540.2,542.0 Q529.4,547.4 533.0,560.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M531.2,491.6 C509.6,452.0 502.4,398.0 518.6,365.6 C533.0,351.20000000000005 563.6,353.0 579.8,371.0 C601.4,396.20000000000005 603.2,448.4 587.0,491.6 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M511.4,381.79999999999995 C520.4,354.79999999999995 545.6,349.4 570.8,362.0 L565.4,374.6 L549.2,367.4 L534.8,378.20000000000005 L522.2,372.79999999999995 Z" fill="#9a5a22" stroke="#3b2a1a" stroke-width="1.5"/>
+<path d="M596.9,399.79999999999995 C604.1,416.0 604.1,439.4 598.7,452.0 L595.1,450.2 C598.7,434.0 598.7,416.0 593.3,401.6 Z" fill="#ff8a1c" stroke="#5a2c0e" stroke-width="2"/>
+<path d="M569.0,394.4 C565.4,372.79999999999995 578.0,362.0 592.4,365.6 C608.6,369.20000000000005 610.4,385.4 605.0,396.20000000000005 Q587.0,405.20000000000005 569.0,394.4 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M590.6,372.79999999999995 L610.4,374.6 L606.8,380.0 L592.4,378.20000000000005 Z" fill="#9a5a22"/>
+<ellipse cx="604.1" cy="381.79999999999995" rx="2.25" ry="2.5200000000000005" fill="#ffd36a"/>
+<path d="M579.8,367.4 Q570.8,345.79999999999995 583.4,331.4 Q581.6,349.4 588.8,365.6 Z" fill="#5a2c0e" stroke="#3b2a1a" stroke-width="1.5"/>
+<path d="M545.6,378.20000000000005 C572.6,383.6 583.4,434.0 583.4,473.6 L556.4,473.6 C558.2,443.0 545.6,416.0 536.6,403.4 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M552.8,471.8 C549.2,500.6 561.8,521.3 572.6,521.3 C588.8,521.3 592.4,497.0 586.1,471.8 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M862.0,560.0 L822.4,560.0 Q818.8,547.4 829.6,540.2 L831.4,492.5 L865.6,486.2 L860.2,542.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M898.0,560.0 L937.6,560.0 Q941.2,547.4 930.4,540.2 L928.6,492.5 L894.4,486.2 L899.8,542.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M833.2,491.6 C824.2,461.0 806.2,416.0 811.6,383.6 C817.0,358.4 851.2,354.79999999999995 880.0,356.6 C908.8,354.79999999999995 943.0,358.4 948.4,383.6 C953.8,416.0 935.8,461.0 926.8,491.6 Q880.0,502.4 833.2,491.6 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M810.7,389.0 C817.0,358.4 851.2,354.79999999999995 880.0,356.6 C908.8,354.79999999999995 943.0,358.4 949.3,389.0 L935.8,383.6 L925.0,392.6 L910.6,381.79999999999995 L890.8,387.20000000000005 L871.0,380.0 L851.2,389.0 L835.0,380.9 L822.4,390.79999999999995 Z" fill="#9a5a22" stroke="#3b2a1a" stroke-width="1.5"/>
+<path d="M831.85,383.6 L832.75,403.4 Q835.0,409.7 837.25,403.4 L838.15,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M907.45,383.6 L908.35,398.0 Q910.6,404.29999999999995 912.85,398.0 L913.75,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M867.85,383.6 L868.75,394.4 Q871.0,400.7 873.25,394.4 L874.15,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M932.65,383.6 L933.55,392.6 Q935.8,398.9 938.05,392.6 L938.95,383.6 Z" fill="#c07a2e" stroke="#3b2a1a" stroke-width="1"/>
+<path d="M820.6,378.20000000000005 C788.2,383.6 784.6,434.0 790.0,474.5 L813.4,473.6 C811.6,443.0 815.2,416.0 820.6,407.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M790.0,429.5 C786.4,447.5 788.2,465.5 790.0,474.5 L799.0,468.2 Z" fill="#9a5a22" opacity="0.85"/>
+<path d="M816.1,471.8 C820.6,498.8 811.6,520.4 799.9,521.3 C784.6,522.2 779.2,502.4 785.5,471.8 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M816.1,471.8 L785.5,471.8 L787.3,481.7 L814.3,482.6 Z" fill="#9a5a22"/>
+<path d="M939.4,378.20000000000005 C971.8,383.6 975.4,434.0 970.0,474.5 L946.6,473.6 C948.4,443.0 944.8,416.0 939.4,407.0 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M970.0,429.5 C973.6,447.5 971.8,465.5 970.0,474.5 L961.0,468.2 Z" fill="#9a5a22" opacity="0.85"/>
+<path d="M943.9,471.8 C939.4,498.8 948.4,520.4 960.1,521.3 C975.4,522.2 980.8,502.4 974.5,471.8 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M943.9,471.8 L974.5,471.8 L972.7,481.7 L945.7,482.6 Z" fill="#9a5a22"/>
+<path d="M862.0,392.6 C859.3,374.6 863.8,363.79999999999995 880.0,362.9 C896.2,363.79999999999995 900.7,374.6 898.0,392.6 Q880.0,401.6 862.0,392.6 Z" fill="#efe2c6" stroke="#3b2a1a" stroke-width="2"/>
+<path d="M861.1,371.9 Q880.0,365.6 898.9,371.9 L897.1,363.79999999999995 Q880.0,359.29999999999995 862.9,363.79999999999995 Z" fill="#9a5a22"/>
+<path d="M866.5,367.4 Q849.4,356.6 853.0,331.4 Q858.4,351.20000000000005 871.9,363.79999999999995 Z" fill="#5a2c0e" stroke="#3b2a1a" stroke-width="1.5"/>
+<path d="M893.5,367.4 Q910.6,356.6 907.0,331.4 Q901.6,351.20000000000005 888.1,363.79999999999995 Z" fill="#5a2c0e" stroke="#3b2a1a" stroke-width="1.5"/>
+<text x="230" y="588" font-size="16" text-anchor="middle" fill="#3b2a1a" font-weight="bold">FRONT</text>
+<text x="560" y="588" font-size="16" text-anchor="middle" fill="#3b2a1a" font-weight="bold">SIDE (facing right)</text>
+<text x="880" y="588" font-size="16" text-anchor="middle" fill="#3b2a1a" font-weight="bold">BACK</text>
+<text x="1075" y="60" font-size="15" fill="#3b2a1a" font-weight="bold">CRUMBLE - reference sheet v1 (original design)</text>
+<text x="1075" y="82" font-size="13" fill="#3b2a1a" >Height 25 m to the crown, 25.6 m to the horn tips = 8 heads.</text>
+<text x="1075" y="104" font-size="13" fill="#3b2a1a" >Silhouette: a heavy pear / small mountain. Widest at the</text>
+<text x="1075" y="126" font-size="13" fill="#3b2a1a" >  shoulders (15 m with arms), a crusted hump behind the head.</text>
+<text x="1075" y="148" font-size="13" fill="#3b2a1a" >  NOT a stack of pucks or tubes; one slumped, melted mass.</text>
+<text x="1075" y="170" font-size="13" fill="#3b2a1a" >Head: 1/8 of height, sunk forward and low into the shoulder</text>
+<text x="1075" y="192" font-size="13" fill="#3b2a1a" >  mass, the crown below the hump. Heavy toasted brow ledge,</text>
+<text x="1075" y="214" font-size="13" fill="#3b2a1a" >  two ember eyes deep in it, a wide low mouth slit.</text>
+<text x="1075" y="236" font-size="13" fill="#3b2a1a" >Arms: long and heavy, fists (3.6 m mittens) at knee height.</text>
+<text x="1075" y="258" font-size="13" fill="#3b2a1a" >Legs: short thick pillars (8 m), broad flat feet.</text>
+<text x="1075" y="280" font-size="13" fill="#3b2a1a" >Furnace: a vertical split in the chest crust, 6.5 m tall,</text>
+<text x="1075" y="302" font-size="13" fill="#3b2a1a" >  molten caramel inside, a hot core, glow spills on the rim.</text>
+<text x="1075" y="324" font-size="13" fill="#3b2a1a" >Material (detail scale):</text>
+<text x="1075" y="346" font-size="13" fill="#3b2a1a" >  - whipped vanilla marshmallow: soft, slightly translucent;</text>
+<text x="1075" y="368" font-size="13" fill="#3b2a1a" >    fine puffy bumps 0.3-0.8 m; pale in creases and under.</text>
+<text x="1075" y="390" font-size="13" fill="#3b2a1a" >  - toasted crust: caramel to dark brown PLATES on the tops</text>
+<text x="1075" y="412" font-size="13" fill="#3b2a1a" >    (hump, shoulders, crown, brow, forearm and fist tops),</text>
+<text x="1075" y="434" font-size="13" fill="#3b2a1a" >    1-3 m across, cracked, white showing in the cracks.</text>
+<text x="1075" y="456" font-size="13" fill="#3b2a1a" >  - drips: 1-3 m caramel drips from plate edges, the brow,</text>
+<text x="1075" y="478" font-size="13" fill="#3b2a1a" >    the furnace's lower lip; glossy amber.</text>
+<text x="1075" y="500" font-size="13" fill="#3b2a1a" >  - burnt-sugar horns: dark, glossy, short and curved.</text>
+<text x="1075" y="522" font-size="13" fill="#3b2a1a" >Read at distance: the dark crust cap over a pale mass, and</text>
+<text x="1075" y="544" font-size="13" fill="#3b2a1a" >  one hot slit of light in the chest.</text>
+<rect x="1075" y="600" width="56" height="40" fill="#efe2c6" stroke="#3b2a1a"/><text x="1075" y="656" font-size="11" fill="#3b2a1a">vanilla</text>
+<rect x="1143" y="600" width="56" height="40" fill="#d9a35a" stroke="#3b2a1a"/><text x="1143" y="656" font-size="11" fill="#3b2a1a">golden</text>
+<rect x="1211" y="600" width="56" height="40" fill="#9a5a22" stroke="#3b2a1a"/><text x="1211" y="656" font-size="11" fill="#3b2a1a">caramel crust</text>
+<rect x="1279" y="600" width="56" height="40" fill="#5a2c0e" stroke="#3b2a1a"/><text x="1279" y="656" font-size="11" fill="#3b2a1a">charred / horn</text>
+<rect x="1347" y="600" width="56" height="40" fill="#ff8a1c" stroke="#3b2a1a"/><text x="1347" y="656" font-size="11" fill="#3b2a1a">molten</text>
+<rect x="1415" y="600" width="56" height="40" fill="#ffd36a" stroke="#3b2a1a"/><text x="1415" y="656" font-size="11" fill="#3b2a1a">core</text>
+</svg>

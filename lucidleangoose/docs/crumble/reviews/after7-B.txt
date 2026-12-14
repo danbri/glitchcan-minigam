@@ -1,0 +1,58 @@
+```json
+{"agent":"B","goal":"CRUMBLE (and BRAMBLE)","score":47,"bramble_score":77,
+"showstoppers":[
+"View 35 (both models in the city street at runtime) is a solid black frame, so nothing in the real game context can be checked: not Crumble's readability from far away, not scale against buildings, not Bramble beside him. Whether this is a capture failure or the runtime is failing to render the scene, it has to be fixed and re-shot before either model can pass as a readable game character in a street."
+],
+"strengths":[
+"From the front and three-quarter views (01, 02, 06, 34), the core idea reads right away: a toasted marshmallow golem with a glowing molten-caramel furnace in a ringed chest opening, caramel drips hanging below it, two dark burnt-sugar horns, and orange glowing eye sockets. These are the strongest hooks for spotting him from far away.",
+"The toasting is believable: vanilla-white body with browned, blotchy scorch rings on each puffy segment, darker toast on the upper surfaces. It looks like a campfire marshmallow rather than plain white plastic.",
+"The emissive furnace (dark rim, red-orange core, bright yellow blob) is the best-drawn element. It stays readable even at the small three-quarter scale in 34.",
+"The scale relationship in 34 comes across: a tiny donkey next to a giant reads as companion and colossus.",
+"Stomp poses 16–17 have a strong two-fists-overhead windup silhouette with a lifted foot. 18 adds a ground ring on impact, and in 19 the ring keeps expanding while he settles, so the five-stage sequence exists.",
+"In the 01 standing pose the feet are planted and the stance is wide and heavy.",
+"Bramble reads as a cartoon grey donkey from every angle: big expressive brown eyes with lashes, cream muzzle, long pink-lined ears, dark spiky mane, tufted tail, dark hooves, red scarf with a yellow flower knot. The 26–33 stride has clear alternating diagonal leg pairs and the hooves stay on the ground."
+],
+"remaining_issues":[
+"P1 Side silhouette (03, 07–14): the near arm, a column of stacked tori, covers the torso and legs. Arm, leg and body merge into one lumpy pile of discs, the head becomes a small bump with a horn, and you can't tell which leg is forward. Across the walk cycle the stride is hard to read.",
+"P1 The head is too small and sunk into the shoulder yoke. The crown is about 5 m wide on an 11 m torso, and from the back (04, 05) the head almost disappears behind the shell, leaving only the horns. For a 25 m character seen from far away, the face needs to be the second read after the furnace. The jaw is barely visible.",
+"P1 The Michelin-man look: every limb is 4–5 identical stacked donuts of the same size. That reads as a 'tyre man' or 'balloon golem' more than a melting marshmallow giant. There are no knees, ankles or wrists, and nothing tapers.",
+"P1 Stomp stage 15 ('crouch') shows one arm stuck straight forward and little visible knee bend. It reads as a reach or point, not a crouch.",
+"P1 Stomp stage 18 impact: the fists punch forward horizontally instead of following through downward, and the body doesn't visibly drop or squash.",
+"P1 The dust ring in 18–19 is about ten separate, evenly spaced, near-white spheres. It reads as a ring of marshmallow balls or pearls, not dust. The 'plain' brown material is washed out by lighting and nothing blends between the puffs.",
+"P2 Stomp 16–17: during the windup the support foot looks lifted or floating, and the head is completely hidden behind the raised arms in 17.",
+"P2 Walk 07–14: heavy arm swing but little body bob or side-to-side weight shift, so it doesn't feel 'heavy'. Foot planting is hard to check because the feet are hidden behind the stacked leg segments. No obvious slide, but no clear contact pose either.",
+"P2 Thin dark seam arcs show where limb tori meet (12, 14, 18). The shoulder and fist tori show a dimple or hole, because a torus with its minor radius larger than its major radius intersects itself.",
+"P2 The back views (04, 05) are one featureless cream blob with a few scorch patches. There are no drips, no back-side furnace vents, and nothing marks the back as different from the front.",
+"P3 Caramel drips are small relative to the body (only the chest drips read). Drips from the arms and fists are lost at distance.",
+"P3 Edge anti-aliasing in the studio views is acceptable. Horn tips alias slightly.",
+"Bramble P2: the chest has two rounded lobes in front of the forelegs (20, 22) that read like arms or pecs folded on the chest, and the scarf from the side is a red collar ring with a short tag rather than a draped scarf.",
+"Bramble P2: the 26–33 gait is a walk, not a trot. The body is a long, sagging barrel with a long back, so in side view the legs look short and spindly.",
+"Bramble P3: from the back (24), the mane and forelock look like a brown braid running down the head."
+],
+"geometry_recommendations":[
+"Head: scale it about 1.4–1.6× (Crown torus major 1.55 → ~2.2, minor 1.05 → ~1.4) and raise the head channel about 1.5 m so the brow clears the Shell yoke ellipsoid (radii 5.6×1.7×2.7 at y+3.7). Lower or shrink the yoke so a neck notch shows in silhouette. Push the jaw forward (Jaw z +0.5 → +1.2) and widen it so an underbite or open maw reads at distance.",
+"Limb tori: keep minor < major so they don't self-intersect (Arm root torus major 1.05 / minor 1.6, Leg tori major 0.7 / minor 1.6, Fist torus 0.95 / 1.35). Swap to ellipsoids or rounded capsules (sweep with radii) for the limb masses, with small toasted torus 'bands' only at the joints. That removes the dimples and seam arcs and gives knees, elbows and wrists.",
+"Taper the limbs: thighs and upper arms fat (about 1.9), shins and forearms slimmer (about 1.3), then big fists and big flat feet. That breaks up the uniform stacked-donut rhythm into a readable giant's anatomy.",
+"Pad (feet): make the feet broader and flatter, with the toe blobs set further forward so they stick out in front of the shin in side view. In 03 and 07–14 the foot needs to read as a separate shape on the ground.",
+"Move the arms out and slightly back from the torso (shoulder x 5.55 → about 6.3, z −0.5), so the side view shows torso and furnace glow between the arm and the legs.",
+"Add bigger, longer caramel drips at the shoulders, belly and back, plus one or two big melting sags on the back shell, so the back view (04/05) still says 'melting toasted marshmallow'. Optionally add a glowing vent or crack on the back so the furnace reads from behind.",
+"Dust: replace the ten equal spheres with a flattened torus ring (major = dustRing, minor about 0.8·dustPuff) smooth-unioned with 12–16 smaller, uneven, low-height puffs, coloured mid grey-tan (about 0.55, 0.5, 0.45) and dark enough to contrast with the vanilla body.",
+"Bramble: shrink or merge the chest lobes into a single smooth breast shape, shorten the barrel about 10%, lengthen the legs about 10%, and give the scarf a loose hanging tail or knot ends so it reads as a scarf from the side."
+],
+"animation_recommendations":[
+"Walk: add pelvis drop on contact (about 0.6 m) and rise at passing, side-to-side weight shift over the planted foot (about 0.5 m in x), counter-rotation of the chest, and a small head lag. Hold a clear contact pose with the heel down and the planted foot at constant world position. Show the knee bend on the passing leg so the stride reads.",
+"Walk: reduce the arm swing amplitude so the arm doesn't cover the legs in side view, and swing the arms slightly outward (abduct about 15°).",
+"Stomp 15 crouch: both arms drawn back and down, pelvis dropped about 1.5–2 m with knees bent, chest leaning forward and head down. Don't extend one arm forward.",
+"Stomp 16–17 rise: keep the right (support) foot pinned to the ground at y=0. Lift the left knee high (thigh near horizontal), fists overhead and slightly back, and tilt the head up so it isn't hidden behind the arms.",
+"Stomp 18 impact: body drops below its standing height (squash about 0.3), fists come DOWN in front of the knees (follow-through), the left foot pad flattens, and the dust ring spawns at the stomp foot with large puffs.",
+"Stomp 19 settle: the ring expands further while the puffs shrink and sink, and the body overshoots up slightly and then returns to stance, so a fading 'dust' reads rather than solid balls.",
+"Bramble: if a trot is meant, shorten the stance phase and add a slight bounce of the barrel and an ear flop. The current gait is a clean walk."
+],
+"surface_recommendations":[
+"Boost contrast between the toasted crust and the white: darker caramel-brown on top surfaces, with a thin char line at the edge of each scorch. Keep the bottoms and inner creases pure whipped white with a subtle subsurface-style warm glow, so it looks soft.",
+"Add a glossy wet finish to the caramel drips and the furnace rim (higher specular than the matte marshmallow), so melting caramel reads as liquid rather than matching the body's toasted material.",
+"Have the furnace light the body around it: a warm orange rim or bounce on the inner arms, jaw and belly near the chest opening. This also helps the glow read in side views.",
+"Fix whatever makes view 35 black, then check at runtime resolution that the furnace and eyes still read when the renderer drops resolution (consider raising the minimum emissive intensity).",
+"Bramble: the coat colour and material are good. Consider a slightly darker grey back and a lighter belly to strengthen form from the side."
+]}
+```

@@ -1,0 +1,38 @@
+```json
+{"agent":"B","goal":"CRUMBLE torso and head vs reference sheet","score":54,
+"showstoppers":[
+"Crust cap reads as scattered loose ovals (like almonds or chocolate chips pressed onto dough) rather than the sheet's continuous toasted crust plate with cracks and white showing through. In views 02, 04, 05 and 06 the top looks like a cookie or cupcake topping, not a toasted marshmallow hump. The key read at distance, 'dark crust cap over a pale mass', is broken up into speckle.",
+"Overall silhouette reads as a mushroom or muffin (a wide cap over a rounded lumpy blob that tapers to the stand), not the sheet's heavy pear or small mountain. The sheet's shoulders are broad, squared mass, and the torso drops nearly straight to a wide belly line. Here the shoulders are thin flared crust rims and the body pinches inward under them (views 01, 05)."
+],
+"strengths":[
+"A clear step up from the late-1990s low-poly look: the dense SDF bake gives organic soft forms, real puffy marshmallow bumps at roughly the right scale (back views 04 and 05 are the best material read), and no visible faceting or primitive seams.",
+"The caramel drips along the crust edge are the most convincing detail: glossy amber, varied lengths, hanging from the plate edges as the sheet specifies.",
+"The head sits forward and low under a hump behind it, matching the side-view intent. Two ember eyes are recessed under a heavy brow, and the wide low mouth slit is present.",
+"Burnt-sugar horns are dark, glossy, short and curved, close to the sheet.",
+"The furnace is a vertical hot slit with a bright core and glow spilling onto the surrounding white, so the 'one hot slit of light in the chest' idea registers in front views."
+],
+"remaining_issues":[
+"P1: The face reads as a cute bull or pug: a helmet-like smooth brown brow cap with horns rooted on it, a protruding muzzle, and a red tongue poking out (views 03, 07). It drifts toward a generic cartoon cow and away from a looming 25 m giant. The sheet has a squarer, slab-like head with a low mouth slit and no tongue.",
+"P1: The furnace rim is built from twisted rope- or ribbed-tube strokes that look like braided sausages or ribs, not cracked crust lips. A dark red blob sits under the slit. The slit is also shorter and narrower in proportion than the 6.5 m sheet spec and starts right at the chin, with no chest crust above it.",
+"P1: The crust colour bleeds into the white as a soft airbrushed smear, with orange haze spreading over the marshmallow (views 01, 06). Vertex-colour boundaries need to be crisp at plate edges.",
+"P1: There is a grey or silver metallic shard artifact on top of the crown (views 01, 04, 05, 07) and dark see-through holes and pits in the crust plates (view 02), so the model looks broken up close.",
+"P2: The shoulder masses are too thin. The crust overhangs a narrow body like a cap brim instead of sitting on solid, heavy shoulder bulk (15 m with arms per the sheet).",
+"P2: The lower torso is lumpy and ends in a rounded, tapered bottom that reads as a sack. The surface bumps are too uniform in size (polka-dot pimples in view 05) rather than whipped and clustered.",
+"P2: There are odd horizontal grooves or slots on the belly in the front view (view 01, below the furnace) and a stray tan blob on the side (view 03).",
+"P3: The eyes glow well but are small and close-set. At distance the face reads as a mask with two dots; the brow ledge could be heavier and more toasted."
+],
+"sculpt_recommendations":[
+"Block a single big pear form first: wide flat-topped shoulder masses blended into the torso, belly widest low, then sculpt the hump as one continuous mass over the shoulders and behind the head. Add strokes only after the macro silhouette matches the sheet front and side outlines (overlay those outlines to check).",
+"Make the crust a continuous shell (an offset or onion of the hump and shoulder SDF, intersected with a height mask) and then subtract crack lines from it. Do not add hundreds of separate oval stamps. This gives plates 1-3 m across with white showing in the cracks.",
+"Re-shape the head as a squarer, heavier block with a flat brow ledge that is part of the crust, not a separate helmet. Remove the tongue, shorten the muzzle, and sink the mouth into a wide dark slit. Root the horns in the crust at the crown edges.",
+"Rebuild the furnace as a lens-shaped cut through the chest crust, about 6.5 m tall. Use lumpy, cracked, raised lips of toasted crust with drips from the lower lip, and a hollow, deep interior with a bright core. Drop the twisted-rope strokes and the red blob.",
+"Vary the marshmallow bump scale: cluster small bumps in creases, use larger soft swells on the belly, and avoid an even polka-dot distribution."
+],
+"surface_recommendations":[
+"Assign colour from material IDs or the SDF distance to the crust shell, with a narrow transition band. Do not blur vertex colours across plate edges.",
+"Use the sheet palette: dark charred edges on the crust plates, caramel centres, pale vanilla in the cracks, and a slight subsurface or translucency tint on the marshmallow.",
+"Restrict the furnace glow spill to the rim and a short radius on the chest. Add emissive caramel in the cracks near the furnace for a molten-veins effect.",
+"Fix the crown artifact: check for a stray stroke or a normal or colour fallback producing grey metal. Close the holes in the crust mesh by raising the bake resolution or thickening the plates.",
+"Keep the drips glossy (higher specular than the plates) and keep the horns dark and glossy, so the material contrast reads at distance."
+]}
+```
