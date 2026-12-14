@@ -1,0 +1,57 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 52,
+ "bramble_score": 74,
+ "showstoppers": [],
+ "strengths": [
+  "From the front and front three-quarter (views 01, 02, 15, 18, 33) the main character cues read at once: two dark burnt-sugar horns, glowing orange eye sockets, a glowing chest furnace with caramel drips, and a vanilla/toast colour scheme.",
+  "The glowing core and eyes are the strongest elements. They hold up at distance in view 33 and give the character a clear focal point.",
+  "In the stomp, the mouth changes to a bright open grin (views 16-17), which makes him appealing rather than menacing.",
+  "The walk (views 07-14) has real alternating steps with a crouched, heavy knee bend. The stance foot mostly stays in the same screen spot over views 07-10, so there is no obvious foot sliding.",
+  "The stomp sequence follows the script: wind-up (15), both fists up and left foot raised (16-17), then recovery (18).",
+  "Bramble is a well-made, appealing cartoon donkey: big expressive eyes with lashes, a pale muzzle with a toothy smile, long pink-lined ears, a dark spiky mane, a tufted tail and dark hooves. The silhouette is clear in every view and the hooves stay on the ground during the gait."
+ ],
+ "remaining_issues": [
+  "Silhouette and proportions read as a person in a boxy yeti costume, not a marshmallow giant: long straight legs, a slab-sided torso, no neck and a small rectangular head. Seen from the side or back (views 03-05), only the horns say 'Crumble'.",
+  "The head is a flat box with a visor-like brow slab and a flat 'cap' on top (views 03, 06). From the side, the pink lip or tongue sticks out like a snout and the face reads as a monkey or gorilla mask.",
+  "The toasting looks like random brown blotches and dirt smudges on the limbs and belly (views 01, 06, 15, 33), not caramelisation on edges and upward-facing surfaces. The upper surfaces (shoulders, head top, forearms) are not clearly browner than the undersides.",
+  "There is no marshmallow-specific form language: no puffy cylinder segments, soft pillow seams, sagging or bulging melt, or blistered crust. Apart from the chest, there are no melting drips on the arms, chin or body.",
+  "The back view (views 04, 05) is featureless: a plain body plus a round buttock ball that looks anatomically odd and adds nothing to the character.",
+  "Hands are small mitten blobs and feet are flat slipper pads with small toe bumps. Both are under-scaled for a 25 m lumbering giant, so he lacks visual weight.",
+  "The materials look over-lit and washed out with plasticky highlights. The vanilla shell has no soft subsurface glow and no contrast between crust and shell, so the forms flatten at distance.",
+  "The walk has very little upper-body motion: almost no arm swing, no torso counter-rotation, and no clear down-on-contact / up-on-passing bob. It reads as a crouched shuffle, not a heavy lumber. In views 13-14 the feet bunch together and the trailing foot looks unsupported.",
+  "The stomp's raised-arms pose (views 16-17) reads as a cheer or happy dance rather than a power wind-up. The torso doesn't lean back, the stance knee doesn't load, and the fists are open paws close to the head.",
+  "Bramble's red scarf is small and mostly hidden. It is nearly invisible in side and walk views (21, 25-32), so a key identifying prop is lost.",
+  "Bramble's gait reads more as a walk than a trot: the diagonal leg pairs are not clearly in sync, there is no suspension phase or body bounce, and the ears, tail and head don't bob."
+ ],
+ "geometry_recommendations": [
+  "Change Crumble's proportions to a giant-character scheme: shorten and thicken the legs (pelvis at about 9 m rather than the current 11.4 m), widen and round the torso into a big stacked marshmallow cylinder, and enlarge the head by about 25-30% so it reads from the street.",
+  "Rebuild the head as a soft, slightly squashed marshmallow cylinder with rounded edges, not a box with a visor slab. Merge the brow into the head, remove the flat 'cap' on top, and make the jaw a separate hinged chunk with a clear underbite so the face reads as a jaw rather than a protruding pink lip.",
+  "Add soft horizontal seams or pinched 'stacked marshmallow' bands at the waist, chest and upper arms so the forms read as marshmallow, not fabric.",
+  "Add melt geometry: drips hanging from the chin, elbows, forearm undersides and the furnace rim; a slight sag or bulge at the belly; and teardrop drips at the bottom of the shell with drop-shaped ends. Drive their length with the 'stretch' parameter.",
+  "Enlarge the hands into big blunt fists (about 1.5 times the current size), and make the feet wider, rounder platform stumps with a slight toe splay for weight.",
+  "Turn the furnace opening into a ragged, torn burnt rim (darker crust lip) with a recessed glowing cavity, so it reads as a hole in the shell rather than a glowing decal.",
+  "Replace the back-view buttock sphere with a continuous rounded marshmallow mass. Add back details such as a caramel crack, burnt crust ridges or glowing seams so the back silhouette still reads as the character.",
+  "Add a short thick neck, or sink the head into the shoulders under a raised crust collar, to remove the doll-like head-on-a-box join.",
+  "Bramble: enlarge the scarf (thicker wrap plus two longer trailing ends) so it shows in profile and at distance."
+ ],
+ "animation_recommendations": [
+  "Walk: add an obvious weight cycle. The pelvis should drop 0.4-0.6 m on contact and rise on passing, with a 1-2 frame squash on contact using the existing 'squash' channel.",
+  "Walk: add counter-swinging arms (opposite to the legs, ±20-30°), chest twist through the chestTurn channel, and a slight side-to-side weight shift over the stance foot. Let the head lag by a frame or two.",
+  "Foot planting: lock each stance foot to its world position from heel strike to toe-off. Lift the swing foot visibly (0.6-1 m clearance) and avoid the bunched feet in views 13-14. Keep the heel/toe roll clear.",
+  "Stomp wind-up: lean the torso back, sink the stance knee, close the hands into fists and lift them high behind the head line. Lift the left knee higher with the foot cocked, and hold that anticipation pose.",
+  "Add a fifth stomp beat if the script allows: a fast downward strike with body squash, jaw clamp, a 'fury' spike and a furnace flare (heat up), then a settle.",
+  "Add idle and secondary motion: drips that stretch and sway with the gait, a furnace flicker tied to the steps, and occasional blinks.",
+  "Bramble: change to a true trot with diagonal pairs (left front + right back) moving together, a small airborne moment and a body bounce. Add follow-through on the ears, tail and scarf ends."
+ ],
+ "surface_recommendations": [
+  "Make the browning depend on direction and curvature: increase toast on upward-facing normals and convex edges (head top, shoulders, forearm tops, brow, horn bases), and add a charred-crust band at the sharpest edges. Keep the undersides and recesses creamy vanilla.",
+  "Remove the random noise blotches on the limbs and belly. Replace them with smooth gradients (vanilla → golden → toast → charcoal at the rim) and a few fine blistered bubbles in the toasted zones.",
+  "Give the shell a soft subsurface or wrap-lighting term and a slight warm bounce from the furnace onto the chest, chin and inner arms, so the furnace lights its surroundings.",
+  "Lower the specular on the whipped shell and keep glossy highlights only for caramel drips and the molten core. Reduce overall exposure so the vanilla doesn't wash out.",
+  "Darken and glaze the horns so they read as glassy burnt sugar (dark amber with bright rim highlights).",
+  "Increase the contrast between the eye sockets and the face (dark charred socket rings around the glow) so the face reads at 100+ m.",
+  "Bramble: slightly warm the grey and add a subtle lighter belly, plus darker stockings on the lower legs and a dark muzzle-tip gradient for more cartoon definition. Make the scarf a saturated red with a little fold shading."
+ ]
+}

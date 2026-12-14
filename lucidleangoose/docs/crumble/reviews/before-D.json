@@ -1,0 +1,53 @@
+{
+ "agent": "D",
+ "model_version": "before",
+ "all_showstoppers": [
+  "A: Bramble's upper foreleg stays a separate sausage-shaped bulge on the chest and flank while the lower leg swings on its own, so the leg comes apart at the elbow (views 29-31; the shoulder pad also shows in standing views 20 and 21).",
+  "A: Limb-like ridges across Crumble's chest read as an extra folded forearm or a third limb, and they stay when the arms are raised (views 01, 02, 06, 15, 17, 18).",
+  "A: In Crumble's stride the forward arm swings almost horizontal from about hip height, which is robotic and far too big a swing for a heavy creature (views 07, 08, 11, 12).",
+  "A: In the scale shot Bramble is about ankle height on Crumble and reads as a toy beside a giant (view 33).",
+  "A: Crumble's back has a cut-out shape like a mushroom or a pair of tusks between the shoulder blades, which looks like a bad subtraction or a misplaced part (views 04, 05).",
+  "B: The surface does not read as toasted marshmallow. Orange-brown calico or cow-hide smears cover the whole body, browning ignores edges and upward-facing surfaces, and the shell has no glossy or whipped quality, so he reads as a ginger plush cat-bear (views 01-14).",
+  "B: The silhouette has no appeal and no giant read. He is a generic teddy or gorilla made of even sausage ellipsoids at roughly human proportions, and the small horns vanish in side and back views.",
+  "B: The walk is a bouncy upright march, not a heavy lumber: the arm swings out like a zombie reach, there is no weight shift, pelvis drop or sway, and the feet appear to slide (views 07-14).",
+  "B: The stomp barely reads. The fists leave the frame, view 16 is asymmetric, and the left foot lifts only a few centimetres, so there is no raised-knee anticipation (views 16-18).",
+  "B: An unexplained hook or claw shape on the upper back looks like furnace or crucible geometry leaking through the torso (views 04, 05).",
+  "C: The surface does not read as toasted marshmallow. Random camouflage or calico blotches cover the undersides and back too, where toasting should sit on edges and upper surfaces; he reads as a ginger tabby or a dirty plaster mascot.",
+  "C: The silhouette is a generic plush cat or bear, not a 25 m marshmallow giant: pinched waist, kitten-paw feet, mitten paws and a boxy cat head with ear-like horns. In the scale shot he reads as a stuffed toy tiger (view 33).",
+  "C: The stomp fails its brief. There is no wind-up, view 16 is lopsided, the fists are open paws cropped out of frame, and the left foot lifts only about 1 m (views 15-18)."
+ ],
+ "consensus": {
+  "a_identification": "Model 1: a horned fire golem or furnace ogre whose orange-and-cream marbled surface reads as calico fur, clay or stone; not identified as marshmallow. Model 2: a cartoon grey donkey with a red neckerchief, identified correctly.",
+  "a_confidence": 60,
+  "b_score": 28,
+  "b_bramble_score": 62,
+  "c_verdict": "3/10. Crumble fails the core read: the material looks like a calico cat or marble, the silhouette is a generic mascot cat, the drips never appear, the furnace is a sticker, the walk has no weight and the stomp is not legible. C agrees with the owner. Bramble alone would score about 6/10."
+ },
+ "action_items": {
+  "P0": [
+   "Surface: replace the random noise toast with directional browning. Drive it from up-facing normals plus edge and convexity, with a vanilla (#F6EEDC) to golden (#D9A35A) to dark caramel (#6B3A1A) ramp and char on the crests. Keep undersides, inner limbs and soles clean vanilla. Use low-frequency mottling only inside browned zones, and add soft sheen or wrap lighting with a fine aerated bump to the shell.",
+   "Silhouette: rebuild Crumble as a top-heavy giant. Shoulders about 1.6x hip width, a pear-shaped belly, a small head set low and forward, and thick columnar legs ending in broad flat feet with soles at y=0. Use fewer, larger, puffier forms with big smooth-union k (0.6-1.2 m) or stacked-marshmallow cylinders, not sausage stacks. Drop the cat cues (pinched waist, toe beans, ear-like horns).",
+   "Stomp: restage as four clear beats. 1) Crouch anticipation. 2) Both clenched fists raised symmetrically overhead with elbows bent and the jaw opening. 3) Left knee lifted high, thigh near horizontal, foot 3-5 m off the ground. 4) Slam down with a squash. Reframe the camera so the fists stay in view in 16-18.",
+   "Walk: make it heavy and lumbering. Stance about 65% of the cycle, the stance foot locked in world space with the sole at y=0 (no sliding), a pelvis drop and body bob of about 0.6-1 m on contact, a lateral sway of 0.4-0.8 m toward the stance leg, and shoulder counter-rotation. Cut the arm swing to about ±20-30° with bent elbows, low fists and 1-2 frames of overlap lag."
+  ],
+  "P1": [
+   "Remove the hook, mushroom or tusk shape on the back by clamping the furnace and crucible depth inside the torso (views 04, 05, and poking out in side views).",
+   "Remove or redesign the limb-like ridges on the chest that read as a third forearm (views 01, 02, 06, 15, 17, 18).",
+   "Furnace: make a larger ragged, torn opening with a thick rolled caramelised lip, a deeper molten caramel cavity, emissive bleed onto the surrounding shell and underlighting on the chin and arms, and caramel overflow drooling from the lower edge.",
+   "Drips: 4-8 long tapered glossy amber caramel drips (0.5-2 m) with bulb ends, hanging from the brow, shoulders, furnace lip, belly overhang and fist undersides. They must read at 40 m or more.",
+   "Horns: 2-3x longer, curving out and back from the brow, in glossy dark burnt sugar with dark tips. Make them symmetric unless the asymmetry is deliberate, and make sure they break the silhouette in side and back views.",
+   "Bramble: blend the shoulder and upper foreleg into the barrel (larger smooth-union k or a proper scapula mass) so the leg no longer separates at the elbow during the trot.",
+   "Scene: place Bramble 3-10 m to the side of Crumble's stride path, not at or under his foot. Revisit the relative scale so he reads as a companion rather than a toy."
+  ],
+  "P2": [
+   "Face: bigger, rounder glowing eye sockets, a wide readable jaw with caramel glow inside, no dark spot on the forehead, and an appealing look rather than a grimace. The jaw should open during the stomp.",
+   "Hands: distinguish clenched fists from open paws, and keep the fist shape when the arms are raised (they currently stretch into tubes).",
+   "Bramble's trot: add a body bob at 2x step frequency, a head nod, and ear and tail swing lagging by 1-2 frames.",
+   "Bramble's scarf: a thick red wrap around the neck with one or two trailing tails that flutter in the trot, readable from the side and in view 33, with a fabric sheen.",
+   "Bramble's fur and eyes: add a darker dorsal stripe and shoulder cross; optionally simplify the lashes and eyeliner to rounder, friendlier eyes.",
+   "Renders: add ground contact shadows so foot planting can be checked."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Redo Crumble's surface so the browning is directional: clean vanilla on undersides, toasted golden to caramel on up-facing surfaces and edges. All three reviewers called the random calico pattern the main reason he doesn't read as marshmallow, and none of them identified him as one."
+}

@@ -1,0 +1,46 @@
+{
+ "agent": "D",
+ "model_version": "after4",
+ "all_showstoppers": [
+  "A: Scale. In view 33, model 1 is about 12-15x the donkey's height. Moderator note: this is intended, because Crumble is 25 m tall and B confirms the relative scale is correct. Listed for completeness only; it is not an action item.",
+  "A: Model 1's material is ambiguous. The mottled toast-brown on cream could be toasted marshmallow, bread or wax. Without the chest flame and drips it could pass for a patchy yeti, a bread golem or a minotaur.",
+  "B: The surface looks like a dirty beige yeti in tiger-stripe camo, not toasted marshmallow. Browning is scattered as streaks and blotches over every surface instead of sitting on edges and up-facing areas (views 01, 03, 07-14).",
+  "B: The STOMP climax doesn't read. In views 16-17 the hands are open flat paddles, like a cheer or a surrender, not clenched fists. View 18 has no impact: no squash, no lean, no dust ring. It looks like a dance hop.",
+  "C: The surface doesn't read as toasted marshmallow. The toast is a random tiger-stripe or camo pattern concentrated on the shins, forearms and backs of the thighs, not on the tops and edges. There are no puffy pillow forms, no blistered crust and no satin sheen (views 03, 07-14).",
+  "C: The silhouette is a generic capsule gorilla/yeti: a box head, a sausage torso, tube arms and bread-roll feet. Without the chest glow nothing says 'marshmallow giant'. The back views (04, 05) are a blank cream blob.",
+  "C: Drips are almost absent. There are only about three short dribbles under the chest furnace and nothing on the brow, horns, shoulders, fists or knees, so 'melting giant' doesn't read from any distance."
+ ],
+ "consensus": {
+  "a_identification": "A giant horned golem or ogre made of toasted marshmallow or melting candle wax. It has a cream body with brown scorch mottling, two dark curved horns, a dark face mask with glowing ember eyes and teeth, and a flame in a round chest socket with wax drips. It reads as a 'candle/marshmallow monster with a fire heart'. Model 2 is a cartoon grey donkey with a red neckerchief, identified with 95% confidence.",
+  "a_confidence": 70,
+  "b_score": 57,
+  "b_bramble_score": 76,
+  "c_verdict": "Crumble 3/10 (DO NOT COMMIT). The material reads as animal print, the body is a generic blob yeti, drips are nearly absent, and the walk and stomp have no weight. Bramble 6/10: appealing, but the scarf is weak and the trot is stiff."
+ },
+ "action_items": {
+  "P0": [
+   "SURFACE: Replace the streak/camo noise with a toast mask driven by up-facing normals (n.y>0.4) plus convex curvature and edges. Brown the shoulder tops, head top, horn bases, fist tops, knees, brow and the rim around the furnace. Keep undersides, inner arms and the belly clean vanilla-white. Use a 3-step ramp: cream #F6EEDC → golden #E3B46A → caramel #9A5A22, with rare near-black char only on the highest ridges. Add low-frequency cellular blistering inside the toasted zones only. Add wrap lighting or fake SSS with a warm rim, a satin sheen on the shell and higher gloss on the caramel.",
+   "GEOMETRY / MARSHMALLOW CONSTRUCTION: Rebuild the body from smooth-unioned, slightly squashed pillowy cylinders (stacked marshmallow lumps) with pinched creases at the waist, elbows and knees. Make the head a squat rounded marshmallow cylinder. Exaggerate giant proportions: massive chest and shoulders, a relatively small head, thick columnar legs.",
+   "DRIPS: Add 6-10+ drip primitives (a capsule plus a bead at the tip) on the brow ridge, jaw underside, shoulder edges, elbows, forearm undersides, fists, knees and belly. Add a few stretched strands from the jaw. Make the drips glossy translucent amber.",
+   "STOMP: Model real clenched fists, chunky knuckle masses with the thumb wrapped over, at 1.3-1.5x the current volume. Wind-up (15): crouch, coil, arms drawn back and down. Peak (16-17): fists high with elbows out, lean back, left knee at hip height, and fix the arm clipping through the horn. Impact (18): foot slammed down, fists driven to the waist, whole-body squash, dust or crumb ring, furnace flare, then settle."
+  ],
+  "P1": [
+   "FURNACE: Turn the flat badge into a recessed cavity with charred, torn crust edges and inner rim lighting. Fill it with an emissive molten caramel pool using flow noise instead of a flame icon. Let the glow fall off onto the chest and jaw underside, and add caramel drips spilling out. It should be visible in side views.",
+   "FACE: Shrink the black mask and carve real eye sockets into the cream brow with the molten glow inside. Give the brow a rounded overhang that reads in profile. Make the jaw bigger and slack, with a browned rim, a visible hinge and a molten interior. Remove the pink lump.",
+   "WALK WEIGHT: Add a vertical hip bob (low at contact, high at passing) and a 3-5% squash at heel strike. Add lateral weight shift, shoulder counter-rotation, 20-30° lagging arm swing and delayed head follow-through. Add a heel → flat → toe-off foot roll. Swing clearance should be moderate: no marching knee-high lift (C), but no sliding shuffle either (B). Keep the stance feet planted, which currently passes.",
+   "FEET: Make broad, flat-bottomed, elephant-like pads with a rounded toe edge and a melted sole spread. Drop the striped toes. Add a fake contact AO blob under each foot, because the renderer has no shadows.",
+   "BACK VIEW: Add a toasted crust ridge along the spine and shoulders. Add an optional glowing crack where the furnace shows through the back, plus back drips.",
+   "SECONDARY MOTION: Drips swing with lag, the furnace glow pulses with breath and footfalls, and the belly and jowls jiggle on contact."
+  ],
+  "P2": [
+   "HORNS: Make them 2-3x thicker and curved, with a glossy burnt-sugar gradient (dark tip → amber base) and striations, so they read from street distance.",
+   "LIMBS: Taper them, with thick upper arms and thighs, pinched wrists and ankles, and soft lumps at the elbows and knees.",
+   "BRAMBLE SCARF: Use a full wrapped band with a knot and two trailing tails that flap with the trot.",
+   "BRAMBLE TROT: Add a head nod synced to footfalls, ear flop and tail swish. Keep consistent diagonal pairs with two hooves grounded, and add body bob.",
+   "BRAMBLE BODY: Slim the barrel and thicken the upper legs, adding shoulder and haunch masses blended into the body. Add a belly-to-back colour gradient and a dorsal stripe.",
+   "BRAMBLE THEME TIE-IN (optional): A graham-cracker saddlebag, a toasted tuft or caramel-echo scarf accents."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Make Crumble read unmistakably as toasted marshmallow from a distance. Replace the random streak noise with normal- and curvature-driven toasting on the tops and edges: cream → golden → caramel, with blisters, a satin sheen and a warm SSS rim. At the same time, add pillowy stacked-marshmallow forms and drips across the whole body. All three reviewers flagged this, and it is the core identity failure."
+}

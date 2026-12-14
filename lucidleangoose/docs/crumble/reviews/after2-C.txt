@@ -1,0 +1,100 @@
+I've viewed all 33 renders and checked the geometry file (30 ellipsoids, 16 sweeps, one box). Here's my report:
+
+```json
+{
+  "agent": "C",
+  "goal": "CRUMBLE (and BRAMBLE)",
+  "showstoppers": [
+    "CRUMBLE does not read as toasted marshmallow. About 85% of the surface is flat, untextured cream-white with soft rounded limbs and no browning on the arms, legs or body (views 01-05, 07-14, 33). The only toasting is two caps: a domed 'hat' on the head and a large bread-roll hump on the back (views 04/05). From a distance in a street this is a white yeti, polar-bear plush or 'Abominable Snowman in a bun hat', not a marshmallow giant. This fails the target material read, which is the whole concept.",
+    "The STOMP does not read as a stomp. In views 17 and 18 the left foot lifts only about 0.5-1 m (a small knee tuck, with the foot still near the ground plane), and 17 and 18 are almost the same pose, so the build-up has no peak. With both open paws raised over the head, the silhouette reads as 'hooray / cheering / surrender', not 'heavy wind-up before a ground-shaking slam'."
+  ],
+  "issues": [
+    {
+      "name": "Material/texture reads as fur or plush, not marshmallow",
+      "severity": "P0",
+      "evidence": "In views 01-06 and 33 the body is a uniform cream with a soft sheen. There is no blistered toast gradient on the upper surfaces of the arms, shoulders, thighs or tops of the feet, and no crisp boundary between the toasted crust and the white interior. The browning only appears on the head cap and back hump (04/05), which read as a hat and a backpack-loaf, separate objects.",
+      "fix": "Drive toast from the world-up normal (dot(n, up)) plus an edge/convexity term so every upward-facing and protruding surface (shoulders, forearm tops, knees, fist knuckles, foot tops, brow) goes golden → toast → charcoal along a noisy, blistered boundary. Add a low-frequency puff/bulge displacement so the body looks like stacked marshmallow cylinders rather than smooth limbs. Consider making each limb segment a rounded cylinder with a flat face (the marshmallow puck shape) so the silhouette itself says 'marshmallow'."
+    },
+    {
+      "name": "Back hump and head cap read as bread bun and hat",
+      "severity": "P1",
+      "evidence": "In views 04/05 a separate speckled toast-brown ellipsoid sits on the upper back like a burger bun or loaf; the head top is another bun with a stem nub (a 'muffin hat'). In view 03 (side) the hump dominates the silhouette.",
+      "fix": "Blend the toast into the body surface instead of using separate coloured cap primitives. Reduce the hump, merge it into the trapezius/shoulders with a larger smooth-union k, and let the colour come from the normal-based toasting, not from a different object."
+    },
+    {
+      "name": "Melting drips have broken gravity and read as bars, tusks or pegs",
+      "severity": "P1",
+      "evidence": "In views 01/02/15 two vertical drip sweeps cross the mouth like prison bars or walrus tusks. In view 06 (high 3/4) drips poke UP out of the top of the head like pegs or antennae. In views 16-18 the small drip on the right shoulder reads as a nipple bump.",
+      "fix": "Drips must always hang along -Y in world space with a teardrop bulb at the tip, and start from the toasted crust's lower edge (brow rim, chest-furnace rim, jaw edge, fingertips), never inside the mouth opening and never pointing upward. Keep them at a size that reads at street distance (2-3 per edge, varied lengths)."
+    },
+    {
+      "name": "Chest furnace reads as a pendant or medallion, not an opening",
+      "severity": "P1",
+      "evidence": "In views 01, 15-18 and 33 the furnace is a raised torus ring with a glowing egg inside it, sitting ON the chest like an amulet. There is no cavity depth or torn/melted edge.",
+      "fix": "Subtract a cavity from the torso (smooth subtraction), give it a ragged, charred, melted lip with drips hanging from the lower rim, and set the glowing caramel inside so it is recessed. Emit an orange glow onto the surrounding crust (fake bounce in the shading)."
+    },
+    {
+      "name": "Face is muddled: snout, bars and floating eyes",
+      "severity": "P1",
+      "evidence": "In views 01/02/06 the eyes are rings stacked over a dark muzzle hole with two pegs, which reads as a pig snout or a gas mask. The jaw only reads as a jaw when open in the stomp (16-18). In the side views (03, 07-14) the face is a tiny bump at the front edge of a big skull, with the nose and eye pegs protruding.",
+      "fix": "Simplify to big glowing eye sockets under a heavy toasted brow, plus one wide jaw with a visible underbite and a caramel-lit mouth interior. Remove the drip bars from the mouth. Push the face forward in profile so the head has a clear front."
+    },
+    {
+      "name": "Framing crops the head and horns",
+      "severity": "P2",
+      "evidence": "The horn tips and the top of the head are cut off in views 01, 03 and 07-14, so the key silhouette features (horns) are missing from the gait evaluation.",
+      "fix": "Pull the studio camera back or lower the target so the full 25 m figure plus horns fits with a margin."
+    },
+    {
+      "name": "Walk is stiff: column arms, no weight shift, crouched legs",
+      "severity": "P1",
+      "evidence": "In views 07-14 the near arm hangs as a straight pillar and swings only a few degrees. There is no visible vertical bob, no lateral shift of the pelvis or chest, no head lag or overlap, and no foot-down squash; the knees stay deeply bent throughout. The standing pose in view 03 is also a permanent half-crouch. The feet do stay planted (for example the near foot holds screen x≈330-340 from 09 to 13), so the contact work is OK.",
+      "fix": "Add a heavy-giant beat: a sharp drop and squash on the contact frame and a slow rise on the passing frame. Counter-rotate the chest against the pelvis by 8-12°. Swing the arms from the shoulder with 2-3 frames of follow-through lag and bend the elbow on the back-swing. Add delayed head bob and jiggle on the hump/drips. Straighten the stance leg at passing so the knees are not always bent."
+    },
+    {
+      "name": "Stomp lacks anticipation, height and impact",
+      "severity": "P0",
+      "evidence": "In view 15 the wind-up is a mild squat. In view 16 the arms go up. Views 17 and 18 are almost identical, the left foot lifted only a little, the fists are open paws, the torso is not reared back, and there is no impact frame.",
+      "fix": "Stage it as follows. (1) Crouch and lean back, with fists drawn in. (2) Rear up: torso arched back, both fists clenched overhead, left knee raised to hip height (foot 4-6 m off the ground), head tilted back with the jaw open and the furnace flaring. (3) Hold at the apex for a beat. (4) Slam: the foot drives down past the planted foot, the body drops into squash, the fists smash down, and the drips and hump overshoot. Make the fists read as fists (flattened knuckle row, toasted)."
+    },
+    {
+      "name": "Hands and feet are generic plush mitts and slippers",
+      "severity": "P2",
+      "evidence": "In views 01, 02 and 15 the feet are puffy slipper shapes with toe grooves, and the hands are small rounded mitts with a brown tip. Both are undersized for a stomping giant.",
+      "fix": "Enlarge the fists by about 30% and make the feet broad, flat-bottomed marshmallow pucks with a toasted rim, so the stomp contact reads at distance."
+    },
+    {
+      "name": "Ground slab line pattern aliases",
+      "severity": "P3",
+      "evidence": "In views 01, 02, 06, 15-18 and 33 the slab's stripe lines break into dashed, stepped fragments at grazing angles. This is a renderer issue, not a model issue.",
+      "fix": "Filter the line pattern by screen-space derivatives (fwidth) or fade it with distance."
+    },
+    {
+      "name": "BRAMBLE: risk of too-close resemblance to a famous film donkey",
+      "severity": "P1",
+      "evidence": "In views 19, 20 and 24 the combination of a grey cartoon donkey, big brown long-lashed eyes, a toothy buck-tooth grin with a pale muzzle and a dark tufted forelock evokes a well-known animated film donkey very strongly.",
+      "fix": "Push it to an original design: a different muzzle shape (shorter, rounder), a closed-mouth or single-tooth smile, a distinct coat pattern (dorsal stripe and shoulder cross, which real donkeys have), a fuller and longer red scarf that trails as a silhouette signature, and a different eye style."
+    },
+    {
+      "name": "BRAMBLE: scarf reads as a bow tie, legs bolted to a bean body",
+      "severity": "P2",
+      "evidence": "In views 19-21 and 25-32 the red 'scarf' is a small collar-and-bow at the throat and is almost invisible in profile and from behind (22/23). The body is a single smooth bean with no shoulder or haunch mass, and the thin pale legs plug into its underside (28, 31, 32). The neck merges straight into the torso.",
+      "fix": "Wrap the scarf around the neck with two trailing tails that swing in the trot. Add shoulder and haunch masses so the legs grow out of musculature, and add a gentle neck crest."
+    },
+    {
+      "name": "BRAMBLE: trot is functional but floaty",
+      "severity": "P3",
+      "evidence": "In views 25-32 the diagonal leg pairs are mostly correct and the hooves stay planted, but there is no body bounce, ear flop or tail swish visible across the cycle.",
+      "fix": "Add a 2-beat body bob, ear and tail secondary motion lagging 2 frames, and head nod synced to the front contacts."
+    },
+    {
+      "name": "Scale pairing works but loses the companion",
+      "severity": "P3",
+      "evidence": "In view 33 Bramble is a few pixels high at true scale (about 25 m vs about 1.3 m). This is correct, but nothing on Bramble (such as the scarf) pops at that size.",
+      "fix": "A saturated red scarf with trailing tails would act as a readable colour beacon next to the giant."
+    }
+  ],
+  "expert_test": "A creature designer would say Crumble is a white yeti or snow ape with a bun-shaped hat and a loaf backpack, wearing a glowing amulet: the marshmallow idea lives only in the colour palette, not in the forms or the surface. Marshmallow should mean puck and cylinder shapes, blistered gradient toasting on every upward surface, and gooey hanging drips, and none of that is here. A character animator would say the walk keeps the feet planted but has no weight: no contact squash, no chest and pelvis counter-rotation, and dead pillar arms. The stomp is a cheer pose with a token knee lift and no apex hold or impact, so the money shot of the character is missing. Bramble is the stronger asset: appealing, well proportioned, clean trot. But it sits too close to a famous film donkey and its scarf is a bow tie.",
+  "verdict": "3/10. CRUMBLE improves on a pure blob stack: the planted feet in the walk, the glowing eyes and the furnace are working. But it still fails the core brief. It does not read as toasted marshmallow (the material and forms say yeti or plush), the drips are mis-oriented and read as bars, tusks or pegs, the furnace reads as a medallion, and the stomp, which is the signature action, has no height, apex or impact. It should not be committed as the 'we can do better' version. BRAMBLE alone would rate about 6.5/10, held back by the derivative design risk and the token scarf."
+}
+```

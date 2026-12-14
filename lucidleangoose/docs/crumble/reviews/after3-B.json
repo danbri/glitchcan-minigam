@@ -1,0 +1,56 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 50,
+ "bramble_score": 79,
+ "showstoppers": [
+  "The material does not read as toasted marshmallow. In views 01-14, 18 and 33 more than 90% of the surface is the same pale cream with faint soft smudges. The browning only shows as small speckled patches on the tops of the shoulders and back (04, 05). The edges, the top of the head, the forearms, the knees and the feet are not toasted, and there is no burnt rim or crust anywhere. From street distance (33) he reads as a pale yeti or snow monster with a lamp in his chest, not as a toasted-marshmallow giant. That misses the main identity in the brief.",
+  "Nothing in the shapes says 'marshmallow' either. The body is a lumpy, doughy, ape-like humanoid. There are no puffy cylinder segments with flat, rounded-edge caps, which is what makes a marshmallow recognisable. Only the head hints at a cylinder (01, 06), and it is too faint and is lost from side and back views."
+ ],
+ "strengths": [
+  "The three main focal points read well from the front and in the scale shot (33): the glowing chest furnace with a flame motif, two dark burnt-sugar horns, and glowing orange eye sockets with heavy caramel brows.",
+  "The furnace opening has a clean rim, a bright emissive core and caramel drips running below it. It is the strongest piece of design on the model.",
+  "The proportions are big and heavy: wide shoulders, long arms, short bent legs. The mass feels giant-like and lumbering.",
+  "Walk (07-14): the knees lift, steps alternate and the stance foot mostly holds its ground position from frame to frame (for example the front foot stays at x≈345px through 08-11). Foot planting is acceptable.",
+  "Stomp: the 'both fists raised' pose in 16-17 reads clearly from the front three-quarter view.",
+  "Bramble is appealing and stylistically consistent: big expressive eyes with lashes, a pale muzzle, pink inner ears, a dark spiky mane, a tufted tail and dark hooves. The trot (25-32) uses diagonal leg pairs and the hooves plant cleanly. The red scarf is visible from the front."
+ ],
+ "remaining_issues": [
+  "Face: the black rectangular mouth with vertical caramel strands reads as bars or fangs on a mask. The eyes sit in heavy black goggle-like rings. Together the face looks closer to a gas mask or robot than to an appealing creature. The jaw is not distinct as a hinged shape, and the jaw value is only 0.16.",
+  "Side silhouette (03, 07-14): the head juts forward and down below the shoulder hump, and the horns point straight up, so the profile becomes one hunched lump. There is no readable neck or chin line and the furnace glow is mostly hidden in profile.",
+  "The hands are mitten blobs. Fists are not clearly formed even in the raised pose (16-17).",
+  "The drips are thin, pipe-like caramel sticks that hang rigidly (chest and mouth). They read as tubes, not as viscous melting sugar, and none of the drips come off the shell itself (shoulders, elbows, head rim).",
+  "Stomp: the left foot barely leaves the ground in 16-17 (the foot is about 1 shin-length up at most, and the thigh never gets near horizontal). There is no visible wind-up crouch or counter-lean in 15, and no impact squash or settle in 18. The action reads as 'arms up', not as STOMP.",
+  "Walk: the upper body is almost static. There is little vertical bob, no visible weight shift or side-to-side sway over the stance leg, and only small arm swing. The knees stay heavily bent through the whole cycle, so it looks like a crouch-shuffle rather than a heavy, weighty stride.",
+  "The back views (04, 05) are bland: a plain pale mass with a single caramel nub on the head. There is no secondary interest such as toast patches, drips or seams.",
+  "Bramble: the scarf is tiny and almost disappears in side and back views (21, 22, 23, 25-32). The legs are very thin and light-coloured, which reads as stockings. The barrel body is oversized relative to the head, making him slightly horse/hippo-like. The tail swings little during the trot."
+ ],
+ "geometry_recommendations": [
+  "Rebuild the torso, upper arms, forearms, thighs and shins as stacked marshmallow cylinders: rounded boxes or capped cylinders with clearly flat ends, a small edge rounding of about 0.15-0.25 of the radius, and slight pinched seams where segments meet. This gives a marshmallow silhouette from any angle. Make the head one clear marshmallow 'puck' that is wider than tall.",
+  "Use the cylinder caps as places where the toasting breaks across the surface: an evaluated rim band at each cap edge.",
+  "Reshape the face: replace the black box mouth with a wide, toothy, crescent-shaped jaw that can visibly hinge open. Drop the vertical caramel bars, or move them to the jaw corners as short sticky strands. Shrink the black eye rings into soft-edged recessed sockets so the glowing irises carry the expression. Add a brow ridge that can tilt for anger or appeal.",
+  "Angle the horns forward and outward, curving like a bull's, instead of straight up. Increase hornSize to about 1.4-1.6 so the horns break the head silhouette in side and back views.",
+  "Lift the head and pull it back about 1 m so the chin clears the chest in profile and the furnace glow is visible from the side. Widen the furnace opening, or add a glowing crack that wraps toward the flank.",
+  "Model real fists: a knuckle bar plus a thumb, using the fist-turn channels. Make the fists 15-20% larger so the raised-fists pose reads at distance.",
+  "Thicken the drips into tapered, bulbous teardrop chains (smooth union with a strongly rounded join). Add drips off the shoulder caps, the elbows and the head rim, with a gravity sag driven by melt and stretch.",
+  "Back: add a caramelised spine ridge or a toasted 'scorch' crust patch, plus 2-3 drips, so the back views have a focal point.",
+  "Bramble: make the scarf 2-3x larger with trailing tails that hang over the shoulder and are visible in profile. Make the legs about 20% thicker with slightly darker grey upper legs and a pale band only near the hooves. Shrink the barrel body about 10% or enlarge the head about 10%."
+ ],
+ "animation_recommendations": [
+  "Walk: add pelvis vertical bob (lowest at contact, highest at passing), about 0.4-0.6 m for a 25 m giant. Add lateral sway of the pelvis over the stance foot, about 0.5 m. Counter-rotate the chest against the pelvis (chestTurn about ±8°). Use bigger arm swing, about ±20-25°, offset from the legs, with an overlapping delay. Add a small head nod at each contact.",
+  "Walk: straighten the stance knee toward full extension at mid-stance and keep the bend for passing. That gives the lumbering 'vault over the stance leg' read. Add a contact squash (the squash channel) plus a melt jiggle on the drips at each heel strike.",
+  "Keep the stance foot locked to the ground in world space (sliding under 2-3 cm per frame) and keep the sole flat. Check that the trailing foot doesn't drift in frames 11-12.",
+  "Stomp: (15) anticipation — crouch about 1.5 m, lean back, fists drawn to the chest, jaw closing. (16) raise the left thigh to near horizontal with the foot 3-4 m up, fists overhead, body leaning back, jaw open, fury up, flame up. (17) slam: drop the foot and fists fast, lean forward. (18) impact: squash about 0.1, a drip splash or overshoot, a flame flare, and both feet planted.",
+  "Drive the flame or heat channel with the gait (a pulse at each footfall) and blink occasionally, so the character feels alive.",
+  "Bramble: add head bob in sync with the trot, tail swish with a lag, and scarf-tail flutter. Add slight ear bounce on each beat."
+ ],
+ "surface_recommendations": [
+  "Make toasting depend on shape, not uniform noise. Darken toward the toast colour based on (a) how much the surface faces upward, (b) proximity to cylinder cap edges and rims (a curvature or edge term), and (c) exposed tops of the head, shoulders, forearms, knees and toes. Blend into charcoal at the sharpest edges and horn bases. Aim for about 30-40% of the visible surface being clearly golden-to-brown.",
+  "Use a 3-stop gradient: vanilla, then golden amber (about 0.85, 0.55, 0.2), then toast brown, then charcoal on the extreme edges. The current jump from pale cream straight to dark speckle has no golden middle tone, which is what 'toasted' reads as.",
+  "Add a subtle glossy, slightly blistered caramel sheen (higher specular, lower roughness) only in the toasted zones. Keep the whipped vanilla areas matte with a faint subsurface warmth, so the two materials contrast.",
+  "Increase the contrast and saturation of the brown patches so they survive at street distance. The current smudges wash out in 33.",
+  "Have the furnace light bleed warm orange onto the surrounding chest and the underside of the jaw (emissive falloff or rim tint), so the glow reads as coming 'through' the opening.",
+  "Make the drips glossy, semi-translucent caramel with a lighter amber core and darker edges, rather than flat orange-brown.",
+  "Bramble: add a slightly darker grey dorsal stripe and shoulder cross, which is a classic donkey marker. Make the scarf a more saturated red with a darker fold-shadow tone so it pops against the grey."
+ ]
+}

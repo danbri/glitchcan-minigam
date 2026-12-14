@@ -1,0 +1,42 @@
+{
+ "agent": "D",
+ "model_version": "after2",
+ "all_showstoppers": [
+  "A: The walk in views 07-14 shows only half a stride. The near foot stays at screen x≈330 in all 8 frames while the body moves about 140px forward, and only the other leg swings. The cycle reads as one lurching step, and the planted foot looks pinned or sliding instead of walking.",
+  "B: Most of the body still reads as a plain white plush yeti or snowman, not toasted marshmallow. About 80% of the surface below the shoulders is flat cream with no browning. Toasting appears only as a head cap and a shoulder hump, and there are no drips on the limbs, torso or feet, so from a distance in a street he reads as a 'white ape'.",
+  "B: The stomp (views 15-18) does not land. The left foot lifts only about 0.1 of leg length, there is no weight shift or lean back, and the open paws held straight up read as 'hooray', not a threatening wind-up.",
+  "C: CRUMBLE does not read as toasted marshmallow. About 85% of the surface is flat, untextured cream, and the browning is limited to a head 'hat' and a back 'bread-roll' hump. It reads as a white yeti or an Abominable Snowman in a bun hat, so the core material read of the concept fails.",
+  "C: The STOMP does not read as a stomp. The foot lifts only about 0.5-1 m, views 17 and 18 are almost the same pose so there is no peak, there is no impact frame, and the open paws overhead read as 'hooray' or surrender."
+ ],
+ "consensus": {
+  "a_identification": "Agent A identified a large hunched bipedal monster made of toasted marshmallow, possibly a melting wax or candle golem, with a s'mores or campfire kaiju theme. It has caramel-browned speckled crown and hump, dark curved horns, glowing ember eyes, a fanged mouth that glows when it roars, and a chest fire-core with drips. A identified model 2 as a cartoon grey donkey with long pink-lined ears, amber eyes, a dark mane and a red neckerchief.",
+  "a_confidence": 72,
+  "b_score": 52,
+  "b_bramble_score": 74,
+  "c_verdict": "3/10 (Bramble about 6.5/10). It is better than a blob stack, and the planted walk feet, glowing eyes and furnace are working. It still fails the core brief: the material and forms read as a yeti or plush, the drips read as bars, tusks or pegs, the furnace reads as a medallion, and the stomp has no height, apex or impact. Do not commit."
+ },
+ "action_items": {
+  "P0": [
+   "Spread the toasting over the whole surface procedurally, not as separate cap primitives. Drive a mask from dot(n, worldUp), edge and convexity, and noise. Use a 3-4 step gradient (cream, golden, amber-brown, char spots) with blistered, noise-broken boundaries on the shoulders, forearm tops, knuckles, knees, foot tops, brow and head rim. Aim for 35-45% coverage, with cream kept in undersides and belly hollows.",
+   "Restage the stomp in 4 beats. (1) Crouch and lean back with fists drawn in. (2) Rear up with the torso arched, clenched fists overhead with elbows bent, the left knee raised to hip height (foot 4-6 m off the ground) and all weight on the right leg, the jaw open and the furnace flaring. (3) Hold at the apex. (4) Slam the foot down with body squash and the fists smashing down, so views 17 and 18 differ and an impact frame exists.",
+   "Fix the walk so it is a full cycle in which both feet alternate stance and swing (this addresses A's half-stride concern). Keep the planting solver. Lengthen the stride by about 40%, straighten the stance knee at passing, add a 0.4-0.6 m vertical bob with a squash on contact, shift the hips onto the stance leg, counter-rotate the chest 8-12°, and swing the arms 20-30° from the shoulder with lag and a bent elbow."
+  ],
+  "P1": [
+   "Give the forms a marshmallow shape: stacked, slightly squashed cylinder or puck segments for the torso and limbs, with soft creased seams so the outline says marshmallow. Merge the head cap and back hump into the body with a larger smooth-union k, reduce the hump, and let colour come from the toast mask.",
+   "Re-author all drips to hang along world -Y with a teardrop bulb, starting from crust lower edges (brow rim, furnace lower rim, jaw, shoulder ledge, elbows, forearm undersides, fingertips). Use 6-10 drips of 0.5-2.5 m. Remove the drips crossing the mouth, the ones pointing up out of the head, and the nipple-like shoulder bump.",
+   "Make the chest furnace a real opening: smooth-subtract a cavity, give it a ragged charred, melted lip with drips from the lower rim, recess the glowing caramel, and add an emissive bounce onto the chest and the underside of the chin.",
+   "Simplify the face: recessed glowing eye sockets under a heavy toasted brow (no iris discs or snout or gas-mask look), and a separate wide jaw with an underbite that can open with a caramel-lit interior. Push the face forward in profile and make the horns 40-60% bigger, curving forward and outward.",
+   "Bramble: move the design further from the famous film donkey. Use a shorter, rounder muzzle and a closed or single-tooth smile, change the eye style, and add a dorsal stripe and shoulder cross. Turn the scarf into a large wrap with a knot and two trailing tails in saturated red that act as a colour beacon at scale.",
+   "Add secondary motion: head lag and nod on Crumble, with drip and hump jiggle. On Bramble, add a 2-beat body bob, head nod, ear flop, tail swish and scarf flutter."
+  ],
+  "P2": [
+   "Make the fists real fists (knuckle ridge, wrapped thumb, toasted, about 30% larger). Make the feet broad, flat-bottomed marshmallow pucks or puddle feet with a toasted rim.",
+   "Add surface shading: wrap or subsurface lighting on a matte, slightly rough shell, and a glossy, sticky highlight on the drips and horns.",
+   "Give the back view as much design as the front: toast patterns, drips from the shoulder ledge, and a seam line along the spine.",
+   "Bramble anatomy: add shoulder and haunch masses so the legs grow out of the body, add a neck crest, and confirm the hooves touch the ground (views 28 and 32).",
+   "Studio and renderer: pull the camera back so the horns are not cropped (views 01, 03 and 07-14), filter the slab stripe aliasing with fwidth, and add contact shadows to judge ground contact."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Make Crumble read unmistakably as toasted marshmallow from a distance: a procedural toast mask over the whole body (upward-facing surfaces, edges and noise giving a blistered golden-to-char gradient), plus marshmallow cylinder segment forms and gravity-correct drips, instead of a white yeti with a bun hat and a loaf backpack."
+}

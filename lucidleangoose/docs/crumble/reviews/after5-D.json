@@ -1,0 +1,43 @@
+{
+ "agent": "D",
+ "model_version": "after5",
+ "all_showstoppers": [
+  "A: At true relative scale (view 33) Crumble is about 10x taller than Bramble, so the donkey only reaches his ankle. The brief asks for a 25 m giant, so this scale is intended. The real problem is that nothing else in the renders signals 'giant': there is no city context, the hands and feet are under-scaled, and nothing gives a sense of mass.",
+  "A: The marshmallow read depends almost entirely on the toasted-edge shading. Without it Crumble reads as a generic beige yeti or ogre in a costume, and the chest flame could be a lantern or a heart.",
+  "C: The material does not read as toasted marshmallow. There is no marshmallow-cylinder shape language (flat faces, rounded square edges, blistered or puffed surface). The toast shows up as airbrushed blotches on the limbs and face that look like dirt, bruising or camouflage, not caramel crust on edges and upper surfaces.",
+  "C: The face does not read as glowing eye sockets with a jaw. One black mask wraps the eyes and mouth. Closed, it reads as goggles over a balaclava. Open (views 16-17), it is a big black face patch with an orange lip ring that can read as a blackface-style caricature. This alone blocks commit for an 'appealing' street character.",
+  "C: The stomp has no payoff. View 18 is almost the same as idle: no fists slammed down, no body drop or squash, no impact. The view 15 wind-up is a one-arm forward reach that looks like hailing a taxi. From a distance it reads as 'cheer, then stand', not STOMP."
+ ],
+ "consensus": {
+  "a_identification": "Toasted-marshmallow fire golem or campfire s'more monster (horns, ember eyes, chest flame core with goo drips). Bramble: cartoon grey donkey with a red neckerchief.",
+  "a_confidence": 72,
+  "b_score": 52,
+  "b_bramble_score": 74,
+  "c_verdict": "Crumble 4/10, Bramble 7/10. Do not commit Crumble as-is: the material, face, furnace and stomp payoff all fail the brief, and the face read alone blocks commit."
+ },
+ "action_items": {
+  "P0": [
+   "Rebuild the face. Remove the single black mask. Make two separate charred eye sockets, each with a dark crust ring around an emissive orange glow, and add a distinct hinged jaw chunk with a caramel or ember mouth interior. Remove or recolour the pink lip/tongue/nose blob that sticks out in profile, and give the brow, nose and jaw enough depth that the face still reads from the side.",
+   "Rebuild the material and shape language as marshmallow. Make the head a soft, squashed marshmallow cylinder (no flat cap or visor slab, no knob on top). Add stacked-cylinder bands with pinched seams at the chest, waist and upper arms. Drive the toast from up-facing normals and convex curvature (head top, shoulders, forearm tops, brow, horn bases) with a char band at the sharpest edges. Remove the random low-frequency blotches. Keep the undersides and belly front whipped white.",
+   "Finish the stomp. Wind-up: crouch, both fists pulled back to the shoulders, furnace flaring. Raise: fists overhead as closed fists, left knee high, torso leaning back, stance knee loaded. Add an impact beat: fists hammer down and the left foot slams, with a pelvis drop of about 15%, a 2-frame squash, a jaw clamp, a furnace flare and a dust ring. Hold the impact pose before recovering.",
+   "Replace the two-lobe buttock spheres with one broad marshmallow pelvis block, toasted crust band and drips down the backs of the thighs, so the back view no longer reads as a naked human bottom."
+  ],
+  "P1": [
+   "Furnace: a larger, ragged, torn opening with a dark caramelised rim and a recessed cavity of bubbling molten caramel (animated emissive amber-to-white). Add light bounce onto the chin, inner arms and chest, and long caramel strands drooling from the lower edge. It must stay visible in three-quarter and side views.",
+   "Melt drips: add 8-12 elongated capsule drips with bulbous tips at the shoulder ledges, elbows, wrists, brow ridge, jaw underside and shell hem. Drive their stretch from the gait.",
+   "Walk weight: pelvis drops 0.4-0.6 m at contact and rises at passing, with a short squash. Arms counter-swing ±20-30° with elbow follow-through. Chest twists ±8° against the hips. Pelvis shifts sideways over the stance foot. Head lags 2-3 frames. Swing-foot clearance is 0.6-1 m with heel strike, then flat slap. Fix the bunched feet in views 13-14 and run a numeric world-position check that each stance foot stays planted across the full cycle.",
+   "Giant proportions: shorter, thicker legs (pelvis about 9 m), a wider, rounder stacked torso, a head about 25-30% larger set into a raised crust collar, big blunt fists (about 1.5x), and wide elephantine pad feet with toasted soles and blunt toes.",
+   "Shading: lower the specular on the shell (gloss only on caramel and the core), add soft wrap or subsurface lighting, cut exposure so the vanilla doesn't blow out, and glaze the horns as dark amber burnt sugar with rim highlights."
+  ],
+  "P2": [
+   "Bramble: a wider wrapped red scarf with two trailing tails that flap, so it stays visible in profile and at true scale.",
+   "Bramble: change to a real diagonal-pair trot with a suspension bob, and add an ear flop, tail swish and head nod offset by 2-3 frames.",
+   "Bramble: move the design further from a famous film donkey with its own coat pattern (for example a dun stripe or patches), a different eye design and a closed-mouth expression. Soften the mane into fewer, larger tufts.",
+   "Back interest on Crumble: caramel cracks, burnt crust ridges or glowing seams so the rear silhouette still reads as the character.",
+   "Idle and secondary motion: furnace flicker tied to the steps, blinks, sway on the drips.",
+   "Rendering: raise the SDF normal epsilon or smooth the limb AO to remove mottled noise, anti-alias the studio grid lines, and add a contact shadow if the renderer allows."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Rebuild Crumble's head and face as a soft toasted-marshmallow cylinder with two charred glowing eye sockets and a separate hinged jaw. Replace the black face mask, flat cap and protruding pink blob."
+}

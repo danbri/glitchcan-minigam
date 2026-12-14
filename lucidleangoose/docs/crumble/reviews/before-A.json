@@ -1,0 +1,60 @@
+{
+ "agent": "A",
+ "primary_identification": {
+  "model1": "A large humanoid monster standing on two legs: a horned fire golem or furnace ogre. It has a boxy head with two horns, a wide fanged grin, glowing orange eyes, and a glowing flame-shaped core set into its chest. The body is built from smooth-blended rounded parts (capsules and ellipsoids) with chunky paw-like hands and feet. The orange-and-cream marbled surface could be read as calico fur, rusty clay, or marbled stone. I lean towards a creature made of stone or clay with a fire inside it.",
+  "model2": "A cartoon donkey walking on four legs, in a stylised animated-film look. It has grey fur, a cream muzzle and belly, tall pink-lined ears, large brown eyes with lashes, a dark spiky mane and forelock, a tufted dark tail, dark hooves, and a red neckerchief with a small yellow flower or star clasp."
+ },
+ "confidence": {
+  "model1": 60,
+  "model2": 95
+ },
+ "showstoppers": [
+  "Model 2 (donkey): during the stride (views 25-32, clearest in 29, 30 and 31) the upper segment of each foreleg stays drawn as a separate sausage-shaped bulge on the side of the chest and belly while the lower leg swings independently. The upper and lower leg visibly come apart at the elbow, so the legs look stuck on rather than attached at a shoulder joint. The shoulder bulge is also visible as a separate pad in the standing views (20, 21).",
+  "Model 1: smooth-blended limb-like ridges run across the chest (views 01, 02, 06, 15). They are still there when both arms are raised (views 17, 18), so they are not arms, but they read as an extra folded forearm or a third limb. This muddles the anatomy.",
+  "Model 1: in the stride (views 07, 08, 11, 12) the forward arm swings almost horizontal from about hip height. That is a far larger arm swing than a heavy walking creature would have, and it looks robotic.",
+  "Scale (view 33): model 2 is tiny, about ankle height on model 1. If the two are meant to appear together at a plausible relative size, the scale is badly wrong. The donkey reads as a toy beside a giant.",
+  "Model 1: the back (views 04, 05) has a strange cut-out shape like a mushroom or a pair of tusks between the shoulder blades. It looks like a bad subtraction or a misplaced part, not a deliberate spine or back feature."
+ ],
+ "geometry_observations": [
+  "Model 1 has a stocky, hunched build with a short neck, a boxy head, and thick column legs ending in rounded paws with toe bumps. The proportions read as a heavy brute, not a person.",
+  "Model 1's two horns are not symmetric: the right horn is larger and more upright than the left (views 01, 05, 06). This may be deliberate but looks like an error.",
+  "Model 1's mouth is a dark cavity with small square fangs and a lower jaw that juts forward. The eye sockets glow orange, and the chest has a recessed cavity with a flame-shaped glowing part inside, so the 'fire inside' reading is strong.",
+  "Model 1's hands are rounded club-like paws with no separate fingers, which is acceptable for the style. The forearms appear to merge into the hips in the front view (01), so the silhouette there is soft and lumpy.",
+  "Model 2 has a good stylised donkey silhouette: a barrel body, slim legs with dark hooves, a long head with a cream muzzle, and tall ears. The mane is made of spiky repeated cone shapes along the neck, and the tail ends in a dark tuft.",
+  "Model 2's front-leg structure is weak: the shoulder and upper arm are a separate ellipsoid on the flank and do not blend smoothly into the leg.",
+  "Model 2's body is very round and heavy at the back compared with the thin legs. That works as a cartoon proportion.",
+  "In view 33 model 1 looks slightly raised above the donkey's ground line, which might mean its feet are not touching the ground. This is hard to confirm without shadows."
+ ],
+ "animation_observations": [
+  "Model 2's walk has a believable four-legged sequence of alternating legs, the hooves stay close to the ground, and the stride covers equal distances. It is the stronger of the two walks, but the foreleg segments separate at the elbow during the stride (showstopper).",
+  "Model 2's head, ears and tail stay almost rigid through the stride. There is no head nod or tail swing, so the walk looks stiff.",
+  "Model 1's stride (07-14) shows leg alternation, but the knee lift is high and marching (view 10) while the body stays upright with little bounce. The arm swing is exaggerated and comes from low on the body.",
+  "In model 1's stride the feet seem to slide and overlap in some frames (13, 14), with no clear moment when weight is planted on one foot.",
+  "Model 1's scripted action (15-18) reads as both arms raised overhead in a roar, cheer or 'raaah' threat pose, with the mouth opening wider and the stance widening. The sequence is clear and the read is good.",
+  "In the action, the arm geometry stretches long and tube-like when raised (16, 17). Smooth blending at the shoulders works, but the arms lose the club-paw definition they have at rest."
+ ],
+ "surface_observations": [
+  "Model 1 has a procedural orange-on-cream mottled, streaky texture. It reads as calico fur, rust, or marbled clay. The streaks follow the limbs in places, which helps, but the noise is busy and hides the shape. Large patches look smeared or stretched (views 03, 07-14) instead of following the form.",
+  "Model 1's emissive parts (eyes, chest flame) look good: bright orange-yellow with a clear inner flame shape. They are the strongest read on the model.",
+  "Model 1's dark horn tips and the mouth interior have suitable contrasting materials.",
+  "Model 2 has a clean, soft grey with a slight fuzzy fur sheen, a gradient to cream on the belly, legs and muzzle, dark brown hooves, mane and tail, and pink inner ears. It reads clearly as a stylised animated character.",
+  "Model 2's eyes are well drawn, with brown irises, highlights and eyelashes. The neckerchief adds a strong spot of colour.",
+  "There are no cast shadows, so contact with the ground is hard to judge for either model."
+ ],
+ "visual_evidence": [
+  "view-01/view-02: horned head, glowing eyes, fanged mouth, flame core in the chest, marbled orange and cream surface.",
+  "view-04/view-05: odd cut-out shape like a mushroom or tusks on model 1's back.",
+  "view-07/view-11/view-12: model 1's forward arm swung nearly horizontal from the hip.",
+  "view-17/view-18: arms overhead in a roar or cheer pose, with the chest ridges still present.",
+  "view-21: donkey side view with a visible separate shoulder pad.",
+  "view-29/view-30/view-31: donkey's upper foreleg separating from the lower leg during the stride.",
+  "view-24: donkey's face clearly showing lashes, eyes, muzzle and neckerchief.",
+  "view-33: donkey at about ankle height on model 1."
+ ],
+ "concerns": [
+  "Without context I can't tell whether model 1 is meant to be furry (a calico cat-beast or ogre) or a rock, clay or lava golem. The texture supports both readings, which lowers confidence in identifying it.",
+  "If the two models are meant to interact, the extreme size difference in view 33 may be a scaling bug, not a deliberate choice.",
+  "Both models have stiff secondary motion (head, tail, ears, torso bob) during walking.",
+  "The chest ridges and the shape on the back of model 1 may be deliberate (ribs, a sternum, a back plate), but as rendered they read as mistakes."
+ ]
+}

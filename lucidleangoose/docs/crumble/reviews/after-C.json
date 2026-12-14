@@ -1,0 +1,85 @@
+{
+ "agent": "C",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "showstoppers": [
+  "CRUMBLE does not read as toasted marshmallow. The body is one smooth, glossy, peach-to-white gradient with no marshmallow surface: no puffy pillow segments, no dusty matte sugar skin, no blistered or cracked char, no visible melt. From the front, back and three-quarter views (01, 02, 04, 05) he looks like a cream-coloured yeti or polar-bear plush with a peach airbrush. The 'toast' is a soft orange tint on the forearms, inner thighs and shins (lower and inner surfaces), not on the edges and upper surfaces the brief asks for. Only the top of the head and the shoulder yoke get real browning.",
+  "The 'melting drips' are missing. The only drips are two to three small brown worms under the chest furnace (01, 15). The shoulders, brow, chin, arms and belly have no drips at all, so his signature material story is gone.",
+  "The walk (07-14) is stiff and has almost no stride. The legs are short stubs hidden behind arms that reach the knees. Foot travel per step is about half a foot length, there is no visible passing pose or heel-strike, and there is no vertical bob, no hip sway, no lean into the step and no weight shift. The arms hang as rigid columns with a tiny swing. On screen it reads as a sliding shuffle, not a 25 m giant's lumbering gait."
+ ],
+ "issues": [
+  {
+   "name": "Generic yeti silhouette, not a marshmallow giant",
+   "severity": "P0",
+   "evidence": "01-06: pear torso, gorilla arms, mitten hands and cuffed boots make a cuddly white ape. Nothing in the silhouette says 'marshmallow': there are no stacked cylindrical puffs, no squashed pillow shapes and no skewer or toasted-cap motif. Back views 04 and 05 show a plain white body with a beige 'collar' ring and a separate white butt bulb.",
+   "fix": "Build the body from stacked, slightly squashed rounded cylinders (marshmallow pucks): a torso of two or three pucks with visible creases between them and puck-shaped forearms and shins. Give each puck's top rim a toasted crust band. Drop the ape proportions and give him real legs (at least 40% of height)."
+  },
+  {
+   "name": "Toast map is inverted and reads as airbrushed skin tone",
+   "severity": "P0",
+   "evidence": "02, 03, 07-14: browning sits on the inner and under sides of the arms and thighs. Upward-facing surfaces (shoulder tops, the forearm tops in the 03 side view) stay bright white. The surface looks like a glossy, smooth peach gradient, close to skin or plastic.",
+   "fix": "Drive toast colour from an upward normal plus a convexity/edge term. Add high-frequency blister and crack noise, with dark burnt-sugar flecks at the crust peaks. Use matte, rough material on the white shell with a slight subsurface glow, and a glossy caramel sheen only on the browned crust."
+  },
+  {
+   "name": "Drips are tiny or absent",
+   "severity": "P0",
+   "evidence": "01, 15-18: only about three small drips under the chest hole. None on the brow, jaw, shoulders, hands or belly. The side view (03) shows none at all.",
+   "fix": "Add 10-20 tapered drip capsules with bulb tips that hang from the brow ridge, jaw, shoulder crust and forearm crust, coloured golden caramel to dark amber. Smooth-union them into the shell so they don't read as stuck-on worms."
+  },
+  {
+   "name": "Feet barely travel and the walk looks like a shuffle",
+   "severity": "P0",
+   "evidence": "07-14: the stance foot holds at about x=340 in 08-10, then the stride is tiny. The swing foot never visibly lifts, and both feet sit near ground level in every frame. The hand in 12-14 swings forward to the knee, but the legs are largely hidden. There is no root bob.",
+   "fix": "Lengthen the stride to about 0.8 × leg length. Lift the swing foot clearly (15-20% of leg length) with a bent knee. Add a pelvis drop on contact, torso counter-rotation, head lag and an arm swing that is out of phase with the legs. Lock the stance foot in world space (IK) for the whole stance phase. Make the cadence slow and heavy, with an anticipation dip before each plant."
+  },
+  {
+   "name": "Head is low-readability from a distance",
+   "severity": "P1",
+   "evidence": "03 and 07-14: in profile the face is a dark concave pit behind a white muzzle lump, so the eyes and jaw vanish. In 01 the face is busy: two glowing eyes, dark sockets, two drip fangs and a black mouth all crowded into a small area. The head is tiny relative to the body (about 1/7 of height) and sinks into the shoulder yoke in 16-18.",
+   "fix": "Enlarge the head to about 1/4.5 of height and push it forward of the shoulders. Make the eyes large, with an emissive glow visible from the side (eyes need side volume). Give him a clear underbite jaw with a brown crust lip. Simplify the face to eyes, brow and mouth."
+  },
+  {
+   "name": "Horns are small and generic",
+   "severity": "P2",
+   "evidence": "01, 05, 06: the horns are small brown cones like bull horns on a hat. They don't read as burnt sugar.",
+   "fix": "Make them larger, glossy dark amber with semi-translucent tips. Give them a slight twist or drip shape (pulled-sugar), plus a char gradient that is darker at the base."
+  },
+  {
+   "name": "Chest furnace too small and flat",
+   "severity": "P1",
+   "evidence": "01 and 15: the furnace is a small orange egg with a flame glyph, like a pendant. Its glow doesn't light the surrounding shell, and it is invisible from the back and side views.",
+   "fix": "Enlarge it into a torn opening with ragged, toasted, drip-lined edges. Add an inner cavity with depth and a bright molten caramel core. Make the emission bleed onto the surrounding shell (a fake GI term by distance), and add a faint glow through thin shell spots on the back."
+  },
+  {
+   "name": "Stomp lacks anticipation, height and a final hit",
+   "severity": "P1",
+   "evidence": "15: a crouch with the arms forward is OK. In 16-18 the fists go up, but they are open mitt blobs, not fists. The left foot lifts only about 0.5 m, with the knee tucked, in 17 and 18. Frames 17 and 18 are nearly identical, so there is no progression or apex. The head sinks into the shoulders.",
+   "fix": "Use clear stages: crouch, then a big rise with the fists clenched overhead, the left knee up to hip height and a back arch, then a held apex. Make 17 and 18 different beats (rise vs. apex with the torso tilted toward the planted leg). Model knuckle ridges on the fists."
+  },
+  {
+   "name": "Body intersections and lumps",
+   "severity": "P2",
+   "evidence": "04 and 05: the beige collar ring floats around the neck like a separate donut, and the butt bulb is pasted on. In 02 and 06 the left shoulder bulb intersects the head and the blend seam is visible.",
+   "fix": "Increase the smooth-union radius at the shoulder/head and hip/torso joints, or redesign them as intentional crust seams."
+  },
+  {
+   "name": "BRAMBLE's scarf is a tiny bow, not a scarf",
+   "severity": "P2",
+   "evidence": "19, 20, 24: a small red bowtie or bandana knot at the throat. It nearly disappears in profile (21, 25-32), and at scale in 33 it is invisible.",
+   "fix": "Wrap a proper scarf around the neck with two trailing tails that flap behind during the trot. Make it bigger and more saturated."
+  },
+  {
+   "name": "BRAMBLE's trot is acceptable but floaty",
+   "severity": "P3",
+   "evidence": "25-32: the hooves are mostly planted with sensible diagonal pairs. The body has no bounce, the head doesn't nod, and the tail is static. The legs are thin, pale and stilt-like under a big bean body.",
+   "fix": "Add a vertical body bounce at twice the cadence, a head nod, ear flop and tail swing. Darken the lower legs to grey and thicken the forearms slightly."
+  },
+  {
+   "name": "Scale relationship in 33 undersells the giant",
+   "severity": "P3",
+   "evidence": "33: BRAMBLE is ankle-height, which is correct for 25 m. But because CRUMBLE is a plain smooth form with no detail scaled to 25 m, he reads as a toy, not a giant.",
+   "fix": "Add fine surface detail (blisters, sugar crystals, cracks) and atmospheric fade so the size reads. Possibly use a lower camera."
+  }
+ ],
+ "expert_test": "A creature designer would say: 'This is a white sasquatch plushie with a candle in its chest. Squint and nothing says marshmallow: no pillowy puck shapes, no blistered crust, no goo.' A character animator would say: 'The walk has no weight. There's no down-pose, no passing pose, the feet barely leave the ground and the arms are dead. A 25 m giant needs slow, heavy contacts with overlap through the belly and drips. The stomp has no anticipation-to-apex arc and two near-duplicate keys, and you can't read the hands as fists.' Both would say the donkey is clearly the stronger, more finished asset, which makes the hero look worse next to it.",
+ "verdict": "CRUMBLE 3/10. It is clean, has no aliasing, has a readable front-view face and a working glowing chest, but it fails the core brief. The material doesn't read as toasted marshmallow (the toast placement is inverted, there are almost no drips and the surface is plastic and smooth), the silhouette is a generic yeti, and the walk is a stiff shuffle. The owner's complaint is still valid: block the commit. BRAMBLE 6.5/10. It is appealing and readable with a functional trot, but the scarf is too small and the motion lacks secondary animation."
+}

@@ -1,0 +1,85 @@
+{
+ "agent": "C",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "showstoppers": [
+  "Crumble's surface doesn't read as toasted marshmallow. The 'toast' is a random tiger-stripe or camo pattern of tan streaks, and it is concentrated on the shins, forearms and back of the thighs, not on the upper surfaces and edges (views 03, 07-14). In the side walk views he looks like a sandy-camo plush or a giraffe-print yeti, not a s'more. There are no puffy pillow forms, no blistered crust and no satin sheen.",
+  "The silhouette is a generic gorilla/yeti made of capsules: a rectangular head block, a sausage torso, tube arms, and feet like bread rolls. Take away the chest glow and nothing says 'marshmallow giant' (views 01, 03, 05). The back views (04, 05) show a blank cream blob with buttocks and no drips, crust or features at all.",
+  "Drips are almost missing. The only melt is about three short dribbles under the chest furnace (views 01, 15, 18). Nothing drips from the brow, horns, shoulders, fists or knees, so 'melting giant' doesn't come across from any distance."
+ ],
+ "issues": [
+  {
+   "name": "Toast pattern looks like animal print, not caramelisation",
+   "severity": "P0",
+   "evidence": "Views 07-14 side walk: diagonal tan streaks run down the legs and arms like zebra or camo marks. View 02: blotches sit on the forearm and shin. Views 04/05: browning is on the shoulder line, but the whole lower back and buttocks are pure white with no rim browning.",
+   "fix": "Drive browning from up-facing normals (n.y>0.4) plus curvature/edge AO, so the gradient runs golden → amber → near-black char at ridges. Add low-frequency blistering (cellular noise bumps) only in browned zones. Remove the streak noise from the vertical limb surfaces."
+  },
+  {
+   "name": "Generic yeti anatomy; no marshmallow construction",
+   "severity": "P0",
+   "evidence": "Views 01, 03, 05: smooth capsule limbs and a boxy head. Real marshmallows are stacked cylinders with soft creases. Nothing here suggests a body built from puffed marshmallow lumps.",
+   "fix": "Build the body from smooth-unioned rounded cylinders (chunky marshmallow 'segments') with visible pinched creases at the waist, elbows and knees. Make the head a squat rounded cylinder that is clearly a marshmallow. Exaggerate the shapes: a huge chest and shoulders with short legs, to sell 'giant'."
+  },
+  {
+   "name": "Face reads as a dark hole with ping-pong eyes; jaw barely readable",
+   "severity": "P1",
+   "evidence": "Views 01/18: a black mask region with two glowing discs and white teeth dots looks more like a gorilla muzzle or a goggles mask. In side views 03/07-14 the face is a flat, dark slit and the 'jaw' is a pink protruding lump that reads as a tongue or nose. Views 16/17 show the jaw opening, which works, but it is the only expressive moment.",
+   "fix": "Carve real eye sockets into the marshmallow brow with the molten glow inside them. Give the lower jaw its own browned rim and a visible hinge. Add a heavy overhanging brow ridge for profile readability. Remove the pink lump."
+  },
+  {
+   "name": "Furnace is a pasted-on orange badge, not an opening into a molten interior",
+   "severity": "P1",
+   "evidence": "Views 01, 15, 18: the chest is a flat oval disc with a candle-flame glyph. There is no rim depth, no cracked crust edge and no glow spilling onto the surrounding marshmallow. It is invisible in side views 07-14 except as a sliver.",
+   "fix": "Use a recessed cavity with charred, torn edges and inner rim lighting. Use an emissive caramel pool with flow noise instead of a flame icon. Add glow falloff onto the chest and the underside of the jaw. Add caramel drips running out of the opening."
+  },
+  {
+   "name": "Walk: knee-high marching, mechanical, weightless",
+   "severity": "P1",
+   "evidence": "Views 08-12: the swing foot lifts to knee height in a prancing/marching pose. The torso pitches forward at a fixed angle with almost no vertical bob or side sway. The arms hang nearly rigid with little counter-swing (the near arm in 09-12 just swings like a pendulum from the shoulder). There is no foot roll: the feet stay flat, like slippers.",
+   "fix": "Lower the swing clearance (a 25 m giant drags and shuffles). Add a pronounced down on contact (body drops and squashes at heel strike), side-to-side hip shift, shoulder counter-rotation and a delayed head follow-through. Add heel-strike → flat → toe-off foot roll. Give the arms an overlapping, lagging swing."
+  },
+  {
+   "name": "Stance-foot planting is mostly OK, but feet are slab rolls with no ground contact",
+   "severity": "P2",
+   "evidence": "Views 08-12: the planted foot holds about x≈340, so no obvious slide. With no shadows, though, the rolled foot bottoms make contact ambiguous: in view 13 both feet look like they hover. In view 18 the left foot is back and mid-air, with no landed stomp pose.",
+   "fix": "Flatten the soles and add a squashed contact bulge. Add a fake contact darkening/AO blob under the feet (the renderer has no shadows), so planting reads at all."
+  },
+  {
+   "name": "Stomp reads as cheering or surrender, not a stomp; no impact frame",
+   "severity": "P1",
+   "evidence": "Views 16/17: the arms go straight up with the wrists flopped forward like mittens waving. The fists are not clenched. The lifted knee is tucked low and small (about 1 m), not a big wind-up. The right arm clips through the horn in view 16. View 18 just returns to idle, with no stomp landing, no squash, no crouch and no fists coming down.",
+   "fix": "Anticipation: crouch, lean back and raise the knee to hip height with clenched, rounded fists overhead and the torso arched. Make the last stage the IMPACT frame: foot down, knees bent, body squashed, fists slammed down, jaw open, with dust or a ring. Fix the arm–horn intersection by moving the hands outward."
+  },
+  {
+   "name": "Horns are tiny for a 25 m silhouette",
+   "severity": "P2",
+   "evidence": "Views 01/33: the horns are thin brown cones. From a street distance they are hair-thin and read as cat ears in view 05.",
+   "fix": "Make them 2-3x thicker and curved, with a burnt-sugar glossy gradient from dark tip to amber base, and a cracked/striated texture."
+  },
+  {
+   "name": "Proportions don't sell 25 m",
+   "severity": "P2",
+   "evidence": "View 33: he looks like a regular-sized plush yeti next to a small donkey. Human-scale proportions (a roughly 6-head body) work against the size.",
+   "fix": "Use a small head relative to massive shoulders and chest, a hunched posture and thick columnar legs. Add fine surface detail (blisters, sugar crystal sparkle) to give a sense of scale."
+  },
+  {
+   "name": "Bramble: scarf is a tiny red bow tie",
+   "severity": "P2",
+   "evidence": "Views 21, 25-32: the scarf is just a small red fleck at the throat. In view 19 it reads as a bandana knot or bow tie, not a scarf wrapping the neck.",
+   "fix": "Wrap a full scarf band around the neck with two trailing tails that flap with the trot (secondary motion)."
+  },
+  {
+   "name": "Bramble trot: stiff neck and head, legs stuck on a bean",
+   "severity": "P2",
+   "evidence": "Views 25-32: the head and neck stay locked with no nod (donkeys bob strongly at the trot). The ears are static. The legs emerge from under the belly with no shoulder or haunch mass, so they look like table legs. Diagonal pairing is unclear: in views 28/32, three hooves look off the ground. The tail barely moves.",
+   "fix": "Add a head nod synced to the footfalls, ear flop, tail swing, and visible shoulder/hip muscle masses that move with the legs. Enforce diagonal-pair timing with two hooves grounded and add ground-contact checks."
+  },
+  {
+   "name": "Bramble design is safe and generic",
+   "severity": "P3",
+   "evidence": "Views 19-24: a nicely rendered but stock cartoon donkey (bean body, big teeth grin). It is fine as a companion but has no tie-in to Crumble (no toasted elements or campfire theme).",
+   "fix": "Add a story link, e.g. a little saddlebag of graham crackers, a toasted-marshmallow tuft on the mane, or scarf colours that echo the caramel glow."
+  }
+ ],
+ "expert_test": "A creature designer would say Crumble is a capsule yeti with a camo texture and a nightlight on its chest. The 'marshmallow' idea lives only in the colour, and the colour is in the wrong places. Browning should follow heat (tops and edges), and the forms should be puffy stacked cylinders with drips everywhere. A character animator would flag the walk as a light, prancing march: no weight shift, no contact squash, rigid arms, flat feet. It is a 25 m giant moving like a 2 m mascot. The stomp has no impact frame, so the payoff is missing, and the raised arms read as 'hooray', not 'smash'. They would also say Bramble is clearly the stronger asset (appealing face, clean materials), which makes Crumble's crudeness more obvious when the two are side by side.",
+ "verdict": "3/10 for Crumble: the face and chest glow give some front-view appeal, and stance feet don't visibly slide, but the material reads as animal print rather than toasted marshmallow, the body is a generic blob yeti, drips are nearly absent and the walk and stomp have no weight. This does not meet the owner's 'we can do better' bar and should not be committed. 6/10 for Bramble: appealing and readable, with a weak scarf and a stiff trot."
+}

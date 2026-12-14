@@ -1,0 +1,59 @@
+{
+ "agent": "A",
+ "primary_identification": {
+  "model1": "A giant horned golem or kaiju that looks like a toasted marshmallow. It is a stocky humanoid built from smooth-unioned capsule and ellipsoid primitives in a cream-white 'puffy' material, with golden-brown toasted bands where the forms meet. It has two dark curved horns, a heavy brow ridge, glowing orange-yellow eye sockets and a large open orange mouth. A hollow in its chest holds a flame or ember core, and drips of molten goo run down from the chest hole. It reads as a 'campfire marshmallow monster' or a melting marshmallow giant (s'mores theme). In the scale shot it is tens of times taller than model 2.",
+  "model2": "A cartoon grey donkey (burro) in a stylised, feature-animation look. It has a rotund bean-shaped barrel body, thin cream-coloured legs with dark brown hooves, long upright ears with pink insides, large brown cartoon eyes with lashes, and a pale muzzle with a toothy grin. There is a dark brown spiky or braided mane, a tail ending in a dark tuft, and a red neckerchief tied at the throat with a small yellow flower."
+ },
+ "confidence": {
+  "model1": 70,
+  "model2": 95
+ },
+ "showstoppers": [
+  "Model 1: the exact identity is ambiguous. The marshmallow reading is strong, but a cream body with a flame and drips can also read as a melting candle-wax golem or a pale yeti. The toasted browning does most of the work, and without the s'mores context a viewer may settle on 'wax golem'.",
+  "Model 2: the body is a single oversized blob with almost no neck. The head attaches directly to the front of the barrel, and the legs attach under the belly like table legs, with visible spherical hip and shoulder lumps (views 28-32). This makes the anatomy look like a toy rather than a natural animal.",
+  "Model 2 stride: in some frames the hind legs cross or bunch under the belly (view 28) and the hind-leg bend direction reads ambiguously, so the gait looks slightly scuttling and unnatural rather than a clean four-beat walk."
+ ],
+ "geometry_observations": [
+  "M1: the silhouette is strong and readable from every angle. The horns are clean tapered cones. The head is a wide rounded box set low between the shoulders with almost no neck, giving a hunched brute posture in side view (view 03).",
+  "M1: there is a tiered or stacked 'puff' structure on the head and shoulders (a stack of marshmallow pillows), with toasted rims on each tier. From behind (view 05) a small nub or wick sits on top of the head.",
+  "M1: the chest cavity is a clean subtracted sphere with an inner emissive flame shape and three drip capsules below it. The belly and rump are separate smooth-blended ellipsoids, and the rump reads clearly in the back views.",
+  "M1: the feet are flat sandal-like discs with toe bumps, and the hands are mitten blobs. The arms smooth-blend into the torso and thighs in side view (views 07-12), losing separation.",
+  "M1: the face has two small square teeth on the upper lip and a large orange mouth recess. The brow is a thick bar. The face is readable but simple.",
+  "M2: the head is well modelled: a long muzzle with nostrils, an open grin with teeth, big glossy eyes with highlights and lashes, and an eyebrow tuft or forelock. The ears are proportionate and have inner-ear colouring.",
+  "M2: the body is extremely rotund, with the rear heavier than the front. The legs are thin tapered capsules with knee and hock bulges and dark hoof cylinders. Hip and shoulder masses show as separate rounded bumps rather than muscles blended into the barrel.",
+  "M2: from behind (views 22-23) the mane is a twisted or braided rope of dark segments. In profile it reads as a spiky crest (views 21, 25-32), which is a nice stylised touch.",
+  "M2: the neckerchief is a small red knotted cloth with a flower. It is readable from the front and three-quarter views but becomes a thin red sliver in profile.",
+  "Scale (view 33): model 1 is giant relative to model 2. The donkey is about the height of model 1's foot, which suggests model 1 is intended as a kaiju or boss-scale creature."
+ ],
+ "animation_observations": [
+  "M1 stride (views 07-14): legs alternate correctly through contact, passing and lift phases, and the body travels screen-left. The posture is deeply crouched, and in views 12-14 the knees are very bent with both feet close together, which looks shuffling and heavy rather than striding. This suits a lumbering giant but reduces readability.",
+  "M1 stride: arm swing is small, and the arms stay largely merged with the thighs and flanks in profile, so the counter-swing is hard to read.",
+  "M1 action (views 15-18): it reaches forward with one arm, then raises both arms overhead to cover or above the face while lifting one knee high, then returns to standing. It reads as a stomp, roar or 'ground-slam windup', or a playful dance. The poses are clear, but the arms-over-face pose hides the glowing face, and the action's purpose is ambiguous (no impact or effect is visible in the final frame).",
+  "M2 stride (views 25-32): a four-legged walk with diagonal leg pairs that moves left across the frame. The ear and tail angle change a little between frames, which adds life. The front legs reach well forward, but the hind legs bunch and cross under the belly in some frames (views 28 and 32), and the hooves sometimes sit at different heights, giving a slightly stiff, puppet-like gait.",
+  "M2 stride: the body shows little bob or roll, so the barrel glides while the legs paddle beneath it."
+ ],
+ "surface_observations": [
+  "M1: the material reads convincingly as toasted marshmallow, with a soft cream subsurface-like glow and golden-to-brown gradient banding at the seams and crevices (curvature- or junction-based tinting). The horns have a dark, glossy, caramelised-to-burnt gradient.",
+  "M1: the emissive eyes and chest flame are strong, warm focal points, and the orange mouth matches the glow palette. The toasting pattern sometimes looks blotchy or arbitrary on the limbs (the shins and forearms in views 01 and 06), more like camouflage patches than toasting.",
+  "M1: the surface is uniformly smooth, with no fine noise texture (apart from a slight fuzzy texture on top of the head in view 06), so it looks somewhat like plastic or wax in places.",
+  "M2: a soft, fuzzy grey coat with subtle noise, a pale belly and legs, and a cream muzzle. The colour gradient from grey body to cream legs is smooth. The hooves are dark and slightly glossy. The eyes are well drawn, with iris colour and highlights.",
+  "Neither model has a contact shadow, so the feet and hooves look slightly floating. This is a property of the renderer, not of the models."
+ ],
+ "visual_evidence": [
+  "view-01/02/06: horns, glowing eyes and mouth, chest flame hole with three drip strands, toasted banding.",
+  "view-03/04/05: side and back, showing the hunched posture, stacked puffy head and shoulder tiers, rump ellipsoid and toasted rims.",
+  "view-07..14: crouching shuffle walk; the arms blend into the thighs in profile.",
+  "view-15..18: reach, then arms overhead with knee raised, then recover.",
+  "view-19/20/24: the donkey face, the red neckerchief with yellow flower, and the ears.",
+  "view-21/22/23: barrel body, spiky crest mane, braided mane from behind, tail with dark tuft.",
+  "view-25..32: quadruped walk, with hind legs bunched or crossed in views 28 and 32.",
+  "view-33: extreme scale difference (the donkey is about one foot-height of model 1)."
+ ],
+ "concerns": [
+  "The deep crouch on M1 throughout the walk may be intentional heaviness, but it reads as knee-bent waddling. A more upright passing pose would make the stride read better.",
+  "The M1 action frames hide the main face read and have no clear payoff pose. A big stomp or roar would benefit from a more explicit final pose.",
+  "The M2 neck and shoulder junction needs more definition, as do the leg-to-body joins (blend radius or intermediate masses) to avoid the 'legs on a balloon' look.",
+  "The extreme scale ratio in view 33 may be intentional (giant boss vs. small animal). If not, it is a major scale error.",
+  "Evaluated without reading the skill file; the judgements are purely visual."
+ ]
+}

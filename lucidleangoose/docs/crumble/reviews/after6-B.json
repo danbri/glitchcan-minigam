@@ -1,0 +1,53 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 54,
+ "bramble_score": 77,
+ "showstoppers": [
+  "The stomp has no impact. View 18 is just a neutral standing pose: arms down, both feet flat, no crouch, no squash, no settle. Views 15-17 build up to a payoff that never happens, so the STOMP does not read as a stomp.",
+  "The body reads as a pale yeti or golem with brown camouflage blotches, not as a toasted marshmallow. The browning sits as random patches across the front of the torso and limbs (views 01, 06, 15, 33) instead of caramelising the edges and upper surfaces. The overall tone is washed out to near-white with little contrast, so the material identity fails from a distance."
+ ],
+ "strengths": [
+  "The chest furnace is the best-reading feature. It has a strong warm glow, a flame shape inside a round opening, and caramel drips below it, and it carries from far away (view 33).",
+  "The stacked-cylinder marshmallow head with a toasted rim is a good design idea. The two burnt-sugar horns read clearly from every angle, and the glowing eye sockets work.",
+  "In the walk the stance foot stays planted: the rear foot holds at the same ground position from view 07 through view 12, and the new foot lands and holds in views 13-14. There is no visible foot sliding.",
+  "The stomp windup has the required beats: an asymmetric arm reach in view 15, then both fists raised and the left foot lifted in views 16-17.",
+  "The relative scale is correct and dramatic. The donkey is tiny beside the giant in view 33.",
+  "Bramble is appealing and on-model as a cartoon donkey: big expressive brown eyes with lashes, a pale muzzle, pink inner ears, a spiky dark mane, a tufted tail, dark hooves and a red scarf with a gold clasp."
+ ],
+ "remaining_issues": [
+  "The walk is a deep crouch with heavily bent knees all the way through (views 07-14), so it reads as sneaking or creeping, not a heavy upright lumber. There is no visible high-low body bob and almost no arm swing; the arms hang fused against the torso in side view.",
+  "The legs are short and stubby, and the swing foot barely clears the ground. A 25 m giant should show big, slow, weight-committed strides.",
+  "In the stomp lift (views 16-17) the raised fists cover the face and horns. The lifted knee only reaches about knee height, the torso does not lean back for anticipation, and the support leg is straight and stiff.",
+  "The mouth is a flat orange slab with small square teeth and the face is busy. The jaw does not read as a separate hinged piece, and the expression is more confused than appealing.",
+  "The silhouette is a generic boxy humanoid: torso, arms and legs are similar-width cylinders with little taper, and the hands are small mitten blobs. Nothing in the shape says soft, puffy marshmallow.",
+  "The only melting drips are under the furnace. None run off the shoulders, brow, horns or fists.",
+  "In side view the arms merge into the torso, which creates a muddy blob silhouette.",
+  "Bramble: the scarf is too small and nearly vanishes in side and back views (views 21, 23, 25-32). The legs are thin and fairly straight next to a very large barrel body, so the trot looks a little stiff. The trot has limited knee and hock fold and little body bounce. The lower lip and teeth look slightly odd."
+ ],
+ "geometry_recommendations": [
+  "Rebuild the body from stacked, rounded, pillowy marshmallow volumes (rounded cylinders with soft bulging sides and slightly pinched seams) instead of uniform tubes.",
+  "Taper the limbs: big puffy shoulders and forearms, much larger blobby fists (about 1.5 to 2 times their current size) so they read at distance, and thicker, longer thighs.",
+  "Lengthen the legs by about 15-20% and shorten the torso a little, so the stance is more upright and the gait can be a lumber rather than a crouch.",
+  "Split the jaw into its own hinged lower piece with a darker caramel mouth interior, so it can open and close. Use fewer but larger teeth, or none, and give the face a clear brow-eye-jaw read. Consider a small underbite for appeal.",
+  "Add 5-8 teardrop melting drips (sphere + capsule smooth-unioned) hanging from the shoulder edges, the brow ledge, the fist undersides and the lower rim of the head stack.",
+  "Push the horns slightly further outward and forward so they stay visible when the fists are raised.",
+  "Separate the arms from the torso with a small gap or a stronger crease so they read in side view."
+ ],
+ "animation_recommendations": [
+  "Add a real stomp impact pose after view 17: drive the left foot down hard, drop the hips, bend both knees, slam the fists down to waist level or toward the ground, squash the torso about 10% vertically, and give the head a lag-and-overshoot. Hold the pose, then settle back. Optionally add a ground dust ring or shockwave.",
+  "In the stomp lift, raise the left knee to hip height, lean the torso back with the chest open, and spread the fists wide above and outside the head so the face and furnace stay visible.",
+  "Walk: lower the base crouch so the legs nearly straighten at passing. Add a strong vertical body bob (lowest at contact, highest at passing), side-to-side hip and shoulder roll over the stance leg, and counter-swinging arms with follow-through on the fists.",
+  "Give the swing foot more lift and a slow, heavy plant with a short squash at contact. Keep the current stance-foot pinning, because it works.",
+  "Add secondary motion: head lag, jiggle of the marshmallow belly and the drips, and a furnace flicker that pulses with each step.",
+  "Bramble: increase knee and hock fold in the swing phase and add a two-beat body bounce. Add an ear bounce and tail swish, and a small head nod synced to the diagonal leg pairs."
+ ],
+ "surface_recommendations": [
+  "Drive the toasting from the surface normal and curvature instead of noise blotches: deep caramel-to-burnt-brown on upward-facing surfaces and convex edges (head top rim, shoulders, fist knuckles, knees, toe caps), and a clean whipped vanilla-white in the concave and downward-facing areas.",
+  "Bring the base albedo down from near-white to warm cream and reduce the specular wash, so the brown gradients and form shading have contrast.",
+  "Add a thin glossy, darker caramelised crust at the toasted transitions, plus subtle subsurface warmth near the furnace (orange bounce light on the chest, chin and inner arms).",
+  "Make the drips a translucent amber caramel with a bright specular highlight, so they read as molten sugar against the matte marshmallow.",
+  "Give the eye sockets a darker charred rim so the glow pops, and darken the mouth interior.",
+  "Bramble: enlarge the scarf about 2 times and give it trailing tails that flutter behind in the trot, so the red reads from the side and back. Add a slightly darker grey on the back and a pale belly to strengthen the form."
+ ]
+}

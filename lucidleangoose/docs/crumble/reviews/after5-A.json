@@ -1,0 +1,59 @@
+{
+ "agent": "A",
+ "primary_identification": {
+  "model1": "A stocky, horned, bipedal monster or golem made of toasted marshmallow. It is built from soft, puffy, rounded-box and capsule primitives joined with smooth blends. Its edges and seams are browned like a campfire-toasted marshmallow, with cream-white centres. It has two dark brown cone horns, a dark sunken face with glowing orange-ember eyes and a gaping mouth, and a glowing flame or ember core in its chest that drips melted goo. The best reading is a 'marshmallow fire-golem / campfire s'more monster'.",
+  "model2": "A cartoon grey donkey (a quadruped) in a stylised animated-film look. It has a round barrel body, long ears with pink insides, a pale cream muzzle with a toothy smile, big brown eyes with lashes, and a spiky dark brown mane. It also has a tufted dark tail, thin cream-coloured legs with dark brown hooves, and a red neckerchief fastened with a small gold star or flower. Its surface reads as soft matte fur or felt."
+ },
+ "confidence": {
+  "model1": 72,
+  "model2": 95
+ },
+ "showstoppers": [
+  "View 33 (true relative scale): model 1 is about 10 times taller than model 2. The donkey only reaches the golem's ankle. If these models are meant to share a scene, the scale is badly mismatched. If model 1 is meant to be a giant, this is acceptable, but nothing else in the renders shows that a giant is intended.",
+  "Model 1's identity as marshmallow depends almost entirely on the toasted-brown edge shading. Without that context it could also read as a generic beige yeti or ogre in a costume, and the chest flame could be a lantern or a heart. 'Marshmallow' is a strong guess but not certain."
+ ],
+ "geometry_observations": [
+  "Model 1: blocky but softly blended silhouette in a stacked-marshmallow style. The head is a rounded box with a lighter 'lid' slab and a toasted band. The torso is a wide rounded box with a pot belly and rounded buttocks (views 04-05). The limbs are fat capsules, and the feet are flat pads with toasted rims and toe bumps.",
+  "Model 1: the horns are clean cones and attach believably to the sides of the head. A small knob or stalk sits on top of the head (views 05-06) and reads as a stray artefact or antenna.",
+  "Model 1: the face is a dark cavity (a carved or subtracted region) holding orange eyes, a nostril pair and a mouth. Seen from the side (view 03), the face mostly vanishes, and a peach-coloured tongue or chin blob sticks out oddly.",
+  "Model 1: the chest core is a glowing sphere or disc with a flame shape and melted drips hanging below it. It is a nice detail and reads as a melted wax or goo socket.",
+  "Model 1: the arms hang long, past the hips, which gives an ape or yeti stance. The hands are mitten blobs with very little finger definition.",
+  "Model 2: the proportions are good for a cartoon donkey. It has a big round barrel body, a long neck and head, and tapered legs with clear knee and hock joints. The hooves are dark ellipsoids. The ears are long leaf shapes with pink inner surfaces (views 19, 20, 24).",
+  "Model 2: the mane is a row of dark spikes along the neck. From behind (view 23) it reads as a twisted braid or rope. The tail is a thin stalk ending in a dark brown tuft.",
+  "Model 2: the legs are thin compared with the large body, which is a cartoon convention rather than an error. In view 21 the hind legs merge into the belly without a defined thigh mass.",
+  "Model 2: in view 21 the muzzle seen in profile looks a bit flattened and droopy, like a beak or a lip blob. The open-mouth smile with teeth reads well from the front (view 19)."
+ ],
+ "animation_observations": [
+  "Model 1 walk (07-14): this is a plausible heavy lumbering gait with a crouch. The stance foot stays planted while the body moves forward over it (for example, the rear foot stays at roughly the same screen x across 07-11), so there is no obvious foot sliding. The swing leg lifts with clear knee flexion.",
+  "Model 1 walk: the arms barely swing, and they hang almost rigidly throughout the stride. The torso shows little counter-rotation or bob. The result looks stiff and robot-like, although that partly suits a golem.",
+  "Model 1 walk: the knees stay deeply bent throughout. Combined with the forward lean, this gives a crouched, sneaking look rather than a confident heavy stomp.",
+  "Model 1 action (15-18): the sequence goes from an arm reaching forward, to both arms raised overhead with one knee lifted, back to rest. It reads as a roar, a cheer or a 'boo, scare' gesture. The poses are readable and the face changes (the mouth shows orange inside), which helps. The balance on one leg in 16-17 looks plausible. In 15 a single forward reach is asymmetric and reads well as anticipation.",
+  "Model 2 walk (25-32): this is a believable four-beat quadruped walk with alternating diagonal leg pairs. The hooves plant cleanly and the legs show joint bending at the knees and hocks. The tail sways slightly and the head stays stable.",
+  "Model 2 walk: there is little vertical bob or spine flex in the body, so it glides somewhat. In some frames (31-32) the front legs reach forward strongly while the body stays level, which looks a little like trotting in place, but the motion is acceptable."
+ ],
+ "surface_observations": [
+  "Model 1: the toasted gradient goes from cream-white to caramel to dark-brown edges, applied at seams and convex edges. It strongly sells 'toasted marshmallow'. The colouring is somewhat blotchy on the limbs (camouflage-like patches on the thighs and forearms in views 01, 06 and 18).",
+  "Model 1: the emissive orange eyes and chest flame look good under the dim lighting. The bright subsurface-like warmth on the lit side gives a soft, squishy feel.",
+  "Model 1: the side lighting blows the cream out to near-white in views 07-14, which flattens the form.",
+  "Model 2: the soft fur-like grey surface has fine noise grain. The cream on the lower legs and belly blends into the grey nicely, the hooves are clearly darker, and the red neckerchief is a strong accent. The eyes are well drawn, with irises, highlights and lashes.",
+  "Neither model has a cast or contact shadow (a limitation of this studio renderer), so both look slightly floaty on the ground slab."
+ ],
+ "visual_evidence": [
+  "view-01/02/06: front views show model 1's horns, its dark face cavity with glowing eyes, and the flame core in its chest with goo drips.",
+  "view-04/05: the back shows the toasted bands at the neck and head, the round buttocks and the small knob on top of the head.",
+  "view-03/07-14: in profile, the toasted edges are clear, the face is hard to read, a tongue or chin blob sticks out, and the arms are rigid during the walk.",
+  "view-16/17: arms raised and one knee lifted in a roar or cheer pose.",
+  "view-19/20/24: the donkey's face, ears, red neckerchief and star.",
+  "view-23: from behind, the mane reads as a braid and the tail tuft is visible.",
+  "view-25-32: diagonal-pair quadruped walk with planted hooves.",
+  "view-33: extreme scale difference, with the donkey at the golem's ankle."
+ ],
+ "concerns": [
+  "The relative scale (view 33) is the most likely mismatch if the two models belong together in one scene.",
+  "Model 1's profile view loses the face. Adding depth or protrusion to the brow, nose or jaw would help its side silhouette.",
+  "Model 1's walk needs arm swing and some torso bob or roll to feel alive.",
+  "Model 1's top-of-head stalk or knob and the peach protrusion seen in profile look unintentional.",
+  "Model 2 has a strongly familiar cartoon-donkey styling (grey coat, spiky dark mane, toothy grin, big lashed eyes). Reviewers may want to check that it doesn't come too close to a well-known film character.",
+  "Model 2 has little spine flex or head bob while walking, so the motion is clean but slightly mechanical."
+ ]
+}

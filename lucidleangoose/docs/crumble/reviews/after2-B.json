@@ -1,0 +1,50 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 52,
+ "bramble_score": 74,
+ "showstoppers": [
+  "Most of the body still reads as a plain white plush yeti or snowman, not toasted marshmallow. Below the shoulders, about 80% of the surface is flat cream-white with almost no browning. The toasted, caramelised look that defines the character only appears as a cap on the head and a hump on the shoulders, and there are no drips on the limbs, torso or feet. From a distance in a street he would read as 'white ape', not 'marshmallow giant'.",
+  "The stomp (views 15-18) does not land as a stomp. The left foot lifts only about 0.1 of leg length, the knee barely rises, there is no weight shift onto the right leg and no lean back. The raised 'fists' are rounded paw blobs with the arms straight up in a cheering pose, so it reads as 'hooray', not a threatening wind-up."
+ ],
+ "strengths": [
+  "The furnace in the chest is the strongest read: a warm glowing core in a caramel ring, with drips running down from it. It is visible from the front, the three-quarter views and at scale (view 33).",
+  "The glowing eye sockets with orange irises, a dark mouth cavity with fang drips, and two dark burnt-sugar horns give a readable face and a clear top silhouette from the front and three-quarter views.",
+  "Foot planting in the walk is good. The stance foot stays fixed on screen from view 07 to view 13 while the body moves forward, with no sliding or sinking through the ground.",
+  "Heavy, hunched gorilla proportions (big shoulders, long arms, short legs) suit a lumbering giant, and the scale against Bramble in view 33 reads well.",
+  "The browned shoulder hump with darker toasted speckles (views 04-05) is a nice material touch and should be used everywhere."
+ ],
+ "remaining_issues": [
+  "Toasting is not spread over the body. Arms, legs, belly, back and feet are uniform cream, and the browning stops at a hard horizontal band under the shoulder hump (views 04-05) instead of following the exposed edges and upper-facing surfaces.",
+  "The limbs are smooth tubes with no marshmallow feel: no cylinder-segment character, no puffed bulges, no sagging, no melt. The forearms and hands are plain sausage shapes, and the feet are flat paw pads with toe nubs, like a teddy bear.",
+  "The head's toasted top reads as a flat cap or helmet sitting on the head (it looks like a cushion or bread loaf), not as part of the same melted mass. The horns are small for a 25 m figure.",
+  "In the walk the stride is short and the knees stay bent the whole time. There is no visible up-down bob, no rise and fall of the hips, no torso sway or counter-rotation, and the arms barely swing. It reads as shuffling, not heavy lumbering. The trailing leg in views 13-14 also shrinks oddly.",
+  "In the side views the face is very small, with the eyes squashed against the profile, so the character is hard to recognise from the side (views 03, 07-14).",
+  "There are no drips anywhere except the chest and mouth, so the melting idea is barely present.",
+  "The glowing eyes are two separate pupils plus a nose-like dark lump, which reads more 'cute' than a furnace giant. It is appealing but loses the 'eye sockets and jaw' brief. The jaw does not open in the stomp.",
+  "Bramble: the scarf is too small and is almost invisible from the side (views 21, 25-32). He is a little pale and plain-grey. His gait is fine, but the head and neck are stiff, and the tail and ears have no follow-through."
+ ],
+ "geometry_recommendations": [
+  "Build the torso from 2-3 stacked, slightly squashed marshmallow cylinder segments, with soft creased seams at the waist and chest, so the cylinder outline shows in the silhouette.",
+  "Make the head a squashed marshmallow cylinder blended into the shoulders (smooth union, radius about 0.4 m), not a cap sitting on a dome. Raise the horns by 40-60% and curve them forward and outward so they read from 100 m away.",
+  "Add 6-10 drip primitives (capsules with a ball on the end, smooth-unioned on) hanging from the shoulder ledge, elbows, forearm undersides, the belly edge and the jaw line, with lengths of 0.5-2.5 m.",
+  "Make the jaw a separate part that can open. Deepen the eye sockets into recessed cavities, with the glow behind them instead of iris-like discs.",
+  "Replace the paw feet with broad, slightly melted 'puddle' feet: a wide flat base with a soft bulge spreading around the sole. This also makes contact with the ground read better.",
+  "Make the hands into proper fists: a block shape with a knuckle ridge and a thumb wrapped over, especially for the stomp.",
+  "Bramble: double the size of the scarf, give it a knot and a tail that hangs and swings behind the neck, and push the muzzle and ear contrast."
+ ],
+ "animation_recommendations": [
+  "Walk: lengthen the stride by about 40% and straighten the stance knee at the passing position. Add a vertical bob of about 0.4-0.6 m (lowest on contact, highest at passing), side-to-side hip shift onto the stance leg, a counter-rotation of the shoulders and torso of about 8-12°, and arm swing of about 20-30° with a lag after the legs. Add a short settle or squash on each heavy footfall.",
+  "Head: let the head lag and nod a little on each step (secondary motion), and wobble the drips with the motion.",
+  "Stomp: at the wind-up, crouch and lean back. In the lift, shift all the weight onto the right leg and raise the left knee to hip height (thigh near horizontal), with the fists clenched and drawn back over the head and the elbows bent. Then add the strike: drive the foot down fast, with squash on the body, the jaw open and the furnace glow flaring brighter.",
+  "Keep the foot-planting solver that is there now; it works.",
+  "Bramble: add a head nod in sync with the trot, ear flop with follow-through, tail swish, and scarf flutter."
+ ],
+ "surface_recommendations": [
+  "Drive the toasting with a mask based on height, how far each surface faces upward, and edge curvature: golden to deep brown on upward-facing surfaces and on all convex edges (shoulders, elbows, knuckles, kneecaps, tops of the feet, the rim of the head), and cream only in sheltered undersides and the belly hollows. Aim for about 35-45% of the surface toasted.",
+  "Use a gradient of 3-4 colours (cream, golden, amber-brown, near-black char spots) with noise-broken blistered patches, like the shoulder hump already has, rather than smooth bands.",
+  "Add slight subsurface or wrap lighting to the shell, and a glossy, sticky highlight on the caramel drips and horns, against a matte, slightly rough marshmallow body.",
+  "Let the furnace light spill warm orange onto the chest and the underside of the chin (add an emissive bounce term) so the core lights its surroundings.",
+  "Bramble: warm the grey slightly, add a lighter belly and muzzle gradient, and use a more saturated red on a larger scarf."
+ ]
+}

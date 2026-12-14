@@ -1,0 +1,42 @@
+{
+  "size": [
+    640,
+    480
+  ],
+  "samples": 15,
+  "adapter": "Dawn SwiftShader (CPU), Chromium 1243 headless shell",
+  "stride": 13,
+  "mode": "standard",
+  "software": true,
+  "giant": {
+    "shapes": 99,
+    "groups": 38
+  },
+  "donkey": {
+    "shapes": 211,
+    "groups": 87
+  },
+  "crumble": {
+    "wallMedianMs": 374.7,
+    "timing": [
+      "Frame timing · GPU timestamps on · passes split (?gputime=split)",
+      "Page GPU submission · median 368.5 · p95 445.1 · max 452.4 ms (last 15) · over 11.1 ms: 15/15 · over 13.9 ms: 15/15",
+      "Page GPU pass before fields · median 1.69 · p95 2.04 · max 5.38 ms (last 15)",
+      "Page GPU SDF fields pass · median 366.4 · p95 442.9 · max 449.9 ms (last 15)",
+      "Page GPU after fields · median 0.00 · p95 0.00 · max 0.00 ms (last 15)",
+      "Page CPU encode and submit · median 0.50 · p95 0.80 · max 1.00 ms (last 15)"
+    ]
+  },
+  "bramble": {
+    "wallMedianMs": 506.1,
+    "timing": [
+      "Frame timing · GPU timestamps on · passes split (?gputime=split)",
+      "Page GPU submission · median 502.2 · p95 597.7 · max 663.8 ms (last 15) · over 11.1 ms: 15/15 · over 13.9 ms: 15/15",
+      "Page GPU pass before fields · median 1.75 · p95 2.22 · max 3.34 ms (last 15)",
+      "Page GPU SDF fields pass · median 500.2 · p95 595.5 · max 661.7 ms (last 15)",
+      "Page GPU after fields · median 0.00 · p95 0.00 · max 0.01 ms (last 15)",
+      "Page CPU encode and submit · median 0.30 · p95 0.60 · max 0.70 ms (last 15)"
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,46 @@
+{
+ "agent": "D",
+ "model_version": "after6",
+ "all_showstoppers": [
+  "A: Model 1's identity is ambiguous. The marshmallow reading is strong, but a cream body with a flame and drips can also read as a melting candle-wax golem or a pale yeti. The toasted browning does most of the work, and without the s'mores context a viewer may settle on 'wax golem'.",
+  "A: Model 2 (Bramble) is a single oversized blob with almost no neck. The head attaches directly to the front of the barrel, and the legs attach under the belly like table legs, with visible spherical hip and shoulder lumps (views 28-32). The anatomy looks like a toy.",
+  "A: In Model 2's stride the hind legs cross or bunch under the belly in some frames (view 28), and the hind-leg bend direction is ambiguous, so the gait looks scuttling and unnatural rather than a clean four-beat walk.",
+  "B: The stomp has no impact. View 18 is a neutral standing pose: arms down, both feet flat, no crouch, no squash, no settle. Views 15-17 build up to a payoff that never comes, so the STOMP does not read as a stomp.",
+  "B: The body reads as a pale yeti or golem with brown camouflage blotches, not as toasted marshmallow. The browning sits as random patches on the front of the torso and limbs (views 01, 06, 15, 33) instead of caramelising the edges and upper surfaces. The overall tone is washed out to near-white with little contrast, so the material does not read from a distance.",
+  "C: The material does not read as toasted marshmallow. Browning sits in thin bands at the joint seams and in random blotches on the shins and forearms. It reads as dirt, camouflage or plush-costume seams. There is no caramelised crust on exposed upper surfaces (the crown, shoulder tops and fist tops are pale in views 04-06), no gloss and no blistering. In the scale shot he reads as a beige teddy or yeti with a lantern in his belly.",
+  "C: The silhouette is a generic stack of blobs. He has a fridge-shaped torso with no neck, a stacked-bucket head under a slab brow, tube limbs with mitten hands, and a separate rump sphere that reads as a nappy (views 04-05). He reads like a man-sized costume, with no giant-scale cues such as a massive upper mass, a small head or long dragging arms.",
+  "C: The stomp has no payoff. Frame 18 is a neutral idle pose. The lifted foot in views 16-17 only rises to about mid-shin and tucks behind the standing ankle. The raised fists cover the face and horns, and the eye glow drops to white pinpoints in view 17."
+ ],
+ "consensus": {
+  "a_identification": "Toasted-marshmallow horned golem or kaiju with glowing eyes, mouth and chest flame (could also be read as a wax golem or pale yeti). Model 2 is a cartoon grey donkey with a red neckerchief.",
+  "a_confidence": 70,
+  "b_score": 54,
+  "b_bramble_score": 77,
+  "c_verdict": "CRUMBLE 3.5/10 (material, silhouette, furnace, face and stomp do not deliver the brief; do not commit). BRAMBLE 7/10 (appealing; the scarf and leg colour need fixing)."
+ },
+ "action_items": {
+  "P0": [
+   "Material (A, B and C agree): replace the seam bands and noise blotches with browning driven by the surface normal and convexity. Use a caramel-to-burnt crust on up-facing and exposed convex areas (crown, head-tier rims, shoulder tops, brow, fist knuckles, knees, toe caps, horn bases) and clean whipped vanilla in concave and down-facing areas. Lower the base albedo to a warm cream (about 0.85 max), reduce the specular wash, and add a slight gloss or blistered look where the crust is darkest.",
+   "Stomp payoff (B and C agree; A flags the ambiguity): add a real impact pose after the lift. Drive the left foot down, drop the hips, flex both knees, bring the fists down to chest or waist height, squash the torso about 10%, overshoot the head, hold, then settle. Optionally add a dust ring. Lock the right (stance) foot's world position through views 15-18.",
+   "Stomp lift readability: crouch for anticipation in view 15. In views 16-17, arch the torso back, raise the left thigh to near horizontal, and spread the fists high and wide outside the horns so the face, eye glow and furnace stay visible.",
+   "Silhouette and giant proportions: give him a smaller head (about 1/6 of height), much wider shoulders and chest, longer arms (fists near knee height) with fists 1.5-2 times bigger, and thicker, longer pillar legs. Shape the body as pillowy, pinched-seam marshmallow volumes instead of uniform tubes. Merge the rump sphere into one continuous back mass and replace the neck ring with a shoulder hump."
+  ],
+  "P1": [
+   "Furnace: make the opening at least 1.5 times larger with a ragged, melted-through rim. Fill it with a glowing molten-caramel pool or churn instead of a 'V' flame glyph, spill orange glow onto the chest, chin and inner arms, and run caramel drips out of the bottom of the hole.",
+   "Drips: add 6-10 tapered capsule-plus-bulb drips (brow ledge, jaw corners, shoulder rims, elbow and fist undersides, head-tier rim, furnace rim). Make them translucent amber with a specular highlight, browned at the root, and long enough to read at 1/10 screen height.",
+   "Face and jaw: build a separate, heavy, underslung, hinged jaw with a browned rim and a few large blocky teeth. Use a dark caramel mouth interior with a dim ember glow instead of a saturated red slab. Remove the clown-nose bulb visible in profile, push the brow forward, and deepen the eye sockets with a charred rim.",
+   "Walk weight: make the posture more upright (legs nearly straight at passing). Add a root drop of 2-3% of height at contact and a rise at passing, about 8° of pelvis roll over the stance leg, shoulder counter-rotation, 20-30° of arm swing with fist lag, more swing-foot clearance, and a heavy plant with a small squash. Keep the current stance-foot pinning.",
+   "Arm and torso separation: move the arms away from the body or add a strong crease so the side-view silhouette stops merging, and fix the hands clipping the thighs in views 07-12."
+  ],
+  "P2": [
+   "Lighting and values: add SDF ambient occlusion and a cooler fill or rim light so side views don't blow out to flat white.",
+   "Secondary motion: head lag, belly and drip jiggle, and a furnace flicker that pulses with each step.",
+   "Horns: push them slightly further outward and forward so they stay visible in the raised-fist poses.",
+   "Bramble scarf: wrap it fully around the neck, make it 2-3 times thicker, and add trailing knotted tails that flutter in the trot so the red reads from the side, the back and at scale.",
+   "Bramble anatomy: define the neck and shoulder junction, and blend the hip and shoulder masses into the barrel so the legs don't look like they sit on a balloon. Tint the legs grey and keep the paler colour to the muzzle and belly.",
+   "Bramble trot: give the body a bounce at twice the stride frequency, more knee and hock fold in swing, ear and tail follow-through, and a head nod. Fix the hind legs crossing or bunching in views 28 and 32."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Rework Crumble's toasted-marshmallow material: browning driven by the normal and convexity, a caramel crust on up-facing and exposed edges, clean vanilla elsewhere, and a warmer, lower-albedo base. All three reviewers cite the material failure as the main reason he reads as a yeti or wax golem instead of toasted marshmallow. Fix it together with a real stomp impact frame (view 18), which B and C both list as a showstopper."
+}

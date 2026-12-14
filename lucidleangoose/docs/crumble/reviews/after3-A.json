@@ -1,0 +1,55 @@
+{
+ "agent": "A",
+ "primary_identification": {
+  "model1": "A giant humanoid golem made of toasted marshmallow. It has a pale cream body with uneven golden-brown toasting blotches and a darker speckled crust across the shoulders and back. Two dark brown curved horns come out of the top of its blocky head. The brow and the drips are caramel-coloured, the eyes glow orange, and the mouth is a dark open cavity with caramel 'fangs' or drips hanging over it. In the chest there is a glowing orb holding a flame, like a campfire ember or lantern heart, with molten caramel running down from it. It reads as a campfire or s'mores marshmallow monster. In SDF terms it is mostly smooth-unioned ellipsoids and rounded boxes with large blend radii, which gives a soft, puffy, squishy look. The glowing core and eyes use emissive materials.",
+  "model2": "A stylised cartoon donkey made of soft, smooth flesh, like a toy or animated-film character. It has a grey barrel body, pale cream legs and muzzle, long upright ears with pink inner faces, and a dark brown spiky or tufted mane with a forelock. The tail is grey with a dark brown tuft, the hooves are dark brown, and the eyes are large and amber with lashes. It wears a red neckerchief with a small yellow flower or star charm at the throat. It is built from smooth-unioned ellipsoids and capsules, with a very soft, matte, slightly velvety surface."
+ },
+ "confidence": {
+  "model1": 82,
+  "model2": 95
+ },
+ "showstoppers": [
+  "Model 1 stands in a deep crouch with bent knees in every frame, including the neutral standing poses. In side view the knees are always forward and the hips dropped, so it reads as squatting or creeping rather than standing upright. That may be intended as a hulking pose, but it looks stiff and odd.",
+  "Model 2's mane reads differently from different angles. In side and three-quarter views it is a row of sawtooth spikes (views 21, 25-32). From behind it looks like a twisted braid or rope down the neck (views 22-23). These look like two different hair designs."
+ ],
+ "geometry_observations": [
+  "Model 1 has a strong silhouette: a broad hunched torso, a small blocky head set forward, short heavy arms ending in rounded paw-fists, and thick stumpy legs with big flat feet. The horns are clean tapered cones with a slight curve.",
+  "Model 1's face is clear from the front (views 01, 15, 18): a caramel brow ridge, two glowing eyes with dark sockets, and a dark rectangular mouth with drips or fangs. From the side (views 03, 07-14) the face reduces to a protruding snout-like cluster of caramel pieces and eye shells, which is less readable.",
+  "Model 1's chest core (a glowing sphere with a flame shape inside and caramel drips below) is a strong focal point and is consistent across views.",
+  "In view 33 at true relative scale, model 1 is roughly 12-15 times taller than model 2. The donkey is tiny next to the marshmallow giant. If both are meant to share a scene, this is a deliberate kaiju-scale contrast.",
+  "Model 2 has good cartoon donkey proportions: big head, long ears, wide muzzle with nostrils, and long thin legs under a rounded barrel. The body is very long and tube-like in side view (views 25-32), close to a sausage shape, and the neck is short and thick.",
+  "Where model 2's legs meet the body, ellipsoid 'thigh/shoulder' lobes poke out under the barrel as separate bulges (views 27, 28, 31, 32). This reads as blobby rather than as continuous upper-leg muscle.",
+  "Model 2's legs are pale cream from top to bottom against the grey body. It is stylised and fine, but the hard colour change at the top of the leg makes the legs look like separate stockings."
+ ],
+ "animation_observations": [
+  "Model 1's walk cycle (views 07-14) has the legs alternating clearly, the arms swinging in counter-phase, and the body moving forward (leftward) over the stride. The planted foot looks mostly stable across adjacent frames.",
+  "Model 1's stride is short and shuffling. The knees stay bent all the way through, with little vertical bob and little torso lean or twist, so the gait looks heavy but somewhat mechanical.",
+  "Model 1's action (views 15-18) reads as a roar or threat display. The arms go from a forward reach to fully overhead, the mouth gapes, and one leg lifts as if for a stomp, then it returns to rest. It is clear and readable. In views 16-17 the raised forearms come close to the head and horns and partly overlap the face area.",
+  "Model 2's walk (views 25-32) shows a four-beat walk sequence with the diagonal limbs coordinated, flexing knees and hocks, and the body moving forward. The tail stays mostly static.",
+  "In some of model 2's walk frames (views 31-32), several hooves are off the ground at once, so the walk briefly looks close to a trot. The fetlocks and hocks bend plausibly, but the hind-leg hock angle in view 28 looks slightly forced."
+ ],
+ "surface_observations": [
+  "Model 1's surface has good marshmallow cues: a soft, slightly glossy cream base with irregular golden-brown toasting blotches and a darker speckled toasted crust on the shoulders and upper back (views 04, 05). The blotches cover the whole body fairly evenly, which can read as camouflage rather than heat-toasting where the fire would hit.",
+  "Model 1's emissive orange eyes and chest flame glow warmly and contrast well with the pale body. The caramel drips have a darker, glossier brown that reads as molten sugar.",
+  "Model 2 has a soft, matte, almost velvet or felt shading with gentle subsurface-like light falloff. The face detailing is good: the large amber eyes with highlights, lashes, nostrils and the slight smile are expressive. The red neckerchief with its flower charm adds a good accent colour.",
+  "Without cast shadows, both models look slightly ungrounded. Model 2's dark hooves help somewhat."
+ ],
+ "visual_evidence": [
+  "view-01: front view of model 1 showing the horns, glowing eyes, caramel brow and drips, and the flame-orb chest core",
+  "view-04/05: toasted speckled crust on model 1's shoulders and back",
+  "view-03, 07-14: model 1 in a persistent crouch, with a short shuffling stride",
+  "view-16/17: model 1 with arms raised overhead and mouth agape in a roar",
+  "view-19: model 2's donkey face with long ears, a big muzzle, a red neckerchief and a flower charm",
+  "view-21 vs view-23: model 2's mane is spiky in side view but braided in back view",
+  "view-27/31: model 2's leg-to-body junction lobes bulging under the barrel",
+  "view-33: model 1 towers over the tiny model 2"
+ ],
+ "concerns": [
+  "Model 1 could be read as a yeti, a snow golem or a clay or dough monster rather than marshmallow. The toasting pattern, caramel drips and campfire core are what make 'marshmallow' clear. Stronger heat-gradient toasting (darker at the edges and top, lighter in the creases) would firm this up.",
+  "Model 1's side-view face is hard to read; the facial features merge into a cluster of brown blobs.",
+  "The scale difference between the two models is extreme (view 33). Check whether that is intended.",
+  "Model 2's long tubular torso and short neck make it look a bit like a dachshund or sausage in side view. Its tail barely moves during the walk.",
+  "Model 2's stills were rendered from a lower, closer camera than model 1's (the horizon line differs), so the two sets of views are not directly comparable framing for proportion judgements.",
+  "The folder also holds a file called geometry-real.json, which looks like the un-blanked geometry. I did not read it, to keep this evaluation blind."
+ ]
+}

@@ -1,0 +1,113 @@
+Reviewed all 33 views; writing the verdict now.
+
+```json
+{
+  "agent": "C",
+  "goal": "CRUMBLE (and BRAMBLE)",
+  "showstoppers": [
+    "Material does not read as toasted marshmallow. Crumble reads as a pale plush yeti or a naked, fleshy putty golem. Nothing has the marshmallow-cylinder shape language: no flat faces, no rounded square edges, no blistered or puffed surface. The brown toasting is soft airbrushed blotches on the limbs and face (views 01, 02, 06, 33) that read as dirt, bruising or camouflage. It is not a caramel crust on edges and upper surfaces. Only the shoulder and back bands in 04 and 05 are convincing.",
+    "The face does not read as glowing eye sockets with a jaw. A single black mask wraps the eyes and mouth. Closed (01, 06) it reads as spectacles or goggles over a balaclava. Open (16, 17) it becomes a big black face patch with an orange lip ring, which can easily read as an unfortunate blackface-style caricature. That alone blocks commit for an 'appealing' street-level character.",
+    "The stomp has no payoff. View 18, the supposed climax or recovery, is almost identical to the idle pose. There are no fists slammed down, no body drop or squash, no wide planted stance and no impact cue. View 15's wind-up is one arm reaching forward, which reads as hailing a taxi rather than gathering energy. From far away the action reads as 'cheer, then stand', not STOMP."
+  ],
+  "issues": [
+    {
+      "name": "Rear reads as a bare human bottom",
+      "severity": "P1",
+      "evidence": "04 and 05: a round, smooth buttock pair with a cleft, sitting under a featureless back. With the skin-like cream shading, the back three-quarter and back views look like a naked person in a costume.",
+      "fix": "Replace the buttock spheres with one broad, slightly squared marshmallow pelvis block. Add a toasted crust band across it and a couple of melt drips running down the back of the thighs. Make sure no two-lobe silhouette shows from behind."
+    },
+    {
+      "name": "Head reads as a flat cap or box with a brim",
+      "severity": "P1",
+      "evidence": "01, 06, 33: the top of the head is a flat rectangular slab with a brown ledge over the brow, so it reads as a flat cap or hat. The horns look like they are stuck onto the hat. In side views (03, 07-14) the pink nose/tongue blob sticks out like a clown nose or a lolling tongue.",
+      "fix": "Model the head as one toasted marshmallow, a rounded cylinder lying on its side or standing upright, with a charred top crust and drips off the brow ridge. Root the horns into the skull with a darker caramelised collar. Remove or recolour the pink nose blob to caramel and tuck it into the face plane."
+    },
+    {
+      "name": "Furnace is a small badge, not a molten core",
+      "severity": "P1",
+      "evidence": "01, 15-18, 33: a small round porthole holding a flame/emoji glyph that reads as a candle, a fire icon or an egg yolk. It is nearly invisible from the side (03, 07-14). The glow does not spill onto the surrounding body, arms or ground. There are only three tiny drips under it.",
+      "fix": "Make the opening larger and irregular, a torn or melted hole with a caramelised rim. Fill it with bubbling molten caramel using animated noise, an emissive amber-to-white gradient and some depth. Add emissive bounce onto the inner rim, chin and forearms. Let molten caramel drool out of the bottom edge in long strands."
+    },
+    {
+      "name": "Melt drips nearly absent",
+      "severity": "P1",
+      "evidence": "Every view of Crumble: the only drips are under the chest hole. None hang from the shoulders, elbows, jaw, hands or horns.",
+      "fix": "Add 8-12 elongated capsule drips with bulbous tips (smooth-union blended) at the shoulder ledges, elbows, wrists, brow ridge and jaw underside. Animate their slow stretch with the gait."
+    },
+    {
+      "name": "Arms dead in the walk",
+      "severity": "P1",
+      "evidence": "07-14: the near arm hangs at the same angle in every frame, with no swing, no counter-rotation against the legs and no follow-through. The hands are featureless mitten nubs.",
+      "fix": "Swing the arms opposite the legs (about ±20° at the shoulder, lagging the hip by about 10% of the cycle) and add elbow follow-through. Rotate the shoulders against the hips, about ±8° of yaw. Sculpt chunky three-finger fists so the stomp also reads."
+    },
+    {
+      "name": "Gait lacks weight",
+      "severity": "P1",
+      "evidence": "07-14: the body sinks into an ever-deeper crouch by 12-14 instead of dropping at contact and rising at passing. The head shows no bob or lag, there is no visible lateral sway, and the swing foot barely clears the ground (08, 09), so it shuffles rather than lumbers. The thigh merges into the belly (10, 13).",
+      "fix": "Put the pelvis low point at contact plus about 10% (down position) and the high point at passing. Delay the head by 2-3 frames with overlap. Add a lateral pelvis shift toward the stance foot. Raise swing-foot clearance and add a heel-strike, then a flat-foot slap. Clamp hip flexion, or offset the belly, so the thigh and belly don't merge."
+    },
+    {
+      "name": "Foot planting acceptable but not verified across the full cycle",
+      "severity": "P2",
+      "evidence": "07-12: the stance foot holds at about the same screen x, which is good. In 13-14 both feet bunch together under the body and the new stance foot's position is hard to confirm. Feet are flat slipper pads with toe dimples and read as bedroom slippers (01, 05).",
+      "fix": "Run a numeric stance-foot world-position check over 13-14→07. Give the feet a broader elephantine marshmallow-puck shape with toasted soles and two or three blunt toes."
+    },
+    {
+      "name": "Stomp wind-up and stance",
+      "severity": "P1",
+      "evidence": "15: one-arm forward reach. 16-17: fists overhead like a cheer or surrender, with the torso arched backward. The stance foot is not visibly braced or splayed.",
+      "fix": "Wind-up: crouch and pull both fists back to the shoulders, chest furnace flaring. Raise: fists overhead, left knee high, torso leaning back, furnace bright. Add a fourth beat: fists hammer down and the foot slams down with a pelvis drop of about 15% of height, a 2-frame squash, a dust ring and a camera shake. Hold the impact pose before recovering."
+    },
+    {
+      "name": "Toast texture placement",
+      "severity": "P2",
+      "evidence": "01, 02, 06: brown appears as low-frequency patches on the shins, forearms and cheeks. Downward-facing undersides are toasted as much as upward-facing surfaces, which contradicts 'toasted where exposed'.",
+      "fix": "Drive the toast mask from curvature (edges), the upward-facing normal and a low-frequency noise. Add a high-frequency blister or char speckle term and darker caramel streaks in crevices. Keep the undersides and the belly front pure whipped white."
+    },
+    {
+      "name": "Overall silhouette is generic",
+      "severity": "P2",
+      "evidence": "01, 33: an upright, symmetrical pale humanoid with short legs and dangling arms. At street distance the only distinctive features are the horns and the chest dot.",
+      "fix": "Push the giant shape language: much bigger stacked marshmallow shoulders, a hunched posture, the head set lower, longer arms reaching the knees and heavy fists. Asymmetric melt, such as one slumped shoulder, adds character."
+    },
+    {
+      "name": "Shading noise and aliasing",
+      "severity": "P3",
+      "evidence": "Ground stripe lines stair-step in 01-06 and 15-18. There is mottled shading noise on the thighs and legs in 11-13.",
+      "fix": "Raise the SDF normal epsilon or add AO smoothing on the limbs. Use TAA or supersample the studio grid lines."
+    },
+    {
+      "name": "Bramble: scarf barely reads",
+      "severity": "P2",
+      "evidence": "19, 24: reads as a small bow tie or flower brooch. 21, 25-32: only a thin red sliver from the side. 33: invisible at true scale.",
+      "fix": "Make a wider wrapped scarf with two trailing tails that flap with the trot, kept visible from the side."
+    },
+    {
+      "name": "Bramble: stiff secondary motion; gait is a walk, not a trot",
+      "severity": "P2",
+      "evidence": "25-32: the head, ears, tail and mane are frozen across the stride. There is no body bounce. Limb phasing looks like a four-beat walk rather than a diagonal-pair trot.",
+      "fix": "Use a diagonal-pair trot with a suspension bob. Add an ear flop and tail swish offset by 2-3 frames, plus a head nod."
+    },
+    {
+      "name": "Bramble: mane reads as a spiky caterpillar or a braided rope",
+      "severity": "P3",
+      "evidence": "21, 22, 23: a dark serrated strip, and a braided coil from behind.",
+      "fix": "A softer tufted mane with fewer, larger clumps."
+    },
+    {
+      "name": "Bramble is close to a famous film donkey",
+      "severity": "P2",
+      "evidence": "19, 20, 24: grey cartoon donkey with big brown lashed eyes, a dark tuft and a toothy cream muzzle grin.",
+      "fix": "Differentiate it: a distinct coat colour or pattern (dun stripe, patches), different eye design, a closed-mouth expression and a distinctive prop."
+    },
+    {
+      "name": "Style mismatch between the two characters",
+      "severity": "P2",
+      "evidence": "Bramble (19-32) is a polished, soft-shaded film-style asset. Crumble looks like an early-pass putty blockout next to it (33).",
+      "fix": "Bring Crumble's surface detail, eye design and shape language up to Bramble's fidelity."
+    }
+  ],
+  "expert_test": "A creature designer would say: 'This isn't a marshmallow giant, it's a beige yeti in a cap. I can't find the marshmallow anywhere in the shapes, and the face mask is a liability. Rebuild the head and fix the material story before anything else.' An animator would say: 'Feet hold, but the arms are dead, there's no weight shift or head overlap, and the stomp never lands. You've animated the anticipation and skipped the hit.' The donkey would get 'nice, but loosen it up and make the scarf read.'",
+  "verdict": "Crumble 4/10: an improvement over a blockout and the stance foot mostly holds, but the material, face, furnace and stomp payoff all fail the brief. The face read is a commit blocker on its own. Bramble 7/10: appealing and polished, with weak secondary motion, a nearly invisible scarf and some resemblance risk. Combined: do not commit Crumble as-is."
+}
+```

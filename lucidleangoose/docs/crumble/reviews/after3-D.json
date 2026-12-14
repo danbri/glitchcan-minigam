@@ -1,0 +1,49 @@
+{
+ "agent": "D",
+ "model_version": "after3",
+ "all_showstoppers": [
+  "A: Crumble stays in a deep bent-knee crouch in every frame, including the neutral standing poses (knees forward, hips dropped in side views). He reads as squatting or creeping, not standing upright.",
+  "A: Bramble's mane looks like two different designs depending on angle: sawtooth spikes from the side and three-quarter views (21, 25-32), a twisted braid or rope from behind (22-23).",
+  "B: The material does not read as toasted marshmallow. More than 90% of the surface is the same pale cream with faint smudges. Browning appears only as small speckled patches on the shoulder tops and back (04, 05). The edges, head top, forearms, knees and feet are not toasted, and there is no burnt rim or crust. From street distance (33) he reads as a pale yeti or snow monster with a lamp in his chest.",
+  "B: Nothing in the shapes says 'marshmallow'. The body is a lumpy, doughy, ape-like humanoid with no puffy cylinder segments with flat, rounded-edge caps. Only the head faintly hints at a cylinder, and that is lost from the side and back.",
+  "C: Crumble reads as a beige yeti or a plush onesie, not toasted marshmallow. The tan blotches look like camouflage, with no crisp white body against a browned crust on upper and edge surfaces, no crust texture and no glossy-versus-matte contrast. At street distance (33) he is a cream gorilla with a lightbulb on his chest.",
+  "C: The face is broken. The eye sockets look like goggle rings with vertical caramel bars that read as prison bars, tusks or tears. The mouth is a flat dark rectangle. In profile (03, 07-14) the face shrinks to a cluster of tubes on a featureless dome. In the stomp (16-17) the whole face turns into a black mask with two orange dots.",
+  "C: The stomp has no stomp in it. View 15 is a lopsided one-arm reach, not a wind-up. In 16-17 the left foot rises only to shin height and is hidden behind the standing leg. View 18 just returns to idle, with no impact, squash, weight transfer or follow-through."
+ ],
+ "consensus": {
+  "a_identification": "A giant golem made of toasted marshmallow (a campfire or s'mores monster) with horns, glowing eyes, caramel drips and a flame-orb chest core; plus a stylised cartoon grey donkey with a red neckerchief. A correctly identified both, but noted Crumble could also read as a yeti, snow golem or dough monster.",
+  "a_confidence": 82,
+  "b_score": 50,
+  "b_bramble_score": 79,
+  "c_verdict": "3/10. Every requested part is present but none of them carry the concept: generic blob biped, toasting reads as dirt, face unreadable in profile and in the stomp, stiff walk, stomp with no wind-up or impact. Bramble is about 6/10. Do not commit."
+ },
+ "action_items": {
+  "P0": [
+   "Surface: replace the uniform blotch noise with shape-driven toasting. Brown by how much the surface faces up, by convex edges and cap rims, and on exposed tops (head, shoulders, forearms, knees, toes). Use a 3-stop ramp, whipped vanilla #FBF6EC → golden #E0A45A → caramel #7A3F12, with charcoal on the sharpest edges and horn bases. Keep crevices and undersides white and matte. Make the toasted zones glossy with blisters. Aim for 30-40% of the visible surface clearly golden to brown, with enough contrast to survive at street distance (33). (A, B, C)",
+   "Geometry: rebuild the body as stacked marshmallow cylinders (rounded boxes or capped cylinders with flat ends, edge rounding about 0.15-0.25 of the radius, pinched seams). Use a bell or pear-shaped slumped torso, a wider-than-tall head 'puck', and merge the separate glute sphere into the lower torso. (B, C)",
+   "Face: remove the goggle rings and the vertical caramel bars. Use deep recessed sockets with glowing irises, a tiltable brow shelf, and a separate hinged crescent jaw with blunt marshmallow teeth. The jaw must protrude so the profile shows chin, mouth gap and brow. Give the face emissive a floor so it never goes black. Remove the headband ring. (B, C)",
+   "Stance: get rid of the permanent crouch. Stand upright at idle and straighten the stance knee toward full extension at mid-stance in the walk. (A, B, C)",
+   "Stomp: (15) anticipation: crouch about 1.5 m, coil, fists to the chest. (16) left thigh near horizontal, foot 3-4 m up and out to the side so it is not hidden, fists overhead in a V clear of the face, head tilted up, jaw open. (17) slam. (18) impact: squash about 0.1, body lowered, caramel splash, flame flare, then a recoil settle. Keep the right foot locked throughout. (B, C)",
+   "Bramble: unify the mane so it is one consistent design from every angle. (A)"
+  ],
+  "P1": [
+   "Walk: add a pelvis bob of 0.4-0.6 m (low at contact), lateral sway over the stance foot of about 0.5 m, hip roll of ±8-10°, chest counter-turn of about ±8°, arm swing of ±20-25° lagging about 2 frames, a higher swing-foot clearance, heel-first contact with a squash and jiggle settle, and a head nod. Keep the stance foot sliding less than 2-3 cm per frame. (A, B, C)",
+   "Furnace: make it a ragged, recessed opening with a thick browned crust rim, about 1/3 of chest width, filled with churning molten caramel noise instead of the flame glyph. Spill emissive light onto the rim, chest and jaw underside, and make it read in profile. (B, C)",
+   "Drips: use 4-6 fat, tapered, bulbous teardrop drips of glossy semi-translucent caramel along the jaw, furnace rim, shoulder ledges, brow, elbows and head rim. Sag them with gravity and jiggle them on footfalls. (B, C)",
+   "Horns: angle them forward and outward like a bull's and scale them about 1.4-1.6x so they break the silhouette in side and back views. Lift the head and pull it back about 1 m so the chin clears the chest. (B)",
+   "Fists: build real fists with a knuckle bar and thumb, 15-20% larger, so they read in the raised pose. (B, C)",
+   "Back view: add a caramelised spine ridge or scorch crust plus 2-3 drips as a focal point. (B)"
+  ],
+  "P2": [
+   "Bramble scarf: 2-3x larger, wrapped all the way round the neck, with trailing tails that bounce and are visible in profile. Use a saturated red with darker fold shading. (B, C)",
+   "Bramble body: shrink the barrel about 10% or enlarge the head; add shoulder and haunch masses; thicken the upper legs about 20% with darker grey upper legs and a pale band only near the hooves; smooth out the separate leg lobes. (A, B, C)",
+   "Bramble gait: retime as a true trot with diagonal pairs and a short suspension phase. Add head bob, a lagging tail swish, and ear and scarf flutter. (A, B, C)",
+   "Bramble originality: move it further from the well-known film donkey with a different muzzle and eye style, and coat accents such as a dorsal stripe and shoulder cross. (B, C)",
+   "Liveliness: pulse the flame and heat on each footfall and add occasional blinks. (B)",
+   "Paired shot (33): put Bramble near Crumble's lead foot, with Crumble's head tilted down toward him. (C)",
+   "Framing: render both models from the same camera height so their proportions can be compared. (A)"
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Make Crumble read as toasted marshmallow at street distance. Rebuild the body as flat-capped stacked marshmallow cylinders and replace the blotch noise with toasting driven by up-facing surfaces and edges: vanilla, then golden, then caramel, then charcoal on the cap rims and upper surfaces."
+}

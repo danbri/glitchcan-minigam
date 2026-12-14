@@ -1,0 +1,46 @@
+{
+ "agent": "D",
+ "model_version": "after",
+ "all_showstoppers": [
+  "A: Model 1's material reads as 'some kind of fluffy white monster' rather than clearly as marshmallow. The toasted gradient is a smooth airbrush with no blistered or caramelised crust texture, so it could be read as a white-and-tan furry yeti or a wax figure.",
+  "A: Model 2's body in the standing side view (21) is one huge lump on four thin legs. In the back views (22, 23) the hindquarters are a single giant sphere with the legs sticking out from underneath. It looks swollen and not like a donkey's rump and thighs.",
+  "A: Model 2 has almost no neck in the front view (19). The head sits directly on the chest, so the donkey looks squat and front-heavy.",
+  "C: CRUMBLE does not read as toasted marshmallow. The surface is a smooth, glossy peach-to-white gradient with no pillow segments, matte sugar skin, blistered char or melt, so he reads as a cream yeti or polar-bear plush. The toast is on the lower and inner surfaces (forearms, inner thighs, shins) instead of the edges and upper surfaces the brief asks for.",
+  "C: The melting drips are missing. There are only 2-3 small worms under the chest furnace and none on the shoulders, brow, chin, arms or belly.",
+  "C: The walk (07-14) is a stiff shuffle with almost no stride. Foot travel is about half a foot length per step. There is no passing pose, heel-strike, vertical bob, hip sway, lean or weight shift. The arms hang as rigid columns. It reads as a sliding shuffle, not a 25 m lumbering giant."
+ ],
+ "consensus": {
+  "a_identification": "Horned yeti/ape-like campfire marshmallow golem with a flame heart (second reading: a wax or candle golem). Bramble was identified correctly as a cartoon grey donkey with a red neckerchief.",
+  "a_confidence": 60,
+  "b_score": 57,
+  "b_bramble_score": 80,
+  "c_verdict": "CRUMBLE 3/10, block the commit: the material does not read as toasted marshmallow (inverted toast map, almost no drips, plastic-smooth surface), the silhouette is a generic yeti and the walk is a stiff shuffle. BRAMBLE 6.5/10: appealing and readable, but the scarf is too small and the motion lacks secondary animation."
+ },
+ "action_items": {
+  "P0": [
+   "Material read (A, B, C all agree): drive toast colour from an upward-normal plus convex-edge/curvature term, and set it to zero on undersides and inner limbs. Remove the orange bands on the mid-forearms, inner thighs and shins. Add blistered crust noise with dark burnt-sugar flecks and a charcoal level on the head top, shoulder tops and horn bases. Make the vanilla shell matte and powdery with soft wrap/SSS lighting, and keep gloss only for the caramel.",
+   "Silhouette: rebuild the torso and limbs as stacked, slightly squashed marshmallow pucks or pillows with pinched seams at the waist, elbows and knees. Replace the smooth yeti/ape skin.",
+   "Drips (B, C): add 8-20 tapered capsule drips with bulb tips, smooth-unioned and glossy amber, hanging from the brow, jaw, shoulder crust, forearm crust and chest rim. They should read in silhouette and lag or swing during the walk.",
+   "Walk (A, B, C): lengthen the stride to about 0.8 × leg length. Lift the swing foot 15-20% of leg length with a clear knee bend. Add a pelvis drop on contact and a rise at passing (0.4-0.6 m), a lateral weight shift and torso counter-rotation. Lock the stance foot in world space and verify zero x-drift at the hand-off in frames 11-13.",
+   "Proportions: shorten the arms 15-20% and taper them, and cut arm swing about 40% with a phase lag. The legs should be visible in side view and make up at least 40% of height, so it stops reading as ape knuckle-walking.",
+   "Bramble proportions (A): trim the barrel body, add a real neck, and shape the shoulder and haunch masses so the legs come out of limbs rather than a giant rump sphere."
+  ],
+  "P1": [
+   "Head: enlarge it about 20% (toward about 1/4.5 of height) and push it forward and up off the shoulder yoke. Add an under-slung jaw block with a visible gap and a crust lip, eyes with side volume, and darker charred sockets for contrast at city-street distance. Simplify the face.",
+   "Chest furnace: enlarge it into a ragged, toasted, drip-lined opening with an inner cavity of real depth and a bright molten core. Bleed its emission onto the surrounding shell, and pulse the heat at the stomp apex.",
+   "Stomp (15-18): crouch, then rise with clenched fists overhead, the left knee at hip height (visible from the front) and a back arch or lean, then a held apex. Make 17 and 18 distinct beats, and add an impact/squash plus settle frame.",
+   "Hands and feet: model chunky fist blocks with knuckle bumps. Make the feet wide, flat-soled boots with 3 stubby toe lobes so the ground contact reads heavy.",
+   "Heel-strike squash: flatten the foot and compress the body for 1-2 frames on contact to sell the 25 m weight.",
+   "Bramble animation: add a vertical body bounce at twice the cadence, a head nod, ear flop and tail swing. Fix the front legs crossing in frame 28 and the thin, disconnected far hind leg."
+  ],
+  "P2": [
+   "Horns: grow them about 25%, curve them forward and out, and make them glossy dark amber with translucent tips, a pulled-sugar twist and a char gradient at the base.",
+   "Side profile: add a belly/chest overhang and a slight hunch for an S-curve instead of a slab, plus a neck/shoulder notch.",
+   "Blend seams: increase the smooth-union radius at the head/shoulder and hip/torso joints. Integrate the floating collar ring and the pasted-on butt bulb, or restyle them as intentional crust seams.",
+   "Bramble scarf: make it bigger and more saturated, wrap it around the neck, and add two trailing tails that flap during the trot. Darken the lower legs to grey and thicken them slightly.",
+   "Scale read: add fine 25 m-scale surface detail (blisters, sugar crystals, cracks) plus atmospheric fade, and consider a lower camera in view 33."
+  ]
+ },
+ "verdict": "DO NOT COMMIT",
+ "next_iteration_focus": "Make CRUMBLE unmistakably toasted marshmallow: rebuild the body as stacked squashed marshmallow pucks with a matte powdery shell, toast driven by an upward-normal plus convex-edge term (blistered, charred crust on the top surfaces and none on undersides or inner limbs), and glossy caramel drips from the brow, jaw, shoulders and chest rim."
+}

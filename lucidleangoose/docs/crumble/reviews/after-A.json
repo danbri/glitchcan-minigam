@@ -1,0 +1,54 @@
+{
+ "agent": "A",
+ "primary_identification": {
+  "model1": "A big horned monster or yeti standing upright like an ape, made of toasted marshmallow. The body is soft cream-white blobs with a browned, caramel-coloured gradient on the shoulders, head, knees and limb backs, like marshmallow toasted over a fire. It has two short brown horns, glowing orange-ember eyes, a dark mouth with fangs, and a glowing flame inside an oval opening in its chest. Brown, syrup-like drips run down from that chest opening, a bit like melted wax or caramel. Most likely reading: a campfire marshmallow golem whose heart is a flame. Second reading: a wax or candle golem.",
+  "model2": "A cartoon grey donkey with long grey ears and pink inner ears, a dark brown spiky mane, a cream-coloured muzzle with a toothy grin, big amber eyes with lashes, a red neckerchief with a small gold flower or star badge, and a tail ending in a dark tuft. It has thin cream lower legs and dark brown hooves. The surface looks like soft matte felt or plush."
+ },
+ "confidence": {
+  "model1": 60,
+  "model2": 92
+ },
+ "showstoppers": [
+  "Model 1: the material reads as 'some kind of fluffy white monster'. It does not clearly say marshmallow. The toasted gradient is smooth airbrushing with no blistered, caramelised crust texture, so it could just as easily be read as a white-and-tan furry yeti or a wax figure.",
+  "Model 2: in the standing side view (21) the body is one huge oversized lump on four thin legs. The hindquarters in the back views (22, 23) are a single giant sphere with the legs sticking out from underneath, which looks swollen and unnatural, not like a donkey's rump and thighs.",
+  "Model 2: in the front view (19) there is almost no neck. The head sits directly on the chest, so the donkey looks squat and front-heavy."
+ ],
+ "geometry_observations": [
+  "Model 1 is built from smooth rounded capsule and ellipsoid shapes, blended together: a heavy shoulder yoke, long ape-like arms reaching to mid-thigh, short legs, and bulbous mitten hands and feet. The silhouette is clear and readable from every angle.",
+  "Model 1's head is a flat-topped bun shape with a brow band around it. Its horns are clean tapered cones. The eye sockets and mouth are dark cut-out hollows with glowing inserts, which works well.",
+  "Model 1's chest opening is an oval rim with a flame inside and three drip strands hanging below it. This is the strongest identifying feature on the model.",
+  "Model 1's back (04, 05) has a large rounded rear and a simple torso, with no back detail. The shoulder yoke looks like a separate stacked bun.",
+  "Model 2's barrel body is too big and too round compared with its thin legs and small head. The upper legs merge into the belly sphere with no shaped shoulder or thigh muscles.",
+  "Model 2's face is detailed: eyelashes, brows, nostrils and a white lower lip and teeth. The muzzle reads as donkey-like, though the lower jaw sticks out like a separate white bulb.",
+  "Model 2's mane is built from repeated spikes and looks good. In the back views it hangs down as a braided twist.",
+  "In view 33, model 1 is roughly six times as tall as model 2. Next to it, the donkey looks like a toy at the giant's feet."
+ ],
+ "animation_observations": [
+  "Model 1's walk (07–14) has opposite arm and leg swing with clear arm reach. But the legs barely lift, the feet slide flat close to the ground, and the knees bend very little. It reads as a shuffle more than a heavy stomp. There is little up-and-down movement or weight shift in the body.",
+  "In model 1's stride, the swinging arm passes in front of the thigh in several frames (11–13) and blends into the leg shapes, which muddles the silhouette.",
+  "Model 1's action (15–18) is a crouch with arms forward, then both arms thrown up, then a lifted knee. It reads as a roar or victory celebration and the poses are clear. The lifted leg in 17 and 18 is barely raised, and stages 17 and 18 are nearly identical.",
+  "Model 2's walk (25–32) has a believable four-beat pattern, with legs lifting and hooves leaving the ground. In 28, the two front legs cross and overlap awkwardly, and the far hind leg looks thin and disconnected. The tail angle changes across the stride, which is good secondary motion.",
+  "Model 2's body stays rigid and level throughout the stride. The head barely bobs, so the motion looks like the legs are working while the torso floats."
+ ],
+ "surface_observations": [
+  "Model 1 is shaded cream with an orange-brown gradient that suggests toasting. The chest flame and eyes are emissive and glow nicely. Close up, the surface is very smooth and plastic-looking, with no porous or crusty texture.",
+  "Model 2 has a subtle grain or fuzz texture on the grey coat, giving a plush, felt-like look. The cream legs fading to dark hooves are drawn cleanly. The red neckerchief and gold badge give a good accent colour.",
+  "There are no visible ray-marching artefacts, holes or z-fighting in either model. The blends between shapes are clean."
+ ],
+ "visual_evidence": [
+  "view-01: front of model 1 showing horns, ember eyes, fangs, glowing chest flame and drips",
+  "view-04/05: back of model 1 with the toasted yoke and plain blob rear",
+  "view-11–13: model 1's arm overlapping the leg mid-stride",
+  "view-16–18: model 1 with arms raised in a celebration or roar",
+  "view-19: model 2 front view with almost no neck",
+  "view-21–23: model 2's huge barrel body and spherical hindquarters",
+  "view-28: model 2's front legs crossing during the walk",
+  "view-33: the scale contrast between the giant and the tiny donkey"
+ ],
+ "concerns": [
+  "Model 1's material is ambiguous: marshmallow, wax and fur are all plausible readings. Adding char spots, a blistered crust or a stick or skewer prop would make it unmistakable.",
+  "Model 1's walk needs more foot lift, knee bend and body bob to sell its weight.",
+  "Model 2's proportions need work: trim the barrel, add a neck, and shape the shoulders and haunches so the legs come out of real limb masses.",
+  "Model 2's torso is stiff during the walk. A small head nod and some body sway would help."
+ ]
+}

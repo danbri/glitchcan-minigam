@@ -1,0 +1,54 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 57,
+ "bramble_score": 80,
+ "showstoppers": [],
+ "strengths": [
+  "Clear, readable focal point: the glowing caramel furnace in the chest, with its rim and drips, reads from every front-facing angle and at long range (views 01, 02, 06, 33)",
+  "Strong head graphics: two burnt-sugar horns, glowing orange eye sockets under a toasted brow and a dark open mouth with tusks give a quick monster read",
+  "Heavy gorilla-like mass with a broad top and a low centre of gravity sells the 25 m scale; in view 33 the donkey at true scale makes it feel huge",
+  "Toasting is on the right broad areas: the head top, shoulder yoke and upper back are golden-brown in the back views (04, 05)",
+  "The stomp is readable and appealing: a crouched wind-up with arms forward (15), both fists raised overhead (16-18) and the left foot lifted, with a clear pose change",
+  "In the walk the stance foot mostly stays put for frames 07-11; the knees stay bent and the arms counter-swing, so the gait reads as a heavy lumber"
+ ],
+ "remaining_issues": [
+  "Overall it reads as a generic white yeti or gorilla more than a toasted marshmallow. The surfaces are smooth, satin and evenly soft, with no puffy pillow or cylinder lobes, blistered crust or squash-pillowed seams that say 'marshmallow'",
+  "The toast colour is a vague orange airbrush on the middle of the forearms, inner thighs and knees (01, 03, 07-14) instead of on exposed edges and upper-facing surfaces. Toasting that sits under the arms and on the inner limbs is physically wrong and looks like dirt or a sunburn",
+  "The drips are confined to the chest-hole rim. There are no melting drips from the jaw, the brow, the shoulder ledges or the fingertips, so the melting theme is weak in silhouette",
+  "The head is small and sunk into the shoulder yoke. The jaw is not readable as a separate hinged form, and the face reads as a small dark blob in the far views (33)",
+  "The arms are very long, tube-like and the same thickness all the way down. The mitten hands have no fist shape, and in side view (03, 07-14) the arm hides the torso and legs, so the side silhouette is one big white mass",
+  "The torso has little shape in side view: no belly or chest overhang, no hunch to the back, and no neck/shoulder notch. The side profile is slab-like",
+  "The feet are plain white rounded boots with nothing at the ground contact (no toes or splayed toe-pads) to sell the weight of a 25 m giant",
+  "Walk: the stride is short and shuffling. There is no visible vertical bob or side-to-side pelvis weight shift, and no torso twist. The stance foot appears to slide a bit at the stance hand-off around frames 11-13 (the front foot's x shifts about 10-30 px)",
+  "Walk: the arm swing is bigger than the leg action, so the arms dominate the motion (frames 12-14 the forward arm reaches down by the knee), which reads as ape knuckle-walking rather than a lumbering giant",
+  "Stomp: the left-foot lift is modest and tucked behind (17, 18), so in front view the raised foot hardly reads. There is no anticipatory torso lean back, and no impact frame or settle",
+  "The horns are a little small and set back on a flat cap-like head top. In side view the head top looks like a hat or bun rather than part of the skull"
+ ],
+ "geometry_recommendations": [
+  "Rebuild the torso and limbs as stacked marshmallow lobes: smooth-unioned rounded cylinders (pillows) with slight pinched seams at the waist, elbows and knees, so the silhouette reads as 'stacked marshmallows' rather than a smooth ape skin",
+  "Shorten the arms by about 15-20% and taper them, thicker forearm into a chunky fist block with 3 knuckle bumps, so the hands read as fists and the legs show in side view",
+  "Enlarge the head by about 20%, push it forward and up off the shoulders a little, and model the jaw as a separate under-slung block with a darker inner mouth and visible gap so it can open",
+  "Add a pronounced belly/chest overhang and a slight hunch in side view so the profile has an S-curve instead of a slab",
+  "Grow the horns by about 25% (hornSize around 1.4), curve them forward and outward, and add a few glassy ridges, so they read at distance and break the flat head-top silhouette",
+  "Add 4-8 elongated drip SDFs (capsules with bulb tips, smooth-unioned) hanging from the jaw edge, the brow, the shoulder ledges and the chest rim, scaled by the stretch parameter",
+  "Widen the feet and flatten their soles, and add 3 stubby toe lobes so the ground contact reads heavy",
+  "Deepen the chest opening and add an inner glow cavity with caramel 'bars' or a cracked rim, so the furnace has depth from the three-quarter views"
+ ],
+ "animation_recommendations": [
+  "Lock the stance foot in world space during the whole contact phase (IK or a pelvis offset) and verify zero x-drift between frames 11-13; the hand-off frame is where it currently slips",
+  "Lengthen the stride by about 30%, and add a pronounced pelvis drop on contact plus a rise at passing (about 0.4-0.6 m at 25 m scale) and a lateral weight shift over the stance foot",
+  "Reduce the arm swing amplitude by about 40% and phase it a little behind the legs (follow-through); add torso counter-rotation and a head lag so the mass feels heavy",
+  "Add a short heel-strike squash: the foot flattens and the body compresses for 1-2 frames on contact, which sells 25 m of weight",
+  "Stomp: lift the left knee higher and forward so the raised foot is clearly visible from the front, lean the torso back during the raise, then add an impact frame (foot slammed down, body squashed low, fists down), plus a settle",
+  "Let the drips and the furnace glow react: the drips lag and swing during the walk, and the heat pulses brighter at the top of the stomp"
+ ],
+ "surface_recommendations": [
+  "Drive the toast colour by surface normal and exposure: browning should rise with an upward-facing normal (dot(n, up)) and with curvature at convex edges, and should be zero on underside and inner-limb surfaces; remove the mid-forearm and inner-thigh orange bands",
+  "Add a charcoal level for the most exposed crests (head top, shoulder tops, horn bases) with a blistered noise pattern (small bumps with darker rims), so it reads as toasted crust rather than airbrush",
+  "Give the vanilla shell a soft subsurface or wrap-lighting look and very fine powdery noise; make it matte instead of satin to sell whipped sugar",
+  "Make the caramel drips glossy, darker amber with bright specular highlights, and partially translucent near the furnace, so they contrast with the matte shell",
+  "Raise the contrast between the eye-socket glow and the face rim (darker charred sockets) so the eyes read at city-street distance",
+  "Bramble: enlarge the red scarf (it reads as a tiny bow at side and trotting distances) and add a trailing tail end that swings during the trot; the trot itself has good diagonal leg pairs and planted hooves, and the head and eyes are appealing"
+ ]
+}

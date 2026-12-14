@@ -1,0 +1,103 @@
+{
+ "agent": "C",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "showstoppers": [
+  "The surface does not read as toasted marshmallow (views 01-14, 33). The orange is scattered as random camouflage or calico blotches over the whole body, including undersides, inner legs and the back. Toasting should be concentrated on edges and upper surfaces. From a distance he reads as a ginger tabby cat or a dirty plaster mascot, not food.",
+  "The silhouette is a generic plush cat or bear, not a 25 m marshmallow giant (views 01-06). He has a pinched waist, kitten-paw feet with toe beans, mitten paws instead of fists, a boxy cat head with tiny ear-like horns, and a pillowy mascot-suit body. There is no blocky stacked-marshmallow massing and no shape language that says 'giant'. At street distance (view 33) he reads as a stuffed toy tiger.",
+  "The stomp action fails its own brief (views 15-18). There is no visible wind-up or crouch. View 16 is a lopsided frame with one arm up and the other out sideways like a zombie reach. The 'fists' are open paws and are cropped out of frame in 16-18. The left-foot lift is tiny, about 1 m on a 25 m body, with almost no knee raise. Nothing reads as a stomp."
+ ],
+ "issues": [
+  {
+   "name": "Toast pattern is random noise, not directional browning",
+   "severity": "P0",
+   "evidence": "01-05, 07-14: the orange streaks have the same density on the belly, back, inner thighs and soles. The streaks look like brush strokes or marble. The back views (04-05) have no top-lit gradient.",
+   "fix": "Drive the toast colour from the surface normal (up-facing, toward the flame) plus edge curvature or ambient occlusion. Make it a smooth gradient from vanilla to golden to brown to charcoal at the crests. Keep the lower and under surfaces clean white. Use low-frequency mottling only within the browned zones."
+  },
+  {
+   "name": "Drips are invisible",
+   "severity": "P1",
+   "evidence": "The geometry has 6 Drip nodes plus Melt, but no drip shape is legible in any of views 01-18.",
+   "fix": "Make 4-6 large drips hang from the brow, shoulders, chest opening rim and belly crease. Give them a glossy caramel material with a strong silhouette and teardrop bulbs. Size them to read at 40 m+ distance."
+  },
+  {
+   "name": "Furnace is a clip-art flame sticker",
+   "severity": "P1",
+   "evidence": "01, 02, 06, 15-18, 33: a flat emoji-style flame sits in a small oval hole. The opening has no depth, no molten pool and no glow on the surrounding shell. The bone-like plates around it read as ribs or broken eggshell.",
+   "fix": "Make a larger ragged opening with a recessed cavity and bubbling molten caramel inside. Add emissive bleed on the inner rim and orange underlighting on the chin and arms. Add dripping caramel overflow from the lower lip of the opening."
+  },
+  {
+   "name": "Unexplained bracket or handle on the back",
+   "severity": "P1",
+   "evidence": "04, 05: a brown hook or mushroom-cap shape is embedded in the upper back. It also pokes out behind the shoulder in the side views (03, 07-14).",
+   "fix": "Remove it. If it is meant to be a vent or Crucible part, redesign it as a readable chimney or vent with glow, or delete it."
+  },
+  {
+   "name": "Horns undersized and read as cat ears",
+   "severity": "P1",
+   "evidence": "01, 05, 06, 15: small brown cones at the top corners of a squarish head.",
+   "fix": "Make the horns 2-3x longer and curl them forward and outward. Use a glossy, translucent dark amber burnt-sugar material with crack highlights, and place them on the brow rather than the top corners."
+  },
+  {
+   "name": "Face is muddy and unappealing",
+   "severity": "P2",
+   "evidence": "01, 15, 33: the eye sockets are small slits under a heavy dark brow band. The jaw is a black rectangle with two buck teeth. There is a random dark spot on the forehead. Expression is unreadable at distance, and the side view (03, 07) hides the face entirely under a snout.",
+   "fix": "Use bigger, rounder glowing sockets with a clear brow shape and a wide, readable jaw with caramel glow inside. Remove the forehead spot. Push for appeal rather than a grimace."
+  },
+  {
+   "name": "Walk arms are a stiff zombie reach",
+   "severity": "P1",
+   "evidence": "07, 08, 11, 12: the near arm swings forward to near-horizontal at waist height like a pendulum stick, with no elbow bend or follow-through. The far arm is invisible.",
+   "fix": "Shorten the swing arc to about ±25° with elbow lag and offset timing (overlap). Keep the hands low and heavy, swing the shoulders counter to the hips, and keep the far arm visible."
+  },
+  {
+   "name": "Walk has no weight",
+   "severity": "P1",
+   "evidence": "07-14: the head height and torso stay nearly constant, the stride is short and shuffling, and there is no lateral shift, no impact squash and no torso lean. The feet stay near-flat and similar-looking throughout. Without shadows, the 1-3 px foot variations cannot be told apart from sliding.",
+   "fix": "Add a down-on-contact vertical bob (about 0.6-1 m at 25 m scale), hip roll and weight shift over the planted foot. Give a slow, long stride with a clear passing pose and high foot lift. Lock the stance foot in world space using an IK target and verify by plotting the foot x per frame."
+  },
+  {
+   "name": "Limbs are lumpy sausage stacks with soft joints",
+   "severity": "P2",
+   "evidence": "02, 03, 10, 16-18: the arms are noodles with no elbow or wrist structure, and the knees bulge as separate pills. The legs are too long and thin for a 25 m heavy giant.",
+   "fix": "Use thicker, shorter, columnar legs and broader feet, which suit the mass of a giant. Add stacked-marshmallow cylinder segments with crisp toasted seam edges at the joints so the stacking reads as design rather than accident."
+  },
+  {
+   "name": "Stomp camera framing crops the hero pose",
+   "severity": "P2",
+   "evidence": "16-18: the raised fists leave the top of the frame.",
+   "fix": "Frame the camera to the action's bounding box, or pull back for the stomp views."
+  },
+  {
+   "name": "Bramble's foreleg reads as a detached pill strapped to the chest",
+   "severity": "P2",
+   "evidence": "21, 25-32: the upper foreleg and shoulder is a separate capsule standing proud of the barrel with a visible crease. It looks like a strap or a second limb.",
+   "fix": "Blend the shoulder into the chest with a larger smooth-union radius, or sculpt a proper scapula mass."
+  },
+  {
+   "name": "Bramble's scarf is a tiny red bow",
+   "severity": "P2",
+   "evidence": "19-21, 24-32: a small red tie with a yellow flower that barely wraps the neck and is nearly invisible from the side. Not readable as a scarf, and not readable at all in view 33.",
+   "fix": "Make a full wrap around the neck with thickness, plus one or two trailing tails that flutter during the trot."
+  },
+  {
+   "name": "Bramble's trot is legs-only",
+   "severity": "P2",
+   "evidence": "25-32: the body, head, ears and tail are frozen while the legs cycle. There is no suspension phase or bounce.",
+   "fix": "Add a body bob at 2x the step frequency, a head nod, and ear and tail secondary motion lagging by about 1-2 frames."
+  },
+  {
+   "name": "Bramble intersects Crumble's foot in the scale shot",
+   "severity": "P2",
+   "evidence": "33: the donkey overlaps the front of the giant's foot; it is impossible to tell whether it is in front or clipping.",
+   "fix": "Offset Bramble laterally about 3-4 m beside Crumble's stride path."
+  },
+  {
+   "name": "Bramble's eyes are glamour eyes",
+   "severity": "P3",
+   "evidence": "19, 20, 24: lashes and eyeliner on a donkey feel off-model for a goofy companion, though the face otherwise reads well.",
+   "fix": "Optional: simplify to rounder, friendlier eyes."
+  }
+ ],
+ "expert_test": "A creature designer would say: 'This is a plush tiger costume with a candle in its chest, not a marshmallow. Toasting follows heat, so brown goes on top and on the edges and the undersides stay white, and you've painted camouflage. Where are the drips? The horns look like cat ears.' An animator would say: 'The walk has no weight. There's no down on contact, no weight shift, and the arm swings forward like a zombie's. Make me feel 25 metres. The stomp has no anticipation, the fists leave frame, and the foot barely leaves the ground. There's nothing to read.' On Bramble: 'The donkey works as a character, but the trot is legs on a static barrel. Give it bounce and a scarf that flaps.'",
+ "verdict": "3/10. Crumble fails the core read. The material looks like a calico cat or marble rather than toasted marshmallow, the silhouette is a generic mascot cat, the drips the geometry defines never appear in the renders, the furnace is a sticker, the walk lacks weight and the stomp is not legible. I agree with the owner. Bramble alone would be about 6/10: an appealing, readable cartoon donkey, let down by a stiff body during the trot, a tiny scarf and a detached-looking shoulder."
+}

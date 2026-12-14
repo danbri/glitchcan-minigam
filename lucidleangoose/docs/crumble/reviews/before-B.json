@@ -1,0 +1,53 @@
+{
+ "agent": "B",
+ "goal": "CRUMBLE (and BRAMBLE)",
+ "score": 28,
+ "bramble_score": 62,
+ "showstoppers": [
+  "The surface does not read as toasted marshmallow. Orange-brown smears are scattered over the whole body like calico or cow-hide camouflage (views 01-14). Browning does not follow the brief: it is not concentrated on edges and upward-facing surfaces, and the vanilla shell has no glossy, whipped or puffy quality. From street distance he reads as a ginger-and-white plush cat-bear, not as a marshmallow giant.",
+  "The silhouette has no appeal or giant read. He is a generic upright teddy or gorilla made of evenly sized sausage ellipsoids. The proportions are roughly human-scale: there is no massive top-heavy torso, no tiny head against huge shoulders, and the legs and feet are short and stubby. Nothing tells you he is 25 m tall. The horns are small nubs that vanish in side and back views (03, 05, 07-14).",
+  "The walk does not deliver a heavy lumbering gait. Side views 07-14 show a bouncy, upright march. The lead arm swings out to horizontal like a zombie reach (11, 12), there is no weight shift, no pelvis drop, no side-to-side torso sway and no hunch. The lift and stance feet also appear to slide relative to each other (09-10, 13-14), so foot planting is not convincing.",
+  "The stomp barely reads. The fists go out of frame in 16-18, which means the wind-up pose is too tall for the camera or the arms are over-extended. In 16 the arms are asymmetric, one flung sideways and one up. The left-foot lift in 17-18 is only a few centimetres, so there is no clear raised-knee anticipation before the stomp.",
+  "There is an unexplained hook or claw-shaped protrusion on the upper back (views 04 and 05). It looks like furnace or crucible geometry, or a drip, leaking through the back of the torso. It reads as a modelling error."
+ ],
+ "strengths": [
+  "The chest furnace glow is the one strong focal point. It is bright and warm, and it reads in every front view and at scale in view 33.",
+  "The glowing eye sockets under a heavy brow and the dark, toothy jaw give the face some menace and character in front views (01, 15).",
+  "The geometry is well structured: Head, Jaw, Arm, Leg, Fist, Furnace, Drip and Crust defs, rig joints, and the materials are already named (vanilla, toasted, flame). A rework can be done in place.",
+  "Bramble is the more finished asset. The big-eyed cartoon head, eyelashes, muzzle, mane tuft, dark hooves, tail tassel and pink inner ears are appealing, and the trot (25-32) has a believable diagonal leg pairing."
+ ],
+ "remaining_issues": [
+  "Crumble's drips (6 Drip refs in the geometry) do not read as melting marshmallow. They appear only as small dangling bits around the furnace. Nothing runs down from the shoulders, belly or fists.",
+  "The furnace is a small flame decal behind a lens-shaped hole. It does not read as a torn opening in a marshmallow shell with a caramel-coloured interior lit from inside.",
+  "The jaw does not animate in the stomp. There is no roar or open-mouth expression change in 17-18.",
+  "The hands are mitten blobs with digit bumps. Clenched fists for the stomp are not distinguishable from open paws.",
+  "Bramble's scarf is a tiny bandana knot with a yellow flower, and it is nearly invisible from the side (21, 25-32). It does not read as a red scarf at any distance.",
+  "Bramble's upper foreleg capsules show as stuck-on sausage shapes along the ribcage (21, 25-32). The shoulder and elbow do not blend into the barrel.",
+  "Bramble's head and neck stay rigid during the trot. There is no head bob, no ear flop and no tail swing.",
+  "In view 33 Bramble is placed directly at, or under, Crumble's front foot. The staging reads as him about to be stepped on rather than trotting beside him."
+ ],
+ "geometry_recommendations": [
+  "Rebuild Crumble's proportions as a top-heavy giant. Make the torso and shoulders about 1.6x the hip width, with a pear-shaped marshmallow belly. Make the head about 1/7 of height and set it low and forward between the shoulders (hunched neck). Make the legs thick and columnar, tapering into broad, flat elephantine feet with a clearly flat sole sitting at y=0.",
+  "Build the body from fewer, larger, puffier forms. Use large smoothUnion k (0.6-1.2 m at this scale) so it reads as one squishy whipped mass, not segmented sausages. Add a slight cylindrical marshmallow-puff profile on the limbs (soft, squared-off rounded cylinders) to reference the confection.",
+  "Make the horns about 2.5x longer, curved back and up, with dark burnt-sugar tips. They must break the head silhouette in side and back views.",
+  "Make the drips long tapered roundCones running downward from the shoulder rims, jaw, belly overhang and fist undersides. Give each a bulbous droplet at the end (3-8 drips, 0.5-2 m long) so they read at distance.",
+  "Turn the furnace into a ragged, torn opening. Subtract an irregular shape with a thick rolled caramelised lip, recess the crucible deeper, and add molten caramel drooling out of the bottom edge of the opening.",
+  "Remove or contain the back protrusion seen in views 04-05 by clamping furnace and crucible depth inside the torso.",
+  "Bramble: bulk up the scarf into a thick red torus wrapped around the neck, with two trailing tails that flutter behind. Blend the foreleg roots into the chest with larger k so the sausage seams disappear.",
+  "Scene: place Bramble 6-10 m to the side of Crumble's stance line, not at his feet."
+ ],
+ "animation_recommendations": [
+  "Replace the march with a heavy walk cycle. Use a long stance phase (about 65% of the cycle), a slow foot lift with a low arc, and a contact pose with a pelvis drop and a slight body squash on each footfall. Add a lateral torso sway of about 0.4-0.8 m toward the stance leg, with counter-rotation of the shoulders.",
+  "Lock stance feet in world space. Drive the stance foot x position from the root translation (foot_x = plant_x, held constant until lift-off) instead of a pure sine on the hip, so the sole does not slide. Keep the sole exactly on y=0 throughout stance.",
+  "Reduce arm swing to about 20-30 degrees, keep the elbows bent and let the fists hang low. Delay the arms 1-2 frames behind the legs as overlap. No horizontal zombie reach.",
+  "Restage the stomp in four clear beats. 1) Crouch anticipation: knees bend, torso dips, fists pull back. 2) Raise both fists symmetrically overhead with the elbows bent, keeping the fists within the camera frame and the jaw opening. 3) Lift the left knee high (thigh near horizontal, foot 3-5 m off the ground) while the body leans back slightly. 4) The left foot slams down, followed by a squash, a forward torso bob and the fists coming down.",
+  "Bramble: add a head bob synced to the trot, ear flop with lag, a tail swing, and a small vertical body bounce at each diagonal contact. Add scarf-tail flutter driven by time."
+ ],
+ "surface_recommendations": [
+  "Drive the toast amount from geometry, not random noise. Mix toasted colour by a combination of the upward-facing normal (normal.y), convexity and edges (or distance to silhouette rims and limb ends), with low-frequency fbm only for breakup. The tops of the head, shoulders, forearms, fist knuckles and horn bases should be golden-to-dark caramel brown. Underarms, the inner belly and the lower legs should stay pale vanilla.",
+  "Use a three-step toast ramp of vanilla cream (#F6EEDC), golden (#D9A35A) and dark caramel or char (#6B3A1A), with a thin blackened blister on the most-exposed points. Avoid the current saturated orange (#E77A2A-ish).",
+  "Give the vanilla shell a soft subsurface or wrap-lighting look, with slight sheen and a fine dimpled bump (small-scale displace) suggesting aerated whipped sugar. Make the caramelised areas glossier.",
+  "Give the drips and furnace lip glossy amber caramel with emissive fall-off toward the furnace, so molten sugar near the chest glows orange and cools to brown farther away.",
+  "Bramble: add subtle fur value variation (darker dorsal stripe and shoulder cross, typical of donkeys), lighter belly and muzzle (already partly there), and a saturated red scarf with a soft fabric sheen so it pops against the grey."
+ ]
+}
