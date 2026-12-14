@@ -1,0 +1,1508 @@
+[
+ {
+  "scenario": "moglob-street",
+  "frames": 6,
+  "medianDraws": 86,
+  "mainDrawsP95": 51,
+  "mainVerticesP95": 2515679,
+  "rows": [
+   {
+    "source": "traffic › mesh [reflection]",
+    "draws": 6,
+    "vertices": 3798
+   },
+   {
+    "source": "traffic › mesh",
+    "draws": 6,
+    "vertices": 3798
+   },
+   {
+    "source": "bramble › mesh",
+    "draws": 5,
+    "vertices": 30
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L# [reflection]",
+    "draws": 2.8333333333333335,
+    "vertices": 7886
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L#",
+    "draws": 2.8333333333333335,
+    "vertices": 7886
+   },
+   {
+    "source": "buildings › mesh [reflection]",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L# [reflection]",
+    "draws": 2,
+    "vertices": 9252
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L# [reflection]",
+    "draws": 2,
+    "vertices": 1446
+   },
+   {
+    "source": "buildings › mesh",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L#",
+    "draws": 2,
+    "vertices": 9252
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L#",
+    "draws": 2,
+    "vertices": 1446
+   },
+   {
+    "source": "pass › Lucid raymarch · standard",
+    "draws": 2,
+    "vertices": 4356
+   },
+   {
+    "source": "pass › sky",
+    "draws": 1.8333333333333333,
+    "vertices": 5.5
+   },
+   {
+    "source": "wharfDetail › Tree contact",
+    "draws": 1.1666666666666667,
+    "vertices": 744.5
+   },
+   {
+    "source": "terrain › Terrain · terrain [reflection]",
+    "draws": 1,
+    "vertices": 282723
+   },
+   {
+    "source": "land › mesh [reflection]",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands [reflection]",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings [reflection]",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans [reflection]",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Illuminated panels [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons [reflection]",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps [reflection]",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L# [reflection]",
+    "draws": 1,
+    "vertices": 756
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged) [reflection]",
+    "draws": 1,
+    "vertices": 18600
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract) [reflection]",
+    "draws": 1,
+    "vertices": 1117398
+   },
+   {
+    "source": "crumble › Crumble · footprint [reflection]",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "buildings › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "terrain › Terrain · terrain",
+    "draws": 1,
+    "vertices": 282723
+   },
+   {
+    "source": "land › mesh",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Crosswalks and road paint",
+    "draws": 1,
+    "vertices": 13866
+   },
+   {
+    "source": "wharfDetail › Illuminated panels",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › Granite paving",
+    "draws": 1,
+    "vertices": 8820
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L#",
+    "draws": 1,
+    "vertices": 756
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged)",
+    "draws": 1,
+    "vertices": 18600
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract)",
+    "draws": 1,
+    "vertices": 1117398
+   },
+   {
+    "source": "pass › water",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "crumble › Crumble · footprint",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "moglobRoads › Moglob roads",
+    "draws": 1,
+    "vertices": 15054
+   },
+   {
+    "source": "buildings › Tree contact",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "pass › Ordered Gaussian clouds and particles",
+    "draws": 1,
+    "vertices": 263.3333333333333
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks [reflection]",
+    "draws": 0.6666666666666666,
+    "vertices": 4590
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes [reflection]",
+    "draws": 0.6666666666666666,
+    "vertices": 640
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks",
+    "draws": 0.6666666666666666,
+    "vertices": 4590
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes",
+    "draws": 0.6666666666666666,
+    "vertices": 640
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs [reflection]",
+    "draws": 0.3333333333333333,
+    "vertices": 300
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs",
+    "draws": 0.3333333333333333,
+    "vertices": 300
+   }
+  ],
+  "governorVertices": {
+   "used": 391734,
+   "cap": 1500000
+  },
+  "batch": {
+   "cells": {
+    "meshes": 3,
+    "items": 14,
+    "rebuilds": 1,
+    "maxBuildMs": 4.400000000372529,
+    "uploadMB": null
+   },
+   "terrain": {
+    "meshes": 1,
+    "items": 44,
+    "rebuilds": 5,
+    "maxBuildMs": 31,
+    "uploadMB": null
+   },
+   "cellTimes": {
+    "n": 2,
+    "p95": 4.400000000372529,
+    "max": 4.400000000372529
+   },
+   "terrainTimes": {
+    "n": 3,
+    "p95": 29.09999999962747,
+    "max": 29.09999999962747
+   }
+  }
+ },
+ {
+  "scenario": "moglob-street-quest",
+  "frames": 9,
+  "medianDraws": 88,
+  "mainDrawsP95": 52,
+  "mainVerticesP95": 1757632,
+  "rows": [
+   {
+    "source": "traffic › mesh [reflection]",
+    "draws": 6,
+    "vertices": 3798
+   },
+   {
+    "source": "traffic › mesh",
+    "draws": 6,
+    "vertices": 3798
+   },
+   {
+    "source": "bramble › mesh",
+    "draws": 5,
+    "vertices": 30
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L# [reflection]",
+    "draws": 3,
+    "vertices": 7818
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L#",
+    "draws": 3,
+    "vertices": 7818
+   },
+   {
+    "source": "buildings › mesh [reflection]",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L# [reflection]",
+    "draws": 2,
+    "vertices": 9252
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L# [reflection]",
+    "draws": 2,
+    "vertices": 1446
+   },
+   {
+    "source": "buildings › mesh",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L#",
+    "draws": 2,
+    "vertices": 9252
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L#",
+    "draws": 2,
+    "vertices": 1446
+   },
+   {
+    "source": "pass › Lucid raymarch · standard",
+    "draws": 2,
+    "vertices": 4356
+   },
+   {
+    "source": "pass › sky",
+    "draws": 1.8888888888888888,
+    "vertices": 5.666666666666667
+   },
+   {
+    "source": "wharfDetail › Tree contact",
+    "draws": 1.1111111111111112,
+    "vertices": 744.3333333333334
+   },
+   {
+    "source": "terrain › Terrain · terrain [reflection]",
+    "draws": 1,
+    "vertices": 325329
+   },
+   {
+    "source": "land › mesh [reflection]",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands [reflection]",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings [reflection]",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans [reflection]",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Illuminated panels [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons [reflection]",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps [reflection]",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L# [reflection]",
+    "draws": 1,
+    "vertices": 756
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged) [reflection]",
+    "draws": 1,
+    "vertices": 13408
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract) [reflection]",
+    "draws": 1,
+    "vertices": 355749
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks [reflection]",
+    "draws": 1,
+    "vertices": 18792.333333333332
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes [reflection]",
+    "draws": 1,
+    "vertices": 1536.6666666666667
+   },
+   {
+    "source": "crumble › Crumble · footprint [reflection]",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "buildings › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "terrain › Terrain · terrain",
+    "draws": 1,
+    "vertices": 325329
+   },
+   {
+    "source": "land › mesh",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Crosswalks and road paint",
+    "draws": 1,
+    "vertices": 13866
+   },
+   {
+    "source": "wharfDetail › Illuminated panels",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › Granite paving",
+    "draws": 1,
+    "vertices": 8820
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L#",
+    "draws": 1,
+    "vertices": 756
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged)",
+    "draws": 1,
+    "vertices": 13408
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract)",
+    "draws": 1,
+    "vertices": 355749
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks",
+    "draws": 1,
+    "vertices": 18792.333333333332
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes",
+    "draws": 1,
+    "vertices": 1516.6666666666667
+   },
+   {
+    "source": "pass › water",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "crumble › Crumble · footprint",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "moglobRoads › Moglob roads",
+    "draws": 1,
+    "vertices": 15054
+   },
+   {
+    "source": "buildings › Tree contact",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "pass › Ordered Gaussian clouds and particles",
+    "draws": 1,
+    "vertices": 260.44444444444446
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks) [reflection]",
+    "draws": 0.5555555555555556,
+    "vertices": 2880
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks)",
+    "draws": 0.5555555555555556,
+    "vertices": 2880
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs [reflection]",
+    "draws": 0.3333333333333333,
+    "vertices": 253.33333333333334
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs",
+    "draws": 0.3333333333333333,
+    "vertices": 253.33333333333334
+   }
+  ],
+  "governorVertices": {
+   "used": 195096,
+   "cap": 400000
+  },
+  "batch": {
+   "cells": {
+    "meshes": 3,
+    "items": 46,
+    "rebuilds": 3,
+    "maxBuildMs": 13.799999998882413,
+    "uploadMB": null
+   },
+   "terrain": {
+    "meshes": 1,
+    "items": 44,
+    "rebuilds": 5,
+    "maxBuildMs": 17.90000000037253,
+    "uploadMB": null
+   },
+   "cellTimes": {
+    "n": 3,
+    "p95": 13.799999998882413,
+    "max": 13.799999998882413
+   },
+   "terrainTimes": {
+    "n": 1,
+    "p95": 17.899999998509884,
+    "max": 17.899999998509884
+   }
+  }
+ },
+ {
+  "scenario": "moglob-aerial",
+  "frames": 13,
+  "medianDraws": 77,
+  "mainDrawsP95": 49,
+  "mainVerticesP95": 2538018,
+  "rows": [
+   {
+    "source": "traffic › mesh [reflection]",
+    "draws": 5.846153846153846,
+    "vertices": 3540.4615384615386
+   },
+   {
+    "source": "traffic › mesh",
+    "draws": 5.615384615384615,
+    "vertices": 3367.153846153846
+   },
+   {
+    "source": "bramble › mesh [reflection]",
+    "draws": 4.615384615384615,
+    "vertices": 27.692307692307693
+   },
+   {
+    "source": "bramble › mesh",
+    "draws": 4.615384615384615,
+    "vertices": 27.692307692307693
+   },
+   {
+    "source": "buildings › mesh [reflection]",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "buildings › mesh",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "pass › Lucid raymarch · standard",
+    "draws": 2,
+    "vertices": 4356
+   },
+   {
+    "source": "pass › sky",
+    "draws": 1.9230769230769231,
+    "vertices": 5.769230769230769
+   },
+   {
+    "source": "terrain › Terrain · terrain [reflection]",
+    "draws": 1,
+    "vertices": 306996.46153846156
+   },
+   {
+    "source": "land › mesh [reflection]",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands [reflection]",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings [reflection]",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans [reflection]",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Illuminated panels [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons [reflection]",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps [reflection]",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract) [reflection]",
+    "draws": 1,
+    "vertices": 1117398
+   },
+   {
+    "source": "buildings › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "terrain › Terrain · terrain",
+    "draws": 1,
+    "vertices": 306996.46153846156
+   },
+   {
+    "source": "land › mesh",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Crosswalks and road paint",
+    "draws": 1,
+    "vertices": 13866
+   },
+   {
+    "source": "wharfDetail › Illuminated panels",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › Granite paving",
+    "draws": 1,
+    "vertices": 8820
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract)",
+    "draws": 1,
+    "vertices": 1117398
+   },
+   {
+    "source": "pass › water",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "moglobRoads › Moglob roads",
+    "draws": 1,
+    "vertices": 15054
+   },
+   {
+    "source": "buildings › Tree contact",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "crumble › Crumble · footprint [reflection]",
+    "draws": 0.9230769230769231,
+    "vertices": 5.538461538461538
+   },
+   {
+    "source": "crumble › Crumble · footprint",
+    "draws": 0.9230769230769231,
+    "vertices": 5.538461538461538
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged) [reflection]",
+    "draws": 0.6923076923076923,
+    "vertices": 15995.076923076924
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged)",
+    "draws": 0.6923076923076923,
+    "vertices": 15995.076923076924
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L# [reflection]",
+    "draws": 0.5384615384615384,
+    "vertices": 492.9230769230769
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-a · L# [reflection]",
+    "draws": 0.5384615384615384,
+    "vertices": 1284.923076923077
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-b · L# [reflection]",
+    "draws": 0.5384615384615384,
+    "vertices": 1063.3846153846155
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L#",
+    "draws": 0.5384615384615384,
+    "vertices": 492.9230769230769
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-a · L#",
+    "draws": 0.5384615384615384,
+    "vertices": 1284.923076923077
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-b · L#",
+    "draws": 0.5384615384615384,
+    "vertices": 1063.3846153846155
+   },
+   {
+    "source": "pass › Ordered Gaussian clouds and particles",
+    "draws": 0.5384615384615384,
+    "vertices": 241.53846153846155
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks [reflection]",
+    "draws": 0.5384615384615384,
+    "vertices": 18483
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks) [reflection]",
+    "draws": 0.5384615384615384,
+    "vertices": 5206.153846153846
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks",
+    "draws": 0.5384615384615384,
+    "vertices": 18483
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L# [reflection]",
+    "draws": 0.46153846153846156,
+    "vertices": 411.6923076923077
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L#",
+    "draws": 0.46153846153846156,
+    "vertices": 411.6923076923077
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs [reflection]",
+    "draws": 0.38461538461538464,
+    "vertices": 309.2307692307692
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes [reflection]",
+    "draws": 0.38461538461538464,
+    "vertices": 872.3076923076923
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs",
+    "draws": 0.38461538461538464,
+    "vertices": 309.2307692307692
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes",
+    "draws": 0.38461538461538464,
+    "vertices": 860.7692307692307
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L# [reflection]",
+    "draws": 0.3076923076923077,
+    "vertices": 365.53846153846155
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L#",
+    "draws": 0.3076923076923077,
+    "vertices": 365.53846153846155
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks)",
+    "draws": 0.3076923076923077,
+    "vertices": 5321.538461538462
+   },
+   {
+    "source": "moglobTrees › Trees · wood-b · L# [reflection]",
+    "draws": 0.23076923076923078,
+    "vertices": 155.07692307692307
+   },
+   {
+    "source": "moglobTrees › Trees · wood-b · L#",
+    "draws": 0.23076923076923078,
+    "vertices": 155.07692307692307
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L# [reflection]",
+    "draws": 0.15384615384615385,
+    "vertices": 155.07692307692307
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L#",
+    "draws": 0.15384615384615385,
+    "vertices": 155.07692307692307
+   }
+  ],
+  "governorVertices": {
+   "used": 436527,
+   "cap": 1500000
+  },
+  "batch": {
+   "cells": {
+    "meshes": 3,
+    "items": 52,
+    "rebuilds": 5,
+    "maxBuildMs": 6.100000001490116,
+    "uploadMB": null
+   },
+   "terrain": {
+    "meshes": 1,
+    "items": 42,
+    "rebuilds": 8,
+    "maxBuildMs": 29.800000000745058,
+    "uploadMB": null
+   },
+   "cellTimes": {
+    "n": 6,
+    "p95": 6.100000001490116,
+    "max": 6.100000001490116
+   },
+   "terrainTimes": {
+    "n": 6,
+    "p95": 25.799999998882413,
+    "max": 25.799999998882413
+   }
+  }
+ },
+ {
+  "scenario": "moglob-aerial-quest",
+  "frames": 18,
+  "medianDraws": 80,
+  "mainDrawsP95": 55,
+  "mainVerticesP95": 2711139,
+  "rows": [
+   {
+    "source": "traffic › mesh [reflection]",
+    "draws": 6.666666666666667,
+    "vertices": 4127.666666666667
+   },
+   {
+    "source": "traffic › mesh",
+    "draws": 6.555555555555555,
+    "vertices": 4033.8333333333335
+   },
+   {
+    "source": "bramble › mesh [reflection]",
+    "draws": 5,
+    "vertices": 30
+   },
+   {
+    "source": "bramble › mesh",
+    "draws": 5,
+    "vertices": 30
+   },
+   {
+    "source": "buildings › mesh [reflection]",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "buildings › mesh",
+    "draws": 2,
+    "vertices": 82644
+   },
+   {
+    "source": "pass › Lucid raymarch · standard",
+    "draws": 2,
+    "vertices": 4356
+   },
+   {
+    "source": "pass › sky",
+    "draws": 1.9444444444444444,
+    "vertices": 5.833333333333333
+   },
+   {
+    "source": "terrain › Terrain · terrain [reflection]",
+    "draws": 1,
+    "vertices": 306912.5
+   },
+   {
+    "source": "land › mesh [reflection]",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands [reflection]",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings [reflection]",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans [reflection]",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Illuminated panels [reflection]",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons [reflection]",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps [reflection]",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays [reflection]",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs [reflection]",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract) [reflection]",
+    "draws": 1,
+    "vertices": 355749
+   },
+   {
+    "source": "crumble › Crumble · footprint [reflection]",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "buildings › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact [reflection]",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "terrain › Terrain · terrain",
+    "draws": 1,
+    "vertices": 306912.5
+   },
+   {
+    "source": "land › mesh",
+    "draws": 1,
+    "vertices": 53736
+   },
+   {
+    "source": "buildings › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 44010
+   },
+   {
+    "source": "buildings › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 117360
+   },
+   {
+    "source": "buildings › instanced",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "buildings › Outer Docklands",
+    "draws": 1,
+    "vertices": 231429
+   },
+   {
+    "source": "wharfDetail › Street and rooftop fittings",
+    "draws": 1,
+    "vertices": 217728
+   },
+   {
+    "source": "wharfDetail › Posts and cooling fans",
+    "draws": 1,
+    "vertices": 100440
+   },
+   {
+    "source": "wharfDetail › Crosswalks and road paint",
+    "draws": 1,
+    "vertices": 13866
+   },
+   {
+    "source": "wharfDetail › Illuminated panels",
+    "draws": 1,
+    "vertices": 13284
+   },
+   {
+    "source": "wharfDetail › Amber crossing beacons",
+    "draws": 1,
+    "vertices": 2700
+   },
+   {
+    "source": "wharfDetail › Pedestrian maps",
+    "draws": 1,
+    "vertices": 336
+   },
+   {
+    "source": "wharfDetail › Granite paving",
+    "draws": 1,
+    "vertices": 8820
+   },
+   {
+    "source": "wharfDetail › London planes · leaf sprays",
+    "draws": 1,
+    "vertices": 43560
+   },
+   {
+    "source": "wharfDetail › London planes · trunks and boughs",
+    "draws": 1,
+    "vertices": 29760
+   },
+   {
+    "source": "moglobGap › Docklands model gap (not in the cells or the London extract)",
+    "draws": 1,
+    "vertices": 355749
+   },
+   {
+    "source": "pass › water",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "crumble › Crumble · footprint",
+    "draws": 1,
+    "vertices": 6
+   },
+   {
+    "source": "moglobRoads › Moglob roads",
+    "draws": 1,
+    "vertices": 15054
+   },
+   {
+    "source": "buildings › Tree contact",
+    "draws": 1,
+    "vertices": 2934
+   },
+   {
+    "source": "wharfDetail › Tree contact",
+    "draws": 1,
+    "vertices": 744
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks [reflection]",
+    "draws": 0.8888888888888888,
+    "vertices": 58574.333333333336
+   },
+   {
+    "source": "moglobCells › Moglob cells · blocks",
+    "draws": 0.8888888888888888,
+    "vertices": 58574.333333333336
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks) [reflection]",
+    "draws": 0.7777777777777778,
+    "vertices": 105508.33333333333
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes [reflection]",
+    "draws": 0.7222222222222222,
+    "vertices": 4781.666666666667
+   },
+   {
+    "source": "moglobCells › Moglob cells · Moglob compact boxes (blocks)",
+    "draws": 0.7222222222222222,
+    "vertices": 105423.33333333333
+   },
+   {
+    "source": "moglobCells › Moglob cells · boxes",
+    "draws": 0.6666666666666666,
+    "vertices": 4728.333333333333
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged) [reflection]",
+    "draws": 0.5555555555555556,
+    "vertices": 4208
+   },
+   {
+    "source": "moglobTrees › Trees · far chunks (merged)",
+    "draws": 0.5555555555555556,
+    "vertices": 4208
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs [reflection]",
+    "draws": 0.5,
+    "vertices": 366.6666666666667
+   },
+   {
+    "source": "crumble › Crumble · toasted crumbs",
+    "draws": 0.5,
+    "vertices": 366.6666666666667
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L# [reflection]",
+    "draws": 0.5,
+    "vertices": 924
+   },
+   {
+    "source": "moglobTrees › Trees · broad-a · L#",
+    "draws": 0.5,
+    "vertices": 924
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L# [reflection]",
+    "draws": 0.4444444444444444,
+    "vertices": 469.3333333333333
+   },
+   {
+    "source": "moglobTrees › Trees · broad-b · L#",
+    "draws": 0.4444444444444444,
+    "vertices": 469.3333333333333
+   },
+   {
+    "source": "pass › Ordered Gaussian clouds and particles",
+    "draws": 0.4444444444444444,
+    "vertices": 191.77777777777777
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L# [reflection]",
+    "draws": 0.3888888888888889,
+    "vertices": 130
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L# [reflection]",
+    "draws": 0.3888888888888889,
+    "vertices": 85.33333333333333
+   },
+   {
+    "source": "moglobTrees › Trees · wood-a · L#",
+    "draws": 0.3888888888888889,
+    "vertices": 130
+   },
+   {
+    "source": "moglobTrees › Trees · conifer · L#",
+    "draws": 0.3888888888888889,
+    "vertices": 85.33333333333333
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-a · L# [reflection]",
+    "draws": 0.3333333333333333,
+    "vertices": 652
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-b · L# [reflection]",
+    "draws": 0.3333333333333333,
+    "vertices": 599
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-a · L#",
+    "draws": 0.3333333333333333,
+    "vertices": 652
+   },
+   {
+    "source": "moglobTrees › Trees · shrub-b · L#",
+    "draws": 0.3333333333333333,
+    "vertices": 599
+   },
+   {
+    "source": "moglobTrees › Trees · wood-b · L# [reflection]",
+    "draws": 0.2777777777777778,
+    "vertices": 119.33333333333333
+   },
+   {
+    "source": "moglobTrees › Trees · wood-b · L#",
+    "draws": 0.2777777777777778,
+    "vertices": 119.33333333333333
+   },
+   {
+    "source": "moglobCells › Moglob cells · named buildings [reflection]",
+    "draws": 0.16666666666666666,
+    "vertices": 1900.5
+   },
+   {
+    "source": "moglobCells › Moglob cells · named buildings",
+    "draws": 0.16666666666666666,
+    "vertices": 1900.5
+   }
+  ],
+  "governorVertices": {
+   "used": 354251,
+   "cap": 400000
+  },
+  "batch": {
+   "cells": {
+    "meshes": 4,
+    "items": 77,
+    "rebuilds": 14,
+    "maxBuildMs": 36.30000000074506,
+    "uploadMB": null
+   },
+   "terrain": {
+    "meshes": 1,
+    "items": 36,
+    "rebuilds": 14,
+    "maxBuildMs": 26.299999998882413,
+    "uploadMB": null
+   },
+   "cellTimes": {
+    "n": 14,
+    "p95": 36.30000000074506,
+    "max": 36.30000000074506
+   },
+   "terrainTimes": {
+    "n": 10,
+    "p95": 26.299999998882413,
+    "max": 26.299999998882413
+   }
+  }
+ }
+]

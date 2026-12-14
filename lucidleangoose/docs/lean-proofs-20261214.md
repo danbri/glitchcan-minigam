@@ -198,6 +198,11 @@ points over 300 frames with slow loads and a moving, rising eye: never two patch
 the same rule in JavaScript with the generated `replaceAction` and requires the same drawn list, then checks
 disjointness and no hole on each tree independently.
 
+The draw batch (`src/engine/mesh-batch.js`) shows chunks built in different frames. `tests/mesh-batch.test.js` runs
+the same 40 trees as one streamed layer, one chunk update a frame, and checks that the batch never draws a tile with
+its ancestor and shows no hole that the rule's own choice did not have (docs/draw-calls-20261214.md, section 8). The
+proofs themselves do not cover the batch: the argument for it is in that section.
+
 ## 3. Memory governor (`lean/Governor.lean`)
 
 - **`never_visible`**: a pass frees only items that pass the candidate filter: not on screen, and not drawn in the

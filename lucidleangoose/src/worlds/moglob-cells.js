@@ -10,6 +10,8 @@ import { DOCKLANDS, Y_UP_TO_Z_UP, cellBox, localFrame, mul4 } from '../engine/ge
 import { createGovernor, geometryBytes } from '../engine/governor.js'
 import { DRAW, SPLIT, replaceAction } from '../engine/tile-plan.js'
 
+// Draw batch chunk size in metres (docs/draw-calls-20261214.md, section 8).
+export const CHUNK = 32000
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 const R2D = 180 / Math.PI
 
@@ -51,6 +53,7 @@ function sphereOf(region, frame) {
  *              streamer reports to its pool "cells" and checks the total
  *              against budget.max in place of maxVertices
  *   governor   optional memory governor (engine/governor.js), in place of budget
+ *   chunk      metres: tiles go to draw batch chunks of this size (holder.userData.batchChunk)
  */
 export function cellStreamer({
   base = 'https://moglob.github.io/',
@@ -68,6 +71,7 @@ export function cellStreamer({
   onChange = () => {},
   budget = null,
   governor = null,
+  chunk = CHUNK,
 } = {}) {
   const root = new Group()
   root.name = 'Moglob cells'
@@ -147,7 +151,7 @@ export function cellStreamer({
   const tellIndex = () => indexPool.report({ bytes: sets.reduce((t, s) => t + s.nodes * NODE_BYTES, 0) })
   const stats = { tilesets: 0, loaded: 0, drawn: 0, requested: 0, failed: 0, evicted: 0, vertices: 0 }
 
-  function build(t, parentW, set, depth = 0) {
+  function build(t, parentW, set, depth = 0, parent = null) {
     const W = t.transform ? mul4(parentW ?? IDENTITY, t.transform) : parentW
     const uri = t.content?.uri ?? t.content?.url
     const { c, rad } = t.boundingVolume?.region
@@ -169,7 +173,10 @@ export function cellStreamer({
       bytes: 0,
       used: 0,
     }
-    node.kids = (t.children ?? []).map((k) => build(k, W, set, depth + 1))
+    // Unit: the highest tile whose ancestors have no content. Tiles of two units
+    // never replace each other, so the draw batch may update them apart.
+    node.unit = parent && parent.unit === parent && !parent.uri ? node : (parent?.unit ?? node)
+    node.kids = (t.children ?? []).map((k) => build(k, W, set, depth + 1, node))
     set.nodes++
     return node
   }
@@ -218,6 +225,9 @@ export function cellStreamer({
       holder.matrixAutoUpdate = false
       holder.matrix.fromArray(node.M)
       holder.userData.cell = node.set.key // knowledge graph: _FEATURE_ID_0 rows of this cell's features.json
+      // Draw batch chunk (engine/mesh-batch.js): a square of `chunk` metres around the unit's centre.
+      const u = node.unit.c
+      holder.userData.batchChunk = Number.isFinite(chunk) ? Math.floor(u[0] / chunk) + ':' + Math.floor(u[2] / chunk) : 'all'
       holder.add(object)
       holder.visible = false
       root.add(holder)

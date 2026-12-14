@@ -19,6 +19,8 @@ import { createMeshBatcher, materialKey, mergeMeshes } from '../src/engine/mesh-
 import { DOCKLANDS, geodeticToEcef, localFrame } from '../src/engine/geo-frame.js'
 import { cellStreamer } from '../src/worlds/moglob-cells.js'
 import { createGovernor } from '../src/engine/governor.js'
+import { DRAW, SPLIT, replaceAction } from '../src/engine/tile-plan.js'
+import { tileVectors } from './tile-vectors.js'
 
 // A pseudo-random sequence, the same on every run.
 function rng(seed) {
@@ -38,7 +40,9 @@ function positionsOf(mesh, toSource) {
   const out = []
   const g = mesh.geometry,
     p = g.attributes.position
-  const idx = g.index ? Array.from(g.index.array) : [...Array(p.count).keys()]
+  // The drawn part only (a batch keeps spare capacity past the draw range).
+  const end = Math.min(g.drawRange.start + g.drawRange.count, g.index ? g.index.count : p.count)
+  const idx = g.index ? Array.from(g.index.array.subarray(g.drawRange.start, end)) : [...Array(p.count).keys()]
   const each = (m) => {
     for (const i of idx) out.push(new Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(m))
   }
@@ -46,6 +50,8 @@ function positionsOf(mesh, toSource) {
     const im = new Matrix4()
     for (let k = 0; k < mesh.count; k++) {
       mesh.getMatrixAt(k, im)
+      // A zero matrix is a freed slot of a batch (no area, not drawn).
+      if (im.elements.every((e) => e === 0)) continue
       each(im.clone().premultiply(toSource))
     }
   } else each(toSource)
@@ -116,7 +122,7 @@ test('Batching keeps every visible item\'s geometry, once, and nothing else', ()
     source.add(item)
     items.push(item)
   }
-  const batch = createMeshBatcher({ source, name: 'Test', grid: 2000 })
+  const batch = createMeshBatcher({ source, name: 'Test', grid: 2000, budgetMs: Infinity })
   for (let step = 0; step < 12; step++) {
     for (const it of items) it.visible = rand() < 0.5
     batch.update()
@@ -128,10 +134,10 @@ test('Batching keeps every visible item\'s geometry, once, and nothing else', ()
     assert.equal(got.length, expected.length)
     assert.ok(sameMultiset(got, expected), 'merged vertices match the visible items')
     // Equal materials merge: at most three meshes per group (two plain, one instanced).
-    assert.ok(batch.stats.meshes <= 3 * batch.stats.groups, JSON.stringify(batch.stats))
+    assert.ok(batch.stats.meshes <= 3 * batch.stats.chunks, JSON.stringify(batch.stats))
     assert.equal(source.visible, false)
   }
-  assert.ok(batch.stats.groups < 30)
+  assert.ok(batch.stats.chunks < 30)
   batch.dispose()
   assert.equal(batch.root.children.length, 0)
   assert.equal(source.visible, true)
@@ -199,7 +205,7 @@ test('Batched cells keep the replacement rule and free evicted tiles', async () 
       return group
     },
   })
-  const batch = createMeshBatcher({ source: s.root, name: 'Cells', grid: 2000 })
+  const batch = createMeshBatcher({ source: s.root, name: 'Cells', grid: 2000, budgetMs: Infinity })
   const live = new Set()
   const nodes = () => {
     const out = []
@@ -237,8 +243,9 @@ test('Batched cells keep the replacement rule and free evicted tiles', async () 
       // REPLACE: no drawn tile has a drawn ancestor.
       for (const a of drawn) for (const b of drawn) assert.ok(!isAncestor(a, b), 'parent and child drawn together')
       // Every member's vertices are in the batch, once.
-      const merged = batch.root.children.reduce((t, m) => t + m.geometry.attributes.position.count, 0)
-      assert.equal(merged, drawn.length * 99)
+      assert.equal(batch.stats.vertices, drawn.length * 99)
+      const indexed = batch.root.children.reduce((t, m) => t + m.geometry.drawRange.count, 0)
+      assert.equal(indexed, drawn.length * 99)
       // Only the batch's current meshes hold geometry; replaced batches were disposed.
       assert.equal(live.size, batch.root.children.length)
       checks++
@@ -253,5 +260,129 @@ test('Batched cells keep the replacement rule and free evicted tiles', async () 
   batch.update()
   assert.equal(batch.root.children.length, 0)
   assert.equal(live.size, 0)
+  batch.dispose()
+})
+
+// --- Time-sliced chunks keep the proved replacement rule ----------------------
+// The 40 trees of tests/tile-vectors.js (generated from lean/Tiles.lean) as one
+// streamed layer: the rule of tile-plan.js chooses the drawn tiles of each tree
+// every frame while tiles load, evict and change their refine wish at random.
+// Roots span chunks (batchChunk null, the coarse chunk); every subtree under a
+// root goes to one chunk, several trees share a chunk. The batch updates one
+// chunk a frame (budgetMs 0). At every frame: no drawn tile with a drawn
+// ancestor; every chunk holds the layer's choice of one recent frame whose
+// coarse tiles are the ones drawn now; no hole that choice did not have; the
+// merged vertices are the drawn tiles' vertices, once.
+test('Time-sliced batch chunks keep the replacement rule on the Lean tile vectors', () => {
+  const rand = rng(23)
+  const trees = tileVectors.map(({ nodes }, t) => {
+    const byPath = new Map()
+    for (const [path, children, skip, absent, drawable, refine] of nodes)
+      byPath.set(path, { t, path, id: t + ':' + path, children, skip: !!skip, absent: !!absent, drawable: !!drawable, refine: !!refine })
+    for (const n of byPath.values())
+      n.kids = Array.from({ length: n.children }, (_, i) => byPath.get(n.path === '' ? String(i) : n.path + '.' + i))
+    return byPath
+  })
+  const all = trees.flatMap((tree) => [...tree.values()])
+  const above = (a, b) => a.t === b.t && (a.path === '' || b.path === a.path || b.path.startsWith(a.path + '.'))
+  const chunkOf = (n) => (n.path === '' ? '*' : (n.t % 7) + '/' + n.path.split('.')[0])
+  const coverable = (n) => n.absent || n.drawable || (n.kids.length > 0 && n.kids.every(coverable))
+  function select(n, out) {
+    const a = replaceAction(n.skip, n.kids.length > 0 && n.kids.every(coverable), n.refine, n.drawable)
+    if (a === SPLIT) for (const k of n.kids) select(k, out)
+    else if (a === DRAW) out.add(n.id)
+    return out
+  }
+  const source = new Group()
+  const holders = new Map() // node id -> holder (a loaded tile)
+  const nodeOf = new Map() // holder -> node
+  let verts = 1
+  function load(n) {
+    const holder = new Group()
+    holder.userData.batchChunk = n.path === '' ? null : chunkOf(n)
+    const count = 3 * (verts++ % 17 + 1)
+    holder.add(new Mesh(triangleSoup(count, rand, [n.t * 100, 0, n.path.length * 10]), new MeshStandardMaterial({ color: '#aa9977' })))
+    holder.userData.count = count
+    source.add(holder)
+    holders.set(n.id, holder)
+    nodeOf.set(holder, n)
+  }
+  function evict(n) {
+    const h = holders.get(n.id)
+    h.removeFromParent()
+    h.traverse((o) => o.geometry?.dispose())
+    holders.delete(n.id)
+  }
+  for (const n of all) if (n.drawable) load(n)
+  const batch = createMeshBatcher({ source, name: 'Vectors', budgetMs: 0 })
+  const keys = new Set(all.map(chunkOf))
+  const K = keys.size
+  const history = [] // per frame: the drawn ids
+  let spread = 0,
+    behind = 0,
+    barriersBefore = 0,
+    checks = 0
+  const frames = 400
+  for (let frame = 0; frame < frames + K + 2; frame++) {
+    if (frame < frames)
+      for (const n of all) {
+        const r = rand()
+        if (r < 0.04) n.refine = !n.refine
+        else if (r < 0.07) {
+          n.drawable = !n.drawable
+          if (n.drawable) load(n)
+          else evict(n)
+        } else if (r < 0.075) n.absent = !n.absent
+        else if (r < 0.077) n.skip = !n.skip
+      }
+    const drawn = new Set()
+    for (const tree of trees) select(tree.get(''), drawn)
+    for (const [id, h] of holders) h.visible = drawn.has(id)
+    history.push(drawn)
+    batch.update()
+    if (batch.stats.barriers === barriersBefore) assert.ok(batch.stats.rebuilt <= 1, 'one chunk a frame')
+    barriersBefore = batch.stats.barriers
+    if (batch.stats.pending) spread++
+    const members = batch.members().map((h) => nodeOf.get(h))
+    const ids = new Set(members.map((n) => n.id))
+    if (ids.size !== drawn.size || [...ids].some((id) => !drawn.has(id))) behind++
+    // No drawn tile with a drawn ancestor.
+    for (const a of members) for (const b of members) if (a !== b) assert.ok(!above(a, b), `${a.id} over ${b.id}`)
+    // The merged vertices are the members' vertices, once.
+    assert.equal(batch.stats.vertices, batch.members().reduce((t, h) => t + h.userData.count, 0))
+    // Each chunk: the layer's choice of a frame no more than K back, with the coarse tiles drawn now.
+    const coarse = [...ids].filter((id) => id.endsWith(':')).sort().join(',')
+    const at = (f, k) => [...history[f]].filter((id) => chunkOf(all.find((n) => n.id === id) ?? { path: '', t: 0 }) === k)
+    const frameOf = new Map()
+    for (const k of keys) {
+      const mine = members.filter((n) => chunkOf(n) === k).map((n) => n.id).sort().join(',')
+      let found = -1
+      for (let f = history.length - 1; f >= Math.max(0, history.length - 1 - K) && found < 0; f--) {
+        const sameCoarse = [...history[f]].filter((id) => id.endsWith(':')).sort().join(',') === coarse
+        if (sameCoarse && at(f, k).sort().join(',') === mine) found = f
+      }
+      assert.ok(found >= 0, `chunk ${k} at frame ${frame} holds no recent choice of the layer`)
+      frameOf.set(k, found)
+    }
+    // No hole that the layer's choice of that frame did not have.
+    for (const n of all) {
+      if (n.kids.length || n.path === '') continue
+      const f = frameOf.get(chunkOf(n))
+      const coveredThen = [...history[f]].some((id) => {
+        const d = all.find((m) => m.id === id)
+        return above(d, n)
+      })
+      if (coveredThen) assert.ok(members.some((m) => above(m, n)), `hole at ${n.id}, frame ${frame}`)
+    }
+    checks++
+  }
+  // Settled: once the layer stops changing, the batch draws exactly its choice.
+  assert.deepEqual(new Set(batch.members().map((h) => nodeOf.get(h).id)), history[history.length - 1])
+  assert.equal(batch.stats.pending, 0)
+  // The test exercised the slicing: chunks waited, the batch was behind the layer, coarse changes forced barriers.
+  assert.ok(spread > 50, 'spread ' + spread)
+  assert.ok(behind > 50, 'behind ' + behind)
+  assert.ok(batch.stats.barriers > 5, 'barriers ' + batch.stats.barriers)
+  assert.ok(checks === frames + K + 2)
   batch.dispose()
 })

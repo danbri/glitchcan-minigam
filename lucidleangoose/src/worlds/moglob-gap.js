@@ -3,17 +3,26 @@
 // or more inside the model box (DOCKLANDS.box); the London world draws only
 // map.json and context.json (a 3.5 km radius, 4 m and over, small buildings
 // dropped). public/london/gap.json (extract.py --gap-only) holds the rest, and
-// this file draws them as one merged mesh standing on groundAt.
+// this file draws them as one merged mesh standing on groundAt, with index
+// ranges per 500 m square so the renderer draws only the squares in view.
 // Measurement, choice and limits: docs/moglob-gap-20261214.md.
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  Sphere,
   Mesh,
   MeshStandardMaterial,
   ShapeUtils,
   Vector2,
 } from 'three'
+
+// Index ranges per square of GAP_CHUNK metres: the renderer draws only the
+// squares in view (gpu-mesh.js, geometry.userData.ranges), in a few runs.
+// docs/draw-calls-20261214.md, section 8.
+export const GAP_CHUNK = 500
+// Draws the gap may take for the squares in view.
+export const GAP_RUNS = 2
 
 // The cells' material colour (moglob-compact.js default), so the two meet without a seam.
 export const GAP_COLOUR = '#d6cbb6'
@@ -65,7 +74,8 @@ export function gapMesh(rows, groundAt) {
   let corners = 0
   for (const r of rows) corners += r[3].length / 2
   const positions = new Float32Array(corners * 2 * 3)
-  const indices = []
+  // Indices per chunk square, joined in a serpentine order below.
+  const buckets = new Map()
   // Per building: first vertex, corner count, height, min height, sample points for the ground.
   const B = []
   let v = 0
@@ -91,6 +101,12 @@ export function gapMesh(rows, groundAt) {
       z0 = Math.min(z0, p.y)
       z1 = Math.max(z1, p.y)
     }
+    const cell = [Math.floor(cx / GAP_CHUNK), Math.floor(cz / GAP_CHUNK)]
+    const ck = cell.join(':')
+    if (!buckets.has(ck)) buckets.set(ck, { cell, indices: [], buildings: [] })
+    const bucket = buckets.get(ck)
+    bucket.buildings.push(B.length)
+    const indices = bucket.indices
     // Roof on the top ring (the London context's winding), walls from top to foot.
     for (const [a, b, c] of ShapeUtils.triangulateShape(points, [])) indices.push(v + a, v + c, v + b)
     for (let i = 0; i < n; i++) {
@@ -104,10 +120,28 @@ export function gapMesh(rows, groundAt) {
     B.push({ v, n, h, floor, samples: [cx, cz, x0, z0, x0, z1, x1, z0, x1, z1] })
     v += 2 * n
   }
+  // Rows of squares along x, every other row backwards: neighbours in view are
+  // mostly neighbours in the index, so the drawn ranges join into few runs.
+  const order = [...buckets.values()].sort(
+    (a, b) => a.cell[1] - b.cell[1] || (a.cell[1] & 1 ? b.cell[0] - a.cell[0] : a.cell[0] - b.cell[0]),
+  )
+  const indices = []
+  const ranges = []
+  for (const b of order) {
+    ranges.push({
+      start: indices.length,
+      count: b.indices.length,
+      sphere: new Sphere(),
+      buildings: b.buildings,
+    })
+    for (const i of b.indices) indices.push(i)
+  }
   const geometry = new BufferGeometry()
   const position = new BufferAttribute(positions, 3)
   geometry.setAttribute('position', position)
   geometry.setIndex(corners * 2 > 65535 ? new BufferAttribute(Uint32Array.from(indices), 1) : indices)
+  geometry.userData.ranges = ranges
+  geometry.userData.maxRuns = GAP_RUNS
 
   const centre = new Float64Array(rows.length)
   function reground(ground) {
@@ -126,6 +160,31 @@ export function gapMesh(rows, groundAt) {
       }
     }
     position.needsUpdate = true
+    // Each range's sphere: around the box of its buildings' corners.
+    for (const r of ranges) {
+      let x0 = Infinity,
+        y0 = Infinity,
+        z0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity,
+        z1 = -Infinity
+      for (const k of r.buildings) {
+        const b = B[k]
+        for (let i = b.v; i < b.v + 2 * b.n; i++) {
+          const x = positions[3 * i],
+            y = positions[3 * i + 1],
+            z = positions[3 * i + 2]
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+          if (z < z0) z0 = z
+          if (z > z1) z1 = z
+        }
+      }
+      r.sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+      r.sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2
+    }
     geometry.computeBoundingSphere()
     geometry.computeBoundingBox()
   }
@@ -145,6 +204,7 @@ export function gapMesh(rows, groundAt) {
     vertices: corners * 2,
     triangles,
     bytes: positions.byteLength + indices.length * 4,
+    ranges: ranges.length,
   }
 }
 

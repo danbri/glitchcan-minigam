@@ -230,6 +230,9 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
   }
 }
 
+// Draw batch chunk level (docs/draw-calls-20261214.md, section 8).
+export const CHUNK_LEVEL = 8
+
 /**
  * options:
  *   frame      a geo-frame.js localFrame (ENU or a model frame); positions in its metres
@@ -241,6 +244,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
  *   governor   optional memory governor (governor.js; pool "terrain", kind geometry); in place of budget
  *   radius     metres from the eye beyond which no patch is drawn
  *   rootLevel  quadtree level of the roots (tiles of 180 / 2^level degrees)
+ *   chunkLevel draw batch chunks (mesh-batch.js): the patches under one tile of this level
  *   hole       { x0, x1, z0, z1, y, ground } a frame rectangle drawn by another layer (ground: its ground height)
  *   onChange   called when the drawn set or a patch changes
  *   globe      cover the whole body: roots at `globeLevel`, levels above the
@@ -259,6 +263,7 @@ export function createTerrain({
   governor = null,
   radius = 45_000,
   rootLevel = 7,
+  chunkLevel = CHUNK_LEVEL,
   seg = 32,
   hole = null,
   material = null,
@@ -443,6 +448,9 @@ export function createTerrain({
     } else {
       n.mesh = new Mesh(geometry, mat)
       n.mesh.name = 'Terrain ' + n.k
+      // Draw batch chunk (engine/mesh-batch.js): the ancestor at chunkLevel; a coarser patch spans chunks (null).
+      const up = n.L - chunkLevel
+      n.mesh.userData.batchChunk = up >= 0 ? chunkLevel + '/' + (n.x >> up) + '/' + (n.y >> up) : null
       n.mesh.renderOrder = -3
       root.add(n.mesh)
       resident += g.vertices

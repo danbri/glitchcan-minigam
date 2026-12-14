@@ -506,6 +506,38 @@ export function createMeshGPU(device, format, depthFormat) {
 
   // Interleave once at upload. Three's accessors support normalized and
   // interleaved glTF input as well as plain Float32 BufferAttributes.
+  // Vertices start .. start + count of the fields into data (from 0).
+  function interleave(fields, a, start, count) {
+    const stride = buffers[0].arrayStride / 4
+    const data = new Float32Array(count * stride)
+    let offset = 0
+    for (let j = 0; j < fields.length; j++) {
+      const f = fields[j]
+      if (f && !f.isInterleavedBufferAttribute && !f.normalized && f.array instanceof Float32Array) {
+        // Plain float arrays (merged batches, terrain): read the array directly.
+        const n = Math.min(f.itemSize, sizes[j]),
+          src = f.array,
+          size = f.itemSize
+        for (let i = 0, k = offset, q = start * size; i < count; i++, k += stride, q += size)
+          for (let c = 0; c < n; c++) data[k + c] = src[q + c]
+      } else if (f) {
+        const n = Math.min(f.itemSize, sizes[j])
+        for (let i = start, k = offset; i < start + count; i++, k += stride) {
+          data[k] = f.getX(i)
+          if (n > 1) data[k + 1] = f.getY(i)
+          if (n > 2) data[k + 2] = f.getZ(i)
+          if (n > 3) data[k + 3] = f.getW(i)
+        }
+      }
+      offset += sizes[j]
+    }
+    for (let k = 6; k < data.length; k += stride) {
+      if (!a.color) data[k] = data[k + 1] = data[k + 2] = 1
+      if (a.color?.itemSize !== 4) data[k + 3] = 1
+    }
+    return data
+  }
+
   function geometry(g) {
     const rec = cache(g)
     const a = g.attributes
@@ -520,40 +552,35 @@ export function createMeshGPU(device, format, depthFormat) {
       a.skinWeight,
     ]
     const version = fields.map((f) => f?.data?.version ?? f?.version)
-    if (!rec.vertex || fields.some((f, i) => rec.fields[i] !== f || rec.version[i] !== version[i])) {
-      const stride = buffers[0].arrayStride / 4
-      const data = new Float32Array(a.position.count * stride)
-      let offset = 0
-      for (let j = 0; j < fields.length; j++) {
-        const f = fields[j]
-        if (f && !f.isInterleavedBufferAttribute && !f.normalized && f.array instanceof Float32Array) {
-          // Plain float arrays (merged batches, terrain): read the array directly.
-          const count = Math.min(f.itemSize, sizes[j]),
-            src = f.array,
-            size = f.itemSize
-          for (let i = 0, k = offset, q = 0; i < f.count; i++, k += stride, q += size)
-            for (let c = 0; c < count; c++) data[k + c] = src[q + c]
-        } else if (f) {
-          const count = Math.min(f.itemSize, sizes[j])
-          for (let i = 0, k = offset; i < f.count; i++, k += stride) {
-            data[k] = f.getX(i)
-            if (count > 1) data[k + 1] = f.getY(i)
-            if (count > 2) data[k + 2] = f.getZ(i)
-            if (count > 3) data[k + 3] = f.getW(i)
-          }
-        }
-        offset += sizes[j]
+    // Merged batches (mesh-batch.js) log the vertex ranges they wrote: send
+    // only those when this buffer already holds the rest.
+    const partial = g.userData.partial
+    if (
+      partial &&
+      rec.vertex &&
+      rec.partialBase === partial.base &&
+      rec.partialVersion >= partial.floor &&
+      fields.every((f, i) => rec.fields[i] === f && rec.version[i] === version[i])
+    ) {
+      if (rec.partialVersion !== partial.version) {
+        const stride = buffers[0].arrayStride
+        for (const e of partial.log)
+          if (e.v > rec.partialVersion)
+            device.queue.writeBuffer(rec.vertex, e.start * stride, interleave(fields, a, e.start, e.count))
+        rec.partialVersion = partial.version
       }
-      for (let k = 6; k < data.length; k += stride) {
-        if (!a.color) data[k] = data[k + 1] = data[k + 2] = 1
-        if (a.color?.itemSize !== 4) data[k + 3] = 1
-      }
-      upload(rec, 'vertex', GPUBufferUsage.VERTEX, data)
+    } else if (!rec.vertex || partial || fields.some((f, i) => rec.fields[i] !== f || rec.version[i] !== version[i])) {
+      upload(rec, 'vertex', GPUBufferUsage.VERTEX, interleave(fields, a, 0, a.position.count))
       rec.fields = fields
       rec.version = version
+      rec.partialBase = partial?.base
+      rec.partialVersion = partial?.version
     }
     if (g.index && (g.index !== rec.indices || rec.indexVersion !== g.index.version)) {
-      upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array))
+      // A batch's index has spare capacity past its draw range: send the drawn part.
+      if (partial && g.index === rec.indices && rec.index?.size === g.index.array.byteLength) {
+        if (partial.indexCount) device.queue.writeBuffer(rec.index, 0, g.index.array, 0, partial.indexCount)
+      } else upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array))
       rec.indices = g.index
       rec.indexVersion = g.index.version
     }
@@ -589,35 +616,54 @@ export function createMeshGPU(device, format, depthFormat) {
     if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
     const data = rec.data
     let offset = 0
-    const count = cull ? mesh.count : m.count
+    // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
+    const count = Math.min(mesh.count, m.count)
     // Avoid unpacking thousands of static transforms on each camera move.
-    const rebuild = cull && (!rec.cull || rec.matrixVersion !== m.version || rec.sourceCount !== count)
+    let rebuild = cull && (!rec.cull || rec.matrixVersion !== m.version || rec.sourceCount !== count)
+    // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.
+    const boundAt = (i) => {
+      const k = i * 4,
+        e = m.array,
+        o = 16 * i,
+        s0 = mesh.geometry.boundingSphere,
+        cx = s0.center.x,
+        cy = s0.center.y,
+        cz = s0.center.z
+      rec.bounds[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
+      rec.bounds[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
+      rec.bounds[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
+      const sx = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2],
+        sy = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6],
+        sz = e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]
+      rec.bounds[k + 3] = s0.radius * Math.sqrt(Math.max(sx, sy, sz))
+    }
+    // Merged batches (mesh-batch.js) log the instance ranges they wrote: new bounds for those only.
+    const partial = mesh.userData.partial
+    if (
+      rebuild &&
+      partial &&
+      rec.cull &&
+      rec.boundsBase === partial.base &&
+      rec.boundsVersion >= partial.floor &&
+      rec.bounds?.length === m.count * 4
+    ) {
+      for (const e of partial.log)
+        if (e.v > rec.boundsVersion) for (let i = e.start; i < e.start + e.count; i++) boundAt(i)
+      rebuild = false
+    }
+    if (cull) {
+      rec.boundsBase = partial?.base
+      rec.boundsVersion = partial?.version
+    }
     if (rebuild && rec.bounds?.length !== m.count * 4) rec.bounds = new Float32Array(m.count * 4)
     for (let i = 0; i < count; i++) {
       if (cull) {
         const k = i * 4
-        if (rebuild) {
-          // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.
-          const e = m.array,
-            o = 16 * i,
-            s0 = mesh.geometry.boundingSphere,
-            cx = s0.center.x,
-            cy = s0.center.y,
-            cz = s0.center.z
-          rec.bounds[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
-          rec.bounds[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
-          rec.bounds[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
-          const sx = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2],
-            sy = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6],
-            sz = e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]
-          rec.bounds[k + 3] = s0.radius * Math.sqrt(Math.max(sx, sy, sz))
-          bound.center.fromArray(rec.bounds, k)
-          bound.radius = rec.bounds[k + 3]
-        } else {
-          bound.center.fromArray(rec.bounds, k)
-          bound.radius = rec.bounds[k + 3]
-        }
-        if (!localFrustum.intersectsSphere(bound)) continue
+        if (rebuild) boundAt(i)
+        bound.center.fromArray(rec.bounds, k)
+        bound.radius = rec.bounds[k + 3]
+        // A zero matrix (a freed slot of a merged batch) has no area.
+        if (!(bound.radius > 0) || !localFrustum.intersectsSphere(bound)) continue
       }
       for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
       data[offset++] = c ? c.getX(i) : 1
@@ -652,6 +698,8 @@ export function createMeshGPU(device, format, depthFormat) {
     return upload(rec, 'bones', GPUBufferUsage.STORAGE, data)
   }
   const frustum = new Frustum()
+  const rangeSphere = new Sphere()
+  const RUNS = 4
   const center = new Vector3(),
     scale = new Vector3()
   const sun = new Vector3(),
@@ -722,6 +770,7 @@ export function createMeshGPU(device, format, depthFormat) {
       const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
       function enqueue(m, group) {
         if (!m?.visible || (phase && (phase === 'transparent') !== m.transparent)) return
+        if (!group && g.userData.ranges && g.index) return enqueueRanges(m)
         const range = g.drawRange
         const first = Math.max(range.start, group?.start ?? 0)
         const end = Math.min(
@@ -730,6 +779,29 @@ export function createMeshGPU(device, format, depthFormat) {
           g.index?.count ?? g.attributes.position.count,
         )
         if (end > first) queue.push({ mesh, m, g, first, count: end - first, distance })
+      }
+      // Index ranges with bounds (moglob-gap.js): only those in view, joined
+      // into at most RUNS draws (the smallest gaps between runs are drawn too).
+      function enqueueRanges(m) {
+        const runs = []
+        for (const r of g.userData.ranges) {
+          if (!r.count) continue
+          if (mesh.frustumCulled && !frustum.intersectsSphere(rangeSphere.copy(r.sphere).applyMatrix4(mesh.matrixWorld)))
+            continue
+          const last = runs[runs.length - 1]
+          if (last && last[1] === r.start) last[1] = r.start + r.count
+          else runs.push([r.start, r.start + r.count])
+        }
+        // The planar mirror (flat page only) takes one run: a little more vertex work, fewer draws.
+        const most = view.mirrored ? 1 : (g.userData.maxRuns ?? RUNS)
+        while (runs.length > most) {
+          let best = 1
+          for (let i = 2; i < runs.length; i++)
+            if (runs[i][0] - runs[i - 1][1] < runs[best][0] - runs[best - 1][1]) best = i
+          runs[best - 1][1] = runs[best][1]
+          runs.splice(best, 1)
+        }
+        for (const [first, end] of runs) queue.push({ mesh, m, g, first, count: end - first, distance })
       }
       if (Array.isArray(mesh.material)) {
         for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)

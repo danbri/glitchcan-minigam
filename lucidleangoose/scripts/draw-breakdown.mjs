@@ -84,8 +84,18 @@ function instrument() {
       return f.apply(this, a)
     }
   }
+  // Batch updates (mesh-batch.js): the time of each update that changed a chunk.
+  L.batch = { cells: [], terrain: [] }
+  const seen = {}
   const submit = GPUQueue.prototype.submit
   GPUQueue.prototype.submit = function (list) {
+    const b = window.lucidGoose?.world?.moglob?.batches
+    if (L.on && b)
+      for (const k of ['cells', 'terrain']) {
+        const st = b[k]?.stats
+        if (st && st.rebuilds !== seen[k]) L.batch[k].push(st.buildMs)
+        seen[k] = st?.rebuilds
+      }
     if (L.on && Object.keys(L.cur).length) L.frames.push(L.cur)
     L.cur = {}
     return submit.call(this, list)
@@ -136,8 +146,14 @@ async function runOne(browser, dist, scenario) {
   })
   const frames = await page.evaluate(() => window.__draws.frames)
   const gov = await page.evaluate(() => window.lucidGoose.world?.moglob?.governor?.stats?.().vertices ?? null)
+  const batch = await page.evaluate(() => {
+    const b = window.lucidGoose.world?.moglob?.batches
+    const pick = (st) =>
+      st && { chunks: st.chunks, meshes: st.meshes, items: st.items, rebuilds: st.rebuilds, barriers: st.barriers, pending: st.pending, maxBuildMs: st.maxBuildMs, uploadMB: st.writtenTotal / 1e6 }
+    return b ? { cells: pick(b.cells?.stats), terrain: pick(b.terrain?.stats), times: window.__draws.batch } : null
+  })
   await context.close()
-  return { scenario: scenario.id, frames, governorVertices: gov }
+  return { scenario: scenario.id, frames, governorVertices: gov, batch }
 }
 
 // Per source: mean draws and vertices per frame over the measured frames.
@@ -205,8 +221,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       const r = await runOne(browser, dist, scenario)
       const s = summarise(r)
       s.governorVertices = r.governorVertices
+      if (r.batch) {
+        // Batch update times in the measured frames: count, p95 and max (ms; software renderer, relative only).
+        const t = (list) => {
+          const v = [...list].sort((a, b) => a - b)
+          return { n: v.length, p95: v[Math.max(0, Math.ceil(0.95 * v.length) - 1)] ?? 0, max: v[v.length - 1] ?? 0 }
+        }
+        s.batch = { cells: r.batch.cells, terrain: r.batch.terrain, cellTimes: t(r.batch.times.cells), terrainTimes: t(r.batch.times.terrain) }
+      }
       out.push(s)
-      console.log(s.frames + ' frames\n\n' + table(s) + '\n')
+      console.log(s.frames + ' frames\n\n' + table(s) + '\n' + (s.batch ? '\nBatch: ' + JSON.stringify(s.batch) + '\n' : ''))
     }
   } finally {
     await browser.close()

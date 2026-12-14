@@ -120,6 +120,22 @@ separate passes. The governor's `quest` tier (320 MB) is a guess
    mirror, so the per-eye count is the main pass. `#moglob` main pass p95 after the
    batching of cells, terrain and far trees: 51-55 draws, about 460-545K triangles.
    `#moglob?batch=0` turns the batching off.
+   **Chunked batching [measured in software, 2026-12-14]:** `mesh-batch.js` merges per
+   spatial chunk (cells: 32 km squares of independent tile subtrees, `CHUNK` in
+   moglob-cells.js; terrain: level-8 tiles, `CHUNK_LEVEL` in terrain.js), each chunk
+   culled by its bounds and its items by index ranges (`geometry.userData.ranges`, at
+   most 2 draws a mesh); a chunk is updated whole, oldest first, under a 2 ms budget, so
+   a streamed tile no longer rebuilds a whole layer in one frame; only new vertex and
+   instance ranges are uploaded (`userData.partial`). The gap layer is culled per 500 m
+   square. Main pass p95 61-74 draws per eye with the gap layer in; flat-page vertices
+   -7 to -18 %; the flat page's planar mirror draws the chunks too (median 94-115 draws
+   both passes). The quest tier's aerial view is over the 750K-triangle guide (about
+   1.3 M triangles per eye p95 in software, 0.9 M before with fewer cells resident).
+   Images before and after: no difference above run-to-run noise. Why the
+   proved tile rule still holds with chunks of different frames, the test on the Lean
+   tile vectors, and the size choice: docs/draw-calls-20261214.md, section 8. Batch cost
+   in Node: `node scripts/batch-bench.mjs [chunk m] [budget ms]`. On a Quest: [untested]
+   whether a chunk update (a few ms in Node) drops a frame while flying.
 6. **Remote tools [docs]:** `chrome://inspect` from a desktop Chrome over USB; OVR
    Metrics Tool (GPU and CPU level, FPS, foveation level on the headset); Perfetto
    traces (the `hz-perfetto-debug` skill). Do not run `metavr` or `npx` commands from

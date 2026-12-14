@@ -8,6 +8,10 @@ calls under 100-120 on Quest 3, "fewer than 100" in its performance-tips.md; tri
 Baseline: [bench/2026-12-14-7fd58dd3.md](../bench/2026-12-14-7fd58dd3.md): `#moglob` drew 149-217 draws a frame
 (median) and 2.4-3.2 million vertices on the flat page.
 
+**Second pass (section 8):** the batches are now per spatial chunk with their own bounds, updated a chunk at a time
+under a 2 ms budget, with partial uploads and index ranges culled per tile; the gap layer (ad66995c) is culled per
+500 m square. Where sections 2-7 differ, section 8 is current.
+
 **Software renderer.** Every number here comes from headless Chromium with SwiftShader WebGPU in this container.
 The draw and vertex COUNTS are what the engine submits, and they are the same on any device for the same scene state.
 The TIMES are not speeds of any device (docs/bench-20261214.md, sections 3 and 5).
@@ -238,3 +242,166 @@ recomputes the instance bounds. On a Quest this can show as a longer frame when 
   lower rate. In XR it does not run.
 - Cells and terrain: per-tile culling of the merged plain meshes (index ranges per tile, drawn when inside the view)
   would win back the extra vertices, at one draw per visible range.
+
+## 8. Second pass: chunks, time slices, partial uploads (2026-12-14, later)
+
+The bench of section 3 flagged two regressions of the first pass: CPU work p95 of moglob-aerial 41.9 to 67.9 ms (a
+whole merged layer was rebuilt and uploaded in the frame in which a streamed tile changed the drawn set), and
+vertices +22 to +39 % (a merged mesh was culled only as a whole). Since then commit ad66995c added the gap layer
+(`src/worlds/moglob-gap.js`: one mesh of 293,936 vertices, about 1.1 M index vertices, for 34,219 Docklands model
+buildings), which was not culled at all. This pass changes the batching of cells and terrain and the drawing of the
+gap. Sections 2 to 7 describe the first pass; where they differ, this section is current.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `src/engine/mesh-batch.js` | Batches per **chunk**, not per layer. A chunk is updated whole inside one `update()`, oldest change first, with a **time budget** (`budgetMs`, default 2: always one chunk, then more while the time spent is under 2 ms). Plain meshes are **slabs**: each item keeps its vertex ranges; a freed range is reused; only new ranges are written; the index is rewritten compactly and the draw range is the drawn items' indices. Instanced meshes are slabs too: a removed item's matrices become zero (no area), freed slots are reused, compaction when half are holes. Each item's index range has its bounds (`geometry.userData.ranges`). |
+| `src/engine/gpu-mesh.js` | Partial uploads: for a geometry with `userData.partial`, only the logged vertex ranges are interleaved and written (`writeBuffer` at an offset), and the index only up to its draw count; for a merged InstancedMesh, the instance bounds are recomputed only for the logged ranges, and zero matrices are skipped when the instances are culled. **Index ranges**: a geometry with `userData.ranges` (start, count, bounding sphere) draws only the ranges in the view frustum, joined into at most `maxRuns` draws (default 4; the smallest gaps are drawn as well); the planar mirror pass takes one run. |
+| `src/worlds/moglob-cells.js` | Each tile has a **unit**: the highest tile whose ancestors have no content (in all 129 Moglob tilesets the root has no content, so a unit is a level-1 tile of a cell, about 12 x 20 km). A tile holder gets `userData.batchChunk`: the 32 km square (`CHUNK`) around its unit's centre. The rule of tile-plan.js is not touched. |
+| `src/engine/terrain.js` | A patch mesh gets `userData.batchChunk`: its ancestor at level 8 (`CHUNK_LEVEL`, tiles of 0.70 degrees), or null for a level-7 root patch (it spans chunks). |
+| `src/worlds/moglob-gap.js` | The gap mesh's index is ordered by 500 m squares (rows, every other row backwards), one range per square with its bounds; at most 2 runs (`GAP_RUNS`). Same vertices, same triangles. |
+| `scripts/draw-breakdown.mjs` | Also reports the batch: chunks, meshes, updates, barriers, pending chunks, upload estimate, and the time of each batch update in the measured frames. |
+| `scripts/batch-bench.mjs` | New: the batch cost in Node, no browser (the real cell streamer over the local tiles, a fixed flight). |
+| `tests/mesh-batch.test.js` | New test: time-sliced chunks on the Lean tile vectors (below). The two older tests run with `budgetMs: Infinity` and read the draw range. |
+
+### Why the replacement rule still holds
+
+`docs/lean-proofs-20261214.md` proves the rule for the drawn set that `moglob-cells.js` chooses (Tiles.disjoint,
+Tiles.cover). The batch now shows chunks that were built in different frames, so it must not mix choices in a way
+that draws a parent with its child or opens a hole. The argument (comment at `createMeshBatcher`):
+
+1. A chunk changes only as a whole, inside one `update()`, so the renderer sees each chunk either as it was or as the
+   layer chose it in that frame.
+2. A layer that sets `batchChunk` keeps every **independent subtree** inside one chunk: a tile and its replacement
+   share the chunk. For the cells the subtree is the unit (tiles of two units never replace each other: their common
+   ancestors have no content, so they are never drawn). For the terrain it is the level-8 ancestor.
+3. Items that span chunks (`batchChunk` null: the terrain's level-7 patches) go to the coarse chunk `*`. When `*`
+   changes, every changed chunk is updated in that same frame (a **barrier**). So every chunk always holds the
+   layer's choice of one frame whose coarse items are the ones drawn now.
+4. From 2 and 3: two drawn tiles in different chunks are never parent and child; inside a chunk and with the coarse
+   items, the set is one frame's choice of the proved rule. A hole can show only where that frame's own choice had
+   one. Oldest change first means no chunk is more than (changed chunks) frames behind.
+
+Test (`tests/mesh-batch.test.js`, "Time-sliced batch chunks keep the replacement rule on the Lean tile vectors"):
+the 40 trees of `tests/tile-vectors.js` (generated by `lean/Tiles.lean`) form one layer; each frame tiles load and
+evict, change their refine wish, become absent or skipped at random, and the rule of `tile-plan.js` chooses the drawn
+set. Roots span chunks (`*`), each subtree under a root is in one chunk, seven trees share a chunk. The batch updates
+one chunk a frame (`budgetMs: 0`). In each of 400 frames, then until it settles: no drawn tile has a drawn ancestor;
+every chunk holds the layer's choice of a frame no more than (chunk count) frames back, with the coarse tiles drawn
+now; no leaf is uncovered that this frame's choice covered; the merged vertices are the members' vertices, once. At
+the end the batch equals the layer's set. The test checks it exercised the case (chunks waited in more than 50 frames,
+the batch was behind the layer in more than 50, more than 5 barriers). Two deliberate faults make it fail: with the
+barrier off ("chunk 0/0 at frame 0 holds no recent choice of the layer"), and with chunks split below the subtree root
+("hole at 7:0.0.0, frame 8").
+
+### Choosing the sizes (measured)
+
+Draw breakdowns of `moglob-street`, `moglob-aerial`, `moglob-aerial-quest` (main pass p95 draws; cells draws mean;
+software renderer, one run each, streaming state varies between runs):
+
+| Config (cells chunk, terrain level, slab runs, gap runs) | street | aerial | aerial-quest | cell chunks | terrain barriers |
+| --- | --- | --- | --- | --- | --- |
+| 16 km, 9, 2, 4 | 58 | 88 (cells 19) | 86 (cells 21) | 22-46 | 2-8 |
+| 32 km, 8, 1, 2 | 56 | 71 (cells 11) | 71 (cells 12) | 16 | 0 |
+| 32 km, 9, 2, 3 | 59 | 71 (cells 9) | 73 (cells 13) | 10-16 | 2-8 |
+| 64 km, 8, 2, 2 | 53 | 55 (cells 1) | 59 (cells 6) | 2-5 | 0 |
+| **32 km, 8, 2, 2 (chosen)** | 61 | 74 (cells 14) | 74 (cells 14) | 16 | 0 |
+
+Batch update cost in Node (`node scripts/batch-bench.mjs <chunk> 2`, 600 frames of flight, 434 drawn tiles at the
+end, 605 loaded; this container with a load average of 7-13, so the times are rough):
+
+| Cells chunk | update p95 | p99 | max | upload estimate over the flight |
+| --- | --- | --- | --- | --- |
+| one chunk (slabs; instances refilled whole, as in the first pass) | 33-96 ms | 67-119 | 108-176 | 17.6 GB |
+| one chunk, slabs and instanced slabs | 20.4 | 48 | 85 | 4.1 GB |
+| 16 km | 14.9 | 42 | 81 | 4.9 GB (before instanced slabs) |
+| 32 km (chosen) | 20.8-24.4 | 52-57 | 68-271 | 3.3-3.4 GB |
+| 64 km | 28.2 | 74 | 361 | 8.2 GB (before instanced slabs) |
+
+Smaller chunks cost less per update and cull better, but each chunk adds up to 4 meshes (blocks, named buildings,
+instanced and compact boxes). 32 km keeps the aerial main pass at about 74 draws and needs no barriers for the
+terrain (level 8). In the profile (32 km) the rest of the time is the index rewrite of a touched slab
+(`slabFinish`), the transform of items new to their chunk (`mergeMeshes`, `mergeInstances`, once per item), slab
+growth and garbage collection.
+
+### Results
+
+Draw breakdown, before (`bench/2026-12-14-breakdown-before.json`, build of ad66995c) and after
+(`bench/2026-12-14-breakdown-chunks.json`); main pass p95 is what one eye draws in XR (economy mode has no mirror):
+
+| Scenario | Main pass draws p95 before / after | Main pass index vertices p95 before / after | Gap vertices (mean) before / after | Terrain vertices before / after | Reflection draws (mean) before / after |
+| --- | --- | --- | --- | --- | --- |
+| moglob-street | 51 / 61 | 2,515,679 / 2,262,688 | 1,117,398 / 977,587 | 282,723 / 104,489 | 36 / 40 |
+| moglob-street-quest | 52 / 62 | 1,757,632 / 1,619,743 | 355,749 / 326,553 | 325,329 / 104,592 | 37 / 41 |
+| moglob-aerial | 49 / 74 | 2,538,018 / 4,018,452 | 1,117,398 / 705,053 | 306,996 / 138,501 | 35 / 48 |
+| moglob-aerial-quest | 55 / 74 | 2,711,139 / 3,918,393 | 355,749 / 200,882 | 306,913 / 132,891 | 37 / 48 |
+
+Triangle guide: the quest tier's aerial main pass is over 750K triangles per eye in both builds (p95 2.7 M index
+vertices before, about 0.9 M triangles; 3.9 M after, about 1.3 M, with more cells resident). The London static meshes
+alone ask for about 0.9 M index vertices. If the headset report shows the same, raise `TIERS.quest` SSE
+(governor.js) or lower its vertex cap first (section 2, quest tier). The aerial vertex totals are not comparable: the after runs streamed more cells (governor 634K and 380K resident
+vertices after, 437K and 354K before), because they rendered more frames in the same 30 s. Per source, the culled
+layers fell: terrain -57 to -68 %, gap -9 to -44 %.
+
+Bench (`scripts/bench.mjs`, plain variant, two runs each, flat page, both passes;
+[before-1](../bench/2026-12-14-before-1.md), [before-2](../bench/2026-12-14-before-2.md),
+[chunks-1](../bench/2026-12-14-chunks-1.md), [chunks-2](../bench/2026-12-14-chunks-2.md), compares
+[1](../bench/2026-12-14-compare-before-chunks-1.md) and [2](../bench/2026-12-14-compare-before-chunks-2.md),
+threshold 0.3):
+
+| Scenario | CPU work p95 before (2 runs) | after (2 runs) | Draws median before | after | Vertices median before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| moglob-street | 74.9, 91.7 | 24.0, 28.9 | 86, 88 | 98, 98 | 4,939,068, 4,958,724 | 4,494,517, 4,501,537 |
+| moglob-aerial | 140.5, 46.3 | 46.8, 69.7 | 80, 82 | 106, 108 | 4,878,356, 4,951,442 | 4,005,892, 4,253,088 |
+| moglob-street-quest | 196.6, 50.7 | 22.8, 36.6 | 82, 88 | 98, 94 | 3,203,790, 3,404,898 | 2,982,665, 2,969,744 |
+| moglob-aerial-quest | 107.4, 44.0 | 48.7, 71.2 | 82, 82 | 109, 115 | 3,377,250, 3,426,058 | 2,952,681, 3,023,115 |
+
+- Vertices: down 7-18 % on the flat page in every run, with more cells resident after.
+- CPU work p95: the before runs vary from 44 to 197 ms between two runs of one build, the after runs from 23 to 71 ms.
+  No regression is visible; a gain cannot be claimed from these numbers. The first pass's aerial value was 67.9 ms
+  (section 3, before the gap layer).
+- Batch update time in the page (draw breakdown, p95 over the updates in the measured frames): cells 3.8-32.9 ms,
+  terrain 6.4-16.0 ms after; 4.4-36.3 and 17.9-29.1 ms before (software renderer on a loaded machine).
+- Draws: the flat page's total rises (median 94-115 after, 80-88 before; the compare flags the two aerial scenarios),
+  because the chunks are drawn in the planar mirror too (48 draws there after, 35-37 before). In XR there is no mirror:
+  the main pass p95 is 61-74 per eye, under 100.
+
+### Images: no visible loss
+
+Headless shell 1243 (`chromium_headless_shell-1243`), Dawn SwiftShader, `?offscreen&benchscale=1`, 960 x 600,
+`#moglob?view=aerial&trees=0`, camera set by `go_to` with no glide, picture taken when the drawn tiles and the
+pending chunks had not changed for 8 s. Four views: Aerial, East, a street view at One Canada Square (range 200 m,
+pitch 6), Greenwich (range 1,400 m, pitch 40). Share of pixels that differ by more than 24 of 255 in any channel:
+
+| View | before vs after | after vs after (second run) | after vs after `?batch=0` |
+| --- | --- | --- | --- |
+| Aerial | 0.05 % | 0.39 % | 0.24 % |
+| East | 0.40 % | 0.40 % | 0.17 % |
+| Street | 0.00 % | 0.06 % | 0.00 % |
+| Greenwich | 2.35 % (see below) | 0.01 % | 0.01 % |
+
+The differences are of the same size as two runs of one build (moving traffic and characters, streaming). Greenwich
+"before" ran at full resolution while both "after" runs had switched to Lite (Adaptive rendering), so that pair is not
+comparable; against the same build with `?batch=0` the difference is 0.01 %. The `?batch=0` pictures came from a build
+one step earlier (the instanced slabs were not in it; the unbatched path is the same). Sheet: rows Aerial, East,
+Street, Greenwich; columns before, after, after with `?batch=0`:
+[docs/img/draw-chunks-20261214.jpg](img/draw-chunks-20261214.jpg).
+
+### Not verified
+
+- Nothing ran on a Quest 3 or a hardware GPU. Whether a chunk update (up to tens of ms in software here, a few ms in
+  Node for most updates) drops a frame on the Quest is not known; the headset report and `?batch=0` are the check.
+- The partial uploads (`writeBuffer` at offsets) and the index runs were checked only through the pictures above and
+  the draw counts; there is no unit test of `gpu-mesh.js` with a GPU device.
+- The stereo path (two eyes, economy) was not measured; per-eye numbers are the flat page's main pass.
+- The time budget counts the batcher's own work only; the partial uploads happen later in the renderer.
+- Barriers: none were seen in the bench runs with terrain level 8, but a level-7 patch change updates every changed
+  chunk in one frame.
+
+### What remains
+
+- The planar mirror on the flat page draws every chunk (about 48 draws): it could skip chunks far from the water.
+- `slabFinish` rewrites the whole index of a touched slab; an index kept in place (as the vertices are) would cut the
+  largest remaining part of an update.
+- The terrain's level-7 patches still force barriers when they change.
