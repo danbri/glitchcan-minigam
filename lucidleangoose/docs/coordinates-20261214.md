@@ -19,6 +19,7 @@ Code: [`src/engine/crs.js`](../src/engine/crs.js) (named CRS, WGS 84 <-> British
 | --- | --- | --- | --- |
 | `EPSG:4326` | `wgs84`, `wgs_84`, `4326` | lon, lat (degrees) | Default. GPS, OSM, Moglob, the globe. |
 | `EPSG:27700` | `bng`, `osgb`, `osgb36`, `27700` | easting, northing (metres) | Ordnance Survey data (OS Open data, OS NGD, Bristol trees). |
+| `IAU_2015:60600` | `titan`, `iau:60600` | lon (east-positive), lat (degrees) | Titan planetocentric, sphere 2,575 km. Drift City (`#expedition`) only; see [drift-convergence-20261214.md](drift-convergence-20261214.md). |
 | `local` | `scene` | x east, y up, z south (metres) | The engine's scene frame. Internal; not stable between versions. |
 
 Heights: `height_m` is metres above ODN (Ordnance Datum Newlyn). `ellipsoid_h_m` (WGS 84 only) is height above the

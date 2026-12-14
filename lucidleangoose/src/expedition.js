@@ -1,6 +1,11 @@
 // Host the city in the same world lifecycle, GPU queue and XR compositor as
 // the gallery. Only its DOM and lexical state are isolated, per visit.
 import { createPyramidPlan } from './expedition/pyramid.js'
+// The engine conventions the city takes (docs/drift-convergence-20261214.md): one depth convention, the shared
+// draw counting and performance report, and the memory governor's pools for its GPU resources.
+import { DEPTH_CLEAR, DEPTH_FORMAT, REVERSED_Z, depthCompare } from './engine/depth.js'
+import { countDraws, tagTopology } from './engine/draw-count.js'
+import { sharedGovernor } from './engine/governor.js'
 const path = './titan/expedition.js'
 export async function prepareCity(world) {
   const mod = await import(
@@ -8,6 +13,42 @@ export async function prepareCity(world) {
   )
   world.expedition = { mod }
   return { camera: [0, 1.65, 3], target: [0, 1.65, 0], free: true }
+}
+
+const TEXEL_BYTES = {
+  rgba32float: 16,
+  rgba32uint: 16,
+  rg32uint: 8,
+  rg32float: 8,
+  rgba16float: 8,
+  r32float: 4,
+  r32uint: 4,
+  rgba8unorm: 4,
+  bgra8unorm: 4,
+  'rgba8unorm-srgb': 4,
+  'bgra8unorm-srgb': 4,
+  depth32float: 4,
+  depth24plus: 4,
+  'depth24plus-stencil8': 4,
+  r8unorm: 1,
+  rg8unorm: 2,
+}
+/** GPU bytes of a texture descriptor, all mip levels (4 bytes a texel for formats not in the table). */
+export function textureBytes(desc) {
+  const size = Array.isArray(desc.size)
+    ? desc.size
+    : [desc.size?.width, desc.size?.height, desc.size?.depthOrArrayLayers]
+  let w = size[0] ?? 1,
+    h = size[1] ?? 1
+  const layers = size[2] ?? 1,
+    texel = TEXEL_BYTES[desc.format] ?? 4
+  let bytes = 0
+  for (let level = 0; level < (desc.mipLevelCount ?? 1); level++) {
+    bytes += w * h * layers * texel
+    w = Math.max(1, w >> 1)
+    h = Math.max(1, h >> 1)
+  }
+  return bytes * (desc.sampleCount ?? 1)
 }
 
 function mountScope(host, shadow, bridge) {
@@ -73,6 +114,20 @@ function mountScope(host, shadow, bridge) {
   })
   const gpu = bridge.device
   const allocated = new Set()
+  // The governor's view of the city's GPU memory: its data windows and tables (kind field: cells, terrain and its
+  // pyramid, trees, shadow maps, uniform tables) and its render targets (kind texture). Nothing here is evictable
+  // (no idle list): the city allocates once per visit and per resize. The pools count against the page's budget, so
+  // other layers see the pressure.
+  const gov = bridge.governor
+  const pools = gov && {
+    field: gov.pool('drift-city', { kind: 'field' }),
+    texture: gov.pool('drift-city-targets', { kind: 'texture' }),
+  }
+  const held = { field: 0, texture: 0 }
+  const account = (kind, bytes) => {
+    held[kind] += bytes
+    pools?.[kind].report({ bytes: held[kind] })
+  }
   // Own only the city's new graphics resources. The stage and other worlds
   // can keep using their pipelines and textures after a city visit.
   bridge.device = new Proxy(gpu, {
@@ -84,11 +139,15 @@ function mountScope(host, shadow, bridge) {
         if (bridge.closed) throw Error('This visit ended')
         const resource = fn.call(target, desc)
         const destroy = resource.destroy.bind(resource)
+        const isTexture = prop === 'createTexture'
+        const kind = isTexture && desc.usage & GPUTextureUsage.RENDER_ATTACHMENT ? 'texture' : 'field'
+        const bytes = isTexture ? textureBytes(desc) : prop === 'createBuffer' ? desc.size : 0
         resource.destroy = () => {
-          allocated.delete(resource)
+          if (allocated.delete(resource)) account(kind, -bytes)
           destroy()
         }
         allocated.add(resource)
+        account(kind, bytes)
         return resource
       }
     },
@@ -106,9 +165,80 @@ function mountScope(host, shadow, bridge) {
     } finally {
       bridge.context?.unconfigure()
       for (const resource of allocated) resource.destroy()
+      pools?.field.dispose()
+      pools?.texture.dispose()
       host.remove()
     }
   }
+}
+
+// ?offscreen on a software adapter (the stage's readback mode, field-gpu.js): the city draws into a texture that is
+// copied to a 2D canvas over its own, because a headless software adapter cannot present a WebGPU canvas.
+function offscreenSurface(shadow, device) {
+  const view = document.createElement('canvas')
+  view.className = 'offscreen'
+  view.style.pointerEvents = 'none' // placed and sized by the city's canvas rule (head.html)
+  const holder = shadow.querySelector('.city')
+  holder?.insertBefore(view, holder.querySelector('#c')?.nextSibling ?? null)
+  const ctx = view.getContext('2d')
+  let texture = null,
+    buffer = null,
+    pitch = 0,
+    busy = false
+  const out = {
+    current: null,
+    surface() {
+      const w = Math.max(
+        64,
+        Math.round(innerWidth * Math.min(1, Math.sqrt(110000 / (innerWidth * innerHeight)))),
+      )
+      const h = Math.max(64, Math.round((w * innerHeight) / innerWidth))
+      if (!texture || texture.width !== w || texture.height !== h) {
+        texture?.destroy()
+        buffer?.destroy()
+        texture = device.createTexture({
+          size: [w, h],
+          format: 'rgba8unorm',
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+        })
+        pitch = Math.ceil((w * 4) / 256) * 256
+        buffer = device.createBuffer({
+          size: pitch * h,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        })
+        view.width = w
+        view.height = h
+      }
+      out.current = { texture, width: w, height: h }
+      return out.current
+    },
+    present() {
+      if (busy) return
+      busy = true
+      const { width: w, height: h } = out.current
+      const enc = device.createCommandEncoder()
+      enc.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: pitch }, [w, h])
+      device.queue.submit([enc.finish()])
+      const b = buffer
+      b.mapAsync(GPUMapMode.READ)
+        .then(() => {
+          const px = new Uint8ClampedArray(b.getMappedRange())
+          const image = new ImageData(w, h)
+          for (let y = 0; y < h; y++)
+            image.data.set(px.subarray(y * pitch, y * pitch + w * 4), y * w * 4)
+          b.unmap()
+          ctx.putImageData(image, 0, 0)
+        })
+        .catch(() => {})
+        .finally(() => (busy = false))
+    },
+    dispose() {
+      texture?.destroy()
+      buffer?.destroy()
+      view.remove()
+    },
+  }
+  return out
 }
 
 export function enterCity(world, player, openScenes) {
@@ -143,10 +273,45 @@ export function enterCity(world, player, openScenes) {
     if (dest?.mode === 'surface') options.set('place', dest.site)
     window.location.hash = 'expedition?' + options
   }
+  // The performance report (gpu-timing.js) gets the city's numbers in the page channel, or the headset channel when
+  // the XR compositor supplies the surface. The old samples of the previous world are dropped.
+  const timing = player.stage.timing
+  timing?.reset('page')
+  let channel = 'page'
+  tagTopology(device)
+  const offscreen = player.stage.readback ? offscreenSurface(shadow, device) : null
   Object.assign(city, {
     device,
     format,
     adapter,
+    depth: {
+      format: DEPTH_FORMAT,
+      clear: DEPTH_CLEAR,
+      compare: depthCompare('less'),
+      reversed: REVERSED_Z,
+    },
+    governor: sharedGovernor(),
+    countDraws,
+    frameStats(counts, encodeMs) {
+      const c = timing?.channel(channel)
+      if (!c) return
+      c.draws.add(counts.draws)
+      c.triangles.add(counts.triangles)
+      c.indirect += counts.indirect
+      c.encode.add(encodeMs)
+    },
+    // per-pass GPU ms of one measured frame (passNames in main.js: 3 scene, 4-8 anti-aliasing, bloom, composite)
+    gpuStats(ms, ran) {
+      const c = timing?.channel(channel)
+      if (!c) return
+      let total = 0,
+        after = 0
+      for (let i = 0; i < ms.length; i++) if (ran[i]) total += ms[i]
+      for (let i = 4; i <= 8; i++) after += ms[i]
+      if (total > 0) c.submit.add(total)
+      if (ran[3]) c.scene.add(ms[3])
+      if (after > 0) c.after.add(after)
+    },
     software,
     location,
     createPyramidPlan,
@@ -179,8 +344,11 @@ export function enterCity(world, player, openScenes) {
       )
         return
       if (!surface && document.hidden) return
+      channel = surface ? 'headset' : 'page'
+      if (!surface && offscreen) surface = offscreen.surface()
       city.surface = surface
       city.draw(ms)
+      if (offscreen && surface === offscreen.current) offscreen.present()
       city.frames++
       if (!since) since = ms
       count++
@@ -204,31 +372,8 @@ export function enterCity(world, player, openScenes) {
   world.cleanup(() => {
     player.paused = previous
     dispose()
+    offscreen?.dispose()
   })
   city.mod.mount(city)
-  const mc = document.modelContext ?? navigator.modelContext
-  for (const tool of city.api.tools) {
-    if (!mc?.registerTool) break
-    const name = 'titan_' + tool.name
-    const ctrl = new AbortController()
-    try {
-      const pending = mc.registerTool(
-        {
-          name,
-          description: tool.description,
-          inputSchema: tool.inputSchema,
-          annotations: { readOnlyHint: !!tool.readOnly },
-          execute: async (args) => JSON.stringify(city.api.call(tool.name, args)),
-        },
-        { signal: ctrl.signal },
-      )
-      Promise.resolve(pending).catch(() => {})
-      world.cleanup(() => {
-        ctrl.abort()
-        try {
-          mc.unregisterTool?.(name)
-        } catch {}
-      })
-    } catch {}
-  }
+  // Its titan_* WebMCP tools are registered by main.js through webmcp-world.js (installTitanTools).
 }

@@ -6162,12 +6162,16 @@ fn shadowLookup(p: vec3f, n: vec3f, jit: vec2f) -> f32 {
 // ---------- rasterized proxies: conservative ray start distances ----------
 struct PxOut { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
 
+// The proxy pipelines set PX_REVERSED_Z from the engine's depth convention (src/engine/depth.js: reversed Z, float
+// depth, cleared to 0, compare greater): clip z' = w - z. x, y and w do not change, so neither do the start distances.
+override PX_REVERSED_Z: bool = false;
 fn projectPx(wp: vec3f) -> vec4f {
   let v = wp - u.camPos;
   let z = dot(v, u.camFwd);
   let nearZ = 0.1;
   let farZ = 2000.0;
-  return vec4f(dot(v, u.camRight) / (u.fov * u.res.x / u.res.y), dot(v, u.camUp) / u.fov, z * farZ / (farZ - nearZ) - farZ * nearZ / (farZ - nearZ), z);
+  let zc = z * farZ / (farZ - nearZ) - farZ * nearZ / (farZ - nearZ);
+  return vec4f(dot(v, u.camRight) / (u.fov * u.res.x / u.res.y), dot(v, u.camUp) / u.fov, select(zc, z - zc, PX_REVERSED_Z), z);
 }
 
 // Only the faces that face the camera, up to three of six (vertex_index 0..17: axis x, y, z, six vertices each):

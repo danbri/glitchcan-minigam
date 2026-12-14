@@ -250,7 +250,8 @@ test(
           contentType: 'text/html',
           body: '<button id="world-xr" hidden></button>',
         })
-      if (/^\/expedition\/[a-z0-9_-]+\.js$/i.test(path)) {
+      // src/expedition.js imports the engine's depth, draw-count and governor modules.
+      if (/^\/(expedition|engine)\/[a-z0-9_-]+\.js$/i.test(path)) {
         files[path] = await readFile(new URL('../src' + path, import.meta.url), 'utf8')
       }
       if (!files[path]) return r.abort()

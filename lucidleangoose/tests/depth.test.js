@@ -141,20 +141,21 @@ test('ray setup: NDC z = NEAR_Z unprojects to the near plane (gpu-lucid, wgsl.js
   assert.ok(Math.abs(unproject(FAR_Z).distanceTo(camera.position) - 1200) < 1e-6)
 })
 
-// Every WebGPU pipeline of the engine and worlds shares one convention.
-// (src/expedition is the separate Drift port; see the doc.)
+// Every WebGPU pipeline of the engine, the worlds and the Drift port (src/expedition, since
+// docs/drift-convergence-20261214.md) shares one convention.
 test('source scan: no pass is left on standard Z', () => {
-  const files = ['src/engine', 'src/worlds'].flatMap((dir) =>
+  const files = ['src/engine', 'src/worlds', 'src/expedition'].flatMap((dir) =>
     readdirSync(new URL('../' + dir, import.meta.url))
       .filter((name) => name.endsWith('.js'))
       .map((name) => dir + '/' + name),
   )
+  files.push('src/expedition.js')
   const bad = []
   for (const file of files) {
     const text = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
-    if (/depthCompare:\s*'(less|less-equal|greater|greater-equal)'/.test(text)) bad.push(file + ': literal depthCompare')
+    if (/depthCompare:\s*["'](less|less-equal|greater|greater-equal)["']/.test(text)) bad.push(file + ': literal depthCompare')
     if (/depthClearValue:\s*1\b/.test(text)) bad.push(file + ': depthClearValue 1')
-    if (/'depth24plus'/.test(text)) bad.push(file + ': depth24plus')
+    if (/["']depth24plus["']/.test(text)) bad.push(file + ': depth24plus')
     // A full-screen sky triangle at a literal z of 1 is the near plane now.
     if (/vec4f\(\s*(xy|uv\*2\.-1\.)\s*,\s*1\.?\s*,/.test(text)) bad.push(file + ': sky at z = 1')
   }

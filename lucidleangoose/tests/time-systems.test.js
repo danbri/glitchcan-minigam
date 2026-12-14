@@ -126,11 +126,7 @@ test('readTime: iso8601 forms, lighting names, and refusals that name what is mi
     /geologic is known, but no world here has data for deep time/,
   )
   refuses({ time: 'year 3', time_system: 'titan-settler' }, london, /owner's answer on which Titan year/)
-  refuses(
-    { time: '2026-12-14T15:30Z', time_system: 'titan-utc' },
-    london,
-    /Titan's rotation and Saturn's orbit/,
-  )
+  refuses({ time: '2026-12-14T15:30Z', time_system: 'titan-utc' }, london, /this world is not on Titan/)
   refuses({ time: 'the night of the flood', time_system: 'narrative' }, london, /no story clock/)
   refuses({ time: 'now', time_system: 'stardate' }, london, /Unknown time_system/)
   refuses({ time: '' }, london, /Give a time/)
@@ -144,3 +140,18 @@ test('readTime: iso8601 forms, lighting names, and refusals that name what is mi
   ])
   assert.deepEqual(LIGHTING, ['day', 'dusk', 'night', 'snow'])
 })
+
+test('readTime: titan-utc is the same ISO 8601 instant, read on Titan (no time zones there)', () => {
+  const titan = { earth: false, titan: true }
+  const t = readTime({ time: '2026-12-14T15:30Z' }, titan)
+  assert.equal(t.time_system, 'titan-utc')
+  assert.equal(t.instant, Date.UTC(2026, 11, 14, 15, 30))
+  // A time without an offset is UTC on Titan.
+  assert.equal(readTime({ time: '2026-12-14T15:30' }, titan).instant, Date.UTC(2026, 11, 14, 15, 30))
+  assert.equal(readTime({ time: 'dusk' }, titan).time_system, 'lighting')
+  assert.throws(() => readTime({ time: '2026-12-14T15:30Z', time_system: 'iso8601' }, titan), /titan-utc/)
+  assert.ok(TIME_SYSTEMS['titan-utc'].implemented)
+  assert.ok(!TIME_SYSTEMS['titan-settler'].implemented)
+  assert.match(TIME_SYSTEMS['titan-settler'].missing, /owner's answer on which Titan year/)
+})
+

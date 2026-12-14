@@ -44,3 +44,37 @@ test('the scene frame agrees with the National Grid relation within the Helmert 
     assert.ok(Math.hypot(p[0] - dE, -p[2] - dN) < 5, dE + ',' + dN)
   }
 })
+
+test('IAU_2015:60600: Titan names, body registry and the sphere as registered', async () => {
+  const { BODIES, CRS, bodyOfCrs, bodyFixed, fromBodyFixed, greatCircle, bearingTo, azElAt } = await import(
+    '../src/engine/crs.js'
+  )
+  for (const name of ['IAU_2015:60600', 'titan', 'iau_2015:60600', 'IAU:60600']) assert.equal(crsId(name), 'IAU_2015:60600')
+  assert.equal(CRS['IAU_2015:60600'].body, 'titan')
+  assert.equal(bodyOfCrs('wgs84').id, 'earth')
+  assert.equal(bodyOfCrs('bng').id, 'earth')
+  assert.equal(bodyOfCrs('titan').id, 'titan')
+  assert.equal(bodyOfCrs('local'), null)
+  // The sphere of IAU_2015:60600 in the PROJ 9 database is 2,575,000 m; the Cassini mean radius is 2,574.73 km.
+  assert.equal(BODIES.titan.radius_m, 2575000)
+  assert.equal(BODIES.titan.measured_mean_radius_m, 2574730)
+  // Round trip, body-fixed axes (X to 0 N 0 E, Y to 0 N 90 E, Z north).
+  const p = bodyFixed(42, 58, 120, BODIES.titan)
+  assert.ok(Math.abs(Math.hypot(...p) - 2575120) < 1e-6)
+  const back = fromBodyFixed(p, BODIES.titan)
+  assert.ok(Math.abs(back.lon - 42) < 1e-12 && Math.abs(back.lat - 58) < 1e-12 && Math.abs(back.h - 120) < 1e-6)
+  assert.deepEqual(
+    bodyFixed(90, 0, 0, BODIES.titan).map((v) => Math.round(v)),
+    [0, 2575000, 0],
+  )
+  // Drift City's anchor 58 N 318 W is 58 N 42 E; 5 km north is 5 km of arc (the drift-city skill, "Coordinates").
+  const dLat = (5000 / 2575000) * (180 / Math.PI)
+  assert.ok(Math.abs(greatCircle(42, 58, 42, 58 + dLat, BODIES.titan) - 5000) < 1e-6)
+  assert.ok(Math.abs(bearingTo(42, 58, 42, 58 + dLat)) < 1e-9)
+  // 5 km east at 58 N is 0.210 degrees of longitude.
+  const dLon = (5000 / (2575000 * Math.cos((58 * Math.PI) / 180))) * (180 / Math.PI)
+  assert.ok(Math.abs(dLon - 0.21) < 0.001)
+  // Saturn (the +X axis) from Drift City: low in the south-west.
+  const s = azElAt([1, 0, 0], 42, 58)
+  assert.ok(s.azimuth_deg > 220 && s.azimuth_deg < 232 && s.elevation_deg > 20 && s.elevation_deg < 26, JSON.stringify(s))
+})

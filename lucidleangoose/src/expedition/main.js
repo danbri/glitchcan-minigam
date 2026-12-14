@@ -1244,9 +1244,10 @@ async function init() {
     const mk = (label, module, entryPoint, fmt, layout = "auto") => named(label, device.createRenderPipelineAsync({
       label, layout, vertex: { module, entryPoint: "vs" }, fragment: { module, entryPoint, targets: [{ format: fmt }] }, primitive: { topology: "triangle-list" },
     }));
+    // the engine's depth convention (src/engine/depth.js, passed in by src/expedition.js): reversed Z in float depth
     const mkProxy = (vsName) => named("proxy " + vsName, device.createRenderPipelineAsync({
-      label: "proxy " + vsName, layout: pl(pxBGL), vertex: { module: sceneMod, entryPoint: vsName }, fragment: { module: sceneMod, entryPoint: "fsProxy", targets: [{ format: "r32float" }] },
-      primitive: { topology: "triangle-list", cullMode: "none" }, depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" },
+      label: "proxy " + vsName, layout: pl(pxBGL), vertex: { module: sceneMod, entryPoint: vsName, constants: { PX_REVERSED_Z: bridge.depth.reversed ? 1 : 0 } }, fragment: { module: sceneMod, entryPoint: "fsProxy", targets: [{ format: "r32float" }] },
+      primitive: { topology: "triangle-list", cullMode: "none" }, depthStencil: { format: bridge.depth.format, depthWriteEnabled: true, depthCompare: bridge.depth.compare },
     }));
     const mkC = (label, layout, module, entryPoint, constants) => named(label, device.createComputePipelineAsync({ label, layout, compute: { module, entryPoint, constants } }));
     if (globalThis.__failFull && !lite) { const err = new Error("CreateGraphicsPipelines failed with VK_ERROR_INITIALIZATION_FAILED (simulated)"); err.pipeline = "scene"; throw err; }
@@ -1517,7 +1518,7 @@ async function init() {
     const tex = (tw, th, f = F16) => device.createTexture({ size: [tw, th], format: f, usage });
     const bw = Math.max(1, Math.floor(w / 4)), bh = Math.max(1, Math.floor(h / 4));
     T = { w, h, scene: tex(Math.ceil(w / 2), h), h0: tex(w, h), h1: tex(w, h), bA: tex(bw, bh), bB: tex(bw, bh), px: tex(compact ? 1 : w, compact ? 1 : h, "r32float"),
-      pxd: device.createTexture({ size: compact ? [1,1] : [w, h], format: "depth24plus", usage: TU.RENDER_ATTACHMENT }) };
+      pxd: device.createTexture({ size: compact ? [1,1] : [w, h], format: bridge.depth.format, usage: TU.RENDER_ATTACHMENT }) };
     const hist = [T.h0, T.h1];
     T.hist = hist;
     T.sc = [0, 1].map((i) => device.createBindGroup({ layout: scBGL, entries: [{ binding: 0, resource: ures }, { binding: 1, resource: cellTex.createView() },
@@ -1713,7 +1714,9 @@ async function init() {
     const pyr = !inSpace && ffStep(frameNo < 2 ? 1 : 3);
     const measure = hasTS && !qBusy && frameNo % 6 === 0;
     ran.fill(0);
+    const encT0 = performance.now();
     const enc = device.createCommandEncoder();
+    const drawn = bridge.countDraws ? bridge.countDraws(enc) : null; // the engine's draw counting (draw-count.js)
     if (pyr) encodePyramid(enc, pyr);
     if (!compact && treesDirty && !inSpace) {
       const c = enc.beginComputePass({ timestampWrites: tsw(0, measure) });
@@ -1736,7 +1739,7 @@ async function init() {
     if (!compact && !inSpace) {
       const p = enc.beginRenderPass({
         colorAttachments: [{ view: T.px.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 1e9, g: 0, b: 0, a: 0 } }],
-        depthStencilAttachment: { view: T.pxd.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "discard" },
+        depthStencilAttachment: { view: T.pxd.createView(), depthClearValue: bridge.depth.clear, depthLoadOp: "clear", depthStoreOp: "discard" },
         timestampWrites: tsw(2, measure),
       });
       p.setBindGroup(0, pxBG);
@@ -1790,6 +1793,7 @@ async function init() {
       enc.copyBufferToBuffer(qResolve, 0, qRead, 0, passNames.length * 16);
     }
     device.queue.submit([enc.finish()]);
+    if (drawn) bridge.frameStats(drawn, performance.now() - encT0); // the engine's performance report (gpu-timing.js)
     if (frameNo === 0 && !NAV.gate && !INTRO.on && !location.searchParams.has("place")) showControlsHint();
     benchTick(dt, ema, hasTS ? gpuMs : null, scale, T.w, T.h);
     if (carry) { carry.destroy(); carry = null; carryBG = null; }
@@ -1798,10 +1802,13 @@ async function init() {
       qBusy = true;
       qRead.mapAsync(GPUMapMode.READ).then(() => {
         const v = new BigUint64Array(qRead.getMappedRange());
+        const raw = new Float64Array(passNames.length);
         for (let i = 0; i < passNames.length; i++) {
           const d = ranSnap[i] ? Number(v[i * 2 + 1] - v[i * 2]) / 1e6 : 0;
-          gpuMs[i] = gpuMs[i] * 0.5 + (d > 0 && d < 1000 ? d : 0) * 0.5;
+          raw[i] = d > 0 && d < 1000 ? d : 0;
+          gpuMs[i] = gpuMs[i] * 0.5 + raw[i] * 0.5;
         }
+        if (bridge.gpuStats) bridge.gpuStats(raw, ranSnap);
         gpuFresh++;
         qRead.unmap(); qBusy = false;
       }).catch(() => { qBusy = false; });

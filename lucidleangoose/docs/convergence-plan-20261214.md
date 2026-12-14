@@ -166,7 +166,7 @@ that the tests check.
 | 6 | Measurement harness: scripted flight, GPU timestamps per layer, p95 frame time on desktop; the same script on Quest 3 later (not blocking) | S–M | other agent's GPU timing work |
 | 7 | Evocative region style, first case: SDF trees for OSM parks and WorldCover tree cover around Docklands, behind the speed condition | L | 3, 6 |
 | 8 | Imagery: base tiles on terrain, aerial on roofs where licences allow | M | 3 |
-| 9 | Drift as a planet in the same engine: its generator as an `evocative` region on a fictional ellipsoid, the same tools | XL | 2, 3, 5 |
+| 9 | Drift as a planet in the same engine: its generator as an `evocative` region on a fictional ellipsoid, the same tools (first part done: reversed-Z, shared timing/governor, `IAU_2015:60600`, `titan-utc`; [drift-convergence-20261214.md](drift-convergence-20261214.md)) | XL | 2, 3, 5 |
 | 10 | Knowledge graph: features and landmarks as RDF via `@factoidal/core`, Drift's buildings and NPC homes and workplaces in the same model | M | 5 |
 | 11 | Native XR mesh path (no WebGPU → WebGL copy for mesh layers), fixed XR origin | L | 6 |
 | 12 | Lean: REPLACE invariant and governor bound; SDF step bounds for the tree family | M | 1, 4, 7 |

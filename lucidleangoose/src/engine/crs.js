@@ -9,6 +9,12 @@
  *   EPSG:27700  OSGB36 / British National Grid, easting and northing, metres.
  *   local       The scene frame: [x east, y up, z south] metres from the scene
  *               origin. For worlds with no geo reference, world units.
+ *   IAU_2015:60600  Titan (2015) - Sphere / Ocentric: planetocentric latitude,
+ *               longitude east-positive from the meridian that faces Saturn,
+ *               degrees, on a sphere of 2,575,000 m (Drift City).
+ *
+ * Each CRS names its body (BODIES): Earth for the EPSG systems, Titan for
+ * IAU_2015:60600. A world on one body refuses the CRS of another.
  *
  * WGS 84 <-> OSGB36 uses the published 7-parameter Helmert transformation
  * (Ordnance Survey, "A guide to coordinate systems in Great Britain"), which is
@@ -26,6 +32,7 @@ export const CRS = Object.freeze({
     name: 'WGS 84',
     axes: ['lon', 'lat'],
     unit: 'degree',
+    body: 'earth',
     note: 'Longitude and latitude in degrees. Heights in metres.',
   }),
   'EPSG:27700': Object.freeze({
@@ -33,13 +40,25 @@ export const CRS = Object.freeze({
     name: 'OSGB36 / British National Grid',
     axes: ['easting', 'northing'],
     unit: 'metre',
+    body: 'earth',
     note: 'Ordnance Survey grid, metres. Through a Helmert transformation, about 5 m accuracy.',
+  }),
+  'IAU_2015:60600': Object.freeze({
+    id: 'IAU_2015:60600',
+    name: 'Titan (2015) - Sphere / Ocentric',
+    axes: ['lon', 'lat'],
+    unit: 'degree',
+    body: 'titan',
+    note:
+      'Titan planetocentric latitude and longitude (east-positive, 0 at the meridian that faces Saturn), degrees, on the ' +
+      'IAU 2015 sphere of 2,575 km. Heights in metres above that sphere.',
   }),
   local: Object.freeze({
     id: 'local',
     name: 'Scene frame',
     axes: ['x', 'y', 'z'],
     unit: 'metre (world units where the world has no geo reference)',
+    body: null,
     note: 'x east, y up, z south from the scene origin. Internal; not stable between versions.',
   }),
 })
@@ -57,6 +76,10 @@ const ALIASES = {
   27700: 'EPSG:27700',
   local: 'local',
   scene: 'local',
+  titan: 'IAU_2015:60600',
+  'iau_2015:60600': 'IAU_2015:60600',
+  'iau2015:60600': 'IAU_2015:60600',
+  'iau:60600': 'IAU_2015:60600',
 }
 /** Canonical id for a CRS name or alias, or null. */
 export function crsId(name) {
@@ -65,6 +88,109 @@ export function crsId(name) {
   return CRS[key] ? key : (ALIASES[key.toLowerCase()] ?? null)
 }
 export const CRS_NAMES = Object.freeze([...Object.keys(CRS), ...Object.keys(ALIASES)])
+
+// ---------- bodies
+/**
+ * The bodies that worlds stand on. A geo-referenced world names its body; its
+ * default CRS is the body's `crs`.
+ *   earth  WGS 84 ellipsoid (EPSG:7030).
+ *   titan  The sphere of IAU_2015:60600 as registered (PROJ 9 database, from
+ *          the IAU WGCCRE 2015 report, Archinal et al. 2018): 2,575,000 m.
+ *          `measured_mean_radius_m` is the Cassini radar mean radius
+ *          (2,574.73 +- 0.09 km, Zebker et al. 2009); it is 270 m smaller.
+ *          Positions use the registered sphere, so that a lat, lon and height
+ *          here mean the same as in any other IAU_2015:60600 software.
+ */
+export const BODIES = Object.freeze({
+  earth: Object.freeze({
+    id: 'earth',
+    name: 'Earth',
+    crs: 'EPSG:4326',
+    a: 6378137,
+    b: 6356752.314245,
+    lon_positive: 'east',
+  }),
+  titan: Object.freeze({
+    id: 'titan',
+    name: 'Titan',
+    crs: 'IAU_2015:60600',
+    a: 2575000,
+    b: 2575000,
+    radius_m: 2575000,
+    measured_mean_radius_m: 2574730,
+    lon_positive: 'east',
+    prime_meridian: 'the meridian that faces Saturn (Titan keeps one face towards Saturn)',
+    // IAU WGCCRE 2015 rotation model: pole RA, Dec (degrees, ICRF) and the
+    // prime meridian angle W = W0 + Wdot * days since J2000 TDB.
+    rotation: Object.freeze({ alpha0: 39.4827, delta0: 83.4279, W0: 186.5855, Wdot: 22.5769768 }),
+  }),
+})
+/** The body of a CRS id (canonical or alias), or null for local and unknown names. */
+export function bodyOfCrs(name) {
+  const id = crsId(name)
+  const b = id && CRS[id].body
+  return b ? BODIES[b] : null
+}
+
+/**
+ * Body-fixed Cartesian position (metres) of lon, lat (degrees) and height h
+ * (metres) on a body. Axes as the IAU body-fixed frames: X to 0 N 0 E, Y to
+ * 0 N 90 E, Z to the north pole. Latitude is planetographic on an ellipsoid
+ * and planetocentric on a sphere (the same thing there).
+ */
+export function bodyFixed(lon, lat, h = 0, body = BODIES.earth) {
+  return toEcef(lon, lat, h, body)
+}
+/** Inverse of bodyFixed: { lon, lat, h }. */
+export function fromBodyFixed(xyz, body = BODIES.earth) {
+  if (body.a === body.b) {
+    const [x, y, z] = xyz,
+      r = Math.hypot(x, y, z)
+    return { lon: Math.atan2(y, x) * R2D, lat: Math.asin(r ? z / r : 0) * R2D, h: r - body.a }
+  }
+  return fromEcef(xyz, body)
+}
+/** Unit east, north and up vectors (body-fixed axes) at lon, lat on a sphere. */
+export function enuAt(lon, lat) {
+  const l = lon * D2R,
+    p = lat * D2R
+  const sl = Math.sin(l),
+    cl = Math.cos(l),
+    sp = Math.sin(p),
+    cp = Math.cos(p)
+  return { e: [-sl, cl, 0], n: [-sp * cl, -sp * sl, cp], u: [cp * cl, cp * sl, sp] }
+}
+/** A body-fixed direction as azimuth (clockwise from north) and elevation, degrees, at lon, lat. */
+export function azElAt(v, lon, lat) {
+  const { e, n, u } = enuAt(lon, lat)
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const len = Math.hypot(v[0], v[1], v[2]) || 1
+  const E = dot(v, e) / len,
+    N = dot(v, n) / len,
+    U = dot(v, u) / len
+  return {
+    azimuth_deg: (((Math.atan2(E, N) * R2D) % 360) + 360) % 360,
+    elevation_deg: Math.asin(Math.max(-1, Math.min(1, U))) * R2D,
+  }
+}
+/** Great-circle distance (metres) on a sphere of the body's radius (a). */
+export function greatCircle(lon1, lat1, lon2, lat2, body = BODIES.earth) {
+  const p1 = lat1 * D2R,
+    p2 = lat2 * D2R
+  const dp = p2 - p1,
+    dl = (lon2 - lon1) * D2R
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2
+  return 2 * body.a * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+/** Initial bearing (degrees clockwise from north) from point 1 to point 2 on a sphere. */
+export function bearingTo(lon1, lat1, lon2, lat2) {
+  const p1 = lat1 * D2R,
+    p2 = lat2 * D2R,
+    dl = (lon2 - lon1) * D2R
+  const y = Math.sin(dl) * Math.cos(p2)
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)
+  return (((Math.atan2(y, x) * R2D) % 360) + 360) % 360
+}
 
 // ---------- ellipsoids and ECEF
 const WGS84 = { a: 6378137, b: 6356752.314245 }

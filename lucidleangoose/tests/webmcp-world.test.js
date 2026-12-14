@@ -374,7 +374,7 @@ test('set_time switches day and night where the world has them, and refuses else
   await assert.rejects(api.call('set_time', { time: 'now', time_zone: 'Mars/Olympus' }), /Unknown time_zone/)
   await assert.rejects(api.call('set_time', { time: 'Pangaea', time_system: 'geologic' }), /geologic is known, but no world here has data for deep time/)
   await assert.rejects(api.call('set_time', { time: 'the night of the flood', time_system: 'narrative' }), /narrative is known, but no world here has named story moments/)
-  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z', time_system: 'titan-utc' }), /titan-utc is known, but .*Titan's rotation/)
+  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z', time_system: 'titan-utc' }), /this world is not on Titan/)
   await assert.rejects(api.call('set_time', { time: 'year 12', time_system: 'titan-settler' }), /titan-settler is known, but .*story clock/)
   await assert.rejects(api.call('set_time', { time: 'now', time_system: 'stardate' }), /must be one of/)
   const now = await api.call('set_time', { time: 'now' })
@@ -459,7 +459,7 @@ test('Drift City delegates the shared names to its own tools', async () => {
   assert.equal((await api.call('get_view')).titan.app, 'drift')
   assert.equal((await api.call('describe_view')).app, 'drift')
   await api.call('set_time', { time: 'dusk' })
-  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z' }), /Drift City takes a lighting name/)
+  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z' }), /not reported where the camera is/)
   await assert.rejects(
     api.call('set_time', { time: '2026-12-14T15:30Z', time_system: 'iso8601' }),
     /Drift City is on Titan/,
@@ -471,9 +471,9 @@ test('Drift City delegates the shared names to its own tools', async () => {
   await api.call('go_to', { place: 'harbour' })
   assert.deepEqual(
     calls.map((c) => c[0]),
-    ['get_view', 'describe_view', 'set_time', 'go_to'],
+    ['get_view', 'describe_view', 'set_time', 'get_view', 'go_to'],
   )
-  assert.deepEqual(calls[3][1], { place: 'harbour', instant: false })
+  assert.deepEqual(calls[4][1], { place: 'harbour', instant: false })
 })
 
 test('WebMCP registration: feature-detected, results and refusals in MCP form, removed on dispose', async () => {
@@ -506,4 +506,93 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   installed.webmcp.dispose()
   installed.dispose()
   assert.equal(registry.size, 0)
+})
+
+test('Drift City speaks IAU_2015:60600: get_view, go_to, features_at, titan-utc and the titan_ tools', async () => {
+  const { titanWebmcpTools } = await import('../src/engine/webmcp-world.js')
+  const calls = []
+  const at = {
+    crs: 'IAU_2015:60600',
+    lat: 58,
+    lon: 42,
+    lonW: 318,
+    alt: 120,
+    iau: [0, 0, 0],
+    view: { az: 90, el: -10, enu: [1, 0, 0], iau: [0, 0, 0] },
+  }
+  const tools = [
+    { name: 'get_view', readOnly: true, description: 'view', inputSchema: { type: 'object', properties: {} } },
+    {
+      name: 'go_to',
+      description: 'go',
+      inputSchema: {
+        type: 'object',
+        properties: { place: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' }, instant: { type: 'boolean' } },
+      },
+    },
+    { name: 'features_at', readOnly: true, description: 'what', inputSchema: { type: 'object', properties: { lat: { type: 'number' }, lon: { type: 'number' } } } },
+    { name: 'set_time', description: 'light', inputSchema: { type: 'object', properties: {} } },
+  ]
+  const { host, player } = stubHost('expedition')
+  player.world.expedition = {
+    api: {
+      tools,
+      call: (name, args) => {
+        calls.push([name, args])
+        if (name === 'get_view') return { app: 'drift', time: 'day', at, local: { x: 10, y: 120, z: -5, anchor: 'home' } }
+        if (name === 'features_at') return { crs: 'IAU_2015:60600', region: 'Drift city', features: [] }
+        return { app: 'drift', name }
+      },
+    },
+  }
+  const api = worldTools(host)
+  const v = await api.call('get_view')
+  assert.equal(v.crs, 'IAU_2015:60600')
+  assert.equal(v.body, 'titan')
+  assert.deepEqual(v.eye, { lon: 42, lat: 58, height_m: 120 })
+  assert.deepEqual(v.camera, { heading_deg: 90, pitch_deg: 10 })
+  assert.equal(v.time.time_system, 'lighting')
+  assert.equal(v.titan.app, 'drift')
+  assert.deepEqual((await api.call('get_view', { crs: 'local' })).eye, { x: 10, y: 120, z: -5, anchor: 'home' })
+  assert.equal((await api.call('get_view', { crs: 'titan' })).crs, 'IAU_2015:60600')
+  await assert.rejects(api.call('get_view', { crs: 'wgs84' }), /Drift City is on Titan; EPSG:4326 is a coordinate system of Earth/)
+  // go_to with lon and lat: a point on Titan.
+  await api.call('go_to', { lon: 167.7, lat: -10.3, animate: false })
+  assert.deepEqual(calls.at(-1), ['go_to', { lat: -10.3, lon: 167.7, instant: true }])
+  await assert.rejects(api.call('go_to', { easting: 537550, northing: 180300 }), /Drift City is on Titan/)
+  // features_at at a point and under the view.
+  const f = await api.call('features_at', { lon: 42, lat: 58 })
+  assert.equal(f.crs_name, 'Titan (2015) - Sphere / Ocentric')
+  assert.deepEqual(calls.at(-1), ['features_at', { lat: 58, lon: 42 }])
+  await api.call('features_at', {})
+  assert.deepEqual(calls.at(-1), ['features_at', {}])
+  await assert.rejects(api.call('features_at', { point: [0, 0, 0] }), /IAU_2015:60600/)
+  // titan-utc: the Sun at the point under the camera, from Titan's orbit; the look from its elevation.
+  const t = await api.call('set_time', { time: '2026-12-14T12:00Z' })
+  assert.equal(t.time_system, 'titan-utc')
+  assert.equal(t.instant, '2026-12-14T12:00:00Z')
+  assert.ok(Math.abs(t.saturn_azimuth_deg - 226.7) < 0.2 && Math.abs(t.saturn_elevation_deg - 23.2) < 0.2)
+  assert.equal(t.look, t.sun_elevation_deg > 6 ? 'day' : t.sun_elevation_deg > -6 ? 'dusk' : 'night')
+  const sent = calls.at(-1)
+  assert.equal(sent[0], 'set_time')
+  assert.equal(sent[1].look, t.look)
+  assert.ok(Math.abs(Math.hypot(...sent[1].sun_iau) - 1) < 1e-12)
+  assert.equal((await api.call('set_time', { time: '2026-12-14T12:00Z', time_system: 'titan-utc' })).time_system, 'titan-utc')
+  await assert.rejects(api.call('set_time', { time: 'year 12', time_system: 'titan-settler' }), /owner's answer on which Titan year/)
+  // The titan_ names are the same surface: checked, delegated, refused outside Drift City.
+  await api.call('titan_go_to', { place: 'kraken' })
+  assert.deepEqual(calls.at(-1), ['go_to', { place: 'kraken' }])
+  await assert.rejects(api.call('titan_go_to', { place: 3 }), /place/)
+  await assert.rejects(api.call('titan_fly_away', {}), /Unknown tool titan_fly_away/)
+  const mcp = titanWebmcpTools(api, tools)
+  assert.deepEqual(
+    mcp.map((t) => t.name),
+    ['titan_get_view', 'titan_go_to', 'titan_features_at', 'titan_set_time'],
+  )
+  assert.equal(mcp[0].annotations.readOnlyHint, true)
+  const r = await mcp[0].execute({})
+  assert.ok(!r.isError && /"app":"drift"/.test(r.content[0].text))
+  delete player.world.expedition
+  await assert.rejects(api.call('titan_get_view', {}), /works in Drift City only/)
+  await assert.rejects(api.call('get_view', { crs: 'titan' }), /coordinate system of Titan/)
 })

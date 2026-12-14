@@ -23,11 +23,9 @@ export const TIME_SYSTEMS = Object.freeze({
       'no world here has data for deep time (land, sea level and climate of that epoch), so it cannot be shown',
   },
   'titan-utc': {
-    name: "ISO 8601 instant on Titan (Titan's day and Saturn's year)",
+    name: "ISO 8601 instant on Titan (Titan's day and Saturn's year; titan-time.js)",
     instant: true,
-    implemented: false,
-    missing:
-      "the sun and Saturn positions for Drift City need Titan's rotation and Saturn's orbit, which are not in the engine yet (step 4)",
+    implemented: true,
   },
   'titan-settler': {
     name: "The settlers' calendar of the Drift stories",
@@ -213,7 +211,14 @@ export function readTime({ time, time_system, time_zone }, place = {}, now = Dat
   if (!value) no('Give a time: ISO 8601, "now", or a lighting name (day, dusk, night, snow).')
   const lower = value.toLowerCase()
   let system =
-    time_system ?? (LIGHTING.includes(lower) ? 'lighting' : place.earth === false ? null : 'iso8601')
+    time_system ??
+    (LIGHTING.includes(lower)
+      ? 'lighting'
+      : place.titan
+        ? 'titan-utc'
+        : place.earth === false
+          ? null
+          : 'iso8601')
   if (system == null)
     no(
       'This world is not on Earth, so an ISO 8601 instant has no sun here; give a lighting name (day, dusk, night, snow).',
@@ -233,17 +238,30 @@ export function readTime({ time, time_system, time_zone }, place = {}, now = Dat
       no('A lighting name is one of ' + LIGHTING.join(', ') + ' (not ' + JSON.stringify(value) + ').')
     return { time_system: 'lighting', value: lower, instant: null, reason: NO_INSTANT }
   }
-  // iso8601
+  // iso8601 and titan-utc: the same ISO 8601 instant; titan-utc places it on Titan (titan-time.js)
   if (LIGHTING.includes(lower))
     no(
       JSON.stringify(value) +
         ' is a look, not an ISO 8601 time. Give time_system "lighting", or an instant such as 2026-12-14T15:30Z.',
     )
-  if (place.earth === false)
+  if (system === 'titan-utc' && !place.titan)
     no(
-      'This world is not on Earth; iso8601 gives a sun position only for a place on Earth. Use a lighting name.',
+      'titan-utc gives the Sun and Saturn for a place on Titan; this world is not on Titan (Drift City is).',
     )
-  const zone = time_zone != null ? checkZone(time_zone) : (place.time_zone ?? 'UTC')
+  if (system === 'iso8601' && place.earth === false)
+    no(
+      'This world is not on Earth; iso8601 gives a sun position only for a place on Earth.' +
+        (place.titan
+          ? ' On Titan use time_system titan-utc (the same ISO 8601 instant).'
+          : ' Use a lighting name.'),
+    )
+  // Titan has no time zones: a time without an offset is read as UTC there.
+  const zone =
+    time_zone != null
+      ? checkZone(time_zone)
+      : system === 'titan-utc'
+        ? 'UTC'
+        : (place.time_zone ?? 'UTC')
   if (!zone)
     no(
       'Unknown time_zone ' +
@@ -275,7 +293,7 @@ export function readTime({ time, time_system, time_zone }, place = {}, now = Dat
       )
   }
   return {
-    time_system: 'iso8601',
+    time_system: system,
     value,
     instant,
     reason: null,

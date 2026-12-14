@@ -7,7 +7,7 @@ import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
-import { installWorldTools } from './engine/webmcp-world.js'
+import { installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
 import { enterCity } from './expedition.js'
@@ -774,7 +774,15 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     sparUI.set(world)
     rookUI.set(world)
     xrUI.refresh()
-    if (world.expedition) enterCity(world, player, () => picker.click())
+    if (world.expedition) {
+      enterCity(world, player, () => picker.click())
+      // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js)
+      const titanTools = world.expedition.api?.tools
+      if (titanTools && window.lucidGoose?.tools) {
+        const reg = installTitanTools(window.lucidGoose.tools, titanTools)
+        world.cleanup(() => reg.dispose())
+      }
+    }
     const subject = world.wildlife?.subject
     const species = subject?.species
     const giant = world.crumble

@@ -9,6 +9,7 @@ import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
 import { CRS, DEFAULT_CRS, crsId, wgs84ToBng } from './crs.js'
+import { titanSkyAt } from './titan-time.js'
 import {
   LIGHTING,
   NO_INSTANT,
@@ -320,10 +321,23 @@ export function worldTools(host) {
     const id = crsId(args?.crs)
     if (!id)
       refuse('Unknown crs ' + JSON.stringify(args.crs) + '. Use one of: ' + Object.keys(CRS).join(', ') + '.')
-    if (args?.crs != null && id !== 'local' && !geo() && args.world == null)
+    const given = args?.crs != null && id !== 'local'
+    if (given && titan() && CRS[id].body !== 'titan' && args.world == null)
+      refuse('Drift City is on Titan; ' + id + ' is a coordinate system of Earth. Use IAU_2015:60600 (the default here) or local.')
+    if (given && !titan() && CRS[id].body === 'titan' && args.world == null)
+      refuse(id + ' is a coordinate system of Titan (Drift City, world expedition); this world is not on Titan.')
+    if (given && !geo() && !titan() && args.world == null)
       refuse('This world is not geo-referenced; only crs "local" (world units) applies here.')
     const before = outCrs
-    const set = () => (outCrs = geo() ? id : 'local')
+    // Each world speaks the CRS of its body: WGS 84 on Earth, IAU_2015:60600 on Titan.
+    const set = () =>
+      (outCrs = titan()
+        ? args?.crs == null || CRS[id].body !== 'titan'
+          ? id === 'local' ? 'local' : 'IAU_2015:60600'
+          : id
+        : geo() && CRS[id].body !== 'titan'
+          ? id
+          : 'local')
     set()
     let result
     try {
@@ -352,6 +366,32 @@ export function worldTools(host) {
       }
     return { lon: round(g.lon, 6), lat: round(g.lat, 6), height_m, ellipsoid_h_m: round(g.h) }
   }
+  // get_view in Drift City: the camera in IAU_2015:60600 (or Drift's local metres), its view, the clock and
+  // Drift's own get_view (titan_get_view) under `titan`.
+  function titanPos(at, local) {
+    if (outCrs === 'local')
+      return local ? { x: round(local.x, 2), y: round(local.y, 2), z: round(local.z, 2), anchor: local.anchor } : null
+    return { lon: round(at.lon, 6), lat: round(at.lat, 6), height_m: round(at.alt, 1) }
+  }
+  function titanView(base) {
+    const t = titan().call('get_view')
+    const at = t?.at
+    const out = { ...base, crs: outCrs, crs_name: CRS[outCrs].name, body: 'titan', units: 'metres' }
+    if (at) {
+      out.eye = titanPos(at, t.local)
+      if (at.view)
+        out.camera = { heading_deg: round(at.view.az), pitch_deg: round(-at.view.el) }
+      if (outCrs !== 'local') out.height = 'height_m is metres above the IAU 2015 sphere of Titan (2,575 km)'
+    }
+    out.time = t?.clock
+      ? { time_system: 'titan-utc', ...t.clock, look: t.time }
+      : t?.time
+        ? { time_system: 'lighting', value: t.time, instant: null, reason: NO_INSTANT, look: t.time }
+        : null
+    out.motion = motion.status
+    out.titan = t
+    return out
+  }
   const crsInfo = () => ({
     crs: outCrs,
     crs_name: CRS[outCrs].name,
@@ -369,7 +409,7 @@ export function worldTools(host) {
       loaded: !!w && host.ready?.() !== false,
     }
     if (!w) return base
-    if (titan()) return { ...base, titan: titan().call('get_view') }
+    if (titan()) return titanView(base)
     const p = player()
     const { eye, target } = pose()
     const g = geo()
@@ -862,6 +902,15 @@ export function worldTools(host) {
   async function featuresAt(args) {
     const g = geo()
     if (!world()) refuse('No world is open yet.')
+    if (titan()) {
+      if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
+      if (args.easting != null || args.northing != null || args.point != null)
+        refuse('Drift City is on Titan: give lon and lat in IAU_2015:60600 (degrees, longitude east), or nothing for the view.')
+      return {
+        ...titan().call('features_at', args.lat != null ? { lat: args.lat, lon: args.lon } : {}),
+        crs_name: CRS['IAU_2015:60600'].name,
+      }
+    }
     if (!g) refuse('features_at needs a geo-referenced world (london or moglob); this world has no map data.')
     if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
     if ((args.easting == null) !== (args.northing == null)) refuse('Give both easting and northing, or neither.')
@@ -1073,7 +1122,18 @@ export function worldTools(host) {
     if (!world()) refuse('No world is open. Call go_to with a world id from list_worlds.')
     const p = player()
     if (titan()) {
-      if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places).')
+      if (args.lon != null) {
+        if (outCrs !== 'IAU_2015:60600') refuse('In Drift City lon and lat are IAU_2015:60600 (Titan, longitude east).')
+        return titan().call('go_to', {
+          lat: args.lat,
+          lon: args.lon,
+          instant: args.animate === false,
+          ...(args.alt_m != null ? { alt_m: args.alt_m } : {}),
+        })
+      }
+      if (hasGrid || args.point != null)
+        refuse('Drift City is on Titan: give a place, or lon and lat in IAU_2015:60600.')
+      if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places) or lon and lat.')
       return titan().call('go_to', { place: args.place, instant: args.animate === false })
     }
     const seconds = args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? 3)
@@ -1214,16 +1274,51 @@ export function worldTools(host) {
     const sys = args.time_system
     const lower = String(args.time).trim().toLowerCase()
     if (titan()) {
-      if (sys && sys !== 'lighting') {
-        if (sys === 'iso8601' || !TIME_SYSTEMS[sys]?.missing)
-          refuse(
-            'Drift City is on Titan: an Earth time system gives no sun here. Its own systems, titan-utc and titan-settler, are ' +
-              'not implemented yet (' + TIME_SYSTEMS['titan-utc'].missing + '). Give a lighting name: day, dusk, night or snow.',
-          )
-        refuse('time_system ' + sys + ' is known, but ' + TIME_SYSTEMS[sys].missing + '.')
+      if (sys === 'iso8601')
+        refuse(
+          'Drift City is on Titan: iso8601 gives the sun of a place on Earth. Use time_system titan-utc (the same ISO 8601 ' +
+            'instant, on Titan), or a lighting name: day, dusk, night or snow.',
+        )
+      if (sys && sys !== 'lighting' && sys !== 'titan-utc') {
+        if (TIME_SYSTEMS[sys]?.missing) refuse('time_system ' + sys + ' is known, but ' + TIME_SYSTEMS[sys].missing + '.')
+        refuse('Drift City takes titan-utc or lighting, not ' + sys + '.')
       }
-      if (!TIMES.includes(lower)) refuse('Drift City takes a lighting name: day, dusk, night or snow.')
-      return titan().call('set_time', { time: lower })
+      if (sys === 'lighting' || (!sys && TIMES.includes(lower))) {
+        if (!TIMES.includes(lower)) refuse('Drift City takes a lighting name: day, dusk, night or snow.')
+        return titan().call('set_time', { time: lower })
+      }
+      let t
+      try {
+        t = readTime(args, { earth: false, titan: true })
+      } catch (e) {
+        if (e instanceof TimeRefusal) refuse(e.message)
+        throw e
+      }
+      // The Sun of the place under the camera (titanWhere), from Titan's real orbit (titan-time.js).
+      const at = titan().call('get_view')?.at
+      if (!at) refuse('Drift City has not reported where the camera is yet; try again in a moment.')
+      const sky = titanSkyAt(t.instant, at.lon, at.lat)
+      const { look, why } = lookFromSun(sky.sun_elevation_deg, ['day', 'dusk', 'night'])
+      const instant = isoUtc(t.instant)
+      titan().call('set_time', { sun_iau: sky.sun, look, instant })
+      return {
+        time_system: 'titan-utc',
+        value: t.value,
+        instant,
+        place: { crs: 'IAU_2015:60600', lon: round(at.lon, 4), lat: round(at.lat, 4), of: 'the point under the camera' },
+        sun_elevation_deg: round(sky.sun_elevation_deg, 2),
+        sun_azimuth_deg: round(sky.sun_azimuth_deg, 2),
+        saturn_elevation_deg: round(sky.saturn_elevation_deg, 2),
+        saturn_azimuth_deg: round(sky.saturn_azimuth_deg, 2),
+        local_solar_hour: round(sky.local_solar_hour, 2),
+        subsolar: { lat: round(sky.subsolar_lat_deg, 3), lon: round(sky.subsolar_lon_deg, 3) },
+        saturn_season_deg: round(sky.saturn_season_deg, 2),
+        sun_note:
+          'geometric, from Titan\'s IAU 2015 rotation and Saturn\'s mean orbit (titan-time.js); about 0.2 degree for ' +
+          '1990-2050; Saturn fixed at the sub-Saturn point (its real libration, up to about 3 degrees, is not modelled)',
+        look,
+        look_reason: why,
+      }
     }
     const g = geo()
     if (!w.setNight) {
@@ -1620,6 +1715,17 @@ export function worldTools(host) {
   ]
 
   async function call(toolName, args = {}) {
+    // Drift City's own tools, by their WebMCP names (titan_get_view ...): the same surface, delegated.
+    if (String(toolName).startsWith('titan_')) {
+      const api = titan()
+      if (!api) throw new Refusal(toolName + ' works in Drift City only (go_to with world expedition).')
+      const name = toolName.slice(6)
+      const spec = api.tools?.find((t) => t.name === name)
+      if (api.tools && !spec) throw new Error('Unknown tool ' + toolName + '.')
+      const problem = spec?.inputSchema ? checkArgs(spec.inputSchema, args ?? {}) : null
+      if (problem) throw new Refusal(problem)
+      return api.call(name, args ?? {})
+    }
     const tool = tools.find((t) => t.name === toolName)
     if (!tool)
       throw new Error('Unknown tool ' + toolName + '. Tools: ' + tools.map((t) => t.name).join(', '))
@@ -1671,6 +1777,33 @@ export function webmcpTool(api, t, signal) {
       }
     },
   }
+}
+
+/**
+ * Drift City's tools as WebMCP tools named titan_<name> (titan_get_view,
+ * titan_go_to ...), executed through the world tools' call() so that they
+ * share its argument check, refusals and result form. `api` is the world tools
+ * (worldTools), `titanTools` the city's tool list (world.expedition.api.tools).
+ */
+export function titanWebmcpTools(api, titanTools, signal) {
+  return titanTools.map((t) => ({
+    name: 'titan_' + t.name,
+    description: t.description + ' (Drift City on Titan; positions in IAU_2015:60600)',
+    inputSchema: t.inputSchema,
+    annotations: { readOnlyHint: !!t.readOnly, title: ('titan ' + t.name).replace(/_/g, ' ') },
+    async execute(input) {
+      if (signal?.aborted) return failure('Drift City has closed.')
+      try {
+        return result(await api.call('titan_' + t.name, input ?? {}))
+      } catch (e) {
+        return failure(String(e?.message || e))
+      }
+    },
+  }))
+}
+/** Register Drift City's titan_* tools where the browser has WebMCP; dispose() removes them. */
+export function installTitanTools(api, titanTools, context) {
+  return registerTools((signal) => titanWebmcpTools(api, titanTools, signal), context)
 }
 
 /** Build the tools and register them where the browser has WebMCP. */
