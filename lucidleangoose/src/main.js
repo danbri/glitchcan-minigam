@@ -9,6 +9,7 @@ import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
 import { installWorldTools } from './engine/webmcp-world.js'
 import { peekGovernor } from './engine/governor.js'
+import { benchApi } from './bench/api.js'
 import { enterCity } from './expedition.js'
 import { bakeSplatScene } from './engine/splat-bake.js'
 import { splatStudio, queueSplatBake } from './splat-studio.js'
@@ -333,6 +334,8 @@ window.lucidGoose.tools = installWorldTools({
     } catch {}
   },
 })
+// Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
+window.lucidGoose.bench = benchApi(player)
 
 const rookUI = rookPanel(
   player,

@@ -1,0 +1,74 @@
+{
+  "harness": 1,
+  "about": "Fixed routes and camera paths for the measurement harness (docs/bench-20261214.md). Open app/?bench=<id><route>; add gputime=split to the query for the split variant. A step is a go_to call of the world tools (lucidGoose.tools) with hold_s seconds of measurement, an orbit around the looked-at point, or a wait. Do not change a scenario that has results: add a new id, so old and new results stay comparable.",
+  "variants": ["", "gputime=split"],
+  "scenarios": [
+    {
+      "id": "moglob-street",
+      "route": "#moglob",
+      "about": "Moglob at street level: the camera follows Crumble on its road loop at Canary Wharf (the scene sets the path; go_to is refused while the camera follows).",
+      "warmup_s": 12,
+      "steps": [{ "wait_s": 30 }]
+    },
+    {
+      "id": "moglob-aerial",
+      "route": "#moglob?view=aerial",
+      "about": "Moglob from the air with a free camera: the East view, One Canada Square from the east, the Greenwich peninsula, back to Aerial. Streams many cell tiles.",
+      "warmup_s": 12,
+      "steps": [
+        { "go_to": { "view": "East", "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.0195, "lat": 51.5049, "heading_deg": 270, "pitch_deg": 30, "range_m": 700, "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "lon": 0.003, "lat": 51.5025, "heading_deg": 330, "pitch_deg": 40, "range_m": 1400, "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "view": "Aerial", "duration_s": 6 }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "moglob-street-quest",
+      "route": "#moglob?tier=quest",
+      "about": "moglob-street with the governor's quest tier (vertex cap 400,000, SSE factor 2) on any device.",
+      "warmup_s": 12,
+      "steps": [{ "wait_s": 30 }]
+    },
+    {
+      "id": "moglob-aerial-quest",
+      "route": "#moglob?tier=quest&view=aerial",
+      "about": "moglob-aerial with the quest tier: the same path, the smaller budgets.",
+      "warmup_s": 12,
+      "steps": [
+        { "go_to": { "view": "East", "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.0195, "lat": 51.5049, "heading_deg": 270, "pitch_deg": 30, "range_m": 700, "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "lon": 0.003, "lat": 51.5025, "heading_deg": 330, "pitch_deg": 40, "range_m": 1400, "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "view": "Aerial", "duration_s": 6 }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "london",
+      "route": "#london",
+      "about": "The London Docklands model: a glide through its four views (Skyline, Aerial, River, Greenland Pier).",
+      "warmup_s": 6,
+      "steps": [
+        { "go_to": { "view": "Aerial", "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "view": "River", "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "view": "Greenland Pier", "duration_s": 6 }, "hold_s": 7.5 },
+        { "go_to": { "view": "Skyline", "duration_s": 6 }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "dragon",
+      "route": "#dragon",
+      "about": "The dragon in the caldera (SDF character): one orbit of the camera around the looked-at point in 8 glides, then a hold.",
+      "warmup_s": 6,
+      "steps": [
+        { "orbit": { "turns": 1, "segments": 8, "pitch_deg": 20 }, "hold_s": 24 },
+        { "wait_s": 6 }
+      ]
+    },
+    {
+      "id": "crumble",
+      "route": "#crumble",
+      "about": "Crumble walks in the Docklands model; the follow camera sets the path.",
+      "warmup_s": 6,
+      "steps": [{ "wait_s": 30 }]
+    }
+  ]
+}
