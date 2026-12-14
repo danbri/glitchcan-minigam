@@ -1,0 +1,375 @@
+import { PerspectiveCamera, WebGPUCoordinateSystem, Vector3 } from 'three'
+import { createDuelView, createRig } from './rook-xr.js'
+import { createPresentation } from './rook-present.js'
+import { createXRMenu } from './xr-menu.js'
+import { tourControls, xrPacing } from './xr-navigation.js'
+
+export const unavailable = 'Open this page in a WebXR headset browser with WebGPU enabled.'
+
+export async function enterWorldXR(player, ui, screenMode) {
+  if (!navigator.xr?.requestSession) throw Error(unavailable)
+  if (player.xr || !player.world) return
+  const { stage, quality } = player
+  const headset = quality.headset
+  const starting = player.world
+  player.xrError = ''
+  player.xrDisplay = 'Requesting headset'
+  const session = await navigator.xr.requestSession('immersive-vr', {
+    optionalFeatures: ['local-floor'],
+  })
+  const controls = tourControls()
+  const menu = {
+    items: ui.items,
+    current: -1,
+    selected: 0,
+    open: false,
+    screenMode,
+    toast: '',
+    detail: '',
+  }
+  const eye = new PerspectiveCamera(),
+    rig = createRig()
+  eye.coordinateSystem = WebGPUCoordinateSystem
+  let space, display, overlay, world, duel, pace
+  let ended = false,
+    loading = false,
+    align = true,
+    last = null,
+    rendered = null
+  let toastUntil = 0,
+    clock = 0,
+    scale = 1,
+    screenStill = false,
+    nextStatus = 0
+  const xr = {
+    menu,
+    detach,
+    exit,
+    get screenMode() {
+      return screenMode
+    },
+    get stats() {
+      return display.stats
+    },
+  }
+  const label = () => (screenMode ? 'Screen' : 'Stereo')
+  function toast(title, detail, duration = 3200) {
+    if (!headset && !Array.from(session.inputSources).some((src) => src.handedness === 'left')) return
+    menu.toast = title
+    menu.detail = detail
+    toastUntil = clock + duration
+  }
+  function announce() {
+    const action = ui.action(world)
+    toast(
+      (menu.items[menu.current]?.name ?? 'Lucid Goose') + '  ·  ' + label(),
+      'X  Scenes' +
+        (world.expedition ? '' : '     Y  ' + (screenMode ? 'Stereo' : 'Screen')) +
+        (action ? '     A  ' + action.label : ''),
+      4200,
+    )
+  }
+  function pause() {
+    last = rendered = null
+    screenStill = false
+    pace?.reset()
+    duel?.pause()
+    ui.mute()
+  }
+  function interrupt() {
+    pause()
+    controls.reset()
+    display?.reset(false)
+  }
+  function reset() {
+    interrupt()
+    align = true
+    duel?.reset()
+    display?.reset()
+  }
+  function detach() {
+    if (!world) return
+    pause()
+    world.expedition?.steer?.([])
+    duel?.dispose()
+    world = duel = null
+  }
+  function attach() {
+    world = player.world
+    world.expedition?.enterVR?.()
+    if (world.expedition && !screenMode) {
+      screenMode = true
+      display.setScreenMode(true)
+    }
+    screenStill = false
+    const id = ui.current()
+    menu.current = ui.items.findIndex((i) => i.id === id)
+    menu.selected = Math.max(0, menu.current)
+    menu.open = false
+    menu.screenMode = screenMode
+    display.reset()
+    align = true
+    rendered = last = null
+    nextStatus = 0
+    scale = 1
+    display.setScale(scale)
+    pace = xrPacing(headset, screenMode, session.frameRate || 72)
+    if (world.rooks?.duel) duel = createDuelView(world, { screenMode, exit, ...ui.duel })
+    announce()
+    status()
+  }
+  function status() {
+    const rates = pace.fps + ' scene FPS · ' + pace.tracking + ' XR callbacks/s'
+    player.xrDisplay =
+      label() +
+      ' · ' +
+      display.status +
+      ' · ' +
+      rates +
+      ' · ' +
+      display.stats.reprojects +
+      ' reprojections'
+    if (world?.rooks) world.rooks.xrDisplay = player.xrDisplay
+    nextStatus = clock + 1000
+  }
+  function cleanup() {
+    if (ended) return
+    ended = true
+    session.removeEventListener('end', cleanup)
+    session.removeEventListener('visibilitychange', interrupt)
+    space?.removeEventListener?.('reset', reset)
+    if (player.xr === xr) {
+      if (world) status()
+      const wasPlaying = !!duel
+      detach()
+      player.xr = null
+      player.immersive = false
+      player.last = player.stillFrame = null
+      quality.reset()
+      player.resize()
+      if (wasPlaying) ui.duel.changed()
+      ui.refresh()
+    }
+    overlay?.dispose()
+    display?.dispose()
+  }
+  function exit() {
+    if (ended) return
+    cleanup()
+    session.end().catch(() => {})
+  }
+  session.addEventListener('end', cleanup)
+  try {
+    player.xrDisplay = 'Local tracking'
+    space = await session.requestReferenceSpace('local')
+    if (ended) return
+    if (headset && session.frameRate > 72 && session.supportedFrameRates?.includes(72)) {
+      // Best effort. Some browsers only permit a rate change while presenting.
+      try {
+        await session.updateTargetFrameRate(72)
+      } catch {}
+    }
+    if (ended) return
+    const buffered = new URLSearchParams(location.search).get('xr') === 'buffer'
+    player.xrDisplay = 'Setting up display'
+    display = await createPresentation(session, stage.device, stage.format, buffered, screenMode)
+    if (ended) {
+      display.dispose()
+      return
+    }
+    if (player.world !== starting) return exit()
+    if (headset) {
+      display.setDeferred(true)
+      // Where available, save compositor work at the edges of the lens.
+      if (typeof display.layer.fixedFoveation === 'number') {
+        try {
+          display.layer.fixedFoveation = 0.4
+        } catch {}
+      }
+    }
+    overlay = createXRMenu(display.gl, display.layer, display.restore)
+    session.updateRenderState({ depthNear: 0.045, depthFar: 1300 })
+    session.addEventListener('visibilitychange', interrupt)
+    space.addEventListener?.('reset', reset)
+    player.xr = xr
+    player.immersive = true
+    attach()
+    ui.refresh()
+    session.requestAnimationFrame(tick)
+  } catch (error) {
+    exit()
+    throw error
+  }
+
+  async function visit(item) {
+    menu.open = false
+    loading = true
+    pause()
+    toast('Opening ' + item.name, item.place, Infinity)
+    try {
+      await ui.visit(item)
+      if (!ended) {
+        if (world !== player.world) {
+          detach()
+          attach()
+        } else announce()
+      }
+    } catch (e) {
+      if (!ended) {
+        toast('Could not open ' + item.name, 'X  Choose another scene')
+        player.xrError = String(e)
+        ui.report(e)
+      }
+    } finally {
+      loading = false
+    }
+  }
+  function navigation(input) {
+    switch (input) {
+      case 'open':
+        pause()
+        menu.detail = pace.tracking ? pace.fps + ' scene FPS · ' + pace.tracking + ' Hz XR' : label()
+        break
+      case 'close':
+        menu.open = false
+        menu.toast = ''
+        pause()
+        break
+      case 'mode':
+        if (world?.expedition) {
+          toast('Drift City', 'Screen view     A  Next stop')
+          break
+        }
+        detach()
+        screenMode = !screenMode
+        display.setScreenMode(screenMode)
+        attach()
+        break
+      case 'visit':
+        visit(menu.items[menu.selected])
+        break
+      case 'recenter':
+        reset()
+        announce()
+        break
+      case 'act':
+        if (!duel && !menu.open) {
+          ui.action(world)?.run?.()
+          screenStill = false
+        }
+        break
+      case 'back':
+        if (!duel && !menu.open) {
+          if (world.expedition) world.expedition.next?.(true)
+          else player.home()
+          reset()
+          announce()
+        }
+        break
+    }
+  }
+  // A flat panel gets the same authored lens as the full-width desktop
+  // view, independent of the size and CSS offsets of the browser window.
+  const offset = new Vector3()
+  function prepareScene(dt) {
+    const { camera, controls, view } = player
+    player.updateWorld(dt, true)
+    ui.update(world)
+    if (screenMode) {
+      eye.position.copy(camera.position)
+      eye.quaternion.copy(camera.quaternion)
+      eye.fov = view.fov ?? 45
+      eye.aspect = 16 / 9
+      eye.near = camera.near
+      eye.far = camera.far
+      eye.updateProjectionMatrix()
+    } else rig.followScene(camera, controls.target)
+  }
+  function orbit(dt) {
+    if (duel || menu.open) return
+    if (world.expedition) return world.expedition.steer?.(session.inputSources)
+    for (const source of session.inputSources) {
+      if (source.handedness !== 'right') continue
+      const axes = source.gamepad?.axes
+      if (!axes) continue
+      const x = axes[2] ?? axes[0] ?? 0,
+        y = axes[3] ?? axes[1] ?? 0
+      if (Math.abs(x) < 0.23 && Math.abs(y) < 0.23) return
+      const { camera, controls } = player
+      offset.subVectors(camera.position, controls.target)
+      if (Math.abs(x) > 0.23) offset.applyAxisAngle(up, -x * dt * 0.85)
+      if (Math.abs(y) > 0.23) offset.multiplyScalar(Math.exp(y * dt * 0.8))
+      camera.position.copy(controls.target).add(offset)
+      controls.update()
+      screenStill = false
+    }
+  }
+  function draw(view, surface) {
+    if (!screenMode) (duel ?? rig).eye(eye, view)
+    if (world.expedition) world.expedition.frame(performance.now(), surface)
+    else stage.render(world, eye, true, surface)
+  }
+  function tick(ms, frame) {
+    if (ended) return
+    try {
+      if (!clock && toastUntil) toastUntil += ms
+      clock = ms
+      session.requestAnimationFrame(tick)
+      const pose = frame.getViewerPose(space)
+      if (
+        !pose ||
+        session.visibilityState === 'hidden' ||
+        session.visibilityState === 'visible-blurred'
+      ) {
+        if (last != null) interrupt()
+        return
+      }
+      if (!loading && player.world !== world) {
+        detach()
+        attach()
+      }
+      if (!loading) navigation(controls.sample(session.inputSources, ms, menu))
+      let submit = false
+      if (!loading && !menu.open && world) {
+        const dt = last == null ? 0 : Math.min(0.1, Math.max(0, (ms - last) * 0.001))
+        last = ms
+        if (align) {
+          rig.centerScene(pose.transform, player.camera, player.controls.target)
+          align = false
+        }
+        orbit(dt)
+        if (duel) duel.step(frame, space, pose, ms, dt)
+        const due = pace.tick(ms)
+        const available = !stage.busy && !(headset && stage.headsetBusy) && !display.pending
+        submit = !world.expedition?.waiting() && available && due && (!screenStill || !display.stats.width)
+        if (submit) {
+          if (scale !== pace.scale) {
+            scale = pace.scale
+            display.setScale(scale)
+          }
+          if (duel) duel.prepare(eye, pace.fps)
+          else prepareScene(rendered == null ? 0 : Math.min(0.2, (ms - rendered) * 0.001))
+        }
+      }
+      // Always redraw from the newest pose. The GPU can produce a new
+      // scene image less often than the headset compositor requests poses.
+      if (display.present(frame, pose.views, submit ? draw : null, pose.transform)) {
+        pace.submit(ms)
+        rendered = ms
+        screenStill = !!(
+          screenMode &&
+          !duel &&
+          !player.controls.autoRotate &&
+          (player.paused || (player.view.lucid && world.objects.get('sdf')?.lucidAnimated === false))
+        )
+      }
+      if (!menu.open && clock > toastUntil) menu.toast = ''
+      overlay.draw(pose.views, menu)
+      if (!menu.open && !loading && clock >= nextStatus) status()
+    } catch (error) {
+      exit()
+      ui.report(error)
+    }
+  }
+}
+const up = new Vector3(0, 1, 0)

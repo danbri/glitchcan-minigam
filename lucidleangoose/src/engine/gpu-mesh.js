@@ -1,0 +1,804 @@
+import {
+  Matrix4,
+  Vector3,
+  Color,
+  Frustum,
+  Sphere,
+  WebGPUCoordinateSystem,
+  AdditiveBlending,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three'
+import { classifyFacade, facadeMap, gpuFacade } from './gpu-facade.js'
+
+// All passes receive distinct camera/model uniforms. Model and bone coordinates
+// remain local in VRAM, including the humpback's undeformed pigment coordinates.
+const source = /* wgsl */ `
+struct Draw {
+  vp:mat4x4f, model:mat4x4f,
+  eyeTime:vec4f, sunNear:vec4f, fogFar:vec4f, tint:vec4f,
+  emissionKind:vec4f, params:vec4f, mask:vec4f, key:vec4f, up:vec4f, down:vec4f,
+  haze:vec4f, glow:vec4f
+}
+@group(0) @binding(0) var<uniform> draw:Draw;
+@group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
+@group(0) @binding(2) var albedo:texture_2d<f32>;
+@group(0) @binding(3) var albedoSampler:sampler;
+@group(0) @binding(4) var citySky:texture_cube<f32>;
+@group(0) @binding(5) var aerial:texture_2d<f32>;
+struct Vertex {
+  @location(0) pos:vec3f, @location(1) normal:vec3f, @location(2) color:vec4f, @location(3) uv:vec2f,
+  @location(4) wall:vec4f, @location(5) panel:vec4f, @location(6) joints:vec4f, @location(7) weights:vec4f,
+  @location(8) a:vec4f, @location(9) b:vec4f, @location(10) c:vec4f, @location(11) d:vec4f,
+  @location(12) instanceColor:vec4f
+}
+struct Vary {
+  @builtin(position) pos:vec4f, @location(0) wp:vec3f, @location(1) local:vec3f, @location(2) n:vec3f,
+  @location(3) tint:vec4f, @location(4) uv:vec2f, @location(5) wall:vec4f, @location(6) panel:vec4f,
+  @location(7) bodyY:vec3f
+}
+@vertex fn vs(i:Vertex)->Vary {
+  var m=draw.model*mat4x4f(i.a,i.b,i.c,i.d);
+  if(draw.params.z>0.){
+    let j=vec4u(i.joints); let w=i.weights;
+    m=m*(bones[j.x]*w.x+bones[j.y]*w.y+bones[j.z]*w.z+bones[j.w]*w.w);
+  }
+  var o:Vary;
+  let a=m[0].xyz; let b=m[1].xyz; let c=m[2].xyz;
+  o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*i.normal;
+  o.wp=(m*vec4f(i.pos,1.)).xyz;
+  o.pos=draw.vp*vec4f(o.wp,1.);
+  o.local=i.pos;
+  o.tint=draw.tint*i.instanceColor*select(vec4f(1.),i.color,draw.mask.x>0.);
+  o.uv=vec2f(i.uv.x,select(i.uv.y,1.-i.uv.y,draw.mask.y>0.));
+  o.wall=i.wall;
+  o.panel=i.panel;
+  o.bodyY=b;
+  return o;
+}
+
+${gpuFacade}
+
+// Wet humpback skin. Keep the noise, throat and rake marks fixed to rest coordinates.
+fn bell(x:f32)->f32{return exp(-x*x);}
+fn sampleNoise(pos:vec3f)->vec4f{
+  // Two oblique projections avoid streaks wrapping around the flanks.
+  var a=textureSample(albedo,albedoSampler,(pos.xy+pos.z*vec2f(.377,-.827))/256.);
+  var b=textureSample(albedo,albedoSampler,(pos.xz+pos.y*vec2f(-.43,.81))/256.);
+  return clamp((a+b-.24)*.658,vec4f(0.),vec4f(1.));
+}
+fn skinColor(p:vec3f,wp:vec3f,worldN:vec3f,info:vec4f,bodyY:vec3f,sunlight:vec3f)->vec3f{
+  var v=normalize(draw.eyeTime.xyz-wp);
+  var n=normalize(worldN);
+  var l=sunlight;
+  var coarse=sampleNoise(p*2.8);
+  var pebbles=sampleNoise(p*11.7+coarse.rgb*.63);
+  var fine=sampleNoise(p*38.4);
+  var micro=sampleNoise(p*140.);
+  var shade=.44*coarse.x+.26*pebbles.x+.18*fine.x+.12*micro.x;
+  var edge=.55*coarse.y+.28*pebbles.y+.17*fine.y-.5;
+  var id=floor(info.x+.5);
+  var pigment=0.f;
+  var relief=1.f;
+  var cavity=1.f;
+  var seam=0.f;
+  let groove=(info.w*15.5+.074*sin(p.x*2.+info.y*2.4))*6.283185;
+  let fade=1.-smoothstep(1.45,4.65,fwidth(groove));
+  if (id<.5){
+    var x=p.x; var a=info.y; var d=info.z;
+    var flank=mix(2.32,2.77,smoothstep(-4.6,-1.,x))+.09*cos(2.7*x);
+    var border=mix(a-flank,.84-info.w,smoothstep(-.3,3.9,x));
+    var frost=smoothstep(-.12,.12,border+edge*.73+.035*sin(x*8.+p.z*8.));
+    var lightSpot=smoothstep(.53,.71,shade)*smoothstep(1.81,2.54,a);
+    pigment=(.87*frost+.26*lightSpot)*(.67+.33*smoothstep(-4.,.5,x));
+    pigment*=1.-.76*smoothstep(6.16,7.1,x);
+
+    // 30 throat pleats widen to accommodate the distensible pouch.
+    // Fade them out below a pixel to keep their silhouette stable.
+
+    var extent=smoothstep(-1.4,.4,x)*(1.-smoothstep(5.8,6.88,x));
+    var coverage=extent*(1.-smoothstep(.89,1.03,info.w));
+    var valley=pow(clamp(.5+.5*cos(groove),0.,1.),4.);
+    relief=1.-coverage*mix(.19,.66*valley,fade);
+    var axis=normalize(bodyY);
+    var t=axis-dot(axis,n)*n;
+    var bump=sin(groove)*(.18+.95*valley);
+    n=normalize(n-t*(coverage*fade*bump));
+    // The corner of the mouth sits just behind the lower lip.
+    seam=smoothstep(3.07,3.31,x)*(1.-smoothstep(6.9,7.1,x));
+    var cleft=(1.-smoothstep(.019,.052,abs(d)))*seam;
+    pigment=max(pigment,.34*bell((d-.083)*17.)*seam);
+    cavity*=1.-.96*cleft;
+    cavity*=1.-.58*bell((x-3.11)*3.04)*bell((a-1.76)*5.);
+    cavity*=1.-.71*bell((x-1.51)*.89)*bell((a-2.05)*2.24);
+    cavity*=1.-.34*bell((x-3.54)*3.4)*bell(a*7.);
+  } else if (id<1.5){
+    var u=info.y;
+    pigment=smoothstep(.08,.39,u)*smoothstep(-.13,.17,.15+info.z*.65-info.w*.41+edge+.17*sin(13.*u));
+    pigment=max(pigment,smoothstep(.65,.9,u+edge*.22));
+    cavity*=.45+.55*smoothstep(.02,.45,u);
+  } else if(id<2.5){
+    pigment=(1.-smoothstep(-.48,.22,info.w))*
+      smoothstep(.07,.46,info.y)*smoothstep(-.06,.23,info.z*.38+edge+.23);
+    pigment+=.21*(1.-smoothstep(-1.,-.72,info.z));
+  }
+  var slate=mix(vec3f(.006,.011,.017),vec3f(.041,.064,.088),smoothstep(.07,.88,shade));
+  var ivory=mix(vec3f(.26,.31,.32),vec3f(.76,.827,.779),shade);
+  var base=mix(slate,ivory,clamp(pigment,0.,1.));
+  // Broken pale speckles, tiny abrasions and thin healed rake marks.
+  var freckle=smoothstep(.80,.91,pebbles.g*.25+fine.b*.55+micro.x*.2);
+  base+=vec3f(.21,.208,.185)*freckle;
+  var line=p.y-.12*p.z+.23*p.x+.02*pebbles.z;
+  var scar=bell((line+.09)*78.)+.72*bell((line+.165)*113.)+.61*bell((line+.25)*110.);
+  base+=vec3f(.19,.20,.21)*scar*bell((p.x-1.6)*2.1)*smoothstep(.14,.8,shade);
+  if(id==4.){base=vec3f(.008,.014,.018);}
+  if(id==5.){base=vec3f(.068,.045,.018);}
+  if(id==6.){base=vec3f(.002);}
+  if(id==7.){base=vec3f(1.8);}
+  if(id==8.){base*=.73;}
+  if(id==9.){base=vec3f(.46,.412,.312)*(.4+shade);}
+  var perturb=(micro.xyz-.5)*.119+(fine.xyz-.5)*.055+(pebbles.xyz-.5)*.027;
+  if(id>=4.&&id<=7.){perturb*=.08;}
+  n=normalize(n+perturb-n*dot(n,perturb));
+
+  // Wet surfaces pick up skylight at grazing angles, a broad overcast
+  // reflection on the shoulders and a much sharper solar highlight.
+  var nv=clamp(dot(n,v),0.,1.);
+  var nl=max(dot(n,l),0.);
+  var h=normalize(v+l);
+  var nh=clamp(dot(n,h),0.,1.);
+  var fresnel=.024+.58*pow(1.-nv,4.);
+  var r=reflect(-v,n);
+  var bounce=mix(vec3f(.028,.093,.144),vec3f(.38,.635,.86),smoothstep(-.85,.8,r.y));
+
+  var ambient=mix(vec3f(.116,.212,.267),vec3f(.65,.81,.94),clamp(.52+.49*n.y,0.,1.));
+  var diffuse=base*relief*(ambient+vec3f(1.19,1.,.78)*nl);
+  var spec=.88*pow(nh,50.)+4.7*pow(nh,360.);
+  var sheen=vec3f(.45,.69,.99)*pow(max(dot(n,normalize(vec3f(-.44,.84,.59))),0.),21.)*.112;
+  var reflection=bounce*fresnel+sheen+vec3f(1.,.78,.54)*spec*smoothstep(0.,.36,nl);
+  var wetLine=.68+.32*smoothstep(-.04,.59,wp.y);
+  var rgb=(diffuse+reflection)*cavity*wetLine;
+  return rgb;
+}
+
+// Folded rock faces, snow cover and sea fog.
+fn sampleRock(uv:vec2f)->f32{ return textureSample(albedo,albedoSampler,uv/256.).x-.5; }
+fn fjordColor(wp:vec3f,N:vec3f,sun:vec3f)->vec3f{
+  var ray=wp-draw.eyeTime.xyz;
+  var d=length(ray);
+  var n=normalize(N);
+  var dir=normalize(ray);
+  var uv=vec2f(wp.x+.83*wp.z,wp.y);
+  var basin=sampleRock(wp.xz*.06);
+  var fault=sampleRock(wp.xz*.28+wp.y*.12);
+  var folds=uv.y+uv.x*.16+4.*basin+1.3*fault;
+  var strata=sampleRock(vec2f(uv.x*.52,folds*2.4));
+  var cracks=sampleRock(uv*vec2f(2.8,.86)+fault*2.);
+  var dust=sampleRock(uv*6.);
+  var seams=sampleRock(vec2f(uv.x*1.8+sin(wp.y*.07),folds*.38));
+  var erosion=.76*fault+.52*strata+.28*cracks+.22*dust+.36*seams;
+  var height=wp.y+3.*erosion;
+  var lee=dot(n,sun);
+  var lit=smoothstep(-.05,.88,lee+.14*erosion);
+  var drift=smoothstep(.48,.72,n.y+.54*erosion+.24*basin+.14*smoothstep(8.,40.,height));
+  var snow=drift*smoothstep(1.,11.,height+basin*12.);
+  var dark=vec3f(.018,.035,.063);
+  var cliff=mix(dark,vec3f(.078,.12,.16),clamp(.29+n.y*.42+erosion*.67,0.,1.));
+  cliff*=.93+.63*erosion+.13*dust;
+  var ice=vec3f(.32,.48,.67)*(.59+.26*erosion+.30*n.y);
+  var rgb=mix(cliff,ice,snow);
+  var warm=vec3f(1.,.73,.48);
+  rgb+=warm*lit*(.18+.68*snow)*smoothstep(2.,36.,height);
+  // Layer of cold sea fog with warm forward scattering into the rising sun.
+  var mist=exp(-max(0.,wp.y)*.082);
+  var trans=exp(-d*(.0017+.0009*mist));
+  var forward=max(0.,dot(sun,dir));
+  var fog=mix(vec3f(.19,.35,.5),vec3f(.51,.66,.80),smoothstep(120.,385.,d));
+  rgb*=mix(.48,1.,smoothstep(-1.,3.,height));
+  rgb*=.65+.42*dot(n,vec3f(.86,.18,.38))+.35*n.y;
+  rgb=mix(fog,rgb,trans);
+  rgb+=warm*(.38*pow(forward,32.)+1.52*pow(forward,240.))*(1.-trans);
+  return rgb;
+}
+
+// Haze over the baked terrain mesh.
+fn mountainColor(wp:vec3f,vColor:vec3f,light:vec3f,haze:vec3f,glow:vec3f)->vec3f {
+  var ray=wp-draw.eyeTime.xyz;
+  var s=max(dot(normalize(ray),light),0.);
+  var d=length(ray);
+  var mist=1.-exp(-.0043*d*(.48+.69*exp(-.045*max(0.,wp.y))));
+  var rgb=mix(vColor,haze*(.31+.27*pow(s,5.)),mist*mist);
+  rgb+=glow*(.45*pow(s,45.)+1.2*pow(s,290.))*mist;
+  return rgb;
+}
+
+fn outputRGB(x:vec3f)->vec3f {
+  let c=max(x,vec3f(0.));
+  return select(pow(c,vec3f(1./2.4))*1.055-.055,c*12.92,c<=vec3f(.0031308));
+}
+
+fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f)->vec3f {
+  let metal=draw.params.y;
+  let rough=max(.07,draw.params.x);
+  let h=normalize(sun+v);
+  let nl=max(0.,dot(n,sun));
+  let nh=max(0.,dot(n,h));
+  let gloss=2./(rough*rough);
+  let hemi=mix(draw.down.rgb,draw.up.rgb,.5+.5*n.y);
+  let f0=mix(vec3f(.04),base,metal);
+  let diffuse=base*(1.-metal)*(hemi+draw.key.rgb*nl);
+  let spec=f0*(hemi*.33+nl*draw.key.rgb*(gloss+2.)*.125*pow(nh,gloss));
+  return draw.emissionKind.rgb+(diffuse+spec)*.3183099;
+}
+
+@fragment fn fs(i:Vary)->@location(0) vec4f {
+  let face=cross(dpdy(i.wp),dpdx(i.wp));
+  let v=normalize(draw.eyeTime.xyz-i.wp);
+  let sun=draw.sunNear.xyz;
+  let n=normalize(select(face,i.n,dot(i.n,i.n)>1e-16));
+  let kind=u32(draw.emissionKind.w);
+  var rgb=i.tint.rgb;
+  var alpha=i.tint.w;
+  if(kind>0u && kind<=20u){
+    rgb=facade(kind,i.wp,i.local,n,rgb,i.uv,i.wall,i.panel,v,sun);
+  }else if(kind==21u){
+    rgb=mountainColor(i.wp,rgb,sun,draw.haze.rgb,draw.glow.rgb);
+  }else if(kind==22u){
+    rgb=fjordColor(i.wp,n,sun);
+  }else if(kind==23u){
+    rgb=skinColor(i.local,i.wp,n,i.wall,i.bodyY,sun);
+  }else if(kind==25u){
+    let x=abs(i.uv.x-.5); let y=i.uv.y;
+    let wave=sin(103.*y+cos(x*102.+y*13.)-draw.eyeTime.w*6.);
+    let d=(x-.09-.34*y)*34.+wave*.6;
+    alpha=(.64*exp(-d*d)+.3*exp(-x*x*40.)*smoothstep(.1,.3,y))*(1.-y)*(.84+.16*wave);
+    rgb=vec3f(.587,.748,.933);
+  }else if(kind==26u){
+    rgb=vec3f(.001,.002,.004);
+    alpha=.94*(1.-smoothstep(.045,.49,length(i.uv-.5)));
+  }else{
+    let texel=textureSample(albedo,albedoSampler,i.uv);
+    rgb*=texel.rgb;
+    alpha*=texel.w;
+    if(kind==0u){rgb=litMesh(rgb,n,v,sun);}
+  }
+  if(i.wp.y<draw.mask.z || alpha<draw.mask.w){discard;}
+  let night=draw.up.w>.5 && sun.y<0.;
+  if(night && kind==24u){rgb*=vec3f(.026,.03,.037);}
+  rgb=outputRGB(rgb);
+  if(draw.params.w>0.){
+    if(draw.up.w>.5){
+      // Aerial perspective must meet the actual sky colour in each
+      // direction. A single fog tint leaves a visible line at the map edge.
+      let air=outputRGB(textureSampleLevel(citySky,albedoSampler,-v,0.).rgb);
+      let d=length(i.wp-draw.eyeTime.xyz);
+      let far=smoothstep(135.,456.,d);
+      let mist=clamp(.048*(1.-exp(-.027*d))+.73*far+.31*smoothstep(319.,490.,d),0.,1.);
+      let haze=mix(vec3f(.651,.73,.802),air,far);
+      if(night){
+        let darkAir=.026*(1.-exp(-.018*d))+.97*smoothstep(170.,472.,d);
+        rgb=mix(rgb,air,darkAir);
+        if(draw.up.w>1.5){
+          // Windblown haze behind the near roof pair. Keep the distant
+          // windows visible, but pull them back from the flight corridor.
+          let bank=.38*smoothstep(10.,31.,d)+.27*smoothstep(28.,125.,d);
+          let mistTint=mix(vec3f(.16,.22,.343),air,.42);
+          rgb=mix(rgb,mistTint,bank*(1.-darkAir));
+        }
+      }else{
+        rgb=mix(rgb,haze,mist);
+      }
+    }else{
+      rgb=mix(rgb,outputRGB(draw.fogFar.rgb),smoothstep(draw.sunNear.w,draw.fogFar.w,1./i.pos.w));
+    }
+  }
+  return vec4f(rgb,alpha);
+}
+`
+
+function layout(sizes, location, stepMode = 'vertex') {
+  let stride = 0
+  const attributes = sizes.map((n, i) => {
+    const a = { shaderLocation: location + i, format: 'float32x' + n, offset: stride }
+    stride += 4 * n
+    return a
+  })
+  return { arrayStride: stride, stepMode, attributes }
+}
+const sizes = [3, 3, 4, 2, 4, 4, 4, 4]
+const buffers = [layout(sizes, 0), layout([4, 4, 4, 4, 4], 8, 'instance')]
+const identity = new Matrix4()
+const white = new Color(1, 1, 1)
+
+function kindOf(mesh, m) {
+  if (m.userData?.nightLit) return 27
+  if (m.isMeshBasicMaterial || m.isSpriteMaterial) return 24
+  if (!m.isShaderMaterial) return 0
+  const u = m.uniforms
+  return classifyFacade(mesh, m) || (u.pores ? 23 : u.grain ? 22 : u.haze ? 21 : u.time ? 25 : 26)
+}
+
+export function createMeshGPU(device, format, depthFormat) {
+  const module = device.createShaderModule({ label: 'Meridian • surface materials', code: source })
+  const pipelines = new Map()
+  const both = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT
+  const bindings = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: both, buffer: { type: 'uniform' } },
+      { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: 'cube' } },
+      { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+    ],
+  })
+  const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindings] })
+  function pipeline(m) {
+    const mode = m.blending === AdditiveBlending ? 'add' : m.transparent ? 'alpha' : 'solid'
+    const key = mode + m.depthWrite + m.depthTest
+    if (!pipelines.has(key)) {
+      const blend =
+        mode === 'solid'
+          ? undefined
+          : {
+              color: {
+                srcFactor: 'src-alpha',
+                dstFactor: mode === 'add' ? 'one' : 'one-minus-src-alpha',
+              },
+              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+            }
+      pipelines.set(
+        key,
+        device.createRenderPipeline({
+          label: 'Meridian • ' + key,
+          layout: pipelineLayout,
+          vertex: { module, entryPoint: 'vs', buffers },
+          fragment: { module, entryPoint: 'fs', targets: [{ format, blend }] },
+          primitive: { topology: 'triangle-list' },
+          depthStencil: {
+            format: depthFormat,
+            depthWriteEnabled: m.depthWrite,
+            depthCompare: m.depthTest ? 'less-equal' : 'always',
+          },
+        }),
+      )
+    }
+    return pipelines.get(key)
+  }
+
+  // Geometry disposal is important for streamed tiles. On removal, drop
+  // instance data, uniforms and bind groups as well as the shared vertex data.
+  const resources = new Map()
+  function cache(owner) {
+    let record = resources.get(owner)
+    if (!record) {
+      function release() {
+        owner.removeEventListener?.('dispose', release)
+        for (const entry of record.objects) entry.destroy()
+        resources.delete(owner)
+      }
+      record = { objects: new Set(), release, draws: new Map() }
+      resources.set(owner, record)
+      owner.addEventListener?.('dispose', release)
+    }
+    return record
+  }
+  function buffer(rec, usage, data) {
+    const result = device.createBuffer({ size: data.byteLength, usage: usage | GPUBufferUsage.COPY_DST })
+    rec.objects.add(result)
+    device.queue.writeBuffer(result, 0, data)
+    return result
+  }
+  const shared = cache(identity)
+  const neutral = device.createTexture({
+    size: [1, 1, 6],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING,
+  })
+  shared.objects.add(neutral)
+  const emptySky = neutral.createView({ dimension: 'cube' })
+  const noBones = buffer(shared, GPUBufferUsage.STORAGE, new Float32Array(identity.elements))
+  const noInstances = buffer(
+    shared,
+    GPUBufferUsage.VERTEX,
+    new Float32Array([...identity.elements, 1, 1, 1, 1]),
+  )
+  const wrap = ['clamp-to-edge', 'repeat'].map((addressModeU) =>
+    device.createSampler({
+      addressModeU,
+      addressModeV: addressModeU,
+      minFilter: 'linear',
+      magFilter: 'linear',
+      mipmapFilter: 'linear',
+    }),
+  )
+
+  function texture(map) {
+    const rec = cache(map || identity)
+    if (rec.view && rec.version === map?.version) return rec.view
+    const img = map?.image ?? { width: 1, height: 1, data: new Uint8Array([255, 255, 255, 255]) }
+    const { width, height } = img
+    let pixels = img.data
+    if (!pixels) {
+      let ctx = img.getContext?.('2d')
+      if (!ctx) {
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+      }
+      pixels = ctx.getImageData(0, 0, width, height).data
+    }
+    const red = pixels.length === width * height
+    // The random fields on snow and skin need low-pass filtering in the
+    // distance. Generate a small mip pyramid only for the static noise maps.
+    const levels =
+      (map?.isDataTexture || map?.userData?.aerial) && map.generateMipmaps
+        ? 1 + Math.floor(Math.log2(Math.min(width, height)))
+        : 1
+    if (!rec.texture) {
+      rec.texture = device.createTexture({
+        size: [width, height],
+        mipLevelCount: levels,
+        format: red ? 'r8unorm' : map?.colorSpace === SRGBColorSpace ? 'rgba8unorm-srgb' : 'rgba8unorm',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      })
+      rec.objects.add(rec.texture)
+      rec.view = rec.texture.createView()
+    }
+    const channels = red ? 1 : 4
+    let w = width,
+      h = height
+    for (let level = 0; level < levels; level++) {
+      device.queue.writeTexture(
+        { texture: rec.texture, mipLevel: level },
+        pixels,
+        { bytesPerRow: w * channels },
+        [w, h],
+      )
+      if (level + 1 === levels) break
+      const row = w * channels,
+        next = new Uint8Array((w >> 1) * (h >> 1) * channels)
+      let dst = 0
+      for (let y = 0; y + 1 < h; y += 2)
+        for (let x = 0; x + 1 < w; x += 2)
+          for (let c = 0; c < channels; c++) {
+            const i = y * row + x * channels + c
+            next[dst++] =
+              (pixels[i] + pixels[i + channels] + pixels[i + row] + pixels[i + channels + row] + 2) >> 2
+          }
+      pixels = next
+      w >>= 1
+      h >>= 1
+    }
+    rec.version = map?.version
+    return rec.view
+  }
+
+  function upload(rec, key, usage, data) {
+    let gpu = rec[key]
+    if (gpu && gpu.size === data.byteLength) device.queue.writeBuffer(gpu, 0, data)
+    else {
+      if (gpu) {
+        rec.objects.delete(gpu)
+        gpu.destroy()
+      }
+      rec[key] = buffer(rec, usage, data)
+    }
+    return rec[key]
+  }
+
+  // Interleave once at upload. Three's accessors support normalized and
+  // interleaved glTF input as well as plain Float32 BufferAttributes.
+  function geometry(g) {
+    const rec = cache(g)
+    const a = g.attributes
+    const fields = [
+      a.position,
+      a.normal,
+      a.color,
+      a.uv,
+      a.wall ?? a.paving ?? a.trait,
+      a.panel,
+      a.skinIndex,
+      a.skinWeight,
+    ]
+    const version = fields.map((f) => f?.data?.version ?? f?.version)
+    if (!rec.vertex || fields.some((f, i) => rec.fields[i] !== f || rec.version[i] !== version[i])) {
+      const stride = buffers[0].arrayStride / 4
+      const data = new Float32Array(a.position.count * stride)
+      let offset = 0
+      for (let j = 0; j < fields.length; j++) {
+        const f = fields[j]
+        if (f) {
+          const count = Math.min(f.itemSize, sizes[j])
+          for (let i = 0, k = offset; i < f.count; i++, k += stride) {
+            data[k] = f.getX(i)
+            if (count > 1) data[k + 1] = f.getY(i)
+            if (count > 2) data[k + 2] = f.getZ(i)
+            if (count > 3) data[k + 3] = f.getW(i)
+          }
+        }
+        offset += sizes[j]
+      }
+      for (let k = 6; k < data.length; k += stride) {
+        if (!a.color) data[k] = data[k + 1] = data[k + 2] = 1
+        if (a.color?.itemSize !== 4) data[k + 3] = 1
+      }
+      upload(rec, 'vertex', GPUBufferUsage.VERTEX, data)
+      rec.fields = fields
+      rec.version = version
+    }
+    if (g.index && (g.index !== rec.indices || rec.indexVersion !== g.index.version)) {
+      upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array))
+      rec.indices = g.index
+      rec.indexVersion = g.index.version
+    }
+    return rec
+  }
+
+  // A street batch spans the district, so testing its aggregate sphere
+  // alone submits every tree, bollard and blade of grass in close-ups.
+  // Keep a single draw and compact its visible prefix in the original order.
+  const localVP = new Matrix4(),
+    localFrustum = new Frustum(),
+    bound = new Sphere()
+  function instances(mesh, rec, view) {
+    if (!mesh.isInstancedMesh) return noInstances
+    const m = mesh.instanceMatrix,
+      c = mesh.instanceColor
+    const cull = view.economy === true && mesh.frustumCulled && mesh.count >= 128
+    if (cull) localVP.multiplyMatrices(view.vp, mesh.matrixWorld)
+    if (
+      rec.instance &&
+      rec.matrixVersion === m.version &&
+      rec.colorVersion === c?.version &&
+      rec.cull === cull &&
+      (!cull || (rec.sourceCount === mesh.count && rec.vp.equals(localVP)))
+    )
+      return rec.instance
+    if (cull) {
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+      localFrustum.setFromProjectionMatrix(localVP, WebGPUCoordinateSystem)
+      ;(rec.vp ??= new Matrix4()).copy(localVP)
+    }
+    if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
+    const data = rec.data
+    let offset = 0
+    const count = cull ? mesh.count : m.count
+    // Avoid unpacking thousands of static transforms on each camera move.
+    const rebuild = cull && (!rec.cull || rec.matrixVersion !== m.version || rec.sourceCount !== count)
+    if (rebuild && rec.bounds?.length !== m.count * 4) rec.bounds = new Float32Array(m.count * 4)
+    for (let i = 0; i < count; i++) {
+      if (cull) {
+        const k = i * 4
+        if (rebuild) {
+          mesh.getMatrixAt(i, mat)
+          bound.copy(mesh.geometry.boundingSphere).applyMatrix4(mat)
+          bound.center.toArray(rec.bounds, k)
+          rec.bounds[k + 3] = bound.radius
+        } else {
+          bound.center.fromArray(rec.bounds, k)
+          bound.radius = rec.bounds[k + 3]
+        }
+        if (!localFrustum.intersectsSphere(bound)) continue
+      }
+      for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
+      data[offset++] = c ? c.getX(i) : 1
+      data[offset++] = c ? c.getY(i) : 1
+      data[offset++] = c ? c.getZ(i) : 1
+      data[offset++] = 1
+    }
+    rec.cull = cull
+    rec.sourceCount = mesh.count
+    rec.visibleCount = offset / 20
+    rec.matrixVersion = m.version
+    rec.colorVersion = c?.version
+    // Avoid reallocating the vertex buffer when the camera moves.
+    if (!rec.instance || rec.instance.size !== data.byteLength)
+      return upload(rec, 'instance', GPUBufferUsage.VERTEX, data)
+    if (offset) device.queue.writeBuffer(rec.instance, 0, data, 0, offset)
+    return rec.instance
+  }
+
+  const mat = new Matrix4()
+  function boneBuffer(mesh, rec) {
+    if (!mesh.isSkinnedMesh) return noBones
+    const s = mesh.skeleton
+    s.update()
+    const data = (rec.boneData ??= new Float32Array(s.bones.length * 16))
+    for (let i = 0; i < data.length; i += 16)
+      mat
+        .fromArray(s.boneMatrices, i)
+        .premultiply(mesh.bindMatrixInverse)
+        .multiply(mesh.bindMatrix)
+        .toArray(data, i)
+    return upload(rec, 'bones', GPUBufferUsage.STORAGE, data)
+  }
+  const frustum = new Frustum()
+  const center = new Vector3(),
+    scale = new Vector3()
+  const sun = new Vector3(),
+    key = new Color(),
+    up = new Color(),
+    down = new Color(),
+    tmp = new Color()
+  const black = new Color(0)
+  const values = new Float32Array(80)
+  function draw(pass, view, phase) {
+    const { scene, preset = {}, vp, eye, camera, mirrored } = view
+    scene.updateMatrixWorld(true)
+    frustum.setFromProjectionMatrix(vp, WebGPUCoordinateSystem)
+    const queue = []
+    const water = view.world?.objects?.get('water')
+    const fog = scene.fog
+    let hemi = false,
+      direct = false
+    sun.fromArray(preset.sun ?? [1, 1, 1]).normalize()
+    key.set(0)
+    up.set(0)
+    down.set(0)
+    scene.traverseVisible((mesh) => {
+      if (mesh.isHemisphereLight || mesh.isAmbientLight) {
+        hemi = true
+        up.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
+        down.add(tmp.copy(mesh.groundColor ?? mesh.color).multiplyScalar(mesh.intensity))
+        return
+      }
+      if (mesh.isDirectionalLight) {
+        direct = true
+        sun.copy(mesh.position).sub(mesh.target.position).normalize()
+        key.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
+        return
+      }
+      if (
+        (!mesh.isMesh && !mesh.isSprite) ||
+        mesh === water ||
+        mesh.isReflector ||
+        mesh.splatCount != null ||
+        mesh.distanceLocal ||
+        mesh.toGraph ||
+        mesh.lucidState ||
+        mesh.program ||
+        mesh.lucidDocument ||
+        (mesh.material?.isShaderMaterial && !mesh.material.depthTest && !mesh.material.depthWrite)
+      )
+        return
+      const g = mesh.geometry
+      if (
+        !g?.attributes?.position?.count ||
+        mesh.count === 0 ||
+        (camera?.layers && !mesh.layers.test(camera.layers))
+      )
+        return
+      if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh))
+        return
+      const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
+      function enqueue(m, group) {
+        if (!m?.visible || (phase && (phase === 'transparent') !== m.transparent)) return
+        const range = g.drawRange
+        const first = Math.max(range.start, group?.start ?? 0)
+        const end = Math.min(
+          range.start + range.count,
+          group ? group.start + group.count : Infinity,
+          g.index?.count ?? g.attributes.position.count,
+        )
+        if (end > first) queue.push({ mesh, m, g, first, count: end - first, distance })
+      }
+      if (Array.isArray(mesh.material)) {
+        for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)
+      } else enqueue(mesh.material)
+    })
+    if (!hemi) {
+      up.set(0xc2dfff).multiplyScalar(preset.ambient ?? 1.5)
+      down.set(0x785e72).multiplyScalar(preset.ambient ?? 1.5)
+    }
+    if (!direct) key.set(0xffd5ab).multiplyScalar(preset.light ?? 3.1)
+    queue.sort(
+      (a, b) =>
+        Number(a.m.transparent) - Number(b.m.transparent) ||
+        a.mesh.renderOrder - b.mesh.renderOrder ||
+        (a.m.transparent ? b.distance - a.distance : a.m.id - b.m.id),
+    )
+    vp.toArray(values)
+    eye.toArray(values, 32)
+    sun.toArray(values, 36)
+    values[39] = fog?.near ?? preset.fog?.[1] ?? 1e6
+    ;(fog?.color ?? tmp.set(preset.fog?.[0] ?? 0)).toArray(values, 40)
+    values[43] = fog?.far ?? preset.fog?.[2] ?? 2e6
+    values[58] = mirrored ? Number(preset.surface) || 0 : -1e30
+    key.toArray(values, 60)
+    up.toArray(values, 64)
+    values[67] = preset.moonrise ? 2 : preset.river ? 1 : 0
+    down.toArray(values, 68)
+    let last
+    for (const { mesh, m, g, first, count } of queue) {
+      const rec = geometry(g)
+      // Instanced tiles share source geometry but retire their own batches.
+      const owner = mesh.isInstancedMesh ? cache(mesh) : rec
+      let obj = owner.draws.get(mesh)
+      if (!obj) {
+        obj = { objects: owner.objects, groups: new Map() }
+        owner.draws.set(mesh, obj)
+      }
+      const instancesGPU = instances(mesh, obj, view)
+      const n = mesh.isInstancedMesh ? (obj.cull ? obj.visibleCount : mesh.count) : 1
+      if (!n) continue
+      const bones = boneBuffer(mesh, obj)
+      const kind = kindOf(mesh, m),
+        u = m.uniforms
+      const customMap = facadeMap(mesh, m) ?? u?.pores?.value ?? u?.grain?.value
+      const map = customMap ?? m.map
+      const sampled = texture(map)
+      const stateKey = m.id * 2 + (mirrored ? 1 : 0)
+      let state = obj.groups.get(stateKey)
+
+      if (mesh.isSprite) {
+        center.setFromMatrixPosition(mesh.matrixWorld)
+        scale.setFromMatrixScale(mesh.matrixWorld)
+        mat.extractRotation(camera.matrixWorld).scale(scale).setPosition(center).toArray(values, 16)
+      } else mesh.matrixWorld.toArray(values, 16)
+      values[35] = u?.time?.value ?? view.time ?? 0
+      ;(m.color ?? white).toArray(values, 44)
+      values[47] = m.opacity
+      tmp
+        .copy(m.emissive ?? black)
+        .multiplyScalar(m.emissiveIntensity ?? 1)
+        .toArray(values, 48)
+      values[51] = kind
+      values[52] = m.roughness ?? 0.55
+      values[53] = m.metalness ?? 0
+      values[54] = mesh.isSkinnedMesh ? 1 : 0
+      values[55] = m.fog ? 1 : 0
+      values[56] = m.vertexColors ? 1 : 0
+      values[57] = !customMap && map?.flipY ? 1 : 0
+      values[59] = m.alphaTest || 0
+      if (kind === 21) {
+        u.haze.value.toArray(values, 72)
+        u.glow.value.toArray(values, 76)
+      }
+      const skyView = view.panorama ?? emptySky
+      const ground = texture(view.world?.aerial)
+      if (
+        !state ||
+        state.sampled !== sampled ||
+        state.bones !== bones ||
+        state.skyView !== skyView ||
+        state.ground !== ground
+      ) {
+        const uniform = state?.uniform ?? buffer(owner, GPUBufferUsage.UNIFORM, values)
+        if (state) device.queue.writeBuffer(uniform, 0, values)
+        const sampler = wrap[map?.wrapS === RepeatWrapping ? 1 : 0]
+        const group = device.createBindGroup({
+          layout: bindings,
+          entries: [
+            { binding: 0, resource: { buffer: uniform } },
+            { binding: 1, resource: { buffer: bones } },
+            { binding: 2, resource: sampled },
+            { binding: 3, resource: sampler },
+            { binding: 4, resource: skyView },
+            { binding: 5, resource: ground },
+          ],
+        })
+        state = { sampled, bones, group, uniform, skyView, ground }
+        obj.groups.set(stateKey, state)
+      } else device.queue.writeBuffer(state.uniform, 0, values)
+      const p = pipeline(m)
+      if (last !== p) pass.setPipeline(p)
+      last = p
+      pass.setBindGroup(0, state.group)
+      pass.setVertexBuffer(0, rec.vertex)
+      pass.setVertexBuffer(1, instancesGPU)
+      if (g.index) {
+        pass.setIndexBuffer(rec.index, 'uint32')
+        pass.drawIndexed(count, n, first)
+      } else pass.draw(count, n, first)
+    }
+  }
+  function dispose() {
+    for (const rec of resources.values()) rec.release()
+    pipelines.clear()
+  }
+  return { draw, dispose }
+}

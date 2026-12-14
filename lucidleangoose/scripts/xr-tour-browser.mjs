@@ -1,0 +1,385 @@
+// Run after npm run build. Set SITE_ROOT to check the packaged Site, BUFFER=1
+// for mapped transfers, or ALL_WORLDS=1 for a longer tour. Simulate the headset
+// and Touch input only. Both the renderer and two-eye compositor run in Chromium.
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+
+const root = resolve(process.env.SITE_ROOT || fileURLToPath(new URL('../dist', import.meta.url)))
+assert.ok(existsSync(resolve(root, 'index.html')), 'Build dist before testing the VR tour')
+const origin = 'https://lg.test'
+const buffered = process.env.BUFFER === '1'
+
+function headset() {
+  const size = 224
+  const space = new EventTarget()
+  const hand = (handedness) => ({
+    handedness,
+    targetRayMode: 'tracked-pointer',
+    profiles: ['oculus-touch-v3'],
+    targetRaySpace: {},
+    gripSpace: {},
+    gamepad: {
+      buttons: Array.from({ length: 6 }, () => ({ pressed: false, value: 0 })),
+      axes: [0, 0, 0, 0],
+      mapping: 'xr-standard',
+      connected: true,
+    },
+  })
+  const left = hand('left'),
+    right = hand('right')
+  let tick,
+    gl,
+    current,
+    tabFrame,
+    blocked = false,
+    clock = 1000,
+    sessions = 0,
+    exits = 0,
+    renders = 0
+  const session = Object.assign(new EventTarget(), {
+    inputSources: [left, right],
+    visibilityState: 'visible',
+    renderState: {},
+    frameRate: 72,
+    requestReferenceSpace: async () => space,
+    updateRenderState(state) {
+      Object.assign(this.renderState, state)
+    },
+    requestAnimationFrame(cb) {
+      if (tick) throw Error('Two XR frame loops active')
+      tick = cb
+    },
+    async end() {
+      exits++
+      tick = null
+      this.dispatchEvent(new Event('end'))
+    },
+  })
+  Object.defineProperty(navigator, 'xr', {
+    value: {
+      isSessionSupported: async (mode) => mode === 'immersive-vr',
+      async requestSession(mode) {
+        if (mode !== 'immersive-vr' || ++sessions !== 1) throw Error('Unexpected XR session request')
+        return session
+      },
+    },
+  })
+  // SwiftShader has no physical headset adapter. Only skip makeXRCompatible.
+  const getContext = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (kind, options) {
+    if (!kind.startsWith('webgl') || !options?.xrCompatible) return getContext.call(this, kind, options)
+    const context = getContext.call(this, kind, { ...options, xrCompatible: false })
+    context.makeXRCompatible = async () => {}
+    return context
+  }
+  window.XRWebGLLayer = class {
+    constructor(s, context) {
+      if (s !== session) throw Error('Unexpected session')
+      gl = context
+      this.framebuffer = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer)
+      const color = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, color)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2 * size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0)
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+        throw Error('Incomplete headset framebuffer')
+    }
+    getViewport(view) {
+      return { x: view.eye === 'left' ? 0 : size, y: 0, width: size, height: size }
+    }
+  }
+  Object.defineProperty(window, 'player', {
+    get: () => current,
+    set(p) {
+      current = p
+      tabFrame = p.frame.bind(p)
+      p.frame = () => {}
+    },
+  })
+  function prepare() {
+    const stage = player.stage
+    const render = stage.render
+    stage.render = function (...args) {
+      if (args[3]) renders++
+      return render.apply(this, args)
+    }
+    // Inject GPU stalls without sleeping or mocking the presentation shader.
+    for (const key of ['busy', 'pending']) {
+      const get = Object.getOwnPropertyDescriptor(stage, key)?.get
+      if (get)
+        Object.defineProperty(stage, key, {
+          get: () => (blocked ? (key === 'busy' ? true : 2) : get.call(stage)),
+        })
+    }
+    tabFrame(performance.now())
+  }
+  function readEye(i) {
+    // Sample the middle of the world away from the transient controls strip.
+    const bytes = new Uint8Array(size * 20 * 4)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, session.renderState.baseLayer.framebuffer)
+    gl.readPixels(i * size, size / 2 - 10, size, 20, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
+    const pixels = new Uint32Array(bytes.buffer)
+    const row = pixels.subarray(10 * size, 11 * size)
+    return {
+      colors: new Set(pixels).size,
+      hash: pixels.reduce((a, b) => Math.imul(a ^ b, 16777619), 2166136261),
+      edge: row.findIndex((c) => c !== row[0]),
+    }
+  }
+  const pose = (x, y, z, a = 0) => ({
+    position: { x, y, z },
+    orientation: { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) },
+  })
+  function frame({
+    x = false,
+    y = false,
+    a = false,
+    stick = 0,
+    lean = 0,
+    yaw = 0,
+    stall = false,
+    probe = false,
+  }) {
+    for (const [button, pressed] of [
+      [left.gamepad.buttons[4], x],
+      [left.gamepad.buttons[5], y],
+      [right.gamepad.buttons[4], a],
+    ])
+      Object.assign(button, { pressed, value: Number(pressed) })
+    left.gamepad.axes[2] = stick
+    const { depthNear: n = 0.04, depthFar: f = 1300 } = session.renderState
+    const views = [-1, 1].map((sign) => ({
+      eye: sign < 0 ? 'left' : 'right',
+      transform: pose(lean + 0.032 * sign, 1.6, 0, yaw),
+      projectionMatrix: new Float32Array([
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        sign * 0.014,
+        0,
+        (f + n) / (n - f),
+        -1,
+        0,
+        0,
+        (2 * f * n) / (n - f),
+        0,
+      ]),
+    }))
+    const next = tick
+    tick = null
+    blocked = stall
+    try {
+      next((clock += 1000 / 72), {
+        session,
+        getViewerPose: () => ({ transform: pose(lean, 1.6, 0, yaw), views }),
+        getPose: (s) => ({
+          transform: pose(s === left.gripSpace || s === left.targetRaySpace ? -0.2 : 0.2, 1.33, -0.3),
+        }),
+      })
+    } finally {
+      blocked = false
+    }
+    if (!player.immersive || exits || !tick)
+      throw Error(
+        'Lost the active session at ' +
+          location.hash +
+          ': ' +
+          document.querySelector('#error').textContent,
+      )
+    const { screenMode, menu, stats } = player.xr
+    const eyes = probe ? [readEye(0), readEye(1)] : null
+    const error = gl.getError()
+    if (error !== gl.NO_ERROR) throw Error('XR GL error ' + error)
+    return {
+      screenMode,
+      open: menu.open,
+      selected: menu.selected,
+      current: menu.current,
+      renders: renders + (window.lucidGoose?.titan?.frames ?? 0),
+      eyes,
+      width: stats.width,
+      height: stats.height,
+      buffered: stats.buffered,
+    }
+  }
+  let previousWorld
+  window.tour = {
+    beforeVisit() {
+      previousWorld = player.world
+    },
+    changed: () => previousWorld !== player.world,
+    prepare,
+    frame,
+    ready: () => !!tick && !!player.immersive,
+    async exit() {
+      await session.end()
+      tabFrame(performance.now())
+      return { sessions, exits, closed: !player.immersive && !tick }
+    },
+  }
+}
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+  args: [
+    '--enable-unsafe-webgpu',
+    '--enable-unsafe-swiftshader',
+    '--use-angle=swiftshader',
+    '--use-vulkan=swiftshader',
+    '--enable-features=Vulkan',
+  ],
+})
+try {
+  const page = await browser.newPage({
+    viewport: { width: 860, height: 616 },
+    hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Quest 3) OculusBrowser/158.0',
+  })
+  const errors = []
+  page.setDefaultTimeout(120000)
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 500)))
+  page.on('console', (m) => {
+    if (m.type() === 'error' && errors.length < 5) errors.push(m.text().slice(0, 500))
+  })
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    const file = resolve(root, decodeURIComponent(url.pathname.slice(1)) || 'index.html')
+    if (url.origin !== origin || !file.startsWith(root + sep) || !existsSync(file)) return route.abort()
+    return route.fulfill({ path: file })
+  })
+  await page.addInitScript(headset)
+  async function idle() {
+    await page.waitForFunction(() => !player.stage.busy)
+    assert.deepEqual(errors, [])
+    assert.ok(await page.isHidden('#error'), await page.textContent('#error'))
+  }
+  async function frame(input = {}) {
+    const state = await page.evaluate((opts) => tour.frame(opts), input)
+    await idle()
+    return state
+  }
+  const held = (input = {}) => frame({ ...input, stall: true, probe: true })
+  async function checkView(screen, label) {
+    const { renders } = await held()
+    const count = screen ? 1 : 2
+    let state
+    for (let i = 0; i < 24; i++) {
+      state = await frame()
+      if (state.renders > renders) break
+    }
+    assert.equal(state.renders - renders, count, 'Expected one scene submission per source view')
+    assert.equal(state.screenMode, screen)
+    for (let i = 0; i < 24; i++) {
+      state = await held()
+      if (state.eyes.every((eye) => eye.colors > 64)) break
+      await page.waitForTimeout(10)
+    }
+    const [left, right] = state.eyes
+    assert.ok(left.colors > 64 && right.colors > 64, label + ' has a blank eye')
+    assert.notEqual(left.hash, right.hash, 'Identical left/right images')
+    if (buffered) assert.equal(state.buffered, true)
+    if (screen) {
+      assert.ok(state.width >= 960 && state.height >= 540, 'Virtual screen fell to emergency resolution')
+      assert.ok(left.edge > 10 && right.edge > 10, 'Missing virtual screen border')
+    }
+    const moved = await held(screen ? { lean: 0.24 } : { yaw: 0.105 })
+    assert.equal(moved.renders, state.renders, 'Submitted another scene while the GPU was busy')
+    for (const [i, eye] of moved.eyes.entries()) {
+      assert.notEqual(eye.hash, state.eyes[i].hash, 'Head movement froze during a GPU stall')
+      if (screen) assert.ok(eye.edge < state.eyes[i].edge - 4, 'Panel did not remain world-locked')
+    }
+    console.log(label, screen ? 'screen' : 'stereo', state.width + '×' + state.height, 'reprojected')
+  }
+  async function select(id, distance) {
+    const start = await held({ x: true })
+    assert.ok(start.open)
+    assert.equal(start.selected, start.current)
+    await held()
+    for (let n = 0; n < Math.abs(distance); n++) {
+      const next = await held({ stick: Math.sign(distance) })
+      assert.equal(next.selected, start.current + Math.sign(distance) * (n + 1))
+      await held()
+    }
+    await page.evaluate(() => tour.beforeVisit())
+    await held({ a: true })
+    await page.waitForFunction(
+      (id) =>
+        (window.ready && tour.changed() && location.hash.split('?')[0] === '#' + id) ||
+        !document.querySelector('#error').hidden,
+      id,
+    )
+    await idle()
+    const arrived = await held()
+    assert.equal(arrived.open, false)
+    assert.equal(arrived.current, start.current + distance)
+    assert.equal(arrived.selected, arrived.current)
+    if (id === 'expedition') {
+      await page.waitForFunction(() => lucidGoose.titan.status === 'running')
+      assert.equal(await page.evaluate(() => lucidGoose.titan.renderer), 'compact')
+    }
+    await checkView(true, id)
+  }
+  await page.goto(origin + '/?offscreen' + (buffered ? '&xr=buffer' : '') + '#dragon')
+  await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+  await page.evaluate(() => tour.prepare())
+  await idle()
+  assert.equal(await page.evaluate(() => player.stage.fieldMode), 'portable')
+  await page.tap('#world-xr')
+  await page.waitForFunction(() => tour.ready() || !document.querySelector('#error').hidden)
+  await idle()
+  await checkView(true, 'dragon')
+  await select('donkey', 1)
+  assert.equal((await held({ y: true })).screenMode, false)
+  await checkView(false, 'donkey')
+  assert.equal((await held({ y: true })).screenMode, true)
+  await checkView(true, 'donkey')
+  if (process.env.ALL_WORLDS === '1') {
+    for (const id of ['frontier', 'splats', 'sparring', 'drift', 'rookstorm']) await select(id, 1)
+  } else await select('rookstorm', 5)
+  assert.equal(await page.evaluate(() => player.world.rooks.duel.castSerial), 0, 'Menu cast a spell')
+  if (process.env.TITAN === '1') {
+    await select('expedition', 1)
+    const current = await page.evaluate(() => lucidGoose.titan.call('get_view').place)
+    await held({ a: true })
+    await held()
+    assert.notEqual(await page.evaluate(() => lucidGoose.titan.call('get_view').place), current)
+    await select('dragon', -7)
+  } else if (process.env.ALL_WORLDS === '1') {
+    if (process.env.EXTRAS === '1') {
+      for (const id of [
+        'expedition',
+        'london',
+        'patrol',
+        'fox',
+        'gull',
+        'crumble',
+        'crumble',
+        'rookstorm',
+        'lucid/ablation/whale-parametric-v3',
+      ])
+        await select(id, 1)
+      await select('titan', -19)
+    } else await select('titan', -10)
+    for (const id of ['london', 'arctic', 'rig', 'dragon']) await select(id, 1)
+  } else await select('dragon', -6)
+  await held({ x: true })
+  await held()
+  assert.equal((await held({ x: true })).open, false)
+  assert.deepEqual(await page.evaluate(() => tour.exit()), { sessions: 1, exits: 1, closed: true })
+  await idle()
+  assert.ok(await page.isVisible('#world-xr'))
+  console.log(
+    'One session, in-headset scene selection, mode switch, recovery under GPU stalls and exit passed',
+  )
+} finally {
+  await browser.close()
+}

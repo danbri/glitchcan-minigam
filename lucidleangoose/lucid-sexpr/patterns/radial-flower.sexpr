@@ -1,0 +1,11 @@
+(scene "Radial Flower"
+  :subtitle "12 petals from one sphere (O(1) cost!)"
+  :version "1.1"
+  (params
+    (petalCount :value 12 :type scalar :min 4 :max 24 :desc "Number of petals")
+    (petalRadius :value 0.25 :type scalar :min 0.1 :max 0.5 :desc "Petal size")
+    (petalColor :value [1 0.4 0.6] :type color3 :desc "Petal color"))
+  (root
+    (union
+      (sphere :r 0.4 :color [1 0.8 0.2])
+      (radial :count $petalCount :axis "y" (sphere :r $petalRadius :color $petalColor :translate [0.7 0 0])))))

@@ -1,0 +1,17 @@
+Botanical Garden Kiel, Victoria House
+Simon Bethke, https://superspl.at/scene/6f697c4d
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+The fern, vine, hedge, canopy and pond details were cropped and decimated
+by Magpie DBDB, then converted to .splat by Lucid Goose. The studio places,
+rotates, tints and recombines these stamps.
+
+Synthetic faces
+The Gaussian portraits use aigc3d LAM, Apache 2.0.
+https://github.com/aigc3d/LAM_WebRender
+Magpie generated them from synthetic StyleGAN2 faces in the dataset at
+https://huggingface.co/datasets/javi22/this-person-does-not-exist-10k
+The source collection describes its compilation as MIT licensed.
+The studio animates and stylizes the original Gaussian portraits.
+
+Ported from the Magpie splatweb experiments
+https://github.com/danbri/glitchcan-minigam/tree/354757ca575aaa60f0d3990f6c7de77b1c7f7d1f/magpie/splatweb

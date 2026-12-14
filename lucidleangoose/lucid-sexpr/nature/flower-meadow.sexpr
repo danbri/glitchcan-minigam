@@ -1,0 +1,60 @@
+(scene "Flower Meadow"
+  :subtitle "Poppies and sunflowers with per-instance variation"
+  :version "1.2"
+  :quality "high"
+  :notes "Demonstrates exposeId + select node for proper SDF type selection without raymarching artifacts"
+  (params
+    (flowerSpacing :value 0.5 :type scalar :min 0.3 :max 1 :desc "Distance between flowers")
+    (poppyColor :value [0.9 0.1 0.1] :type color3 :desc "Poppy petal color")
+    (sunflowerColor :value [1 0.85 0.1] :type color3 :desc "Sunflower petal color"))
+  (defs
+    (poppy
+      (union
+        :notes "Red poppy - thin stem, cup-shaped petals, dark center"
+        (capsule :notes "Stem - thicker for robust raymarching" :h 0.25 :r 0.012 :color [0.2 0.5 0.15])
+        (sphere
+          :notes "Flower head - flattened sphere for cup shape"
+          :r 0.07
+          :color $poppyColor
+          :translate [0 0.28 0]
+          :scale [1 0.4 1])
+        (sphere :notes "Dark center" :r 0.025 :color [0.1 0.1 0.1] :translate [0 0.3 0])))
+    (sunflower
+      (union
+        :notes "Sunflower - thicker stem, large yellow head, brown center"
+        (capsule :notes "Thick stem - robust for raymarching" :h 0.35 :r 0.018 :color [0.25 0.45 0.1])
+        (sphere
+          :notes "Yellow petals - flattened"
+          :r 0.12
+          :color $sunflowerColor
+          :translate [0 0.4 0]
+          :scale [1 0.3 1])
+        (sphere :notes "Brown seed center" :r 0.06 :color [0.4 0.25 0.1] :translate [0 0.42 0]))))
+  (root
+    (union
+      (repeat
+        :notes "Flower field with mixed types using proper select node"
+        :period [$flowerSpacing 0 $flowerSpacing]
+        :exposeId "flowerId"
+        :translate [0 -0.5 0]
+        (select
+          :notes "Select poppy (hash<0.6) or sunflower (hash>=0.6) - no translation hacks!"
+          :cond (step 0.6 (hash $flowerId))
+          (ref
+            "poppy"
+            :notes "Poppies when hash < 0.6 (60% of field) - large jitter breaks grid pattern"
+            :translate [(mul (sub (hash (add $flowerId 50)) 0.5) 0.22) 0 (mul (sub (hash (add $flowerId 150)) 0.5) 0.22)]
+            :rotate [
+              (mul (sub (hash (add $flowerId 200)) 0.5) 25)
+              (mul (hash (add $flowerId 300)) 360)
+              (mul (sub (hash (add $flowerId 250)) 0.5) 25)]
+            :scale [(add 0.7 (mul (hash (add $flowerId 600)) 0.5))])
+          (ref
+            "sunflower"
+            :notes "Sunflowers when hash >= 0.6 (40% of field) - large jitter breaks grid pattern"
+            :translate [(mul (sub (hash (add $flowerId 70)) 0.5) 0.2) 0 (mul (sub (hash (add $flowerId 170)) 0.5) 0.2)]
+            :rotate [
+              (mul (sub (hash (add $flowerId 400)) 0.5) 18)
+              (mul (hash (add $flowerId 500)) 360)
+              (mul (sub (hash (add $flowerId 450)) 0.5) 18)]
+            :scale [(add 0.75 (mul (hash (add $flowerId 700)) 0.4))]))))))

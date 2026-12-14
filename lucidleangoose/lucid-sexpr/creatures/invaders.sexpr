@@ -1,0 +1,65 @@
+(scene "Distance Field Invaders"
+  :subtitle "Parametric space invaders with animation controls"
+  :version "2.0"
+  (params
+    (moveSpeed :value 1 :type scalar :min 0.2 :max 3 :desc "Animation speed multiplier")
+    (moveAmplitude :value 0.3 :type scalar :min 0.05 :max 0.8 :desc "Side-to-side movement range")
+    (invaderScale :value 1 :type scalar :min 0.5 :max 2 :desc "Overall invader size")
+    (topRowColor :value [0 1 0.5] :type color3 :desc "Top row invader color")
+    (bottomRowColor :value [1 0.3 0.8] :type color3 :desc "Bottom row invader color"))
+  (defs
+    (invader
+      (subtract
+        (union
+          (box :size [0.35 0.25 0.1])
+          (box :size [0.1 0.1 0.1] :translate [0.25 0.35 0])
+          (box :size [0.1 0.1 0.1] :translate [-0.25 0.35 0])
+          (box :size [0.05 0.15 0.1] :translate [0.4 0.05 0])
+          (box :size [0.05 0.15 0.1] :translate [-0.4 0.05 0])
+          (box :size [0.1 0.1 0.1] :translate [0.35 -0.35 0])
+          (box :size [0.1 0.1 0.1] :translate [-0.35 -0.35 0]))
+        (union
+          (box :size [0.08 0.08 0.2] :translate [0.15 0.1 0.05])
+          (box :size [0.08 0.08 0.2] :translate [-0.15 0.1 0.05])
+          (box :size [0.12 0.08 0.2] :translate [0 -0.25 0.05])))))
+  (root
+    (union
+      (material
+        :comment "Top row - left"
+        :color $topRowColor
+        (transform
+          :translate [(add -1.5 (mul (sin (mul $time $moveSpeed)) $moveAmplitude)) 0.6 0]
+          :scale $invaderScale
+          (ref "invader")))
+      (material
+        :comment "Top row - center"
+        :color $topRowColor
+        (transform
+          :translate [0 (add 0.6 (mul (sin (add (mul $time $moveSpeed) 1)) (mul $moveAmplitude 0.7))) 0]
+          :scale $invaderScale
+          (ref "invader")))
+      (material
+        :comment "Top row - right"
+        :color $topRowColor
+        (transform
+          :translate [(add 1.5 (mul (sin (mul $time $moveSpeed)) $moveAmplitude)) 0.6 0]
+          :scale $invaderScale
+          (ref "invader")))
+      (material
+        :comment "Bottom row - left"
+        :color $bottomRowColor
+        (transform :translate [-1.5 -0.6 0] :scale $invaderScale (ref "invader")))
+      (material
+        :comment "Bottom row - center"
+        :color $bottomRowColor
+        (transform
+          :translate [(mul (sin (mul $time $moveSpeed)) $moveAmplitude) -0.6 0]
+          :scale $invaderScale
+          (ref "invader")))
+      (material
+        :comment "Bottom row - right"
+        :color $bottomRowColor
+        (transform
+          :translate [1.5 (add -0.6 (mul (sin (add (mul $time $moveSpeed) 3)) (mul $moveAmplitude 0.7))) 0]
+          :scale $invaderScale
+          (ref "invader"))))))

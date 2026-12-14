@@ -1,0 +1,124 @@
+import { createRookGPU } from './gpu-rooks.js'
+import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
+import { createMeshGPU } from './gpu-mesh.js'
+import { createDriftGPU } from './gpu-drift.js'
+import { createOceanGPU } from './gpu-ocean.js'
+import { createLucidGPU } from './gpu-lucid.js'
+import { createSplatsGPU } from './gpu-splats.js'
+
+// A world owns its GPU resources. Cameras for planar reflections have their
+// own uniform buffers so the two passes can share one submission.
+export function createWorldGPU({ device, format, software }, depthFormat) {
+  const make = (f) => f(device, format, depthFormat)
+  let rooks, drift, ocean, meshes, fields, clouds, reflection, depth
+  const reflected = new PerspectiveCamera(),
+    target = new Vector3(),
+    reflectionVP = new Matrix4()
+  let lastVP = '',
+    revision = -1,
+    age = 0
+  function prepare(encoder, view) {
+    const { preset, world, camera, vp, width, height } = view
+    world.rooks?.prepare(camera, view.economy, height)
+    view.scene.updateMatrixWorld(true)
+    view.reflection = view.reflectionVP = null
+    view.drawWater = false
+    if (!preset || preset.customSky) return
+    if (world.rooks) (rooks ??= make(createRookGPU)).prepare(encoder, view)
+    ocean ??= make(createOceanGPU)
+    meshes ??= make(createMeshGPU)
+    view.drawWater = preset.water !== false && !!world.objects.get('water')?.visible
+    // In economy mode sample the sky cube in the moving water instead of
+    // submitting the entire district again for a planar reflection.
+    if (view.economy === true) {
+      reflection?.destroy()
+      depth?.destroy()
+      reflection = depth = null
+      return
+    }
+    if (!view.drawWater || preset.skyReflection) return
+    const limit = software ? 240 : (preset.resolution ?? 640)
+    const factor = Math.min(0.75, limit / Math.max(width, height))
+    const w = Math.max(1, Math.round(width * factor)),
+      h = Math.max(1, Math.round(height * factor))
+    if (!reflection || reflection.width !== w || reflection.height !== h) {
+      reflection?.destroy()
+      depth?.destroy()
+      reflection = device.createTexture({
+        size: [w, h],
+        format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      })
+      depth = device.createTexture({
+        size: [w, h],
+        format: depthFormat,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      })
+      lastVP = ''
+    }
+    view.reflection = reflection
+    view.reflectionVP = reflectionVP
+    const stamp = vp.elements.join(',')
+    const interval = software ? 5 : preset.id === 'arctic' ? 1 : 3
+    if (lastVP === stamp && revision === world.revision && ++age < interval) return
+    lastVP = stamp
+    revision = world.revision
+    age = 0
+    reflected.copy(camera)
+    camera.getWorldDirection(target).add(camera.position)
+    target.y = 2 * preset.surface - target.y
+    reflected.position.y = 2 * preset.surface - camera.position.y
+    reflected.up.set(0, -1, 0)
+    reflected.lookAt(target)
+    reflected.updateMatrixWorld()
+    reflectionVP.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse)
+    const mirror = {
+      ...view,
+      width: w,
+      height: h,
+      vp: reflectionVP,
+      camera: reflected,
+      eye: reflected.position,
+      mirrored: true,
+    }
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [{ view: reflection.createView(), loadOp: 'clear', storeOp: 'store' }],
+      depthStencilAttachment: {
+        view: depth.createView(),
+        depthLoadOp: 'clear',
+        depthClearValue: 1,
+        depthStoreOp: 'discard',
+      },
+    })
+    ocean.sky(pass, mirror)
+    if (world.drift) (drift ??= make(createDriftGPU)).draw(pass, mirror)
+    meshes.draw(pass, mirror)
+    pass.end()
+  }
+  function draw(pass, view) {
+    const { world, preset } = view
+    if (preset && !preset.customSky) ocean.sky(pass, view)
+    if (world.drift) (drift ??= make(createDriftGPU)).draw(pass, view)
+    if (!world.studio && view.environment !== 'studio') {
+      meshes ??= make(createMeshGPU)
+      meshes.draw(pass, view, 'opaque')
+    }
+    rooks?.draw(pass)
+    fields ??= make(createLucidGPU)
+    fields.draw(pass, world, view)
+  }
+  function finish(pass, view) {
+    if (view.drawWater) ocean.water(pass, view)
+    meshes?.draw(pass, view, 'transparent')
+    if (view.environment !== 'studio') {
+      clouds ??= make(createSplatsGPU)
+      clouds.draw(pass, view)
+    }
+  }
+  function dispose() {
+    for (const resource of [meshes, fields, ocean, clouds, drift, rooks]) resource?.dispose()
+    depth?.destroy()
+    reflection?.destroy()
+  }
+  return { prepare, draw, finish, dispose }
+}

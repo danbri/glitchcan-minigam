@@ -1,0 +1,14 @@
+(scene "Material & Emission"
+  :subtitle "Color override and glow effects"
+  :version "1.1"
+  :notes "MATERIAL node wraps a child and overrides its appearance. Params: 'color':[r,g,b] overrides color, 'emit':0-1 adds glow effect (higher = brighter). Material > transform > shape is the typical pattern for reusable templates."
+  (params
+    (sphereRadius :value 0.4 :type scalar :min 0.2 :max 0.6 :desc "Sphere size")
+    (glowIntensity :value 0.8 :type scalar :min 0 :max 1 :desc "Emission glow")
+    (glowColor :value [0.2 0.5 1] :type color3 :desc "Glowing sphere color"))
+  (root
+    (union
+      (material :color [1 0.2 0.2] (sphere :r 0.4 :translate [-1.2 0.5 0]))
+      (material :color [0.2 1 0.2] :emit 0.3 (sphere :r 0.4 :translate [0 0.5 0]))
+      (material :color $glowColor :emit $glowIntensity (sphere :r $sphereRadius :translate [1.2 0.5 0]))
+      (material :color [1 1 1] :emit 1 (sphere :r 0.25 :translate [0 -0.3 0])))))

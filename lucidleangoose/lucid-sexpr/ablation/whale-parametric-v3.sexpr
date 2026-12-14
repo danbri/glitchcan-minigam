@@ -1,0 +1,467 @@
+(scene "Parametric Humpback Whale"
+  :subtitle "v3.2 - Parliament-verified parametric flippers"
+  :version "3.2"
+  (camera :distance 42 :phi 0.35 :theta 0.3 :target [0 0 0])
+  :notes "Expert-guided parametric design with semantic knobs, spatial decoupling, and comprehensive documentation. Each parameter has clear biological meaning and predictable monotonic effects."
+  (params
+    (_comment_body "=== BODY PARAMETERS ===")
+    (bodyLength
+      :value 12
+      :type scalar
+      :min 8
+      :max 16
+      :desc "Total body length from rostrum to tail notch"
+      :units "meters (relative)"
+      :affects ["all proportions"])
+    (girthAtBlowhole
+      :value 1.8
+      :type scalar
+      :min 1
+      :max 3
+      :desc "Maximum body width at the widest point (shoulder area)"
+      :units "meters (relative)"
+      :affects ["body" "flippers" "ventral"]
+      :constraint "bodyLength/girthAtBlowhole should be 6.5-8.0 for humpback")
+    (bodyAspectRatio
+      :value 0.86
+      :type scalar
+      :min 0.75
+      :max 0.95
+      :desc "Height-to-width ratio (0.86 = slightly compressed vertically)"
+      :affects ["body cross-section"])
+    (peduncleTaper
+      :value 0.36
+      :type scalar
+      :min 0.25
+      :max 0.5
+      :desc "How much the tail narrows (as fraction of max girth). Lower = more dramatic taper"
+      :units "ratio"
+      :affects ["tail peduncle"]
+      :constraint "0.25-0.40 for realistic cetacean taper")
+    (_comment_head "=== HEAD PARAMETERS ===")
+    (headWidth
+      :value 0.92
+      :type scalar
+      :min 0.75
+      :max 1.05
+      :desc "Head width as fraction of max girth. Humpbacks have robust heads"
+      :units "ratio"
+      :affects ["head shape"])
+    (tubercleCount
+      :value 12
+      :type scalar
+      :min 8
+      :max 20
+      :desc "Number of prominent head tubercles (bumps with hair follicles)"
+      :units "count"
+      :affects ["head texture"]
+      :constraint "Humpbacks typically have 10-15 visible tubercles")
+    (tubercleSize
+      :value 0.35
+      :type scalar
+      :min 0.2
+      :max 0.5
+      :desc "Tubercle prominence. Higher = more visible bumps"
+      :units "displacement amount"
+      :affects ["head surface detail"]
+      :constraint "0.30-0.45 for clear humpback identification")
+    (_comment_flippers "=== FLIPPER PARAMETERS ===")
+    (flipperSpan
+      :value 0.31
+      :type scalar
+      :min 0.2
+      :max 0.4
+      :desc "Flipper length as ratio of body length. THE defining humpback feature"
+      :units "ratio"
+      :affects ["pectoral flipper length"]
+      :constraint "MUST be 0.30-0.33 for humpback identification")
+    (flipperWidth
+      :value 0.28
+      :type scalar
+      :min 0.2
+      :max 0.35
+      :desc "Flipper width as ratio of flipper length. Humpbacks have paddle-shaped flippers"
+      :units "ratio"
+      :affects ["flipper breadth"])
+    (flipperSweepAngle
+      :value 32
+      :type scalar
+      :min 20
+      :max 45
+      :desc "How much flippers curve back from body (degrees). Higher = more swept back"
+      :units "degrees"
+      :affects ["flipper pose"])
+    (flipperThickness
+      :value 0.15
+      :type scalar
+      :min 0.1
+      :max 0.25
+      :desc "Flipper vertical thickness as ratio of width. Lower = flatter paddle"
+      :units "ratio"
+      :affects ["flipper cross-section"])
+    (_comment_dorsal "=== DORSAL FIN PARAMETERS ===")
+    (dorsalProminence
+      :value 0.5
+      :type scalar
+      :min 0.3
+      :max 0.8
+      :desc "Dorsal fin height. Humpbacks have small, variable dorsal fins"
+      :units "relative height"
+      :affects ["dorsal fin size"]
+      :constraint "Humpback dorsals are notably small compared to other whales")
+    (dorsalCurvature
+      :value 0
+      :type scalar
+      :min -15
+      :max 15
+      :desc "Dorsal fin rake angle. Negative = hooked back, positive = forward lean"
+      :units "degrees"
+      :affects ["dorsal fin shape"])
+    (_comment_tail "=== TAIL FLUKE PARAMETERS ===")
+    (tailFlukeSpan
+      :value 4
+      :type scalar
+      :min 2.5
+      :max 5.5
+      :desc "Total fluke width (tip to tip). Should be ~33% of body length"
+      :units "meters (relative)"
+      :affects ["tail flukes"]
+      :constraint "flukeSpan/bodyLength should be 0.30-0.40 for cetaceans")
+    (tailForkDepth
+      :value 0.55
+      :type scalar
+      :min 0.3
+      :max 0.8
+      :desc "Depth of center notch as ratio of fluke width. Higher = deeper V-notch"
+      :units "ratio"
+      :affects ["tail notch"])
+    (tailForkAngle
+      :value 22
+      :type scalar
+      :min 10
+      :max 35
+      :desc "Angle between fluke halves (degrees). Higher = more V-shaped"
+      :units "degrees"
+      :affects ["fluke sweep"])
+    (tailFlukeThickness
+      :value 0.28
+      :type scalar
+      :min 0.15
+      :max 0.4
+      :desc "Fluke vertical thickness. Should be very flat for cetaceans"
+      :units "relative thickness"
+      :affects ["fluke profile"])
+    (_comment_ventral "=== VENTRAL PARAMETERS ===")
+    (ventralGrooveCount
+      :value 7
+      :type scalar
+      :min 4
+      :max 10
+      :desc "Number of visible throat pleats. Humpbacks have 12-36, we model 4-10"
+      :units "count"
+      :affects ["throat grooves"])
+    (grooveDepth
+      :value 0.12
+      :type scalar
+      :min 0.06
+      :max 0.2
+      :desc "Throat groove depth. Higher = more pronounced pleats"
+      :units "relative depth"
+      :affects ["ventral texture"])
+    (_comment_animation "=== ANIMATION PARAMETERS ===")
+    (tailBeatFrequency
+      :value 0.4
+      :type scalar
+      :min 0.1
+      :max 1
+      :desc "Swimming speed - tail beats per second"
+      :units "Hz"
+      :affects ["animation speed"])
+    (tailAmplitude
+      :value 15
+      :type scalar
+      :min 5
+      :max 30
+      :desc "Maximum tail deflection angle during swimming"
+      :units "degrees"
+      :affects ["tail swing range"])
+    (spineCurvature
+      :value 0
+      :type scalar
+      :min -10
+      :max 10
+      :desc "Body bend during swimming. Positive = upward arc, negative = downward"
+      :units "degrees"
+      :affects ["whole body pose"])
+    (bodyRoll
+      :value 0
+      :type scalar
+      :min -30
+      :max 30
+      :desc "Banking angle (rotation around length axis)"
+      :units "degrees"
+      :affects ["whole body orientation"])
+    (bodyYaw
+      :value 0
+      :type scalar
+      :min -20
+      :max 20
+      :desc "Turning angle (rotation around vertical axis)"
+      :units "degrees"
+      :affects ["whole body orientation"])
+    (_comment_color "=== COLOR PARAMETERS ===")
+    (bodyColor
+      :value [0.15 0.17 0.22]
+      :type color3
+      :desc "Dorsal surface color (dark gray-black for humpback)")
+    (ventralColor
+      :value [0.85 0.88 0.92]
+      :type color3
+      :desc "Ventral surface color (white to mottled for humpback)")
+    (flipperUndersideColor
+      :value [0.7 0.73 0.77]
+      :type color3
+      :desc "Flipper underside color (intermediate gray-white)"))
+  (rig
+    :_comment "Derived values, constraints, and animation coupling"
+    :derived (map
+      :flipperLength (map :expr "mul" :args [$bodyLength $flipperSpan] :description "Absolute flipper length in scene units")
+      :flipperWidthAbsolute (map
+        :expr "mul"
+        :args [(mul $bodyLength $flipperSpan) $flipperWidth]
+        :description "Absolute flipper width in scene units")
+      :headLengthRatio (map :value 0.22 :description "Head is ~22% of body length for humpback")
+      :bodyLengthToGirthRatio (map
+        :expr "div"
+        :args [$bodyLength $girthAtBlowhole]
+        :description "Should be 6.5-8.0 for chunky humpback body plan")
+      :flukeSpanRatio (map
+        :expr "div"
+        :args [$tailFlukeSpan $bodyLength]
+        :description "Should be 0.30-0.40 for realistic cetacean"))
+    :constraints (map
+      :flipperSpan (map
+        :min 0.3
+        :max 0.33
+        :reason "THE humpback identifier - longest pectoral fins of any cetacean"
+        :severity "CRITICAL")
+      :bodyLengthToGirthRatio (map
+        :min 6.5
+        :max 8
+        :reason "Humpbacks are chunky, barrel-bodied - NOT sleek torpedoes"
+        :severity "HIGH")
+      :tubercleSize (map
+        :min 0.3
+        :max 0.45
+        :reason "Tubercles must be prominent enough for species identification"
+        :severity "HIGH")
+      :flukeSpanRatio (map :min 0.3 :max 0.4 :reason "Flukes should be proportional, not airplane wings" :severity "HIGH"))
+    :animation (map
+      :swimCycle (map
+        :driver (map
+          :expr "mul"
+          :args [$time $tailBeatFrequency 6.28318]
+          :description "2*PI * time * frequency = radians")
+        :coupling (map
+          :flukeAngle (map :amplitude $tailAmplitude :phase 0 :description "Tail flukes beat in phase with swim cycle")
+          :peduncleAngle (map
+            :amplitude (mul $tailAmplitude 0.53)
+            :phase -0.15
+            :description "Peduncle bends slightly before tail (wave propagation)")
+          :torsoAngle (map
+            :amplitude (mul $tailAmplitude 0.2)
+            :phase -0.3
+            :description "Body undulates with decreasing amplitude toward head"))))
+    :spatialGating (map
+      :head (map :zMin 4 :zMax 12 :description "Head region - tubercles only affect this zone")
+      :torso (map :zMin -6 :zMax 4 :description "Main body - girth parameters apply here")
+      :peduncle (map :zMin -10 :zMax -6 :description "Tail stalk - taper parameters apply here")
+      :flukes (map :zMin -14 :zMax -10 :description "Tail flukes - fork/span parameters apply here")
+      :flippers (map
+        :xMin 1.5
+        :xMax 7
+        :zMin -5
+        :zMax 3
+        :description "Flipper region - span/sweep/width parameters apply here only")))
+  (root
+    (union
+      :comment "SPATIALLY DECOUPLED REGIONS - reduced smoothUnion coupling"
+      (material
+        :comment "=== MAIN BODY REGION (girth, taper parameters) ==="
+        :color $bodyColor
+        (smoothUnion
+          :k 0.7
+          (ellipsoid
+            :comment "Torso - uses girthAtBlowhole, bodyAspectRatio"
+            :radii [$girthAtBlowhole (mul $girthAtBlowhole $bodyAspectRatio) (div $bodyLength 2)]
+            :translate [0 0 0])
+          (ellipsoid
+            :comment "Peduncle transition - uses peduncleTaper, subtle undulation"
+            :radii [(mul $girthAtBlowhole 0.8) (mul $girthAtBlowhole $bodyAspectRatio 0.8) 3.2]
+            :translate [0 -0.1 -5.5]
+            :rotate [(mul (sin (add (mul $time $tailBeatFrequency 6.28318) -1.88)) (mul $tailAmplitude 0.18)) 0 0])
+          (ellipsoid
+            :comment "Peduncle (tail stalk) - uses peduncleTaper fully, animated"
+            :radii [(mul $girthAtBlowhole $peduncleTaper) (mul $girthAtBlowhole $bodyAspectRatio $peduncleTaper) 3]
+            :translate [0 -0.15 -8.5]
+            :rotate [(mul (sin (add (mul $time $tailBeatFrequency 6.28318) -0.94)) (mul $tailAmplitude 0.35)) 0 0])))
+      (material
+        :comment "=== HEAD REGION (headWidth, tubercleSize parameters) ==="
+        :color $bodyColor
+        (displace
+          :amount $tubercleSize
+          :freq 1.8
+          :octaves 2
+          :noiseType "fbm"
+          :comment "TODO: Replace with masked bump lattice driven by tubercleCount parameter"
+          (smoothUnion
+            :k 0.5
+            (ellipsoid
+              :comment "Head forward section - uses headWidth"
+              :radii [(mul $girthAtBlowhole $headWidth) (mul $girthAtBlowhole $headWidth 0.7) 2.8]
+              :translate [0 0.12 6.5])
+            (ellipsoid
+              :comment "Rostrum (snout)"
+              :radii [(mul $girthAtBlowhole $headWidth 0.66) (mul $girthAtBlowhole $headWidth 0.46) 2.5]
+              :translate [0 0.02 9.5]))))
+      (material
+        :comment "=== TAIL FLUKE REGION (tailFlukeSpan, tailForkDepth, tailForkAngle) ==="
+        :color [0.12 0.14 0.18]
+        (smoothUnion
+          :k 0.6
+          (ellipsoid
+            :comment "Fluke base connection - rotates with peduncle animation"
+            :radii [0.55 0.45 2]
+            :translate [0 -0.1 -10.5]
+            :rotate [(mul (sin (mul $time $tailBeatFrequency 6.28318)) (mul $tailAmplitude 0.53)) 0 0])
+          (subtract
+            :comment "Fluke paddles with center notch - uses tailFlukeSpan, tailForkDepth, tailForkAngle"
+            (mirror
+              :axis "x"
+              (ellipsoid
+                :radii [$tailFlukeSpan $tailFlukeThickness 1.2]
+                :translate [(div $tailFlukeSpan 2) 0 -11.8]
+                :rotate [(mul (sin (mul $time $tailBeatFrequency 6.28318)) $tailAmplitude) $tailForkAngle -10]))
+            (ellipsoid
+              :comment "Center notch - size driven by tailForkDepth"
+              :radii [(mul $tailForkDepth 0.8) 0.45 0.8]
+              :translate [0 0 -12.5]))))
+      (material
+        :comment "=== PECTORAL FLIPPER REGION (flipperSpan, flipperWidth, flipperSweepAngle, flipperThickness) ==="
+        :color [0.18 0.2 0.24]
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :comment "Multi-segment flipper with skeletal pose - uses flipperSpan, flipperSweepAngle"
+            :k 0.35
+            (ellipsoid
+              :comment "Flipper segment 1 (base) - attachment point - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.17)
+                (mul $flipperSpan $bodyLength $flipperThickness)
+                (mul $flipperSpan $bodyLength $flipperWidth)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.08)) -0.5 2]
+              :rotate [5 0 -25])
+            (ellipsoid
+              :comment "Flipper segment 2 - humerus region - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.24)
+                (mul $flipperSpan $bodyLength $flipperThickness 0.86)
+                (mul $flipperSpan $bodyLength $flipperWidth 1.05)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.38)) -0.72 0.9]
+              :rotate [8 (mul $flipperSweepAngle -0.25) -30])
+            (ellipsoid
+              :comment "Flipper segment 3 - radius/ulna region - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.22)
+                (mul $flipperSpan $bodyLength $flipperThickness 0.73)
+                (mul $flipperSpan $bodyLength $flipperWidth 1.1)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.67)) -0.95 -0.3]
+              :rotate [10 (mul $flipperSweepAngle -0.47) -35])
+            (ellipsoid
+              :comment "Flipper segment 4 - carpal region - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.17)
+                (mul $flipperSpan $bodyLength $flipperThickness 0.59)
+                (mul $flipperSpan $bodyLength $flipperWidth 1.01)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.91)) -1.15 -1.7]
+              :rotate [12 (mul $flipperSweepAngle -0.62) -38])
+            (ellipsoid
+              :comment "Flipper segment 5 - metacarpal/phalangeal region - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.13)
+                (mul $flipperSpan $bodyLength $flipperThickness 0.45)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.88)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 1.1)) -1.32 -3]
+              :rotate [14 (mul $flipperSweepAngle -0.78) -40])
+            (ellipsoid
+              :comment "Flipper segment 6 (tip) - distal phalanges - PARAMETRIC"
+              :radii [
+                (mul $flipperSpan $bodyLength 0.09)
+                (mul $flipperSpan $bodyLength $flipperThickness 0.32)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.7)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 1.25)) -1.45 -4]
+              :rotate [16 (mul $flipperSweepAngle -0.88) -42]))))
+      (material
+        :comment "=== FLIPPER UNDERSIDE REGION (lighter color) ==="
+        :color $flipperUndersideColor
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :comment "Flipper underside panels - FULLY PARAMETRIC"
+            :k 0.4
+            (ellipsoid
+              :radii [
+                (mul $flipperSpan $bodyLength 0.15)
+                (mul $flipperSpan $bodyLength 0.027)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.88)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.24)) -0.85 1.1]
+              :rotate [8 -8 -28])
+            (ellipsoid
+              :radii [
+                (mul $flipperSpan $bodyLength 0.13)
+                (mul $flipperSpan $bodyLength 0.025)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.96)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.56)) -1.08 0]
+              :rotate [10 -14 -32])
+            (ellipsoid
+              :radii [
+                (mul $flipperSpan $bodyLength 0.11)
+                (mul $flipperSpan $bodyLength 0.023)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.88)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.8)) -1.25 -1.4]
+              :rotate [12 -18 -36])
+            (ellipsoid
+              :radii [
+                (mul $flipperSpan $bodyLength 0.09)
+                (mul $flipperSpan $bodyLength 0.018)
+                (mul $flipperSpan $bodyLength $flipperWidth 0.75)]
+              :translate [(add 1.5 (mul $flipperSpan $bodyLength 0.99)) -1.4 -2.6]
+              :rotate [14 -22 -38]))))
+      (material
+        :comment "=== DORSAL FIN REGION (dorsalProminence, dorsalCurvature) ==="
+        :color [0.18 0.2 0.24]
+        (ellipsoid
+          :radii [0.28 (mul $dorsalProminence 1) 0.5]
+          :translate [0 1.35 -4]
+          :rotate [$dorsalCurvature 0 0]))
+      (material
+        :comment "=== VENTRAL REGION (ventralColor, ventralGrooveCount, grooveDepth) ==="
+        :color $ventralColor
+        (smoothSubtract
+          :k $grooveDepth
+          (smoothUnion
+            :comment "Ventral body shape"
+            :k 0.5
+            (ellipsoid :radii [(mul $girthAtBlowhole 0.8) 0.6 5] :translate [0 -1 0.5])
+            (ellipsoid :radii [(mul $girthAtBlowhole 0.61) 0.5 3] :translate [0 -0.75 6]))
+          (smoothUnion
+            :comment "Throat pleats - count driven by ventralGrooveCount (simplified to 7 for now)"
+            :k 0.06
+            (ellipsoid :radii [0.06 0.12 4] :translate [0 -1 2.5])
+            (ellipsoid :radii [0.06 0.11 3.8] :translate [0.2 -0.95 2.7])
+            (ellipsoid :radii [0.06 0.11 3.8] :translate [-0.2 -0.95 2.7])
+            (ellipsoid :radii [0.06 0.1 3.5] :translate [0.38 -0.88 2.9])
+            (ellipsoid :radii [0.06 0.1 3.5] :translate [-0.38 -0.88 2.9])
+            (ellipsoid :radii [0.06 0.09 3.2] :translate [0.54 -0.8 3.1])
+            (ellipsoid :radii [0.06 0.09 3.2] :translate [-0.54 -0.8 3.1])))))))

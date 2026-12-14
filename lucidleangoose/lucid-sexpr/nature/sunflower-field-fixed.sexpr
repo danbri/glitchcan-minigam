@@ -1,0 +1,21 @@
+(scene "Sunflower Field (Fixed)"
+  :subtitle "Working version without repeat+radial conflicts"
+  :version "1.3"
+  :notes "Fixed version using individual spheres instead of radial pattern to avoid repeat+radial distortion"
+  (params
+    (petalColor :value [1 0.8 0.1] :type color3 :desc "Petal color")
+    (centerColor :value [0.45 0.3 0.1] :type color3 :desc "Center color"))
+  (defs
+    (sunflower
+      (union
+        :comment "Sunflower using individual petals instead of radial to avoid repeat+radial issues"
+        (sphere :r 0.25 :color $centerColor)
+        (sphere :r 0.12 :color $petalColor :translate [0.35 0 0])
+        (sphere :r 0.12 :color $petalColor :translate [0.25 0.25 0])
+        (sphere :r 0.12 :color $petalColor :translate [0 0.35 0])
+        (sphere :r 0.12 :color $petalColor :translate [-0.25 0.25 0])
+        (sphere :r 0.12 :color $petalColor :translate [-0.35 0 0])
+        (sphere :r 0.12 :color $petalColor :translate [-0.25 -0.25 0])
+        (sphere :r 0.12 :color $petalColor :translate [0 -0.35 0])
+        (sphere :r 0.12 :color $petalColor :translate [0.25 -0.25 0]))))
+  (root (repeat :period [2.5 0 2.5] (ref "sunflower"))))

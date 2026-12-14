@@ -1,0 +1,13 @@
+(scene "Ellipsoid Demo"
+  :subtitle "Stretched spheres with different radii"
+  :version "1.1"
+  (params
+    (stretchFactor :value 0.8 :type scalar :min 0.3 :max 1.5 :desc "Maximum stretch amount")
+    (color1 :value [1 0.5 0.2] :type color3 :desc "Left ellipsoid color")
+    (color2 :value [0.2 0.8 0.5] :type color3 :desc "Middle ellipsoid color")
+    (color3 :value [0.5 0.3 1] :type color3 :desc "Right ellipsoid color"))
+  (root
+    (union
+      (ellipsoid :radii [$stretchFactor 0.3 0.3] :color $color1 :translate [-1.5 0 0])
+      (ellipsoid :radii [0.4 $stretchFactor 0.4] :color $color2 :translate [0 0 0])
+      (ellipsoid :radii [0.3 0.3 $stretchFactor] :color $color3 :translate [1.5 0 0]))))

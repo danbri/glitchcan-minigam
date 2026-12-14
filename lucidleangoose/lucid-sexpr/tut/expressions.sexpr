@@ -1,0 +1,21 @@
+(scene "Expressions & Animation"
+  :subtitle "Dynamic values with math expressions"
+  :version "1.1"
+  :notes "EXPRESSIONS make values dynamic. Use {expr:'op', args:[...]} syntax. Ops: add, sub, mul, div, sin, cos, abs, min, max, mix, clamp, mod, pow, sqrt. Use {var:'time'} for animation, {var:'x/y/z'} for position. Expressions work in any numeric param."
+  (params
+    (pulseAmount :value 0.1 :type scalar :min 0 :max 0.3 :desc "Sphere pulse amount")
+    (rotationSpeed :value 45 :type scalar :min 10 :max 120 :desc "Box rotation speed (deg/s)")
+    (sphereColor :value [1 0.5 0.2] :type color3 :desc "Pulsing sphere color"))
+  (root
+    (union
+      (sphere :r (add 0.3 (mul $pulseAmount (sin $time))) :color $sphereColor :translate [-1 0.5 0])
+      (box
+        :size [0.3 0.3 0.3]
+        :color [0.2 0.8 1]
+        :translate [0 0.5 0]
+        :rotate [0 (mul $time $rotationSpeed) 0])
+      (torus
+        :major 0.4
+        :minor (add 0.08 (mul 0.04 (sin (mul $time 3))))
+        :color [0.8 0.2 0.8]
+        :translate [1 0.5 0]))))

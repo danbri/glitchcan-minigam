@@ -1,0 +1,21 @@
+(scene "Poppy Field"
+  :subtitle "Rotated disk faces with centralized head angle (static)"
+  :version "1.2"
+  :notes "Animation disabled - was causing issues with repeat+radial combination"
+  (params
+    (poppyColor :value [0.9 0.15 0.1] :type color3 :desc "Poppy petal color")
+    (stemColor :value [0.2 0.5 0.15] :type color3 :desc "Stem color")
+    (petalSize :value 0.12 :type scalar :min 0.06 :max 0.2 :desc "Petal sphere size"))
+  (defs
+    (poppy_head
+      (union
+        :comment "Head angle is defined ONCE here - rotate X by 75 to tilt disk face"
+        :translate [0 0.8 0]
+        (cylinder :h 0.02 :r 0.15 :color [0.35 0.2 0.1] :rotate [75 0 0])
+        (radial
+          :count 8
+          :axis "z"
+          (sphere :r $petalSize :color $poppyColor :translate [0.18 0 0] :rotate [75 0 0]))))
+    (stem (cylinder :h 0.8 :r 0.03 :color $stemColor))
+    (poppy (union (ref "stem") (ref "poppy_head"))))
+  (root (repeat :period [1.8 0 1.8] :translate [0 0.4 0] (ref "poppy"))))

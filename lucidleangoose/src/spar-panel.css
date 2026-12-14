@@ -1,0 +1,227 @@
+.spar-world .title {
+  flex-shrink: 0;
+}
+#spar-actions {
+  display: flex;
+  gap: 8px;
+}
+#spar-actions button {
+  background: #101d2ccb;
+  height: 41px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 550;
+  border-radius: 22px;
+}
+#spar-actions #spar-cue {
+  background: var(--mint);
+  color: #0b2936;
+}
+#spar-panel {
+  --top: calc(56px + max(env(safe-area-inset-top), clamp(20px, 3.65vh, 44px)));
+  position: fixed;
+  z-index: 3;
+  top: var(--top);
+  left: max(var(--pad), env(safe-area-inset-left));
+  width: min(325px, 44vw);
+  max-height: calc(100dvh - var(--top) - 100px - env(safe-area-inset-bottom));
+  border-radius: 18px;
+  background: #101b2aed;
+  padding: 9px 15px 10px;
+  overflow: auto;
+  scrollbar-width: thin;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  font-size: 13px;
+}
+.spar-heading,
+.spar-choice,
+.spar-readings,
+.spar-links,
+#spar-fields > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.spar-heading {
+  margin-bottom: 5px;
+  gap: 0;
+}
+.spar-heading h2 {
+  margin: 0 auto 0 0;
+  font-size: 16px;
+  font-weight: 550;
+}
+#spar-panel button {
+  min-height: 35px;
+  min-width: 35px;
+}
+#spar-panel button:disabled {
+  opacity: 0.28;
+}
+#spar-panel button:hover,
+.spar-choice button[aria-pressed='true'] {
+  background: #a3ffee20;
+  color: var(--mint);
+}
+.spar-choice,
+.spar-links {
+  gap: 4px;
+}
+.spar-choice {
+  padding: 3px;
+  border-radius: 12px;
+  background: #050b1778;
+}
+.spar-choice button,
+.spar-links button,
+.spar-readings > div {
+  flex: 1;
+}
+.spar-choice button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ec915a;
+}
+#spar-silver::before {
+  background: #aebeda;
+}
+.spar-readings {
+  margin: 13px 0 9px;
+  color: #c2cfdf;
+  font-size: 12px;
+  gap: 19px;
+}
+.spar-readings strong {
+  float: right;
+  color: white;
+  font:
+    12px Plex,
+    monospace;
+}
+.spar-readings i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 7px;
+  background: linear-gradient(to right, var(--mint) var(--fill, 0%), #bed6eb30 0);
+}
+.spar-readings > div + div {
+  --mint: #ffae78;
+}
+#spar-fields > div {
+  height: 37px;
+}
+#spar-fields label {
+  width: 72px;
+}
+#spar-fields input {
+  min-width: 0;
+  margin: 0;
+  height: 30px;
+  accent-color: var(--mint);
+  border: none;
+}
+#spar-fields [type='range'] {
+  width: 0;
+  flex: 1;
+}
+#spar-fields [type='number'] {
+  width: 62px;
+  appearance: textfield;
+  color: #fff;
+  text-align: center;
+  background: #314052;
+  border-radius: 7px;
+  font:
+    16px Plex,
+    monospace;
+}
+#spar-fields input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.spar-links {
+  padding-top: 6px;
+  margin-top: 7px;
+  border-top: 1px solid #bed6eb30;
+  color: var(--mint);
+}
+.spar-links span {
+  font:
+    14px Plex,
+    monospace;
+}
+#spar-error {
+  font-size: 12px;
+  color: #ffba94;
+  padding: 7px;
+}
+body:has(#spar-panel:not([hidden])) .overview .title {
+  visibility: hidden;
+}
+@media (max-width: 740px) and (min-height: 511px), (max-width: 545px) {
+  #spar-panel {
+    top: auto;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    width: auto;
+    bottom: calc(65px + max(env(safe-area-inset-bottom), 2.8vh, 16px));
+    max-height: min(375px, max(300px, 49dvh), calc(100dvh - 154px));
+  }
+  body:has(#spar-panel:not([hidden])) .overview {
+    visibility: hidden;
+  }
+  #spar-fields > div {
+    height: 35px;
+  }
+}
+#spar-match {
+  background: #233449;
+  color: var(--mint);
+  padding: 7px 4px;
+  max-width: 45%;
+  font-size: 12px;
+}
+#spar-actions #spar-sound {
+  padding: 0;
+  width: 41px;
+}
+#spar-sound[aria-pressed='true'] {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+@media (max-width: 355px) {
+  #spar-panel {
+    padding-inline: 10px;
+  }
+  #spar-panel .spar-heading h2 {
+    font-size: 14px;
+  }
+  #spar-actions button {
+    padding-inline: 11px;
+  }
+}
+
+@media (max-width: 980px) {
+  #spar-actions {
+    gap: 6px;
+  }
+  #spar-actions button:not(#spar-sound) {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  #spar-actions #spar-edit svg {
+    display: none;
+  }
+}
+@media (max-width: 372px) {
+  #spar-actions button:not(#spar-sound) {
+    padding-inline: 9px;
+  }
+  #spar-actions #spar-cue svg {
+    display: none;
+  }
+}

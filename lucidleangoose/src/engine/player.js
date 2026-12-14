@@ -1,0 +1,247 @@
+import { fieldStage } from './field-gpu.js'
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { World } from './world.js'
+
+import { Resolution } from './resolution.js'
+export { Resolution }
+
+export class Player {
+  constructor(canvas) {
+    this.canvas = canvas
+    this.outputCanvas = canvas
+    this.camera = new T.PerspectiveCamera(45, 1, 0.08, 1200)
+    this.controls = new OrbitControls(this.camera, canvas)
+    this.controls.enableDamping = true
+    // OrbitControls also updates directly during pointer events, before frame().
+    this.controls.addEventListener('change', () => {
+      this.stillFrame = null
+    })
+    this.controls.enablePan = false
+    this.controls.maxPolarAngle = Math.PI * 0.5
+    this.controls.minPolarAngle = 0.16
+    this.controls.rotateSpeed = 0.45
+    this.quality = new Resolution()
+    this.missedFrames = 0
+    this.workMs = 0
+    this.speed = 1
+    this.paused = false
+    this.generation = 0
+    this.resize()
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(canvas)
+    const tick = (t) => {
+      this.loop = requestAnimationFrame(tick)
+      this.frame(t)
+    }
+    this.loop = requestAnimationFrame(tick)
+  }
+  resize() {
+    this.stillFrame = null
+    const w = this.canvas.clientWidth,
+      h = this.canvas.clientHeight
+    if (!w || !h) return
+    this.camera.aspect = w / h
+    this.projection()
+    this.camera.updateProjectionMatrix()
+    const artwork = this.world?.objects.get('sdf')
+    const full = this.paused || (this.view?.lucid && artwork && !artwork.lucidAnimated)
+    const ratio = this.quality.ratio({
+      width: w,
+      height: h,
+      dpr: devicePixelRatio,
+      manual: this.scale,
+      full,
+      software: this.stage?.software,
+      character: this.world?.character,
+      minScale: this.view?.minScale,
+    })
+    const width = Math.max(1, Math.floor(w * ratio)),
+      height = Math.max(1, Math.floor(h * ratio))
+    if (this.canvas.width !== width) this.canvas.width = width
+    if (this.canvas.height !== height) this.canvas.height = height
+  }
+  projection() {
+    if (!this.view) return
+    const a = this.camera.aspect
+    const portrait = Math.min(1, Math.max(0, (1.13 - a) / 0.68))
+    this.camera.fov = (this.view.fov ?? 45) + portrait * (this.view.portraitZoom ?? 19)
+    this.camera.clearViewOffset()
+    const panel =
+      this.liveInspector && !this.liveInspector.hidden ? this.liveInspector : this.view.inspector
+    if (panel && !panel.hidden) {
+      // Leave the focal point in the visible portion of the viewport when
+      // the inspector is docked at the side or above the mobile transport.
+      const box = panel.getBoundingClientRect()
+      const h = this.canvas.clientHeight
+      const below = box.width > this.canvas.clientWidth * 0.72
+      const factor = below ? 0.84 : Math.min(1, Math.max(0.55, (a - box.right / h) / 1.46))
+      this.camera.fov = T.MathUtils.radToDeg(
+        2 * Math.atan(Math.tan(T.MathUtils.degToRad(this.camera.fov) / 2) / factor),
+      )
+      if (below) this.camera.setViewOffset(a, 1, 0, Math.max(0.12, 0.45 - box.top / (2 * h)), a, 1)
+      else this.camera.setViewOffset(a, 1, (-0.5 * box.right) / h, 0.052, a, 1)
+    } else if (portrait || this.view.lucid)
+      this.camera.setViewOffset(
+        a,
+        1,
+        0,
+        this.view.lucid ? 0.052 + 0.089 * portrait : 0.12 * portrait,
+        a,
+        1,
+      )
+  }
+  async setWorld(setup, options) {
+    const generation = ++this.generation
+    const world = new World(options)
+    try {
+      const view = await setup(world)
+      world.fieldView ??= () => ({ programs: [] })
+      this.stagePromise ??= fieldStage(this.canvas, (e) => this.onError?.(e)).catch((e) => {
+        this.stagePromise = null
+        throw e
+      })
+      this.stage = await this.stagePromise
+      if (generation !== this.generation) {
+        world.dispose()
+        return
+      }
+      this.xr?.detach()
+      this.world?.dispose()
+      this.world = world
+      this.view = view
+      this.camera.coordinateSystem = T.WebGPUCoordinateSystem
+      const heavy = this.quality.headset && (world.dragon || world.sparring)
+      this.quality.begin(
+        heavy ? 0.625 : view.lucid && world.objects.get('sdf')?.lucidAnimated ? 0.67 : 1,
+      )
+      if (heavy) this.quality.economy = true
+      this.missedFrames = 0
+      this.workMs = 0
+      this.resize()
+      this.home()
+      this.last = null
+      world.step(0)
+      return world
+    } catch (error) {
+      world.dispose()
+      throw error
+    }
+  }
+  get suspended() {
+    return this._suspended
+  }
+  set suspended(value) {
+    this._suspended = value
+    this.onPlaybackChange?.()
+  }
+  get trackingCamera() {
+    return this.world.sparring?.camera ?? this.world.crumble?.camera ?? this.world.wildlife?.camera
+  }
+  home() {
+    this.world.whaleRun?.home()
+    this.world.patrol?.home()
+    this.trackingCamera?.home()
+    this.world.stream?.reset()
+    this.world.drift?.reset()
+    this.stillFrame = null
+    const { camera, target, min, max, near = 0.08, far = 1200 } = this.view
+    const c = this.controls
+    c.enableDamping = false
+    c.update()
+    c.enableDamping = true
+    this.camera.position.fromArray(camera)
+    c.target.fromArray(target)
+    const d = c.getDistance()
+    c.maxPolarAngle = this.view.free
+      ? Math.PI - 0.1
+      : Math.PI * 0.5 + Math.atan2(c.target.y - (this.view.ground ?? 0.4), d)
+    c.minDistance = min ?? d * 0.14
+    c.maxDistance = max ?? d * 2.6
+    this.world.whaleRun?.follow(this.camera, c)
+    this.world.patrol?.follow(this.camera, c)
+    this.trackingCamera?.follow(this.camera, c)
+    this.camera.near = near
+    this.camera.far = far
+    this.projection()
+    this.camera.updateProjectionMatrix()
+    c.update()
+  }
+  get economy() {
+    return this.scale == null && this.quality.economy && (!this.paused || this.quality.forced)
+  }
+  // Shared by the window and the XR spectator camera, including streamed cells.
+  updateWorld(elapsed, economy) {
+    this.world.sparring?.quality(economy)
+    const dt = this.paused ? 0 : Math.min(0.2, elapsed) * this.speed
+    if (!this.paused) this.world.step(dt)
+    this.world.whaleRun?.follow(this.camera, this.controls)
+    this.world.patrol?.follow(this.camera, this.controls)
+    this.trackingCamera?.follow(this.camera, this.controls)
+    const { target, free, ground = 0.4 } = this.view
+    if (!free)
+      this.controls.maxPolarAngle =
+        Math.PI * 0.5 +
+        (this.world.whaleRun || this.world.patrol || this.trackingCamera
+          ? Math.asin(
+              Math.min(1, Math.max(-1, (this.controls.target.y - ground) / this.controls.getDistance())),
+            )
+          : Math.atan2(target[1] - ground, this.controls.getDistance()))
+    const moved = this.controls.update(Math.min(0.2, elapsed))
+    this.world.drift?.update(this.camera, this.controls, dt)
+    this.world.stream?.update(this.camera, this.controls, dt)
+    return moved
+  }
+  frame = (ms) => {
+    if (!this.world || this.suspended || this.immersive || (this.quality.headset && document.hidden))
+      return
+    if (this.world.expedition) {
+      try { this.world.expedition.frame?.(ms) }
+      catch (error) { this.suspended = true; this.onError?.(error) }
+      return
+    }
+    if (this.stage.busy || (this.quality.headset && this.stage.headsetBusy)) {
+      this.missedFrames++
+      return
+    }
+    const started = performance.now()
+    const economy = this.economy
+    const elapsed = this.last == null ? 0 : (ms - this.last) * 0.001
+    this.last = ms
+    const scale = this.quality.scale
+    const artwork = this.view.lucid && this.world.objects.get('sdf')
+    const still = (artwork && !artwork.lucidAnimated) || (this.paused && !this.world.stream)
+    if (this.scale == null && !still && !this.paused) this.quality.sample(elapsed)
+    if (this.wasPaused !== this.paused) {
+      this.wasPaused = this.paused
+      if (this.scale == null) this.resize()
+    }
+    if (scale !== this.quality.scale || economy !== this.economy) this.resize()
+    const moved = this.updateWorld(elapsed, this.economy)
+    // Keep the last presented frame while inspecting static or paused fields.
+    // A camera move, resize, edit, playback or layer change invalidates it.
+    const stamp = still
+      ? this.world.revision + '-' + (artwork?.editRevision ?? 0) + '-' + this.paused
+      : null
+    if (still && !moved && stamp === this.stillFrame) return
+    this.stillFrame = stamp
+    try {
+      this.stage.render(this.world, this.camera, this.economy)
+    } catch (e) {
+      this.suspended = true
+      this.onError?.(e)
+      return
+    }
+    this.workMs = performance.now() - started
+    this.afterFrame?.(elapsed, this)
+  }
+  dispose() {
+    ++this.generation
+    this.xr?.exit()
+    cancelAnimationFrame(this.loop)
+    this.stage?.dispose()
+    this.observer.disconnect()
+    this.controls.dispose()
+    this.world?.dispose()
+  }
+}

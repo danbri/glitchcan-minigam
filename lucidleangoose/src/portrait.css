@@ -1,0 +1,206 @@
+.portrait-world #place {
+  color: #fff4da;
+}
+#portrait-actions {
+  display: flex;
+  gap: 9px;
+}
+#portrait-actions button {
+  min-width: 39px;
+  height: 39px;
+  border-radius: 22px;
+  background: #10192891;
+  touch-action: manipulation;
+}
+#portrait-actions button:hover {
+  background: #172537dc;
+}
+#portrait-actions #portrait-edit,
+#portrait-dialog #portrait-say {
+  background: var(--mint);
+  color: #12252b;
+  border: none;
+  padding: 0 16px;
+  font-weight: 600;
+}
+#portrait-actions #portrait-edit:hover,
+#portrait-dialog #portrait-say:hover {
+  background: #d3fff2;
+}
+#portrait-actions #portrait-play svg,
+#portrait-dialog #portrait-say svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+/* Keep speech in the playback row where the orbit hint normally appears.
+   The face remains unobstructed as the camera moves or the phrase wraps. */
+.portrait-world .transport:has(#portrait-caption:not([hidden])) :is(.hint, .touch) {
+  display: none;
+}
+.portrait-world .transport > :is(button, em) {
+  flex-shrink: 0;
+}
+#portrait-caption {
+  margin-left: auto;
+  min-width: 0;
+  max-width: 580px;
+  font-size: clamp(15px, 1.25vw, 20px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.28;
+  text-align: right;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px #020712;
+  overflow-wrap: anywhere;
+}
+#portrait-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(430px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid #ffffff25;
+  border-radius: 22px;
+  padding: clamp(16px, 5vw, 24px);
+  color: #f5f9ff;
+  background: #111b2bf7;
+  box-shadow: 0 16px 64px #0005;
+}
+#portrait-dialog::backdrop {
+  background: #050c1966;
+  backdrop-filter: blur(5px);
+}
+#portrait-dialog h2,
+.portrait-row,
+.portrait-cues {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#portrait-dialog h2 {
+  font-weight: 550;
+  font-size: 20px;
+  letter-spacing: -0.65px;
+  gap: 11px;
+}
+#portrait-dialog h2 svg {
+  color: var(--mint);
+  width: 22px;
+  height: 22px;
+}
+.portrait-row {
+  justify-content: space-between;
+  font-size: 13px;
+  min-height: 39px;
+}
+.portrait-row:first-child {
+  border-bottom: 1px solid #ffffff21;
+  margin-bottom: 12px;
+  padding-bottom: 13px;
+}
+#portrait-close {
+  width: 32px;
+  height: 32px;
+  background: #ffffff10;
+}
+#portrait-line {
+  display: block;
+  width: 100%;
+  margin: 7px 0 10px;
+  padding: 10px 13px;
+  border-radius: 11px;
+  resize: vertical;
+  min-height: 74px;
+  background: #0a121f;
+  border: 1px solid #b7d5f136;
+  font:
+    15px/1.55 Inter,
+    sans-serif;
+  color: #fafbff;
+  outline-color: var(--mint);
+}
+#portrait-dialog select {
+  font-size: 12px;
+  background: #233247;
+  border-radius: 8px;
+}
+#portrait-tags,
+#portrait-examples {
+  width: 101px;
+  color: var(--mint);
+}
+#portrait-tags {
+  width: 71px;
+}
+.portrait-cues {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.portrait-cues button {
+  font-size: 12px;
+  padding: 0 9px;
+  height: 30px;
+  border-radius: 8px;
+  background: #ffffff0f;
+}
+#portrait-dialog p {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b5c6d8;
+}
+#portrait-dialog #portrait-note {
+  margin: 0 0 16px;
+}
+.portrait-submit {
+  padding-top: 16px;
+  border-top: 1px solid #ffffff21;
+}
+.portrait-submit select {
+  margin-left: 6px;
+}
+#portrait-say {
+  height: 39px;
+  border-radius: 22px;
+  min-width: 118px;
+}
+#portrait-say:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 740px) {
+  #portrait-caption {
+    font-size: 14px;
+  }
+  #portrait-line {
+    font-size: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .portrait-cues {
+    gap: 4px;
+  }
+  .portrait-cues button {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 570px) {
+  #portrait-actions button {
+    min-width: 32px;
+    height: 32px;
+  }
+  #portrait-caption {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Reserve three short lines for typical full phrases, so the controls
+     stay put between words and when the last caption clears. */
+  #portrait-caption {
+    font-size: 13.5px;
+  }
+}

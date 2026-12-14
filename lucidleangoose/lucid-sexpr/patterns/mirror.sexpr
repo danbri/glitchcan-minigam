@@ -1,0 +1,13 @@
+(scene "Mirror Symmetry"
+  :subtitle "XZ mirror - define quarter, get whole"
+  :version "1.1"
+  (params
+    (sphereRadius :value 0.5 :type scalar :min 0.2 :max 1 :desc "Sphere size")
+    (sphereColor :value [0.3 0.8 1] :type color3 :desc "Sphere color")
+    (boxColor :value [1 0.5 0.3] :type color3 :desc "Box color"))
+  (root
+    (mirror
+      :axis "xz"
+      (union
+        (sphere :r $sphereRadius :color $sphereColor :translate [0.8 0 0.8])
+        (box :size [0.3 0.8 0.3] :color $boxColor :translate [0.5 0 0.5])))))

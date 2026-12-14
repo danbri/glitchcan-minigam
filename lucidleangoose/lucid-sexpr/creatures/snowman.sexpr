@@ -1,0 +1,90 @@
+(scene "Snowman"
+  :subtitle "Parametric winter scene with falling snow"
+  :version "2.1"
+  :notes "Classic snowman with carrot nose, coal eyes, stick arms. Adjust body proportions, snow fall speed, and colors."
+  (camera :distance 5 :phi 0.5 :theta 0.3 :target [0 0.4 0])
+  (params
+    (_body "=== BODY PROPORTIONS ===")
+    (bottomRadius :value 0.5 :type scalar :min 0.3 :max 0.8 :desc "Bottom ball size")
+    (middleRatio :value 0.76 :type scalar :min 0.5 :max 0.9 :desc "Middle ball as ratio of bottom")
+    (headRatio :value 0.56 :type scalar :min 0.4 :max 0.75 :desc "Head as ratio of bottom")
+    (_snow "=== SNOW ANIMATION ===")
+    (snowFallSpeed :value 0.5 :type scalar :min 0.1 :max 1.5 :desc "Snow fall speed")
+    (snowDensity :value 1.2 :type scalar :min 0.6 :max 2.5 :desc "Snow particle spacing")
+    (_colors "=== COLORS ===")
+    (snowColor :value [0.95 0.97 1] :type color3 :desc "Snowman body color")
+    (carrotColor :value [1 0.5 0.1] :type color3 :desc "Carrot nose color")
+    (stickColor :value [0.4 0.25 0.1] :type color3 :desc "Arm stick color"))
+  (root
+    (union
+      (union
+        :comment "=== SNOWMAN BODY ==="
+        (sphere :comment "Bottom ball (largest)" :r $bottomRadius :color $snowColor :translate [0 -0.3 0])
+        (sphere
+          :comment "Middle ball"
+          :r (mul $bottomRadius $middleRatio)
+          :color $snowColor
+          :translate [0 0.35 0])
+        (sphere :comment "Head" :r (mul $bottomRadius $headRatio) :color $snowColor :translate [0 0.88 0]))
+      (cone
+        :comment "Carrot nose"
+        :h 0.25
+        :r1 0.05
+        :r2 0.01
+        :color $carrotColor
+        :translate [0 0.88 0.28]
+        :rotate [-90 0 0])
+      (mirror
+        :comment "Coal eyes (mirrored)"
+        :axis "x"
+        (sphere :r 0.035 :color [0.1 0.1 0.1] :translate [0.1 0.95 0.22]))
+      (union
+        :comment "Coal mouth (smile)"
+        (sphere :r 0.02 :color [0.1 0.1 0.1] :translate [-0.1 0.78 0.24])
+        (sphere :r 0.02 :color [0.1 0.1 0.1] :translate [-0.05 0.76 0.25])
+        (sphere :r 0.02 :color [0.1 0.1 0.1] :translate [0 0.75 0.26])
+        (sphere :r 0.02 :color [0.1 0.1 0.1] :translate [0.05 0.76 0.25])
+        (sphere :r 0.02 :color [0.1 0.1 0.1] :translate [0.1 0.78 0.24]))
+      (union
+        :comment "Coal buttons on middle ball"
+        (sphere :r 0.04 :color [0.1 0.1 0.1] :translate [0 0.5 0.36])
+        (sphere :r 0.04 :color [0.1 0.1 0.1] :translate [0 0.3 0.38])
+        (sphere :r 0.04 :color [0.1 0.1 0.1] :translate [0 0.1 0.36]))
+      (mirror
+        :comment "Stick arms (mirrored)"
+        :axis "x"
+        (union
+          (capsule
+            :comment "Main arm"
+            :h 0.35
+            :r 0.02
+            :color $stickColor
+            :translate [0.55 0.35 0]
+            :rotate [0 0 20])
+          (capsule
+            :comment "Twig finger 1"
+            :h 0.08
+            :r 0.012
+            :color $stickColor
+            :translate [0.72 0.48 0]
+            :rotate [0 0 50])
+          (capsule
+            :comment "Twig finger 2"
+            :h 0.07
+            :r 0.01
+            :color $stickColor
+            :translate [0.74 0.44 0]
+            :rotate [0 0 -20])))
+      (repeat
+        :comment "Falling snowflakes with per-instance variation"
+        :period [$snowDensity 2 $snowDensity]
+        :exposeId "flakeId"
+        :translate [0 0 0]
+        (sphere
+          :r (add 0.02 (mul (hash $flakeId) 0.02))
+          :color [1 1 1]
+          :translate [
+            (mul (sub (hash (add $flakeId 100)) 0.5) 0.3)
+            (sub 2 (mod (add (mul $time $snowFallSpeed) (hash $flakeId)) 2.5))
+            (mul (sub (hash (add $flakeId 200)) 0.5) 0.3)]))
+      (plane :comment "Snowy ground" :normal [0 1 0] :h 0.8 :color [0.9 0.93 0.98]))))

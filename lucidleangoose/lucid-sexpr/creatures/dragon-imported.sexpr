@@ -1,0 +1,170 @@
+(scene "Imported Dragon"
+  :subtitle "Raymarched dragon mapped from Graph-GLSL format"
+  :version "1.0"
+  :quality "high"
+  :notes "Dragon imported from Graph→GLSL format. Original features: organic body with smooth blending, detailed head with skull/snout/jaw, articulated neck, four legs, curving tail with ridges, and membrane wings."
+  (camera :distance 9 :phi 0.25 :theta 0.5 :target [0 0 0])
+  (root
+    (union
+      (material
+        :notes "BODY - Main torso with chest and belly blended organically"
+        :color [0.18 0.34 0.26]
+        :roughness 0.05
+        (smoothUnion
+          :k 0.15
+          (ellipsoid :notes "Torso - Main body ellipsoid" :radii [0.74 0.68 1.28])
+          (ellipsoid :notes "Chest - Forward upper body" :radii [0.6 0.51 0.64] :translate [0 -0.23 0.64])
+          (ellipsoid :notes "Belly - Lower rear section" :radii [0.64 0.43 0.84] :translate [0 -0.45 -0.24])))
+      (material
+        :notes "NECK - Three segments connecting body to head"
+        :color [0.18 0.357 0.26]
+        :roughness 0.05
+        (smoothUnion
+          :k 0.1
+          (capsule
+            :notes "Neck base - connects to body"
+            :h 0.2
+            :r 0.26
+            :translate [0 -0.25 2.1]
+            :rotate [15 0 0])
+          (capsule :notes "Neck middle" :h 0.25 :r 0.28 :translate [0 -0.35 1.65] :rotate [10 0 0])
+          (capsule
+            :notes "Neck lower - connects to torso"
+            :h 0.25
+            :r 0.3
+            :translate [0 -0.45 1.15]
+            :rotate [5 0 0])))
+      (material
+        :notes "HEAD - Detailed dragon skull with snout, jaw, brow and crest"
+        :color [0.198 0.374 0.286]
+        :roughness 0.05
+        (smoothUnion
+          :k 0.08
+          (ellipsoid :notes "Skull - Main cranium" :radii [0.37 0.3 0.5] :translate [0 0 2.8])
+          (ellipsoid :notes "Snout - Forward projection" :radii [0.22 0.15 0.33] :translate [0 -0.05 3.22])
+          (ellipsoid :notes "Lower jaw" :radii [0.19 0.08 0.29] :translate [0 -0.17 3.11])
+          (ellipsoid :notes "Cheek area" :radii [0.27 0.11 0.22] :translate [0 0.03 3.02])
+          (ellipsoid :notes "Brow ridge" :radii [0.22 0.07 0.2] :translate [0 0.15 2.98])
+          (ellipsoid :notes "Crest - Top of head" :radii [0.1 0.13 0.24] :translate [0 0.23 2.78])))
+      (material
+        :notes "GLOWING EYES - Mirrored pair"
+        :color [1 0.6 0.1]
+        :emit 3
+        (mirror :axis "x" (sphere :r 0.06 :translate [0.15 0.08 3.1])))
+      (material
+        :notes "LEGS - Four limbs with organic blending"
+        :color [0.171 0.323 0.247]
+        :roughness 0.06
+        (smoothUnion
+          :k 0.1
+          (mirror
+            :notes "Front legs (mirrored)"
+            :axis "x"
+            (capsule :h 0.41 :r 0.17 :translate [0.44 -1.01 0.54] :rotate [5 0 10]))
+          (mirror
+            :notes "Back legs (mirrored) - larger"
+            :axis "x"
+            (capsule :h 0.46 :r 0.23 :translate [0.49 -1.06 -0.79] :rotate [8 0 15]))))
+      (material
+        :notes "TAIL - Curving segmented tail with tip barb"
+        :color [0.171 0.34 0.247]
+        :roughness 0.055
+        (smoothUnion
+          :k 0.1
+          (capsule :notes "Tail base segment" :h 0.35 :r 0.27 :translate [0 -0.25 -1.85] :rotate [-10 0 0])
+          (capsule :notes "Tail mid segment" :h 0.3 :r 0.21 :translate [0.1 -0.25 -2.5] :rotate [-8 10 0])
+          (capsule :notes "Tail upper segment" :h 0.25 :r 0.16 :translate [0.3 -0.1 -3.05] :rotate [-5 15 0])
+          (capsule :notes "Tail tip segment" :h 0.2 :r 0.11 :translate [0.45 0.175 -3.5] :rotate [10 20 0])
+          (cone :notes "Tail barb/spade" :h 0.24 :r 0.08 :translate [0.56 0.22 -3.75] :rotate [20 0 0])))
+      (material
+        :notes "TAIL RIDGES - Spiky ridges along the tail"
+        :color [0.15 0.28 0.2]
+        :roughness 0.04
+        (union
+          (cone :h 0.16 :r 0.04 :translate [0 0.02 -2] :rotate [160 0 0])
+          (cone :h 0.16 :r 0.04 :translate [0.05 0 -2.28] :rotate [155 5 0])
+          (cone :h 0.16 :r 0.04 :translate [0.12 0 -2.56] :rotate [150 10 0])
+          (cone :h 0.16 :r 0.04 :translate [0.2 0.02 -2.84] :rotate [145 12 0])
+          (cone :h 0.16 :r 0.04 :translate [0.3 0.06 -3.12] :rotate [140 15 0])
+          (cone :h 0.14 :r 0.035 :translate [0.4 0.12 -3.4] :rotate [135 18 0])))
+      (material
+        :notes "WINGS - Membrane wings with bone structure (mirrored)"
+        :color [0.16 0.32 0.36]
+        :roughness 0.04
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.05
+            (capsule
+              :notes "Wing bone 1 - Inner arm"
+              :h 0.55
+              :r 0.08
+              :translate [0.75 0.18 -0.05]
+              :rotate [10 -50 -15])
+            (capsule
+              :notes "Wing bone 2 - Outer arm"
+              :h 0.4
+              :r 0.06
+              :translate [1.5 0.14 -0.5]
+              :rotate [5 -40 -10])
+            (capsule
+              :notes "Wing bone 3 - Lower strut"
+              :h 0.45
+              :r 0.05
+              :translate [1.31 0.06 -0.5]
+              :rotate [-5 -55 -5])
+            (box
+              :notes "Wing membrane panel 1"
+              :size [0.5 0.015 0.35]
+              :translate [1 0.12 -0.25]
+              :rotate [5 -35 -8])
+            (box
+              :notes "Wing membrane panel 2"
+              :size [0.45 0.012 0.3]
+              :translate [1.4 0.1 -0.55]
+              :rotate [3 -45 -5])
+            (box
+              :notes "Wing membrane panel 3"
+              :size [0.35 0.01 0.25]
+              :translate [1.65 0.06 -0.8]
+              :rotate [0 -50 -3]))))
+      (material
+        :notes "HEAD HORNS - Two curved horns on head (mirrored)"
+        :color [0.25 0.2 0.15]
+        :roughness 0.3
+        (mirror
+          :axis "x"
+          (union
+            (cone :notes "Main horn" :h 0.35 :r 0.06 :translate [0.2 0.35 2.65] :rotate [140 20 0])
+            (cone :notes "Secondary horn" :h 0.2 :r 0.04 :translate [0.28 0.25 2.55] :rotate [150 30 0]))))
+      (material
+        :notes "SPINE RIDGE - Spikes along the back"
+        :color [0.15 0.3 0.22]
+        :roughness 0.04
+        (union
+          (cone :h 0.2 :r 0.04 :translate [0 0.7 0.8] :rotate [165 0 0])
+          (cone :h 0.22 :r 0.045 :translate [0 0.72 0.4] :rotate [170 0 0])
+          (cone :h 0.24 :r 0.05 :translate [0 0.7 0] :rotate [175 0 0])
+          (cone :h 0.22 :r 0.045 :translate [0 0.65 -0.4] :rotate [172 0 0])
+          (cone :h 0.2 :r 0.04 :translate [0 0.55 -0.8] :rotate [168 0 0])
+          (cone :h 0.18 :r 0.035 :translate [0 0.4 -1.2] :rotate [165 0 0])))
+      (material
+        :notes "FOOT CLAWS (front legs)"
+        :color [0.2 0.15 0.1]
+        :roughness 0.2
+        (mirror
+          :axis "x"
+          (union
+            (cone :h 0.1 :r 0.02 :translate [0.4 -1.45 0.58] :rotate [175 0 8])
+            (cone :h 0.1 :r 0.02 :translate [0.48 -1.45 0.54] :rotate [175 0 15])
+            (cone :h 0.1 :r 0.02 :translate [0.44 -1.45 0.5] :rotate [175 0 12]))))
+      (material
+        :notes "FOOT CLAWS (back legs)"
+        :color [0.2 0.15 0.1]
+        :roughness 0.2
+        (mirror
+          :axis "x"
+          (union
+            (cone :h 0.12 :r 0.025 :translate [0.52 -1.55 -0.72] :rotate [170 0 12])
+            (cone :h 0.12 :r 0.025 :translate [0.58 -1.55 -0.78] :rotate [170 0 18])
+            (cone :h 0.12 :r 0.025 :translate [0.55 -1.55 -0.85] :rotate [170 0 15])))))))

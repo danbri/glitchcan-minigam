@@ -1,0 +1,21 @@
+(scene "Grouping & Hierarchy"
+  :subtitle "Nested transforms with groups"
+  :version "1.1"
+  :notes "GROUP node collects children and applies a shared transform. Unlike union (which combines SDFs), group is purely organizational. Transforms cascade: parent transform applies to all children. Use for logical hierarchy and shared positioning."
+  (params
+    (bodySize :value 0.4 :type scalar :min 0.2 :max 0.6 :desc "Body sphere size")
+    (bodyColor :value [0.8 0.6 0.4] :type color3 :desc "Body color")
+    (limbColor :value [0.6 0.8 0.4] :type color3 :desc "Arm color"))
+  (defs
+    (arm
+      (union
+        (sphere :r 0.15)
+        (capsule :h 0.3 :r 0.08 :translate [0 -0.25 0])
+        (sphere :r 0.1 :translate [0 -0.5 0]))))
+  (root
+    (group
+      :translate [0 0.5 0]
+      (sphere :r $bodySize :color $bodyColor)
+      (material :color $limbColor (transform :translate [-0.5 0 0] :rotate [0 0 -30] (ref "arm")))
+      (material :color $limbColor (transform :translate [0.5 0 0] :rotate [0 0 30] (ref "arm")))
+      (sphere :r 0.25 :color [0.9 0.8 0.7] :translate [0 0.55 0]))))

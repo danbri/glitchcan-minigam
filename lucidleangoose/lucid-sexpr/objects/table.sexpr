@@ -1,0 +1,15 @@
+(scene "Simple Table"
+  :version "1.1"
+  :description "Box tabletop with 4 cylinder legs"
+  (params
+    (legRadius :value 0.08 :type scalar :min 0.04 :max 0.15 :desc "Leg thickness")
+    (legHeight :value 0.8 :type scalar :min 0.4 :max 1.2 :desc "Leg height")
+    (woodColor :value [0.6 0.35 0.2] :type color3 :desc "Wood color"))
+  (defs (leg (cylinder :r $legRadius :h $legHeight :color $woodColor)))
+  (root
+    (union
+      (box :size [1 0.08 0.6] :color $woodColor :translate [0 0.4 0])
+      (ref "leg" :translate [-0.8 0 -0.4])
+      (ref "leg" :translate [0.8 0 -0.4])
+      (ref "leg" :translate [-0.8 0 0.4])
+      (ref "leg" :translate [0.8 0 0.4]))))

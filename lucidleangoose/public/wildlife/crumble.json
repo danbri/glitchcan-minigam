@@ -1,0 +1,3537 @@
+{
+  "title": "Crumble",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "crumble",
+  "description": "A walking marshmallow furnace. Metres, +Z forward. Ref templates share anatomy while each side responds independently.",
+  "camera": {
+    "distance": 43,
+    "theta": 0.36,
+    "phi": 1.58,
+    "target": [
+      0,
+      12.9,
+      0.35
+    ]
+  },
+  "params": {
+    "vanilla": {
+      "type": "color3",
+      "value": [
+        1,
+        0.862,
+        0.647
+      ],
+      "description": "Whipped marshmallow"
+    },
+    "toast": {
+      "type": "color3",
+      "value": [
+        0.612,
+        0.193,
+        0.035
+      ],
+      "description": "Toasted edges"
+    },
+    "charcoal": {
+      "type": "color3",
+      "value": [
+        0.037,
+        0.009,
+        0.006
+      ],
+      "description": "Charred crust"
+    },
+    "caramel": {
+      "type": "color3",
+      "value": [
+        1,
+        0.337,
+        0.01
+      ],
+      "description": "Liquid caramel"
+    },
+    "hornSize": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0.68,
+      "max": 1.5,
+      "description": "Burnt sugar horns"
+    },
+    "stretch": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0,
+      "max": 2,
+      "description": "Melting drips"
+    },
+    "heat": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0,
+      "max": 2.5,
+      "description": "Ember intensity"
+    }
+  },
+  "channels": {
+    "sideX": 1,
+    "pelvis": [
+      0,
+      10.14,
+      0
+    ],
+    "chest": [
+      0,
+      15.21,
+      0.1565964784586454
+    ],
+    "head": [
+      0,
+      21.302168954282532,
+      1.1565964784586453
+    ],
+    "headTurn": [
+      7.306072579814893,
+      0,
+      0
+    ],
+    "chestTurn": [
+      0,
+      0,
+      -0.7622673390832978
+    ],
+    "jaw": 0.16,
+    "fury": 0,
+    "flame": 1.15,
+    "melt": -0.062110672073453894,
+    "blink": 1,
+    "leftFoot": [
+      2.06,
+      0,
+      0.35
+    ],
+    "leftAnkle": [
+      2.06,
+      1.62,
+      0.02999999999999997
+    ],
+    "leftKnee": [
+      1.7850000000000001,
+      5.886753686705548,
+      1.9330470243755447
+    ],
+    "leftHip": [
+      1.51,
+      10.14,
+      0
+    ],
+    "leftShoulder": [
+      2.65,
+      17.41,
+      0.1565964784586454
+    ],
+    "leftElbow": [
+      2.9534469581494136,
+      11.997533308950974,
+      -0.8843282363380948
+    ],
+    "leftWrist": [
+      3.0501722990550713,
+      7.5740483987028115,
+      2.693314207679123
+    ],
+    "leftFistTurn": [
+      -38.96536702934219,
+      6,
+      7
+    ],
+    "leftBrow": 0.13463535756926345,
+    "rightFoot": [
+      -2.06,
+      0,
+      0.35
+    ],
+    "rightAnkle": [
+      -2.06,
+      1.62,
+      0.02999999999999997
+    ],
+    "rightKnee": [
+      -1.7850000000000001,
+      5.886753686705548,
+      1.9330470243755447
+    ],
+    "rightHip": [
+      -1.51,
+      10.14,
+      0
+    ],
+    "rightShoulder": [
+      -2.65,
+      17.41,
+      0.1565964784586454
+    ],
+    "rightElbow": [
+      -2.9534469581494136,
+      11.997533308950974,
+      -0.8843282363380948
+    ],
+    "rightWrist": [
+      -3.0501722990550713,
+      7.5740483987028115,
+      2.693314207679123
+    ],
+    "rightFistTurn": [
+      -38.96536702934219,
+      -6,
+      -7
+    ],
+    "rightBrow": -0.13463535756926345
+  },
+  "defs": {
+    "Drip": {
+      "type": "union",
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              0,
+              0.24,
+              -0.21
+            ],
+            "control": [
+              0.072,
+              -0.3,
+              0.1
+            ],
+            "end": [
+              0,
+              {
+                "expr": "mul",
+                "args": [
+                  -0.8,
+                  {
+                    "var": "length"
+                  }
+                ]
+              },
+              0.012
+            ],
+            "radii": [
+              0.32,
+              0.115,
+              0.154
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.193,
+              0.274,
+              0.2
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "mul",
+                "args": [
+                  -0.81,
+                  {
+                    "var": "length"
+                  }
+                ]
+              },
+              0
+            ]
+          }
+        }
+      ]
+    },
+    "Shell": {
+      "type": "smoothUnion",
+      "k": 0.86,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.18,
+              4.37,
+              2.59
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.17,
+              -0.36
+            ],
+            "rotate": [
+              7,
+              0,
+              -6
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.58,
+              2.54,
+              2.78
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              1,
+              0.94,
+              0.795
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              2,
+              -0.26
+            ],
+            "rotate": [
+              -11,
+              0,
+              -7
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -2.44,
+              2.77,
+              -0.57
+            ],
+            "control": [
+              -0.38,
+              4.04,
+              -1.86
+            ],
+            "end": [
+              2.33,
+              3.14,
+              -0.48
+            ],
+            "radii": [
+              1.45,
+              1.97,
+              1.39
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.04,
+              2.97,
+              2.53
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              -2.39,
+              -0.36
+            ],
+            "rotate": [
+              -7,
+              0,
+              7
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.92,
+              2.23,
+              2.51
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              -3.12,
+              0.27
+            ],
+            "rotate": [
+              -12,
+              0,
+              -7
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.67,
+              1.37,
+              1.93
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              -1.94,
+              0.69
+            ],
+            "rotate": [
+              -9,
+              0,
+              8
+            ]
+          }
+        }
+      ]
+    },
+    "Crucible": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.17,
+              2.65,
+              0.87
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.152,
+              0.031,
+              0.009
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.18,
+              2.13
+            ],
+            "rotate": [
+              0,
+              0,
+              -9
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.84,
+              2.29,
+              0.76
+            ]
+          },
+          "material": {
+            "finish": "gem",
+            "color": [
+              1,
+              0.083,
+              0.002
+            ],
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "flame"
+                },
+                {
+                  "var": "heat"
+                },
+                0.86
+              ]
+            }
+          },
+          "transform": {
+            "translate": [
+              0.07,
+              0.1,
+              2.39
+            ],
+            "rotate": [
+              0,
+              0,
+              -14
+            ]
+          }
+        },
+        {
+          "type": "smoothUnion",
+          "k": 0.33,
+          "children": [
+            {
+              "type": "sweep",
+              "params": {
+                "start": [
+                  0.08,
+                  -1.24,
+                  2.81
+                ],
+                "control": [
+                  -1.03,
+                  0.03,
+                  2.93
+                ],
+                "end": [
+                  0.31,
+                  1.93,
+                  2.82
+                ],
+                "radii": [
+                  0.42,
+                  1.01,
+                  0.095
+                ]
+              },
+              "material": {
+                "finish": "gem",
+                "color": {
+                  "var": "caramel"
+                },
+                "emit": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "var": "flame"
+                    },
+                    {
+                      "var": "heat"
+                    },
+                    1.5
+                  ]
+                },
+                "endColor": [
+                  1,
+                  0.083,
+                  0.002
+                ]
+              }
+            },
+            {
+              "type": "sweep",
+              "params": {
+                "start": [
+                  0.17,
+                  -1.51,
+                  2.77
+                ],
+                "control": [
+                  1.28,
+                  -0.63,
+                  3.02
+                ],
+                "end": [
+                  0.91,
+                  0.91,
+                  2.88
+                ],
+                "radii": [
+                  0.3,
+                  0.78,
+                  0.094
+                ]
+              },
+              "material": {
+                "finish": "gem",
+                "color": [
+                  1,
+                  0.083,
+                  0.002
+                ],
+                "emit": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "var": "flame"
+                    },
+                    {
+                      "var": "heat"
+                    },
+                    0.86
+                  ]
+                },
+                "endColor": {
+                  "var": "caramel"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              0.09,
+              -0.98,
+              3.26
+            ],
+            "control": [
+              -0.36,
+              -0.57,
+              3.65
+            ],
+            "end": [
+              -0.15,
+              0.66,
+              3.52
+            ],
+            "radii": [
+              0.26,
+              0.49,
+              0.041
+            ]
+          },
+          "material": {
+            "finish": "gem",
+            "color": [
+              1,
+              0.69,
+              0.166
+            ],
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "flame"
+                },
+                {
+                  "var": "heat"
+                },
+                2.4
+              ]
+            },
+            "endColor": {
+              "var": "caramel"
+            }
+          }
+        }
+      ]
+    },
+    "Melt": {
+      "type": "smoothUnion",
+      "k": 0.33,
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -2.48,
+              2.66,
+              1.23
+            ],
+            "control": [
+              -1.63,
+              1.45,
+              3.35
+            ],
+            "end": [
+              0.53,
+              2.39,
+              2.68
+            ],
+            "radii": [
+              1.09,
+              0.82,
+              0.31
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              1,
+              0.94,
+              0.795
+            ],
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -0.36,
+              2.27,
+              2.6
+            ],
+            "control": [
+              1.63,
+              1.29,
+              3.01
+            ],
+            "end": [
+              2.34,
+              2.56,
+              1.45
+            ],
+            "radii": [
+              0.37,
+              0.69,
+              1.07
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": [
+              1,
+              0.94,
+              0.795
+            ]
+          }
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "sweep",
+            "params": {
+              "start": [
+                2.06,
+                1.81,
+                1.98
+              ],
+              "control": [
+                2.24,
+                0.11,
+                2.82
+              ],
+              "end": [
+                1.07,
+                -2.16,
+                2.37
+              ],
+              "radii": [
+                0.76,
+                0.39,
+                0.59
+              ]
+            },
+            "material": {
+              "finish": "toasted",
+              "color": {
+                "var": "vanilla"
+              },
+              "endColor": {
+                "var": "toast"
+              }
+            }
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -2.36,
+              -0.88,
+              1.4
+            ],
+            "control": [
+              -0.43,
+              -3.95,
+              3.05
+            ],
+            "end": [
+              2.44,
+              -0.69,
+              1.54
+            ],
+            "radii": [
+              0.61,
+              0.86,
+              0.62
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              -1.19,
+              1.92,
+              2.99
+            ],
+            "scale": 1.06
+          },
+          "child": {
+            "type": "ref",
+            "id": "Drip",
+            "params": {
+              "length": {
+                "expr": "add",
+                "args": [
+                  1.78,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "melt"
+                      },
+                      {
+                        "var": "stretch"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              0.43,
+              2.17,
+              3.11
+            ],
+            "scale": 0.93
+          },
+          "child": {
+            "type": "ref",
+            "id": "Drip",
+            "params": {
+              "length": {
+                "expr": "add",
+                "args": [
+                  1.14,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "melt"
+                      },
+                      {
+                        "var": "stretch"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              1.58,
+              1.78,
+              2.74
+            ],
+            "scale": 0.89
+          },
+          "child": {
+            "type": "ref",
+            "id": "Drip",
+            "params": {
+              "length": {
+                "expr": "add",
+                "args": [
+                  1.58,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "melt"
+                      },
+                      {
+                        "var": "stretch"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              0.83,
+              -1.95,
+              2.56
+            ],
+            "scale": 1.22
+          },
+          "child": {
+            "type": "ref",
+            "id": "Drip",
+            "params": {
+              "length": {
+                "expr": "add",
+                "args": [
+                  1.26,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "melt"
+                      },
+                      {
+                        "var": "stretch"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Crust": {
+      "type": "smoothUnion",
+      "k": 0.19,
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -2.32,
+              2.52,
+              -1.64
+            ],
+            "control": [
+              0.34,
+              3.8,
+              -4.08
+            ],
+            "end": [
+              2.11,
+              1.76,
+              -2.04
+            ],
+            "radii": [
+              0.45,
+              0.83,
+              0.44
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": [
+              0.152,
+              0.031,
+              0.009
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              1.41,
+              2.63,
+              -2.38
+            ],
+            "control": [
+              1.5,
+              0.19,
+              -3.29
+            ],
+            "end": [
+              -1.87,
+              -1.73,
+              -1.97
+            ],
+            "radii": [
+              0.62,
+              0.37,
+              0.16
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "toast"
+            },
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -0.68,
+              2.93,
+              -2.92
+            ],
+            "control": [
+              -1.06,
+              0.32,
+              -3.23
+            ],
+            "end": [
+              -1.86,
+              0.23,
+              -2.1
+            ],
+            "radii": [
+              0.42,
+              0.18,
+              0.22
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": {
+              "var": "toast"
+            }
+          }
+        }
+      ]
+    },
+    "Furnace": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ref",
+          "id": "Shell"
+        },
+        {
+          "type": "ref",
+          "id": "Crucible"
+        },
+        {
+          "type": "ref",
+          "id": "Melt"
+        },
+        {
+          "type": "ref",
+          "id": "Crust"
+        }
+      ]
+    },
+    "Belly": {
+      "type": "smoothUnion",
+      "k": 0.53,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.59,
+              2.13,
+              2.19
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": {
+              "var": "pelvis"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.95,
+              1.49,
+              2.4
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  0.04,
+                  0.19,
+                  0.3
+                ]
+              ]
+            },
+            "rotate": [
+              8,
+              0,
+              -12
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  -2.34,
+                  0.33,
+                  0.64
+                ]
+              ]
+            },
+            "control": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  0.74,
+                  -1.53,
+                  3.67
+                ]
+              ]
+            },
+            "end": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  2.01,
+                  0.71,
+                  1.09
+                ]
+              ]
+            },
+            "radii": [
+              0.56,
+              0.87,
+              0.72
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "toast"
+            },
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.99,
+              1.41,
+              2.69
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  0,
+                  1.24,
+                  0.21
+                ]
+              ]
+            },
+            "rotate": [
+              0,
+              0,
+              12
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                [
+                  0,
+                  0.06,
+                  -0.26
+                ]
+              ]
+            },
+            "control": {
+              "expr": "mix",
+              "args": [
+                {
+                  "var": "pelvis"
+                },
+                {
+                  "var": "chest"
+                },
+                0.47
+              ]
+            },
+            "end": {
+              "var": "chest"
+            },
+            "radii": [
+              1.95,
+              1.74,
+              2.31
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "toast"
+            },
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        }
+      ]
+    },
+    "Spire": {
+      "type": "smoothUnion",
+      "k": 0.19,
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              0,
+              0,
+              0
+            ],
+            "control": {
+              "var": "curve"
+            },
+            "end": {
+              "var": "point"
+            },
+            "radii": [
+              0.78,
+              0.55,
+              0.109
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "toast"
+            },
+            "endColor": {
+              "var": "charcoal"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.84,
+              0.51,
+              0.8
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.152,
+              0.031,
+              0.009
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.04,
+              0
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -0.3,
+              0.04,
+              0.48
+            ],
+            "control": [
+              -0.29,
+              0.62,
+              0.46
+            ],
+            "end": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "point"
+                },
+                [
+                  -0.055,
+                  -0.23,
+                  0.1
+                ]
+              ]
+            },
+            "radii": [
+              0.164,
+              0.075,
+              0.028
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.152,
+              0.031,
+              0.009
+            ],
+            "endColor": [
+              1,
+              0.083,
+              0.002
+            ]
+          }
+        }
+      ]
+    },
+    "Crown": {
+      "type": "smoothUnion",
+      "k": 0.52,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.56,
+              2.39,
+              2.39
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.31,
+              -0.28
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.71,
+              2.04,
+              2.39
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              -1.41,
+              -0.84
+            ],
+            "rotate": [
+              -14,
+              0,
+              -7
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.58,
+              1.64,
+              2.38
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.08,
+              1.33,
+              0.05
+            ],
+            "rotate": [
+              6,
+              0,
+              -9
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -1.84,
+              1.72,
+              0.42
+            ],
+            "control": [
+              -1.26,
+              2.62,
+              0.77
+            ],
+            "end": [
+              1.91,
+              1.77,
+              0.14
+            ],
+            "radii": [
+              0.76,
+              0.98,
+              0.77
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": {
+              "var": "toast"
+            }
+          }
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "sweep",
+            "params": {
+              "start": [
+                1.96,
+                0.36,
+                -0.28
+              ],
+              "control": [
+                2.66,
+                -1.15,
+                0.77
+              ],
+              "end": [
+                1.3,
+                -1.72,
+                1.12
+              ],
+              "radii": [
+                0.98,
+                0.73,
+                0.77
+              ]
+            },
+            "material": {
+              "finish": "toasted",
+              "color": [
+                0.95,
+                0.53,
+                0.226
+              ],
+              "endColor": {
+                "var": "vanilla"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Scorch": {
+      "type": "union",
+      "children": [
+        {
+          "type": "smoothUnion",
+          "k": 0.08,
+          "children": [
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.86,
+                  0.25,
+                  0.71
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": {
+                  "var": "toast"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0.84,
+                  2.39,
+                  1.13
+                ],
+                "rotate": [
+                  33,
+                  10,
+                  -21
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.43,
+                  0.19,
+                  0.47
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": {
+                  "var": "charcoal"
+                }
+              },
+              "transform": {
+                "translate": [
+                  1.42,
+                  2.19,
+                  1.36
+                ],
+                "rotate": [
+                  39,
+                  0,
+                  -21
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.28,
+                  0.15,
+                  0.35
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": {
+                  "var": "toast"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0.16,
+                  2.4,
+                  1.35
+                ],
+                "rotate": [
+                  37,
+                  12,
+                  0
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.23,
+                  0.26,
+                  0.42
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": {
+                  "var": "charcoal"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0.93,
+                  2.48,
+                  1.15
+                ],
+                "rotate": [
+                  52,
+                  10,
+                  -18
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.29,
+              0.48,
+              0.4
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "toast"
+            }
+          },
+          "transform": {
+            "translate": [
+              -2.43,
+              0.85,
+              0.69
+            ],
+            "rotate": [
+              -11,
+              17,
+              20
+            ]
+          }
+        }
+      ]
+    },
+    "Socket": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.26,
+              0.94,
+              0.5
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "charcoal"
+            }
+          },
+          "transform": {
+            "translate": [
+              1.13,
+              0.17,
+              1.98
+            ],
+            "rotate": [
+              -6,
+              22,
+              13
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.75,
+              {
+                "expr": "mul",
+                "args": [
+                  0.484,
+                  {
+                    "var": "blink"
+                  }
+                ]
+              },
+              0.256
+            ]
+          },
+          "material": {
+            "finish": "gem",
+            "color": [
+              1,
+              0.083,
+              0.002
+            ],
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "flame"
+                },
+                {
+                  "var": "heat"
+                },
+                0.86
+              ]
+            }
+          },
+          "transform": {
+            "translate": [
+              1.16,
+              0.16,
+              2.32
+            ],
+            "rotate": [
+              0,
+              23,
+              15
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.38,
+              {
+                "expr": "mul",
+                "args": [
+                  0.441,
+                  {
+                    "var": "blink"
+                  }
+                ]
+              },
+              0.191
+            ]
+          },
+          "material": {
+            "finish": "gem",
+            "color": [
+              1,
+              0.69,
+              0.166
+            ],
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "flame"
+                },
+                {
+                  "var": "heat"
+                },
+                2.4
+              ]
+            }
+          },
+          "transform": {
+            "translate": [
+              1.13,
+              0.15,
+              2.456
+            ],
+            "rotate": [
+              0,
+              22,
+              15
+            ]
+          }
+        },
+        {
+          "type": "smoothUnion",
+          "k": 0.27,
+          "children": [
+            {
+              "type": "sweep",
+              "params": {
+                "start": [
+                  0.21,
+                  0.46,
+                  2.48
+                ],
+                "control": [
+                  1.43,
+                  0.77,
+                  2.81
+                ],
+                "end": [
+                  2.37,
+                  1.13,
+                  1.29
+                ],
+                "radii": [
+                  0.33,
+                  0.65,
+                  0.56
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": {
+                  "var": "toast"
+                },
+                "endColor": {
+                  "var": "vanilla"
+                }
+              }
+            },
+            {
+              "type": "sweep",
+              "params": {
+                "start": [
+                  0.63,
+                  0.81,
+                  2.28
+                ],
+                "control": [
+                  1.76,
+                  1.41,
+                  2.3
+                ],
+                "end": [
+                  2.22,
+                  1.38,
+                  0.83
+                ],
+                "radii": [
+                  0.49,
+                  0.63,
+                  0.77
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": [
+                  0.95,
+                  0.53,
+                  0.226
+                ],
+                "endColor": {
+                  "var": "vanilla"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              0.57,
+              -0.47,
+              2.13
+            ],
+            "control": [
+              1.66,
+              -0.82,
+              2.29
+            ],
+            "end": [
+              2.47,
+              0.17,
+              1.01
+            ],
+            "radii": [
+              0.21,
+              0.27,
+              0.45
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.152,
+              0.031,
+              0.009
+            ],
+            "endColor": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          }
+        }
+      ]
+    },
+    "Jaw": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.95,
+              {
+                "expr": "add",
+                "args": [
+                  0.64,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.59,
+                      {
+                        "var": "jaw"
+                      }
+                    ]
+                  }
+                ]
+              },
+              0.62
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "charcoal"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              -1.17,
+              1.76
+            ],
+            "rotate": [
+              9,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.47,
+              {
+                "expr": "add",
+                "args": [
+                  0.23,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.37,
+                      {
+                        "var": "jaw"
+                      }
+                    ]
+                  }
+                ]
+              },
+              0.25
+            ]
+          },
+          "material": {
+            "finish": "gem",
+            "color": [
+              1,
+              0.083,
+              0.002
+            ],
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "flame"
+                },
+                {
+                  "var": "heat"
+                },
+                0.86
+              ]
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              -1.2,
+              2.17
+            ]
+          }
+        },
+        {
+          "type": "smoothUnion",
+          "k": 0.25,
+          "children": [
+            {
+              "type": "sweep",
+              "params": {
+                "start": [
+                  -1.76,
+                  -1.28,
+                  1.53
+                ],
+                "control": [
+                  0,
+                  {
+                    "expr": "add",
+                    "args": [
+                      -1.63,
+                      {
+                        "expr": "mul",
+                        "args": [
+                          -1.75,
+                          {
+                            "var": "jaw"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  2.42
+                ],
+                "end": [
+                  1.73,
+                  -1.27,
+                  1.63
+                ],
+                "radii": [
+                  0.38,
+                  0.67,
+                  0.38
+                ]
+              },
+              "material": {
+                "finish": "toasted",
+                "color": [
+                  0.95,
+                  0.53,
+                  0.226
+                ],
+                "endColor": {
+                  "var": "toast"
+                }
+              }
+            },
+            {
+              "type": "transform",
+              "transform": {
+                "translate": [
+                  -0.68,
+                  -0.85,
+                  2.38
+                ],
+                "scale": 0.64
+              },
+              "child": {
+                "type": "ref",
+                "id": "Drip",
+                "params": {
+                  "length": {
+                    "expr": "add",
+                    "args": [
+                      0.75,
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "melt"
+                          },
+                          {
+                            "var": "stretch"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "transform",
+              "transform": {
+                "translate": [
+                  1.05,
+                  -0.81,
+                  2.26
+                ],
+                "scale": 0.71
+              },
+              "child": {
+                "type": "ref",
+                "id": "Drip",
+                "params": {
+                  "length": {
+                    "expr": "add",
+                    "args": [
+                      0.53,
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "melt"
+                          },
+                          {
+                            "var": "stretch"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Head": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ref",
+          "id": "Crown"
+        },
+        {
+          "type": "ref",
+          "id": "Scorch"
+        },
+        {
+          "type": "ref",
+          "id": "Jaw"
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "transform",
+            "transform": {
+              "translate": [
+                0,
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "rightBrow"
+                    },
+                    {
+                      "var": "leftBrow"
+                    },
+                    {
+                      "expr": "mul",
+                      "args": [
+                        0.5,
+                        {
+                          "expr": "add",
+                          "args": [
+                            1,
+                            {
+                              "var": "sideX"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                0
+              ]
+            },
+            "child": {
+              "type": "ref",
+              "id": "Socket"
+            }
+          }
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "transform",
+            "transform": {
+              "translate": [
+                1.73,
+                2.07,
+                -0.42
+              ],
+              "scale": {
+                "expr": "mul",
+                "args": [
+                  {
+                    "var": "hornSize"
+                  },
+                  {
+                    "expr": "mix",
+                    "args": [
+                      0.82,
+                      1,
+                      {
+                        "expr": "mul",
+                        "args": [
+                          0.5,
+                          {
+                            "expr": "add",
+                            "args": [
+                              1,
+                              {
+                                "var": "sideX"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "child": {
+              "type": "ref",
+              "id": "Spire",
+              "params": {
+                "curve": [
+                  1.02,
+                  0.7,
+                  -0.18
+                ],
+                "point": {
+                  "expr": "mix",
+                  "args": [
+                    [
+                      1.23,
+                      1.54,
+                      -0.63
+                    ],
+                    [
+                      0.87,
+                      2.14,
+                      -0.45
+                    ],
+                    {
+                      "expr": "mul",
+                      "args": [
+                        0.5,
+                        {
+                          "expr": "add",
+                          "args": [
+                            1,
+                            {
+                              "var": "sideX"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Arm": {
+      "type": "smoothUnion",
+      "k": 0.61,
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "var": "rootJoint"
+            },
+            "control": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "rootJoint"
+                    },
+                    {
+                      "var": "bendJoint"
+                    },
+                    0.5
+                  ]
+                },
+                [
+                  0.09,
+                  0.44,
+                  0.17
+                ]
+              ]
+            },
+            "end": {
+              "var": "bendJoint"
+            },
+            "radii": [
+              1.58,
+              1.37,
+              0.97
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "var": "bendJoint"
+            },
+            "control": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "bendJoint"
+                    },
+                    {
+                      "var": "endJoint"
+                    },
+                    0.5
+                  ]
+                },
+                [
+                  0.04,
+                  0.13,
+                  0.21
+                ]
+              ]
+            },
+            "end": {
+              "var": "endJoint"
+            },
+            "radii": [
+              1.05,
+              1.64,
+              0.91
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.71,
+              1.91,
+              1.94
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              1,
+              0.94,
+              0.795
+            ]
+          },
+          "transform": {
+            "translate": {
+              "var": "rootJoint"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.23,
+              1.43,
+              1.34
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "bendJoint"
+                    },
+                    {
+                      "var": "endJoint"
+                    },
+                    0.44
+                  ]
+                },
+                [
+                  0.04,
+                  -0.14,
+                  0.09
+                ]
+              ]
+            },
+            "rotate": [
+              0,
+              0,
+              19
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.51,
+              1.1,
+              1.62
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "rootJoint"
+                    },
+                    {
+                      "var": "bendJoint"
+                    },
+                    0.31
+                  ]
+                },
+                [
+                  -0.18,
+                  0.16,
+                  0.02
+                ]
+              ]
+            },
+            "rotate": [
+              14,
+              0,
+              -20
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.17,
+              1.27,
+              1.26
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "rootJoint"
+                },
+                [
+                  0.31,
+                  0.96,
+                  0.47
+                ]
+              ]
+            },
+            "rotate": [
+              17,
+              17,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    "Digit": {
+      "type": "sweep",
+      "params": {
+        "start": [
+          0,
+          -0.49,
+          0.52
+        ],
+        "control": [
+          0,
+          -1.39,
+          0.82
+        ],
+        "end": [
+          0,
+          -1.5,
+          0.1
+        ],
+        "radii": [
+          0.35,
+          0.59,
+          0.38
+        ]
+      },
+      "material": {
+        "finish": "toasted",
+        "color": {
+          "var": "vanilla"
+        },
+        "endColor": {
+          "var": "toast"
+        }
+      }
+    },
+    "Fist": {
+      "type": "smoothUnion",
+      "k": 0.23,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.19,
+              1.17,
+              1.18
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              -0.38,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              -0.62,
+              0.03,
+              0
+            ]
+          },
+          "child": {
+            "type": "ref",
+            "id": "Digit"
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              0,
+              0,
+              0.03
+            ],
+            "scale": 1.1
+          },
+          "child": {
+            "type": "ref",
+            "id": "Digit"
+          }
+        },
+        {
+          "type": "transform",
+          "transform": {
+            "translate": [
+              0.62,
+              0.13,
+              -0.08
+            ]
+          },
+          "child": {
+            "type": "ref",
+            "id": "Digit"
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": [
+              -0.71,
+              -0.08,
+              0.04
+            ],
+            "control": [
+              -1.26,
+              -0.74,
+              0.28
+            ],
+            "end": [
+              -0.74,
+              -1.11,
+              0.73
+            ],
+            "radii": [
+              0.47,
+              0.38,
+              0.36
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": {
+              "var": "toast"
+            }
+          }
+        }
+      ]
+    },
+    "Leg": {
+      "type": "smoothUnion",
+      "k": 0.51,
+      "children": [
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "var": "rootJoint"
+            },
+            "control": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "rootJoint"
+                    },
+                    {
+                      "var": "bendJoint"
+                    },
+                    0.5
+                  ]
+                },
+                [
+                  0.04,
+                  0.28,
+                  -0.55
+                ]
+              ]
+            },
+            "end": {
+              "var": "bendJoint"
+            },
+            "radii": [
+              1.36,
+              1.68,
+              1.18
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ],
+            "endColor": {
+              "var": "vanilla"
+            }
+          }
+        },
+        {
+          "type": "sweep",
+          "params": {
+            "start": {
+              "var": "bendJoint"
+            },
+            "control": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "bendJoint"
+                    },
+                    {
+                      "var": "endJoint"
+                    },
+                    0.5
+                  ]
+                },
+                [
+                  0.15,
+                  -0.36,
+                  -0.45
+                ]
+              ]
+            },
+            "end": {
+              "var": "endJoint"
+            },
+            "radii": [
+              1.23,
+              1.68,
+              1.02
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            },
+            "endColor": {
+              "var": "toast"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.43,
+              1.15,
+              1.53
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "var": "bendJoint"
+                },
+                [
+                  0.09,
+                  0.47,
+                  0.07
+                ]
+              ]
+            },
+            "rotate": [
+              9,
+              2,
+              14
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.51,
+              1.12,
+              1.57
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "bendJoint"
+                    },
+                    {
+                      "var": "endJoint"
+                    },
+                    0.38
+                  ]
+                },
+                [
+                  0.06,
+                  0.07,
+                  0.12
+                ]
+              ]
+            },
+            "rotate": [
+              9,
+              2,
+              -18
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.62,
+              1.63,
+              1.59
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "add",
+              "args": [
+                {
+                  "expr": "mix",
+                  "args": [
+                    {
+                      "var": "rootJoint"
+                    },
+                    {
+                      "var": "bendJoint"
+                    },
+                    0.23
+                  ]
+                },
+                [
+                  0.05,
+                  0.07,
+                  0.08
+                ]
+              ]
+            },
+            "rotate": [
+              6,
+              -13,
+              15
+            ]
+          }
+        }
+      ]
+    },
+    "Pad": {
+      "type": "smoothUnion",
+      "k": 0.23,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.43,
+              1.14,
+              2.11
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.14,
+              -0.11
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.38,
+              0.94,
+              1.68
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.69,
+              -0.22
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.64,
+              0.75,
+              1.02
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              -0.76,
+              0.79,
+              1.42
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.57,
+              0.78,
+              1.12
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": {
+              "var": "vanilla"
+            }
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              0.82,
+              1.51
+            ]
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              0.56,
+              0.71,
+              0.96
+            ]
+          },
+          "material": {
+            "finish": "toasted",
+            "color": [
+              0.95,
+              0.53,
+              0.226
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.86,
+              0.74,
+              1.29
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "ref",
+        "id": "Belly"
+      },
+      {
+        "type": "transform",
+        "transform": {
+          "translate": {
+            "var": "chest"
+          },
+          "rotate": {
+            "var": "chestTurn"
+          }
+        },
+        "child": {
+          "type": "ref",
+          "id": "Furnace"
+        }
+      },
+      {
+        "type": "transform",
+        "transform": {
+          "translate": {
+            "var": "head"
+          },
+          "rotate": {
+            "var": "headTurn"
+          }
+        },
+        "child": {
+          "type": "ref",
+          "id": "Head"
+        }
+      },
+      {
+        "type": "mirror",
+        "axis": "x",
+        "child": {
+          "type": "union",
+          "children": [
+            {
+              "type": "ref",
+              "id": "Arm",
+              "params": {
+                "rootJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightShoulder"
+                        },
+                        {
+                          "var": "leftShoulder"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                },
+                "bendJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightElbow"
+                        },
+                        {
+                          "var": "leftElbow"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                },
+                "endJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightWrist"
+                        },
+                        {
+                          "var": "leftWrist"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "type": "transform",
+              "transform": {
+                "translate": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightWrist"
+                        },
+                        {
+                          "var": "leftWrist"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                },
+                "rotate": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightFistTurn"
+                        },
+                        {
+                          "var": "leftFistTurn"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      1,
+                      {
+                        "var": "sideX"
+                      },
+                      {
+                        "var": "sideX"
+                      }
+                    ]
+                  ]
+                }
+              },
+              "child": {
+                "type": "ref",
+                "id": "Fist"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "mirror",
+        "axis": "x",
+        "child": {
+          "type": "union",
+          "children": [
+            {
+              "type": "ref",
+              "id": "Leg",
+              "params": {
+                "rootJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightHip"
+                        },
+                        {
+                          "var": "leftHip"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                },
+                "bendJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightKnee"
+                        },
+                        {
+                          "var": "leftKnee"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                },
+                "endJoint": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightAnkle"
+                        },
+                        {
+                          "var": "leftAnkle"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "type": "transform",
+              "transform": {
+                "translate": {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mix",
+                      "args": [
+                        {
+                          "var": "rightFoot"
+                        },
+                        {
+                          "var": "leftFoot"
+                        },
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.5,
+                            {
+                              "expr": "add",
+                              "args": [
+                                1,
+                                {
+                                  "var": "sideX"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    [
+                      {
+                        "var": "sideX"
+                      },
+                      1,
+                      1
+                    ]
+                  ]
+                }
+              },
+              "child": {
+                "type": "ref",
+                "id": "Pad"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

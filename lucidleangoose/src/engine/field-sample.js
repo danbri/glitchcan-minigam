@@ -1,0 +1,276 @@
+// CPU queries consume exactly the same live groups and poses as the renderer.
+// All coordinates, normals and distances here are in the program's frame.
+import { outsideBand } from './field-plan.js'
+import { Quaternion, Triangle, Vector3 } from 'three'
+
+const local = new Vector3(),
+  inverse = new Quaternion()
+const patch = new Triangle(),
+  ab = new Vector3(),
+  ac = new Vector3()
+const axes = ['x', 'y', 'z']
+
+function membrane({ a, b, c, size }, p) {
+  ab.subVectors(b, a)
+  ac.subVectors(c, a)
+  // At a fold a panel can collapse to a segment (or a single point).
+  if (local.crossVectors(ab, ac).lengthSq() < 1e-24) {
+    const xy = ab.lengthSq(),
+      xz = ac.lengthSq(),
+      yz = b.distanceToSquared(c)
+    const start = yz > xy && yz > xz ? b : a
+    const end = start === b || xz > xy ? c : b
+    const edge = ab.subVectors(end, start)
+    const t = edge.lengthSq() ? local.subVectors(p, start).dot(edge) / edge.lengthSq() : 0
+    local.copy(start).addScaledVector(edge, Math.min(1, Math.max(0, t)))
+  } else patch.set(a, b, c).closestPointToPoint(p, local)
+  return local.distanceTo(p) - size.x
+}
+
+// Minimise |B(t)-p| - R(t) along a gently bending quadratic span.
+// Newton steps use the derivative multiplied by |B-p| to avoid an unstable
+// reciprocal on the spine. Also check both end caps and any stalled steps.
+function sweep({ a, b, c, size: r }, p) {
+  const ax = a.x - p.x,
+    ay = a.y - p.y,
+    az = a.z - p.z
+  const bx = 2 * (b.x - a.x),
+    by = 2 * (b.y - a.y),
+    bz = 2 * (b.z - a.z),
+    br = 2 * (r.y - r.x)
+  const cx = c.x - a.x - bx,
+    cy = c.y - a.y - by,
+    cz = c.z - a.z - bz,
+    cr = r.z - r.x - br
+  const dx = c.x - a.x,
+    dy = c.y - a.y,
+    dz = c.z - a.z
+  const clamp = (x) => Math.max(0, Math.min(1, x))
+  const chord = dx * dx + dy * dy + dz * dz
+  let t = chord > 1e-12 ? clamp(-(ax * dx + ay * dy + az * dz) / chord) : 0.5
+  // A zero chord can be an out-and-back stroke. If the entire spine also
+  // collapses to a point, test the extremum of the radius exactly.
+  if (chord <= 1e-12 && bx * bx + by * by + bz * bz <= 1e-12 && cr < 0) t = clamp((-0.5 * br) / cr)
+  let best = Math.min(a.distanceTo(p) - r.x, c.distanceTo(p) - r.z)
+  for (let i = 0; i < 4; i++) {
+    const x = ax + t * (bx + t * cx),
+      y = ay + t * (by + t * cy),
+      z = az + t * (bz + t * cz),
+      rad = r.x + t * (br + t * cr)
+    const vx = bx + 2 * t * cx,
+      vy = by + 2 * t * cy,
+      vz = bz + 2 * t * cz,
+      vr = br + 2 * t * cr
+    const length = Math.sqrt(x * x + y * y + z * z),
+      dot = x * vx + y * vy + z * vz
+    best = Math.min(best, length - rad)
+    const curvature =
+      vx * vx +
+      vy * vy +
+      vz * vz +
+      2 * (x * cx + y * cy + z * cz - length * cr) -
+      (vr * dot) / Math.max(length, 1e-7)
+    t = clamp(t - (dot - vr * length) / Math.max(curvature, 1e-9))
+  }
+  return best
+}
+function primitive(shape, p) {
+  if (shape.type === 'sweep') return sweep(shape, p)
+  if (shape.type === 'membrane') return membrane(shape, p)
+  const { x, y, z } = local
+    .subVectors(p, shape.center)
+    .applyQuaternion(inverse.copy(shape.quat).conjugate())
+  const { x: a, y: b, z: c } = shape.size
+  switch (shape.type) {
+    case 'ellipsoid': {
+      const rx = x / a,
+        ry = y / b,
+        rz = z / c
+      const k = Math.hypot(rx, ry, rz)
+      return k === 0 ? -Math.min(a, b, c) : (k * (k - 1)) / Math.hypot(rx / a, ry / b, rz / c)
+    }
+    case 'torus':
+      return Math.hypot(Math.hypot(x, z) - a, y) - b
+    case 'box': {
+      const u = Math.abs(x) - a,
+        v = Math.abs(y) - b,
+        w = Math.abs(z) - c
+      return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(0, Math.max(u, v, w))
+    }
+    case 'taper': {
+      // Signed distance to the convex hull of the two endpoint spheres.
+      const h = 2 * b,
+        r = Math.hypot(x, z)
+      if (h <= Math.abs(a - c)) return Math.min(Math.hypot(r, y + b) - a, Math.hypot(r, y - b) - c)
+      const s = (a - c) / h,
+        co = Math.sqrt(1 - s * s)
+      const along = co * (y + b) - s * r
+      if (along <= 0) return Math.hypot(r, y + b) - a
+      if (along >= h * co) return Math.hypot(r, y - b) - c
+      return co * r + s * (y + b) - a
+    }
+    default:
+      throw Error('Unsupported distance primitive ' + shape.type)
+  }
+}
+
+function smoothMin(a, b, k) {
+  const h = Math.max(0, k - Math.abs(a - b))
+  return Math.min(a, b) - (k > 0 ? (h * h) / (4 * k) : 0)
+}
+function distance({ shapes, op, k }, p) {
+  let d = primitive(shapes[0], p)
+  for (let i = 1; i < shapes.length; i++) {
+    const stroke = shapes[i]
+    if (stroke.a && stroke.bounds) {
+      // A smooth minimum is unchanged beyond its blend width. Keep
+      // intersections exact and never discard the first operand.
+      const limit =
+        op === 'smoothUnion' || op === 'union'
+          ? d
+          : op === 'subtract' || op === 'smoothSubtract'
+            ? -d
+            : Infinity
+      if (outsideBand(stroke.bounds, p, limit + k + 1e-7)) continue
+    }
+    const b = primitive(stroke, p)
+    switch (op) {
+      case 'union':
+        d = Math.min(d, b)
+        break
+      case 'smoothUnion':
+        d = smoothMin(d, b, k)
+        break
+      case 'subtract':
+        d = Math.max(d, -b)
+        break
+      case 'smoothSubtract':
+        d = -smoothMin(-d, b, k)
+        break
+      case 'intersect':
+        d = Math.max(d, b)
+        break
+      case 'smoothIntersect':
+        d = -smoothMin(-d, -b, k)
+        break
+      default:
+        throw Error('Unsupported distance operation ' + op)
+    }
+  }
+  return d
+}
+
+/** A negative value means solid. The ellipsoid is a distance estimator. */
+export function sampleField(program, point) {
+  let d = Infinity
+  for (const group of program.visibleGroups ?? program.groups) {
+    if (group.strokeSlack != null && outsideBand(group, point, d + group.strokeSlack)) continue
+    d = Math.min(d, distance(group, point))
+  }
+  return d
+}
+
+// Clip against the live bounds. Parallel rays on a slab must not produce 0/0.
+function clip(group, origin, dir, near, far, eps) {
+  for (const axis of axes) {
+    const lo = group.min[axis] - eps - origin[axis],
+      hi = group.max[axis] + eps - origin[axis]
+    const v = dir[axis]
+    if (v === 0) {
+      if (lo > 0 || hi < 0) return null
+    } else {
+      near = Math.max(near, (v > 0 ? lo : hi) / v)
+      far = Math.min(far, (v > 0 ? hi : lo) / v)
+      if (near > far) return null
+    }
+  }
+  return { group, near, far }
+}
+
+function normalAt(group, point, h) {
+  const p = new Vector3(),
+    n = new Vector3()
+  for (const axis of axes) {
+    p.copy(point)
+    p[axis] += h
+    const a = distance(group, p)
+    p[axis] -= 2 * h
+    n[axis] = a - distance(group, p)
+  }
+  return n.normalize()
+}
+
+/** Closest surface in [near,far], or null. The returned group is live.
+ * Each connected run of bounds gets its own step budget. Sampling the
+ * union along overlapping runs suppresses hidden seams on inside-out rays.
+ */
+export function intersectField(
+  program,
+  ray,
+  { near = 0, far = Infinity, epsilon = 1e-4, steps = 128 } = {},
+) {
+  if (
+    !Number.isFinite(near) ||
+    near < 0 ||
+    !(far >= near) ||
+    !Number.isInteger(steps) ||
+    steps < 1 ||
+    steps > 4096 ||
+    !Number.isFinite(epsilon) ||
+    epsilon <= 0
+  )
+    throw new RangeError('Invalid field ray options')
+  const origin = ray.origin,
+    dir = ray.direction.clone().normalize()
+  if (!(dir.lengthSq() > 0)) throw new RangeError('Expected nonzero field ray direction')
+  const runs = []
+  for (const g of program.visibleGroups ?? program.groups) {
+    const entry = clip(g, origin, dir, near, far, epsilon * 2)
+    if (entry) runs.push(entry)
+  }
+  runs.sort((a, b) => a.near - b.near)
+  const point = new Vector3()
+  let winner
+  for (let i = 0; i < runs.length;) {
+    const start = i
+    let t = runs[i].near,
+      end = runs[i++].far
+    while (i < runs.length && runs[i].near <= end) end = Math.max(end, runs[i++].far)
+    function sample(s) {
+      point.copy(origin).addScaledVector(dir, s)
+      let best = Infinity
+      for (let j = start; j < i; j++) {
+        const g = runs[j].group
+        if (g.strokeSlack != null && outsideBand(g, point, best + g.strokeSlack)) continue
+        const d = distance(g, point)
+        if (d < best) {
+          best = d
+          winner = g
+        }
+      }
+      return best
+    }
+    let prev, prevT
+    for (let j = 0; j < steps; j++) {
+      const d = sample(t)
+      if (Math.abs(d) <= epsilon || prev * d < 0) {
+        // Highly eccentric ellipsoids can overstep near an interior axis.
+        if (Math.abs(d) > epsilon) {
+          for (let pass = 0; pass < 32 && t - prevT > epsilon; pass++) {
+            const mid = (prevT + t) * 0.5
+            if (sample(mid) * prev > 0) prevT = mid
+            else t = mid
+          }
+          t = (prevT + t) * 0.5
+          sample(t)
+        }
+        return { point, normal: normalAt(winner, point, epsilon), distance: t, group: winner }
+      }
+      if (t === end) break
+      prev = d
+      prevT = t
+      t = Math.min(end, t + Math.abs(d) * 0.85)
+    }
+  }
+  return null
+}

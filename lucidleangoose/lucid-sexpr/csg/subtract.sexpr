@@ -1,0 +1,7 @@
+(scene "Box & Torus Subtract"
+  :subtitle "CSG subtraction operation"
+  :version "1.1"
+  (params
+    (torusRadius :value 1 :type scalar :min 0.5 :max 1.5 :desc "Torus major radius")
+    (boxColor :value [0.4 1 0] :type color3 :desc "Box color"))
+  (root (subtract (box :size [0.95 1 0.95] :color $boxColor) (torus :major $torusRadius :minor 1))))

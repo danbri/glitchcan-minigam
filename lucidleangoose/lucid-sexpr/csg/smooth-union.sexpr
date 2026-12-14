@@ -1,0 +1,22 @@
+(scene "Smooth Union"
+  :subtitle "Two spheres with parametric smooth blending"
+  :version "2.0"
+  :notes "CSG ops combine shapes: union (add), subtract (cut), intersect (common). Smooth variants use 'k' param to control blend radius. Higher k = more blending."
+  (params
+    (blendFactor :value 0.5 :type scalar :min 0 :max 1.5 :desc "Smooth union blend radius (k)")
+    (sphereRadius :value 0.8 :type scalar :min 0.3 :max 1.5 :desc "Size of both spheres")
+    (motionSpeed :value 1 :type scalar :min 0.2 :max 3 :desc "Animation speed")
+    (motionRange :value 1.7 :type scalar :min 0.5 :max 3 :desc "Horizontal motion range")
+    (sphere1Color :value [1 0.7 0.2] :type color3 :desc "Top sphere color (amber)")
+    (sphere2Color :value [0.5 0.2 1] :type color3 :desc "Bottom sphere color (violet)"))
+  (root
+    (smoothUnion
+      :k $blendFactor
+      (sphere
+        :r $sphereRadius
+        :color $sphere1Color
+        :translate [(mul (sin (mul $time $motionSpeed)) $motionRange) 0.7 0.5])
+      (sphere
+        :r $sphereRadius
+        :color $sphere2Color
+        :translate [(mul (sin (mul $time $motionSpeed)) -0.5) -0.3 0]))))

@@ -1,0 +1,2930 @@
+(scene "Squibb"
+  :version "2.0"
+  :fieldVersion 1
+  :meridianWorld "dragon"
+  :description "The body is the root. Pose channels drive the skull, wings, spine and tail. The lure is a separate field in defs."
+  (camera :distance 18 :theta 0.345 :phi 1.48 :target [0 3.25 1.25])
+  (params
+    (senseHeat
+      :type scalar
+      :value 0.64
+      :min 0
+      :max 1
+      :desc "Proximity of the viewer or a visible lure. Live sensor in the caldera.")
+    (senseImpact
+      :type scalar
+      :value 0.25
+      :min 0
+      :max 1
+      :desc "Recent landing noise. Live sensor in the caldera.")
+    (temper :type scalar :value 1 :min 0 :max 2 :desc "How strongly the dragon reacts. Zero calms it.")
+    (wings :type scalar :value 1 :min 0 :max 1.4 :desc "Wing extension at full alert.")
+    (intensity :type scalar :value 1 :min 0 :max 1.6 :desc "Strength of the dragon’s breath.")
+    (crystal :type color3 :value [0.035 0.76 1] :desc "Lure and halo colour")
+    (hornLength :type scalar :value 1 :min 0.6 :max 1.42 :desc "Length and girth of the great swept horns.")
+    (hornSplay
+      :type scalar
+      :value 0
+      :min -11
+      :max 26
+      :desc "Outward angle of the paired crown horns, in degrees.")
+    (fangLength :type scalar :value 1 :min 0.55 :max 1.38 :desc "Growth of the eight recurved canine teeth.")
+    (eyeColor :type color3 :value [1 0.327 0.018] :desc "Luminous iris on both sides of the skull.")
+    (skullPlate
+      :type color3
+      :value [0.068 0.108 0.162]
+      :desc "Colour of the raised brow, cheek and jaw ridges.")
+    (bodyHide :type color3 :value [0.03 0.054 0.096] :desc "Skin beneath the armour")
+    (bodyPlate :type color3 :value [0.081 0.13 0.19] :desc "Overlapping armour on the neck, spine and limbs")
+    (throatBrass :type color3 :value [0.236 0.114 0.053] :desc "Throat and belly plates")
+    (crestHeight :type scalar :value 1 :min 0.28 :max 1.65 :desc "Swept spines on the back and neck")
+    (talonReach :type scalar :value 1 :min 0.55 :max 1.55 :desc "Length of the hooked claws on all four paws")
+    (tailBarbs :type scalar :value 1 :min 0.25 :max 1.7 :desc "Height of the serrated tail ridge")
+    (ventHeat :type scalar :value 1 :min 0 :max 2 :desc "Light leaking beneath the neck plates")
+    (wingSpan
+      :type scalar
+      :value 0.979
+      :min 0.73
+      :max 1.09
+      :desc "Uniform length of each wing from its shoulder pivot.")
+    (sailColor
+      :type color3
+      :value [0.349 0.042 0.024]
+      :desc "Pigment of the translucent membrane between all four pairs of digits.")
+    (wingFlutter
+      :type scalar
+      :value 3
+      :min 0
+      :max 9
+      :desc "Independent gust response in degrees. Zero locks the mirrored wings together.")
+    (strokeAngle :type scalar :value 8 :min 0 :max 17 :desc "Rotation in degrees per unit of wing beat.")
+    (thumbLength
+      :type scalar
+      :value 1
+      :min 0.76
+      :max 1.34
+      :desc "Length of the paired talons above the wrists."))
+  :channels (map
+    :airfoil 0
+    :leftStroke [0 0 0]
+    :rightStroke [0 0 0]
+    :leftWingLag [0 0 0]
+    :rightWingLag [0 0 0]
+    :chestShift [0 0 0]
+    :pelvisShift [0 0 0]
+    :foldWings 0
+    :wingRock 0
+    :leftShoulder [0 0 0]
+    :leftElbow [0 0 0]
+    :leftWrist [0 0 0]
+    :leftForePaw [0 0 0]
+    :leftForeTurn [0 0 0]
+    :leftHip [0 0 0]
+    :leftKnee [0 0 0]
+    :leftHock [0 0 0]
+    :leftHindPaw [0 0 0]
+    :leftHindTurn [0 0 0]
+    :rightShoulder [0 0 0]
+    :rightElbow [0 0 0]
+    :rightWrist [0 0 0]
+    :rightForePaw [0 0 0]
+    :rightForeTurn [0 0 0]
+    :rightHip [0 0 0]
+    :rightKnee [0 0 0]
+    :rightHock [0 0 0]
+    :rightHindPaw [0 0 0]
+    :rightHindTurn [0 0 0]
+    :sideX 1
+    :head [0 4 4.12]
+    :headTurn [0 0 0]
+    :neck [0 4 3.65]
+    :jaw 0.22
+    :blink 0
+    :lookX 0
+    :lookY 0
+    :fire 0
+    :alert 0
+    :breath 0
+    :beat 0
+    :spread 0.29
+    :wind 0
+    :tail0 [0 2.14 -2.6]
+    :tail1 [0.1096793944876053 1.9394212187636797 -3.2404282945984666]
+    :tail2 [0.3103519801224128 1.7481997560829845 -3.8613707753368236]
+    :tail3 [0.5903990597563192 1.5112957519073071 -4.433946270179764]
+    :tail4 [0.9370191060060011 1.2368830163290276 -4.950596879667422]
+    :tail5 [1.3449012023664946 0.9385096388747624 -5.405532544140454]
+    :tail6 [1.782592593699573 0.5816610295195568 -5.784269207170506]
+    :tail7 [2.3602578306121513 0.5153929389404237 -6.136779541279026]
+    :tail8 [2.7757619809367524 0.45615785504107564 -6.671764712866524]
+    :tail9 [3.3516553731609298 0.3969245232575063 -7.028442315750477]
+    :tail10 [3.646162027281018 0.3376927455061411 -7.638487310560738]
+    :tail11 [4.3198685466817475 0.278461782494494 -7.5677218863185205]
+    :tail12 [4.958006176904614 0.21923079175793903 -7.795036554717439]
+    :tail13 [4.8294021640027465 0.16 -8.460132575604117])
+  (rig
+    :derived (map
+      :stimulus (max $senseHeat $senseImpact)
+      :fury (mul $stimulus $temper)
+      :display (mul $fury $wings)
+      :flame (mul $fury $intensity)))
+  (defs
+    (GreatHorn
+      (smoothUnion
+        :k 0.0015
+        (union
+          (sweep
+            :start [-0.21 -0.18 0.365]
+            :control [0.016 0.024 0.018]
+            :end [0.185 0.158 -0.136]
+            :radii [0.196 0.351 0.3275]
+            :material (map :finish "horn" :color [0.03 0.054 0.096] :endColor [0.021 0.024 0.041]))
+          (sweep
+            :start [0.185 0.158 -0.136]
+            :control [0.354 0.292 -0.29]
+            :end [0.503 0.383 -0.5165]
+            :radii [0.3275 0.304 0.279]
+            :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.021 0.024 0.041]))
+          (sweep
+            :start [0.503 0.383 -0.5165]
+            :control [0.652 0.474 -0.743]
+            :end [0.7625 0.5545 -0.9845]
+            :radii [0.279 0.254 0.223]
+            :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.047 0.038 0.046]))
+          (sweep
+            :start [0.7625 0.5545 -0.9845]
+            :control [0.873 0.635 -1.226]
+            :end [0.9045 0.7645 -1.4305]
+            :radii [0.223 0.192 0.1645]
+            :material (map :finish "horn" :color [0.047 0.038 0.046] :endColor [0.137 0.068 0.046]))
+          (sweep
+            :start [0.9045 0.7645 -1.4305]
+            :control [0.936 0.894 -1.635]
+            :end [0.9135 1.0515 -1.7895]
+            :radii [0.1645 0.137 0.1135]
+            :material (map :finish "horn" :color [0.137 0.068 0.046] :endColor [0.28 0.173 0.094]))
+          (sweep
+            :start [0.9135 1.0515 -1.7895]
+            :control [0.891 1.209 -1.944]
+            :end [0.8315 1.3685 -2.0185]
+            :radii [0.1135 0.09 0.066]
+            :material (map :finish "horn" :color [0.28 0.173 0.094] :endColor [0.378 0.232 0.128]))
+          (sweep
+            :start [0.8315 1.3685 -2.0185]
+            :control [0.772 1.528 -2.093]
+            :end [0.618 1.805 -2.177]
+            :radii [0.066 0.042 0.003]
+            :material (map :finish "horn" :color [0.378 0.232 0.128] :endColor [0.56 0.364 0.164])))))
+    (CrownQuill
+      (union
+        (sweep
+          :start [0 0 0]
+          :control [0.035 0.246 -0.211]
+          :end [0.0365 0.3235 -0.364]
+          :radii [0.175 0.125 0.1025]
+          :material (map :finish "scale" :color $skullPlate :endColor [0.021 0.024 0.041]))
+        (sweep
+          :start [0.0365 0.3235 -0.364]
+          :control [0.038 0.401 -0.517]
+          :end [0.011 $rise -1.116]
+          :radii [0.1025 0.08 0.004]
+          :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.137 0.068 0.046]))))
+    (Crown
+      (union
+        (mirror
+          :axis "x"
+          (transform
+            :translate [0.53 0.421 -0.13]
+            :rotate [0 (mul -1 $hornSplay) 0]
+            :scale $hornLength
+            (ref "GreatHorn")))
+        (smoothUnion
+          :k 0.026
+          (taper
+            :start [0 0.386 0.865]
+            :end [0 0.72 -0.097]
+            :r1 0.046
+            :r2 0.176
+            :material (map :finish "scale" :color $skullPlate))
+          (transform :translate [0 0.704 -0.1] (ref "CrownQuill" :rise 0.674))
+          (transform
+            :translate [0.006 0.532 -0.433]
+            :rotate [-5 0 0]
+            :scale 1.116
+            (ref "CrownQuill" :rise 0.852))
+          (membrane
+            :params (map :a [0 0.53 0.259] :b [0 0.936 -0.516] :c [0 0.731 -1.042] :thickness 0.057)
+            :material (map :finish "scale" :color [0.03 0.054 0.096])))))
+    (TempleSpur
+      (union
+        (sweep
+          :start [0 0 0]
+          :control [0.311 -0.041 -0.251]
+          :end [0.52 -0.04 -0.487]
+          :radii [0.18 0.138 0.106]
+          :material (map :finish "scale" :color [0.03 0.054 0.096] :endColor [0.021 0.024 0.041]))
+        (sweep
+          :start [0.52 -0.04 -0.487]
+          :control [0.729 -0.039 -0.723]
+          :end [1.19 $hook -1.294]
+          :radii [0.106 0.074 0.004]
+          :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.137 0.068 0.046]))))
+    (Temple
+      (union
+        (smoothUnion
+          :k 0.039
+          (union
+            (sweep
+              :start [0.418 -0.099 0.872]
+              :control [0.715 0.016 0.608]
+              :end [0.952 0.048 0.235]
+              :radii [0.046 0.114 0.167]
+              :material (map :finish "scale" :color $skullPlate :endColor [0.03 0.054 0.096])))
+          (transform :translate [0.862 0.071 0.146] (ref "TempleSpur" :hook 0.286))
+          (transform
+            :translate [0.826 -0.093 0.183]
+            :rotate [0 2 -12]
+            :scale 0.854
+            (ref "TempleSpur" :hook -0.16))
+          (membrane
+            :params (map :a [0.751 0.043 0.253] :b [1.588 0.035 -0.601] :c [1.346 -0.248 -0.443] :thickness 0.054)
+            :material (map :finish "scale" :color $skullPlate)))
+        (smoothUnion
+          :k 0.018
+          (union
+            (sweep
+              :start [0.265 0.227 0.979]
+              :control [0.48 0.296 0.813]
+              :end [0.6335 0.361 0.6785]
+              :radii [0.052 0.135 0.141]
+              :material (map :finish "scale" :color $skullPlate :endColor $skullPlate))
+            (sweep
+              :start [0.6335 0.361 0.6785]
+              :control [0.787 0.426 0.544]
+              :end [0.918 0.481 0.363]
+              :radii [0.141 0.147 0.1485]
+              :material (map :finish "scale" :color $skullPlate :endColor [0.03 0.054 0.096]))
+            (sweep
+              :start [0.918 0.481 0.363]
+              :control [1.049 0.536 0.182]
+              :end [1.157 0.605 -0.024]
+              :radii [0.1485 0.15 0.122]
+              :material (map :finish "scale" :color [0.03 0.054 0.096] :endColor [0.021 0.024 0.041]))
+            (sweep
+              :start [1.157 0.605 -0.024]
+              :control [1.265 0.674 -0.23]
+              :end [1.487 0.924 -0.728]
+              :radii [0.122 0.094 0.004]
+              :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.137 0.068 0.046])))
+          (ellipsoid
+            :radii [0.231 0.171 0.543]
+            :material (map :finish "scale" :color [0.03 0.054 0.096])
+            :translate [0.65 0.386 0.372]
+            :rotate [30 -43 18])
+          (membrane
+            :params (map :a [0.717 0.425 0.571] :b [1.149 0.621 0.045] :c [0.799 0.667 -0.358] :thickness 0.068)
+            :material (map :finish "scale" :color $skullPlate)))
+        (smoothUnion
+          :k 0.025
+          (union
+            (taper
+              :start [0.827 -0.062 0.406]
+              :end [1.012 -0.071 0.115]
+              :r1 0.011
+              :r2 0.021
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [1.012 -0.071 0.115]
+              :end [1.266 -0.085 -0.198]
+              :r1 0.021
+              :r2 0.013
+              :material (map :finish "gem" :color [1 0.24 0.021] :emit (add 0.27 (mul $alert 0.61))))
+            (taper
+              :start [1.266 -0.085 -0.198]
+              :end [1.512 -0.096 -0.482]
+              :r1 0.013
+              :r2 0.003
+              :material (map :finish "gem" :color [1 0.122 0.008] :emit (add 0.83 (mul 2.1 $fire))))))))
+    (ViperEye
+      (union
+        (smoothSubtract
+          :k 0.021
+          (ellipsoid
+            :radii [0.353 0.178 0.122]
+            :material (map :finish "scale" :color [0.03 0.054 0.096])
+            :translate [0 0.021 -0.063])
+          (ellipsoid
+            :radii [0.318 0.127 0.121]
+            :material (map :finish "plain" :color [0.002 0.001 0.002])
+            :translate [0.012 0 0.038]))
+        (ellipsoid
+          :radii [0.307 0.134 0.058]
+          :material (map :finish "plain" :color [0.002 0.001 0.002])
+          :translate [0 0 0.009])
+        (ellipsoid
+          :radii [0.255 (add 0.003 (mul 0.095 (sub 1 $blink))) 0.054]
+          :material (map :finish "gem" :color [0.803 0.071 0.006] :emit (add 0.58 (mul $alert 0.38)))
+          :translate [0 0 0.035])
+        (ellipsoid
+          :radii [0.139 (add 0.003 (mul 0.095 (sub 1 $blink))) 0.054]
+          :material (map :finish "gem" :color $eyeColor :emit (add 1.45 (mul $fire 1.6)))
+          :translate [(mul 0.078 $lookX) (mul (mul 0.027 $lookY) (sub 1 $blink)) 0.047])
+        (ellipsoid
+          :radii [(sub 0.026 (mul 0.009 $fire)) (add 0.003 (mul 0.095 (sub 1 $blink))) 0.019]
+          :material (map :finish "plain" :color [0.002 0.001 0.002])
+          :translate [(mul 0.078 $lookX) (mul (mul 0.027 $lookY) (sub 1 $blink)) 0.099]
+          :rotate [0 0 $counterRoll])
+        (ellipsoid
+          :radii [0.009 0.013 0.005]
+          :material (map :finish "gem" :color [1 0.86 0.63] :emit 2.74)
+          :translate [
+            (add (mul 0.078 $lookX) 0.023)
+            (add (mul (mul 0.027 $lookY) (sub 1 $blink)) (mul 0.027 (sub 1 $blink)))
+            0.114])
+        (smoothUnion
+          :k 0.033
+          (ellipsoid
+            :radii [0.32 (add 0.073 (mul 0.041 $blink)) 0.071]
+            :material (map :finish "scale" :color [0.03 0.054 0.096])
+            :translate [0.007 (sub 0.135 (mul 0.136 $blink)) (add 0.055 (mul 0.027 $blink))])
+          (taper
+            :start [-0.292 0.038 0.056]
+            :end [-0.117 (sub 0.104 (mul 0.169 $blink)) 0.096]
+            :r1 0.012
+            :r2 0.037
+            :material (map :finish "scale" :color [0.03 0.054 0.096])))
+        (smoothUnion
+          :k 0.025
+          (union
+            (taper
+              :start [-0.316 0.002 0.013]
+              :end [-0.155 -0.094 0.052]
+              :r1 0.017
+              :r2 0.037
+              :material (map :finish "scale" :color [0.03 0.054 0.096]))
+            (taper
+              :start [-0.155 -0.094 0.052]
+              :end [0.092 -0.106 0.051]
+              :r1 0.037
+              :r2 0.044
+              :material (map :finish "scale" :color $skullPlate))
+            (taper
+              :start [0.092 -0.106 0.051]
+              :end [0.346 -0.012 0.014]
+              :r1 0.044
+              :r2 0.012
+              :material (map :finish "scale" :color [0.03 0.054 0.096]))))))
+    (Gaze
+      (union
+        (transform :translate [0.694 0.162 0.638] :rotate [0 46 21] (ref "ViperEye" :counterRoll -21))
+        (transform :translate [-0.694 0.162 0.638] :rotate [0 -46 -21] (ref "ViperEye" :counterRoll 21))))
+    (Cranium
+      (smoothUnion
+        :k 0.162
+        (ellipsoid
+          :radii [0.94 0.69 1.048]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 0.045 -0.202])
+        (ellipsoid
+          :radii [0.708 0.448 0.743]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 0.11 0.328]
+          :rotate [16 0 0])
+        (ellipsoid
+          :radii [0.496 0.319 0.799]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 0.012 0.886]
+          :rotate [11 0 0])
+        (ellipsoid
+          :radii [0.437 0.216 0.446]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 -0.069 1.318])
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.281 0.235 0.616]
+            :material (map :finish "scale" :color [0.03 0.054 0.096])
+            :translate [0.622 -0.077 0.268]
+            :rotate [4 -28 4]))
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.248 0.208 0.714]
+            :material (map :finish "scale" :color $skullPlate)
+            :translate [0.376 0.422 0.309]
+            :rotate [27 -24 5]))))
+    (Nostril
+      (transform
+        :translate [0.313 0.032 1.906]
+        :rotate [-27 43 15]
+        (ellipsoid
+          :radii [0.142 (mul 0.074 (add 1 (add (mul 0.11 $breath) (mul 0.21 $fire)))) 0.171]
+          :material (map :finish "plain" :color [0.002 0.001 0.002]))))
+    (Nose
+      (union
+        (smoothSubtract
+          :k 0.033
+          (ellipsoid
+            :radii [0.479 0.229 0.398]
+            :material (map :finish "scale" :color [0.03 0.054 0.096])
+            :translate [0 -0.062 1.671]
+            :rotate [5 0 0])
+          (mirror :axis "x" (ref "Nostril")))
+        (mirror
+          :axis "x"
+          (transform
+            :translate [0.313 0.032 1.906]
+            :rotate [-27 43 15]
+            (union
+              (ellipsoid
+                :radii [0.124 (mul 0.063 (add 1 (add (mul 0.11 $breath) (mul 0.21 $fire)))) 0.06]
+                :material (map :finish "plain" :color [0.002 0.001 0.002])
+                :translate [0.002 -0.006 -0.107])
+              (ellipsoid
+                :radii [0.073 (mul 0.018 (add 1 (add (mul 0.11 $breath) (mul 0.21 $fire)))) 0.019]
+                :material (map :finish "gem" :color [1 0.122 0.008] :emit (add 0.83 (mul 2.1 $fire)))
+                :translate [0.012 -0.024 -0.061]))))))
+    (Beak
+      (union
+        (ref "Nose")
+        (smoothUnion
+          :k 0.017
+          (union
+            (sweep
+              :start [0 0.416 0.701]
+              :control [0 0.219 1.267]
+              :end [0 0.1635 1.4675]
+              :radii [0.088 0.091 0.118]
+              :material (map :finish "scale" :color $skullPlate :endColor [0.03 0.054 0.096]))
+            (sweep
+              :start [0 0.1635 1.4675]
+              :control [0 0.108 1.668]
+              :end [0 0.168 1.7265]
+              :radii [0.118 0.145 0.1235]
+              :material (map :finish "scale" :color [0.03 0.054 0.096] :endColor [0.021 0.024 0.041]))
+            (sweep
+              :start [0 0.168 1.7265]
+              :control [0 0.228 1.785]
+              :end [0 0.303 1.754]
+              :radii [0.1235 0.102 0.079]
+              :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.137 0.068 0.046]))
+            (sweep
+              :start [0 0.303 1.754]
+              :control [0 0.378 1.723]
+              :end [0 0.557 1.468]
+              :radii [0.079 0.056 0.003]
+              :material (map :finish "horn" :color [0.137 0.068 0.046] :endColor [0.28 0.173 0.094])))
+          (union
+            (sweep
+              :start [0 0.027 1.801]
+              :control [0 -0.118 1.966]
+              :end [0 -0.206 1.998]
+              :radii [0.153 0.131 0.1045]
+              :material (map :finish "scale" :color [0.03 0.054 0.096] :endColor [0.021 0.024 0.041]))
+            (sweep
+              :start [0 -0.206 1.998]
+              :control [0 -0.294 2.03]
+              :end [0 -0.487 1.978]
+              :radii [0.1045 0.078 0.003]
+              :material (map :finish "horn" :color [0.021 0.024 0.041] :endColor [0.137 0.068 0.046]))))
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.084
+            (union
+              (taper
+                :start [0.807 -0.083 0.265]
+                :end [0.565 -0.093 0.669]
+                :r1 0.175
+                :r2 0.147
+                :material (map :finish "scale" :color [0.03 0.054 0.096]))
+              (taper
+                :start [0.565 -0.093 0.669]
+                :end [0.394 -0.13 1.095]
+                :r1 0.147
+                :r2 0.111
+                :material (map :finish "scale" :color $skullPlate))
+              (taper
+                :start [0.394 -0.13 1.095]
+                :end [0.389 -0.133 1.478]
+                :r1 0.111
+                :r2 0.095
+                :material (map :finish "scale" :color [0.03 0.054 0.096]))
+              (taper
+                :start [0.389 -0.133 1.478]
+                :end [0.383 -0.121 1.761]
+                :r1 0.095
+                :r2 0.061
+                :material (map :finish "scale" :color [0.03 0.054 0.096])))
+            (union
+              (taper
+                :start [0.264 0.112 1.761]
+                :end [0.316 0.115 1.482]
+                :r1 0.048
+                :r2 0.079
+                :material (map :finish "scale" :color $skullPlate))
+              (taper
+                :start [0.316 0.115 1.482]
+                :end [0.406 0.165 1.066]
+                :r1 0.079
+                :r2 0.066
+                :material (map :finish "scale" :color [0.03 0.054 0.096]))
+              (taper
+                :start [0.406 0.165 1.066]
+                :end [0.463 0.202 0.704]
+                :r1 0.066
+                :r2 0.112
+                :material (map :finish "scale" :color [0.03 0.054 0.096])))))))
+    (Fang
+      (smoothUnion
+        :k 0.005
+        (union
+          (sweep
+            :start [0 0.017 0]
+            :control [0.007 -0.138 -0.006]
+            :end [0.0005 -0.22 -0.024]
+            :radii [0.075 0.058 0.046]
+            :material (map :finish "horn" :color [0.612 0.325 0.158] :endColor [0.82 0.646 0.381]))
+          (sweep
+            :start [0.0005 -0.22 -0.024]
+            :control [-0.006 -0.302 -0.042]
+            :end [-0.038 -0.444 -0.157]
+            :radii [0.046 0.034 0.003]
+            :material (map :finish "horn" :color [0.82 0.646 0.381] :endColor [0.82 0.646 0.381])))))
+    (Cuspid
+      (taper
+        :start [0 0.02 0]
+        :end [-0.013 -0.2 -0.058]
+        :r1 0.054
+        :r2 0.005
+        :material (map :finish "horn" :color [0.82 0.646 0.381])))
+    (UpperTeeth
+      (mirror
+        :axis "x"
+        (union
+          (transform :translate [0.627 -0.203 0.427] :scale 0.84 (ref "Cuspid"))
+          (transform :translate [0.552 -0.216 0.553] :scale 0.96 (ref "Cuspid"))
+          (transform :translate [0.482 -0.234 0.694] :scale (mul 0.9 $fangLength) (ref "Fang"))
+          (transform :translate [0.437 -0.251 0.815] :scale 0.8 (ref "Cuspid"))
+          (transform :translate [0.413 -0.263 0.924] :scale 0.94 (ref "Cuspid"))
+          (transform :translate [0.398 -0.273 1.032] :scale 0.74 (ref "Cuspid"))
+          (transform :translate [0.389 -0.272 1.135] :scale 1.03 (ref "Cuspid"))
+          (transform :translate [0.382 -0.269 1.246] :scale 0.92 (ref "Cuspid"))
+          (transform :translate [0.388 -0.252 1.351] :scale 0.84 (ref "Cuspid"))
+          (transform :translate [0.397 -0.245 1.454] :scale 0.98 (ref "Cuspid"))
+          (transform :translate [0.406 -0.245 1.593] :scale (mul 1.09 $fangLength) (ref "Fang"))
+          (transform :translate [0.372 -0.254 1.716] :rotate [0 16 0] :scale 0.93 (ref "Cuspid"))
+          (transform :translate [0.313 -0.278 1.822] :rotate [0 16 0] :scale 1.04 (ref "Cuspid"))
+          (transform :translate [0.231 -0.301 1.896] :rotate [0 16 0] :scale 1.09 (ref "Cuspid"))
+          (transform :translate [0.134 -0.321 1.938] :rotate [0 16 0] :scale 0.86 (ref "Cuspid")))))
+    (LowerTeeth
+      (mirror
+        :axis "x"
+        (union
+          (transform :translate [0.513 -0.394 0.498] :rotate [0 0 180] :scale 0.79 (ref "Cuspid"))
+          (transform :translate [0.424 -0.403 0.634] :rotate [0 0 180] :scale 0.82 (ref "Cuspid"))
+          (transform :translate [0.373 -0.414 0.764] :rotate [0 0 180] :scale 0.83 (ref "Cuspid"))
+          (transform :translate [0.341 -0.421 0.887] :rotate [0 0 180] :scale 0.68 (ref "Cuspid"))
+          (transform
+            :translate [0.32 -0.43 0.995]
+            :rotate [0 0 180]
+            :scale (mul 0.574 $fangLength)
+            (ref "Fang"))
+          (transform :translate [0.308 -0.445 1.11] :rotate [0 0 180] :scale 0.69 (ref "Cuspid"))
+          (transform :translate [0.301 -0.453 1.219] :rotate [0 0 180] :scale 0.83 (ref "Cuspid"))
+          (transform :translate [0.295 -0.463 1.32] :rotate [0 0 180] :scale 0.67 (ref "Cuspid"))
+          (transform :translate [0.299 -0.466 1.422] :rotate [0 0 180] :scale 0.76 (ref "Cuspid"))
+          (transform
+            :translate [0.303 -0.468 1.528]
+            :rotate [0 0 180]
+            :scale (mul 0.685 $fangLength)
+            (ref "Fang"))
+          (transform :translate [0.296 -0.47 1.656] :rotate [0 0 180] :scale 0.87 (ref "Cuspid"))
+          (transform :translate [0.265 -0.47 1.762] :rotate [0 16 180] :scale 0.83 (ref "Cuspid"))
+          (transform :translate [0.205 -0.481 1.854] :rotate [0 16 180] :scale 0.86 (ref "Cuspid"))
+          (transform :translate [0.128 -0.487 1.909] :rotate [0 16 180] :scale 0.72 (ref "Cuspid"))
+          (transform :translate [0.044 -0.489 1.933] :rotate [0 16 180] :scale 0.83 (ref "Cuspid")))))
+    (UpperGum
+      (mirror
+        :axis "x"
+        (smoothUnion
+          :k 0.012
+          (union
+            (sweep
+              :start [0.64 -0.148 0.364]
+              :control [0.479 -0.172 0.698]
+              :end [0.4345 -0.1915 0.9145]
+              :radii [0.112 0.109 0.0995]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.4345 -0.1915 0.9145]
+              :control [0.39 -0.211 1.131]
+              :end [0.3925 -0.2 1.3595]
+              :radii [0.0995 0.09 0.093]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.3925 -0.2 1.3595]
+              :control [0.395 -0.189 1.588]
+              :end [0.354 -0.2015 1.705]
+              :radii [0.093 0.096 0.094]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.354 -0.2015 1.705]
+              :control [0.313 -0.214 1.822]
+              :end [0.236 -0.239 1.8735]
+              :radii [0.094 0.092 0.088]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.236 -0.239 1.8735]
+              :control [0.159 -0.264 1.925]
+              :end [0 -0.292 1.949]
+              :radii [0.088 0.084 0.062]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015])))
+          (union
+            (taper
+              :start [0.731 -0.139 0.328]
+              :end [0.55 -0.183 0.706]
+              :r1 0.067
+              :r2 0.064
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.55 -0.183 0.706]
+              :end [0.451 -0.241 1.12]
+              :r1 0.064
+              :r2 0.054
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.451 -0.241 1.12]
+              :end [0.458 -0.199 1.583]
+              :r1 0.054
+              :r2 0.061
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.458 -0.199 1.583]
+              :end [0.362 -0.243 1.829]
+              :r1 0.061
+              :r2 0.046
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.362 -0.243 1.829]
+              :end [0.148 -0.291 1.952]
+              :r1 0.046
+              :r2 0.041
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.148 -0.291 1.952]
+              :end [0 -0.343 1.982]
+              :r1 0.041
+              :r2 0.027
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))))))
+    (LowerGum
+      (mirror
+        :axis "x"
+        (smoothUnion
+          :k 0.012
+          (union
+            (sweep
+              :start [0.546 -0.449 0.412]
+              :control [0.374 -0.459 0.774]
+              :end [0.3405 -0.4815 1.002]
+              :radii [0.098 0.08 0.078]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.3405 -0.4815 1.002]
+              :control [0.307 -0.504 1.23]
+              :end [0.3085 -0.518 1.449]
+              :radii [0.078 0.076 0.0765]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.3085 -0.518 1.449]
+              :control [0.31 -0.532 1.668]
+              :end [0.264 -0.533 1.7525]
+              :radii [0.0765 0.077 0.079]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015]))
+            (sweep
+              :start [0.264 -0.533 1.7525]
+              :control [0.218 -0.534 1.837]
+              :end [0 -0.544 1.921]
+              :radii [0.079 0.081 0.076]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015] :endColor [0.124 0.012 0.015])))
+          (union
+            (taper
+              :start [0.596 -0.464 0.411]
+              :end [0.428 -0.473 0.774]
+              :r1 0.072
+              :r2 0.057
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.428 -0.473 0.774]
+              :end [0.372 -0.49 1.23]
+              :r1 0.057
+              :r2 0.057
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.372 -0.49 1.23]
+              :end [0.367 -0.511 1.672]
+              :r1 0.057
+              :r2 0.053
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.367 -0.511 1.672]
+              :end [0.256 -0.511 1.863]
+              :r1 0.053
+              :r2 0.048
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))
+            (taper
+              :start [0.256 -0.511 1.863]
+              :end [0 -0.536 1.982]
+              :r1 0.048
+              :r2 0.051
+              :material (map :finish "flesh" :color [0.038 0.009 0.006]))))))
+    (ForkedTongue
+      (smoothUnion
+        :k 0.038
+        (ellipsoid
+          :radii [0.324 0.115 0.558]
+          :material (map :finish "flesh" :color [0.124 0.012 0.015])
+          :translate [0 -0.445 0.612])
+        (ellipsoid
+          :radii [0.217 0.077 0.474]
+          :material (map :finish "flesh" :color [0.293 0.024 0.036])
+          :translate [0 -0.441 0.989]
+          :rotate [2 0 0])
+        (mirror
+          :axis "x"
+          (union
+            (taper
+              :start [0.051 -0.45 1.182]
+              :end [0.091 -0.408 1.472]
+              :r1 0.078
+              :r2 0.049
+              :material (map :finish "flesh" :color [0.293 0.024 0.036]))
+            (taper
+              :start [0.091 -0.408 1.472]
+              :end [0.136 (add -0.394 (mul 0.048 (sin (mul 4.2 $time)))) 1.732]
+              :r1 0.049
+              :r2 0.004
+              :material (map :finish "flesh" :color [0.293 0.024 0.036]))))))
+    (JawSpur
+      (union
+        (taper
+          :start [0.554 -0.471 0.496]
+          :end [0.761 -0.516 0.209]
+          :r1 0.109
+          :r2 0.128
+          :material (map :finish "scale" :color [0.03 0.054 0.096]))
+        (taper
+          :start [0.761 -0.516 0.209]
+          :end [0.953 -0.665 -0.083]
+          :r1 0.128
+          :r2 0.083
+          :material (map :finish "horn" :color [0.021 0.024 0.041]))
+        (taper
+          :start [0.953 -0.665 -0.083]
+          :end [1.017 -0.966 -0.471]
+          :r1 0.083
+          :r2 0.004
+          :material (map :finish "horn" :color [0.137 0.068 0.046]))))
+    (Chin
+      (smoothUnion
+        :k 0.054
+        (ellipsoid
+          :radii [0.796 0.234 0.791]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 -0.44 0.071])
+        (ellipsoid
+          :radii [0.575 0.131 0.587]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 -0.505 0.513]
+          :rotate [6 0 0])
+        (ellipsoid
+          :radii [0.375 0.137 0.867]
+          :material (map :finish "scale" :color [0.03 0.054 0.096])
+          :translate [0 -0.568 1.138]
+          :rotate [3 0 0])
+        (ellipsoid
+          :radii [0.353 0.122 0.329]
+          :material (map :finish "scale" :color $skullPlate)
+          :translate [0 -0.611 1.688])
+        (union
+          (taper
+            :start [0 -0.653 1.173]
+            :end [0 -0.661 1.625]
+            :r1 0.045
+            :r2 0.103
+            :material (map :finish "scale" :color $skullPlate))
+          (taper
+            :start [0 -0.661 1.625]
+            :end [0 -0.664 1.871]
+            :r1 0.103
+            :r2 0.094
+            :material (map :finish "scale" :color [0.03 0.054 0.096]))
+          (taper
+            :start [0 -0.664 1.871]
+            :end [0 -0.798 1.921]
+            :r1 0.094
+            :r2 0.055
+            :material (map :finish "horn" :color [0.021 0.024 0.041]))
+          (taper
+            :start [0 -0.798 1.921]
+            :end [0 -0.991 1.813]
+            :r1 0.055
+            :r2 0.004
+            :material (map :finish "horn" :color [0.137 0.068 0.046])))))
+    (Mandible
+      (union
+        (ref "Chin")
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.07
+            (ref "JawSpur")
+            (union
+              (taper
+                :start [0.703 -0.463 0.219]
+                :end [0.441 -0.518 0.682]
+                :r1 0.122
+                :r2 0.109
+                :material (map :finish "scale" :color $skullPlate))
+              (taper
+                :start [0.441 -0.518 0.682]
+                :end [0.342 -0.564 1.022]
+                :r1 0.109
+                :r2 0.08
+                :material (map :finish "scale" :color [0.03 0.054 0.096]))
+              (taper
+                :start [0.342 -0.564 1.022]
+                :end [0.335 -0.594 1.461]
+                :r1 0.08
+                :r2 0.08
+                :material (map :finish "scale" :color [0.03 0.054 0.096]))
+              (taper
+                :start [0.335 -0.594 1.461]
+                :end [0.283 -0.606 1.757]
+                :r1 0.08
+                :r2 0.082
+                :material (map :finish "scale" :color $skullPlate))
+              (taper
+                :start [0.283 -0.606 1.757]
+                :end [0.082 -0.613 1.918]
+                :r1 0.082
+                :r2 0.054
+                :material (map :finish "scale" :color [0.03 0.054 0.096])))))
+        (ref "ForkedTongue")
+        (ref "LowerGum")
+        (ref "LowerTeeth")))
+    (Maw
+      (union
+        (smoothUnion
+          :k 0.078
+          (ellipsoid
+            :radii [0.568 (add 0.185 (mul $jaw 0.257)) 0.284]
+            :material (map :finish "flesh" :color [0.124 0.012 0.015])
+            :translate [0 0 0.302])
+          (mirror
+            :axis "x"
+            (ellipsoid
+              :radii [0.156 (add 0.146 (mul $jaw 0.239)) 0.374]
+              :material (map :finish "flesh" :color [0.038 0.009 0.006])
+              :translate [0.483 0 0.297]
+              :rotate [0 -19 0]))
+          (mirror
+            :axis "x"
+            (ellipsoid
+              :radii [0.109 (add 0.136 (mul $jaw 0.193)) 0.321]
+              :material (map :finish "flesh" :color [0.124 0.012 0.015])
+              :translate [0.44 0 0.369]
+              :rotate [0 -17 0])))
+        (smoothUnion
+          :k 0.061
+          (ellipsoid
+            :radii [0.378 (add 0.086 (mul $jaw 0.231)) 0.144]
+            :material (map :finish "gem" :color [1 0.122 0.008] :emit (add 0.83 (mul 2.1 $fire)))
+            :translate [0 0 0.512])
+          (ellipsoid
+            :radii [0.249 (add 0.042 (mul $jaw 0.146)) 0.06]
+            :material (map :finish "gem" :color [1 0.27 0.018] :emit (add 0.38 (mul $fire 4.1)))
+            :translate [0 0 0.619]))))
+    (Jaws
+      (union
+        (transform
+          :translate [0 -0.306 -0.058]
+          :rotate [(mul 41.482 $jaw) 0 0]
+          (transform :translate [0 0.306 0.058] (ref "Mandible")))
+        (transform :translate [0 -0.306 -0.058] :rotate [(mul 20.741 $jaw) 0 0] (ref "Maw"))))
+    (Skull
+      (union
+        (ref "Cranium")
+        (ref "Crown")
+        (mirror :axis "x" (ref "Temple"))
+        (ref "Gaze")
+        (ref "Beak")
+        (ref "UpperGum")
+        (ref "UpperTeeth")
+        (ref "Jaws")))
+    (DorsalSpur
+      (smoothUnion
+        :k 0.044
+        (taper
+          :start [0 0 0]
+          :end [0 0.41 -0.15]
+          :r1 0.211
+          :r2 0.14
+          :material (map :finish "scale" :color [0.048 0.081 0.126]))
+        (taper
+          :start [0 0.41 -0.15]
+          :end [0 0.704 (mul -0.495 $sweep)]
+          :r1 0.142
+          :r2 0.084
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))
+        (membrane
+          :params (map :a [0 0.07 0.035] :b [0 0.02 -0.71] :c [0 0.704 (mul -0.495 $sweep)] :thickness 0.061)
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))
+        (taper
+          :start [0 0.704 (mul -0.495 $sweep)]
+          :end [0 (add 0.83 (mul 0.22 $sweep)) (mul -1.17 $sweep)]
+          :r1 0.087
+          :r2 0.003
+          :material (map :finish "horn" :color [0.465 0.262 0.109]))))
+    (Ribcage
+      (union
+        (ellipsoid
+          :radii [1.36 1.04 1.45]
+          :material (map :finish "scale" :color $bodyHide)
+          :translate (add [0 2.19 -2.16] $pelvisShift)
+          :rotate [8 0 0])
+        (ellipsoid
+          :radii [1.14 0.94 2.04]
+          :material (map :finish "scale" :color $bodyHide)
+          :translate (add [0 2.36 -1.05] (mix $pelvisShift $chestShift 0.48))
+          :rotate [-5 0 0])
+        (ellipsoid
+          :radii [1.57 1.44 1.995]
+          :material (map :finish "scale" :color $bodyHide)
+          :translate (add [0 2.335 0.47] $chestShift)
+          :rotate [5 0 0])
+        (mirror
+          :axis "x"
+          (taper
+            :start [0.85 3.03 -0.87]
+            :end [1.38 2.86 0.925]
+            :r1 0.323
+            :r2 0.512
+            :material (map :finish "scale" :color [0.048 0.081 0.126])))
+        (ellipsoid
+          :radii [0.967 0.684 1.71]
+          :material (map :finish "belly" :color $throatBrass)
+          :translate (add [0 1.54 0.48] $chestShift)
+          :rotate [1 0 0])))
+    (Thorax
+      (smoothUnion
+        :k 0.387
+        (transform
+          :translate [0 (add (mul 0.027 $breath) (mul 0.047 $alert)) 0]
+          :scale (add 1 (mul 0.023 $breath))
+          (ref "Ribcage"))
+        (taper
+          :start (add [0 2.19 -2.06] $pelvisShift)
+          :end $tail1
+          :r1 1.068
+          :r2 0.876
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add [0 2.39 0.4] $chestShift)
+          :end (add [0 2.63 1.46] $chestShift)
+          :r1 1.383
+          :r2 1.15
+          :material (map :finish "scale" :color $bodyHide))))
+    (RibScales
+      (union
+        (smoothUnion
+          :k 0.078
+          (membrane
+            :params (map :a [0.07 0.02 0.25] :b [0.12 0.06 -0.59] :c [0.66 -0.175 -0.04] :thickness 0.1)
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (membrane
+            :params (map :a [0.66 -0.175 -0.04] :b [0.12 0.06 -0.59] :c [0.87 -0.247 -0.86] :thickness 0.062)
+            :material (map :finish "scale" :color $bodyPlate))
+          (taper
+            :start [0.12 -0.002 0.057]
+            :end [0.87 -0.244 -0.89]
+            :r1 0.124
+            :r2 0.021
+            :material (map :finish "scale" :color $bodyPlate)))
+        (taper
+          :start [0.64 -0.143 -0.57]
+          :end [0.963 0.113 -1.143]
+          :r1 0.109
+          :r2 0.003
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))))
+    (Mantle
+      (transform
+        :translate [0 (add (mul 0.027 $breath) (mul 0.047 $alert)) 0]
+        :scale (add 1 (mul 0.023 $breath))
+        (union
+          (transform
+            :translate (mix $pelvisShift $chestShift 0)
+            (union
+              (transform
+                :translate [0 3.0029999999999997 -2.74]
+                :rotate [9 0 0]
+                :scale (mul $crestHeight 0.672)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform
+                  :translate [0 3.0829999999999997 -2.74]
+                  :rotate [-8 0 -3]
+                  :scale 0.9422
+                  (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 0.2)
+            (union
+              (transform
+                :translate [0 3.1559999999999997 -2.18]
+                :rotate [9 0 0]
+                :scale (mul $crestHeight 0.79)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform
+                  :translate [0 3.2359999999999998 -2.18]
+                  :rotate [-8 0 -3]
+                  :scale 0.9695
+                  (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 0.4)
+            (union
+              (transform
+                :translate [0 3.218 -1.58]
+                :rotate [9 0 0]
+                :scale (mul $crestHeight 0.724)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform :translate [0 3.298 -1.58] :rotate [-8 0 -3] :scale 0.9542 (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 0.6)
+            (union
+              (transform
+                :translate [0 3.302 -0.99]
+                :rotate [9 0 0]
+                :scale (mul $crestHeight 0.792)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform :translate [0 3.382 -0.99] :rotate [-8 0 -3] :scale 0.97 (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 0.8)
+            (union
+              (transform
+                :translate [0 3.497 -0.38]
+                :scale (mul $crestHeight 1.04)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform :translate [0 3.577 -0.38] :rotate [-8 0 -3] :scale 1.0272 (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 1)
+            (union
+              (transform
+                :translate [0 3.618 0.265]
+                :scale (mul $crestHeight 1.27)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform :translate [0 3.698 0.265] :rotate [-8 0 -3] :scale 1.0804 (ref "RibScales")))))
+          (transform
+            :translate (mix $pelvisShift $chestShift 1)
+            (union
+              (transform
+                :translate [0 3.622 0.904]
+                :scale (mul $crestHeight 1.135)
+                (ref "DorsalSpur" :sweep 1.073))
+              (mirror
+                :axis "x"
+                (transform :translate [0 3.702 0.904] :rotate [-8 0 -3] :scale 1.0492 (ref "RibScales"))))))))
+    (CervicalColumn
+      (union
+        (taper
+          :start (add (add [0 2.413 0.49] (mul (sub $neck [0 4 3.65]) [0 0 0])) (mul $chestShift 1))
+          :end (add (add [0 2.637 1.571] (mul (sub $neck [0 4 3.65]) [0.085 0.116 0.196])) (mul $chestShift 0.884))
+          :r1 1.385
+          :r2 1.137
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 2.637 1.571] (mul (sub $neck [0 4 3.65]) [0.085 0.116 0.196])) (mul $chestShift 0.884))
+          :end (add (add [0 2.911 1.958] (mul (sub $neck [0 4 3.65]) [0.183 0.276 0.344])) (mul $chestShift 0.724))
+          :r1 1.137
+          :r2 1.005
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 2.911 1.958] (mul (sub $neck [0 4 3.65]) [0.183 0.276 0.344])) (mul $chestShift 0.724))
+          :end (add (add [0 3.261 2.202] (mul (sub $neck [0 4 3.65]) [0.284 0.467 0.473])) (mul $chestShift 0.533))
+          :r1 1.005
+          :r2 0.897
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 3.261 2.202] (mul (sub $neck [0 4 3.65]) [0.284 0.467 0.473])) (mul $chestShift 0.533))
+          :end (add (add [0 3.626 2.438] (mul (sub $neck [0 4 3.65]) [0.42 0.677 0.603])) (mul $chestShift 0.323))
+          :r1 0.897
+          :r2 0.786
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 3.626 2.438] (mul (sub $neck [0 4 3.65]) [0.42 0.677 0.603])) (mul $chestShift 0.323))
+          :end (add (add [0 3.882 2.663] (mul (sub $neck [0 4 3.65]) [0.567 0.844 0.727])) (mul $chestShift 0.156))
+          :r1 0.786
+          :r2 0.701
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 3.882 2.663] (mul (sub $neck [0 4 3.65]) [0.567 0.844 0.727])) (mul $chestShift 0.156))
+          :end (add (add [0 4.018 2.978] (mul (sub $neck [0 4 3.65]) [0.724 0.959 0.842])) (mul $chestShift 0.041))
+          :r1 0.701
+          :r2 0.641
+          :material (map :finish "scale" :color $bodyHide))
+        (taper
+          :start (add (add [0 4.018 2.978] (mul (sub $neck [0 4 3.65]) [0.724 0.959 0.842])) (mul $chestShift 0.041))
+          :end $neck
+          :r1 0.641
+          :r2 0.635
+          :material (map :finish "scale" :color $bodyHide))))
+    (ThroatPlate
+      (union
+        (taper
+          :start [0 1.54 0.11]
+          :end [0 1.567 1.251]
+          :r1 0.667
+          :r2 0.693
+          :material (map :finish "belly" :color $throatBrass))
+        (taper
+          :start [0 1.567 1.251]
+          :end (add
+            (add
+              (add [0 2.911 1.958] (mul (sub $neck [0 4 3.65]) [0.183 0.276 0.344]))
+              (mul $chestShift 0.724))
+            [0 -0.485 0.318])
+          :r1 0.693
+          :r2 0.678
+          :material (map :finish "belly" :color $throatBrass))
+        (taper
+          :start (add
+            (add
+              (add [0 2.911 1.958] (mul (sub $neck [0 4 3.65]) [0.183 0.276 0.344]))
+              (mul $chestShift 0.724))
+            [0 -0.485 0.318])
+          :end (add
+            (add
+              (add [0 3.626 2.438] (mul (sub $neck [0 4 3.65]) [0.42 0.677 0.603]))
+              (mul $chestShift 0.323))
+            [0 -0.322 0.366])
+          :r1 0.678
+          :r2 0.575
+          :material (map :finish "belly" :color $throatBrass))
+        (taper
+          :start (add
+            (add
+              (add [0 3.626 2.438] (mul (sub $neck [0 4 3.65]) [0.42 0.677 0.603]))
+              (mul $chestShift 0.323))
+            [0 -0.322 0.366])
+          :end (add
+            (add
+              (add [0 4.018 2.978] (mul (sub $neck [0 4 3.65]) [0.724 0.959 0.842]))
+              (mul $chestShift 0.041))
+            [0 -0.316 0.062])
+          :r1 0.575
+          :r2 0.453
+          :material (map :finish "belly" :color $throatBrass))
+        (taper
+          :start (add
+            (add
+              (add [0 4.018 2.978] (mul (sub $neck [0 4 3.65]) [0.724 0.959 0.842]))
+              (mul $chestShift 0.041))
+            [0 -0.316 0.062])
+          :end $neck
+          :r1 0.453
+          :r2 0.473
+          :material (map :finish "belly" :color $throatBrass))))
+    (LanceScale
+      (smoothUnion
+        :k 0.052
+        (membrane
+          :params (map :a [0.864 -0.351 0.196] :b [0.908 0.226 0.251] :c [1.286 0.187 -0.691] :thickness 0.089)
+          :material (map :finish "scale" :color [0.048 0.081 0.126]))
+        (membrane
+          :params (map :a [0.908 0.226 0.251] :b [0.679 0.619 0.071] :c [1.286 0.187 -0.691] :thickness 0.074)
+          :material (map :finish "scale" :color $bodyPlate))
+        (taper
+          :start [0.931 0.027 0.147]
+          :end [1.316 0.198 -0.741]
+          :r1 0.139
+          :r2 0.018
+          :material (map :finish "scale" :color $bodyPlate))
+        (taper
+          :start [0.882 -0.234 0.15]
+          :end [1.249 0.072 -0.563]
+          :r1 0.067
+          :r2 0.019
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))))
+    (NeckFan
+      (union
+        (transform
+          :translate [0 0.871 -0.052]
+          :rotate [-4 0 0]
+          :scale (mul $crestHeight $fanRise)
+          (ref "DorsalSpur" :sweep 0.926))
+        (mirror
+          :axis "x"
+          (union
+            (ref "LanceScale")
+            (transform :translate [0 0 -0.063] :rotate [-4 0 39] :scale 0.984 (ref "LanceScale"))
+            (smoothUnion
+              :k 0.043
+              (taper
+                :start [0.85 0.226 0.024]
+                :end [1.332 0.373 -0.536]
+                :r1 0.162
+                :r2 0.082
+                :material (map :finish "horn" :color [0.036 0.044 0.053]))
+              (taper
+                :start [1.332 0.373 -0.536]
+                :end [1.628 0.419 -1.143]
+                :r1 0.084
+                :r2 0.003
+                :material (map :finish "horn" :color [0.465 0.262 0.109])))
+            (taper
+              :start [0.958 -0.246 0.055]
+              :end [1.177 -0.087 -0.313]
+              :r1 0.039
+              :r2 0.009
+              :material (map
+                :finish "gem"
+                :color [0.93 0.134 0.023]
+                :emit (mul $ventHeat (add 0.26 (add (mul 1.4 $alert) (mul 2.6 $fire))))))))))
+    (Neck
+      (union
+        (smoothUnion :k 0.244 (ref "CervicalColumn") (ref "ThroatPlate"))
+        (transform
+          :translate (add (add [0 2.485 1.115] (mul (sub $neck [0 4 3.65]) [0.028 0.04 0.084])) (mul $chestShift 0.96))
+          :rotate (add [-13 0 0] (mul $headTurn [0.0311 0.074 0.0326]))
+          :scale 1.274
+          (ref "NeckFan" :fanRise 0.771))
+        (transform
+          :translate (add (add [0 2.637 1.571] (mul (sub $neck [0 4 3.65]) [0.085 0.116 0.196])) (mul $chestShift 0.884))
+          :rotate (add [-27 0 0] (mul $headTurn [0.0685 0.163 0.0717]))
+          :scale 1.137
+          (ref "NeckFan" :fanRise 0.682))
+        (transform
+          :translate (add (add [0 2.911 1.958] (mul (sub $neck [0 4 3.65]) [0.183 0.276 0.344])) (mul $chestShift 0.724))
+          :rotate (add [-43 0 0] (mul $headTurn [0.1058 0.252 0.1109]))
+          :scale 1.005
+          (ref "NeckFan" :fanRise 0.703))
+        (transform
+          :translate (add (add [0 3.261 2.202] (mul (sub $neck [0 4 3.65]) [0.284 0.467 0.473])) (mul $chestShift 0.533))
+          :rotate (add [-55 0 0] (mul $headTurn [0.1579 0.376 0.1654]))
+          :scale 0.897
+          (ref "NeckFan" :fanRise 0.852))
+        (transform
+          :translate (add (add [0 3.626 2.438] (mul (sub $neck [0 4 3.65]) [0.42 0.677 0.603])) (mul $chestShift 0.323))
+          :rotate (add [-53 0 0] (mul $headTurn [0.2075 0.494 0.2174]))
+          :scale 0.786
+          (ref "NeckFan" :fanRise 1.026))
+        (transform
+          :translate (add (add [0 3.882 2.663] (mul (sub $neck [0 4 3.65]) [0.567 0.844 0.727])) (mul $chestShift 0.156))
+          :rotate (add [-36 0 0] (mul $headTurn [0.2633 0.627 0.2759]))
+          :scale 0.701
+          (ref "NeckFan" :fanRise 1.252))
+        (transform
+          :translate (add (add [0 4.018 2.978] (mul (sub $neck [0 4 3.65]) [0.724 0.959 0.842])) (mul $chestShift 0.041))
+          :rotate (add [-14 0 0] (mul $headTurn [0.3301 0.786 0.3458]))
+          :scale 0.641
+          (ref "NeckFan" :fanRise 1.168))
+        (transform
+          :translate (add (add [0 4.051 3.305] (mul (sub $neck [0 4 3.65]) [0.871 1 0.935])) (mul $chestShift 0))
+          :rotate (add [1 0 0] (mul $headTurn [0.3738 0.89 0.3916]))
+          :scale 0.617
+          (ref "NeckFan" :fanRise 0.783))))
+    (Talon
+      (smoothUnion
+        :k 0.029
+        (taper
+          :start [0 0.205 (mul 0 $reach)]
+          :end [0 0.276 (mul 0.169 $reach)]
+          :r1 0.148
+          :r2 0.112
+          :material (map :finish "horn" :color [0.465 0.262 0.109]))
+        (taper
+          :start [0 0.276 (mul 0.169 $reach)]
+          :end [0 0.237 (mul 0.358 $reach)]
+          :r1 0.112
+          :r2 0.081
+          :material (map :finish "horn" :color [0.79 0.605 0.37]))
+        (taper
+          :start [0 0.237 (mul 0.358 $reach)]
+          :end [0 0.145 (mul 0.501 $reach)]
+          :r1 0.081
+          :r2 0.047
+          :material (map :finish "horn" :color [0.79 0.605 0.37]))
+        (taper
+          :start [0 0.145 (mul 0.501 $reach)]
+          :end [0 0.014 (mul 0.598 $reach)]
+          :r1 0.047
+          :r2 0.002
+          :material (map :finish "horn" :color [0.79 0.605 0.37]))))
+    (Toe
+      (union
+        (smoothUnion
+          :k 0.087
+          (taper
+            :start [0 0.294 -0.074]
+            :end [0 0.276 (mul 0.61 $length)]
+            :r1 0.235
+            :r2 0.205
+            :material (map :finish "scale" :color $bodyHide))
+          (taper
+            :start [0 0.276 (mul 0.61 $length)]
+            :end [0 0.192 $length]
+            :r1 0.199
+            :r2 0.172
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (ellipsoid
+            :radii [0.134 0.117 0.317]
+            :material (map :finish "scale" :color $bodyPlate)
+            :translate [0 0.373 (mul 0.56 $length)]
+            :rotate [17 0 0]))
+        (transform :translate [0 0 $length] (ref "Talon" :reach $talonReach))))
+    (FootPad
+      (union
+        (ellipsoid
+          :radii [0.61 0.351 0.685]
+          :material (map :finish "scale" :color $bodyHide)
+          :translate [0 0.335 0.056]
+          :rotate [8 0 0])
+        (mirror
+          :axis "x"
+          (taper
+            :start [0.121 0.547 -0.03]
+            :end [0.32 0.357 0.589]
+            :r1 0.177
+            :r2 0.118
+            :material (map :finish "scale" :color [0.048 0.081 0.126])))))
+    (Paw
+      (union
+        (transform :translate [-0.375 0 0.0855] :rotate [0 -23 0] (ref "Toe" :length 0.615))
+        (transform :translate [-0.125 0 0.1285] :rotate [0 -7 0] (ref "Toe" :length 0.839))
+        (transform :translate [0.125 0 0.1285] :rotate [0 9 0] (ref "Toe" :length 0.889))
+        (transform :translate [0.375 0 0.0855] :rotate [0 25 0] (ref "Toe" :length 0.673))))
+    (ShoulderGuard
+      (smoothUnion
+        :k 0.092
+        (membrane
+          :params (map :a [-0.55 0.46 0.16] :b [0.164 0.19 0.53] :c [0.517 -0.404 -0.182] :thickness 0.137)
+          :material (map :finish "scale" :color $bodyPlate))
+        (membrane
+          :params (map :a [0.517 -0.404 -0.182] :b [0.517 0.107 -0.851] :c [-0.55 0.46 0.16] :thickness 0.099)
+          :material (map :finish "scale" :color [0.048 0.081 0.126]))
+        (taper
+          :start [-0.216 0.323 0.437]
+          :end [0.525 -0.083 -0.032]
+          :r1 0.198
+          :r2 0.116
+          :material (map :finish "scale" :color $bodyPlate))
+        (taper
+          :start [0.525 -0.083 -0.032]
+          :end [0.743 0.167 -0.961]
+          :r1 0.119
+          :r2 0.015
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))))
+    (Foreleg
+      (union
+        (smoothUnion
+          :k 0.225
+          (taper
+            :start (add [1.19 3.017 0.814] $Shoulder)
+            :end (add [1.934 1.862 0.324] $Elbow)
+            :r1 0.607
+            :r2 0.479
+            :material (map :finish "scale" :color $bodyHide))
+          (ellipsoid
+            :radii [0.602 1.018 0.667]
+            :material (map :finish "scale" :color [0.048 0.081 0.126])
+            :translate (add [1.702 2.405 0.96] (mix $Shoulder $Elbow 0.4))
+            :rotate [23 -12 32])
+          (taper
+            :start (add [1.523 2.59 1.254] (mix $Shoulder $Elbow 0.28))
+            :end (add [2.028 1.842 0.708] (mix $Shoulder $Elbow 0.87))
+            :r1 0.431
+            :r2 0.397
+            :material (map :finish "scale" :color $bodyHide))
+          (taper
+            :start (add [1.987 1.82 0.489] $Elbow)
+            :end (add [2.027 1.447 1.106] (mix $Elbow $Wrist 0.356))
+            :r1 0.467
+            :r2 0.42
+            :material (map :finish "scale" :color $bodyHide))
+          (taper
+            :start (add [2.027 1.447 1.106] (mix $Elbow $Wrist 0.356))
+            :end (add [1.907 0.542 1.952] $Wrist)
+            :r1 0.422
+            :r2 0.343
+            :material (map :finish "scale" :color $bodyHide))
+          (transform :translate (add [1.91 0 2.07] $ForePaw) :rotate $ForeTurn (ref "FootPad")))
+        (transform :translate (add [1.91 0 2.07] $ForePaw) :rotate $ForeTurn (ref "Paw"))
+        (transform
+          :translate (add [1.711 2.986 1.053] (mix $Shoulder $Elbow 0.07))
+          :rotate [1 7 11]
+          :scale 1.142
+          (ref "ShoulderGuard"))
+        (transform
+          :translate (add [1.912 2.588 1.025] (mix $Shoulder $Elbow 0.33))
+          :rotate [-4 10 -4]
+          :scale 1.059
+          (ref "ShoulderGuard"))
+        (transform
+          :translate (add [2.035 2.14 0.884] (mix $Shoulder $Elbow 0.61))
+          :rotate [-14 10 -17]
+          :scale 0.824
+          (ref "ShoulderGuard"))
+        (transform
+          :translate (add [2.151 1.945 0.196] $Elbow)
+          :rotate [-47 -15 -22]
+          :scale 0.966
+          (ref "DorsalSpur" :sweep 1.111))
+        (smoothUnion
+          :k 0.077
+          (membrane
+            :params (map
+              :a (add [2.253 1.903 0.515] $Elbow)
+              :b (add [2.371 1.497 1.194] (mix $Elbow $Wrist 0.35))
+              :c (add [2.127 0.691 1.823] (mix $Elbow $Wrist 0.89))
+              :thickness 0.107)
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (taper
+            :start (add [2.259 1.942 0.316] $Elbow)
+            :end (add [2.428 1.547 0.915] (mix $Elbow $Wrist 0.23))
+            :r1 0.153
+            :r2 0.114
+            :material (map :finish "scale" :color $bodyPlate))
+          (taper
+            :start (add [2.428 1.547 0.915] (mix $Elbow $Wrist 0.23))
+            :end (add [2.157 0.621 1.866] (mix $Elbow $Wrist 0.92))
+            :r1 0.111
+            :r2 0.044
+            :material (map :finish "scale" :color $bodyPlate)))
+        (smoothUnion
+          :k 0.081
+          (taper
+            :start (add [1.988 1.955 1.003] (mix $Elbow $Wrist 0.17))
+            :end (add [2.043 1.643 1.397] (mix $Elbow $Wrist 0.42))
+            :r1 0.241
+            :r2 0.182
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (taper
+            :start (add [2.043 1.643 1.397] (mix $Elbow $Wrist 0.42))
+            :end (add [1.823 0.611 2.081] (mix $Elbow $Wrist 0.944))
+            :r1 0.182
+            :r2 0.073
+            :material (map :finish "scale" :color $bodyPlate)))
+        (smoothUnion
+          :k 0.055
+          (taper
+            :start (add [1.671 0.824 1.687] (mix $Elbow $Wrist 0.88))
+            :end (add [1.442 0.742 1.515] (mix $Elbow $Wrist 0.88))
+            :r1 0.117
+            :r2 0.087
+            :material (map :finish "horn" :color [0.465 0.262 0.109]))
+          (taper
+            :start (add [1.442 0.742 1.515] (mix $Elbow $Wrist 0.88))
+            :end (add [1.441 0.473 1.391] (mix $Elbow $Wrist 0.88))
+            :r1 0.09
+            :r2 0.003
+            :material (map :finish "horn" :color [0.79 0.605 0.37])))))
+    (Hindleg
+      (union
+        (smoothUnion
+          :k 0.262
+          (ellipsoid
+            :radii [0.892 1.255 0.931]
+            :material (map :finish "scale" :color $bodyHide)
+            :translate (add [1.407 2.314 -2.057] (mix $Hip $Knee 0.264))
+            :rotate [-22 0 24])
+          (taper
+            :start (add [1.251 2.617 -2.235] $Hip)
+            :end (add [1.861 1.514 -1.282] $Knee)
+            :r1 0.777
+            :r2 0.54
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (taper
+            :start (add [1.784 1.46 -1.39] $Knee)
+            :end (add [1.961 0.958 -3.273] $Hock)
+            :r1 0.583
+            :r2 0.349
+            :material (map :finish "scale" :color $bodyHide))
+          (taper
+            :start (add [1.961 0.958 -3.273] $Hock)
+            :end (add [1.627 0.432 -2.481] $HindPaw)
+            :r1 0.35
+            :r2 0.358
+            :material (map :finish "scale" :color $bodyHide))
+          (transform
+            :translate (add [1.643 0 -2.389] $HindPaw)
+            :rotate (add [0 8 0] $HindTurn)
+            :scale 0.917
+            (ref "FootPad")))
+        (transform
+          :translate (add [1.643 0 -2.389] $HindPaw)
+          :rotate (add [0 8 0] $HindTurn)
+          :scale 0.917
+          (ref "Paw"))
+        (transform
+          :translate (add [1.713 2.875 -1.918] (mix $Hip $Knee 0.086))
+          :rotate [3 0 14]
+          :scale 1.053
+          (ref "ShoulderGuard"))
+        (transform
+          :translate (add [1.911 2.457 -1.738] (mix $Hip $Knee 0.325))
+          :rotate [10 9 2]
+          :scale 1.034
+          (ref "ShoulderGuard"))
+        (smoothUnion
+          :k 0.193
+          (taper
+            :start (add [1.967 2.479 -2.187] (mix $Hip $Knee 0.26))
+            :end (add [2.202 1.603 -1.367] (mix $Hip $Knee 0.94))
+            :r1 0.369
+            :r2 0.215
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (taper
+            :start (add [2.202 1.603 -1.367] (mix $Hip $Knee 0.94))
+            :end (add [2.166 1.308 -1.625] (mix $Knee $Hock 0.17))
+            :r1 0.215
+            :r2 0.168
+            :material (map :finish "scale" :color $bodyPlate))
+          (taper
+            :start (add [2.166 1.308 -1.625] (mix $Knee $Hock 0.17))
+            :end (add [2.25 1.037 -3.211] (mix $Knee $Hock 0.92))
+            :r1 0.168
+            :r2 0.073
+            :material (map :finish "scale" :color [0.048 0.081 0.126])))
+        (transform
+          :translate (add [2.036 1.147 -3.327] $Hock)
+          :rotate [-34 -9 -21]
+          :scale 0.797
+          (ref "DorsalSpur" :sweep 0.89))))
+    (TailLink
+      (taper
+        :start $joint
+        :end $nextJoint
+        :r1 $girth
+        :r2 $endGirth
+        :material (map :finish "scale" :color $bodyHide)))
+    (TailBlade
+      (smoothUnion
+        :k 0.037
+        (taper
+          :start (add
+            (mix $joint $nextJoint -0.38)
+            [0 (add (mul 0.82 $girth) (mul -0.024 (mul $tailBarbs $rise))) 0])
+          :end (add (mix $joint $nextJoint 0.66) [0 (add (mul 0.82 $girth) (mul 0.001 (mul $tailBarbs $rise))) 0])
+          :r1 $baseWidth
+          :r2 (mul 0.816 $baseWidth)
+          :material (map :finish "scale" :color [0.048 0.081 0.126]))
+        (membrane
+          :params (map
+            :a (add (mix $joint $nextJoint -0.266) [0 (add (mul 0.82 $girth) (mul 0 (mul $tailBarbs $rise))) 0])
+            :b (add (mix $joint $nextJoint 1.035) [0 (add (mul 0.82 $girth) (mul 0 (mul $tailBarbs $rise))) 0])
+            :c (add
+              (mix $joint $nextJoint 0.487)
+              [0 (add (mul 0.82 $girth) (mul 0.755 (mul $tailBarbs $rise))) 0])
+            :thickness (mul 0.44 $baseWidth))
+          :material (map :finish "scale" :color $bodyPlate))
+        (taper
+          :start (add (mix $joint $nextJoint -0.19) [0 (add (mul 0.82 $girth) (mul 0 (mul $tailBarbs $rise))) 0])
+          :end (add (mix $joint $nextJoint 0.487) [0 (add (mul 0.82 $girth) (mul 0.755 (mul $tailBarbs $rise))) 0])
+          :r1 $baseWidth
+          :r2 (mul 0.521 $baseWidth)
+          :material (map :finish "horn" :color [0.036 0.044 0.053]))
+        (taper
+          :start (add (mix $joint $nextJoint 0.487) [0 (add (mul 0.82 $girth) (mul 0.755 (mul $tailBarbs $rise))) 0])
+          :end (add (mix $joint $nextJoint 1.27) [0 (add (mul 0.82 $girth) (mul 1.014 (mul $tailBarbs $rise))) 0])
+          :r1 (mul 0.534 $baseWidth)
+          :r2 0.004
+          :material (map :finish "horn" :color [0.465 0.262 0.109]))))
+    (Stinger
+      (union
+        (smoothUnion
+          :k 0.067
+          (taper
+            :start (add (mix $tail12 $tail13 0.15) [0 0 0])
+            :end (add (mix $tail12 $tail13 1.07) [0 0.04 0])
+            :r1 0.117
+            :r2 0.134
+            :material (map :finish "scale" :color [0.048 0.081 0.126]))
+          (taper
+            :start (add (mix $tail12 $tail13 1.07) [0 0.04 0])
+            :end (add (mix $tail12 $tail13 1.945) [0 0.287 0])
+            :r1 0.136
+            :r2 0.089
+            :material (map :finish "horn" :color [0.036 0.044 0.053]))
+          (taper
+            :start (add (mix $tail12 $tail13 1.945) [0 0.287 0])
+            :end (add (mix $tail12 $tail13 2.68) [0 0.736 0])
+            :r1 0.088
+            :r2 0.003
+            :material (map :finish "horn" :color [0.465 0.262 0.109]))
+          (membrane
+            :params (map
+              :a (add (mix $tail12 $tail13 0.72) [0 0.039 0])
+              :b (add (mix $tail12 $tail13 1.945) [0 0.287 0])
+              :c (add (mix $tail12 $tail13 1.45) [0 0.492 0])
+              :thickness 0.053)
+            :material (map :finish "scale" :color $bodyPlate)))
+        (smoothUnion
+          :k 0.028
+          (taper
+            :start (add (mix $tail12 $tail13 1.091) [0 0.122 0])
+            :end (add (mix $tail12 $tail13 0.719) [0 0.495 0])
+            :r1 0.093
+            :r2 0.046
+            :material (map :finish "horn" :color [0.036 0.044 0.053]))
+          (taper
+            :start (add (mix $tail12 $tail13 0.719) [0 0.495 0])
+            :end (add (mix $tail12 $tail13 0.147) [0 0.696 0])
+            :r1 0.047
+            :r2 0.003
+            :material (map :finish "horn" :color [0.465 0.262 0.109])))))
+    (Tail
+      (union
+        (smoothUnion
+          :k 0.111
+          (ref "TailLink" :joint $tail0 :nextJoint $tail1 :girth 1.007 :endGirth 0.9134)
+          (ref "TailLink" :joint $tail1 :nextJoint $tail2 :girth 0.9134 :endGirth 0.8224)
+          (ref "TailLink" :joint $tail2 :nextJoint $tail3 :girth 0.8224 :endGirth 0.7342)
+          (ref "TailLink" :joint $tail3 :nextJoint $tail4 :girth 0.7342 :endGirth 0.6489)
+          (ref "TailLink" :joint $tail4 :nextJoint $tail5 :girth 0.6489 :endGirth 0.5667)
+          (ref "TailLink" :joint $tail5 :nextJoint $tail6 :girth 0.5667 :endGirth 0.488))
+        (smoothUnion
+          :k 0.064
+          (ref "TailLink" :joint $tail6 :nextJoint $tail7 :girth 0.488 :endGirth 0.4129)
+          (ref "TailLink" :joint $tail7 :nextJoint $tail8 :girth 0.4129 :endGirth 0.342)
+          (ref "TailLink" :joint $tail8 :nextJoint $tail9 :girth 0.342 :endGirth 0.2757)
+          (ref "TailLink" :joint $tail9 :nextJoint $tail10 :girth 0.2757 :endGirth 0.2148)
+          (ref "TailLink" :joint $tail10 :nextJoint $tail11 :girth 0.2148 :endGirth 0.1605)
+          (ref "TailLink" :joint $tail11 :nextJoint $tail12 :girth 0.1605 :endGirth 0.1149)
+          (ref "TailLink" :joint $tail12 :nextJoint $tail13 :girth 0.1149 :endGirth 0.085))
+        (ref
+          "TailBlade"
+          :joint $tail0
+          :nextJoint $tail1
+          :girth 1.007
+          :endGirth 0.9134
+          :rise 0.6533
+          :baseWidth 0.188)
+        (ref
+          "TailBlade"
+          :joint $tail1
+          :nextJoint $tail2
+          :girth 0.9134
+          :endGirth 0.8224
+          :rise 0.7053
+          :baseWidth 0.1743)
+        (ref
+          "TailBlade"
+          :joint $tail2
+          :nextJoint $tail3
+          :girth 0.8224
+          :endGirth 0.7342
+          :rise 0.7165
+          :baseWidth 0.1609)
+        (ref
+          "TailBlade"
+          :joint $tail3
+          :nextJoint $tail4
+          :girth 0.7342
+          :endGirth 0.6489
+          :rise 0.6636
+          :baseWidth 0.1479)
+        (ref
+          "TailBlade"
+          :joint $tail4
+          :nextJoint $tail5
+          :girth 0.6489
+          :endGirth 0.5667
+          :rise 0.5518
+          :baseWidth 0.1354)
+        (ref
+          "TailBlade"
+          :joint $tail5
+          :nextJoint $tail6
+          :girth 0.5667
+          :endGirth 0.488
+          :rise 0.4127
+          :baseWidth 0.1233)
+        (ref
+          "TailBlade"
+          :joint $tail6
+          :nextJoint $tail7
+          :girth 0.488
+          :endGirth 0.4129
+          :rise 0.2908
+          :baseWidth 0.1117)
+        (ref
+          "TailBlade"
+          :joint $tail7
+          :nextJoint $tail8
+          :girth 0.4129
+          :endGirth 0.342
+          :rise 0.2234
+          :baseWidth 0.1007)
+        (ref
+          "TailBlade"
+          :joint $tail8
+          :nextJoint $tail9
+          :girth 0.342
+          :endGirth 0.2757
+          :rise 0.2251
+          :baseWidth 0.0903)
+        (ref
+          "TailBlade"
+          :joint $tail9
+          :nextJoint $tail10
+          :girth 0.2757
+          :endGirth 0.2148
+          :rise 0.2809
+          :baseWidth 0.0805)
+        (ref
+          "TailBlade"
+          :joint $tail10
+          :nextJoint $tail11
+          :girth 0.2148
+          :endGirth 0.1605
+          :rise 0.353
+          :baseWidth 0.0716)
+        (ref
+          "TailBlade"
+          :joint $tail11
+          :nextJoint $tail12
+          :girth 0.1605
+          :endGirth 0.1149
+          :rise 0.3979
+          :baseWidth 0.0636)
+        (ref "Stinger")))
+    (Carapace
+      (union
+        (ref "Thorax")
+        (ref "Mantle")
+        (ref "Neck")
+        (mirror
+          :axis "x"
+          (ref
+            "Foreleg"
+            :Shoulder (mix $rightShoulder $leftShoulder (add 0.5 (mul 0.5 $sideX)))
+            :Elbow (mix $rightElbow $leftElbow (add 0.5 (mul 0.5 $sideX)))
+            :Wrist (mix $rightWrist $leftWrist (add 0.5 (mul 0.5 $sideX)))
+            :ForePaw (mix $rightForePaw $leftForePaw (add 0.5 (mul 0.5 $sideX)))
+            :ForeTurn (mix $rightForeTurn $leftForeTurn (add 0.5 (mul 0.5 $sideX)))))
+        (mirror
+          :axis "x"
+          (ref
+            "Hindleg"
+            :Hip (mix $rightHip $leftHip (add 0.5 (mul 0.5 $sideX)))
+            :Knee (mix $rightKnee $leftKnee (add 0.5 (mul 0.5 $sideX)))
+            :Hock (mix $rightHock $leftHock (add 0.5 (mul 0.5 $sideX)))
+            :HindPaw (mix $rightHindPaw $leftHindPaw (add 0.5 (mul 0.5 $sideX)))
+            :HindTurn (mix $rightHindTurn $leftHindTurn (add 0.5 (mul 0.5 $sideX)))))
+        (ref "Tail")))
+    (WingDigit
+      (union
+        (smoothUnion
+          :k (mul 0.028 $girth)
+          (taper
+            :start [2.45 4.07 -0.3]
+            :end $d1
+            :r1 (mul 0.148 $girth)
+            :r2 (mul 0.103 $girth)
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start $d1
+            :end $d2
+            :r1 (mul 0.103 $girth)
+            :r2 (mul 0.088 $girth)
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start $d2
+            :end $d3
+            :r1 (mul 0.088 $girth)
+            :r2 (mul 0.072 $girth)
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start $d3
+            :end $d4
+            :r1 (mul 0.072 $girth)
+            :r2 (mul 0.061 $girth)
+            :material (map :finish "scale" :color [0.027 0.042 0.075])))
+        (smoothUnion
+          :k (mul 0.028 $girth)
+          (taper
+            :start $d3
+            :end $d4
+            :r1 (mul 0.072 $girth)
+            :r2 (mul 0.061 $girth)
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start $d4
+            :end $d5
+            :r1 (mul 0.061 $girth)
+            :r2 (mul 0.046 $girth)
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start $d5
+            :end $d6
+            :r1 (mul 0.046 $girth)
+            :r2 (mul 0.038 $girth)
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start $d6
+            :end $d7
+            :r1 (mul 0.038 $girth)
+            :r2 (mul 0.03 $girth)
+            :material (map :finish "horn" :color [0.219 0.106 0.047])))
+        (transform :translate $d7 :rotate [4 0 $curl] :scale $girth (ref "WingClaw"))))
+    (WingClaw
+      (smoothUnion
+        :k 0.014
+        (taper
+          :start [0 0 0]
+          :end [-0.028 -0.136 -0.015]
+          :r1 0.034
+          :r2 0.031
+          :material (map :finish "horn" :color [0.219 0.106 0.047]))
+        (taper
+          :start [-0.028 -0.136 -0.015]
+          :end [-0.093 -0.249 0.012]
+          :r1 0.031
+          :r2 0.021
+          :material (map :finish "horn" :color [0.425 0.262 0.151]))
+        (taper
+          :start [-0.093 -0.249 0.012]
+          :end [-0.218 -0.319 0.093]
+          :r1 0.021
+          :r2 0.004
+          :material (map :finish "horn" :color [0.72 0.55 0.36]))))
+    (WingBarb
+      (smoothUnion
+        :k 0.027
+        (taper
+          :start [0 0 0]
+          :end [0.104 0.22 -0.036]
+          :r1 0.101
+          :r2 0.068
+          :material (map :finish "scale" :color [0.044 0.069 0.108]))
+        (taper
+          :start [0.104 0.22 -0.036]
+          :end [0.244 0.343 -0.119]
+          :r1 0.068
+          :r2 0.036
+          :material (map :finish "scale" :color [0.027 0.042 0.075]))
+        (taper
+          :start [0.244 0.343 -0.119]
+          :end [0.426 0.423 -0.248]
+          :r1 0.036
+          :r2 0.004
+          :material (map :finish "horn" :color [0.219 0.106 0.047]))))
+    (WingThumb
+      (union
+        (smoothUnion
+          :k 0.071
+          (ellipsoid
+            :radii [0.319 0.391 0.291]
+            :material (map :finish "scale" :color [0.044 0.069 0.108])
+            :translate [-0.02 -0.07 0.005]
+            :rotate [15 14 -19])
+          (taper
+            :start [0 0 0]
+            :end [-0.121 0.322 0.105]
+            :r1 0.232
+            :r2 0.174
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start [-0.121 0.322 0.105]
+            :end [-0.348 0.562 0.312]
+            :r1 0.174
+            :r2 0.129
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [-0.348 0.562 0.312]
+            :end [-0.611 0.677 0.584]
+            :r1 0.129
+            :r2 0.089
+            :material (map :finish "horn" :color [0.219 0.106 0.047]))
+          (taper
+            :start [-0.611 0.677 0.584]
+            :end [-0.832 0.64 0.84]
+            :r1 0.089
+            :r2 0.052
+            :material (map :finish "horn" :color [0.425 0.262 0.151]))
+          (taper
+            :start [-0.832 0.64 0.84]
+            :end [-0.964 0.485 1.06]
+            :r1 0.052
+            :r2 0.026
+            :material (map :finish "horn" :color [0.425 0.262 0.151]))
+          (taper
+            :start [-0.964 0.485 1.06]
+            :end [-0.98 0.298 1.224]
+            :r1 0.026
+            :r2 0.004
+            :material (map :finish "horn" :color [0.72 0.55 0.36])))
+        (smoothUnion
+          :k 0.052
+          (taper
+            :start [0 0 0]
+            :end [0.054 0.338 -0.232]
+            :r1 0.207
+            :r2 0.139
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [0.054 0.338 -0.232]
+            :end [0.231 0.62 -0.438]
+            :r1 0.139
+            :r2 0.092
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start [0.231 0.62 -0.438]
+            :end [0.497 0.805 -0.684]
+            :r1 0.092
+            :r2 0.043
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [0.497 0.805 -0.684]
+            :end [0.803 0.871 -0.924]
+            :r1 0.043
+            :r2 0.004
+            :material (map :finish "horn" :color [0.219 0.106 0.047])))))
+    (WingBay
+      (ref
+        "SailFold"
+        :crown (add (mix $a3 $b3 0.5) [0 0 (mul 0.63 $sag)])
+        :waist (add (mix $a4 $b4 0.5) [0 0 (mul 1 $sag)])
+        :lip1 (mix (mix $a7 $b7 0.116) (mix $a4 $b4 0.116) (mul 0.435 $hollow))
+        :lip2 (mix (mix $a7 $b7 0.294) (mix $a4 $b4 0.294) (mul 0.834 $hollow))
+        :lip3 (mix (mix $a7 $b7 0.5) (mix $a4 $b4 0.5) (mul 1 $hollow))
+        :lip4 (mix (mix $a7 $b7 0.695) (mix $a4 $b4 0.695) (mul 0.805 $hollow))
+        :lip5 (mix (mix $a7 $b7 0.895) (mix $a4 $b4 0.895) (mul 0.396 $hollow))))
+    (SailFold
+      (union
+        (smoothUnion
+          :k 0.018
+          (membrane
+            :params (map :a [2.45 4.07 -0.3] :b $a1 :c $b1 :thickness 0.027)
+            :material (map :finish "wing" :color $sailColor :emit 0.095))
+          (membrane
+            :params (map :a $a1 :b $a2 :c $b1 :thickness 0.027)
+            :material (map :finish "wing" :color $sailColor :emit 0.095))
+          (membrane
+            :params (map :a $b1 :b $a2 :c $b2 :thickness 0.027)
+            :material (map :finish "wing" :color $sailColor :emit 0.095))
+          (membrane
+            :params (map :a $a2 :b $crown :c $b2 :thickness 0.027)
+            :material (map :finish "wing" :color $sailColor :emit 0.095)))
+        (union
+          (smoothUnion
+            :k 0.018
+            (membrane
+              :params (map :a $crown :b $a2 :c $a3 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $crown :b $a3 :c $a4 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $crown :b $a4 :c $waist :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095)))
+          (smoothUnion
+            :k 0.016
+            (membrane
+              :params (map :a $waist :b $a4 :c $a5 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $a5 :c $a6 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $a6 :c $a7 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $a7 :c $lip1 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $lip1 :c $lip2 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $lip2 :c $lip3 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))))
+        (union
+          (smoothUnion
+            :k 0.018
+            (membrane
+              :params (map :a $crown :b $b2 :c $b3 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $crown :b $b3 :c $b4 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $crown :b $b4 :c $waist :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095)))
+          (smoothUnion
+            :k 0.016
+            (membrane
+              :params (map :a $waist :b $b4 :c $b5 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $b5 :c $b6 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $b6 :c $b7 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $b7 :c $lip5 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $lip5 :c $lip4 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))
+            (membrane
+              :params (map :a $waist :b $lip4 :c $lip3 :thickness 0.027)
+              :material (map :finish "wing" :color $sailColor :emit 0.095))))
+        (smoothUnion
+          :k 0.012
+          (taper
+            :start (mix $a2 $b2 0.48)
+            :end $crown
+            :r1 0.037
+            :r2 0.037
+            :material (map :finish "wing" :color (mul $sailColor [0.56 0.38 0.43]) :emit 0.032))
+          (taper
+            :start $crown
+            :end $waist
+            :r1 0.037
+            :r2 0.034
+            :material (map :finish "wing" :color (mul $sailColor [0.56 0.38 0.43]) :emit 0.032))
+          (taper
+            :start $waist
+            :end $lip3
+            :r1 0.034
+            :r2 0.021
+            :material (map :finish "wing" :color (mul $sailColor [0.56 0.38 0.43]) :emit 0.032)))))
+    (WingFan
+      (union
+        (ref
+          "WingDigit"
+          :d1 $ray0_1
+          :d2 $ray0_2
+          :d3 $ray0_3
+          :d4 $ray0_4
+          :d5 $ray0_5
+          :d6 $ray0_6
+          :d7 $ray0_7
+          :girth 1.48
+          :curl 4)
+        (ref
+          "WingBay"
+          :a1 $ray0_1
+          :a2 $ray0_2
+          :a3 $ray0_3
+          :a4 $ray0_4
+          :a5 $ray0_5
+          :a6 $ray0_6
+          :a7 $ray0_7
+          :b1 $ray1_1
+          :b2 $ray1_2
+          :b3 $ray1_3
+          :b4 $ray1_4
+          :b5 $ray1_5
+          :b6 $ray1_6
+          :b7 $ray1_7
+          :hollow 0.327
+          :sag (add -0.192 (add (mul 0.092 $wind) (mul 0.064 (sin (add 0 (mul 3.04 $time)))))))
+        (ref
+          "WingDigit"
+          :d1 $ray1_1
+          :d2 $ray1_2
+          :d3 $ray1_3
+          :d4 $ray1_4
+          :d5 $ray1_5
+          :d6 $ray1_6
+          :d7 $ray1_7
+          :girth 1.07
+          :curl -2)
+        (ref
+          "WingBay"
+          :a1 $ray1_1
+          :a2 $ray1_2
+          :a3 $ray1_3
+          :a4 $ray1_4
+          :a5 $ray1_5
+          :a6 $ray1_6
+          :a7 $ray1_7
+          :b1 $ray2_1
+          :b2 $ray2_2
+          :b3 $ray2_3
+          :b4 $ray2_4
+          :b5 $ray2_5
+          :b6 $ray2_6
+          :b7 $ray2_7
+          :hollow 0.462
+          :sag (add -0.192 (add (mul 0.092 $wind) (mul 0.064 (sin (add 1.23 (mul 3.04 $time)))))))
+        (ref
+          "WingDigit"
+          :d1 $ray2_1
+          :d2 $ray2_2
+          :d3 $ray2_3
+          :d4 $ray2_4
+          :d5 $ray2_5
+          :d6 $ray2_6
+          :d7 $ray2_7
+          :girth 0.97
+          :curl -6)
+        (ref
+          "WingBay"
+          :a1 $ray2_1
+          :a2 $ray2_2
+          :a3 $ray2_3
+          :a4 $ray2_4
+          :a5 $ray2_5
+          :a6 $ray2_6
+          :a7 $ray2_7
+          :b1 $ray3_1
+          :b2 $ray3_2
+          :b3 $ray3_3
+          :b4 $ray3_4
+          :b5 $ray3_5
+          :b6 $ray3_6
+          :b7 $ray3_7
+          :hollow 0.394
+          :sag (add -0.192 (add (mul 0.092 $wind) (mul 0.064 (sin (add 2.46 (mul 3.04 $time)))))))
+        (ref
+          "WingDigit"
+          :d1 $ray3_1
+          :d2 $ray3_2
+          :d3 $ray3_3
+          :d4 $ray3_4
+          :d5 $ray3_5
+          :d6 $ray3_6
+          :d7 $ray3_7
+          :girth 0.91
+          :curl -12)
+        (ref
+          "WingBay"
+          :a1 $ray3_1
+          :a2 $ray3_2
+          :a3 $ray3_3
+          :a4 $ray3_4
+          :a5 $ray3_5
+          :a6 $ray3_6
+          :a7 $ray3_7
+          :b1 $ray4_1
+          :b2 $ray4_2
+          :b3 $ray4_3
+          :b4 $ray4_4
+          :b5 $ray4_5
+          :b6 $ray4_6
+          :b7 $ray4_7
+          :hollow 0.341
+          :sag (add -0.192 (add (mul 0.092 $wind) (mul 0.064 (sin (add 3.69 (mul 3.04 $time)))))))
+        (transform
+          :translate (mix [2.45 4.07 -0.3] $ray0_1 0.45)
+          :rotate [0 6 -9]
+          :scale 0.64
+          (ref "WingBarb"))
+        (transform
+          :translate (mix [2.45 4.07 -0.3] $ray0_1 0.84)
+          :rotate [0 6 -16]
+          :scale 0.91
+          (ref "WingBarb"))
+        (transform :translate (mix $ray0_1 $ray0_2 0.62) :rotate [0 6 -26] :scale 0.61 (ref "WingBarb"))
+        (transform :translate (mix $ray0_2 $ray0_3 0.27) :rotate [0 6 -34] :scale 0.99 (ref "WingBarb"))
+        (transform :translate (mix $ray0_2 $ray0_3 0.79) :rotate [0 6 -43] :scale 0.73 (ref "WingBarb"))
+        (transform :translate (mix $ray0_3 $ray0_4 0.57) :rotate [0 6 -52] :scale 0.51 (ref "WingBarb"))
+        (transform :translate (mix $ray0_4 $ray0_5 0.31) :rotate [0 6 -64] :scale 0.35 (ref "WingBarb"))))
+    (WingForearm
+      (union
+        (smoothUnion
+          :k 0.081
+          (taper
+            :start [1.34 1.1 -1.73]
+            :end [1.84 2.69 -0.89]
+            :r1 0.197
+            :r2 0.133
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [1.84 2.69 -0.89]
+            :end [2.0413 3.1454 -0.6953]
+            :r1 0.133
+            :r2 0.147
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [2.0413 3.1454 -0.6953]
+            :end [2.45 4.07 -0.3]
+            :r1 0.147
+            :r2 0.208
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start [1.34 1.1 -1.73]
+            :end [0.46 0.05 -2.38]
+            :r1 0.131
+            :r2 0.085
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [0.46 0.05 -2.38]
+            :end [-0.36 -0.76 -3.03]
+            :r1 0.085
+            :r2 0.049
+            :material (map :finish "scale" :color [0.027 0.042 0.075])))
+        (transform :translate [2.45 4.07 -0.3] :scale $thumbLength (ref "WingThumb"))
+        (transform :translate [1.46 1.4816 -1.5284] :rotate [12 -12 64] :scale 0.95 (ref "WingBarb"))
+        (transform :translate [1.655 2.1017 -1.2008] :rotate [12 -12 64] :scale 0.76 (ref "WingBarb"))
+        (transform :translate [1.8766 2.7728 -0.8546] :rotate [12 -12 64] :scale 1.21 (ref "WingBarb"))
+        (transform :translate [2.1267 3.3386 -0.6127] :rotate [12 -12 64] :scale 0.99 (ref "WingBarb"))
+        (transform :translate [2.3158 3.7664 -0.4298] :rotate [12 -12 64] :scale 0.62 (ref "WingBarb"))
+        (smoothUnion
+          :k 0.024
+          (membrane
+            :params (map :a [0.77 0.69 -0.662] :b [1.34 1.1 -1.73] :c [0.944 0.6275 -2.0225] :thickness 0.039)
+            :material (map :finish "wing" :color (mul [0.58 0.53 0.68] $sailColor)))
+          (membrane
+            :params (map :a [0.77 0.69 -0.662] :b [0.944 0.6275 -2.0225] :c [0.46 0.05 -2.38] :thickness 0.039)
+            :material (map :finish "wing" :color (mul [0.58 0.53 0.68] $sailColor)))
+          (membrane
+            :params (map :a [0.77 0.69 -0.662] :b [0.46 0.05 -2.38] :c [0.0336 -0.3712 -2.718] :thickness 0.039)
+            :material (map :finish "wing" :color (mul [0.58 0.53 0.68] $sailColor)))
+          (membrane
+            :params (map :a [0.77 0.69 -0.662] :b [0.0336 -0.3712 -2.718] :c [-0.36 -0.76 -3.03] :thickness 0.039)
+            :material (map :finish "wing" :color (mul [0.58 0.53 0.68] $sailColor)))
+          (membrane
+            :params (map :a [0 0 0] :b [0.77 0.69 -0.662] :c [-0.36 -0.76 -3.03] :thickness 0.039)
+            :material (map :finish "wing" :color (mul [0.58 0.53 0.68] $sailColor))))
+        (ref
+          "WingFan"
+          :ray0_1 (mix
+            [2.45 4.07 -0.3]
+            (add
+              (mix
+                (mix (mix [4.0048 3.86 -0.7696] [4.183 4.344 -0.3516] $spread) [3.09 3.49 -1.77] $foldWings)
+                [4.06 4.01 -0.64]
+                $airfoil)
+              (mul [-0.00885 1.48013 -0.30311] $arcSin)
+              (mul [-1.22962 0.16907 0.86151] $arcBend)
+              (mul 0.0484 $tipLag))
+            0.78)
+          :ray0_2 (mix
+            (add
+              (mix
+                (mix (mix [4.0048 3.86 -0.7696] [4.183 4.344 -0.3516] $spread) [3.09 3.49 -1.77] $foldWings)
+                [4.06 4.01 -0.64]
+                $airfoil)
+              (mul [-0.00885 1.48013 -0.30311] $arcSin)
+              (mul [-1.22962 0.16907 0.86151] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [5.8944 2.6017 -1.7081] [6.3318 3.7897 -0.6821] $spread)
+                  [3.72 2.81 -4.02]
+                  $foldWings)
+                [6.03 2.97 -1.39]
+                $airfoil)
+              (mul [0.69469 3.48528 -1.23563] $arcSin)
+              (mul [-2.98236 1.27137 1.90938] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.17)
+          :ray0_3 (mix
+            (add
+              (mix
+                (mix (mix [4.0048 3.86 -0.7696] [4.183 4.344 -0.3516] $spread) [3.09 3.49 -1.77] $foldWings)
+                [4.06 4.01 -0.64]
+                $airfoil)
+              (mul [-0.00885 1.48013 -0.30311] $arcSin)
+              (mul [-1.22962 0.16907 0.86151] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [5.8944 2.6017 -1.7081] [6.3318 3.7897 -0.6821] $spread)
+                  [3.72 2.81 -4.02]
+                  $foldWings)
+                [6.03 2.97 -1.39]
+                $airfoil)
+              (mul [0.69469 3.48528 -1.23563] $arcSin)
+              (mul [-2.98236 1.27137 1.90938] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.72)
+          :ray0_4 (mix
+            (add
+              (mix
+                (mix
+                  (mix [5.8944 2.6017 -1.7081] [6.3318 3.7897 -0.6821] $spread)
+                  [3.72 2.81 -4.02]
+                  $foldWings)
+                [6.03 2.97 -1.39]
+                $airfoil)
+              (mul [0.69469 3.48528 -1.23563] $arcSin)
+              (mul [-2.98236 1.27137 1.90938] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [6.8141 0.6935 -2.3365] [7.5107 2.5855 -0.7025] $spread)
+                  [3.97 1.38 -5.71]
+                  $foldWings)
+                [7.03 1.28 -1.83]
+                $airfoil)
+              (mul [1.96768 4.53758 -2.38422] $arcSin)
+              (mul [-4.01202 2.95287 2.30872] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.23)
+          :ray0_5 (mix
+            (add
+              (mix
+                (mix
+                  (mix [5.8944 2.6017 -1.7081] [6.3318 3.7897 -0.6821] $spread)
+                  [3.72 2.81 -4.02]
+                  $foldWings)
+                [6.03 2.97 -1.39]
+                $airfoil)
+              (mul [0.69469 3.48528 -1.23563] $arcSin)
+              (mul [-2.98236 1.27137 1.90938] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [6.8141 0.6935 -2.3365] [7.5107 2.5855 -0.7025] $spread)
+                  [3.97 1.38 -5.71]
+                  $foldWings)
+                [7.03 1.28 -1.83]
+                $airfoil)
+              (mul [1.96768 4.53758 -2.38422] $arcSin)
+              (mul [-4.01202 2.95287 2.30872] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.75)
+          :ray0_6 (mix
+            (add
+              (mix
+                (mix
+                  (mix [6.8141 0.6935 -2.3365] [7.5107 2.5855 -0.7025] $spread)
+                  [3.97 1.38 -5.71]
+                  $foldWings)
+                [7.03 1.28 -1.83]
+                $airfoil)
+              (mul [1.96768 4.53758 -2.38422] $arcSin)
+              (mul [-4.01202 2.95287 2.30872] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            (add
+              (mix
+                (mix (mix [6.8989 -0.112 -2.589] [7.7089 2.088 -0.689] $spread) [3.91 0.39 -6.76] $foldWings)
+                [7.15 0.57 -2]
+                $airfoil)
+              (mul [2.50497 4.73195 -2.81676] $arcSin)
+              (mul [-4.23893 3.63221 2.33214] $arcBend)
+              (mul 1 $tipLag))
+            0.29)
+          :ray0_7 (add
+            (mix
+              (mix (mix [6.8989 -0.112 -2.589] [7.7089 2.088 -0.689] $spread) [3.91 0.39 -6.76] $foldWings)
+              [7.15 0.57 -2]
+              $airfoil)
+            (mul [2.50497 4.73195 -2.81676] $arcSin)
+            (mul [-4.23893 3.63221 2.33214] $arcBend)
+            (mul 1 $tipLag))
+          :ray1_1 (mix
+            [2.45 4.07 -0.3]
+            (add
+              (mix
+                (mix (mix [3.8027 3.172 -1.0768] [4.0843 3.5526 -0.7644] $spread) [3 3.07 -1.93] $foldWings)
+                [3.89 3.29 -0.98]
+                $airfoil)
+              (mul [0.50808 1.54226 -0.69314] $arcSin)
+              (mul [-1.3441 0.8075 0.81148] $arcBend)
+              (mul 0.0484 $tipLag))
+            0.78)
+          :ray1_2 (mix
+            (add
+              (mix
+                (mix (mix [3.8027 3.172 -1.0768] [4.0843 3.5526 -0.7644] $spread) [3 3.07 -1.93] $foldWings)
+                [3.89 3.29 -0.98]
+                $airfoil)
+              (mul [0.50808 1.54226 -0.69314] $arcSin)
+              (mul [-1.3441 0.8075 0.81148] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [5.3557 1.2104 -2.3277] [6.0469 2.1446 -1.5609] $spread)
+                  [3.27 1.83 -4.14]
+                  $foldWings)
+                [5.57 1.5 -2.09]
+                $airfoil)
+              (mul [1.7491 3.52557 -2.01313] $arcSin)
+              (mul [-3.14399 2.56312 1.75711] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.17)
+          :ray1_3 (mix
+            (add
+              (mix
+                (mix (mix [3.8027 3.172 -1.0768] [4.0843 3.5526 -0.7644] $spread) [3 3.07 -1.93] $foldWings)
+                [3.89 3.29 -0.98]
+                $airfoil)
+              (mul [0.50808 1.54226 -0.69314] $arcSin)
+              (mul [-1.3441 0.8075 0.81148] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [5.3557 1.2104 -2.3277] [6.0469 2.1446 -1.5609] $spread)
+                  [3.27 1.83 -4.14]
+                  $foldWings)
+                [5.57 1.5 -2.09]
+                $airfoil)
+              (mul [1.7491 3.52557 -2.01313] $arcSin)
+              (mul [-3.14399 2.56312 1.75711] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.72)
+          :ray1_4 (mix
+            (add
+              (mix
+                (mix
+                  (mix [5.3557 1.2104 -2.3277] [6.0469 2.1446 -1.5609] $spread)
+                  [3.27 1.83 -4.14]
+                  $foldWings)
+                [5.57 1.5 -2.09]
+                $airfoil)
+              (mul [1.7491 3.52557 -2.01313] $arcSin)
+              (mul [-3.14399 2.56312 1.75711] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [6.0988 -1.1312 -3.1286] [7.1996 0.3566 -1.9074] $spread)
+                  [3.17 0.18 -5.38]
+                  $foldWings)
+                [6.44 -0.67 -2.75]
+                $airfoil)
+              (mul [3.36783 4.60213 -3.41896] $arcSin)
+              (mul [-4.23585 4.6695 2.11294] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.23)
+          :ray1_5 (mix
+            (add
+              (mix
+                (mix
+                  (mix [5.3557 1.2104 -2.3277] [6.0469 2.1446 -1.5609] $spread)
+                  [3.27 1.83 -4.14]
+                  $foldWings)
+                [5.57 1.5 -2.09]
+                $airfoil)
+              (mul [1.7491 3.52557 -2.01313] $arcSin)
+              (mul [-3.14399 2.56312 1.75711] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [6.0988 -1.1312 -3.1286] [7.1996 0.3566 -1.9074] $spread)
+                  [3.17 0.18 -5.38]
+                  $foldWings)
+                [6.44 -0.67 -2.75]
+                $airfoil)
+              (mul [3.36783 4.60213 -3.41896] $arcSin)
+              (mul [-4.23585 4.6695 2.11294] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.75)
+          :ray1_6 (mix
+            (add
+              (mix
+                (mix
+                  (mix [6.0988 -1.1312 -3.1286] [7.1996 0.3566 -1.9074] $spread)
+                  [3.17 0.18 -5.38]
+                  $foldWings)
+                [6.44 -0.67 -2.75]
+                $airfoil)
+              (mul [3.36783 4.60213 -3.41896] $arcSin)
+              (mul [-4.23585 4.6695 2.11294] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [6.0932 -1.9163 -3.4202] [7.3732 -0.1863 -2.0002] $spread)
+                  [2.98 -0.92 -5.94]
+                  $foldWings)
+                [6.49 -1.38 -2.98]
+                $airfoil)
+              (mul [3.89512 4.7756 -3.83984] $arcSin)
+              (mul [-4.44416 5.33411 2.12588] $arcBend)
+              (mul 1 $tipLag))
+            0.29)
+          :ray1_7 (add
+            (mix
+              (mix
+                (mix [6.0932 -1.9163 -3.4202] [7.3732 -0.1863 -2.0002] $spread)
+                [2.98 -0.92 -5.94]
+                $foldWings)
+              [6.49 -1.38 -2.98]
+              $airfoil)
+            (mul [3.89512 4.7756 -3.83984] $arcSin)
+            (mul [-4.44416 5.33411 2.12588] $arcBend)
+            (mul 1 $tipLag))
+          :ray2_1 (mix
+            [2.45 4.07 -0.3]
+            (add
+              (mix
+                (mix
+                  (mix [3.3809 2.5777 -1.2437] [3.6361 2.8109 -1.0061] $spread)
+                  [2.75 2.61 -1.77]
+                  $foldWings)
+                [3.46 2.65 -1.17]
+                $airfoil)
+              (mul [0.98626 1.31011 -0.99337] $arcSin)
+              (mul [-1.20918 1.36288 0.59691] $arcBend)
+              (mul 0.0484 $tipLag))
+            0.78)
+          :ray2_2 (mix
+            (add
+              (mix
+                (mix
+                  (mix [3.3809 2.5777 -1.2437] [3.6361 2.8109 -1.0061] $spread)
+                  [2.75 2.61 -1.77]
+                  $foldWings)
+                [3.46 2.65 -1.17]
+                $airfoil)
+              (mul [0.98626 1.31011 -0.99337] $arcSin)
+              (mul [-1.20918 1.36288 0.59691] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [4.4558 0.3426 -2.5408] [5.0822 0.915 -1.9576] $spread)
+                  [2.82 1.21 -3.54]
+                  $foldWings)
+                [4.65 0.52 -2.36]
+                $airfoil)
+              (mul [2.48482 2.94955 -2.42928] $arcSin)
+              (mul [-2.75445 3.39101 1.29983] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.17)
+          :ray2_3 (mix
+            (add
+              (mix
+                (mix
+                  (mix [3.3809 2.5777 -1.2437] [3.6361 2.8109 -1.0061] $spread)
+                  [2.75 2.61 -1.77]
+                  $foldWings)
+                [3.46 2.65 -1.17]
+                $airfoil)
+              (mul [0.98626 1.31011 -0.99337] $arcSin)
+              (mul [-1.20918 1.36288 0.59691] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [4.4558 0.3426 -2.5408] [5.0822 0.915 -1.9576] $spread)
+                  [2.82 1.21 -3.54]
+                  $foldWings)
+                [4.65 0.52 -2.36]
+                $airfoil)
+              (mul [2.48482 2.94955 -2.42928] $arcSin)
+              (mul [-2.75445 3.39101 1.29983] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.72)
+          :ray2_4 (mix
+            (add
+              (mix
+                (mix
+                  (mix [4.4558 0.3426 -2.5408] [5.0822 0.915 -1.9576] $spread)
+                  [2.82 1.21 -3.54]
+                  $foldWings)
+                [4.65 0.52 -2.36]
+                $airfoil)
+              (mul [2.48482 2.94955 -2.42928] $arcSin)
+              (mul [-2.75445 3.39101 1.29983] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [4.5807 -1.5026 -3.8279] [5.5783 -0.591 -2.8991] $spread)
+                  [2.6 -0.12 -4.36]
+                  $foldWings)
+                [4.89 -1.22 -3.54]
+                $airfoil)
+              (mul [3.67435 3.82638 -3.48029] $arcSin)
+              (mul [-3.62808 4.94932 1.61112] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.23)
+          :ray2_5 (mix
+            (add
+              (mix
+                (mix
+                  (mix [4.4558 0.3426 -2.5408] [5.0822 0.915 -1.9576] $spread)
+                  [2.82 1.21 -3.54]
+                  $foldWings)
+                [4.65 0.52 -2.36]
+                $airfoil)
+              (mul [2.48482 2.94955 -2.42928] $arcSin)
+              (mul [-2.75445 3.39101 1.29983] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [4.5807 -1.5026 -3.8279] [5.5783 -0.591 -2.8991] $spread)
+                  [2.6 -0.12 -4.36]
+                  $foldWings)
+                [4.89 -1.22 -3.54]
+                $airfoil)
+              (mul [3.67435 3.82638 -3.48029] $arcSin)
+              (mul [-3.62808 4.94932 1.61112] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.75)
+          :ray2_6 (mix
+            (add
+              (mix
+                (mix
+                  (mix [4.5807 -1.5026 -3.8279] [5.5783 -0.591 -2.8991] $spread)
+                  [2.6 -0.12 -4.36]
+                  $foldWings)
+                [4.89 -1.22 -3.54]
+                $airfoil)
+              (mul [3.67435 3.82638 -3.48029] $arcSin)
+              (mul [-3.62808 4.94932 1.61112] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [4.4804 -2.1486 -4.3448] [5.6404 -1.0886 -3.2648] $spread)
+                  [2.41 -1.46 -5.11]
+                  $foldWings)
+                [4.84 -1.82 -4.01]
+                $airfoil)
+              (mul [4.07402 4.05964 -3.82059] $arcSin)
+              (mul [-3.8706 5.46545 1.68007] $arcBend)
+              (mul 1 $tipLag))
+            0.29)
+          :ray2_7 (add
+            (mix
+              (mix
+                (mix [4.4804 -2.1486 -4.3448] [5.6404 -1.0886 -3.2648] $spread)
+                [2.41 -1.46 -5.11]
+                $foldWings)
+              [4.84 -1.82 -4.01]
+              $airfoil)
+            (mul [4.07402 4.05964 -3.82059] $arcSin)
+            (mul [-3.8706 5.46545 1.68007] $arcBend)
+            (mul 1 $tipLag))
+          :ray3_1 (mix
+            [2.45 4.07 -0.3]
+            (add
+              (mix
+                (mix
+                  (mix [2.7636 2.1732 -1.5255] [2.9132 2.292 -1.4111] $spread)
+                  [2.39 2.17 -1.51]
+                  $foldWings)
+                [2.81 2.21 -1.49]
+                $airfoil)
+              (mul [1.28346 0.97824 -1.14073] $arcSin)
+              (mul [-0.96935 1.68527 0.35456] $arcBend)
+              (mul 0.0484 $tipLag))
+            0.78)
+          :ray3_2 (mix
+            (add
+              (mix
+                (mix
+                  (mix [2.7636 2.1732 -1.5255] [2.9132 2.292 -1.4111] $spread)
+                  [2.39 2.17 -1.51]
+                  $foldWings)
+                [2.81 2.21 -1.49]
+                $airfoil)
+              (mul [1.28346 0.97824 -1.14073] $arcSin)
+              (mul [-0.96935 1.68527 0.35456] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [3.0762 0.5396 -2.817] [3.4434 0.8312 -2.5362] $spread)
+                  [2.25 0.78 -2.73]
+                  $foldWings)
+                [3.19 0.63 -2.73]
+                $airfoil)
+              (mul [2.33554 2.00146 -2.1221] $arcSin)
+              (mul [-1.94799 3.09361 0.77381] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.17)
+          :ray3_3 (mix
+            (add
+              (mix
+                (mix
+                  (mix [2.7636 2.1732 -1.5255] [2.9132 2.292 -1.4111] $spread)
+                  [2.39 2.17 -1.51]
+                  $foldWings)
+                [2.81 2.21 -1.49]
+                $airfoil)
+              (mul [1.28346 0.97824 -1.14073] $arcSin)
+              (mul [-0.96935 1.68527 0.35456] $arcBend)
+              (mul 0.0484 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [3.0762 0.5396 -2.817] [3.4434 0.8312 -2.5362] $spread)
+                  [2.25 0.78 -2.73]
+                  $foldWings)
+                [3.19 0.63 -2.73]
+                $airfoil)
+              (mul [2.33554 2.00146 -2.1221] $arcSin)
+              (mul [-1.94799 3.09361 0.77381] $arcBend)
+              (mul 0.2916 $tipLag))
+            0.72)
+          :ray3_4 (mix
+            (add
+              (mix
+                (mix
+                  (mix [3.0762 0.5396 -2.817] [3.4434 0.8312 -2.5362] $spread)
+                  [2.25 0.78 -2.73]
+                  $foldWings)
+                [3.19 0.63 -2.73]
+                $airfoil)
+              (mul [2.33554 2.00146 -2.1221] $arcSin)
+              (mul [-1.94799 3.09361 0.77381] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [2.8387 -1.164 -4.2686] [3.4235 -0.6996 -3.8214] $spread)
+                  [1.7 -0.49 -3.61]
+                  $foldWings)
+                [3.02 -1.02 -4.13]
+                $airfoil)
+              (mul [3.41672 2.6795 -3.05251] $arcSin)
+              (mul [-2.64316 4.49553 0.98765] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.23)
+          :ray3_5 (mix
+            (add
+              (mix
+                (mix
+                  (mix [3.0762 0.5396 -2.817] [3.4434 0.8312 -2.5362] $spread)
+                  [2.25 0.78 -2.73]
+                  $foldWings)
+                [3.19 0.63 -2.73]
+                $airfoil)
+              (mul [2.33554 2.00146 -2.1221] $arcSin)
+              (mul [-1.94799 3.09361 0.77381] $arcBend)
+              (mul 0.2916 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [2.8387 -1.164 -4.2686] [3.4235 -0.6996 -3.8214] $spread)
+                  [1.7 -0.49 -3.61]
+                  $foldWings)
+                [3.02 -1.02 -4.13]
+                $airfoil)
+              (mul [3.41672 2.6795 -3.05251] $arcSin)
+              (mul [-2.64316 4.49553 0.98765] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            0.75)
+          :ray3_6 (mix
+            (add
+              (mix
+                (mix
+                  (mix [2.8387 -1.164 -4.2686] [3.4235 -0.6996 -3.8214] $spread)
+                  [1.7 -0.49 -3.61]
+                  $foldWings)
+                [3.02 -1.02 -4.13]
+                $airfoil)
+              (mul [3.41672 2.6795 -3.05251] $arcSin)
+              (mul [-2.64316 4.49553 0.98765] $arcBend)
+              (mul 0.7395999999999999 $tipLag))
+            (add
+              (mix
+                (mix
+                  (mix [2.4892 -1.9074 -4.7512] [3.1692 -1.3674 -4.2312] $spread)
+                  [1.52 -1.38 -3.97]
+                  $foldWings)
+                [2.7 -1.74 -4.59]
+                $airfoil)
+              (mul [3.91366 2.69186 -3.41755] $arcSin)
+              (mul [-2.71383 5.10351 0.91204] $arcBend)
+              (mul 1 $tipLag))
+            0.29)
+          :ray3_7 (add
+            (mix
+              (mix
+                (mix [2.4892 -1.9074 -4.7512] [3.1692 -1.3674 -4.2312] $spread)
+                [1.52 -1.38 -3.97]
+                $foldWings)
+              [2.7 -1.74 -4.59]
+              $airfoil)
+            (mul [3.91366 2.69186 -3.41755] $arcSin)
+            (mul [-2.71383 5.10351 0.91204] $arcBend)
+            (mul 1 $tipLag))
+          :ray4_1 [2.0413 3.1454 -0.6953]
+          :ray4_2 [1.84 2.69 -0.89]
+          :ray4_3 [1.34 1.1 -1.73]
+          :ray4_4 [0.944 0.6275 -2.0225]
+          :ray4_5 [0.46 0.05 -2.38]
+          :ray4_6 [0.0336 -0.3712 -2.718]
+          :ray4_7 [-0.36 -0.76 -3.03])))
+    (WingArm
+      (union
+        (smoothUnion
+          :k 0.142
+          (taper
+            :start [0 0 0]
+            :end [0.5236 0.4692 -0.4502]
+            :r1 0.39
+            :r2 0.341
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start [0.5236 0.4692 -0.4502]
+            :end [0.77 0.69 -0.662]
+            :r1 0.341
+            :r2 0.334
+            :material (map :finish "scale" :color [0.044 0.069 0.108]))
+          (taper
+            :start [0.77 0.69 -0.662]
+            :end [1.0322 0.8786 -1.1533]
+            :r1 0.334
+            :r2 0.254
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [1.0322 0.8786 -1.1533]
+            :end [1.34 1.1 -1.73]
+            :r1 0.254
+            :r2 0.197
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (transform
+            :translate [1.34 1.1 -1.73]
+            :rotate (mul
+              (sub 1 $airfoil)
+              (mix
+                [
+                  (add (mul 1.82 $wind) (mul 3.7 $beat))
+                  (mul -5.4 $spread)
+                  (add
+                    (mul $strokeAngle $beat)
+                    (mul $wingFlutter (mul $wind (sin (add (mul 2.42 $time) (mul 0.93 $sideX))))))]
+                [-4.6 0 (mul $wingRock $sideX)]
+                $foldWings))
+            (transform
+              :translate [-1.34 -1.1 1.73]
+              (taper
+                :start [1.34 1.1 -1.73]
+                :end [1.84 2.69 -0.89]
+                :r1 0.197
+                :r2 0.133
+                :material (map :finish "scale" :color [0.027 0.042 0.075]))))
+          (taper
+            :start [1.34 1.1 -1.73]
+            :end [1.427 1.408 -2.19]
+            :r1 0.143
+            :r2 0.079
+            :material (map :finish "scale" :color [0.027 0.042 0.075]))
+          (taper
+            :start [1.427 1.408 -2.19]
+            :end [1.519 1.561 -2.741]
+            :r1 0.079
+            :r2 0.005
+            :material (map :finish "horn" :color [0.425 0.262 0.151])))
+        (transform :translate [0.8042 0.7146 -0.7261] :rotate [6 12 28] :scale 1.2 (ref "WingBarb"))
+        (transform :translate [1.0208 0.8704 -1.1319] :rotate [6 12 28] :scale 1.08 (ref "WingBarb"))
+        (transform :translate [1.2032 1.0016 -1.4737] :rotate [6 12 28] :scale 0.96 (ref "WingBarb"))
+        (transform
+          :translate [1.34 1.1 -1.73]
+          :rotate (mul
+            (sub 1 $airfoil)
+            (mix
+              [
+                (add (mul 1.82 $wind) (mul 3.7 $beat))
+                (mul -5.4 $spread)
+                (add
+                  (mul $strokeAngle $beat)
+                  (mul $wingFlutter (mul $wind (sin (add (mul 2.42 $time) (mul 0.93 $sideX))))))]
+              [-4.6 0 (mul $wingRock $sideX)]
+              $foldWings))
+          (transform
+            :translate [-1.34 -1.1 1.73]
+            (ref
+              "WingForearm"
+              :arcSin (sin (mul 1.6227105694452968 $airfoil))
+              :arcBend (sub 1 (cos (mul 1.6227105694452968 $airfoil)))
+              :tipLag (mix $rightWingLag $leftWingLag (add 0.5 (mul 0.5 $sideX))))))))
+    (Wings
+      (mirror
+        :axis "x"
+        (transform
+          :translate (add
+            [1.07 (add 3.1 (mul 0.061 $breath)) 0.35]
+            (mix $rightShoulder $leftShoulder (add 0.5 (mul 0.5 $sideX))))
+          :rotate (mix
+            [(mul 2.36 $beat) (mul 2.8 $wind) (mul 2.1 $spread)]
+            (mix $rightStroke $leftStroke (add 0.5 (mul 0.5 $sideX)))
+            $airfoil)
+          :scale $wingSpan
+          (ref "WingArm"))))
+    (lure
+      (material
+        :color $crystal
+        :emit $fury
+        (union (sphere :r (add 0.34 (mul 0.2 $fury))) (torus :major 0.86 :minor 0.066 :rotate [42 0 27])))))
+  (root (union (transform :translate $head :rotate $headTurn (ref "Skull")) (ref "Carapace") (ref "Wings"))))

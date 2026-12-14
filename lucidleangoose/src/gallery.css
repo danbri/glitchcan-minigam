@@ -1,0 +1,491 @@
+#lucid-gallery,
+#lucid-editor {
+  --surface: #ffffff0d;
+  --hairline: #ffffff20;
+  --secondary: #b2c2d5;
+  color: #fff;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 14px 85px #03091563;
+  flex-direction: column;
+  overflow: hidden;
+  color-scheme: dark;
+}
+#lucid-gallery {
+  --inset: clamp(18px, 2.4vw, 34px);
+  margin: auto;
+  width: min(1180px, 93vw);
+  height: min(920px, 90dvh);
+  border-radius: 24px;
+  background: #101a29;
+}
+#lucid-gallery::backdrop {
+  background: #050b16ae;
+  backdrop-filter: blur(10px);
+}
+#lucid-gallery[open],
+#lucid-editor {
+  display: flex;
+}
+.lucid-top,
+.lucid-actions,
+.lucid-filters,
+.lucid-filters label,
+.lucid-category {
+  display: flex;
+  align-items: center;
+}
+.lucid-top {
+  padding: var(--inset) var(--inset) 0;
+  gap: 15px;
+}
+.lucid-top h2 {
+  font-size: clamp(25px, 2.3vw, 34px);
+  font-weight: 530;
+  line-height: 1.2;
+  letter-spacing: -0.044em;
+}
+.lucid-top > button {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.lucid-top > button:hover,
+.lucid-actions button:hover {
+  background: #ffffff1c;
+}
+.lucid-count,
+.lucid-hex,
+#lucid-editor h3 {
+  font:
+    12px Plex,
+    monospace;
+  color: var(--mint);
+}
+.lucid-filters {
+  padding: 20px var(--inset);
+  border-bottom: 1px solid var(--hairline);
+  gap: 12px;
+}
+.lucid-filters label,
+.lucid-category {
+  gap: 10px;
+  min-width: 0;
+  height: 42px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.lucid-filters label {
+  flex: 1;
+  padding: 0 12px;
+  color: var(--secondary);
+}
+.lucid-filters label:focus-within,
+.lucid-category:focus-within,
+#lucid-editor input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.lucid-filters svg {
+  flex-shrink: 0;
+}
+.lucid-category {
+  position: relative;
+  width: 182px;
+}
+.lucid-category svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+#lucid-category,
+#lucid-search {
+  color: white;
+  background: none;
+  outline: none;
+  border: none;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  appearance: none;
+}
+#lucid-search::placeholder {
+  color: var(--secondary);
+}
+#lucid-category {
+  font-size: 13px;
+  padding: 0 36px 0 14px;
+  text-overflow: ellipsis;
+}
+#lucid-category option {
+  background: #101a29;
+}
+.lucid-scroll,
+.lucid-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff38 transparent;
+  padding: var(--inset);
+}
+.lucid-scroll {
+  flex: 1;
+  scroll-padding: 16px;
+}
+#lucid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(188px, 100%), 1fr));
+  gap: 24px 16px;
+}
+#lucid-grid button {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  border-radius: 12px;
+  position: relative;
+}
+#lucid-grid img {
+  display: block;
+  background: #1a293d;
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: inherit;
+  outline: 1px solid #ffffff20;
+  outline-offset: -1px;
+}
+#lucid-grid button:is(:hover, :focus-visible, [aria-current]) img {
+  outline-color: var(--mint);
+}
+#lucid-grid button[aria-current] img {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+#lucid-grid strong,
+#lucid-grid button > span:last-child {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lucid-grid strong {
+  margin: 10px 2px 4px;
+  font-size: 14px;
+  font-weight: 520;
+  letter-spacing: -0.018em;
+}
+#lucid-grid button > span:last-child {
+  margin: 0 2px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.lucid-active {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 23px;
+  height: 23px;
+  color: #082628;
+  background: var(--mint);
+  border-radius: 50%;
+  place-items: center;
+}
+[aria-current] > .lucid-active {
+  display: grid;
+}
+.lucid-active svg {
+  width: 15px;
+  stroke-width: 2.5;
+}
+.lucid-empty {
+  color: var(--secondary);
+  text-align: center;
+  padding: 10vh 0;
+}
+.lucid-empty button {
+  color: var(--mint);
+  margin: 14px auto;
+}
+
+#lucid-toggle,
+#lucid-editor {
+  position: fixed;
+  z-index: 2;
+  left: var(--pad);
+  top: calc(56px + clamp(20px, 3.65vh, 44px));
+}
+#lucid-toggle {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background-color: #0e162396;
+}
+#lucid-toggle svg {
+  width: 16px;
+}
+#lucid-editor {
+  --inset: 18px;
+  width: min(306px, calc(100vw - 2 * var(--pad)));
+  /* Leave the title and transport controls visible below the inspector. */
+  max-height: calc(100dvh - clamp(291px, 172px + 12.5dvh + 5.2vw, 426px));
+  background-color: #0e1623ec;
+  border-radius: 18px;
+}
+#lucid-editor .lucid-top {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+#lucid-editor h2 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+#lucid-editor .lucid-top button {
+  width: 30px;
+  height: 30px;
+}
+#lucid-editor h3 {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  margin-top: 16px;
+}
+#lucid-editor h3:first-child {
+  margin-top: 5px;
+}
+.lucid-fields {
+  padding-block: 10px;
+  scroll-padding: 10px;
+}
+.lucid-fields p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.lucid-unused {
+  display: inline-block;
+  margin-left: 6px;
+  font:
+    10px Plex,
+    monospace;
+  color: #d5bd9f;
+  background: #ffc58314;
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.lucid-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 0;
+  gap: 3px 10px;
+  font-size: 13px;
+}
+.lucid-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lucid-row input[type='range'] {
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--mint);
+  height: 24px;
+}
+.lucid-row input[type='number'] {
+  width: 68px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  font:
+    12px Plex,
+    monospace;
+  padding: 6px;
+  text-align: right;
+  color: white;
+  appearance: textfield;
+}
+.lucid-row input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.lucid-row input[type='color'] {
+  margin: 0;
+  width: 48px;
+  height: 30px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.lucid-row input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.lucid-row input[type='color']::-webkit-color-swatch {
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+}
+.lucid-row input[type='color']::-moz-color-swatch {
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+}
+.lucid-hex {
+  font-size: 11px;
+  color: var(--secondary);
+  text-transform: uppercase;
+}
+.lucid-axes {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  padding-top: 5px;
+}
+.lucid-axes label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  color: var(--secondary);
+  font:
+    11px Plex,
+    monospace;
+}
+.lucid-axes input[type='number'] {
+  width: 0;
+  flex: 1;
+}
+.lucid-actions {
+  justify-content: space-between;
+  border-top: 1px solid var(--hairline);
+  padding: 12px var(--inset);
+  gap: 6px;
+}
+.lucid-actions button {
+  height: 36px;
+  background: var(--surface);
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.lucid-actions button svg {
+  width: 15px;
+}
+#lucid-export {
+  color: var(--mint);
+  flex: 1;
+}
+.lucid-error:not(:empty) {
+  padding: 10px var(--inset);
+  color: #ffb397;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 740px) {
+  #lucid-gallery {
+    max-width: none;
+    max-height: none;
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #lucid-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+    gap: 20px 12px;
+  }
+  #lucid-grid strong {
+    font-size: 13px;
+  }
+  #lucid-gallery .lucid-top {
+    gap: 10px;
+  }
+  .lucid-count {
+    font-size: 11px;
+  }
+  .lucid-filters {
+    gap: 8px;
+    padding-block: 16px;
+  }
+  .lucid-filters label {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .lucid-category {
+    width: max(124px, 40%);
+    max-width: 160px;
+  }
+  #lucid-category {
+    padding-inline: 9px 27px;
+  }
+  .lucid-category svg {
+    right: 6px;
+  }
+  #lucid-search,
+  .lucid-row input[type='number'] {
+    font-size: 16px;
+  }
+  #lucid-search::placeholder {
+    font-size: 13px;
+  }
+  #lucid-editor {
+    width: calc(100vw - 2 * var(--pad));
+    top: auto;
+    bottom: calc(70px + max(env(safe-area-inset-bottom), clamp(16px, 2.8vh, 38px)));
+    max-height: 39dvh;
+  }
+  body:has(#lucid-editor:not([hidden])) .overview {
+    visibility: hidden;
+  }
+  .lucid-row input[type='number'] {
+    width: 82px;
+  }
+  .lucid-axes input[type='number'] {
+    width: 0;
+  }
+}
+@media (max-width: 344px) {
+  #lucid-gallery {
+    --inset: 12px;
+  }
+  #lucid-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lucid-actions button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 570px) {
+  body:has(#lucid-editor:not([hidden])) .title {
+    visibility: hidden;
+  }
+  #lucid-editor,
+  #lucid-toggle {
+    top: 52px;
+  }
+  #lucid-editor {
+    width: min(278px, calc(100vw - 2 * var(--pad)));
+    max-height: calc(100dvh - 110px);
+    bottom: auto;
+    --inset: 13px;
+  }
+  #lucid-editor .lucid-top,
+  .lucid-actions {
+    padding-block: 7px;
+  }
+  #lucid-gallery .lucid-top {
+    padding-top: 10px;
+  }
+  .lucid-filters {
+    padding-block: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lucid-gallery button {
+    transition: none;
+  }
+}

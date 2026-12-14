@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-visual"
+    />
+    <meta name="application-name" content="Lucid Goose" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Lucid Goose" />
+    <meta name="theme-color" content="#10121c" />
+    <link rel="icon" href="./mark.svg" />
+    <title>Lucid Goose — World Engine</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
+    <div id="wash"></div>
+    <div id="frame-hint" class="glass" hidden>Tap the view to show controls</div>
+    <div id="annotations" hidden></div>
+    <header id="scene-header">
+      <div class="brand">
+        <div class="logo"><img src="./mark.svg" alt="" />Lucid Goose</div>
+        <div id="meter" title="Measured frames per second"><i></i><span id="rate">—</span> FPS</div>
+      </div>
+      <div class="tools" role="group" aria-label="Scene tools">
+        <button
+          type="button"
+          id="lite-toggle"
+          class="glass"
+          aria-label="Lite rendering"
+          aria-pressed="false"
+          title="Use Lite rendering"
+        >
+          <i data-icon="Feather"></i>Lite
+        </button>
+        <button
+          id="nodes"
+          class="glass"
+          aria-label="Node editor"
+          title="Node editor"
+          aria-haspopup="dialog"
+        >
+          <i data-icon="Workflow"></i><span>Nodes</span>
+        </button>
+        <button
+          id="lucid"
+          class="glass"
+          aria-haspopup="dialog"
+          aria-controls="lucid-gallery"
+          aria-label="Lucid gallery"
+          title="Lucid gallery"
+        >
+          <i data-icon="LayoutGrid"></i><span>Lucid</span>
+        </button>
+        <button
+          id="layers"
+          class="glass"
+          aria-expanded="false"
+          aria-controls="layerPanel"
+          title="Scene layers"
+          aria-label="Scene layers"
+        >
+          <i data-icon="Layers"></i><span>Layers</span>
+        </button>
+        <button
+          id="settings"
+          class="glass"
+          aria-expanded="false"
+          aria-controls="settingsPanel"
+          title="Settings"
+          aria-label="Settings"
+        >
+          <i data-icon="SlidersHorizontal"></i>
+        </button>
+      </div>
+    </header>
+    <aside id="lite-prompt" hidden aria-label="Rendering suggestion">
+      <div role="status">
+        <strong id="lite-reason">Slow playback</strong
+        ><span id="lite-help">Reduce effects and resolution.</span>
+      </div>
+      <button id="lite-accept" type="button">Try Lite</button>
+      <button id="lite-dismiss" type="button" title="Dismiss" aria-label="Dismiss Lite suggestion">
+        <i data-icon="X"></i>
+      </button>
+    </aside>
+    <div id="loading" role="status">Preparing world</div>
+    <div id="error" role="alert" hidden></div>
+    <section class="panel glass" id="layerPanel" hidden>
+      <h2>
+        Scene layers<button aria-label="Close layers" data-close><i data-icon="X"></i></button>
+      </h2>
+      <button id="labels" aria-pressed="false" title="Toggle labels (L)" aria-label="Toggle labels">
+        <i data-icon="MapPin"></i><span>Map labels</span>
+      </button>
+      <div id="layerList"></div>
+      <div id="tags"></div>
+      <div id="exports"></div>
+      <button id="openAsset"><i data-icon="FolderOpen"></i>Open local file</button>
+      <small>World, Lucid or SDF JSON, .sexpr, GLB, .splat or compressed PLY</small>
+      <div class="example">
+        <button id="example">Try a mixed scene</button><a href="./mobile.json" download>Get JSON</a>
+      </div>
+      <input type="file" id="asset" hidden accept=".json,.sexpr,.sexp,.glb,.splat,.ply" />
+    </section>
+    <section class="panel glass" id="settingsPanel" hidden>
+      <h2>
+        Settings<button aria-label="Close settings" data-close><i data-icon="X"></i></button>
+      </h2>
+      <button id="fullscreen" class="glass" title="Fullscreen" aria-label="Fullscreen">
+        <i data-icon="Maximize"></i><span>Fullscreen</span>
+      </button>
+      <section id="xr-setup" hidden>
+        <label
+          >VR start view<select id="xr-mode">
+            <option value="auto">Automatic</option>
+            <option value="screen">Stationary screen</option>
+            <option value="stereo">Stereo</option>
+          </select></label
+        >
+        <p>
+          In VR, press X for scenes, move the left stick and press A to visit. Y switches views. Click
+          the right stick to recenter.
+        </p>
+      </section>
+      <button id="live-edit" aria-controls="live-panel"><i data-icon="Workflow"></i>Live edit</button>
+      <label
+        >Rendering<select id="resolution">
+          <option value="auto">Adaptive</option>
+          <option value="lite">Lite</option>
+          <option value="1">100%</option>
+          <option value="0.75">75%</option>
+          <option value="0.5">50%</option>
+        </select></label
+      >
+      <label
+        >Target rate<select id="target">
+          <option>6</option>
+          <option>24</option>
+          <option>30</option>
+          <option selected>60</option>
+          <option>90</option>
+          <option>120</option>
+        </select></label
+      >
+      <label>Frame counter<input type="checkbox" id="counter" checked /></label>
+      <label>Auto orbit<input type="checkbox" id="orbit" /></label>
+      <details class="shortcuts">
+        <summary>Camera and shortcuts</summary>
+        <p>Drag to orbit. Pinch or scroll to zoom. Tap the view to restore hidden controls.</p>
+        <div><kbd>Space</kbd> Play or pause</div>
+        <div><kbd>← →</kbd> Switch scenes</div>
+        <div><kbd>R</kbd> Reset view</div>
+        <div><kbd>H</kbd> Show or hide controls</div>
+        <div><kbd>L</kbd> Map labels</div>
+      </details>
+      <div class="stats" id="stats"></div>
+      <output id="timing"></output>
+      <button class="glass" id="copy-stats" type="button">Copy performance report</button>
+      <textarea id="perf-text" aria-label="Performance report" readonly hidden></textarea>
+      <div id="agent-panel" hidden>
+        <label>Avatar<select id="agent-id"></select></label>
+        <div id="agent-state" class="stats"></div>
+        <button class="glass" id="agent-demo">Test a three-second cue</button>
+        <details id="agent-senses">
+          <summary>Live senses</summary>
+          <div id="agent-inputs"></div>
+          <dl id="agent-readings"></dl>
+        </details>
+      </div>
+      <small
+        >Adaptive switches to Lite when playback slows. Lite reduces reflections, effects and render
+        resolution. The target is a preference.</small
+      >
+    </section>
+    <select id="lucid-variant" class="glass" hidden aria-label="Model version">
+      <option value="fit">Adjusted</option>
+      <option value="original">Original</option>
+    </select>
+    <aside id="spar-panel" class="glass" aria-label="Fox anatomy" hidden>
+      <div class="spar-heading">
+        <h2>Anatomy</h2>
+        <select id="spar-match" aria-label="Restart with a matchup" title="Restart with a matchup">
+          <option value="stock">Default pair</option>
+          <option value="wild">Red 9.5 vs 4.2 kg</option>
+          <option value="red">Red 12 vs 3 kg</option>
+          <option value="silver">Silver 12 vs 3 kg</option>
+          <option value="custom" disabled>Custom</option>
+        </select>
+        <button id="spar-undo" aria-label="Undo" title="Undo"><i data-icon="RotateCcw"></i></button>
+        <button data-close aria-label="Close anatomy"><i data-icon="X"></i></button>
+      </div>
+      <div class="spar-choice">
+        <button id="spar-red">Red fox</button><button id="spar-silver">Silver fox</button>
+      </div>
+      <div class="spar-readings">
+        <div>Activation <strong id="spar-effort"></strong><i></i></div>
+        <div title="Recent peak force at contact">
+          Peak force <strong id="spar-contact"></strong><i></i>
+        </div>
+      </div>
+      <div id="spar-fields"></div>
+      <div class="spar-links">
+        <button id="spar-code"><span aria-hidden="true">( )</span> S-expression</button>
+        <button id="spar-nodes"><i data-icon="Workflow"></i>Nodes</button>
+      </div>
+      <div id="spar-error" role="status" hidden></div>
+    </aside>
+    <div id="rook-hud" hidden>
+      <div class="rook-score glass">
+        <div class="rook-side">
+          <div>You · Frost <b>100</b></div>
+          <i></i>
+        </div>
+        <button
+          id="rook-towers"
+          aria-label="Your towers and how to play"
+          title="Your towers and how to play"
+        >
+          <i data-icon="Building2"></i><span>1/8</span>
+        </button>
+        <div class="rook-side">
+          <div><b>78</b><span>Ember</span></div>
+          <i></i>
+        </div>
+      </div>
+      <div id="rook-cue" role="status"></div>
+    </div>
+    <div id="rook-result" class="glass" hidden>
+      <div class="eyebrow"></div>
+      <h2></h2>
+      <p></p>
+      <button id="rook-next"></button>
+    </div>
+    <dialog id="rook-guide" class="glass" aria-labelledby="rook-guide-title">
+      <div class="rook-row">
+        <h2 id="rook-guide-title">Your towers</h2>
+        <button aria-label="Close"><i data-icon="X"></i></button>
+      </div>
+      <p id="rook-bonus"></p>
+      <p id="rook-pad-info"></p>
+      <button id="rook-screen" hidden>Play on a flat screen in VR</button>
+      <ol></ol>
+      <h3>How to duel</h3>
+      <p>
+        Sound starts with your first cast. Use the speaker to mute. Tap Cast for a quick throw. Hold for
+        2½ seconds to bring the three circling flocks to full power. Release to throw, or flick up for a
+        quicker boost. A sideways drag steers your aim. Raise Ward just before an incoming flock hits.
+      </p>
+      <p>
+        Hold A and release to cast at your rival. Press B to ward. These work on a keyboard or a
+        connected gamepad. If the headset browser reserves A and B, choose the flat screen in VR to use
+        Touch controllers.
+      </p>
+      <p>
+        In VR, hold either trigger, draw back, swing and release. Point through the throw to steer.
+        Squeeze the grip or use the other trigger to ward. Pull the trigger after a duel to continue.
+      </p>
+      <a href="#rookstorm?watch">Watch an automatic duel</a>
+    </dialog>
+    <dialog id="scene-library" aria-labelledby="scenes-title">
+      <div class="library-heading">
+        <h2 id="scenes-title">Scenes</h2>
+        <button id="close-scenes" autofocus aria-label="Close scenes"><i data-icon="X"></i></button>
+      </div>
+      <nav id="worlds" aria-label="Scenes"></nav>
+    </dialog>
+    <footer id="scene-footer">
+      <div class="overview">
+        <section id="flightMenu" class="panel glass" hidden>
+          <h2>
+            Squibb’s flight<button aria-label="Close flight controls" data-close>
+              <i data-icon="X"></i>
+            </button>
+          </h2>
+          <div id="flight-stops"></div>
+          <div class="wild-links">
+            <a href="#crumble"><i data-icon="Footprints"></i>Crumble</a>
+            <a href="#fox"><i data-icon="PawPrint"></i>Foxes</a
+            ><a href="#gull"><i data-icon="Feather"></i>Gulls</a>
+          </div>
+        </section>
+        <section class="panel glass" id="wharf-menu" hidden>
+          <h2>
+            Follow in Docklands<button aria-label="Close choices" data-close>
+              <i data-icon="X"></i>
+            </button>
+          </h2>
+          <button class="glass wild-link" id="watch-crumble" title="Patrol with Crumble">
+            <i data-icon="Footprints"></i>Crumble
+          </button>
+          <button class="glass wild-link" id="watch-bramble" title="Follow Bramble" hidden>
+            <i data-icon="PawPrint"></i><span>Bramble</span>
+          </button>
+          <button class="glass wild-link" id="watch-squibb" title="Patrol with Squibb" hidden>
+            <i data-icon="Flame"></i>Squibb
+          </button>
+          <button class="glass wild-link" id="watch-fox" title="Watch red foxes">
+            <i data-icon="PawPrint"></i>Foxes
+          </button>
+          <button class="glass wild-link" id="watch-gull" title="Follow herring gulls">
+            <i data-icon="Feather"></i>Gulls
+          </button>
+        </section>
+        <div class="title">
+          <div class="scene-heading">
+            <div class="eyebrow"><span id="sequence"></span><em></em><span id="place"></span></div>
+            <h1></h1>
+          </div>
+          <div id="rook-actions" hidden>
+            <button class="glass" id="rook-cast" aria-keyshortcuts="A" title="Hold, aim and release (A)">
+              <i data-icon="Feather"></i><span>Cast</span>
+            </button>
+            <button
+              class="glass"
+              id="rook-guard"
+              aria-keyshortcuts="B"
+              title="Deflect an incoming flock (B)"
+            >
+              <i data-icon="Shield"></i><span>Ward</span>
+            </button>
+            <button class="glass" id="rook-xr" title="Enter immersive WebXR">
+              <i data-icon="Glasses"></i><span>VR</span>
+            </button>
+            <button class="glass" id="rook-clash" title="Bring both flocks together">
+              <i data-icon="Feather"></i><span>Clash</span>
+            </button>
+            <button class="glass" id="rook-camera" title="Switch viewpoint">
+              <i data-icon="ScanEye"></i><span>Rooftops</span>
+            </button>
+            <button class="glass" id="rook-sound" aria-label="Enable bird calls" aria-pressed="false">
+              <i data-icon="VolumeX"></i>
+            </button>
+          </div>
+          <div id="spar-actions" hidden>
+            <button class="glass" id="spar-cue"><i data-icon="PawPrint"></i>Spar</button>
+            <button class="glass" id="spar-grab" title="Try a foreleg hold with the selected fox">
+              Grapple
+            </button>
+            <button class="glass" id="spar-edit" aria-expanded="false" aria-controls="spar-panel">
+              <i data-icon="SlidersHorizontal"></i>Anatomy
+            </button>
+            <button
+              id="spar-sound"
+              class="glass"
+              aria-pressed="false"
+              aria-label="Enable woodland sounds"
+            >
+              <i data-icon="VolumeX"></i>
+            </button>
+          </div>
+          <div id="whale-actions" hidden>
+            <button class="glass" id="whale-sound" aria-pressed="false">
+              <i data-icon="Volume2"></i><span>Listen</span>
+            </button>
+            <button class="glass" id="whale-next">
+              <i data-icon="SkipForward"></i><span>Surface</span>
+            </button>
+          </div>
+          <div id="wharf-actions" hidden>
+            <button
+              class="glass"
+              id="flight-jump"
+              aria-expanded="false"
+              aria-controls="flightMenu"
+              hidden
+            >
+              <i data-icon="Feather"></i>Flight<i data-icon="ChevronUp"></i>
+            </button>
+            <button class="glass" id="wild-cue" hidden>
+              <i data-icon="AudioLines"></i><span>Rustle</span>
+            </button>
+            <button
+              class="glass"
+              id="wharf-night"
+              title="Night from Greenland Pier"
+              aria-pressed="false"
+              hidden
+            >
+              <i data-icon="Moon"></i><span>Night</span>
+            </button>
+            <button class="glass" id="wharf-toggle" title="Return to skyline"></button>
+            <button class="glass" id="wharf-explore" aria-expanded="false" aria-controls="wharf-menu">
+              <i data-icon="PawPrint"></i>Follow<i data-icon="ChevronUp"></i>
+            </button>
+            <button class="glass" id="patrol-view">
+              <i data-icon="ScanEye"></i><span>Street</span>
+            </button>
+            <button
+              class="glass"
+              id="patrol-sound"
+              aria-pressed="false"
+              title="Enable sound"
+              aria-label="Enable sound"
+              hidden
+            >
+              <i data-icon="VolumeX"></i>
+            </button>
+            <button class="glass" id="patrol-lure" title="Cast lure" aria-label="Cast lure" hidden>
+              <i data-icon="Gem"></i>
+            </button>
+          </div>
+          <div id="dragon-actions" hidden>
+            <button class="glass" id="cast" title="Throw a glowing lure">
+              <i data-icon="Gem"></i>Cast lure
+            </button>
+            <button
+              class="glass"
+              id="dragon-close"
+              aria-pressed="false"
+              title="Close up"
+              aria-label="Close up"
+            >
+              <i data-icon="ScanEye"></i>
+            </button>
+            <button
+              class="glass"
+              id="dragon-sound"
+              aria-pressed="false"
+              title="Enable sound"
+              aria-label="Enable sound"
+            >
+              <i data-icon="VolumeX"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="transport" role="group" aria-label="Playback and view">
+        <button id="play" title="Pause (Space)" aria-label="Pause"><i data-icon="Pause"></i></button>
+        <button id="scene-sound" hidden aria-pressed="false" aria-label="Sound"></button>
+        <button
+          id="speed"
+          title="Playback speed"
+          aria-label="Playback speed"
+          aria-expanded="false"
+          aria-controls="speeds"
+        >
+          <span>1×</span><i data-icon="ChevronUp"></i>
+        </button>
+        <div class="glass" id="speeds" hidden></div>
+        <button id="reset" title="Reset view (R)" aria-label="Reset view">
+          <i data-icon="RotateCcw"></i><span>Reset view</span>
+        </button>
+        <button id="world-xr" title="Enter VR" aria-label="Enter VR" hidden>
+          <i data-icon="Glasses"></i><span>VR</span>
+        </button>
+        <button id="frame-view" title="Hide controls (H)" aria-label="Hide controls">
+          <i data-icon="EyeOff"></i><span>Hide controls</span>
+        </button>
+        <button
+          id="scene-picker"
+          aria-haspopup="dialog"
+          aria-controls="scene-library"
+          aria-expanded="false"
+        >
+          <i data-icon="GalleryHorizontalEnd"></i><span>Scenes</span><i data-icon="ChevronUp"></i>
+        </button>
+      </div>
+      <div id="credit" hidden>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+        · <a href="./london/credits.txt" target="_blank">Credits</a>
+      </div>
+    </footer>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

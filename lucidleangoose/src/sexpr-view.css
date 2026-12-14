@@ -1,0 +1,65 @@
+.sx-code {
+  white-space: pre;
+  font-variant-ligatures: none;
+  color: #899eb9;
+  overflow-anchor: none;
+}
+.sx-operator {
+  color: #9afae3;
+  font-weight: 600;
+}
+.sx-keyword {
+  color: #91c6ff;
+}
+.sx-name {
+  color: #fff4bf;
+}
+.sx-variable {
+  color: #d6b8ff;
+}
+.sx-atom {
+  color: #f3aac8;
+}
+.sx-string {
+  color: #b0dcbb;
+}
+.sx-comment {
+  color: #92a2b6;
+  font-style: italic;
+}
+.sx-code [data-jump] {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #d6b8ff80;
+}
+.sx-code [data-literal] {
+  display: inline-block;
+  color: #ffc88e;
+  cursor: ns-resize;
+  touch-action: none !important;
+  position: relative;
+  border-radius: 3px;
+  -webkit-touch-callout: none;
+}
+.sx-code [data-literal]::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.35ch;
+}
+.sx-code [data-literal]:is(:hover, [data-dragging]) {
+  color: #fff2d5;
+  background: #583819;
+  box-shadow: 0 0 0 1px #ffcd99;
+}
+.sx-code [data-jump]:is(:hover, :focus-visible),
+.sx-code .sx-current {
+  color: #effffc;
+  background: #2b5459;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #2b5459;
+}
+
+.sx-code .sx-number:not([data-literal]) {
+  color: #afbacb;
+}

@@ -1,0 +1,47 @@
+Canary Wharf and the Thames · Lucid Goose
+Daylight skyline (#london) and Squibb’s patrol (#patrol)
+
+Map data © OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+The adapted databases ./map.json and ./context.json are available under
+the Open Database Licence 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Source model from danbri/londat, 3 October 2026 export
+https://danbri.github.io/londat/cwplans/docklands/data/area.js
+https://github.com/danbri/londat/blob/main/cwplans/DATA-REGISTER.md
+
+The bundled extract.py selects and simplifies buildings, roads and parks,
+derives land from water polygons and separates 6,013 outer buildings into
+context.json. The patrol follows selected road lines and open plaza space.
+
+Aerial photography 2007-08 © Environment Agency, Open Government Licence v3.0
+The ground texture ./rgb2008.jpg is a 3 m per pixel mosaic by londat of
+40 cm colour imagery flown from 25 August 2007 to 18 October 2008.
+https://environment.data.gov.uk/survey
+https://danbri.github.io/londat/cwplans/docklands/data/tex/rgb2008.jpg
+https://danbri.github.io/londat/cwplans/docklands/data/tex/textures.json
+
+Environment Agency LiDAR Composite DTM and First Return DSM, 1 m.
+© Environment Agency copyright and/or database right.
+Contains public sector information licensed under the Open Government
+Licence v3.0.
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+OSTN15 transformation © Ordnance Survey.
+Landmark facts from Wikidata, CC0, via londat.
+https://www.wikidata.org/
+
+Greenland (Surrey Quays) Pier · Night view
+The camera framing, lighting and visible site details were informed by an
+anonymous CC0 photographic contribution. The view is rendered from geometry.
+Illuminated rooms, temporary works, traffic and weather are illustrative.
+
+Optional #london?splats and #london?splats=trained tower overlays
+Source https://github.com/danbri/londat/tree/main/cwplans/docklands/data/splats
+3 October 2026 exports cw-synth and cw-trained. Synth uses the model, EA
+aerial photography and procedurally sampled walls and windows. Trained uses
+OpenSplat with 480 synthetic drone frames of that model. Both are derived
+from the sources and licences above, including © OpenStreetMap contributors
+(ODbL) and Environment Agency (OGL v3). The nine 180 m tiles per set are
+available in ./splats/ under ODbL 1.0. Rebuild with ./extract-splats.py.

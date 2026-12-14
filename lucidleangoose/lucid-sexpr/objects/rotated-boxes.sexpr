@@ -1,0 +1,16 @@
+(scene "Rotated Boxes"
+  :version "1.1"
+  :description "Boxes at various rotation angles"
+  (params
+    (boxLength :value 0.6 :type scalar :min 0.3 :max 1 :desc "Box length")
+    (boxHeight :value 0.1 :type scalar :min 0.05 :max 0.2 :desc "Box height")
+    (baseColor :value [1 0.5 0.2] :type color3 :desc "Rainbow start color"))
+  (defs (elongBox (box :size [$boxLength $boxHeight 0.15])))
+  (root
+    (union
+      (ref "elongBox" :translate [0 0.5 0] :rotate [0 0 0] :color [1 0.2 0.2])
+      (ref "elongBox" :translate [0 0.25 0] :rotate [0 30 0] :color [1 0.5 0.2])
+      (ref "elongBox" :translate [0 0 0] :rotate [0 60 0] :color [1 1 0.2])
+      (ref "elongBox" :translate [0 -0.25 0] :rotate [0 90 0] :color [0.2 1 0.2])
+      (ref "elongBox" :translate [0 -0.5 0] :rotate [0 120 0] :color [0.2 0.5 1])
+      (ref "elongBox" :translate [0 -0.75 0] :rotate [0 150 0] :color [0.8 0.2 1]))))

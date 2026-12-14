@@ -1,0 +1,32 @@
+(scene "Conic Sections"
+  :subtitle "Slice a cone to reveal circles, ellipses, parabolas, and hyperbolas"
+  :version "1.3"
+  :notes "Educational demo inspired by science museum laser cut exhibits. Adjust the cutting angle to see different conic sections emerge."
+  (camera :distance 5 :phi 0.5 :theta 0.4 :target [0 0.3 0])
+  (params
+    (cutAngle
+      :value 15
+      :type scalar
+      :min 0
+      :max 55
+      :desc "Cutting angle: 0°=circle, 15°=ellipse, 27°=parabola, 40°+=hyperbola")
+    (cutHeight :value 0.6 :type scalar :min -0.5 :max 1.5 :desc "Cut position along cone"))
+  (defs
+    (outerCone
+      (cone
+        :comment "Outer green cone - sharp tip using sdCone (h, r only)"
+        :h 2
+        :r 1
+        :color [0.25 0.65 0.35]))
+    (innerCone (cone :comment "Inner brown cone at 96% - sharp tip" :h 1.92 :r 0.96 :color [0.65 0.45 0.25]))
+    (doubleConeOuter
+      (union :comment "Double cone - outer green" (ref "outerCone") (ref "outerCone" :rotate [180 0 0])))
+    (doubleConeInner
+      (union :comment "Double cone - inner brown" (ref "innerCone") (ref "innerCone" :rotate [180 0 0])))
+    (nestedCones (union :comment "Green outer + brown inner" (ref "doubleConeOuter") (ref "doubleConeInner")))
+    (cutter (plane :comment "Invisible half-space cutter" :normal [0 1 0] :h 0 :color [0.5 0.5 0.5])))
+  (root
+    (subtract
+      :comment "Subtract cutter from nested cones"
+      (ref "nestedCones")
+      (ref "cutter" :translate [0 $cutHeight 0] :rotate [$cutAngle 0 0]))))

@@ -1,0 +1,230 @@
+:host {
+  font-size: 16px;
+  color-scheme: dark;
+}
+.city {
+  font-family: Inter, system-ui, sans-serif;
+}
+.gooseBar {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 20;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.gooseBar :is(button, span) {
+  font: 600 13px/1 system-ui;
+  background: #081323d9;
+  border: 1px solid #ffffff4a;
+  border-radius: 22px;
+  color: white;
+  padding: 0 14px;
+  min-height: 43px;
+  cursor: pointer;
+}
+.gooseBar span {
+  display: flex;
+  align-items: center;
+  color: #97f8e6;
+  font:
+    12px ui-monospace,
+    monospace;
+  cursor: default;
+}
+.gooseBar button:hover {
+  border-color: #97f8e6;
+}
+.gooseBar #leave {
+  background: #a2f6e7;
+  color: #071a22;
+}
+.gate {
+  box-sizing: border-box;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: calc(env(safe-area-inset-top) + 72px) 20px max(18px, env(safe-area-inset-bottom));
+}
+.gateIn {
+  margin: auto;
+}
+.gateIn .gt {
+  font-weight: 700;
+  font-size: clamp(27px, 5vw, 44px);
+}
+.gateIn p {
+  font-size: clamp(14px, 2.1vh, 16px);
+}
+.introSkipBtn {
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.city.drawerOn .gooseBar,
+.city:has(.tale:not([hidden])) .gooseBar {
+  z-index: 1;
+}
+@media (max-width: 420px) {
+  .gooseBar :is(button, span) {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 500px) {
+  .gateIn {
+    max-width: 650px;
+  }
+  .gateIn p {
+    margin: 4px 0;
+  }
+  .gateIn button {
+    margin-top: 8px;
+    min-height: 44px;
+    display: inline-block;
+    width: 48%;
+    font-size: 14px;
+  }
+  .gateIn .gh {
+    display: none;
+  }
+}
+
+.hint {
+  top: calc(73px + env(safe-area-inset-top));
+  width: max-content;
+  max-width: min(84vw, 470px);
+}
+.city.gateOn .hint,
+.city.introOn .hint {
+  display: none;
+}
+.gateIn .companions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+.companions a {
+  font:
+    500 13px/1.3 Inter,
+    system-ui;
+  color: #a2f6e7;
+  text-underline-offset: 4px;
+}
+@media (max-width: 350px) {
+  .gooseBar :is(button, span) {
+    padding-inline: 7px;
+  }
+}
+.gate {
+  background: linear-gradient(180deg, #03081122, #060d1a06 25%, #070c17ce 53%, #030810f8);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.gateIn {
+  margin: auto auto 6vh;
+  width: min(440px, 95vw);
+}
+.gateIn .gt {
+  font:
+    600 clamp(44px, 7vh, 68px)/1.1 Inter,
+    system-ui;
+  color: #fff;
+  letter-spacing: -0.055em;
+  padding: 0;
+  margin: 9px auto 14px;
+}
+.gateLabel {
+  font:
+    500 12px/1.4 'IBM Plex Mono',
+    monospace;
+  color: #99ffeb;
+  letter-spacing: 0.22em;
+}
+.gateIn p {
+  color: #f6ede4db;
+  line-height: 1.45;
+  text-wrap: balance;
+  margin-bottom: 16px;
+}
+.gateIn button {
+  display: block;
+  min-height: 46px;
+  width: 100%;
+  margin: 0;
+  letter-spacing: 0;
+  border-radius: 25px;
+  font:
+    550 15px Inter,
+    system-ui;
+}
+.gateIn .gateGo {
+  background: #ffcd8d;
+}
+.gateIn .gateQuiet {
+  display: inline-block;
+  width: 48.8%;
+  margin-top: 9px;
+  background: #182433b8;
+}
+.gateIn #exploreCity {
+  float: right;
+}
+.gateIn .companions {
+  margin-top: 24px;
+}
+@media (min-height: 850px) {
+  .gateIn {
+    margin-bottom: 11vh;
+  }
+}
+@media (max-height: 560px) {
+  .gateIn {
+    margin: auto;
+    max-width: 500px;
+  }
+  .gateIn .gt {
+    font-size: 36px;
+    margin: 0 0 6px;
+  }
+  .gateIn .companions {
+    margin-top: 14px;
+  }
+  .gateIn button {
+    min-height: 39px;
+  }
+  .gateIn p {
+    margin-bottom: 8px;
+  }
+  .gateLabel {
+    font-size: 10px;
+  }
+}
+.tiers {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: min(275px, 80vw);
+  padding: 16px;
+  border: 1px solid #ffffff33;
+  border-radius: 16px;
+  background: #0a1527f7;
+  box-shadow: 0 7px 24px #01051066;
+}
+.tiers p {
+  color: #bacad4;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.tiers button {
+  width: 100%;
+  text-align: left;
+  margin-top: 4px;
+}
+.tiers button[aria-pressed='true'] {
+  color: #a4ffeb;
+  border-color: #88f5d8;
+}
+.city:has(.tiers:not([hidden])) .gooseBar {
+  z-index: 24;
+}

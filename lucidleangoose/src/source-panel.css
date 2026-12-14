@@ -1,0 +1,290 @@
+#lucid-editor .lucid-top {
+  gap: 8px;
+}
+#lucid-editor #lucid-source {
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+  color: var(--mint);
+  border-radius: 9px;
+  font-size: 12px;
+}
+#lucid-source svg {
+  width: 16px;
+}
+#lucid-source + button {
+  margin-left: 0;
+}
+#lucid-source-dialog {
+  --inset: clamp(15px, 2vw, 26px);
+  color: #fff;
+  margin: auto;
+  width: min(1060px, 93vw);
+  height: min(920px, 90dvh);
+  border-radius: 22px;
+  border: 1px solid #ffffff24;
+  background: #101a29;
+  box-shadow: 0 20px 80px #0006;
+  padding: 0;
+  overflow: hidden;
+}
+#lucid-source-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#lucid-source-dialog::backdrop {
+  background: #050b16ae;
+  backdrop-filter: blur(10px);
+}
+.lc-source-head,
+.lc-source-tabs,
+.lc-source-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: var(--inset);
+}
+.lc-source-head {
+  padding-block: var(--inset) 12px;
+}
+.lc-source-head h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  font-weight: 530;
+  white-space: nowrap;
+}
+.lc-source-head span {
+  color: var(--mint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    12px Plex,
+    monospace;
+}
+.lc-source-head button,
+.lc-source-actions button {
+  background: #ffffff0d;
+  padding: 0 14px;
+  height: 38px;
+  font-size: 13px;
+}
+.lc-source-head button {
+  margin-left: auto;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+.lc-source-actions button:hover,
+.lc-source-head button:hover {
+  background: #ffffff1a;
+}
+.lc-source-tabs {
+  gap: 22px;
+}
+.lc-source-tabs button {
+  padding: 12px 1px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: #bdcada;
+}
+.lc-source-tabs [aria-selected='true'] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.lc-source-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-block: 1px solid #ffffff18;
+  background: #0a121e;
+}
+.lc-source-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--inset);
+  background: #111f30;
+  border-bottom: 1px solid #ffffff12;
+}
+.lc-source-nav button,
+.lc-source-nav select {
+  height: 34px;
+  border-radius: 8px;
+  background: #ffffff0c;
+  color: #d4e5f7;
+}
+.lc-source-nav button:enabled:hover {
+  background: #ffffff16;
+  color: var(--mint);
+}
+.lc-source-nav select {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  background: #203146;
+  text-overflow: ellipsis;
+}
+.lc-source-nav span {
+  margin-left: 6px;
+  color: #abbbd2;
+  font-size: 12px;
+}
+#lucid-source-back {
+  width: 34px;
+}
+#lucid-source-back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#lucid-source-edit {
+  margin-left: auto;
+  padding-inline: 12px;
+  color: var(--mint);
+}
+#lucid-code,
+#lucid-source-pre,
+.lc-source-flow {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-color: #ffffff33 transparent;
+  overscroll-behavior: contain;
+}
+.lc-source-flow {
+  display: flex;
+  flex-direction: column;
+}
+.lc-source-flow > * {
+  flex: 1;
+  min-height: 0;
+}
+#lucid-code,
+#lucid-source-pre {
+  padding: 18px var(--inset);
+  touch-action: pan-x pan-y;
+  -webkit-user-select: text;
+  font:
+    13px/1.65 Plex,
+    monospace;
+  color: #d3e5f4;
+  background: none;
+  border: none;
+  resize: none;
+  tab-size: 2;
+  user-select: text;
+  caret-color: var(--mint);
+}
+#lucid-code::selection,
+#lucid-source-pre ::selection,
+#lucid-source-pre::selection {
+  background: #418c85;
+  color: white;
+}
+#lucid-code:focus-visible,
+#lucid-source-pre:focus-visible {
+  outline: 1px solid #9afae357;
+  outline-offset: -1px;
+}
+#lucid-source-error:not(:empty) {
+  color: #ffb9a9;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 12px var(--inset) 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 20dvh;
+  user-select: text;
+}
+.lc-source-actions {
+  padding-block: 15px;
+  gap: 9px;
+}
+.lc-source-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  color: #fff;
+}
+.lc-source-actions button:first-child {
+  padding-inline: 10px;
+}
+.lc-source-actions svg {
+  width: 16px;
+  height: 16px;
+}
+#lucid-sexpr-download {
+  margin-left: auto;
+}
+#lucid-apply {
+  padding: 0 24px;
+  background: var(--mint);
+  color: #092324;
+}
+#lucid-apply:hover {
+  background: #d5fff3;
+}
+@media (max-width: 740px) {
+  .lc-source-nav span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #lucid-source-dialog {
+    max-width: none;
+    max-height: none;
+    width: 100vw;
+    height: 100dvh;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    border: none;
+    border-radius: 0;
+  }
+  #lucid-code {
+    font-size: 16px;
+  }
+  .lc-source-actions {
+    gap: 6px;
+  }
+  .lc-source-actions button,
+  #lucid-apply {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #lucid-apply {
+    flex: 1;
+    max-width: 110px;
+  }
+  #lucid-copy svg,
+  #lucid-sexpr-download svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .lc-source-actions button:first-child {
+    padding-inline: 6px;
+  }
+  .lc-source-actions button,
+  #lucid-apply {
+    padding-inline: 6px;
+  }
+  #lucid-editor #lucid-source {
+    padding: 0 6px;
+  }
+  #lucid-source svg {
+    display: none;
+  }
+}
+@media (max-height: 490px) {
+  .lc-source-head,
+  .lc-source-actions {
+    padding-block: 6px;
+  }
+  .lc-source-tabs button {
+    padding-block: 8px;
+  }
+  .lc-source-nav {
+    padding-block: 4px;
+  }
+}

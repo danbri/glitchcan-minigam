@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raymarching SDFs in pencil</title>
+<meta name="claude:search" content="An interactive explainer on signed distance fields and sphere tracing, drawn as a coloured-pencil sketch on a hand-ruled grid. Drag points to read distances to a circle, box, segment and ellipse, march rays, combine shapes in a boolean tree and see where the field stops being exact. It also covers Lipschitz pruning, notes on WebGPU rendering and Lean 4 proofs about SDF operators. An SDF raymarching tutorial.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Public+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Plan: sheets of printer paper on a bamboo desk. Three pencils from the sketch (green, orange, blue) plus red for "unsafe".
+   Hand lettering for headings, labels and readouts; a plain sans for running text; mono for code. Single theme by choice. */
+:root{--desk:#c7a46c;--paper:#fbfaf5;--ink:#2f3338;--soft:#5b6168;--green:#2c6a3c;--greenl:#86b78d;--orange:#a95a12;--blue:#1a6f9f;--red:#b23a2e;--rule:#dcd8cb;
+--hand:"Kalam","Bradley Hand","Segoe Print","Comic Sans MS",cursive;--body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:18px 12px 48px;color:var(--ink);font:16px/1.55 var(--body);background:var(--desk) repeating-linear-gradient(90deg,rgba(255,240,205,.16) 0 54px,rgba(110,72,20,.10) 54px 56px,rgba(255,240,205,.05) 56px 128px,rgba(110,72,20,.12) 128px 130px)}
+.sheet{max-width:720px;margin:0 auto 20px;padding:clamp(16px,4.5vw,34px);background:var(--paper);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 22px rgba(70,45,10,.28)}
+h1,h2,h3{font-family:var(--hand);color:var(--green);text-wrap:balance;line-height:1.15;margin:0 0 .45em}
+h1{font-size:clamp(1.9rem,7vw,2.6rem)}h2{font-size:1.6rem}h3{font-size:1.2rem;color:var(--orange);margin-top:1.3em}
+p{margin:0 0 .85em;max-width:65ch}a{color:var(--blue)}
+pre{margin:.6em 0 1em;padding:10px 12px;background:#f2f0e6;border-left:3px solid var(--greenl);font:12.5px/1.5 var(--mono);overflow-x:auto;white-space:pre;tab-size:2}
+code{font:.9em var(--mono)}
+button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.lede{font-size:1.05rem;color:var(--soft)}
+.hand{font-family:var(--hand)}
+</style>
+<header class="sheet">
+  <h1>Raymarching SDFs in pencil</h1>
+  <p class="lede">A pencil sketch of one circle and one box, redrawn so the points can be dragged. It builds from the distance to a single shape up to sphere tracing, boolean trees, the places where a field stops being exact, how to keep exactness affordable on WebGPU, and what Lean can certify.</p>
+</header>
+
+<style>
+.stage{position:relative;width:100%;max-width:540px;aspect-ratio:1;margin:8px auto 6px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border-radius:50%;border:1.5px dashed rgba(26,111,159,.55);background:rgba(26,111,159,.05);touch-action:none;cursor:grab}
+.h:active{cursor:grabbing;background:rgba(26,111,159,.12)}
+.ro{font:1.08rem/1.4 var(--hand);margin:4px auto 10px;max-width:540px;min-height:1.4em}
+.ro span{display:inline-block;margin-right:.9em}
+.g{color:var(--green)}.b{color:var(--blue)}.o{color:var(--orange)}.r{color:var(--red)}
+.hint{font-size:.88rem;color:var(--soft);max-width:540px;margin:0 auto .9em}
+</style>
+<section class="sheet" aria-labelledby="h-sketch">
+  <h2 id="h-sketch">1. The sketch</h2>
+  <p>The sketch defines <code>circle(−3, 2, ½)</code> and a box with corners A (1, −2) and B (3, −4). The signed distance from a point <em>p</em> to the circle is the distance to its centre minus the radius. The squares on the two legs give the squared distance to the centre: 4 + 9 = 13.</p>
+  <div class="stage" id="st1"><canvas aria-label="Grid with the circle, the box and a draggable point p. Squares on the legs and the hypotenuse show the Pythagorean sum."></canvas></div>
+  <p class="ro" id="r1" aria-live="polite"></p>
+  <p class="hint">Drag <em>p</em> (dashed ring), or focus it and use the arrow keys.</p>
+  <p>The value is negative inside the shape, zero on the outline and positive outside. The faint blue circle around <em>p</em> has radius <em>f(p)</em>. No part of the shape can lie inside it. That guarantee is the only thing raymarching needs from the field.</p>
+</section>
+
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.sg{font:1.02rem var(--hand);min-height:40px;padding:5px 13px;background:transparent;border:1.6px solid var(--green);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;cursor:pointer}
+.sg[aria-pressed="true"]{background:rgba(44,106,60,.15);font-weight:700;box-shadow:1.5px 2px 0 rgba(44,106,60,.35)}
+.sub .sg{border-color:var(--orange);font-size:.95rem;min-height:36px}
+.sub .sg[aria-pressed="true"]{background:rgba(169,90,18,.13);box-shadow:1.5px 2px 0 rgba(169,90,18,.3)}
+.lab{font:1rem var(--hand);color:var(--soft);margin-right:2px;align-self:center}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font:.95rem var(--hand);color:var(--soft);max-width:540px;margin:0 auto 10px;padding:0;list-style:none}
+.key i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.k-o{background:repeating-linear-gradient(60deg,#dd8438 0 2px,transparent 2px 6px)}
+.k-r{background:repeating-linear-gradient(100deg,#c2473b 0 2px,transparent 2px 6px)}
+.k-b{border-top:2px solid #2b8cc0;height:0!important}
+.k-g{border-top:3px solid #2c6a3c;height:0!important}
+</style>
+<section class="sheet" aria-labelledby="h-prim">
+  <h2 id="h-prim">2. Primitives as distance functions</h2>
+  <p>Each primitive is a function from a point to a number. Some have a closed form for the true distance. Others only have a cheap formula with the right outline and the wrong values.</p>
+  <div class="seg" id="tabs2" role="group" aria-label="Primitive">
+    <button type="button" class="sg" data-tab="circle" aria-pressed="true">circle</button>
+    <button type="button" class="sg" data-tab="box" aria-pressed="false">box</button>
+    <button type="button" class="sg" data-tab="seg" aria-pressed="false">segment</button>
+    <button type="button" class="sg" data-tab="ell" aria-pressed="false">ellipse</button>
+  </div>
+  <div class="seg sub" id="forms2" role="group" aria-label="Formula"></div>
+  <div class="stage" id="st2"><canvas aria-label="The chosen primitive with contours of its field and a draggable point p."></canvas></div>
+  <p class="ro" id="r2" aria-live="polite"></p>
+  <ul class="key">
+    <li><i class="k-g"></i>outline, f = 0</li>
+    <li><i class="k-b"></i>contours every 0.5</li>
+    <li><i class="k-o"></i>reads short</li>
+    <li><i class="k-r"></i>reads too large</li>
+  </ul>
+  <pre id="code2" aria-label="Definition of the chosen formula"></pre>
+  <p id="note2"></p>
+  <p>Two words are used from here on. A field is <strong>exact</strong> where it equals the true distance. It is a <strong>bound</strong> where it is never larger than the true distance and has the right sign. The hatching is measured, not assumed: the page extracts the outline, computes the distance to it by brute force and compares.</p>
+</section>
+
+<section class="sheet" aria-labelledby="h-march">
+  <h2 id="h-march">3. Sphere tracing</h2>
+  <p>To find where a ray meets the scene, start at the ray origin, evaluate the field, and step forward by that amount. Repeat until the value is close to zero. The scene here is the union of the two sketch shapes, which is the smaller of the two distances.</p>
+  <div class="seg sub" id="mode3" role="group" aria-label="Field used for stepping">
+    <span class="lab">step by</span>
+    <button type="button" class="sg" data-scale="1" aria-pressed="true">f, exact</button>
+    <button type="button" class="sg" data-scale="0.5" aria-pressed="false">½ f, a bound</button>
+    <button type="button" class="sg" data-scale="1.6" aria-pressed="false">1.6 f, too large</button>
+  </div>
+  <div class="stage" id="st3"><canvas aria-label="A ray marched through the scene. Each step draws the circle of empty space around the current point."></canvas></div>
+  <p class="ro" id="r3" aria-live="polite"></p>
+  <p class="hint">Drag the ray origin <em>o</em> and the aim point <em>a</em>.</p>
+  <p>An exact field takes the longest safe step. A bound still arrives at the right place and costs more steps. A field that reads too large can jump through a surface. So the ordering of properties is: exact is best, a bound is safe, anything else needs a proof or a smaller step.</p>
+</section>
+
+<style>
+.tree{max-width:540px;margin:6px auto 4px}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 4px 8px}
+.trow.d1{margin-left:16px;border-left:1.6px solid var(--greenl)}
+.trow.d2{margin-left:34px;border-left:1.6px solid var(--greenl)}
+.pick{font:1.05rem var(--hand);min-height:38px;padding:4px 12px;background:transparent;border:1.6px solid var(--green);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;cursor:pointer}
+.pick[aria-pressed="true"]{background:rgba(44,106,60,.16);font-weight:700}
+.cyc{font:.9rem var(--hand);min-height:38px;padding:4px 10px;background:transparent;border:1.4px dashed var(--orange);color:var(--orange);border-radius:14px;cursor:pointer}
+.chips{display:inline-flex;gap:5px;margin-left:auto}
+.chip{font:.88rem var(--hand);padding:1px 8px;border:1.4px solid;border-radius:12px;white-space:nowrap}
+.t2{color:var(--green)}.t1{color:var(--orange)}.t0{color:var(--red)}
+.chk{display:flex;gap:8px;align-items:center;font:1rem var(--hand);max-width:540px;margin:4px auto 8px}
+.chk input{width:20px;height:20px;accent-color:var(--green)}
+.expr{font:13px/1.5 var(--mono);max-width:540px;margin:2px auto 6px;overflow-x:auto;white-space:nowrap}
+.expr b{color:var(--green)}
+</style>
+<section class="sheet" aria-labelledby="h-tree">
+  <h2 id="h-tree">4. Boolean trees, and where exactness goes</h2>
+  <p>Shapes combine with three one-line operators: union is <code>min(a, b)</code>, intersection is <code>max(a, b)</code>, subtraction is <code>max(a, −b)</code>. The outline of the result is always right. The values are not.</p>
+  <div class="tree" id="tree4" role="group" aria-label="Scene tree"></div>
+  <p class="hint">Tap a node to view its field. "change" swaps an operator or a leaf. Each node carries two tags derived by rule: the field outside its shape, and inside.</p>
+  <div class="expr" id="r4a"></div>
+  <div class="stage" id="st4"><canvas aria-label="Field of the selected tree node, with hatching where the field differs from the measured distance."></canvas></div>
+  <label class="chk"><input type="checkbox" id="off4"> grow the outline by 0.4: orange uses f, dashed blue uses the measured distance</label>
+  <p class="ro" id="r4b" aria-live="polite"></p>
+  <p class="ro" id="r4c"></p>
+  <ul class="key">
+    <li><i class="k-o"></i>reads short</li>
+    <li><i class="k-r"></i>reads too large</li>
+  </ul>
+  <p class="hint">Drag the box, the circle or ellipse, the cutter and the point <em>p</em>.</p>
+  <p><strong>Booleans of exact parts.</strong> <code>max(a, b)</code> reports the distance to the farther operand. The nearest point of that operand need not belong to the intersection, so outside the shape the value can fall short. Union has the mirror problem inside the shape. Subtraction is an intersection with a complement and inherits the intersection's problem. The box in section 2 is the smallest case: four half-planes intersected with <code>max</code> read 2 at the origin, and the corner is 2.236 away.</p>
+  <p><strong>An inexact leaf.</strong> Change the circle to the ellipse with the scaled-circle formula. The leaf is a bound on both sides, and every node above it inherits that, including a union that would otherwise be exact outside. One convenient formula at a leaf lowers the status of the whole expression.</p>
+  <p><strong>What it costs.</strong> Rays still hit the right outline, with more steps near the hatched regions. Anything that reads the value is wrong there. Tick the box above: where the field reads short, the grown outline sits too far out, and corners stay sharp where they should round.</p>
+  <p>The rules are sound but not complete. Move the operands apart and a node tagged "bound" may measure as exact. The tag says what is guaranteed for every arrangement.</p>
+</section>
+
+<style>
+.tw{overflow-x:auto;margin:.4em 0 1em}
+table{border-collapse:collapse;min-width:600px;width:100%;font-size:.9rem}
+th{font:1.02rem var(--hand);color:var(--green);text-align:left;border-bottom:2px solid var(--greenl);padding:5px 8px}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:top}
+td code{white-space:nowrap}
+.ex{color:var(--green);font-weight:600}.bd{color:var(--orange);font-weight:600}.un{color:var(--red);font-weight:600}
+</style>
+<section class="sheet" aria-labelledby="h-table">
+  <h2 id="h-table">5. What each operator preserves</h2>
+  <p>Exactness is tracked separately outside and inside the shape, because the two sides fail under different operators. These are the rules the tags in section 4 follow.</p>
+  <div class="tw">
+  <table>
+    <thead><tr><th scope="col">Operator</th><th scope="col">Field</th><th scope="col">Outside</th><th scope="col">Inside</th></tr></thead>
+    <tbody>
+      <tr><td>move, rotate, mirror</td><td><code>f(M⁻¹p)</code></td><td>kept</td><td>kept</td></tr>
+      <tr><td>uniform scale s</td><td><code>s · f(p / s)</code></td><td>kept</td><td>kept</td></tr>
+      <tr><td>complement</td><td><code>−f</code></td><td>takes the inside tag</td><td>takes the outside tag</td></tr>
+      <tr><td>union</td><td><code>min(a, b)</code></td><td><span class="ex">exact</span> if both are</td><td><span class="bd">bound</span></td></tr>
+      <tr><td>intersection</td><td><code>max(a, b)</code></td><td><span class="bd">bound</span></td><td><span class="ex">exact</span> if both are</td></tr>
+      <tr><td>subtraction a − b</td><td><code>max(a, −b)</code></td><td><span class="bd">bound</span></td><td><span class="ex">exact</span> if a is exact inside and b is exact outside</td></tr>
+      <tr><td>grow by r</td><td><code>f − r</code></td><td>kept. On a bound, the outline <code>f = r</code> is not the true offset</td><td><span class="bd">bound</span></td></tr>
+      <tr><td>smooth union, radius k</td><td><code>smin(a, b, k)</code></td><td><span class="bd">bound</span>, for the blended shape</td><td><span class="bd">bound</span></td></tr>
+      <tr><td>non-uniform scale s</td><td><code>min(s) · f(p / s)</code></td><td><span class="bd">bound</span></td><td><span class="bd">bound</span></td></tr>
+      <tr><td>twist, bend, displacement w</td><td><code>f(w(p)) / L</code></td><td><span class="bd">bound</span> if L is a proved Lipschitz constant of w, otherwise <span class="un">unknown</span></td><td>same</td></tr>
+      <tr><td>repetition, cell c</td><td><code>f(mod(p, c))</code></td><td>kept only if the nearest copy is always the one in the current cell, otherwise <span class="un">unknown</span></td><td>same</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>"Bound" in this table means a 1-Lipschitz bound: the value never changes faster than the distance moved. Every row that says bound produces one, and the grow and pruning steps rely on it. The ellipse in section 2 is the non-uniform scale row applied to a circle.</p>
+</section>
+
+<section class="sheet" aria-labelledby="h-gpu">
+  <h2 id="h-gpu">6. Keeping exactness affordable on WebGPU</h2>
+  <p>A camera ray only needs a bound. Exact values matter to everything that reads the number instead of the sign: offsets and rounding, soft shadows, ambient occlusion, blends, collision margins. The target is exact values near the surface, a safe bound elsewhere, and a short program per region. In rough order of payoff:</p>
+  <ol>
+    <li><strong>Start from exact leaves.</strong> Use the closed-form box, capsule or rounded box in place of max-of-planes versions. Where no closed form exists, as for the general ellipsoid, record the leaf as a bound.</li>
+    <li><strong>Keep unions at the top, over exact parts.</strong> A union of exact parts is exact outside, which is where rays travel. Rearranging <code>min</code> and <code>max</code> by algebra does not help on its own: both forms return the same values. The gain comes from replacing an intersected or subtracted part with a dedicated exact primitive, or from re-distancing that part.</li>
+    <li><strong>Prune per region instead of approximating.</strong> Inside a small cell most primitives cannot affect the result. Dropping them leaves a shorter program with identical values in that cell, so its exactness status does not change. Keeter (2020) does this with interval arithmetic on arbitrary expressions. Barbier et al. (2025) do it with one evaluation per primitive and the Lipschitz property. The demo below is the second idea in 2D.</li>
+    <li><strong>Sample only a narrow band.</strong> Cells far from the surface store one conservative number. Cells that touch it keep their pruned program, or are sampled into a small brick of voxels.</li>
+    <li><strong>Re-distance where a consumer needs exact values.</strong> Take the sign and outline from the tree, then solve for the true distance inside the band with fast sweeping, fast marching or jump flooding. The result is exact up to a grid error ε, and ε has to be stored with it.</li>
+    <li><strong>Keep sampled fields conservative.</strong> Interpolation and 8-bit or 16-bit storage add error. Subtract ε before marching and the stored field is a bound again.</li>
+    <li><strong>Spend the bound on speed.</strong> Over-relaxed stepping (Keinert et al. 2014) and segment tracing (Galin et al. 2020) take longer steps and stay safe. Both need a Lipschitz bound, not exactness.</li>
+  </ol>
+  <div class="seg sub" id="tiles5" role="group" aria-label="Cell grid">
+    <span class="lab">cells</span>
+    <button type="button" class="sg" data-n="4" aria-pressed="false">4 × 4</button>
+    <button type="button" class="sg" data-n="8" aria-pressed="true">8 × 8</button>
+    <button type="button" class="sg" data-n="16" aria-pressed="false">16 × 16</button>
+  </div>
+  <div class="stage" id="st5"><canvas aria-label="A scene of seven primitives divided into cells. Cells within reach of the surface are hatched and show how many primitives survive pruning."></canvas></div>
+  <p class="ro" id="r5" aria-live="polite"></p>
+  <p class="hint">Blue cells are close enough to the surface that the test cannot rule it out. The number is how many of the seven primitives the pruned program for that cell still evaluates. Unhatched cells need no program, only one stored bound.</p>
+  <h3>Mapping to WebGPU</h3>
+  <p>WebGPU now ships in Chrome, Edge, Firefox and Safari, with compute shaders, storage buffers and 3D textures. One workable layout has three passes. A compute pass classifies cells and writes the pruned program of each surface cell to a storage buffer. A second compute pass bakes bricks into a 3D texture atlas for the cells that are cheaper to sample than to evaluate. The render pass draws one box per surface cell and marches inside it in the fragment shader, reading the brick or interpreting the pruned program.</p>
+  <p>Three limits shape the design. A 3D texture is capped at 2048 per side by default, so a sparse field is an atlas of bricks plus an index that you build yourself. Linear filtering of 32-bit float textures needs the optional <code>float32-filterable</code> feature. 16-bit floats in shader code need the optional <code>shader-f16</code> feature. Plan for 16-bit float or normalised 8-bit storage of the band, with ε recorded per brick.</p>
+</section>
+
+<style>
+.status{border:1.6px dashed var(--orange);border-radius:10px;padding:10px 12px;margin:0 0 1em;font-size:.95rem}
+.copy{margin:0 0 1em}
+</style>
+<section class="sheet" aria-labelledby="h-lean">
+  <h2 id="h-lean">7. Lean: proofs, annotations, certificates</h2>
+  <p class="status"><strong>Status of the code below.</strong> It is written for Lean 4 with Mathlib and has not been compiled: the session that produced this page could not download a Lean toolchain. Read it as a draft to build, not as checked proofs.</p>
+
+  <h3>Two properties</h3>
+  <pre class="lean">variable {P : Type*} [PseudoMetricSpace P]
+
+/-- `f` never overestimates the distance to the solid `S`. -/
+def Bound (f : P → ℝ) (S : Set P) : Prop :=
+  ∀ p, ∀ q ∈ S, f p ≤ dist p q
+
+/-- `f` is a bound and, outside `S`, some point of `S`
+    comes within any `ε` of it. So outside `S`,
+    `f p` is the distance from `p` to `S`. -/
+def Exact (f : P → ℝ) (S : Set P) : Prop :=
+  Bound f S ∧
+    ∀ p, p ∉ S → ∀ ε &gt; 0, ∃ q ∈ S, dist p q &lt; f p + ε</pre>
+  <p><code>Bound</code> is what sphere tracing needs. <code>Exact</code> adds that the bound is attained. Both are statements about every point of the solid and say nothing about gradients, which keeps the operator proofs short.</p>
+
+  <h3>The march is safe for any bound</h3>
+  <pre class="lean">/-- One sphere-tracing step. Moving less than `f p`
+    from `p` cannot land in `S`. -/
+theorem Bound.step_safe {f : P → ℝ} {S : Set P}
+    (h : Bound f S) {p p' : P}
+    (hd : dist p p' &lt; f p) : p' ∉ S :=
+  fun hp' =&gt; absurd (h p p' hp') (not_le.mpr hd)</pre>
+
+  <h3>Operators as lemmas</h3>
+  <pre class="lean">/-- Union by `min` keeps a bound. -/
+theorem Bound.union {f g : P → ℝ} {A B : Set P}
+    (hf : Bound f A) (hg : Bound g B) :
+    Bound (fun p =&gt; min (f p) (g p)) (A ∪ B) := by
+  intro p q hq
+  show min (f p) (g p) ≤ dist p q
+  rcases hq with hq | hq
+  · exact le_trans (min_le_left _ _) (hf p q hq)
+  · exact le_trans (min_le_right _ _) (hg p q hq)
+
+/-- Intersection by `max` keeps a bound. -/
+theorem Bound.inter {f g : P → ℝ} {A B : Set P}
+    (hf : Bound f A) (hg : Bound g B) :
+    Bound (fun p =&gt; max (f p) (g p)) (A ∩ B) := by
+  intro p q hq
+  show max (f p) (g p) ≤ dist p q
+  exact max_le (hf p q hq.1) (hg p q hq.2)
+
+/-- Union by `min` keeps exactness outside the solid. -/
+theorem Exact.union {f g : P → ℝ} {A B : Set P}
+    (hf : Exact f A) (hg : Exact g B) :
+    Exact (fun p =&gt; min (f p) (g p)) (A ∪ B) := by
+  refine ⟨Bound.union hf.1 hg.1, ?_⟩
+  intro p hp ε hε
+  have hpA : p ∉ A := fun h =&gt; hp (Or.inl h)
+  have hpB : p ∉ B := fun h =&gt; hp (Or.inr h)
+  rcases le_total (f p) (g p) with h | h
+  · obtain ⟨q, hq, hd⟩ := hf.2 p hpA ε hε
+    refine ⟨q, Or.inl hq, ?_⟩
+    show dist p q &lt; min (f p) (g p) + ε
+    rw [min_eq_left h]
+    exact hd
+  · obtain ⟨q, hq, hd⟩ := hg.2 p hpB ε hε
+    refine ⟨q, Or.inr hq, ?_⟩
+    show dist p q &lt; min (f p) (g p) + ε
+    rw [min_eq_right h]
+    exact hd</pre>
+  <p>None of the three uses the triangle inequality. They follow from the order properties of <code>min</code> and <code>max</code> alone. Geometry enters only through the leaves.</p>
+
+  <h3>Where exactness is lost</h3>
+  <p>There is no <code>Exact.inter</code> to prove. A counterexample needs no corners and no curvature, only two exact fields on a line.</p>
+  <pre class="lean">/-- Intersection by `max` does not keep exactness,
+    even on the real line.
+
+    A = (-∞, 0] ∪ [3, ∞) has field `min x (3 - x)`.
+    B = [1, ∞) has field `1 - x`.
+    A ∩ B = [3, ∞).
+    At p = 1/2 the `max` reads 1/2.
+    The intersection is 5/2 away. -/
+theorem inter_not_exact :
+    ¬ Exact
+        (fun x : ℝ =&gt; max (min x (3 - x)) (1 - x))
+        ((Set.Iic (0 : ℝ) ∪ Set.Ici 3) ∩ Set.Ici 1) := by
+  intro h
+  have hp : (1 / 2 : ℝ) ∉
+      (Set.Iic (0 : ℝ) ∪ Set.Ici 3) ∩ Set.Ici 1 := by
+    intro hmem
+    have h1 : (1 : ℝ) ≤ 1 / 2 := hmem.2
+    norm_num at h1
+  obtain ⟨q, hq, hd⟩ := h.2 (1 / 2) hp 1 one_pos
+  have hq1 : (1 : ℝ) ≤ q := hq.2
+  have hq3 : (3 : ℝ) ≤ q := by
+    rcases hq.1 with h0 | h3
+    · have h0' : q ≤ 0 := h0
+      linarith
+    · exact h3
+  have hval :
+      max (min (1 / 2 : ℝ) (3 - 1 / 2)) (1 - 1 / 2)
+        ≤ 1 / 2 :=
+    max_le (min_le_left _ _) (by norm_num)
+  have hdist : q - 1 / 2 ≤ dist (1 / 2 : ℝ) q := by
+    rw [Real.dist_eq, abs_sub_comm]
+    exact le_abs_self _
+  have hd' : dist (1 / 2 : ℝ) q &lt;
+      max (min (1 / 2 : ℝ) (3 - 1 / 2)) (1 - 1 / 2)
+        + 1 := hd
+  linarith</pre>
+  <p>The same thing in the sketch: past corner A the box is the intersection of the half-planes x ≥ 1 and y ≤ −2. From the origin they are 1 and 2 away, so <code>max</code> reads 2. The nearest point of the intersection is A itself, √5 away.</p>
+
+  <h3>The ellipse as a bound</h3>
+  <pre class="lean">/-- A field that changes no faster than distance and is
+    `≤ 0` on `S` is a bound for `S`.
+    `LipschitzWith 1 f` gives the hypothesis `hL`. -/
+theorem Bound.of_lipschitz {f : P → ℝ} {S : Set P}
+    (hL : ∀ p q, f p - f q ≤ dist p q)
+    (h0 : ∀ q ∈ S, f q ≤ 0) : Bound f S := by
+  intro p q hq
+  have h1 := hL p q
+  have h2 := h0 q hq
+  linarith</pre>
+  <p>The scaled-circle ellipse is 1-Lipschitz and non-positive on the ellipse, so this lemma certifies it as a bound. It cannot be certified exact: with radii (3, 1.2) it reads 0.4 at (4, 0), and every point of the ellipse is at least 1 away. The gradient-normalised formula has no such argument. Until someone proves one, its tag is "unknown" and it should not be marched at full step.</p>
+
+  <h3>Annotations that carry their certificate</h3>
+  <pre class="lean">/-- What an annotation may claim. -/
+inductive Tag
+  | exact
+  | bound
+
+/-- What the claim means. -/
+def Tag.Holds : Tag → (P → ℝ) → Set P → Prop
+  | .exact, f, S =&gt; Exact f S
+  | .bound, f, S =&gt; Bound f S
+
+theorem Tag.Holds.toBound {t : Tag} {f : P → ℝ}
+    {S : Set P} (h : t.Holds f S) : Bound f S := by
+  cases t
+  · exact h.1
+  · exact h
+
+/-- Annotation of a union: exact only if both are. -/
+def Tag.meet : Tag → Tag → Tag
+  | .exact, .exact =&gt; .exact
+  | _, _ =&gt; .bound
+
+/-- A field, the solid it describes, its annotation,
+    and the proof that the annotation is true. -/
+structure Field (P : Type*) [PseudoMetricSpace P] where
+  f    : P → ℝ
+  S    : Set P
+  tag  : Tag
+  cert : tag.Holds f S
+
+def Field.union (a b : Field P) : Field P where
+  f := fun p =&gt; min (a.f p) (b.f p)
+  S := a.S ∪ b.S
+  tag := a.tag.meet b.tag
+  cert := by
+    obtain ⟨f, A, ta, ha⟩ := a
+    obtain ⟨g, B, tb, hb⟩ := b
+    cases ta &lt;;&gt; cases tb
+    · exact Exact.union ha hb
+    · exact Bound.union ha.toBound hb.toBound
+    · exact Bound.union ha.toBound hb.toBound
+    · exact Bound.union ha.toBound hb.toBound
+
+def Field.inter (a b : Field P) : Field P where
+  f := fun p =&gt; max (a.f p) (b.f p)
+  S := a.S ∩ b.S
+  tag := .bound
+  cert := Bound.inter a.cert.toBound b.cert.toBound
+
+/-- Re-distancing: swap in a field proved exact for the
+    same solid. The proof `h` is where a checked numeric
+    certificate would enter. -/
+def Field.redistance (a : Field P) (g : P → ℝ)
+    (h : Exact g a.S) : Field P :=
+  ⟨g, a.S, .exact, h⟩
+
+/-- Any tree built from these constructors can be
+    sphere traced, whatever its annotation. -/
+theorem Field.step_safe (a : Field P) {p p' : P}
+    (hd : dist p p' &lt; a.f p) : p' ∉ a.S :=
+  a.cert.toBound.step_safe hd</pre>
+  <p>A tree built with <code>Field.union</code> and <code>Field.inter</code> arrives with a proof of its own annotation. The tag is computed from the operands, not asserted by whoever wrote the scene. The leaf proofs are the real work, done once per primitive. The smallest one:</p>
+  <pre class="lean">/-- A leaf certificate: the half-line (-∞, a] has the
+    exact field `x - a`. -/
+theorem exact_Iic (a : ℝ) :
+    Exact (fun x : ℝ =&gt; x - a) (Set.Iic a) := by
+  refine ⟨?_, ?_⟩
+  · intro p q hq
+    have hq' : q ≤ a := hq
+    have h := le_abs_self (p - q)
+    rw [Real.dist_eq]
+    show p - a ≤ |p - q|
+    linarith
+  · intro p hp ε hε
+    have hp' : a &lt; p := by
+      by_contra hcon
+      exact hp (not_lt.mp hcon)
+    refine ⟨a, le_refl a, ?_⟩
+    rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hp')]
+    show p - a &lt; p - a + ε
+    linarith</pre>
+
+  <h3>What certificates can cover beyond the tree</h3>
+  <ul>
+    <li><strong>Pruned programs.</strong> The claim is "in this cell the pruned tree equals the full tree". A checker repeats the interval or Lipschitz test. Lean proves the checker sound once, not each cell.</li>
+    <li><strong>Baked bricks.</strong> The claim is "these samples are within ε of an exact field in this brick". <code>Field.redistance</code> is where it enters: an untrusted GPU bake proposes, a small verified checker accepts or rejects.</li>
+    <li><strong>New operators.</strong> A twist or a noise displacement declares a Lipschitz constant. Record how it is known: proved in Lean, checked numerically, or only asserted. A renderer can then choose a step scale per subtree, and refuse offsets or soft shadows on subtrees that are only asserted.</li>
+    <li><strong>Floats.</strong> These proofs are over the real numbers. Shaders run in 32-bit floats, so the last link is a rounding margin folded into ε, not a theorem about the shader.</li>
+  </ul>
+  <p class="copy"><button type="button" class="sg" id="copyLean">Copy the whole Lean file</button> <span class="hand" id="copyMsg" aria-live="polite"></span></p>
+</section>
+
+<style>
+.src li{margin-bottom:.45em}.src{padding-left:1.2em;font-size:.93rem}.src,.src code{overflow-wrap:anywhere}
+</style>
+<section class="sheet" aria-labelledby="h-src">
+  <h2 id="h-src">Sources</h2>
+  <ul class="src">
+    <li>Hart, "Sphere tracing: a geometric method for the antialiased ray tracing of implicit surfaces", The Visual Computer, 1996.</li>
+    <li>Quilez, <a href="https://iquilezles.org/articles/distfunctions">distance functions</a> (the exact and bound labels), <a href="https://iquilezles.org/articles/interiordistance">interior distance</a> (min and max give a lower bound), <a href="https://iquilezles.org/articles/ellipsoids">ellipsoids</a> (bound formulas and their effect on shadows), <a href="https://iquilezles.org/articles/smin">smooth minimum</a>.</li>
+    <li>Barbier et al., <a href="https://diglib.eg.org/handle/10.1111/cgf70057">Lipschitz Pruning: Hierarchical Simplification of Primitive-Based SDFs</a>, Computer Graphics Forum 44(2), 2025.</li>
+    <li>Keeter, <a href="https://www.mattkeeter.com/research/mpr/keeter_mpr20.pdf">Massively Parallel Rendering of Complex Closed-Form Implicit Surfaces</a>, SIGGRAPH 2020, and <a href="https://www.mattkeeter.com/blog/2025-05-14-gradients/">Gradients are the new intervals</a>, 2025.</li>
+    <li>Keinert et al., <a href="https://diglib.eg.org/handle/10.2312/stag.20141233.001-008">Enhanced Sphere Tracing</a>, 2014.</li>
+    <li>Galin et al., <a href="https://perso.liris.cnrs.fr/aparis/public_html/projects/galin2020_Segment.html">Segment Tracing Using Local Lipschitz Bounds</a>, Computer Graphics Forum 39(2), 2020.</li>
+    <li>web.dev, <a href="https://web.dev/blog/webgpu-supported-major-browsers">WebGPU is now supported in major browsers</a>, November 2025. MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUSupportedLimits">GPUSupportedLimits</a>. Chrome for Developers, <a href="https://developer.chrome.com/blog/new-in-webgpu-119">float32-filterable</a> and <a href="https://developer.chrome.com/blog/new-in-webgpu-120">shader-f16</a>.</li>
+    <li>Mathlib: <code>Mathlib.Topology.MetricSpace.Lipschitz</code> (<code>LipschitzWith.min</code>, <code>LipschitzWith.max</code>) and <code>Mathlib.Topology.MetricSpace.HausdorffDistance</code> (<code>Metric.infDist</code>, <code>EMetric.infEdist_union</code>).</li>
+  </ul>
+</section>
+
+<script type="text/plain" id="leanfull">/-
+  SdfExactness.lean
+
+  Bounds, exact distance fields, and what the boolean operators do to them.
+  Written for Lean 4 with Mathlib.
+
+  STATUS: draft, not compiled. The session that wrote this file could not
+  download a Lean toolchain or the Mathlib cache. Expect to fix small things
+  (lemma names, implicit arguments) on first build.
+-/
+import Mathlib
+
+namespace Sdf
+
+variable {P : Type*} [PseudoMetricSpace P]
+
+/-- `f` never overestimates the distance to the solid `S`. -/
+def Bound (f : P → ℝ) (S : Set P) : Prop :=
+  ∀ p, ∀ q ∈ S, f p ≤ dist p q
+
+/-- `f` is a bound and, outside `S`, some point of `S`
+    comes within any `ε` of it. So outside `S`,
+    `f p` is the distance from `p` to `S`. -/
+def Exact (f : P → ℝ) (S : Set P) : Prop :=
+  Bound f S ∧
+    ∀ p, p ∉ S → ∀ ε &gt; 0, ∃ q ∈ S, dist p q &lt; f p + ε
+
+/-- One sphere-tracing step. Moving less than `f p`
+    from `p` cannot land in `S`. -/
+theorem Bound.step_safe {f : P → ℝ} {S : Set P}
+    (h : Bound f S) {p p' : P}
+    (hd : dist p p' &lt; f p) : p' ∉ S :=
+  fun hp' =&gt; absurd (h p p' hp') (not_le.mpr hd)
+
+/-- Union by `min` keeps a bound. -/
+theorem Bound.union {f g : P → ℝ} {A B : Set P}
+    (hf : Bound f A) (hg : Bound g B) :
+    Bound (fun p =&gt; min (f p) (g p)) (A ∪ B) := by
+  intro p q hq
+  show min (f p) (g p) ≤ dist p q
+  rcases hq with hq | hq
+  · exact le_trans (min_le_left _ _) (hf p q hq)
+  · exact le_trans (min_le_right _ _) (hg p q hq)
+
+/-- Intersection by `max` keeps a bound. -/
+theorem Bound.inter {f g : P → ℝ} {A B : Set P}
+    (hf : Bound f A) (hg : Bound g B) :
+    Bound (fun p =&gt; max (f p) (g p)) (A ∩ B) := by
+  intro p q hq
+  show max (f p) (g p) ≤ dist p q
+  exact max_le (hf p q hq.1) (hg p q hq.2)
+
+/-- Union by `min` keeps exactness outside the solid. -/
+theorem Exact.union {f g : P → ℝ} {A B : Set P}
+    (hf : Exact f A) (hg : Exact g B) :
+    Exact (fun p =&gt; min (f p) (g p)) (A ∪ B) := by
+  refine ⟨Bound.union hf.1 hg.1, ?_⟩
+  intro p hp ε hε
+  have hpA : p ∉ A := fun h =&gt; hp (Or.inl h)
+  have hpB : p ∉ B := fun h =&gt; hp (Or.inr h)
+  rcases le_total (f p) (g p) with h | h
+  · obtain ⟨q, hq, hd⟩ := hf.2 p hpA ε hε
+    refine ⟨q, Or.inl hq, ?_⟩
+    show dist p q &lt; min (f p) (g p) + ε
+    rw [min_eq_left h]
+    exact hd
+  · obtain ⟨q, hq, hd⟩ := hg.2 p hpB ε hε
+    refine ⟨q, Or.inr hq, ?_⟩
+    show dist p q &lt; min (f p) (g p) + ε
+    rw [min_eq_right h]
+    exact hd
+
+/-- Intersection by `max` does not keep exactness,
+    even on the real line.
+
+    A = (-∞, 0] ∪ [3, ∞) has field `min x (3 - x)`.
+    B = [1, ∞) has field `1 - x`.
+    A ∩ B = [3, ∞).
+    At p = 1/2 the `max` reads 1/2.
+    The intersection is 5/2 away. -/
+theorem inter_not_exact :
+    ¬ Exact
+        (fun x : ℝ =&gt; max (min x (3 - x)) (1 - x))
+        ((Set.Iic (0 : ℝ) ∪ Set.Ici 3) ∩ Set.Ici 1) := by
+  intro h
+  have hp : (1 / 2 : ℝ) ∉
+      (Set.Iic (0 : ℝ) ∪ Set.Ici 3) ∩ Set.Ici 1 := by
+    intro hmem
+    have h1 : (1 : ℝ) ≤ 1 / 2 := hmem.2
+    norm_num at h1
+  obtain ⟨q, hq, hd⟩ := h.2 (1 / 2) hp 1 one_pos
+  have hq1 : (1 : ℝ) ≤ q := hq.2
+  have hq3 : (3 : ℝ) ≤ q := by
+    rcases hq.1 with h0 | h3
+    · have h0' : q ≤ 0 := h0
+      linarith
+    · exact h3
+  have hval :
+      max (min (1 / 2 : ℝ) (3 - 1 / 2)) (1 - 1 / 2)
+        ≤ 1 / 2 :=
+    max_le (min_le_left _ _) (by norm_num)
+  have hdist : q - 1 / 2 ≤ dist (1 / 2 : ℝ) q := by
+    rw [Real.dist_eq, abs_sub_comm]
+    exact le_abs_self _
+  have hd' : dist (1 / 2 : ℝ) q &lt;
+      max (min (1 / 2 : ℝ) (3 - 1 / 2)) (1 - 1 / 2)
+        + 1 := hd
+  linarith
+
+/-- A field that changes no faster than distance and is
+    `≤ 0` on `S` is a bound for `S`.
+    `LipschitzWith 1 f` gives the hypothesis `hL`. -/
+theorem Bound.of_lipschitz {f : P → ℝ} {S : Set P}
+    (hL : ∀ p q, f p - f q ≤ dist p q)
+    (h0 : ∀ q ∈ S, f q ≤ 0) : Bound f S := by
+  intro p q hq
+  have h1 := hL p q
+  have h2 := h0 q hq
+  linarith
+
+/-- A leaf certificate: the half-line (-∞, a] has the
+    exact field `x - a`. -/
+theorem exact_Iic (a : ℝ) :
+    Exact (fun x : ℝ =&gt; x - a) (Set.Iic a) := by
+  refine ⟨?_, ?_⟩
+  · intro p q hq
+    have hq' : q ≤ a := hq
+    have h := le_abs_self (p - q)
+    rw [Real.dist_eq]
+    show p - a ≤ |p - q|
+    linarith
+  · intro p hp ε hε
+    have hp' : a &lt; p := by
+      by_contra hcon
+      exact hp (not_lt.mp hcon)
+    refine ⟨a, le_refl a, ?_⟩
+    rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hp')]
+    show p - a &lt; p - a + ε
+    linarith
+
+/-- What an annotation may claim. -/
+inductive Tag
+  | exact
+  | bound
+
+/-- What the claim means. -/
+def Tag.Holds : Tag → (P → ℝ) → Set P → Prop
+  | .exact, f, S =&gt; Exact f S
+  | .bound, f, S =&gt; Bound f S
+
+theorem Tag.Holds.toBound {t : Tag} {f : P → ℝ}
+    {S : Set P} (h : t.Holds f S) : Bound f S := by
+  cases t
+  · exact h.1
+  · exact h
+
+/-- Annotation of a union: exact only if both are. -/
+def Tag.meet : Tag → Tag → Tag
+  | .exact, .exact =&gt; .exact
+  | _, _ =&gt; .bound
+
+/-- A field, the solid it describes, its annotation,
+    and the proof that the annotation is true. -/
+structure Field (P : Type*) [PseudoMetricSpace P] where
+  f    : P → ℝ
+  S    : Set P
+  tag  : Tag
+  cert : tag.Holds f S
+
+def Field.union (a b : Field P) : Field P where
+  f := fun p =&gt; min (a.f p) (b.f p)
+  S := a.S ∪ b.S
+  tag := a.tag.meet b.tag
+  cert := by
+    obtain ⟨f, A, ta, ha⟩ := a
+    obtain ⟨g, B, tb, hb⟩ := b
+    cases ta &lt;;&gt; cases tb
+    · exact Exact.union ha hb
+    · exact Bound.union ha.toBound hb.toBound
+    · exact Bound.union ha.toBound hb.toBound
+    · exact Bound.union ha.toBound hb.toBound
+
+def Field.inter (a b : Field P) : Field P where
+  f := fun p =&gt; max (a.f p) (b.f p)
+  S := a.S ∩ b.S
+  tag := .bound
+  cert := Bound.inter a.cert.toBound b.cert.toBound
+
+/-- Re-distancing: swap in a field proved exact for the
+    same solid. The proof `h` is where a checked numeric
+    certificate would enter. -/
+def Field.redistance (a : Field P) (g : P → ℝ)
+    (h : Exact g a.S) : Field P :=
+  ⟨g, a.S, .exact, h⟩
+
+/-- Any tree built from these constructors can be
+    sphere traced, whatever its annotation. -/
+theorem Field.step_safe (a : Field P) {p p' : P}
+    (hd : dist p p' &lt; a.f p) : p' ∉ a.S :=
+  a.cert.toBound.step_safe hd
+
+end Sdf
+</script>
+<script>
+// ---- core: pure field maths, no DOM ----
+const C = (() => {
+  const hyp = Math.hypot, abs = Math.abs, mx = Math.max, mn = Math.min;
+
+  // Build a closure for a tree node and cache it on node.f
+  function compile(n) {
+    let A, B;
+    if (n.k) { A = compile(n.k[0]); if (n.k[1]) B = compile(n.k[1]); }
+    switch (n.t) {
+      case 'circle': { const cx = n.c[0], cy = n.c[1], r = n.r;
+        n.f = (x, y) => hyp(x - cx, y - cy) - r; break; }
+      case 'box': { const cx = n.c[0], cy = n.c[1], bx = n.b[0], by = n.b[1];
+        n.f = (x, y) => { const qx = abs(x - cx) - bx, qy = abs(y - cy) - by;
+          return hyp(mx(qx, 0), mx(qy, 0)) + mn(mx(qx, qy), 0); }; break; }
+      case 'boxmax': { const cx = n.c[0], cy = n.c[1], bx = n.b[0], by = n.b[1];
+        n.f = (x, y) => mx(abs(x - cx) - bx, abs(y - cy) - by); break; }
+      case 'seg': { const ax = n.a[0], ay = n.a[1], r = n.r;
+        const vx = n.b[0] - ax, vy = n.b[1] - ay, vv = vx * vx + vy * vy;
+        n.f = (x, y) => { const wx = x - ax, wy = y - ay;
+          let h = (wx * vx + wy * vy) / vv; h = h < 0 ? 0 : h > 1 ? 1 : h;
+          return hyp(wx - h * vx, wy - h * vy) - r; }; break; }
+      case 'ell': { const cx = n.c[0], cy = n.c[1], a = n.r[0], b = n.r[1], m = mn(a, b);
+        if (n.mode === 'first') n.f = (x, y) => { const px = x - cx, py = y - cy;
+          const k0 = hyp(px / a, py / b), k1 = hyp(px / (a * a), py / (b * b));
+          return k1 < 1e-12 ? -m : k0 * (k0 - 1) / k1; };
+        else n.f = (x, y) => (hyp((x - cx) / a, (y - cy) / b) - 1) * m;
+        break; }
+      case 'min': n.f = (x, y) => mn(A(x, y), B(x, y)); break;
+      case 'max': n.f = (x, y) => mx(A(x, y), B(x, y)); break;
+      case 'sub': n.f = (x, y) => mx(A(x, y), -B(x, y)); break;
+      case 'neg': n.f = (x, y) => -A(x, y); break;
+      case 'smin': { const s = n.s;
+        n.f = (x, y) => { const a = A(x, y), b = B(x, y), h = mx(s - abs(a - b), 0) / s;
+          return mn(a, b) - h * h * s * 0.25; }; break; }
+      default: throw new Error('unknown node ' + n.t);
+    }
+    return n.f;
+  }
+
+  // Annotation calculus. Returns [outside, inside]: 2 exact, 1 bound, 0 unknown.
+  function tags(n) {
+    let a, b;
+    if (n.k) { a = tags(n.k[0]); if (n.k[1]) b = tags(n.k[1]); }
+    switch (n.t) {
+      case 'circle': case 'box': case 'seg': return [2, 2];
+      case 'boxmax': return [1, 2];
+      case 'ell': return n.mode === 'first' ? [0, 0] : [1, 1];
+      case 'min': return [mn(a[0], b[0]), mn(1, a[1], b[1])];
+      case 'max': return [mn(1, a[0], b[0]), mn(a[1], b[1])];
+      case 'sub': return [mn(1, a[0], b[1]), mn(a[1], b[0])];
+      case 'neg': return [a[1], a[0]];
+      case 'smin': return [mn(1, a[0], b[0]), mn(1, a[1], b[1])];
+    }
+  }
+
+  function leaves(n) { return n.k ? n.k.reduce((s, k) => s + leaves(k), 0) : 1; }
+
+  // Lipschitz pruning for one tile (centre cx,cy; half-diagonal rho).
+  // Every node here is 1-Lipschitz, so a child's value moves by at most rho inside the tile.
+  // Requires compile() to have been called on the tree.
+  function prune(n, cx, cy, rho) {
+    if (!n.k) return n;
+    if (n.t === 'neg') return { t: 'neg', k: [prune(n.k[0], cx, cy, rho)] };
+    const a = n.k[0].f(cx, cy);
+    let b = n.k[1].f(cx, cy); if (n.t === 'sub') b = -b;
+    const band = 2 * rho + (n.t === 'smin' ? n.s : 0);
+    const keepB = () => n.t === 'sub' ? { t: 'neg', k: [prune(n.k[1], cx, cy, rho)] } : prune(n.k[1], cx, cy, rho);
+    if (n.t === 'min' || n.t === 'smin') {
+      if (a - b > band) return keepB();
+      if (b - a > band) return prune(n.k[0], cx, cy, rho);
+    } else {
+      if (a - b > band) return prune(n.k[0], cx, cy, rho);
+      if (b - a > band) return keepB();
+    }
+    const out = { t: n.t, k: [prune(n.k[0], cx, cy, rho), prune(n.k[1], cx, cy, rho)] };
+    if (n.s) out.s = n.s;
+    return out;
+  }
+
+  // Sample f on an (N+1)x(N+1) grid over view v = {x0,x1,y0,y1}
+  function sampleGrid(f, v, N) {
+    const g = new Float32Array((N + 1) * (N + 1));
+    const hx = (v.x1 - v.x0) / N, hy = (v.y1 - v.y0) / N;
+    for (let j = 0, k = 0; j <= N; j++) { const y = v.y0 + j * hy;
+      for (let i = 0; i <= N; i++, k++) g[k] = f(v.x0 + i * hx, y); }
+    return g;
+  }
+
+  // Marching squares: segments of the level set, world coordinates [x1,y1,x2,y2,...]
+  function contour(g, N, v, level) {
+    const out = [], hx = (v.x1 - v.x0) / N, hy = (v.y1 - v.y0) / N, W = N + 1;
+    for (let j = 0; j < N; j++) {
+      const y0 = v.y0 + j * hy;
+      for (let i = 0; i < N; i++) {
+        const a = g[j * W + i] - level, b = g[j * W + i + 1] - level,
+              c = g[(j + 1) * W + i + 1] - level, d = g[(j + 1) * W + i] - level;
+        const idx = (a < 0 ? 1 : 0) | (b < 0 ? 2 : 0) | (c < 0 ? 4 : 0) | (d < 0 ? 8 : 0);
+        if (idx === 0 || idx === 15) continue;
+        const x0 = v.x0 + i * hx;
+        const Bx = x0 + hx * a / (a - b), By = y0;
+        const Rx = x0 + hx, Ry = y0 + hy * b / (b - c);
+        const Tx = x0 + hx * d / (d - c), Ty = y0 + hy;
+        const Lx = x0, Ly = y0 + hy * a / (a - d);
+        switch (idx) {
+          case 1: case 14: out.push(Lx, Ly, Bx, By); break;
+          case 2: case 13: out.push(Bx, By, Rx, Ry); break;
+          case 3: case 12: out.push(Lx, Ly, Rx, Ry); break;
+          case 4: case 11: out.push(Rx, Ry, Tx, Ty); break;
+          case 6: case 9: out.push(Bx, By, Tx, Ty); break;
+          case 7: case 8: out.push(Lx, Ly, Tx, Ty); break;
+          case 5: out.push(Lx, Ly, Tx, Ty, Bx, By, Rx, Ry); break;
+          case 10: out.push(Lx, Ly, Bx, By, Rx, Ry, Tx, Ty); break;
+        }
+      }
+    }
+    return new Float32Array(out);
+  }
+
+  // Nearest point on a segment soup: returns [qx, qy, distance]
+  function nearest(segs, x, y) {
+    let best = Infinity, qx = x, qy = y;
+    for (let i = 0; i < segs.length; i += 4) {
+      const ax = segs[i], ay = segs[i + 1], vx = segs[i + 2] - ax, vy = segs[i + 3] - ay;
+      const wx = x - ax, wy = y - ay;
+      let t = (wx * vx + wy * vy) / (vx * vx + vy * vy + 1e-20); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = wx - t * vx, dy = wy - t * vy, d2 = dx * dx + dy * dy;
+      if (d2 < best) { best = d2; qx = ax + t * vx; qy = ay + t * vy; }
+    }
+    return [qx, qy, Math.sqrt(best)];
+  }
+  // Sharpen a coarse nearest point q = [qx, qy, d] by re-extracting the outline in two small windows around it
+  function refine(f, x, y, q) {
+    let r = .16, best = q;
+    for (let l = 0; l < 2; l++) {
+      const v = { x0: best[0] - r, x1: best[0] + r, y0: best[1] - r, y1: best[1] + r };
+      const segs = contour(sampleGrid(f, v, 48), 48, v, 0);
+      if (!segs.length) break;
+      best = nearest(segs, x, y); r *= .1;
+    }
+    return best;
+  }
+  function dist(segs, x, y) {
+    let best = Infinity;
+    for (let i = 0; i < segs.length; i += 4) {
+      const ax = segs[i], ay = segs[i + 1], vx = segs[i + 2] - ax, vy = segs[i + 3] - ay;
+      const wx = x - ax, wy = y - ay;
+      let t = (wx * vx + wy * vy) / (vx * vx + vy * vy + 1e-20); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = wx - t * vx, dy = wy - t * vy, d2 = dx * dx + dy * dy;
+      if (d2 < best) best = d2;
+    }
+    return Math.sqrt(best);
+  }
+
+  // Measured truth: outline of f from an N-grid, then unsigned distance to it on an M-grid.
+  // F holds f at the same nodes. M = 0 skips the distance grid.
+  function truth(f, v, N, M) {
+    const segs = contour(sampleGrid(f, v, N), N, v, 0);
+    const res = { segs, M, T: null, F: null, h: (v.x1 - v.x0) / N };
+    if (!M) return res;
+    const T = new Float32Array((M + 1) * (M + 1)), F = new Float32Array((M + 1) * (M + 1));
+    const hx = (v.x1 - v.x0) / M, hy = (v.y1 - v.y0) / M;
+    for (let j = 0, k = 0; j <= M; j++) { const y = v.y0 + j * hy;
+      for (let i = 0; i <= M; i++, k++) { const x = v.x0 + i * hx; F[k] = f(x, y); T[k] = dist(segs, x, y); } }
+    res.T = T; res.F = F;
+    return res;
+  }
+
+  function bilerp(G, M, v, x, y) {
+    let u = (x - v.x0) / (v.x1 - v.x0) * M, w = (y - v.y0) / (v.y1 - v.y0) * M;
+    u = u < 0 ? 0 : u > M ? M : u; w = w < 0 ? 0 : w > M ? M : w;
+    const i = mn(M - 1, u | 0), j = mn(M - 1, w | 0), fu = u - i, fw = w - j, W = M + 1;
+    return (G[j * W + i] * (1 - fu) + G[j * W + i + 1] * fu) * (1 - fw) +
+           (G[(j + 1) * W + i] * (1 - fu) + G[(j + 1) * W + i + 1] * fu) * fw;
+  }
+
+  // How far |f| is from the measured distance, by side.
+  function stats(tr, tol) {
+    const s = { out: { n: 0, short: 0, over: 0, worst: 0, worstOver: 0 }, in: { n: 0, short: 0, over: 0, worst: 0, worstOver: 0 } };
+    if (!tr.T) return s;
+    for (let k = 0; k < tr.T.length; k++) {
+      const F = tr.F[k], T = tr.T[k]; if (!isFinite(T)) continue;
+      const side = F > 0 ? s.out : s.in, e = T - abs(F);
+      side.n++;
+      if (e > tol) { side.short++; if (e > side.worst) side.worst = e; }
+      if (-e > tol) { side.over++; if (-e > side.worstOver) side.worstOver = -e; }
+    }
+    return s;
+  }
+
+  // Sphere tracing with a scaled field (scale 1 exact, <1 bound, >1 overestimate)
+  function march(f, ox, oy, dx, dy, scale, maxSteps, tmax, eps) {
+    maxSteps = maxSteps || 80; tmax = tmax || 16; eps = eps || 0.01;
+    const steps = []; let t = 0;
+    for (let i = 0; i < maxSteps; i++) {
+      const x = ox + dx * t, y = oy + dy * t, raw = f(x, y), d = raw * scale;
+      steps.push([x, y, d, raw]);
+      if (raw < -1e-6) return { steps, status: 'inside', t };
+      if (raw < eps) return { steps, status: 'hit', t };
+      t += d;
+      if (t > tmax) return { steps, status: 'miss', t };
+    }
+    return { steps, status: 'limit', t };
+  }
+
+  return { compile, tags, leaves, prune, sampleGrid, contour, nearest, refine, dist, truth, bilerp, stats, march };
+})();
+
+// ---- ui: pencil drawing kit, stages, the five demos ----
+(() => {
+  'use strict';
+  const COL = { green: '#2c6a3c', greenL: '#86b78d', orange: '#dd8438', blue: '#2b8cc0', red: '#c2473b', gr: '#4a4f55' };
+  const HAND = '"Kalam","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const fmt = (x, n) => { n = n == null ? 3 : n; let s = x.toFixed(n); if (/^-0\.?0*$/.test(s)) s = s.slice(1); return s.replace('-', '−'); };
+  const num = x => { let s = String(Math.round(x * 100) / 100); if (s === '-0') s = '0'; return s.replace('-', '−'); };
+
+  function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ---------- pencil ----------
+  let grainCv = null;
+  function grain(c) {
+    if (!grainCv) {
+      grainCv = document.createElement('canvas'); grainCv.width = grainCv.height = 160;
+      const g = grainCv.getContext('2d'), im = g.createImageData(160, 160), R = rng(7);
+      for (let i = 0; i < im.data.length; i += 4) { const r = R(); im.data[i + 3] = r < .6 ? r * 60 : 30 + r * r * 150; }
+      g.putImageData(im, 0, 0);
+    }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1;
+    c.fillStyle = c.createPattern(grainCv, 'repeat'); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore();
+  }
+  function pstroke(c, pts, o, R) {
+    const passes = o.passes || 2, wob = o.wob == null ? 1 : o.wob;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = o.c;
+    for (let k = 0; k < passes; k++) {
+      c.beginPath();
+      c.moveTo(pts[0][0] + (R() - .5) * 2 * wob, pts[0][1] + (R() - .5) * 2 * wob);
+      for (let i = 1; i < pts.length; i++) {
+        const qx = pts[i][0] + (R() - .5) * 2 * wob, qy = pts[i][1] + (R() - .5) * 2 * wob;
+        if (i < pts.length - 1) c.quadraticCurveTo(qx, qy, (qx + pts[i + 1][0]) / 2, (qy + pts[i + 1][1]) / 2);
+        else c.lineTo(qx, qy);
+      }
+      c.lineWidth = (o.w || 1.4) * (.8 + .4 * R()); c.globalAlpha = (o.a || .8) * (.75 + .25 * R()); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function pline(c, x1, y1, x2, y2, o, R) {
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, ov = o.over || 0;
+    const s = -ov * R(), e = L + ov * R();
+    let n = Math.max(2, Math.round(L / (o.seg || 30)) + 1); if (o.bow) n = Math.max(n, 5);
+    const bow = (o.bow || 0) * (.6 + .8 * R()), pts = [];
+    for (let i = 0; i < n; i++) { const t = s + (e - s) * i / (n - 1), b = bow * Math.sin(Math.PI * i / (n - 1)); pts.push([x1 + ux * t - uy * b, y1 + uy * t + ux * b]); }
+    pstroke(c, pts, o, R);
+  }
+  function pcircle(c, cx, cy, r, o, R) {
+    if (r < .6) return;
+    const n = Math.max(12, Math.round(2 * Math.PI * r / 9)), a0 = R() * 6.283, m = n + Math.max(1, Math.round(n * .07)), e = 1 + (R() - .5) * .05, pts = [];
+    for (let i = 0; i <= m; i++) { const a = a0 + i / n * 6.283, rr = r * (1 + (i / m - .5) * .035); pts.push([cx + Math.cos(a) * rr * e, cy + Math.sin(a) * rr]); }
+    pstroke(c, pts, Object.assign({ wob: Math.min(.9, r * .05) }, o), R);
+  }
+  function txt(s, str, px, py, o) {
+    o = o || {}; const c = s.ctx; c.save(); c.translate(px, py); if (o.rot) c.rotate(o.rot);
+    c.font = (o.b ? 700 : 400) + ' ' + (o.size || 16) + 'px ' + HAND; c.fillStyle = o.c || COL.green; c.globalAlpha = o.a || .92;
+    c.textAlign = o.al || 'center'; c.textBaseline = 'middle'; c.fillText(str, 0, 0); c.restore();
+  }
+  function ring(s, str, px, py, o, R) {
+    const c = s.ctx; c.font = '700 ' + (o.size || 17) + 'px ' + HAND; const w = c.measureText(str).width;
+    txt(s, str, px, py, { c: o.c, size: o.size || 17, b: 1 });
+    pcircle(c, px, py - 1, Math.max(13, w / 2 + 8), { c: o.c, w: 1.4, a: .85, passes: 2 }, R);
+  }
+  function mark(s, px, py, col, R) { const c = s.ctx; pline(c, px - 6, py - 6, px + 6, py + 6, { c: col, w: 2.4, a: .95, wob: .5 }, R); pline(c, px - 6, py + 6, px + 6, py - 6, { c: col, w: 2.4, a: .95, wob: .5 }, R); }
+  function dot(s, px, py, col, r) { const c = s.ctx; c.beginPath(); c.arc(px, py, r || 3, 0, 6.3); c.fillStyle = col; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; }
+
+  // parallel pencil strokes over the region where pred(x, y) holds (world coordinates)
+  function hatch(s, pred, o, R) {
+    const c = s.ctx, W = s.W, H = s.H, ang = o.ang == null ? -.8 : o.ang, gap = o.gap || 8, step = o.step || 3;
+    const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, D = Math.hypot(W, H) / 2 + 4, cx = W / 2, cy = H / 2;
+    const flush = r => { if (Math.hypot(r[2] - r[0], r[3] - r[1]) < 4) return;
+      pline(c, r[0], r[1], r[2], r[3], { c: o.c, w: o.w || 1.1, a: o.a || .5, wob: o.wob == null ? .7 : o.wob, passes: 1, bow: o.bow }, R); };
+    for (let off = -D; off <= D; off += gap * (.8 + .4 * R())) {
+      let run = null; const bx = cx + nx * off, by = cy + ny * off;
+      for (let t = -D; t <= D; t += step) {
+        const px = bx + ux * t, py = by + uy * t;
+        const inside = px >= 0 && px <= W && py >= 0 && py <= H && pred(s.wx(px), s.wy(py));
+        if (inside) { if (!run) run = [px, py, px, py]; else { run[2] = px; run[3] = py; } }
+        else if (run) { flush(run); run = null; }
+      }
+      if (run) flush(run);
+    }
+  }
+  const wobX = (px, py, k) => px + .9 * Math.sin(py * .043 + k) + .5 * Math.sin(px * .031 + py * .017 + k * 2.1);
+  const wobY = (px, py, k) => py + .9 * Math.sin(px * .039 + k * 1.7) + .5 * Math.sin(py * .029 - px * .021 + k);
+  // a soup of short world-space segments (a contour), drawn with a slow hand wobble
+  function drawSegs(s, segs, o) {
+    const c = s.ctx, passes = o.passes || 1; c.strokeStyle = o.c; c.lineCap = 'round';
+    for (let k = 0; k < passes; k++) {
+      const kk = (o.k || 1) + k * 3.3; c.beginPath();
+      for (let i = 0; i < segs.length; i += 4) {
+        const ax = s.X(segs[i]), ay = s.Y(segs[i + 1]), bx = s.X(segs[i + 2]), by = s.Y(segs[i + 3]);
+        if (o.dashCell && ((Math.floor(ax / o.dashCell) + Math.floor(ay / o.dashCell)) & 1)) continue;
+        c.moveTo(wobX(ax, ay, kk), wobY(ax, ay, kk)); c.lineTo(wobX(bx, by, kk), wobY(bx, by, kk));
+      }
+      c.lineWidth = (o.w || 1) * (k ? .7 : 1); c.globalAlpha = (o.a || .5) * (k ? .6 : 1); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // ---------- stage ----------
+  const stages = [];
+  class Stage {
+    constructor(el, view) {
+      this.el = el; this.cv = $('canvas', el); this.ctx = this.cv.getContext('2d'); this.v = view;
+      this.hs = []; this.dragging = false; this.draw = null; this.raf = 0; this.W = 0;
+      if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(el);
+      else window.addEventListener('resize', () => this.resize());
+      this.resize(); stages.push(this);
+    }
+    resize() {
+      const w = Math.round(this.el.clientWidth); if (!w) return;
+      const d = Math.min(2, window.devicePixelRatio || 1); if (w === this.W && d === this.d) return;
+      this.W = w; this.H = w; this.d = d; this.cv.width = Math.round(w * d); this.cv.height = Math.round(w * d);
+      this.place(); this.req();
+    }
+    X(x) { return (x - this.v.x0) / (this.v.x1 - this.v.x0) * this.W; }
+    Y(y) { return (this.v.y1 - y) / (this.v.y1 - this.v.y0) * this.H; }
+    L(d) { return d / (this.v.x1 - this.v.x0) * this.W; }
+    wx(px) { return this.v.x0 + px / this.W * (this.v.x1 - this.v.x0); }
+    wy(py) { return this.v.y1 - py / this.H * (this.v.y1 - this.v.y0); }
+    place() { for (const h of this.hs) { h.b.style.left = this.X(h.pt.x) + 'px'; h.b.style.top = this.Y(h.pt.y) + 'px'; } }
+    req() {
+      if (this.raf || !this.draw || !this.W) return;
+      this.raf = requestAnimationFrame(() => {
+        this.raf = 0; const c = this.ctx; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, this.W, this.H); c.globalAlpha = 1;
+        this.draw(this); grain(c);
+      });
+    }
+    handle(pt, label, o) {
+      o = o || {}; const b = document.createElement('button'); b.type = 'button'; b.className = 'h';
+      b.setAttribute('aria-label', label + ': drag, or use the arrow keys'); b.title = label;
+      const snap = o.snap || .05, pad = .15, v = this.v;
+      const set = (x, y, done) => {
+        x = Math.round(x / snap) * snap; y = Math.round(y / snap) * snap;
+        pt.x = Math.min(v.x1 - pad, Math.max(v.x0 + pad, x)); pt.y = Math.min(v.y1 - pad, Math.max(v.y0 + pad, y));
+        this.place(); if (o.on) o.on(done); this.req();
+      };
+      let id = null;
+      b.addEventListener('pointerdown', e => { id = e.pointerId; try { b.setPointerCapture(id); } catch (_) {} this.dragging = true; e.preventDefault(); b.focus(); });
+      b.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const r = this.el.getBoundingClientRect(); set(this.wx(e.clientX - r.left), this.wy(e.clientY - r.top), false); });
+      const up = e => { if (e.pointerId !== id) return; id = null; this.dragging = false; if (o.on) o.on(true); this.req(); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      b.addEventListener('keydown', e => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!k) return;
+        e.preventDefault(); const st = e.shiftKey ? .05 : .25; set(pt.x + k[0] * st, pt.y + k[1] * st, true); });
+      this.el.appendChild(b); this.hs.push({ b, pt }); this.place(); return b;
+    }
+  }
+
+  function grid(s, R) {
+    const c = s.ctx, v = s.v;
+    for (let x = Math.ceil(v.x0); x <= Math.floor(v.x1); x++) if (x !== 0) pline(c, s.X(x), -4, s.X(x), s.H + 4, { c: COL.greenL, w: 1, a: .62, wob: .7 }, R);
+    for (let y = Math.ceil(v.y0); y <= Math.floor(v.y1); y++) if (y !== 0) pline(c, -4, s.Y(y), s.W + 4, s.Y(y), { c: COL.greenL, w: 1, a: .62, wob: .7 }, R);
+    pline(c, -4, s.Y(0), s.W + 4, s.Y(0), { c: COL.orange, w: 1.7, a: .85, wob: .8 }, R);
+    pline(c, s.X(0), -4, s.X(0), s.H + 4, { c: COL.orange, w: 1.7, a: .85, wob: .8 }, R);
+  }
+  function pointMark(s, p, label, col, R, dx, dy) {
+    const px = s.X(p.x), py = s.Y(p.y); pcircle(s.ctx, px, py, 5, { c: col, w: 1.6, a: .95, wob: .3 }, R); dot(s, px, py, col, 1.8);
+    if (label) txt(s, label, px + (dx == null ? 13 : dx), py + (dy == null ? -13 : dy), { c: col, size: 18, b: 1 });
+  }
+  // hatch where the field differs from the measured distance: orange short, red too large
+  function errHatch(s, tr, tol) {
+    const E = new Float32Array(tr.T.length);
+    for (let k = 0; k < E.length; k++) E[k] = isFinite(tr.T[k]) ? tr.T[k] - Math.abs(tr.F[k]) : 0;
+    hatch(s, (x, y) => C.bilerp(E, tr.M, s.v, x, y) > tol, { c: COL.orange, gap: 7, ang: 1.05, a: .6, w: 1.1 }, rng(91));
+    hatch(s, (x, y) => C.bilerp(E, tr.M, s.v, x, y) < -tol, { c: COL.red, gap: 6, ang: 1.75, a: .65, w: 1.2 }, rng(92));
+  }
+  // probe point: line to the nearest point of the outline, circle of radius |f(p)|, and the measured circle if it differs
+  function probe(s, f, tr, p, tol) {
+    const c = s.ctx, v = f(p.x, p.y), R = rng(71), px = s.X(p.x), py = s.Y(p.y);
+    let d = Math.abs(v);
+    if (tr.segs.length) {
+      const q = C.refine(f, p.x, p.y, C.nearest(tr.segs, p.x, p.y)); d = q[2]; const qx = s.X(q[0]), qy = s.Y(q[1]), L = Math.hypot(qx - px, qy - py) || 1, ox = -(qy - py) / L * 1.6, oy = (qx - px) / L * 1.6;
+      pline(c, px + ox, py + oy, qx + ox, qy + oy, { c: COL.blue, w: 2, a: .9, wob: .5 }, R);
+      pline(c, px - ox, py - oy, qx - ox, qy - oy, { c: COL.green, w: 2, a: .9, wob: .5 }, R);
+      dot(s, qx, qy, COL.green, 2.6);
+    }
+    pcircle(c, px, py, s.L(Math.abs(v)), { c: COL.blue, w: 1.2, a: .55, passes: 1 }, R);
+    if (Math.abs(d - Math.abs(v)) > .01) pcircle(c, px, py, s.L(d), { c: COL.green, w: 1.1, a: .5, passes: 1 }, R);
+    pointMark(s, p, 'p', COL.green, R);
+    return { v, d };
+  }
+  function sideText(name, st) {
+    if (!st.n) return '';
+    if (!st.short && !st.over) return name + ': matches the measured distance';
+    const parts = [];
+    if (st.short) parts.push('short at ' + Math.max(1, Math.round(100 * st.short / st.n)) + '% of samples, worst ' + fmt(st.worst, 2));
+    if (st.over) parts.push('too large at ' + Math.max(1, Math.round(100 * st.over / st.n)) + '%, worst ' + fmt(st.worstOver, 2));
+    return name + ': ' + parts.join('; ');
+  }
+  function wireSeg(root, attr, cb) {
+    root.addEventListener('click', e => { const b = e.target.closest('button[' + attr + ']'); if (!b) return;
+      for (const x of root.querySelectorAll('button[' + attr + ']')) x.setAttribute('aria-pressed', String(x === b)); cb(b.getAttribute(attr)); });
+  }
+  const V10 = { x0: -5, x1: 5, y0: -5, y1: 5 };
+
+  // ---------- 1. the sketch ----------
+  const D1 = { c: { x: -3, y: 2 }, r: .5, p: { x: 0, y: 0 } };
+  function sketchBox(s, R) {
+    const c = s.ctx, x0 = 1, x1 = 3, y0 = -4, y1 = -2, t = .3;
+    hatch(s, (x, y) => x > x0 && x < x1 && y > y0 && y < y1, { c: COL.green, gap: 9, ang: -.75, a: .5, w: 1.2, bow: 5 }, R);
+    for (const k of [[x0, y1, 1, -1], [x1, y1, -1, -1], [x0, y0, 1, 1], [x1, y0, -1, 1]]) {
+      pline(c, s.X(k[0]), s.Y(k[1]), s.X(k[0] + k[2] * t), s.Y(k[1]), { c: COL.green, w: 3.2, a: .92, wob: .4 }, R);
+      pline(c, s.X(k[0]), s.Y(k[1]), s.X(k[0]), s.Y(k[1] + k[3] * t), { c: COL.green, w: 3.2, a: .92, wob: .4 }, R);
+    }
+    txt(s, 'A', s.X(x0) - 1, s.Y(y1) - 13, { size: 18, b: 1 }); txt(s, 'B', s.X(x1) + 14, s.Y(y0) + 2, { size: 18, b: 1 });
+  }
+  function squareOn(s, A, B, K, label, seed) {
+    const c = s.ctx, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy); if (L < .12) return;
+    let nx = -dy / L, ny = dx / L; if ((K.x - A.x) * nx + (K.y - A.y) * ny > 0) { nx = -nx; ny = -ny; }
+    const ux = dx / L, uy = dy / L, R = rng(seed);
+    const P = [[A.x, A.y], [B.x, B.y], [B.x + nx * L, B.y + ny * L], [A.x + nx * L, A.y + ny * L]];
+    hatch(s, (x, y) => { const a = (x - A.x) * ux + (y - A.y) * uy, b = (x - A.x) * nx + (y - A.y) * ny; return a > 0 && a < L && b > 0 && b < L; },
+      { c: COL.orange, gap: 12, ang: -.6 - seed * .4, a: .36, w: 1.1, bow: 2 }, R);
+    for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; pline(c, s.X(a[0]), s.Y(a[1]), s.X(b[0]), s.Y(b[1]), { c: COL.orange, w: 1.3, a: .75, over: 5 }, R); }
+    if (s.L(L) > 30) ring(s, label, s.X(A.x + (dx + nx * L) / 2), s.Y(A.y + (dy + ny * L) / 2), { c: COL.green }, R);
+  }
+  const st1 = new Stage($('#st1'), V10);
+  function read1() {
+    const dx = D1.p.x - D1.c.x, dy = D1.p.y - D1.c.y, q = dx * dx + dy * dy, L = Math.sqrt(q), isInt = Math.abs(q - Math.round(q)) < 1e-6;
+    $('#r1').innerHTML = '<span class="g">p = (' + num(D1.p.x) + ', ' + num(D1.p.y) + ')</span>' +
+      '<span class="b">|p − c| = √(' + num(Math.abs(dx)) + '² + ' + num(Math.abs(dy)) + '²)' + (isInt ? ' = √' + Math.round(q) : '') + ' = ' + fmt(L) + '</span>' +
+      '<span class="o">distance = ' + fmt(L) + ' − 0.5 = <b>' + fmt(L - D1.r) + '</b></span>';
+  }
+  st1.handle(D1.p, 'point p', { on: read1 });
+  st1.draw = s => {
+    const c = s.ctx, p = D1.p, cc = D1.c; grid(s, rng(11)); sketchBox(s, rng(12));
+    const k = { x: cc.x, y: p.y }, dx = p.x - cc.x, dy = p.y - cc.y, q = dx * dx + dy * dy, L = Math.sqrt(q);
+    if (Math.abs(dx) > .12 && Math.abs(dy) > .12) {
+      squareOn(s, k, p, cc, num(dx * dx), 1); squareOn(s, k, cc, p, num(dy * dy), 2); squareOn(s, cc, p, k, num(q), 3);
+    }
+    const inC = (x, y) => Math.hypot(x - cc.x, y - cc.y) < D1.r;
+    hatch(s, inC, { c: COL.green, gap: 5, ang: -.8, a: .6, w: 1 }, rng(13)); hatch(s, inC, { c: COL.green, gap: 5, ang: .75, a: .5, w: 1 }, rng(14));
+    pcircle(c, s.X(cc.x), s.Y(cc.y), s.L(D1.r), { c: COL.green, w: 1.6, a: .9 }, rng(15));
+    const R = rng(16), px = s.X(p.x), py = s.Y(p.y), cx = s.X(cc.x), cy = s.Y(cc.y), Lp = Math.hypot(cx - px, cy - py) || 1, ox = -(cy - py) / Lp * 1.8, oy = (cx - px) / Lp * 1.8;
+    pline(c, px + ox, py + oy, cx + ox, cy + oy, { c: COL.blue, w: 2.3, a: .92, wob: .5 }, R);
+    pline(c, px - ox, py - oy, cx - ox, cy - oy, { c: COL.green, w: 2.3, a: .92, wob: .5 }, R);
+    if (L > .01) { // the radius, in orange, as in the sketch
+      const ex = cx + (px - cx) / Lp * s.L(D1.r), ey = cy + (py - cy) / Lp * s.L(D1.r);
+      pline(c, cx, cy, ex, ey, { c: COL.orange, w: 3.4, a: .95, wob: .3 }, R); txt(s, '½', cx + 16, cy - 15, { c: COL.orange, size: 16, b: 1 });
+      const isInt = Math.abs(q - Math.round(q)) < 1e-6;
+      txt(s, isInt ? '√' + Math.round(q) : fmt(L, 2), (px + cx) / 2 - ox * 9, (py + cy) / 2 - oy * 9 + 2, { c: COL.blue, size: 19, b: 1, rot: Math.atan2(py - cy, px - cx) > Math.PI / 2 || Math.atan2(py - cy, px - cx) < -Math.PI / 2 ? Math.atan2(cy - py, cx - px) : Math.atan2(py - cy, px - cx) });
+    }
+    pcircle(c, px, py, s.L(Math.abs(L - D1.r)), { c: COL.blue, w: 1.1, a: .38, passes: 1 }, R);
+    dot(s, cx, cy, COL.blue, 3.2); pointMark(s, p, 'p', COL.green, R, 13, 16);
+  };
+  read1(); st1.req();
+
+  // ---------- 2. primitives ----------
+  const PR = {
+    circle: { probe: [0, 0], forms: [{ label: 'exact', exact: true, mk: () => ({ t: 'circle', c: [-3, 2], r: .5 }),
+      code: 'const circle = (c, r) => p =>\n  length(sub(p, c)) - r;\n\ncircle([-3, 2], 0.5)',
+      note: 'Exact everywhere. The nearest point of the outline lies on the line from p to the centre.' }] },
+    box: { probe: [0, 0], extra: p => { const qx = Math.abs(p.x - 2) - 1, qy = Math.abs(p.y + 3) - 1; return '<span class="g">q = (' + num(qx) + ', ' + num(qy) + ')</span>'; }, forms: [
+      { label: 'exact', exact: true, mk: () => ({ t: 'box', c: [2, -3], b: [1, 1] }),
+        code: '// c = centre, b = half-size\nconst box = (c, b) => p => {\n  const q = sub(abs(sub(p, c)), b);\n  return length(max(q, 0))\n       + Math.min(Math.max(q.x, q.y), 0);\n};\n\nbox([2, -3], [1, 1])  // corners A, B',
+        note: 'Exact everywhere. q says how far p is past each pair of faces. Beside a face one component is positive, and that component is the distance. Past a corner both are positive, and the distance is the length of q. At the origin q = (1, 2), so the distance is √5 = 2.236.' },
+      { label: 'max of half-planes', mk: () => ({ t: 'boxmax', c: [2, -3], b: [1, 1] }),
+        code: '// four half-planes, intersected with max\nconst boxMax = (c, b) => p => {\n  const q = sub(abs(sub(p, c)), b);\n  return Math.max(q.x, q.y);\n};',
+        note: 'Same outline, different values past the corners. At the origin it reads max(1, 2) = 2, and the corner is 2.236 away. It is never too large, so it is a bound. The contours keep sharp corners where the true ones are rounded.' }] },
+    seg: { probe: [2.5, -1], forms: [{ label: 'exact', exact: true, mk: () => ({ t: 'seg', a: [-3, -2.5], b: [1.5, 2.5], r: .45 }),
+      code: '// segment a to b, grown by radius r\nconst segment = (a, b, r) => p => {\n  const pa = sub(p, a), ba = sub(b, a);\n  const h = clamp(dot(pa, ba) / dot(ba, ba), 0, 1);\n  return length(sub(pa, mul(ba, h))) - r;\n};',
+      note: 'Exact everywhere. Project p onto the segment, clamp to the two ends, measure to that point and subtract the radius.' }] },
+    ell: { probe: [2.5, 2.5], forms: [
+      { label: 'scaled circle', mk: () => ({ t: 'ell', c: [0, 0], r: [3, 1.2], mode: 'cheap' }),
+        code: '// squash space until the ellipse is a unit\n// circle, then scale back by the smaller radius\nconst ellipseBound = (c, r) => p => {\n  const q = div(sub(p, c), r);\n  return (length(q) - 1) * Math.min(r.x, r.y);\n};\n\nellipseBound([0, 0], [3, 1.2])',
+        note: 'Right outline, and never too large, so it is safe to march. It is short almost everywhere: at (4, 0) it reads 0.4 and the ellipse is 1.0 away. The contours are scaled copies of the ellipse. The true contours are not ellipses at all.' },
+      { label: 'gradient-normalised', mk: () => ({ t: 'ell', c: [0, 0], r: [3, 1.2], mode: 'first' }),
+        code: '// g = |p / r| - 1, divided by the length\n// of its gradient\nconst ellipseGrad = (c, r) => p => {\n  const d = sub(p, c);\n  const k0 = length(div(d, r));\n  const k1 = length(div(d, mul(r, r)));\n  return k0 * (k0 - 1) / k1;\n};',
+        note: 'Close to the true distance near the outline. For these radii it measures as never too large outside, but nothing in the formula proves that. Inside it reads too large: on the long axis it gives x − 3, a depth of 3 at the centre where the true depth is 1.2. Quilez gives an exact 2D formula that needs polynomial roots, and reports a closed form for ellipsoids only when two radii are equal. That gap is why renderers ship substitutes like these two.' }] }
+  };
+  const M2 = { tab: 'circle', form: 0, p: { x: 0, y: 0 } };
+  const st2 = new Stage($('#st2'), V10);
+  function text2() { const F = PR[M2.tab].forms[M2.form]; $('#code2').textContent = F.code; $('#note2').textContent = F.note; }
+  function forms2() {
+    const el = $('#forms2'); el.innerHTML = '<span class="lab">formula</span>';
+    PR[M2.tab].forms.forEach((f, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sg'; b.setAttribute('data-form', i);
+      b.textContent = f.label; b.setAttribute('aria-pressed', String(i === M2.form)); el.appendChild(b); });
+  }
+  wireSeg($('#tabs2'), 'data-tab', v => { M2.tab = v; M2.form = 0; M2.p.x = PR[v].probe[0]; M2.p.y = PR[v].probe[1]; forms2(); text2(); st2.place(); st2.req(); });
+  wireSeg($('#forms2'), 'data-form', v => { M2.form = +v; text2(); st2.req(); });
+  st2.handle(M2.p, 'point p');
+  st2.draw = s => {
+    grid(s, rng(21));
+    const P = PR[M2.tab], F = P.forms[M2.form], f = C.compile(F.mk()), drag = s.dragging, N = drag ? 50 : 80, g = C.sampleGrid(f, s.v, N);
+    for (let l = -3; l <= 8; l += .5) if (Math.abs(l) > 1e-9) drawSegs(s, C.contour(g, N, s.v, l), { c: COL.blue, a: Number.isInteger(l) ? .45 : .22, w: 1, k: l + 4 });
+    const tol = drag ? .085 : .05, tr = C.truth(f, s.v, drag ? 120 : 200, F.exact ? 0 : (drag ? 34 : 64));
+    hatch(s, (x, y) => f(x, y) < 0, { c: COL.green, gap: 7, ang: -.7, a: .45, w: 1.1, bow: 3 }, rng(22));
+    drawSegs(s, tr.segs, { c: COL.green, w: 2.2, a: .88, passes: 2, k: 2 });
+    if (tr.T) errHatch(s, tr, tol);
+    const r = probe(s, f, tr, M2.p, tol), diff = r.d - Math.abs(r.v);
+    let h = '<span class="b">f(p) = <b>' + fmt(r.v) + '</b></span>';
+    if (P.extra) h = P.extra(M2.p) + h;
+    if (F.exact) h += '<span class="g">exact: this is the distance</span>';
+    else {
+      h += '<span class="g">measured distance ' + fmt(r.d) + '</span>' + (Math.abs(diff) <= .004 ? '<span class="g">they agree here</span>' : diff > 0 ? '<span class="o">short by ' + fmt(diff) + '</span>' : '<span class="r">too large by ' + fmt(-diff) + '</span>');
+      const st = C.stats(tr, tol), a = sideText('outside', st.out), b = sideText('inside', st.in);
+      h += '<br><span class="' + (st.out.over ? 'r' : 'o') + '">' + a + '</span><br><span class="' + (st.in.over ? 'r' : 'o') + '">' + b + '</span>';
+    }
+    $('#r2').innerHTML = h;
+  };
+  forms2(); text2(); st2.req();
+
+  // ---------- 3. sphere tracing ----------
+  const SC3 = { t: 'min', k: [{ t: 'circle', c: [-3, 2], r: .5 }, { t: 'box', c: [2, -3], b: [1, 1] }] }; C.compile(SC3);
+  const M3 = { o: { x: -4.2, y: -1.2 }, a: { x: 4.0, y: -2.95 }, scale: 1 };
+  const st3 = new Stage($('#st3'), V10);
+  let out3 = null;
+  wireSeg($('#mode3'), 'data-scale', v => { M3.scale = +v; st3.req(); });
+  st3.handle(M3.o, 'ray origin o'); st3.handle(M3.a, 'aim point a');
+  st3.draw = s => {
+    const c = s.ctx, f = SC3.f; grid(s, rng(31));
+    if (!out3) out3 = C.truth(f, s.v, 240, 0).segs;
+    hatch(s, (x, y) => f(x, y) < 0, { c: COL.green, gap: 7, ang: -.7, a: .5, w: 1.1, bow: 3 }, rng(32));
+    drawSegs(s, out3, { c: COL.green, w: 2.2, a: .88, passes: 2, k: 2 });
+    let dx = M3.a.x - M3.o.x, dy = M3.a.y - M3.o.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    const R = rng(33), m = C.march(f, M3.o.x, M3.o.y, dx, dy, M3.scale), ref = C.march(f, M3.o.x, M3.o.y, dx, dy, 1);
+    pline(c, s.X(M3.o.x), s.Y(M3.o.y), s.X(M3.o.x + dx * 15), s.Y(M3.o.y + dy * 15), { c: COL.green, w: 1.6, a: .8, wob: .6 }, R);
+    for (const st of m.steps) { if (st[2] > 0) pcircle(c, s.X(st[0]), s.Y(st[1]), s.L(st[2]), { c: COL.blue, w: 1.2, a: .6, passes: 1 }, R); dot(s, s.X(st[0]), s.Y(st[1]), COL.blue, 2.6); }
+    const last = m.steps[m.steps.length - 1], n = m.steps.length - 1;
+    let passed = m.status === 'inside' || (ref.status === 'hit' && (m.status !== 'hit' || m.t > ref.t + .05)), h;
+    if (passed && M3.scale > 1) {
+      mark(s, s.X(last[0]), s.Y(last[1]), COL.red, R);
+      h = m.status === 'inside' ? '<span class="r">step ' + n + ' landed inside the shape: the surface was jumped</span>' : '<span class="r">the ray went past a surface without seeing it</span>';
+      if (ref.status === 'hit') { const e = ref.steps[ref.steps.length - 1]; mark(s, s.X(e[0]), s.Y(e[1]), COL.orange, R); h += '<span class="o">true hit at (' + num(e[0]) + ', ' + num(e[1]) + ')</span>'; }
+    } else if (m.status === 'hit') { mark(s, s.X(last[0]), s.Y(last[1]), COL.orange, R);
+      h = '<span class="b">' + n + ' steps</span><span class="o">hit at (' + num(last[0]) + ', ' + num(last[1]) + ')</span>' + (M3.scale < 1 ? '<span class="g">the exact field needs ' + (ref.steps.length - 1) + '</span>' : '');
+    } else h = '<span class="b">' + n + ' steps</span><span class="g">no hit: the ray leaves the page</span>';
+    pointMark(s, M3.o, 'o', COL.green, R, -14, -14); pointMark(s, M3.a, 'a', COL.orange, R);
+    $('#r3').innerHTML = h;
+  };
+  st3.req();
+
+  // ---------- 4. boolean tree ----------
+  const V8 = { x0: -4, x1: 4, y0: -4, y1: 4 }, OFF = .4;
+  const OPN = { sub: 'subtract', min: 'union', max: 'intersect', smin: 'smooth union' }, TN = ['unknown', 'bound', 'exact'];
+  const M4 = { rootOp: 'sub', innerOp: 'min', blob: 'circle', sel: 'root', off: false,
+    box: { x: -.9, y: .3 }, blobP: { x: 1.0, y: .9 }, cut: { x: .5, y: -1.3 }, p: { x: -2.8, y: -2.7 } };
+  function build4() {
+    const box = { t: 'box', c: [M4.box.x, M4.box.y], b: [1.5, 1.0] };
+    const blob = M4.blob === 'circle' ? { t: 'circle', c: [M4.blobP.x, M4.blobP.y], r: 1.25 } : { t: 'ell', c: [M4.blobP.x, M4.blobP.y], r: [2.0, .8], mode: 'cheap' };
+    const cut = { t: 'circle', c: [M4.cut.x, M4.cut.y], r: 1.0 };
+    const inner = { t: M4.innerOp, k: [box, blob], s: .8 }, root = { t: M4.rootOp, k: [inner, cut] };
+    return { root, inner, box, blob, cut };
+  }
+  const blobName = () => M4.blob === 'circle' ? 'circle' : 'ellipse';
+  function tree4() {
+    const T = build4(), el = $('#tree4'), act = document.activeElement, keep = act && el.contains(act) ? (act.getAttribute('data-pick') ? '[data-pick="' + act.getAttribute('data-pick') + '"]' : '[data-cyc="' + act.getAttribute('data-cyc') + '"]') : null;
+    const rows = [['root', 0, OPN[M4.rootOp], 1], ['inner', 1, OPN[M4.innerOp], 1], ['box', 2, 'box', 0], ['blob', 2, M4.blob === 'circle' ? 'circle' : 'ellipse (scaled circle)', 1], ['cut', 1, 'cutter circle', 0]];
+    el.innerHTML = rows.map(r => { const tg = C.tags(T[r[0]]);
+      return '<div class="trow d' + r[1] + '"><button type="button" class="pick" data-pick="' + r[0] + '" aria-pressed="' + (M4.sel === r[0]) + '">' + r[2] + '</button>' +
+        (r[3] ? '<button type="button" class="cyc" data-cyc="' + r[0] + '" aria-label="change ' + r[2] + '">change</button>' : '') +
+        '<span class="chips"><span class="chip t' + tg[0] + '">outside: ' + TN[tg[0]] + '</span><span class="chip t' + tg[1] + '">inside: ' + TN[tg[1]] + '</span></span></div>'; }).join('');
+    if (keep) { const b = $(keep, el); if (b) b.focus(); }
+    const nm = { box: 'box', blob: blobName(), cut: 'cutter' }, w = (id, s) => M4.sel === id ? '<b>' + s + '</b>' : s;
+    const inner = w('inner', OPN[M4.innerOp].replace(' ', '_') + '(' + w('box', nm.box) + ', ' + w('blob', nm.blob) + ')');
+    $('#r4a').innerHTML = w('root', OPN[M4.rootOp] + '(' + inner + ', ' + w('cut', nm.cut) + ')');
+  }
+  $('#tree4').addEventListener('click', e => {
+    const p = e.target.closest('[data-pick]'), cy = e.target.closest('[data-cyc]');
+    if (p) M4.sel = p.getAttribute('data-pick');
+    else if (cy) { const id = cy.getAttribute('data-cyc'), nx = (arr, v) => arr[(arr.indexOf(v) + 1) % arr.length];
+      if (id === 'root') M4.rootOp = nx(['sub', 'min', 'max'], M4.rootOp); else if (id === 'inner') M4.innerOp = nx(['min', 'max', 'smin'], M4.innerOp); else M4.blob = nx(['circle', 'ell'], M4.blob);
+    } else return;
+    tree4(); st4.req();
+  });
+  const st4 = new Stage($('#st4'), V8);
+  $('#off4').addEventListener('change', e => { M4.off = e.target.checked; st4.req(); });
+  st4.handle(M4.box, 'box'); st4.handle(M4.blobP, 'circle or ellipse'); st4.handle(M4.cut, 'cutter circle'); st4.handle(M4.p, 'point p');
+  function verdict(name, tag, st) {
+    const base = name + ': rule says ' + TN[tag];
+    if (!st.n) return base;
+    if (!st.short && !st.over) return base + '; measured exact' + (tag < 2 ? ' for this arrangement' : '');
+    return base + '; measured ' + sideText('', st).replace(/^: /, '');
+  }
+  st4.draw = s => {
+    const c = s.ctx, T = build4(); C.compile(T.root); const n = T[M4.sel], f = n.f, drag = s.dragging, R = rng(41);
+    grid(s, R);
+    const N = drag ? 52 : 84, g = C.sampleGrid(f, s.v, N);
+    for (let l = -3; l <= 6; l += .5) if (Math.abs(l) > 1e-9) drawSegs(s, C.contour(g, N, s.v, l), { c: COL.blue, a: Number.isInteger(l) ? .42 : .2, w: 1, k: l + 4 });
+    const tol = drag ? .085 : .05, tr = C.truth(f, s.v, drag ? 110 : 200, drag ? 32 : (M4.off ? 80 : 60));
+    // the three operands, faint
+    const bx = M4.box, po = { c: COL.gr, w: 1, a: .5, passes: 1, wob: .5 };
+    for (const e of [[-1.5, -1, 1.5, -1], [1.5, -1, 1.5, 1], [1.5, 1, -1.5, 1], [-1.5, 1, -1.5, -1]]) pline(c, s.X(bx.x + e[0]), s.Y(bx.y + e[1]), s.X(bx.x + e[2]), s.Y(bx.y + e[3]), po, R);
+    if (M4.blob === 'circle') pcircle(c, s.X(M4.blobP.x), s.Y(M4.blobP.y), s.L(1.25), po, R);
+    else { const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.2832; pts.push([s.X(M4.blobP.x + 2 * Math.cos(a)), s.Y(M4.blobP.y + .8 * Math.sin(a))]); } pstroke(c, pts, po, R); }
+    pcircle(c, s.X(M4.cut.x), s.Y(M4.cut.y), s.L(1), po, R);
+    hatch(s, (x, y) => f(x, y) < 0, { c: COL.green, gap: 8, ang: -.7, a: .42, w: 1.1, bow: 3 }, rng(42));
+    drawSegs(s, tr.segs, { c: COL.green, w: 2.2, a: .88, passes: 2, k: 2 });
+    if (tr.T) errHatch(s, tr, tol);
+    if (M4.off && tr.T) {
+      drawSegs(s, C.contour(g, N, s.v, OFF), { c: COL.orange, w: 2.2, a: .95, passes: 2, k: 9 });
+      const Sg = new Float32Array(tr.T.length); for (let k = 0; k < Sg.length; k++) Sg[k] = tr.F[k] < 0 ? -tr.T[k] : tr.T[k];
+      drawSegs(s, C.contour(Sg, tr.M, s.v, OFF), { c: COL.blue, w: 2, a: .95, dashCell: 6, k: 5 });
+    }
+    txt(s, 'box', s.X(bx.x) - 2, s.Y(bx.y) + 24, { c: COL.gr, size: 14 }); txt(s, blobName(), s.X(M4.blobP.x), s.Y(M4.blobP.y) + 24, { c: COL.gr, size: 14 }); txt(s, 'cutter', s.X(M4.cut.x), s.Y(M4.cut.y) + 24, { c: COL.gr, size: 14 });
+    const r = probe(s, f, tr, M4.p, tol), diff = r.d - Math.abs(r.v);
+    $('#r4b').innerHTML = '<span class="b">f(p) = <b>' + fmt(r.v) + '</b></span>' + (tr.segs.length ? '<span class="g">measured distance ' + fmt(r.d) + '</span>' +
+      (Math.abs(diff) <= .004 ? '<span class="g">they agree here</span>' : diff > 0 ? '<span class="o">short by ' + fmt(diff) + '</span>' : '<span class="r">too large by ' + fmt(-diff) + '</span>') : '<span class="g">this node is empty</span>');
+    const st = C.stats(tr, tol), tg = C.tags(n);
+    $('#r4c').innerHTML = '<span class="' + (st.out.short || st.out.over ? 'o' : 'g') + '">' + verdict('outside', tg[0], st.out) + '</span><br><span class="' + (st.in.short || st.in.over ? 'o' : 'g') + '">' + verdict('inside', tg[1], st.in) + '</span>';
+  };
+  tree4(); st4.req();
+
+  // ---------- 5. cells and pruning ----------
+  const SC5 = { t: 'sub', k: [
+    { t: 'min', k: [{ t: 'min', k: [{ t: 'box', c: [-2.6, 2.2], b: [1.2, .8] }, { t: 'circle', c: [-.7, 2.9], r: 1.0 }] },
+      { t: 'min', k: [{ t: 'seg', a: [-3.6, -.8], b: [.4, -3.3], r: .45 },
+        { t: 'min', k: [{ t: 'circle', c: [2.6, -1.3], r: 1.3 }, { t: 'min', k: [{ t: 'box', c: [2.5, 2.7], b: [.9, .9] }, { t: 'circle', c: [-2.7, -3.4], r: .7 }] }] }] }] },
+    { t: 'circle', c: [3.0, -.7], r: .7 }] };
+  C.compile(SC5);
+  const M5 = { n: 8 }, st5 = new Stage($('#st5'), V10); let out5 = null;
+  wireSeg($('#tiles5'), 'data-n', v => { M5.n = +v; st5.req(); });
+  st5.draw = s => {
+    const c = s.ctx, T = M5.n, w = 10 / T, rho = w * Math.SQRT1_2, R = rng(51), f = SC5.f, total = C.leaves(SC5);
+    for (let i = 0; i <= T; i++) { const a = -5 + i * w; pline(c, s.X(a), -4, s.X(a), s.H + 4, { c: COL.greenL, w: 1, a: .7, wob: .7 }, R); pline(c, -4, s.Y(a), s.W + 4, s.Y(a), { c: COL.greenL, w: 1, a: .7, wob: .7 }, R); }
+    const kept = new Int8Array(T * T); let surf = 0, sum = 0, maxk = 0;
+    for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const cx = -5 + (i + .5) * w, cy = -5 + (j + .5) * w;
+      if (Math.abs(f(cx, cy)) <= rho) { const L = C.leaves(C.prune(SC5, cx, cy, rho)); kept[j * T + i] = L; surf++; sum += L; if (L > maxk) maxk = L; } }
+    const cell = (x, y) => kept[Math.min(T - 1, Math.max(0, Math.floor((y + 5) / w))) * T + Math.min(T - 1, Math.max(0, Math.floor((x + 5) / w)))];
+    hatch(s, (x, y) => cell(x, y) > 0, { c: COL.blue, gap: 6, ang: .85, a: .3, w: 1 }, rng(52));
+    hatch(s, (x, y) => f(x, y) < 0, { c: COL.green, gap: 8, ang: -.7, a: .42, w: 1.1, bow: 3 }, rng(53));
+    if (!out5) out5 = C.truth(f, s.v, 260, 0).segs;
+    const px = s.L(w), sz = Math.max(12, Math.min(22, px * .5)), each = fn => { if (px < 18) return;
+      for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const k = kept[j * T + i]; if (k) fn(k, s.X(-5 + (i + .5) * w), s.Y(-5 + (j + .5) * w)); } };
+    each((k, x, y) => { c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, sz * .55, 0, 6.3); c.fill(); c.restore(); });
+    drawSegs(s, out5, { c: COL.green, w: 2.2, a: .88, passes: 2, k: 2 });
+    each((k, x, y) => txt(s, String(k), x, y + 1, { c: '#a95a12', size: sz, b: 1, a: 1 }));
+    $('#r5').innerHTML = '<span class="b">' + T * T + ' cells, ' + surf + ' within reach of the surface</span><span class="o">those keep ' + (sum / Math.max(1, surf)).toFixed(1) + ' of ' + total + ' primitives on average, at most ' + maxk + '</span>';
+  };
+  st5.req();
+
+  // ---------- copy ----------
+  $('#copyLean').addEventListener('click', () => {
+    const t = $('#leanfull').textContent, msg = $('#copyMsg');
+    const fail = () => { msg.textContent = 'Copy was blocked here. The file is also attached in the chat.'; };
+    try { navigator.clipboard.writeText(t).then(() => { msg.textContent = 'Copied.'; }, fail); } catch (_) { fail(); }
+  });
+
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => stages.forEach(s => s.req()));
+})();
+
+</script>
+</body>
+</html>

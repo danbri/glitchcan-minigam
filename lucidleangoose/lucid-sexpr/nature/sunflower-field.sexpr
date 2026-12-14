@@ -1,0 +1,14 @@
+(scene "Sunflower Field"
+  :subtitle "Infinite flowers via repeat + radial (static)"
+  :version "1.2"
+  :notes "Animation disabled - was causing distortion with repeat+radial combination"
+  (params
+    (petalColor :value [1 0.8 0.1] :type color3 :desc "Petal color")
+    (centerColor :value [0.45 0.3 0.1] :type color3 :desc "Center color")
+    (petalCount :value 12 :type scalar :min 6 :max 20 :desc "Number of petals"))
+  (defs
+    (sunflower
+      (union
+        (sphere :r 0.25 :color $centerColor)
+        (radial :count $petalCount :axis "z" (sphere :r 0.12 :color $petalColor :translate [0.35 0 0])))))
+  (root (repeat :period [2.5 0 2.5] :translate [0 0.35 0] (ref "sunflower"))))

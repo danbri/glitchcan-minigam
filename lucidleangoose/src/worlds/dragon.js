@@ -1,0 +1,159 @@
+import { Vector3, Euler, Group } from 'three'
+import { reactiveTrees } from './reactive-trees.js'
+import { patrolShadow } from './patrol-shadow.js'
+import { dragonMind } from './dragonMind.js'
+import { implicit } from '../engine/implicit.js'
+import { compileField } from '../engine/field-program.js'
+import squibb from '../../public/dragon/squibb.json' with { type: 'json' }
+export { squibb }
+
+// Preserve previously exported instinct/lure edits when upgrading the v4 graph.
+export function completeDragon(doc) {
+  if (doc.fieldVersion === 1) return doc
+  return {
+    ...squibb,
+    params: { ...squibb.params, ...doc.params },
+    rig: doc.rig ?? squibb.rig,
+    defs: { ...squibb.defs, ...doc.defs, lure: doc.root },
+  }
+}
+export function lureScene(doc) {
+  const root = doc.defs?.lure
+  if (!root) throw Error('Keep the lure definition to run the encounter')
+  return {
+    ...doc,
+    meridianWorld: undefined,
+    root,
+    camera: { distance: 4.2, theta: 0.2, phi: 1.1, target: [0, 0, 0] },
+  }
+}
+function inFlight(doc) {
+  const local = lureScene(doc)
+  return compileField({
+    ...local,
+    channels: { ...local.channels, flight: [0, 0, 0], spin: [0, 0, 0] },
+    root: {
+      type: 'transform',
+      transform: { translate: { var: 'flight' }, rotate: { var: 'spin' }, scale: 0.245 },
+      child: local.root,
+    },
+  })
+}
+export function dragon(world, source = squibb) {
+  const initial = completeDragon(source)
+  const mind = dragonMind(initial)
+  const patrol = world.patrol
+  const landscape = patrol ? null : world.add('caldera', new Group()),
+    actor = world.add('dragon', new Group())
+  const effects = world.add('embers', new Group()),
+    beacon = world.add('beacon', new Group())
+  const shadow = patrol && patrolShadow(actor)
+  const trees = patrol && reactiveTrees(world.scene)
+  const posed = { head: new Vector3(), aim: new Vector3() }
+  const mouth = new Vector3(),
+    turn = new Euler(),
+    deg = 180 / Math.PI
+  let anatomy, lureProgram
+  const signals = { head: [], headTurn: [], neck: [], flight: [], spin: [] }
+  for (let i = 0; i < mind.pose.tail.length; i++) signals['tail' + i] = []
+  function setGraph(doc) {
+    const next = implicit(doc),
+      field = inFlight(doc)
+    mind.setGraph(doc)
+    if (anatomy) anatomy.dispose()
+    actor.add(next)
+    anatomy = next
+    lureProgram = field
+    world.revision++
+    move(world.time, 0)
+  }
+  function move(t, dt) {
+    const p = mind.advance(dt)
+    Object.assign(signals, mind.signals)
+    for (const key of [
+      'jaw',
+      'blink',
+      'lookX',
+      'lookY',
+      'fire',
+      'alert',
+      'breath',
+      'beat',
+      'spread',
+      'wind',
+    ])
+      signals[key] = p[key]
+    p.neck.toArray(signals.neck)
+    p.head.toArray(signals.head)
+    signals.headTurn[0] = p.pitch * deg
+    signals.headTurn[1] = p.yaw * deg
+    signals.headTurn[2] = p.roll * deg
+    p.tail.forEach((q, i) => q.toArray(signals['tail' + i]))
+    patrol?.step(actor, signals, p, mind.lure, t, dt)
+    anatomy.setChannels(signals)
+    shadow?.(signals, patrol?.flight)
+    trees?.step(dt, actor, signals)
+    // Fire, lighting and audio use the final articulated pose. Keep the
+    // feedback loop separate from the data read by the renderer.
+    const [pitch, yaw, roll] = signals.headTurn
+    turn.set(pitch / deg, yaw / deg, roll / deg, 'YXZ')
+    posed.head.fromArray(signals.head)
+    for (const key of ['jaw', 'fire', 'alert', 'beat', 'breath']) posed[key] = signals[key]
+    posed.state = p.state
+    posed.time = p.time
+    posed.aim.copy(p.aim)
+    if (patrol?.flight?.fire > 0 || (patrol?.flight?.air > 0 && posed.fire > 0)) {
+      posed.aim.set(0, 0.7, 15).applyEuler(turn).add(posed.head)
+    }
+    mouth
+      .set(0, -0.375 - 1.001 * Math.sin(0.724 * signals.jaw), 1.95)
+      .applyEuler(turn)
+      .add(posed.head)
+    if (mind.lure.visible) {
+      mind.lure.pos.toArray(signals.flight)
+      signals.spin[0] = t * 113
+      signals.spin[1] = t * 175
+      signals.spin[2] = t * 26
+      lureProgram.update(signals)
+    }
+  }
+  setGraph(initial)
+  world.animate(move)
+  world.dragon = world.character = {
+    mind,
+    setGraph,
+    getGraph: () => structuredClone(anatomy.lucidDocument),
+    get anatomy() {
+      return anatomy
+    },
+    mouth,
+  }
+  world.fieldView = () => ({
+    environment: patrol ? 'docklands' : 'caldera',
+    actor,
+    lureProgram,
+    programs: [
+      ...(actor.visible ? [anatomy.program] : []),
+      ...(beacon.visible && mind.lure.visible ? [lureProgram] : []),
+    ],
+    pose: patrol ? posed : mind.pose,
+    mouth,
+    lure: mind.lure,
+    crystal: mind.signals.crystal,
+    shadow: actor.visible,
+    showLure: beacon.visible,
+    landscape: landscape?.visible,
+    effects: effects.visible,
+  })
+  return {
+    camera: [5.6, 4.55, 16.7],
+    target: [0, 3.22, 1.35],
+    fov: 38.5,
+    ground: 0.65,
+    max: 23,
+    min: 6.65,
+    near: 0.08,
+    far: 520,
+    portraitZoom: 29,
+  }
+}

@@ -1,0 +1,10 @@
+(scene "Pulsing Sphere"
+  :subtitle "Animated radius with parametric controls"
+  :version "2.0"
+  :notes "Simple demonstration of time-based animation. Adjust pulse speed, amplitude, and colors."
+  (params
+    (baseRadius :value 1 :type scalar :min 0.3 :max 2 :desc "Base sphere radius")
+    (pulseAmount :value 0.3 :type scalar :min 0.05 :max 0.8 :desc "Pulse amplitude")
+    (pulseSpeed :value 1 :type scalar :min 0.2 :max 5 :desc "Pulse frequency")
+    (sphereColor :value [0.4 0.8 1] :type color3 :desc "Sphere color"))
+  (root (sphere :r (add $baseRadius (mul $pulseAmount (sin (mul $time $pulseSpeed)))) :color $sphereColor)))

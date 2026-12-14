@@ -1,0 +1,24 @@
+(scene "Alien Planet"
+  :subtitle "Animated noise displacement with parametric controls"
+  :version "2.0"
+  :notes "DISPLACE modifier uses noise to distort surfaces. Adjust displacement amount, noise scale, and animation speed."
+  (params
+    (planetRadius :value 1 :type scalar :min 0.5 :max 2 :desc "Planet base size")
+    (displaceAmount :value 0.06 :type scalar :min 0.01 :max 0.25 :desc "Surface displacement strength")
+    (noiseScale :value 3 :type scalar :min 1 :max 8 :desc "Noise frequency (higher = finer detail)")
+    (noiseOctaves :value 4 :type scalar :min 1 :max 6 :desc "Noise detail levels")
+    (planetColor :value [0.3 0.6 0.9] :type color3 :desc "Planet surface color")
+    (sunRadius :value 0.15 :type scalar :min 0.05 :max 0.4 :desc "Star/sun size")
+    (sunGlow :value 0.8 :type scalar :min 0.2 :max 1 :desc "Star emission intensity")
+    (sunColor :value [1 0.8 0.3] :type color3 :desc "Star color"))
+  (root
+    (union
+      (displace
+        :amount $displaceAmount
+        :freq $noiseScale
+        :octaves $noiseOctaves
+        :noiseType "fbm"
+        :animate true
+        :translate [0 0.5 0]
+        (sphere :r $planetRadius :color $planetColor))
+      (material :color $sunColor :emit $sunGlow (sphere :r $sunRadius :translate [1.5 1 -0.5])))))

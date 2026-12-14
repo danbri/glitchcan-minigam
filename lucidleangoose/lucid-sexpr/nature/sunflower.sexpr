@@ -1,0 +1,20 @@
+(scene "Sunflower"
+  :subtitle "Radial petals with layered center"
+  :version "1.1"
+  (params
+    (petalCount :value 16 :type scalar :min 6 :max 24 :desc "Number of petals")
+    (petalColor :value [1 0.85 0.1] :type color3 :desc "Petal color")
+    (centerColor :value [0.4 0.25 0.1] :type color3 :desc "Flower center color"))
+  (root
+    (union
+      (smoothUnion
+        :k 0.15
+        (sphere :r 0.35 :color $centerColor)
+        (sphere :r 0.25 :color [0.6 0.4 0.15] :translate [0 0.15 0]))
+      (radial
+        :count $petalCount
+        :axis "z"
+        (smoothUnion
+          :k 0.1
+          (sphere :r 0.18 :color $petalColor :translate [0.5 0 0])
+          (sphere :r 0.12 :color [1 0.75 0] :translate [0.7 0 0]))))))

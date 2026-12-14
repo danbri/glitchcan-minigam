@@ -1,0 +1,74 @@
+(scene "Ignis Drake"
+  :subtitle "Muscular, segmented wyvern with distinct anatomical structure"
+  :version "2.1"
+  :quality "high"
+  (params
+    (bodyColor :value [0.35 0.05 0.02] :type color3 :desc "Main body color")
+    (eyeGlow :value 5 :type scalar :min 1 :max 10 :desc "Eye glow intensity")
+    (wingColor :value [0.45 0.1 0.05] :type color3 :desc "Wing membrane color"))
+  (camera :distance 12 :phi 0.3 :theta 0.5 :target [0 1.5 0])
+  (root
+    (union
+      (material
+        :notes "MAIN BODY & TAIL - Dark red scales"
+        :color $bodyColor
+        :roughness 0.4
+        (smoothUnion
+          :k 0.15
+          (ellipsoid :notes "Torso Main (Chest)" :radii [1.2 1 1.5] :translate [0 2 0] :rotate [10 0 0])
+          (ellipsoid :notes "Hips/Tail Base" :radii [1 0.9 1.3] :translate [0 1.6 -1.8] :rotate [-5 0 0])
+          (capsule :notes "Tail Segment 1" :h 1.5 :r 0.6 :translate [0 1.2 -3.5] :rotate [-20 0 0])
+          (capsule :notes "Tail Segment 2 (Curve)" :h 1.8 :r 0.4 :translate [0.5 0.5 -5.2] :rotate [-10 25 0])
+          (cone :notes "Tail Tip" :h 2 :r 0.3 :translate [1.2 -0.2 -7] :rotate [-5 35 0])))
+      (material
+        :notes "NECK & HEAD - Tight blending for distinct musculature"
+        :color [0.4 0.06 0.03]
+        :roughness 0.35
+        (smoothUnion
+          :k 0.1
+          (capsule :notes "Neck Base" :h 1.2 :r 0.5 :translate [0 2.8 1.5] :rotate [35 0 0])
+          (capsule :notes "Neck Mid (S-Curve)" :h 1 :r 0.4 :translate [0 3.6 2.2] :rotate [15 0 0])
+          (ellipsoid :notes "Head Cranium" :radii [0.4 0.35 0.5] :translate [0 4.2 2.8] :rotate [5 0 0])
+          (cone :notes "Snout Upper" :h 0.8 :r 0.3 :translate [0 4.1 3.5] :rotate [85 0 0])
+          (capsule :notes "Jaw Lower" :h 0.6 :r 0.15 :translate [0 3.9 3.4] :rotate [80 0 0])))
+      (material
+        :notes "LEGS - Powerful hind legs using mirror symmetry"
+        :color [0.3 0.04 0.02]
+        :roughness 0.5
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.15
+            (ellipsoid :notes "Thigh" :radii [0.6 0.9 0.7] :translate [1.1 1.4 -0.5] :rotate [-20 0 20])
+            (capsule :notes "Calf" :h 1 :r 0.35 :translate [1.4 0.3 0.1] :rotate [15 0 15])
+            (round :notes "Foot base" :radius 0.1 (box :size [0.3 0.1 0.4] :translate [1.5 -0.5 0.3])))))
+      (material
+        :notes "WINGS - Leathery membrane, distinct arm structure"
+        :color $wingColor
+        :roughness 0.6
+        (mirror
+          :axis "x"
+          (union
+            (capsule :notes "Wing Arm Bone" :h 3.5 :r 0.25 :translate [2.5 3 0.5] :rotate [10 0 -60])
+            (ellipsoid
+              :notes "Wing Membrane Main"
+              :radii [3 0.05 2]
+              :translate [3.5 2.2 -1.5]
+              :rotate [-10 -20 -15]))))
+      (material
+        :notes "DETAILS - Horns and Spines"
+        :color [0.1 0.01 0.01]
+        :roughness 0.2
+        (union
+          (mirror
+            :notes "Head Horns"
+            :axis "x"
+            (cone :h 0.7 :r 0.15 :translate [0.35 4.5 2.6] :rotate [-30 0 -20]))
+          (cone :notes "Back Spine 1" :h 0.8 :r 0.2 :translate [0 3.1 0.2] :rotate [-10 0 0])
+          (cone :notes "Back Spine 2" :h 0.7 :r 0.18 :translate [0 2.7 -1] :rotate [-15 0 0])
+          (cone :notes "Tail Spine 1" :h 0.6 :r 0.15 :translate [0 2 -2.5] :rotate [-20 0 0])))
+      (material
+        :notes "EYES - Glowing emission"
+        :color [1 0.6 0]
+        :emit $eyeGlow
+        (mirror :axis "x" (sphere :r 0.08 :translate [0.2 4.25 3.3]))))))

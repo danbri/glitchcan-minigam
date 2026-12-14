@@ -1,0 +1,14 @@
+(scene
+  :version "1.0"
+  (camera :distance 8 :target [0 0 0] :theta 0.5 :phi 0.8)
+  (physics
+    :enabled true
+    :gravity [0 -9.8 0]
+    :groundY -2
+    :damping 0.99
+    :iterations 4
+    :bodies [(map :name "ball" :pos [0 3 0] :mass 1 :radius 0.3 :restitution 0.7)])
+  (root
+    (union
+      (sphere :r 0.3 :material (map :color [1 0.3 0.2]) :translate $phys_ball)
+      (plane :n [0 1 0] :h 2 :material (map :color [0.3 0.4 0.5])))))

@@ -1,0 +1,19 @@
+{
+  "version":1,
+  "templates":{
+    "arch":{
+      "type":"sdf","layer":"gates",
+      "options":{"sun":[0.8,0.35,-0.45],"ambient":0.42},
+      "graph":{"root":"gate","nodes":{
+        "hull":{"type":"torus","radius":6,"tube":0.65,"rotation":[1.570796,0,0],"color":"#54516a"},
+        "band":{"type":"torus","radius":5.46,"tube":0.22,"rotation":[1.570796,0,0],"color":{"$":"glow"}},
+        "gate":{"type":"union","inputs":["hull","band"]}
+      }}
+    }
+  },
+  "nodes":[
+    {"id":"west","template":"arch","position":[-13,3,-27],"rotation":[0,0.24,0],"args":{"glow":[0.25,4,7]}},
+    {"id":"east","template":"arch","position":[26,2,-54],"scale":0.8,"rotation":[0,-0.4,0],"args":{"glow":[0.25,4,7]}},
+    {"id":"voyager","type":"model","url":"./titan/voyager.glb","layer":"spacecraft"}
+  ]
+}

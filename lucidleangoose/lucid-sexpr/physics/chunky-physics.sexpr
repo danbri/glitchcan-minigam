@@ -1,0 +1,44 @@
+(scene "Bouncy Quadruped"
+  :subtitle "XPBD physics - drop a creature, watch it bounce"
+  :version "2.0"
+  :description "Body falls under gravity, feet anchored to ground, leg constraints maintain shape"
+  (camera :distance 5 :phi 0.35 :theta 0.2 :target [0 0 0])
+  (params
+    (smoothness :value 0.15 :min 0.05 :max 0.3 :type scalar)
+    (bodyColor :value [0.6 0.55 0.5] :type color3)
+    (legColor :value [0.5 0.45 0.4] :type color3))
+  (physics
+    :enabled true
+    :gravity [0 -9.8 0]
+    :groundY -1.2
+    :damping 0.98
+    :iterations 8
+    :dt 0.016
+    :bodies [
+      (map :name "body" :pos [0 1.5 0] :mass 5 :radius 0.4)
+      (map :name "footFL" :pos [0.4 -0.8 0.5] :mass 0 :radius 0.1)
+      (map :name "footFR" :pos [-0.4 -0.8 0.5] :mass 0 :radius 0.1)
+      (map :name "footRL" :pos [0.4 -0.8 -0.5] :mass 0 :radius 0.1)
+      (map :name "footRR" :pos [-0.4 -0.8 -0.5] :mass 0 :radius 0.1)]
+    :distanceConstraints [
+      (map :bodyA "body" :bodyB "footFL" :compliance 0.0001)
+      (map :bodyA "body" :bodyB "footFR" :compliance 0.0001)
+      (map :bodyA "body" :bodyB "footRL" :compliance 0.0001)
+      (map :bodyA "body" :bodyB "footRR" :compliance 0.0001)])
+  (defs (foot (material :color $legColor (sphere :r 0.12))))
+  (root
+    (smoothUnion
+      :k $smoothness
+      (transform
+        :comment "Body - position from physics"
+        :translate $phys_body
+        (material
+          :color $bodyColor
+          (smoothUnion
+            :k 0.2
+            (ellipsoid :radii [0.5 0.4 0.7])
+            (ellipsoid :radii [0.25 0.22 0.25] :translate [0 0.1 0.8]))))
+      (transform :translate $phys_footFL (ref "foot"))
+      (transform :translate $phys_footFR (ref "foot"))
+      (transform :translate $phys_footRL (ref "foot"))
+      (transform :translate $phys_footRR (ref "foot")))))

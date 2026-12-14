@@ -1,0 +1,17 @@
+(scene "Nested CSG"
+  :subtitle "Union of intersections"
+  :version "1.1"
+  (params
+    (sphereRadius :value 1.2 :type scalar :min 0.8 :max 2 :desc "Sphere size for intersection")
+    (leftColor :value [1 0.4 0.3] :type color3 :desc "Left object color")
+    (rightColor :value [0.3 0.8 0.5] :type color3 :desc "Right object color"))
+  (root
+    (union
+      (intersect
+        :translate [-1.2 0 0]
+        (box :size [1 1 1] :color $leftColor)
+        (sphere :r $sphereRadius :color $leftColor))
+      (intersect
+        :translate [1.2 0 0]
+        (box :size [1 1 1] :color $rightColor)
+        (sphere :r $sphereRadius :color $rightColor)))))

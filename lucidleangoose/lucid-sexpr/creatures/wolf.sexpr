@@ -1,0 +1,267 @@
+(scene "Fearsome Wolf"
+  :subtitle "v1.9.1 - Reverted broken walk cycle"
+  :version "1.9.1"
+  (camera :distance 12 :phi 0.3 :theta 0.25 :target [0 0.5 0])
+  :notes "Parametric wolf with fang controls and color customization. Walk params defined but not yet wired (v2.0 attempt broke geometry)."
+  (params
+    (_comment_walk "=== WALK CYCLE PARAMETERS ===")
+    (walkSpeed :value 2 :type scalar :min 0 :max 6 :desc "Walk animation speed")
+    (walkAmplitude :value 15 :type scalar :min 0 :max 35 :desc "Leg swing angle (degrees)")
+    (bodySway :value 3 :type scalar :min 0 :max 12 :desc "Body left/right sway (degrees)")
+    (_comment_fangs "=== FANG PARAMETERS ===")
+    (fangLength
+      :value 0.18
+      :type scalar
+      :min 0.08
+      :max 0.35
+      :desc "Length of upper canine fangs (Y axis)"
+      :units "meters (relative)")
+    (fangWidth
+      :value 0.05
+      :type scalar
+      :min 0.02
+      :max 0.12
+      :desc "Width of fangs (X axis)"
+      :units "meters (relative)")
+    (fangDepth
+      :value 0.04
+      :type scalar
+      :min 0.02
+      :max 0.1
+      :desc "Depth/thickness of fangs (Z axis)"
+      :units "meters (relative)")
+    (fangSpread
+      :value 0.14
+      :type scalar
+      :min 0.08
+      :max 0.25
+      :desc "Horizontal distance from centerline"
+      :units "meters (relative)")
+    (fangDrop
+      :value 0.55
+      :type scalar
+      :min 0.3
+      :max 0.8
+      :desc "Vertical position (lower = more visible below jaw)"
+      :units "meters (relative)")
+    (fangForward
+      :value 2.95
+      :type scalar
+      :min 2.7
+      :max 3.2
+      :desc "Forward position along muzzle"
+      :units "meters (relative)")
+    (fangTilt :value 15 :type scalar :min 0 :max 35 :desc "Forward tilt angle of fangs" :units "degrees")
+    (_comment_eyes "=== EYE PARAMETERS ===")
+    (eyeGlow
+      :value 0.7
+      :type scalar
+      :min 0
+      :max 1.5
+      :desc "Eye emission intensity for predator gaze"
+      :units "emission"
+      :affects ["eye material"])
+    (_comment_color "=== COLOR PARAMETERS ===")
+    (bodyColor :value [0.22 0.2 0.18] :type color3 :desc "Main body fur color (dark gray-brown)")
+    (headColor :value [0.25 0.23 0.21] :type color3 :desc "Head fur color (slightly lighter)")
+    (hacklesColor :value [0.32 0.3 0.28] :type color3 :desc "Raised hackles color (lighter tips)")
+    (eyeColor :value [0.95 0.5 0.05] :type color3 :desc "Eye color (amber/orange for wolf)")
+    (fangColor :value [0.98 0.96 0.92] :type color3 :desc "Fang/tooth color (ivory white)")
+    (tongueColor :value [0.75 0.2 0.22] :type color3 :desc "Tongue color (red-pink)")
+    (clawColor :value [0.06 0.06 0.06] :type color3 :desc "Claw color (near black)"))
+  (rig
+    :_comment "Constraints for wolf model"
+    :constraints (map
+      :fangLength (map
+        :min 0.2
+        :max 0.35
+        :reason "Fangs MUST be visible below jaw for fearsome appearance"
+        :severity "CRITICAL")))
+  (root
+    (smoothUnion
+      :comment "FEARSOME WOLF - Visible weapons, aggressive stance"
+      :k 0.25
+      (material
+        :comment "MAIN BODY - v1.6: LEANER torso, less bulbous"
+        :color $bodyColor
+        (displace
+          :amount 0.08
+          :freq 5
+          :octaves 2
+          :noiseType "fbm"
+          (smoothUnion
+            :k 0.25
+            (ellipsoid
+              :comment "Chest - lean, athletic"
+              :radii [0.55 0.5 0.9]
+              :translate [0 0.75 1]
+              :rotate [15 0 0])
+            (ellipsoid
+              :comment "Core torso - elongated"
+              :radii [0.48 0.45 1.2]
+              :translate [0 0.72 -0.3]
+              :rotate [5 0 0])
+            (ellipsoid :comment "Hindquarters - athletic" :radii [0.52 0.5 0.85] :translate [0 0.78 -1.4]))))
+      (material
+        :comment "HEAD - lowered attack position with OPEN JAW"
+        :color $headColor
+        (smoothUnion
+          :k 0.2
+          (ellipsoid :comment "Skull - larger" :radii [0.55 0.5 0.6] :translate [0 0.95 2])
+          (ellipsoid :comment "Upper muzzle" :radii [0.26 0.22 0.65] :translate [0 0.85 2.7])
+          (ellipsoid
+            :comment "Lower jaw - DROPPED OPEN 35deg"
+            :radii [0.24 0.18 0.55]
+            :translate [0 0.45 2.55]
+            :rotate [-35 0 0])
+          (ellipsoid :comment "Jaw muscle L - MASSIVE" :radii [0.28 0.24 0.28] :translate [0.38 0.95 1.8])
+          (ellipsoid :comment "Jaw muscle R" :radii [0.28 0.24 0.28] :translate [-0.38 0.95 1.8])
+          (sphere :comment "Nose" :r 0.12 :color [0.05 0.05 0.05] :translate [0 0.82 3.3])))
+      (material
+        :comment "MOUTH INTERIOR - v1.5: ENLARGED dark cavity"
+        :color [0.05 0.01 0.01]
+        (ellipsoid :radii [0.28 0.25 0.6] :translate [0 0.52 2.65]))
+      (material
+        :comment "TONGUE - red, visible in open mouth"
+        :color $tongueColor
+        (ellipsoid :radii [0.12 0.04 0.28] :translate [0 0.56 2.65]))
+      (material
+        :comment "FANGS - v1.8: Parametric, properly sized canines"
+        :color $fangColor
+        :emit 0.15
+        (union
+          (ellipsoid
+            :comment "Upper left canine"
+            :radii [$fangWidth $fangLength $fangDepth]
+            :translate [$fangSpread $fangDrop $fangForward]
+            :rotate [$fangTilt 0 8])
+          (ellipsoid
+            :comment "Upper right canine"
+            :radii [$fangWidth $fangLength $fangDepth]
+            :translate [(mul $fangSpread -1) $fangDrop $fangForward]
+            :rotate [$fangTilt 0 -8])
+          (ellipsoid
+            :comment "Lower left canine (smaller)"
+            :radii [(mul $fangWidth 0.75) (mul $fangLength 0.7) (mul $fangDepth 0.75)]
+            :translate [(mul $fangSpread 0.9) (sub $fangDrop 0.25) (sub $fangForward 0.1)]
+            :rotate [(mul $fangTilt -1) 0 6])
+          (ellipsoid
+            :comment "Lower right canine (smaller)"
+            :radii [(mul $fangWidth 0.75) (mul $fangLength 0.7) (mul $fangDepth 0.75)]
+            :translate [(mul $fangSpread -0.9) (sub $fangDrop 0.25) (sub $fangForward 0.1)]
+            :rotate [(mul $fangTilt -1) 0 -6])))
+      (material
+        :comment "EARS - v1.7: PROMINENT triangular wolf ears"
+        :color [0.26 0.24 0.22]
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.05
+            (ellipsoid
+              :comment "Ear base"
+              :radii [0.12 0.2 0.1]
+              :translate [0.3 1.22 1.65]
+              :rotate [-25 15 20])
+            (ellipsoid
+              :comment "Ear main - tall triangular"
+              :radii [0.08 0.35 0.12]
+              :translate [0.32 1.45 1.6]
+              :rotate [-20 10 25])
+            (ellipsoid
+              :comment "Ear tip"
+              :radii [0.04 0.15 0.06]
+              :translate [0.33 1.68 1.55]
+              :rotate [-15 5 30]))))
+      (material
+        :comment "EYES - intense predator gaze"
+        :color $eyeColor
+        :emit $eyeGlow
+        (mirror :axis "x" (sphere :r 0.14 :translate [0.26 1 2.25])))
+      (material
+        :comment "BROW RIDGE - heavy, menacing"
+        :color [0.18 0.16 0.14]
+        (mirror :axis "x" (ellipsoid :radii [0.18 0.08 0.14] :translate [0.24 1.12 2.15])))
+      (material
+        :comment "FRONT LEGS - mirrored, working structure"
+        :color [0.2 0.18 0.16]
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.08
+            (ellipsoid :comment "Shoulder - powerful" :radii [0.22 0.35 0.28] :translate [0.45 0.55 0.9])
+            (capsule :comment "Upper leg - long" :h 0.55 :r 0.12 :translate [0.48 0.25 1] :rotate [12 0 0])
+            (capsule :comment "Lower leg" :h 0.45 :r 0.09 :translate [0.5 -0.15 1.15] :rotate [-8 0 0])
+            (ellipsoid :comment "Paw" :radii [0.14 0.08 0.18] :translate [0.5 -0.35 1.25]))))
+      (material
+        :comment "FRONT CLAWS - v1.6: repositioned for new leg positions"
+        :color $clawColor
+        (mirror
+          :axis "x"
+          (union
+            (ellipsoid :radii [0.03 0.12 0.025] :translate [0.42 -0.32 1.42] :rotate [40 0 0])
+            (ellipsoid :radii [0.03 0.12 0.025] :translate [0.5 -0.32 1.44] :rotate [40 0 0])
+            (ellipsoid :radii [0.03 0.12 0.025] :translate [0.58 -0.32 1.44] :rotate [40 0 0]))))
+      (material
+        :comment "REAR LEGS - mirrored, working structure"
+        :color [0.2 0.18 0.16]
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.08
+            (ellipsoid :comment "Haunch - muscular" :radii [0.28 0.4 0.35] :translate [0.42 0.58 -1.2])
+            (capsule :comment "Upper rear leg" :h 0.5 :r 0.11 :translate [0.45 0.2 -1.4] :rotate [-15 0 0])
+            (capsule :comment "Lower rear leg" :h 0.45 :r 0.08 :translate [0.48 -0.18 -1.55] :rotate [10 0 0])
+            (ellipsoid :comment "Rear paw" :radii [0.12 0.07 0.16] :translate [0.48 -0.38 -1.45]))))
+      (material
+        :comment "REAR CLAWS - v1.6: repositioned"
+        :color $clawColor
+        (mirror
+          :axis "x"
+          (union
+            (ellipsoid :radii [0.025 0.1 0.02] :translate [0.4 -0.35 -1.32] :rotate [-25 0 0])
+            (ellipsoid :radii [0.025 0.1 0.02] :translate [0.48 -0.35 -1.34] :rotate [-25 0 0])
+            (ellipsoid :radii [0.025 0.1 0.02] :translate [0.56 -0.35 -1.34] :rotate [-25 0 0]))))
+      (material
+        :comment "TAIL - v1.7: BUSHY prominent wolf tail"
+        :color [0.26 0.24 0.22]
+        (displace
+          :amount 0.15
+          :freq 3.5
+          :octaves 3
+          :noiseType "fbm"
+          (smoothUnion
+            :k 0.2
+            (ellipsoid
+              :comment "Tail base - thick"
+              :radii [0.22 0.22 0.35]
+              :translate [0 0.72 -1.8]
+              :rotate [-5 0 0])
+            (ellipsoid
+              :comment "Tail mid - bushy"
+              :radii [0.28 0.26 0.5]
+              :translate [0 0.78 -2.3]
+              :rotate [-10 0 0])
+            (ellipsoid
+              :comment "Tail main - full"
+              :radii [0.3 0.28 0.55]
+              :translate [0 0.85 -2.85]
+              :rotate [-15 0 0])
+            (ellipsoid
+              :comment "Tail end - tapered"
+              :radii [0.24 0.22 0.45]
+              :translate [0 0.92 -3.35]
+              :rotate [-18 0 0])
+            (ellipsoid :comment "Tail tip" :radii [0.16 0.15 0.3] :translate [0 0.98 -3.75] :rotate [-20 0 0]))))
+      (material
+        :comment "HACKLES - v1.7: narrow spine ridge only"
+        :color $hacklesColor
+        (displace
+          :amount 0.08
+          :freq 6
+          :octaves 2
+          :noiseType "turbulence"
+          (smoothUnion
+            :k 0.08
+            (ellipsoid :comment "Hackle ridge neck" :radii [0.1 0.12 0.35] :translate [0 1.02 1.2])
+            (ellipsoid :comment "Hackle ridge shoulders" :radii [0.08 0.1 0.3] :translate [0 0.98 0.5])
+            (ellipsoid :comment "Hackle ridge mid-back" :radii [0.06 0.08 0.25] :translate [0 0.95 -0.3])))))))

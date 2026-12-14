@@ -1,0 +1,65 @@
+(scene "Bouncing Balls"
+  :subtitle "Physics-enabled SDF spheres with real-time simulation"
+  :version "1.2"
+  :notes "Demonstrates physics integration with SDF rendering. Spheres fall under gravity, bounce off ground, and collide with each other."
+  (physics
+    :enabled true
+    :gravity [0 -9.8 0]
+    :groundY 0.1
+    :bounds (map :minX -1.7 :maxX 1.7 :minZ -1.7 :maxZ 1.7))
+  (params
+    (gravity :value [0 -9.8 0] :type position3 :desc "Gravity (m/s²)")
+    (ball1Pos
+      :value [-0.5 2.5 0]
+      :type position3
+      :desc "Red ball position"
+      :physics (map :body "ball1" :property "position"))
+    (ball2Pos
+      :value [0 1.8 0.3]
+      :type position3
+      :desc "Green ball position"
+      :physics (map :body "ball2" :property "position"))
+    (ball3Pos
+      :value [0.4 1 -0.2]
+      :type position3
+      :desc "Blue ball position"
+      :physics (map :body "ball3" :property "position"))
+    (ballRadius :value 0.25 :type scalar :min 0.1 :max 0.5 :desc "Ball radius")
+    (restitution :value 0.8 :type scalar :min 0 :max 1 :desc "Bounciness")
+    (ballColor1 :value [1 0.3 0.3] :type color3 :desc "Red ball")
+    (ballColor2 :value [0.3 1 0.4] :type color3 :desc "Green ball")
+    (ballColor3 :value [0.3 0.5 1] :type color3 :desc "Blue ball")
+    (groundColor :value [0.4 0.4 0.45] :type color3 :desc "Ground"))
+  (root
+    (union
+      (sphere
+        :comment "Red ball"
+        :id "ball1"
+        :r $ballRadius
+        :color $ballColor1
+        :physics (map :type "dynamic" :mass 1 :restitution 0.8)
+        :translate $ball1Pos)
+      (sphere
+        :comment "Green ball"
+        :id "ball2"
+        :r $ballRadius
+        :color $ballColor2
+        :physics (map :type "dynamic" :mass 1.2 :restitution 0.7)
+        :translate $ball2Pos)
+      (sphere
+        :comment "Blue ball"
+        :id "ball3"
+        :r $ballRadius
+        :color $ballColor3
+        :physics (map :type "dynamic" :mass 0.8 :restitution 0.9)
+        :translate $ball3Pos)
+      (box
+        :comment "Ground plane - raised to y=0 to align with renderer ground"
+        :id "ground"
+        :size [4 0.2 4]
+        :color $groundColor
+        :translate [0 0 0])
+      (box :comment "Table lip - left" :size [0.1 0.15 4] :color [0.35 0.35 0.4] :translate [-1.95 0.175 0])
+      (box :comment "Table lip - right" :size [0.1 0.15 4] :color [0.35 0.35 0.4] :translate [1.95 0.175 0])
+      (box :comment "Table lip - front" :size [3.8 0.15 0.1] :color [0.35 0.35 0.4] :translate [0 0.175 1.95])
+      (box :comment "Table lip - back" :size [3.8 0.15 0.1] :color [0.35 0.35 0.4] :translate [0 0.175 -1.95]))))

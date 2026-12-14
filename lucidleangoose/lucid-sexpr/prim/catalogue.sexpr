@@ -1,0 +1,22 @@
+(scene "Primitives Catalogue"
+  :subtitle "All 7 SDF primitives + smooth blend"
+  :version "1.1"
+  :notes "SDF primitives are the building blocks. Each has specific params: sphere(r), box(size[3]), cylinder(h,r), torus(major,minor), capsule(h,r), ellipsoid(radii[3]), plane(normal,h). All primitives support 'color' param and inline 'transform'."
+  (params
+    (sphereSize :value 0.35 :type scalar :min 0.15 :max 0.5 :desc "Sphere radius")
+    (blendK :value 0.2 :type scalar :min 0 :max 0.5 :desc "Smooth blend factor")
+    (sphereColor :value [1 0.4 0.4] :type color3 :desc "Sphere color"))
+  (root
+    (union
+      (sphere :r $sphereSize :color $sphereColor :translate [-1.8 0.8 0])
+      (box :size [0.28 0.28 0.28] :color [0.4 1 0.4] :translate [-0.6 0.8 0])
+      (cylinder :h 0.3 :r 0.2 :color [0.4 0.6 1] :translate [0.6 0.8 0])
+      (torus :major 0.25 :minor 0.08 :color [1 0.9 0.3] :translate [1.8 0.8 0])
+      (capsule :h 0.25 :r 0.12 :color [1 0.5 0.2] :translate [-1.8 -0.2 0])
+      (ellipsoid :radii [0.4 0.2 0.2] :color [0.8 0.4 1] :translate [-0.6 -0.2 0])
+      (smoothUnion
+        :k $blendK
+        :translate [0.6 -0.2 0]
+        (sphere :r 0.22 :color [0.3 0.9 0.8])
+        (box :size [0.18 0.18 0.18] :color [0.9 0.4 0.8] :translate [0.25 0 0]))
+      (plane :normal [0 1 0] :h 0.8 :color [0.35 0.35 0.4]))))

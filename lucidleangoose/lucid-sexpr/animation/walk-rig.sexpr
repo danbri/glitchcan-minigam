@@ -1,0 +1,59 @@
+(scene "Walk Cycle (Rig)"
+  :subtitle "Phase-coupled quadruped gait using rig system"
+  :version "1.0"
+  :description "Demonstrates rig.phase for coordinated leg animation with body sway"
+  (camera :distance 4 :phi 0.3 :theta 0.3 :target [0 0 0])
+  (params
+    (walkSpeed :value 2 :min 0 :max 6 :desc "Gait cycle speed")
+    (legSwing :value 25 :min 0 :max 45 :desc "Leg swing amplitude (degrees)")
+    (bodySway :value 3 :min 0 :max 10 :desc "Body roll amplitude (degrees)")
+    (bodyColor :value [0.6 0.55 0.5] :type color3)
+    (legColor :value [0.5 0.45 0.4] :type color3))
+  (rig
+    :phase (map
+      :gait (map
+        :comment "Quadruped diagonal gait - FL+RR together, FR+RL together"
+        :driver (mul "time" "walkSpeed")
+        :followers (map
+          :legFL (map :phase 0 :amplitude "legSwing")
+          :legRR (map :phase 0 :amplitude "legSwing")
+          :legFR (map :phase 0.5 :amplitude "legSwing")
+          :legRL (map :phase 0.5 :amplitude "legSwing")
+          :bodyRoll (map :phase 0.25 :amplitude "bodySway")))))
+  (defs
+    (leg
+      (material
+        :comment "Single leg capsule - rotation applied by parent transform"
+        :color $legColor
+        (capsule :h 0.5 :r 0.08))))
+  (root
+    (union
+      (transform
+        :comment "=== BODY with sway ==="
+        :rotate [0 0 $gait_bodyRoll]
+        (material
+          :color $bodyColor
+          (smoothUnion
+            :k 0.15
+            (ellipsoid :radii [0.5 0.4 0.8])
+            (ellipsoid :radii [0.25 0.22 0.25] :translate [0 0.1 0.85]))))
+      (transform
+        :comment "=== FRONT LEFT LEG ==="
+        :translate [0.35 -0.25 0.4]
+        :rotate [$gait_legFL 0 0]
+        (ref "leg"))
+      (transform
+        :comment "=== FRONT RIGHT LEG ==="
+        :translate [-0.35 -0.25 0.4]
+        :rotate [$gait_legFR 0 0]
+        (ref "leg"))
+      (transform
+        :comment "=== REAR LEFT LEG ==="
+        :translate [0.35 -0.25 -0.4]
+        :rotate [$gait_legRL 0 0]
+        (ref "leg"))
+      (transform
+        :comment "=== REAR RIGHT LEG ==="
+        :translate [-0.35 -0.25 -0.4]
+        :rotate [$gait_legRR 0 0]
+        (ref "leg")))))

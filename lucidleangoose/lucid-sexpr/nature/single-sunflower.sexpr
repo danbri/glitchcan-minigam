@@ -1,0 +1,22 @@
+(scene "Single Sunflower"
+  :subtitle "Isolated test - no repeat, no select - to verify scaled SDF correctness"
+  :version "1.1"
+  :quality "high"
+  :notes "Sanity check: if this renders cleanly from all angles, the scaled SDF pipeline is correct and remaining artifacts in flower-meadow are raymarching/repetition issues"
+  (params
+    (petalColor :value [1 0.85 0.1] :type color3 :desc "Petal color")
+    (centerColor :value [0.4 0.25 0.1] :type color3 :desc "Seed center color")
+    (stemColor :value [0.25 0.45 0.1] :type color3 :desc "Stem color"))
+  (root
+    (union
+      (union
+        :notes "Single sunflower at origin using same geometry as flower-meadow"
+        (capsule :notes "Thick stem - robust for raymarching" :h 0.35 :r 0.018 :color $stemColor)
+        (sphere
+          :notes "Yellow petals - flattened via non-uniform scale"
+          :r 0.12
+          :color $petalColor
+          :translate [0 0.4 0]
+          :scale [1 0.3 1])
+        (sphere :notes "Brown seed center" :r 0.06 :color $centerColor :translate [0 0.42 0]))
+      (plane :notes "Ground for reference" :normal [0 1 0] :h 0 :color [0.3 0.55 0.2]))))

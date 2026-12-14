@@ -1,0 +1,16 @@
+(scene "Modifiers: Round & Shell"
+  :subtitle "Post-process SDF shapes"
+  :version "1.1"
+  :notes "MODIFIERS alter the SDF after shape calculation. 'round' adds radius to edges (softens corners). 'shell' hollows out shapes with wall thickness. Modifiers wrap any shape or CSG result. Great for organic or manufactured looks."
+  (params
+    (roundRadius :value 0.08 :type scalar :min 0 :max 0.15 :desc "Corner rounding")
+    (shellThickness :value 0.05 :type scalar :min 0.02 :max 0.12 :desc "Shell wall thickness")
+    (boxSize :value 0.35 :type scalar :min 0.2 :max 0.5 :desc "Box size"))
+  (root
+    (union
+      (box :size [$boxSize $boxSize $boxSize] :color [0.8 0.4 0.2] :translate [-1.2 0.5 0])
+      (round
+        :radius $roundRadius
+        :translate [0 0.5 0]
+        (box :size [$boxSize $boxSize $boxSize] :color [0.4 0.8 0.2]))
+      (shell :thickness $shellThickness :translate [1.2 0.5 0] (sphere :r 0.4 :color [0.2 0.5 0.9])))))

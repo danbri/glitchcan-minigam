@@ -1,0 +1,68 @@
+(scene "Solaris Drake"
+  :subtitle "Structurally solid wyvern with golden solar-panels wings and connected organic joints."
+  :version "2.2"
+  :quality "high"
+  (params
+    (bodyColor :value [0.05 0.05 0.07] :type color3 :desc "Obsidian body color")
+    (wingGlow :value 0.8 :type scalar :min 0.2 :max 2 :desc "Solar wing glow")
+    (eyeGlow :value 5 :type scalar :min 1 :max 10 :desc "Eye glow intensity"))
+  (camera :distance 7 :phi 0.25 :theta 0.4 :target [0 0.6 0])
+  (root
+    (union
+      (material
+        :notes "MAIN BODY - Dark Obsidian Skin. Uses smoothUnion k=0.4 for very organic, melted blending between joints."
+        :color $bodyColor
+        :roughness 0.2
+        :emit 0
+        (smoothUnion
+          :k 0.4
+          (sphere :notes "Torso Core - The central anchor" :r 0.7 :translate [0 0.5 0])
+          (ellipsoid
+            :notes "Chest / Neck Base - Overlaps significantly with Torso"
+            :radii [0.5 0.6 0.6]
+            :translate [0 0.8 0.6]
+            :rotate [30 0 0])
+          (capsule
+            :notes "Neck Upper - Connects Chest to Head"
+            :h 0.6
+            :r 0.25
+            :translate [0 1.3 1]
+            :rotate [15 0 0])
+          (capsule
+            :notes "Tail Root - Thick base connecting to Torso"
+            :h 0.8
+            :r 0.35
+            :translate [0 0.4 -0.8]
+            :rotate [-20 0 0])
+          (capsule :notes "Tail Mid - Tapers down" :h 1 :r 0.2 :translate [0 0.2 -1.7] :rotate [-10 15 0])
+          (mirror
+            :notes "Leg Thighs - Blended into body"
+            :axis "x"
+            (ellipsoid :radii [0.3 0.5 0.4] :translate [0.55 0.3 -0.2] :rotate [-20 0 30]))))
+      (material
+        :notes "HEAD - Geometric and sharp, connected via the Neck Upper capsule."
+        :color [0.08 0.08 0.1]
+        :roughness 0.5
+        (smoothUnion
+          :k 0.1
+          (box :notes "Cranium Box" :size [0.2 0.18 0.25] :translate [0 1.55 1.25] :rotate [10 0 0])
+          (cone :notes "Snout Beak" :h 0.4 :r 0.12 :translate [0 1.5 1.6] :rotate [-80 0 0])
+          (mirror :notes "Horns" :axis "x" (cone :h 0.4 :r 0.06 :translate [0.15 1.7 1.1] :rotate [135 20 0]))))
+      (material
+        :notes "WINGS - The 'Solar Panels'. Thick geometric plates instead of thin noise-displaced meshes."
+        :color [1 0.7 0.1]
+        :emit $wingGlow
+        (mirror
+          :axis "x"
+          (union
+            (box :notes "Primary Wing Blade" :size [1.2 0.05 0.4] :translate [1.4 1 0.2] :rotate [10 -20 15])
+            (box
+              :notes "Secondary Wing Blade (Back)"
+              :size [0.8 0.05 0.3]
+              :translate [1 0.9 -0.3]
+              :rotate [5 -40 10]))))
+      (material
+        :notes "EYES - Bright glowing focal points."
+        :color [0.2 1 0.5]
+        :emit $eyeGlow
+        (mirror :axis "x" (sphere :r 0.05 :translate [0.12 1.6 1.4]))))))

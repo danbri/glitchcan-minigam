@@ -1,0 +1,205 @@
+(scene "Ball Chain Pendulum"
+  :subtitle "24-bead chain with realistic pendulum physics"
+  :version "4.0"
+  (camera :distance 8 :phi 0.35 :theta 0.15 :target [0 -1 0])
+  :notes "24 spherical beads swinging from ceiling mount with phase-propagated wave motion. Realistic pendulum arc with gravity compensation."
+  (params
+    (_motion "=== MOTION PARAMETERS ===")
+    (swingSpeed :value 2.2 :type scalar :min 0.5 :max 4 :desc "Pendulum frequency (rad/sec)")
+    (swingAmplitude :value 0.45 :type scalar :min 0.1 :max 0.8 :desc "Maximum swing displacement")
+    (waveDelay
+      :value 0.08
+      :type scalar
+      :min 0.02
+      :max 0.2
+      :desc "Phase delay between beads (wave propagation)")
+    (dampingFactor
+      :value 0.92
+      :type scalar
+      :min 0.7
+      :max 1
+      :desc "How much each bead reduces amplitude (1.0 = no damping)")
+    (_chain "=== CHAIN PARAMETERS ===")
+    (beadRadius :value 0.065 :type scalar :min 0.03 :max 0.12 :desc "Radius of each bead")
+    (beadSpacing :value 0.18 :type scalar :min 0.1 :max 0.3 :desc "Vertical spacing between beads")
+    (weightBallRadius :value 0.32 :type scalar :min 0.15 :max 0.5 :desc "Weight ball at end")
+    (_colors "=== COLORS ===")
+    (fixtureColor :value [0.25 0.22 0.2] :type color3 :desc "Mounting bracket color")
+    (beadColorTop :value [0.95 0.88 0.3] :type color3 :desc "Bead color at top (golden)")
+    (beadColorBottom :value [0.75 0.45 0.15] :type color3 :desc "Bead color at bottom (bronze)")
+    (weightColor :value [0.8 0.55 0.2] :type color3 :desc "Weight ball color (brass)"))
+  (root
+    (union
+      (material
+        :comment "=== CEILING MOUNTING BRACKET ==="
+        :color $fixtureColor
+        (smoothUnion
+          :k 0.06
+          (box :comment "Ceiling plate" :size [0.3 0.04 0.18] :translate [0 2.72 0])
+          (torus :comment "Hook ring" :major 0.06 :minor 0.02 :translate [0 2.6 0])
+          (sphere :comment "Connector" :r 0.035 :translate [0 2.52 0])))
+      (smoothUnion
+        :comment "=== 24 BALL CHAIN BEADS ==="
+        :k 0.04
+        (material
+          :comment "Bead 1 - Top"
+          :color $beadColorTop
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.05) (sin (mul $time $swingSpeed))) 2.4 0]))
+        (material
+          :comment "Bead 2"
+          :color [0.94 0.86 0.29]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.1) (sin (sub (mul $time $swingSpeed) $waveDelay))) 2.22 0]))
+        (material
+          :comment "Bead 3"
+          :color [0.93 0.84 0.28]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.15) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 2)))) 2.04 0]))
+        (material
+          :comment "Bead 4"
+          :color [0.92 0.82 0.27]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.2) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 3)))) 1.86 0]))
+        (material
+          :comment "Bead 5"
+          :color [0.91 0.8 0.26]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.25) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 4)))) 1.68 0]))
+        (material
+          :comment "Bead 6"
+          :color [0.9 0.78 0.25]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.3) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 5)))) 1.5 0]))
+        (material
+          :comment "Bead 7"
+          :color [0.89 0.75 0.24]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.35) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 6)))) 1.32 0]))
+        (material
+          :comment "Bead 8"
+          :color [0.88 0.72 0.23]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.4) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 7)))) 1.14 0]))
+        (material
+          :comment "Bead 9"
+          :color [0.87 0.69 0.22]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.45) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 8)))) 0.96 0]))
+        (material
+          :comment "Bead 10"
+          :color [0.86 0.66 0.21]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.5) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 9)))) 0.78 0]))
+        (material
+          :comment "Bead 11"
+          :color [0.85 0.63 0.2]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.55) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 10)))) 0.6 0]))
+        (material
+          :comment "Bead 12"
+          :color [0.84 0.6 0.19]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.6) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 11)))) 0.42 0]))
+        (material
+          :comment "Bead 13"
+          :color [0.83 0.57 0.18]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.65) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 12)))) 0.24 0]))
+        (material
+          :comment "Bead 14"
+          :color [0.82 0.54 0.17]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.7) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 13)))) 0.06 0]))
+        (material
+          :comment "Bead 15"
+          :color [0.81 0.52 0.17]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.75) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 14)))) -0.12 0]))
+        (material
+          :comment "Bead 16"
+          :color [0.8 0.5 0.16]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.8) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 15)))) -0.3 0]))
+        (material
+          :comment "Bead 17"
+          :color [0.79 0.48 0.16]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.84) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 16)))) -0.48 0]))
+        (material
+          :comment "Bead 18"
+          :color [0.78 0.47 0.15]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.88) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 17)))) -0.66 0]))
+        (material
+          :comment "Bead 19"
+          :color [0.77 0.46 0.15]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.91) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 18)))) -0.84 0]))
+        (material
+          :comment "Bead 20"
+          :color [0.76 0.45 0.15]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.94) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 19)))) -1.02 0]))
+        (material
+          :comment "Bead 21"
+          :color [0.75 0.45 0.15]
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.96) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 20)))) -1.2 0]))
+        (material
+          :comment "Bead 22"
+          :color $beadColorBottom
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.98) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 21)))) -1.38 0]))
+        (material
+          :comment "Bead 23"
+          :color $beadColorBottom
+          (sphere
+            :r $beadRadius
+            :translate [(mul (mul $swingAmplitude 0.99) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 22)))) -1.56 0]))
+        (material
+          :comment "Bead 24 - Bottom"
+          :color $beadColorBottom
+          (sphere
+            :r $beadRadius
+            :translate [(mul $swingAmplitude (sin (sub (mul $time $swingSpeed) (mul $waveDelay 23)))) -1.74 0])))
+      (material
+        :comment "=== WEIGHT BALL (brass pendulum bob) ==="
+        :color $weightColor
+        (smoothUnion
+          :k 0.05
+          (sphere
+            :comment "Main weight sphere"
+            :r $weightBallRadius
+            :translate [(mul (mul $swingAmplitude 1.02) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 24)))) -2.05 0])
+          (torus
+            :comment "Attachment ring"
+            :major 0.06
+            :minor 0.018
+            :translate [
+              (mul (mul $swingAmplitude 1.01) (sin (sub (mul $time $swingSpeed) (mul $waveDelay 23.5))))
+              -1.85
+              0]
+            :rotate [90 0 0]))))))

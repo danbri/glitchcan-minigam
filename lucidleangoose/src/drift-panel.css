@@ -1,0 +1,141 @@
+.drift-world #tags,
+.drift-world .title:has(#drift-panel:not([hidden])) :is(h1, .eyebrow) {
+  display: none;
+}
+#drift-actions,
+.drift-info,
+.drift-height {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#drift-actions button {
+  padding-inline: 16px;
+  height: 41px;
+  background: #101d2ccb;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#drift-actions #drift-fly {
+  color: #0b2936;
+  background: linear-gradient(to right, var(--mint) var(--progress), #87c9bf 0);
+  font-variant-numeric: tabular-nums;
+}
+#drift-actions #drift-fly[aria-disabled='false'] {
+  background: var(--mint);
+}
+#drift-fly[aria-disabled='true'],
+#drift-edit:disabled {
+  cursor: default;
+}
+#drift-edit:disabled {
+  opacity: 0.56;
+}
+#drift-edit[aria-expanded='true'] svg:first-child,
+#drift-edit[aria-expanded='false'] svg:nth-child(2) {
+  display: none;
+}
+#drift-panel {
+  width: 332px;
+  max-width: 100%;
+  padding: 11px 10px 10px 15px;
+  margin-bottom: 10px;
+  pointer-events: auto;
+  border-radius: 17px;
+  background: #101b2aeb;
+  font-size: 13px;
+}
+.drift-info {
+  justify-content: space-between;
+  color: var(--mint);
+  padding-right: 5px;
+}
+#drift-id {
+  font:
+    13px Plex,
+    monospace;
+}
+#drift-save,
+#drift-panel p {
+  font-size: 12px;
+  color: #c4cfdf;
+}
+.drift-height {
+  margin: 3px 0;
+  gap: 6px;
+}
+#drift-slider {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  accent-color: var(--mint);
+}
+#drift-height {
+  width: 64px;
+  height: 33px;
+  color: white;
+  text-align: center;
+  background: #314052;
+  border-radius: 8px;
+  font:
+    16px Plex,
+    monospace;
+  border: none;
+}
+#drift-restore {
+  height: 40px;
+  width: 40px;
+}
+#drift-restore:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+@media (max-width: 365px), (max-height: 570px) {
+  #drift-actions button {
+    font-size: 13px;
+    padding-inline: 11px;
+    gap: 6px;
+  }
+}
+@media (max-height: 570px) {
+  .drift-world h1 {
+    margin: 3px 0 5px;
+  }
+  #drift-actions button {
+    height: 35px;
+  }
+  #drift-panel {
+    width: 290px;
+    margin-bottom: 6px;
+  }
+}
+.drift-key,
+#drift-legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#drift-trace {
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 550;
+  background: #304357;
+  border-radius: 14px;
+}
+#drift-trace[aria-pressed='true'] {
+  background: var(--mint);
+  color: #0d2631;
+}
+#drift-legend {
+  font-size: 12px;
+  color: #c7cfe0;
+}
+#drift-legend span:first-child {
+  color: #50e6d4;
+}
+#drift-legend span:nth-child(2) {
+  color: #ffa750;
+}

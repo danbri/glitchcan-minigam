@@ -1,0 +1,63 @@
+(scene "Walk Cycle + Physics"
+  :subtitle "Phase-coupled gait with XPBD constraint satisfaction"
+  :version "1.1"
+  :description "Walk cycle animation drives foot position targets, XPBD physics maintains leg length constraints"
+  (camera :distance 5 :phi 0.3 :theta 0.3 :target [0 0 0])
+  (params
+    (walkSpeed :value 2 :min 0 :max 6 :type scalar)
+    (stepHeight :value 0.25 :min 0 :max 0.5 :type scalar)
+    (bodySway :value 3 :min 0 :max 10 :type scalar)
+    (bodyColor :value [0.6 0.55 0.5] :type color3)
+    (legColor :value [0.5 0.45 0.4] :type color3)
+    (smoothness :value 0.15 :min 0.05 :max 0.3 :type scalar))
+  (rig
+    :phase (map
+      :gait (map
+        :comment "Quadruped diagonal gait - FL+RR together, FR+RL together"
+        :driver (mul "time" "walkSpeed")
+        :followers (map
+          :footFL_lift (map :phase 0 :amplitude "stepHeight" :waveform "step")
+          :footRR_lift (map :phase 0 :amplitude "stepHeight" :waveform "step")
+          :footFR_lift (map :phase 0.5 :amplitude "stepHeight" :waveform "step")
+          :footRL_lift (map :phase 0.5 :amplitude "stepHeight" :waveform "step")
+          :bodyRoll (map :phase 0.25 :amplitude "bodySway")))))
+  (physics
+    :enabled true
+    :gravity [0 -9.8 0]
+    :groundY -1
+    :damping 0.95
+    :iterations 6
+    :dt 0.016
+    :bodies [
+      (map :name "body" :pos [0 0.5 0] :mass 4 :radius 0.3)
+      (map :name "footFL" :pos [0.35 -0.7 0.4] :mass 0.5 :radius 0.2)
+      (map :name "footFR" :pos [-0.35 -0.7 0.4] :mass 0.5 :radius 0.2)
+      (map :name "footRL" :pos [0.35 -0.7 -0.4] :mass 0.5 :radius 0.2)
+      (map :name "footRR" :pos [-0.35 -0.7 -0.4] :mass 0.5 :radius 0.2)]
+    :distanceConstraints [
+      (map :bodyA "body" :bodyB "footFL" :compliance 0.0005)
+      (map :bodyA "body" :bodyB "footFR" :compliance 0.0005)
+      (map :bodyA "body" :bodyB "footRL" :compliance 0.0005)
+      (map :bodyA "body" :bodyB "footRR" :compliance 0.0005)]
+    :positionConstraints [
+      (map :body "footFL" :compliance 0.008 :rigTarget "gait_footFL_lift" :baseY -0.7)
+      (map :body "footFR" :compliance 0.008 :rigTarget "gait_footFR_lift" :baseY -0.7)
+      (map :body "footRL" :compliance 0.008 :rigTarget "gait_footRL_lift" :baseY -0.7)
+      (map :body "footRR" :compliance 0.008 :rigTarget "gait_footRR_lift" :baseY -0.7)])
+  (defs (leg (material :color $legColor (sphere :r 0.22))))
+  (root
+    (union
+      (transform
+        :comment "=== BODY with physics position + rig sway ==="
+        :translate $phys_body
+        :rotate [0 0 $gait_bodyRoll]
+        (material
+          :color $bodyColor
+          (smoothUnion
+            :k $smoothness
+            (ellipsoid :comment "Main body" :radii [0.45 0.35 0.7])
+            (ellipsoid :comment "Head" :radii [0.22 0.2 0.22] :translate [0 0.1 0.75]))))
+      (transform :translate $phys_footFL (ref "leg"))
+      (transform :translate $phys_footFR (ref "leg"))
+      (transform :translate $phys_footRL (ref "leg"))
+      (transform :translate $phys_footRR (ref "leg")))))

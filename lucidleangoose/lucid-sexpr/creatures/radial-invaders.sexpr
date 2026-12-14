@@ -1,0 +1,30 @@
+(scene "Radial Invaders"
+  :subtitle "6 detailed invaders from radial symmetry"
+  :version "1.1"
+  (params
+    (invaderCount :value 6 :type scalar :min 2 :max 12 :desc "Number of invaders in the circle")
+    (invaderDistance :value 1.8 :type scalar :min 1 :max 3 :desc "Distance from center")
+    (wobbleAmount :value 0.15 :type scalar :min 0 :max 0.5 :desc "How much they wobble")
+    (invaderColor :value [0 1 0.5] :type color3 :desc "Invader color"))
+  (defs
+    (invader
+      (subtract
+        (union
+          (box :size [0.35 0.25 0.1])
+          (box :size [0.1 0.1 0.1] :translate [0.25 0.35 0])
+          (box :size [0.1 0.1 0.1] :translate [-0.25 0.35 0])
+          (box :size [0.05 0.15 0.1] :translate [0.4 0.05 0])
+          (box :size [0.05 0.15 0.1] :translate [-0.4 0.05 0])
+          (box :size [0.1 0.1 0.1] :translate [0.35 -0.35 0])
+          (box :size [0.1 0.1 0.1] :translate [-0.35 -0.35 0]))
+        (union
+          (box :size [0.08 0.08 0.2] :translate [0.15 0.1 0.05])
+          (box :size [0.08 0.08 0.2] :translate [-0.15 0.1 0.05])
+          (box :size [0.12 0.08 0.2] :translate [0 -0.25 0.05])))))
+  (root
+    (radial
+      :count $invaderCount
+      :axis "y"
+      (material
+        :color $invaderColor
+        (transform :translate [(add $invaderDistance (mul $wobbleAmount (sin $time))) 0 0] (ref "invader"))))))

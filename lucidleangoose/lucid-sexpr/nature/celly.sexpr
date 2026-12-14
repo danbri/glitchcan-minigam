@@ -1,0 +1,36 @@
+(scene "Celly"
+  :subtitle "Dividing microbes with waving tails"
+  :version "1.1"
+  :quality "medium"
+  (params
+    (cellColor :value [0.1 0.7 0.6] :type color3 :desc "Cell membrane color")
+    (nucleusColor :value [0.5 0.3 0.6] :type color3 :desc "Nucleus glow color")
+    (tailSpeed :value 5 :type scalar :min 1 :max 12 :desc "Tail wave speed"))
+  (camera :distance 5 :phi 0.3 :theta 0.2 :target [0 0 0])
+  (defs
+    (nucleus (material :color $nucleusColor :emit 0.3 (sphere :r 0.08)))
+    (cell_membrane (material :color $cellColor :roughness 0.8 (sphere :r 0.25)))
+    (cell_lobe (union (ref "cell_membrane") (ref "nucleus" :translate [0.05 0.05 0])))
+    (mitosis_body
+      (smoothUnion
+        :k 0.25
+        (ref "cell_lobe" :translate [-0.18 0 0] :scale [1.1 1 0.8])
+        (ref "cell_lobe" :translate [0.18 0 0] :scale [0.9 1 0.8])))
+    (tail_segment (material :color [0.35 0.6 0.5] :roughness 0.6 (ellipsoid :radii [0.15 0.03 0.03])))
+    (waving_tail
+      (transform
+        :translate [0.4 0 0]
+        :rotate [0 0 (mul 30 (sin (mul $tailSpeed $time)))]
+        (ref "tail_segment")))
+    (microbe (smoothUnion :k 0.1 (ref "mitosis_body") (ref "waving_tail"))))
+  (root
+    (repeat
+      :period [2.5 2.5 2.5]
+      :exposeId "cellId"
+      (transform
+        :translate [
+          (mul 0.3 (sin (add $time (mul $cellId 0.7))))
+          (mul 0.2 (cos (add (mul $time 0.8) $cellId)))
+          (mul 0.15 (sin (add (mul $time 1.2) (mul $cellId 0.5))))]
+        :rotate [0 (mul (hash $cellId) 360) (mul 15 (sin (add $time $cellId)))]
+        (ref "microbe")))))

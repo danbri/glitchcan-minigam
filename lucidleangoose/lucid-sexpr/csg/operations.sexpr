@@ -1,0 +1,36 @@
+(scene "CSG Operations"
+  :subtitle "Union, subtract, intersect, smooth union"
+  :version "1.1"
+  (params
+    (sphereSize :value 0.4 :type scalar :min 0.2 :max 0.6 :desc "Base sphere size")
+    (blendK :value 0.25 :type scalar :min 0 :max 0.6 :desc "Smooth union blend")
+    (repeatSize :value 0.12 :type scalar :min 0.05 :max 0.25 :desc "Repeat sphere size"))
+  (root
+    (union
+      (union
+        :translate [-2.5 0.8 0]
+        (sphere :r $sphereSize :color [0.9 0.3 0.3])
+        (box :size [0.25 0.25 0.25] :color [0.3 0.9 0.3] :translate [0.3 0.3 0]))
+      (subtract
+        :translate [-0.8 0.8 0]
+        (sphere :r 0.45 :color [0.3 0.6 0.9])
+        (box :size [0.3 0.3 0.6] :color [0.9 0.9 0.3]))
+      (intersect
+        :translate [0.9 0.8 0]
+        (sphere :r 0.5 :color [0.9 0.5 0.2])
+        (box :size [0.35 0.35 0.35] :color [0.9 0.5 0.2]))
+      (smoothUnion
+        :k $blendK
+        :translate [2.5 0.8 0]
+        (sphere :r 0.35 :color [0.7 0.3 0.9])
+        (sphere :r 0.35 :color [0.3 0.9 0.7] :translate [0.4 0 0]))
+      (mirror
+        :axis "x"
+        :translate [-2 -0.8 0]
+        (capsule :h 0.3 :r 0.15 :color [0.9 0.6 0.2] :translate [0.5 0 0] :rotate [0 0 30]))
+      (radial
+        :count 5
+        :axis "z"
+        :translate [0 -0.8 0]
+        (box :size [0.15 0.08 0.08] :color [0.2 0.8 0.9] :translate [0.35 0 0]))
+      (repeat :period [0.8 0 0.8] :translate [2.2 -0.8 0] (sphere :r $repeatSize :color [0.9 0.4 0.6])))))

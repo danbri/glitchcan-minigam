@@ -1,0 +1,51 @@
+(scene "Chunky Animals"
+  :subtitle "Parametric instancing: hippo, bear, pig variants"
+  :version "1.1"
+  :author "LCD-002"
+  :description "Three chunky quadrupeds with shared structure, different proportions and colors"
+  (camera :distance 10 :phi 0.3 :theta 0.2 :target [0 0 0])
+  (params
+    (smoothness :value 0.2 :min 0.05 :max 0.4 :desc "Body smoothness")
+    (spacing :value 3.5 :min 2 :max 6 :desc "Distance between animals"))
+  (defs
+    (hippo
+      (material
+        :comment "Gray-purple hippo - barrel body, wide snout"
+        :color [0.45 0.38 0.42]
+        (smoothUnion
+          :k $smoothness
+          (ellipsoid :radii [1.1 0.7 1])
+          (ellipsoid :radii [0.45 0.4 0.5] :translate [0 0.1 1.3])
+          (ellipsoid :radii [0.38 0.28 0.35] :translate [0 -0.1 1.75])
+          (mirror :axis "x" (ellipsoid :radii [0.08 0.12 0.08] :translate [0.25 0.45 1.2]))
+          (mirror :axis "x" (capsule :h 0.4 :r 0.2 :translate [0.55 -0.65 0.5]))
+          (mirror :axis "x" (capsule :h 0.4 :r 0.2 :translate [0.55 -0.65 -0.5])))))
+    (bear
+      (material
+        :comment "Brown bear - stockier, round ears"
+        :color [0.35 0.22 0.12]
+        (smoothUnion
+          :k $smoothness
+          (ellipsoid :radii [1 0.8 0.9])
+          (ellipsoid :radii [0.4 0.38 0.4] :translate [0 0.25 1.2])
+          (ellipsoid :radii [0.2 0.18 0.25] :translate [0 0.1 1.55])
+          (mirror :axis "x" (sphere :r 0.12 :translate [0.28 0.55 1]))
+          (mirror :axis "x" (capsule :h 0.5 :r 0.22 :translate [0.5 -0.65 0.5]))
+          (mirror :axis "x" (capsule :h 0.5 :r 0.22 :translate [0.5 -0.65 -0.5])))))
+    (pig
+      (material
+        :comment "Pink pig - longer snout, floppy ears"
+        :color [0.9 0.65 0.6]
+        (smoothUnion
+          :k $smoothness
+          (ellipsoid :radii [0.8 0.6 1])
+          (ellipsoid :radii [0.35 0.32 0.35] :translate [0 0.05 1.25])
+          (ellipsoid :radii [0.18 0.14 0.25] :translate [0 -0.05 1.6])
+          (mirror :axis "x" (ellipsoid :radii [0.15 0.2 0.08] :translate [0.2 0.35 1.1] :rotate [0 0 -20]))
+          (mirror :axis "x" (capsule :h 0.35 :r 0.12 :translate [0.4 -0.55 0.5]))
+          (mirror :axis "x" (capsule :h 0.35 :r 0.12 :translate [0.45 -0.55 -0.5]))))))
+  (root
+    (union
+      (ref "hippo")
+      (transform :translate [$spacing 0 0] (ref "bear"))
+      (transform :translate [(mul $spacing -1) 0 0] (ref "pig")))))

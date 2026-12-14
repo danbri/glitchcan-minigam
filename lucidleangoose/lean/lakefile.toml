@@ -1,0 +1,11 @@
+name = "Goose"
+version = "1.0.0"
+defaultTargets = ["renderPlans"]
+
+[[lean_exe]]
+name = "renderPlans"
+root = "Main"
+
+[[lean_lib]]
+name = "Render"
+roots = ["Pyramid", "Field", "Bake"]

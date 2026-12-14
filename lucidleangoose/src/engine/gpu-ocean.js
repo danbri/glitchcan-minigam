@@ -1,0 +1,638 @@
+import { Color, Matrix4, Vector3 } from 'three'
+import { age, clock } from '../worlds/breach.js'
+
+// Shared periodic value noise. Match nature.js down to the seed, texture
+// centres and interpolation so that landmarks in the sky stay in place.
+const noise = /* wgsl */ `
+@group(0) @binding(1) var noiseMap: texture_2d<f32>;
+@group(0) @binding(2) var repeatSampler: sampler;
+fn noise(p: vec2f) -> f32 {
+  let z = fract(p);
+  let uv = (floor(p) + z*z*(vec2f(3.)-2.*z) + vec2f(.5)) / 256.;
+  return textureSampleLevel(noiseMap, repeatSampler, uv, 0.).r;
+}
+`
+
+// Expensive cloud scattering and the planet are static. Bake once in
+// linear light for reuse by both cameras and the water.
+const atmosphere = /* wgsl */ `
+${noise}
+struct Weather {
+  sunCloud: vec4f, planet: vec4f, zenithStars: vec4f,
+  middle: vec4f, horizon: vec4f, halo: vec4f,
+}
+@group(0) @binding(0) var<uniform> sky: Weather;
+@group(0) @binding(3) var result: texture_storage_2d_array<rgba16float,write>;
+
+fn fbm(p: vec2f) -> f32 {
+  var uv = p;
+  var n = 0.;
+  var w = .52;
+  for (var i = 0; i < 7; i++) {
+    n += w * noise(uv);
+    uv = mat2x2f(1.6,1.2,-1.2,1.6) * uv + vec2f(14.7);
+    w *= .49;
+  }
+  return n;
+}
+
+fn saturn(rd: vec3f, bg: vec3f) -> vec3f {
+  let center = normalize(sky.planet.xyz);
+  let radius = sky.planet.w;
+  let axis = normalize(vec3f(-.36,.86,.366));
+  let light = normalize(vec3f(-1.,-.28,-.32));
+  let b = dot(rd,center);
+  let d = length(b*rd-center);
+  var hit = 5.;
+  var c = bg;
+  let h = smoothstep(-.04,.45,rd.y);
+  if (b > 0. && d < radius) {
+    hit = b - sqrt(max(0., radius*radius - d*d));
+    let n = (rd*hit-center)/radius;
+    let u = dot(n,axis) + .008*fbm(n.xy*10.);
+    let bands = .47+.26*noise(vec2f(u*23.,1.))+.15*noise(vec2f(u*130.,4.))
+                    +.11*cos(28.*u)+.06*noise(vec2f(900.*u,3.));
+    let l = smoothstep(-.27,1.,dot(n,light));
+    let rim = pow(1.-saturate(dot(n,-rd)),3.);
+    let tint = mix(vec3f(.825,.44,.265),vec3f(1.4,1.18,.85),bands);
+    let surface = vec3f(.072,.112,.199)*bands+tint*(pow(l,.6)*.84+.32*rim*(.25+l));
+    c = mix(bg,surface,(.47+.44*h)*smoothstep(0.,.003,radius-d));
+  }
+  let denom = dot(rd,axis);
+  if (abs(denom) < 1e-6) { return c; }
+  let t = dot(center,axis)/denom;
+  if (t>0. && t<hit) {
+    let q = (rd*t-center)/radius;
+    let f = length(q);
+    if (f>1.21 && f<2.35) {
+      let shade = select(1.,smoothstep(.985,1.01,length(cross(q,light))),dot(q,light)<0.);
+      var a = smoothstep(1.21,1.59,f)*(.48+.34*noise(vec2f(28.*f,5.))+.15*sin(167.*f));
+      a *= 1.-.93*smoothstep(1.88,1.93,f)*(1.-smoothstep(1.97,2.01,f));
+      a *= 1.-.5*smoothstep(2.,2.05,f);
+      a += .4*(1.-smoothstep(.002,.008,abs(f-2.29)));
+      c = mix(c,mix(vec3f(.19,.16,.26),vec3f(1.,.815,.64),shade),
+              a*(.52+.48*h)*smoothstep(0.,.045,2.35-f));
+    }
+  }
+  return c;
+}
+
+fn skyColor(r: vec3f) -> vec3f {
+  let y = max(0.,r.y);
+  let d = length(r-sky.sunCloud.xyz);
+  let halo = sky.halo.xyz;
+  var base = mix(sky.horizon.xyz,sky.middle.xyz,1.-exp(-y*5.));
+  base = mix(base,sky.zenithStars.xyz,1.-exp(-y*y*5.8));
+  if (sky.middle.w > .5) {
+    // A break in the storm over Bank Street. Bake this once into the
+    // same cube the glass and river sample. No sky work per bird.
+    if(sky.horizon.w>.5) {
+      let p=r.xz/(.21+max(-.09,r.y));
+      let a=fbm(p*1.94+vec2f(2.8,1.1));
+      let veil=fbm(p*vec2f(3.2,5.5)+a*1.42);
+      let smoke=smoothstep(.34,.7,.54*a+.46*veil);
+      let dist=length(r-normalize(sky.planet.xyz));
+      let haloLight=exp(-3.8*dist);
+      let west=pow(saturate(dot(r,normalize(vec3f(-.92,.01,-.43)))),4.);
+      let sunset=vec3f(.69,.33,.19)*exp(-y*5.)*west;
+      let clouds=mix(vec3f(.048,.082,.163),base,.39+.25*veil);
+      var skyLight=mix(base,clouds,smoke*.73)+sunset*(1.-.77*smoke);
+      skyLight+=vec3f(.67,.84,1.)*(.82*haloLight+.34*exp(-20.*dist))*(1.-.88*smoke);
+      let craters=fbm((r.xy+r.zz*.31)*82.+vec2f(5.95));
+      let moon=(1.-smoothstep(.045,.049,dist));
+      skyLight=mix(skyLight,vec3f(1.,.98,.88)*(.9+.36*craters),moon*(1.-.55*smoke));
+      skyLight+=.09*(veil-.46);
+      skyLight=mix(vec3f(.19,.22,.29),skyLight,smoothstep(-.085,.035,r.y));
+      return pow(max(vec3f(.015),skyLight),vec3f(2.2));
+    }
+    // Low cloud catches the glow of the district above the Thames.
+    // Use a broad, quiet overcast, with the same exposure on glass and sky.
+    if(sky.sunCloud.y<0.){
+      let p=r.xz/(.23+y);
+      let gauze=fbm(p*1.3+vec2f(4.1,1.6));
+      let veil=fbm(p*vec2f(3.,5.4)+gauze*1.65);
+      let glow=pow(max(.0,dot(r,normalize(vec3f(.48,.13,-.84)))),8.);
+      let haze=base+vec3f(.037,.033,.029)*glow+.046*(gauze-.48)+.025*(veil-.5);
+      return pow(max(vec3f(.024),haze),vec3f(2.2));
+    }
+    // London. A low bank of water vapour, scattered cumulus over it
+    // and a stretched high cirrus layer. All three share the sky cube
+    // with river reflections and every glazed facade.
+    let uv=r.xz/(y+.12);
+    let overhead=sky.sunCloud.xyz;
+    let thin=fbm(uv*vec2f(1.24,5.7)+vec2f(7.2,-2.1));
+    let a=fbm(uv*1.7+vec2f(thin*.7));
+    let b=fbm(uv*vec2f(4.,6.)+a*2.3);
+    let cloud=.82*a+.18*b;
+    let cover=smoothstep(.514,.606,cloud)*smoothstep(.005,.155,y)*sky.sunCloud.w;
+    let towardSun=fbm((uv+.11*overhead.xz)*1.7+vec2f(thin*.7));
+    let light=smoothstep(-.07,.14,a-towardSun+.06);
+    let rim=1.-smoothstep(.525,.632,cloud);
+    let glow=exp(-d*3.7);
+    var c=mix(base,vec3f(.925,.935,.983),smoothstep(.47,.78,thin)*.39*smoothstep(.005,.15,y));
+    let grey=mix(vec3f(.658,.732,.788),vec3f(1.02,1.00,.992),.83*light+.17*rim);
+    c=mix(c,grey+vec3f(.15,.12,.08)*glow,cover);
+    c+=vec3f(.35,.247,.134)*glow;
+    c+=vec3f(1.,.885,.66)*(1.-.85*cover)*(.4*exp(-16.*d)+1.7*exp(-115.*d));
+    c+=vec3f(1.7)*(1.-smoothstep(.0046,.0067,d));
+    return pow(c,vec3f(2.2));
+  }
+  var c = base;
+  if (y>.17 && sky.zenithStars.w>0.) {
+    let s = r.xz/(1.0001+r.y)*1200.;
+    let spark = textureSampleLevel(noiseMap,repeatSampler,(floor(s)+vec2f(.5))/256.,0.).r;
+    c += vec3f(sky.zenithStars.w*smoothstep(.17,.61,y)*step(.997,spark)
+            *max(0.,1.-length(fract(s)-vec2f(.5))*2.)*(.5+.5*noise(s*.03)));
+  }
+  if (sky.planet.w>0.) { c = saturn(r,c); }
+  if (y>0. && sky.sunCloud.w>0.) {
+    let uv = r.xz/(.09+y);
+    let a = fbm(uv*1.8+vec2f(fbm(uv*1.2)*1.4));
+    let b = fbm(uv*vec2f(2.3,8.)+vec2f(a*3.));
+    let clouds = smoothstep(.41,.73,.7*a+.3*b)*sky.sunCloud.w;
+    let grey = mix(vec3f(.36,.299,.395),vec3f(.07,.13,.23),smoothstep(0.,.45,y));
+    let edge = mix(halo,base*1.3,smoothstep(.09,.43,y));
+    c = mix(c,mix(edge,grey,smoothstep(.46,.77,a)),clouds*.84*smoothstep(.0,.11,y));
+  }
+  c += halo*exp(-d*4.9)*vec3f(.68,.38,.195);
+  c += halo*exp(-d*12.)*vec3f(.74,.47,.23);
+  c += vec3f(.78,.71,.62)*exp(-34.*d);
+  c += vec3f(1.8,1.9,1.75)*(1.-smoothstep(.016,.019,d));
+  return pow(max(c,vec3f(0.)),vec3f(2.2));
+}
+
+@compute @workgroup_size(8,8)
+fn bake(@builtin(global_invocation_id) id: vec3u) {
+  let dims = textureDimensions(result);
+  if (any(id.xy >= dims)) { return; }
+  let uv = (vec2f(id.xy)+vec2f(.5))*2./vec2f(dims)-vec2f(1.);
+  let u = uv.x;
+  let v = uv.y;
+  let dirs = array<vec3f,6>(
+    vec3f(1.,-v,-u),vec3f(-1.,-v,u),vec3f(u,1.,v),
+    vec3f(u,-1.,-v),vec3f(u,-v,1.),vec3f(-u,-v,-1.));
+  textureStore(result,vec2i(id.xy),i32(id.z),vec4f(skyColor(normalize(dirs[id.z])),1.));
+}
+`
+
+const ocean = /* wgsl */ `
+${noise}
+struct View {
+  vp: mat4x4f,
+  invVP: mat4x4f,
+  reflectionVP: mat4x4f,
+  eyeTime: vec4f,
+  sunWave: vec4f,
+  deepRiver: vec4f,
+  animal: vec4f,
+  ages: vec4f, // launch, impact, displaced, mirrored texture available
+  size: vec4f,
+  swim: vec4f, // forward XZ, waterline activity, swimming pass
+  fluke: vec4f, // final kick XZ, seconds since submerging, body pitch sine
+}
+@group(0) @binding(0) var<uniform> frame: View;
+@group(0) @binding(3) var panorama: texture_cube<f32>;
+@group(0) @binding(4) var linearSampler: sampler;
+@group(0) @binding(5) var mirrorTex: texture_2d<f32>;
+
+fn encode(x: vec3f) -> vec4f {
+  return vec4f(select(x*12.92,1.055*pow(max(x,vec3f(0.)),vec3f(1./2.4))-vec3f(.055),
+                      x>vec3f(.0031308)),1.);
+}
+fn decode(x: vec3f) -> vec3f {
+  return select(x/12.92,pow((x+vec3f(.055))/1.055,vec3f(2.4)),x>vec3f(.04045));
+}
+struct SkyVertex { @builtin(position) clip: vec4f, @location(0) dir: vec3f }
+@vertex fn skyVert(@builtin(vertex_index) i: u32) -> SkyVertex {
+  let xy = vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-vec2f(1.);
+  let p = frame.invVP*vec4f(xy,.5,1.);
+  return SkyVertex(vec4f(xy,1.,1.),p.xyz);
+}
+@fragment fn skyFrag(in: SkyVertex) -> @location(0) vec4f {
+  return encode(textureSampleLevel(panorama,linearSampler,in.dir,0.).rgb);
+}
+
+// Same displacement model used for buoyancy in worlds/breach.js.
+fn waveDistance(p: vec2f) -> vec2f {
+  let chop = .23*sin(1.6*p.x+p.y)*cos(1.26*p.y)+.24*cos(.61*p.x-1.16*p.y);
+  return vec2f(chop)+vec2f(length(p-vec2f(-5.,.5)),length(vec2f(max(0.,abs(p.x-2.9)-3.5),p.y+.72)));
+}
+fn front(d: vec2f) -> vec2f {
+  return d-vec2f(1.4)-frame.ages.xy*5.5;
+}
+fn elevation(p: vec2f) -> f32 {
+  let t = frame.eyeTime.w;
+  let ages = frame.ages.xy;
+  let delta = front(waveDistance(p));
+  let amplitude = smoothstep(vec2f(0.),vec2f(.19),ages)*(vec2f(1.)-smoothstep(vec2f(1.9),vec2f(3.55),ages));
+  let swell = amplitude*exp(-.72*ages-.22*delta*delta)*cos(2.35*delta);
+  return (.065*sin(dot(p,vec2f(1.04,.75))-2.*t)
+         +.035*cos(dot(p,vec2f(-.35,2.36))-2.61*t)
+         +.024*sin(dot(p,vec2f(3.2,-1.4))+3.21*t)
+         +frame.animal.w*dot(swell,vec2f(.36,.69))) * (1.-smoothstep(17.,29.,length(p)));
+}
+
+struct WaterVertex {
+  @builtin(position) clip: vec4f,
+  @location(0) wp: vec3f,
+  @location(1) proj: vec4f,
+}
+@vertex fn waterVert(@builtin(vertex_index) i: u32) -> WaterVertex {
+  let extent = frame.size.x;
+  var p: vec2f;
+  var y = 0.;
+  if (frame.ages.z>0.) {
+    let q = vec2f(f32(i%125u),f32(i/125u))/62.-vec2f(1.);
+    let k = 17./.8;
+    let u = abs(q);
+    p = sign(q)*(u*k+pow(max(vec2f(0.),(u-vec2f(.8))*5.),vec2f(4.))*(extent-k));
+    y = elevation(p);
+  } else {
+    let quad = array<vec2f,6>(vec2f(-1.,-1.),vec2f(1.,-1.),vec2f(-1.,1.),
+                              vec2f(-1.,1.),vec2f(1.,-1.),vec2f(1.,1.));
+    p = quad[i]*extent;
+  }
+  let wp = vec3f(p.x,y,p.y);
+  return WaterVertex(frame.vp*vec4f(wp,1.),wp,frame.reflectionVP*vec4f(p.x,0.,p.y,1.));
+}
+fn waves(q0: vec2f, t0: f32) -> vec2f {
+  var q = q0;
+  var t = t0;
+  var n = vec2f(0.);
+  var a = .46;
+  let coarse = frame.size.y > 0.;
+  let octaves = select(5i,3i,coarse);
+  for(var i=0; i<octaves; i++) {
+    n += a*vec2f(noise(q+vec2f(t,0.)),noise(q*1.07-vec2f(0.,t)));
+    q = q*2.08+vec2f(1.3);
+    t *= 1.51;
+    a *= .55;
+  }
+  // Replace the two fine octaves with their mean, preserving wave tilt.
+  return n-vec2f(select(.48,.42069,coarse));
+}
+fn whaleSpace(offset: vec2f) -> vec2f {
+  let nose = frame.swim.xy;
+  return vec2f(dot(offset,nose),abs(dot(offset,vec2f(-nose.y,nose.x))));
+}
+// Approximate the spine and paddle-shaped pectorals below the waterline.
+// Shade only transmitted light, leaving both real and sky reflections intact.
+fn submerged(p: vec2f, ray: vec3f, normal: vec3f, water: vec3f) -> vec3f {
+  let offset = p-frame.animal.xz;
+  if (dot(offset,offset)>196. || frame.animal.y < -7.) { return water; }
+  let bent = refract(-ray,normal,.75);
+  let pitch = frame.fluke.w;
+  let depth = max(.0,-frame.animal.y-.65-dot(offset,frame.swim.xy)*pitch);
+  let body = whaleSpace(offset+bent.xz*(depth/max(.55,-bent.y)));
+  let x = body.x/max(.38,sqrt(max(0.,1.-pitch*pitch)));
+  let y = body.y;
+  let u = (x-1.7)/5.55;
+  let width = max(.26+.54*smoothstep(-5.,-2.,x),1.62*sqrt(max(0.,1.-u*u))*smoothstep(-5.,.4,x));
+  let blur = .24+.15*depth;
+  let trunk = (1.-smoothstep(-blur,blur,y-width))*(1.-smoothstep(6.,7.24,abs(x)));
+  let flukes = (1.-smoothstep(.32,.94+blur,abs(x+6.68+.17*y*y)))*(1.-smoothstep(1.8,2.78,y));
+  // The white pectorals sit deeper than the back. Refract their outline
+  // separately, tapering and sweeping each one like the skinned foil.
+  let side = dot(offset,vec2f(-frame.swim.y,frame.swim.x));
+  let finDepth = max(.1,depth+1.47-side*frame.size.z);
+  let paddle = whaleSpace(offset+bent.xz*(finDepth/max(.55,-bent.y))+.23*normal.xz);
+  let span = saturate((paddle.y-1.085)*.246);
+  let span2 = span*span;
+  let centre = 1.91-3.25*span*(.58+.42*span);
+  let widthFin = (.64+.38*span-.56*span2)*sqrt(max(.0,1.-span2*span2));
+  let scatter = .16+.057*finDepth;
+  let fin = (1.-smoothstep(-scatter,scatter,abs(paddle.x-centre)-widthFin)) *
+            smoothstep(.96,1.54,paddle.y)*(1.-smoothstep(4.72,5.22,paddle.y));
+  let fade = (.12+.88*smoothstep(.02,.62,ray.y))*(1.-smoothstep(.4,5.7,depth));
+  let base = mix(water,vec3f(.001,.012,.021),max(trunk,flukes)*fade);
+  let light = (.58+.3*normal.x+.17*normal.z)*(1.-smoothstep(.3,5.8,finDepth));
+  return mix(base,vec3f(.052,.27,.32),fin*fade*light*(1.-.65*trunk));
+}
+fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
+  let t = frame.eyeTime.w;
+  let d = waveDistance(p);
+  let ages = frame.ages.xy;
+  let turb = noise(1.27*p+vec2f(.13*t,-t*.18));
+  let flow = p+1.07*n+vec2f(turb*.54,.17*t);
+  let fizz = noise(flow*5.)*.33+noise(flow*11.)*.2+.33*turb+.14*noise(flow*26.);
+  let decay = smoothstep(vec2f(0.),vec2f(.12),ages)*(vec2f(1.)-smoothstep(vec2f(.5),vec2f(3.6),ages));
+  let surge = exp(-abs(front(d)+vec2f((turb-.5)*1.65))*1.35);
+  let pool = vec2f(1.)-smoothstep(vec2f(1.3),vec2f(4.8),d-ages*.73+vec2f(turb*1.6));
+  let volume = (pool*.8+surge*(.33+turb*.92))*decay;
+  var churn = frame.animal.w*min(1.,dot(volume,vec2f(1.,1.24)));
+  let delta = (p-frame.animal.xz)*vec2f(.2,.47);
+  var shadow = exp(-dot(delta,delta))*smoothstep(-4.,-.5,frame.animal.y);
+  if(frame.swim.w>.5) {
+    let q = whaleSpace(p-frame.animal.xz+.36*n);
+    shadow = .38*exp(-dot(q*q,vec2f(.043,.34)))*smoothstep(-4.,-.5,frame.animal.y);
+    // The crease parts at the rostrum, then opens into two broken ribbons.
+    let rostrum = 6.34-5.2*smoothstep(.15,1.93,-frame.animal.y-4.4*frame.fluke.w);
+    let behind = rostrum-q.x+.39*(turb-.5);
+    let edge = .65*sqrt(max(0.,behind))+.092*behind;
+    let crossTrack = q.y-edge+.44*(turb-.5);
+    let band = .15+.029*max(0.,behind);
+    let crease = 1.-smoothstep(.0,1.86,abs(crossTrack)/band);
+    let bubbles = smoothstep(-.28,.41,behind)*(1.-smoothstep(3.,17.,behind));
+    let trail = (1.-smoothstep(.4,2.4,q.y))*smoothstep(8.,12.,behind)*(1.-smoothstep(12.,21.,behind));
+    let wash = (crease*bubbles*(.56+.62*turb)+.34*trail)*frame.swim.z;
+    churn = saturate(churn+frame.animal.w*(wash+.24*slick.y));
+  }
+  let base = color*(1.-.69*shadow);
+  let water = mix(base,vec3f(.032,.24,.31),(.19+turb*.24)*churn);
+  let foam = smoothstep(.79,1.12,fizz+.54*churn)*min(1.,churn*5.);
+  return mix(water,mix(vec3f(.32,.58,.69),vec3f(.94,1.,1.),turb),foam);
+}
+
+@fragment fn waterFrag(in: WaterVertex) -> @location(0) vec4f {
+  let eye = frame.eyeTime.xyz;
+  let dir = normalize(eye-in.wp);
+  let dist = distance(eye,in.wp);
+  let river = frame.deepRiver.w>0.;
+  let q = in.wp.xz*select(vec2f(.35,1.21),vec2f(1.13,.33),river)/frame.sunWave.w;
+  var n = waves(q+vec2f(.88*noise(q*.16)),frame.eyeTime.w*.47);
+  let ripple = .62+.38*min(1.,90.*frame.sunWave.w/dist);
+  let slope = normalize(cross(dpdx(in.wp),dpdy(in.wp)));
+  n += slope.xz*sign(slope.y)*1.42*frame.ages.z;
+  // A final downstroke leaves an expanding patch of smoother water.
+  // Anchor this to the dive site, independent of the moving animal.
+  var slick = vec2f(0.);
+  if(frame.swim.w>.5 && frame.fluke.z>=0. && frame.fluke.z<9. && frame.animal.w>0.){
+    let a = frame.fluke.z;
+    let weight = smoothstep(0.,.52,a)*(1.-smoothstep(2.,9.,a));
+    let drift = in.wp.xz-frame.fluke.xy+.43*n;
+    let edge = length(drift)-1.5-.36*a;
+    slick = weight*(vec2f(1.)-smoothstep(vec2f(-.7,.0),vec2f(.32,.6),vec2f(edge,abs(edge))));
+    n = n*(1.-.72*slick.x)+.26*slick.y*drift/max(1.,length(drift));
+  }
+  let normal = normalize(vec3f(n.x*.26,1.,n.y*.36));
+  let f = .26+.64*pow(1.-saturate(dot(dir,normal)),4.);
+  let r = reflect(-dir,normal);
+  let s = saturate(dot(r,frame.sunWave.xyz));
+  var uv = in.proj.xy/in.proj.w*vec2f(.5,-.5)+vec2f(.5)
+         + n*select(vec2f(.038,-.125),vec2f(.013,-.059),river)*ripple;
+  var refl = textureSampleLevel(panorama,linearSampler,r,0.).rgb;
+  let night=river && frame.sunWave.y<0.;
+  if(night){
+    // Keep reflections geographically registered. Wind breaks them into
+    // short, predominantly vertical bands of light on the moving Thames.
+    uv = in.proj.xy/in.proj.w*vec2f(.5,-.5)+vec2f(.5)
+         +vec2f(.019*n.x,.24*n.y+.071*n.x)*ripple;
+  }
+  if (frame.ages.w>0. && in.proj.w>0.) {
+    let mirror = decode(textureSampleLevel(mirrorTex,linearSampler,uv,0.).rgb);
+    let edge = max(abs(uv.x-.5),abs(uv.y-.5));
+    refl = mix(mirror,refl,smoothstep(.495,.54,edge));
+  }
+  var transmitted = frame.deepRiver.xyz;
+  if (frame.swim.w>.5) { transmitted = submerged(in.wp.xz,dir,normal,transmitted); }
+  var col = mix(transmitted,refl*vec3f(.83,.88,1.),f);
+  col += vec3f(1.,.58,.21)*(pow(s,2200.)*2.+.12*pow(s,110.));
+  if(night){
+    let wind = noise(q*.29+vec2f(.08,-.18)*frame.eyeTime.w);
+    let glints = smoothstep(.16,.92,wind+.48*n.x);
+    col = mix(frame.deepRiver.xyz,refl*vec3f(.82,.79,.76),(.23+.56*f)*(.28+.94*glints));
+    col += vec3f(.0024,.0027,.0036)*(.55+wind+n.y);
+    // Shore lamps are depth-tested sprites outside the planar mesh pass.
+    // Project a broken line of amber glints onto the water. On Lite this
+    // also supplies the distant lit shoreline without redrawing the city.
+    let along=dot(normalize(dir.xz+vec2f(.00001)),vec2f(.84,.54));
+    let bank=along*147.+1.86*n.x+.28*wind;
+    let lane=noise(vec2f(bank,17.4));
+    let bright=smoothstep(.63,.94,lane)*smoothstep(.37,.8,wind+.76*n.y);
+    let stretch=.24+.76*smoothstep(.19,.64,1.-abs(dir.y)*10.);
+    col+=vec3f(.215,.134,.063)*bright*stretch*select(1.,.34,frame.ages.w>0.);
+  }else if (river) {
+    // Diffuse sediment and fine silvery wind streaks on the Thames.
+    let reach=noise(in.wp.xz*vec2f(.085,.40)+frame.eyeTime.w*.017);
+    let glitter=pow(max(0.,dot(r,frame.sunWave.xyz)),375.);
+    col=mix(col,vec3f(.079,.105,.093)*(.68+.65*reach),.42*(1.-f));
+    col+=vec3f(1.,.95,.86)*.24*glitter;
+    let horizon = vec3f(in.wp.x-eye.x,.00001,in.wp.z-eye.z);
+    col = mix(col,textureSampleLevel(panorama,linearSampler,horizon,0.).rgb,
+              smoothstep(213.,460.,length(horizon)));
+  }
+  if (frame.ages.z>0.) { col = wake(in.wp.xz,n,col,slick); }
+  // A bounded district and the surrounding sea must converge to the same
+  // radiance before the last visible lot, including on steep aerial views.
+  if (frame.size.w>1. && frame.swim.w<.5) {
+    let fog=smoothstep(.51*frame.size.w,frame.size.w,dist);
+    col=mix(col,textureSampleLevel(panorama,linearSampler,-dir,0.).rgb,fog);
+  }
+  return encode(col);
+}
+`
+
+export function createOceanGPU(device, format, depthFormat = 'depth24plus') {
+  const compute = device.createComputePipeline({
+    label: 'Bake atmosphere',
+    layout: 'auto',
+    compute: { module: device.createShaderModule({ code: atmosphere }), entryPoint: 'bake' },
+  })
+  const module = device.createShaderModule({ label: 'Sea and sky', code: ocean })
+  function pipeline(name) {
+    return device.createRenderPipeline({
+      label: name,
+      layout: 'auto',
+      vertex: { module, entryPoint: name + 'Vert' },
+      fragment: { module, entryPoint: name + 'Frag', targets: [{ format }] },
+      depthStencil: {
+        format: depthFormat,
+        depthWriteEnabled: name === 'water',
+        depthCompare: 'less-equal',
+      },
+    })
+  }
+  const skyPipe = pipeline('sky')
+  const waterPipe = pipeline('water')
+  function bind(pipe, resources) {
+    return device.createBindGroup({
+      layout: pipe.getBindGroupLayout(0),
+      entries: resources.flatMap((resource, binding) => (resource ? [{ resource, binding }] : [])),
+    })
+  }
+  function uniform(size) {
+    return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+  }
+  const weather = uniform(96)
+  const data = new Float32Array(80)
+  // All three draws can be encoded before any of them execute.
+  const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
+  const groups = []
+  const linear = { magFilter: 'linear', minFilter: 'linear' }
+  const clampSampler = device.createSampler(linear)
+  const tileSampler = device.createSampler({ ...linear, addressModeU: 'repeat', addressModeV: 'repeat' })
+  const map = device.createTexture({
+    size: [256, 256],
+    format: 'r8unorm',
+    usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+  })
+  const tile = map.createView()
+  let seed = 87954
+  const bytes = Uint8Array.from(
+    { length: 256 * 256 },
+    () => (seed = Math.imul(1664525, seed) + 1013904223) >>> 24,
+  )
+  device.queue.writeTexture({ texture: map }, bytes, { bytesPerRow: 256 }, [256, 256])
+  const fallback = device.createTexture({
+    size: [1, 1],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING,
+  })
+
+  // The displaced surface shares vertices across adjacent quads. Flat
+  // water uses just two triangles generated in the vertex stage.
+  const indices = new Uint16Array(124 * 124 * 6)
+  for (let z = 0; z < 124; z++)
+    for (let x = 0; x < 124; x++) {
+      const i = z * 125 + x
+      indices.set([i, i + 125, i + 1, i + 1, i + 125, i + 126], (z * 124 + x) * 6)
+    }
+  const grid = device.createBuffer({
+    size: indices.byteLength,
+    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
+  })
+  device.queue.writeBuffer(grid, 0, indices)
+
+  const inverse = new Matrix4()
+  const relative = new Matrix4()
+  const sun = new Vector3()
+  const deep = new Color()
+  let skyKey, cube, panorama, currentMirror
+  function bake(preset, economy) {
+    const {
+      planet = [0.235, 0.214, -1],
+      planetRadius = 0,
+      top = [0.035, 0.089, 0.19],
+      middle = [0.36, 0.42, 0.58],
+      horizon = [1, 0.644, 0.378],
+      halo = [1, 0.85, 0.62],
+      cloud = 1,
+      stars = 1,
+      skySize = 864,
+    } = preset
+    const edge = Math.min(skySize, economy ? 384 : device.adapterInfo?.isFallbackAdapter ? 512 : 1024)
+    sun.fromArray(preset.sun).normalize()
+    const args = [
+      ...sun,
+      cloud,
+      ...planet,
+      planetRadius,
+      ...top,
+      stars,
+      ...middle,
+      preset.river ? 1 : 0,
+      ...horizon,
+      preset.moonrise ? 1 : 0,
+      ...halo,
+      0,
+    ]
+    const key = edge + ' ' + args.join(' ')
+    if (key === skyKey) return
+    if (!cube || cube.width !== edge) {
+      cube?.destroy()
+      cube = device.createTexture({
+        label: 'Atmosphere',
+        size: [edge, edge, 6],
+        format: 'rgba16float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      })
+      panorama = cube.createView({ dimension: 'cube' })
+      groups.length = 0
+    }
+    const target = cube.createView({ dimension: '2d-array' })
+    device.queue.writeBuffer(weather, 0, new Float32Array(args))
+    const encoder = device.createCommandEncoder()
+    const pass = encoder.beginComputePass()
+    pass.setPipeline(compute)
+    pass.setBindGroup(0, bind(compute, [{ buffer: weather }, tile, tileSampler, target]))
+    pass.dispatchWorkgroups(Math.ceil(edge / 8), Math.ceil(edge / 8), 6)
+    pass.end()
+    device.queue.submit([encoder.finish()])
+    skyKey = key
+  }
+
+  function setup(view, index) {
+    const { preset, vp, eye, time = 0, world, reflection, reflectionVP } = view
+    bake(preset, view.economy === true)
+    view.panorama = panorama
+    vp.toArray(data)
+    eye.toArray(data, 48)
+    data[51] = time
+    if (index === 2) {
+      const hasMirror = !!(reflection && reflectionVP)
+      const mirror = hasMirror ? reflection : fallback
+      if (!groups[2] || mirror !== currentMirror) {
+        groups[2] = bind(waterPipe, [
+          { buffer: frames[2] },
+          tile,
+          tileSampler,
+          panorama,
+          clampSampler,
+          mirror.createView(),
+        ])
+        currentMirror = mirror
+      }
+      ;(hasMirror ? reflectionVP : vp).toArray(data, 32)
+      sun.toArray(data, 52)
+      data[55] = preset.wave ?? 1
+      deep.set(preset.deep ?? '#072436').toArray(data, 56)
+      data[59] = preset.river ? 1 : 0
+      const whale = world?.objects?.get('whale')
+      const spray = world?.objects?.get('spray')
+      if (whale?.visible) whale.position.toArray(data, 60)
+      else data[61] = -100
+      data[63] = whale?.visible && spray?.visible ? 1 : 0
+      const tau = clock(world?.whaleRun?.time ?? time)
+      data[64] = age(tau, -0.89)
+      data[65] = age(tau, 0.605)
+      data[66] = preset.id === 'arctic' ? 1 : 0
+      data[67] = hasMirror ? 1 : 0
+      data[68] = (preset.size ?? 1300) * 0.5
+      data[69] = view.economy === true ? 1 : 0
+      data[71] = preset.waterFade ?? 0
+      const run = world?.whaleRun
+      data[75] = whale?.visible && run?.swimming ? 1 : 0
+      if (data[75]) {
+        data[70] = whale.matrixWorld.elements[9]
+        data[72] = Math.cos(run.heading)
+        data[73] = Math.sin(run.heading)
+        data[74] = run.wake
+        data[76] = run.flukePoint?.x ?? 0
+        data[77] = run.flukePoint?.z ?? 0
+        data[78] = run.flukeAge ?? 20
+        data[79] = whale.matrixWorld.elements[1]
+      }
+    } else {
+      // Remove camera translation in double precision before packing the
+      // view rays so fine stars don't shimmer as the camera pans.
+      relative.makeTranslation(-eye.x, -eye.y, -eye.z)
+      inverse.copy(vp).invert().premultiply(relative).toArray(data, 16)
+      groups[index] ??= bind(skyPipe, [{ buffer: frames[index] }, null, null, panorama, clampSampler])
+    }
+    device.queue.writeBuffer(frames[index], 0, data)
+    return groups[index]
+  }
+
+  return {
+    sky(pass, view) {
+      if (view.preset.customSky) return
+      pass.setPipeline(skyPipe)
+      pass.setBindGroup(0, setup(view, view.mirrored ? 1 : 0))
+      pass.draw(3)
+    },
+    water(pass, view) {
+      if (view.preset.water === false) return
+      pass.setPipeline(waterPipe)
+      pass.setBindGroup(0, setup(view, 2))
+      if (view.preset.id === 'arctic') {
+        pass.setIndexBuffer(grid, 'uint16')
+        pass.drawIndexed(indices.length)
+      } else pass.draw(6)
+    },
+    dispose() {
+      for (const resource of [map, cube, fallback, weather, grid, ...frames]) resource?.destroy()
+      groups.length = 0
+      currentMirror = panorama = undefined
+    },
+  }
+}

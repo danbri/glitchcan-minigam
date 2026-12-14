@@ -1,0 +1,18 @@
+import Field
+import Bake
+import Pyramid
+
+def emit (check : Bool) (path output : String) : IO Unit := do
+  if check then
+    unless (← IO.FS.readFile path) == output do
+      throw <| IO.userError s!"{path} is stale. Run npm run generate:lean"
+  else
+    IO.FS.writeFile path output
+  IO.println s!"{path} OK"
+
+def main (args : List String) : IO Unit := do
+  let check := args == ["--check"]
+  unless check || args.isEmpty do throw <| IO.userError "Expected --check or no arguments"
+  emit check "../src/expedition/pyramid-plan.js" Pyramid.javascript
+  emit check "../src/engine/field-plan.js" Field.javascript
+  emit check "../src/engine/bake-plan.js" Bake.javascript

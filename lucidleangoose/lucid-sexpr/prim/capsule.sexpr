@@ -1,0 +1,13 @@
+(scene "Capsule Demo"
+  :subtitle "Rounded cylinder primitive"
+  :version "1.1"
+  (params
+    (capsuleRadius :value 0.2 :type scalar :min 0.1 :max 0.5 :desc "Capsule thickness")
+    (color1 :value [0.9 0.3 0.5] :type color3 :desc "Left capsule color")
+    (color2 :value [0.3 0.8 0.5] :type color3 :desc "Middle capsule color")
+    (color3 :value [0.3 0.5 0.9] :type color3 :desc "Right capsule color"))
+  (root
+    (union
+      (capsule :h 0.8 :r $capsuleRadius :color $color1 :translate [-1.2 0 0])
+      (capsule :h 0.5 :r $capsuleRadius :color $color2 :translate [0 0 0] :rotate [0 0 45])
+      (capsule :h 1 :r $capsuleRadius :color $color3 :translate [1.2 0 0] :rotate [90 0 0]))))

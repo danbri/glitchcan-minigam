@@ -1,0 +1,42 @@
+(scene "Orbital System"
+  :subtitle "Time-based animation with math expressions"
+  :version "2.0"
+  :notes "Three orbiters circling a pulsing central sphere. Adjust orbit speed, radius, and colors."
+  (params
+    (orbitSpeed :value 1 :type scalar :min 0.2 :max 4 :desc "Orbital rotation speed")
+    (orbitRadius :value 1.2 :type scalar :min 0.6 :max 2.5 :desc "Orbit distance from center")
+    (bobAmount :value 0.3 :type scalar :min 0 :max 0.8 :desc "Vertical bobbing amplitude")
+    (centralRadius :value 0.5 :type scalar :min 0.2 :max 1 :desc "Central sphere base radius")
+    (orbiterRadius :value 0.15 :type scalar :min 0.05 :max 0.35 :desc "Orbiter sphere radius")
+    (centralColor :value [0.3 0.5 0.9] :type color3 :desc "Central sphere color")
+    (orbiterColor :value [1 0.8 0.2] :type color3 :desc "Orbiter color")
+    (trackColor :value [0.4 0.4 0.5] :type color3 :desc "Orbit track color"))
+  (defs (orbiter (sphere :r $orbiterRadius :color $orbiterColor)))
+  (root
+    (union
+      (sphere
+        :comment "Central pulsing sphere"
+        :r (add $centralRadius (mul 0.15 (sin (mul $time $orbitSpeed))))
+        :color $centralColor)
+      (ref
+        "orbiter"
+        :comment "Orbiter 1 - phase 0"
+        :translate [
+          (mul $orbitRadius (cos (mul $time $orbitSpeed)))
+          (mul $bobAmount (sin (mul $time $orbitSpeed 3)))
+          (mul $orbitRadius (sin (mul $time $orbitSpeed)))])
+      (ref
+        "orbiter"
+        :comment "Orbiter 2 - phase 120°"
+        :translate [
+          (mul $orbitRadius (cos (add (mul $time $orbitSpeed) 2.094)))
+          (mul $bobAmount (sin (mul (add $time 0.7) $orbitSpeed 3)))
+          (mul $orbitRadius (sin (add (mul $time $orbitSpeed) 2.094)))])
+      (ref
+        "orbiter"
+        :comment "Orbiter 3 - phase 240°"
+        :translate [
+          (mul $orbitRadius (cos (add (mul $time $orbitSpeed) 4.189)))
+          (mul $bobAmount (sin (mul (add $time 1.4) $orbitSpeed 3)))
+          (mul $orbitRadius (sin (add (mul $time $orbitSpeed) 4.189)))])
+      (torus :comment "Orbit track ring" :major $orbitRadius :minor 0.03 :color $trackColor))))

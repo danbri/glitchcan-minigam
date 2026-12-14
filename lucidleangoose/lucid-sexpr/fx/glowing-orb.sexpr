@@ -1,0 +1,31 @@
+(scene "Glowing Orb"
+  :subtitle "Parametric emission + shell + noise"
+  :version "2.0"
+  :notes "Combining effects: shell creates hollow sphere, displace adds organic texture, material with emit creates glow. Adjust glow intensity, shell thickness, and displacement."
+  (params
+    (orbRadius :value 0.9 :type scalar :min 0.4 :max 1.5 :desc "Outer orb radius")
+    (shellThickness :value 0.08 :type scalar :min 0.03 :max 0.2 :desc "Shell wall thickness")
+    (displaceAmount :value 0.03 :type scalar :min 0 :max 0.1 :desc "Surface displacement amount")
+    (displaceScale :value 4 :type scalar :min 1 :max 10 :desc "Noise frequency")
+    (glowIntensity :value 0.6 :type scalar :min 0 :max 1 :desc "Shell glow intensity")
+    (coreIntensity :value 1 :type scalar :min 0 :max 1 :desc "Core brightness")
+    (coreRadius :value 0.25 :type scalar :min 0.1 :max 0.5 :desc "Inner core radius")
+    (orbColor :value [0.2 0.8 1] :type color3 :desc "Orb shell color")
+    (coreColor :value [1 1 1] :type color3 :desc "Core color"))
+  (root
+    (union
+      (displace
+        :comment "Outer glowing shell with displacement"
+        :amount $displaceAmount
+        :freq $displaceScale
+        :octaves 3
+        :animate true
+        :translate [0 0.5 0]
+        (shell
+          :thickness $shellThickness
+          (material :color $orbColor :emit $glowIntensity (sphere :r $orbRadius))))
+      (material
+        :comment "Bright inner core"
+        :color $coreColor
+        :emit $coreIntensity
+        (sphere :r $coreRadius :translate [0 0.5 0])))))

@@ -1,0 +1,103 @@
+(scene "Artist Mannequin"
+  :subtitle "Parametric wooden drawing figure with articulated joints"
+  :version "2.0"
+  (camera :distance 6 :phi 0.3 :theta 0.2 :target [0 0.5 0])
+  :notes "Articulated artist's mannequin with realistic joint constraints. Adjust pose parameters to see limb articulation. Wood-grain coloring with ball-joint aesthetics."
+  (params
+    (_pose "=== POSE PARAMETERS ===")
+    (headTilt :value 0 :type scalar :min -30 :max 30 :desc "Head tilt left/right")
+    (headNod :value 0 :type scalar :min -20 :max 20 :desc "Head nod forward/back")
+    (shoulderRaise :value 0 :type scalar :min -15 :max 60 :desc "Arms raise angle")
+    (elbowBend :value 25 :type scalar :min 0 :max 135 :desc "Elbow bend angle")
+    (hipAngle :value 0 :type scalar :min -30 :max 90 :desc "Leg forward/back")
+    (kneeBend :value 0 :type scalar :min 0 :max 130 :desc "Knee bend angle")
+    (torsoTwist :value 0 :type scalar :min -30 :max 30 :desc "Torso rotation")
+    (_proportions "=== BODY PROPORTIONS ===")
+    (height :value 1.8 :type scalar :min 1.2 :max 2.4 :desc "Overall figure height")
+    (limbThickness :value 0.08 :type scalar :min 0.05 :max 0.12 :desc "Limb segment radius")
+    (_colors "=== MATERIALS ===")
+    (woodColor :value [0.76 0.6 0.42] :type color3 :desc "Primary wood tone")
+    (jointColor :value [0.55 0.42 0.28] :type color3 :desc "Joint ball color"))
+  (root
+    (union
+      (material
+        :comment "=== BASE STAND ==="
+        :color [0.25 0.18 0.12]
+        (union
+          (cylinder :comment "Base plate" :r 0.5 :h 0.03 :translate [0 0.015 0])
+          (capsule :comment "Support rod" :r 0.025 :h 0.4 :translate [0 0.25 0])))
+      (material
+        :comment "=== TORSO ==="
+        :color $woodColor
+        (smoothUnion
+          :k 0.06
+          (ellipsoid
+            :comment "Chest - upper torso"
+            :radii [0.14 0.12 0.09]
+            :translate [0 1.15 0]
+            :rotate [0 $torsoTwist 0])
+          (ellipsoid :comment "Abdomen - mid section" :radii [0.1 0.08 0.07] :translate [0 0.95 0])
+          (ellipsoid :comment "Pelvis" :radii [0.12 0.08 0.08] :translate [0 0.75 0])))
+      (smoothUnion
+        :comment "=== NECK & HEAD ==="
+        :k 0.04
+        (material :comment "Neck joint ball" :color $jointColor (sphere :r 0.055 :translate [0 1.28 0]))
+        (material
+          :comment "Neck cylinder"
+          :color $woodColor
+          (capsule :r 0.04 :h 0.06 :translate [0 1.35 0] :rotate [$headNod 0 $headTilt]))
+        (material
+          :comment "Head - ovoid"
+          :color $woodColor
+          (ellipsoid :radii [0.08 0.1 0.08] :translate [0 1.52 0] :rotate [$headNod 0 $headTilt])))
+      (mirror
+        :comment "=== ARMS (mirrored) ==="
+        :axis "x"
+        (smoothUnion
+          :k 0.03
+          (material
+            :comment "Shoulder joint ball"
+            :color $jointColor
+            (sphere :r 0.055 :translate [0.18 1.15 0]))
+          (material
+            :comment "Upper arm"
+            :color $woodColor
+            (capsule :r $limbThickness :h 0.12 :translate [0.26 1.02 0] :rotate [$shoulderRaise 0 -80]))
+          (material :comment "Elbow joint ball" :color $jointColor (sphere :r 0.045 :translate [0.35 0.92 0]))
+          (material
+            :comment "Forearm"
+            :color $woodColor
+            (capsule
+              :r (mul $limbThickness 0.85)
+              :h 0.11
+              :translate [0.42 0.78 0]
+              :rotate [(add $shoulderRaise $elbowBend) 0 -85]))
+          (material :comment "Wrist ball" :color $jointColor (sphere :r 0.032 :translate [0.48 0.65 0]))
+          (material
+            :comment "Hand paddle"
+            :color $woodColor
+            (ellipsoid :radii [0.025 0.04 0.015] :translate [0.5 0.58 0]))))
+      (mirror
+        :comment "=== LEGS (mirrored) ==="
+        :axis "x"
+        (smoothUnion
+          :k 0.03
+          (material :comment "Hip joint ball" :color $jointColor (sphere :r 0.055 :translate [0.08 0.7 0]))
+          (material
+            :comment "Upper leg (thigh)"
+            :color $woodColor
+            (capsule :r (mul $limbThickness 1.1) :h 0.14 :translate [0.08 0.52 0] :rotate [$hipAngle 0 0]))
+          (material :comment "Knee joint ball" :color $jointColor (sphere :r 0.048 :translate [0.08 0.38 0]))
+          (material
+            :comment "Lower leg (shin)"
+            :color $woodColor
+            (capsule
+              :r $limbThickness
+              :h 0.12
+              :translate [0.08 0.22 0]
+              :rotate [(add $hipAngle $kneeBend) 0 0]))
+          (material :comment "Ankle joint ball" :color $jointColor (sphere :r 0.035 :translate [0.08 0.08 0]))
+          (material
+            :comment "Foot"
+            :color $woodColor
+            (ellipsoid :radii [0.03 0.02 0.055] :translate [0.08 0.02 0.02])))))))

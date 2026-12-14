@@ -1,0 +1,632 @@
+import { nightLens } from './gpu-night.js'
+import { createWorldGPU } from './gpu-world.js'
+import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } from 'three'
+import { fieldShader, portableFieldShader } from './field-shader.js'
+import { compileField } from './field-program.js'
+import { residentRecords } from './field-residency.js'
+import { packBounds, packPrimitive } from './field-portable.js'
+import { chooseFields, fieldPreference } from './field-mode.js'
+import { createCalderaGPU } from '../worlds/gpu-caldera.js'
+import { createFireGPU } from '../worlds/gpu-fire.js'
+
+const background = /* wgsl */ `
+struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
+@vertex fn vert(@builtin(vertex_index) idx:u32)->Varying {
+ let uv=vec2f(f32(idx&1u),f32(idx>>1u))*2.;
+ return Varying(vec4f(uv*2.-1.,1,1),uv);
+}
+@fragment fn frag(v:Varying)->@location(0) vec4f{
+ let p=(v.uv-vec2f(.43,.62))*vec2f(1.4,1.);
+ let haze=exp(-dot(p,p)*3.2);
+ let sun=exp(-dot(v.uv-vec2f(.19,.72),v.uv-vec2f(.19,.72))*9.);
+ var c=mix(vec3f(.034,.073,.12),vec3f(.206,.45,.48),haze);
+ c+=sun*vec3f(.28,.194,.112)+.016*sin(p.x*4.+p.y*6.);
+ return vec4f(c,1.);
+}`
+let current
+const depthFormat = 'depth24plus'
+async function acquire() {
+  if (!navigator.gpu)
+    throw Error(
+      'This scene requires WebGPU. Open Lucid Goose in a WebGPU browser over HTTPS or localhost.',
+    )
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
+  if (!adapter)
+    throw Error('No WebGPU adapter available. Enable hardware acceleration or try an updated browser.')
+  const device = await adapter.requestDevice()
+  device.lost.then(() => {
+    current = null
+  })
+  const readback =
+    adapter.info?.isFallbackAdapter && new URLSearchParams(location.search).has('offscreen')
+  const format = readback ? 'rgba8unorm' : navigator.gpu.getPreferredCanvasFormat()
+  const sky = device.createShaderModule({ code: background })
+  const [fields, studio] = await Promise.all([
+    chooseFields(
+      fieldPreference(navigator.userAgent, adapter.info, location.search),
+      (mode) => fieldPipelines(device, format, mode),
+      probeFields,
+    ),
+    device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: { module: sky, entryPoint: 'vert' },
+      fragment: { module: sky, entryPoint: 'frag', targets: [{ format }] },
+      depthStencil: { depthWriteEnabled: false, depthCompare: 'always', format: depthFormat },
+    }),
+  ])
+  return {
+    ...fields,
+    software: !!adapter.info?.isFallbackAdapter,
+    adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' '),
+    readback,
+    studio,
+  }
+}
+async function fieldPipelines(device, format, fieldMode) {
+  const portable = fieldMode === 'portable'
+  const module = device.createShaderModule({
+    code: portable ? portableFieldShader : fieldShader,
+    label: 'Lucid bounded fields · ' + fieldMode,
+  })
+  const fieldPipeline = {
+    label: 'Lucid raymarch · ' + fieldMode,
+    layout: 'auto',
+    vertex: { module, entryPoint: portable ? 'quad' : 'proxy' },
+    fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format }] },
+    primitive: portable ? { topology: 'triangle-strip', cullMode: 'none' } : { cullMode: 'front' },
+    depthStencil: { depthWriteEnabled: true, depthCompare: 'less', format: depthFormat },
+  }
+  const [compute, draw] = await Promise.all([
+    portable
+      ? null
+      : device.createComputePipelineAsync({
+          layout: 'auto',
+          compute: { module, entryPoint: 'prepare' },
+        }),
+    device.createRenderPipelineAsync(fieldPipeline),
+  ])
+  let reflected
+  function fieldDraw(flipped) {
+    if (portable || !flipped) return draw
+    return (reflected ??= device.createRenderPipeline({
+      ...fieldPipeline,
+      primitive: { cullMode: 'front', frontFace: 'cw' },
+    }))
+  }
+  return { device, format, fieldMode, compute, fieldDraw }
+}
+
+const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5 }
+
+export function regionBatch(gpu, program, flipped) {
+  const { device, compute } = gpu
+  const draw = gpu.fieldDraw(flipped)
+  const portable = gpu.fieldMode === 'portable'
+  const extended = portable ? new Float32Array(52) : null
+  const unproject = portable ? new Matrix4() : null
+  const rays = portable ? new Matrix4() : null
+  const uniforms = device.createBuffer({
+    label: 'Field actor camera',
+    size: portable ? 208 : 144,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  const stride = portable ? 32 : 12
+  const primitives = residentRecords(program.count, 24)
+  const regions = residentRecords(program.groups.length, stride)
+  const data = primitives.data,
+    meta = regions.data
+  const blocks = new Array(program.count)
+  const versions = new Float64Array(program.count)
+  const make = (size, label) =>
+    device.createBuffer({ size, label, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST })
+  const shapes = make(data.byteLength, 'Lucid field parameters')
+  const ranges = make(meta.byteLength, 'Local Boolean operations')
+  const boxBytes = 96
+  const boxes = portable ? null : make(program.groups.length * boxBytes, 'Computed ray intervals')
+  const bind = (pipe, bindings) =>
+    device.createBindGroup({
+      layout: pipe.getBindGroupLayout(0),
+      entries: bindings.map(([binding, buffer, offset = 0]) => ({
+        binding,
+        resource: { buffer, offset },
+      })),
+    })
+  // Each 64-lane workgroup covers 64 x 48 bytes of Range and 64 x 96
+  // bytes of Box. Both are multiples of the WebGPU storage alignment
+  // (256 bytes), so we can start preparation at the first changed block.
+  // Only materialize offsets actually used by this actor and device.
+  const inputs = []
+  function intervalWindow(block) {
+    return (inputs[block] ??= bind(compute, [
+      [1, shapes],
+      [2, ranges, block * 64 * stride * 4],
+      [4, boxes, block * 64 * boxBytes],
+    ]))
+  }
+  const output = bind(draw, [[0, uniforms], [1, shapes], [2, ranges], ...(portable ? [] : [[3, boxes]])])
+  const planes = new Frustum()
+  let count = 0
+  return {
+    program,
+    flipped,
+    encode(encoder, state, clip) {
+      if (portable) {
+        // Reconstruct unnormalized directions in local space with the eye
+        // removed before converting to f32. Includes mirrored and scaled actors.
+        extended.set(state)
+        unproject.copy(clip).invert()
+        rays
+          .makeTranslation(-state[16], -state[17], -state[18])
+          .multiply(unproject)
+          .toArray(extended, 36)
+      }
+      device.queue.writeBuffer(uniforms, 0, extended ?? state)
+      // Frustum planes in actor coordinates. Bounds include the outward
+      // smooth-union margin, so a joint just inside the frame survives.
+      if (clip) planes.setFromProjectionMatrix(clip, WebGPUCoordinateSystem)
+      count = 0
+      let first = Infinity,
+        end = 0
+      for (const g of program.visibleGroups ?? program.groups) {
+        if (clip && !planes.intersectsBox(g.bounds)) continue
+        // Keep the draw list dense and in author order. A different frustum
+        // or a hidden part can move a region, but not its primitive block.
+        let slot = g.offset
+        const replaced = blocks[slot] !== g
+        if (regions.needsPack(count, g, g.boundsVersion, replaced)) {
+          first = Math.min(first, count)
+          end = count + 1
+          const j = count * stride
+          if (portable) {
+            packBounds(g, meta, j)
+            g.min.toArray(meta, j + 24)
+            g.max.toArray(meta, j + 28)
+          } else {
+            g.min.toArray(meta, j)
+            g.max.toArray(meta, j + 4)
+          }
+          meta[j + 8] = g.offset
+          meta[j + 9] = g.shapes.length
+          meta[j + 10] = g.op === 'smoothUnion' ? 1 : g.op.endsWith('ubtract') ? 2 : 3
+          meta[j + 11] = g.op.startsWith('smooth') ? g.k : 0
+        }
+        count++
+        if (!replaced && versions[slot] === g.version) continue
+        blocks[slot] = g
+        versions[slot] = g.version
+        for (const s of g.shapes) {
+          const i = slot * 24
+          if (!primitives.needsPack(slot++, s, s.version)) continue
+          if (s.type === 'taper' || s.type === 'membrane') {
+            packPrimitive(s, data, i)
+          } else if (s.type === 'sweep') {
+            s.a.toArray(data, i)
+            s.b.toArray(data, i + 4)
+            data[i + 7] = s.size.x
+            s.size.toArray(data, i + 16)
+            s.c.toArray(data, i + 8)
+          } else {
+            s.center.toArray(data, i)
+            s.quat.toArray(data, i + 4)
+            s.size.toArray(data, i + 8)
+          }
+          data[i + 3] = kinds[s.type]
+          data[i + 11] = s.finish
+          s.color.toArray(data, i + 12)
+          data[i + 15] = s.emit
+          if (s.type === 'sweep') (s.endColor ?? s.color).toArray(data, i + 20)
+        }
+      }
+      if (!count) return
+      primitives.flush(device.queue, shapes)
+      const changed = regions.flush(device.queue, ranges)
+      // The standard shader computes local-space ray intervals independent
+      // of camera, lighting and pigment. Pose changes bump boundsVersion even
+      // for rotations that happen to preserve the same axis-aligned bounds.
+      if (portable || !changed) return
+      const pass = encoder.beginComputePass()
+      pass.setPipeline(compute)
+      const block = Math.floor(first / 64)
+      pass.setBindGroup(0, intervalWindow(block))
+      pass.dispatchWorkgroups(Math.ceil(end / 64) - block)
+      pass.end()
+    },
+    draw(pass) {
+      pass.setPipeline(draw)
+      pass.setBindGroup(0, output)
+      if (count) pass.draw(portable ? 4 : 36, count)
+    },
+    dispose() {
+      uniforms.destroy()
+      shapes.destroy()
+      ranges.destroy()
+      boxes?.destroy()
+    },
+  }
+}
+
+// Explicit programs can be standalone effects (such as a flying lure), or
+// refer to a scene actor. The scene hierarchy owns that actor's visibility
+// and transform, including when multiple instances share the same program.
+const animalPoint = new Vector3()
+function fieldActors(view) {
+  const standalone = new Set(view.programs)
+  const actors = []
+  view.scene.traverse((object) => {
+    const program = object.program
+    if (!program?.groups) return
+    standalone.delete(program)
+    if (!view.camera.layers.test(object.layers)) return
+    for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return
+    object.updateWorldMatrix(true, false)
+    const matrix = object.matrixWorld
+    const species = object.lucidDocument?.meridianWorld
+    const animal =
+      species === 'fox'
+        ? 1
+        : species === 'gull'
+          ? 2
+          : species === 'brambleStreet' && view.world.bramble
+            ? 3
+            : 0
+    // Past 120 metres, use only the instanced flock. Avoid dispatching
+    // hundreds of analytic surfaces for animals a few pixels across.
+    if (
+      animal &&
+      view.world.wildlife &&
+      view.eye.distanceToSquared(object.getWorldPosition(animalPoint)) > 144
+    )
+      return
+    const det = matrix.determinant()
+    if (det !== 0) actors.push({ program, matrix, animal, flipped: det < 0 })
+  })
+  for (const program of standalone) {
+    const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
+    actors.push({ program, matrix, flipped: false })
+  }
+  return actors.filter(({ program }) => (program.visibleGroups ?? program.groups).length > 0)
+}
+
+// A shared device, but independent render targets, clocks and bind groups for
+// the main player and the node preview. No CPU pixel copies on hardware GPUs.
+export async function fieldStage(canvas, report = console.error) {
+  const gpu = await (current ??= acquire().catch((e) => {
+    current = null
+    throw e
+  }))
+  const { device, readback, format } = gpu
+  const context = canvas.getContext(readback ? '2d' : 'webgpu')
+  if (!context) throw Error('Unable to create a WebGPU presentation surface')
+  if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
+  const animalState = new Float32Array(36)
+  const state = new Float32Array(36),
+    vp = new Matrix4(),
+    localVP = new Matrix4(),
+    inverse = new Matrix4(),
+    eye = new Vector3(),
+    localEye = new Vector3()
+  const batches = []
+  let depth,
+    target,
+    output,
+    scenery,
+    effects,
+    width = 0,
+    height = 0,
+    pending = 0,
+    reserveUntil = 0,
+    disposed = false,
+    serial = 0
+  function invalidate() {
+    depth?.destroy()
+    target?.destroy()
+    output?.destroy()
+    output = null
+  }
+  function resize(w, h) {
+    invalidate()
+    width = w
+    height = h
+    const size = [width, height]
+    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT })
+    if (readback) {
+      target = device.createTexture({
+        size,
+        format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+      })
+      output = device.createBuffer({
+        size: Math.ceil(width / 64) * 256 * height,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      })
+    }
+  }
+  function lost(e) {
+    if (!disposed) report(e)
+  }
+  device.lost.then((info) => lost(Error('WebGPU device lost. Reload to resume. ' + info.message)))
+  let active, layers, lens
+  const validation = (e) => lost(e.error)
+  device.addEventListener('uncapturederror', validation)
+  function render(world, camera, economy = false, surface = null) {
+    if (active !== world) {
+      layers?.dispose()
+      active = world
+      layers = world.character && !world.preset ? null : createWorldGPU(gpu, depthFormat)
+    }
+    const w = surface?.width ?? canvas.width,
+      h = surface?.height ?? canvas.height
+    if (w !== width || h !== height) resize(w, h)
+    if (camera.coordinateSystem !== WebGPUCoordinateSystem) {
+      camera.coordinateSystem = WebGPUCoordinateSystem
+      camera.updateProjectionMatrix()
+    }
+    camera.updateWorldMatrix(true, false)
+    eye.setFromMatrixPosition(camera.matrixWorld)
+    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    const view = {
+      vp,
+      eye,
+      camera,
+      world,
+      scene: world.scene,
+      width,
+      height,
+      mirrored: false,
+      economy,
+      preset: world.preset,
+      time: world.time,
+      programs: [],
+      ...world.fieldView?.(),
+    }
+    const outdoors = view.environment === 'caldera'
+    const patrol = view.environment === 'docklands'
+    if (outdoors) scenery ??= createCalderaGPU(device, format, depthFormat, view.economy)
+    if (outdoors || patrol) effects ??= createFireGPU(device, format, depthFormat)
+    state.fill(0)
+    if (outdoors || patrol) {
+      view.mouth.toArray(state, 20)
+      state[23] = view.shadow ? 0.19 + view.pose.fire * 6.2 : 0
+      view.lure.pos.toArray(state, 24)
+      state[27] = view.showLure && view.lure.visible ? 1 : 0
+      state.set(view.crystal ?? [0.04, 0.77, 1], 28)
+      state[32] = patrol ? 2 : 1
+      state[34] = world.patrol?.yaw ?? 0
+    }
+    if (world.crumble) {
+      state[32] = 2
+      state[34] = world.crumble.yaw
+    }
+    state[19] = economy ? 1 : 0
+    state[33] = Math.max(0.000045, (economy ? 0.255 : 0.115) / height)
+    const encoder = device.createCommandEncoder()
+    layers?.prepare(encoder, view)
+    const list = fieldActors(view)
+    while (batches.length > list.length) batches.pop().dispose()
+    for (let i = 0; i < list.length; i++) {
+      const { program, matrix, flipped } = list[i]
+      if (batches[i]?.program !== program || batches[i].flipped !== flipped) {
+        batches[i]?.dispose()
+        batches[i] = regionBatch(gpu, program, flipped)
+      }
+      // Evaluate rays in actor space. Project the hit through the full
+      // hierarchy so its depth compares directly with the other world layers.
+      if (matrix) {
+        localVP.multiplyMatrices(vp, matrix).toArray(state)
+        localEye.copy(eye).applyMatrix4(inverse.copy(matrix).invert()).toArray(state, 16)
+      } else {
+        vp.toArray(state)
+        eye.toArray(state, 16)
+      }
+      const clip = economy || gpu.fieldMode === 'portable' ? (matrix ? localVP : vp) : null
+      if (list[i].animal) {
+        // The eye and sun are actor-local. Squibb's mouth and crystal
+        // light are also local and must never leak into unrelated fields.
+        animalState.set(state)
+        animalState.fill(0, 20, 32)
+        animalState[32] = world.sparring ? 3 : 2
+        animalState[34] = matrix ? Math.atan2(matrix.elements[8], matrix.elements[10]) : 0
+        animalState[35] = list[i].animal
+        batches[i].encode(encoder, animalState, clip)
+      } else batches[i].encode(encoder, state, clip)
+    }
+    const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
+    const afterDark = (view.preset?.night || view.preset?.bloom) && !economy
+    if (afterDark) lens ??= nightLens(device, format)
+    else lens?.release()
+    const texture = afterDark ? lens.target(width, height) : outputTexture
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [
+        {
+          view: texture.createView(),
+          loadOp: 'clear',
+          storeOp: 'store',
+          clearValue: [0.04, 0.065, 0.12, 1],
+        },
+      ],
+      depthStencilAttachment: {
+        view: depth.createView(),
+        depthClearValue: 1,
+        depthLoadOp: 'clear',
+        // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
+        depthStoreOp: 'discard',
+      },
+    })
+    if (outdoors) {
+      if (view.landscape) scenery.draw(pass, view)
+    } else if (!view.preset || view.preset.customSky) {
+      pass.setPipeline(gpu.studio)
+      pass.draw(3)
+    }
+    layers?.draw(pass, view)
+    for (const batch of batches) batch.draw(pass)
+    layers?.finish(pass, view)
+    if (outdoors && view.effects) effects.draw(pass, view)
+    if (patrol && view.effects && (view.pose.fire > 0.001 || view.lure.visible)) {
+      const model = view.actor.matrixWorld
+      effects.draw(pass, {
+        ...view,
+        vp: localVP.multiplyMatrices(vp, model),
+        eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
+      })
+    }
+    pass.end()
+    view.readDriftPick?.(encoder)
+    if (afterDark) lens.resolve(encoder, outputTexture)
+    const pitch = Math.ceil(width / 64) * 256
+    if (readback && !surface)
+      encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [
+        width,
+        height,
+      ])
+    const submitted = performance.now()
+    device.queue.submit([encoder.finish()])
+    pending++
+    if (!readback || surface) {
+      device.queue
+        .onSubmittedWorkDone()
+        .catch(lost)
+        .finally(() => {
+          pending--
+          if (pending === 0) {
+            // A long job may have starved the system compositor. Leave a
+            // short gap after completion before accepting more headset work.
+            const now = performance.now()
+            const elapsed = now - submitted
+            reserveUntil = elapsed > 30 ? now + Math.min(12, elapsed * 0.18) : 0
+          }
+        })
+      return
+    }
+    // Dawn software adapters can compute and render offscreen on machines
+    // without a presentable swap chain. Only presentation uses Canvas2D here.
+    const copy = output,
+      stamp = ++serial
+    copy
+      .mapAsync(GPUMapMode.READ)
+      .then(() => {
+        if (disposed || stamp !== serial) return
+        const pixels = new Uint8ClampedArray(copy.getMappedRange())
+        const image = new ImageData(width, height)
+        for (let y = 0; y < height; y++)
+          image.data.set(pixels.subarray(y * pitch, y * pitch + width * 4), y * width * 4)
+        copy.unmap()
+        context.putImageData(image, 0, 0)
+      })
+      .catch(lost)
+      .finally(() => pending--)
+  }
+  return {
+    device,
+    format,
+    software: gpu.software,
+    adapter: gpu.adapter,
+    fieldMode: gpu.fieldMode,
+    fieldTest: gpu.fieldTest,
+    fieldWarning: gpu.fieldWarning,
+    readback,
+    render,
+    get headsetBusy() {
+      return pending > 0 || performance.now() < reserveUntil
+    },
+    get pending() {
+      return pending
+    },
+    get busy() {
+      return pending >= (gpu.software ? 1 : 2)
+    },
+    dispose() {
+      disposed = true
+      device.removeEventListener('uncapturederror', validation)
+      layers?.dispose()
+      for (const batch of batches) batch.dispose()
+      invalidate()
+      scenery?.dispose()
+      effects?.dispose()
+      lens?.release()
+      if (!readback) context.unconfigure()
+    },
+  }
+}
+
+// Two separated silhouettes exercise both single-primitive and blended
+// regions through the same bindings, uniforms, clipping and depth as a scene.
+async function probeFields(gpu) {
+  const sphere = (x) => ({
+    type: 'sphere',
+    params: { r: 0.44 },
+    transform: { translate: [x, 0, 0] },
+    material: { color: [0.8, 0.5, 0.2] },
+  })
+  const program = compileField({
+    fieldVersion: 1,
+    root: {
+      type: 'union',
+      children: [
+        sphere(-0.76),
+        { type: 'smoothUnion', k: 0.09, children: [sphere(0.65), sphere(0.87)] },
+      ],
+    },
+  })
+  const { device, format } = gpu
+  const camera = new PerspectiveCamera(50, 2, 0.1, 10)
+  camera.coordinateSystem = WebGPUCoordinateSystem
+  camera.position.z = 3
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const clip = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  const state = new Float32Array(36)
+  clip.toArray(state)
+  camera.position.toArray(state, 16)
+  state[33] = 0.0005
+  const batch = regionBatch(gpu, program, false)
+  const size = [48, 24]
+  const color = device.createTexture({
+    format,
+    size,
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+  })
+  const depth = device.createTexture({
+    format: depthFormat,
+    size,
+    usage: GPUTextureUsage.RENDER_ATTACHMENT,
+  })
+  const result = device.createBuffer({
+    size: size[1] * 256,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  })
+  try {
+    const encoder = device.createCommandEncoder()
+    batch.encode(encoder, state, clip)
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [
+        { view: color.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] },
+      ],
+      depthStencilAttachment: {
+        view: depth.createView(),
+        depthClearValue: 1,
+        depthLoadOp: 'clear',
+        depthStoreOp: 'discard',
+      },
+    })
+    batch.draw(pass)
+    pass.end()
+    encoder.copyTextureToBuffer({ texture: color }, { buffer: result, bytesPerRow: 256 }, size)
+    device.queue.submit([encoder.finish()])
+    await result.mapAsync(GPUMapMode.READ)
+    const pixels = new Uint8Array(result.getMappedRange())
+    const count = [0, 0]
+    for (let y = 0; y < size[1]; y++)
+      for (let x = 0; x < size[0]; x++) {
+        const offset = 256 * y + 4 * x
+        if (pixels[offset + 3] && pixels[offset + 1] > 4) count[Number(x >= 24)]++
+      }
+    const ok = count.every((n) => n >= 20 && n <= 130)
+    return { ok, summary: (ok ? 'pass ' : 'failed ') + count.join('/') + ' pixels' }
+  } finally {
+    batch.dispose()
+    color.destroy()
+    depth.destroy()
+    result.destroy()
+  }
+}

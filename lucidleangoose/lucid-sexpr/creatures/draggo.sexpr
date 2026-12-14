@@ -1,0 +1,160 @@
+(scene "Draggo"
+  :subtitle "Sharp-edged terror with cones and boxes"
+  (camera :distance 6 :phi 0.25 :theta 0.3 :target [0 0 0])
+  :version "1.1"
+  :quality "medium"
+  :notes "Draggo - Sharp dragon using cones for horns/spikes, boxes for angular skull, hard unions for crisp edges"
+  (params
+    (rotationSpeed :value 15 :type scalar :min 0 :max 60 :desc "How fast the dragon rotates")
+    (eyeGlow :value 2 :type scalar :min 0 :max 8 :desc "Eye emission intensity")
+    (bodyScale :value 1 :type scalar :min 0.5 :max 2 :desc "Overall dragon size")
+    (eyeColor :value [1 0.15 0] :type color3 :desc "Glowing eye color"))
+  (root
+    (transform
+      :rotate [0 (mul $rotationSpeed $time) 0]
+      :scale $bodyScale
+      (union
+        (smoothUnion
+          :notes "Body core - slightly smoothed for organic feel"
+          :k 0.08
+          (ellipsoid :notes "Main body" :radii [0.5 0.45 0.8] :color [0.12 0.08 0.1])
+          (capsule
+            :notes "Neck"
+            :h 0.35
+            :r 0.2
+            :color [0.1 0.07 0.09]
+            :translate [0 0.15 0.75]
+            :rotate [35 0 0]))
+        (union
+          :notes "Angular skull - box-based"
+          (box
+            :notes "Skull top"
+            :size [0.22 0.15 0.28]
+            :color [0.1 0.06 0.08]
+            :translate [0 0.42 1.25]
+            :rotate [15 0 0])
+          (box
+            :notes "Snout"
+            :size [0.12 0.08 0.25]
+            :color [0.12 0.07 0.09]
+            :translate [0 0.32 1.55]
+            :rotate [5 0 0])
+          (box :notes "Lower jaw" :size [0.1 0.05 0.2] :color [0.08 0.05 0.07] :translate [0 0.2 1.5]))
+        (mirror
+          :notes "SHARP horns - cones (mirrored)"
+          :axis "x"
+          (union
+            (cone
+              :notes "Main horn"
+              :h 0.4
+              :r 0.06
+              :color [0.25 0.15 0.1]
+              :translate [0.18 0.55 1.1]
+              :rotate [130 25 0])
+            (cone
+              :notes "Secondary horn"
+              :h 0.25
+              :r 0.04
+              :color [0.3 0.18 0.12]
+              :translate [0.22 0.48 1]
+              :rotate [145 35 0])))
+        (mirror
+          :notes "Glowing eyes (mirrored)"
+          :axis "x"
+          (material :color $eyeColor :emit $eyeGlow (sphere :r 0.06 :translate [0.12 0.45 1.4])))
+        (mirror
+          :notes "Sharp fangs - cones (mirrored)"
+          :axis "x"
+          (union
+            (cone
+              :notes "Upper fang"
+              :h 0.12
+              :r 0.02
+              :color [0.9 0.85 0.8]
+              :translate [0.06 0.22 1.7]
+              :rotate [180 0 5])
+            (cone
+              :notes "Lower fang"
+              :h 0.08
+              :r 0.015
+              :color [0.9 0.85 0.8]
+              :translate [0.05 0.25 1.65]
+              :rotate [0 0 -5])))
+        (union
+          :notes "Spine spikes - sharp cones"
+          (cone :h 0.18 :r 0.035 :color [0.2 0.1 0.12] :translate [0 0.55 1] :rotate [160 0 0])
+          (cone :h 0.22 :r 0.04 :color [0.2 0.1 0.12] :translate [0 0.52 0.6] :rotate [170 0 0])
+          (cone :h 0.25 :r 0.045 :color [0.2 0.1 0.12] :translate [0 0.48 0.2] :rotate [175 0 0])
+          (cone :h 0.22 :r 0.04 :color [0.2 0.1 0.12] :translate [0 0.42 -0.2] :rotate [170 0 0])
+          (cone :h 0.18 :r 0.035 :color [0.2 0.1 0.12] :translate [0 0.35 -0.55] :rotate [165 0 0]))
+        (union
+          :notes "Tail with blade"
+          (smoothUnion
+            :notes "Tail segments"
+            :k 0.06
+            (capsule :h 0.35 :r 0.18 :color [0.1 0.07 0.09] :translate [0 -0.05 -0.9] :rotate [-12 0 0])
+            (capsule :h 0.3 :r 0.12 :color [0.1 0.07 0.09] :translate [0 -0.15 -1.5] :rotate [-18 0 0])
+            (capsule :h 0.25 :r 0.08 :color [0.1 0.07 0.09] :translate [0 -0.2 -2] :rotate [-10 0 0]))
+          (box
+            :notes "Tail blade"
+            :size [0.02 0.15 0.2]
+            :color [0.2 0.08 0.1]
+            :translate [0 -0.15 -2.4]
+            :rotate [-5 0 0])
+          (cone
+            :notes "Tail spike"
+            :h 0.12
+            :r 0.025
+            :color [0.25 0.1 0.1]
+            :translate [0 -0.05 -2.55]
+            :rotate [-25 0 0]))
+        (mirror
+          :notes "Front legs with sharp claws (mirrored)"
+          :axis "x"
+          (union
+            (capsule :h 0.28 :r 0.1 :color [0.1 0.07 0.09] :translate [0.35 -0.5 0.4] :rotate [8 0 15])
+            (cone
+              :notes "Claw 1"
+              :h 0.1
+              :r 0.02
+              :color [0.15 0.1 0.08]
+              :translate [0.4 -0.85 0.5]
+              :rotate [170 0 10])
+            (cone
+              :notes "Claw 2"
+              :h 0.1
+              :r 0.02
+              :color [0.15 0.1 0.08]
+              :translate [0.45 -0.85 0.45]
+              :rotate [170 0 20])))
+        (mirror
+          :notes "Back legs (mirrored)"
+          :axis "x"
+          (union
+            (capsule :h 0.32 :r 0.12 :color [0.1 0.07 0.09] :translate [0.4 -0.55 -0.45] :rotate [10 0 12])
+            (cone :h 0.12 :r 0.022 :color [0.15 0.1 0.08] :translate [0.48 -0.92 -0.35] :rotate [165 0 8])
+            (cone :h 0.12 :r 0.022 :color [0.15 0.1 0.08] :translate [0.52 -0.92 -0.4] :rotate [165 0 18])))
+        (mirror
+          :notes "Angular wings (mirrored)"
+          :axis "x"
+          (union
+            (capsule
+              :notes "Wing arm bone"
+              :h 0.5
+              :r 0.045
+              :color [0.08 0.05 0.07]
+              :translate [0.7 0.35 0.1]
+              :rotate [90 -50 20])
+            (box
+              :notes "Wing membrane"
+              :size [0.6 0.012 0.4]
+              :color [0.15 0.05 0.08]
+              :translate [1.1 0.3 -0.05]
+              :rotate [0 -20 8])
+            (cone
+              :notes "Wing claw"
+              :h 0.08
+              :r 0.015
+              :color [0.2 0.12 0.1]
+              :translate [1.55 0.28 0.25]
+              :rotate [100 -30 0])))))))

@@ -1,0 +1,22 @@
+(scene "Div Expression Test"
+  :subtitle "Minimal test: does div expression work?"
+  :version "1.2"
+  :notes "Three spheres test uniform binding: GREEN=direct var, RED=div expr, BLUE=mul expr. All should scale with 'length' slider."
+  (params (length :value 2 :type scalar :min 0.5 :max 4))
+  (root
+    (union
+      (sphere
+        :comment "LEFT GREEN sphere - uses length DIRECTLY"
+        :r $length
+        :color [0.2 0.8 0.2]
+        :translate [-4 0 0])
+      (sphere
+        :comment "MIDDLE RED sphere - uses length in DIV expression"
+        :r (div $length 2)
+        :color [0.8 0.2 0.2]
+        :translate [0 0 0])
+      (sphere
+        :comment "RIGHT BLUE sphere - uses length in MUL expression"
+        :r (mul $length 0.5)
+        :color [0.2 0.2 0.8]
+        :translate [4 0 0]))))

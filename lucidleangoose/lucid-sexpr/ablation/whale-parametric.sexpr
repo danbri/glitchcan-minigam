@@ -1,0 +1,108 @@
+(scene "Parametric Humpback Whale"
+  :subtitle "v2.0 - With rig layer for constraints and animation"
+  :version "2.0"
+  (camera :distance 42 :phi 0.35 :theta 0.3 :target [0 0 0])
+  :notes "Key proportions extracted as named params with rig layer for derived values, bounds checking, and phase-coupled animation. flipperRatio should be ~0.31 (31% body length) for humpback identification."
+  (params
+    (bodyLength :value 12 :type scalar :min 8 :max 16)
+    (bodyRadius :value 1.8 :type scalar :min 1 :max 3)
+    (flipperRatio :value 0.31 :type scalar :min 0.2 :max 0.45)
+    (flukeSpan :value 4 :type scalar :min 2 :max 6)
+    (tubercleAmount :value 0.35 :type scalar :min 0.1 :max 0.5)
+    (bodyColor :value [0.15 0.17 0.22] :type color3)
+    (ventralColor :value [0.85 0.88 0.92] :type color3)
+    (swimSpeed :value 1 :type scalar :min 0 :max 3))
+  (rig
+    :derived (map
+      :flipperLength (mul $bodyLength $flipperRatio)
+      :headLength (mul $bodyLength 0.22)
+      :bodyAspect (div (mul $bodyRadius 0.86) $bodyRadius)
+      :flukeRatio (div $flukeSpan $bodyLength))
+    :bounds (map
+      :flipperRatio (map :min 0.25 :max 0.35 :reason "Humpback pectoral fins are uniquely long: 25-35% of body length")
+      :flukeRatio (map :min 0.2 :max 0.4 :reason "Fluke span should be 20-40% of body length for cetaceans")
+      :tubercleAmount (map :min 0.2 :max 0.45 :reason "Tubercles are a key humpback identifier - too low loses species ID"))
+    :phase (map
+      :swimCycle (map
+        :driver (mul $time $swimSpeed)
+        :followers (map
+          :flukeAngle (map :amplitude 15 :phase 0 :offset 0)
+          :peduncleAngle (map :amplitude 8 :phase -0.15 :offset 0)
+          :bodyUndulation (map :amplitude 3 :phase -0.3 :offset 0))))
+    :chains (map
+      :spine (map :joints ["head" "torso" "peduncle" "flukes"] :type "sequential" :constraints (map :maxBend 15))))
+  (root
+    (smoothUnion
+      :comment "ALL BODY PARTS - blended together with smoothUnion"
+      :k 0.5
+      (material
+        :comment "MAIN BODY - smooth torso + displaced head"
+        :color $bodyColor
+        (union
+          (smoothUnion
+            :comment "Smooth torso and tail section"
+            :k 0.9
+            (ellipsoid :radii [$bodyRadius (mul $bodyRadius 0.86) (div $bodyLength 2)] :translate [0 0 0])
+            (ellipsoid :radii [(mul $bodyRadius 0.8) (mul $bodyRadius 0.69) 3.2] :translate [0 -0.1 -5.5])
+            (ellipsoid :radii [(mul $bodyRadius 0.36) (mul $bodyRadius 0.33) 3] :translate [0 -0.15 -8.5]))
+          (displace
+            :comment "HEAD with tubercle bumps - uses tubercleAmount param"
+            :amount $tubercleAmount
+            :freq 1.8
+            :octaves 2
+            :noiseType "fbm"
+            (smoothUnion
+              :k 0.5
+              (ellipsoid :radii [(mul $bodyRadius 0.92) (mul $bodyRadius 0.64) 2.8] :translate [0 0.12 6.5])
+              (ellipsoid :radii [(mul $bodyRadius 0.61) (mul $bodyRadius 0.39) 2.5] :translate [0 0.02 9.5])))))
+      (material
+        :comment "TAIL FLUKES - uses flukeSpan param"
+        :color [0.12 0.14 0.18]
+        (smoothUnion
+          :k 0.6
+          (ellipsoid :radii [0.55 0.45 2] :translate [0 -0.1 -10.5])
+          (subtract
+            (mirror
+              :axis "x"
+              (ellipsoid
+                :radii [$flukeSpan 0.28 1.2]
+                :translate [(div $flukeSpan 2) 0 -11.8]
+                :rotate [0 22 10]))
+            (ellipsoid :radii [0.55 0.45 0.8] :translate [0 0 -12.5]))))
+      (material
+        :comment "PECTORAL FLIPPERS - uses flipperRatio * bodyLength"
+        :color [0.18 0.2 0.24]
+        (mirror
+          :axis "x"
+          (smoothUnion
+            :k 0.35
+            (ellipsoid :radii [0.65 0.44 0.95] :translate [1.8 -0.5 2] :rotate [5 0 -25])
+            (ellipsoid :radii [0.9 0.38 1.2] :translate [2.9 -0.72 0.9] :rotate [8 -8 -30])
+            (ellipsoid :radii [0.8 0.32 1.25] :translate [4 -0.95 -0.3] :rotate [10 -15 -35])
+            (ellipsoid :radii [0.65 0.26 1.15] :translate [4.9 -1.15 -1.7] :rotate [12 -20 -38])
+            (ellipsoid :radii [0.5 0.2 1] :translate [5.6 -1.32 -3] :rotate [14 -25 -40])
+            (ellipsoid
+              :radii [0.35 0.14 0.8]
+              :translate [(mul $flipperRatio $bodyLength) -1.45 -4]
+              :rotate [16 -28 -42]))))
+      (material
+        :comment "DORSAL FIN"
+        :color [0.18 0.2 0.24]
+        (ellipsoid :radii [0.28 0.5 0.5] :translate [0 1.35 -4]))
+      (material
+        :comment "VENTRAL - uses ventralColor param"
+        :color $ventralColor
+        (smoothSubtract
+          :k 0.12
+          (smoothUnion
+            :k 0.5
+            (ellipsoid :radii [(mul $bodyRadius 0.8) 0.6 5] :translate [0 -1 0.5])
+            (ellipsoid :radii [(mul $bodyRadius 0.61) 0.5 3] :translate [0 -0.75 6]))
+          (smoothUnion
+            :comment "Throat pleats"
+            :k 0.06
+            (ellipsoid :radii [0.06 0.12 4] :translate [0 -1 2.5])
+            (ellipsoid :radii [0.06 0.11 3.8] :translate [0.2 -0.95 2.7])
+            (ellipsoid :radii [0.06 0.11 3.8] :translate [-0.2 -0.95 2.7])
+            (ellipsoid :radii [0.06 0.1 3.5] :translate [0.38 -0.88 2.9])
+            (ellipsoid :radii [0.06 0.1 3.5] :translate [-0.38 -0.88 2.9])))))))
