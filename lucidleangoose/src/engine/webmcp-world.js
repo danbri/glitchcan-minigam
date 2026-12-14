@@ -43,7 +43,8 @@ const FLAT_ALT_MAX_M = 30000,
 // Routes that open another world (src/main.js navigate()).
 const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
 const TITAN_CAMERA =
-  'Drift City has one camera, the person\'s view; its cameras are not in the camera registry yet (docs/cameras-20261214.md, step 5).'
+  'Drift City in world expedition has one camera, the person\'s view; its cameras are not in the camera registry. ' +
+  'World titancity (Drift City on the engine) has them (docs/cameras-20261214.md, step 5).'
 
 const MOODS = {
   calm: 'neutral',
@@ -323,6 +324,11 @@ export function worldTools(host) {
   }
   const geo = () => GEO_WORLDS[worldInfo().id] ?? null
   const titan = () => world()?.expedition?.api ?? world()?.titanCity?.api ?? null
+  // Drift City in its own renderer (#expedition): one camera, the person's. On the engine (#titancity) the
+  // camera registry applies: the call's camera goes to the city's tools.
+  const expedition = () => world()?.expedition?.api ?? null
+  const tcall = (name, args = {}) => titan().call(name, args, { camera: camOf() })
+  const titanCamera = () => (expedition() ? { camera_id: 'person', camera_note: TITAN_CAMERA } : { camera_id: camOf().id })
   // Cameras (cameras.js): the person's view is one of several. `cam` is the
   // camera of the call in progress (set by call(), as outCrs by withCrs).
   const cams =
@@ -330,7 +336,7 @@ export function worldTools(host) {
     createCameraRegistry({ player: () => host.player, unitsPerMetre: () => geo()?.scale ?? 1, onChange: () => host.onCameras?.() })
   cams.locate = (id) => {
     const q = String(id).toLowerCase()
-    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? null
+    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? world()?.titanCity?.locate?.(q) ?? null
   }
   const motion = cams.personMotion
   let cam = null
@@ -472,7 +478,7 @@ export function worldTools(host) {
     return { lon: round(at.lon, 6), lat: round(at.lat, 6), height_m: round(at.alt, 1) }
   }
   function titanView(base) {
-    const t = titan().call('get_view')
+    const t = tcall('get_view')
     const at = t?.at
     const out = { ...base, crs: outCrs, crs_name: CRS[outCrs].name, body: 'titan', units: 'metres' }
     if (at) {
@@ -507,7 +513,7 @@ export function worldTools(host) {
       loaded: !!w && host.ready?.() !== false,
     }
     if (!w) return base
-    if (titan()) return { ...titanView(base), camera_id: 'person', camera_note: TITAN_CAMERA }
+    if (titan()) return { ...titanView(base), ...titanCamera() }
     const p = player()
     const c = camOf()
     const { eye, target } = pose()
@@ -573,6 +579,8 @@ export function worldTools(host) {
   }
   function characters() {
     const w = world()
+    // Drift City on the engine: the walkers near the person's view (titan-city.js), each with a home and a workplace.
+    if (w?.titanCity?.characters) return w.titanCity.characters()
     const controls = w?.controls
     if (!controls) return []
     const g = geo()
@@ -630,7 +638,7 @@ export function worldTools(host) {
   async function describeView({ maxItems = 8 } = {}) {
     const w = world()
     if (!w) refuse('No world is open yet. Call list_worlds, then go_to with a world id.')
-    if (titan()) return { ...titan().call('describe_view'), camera_id: 'person', camera_note: TITAN_CAMERA }
+    if (titan()) return { ...tcall('describe_view'), ...titanCamera() }
     const mine = cam
     const kg = geo() ? await graphView(maxItems) : null
     cam = mine
@@ -1035,7 +1043,7 @@ export function worldTools(host) {
       if (args.easting != null || args.northing != null || args.point != null)
         refuse('Drift City is on Titan: give lon and lat in IAU_2015:60600 (degrees, longitude east), or nothing for the view.')
       return {
-        ...titan().call('features_at', args.lat != null ? { lat: args.lat, lon: args.lon } : {}),
+        ...tcall('features_at', args.lat != null ? { lat: args.lat, lon: args.lon } : {}),
         crs_name: CRS['IAU_2015:60600'].name,
       }
     }
@@ -1275,7 +1283,7 @@ export function worldTools(host) {
     if (titan()) {
       if (args.lon != null) {
         if (outCrs !== 'IAU_2015:60600') refuse('In Drift City lon and lat are IAU_2015:60600 (Titan, longitude east).')
-        return titan().call('go_to', {
+        return tcall('go_to', {
           lat: args.lat,
           lon: args.lon,
           instant: args.animate === false,
@@ -1285,7 +1293,7 @@ export function worldTools(host) {
       if (hasGrid || args.point != null)
         refuse('Drift City is on Titan: give a place, or lon and lat in IAU_2015:60600.')
       if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places) or lon and lat.')
-      return titan().call('go_to', { place: args.place, instant: args.animate === false })
+      return tcall('go_to', { place: args.place, instant: args.animate === false })
     }
     // A look camera draws nothing, so it jumps unless a duration is given; a drawn camera glides (3 s).
     const seconds =
@@ -1479,7 +1487,7 @@ export function worldTools(host) {
         throw e
       }
       // The Sun of the place under the camera (titanWhere), from Titan's real orbit (titan-time.js).
-      const at = titan().call('get_view')?.at
+      const at = tcall('get_view')?.at
       if (!at) refuse('Drift City has not reported where the camera is yet; try again in a moment.')
       const sky = titanSkyAt(t.instant, at.lon, at.lat)
       const { look, why } = lookFromSun(sky.sun_elevation_deg, ['day', 'dusk', 'night'])
@@ -1601,6 +1609,12 @@ export function worldTools(host) {
   }
 
   function listCharacters() {
+    const walkers = world()?.controls ? null : world()?.titanCity?.characters?.()
+    if (walkers)
+      return {
+        characters: inView(walkers).map((c) => (c.at ? locate(c) : c)),
+        note: 'Drift City\'s walkers near the view: fictional residents with a home and a workplace (features_at names the buildings). They do not take steering; create_camera with follows keeps one in view.',
+      }
     if (!world()?.controls) return { characters: [], note: 'No character in this world takes steering.' }
     const chars = inView(characters()).map((c) => (c.at ? locate(c) : c))
     return {
@@ -1694,7 +1708,7 @@ export function worldTools(host) {
       ...(why ? { why_not: why } : {}),
       marker: cams.markers.on && cams.markerList().includes(e),
     }
-    if (!e.object || !e.target || !world() || titan()) return { ...out, pose: null }
+    if (!e.object || !e.target || !world() || expedition()) return { ...out, pose: null }
     const before = cam
     cam = e
     try {
@@ -1722,12 +1736,12 @@ export function worldTools(host) {
       markers: { ...cams.markers },
       inset: cams.inset()?.id ?? null,
       grants: cams.grants().filter((g) => caller.kind === 'person' || g.caller === caller.id),
-      ...(titan() ? { note: TITAN_CAMERA } : {}),
+      ...(expedition() ? { note: TITAN_CAMERA } : {}),
     }
   }
   function createCamera(args, caller) {
     if (!world()) refuse('No world is open yet.')
-    if (titan()) refuse(TITAN_CAMERA)
+    if (expedition()) refuse(TITAN_CAMERA)
     const purpose = args.purpose ?? 'look'
     if (purpose === 'inset' && cams.inset())
       refuse('One inset at a time: camera ' + cams.inset().id + ' is the inset now. remove_camera it or set_camera its purpose to look.')
@@ -1823,7 +1837,7 @@ export function worldTools(host) {
   const MOVES = new Set(['go_to', 'stop_flight'])
   function resolveCamera(tool, input, caller) {
     if (!world() || !player()) return cams.person()
-    if (titan()) {
+    if (expedition()) {
       if (input.camera != null && input.camera !== 'person') refuse(TITAN_CAMERA)
       if (tool.name === 'go_to' && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
         refuse(cams.mayMove(caller, cams.person()) + ' ' + TITAN_CAMERA)

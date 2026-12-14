@@ -44,31 +44,34 @@ export function route(gen, home, work) {
  * count walkers spread over the district's lots; each gets a home and a
  * workplace within ten lots of where it starts (twenty if there is none),
  * a route and a timetable (seconds): out, at work, back, at home.
+ * seed: a number that varies the draw (the streamed city gives each block its
+ * own); id: (k) -> the walker's id (default 'person:' + k).
  */
-export function residents(gen, lots, count = 120) {
+export function residents(gen, lots, count = 120, { seed = 0, id = (k) => 'person:' + k } = {}) {
   const { homes, works } = placesOf(lots)
   const people = []
   if (!homes.length || !works.length) return people
   const near = (list, c, r) => list.filter((l) => Math.abs(l.cx - c.cx) <= r && Math.abs(l.cz - c.cz) <= r)
   for (let k = 0; k < count; k++) {
-    const start = lots[Math.floor(gen.hsh(k, 17, 310) * lots.length)]
+    const q = k + seed
+    const start = lots[Math.floor(gen.hsh(q, 17, 310) * lots.length)]
     const hs = near(homes, start, 10).length ? near(homes, start, 10) : near(homes, start, 20).length ? near(homes, start, 20) : homes
     const ws = near(works, start, 10).length ? near(works, start, 10) : near(works, start, 20).length ? near(works, start, 20) : works
-    const home = hs[Math.floor(gen.hsh(k, 1, 311) * hs.length)]
-    const work = ws[Math.floor(gen.hsh(k, 2, 311) * ws.length)]
+    const home = hs[Math.floor(gen.hsh(q, 1, 311) * hs.length)]
+    const work = ws[Math.floor(gen.hsh(q, 2, 311) * ws.length)]
     const r = route(gen, home, work)
-    const pace = PACE * (0.75 + 0.5 * gen.hsh(k, 3, 312))
+    const pace = PACE * (0.75 + 0.5 * gen.hsh(q, 3, 312))
     const walk = r.length / pace
-    const atWork = 40 + 160 * gen.hsh(k, 4, 313),
-      atHome = 40 + 160 * gen.hsh(k, 5, 314)
+    const atWork = 40 + 160 * gen.hsh(q, 4, 313),
+      atHome = 40 + 160 * gen.hsh(q, 5, 314)
     people.push({
-      id: 'person:' + k,
+      id: id(k),
       home: home.id,
       work: work.id,
       route: r,
       pace,
-      timetable: { walk, atWork, atHome, cycle: 2 * walk + atWork + atHome, offset: gen.hsh(k, 6, 315) * (2 * walk + atWork + atHome) },
-      tint: gen.hsh(k, 7, 316),
+      timetable: { walk, atWork, atHome, cycle: 2 * walk + atWork + atHome, offset: gen.hsh(q, 6, 315) * (2 * walk + atWork + atHome) },
+      tint: gen.hsh(q, 7, 316),
     })
   }
   return people

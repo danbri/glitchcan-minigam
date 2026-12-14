@@ -1,0 +1,518 @@
+{
+ "harness": 1,
+ "note": "Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.",
+ "date": "2026-12-14T23:40:42.004Z",
+ "commit": "d6fe5b8f (working tree has changes)",
+ "browser": "chromium_headless_shell-1243 headless 158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "warm": null,
+  "variants": [
+   "",
+   "gputime=split"
+  ]
+ },
+ "results": [
+  {
+   "harness": 1,
+   "scenario": "titancity",
+   "variant": "",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity#titancity",
+   "started": "2026-12-14T23:38:03.733Z",
+   "duration_s": 30.304,
+   "frames": 7,
+   "missed": 1775,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 6,
+     "median": 4524.7,
+     "p95": 4901.8,
+     "max": 4901.8,
+     "mean": 4320.1,
+     "over11": 6,
+     "over14": 6
+    },
+    "work_ms": {
+     "n": 7,
+     "median": 13.2,
+     "p95": 330.2,
+     "max": 330.2,
+     "mean": 71.871,
+     "over11": 4,
+     "over14": 3
+    },
+    "gpu_submit_ms": {
+     "n": 7,
+     "median": 4386.748,
+     "p95": 4767.749,
+     "max": 4767.749,
+     "mean": 4217.297,
+     "over11": 7,
+     "over14": 7
+    },
+    "gpu_scene_ms": {
+     "n": 7,
+     "median": 4386.638,
+     "p95": 4767.648,
+     "max": 4767.648,
+     "mean": 4217.149,
+     "over11": 7,
+     "over14": 7
+    },
+    "draws": {
+     "n": 7,
+     "median": 17,
+     "p95": 18,
+     "max": 18,
+     "mean": 16.571,
+     "over11": 7,
+     "over14": 7
+    },
+    "vertices": {
+     "n": 7,
+     "median": 1806435,
+     "p95": 1895091,
+     "max": 1895091,
+     "mean": 1719372.429,
+     "over11": 7,
+     "over14": 7
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 5.5,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 790159,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.2,
+      "vertices": 74481
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.4,
+      "vertices": 715678
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 41.1
+  },
+  {
+   "harness": 1,
+   "scenario": "titancity",
+   "variant": "gputime=split",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity&gputime=split#titancity",
+   "started": "2026-12-14T23:38:45.624Z",
+   "duration_s": 30.315,
+   "frames": 7,
+   "missed": 1769,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 6,
+     "median": 4932,
+     "p95": 5487.7,
+     "max": 5487.7,
+     "mean": 4861.783,
+     "over11": 6,
+     "over14": 6
+    },
+    "work_ms": {
+     "n": 7,
+     "median": 20.3,
+     "p95": 226.1,
+     "max": 226.1,
+     "mean": 53.543,
+     "over11": 4,
+     "over14": 4
+    },
+    "gpu_submit_ms": {
+     "n": 7,
+     "median": 4915.532,
+     "p95": 6934.792,
+     "max": 6934.792,
+     "mean": 5092.667,
+     "over11": 7,
+     "over14": 7
+    },
+    "gpu_scene_ms": {
+     "n": 7,
+     "median": 4218.122,
+     "p95": 5293.275,
+     "max": 5293.275,
+     "mean": 4309.893,
+     "over11": 7,
+     "over14": 7
+    },
+    "gpu_fields_ms": {
+     "n": 7,
+     "median": 0.003,
+     "p95": 0.003,
+     "max": 0.003,
+     "mean": 0.003,
+     "over11": 0,
+     "over14": 0
+    },
+    "gpu_after_ms": {
+     "n": 7,
+     "median": 894.963,
+     "p95": 1641.068,
+     "max": 1641.068,
+     "mean": 782.537,
+     "over11": 7,
+     "over14": 7
+    },
+    "draws": {
+     "n": 7,
+     "median": 17,
+     "p95": 18,
+     "max": 18,
+     "mean": 16.429,
+     "over11": 7,
+     "over14": 7
+    },
+    "vertices": {
+     "n": 7,
+     "median": 1806435,
+     "p95": 1895091,
+     "max": 1895091,
+     "mean": 1729287.857,
+     "over11": 7,
+     "over14": 7
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 5.5,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 790159,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.2,
+      "vertices": 74481
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.4,
+      "vertices": 715678
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 41.8
+  },
+  {
+   "harness": 1,
+   "scenario": "titancity-wide",
+   "variant": "",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-wide#titancity",
+   "started": "2026-12-14T23:39:29.176Z",
+   "duration_s": 30.352,
+   "frames": 15,
+   "missed": 1749,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 14,
+     "median": 1320.9,
+     "p95": 2752.5,
+     "max": 6245.8,
+     "mean": 1705.086,
+     "over11": 14,
+     "over14": 14
+    },
+    "work_ms": {
+     "n": 15,
+     "median": 9.5,
+     "p95": 99.7,
+     "max": 390.2,
+     "mean": 49.207,
+     "over11": 7,
+     "over14": 7
+    },
+    "gpu_submit_ms": {
+     "n": 15,
+     "median": 1255.774,
+     "p95": 5843.601,
+     "max": 6946.246,
+     "mean": 1994.143,
+     "over11": 15,
+     "over14": 15
+    },
+    "gpu_scene_ms": {
+     "n": 15,
+     "median": 1255.64,
+     "p95": 5843.498,
+     "max": 6945.921,
+     "mean": 1994.009,
+     "over11": 15,
+     "over14": 15
+    },
+    "draws": {
+     "n": 15,
+     "median": 4,
+     "p95": 10,
+     "max": 17,
+     "mean": 6,
+     "over11": 1,
+     "over14": 1
+    },
+    "vertices": {
+     "n": 15,
+     "median": 663603,
+     "p95": 941619,
+     "max": 1806435,
+     "mean": 777140.2,
+     "over11": 15,
+     "over14": 15
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 7.6,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 497703,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 6.2,
+      "vertices": 111111
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.4,
+      "vertices": 386592
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 43.5
+  },
+  {
+   "harness": 1,
+   "scenario": "titancity-wide",
+   "variant": "gputime=split",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-wide&gputime=split#titancity",
+   "started": "2026-12-14T23:40:10.705Z",
+   "duration_s": 30.342,
+   "frames": 28,
+   "missed": 1759,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 27,
+     "median": 565.3,
+     "p95": 3673.4,
+     "max": 4089.8,
+     "mean": 1065.57,
+     "over11": 27,
+     "over14": 27
+    },
+    "work_ms": {
+     "n": 28,
+     "median": 6.1,
+     "p95": 39.4,
+     "max": 293,
+     "mean": 21.271,
+     "over11": 11,
+     "over14": 10
+    },
+    "gpu_submit_ms": {
+     "n": 28,
+     "median": 863.858,
+     "p95": 3669.316,
+     "max": 3781.458,
+     "mean": 1118.182,
+     "over11": 28,
+     "over14": 28
+    },
+    "gpu_scene_ms": {
+     "n": 28,
+     "median": 526.856,
+     "p95": 3006.901,
+     "max": 3015.047,
+     "mean": 946.105,
+     "over11": 28,
+     "over14": 28
+    },
+    "gpu_fields_ms": {
+     "n": 28,
+     "median": 0.003,
+     "p95": 0.003,
+     "max": 0.004,
+     "mean": 0.003,
+     "over11": 0,
+     "over14": 0
+    },
+    "gpu_after_ms": {
+     "n": 28,
+     "median": 0.002,
+     "p95": 681.822,
+     "max": 766.21,
+     "mean": 171.793,
+     "over11": 10,
+     "over14": 10
+    },
+    "draws": {
+     "n": 28,
+     "median": 4,
+     "p95": 17,
+     "max": 17,
+     "mean": 6.25,
+     "over11": 2,
+     "over14": 2
+    },
+    "vertices": {
+     "n": 28,
+     "median": 663603,
+     "p95": 1806435,
+     "max": 1806435,
+     "mean": 789860.357,
+     "over11": 28,
+     "over14": 28
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 7.9,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 497703,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 6.2,
+      "vertices": 111111
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.7,
+      "vertices": 386592
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 41.1
+  }
+ ]
+}

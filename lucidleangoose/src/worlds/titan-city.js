@@ -1,21 +1,24 @@
-// #titancity: Drift City rebuilt as content on the shared engine, first slice.
-// One district (the neon quarter, the financial core's edge, Chinatown and the
-// crystal gardens around the night market on Orchid Walk) and the Titan
-// landscape round the city, drawn by the engine's own passes (meshes, the
-// facade shader, the sky, the governor, the shared camera and the world
-// tools). No raymarch renderer, no camera, story runner or walker system of
-// its own: owner direction of 2026-12-14 (docs/drift-convergence-20261214.md,
-// section 7).
+// #titancity: Drift City rebuilt as content on the shared engine.
+// The whole city, streamed by 8 x 8 lot block (full detail near the eye, one
+// box per lot further out), its landscape and the planet, drawn by the
+// engine's own passes (meshes merged by mesh-batch.js, the facade shader, the
+// sky, height haze and methane snow, the governor, the shared camera, the
+// camera registry and the world tools). No raymarch renderer, no camera,
+// story runner or walker system of its own: owner direction of 2026-12-14
+// (docs/drift-convergence-20261214.md, section 7).
 // - Generator: src/engine/titan-gen.js (Drift's world.js, checked against it).
-// - Plan: titan-city-plan.js (lots to instances, tubes, signs, skyline).
+// - Plan: titan-city-plan.js (lots to instances, tubes, signs, skyline; per block).
+// - Streaming: titan-city-stream.js (blocks under the governor's pool 'titan-city').
 // - SDF forms baked to meshes: titan-forms.js (tea stall, crystal, organic,
 //   pagoda, walker) and nature-forms.js (park trees).
 // - Landscape: titan-terrain.js (height pyramid on Drift's terrainAt).
 // - People with a home and a workplace: titan-people.js.
 // - Coordinates: IAU_2015:60600 (Titan sphere, 2,575 km); time: titan-utc.
-// Frame: metres x east, y up, z south of the city centre, shown at 0.1 world
-// unit a metre (as #moglob); the sphere's curvature is applied to every
-// instance and patch. Design, measurements, limits: docs/titan-world-20261214.md.
+// Frame: the globe frame of geo-frame.js (an ENU frame at the city centre,
+// metres x east, y up, z south), shown at 0.1 world unit a metre (as #moglob),
+// with the vertical floating origin; Drift's local (x, z) goes on the sphere
+// with onSphere (its gnomonic map, exact). Design, measurements, limits:
+// docs/titan-world-20261214.md (sections 2 and 7).
 import {
   BoxGeometry,
   BufferGeometry,
@@ -30,10 +33,12 @@ import {
   Group,
   HemisphereLight,
   InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  OctahedronGeometry,
   Quaternion,
   ShaderMaterial,
   SphereGeometry,
@@ -46,25 +51,37 @@ import {
 import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { planDistrict, tubeOff } from './titan-city-plan.js'
+import { BLOCK_LOTS, farOfBlock, tubeOff } from './titan-city-plan.js'
+import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
+import { createMeshBatcher } from '../engine/mesh-batch.js'
+import { globeCamera } from '../engine/globe-camera.js'
+import { globePath } from '../engine/webmcp-world.js'
 import { bakeGeometry, bakeTitanForm } from './titan-forms.js'
 import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
-import { createTitanTerrain, curvatureDrop, TITAN_R } from './titan-terrain.js'
+import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
 import { residents, walkerAt } from './titan-people.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
 export const TITAN_CRS = 'IAU_2015:60600'
-// The district: centred on the night market of the neon quarter (Drift place market_1).
+// The first slice's district round the night market of the neon quarter (Drift place market_1): planDistrict,
+// kept for the tests and comparisons. The world now streams the whole city by block (titan-city-stream.js).
 export const DISTRICT = Object.freeze({ centre: [-221, 48], radius: 600, tubes: 420, far: 7000 })
 // A daytime instant for the default sky (titan-utc): the Sun 22.5 degrees high in the south over Drift City,
 // near its highest there in this season; Saturn 23 degrees up in the south-west.
 export const DEFAULT_INSTANT = '2026-12-17T00:00:00Z'
+/** go_to's highest eye (metres above the sphere): the whole of Titan in view. */
+export const ALT_MAX_M = 1e7
+/** Eye height (metres above the ground) from which the planet sphere is drawn beyond the landscape. */
+export const PLANET_FROM = 1500
 const DEG = Math.PI / 180
 const ZONES = ['financial core', 'neon strip', 'old town', 'Chinatown', 'industrial works', 'spaceport', 'dorms', 'crystal gardens']
 const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing', 4: 'park', 5: 'open lot', 6: 'landmark', 8: 'organic tower', 9: 'works', 10: 'spaceport pad', 11: 'tower', 13: 'pyramid' }
 
-/** Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>. */
+/**
+ * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
+ * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0.
+ */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const off = (k) => q.get(k) === '0' || q.get(k) === 'off'
@@ -77,6 +94,11 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     place: q.get('place'),
     view: q.get('view'),
     lite: q.has('lite'),
+    batch: !off('batch'),
+    detail: Number(q.get('detail')) > 0 ? Number(q.get('detail')) : null,
+    haze: !off('haze'),
+    snow: q.get('snow') === '1' || q.get('snow') === 'on',
+    orbit: !off('orbit'),
   }
 }
 
@@ -113,7 +135,12 @@ export const LOOKS = Object.freeze({
   day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', light: 2.3, sky: '#f0b27a', ground: '#4a3024', amb: 1.35, stars: 0, cloud: 0.55 },
   dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', light: 1.1, sky: '#b07050', ground: '#2a1c18', amb: 0.9, stars: 0.25, cloud: 0.45 },
   night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#1c1714', light: 0.25, sky: '#40506a', ground: '#140f0e', amb: 0.45, stars: 0.8, cloud: 0.3 },
+  // Drift's "Methane snow" look: a pale overcast, thick low haze, flakes falling (createSnow)
+  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', light: 1.5, sky: '#d8b892', ground: '#4a3a2c', amb: 1.5, stars: 0, cloud: 0.8 },
 })
+// Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
+// falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
+export const HAZE = Object.freeze({ day: 0.0019, dusk: 0.003, night: 0.0034, snow: 0.0042, falloff: 0.012, clear: 35 })
 export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 'dusk' : 'night')
 
 /** The Titan sky at an instant over the city: sun and Saturn in local axes, the look, and the titan-utc report. */
@@ -188,6 +215,102 @@ function unitShapes() {
 }
 
 const lin = (hex) => new Color(hex)
+
+/**
+ * The planet beyond the landscape: a sphere of Titan 40 m under the IAU 2015
+ * sphere (so the landscape square covers it near the city), vertex colours
+ * from Drift's large-scale geography (titan-gen.js geoField and biomeW: seas,
+ * dune belts, uplands). Positions relative to the body's centre (float32 holds
+ * them to 0.25 m), the mesh at the centre in frame metres. 160 x 80 segments.
+ */
+export function titanPlanet(gen, globe, { lonSeg = 160, latSeg = 80 } = {}) {
+  const R = TITAN_R - 40
+  const n = (lonSeg + 1) * (latSeg + 1)
+  const pos = new Float32Array(n * 3),
+    nrm = new Float32Array(n * 3),
+    col = new Float32Array(n * 3)
+  const C = globe.centre
+  const c = [0, 0, 0]
+  let k = 0
+  for (let j = 0; j <= latSeg; j++)
+    for (let i = 0; i <= lonSeg; i++, k++) {
+      const lat = -90 + (180 * j) / latSeg,
+        lon = -180 + (360 * i) / lonSeg
+      const p = globe.point(lon, lat, -40)
+      const u = [p[0] - C[0], p[1] - C[1], p[2] - C[2]]
+      pos.set(u, 3 * k)
+      nrm.set(u.map((v) => v / R), 3 * k)
+      // Drift's frame: x to longitude 0, y north, z to longitude 90 E
+      const f = lat * DEG,
+        l = lon * DEG
+      const g = gen.geoField([Math.cos(f) * Math.cos(l), Math.sin(f), Math.cos(f) * Math.sin(l)])
+      const dry = 0.5 + g[0],
+        elev = 0.5 + g[1]
+      const w = gen.biomeW(dry, elev)
+      titanGround(w.mnt * 300 + g[2], w.sea > 0.35 ? 1 : -100, dry, elev, 0, c)
+      col.set(c, 3 * k)
+    }
+  const idx = []
+  for (let j = 0; j < latSeg; j++)
+    for (let i = 0; i < lonSeg; i++) {
+      const a = j * (lonSeg + 1) + i,
+        b = a + 1,
+        d = a + lonSeg + 1,
+        e = d + 1
+      idx.push(a, b, d, b, e, d)
+    }
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  geo.setAttribute('normal', new Float32BufferAttribute(nrm, 3))
+  geo.setAttribute('color', new Float32BufferAttribute(col, 3))
+  geo.setIndex(idx)
+  geo.computeBoundingSphere()
+  const mesh = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, name: 'titan planet' }))
+  mesh.name = 'Titan (planet)'
+  mesh.position.fromArray(C)
+  mesh.renderOrder = -4
+  mesh.userData.reflect = false
+  return mesh
+}
+
+/**
+ * Methane snow (Drift's fourth look): n flakes in a 70 x 36 x 70 m box that
+ * moves with the eye; each flake keeps its own place in the air (the box wraps
+ * round it), falls at 0.6 to 1.1 m/s (Titan's thick air, low gravity) and
+ * drifts with the wind. One instanced draw; written only while it is shown.
+ */
+export function createSnow(n = 2400) {
+  const geo = new OctahedronGeometry(0.08, 0)
+  const mesh = new InstancedMesh(geo, new MeshBasicMaterial({ color: '#f4e7d4', toneMapped: false }), n)
+  mesh.name = 'Titan methane snow'
+  mesh.frustumCulled = false
+  const B = [70, 36, 70]
+  const seed = new Float32Array(n * 4)
+  const h = (i, k) => {
+    const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
+    return x - Math.floor(x)
+  }
+  for (let i = 0; i < n; i++) seed.set([h(i, 1) * B[0], h(i, 2) * B[1], h(i, 3) * B[2], 0.6 + 0.5 * h(i, 4)], 4 * i)
+  const m = new Matrix4()
+  const wrap = (v, s) => ((v % s) + s) % s
+  /** eye: { x, z, alt } (Drift's local metres, height above ground); place(x, z, h) -> frame metres; tilt: the sphere's up there. */
+  function update(eye, t, place, tilt) {
+    const p = place(eye.x, eye.z, 0)
+    mesh.position.fromArray(p)
+    mesh.quaternion.copy(tilt)
+    mesh.updateMatrix()
+    for (let i = 0; i < n; i++) {
+      const k = 4 * i
+      const x = wrap(seed[k] + 0.35 * t + 0.4 * Math.sin(t * 0.3 + i) - eye.x, B[0]) - B[0] / 2
+      const y = wrap(seed[k + 1] - seed[k + 3] * t - eye.alt, B[1]) - B[1] / 2 + eye.alt
+      const z = wrap(seed[k + 2] + 0.12 * t - eye.z, B[2]) - B[2] / 2
+      m.makeTranslation(x, y, z)
+      mesh.setMatrixAt(i, m)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }
+  return { mesh, update }
+}
 function instanced(geometry, material, list, write, name) {
   const mesh = new InstancedMesh(geometry, material, Math.max(1, list.length))
   mesh.name = name
@@ -385,45 +508,62 @@ export async function titanCity(world, sun) {
   const options = titanCityOptions()
   const governor = sharedGovernor()
   const gen = createDriftGen()
-  const t0 = performance.now()
-  const plan = planDistrict(gen, { ...DISTRICT, far: options.far ? DISTRICT.far : 0, tubes: options.tubes ? DISTRICT.tubes : 0 })
-  const planMs = performance.now() - t0
-  const drop = curvatureDrop
+  // One frame from the street to orbit: the globe of the IAU 2015 sphere of
+  // Titan (an ENU frame at the city centre), a floating origin that also moves
+  // vertically, and a camera whose up follows the body (docs/globe-frame-20261214.md).
+  const globe = titanGlobe(SCALE)
+  world.globe = globe
+  world.originOptions = { ...world.originOptions, vertical: true }
   const root = new Group()
   root.name = 'Drift City (engine)'
   root.scale.setScalar(SCALE)
+  const P = [0, 0, 0],
+    tq = new Quaternion()
+  /** Local point (x, z) at h metres above the sphere -> frame metres (a reused array). */
+  const at = (x, z, h = 0) => onSphere(x, z, h, P)
+  /** An object stood upright on the sphere at local (x, z), h metres up. */
+  const stand = (o, x, z, h = 0) => {
+    o.position.fromArray(at(x, z, h))
+    o.quaternion.copy(tiltAt(x, z, tq))
+    return o
+  }
 
   // ---- landscape ----
   const terrain = createTitanTerrain(gen, { governor, onChange: () => world.revision++ })
   const land = new Group()
   land.scale.setScalar(SCALE)
   land.add(terrain.root)
+  const terrainBatch = options.batch ? createMeshBatcher({ source: terrain.root, name: 'Titan terrain' }) : null
+  if (terrainBatch) land.add(terrainBatch.root)
   world.add('titanTerrain', land, null, 'Titan landscape')
-  world.cleanup(() => terrain.dispose())
+  world.cleanup(() => {
+    terrainBatch?.dispose()
+    terrain.dispose()
+  })
+  /** Frame y (metres) of the ground under local x, z. */
   const groundAt = (x, z) => terrain.groundAt(x, z)
+  const heightAt = (x, z) => terrain.heightAt(x, z)
   world.groundAt = (x, z) => groundAt(x / SCALE, z / SCALE) * SCALE
 
-  // ---- buildings: shared unit shapes, one instanced mesh per shape and material ----
+  // ---- buildings: shared unit shapes and materials; one item per block (far boxes or full detail) ----
   const S = unitShapes()
   const facade = facadeMaterial()
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
+  const metal = new MeshStandardMaterial({ roughness: 0.45, metalness: 0.6 })
   const baked = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })
   const glow = new MeshBasicMaterial({ toneMapped: false })
-  const byMesh = {}
-  for (const p of plan.parts) (byMesh[p.mesh] ??= []).push(p)
-  const place = (o, p, c) => {
-    o.position.set(p.x, p.y - drop(p.x, p.z), p.z)
-    o.rotation.set(0, p.ry, 0)
-    o.scale.set(p.sx, p.sy, p.sz)
-    c.setRGB(...p.tint)
-  }
-  const city = new Group()
-  city.name = 'Drift City buildings'
+  const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
+  const signMaterial =
+    options.signs && globalThis.document?.createElement
+      ? new MeshBasicMaterial({ map: drawAtlas(globalThis.document), side: DoubleSide, toneMapped: false })
+      : null
   const forms = {
     // Bake sizes chosen for the instance counts of a district (docs/titan-world-20261214.md, measurements).
     crystal: bakeGeometry(bakeTitanForm('crystal', 36)),
     organic: bakeGeometry(bakeTitanForm('organic', 28)),
     pagoda: bakeGeometry(bakeTitanForm('pagoda')),
+    stall: bakeGeometry(bakeTitanForm('teaStall', 28)),
+    tree: formGeometry(bakeForm(FORMS[0], 1)),
   }
   const meshOf = {
     wall: [S.box, facade],
@@ -440,148 +580,231 @@ export async function titanCity(world, sun) {
     organic: [forms.organic, baked],
     pagoda: [forms.pagoda, baked],
   }
-  for (const [name, list] of Object.entries(byMesh)) {
-    const [geometry, material] = meshOf[name]
-    city.add(instanced(geometry, material, list, place, 'Drift ' + name))
-  }
-  // park trees (Drift's broadleaf crown, ported in nature-forms.js), the level 1 bake
-  if (plan.trees.length) {
-    const tree = formGeometry(bakeForm(FORMS[0], 1))
-    city.add(
-      instanced(tree, baked, plan.trees, (o, t, c) => {
-        const k = (t.h / 11.6) * 0.8
-        o.position.set(t.x, -drop(t.x, t.z), t.z)
-        o.rotation.set(0, t.s * 6.28, 0)
-        o.scale.set(k, k, k)
-        // Drift's park trees are violet in #expedition; a tint on the green bake only warms them (a Titan palette is a later step)
-        c.setRGB(0.95, 0.6, 1.3)
-      }, 'Drift park trees'),
-    )
-  }
-  // the night markets: Drift's tea stall, baked, in rows
-  if (plan.stalls.length) {
-    const stall = bakeGeometry(bakeTitanForm('teaStall', 28))
-    city.add(
-      instanced(stall, baked, plan.stalls, (o, s, c) => {
-        o.position.set(s.x, -drop(s.x, s.z), s.z)
-        o.rotation.set(0, s.ry, 0)
-        o.scale.setScalar(1.6)
-        c.setHSL(s.s, 0.25, 0.75)
-      }, 'Drift tea stalls'),
-    )
-  }
-  // lanterns over the markets and beacons on the masts
-  const lights = []
-  for (const s of plan.signs)
-    if (s.kind === 'lanterns')
-      for (let r = 0; r < 4; r++)
-        for (let k = 0; k < 9; k++) lights.push({ x: s.x - 11 + k * 2.75, y: s.y + 0.4 * Math.sin(k * 0.7), z: s.z - 6 + r * 4, w: 0.22, tint: lin(NEON[(k + r) % NEON.length]) })
-    else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
-  if (lights.length)
-    city.add(
-      instanced(S.box, glow, lights, (o, l, c) => {
-        o.position.set(l.x, l.y - drop(l.x, l.z), l.z)
-        o.rotation.set(0, 0, 0)
-        o.scale.setScalar(l.w)
-        c.copy(l.tint).multiplyScalar(2.2)
-      }, 'Drift lights'),
-    )
-  root.add(city)
-
-  // ---- the sealed traffic tubes, their junction drums and columns, and the pods in them ----
-  const tubes = new Group()
-  tubes.name = 'Drift traffic tubes'
-  const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
+  // vertices for the governor: the template's vertices times its instances (what the vertex stage runs)
+  const vertsOf = (g) => g.attributes.position.count
   const a = new Vector3(),
     b = new Vector3(),
     zAxis = new Vector3(0, 0, 1),
     q = new Quaternion()
-  if (plan.tubes.length) {
-    tubes.add(
-      instanced(S.tube, glass, plan.tubes, (o, t, c) => {
-        a.set(t.a[0], t.a[1] - drop(t.a[0], t.a[2]), t.a[2])
-        b.set(t.b[0], t.b[1] - drop(t.b[0], t.b[2]), t.b[2])
-        const d = b.clone().sub(a)
-        o.position.copy(a)
-        o.quaternion.copy(q.setFromUnitVectors(zAxis, d.clone().normalize()))
-        o.scale.set(1.7, 1.7, d.length())
-        c.setRGB(1, 1, 1)
-      }, 'Drift tubes'),
-    )
-    const metal = new MeshStandardMaterial({ roughness: 0.45, metalness: 0.6 })
-    tubes.add(
-      instanced(S.drum, metal, plan.junctions, (o, j, c) => {
-        o.position.set(j.x, j.y0 - drop(j.x, j.z), j.z)
-        o.rotation.set(0, 0, 0)
-        o.scale.set(2 * j.r, j.h, 2 * j.r)
-        c.set(j.station ? '#7c8c96' : '#3c4248')
-      }, 'Drift tube junctions'),
-    )
-    tubes.add(
-      instanced(S.drum, metal, plan.columns, (o, k, c) => {
-        o.position.set(k.x, -drop(k.x, k.z), k.z)
-        o.rotation.set(0, 0, 0)
-        o.scale.set(2 * k.r, k.h, 2 * k.r)
-        c.set('#2c3034')
-      }, 'Drift tube columns'),
-    )
+  // Instances of a block are written in the block's tangent frame (metres from its centre, y up); the block item
+  // stands on the sphere at its centre (the drop across a 208 m block from that plane is 2 mm).
+  function detailItem(blk, plan) {
+    const [cx, cz] = plan.centre
+    const g = new Group()
+    g.name = 'Drift block ' + plan.key
+    stand(g, cx, cz, 0)
+    const meshes = []
+    const add = (geometry, material, list, write, name) => {
+      if (!list.length) return
+      const m = instanced(geometry, material, list, write, name)
+      meshes.push(m)
+      g.add(m)
+    }
+    const byMesh = {}
+    for (const p of plan.parts) (byMesh[p.mesh] ??= []).push(p)
+    for (const [name, list] of Object.entries(byMesh)) {
+      const [geometry, material] = meshOf[name]
+      add(geometry, material, list, (o, p, c) => {
+        o.position.set(p.x - cx, p.y, p.z - cz)
+        o.rotation.set(0, p.ry, 0)
+        o.scale.set(p.sx, p.sy, p.sz)
+        c.setRGB(...p.tint)
+      }, 'Drift ' + name)
+    }
+    // park trees (Drift's broadleaf crown, ported in nature-forms.js), the level 1 bake
+    add(forms.tree, baked, plan.trees, (o, t, c) => {
+      const k = (t.h / 11.6) * 0.8
+      o.position.set(t.x - cx, 0, t.z - cz)
+      o.rotation.set(0, t.s * 6.28, 0)
+      o.scale.set(k, k, k)
+      // Drift's park trees are violet in #expedition; a tint on the green bake only warms them (a Titan palette is a later step)
+      c.setRGB(0.95, 0.6, 1.3)
+    }, 'Drift park trees')
+    // the night markets: Drift's tea stall, baked, in rows
+    add(forms.stall, baked, plan.stalls, (o, s, c) => {
+      o.position.set(s.x - cx, 0, s.z - cz)
+      o.rotation.set(0, s.ry, 0)
+      o.scale.setScalar(1.6)
+      c.setHSL(s.s, 0.25, 0.75)
+    }, 'Drift tea stalls')
+    // lanterns over the markets and beacons on the masts
+    const lights = []
+    for (const s of plan.signs)
+      if (s.kind === 'lanterns')
+        for (let r = 0; r < 4; r++)
+          for (let k = 0; k < 9; k++) lights.push({ x: s.x - 11 + k * 2.75, y: s.y + 0.4 * Math.sin(k * 0.7), z: s.z - 6 + r * 4, w: 0.22, tint: lin(NEON[(k + r) % NEON.length]) })
+      else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
+    add(S.box, glow, lights, (o, l, c) => {
+      o.position.set(l.x - cx, l.y, l.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.setScalar(l.w)
+      c.copy(l.tint).multiplyScalar(2.2)
+    }, 'Drift lights')
+    // the sealed traffic tubes, their junction drums and columns
+    add(S.tube, glass, plan.tubes, (o, t, c) => {
+      a.set(t.a[0] - cx, t.a[1], t.a[2] - cz)
+      b.set(t.b[0] - cx, t.b[1], t.b[2] - cz)
+      const d = b.clone().sub(a)
+      o.position.copy(a)
+      o.quaternion.copy(q.setFromUnitVectors(zAxis, d.clone().normalize()))
+      o.scale.set(1.7, 1.7, d.length())
+      c.setRGB(1, 1, 1)
+    }, 'Drift tubes')
+    add(S.drum, metal, plan.junctions, (o, j, c) => {
+      o.position.set(j.x - cx, j.y0, j.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(2 * j.r, j.h, 2 * j.r)
+      c.set(j.station ? '#7c8c96' : '#3c4248')
+    }, 'Drift tube junctions')
+    add(S.drum, metal, plan.columns, (o, k, c) => {
+      o.position.set(k.x - cx, 0, k.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(2 * k.r, k.h, 2 * k.r)
+      c.set('#2c3034')
+    }, 'Drift tube columns')
+    let signGeo = null
+    if (signMaterial && plan.signs.some((s) => s.kind !== 'lanterns' && s.kind !== 'beacon')) {
+      signGeo = signGeometry(plan, (x, z) => heightAt(x, z)).translate(-cx, 0, -cz)
+      const signs = new Mesh(signGeo, signMaterial)
+      signs.name = 'Drift signs'
+      g.add(signs)
+    }
+    let vertices = signGeo ? signGeo.attributes.position.count : 0,
+      bytes = signGeo ? signGeo.attributes.position.count * 32 : 0
+    for (const m of meshes) {
+      vertices += m.count * vertsOf(m.geometry)
+      bytes += m.count * 76
+    }
+    return {
+      object: g,
+      vertices,
+      bytes,
+      dispose() {
+        for (const m of meshes) m.dispose()
+        signGeo?.dispose()
+      },
+    }
   }
-  root.add(tubes)
-  // pods: three to a street line lane, at 9 to 15 m/s, inside the network's circle
-  const C = gen.C
-  const pods = []
-  if (plan.tubes.length) {
-    const [ox, oz] = DISTRICT.centre,
-      R = DISTRICT.tubes
-    for (let ax = 0; ax < 2; ax++)
-      for (let k = Math.ceil(((ax ? oz : ox) - R) / C); k <= Math.floor(((ax ? oz : ox) + R) / C); k++) {
-        const off = k * C - (ax ? oz : ox)
-        const half = Math.sqrt(Math.max(0, R * R - off * off))
-        if (half < 40) continue
-        const mid = ax ? ox : oz
-        for (let lane = 0; lane < 2; lane++)
-          for (let n = 0; n < 3; n++) {
-            const h = gen.hsh(k, ax * 7 + lane * 3 + n, 890)
-            pods.push({ ax, k, kid: ax === 0 ? k : k + 7777, lane, lo: mid - half, span: 2 * half, at: h * 2 * half, v: (9 + 6 * gen.hsh(k, n, 891)) * (lane ? 1 : -1), tint: NEON[Math.floor(h * 6)] })
-          }
-      }
-  }
-  const podMesh = pods.length ? instanced(S.pod, plain, pods, (o, p, c) => c.set(p.tint), 'Drift pods') : null
-  if (podMesh) tubes.add(podMesh)
-
-  // ---- signs ----
-  let signs = null
-  if (options.signs && globalThis.document?.createElement && plan.signs.length) {
-    const geo = signGeometry(plan, (x, z) => groundAt(x, z))
-    signs = new Mesh(geo, new MeshBasicMaterial({ map: drawAtlas(globalThis.document), side: DoubleSide, toneMapped: false }))
-    signs.name = 'Drift signs'
-    root.add(signs)
-  }
-
-  // ---- the far skyline: one box per lot (Drift's farInfo), the facade shader ----
-  if (plan.far.length) {
-    const far = instanced(S.box, facade, plan.far, (o, f, c) => {
-      o.position.set(f.x, -drop(f.x, f.z), f.z)
+  function farItem(blk) {
+    const list = options.far ? farOfBlock(gen, blk.bx, blk.bz) : []
+    if (!list.length) return null
+    const [cx, cz] = blk.centre
+    const m = instanced(S.box, facade, list, (o, f, c) => {
+      o.position.set(f.x - cx, 0, f.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.set(2 * f.wx, Math.max(2, f.h), 2 * f.wz)
       c.setRGB(...f.tint)
-    }, 'Drift skyline')
-    root.add(far)
+    }, 'Drift skyline ' + blk.key)
+    stand(m, cx, cz, 0)
+    m.userData.vertices = m.count * vertsOf(S.box)
+    return m
   }
 
-  // ---- people: each with a home and a workplace, walking the pavements ----
-  const people = options.people ? residents(gen, plan.lots, options.lite ? 60 : 160) : []
-  const graph = cityGraph(plan, people)
+  // ---- people: each with a home and a workplace in their block, walking the pavements ----
+  const graph = { buildings: new Map(), people: new Map() }
+  const peopleOf = new Map() // block key -> residents
+  const perBlock = options.people ? (options.lite ? 2 : 5) : 0
+  function onPlan(plan) {
+    const seed = Math.floor(gen.hsh(plan.bx, plan.bz, 317) * 1e6)
+    const people = perBlock ? residents(gen, plan.lots, perBlock, { seed, id: (k) => 'person:' + plan.key + ':' + k }) : []
+    peopleOf.set(plan.key, people)
+    const g = cityGraph(plan, people)
+    for (const [k, v] of g.buildings) graph.buildings.set(k, v)
+    for (const [k, v] of g.people) graph.people.set(k, v)
+  }
+  const t0 = performance.now()
+  const stream = createCityStream(gen, { far: farItem, detail: detailItem }, { governor, tubes: options.tubes, onPlan, detail: options.detail ?? STREAM_DEFAULTS.detail })
+  const planMs = performance.now() - t0
+  root.add(stream.root)
+  // Merged draws (mesh-batch.js): one batch of the far boxes, one of the detail blocks; each rebuilt only when its
+  // visible set changes, so blocks coming and going near the eye do not copy the whole skyline.
+  const farBatch = options.batch ? createMeshBatcher({ source: stream.farRoot, name: 'Drift skyline' }) : null
+  const detailBatch = options.batch ? createMeshBatcher({ source: stream.detailRoot, name: 'Drift City' }) : null
+  if (farBatch) root.add(farBatch.root, detailBatch.root)
+  const cityBatch = farBatch
+    ? {
+        update: () => farBatch.update() | detailBatch.update(),
+        get stats() {
+          const a = farBatch.stats,
+            b = detailBatch.stats
+          return { meshes: a.meshes + b.meshes, items: a.items + b.items, rebuilds: a.rebuilds + b.rebuilds, bytes: a.bytes + b.bytes, maxBuildMs: { far: Math.round(a.maxBuildMs), detail: Math.round(b.maxBuildMs) } }
+        },
+      }
+    : null
+  world.cleanup(() => {
+    farBatch?.dispose()
+    detailBatch?.dispose()
+    stream.dispose()
+  })
+
+  // Walkers and pods: one instanced mesh each, written every frame for the blocks drawn in detail.
+  const WALKERS_MAX = 64 * Math.max(1, perBlock)
   let walkers = null
-  if (people.length) {
-    walkers = new InstancedMesh(bakeGeometry(bakeTitanForm('walker', 18)), baked, people.length)
+  if (perBlock) {
+    walkers = new InstancedMesh(bakeGeometry(bakeTitanForm('walker', 18)), baked, WALKERS_MAX)
     walkers.name = 'Drift walkers'
-    const c = new Color()
-    people.forEach((p, i) => walkers.setColorAt(i, c.setHSL(p.tint, 0.35, 0.72)))
     walkers.count = 0
     walkers.frustumCulled = false
     root.add(walkers)
   }
+  const PODS_MAX = 1024
+  const podMesh = options.tubes ? new InstancedMesh(S.pod, plain, PODS_MAX) : null
+  if (podMesh) {
+    podMesh.name = 'Drift pods'
+    podMesh.count = 0
+    podMesh.frustumCulled = false
+    root.add(podMesh)
+  }
+  let people = [],
+    pods = []
+  const C = gen.C
+  // Pods: one a lane on each tube line of a block drawn in detail, at 9 to 15 m/s, along the block's side.
+  function podsOf(plan) {
+    const lines = new Map()
+    for (const t of plan.tubes) lines.set(t.ax + ':' + t.k, (lines.get(t.ax + ':' + t.k) ?? 0) + 1)
+    const out = []
+    const S0 = BLOCK_LOTS * C
+    for (const [key, n] of lines) {
+      if (n < 8) continue
+      const [ax, k] = key.split(':').map(Number)
+      const lo = (ax === 0 ? plan.bz : plan.bx) * S0
+      for (let lane = 0; lane < 2; lane++) {
+        const h = gen.hsh(k, ax * 7 + lane * 3 + plan.bx * 31 + plan.bz * 17, 890)
+        out.push({ ax, k, kid: ax === 0 ? k : k + 7777, lane, lo, span: S0, at: h * S0, v: (9 + 6 * gen.hsh(k, lane, 891)) * (lane ? 1 : -1), tint: NEON[Math.floor(h * 6)] })
+      }
+    }
+    return out
+  }
+  function detailChanged() {
+    const shown = stream.shownDetail()
+    people = shown.flatMap((p) => peopleOf.get(p.key) ?? []).slice(0, WALKERS_MAX)
+    pods = podMesh ? shown.flatMap(podsOf).slice(0, PODS_MAX) : []
+    if (walkers) {
+      const c = new Color()
+      people.forEach((p, i) => walkers.setColorAt(i, c.setHSL(p.tint, 0.35, 0.72)))
+      if (walkers.instanceColor) walkers.instanceColor.needsUpdate = true
+    }
+    if (podMesh) {
+      const c = new Color()
+      pods.forEach((p, i) => podMesh.setColorAt(i, c.set(p.tint)))
+      if (podMesh.instanceColor) podMesh.instanceColor.needsUpdate = true
+    }
+  }
+  /** Stream the city for an eye in frame metres: blocks, then the batch. */
+  function streamCity(p, perUpdate) {
+    const l = fromSphere(p)
+    const alt = l.h - heightAt(l.x, l.z)
+    let change = stream.update([l.x, l.z], alt, perUpdate ? { perUpdate } : {})
+    if (change) detailChanged()
+    if (cityBatch?.update()) change = true
+    if (change) world.revision++
+    return { ...l, alt }
+  }
+
+  // ---- methane snow: one instanced mesh of flakes in a box round the eye (look 'snow', or ?snow=1) ----
+  const snow = createSnow(options.lite ? 900 : 2400)
+  snow.mesh.visible = false
+  root.add(snow.mesh)
   world.add('titanCity', root, null, 'Drift City (engine)')
 
   // ---- sky and time (titan-utc), lights ----
@@ -606,7 +829,10 @@ export async function titanCity(world, sun) {
       cloud: L.cloud,
       light: L.light,
       ambient: L.amb,
+      // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
+      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE } : null,
     }
+    snow.mesh.visible = look === 'snow' || options.snow
     key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)
     key.intensity = L.light * Math.max(0.15, Math.min(1, s[1] * 3 + 0.2))
     key.color.set(look === 'night' ? '#7f93b0' : '#ffd0a0')
@@ -631,19 +857,19 @@ export async function titanCity(world, sun) {
     sky0 = setInstant(DEFAULT_INSTANT)
   }
 
-  // ---- views: Drift's addresses in the district, and a few of the engine's own ----
-  const ground = (x, z) => groundAt(x, z)
+  // ---- views: Drift's addresses in the city, and a few of the engine's own ----
   const fromPlace = (pl) => {
     const f = [Math.cos(pl.yaw) * Math.cos(pl.pitch), Math.sin(pl.pitch), Math.sin(pl.yaw) * Math.cos(pl.pitch)]
-    const eye = [pl.x, pl.y - drop(pl.x, pl.z), pl.z]
+    const eye = onSphere(pl.x, pl.z, pl.y)
     const d = pl.y < 10 ? 40 : 90
     return {
       camera: eye.map((v) => v * SCALE),
       target: [eye[0] + f[0] * d, eye[1] + f[1] * d, eye[2] + f[2] * d].map((v) => v * SCALE),
     }
   }
-  const near = { min: 0.15, max: 2600, near: 0.05, far: 8000, ground: -9, fov: 55, portraitZoom: 30, free: true }
-  const inDistrict = (p) => Math.hypot(p.x - DISTRICT.centre[0], p.z - DISTRICT.centre[1]) < DISTRICT.radius - 30
+  // max: out to 15,000 km (orbit); free: the globe camera sets the tilt limit from altitudes.
+  const near = { min: 0.15, max: 1.5e6, near: 0.05, far: 8000, ground: -9, fov: 55, portraitZoom: 30, free: true }
+  const inCity = (p) => !!stream.blockAt(p.x, p.z)
   const places = PLACES.filter((p) => !p.room)
   const viewpoints = [
     { label: 'Night market', id: 'market_1', ...fromPlace(places.find((p) => p.id === 'market_1')), ...near },
@@ -661,31 +887,55 @@ export async function titanCity(world, sun) {
     if (v) start = v
     else if (p) start = { label: p.name, id: p.id, ...fromPlace(p), ...near }
   }
-  for (const p of places.filter(inDistrict))
-    world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: [p.x * SCALE, (p.y + 4 - drop(p.x, p.z)) * SCALE, p.z * SCALE] })
+  for (const p of places.filter(inCity))
+    world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: onSphere(p.x, p.z, p.y + 4).map((v) => v * SCALE) })
+  // The blocks round the first view, all at once (later ones arrive a few a frame).
+  streamCity(start.camera.map((v) => v / SCALE), 64)
 
-  // ---- glides for go_to (the shared camera; no camera of its own) ----
+  // ---- glides for go_to: the person's camera (player.js) or a look camera of the registry ----
+  // Long glides (street to orbit, across the body) follow the globe path of webmcp-world.js.
   let trip = null
   const tmp = new Vector3()
-  function glideTo(eye, target, seconds = 4) {
+  function glideTo(eye, target, seconds = 4, camera = null) {
     const player = globalThis.player
-    const cam = player?.camera,
-      ctl = player?.controls
-    if (!cam || !ctl || seconds <= 0) {
-      if (cam && ctl) {
-        cam.position.fromArray(eye)
-        ctl.target.fromArray(target)
-        cam.lookAt(ctl.target)
-      }
+    const cam = camera?.object ?? player?.camera,
+      tgt = camera?.target ?? player?.controls?.target
+    if (!cam || !tgt) return
+    const person = !camera || cam === player?.camera
+    if (!person || seconds <= 0) {
+      cam.position.fromArray(eye)
+      tgt.fromArray(target)
+      // up: the sphere's normal under the target (the globe camera keeps it for the person's view)
+      cam.up.fromArray(globe.upAt(target.map((v) => v / SCALE)))
+      cam.lookAt(tgt)
+      cam.updateMatrixWorld?.()
+      if (person) trip = null
       return
     }
-    trip = { from: cam.position.toArray(), fromT: ctl.target.toArray(), eye, target, t: 0, T: seconds }
+    const from = cam.position.toArray(),
+      fromT = tgt.toArray()
+    trip = { from, fromT, eye, target, t: 0, T: seconds, path: globePath(globe, from, fromT, eye, target) }
   }
 
-  // ---- per frame: terrain detail, walkers, pods, haze with height, glides ----
+  // ---- the planet beyond the landscape: a sphere of Titan, seen from high up (?orbit=0 hides it) ----
+  const planet = options.orbit ? titanPlanet(gen, globe) : null
+  if (planet) {
+    planet.visible = false
+    land.add(planet)
+  }
+
+  // ---- per frame: walkers, pods, snow ----
   let clockT = 0
   const o = new Object3D(),
-    tintOf = new Color()
+    heading = new Quaternion(),
+    up = new Vector3(0, 1, 0)
+  const standAt = (x, z, h, turn) => {
+    o.position.fromArray(at(x, z, h))
+    o.quaternion.copy(tiltAt(x, z, tq)).multiply(heading.setFromAxisAngle(up, turn))
+    o.scale.setScalar(1)
+    o.updateMatrix()
+    return o.matrix
+  }
   world.animate((t, dt) => {
     clockT += dt ?? 0
     if (walkers) {
@@ -694,16 +944,10 @@ export async function titanCity(world, sun) {
         const w = walkerAt(p, clockT)
         if (!w.walking) continue
         const bob = 0.04 * Math.abs(Math.sin((w.walked / 1.6) * Math.PI))
-        o.position.set(w.x, groundAt(w.x, w.z) + bob, w.z)
-        o.rotation.set(0, w.heading, 0)
-        o.scale.setScalar(1)
-        o.updateMatrix()
-        walkers.setMatrixAt(n++, o.matrix)
-        walkers.setColorAt(n - 1, tintOf.setHSL(p.tint, 0.35, 0.72))
+        walkers.setMatrixAt(n++, standAt(w.x, w.z, heightAt(w.x, w.z) + bob, w.heading))
       }
       walkers.count = n
       walkers.instanceMatrix.needsUpdate = true
-      if (walkers.instanceColor) walkers.instanceColor.needsUpdate = true
     }
     if (podMesh) {
       pods.forEach((p, i) => {
@@ -711,40 +955,58 @@ export async function titanCity(world, sun) {
         const line = p.k * C
         const off = tubeOff(gen, p.kid, p.ax, p.lane, along)
         const y = off[1] - 0.3
-        if (p.ax === 0) o.position.set(line + off[0], y, along)
-        else o.position.set(along, y, line + off[0])
-        o.position.y -= drop(o.position.x, o.position.z)
-        o.rotation.set(0, p.ax === 0 ? 0 : Math.PI / 2, 0)
-        o.scale.setScalar(1)
-        o.updateMatrix()
-        podMesh.setMatrixAt(i, o.matrix)
+        const m = p.ax === 0 ? standAt(line + off[0], along, y, 0) : standAt(along, line + off[0], y, Math.PI / 2)
+        podMesh.setMatrixAt(i, m)
       })
+      podMesh.count = pods.length
       podMesh.instanceMatrix.needsUpdate = true
     }
   })
+  const walkerHead = (p) => {
+    const w = walkerAt(p, clockT)
+    return onSphere(w.x, w.z, heightAt(w.x, w.z) + 1.6).map((v) => v * SCALE)
+  }
+  const globeCam = globeCamera(globe)
+  world.titanGlobe = globeCam.state
+  let eyeAt = null
   world.stream = {
     update(camera, controls, dt) {
-      const fov = (camera.fov ?? 50) * DEG
-      const K = (globalThis.innerHeight || 800) / (2 * Math.tan(fov / 2))
-      const p = camera.position
-      terrain.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
-      // Titan's haze thins with height: the fog reaches further from higher up (Drift's fogParts, exp(-y b)).
-      const alt = Math.max(0, p.y / SCALE - groundAt(p.x / SCALE, p.z / SCALE))
-      const fog = world.scene.fog
-      if (fog) {
-        const L = clock.look === 'night' ? 0.55 : 1
-        fog.near = (20 + 0.5 * alt) * SCALE
-        fog.far = Math.min(40000, (2200 + 9 * alt) * L) * SCALE
-      }
       if (trip && controls) {
         trip.t += dt || 0.016
         const u = Math.min(1, trip.t / trip.T),
           s = u * u * (3 - 2 * u)
-        camera.position.fromArray(trip.from).lerp(tmp.fromArray(trip.eye), s)
-        controls.target.fromArray(trip.fromT).lerp(tmp.fromArray(trip.target), s)
-        camera.lookAt(controls.target)
+        if (trip.path) {
+          const [e, g] = trip.path(s)
+          camera.position.fromArray(e)
+          controls.target.fromArray(g)
+        } else {
+          camera.position.fromArray(trip.from).lerp(tmp.fromArray(trip.eye), s)
+          controls.target.fromArray(trip.fromT).lerp(tmp.fromArray(trip.target), s)
+        }
         if (u >= 1) trip = null
       }
+      // Up, near and far planes and the tilt limit from the eye's altitude (globe-camera.js).
+      globeCam.update(camera, controls)
+      if (trip) camera.lookAt(controls.target)
+      const fov = (camera.fov ?? 50) * DEG
+      const K = (globalThis.innerHeight || 800) / (2 * Math.tan(fov / 2))
+      const p = camera.position
+      const pm = [p.x / SCALE, p.y / SCALE, p.z / SCALE]
+      const l = streamCity(pm)
+      eyeAt = l
+      terrain.update([l.x, l.h, l.z], K)
+      if (terrainBatch?.update()) world.revision++
+      if (planet) planet.visible = l.alt > PLANET_FROM
+      // Titan's haze thins with height. The mesh pass draws it per pixel (preset.haze, gpu-mesh.js); the linear
+      // fog below is for the WebGL path and reaches further from higher up (Drift's fogParts, exp(-y b)).
+      const alt = Math.max(0, l.alt)
+      const fog = world.scene.fog
+      if (fog) {
+        const L = clock.look === 'night' ? 0.55 : clock.look === 'snow' ? 0.6 : 1
+        fog.near = (20 + 0.5 * alt) * SCALE
+        fog.far = Math.min(4e6, (2200 + 9 * alt) * L) * SCALE
+      }
+      if (snow.mesh.visible) snow.update(l, clockT, (x, z, h) => at(x, z, h), tiltAt(l.x, l.z, tq))
     },
     reset() {
       trip = null
@@ -761,25 +1023,39 @@ export async function titanCity(world, sun) {
       null
     )
   }
-  function where() {
-    const player = globalThis.player
-    const cam = player?.camera
+  // The camera of a tool call: a registry entry ({ object, target }) passed by webmcp-world.js, or the person's view.
+  const camOf = (ctx) => (ctx?.camera?.object && ctx.camera.target ? ctx.camera : globalThis.player ? { object: globalThis.player.camera, target: globalThis.player.controls?.target } : null)
+  function where(ctx) {
+    const c = camOf(ctx)
+    const cam = c?.object
     if (!cam) return null
-    const x = cam.position.x / SCALE,
-      z = cam.position.z / SCALE
-    const y = cam.position.y / SCALE + drop(x, z)
+    const pm = [cam.position.x / SCALE, cam.position.y / SCALE, cam.position.z / SCALE]
+    const g = globe.tangent(pm)
+    const l = fromSphere(pm)
     const f = cam.getWorldDirection(new Vector3())
-    const g = toTitan(gen, x, z)
+    const dot = (v) => f.x * v[0] + f.y * v[1] + f.z * v[2]
+    const e = dot(g.east),
+      n = dot(g.north),
+      u = dot(g.up)
     return {
       crs: TITAN_CRS,
       lat: Math.round(g.lat * 1e6) / 1e6,
-      lon: Math.round(g.lon * 1e6) / 1e6,
-      alt: Math.round(y * 10) / 10,
-      view: { az: Math.round((((Math.atan2(f.x, -f.z) / DEG) + 360) % 360) * 100) / 100, el: Math.round((Math.asin(Math.max(-1, Math.min(1, f.y))) / DEG) * 100) / 100 },
-      local: { x, y: cam.position.y / SCALE, z },
+      lon: Math.round(((((g.lon + 180) % 360) + 360) % 360 - 180) * 1e6) / 1e6,
+      alt: Math.round(g.h * 10) / 10,
+      view: { az: Math.round((((Math.atan2(e, n) / DEG) + 360) % 360) * 100) / 100, el: Math.round((Math.asin(Math.max(-1, Math.min(1, u))) / DEG) * 100) / 100 },
+      local: { x: l.x, y: pm[1], z: l.z },
     }
   }
+  /** Drift's local x, z under the looked-at point of a call's camera. */
+  function targetXZ(ctx) {
+    const t = camOf(ctx)?.target
+    if (!t) return null
+    const l = fromSphere([t.x / SCALE, t.y / SCALE, t.z / SCALE])
+    return [l.x, l.z]
+  }
   function lotAt(x, z) {
+    const blk = stream.blockAt(x, z)
+    if (blk) stream.planOf(blk)
     const cx = Math.floor(x / C),
       cz = Math.floor(z / C)
     return graph.buildings.get('building:' + gen.wrapS(cx) + ',' + gen.wrapS(cz)) ?? null
@@ -799,8 +1075,8 @@ export async function titanCity(world, sun) {
       { name: 'find_places', readOnly: true, description: 'Search Drift City addresses and this world\'s views by name or id.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, scope: { type: 'string', enum: ['destinations', 'city', 'all'] } } } },
       {
         name: 'go_to',
-        description: 'Glide to a place (find_places) or to a point (lat, lon east; IAU_2015:60600) within the slice\'s 26 km square. Set instant for a direct jump.',
-        inputSchema: { type: 'object', properties: { place: { type: 'string' }, lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -360, maximum: 360 }, alt_m: { type: 'number', minimum: 1, maximum: 20000 }, instant: { type: 'boolean' } } },
+        description: 'Glide to a place (find_places) or to any point of Titan (lat, lon east; IAU_2015:60600) with the eye alt_m above it, from street level to orbit (10,000 km). Long glides rise over the body. Set instant for a direct jump.',
+        inputSchema: { type: 'object', properties: { place: { type: 'string' }, lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -360, maximum: 360 }, alt_m: { type: 'number', minimum: 1, maximum: 1e7 }, instant: { type: 'boolean' } } },
       },
       { name: 'features_at', readOnly: true, description: 'What is at a point (lat, lon east; IAU_2015:60600) or under the view: district, the lot and its building, who lives and works there, the ground and any liquid.', inputSchema: { type: 'object', properties: { lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -360, maximum: 360 } } } },
       {
@@ -809,20 +1085,42 @@ export async function titanCity(world, sun) {
         inputSchema: { type: 'object', properties: { time: { type: 'string', enum: ['day', 'dusk', 'night', 'snow'] }, sun_iau: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 }, look: { type: 'string', enum: ['day', 'dusk', 'night'] }, instant: { type: 'string' } } },
       },
     ],
-    call(name, args = {}) {
+    call(name, args = {}, ctx = {}) {
       if (name === 'get_view') {
-        const at = where()
+        const at = where(ctx)
         const nearest = at ? [...places].sort((a, b) => Math.hypot(a.x - at.local.x, a.z - at.local.z) - Math.hypot(b.x - at.local.x, b.z - at.local.z))[0] : null
-        return { world: 'titancity', at, local: at ? { ...at.local, anchor: 'Drift City centre (58 N, 42 E)' } : null, district: at ? districtAt(at.local.x, at.local.z) : null, nearest: nearest ? { id: nearest.id, name: nearest.name } : null, time: clock.look, clock: { value: clock.value, instant: clock.instant }, arriving: !!trip }
+        return {
+          world: 'titancity',
+          at,
+          local: at ? { ...at.local, anchor: 'Drift City centre (58 N, 42 E)' } : null,
+          district: at ? districtAt(at.local.x, at.local.z) : null,
+          nearest: nearest ? { id: nearest.id, name: nearest.name } : null,
+          time: clock.look,
+          clock: { value: clock.value, instant: clock.instant },
+          arriving: !!trip,
+          globe: at ? { altitude_m: at.alt, alt_max_m: ALT_MAX_M, body: 'titan' } : null,
+        }
       }
       if (name === 'describe_view') {
-        const at = where()
-        if (!at) return { text: 'No camera yet.' }
-        const player = globalThis.player
-        const t = player.controls.target
-        const tx = t.x / SCALE,
-          tz = t.z / SCALE
-        const lots = plan.lots
+        const at = where(ctx)
+        const txz = targetXZ(ctx)
+        if (!at || !txz) return { text: 'No camera yet.' }
+        const [tx, tz] = txz
+        if (Math.hypot(tx, tz) > 20000 || at.alt > 200000) {
+          return {
+            text: 'Titan from ' + Math.round(at.alt / 1000) + ' km, over ' + Math.abs(at.lat).toFixed(1) + (at.lat >= 0 ? ' N ' : ' S ') + Math.abs(at.lon).toFixed(1) + (at.lon >= 0 ? ' E' : ' W') + '; Drift City is ' + Math.round(Math.hypot(tx, tz) / 1000) + ' km from the looked-at point.',
+            look: clock.look,
+          }
+        }
+        // the lots of the blocks round the looked-at point
+        const S0 = BLOCK_LOTS * C
+        const near = []
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const blk = stream.blockAt(tx + dx * S0, tz + dz * S0)
+            if (blk) near.push(...stream.planOf(blk).lots)
+          }
+        const lots = near
           .map((l) => ({ l, d: Math.hypot(l.x - tx, l.z - tz) }))
           .filter((e) => e.d < 120 && e.l.h > 0)
           .sort((a, b) => a.d - b.d)
@@ -832,7 +1130,7 @@ export async function titanCity(world, sun) {
           const w = walkerAt(p, clockT)
           return w.walking && Math.hypot(w.x - tx, w.z - tz) < 150
         }).length
-        const sky = clock.look === 'night' ? 'at night' : clock.look === 'dusk' ? 'at dusk' : 'by day, Saturn low in the south-west'
+        const sky = { night: 'at night', dusk: 'at dusk', snow: 'in falling methane snow' }[clock.look] ?? 'by day, Saturn low in the south-west'
         return {
           text: 'Drift City, ' + districtAt(tx, tz) + ', ' + sky + '; ' + walking + ' people walking within 150 m; tubes overhead at 11 m.',
           district: districtAt(tx, tz),
@@ -845,29 +1143,41 @@ export async function titanCity(world, sun) {
         const q = String(args.query ?? '').toLowerCase()
         const all = [
           ...viewpoints.map((v) => ({ id: v.id, name: v.label, kind: 'view' })),
-          ...places.map((p) => ({ id: p.id, name: p.name, kind: inDistrict(p) ? 'city (in this slice)' : 'city (outside the slice: buildings as skyline only)' })),
+          ...places.map((p) => ({ id: p.id, name: p.name, kind: inCity(p) ? 'city' : 'outside the city' })),
         ]
         return { places: q ? all.filter((p) => p.id.includes(q) || p.name.toLowerCase().includes(q)) : all }
       }
       if (name === 'go_to') {
         const seconds = args.instant ? 0 : 4
+        const camera = ctx.camera && ctx.camera.id !== 'person' ? ctx.camera : null
         if (args.place != null) {
           const v = findPlace(args.place)
           if (!v) throw new Error('Unknown place ' + args.place + '; use find_places.')
           const view = v.camera ? v : fromPlace(v)
-          glideTo(view.camera, view.target, seconds)
-          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds }
+          glideTo(view.camera, view.target, seconds, camera)
+          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera }
         }
         if (args.lat != null && args.lon != null) {
-          const xz = fromTitan(gen, args.lon, args.lat)
-          if (!xz || Math.max(Math.abs(xz[0]), Math.abs(xz[1])) > 12500)
-            throw new Error('That point is outside this slice (a 26 km square round Drift City). The planet-wide flight is still in #expedition.')
+          // Any point of Titan: inside the landscape's 26 km square the ground is Drift's; elsewhere the sphere.
           const alt = args.alt_m ?? 120
-          const g = ground(xz[0], xz[1])
-          const eye = [xz[0], g + alt, xz[1] + alt * 0.8]
-          const target = [xz[0], g, xz[1]]
-          glideTo(eye.map((v) => v * SCALE), target.map((v) => v * SCALE), seconds)
-          return { going_to: { lat: args.lat, lon: args.lon, crs: TITAN_CRS }, local: { x: xz[0], z: xz[1] }, ground_m: Math.round(g * 10) / 10, instant: !seconds }
+          if (!(alt > 0) || alt > ALT_MAX_M) throw new Error('alt_m goes from 1 m to ' + ALT_MAX_M + ' m (10,000 km: the whole of Titan in view).')
+          const xz = fromTitan(gen, args.lon, args.lat)
+          const inLand = !!xz && Math.max(Math.abs(xz[0]), Math.abs(xz[1])) <= 12500
+          const h = inLand ? heightAt(xz[0], xz[1]) : 0
+          const T = globe.point(args.lon, args.lat, h)
+          const t = globe.tangentAt(args.lon, args.lat)
+          // from the south, pitched down 39 degrees near the ground and 80 degrees from space
+          const back = alt * (alt > 20000 ? 0.18 : 0.8)
+          const eye = [0, 1, 2].map((i) => T[i] + t.up[i] * alt - t.north[i] * back)
+          glideTo(eye.map((v) => v * SCALE), T.map((v) => v * SCALE), seconds ? (alt > 20000 || !inLand ? 9 : 4) : 0, camera)
+          return {
+            going_to: { lat: args.lat, lon: args.lon, crs: TITAN_CRS },
+            local: xz ? { x: xz[0], z: xz[1] } : null,
+            ground_m: Math.round(h * 10) / 10,
+            alt_m: alt,
+            landscape: inLand ? 'Drift City landscape' : 'outside the landscape square: the sphere of Titan, coloured from Drift\'s regions',
+            instant: !seconds || !!camera,
+          }
         }
         throw new Error('Give a place or lat and lon.')
       }
@@ -878,10 +1188,9 @@ export async function titanCity(world, sun) {
           if (!xz) throw new Error('That point is on the far side of Titan from Drift City.')
           ;[x, z] = xz
         } else {
-          const t = globalThis.player?.controls.target
-          if (!t) throw new Error('No view yet.')
-          x = t.x / SCALE
-          z = t.z / SCALE
+          const txz = targetXZ(ctx)
+          if (!txz) throw new Error('No view yet.')
+          ;[x, z] = txz
         }
         const tr = gen.terrainAt(x, z)
         const b = lotAt(x, z)
@@ -919,39 +1228,68 @@ export async function titanCity(world, sun) {
           applySky({ sun: s, saturn, look: args.look ?? lookFor(el) })
           return { look: clock.look, sun: { azimuth_deg: Math.round(az * 100) / 100, elevation_deg: Math.round(el * 100) / 100 }, instant: clock.instant }
         }
-        const look = args.time === 'snow' ? 'day' : args.time
-        if (!LOOKS[look]) throw new Error('Use day, dusk or night.')
-        const el = look === 'day' ? 30 : look === 'dusk' ? 1 : -20
+        const look = args.time
+        if (!LOOKS[look]) throw new Error('Use day, dusk, night or snow.')
+        const el = look === 'day' ? 30 : look === 'snow' ? 18 : look === 'dusk' ? 1 : -20
         applySky({ sun: azElToLocal(120, el), saturn: skyAt(gen, DEFAULT_INSTANT).saturn, look })
         clock.instant = null
         clock.value = look
-        return { look, note: args.time === 'snow' ? 'Methane snow is not in this slice yet; day light.' : undefined }
+        return { look }
       }
       throw new Error('Unknown tool ' + name)
     },
   }
   world.titanCity = {
     gen,
-    plan,
+    globe,
+    stream,
+    batch: cityBatch,
     terrain,
-    people,
     graph,
     api,
     clock,
     setInstant,
     where,
+    /** The residents of the blocks drawn in detail now. */
+    get people() {
+      return people
+    },
+    /**
+     * Walkers near the person's view as characters for the tools (list_characters, a camera's follows):
+     * { id, name, kind, at (world units, head height), home, work }, the 12 nearest walking.
+     */
+    characters() {
+      const t = targetXZ()
+      if (!t) return []
+      return people
+        .map((p) => ({ p, w: walkerAt(p, clockT) }))
+        .filter((e) => e.w.walking)
+        .map((e) => ({ ...e, d: Math.hypot(e.w.x - t[0], e.w.z - t[1]) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 12)
+        .map(({ p, w }) => ({ id: p.id, name: 'walker ' + p.id.slice(7), kind: 'walker', mode: 'walking', state: w.at, intents: [], cues: [], home: p.home, work: p.work, at: walkerHead(p) }))
+    },
+    /** A walker's head (world units) by id, for a camera that follows it; null when it is indoors or not streamed. */
+    locate: (id) => {
+      const p = people.find((q) => q.id === id)
+      return p && walkerAt(p, clockT).walking ? walkerHead(p) : null
+    },
     stats: () => ({
-      plan: plan.stats,
+      blocks: { ...stream.stats },
       plan_ms: Math.round(planMs),
+      batch: cityBatch ? cityBatch.stats : null,
       terrain: { ...terrain.stats },
       walking: walkers?.count ?? 0,
       pods: pods.length,
-      signs: signs ? signs.geometry.attributes.position.count / 6 : 0,
+      snow: snow.mesh.visible,
+      eye: eyeAt ? { x: Math.round(eyeAt.x), z: Math.round(eyeAt.z), alt_m: Math.round(eyeAt.alt) } : null,
     }),
   }
   world.cleanup(() => {
     for (const g of Object.values(S)) g.dispose()
     for (const g of Object.values(forms)) g.dispose()
+    snow.mesh.geometry.dispose()
+    planet?.geometry.dispose()
   })
   world.cleanup(
     creditLine(

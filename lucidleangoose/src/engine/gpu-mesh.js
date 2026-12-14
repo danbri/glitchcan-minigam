@@ -321,6 +321,21 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
       }else{
         rgb=mix(rgb,haze,mist);
       }
+    }else if(draw.origin.w>0.){
+      // Height haze (preset.haze; Drift's fogParts): extinction origin.w * exp(-key.w * height),
+      // integrated along the ray in closed form, clear for the first down.w, compressed far out.
+      let d=max(length(i.wp-draw.eyeTime.xyz),1e-4);
+      let c=draw.down.w;
+      let tt=max(d-c,0.)/(1.+max(d-57.*c,0.)/(257.*c));
+      let b=draw.key.w;
+      let h0=max(heightOf(draw.eyeTime.xyz),0.);
+      let dh=(heightOf(i.wp)-h0)*tt/d;
+      let e0=exp(-b*h0);
+      var od=e0*tt;
+      if(abs(b*dh)>1e-4){od=(e0-exp(-b*(h0+dh)))*tt/(b*dh);}
+      let amt=clamp(1.-exp(-draw.origin.w*od),0.,1.);
+      let fc=mix(draw.fogFar.rgb,draw.fogFar.rgb*.6+draw.key.rgb*.22,pow(max(dot(-v,sun),0.),8.));
+      rgb=mix(rgb,outputRGB(fc),amt);
     }else{
       rgb=mix(rgb,outputRGB(draw.fogFar.rgb),smoothstep(draw.sunNear.w,draw.fogFar.w,1./i.pos.w));
     }
@@ -859,6 +874,10 @@ export function createMeshGPU(device, format, depthFormat) {
     up.toArray(values, 64)
     values[67] = preset.moonrise ? 2 : preset.river ? 1 : 0
     down.toArray(values, 68)
+    // Height haze (a world's preset.haze, world units): density, falloff with height, clear distance.
+    values[83] = preset.haze?.density ?? 0
+    values[63] = preset.haze?.falloff ?? 0
+    values[71] = preset.haze?.clear ?? 0
     let last
     for (const { mesh, m, g, first, count } of queue) {
       const rec = geometry(g)

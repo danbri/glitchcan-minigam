@@ -13,7 +13,12 @@ gives the measurements, and gives the plan to retire `src/expedition` and the en
   and https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=roof_1
 - Options: `?place=<Drift place id or view id>` (`market_1`, `street_1`, `roof_1`, `conway_corner`, `aerial`, `edge`,
   and every id of `src/worlds/titan-places.json`), `?time=<ISO 8601>` (titan-utc), `?tubes=0`, `?people=0`,
-  `?signs=0`, `?far=0`, `?lite` (60 walkers in place of 160).
+  `?signs=0`, `?far=0`, `?lite` (2 walkers a block in place of 5, fewer snowflakes). Since the second slice
+  (section 7): `?detail=<m>` (full-detail radius, default 450 m), `?batch=0` (no merged draws, for comparison),
+  `?haze=0`, `?snow=1`, `?orbit=0` (no planet sphere).
+- Second slice (section 7): the whole city streamed by block on the globe frame of Titan, height haze and methane
+  snow, street to orbit: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=aerial and
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?snow=1
 
 ## 1. Inventory: the best of Drift, where it lives, how it maps to the engine
 
@@ -30,10 +35,10 @@ gives the measurements, and gives the plan to retire `src/expedition` and the en
 | The night market and the tea stall | `scene.wgsl` `propSDF` case 1 (about line 1216), market plazas (`fl & 16`) | Tea stall SDF ported to JS, baked, instanced in rows of six; lantern strings as emissive instances | slice |
 | The Org's signage: blade signs, shop bands, screens, emigration and sign-off posters, the U1-atom and hexagon emblems | `scene.wgsl` 4066-4130 (`posterLine`, `posterPick`, `posterLook`), word list in `tables.js` | One canvas atlas (16 neon words, 6 posters after `posterLook`), one merged quad mesh (797 quads), unlit material | part (static; Drift's posters change and flicker) |
 | The planet's landscapes: Titan's regions (Kraken Mare, Ligeia Mare, Xanadu, Shangri-La, Selk and others), terrain, lakes, dunes | `world.js` (`terrainAt`, `terrSurfAt`, `biomeW`, `geoField`), `titan.js` (`FEATURES`) | Terrain pyramid with a procedural height source: `src/worlds/titan-terrain.js` (planar quadtree, 32 x 26 m leaves, screen-space error 4 px, governor pool `titan-terrain`), sampling Drift's `terrainAt` | part (26 km square round the city; no lake surface, no wild forest yet) |
-| Haze and light at Titan's distance: amber day, dusk, Saturnshine night, methane snow | `main.js` looks (Amber day sun, fog), `post.wgsl`, height-exponential fog (`fogParts`) | Engine sky (`gpu-ocean.js` bake from the preset: top, middle, horizon, halo, Saturn as the planet disc), linear fog whose range grows with height above ground (`world.stream.update`), lights from titan-utc | part (no height-exponential haze pass, no snow) |
+| Haze and light at Titan's distance: amber day, dusk, Saturnshine night, methane snow | `main.js` looks (Amber day sun, fog), `post.wgsl`, height-exponential fog (`fogParts`) | Engine sky (`gpu-ocean.js` bake from the preset: top, middle, horizon, halo, Saturn as the planet disc), height haze in the mesh pass (`preset.haze`, `gpu-mesh.js`: Drift's `fogParts` constants), the snow look with flakes (`createSnow`), lights from titan-utc | slice (no bloom; the sky itself is not hazed; section 7) |
 | Saturn in the sky, the Sun from Titan's real orbit | `titan.js`, `space.wgsl` | `titan-time.js` (`titanSkyAt`) for the Sun and Saturn; Saturn as the preset planet (angular radius 0.049 rad) | slice |
-| The street-to-planet flight, the space view, the moons, destinations (Ontario Lacus, Selk, Shangri-La, Sotra) | `main.js` (NAV), `space.wgsl`, `geo_*.json`, `titan.js` | Globe frame and floating origin (other agent's `geo-frame.js` body support), terrain pyramid at planet scale, cameras registry for the flight | later |
-| Walkers with a home and a workplace | `world.js` (walker placement), `pick.js` (`personPlaces`), `scene.wgsl` walker figures | Fictional residents (`src/worlds/titan-people.js`): a home lot and a work lot each, a route on the pavements, a timetable; a baked SDF figure, instanced, moved each frame; home/work in a city graph (`cityGraph`) the tools read | part (no gait; agent-control characters later) |
+| The street-to-planet flight, the space view, the moons, destinations (Ontario Lacus, Selk, Shangri-La, Sotra) | `main.js` (NAV), `space.wgsl`, `geo_*.json`, `titan.js` | Globe frame of Titan (`geo-frame.js` with `BODIES.titan`), vertical floating origin, `globe-camera.js`, `go_to {lat, lon, alt_m}` up to 10,000 km on `globePath`, a planet sphere coloured from Drift's geography | part (section 7: no destinations' terrain, no rings or moons, no hazy limb) |
+| Walkers with a home and a workplace | `world.js` (walker placement), `pick.js` (`personPlaces`), `scene.wgsl` walker figures | Fictional residents (`src/worlds/titan-people.js`): a home lot and a work lot each, a route on the pavements, a timetable; a baked SDF figure, instanced, moved each frame; home/work in a city graph (`cityGraph`) the tools read; 5 a block in every block drawn in detail; listed by `list_characters` and followed by registry cameras (section 7) | part (no gait; agent-control characters later) |
 | Story hooks: 50 room-scale places, the Ink story, rooms (venues), talking heads, music in the venues, the ship's guided flight | `tales.js`, `rooms.wgsl` and `rooms/*.wgsl`, `heads.js`, `venue.js`, `guide.js`, `places.json` | Places: `titan-places.json` (54 addresses) as `?place=` and `go_to {place}`; story through the foafos story runner (`# WORLD:`), rooms as baked SDF interiors, heads as splats | part (places and pins only) |
 | Conway's Life in the tower windows | `life.js` | A small storage texture read by the facade kind | later |
 | Sound: positional, sound speed 198 m/s, venue music | `audio.js`, `venue.js` | Engine audio (not yet a system) | later |
@@ -130,9 +135,8 @@ pieces by block, and baked impostors for the far skyline.
 
 No file is deleted without the owner's agreement. `drift-city/` stays as the reference.
 
-What stays only in `src/expedition` after this slice: the rest of the city at full detail (outside the 600 m
-district only skyline boxes); Drift's facades (Life boards, per-type windows); height haze, bloom and snow; the
-street-to-planet flight, the space view, Saturn's rings and the moons; the destinations (Ontario Lacus, Selk,
+What stays only in `src/expedition` after the second slice (section 7): Drift's facades (Life boards, per-type
+windows); bloom and the night smog; the space view, Saturn's rings and the moons; the destinations (Ontario Lacus, Selk,
 Shangri-La, Sotra and their terrain files); the wild forest, lakes and their liquid surface; walker gait and
 crowds; the 50 story places' rooms, the Ink story's world tags, talking heads, venue music, the guided flight, the
 city map, sound, assist and feel panels; the `titan_*` tool set (`installTitanTools` in `main.js`).
@@ -141,22 +145,27 @@ What stays only in the engine's second generator (`src/engine/drift-cells.js`, `
 `src/worlds/drift.js`, the `#drift` world "Drift Harbour"): the harbour arm and its water, the editable lot heights
 (stored in localStorage), the analytic SDF lots drawn by `gpu-drift.js`, and its traffic (`drift-traffic.js`).
 
-Order to move them (each step a commit with a capture beside `#expedition` and a bench run):
+Order to move them (each step a commit with a capture beside `#expedition` and a bench run). Updated after the
+second slice (section 7):
 
-1. The whole city at district detail, streamed by block through the governor (the plan is per lot already; make it
-   per 8 x 8 block with release), and merged skyline batches (`mesh-batch.js` when it lands). Then `#titancity` can
-   stand anywhere in the city.
-2. Haze and snow: a height-exponential haze compositing pass (Drift's `fogParts` constants) and a snow particle
-   layer; bloom from the engine's compositing. Match Drift's four looks.
+1. Done (section 7): the whole city streamed by block under the governor, merged batches. Next in this step: fewer
+   vertices for the Quest (tube pieces merged per street line, park trees at the `nature-forms` levels 2 and 3 by
+   distance, far boxes beyond the haze dropped), and the batch rebuild spread over frames.
+2. Done in part (section 7): height haze in the mesh pass and the snow look. Still to do: bloom from the engine's
+   compositing, Drift's neon smog at night (the second term of `fogParts`), the haze on the sky itself, the four looks
+   matched side by side with `#expedition`.
 3. Facades: Drift's per-type window patterns as facade kinds, Life boards from `life.js` as a small texture.
 4. The harbour: move `#drift`'s harbour arm and editable heights onto the same plan (lots as data, edits in the
    world's graph), water from the engine water pass. Then `drift-cells.js`, `drift-fields.js`, `gpu-drift.js` and
    `worlds/drift.js` have no unique feature left (ask the owner before removing them).
-5. Planet scale: the terrain pyramid on the globe frame with a Titan body (once `terrain.js` and `geo-frame.js` take a
-   body), lakes as a liquid surface, the destinations' terrain files as height sources; then the street-to-planet
-   flight with the cameras registry, and the space view (Saturn, rings, moons) as sky content.
+5. Planet scale, done in part (section 7): the globe frame of Titan, the vertical floating origin, the globe camera,
+   the street-to-orbit flight on `globePath` and a planet sphere. Still to do: the landscape on the geodetic pyramid
+   of `terrain.js` with a Titan body (so the landscape covers the planet, not a 26 km square), lakes as a liquid
+   surface, the destinations' terrain files as height sources, the space view (Saturn, rings, moons) as sky content,
+   and a Titan rule for the sky's thick haze at altitude.
 6. People: walkers as agent-control characters with a gait (the engine's gait work), crowds by district, their
-   home/work graph kept fictional and local.
+   home/work graph kept fictional and local. Done in part: walkers are characters for the tools and registry
+   cameras can follow them.
 7. Story: the 50 places as place layers, the Ink story through the foafos story runner with `# WORLD:` tags, rooms as
    baked SDF interiors, talking heads as splats, venue music and sound as engine systems, the guided flight as a
    camera path.
@@ -168,7 +177,8 @@ Order to move them (each step a commit with a capture beside `#expedition` and a
 - No real GPU: every capture and number is from SwiftShader. Frame rate, GPU time on a Quest 3 or a phone: unknown.
 - Other agents' work: the measurements were made with their work in progress in the tree. After the globe frame
   (2fd407e0) and the cameras registry (27d6408a) were committed, the rooftop capture was made again and is the same;
-  the bench was not run again. `#titancity` does not yet use the globe frame's body support or the cameras registry.
+  the bench was not run again. (Since section 7 `#titancity` uses the globe frame's body support and the cameras
+  registry; see 7.4 for what that slice did not verify.)
 - The WebGL fallback path (the GLSL copy of the facade in `titan-city.js`) was not rendered.
 - WebMCP tools were called through `world.titanCity.api` and once through `lucidGoose.tools.call('get_view')` in a
   browser; the other tools through `webmcp-world.js` (for example `go_to` with `lon`, `lat` in the Titan branch,
@@ -176,9 +186,148 @@ Order to move them (each step a commit with a capture beside `#expedition` and a
 - Walker figures and pods were checked as counts and positions, not looked at closely in captures.
 - XR and the headset were not tried.
 
+## 7. Second slice: the globe frame, the whole city by block, haze and snow, street to orbit (2026-12-14)
+
+Steps 1, 2 and part of 5 of the retirement plan (section 5). Same route, `#titancity`. Live after the next rebuild of
+`app/` (not rebuilt by this work):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=aerial
+
+### 7.1 What changed
+
+- **Globe frame, no private curvature drop.** `titan-terrain.js` `titanGlobe(scale)` is `globeFrame(enuFrame(42 E,
+  58 N, 0, BODIES.titan))` (geo-frame.js, IAU_2015:60600 sphere, 2,575 km). Drift's local (x, z) is the gnomonic map
+  of that frame's tangent plane, so `onSphere(x, z, h)` (the point on the ray from the body's centre through
+  (x, 0, z), at h above the sphere) is the frame point exactly: it equals `globe.point(toTitan(x, z), h)` to under
+  1 mm out to 540 km (`tests/titan-stream.test.js`). Every terrain vertex, block, walker, pod, pin and view is placed
+  with it; a block or walker stands on the sphere's normal (`tiltAt`). `fromSphere` is the inverse.
+  `world.globe` is that globe and `world.originOptions.vertical` is true: the floating origin moves in 3D and the mesh
+  pass takes heights from the body uniform (`bodyUniform`, `heightOf`). `curvatureDrop` (the parabola) stays only as
+  an estimate for tests.
+- **Cameras.** The person's camera gets `globe-camera.js` each frame (up = the sphere's normal under the target,
+  near and far planes from the altitude above 4 km, the tilt limit from altitudes). The city's tools take the call's
+  camera from the registry (`webmcp-world.js` passes `{ camera }` to `world.titanCity.api.call`): an agent's look
+  camera gets its own `get_view`, `describe_view`, `features_at` and `go_to` (a jump; the person's view does not
+  move). `list_cameras`, `create_camera` and `camera` on tools now work in `#titancity`; `#expedition` keeps the one
+  camera and the old note. Walkers are characters for the tools: `list_characters` gives the 12 nearest walking
+  (id, home, workplace, position) and a camera with `follows: "person:<block>:<k>"` keeps one in view
+  (`world.titanCity.locate`).
+- **The whole city, streamed by block** (`titan-city-plan.js` `planBlock`, `farOfBlock`, `cityBlocks`;
+  `titan-city-stream.js`). The city is 339 blocks of 8 x 8 lots (208 m, Drift's big block, so each landmark is in one
+  block); 310 have far boxes (16,108 boxes, one per lot, Drift's `farInfo`, planned in 90 ms). Blocks within 450 m of
+  the eye (from the block's edge, with the eye's height above 120 m counted; divided by the governor's SSE factor:
+  225 m on the quest tier) are drawn at full detail: the buildings, tea stalls, lights, park trees, the tube pieces
+  of their own street lines and junctions, signs, 5 walkers and 2 pods a tube line. A block leaves detail 90 m
+  further out (hysteresis). Three detail blocks are made a frame (about 3 ms each in Node); a jump makes the 64
+  nearest at once. Detail items report to the governor pool `titan-city` (bytes, and vertices = template vertices x
+  instances); the pool refuses a block when there is no room (it then stays far), offers hidden ones as idle items,
+  and frees those hidden for 600 updates. `planDistrict` (the first slice) is kept and is now built from the same
+  per-lot code (`planLot`, `planGiant`); its numbers did not change (1,670 lots, 2,198 parts, 3,872 tubes).
+- **Merged draws** (`mesh-batch.js`, grid Infinity, as `#moglob`): one batcher for the far boxes, one for the detail
+  blocks, so a block coming into detail does not copy the whole skyline. Every block is an item; the batchers merge
+  by shape and material, so the whole city is about 15 draws (14 detail meshes + 1 skyline) whatever the number of
+  blocks, and the renderer culls the merged instances one by one (`cullInstances`). The terrain patches are merged
+  the same way (1 draw in place of 52 to 55).
+- **Height haze** (`gpu-mesh.js`, 15 lines, no new pass): a world sets `preset.haze = { density, falloff, clear }`
+  (world units) and the mesh pass replaces its linear fog with Drift's `fogParts`: extinction
+  `density x exp(-falloff x height)` integrated along the ray in closed form (heights from the body uniform, so it
+  is right on the globe), clear for the first `clear`, compressed beyond 57 x clear, coloured towards the key light
+  near the sun. Constants from Drift: falloff 0.012 per metre (83 m scale height), clear 35 m, density per look
+  (`HAZE`: day 0.0019, dusk 0.003, night 0.0034, snow 0.0042 per metre). Worlds without `preset.haze` are as before
+  (the uniform slots were unused: `origin.w`, `key.w`, `down.w`). A compositing pass would also haze the sky; the
+  engine sky is already the haze colour at the horizon, so the in-pass version was chosen (no extra full-screen pass).
+- **Methane snow** (`createSnow`): Drift's fourth look (`LOOKS.snow`, `set_time {time: "snow"}`, or `?snow=1`):
+  2,400 flakes (900 with `?lite`) in a 70 x 36 x 70 m box round the eye, each flake fixed in the air with its own fall
+  speed (0.6 to 1.1 m/s) and drift, one instanced draw written only while it is shown.
+- **Street to orbit** (`go_to {lat, lon, alt_m}` up to 10,000 km, `ALT_MAX_M`): any point of Titan. In the 26 km
+  landscape square the ground is Drift's; elsewhere `titanPlanet`, a 160 x 80 sphere 40 m under the IAU sphere with
+  vertex colours from Drift's own large-scale geography (`geoField`, `biomeW`: seas, dune belts, uplands), drawn from
+  1.5 km above the ground. Glides longer than 20 km follow `globePath` (webmcp-world.js: the great circle, the range
+  in log space with a hop). `describe_view` from high up names the point under the view and its distance from the
+  city. The titan-utc sky (Sun from Titan's orbit, Saturn as the planet disc) is unchanged; the sky pass turns to
+  black space from 20 to 150 km as on Earth (another agent's file, not changed here).
+
+![The whole city from the city edge view: far boxes, haze thinning with height](img/titancity-whole-city-20261214.jpg)
+![The night market in the snow look](img/titancity-snow-20261214.jpg)
+![Titan from 4,000 km over 40 N 60 E: the planet sphere, Drift's seas in the north](img/titancity-globe-orbit-20261214.jpg)
+
+### 7.2 Measurements
+
+Software renderer: relative numbers only, never a speed claim for a device. Bench harness (`scripts/bench.mjs`),
+960 x 600 at Rendering 0.5, Chromium headless shell 1243 on SwiftShader; 3 to 27 frames a run, so medians move by
+tens of per cent between runs of the same build. Files: `bench/2026-12-14-d6fe5b8f-before.*` (origin/master at
+d6fe5b8f, clean tree), `-after.*` (this work, one batcher), `-extra.*` (this work, two batchers, `gputime=split`, with
+`?haze=0`, `?snow=1`, `?batch=0` as one-off scenarios that are not in the catalogue).
+
+| Scenario `titancity` (market, Ferry Street, rooftop, aerial) | Draws (median) | Vertices drawn (median) | GPU scene pass (median) | CPU work (median / p95) |
+| --- | --- | --- | --- | --- |
+| Before (first slice: one 600 m district + 14,493 skyline boxes, 52 to 55 terrain draws) | 40 | 2,833,269 | 4,866 ms | 9.0 / 104 ms |
+| Before, `gputime=split` | 40 | 2,834,421 | 7,540 ms (before fields) | 45 / 58 ms |
+| After, whole city by block, merged (one batcher) | 17 | 1,806,435 | 4,387 ms | 13 / 330 ms |
+| After, `gputime=split` (one batcher) | 17 | 1,806,435 | 4,218 ms (before fields) | 20 / 226 ms |
+| After, two batchers, `gputime=split` | 18 | 1,806,435 | 2,855 ms | 15 / 131 ms |
+| Same, `?haze=0` | 18 | 1,806,435 | 2,889 ms | 7 / 197 ms |
+| Same, `?snow=1` | 19 | 1,864,035 | 2,485 ms | 23 / 181 ms |
+| Same, `?batch=0` (every block its own draws) | 246 | 1,342,119 | 4,071 ms | 58 / 76 ms |
+
+New scenario `titancity-wide` (in the catalogue): the market, the harbour arm 4 km away, the city from 3 km, Titan
+from 800 km. Draws median 4, p95 10 to 17, max 17; vertices median 663,603; GPU scene pass median 1,256 ms (526 ms
+before fields with `gputime=split`).
+
+Reading:
+
+- Draws: 40 to 17 or 18 for the same path, now with the whole city in it, and 4 from 3 km up and from orbit. The
+  Quest target (100 to 120) leaves room. Without merging the same city is 246 draws.
+- Vertices drawn: 2.83 M to 1.81 M (per-instance culling of the merged batches; the first slice drew every skyline
+  box). Still too many for a Quest (Meta's guide: about 400 k triangles a frame, `quest-webxr` skill): the largest
+  are the tube pieces (about 285 a block, 26 vertices each), the far boxes and the park trees (426 vertices each).
+- Height haze: no difference within the noise (2,855 ms with it, 2,889 ms without): the formula runs per fragment in
+  the existing pass (two exponentials and two `heightOf` calls).
+- Snow: +1 draw, +57,600 vertices; GPU time within the noise.
+- CPU: the median is a little higher (the per-instance culling of about 30,000 merged instances when the camera
+  moves); the p95 is the jumps of the scenario (`go_to` with `animate: false`): planning and building the blocks of
+  the new place and rebuilding the merged detail batch (42 to 84 ms in the browser; 7 ms in Node for a walk of one
+  block). Two batchers cut the p95 from 226 to 131 ms with `gputime=split`.
+- Governor: pool `titan-city` about 0.8 to 0.9 M of the desktop tier's 1.5 M vertices at the market; on the quest
+  tier (SSE factor 2) the detail radius halves and the pool refuses blocks over the 400 k cap
+  (`tests/titan-stream.test.js`; not measured in a browser).
+
+### 7.3 Tests
+
+`tests/titan-stream.test.js` (new, 4 tests): `onSphere` against `globeFrame` and `tiltAt` against the body's normal;
+a block plan against the district plan (same lots), each street piece and junction in one block only, 339 blocks;
+the stream (detail near the eye, none from 2 km up, the quest tier's smaller radius and refusals); the world in Node
+(the globe and vertical origin, the merged city in at most 24 meshes, at most 40 draws in the scene, detail following
+the camera 3.7 km away). `tests/titan-city.test.js`: `go_to` to 0 N 0 E at 400 km (the eye's position and the globe
+camera's far plane past the horizon), the refusal over 10,000 km, the snow look and the haze preset, a look camera
+moved by `go_to` while the person's view stays. `tests/titan-gen.test.js` (the generator against
+`drift-city/src/world.js`) is unchanged and passes. Whole suite (Node 22): 677 tests, 669 pass, 8 skipped, 0 fail
+(origin/master before this work: 673, 665 pass).
+
+### 7.4 Not verified
+
+- No real GPU: all from SwiftShader; nothing about a Quest 3 or a phone. The app's adaptive quality switched to Lite
+  during the orbit captures.
+- The haze was checked by eye in captures (the far city fades with distance, less from higher up) and by its cost;
+  its colours were not matched to `#expedition` look by look.
+- The planet sphere's colours are a guess from Drift's geography fields (no lakes' liquid surface, no Selk,
+  Shangri-La or Sotra terrain), and the step from the landscape square down to the sphere (40 m plus up to 500 m of
+  chord sag at 100 km chords) was not looked at from low altitude near the square's edge.
+- The glide along `globePath` was run in Node only; captures used instant jumps. The sky at orbit (black space above
+  150 km) is the Earth rule of the sky pass, not Titan's thick haze.
+- Look cameras, `list_characters` and follow cameras were tested in Node against the city's api; `list_cameras`,
+  `create_camera` and a follow camera were not called end to end in a browser.
+- Walkers in blocks that leave detail disappear at once (no fade); a block's 5 walkers keep to their block.
+- The WebGL fallback (the GLSL facade) and XR were not tried. The batch rebuild after a jump is a visible hitch.
+
 ## Files
 
-New: `src/engine/titan-gen.js`, `src/worlds/titan-city.js`, `titan-city-plan.js`, `titan-terrain.js`,
+Second slice (section 7): new `src/worlds/titan-city-stream.js`, `tests/titan-stream.test.js`,
+`docs/img/titancity-{whole-city,snow,globe-orbit}-20261214.jpg`, `bench/2026-12-14-d6fe5b8f-{before,after,extra}.*`;
+changed `titan-city.js`, `titan-city-plan.js`, `titan-terrain.js`, `titan-people.js` (a seed and id option),
+`src/engine/gpu-mesh.js` (height haze), `src/engine/webmcp-world.js` (cameras and walkers in `#titancity`),
+`src/bench/scenarios.json` (`titancity-wide`), `tests/titan-city.test.js`.
+
+First slice. New: `src/engine/titan-gen.js`, `src/worlds/titan-city.js`, `titan-city-plan.js`, `titan-terrain.js`,
 `titan-forms.js`, `titan-people.js`, `titan-places.json` (a copy of `src/expedition/places.json`),
 `public/views/titancity.webp`, `tests/titan-gen.test.js`, `tests/titan-city.test.js`, `docs/img/titancity-*`,
 `bench/2026-12-14-0cc18098-titancity.*`. Small hooks: `src/worlds/index.js` (the preset), `src/main.js` (feature

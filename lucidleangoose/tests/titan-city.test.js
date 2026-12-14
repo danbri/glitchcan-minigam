@@ -7,7 +7,7 @@ import { Fog, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { createDriftGen } from '../src/engine/titan-gen.js'
 import { titanSkyAt } from '../src/engine/titan-time.js'
 import { planDistrict, tubeOff, TUBE_Y } from '../src/worlds/titan-city-plan.js'
-import { createTitanTerrain, curvatureDrop, TITAN_R } from '../src/worlds/titan-terrain.js'
+import { createTitanTerrain, curvatureDrop, fromSphere, onSphere, TITAN_R, titanGlobe } from '../src/worlds/titan-terrain.js'
 import { residents, walkerAt, route } from '../src/worlds/titan-people.js'
 import { bakeTitanForm, TITAN_FORMS } from '../src/worlds/titan-forms.js'
 import {
@@ -180,14 +180,41 @@ test('the world builds without a GPU, and its tools speak IAU_2015:60600 and tit
     const g = toTitan(gen, 500, -500)
     const r = api.call('go_to', { lat: g.lat, lon: g.lon, alt_m: 200, instant: true })
     assert.ok(Math.abs(r.local.x - 500) < 0.01 && Math.abs(r.local.z + 500) < 0.01)
-    assert.throws(() => api.call('go_to', { lat: 0, lon: 0 }), /outside this slice/)
+    // street to orbit: any point of Titan, the eye up to 10,000 km, on the globe frame (IAU_2015:60600)
+    const o = api.call('go_to', { lat: 0, lon: 0, alt_m: 400000, instant: true })
+    assert.equal(o.ground_m, 0)
+    const up = api.call('get_view')
+    // the eye is 72 km south of the target (pitched down 80 degrees): 1.4 degrees of latitude
+    assert.ok(Math.abs(up.at.lat + 1.39) < 0.1 && Math.abs(up.at.lon) < 0.01, JSON.stringify(up.at))
+    assert.ok(Math.abs(up.at.alt - 400000) < 2000, String(up.at.alt))
+    world.stream.update(camera, controls, 0.016)
+    // the horizon of Titan from 400 km: 1,490 km
+    assert.ok(camera.far / SCALE > 1.49e6, 'the globe camera reaches the horizon: far ' + camera.far)
+    assert.equal(world.titanCity.stats().blocks.detailed, 0)
+    assert.throws(() => api.call('go_to', { lat: 0, lon: 0, alt_m: 2e7 }), /alt_m/)
+    api.call('go_to', { place: 'roof_1', instant: true })
+    world.stream.update(camera, controls, 0.016)
     // set_time: a look, and a sun direction from titan-utc
     assert.equal(api.call('set_time', { time: 'night' }).look, 'night')
     assert.equal(world.preset.stars, 0.8)
     const sky = titanSkyAt(Date.parse(DEFAULT_INSTANT), 42, 58)
     const t = api.call('set_time', { sun_iau: sky.sun, look: 'day', instant: DEFAULT_INSTANT })
     assert.ok(Math.abs(t.sun.elevation_deg - sky.sun_elevation_deg) < 0.2, JSON.stringify(t))
-    assert.ok(world.titanCity.stats().walking > 0)
+    for (const f of world.systems) f(2, 1)
+    assert.ok(world.titanCity.stats().walking > 0, JSON.stringify(world.titanCity.stats()))
+    // methane snow: a look with flakes
+    assert.equal(api.call('set_time', { time: 'snow' }).look, 'snow')
+    world.stream.update(camera, controls, 0.016)
+    assert.ok(world.titanCity.stats().snow)
+    assert.ok(world.preset.haze.density > 0 && world.preset.haze.falloff > 0)
+    // a look camera of the registry: go_to moves it and leaves the person's view where it is
+    const look = new PerspectiveCamera(50, 1.5, 0.05, 8000)
+    const entry = { id: 'look:agent', object: look, target: new Vector3() }
+    const before = camera.position.clone()
+    api.call('go_to', { place: 'market_1' }, { camera: entry })
+    assert.ok(camera.position.equals(before))
+    const lv = api.call('get_view', {}, { camera: entry })
+    assert.ok(Math.hypot(lv.local.x - -221, lv.local.z - 48) < 80, JSON.stringify(lv.local))
   } finally {
     delete globalThis.player
     world.cleanups.forEach((f) => f())

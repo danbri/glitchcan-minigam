@@ -1,7 +1,9 @@
 // Titan's landscape around Drift City for the engine: a height pyramid of
 // square patches in the city's local frame (metres, x east, z south), with
-// heights from Drift's procedural terrainAt (src/engine/titan-gen.js) and the
-// curvature of the IAU 2015 sphere of Titan (2,575 km) applied in doubles.
+// heights from Drift's procedural terrainAt (src/engine/titan-gen.js), placed
+// on the IAU 2015 sphere of Titan (2,575 km) through the globe frame
+// (geo-frame.js: an ENU frame at the city centre, 58 N 42 E): a local point
+// (x, z) of Drift's gnomonic map at height h is the frame point onSphere(x, z, h).
 // Patches are chosen by screen-space error (a node's sample spacing over its
 // distance), have skirts against cracks, report to the governor's terrain pool
 // and give groundAt(x, z) from the same samples the patches draw.
@@ -10,11 +12,53 @@
 // When terrain.js takes a body (docs/globe-frame-20261214.md), the source below
 // (terrainAt by lon/lat through the gnomonic frame of Drift) moves into it.
 // docs/titan-world-20261214.md, section 3.
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { BODIES } from '../engine/crs.js'
+import { enuFrame, globeFrame } from '../engine/geo-frame.js'
 
 export const TITAN_R = 2_575_000
-/** Height drop of the sphere at horizontal distance d from the frame origin (m). */
+/** Height drop of the sphere at horizontal distance d from the frame origin (m): the parabola, for estimates. */
 export const curvatureDrop = (x, z) => (x * x + z * z) / (2 * TITAN_R)
+/** Drift City centre: the origin of Drift's local frame (titan-gen.js GEO), IAU_2015:60600. */
+export const CITY_LON = 42,
+  CITY_LAT = 58
+
+/**
+ * The globe frame of the Titan worlds: an ENU frame (x east, y up, z south)
+ * at the city centre on the IAU 2015 sphere (geo-frame.js), and its globe at
+ * `scale` world units a metre. Drift's local (x, z) is the gnomonic map of this
+ * frame's tangent plane, so the frame and Drift's map agree at the origin and
+ * a point of the map is on the ray from the centre through (x, 0, z).
+ */
+export function titanGlobe(scale = 0.1) {
+  return globeFrame(enuFrame(CITY_LON, CITY_LAT, 0, BODIES.titan), { scale })
+}
+
+/**
+ * Frame metres of Drift's local point (x east, z south of the city centre)
+ * at height h above the sphere: the gnomonic map, exact (no parabola).
+ */
+export function onSphere(x, z, h = 0, out = [0, 0, 0]) {
+  const R = TITAN_R
+  const k = (R + h) / Math.sqrt(x * x + R * R + z * z)
+  out[0] = x * k
+  out[1] = R * k - R
+  out[2] = z * k
+  return out
+}
+/** Frame point (metres) -> Drift's local [x, z] and the height above the sphere. */
+export function fromSphere(p) {
+  const R = TITAN_R
+  const y = p[1] + R
+  const r = Math.hypot(p[0], y, p[2])
+  return { x: (p[0] * R) / y, z: (p[2] * R) / y, h: r - R }
+}
+const Y = new Vector3(0, 1, 0),
+  upV = new Vector3()
+/** The rotation from frame +y to the sphere's up under Drift's local (x, z). */
+export function tiltAt(x, z, out = new Quaternion()) {
+  return out.setFromUnitVectors(Y, upV.set(x, TITAN_R, z).normalize())
+}
 
 const LEAF = 832 // 32 Drift blocks of 26 m: the leaves sample Drift's own corner lattice
 const SEG = 32
@@ -68,6 +112,8 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
   // Drift's drawn surface: the bilinear surface between 26 m block corners (terrSurfAt), and water.
   const sample = (x, z) => gen.terrainAt(x, z)
   const surface = (x, z) => gen.terrSurfAt(x, z)
+  const nrmV = new Vector3(),
+    tq = new Quaternion()
 
   function node(L, i, j) {
     const k = L + '/' + i + '/' + j
@@ -93,7 +139,9 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     const Y = new Float64Array(grid),
       info = new Array(grid)
     const step = n.size / SEG
-    const cy = surface(n.cx, n.cz) - curvatureDrop(n.cx, n.cz)
+    // the patch's anchor: its centre on the sphere at the surface height (positions relative to it in doubles)
+    const anchor = onSphere(n.cx, n.cz, Math.max(0, surface(n.cx, n.cz)))
+    const P = [0, 0, 0]
     for (let j = 0; j <= SEG; j++)
       for (let i = 0; i <= SEG; i++) {
         const x = n.x0 + i * step,
@@ -102,11 +150,12 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
         const t = sample(x, z)
         const h = n.L === maxLevel ? Math.max(t[0], t[1]) : surface(x, z)
         const k = j * n1 + i
-        Y[k] = Math.max(h, 0) - curvatureDrop(x, z)
+        Y[k] = Math.max(h, 0)
         info[k] = t
-        pos[3 * k] = x - n.cx
-        pos[3 * k + 1] = Y[k] - cy
-        pos[3 * k + 2] = z - n.cz
+        onSphere(x, z, Y[k], P)
+        pos[3 * k] = P[0] - anchor[0]
+        pos[3 * k + 1] = P[1] - anchor[1]
+        pos[3 * k + 2] = P[2] - anchor[2]
       }
     const c = [0, 0, 0]
     for (let j = 0; j <= SEG; j++)
@@ -118,10 +167,12 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
           zd = Y[Math.min(SEG, j + 1) * n1 + i]
         const dx = (xr - xl) / ((Math.min(SEG, i + 1) - Math.max(0, i - 1)) * step),
           dz = (zd - zu) / ((Math.min(SEG, j + 1) - Math.max(0, j - 1)) * step)
+        // the slope's normal in the tangent plane, turned to the sphere's up there
         const l = Math.hypot(dx, 1, dz)
-        nrm[3 * k] = -dx / l
-        nrm[3 * k + 1] = 1 / l
-        nrm[3 * k + 2] = -dz / l
+        nrmV.set(-dx / l, 1 / l, -dz / l).applyQuaternion(tiltAt(n.x0 + i * step, n.z0 + j * step, tq))
+        nrm[3 * k] = nrmV.x
+        nrm[3 * k + 1] = nrmV.y
+        nrm[3 * k + 2] = nrmV.z
         const t = info[k]
         titanGround(t[0], t[1], t[2], t[3], Math.hypot(dx, dz), c)
         // The city floor: worn paving, darker where the streets run (Drift's 26 m grid).
@@ -141,7 +192,11 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
       for (let q = 0; q <= SEG; q++) {
         const k = grid + side * n1 + q,
           t = top(q)
-        pos.set([pos[3 * t], pos[3 * t + 1] - skirt, pos[3 * t + 2]], 3 * k)
+        // down the sphere's radius under the edge vertex
+        const ex = n.x0 + (t % n1) * step,
+          ez = n.z0 + Math.floor(t / n1) * step
+        onSphere(ex, ez, Y[t] - skirt, P)
+        pos.set([P[0] - anchor[0], P[1] - anchor[1], P[2] - anchor[2]], 3 * k)
         nrm.set(nrm.subarray(3 * t, 3 * t + 3), 3 * k)
         col.set(col.subarray(3 * t, 3 * t + 3), 3 * k)
       }
@@ -174,14 +229,14 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     g.computeBoundingSphere()
     const mesh = new Mesh(g, mat)
     mesh.name = 'Titan terrain ' + n.k
-    mesh.position.set(n.cx, cy, n.cz)
+    mesh.position.fromArray(anchor)
     mesh.renderOrder = -3
     mesh.userData.reflect = false
     n.mesh = mesh
     n.verts = nv
     n.tris = idx.length / 3
     n.bytes = pos.byteLength * 3 + idx.length * 4
-    n.ymin = cy - skirt
+    n.ymin = anchor[1] - skirt
     resident += nv
     bytes += n.bytes
     group.add(mesh)
@@ -268,13 +323,16 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     return drawn
   }
 
-  /** Ground (frame y, metres, curvature included) under x, z: Drift's drawn surface. */
-  const groundAt = (x, z) => Math.max(0, surface(x, z)) - curvatureDrop(x, z)
+  /** Height (metres above the sphere) of Drift's drawn surface under local x, z. */
+  const heightAt = (x, z) => Math.max(0, surface(x, z))
+  /** Ground (frame y, metres, on the sphere) under local x, z: Drift's drawn surface. */
+  const groundAt = (x, z) => onSphere(x, z, heightAt(x, z))[1]
 
   return {
     root: group,
     update,
     groundAt,
+    heightAt,
     stats,
     get resident() {
       return resident
