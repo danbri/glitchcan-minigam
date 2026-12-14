@@ -190,6 +190,8 @@ struct View {
   size: vec4f,
   swim: vec4f, // forward XZ, waterline activity, swimming pass
   fluke: vec4f, // final kick XZ, seconds since submerging, body pitch sine
+  globe: vec4f, // sea radius (world units, 0: flat water), -, -, space (0 in the air, 1 in orbit)
+  skyX: vec4f, skyY: vec4f, skyZ: vec4f, // world direction -> the sky cube's frame at the eye (rows)
 }
 @group(0) @binding(0) var<uniform> frame: View;
 @group(0) @binding(3) var panorama: texture_cube<f32>;
@@ -210,7 +212,11 @@ struct SkyVertex { @builtin(position) clip: vec4f, @location(0) dir: vec3f }
   return SkyVertex(vec4f(xy,${FAR_Z},1.),p.xyz);
 }
 @fragment fn skyFrag(in: SkyVertex) -> @location(0) vec4f {
-  return encode(textureSampleLevel(panorama,linearSampler,in.dir,0.).rgb);
+  // The cube was baked y-up; on a globe its up is the up under the eye.
+  let d = vec3f(dot(frame.skyX.xyz,in.dir),dot(frame.skyY.xyz,in.dir),dot(frame.skyZ.xyz,in.dir));
+  let air = textureSampleLevel(panorama,linearSampler,d,0.).rgb;
+  // Above the air the sky goes to black space (docs/globe-frame-20261214.md).
+  return encode(mix(air,vec3f(.0004,.0006,.0012),frame.globe.w));
 }
 
 // Same displacement model used for buoyancy in worlds/breach.js.
@@ -248,6 +254,13 @@ struct WaterVertex {
     let u = abs(q);
     p = sign(q)*(u*k+pow(max(vec2f(0.),(u-vec2f(.8))*5.),vec2f(4.))*(extent-k));
     y = elevation(p);
+  } else if (frame.globe.x>0.) {
+    // A curved sea: the sphere of radius globe.x tangent to y = 0 at the
+    // frame origin (geo-frame.js seaSurfaceY), on a 125 x 125 grid.
+    p = (vec2f(f32(i%125u),f32(i/125u))/62.-vec2f(1.))*extent;
+    let R = frame.globe.x;
+    let d2 = dot(p,p);
+    y = -d2/(R+sqrt(max(0.,R*R-d2)));
   } else {
     let quad = array<vec2f,6>(vec2f(-1.,-1.),vec2f(1.,-1.),vec2f(-1.,1.),
                               vec2f(-1.,1.),vec2f(1.,-1.),vec2f(1.,1.));
@@ -423,6 +436,46 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
 }
 `
 
+/**
+ * The globe part of the sea-and-sky uniform (data[80..95]): the sea radius in
+ * world units, how far the eye is into space (0 below 20 km, 1 above 150 km)
+ * and the rotation that turns the y-up sky cube to the up under the eye
+ * (the smallest rotation from +y). No globe: flat water, air, identity.
+ */
+export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]) {
+  if (!globe) {
+    data.fill(0, 80, 84)
+    data.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 84)
+    return data
+  }
+  const k = globe.scale,
+    p = [eye.x / k, eye.y / k, eye.z / k]
+  const t = globe.tangent(p)
+  const alt = t.h - (globe.frame.origin.h ?? 0)
+  const u = (Math.min(150e3, Math.max(20e3, alt)) - 20e3) / 130e3
+  data[80] = globe.radius * k
+  data[81] = 0
+  data[82] = 0
+  data[83] = u * u * (3 - 2 * u)
+  // R maps +y to up (Rodrigues); rows of R^T (= columns of R) take a world direction to the cube's frame.
+  const [ux, uy, uz] = t.up
+  const c = uy,
+    f = 1 / (1 + c)
+  // v = y x u = (uz, 0, -ux)
+  const vx = uz,
+    vz = -ux
+  const R = [
+    [1 - f * vz * vz, -vz, f * vx * vz],
+    [vz, 1 - f * (vx * vx + vz * vz), -vx],
+    [f * vx * vz, vx, 1 - f * vx * vx],
+  ]
+  if (c > -0.999999) for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) basis[r * 4 + col] = R[col][r]
+  // Straight under the frame (the antipode of its origin): half a turn about x.
+  else basis.splice(0, 12, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0)
+  data.set(basis, 84)
+  return data
+}
+
 export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
   const compute = device.createComputePipeline({
     label: 'Bake atmosphere',
@@ -455,7 +508,8 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
   const weather = uniform(96)
-  const data = new Float32Array(80)
+  const data = new Float32Array(96)
+  const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
   const groups = []
@@ -559,6 +613,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     vp.toArray(data)
     eye.toArray(data, 48)
     data[51] = time
+    globeData(world?.globe, eye, data, skyBasis)
     if (index === 2) {
       const hasMirror = !!(reflection && reflectionVP)
       const mirror = hasMirror ? reflection : fallback
@@ -625,7 +680,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       if (view.preset.water === false) return
       pass.setPipeline(waterPipe)
       pass.setBindGroup(0, setup(view, 2))
-      if (view.preset.id === 'arctic') {
+      if (view.preset.id === 'arctic' || view.world?.globe) {
         pass.setIndexBuffer(grid, 'uint16')
         pass.drawIndexed(indices.length)
       } else pass.draw(6)

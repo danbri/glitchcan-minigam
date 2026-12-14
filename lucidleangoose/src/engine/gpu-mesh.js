@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { classifyFacade, facadeMap, gpuFacade } from './gpu-facade.js'
 import { depthCompare } from './depth.js'
-import { rebaseMatrix, relativeViewProjection } from './floating-origin.js'
+import { bodyUniform, rebaseMatrix, relativeViewProjection } from './floating-origin.js'
 
 // All passes receive distinct camera/model uniforms. Model and bone coordinates
 // remain local in VRAM, including the humpback's undeformed pigment coordinates.
@@ -20,7 +20,8 @@ struct Draw {
   vp:mat4x4f, model:mat4x4f,
   eyeTime:vec4f, sunNear:vec4f, fogFar:vec4f, tint:vec4f,
   emissionKind:vec4f, params:vec4f, mask:vec4f, key:vec4f, up:vec4f, down:vec4f,
-  haze:vec4f, glow:vec4f
+  haze:vec4f, glow:vec4f,
+  origin:vec4f, body:vec4f, bodyUp:vec4f
 }
 @group(0) @binding(0) var<uniform> draw:Draw;
 @group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
@@ -60,6 +61,15 @@ struct Vary {
 }
 
 ${gpuFacade}
+
+// Height above the body (floating-origin.js bodyUniform) of an
+// origin-relative position: the origin may move vertically (a globe), so no
+// shader takes wp.y for a height. Flat worlds: wp.y + origin.y.
+fn heightOf(wp:vec3f)->f32{
+  let d=wp-draw.body.xyz; let u=draw.bodyUp.xyz; let k=dot(d,u); let R=draw.body.w;
+  if(R<=0.){return k;}
+  return (dot(d,d)+2.*R*k)/(length(d+u*R)+R);
+}
 
 // Wet humpback skin. Keep the noise, throat and rake marks fixed to rest coordinates.
 fn bell(x:f32)->f32{return exp(-x*x);}
@@ -158,28 +168,31 @@ fn skinColor(p:vec3f,wp:vec3f,worldN:vec3f,info:vec4f,bodyY:vec3f,sunlight:vec3f
   var spec=.88*pow(nh,50.)+4.7*pow(nh,360.);
   var sheen=vec3f(.45,.69,.99)*pow(max(dot(n,normalize(vec3f(-.44,.84,.59))),0.),21.)*.112;
   var reflection=bounce*fresnel+sheen+vec3f(1.,.78,.54)*spec*smoothstep(0.,.36,nl);
-  var wetLine=.68+.32*smoothstep(-.04,.59,wp.y);
+  var wetLine=.68+.32*smoothstep(-.04,.59,heightOf(wp));
   var rgb=(diffuse+reflection)*cavity*wetLine;
   return rgb;
 }
 
 // Folded rock faces, snow cover and sea fog.
 fn sampleRock(uv:vec2f)->f32{ return textureSample(albedo,albedoSampler,uv/256.).x-.5; }
-fn fjordColor(wp:vec3f,N:vec3f,sun:vec3f)->vec3f{
-  var ray=wp-draw.eyeTime.xyz;
+fn fjordColor(rp:vec3f,N:vec3f,sun:vec3f)->vec3f{
+  var ray=rp-draw.eyeTime.xyz;
   var d=length(ray);
   var n=normalize(N);
   var dir=normalize(ray);
-  var uv=vec2f(wp.x+.83*wp.z,wp.y);
+  // Rock patterns in absolute positions (they do not jump at a recentre).
+  let wp=rp+draw.origin.xyz;
+  let hy=heightOf(rp);
+  var uv=vec2f(wp.x+.83*wp.z,hy);
   var basin=sampleRock(wp.xz*.06);
-  var fault=sampleRock(wp.xz*.28+wp.y*.12);
+  var fault=sampleRock(wp.xz*.28+hy*.12);
   var folds=uv.y+uv.x*.16+4.*basin+1.3*fault;
   var strata=sampleRock(vec2f(uv.x*.52,folds*2.4));
   var cracks=sampleRock(uv*vec2f(2.8,.86)+fault*2.);
   var dust=sampleRock(uv*6.);
-  var seams=sampleRock(vec2f(uv.x*1.8+sin(wp.y*.07),folds*.38));
+  var seams=sampleRock(vec2f(uv.x*1.8+sin(hy*.07),folds*.38));
   var erosion=.76*fault+.52*strata+.28*cracks+.22*dust+.36*seams;
-  var height=wp.y+3.*erosion;
+  var height=hy+3.*erosion;
   var lee=dot(n,sun);
   var lit=smoothstep(-.05,.88,lee+.14*erosion);
   var drift=smoothstep(.48,.72,n.y+.54*erosion+.24*basin+.14*smoothstep(8.,40.,height));
@@ -192,7 +205,7 @@ fn fjordColor(wp:vec3f,N:vec3f,sun:vec3f)->vec3f{
   var warm=vec3f(1.,.73,.48);
   rgb+=warm*lit*(.18+.68*snow)*smoothstep(2.,36.,height);
   // Layer of cold sea fog with warm forward scattering into the rising sun.
-  var mist=exp(-max(0.,wp.y)*.082);
+  var mist=exp(-max(0.,hy)*.082);
   var trans=exp(-d*(.0017+.0009*mist));
   var forward=max(0.,dot(sun,dir));
   var fog=mix(vec3f(.19,.35,.5),vec3f(.51,.66,.80),smoothstep(120.,385.,d));
@@ -208,7 +221,7 @@ fn mountainColor(wp:vec3f,vColor:vec3f,light:vec3f,haze:vec3f,glow:vec3f)->vec3f
   var ray=wp-draw.eyeTime.xyz;
   var s=max(dot(normalize(ray),light),0.);
   var d=length(ray);
-  var mist=1.-exp(-.0043*d*(.48+.69*exp(-.045*max(0.,wp.y))));
+  var mist=1.-exp(-.0043*d*(.48+.69*exp(-.045*max(0.,heightOf(wp)))));
   var rgb=mix(vColor,haze*(.31+.27*pow(s,5.)),mist*mist);
   rgb+=glow*(.45*pow(s,45.)+1.2*pow(s,290.))*mist;
   return rgb;
@@ -242,7 +255,7 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f)->vec3f {
   var rgb=i.tint.rgb;
   var alpha=i.tint.w;
   if(kind>0u && kind<=20u){
-    rgb=facade(kind,i.wp,i.local,n,rgb,i.uv,i.wall,i.panel,v,sun);
+    rgb=facade(kind,i.wp+draw.origin.xyz,i.local,n,rgb,i.uv,i.wall,i.panel,v,sun);
   }else if(kind==21u){
     rgb=mountainColor(i.wp,rgb,sun,draw.haze.rgb,draw.glow.rgb);
   }else if(kind==22u){
@@ -264,7 +277,7 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f)->vec3f {
     alpha*=texel.w;
     if(kind==0u){rgb=litMesh(rgb,n,v,sun);}
   }
-  if(i.wp.y<draw.mask.z || alpha<draw.mask.w){discard;}
+  if(i.wp.y+draw.origin.y<draw.mask.z || alpha<draw.mask.w){discard;}
   let night=draw.up.w>.5 && sun.y<0.;
   if(night && kind==24u){rgb*=vec3f(.026,.03,.037);}
   rgb=outputRGB(rgb);
@@ -647,7 +660,8 @@ export function createMeshGPU(device, format, depthFormat) {
     down = new Color(),
     tmp = new Color()
   const black = new Color(0)
-  const values = new Float32Array(80)
+  const values = new Float32Array(92)
+  const body = new Float64Array(8)
   // Floating origin (floating-origin.js): the camera, eye and model matrices
   // reach float32 relative to view.origin, rebased in doubles. Culling and
   // sorting stay in absolute doubles.
@@ -739,7 +753,13 @@ export function createMeshGPU(device, format, depthFormat) {
     values[39] = fog?.near ?? preset.fog?.[1] ?? 1e6
     ;(fog?.color ?? tmp.set(preset.fog?.[0] ?? 0)).toArray(values, 40)
     values[43] = fog?.far ?? preset.fog?.[2] ?? 2e6
-    values[58] = mirrored ? (Number(preset.surface) || 0) - origin.y : -1e30
+    // Absolute mirror cut (the shader adds the origin back), the origin, and
+    // the body uniform for heights (docs/globe-frame-20261214.md).
+    values[58] = mirrored ? Number(preset.surface) || 0 : -1e30
+    values[80] = origin.x
+    values[81] = origin.y
+    values[82] = origin.z
+    values.set(bodyUniform(view.world?.globe, eye, origin, body), 84)
     key.toArray(values, 60)
     up.toArray(values, 64)
     values[67] = preset.moonrise ? 2 : preset.river ? 1 : 0

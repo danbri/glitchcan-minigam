@@ -8,6 +8,9 @@
 // docklands/globe/base-tiles.js (height tiles); independent of the camera and
 // of the origin: patches are meshes in frame metres, each placed at its own
 // centre (float32 offsets from a double-precision centre).
+// With `globe: true` the pyramid covers the whole body from level 2 down, so
+// the layer draws the Earth as a globe from orbit and the same patches at
+// street level (docs/globe-frame-20261214.md).
 // Design, measurements and limits: docs/terrain-20261214.md.
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
 import { tileAt, tileBounds, tileHeight } from './terrain-dem.js'
@@ -19,6 +22,7 @@ const E2 = F * (2 - F),
   B = A * (1 - F),
   EP2 = (A * A - B * B) / (B * B)
 const R2D = 180 / Math.PI
+const horizon = (h) => Math.sqrt(Math.max(0, h) * (2 * A + Math.max(0, h)))
 
 /** ECEF metres -> [lon, lat (degrees), h (metres above the ellipsoid)] (Bowring, then one refinement). */
 export function ecefToGeodetic([X, Y, Z]) {
@@ -89,7 +93,9 @@ function groundColour(H, slope, out, k) {
  * skirts. heightAt(lon, lat) -> metres above the geoid; geoid(lon, lat) ->
  * metres; positions are float32 offsets from `centre` (frame metres, doubles).
  * hole: { x0, x1, z0, z1, y } a frame rectangle another layer draws: vertices
- * inside it drop to hole.y and triangles wholly inside are left out.
+ * inside it drop to hole.y and triangles wholly inside are left out. With
+ * hole.band, only points within that many metres of the frame's y = 0 count
+ * (on a globe the far side of the body passes under the same x, z).
  */
 export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null }) {
   const [w, s, e, n] = bounds
@@ -102,7 +108,8 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
   const P = new Float64Array(nv * 3),
     H = new Float32Array(nv),
     inside = new Uint8Array(nv)
-  const inHole = (p) => hole && p[0] > hole.x0 && p[0] < hole.x1 && p[2] > hole.z0 && p[2] < hole.z1
+  const inHole = (p) =>
+    hole && p[0] > hole.x0 && p[0] < hole.x1 && p[2] > hole.z0 && p[2] < hole.z1 && !(Math.abs(p[1]) > hole.band)
   let yMin = Infinity,
     yMax = -Infinity
   const put = (k, lon, lat, drop) => {
@@ -136,6 +143,14 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
   })
   const pos = new Float32Array(nv * 3)
   for (let k = 0; k < nv; k++) for (let c = 0; c < 3; c++) pos[3 * k + c] = P[3 * k + c] - centre[c]
+  // Up of the ellipsoid in the frame: the normal where the grid has none (a pole row).
+  const upAt = (lon, lat) => {
+    const a = frame.toLocal(lon, lat, 0),
+      b = frame.toLocal(lon, lat, 1000)
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      l = Math.hypot(d[0], d[1], d[2])
+    return [d[0] / l, d[1] / l, d[2] / l]
+  }
   // Normals from the grid (central differences in frame metres; one-sided at edges).
   const nrm = new Float32Array(nv * 3),
     col = new Float32Array(nv * 3)
@@ -156,10 +171,12 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
       let nx = vy * uz - vz * uy,
         ny = vz * ux - vx * uz,
         nz = vx * uy - vy * ux
-      const l = Math.hypot(nx, ny, nz) || 1
-      nx /= l
-      ny /= l
-      nz /= l
+      const l = Math.hypot(nx, ny, nz)
+      if (l > 1e-9 * (Math.hypot(ux, uy, uz) * Math.hypot(vx, vy, vz) + 1e-30)) {
+        nx /= l
+        ny /= l
+        nz /= l
+      } else [nx, ny, nz] = upAt(w + ((e - w) * i) / seg, n - ((n - s) * j) / seg)
       const k = j * n1 + i
       nrm.set([nx, ny, nz], 3 * k)
       groundColour(H[k], Math.sqrt(Math.max(0, 1 - ny * ny)) / Math.max(0.05, ny), col, 3 * k)
@@ -226,6 +243,11 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
  *   rootLevel  quadtree level of the roots (tiles of 180 / 2^level degrees)
  *   hole       { x0, x1, z0, z1, y, ground } a frame rectangle drawn by another layer (ground: its ground height)
  *   onChange   called when the drawn set or a patch changes
+ *   globe      cover the whole body: roots at `globeLevel`, levels above the
+ *              data split by geometry (relief `fallback` and the chord sag),
+ *              patches culled beyond the horizon; within `radius` of the eye
+ *              every patch is refined to rootLevel or finer, as without it
+ *   fallback   (lon, lat) -> metres above the geoid where no data tile is loaded (default 0)
  */
 export function createTerrain({
   frame,
@@ -241,6 +263,9 @@ export function createTerrain({
   hole = null,
   material = null,
   onChange = () => {},
+  globe = false,
+  globeLevel = 2,
+  fallback = () => 0,
 } = {}) {
   const root = new Group()
   root.name = 'Terrain'
@@ -309,7 +334,8 @@ export function createTerrain({
         y,
         b,
         C,
-        r: r + 400,
+        // Above the data levels on a globe the relief (up to 9 km) is in the bound too.
+        r: r + (globe && L < source.minLevel ? 9000 : 400),
         spacing,
         residual: null,
         mesh: null,
@@ -329,8 +355,11 @@ export function createTerrain({
     node(n.L + 1, 2 * n.x, 2 * n.y + 1),
     node(n.L + 1, 2 * n.x + 1, 2 * n.y + 1),
   ]
-  // A child level only helps where it has data of its own.
-  const canSplit = (n) => n.L < source.maxLevel && kidsOf(n).some((k) => source.has(k.L, k.x, k.y))
+  // A child level only helps where it has data of its own; on a globe, levels
+  // above the data split by geometry alone.
+  const canSplit = (n) =>
+    n.L < source.maxLevel &&
+    ((globe && n.L + 1 < source.minLevel) || kidsOf(n).some((k) => source.has(k.L, k.x, k.y)))
   // The tile whose heights a node draws: its own, else the deepest loaded ancestor.
   const dataOf = (n) => source.deepest((n.b[0] + n.b[2]) / 2, (n.b[1] + n.b[3]) / 2, n.L)
   const ownReady = (n) => {
@@ -343,6 +372,9 @@ export function createTerrain({
   // (measured once the children's data are in; an estimate before).
   function errorOf(n) {
     if (!canSplit(n)) return 0
+    // Above the data: the chord sag, or what a coarser grid cannot hold of the relief and its colours
+    // (a GUESS: 12 % of the spacing, so a patch splits when its vertices are about 25 px apart).
+    if (globe && n.L + 1 < source.minLevel) return Math.max(0.12 * n.spacing, (n.spacing * n.spacing) / (8 * A))
     // A chord across a patch cell sags below the curved surface by spacing^2 / 8R.
     if (n.residual != null) return Math.max(n.residual, (n.spacing * n.spacing) / (8 * A))
     const kids = kidsOf(n)
@@ -364,7 +396,7 @@ export function createTerrain({
         for (let i = 1; i <= 33; i++) {
           const lon = t.b[0] + (i - 1) * d,
             lat = t.b[3] - (j - 1) * d
-          const hp = parent ? tileHeight(parent.h, parent.b, lon, lat) : 0
+          const hp = parent ? tileHeight(parent.h, parent.b, lon, lat) : globe ? fallback(lon, lat) : 0
           worst = Math.max(worst, Math.abs(t.h[j * 35 + i] - hp))
         }
     }
@@ -389,7 +421,7 @@ export function createTerrain({
     const t = dataOf(n)
     const dataL = t ? t.L : -1
     if (n.mesh && n.dataL === dataL) return n.mesh
-    const heightAt = t ? (lon, lat) => tileHeight(t.h, t.b, lon, lat) : () => 0
+    const heightAt = t ? (lon, lat) => tileHeight(t.h, t.b, lon, lat) : globe ? fallback : () => 0
     const g = patchGeometry({
       bounds: n.b,
       seg,
@@ -438,19 +470,36 @@ export function createTerrain({
     lastEye = eye
     source.frame()
     const drawn = []
-    const [lon, lat] = localToGeodetic(frame, eye)
-    // Roots: the level-rootLevel tiles within `radius` of the eye (a box in degrees, then by distance).
-    const s = 180 / 2 ** rootLevel
-    const dLat = (radius / A) * R2D + s,
-      dLon = dLat / Math.max(0.1, Math.cos((lat * Math.PI) / 180))
-    const [x0, y1] = tileAt(rootLevel, lon - dLon, lat - dLat)
-    const [x1, y0] = tileAt(rootLevel, lon + dLon, lat + dLat)
-    const far = (n) => Math.hypot(eye[0] - n.C[0], eye[2] - n.C[2]) - n.r > radius
+    const [lon, lat, alt] = localToGeodetic(frame, eye)
+    // Roots: the level-rootLevel tiles within `radius` of the eye (a box in degrees, then by distance);
+    // on a globe, every tile of globeLevel.
+    const L0 = globe ? globeLevel : rootLevel
+    let x0, x1, y0, y1
+    if (globe) {
+      ;[x0, y0, x1, y1] = [0, 0, 2 ** (L0 + 1) - 1, 2 ** L0 - 1]
+    } else {
+      const s = 180 / 2 ** rootLevel
+      const dLat = (radius / A) * R2D + s,
+        dLon = dLat / Math.max(0.1, Math.cos((lat * Math.PI) / 180))
+      ;[x0, y1] = tileAt(rootLevel, lon - dLon, lat - dLat)
+      ;[x1, y0] = tileAt(rootLevel, lon + dLon, lat + dLat)
+    }
+    // On a globe, above 4 km (globe-camera.js GLOBE_FROM), the reach grows with the eye's height
+    // to its horizon plus that of a 9 km summit.
+    const reach = globe && alt > 4000 ? Math.max(radius, horizon(alt) + horizon(9000)) : radius
+    stats.reach = reach
+    const gap = (n) =>
+      globe
+        ? Math.hypot(eye[0] - n.C[0], eye[1] - n.C[1], eye[2] - n.C[2]) - n.r
+        : Math.hypot(eye[0] - n.C[0], eye[2] - n.C[2]) - n.r
+    const far = (n) => gap(n) > reach
     function visit(n) {
       if (far(n)) return
       const d = Math.max(1, Math.hypot(eye[0] - n.C[0], eye[1] - n.C[1], eye[2] - n.C[2]) - n.r)
       const sse = (errorOf(n) * K) / d
-      if (sse > maxSSE * gov.qualityScale() && canSplit(n)) {
+      // On a globe, the levels above rootLevel near the eye always split (the cover of the old roots).
+      const near = globe && n.L < rootLevel && gap(n) < radius
+      if ((near || sse > maxSSE * gov.qualityScale()) && canSplit(n)) {
         const kids = kidsOf(n).filter((k) => !far(k))
         // Ask for the children's data; split only when every child can draw at once.
         for (const k of kids) source.tile(k.L, k.x, k.y, changed)
@@ -467,7 +516,7 @@ export function createTerrain({
     }
     for (let x = x0; x <= x1; x++)
       for (let y = y0; y <= y1; y++) {
-        const r = node(rootLevel, x, y)
+        const r = node(L0, x, y)
         if (!ownReady(r)) source.tile(r.L, r.x, r.y, changed)
         visit(r)
       }

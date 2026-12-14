@@ -5,7 +5,9 @@
 // Plan: docs/convergence-plan-20261214.md. Credits: public/moglob/cells.json.
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Color } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { DOCKLANDS, localFrame } from '../engine/geo-frame.js'
+import { DOCKLANDS, globeFrame, localFrame } from '../engine/geo-frame.js'
+import { globeCamera } from '../engine/globe-camera.js'
+import { RELIEF_CREDIT, WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { london } from './london.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
@@ -126,15 +128,25 @@ export async function moglob(world, sun) {
   const options = moglobOptions(undefined, governor)
   governor.setLimits({ vertices: options.maxVertices })
   const frame = localFrame(DOCKLANDS)
+  // One frame from the street to orbit: the globe of the Docklands frame, a
+  // floating origin that also moves vertically, and a camera whose up follows
+  // the body. docs/globe-frame-20261214.md
+  const globe = globeFrame(frame, { scale: SCALE })
+  world.globe = globe
+  world.originOptions = { ...world.originOptions, vertical: true }
   // Terrain: Moglob's world-base heights (Copernicus GLO-90) and the EGM96
   // geoid, the inputs the cells took their ground from. docs/terrain-20261214.md
   let terrain = null,
     trees = null
   if (options.dem) {
     try {
-      const [{ manifest, readTile }, geoidBytes] = await Promise.all([
+      const [{ manifest, readTile }, geoidBytes, reliefBytes] = await Promise.all([
         openWorldBase(options.dem),
         fetch(base + 'terrain/geoid-egm96-1deg.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error('geoid ' + r.status)))),
+        // The globe's relief where no height tile is loaded (ETOPO 2022); flat at the geoid without it.
+        fetch(base + WORLD_RELIEF)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .catch(() => null),
       ])
       terrain = createTerrain({
         frame,
@@ -142,7 +154,10 @@ export async function moglob(world, sun) {
         geoid: geoidSampler(new Uint8Array(geoidBytes)),
         maxSSE: options.terrainSSE,
         governor,
-        hole: LONDON_HOLE,
+        // band: the far side of the globe passes under the extract's x, z.
+        hole: { ...LONDON_HOLE, band: 2000 },
+        globe: true,
+        fallback: reliefBytes ? reliefSampler(new Uint8Array(reliefBytes)) : () => 0,
         onChange: () => {
           world.revision++
           trees?.groundChanged()
@@ -325,16 +340,21 @@ export async function moglob(world, sun) {
         'building heights Environment Agency LiDAR Composite DTM and First Return DSM, © Environment Agency (OGL v3.0); ' +
         'aerial 2007–08 © Environment Agency (OGL v3.0).' +
         (trees ? ' Trees: illustrative forms in OSM parks and woods, © OpenStreetMap contributors (ODbL 1.0).' : '') +
-        (terrain ? ' ' + DEM_CREDIT : ''),
+        (terrain ? ' ' + DEM_CREDIT + ' ' + RELIEF_CREDIT : ''),
     ),
   )
 
   const treeVP = new Matrix4(),
     treeDir = new Vector3(),
     metres = new Matrix4().makeScale(SCALE, SCALE, SCALE)
+  const globeCam = globeCamera(globe, { fog: world.scene.fog })
+  world.moglob.globe = globeCam.state
+  // Tools that move the camera (webmcp-world.js go_to) set up and limits before OrbitControls applies them.
+  world.moglob.alignCamera = globeCam.update
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
-    update(camera) {
+    update(camera, controls) {
+      globeCam.update(camera, controls)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800
       const K = height / (2 * Math.tan(fov / 2))
@@ -353,7 +373,8 @@ export async function moglob(world, sun) {
     reset() {},
   }
 
-  const wide = { min: 4, max: 3200, near: 0.5, far: 9000, ground: 0.4, fov: 45, portraitZoom: 40 }
+  // max: out to 21,000 km (orbit); free: the globe camera sets the tilt limit from altitudes.
+  const wide = { min: 4, max: 2.1e6, near: 0.5, far: 9000, ground: 0.4, fov: 45, portraitZoom: 40, free: true }
   const viewpoints = [
     { label: 'Aerial', camera: [-420, 260, 520], target: [0, 4, 0], ...wide },
     { label: 'East', camera: [520, 120, -260], target: [-120, 6, 40], ...wide },

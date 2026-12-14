@@ -1,0 +1,95 @@
+// The camera side of a globe world (geo-frame.js globeFrame): the local
+// tangent frame that follows the camera ("up" is the ellipsoid normal under
+// the orbit target, so OrbitControls orbits any point on the body the right
+// way up), near and far planes and fog that grow with the eye's altitude, and
+// the tilt limit that keeps the eye above the ground. Below `from` metres of
+// altitude nothing changes: street and aerial views keep their own planes and
+// fog. Design and measurements: docs/globe-frame-20261214.md.
+import { Quaternion, Vector3 } from 'three'
+import { horizonDistance } from './geo-frame.js'
+
+/** Altitude (metres) above which the globe camera takes over near, far and fog. */
+export const GLOBE_FROM = 4000
+
+/**
+ * Near and far planes (world units) for an eye `alt` metres above the body:
+ * far reaches the horizon plus the horizon of a 9 km summit; near keeps a
+ * ratio the reversed-Z float depth holds with room (near = alt / 500).
+ */
+export function globePlanes(alt, R, scale, base = { near: 0.5, far: 9000 }) {
+  if (!(alt > GLOBE_FROM)) return { near: base.near, far: base.far }
+  const far = (horizonDistance(alt, R) + horizonDistance(9000, R)) * 1.05 * scale
+  return { near: Math.max(base.near, (alt / 500) * scale), far: Math.max(base.far, far) }
+}
+
+/** Fog distances scaled with altitude: 1 below GLOBE_FROM, alt / GLOBE_FROM above. */
+export const fogScale = (alt) => Math.max(1, alt / GLOBE_FROM)
+
+/**
+ * options: fog (a three.js Fog, scaled in place), free (the view is free:
+ * the tilt limit is set here, from altitudes, not from world y).
+ */
+export function globeCamera(globe, { fog = null } = {}) {
+  const k = globe.scale
+  const fog0 = fog ? { near: fog.near, far: fog.far } : null
+  let base = null,
+    applied = null,
+    minPolar0 = null
+  const up = new Vector3(),
+    Y = new Vector3(0, 1, 0)
+  const state = { alt: 0, targetAlt: 0, lon: 0, lat: 0, up: [0, 1, 0], near: 0, far: 0, fog: 1 }
+  function update(camera, controls) {
+    const p = camera.position
+    const eye = globe.tangent([p.x / k, p.y / k, p.z / k])
+    const alt = eye.h - (globe.frame.origin.h ?? 0)
+    state.alt = alt
+    state.lon = eye.lon
+    state.lat = eye.lat
+    // Up: the ellipsoid normal under the orbit target (or the eye with no controls).
+    let t = eye
+    if (controls?.target) {
+      const q = controls.target
+      t = globe.tangent([q.x / k, q.y / k, q.z / k])
+      state.targetAlt = t.h - (globe.frame.origin.h ?? 0)
+    }
+    up.fromArray(t.up)
+    state.up = t.up
+    if (camera.up.angleTo(up) > 1e-7) {
+      camera.up.copy(up)
+      if (controls?._quat) {
+        // OrbitControls keeps the rotation from object.up to +y it took at construction.
+        controls._quat = new Quaternion().setFromUnitVectors(camera.up, Y)
+        controls._quatInverse = controls._quat.clone().invert()
+      }
+    }
+    if (controls && controls.target) {
+      // Above GLOBE_FROM the camera may look straight down (the view's own limit below).
+      minPolar0 ??= controls.minPolarAngle ?? 0
+      controls.minPolarAngle = alt > GLOBE_FROM ? 0 : minPolar0
+      // Tilt limit from altitudes: the eye may go down to the target's horizon plane, not under the ground.
+      const d = Math.max(1e-6, camera.position.distanceTo(controls.target) / k)
+      controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(1, Math.max(-1, state.targetAlt / d))) - 0.02
+    }
+    if (camera.isPerspectiveCamera && !camera.userData?.xr) {
+      // The view's own planes: kept while this camera has not changed them (a view change resets them).
+      if (!base || (camera.near !== applied?.near) || (camera.far !== applied?.far)) base = { near: camera.near, far: camera.far }
+      const planes = globePlanes(alt, globe.radius, k, base)
+      if (planes.near !== camera.near || planes.far !== camera.far) {
+        camera.near = planes.near
+        camera.far = planes.far
+        camera.updateProjectionMatrix()
+      }
+      applied = { near: camera.near, far: camera.far }
+      state.near = camera.near
+      state.far = camera.far
+    }
+    if (fog && fog0) {
+      const s = fogScale(alt)
+      fog.near = fog0.near * s
+      fog.far = fog0.far * s
+      state.fog = s
+    }
+    return state
+  }
+  return { update, state }
+}

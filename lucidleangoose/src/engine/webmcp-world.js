@@ -33,8 +33,12 @@ export const WORLD_API_VERSION = '0.4.0'
 // set_time can show (time-systems.js lookFromSun).
 export const GEO_WORLDS = Object.freeze({
   london: { scale: 0.1, radius_m: 10000, time_zone: 'Europe/London', looks: ['day', 'night'] },
-  moglob: { scale: 0.1, radius_m: 40000, time_zone: 'Europe/London', looks: ['day', 'night'] },
+  // globe: go_to takes any lon and lat on Earth and an eye up to alt_max_m (docs/globe-frame-20261214.md).
+  moglob: { scale: 0.1, radius_m: 40000, time_zone: 'Europe/London', looks: ['day', 'night'], globe: true, alt_max_m: 2e7 },
 })
+// Eye heights and ranges in a world with no globe (its camera far plane and data end near here).
+const FLAT_ALT_MAX_M = 30000,
+  FLAT_RANGE_MAX_M = 50000
 // Routes that open another world (src/main.js navigate()).
 const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
 const TITAN_CAMERA =
@@ -213,6 +217,67 @@ function relative(bearing) {
   return a < 65 ? 'ahead ' + side : a < 115 ? side : 'behind ' + side
 }
 
+/**
+ * A glide on a globe between two camera poses (world units: eye and target
+ * from and to), as a function of k in [0, 1] -> [eye, target]. The target
+ * moves along the great circle (slerp of body-centred directions) with its
+ * height interpolated; the eye keeps the pose's direction in the tangent
+ * frame under the target, its range interpolated in log space with a hop
+ * (to 1.2 times the distance between the targets at mid-flight) so a long glide rises
+ * over the body instead of cutting through it. Short glides (targets within
+ * 20 km and ranges within a factor 4) return null: straight lines, as before.
+ */
+export function globePath(G, eye0, target0, eye1, target1) {
+  const k = G.scale
+  const m = (p) => p.map((v) => v / k)
+  const C = G.centre
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const pose = (eye, target) => {
+    const t = G.tangent(m(target))
+    const d = [0, 1, 2].map((i) => eye[i] / k - target[i] / k)
+    const r = Math.hypot(...d) || 1e-9
+    const dir = [dot(d, t.east) / r, dot(d, t.north) / r, dot(d, t.up) / r]
+    const c = m(target).map((v, i) => v - C[i])
+    const cl = Math.hypot(...c)
+    return { u: c.map((v) => v / cl), alt: t.h, r, dir }
+  }
+  const a = pose(eye0, target0),
+    b = pose(eye1, target1)
+  const angle = Math.acos(Math.min(1, Math.max(-1, dot(a.u, b.u)))),
+    dist = angle * G.radius
+  if (dist < 20000 && Math.max(a.r, b.r) / Math.min(a.r, b.r) < 4) return null
+  // The hop: at mid-flight the range reaches 1.2 times the distance between the targets (when that is longer).
+  const peak = Math.max(0, Math.log(1.2 * dist) - (Math.log(a.r) + Math.log(b.r)) / 2)
+  const raw = (f) => {
+    // Slerp of the directions from the body's centre (the great circle of the Gaussian sphere).
+    let u = a.u
+    if (angle > 1e-9) {
+      const s0 = Math.sin((1 - f) * angle) / Math.sin(angle),
+        s1 = Math.sin(f * angle) / Math.sin(angle)
+      u = [0, 1, 2].map((i) => a.u[i] * s0 + b.u[i] * s1)
+    }
+    // The point in that direction, then the target height interpolated (ellipsoid heights).
+    const g = G.geodetic(u.map((v, i) => C[i] + v * G.radius))
+    const T = G.frame.toLocal(g.lon, g.lat, a.alt + (b.alt - a.alt) * f)
+    const t = G.tangentAt(g.lon, g.lat)
+    const r = Math.exp(Math.log(a.r) + (Math.log(b.r) - Math.log(a.r)) * f + peak * Math.sin(Math.PI * f))
+    let d = [0, 1, 2].map((i) => a.dir[i] + (b.dir[i] - a.dir[i]) * f)
+    const dl = Math.hypot(...d) || 1
+    d = d.map((v) => v / dl)
+    const E = [0, 1, 2].map((i) => T[i] + (t.east[i] * d[0] + t.north[i] * d[1] + t.up[i] * d[2]) * r)
+    return [E.map((v) => v * k), T.map((v) => v * k)]
+  }
+  // The great-circle point's geodetic latitude differs a little from the target's own (tens of metres):
+  // blend that difference out so the glide starts and ends exactly at the given poses.
+  const [e0, t0] = raw(0),
+    [e1, t1] = raw(1)
+  const fix = (p, q0, q1, x0, x1, f) => p.map((v, i) => v + (1 - f) * (x0[i] - q0[i]) + f * (x1[i] - q1[i]))
+  return (f) => {
+    const [e, t] = raw(f)
+    return [fix(e, e0, e1, eye0, eye1, f), fix(t, t0, t1, target0, target1, f)]
+  }
+}
+
 function result(data) {
   return { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data }
 }
@@ -269,6 +334,10 @@ export function worldTools(host) {
   const motion = cams.personMotion
   let cam = null
   const camOf = () => cam ?? cams.person()
+  // The globe of a globe world (geo-frame.js globeFrame), or null.
+  const globeOf = () => (geo()?.globe ? (world()?.globe ?? null) : null)
+  // East, north and up (scene-frame unit vectors) under a world-unit point of a globe world.
+  const tangentUnder = (G, at) => G.tangent(at.map((v) => v / G.scale))
   // The knowledge graph of a geo-referenced world (kg-world.js), made on first
   // use and kept with the world object; its files load on the first call that needs them.
   const graphs = new WeakMap()
@@ -426,9 +495,21 @@ export function worldTools(host) {
     const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
     const range = Math.hypot(...d)
     const flat = Math.hypot(d[0], d[2])
-    const heading = g
+    let heading = g
       ? docklandsFrame().heading(d[0], d[2])
       : (Math.atan2(d[0], -d[2]) * R2D + 360) % 360
+    let pitch = Math.atan2(-d[1], flat) * R2D
+    const G = globeOf()
+    let altitude = null
+    if (G) {
+      // On a globe: heading and pitch in the tangent frame under the target (any point on the body).
+      const t = tangentUnder(G, target)
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+      const L = range || 1
+      heading = (Math.atan2(dot(d, t.east), dot(d, t.north)) * R2D + 360) % 360
+      pitch = Math.asin(Math.max(-1, Math.min(1, -dot(d, t.up) / L))) * R2D
+      altitude = G.altitude(eye)
+    }
     const view = {
       ...base,
       ...crsInfo(),
@@ -441,7 +522,7 @@ export function worldTools(host) {
         owner: c.owner,
         purpose: c.purpose,
         heading_deg: round(heading),
-        pitch_deg: round(Math.atan2(-d[1], flat) * R2D),
+        pitch_deg: round(pitch),
         fov_deg: round(c.object.fov),
         range: round(range, 2),
       },
@@ -451,6 +532,7 @@ export function worldTools(host) {
     }
     view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
     view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
+    if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: G.body.id }
     return view
   }
 
@@ -1086,10 +1168,22 @@ export function worldTools(host) {
     const need = to[0].distanceTo(to[1])
     if (c && c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
     if (c && c.minDistance > need * 0.95) c.minDistance = need * 0.95
+    const G = globeOf()
+    const path = G ? globePath(G, from[0].toArray(), from[1].toArray(), eye, target) : null
     const set = (u) => {
       const k = u * u * (3 - 2 * u)
-      entry.object.position.lerpVectors(from[0], to[0], k)
-      entry.target.lerpVectors(from[1], to[1], k)
+      if (path) {
+        const [e, t] = path(k)
+        entry.object.position.fromArray(e)
+        entry.target.fromArray(t)
+      } else {
+        entry.object.position.lerpVectors(from[0], to[0], k)
+        entry.target.lerpVectors(from[1], to[1], k)
+      }
+      // On a globe: up and tilt limits of the new target before OrbitControls clamps the pose to them.
+      // A look camera takes the local up only (its planes stay its own).
+      if (entry.id === 'person') world()?.moglob?.alignCamera?.(entry.object, c)
+      else if (G) entry.object.up.fromArray(tangentUnder(G, entry.target.toArray()).up)
       if (c) c.update?.()
       else cams.aim(entry)
       p.stillFrame = null
@@ -1244,6 +1338,10 @@ export function worldTools(host) {
             ' in this world. Call find_places or describe_view for names here.',
         )
       target = at
+    } else if (args.lon != null && globeOf()) {
+      // A globe world: any point on the body, height_m above the frame zero (ODN at Canary Wharf).
+      const G = globeOf()
+      target = G.point(args.lon, args.lat, args.height_m ?? 4).map((v) => v * G.scale)
     } else if (args.lon != null || hasGrid) {
       if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the scene frame (crs local).')
       const xyz = hasGrid
@@ -1275,6 +1373,11 @@ export function worldTools(host) {
           '"}.',
       )
     const s = g ? g.scale : 1
+    const G = globeOf()
+    if (!G && args.alt_m > FLAT_ALT_MAX_M)
+      refuse('alt_m goes up to ' + FLAT_ALT_MAX_M + ' m in this world; Moglob (world moglob) flies to orbit (alt_m up to 20,000 km).')
+    if (!G && args.range_m > FLAT_RANGE_MAX_M)
+      refuse('range_m goes up to ' + FLAT_RANGE_MAX_M + ' m in this world; Moglob (world moglob) flies to orbit.')
     const cur = getView().camera
     const heading = args.heading_deg ?? cur.heading_deg ?? 0
     const pitch = (args.pitch_deg ?? Math.max(15, cur.pitch_deg ?? 30)) / R2D
@@ -1282,14 +1385,26 @@ export function worldTools(host) {
     if (args.range_m != null) range = args.range_m * s
     else if (args.alt_m != null) range = (args.alt_m * s) / Math.sin(pitch)
     else range = camOf().object.position.distanceTo(camOf().target)
-    const [dx, dz] = g
-      ? docklandsFrame().direction(heading)
-      : [Math.sin(heading / R2D), -Math.cos(heading / R2D)]
-    const eye = [
-      target[0] - dx * range * Math.cos(pitch),
-      target[1] + range * Math.sin(pitch),
-      target[2] - dz * range * Math.cos(pitch),
-    ]
+    let eye
+    if (G) {
+      // The eye in the tangent frame under the target (true north, the ellipsoid's up).
+      const t = tangentUnder(G, target)
+      const h = heading / R2D,
+        ch = Math.cos(pitch) * range,
+        sv = Math.sin(pitch) * range
+      eye = [0, 1, 2].map(
+        (i) => target[i] - (t.north[i] * Math.cos(h) + t.east[i] * Math.sin(h)) * ch + t.up[i] * sv,
+      )
+    } else {
+      const [dx, dz] = g
+        ? docklandsFrame().direction(heading)
+        : [Math.sin(heading / R2D), -Math.cos(heading / R2D)]
+      eye = [
+        target[0] - dx * range * Math.cos(pitch),
+        target[1] + range * Math.sin(pitch),
+        target[2] - dz * range * Math.cos(pitch),
+      ]
+    }
     glide(eye, target, seconds)
     host.onChange?.()
     const ce = camOf()
@@ -1824,17 +1939,17 @@ export function worldTools(host) {
           type: 'array',
           minItems: 3,
           maxItems: 3,
-          items: { type: 'number', minimum: -1e6, maximum: 1e6 },
+          items: { type: 'number', minimum: -2.5e7, maximum: 2.5e7 },
           description: 'Looked-at point [x, y, z] in the scene frame (crs local: metres east, up, south from the scene origin; world units where not geo-referenced)',
         },
         range_m: P(
           'number',
-          'Distance from the eye to the point (metres where geo-referenced, else world units)',
-          { minimum: 0.5, maximum: 50000 },
+          'Distance from the eye to the point (metres where geo-referenced, else world units; up to 50,000, or 25,000,000 m in Moglob)',
+          { minimum: 0.5, maximum: 2.5e7 },
         ),
-        alt_m: P('number', 'Eye height above the point, used when range_m is absent', {
+        alt_m: P('number', 'Eye height above the point, metres, used when range_m is absent (up to 30,000; in Moglob up to 20,000,000: orbit, the whole Earth in view)', {
           minimum: 0.5,
-          maximum: 30000,
+          maximum: 2e7,
         }),
         heading_deg: P(
           'number',
