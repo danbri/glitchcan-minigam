@@ -2,6 +2,7 @@
 // level, with no buffer readback or CPU traversal of individual birds.
 import { rookModel } from '../worlds/rook-model.js'
 import { squads, birdsPerSquad, liteSquads, roosts } from '../worlds/rook-flight.js'
+import { REVERSED_Z, depthCompare } from './depth.js'
 
 const total = squads * birdsPerSquad * 2
 const stride = 48
@@ -217,7 +218,8 @@ struct Glow {
  let offset=vec2f(quad.x+min(quad.x,0.)*extent,quad.y);
  let pixel=(offset.x*trail.xy+offset.y*vec2f(-trail.y,trail.x))*trail.w;
  var o:Glow;
- o.clip=h+vec4f(pixel*h.w/frame.screen.xy,-.00012,0.);
+ // A small bias toward the eye (reversed Z: toward 1; depth.js).
+ o.clip=h+vec4f(pixel*h.w/frame.screen.xy,${REVERSED_Z ? '.00012' : '-.00012'},0.);
  o.offset=offset;o.extent=extent;o.tint=tint;
  return o;
 }
@@ -298,7 +300,7 @@ export function createRookGPU(device, format, depthFormat) {
       ],
     },
     primitive: { topology: 'triangle-strip' },
-    depthStencil: { format: depthFormat, depthCompare: 'less-equal', depthWriteEnabled: false },
+    depthStencil: { format: depthFormat, depthCompare: depthCompare('less-equal'), depthWriteEnabled: false },
   })
   const drawPipeline = device.createRenderPipeline({
     layout: 'auto',
@@ -315,7 +317,7 @@ export function createRookGPU(device, format, depthFormat) {
     },
     fragment: { module, entryPoint: 'plumage', targets: [{ format }] },
     primitive: { topology: 'triangle-list', cullMode: 'none' },
-    depthStencil: { format: depthFormat, depthCompare: 'less', depthWriteEnabled: true },
+    depthStencil: { format: depthFormat, depthCompare: depthCompare('less'), depthWriteEnabled: true },
   })
   function bind(pipeline, ...buffers) {
     return device.createBindGroup({

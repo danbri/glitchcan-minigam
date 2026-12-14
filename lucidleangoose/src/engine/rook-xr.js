@@ -2,6 +2,7 @@ import { PerspectiveCamera, Quaternion, Vector3, WebGPUCoordinateSystem } from '
 import { createGestures, pulse } from './rook-gestures.js'
 import { createFocus } from '../worlds/rook-focus.js'
 import { createHUD } from '../worlds/rook-hud.js'
+import { XR_DEPTH } from './depth.js'
 
 const UP = new Vector3(0, 1, 0),
   FORWARD = new Vector3(0, 0, -1)
@@ -63,8 +64,8 @@ export function createRig() {
     camera.projectionMatrixInverse.copy(proj).invert()
     camera.fov = (Math.atan(1 / e[5]) * 360) / Math.PI
     camera.aspect = e[5] / e[0]
-    camera.near = 0.045 * units
-    camera.far = 1300 * units
+    camera.near = XR_DEPTH.near * units
+    camera.far = XR_DEPTH.far * units
   }
   return {
     center,

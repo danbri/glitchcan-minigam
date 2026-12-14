@@ -3,6 +3,7 @@ import { createDuelView, createRig } from './rook-xr.js'
 import { createPresentation } from './rook-present.js'
 import { createXRMenu } from './xr-menu.js'
 import { tourControls, xrPacing } from './xr-navigation.js'
+import { XR_DEPTH } from './depth.js'
 
 export const unavailable = 'Open this page in a WebXR headset browser with WebGPU enabled.'
 
@@ -209,7 +210,7 @@ export async function enterWorldXR(player, ui, screenMode) {
       }
     }
     overlay = createXRMenu(display.gl, display.layer, display.restore)
-    session.updateRenderState({ depthNear: 0.045, depthFar: 1300 })
+    session.updateRenderState({ depthNear: XR_DEPTH.near, depthFar: XR_DEPTH.far })
     session.addEventListener('visibilitychange', interrupt)
     space.addEventListener?.('reset', reset)
     player.xr = xr

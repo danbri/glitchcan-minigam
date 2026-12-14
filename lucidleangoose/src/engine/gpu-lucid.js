@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three'
 import { compileLucid } from './lucid-compiler.js'
 import { createFieldWGSL } from './wgsl.js'
+import { DEPTH_FORMAT, FAR_Z, NEAR_Z, depthCompare } from './depth.js'
 
 // Same units as lucid-shape.js. Every sample carries distance first, then
 // linear RGB. Distances are analytical, including animation and displacement.
@@ -229,8 +230,8 @@ fn tetra(i:i32)->vec3f{
   return probes[clamp(i-1,0,3)];
 }
 @fragment fn march(input:Vertex)->Surface{
-  let nearH=scene.inverseClip*vec4f(input.ndc,0.,1.);
-  let farH=scene.inverseClip*vec4f(input.ndc,1.,1.);
+  let nearH=scene.inverseClip*vec4f(input.ndc,${NEAR_Z},1.);
+  let farH=scene.inverseClip*vec4f(input.ndc,${FAR_Z},1.);
   let ro=nearH.xyz/nearH.w;
   let span=farH.xyz/max(farH.w,1e-20)-ro;
   let rd=normalize(span);
@@ -342,7 +343,7 @@ function program(mesh) {
   return { code: code + '\nfn lucidMap(p:vec3f)->vec4f{return field(p).wxyz;}' }
 }
 
-export function createLucidGPU(device, format, depthFormat = 'depth24plus') {
+export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
   const entries = new Map()
   const clip = new Matrix4()
   const inv = new Matrix4()
@@ -361,7 +362,7 @@ export function createLucidGPU(device, format, depthFormat = 'depth24plus') {
       layout: 'auto',
       vertex: { module, entryPoint: 'screen' },
       fragment: { module, entryPoint: 'march', targets: [{ format }] },
-      depthStencil: { format: depthFormat, depthCompare: 'less', depthWriteEnabled: true },
+      depthStencil: { format: depthFormat, depthCompare: depthCompare('less'), depthWriteEnabled: true },
     })
     const state = new Float32Array(88)
     const viewBuffer = makeBuffer(state)

@@ -1,5 +1,6 @@
 import { Matrix4 } from 'three'
 import { compileSDF } from './sdf-graph.js'
+import { DEPTH_FORMAT, REVERSED_Z } from './depth.js'
 
 /**
  * Build a WGSL library for use in a WebGPU fragment or compute shader.
@@ -203,7 +204,7 @@ export async function createFieldSampler(device, graph) {
 
 // A fullscreen triangle supplies NDC coordinates. Intersect the ray with
 // the local box before evaluating the graph, then write projected hit depth.
-const raster = /* wgsl */ `
+const raster = (nearZ, farZ) => /* wgsl */ `
   struct View {
     clipFromLocal: mat4x4f,
     localFromClip: mat4x4f,
@@ -226,8 +227,8 @@ const raster = /* wgsl */ `
     @builtin(frag_depth) depth: f32,
   }
   @fragment fn surface(inVertex: Vertex) -> Surface {
-    let nearH = view.localFromClip * vec4f(inVertex.ndc, 0, 1);
-    let farH = view.localFromClip * vec4f(inVertex.ndc, 1, 1);
+    let nearH = view.localFromClip * vec4f(inVertex.ndc, ${nearZ}, 1);
+    let farH = view.localFromClip * vec4f(inVertex.ndc, ${farZ}, 1);
     let origin = nearH.xyz / nearH.w;
     let span = farH.xyz / farH.w - origin;
     let direction = normalize(span);
@@ -251,21 +252,27 @@ const raster = /* wgsl */ `
   }
 `
 
-/** Draw one model into an existing WebGPU render pass with conventional Z. */
+/**
+ * Draw one model into an existing WebGPU render pass. Depth follows the
+ * engine convention (reversed Z, depth32float; depth.js) unless
+ * `reversedZ: false` asks for conventional Z (near 0, 'less', clear 1).
+ * `clipFromLocal` must then be built with the matching projection.
+ */
 export async function createFieldRenderer(
   device,
   graph,
-  { format = 'bgra8unorm', depthFormat = 'depth24plus', steps = 80 } = {},
+  { format = 'bgra8unorm', depthFormat = DEPTH_FORMAT, steps = 80, reversedZ = REVERSED_Z } = {},
 ) {
   if (!Number.isInteger(steps) || steps < 1 || steps > 1024)
     throw new RangeError('Expected 1 to 1024 steps')
   const field = createFieldWGSL(graph)
-  const module = device.createShaderModule({ label: 'Lucid Goose SDF surface', code: field.code + raster })
+  const code = field.code + (reversedZ ? raster(1, 0) : raster(0, 1))
+  const module = device.createShaderModule({ label: 'Lucid Goose SDF surface', code })
   const pipeline = await device.createRenderPipelineAsync({
     layout: 'auto',
     vertex: { module, entryPoint: 'screen' },
     fragment: { module, entryPoint: 'surface', targets: [{ format }] },
-    depthStencil: { format: depthFormat, depthCompare: 'less', depthWriteEnabled: true },
+    depthStencil: { format: depthFormat, depthCompare: reversedZ ? 'greater' : 'less', depthWriteEnabled: true },
   })
   const view = new Float32Array(40)
   const inverse = new Matrix4()

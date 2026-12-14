@@ -1,6 +1,7 @@
 import { AdditiveBlending, Color, Matrix4, MathUtils } from 'three'
 import { buildSplatLOD, lodSlots } from './splat-lod.js'
 import { age, gravity } from '../worlds/breach.js'
+import { depthCompare } from './depth.js'
 
 // Keep createSplats' four-texel layout intact. Static clouds only upload once.
 // A small sorted instance stream interleaves records from different objects.
@@ -267,7 +268,7 @@ export function createSplatsGPU(device, format, depthFormat) {
       targets: [{ format, blend: { color: blend, alpha: blend } }],
     },
     primitive: { topology: 'triangle-strip' },
-    depthStencil: { format: depthFormat, depthWriteEnabled: false, depthCompare: 'less-equal' },
+    depthStencil: { format: depthFormat, depthWriteEnabled: false, depthCompare: depthCompare('less-equal') },
   })
   const make = (label, size, usage = GPUBufferUsage.STORAGE) =>
     device.createBuffer({ label, size, usage: usage | GPUBufferUsage.COPY_DST })

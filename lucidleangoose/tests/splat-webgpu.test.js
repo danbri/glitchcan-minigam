@@ -34,11 +34,12 @@ test(
         const { Scene, PerspectiveCamera, WebGPUCoordinateSystem, Matrix4 } = await import('three')
         const { createSplats } = await import('/src/engine/splats.js')
         const { createSplatsGPU } = await import('/src/engine/gpu-splats.js')
+        const { DEPTH_CLEAR, DEPTH_FORMAT, reverseDepth } = await import('/src/engine/depth.js')
         const adapter = await navigator.gpu.requestAdapter()
         const device = await adapter.requestDevice()
         device.pushErrorScope('validation')
         const format = 'rgba8unorm',
-          depthFormat = 'depth24plus'
+          depthFormat = DEPTH_FORMAT
         const gpu = createSplatsGPU(device, format, depthFormat)
         const size = 256
         const texture = device.createTexture({
@@ -60,7 +61,7 @@ test(
         camera.position.z = 40
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
-        const vp = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        const vp = new Matrix4().multiplyMatrices(reverseDepth(camera.projectionMatrix.clone()), camera.matrixWorldInverse)
         const scene = new Scene()
         const rows = new Float32Array(16384 * 14)
         for (let i = 0; i < 16384; i++) {
@@ -100,7 +101,7 @@ test(
               view: depth.createView(),
               depthLoadOp: 'clear',
               depthStoreOp: 'discard',
-              depthClearValue: 1,
+              depthClearValue: DEPTH_CLEAR,
             },
           })
           gpu.draw(pass, { camera, scene, vp, width: size, height: size })

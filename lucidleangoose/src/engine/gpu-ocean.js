@@ -1,5 +1,6 @@
 import { Color, Matrix4, Vector3 } from 'three'
 import { age, clock } from '../worlds/breach.js'
+import { DEPTH_FORMAT, FAR_Z, depthCompare } from './depth.js'
 
 // Shared periodic value noise. Match nature.js down to the seed, texture
 // centres and interpolation so that landmarks in the sky stay in place.
@@ -206,7 +207,7 @@ struct SkyVertex { @builtin(position) clip: vec4f, @location(0) dir: vec3f }
 @vertex fn skyVert(@builtin(vertex_index) i: u32) -> SkyVertex {
   let xy = vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-vec2f(1.);
   let p = frame.invVP*vec4f(xy,.5,1.);
-  return SkyVertex(vec4f(xy,1.,1.),p.xyz);
+  return SkyVertex(vec4f(xy,${FAR_Z},1.),p.xyz);
 }
 @fragment fn skyFrag(in: SkyVertex) -> @location(0) vec4f {
   return encode(textureSampleLevel(panorama,linearSampler,in.dir,0.).rgb);
@@ -422,7 +423,7 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
 }
 `
 
-export function createOceanGPU(device, format, depthFormat = 'depth24plus') {
+export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
   const compute = device.createComputePipeline({
     label: 'Bake atmosphere',
     layout: 'auto',
@@ -438,7 +439,7 @@ export function createOceanGPU(device, format, depthFormat = 'depth24plus') {
       depthStencil: {
         format: depthFormat,
         depthWriteEnabled: name === 'water',
-        depthCompare: 'less-equal',
+        depthCompare: depthCompare('less-equal'),
       },
     })
   }

@@ -10,6 +10,8 @@ import {
   SRGBColorSpace,
 } from 'three'
 import { classifyFacade, facadeMap, gpuFacade } from './gpu-facade.js'
+import { depthCompare } from './depth.js'
+import { rebaseMatrix, relativeViewProjection } from './floating-origin.js'
 
 // All passes receive distinct camera/model uniforms. Model and bone coordinates
 // remain local in VRAM, including the humpback's undeformed pigment coordinates.
@@ -358,7 +360,7 @@ export function createMeshGPU(device, format, depthFormat) {
           depthStencil: {
             format: depthFormat,
             depthWriteEnabled: m.depthWrite,
-            depthCompare: m.depthTest ? 'less-equal' : 'always',
+            depthCompare: m.depthTest ? depthCompare('less-equal') : 'always',
           },
         }),
       )
@@ -626,6 +628,13 @@ export function createMeshGPU(device, format, depthFormat) {
     tmp = new Color()
   const black = new Color(0)
   const values = new Float32Array(80)
+  // Floating origin (floating-origin.js): the camera, eye and model matrices
+  // reach float32 relative to view.origin, rebased in doubles. Culling and
+  // sorting stay in absolute doubles.
+  const noOrigin = new Vector3(),
+    relativeVP = new Matrix4(),
+    relativeEye = new Vector3(),
+    model = new Matrix4()
   function draw(pass, view, phase) {
     const { scene, preset = {}, vp, eye, camera, mirrored } = view
     scene.updateMatrixWorld(true)
@@ -701,13 +710,14 @@ export function createMeshGPU(device, format, depthFormat) {
         a.mesh.renderOrder - b.mesh.renderOrder ||
         (a.m.transparent ? b.distance - a.distance : a.m.id - b.m.id),
     )
-    vp.toArray(values)
-    eye.toArray(values, 32)
+    const origin = view.origin ?? noOrigin
+    relativeViewProjection(vp, origin, relativeVP).toArray(values)
+    relativeEye.subVectors(eye, origin).toArray(values, 32)
     sun.toArray(values, 36)
     values[39] = fog?.near ?? preset.fog?.[1] ?? 1e6
     ;(fog?.color ?? tmp.set(preset.fog?.[0] ?? 0)).toArray(values, 40)
     values[43] = fog?.far ?? preset.fog?.[2] ?? 2e6
-    values[58] = mirrored ? Number(preset.surface) || 0 : -1e30
+    values[58] = mirrored ? (Number(preset.surface) || 0) - origin.y : -1e30
     key.toArray(values, 60)
     up.toArray(values, 64)
     values[67] = preset.moonrise ? 2 : preset.river ? 1 : 0
@@ -737,8 +747,8 @@ export function createMeshGPU(device, format, depthFormat) {
       if (mesh.isSprite) {
         center.setFromMatrixPosition(mesh.matrixWorld)
         scale.setFromMatrixScale(mesh.matrixWorld)
-        mat.extractRotation(camera.matrixWorld).scale(scale).setPosition(center).toArray(values, 16)
-      } else mesh.matrixWorld.toArray(values, 16)
+        mat.extractRotation(camera.matrixWorld).scale(scale).setPosition(center.sub(origin)).toArray(values, 16)
+      } else rebaseMatrix(mesh.matrixWorld, origin, model).toArray(values, 16)
       values[35] = u?.time?.value ?? view.time ?? 0
       ;(m.color ?? white).toArray(values, 44)
       values[47] = m.opacity

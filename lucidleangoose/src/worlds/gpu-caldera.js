@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three'
 import { random } from '../engine/nature.js'
 import { strata, terrain } from './caldera.js'
+import { FAR_Z, depthCompare } from '../engine/depth.js'
 
 // The two renderers share the seeded basalt shelf, ruins, mountain ranges,
 // baked stone shadows and four noise bands. Keep the implicit creature in
@@ -41,7 +42,7 @@ struct SkyRay {
 @vertex fn skyVertex(@builtin(vertex_index) index: u32) -> SkyRay {
   let xy = vec2f(f32((index << 1u) & 2u), f32(index & 2u)) * 2. - vec2f(1.);
   let point = frame.inverseVP * vec4f(xy, .5, 1.);
-  return SkyRay(vec4f(xy, 1., 1.), point.xyz - frame.eyeTime.xyz * point.w);
+  return SkyRay(vec4f(xy, ${FAR_Z}, 1.), point.xyz - frame.eyeTime.xyz * point.w);
 }
 
 @fragment fn skyColor(input: SkyRay) -> @location(0) vec4f {
@@ -290,7 +291,7 @@ export function createCalderaGPU(device, format, depthFormat, economy = false) {
       },
       fragment: { module, entryPoint: name + 'Color', targets: [{ format }] },
       primitive: { topology: 'triangle-list', cullMode: 'none' },
-      depthStencil: { format: depthFormat, depthWriteEnabled: solid, depthCompare: 'less-equal' },
+      depthStencil: { format: depthFormat, depthWriteEnabled: solid, depthCompare: depthCompare('less-equal') },
     })
   }
   const rocks = pipeline('rock', true)

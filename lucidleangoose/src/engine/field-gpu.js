@@ -9,12 +9,14 @@ import { chooseFields, fieldPreference } from './field-mode.js'
 import { createCalderaGPU } from '../worlds/gpu-caldera.js'
 import { createFireGPU } from '../worlds/gpu-fire.js'
 import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
+import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
+import { originOf } from './floating-origin.js'
 
 const background = /* wgsl */ `
 struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
 @vertex fn vert(@builtin(vertex_index) idx:u32)->Varying {
  let uv=vec2f(f32(idx&1u),f32(idx>>1u))*2.;
- return Varying(vec4f(uv*2.-1.,1,1),uv);
+ return Varying(vec4f(uv*2.-1.,${FAR_Z},1),uv);
 }
 @fragment fn frag(v:Varying)->@location(0) vec4f{
  let p=(v.uv-vec2f(.43,.62))*vec2f(1.4,1.);
@@ -25,7 +27,8 @@ struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
  return vec4f(c,1.);
 }`
 let current
-const depthFormat = 'depth24plus'
+// One depth convention for every pass (reversed Z, float32): depth.js.
+const depthFormat = DEPTH_FORMAT
 async function acquire() {
   if (!navigator.gpu)
     throw Error(
@@ -80,7 +83,7 @@ async function fieldPipelines(device, format, fieldMode) {
     vertex: { module, entryPoint: portable ? 'quad' : 'proxy' },
     fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format }] },
     primitive: portable ? { topology: 'triangle-strip', cullMode: 'none' } : { cullMode: 'front' },
-    depthStencil: { depthWriteEnabled: true, depthCompare: 'less', format: depthFormat },
+    depthStencil: { depthWriteEnabled: true, depthCompare: depthCompare('less'), format: depthFormat },
   }
   const [compute, draw] = await Promise.all([
     portable
@@ -310,7 +313,8 @@ export async function fieldStage(canvas, report = console.error) {
     localVP = new Matrix4(),
     inverse = new Matrix4(),
     eye = new Vector3(),
-    localEye = new Vector3()
+    localEye = new Vector3(),
+    projection = new Matrix4()
   const batches = []
   const timing = frameTiming(device, timingOptions())
   let depth,
@@ -371,10 +375,19 @@ export async function fieldStage(canvas, report = console.error) {
     }
     camera.updateWorldMatrix(true, false)
     eye.setFromMatrixPosition(camera.matrixWorld)
-    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // Reversed Z for every pass (depth.js). The camera's own projection stays
+    // standard for three.js picking and culling; x, y and w are unchanged.
+    reverseDepth(projection.copy(camera.projectionMatrix))
+    vp.multiplyMatrices(projection, camera.matrixWorldInverse)
+    // vp and eye stay absolute (doubles). Products with object matrices are
+    // formed in doubles, so fields and splats are actor-relative already;
+    // layers that upload world positions use view.origin (floating-origin.js).
+    const origin = originOf(world)
+    origin.update(eye)
     const view = {
       vp,
       eye,
+      origin: origin.origin,
       camera,
       world,
       scene: world.scene,
@@ -463,7 +476,7 @@ export async function fieldStage(canvas, report = console.error) {
         ],
         depthStencilAttachment: {
           view: depthView,
-          depthClearValue: 1,
+          depthClearValue: DEPTH_CLEAR,
           depthLoadOp: first ? 'clear' : 'load',
           // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
           depthStoreOp: last ? 'discard' : 'store',
@@ -610,7 +623,8 @@ async function probeFields(gpu) {
   camera.position.z = 3
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
-  const clip = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  const projection = reverseDepth(camera.projectionMatrix.clone())
+  const clip = new Matrix4().multiplyMatrices(projection, camera.matrixWorldInverse)
   const state = new Float32Array(36)
   clip.toArray(state)
   camera.position.toArray(state, 16)
@@ -640,7 +654,7 @@ async function probeFields(gpu) {
       ],
       depthStencilAttachment: {
         view: depth.createView(),
-        depthClearValue: 1,
+        depthClearValue: DEPTH_CLEAR,
         depthLoadOp: 'clear',
         depthStoreOp: 'discard',
       },

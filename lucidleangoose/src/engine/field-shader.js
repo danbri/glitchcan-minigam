@@ -1,3 +1,5 @@
+import { NEAR_Z } from './depth.js'
+
 // Both passes consume the same animated parameters and evaluate the same
 // analytic primitives, Boolean operators, pigments, depth and lighting.
 const viewMembers = /* wgsl */ `vp:mat4x4f, eye:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,`
@@ -516,7 +518,8 @@ fn projected(origin:vec4f,size:vec4f)->vec4f {
  let lo=max(rotated.xy,bounds.xy);
  let hi=max(lo,min(rotated.zw,bounds.zw));
  let ndc=mix(lo,hi,vec2f(f32(vi&1u),f32(vi>>1u)));
- return Tile(vec4f(ndc,0,1),(camera.rays*vec4f(ndc,0,1)).xyz,id);
+ // Rays start on the near plane (NEAR_Z, depth.js); frag_depth sets the depth.
+ return Tile(vec4f(ndc,0,1),(camera.rays*vec4f(ndc,${NEAR_Z},1)).xyz,id);
 }
 @fragment fn trace(input:Tile)->Fragment {
  let block=regions[input.id];

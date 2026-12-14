@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { random } from '../engine/nature.js'
+import { depthCompare } from '../engine/depth.js'
 
 // Integrate the plume inside a moving, oriented box. Vertex positions are
 // generated from vertex_index, so the only persistent data is a tiled noise
@@ -279,7 +280,7 @@ export function createFireGPU(device, format, depthFormat) {
         ],
       },
       primitive: { topology: 'triangle-list' },
-      depthStencil: { format: depthFormat, depthWriteEnabled: false, depthCompare: 'less-equal' },
+      depthStencil: { format: depthFormat, depthWriteEnabled: false, depthCompare: depthCompare('less-equal') },
     })
   }
   const jet = pipeline('box', 'jet', false),

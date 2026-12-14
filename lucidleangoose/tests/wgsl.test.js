@@ -181,7 +181,8 @@ test(
               root: 's',
               nodes: { s: { type: 'sphere', radius: 1, color: [1, 0, 0] } },
             },
-            { format: 'rgba8unorm' },
+            // This check reads conventional depth (clear 0.3 passes, 0.2 fails).
+            { format: 'rgba8unorm', depthFormat: 'depth24plus', reversedZ: false },
           )
           const color = device.createTexture({
             size: [9, 9],

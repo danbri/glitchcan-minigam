@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three'
 import { DRIFT_FIELDS } from './drift-fields.js'
 import { DRIFT_CELL_SIZE, DRIFT_WINDOW_SIZE } from './drift-cells.js'
+import { depthCompare } from './depth.js'
 
 // The same slot is used until a lot leaves the camera window. IDs are absolute
 // cell coordinates, never storage indices. The fourth vec4 carries exact tags.
@@ -309,7 +310,7 @@ export function createDriftGPU(device, format, depthFormat) {
     layout: 'auto',
     vertex: { module, entryPoint: 'vert' },
     fragment: { module, entryPoint: 'harbour', targets: [{ format }] },
-    depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: 'less' },
+    depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: depthCompare('less') },
   })
   const make = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST })
   const data = new Float32Array(edge * edge * 16)

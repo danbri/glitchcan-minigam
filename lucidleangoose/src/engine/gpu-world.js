@@ -5,6 +5,7 @@ import { createDriftGPU } from './gpu-drift.js'
 import { createOceanGPU } from './gpu-ocean.js'
 import { createLucidGPU } from './gpu-lucid.js'
 import { createSplatsGPU } from './gpu-splats.js'
+import { DEPTH_CLEAR, reverseDepth } from './depth.js'
 
 // A world owns its GPU resources. Cameras for planar reflections have their
 // own uniform buffers so the two passes can share one submission.
@@ -71,7 +72,8 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     reflected.up.set(0, -1, 0)
     reflected.lookAt(target)
     reflected.updateMatrixWorld()
-    reflectionVP.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse)
+    // The mirror pass shares the pipelines, so it shares the reversed-Z convention.
+    reflectionVP.multiplyMatrices(reverseDepth(reflectionVP.copy(reflected.projectionMatrix)), reflected.matrixWorldInverse)
     const mirror = {
       ...view,
       width: w,
@@ -86,7 +88,7 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       depthStencilAttachment: {
         view: depth.createView(),
         depthLoadOp: 'clear',
-        depthClearValue: 1,
+        depthClearValue: DEPTH_CLEAR,
         depthStoreOp: 'discard',
       },
     })

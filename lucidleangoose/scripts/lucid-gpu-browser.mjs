@@ -49,12 +49,13 @@ try {
       const { World } = await import('/src/engine/world.js')
       const { openFile } = await import('/src/engine/import.js')
       const { createLucidGPU } = await import('/src/engine/gpu-lucid.js')
+      const { DEPTH_CLEAR, DEPTH_FORMAT, reverseDepth } = await import('/src/engine/depth.js')
       const adapter = await navigator.gpu?.requestAdapter()
       if (!adapter) throw Error('A WebGPU adapter is required')
       const device = await adapter.requestDevice()
       device.addEventListener('uncapturederror', (e) => console.error(e.error.message))
       const format = 'rgba8unorm',
-        depthFormat = 'depth24plus'
+        depthFormat = DEPTH_FORMAT
       const gpu = createLucidGPU(device, format, depthFormat)
       const size = [width, height]
       const target = device.createTexture({
@@ -85,7 +86,7 @@ try {
           ],
           depthStencilAttachment: {
             view: depth.createView(),
-            depthClearValue: 1,
+            depthClearValue: DEPTH_CLEAR,
             depthLoadOp: 'clear',
             depthStoreOp: 'store',
           },
@@ -122,7 +123,7 @@ try {
           camera.lookAt(...view.target)
           camera.updateProjectionMatrix()
           camera.updateMatrixWorld(true)
-          const vp = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+          const vp = new T.Matrix4().multiplyMatrices(reverseDepth(camera.projectionMatrix.clone()), camera.matrixWorldInverse)
           const mesh = world.objects.get('sdf')
           world.step(0)
           mesh.visible = false
