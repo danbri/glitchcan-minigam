@@ -20,17 +20,21 @@ import { crumblePose, crumbleStride } from './crumble-pose.js'
 import { reactiveTrees } from './reactive-trees.js'
 import crumble from '../../public/wildlife/crumble.json' with { type: 'json' }
 
-const scale = 0.1,
-  lap = patrolRoute.getLength() / scale,
-  start = 0.535
+const scale = 0.1
 const { sin, cos, atan2, exp, min, max, hypot } = Math
 const smooth = MathUtils.smoothstep
-const phase = (distance) => start + distance / lap
 const up = new Vector3(0, 1, 0)
+// A route is a closed curve in world units (10 m); `start` is the lap
+// fraction where the walk begins. The default is the Jubilee Park circuit.
+function track(route = patrolRoute, start = 0.535) {
+  const lap = route.getLength() / scale
+  return { route, lap, phase: (distance) => start + distance / lap }
+}
+const wharf = track()
 
 // Track a chord of the street instead of projecting the tangent straight
 // through the next building. A user's orbit is relative to this chord.
-export function crumbleCamera(actor) {
+export function crumbleCamera(actor, { route, phase } = wharf) {
   const offset = new Vector3(),
     look = new Vector3()
   let companion = false,
@@ -62,7 +66,7 @@ export function crumbleCamera(actor) {
     },
     follow(camera, controls) {
       const { position, distance, impact, age } = actor
-      patrolRoute
+      route
         .getPointAt(phase(distance + (wide ? 22 : 33)), look)
         .multiplyScalar(10)
         .sub(position)
@@ -212,7 +216,9 @@ function debris(root) {
   }
 }
 
-export function startCrumble(world, doc = crumble, portrait) {
+export function startCrumble(world, doc = crumble, portrait, { route, start } = {}) {
+  const path = route ? track(route, start ?? 0) : wharf
+  const { lap, phase } = path
   const parent = world.add('crumble', new Group())
   parent.scale.setScalar(scale)
   const overlay = new Group()
@@ -257,7 +263,7 @@ export function startCrumble(world, doc = crumble, portrait) {
     actor.label = 'Winding up'
     return true
   }
-  actor.camera = crumbleCamera(actor)
+  actor.camera = crumbleCamera(actor, path)
   function move(t, dt) {
     let hit = 0
     // Keep distance and phase tied to the same speed integral. Substeps
@@ -291,9 +297,9 @@ export function startCrumble(world, doc = crumble, portrait) {
     actor.label =
       elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Towering' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
     const u = phase(actor.distance)
-    patrolRoute.getPointAt(u, actor.position).multiplyScalar(10)
-    patrolRoute.getTangentAt(u, heading)
-    patrolRoute.getTangentAt(u + 11 / lap, ahead)
+    path.route.getPointAt(u, actor.position).multiplyScalar(10)
+    path.route.getTangentAt(u, heading)
+    path.route.getTangentAt(u + 11 / lap, ahead)
     actor.yaw = atan2(heading.x, heading.z)
     const steering = atan2(ahead.x * heading.z - ahead.z * heading.x, ahead.dot(heading))
     const look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)
@@ -340,7 +346,7 @@ export function startCrumble(world, doc = crumble, portrait) {
     },
   }
   world.animate(move)
-  const roadPoint = (metres, out) => patrolRoute.getPointAt(phase(metres), out).multiplyScalar(10)
+  const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)
   actor.companion = addStreetBramble(world, roadPoint, portrait)
   const p = parent.position
   return {

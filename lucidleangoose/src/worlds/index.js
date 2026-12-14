@@ -12,6 +12,7 @@ import { buildSplats } from '../splat-studio.js'
 import { titan } from './titan.js'
 import { startPatrol } from './patrol.js'
 import { london } from './london.js'
+import { moglob } from './moglob.js'
 import { arctic } from './arctic.js'
 import { dragon } from './dragon.js'
 import { rig } from './rig.js'
@@ -41,6 +42,25 @@ const worlds = [
     river: true,
     resolution: 768,
     stars: 0,
+    top: [0.12, 0.28, 0.502],
+    middle: [0.278, 0.547, 0.816],
+    horizon: [0.844, 0.855, 0.868],
+  },
+  {
+    // Moglob data in the Lucid Goose engine: docs/convergence-plan-20261214.md
+    id: 'moglob',
+    name: 'Moglob',
+    place: 'London',
+    build: moglob,
+    sun: [0.77, 0.43, -0.67],
+    fog: ['#c4cfdb', 260, 3200],
+    wave: 0.34,
+    cloud: 0.95,
+    deep: '#345154',
+    light: 2.05,
+    resolution: 768,
+    stars: 0,
+    flock: false,
     top: [0.12, 0.28, 0.502],
     middle: [0.278, 0.547, 0.816],
     horizon: [0.844, 0.855, 0.868],
@@ -167,7 +187,7 @@ export function setup(
       )
       if (location) Object.assign(view, location)
     }
-    if (world.stream) addFlock(world)
+    if (world.stream && preset.flock !== false) addFlock(world)
     if (preset.water !== false) world.add('water', new Group())
     if (preset.id === 'london') {
       const district = patrol

@@ -35,8 +35,14 @@ const controls = [
 // A uniform periodic cubic B-spline keeps both heading and curvature
 // continuous through the bends and across the lap boundary. Three's arc
 // length lookup lets the caller advance in metres without slowing at knots.
-class WharfCircuit extends Curve {
+export class LoopRoute extends Curve {
+  constructor(points) {
+    super()
+    this.controls = points
+  }
+
   sample(t, target, derivative) {
+    const controls = this.controls
     const n = controls.length
     const s = (t - Math.floor(t)) * n
     const i = Math.floor(s)
@@ -81,5 +87,24 @@ class WharfCircuit extends Curve {
   }
 }
 
-export const patrolRoute = new WharfCircuit()
+export const patrolRoute = new LoopRoute(controls)
 patrolRoute.arcLengthDivisions = 4096
+
+/**
+ * A closed route through local [x, z] metres (x east, z south) at height y
+ * metres. Points are resampled about every `step` metres so the B-spline
+ * follows street corners to within a few metres instead of cutting blocks.
+ */
+export function loopRoute(points, y = 3.98, step = 6) {
+  const dense = []
+  for (let i = 0; i < points.length; i++) {
+    const [x0, z0] = points[i],
+      [x1, z1] = points[(i + 1) % points.length]
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / step))
+    for (let k = 0; k < n; k++)
+      dense.push(new Vector3((x0 + ((x1 - x0) * k) / n) * 0.1, y * 0.1, (z0 + ((z1 - z0) * k) / n) * 0.1))
+  }
+  const route = new LoopRoute(dense)
+  route.arcLengthDivisions = Math.max(4096, dense.length * 8)
+  return route
+}
