@@ -27,3 +27,9 @@ npm ci && npm run build && rm -rf app && cp -a dist app && node scripts/offline.
 `app/Lucid-Goose.html` is the single-file offline viewer (22 MB). No file in the repository refers to chatgpt.site.
 The source folder replaces the earlier `lucid-goose.zip` download:
 https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose
+
+## Used elsewhere
+
+- Moglob (danbri/londat) renders Lucid S-expression characters as roaming figures since 2026-12-14: it vendors
+  `src/engine/lucid-sexpr.js` unchanged and has its own CPU mesher. Details: the `docklands-3d-page` skill, "SDF characters",
+  https://github.com/danbri/londat/blob/main/cwplans/docklands/skills/docklands-3d-page/SKILL.md
