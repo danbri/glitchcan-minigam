@@ -144,6 +144,11 @@ const tags = {
     [Orbit, 'SDF'],
     [Box, 'glTF'],
   ],
+  titancity: [
+    [Building2, 'Procedural city'],
+    [Mountain, 'Terrain pyramid'],
+    [Orbit, 'SDF'],
+  ],
   london: [
     [Building2, 'Geodata'],
     [Waves, 'Water'],

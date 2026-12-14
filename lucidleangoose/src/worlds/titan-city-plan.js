@@ -1,0 +1,263 @@
+// What to draw for one district of Drift City and its skyline, as plain
+// instance lists (no three.js): every lot of the generator (titan-gen.js)
+// becomes a few parts of shared meshes (boxes, caps, gables, drums, baked SDF
+// forms), the sealed traffic tubes and their junctions run along the street
+// lines, and the rest of the city is a far skyline of one box per lot
+// (farInfo, Drift's own distant-skyline table). Heights are metres above the
+// city floor; the world (titan-city.js) adds the planet's curvature.
+// Units: metres, x east, z south of the city centre (Drift's local frame).
+// Design: docs/titan-world-20261214.md, section 2.
+
+export const TUBE_Y = 11 // scene.wgsl TUBE_Y
+export const TUBE_R = 1.7 // scene.wgsl tubesFx TRAD
+// scene.wgsl isCityTyp: lots the tubes run beside
+export const isCityTyp = (t) => t <= 3 || t === 8 || t === 9 || t === 10 || t === 11 || t === 13
+
+/** scene.wgsl tubeOff: a lane's tube centre (across the street, height) at `along` metres. */
+export function tubeOff(gen, k, ax, lane, along) {
+  const h = gen.hsh(k, ax * 13 + 5, 870)
+  const ph = gen.hsh(k, ax * 13 + 6, 871) * 6.2832
+  const side = lane === 1 ? 1.6 : -1.6
+  if (h < 0.4) return [side, TUBE_Y]
+  if (h < 0.75) return [side, TUBE_Y + 2.4 * Math.sin(along / 52 + ph)]
+  const th = along / 41 + ph + (lane === 1 ? Math.PI : 0)
+  return [1.7 * Math.cos(th), TUBE_Y + 1.7 * Math.sin(th)]
+}
+export const tubeStation = (gen, i, j) => gen.hsh(i, j, 880) < 0.07
+
+// District tints (linear, multiplied by the facade's lighting), after Drift's district looks:
+// 0 financial core (dark glass), 1 neon strip, 2 old town (stone), 3 Chinatown (red-brown), 4 works, 5 spaceport,
+// 6 dorms (grey slabs), 7 crystal gardens (cool).
+const ZONE_TINT = [
+  [0.05, 0.07, 0.11],
+  [0.1, 0.07, 0.1],
+  [0.16, 0.13, 0.1],
+  [0.17, 0.08, 0.06],
+  [0.12, 0.1, 0.08],
+  [0.13, 0.13, 0.14],
+  [0.12, 0.12, 0.13],
+  [0.08, 0.1, 0.13],
+]
+
+/**
+ * Plan a district. gen: createDriftGen(). centre [x, z] (m), radius (m) of
+ * the full-detail district, far (m) of the skyline, tubes (m): the radius of
+ * the tube network. Returns { parts, tubes, junctions, columns, signs, stalls,
+ * trees, far, lots, stats }; each part is { mesh, x, y, z, sx, sy, sz, ry, tint }
+ * with y at the bottom of the part.
+ */
+export function planDistrict(gen, { centre = [-221, 48], radius = 600, far = 7000, tubes = 420 } = {}) {
+  const { C, hsh } = gen
+  const parts = [],
+    signs = [],
+    stalls = [],
+    trees = [],
+    farBoxes = [],
+    lots = []
+  const part = (mesh, x, y, z, sx, sy, sz, ry = 0, tint = [0.1, 0.1, 0.1]) =>
+    parts.push({ mesh, x, y, z, sx, sy, sz, ry, tint })
+  const [ox, oz] = centre
+  const c0x = Math.floor((ox - radius) / C),
+    c1x = Math.floor((ox + radius) / C),
+    c0z = Math.floor((oz - radius) / C),
+    c1z = Math.floor((oz + radius) / C)
+  const inside = (cx, cz) => Math.hypot((cx + 0.5) * C - ox, (cz + 0.5) * C - oz) < radius
+  const giants = new Set()
+  for (let cz = c0z; cz <= c1z; cz++)
+    for (let cx = c0x; cx <= c1x; cx++) {
+      if (!inside(cx, cz)) continue
+      const o = gen.cellAt(cx, cz)
+      if (o.wild) continue
+      const x = (cx + 0.5) * C + o.offx,
+        z = (cz + 0.5) * C + o.offz
+      const zone = (o.fl >> 15) & 7
+      const tint = ZONE_TINT[zone].map((c) => c * (0.75 + 0.6 * o.s))
+      const id = 'building:' + gen.wrapS(cx) + ',' + gen.wrapS(cz)
+      const lot = { id, cx, cz, x, z, typ: o.typ, zone, h: o.h, top: o.top, fl: o.fl, v: o.v }
+      lots.push(lot)
+      const v = o.v,
+        h = o.h,
+        wx = o.wx,
+        wz = o.wz
+      if (o.typ === 1) {
+        if (zone === 6) {
+          // the dorms: broad slabs of capsule homes, banded
+          part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
+          for (let k = 1; k * 9 < h - 4; k++) part('ledge', x, k * 9, z, 2 * wx + 0.6, 0.5, 2 * wz + 0.6, 0, [0.2, 0.19, 0.18])
+        } else if (v < 0.4) {
+          // setback: a full podium, a narrower shaft to 1.06 h
+          part('wall', x, 0, z, 2 * wx, 0.62 * h, 2 * wz, 0, tint)
+          part('wall', x, 0.62 * h, z, 1.5 * wx, 0.44 * h, 1.5 * wz, 0, tint)
+        } else if (v < 0.72) part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
+        else {
+          // twisted: stacked floors turning a little each (Drift's twisted towers)
+          const n = Math.max(4, Math.round(h / 9))
+          for (let k = 0; k < n; k++)
+            part('wall', x, (k * h) / n, z, 1.8 * wx, h / n, 1.8 * wz, (k / n) * 1.1 + v * 3, tint)
+        }
+        const roofY = v < 0.4 ? 1.06 * h : h
+        if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
+        if (h > 80) part('mast', x, roofY, z, 0.5, 15, 0.5, 0, [0.6, 0.55, 0.5])
+        if (o.fl & 2) part('wall', x, h, z, wx, 7.3, wz, 0, tint.map((c) => c * 1.3))
+        // skywalks to the east and south neighbours (fl 2048, 4096)
+        if (o.fl & 2048) {
+          const y = gen.walkY(gen.wrapS(cx), gen.wrapS(cz), 0)
+          part('walk', (cx + 1) * C, y, (cz + 0.5) * C, 2 * (C - 2 * 8) + 4, 1.8, 2.6, 0, [0.5, 0.55, 0.6])
+        }
+        if (o.fl & 4096) {
+          const y = gen.walkY(gen.wrapS(cx), gen.wrapS(cz), 1)
+          part('walk', (cx + 0.5) * C, y, (cz + 1) * C, 2.6, 1.8, 2 * (C - 2 * 8) + 4, 0, [0.5, 0.55, 0.6])
+        }
+      } else if (o.typ === 2) {
+        const stone = [0.19, 0.15, 0.11].map((c) => c * (0.8 + 0.4 * o.s))
+        part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, stone)
+        if (v < 0.45) part('gable', x, h, z, 2 * wx + 0.8, 4 + Math.min(wx, wz) * 0.62, 2 * wz + 0.8, wx > wz ? 0 : Math.PI / 2, [0.12, 0.07, 0.05])
+        else if (v < 0.78) part('wall', x, h, z, wx, 1.2 * h, wz, 0, stone)
+        else part('ledge', x, h, z, 2 * wx + 0.4, 0.5 + wx * 0.32, 2 * wz + 0.4, 0, stone.map((c) => c * 1.2))
+        if (o.roof) part('drum', x, h, z, 0.9 * Math.min(wx, wz), 6.5 + 0.1 * h, 0.9 * Math.min(wx, wz), 0, [0.25, 0.3, 0.28])
+      } else if (o.typ === 3) part('crystal', x, 0, z, 1, h / 40, 1, o.s * 6.28, [1, 1, 1])
+      else if (o.typ === 8) part('organic', x, 0, z, 1, (h + 4.5) / 61, 1, o.s * 6.28, [1, 1, 1])
+      else if (o.typ === 4) trees.push({ x, z, h: o.h, s: o.s })
+      else if (o.typ === 13) {
+        // the corporate pyramid: stepped, glass and stone
+        for (let k = 0; k < 8; k++) {
+          const w = 24 * (1 - k / 8)
+          part('wall', x, (k * o.h) / 8, z, w, o.h / 8, w, 0, [0.09, 0.1, 0.12])
+        }
+      } else if (o.typ === 11) {
+        if ((o.fl & 3) === 1) part('pagoda', x, 0, z, 1, 1, 1, 0, [1, 1, 1])
+        else {
+          // a lattice signal tower, 134 m: four legs and cross bands
+          for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) part('mast', x + a * 3, 0, z + b * 3, 0.6, 128, 0.6, 0, [0.35, 0.3, 0.28])
+          for (let k = 1; k < 12; k++) part('ledge', x, k * 11, z, 6.6 - k * 0.2, 0.4, 6.6 - k * 0.2, 0, [0.35, 0.3, 0.28])
+          signs.push({ kind: 'beacon', x, y: 131, z, face: 0, w: 1.5, h: 1.5 })
+        }
+      } else if (o.typ === 6) {
+        const bx = Math.floor((cx + 0.5) / 8),
+          bz = Math.floor((cz + 0.5) / 8)
+        giants.add(bx + ',' + bz)
+      } else if (o.typ === 0) {
+        if (o.fl & 16) {
+          // a night market: rows of stalls under strings of lights
+          for (let k = 0; k < 6; k++)
+            stalls.push({ x: x - 7 + (k % 3) * 7, z: z - 3.5 + Math.floor(k / 3) * 7, ry: Math.floor(k / 3) * Math.PI, s: hsh(cx, cz, 300 + k) })
+          signs.push({ kind: 'lanterns', x, y: 4.2, z, face: 0, w: 22, h: 14 })
+        } else if (o.fl & 8) {
+          part('wheel', x, 1, z, 1, 1, 1, 0, [0.7, 0.62, 0.5])
+        }
+      }
+      // signage: blade signs (fl 1), shop-front bands (fl 1024), screens on tall towers (fl 256), the Org's posters (fl 512)
+      if (o.typ === 1 || o.typ === 2) {
+        const s0 = Math.floor(hsh((Math.imul(cx, 7919) + Math.imul(cz, 104729)) | 0, 1, 40) * 4)
+        const face = (s0 + 1) % 4
+        const word = Math.floor(hsh(cx, cz, 41) * 16)
+        if (o.fl & 1) signs.push({ kind: 'blade', lot: id, x, z, wx, wz, face, y: Math.min(h - 3, 6 + 10 * hsh(cx, cz, 42)), w: 1.4, h: 6, word })
+        if (o.fl & 1024) signs.push({ kind: 'shop', lot: id, x, z, wx, wz, face: (s0 + 2) % 4, y: 2.6, w: 1.6 * Math.min(wx, wz), h: 1.2, word: (word + 5) % 16 })
+        if ((o.fl & 256) && h > 45) signs.push({ kind: 'poster', lot: id, x, z, wx, wz, face: (s0 + 3) % 4, y: h * 0.55, w: 1.5 * Math.min(wx, wz), h: 1.5 * Math.min(wx, wz) * 0.75, poster: Math.floor(hsh(cx, cz, 43) * 6) })
+        if (o.fl & 512) signs.push({ kind: 'poster', lot: id, x, z, wx, wz, face: s0, y: 3.2, w: 3, h: 2.2, poster: 5 })
+      }
+    }
+  // Landmarks on big blocks (8 x 8 lots): the ringed spire, the Assembly Hall, the Hive, the pod fab.
+  for (const key of giants) {
+    const [bx, bz] = key.split(',').map(Number)
+    const x = (bx + 0.5) * gen.BIG,
+      z = (bz + 0.5) * gen.BIG,
+      H = gen.giantH(bx, bz)
+    if (gen.hallAt(bx, bz)) {
+      part('wall', x, 0, z, 120, 30, 120, 0, [0.2, 0.17, 0.13])
+      part('dome', x, 30, z, 50, H - 30, 50, 0, [0.6, 0.62, 0.6])
+    } else if (gen.hiveHas(bx, bz) || gen.fabHas(bx, bz)) {
+      part('wall', x, 0, z, 200, gen.hiveHas(bx, bz) ? 190 : gen.FAB_H, 200, 0, [0.13, 0.12, 0.11])
+    } else {
+      // the megatower: a drum with bright rings
+      part('drum', x, 0, z, 52, H, 52, 0, [0.08, 0.09, 0.12])
+      for (const k of [0.35, 0.6, 0.82, 0.97]) part('ring', x, H * k, z, 58, 1.2, 58, 0, [0.4, 0.8, 1])
+      part('mast', x, H, z, 1.2, 30, 1.2, 0, [0.6, 0.55, 0.5])
+      signs.push({ kind: 'beacon', x, y: H + 30, z, face: 0, w: 3, h: 3 })
+    }
+  }
+  // Sealed traffic tubes along the street lines near the centre: two lanes per street,
+  // in 13 m pieces (each piece straight between its ends), where a city lot is on either side.
+  const tubeList = [],
+    junctions = [],
+    columns = []
+  const k0x = Math.ceil((ox - tubes) / C),
+    k1x = Math.floor((ox + tubes) / C),
+    k0z = Math.ceil((oz - tubes) / C),
+    k1z = Math.floor((oz + tubes) / C)
+  const cityLot = (cx, cz) => {
+    const c = gen.cellAt(cx, cz)
+    return !c.wild && isCityTyp(c.typ)
+  }
+  for (let ax = 0; ax < 2; ax++) {
+    const [ka, kb, ca, cb] = ax === 0 ? [k0x, k1x, k0z, k1z] : [k0z, k1z, k0x, k1x]
+    for (let k = ka; k <= kb; k++) {
+      const line = k * C
+      const kid = ax === 0 ? k : k + 7777
+      for (let b = ca; b < cb; b++) {
+        // the lots on either side of this street piece
+        const [l, r] = ax === 0 ? [[k - 1, b], [k, b]] : [[b, k - 1], [b, k]]
+        if (!cityLot(...l) && !cityLot(...r)) continue
+        const mid = (b + 0.5) * C
+        if (Math.hypot(ax === 0 ? line - ox : mid - ox, ax === 0 ? mid - oz : line - oz) > tubes) continue
+        for (let lane = 0; lane < 2; lane++)
+          for (let half = 0; half < 2; half++) {
+            const a0 = b * C + half * 13,
+              a1 = a0 + 13
+            const p0 = tubeOff(gen, kid, ax, lane, a0),
+              p1 = tubeOff(gen, kid, ax, lane, a1)
+            tubeList.push(
+              ax === 0
+                ? { a: [line + p0[0], p0[1], a0], b: [line + p1[0], p1[1], a1] }
+                : { a: [a0, p0[1], line + p0[0]], b: [a1, p1[1], line + p1[0]] },
+            )
+          }
+      }
+    }
+  }
+  for (let i = k0x; i <= k1x; i++)
+    for (let j = k0z; j <= k1z; j++) {
+      if (Math.hypot(i * C - ox, j * C - oz) > tubes) continue
+      if (![[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].some((c) => cityLot(...c))) continue
+      const st = tubeStation(gen, i, j)
+      junctions.push({ x: i * C, z: j * C, station: st, r: st ? 6.2 : 3.2, y0: TUBE_Y + (st ? 0.6 : 0) - (st ? 3.4 : 2.3), h: st ? 6.8 : 4.6 })
+      columns.push({ x: i * C, z: j * C, r: st ? 1.5 : 0.7, h: TUBE_Y - 1 })
+    }
+  // The far skyline: Drift's distant table (farInfo), one box per lot, outside the district.
+  const R = Math.ceil(far / C)
+  for (let cz = -R; cz <= R; cz++)
+    for (let cx = -R; cx <= R; cx++) {
+      const x = (cx + 0.5) * C,
+        z = (cz + 0.5) * C
+      if (Math.hypot(x, z) > far || inside(cx, cz)) continue
+      if (gen.citySdf(x, z) > 40) continue
+      const f = gen.farInfo(cx, cz)
+      if (!f) continue
+      const zone = (f[3] >> 4) & 7
+      farBoxes.push({ x, z, h: f[0], wx: f[1], wz: f[2], typ: f[3] & 15, zone, tint: ZONE_TINT[zone] })
+    }
+  return {
+    centre,
+    radius,
+    parts,
+    tubes: tubeList,
+    junctions,
+    columns,
+    signs,
+    stalls,
+    trees,
+    far: farBoxes,
+    lots,
+    stats: {
+      lots: lots.length,
+      parts: parts.length,
+      tubes: tubeList.length,
+      junctions: junctions.length,
+      signs: signs.length,
+      stalls: stalls.length,
+      trees: trees.length,
+      far: farBoxes.length,
+      giants: giants.size,
+    },
+  }
+}

@@ -1,0 +1,288 @@
+// Titan's landscape around Drift City for the engine: a height pyramid of
+// square patches in the city's local frame (metres, x east, z south), with
+// heights from Drift's procedural terrainAt (src/engine/titan-gen.js) and the
+// curvature of the IAU 2015 sphere of Titan (2,575 km) applied in doubles.
+// Patches are chosen by screen-space error (a node's sample spacing over its
+// distance), have skirts against cracks, report to the governor's terrain pool
+// and give groundAt(x, z) from the same samples the patches draw.
+// This is a planar quadtree, not the geodetic one of src/engine/terrain.js:
+// that pyramid is tied to the WGS 84 constants and to lon/lat height tiles.
+// When terrain.js takes a body (docs/globe-frame-20261214.md), the source below
+// (terrainAt by lon/lat through the gnomonic frame of Drift) moves into it.
+// docs/titan-world-20261214.md, section 3.
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
+
+export const TITAN_R = 2_575_000
+/** Height drop of the sphere at horizontal distance d from the frame origin (m). */
+export const curvatureDrop = (x, z) => (x * x + z * z) / (2 * TITAN_R)
+
+const LEAF = 832 // 32 Drift blocks of 26 m: the leaves sample Drift's own corner lattice
+const SEG = 32
+
+/** Vertex colour of Titan ground (linear RGB) from height, water, dryness and elevation. */
+export function titanGround(H, W, dry, elev, slope, out = [0, 0, 0]) {
+  if (W > H + 0.05) {
+    // liquid methane and ethane: near black, a little brown and blue
+    out[0] = 0.028
+    out[1] = 0.03
+    out[2] = 0.034
+    return out
+  }
+  const s = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  // tholin sand (dry, low), ice rock (high), dark organic mud (wet), city floor near 0
+  const sand = [0.34, 0.17, 0.075],
+    mud = [0.1, 0.075, 0.05],
+    ice = [0.45, 0.4, 0.36],
+    rock = [0.2, 0.15, 0.12]
+  const wet = 1 - s(0.36, 0.58, dry)
+  const high = s(60, 420, H)
+  for (let i = 0; i < 3; i++) {
+    let c = sand[i] + (mud[i] - sand[i]) * wet
+    c = c + (rock[i] - c) * Math.min(1, slope * 1.6)
+    c = c + (ice[i] - c) * high * (0.4 + 0.6 * s(0.58, 0.7, elev))
+    out[i] = c
+  }
+  return out
+}
+
+/**
+ * gen: a Drift generator (createDriftGen()). Options: radius (m) of the
+ * covered square's half side, maxSSE (px), governor (its terrain pool),
+ * material, onChange.
+ */
+export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4, governor = null, material = null, onChange = () => {} } = {}) {
+  const group = new Group()
+  group.name = 'Titan terrain'
+  const mat = material ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, name: 'titan terrain' })
+  const nodes = new Map()
+  const pool = governor?.pool('titan-terrain', { kind: 'geometry' }) ?? null
+  const stats = { drawn: 0, meshes: 0, built: 0, vertices: 0, triangles: 0, maxLevel: 0, buildMs: 0 }
+  let resident = 0,
+    bytes = 0,
+    disposed = false
+  const half = rootSize / 2
+  const maxLevel = Math.round(Math.log2(rootSize / LEAF))
+  // Drift's drawn surface: the bilinear surface between 26 m block corners (terrSurfAt), and water.
+  const sample = (x, z) => gen.terrainAt(x, z)
+  const surface = (x, z) => gen.terrSurfAt(x, z)
+
+  function node(L, i, j) {
+    const k = L + '/' + i + '/' + j
+    let n = nodes.get(k)
+    if (!n) {
+      const size = rootSize / 2 ** L
+      const x0 = -half + i * size,
+        z0 = -half + j * size
+      n = { k, L, i, j, size, x0, z0, cx: x0 + size / 2, cz: z0 + size / 2, mesh: null, used: -1, err: null }
+      nodes.set(k, n)
+    }
+    return n
+  }
+
+  function build(n) {
+    const t0 = performance.now()
+    const n1 = SEG + 1,
+      grid = n1 * n1,
+      nv = grid + 4 * n1
+    const pos = new Float32Array(nv * 3),
+      nrm = new Float32Array(nv * 3),
+      col = new Float32Array(nv * 3)
+    const Y = new Float64Array(grid),
+      info = new Array(grid)
+    const step = n.size / SEG
+    const cy = surface(n.cx, n.cz) - curvatureDrop(n.cx, n.cz)
+    for (let j = 0; j <= SEG; j++)
+      for (let i = 0; i <= SEG; i++) {
+        const x = n.x0 + i * step,
+          z = n.z0 + j * step
+        // The leaves sit on Drift's 26 m corners, where its surface is max(ground, water) exactly.
+        const t = sample(x, z)
+        const h = n.L === maxLevel ? Math.max(t[0], t[1]) : surface(x, z)
+        const k = j * n1 + i
+        Y[k] = Math.max(h, 0) - curvatureDrop(x, z)
+        info[k] = t
+        pos[3 * k] = x - n.cx
+        pos[3 * k + 1] = Y[k] - cy
+        pos[3 * k + 2] = z - n.cz
+      }
+    const c = [0, 0, 0]
+    for (let j = 0; j <= SEG; j++)
+      for (let i = 0; i <= SEG; i++) {
+        const k = j * n1 + i
+        const xl = Y[j * n1 + Math.max(0, i - 1)],
+          xr = Y[j * n1 + Math.min(SEG, i + 1)]
+        const zu = Y[Math.max(0, j - 1) * n1 + i],
+          zd = Y[Math.min(SEG, j + 1) * n1 + i]
+        const dx = (xr - xl) / ((Math.min(SEG, i + 1) - Math.max(0, i - 1)) * step),
+          dz = (zd - zu) / ((Math.min(SEG, j + 1) - Math.max(0, j - 1)) * step)
+        const l = Math.hypot(dx, 1, dz)
+        nrm[3 * k] = -dx / l
+        nrm[3 * k + 1] = 1 / l
+        nrm[3 * k + 2] = -dz / l
+        const t = info[k]
+        titanGround(t[0], t[1], t[2], t[3], Math.hypot(dx, dz), c)
+        // The city floor: worn paving, darker where the streets run (Drift's 26 m grid).
+        const x = n.x0 + i * step,
+          z = n.z0 + j * step
+        const city = gen.citySdf(x, z)
+        if (city < 30) {
+          const f = Math.min(1, Math.max(0, (30 - city) / 60))
+          for (let q = 0; q < 3; q++) c[q] += ([0.085, 0.078, 0.072][q] - c[q]) * f
+        }
+        col.set(c, 3 * k)
+      }
+    // Skirts: the four edges again, 2 % of the patch lower.
+    const skirt = Math.min(400, 6 + n.size * 0.02)
+    const edges = [(q) => q, (q) => SEG * n1 + q, (q) => q * n1, (q) => q * n1 + SEG]
+    edges.forEach((top, side) => {
+      for (let q = 0; q <= SEG; q++) {
+        const k = grid + side * n1 + q,
+          t = top(q)
+        pos.set([pos[3 * t], pos[3 * t + 1] - skirt, pos[3 * t + 2]], 3 * k)
+        nrm.set(nrm.subarray(3 * t, 3 * t + 3), 3 * k)
+        col.set(col.subarray(3 * t, 3 * t + 3), 3 * k)
+      }
+    })
+    const idx = []
+    for (let j = 0; j < SEG; j++)
+      for (let i = 0; i < SEG; i++) {
+        const a = j * n1 + i,
+          b = a + 1,
+          d = a + n1,
+          e = d + 1
+        idx.push(a, d, b, b, d, e)
+      }
+    const wind = [false, true, true, false]
+    edges.forEach((top, side) => {
+      for (let q = 0; q < SEG; q++) {
+        const a = top(q),
+          b = top(q + 1),
+          sa = grid + side * n1 + q,
+          sb = sa + 1
+        if (wind[side]) idx.push(a, b, sa, b, sb, sa)
+        else idx.push(a, sa, b, b, sa, sb)
+      }
+    })
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(pos, 3))
+    g.setAttribute('normal', new BufferAttribute(nrm, 3))
+    g.setAttribute('color', new BufferAttribute(col, 3))
+    g.setIndex(new BufferAttribute(new Uint32Array(idx), 1))
+    g.computeBoundingSphere()
+    const mesh = new Mesh(g, mat)
+    mesh.name = 'Titan terrain ' + n.k
+    mesh.position.set(n.cx, cy, n.cz)
+    mesh.renderOrder = -3
+    mesh.userData.reflect = false
+    n.mesh = mesh
+    n.verts = nv
+    n.tris = idx.length / 3
+    n.bytes = pos.byteLength * 3 + idx.length * 4
+    n.ymin = cy - skirt
+    resident += nv
+    bytes += n.bytes
+    group.add(mesh)
+    stats.built++
+    stats.buildMs += performance.now() - t0
+    return mesh
+  }
+
+  function release(n) {
+    if (!n.mesh) return
+    n.mesh.removeFromParent()
+    n.mesh.geometry.dispose()
+    n.mesh = null
+    resident -= n.verts
+    bytes -= n.bytes
+  }
+
+  // A node's error: the relief its spacing cannot hold, estimated from the
+  // spread of heights at the children's extra samples (computed once).
+  function errorOf(n) {
+    if (n.L >= maxLevel) return 0
+    if (n.err == null) {
+      const s = n.size / SEG
+      let worst = 0
+      for (let k = 0; k < 64; k++) {
+        const u = ((k % 8) + 0.5) / 8,
+          v = (Math.floor(k / 8) + 0.5) / 8
+        const x = n.x0 + u * n.size,
+          z = n.z0 + v * n.size
+        // the coarse grid's bilinear value against the surface between its posts
+        const gx = Math.floor((x - n.x0) / s),
+          gz = Math.floor((z - n.z0) / s)
+        const xa = n.x0 + gx * s,
+          za = n.z0 + gz * s
+        const fx = (x - xa) / s,
+          fz = (z - za) / s
+        const a = surface(xa, za),
+          b = surface(xa + s, za),
+          c = surface(xa, za + s),
+          d = surface(xa + s, za + s)
+        const lerp = (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz
+        worst = Math.max(worst, Math.abs(surface(x, z) - lerp))
+      }
+      n.err = Math.max(worst, (s * s) / (8 * TITAN_R), 0.002 * s)
+    }
+    return n.err
+  }
+
+  let frameNo = 0
+  /** Choose patches for an eye (frame metres) and K = viewport height / (2 tan(fov / 2)). */
+  function update(eye, K) {
+    if (disposed) return []
+    frameNo++
+    const drawn = []
+    const visit = (n) => {
+      const dx = Math.max(0, Math.abs(eye[0] - n.cx) - n.size / 2),
+        dz = Math.max(0, Math.abs(eye[2] - n.cz) - n.size / 2)
+      const d = Math.max(1, Math.hypot(dx, dz, Math.max(0, eye[1] - 600)))
+      const sse = (errorOf(n) * K) / d
+      if (n.L < maxLevel && (sse > maxSSE || d < n.size * 0.6))
+        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) visit(node(n.L + 1, 2 * n.i + a, 2 * n.j + b))
+      else {
+        n.used = frameNo
+        drawn.push(n)
+      }
+    }
+    visit(node(0, 0, 0))
+    let change = false
+    for (const n of drawn) if (!n.mesh) (build(n), (change = true))
+    const shown = new Set(drawn)
+    for (const n of nodes.values())
+      if (n.mesh) {
+        const v = shown.has(n)
+        if (n.mesh.visible !== v) (n.mesh.visible = v), (change = true)
+        if (!v && frameNo - n.used > 240) release(n)
+      }
+    stats.drawn = drawn.length
+    stats.meshes = [...nodes.values()].filter((n) => n.mesh).length
+    stats.vertices = drawn.reduce((s, n) => s + n.verts, 0)
+    stats.triangles = drawn.reduce((s, n) => s + n.tris, 0)
+    stats.maxLevel = drawn.reduce((m, n) => Math.max(m, n.L), 0)
+    pool?.report({ bytes, vertices: resident })
+    if (change) onChange()
+    return drawn
+  }
+
+  /** Ground (frame y, metres, curvature included) under x, z: Drift's drawn surface. */
+  const groundAt = (x, z) => Math.max(0, surface(x, z)) - curvatureDrop(x, z)
+
+  return {
+    root: group,
+    update,
+    groundAt,
+    stats,
+    get resident() {
+      return resident
+    },
+    dispose() {
+      disposed = true
+      for (const n of nodes.values()) release(n)
+      pool?.dispose()
+    },
+  }
+}

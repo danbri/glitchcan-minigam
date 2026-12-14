@@ -13,6 +13,7 @@ import { titan } from './titan.js'
 import { startPatrol } from './patrol.js'
 import { london } from './london.js'
 import { moglob } from './moglob.js'
+import { titanCity } from './titan-city.js'
 import { arctic } from './arctic.js'
 import { dragon } from './dragon.js'
 import { rig } from './rig.js'
@@ -81,6 +82,24 @@ const worlds = [
     top: [0.12, 0.28, 0.502],
     middle: [0.278, 0.547, 0.816],
     horizon: [0.844, 0.855, 0.868],
+  },
+  {
+    // Drift City rebuilt on the engine (first slice): docs/titan-world-20261214.md
+    id: 'titancity',
+    name: 'Drift City',
+    place: 'Titan',
+    build: titanCity,
+    sun: [0.184, 0.383, 0.905],
+    planet: [-0.669, 0.394, 0.63],
+    planetRadius: 0.049,
+    fog: ['#b77a4c', 2, 220],
+    cloud: 0.55,
+    stars: 0,
+    top: [0.36, 0.19, 0.085],
+    middle: [0.78, 0.47, 0.24],
+    horizon: [0.96, 0.7, 0.45],
+    water: false,
+    flock: false,
   },
   {
     id: 'arctic',

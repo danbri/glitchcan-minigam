@@ -178,3 +178,17 @@ Consequences for this plan:
   a lens and a purpose, can be seen and named, and several can be active at once (the person's view, an agent's
   view for `describe_view`, a character's view, picture-in-picture, the XR eyes). Design:
   [cameras-20261214.md](cameras-20261214.md).
+
+## 8. First slice on the engine: `#titancity` (2026-12-14)
+
+Following section 7, one district of Drift City and the landscape round the city are rebuilt as content on the
+shared engine, in the world `#titancity` (the id `titan` is Kraken Mare): Drift's generator as a module checked lot
+by lot against `world.js`, lots as instanced meshes with the Titan facade kind, SDF forms (tea stall, crystal,
+organic, pagoda, walker) baked and instanced, the sealed tubes with moving pods, the Org's signage from one atlas, a
+terrain pyramid on Drift's `terrainAt`, people with a home and a workplace, IAU_2015:60600 and titan-utc, the shared
+camera and the world tools. No renderer, camera, story runner or walker system of its own.
+
+Inventory of "the best of Drift" with old-code locations and engine mappings, captures beside `#expedition` at the
+same places, measurements, tests and the retirement plan for `src/expedition` and the second generator:
+[titan-world-20261214.md](titan-world-20261214.md). Live after the next `app/` rebuild:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity

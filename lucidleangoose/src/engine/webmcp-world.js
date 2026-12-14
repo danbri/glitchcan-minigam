@@ -321,7 +321,7 @@ export function worldTools(host) {
     return { id, name: meta?.name ?? cur?.name ?? null, place: meta?.place ?? null }
   }
   const geo = () => GEO_WORLDS[worldInfo().id] ?? null
-  const titan = () => world()?.expedition?.api ?? null
+  const titan = () => world()?.expedition?.api ?? world()?.titanCity?.api ?? null
   // Cameras (cameras.js): the person's view is one of several. `cam` is the
   // camera of the call in progress (set by call(), as outCrs by withCrs).
   const cams =

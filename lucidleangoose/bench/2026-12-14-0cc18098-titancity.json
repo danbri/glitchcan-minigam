@@ -1,0 +1,225 @@
+{
+ "harness": 1,
+ "note": "Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.",
+ "date": "2026-12-14T23:12:20.096Z",
+ "commit": "0cc18098 (working tree has changes)",
+ "browser": "chromium_headless_shell-1243 headless 158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "warm": null,
+  "variants": [
+   ""
+  ]
+ },
+ "results": [
+  {
+   "harness": 1,
+   "scenario": "london",
+   "variant": "",
+   "route": "#london",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=london#london",
+   "started": "2026-12-14T23:11:07.053Z",
+   "duration_s": 30.335,
+   "frames": 9,
+   "missed": 1785,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 8,
+     "median": 3425.8,
+     "p95": 4889.1,
+     "max": 4889.1,
+     "mean": 3539.813,
+     "over11": 8,
+     "over14": 8
+    },
+    "work_ms": {
+     "n": 9,
+     "median": 8.4,
+     "p95": 14.3,
+     "max": 14.3,
+     "mean": 9.222,
+     "over11": 3,
+     "over14": 1
+    },
+    "gpu_submit_ms": {
+     "n": 9,
+     "median": 3354.989,
+     "p95": 4861.327,
+     "max": 4861.327,
+     "mean": 3299.582,
+     "over11": 9,
+     "over14": 9
+    },
+    "gpu_scene_ms": {
+     "n": 9,
+     "median": 2173.895,
+     "p95": 3573.937,
+     "max": 3573.937,
+     "mean": 2224.096,
+     "over11": 9,
+     "over14": 9
+    },
+    "draws": {
+     "n": 9,
+     "median": 84,
+     "p95": 88,
+     "max": 88,
+     "mean": 85,
+     "over11": 9,
+     "over14": 9
+    },
+    "vertices": {
+     "n": 9,
+     "median": 2381980,
+     "p95": 2384512,
+     "max": 2384512,
+     "mean": 2382202.667,
+     "over11": 9,
+     "over14": 9
+    }
+   },
+   "governor": null,
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 39.7
+  },
+  {
+   "harness": 1,
+   "scenario": "titancity",
+   "variant": "",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity#titancity",
+   "started": "2026-12-14T23:11:48.766Z",
+   "duration_s": 30.302,
+   "frames": 9,
+   "missed": 1801,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 8,
+     "median": 3772.9,
+     "p95": 4125.2,
+     "max": 4125.2,
+     "mean": 3402.787,
+     "over11": 8,
+     "over14": 8
+    },
+    "work_ms": {
+     "n": 9,
+     "median": 8.9,
+     "p95": 91,
+     "max": 91,
+     "mean": 17.578,
+     "over11": 3,
+     "over14": 2
+    },
+    "gpu_submit_ms": {
+     "n": 9,
+     "median": 3752.007,
+     "p95": 4107.556,
+     "max": 4107.556,
+     "mean": 3420.907,
+     "over11": 9,
+     "over14": 9
+    },
+    "gpu_scene_ms": {
+     "n": 9,
+     "median": 3751.901,
+     "p95": 4107.454,
+     "max": 4107.454,
+     "mean": 3420.749,
+     "over11": 9,
+     "over14": 9
+    },
+    "draws": {
+     "n": 9,
+     "median": 40,
+     "p95": 45,
+     "max": 45,
+     "mean": 41.444,
+     "over11": 9,
+     "over14": 9
+    },
+    "vertices": {
+     "n": 9,
+     "median": 2832177,
+     "p95": 2986605,
+     "max": 2986605,
+     "mean": 2854299.667,
+     "over11": 9,
+     "over14": 9
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 4.2,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 74481,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.2,
+      "vertices": 74481
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 41.4
+  }
+ ]
+}
