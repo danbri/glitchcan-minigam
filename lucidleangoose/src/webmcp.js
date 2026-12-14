@@ -163,11 +163,14 @@ function makeTool(api, signal, [id, method, route, description, fields = {}, req
 // Newer browsers expose document.modelContext with async registration and
 // AbortSignal removal. Earlier implementations may register synchronously on
 // navigator.modelContext and provide unregisterTool or a returned disposer.
-export function installWebMCP(api, context) {
+// registerTools is shared by the live-model tools below and the world tools
+// (src/engine/webmcp-world.js). `build(signal)` returns the tool objects.
+export function registerTools(build, context) {
   const controller = new AbortController()
   const { signal } = controller
   const tools = []
   const removers = []
+  let expected = -1
   function remove(fn) {
     // One failed legacy removal must not leave the other tools registered.
     try {
@@ -176,7 +179,7 @@ export function installWebMCP(api, context) {
   }
   const state = {
     get available() {
-      return !signal.aborted && tools.length === operations.length
+      return !signal.aborted && tools.length === expected
     },
     get tools() {
       return tools.slice()
@@ -194,8 +197,9 @@ export function installWebMCP(api, context) {
       if (context === undefined)
         context = globalThis.document?.modelContext ?? globalThis.navigator?.modelContext
       if (typeof context?.registerTool !== 'function') return false
-      for (const op of operations) {
-        const tool = makeTool(api, signal, op)
+      const list = build(signal)
+      expected = list.length
+      for (const tool of list) {
         const registration = context.registerTool(tool, { signal })
         const handle = typeof registration?.then === 'function' ? await registration : registration
         const off =
@@ -224,4 +228,8 @@ export function installWebMCP(api, context) {
   }
   state.ready = start()
   return state
+}
+
+export function installWebMCP(api, context) {
+  return registerTools((signal) => operations.map((op) => makeTool(api, signal, op)), context)
 }

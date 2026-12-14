@@ -1,0 +1,1001 @@
+// World tools for an AI agent in the browser: the views, worlds, time of day
+// and characters of Lucid Goose, with Moglob's tool names and argument shapes
+// where the meaning is the same (londat docklands/api.js). Registered through
+// WebMCP when the browser has document.modelContext or navigator.modelContext,
+// and always on window.lucidGoose.tools. Characters go through the existing
+// creature packets (agent-control.js); nothing here opens a connection.
+// Tool list, examples and limits: docs/webmcp-20261214.md.
+import { Frustum, Matrix4, Vector3 } from 'three'
+import { DOCKLANDS, localFrame } from './geo-frame.js'
+import { registerTools } from '../webmcp.js'
+
+export const WORLD_API_VERSION = '0.1.0'
+
+// Worlds drawn in the Docklands model frame (x grid east, y metres above ODN,
+// z grid south) at 0.1 world unit a metre. radius_m bounds go_to targets.
+export const GEO_WORLDS = Object.freeze({
+  london: { scale: 0.1, radius_m: 10000 },
+  moglob: { scale: 0.1, radius_m: 40000 },
+})
+// Routes that open another world (src/main.js navigate()).
+const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
+
+const MOODS = {
+  calm: 'neutral',
+  curious: 'curious',
+  excited: 'surprised',
+  sleepy: 'sleepy',
+  grumpy: 'angry',
+  playful: 'happy',
+}
+const EMOTIONS = ['neutral', 'happy', 'curious', 'sad', 'angry', 'surprised', 'thinking', 'sleepy']
+const GESTURES = ['nod', 'shake', 'tilt', 'blink', 'ears', 'bounce', 'lookaway', 'wink']
+const ACTIONS = ['stop', 'wander']
+const TIMES = ['day', 'dusk', 'night', 'snow']
+
+const P = (type, description, extra = {}) => ({ type, description, ...extra })
+const obj = (properties, required = []) => ({
+  type: 'object',
+  properties,
+  required,
+  additionalProperties: false,
+})
+const axes = (description) => ({
+  type: 'array',
+  minItems: 2,
+  maxItems: 2,
+  items: { type: 'number', minimum: -1, maximum: 1 },
+  description,
+})
+
+class Refusal extends Error {}
+const refuse = (message) => {
+  throw new Refusal(message)
+}
+
+/** Check input against the small JSON Schema subset these tools use. */
+export function checkArgs(schema, value, where = 'arguments') {
+  const t = schema.type
+  if (t === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return where + ' must be an object'
+    for (const key of schema.required ?? []) if (!Object.hasOwn(value, key)) return 'missing ' + key
+    for (const [key, v] of Object.entries(value)) {
+      const sub = schema.properties?.[key]
+      if (!sub) {
+        if (schema.additionalProperties === false)
+          return (
+            'unknown argument ' + key + ' (allowed: ' + Object.keys(schema.properties).join(', ') + ')'
+          )
+        continue
+      }
+      const e = checkArgs(sub, v, key)
+      if (e) return e
+    }
+    return null
+  }
+  if (t === 'array') {
+    if (!Array.isArray(value)) return where + ' must be an array'
+    if (schema.minItems != null && value.length < schema.minItems)
+      return where + ' needs at least ' + schema.minItems + ' items'
+    if (schema.maxItems != null && value.length > schema.maxItems)
+      return where + ' takes at most ' + schema.maxItems + ' items'
+    for (const item of value) {
+      const e = checkArgs(schema.items, item, where)
+      if (e) return e
+    }
+    return null
+  }
+  if (t === 'number' || t === 'integer') {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return where + ' must be a finite number'
+    if (t === 'integer' && !Number.isInteger(value)) return where + ' must be an integer'
+    if (schema.minimum != null && value < schema.minimum)
+      return where + ' must be at least ' + schema.minimum
+    if (schema.maximum != null && value > schema.maximum)
+      return where + ' must be at most ' + schema.maximum
+    return null
+  }
+  if (t === 'string') {
+    if (typeof value !== 'string') return where + ' must be a string'
+    if (schema.minLength != null && value.trim().length < schema.minLength)
+      return where + ' is too short'
+    if (schema.maxLength != null && value.length > schema.maxLength)
+      return where + ' takes at most ' + schema.maxLength + ' characters'
+    if (schema.enum && !schema.enum.includes(value))
+      return where + ' must be one of ' + schema.enum.join(', ')
+    return null
+  }
+  if (t === 'boolean') return typeof value === 'boolean' ? null : where + ' must be true or false'
+  return null
+}
+
+// ---------- geodesy: Docklands model metres <-> WGS84 (inverse of geo-frame.js localFrame)
+const A = 6378137,
+  F = 1 / 298.257223563,
+  E2 = F * (2 - F)
+const R2D = 180 / Math.PI
+function ecefToGeodetic([x, y, z]) {
+  const lon = Math.atan2(y, x),
+    p = Math.hypot(x, y)
+  let lat = Math.atan2(z, p * (1 - E2)),
+    h = 0
+  for (let i = 0; i < 6; i++) {
+    const s = Math.sin(lat),
+      N = A / Math.sqrt(1 - E2 * s * s)
+    h = p / Math.cos(lat) - N
+    lat = Math.atan2(z, p * (1 - (E2 * N) / (N + h)))
+  }
+  return { lon: lon * R2D, lat: lat * R2D, h }
+}
+let docklands = null
+export function docklandsFrame() {
+  if (docklands) return docklands
+  const frame = localFrame(DOCKLANDS)
+  const m = frame.matrix()
+  const R = [
+    [m[0], m[4], m[8]],
+    [m[1], m[5], m[9]],
+    [m[2], m[6], m[10]],
+  ]
+  const t = [m[12], m[13], m[14]]
+  const { a, b } = DOCKLANDS.model
+  const k2 = a * a + b * b,
+    k = Math.sqrt(k2)
+  docklands = {
+    toLocal: (lon, lat, h) => frame.toLocal(lon, lat, h),
+    /** model metres [x, y, z] -> { lon, lat, h (ellipsoid) } */
+    toGeodetic([x, y, z]) {
+      // Rows X and Z carry the grid scale k (|X| = |Z| = k, k^2 = a^2 + b^2),
+      // Y is a unit vector, and all three are orthogonal.
+      const d = [(x - t[0]) / k2, y - t[1], (z - t[2]) / k2]
+      const e = [0, 1, 2].map((i) => R[0][i] * d[0] + R[1][i] * d[1] + R[2][i] * d[2])
+      return ecefToGeodetic(e)
+    },
+    /** Unit horizontal model direction [x, z] for a true heading in degrees. */
+    direction(headingDeg) {
+      const h = headingDeg / R2D,
+        e = Math.sin(h),
+        n = Math.cos(h)
+      return [(a * e - b * n) / k, -(b * e + a * n) / k]
+    },
+    /** True heading in degrees of a horizontal model direction [dx, dz]. */
+    heading(dx, dz) {
+      // Invert x = a e - b n, -z = b e + a n (up to the scale k, which atan2 drops).
+      const e = a * dx - b * dz,
+        n = -b * dx - a * dz
+      return (Math.atan2(e, n) * R2D + 360) % 360
+    },
+  }
+  return docklands
+}
+
+const round = (v, d = 1) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null)
+const COMPASS = [
+  'north',
+  'north-east',
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+]
+const compass = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]
+function relative(bearing) {
+  const d = ((bearing + 540) % 360) - 180
+  const a = Math.abs(d)
+  if (a < 20) return 'ahead'
+  if (a > 150) return 'behind'
+  const side = d > 0 ? 'right' : 'left'
+  return a < 65 ? 'ahead ' + side : a < 115 ? side : 'behind ' + side
+}
+
+function result(data) {
+  return { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data }
+}
+function failure(message) {
+  return {
+    content: [{ type: 'text', text: 'Error: ' + message }],
+    structuredContent: { error: message },
+    isError: true,
+  }
+}
+
+/**
+ * Build the world tools over a host:
+ *   player      the Player (camera, controls, world, view, trackingCamera)
+ *   worlds      [{ id, name, place }] from src/worlds/index.js
+ *   current()   { id } of the open world ('lucid' for a gallery model), or null
+ *   navigate(route) set the route hash; ready() is true once a world has loaded
+ *   name(id)    a character's display name
+ *   onChange()  refresh page controls after a change
+ *   frame(cb)   schedule an animation frame (default requestAnimationFrame)
+ *   reducedMotion() true when the person prefers reduced motion
+ */
+export function worldTools(host) {
+  const now = host.now ?? (() => performance.now())
+  const frame = host.frame ?? ((cb) => globalThis.requestAnimationFrame(cb))
+  const sleep = host.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const reducedMotion =
+    host.reducedMotion ?? (() => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const name = host.name ?? ((id) => id)
+  const motion = { status: 'idle', token: 0 }
+  const seqs = new Map()
+
+  const player = () => host.player
+  const world = () => host.player?.world ?? null
+  function worldInfo() {
+    const cur = host.current?.() ?? null
+    const id = cur?.id ?? null
+    const meta = host.worlds.find((w) => w.id === id)
+    return { id, name: meta?.name ?? cur?.name ?? null, place: meta?.place ?? null }
+  }
+  const geo = () => GEO_WORLDS[worldInfo().id] ?? null
+  const titan = () => world()?.expedition?.api ?? null
+
+  // Camera eye and target in the world's frame: model metres for a
+  // geo-referenced world, world units otherwise.
+  function pose() {
+    const p = player()
+    const g = geo()
+    const s = g ? 1 / g.scale : 1
+    const eye = p.camera.position.toArray().map((v) => v * s)
+    const target = p.controls.target.toArray().map((v) => v * s)
+    return { eye, target, scale: s }
+  }
+  function following() {
+    const p = player(),
+      w = world()
+    if (!w) return null
+    if (w.patrol) return 'squibb'
+    if (w.whaleRun) return 'whale'
+    const tracker = p.trackingCamera
+    if (!tracker) return null
+    // #moglob?view=aerial keeps Crumble walking with a free camera.
+    if (w.moglob && !['street', 'bramble'].includes(w.moglob.options?.view)) return null
+    if (w.crumble?.camera === tracker) return tracker.companion ? 'bramble' : 'crumble'
+    return w.sparring ? 'rivals' : 'wildlife'
+  }
+  function timeOfDay() {
+    const w = world()
+    if (!w) return null
+    if (w.setNight) return w.preset?.night ? 'night' : 'day'
+    return null
+  }
+  function geoPoint(xyz) {
+    const g = docklandsFrame().toGeodetic(xyz)
+    return {
+      lon: round(g.lon, 6),
+      lat: round(g.lat, 6),
+      height_m: round(xyz[1]),
+      ellipsoid_h_m: round(g.h),
+    }
+  }
+
+  function getView() {
+    const w = world()
+    const info = worldInfo()
+    const base = {
+      app: 'lucid-goose',
+      api_version: WORLD_API_VERSION,
+      world: info,
+      route: globalThis.location?.hash ?? null,
+      loaded: !!w && host.ready?.() !== false,
+    }
+    if (!w) return base
+    if (titan()) return { ...base, titan: titan().call('get_view') }
+    const p = player()
+    const { eye, target } = pose()
+    const g = geo()
+    const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
+    const range = Math.hypot(...d)
+    const flat = Math.hypot(d[0], d[2])
+    const heading = g
+      ? docklandsFrame().heading(d[0], d[2])
+      : (Math.atan2(d[0], -d[2]) * R2D + 360) % 360
+    const view = {
+      ...base,
+      frame: g ? 'docklands-model-metres' : 'world-units',
+      viewpoint: p.view?.label ?? null,
+      viewpoints: (p.view?.viewpoints ?? []).map((v) => v.label),
+      camera: {
+        eye: eye.map((v) => round(v, 2)),
+        target: target.map((v) => round(v, 2)),
+        heading_deg: round(heading),
+        pitch_deg: round(Math.atan2(-d[1], flat) * R2D),
+        fov_deg: round(p.camera.fov),
+        range: round(range, 2),
+      },
+      follows: following(),
+      time: timeOfDay(),
+      motion: motion.status,
+    }
+    if (g) {
+      view.eye = geoPoint(eye)
+      view.target = geoPoint(target)
+    }
+    return view
+  }
+
+  // Named things with a world position (world units): pins and characters.
+  function pins() {
+    const w = world()
+    if (!w) return []
+    const v = new Vector3()
+    return (w.pins ?? []).map((pin) => {
+      v.fromArray(pin.position)
+      if (pin.object?.isObject3D) {
+        pin.object.updateMatrixWorld?.()
+        pin.object.localToWorld(v)
+      }
+      return { name: pin.title, detail: pin.detail || undefined, kind: 'landmark', at: v.toArray() }
+    })
+  }
+  function characters() {
+    const w = world()
+    const controls = w?.controls
+    if (!controls) return []
+    const g = geo()
+    const out = []
+    for (const id of controls.list()) {
+      const s = controls.sense(id)
+      if (!s) continue
+      let at = null
+      const object = w.objects?.get(id === 'squibb' ? 'dragon' : id)
+      if (Array.isArray(s.signals?.position) && g) at = s.signals.position.map((v) => v * g.scale)
+      else if (object?.isObject3D) at = object.getWorldPosition(new Vector3()).toArray()
+      out.push({
+        id,
+        name: name(id),
+        kind: 'character',
+        mode: s.mode,
+        state: s.signals?.state ?? null,
+        intents: s.intents,
+        cues: s.cues ?? (s.cue ? [s.cue] : []),
+        at,
+      })
+    }
+    return out
+  }
+  function inView(points) {
+    const p = player()
+    p.camera.updateMatrixWorld()
+    const frustum = new Frustum().setFromProjectionMatrix(
+      new Matrix4().multiplyMatrices(p.camera.projectionMatrix, p.camera.matrixWorldInverse),
+    )
+    const v = new Vector3()
+    return points.map((x) => ({ ...x, visible: !!x.at && frustum.containsPoint(v.fromArray(x.at)) }))
+  }
+  // Distance and direction from the eye; positions in the get_view frame.
+  function locate(item) {
+    const { eye, target, scale } = pose()
+    const g = geo()
+    const at = item.at.map((v) => v * scale)
+    const dx = at[0] - eye[0],
+      dz = at[2] - eye[2]
+    const bearing = g ? docklandsFrame().heading(dx, dz) : (Math.atan2(dx, -dz) * R2D + 360) % 360
+    const look = g
+      ? docklandsFrame().heading(target[0] - eye[0], target[2] - eye[2])
+      : (Math.atan2(target[0] - eye[0], -(target[2] - eye[2])) * R2D + 360) % 360
+    const out = {
+      ...item,
+      at: at.map((v) => round(v, 2)),
+      distance: round(Math.hypot(dx, at[1] - eye[1], dz)),
+      bearing_deg: round(bearing),
+      direction: relative(bearing - look),
+    }
+    if (g) Object.assign(out, geoPoint(at))
+    return out
+  }
+
+  function describeView({ maxItems = 8 } = {}) {
+    const w = world()
+    if (!w) refuse('No world is open yet. Call list_worlds, then go_to with a world id.')
+    if (titan()) return titan().call('describe_view')
+    const view = getView()
+    const g = geo()
+    const unit = g ? ' m' : ' units'
+    const things = inView([...pins(), ...characters().filter((c) => c.at)])
+      .map(locate)
+      .sort((a, b) => a.distance - b.distance)
+    const seen = things.filter((t) => t.visible)
+    const chars = things.filter((t) => t.kind === 'character')
+    const placeName = view.world.name + (view.world.place ? ' (' + view.world.place + ')' : '')
+    const parts = []
+    let where = 'In ' + placeName
+    if (view.viewpoint) where += ', ' + view.viewpoint + ' view'
+    if (view.time) where += ', by ' + view.time
+    if (g)
+      where +=
+        '. The eye is ' +
+        round(view.eye.height_m, 0) +
+        ' m above ODN at ' +
+        view.eye.lat.toFixed(5) +
+        ', ' +
+        view.eye.lon.toFixed(5) +
+        ', looking ' +
+        compass(view.camera.heading_deg)
+    else where += ', looking ' + compass(view.camera.heading_deg) + ' (world frame)'
+    parts.push(where + '.')
+    if (view.follows) parts.push('The camera follows ' + name(view.follows) + '.')
+    const named = seen.slice(0, maxItems)
+    if (named.length)
+      parts.push(
+        'In view: ' +
+          named
+            .map((t) => t.name + ' ' + t.direction + ', ' + Math.round(t.distance) + unit)
+            .join('; ') +
+          '.',
+      )
+    else parts.push('No named landmark or character is in view.')
+    const hidden = chars.filter((c) => !c.visible)
+    if (hidden.length)
+      parts.push(
+        'Out of view: ' +
+          hidden
+            .map((c) => c.name + ' ' + c.direction + ', ' + Math.round(c.distance) + unit)
+            .join('; ') +
+          '.',
+      )
+    const layers = [...(w.layers?.keys() ?? [])].map((id) => ({
+      id,
+      on: [...w.layers.get(id)].some((o) => o.visible !== false),
+    }))
+    const cells = w.moglob?.streamer?.stats
+    return {
+      text: parts.join(' '),
+      world: view.world,
+      viewpoint: view.viewpoint,
+      time: view.time,
+      units: g ? 'metres' : 'world units',
+      ...(g ? { eye: view.eye, target: view.target } : {}),
+      camera: view.camera,
+      follows: view.follows,
+      in_view: named,
+      characters: chars,
+      layers,
+      ...(cells
+        ? {
+            moglob_cells: {
+              loaded: cells.loaded,
+              drawn: cells.drawn,
+              vertices: cells.vertices,
+              failed: cells.failed,
+            },
+          }
+        : {}),
+      not_reported:
+        'Buildings and roads have no names here yet (Moglob features are not loaded into this world); ' +
+        'visibility is a view-frustum test with no occlusion.',
+    }
+  }
+
+  function listWorlds() {
+    const cur = worldInfo().id
+    return {
+      worlds: host.worlds.map((w) => ({
+        id: w.id,
+        name: w.name,
+        place: w.place,
+        route: '#' + w.id,
+        current: w.id === cur,
+        geo_referenced: !!GEO_WORLDS[w.id],
+      })),
+      aliases: ALIASES,
+      note: 'go_to with world opens one. Geo-referenced worlds take lon and lat in go_to and report them in get_view.',
+    }
+  }
+
+  function findPlaces({ query, limit = 10 }) {
+    const q = query.trim().toLowerCase()
+    if (q.length < 2) refuse('query needs two or more letters')
+    const p = player()
+    const out = []
+    for (const w of host.worlds)
+      if (w.id.includes(q) || w.name.toLowerCase().includes(q) || w.place.toLowerCase().includes(q))
+        out.push({ name: w.name, kind: 'world', world: w.id })
+    for (const v of p?.view?.viewpoints ?? [])
+      if (v.label.toLowerCase().includes(q))
+        out.push({ name: v.label, kind: 'viewpoint', view: v.label })
+    if (world())
+      for (const t of [...pins(), ...characters()])
+        if (t.name.toLowerCase().includes(q) || (t.id ?? '').includes(q)) out.push(t.at ? locate(t) : t)
+    return { places: out.slice(0, limit) }
+  }
+
+  // ---------- smooth camera motion (moglob-guide: gentle, stoppable)
+  function stopMotion(reason = 'stopped') {
+    if (motion.status === 'moving') {
+      motion.token++
+      motion.status = reason
+    }
+    return { motion: motion.status }
+  }
+  function glide(eye, target, seconds) {
+    const p = player()
+    const token = ++motion.token
+    const from = [p.camera.position.clone(), p.controls.target.clone()]
+    const to = [new Vector3(...eye), new Vector3(...target)]
+    const c = p.controls
+    const need = to[0].distanceTo(to[1])
+    if (c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
+    if (c.minDistance > need * 0.95) c.minDistance = need * 0.95
+    const set = (u) => {
+      const k = u * u * (3 - 2 * u)
+      p.camera.position.lerpVectors(from[0], to[0], k)
+      c.target.lerpVectors(from[1], to[1], k)
+      c.update?.()
+      p.stillFrame = null
+    }
+    if (!(seconds > 0)) {
+      set(1)
+      motion.status = 'arrived'
+      return
+    }
+    motion.status = 'moving'
+    const start = now()
+    const step = () => {
+      if (token !== motion.token || world() !== startWorld) {
+        if (token === motion.token) motion.status = 'interrupted'
+        return
+      }
+      const u = Math.min(1, (now() - start) / (seconds * 1000))
+      set(u)
+      if (u < 1) frame(step)
+      else motion.status = 'arrived'
+    }
+    const startWorld = world()
+    frame(step)
+  }
+  const interrupt = () => stopMotion('interrupted')
+
+  async function openWorld(id, view) {
+    if (!host.worlds.some((w) => w.id === id) && !ALIASES[id])
+      refuse('Unknown world ' + JSON.stringify(id) + '. Call list_worlds for the ids.')
+    const route = '#' + id + (view ? '?view=' + encodeURIComponent(view.toLowerCase()) : '')
+    const before = world()
+    stopMotion('replaced')
+    host.navigate(route)
+    const deadline = now() + (host.loadTimeoutMs ?? 60000)
+    while (now() < deadline) {
+      await sleep(100)
+      if (world() && world() !== before && host.ready?.() !== false) return true
+    }
+    refuse('The world ' + id + ' did not finish loading in time; call get_view to check it later.')
+  }
+
+  async function goTo(args) {
+    const hasPoint = args.lon != null || args.lat != null || args.point != null
+    if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
+    if ([hasPoint, args.place != null, args.view != null].filter(Boolean).length > 1)
+      refuse('Give one destination: a place, a view, or a point (lon and lat, or point).')
+    let opened = false
+    if (args.world) {
+      // An open world keeps its state: a view or point applies in place.
+      const here = world() && worldInfo().id === args.world && !ALIASES[args.world]
+      const inPlace = here && !(args.view != null && following())
+      if (!inPlace) {
+        opened = await openWorld(args.world, hasPoint || args.place != null ? null : args.view)
+        if (!hasPoint && args.place == null) return { ...getView(), opened }
+      } else if (!hasPoint && args.place == null && args.view == null)
+        return { ...getView(), opened, note: 'already open' }
+    }
+    if (!world()) refuse('No world is open. Call go_to with a world id from list_worlds.')
+    const p = player()
+    if (titan()) {
+      if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places).')
+      return titan().call('go_to', { place: args.place, instant: args.animate === false })
+    }
+    const seconds = args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? 3)
+    const g = geo()
+    if (args.view != null) {
+      const vp = (p.view?.viewpoints ?? []).find(
+        (v) => v.label.toLowerCase() === args.view.toLowerCase(),
+      )
+      if (!vp)
+        refuse(
+          'Unknown view ' +
+            JSON.stringify(args.view) +
+            '. Views here: ' +
+            ((p.view?.viewpoints ?? []).map((v) => v.label).join(', ') || 'none') +
+            '.',
+        )
+      const f = following()
+      if (f)
+        refuse(
+          'The camera follows ' +
+            name(f) +
+            ' in this view. Open the world with a free camera first, for example go_to {"world":"' +
+            (worldInfo().id === 'moglob' ? 'moglob", "view":"aerial' : 'london') +
+            '"}.',
+        )
+      const eye0 = p.camera.position.clone(),
+        target0 = p.controls.target.clone()
+      Object.assign(p.view, vp)
+      p.home()
+      const eye = p.camera.position.toArray(),
+        target = p.controls.target.toArray()
+      p.camera.position.copy(eye0)
+      p.controls.target.copy(target0)
+      glide(eye, target, seconds)
+      host.onChange?.()
+      return { ...getView(), viewpoint: vp.label, motion: motion.status, duration_s: seconds, opened }
+    }
+    // A point or a place: aim the target there and place the eye by heading,
+    // pitch and range (Moglob's go_to arguments).
+    let target
+    let label = null
+    if (args.place != null) {
+      const q = args.place.trim().toLowerCase()
+      const all = [...pins(), ...characters()]
+      const hit =
+        all.find((t) => t.name.toLowerCase() === q || t.id === q) ??
+        all.find((t) => t.name.toLowerCase().includes(q))
+      if (!hit?.at)
+        refuse(
+          'Unknown place ' +
+            JSON.stringify(args.place) +
+            ' in this world. Call find_places or describe_view for names here.',
+        )
+      label = hit.name
+      target = hit.at.slice()
+    } else if (args.lon != null) {
+      if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the get_view frame.')
+      const xyz = docklandsFrame().toLocal(args.lon, args.lat, DOCKLANDS.origin.h)
+      const dist = Math.hypot(xyz[0], xyz[2])
+      if (dist > g.radius_m)
+        refuse(
+          'That point is ' +
+            Math.round(dist / 1000) +
+            ' km from Canary Wharf; this world reaches ' +
+            g.radius_m / 1000 +
+            ' km. Moglob (the globe) can show it.',
+        )
+      target = [xyz[0] * g.scale, (args.height_m ?? 4) * g.scale, xyz[2] * g.scale]
+    } else if (args.point != null) {
+      const s = g ? g.scale : 1
+      target = args.point.map((v) => v * s)
+    } else refuse('Give a world, a view, a place, lon and lat, or point.')
+    const f = following()
+    if (f)
+      refuse(
+        'The camera follows ' +
+          name(f) +
+          ' in this view, so it cannot be moved. Open the world with a free camera first, for example go_to {"world":"' +
+          (worldInfo().id === 'moglob' ? 'moglob", "view":"aerial' : 'london') +
+          '"}.',
+      )
+    const s = g ? g.scale : 1
+    const cur = getView().camera
+    const heading = args.heading_deg ?? cur.heading_deg ?? 0
+    const pitch = (args.pitch_deg ?? Math.max(15, cur.pitch_deg ?? 30)) / R2D
+    let range
+    if (args.range_m != null) range = args.range_m * s
+    else if (args.alt_m != null) range = (args.alt_m * s) / Math.sin(pitch)
+    else range = p.camera.position.distanceTo(p.controls.target)
+    const [dx, dz] = g
+      ? docklandsFrame().direction(heading)
+      : [Math.sin(heading / R2D), -Math.cos(heading / R2D)]
+    const eye = [
+      target[0] - dx * range * Math.cos(pitch),
+      target[1] + range * Math.sin(pitch),
+      target[2] - dz * range * Math.cos(pitch),
+    ]
+    glide(eye, target, seconds)
+    host.onChange?.()
+    return {
+      destination: label ?? (args.lon != null ? { lon: args.lon, lat: args.lat } : args.point),
+      motion: motion.status,
+      duration_s: seconds,
+      opened,
+      ...(seconds ? { note: 'Moving now; get_view reads progress, stop_flight stops it.' } : getView()),
+    }
+  }
+
+  function setTime({ time }) {
+    const w = world()
+    if (!w) refuse('No world is open.')
+    if (titan()) {
+      if (!TIMES.includes(time)) refuse('Drift City takes day, dusk, night or snow.')
+      return titan().call('set_time', { time })
+    }
+    if (!w.setNight)
+      refuse('This world has no time of day. Docklands (london) and Moglob have day and night.')
+    if (time !== 'day' && time !== 'night')
+      refuse('This world takes day or night (not ' + JSON.stringify(time) + ').')
+    w.setNight(time === 'night')
+    player().stillFrame = null
+    host.onChange?.()
+    return { time: timeOfDay() }
+  }
+
+  function listCharacters() {
+    if (!world()?.controls) return { characters: [], note: 'No character in this world takes steering.' }
+    const chars = inView(characters()).map((c) => (c.at ? locate(c) : c))
+    return {
+      characters: chars,
+      moods: Object.keys(MOODS),
+      emotions: EMOTIONS,
+      gestures: GESTURES,
+      actions: ACTIONS,
+    }
+  }
+
+  function steerCharacter(a) {
+    const controls = world()?.controls
+    if (!controls) refuse('No character in this world takes steering. Call list_characters.')
+    const ids = controls.list()
+    const q = a.id.trim().toLowerCase()
+    const id = ids.find((x) => x.toLowerCase() === q) ?? ids.find((x) => name(x).toLowerCase() === q)
+    if (!id)
+      refuse('Unknown character ' + JSON.stringify(a.id) + '. Characters here: ' + ids.join(', ') + '.')
+    if (a.lon != null || a.lat != null || a.east_m != null || a.north_m != null)
+      refuse('Goal positions are not supported in Lucid Goose yet; use move [x, z] for a short push.')
+    const s = controls.sense(id)
+    const can = new Set(s.intents)
+    const packet = {}
+    const want = (key, value, label = key) => {
+      if (!can.has(key))
+        refuse(
+          name(id) +
+            ' does not take ' +
+            label +
+            '. It takes: ' +
+            (s.intents.join(', ') || 'nothing') +
+            '.',
+        )
+      packet[key] = value
+    }
+    if (a.action === 'stop' || a.action === 'wander') {
+      const others = Object.keys(a).filter((k) => !['id', 'action'].includes(k))
+      if (others.length) refuse('action ' + a.action + ' hands control back; send it alone.')
+      controls.release(id)
+      return { id, released: true, status: controls.status(id) }
+    }
+    if (a.mood != null) want('emotion', MOODS[a.mood], 'a mood')
+    if (a.emotion != null) want('emotion', a.emotion)
+    if (a.say != null) want('say', a.say)
+    if (a.gesture != null) want('gesture', a.gesture)
+    if (a.look != null) want('look', a.look)
+    if (a.move != null) want('move', a.move)
+    if (a.cue != null) {
+      const cues = s.cues ?? (s.cue ? [s.cue] : [])
+      if (!cues.includes(a.cue))
+        refuse(
+          name(id) +
+            ' takes the cue ' +
+            (cues.join(' or ') || 'none') +
+            ', not ' +
+            JSON.stringify(a.cue) +
+            '.',
+        )
+      want('cue', a.cue)
+    }
+    if (!Object.keys(packet).length)
+      refuse('Give at least one of mood, emotion, say, gesture, look, move, cue or action.')
+    const seq = Math.max(seqs.get(id) ?? -1, controls.status(id).seq) + 1
+    seqs.set(id, seq)
+    const ttlMs = Math.round((a.duration_s ?? 1.5) * 1000)
+    const sentAt = Math.floor(controls.now())
+    const ok = controls.receive({ agent: id, seq, sentAt, ttlMs, ...packet })
+    if (!ok) refuse('The character refused the request (agent-control.js rejected the packet).')
+    return { id, name: name(id), sent: packet, duration_s: ttlMs / 1000, status: controls.status(id) }
+  }
+
+  const tools = [
+    {
+      name: 'list_worlds',
+      readOnly: true,
+      description:
+        'The worlds of Lucid Goose (Docklands, Moglob, Squibb, Drift City ...) with their ids, routes and which one is open. go_to with world opens one.',
+      inputSchema: obj({}),
+      run: listWorlds,
+    },
+    {
+      name: 'get_view',
+      readOnly: true,
+      description:
+        'The current view: world, viewpoint, camera eye and target (Docklands model metres in geo-referenced worlds, world units elsewhere), true heading, pitch, field of view, range, WGS84 lon and lat of eye and target where geo-referenced, the character the camera follows, the time of day and camera motion.',
+      inputSchema: obj({}),
+      run: getView,
+    },
+    {
+      name: 'describe_view',
+      readOnly: true,
+      description:
+        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, layers and the time of day. Visibility is a view test with no occlusion.',
+      inputSchema: obj({
+        maxItems: P('integer', 'Things named in the paragraph (default 8)', { minimum: 1, maximum: 50 }),
+      }),
+      run: describeView,
+    },
+    {
+      name: 'find_places',
+      readOnly: true,
+      description:
+        'Search worlds, the viewpoints of the open world, its landmarks and its characters by name; returns names, kinds and positions for go_to.',
+      inputSchema: obj(
+        {
+          query: P('string', 'Two or more letters', { minLength: 2, maxLength: 80 }),
+          limit: P('integer', 'At most this many (default 10)', { minimum: 1, maximum: 50 }),
+        },
+        ['query'],
+      ),
+      run: findPlaces,
+    },
+    {
+      name: 'go_to',
+      readOnly: false,
+      description:
+        'Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS84 point (geo-referenced worlds) or a point in the get_view frame. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
+      inputSchema: obj({
+        world: P('string', 'World id from list_worlds (or crumble, patrol, fox, gull)', {
+          minLength: 1,
+          maxLength: 40,
+        }),
+        view: P(
+          'string',
+          'A viewpoint label from get_view (for example Aerial, Skyline, River, Street)',
+          { minLength: 1, maxLength: 40 },
+        ),
+        place: P('string', 'A landmark or character name (find_places)', {
+          minLength: 1,
+          maxLength: 80,
+        }),
+        lon: P('number', 'Longitude, WGS84 degrees (geo-referenced worlds)', {
+          minimum: -180,
+          maximum: 180,
+        }),
+        lat: P('number', 'Latitude, WGS84 degrees (geo-referenced worlds)', {
+          minimum: -90,
+          maximum: 90,
+        }),
+        height_m: P('number', 'Height of the looked-at point above ODN, metres (default 4)', {
+          minimum: -50,
+          maximum: 2000,
+        }),
+        point: {
+          type: 'array',
+          minItems: 3,
+          maxItems: 3,
+          items: { type: 'number', minimum: -1e6, maximum: 1e6 },
+          description: 'Looked-at point [x, y, z] in the get_view frame',
+        },
+        range_m: P(
+          'number',
+          'Distance from the eye to the point (metres where geo-referenced, else world units)',
+          { minimum: 0.5, maximum: 50000 },
+        ),
+        alt_m: P('number', 'Eye height above the point, used when range_m is absent', {
+          minimum: 0.5,
+          maximum: 30000,
+        }),
+        heading_deg: P(
+          'number',
+          'View direction, degrees clockwise from true north (world -z where not geo-referenced)',
+          { minimum: -360, maximum: 360 },
+        ),
+        pitch_deg: P('number', 'Look-down angle, degrees (5 to 89)', { minimum: 5, maximum: 89 }),
+        duration_s: P('number', 'Length of the glide, seconds (0 to 60, default 3)', {
+          minimum: 0,
+          maximum: 60,
+        }),
+        animate: P('boolean', 'false for a jump'),
+      }),
+      run: goTo,
+    },
+    {
+      name: 'stop_flight',
+      readOnly: false,
+      description: 'Stop a go_to glide where the camera is now.',
+      inputSchema: obj({}),
+      run: () => stopMotion('stopped'),
+    },
+    {
+      name: 'set_time',
+      readOnly: false,
+      description:
+        'Set the time of day where the world has one: day or night in Docklands and Moglob; day, dusk, night or snow in Drift City. Refused elsewhere.',
+      inputSchema: obj({ time: P('string', 'day, dusk, night or snow', { enum: TIMES }) }, ['time']),
+      run: setTime,
+    },
+    {
+      name: 'list_characters',
+      readOnly: true,
+      description:
+        'The characters that take steering in the open world (Crumble, Bramble, Squibb, foxes, gulls, swifts): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now.',
+      inputSchema: obj({}),
+      run: listCharacters,
+    },
+    {
+      name: 'steer_character',
+      readOnly: false,
+      description:
+        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
+      inputSchema: obj(
+        {
+          id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
+          mood: P('string', 'Mood (Moglob names)', { enum: Object.keys(MOODS) }),
+          emotion: P('string', 'Emotion', { enum: EMOTIONS }),
+          say: P('string', 'A line to say, at most 256 characters', { minLength: 1, maxLength: 256 }),
+          gesture: P('string', 'Gesture', { enum: GESTURES }),
+          look: axes('Gaze [x, y], right and up positive, each -1..1'),
+          move: axes('Steering push [x, z], each -1..1'),
+          cue: P('string', 'The character’s own cue', {
+            enum: ['stomp', 'rustle', 'swoop', 'spar', 'grapple'],
+          }),
+          action: P('string', 'stop or wander: hand control back now', { enum: ACTIONS }),
+          lon: P('number', 'Not supported here (Moglob goal)'),
+          lat: P('number', 'Not supported here (Moglob goal)'),
+          east_m: P('number', 'Not supported here (Moglob goal)'),
+          north_m: P('number', 'Not supported here (Moglob goal)'),
+          duration_s: P('number', 'How long the steering lasts, 0.05 to 5 seconds (default 1.5)', {
+            minimum: 0.05,
+            maximum: 5,
+          }),
+        },
+        ['id'],
+      ),
+      run: steerCharacter,
+    },
+  ]
+
+  async function call(toolName, args = {}) {
+    const tool = tools.find((t) => t.name === toolName)
+    if (!tool)
+      throw new Error('Unknown tool ' + toolName + '. Tools: ' + tools.map((t) => t.name).join(', '))
+    const input = args ?? {}
+    const problem = checkArgs(tool.inputSchema, input)
+    if (problem) throw new Refusal(problem)
+    if (!tool.readOnly && !world() && tool.name !== 'go_to') throw new Refusal('No world is open yet.')
+    return tool.run(input)
+  }
+
+  // Manual input wins over a glide.
+  const canvas = host.player?.canvas
+  canvas?.addEventListener?.('pointerdown', interrupt)
+  canvas?.addEventListener?.('wheel', interrupt, { passive: true })
+  globalThis.addEventListener?.('keydown', interrupt)
+
+  return {
+    version: WORLD_API_VERSION,
+    tools: tools.map(({ name, description, inputSchema, readOnly }) => ({
+      name,
+      description,
+      inputSchema,
+      readOnly,
+    })),
+    call,
+    motion,
+    dispose() {
+      stopMotion('stopped')
+      canvas?.removeEventListener?.('pointerdown', interrupt)
+      canvas?.removeEventListener?.('wheel', interrupt)
+      globalThis.removeEventListener?.('keydown', interrupt)
+    },
+  }
+}
+
+/** WebMCP execute() wrapper: a result object, or isError with a plain refusal. */
+export function webmcpTool(api, t, signal) {
+  return {
+    name: t.name,
+    description: t.description + ' (Lucid Goose world tools ' + WORLD_API_VERSION + ')',
+    inputSchema: t.inputSchema,
+    annotations: { readOnlyHint: t.readOnly, title: t.name.replace(/_/g, ' ') },
+    async execute(input) {
+      if (signal?.aborted) return failure('The world tools are disconnected.')
+      try {
+        return result(await api.call(t.name, input ?? {}))
+      } catch (e) {
+        return failure(String(e?.message || e))
+      }
+    },
+  }
+}
+
+/** Build the tools and register them where the browser has WebMCP. */
+export function installWorldTools(host, context) {
+  const api = worldTools(host)
+  const webmcp = registerTools((signal) => api.tools.map((t) => webmcpTool(api, t, signal)), context)
+  return { ...api, webmcp }
+}

@@ -182,6 +182,10 @@ The WebGPU player draws meshes, signed fields and anisotropic Gaussians into a s
 
 [Agent control](AGENTS-CONTROL.md) supports short-lived intents and an optional adapter for an already authenticated XMPP client. Use **Settings → Avatar → Live senses** to inspect the current actor and try a three-second cue. A script can use `window.lucidGoose.world.controls.sense(id)` for a snapshot or `observe(id, callback, {hz: 4})` for updates. The canyon budget spreads 150 birds’ 4 Hz decisions over at most 24 slots per frame. The two instanced draw batches update flight and wing motion locally.
 
+### Tools for AI agents (WebMCP)
+
+The page registers nine world tools with WebMCP where the browser has `document.modelContext` or `navigator.modelContext`, and always offers them on `window.lucidGoose.tools`: `list_worlds`, `get_view`, `describe_view`, `find_places`, `go_to` (a gentle glide that any input stops), `stop_flight`, `set_time`, `list_characters` and `steer_character`. The names and arguments follow Moglob's page API. In Docklands and Moglob, positions are Docklands model metres with WGS84 longitude and latitude. Characters are steered through the creature packets of [agent control](AGENTS-CONTROL.md). Tool list, examples and what is not verified: [docs/webmcp-20261214.md](docs/webmcp-20261214.md).
+
 Use `npm run test:worlds` after building to test twelve WebGPU routes and detect WebGL context requests. Run `node scripts/creature-editor-browser.mjs` to test mobile Instinct, wildlife previews and Apply. `npm run test:webgpu` regenerates the [72-scene WebGPU check](WEBGPU-RESULTS.csv). `npm run test:mobile` checks pinch gestures and toolbar position on emulated phones. These scripts use Playwright with Chromium. See [performance](PERFORMANCE.md) for limitations.
 
 The target controls a resolution heuristic. The browser drives presentation and the simulation uses fixed substeps. The player caps individual wall-clock advances at 200 ms before playback speed is applied. Slow frames and suspended tabs can therefore slow the simulation. See [performance measurements](PERFORMANCE.md) for measured rates and reproduction steps.

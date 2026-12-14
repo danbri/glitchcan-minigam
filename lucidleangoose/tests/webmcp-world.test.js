@@ -1,0 +1,435 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Vector3, Group } from 'three'
+import {
+  worldTools,
+  installWorldTools,
+  checkArgs,
+  docklandsFrame,
+  GEO_WORLDS,
+} from '../src/engine/webmcp-world.js'
+import { AgentControls } from '../src/engine/agent-control.js'
+
+const WORLDS = [
+  { id: 'london', name: 'Docklands', place: 'London' },
+  { id: 'moglob', name: 'Moglob', place: 'London' },
+  { id: 'dragon', name: 'Squibb', place: 'Guarding' },
+  { id: 'expedition', name: 'Drift City', place: 'Titan' },
+]
+
+// A stub world in the Docklands frame: one landmark pin, Crumble and Bramble
+// through the real AgentControls, day and night, two viewpoints.
+function stubWorld({ geoCharacters = true } = {}) {
+  let clock = 1000
+  const controls = new AgentControls({ now: () => clock })
+  const sent = []
+  const preset = { night: false }
+  const world = {
+    pins: [{ title: 'One Canada Square', detail: 'tower', position: [0, 10, 0] }],
+    objects: new Map(),
+    layers: new Map([['buildings', new Set([{ visible: true }])]]),
+    preset,
+    setNight(lit) {
+      world.preset = { night: lit }
+    },
+    controls,
+  }
+  controls.register('crumble', {
+    cueName: 'stomp',
+    cue: () => sent.push('stomp'),
+    sense: () => ({ state: 'Walking', position: geoCharacters ? [50, 4, -200] : undefined }),
+  })
+  controls.register('bramble', {
+    sense: () => ({ state: 'Listening', position: [40, 4, -180] }),
+    look: (x, y) => sent.push(['look', x, y]),
+    say: (t) => sent.push(['say', t]),
+    emotion: (e) => sent.push(['emotion', e]),
+    gesture: (g) => sent.push(['gesture', g]),
+  })
+  return { world, controls, sent, tick: (ms) => (clock += ms) }
+}
+
+function stubHost(id = 'london', w = stubWorld()) {
+  const camera = new PerspectiveCamera(45, 1.5, 0.1, 9000)
+  camera.position.set(0, 30, 60)
+  const target = new Vector3(0, 0, 0)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  const controls = {
+    target,
+    minDistance: 1,
+    maxDistance: 200,
+    update() {
+      camera.lookAt(target)
+      camera.updateMatrixWorld()
+    },
+  }
+  const viewpoints = [
+    { label: 'Skyline', camera: [-104, 20, -18], target: [0, 7.6, 1] },
+    { label: 'Aerial', camera: [-67, 68, -84], target: [0, 5, 1] },
+  ]
+  const player = {
+    camera,
+    controls,
+    world: w.world,
+    view: { ...viewpoints[0], viewpoints },
+    trackingCamera: null,
+    home() {
+      camera.position.fromArray(this.view.camera)
+      controls.target.fromArray(this.view.target)
+      controls.update()
+    },
+  }
+  let t = 0
+  const frames = []
+  const routes = []
+  let current = { id }
+  const host = {
+    player,
+    worlds: WORLDS,
+    current: () => current,
+    navigate(route) {
+      routes.push(route)
+      // Load a fresh world under the requested id.
+      current = { id: route.slice(1).split('?')[0] }
+      player.world = stubWorld().world
+    },
+    ready: () => true,
+    name: (x) => ({ crumble: 'Crumble', bramble: 'Bramble' })[x] ?? x,
+    now: () => t,
+    frame: (cb) => frames.push(cb),
+    sleep: async () => {},
+    reducedMotion: () => false,
+  }
+  const run = (ms) => {
+    t += ms
+    const due = frames.splice(0)
+    due.forEach((cb) => cb())
+  }
+  return { host, player, run, routes, stub: w }
+}
+
+test('every tool has a valid object schema, a description and a read-only flag', () => {
+  const { host } = stubHost()
+  const api = worldTools(host)
+  const names = api.tools.map((t) => t.name)
+  assert.deepEqual(names, [
+    'list_worlds',
+    'get_view',
+    'describe_view',
+    'find_places',
+    'go_to',
+    'stop_flight',
+    'set_time',
+    'list_characters',
+    'steer_character',
+  ])
+  for (const t of api.tools) {
+    assert.equal(t.inputSchema.type, 'object', t.name)
+    assert.equal(t.inputSchema.additionalProperties, false, t.name)
+    assert.equal(typeof t.readOnly, 'boolean', t.name)
+    assert.ok(t.description.length > 20, t.name)
+    for (const r of t.inputSchema.required) assert.ok(t.inputSchema.properties[r], t.name + ' ' + r)
+    for (const [k, p] of Object.entries(t.inputSchema.properties)) {
+      assert.ok(['string', 'number', 'integer', 'boolean', 'array'].includes(p.type), t.name + '.' + k)
+      assert.ok(p.description, t.name + '.' + k)
+    }
+    // The schema survives JSON (what a WebMCP client receives).
+    assert.deepEqual(JSON.parse(JSON.stringify(t.inputSchema)), t.inputSchema)
+  }
+  const ro = Object.fromEntries(api.tools.map((t) => [t.name, t.readOnly]))
+  assert.deepEqual(ro, {
+    list_worlds: true,
+    get_view: true,
+    describe_view: true,
+    find_places: true,
+    go_to: false,
+    stop_flight: false,
+    set_time: false,
+    list_characters: true,
+    steer_character: false,
+  })
+})
+
+test('checkArgs refuses bad input with a plain reason', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      n: { type: 'number', minimum: 0, maximum: 1 },
+      e: { type: 'string', enum: ['a', 'b'] },
+      v: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
+    },
+    required: ['n'],
+    additionalProperties: false,
+  }
+  assert.equal(checkArgs(schema, { n: 0.5 }), null)
+  assert.match(checkArgs(schema, {}), /missing n/)
+  assert.match(checkArgs(schema, { n: 2 }), /at most 1/)
+  assert.match(checkArgs(schema, { n: NaN }), /finite/)
+  assert.match(checkArgs(schema, { n: 0, e: 'c' }), /one of a, b/)
+  assert.match(checkArgs(schema, { n: 0, x: 1 }), /unknown argument x/)
+  assert.match(checkArgs(schema, { n: 0, v: [1] }), /at least 2/)
+  assert.match(checkArgs(schema, []), /object/)
+})
+
+test('the Docklands frame round-trips model metres and WGS84', () => {
+  const f = docklandsFrame()
+  for (const [lon, lat] of [
+    [-0.0195, 51.5049],
+    [-0.05, 51.49],
+    [0.02, 51.52],
+  ]) {
+    const xyz = f.toLocal(lon, lat, 45.448)
+    const g = f.toGeodetic(xyz)
+    assert.ok(Math.abs(g.lon - lon) < 1e-8 && Math.abs(g.lat - lat) < 1e-8)
+    assert.ok(Math.abs(g.h - 45.448) < 1e-3)
+  }
+  // Heading round trip, and true north is about 1.55 degrees off grid north.
+  for (const h of [0, 45, 90, 200, 359]) {
+    const [dx, dz] = f.direction(h)
+    assert.ok(Math.abs(((f.heading(dx, dz) - h + 540) % 360) - 180) < 1e-6)
+  }
+  const [dx] = f.direction(0)
+  assert.ok(Math.abs(dx + Math.sin((1.55 * Math.PI) / 180)) < 0.001)
+})
+
+test('list_worlds, get_view and describe_view read the open world', async () => {
+  const { host } = stubHost()
+  const api = worldTools(host)
+  const list = await api.call('list_worlds')
+  assert.equal(list.worlds.find((w) => w.current).id, 'london')
+  assert.equal(list.worlds.find((w) => w.id === 'moglob').geo_referenced, true)
+  assert.equal(list.worlds.find((w) => w.id === 'dragon').geo_referenced, false)
+
+  const view = await api.call('get_view')
+  assert.equal(view.frame, 'docklands-model-metres')
+  assert.deepEqual(view.camera.eye, [0, 300, 600]) // 0.1 world unit a metre
+  assert.equal(view.viewpoint, 'Skyline')
+  assert.equal(view.time, 'day')
+  assert.ok(Math.abs(view.target.lon - -0.0195) < 0.001 && Math.abs(view.target.lat - 51.5049) < 0.001)
+  // Looking from +z (south) toward the origin: heading about north.
+  assert.ok(
+    view.camera.heading_deg < 3 || view.camera.heading_deg > 357,
+    String(view.camera.heading_deg),
+  )
+  assert.ok(view.camera.pitch_deg > 20 && view.camera.pitch_deg < 30)
+
+  const d = await api.call('describe_view', { maxItems: 4 })
+  assert.match(d.text, /In Docklands \(London\), Skyline view, by day/)
+  assert.match(d.text, /One Canada Square ahead/)
+  assert.equal(d.units, 'metres')
+  const tower = d.in_view.find((x) => x.name === 'One Canada Square')
+  assert.ok(Math.abs(tower.distance - Math.hypot(300 - 100, 600)) < 1)
+  assert.equal(d.characters.length, 2)
+  assert.ok(d.characters.every((c) => typeof c.lon === 'number'))
+  assert.deepEqual(d.layers, [{ id: 'buildings', on: true }])
+})
+
+test('go_to glides, stops on stop_flight, and refuses bad destinations', async () => {
+  const { host, player, run } = stubHost()
+  const api = worldTools(host)
+  const r = await api.call('go_to', {
+    lon: -0.0195,
+    lat: 51.5049,
+    range_m: 400,
+    heading_deg: 90,
+    pitch_deg: 30,
+  })
+  assert.equal(r.motion, 'moving')
+  assert.equal(r.duration_s, 3)
+  const start = player.camera.position.clone()
+  run(16)
+  run(1500)
+  assert.equal(api.motion.status, 'moving')
+  const mid = player.camera.position.clone()
+  assert.ok(mid.distanceTo(start) > 0)
+  run(2000)
+  assert.equal(api.motion.status, 'arrived')
+  const v = await api.call('get_view')
+  assert.ok(Math.abs(v.camera.range - 400) < 0.5, String(v.camera.range))
+  assert.ok(Math.abs(v.camera.heading_deg - 90) < 0.5)
+  assert.ok(Math.abs(v.camera.pitch_deg - 30) < 0.5)
+  assert.ok(Math.abs(v.target.lon - -0.0195) < 1e-5)
+
+  // A second glide, stopped halfway.
+  await api.call('go_to', { view: 'Aerial', duration_s: 2 })
+  run(16)
+  run(500)
+  assert.equal((await api.call('stop_flight')).motion, 'stopped')
+  const held = player.camera.position.clone()
+  run(3000)
+  assert.ok(player.camera.position.equals(held))
+
+  // A jump.
+  const j = await api.call('go_to', { view: 'aerial', animate: false })
+  assert.equal(j.motion, 'arrived')
+  assert.deepEqual(player.camera.position.toArray(), [-67, 68, -84])
+
+  await assert.rejects(api.call('go_to', { lon: 2.35, lat: 48.85 }), /km from Canary Wharf/)
+  await assert.rejects(api.call('go_to', { lon: 0 }), /both lon and lat/)
+  await assert.rejects(
+    api.call('go_to', { view: 'Moon' }),
+    /Unknown view "Moon". Views here: Skyline, Aerial/,
+  )
+  await assert.rejects(api.call('go_to', { place: 'Big Ben' }), /Unknown place/)
+  await assert.rejects(api.call('go_to', { pitch_deg: 120, lon: 0, lat: 51.5 }), /at most 89/)
+  await assert.rejects(api.call('go_to', { warp: 9 }), /unknown argument warp/)
+  await assert.rejects(api.call('teleport', {}), /Unknown tool teleport/)
+})
+
+test('go_to with a place, and refusal while the camera follows a character', async () => {
+  const { host, player, run } = stubHost()
+  const api = worldTools(host)
+  await api.call('go_to', { place: 'Crumble', range_m: 30, animate: false })
+  run(16)
+  assert.deepEqual(
+    player.controls.target.toArray().map((v) => Math.round(v * 10) / 10),
+    [5, 0.4, -20],
+  )
+  player.world.crumble = { camera: { follow() {}, companion: false } }
+  player.trackingCamera = player.world.crumble.camera
+  await assert.rejects(api.call('go_to', { place: 'One Canada Square' }), /follows Crumble/)
+  const v = await api.call('get_view')
+  assert.equal(v.follows, 'crumble')
+})
+
+test('go_to opens another world through the route hash', async () => {
+  const { host, routes } = stubHost()
+  const api = worldTools(host)
+  const r = await api.call('go_to', { world: 'moglob', view: 'aerial' })
+  assert.deepEqual(routes, ['#moglob?view=aerial'])
+  assert.equal(r.opened, true)
+  assert.equal(r.world.id, 'moglob')
+  // Already open: a view applies in place, no navigation.
+  const again = await api.call('go_to', { world: 'moglob', view: 'Skyline', animate: false })
+  assert.equal(routes.length, 1)
+  assert.equal(again.viewpoint, 'Skyline')
+  await assert.rejects(api.call('go_to', { world: 'atlantis' }), /Unknown world "atlantis"/)
+})
+
+test('set_time switches day and night where the world has them, and refuses elsewhere', async () => {
+  const { host, player } = stubHost()
+  const api = worldTools(host)
+  assert.deepEqual(await api.call('set_time', { time: 'night' }), { time: 'night' })
+  assert.equal((await api.call('get_view')).time, 'night')
+  await assert.rejects(api.call('set_time', { time: 'dusk' }), /day or night/)
+  await assert.rejects(api.call('set_time', { time: '2026-10-11T21:30' }), /one of day, dusk/)
+  delete player.world.setNight
+  await assert.rejects(api.call('set_time', { time: 'day' }), /no time of day/)
+})
+
+test('list_characters and steer_character use the creature packets', async () => {
+  const { host, stub } = stubHost()
+  const api = worldTools(host)
+  const list = await api.call('list_characters')
+  assert.deepEqual(
+    list.characters.map((c) => [c.id, c.name, c.cues]),
+    [
+      ['crumble', 'Crumble', ['stomp']],
+      ['bramble', 'Bramble', []],
+    ],
+  )
+  assert.ok(list.characters[0].intents.includes('cue'))
+  const r = await api.call('steer_character', {
+    id: 'Bramble',
+    mood: 'playful',
+    say: 'Is that a carrot?',
+    duration_s: 1,
+  })
+  assert.deepEqual(r.sent, { emotion: 'happy', say: 'Is that a carrot?' })
+  stub.controls.update(0.016)
+  assert.deepEqual(stub.sent, [
+    ['say', 'Is that a carrot?'],
+    ['emotion', 'happy'],
+  ])
+  assert.equal(r.status.mode, 'remote')
+  // Sequence numbers keep rising across calls.
+  const r2 = await api.call('steer_character', { id: 'crumble', cue: 'stomp' })
+  assert.equal(r2.sent.cue, 'stomp')
+  stub.controls.update(0.016)
+  assert.ok(stub.sent.includes('stomp'))
+  await assert.rejects(
+    api.call('steer_character', { id: 'crumble', cue: 'swoop' }),
+    /takes the cue stomp/,
+  )
+  await assert.rejects(api.call('steer_character', { id: 'crumble', say: 'hi' }), /does not take say/)
+  await assert.rejects(api.call('steer_character', { id: 'nessie', say: 'hi' }), /Unknown character/)
+  await assert.rejects(api.call('steer_character', { id: 'bramble', lon: 0, lat: 51 }), /Goal positions/)
+  await assert.rejects(
+    api.call('steer_character', { id: 'bramble', duration_s: 60, say: 'x' }),
+    /at most 5/,
+  )
+  await assert.rejects(api.call('steer_character', { id: 'bramble' }), /at least one/)
+  const back = await api.call('steer_character', { id: 'bramble', action: 'stop' })
+  assert.equal(back.released, true)
+  assert.equal(back.status.mode, 'local')
+})
+
+test('a world that is not geo-referenced reports world units and refuses lon and lat', async () => {
+  const { host, player } = stubHost('dragon', stubWorld({ geoCharacters: false }))
+  const dragon = new Group()
+  dragon.position.set(2, 0, -3)
+  player.world.objects.set('crumble', dragon)
+  delete player.world.setNight
+  const api = worldTools(host)
+  const v = await api.call('get_view')
+  assert.equal(v.frame, 'world-units')
+  assert.equal(v.eye, undefined)
+  assert.deepEqual(v.camera.eye, [0, 30, 60])
+  await assert.rejects(api.call('go_to', { lon: 0, lat: 51.5 }), /not geo-referenced/)
+  const d = await api.call('describe_view')
+  assert.equal(d.units, 'world units')
+  assert.ok(d.characters.find((c) => c.id === 'crumble').at.every(Number.isFinite))
+  await assert.rejects(api.call('set_time', { time: 'night' }), /no time of day/)
+  assert.ok(!GEO_WORLDS.dragon)
+})
+
+test('Drift City delegates the shared names to its own tools', async () => {
+  const calls = []
+  const { host, player } = stubHost('expedition')
+  player.world.expedition = {
+    api: { call: (name, args) => (calls.push([name, args]), { app: 'drift', name }) },
+  }
+  const api = worldTools(host)
+  assert.equal((await api.call('get_view')).titan.app, 'drift')
+  assert.equal((await api.call('describe_view')).app, 'drift')
+  await api.call('set_time', { time: 'dusk' })
+  await api.call('go_to', { place: 'harbour' })
+  assert.deepEqual(
+    calls.map((c) => c[0]),
+    ['get_view', 'describe_view', 'set_time', 'go_to'],
+  )
+  assert.deepEqual(calls[3][1], { place: 'harbour', instant: false })
+})
+
+test('WebMCP registration: feature-detected, results and refusals in MCP form, removed on dispose', async () => {
+  // No modelContext: nothing registered, no error.
+  const none = installWorldTools(stubHost().host, null)
+  assert.equal(await none.webmcp.ready, false)
+  assert.equal(none.webmcp.error, null)
+
+  const registry = new Map()
+  const context = {
+    registerTool(tool, { signal }) {
+      registry.set(tool.name, tool)
+      signal.addEventListener('abort', () => registry.delete(tool.name), { once: true })
+    },
+  }
+  const installed = installWorldTools(stubHost().host, context)
+  assert.equal(await installed.webmcp.ready, true)
+  assert.equal(installed.webmcp.available, true)
+  assert.equal(registry.size, 9)
+  const get = registry.get('get_view')
+  assert.equal(get.annotations.readOnlyHint, true)
+  assert.equal(registry.get('go_to').annotations.readOnlyHint, false)
+  const ok = await get.execute({})
+  assert.equal(ok.isError, undefined)
+  assert.deepEqual(JSON.parse(ok.content[0].text), ok.structuredContent)
+  assert.equal(ok.structuredContent.app, 'lucid-goose')
+  const bad = await registry.get('go_to').execute({ lon: 'east' })
+  assert.equal(bad.isError, true)
+  assert.match(bad.content[0].text, /^Error: lon must be a finite number/)
+  installed.webmcp.dispose()
+  installed.dispose()
+  assert.equal(registry.size, 0)
+})

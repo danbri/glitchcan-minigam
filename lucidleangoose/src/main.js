@@ -7,6 +7,7 @@ import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
+import { installWorldTools } from './engine/webmcp-world.js'
 import { enterCity } from './expedition.js'
 import { bakeSplatScene } from './engine/splat-bake.js'
 import { splatStudio, queueSplatBake } from './splat-studio.js'
@@ -315,6 +316,22 @@ window.lucidGoose = {
   },
   bindXMPP: (client, options) => bindXMPP(client, player.world.controls, options),
 }
+// World tools for agents (WebMCP where the browser has it): docs/webmcp-20261214.md
+window.lucidGoose.tools = installWorldTools({
+  player,
+  worlds: worlds.map(({ id, name, place }) => ({ id, name, place })),
+  current: () => (player.world ? { id: worlds[index]?.id ?? 'lucid' } : null),
+  navigate: (route) => {
+    location.hash = route
+  },
+  ready: () => !!window.ready,
+  name: (id) => avatarName(id),
+  onChange: () => {
+    try {
+      if (player.world?.patrol || player.trackingCamera || player.view?.viewpoints) updateViewButton()
+    } catch {}
+  },
+})
 
 const rookUI = rookPanel(
   player,
