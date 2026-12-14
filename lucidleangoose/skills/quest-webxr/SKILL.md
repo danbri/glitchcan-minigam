@@ -112,9 +112,14 @@ separate passes. The governor's `quest` tier (320 MB) is a guess
 3. **GPU time:** `?gputime` (timestamp queries, if the adapter has `timestamp-query`;
    on Quest Browser that is [untested]).
 4. **Governor:** docs/governor-20261214.md, tiers and budgets.
-5. **Bench harness:** another agent is adding `scripts/bench.mjs`, `bench/` and a
-   `?bench=` hook in main.js. Not present when this skill was written (2026-12-14);
-   check before you use it.
+5. **Bench harness:** `scripts/bench.mjs`, `bench/`, `?bench=` (docs/bench-20261214.md).
+   **Where the draws come from:** `node scripts/draw-breakdown.mjs --only <scenarios>`
+   attributes each draw to a world object or pass, main pass and planar reflection apart
+   (docs/draw-calls-20261214.md). [measured] in software, 2026-12-14: the flat page draws
+   the mesh scene twice (the water mirror); XR renders in economy mode, which has no
+   mirror, so the per-eye count is the main pass. `#moglob` main pass p95 after the
+   batching of cells, terrain and far trees: 51-55 draws, about 460-545K triangles.
+   `#moglob?batch=0` turns the batching off.
 6. **Remote tools [docs]:** `chrome://inspect` from a desktop Chrome over USB; OVR
    Metrics Tool (GPU and CPU level, FPS, foveation level on the headset); Perfetto
    traces (the `hz-perfetto-debug` skill). Do not run `metavr` or `npx` commands from
