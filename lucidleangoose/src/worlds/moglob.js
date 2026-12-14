@@ -11,14 +11,25 @@ import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
 import { cellStreamer, tileRoot } from './moglob-cells.js'
 import { decodeRoads, roadGraph, roadKeys, walkingLoop } from './moglob-roads.js'
+import { withCompact } from './moglob-compact.js'
+import { createTerrain, localToGeodetic } from '../engine/terrain.js'
+import { DEM_CREDIT, WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
+import { vertexBudget } from '../engine/vertex-budget.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
 // Canary Wharf, beside One Canada Square (the model origin).
 const SITE = { lon: -0.0195, lat: 51.5049 }
 const STREET_Y = 3.98 // metres: the London world's road surface (quay 3.8 m + 0.18 m)
+const ROAD_LIFT = 0.18 // metres: roads above the terrain outside the London extract
+// The London world's extract (its land, water and quays): the terrain leaves it
+// to that world, dropping its own vertices there to y (under the quays and water).
+export const LONDON_HOLE = Object.freeze({ x0: -3000, x1: 2350, z0: -2000, z1: 2700, y: -2, ground: 3.8 })
 
-/** Options from the route hash: ?tiles=<root or repo URL>&sse=<px>&budget=<vertices>. */
+/**
+ * Options from the route hash: ?tiles=<root or repo URL>&sse=<px>&budget=<vertices>
+ * &dem=<world-base root URL, or 0 for no terrain>&tsse=<terrain px>&site=<lon,lat>&compact=0.
+ */
 export function moglobOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const lite = q.has('lite') || /OculusBrowser|Quest/.test(globalThis.navigator?.userAgent ?? '')
@@ -27,6 +38,10 @@ export function moglobOptions(hash = globalThis.location?.hash ?? '') {
     maxSSE: Number(q.get('sse')) || (lite ? 48 : 24),
     maxVertices: Number(q.get('budget')) || (lite ? 400_000 : 1_500_000),
     view: q.get('view') || 'street',
+    dem: q.get('dem') === '0' || q.get('dem') === 'off' ? null : q.get('dem') || WORLD_BASE,
+    terrainSSE: Number(q.get('tsse')) || (lite ? 6 : 3),
+    site: q.get('site') ? q.get('site').split(',').map(Number) : null,
+    compact: q.get('compact') !== '0',
   }
 }
 
@@ -38,7 +53,7 @@ export function roadRepo(key, index) {
 }
 
 // Thin ribbons a little above the London roads: Moglob's network in amber.
-function roadRibbons(roads, toLocal, centre, radius) {
+function roadRibbons(roads, toLocal, centre, radius, yAt = () => STREET_Y) {
   const positions = [],
     colors = []
   const major = new Color('#ffcf7a'),
@@ -56,14 +71,15 @@ function roadRibbons(roads, toLocal, centre, radius) {
       if (!len) continue
       const nx = (-(b[2] - a[2]) / len) * w,
         nz = ((b[0] - a[0]) / len) * w
-      const y = STREET_Y + 0.12
+      const ya = yAt(a[0], a[2]) + 0.12,
+        yb = yAt(b[0], b[2]) + 0.12
       const quad = [
-        [a[0] + nx, y, a[2] + nz],
-        [a[0] - nx, y, a[2] - nz],
-        [b[0] - nx, y, b[2] - nz],
-        [a[0] + nx, y, a[2] + nz],
-        [b[0] - nx, y, b[2] - nz],
-        [b[0] + nx, y, b[2] + nz],
+        [a[0] + nx, ya, a[2] + nz],
+        [a[0] - nx, ya, a[2] - nz],
+        [b[0] - nx, yb, b[2] - nz],
+        [a[0] + nx, ya, a[2] + nz],
+        [b[0] - nx, yb, b[2] - nz],
+        [b[0] + nx, yb, b[2] + nz],
       ]
       for (const p of quad) {
         positions.push(...p)
@@ -95,10 +111,44 @@ function creditLine(text) {
 export async function moglob(world, sun) {
   const base = import.meta.env?.BASE_URL ?? '/'
   const options = moglobOptions()
+  const frame = localFrame(DOCKLANDS)
+  const budget = vertexBudget(options.maxVertices)
+  // Terrain: Moglob's world-base heights (Copernicus GLO-90) and the EGM96
+  // geoid, the inputs the cells took their ground from. docs/terrain-20261214.md
+  let terrain = null
+  if (options.dem) {
+    try {
+      const [{ manifest, readTile }, geoidBytes] = await Promise.all([
+        openWorldBase(options.dem),
+        fetch(base + 'terrain/geoid-egm96-1deg.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error('geoid ' + r.status)))),
+      ])
+      terrain = createTerrain({
+        frame,
+        source: worldBaseSource({ manifest, readTile }),
+        geoid: geoidSampler(new Uint8Array(geoidBytes)),
+        maxSSE: options.terrainSSE,
+        budget,
+        hole: LONDON_HOLE,
+        onChange: () => world.revision++,
+      })
+    } catch (error) {
+      console.warn('Moglob terrain unavailable; flat ground', error)
+    }
+  }
   // The Docklands model draws every building inside the model box; the cells
   // leave those out (londat build-cell-tiles.mjs --exclude docklands).
-  const view = await london(world, sun)
-  const frame = localFrame(DOCKLANDS)
+  const view = await london(world, sun, false, false, false, { outerGround: !terrain })
+  if (terrain) {
+    const ground = new Group()
+    ground.scale.setScalar(SCALE)
+    ground.add(terrain.root)
+    world.add('terrain', ground)
+    world.cleanup(() => terrain.dispose())
+  }
+  // Ground under frame metres x, z (metres); flat outside the extract without terrain.
+  const groundAt = (x, z) => (terrain ? terrain.groundAt(x, z) : LONDON_HOLE.ground)
+  // Ground in world units (0.1 m) for characters and tools.
+  world.groundAt = (x, z) => groundAt(x / SCALE, z / SCALE) * SCALE
   const index = await fetch(base + 'moglob/cells.json').then((r) => r.json())
   const loader = new GLTFLoader()
   const streamer = cellStreamer({
@@ -107,20 +157,34 @@ export async function moglob(world, sun) {
     frame,
     maxSSE: options.maxSSE,
     maxVertices: options.maxVertices,
-    parse: (buffer) => loader.parseAsync(buffer, '').then((gltf) => gltf.scene),
+    parse: (buffer) =>
+      loader.parseAsync(buffer, '').then((gltf) => (options.compact ? withCompact(gltf) : gltf.scene)),
     onChange: () => world.revision++,
+    budget,
   })
   const cells = new Group()
   cells.scale.setScalar(SCALE)
   cells.add(streamer.root)
   world.add('moglobCells', cells)
-  world.moglob = { streamer, options, frame }
+  world.moglob = { streamer, options, frame, terrain, budget }
   world.cleanup(() => streamer.dispose())
 
   // Roads near the site, from the repository of their level-8 cell.
-  const centre = frame.toLocal(SITE.lon, SITE.lat)
+  const site = options.site ? { lon: options.site[0], lat: options.site[1] } : SITE
+  const centre = frame.toLocal(site.lon, site.lat)
+  // Height tiles under the site's roads before the route takes its heights.
+  if (terrain)
+    for (let dx = -1200; dx <= 1200; dx += 400)
+      for (let dz = -1200; dz <= 1200; dz += 400) {
+        const [lon, lat] = localToGeodetic(frame, [centre[0] + dx, 0, centre[2] + dz])
+        await terrain.ensure(lon, lat).catch(() => {})
+      }
+  const roadY = (x, z) => {
+    const g = groundAt(x, z)
+    return terrain && g !== LONDON_HOLE.ground ? g + ROAD_LIFT : STREET_Y
+  }
   const files = await Promise.all(
-    roadKeys(SITE.lon, SITE.lat, 900).map(async (key) => {
+    roadKeys(site.lon, site.lat, 900).map(async (key) => {
       const repo = roadRepo(key, index)
       if (!repo) return []
       const r = await fetch(options.tiles + repo + '/data/roads/' + key + '.json')
@@ -132,13 +196,13 @@ export async function moglob(world, sun) {
   const loop = walkingLoop(graph, [centre[0], centre[2]])
   const ribbons = new Group()
   ribbons.scale.setScalar(SCALE)
-  ribbons.add(roadRibbons(roads, frame.toLocal, [centre[0], centre[2]], 1200))
+  ribbons.add(roadRibbons(roads, frame.toLocal, [centre[0], centre[2]], 1200, roadY))
   world.add('moglobRoads', ribbons)
   world.moglob.loop = loop
 
   let street = null
   if (loop) {
-    street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.points, STREET_Y) })
+    street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.points, roadY) })
     // Other views keep Crumble walking but leave the camera free.
     if (options.view !== 'street' && options.view !== 'bramble') {
       const camera = world.crumble.camera
@@ -150,7 +214,8 @@ export async function moglob(world, sun) {
     creditLine(
       'Moglob cells and roads: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL 1.0); ' +
         'heights GHS-BUILT-H © European Union, JRC (CC BY 4.0). Docklands model: © OpenStreetMap contributors (ODbL 1.0); ' +
-        'aerial 2007–08 © Environment Agency (OGL v3.0).',
+        'aerial 2007–08 © Environment Agency (OGL v3.0).' +
+        (terrain ? ' ' + DEM_CREDIT : ''),
     ),
   )
 
@@ -162,6 +227,7 @@ export async function moglob(world, sun) {
       const K = height / (2 * Math.tan(fov / 2))
       const p = camera.position
       streamer.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
+      terrain?.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
     },
     reset() {},
   }

@@ -87,7 +87,7 @@ function edges(path, fn, closed = true) {
   }
 }
 
-function waterfront(data, sky, sun, night) {
+function waterfront(data, sky, sun, night, outerGround = true) {
   const land = new Batch()
   const markers = []
   const ground = new THREE.Color('#434553'),
@@ -101,10 +101,13 @@ function waterfront(data, sky, sun, night) {
     const y = QUAY - 0.3
     land.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], ground)
   }
-  groundPatch(-6900, -6900, 6900, -2000)
-  groundPatch(-6900, 2700, 6900, 6900)
-  groundPatch(-6900, -2000, -3000, 2700)
-  groundPatch(2350, -2000, 6900, 2700)
+  // A terrain layer (engine/terrain.js, #moglob) draws the ground outside the extract instead.
+  if (outerGround) {
+    groundPatch(-6900, -6900, 6900, -2000)
+    groundPatch(-6900, 2700, 6900, 6900)
+    groundPatch(-6900, -2000, -3000, 2700)
+    groundPatch(2350, -2000, 6900, 2700)
+  }
   function panel(type, a, b, c, d, tint, len, low, high) {
     const start = land.positions.length / 3
     land.quad(a, b, c, d, tint)
@@ -278,6 +281,7 @@ export async function london(
   patrol = false,
   night = false,
   rooftops = false,
+  { outerGround = true } = {},
 ) {
   const { add, animate, pin, scene } = world
   const photo = import.meta.env.BASE_URL + 'london/rgb2008.jpg'
@@ -298,7 +302,7 @@ export async function london(
   }
   const lamps = new Batch()
   const quayLights = patrol ? null : new Batch()
-  layer('land', waterfront(data, scene?.background, sun, quayLights))
+  layer('land', waterfront(data, scene?.background, sun, quayLights, outerGround))
   const city = towers(data, lamps, scene?.background, sun, patrol, rooftops)
   if (patrol) city.add(crownPerch())
   city.add(lights(lamps), londonContext(context))

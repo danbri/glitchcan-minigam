@@ -44,6 +44,9 @@ function sphereOf(region, frame) {
  *   loadRadius metres from the eye within which a cell's tileset.json is read
  *   fetchJSON, fetchBuffer, parse(arrayBuffer, url) -> Promise<Object3D>  (injectable for tests)
  *   onChange   called when the drawn set changes
+ *   budget     optional shared vertex budget (engine/vertex-budget.js): the
+ *              streamer reports to its pool "cells" and checks the total
+ *              against budget.max in place of maxVertices
  */
 export function cellStreamer({
   base = 'https://moglob.github.io/',
@@ -59,6 +62,7 @@ export function cellStreamer({
     fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(url + ' ' + r.status)))),
   parse,
   onChange = () => {},
+  budget = null,
 } = {}) {
   const root = new Group()
   root.name = 'Moglob cells'
@@ -80,6 +84,9 @@ export function cellStreamer({
     }
   })
   const loaded = new Set()
+  const pool = budget?.pool('cells')
+  const limit = () => budget?.max ?? maxVertices
+  const total = () => (pool?.set(resident), budget ? budget.total() : resident)
   let inflight = 0,
     frameNo = 0,
     resident = 0,
@@ -214,7 +221,7 @@ export function cellStreamer({
           for (const k of n.kids) select(k)
           return
         }
-        if (resident < maxVertices || !n.uri)
+        if (total() < limit() || !n.uri)
           for (const k of n.kids) if (k.uri && !k.state) want.push({ node: k, priority: sse })
       }
       if (!n.uri) return
@@ -237,10 +244,10 @@ export function cellStreamer({
         changed = true
       }
     }
-    if (resident > maxVertices) {
+    if (total() > limit()) {
       const idle = [...loaded].filter((n) => n.used !== frameNo).sort((a, b) => a.used - b.used)
       for (const n of idle) {
-        if (resident <= maxVertices * 0.85) break
+        if (total() <= limit() * 0.85) break
         release(n)
         changed = true
       }
@@ -248,6 +255,7 @@ export function cellStreamer({
     stats.loaded = loaded.size
     stats.drawn = drawn.length
     stats.vertices = resident
+    pool?.set(resident)
     if (changed) onChange()
   }
 

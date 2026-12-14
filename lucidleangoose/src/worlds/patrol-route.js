@@ -95,14 +95,19 @@ patrolRoute.arcLengthDivisions = 4096
  * metres. Points are resampled about every `step` metres so the B-spline
  * follows street corners to within a few metres instead of cutting blocks.
  */
+// y: metres, or (x, z) -> metres (a ground under the route, e.g. terrain.groundAt plus a road lift).
 export function loopRoute(points, y = 3.98, step = 6) {
+  const yAt = typeof y === 'function' ? y : () => y
   const dense = []
   for (let i = 0; i < points.length; i++) {
     const [x0, z0] = points[i],
       [x1, z1] = points[(i + 1) % points.length]
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / step))
-    for (let k = 0; k < n; k++)
-      dense.push(new Vector3((x0 + ((x1 - x0) * k) / n) * 0.1, y * 0.1, (z0 + ((z1 - z0) * k) / n) * 0.1))
+    for (let k = 0; k < n; k++) {
+      const x = x0 + ((x1 - x0) * k) / n,
+        z = z0 + ((z1 - z0) * k) / n
+      dense.push(new Vector3(x * 0.1, yAt(x, z) * 0.1, z * 0.1))
+    }
   }
   const route = new LoopRoute(dense)
   route.arcLengthDivisions = Math.max(4096, dense.length * 8)
