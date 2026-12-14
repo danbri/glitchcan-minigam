@@ -1,5 +1,5 @@
 // Bake a stroke list (Dreams-style sculpt) to a mesh with per-vertex colour,
-// glow and ambient occlusion. A stroke: { t: 'sphere'|'ellipsoid'|'capsule',
+// glow and ambient occlusion. A stroke: { t: 'sphere'|'ellipsoid'|'capsule'|'rbox' (c, h[3], rr, frame?),
 // c, r | c, r[3], frame? | a, b, ra, rb, k (blend radius), op: 'add'|'cut',
 // col: [r,g,b], glow }; op 'paint' changes only colour and glow. Strokes are splatted in order into a voxel grid, each
 // only inside its own bounds; colour and glow blend with the same weight as
@@ -32,6 +32,16 @@ function shapeOf(s) {
       return k1 > 1e-9 ? (k0 * (k0 - 1)) / k1 : -Math.min(rx, ry, rz)
     } }
   }
+  if (s.t === 'rbox') {
+    // Rounded box: c, half extents h[3], corner radius rr, optional frame.
+    const [cx, cy, cz] = s.c, [hx, hy, hz] = s.h, rr = s.rr ?? 0.3, F = s.frame
+    return { c: s.c, bound: Math.hypot(hx, hy, hz), d(x, y, z) {
+      let qx = x - cx, qy = y - cy, qz = z - cz
+      if (F) { const a = F[0][0] * qx + F[0][1] * qy + F[0][2] * qz, b = F[1][0] * qx + F[1][1] * qy + F[1][2] * qz, c = F[2][0] * qx + F[2][1] * qy + F[2][2] * qz; qx = a; qy = b; qz = c }
+      qx = Math.abs(qx) - hx + rr; qy = Math.abs(qy) - hy + rr; qz = Math.abs(qz) - hz + rr
+      return len(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr
+    } }
+  }
   const [ax, ay, az] = s.a, [bx, by, bz] = s.b, ra = s.ra, rb = s.rb ?? s.ra
   const ux = bx - ax, uy = by - ay, uz = bz - az, L2 = Math.max(1e-9, ux * ux + uy * uy + uz * uz)
   return { c: [(ax + bx) / 2, (ay + by) / 2, (az + bz) / 2], bound: Math.sqrt(L2) / 2 + Math.max(ra, rb), d(x, y, z) {
@@ -40,7 +50,62 @@ function shapeOf(s) {
     return len(px - ux * h, py - uy * h, pz - uz * h) - (ra + (rb - ra) * h)
   } }
 }
+// Shell (op 'shell'): one offset shell of the surface built so far, inside a
+// mask (a union of shapes, minus 'except' shapes): the field is dilated by
+// thickness t, ramped to zero over 'ramp' metres at the mask edge (a crisp,
+// draped plate edge). Plates are Voronoi cells of size 'cell'; along cell
+// borders the shell is cut back and dug 'dig' metres into the body (cracks
+// 'crack' metres wide; 'crackCol' in most, the pale body showing in a
+// 'crackPale' share, default a quarter). 'inset' first erodes the body under the mask, so the plates stand
+// t - inset above the old surface and the silhouette grows less. One flat colour per
+// plate, from col to col2 by a per-plate hash and the 'dark' height ramp
+// [y0, y1]; a 'halo' band just outside the mask is toasted toward 'golden'.
+function hash3(i, j, k) { let h = (i * 374761393 + j * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+function voronoi(x, y, z, c) {
+  const fx = Math.floor(x / c), fy = Math.floor(y / c), fz = Math.floor(z / c)
+  let d1 = 1e9, d2 = 1e9, id = 0
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+    const i = fx + a, j = fy + b, k = fz + e
+    const px = (i + 0.15 + 0.7 * hash3(i, j, k)) * c, py = (j + 0.15 + 0.7 * hash3(j, k, i)) * c, pz = (k + 0.15 + 0.7 * hash3(k, i, j)) * c
+    const d = len(x - px, y - py, z - pz)
+    if (d < d1) { d2 = d1; d1 = d; id = hash3(i * 7 + 1, j * 13 + 2, k * 17 + 3) } else if (d < d2) d2 = d
+  }
+  return { edge: (d2 - d1) / 2, id }
+}
+function applyShell(s) {
+  const mask = s.mask.map(shapeOf), except = (s.except ?? []).map(shapeOf)
+  const t = s.t ?? 0.5, ramp = s.ramp ?? 0.3, cell = s.cell ?? 2, crack = s.crack ?? 0.25, dig = s.dig ?? 0.12, halo = s.halo ?? 0, inset = s.inset ?? 0, crackCol = s.crackCol, crackPale = s.crackPale ?? 0.25
+  const col = s.col, col2 = s.col2 ?? s.col, gold = s.golden ?? col, [y0, y1] = s.dark ?? [1e9, 1e9]
+  const blo = [0, 1, 2].map((a) => Math.min(...mask.map((m) => m.c[a] - m.bound - halo)))
+  const bhi = [0, 1, 2].map((a) => Math.max(...mask.map((m) => m.c[a] + m.bound + halo)))
+  const r0 = blo.map((v, a) => Math.max(0, Math.floor((v - lo[a]) / VOX))), r1 = bhi.map((v, a) => Math.min(N[a] - 1, Math.ceil((v - lo[a]) / VOX)))
+  for (let kk = r0[2]; kk <= r1[2]; kk++) for (let j = r0[1]; j <= r1[1]; j++) for (let i = r0[0]; i <= r1[0]; i++) {
+    const n = idx(i, j, kk), f0 = field[n]
+    if (f0 > t + 0.6 || f0 < -1.2) continue
+    const x = lo[0] + i * VOX, y = lo[1] + j * VOX, z = lo[2] + kk * VOX
+    let dm = 1e9, ex = 1e9
+    for (const m of mask) dm = Math.min(dm, m.d(x, y, z))
+    for (const m of except) ex = Math.min(ex, m.d(x, y, z))
+    if (ex < 0) continue
+    dm = Math.max(dm, -ex)
+    if (dm > 0) {
+      if (halo > 0 && dm < halo && f0 > -0.3) { const w = 0.6 * (1 - dm / halo); for (let c = 0; c < 3; c++) colour[3 * n + c] += (gold[c] - colour[3 * n + c]) * w }
+      continue
+    }
+    const w = Math.min(1, -dm / ramp)
+    const v = voronoi(x, y, z, cell), e = Math.max(0, Math.min(1, (v.edge - crack * 0.3) / (crack * 0.7))), solid = e * e * (3 - 2 * e)
+    field[n] = f0 + inset * w - (t * w * solid - dig * w * (1 - solid))
+    if (f0 > -0.6 && solid <= 0.5 && crackCol && v.id > crackPale) { for (let c = 0; c < 3; c++) colour[3 * n + c] = crackCol[c]; glow[n] = 0 }
+    if (f0 > -0.6 && solid > 0.5) {
+      const dark = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)))
+      const q = Math.min(1, 0.65 * v.id + 0.55 * dark)
+      for (let c = 0; c < 3; c++) colour[3 * n + c] = (col[c] + (col2[c] - col[c]) * q) * (0.92 + 0.16 * hash3(i >> 4, j >> 4, kk >> 4))
+      glow[n] = 0
+    }
+  }
+}
 for (const s of strokes) {
+  if (s.op === 'shell') { applyShell(s); continue }
   const sh = shapeOf(s), k = s.k ?? 0.2, cut = s.op === 'cut', paint = s.op === 'paint'
   const col = s.col ?? [0.9, 0.85, 0.75], g = s.glow ?? 0
   const pad = sh.bound + k + 0.25

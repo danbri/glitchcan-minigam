@@ -1,0 +1,54 @@
+{
+ "mesh": "/tmp/claude-0/s/614765913608/scratchpad/cs/p3mesh",
+ "parts": [
+  "body",
+  "head"
+ ],
+ "views": {
+  "front": {
+   "iou": 0.867,
+   "bands": {
+    "low": 0.765,
+    "mid": 0.929,
+    "top": 0.798
+   },
+   "ref": "front"
+  },
+  "side": {
+   "iou": 0.768,
+   "bands": {
+    "low": 0.345,
+    "mid": 0.895,
+    "top": 0.671
+   },
+   "ref": "side"
+  },
+  "back": {
+   "iou": 0.867,
+   "bands": {
+    "low": 0.765,
+    "mid": 0.929,
+    "top": 0.798
+   },
+   "ref": "back"
+  },
+  "three-quarter": {
+   "iou": 0.823,
+   "bands": {
+    "low": 0.495,
+    "mid": 0.91,
+    "top": 0.752
+   },
+   "ref": "hull"
+  },
+  "back-three-quarter-high": {
+   "iou": 0.849,
+   "bands": {
+    "low": 0.724,
+    "mid": 0.905,
+    "top": 0.792
+   },
+   "ref": "hull"
+  }
+ }
+}

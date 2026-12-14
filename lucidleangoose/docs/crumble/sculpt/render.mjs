@@ -1,7 +1,8 @@
 // Turnaround of the baked sculpt in three.js (WebGL on SwiftShader).
 // Run from lucidleangoose/ (it reads node_modules/three from the working
 // directory): node docs/crumble/sculpt/render.mjs <mesh-dir> <out-dir> [WxH]
-// BENCH=1 also prints frame times (median of 15).
+// BENCH=1 also prints frame times (median of 15). FULL=1: a full-body sculpt
+// (legs made): no pedestal, cameras framed on the whole figure.
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -27,7 +28,8 @@ await p.route('**/*', async (r) => {
   return r.abort()
 })
 await p.goto('http://sculpt.test/')
-await p.evaluate(async ({ W, H }) => {
+const FULL = !!process.env.FULL
+await p.evaluate(async ({ W, H, FULL }) => {
   const T = await import('/three.js')
   const meta = await (await fetch('/mesh.json')).json()
   const buf = await (await fetch('/mesh.bin')).arrayBuffer()
@@ -64,7 +66,7 @@ await p.evaluate(async ({ W, H }) => {
   const stand = new T.Mesh(new T.CylinderGeometry(3.2, 3.6, 7.2, 32), new T.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.9 }))
   stand.position.set(0, 3.6, 0)
   stand.castShadow = stand.receiveShadow = true
-  scene.add(stand)
+  if (!FULL) scene.add(stand)
   const ground = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: 0x5d6166, roughness: 0.95 }))
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
@@ -75,18 +77,19 @@ await p.evaluate(async ({ W, H }) => {
   key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)
   Object.assign(key.shadow.camera, { left: -20, right: 20, top: 30, bottom: -5, near: 1, far: 150 })
+  if (FULL) Object.assign(key.shadow.camera, { left: -24, right: 24, top: 32, bottom: -12 })
   scene.add(key)
   const rim = new T.DirectionalLight(0xd8e4ff, 0.9)
   rim.position.set(25, 20, -40)
   scene.add(rim)
-  const fire = new T.PointLight(0xff6a10, 45, 6, 1.8)
-  fire.position.set(0, 15.0, 7.4)
+  const fire = new T.PointLight(0xff6a10, FULL ? 22 : 45, 6, 1.8)
+  fire.position.set(...(FULL ? [0, 14.2, 5.2] : [0, 15.0, 7.4]))
   fire.castShadow = true
   fire.shadow.mapSize.set(256, 256)
   scene.add(fire)
   const cam = new T.PerspectiveCamera(32, W / H, 0.5, 500)
   window.__gl = r.getContext()
-  window.shot = (az, el, dist = 46, target = [0, 15.5, 0.5]) => {
+  window.shot = (az, el, dist = FULL ? 64 : 46, target = FULL ? [0, 12.8, 0.3] : [0, 15.5, 0.5]) => {
     const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180
     cam.position.set(target[0] + dist * Math.cos(e) * Math.sin(a), target[1] + dist * Math.sin(e), target[2] + dist * Math.cos(e) * Math.cos(a))
     cam.lookAt(...target)
@@ -94,8 +97,9 @@ await p.evaluate(async ({ W, H }) => {
     if (window.__bench) return ''
     return r.domElement.toDataURL('image/jpeg', 0.9)
   }
-}, { W, H })
+}, { W, H, FULL })
 const views = [[0, 6], [45, 10], [90, 4], [150, 10], [200, 6], [320, 32], [20, 4, 22, [0, 19.5, 3]]]
+if (FULL) views.splice(6, 1, [20, 4, 24, [0, 18.5, 3]])
 for (const [i, v] of views.entries()) {
   const url = await p.evaluate((v) => window.shot(...v), v)
   writeFileSync(`${out}/view-0${i + 1}.jpg`, Buffer.from(url.split(',')[1], 'base64'))

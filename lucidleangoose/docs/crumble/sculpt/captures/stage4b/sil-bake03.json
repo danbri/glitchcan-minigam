@@ -1,0 +1,56 @@
+{
+ "mesh": "/tmp/claude-0/s/614765913608/scratchpad/cs/s4mesh-0.3",
+ "parts": [
+  "legs",
+  "body",
+  "arms",
+  "head"
+ ],
+ "views": {
+  "front": {
+   "iou": 0.933,
+   "bands": {
+    "low": 0.912,
+    "mid": 0.952,
+    "top": 0.919
+   },
+   "ref": "front"
+  },
+  "side": {
+   "iou": 0.915,
+   "bands": {
+    "low": 0.917,
+    "mid": 0.927,
+    "top": 0.895
+   },
+   "ref": "side"
+  },
+  "back": {
+   "iou": 0.933,
+   "bands": {
+    "low": 0.912,
+    "mid": 0.952,
+    "top": 0.919
+   },
+   "ref": "back"
+  },
+  "three-quarter": {
+   "iou": 0.936,
+   "bands": {
+    "low": 0.911,
+    "mid": 0.974,
+    "top": 0.899
+   },
+   "ref": "hull"
+  },
+  "back-three-quarter-high": {
+   "iou": 0.928,
+   "bands": {
+    "low": 0.876,
+    "mid": 0.967,
+    "top": 0.916
+   },
+   "ref": "hull"
+  }
+ }
+}
