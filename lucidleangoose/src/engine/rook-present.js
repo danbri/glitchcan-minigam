@@ -152,6 +152,43 @@ function compositor(gl, screenMode) {
   }
 }
 
+// Shared with the WebGPU layer path (xr-gpu-layer.js).
+export function guardView(view, widen = 1.08) {
+  const projectionMatrix = new Float32Array(view.projectionMatrix)
+  for (const i of [0, 5, 8, 9]) projectionMatrix[i] /= widen
+  return { eye: view.eye, transform: view.transform, projectionMatrix }
+}
+export function poseSnapshot(view) {
+  const p = view.projectionMatrix
+  if (!view.transform?.orientation || !p) return null
+  const { x, y, z, w } = view.transform.orientation
+  return { x, y, z, w, fx: p[0], fy: p[5], cx: p[8], cy: p[9] }
+}
+// inv(current orientation q) * source orientation s, as in the warp shader.
+export function relativeRotation(s, q) {
+  const { x, y, z, w } = s
+  return [
+    q.w * x - q.x * w - q.y * z + q.z * y,
+    q.w * y + q.x * z - q.y * w - q.z * x,
+    q.w * z - q.x * y + q.y * x - q.z * w,
+    q.w * w + q.x * x + q.y * y + q.z * z,
+  ]
+}
+// The stationary panel's centre and half-width from the first head pose
+// (Screen mode): 2.4 m ahead, yaw only.
+export function panelAnchor({ position, orientation }) {
+  const { x, y, z, w } = orientation
+  let dx = -2 * (x * z + w * y)
+  let dz = 2 * (x * x + y * y) - 1
+  const length = Math.hypot(dx, dz)
+  dx = length > 1e-5 ? dx / length : 0
+  dz = length > 1e-5 ? dz / length : -1
+  return {
+    center: { x: position.x + 2.4 * dx, y: position.y, z: position.z + 2.4 * dz },
+    halfWidth: [-1.875 * dz, 1.875 * dx],
+  }
+}
+
 export async function createPresentation(
   session,
   device,
@@ -343,15 +380,10 @@ export async function createPresentation(
   // offsets too. Always reproject into the real, unmodified headset lens.
   function sceneView(view) {
     if (screenMode || !deferred || !view.projectionMatrix) return view
-    const projectionMatrix = new Float32Array(view.projectionMatrix)
-    for (const i of [0, 5, 8, 9]) projectionMatrix[i] /= 1.08
-    return { eye: view.eye, transform: view.transform, projectionMatrix }
+    return guardView(view)
   }
   function snapshot(view) {
-    const p = view.projectionMatrix
-    if (screen.panel || !view.transform?.orientation || !p) return null
-    const { x, y, z, w } = view.transform.orientation
-    return { x, y, z, w, fx: p[0], fy: p[5], cx: p[8], cy: p[9] }
+    return screen.panel ? null : poseSnapshot(view)
   }
   function clear() {
     gl.clearColor(0.012, 0.022, 0.043, 1)

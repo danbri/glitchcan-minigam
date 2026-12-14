@@ -4,6 +4,8 @@ import { createPresentation } from './rook-present.js'
 import { createXRMenu } from './xr-menu.js'
 import { tourControls, xrPacing } from './xr-navigation.js'
 import { XR_DEPTH } from './depth.js'
+import { chooseXRPath, foveationChoice, frameRateChoice, xrgpuMode } from './quest-xr.js'
+import { gpuFailure, openPresentation, rememberGPUFailure } from './xr-gpu-layer.js'
 
 export const unavailable = 'Open this page in a WebXR headset browser with WebGPU enabled.'
 
@@ -15,8 +17,17 @@ export async function enterWorldXR(player, ui, screenMode) {
   const starting = player.world
   player.xrError = ''
   player.xrDisplay = 'Requesting headset'
+  // ?xrgpu=1: try the WebXR/WebGPU binding (xr-gpu-layer.js); default: the
+  // WebGPU-to-WebGL copy path. Why and what is untested: skills/quest-webxr.
+  const plan = chooseXRPath({
+    mode: xrgpuMode(location.search),
+    hasXR: !!navigator.xr,
+    hasBinding: typeof globalThis.XRGPUBinding === 'function',
+    xrCompatible: !!stage.xrCompatible,
+    failed: gpuFailure(),
+  })
   const session = await navigator.xr.requestSession('immersive-vr', {
-    optionalFeatures: ['local-floor'],
+    optionalFeatures: plan.path === 'gpu' ? ['local-floor', 'webgpu'] : ['local-floor'],
   })
   const controls = tourControls()
   const menu = {
@@ -45,6 +56,8 @@ export async function enterWorldXR(player, ui, screenMode) {
     align = true,
     last = null,
     rendered = null
+  let settings = '',
+    retryRate = 0
   let toastUntil = 0,
     clock = 0,
     scale = 1,
@@ -64,6 +77,9 @@ export async function enterWorldXR(player, ui, screenMode) {
     },
     get originFixed() {
       return fixedOrigin && !screenMode
+    },
+    get settings() {
+      return settings
     },
   }
   const label = () => (screenMode ? 'Screen' : 'Stereo')
@@ -139,6 +155,7 @@ export async function enterWorldXR(player, ui, screenMode) {
       (fixedOrigin && !screenMode ? ' · origin fixed' : '') +
       ' · ' +
       display.status +
+      settings +
       ' · ' +
       rates +
       ' · ' +
@@ -178,38 +195,53 @@ export async function enterWorldXR(player, ui, screenMode) {
     player.xrDisplay = 'Local tracking'
     space = await session.requestReferenceSpace('local')
     if (ended) return
-    if (headset && session.frameRate > 72 && session.supportedFrameRates?.includes(72)) {
-      // Best effort. Some browsers only permit a rate change while presenting.
+    // Quest Browser starts WebXR at 72 Hz. Ask for 90 Hz where the session
+    // lists it (?xrhz=<n> for another listed rate, ?xrhz=native to leave it).
+    // Best effort; some browsers only permit a change while presenting, so a
+    // refused request is tried once more after the first presented frame.
+    const hz = frameRateChoice(session.supportedFrameRates, session.frameRate, location.search)
+    if (hz) {
       try {
-        await session.updateTargetFrameRate(72)
-      } catch {}
+        await session.updateTargetFrameRate(hz)
+      } catch {
+        retryRate = hz
+      }
     }
     if (ended) return
     const buffered = new URLSearchParams(location.search).get('xr') === 'buffer'
     player.xrDisplay = 'Setting up display'
-    display = await createPresentation(
+    const opened = await openPresentation({
       session,
-      stage.device,
-      stage.format,
-      buffered,
-      screenMode,
-      timing,
-    )
+      plan,
+      device: stage.device,
+      format: stage.format,
+      options: { screenMode, timing },
+      createCopy: () => createPresentation(session, stage.device, stage.format, buffered, screenMode, timing),
+    })
+    display = opened.display
     if (ended) {
       display.dispose()
       return
     }
     if (player.world !== starting) return exit()
-    if (headset) {
-      display.setDeferred(true)
-      // Where available, save compositor work at the edges of the lens.
-      if (typeof display.layer.fixedFoveation === 'number') {
-        try {
-          display.layer.fixedFoveation = 0.4
-        } catch {}
-      }
+    if (headset) display.setDeferred(true)
+    // Fixed foveation of the compositor layer (?xrfov=0..1, default 0.4 on a
+    // headset). It does not reduce the WebGPU scene work, only the layer's.
+    const foveation = foveationChoice(location.search, headset)
+    if (foveation != null && typeof display.layer.fixedFoveation === 'number') {
+      try {
+        display.layer.fixedFoveation = foveation
+      } catch {}
     }
-    overlay = createXRMenu(display.gl, display.layer, display.restore)
+    settings =
+      ' · ' +
+      (session.frameRate ? session.frameRate + ' Hz' : 'rate unknown') +
+      (session.supportedFrameRates?.length ? ' of ' + Array.from(session.supportedFrameRates).join('/') : '') +
+      (typeof display.layer.fixedFoveation === 'number' ? ' · foveation ' + display.layer.fixedFoveation : '') +
+      ' · path ' +
+      opened.path +
+      (opened.path === 'copy' && plan.path === 'copy' ? '' : ' (' + opened.note + ')')
+    overlay = display.gpu ? null : createXRMenu(display.gl, display.layer, display.restore)
     session.updateRenderState({ depthNear: XR_DEPTH.near, depthFar: XR_DEPTH.far })
     session.addEventListener('visibilitychange', interrupt)
     space.addEventListener?.('reset', reset)
@@ -219,6 +251,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     ui.refresh()
     session.requestAnimationFrame(tick)
   } catch (error) {
+    if (error?.gpuSession || display?.gpu) rememberGPUFailure(error?.message ?? error)
     exit()
     throw error
   }
@@ -406,11 +439,23 @@ export async function enterWorldXR(player, ui, screenMode) {
       } finally {
         timing?.endGroup()
       }
-      if (clock < blinkUntil) {
+      if (!menu.open && clock > toastUntil) menu.toast = ''
+      if (display.gpu) display.compose(pose.views, menu, clock < blinkUntil)
+      else if (clock < blinkUntil) {
         const gl = display.gl
         gl.bindFramebuffer(gl.FRAMEBUFFER, display.layer.framebuffer)
         gl.clearColor(0.012, 0.022, 0.043, 1)
         gl.clear(gl.COLOR_BUFFER_BIT)
+      }
+      if (presented && retryRate) {
+        const rate = retryRate
+        retryRate = 0
+        session
+          .updateTargetFrameRate(rate)
+          .then(() => {
+            if (!ended && pace) pace = xrPacing(headset, screenMode, session.frameRate || rate)
+          })
+          .catch(() => {})
       }
       if (presented) {
         pace.submit(ms)
@@ -422,10 +467,10 @@ export async function enterWorldXR(player, ui, screenMode) {
           (player.paused || (player.view.lucid && world.objects.get('sdf')?.lucidAnimated === false))
         )
       }
-      if (!menu.open && clock > toastUntil) menu.toast = ''
-      overlay.draw(pose.views, menu)
+      overlay?.draw(pose.views, menu)
       if (!menu.open && !loading && clock >= nextStatus) status()
     } catch (error) {
+      if (display?.gpu) rememberGPUFailure(error?.message ?? error)
       exit()
       ui.report(error)
     }

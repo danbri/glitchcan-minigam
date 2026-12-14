@@ -3,6 +3,9 @@
 // and Touch input only. Both the renderer and two-eye compositor run in Chromium.
 // XRORIGIN=fixed adds ?xrorigin=fixed and checks the right-stick step and blink.
 // The frame-timing report (Copy performance report) is printed at the end.
+// XRGPU=1 adds ?xrgpu=1 and a stand-in XRGPUBinding (WebXR/WebGPU Binding
+// draft) whose projection layer is a real WebGPU texture array, so the whole
+// WebGPU layer path (xr-gpu-layer.js) runs; eyes are read back from that array.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -14,8 +17,9 @@ assert.ok(existsSync(resolve(root, 'index.html')), 'Build dist before testing th
 const origin = 'https://lg.test'
 const buffered = process.env.BUFFER === '1'
 const fixed = process.env.XRORIGIN === 'fixed'
+const xrgpu = process.env.XRGPU === '1'
 
-function headset() {
+function headset(xrgpu) {
   const size = 224
   const space = new EventTarget()
   const hand = (handedness) => ({
@@ -47,6 +51,10 @@ function headset() {
     visibilityState: 'visible',
     renderState: {},
     frameRate: 72,
+    supportedFrameRates: new Float32Array([72, 90]),
+    async updateTargetFrameRate(rate) {
+      this.frameRate = rate
+    },
     requestReferenceSpace: async () => space,
     updateRenderState(state) {
       Object.assign(this.renderState, state)
@@ -64,8 +72,10 @@ function headset() {
   Object.defineProperty(navigator, 'xr', {
     value: {
       isSessionSupported: async (mode) => mode === 'immersive-vr',
-      async requestSession(mode) {
+      async requestSession(mode, init) {
         if (mode !== 'immersive-vr' || ++sessions !== 1) throw Error('Unexpected XR session request')
+        session.enabledFeatures =
+          xrgpu && init?.optionalFeatures?.includes('webgpu') ? ['local-floor', 'webgpu'] : ['local-floor']
         return session
       },
     },
@@ -78,9 +88,68 @@ function headset() {
     context.makeXRCompatible = async () => {}
     return context
   }
+  // A stand-in for the draft's XRGPUBinding: a two-layer texture array on the
+  // page's own WebGPU device, one array layer per eye, full viewports.
+  let gpuDevice, layerTexture
+  if (xrgpu)
+    window.XRGPUBinding = class {
+      constructor(s, device) {
+        if (s !== session || !session.enabledFeatures.includes('webgpu'))
+          throw new DOMException('Not a WebGPU-compatible session', 'InvalidStateError')
+        gpuDevice = device
+      }
+      getPreferredColorFormat() {
+        return navigator.gpu.getPreferredCanvasFormat()
+      }
+      createProjectionLayer(init) {
+        layerTexture = gpuDevice.createTexture({
+          size: [size, size, 2],
+          format: init.colorFormat,
+          usage: (init.textureUsage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.COPY_SRC,
+        })
+        return { fixedFoveation: 0, destroy() {} }
+      }
+      getViewSubImage(layer, view) {
+        const index = view.eye === 'left' ? 0 : 1
+        return {
+          viewport: { x: 0, y: 0, width: size, height: size },
+          colorTexture: layerTexture,
+          getViewDescriptor: () => ({ dimension: '2d', baseArrayLayer: index, arrayLayerCount: 1, mipLevelCount: 1 }),
+        }
+      }
+    }
+  async function readLayer() {
+    // The same 20 middle rows as readEye, from both array layers.
+    const pitch = Math.ceil((size * 4) / 256) * 256
+    const buffer = gpuDevice.createBuffer({ size: pitch * 20 * 2, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+    const encoder = gpuDevice.createCommandEncoder()
+    for (const i of [0, 1])
+      encoder.copyTextureToBuffer(
+        { texture: layerTexture, origin: [0, size / 2 - 10, i] },
+        { buffer, offset: i * pitch * 20, bytesPerRow: pitch },
+        [size, 20, 1],
+      )
+    gpuDevice.queue.submit([encoder.finish()])
+    await buffer.mapAsync(GPUMapMode.READ)
+    const all = new Uint8Array(buffer.getMappedRange())
+    const eyes = [0, 1].map((i) => {
+      const pixels = new Uint32Array(size * 20)
+      for (let r = 0; r < 20; r++)
+        pixels.set(new Uint32Array(all.slice(i * pitch * 20 + r * pitch, i * pitch * 20 + r * pitch + size * 4).buffer), r * size)
+      const row = pixels.subarray(10 * size, 11 * size)
+      return {
+        colors: new Set(pixels).size,
+        hash: pixels.reduce((a, b) => Math.imul(a ^ b, 16777619), 2166136261),
+        edge: row.findIndex((c) => c !== row[0]),
+      }
+    })
+    buffer.destroy()
+    return eyes
+  }
   window.XRWebGLLayer = class {
     constructor(s, context) {
       if (s !== session) throw Error('Unexpected session')
+      if (session.enabledFeatures?.includes('webgpu')) throw Error('XRWebGLLayer in a WebGPU session')
       gl = context
       this.framebuffer = gl.createFramebuffer()
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer)
@@ -157,6 +226,8 @@ function headset() {
     left.gamepad.axes[2] = stick
     right.gamepad.axes[2] = rstick
     const { depthNear: n = 0.04, depthFar: f = 1300 } = session.renderState
+    // A WebGPU-compatible session gives clip depth [0, 1]: z01 = (z_gl + w) / 2.
+    const zeroOne = session.enabledFeatures?.includes('webgpu')
     const views = [-1, 1].map((sign) => ({
       eye: sign < 0 ? 'left' : 'right',
       transform: pose(lean + 0.032 * sign, 1.6, 0, yaw),
@@ -179,6 +250,10 @@ function headset() {
         0,
       ]),
     }))
+    if (zeroOne)
+      for (const view of views)
+        for (let i = 2; i < 16; i += 4)
+          view.projectionMatrix[i] = (view.projectionMatrix[i] + view.projectionMatrix[i + 1]) / 2
     const next = tick
     tick = null
     blocked = stall
@@ -201,6 +276,22 @@ function headset() {
           document.querySelector('#error').textContent,
       )
     const { screenMode, menu, stats } = player.xr
+    const result = (eyes) => ({
+      screenMode,
+      open: menu.open,
+      selected: menu.selected,
+      current: menu.current,
+      renders: renders + (window.lucidGoose?.titan?.frames ?? 0),
+      eyes,
+      width: stats.width,
+      height: stats.height,
+      buffered: stats.buffered,
+      gpu: !!stats.gpu,
+    })
+    if (!gl) {
+      if (!layerTexture) throw Error('Neither an XRWebGLLayer nor a WebGPU projection layer')
+      return probe ? readLayer().then(result) : result(null)
+    }
     const eyes = probe ? [readEye(0), readEye(1)] : null
     const error = gl.getError()
     if (error !== gl.NO_ERROR) throw Error('XR GL error ' + error)
@@ -261,7 +352,7 @@ try {
     if (url.origin !== origin || !file.startsWith(root + sep) || !existsSync(file)) return route.abort()
     return route.fulfill({ path: file })
   })
-  await page.addInitScript(headset)
+  await page.addInitScript(headset, xrgpu)
   async function idle() {
     await page.waitForFunction(() => !player.stage.busy)
     assert.deepEqual(errors, [])
@@ -292,6 +383,7 @@ try {
     assert.ok(left.colors > 64 && right.colors > 64, label + ' has a blank eye')
     assert.notEqual(left.hash, right.hash, 'Identical left/right images')
     if (buffered) assert.equal(state.buffered, true)
+    assert.equal(state.gpu, xrgpu, xrgpu ? 'Not on the WebGPU layer path' : 'Unexpected WebGPU layer path')
     if (screen) {
       assert.ok(state.width >= 960 && state.height >= 540, 'Virtual screen fell to emergency resolution')
       assert.ok(left.edge > 10 && right.edge > 10, 'Missing virtual screen border')
@@ -338,6 +430,7 @@ try {
       '/?offscreen' +
       (buffered ? '&xr=buffer' : '') +
       (fixed ? '&xrorigin=fixed' : '') +
+      (xrgpu ? '&xrgpu=1' : '') +
       '#dragon',
   )
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
@@ -404,6 +497,11 @@ try {
   const report = await page.inputValue('#perf-text')
   assert.match(report, /Frame timing/)
   assert.match(report, /Headset CPU encode and submit/)
+  // quest-xr.js: 90 Hz requested where listed; draw and triangle counts per eye.
+  assert.match(report, /90 Hz of 72\/90/)
+  assert.match(report, xrgpu ? /WebGPU layer \(XRGPUBinding/ : /path copy/)
+  assert.match(report, /Headset draw calls per eye · median \d+/)
+  assert.match(report, /Headset triangles per eye/)
   console.log(report)
   assert.ok(await page.isVisible('#world-xr'))
   console.log(

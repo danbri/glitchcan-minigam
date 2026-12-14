@@ -11,6 +11,8 @@ import { createFireGPU } from '../worlds/gpu-fire.js'
 import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
 import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
 import { originOf } from './floating-origin.js'
+import { countDraws, tagTopology } from './draw-count.js'
+import { wantsXRAdapter } from './quest-xr.js'
 
 const background = /* wgsl */ `
 struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
@@ -34,7 +36,12 @@ async function acquire() {
     throw Error(
       'This scene requires WebGPU. Open Lucid Goose in a WebGPU browser over HTTPS or localhost.',
     )
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
+  // ?xrgpu=1|auto: an XR-compatible adapter for XRGPUBinding (quest-xr.js).
+  // If the browser has none, use an ordinary adapter (the XR copy path).
+  const xrAdapter = wantsXRAdapter(location.search)
+    ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance', xrCompatible: true }).catch(() => null)
+    : null
+  const adapter = xrAdapter ?? (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }))
   if (!adapter)
     throw Error('No WebGPU adapter available. Enable hardware acceleration or try an updated browser.')
   // Timestamps for the performance report. Request the feature only where
@@ -43,6 +50,7 @@ async function acquire() {
   const device = await adapter.requestDevice(
     timestamps ? { requiredFeatures: ['timestamp-query'] } : undefined,
   )
+  tagTopology(device)
   device.lost.then(() => {
     current = null
   })
@@ -66,6 +74,7 @@ async function acquire() {
   return {
     ...fields,
     software: !!adapter.info?.isFallbackAdapter,
+    xrCompatible: !!xrAdapter,
     adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' '),
     readback,
     studio,
@@ -422,6 +431,7 @@ export async function fieldStage(canvas, report = console.error) {
     state[33] = Math.max(0.000045, (economy ? 0.255 : 0.115) / height)
     const channel = surface ? 'headset' : 'page'
     const encoder = device.createCommandEncoder()
+    const counts = countDraws(encoder)
     const timed = timing.begin(channel, encoder)
     layers?.prepare(encoder, view)
     const list = fieldActors(view)
@@ -527,6 +537,9 @@ export async function fieldStage(canvas, report = console.error) {
     timing.collect(timed)
     const stats = timing.channel(channel)
     stats.encode.add(performance.now() - started)
+    stats.draws.add(counts.draws)
+    stats.triangles.add(counts.triangles)
+    stats.indirect = counts.indirect
     pending++
     if (!readback || surface) {
       device.queue
@@ -567,6 +580,7 @@ export async function fieldStage(canvas, report = console.error) {
     device,
     format,
     software: gpu.software,
+    xrCompatible: gpu.xrCompatible,
     adapter: gpu.adapter,
     fieldMode: gpu.fieldMode,
     fieldTest: gpu.fieldTest,

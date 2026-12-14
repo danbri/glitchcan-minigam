@@ -10,7 +10,7 @@ const mint = '#9afae3',
 
 // Reuse the scene library's images. Loading another set of previews on opening
 // the headset menu would compete with the current world's GPU and network work.
-function artwork() {
+export function artwork() {
   const previews = new Map()
   for (const button of document.querySelectorAll('#worlds button'))
     previews.set(button.getAttribute('aria-label'), button.querySelector('img'))

@@ -1,0 +1,236 @@
+---
+name: quest-webxr
+description: Make Lucid Goose (lucidleangoose/) run well on a Quest in WebXR. Covers the three XR presentation paths (WebGPU eyes copied to an XRWebGLLayer from the canvas or a buffer, and the opt-in XRGPUBinding WebGPU layer, ?xrgpu=1), the URL options (?xrhz, ?xrfov, ?xrgpu, ?xr=buffer, ?xrorigin, ?gputime), the Quest numbers from Meta's IWSDK skill (draw calls, triangles per eye, textures, 72 Hz default and 90 Hz request, foveation) with sources, how to measure (X-menu line, performance report with draws and triangles per eye and Quest warnings, gpu-timing, governor, bench harness, chrome://inspect, OVR Metrics, Perfetto), the status of WebGPU in WebXR (an unstable Editor's Draft) and the plan, and starter WGSL for Adreno (cheap fog, distance fade without discard, single-pass lighting, dithered LOD fade). Marks each item measured, from docs, or untested. Use it before changing world-xr.js, rook-xr.js, rook-present.js, xr-gpu-layer.js, quest-xr.js, draw-count.js or headset shaders, or when a headset report comes in.
+---
+
+# Quest WebXR for Lucid Goose
+
+Status marks used below:
+
+- **[measured]**: seen in this repository, with the place where it was seen.
+- **[docs]**: from a document. The source is given. Not checked on a headset by us.
+- **[untested]**: written here, not run on a Quest. Some of it ran in software WebGPU
+  in the container; that is said where true.
+
+Related skills: `hz-iwsdk-webxr`, `hz-perfetto-debug`, `hz-immersive-designer` (vendored
+Meta skills, `lucidleangoose/skills/third_party/meta-quest/`; read its `PROVENANCE.md`
+first: the security review is there, and two commands in them must not be run without
+the owner). `container-improver` §5 for WebGPU in software.
+
+## 1. The engine's XR path
+
+Entry: `src/engine/world-xr.js` (`enterWorldXR`). The scene is rendered by the native
+WebGPU engine (`src/engine/field-gpu.js`, `fieldStage`). There are three ways to get the
+eye images to the headset:
+
+| path | how | URL | status |
+|---|---|---|---|
+| copy, canvas | eyes rendered by WebGPU to a canvas; `rook-present.js` copies them into an `XRWebGLLayer` with `texSubImage2D` | default | [measured] on a Quest 3 by the owner, docs/quest3-vr-findings-20261214.md |
+| copy, buffer | same, but the copy goes through a GPU readback buffer | `?xr=buffer` | [measured] in the headless tour (`BUFFER=1 node scripts/xr-tour-browser.mjs`) |
+| WebGPU layer | `XRGPUBinding` projection layer; one WGSL pass per eye writes into the layer's texture array; no WebGL, no `texSubImage2D`, no CPU copy | `?xrgpu=1` (force), `?xrgpu=auto` | [untested] on a headset; the full path ran in Chromium software WebGPU with a stand-in binding (`XRGPU=1 node scripts/xr-tour-browser.mjs`, 2026-12-14) |
+
+Other parts:
+
+- `rook-xr.js` `eye()` converts the GL projection (clip z -1..1) to the engine's
+  reversed-Z WebGPU depth. A WebGPU session gives clip z 0..1, so `xr-gpu-layer.js`
+  `engineView()` converts it back first (`quest-xr.js` `glProjection`). [measured] in
+  software WebGPU only.
+- Deferred stereo: eyes are rendered with an 8% guard band (`rook-present.js`
+  `guardView`) and the last image is warped by head rotation every XR frame. The GPU
+  layer keeps this model: engine-owned eye textures (front/back), then the warp pass into
+  the layer. That is why the scene is not drawn straight into the layer sub-image: the
+  field pass, the night lens and Drift City use 2D targets, and the warp needs the last
+  image.
+- Loop: `session.requestAnimationFrame`, not `window.requestAnimationFrame`. [measured]
+  by reading world-xr.js, 2026-12-14. The Meta skill says the window loop freezes or
+  runs at the wrong rate in XR [docs].
+- Origin: `?xrorigin=fixed` keeps the XR origin fixed in stereo
+  (docs/floating-origin-20261214.md).
+
+### URL options (all in `src/engine/quest-xr.js`, unit tests in `tests/quest-xr.test.js`)
+
+| option | effect | default |
+|---|---|---|
+| `?xrhz=72|80|90|120` | asks `updateTargetFrameRate(n)` only if `supportedFrameRates` lists n | 90 if listed |
+| `?xrhz=native` or `off` | no request; the browser default stays (72 Hz on Quest Browser [docs]) | |
+| `?xrfov=0..1` | `fixedFoveation` on the WebGL layer (copy paths) | 0.4 on a headset |
+| `?xrfov=off` | foveation 0 | |
+| `?xrgpu=1` | try the XRGPUBinding path even after an earlier failure in this tab | off |
+| `?xrgpu=auto` | try it if `navigator.xr` and `XRGPUBinding` exist and no failure is remembered | off |
+| `?xr=buffer` | buffer copy path | canvas copy |
+| `?gputime`, `?gputime=split` | GPU timestamps in the report (docs/quest-profiling-20261214.md) | off |
+
+The X-menu status line shows what was granted, for example
+`90 Hz of 72/90 · foveation 0.4 · path copy`. The frame-rate request is retried once
+after the first presented frame. A failure on the GPU path is kept in
+`sessionStorage['lucidgoose.xrgpu.failed']`, so `auto` uses the copy path for the rest
+of the tab.
+
+**Trade-off [docs + reasoning, untested]:** 90 Hz gives 11.1 ms per frame against
+13.9 ms at 72 Hz (hz-perfetto-debug, frame budget table). Our deferred model renders
+scene images more slowly than the display rate and reprojects, so a higher display rate
+costs warp passes, not scene renders; but if the headset report shows the scene FPS
+falling at 90 Hz, try `?xrhz=72`.
+
+## 2. The Quest numbers
+
+Source: Meta's `hz-iwsdk-webxr` skill, meta-quest/agentic-tools commit
+603468438a2f3ee9bcd7295373ce2e59c01525ec (vendored here). All [docs].
+
+| item | number | where in the vendored skill |
+|---|---|---|
+| draw calls, Quest 3 | under 100-120 (Quest 2: 50-80) | SKILL.md, "Draw call budget"; performance-tips.md says "fewer than 100" |
+| triangles | under 750K per eye | performance-tips.md checklist |
+| texture size | at most 2048x2048, 1024 preferred; KTX2/Basis | performance-tips.md, "Limit resolution" |
+| texture memory | under 256 MB total | SKILL.md, "Texture memory limits" |
+| frame rate | Quest Browser defaults to 72 Hz; request 90 with `updateTargetFrameRate(90)` after session start | SKILL.md, "72 Hz default" |
+| frame budget | 13.9 ms at 72 Hz, 11.1 ms at 90 Hz | performance-tips.md; hz-perfetto-debug SKILL.md |
+| foveation | IWSDK 1.2.0 defaults to 1.0; the browser maps values to levels | performance-tips.md, "Fixed Foveated Rendering" |
+| multiview | both eyes in one pass where supported (WebGL `OCULUS_multiview`) | performance-tips.md, "Multiview Rendering" |
+
+The engine uses 120 draws, 750K triangles per eye, 256 MB, 2048 as warning limits
+(`QUEST` in quest-xr.js). Multiview does not apply to our WebGPU engine: the eyes are
+separate passes. The governor's `quest` tier (320 MB) is a guess
+(docs/governor-20261214.md); 256 MB from Meta is the better number for textures alone.
+
+## 3. How to measure
+
+1. **On the headset, the X menu.** The status line: path, size, Hz granted, foveation,
+   scene FPS, XR callbacks per second, reprojections. [measured] in the tours.
+2. **The performance report** (`src/engine/gpu-timing.js`, how the owner gets it:
+   docs/quest-profiling-20261214.md). New lines, 2026-12-14:
+   - `Headset draw calls per eye · median · p95 · max`
+   - `Headset triangles per eye · ...` (direct draws only; indirect draws are counted
+     but their triangles are not known on the CPU)
+   - `Headset over the Quest guide (p95; Meta IWSDK skill, performance-tips.md): draws
+     154 > 120 · triangles/eye 900k > 750k` when over.
+   The counts come from `src/engine/draw-count.js`, which wraps the render pass encoders
+   of one command encoder and reads pipeline topology from `createRenderPipeline`.
+   Counted per submission; in stereo one submission is one eye. [measured] in software:
+   dragon world, p95 28 draws and 142k triangles per eye (XRGPU tour, 224 px eyes).
+   On a Quest: [untested].
+3. **GPU time:** `?gputime` (timestamp queries, if the adapter has `timestamp-query`;
+   on Quest Browser that is [untested]).
+4. **Governor:** docs/governor-20261214.md, tiers and budgets.
+5. **Bench harness:** another agent is adding `scripts/bench.mjs`, `bench/` and a
+   `?bench=` hook in main.js. Not present when this skill was written (2026-12-14);
+   check before you use it.
+6. **Remote tools [docs]:** `chrome://inspect` from a desktop Chrome over USB; OVR
+   Metrics Tool (GPU and CPU level, FPS, foveation level on the headset); Perfetto
+   traces (the `hz-perfetto-debug` skill). Do not run `metavr` or `npx` commands from
+   the Meta skills without the owner (PROVENANCE.md).
+
+Headless checks in this container:
+
+    npx vite build --outDir /tmp/.../dist     # never rebuild or commit app/ for this
+    BUFFER=1 node scripts/xr-tour-browser.mjs
+    XRGPU=1 CHROMIUM=<wrapper with --use-webgpu-adapter=swiftshader> node scripts/xr-tour-browser.mjs
+    node --test --experimental-test-isolation=none tests/quest-xr.test.js tests/draw-count.test.js tests/xr-gpu-layer.test.js
+
+## 4. WebGPU in WebXR: status and plan
+
+- Quest Browser 156.0 (13 November 2026) lists WebGPU in WebXR (`XRGPUBinding`) in its
+  release notes, as quoted by the owner. [docs, not seen by us]
+- The specification is the WebXR/WebGPU Binding Editor's Draft,
+  https://immersive-web.github.io/WebXR-WebGPU-Binding/ (source:
+  https://github.com/immersive-web/WebXR-WebGPU-Binding, read at commit 395bb22,
+  2026-08-12). It is **unstable**. What our code uses from it:
+  - `requestSession(..., { optionalFeatures: ['webgpu'] })`; a WebGPU session cannot
+    use `XRWebGLLayer` and must use `updateRenderState({ layers })`.
+  - Adapter requested with `xrCompatible: true` (field-gpu.js does this only for
+    `?xrgpu=1|auto`); otherwise `new XRGPUBinding` throws.
+  - `binding.createProjectionLayer({ colorFormat, scaleFactor })` gives a texture array,
+    one layer per view; `binding.getViewSubImage(layer, view)` gives `colorTexture`,
+    `viewport` and `getViewDescriptor()`.
+  - `getPreferredColorFormat()`; colour formats rgba8unorm, bgra8unorm, rgba16float.
+  - Projection matrices with clip z 0..1.
+  Parts that may change: the feature name, `scaleFactor` and
+  `nativeProjectionScaleFactor`, the format list, motion vectors and space warp,
+  `enabledFeatures`, and foveation. The draft sets `fixedFoveation` to 0 at creation;
+  an open pull request adds render-target foveation to XRGPUBinding. So foveation is
+  not set on the GPU path yet.
+- Our plan: keep the GPU path off by default. The owner tries `?xrgpu=1` on the Quest.
+  If it works and the report shows lower frame time than the copy path, change the
+  default to `auto`. Any failure falls back to the copy path when the session allows
+  it (a session that granted `webgpu` cannot fall back to a WebGL layer; then the
+  session ends with an error and the failure is remembered). Code:
+  `src/engine/xr-gpu-layer.js` (`openPresentation`, `createGPUPresentation`),
+  `quest-xr.js` (`chooseXRPath`, `sessionUsesWebGPU`), tests in
+  `tests/xr-gpu-layer.test.js`.
+
+## 5. Starter WGSL for Adreno
+
+All **[untested]** on a Quest. The four blocks compile together with no messages in
+Chromium software WebGPU (SwiftShader), checked 2026-12-14; they are not used in any engine
+pipeline yet. They follow the engine's WGSL style (field-shader.js).
+Reasons are from Adreno and Meta guidance [docs]: tiled GPUs pay for `discard` and
+alpha test (early depth is lost for the draw), for extra passes (each pass is a tile
+load and store), and for long dependent texture chains. Note: the field raymarcher
+itself uses `discard` on a miss (field-shader.js, `traceInterval` callers); measure
+before you change it.
+
+Cheap exponential fog (one `exp2`, no texture):
+
+```wgsl
+// density: about 1/visibility in metres. colour: linear RGB.
+fn fogged(colour: vec3f, fog: vec3f, dist: f32, density: f32) -> vec3f {
+  let f = exp2(-density * dist * 1.4427);   // = exp(-density*dist)
+  return mix(fog, colour, clamp(f, 0., 1.));
+}
+```
+
+Distance fade without discard (use with a blended pipeline, or fade to fog on an
+opaque pipeline so no blending is needed):
+
+```wgsl
+// 1 near, 0 at far; start and end in metres.
+fn distanceFade(dist: f32, start: f32, end: f32) -> f32 {
+  return 1. - smoothstep(start, end, dist);
+}
+// Opaque variant: fade into the fog colour, keeps early depth.
+// out.colour = vec4f(mix(fogColour, lit, distanceFade(d, 80., 120.)), 1.);
+```
+
+Single-pass lighting (one sun, sky ambient, cheap specular, all in the main pass):
+
+```wgsl
+fn lit(albedo: vec3f, n: vec3f, v: vec3f, sun: vec3f, sunColour: vec3f,
+       sky: vec3f, ground: vec3f) -> vec3f {
+  let ndl = max(dot(n, sun), 0.);
+  let hemi = mix(ground, sky, n.y * .5 + .5);          // ambient, no probe
+  let h = normalize(sun + v);
+  let spec = pow(max(dot(n, h), 0.), 32.) * ndl * .25;  // Blinn-Phong
+  return albedo * (hemi + sunColour * ndl) + sunColour * spec;
+}
+```
+
+Dithered LOD fade. This needs a per-pixel cut. On the copy paths and in opaque passes
+the best choice is no cut at all: cross-fade the two LODs into the fog colour, or swap
+at a distance where the change is under a pixel. If a cut is necessary, a dither
+`discard` is the only option in an opaque pass; keep it to the short fade window and
+to small objects. Alpha-to-coverage needs MSAA, which the engine does not use.
+
+```wgsl
+// Interleaved gradient noise (Jimenez 2014), stable per pixel.
+fn ign(p: vec2f) -> f32 {
+  return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715))));
+}
+// fade: 1 = fully this LOD, 0 = gone. Call only while 0 < fade < 1.
+fn lodVisible(fragCoord: vec2f, fade: f32) -> bool {
+  return fade > ign(fragCoord.xy);
+}
+// In the fragment: if (!lodVisible(in.position.xy, fade)) { discard; }
+// Use the complementary test (1-fade) on the other LOD so the two fill the pixel.
+```
+
+## 6. What is not verified (2026-12-14)
+
+- Nothing in this skill ran on a Quest after the owner's 14 December report. Not
+  verified: the real `XRGPUBinding`, which frame rates Quest Browser grants, the visible effect
+  and cost of foveation 0.4, timestamp queries on Quest Browser, comfort at 90 Hz.
+- The draw and triangle counts were measured only in software WebGPU.
+- The WGSL snippets compile, but no engine pipeline uses them; their cost on Adreno is not measured.
+
+Live page (after app/ is rebuilt by the owner's build, not by this work):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrgpu=1#dragon
+and the copy path at 72 Hz: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrhz=72#dragon
