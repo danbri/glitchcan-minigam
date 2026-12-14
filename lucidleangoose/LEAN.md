@@ -1,6 +1,6 @@
 # Lean 4 and the renderer
 
-The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes the Lake project in `lean/`. Three small generated JavaScript modules ship in the app. They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
+The [source folder](https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose) includes the Lake project in `lean/`. Small generated JavaScript modules ship in the app (five generated files are checked; the proofs added on 2026-12-14 for SDF step bounds, tile replacement and the memory governor are described in [docs/lean-proofs-20261214.md](docs/lean-proofs-20261214.md)). They run in the browser without a compiler or a proof checker. Changing a pose may change the bounds and the work performed. The authored SDF nodes, their order, animation channels and materials stay intact.
 
 ## Reproduce the build
 
@@ -14,13 +14,13 @@ FIELD_PROFILE=1 BAKE_PROFILE=1 node --test --test-isolation=none tests/render-pl
 MERIDIAN_WEBGPU=1 npm test
 ```
 
-Lake compiles the proofs and the generator. Verification compares the three outputs byte for byte with their checked-in copies. After changing the plan in Lean, run `npm run generate:lean` and review the differences. Ordinary web builds consume the generated files and have no Lean dependency.
+Lake compiles the proofs and the generator. Verification compares the generated outputs byte for byte with their checked-in copies. After changing the plan in Lean, run `npm run generate:lean` and review the differences. Ordinary web builds consume the generated files and have no Lean dependency.
 
 ## What the checks establish
 
 | Source and output | Checked in Lean | Implementation boundary |
 | --- | --- | --- |
-| `Field.lean` → `src/engine/field-plan.js` | A tighter hull contains every sphere along a quadratic stroke. A distant stroke cannot change a smooth maximum beyond its blend width. A smooth minimum can lower the result by at most a quarter of its width per merge. | Proofs use rational arithmetic and the geometric fact that the length of a vector bounds its signed projection on an axis. JavaScript updates the boxes and sends the resulting bounds to both GPU paths. CPU queries apply the distance guard only to eligible strokes. |
+| `Field.lean` → `src/engine/field-plan.js` | A tighter hull contains every sphere along a quadratic stroke. A distant stroke cannot change a smooth maximum beyond its blend width. A left fold of smooth minima lowers the result by at most `k` times the proved inflation (0.67 k for 8 operands), and the JavaScript is printed from terms proved equal to these definitions. | Proofs use rational arithmetic and the geometric fact that the length of a vector bounds its signed projection on an axis. JavaScript updates the boxes and sends the resulting bounds to both GPU paths. CPU queries apply the distance guard only to eligible strokes. |
 | `Pyramid.lean` → `src/expedition/pyramid-plan.js` | Each changed row maps to exactly one band of eight rows at each level of a 2×2 reduction. Every table index is in range for Titan's 768-row map and nine levels. | During streaming only the building texels change. The base reads buildings at the same coordinate. A change in the underlying terrain always triggers a full rebuild. |
 | `Bake.lean` → `src/engine/bake-plan.js` | For all 256 corner masks the compact table enumerates the crossing cube edges exactly once. Reusing four signs from the previous column preserves the mask. | The input sign is a strict comparison with zero. The extractor still interpolates the crossing positions, normals and colours. This proof concerns the sampled lattice. Thin features between samples can still be missed. |
 

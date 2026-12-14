@@ -3,8 +3,6 @@
   "version": "0.1.0",
   "description": "A portable world graph, hybrid 3D renderer and interactive examples",
   "directories": {
-    "verify:lean": "cd lean && lake exe renderPlans --check",
-    "generate:lean": "cd lean && lake exe renderPlans",
     "test": "tests"
   },
   "scripts": {

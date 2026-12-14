@@ -1,6 +1,8 @@
 import Field
 import Bake
 import Pyramid
+import Tiles
+import Governor
 
 def emit (check : Bool) (path output : String) : IO Unit := do
   if check then
@@ -16,3 +18,5 @@ def main (args : List String) : IO Unit := do
   emit check "../src/expedition/pyramid-plan.js" Pyramid.javascript
   emit check "../src/engine/field-plan.js" Field.javascript
   emit check "../src/engine/bake-plan.js" Bake.javascript
+  emit check "../src/engine/tile-plan.js" Tiles.javascript
+  emit check "../tests/tile-vectors.js" Tiles.vectors

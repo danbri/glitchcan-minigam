@@ -8,6 +8,7 @@
 import { Group } from 'three'
 import { DOCKLANDS, Y_UP_TO_Z_UP, cellBox, localFrame, mul4 } from '../engine/geo-frame.js'
 import { createGovernor, geometryBytes } from '../engine/governor.js'
+import { DRAW, SPLIT, replaceAction } from '../engine/tile-plan.js'
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 const R2D = 180 / Math.PI
@@ -257,8 +258,12 @@ export function cellStreamer({
     }
   }
 
-  const ready = (n) => !n.uri || n.state === 'ready' || n.state === 'failed'
-
+  // REPLACE refinement (lean/Tiles.lean). A tile can draw once its content is in.
+  // Absent: a failed load or an empty leaf, nothing to show there. Coverable: the
+  // tile, or its descendants down to the first content, can be shown at once.
+  const drawable = (n) => !!n.uri && n.state === 'ready'
+  const absent = (n) => n.state === 'failed' || (!n.uri && !n.kids.length)
+  const coverable = (n) => absent(n) || drawable(n) || (n.kids.length > 0 && n.kids.every(coverable))
   /**
    * Choose and request tiles for an eye position (frame metres) and a
    * projection factor K = viewport height / (2 tan(fov / 2)).
@@ -278,25 +283,34 @@ export function cellStreamer({
         select(set.root)
       }
     }
+    // The first tiles with content at or below n: keep the loaded ones, ask for the rest.
+    function frontier(n, priority, ask) {
+      if (!n.uri) {
+        for (const k of n.kids) frontier(k, priority, ask)
+      } else if (n.state === 'ready') n.used = frameNo
+      else if (ask && !n.state) want.push({ node: n, priority })
+    }
     function select(n) {
       const d = Math.max(1, Math.hypot(eye[0] - n.c[0], eye[1] - n.c[1], eye[2] - n.c[2]) - n.rad)
       const sse = (n.err * K) / d
       const refine = n.kids.length > 0 && (!n.uri || (sse > sseMax && !(n.within && d > n.within)))
-      if (refine) {
-        const kidsReady = n.kids.every(ready)
-        for (const k of n.kids) if (k.state === 'ready') k.used = frameNo
-        if (kidsReady) {
-          for (const k of n.kids) select(k)
-          return
-        }
-        if (!n.uri || pool.room())
-          for (const k of n.kids) if (k.uri && !k.state) want.push({ node: k, priority: sse })
+      const canSplit = n.kids.length > 0 && n.kids.every(coverable)
+      // Proved rule (Tiles.cellsNew): split when the children can cover at once and
+      // the tile wants refining or cannot draw (an evicted parent keeps its children).
+      const action = replaceAction(false, canSplit, refine, drawable(n))
+      if (action === SPLIT) {
+        if (!refine && n.uri && !n.state && pool.room()) want.push({ node: n, priority: sse })
+        for (const k of n.kids) select(k)
+        return
       }
-      if (!n.uri) return
-      if (n.state === 'ready') {
+      if (refine) {
+        const ask = !n.uri || pool.room()
+        for (const k of n.kids) frontier(k, sse, ask)
+      }
+      if (action === DRAW) {
         n.used = frameNo
         drawn.push(n)
-      } else if (!n.state) want.push({ node: n, priority: sse * 2 })
+      } else if (n.uri && !n.state) want.push({ node: n, priority: sse * 2 })
     }
     want.sort((a, b) => b.priority - a.priority)
     for (const { node } of want) {
