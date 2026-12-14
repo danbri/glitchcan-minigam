@@ -202,8 +202,16 @@ test('list_worlds, get_view and describe_view read the open world', async () => 
   assert.equal(list.worlds.find((w) => w.id === 'dragon').geo_referenced, false)
 
   const view = await api.call('get_view')
-  assert.equal(view.frame, 'docklands-model-metres')
-  assert.deepEqual(view.camera.eye, [0, 300, 600]) // 0.1 world unit a metre
+  assert.equal(view.crs, 'EPSG:4326') // WGS 84 is the default
+  assert.equal(typeof view.eye.lon, 'number')
+  const local = await api.call('get_view', { crs: 'local' })
+  assert.equal(local.crs, 'local')
+  assert.deepEqual(local.eye, { x: 0, y: 300, z: 600 }) // 0.1 world unit a metre
+  const bng = await api.call('get_view', { crs: 'bng' })
+  assert.equal(bng.crs, 'EPSG:27700')
+  assert.deepEqual([bng.target.easting, bng.target.northing], [537550, 180300])
+  assert.equal(bng.eye.northing, 180300 - 600)
+  await assert.rejects(api.call('get_view', { crs: 'EPSG:9999' }), /Unknown crs/)
   assert.equal(view.viewpoint, 'Skyline')
   assert.equal(view.time, 'day')
   assert.ok(Math.abs(view.target.lon - -0.0195) < 0.001 && Math.abs(view.target.lat - 51.5049) < 0.001)
@@ -221,7 +229,7 @@ test('list_worlds, get_view and describe_view read the open world', async () => 
   const tower = d.in_view.find((x) => x.name === 'One Canada Square')
   assert.ok(Math.abs(tower.distance - Math.hypot(300 - 100, 600)) < 1)
   assert.equal(d.characters.length, 2)
-  assert.ok(d.characters.every((c) => typeof c.lon === 'number'))
+  assert.ok(d.characters.every((c) => typeof c.at.lon === 'number'))
   assert.deepEqual(d.layers, [{ id: 'buildings', on: true }])
 })
 
@@ -373,13 +381,13 @@ test('a world that is not geo-referenced reports world units and refuses lon and
   delete player.world.setNight
   const api = worldTools(host)
   const v = await api.call('get_view')
-  assert.equal(v.frame, 'world-units')
-  assert.equal(v.eye, undefined)
-  assert.deepEqual(v.camera.eye, [0, 30, 60])
+  assert.equal(v.crs, 'local')
+  assert.deepEqual(v.eye, { x: 0, y: 30, z: 60 })
+  await assert.rejects(api.call('get_view', { crs: 'wgs84' }), /not geo-referenced/)
   await assert.rejects(api.call('go_to', { lon: 0, lat: 51.5 }), /not geo-referenced/)
   const d = await api.call('describe_view')
   assert.equal(d.units, 'world units')
-  assert.ok(d.characters.find((c) => c.id === 'crumble').at.every(Number.isFinite))
+  assert.ok(Object.values(d.characters.find((c) => c.id === 'crumble').at).every(Number.isFinite))
   await assert.rejects(api.call('set_time', { time: 'night' }), /no time of day/)
   assert.ok(!GEO_WORLDS.dragon)
 })

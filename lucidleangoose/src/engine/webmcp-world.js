@@ -8,11 +8,14 @@
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
+import { CRS, DEFAULT_CRS, crsId, wgs84ToBng } from './crs.js'
 
 export const WORLD_API_VERSION = '0.1.0'
 
-// Worlds drawn in the Docklands model frame (x grid east, y metres above ODN,
-// z grid south) at 0.1 world unit a metre. radius_m bounds go_to targets.
+// Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
+// on the National Grid, y up, z south, metres from One Canada Square; see
+// geo-frame.js) at 0.1 world unit a metre. Tools report positions in a named
+// CRS (crs.js): WGS 84 by default, British National Grid or the scene frame on request. radius_m bounds go_to targets.
 export const GEO_WORLDS = Object.freeze({
   london: { scale: 0.1, radius_m: 10000 },
   moglob: { scale: 0.1, radius_m: 40000 },
@@ -108,7 +111,7 @@ export function checkArgs(schema, value, where = 'arguments') {
   return null
 }
 
-// ---------- geodesy: Docklands model metres <-> WGS84 (inverse of geo-frame.js localFrame)
+// ---------- geodesy: scene frame (metres) <-> WGS 84 (inverse of geo-frame.js localFrame)
 const A = 6378137,
   F = 1 / 298.257223563,
   E2 = F * (2 - F)
@@ -142,7 +145,7 @@ export function docklandsFrame() {
     k = Math.sqrt(k2)
   docklands = {
     toLocal: (lon, lat, h) => frame.toLocal(lon, lat, h),
-    /** model metres [x, y, z] -> { lon, lat, h (ellipsoid) } */
+    /** scene-frame metres [x, y, z] -> { lon, lat, h (ellipsoid) } */
     toGeodetic([x, y, z]) {
       // Rows X and Z carry the grid scale k (|X| = |Z| = k, k^2 = a^2 + b^2),
       // Y is a unit vector, and all three are orthogonal.
@@ -168,7 +171,11 @@ export function docklandsFrame() {
   return docklands
 }
 
-const round = (v, d = 1) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null)
+// The scene frame is fitted to the National Grid at One Canada Square
+// (geo-frame.js: E 537550, N 180300, 0.086 m within the Docklands box).
+const GRID_ORIGIN = { easting: 537550, northing: 180300 }
+
+const round = (v, d = 1) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d + 0 : null)
 const COMPASS = [
   'north',
   'north-east',
@@ -232,7 +239,7 @@ export function worldTools(host) {
   const geo = () => GEO_WORLDS[worldInfo().id] ?? null
   const titan = () => world()?.expedition?.api ?? null
 
-  // Camera eye and target in the world's frame: model metres for a
+  // Camera eye and target in the scene frame: metres for a
   // geo-referenced world, world units otherwise.
   function pose() {
     const p = player()
@@ -261,15 +268,49 @@ export function worldTools(host) {
     if (w.setNight) return w.preset?.night ? 'night' : 'day'
     return null
   }
-  function geoPoint(xyz) {
-    const g = docklandsFrame().toGeodetic(xyz)
-    return {
-      lon: round(g.lon, 6),
-      lat: round(g.lat, 6),
-      height_m: round(xyz[1]),
-      ellipsoid_h_m: round(g.h),
+  // Output CRS for the call in progress (set by withCrs).
+  let outCrs = DEFAULT_CRS
+  function withCrs(args, fn) {
+    const id = crsId(args?.crs)
+    if (!id)
+      refuse('Unknown crs ' + JSON.stringify(args.crs) + '. Use one of: ' + Object.keys(CRS).join(', ') + '.')
+    if (args?.crs != null && id !== 'local' && !geo() && args.world == null)
+      refuse('This world is not geo-referenced; only crs "local" (world units) applies here.')
+    const before = outCrs
+    const set = () => (outCrs = geo() ? id : 'local')
+    set()
+    let result
+    try {
+      result = fn(set)
+    } catch (e) {
+      outCrs = before
+      throw e
     }
+    if (result && typeof result.then === 'function')
+      return result.finally(() => {
+        outCrs = before
+      })
+    outCrs = before
+    return result
   }
+  // A scene-frame position (metres) in the output CRS.
+  function geoPoint(xyz) {
+    if (outCrs === 'local') return { x: round(xyz[0], 2), y: round(xyz[1], 2), z: round(xyz[2], 2) }
+    const g = docklandsFrame().toGeodetic(xyz)
+    const height_m = round(g.h - DOCKLANDS.origin.h)
+    if (outCrs === 'EPSG:27700')
+      return {
+        easting: round(GRID_ORIGIN.easting + xyz[0], 2),
+        northing: round(GRID_ORIGIN.northing - xyz[2], 2),
+        height_m,
+      }
+    return { lon: round(g.lon, 6), lat: round(g.lat, 6), height_m, ellipsoid_h_m: round(g.h) }
+  }
+  const crsInfo = () => ({
+    crs: outCrs,
+    crs_name: CRS[outCrs].name,
+    ...(outCrs === 'local' ? {} : { height: 'height_m is metres above ODN (approximate, about 1 m)' }),
+  })
 
   function getView() {
     const w = world()
@@ -294,12 +335,11 @@ export function worldTools(host) {
       : (Math.atan2(d[0], -d[2]) * R2D + 360) % 360
     const view = {
       ...base,
-      frame: g ? 'docklands-model-metres' : 'world-units',
+      ...crsInfo(),
+      units: g ? 'metres' : 'world units',
       viewpoint: p.view?.label ?? null,
       viewpoints: (p.view?.viewpoints ?? []).map((v) => v.label),
       camera: {
-        eye: eye.map((v) => round(v, 2)),
-        target: target.map((v) => round(v, 2)),
         heading_deg: round(heading),
         pitch_deg: round(Math.atan2(-d[1], flat) * R2D),
         fov_deg: round(p.camera.fov),
@@ -309,10 +349,8 @@ export function worldTools(host) {
       time: timeOfDay(),
       motion: motion.status,
     }
-    if (g) {
-      view.eye = geoPoint(eye)
-      view.target = geoPoint(target)
-    }
+    view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
+    view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
     return view
   }
 
@@ -378,12 +416,11 @@ export function worldTools(host) {
       : (Math.atan2(target[0] - eye[0], -(target[2] - eye[2])) * R2D + 360) % 360
     const out = {
       ...item,
-      at: at.map((v) => round(v, 2)),
+      at: g ? geoPoint(at) : { x: round(at[0], 2), y: round(at[1], 2), z: round(at[2], 2) },
       distance: round(Math.hypot(dx, at[1] - eye[1], dz)),
       bearing_deg: round(bearing),
       direction: relative(bearing - look),
     }
-    if (g) Object.assign(out, geoPoint(at))
     return out
   }
 
@@ -404,17 +441,18 @@ export function worldTools(host) {
     let where = 'In ' + placeName
     if (view.viewpoint) where += ', ' + view.viewpoint + ' view'
     if (view.time) where += ', by ' + view.time
-    if (g)
+    if (g) {
+      const wgs = docklandsFrame().toGeodetic(pose().eye)
       where +=
         '. The eye is ' +
-        round(view.eye.height_m, 0) +
+        Math.round(wgs.h - DOCKLANDS.origin.h) +
         ' m above ODN at ' +
-        view.eye.lat.toFixed(5) +
+        wgs.lat.toFixed(5) +
         ', ' +
-        view.eye.lon.toFixed(5) +
+        wgs.lon.toFixed(5) +
         ', looking ' +
         compass(view.camera.heading_deg)
-    else where += ', looking ' + compass(view.camera.heading_deg) + ' (world frame)'
+    } else where += ', looking ' + compass(view.camera.heading_deg) + ' (world frame)'
     parts.push(where + '.')
     if (view.follows) parts.push('The camera follows ' + name(view.follows) + '.')
     const named = seen.slice(0, maxItems)
@@ -446,8 +484,10 @@ export function worldTools(host) {
       world: view.world,
       viewpoint: view.viewpoint,
       time: view.time,
+      ...crsInfo(),
       units: g ? 'metres' : 'world units',
-      ...(g ? { eye: view.eye, target: view.target } : {}),
+      eye: view.eye,
+      target: view.target,
       camera: view.camera,
       follows: view.follows,
       in_view: named,
@@ -563,9 +603,13 @@ export function worldTools(host) {
     refuse('The world ' + id + ' did not finish loading in time; call get_view to check it later.')
   }
 
-  async function goTo(args) {
-    const hasPoint = args.lon != null || args.lat != null || args.point != null
+  async function goTo(args, setCrs = () => {}) {
+    const hasGrid = args.easting != null || args.northing != null
+    const hasPoint = args.lon != null || args.lat != null || args.point != null || hasGrid
     if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
+    if ((args.easting == null) !== (args.northing == null)) refuse('Give both easting and northing, or neither.')
+    if ([args.lon != null, hasGrid, args.point != null].filter(Boolean).length > 1)
+      refuse('Give one point: lon and lat, easting and northing, or point.')
     if ([hasPoint, args.place != null, args.view != null].filter(Boolean).length > 1)
       refuse('Give one destination: a place, a view, or a point (lon and lat, or point).')
     let opened = false
@@ -575,6 +619,7 @@ export function worldTools(host) {
       const inPlace = here && !(args.view != null && following())
       if (!inPlace) {
         opened = await openWorld(args.world, hasPoint || args.place != null ? null : args.view)
+        setCrs()
         if (!hasPoint && args.place == null) return { ...getView(), opened }
       } else if (!hasPoint && args.place == null && args.view == null)
         return { ...getView(), opened, note: 'already open' }
@@ -638,9 +683,11 @@ export function worldTools(host) {
         )
       label = hit.name
       target = hit.at.slice()
-    } else if (args.lon != null) {
-      if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the get_view frame.')
-      const xyz = docklandsFrame().toLocal(args.lon, args.lat, DOCKLANDS.origin.h)
+    } else if (args.lon != null || hasGrid) {
+      if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the scene frame (crs local).')
+      const xyz = hasGrid
+        ? [args.easting - GRID_ORIGIN.easting, 0, -(args.northing - GRID_ORIGIN.northing)]
+        : docklandsFrame().toLocal(args.lon, args.lat, DOCKLANDS.origin.h)
       const dist = Math.hypot(xyz[0], xyz[2])
       if (dist > g.radius_m)
         refuse(
@@ -683,7 +730,13 @@ export function worldTools(host) {
     glide(eye, target, seconds)
     host.onChange?.()
     return {
-      destination: label ?? (args.lon != null ? { lon: args.lon, lat: args.lat } : args.point),
+      destination:
+        label ??
+        (args.lon != null
+          ? { crs: 'EPSG:4326', lon: args.lon, lat: args.lat }
+          : hasGrid
+            ? { crs: 'EPSG:27700', easting: args.easting, northing: args.northing }
+            : { crs: 'local', point: args.point }),
       motion: motion.status,
       duration_s: seconds,
       opened,
@@ -794,9 +847,9 @@ export function worldTools(host) {
       name: 'get_view',
       readOnly: true,
       description:
-        'The current view: world, viewpoint, camera eye and target (Docklands model metres in geo-referenced worlds, world units elsewhere), true heading, pitch, field of view, range, WGS84 lon and lat of eye and target where geo-referenced, the character the camera follows, the time of day and camera motion.',
-      inputSchema: obj({}),
-      run: getView,
+        'The current view: world, viewpoint, camera eye and target, true heading, pitch, field of view, range, the character the camera follows, the time of day and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
+      inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), }),
+      run: (args) => withCrs(args, () => getView(args)),
     },
     {
       name: 'describe_view',
@@ -805,8 +858,9 @@ export function worldTools(host) {
         'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, layers and the time of day. Visibility is a view test with no occlusion.',
       inputSchema: obj({
         maxItems: P('integer', 'Things named in the paragraph (default 8)', { minimum: 1, maximum: 50 }),
+        crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
       }),
-      run: describeView,
+      run: (args) => withCrs(args, () => describeView(args)),
     },
     {
       name: 'find_places',
@@ -817,16 +871,17 @@ export function worldTools(host) {
         {
           query: P('string', 'Two or more letters', { minLength: 2, maxLength: 80 }),
           limit: P('integer', 'At most this many (default 10)', { minimum: 1, maximum: 50 }),
+          crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
         },
         ['query'],
       ),
-      run: findPlaces,
+      run: (args) => withCrs(args, () => findPlaces(args)),
     },
     {
       name: 'go_to',
       readOnly: false,
       description:
-        'Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS84 point (geo-referenced worlds) or a point in the get_view frame. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
+        'Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS 84 point (lon and lat) or a British National Grid point (easting and northing) in geo-referenced worlds, or a scene-frame point. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
       inputSchema: obj({
         world: P('string', 'World id from list_worlds (or crumble, patrol, fox, gull)', {
           minLength: 1,
@@ -849,6 +904,15 @@ export function worldTools(host) {
           minimum: -90,
           maximum: 90,
         }),
+        easting: P('number', 'British National Grid easting, metres (EPSG:27700; give with northing)', {
+          minimum: 0,
+          maximum: 700000,
+        }),
+        northing: P('number', 'British National Grid northing, metres (EPSG:27700; give with easting)', {
+          minimum: 0,
+          maximum: 1300000,
+        }),
+        crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
         height_m: P('number', 'Height of the looked-at point above ODN, metres (default 4)', {
           minimum: -50,
           maximum: 2000,
@@ -858,7 +922,7 @@ export function worldTools(host) {
           minItems: 3,
           maxItems: 3,
           items: { type: 'number', minimum: -1e6, maximum: 1e6 },
-          description: 'Looked-at point [x, y, z] in the get_view frame',
+          description: 'Looked-at point [x, y, z] in the scene frame (crs local: metres east, up, south from the scene origin; world units where not geo-referenced)',
         },
         range_m: P(
           'number',
@@ -881,7 +945,7 @@ export function worldTools(host) {
         }),
         animate: P('boolean', 'false for a jump'),
       }),
-      run: goTo,
+      run: (args) => withCrs(args, (set) => goTo(args, set)),
     },
     {
       name: 'stop_flight',
@@ -904,7 +968,7 @@ export function worldTools(host) {
       description:
         'The characters that take steering in the open world (Crumble, Bramble, Squibb, foxes, gulls, swifts): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now.',
       inputSchema: obj({}),
-      run: listCharacters,
+      run: (args) => withCrs(args, () => listCharacters(args)),
     },
     {
       name: 'steer_character',
