@@ -7,7 +7,9 @@ import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
-import { installTitanTools, installWorldTools } from './engine/webmcp-world.js'
+import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
+import { markerOption } from './engine/cameras.js'
+import { cameraView } from './camera-view.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
 import { enterCity } from './expedition.js'
@@ -328,12 +330,32 @@ window.lucidGoose.tools = installWorldTools({
   },
   ready: () => !!window.ready,
   name: (id) => avatarName(id),
+  onCameras: () => {
+    player.stillFrame = null
+  },
   onChange: () => {
     try {
       if (player.world?.patrol || player.trackingCamera || player.view?.viewpoints) updateViewButton()
     } catch {}
   },
 })
+// Cameras of agents, stories and installations: markers (?cammarkers=1) and one inset. docs/cameras-20261214.md
+const cameras = window.lucidGoose.tools.cameras
+Object.assign(cameras.markers, markerOption(location.search, location.hash))
+// ?agentview=1: the person lets the browser agent (WebMCP) move their view, with the glide and stop rules.
+if (new URLSearchParams(location.search).get('agentview') === '1') cameras.grant('browser-agent', 'move_view')
+const camView = cameraView(player, cameras, {
+  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
+})
+window.lucidGoose.cameras = {
+  list: () => window.lucidGoose.tools.call('list_cameras'),
+  grant: (caller, right = 'move_view') => cameras.grant(caller, right),
+  revoke: (caller, right) => cameras.revoke(caller, right),
+  grants: () => cameras.grants(),
+  markers: (on = true, inXR = false) => window.lucidGoose.tools.call('set_camera_markers', { on, in_xr: inXR }),
+  status: () => camView.status(),
+  registry: cameras,
+}
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
 window.lucidGoose.bench = benchApi(player)
 
@@ -362,6 +384,7 @@ const xrUI = worldXR(player, {
     }
   },
   update(world) {
+    camView.frame()
     if (world.dragon) encounterUI.update()
     if (world.patrol)
       world.objects.get('dragon').worldToLocal(world.dragon.mind.viewer.copy(player.camera.position))
@@ -1083,6 +1106,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
 const v = new Vector3()
 player.afterFrame = (dt, p) => {
   if (!window.ready) return
+  camView.frame()
   $('#loading').hidden = true
   if (!p.paused && !p.suspended) watch.frame(performance.now())
   encounterUI.update()

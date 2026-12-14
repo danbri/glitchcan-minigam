@@ -21,8 +21,9 @@ import {
   solarPosition,
 } from './time-systems.js'
 import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
+import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, personFollows } from './cameras.js'
 
-export const WORLD_API_VERSION = '0.3.0'
+export const WORLD_API_VERSION = '0.4.0'
 
 // Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
 // on the National Grid, y up, z south, metres from One Canada Square; see
@@ -36,6 +37,8 @@ export const GEO_WORLDS = Object.freeze({
 })
 // Routes that open another world (src/main.js navigate()).
 const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
+const TITAN_CAMERA =
+  'Drift City has one camera, the person\'s view; its cameras are not in the camera registry yet (docs/cameras-20261214.md, step 5).'
 
 const MOODS = {
   calm: 'neutral',
@@ -233,6 +236,7 @@ function failure(message) {
  *   reducedMotion() true when the person prefers reduced motion
  *   kgBase      base URL of the knowledge graph files (default: the app's base URL)
  *   fetchJSON(url) optional loader of the graph files (tests)
+ *   cameras     the camera registry (cameras.js); made here when absent
  */
 export function worldTools(host) {
   const now = host.now ?? (() => performance.now())
@@ -241,7 +245,6 @@ export function worldTools(host) {
   const reducedMotion =
     host.reducedMotion ?? (() => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const name = host.name ?? ((id) => id)
-  const motion = { status: 'idle', token: 0 }
   const seqs = new Map()
 
   const player = () => host.player
@@ -254,6 +257,18 @@ export function worldTools(host) {
   }
   const geo = () => GEO_WORLDS[worldInfo().id] ?? null
   const titan = () => world()?.expedition?.api ?? null
+  // Cameras (cameras.js): the person's view is one of several. `cam` is the
+  // camera of the call in progress (set by call(), as outCrs by withCrs).
+  const cams =
+    host.cameras ??
+    createCameraRegistry({ player: () => host.player, unitsPerMetre: () => geo()?.scale ?? 1, onChange: () => host.onCameras?.() })
+  cams.locate = (id) => {
+    const q = String(id).toLowerCase()
+    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? null
+  }
+  const motion = cams.personMotion
+  let cam = null
+  const camOf = () => cam ?? cams.person()
   // The knowledge graph of a geo-referenced world (kg-world.js), made on first
   // use and kept with the world object; its files load on the first call that needs them.
   const graphs = new WeakMap()
@@ -275,26 +290,20 @@ export function worldTools(host) {
 
   // Camera eye and target in the scene frame: metres for a
   // geo-referenced world, world units otherwise.
+  // The eye and target of the call's camera (the person's, or the caller's own; cameras.js).
   function pose() {
-    const p = player()
+    const c = camOf()
     const g = geo()
     const s = g ? 1 / g.scale : 1
-    const eye = p.camera.position.toArray().map((v) => v * s)
-    const target = p.controls.target.toArray().map((v) => v * s)
+    const eye = c.object.position.toArray().map((v) => v * s)
+    const target = c.target.toArray().map((v) => v * s)
     return { eye, target, scale: s }
   }
+  // The character the call's camera follows, or null.
   function following() {
-    const p = player(),
-      w = world()
-    if (!w) return null
-    if (w.patrol) return 'squibb'
-    if (w.whaleRun) return 'whale'
-    const tracker = p.trackingCamera
-    if (!tracker) return null
-    // #moglob?view=aerial keeps Crumble walking with a free camera.
-    if (w.moglob && !['street', 'bramble'].includes(w.moglob.options?.view)) return null
-    if (w.crumble?.camera === tracker) return tracker.companion ? 'bramble' : 'crumble'
-    return w.sparring ? 'rivals' : 'wildlife'
+    const c = camOf()
+    if (c.id === 'person') return personFollows(player())
+    return c.follows?.id ?? null
   }
   // The look the world shows now (day or night), or null.
   function timeOfDay() {
@@ -409,8 +418,9 @@ export function worldTools(host) {
       loaded: !!w && host.ready?.() !== false,
     }
     if (!w) return base
-    if (titan()) return titanView(base)
+    if (titan()) return { ...titanView(base), camera_id: 'person', camera_note: TITAN_CAMERA }
     const p = player()
+    const c = camOf()
     const { eye, target } = pose()
     const g = geo()
     const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
@@ -423,17 +433,21 @@ export function worldTools(host) {
       ...base,
       ...crsInfo(),
       units: g ? 'metres' : 'world units',
-      viewpoint: p.view?.label ?? null,
+      viewpoint: c.id === 'person' ? (p.view?.label ?? null) : null,
       viewpoints: (p.view?.viewpoints ?? []).map((v) => v.label),
       camera: {
+        id: c.id,
+        name: c.name,
+        owner: c.owner,
+        purpose: c.purpose,
         heading_deg: round(heading),
         pitch_deg: round(Math.atan2(-d[1], flat) * R2D),
-        fov_deg: round(p.camera.fov),
+        fov_deg: round(c.object.fov),
         range: round(range, 2),
       },
       follows: following(),
       time: timeReport(),
-      motion: motion.status,
+      motion: c.motion.status,
     }
     view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
     view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
@@ -482,10 +496,10 @@ export function worldTools(host) {
     return out
   }
   function inView(points) {
-    const p = player()
-    p.camera.updateMatrixWorld()
+    const camera = camOf().object
+    camera.updateMatrixWorld()
     const frustum = new Frustum().setFromProjectionMatrix(
-      new Matrix4().multiplyMatrices(p.camera.projectionMatrix, p.camera.matrixWorldInverse),
+      new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
     const v = new Vector3()
     return points.map((x) => ({ ...x, visible: !!x.at && frustum.containsPoint(v.fromArray(x.at)) }))
@@ -514,8 +528,10 @@ export function worldTools(host) {
   async function describeView({ maxItems = 8 } = {}) {
     const w = world()
     if (!w) refuse('No world is open yet. Call list_worlds, then go_to with a world id.')
-    if (titan()) return titan().call('describe_view')
+    if (titan()) return { ...titan().call('describe_view'), camera_id: 'person', camera_note: TITAN_CAMERA }
+    const mine = cam
     const kg = geo() ? await graphView(maxItems) : null
+    cam = mine
     if (world() !== w) refuse('The world changed while the view was read; call describe_view again.')
     const view = getView()
     const g = geo()
@@ -546,6 +562,11 @@ export function worldTools(host) {
         compass(view.camera.heading_deg)
     } else where += ', looking ' + compass(view.camera.heading_deg) + ' (world frame)'
     parts.push(where + '.')
+    if (view.camera.id !== 'person')
+      parts.push(
+        'This is camera ' + view.camera.id + ' of ' + view.camera.owner.label + ' (' + view.camera.purpose +
+          '); the person\'s view is not changed.',
+      )
     if (view.follows) parts.push('The camera follows ' + name(view.follows) + '.')
     const named = seen.slice(0, maxItems)
     if (named.length)
@@ -605,6 +626,7 @@ export function worldTools(host) {
       eye: view.eye,
       target: view.target,
       camera: view.camera,
+      drawn: camOf().purpose !== 'look',
       follows: view.follows,
       in_view: named,
       characters: chars,
@@ -657,10 +679,10 @@ export function worldTools(host) {
     return [[f.x, G.groundAt(f.x, f.z) + 10, f.z]]
   }
   function frustumTest() {
-    const p = player()
-    p.camera.updateMatrixWorld()
+    const camera = camOf().object
+    camera.updateMatrixWorld()
     const frustum = new Frustum().setFromProjectionMatrix(
-      new Matrix4().multiplyMatrices(p.camera.projectionMatrix, p.camera.matrixWorldInverse),
+      new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     )
     const v = new Vector3()
     const s = geo()?.scale ?? 1
@@ -686,7 +708,9 @@ export function worldTools(host) {
   }
   async function graphView(maxItems) {
     const G = graphOf()
+    const mine = cam
     const index = G && (await G.ready())
+    cam = mine
     if (!index)
       return {
         data: { loaded: false, errors: G?.errors ?? [] },
@@ -865,7 +889,9 @@ export function worldTools(host) {
     const p = player()
     const out = []
     const G = graphOf()
+    const mine = cam
     const index = G && (await G.ready())
+    cam = mine
     for (const w of host.worlds)
       if (w.id.includes(q) || w.name.toLowerCase().includes(q) || w.place.toLowerCase().includes(q))
         out.push({ name: w.name, kind: 'world', world: w.id })
@@ -917,7 +943,9 @@ export function worldTools(host) {
     const given = [args.lon != null, args.easting != null, args.point != null].filter(Boolean).length
     if (given > 1) refuse('Give one point: lon and lat, easting and northing, or point.')
     const G = graphOf()
+    const mine = cam
     const index = await G.ready()
+    cam = mine
     let x, z, how
     let range = null
     if (args.lon != null) {
@@ -1038,28 +1066,34 @@ export function worldTools(host) {
   }
 
   // ---------- smooth camera motion (moglob-guide: gentle, stoppable)
-  function stopMotion(reason = 'stopped') {
-    if (motion.status === 'moving') {
-      motion.token++
-      motion.status = reason
+  // Each camera has its own motion state; the person's input stops only the person's glide.
+  function stopMotion(reason = 'stopped', entry = camOf()) {
+    const m = entry.motion
+    if (m.status === 'moving') {
+      m.token++
+      m.status = reason
     }
-    return { motion: motion.status }
+    return { camera: { id: entry.id, name: entry.name, owner: entry.owner }, motion: m.status }
   }
   function glide(eye, target, seconds) {
     const p = player()
+    const entry = camOf()
+    const motion = entry.motion
     const token = ++motion.token
-    const from = [p.camera.position.clone(), p.controls.target.clone()]
+    const from = [entry.object.position.clone(), entry.target.clone()]
     const to = [new Vector3(...eye), new Vector3(...target)]
-    const c = p.controls
+    const c = entry.controls
     const need = to[0].distanceTo(to[1])
-    if (c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
-    if (c.minDistance > need * 0.95) c.minDistance = need * 0.95
+    if (c && c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
+    if (c && c.minDistance > need * 0.95) c.minDistance = need * 0.95
     const set = (u) => {
       const k = u * u * (3 - 2 * u)
-      p.camera.position.lerpVectors(from[0], to[0], k)
-      c.target.lerpVectors(from[1], to[1], k)
-      c.update?.()
+      entry.object.position.lerpVectors(from[0], to[0], k)
+      entry.target.lerpVectors(from[1], to[1], k)
+      if (c) c.update?.()
+      else cams.aim(entry)
       p.stillFrame = null
+      if (!c) host.onCameras?.()
     }
     if (!(seconds > 0)) {
       set(1)
@@ -1081,14 +1115,14 @@ export function worldTools(host) {
     const startWorld = world()
     frame(step)
   }
-  const interrupt = () => stopMotion('interrupted')
+  const interrupt = () => stopMotion('interrupted', cams.person())
 
   async function openWorld(id, view) {
     if (!host.worlds.some((w) => w.id === id) && !ALIASES[id])
       refuse('Unknown world ' + JSON.stringify(id) + '. Call list_worlds for the ids.')
     const route = '#' + id + (view ? '?view=' + encodeURIComponent(view.toLowerCase()) : '')
     const before = world()
-    stopMotion('replaced')
+    stopMotion('replaced', cams.person())
     host.navigate(route)
     const deadline = now() + (host.loadTimeoutMs ?? 60000)
     while (now() < deadline) {
@@ -1108,12 +1142,15 @@ export function worldTools(host) {
     if ([hasPoint, args.place != null, args.view != null].filter(Boolean).length > 1)
       refuse('Give one destination: a place, a view, or a point (lon and lat, or point).')
     let opened = false
+    const mine = cam
     if (args.world) {
       // An open world keeps its state: a view or point applies in place.
       const here = world() && worldInfo().id === args.world && !ALIASES[args.world]
       const inPlace = here && !(args.view != null && following())
       if (!inPlace) {
         opened = await openWorld(args.world, hasPoint || args.place != null ? null : args.view)
+        cam = mine
+        cams.update()
         setCrs()
         if (!hasPoint && args.place == null) return { ...getView(), opened }
       } else if (!hasPoint && args.place == null && args.view == null)
@@ -1136,7 +1173,9 @@ export function worldTools(host) {
       if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places) or lon and lat.')
       return titan().call('go_to', { place: args.place, instant: args.animate === false })
     }
-    const seconds = args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? 3)
+    // A look camera draws nothing, so it jumps unless a duration is given; a drawn camera glides (3 s).
+    const seconds =
+      args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? (camOf().purpose === 'look' ? 0 : 3))
     const g = geo()
     if (args.view != null) {
       const vp = (p.view?.viewpoints ?? []).find(
@@ -1159,6 +1198,11 @@ export function worldTools(host) {
             (worldInfo().id === 'moglob' ? 'moglob", "view":"aerial' : 'london') +
             '"}.',
         )
+      if (camOf().id !== 'person') {
+        // Another camera takes the viewpoint's pose; the person's view and its settings stay as they are.
+        glide(vp.camera.slice(), vp.target.slice(), seconds)
+        return { ...getView(), viewpoint: vp.label, motion: camOf().motion.status, duration_s: seconds, opened }
+      }
       const eye0 = p.camera.position.clone(),
         target0 = p.controls.target.clone()
       Object.assign(p.view, vp)
@@ -1186,6 +1230,7 @@ export function worldTools(host) {
       if (!at && g) {
         const G = graphOf()
         const index = await G.ready()
+        cam = mine
         const f = index?.search(q, 1)[0]
         if (f) {
           label = f.name
@@ -1219,6 +1264,8 @@ export function worldTools(host) {
       target = args.point.map((v) => v * s)
     } else refuse('Give a world, a view, a place, lon and lat, or point.')
     const f = following()
+    if (f && camOf().id !== 'person')
+      refuse('Camera ' + camOf().id + ' follows ' + name(f) + '; set_camera {"camera": "' + camOf().id + '", "follows": "none"} frees it.')
     if (f)
       refuse(
         'The camera follows ' +
@@ -1234,7 +1281,7 @@ export function worldTools(host) {
     let range
     if (args.range_m != null) range = args.range_m * s
     else if (args.alt_m != null) range = (args.alt_m * s) / Math.sin(pitch)
-    else range = p.camera.position.distanceTo(p.controls.target)
+    else range = camOf().object.position.distanceTo(camOf().target)
     const [dx, dz] = g
       ? docklandsFrame().direction(heading)
       : [Math.sin(heading / R2D), -Math.cos(heading / R2D)]
@@ -1245,7 +1292,9 @@ export function worldTools(host) {
     ]
     glide(eye, target, seconds)
     host.onChange?.()
+    const ce = camOf()
     return {
+      camera: { id: ce.id, name: ce.name, owner: ce.owner, purpose: ce.purpose },
       destination:
         label ??
         (args.lon != null
@@ -1253,7 +1302,7 @@ export function worldTools(host) {
           : hasGrid
             ? { crs: 'EPSG:27700', easting: args.easting, northing: args.northing }
             : { crs: 'local', point: args.point }),
-      motion: motion.status,
+      motion: camOf().motion.status,
       duration_s: seconds,
       opened,
       ...(seconds ? { note: 'Moving now; get_view reads progress, stop_flight stops it.' } : getView()),
@@ -1487,6 +1536,184 @@ export function worldTools(host) {
     return { id, name: name(id), sent: packet, duration_s: ttlMs / 1000, status: controls.status(id) }
   }
 
+
+  // ---------- cameras (cameras.js; docs/cameras-20261214.md): list, create, remove, set, markers
+  // A camera as the tools report it: pose in the call's CRS (cam and outCrs set by the caller).
+  function cameraOut(e, caller) {
+    const why = cams.mayMove(caller, e)
+    const out = {
+      id: e.id,
+      name: e.name,
+      owner: e.owner,
+      purpose: e.purpose,
+      builtin: !!e.builtin,
+      active: e.active !== false,
+      drawn: e.purpose !== 'look' && e.active !== false,
+      follows: e.follows ? { id: e.follows.id, ...(e.follows.offset ? { offset_m: e.follows.offset } : {}) } : null,
+      ...(e.stereo ? { stereo: true, views: e.views } : {}),
+      ...(e.note ? { note: e.note } : {}),
+      yours: e.id === 'person' ? caller.kind === 'person' : e.owner.id === caller.id,
+      may_move: !why,
+      ...(why ? { why_not: why } : {}),
+      marker: cams.markers.on && cams.markerList().includes(e),
+    }
+    if (!e.object || !e.target || !world() || titan()) return { ...out, pose: null }
+    const before = cam
+    cam = e
+    try {
+      const v = getView()
+      out.lens = {
+        fov_deg: round(e.object.fov),
+        aspect: round(e.object.aspect, 3),
+        near: round(e.object.near * (geo() ? 1 / geo().scale : 1), 2),
+        far: round(e.object.far * (geo() ? 1 / geo().scale : 1), 1),
+      }
+      out.pose = { eye: v.eye, target: v.target, heading_deg: v.camera.heading_deg, pitch_deg: v.camera.pitch_deg, range: v.camera.range }
+      out.motion = e.motion.status
+    } finally {
+      cam = before
+    }
+    return out
+  }
+  function listCameras(args, caller) {
+    cams.update()
+    const all = cams.list()
+    return {
+      ...crsInfo(),
+      cameras: all.map((e) => cameraOut(e, caller)),
+      your_camera: caller.kind === 'person' ? 'person' : 'look:' + caller.id,
+      markers: { ...cams.markers },
+      inset: cams.inset()?.id ?? null,
+      grants: cams.grants().filter((g) => caller.kind === 'person' || g.caller === caller.id),
+      ...(titan() ? { note: TITAN_CAMERA } : {}),
+    }
+  }
+  function createCamera(args, caller) {
+    if (!world()) refuse('No world is open yet.')
+    if (titan()) refuse(TITAN_CAMERA)
+    const purpose = args.purpose ?? 'look'
+    if (purpose === 'inset' && cams.inset())
+      refuse('One inset at a time: camera ' + cams.inset().id + ' is the inset now. remove_camera it or set_camera its purpose to look.')
+    let from = camOf()
+    if (args.from != null) {
+      from = cams.get(args.from)
+      if (!from?.object) refuse('Unknown camera ' + JSON.stringify(args.from) + ', or it has no pose now (list_cameras).')
+    }
+    let e
+    try {
+      e = cams.create({
+        owner: caller,
+        name: args.name,
+        purpose,
+        fov_deg: args.fov_deg,
+        from,
+        follows: args.follows && args.follows !== 'none' ? args.follows : null,
+        offset: args.offset_m ?? null,
+      })
+    } catch (err) {
+      refuse(err.message)
+    }
+    player().stillFrame = null
+    return { ...withCam(e, () => cameraOut(e, caller)), note: 'go_to with camera "' + e.id + '" moves it; describe_view with it reads it.' }
+  }
+  function removeCamera({ camera }, caller) {
+    const e = cams.get(camera)
+    if (!e) refuse('Unknown camera ' + JSON.stringify(camera) + ' (list_cameras).')
+    if (e.builtin) refuse('Camera ' + e.id + ' is part of the page (' + e.name + '); it cannot be removed.')
+    const why = cams.mayMove(caller, e)
+    if (why) refuse(why)
+    cams.remove(e.id)
+    player().stillFrame = null
+    return { removed: e.id, note: e.id === 'look:' + caller.id ? 'Your next call makes a new look camera at the person\'s view.' : undefined }
+  }
+  function setCamera(args, caller) {
+    const e = args.camera != null ? cams.get(args.camera) : camOf()
+    if (!e) refuse('Unknown camera ' + JSON.stringify(args.camera) + ' (list_cameras).')
+    if (e.builtin)
+      refuse('Camera ' + e.id + ' (' + e.name + ') is set by the page and the person' + (e.id === 'person' ? '; go_to moves it (with the person\'s grant).' : '.'))
+    const why = cams.mayMove(caller, e)
+    if (why) refuse(why)
+    if (args.purpose === 'inset' && e.purpose !== 'inset' && cams.inset())
+      refuse('One inset at a time: camera ' + cams.inset().id + ' is the inset now.')
+    if (args.name != null) e.name = args.name.slice(0, 64)
+    if (args.purpose != null) e.purpose = args.purpose
+    if (args.fov_deg != null) cams.setLens(e, { fov_deg: args.fov_deg })
+    if (args.follows != null || args.offset_m != null) {
+      if (args.follows === 'none') cams.setFollows(e, null)
+      else {
+        const id = args.follows ?? e.follows?.id
+        if (!id) refuse('offset_m needs follows (a character id from list_characters).')
+        try {
+          cams.setFollows(e, id, args.offset_m ?? e.follows?.offset ?? null)
+        } catch (err) {
+          refuse(err.message)
+        }
+      }
+    }
+    player().stillFrame = null
+    host.onCameras?.()
+    return withCam(e, () => cameraOut(e, caller))
+  }
+  function setCameraMarkers({ on, in_xr }, caller) {
+    if (caller.kind !== 'person' && (on === false || in_xr === false))
+      refuse('Only the person turns camera markers off: they show where agents look.')
+    cams.markers.on = on
+    if (in_xr != null) cams.markers.xr = in_xr
+    player().stillFrame = null
+    host.onCameras?.()
+    return { markers: { ...cams.markers }, shown: cams.markerList().map((e) => ({ id: e.id, owner: e.owner.label })) }
+  }
+  function withCam(entry, fn) {
+    const before = cam
+    cam = entry
+    let r
+    try {
+      r = fn()
+    } catch (e) {
+      cam = before
+      throw e
+    }
+    if (r && typeof r.then === 'function')
+      return r.finally(() => {
+        cam = before
+      })
+    cam = before
+    return r
+  }
+  // The camera a call uses: `camera` if given, else the caller's own (the
+  // person's view for the person; an agent's look camera, made at its first
+  // call). Moving the person's view needs the person's grant (move_view).
+  const MOVES = new Set(['go_to', 'stop_flight'])
+  function resolveCamera(tool, input, caller) {
+    if (!world() || !player()) return cams.person()
+    if (titan()) {
+      if (input.camera != null && input.camera !== 'person') refuse(TITAN_CAMERA)
+      if (tool.name === 'go_to' && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
+        refuse(cams.mayMove(caller, cams.person()) + ' ' + TITAN_CAMERA)
+      return cams.person()
+    }
+    let e
+    if (input.camera != null) {
+      e = cams.get(input.camera)
+      if (!e) refuse('Unknown camera ' + JSON.stringify(input.camera) + ' (list_cameras).')
+      if (!e.object) refuse('Camera ' + e.id + ' has no pose now: ' + (e.note ?? 'it is not drawn.'))
+    } else e = caller.kind === 'person' ? cams.person() : (cams.lookFor(caller) ?? cams.person())
+    if (MOVES.has(tool.name) && !(tool.name === 'stop_flight' && e.id === 'person')) {
+      const why = cams.mayMove(caller, e)
+      if (why) refuse(why)
+    }
+    if (tool.name === 'go_to' && input.world != null && caller.kind !== 'person' && !cams.holds(caller, 'move_view')) {
+      const here = worldInfo().id === input.world && !ALIASES[input.world]
+      if (!here)
+        refuse(
+          'not-granted: opening a world changes the person\'s screen and needs their grant (move_view). Your own camera ' +
+            'moves in the open world with go_to and camera "look:' + caller.id + '".',
+        )
+    }
+    return e
+  }
+
+  const CAMERA = P('string', 'Camera id from list_cameras. Default: your own camera (for an agent its look camera, made at its first call; for the person their view). "person" is the person\'s view.', { minLength: 1, maxLength: 80 })
   const tools = [
     {
       name: 'list_worlds',
@@ -1500,18 +1727,19 @@ export function worldTools(host) {
       name: 'get_view',
       readOnly: true,
       description:
-        'The current view: world, viewpoint, camera eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look) and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
-      inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), }),
+        'The view of a camera (your own by default; camera "person" is the person\'s view; list_cameras): world, viewpoint, camera id, owner and purpose, eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look) and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
+      inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), camera: CAMERA }),
       run: (args) => withCrs(args, () => getView(args)),
     },
     {
       name: 'describe_view',
       readOnly: true,
       description:
-        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, place layer items with their status (proposal, historical, fictional ...) and whether the clock shows them, layers and the time (time system, instant, sun, look). In Docklands and Moglob also the named buildings (tallest first, with height, OpenStreetMap and Wikidata ids), places, water and roads in view from the knowledge graph, with occlusion by the drawn buildings and the ground (knowledge.occlusion), the hidden ones counted, and the credits of the data. Pins and characters: a view test with no occlusion.',
+        'Describe what a camera sees (your own by default, with no drawing: the view frustum, the knowledge graph and the height grid; camera "person" is the person\'s view): a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, place layer items with their status (proposal, historical, fictional ...) and whether the clock shows them, layers and the time (time system, instant, sun, look). In Docklands and Moglob also the named buildings (tallest first, with height, OpenStreetMap and Wikidata ids), places, water and roads in view from the knowledge graph, with occlusion by the drawn buildings and the ground (knowledge.occlusion), the hidden ones counted, and the credits of the data. Pins and characters: a view test with no occlusion.',
       inputSchema: obj({
         maxItems: P('integer', 'Things named in the paragraph (default 8)', { minimum: 1, maximum: 50 }),
         crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
+        camera: CAMERA,
       }),
       run: (args) => withCrs(args, () => describeView(args)),
     },
@@ -1548,6 +1776,7 @@ export function worldTools(host) {
           description: 'A point [x, y, z] in the scene frame (crs local: metres east, up, south from One Canada Square)',
         },
         crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
+        camera: CAMERA,
       }),
       run: (args) => withCrs(args, () => featuresAt(args)),
     },
@@ -1555,7 +1784,7 @@ export function worldTools(host) {
       name: 'go_to',
       readOnly: false,
       description:
-        'Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS 84 point (lon and lat) or a British National Grid point (easting and northing) in geo-referenced worlds, or a scene-frame point. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
+        'Move a camera (your own by default; an agent moves the person\'s view, camera "person", or opens a world only with the person\'s grant move_view). Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS 84 point (lon and lat) or a British National Grid point (easting and northing) in geo-referenced worlds, or a scene-frame point. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
       inputSchema: obj({
         world: P('string', 'World id from list_worlds (or crumble, patrol, fox, gull)', {
           minLength: 1,
@@ -1618,14 +1847,15 @@ export function worldTools(host) {
           maximum: 60,
         }),
         animate: P('boolean', 'false for a jump'),
+        camera: CAMERA,
       }),
       run: (args) => withCrs(args, (set) => goTo(args, set)),
     },
     {
       name: 'stop_flight',
       readOnly: false,
-      description: 'Stop a go_to glide where the camera is now.',
-      inputSchema: obj({}),
+      description: 'Stop a go_to glide where the camera is now (your own camera, or the one given; anyone may stop the person\'s).',
+      inputSchema: obj({ camera: CAMERA }),
       run: () => stopMotion('stopped'),
     },
     {
@@ -1712,9 +1942,77 @@ export function worldTools(host) {
       ),
       run: steerCharacter,
     },
+    {
+      name: 'list_cameras',
+      readOnly: true,
+      description:
+        'The cameras in the world: the person\'s view, the headset (two eyes as one stereo camera, during XR), the characters\' follow cameras (Crumble, Squibb, wildlife; each drives the screen only when the person picks it), and the cameras of agents, stories and installations. Each with id, name, owner, purpose (view, look, inset), lens, pose (eye and target in the selected crs, heading, pitch, range), what it follows, its motion, and whether you may move it. Also your own camera id, the markers setting and the grants you hold.',
+      inputSchema: obj({ crs: P('string', 'Coordinate system of the poses: EPSG:4326 (default), EPSG:27700 or local', { minLength: 1, maxLength: 40 }) }),
+      run: (args, caller) => withCrs(args, () => listCameras(args, caller)),
+    },
+    {
+      name: 'create_camera',
+      readOnly: false,
+      description:
+        'Make a camera of your own, at the pose of your camera (or of camera `from`). purpose look (default): nothing is drawn; describe_view, get_view and features_at read it. purpose inset: a small picture-in-picture of it on the person\'s screen, at a low size and rate under the memory governor, one at a time, off in XR. follows: a character id (list_characters) that the camera keeps in view, from offset_m. At most 4 cameras for each owner. go_to with camera moves it; it never moves the person\'s view.',
+      inputSchema: obj({
+        name: P('string', 'A name for the camera (shown with its marker)', { minLength: 1, maxLength: 64 }),
+        purpose: P('string', 'look (no drawing) or inset (picture-in-picture)', { enum: CREATABLE }),
+        fov_deg: P('number', 'Vertical field of view, degrees (10 to 120)', { minimum: 10, maximum: 120 }),
+        follows: P('string', 'A character id or name to follow (list_characters), or none', { minLength: 1, maxLength: 64 }),
+        offset_m: {
+          type: 'array',
+          minItems: 3,
+          maxItems: 3,
+          items: { type: 'number', minimum: -5000, maximum: 5000 },
+          description: 'Eye offset from the followed character [x, y, z]: metres east, up, south (world units where not geo-referenced); default [0, 40, 80] m',
+        },
+        from: P('string', 'Copy the pose of this camera id (default: your own camera)', { minLength: 1, maxLength: 80 }),
+        crs: P('string', 'Coordinate system of the pose in the result', { minLength: 1, maxLength: 40 }),
+      }),
+      run: (args, caller) => withCrs(args, () => createCamera(args, caller)),
+    },
+    {
+      name: 'remove_camera',
+      readOnly: false,
+      description: 'Remove a camera you made (or, for the person, any camera made by a tool). The page\'s cameras (the person\'s view, the headset, the characters\' cameras) stay.',
+      inputSchema: obj({ camera: P('string', 'Camera id from list_cameras', { minLength: 1, maxLength: 80 }) }, ['camera']),
+      run: (args, caller) => removeCamera(args, caller),
+    },
+    {
+      name: 'set_camera',
+      readOnly: false,
+      description:
+        'Change a camera you made: name, purpose (look or inset), field of view, the character it follows (follows none to stop) and the offset. The pose changes with go_to and camera. The person\'s view and the page\'s cameras are not set here.',
+      inputSchema: obj({
+        camera: P('string', 'Camera id (default: your own camera)', { minLength: 1, maxLength: 80 }),
+        name: P('string', 'A new name', { minLength: 1, maxLength: 64 }),
+        purpose: P('string', 'look or inset', { enum: CREATABLE }),
+        fov_deg: P('number', 'Vertical field of view, degrees (10 to 120)', { minimum: 10, maximum: 120 }),
+        follows: P('string', 'A character id or name (list_characters), or none to stop following', { minLength: 1, maxLength: 64 }),
+        offset_m: {
+          type: 'array',
+          minItems: 3,
+          maxItems: 3,
+          items: { type: 'number', minimum: -5000, maximum: 5000 },
+          description: 'Eye offset from the followed character [x, y, z]: metres east, up, south',
+        },
+        crs: P('string', 'Coordinate system of the pose in the result', { minLength: 1, maxLength: 40 }),
+      }),
+      run: (args, caller) => withCrs(args, () => setCamera(args, caller)),
+    },
+    {
+      name: 'set_camera_markers',
+      readOnly: false,
+      description:
+        'Show or hide the markers of the cameras made by agents, stories and installations: a small frustum glyph in the world where each camera is, pointing where it looks, with its owner\'s name. Off in XR unless in_xr is true. An agent may turn markers on; only the person turns them off. Same as ?cammarkers=1 in the address.',
+      inputSchema: obj({ on: P('boolean', 'true to show'), in_xr: P('boolean', 'also show them in a headset (default false)') }, ['on']),
+      run: (args, caller) => setCameraMarkers(args, caller),
+    },
   ]
 
-  async function call(toolName, args = {}) {
+  async function call(toolName, args = {}, caller = PERSON) {
+    if (!caller || !['person', 'agent', 'story', 'installation'].includes(caller.kind)) throw new Error('Unknown caller.')
     // Drift City's own tools, by their WebMCP names (titan_get_view ...): the same surface, delegated.
     if (String(toolName).startsWith('titan_')) {
       const api = titan()
@@ -1724,6 +2022,8 @@ export function worldTools(host) {
       if (api.tools && !spec) throw new Error('Unknown tool ' + toolName + '.')
       const problem = spec?.inputSchema ? checkArgs(spec.inputSchema, args ?? {}) : null
       if (problem) throw new Refusal(problem)
+      if (['go_to', 'start_tour'].includes(name) && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
+        throw new Refusal(cams.mayMove(caller, cams.person()) + ' ' + TITAN_CAMERA)
       return api.call(name, args ?? {})
     }
     const tool = tools.find((t) => t.name === toolName)
@@ -1733,7 +2033,21 @@ export function worldTools(host) {
     const problem = checkArgs(tool.inputSchema, input)
     if (problem) throw new Refusal(problem)
     if (!tool.readOnly && !world() && tool.name !== 'go_to') throw new Refusal('No world is open yet.')
-    return tool.run(input)
+    cams.update()
+    let entry
+    try {
+      entry = resolveCamera(tool, input, caller)
+    } catch (e) {
+      if (e instanceof Refusal) throw e
+      throw new Refusal(String(e?.message || e))
+    }
+    return withCam(entry, () => tool.run(input, caller))
+  }
+  let sessions = 0
+  /** A tool session for one agent: its own caller id and its own look camera. */
+  function session(label = 'Agent') {
+    const caller = agentCaller('agent-' + ++sessions, label)
+    return { caller, call: (name, args) => call(name, args, caller) }
   }
 
   // Manual input wins over a glide.
@@ -1751,6 +2065,10 @@ export function worldTools(host) {
       readOnly,
     })),
     call,
+    session,
+    cameras: cams,
+    PERSON,
+    BROWSER_AGENT,
     motion,
     dispose() {
       stopMotion('stopped')
@@ -1771,7 +2089,8 @@ export function webmcpTool(api, t, signal) {
     async execute(input) {
       if (signal?.aborted) return failure('The world tools are disconnected.')
       try {
-        return result(await api.call(t.name, input ?? {}))
+        // A WebMCP caller is a browser agent: its own look camera; the person's view needs their grant.
+        return result(await api.call(t.name, input ?? {}, BROWSER_AGENT))
       } catch (e) {
         return failure(String(e?.message || e))
       }
@@ -1794,7 +2113,7 @@ export function titanWebmcpTools(api, titanTools, signal) {
     async execute(input) {
       if (signal?.aborted) return failure('Drift City has closed.')
       try {
-        return result(await api.call('titan_' + t.name, input ?? {}))
+        return result(await api.call('titan_' + t.name, input ?? {}, BROWSER_AGENT))
       } catch (e) {
         return failure(String(e?.message || e))
       }

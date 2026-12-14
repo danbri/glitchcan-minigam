@@ -69,6 +69,9 @@ export async function enterWorldXR(player, ui, screenMode) {
     menu,
     detach,
     exit,
+    // The two eyes as one stereo camera in the camera registry (cameras.js).
+    eye,
+    views: 2,
     get screenMode() {
       return screenMode
     },
