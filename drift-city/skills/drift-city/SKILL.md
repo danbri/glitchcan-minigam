@@ -257,9 +257,10 @@ bland corny slop-adjacent and recognisably so." Rules that follow:
   evasive or a platitude. The Org's sign-off culture (spreadsheets, compliance, "ORG APPROVED") grew in that gap.
 - **The story hook.** Someone finds a way to set the Org's clock back for a while. The filters drop, and people get
   quality time with the Elders unexpurgated: blunt, funny, rude, useful, and caricatures of themselves.
-- **Open question for the owner:** which "Titan year" the 100 are. Read as Titan orbits of Saturn (15.95 days), 100
-  of them are 4.4 Earth years; read as Saturn years, 2,946. The stories so far assume the colony is a few
-  generations old, so the first reading fits, and the confusion is itself the bug.
+- **Which "Titan year" (answered).** Owner, 2026-12-14, verbatim: "Titan year - leave it confused and a point of
+  muddled folklore." So the 100 years are never resolved: read as Titan orbits of Saturn (15.95 days) they are 4.4
+  Earth years, read as Saturn years 2,946, and characters may disagree. Engine code must not pick one: the
+  `titan-settler` time system in lucidleangoose is a story clock with no instant (`instant: null`).
 - **The price.** The same clock runs the city's heating schedules and crop cycles. Leave it set back too long and
   the heating and the crops suffer. A story that uses the trick has to put the clock right, or pay.
 - In "Per Aspera" (September 2026): Dex explains the Org and the trick (`dex_org`); a card on the Asters' roof

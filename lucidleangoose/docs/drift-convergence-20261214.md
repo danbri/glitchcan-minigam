@@ -125,7 +125,7 @@ the only difference is the depth convention and the counting. A deterministic mo
   commit, so it says nothing about this change. Its route now serves `/engine/*.js`, which the bridge imports.
 - Titan's rotation phase (W) against an ephemeris, and the Huygens landing sky (the model gives the Sun 56° high at
   10.3° S 167.7° E, 2005-01-14T11:38Z; not compared with a source).
-- The radius choice (§2.4) is a decision for the owner.
+- The radius choice (§2.4): decided. Owner, 2026-12-14: "2,575 km". The sphere stays at the registered figure.
 - The `titan_*` delegation runs in the browser build only through `installTitanTools`; the unit tests use stubs.
 
 ## 6. Ranked plan for the rest of step 9
@@ -148,3 +148,33 @@ the only difference is the depth convention and the counting. A deterministic mo
   `src/main.js`
 - Tests: `tests/crs.test.js`, `tests/titan-time.test.js`, `tests/time-systems.test.js`, `tests/webmcp-world.test.js`,
   `tests/depth.test.js`, `tests/drift-origin.test.js`, `tests/compact-city.test.js` (serves the engine modules now)
+
+## 7. Owner direction, 2026-12-14: Drift is rebuilt on the engine (verbatim)
+
+> 2,575 km
+>
+> Titan year - leave it confused and a point of muddled folklore.
+>
+> In general "Drift keeps its own raymarch renderer, camera, story and walkers" you are disobeying the clear direction
+> I have set towards convergence with moglob, lucid, splats, compositing, scripting and automation via Lucid Goose
+> initiative. We cannot afford a complete graphics pipeline for one sloppy demo game. If we can reproduce the best of
+> Drift with our new tools, the world's our oyster. Confirm please.
+>
+> Re cameras, note that we should demystify them and associate with agents in the world. Possibly several active at
+> once.
+
+Consequences for this plan:
+- The aim is not to bring Drift's pipeline onto engine conventions. It is to reproduce the best of Drift (the look,
+  the procedural city and planet, the street-to-planet flight, the walkers and their home/work lives, the story
+  hooks) as content on the shared engine: Lucid SDF fields, meshes, splats, compositing, the governor, the tool
+  surface, the time systems and the named CRS. No separate renderer, camera, story runner or walker system.
+- The step 9 work above (reversed-Z in the proxy pass, the Titan CRS, `titan-utc`, the shared timing and governor
+  pools) stays useful: the CRS and time work are engine features; the depth and timing work keeps `#expedition`
+  measurable while it is replaced.
+- `src/expedition` and the engine's second Drift generator (`drift-cells.js`, `drift-fields.js`, `gpu-drift.js`) are
+  to be retired once the engine version covers what they show. The root `drift-city/` is kept as the reference (no
+  file is deleted without the owner's agreement), and is not developed further.
+- Cameras become objects in the world: each camera has an owner (a person, an agent, a character, a story), a pose,
+  a lens and a purpose, can be seen and named, and several can be active at once (the person's view, an agent's
+  view for `describe_view`, a character's view, picture-in-picture, the XR eyes). Design:
+  [cameras-20261214.md](cameras-20261214.md).
