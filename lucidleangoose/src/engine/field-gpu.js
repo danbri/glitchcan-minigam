@@ -8,6 +8,7 @@ import { packBounds, packPrimitive } from './field-portable.js'
 import { chooseFields, fieldPreference } from './field-mode.js'
 import { createCalderaGPU } from '../worlds/gpu-caldera.js'
 import { createFireGPU } from '../worlds/gpu-fire.js'
+import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
 
 const background = /* wgsl */ `
 struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
@@ -33,7 +34,12 @@ async function acquire() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
   if (!adapter)
     throw Error('No WebGPU adapter available. Enable hardware acceleration or try an updated browser.')
-  const device = await adapter.requestDevice()
+  // Timestamps for the performance report. Request the feature only where
+  // the adapter has it; ?gputime=off requests nothing.
+  const timestamps = timingOptions().request && adapter.features?.has('timestamp-query')
+  const device = await adapter.requestDevice(
+    timestamps ? { requiredFeatures: ['timestamp-query'] } : undefined,
+  )
   device.lost.then(() => {
     current = null
   })
@@ -306,6 +312,7 @@ export async function fieldStage(canvas, report = console.error) {
     eye = new Vector3(),
     localEye = new Vector3()
   const batches = []
+  const timing = frameTiming(device, timingOptions())
   let depth,
     target,
     output,
@@ -349,6 +356,7 @@ export async function fieldStage(canvas, report = console.error) {
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
   function render(world, camera, economy = false, surface = null) {
+    const started = performance.now()
     if (active !== world) {
       layers?.dispose()
       active = world
@@ -399,7 +407,9 @@ export async function fieldStage(canvas, report = console.error) {
     }
     state[19] = economy ? 1 : 0
     state[33] = Math.max(0.000045, (economy ? 0.255 : 0.115) / height)
+    const channel = surface ? 'headset' : 'page'
     const encoder = device.createCommandEncoder()
+    const timed = timing.begin(channel, encoder)
     layers?.prepare(encoder, view)
     const list = fieldActors(view)
     while (batches.length > list.length) batches.pop().dispose()
@@ -435,31 +445,50 @@ export async function fieldStage(canvas, report = console.error) {
     if (afterDark) lens ??= nightLens(device, format)
     else lens?.release()
     const texture = afterDark ? lens.target(width, height) : outputTexture
-    const pass = encoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: texture.createView(),
-          loadOp: 'clear',
-          storeOp: 'store',
-          clearValue: [0.04, 0.065, 0.12, 1],
+    // ?gputime=split ends the pass before and after the SDF field draws, so
+    // the fields get their own timestamps. Depth is stored and loaded across
+    // the cuts, so the image is the same; only the tile traffic differs.
+    const split = !!timed && timing.split
+    const colorView = texture.createView(),
+      depthView = depth.createView()
+    function scenePass(index, first, last) {
+      return encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view: colorView,
+            loadOp: first ? 'clear' : 'load',
+            storeOp: 'store',
+            clearValue: [0.04, 0.065, 0.12, 1],
+          },
+        ],
+        depthStencilAttachment: {
+          view: depthView,
+          depthClearValue: 1,
+          depthLoadOp: first ? 'clear' : 'load',
+          // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
+          depthStoreOp: last ? 'discard' : 'store',
         },
-      ],
-      depthStencilAttachment: {
-        view: depth.createView(),
-        depthClearValue: 1,
-        depthLoadOp: 'clear',
-        // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
-        depthStoreOp: 'discard',
-      },
-    })
+        ...(timed && { timestampWrites: timed.writes(index) }),
+      })
+    }
+    let pass = scenePass(SCENE, true, !split)
     if (outdoors) {
       if (view.landscape) scenery.draw(pass, view)
     } else if (!view.preset || view.preset.customSky) {
       pass.setPipeline(gpu.studio)
       pass.draw(3)
     }
-    layers?.draw(pass, view)
+    if (split) {
+      layers?.draw(pass, view, true)
+      pass.end()
+      pass = scenePass(FIELDS, false, false)
+      layers?.drawFields(pass, view)
+    } else layers?.draw(pass, view)
     for (const batch of batches) batch.draw(pass)
+    if (split) {
+      pass.end()
+      pass = scenePass(AFTER, false, true)
+    }
     layers?.finish(pass, view)
     if (outdoors && view.effects) effects.draw(pass, view)
     if (patrol && view.effects && (view.pose.fire > 0.001 || view.lure.visible)) {
@@ -479,8 +508,12 @@ export async function fieldStage(canvas, report = console.error) {
         width,
         height,
       ])
+    timing.finish(timed, encoder)
     const submitted = performance.now()
     device.queue.submit([encoder.finish()])
+    timing.collect(timed)
+    const stats = timing.channel(channel)
+    stats.encode.add(performance.now() - started)
     pending++
     if (!readback || surface) {
       device.queue
@@ -488,11 +521,12 @@ export async function fieldStage(canvas, report = console.error) {
         .catch(lost)
         .finally(() => {
           pending--
+          const now = performance.now()
+          const elapsed = now - submitted
+          stats.queue.add(elapsed)
           if (pending === 0) {
             // A long job may have starved the system compositor. Leave a
             // short gap after completion before accepting more headset work.
-            const now = performance.now()
-            const elapsed = now - submitted
             reserveUntil = elapsed > 30 ? now + Math.min(12, elapsed * 0.18) : 0
           }
         })
@@ -526,6 +560,7 @@ export async function fieldStage(canvas, report = console.error) {
     fieldWarning: gpu.fieldWarning,
     readback,
     render,
+    timing,
     get headsetBusy() {
       return pending > 0 || performance.now() < reserveUntil
     },
@@ -544,6 +579,7 @@ export async function fieldStage(canvas, report = console.error) {
       scenery?.dispose()
       effects?.dispose()
       lens?.release()
+      timing.dispose()
       if (!readback) context.unconfigure()
     },
   }

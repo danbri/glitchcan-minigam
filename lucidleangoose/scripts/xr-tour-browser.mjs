@@ -1,6 +1,8 @@
 // Run after npm run build. Set SITE_ROOT to check the packaged Site, BUFFER=1
 // for mapped transfers, or ALL_WORLDS=1 for a longer tour. Simulate the headset
 // and Touch input only. Both the renderer and two-eye compositor run in Chromium.
+// XRORIGIN=fixed adds ?xrorigin=fixed and checks the right-stick step and blink.
+// The frame-timing report (Copy performance report) is printed at the end.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -11,6 +13,7 @@ const root = resolve(process.env.SITE_ROOT || fileURLToPath(new URL('../dist', i
 assert.ok(existsSync(resolve(root, 'index.html')), 'Build dist before testing the VR tour')
 const origin = 'https://lg.test'
 const buffered = process.env.BUFFER === '1'
+const fixed = process.env.XRORIGIN === 'fixed'
 
 function headset() {
   const size = 224
@@ -139,6 +142,7 @@ function headset() {
     y = false,
     a = false,
     stick = 0,
+    rstick = 0,
     lean = 0,
     yaw = 0,
     stall = false,
@@ -151,6 +155,7 @@ function headset() {
     ])
       Object.assign(button, { pressed, value: Number(pressed) })
     left.gamepad.axes[2] = stick
+    right.gamepad.axes[2] = rstick
     const { depthNear: n = 0.04, depthFar: f = 1300 } = session.renderState
     const views = [-1, 1].map((sign) => ({
       eye: sign < 0 ? 'left' : 'right',
@@ -328,7 +333,13 @@ try {
     }
     await checkView(true, id)
   }
-  await page.goto(origin + '/?offscreen' + (buffered ? '&xr=buffer' : '') + '#dragon')
+  await page.goto(
+    origin +
+      '/?offscreen' +
+      (buffered ? '&xr=buffer' : '') +
+      (fixed ? '&xrorigin=fixed' : '') +
+      '#dragon',
+  )
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   await page.evaluate(() => tour.prepare())
   await idle()
@@ -340,6 +351,14 @@ try {
   await select('donkey', 1)
   assert.equal((await held({ y: true })).screenMode, false)
   await checkView(false, 'donkey')
+  assert.equal(await page.evaluate(() => player.xr.originFixed), fixed)
+  if (fixed) {
+    // A flick moves the origin once and blanks the eyes until a new pair.
+    const flick = await held({ rstick: 1 })
+    for (const eye of flick.eyes) assert.ok(eye.colors <= 2, 'No blink after a right-stick step')
+    await held()
+    await checkView(false, 'donkey after a step')
+  }
   assert.equal((await held({ y: true })).screenMode, true)
   await checkView(true, 'donkey')
   if (process.env.ALL_WORLDS === '1') {
@@ -376,6 +395,16 @@ try {
   assert.equal((await held({ x: true })).open, false)
   assert.deepEqual(await page.evaluate(() => tour.exit()), { sessions: 1, exits: 1, closed: true })
   await idle()
+  // The report as Settings -> Copy performance report builds it.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(Error('test'))
+    document.querySelector('#copy-stats').click()
+  })
+  await page.waitForFunction(() => !document.querySelector('#perf-text').hidden)
+  const report = await page.inputValue('#perf-text')
+  assert.match(report, /Frame timing/)
+  assert.match(report, /Headset CPU encode and submit/)
+  console.log(report)
   assert.ok(await page.isVisible('#world-xr'))
   console.log(
     'One session, in-headset scene selection, mode switch, recovery under GPU stalls and exit passed',

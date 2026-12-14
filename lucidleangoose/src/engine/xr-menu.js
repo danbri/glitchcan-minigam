@@ -75,7 +75,9 @@ function artwork() {
       if (detail) text(detail, 480, 105, 30, white, 886, 'center', 510)
       return canvas
     }
-    frame(panelHeight)
+    // Frame timing line (gpu-timing.js brief), only when there are numbers.
+    frame(panelHeight + (state.perf ? 52 : 0))
+    if (state.perf) text(state.perf, 480, panelHeight + 12, 24, dim, 880, 'center', 510)
     const mode = screenMode ? 'Screen' : 'Stereo'
     if (usable(logo)) ctx.drawImage(logo, 37, 28, 62, 62)
     text('Scenes', 108, 60, 42, white, 152, 'left', 650)
@@ -175,6 +177,7 @@ export function createXRMenu(gl, layer, restore) {
       !last ||
       s.open !== last.open ||
       s.detail !== last.detail ||
+      s.perf !== last.perf ||
       (s.open
         ? s.selected !== last.selected ||
           s.current !== last.current ||

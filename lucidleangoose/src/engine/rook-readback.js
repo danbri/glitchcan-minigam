@@ -2,7 +2,7 @@
 // Render a bounded pair of WebGPU textures and map them together, then upload
 // their bytes during the next XR callback. Don't block the browser on a fence
 // or let a second pair queue behind the first on a saturated mobile GPU.
-export function stereoReadback(device, format) {
+export function stereoReadback(device, format, timing = null) {
   let pair = [],
     pending = false,
     ready = false,
@@ -92,9 +92,12 @@ export function stereoReadback(device, format) {
     }
     device.queue.submit([encoder.finish()])
     pending = true
+    const submitted = performance.now()
     Promise.all(pair.map((eye) => eye.buffer.mapAsync(GPUMapMode.READ)))
       .then(() => {
         ready = true
+        // Submit to mapped: GPU work plus the transfer, as seen by the page.
+        timing?.channel('headset').readback.add(performance.now() - submitted)
       })
       .catch((error) => {
         if (!disposed) failure = error

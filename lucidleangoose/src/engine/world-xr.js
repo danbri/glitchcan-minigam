@@ -26,9 +26,17 @@ export async function enterWorldXR(player, ui, screenMode) {
     screenMode,
     toast: '',
     detail: '',
+    perf: '',
   }
   const eye = new PerspectiveCamera(),
     rig = createRig()
+  // ?xrorigin=fixed: in stereo, the XR origin stays where it is while the
+  // scene camera animates. It moves only on the right stick (one step per
+  // flick), B, a stick press (recentre) or a scene change, with a short
+  // dark blink in place of continuous motion. Default: follow the camera.
+  const fixedOrigin = new URLSearchParams(location.search).get('xrorigin') === 'fixed'
+  const timing = stage.timing
+  timing?.reset('headset')
   eye.coordinateSystem = WebGPUCoordinateSystem
   let space, display, overlay, world, duel, pace
   let ended = false,
@@ -40,7 +48,9 @@ export async function enterWorldXR(player, ui, screenMode) {
     clock = 0,
     scale = 1,
     screenStill = false,
-    nextStatus = 0
+    nextStatus = 0,
+    stickArmed = true,
+    blinkUntil = 0
   const xr = {
     menu,
     detach,
@@ -50,6 +60,9 @@ export async function enterWorldXR(player, ui, screenMode) {
     },
     get stats() {
       return display.stats
+    },
+    get originFixed() {
+      return fixedOrigin && !screenMode
     },
   }
   const label = () => (screenMode ? 'Screen' : 'Stereo')
@@ -122,6 +135,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     const rates = pace.fps + ' scene FPS · ' + pace.tracking + ' XR callbacks/s'
     player.xrDisplay =
       label() +
+      (fixedOrigin && !screenMode ? ' · origin fixed' : '') +
       ' · ' +
       display.status +
       ' · ' +
@@ -172,7 +186,14 @@ export async function enterWorldXR(player, ui, screenMode) {
     if (ended) return
     const buffered = new URLSearchParams(location.search).get('xr') === 'buffer'
     player.xrDisplay = 'Setting up display'
-    display = await createPresentation(session, stage.device, stage.format, buffered, screenMode)
+    display = await createPresentation(
+      session,
+      stage.device,
+      stage.format,
+      buffered,
+      screenMode,
+      timing,
+    )
     if (ended) {
       display.dispose()
       return
@@ -229,6 +250,7 @@ export async function enterWorldXR(player, ui, screenMode) {
       case 'open':
         pause()
         menu.detail = pace.tracking ? pace.fps + ' scene FPS · ' + pace.tracking + ' Hz XR' : label()
+        menu.perf = timing?.brief('headset') ?? ''
         break
       case 'close':
         menu.open = false
@@ -283,7 +305,15 @@ export async function enterWorldXR(player, ui, screenMode) {
       eye.near = camera.near
       eye.far = camera.far
       eye.updateProjectionMatrix()
-    } else rig.followScene(camera, controls.target)
+    } else if (!fixedOrigin) rig.followScene(camera, controls.target)
+  }
+  // Fixed origin only: move the user to the scene camera now, and hide the
+  // change behind a dark blink until a pair from the new place is ready.
+  function snapOrigin() {
+    rig.followScene(player.camera, player.controls.target)
+    display.reset(false)
+    blinkUntil = clock + 150
+    screenStill = false
   }
   function orbit(dt) {
     if (duel || menu.open) return
@@ -294,6 +324,21 @@ export async function enterWorldXR(player, ui, screenMode) {
       if (!axes) continue
       const x = axes[2] ?? axes[0] ?? 0,
         y = axes[3] ?? axes[1] ?? 0
+      if (fixedOrigin && !screenMode) {
+        // One orbit step (30 degrees) or zoom step per flick, then a snap.
+        if (Math.abs(x) < 0.3 && Math.abs(y) < 0.3) stickArmed = true
+        else if (stickArmed && (Math.abs(x) > 0.6 || Math.abs(y) > 0.6)) {
+          stickArmed = false
+          const { camera, controls } = player
+          offset.subVectors(camera.position, controls.target)
+          if (Math.abs(x) >= Math.abs(y)) offset.applyAxisAngle(up, -Math.sign(x) * (Math.PI / 6))
+          else offset.multiplyScalar(Math.exp(Math.sign(y) * 0.25))
+          camera.position.copy(controls.target).add(offset)
+          controls.update()
+          snapOrigin()
+        }
+        return
+      }
       if (Math.abs(x) < 0.23 && Math.abs(y) < 0.23) return
       const { camera, controls } = player
       offset.subVectors(camera.position, controls.target)
@@ -343,6 +388,7 @@ export async function enterWorldXR(player, ui, screenMode) {
         const available = !stage.busy && !(headset && stage.headsetBusy) && !display.pending
         submit = !world.expedition?.waiting() && available && due && (!screenStill || !display.stats.width)
         if (submit) {
+          timing?.beginGroup('headset')
           if (scale !== pace.scale) {
             scale = pace.scale
             display.setScale(scale)
@@ -353,7 +399,19 @@ export async function enterWorldXR(player, ui, screenMode) {
       }
       // Always redraw from the newest pose. The GPU can produce a new
       // scene image less often than the headset compositor requests poses.
-      if (display.present(frame, pose.views, submit ? draw : null, pose.transform)) {
+      let presented
+      try {
+        presented = display.present(frame, pose.views, submit ? draw : null, pose.transform)
+      } finally {
+        timing?.endGroup()
+      }
+      if (clock < blinkUntil) {
+        const gl = display.gl
+        gl.bindFramebuffer(gl.FRAMEBUFFER, display.layer.framebuffer)
+        gl.clearColor(0.012, 0.022, 0.043, 1)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      }
+      if (presented) {
         pace.submit(ms)
         rendered = ms
         screenStill = !!(

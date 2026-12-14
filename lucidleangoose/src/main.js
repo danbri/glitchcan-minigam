@@ -1467,6 +1467,7 @@ $('#copy-stats').onclick = async () => {
     'SDF · ' + (player.stage?.fieldMode ?? 'unknown') + ' · ' + (player.stage?.fieldTest ?? 'pending'),
     ...(player.stage?.adapter ? ['Adapter · ' + player.stage.adapter] : []),
     ...[player.world?.rooks?.padStatus, player.xrDisplay, player.xrError].filter(Boolean),
+    ...(player.stage?.timing?.lines() ?? []),
     (timing?.width ?? canvas.width) +
       '×' +
       (timing?.height ?? canvas.height) +

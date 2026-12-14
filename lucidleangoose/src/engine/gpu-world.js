@@ -95,7 +95,9 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     meshes.draw(pass, mirror)
     pass.end()
   }
-  function draw(pass, view) {
+  // withoutFields: the caller draws the Lucid fields in a separate pass
+  // (drawFields) to time them; see gpu-timing.js.
+  function draw(pass, view, withoutFields = false) {
     const { world, preset } = view
     if (preset && !preset.customSky) ocean.sky(pass, view)
     if (world.drift) (drift ??= make(createDriftGPU)).draw(pass, view)
@@ -104,8 +106,11 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       meshes.draw(pass, view, 'opaque')
     }
     rooks?.draw(pass)
+    if (!withoutFields) drawFields(pass, view)
+  }
+  function drawFields(pass, view) {
     fields ??= make(createLucidGPU)
-    fields.draw(pass, world, view)
+    fields.draw(pass, view.world, view)
   }
   function finish(pass, view) {
     if (view.drawWater) ocean.water(pass, view)
@@ -120,5 +125,5 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     depth?.destroy()
     reflection?.destroy()
   }
-  return { prepare, draw, finish, dispose }
+  return { prepare, draw, drawFields, finish, dispose }
 }

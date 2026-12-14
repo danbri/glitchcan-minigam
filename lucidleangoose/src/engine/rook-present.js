@@ -158,6 +158,7 @@ export async function createPresentation(
   format,
   forceBuffer = false,
   screenMode = false,
+  timing = null,
 ) {
   if (typeof XRWebGLLayer === 'undefined') throw Error('This headset has no WebXR presentation layer.')
   const canvas = document.createElement('canvas')
@@ -190,6 +191,7 @@ export async function createPresentation(
     screenMode,
   }
   let current = null,
+    uploaded = 0,
     disposed = false,
     deferred = false,
     packet = null,
@@ -222,7 +224,7 @@ export async function createPresentation(
     if (gl.isContextLost()) throw Error('The headset display surface has closed.')
     releaseEyes()
     reason = error?.message
-    buffer = stereoReadback(device, format)
+    buffer = stereoReadback(device, format, timing)
     stats.buffered = true
     setChannels()
   }
@@ -281,8 +283,14 @@ export async function createPresentation(
       eye.height = height
       eye.check = true
     }
+    // CPU time of the copy between APIs, for the performance report. The
+    // browser may also wait for the GPU here.
+    const start = performance.now()
     if (bytes) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
     else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, eye.canvas)
+    const spent = performance.now() - start
+    uploaded += spent
+    timing?.channel('headset').upload.add(spent)
     if (eye.check) check(bytes ? 'XR pixel upload' : 'XR canvas upload')
     eye.pose = pose
     eye.available = true
@@ -434,7 +442,9 @@ export async function createPresentation(
     if (buffer) {
       const viewports = sources.map(viewportFor)
       try {
+        uploaded = 0
         const fresh = buffer.consume(sources, viewports, uploadPixels)
+        if (fresh) timing?.channel('headset').uploadPair.add(uploaded)
         paint(views, sources, fresh)
         if (!draw || buffer.pending) return false
         buffer.render(
@@ -457,7 +467,9 @@ export async function createPresentation(
     if (deferred || packet || !draw) {
       try {
         if (packet?.ready) gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        uploaded = 0
         const fresh = flushCanvas()
+        if (fresh) timing?.channel('headset').uploadPair.add(uploaded)
         paint(views, sources, fresh)
       } catch (error) {
         fallback(error)
@@ -466,6 +478,7 @@ export async function createPresentation(
       if (packet || !draw) return false
     }
     const images = []
+    uploaded = 0
     for (const view of sources) {
       let source
       try {
@@ -498,7 +511,10 @@ export async function createPresentation(
     if (deferred) {
       waitForCanvas(images)
       gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer)
-    } else stats.uploads++
+    } else {
+      stats.uploads++
+      timing?.channel('headset').uploadPair.add(uploaded)
+    }
     stats.renders++
     return true
   }
