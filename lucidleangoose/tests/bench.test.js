@@ -114,6 +114,16 @@ test('text summary and table carry the budget counts', () => {
     text,
     /Frame interval \(CPU clock\) · median 12\.0 · p95 15\.0 · max 15\.0 ms · over 11\.1 ms: 2\/3 · over 13\.9 ms: 1\/3/,
   )
+  assert.match(text, /\nGPU submission · median/)
+  assert.doesNotMatch(text, /before fields/)
+  assert.match(
+    summaryText({
+      ...r,
+      env: { ...r.env, split: true },
+      metrics: { ...r.metrics, gpu_scene_ms: summarize([5]) },
+    }),
+    /GPU scene pass before fields · median 5\.00/,
+  )
   assert.match(text, /Governor · tier quest · streamed 10 \/ 320 MB/)
   assert.equal(r.governor.pools.cells.mb, 5)
   const table = markdownTable([r]).split('\n')

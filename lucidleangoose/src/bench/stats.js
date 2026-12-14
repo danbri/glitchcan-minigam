@@ -45,7 +45,7 @@ export const METRICS = [
   { key: 'frame_ms', label: 'Frame interval (CPU clock)', unit: 'ms', budget: true },
   { key: 'work_ms', label: 'CPU update, encode and submit', unit: 'ms' },
   { key: 'gpu_submit_ms', label: 'GPU submission', unit: 'ms', budget: true },
-  { key: 'gpu_scene_ms', label: 'GPU scene pass (split: the part before the fields)', unit: 'ms' },
+  { key: 'gpu_scene_ms', label: 'GPU scene pass', split: 'GPU scene pass before fields', unit: 'ms' },
   { key: 'gpu_fields_ms', label: 'GPU SDF fields pass', unit: 'ms' },
   { key: 'gpu_after_ms', label: 'GPU after fields', unit: 'ms' },
   { key: 'queue_ms', label: 'CPU submit to GPU done', unit: 'ms' },
@@ -83,9 +83,10 @@ export function summaryText(r) {
       ' · timestamps ' +
       (r.env?.timestamps ? (r.env.split ? 'on, split' : 'on') : 'off'),
   )
-  for (const { key, label, unit, budget } of METRICS) {
+  for (const { key, label: plain, split, unit, budget } of METRICS) {
     const s = m[key]
     if (!s) continue
+    const label = r.env?.split && split ? split : plain
     let line =
       label +
       ' · median ' +

@@ -5,6 +5,7 @@
 //   node scripts/bench.mjs                      all scenarios, both variants
 //   node scripts/bench.mjs --only london,dragon --variants plain
 //   node scripts/bench.mjs --compare bench/a.json bench/b.json [--threshold 0.1]
+//   node scripts/bench.mjs --table bench/a.json     rewrite its .md from the JSON
 //
 // Options: --dist <built app> (default: vite build into a temporary folder,
 // never app/), --scale 0.5 (Rendering option), --warm <s> (warm-up override),
@@ -30,7 +31,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (!a.startsWith('--')) out._.push(a)
-    else if (['--samples', '--no-build', '--compare'].includes(a)) out[a.slice(2)] = true
+    else if (['--samples', '--no-build', '--compare', '--table'].includes(a)) out[a.slice(2)] = true
     else out[a.slice(2)] = argv[++i]
   }
   return out
@@ -159,7 +160,9 @@ async function bench(o) {
     await browser.close()
   }
   const commit = git('rev-parse', '--short', 'HEAD')
-  const dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.') ? ' (working tree has changes)' : ''
+  const dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.')
+    ? ' (working tree has changes)'
+    : ''
   const date = new Date().toISOString().slice(0, 10)
   const file = {
     harness: catalogue.harness,
@@ -184,20 +187,31 @@ async function bench(o) {
   fs.mkdirSync(outDir, { recursive: true })
   const name = date + '-' + (commit || 'nocommit') + (o.tag ? '-' + o.tag : '')
   fs.writeFileSync(path.join(outDir, name + '.json'), JSON.stringify(file, null, 1) + '\n')
+  fs.writeFileSync(path.join(outDir, name + '.md'), markdown(file))
+  console.log('Wrote ' + path.relative(ROOT, path.join(outDir, name + '.json')) + ' and .md')
+  return results.some((r) => r.error) ? 2 : 0
+}
+
+// The markdown table and text summaries of one results file.
+export function markdown(file) {
+  const { results } = file
+  const date = String(file.date ?? '').slice(0, 10)
   const ok = results.filter((r) => !r.error)
   const md = [
     '# Bench ' + date + ' · commit ' + file.commit,
     '',
-    '**' + SOFTWARE_NOTE + '**',
+    '**' +
+      (file.note ?? 'Results pasted from a device: real hardware, see the env of each result.') +
+      '**',
     '',
     'Browser: ' +
-      file.browser +
+      (file.browser ?? ok[0]?.env?.userAgent ?? '?') +
       ' · adapter: ' +
       (ok[0]?.env?.adapter ?? '?') +
       ' · viewport ' +
-      file.options.viewport +
+      (file.options?.viewport ?? '?') +
       ' · Rendering ' +
-      file.options.scale +
+      (file.options?.scale ?? '?') +
       ' · made by `node scripts/bench.mjs` (docs/bench-20261214.md).',
     '',
     markdownTable(ok),
@@ -216,9 +230,7 @@ async function bench(o) {
         '\n```\n',
     ),
   ].join('\n')
-  fs.writeFileSync(path.join(outDir, name + '.md'), md)
-  console.log('Wrote ' + path.relative(ROOT, path.join(outDir, name + '.json')) + ' and .md')
-  return results.some((r) => r.error) ? 2 : 0
+  return md
 }
 
 function compare(o) {
@@ -247,7 +259,12 @@ function compare(o) {
 
 const o = args(process.argv.slice(2))
 try {
-  process.exitCode = o.compare ? compare(o) : await bench(o)
+  if (o.table) {
+    // Rewrite the .md of a results file (for example pasted headset results).
+    const f = o._[0]
+    fs.writeFileSync(f.replace(/\.json$/, '') + '.md', markdown(JSON.parse(fs.readFileSync(f, 'utf8'))))
+    console.log('Wrote ' + f.replace(/\.json$/, '') + '.md')
+  } else process.exitCode = o.compare ? compare(o) : await bench(o)
 } catch (e) {
   console.error(e.message || e)
   process.exitCode = 3
