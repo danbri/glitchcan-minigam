@@ -93,8 +93,8 @@ that on each axis. This agrees with "very low resolution".
 6. One copy per pair: render both eyes side by side into one WebGPU canvas and upload once, in place of two
    canvases and two uploads.
 7. A direct WebGPU XR layer (the WebXR/WebGPU binding) would remove the copy between APIs. Find out whether the
-   current Quest browser supports it before planning on it; it was not available in the Quest browser when this
-   code was written, which is why `rook-present.js` uses `XRWebGLLayer`.
+   current Quest browser supports it before planning on it. The comment at the top of `rook-present.js` gives the
+   reason for `XRWebGLLayer`: it is the layer that is widely supported. This session did not check Quest support.
 8. Resolution after items 2–6: raise the 1100 px cap and set `framebufferScaleFactor` only when measured frame
    time allows it. Raising the cap first will lower the frame rate further.
 
