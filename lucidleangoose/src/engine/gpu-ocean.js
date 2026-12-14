@@ -192,6 +192,10 @@ struct View {
   fluke: vec4f, // final kick XZ, seconds since submerging, body pitch sine
   globe: vec4f, // sea radius (world units, 0: flat water), -, -, space (0 in the air, 1 in orbit)
   skyX: vec4f, skyY: vec4f, skyZ: vec4f, // world direction -> the sky cube's frame at the eye (rows)
+  sunSky: vec4f, // the sun (world direction), analytic sky (1) or the baked cube (0); sun-sky.js
+  eyeUp: vec4f, // the up under the eye, the eye's altitude (world units)
+  dayTop: vec4f, dayMiddle: vec4f, dayHorizon: vec4f,
+  nightTop: vec4f, nightMiddle: vec4f, nightHorizon: vec4f,
 }
 @group(0) @binding(0) var<uniform> frame: View;
 @group(0) @binding(3) var panorama: texture_cube<f32>;
@@ -211,12 +215,65 @@ struct SkyVertex { @builtin(position) clip: vec4f, @location(0) dir: vec3f }
   let p = frame.invVP*vec4f(xy,.5,1.);
   return SkyVertex(vec4f(xy,${FAR_Z},1.),p.xyz);
 }
+// The sky of a globe world at an instant (docs/sun-sky-20261214.md): the
+// baked gradient's form (skyColor), its colours blended from day to night by
+// the sun's elevation under the eye, a twilight band toward the sun, the sun's
+// glow and disc. No clouds, no texture reads. Linear light out.
+fn analyticSky(d: vec3f) -> vec3f {
+  let u = frame.eyeUp.xyz;
+  let s = frame.sunSky.xyz;
+  let mu = dot(d,u);
+  let ms = dot(s,u);
+  let y = max(0.,mu);
+  let day = smoothstep(-.1,.1,ms);
+  let top = mix(frame.nightTop.xyz,frame.dayTop.xyz,day);
+  let mid = mix(frame.nightMiddle.xyz,frame.dayMiddle.xyz,day);
+  let hor = mix(frame.nightHorizon.xyz,frame.dayHorizon.xyz,day);
+  var c = mix(hor,mid,1.-exp(-y*5.));
+  c = mix(c,top,1.-exp(-y*y*5.8));
+  // Past nautical twilight the night goes darker still (to -18 degrees).
+  c *= 1.-.7*smoothstep(-.1,-.31,ms);
+  // Twilight: warm light low in the sky toward the sun, from 6 degrees above the horizon to 12 below.
+  let toward = .5+.5*dot(normalize(d-u*mu+vec3f(1e-6)),normalize(s-u*ms+vec3f(1e-6)));
+  let band = exp(-y*6.)*smoothstep(-.21,-.02,ms)*(1.-smoothstep(.02,.21,ms));
+  c += vec3f(.9,.4,.16)*band*(.15+.85*toward*toward*toward);
+  // Glow round the sun while it is up.
+  let dd = length(d-s);
+  let up = smoothstep(-.05,.05,ms);
+  c += up*(vec3f(.68,.38,.195)*exp(-dd*4.9)+vec3f(.74,.47,.23)*exp(-dd*12.)+vec3f(.78,.71,.62)*exp(-34.*dd));
+  return pow(max(c,vec3f(0.)),vec3f(2.2));
+}
+// A thin limb of air round the body, lit where the sun is up, seen from above the air.
+fn limb(d: vec3f) -> vec3f {
+  let R = frame.globe.x;
+  let E = frame.eyeUp.xyz*(R+frame.eyeUp.w);
+  let b = dot(E,d);
+  if (b >= 0.) { return vec3f(0.); }
+  let p = sqrt(max(0.,dot(E,E)-b*b));
+  let x = (p-R)/(.012*R);
+  if (x <= 0.) { return vec3f(0.); }
+  let lit = smoothstep(-.2,.3,dot((E-d*b)/p,frame.sunSky.xyz));
+  return vec3f(.16,.36,1.)*.9*exp(-x)*lit;
+}
 @fragment fn skyFrag(in: SkyVertex) -> @location(0) vec4f {
-  // The cube was baked y-up; on a globe its up is the up under the eye.
-  let d = vec3f(dot(frame.skyX.xyz,in.dir),dot(frame.skyY.xyz,in.dir),dot(frame.skyZ.xyz,in.dir));
-  let air = textureSampleLevel(panorama,linearSampler,d,0.).rgb;
+  let w = normalize(in.dir);
+  var air: vec3f;
+  if (frame.sunSky.w > .5) {
+    air = analyticSky(w);
+  } else {
+    // The cube was baked y-up; on a globe its up is the up under the eye.
+    let d = vec3f(dot(frame.skyX.xyz,in.dir),dot(frame.skyY.xyz,in.dir),dot(frame.skyZ.xyz,in.dir));
+    air = textureSampleLevel(panorama,linearSampler,d,0.).rgb;
+  }
   // Above the air the sky goes to black space (docs/globe-frame-20261214.md).
-  return encode(mix(air,vec3f(.0004,.0006,.0012),frame.globe.w));
+  var c = mix(air,vec3f(.0004,.0006,.0012),frame.globe.w);
+  if (frame.globe.w > 0.) {
+    c += limb(w)*frame.globe.w;
+    // In space the sun's disc stays (the body in front of it is drawn over the sky).
+    let dd = length(w-frame.sunSky.xyz);
+    c += frame.globe.w*vec3f(1.8,1.9,1.75)*(1.-smoothstep(.016,.019,dd));
+  }
+  return encode(c);
 }
 
 // Same displacement model used for buoyancy in worlds/breach.js.
@@ -442,10 +499,14 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
  * and the rotation that turns the y-up sky cube to the up under the eye
  * (the smallest rotation from +y). No globe: flat water, air, identity.
  */
-export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]) {
+export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], sky = null) {
   if (!globe) {
     data.fill(0, 80, 84)
     data.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 84)
+    if (data.length >= 128) {
+      data.fill(0, 96, 128)
+      data[101] = 1
+    }
     return data
   }
   const k = globe.scale,
@@ -473,6 +534,20 @@ export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 
   // Straight under the frame (the antipode of its origin): half a turn about x.
   else basis.splice(0, 12, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0)
   data.set(basis, 84)
+  // The sun and the analytic sky (sun-sky.js globeSky; data[96..127]).
+  if (data.length < 128) return data
+  if (sky?.sun) data.set(sky.sun, 96)
+  else data.fill(0, 96, 99)
+  data[99] = sky?.mode === 'instant' ? 1 : 0
+  data.set(t.up, 100)
+  data[103] = alt * k
+  if (sky?.sky) {
+    const [d, n] = [sky.sky.day, sky.sky.night]
+    for (let i = 0; i < 3; i++) {
+      data.set(d[i], 104 + 4 * i)
+      data.set(n[i], 116 + 4 * i)
+    }
+  }
   return data
 }
 
@@ -508,7 +583,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
   const weather = uniform(96)
-  const data = new Float32Array(96)
+  const data = new Float32Array(128)
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
@@ -608,12 +683,14 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
 
   function setup(view, index) {
     const { preset, vp, eye, time = 0, world, reflection, reflectionVP } = view
-    bake(preset, view.economy === true)
+    // A globe world at an instant bakes the cube with the instant's sun and colours (sun-sky.js).
+    const sky = world?.globe ? world.sky : null
+    bake(sky?.cube ? { ...preset, ...sky.cube } : preset, view.economy === true)
     view.panorama = panorama
     vp.toArray(data)
     eye.toArray(data, 48)
     data[51] = time
-    globeData(world?.globe, eye, data, skyBasis)
+    globeData(world?.globe, eye, data, skyBasis, sky)
     if (index === 2) {
       const hasMirror = !!(reflection && reflectionVP)
       const mirror = hasMirror ? reflection : fallback

@@ -48,8 +48,13 @@ const D2R = Math.PI / 180
 const R2D = 180 / Math.PI
 const mod = (a, n) => ((a % n) + n) % n
 
-/** Sun position at an instant (ms since 1970 UTC) seen from lon, lat (degrees, WGS 84). */
-export function solarPosition(ms, lon, lat) {
+/**
+ * The sun's apparent equatorial place at an instant (ms since 1970 UTC):
+ * declination, right ascension and the apparent sidereal time at Greenwich,
+ * all in degrees. One algorithm for every use: solarPosition (a place's sky)
+ * and sunDirectionEcef (the sun in body-fixed axes, for a whole globe).
+ */
+export function sunEquatorial(ms) {
   const jd = ms / 86400000 + 2440587.5
   const d = jd - 2451545
   const T = d / 36525
@@ -67,8 +72,15 @@ export function solarPosition(ms, lon, lat) {
   const ra = mod(Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda)) * R2D, 360)
   // Apparent sidereal time at Greenwich: mean sidereal time plus the equation of the equinoxes.
   const gmst = 280.46061837 + 360.98564736629 * d + 0.000387933 * T * T - (T * T * T) / 38710000
-  const gast = gmst - 0.00478 * Math.sin(omega) * Math.cos(eps)
-  const H = mod(gast + lon - ra, 360) * D2R
+  const gast = mod(gmst - 0.00478 * Math.sin(omega) * Math.cos(eps), 360)
+  return { declination_deg: dec * R2D, right_ascension_deg: ra, gast_deg: gast }
+}
+
+/** Sun position at an instant (ms since 1970 UTC) seen from lon, lat (degrees, WGS 84). */
+export function solarPosition(ms, lon, lat) {
+  const { declination_deg, right_ascension_deg: ra, gast_deg } = sunEquatorial(ms)
+  const dec = declination_deg * D2R
+  const H = mod(gast_deg + lon - ra, 360) * D2R
   const phi = lat * D2R
   const sinAlt = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)
   const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)))
@@ -76,9 +88,32 @@ export function solarPosition(ms, lon, lat) {
   return {
     elevation_deg: alt * R2D, // geometric: no refraction
     azimuth_deg: mod(az * R2D + 180, 360), // true, clockwise from north
-    declination_deg: dec * R2D,
+    declination_deg,
     right_ascension_deg: ra,
   }
+}
+
+/**
+ * The subsolar point at an instant: where the sun is at the zenith (geocentric
+ * direction; geodetic latitude, as solarPosition reads a latitude).
+ * { lon, lat } in degrees, lon in [-180, 180).
+ */
+export function subsolarPoint(ms) {
+  const { declination_deg, right_ascension_deg, gast_deg } = sunEquatorial(ms)
+  return { lon: mod(right_ascension_deg - gast_deg + 180, 360) - 180, lat: declination_deg }
+}
+
+/**
+ * Unit vector toward the sun in Earth-fixed axes (ECEF: x to 0 N 0 E, z to the
+ * north pole) at an instant. Its dot product with the ellipsoid normal of a
+ * place is the sine of solarPosition's elevation there (geometric, geocentric:
+ * the parallax of 0.0024 degree is left out).
+ */
+export function sunDirectionEcef(ms) {
+  const { lon, lat } = subsolarPoint(ms)
+  const l = lon * D2R,
+    p = lat * D2R
+  return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]
 }
 
 /**

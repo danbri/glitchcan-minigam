@@ -606,3 +606,28 @@ test('Drift City speaks IAU_2015:60600: get_view, go_to, features_at, titan-utc 
   await assert.rejects(api.call('titan_get_view', {}), /works in Drift City only/)
   await assert.rejects(api.call('get_view', { crs: 'titan' }), /coordinate system of Titan/)
 })
+
+test('set_time in a globe world: the instant stays for the whole globe, get_view reports the sun of the view now', async () => {
+  const { globeFrame, localFrame, DOCKLANDS } = await import('../src/engine/geo-frame.js')
+  const w = stubWorld()
+  w.world.globe = globeFrame(localFrame(DOCKLANDS), { scale: 0.1 })
+  const { host, player } = stubHost('moglob', w)
+  const api = worldTools(host)
+  // 01:50 UTC: night in London, about noon in Sydney.
+  const t = await api.call('set_time', { time: '2026-12-14T01:50Z' })
+  assert.equal(t.look, 'night')
+  assert.equal(player.world.sunInstant, Date.parse('2026-12-14T01:50:00Z'))
+  const v = (await api.call('get_view')).time
+  assert.ok(Math.abs(v.subsolar.lon - 151.11) < 0.01 && Math.abs(v.subsolar.lat + 23.2) < 0.01, JSON.stringify(v.subsolar))
+  assert.ok(v.sun_elevation_deg < -6)
+  assert.match(v.look_reason, /looked-at point/)
+  // The looked-at point moves to Sydney (as go_to does): the report follows.
+  const syd = w.world.globe.point(151.2093, -33.8688, 0).map((x) => x * 0.1)
+  player.controls.target.set(...syd)
+  const s = (await api.call('get_view')).time
+  assert.ok(s.sun_elevation_deg > 75, String(s.sun_elevation_deg))
+  assert.ok(Math.abs(s.place.lon - 151.2093) < 0.01)
+  // A lighting name ends the instant.
+  await api.call('set_time', { time: 'day' })
+  assert.equal(player.world.sunInstant, null)
+})

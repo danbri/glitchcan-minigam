@@ -201,6 +201,8 @@ every material.
   with the frame's axes, so the time of day is right only near London. The sky cube is turned to the eye's up but
   keeps its baked day sky, also where the sun is under the horizon.
 - Hemisphere ambient uses world y (section 2).
+- 2026-12-14, later: the sun, sky and hemisphere ambient now follow the instant and the up under the eye:
+  [sun-sky-20261214.md](sun-sky-20261214.md).
 - Moglob cells are streamed by horizontal distance from the eye (`moglob-cells.js`, not changed here): from orbit over
   London they still load the cells near London. Batching (`mesh-batch.js`) merges all terrain patches into one mesh
   anchored at one patch; from orbit that anchor can be on the far side of the body (float32 1 m at 12,700 km, which is

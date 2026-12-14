@@ -7,6 +7,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { DOCKLANDS, globeFrame, localFrame } from '../engine/geo-frame.js'
 import { globeCamera } from '../engine/globe-camera.js'
+import { globeSky, lookOf } from '../engine/sun-sky.js'
 import { RELIEF_CREDIT, WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { london } from './london.js'
 import { startCrumble } from './crumble.js'
@@ -347,14 +348,48 @@ export async function moglob(world, sun) {
   const treeVP = new Matrix4(),
     treeDir = new Vector3(),
     metres = new Matrix4().makeScale(SCALE, SCALE, SCALE)
-  const globeCam = globeCamera(globe, { fog: world.scene.fog })
+  // The fog is read each frame: the Night look replaces it (london.js setNight).
+  const globeCam = globeCamera(globe, { fog: () => world.scene.fog })
   world.moglob.globe = globeCam.state
   // Tools that move the camera (webmcp-world.js go_to) set up and limits before OrbitControls applies them.
   world.moglob.alignCamera = globeCam.update
+  // The sun, sky and light for any place and instant (docs/sun-sky-20261214.md).
+  // world.sunInstant (ms UTC) is set by set_time with an ISO 8601 instant and
+  // cleared by a lighting name; at an instant the look follows the sun at the
+  // looked-at point. A hand change of the look (the Night button) ends the instant.
+  let autoLook = null,
+    autoClock = null
+  function updateSky(camera, controls) {
+    const looks = world.looks ?? { day: world.preset, night: world.preset }
+    const now = world.preset.night ? 'night' : 'day'
+    // The look changed since the last frame, and not by set_time (which stores a new clock): by hand.
+    if (world.sunInstant != null && autoLook && now !== autoLook && world.clock === autoClock) world.sunInstant = null
+    const instant = world.sunInstant ?? null
+    world.sky = globeSky({
+      globe,
+      eye: camera.position,
+      target: controls?.target ?? camera.position,
+      instant,
+      preset: world.preset,
+      day: looks.day,
+      night: looks.night,
+    })
+    autoLook = null
+    if (instant == null || !world.setNight) return
+    const look = lookOf(world.sky.targetSunUp, now)
+    if (look !== now) {
+      world.setNight(look === 'night')
+      if (world.clock) world.clock = { ...world.clock, look }
+    }
+    autoLook = look
+    autoClock = world.clock
+  }
+  world.moglob.updateSky = updateSky
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
     update(camera, controls) {
       globeCam.update(camera, controls)
+      updateSky(camera, controls)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800
       const K = height / (2 * Math.tan(fov / 2))

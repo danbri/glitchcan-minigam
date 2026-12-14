@@ -232,17 +232,35 @@ fn outputRGB(x:vec3f)->vec3f {
   return select(pow(c,vec3f(1./2.4))*1.055-.055,c*12.92,c<=vec3f(.0031308));
 }
 
-fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f)->vec3f {
+// The body's up at an origin-relative position: the normal of the sphere
+// that osculates the body under the eye (bodyUniform). Flat worlds: bodyUp (+y).
+fn upAt(wp:vec3f)->vec3f{
+  let u=draw.bodyUp.xyz; let R=draw.body.w;
+  if(R<=0.){return u;}
+  return normalize(wp-draw.body.xyz+u*R);
+}
+
+fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
   let metal=draw.params.y;
   let rough=max(.07,draw.params.x);
   let h=normalize(sun+v);
   let nl=max(0.,dot(n,sun));
   let nh=max(0.,dot(n,h));
   let gloss=2./(rough*rough);
-  let hemi=mix(draw.down.rgb,draw.up.rgb,.5+.5*n.y);
+  // Hemisphere ambient about the local up (on a globe the up under the point, not world y).
+  let up=upAt(wp);
+  var hemi=mix(draw.down.rgb,draw.up.rgb,.5+.5*dot(n,up));
+  var key=draw.key.rgb;
+  if(draw.bodyUp.w>.5){
+    // A globe world at an instant: light from the sun's elevation at this
+    // point (sun-sky.js sunLight), so the terminator is right on the whole body.
+    let s=dot(sun,up);
+    key*=smoothstep(-.035,.07,s)*mix(vec3f(1.,.52,.26),vec3f(1.),smoothstep(0.,.26,s));
+    hemi*=.048+.952*smoothstep(-.21,.05,s);
+  }
   let f0=mix(vec3f(.04),base,metal);
-  let diffuse=base*(1.-metal)*(hemi+draw.key.rgb*nl);
-  let spec=f0*(hemi*.33+nl*draw.key.rgb*(gloss+2.)*.125*pow(nh,gloss));
+  let diffuse=base*(1.-metal)*(hemi+key*nl);
+  let spec=f0*(hemi*.33+nl*key*(gloss+2.)*.125*pow(nh,gloss));
   return draw.emissionKind.rgb+(diffuse+spec)*.3183099;
 }
 
@@ -275,7 +293,7 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f)->vec3f {
     let texel=textureSample(albedo,albedoSampler,i.uv);
     rgb*=texel.rgb;
     alpha*=texel.w;
-    if(kind==0u){rgb=litMesh(rgb,n,v,sun);}
+    if(kind==0u){rgb=litMesh(rgb,n,v,sun,i.wp);}
   }
   if(i.wp.y+draw.origin.y<draw.mask.z || alpha<draw.mask.w){discard;}
   let night=draw.up.w>.5 && sun.y<0.;
@@ -726,7 +744,9 @@ export function createMeshGPU(device, format, depthFormat) {
     const fog = scene.fog
     let hemi = false,
       direct = false
-    sun.fromArray(preset.sun ?? [1, 1, 1]).normalize()
+    // A globe world's sun follows the instant or the up under the eye (sun-sky.js).
+    const sky = view.world?.globe ? view.world.sky : null
+    sun.fromArray(sky?.sun ?? preset.sun ?? [1, 1, 1]).normalize()
     key.set(0)
     up.set(0)
     down.set(0)
@@ -807,11 +827,13 @@ export function createMeshGPU(device, format, depthFormat) {
         for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)
       } else enqueue(mesh.material)
     })
+    // At an instant the day's light and ambient, scaled per point by the shader (litMesh).
+    const ambient = sky?.ambient ?? preset.ambient ?? 1.5
     if (!hemi) {
-      up.set(0xc2dfff).multiplyScalar(preset.ambient ?? 1.5)
-      down.set(0x785e72).multiplyScalar(preset.ambient ?? 1.5)
+      up.set(0xc2dfff).multiplyScalar(ambient)
+      down.set(0x785e72).multiplyScalar(ambient)
     }
-    if (!direct) key.set(0xffd5ab).multiplyScalar(preset.light ?? 3.1)
+    if (!direct) key.set(0xffd5ab).multiplyScalar(sky?.light ?? preset.light ?? 3.1)
     queue.sort(
       (a, b) =>
         Number(a.m.transparent) - Number(b.m.transparent) ||
@@ -832,6 +854,7 @@ export function createMeshGPU(device, format, depthFormat) {
     values[81] = origin.y
     values[82] = origin.z
     values.set(bodyUniform(view.world?.globe, eye, origin, body), 84)
+    values[91] = sky?.mode === 'instant' ? 1 : 0
     key.toArray(values, 60)
     up.toArray(values, 64)
     values[67] = preset.moonrise ? 2 : preset.river ? 1 : 0

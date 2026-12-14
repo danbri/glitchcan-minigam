@@ -26,12 +26,19 @@ export function globePlanes(alt, R, scale, base = { near: 0.5, far: 9000 }) {
 export const fogScale = (alt) => Math.max(1, alt / GLOBE_FROM)
 
 /**
- * options: fog (a three.js Fog, scaled in place), free (the view is free:
- * the tilt limit is set here, from altitudes, not from world y).
+ * options: fog (a three.js Fog, scaled in place, or a function that returns
+ * the scene's fog now: a look change may replace the Fog; each new Fog's own
+ * distances are its base), free (the view is free: the tilt limit is set here,
+ * from altitudes, not from world y).
  */
-export function globeCamera(globe, { fog = null } = {}) {
+export function globeCamera(globe, { fog: fogOption = null } = {}) {
   const k = globe.scale
-  const fog0 = fog ? { near: fog.near, far: fog.far } : null
+  const bases = new WeakMap()
+  const fogNow = () => {
+    const f = typeof fogOption === 'function' ? fogOption() : fogOption
+    if (f && !bases.has(f)) bases.set(f, { near: f.near, far: f.far })
+    return f
+  }
   let base = null,
     applied = null,
     minPolar0 = null
@@ -83,7 +90,9 @@ export function globeCamera(globe, { fog = null } = {}) {
       state.near = camera.near
       state.far = camera.far
     }
-    if (fog && fog0) {
+    const fog = fogNow()
+    if (fog) {
+      const fog0 = bases.get(fog)
       const s = fogScale(alt)
       fog.near = fog0.near * s
       fog.far = fog0.far * s

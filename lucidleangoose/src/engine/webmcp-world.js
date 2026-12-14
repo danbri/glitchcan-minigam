@@ -19,6 +19,7 @@ import {
   lookFromSun,
   readTime,
   solarPosition,
+  subsolarPoint,
 } from './time-systems.js'
 import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
 import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, personFollows } from './cameras.js'
@@ -389,6 +390,25 @@ export function worldTools(host) {
     if (!w || !look) return null
     const c = w.clock
     if (!c) return { time_system: 'lighting', value: look, instant: null, reason: NO_INSTANT, look }
+    // A globe world at an instant: the sun of the place looked at now, and the
+    // subsolar point (the sun lights the whole globe; docs/sun-sky-20261214.md).
+    if (w.globe && w.sunInstant != null && c.instant) {
+      const place = viewPlace()
+      const sun = solarPosition(w.sunInstant, place.lon, place.lat)
+      const sub = subsolarPoint(w.sunInstant)
+      return {
+        ...c,
+        place: { crs: 'EPSG:4326', ...place, of: 'the looked-at point of the view' },
+        sun_elevation_deg: round(sun.elevation_deg, 2),
+        sun_azimuth_deg: round(sun.azimuth_deg, 2),
+        subsolar: { crs: 'EPSG:4326', lon: round(sub.lon, 3), lat: round(sub.lat, 3) },
+        look,
+        look_reason:
+          lookFromSun(sun.elevation_deg, geo()?.looks ?? ['day', 'night']).why +
+          ' at the looked-at point; the look follows it as the view moves',
+        light: 'the sun lights the whole globe from the instant: each point by the sun\'s elevation there, the sky by the sun under the eye',
+      }
+    }
     const out = { ...c, look }
     if (c.look !== look) out.note = 'The look was changed by hand after set_time (the Night button).'
     return out
@@ -1526,6 +1546,8 @@ export function worldTools(host) {
       }
       clock.instant_ms = t.instant
     }
+    // Globe worlds draw the sun of the instant (sun-sky.js); a lighting name ends it.
+    w.sunInstant = clock.instant_ms ?? null
     w.setNight(clock.look === 'night')
     const { instant_ms, ...stored } = clock
     w.clock = stored

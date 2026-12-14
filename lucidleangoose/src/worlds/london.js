@@ -327,6 +327,8 @@ export async function london(
       middle: [0.128, 0.15, 0.198],
       horizon: [0.189, 0.196, 0.224],
     }
+    // Both looks, for worlds that blend them (sun-sky.js: Moglob at an instant).
+    world.looks = { day, night: afterDark }
     world.setNight = (lit) => {
       detail.visible = lit
       world.preset = lit ? afterDark : day
