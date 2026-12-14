@@ -199,6 +199,9 @@ function batches(root, data, rooftops) {
       if (!rows.length) continue
       const mesh = new T.InstancedMesh(geometry, material, rows.length)
       mesh.name = name
+      // Flat on the ground or a roof: from the water mirror's camera, below, the
+      // surface under it hides it, so the reflection pass skips it (gpu-mesh.js).
+      if (geometry === ground) mesh.userData.reflect = false
       rows.forEach(([x, y, z, w, h, d, tint, yaw], i) => {
         matrix
           .makeRotationY(yaw)

@@ -513,7 +513,14 @@ export function createMeshGPU(device, format, depthFormat) {
       let offset = 0
       for (let j = 0; j < fields.length; j++) {
         const f = fields[j]
-        if (f) {
+        if (f && !f.isInterleavedBufferAttribute && !f.normalized && f.array instanceof Float32Array) {
+          // Plain float arrays (merged batches, terrain): read the array directly.
+          const count = Math.min(f.itemSize, sizes[j]),
+            src = f.array,
+            size = f.itemSize
+          for (let i = 0, k = offset, q = 0; i < f.count; i++, k += stride, q += size)
+            for (let c = 0; c < count; c++) data[k + c] = src[q + c]
+        } else if (f) {
           const count = Math.min(f.itemSize, sizes[j])
           for (let i = 0, k = offset; i < f.count; i++, k += stride) {
             data[k] = f.getX(i)
@@ -550,7 +557,8 @@ export function createMeshGPU(device, format, depthFormat) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
       c = mesh.instanceColor
-    const cull = view.economy === true && mesh.frustumCulled && mesh.count >= 128
+    // Merged batches (mesh-batch.js) span a large area: cull their instances always.
+    const cull = (view.economy === true || mesh.userData.cullInstances === true) && mesh.frustumCulled && mesh.count >= 128
     if (cull) localVP.multiplyMatrices(view.vp, mesh.matrixWorld)
     if (
       rec.instance &&
@@ -576,10 +584,22 @@ export function createMeshGPU(device, format, depthFormat) {
       if (cull) {
         const k = i * 4
         if (rebuild) {
-          mesh.getMatrixAt(i, mat)
-          bound.copy(mesh.geometry.boundingSphere).applyMatrix4(mat)
-          bound.center.toArray(rec.bounds, k)
-          rec.bounds[k + 3] = bound.radius
+          // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.
+          const e = m.array,
+            o = 16 * i,
+            s0 = mesh.geometry.boundingSphere,
+            cx = s0.center.x,
+            cy = s0.center.y,
+            cz = s0.center.z
+          rec.bounds[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
+          rec.bounds[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
+          rec.bounds[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
+          const sx = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2],
+            sy = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6],
+            sz = e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]
+          rec.bounds[k + 3] = s0.radius * Math.sqrt(Math.max(sx, sy, sz))
+          bound.center.fromArray(rec.bounds, k)
+          bound.radius = rec.bounds[k + 3]
         } else {
           bound.center.fromArray(rec.bounds, k)
           bound.radius = rec.bounds[k + 3]
@@ -683,6 +703,8 @@ export function createMeshGPU(device, format, depthFormat) {
         return
       if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh))
         return
+      // Flat ground layers cannot show in a planar water reflection (seen from below the ground).
+      if (view.mirrored && mesh.userData.reflect === false) return
       const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
       function enqueue(m, group) {
         if (!m?.visible || (phase && (phase === 'transparent') !== m.transparent)) return
@@ -727,10 +749,13 @@ export function createMeshGPU(device, format, depthFormat) {
       const rec = geometry(g)
       // Instanced tiles share source geometry but retire their own batches.
       const owner = mesh.isInstancedMesh ? cache(mesh) : rec
-      let obj = owner.draws.get(mesh)
+      // The mirror pass keeps its own instance buffer: culled instances
+      // (economy, merged batches) differ between the two cameras.
+      const draws = mirrored ? (owner.mirrorDraws ??= new Map()) : owner.draws
+      let obj = draws.get(mesh)
       if (!obj) {
         obj = { objects: owner.objects, groups: new Map() }
-        owner.draws.set(mesh, obj)
+        draws.set(mesh, obj)
       }
       const instancesGPU = instances(mesh, obj, view)
       const n = mesh.isInstancedMesh ? (obj.cull ? obj.visibleCount : mesh.count) : 1
@@ -797,6 +822,8 @@ export function createMeshGPU(device, format, depthFormat) {
       const p = pipeline(m)
       if (last !== p) pass.setPipeline(p)
       last = p
+      // Draw attribution for scripts/draw-breakdown.mjs (unset in normal use).
+      view.world?.drawLog?.(mesh, mirrored)
       pass.setBindGroup(0, state.group)
       pass.setVertexBuffer(0, rec.vertex)
       pass.setVertexBuffer(1, instancesGPU)

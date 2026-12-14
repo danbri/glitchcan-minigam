@@ -18,6 +18,7 @@ import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
 import { parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
+import { createMeshBatcher } from '../engine/mesh-batch.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -48,6 +49,8 @@ export function moglobOptions(hash = globalThis.location?.hash ?? '', gov = shar
     site: q.get('site') ? q.get('site').split(',').map(Number) : null,
     compact: q.get('compact') !== '0',
     trees: treeOptions(hash, lite || /quest|phone/.test(gov?.tier ?? '')),
+    // ?batch=0 draws every cell tile and terrain patch on its own (docs/draw-calls-20261214.md).
+    batch: q.get('batch') !== '0',
   }
 }
 
@@ -99,6 +102,8 @@ function roadRibbons(roads, toLocal, centre, radius, yAt = () => STREET_Y) {
   const mesh = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }))
   mesh.name = 'Moglob roads'
   mesh.renderOrder = -1
+  // Lies on the ground: hidden from the water mirror's camera below it (gpu-mesh.js).
+  mesh.userData.reflect = false
   return mesh
 }
 
@@ -156,6 +161,25 @@ export async function moglob(world, sun) {
     world.add('terrain', ground)
     world.cleanup(() => terrain.dispose())
   }
+  // Draw-call batching: merged meshes of the drawn patches and tiles, rebuilt
+  // in the update in which the drawn set changes. docs/draw-calls-20261214.md
+  const batchPool = options.batch ? governor.pool('batches', { kind: 'geometry' }) : null
+  const batchBytes = {}
+  const batcher = (source, name, grid, key) =>
+    createMeshBatcher({
+      source,
+      name,
+      grid,
+      onBytes: (bytes) => {
+        batchBytes[key] = bytes
+        batchPool.report({ bytes: Object.values(batchBytes).reduce((a, b) => a + b, 0) })
+      },
+    })
+  const terrainBatch = terrain && options.batch ? batcher(terrain.root, 'Terrain', Infinity, 'terrain') : null
+  if (terrainBatch) {
+    terrain.root.parent.add(terrainBatch.root)
+    world.cleanup(() => terrainBatch.dispose())
+  }
   // Ground under frame metres x, z (metres); flat outside the extract without terrain.
   const groundAt = (x, z) => (terrain ? terrain.groundAt(x, z) : LONDON_HOLE.ground)
   // Ground in world units (0.1 m) for characters and tools.
@@ -179,6 +203,15 @@ export async function moglob(world, sun) {
   world.add('moglobCells', cells)
   world.moglob = { streamer, options, frame, terrain, governor }
   world.cleanup(() => streamer.dispose())
+  const cellBatch = options.batch ? batcher(streamer.root, 'Moglob cells', Infinity, 'cells') : null
+  if (cellBatch) {
+    cells.add(cellBatch.root)
+    world.moglob.batches = { cells: cellBatch, terrain: terrainBatch }
+    world.cleanup(() => {
+      cellBatch.dispose()
+      batchPool.dispose()
+    })
+  }
 
   // Evocative nature: illustrative SDF trees in OSM parks, woods and scrub,
   // on the terrain. ?trees=0 turns them off. docs/sdf-nature-20261214.md
@@ -267,6 +300,8 @@ export async function moglob(world, sun) {
       const p = camera.position
       streamer.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
       terrain?.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
+      // After the layers chose their drawn sets, in the same frame.
+      if (cellBatch?.update() | terrainBatch?.update()) world.revision++
       if (trees) {
         // Clip from layer metres: the camera's view-projection times the 0.1 root.
         camera.updateMatrixWorld?.()

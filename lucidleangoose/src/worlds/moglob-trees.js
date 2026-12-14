@@ -22,6 +22,7 @@ import {
   Vector3,
 } from 'three'
 import { FORMS, LEVELS, bakeForm, formGeometry } from './nature-forms.js'
+import { mergeMeshes } from '../engine/mesh-batch.js'
 
 /**
  * Styles: lod (default: three baked levels as instances, and past 600 m the
@@ -216,6 +217,8 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
   const thin = options.style !== 'fine'
   const PROXY = LEVELS.length - 1
   const chunkMeshes = new Map()
+  let farMesh = null,
+    lastFarStamp = ''
   const tmpN = new Vector3()
 
   function capacityMesh(f, l, n) {
@@ -372,9 +375,9 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
           rec.mesh.geometry.dispose()
           rec.mesh.geometry = next.geometry
         } else {
+          // Kept off the scene: the shown chunks are drawn as one merged mesh (farMesh).
           rec = { mesh: new Mesh(next.geometry, material) }
           rec.mesh.name = 'Trees · far chunk ' + key
-          root.add(rec.mesh)
           chunkMeshes.set(key, rec)
         }
         rec.vertices = next.vertices
@@ -394,6 +397,22 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
         root.remove(rec.mesh)
         rec.mesh.geometry.dispose()
         chunkMeshes.delete(key)
+      }
+    }
+    // All shown far chunks in one draw, rebuilt when the set or a chunk changes.
+    const farStamp = [...shown].sort().map((k) => k + '@' + chunkMeshes.get(k).mesh.geometry.uuid).join(';')
+    if (farStamp !== lastFarStamp) {
+      lastFarStamp = farStamp
+      if (farMesh) {
+        root.remove(farMesh)
+        farMesh.geometry.dispose()
+        farMesh = null
+      }
+      if (shown.size) {
+        const identity = new Matrix4()
+        farMesh = new Mesh(mergeMeshes([...shown].map((k) => ({ mesh: chunkMeshes.get(k).mesh, matrix: identity }))), material)
+        farMesh.name = 'Trees · far chunks (merged)'
+        root.add(farMesh)
       }
     }
     let draws = 0
@@ -437,7 +456,7 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
       mergedTrees,
       dropped: pick.dropped,
       demoted: pick.demoted,
-      draws: draws + merged,
+      draws: draws + (merged ? 1 : 0),
       cap: Math.round(limit),
       updateMs: performance.now() - started,
       updates: state.updates + 1,
@@ -480,6 +499,7 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
     dispose() {
       for (const rec of chunkMeshes.values()) rec.mesh.geometry.dispose()
       chunkMeshes.clear()
+      farMesh?.geometry.dispose()
       for (const row of meshes) for (const mesh of row) mesh?.dispose()
       for (const row of geometries) for (const g of row) g.dispose()
       material.dispose()
