@@ -9,16 +9,28 @@ import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
 import { CRS, DEFAULT_CRS, crsId, wgs84ToBng } from './crs.js'
+import {
+  LIGHTING,
+  NO_INSTANT,
+  TIME_SYSTEMS,
+  TimeRefusal,
+  isoUtc,
+  lookFromSun,
+  readTime,
+  solarPosition,
+} from './time-systems.js'
 
-export const WORLD_API_VERSION = '0.1.0'
+export const WORLD_API_VERSION = '0.2.0'
 
 // Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
 // on the National Grid, y up, z south, metres from One Canada Square; see
 // geo-frame.js) at 0.1 world unit a metre. Tools report positions in a named
 // CRS (crs.js): WGS 84 by default, British National Grid or the scene frame on request. radius_m bounds go_to targets.
+// time_zone: the zone of a wall-clock time without an offset; looks: what
+// set_time can show (time-systems.js lookFromSun).
 export const GEO_WORLDS = Object.freeze({
-  london: { scale: 0.1, radius_m: 10000 },
-  moglob: { scale: 0.1, radius_m: 40000 },
+  london: { scale: 0.1, radius_m: 10000, time_zone: 'Europe/London', looks: ['day', 'night'] },
+  moglob: { scale: 0.1, radius_m: 40000, time_zone: 'Europe/London', looks: ['day', 'night'] },
 })
 // Routes that open another world (src/main.js navigate()).
 const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
@@ -34,7 +46,7 @@ const MOODS = {
 const EMOTIONS = ['neutral', 'happy', 'curious', 'sad', 'angry', 'surprised', 'thinking', 'sleepy']
 const GESTURES = ['nod', 'shake', 'tilt', 'blink', 'ears', 'bounce', 'lookaway', 'wink']
 const ACTIONS = ['stop', 'wander']
-const TIMES = ['day', 'dusk', 'night', 'snow']
+const TIMES = LIGHTING
 
 const P = (type, description, extra = {}) => ({ type, description, ...extra })
 const obj = (properties, required = []) => ({
@@ -262,11 +274,24 @@ export function worldTools(host) {
     if (w.crumble?.camera === tracker) return tracker.companion ? 'bramble' : 'crumble'
     return w.sparring ? 'rivals' : 'wildlife'
   }
+  // The look the world shows now (day or night), or null.
   function timeOfDay() {
     const w = world()
     if (!w) return null
     if (w.setNight) return w.preset?.night ? 'night' : 'day'
     return null
+  }
+  // The world clock as get_view and set_time report it: the time system, the
+  // value as given, the instant (UTC) or null with the reason, the sun and the look.
+  function timeReport() {
+    const w = world()
+    const look = timeOfDay()
+    if (!w || !look) return null
+    const c = w.clock
+    if (!c) return { time_system: 'lighting', value: look, instant: null, reason: NO_INSTANT, look }
+    const out = { ...c, look }
+    if (c.look !== look) out.note = 'The look was changed by hand after set_time (the Night button).'
+    return out
   }
   // Output CRS for the call in progress (set by withCrs).
   let outCrs = DEFAULT_CRS
@@ -346,7 +371,7 @@ export function worldTools(host) {
         range: round(range, 2),
       },
       follows: following(),
-      time: timeOfDay(),
+      time: timeReport(),
       motion: motion.status,
     }
     view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
@@ -359,7 +384,8 @@ export function worldTools(host) {
     const w = world()
     if (!w) return []
     const v = new Vector3()
-    return (w.pins ?? []).map((pin) => {
+    // Place layer pins are reported as place items (placeItems), with their status.
+    return (w.pins ?? []).filter((pin) => !String(pin.layer ?? '').startsWith('place:')).map((pin) => {
       v.fromArray(pin.position)
       if (pin.object?.isObject3D) {
         pin.object.updateMatrixWorld?.()
@@ -440,7 +466,10 @@ export function worldTools(host) {
     const parts = []
     let where = 'In ' + placeName
     if (view.viewpoint) where += ', ' + view.viewpoint + ' view'
-    if (view.time) where += ', by ' + view.time
+    if (view.time?.instant) {
+      where += ', at ' + view.time.instant + ' (sun ' + Math.round(view.time.sun_elevation_deg) + '° '
+      where += (view.time.sun_elevation_deg < 0 ? 'below the horizon' : 'up') + ', by ' + view.time.look + ')'
+    } else if (view.time) where += ', by ' + view.time.look
     if (g) {
       const wgs = docklandsFrame().toGeodetic(pose().eye)
       where +=
@@ -474,6 +503,28 @@ export function worldTools(host) {
             .join('; ') +
           '.',
       )
+    // Place layer items (place-layers.js): named with their status.
+    const placeAll = placeItems()
+    const places = placeAll.filter((p) => p.shown_now && p.visible)
+    if (places.length)
+      parts.push(
+        'Place layers: ' +
+          places
+            .slice(0, maxItems)
+            .map(
+              (p) =>
+                (p.status_label ? p.status_label + ': ' : '') +
+                p.name +
+                ' ' +
+                p.direction +
+                ', ' +
+                Math.round(p.distance) +
+                unit +
+                (p.note ? ' (' + p.note + ')' : ''),
+            )
+            .join('; ') +
+          '.',
+      )
     const layers = [...(w.layers?.keys() ?? [])].map((id) => ({
       id,
       on: [...w.layers.get(id)].some((o) => o.visible !== false),
@@ -492,6 +543,7 @@ export function worldTools(host) {
       follows: view.follows,
       in_view: named,
       characters: chars,
+      place_items: placeAll,
       layers,
       ...(cells
         ? {
@@ -507,6 +559,29 @@ export function worldTools(host) {
         'Buildings and roads have no names here yet (Moglob features are not loaded into this world); ' +
         'visibility is a view-frustum test with no occlusion.',
     }
+  }
+
+  // Items of the place layers that are on, located like pins; shown_now is
+  // their time gate against the world clock.
+  function placeItems() {
+    const P = world()?.placeLayers
+    if (!P) return []
+    const rows = P.items()
+      .filter((r) => r.at)
+      .map(({ item: it, at, shown }) => ({
+        name: it.name ?? it.id,
+        kind: 'place',
+        layer: it.layer,
+        status: it.status,
+        status_label: it.status_label,
+        note: it.note,
+        shown_now: shown,
+        gate: it.gate?.why ?? null,
+        credit: it.credit,
+        licence: it.licence ?? 'not stated',
+        at,
+      }))
+    return inView(rows).map(locate)
   }
 
   function listWorlds() {
@@ -744,21 +819,123 @@ export function worldTools(host) {
     }
   }
 
-  function setTime({ time }) {
+  // set_time: a value in a named time system (time-systems.js). In london and
+  // moglob an instant gives the sun at the view's place and the look from the
+  // sun's elevation; a lighting name stays a look (instant null).
+  function viewPlace() {
+    const { target } = pose()
+    const g = docklandsFrame().toGeodetic(target)
+    return { lon: round(g.lon, 5), lat: round(g.lat, 5) }
+  }
+  function setTime(args) {
     const w = world()
     if (!w) refuse('No world is open.')
+    const sys = args.time_system
+    const lower = String(args.time).trim().toLowerCase()
     if (titan()) {
-      if (!TIMES.includes(time)) refuse('Drift City takes day, dusk, night or snow.')
-      return titan().call('set_time', { time })
+      if (sys && sys !== 'lighting') {
+        if (sys === 'iso8601' || !TIME_SYSTEMS[sys]?.missing)
+          refuse(
+            'Drift City is on Titan: an Earth time system gives no sun here. Its own systems, titan-utc and titan-settler, are ' +
+              'not implemented yet (' + TIME_SYSTEMS['titan-utc'].missing + '). Give a lighting name: day, dusk, night or snow.',
+          )
+        refuse('time_system ' + sys + ' is known, but ' + TIME_SYSTEMS[sys].missing + '.')
+      }
+      if (!TIMES.includes(lower)) refuse('Drift City takes a lighting name: day, dusk, night or snow.')
+      return titan().call('set_time', { time: lower })
     }
-    if (!w.setNight)
-      refuse('This world has no time of day. Docklands (london) and Moglob have day and night.')
-    if (time !== 'day' && time !== 'night')
-      refuse('This world takes day or night (not ' + JSON.stringify(time) + ').')
-    w.setNight(time === 'night')
+    const g = geo()
+    if (!w.setNight) {
+      if (sys && TIME_SYSTEMS[sys] && !TIME_SYSTEMS[sys].implemented)
+        refuse('time_system ' + sys + ' is known, but ' + TIME_SYSTEMS[sys].missing + '.')
+      refuse(
+        'This world has no clock and no time of day (it is not a place on Earth with a sun, and has no looks). ' +
+          'Docklands (london) and Moglob take ISO 8601 times and the looks day and night.',
+      )
+    }
+    let t
+    try {
+      t = readTime(args, { earth: !!g, time_zone: g?.time_zone, looks: g?.looks })
+    } catch (e) {
+      if (e instanceof TimeRefusal) refuse(e.message)
+      throw e
+    }
+    const looks = g?.looks ?? ['day', 'night']
+    let clock
+    if (t.time_system === 'lighting') {
+      if (!looks.includes(t.value))
+        refuse('This world shows ' + looks.join(' or ') + ' (not ' + JSON.stringify(t.value) + ').')
+      clock = { time_system: 'lighting', value: t.value, instant: null, reason: NO_INSTANT, look: t.value }
+    } else {
+      const place = viewPlace()
+      const sun = solarPosition(t.instant, place.lon, place.lat)
+      const { look, why } = lookFromSun(sun.elevation_deg, looks)
+      clock = {
+        time_system: 'iso8601',
+        value: t.value,
+        instant: isoUtc(t.instant),
+        wall_clock: t.wall_clock,
+        time_zone: t.time_zone,
+        ...(t.read_as ? { read_as: t.read_as } : {}),
+        place: { crs: 'EPSG:4326', ...place, of: 'the looked-at point of the view' },
+        sun_elevation_deg: round(sun.elevation_deg, 2),
+        sun_azimuth_deg: round(sun.azimuth_deg, 2),
+        sun_note: 'geometric elevation (no refraction), NOAA/Meeus solar position, about 0.01 degree',
+        look,
+        look_reason: why,
+      }
+      clock.instant_ms = t.instant
+    }
+    w.setNight(clock.look === 'night')
+    const { instant_ms, ...stored } = clock
+    w.clock = stored
+    w.placeLayers?.setClock({ time_system: clock.time_system, instant: instant_ms ?? null })
     player().stillFrame = null
     host.onChange?.()
-    return { time: timeOfDay() }
+    const out = { ...timeReport() }
+    if (w.placeLayers)
+      out.place_layers = w.placeLayers.list().map((l) => ({ id: l.id, on: l.on, items: l.items, shown_now: l.shown_now }))
+    return out
+  }
+
+  // list_layers / set_layer: the world's layers (the scene layer panel's ids)
+  // and its place layers with status and credits.
+  function listLayers() {
+    const w = world()
+    if (!w) refuse('No world is open.')
+    const P = w.placeLayers
+    const placeIds = new Set((P?.list() ?? []).map((l) => 'place:' + l.id))
+    const scene = [...(w.layers?.keys() ?? [])]
+      .filter((id) => !placeIds.has(id))
+      .map((id) => ({ id, kind: 'scene', on: [...w.layers.get(id)].some((o) => o.visible !== false) }))
+    return {
+      layers: [...(P?.list() ?? []), ...scene],
+      note: 'set_layer turns one on or off. Place layers carry a status (anything not "existing" is labelled in the view) and a credit line shown on the page.',
+    }
+  }
+  function setLayer({ id, on }) {
+    const w = world()
+    if (!w) refuse('No world is open.')
+    const P = w.placeLayers
+    const pid = id.startsWith('place:') ? id.slice(6) : id
+    if (P?.has(pid)) {
+      P.set(pid, on)
+      player().stillFrame = null
+      host.onChange?.()
+      return { id: pid, kind: 'place', on, layer: P.list().find((l) => l.id === pid) }
+    }
+    if (!w.layers?.has(id))
+      refuse(
+        'Unknown layer ' +
+          JSON.stringify(id) +
+          '. Layers here: ' +
+          (listLayers().layers.map((l) => l.id).join(', ') || 'none') +
+          '.',
+      )
+    w.show(id, on)
+    player().stillFrame = null
+    host.onChange?.()
+    return { id, kind: 'scene', on }
   }
 
   function listCharacters() {
@@ -847,7 +1024,7 @@ export function worldTools(host) {
       name: 'get_view',
       readOnly: true,
       description:
-        'The current view: world, viewpoint, camera eye and target, true heading, pitch, field of view, range, the character the camera follows, the time of day and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
+        'The current view: world, viewpoint, camera eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look) and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
       inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), }),
       run: (args) => withCrs(args, () => getView(args)),
     },
@@ -855,7 +1032,7 @@ export function worldTools(host) {
       name: 'describe_view',
       readOnly: true,
       description:
-        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, layers and the time of day. Visibility is a view test with no occlusion.',
+        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, place layer items with their status (proposal, historical, fictional ...) and whether the clock shows them, layers and the time (time system, instant, sun, look). Visibility is a view test with no occlusion.',
       inputSchema: obj({
         maxItems: P('integer', 'Things named in the paragraph (default 8)', { minimum: 1, maximum: 50 }),
         crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
@@ -958,9 +1135,46 @@ export function worldTools(host) {
       name: 'set_time',
       readOnly: false,
       description:
-        'Set the time of day where the world has one: day or night in Docklands and Moglob; day, dusk, night or snow in Drift City. Refused elsewhere.',
-      inputSchema: obj({ time: P('string', 'day, dusk, night or snow', { enum: TIMES }) }, ['time']),
+        'Set the world clock with a value in a named time system. In Docklands and Moglob (time_system iso8601, the default there): an ISO 8601 time with Z or an offset, a wall-clock time of the place without an offset (Europe/London), or "now"; the result gives the instant (UTC), the sun elevation and azimuth at the looked-at point and the look it chose (night when the sun is more than 6 degrees below the horizon). A lighting name (day, night; dusk and snow in Drift City) is a look, not an instant (instant null). Place layers are shown or hidden by their time interval. geologic, titan-utc, titan-settler and narrative are known names but refused with the data or story clock they lack. Drift City takes lighting names only.',
+      inputSchema: obj(
+        {
+          time: P(
+            'string',
+            'An ISO 8601 time (2026-12-14T15:30Z, 2026-12-14T15:30+01:00), a wall-clock time of the place (2026-12-14T15:30), now, or a lighting name (day, dusk, night, snow)',
+            { minLength: 1, maxLength: 64 },
+          ),
+          time_system: P('string', 'The time system of time: iso8601 (default in Earth worlds), lighting (default for a lighting name), geologic, titan-utc, titan-settler or narrative', {
+            enum: Object.keys(TIME_SYSTEMS),
+          }),
+          time_zone: P('string', 'Read a time without an offset in this zone (IANA name such as Europe/London, UTC, or UTC+2); default: the zone of the place', {
+            minLength: 1,
+            maxLength: 64,
+          }),
+        },
+        ['time'],
+      ),
       run: setTime,
+    },
+    {
+      name: 'list_layers',
+      readOnly: true,
+      description:
+        'The layers of the open world with their ids and on/off state: place layers (proposals, historical or fictional places and others, as KML or a JSON-LD or Moglob model manifest) with their status, note, credit line, licence and how many items the clock shows now; then the scene layers.',
+      inputSchema: obj({}),
+      run: listLayers,
+    },
+    {
+      name: 'set_layer',
+      readOnly: false,
+      description: 'Turn one layer on or off (ids from list_layers).',
+      inputSchema: obj(
+        {
+          id: P('string', 'Layer id from list_layers', { minLength: 1, maxLength: 80 }),
+          on: P('boolean', 'true for on'),
+        },
+        ['id', 'on'],
+      ),
+      run: setLayer,
     },
     {
       name: 'list_characters',

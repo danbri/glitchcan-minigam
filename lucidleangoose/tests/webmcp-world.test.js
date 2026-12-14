@@ -121,6 +121,8 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'go_to',
     'stop_flight',
     'set_time',
+    'list_layers',
+    'set_layer',
     'list_characters',
     'steer_character',
   ])
@@ -146,6 +148,8 @@ test('every tool has a valid object schema, a description and a read-only flag',
     go_to: false,
     stop_flight: false,
     set_time: false,
+    list_layers: true,
+    set_layer: false,
     list_characters: true,
     steer_character: false,
   })
@@ -213,7 +217,13 @@ test('list_worlds, get_view and describe_view read the open world', async () => 
   assert.equal(bng.eye.northing, 180300 - 600)
   await assert.rejects(api.call('get_view', { crs: 'EPSG:9999' }), /Unknown crs/)
   assert.equal(view.viewpoint, 'Skyline')
-  assert.equal(view.time, 'day')
+  assert.deepEqual(view.time, {
+    time_system: 'lighting',
+    value: 'day',
+    instant: null,
+    reason: 'a look, not an instant',
+    look: 'day',
+  })
   assert.ok(Math.abs(view.target.lon - -0.0195) < 0.001 && Math.abs(view.target.lat - 51.5049) < 0.001)
   // Looking from +z (south) toward the origin: heading about north.
   assert.ok(
@@ -318,10 +328,51 @@ test('go_to opens another world through the route hash', async () => {
 test('set_time switches day and night where the world has them, and refuses elsewhere', async () => {
   const { host, player } = stubHost()
   const api = worldTools(host)
-  assert.deepEqual(await api.call('set_time', { time: 'night' }), { time: 'night' })
-  assert.equal((await api.call('get_view')).time, 'night')
+  const night = await api.call('set_time', { time: 'night' })
+  assert.equal(night.time_system, 'lighting')
+  assert.equal(night.instant, null)
+  assert.equal(night.reason, 'a look, not an instant')
+  assert.equal(night.look, 'night')
+  assert.equal((await api.call('get_view')).time.look, 'night')
   await assert.rejects(api.call('set_time', { time: 'dusk' }), /day or night/)
-  await assert.rejects(api.call('set_time', { time: '2026-10-11T21:30' }), /one of day, dusk/)
+  // An ISO 8601 instant: the sun at the looked-at point (One Canada Square here).
+  const noon = await api.call('set_time', { time: '2026-06-21T12:00Z' })
+  assert.equal(noon.time_system, 'iso8601')
+  assert.equal(noon.instant, '2026-06-21T12:00:00Z')
+  assert.ok(Math.abs(noon.sun_elevation_deg - 61.93) < 0.05, noon.sun_elevation_deg)
+  assert.ok(Math.abs(noon.sun_azimuth_deg - 179.07) < 0.05, noon.sun_azimuth_deg)
+  assert.equal(noon.look, 'day')
+  assert.equal(player.world.preset.night, false)
+  // A wall-clock time of the place (Europe/London, GMT in December): 17:00 is after dark.
+  const evening = await api.call('set_time', { time: '2026-12-14T17:00' })
+  assert.equal(evening.instant, '2026-12-14T17:00:00Z')
+  assert.equal(evening.time_zone, 'Europe/London')
+  assert.ok(evening.sun_elevation_deg < -6)
+  assert.equal(evening.look, 'night')
+  assert.equal(player.world.preset.night, true)
+  // British Summer Time: 13:00 on the wall clock is 12:00 UTC.
+  assert.equal((await api.call('set_time', { time: '2026-06-21T13:00' })).instant, '2026-06-21T12:00:00Z')
+  assert.equal((await api.call('set_time', { time: '2026-06-21T13:00', time_zone: 'UTC' })).instant, '2026-06-21T13:00:00Z')
+  // Twilight in a world with day and night only: day, with the reason.
+  const twilight = await api.call('set_time', { time: '2026-12-14T15:58Z' })
+  assert.ok(twilight.sun_elevation_deg < 0 && twilight.sun_elevation_deg > -6, twilight.sun_elevation_deg)
+  assert.equal(twilight.look, 'day')
+  assert.match(twilight.look_reason, /day and night only/)
+  const view = await api.call('get_view')
+  assert.equal(view.time.instant, '2026-12-14T15:58:00Z')
+  assert.equal(typeof view.time.sun_elevation_deg, 'number')
+  assert.match((await api.call('describe_view')).text, /at 2026-12-14T15:58:00Z \(sun -?\d+° below the horizon, by day\)/)
+  await assert.rejects(api.call('set_time', { time: 'night', time_system: 'iso8601' }), /a look, not an ISO 8601 time/)
+  await assert.rejects(api.call('set_time', { time: 'teatime' }), /Not an ISO 8601 time/)
+  await assert.rejects(api.call('set_time', { time: '2026-02-30T10:00Z' }), /Not a valid date/)
+  await assert.rejects(api.call('set_time', { time: 'now', time_zone: 'Mars/Olympus' }), /Unknown time_zone/)
+  await assert.rejects(api.call('set_time', { time: 'Pangaea', time_system: 'geologic' }), /geologic is known, but no world here has data for deep time/)
+  await assert.rejects(api.call('set_time', { time: 'the night of the flood', time_system: 'narrative' }), /narrative is known, but no world here has named story moments/)
+  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z', time_system: 'titan-utc' }), /titan-utc is known, but .*Titan's rotation/)
+  await assert.rejects(api.call('set_time', { time: 'year 12', time_system: 'titan-settler' }), /titan-settler is known, but .*story clock/)
+  await assert.rejects(api.call('set_time', { time: 'now', time_system: 'stardate' }), /must be one of/)
+  const now = await api.call('set_time', { time: 'now' })
+  assert.ok(Math.abs(Date.parse(now.instant) - Date.now()) < 5000)
   delete player.world.setNight
   await assert.rejects(api.call('set_time', { time: 'day' }), /no time of day/)
 })
@@ -402,6 +453,15 @@ test('Drift City delegates the shared names to its own tools', async () => {
   assert.equal((await api.call('get_view')).titan.app, 'drift')
   assert.equal((await api.call('describe_view')).app, 'drift')
   await api.call('set_time', { time: 'dusk' })
+  await assert.rejects(api.call('set_time', { time: '2026-12-14T15:30Z' }), /Drift City takes a lighting name/)
+  await assert.rejects(
+    api.call('set_time', { time: '2026-12-14T15:30Z', time_system: 'iso8601' }),
+    /Drift City is on Titan/,
+  )
+  await assert.rejects(
+    api.call('set_time', { time: 'year 12', time_system: 'titan-settler' }),
+    /titan-settler is known, but/,
+  )
   await api.call('go_to', { place: 'harbour' })
   assert.deepEqual(
     calls.map((c) => c[0]),
@@ -426,7 +486,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 9)
+  assert.equal(registry.size, 11)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)

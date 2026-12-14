@@ -16,6 +16,22 @@ import { moglob } from './moglob.js'
 import { arctic } from './arctic.js'
 import { dragon } from './dragon.js'
 import { rig } from './rig.js'
+import { attachPlaceLayers, placeOptions } from '../engine/place-layers-scene.js'
+
+// Place layers of the geo-referenced worlds (preset.placeLayers): same-origin
+// files only. The riverside-south proposal is Moglob's hosted model layer,
+// read from londat on the same host (danbri.github.io/londat/...); no licence
+// is recorded for it in londat, so it is not copied here.
+// docs/time-and-place-layers-20261214.md
+const PROPOSALS = Object.freeze({
+  id: 'riverside-south',
+  kind: 'moglob-models-v1',
+  url: '/londat/docklands/model-layers/proposals.json',
+  label: 'Proposed buildings (hosted models)',
+  status: 'proposal',
+  note: 'Indicative geometry, not measured or approved',
+  credit: 'Model: Moglob procedural proposal export (danbri/londat), estimated from published images',
+})
 
 const worlds = [
   {
@@ -52,6 +68,7 @@ const worlds = [
     name: 'Moglob',
     place: 'London',
     build: moglob,
+    placeLayers: [PROPOSALS],
     sun: [0.77, 0.43, -0.67],
     fog: ['#c4cfdb', 260, 3200],
     wave: 0.34,
@@ -180,6 +197,14 @@ export function setup(
         : preset.id === 'arctic'
           ? arctic(world, preset.sun, chapter)
           : await preset.build(world, preset.sun, preset.id === 'drift' ? viewpoint : undefined)
+    if (preset.placeLayers) {
+      const { defaults, extra } = placeOptions()
+      const specs = [
+        ...(defaults ? preset.placeLayers : []),
+        ...extra.map((url, i) => ({ id: 'places-' + (i + 1), url })),
+      ]
+      if (specs.length) await attachPlaceLayers(world, specs)
+    }
     if (viewpoint && view?.viewpoints) {
       const location = view.viewpoints.find(
         (v) =>
