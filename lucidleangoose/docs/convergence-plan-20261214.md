@@ -154,6 +154,17 @@ that the tests check.
   bake decisions with certificates (a baked form differs from the field by at most a stated error, so the field need
   not be evaluated). Section 3, "Lean", lists the first candidates.
 
+## 3b. Owner direction: performance, beauty, ease of use (2026-12-14)
+
+The owner sent five target pictures (a fox on grass by the towers, Crumble on a plaza, a dragon on a tree-lined street, the proposed Riverside South tower at sunset over the river with a riverboat and a park, a dragon breathing fire on a roof above Canary Wharf) and wrote, verbatim:
+
+> You'd stamp PROPOSED on this? Leave that til later app design and get focussed on perf and beauty and ux please!
+
+Consequences:
+- No status stamps (PROPOSED, indicative, and so on) in the view. Status stays as data: layer data, the Sources panel and tool output. Status UI waits for later app design.
+- Work order: performance (Quest frame budget), then how the scene looks (light, sky, water, trees, materials, characters), then ease of use. Credits go behind one small "i".
+- Target look: [owner-target-look-20261214.jpg](img/owner-target-look-20261214.jpg). Use it as a reference for light, materials, vegetation, water and character quality, not as something to copy pixel by pixel.
+
 ## 4. Ranked steps
 
 | # | Step | Size | Depends on |
