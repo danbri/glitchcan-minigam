@@ -3,7 +3,7 @@ Daylight skyline (#london) and Squibb’s patrol (#patrol)
 
 Map data © OpenStreetMap contributors
 https://www.openstreetmap.org/copyright
-The adapted databases ./map.json and ./context.json are available under
+The adapted databases ./map.json, ./context.json and ./gap.json are available under
 the Open Database Licence 1.0.
 https://opendatacommons.org/licenses/odbl/1-0/
 
@@ -14,6 +14,8 @@ https://github.com/danbri/londat/blob/main/cwplans/DATA-REGISTER.md
 The bundled extract.py selects and simplifies buildings, roads and parks,
 derives land from water polygons and separates 6,013 outer buildings into
 context.json. The patrol follows selected road lines and open plaza space.
+With --gap-only it writes ./gap.json (ODbL 1.0): the model buildings that
+map.json and context.json leave out, drawn in #moglob only.
 
 Aerial photography 2007-08 © Environment Agency, Open Government Licence v3.0
 The ground texture ./rgb2008.jpg is a 3 m per pixel mosaic by londat of
