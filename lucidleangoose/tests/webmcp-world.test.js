@@ -100,6 +100,10 @@ function stubHost(id = 'london', w = stubWorld()) {
     frame: (cb) => frames.push(cb),
     sleep: async () => {},
     reducedMotion: () => false,
+    // no knowledge graph files in these tests (tests/knowledge-graph.test.js has them)
+    fetchJSON: async (url) => {
+      throw new Error('no graph file in this test: ' + url)
+    },
   }
   const run = (ms) => {
     t += ms
@@ -118,6 +122,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'get_view',
     'describe_view',
     'find_places',
+    'features_at',
     'go_to',
     'stop_flight',
     'set_time',
@@ -145,6 +150,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     get_view: true,
     describe_view: true,
     find_places: true,
+    features_at: true,
     go_to: false,
     stop_flight: false,
     set_time: false,
@@ -486,7 +492,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 11)
+  assert.equal(registry.size, 12)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)

@@ -217,6 +217,7 @@ export function cellStreamer({
       const holder = new Group()
       holder.matrixAutoUpdate = false
       holder.matrix.fromArray(node.M)
+      holder.userData.cell = node.set.key // knowledge graph: _FEATURE_ID_0 rows of this cell's features.json
       holder.add(object)
       holder.visible = false
       root.add(holder)

@@ -19,8 +19,9 @@ import {
   readTime,
   solarPosition,
 } from './time-systems.js'
+import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
 
-export const WORLD_API_VERSION = '0.2.0'
+export const WORLD_API_VERSION = '0.3.0'
 
 // Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
 // on the National Grid, y up, z south, metres from One Canada Square; see
@@ -229,6 +230,8 @@ function failure(message) {
  *   onChange()  refresh page controls after a change
  *   frame(cb)   schedule an animation frame (default requestAnimationFrame)
  *   reducedMotion() true when the person prefers reduced motion
+ *   kgBase      base URL of the knowledge graph files (default: the app's base URL)
+ *   fetchJSON(url) optional loader of the graph files (tests)
  */
 export function worldTools(host) {
   const now = host.now ?? (() => performance.now())
@@ -250,6 +253,24 @@ export function worldTools(host) {
   }
   const geo = () => GEO_WORLDS[worldInfo().id] ?? null
   const titan = () => world()?.expedition?.api ?? null
+  // The knowledge graph of a geo-referenced world (kg-world.js), made on first
+  // use and kept with the world object; its files load on the first call that needs them.
+  const graphs = new WeakMap()
+  function graphOf() {
+    const w = world()
+    if (!w || !geo()) return null
+    let G = graphs.get(w)
+    if (!G) {
+      G = worldGraph(w, {
+        worldId: worldInfo().id,
+        toLocal: (lon, lat) => docklandsFrame().toLocal(lon, lat, DOCKLANDS.origin.h),
+        base: host.kgBase ?? import.meta.env?.BASE_URL ?? '/',
+        fetchJSON: host.fetchJSON,
+      })
+      graphs.set(w, G)
+    }
+    return G
+  }
 
   // Camera eye and target in the scene frame: metres for a
   // geo-referenced world, world units otherwise.
@@ -450,10 +471,12 @@ export function worldTools(host) {
     return out
   }
 
-  function describeView({ maxItems = 8 } = {}) {
+  async function describeView({ maxItems = 8 } = {}) {
     const w = world()
     if (!w) refuse('No world is open yet. Call list_worlds, then go_to with a world id.')
     if (titan()) return titan().call('describe_view')
+    const kg = geo() ? await graphView(maxItems) : null
+    if (world() !== w) refuse('The world changed while the view was read; call describe_view again.')
     const view = getView()
     const g = geo()
     const unit = g ? ' m' : ' units'
@@ -493,7 +516,9 @@ export function worldTools(host) {
             .join('; ') +
           '.',
       )
-    else parts.push('No named landmark or character is in view.')
+    else if (!kg?.buildings?.length && !kg?.roads?.length)
+      parts.push('No named landmark or character is in view.')
+    if (kg?.text) parts.push(kg.text)
     const hidden = chars.filter((c) => !c.visible)
     if (hidden.length)
       parts.push(
@@ -555,11 +580,205 @@ export function worldTools(host) {
             },
           }
         : {}),
-      not_reported:
-        'Buildings and roads have no names here yet (Moglob features are not loaded into this world); ' +
-        'visibility is a view-frustum test with no occlusion.',
+      ...(kg ? { knowledge: kg.data } : {}),
+      not_reported: kg
+        ? kg.not_reported
+        : 'Landmark pins and characters: a view-frustum test with no occlusion. This world has no knowledge graph.',
     }
   }
+
+  // ---------- the knowledge graph in describe_view, find_places, features_at
+  const unitsAt = (xyz, s = 0.1) => xyz.map((v) => v * s)
+  // Where a feature's test points are (metres): the roof and the middle of a
+  // building, 10 m above the ground for a place, the surface for water, road samples.
+  function anchors(G, f, eye, maxD) {
+    const base = f.drawn?.[0]?.startsWith('london') ? QUAY_M : G.groundAt(f.x, f.z)
+    if (f.type === 'Building') {
+      const h = f.height_m ?? 10
+      return [
+        [f.x, base + h - 1, f.z],
+        [f.x, base + h * 0.5, f.z],
+      ]
+    }
+    if (f.type === 'Water') return [[f.x, (f.water_level_m ?? G.groundAt(f.x, f.z)) + 1, f.z]]
+    if (f.type === 'Road') {
+      const near = (f.samples ?? [])
+        .map(([x, z]) => [x, z, Math.hypot(x - eye[0], z - eye[2])])
+        .filter((s) => s[2] <= maxD)
+        .sort((a, b) => a[2] - b[2])
+      const out = []
+      for (const [x, z] of near) {
+        if (out.length >= 8) break
+        if (out.some((o) => Math.hypot(o[0] - x, o[2] - z) < 60)) continue
+        out.push([x, G.groundAt(x, z) + 1, z])
+      }
+      return out
+    }
+    return [[f.x, G.groundAt(f.x, f.z) + 10, f.z]]
+  }
+  function frustumTest() {
+    const p = player()
+    p.camera.updateMatrixWorld()
+    const frustum = new Frustum().setFromProjectionMatrix(
+      new Matrix4().multiplyMatrices(p.camera.projectionMatrix, p.camera.matrixWorldInverse),
+    )
+    const v = new Vector3()
+    const s = geo()?.scale ?? 1
+    return (m) => frustum.containsPoint(v.set(m[0] * s, m[1] * s, m[2] * s))
+  }
+  // A graph feature as the tools report it; `at` in world units for locate().
+  function featureOut(f, at) {
+    return {
+      name: f.name ?? null,
+      type: f.type,
+      kind: f.kind ?? null,
+      ...(f.osm ? { osm: f.osm, osm_url: f.id } : {}),
+      ...(f.wikidata ? { wikidata: f.wikidata } : {}),
+      ...(f.height_m != null ? { height_m: f.height_m } : {}),
+      ...(f.levels != null ? { levels: f.levels } : {}),
+      ...(f.floors != null ? { floors: f.floors } : {}),
+      ...(f.height_source ? { height_source: f.height_source } : {}),
+      ...(f.description ? { description: f.description } : {}),
+      id: f.id,
+      drawn: f.drawn?.length ? f.drawn : undefined,
+      at: at.map((v) => v * (geo()?.scale ?? 1)),
+    }
+  }
+  async function graphView(maxItems) {
+    const G = graphOf()
+    const index = G && (await G.ready())
+    if (!index)
+      return {
+        data: { loaded: false, errors: G?.errors ?? [] },
+        not_reported: 'The knowledge graph did not load (see knowledge.errors), so buildings and roads have no names.',
+      }
+    const t0 = now()
+    const { eye } = pose()
+    const ground = G.groundAt(eye[0], eye[2])
+    const maxD = Math.max(1500, Math.min(12000, (eye[1] - ground) * 25))
+    const half = Math.min(maxD, 6000)
+    const grid = G.grid(eye, half)
+    const see = frustumTest()
+    const cands = []
+    for (const f of index.near(eye[0], eye[2], maxD, (f) => !!f.name)) {
+      const pts = anchors(G, f, eye, maxD).filter(see)
+      if (!pts.length) continue
+      const d = Math.min(...pts.map((a) => Math.hypot(a[0] - eye[0], a[1] - eye[1], a[2] - eye[2])))
+      // what a person would name first: tall buildings, places with a Wikidata id, near roads
+      const size =
+        f.type === 'Building' ? (f.height_m ?? 10) + 10 : f.type === 'Road' ? 30 : f.wikidata ? 80 : 40
+      cands.push({ f, pts, d, rank: size / Math.max(d, 50) })
+    }
+    // The most prominent first, at most MARCHES occlusion tests in one call.
+    cands.sort((a, b) => b.rank - a.rank)
+    let marches = 0
+    const MARCHES = 1500
+    const seen = [],
+      hidden = [],
+      untested = []
+    for (const c of cands) {
+      if (marches >= MARCHES) {
+        untested.push(c)
+        continue
+      }
+      let clear = null
+      for (const a of c.pts) {
+        marches++
+        if (!grid.blocked(a, eye)) {
+          clear = a
+          break
+        }
+        if (marches >= MARCHES) break
+      }
+      if (clear) seen.push({ ...c, at: clear })
+      else hidden.push(c)
+    }
+    const out = (c) => locate(featureOut(c.f, c.at ?? c.pts[0]))
+    // tallest first; parts of one building (one name) once, the tallest part
+    const named = new Set()
+    const buildings = seen
+      .filter((c) => c.f.type === 'Building')
+      .sort((a, b) => (b.f.height_m ?? 0) - (a.f.height_m ?? 0))
+      .filter((c) => !named.has(c.f.name.toLowerCase()) && named.add(c.f.name.toLowerCase()))
+      .slice(0, maxItems)
+      .map(out)
+    const places = seen
+      .filter((c) => c.f.type === 'Place' || c.f.type === 'Water')
+      .sort((a, b) => a.d - b.d)
+      .filter((c) => !named.has(c.f.name.toLowerCase()) && named.add(c.f.name.toLowerCase()))
+      .slice(0, maxItems)
+      .map(out)
+    const roads = seen
+      .filter((c) => c.f.type === 'Road')
+      .sort((a, b) => a.d - b.d)
+      .filter((c) => !named.has(c.f.name.toLowerCase()) && named.add(c.f.name.toLowerCase()))
+      .slice(0, maxItems)
+      .map(out)
+    const unit = ' m'
+    const list = (xs, tall) =>
+      xs
+        .map(
+          (t) =>
+            t.name +
+            (tall && t.height_m ? ' (' + Math.round(t.height_m) + ' m tall)' : '') +
+            ' ' +
+            t.direction +
+            ', ' +
+            Math.round(t.distance) +
+            unit,
+        )
+        .join('; ')
+    const bits = []
+    if (buildings.length) bits.push('Buildings in view: ' + list(buildings, true) + '.')
+    if (places.length) bits.push('Places in view: ' + list(places) + '.')
+    if (roads.length) bits.push('Roads in view: ' + list(roads) + '.')
+    if (hidden.length)
+      bits.push(
+        hidden.length +
+          ' named ' +
+          (hidden.length === 1 ? 'thing is' : 'things are') +
+          ' in the view but hidden behind buildings or the ground (for example ' +
+          hidden
+            .slice(0, 3)
+            .map((c) => c.f.name)
+            .join(', ') +
+          ').',
+      )
+    const credits = index.credits([...buildings, ...places, ...roads].map((x) => index.byId(x.id)).filter(Boolean))
+    return {
+      text: bits.join(' '),
+      buildings,
+      roads,
+      data: {
+        loaded: true,
+        buildings,
+        places,
+        roads,
+        hidden: hidden.slice(0, 20).map((c) => ({ name: c.f.name, type: c.f.type, distance: Math.round(c.d) })),
+        counts: {
+          candidates_in_view: cands.length,
+          visible: seen.length,
+          hidden: hidden.length,
+          not_tested: untested.length,
+          occlusion_tests: marches,
+        },
+        range_m: Math.round(maxD),
+        occlusion: {
+          method: 'CPU height grid of the drawn footprints and cell tiles, marched from each thing to the eye',
+          grid_half_m: half,
+          ...grid.stats,
+        },
+        credits: credits.map((c) => c.credit),
+        ms: Math.round(now() - t0),
+      },
+      not_reported:
+        'Named buildings, places, water and roads come from the knowledge graph (knowledge.credits). Occlusion is ' +
+        'tested on a ' + grid.stats.cell + ' m height grid of the drawn buildings within ' + half + ' m; beyond it, ' +
+        'and for trees, bridges, piers and the place layer models, only the view frustum is tested. Landmark pins and ' +
+        'characters: a view-frustum test with no occlusion.',
+    }
+  }
+
 
   // Items of the place layers that are on, located like pins; shown_now is
   // their time gate against the world clock.
@@ -600,11 +819,13 @@ export function worldTools(host) {
     }
   }
 
-  function findPlaces({ query, limit = 10 }) {
+  async function findPlaces({ query, limit = 10 }) {
     const q = query.trim().toLowerCase()
     if (q.length < 2) refuse('query needs two or more letters')
     const p = player()
     const out = []
+    const G = graphOf()
+    const index = G && (await G.ready())
     for (const w of host.worlds)
       if (w.id.includes(q) || w.name.toLowerCase().includes(q) || w.place.toLowerCase().includes(q))
         out.push({ name: w.name, kind: 'world', world: w.id })
@@ -614,7 +835,157 @@ export function worldTools(host) {
     if (world())
       for (const t of [...pins(), ...characters()])
         if (t.name.toLowerCase().includes(q) || (t.id ?? '').includes(q)) out.push(t.at ? locate(t) : t)
-    return { places: out.slice(0, limit) }
+    if (index) {
+      const have = new Set(out.map((o) => o.name.toLowerCase()))
+      for (const f of index.search(q, limit + have.size))
+        if (!have.has(f.name.toLowerCase()) && out.length < limit) out.push(locate(featureOut(f, graphPoint(G, f))))
+    }
+    return {
+      places: out.slice(0, limit),
+      ...(G
+        ? {
+            knowledge: index
+              ? { loaded: true, credits: index.credits(out.map((o) => index.byId(o.id)).filter(Boolean)).map((c) => c.credit) }
+              : { loaded: false, errors: G.errors },
+          }
+        : {}),
+    }
+  }
+  // A graph feature's position (metres): its roof, the ground, or the road's middle.
+  function graphPoint(G, f) {
+    const base = f.drawn?.[0]?.startsWith('london') ? QUAY_M : G.groundAt(f.x, f.z)
+    return [f.x, base + (f.type === 'Building' ? f.height_m ?? 0 : f.type === 'Place' ? 10 : 1), f.z]
+  }
+
+  // features_at: what is at a point (Moglob's tool, londat docklands/api.js), the
+  // point in a named CRS or the centre of the view.
+  async function featuresAt(args) {
+    const g = geo()
+    if (!world()) refuse('No world is open yet.')
+    if (!g) refuse('features_at needs a geo-referenced world (london or moglob); this world has no map data.')
+    if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
+    if ((args.easting == null) !== (args.northing == null)) refuse('Give both easting and northing, or neither.')
+    const given = [args.lon != null, args.easting != null, args.point != null].filter(Boolean).length
+    if (given > 1) refuse('Give one point: lon and lat, easting and northing, or point.')
+    const G = graphOf()
+    const index = await G.ready()
+    let x, z, how
+    let range = null
+    if (args.lon != null) {
+      ;[x, , z] = docklandsFrame().toLocal(args.lon, args.lat, DOCKLANDS.origin.h)
+      how = 'EPSG:4326'
+    } else if (args.easting != null) {
+      x = args.easting - GRID_ORIGIN.easting
+      z = -(args.northing - GRID_ORIGIN.northing)
+      how = 'EPSG:27700'
+    } else if (args.point != null) {
+      ;[x, , z] = args.point
+      how = 'local'
+    } else {
+      // the centre of the view: march the view ray over the height grid
+      const { eye, target } = pose()
+      const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
+      const L = Math.hypot(...d)
+      const grid = G.grid(eye, 6000)
+      const step = grid.stats.cell / 2
+      for (let s = step; s < 12000; s += step) {
+        const px = eye[0] + (d[0] / L) * s,
+          py = eye[1] + (d[1] / L) * s,
+          pz = eye[2] + (d[2] / L) * s
+        if (py < grid.at(px, pz) || py < G.groundAt(px, pz)) {
+          x = px
+          z = pz
+          range = s
+          break
+        }
+      }
+      if (x == null) return { text: 'Only sky at the centre of the view.', sky: true }
+      how = 'centre of the view'
+    }
+    const dist = Math.hypot(x, z)
+    if (dist > g.radius_m)
+      refuse('That point is ' + Math.round(dist / 1000) + ' km from Canary Wharf; this world reaches ' + g.radius_m / 1000 + ' km.')
+    const ground = G.groundAt(x, z)
+    const out = {
+      ...crsInfo(),
+      point: geoPoint([x, ground, z]),
+      point_from: how,
+      ...(range != null ? { range_m: Math.round(range) } : {}),
+      ground_m: round(ground),
+      building: null,
+      water: null,
+      park: null,
+      road: null,
+      nearest: [],
+    }
+    const drawn = G.drawnAt(x, z)
+    if (drawn) {
+      const f = drawn.key && index ? index.drawn(drawn.key) : null
+      if (f) {
+        const { at, ...rest } = featureOut(f, [x, drawn.top_m, z])
+        void at
+        out.building = { ...rest, top_m: round(drawn.top_m), drawn_as: drawn.key }
+      } else
+        out.building = {
+          name: null,
+          drawn_as: drawn.key,
+          top_m: round(drawn.top_m),
+          note: drawn.unnamed ?? (drawn.key ? 'no graph record for this drawn building' : 'unnamed'),
+        }
+    }
+    const surface = G.surfaceAt(x, z)
+    const nearestOf = (types, r) =>
+      index
+        ? index
+            .near(x, z, r, (f) => !!f.name && types.includes(f.type))
+            .map((f) => [f, index.distanceTo(f, x, z)])
+            .sort((a, b) => a[1] - b[1])
+        : []
+    if (surface?.water && !out.building) {
+      const w = nearestOf(['Water'], 1500)[0]
+      out.water = { name: w ? w[0].name : null, kind: w ? w[0].kind : 'water' }
+    }
+    if (surface?.park && !out.building) {
+      const pk = nearestOf(['Place'], 400).find(([f]) => f.kind === 'park')
+      out.park = { name: pk ? pk[0].name : null }
+    }
+    const rd = nearestOf(['Road'], 30)[0]
+    if (rd) out.road = { name: rd[0].name, kind: rd[0].kind, distance_m: Math.round(rd[1]) }
+    const here = drawn?.key ? index?.drawn(drawn.key) : null
+    const near = nearestOf(['Place', 'Building', 'Water'], 3000)
+      .filter(([f]) => f !== here)
+      .slice(0, 5)
+    out.nearest = near.map(([f, d]) => {
+        const dx = f.x - x,
+          dz = f.z - z
+        const b = docklandsFrame().heading(dx, dz)
+        return { name: f.name, type: f.type, kind: f.kind, distance_m: Math.round(d), bearing_deg: round(b), direction: compass(b), ...(f.wikidata ? { wikidata: f.wikidata } : {}) }
+      })
+    const bits = []
+    if (out.building)
+      bits.push(
+        (out.building.name ?? 'a building without a name in the graph') +
+          (out.building.kind && out.building.kind !== 'building' ? ' (' + out.building.kind + ')' : '') +
+          (out.building.height_m != null ? ', ' + Math.round(out.building.height_m) + ' m tall' : ''),
+      )
+    if (out.water) bits.push('water: ' + (out.water.name ?? 'unnamed'))
+    if (out.park) bits.push('a park or green space' + (out.park.name ? ': ' + out.park.name : ''))
+    if (out.road) bits.push('on or beside ' + out.road.name)
+    if (!bits.length) bits.push(drawn === null && !G.footprints()?.at(x, z) && dist > 3000 ? 'no drawn building here now (cell tiles stream by distance)' : 'open ground or street')
+    const pt = out.point
+    out.text =
+      'At ' +
+      (pt.lat != null ? pt.lat.toFixed(5) + ', ' + pt.lon.toFixed(5) : pt.easting != null ? 'E ' + pt.easting + ' N ' + pt.northing : pt.x + ', ' + pt.z) +
+      ': ' +
+      bits.join('; ') +
+      '. Nearest named place: ' +
+      (out.nearest[0] ? out.nearest[0].name + ', ' + out.nearest[0].distance_m + ' m ' + out.nearest[0].direction : 'none') +
+      '.'
+    const used = [here, rd?.[0], ...near.map(([f]) => f)].filter(Boolean)
+    out.knowledge = index
+      ? { loaded: true, credits: index.credits(used).map((c) => c.credit) }
+      : { loaded: false, errors: G.errors }
+    return out
   }
 
   // ---------- smooth camera motion (moglob-guide: gentle, stoppable)
@@ -750,14 +1121,24 @@ export function worldTools(host) {
       const hit =
         all.find((t) => t.name.toLowerCase() === q || t.id === q) ??
         all.find((t) => t.name.toLowerCase().includes(q))
-      if (!hit?.at)
+      let at = hit?.at?.slice()
+      label = hit?.name ?? null
+      if (!at && g) {
+        const G = graphOf()
+        const index = await G.ready()
+        const f = index?.search(q, 1)[0]
+        if (f) {
+          label = f.name
+          at = graphPoint(G, f).map((v) => v * g.scale)
+        }
+      }
+      if (!at)
         refuse(
           'Unknown place ' +
             JSON.stringify(args.place) +
             ' in this world. Call find_places or describe_view for names here.',
         )
-      label = hit.name
-      target = hit.at.slice()
+      target = at
     } else if (args.lon != null || hasGrid) {
       if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the scene frame (crs local).')
       const xyz = hasGrid
@@ -1032,7 +1413,7 @@ export function worldTools(host) {
       name: 'describe_view',
       readOnly: true,
       description:
-        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, place layer items with their status (proposal, historical, fictional ...) and whether the clock shows them, layers and the time (time system, instant, sun, look). Visibility is a view test with no occlusion.',
+        'Describe what is in view: a short paragraph (text), the named landmarks and characters inside the camera view with distance and direction, characters out of view, place layer items with their status (proposal, historical, fictional ...) and whether the clock shows them, layers and the time (time system, instant, sun, look). In Docklands and Moglob also the named buildings (tallest first, with height, OpenStreetMap and Wikidata ids), places, water and roads in view from the knowledge graph, with occlusion by the drawn buildings and the ground (knowledge.occlusion), the hidden ones counted, and the credits of the data. Pins and characters: a view test with no occlusion.',
       inputSchema: obj({
         maxItems: P('integer', 'Things named in the paragraph (default 8)', { minimum: 1, maximum: 50 }),
         crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
@@ -1043,7 +1424,7 @@ export function worldTools(host) {
       name: 'find_places',
       readOnly: true,
       description:
-        'Search worlds, the viewpoints of the open world, its landmarks and its characters by name; returns names, kinds and positions for go_to.',
+        'Search worlds, the viewpoints of the open world, its landmarks and its characters by name, and in Docklands and Moglob the knowledge graph (buildings, places, water, roads with OpenStreetMap and Wikidata ids); returns names, kinds and positions for go_to.',
       inputSchema: obj(
         {
           query: P('string', 'Two or more letters', { minLength: 2, maxLength: 80 }),
@@ -1053,6 +1434,27 @@ export function worldTools(host) {
         ['query'],
       ),
       run: (args) => withCrs(args, () => findPlaces(args)),
+    },
+    {
+      name: 'features_at',
+      readOnly: true,
+      description:
+        'What is at a point (Moglob\'s tool): the drawn building there (name, kind, OpenStreetMap id, Wikidata id, height, levels, the drawn footprint or cell tile row), water or park, the road beside it, the ground height and the nearest named places, with the credits of the data. The point: lon and lat (WGS 84), easting and northing (British National Grid), point [x, y, z] (scene frame, crs local), or nothing for the centre of the view. Docklands and Moglob only.',
+      inputSchema: obj({
+        lon: P('number', 'Longitude, WGS 84 degrees (give with lat)', { minimum: -180, maximum: 180 }),
+        lat: P('number', 'Latitude, WGS 84 degrees (give with lon)', { minimum: -90, maximum: 90 }),
+        easting: P('number', 'British National Grid easting, metres (EPSG:27700; give with northing)', { minimum: 0, maximum: 700000 }),
+        northing: P('number', 'British National Grid northing, metres (EPSG:27700; give with easting)', { minimum: 0, maximum: 1300000 }),
+        point: {
+          type: 'array',
+          minItems: 3,
+          maxItems: 3,
+          items: { type: 'number', minimum: -1e6, maximum: 1e6 },
+          description: 'A point [x, y, z] in the scene frame (crs local: metres east, up, south from One Canada Square)',
+        },
+        crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }),
+      }),
+      run: (args) => withCrs(args, () => featuresAt(args)),
     },
     {
       name: 'go_to',
@@ -1069,7 +1471,7 @@ export function worldTools(host) {
           'A viewpoint label from get_view (for example Aerial, Skyline, River, Street)',
           { minLength: 1, maxLength: 40 },
         ),
-        place: P('string', 'A landmark or character name (find_places)', {
+        place: P('string', 'A landmark, character, building, place or road name (find_places)', {
           minLength: 1,
           maxLength: 80,
         }),

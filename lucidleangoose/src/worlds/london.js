@@ -291,6 +291,8 @@ export async function london(
     new THREE.TextureLoader().loadAsync(window.meridianResource?.(photo) ?? photo),
     loadFile('context.json'),
   ])
+  // The footprints the world draws, for the knowledge graph (engine/kg-world.js).
+  world.londonMap = { data, context }
   aerial.flipY = false
   aerial.colorSpace = THREE.SRGBColorSpace
   aerial.userData.aerial = true
