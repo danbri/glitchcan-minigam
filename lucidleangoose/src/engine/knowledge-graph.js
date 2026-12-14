@@ -1,7 +1,8 @@
 // The knowledge graph of the Earth worlds (#london, #moglob): buildings,
 // places, water and roads with names, kinds, heights, OpenStreetMap and
 // Wikidata ids, each linked to the geometry the world draws ("drawn":
-// london-map:<row>, london-context:<row>, cell:<cell key>#<_FEATURE_ID_0>).
+// london-map:<row>, london-context:<row>, london-gap:<row> (#moglob only),
+// cell:<cell key>#<_FEATURE_ID_0>).
 // Files: public/kg/*.jsonld, JSON-LD with an inline "@vocab" and nothing else
 // (repo rule: no remote @context), made by scripts/build-kg.mjs. The page
 // reads them as plain JSON: with only "@vocab" the compact keys are the
@@ -18,7 +19,7 @@ export const KG_FORMAT = 'lucid-goose-kg-1'
 /** Graph files of each world, relative to the app's base URL. */
 export const KG_FILES = Object.freeze({
   london: ['kg/london.jsonld'],
-  moglob: ['kg/london.jsonld', 'kg/moglob-cells.jsonld'],
+  moglob: ['kg/london.jsonld', 'kg/london-gap.jsonld', 'kg/moglob-cells.jsonld'],
 })
 
 // The fields a feature keeps (an allowlist), and a second check on names of

@@ -18,6 +18,7 @@ import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
 import { parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
+import { gapMesh, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 
 const SCALE = 0.1
@@ -213,6 +214,45 @@ export async function moglob(world, sun) {
     })
   }
 
+  // The Docklands model buildings that neither the cells nor the London world
+  // draw (outside its 3.5 km extract, or dropped there as small): one merged
+  // mesh on groundAt, built when its data and height tiles are in.
+  // docs/moglob-gap-20261214.md
+  const gapPick = gapMode(undefined, options.maxVertices)
+  let gapGone = false
+  world.cleanup(() => (gapGone = true))
+  if (gapPick !== 'off')
+    world.moglob.gap = (async () => {
+      const gap = await fetch(base + 'london/gap.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('gap ' + r.status))))
+      if (terrain)
+        for (const [x, z] of gapSamplePoints(DOCKLANDS.box, LONDON_HOLE))
+          await terrain.ensure(...localToGeodetic(frame, [x, 0, z])).catch(() => {})
+      if (gapGone) return null
+      const pick = gapRows(gap, { major: gapPick === 'major' })
+      const layer = gapMesh(
+        pick.map((j) => gap.buildings[j]),
+        groundAt,
+      )
+      const group = new Group()
+      group.name = 'Moglob gap'
+      group.scale.setScalar(SCALE)
+      group.add(layer.mesh)
+      world.add('moglobGap', group)
+      // For the knowledge graph tools (kg-world.js): the drawn gap footprints and their ground.
+      if (world.londonMap)
+        world.londonMap.gap = pick.map((j, k) => {
+          const [h, floor, , ring] = gap.buildings[j]
+          return { key: 'london-gap:' + j, h, floor, ring, ground: layer.ground[k] }
+        })
+      const pool = governor.pool('gap', { kind: 'geometry' })
+      pool.report({ vertices: layer.vertices, bytes: layer.bytes })
+      world.cleanup(() => pool.dispose())
+      return { mode: gapPick, buildings: layer.buildings, vertices: layer.vertices, triangles: layer.triangles, bytes: layer.bytes }
+    })().catch((error) => {
+      console.warn('Moglob gap buildings unavailable', error)
+      return null
+    })
+
   // Evocative nature: illustrative SDF trees in OSM parks, woods and scrub,
   // on the terrain. ?trees=0 turns them off. docs/sdf-nature-20261214.md
   if (options.trees.on) {
@@ -282,6 +322,7 @@ export async function moglob(world, sun) {
     creditLine(
       'Moglob cells and roads: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL 1.0); ' +
         'heights GHS-BUILT-H © European Union, JRC (CC BY 4.0). Docklands model: © OpenStreetMap contributors (ODbL 1.0); ' +
+        'building heights Environment Agency LiDAR Composite DTM and First Return DSM, © Environment Agency (OGL v3.0); ' +
         'aerial 2007–08 © Environment Agency (OGL v3.0).' +
         (trees ? ' Trees: illustrative forms in OSM parks and woods, © OpenStreetMap contributors (ODbL 1.0).' : '') +
         (terrain ? ' ' + DEM_CREDIT : ''),

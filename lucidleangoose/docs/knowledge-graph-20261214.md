@@ -53,12 +53,13 @@ It is **not loaded** into Lucid Goose. `#expedition` has its own `titan_*` tools
 
 ## 3. What is loaded
 
-Two JSON-LD files, made by `scripts/build-kg.mjs` (inputs: a londat checkout and a Moglob checkout; options
+Three JSON-LD files (the third since the gap fix, [moglob-gap-20261214.md](moglob-gap-20261214.md)), made by `scripts/build-kg.mjs` (inputs: a londat checkout and a Moglob checkout; options
 `--londat`, `--moglob`, `--check-only`):
 
 | file | features | size (gzip) | loaded by |
 |---|---|---|---|
 | `public/kg/london.jsonld` | 11,167: 7,565 buildings (1,989 named), 486 places, 42 water, 3,074 roads | 3,088,828 B (438 KB) | #london and #moglob |
+| `public/kg/london-gap.jsonld` | 3,262 named buildings of `public/london/gap.json` (the model buildings neither the London world nor the cells drew) | 951,341 B | #moglob only |
 | `public/kg/moglob-cells.jsonld` | 7,289 named buildings within 40 km, from 4 cells | 2,098,319 B (338 KB) | #moglob only |
 
 - **Context:** `{"@vocab": "https://danbri.github.io/glitchcan-minigam/lucidleangoose/vocab/kg#"}` only. The
@@ -68,7 +69,8 @@ Two JSON-LD files, made by `scripts/build-kg.mjs` (inputs: a londat checkout and
   `https://danbri.github.io/glitchcan-minigam/lucidleangoose/kg/london#`. Buildings that share one OSM id are
   merged (the tallest part's height wins); building parts carry `part_of`.
 - **Link to the drawn geometry:** `drawn` lists `london-map:<row>` (a row of `public/london/map.json` buildings),
-  `london-context:<row>` (of `context.json`) or `cell:<cell key>#<row>` (a `_FEATURE_ID_0` row). Each London
+  `london-context:<row>` (of `context.json`), `london-gap:<row>` (of `gap.json`, #moglob only; linked by area.js row, no
+  geometry match) or `cell:<cell key>#<row>` (a `_FEATURE_ID_0` row). Each London
   footprint is linked to an area building by a point-in-polygon test with a height match within 15 %. All 7,589
   drawn London footprints are linked.
 - **Names:** OSM `name`, then the parent's name, then the area name, then a Wikidata place of kind building inside
@@ -84,8 +86,8 @@ Two JSON-LD files, made by `scripts/build-kg.mjs` (inputs: a londat checkout and
   existing behaviour of the cells), so the graph data was copied at build time to the same origin. No tool reads the
   visitor's location.
 - **Credits:** each tool result has `knowledge.credits` (OSM ODbL, Wikidata CC0, EA LiDAR OGL v3, Overture with OSM
-  and Microsoft ODbL). The page's credit line already names OSM, Overture, Microsoft, GHS and the EA aerial. It does
-  not name the EA LiDAR heights on #moglob; that is open.
+  and Microsoft ODbL). The page's credit line names OSM, Overture, Microsoft, GHS, the EA aerial and (since the gap
+  fix) the EA LiDAR building heights of the Docklands model on #moglob.
 
 ## 4. Fields dropped (data ethics)
 
@@ -195,9 +197,12 @@ Headless results (2026-12-14):
 
 ## 9. Findings
 
-- **The draw gap.** In #moglob, buildings between the 3.5 km London extract and the edge of the Docklands box
-  (x −5150..2350, z −2000..3600) are drawn by neither world: the cells leave the box out and the London world stops at
-  3.5 km. Example: 30 St Mary Axe. `features_at` there gives no building; its `nearest` list names the place 30 St Mary Axe (Wikidata) at 6 m.
+- **The draw gap (fixed, [moglob-gap-20261214.md](moglob-gap-20261214.md)).** In #moglob, buildings between the
+  3.5 km London extract and the edge of the Docklands box (x −5150..2350, z −2000..3600) were drawn by neither world:
+  the cells leave the box out and the London world stops at 3.5 km. Measured: 15,349 model buildings beyond 3.5 km,
+  and 18,870 more inside 3.5 km that the London world drops as small or under 4 m: 34,219 of 41,803. They are now one
+  mesh from `public/london/gap.json` on `groundAt`. `features_at` at 30 St Mary Axe now gives "30 St Mary Axe, 180 m
+  tall" (`london-gap:33219`); before, no building, with the place 30 St Mary Axe (Wikidata) at 6 m in `nearest`.
 - Building parts: One Canada Square is several OSM parts (194 m and 235 m) under `way/5986754`.
 - The Moglob tiles are cross-site (moglob.github.io); that was so before this change.
 
@@ -208,5 +213,4 @@ Headless results (2026-12-14):
 - No real WebMCP browser agent called the tools; only the test host and the headless page.
 - Drift City is not loaded.
 - Occlusion has the limits in section 6. No GPU pick buffer.
-- The EA LiDAR credit is in the tool results, not on the #moglob page line.
 - Rendering in the headless check is SwiftShader (0.4 FPS in the City); the times are not those of a real GPU.

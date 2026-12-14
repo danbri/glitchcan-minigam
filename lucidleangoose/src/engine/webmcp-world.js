@@ -592,7 +592,7 @@ export function worldTools(host) {
   // Where a feature's test points are (metres): the roof and the middle of a
   // building, 10 m above the ground for a place, the surface for water, road samples.
   function anchors(G, f, eye, maxD) {
-    const base = f.drawn?.[0]?.startsWith('london') ? QUAY_M : G.groundAt(f.x, f.z)
+    const base = /^london-(map|context):/.test(f.drawn?.[0]) ? QUAY_M : G.groundAt(f.x, f.z)
     if (f.type === 'Building') {
       const h = f.height_m ?? 10
       return [
@@ -853,7 +853,7 @@ export function worldTools(host) {
   }
   // A graph feature's position (metres): its roof, the ground, or the road's middle.
   function graphPoint(G, f) {
-    const base = f.drawn?.[0]?.startsWith('london') ? QUAY_M : G.groundAt(f.x, f.z)
+    const base = /^london-(map|context):/.test(f.drawn?.[0]) ? QUAY_M : G.groundAt(f.x, f.z)
     return [f.x, base + (f.type === 'Building' ? f.height_m ?? 0 : f.type === 'Place' ? 10 : 1), f.z]
   }
 

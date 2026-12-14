@@ -4,7 +4,8 @@
 // Drawn geometry it reads, through two small hooks:
 //   world.londonMap = { data, context }  (worlds/london.js: map.json and
 //     context.json, the footprints of the London world, decimetres; drawn from
-//     QUAY 3.8 m to 3.8 m + height)
+//     QUAY 3.8 m to 3.8 m + height); in #moglob also world.londonMap.gap
+//     (worlds/moglob.js: the gap.json rows drawn, each with its ground)
 //   holder.userData.cell = <cell key>    (worlds/moglob-cells.js: each loaded
 //     tile; level-13 tiles carry _FEATURE_ID_0 = the row of the cell's features.json)
 // All positions here are scene-frame metres (x east, y above ODN, z south).
@@ -20,7 +21,7 @@ const SCALE = 0.1
 function londonFootprints(londonMap) {
   if (!londonMap) return null
   const list = []
-  const add = (key, h, floor, raw) => {
+  const add = (key, h, floor, raw, ground = QUAY) => {
     const ring = raw.map((v) => v / 10)
     let x0 = Infinity,
       x1 = -Infinity,
@@ -32,10 +33,11 @@ function londonFootprints(londonMap) {
       z0 = Math.min(z0, ring[k + 1])
       z1 = Math.max(z1, ring[k + 1])
     }
-    list.push({ key, ring, top: QUAY + h, bottom: QUAY + floor, bb: [x0, z0, x1, z1] })
+    list.push({ key, ring, top: ground + h, bottom: ground + floor, ground, bb: [x0, z0, x1, z1] })
   }
   londonMap.data?.buildings?.forEach((b, i) => add('london-map:' + i, b[0], b[1], b[4]))
   londonMap.context?.buildings?.forEach((b, i) => add('london-context:' + i, b[0], b[1], b[2]))
+  londonMap.gap?.forEach((g) => add(g.key, g.h, g.floor, g.ring, g.ground))
   const grid = new Map()
   list.forEach((f, i) => {
     for (let gx = Math.floor(f.bb[0] / 100); gx <= Math.floor(f.bb[2] / 100); gx++)
@@ -89,7 +91,14 @@ export function worldGraph(world, { worldId, toLocal, base = '/', page, fetchJSO
       )
     return loading
   }
-  const footprints = () => foot ?? (foot = londonFootprints(world.londonMap))
+  // Rebuilt once when #moglob's gap footprints arrive (after the first call).
+  const footprints = () => {
+    if (!foot || foot.gap !== world.londonMap?.gap) {
+      foot = londonFootprints(world.londonMap)
+      if (foot) foot.gap = world.londonMap.gap
+    }
+    return foot
+  }
   // Ground under a scene-frame point, metres above ODN.
   const groundAt = (x, z) => (world.groundAt ? world.groundAt(x * SCALE, z * SCALE) / SCALE : QUAY)
 
@@ -114,7 +123,12 @@ export function worldGraph(world, { worldId, toLocal, base = '/', page, fetchJSO
    */
   function grid(eye, half) {
     const holders = cellHolders()
-    const sig = holders.length + ':' + (world.moglob?.streamer?.stats?.loaded ?? 0)
+    const sig =
+      holders.length +
+      ':' +
+      (world.moglob?.streamer?.stats?.loaded ?? 0) +
+      ':' +
+      (footprints()?.list.length ?? 0)
     if (
       gridCache &&
       gridCache.sig === sig &&
@@ -189,7 +203,7 @@ export function worldGraph(world, { worldId, toLocal, base = '/', page, fetchJSO
   /** The drawn building at x, z: a London world footprint, or a Moglob cell tile (ray down). */
   function drawnAt(x, z) {
     const f = footprints()?.at(x, z)
-    if (f) return { key: f.key, top_m: f.top, ground_m: QUAY, source: 'london' }
+    if (f) return { key: f.key, top_m: f.top, ground_m: f.ground, source: 'london' }
     const holders = cellHolders()
     if (!holders.length) return null
     const ray = new Raycaster(new Vector3(x * SCALE, 2000, z * SCALE), new Vector3(0, -1, 0), 0, 5000)

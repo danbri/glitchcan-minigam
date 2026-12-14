@@ -1,6 +1,8 @@
 """Build the Docklands layers from a local londat area.js (Shapely 2.x).
 
 Run extract.py area.js --context-only to leave the street-level map untouched.
+Run extract.py area.js --gap-only to write only gap.json: the model's buildings
+that map.json and context.json leave out, for #moglob (docs/moglob-gap-20261214.md).
 """
 import json
 from itertools import accumulate
@@ -50,7 +52,8 @@ for green in area["greens"]:
             if park.area > 30000:
                 data["parks"].append(rings(park.simplify(28)))
 
-for item in area["buildings"]:
+drawn = set()  # area.js rows with at least one part in map.json or context.json
+for index, item in enumerate(area["buildings"]):
     x, z = item["p"][:2]
     h = item["h"]
     r = (x*x + z*z)**.5
@@ -69,12 +72,45 @@ for item in area["buildings"]:
                 continue
             footprint = p.simplify(28 if r < 18500 or h >= 40 else 46)
             context["buildings"].append([h, floor, flat(footprint.exterior.coords[:-1])])
+            drawn.add(index)
             continue
         style = ("spire" if h == 235 and abs(x) < 400 else
                  "diamond" if item.get("wd") == "Q15917518" else "facade")
         footprint = p.simplify(3 if h >= 60 else 14 if r < 9000 else 27)
         data["buildings"].append([h, floor, item.get("fl", 0), style,
                                   flat(footprint.exterior.coords[:-1])])
+        drawn.add(index)
+
+if "--gap-only" in sys.argv:
+    # Every model building that map.json and context.json leave out (outside the
+    # 3.5 km radius, under 4 m, or dropped as small), when its centroid is 1 m or
+    # more inside the model box: the Moglob cells leave exactly those out
+    # (londat build-cell-tiles.mjs --exclude docklands), so #moglob draws them
+    # from here, each once. Rows: [height, min height, area.js row, ring (dm)].
+    ext = meta["extent"]
+    x0, x1, z0, z1 = (10 * ext[k] for k in ("x0", "x1", "z0", "z1"))
+    gap = dict(license=data["license"], credits=data["credits"], built=data["built"],
+               origin=data["origin"], extent=ext, count=len(area["buildings"]),
+               london=sorted(drawn), edge=[], buildings=[])
+    for index, item in enumerate(area["buildings"]):
+        if index in drawn:
+            continue
+        shape = polygon(item)
+        c = shape.centroid
+        if shape.is_empty or not (x0 + 10 <= c.x <= x1 - 10 and z0 + 10 <= c.y <= z1 - 10):
+            gap["edge"].append(index)  # the cells keep these
+            continue
+        h, floor = item["h"], item.get("mh", 0)
+        for p in s.get_parts(shape):
+            if floor >= h or p.area < 100:
+                continue
+            footprint = p.simplify(3 if h >= 60 else 14 if h >= 20 else 28)
+            if footprint.is_empty or footprint.geom_type != "Polygon":
+                continue
+            gap["buildings"].append([round(h, 1), round(floor, 1), index, flat(footprint.exterior.coords[:-1])])
+    print("gap buildings", len(gap["buildings"]), "London rows", len(drawn), "edge", len(gap["edge"]))
+    Path(__file__).with_name("gap.json").write_text(json.dumps(gap, separators=(",", ":")))
+    sys.exit(0)
 
 for line in area["lines"]:
     if "q" not in line: continue

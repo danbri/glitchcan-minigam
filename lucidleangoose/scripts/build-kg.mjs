@@ -4,6 +4,8 @@
 //   public/kg/london.jsonld        the Docklands model (the London world): buildings
 //                                  linked to the drawn map.json and context.json
 //                                  footprints, named places, water, named roads
+//   public/kg/london-gap.jsonld    the named model buildings of public/london/gap.json
+//                                  (drawn in #moglob only; docs/moglob-gap-20261214.md)
 //   public/kg/moglob-cells.jsonld  the named buildings of the Moglob cells within
 //                                  40 km, linked to the drawn tiles (_FEATURE_ID_0 = row)
 // Inputs (local checkouts, nothing is fetched): londat cwplans/docklands/data
@@ -258,7 +260,8 @@ function graphDoc(id, name, about, used, features, extra = {}, typeSources = {})
   }
 }
 
-// ---------- London: the Docklands model
+// ---------- London: the Docklands model (and the #moglob gap, set by buildLondon)
+let londonGap = null
 function buildLondon() {
   const areaText = readFileSync(resolve(LONDAT, 'cwplans/docklands/data/area.js'), 'utf8')
   const A = JSON.parse(areaText.split('globalThis.DOCKLANDS_AREA = ')[1].trim().replace(/;\s*$/, ''))
@@ -268,6 +271,9 @@ function buildLondon() {
   if (ids.length !== A.buildings.length) throw Error('building-keys.json is for another area.js')
   const map = JSON.parse(readFileSync(resolve(app, 'public/london/map.json')))
   const context = JSON.parse(readFileSync(resolve(app, 'public/london/context.json')))
+  const gap = JSON.parse(readFileSync(resolve(app, 'public/london/gap.json')))
+  if (gap.count !== A.buildings.length || gap.built !== A.meta.built)
+    throw Error('gap.json is for another area.js')
   // area buildings: rings (metres), bbox grid
   const B = A.buildings.map((b) => {
     const f = decode(b.p)
@@ -331,6 +337,13 @@ function buildLondon() {
       byArea.set(i, same)
       return same
     }
+    const feat = featureOf(i, id)
+    byArea.set(i, feat)
+    byOsm.set(id, feat)
+    features.push(feat)
+    return feat
+  }
+  function featureOf(i, id) {
     const f = facts(id)
     const parent = f.p ? facts(f.p) : null
     const a = A.buildings[i]
@@ -358,9 +371,6 @@ function buildLondon() {
       lat,
       drawn: [],
     }
-    byArea.set(i, feat)
-    byOsm.set(id, feat)
-    features.push(feat)
     return feat
   }
   // Link the drawn footprints: map.json buildings (style, ring in dm) and context.json.
@@ -394,6 +404,29 @@ function buildLondon() {
     feat.drawn.push(d.key)
     linked++
   }
+  // The gap (#moglob only; docs/moglob-gap-20261214.md): the named model
+  // buildings of public/london/gap.json, in their own graph file. A row is an
+  // area.js row, so the link needs no geometry match.
+  const gapFeatures = []
+  const gapByOsm = new Map()
+  let gapUnnamed = 0
+  gap.buildings.forEach(([, , i], j) => {
+    const id = ids[i]
+    if (!id || byArea.has(i)) return
+    let feat = gapByOsm.get(id)
+    if (!feat) {
+      if (byOsm.has(id)) return // a part of a building the London world draws: listed there
+      feat = featureOf(i, id)
+      if (!feat.name) {
+        gapUnnamed++
+        return
+      }
+      gapByOsm.set(id, feat)
+      gapFeatures.push(feat)
+    } else if (A.buildings[i].h > feat.height_m)
+      Object.assign(feat, { height_m: r1(A.buildings[i].h), ground_m: r1(A.buildings[i].b) })
+    feat.drawn.push('london-gap:' + j)
+  })
   // Named model buildings that the London world does not draw are not listed:
   // the graph describes what is drawn. Places, water and roads follow.
   for (const p of A.places) {
@@ -555,6 +588,35 @@ function buildLondon() {
     },
     { Building: ['osm'], Place: ['wikidata'], Water: ['osm'], Road: ['overture', 'osm'] },
   )
+  londonGap = {
+    doc: graphDoc(
+      'london-gap',
+      'Docklands model buildings drawn in #moglob only (the gap): named buildings',
+      'The named buildings of public/london/gap.json: the Docklands model (londat cwplans/docklands/data/area.js) ' +
+        'buildings that neither the London world (map.json, context.json) nor the Moglob cells draw, drawn in #moglob ' +
+        'as one mesh (docs/moglob-gap-20261214.md). OpenStreetMap ids and facts from londat building-keys.json. ' +
+        '"drawn" is london-gap:<row of gap.json buildings>.',
+      ['osm', 'wikidata', 'lidar'],
+      gapFeatures,
+      {
+        inputs: [
+          {
+            '@type': 'Input',
+            file: 'londat cwplans/docklands/data/area.js',
+            sha256: sha(Buffer.from(areaText)),
+          },
+          {
+            '@type': 'Input',
+            file: 'londat cwplans/docklands/data/building-keys.json',
+            sha256: sha(keysBytes),
+          },
+          { '@type': 'Input', file: 'public/london/gap.json', rows: gap.buildings.length },
+        ],
+      },
+      { Building: ['osm'] },
+    ),
+    stats: { features: gapFeatures.length, gap_rows: gap.buildings.length, unnamed_skipped: gapUnnamed },
+  }
   return {
     doc,
     stats: {
@@ -656,6 +718,7 @@ async function check(name, text) {
 const results = {}
 for (const [name, build] of [
   ['london', buildLondon],
+  ['london-gap', () => londonGap ?? (buildLondon(), londonGap)],
   ['moglob-cells', buildCells],
 ]) {
   const file = resolve(OUT, name + '.jsonld')
