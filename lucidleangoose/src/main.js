@@ -78,6 +78,8 @@ import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
 import { sceneSound } from './scene-sound.js'
 import { sourcesPanel } from './sources-panel.js'
+import { timePlacePanel } from './time-place-panel.js'
+import { toolsPanel } from './tools-panel.js'
 import './scene-shell.css'
 
 const $ = (s) => document.querySelector(s)
@@ -387,6 +389,19 @@ window.lucidGoose.cameras = {
 window.lucidGoose.renderer = { status: () => player.renderer.snapshot() }
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
 window.lucidGoose.bench = benchApi(player)
+// Time and place sheet (clock button) and the Tools panel (long press on it, or ?dev): docs/controls-20261215.md
+const toolsUI = toolsPanel({
+  tools: () => window.lucidGoose.tools,
+  titanTools: () => player.world?.expedition?.api?.tools ?? player.world?.titanCity?.api?.tools,
+})
+const timePlace = timePlacePanel({
+  tools: () => window.lucidGoose.tools,
+  worldId: () => (player.world ? (worlds[index]?.id ?? 'lucid') : null),
+  geoOf: (id) => GEO_WORLDS[id],
+  saveView: () => $('#sources-save').click(),
+  openTools: (from) => toolsUI.open(from),
+  dev: /(^|[?&])dev(=|&|$)/.test(location.search.slice(1) + '&' + (location.hash.split('?')[1] ?? '')),
+})
 
 const rookUI = rookPanel(
   player,
@@ -1093,6 +1108,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     $('#annotations').replaceChildren(...pins.map((p) => p.el))
     if (file || (edited && !studio)) history.replaceState(null, '', location.pathname + location.search)
     window.ready = true
+    timePlace.worldLoaded()
     if (world.expedition) $('#loading').hidden = true
     live.api.refresh()
     if (

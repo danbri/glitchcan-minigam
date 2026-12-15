@@ -1,0 +1,531 @@
+/* The Time and place sheet and the Tools panel, in the node editor's style (node-editor.css): its top bar
+   with undo, redo and a mint Apply-style button (.ne-header, #node-apply), its segmented controls
+   (.ne-views, the same class here), its node cards (.ne-node, .ne-slot) with Plex number fields that
+   take a drag (scalar-scrub.js), and the Sources panel's sheet behaviour (sources-panel.css).
+   A bottom sheet on a phone, a side sheet (time and place) or a centred sheet (tools) on a desktop.
+   docs/controls-20261215.md */
+#time-place-open {
+  min-width: 44px;
+  min-height: 44px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.tp-sheet {
+  padding: 0;
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  background: #0e1624f5;
+  color: #eef2f7;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    13px/1.4 Inter,
+    sans-serif;
+  /* No text selection while dragging a number or a slider; the link, inputs and results stay selectable. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tp-sheet input,
+.tp-sheet textarea,
+.tp-sheet pre,
+.tp-sheet code {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.tp-sheet::backdrop {
+  background: #02060ccc;
+}
+/* Non-modal: the view stays visible and live while the sun moves. */
+#time-place {
+  position: fixed;
+  inset: auto max(var(--pad), env(safe-area-inset-right)) auto auto;
+  top: calc(max(env(safe-area-inset-top), clamp(20px, 3.65vh, 44px)) + 56px);
+  width: min(23rem, 100vw - 24px);
+  max-height: calc(100dvh - 180px);
+  margin: 0;
+  z-index: 40;
+  box-shadow: 0 18px 48px #0008;
+}
+.tp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px 7px 18px;
+  background: #121d2d;
+  border-bottom: 1px solid #ffffff1b;
+}
+.tp-sheet h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.45px;
+  white-space: nowrap;
+}
+.tp-icon {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+.tp-icon:hover:not(:disabled) {
+  background: #ffffff13;
+}
+.tp-apply {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--mint) !important;
+  color: #0b2526 !important;
+  font-weight: 650 !important;
+}
+.tp-apply:hover {
+  background: #c2ffef !important;
+}
+.tp-sheet h3 {
+  font-size: 13px;
+  font-weight: 620;
+  margin: 14px 0 6px;
+  color: #c9d4e2;
+}
+.tp-sheet button,
+.tp-sheet select,
+.tp-sheet input,
+.tp-sheet textarea {
+  font:
+    500 13px Inter,
+    sans-serif;
+  color: inherit;
+}
+/* Chips and pill buttons: 44 px targets. */
+.tp-shots button,
+.tp-views button,
+.tp-looks button,
+.tp-actions button,
+.tool-actions button,
+.tool-row button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid #ffffff2a;
+  background: #ffffff0a;
+  white-space: nowrap;
+}
+.tp-sheet button[aria-pressed='true'] {
+  background: #9afae324;
+  border-color: #9afae380;
+  color: #fff;
+}
+.tp-sheet button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tp-shots,
+.tp-views,
+.tp-looks {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 16px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+.tp-shots::-webkit-scrollbar,
+.tp-views::-webkit-scrollbar {
+  display: none;
+}
+.tp-views,
+.tp-looks {
+  padding: 8px 0 4px;
+}
+.tp-shots button {
+  border-color: #9afae355;
+}
+/* Segmented controls: the node editor's .ne-views (Map / Graph / S-expr). */
+.tp-sheet .ne-views {
+  display: flex;
+  background: #091321;
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.tp-sheet .ne-views button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #c9d4e2;
+}
+.tp-sheet .ne-views button[aria-pressed='true'],
+.tp-sheet .ne-views button[aria-selected='true'] {
+  background: #215054;
+  border-color: transparent;
+  color: #baffef;
+}
+.tp-tabs {
+  margin: 4px 16px 0;
+}
+.tp-tabs [role='tab'] {
+  flex: 1;
+}
+.tp-panel {
+  padding: 12px 16px 6px;
+}
+.tp-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tp-row input,
+.tp-latlon input,
+.tp-search,
+.tp-url,
+.tool-field input,
+.tool-field select,
+.tool-field textarea,
+.tool-pick select {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #ffffff2a;
+  background: #0a0f18;
+  color-scheme: dark;
+  font-size: 16px; /* no zoom on focus in iOS */
+}
+.tp-date {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.tp-clock {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+.tp-scrub-row {
+  margin: 10px 0 2px;
+}
+.tp-sheet input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--mint);
+  touch-action: pan-y;
+}
+.tp-readout {
+  display: block;
+  flex: 1;
+  min-height: 1.4em;
+  color: #c9d4e2;
+  font-variant-numeric: tabular-nums;
+}
+.tp-events {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.tp-events button {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 12px;
+  border: 1px solid #ffffff1f;
+  background: #ffffff08;
+}
+.tp-events small {
+  color: #9fb0c3;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.tp-none,
+.tp-note,
+.tp-empty {
+  color: #b9c6d6;
+  margin: 6px 0;
+}
+.tp-search {
+  width: 100%;
+}
+.tp-results {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  max-height: 12rem;
+  overflow: auto;
+}
+.tp-results button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 0 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.tp-results small {
+  color: #9fb0c3;
+}
+/* Cards: the node editor's .ne-node with .ne-slot rows and Plex number fields. */
+.tp-card {
+  margin-top: 10px;
+  border-radius: 13px;
+  padding-bottom: 6px;
+  background: #1b293c;
+  outline: 1.35px solid #485669;
+  box-shadow: 0 8px 22px #0003;
+}
+.tp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 13px;
+  margin-bottom: 4px;
+  border-radius: 13px 13px 0 0;
+  background: color-mix(in srgb, #c2acff 18%, #142336);
+  color: #c2acff;
+  font-weight: 600;
+}
+.tp-card-head small {
+  font: 11px Plex, monospace;
+  color: #aebdd3;
+}
+.tp-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 13px;
+  color: #d5e0ee;
+}
+.tp-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #aebdd3;
+}
+.tp-sheet input[type='number'] {
+  width: 9.5rem;
+  min-height: 36px;
+  border: none;
+  border-radius: 6px;
+  padding: 0 6px;
+  text-align: center;
+  background: #ffffff0f;
+  box-shadow: inset 0 0 0 1px #ffffff0b;
+  font: 16px Plex, monospace;
+  appearance: textfield;
+  color-scheme: dark;
+}
+.tp-sheet input[type='number']:focus {
+  outline: 1.5px solid var(--mint);
+  outline-offset: 0;
+}
+.tp-sheet input[type='number']::-webkit-inner-spin-button,
+.tp-sheet input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.tp-height {
+  margin-top: 12px;
+}
+.tp-height-label {
+  display: flex;
+  justify-content: space-between;
+  color: #9fb0c3;
+  font-size: 12px;
+}
+.tp-height-value {
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tp-url {
+  width: 100%;
+  font: 12px Plex, monospace;
+}
+.tp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tp-status {
+  margin: 0;
+  padding: 6px 16px 12px;
+  min-height: 1.4em;
+  color: #c9d4e2;
+  overflow-wrap: anywhere;
+}
+.tp-status.bad,
+.tool-result.bad {
+  color: #ffc9a8;
+}
+.tp-sheet a {
+  color: var(--mint);
+}
+
+/* Tools panel */
+#tools-panel {
+  width: min(40rem, 100vw - 24px);
+  max-height: min(88dvh, 52rem);
+  margin: auto;
+}
+.tool-body {
+  padding: 4px 16px 16px;
+}
+.tool-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #b9c6d6;
+}
+.tool-pick select {
+  width: 100%;
+}
+.tool-about {
+  color: #c9d4e2;
+  margin: 8px 0;
+}
+.tool-form {
+  margin: 8px 0 4px;
+}
+.tool-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 13px;
+  border-top: 1px solid #ffffff0d;
+}
+.tool-field .tool-desc {
+  grid-column: 1 / -1;
+}
+.tool-field.wide,
+.tool-field:has(input[type='text']) {
+  grid-template-columns: 1fr;
+}
+.tool-field select {
+  min-width: 9.5rem;
+}
+.tool-actions {
+  padding: 8px 13px 4px;
+}
+.tool-card-name {
+  font: 600 13px Plex, monospace;
+}
+.tool-field label {
+  color: #eef2f7;
+}
+.tool-field label small,
+.tool-field .req {
+  color: #9fb0c3;
+}
+.tool-field textarea {
+  min-height: 60px;
+  padding: 8px 10px;
+  font: 14px Plex, monospace;
+}
+.tool-desc {
+  color: #9fb0c3;
+  font-size: 12px;
+  margin: 0;
+}
+.tool-actions,
+.tool-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tool-row h3 {
+  flex: 1;
+}
+.tool-body > .tp-status {
+  padding: 6px 0;
+}
+.tool-result {
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #0a0f18;
+  border: 1px solid #ffffff1a;
+  font: 12px/1.45 Plex, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.tool-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tool-history li {
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+.tool-call {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.tool-call small {
+  color: #9fb0c3;
+}
+.tool-args {
+  flex-basis: 100%;
+  color: #b9c6d6;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tool-history li.bad code:first-child {
+  color: #ffc9a8;
+}
+
+@media (max-width: 600px) {
+  /* Bottom sheets on a phone; the time and place sheet leaves the top of the view clear. */
+  #time-place,
+  #tools-panel {
+    inset: auto 0 0 0;
+    top: auto;
+    width: 100vw;
+    max-width: 100vw;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #time-place {
+    max-height: 50dvh;
+  }
+  #tools-panel {
+    max-height: 92dvh;
+    margin: auto 0 0;
+  }
+  /* The footer would sit under the sheet. */
+  body.tp-open #scene-footer {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-sheet[open] {
+    animation: tp-in 160ms ease-out;
+  }
+  @keyframes tp-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+.tp-sheet input::placeholder {
+  font-size: 12px;
+  color: #7f8fa3;
+}
