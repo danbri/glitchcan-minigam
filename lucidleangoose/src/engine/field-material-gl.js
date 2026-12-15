@@ -70,7 +70,7 @@ function localOf(g, p, out) {
 /**
  * A mesh of a field program in the actor's frame, with the material library's inputs per vertex: fPaint
  * (rgb, emission), fFinish (the finish id), fLoc, fQ and fTurn (the hair's frame: the region's first primitive
- * when it is an ellipsoid) and fOcc (the field's occlusion, probed along the bake's normal; hair only).
+ * when it has a frame: an ellipsoid, a round or capped cone) and fOcc (the field's occlusion, probed along the bake's normal; hair only).
  */
 export function bakeSurface(program, cells = BAKE_CELLS) {
   const box = new T.Box3()
@@ -117,7 +117,8 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
     finish[i] = at.finish
     localOf(g, p, l).toArray(loc, 3 * i)
     const first = g.shapes[0]
-    if (first.type === 'ellipsoid') {
+    // a first primitive with a frame (field-shader.js framed): ellipsoid, round cone, capped cone
+    if (first.type === 'ellipsoid' || first.type === 'taper' || first.type === 'cone') {
       l.copy(p).sub(first.center).applyQuaternion(q.copy(first.quat).conjugate()).toArray(fq, 3 * i)
       first.quat.toArray(turn, 4 * i)
     } else {

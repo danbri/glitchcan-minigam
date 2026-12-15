@@ -96,6 +96,20 @@ fn sdPanel(p:vec3f,d:vec4f)->f32 {
  let near=min(edge2(p.xy,b),min(edge2(p.xy-b,c-b),edge2(p.xy,c)));
  return sqrt(p.z*p.z+near)-d.w;
 }
+// Exact capped cone (flat caps) in its axial half-plane: q=(radial,along), half length h, radius ra at -h,
+// rb at +h. Returns the signed distance and its gradient in (radial, along): the nearest profile edge.
+fn cone2(q:vec2f,h:f32,ra:f32,rb:f32)->vec3f {
+ let s=vec2f(rb-ra,2.*h);
+ let w=q-vec2f(ra,-h);
+ var e=q-vec2f(clamp(q.x,0.,ra),-h);
+ let e2=w-s*clamp(dot(w,s)/max(dot(s,s),1e-12),0.,1.);
+ let e3=q-vec2f(clamp(q.x,0.,rb),h);
+ if(dot(e2,e2)<dot(e,e)){e=e2;}
+ if(dot(e3,e3)<dot(e,e)){e=e3;}
+ let sg=select(1.,-1.,abs(q.y)<h && wedge(s,w)>0.);
+ let l=length(e);
+ return vec3f(sg*l,sg*e/max(l,1e-12));
+}
 fn sd(p:vec3f,m:vec4f,kind:i32)->f32{
  let r=m.xyz;
  if(kind==0){
@@ -147,6 +161,10 @@ fn sampleShape(f:Shape,p:vec3f)->f32{
    let u=clamp(height-radius*f.tip.x,f.tip.y,f.tip.z);
    return length(v-u*axis)-(f.tip.w-u*f.profile.w);
  }
+ if(f.origin.w==6.){
+   let y=dot(f.profile.xyz,v);
+   return cone2(vec2f(length(v-y*f.profile.xyz),y),f.dim.y,f.dim.x,f.dim.z).x;
+ }
  if(f.origin.w==2.){
    let q=vec3f(dot(v,f.profile.xyz),dot(v,f.rotation.xyz),dot(v,f.tip.xyz));
    return sdPanel(q,vec4f(f.dim.xyz,f.rotation.w));
@@ -182,7 +200,7 @@ ${profile ? profileFunctions : ''}
 // Character hair displacement (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md). The hair's
 // pattern functions (m_turing, m_locks, m_hairWarp) and its look are in the material library (materials.js).
 // The pattern lives in the frame of the region's first primitive, an ellipsoid
-// that follows its bone, so it moves with the limb. Turing pattern: near the
+// or a round or capped cone (y along its axis) that follows its bone, so it moves with the limb. Turing pattern: near the
 // onset of a Turing instability the pattern is dominated by modes on the
 // critical wavenumber k_c (amplitude equations), so a sum of plane waves with
 // |k| = k_c in fixed directions makes labyrinth stripes; k_c = 7 rad/m (stripe
@@ -217,13 +235,16 @@ fn m_occlusion(p:vec3f,n:vec3f)->f32{
 }
 fn furFrame(info:vec4f,p:vec3f)->vec3f{
  let f=fields[u32(info.x)];
- if(f.origin.w==0.){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
+ if(framed(f)){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
  return p;
 }
-// The quaternion from the fur frame to the actor (identity unless the first primitive is an ellipsoid).
+// A first primitive with a frame: an ellipsoid, a round cone (taper) or a capped cone (rotations are isometries,
+// so the hair bound below does not change).
+fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==6.;}
+// The quaternion from the fur frame to the actor (identity unless the first primitive has a frame).
 fn furTurn(info:vec4f)->vec4f{
  let f=fields[u32(info.x)];
- return select(vec4f(0,0,0,1),f.rotation,f.origin.w==0.);
+ return select(vec4f(0,0,0,1),f.rotation,framed(f));
 }
 fn furDistance(info:vec4f,p:vec3f,fur:f32)->f32{
  let d=regionDistance(info,p);
@@ -280,6 +301,16 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    let dims=f.dim.xyz;
    let r=panelOffset(v*axes,dims);
    return Stamp(axes*unit(r),length(r)-f.rotation.w,f.paint,f.dim.w);
+ }
+ if(kind==6){
+   let axis=f.profile.xyz;
+   let y=dot(axis,v);
+   let radial=v-y*axis;
+   let x=length(radial);
+   let c=cone2(vec2f(x,y),f.dim.y,f.dim.x,f.dim.z);
+   // on the axis any perpendicular will do: the radial gradient is zero there or the caps decide
+   let out=select(spin(f.rotation,vec3f(1.,0.,0.)),radial/max(x,1e-12),x>1e-9);
+   return Stamp(unit(c.y*out+c.z*axis),c.x,f.paint,f.dim.w);
  }
  if(kind==1){
    let axis=f.profile.xyz;
@@ -379,7 +410,7 @@ fn strokeBounds(info:vec4f,basis:mat3x3f)->mat2x3f {
  for(var j=0u;j<u32(info.y);j++){
    let f=fields[u32(info.x)+j];
    let kind=i32(f.origin.w);
-   if(kind==1){
+   if(kind==1 || kind==6){
      let center=f.origin.xyz*basis;
      let axis=(f.profile.xyz*f.dim.y)*basis;
      let a=center-axis;
@@ -433,14 +464,14 @@ fn prepare(@builtin(global_invocation_id) thread:vec3u){
    } else {
      x=spin(f.rotation,x);y=spin(f.rotation,y);z=spin(f.rotation,z);
      var halfSize=d;
-     if(kind==1){let r=max(d.x,d.z);halfSize=vec3f(r,d.y+r,r);}
+     if(kind==1 || kind==6){let r=max(d.x,d.z);halfSize=vec3f(r,d.y+r,r);}
      if(kind==4){halfSize=vec3f(d.x+d.y,d.y,d.x+d.y);}
      high=halfSize+vec3f(.001);
      low=-high;
    }
- }else if(kind==1 || kind==2){
+ }else if(kind==1 || kind==2 || kind==6){
    var basis=mat3x3f();
-   if(kind==1){basis=mat3x3f(spin(f.rotation,x),spin(f.rotation,y),spin(f.rotation,z));}
+   if(kind!=2){basis=mat3x3f(spin(f.rotation,x),spin(f.rotation,y),spin(f.rotation,z));}
    else{basis=mat3x3f(f.profile.xyz,f.rotation.xyz,f.tip.xyz);}
    let span=strokeBounds(range.info,basis);
    let projectedArea=area(span[1]-span[0]);

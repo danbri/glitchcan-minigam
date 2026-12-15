@@ -17,7 +17,8 @@ export function skinEntries(model, program) {
     const hit = slots.get(e.shape)
     if (!hit) continue
     const want = e.kind === SKIN.taper ? 'taper' : e.kind === SKIN.membrane ? 'membrane' : null
-    if (want && hit.shape.type !== want) throw Error('Soft skin: ' + e.shape + ' is not a ' + want)
+    const type = hit.shape.type === 'cone' ? 'taper' : hit.shape.type // a capped cone takes a taper's skin
+    if (want && type !== want) throw Error('Soft skin: ' + e.shape + ' is not a ' + want)
     out.push({ kind: e.kind, a: e.a, b: e.b ?? e.a, c: e.c, slot: hit.slot, r: e.r })
   }
   return out

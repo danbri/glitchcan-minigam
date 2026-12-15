@@ -6,7 +6,7 @@
 // each primitive placed by the solved points (the skin). Solved on the GPU (xpbd-gpu.js) when a WebGPU field
 // pass draws it, else on the CPU (SoftXpbd) at a lower resolution. Metres, kilograms, seconds; +Y up, the
 // water's surface at y = 0. Design: docs/gpu-soft-physics-20261215.md, section 6.
-import { compileSoft } from '../../../lucid/core/physics/soft-model.js'
+import { compileSoft, inspectSoft } from '../../../lucid/core/physics/soft-model.js'
 import { SoftXpbd } from '../engine/characters/xpbd.js'
 import { softRunner } from '../engine/characters/soft-runner.js'
 import { implicit } from '../engine/implicit.js'
@@ -116,6 +116,8 @@ export function createJellyfish(doc = jellyDoc) {
   }
   field.sense = () => ({ mode, time_s: Math.round(cpu.time * 10) / 10 })
   field.disposeSoft = () => runner.dispose()
+  /** The solved body for inspection (inspectSoft in soft-model.js); on the GPU path one readback, so async. */
+  field.inspect = async () => inspectSoft(mode === 'gpu' ? gpuModel : cpu.model, mode === 'gpu' ? await runner.solver.read() : cpu)
   jellyChannels(cpu, channels)
   field.setChannels(channels)
   return field

@@ -164,7 +164,7 @@ async function fieldPipelines(device, format, fieldMode) {
   return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
 }
 
-const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5 }
+const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5, cone: 6 }
 
 // capacity > 0: an instanced batch for up to `capacity` instances of the program (field-fleet.js).
 export function regionBatch(gpu, program, flipped, capacity = 0) {
@@ -308,7 +308,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
         for (const s of g.shapes) {
           const i = slot * 24
           if (!primitives.needsPack(slot++, s, s.version)) continue
-          if (s.type === 'taper' || s.type === 'membrane') {
+          if (s.type === 'taper' || s.type === 'cone' || s.type === 'membrane') {
             packPrimitive(s, data, i)
           } else if (s.type === 'sweep') {
             s.a.toArray(data, i)

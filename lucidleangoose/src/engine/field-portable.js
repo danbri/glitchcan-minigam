@@ -105,7 +105,7 @@ export function packBounds(g, out, offset) {
 export function packPrimitive(s, out, i) {
   const { a, b, c, size } = s
   x.subVectors(b, a)
-  if (s.type === 'taper') {
+  if (s.type === 'taper' || s.type === 'cone') {
     s.center.toArray(out, i)
     s.quat.toArray(out, i + 4)
     size.toArray(out, i + 8)
@@ -113,6 +113,8 @@ export function packPrimitive(s, out, i) {
     if (h < 5e-9) x.copy(up)
     else x.multiplyScalar(0.5 / h)
     x.toArray(out, i + 16)
+    // a capped cone reads only its centre, axis and size (field-shader.js cone2)
+    if (s.type === 'cone') return
     if (2 * h <= Math.abs(size.x - size.z)) {
       // The smaller end ball is entirely inside its partner.
       out[i + 19] = out[i + 20] = 0

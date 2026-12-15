@@ -553,6 +553,68 @@ export function twistAngle(a, b, c, d, e) {
   return atan2(dot(cross(ref, side), u), dot(ref, side))
 }
 
+/**
+ * A read-only view of a solved soft body for inspection (an anatomy debug panel, tests): the model plus a state
+ * { P, M, B } as SoftXpbd holds it or SoftSolverGPU.read() returns it (k: the instance). Stable fields:
+ *   muscles: [{ id, kind:'muscle', a, b (points, m), activation 0..1, force N, length m, rest m,
+ *               direction (unit, the pull on b: towards a), drive:'host'|'pulse' }]
+ *   sockets: [{ id, kind:'socket', joint:'ball'|'hinge'|'saddle', bones:[a, b, c] ids, centre m,
+ *               flex rad, out rad (off the hinge plane), twist rad | null, limits:{ cone | range, range2, twist } }]
+ *   bodies:  [{ id, kind:'hydrostat', centroid, axis (unit, thrust), volume m^3, rest m^3 }]
+ */
+export function inspectSoft(model, { P, M, B }, k = 0) {
+  const W = CON_U + CON_F
+  const at = (i) => {
+    const o = (k * model.n + i) * 4
+    return [P[o], P[o + 1], P[o + 2]]
+  }
+  const nm = model.muscles.length
+  const muscles = [],
+    sockets = []
+  for (let c = 0; c < model.count; c++) {
+    const u = model.conU.subarray(c * W, c * W + CON_U),
+      f = model.conF.subarray(c * W + CON_U, (c + 1) * W)
+    if (u[0] === SOFT.MUSCLE) {
+      const j = u[6],
+        m = model.muscles[j],
+        s = M.subarray((k * nm + j) * 4, (k * nm + j) * 4 + 4)
+      const a = at(u[1]),
+        b = at(u[2])
+      const d = sub(a, b)
+      const length = hypot(d[0], d[1], d[2])
+      muscles.push({ id: m.name, kind: 'muscle', a, b, activation: s[0], force: s[2], length, rest: m.rest, direction: norm(d), drive: m.mode ? 'pulse' : 'host' })
+    } else if (u[0] === SOFT.SOCKET) {
+      const [a, b, cc, d] = [u[1], u[2], u[3], u[4]].map(at)
+      const F = parentFrame(a, b, d)
+      const w = (l) => [0, 1, 2].map((i) => l[0] * F[0][i] + l[1] * F[1][i] + l[2] * F[2][i])
+      const Jx = w([f[0], f[1], f[2]]),
+        Jy = w([f[3], f[4], f[5]]),
+        Jz = cross(Jx, Jy)
+      const s = norm(sub(cc, b))
+      const kind = ['ball', 'hinge', 'saddle'][u[6]]
+      const limits = kind === 'ball' ? { cone: f[6] } : kind === 'hinge' ? { range: [f[6], f[7]] } : { range: [f[6], f[7]], range2: [f[8], f[9]] }
+      if (u[5] !== NONE) limits.twist = [f[11], f[12]]
+      sockets.push({
+        id: model.ids[u[3]],
+        kind: 'socket',
+        joint: kind,
+        bones: [u[1], u[2], u[3]].map((i) => model.ids[i]),
+        centre: b,
+        flex: atan2(dot(s, Jz), dot(s, Jy)),
+        out: Math.asin(max(-1, min(1, dot(s, Jx)))),
+        twist: u[5] !== NONE ? twistAngle(a, b, cc, d, at(u[5])) - f[13] : null,
+        limits,
+      })
+    }
+  }
+  const nb = model.bodies.length
+  const bodies = model.bodies.map((b, j) => {
+    const o = (k * nb + j) * 12
+    return { id: model.ids[b.apex], kind: 'hydrostat', centroid: [B[o + 4], B[o + 5], B[o + 6]], axis: [B[o], B[o + 1], B[o + 2]], volume: B[o + 7], rest: b.rest }
+  })
+  return { muscles, sockets, bodies }
+}
+
 /** Signed volume of a closed triangle list (outward normals give a positive volume). */
 export function signedVolume(list, P) {
   let v = 0

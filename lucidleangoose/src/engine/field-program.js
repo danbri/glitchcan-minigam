@@ -61,6 +61,8 @@ const single = new Set([
   'capsule',
   'torus',
   'roundCone',
+  'cone',
+  'cylinder',
   'membrane',
   'sweep',
 ])
@@ -383,15 +385,18 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
         bounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c).expandByScalar(size.x)
         bounds.getCenter(center)
       }
-    } else if (['taper', 'capsule', 'roundCone'].includes(type)) {
-      shape.type = 'taper'
+    } else if (['taper', 'capsule', 'roundCone', 'cone', 'cylinder'].includes(type)) {
+      // cone, cylinder: a capped cone (flat caps; a cylinder has r1 = r2), exact like the round cone
+      const capped = type === 'cone' || type === 'cylinder'
+      shape.type = capped ? 'cone' : 'taper'
       shape.a = a
       shape.b = b
       const h = input('h', 1),
         r1 = input('r1', p.r ?? 0.25),
-        r2 = input('r2', p.r ?? 0.25)
-      const start = type === 'taper' ? input('start') : null,
-        end = type === 'taper' ? input('end') : null
+        r2 = type === 'cylinder' ? r1 : input('r2', p.r ?? 0.25)
+      const between = type === 'taper' || capped
+      const start = between ? input('start') : null,
+        end = between ? input('end') : null
       pose = () => {
         if (start) {
           vec(a, start())

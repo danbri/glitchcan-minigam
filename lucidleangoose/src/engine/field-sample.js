@@ -74,6 +74,19 @@ function sweep({ a, b, c, size: r }, p) {
   }
   return best
 }
+// Exact signed distance to a capped cone (flat caps) in its axial half-plane: q = (radial, along), half
+// length h, radius ra at -h and rb at +h. The nearest of the three profile edges; inside left of the side.
+export function cone(x, y, h, ra, rb) {
+  const near = (px, py, ax, ay, bx, by) => {
+    const sx = bx - ax,
+      sy = by - ay
+    const t = Math.max(0, Math.min(1, ((px - ax) * sx + (py - ay) * sy) / (sx * sx + sy * sy || 1)))
+    return Math.hypot(px - ax - t * sx, py - ay - t * sy)
+  }
+  const d = Math.min(near(x, y, 0, -h, ra, -h), near(x, y, ra, -h, rb, h), near(x, y, rb, h, 0, h))
+  const inside = Math.abs(y) < h && (rb - ra) * (y + h) - 2 * h * (x - ra) > 0
+  return inside ? -d : d
+}
 function primitive(shape, p) {
   if (shape.type === 'sweep') return sweep(shape, p)
   if (shape.type === 'membrane') return membrane(shape, p)
@@ -111,6 +124,8 @@ function primitive(shape, p) {
       if (along >= h * co) return Math.hypot(r, y - b) - c
       return co * r + s * (y + b) - a
     }
+    case 'cone':
+      return cone(Math.hypot(x, z), y, b, a, c)
     default:
       throw Error('Unsupported distance primitive ' + shape.type)
   }

@@ -207,7 +207,7 @@ export const allShapes = () => [
 
 /**
  * Channels for every shape of the field from the simulation's current state. Suffixes: _c centre, _q rotation
- * (Euler YXZ, degrees), _r radii, _a and _b a bone's two ends, _act a muscle's activation (0..1);
+ * (Euler YXZ, degrees), _r radii (a muscle's one radius), _a and _b a part's two ends (bone, muscle belly), _act a muscle's activation (0..1);
  * softReach is 1 while the GPU solves the soft layer.
  * shapes: the scene's physics.channels.shapes (allShapes() by default).
  */
@@ -224,11 +224,15 @@ export function crumbleChannels(sim, out = {}, shapes = null) {
       const m = muscles[id]
       sim.belly(m, p)
       const axis = [m.i[0] - m.o[0], m.i[1] - m.o[1], m.i[2] - m.o[2]]
-      const half = 0.5 * hypot(...axis)
+      const len = hypot(...axis) || 1
+      // The belly is a capsule on the line of action: most of the span between the tendons, thickness from
+      // the volume (it thickens as it shortens). Its centre is the solved belly point, so the bulge lags.
+      const r = 0.95 * m.thick
+      const s = Math.max(0, 0.46 * len - r) / len
       out[id + '_c'] = [p[0], p[1], p[2]]
-      out[id + '_q'] = eulerFromAxes(axis, X)
-      // belly length: most of the span between the tendons; thickness from the volume
-      out[id + '_r'] = [m.thick, 0.92 * half, m.thick * 0.9]
+      out[id + '_a'] = [p[0] - s * axis[0], p[1] - s * axis[1], p[2] - s * axis[2]]
+      out[id + '_b'] = [p[0] + s * axis[0], p[1] + s * axis[1], p[2] + s * axis[2]]
+      out[id + '_r'] = r
       out[id + '_act'] = m.a
     } else if (s.kind === 'fat') {
       const f = fats[id]

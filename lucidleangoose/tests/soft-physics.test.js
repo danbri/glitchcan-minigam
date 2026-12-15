@@ -173,3 +173,70 @@ test('Crumble: the scene carries its anatomy and soft layer, and the s-expressio
   const jelly = JSON.parse(read('jellyfish.json'))
   assert.deepEqual(sexprToScene(read('jellyfish.sexpr')).physics, jelly.physics)
 })
+
+test('exact primitives: the capped cone and cylinder are distances (brute force), compiled from start and end', async () => {
+  const { cone, primitiveDistance } = await import('../src/engine/field-sample.js')
+  const { compileField } = await import('../src/engine/field-program.js')
+  const { Vector3 } = await import('three')
+  // brute force in the axial half-plane: the nearest point of the filled trapezoid's boundary
+  const brute = (x, y, h, ra, rb) => {
+    let best = Infinity
+    const edge = (ax, ay, bx, by) => {
+      for (let i = 0; i <= 2000; i++) {
+        const t = i / 2000
+        best = Math.min(best, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+      }
+    }
+    edge(0, -h, ra, -h)
+    edge(ra, -h, rb, h)
+    edge(rb, h, 0, h)
+    const inside = Math.abs(y) < h && x < ra + ((rb - ra) * (y + h)) / (2 * h)
+    return inside ? -best : best
+  }
+  let worst = 0
+  for (let i = 0; i < 400; i++) {
+    const x = Math.abs(Math.sin(i * 12.9898) * 3),
+      y = Math.sin(i * 78.233) * 3
+    worst = Math.max(worst, Math.abs(cone(x, y, 1, 0.8, 0.3) - brute(x, y, 1, 0.8, 0.3)))
+  }
+  assert.ok(worst < 2e-3, 'max error ' + worst)
+  const program = compileField({
+    version: '2.0',
+    fieldVersion: 1,
+    root: { type: 'union', children: [
+      { type: 'cone', params: { start: [0, 0, 0], end: [0, 0, 2], r1: 0.5, r2: 0.2 } },
+      { type: 'cylinder', params: { start: [3, 0, 0], end: [3, 2, 0], r1: 0.4 } },
+    ] },
+  })
+  program.update({})
+  const [c, y] = program.groups.flatMap((g) => g.shapes)
+  assert.equal(c.type, 'cone')
+  assert.ok(Math.abs(primitiveDistance(c, new Vector3(0, 0, -1)) - 1) < 1e-6, 'below the start cap')
+  assert.ok(Math.abs(primitiveDistance(c, new Vector3(0, 1, 0)) - 0.5) < 1e-6, 'beside the wide end')
+  assert.ok(Math.abs(primitiveDistance(y, new Vector3(3, 1, 1)) - 0.6) < 1e-6, 'beside the cylinder')
+  assert.ok(Math.abs(primitiveDistance(y, new Vector3(3, 1, 0)) + 0.4) < 1e-6, 'on its axis')
+})
+
+test('inspection: the soft body and the anatomy give their state for a debug view', async () => {
+  const { inspectSoft } = await import('../../lucid/core/physics/soft-model.js')
+  const { createCrumbleC } = await import('../src/worlds/crumble-c-body.js')
+  const s = new SoftXpbd(arm('hinge', { socket: { axis: [1, 0, 0], range: [-1.2, 0] } }))
+  s.excite(0, 1)
+  for (let f = 0; f < 120; f++) s.step(1 / 60)
+  const v = inspectSoft(s.model, s)
+  assert.equal(v.muscles.length, 1)
+  assert.ok(v.muscles[0].activation > 0.9 && v.muscles[0].force > 0 && v.muscles[0].length < v.muscles[0].rest)
+  assert.equal(v.sockets[0].joint, 'hinge')
+  assert.ok(Math.abs(Math.abs(v.sockets[0].flex) - angle(s)) < 0.02, 'flex is the elbow angle')
+  assert.ok(Math.abs(v.sockets[0].out) < 0.05)
+  const sim = createCrumbleC({ settle: 1 })
+  sim.step(1 / 60, { speed: 3.8 })
+  const a = sim.inspect()
+  assert.equal(a.bones.length, a.joints.length - 2)
+  for (const m of a.muscles.filter((x) => x.drawn)) {
+    assert.equal(m.origin.length, 3)
+    assert.ok(Math.abs(Math.hypot(...m.direction) - 1) < 1e-9 && m.force >= 0 && m.rest > 0, m.id)
+  }
+  assert.equal(a.tendons.length, 2 * a.muscles.filter((x) => x.drawn).length)
+  assert.ok(a.fat.every((f) => f.lag >= 0 && f.radii.length === 3))
+})

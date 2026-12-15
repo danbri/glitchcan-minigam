@@ -510,6 +510,68 @@ export function createAnatomy(body, { soft = null } = {}) {
       for (let c = 0; c < 3; c++) o[c] = m.guide[c]
       return o
     },
+    inspect,
+  }
+
+  /**
+   * A read-only snapshot for inspection (the anatomy debug panel): fresh arrays, actor frame, metres, newtons,
+   * radians. Stable fields (docs/gpu-soft-physics-20261215.md, section 9):
+   *   bones:   [{ id, kind:'bone', limb, a, b, joint }]
+   *   joints:  [{ id, kind:'joint', socket:'hinge', centre, axis, angle, rate, rest, lo, hi, torque }]
+   *   muscles: [{ id, kind:'muscle', joint, origin, insertion, belly, radius, activation, excitation, force,
+   *              direction (unit: the pull on the insertion), length, rest, fibre (normalised), span, drawn }]
+   *   tendons: [{ id, kind:'tendon', muscle, a, b }]   (drawn muscles: origin to belly, belly to insertion)
+   *   fat:     [{ id, kind:'fat', home, position, radii, mass, lag }]
+   *   soft:    'cpu' | 'gpu' (on the GPU the bellies and fat read as their guides and homes: no readback)
+   */
+  function inspect() {
+    const lateral = trunkDir([1, 0, 0], [0, 0, 0])
+    const copy = (p) => [p[0], p[1], p[2]]
+    const bones = [],
+      joints = []
+    for (const limb of limbs)
+      limb.joints.forEach((j, k) => {
+        const a = trunkPoint(limb.points[k], [0, 0, 0]),
+          b = trunkPoint(limb.points[k + 1], [0, 0, 0])
+        bones.push({ id: j.name, kind: 'bone', limb: limb.name, a, b, joint: j.name })
+        joints.push({ id: j.name, kind: 'joint', socket: 'hinge', centre: a, axis: lateral, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
+      })
+    const head = (name, j, axis) => ({ id: name, kind: 'joint', socket: 'hinge', centre: copy(headFrame.origin), axis, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
+    joints.push(head('neck', neck, copy(headFrame.x)), head('yaw', yaw, copy(headFrame.y)))
+    const tendons = []
+    const out = muscles.map((m) => {
+      const belly = m.shape ? (softOn === 'cpu' ? xp.get(m.belly, [0, 0, 0]) : copy(m.guide)) : null
+      const d = [m.o[0] - m.i[0], m.o[1] - m.i[1], m.o[2] - m.i[2]]
+      const l = hypot(d[0], d[1], d[2]) || 1
+      if (belly)
+        tendons.push(
+          { id: m.name + '.origin', kind: 'tendon', muscle: m.name, a: copy(m.o), b: belly },
+          { id: m.name + '.insertion', kind: 'tendon', muscle: m.name, a: belly, b: copy(m.i) },
+        )
+      return {
+        id: m.name,
+        kind: 'muscle',
+        joint: m.joint,
+        origin: m.shape ? copy(m.o) : null,
+        insertion: m.shape ? copy(m.i) : null,
+        belly,
+        radius: m.thick ?? m.radius,
+        activation: m.a,
+        excitation: m.u,
+        force: m.force,
+        direction: m.shape ? [d[0] / l, d[1] / l, d[2] / l] : null,
+        length: m.L0 - m.sign * m.r * (m.j.angle - m.j.rest),
+        rest: m.L0,
+        fibre: m.lnorm,
+        span: m.span ?? null,
+        drawn: !!m.shape,
+      }
+    })
+    const pads = fat.map((f) => {
+      const position = softOn === 'cpu' ? copy(f.p) : copy(f.home)
+      return { id: f.name, kind: 'fat', home: copy(f.home), position, radii: copy(f.radii), mass: f.mass, lag: hypot(position[0] - f.home[0], position[1] - f.home[1], position[2] - f.home[2]) }
+    })
+    return { time: t, soft: softOn, bones, joints, muscles: out, tendons, fat: pads }
   }
 }
 
