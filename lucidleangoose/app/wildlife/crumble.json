@@ -144,32 +144,34 @@
       14.7839,
       1.5653
     ],
-    "latL_q": [
-      84.6762,
-      -180,
-      159.9856
+    "latL_a": [
+      4.6184,
+      14.8499,
+      0.858
     ],
-    "latL_r": [
-      1.9341,
-      2.5934,
-      1.7407
+    "latL_b": [
+      5.1359,
+      14.718,
+      2.2726
     ],
+    "latL_r": 1.8374,
     "latL_act": 0.1099,
     "latR_c": [
       -4.8772,
       14.7839,
       1.5653
     ],
-    "latR_q": [
-      84.6762,
-      180,
-      -159.9856
+    "latR_a": [
+      -4.6184,
+      14.8499,
+      0.858
     ],
-    "latR_r": [
-      1.9341,
-      2.5934,
-      1.7407
+    "latR_b": [
+      -5.1359,
+      14.718,
+      2.2726
     ],
+    "latR_r": 1.8374,
     "latR_act": 0.1099,
     "skull_c": [
       0,
@@ -266,32 +268,34 @@
       18.7551,
       6.1524
     ],
-    "nekL_q": [
-      89.2397,
-      180,
-      -173.3834
+    "nekL_a": [
+      1.7306,
+      18.7673,
+      5.2326
     ],
-    "nekL_r": [
-      1.5466,
-      2.3953,
-      1.392
+    "nekL_b": [
+      1.5172,
+      18.7429,
+      7.0721
     ],
+    "nekL_r": 1.4693,
     "nekL_act": 0.4687,
     "nekR_c": [
       -1.6239,
       18.7551,
       6.1524
     ],
-    "nekR_q": [
-      89.2397,
-      180,
-      173.3834
+    "nekR_a": [
+      -1.7306,
+      18.7673,
+      5.2326
     ],
-    "nekR_r": [
-      1.5466,
-      2.3953,
-      1.392
+    "nekR_b": [
+      -1.5172,
+      18.7429,
+      7.0721
     ],
+    "nekR_r": 1.4693,
     "nekR_act": 0.4687,
     "nose_c": [
       0,
@@ -328,32 +332,34 @@
       12.2819,
       5.7126
     ],
-    "bicL_q": [
-      -1.0104,
-      -180,
-      177.7948
+    "bicL_a": [
+      5.8106,
+      14.3435,
+      5.749
     ],
-    "bicL_r": [
-      1.3535,
-      3.3493,
-      1.2181
+    "bicL_b": [
+      5.9694,
+      10.2203,
+      5.6762
     ],
+    "bicL_r": 1.2858,
     "bicL_act": 0,
     "deltL_c": [
       5.6279,
       15.8609,
       5.4376
     ],
-    "deltL_q": [
-      -1.3997,
-      180,
-      160.7278
+    "deltL_a": [
+      5.6279,
+      15.8609,
+      5.4376
     ],
-    "deltL_r": [
-      2.2061,
-      2.0647,
-      1.9855
+    "deltL_b": [
+      5.6279,
+      15.8609,
+      5.4376
     ],
+    "deltL_r": 2.0958,
     "deltL_act": 0.0042,
     "armL_a": [
       5.6,
@@ -370,16 +376,17 @@
       13.0378,
       3.8944
     ],
-    "triL_q": [
-      4.4991,
-      180,
-      179.1053
+    "triL_a": [
+      5.9652,
+      14.4017,
+      3.7871
     ],
-    "triL_r": [
-      1.5814,
-      2.8706,
-      1.4233
+    "triL_b": [
+      6.008,
+      11.6739,
+      4.0018
     ],
+    "triL_r": 1.5024,
     "triL_act": 0.126,
     "foreL_a": [
       6.032,
@@ -406,32 +413,34 @@
       5.6057,
       5.9159
     ],
-    "fflL_q": [
-      2.7965,
-      180,
-      180
+    "fflL_a": [
+      6.032,
+      7.6859,
+      5.8143
     ],
-    "fflL_r": [
-      1.3093,
-      3.3266,
-      1.1784
+    "fflL_b": [
+      6.032,
+      3.5255,
+      6.0175
     ],
+    "fflL_r": 1.2438,
     "fflL_act": 0.0347,
     "fexL_c": [
       6.238,
       5.595,
       4.6842
     ],
-    "fexL_q": [
-      6.6034,
-      180,
-      -176.7248
+    "fexL_a": [
+      6.3531,
+      7.5943,
+      4.4527
     ],
-    "fexL_r": [
-      1.268,
-      3.2206,
-      1.1412
+    "fexL_b": [
+      6.1228,
+      3.5956,
+      4.9156
     ],
+    "fexL_r": 1.2046,
     "fexL_act": 0.0853,
     "handL_c": [
       6.032,
@@ -478,32 +487,34 @@
       8.9842,
       -3.8833
     ],
-    "hflL_q": [
-      20.1579,
-      180,
-      178.5318
+    "hflL_a": [
+      3.7365,
+      9.5036,
+      -4.074
     ],
-    "hflL_r": [
-      1.3072,
-      1.7954,
-      1.1765
+    "hflL_b": [
+      3.7649,
+      8.4647,
+      -3.6926
     ],
+    "hflL_r": 1.2419,
     "hflL_act": 0,
     "gluL_c": [
       3.5101,
       10.0961,
       -6.3416
     ],
-    "gluL_q": [
-      26.0119,
-      180,
-      173.0926
+    "gluL_a": [
+      3.4119,
+      10.8248,
+      -6.6972
     ],
-    "gluL_r": [
-      1.556,
-      2.2949,
-      1.4004
+    "gluL_b": [
+      3.6083,
+      9.3674,
+      -5.986
     ],
+    "gluL_r": 1.4782,
     "gluL_act": 0.2454,
     "thighL_a": [
       3.6,
@@ -520,32 +531,34 @@
       7.8318,
       -3.785
     ],
-    "vasL_q": [
-      14.4793,
-      180,
-      -175.8996
+    "vasL_a": [
+      3.8419,
+      8.6688,
+      -4.0011
     ],
-    "vasL_r": [
-      1.4578,
-      2.2516,
-      1.312
+    "vasL_b": [
+      3.718,
+      6.9948,
+      -3.5689
     ],
+    "vasL_r": 1.3849,
     "vasL_act": 0,
     "hamL_c": [
       3.6507,
       7.5932,
       -5.3223
     ],
-    "hamL_q": [
-      22.9097,
-      180,
-      -178.6693
+    "hamL_a": [
+      3.6671,
+      8.2445,
+      -5.5975
     ],
-    "hamL_r": [
-      1.3407,
-      1.9808,
-      1.2066
+    "hamL_b": [
+      3.6343,
+      6.942,
+      -5.0471
     ],
+    "hamL_r": 1.2737,
     "hamL_act": 0.2032,
     "shinL_a": [
       3.6,
@@ -562,32 +575,34 @@
       4.1075,
       -5.4278
     ],
-    "calfL_q": [
-      -29.9913,
-      180,
-      -178.7296
+    "calfL_a": [
+      3.6774,
+      5.0103,
+      -4.9068
     ],
-    "calfL_r": [
-      1.0865,
-      2.0748,
-      0.9778
+    "calfL_b": [
+      3.6312,
+      3.2047,
+      -5.9489
     ],
+    "calfL_r": 1.0321,
     "calfL_act": 0.2272,
     "tibL_c": [
       3.6769,
       3.5175,
       -4.1879
     ],
-    "tibL_q": [
-      -28.0592,
-      180,
-      -177.8251
+    "tibL_a": [
+      3.7205,
+      4.5319,
+      -3.6471
     ],
-    "tibL_r": [
-      0.703,
-      1.8182,
-      0.6327
+    "tibL_b": [
+      3.6332,
+      2.5031,
+      -4.7286
     ],
+    "tibL_r": 0.6679,
     "tibL_act": 0,
     "footL_c": [
       3.6,
@@ -614,32 +629,34 @@
       12.2819,
       5.7126
     ],
-    "bicR_q": [
-      -1.0104,
-      180,
-      -177.7948
+    "bicR_a": [
+      -5.8106,
+      14.3435,
+      5.749
     ],
-    "bicR_r": [
-      1.3535,
-      3.3493,
-      1.2181
+    "bicR_b": [
+      -5.9694,
+      10.2203,
+      5.6762
     ],
+    "bicR_r": 1.2858,
     "bicR_act": 0,
     "deltR_c": [
       -5.6279,
       15.8609,
       5.4376
     ],
-    "deltR_q": [
-      -1.3997,
-      180,
-      -160.7278
+    "deltR_a": [
+      -5.6279,
+      15.8609,
+      5.4376
     ],
-    "deltR_r": [
-      2.2061,
-      2.0647,
-      1.9855
+    "deltR_b": [
+      -5.6279,
+      15.8609,
+      5.4376
     ],
+    "deltR_r": 2.0958,
     "deltR_act": 0.0042,
     "armR_a": [
       -5.6,
@@ -656,16 +673,17 @@
       13.0378,
       3.8944
     ],
-    "triR_q": [
-      4.4991,
-      180,
-      -179.1053
+    "triR_a": [
+      -5.9652,
+      14.4017,
+      3.7871
     ],
-    "triR_r": [
-      1.5814,
-      2.8706,
-      1.4233
+    "triR_b": [
+      -6.008,
+      11.6739,
+      4.0018
     ],
+    "triR_r": 1.5024,
     "triR_act": 0.126,
     "foreR_a": [
       -6.032,
@@ -692,32 +710,34 @@
       5.6057,
       5.9159
     ],
-    "fflR_q": [
-      2.7965,
-      180,
-      180
+    "fflR_a": [
+      -6.032,
+      7.6859,
+      5.8143
     ],
-    "fflR_r": [
-      1.3093,
-      3.3266,
-      1.1784
+    "fflR_b": [
+      -6.032,
+      3.5255,
+      6.0175
     ],
+    "fflR_r": 1.2438,
     "fflR_act": 0.0347,
     "fexR_c": [
       -6.238,
       5.595,
       4.6842
     ],
-    "fexR_q": [
-      6.6034,
-      180,
-      176.7248
+    "fexR_a": [
+      -6.3531,
+      7.5943,
+      4.4527
     ],
-    "fexR_r": [
-      1.268,
-      3.2206,
-      1.1412
+    "fexR_b": [
+      -6.1228,
+      3.5956,
+      4.9156
     ],
+    "fexR_r": 1.2046,
     "fexR_act": 0.0853,
     "handR_c": [
       -6.032,
@@ -764,32 +784,34 @@
       8.9842,
       -3.8833
     ],
-    "hflR_q": [
-      20.1579,
-      180,
-      -178.5318
+    "hflR_a": [
+      -3.7365,
+      9.5036,
+      -4.074
     ],
-    "hflR_r": [
-      1.3072,
-      1.7954,
-      1.1765
+    "hflR_b": [
+      -3.7649,
+      8.4647,
+      -3.6926
     ],
+    "hflR_r": 1.2419,
     "hflR_act": 0,
     "gluR_c": [
       -3.5101,
       10.0961,
       -6.3416
     ],
-    "gluR_q": [
-      26.0119,
-      180,
-      -173.0926
+    "gluR_a": [
+      -3.4119,
+      10.8248,
+      -6.6972
     ],
-    "gluR_r": [
-      1.556,
-      2.2949,
-      1.4004
+    "gluR_b": [
+      -3.6083,
+      9.3674,
+      -5.986
     ],
+    "gluR_r": 1.4782,
     "gluR_act": 0.2454,
     "thighR_a": [
       -3.6,
@@ -806,32 +828,34 @@
       7.8318,
       -3.785
     ],
-    "vasR_q": [
-      14.4793,
-      180,
-      175.8996
+    "vasR_a": [
+      -3.8419,
+      8.6688,
+      -4.0011
     ],
-    "vasR_r": [
-      1.4578,
-      2.2516,
-      1.312
+    "vasR_b": [
+      -3.718,
+      6.9948,
+      -3.5689
     ],
+    "vasR_r": 1.3849,
     "vasR_act": 0,
     "hamR_c": [
       -3.6507,
       7.5932,
       -5.3223
     ],
-    "hamR_q": [
-      22.9097,
-      180,
-      178.6693
+    "hamR_a": [
+      -3.6671,
+      8.2445,
+      -5.5975
     ],
-    "hamR_r": [
-      1.3407,
-      1.9808,
-      1.2066
+    "hamR_b": [
+      -3.6343,
+      6.942,
+      -5.0471
     ],
+    "hamR_r": 1.2737,
     "hamR_act": 0.2032,
     "shinR_a": [
       -3.6,
@@ -848,32 +872,34 @@
       4.1075,
       -5.4278
     ],
-    "calfR_q": [
-      -29.9913,
-      -180,
-      178.7296
+    "calfR_a": [
+      -3.6774,
+      5.0103,
+      -4.9068
     ],
-    "calfR_r": [
-      1.0865,
-      2.0748,
-      0.9778
+    "calfR_b": [
+      -3.6312,
+      3.2047,
+      -5.9489
     ],
+    "calfR_r": 1.0321,
     "calfR_act": 0.2272,
     "tibR_c": [
       -3.6769,
       3.5175,
       -4.1879
     ],
-    "tibR_q": [
-      -28.0592,
-      -180,
-      177.8251
+    "tibR_a": [
+      -3.7205,
+      4.5319,
+      -3.6471
     ],
-    "tibR_r": [
-      0.703,
-      1.8182,
-      0.6327
+    "tibR_b": [
+      -3.6332,
+      2.5031,
+      -4.7286
     ],
+    "tibR_r": 0.6679,
     "tibR_act": 0,
     "footR_c": [
       -3.6,
@@ -4981,6 +5007,7 @@
         }
       ]
     },
+    "inner": [],
     "channels": {
       "suffixes": {
         "_c": "centre (m)",
@@ -5604,6 +5631,7 @@
       "children": [
         {
           "type": "ellipsoid",
+          "id": "ribs",
           "params": {
             "radii": [
               5.4,
@@ -5628,6 +5656,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "loin",
           "params": {
             "radii": [
               3.8,
@@ -5652,6 +5681,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "hump",
           "params": {
             "radii": [
               4.2,
@@ -5822,10 +5852,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "latL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "latL_a"
+            },
+            "end": {
+              "var": "latL_b"
+            },
+            "r1": {
+              "var": "latL_r"
+            },
+            "r2": {
               "var": "latL_r"
             },
             "reach": {
@@ -5843,21 +5882,22 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "latL_c"
-            },
-            "rotate": {
-              "var": "latL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "latR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "latR_a"
+            },
+            "end": {
+              "var": "latR_b"
+            },
+            "r1": {
+              "var": "latR_r"
+            },
+            "r2": {
               "var": "latR_r"
             },
             "reach": {
@@ -5875,14 +5915,6 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "latR_c"
-            },
-            "rotate": {
-              "var": "latR_q"
-            }
           }
         }
       ]
@@ -5893,6 +5925,7 @@
       "children": [
         {
           "type": "ellipsoid",
+          "id": "skull",
           "params": {
             "radii": [
               2.6,
@@ -5917,6 +5950,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "crest",
           "params": {
             "radii": [
               0.85,
@@ -5941,6 +5975,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "brow",
           "params": {
             "radii": [
               1.95,
@@ -5965,6 +6000,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "muzzle",
           "params": {
             "radii": [
               1.6,
@@ -5989,6 +6025,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "jaw",
           "params": {
             "radii": [
               1.75,
@@ -6081,6 +6118,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "earL",
           "params": {
             "radii": [
               0.3,
@@ -6105,6 +6143,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "earR",
           "params": {
             "radii": [
               0.3,
@@ -6128,10 +6167,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "nekL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "nekL_a"
+            },
+            "end": {
+              "var": "nekL_b"
+            },
+            "r1": {
+              "var": "nekL_r"
+            },
+            "r2": {
               "var": "nekL_r"
             },
             "reach": {
@@ -6149,21 +6197,22 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "nekL_c"
-            },
-            "rotate": {
-              "var": "nekL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "nekR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "nekR_a"
+            },
+            "end": {
+              "var": "nekR_b"
+            },
+            "r1": {
+              "var": "nekR_r"
+            },
+            "r2": {
               "var": "nekR_r"
             },
             "reach": {
@@ -6181,14 +6230,6 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "nekR_c"
-            },
-            "rotate": {
-              "var": "nekR_q"
-            }
           }
         }
       ]
@@ -6198,6 +6239,7 @@
       "children": [
         {
           "type": "ellipsoid",
+          "id": "nose",
           "params": {
             "radii": [
               0.75,
@@ -6222,6 +6264,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "eyeL",
           "params": {
             "radii": [
               0.24,
@@ -6248,6 +6291,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "eyeR",
           "params": {
             "radii": [
               0.24,
@@ -6279,10 +6323,19 @@
       "k": 1.1,
       "children": [
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "bicL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "bicL_a"
+            },
+            "end": {
+              "var": "bicL_b"
+            },
+            "r1": {
+              "var": "bicL_r"
+            },
+            "r2": {
               "var": "bicL_r"
             },
             "reach": {
@@ -6300,21 +6353,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "bicL_c"
-            },
-            "rotate": {
-              "var": "bicL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "deltL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "deltL_a"
+            },
+            "end": {
+              "var": "deltL_b"
+            },
+            "r1": {
+              "var": "deltL_r"
+            },
+            "r2": {
               "var": "deltL_r"
             },
             "reach": {
@@ -6332,18 +6386,11 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "deltL_c"
-            },
-            "rotate": {
-              "var": "deltL_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "armL",
           "params": {
             "start": {
               "var": "armL_a"
@@ -6362,10 +6409,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "triL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "triL_a"
+            },
+            "end": {
+              "var": "triL_b"
+            },
+            "r1": {
+              "var": "triL_r"
+            },
+            "r2": {
               "var": "triL_r"
             },
             "reach": {
@@ -6383,18 +6439,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "triL_c"
-            },
-            "rotate": {
-              "var": "triL_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "foreL",
           "params": {
             "start": {
               "var": "foreL_a"
@@ -6447,10 +6496,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "fflL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "fflL_a"
+            },
+            "end": {
+              "var": "fflL_b"
+            },
+            "r1": {
+              "var": "fflL_r"
+            },
+            "r2": {
               "var": "fflL_r"
             },
             "reach": {
@@ -6468,21 +6526,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "fflL_c"
-            },
-            "rotate": {
-              "var": "fflL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "fexL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "fexL_a"
+            },
+            "end": {
+              "var": "fexL_b"
+            },
+            "r1": {
+              "var": "fexL_r"
+            },
+            "r2": {
               "var": "fexL_r"
             },
             "reach": {
@@ -6500,18 +6559,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "fexL_c"
-            },
-            "rotate": {
-              "var": "fexL_q"
-            }
           }
         },
         {
           "type": "ellipsoid",
+          "id": "handL",
           "params": {
             "radii": [
               1.3,
@@ -6536,6 +6588,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn1L",
           "params": {
             "radii": [
               0.42,
@@ -6560,6 +6613,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn2L",
           "params": {
             "radii": [
               0.44,
@@ -6584,6 +6638,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn3L",
           "params": {
             "radii": [
               0.4,
@@ -6613,10 +6668,19 @@
       "k": 1.1,
       "children": [
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "hflL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "hflL_a"
+            },
+            "end": {
+              "var": "hflL_b"
+            },
+            "r1": {
+              "var": "hflL_r"
+            },
+            "r2": {
               "var": "hflL_r"
             },
             "reach": {
@@ -6634,21 +6698,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "hflL_c"
-            },
-            "rotate": {
-              "var": "hflL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "gluL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "gluL_a"
+            },
+            "end": {
+              "var": "gluL_b"
+            },
+            "r1": {
+              "var": "gluL_r"
+            },
+            "r2": {
               "var": "gluL_r"
             },
             "reach": {
@@ -6666,18 +6731,11 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "gluL_c"
-            },
-            "rotate": {
-              "var": "gluL_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "thighL",
           "params": {
             "start": {
               "var": "thighL_a"
@@ -6696,10 +6754,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "vasL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "vasL_a"
+            },
+            "end": {
+              "var": "vasL_b"
+            },
+            "r1": {
+              "var": "vasL_r"
+            },
+            "r2": {
               "var": "vasL_r"
             },
             "reach": {
@@ -6717,21 +6784,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "vasL_c"
-            },
-            "rotate": {
-              "var": "vasL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "hamL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "hamL_a"
+            },
+            "end": {
+              "var": "hamL_b"
+            },
+            "r1": {
+              "var": "hamL_r"
+            },
+            "r2": {
               "var": "hamL_r"
             },
             "reach": {
@@ -6749,18 +6817,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "hamL_c"
-            },
-            "rotate": {
-              "var": "hamL_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "shinL",
           "params": {
             "start": {
               "var": "shinL_a"
@@ -6779,10 +6840,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "calfL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "calfL_a"
+            },
+            "end": {
+              "var": "calfL_b"
+            },
+            "r1": {
+              "var": "calfL_r"
+            },
+            "r2": {
               "var": "calfL_r"
             },
             "reach": {
@@ -6800,21 +6870,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "calfL_c"
-            },
-            "rotate": {
-              "var": "calfL_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "tibL",
           "params": {
-            "radii": {
+            "start": {
+              "var": "tibL_a"
+            },
+            "end": {
+              "var": "tibL_b"
+            },
+            "r1": {
+              "var": "tibL_r"
+            },
+            "r2": {
               "var": "tibL_r"
             },
             "reach": {
@@ -6832,18 +6903,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "tibL_c"
-            },
-            "rotate": {
-              "var": "tibL_q"
-            }
           }
         },
         {
           "type": "ellipsoid",
+          "id": "footL",
           "params": {
             "radii": [
               1,
@@ -6868,6 +6932,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "toeL",
           "params": {
             "radii": [
               0.4,
@@ -6897,10 +6962,19 @@
       "k": 1.1,
       "children": [
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "bicR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "bicR_a"
+            },
+            "end": {
+              "var": "bicR_b"
+            },
+            "r1": {
+              "var": "bicR_r"
+            },
+            "r2": {
               "var": "bicR_r"
             },
             "reach": {
@@ -6918,21 +6992,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "bicR_c"
-            },
-            "rotate": {
-              "var": "bicR_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "deltR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "deltR_a"
+            },
+            "end": {
+              "var": "deltR_b"
+            },
+            "r1": {
+              "var": "deltR_r"
+            },
+            "r2": {
               "var": "deltR_r"
             },
             "reach": {
@@ -6950,18 +7025,11 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "deltR_c"
-            },
-            "rotate": {
-              "var": "deltR_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "armR",
           "params": {
             "start": {
               "var": "armR_a"
@@ -6980,10 +7048,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "triR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "triR_a"
+            },
+            "end": {
+              "var": "triR_b"
+            },
+            "r1": {
+              "var": "triR_r"
+            },
+            "r2": {
               "var": "triR_r"
             },
             "reach": {
@@ -7001,18 +7078,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "triR_c"
-            },
-            "rotate": {
-              "var": "triR_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "foreR",
           "params": {
             "start": {
               "var": "foreR_a"
@@ -7065,10 +7135,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "fflR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "fflR_a"
+            },
+            "end": {
+              "var": "fflR_b"
+            },
+            "r1": {
+              "var": "fflR_r"
+            },
+            "r2": {
               "var": "fflR_r"
             },
             "reach": {
@@ -7086,21 +7165,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "fflR_c"
-            },
-            "rotate": {
-              "var": "fflR_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "fexR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "fexR_a"
+            },
+            "end": {
+              "var": "fexR_b"
+            },
+            "r1": {
+              "var": "fexR_r"
+            },
+            "r2": {
               "var": "fexR_r"
             },
             "reach": {
@@ -7118,18 +7198,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "fexR_c"
-            },
-            "rotate": {
-              "var": "fexR_q"
-            }
           }
         },
         {
           "type": "ellipsoid",
+          "id": "handR",
           "params": {
             "radii": [
               1.3,
@@ -7154,6 +7227,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn1R",
           "params": {
             "radii": [
               0.42,
@@ -7178,6 +7252,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn2R",
           "params": {
             "radii": [
               0.44,
@@ -7202,6 +7277,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "kn3R",
           "params": {
             "radii": [
               0.4,
@@ -7231,10 +7307,19 @@
       "k": 1.1,
       "children": [
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "hflR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "hflR_a"
+            },
+            "end": {
+              "var": "hflR_b"
+            },
+            "r1": {
+              "var": "hflR_r"
+            },
+            "r2": {
               "var": "hflR_r"
             },
             "reach": {
@@ -7252,21 +7337,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "hflR_c"
-            },
-            "rotate": {
-              "var": "hflR_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "gluR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "gluR_a"
+            },
+            "end": {
+              "var": "gluR_b"
+            },
+            "r1": {
+              "var": "gluR_r"
+            },
+            "r2": {
               "var": "gluR_r"
             },
             "reach": {
@@ -7284,18 +7370,11 @@
             "color": {
               "var": "coat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "gluR_c"
-            },
-            "rotate": {
-              "var": "gluR_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "thighR",
           "params": {
             "start": {
               "var": "thighR_a"
@@ -7314,10 +7393,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "vasR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "vasR_a"
+            },
+            "end": {
+              "var": "vasR_b"
+            },
+            "r1": {
+              "var": "vasR_r"
+            },
+            "r2": {
               "var": "vasR_r"
             },
             "reach": {
@@ -7335,21 +7423,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "vasR_c"
-            },
-            "rotate": {
-              "var": "vasR_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "hamR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "hamR_a"
+            },
+            "end": {
+              "var": "hamR_b"
+            },
+            "r1": {
+              "var": "hamR_r"
+            },
+            "r2": {
               "var": "hamR_r"
             },
             "reach": {
@@ -7367,18 +7456,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "hamR_c"
-            },
-            "rotate": {
-              "var": "hamR_q"
-            }
           }
         },
         {
           "type": "taper",
+          "id": "shinR",
           "params": {
             "start": {
               "var": "shinR_a"
@@ -7397,10 +7479,19 @@
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "calfR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "calfR_a"
+            },
+            "end": {
+              "var": "calfR_b"
+            },
+            "r1": {
+              "var": "calfR_r"
+            },
+            "r2": {
               "var": "calfR_r"
             },
             "reach": {
@@ -7418,21 +7509,22 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "calfR_c"
-            },
-            "rotate": {
-              "var": "calfR_q"
-            }
           }
         },
         {
-          "type": "ellipsoid",
+          "type": "taper",
           "id": "tibR",
           "params": {
-            "radii": {
+            "start": {
+              "var": "tibR_a"
+            },
+            "end": {
+              "var": "tibR_b"
+            },
+            "r1": {
+              "var": "tibR_r"
+            },
+            "r2": {
               "var": "tibR_r"
             },
             "reach": {
@@ -7450,18 +7542,11 @@
             "color": {
               "var": "limbCoat"
             }
-          },
-          "transform": {
-            "translate": {
-              "var": "tibR_c"
-            },
-            "rotate": {
-              "var": "tibR_q"
-            }
           }
         },
         {
           "type": "ellipsoid",
+          "id": "footR",
           "params": {
             "radii": [
               1,
@@ -7486,6 +7571,7 @@
         },
         {
           "type": "ellipsoid",
+          "id": "toeR",
           "params": {
             "radii": [
               0.4,

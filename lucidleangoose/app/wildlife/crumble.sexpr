@@ -27,12 +27,14 @@
     :saddle_c [0 16.7621 -1.8482]
     :saddle_q [6.1763 0 0]
     :latL_c [4.8772 14.7839 1.5653]
-    :latL_q [84.6762 -180 159.9856]
-    :latL_r [1.9341 2.5934 1.7407]
+    :latL_a [4.6184 14.8499 0.858]
+    :latL_b [5.1359 14.718 2.2726]
+    :latL_r 1.8374
     :latL_act 0.1099
     :latR_c [-4.8772 14.7839 1.5653]
-    :latR_q [84.6762 180 -159.9856]
-    :latR_r [1.9341 2.5934 1.7407]
+    :latR_a [-4.6184 14.8499 0.858]
+    :latR_b [-5.1359 14.718 2.2726]
+    :latR_r 1.8374
     :latR_act 0.1099
     :skull_c [0 17.9368 9.7934]
     :skull_q [12.1157 0 0]
@@ -53,12 +55,14 @@
     :earR_c [-2.2 17.8879 9.7829]
     :earR_q [12.1157 0 0]
     :nekL_c [1.6239 18.7551 6.1524]
-    :nekL_q [89.2397 180 -173.3834]
-    :nekL_r [1.5466 2.3953 1.392]
+    :nekL_a [1.7306 18.7673 5.2326]
+    :nekL_b [1.5172 18.7429 7.0721]
+    :nekL_r 1.4693
     :nekL_act 0.4687
     :nekR_c [-1.6239 18.7551 6.1524]
-    :nekR_q [89.2397 180 173.3834]
-    :nekR_r [1.5466 2.3953 1.392]
+    :nekR_a [-1.7306 18.7673 5.2326]
+    :nekR_b [-1.5172 18.7429 7.0721]
+    :nekR_r 1.4693
     :nekR_act 0.4687
     :nose_c [0 16.8812 12.3284]
     :nose_q [12.1157 0 0]
@@ -67,30 +71,35 @@
     :eyeR_c [-0.72 17.4399 12.346]
     :eyeR_q [12.1157 0 0]
     :bicL_c [5.89 12.2819 5.7126]
-    :bicL_q [-1.0104 -180 177.7948]
-    :bicL_r [1.3535 3.3493 1.2181]
+    :bicL_a [5.8106 14.3435 5.749]
+    :bicL_b [5.9694 10.2203 5.6762]
+    :bicL_r 1.2858
     :bicL_act 0
     :deltL_c [5.6279 15.8609 5.4376]
-    :deltL_q [-1.3997 180 160.7278]
-    :deltL_r [2.2061 2.0647 1.9855]
+    :deltL_a [5.6279 15.8609 5.4376]
+    :deltL_b [5.6279 15.8609 5.4376]
+    :deltL_r 2.0958
     :deltL_act 0.0042
     :armL_a [5.6 16.7554 4.751]
     :armL_b [6.032 9.5581 4.9489]
     :triL_c [5.9866 13.0378 3.8944]
-    :triL_q [4.4991 180 179.1053]
-    :triL_r [1.5814 2.8706 1.4233]
+    :triL_a [5.9652 14.4017 3.7871]
+    :triL_b [6.008 11.6739 4.0018]
+    :triL_r 1.5024
     :triL_act 0.126
     :foreL_a [6.032 9.5581 4.9489]
     :foreL_b [6.032 2.5949 5.6658]
     :armfatL_c [6.1876 12.4634 4.3099]
     :armfatL_q [6.1763 0 0]
     :fflL_c [6.032 5.6057 5.9159]
-    :fflL_q [2.7965 180 180]
-    :fflL_r [1.3093 3.3266 1.1784]
+    :fflL_a [6.032 7.6859 5.8143]
+    :fflL_b [6.032 3.5255 6.0175]
+    :fflL_r 1.2438
     :fflL_act 0.0347
     :fexL_c [6.238 5.595 4.6842]
-    :fexL_q [6.6034 180 -176.7248]
-    :fexL_r [1.268 3.2206 1.1412]
+    :fexL_a [6.3531 7.5943 4.4527]
+    :fexL_b [6.1228 3.5956 4.9156]
+    :fexL_r 1.2046
     :fexL_act 0.0853
     :handL_c [6.032 1.6962 5.5975]
     :handL_q [7.5257 0 0]
@@ -101,62 +110,73 @@
     :kn3L_c [5.332 0.7646 5.777]
     :kn3L_q [7.5257 0 0]
     :hflL_c [3.7507 8.9842 -3.8833]
-    :hflL_q [20.1579 180 178.5318]
-    :hflL_r [1.3072 1.7954 1.1765]
+    :hflL_a [3.7365 9.5036 -4.074]
+    :hflL_b [3.7649 8.4647 -3.6926]
+    :hflL_r 1.2419
     :hflL_act 0
     :gluL_c [3.5101 10.0961 -6.3416]
-    :gluL_q [26.0119 180 173.0926]
-    :gluL_r [1.556 2.2949 1.4004]
+    :gluL_a [3.4119 10.8248 -6.6972]
+    :gluL_b [3.6083 9.3674 -5.986]
+    :gluL_r 1.4782
     :gluL_act 0.2454
     :thighL_a [3.6 10.4097 -5.3906]
     :thighL_b [3.6 5.9667 -3.5741]
     :vasL_c [3.78 7.8318 -3.785]
-    :vasL_q [14.4793 180 -175.8996]
-    :vasL_r [1.4578 2.2516 1.312]
+    :vasL_a [3.8419 8.6688 -4.0011]
+    :vasL_b [3.718 6.9948 -3.5689]
+    :vasL_r 1.3849
     :vasL_act 0
     :hamL_c [3.6507 7.5932 -5.3223]
-    :hamL_q [22.9097 180 -178.6693]
-    :hamL_r [1.3407 1.9808 1.2066]
+    :hamL_a [3.6671 8.2445 -5.5975]
+    :hamL_b [3.6343 6.942 -5.0471]
+    :hamL_r 1.2737
     :hamL_act 0.2032
     :shinL_a [3.6 5.9667 -3.5741]
     :shinL_b [3.6 1.963 -5.8392]
     :calfL_c [3.6543 4.1075 -5.4278]
-    :calfL_q [-29.9913 180 -178.7296]
-    :calfL_r [1.0865 2.0748 0.9778]
+    :calfL_a [3.6774 5.0103 -4.9068]
+    :calfL_b [3.6312 3.2047 -5.9489]
+    :calfL_r 1.0321
     :calfL_act 0.2272
     :tibL_c [3.6769 3.5175 -4.1879]
-    :tibL_q [-28.0592 180 -177.8251]
-    :tibL_r [0.703 1.8182 0.6327]
+    :tibL_a [3.7205 4.5319 -3.6471]
+    :tibL_b [3.6332 2.5031 -4.7286]
+    :tibL_r 0.6679
     :tibL_act 0
     :footL_c [3.6 1.0715 -5.2843]
     :footL_q [-51.3687 0 0]
     :toeL_c [4.5 1.4634 -5.5344]
     :toeL_q [-51.3687 0 0]
     :bicR_c [-5.89 12.2819 5.7126]
-    :bicR_q [-1.0104 180 -177.7948]
-    :bicR_r [1.3535 3.3493 1.2181]
+    :bicR_a [-5.8106 14.3435 5.749]
+    :bicR_b [-5.9694 10.2203 5.6762]
+    :bicR_r 1.2858
     :bicR_act 0
     :deltR_c [-5.6279 15.8609 5.4376]
-    :deltR_q [-1.3997 180 -160.7278]
-    :deltR_r [2.2061 2.0647 1.9855]
+    :deltR_a [-5.6279 15.8609 5.4376]
+    :deltR_b [-5.6279 15.8609 5.4376]
+    :deltR_r 2.0958
     :deltR_act 0.0042
     :armR_a [-5.6 16.7554 4.751]
     :armR_b [-6.032 9.5581 4.9489]
     :triR_c [-5.9866 13.0378 3.8944]
-    :triR_q [4.4991 180 -179.1053]
-    :triR_r [1.5814 2.8706 1.4233]
+    :triR_a [-5.9652 14.4017 3.7871]
+    :triR_b [-6.008 11.6739 4.0018]
+    :triR_r 1.5024
     :triR_act 0.126
     :foreR_a [-6.032 9.5581 4.9489]
     :foreR_b [-6.032 2.5949 5.6658]
     :armfatR_c [-6.1876 12.4634 4.3099]
     :armfatR_q [6.1763 0 0]
     :fflR_c [-6.032 5.6057 5.9159]
-    :fflR_q [2.7965 180 180]
-    :fflR_r [1.3093 3.3266 1.1784]
+    :fflR_a [-6.032 7.6859 5.8143]
+    :fflR_b [-6.032 3.5255 6.0175]
+    :fflR_r 1.2438
     :fflR_act 0.0347
     :fexR_c [-6.238 5.595 4.6842]
-    :fexR_q [6.6034 180 176.7248]
-    :fexR_r [1.268 3.2206 1.1412]
+    :fexR_a [-6.3531 7.5943 4.4527]
+    :fexR_b [-6.1228 3.5956 4.9156]
+    :fexR_r 1.2046
     :fexR_act 0.0853
     :handR_c [-6.032 1.6962 5.5975]
     :handR_q [7.5257 0 0]
@@ -167,32 +187,38 @@
     :kn3R_c [-5.332 0.7646 5.777]
     :kn3R_q [7.5257 0 0]
     :hflR_c [-3.7507 8.9842 -3.8833]
-    :hflR_q [20.1579 180 -178.5318]
-    :hflR_r [1.3072 1.7954 1.1765]
+    :hflR_a [-3.7365 9.5036 -4.074]
+    :hflR_b [-3.7649 8.4647 -3.6926]
+    :hflR_r 1.2419
     :hflR_act 0
     :gluR_c [-3.5101 10.0961 -6.3416]
-    :gluR_q [26.0119 180 -173.0926]
-    :gluR_r [1.556 2.2949 1.4004]
+    :gluR_a [-3.4119 10.8248 -6.6972]
+    :gluR_b [-3.6083 9.3674 -5.986]
+    :gluR_r 1.4782
     :gluR_act 0.2454
     :thighR_a [-3.6 10.4097 -5.3906]
     :thighR_b [-3.6 5.9667 -3.5741]
     :vasR_c [-3.78 7.8318 -3.785]
-    :vasR_q [14.4793 180 175.8996]
-    :vasR_r [1.4578 2.2516 1.312]
+    :vasR_a [-3.8419 8.6688 -4.0011]
+    :vasR_b [-3.718 6.9948 -3.5689]
+    :vasR_r 1.3849
     :vasR_act 0
     :hamR_c [-3.6507 7.5932 -5.3223]
-    :hamR_q [22.9097 180 178.6693]
-    :hamR_r [1.3407 1.9808 1.2066]
+    :hamR_a [-3.6671 8.2445 -5.5975]
+    :hamR_b [-3.6343 6.942 -5.0471]
+    :hamR_r 1.2737
     :hamR_act 0.2032
     :shinR_a [-3.6 5.9667 -3.5741]
     :shinR_b [-3.6 1.963 -5.8392]
     :calfR_c [-3.6543 4.1075 -5.4278]
-    :calfR_q [-29.9913 -180 178.7296]
-    :calfR_r [1.0865 2.0748 0.9778]
+    :calfR_a [-3.6774 5.0103 -4.9068]
+    :calfR_b [-3.6312 3.2047 -5.9489]
+    :calfR_r 1.0321
     :calfR_act 0.2272
     :tibR_c [-3.6769 3.5175 -4.1879]
-    :tibR_q [-28.0592 -180 177.8251]
-    :tibR_r [0.703 1.8182 0.6327]
+    :tibR_a [-3.7205 4.5319 -3.6471]
+    :tibR_b [-3.6332 2.5031 -4.7286]
+    :tibR_r 0.6679
     :tibR_act 0
     :footR_c [-3.6 1.0715 -5.2843]
     :footR_q [-51.3687 0 0]
@@ -1580,6 +1606,7 @@
         (map :shape "cheekR" :kind "point" :point "cheekR")
         (map :shape "armfatL" :kind "point" :point "armfatL")
         (map :shape "armfatR" :kind "point" :point "armfatR")])
+    :inner []
     :channels (map
       :suffixes (map
         :_c "centre (m)"
@@ -1662,16 +1689,19 @@
       (smoothUnion
         :k 2.4
         (ellipsoid
+          :id "ribs"
           :radii [5.4 4.8 5.8]
           :material (map :finish "hair" :color $coat)
           :translate $ribs_c
           :rotate $ribs_q)
         (ellipsoid
+          :id "loin"
           :radii [3.8 3.4 4.9]
           :material (map :finish "hair" :color $coat)
           :translate $loin_c
           :rotate $loin_q)
         (ellipsoid
+          :id "hump"
           :radii [4.2 2.3 4.2]
           :material (map :finish "hair" :color $coat)
           :translate $hump_c
@@ -1704,44 +1734,51 @@
           :material (map :finish "hair" :color $silver :emit (mul $glow $glowLevel))
           :translate $saddle_c
           :rotate $saddle_q)
-        (ellipsoid
+        (taper
           :id "latL"
-          :radii $latL_r
+          :start $latL_a
+          :end $latL_b
+          :r1 $latL_r
+          :r2 $latL_r
           :reach (mul 0.33 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $latL_c
-          :rotate $latL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $coat))
+        (taper
           :id "latR"
-          :radii $latR_r
+          :start $latR_a
+          :end $latR_b
+          :r1 $latR_r
+          :r2 $latR_r
           :reach (mul 0.32 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $latR_c
-          :rotate $latR_q)))
+          :material (map :finish "hair" :color $coat))))
     (Head
       (smoothUnion
         :k 0.6
         (ellipsoid
+          :id "skull"
           :radii [2.6 2.45 2.65]
           :material (map :finish "hair" :color $crown)
           :translate $skull_c
           :rotate $skull_q)
         (ellipsoid
+          :id "crest"
           :radii [0.85 1.15 2.2]
           :material (map :finish "hair" :color $crown)
           :translate $crest_c
           :rotate $crest_q)
         (ellipsoid
+          :id "brow"
           :radii [1.95 0.5 0.75]
           :material (map :finish "belly" :color $skin)
           :translate $brow_c
           :rotate $brow_q)
         (ellipsoid
+          :id "muzzle"
           :radii [1.6 1.25 1.15]
           :material (map :finish "belly" :color $skin)
           :translate $muzzle_c
           :rotate $muzzle_q)
         (ellipsoid
+          :id "jaw"
           :radii [1.75 0.85 1.55]
           :material (map :finish "hair" :color $coat)
           :translate $jaw_c
@@ -1761,42 +1798,49 @@
           :translate $cheekR_c
           :rotate $cheekR_q)
         (ellipsoid
+          :id "earL"
           :radii [0.3 0.55 0.42]
           :material (map :finish "belly" :color $skin)
           :translate $earL_c
           :rotate $earL_q)
         (ellipsoid
+          :id "earR"
           :radii [0.3 0.55 0.42]
           :material (map :finish "belly" :color $skin)
           :translate $earR_c
           :rotate $earR_q)
-        (ellipsoid
+        (taper
           :id "nekL"
-          :radii $nekL_r
+          :start $nekL_a
+          :end $nekL_b
+          :r1 $nekL_r
+          :r2 $nekL_r
           :reach (mul 0.37 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $nekL_c
-          :rotate $nekL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $coat))
+        (taper
           :id "nekR"
-          :radii $nekR_r
+          :start $nekR_a
+          :end $nekR_b
+          :r1 $nekR_r
+          :r2 $nekR_r
           :reach (mul 0.36 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $nekR_c
-          :rotate $nekR_q)))
+          :material (map :finish "hair" :color $coat))))
     (Face
       (union
         (ellipsoid
+          :id "nose"
           :radii [0.75 0.48 0.32]
           :material (map :finish "belly" :color $skin)
           :translate $nose_c
           :rotate $nose_q)
         (ellipsoid
+          :id "eyeL"
           :radii [0.24 0.21 0.18]
           :material (map :finish "gem" :color [0.05 0.026 0.012])
           :translate $eyeL_c
           :rotate $eyeL_q)
         (ellipsoid
+          :id "eyeR"
           :radii [0.24 0.21 0.18]
           :material (map :finish "gem" :color [0.05 0.026 0.012])
           :translate $eyeR_c
@@ -1804,29 +1848,44 @@
     (ArmL
       (smoothUnion
         :k 1.1
-        (ellipsoid
+        (taper
           :id "bicL"
-          :radii $bicL_r
+          :start $bicL_a
+          :end $bicL_b
+          :r1 $bicL_r
+          :r2 $bicL_r
           :reach (mul 0.5 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $bicL_c
-          :rotate $bicL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "deltL"
-          :radii $deltL_r
+          :start $deltL_a
+          :end $deltL_b
+          :r1 $deltL_r
+          :r2 $deltL_r
           :reach (mul 0.45 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $deltL_c
-          :rotate $deltL_q)
-        (taper :start $armL_a :end $armL_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+          :material (map :finish "hair" :color $coat))
+        (taper
+          :id "armL"
+          :start $armL_a
+          :end $armL_b
+          :r1 1.6
+          :r2 1.2
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "triL"
-          :radii $triL_r
+          :start $triL_a
+          :end $triL_b
+          :r1 $triL_r
+          :r2 $triL_r
           :reach (mul 0.41 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $triL_c
-          :rotate $triL_q)
-        (taper :start $foreL_a :end $foreL_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "foreL"
+          :start $foreL_a
+          :end $foreL_b
+          :r1 1.3
+          :r2 0.95
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
           :id "armfatL"
           :radii [1 1.7 0.9]
@@ -1834,36 +1893,42 @@
           :material (map :finish "hair" :color $limbCoat)
           :translate $armfatL_c
           :rotate $armfatL_q)
-        (ellipsoid
+        (taper
           :id "fflL"
-          :radii $fflL_r
+          :start $fflL_a
+          :end $fflL_b
+          :r1 $fflL_r
+          :r2 $fflL_r
           :reach (mul 0.6 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $fflL_c
-          :rotate $fflL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "fexL"
-          :radii $fexL_r
+          :start $fexL_a
+          :end $fexL_b
+          :r1 $fexL_r
+          :r2 $fexL_r
           :reach (mul 0.51 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $fexL_c
-          :rotate $fexL_q)
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "handL"
           :radii [1.3 1.25 1.05]
           :material (map :finish "hair" :color $limbCoat)
           :translate $handL_c
           :rotate $handL_q)
         (ellipsoid
+          :id "kn1L"
           :radii [0.42 0.42 0.5]
           :material (map :finish "belly" :color $skin)
           :translate $kn1L_c
           :rotate $kn1L_q)
         (ellipsoid
+          :id "kn2L"
           :radii [0.44 0.42 0.5]
           :material (map :finish "belly" :color $skin)
           :translate $kn2L_c
           :rotate $kn2L_q)
         (ellipsoid
+          :id "kn3L"
           :radii [0.4 0.4 0.46]
           :material (map :finish "belly" :color $skin)
           :translate $kn3L_c
@@ -1871,61 +1936,76 @@
     (LegL
       (smoothUnion
         :k 1.1
-        (ellipsoid
-          :id "hflL"
-          :radii $hflL_r
-          :reach (mul 0.36 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $hflL_c
-          :rotate $hflL_q)
-        (ellipsoid
-          :id "gluL"
-          :radii $gluL_r
-          :reach (mul 0.3 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $gluL_c
-          :rotate $gluL_q)
         (taper
+          :id "hflL"
+          :start $hflL_a
+          :end $hflL_b
+          :r1 $hflL_r
+          :r2 $hflL_r
+          :reach (mul 0.36 $softReach)
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "gluL"
+          :start $gluL_a
+          :end $gluL_b
+          :r1 $gluL_r
+          :r2 $gluL_r
+          :reach (mul 0.3 $softReach)
+          :material (map :finish "hair" :color $coat))
+        (taper
+          :id "thighL"
           :start $thighL_a
           :end $thighL_b
           :r1 1.3
           :r2 0.95
           :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+        (taper
           :id "vasL"
-          :radii $vasL_r
+          :start $vasL_a
+          :end $vasL_b
+          :r1 $vasL_r
+          :r2 $vasL_r
           :reach (mul 0.4 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $vasL_c
-          :rotate $vasL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "hamL"
-          :radii $hamL_r
+          :start $hamL_a
+          :end $hamL_b
+          :r1 $hamL_r
+          :r2 $hamL_r
           :reach (mul 0.38 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $hamL_c
-          :rotate $hamL_q)
-        (taper :start $shinL_a :end $shinL_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "shinL"
+          :start $shinL_a
+          :end $shinL_b
+          :r1 0.9
+          :r2 0.65
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "calfL"
-          :radii $calfL_r
+          :start $calfL_a
+          :end $calfL_b
+          :r1 $calfL_r
+          :r2 $calfL_r
           :reach (mul 0.39 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $calfL_c
-          :rotate $calfL_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "tibL"
-          :radii $tibL_r
+          :start $tibL_a
+          :end $tibL_b
+          :r1 $tibL_r
+          :r2 $tibL_r
           :reach (mul 0.37 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $tibL_c
-          :rotate $tibL_q)
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "footL"
           :radii [1 1.55 0.6]
           :material (map :finish "hair" :color $limbCoat)
           :translate $footL_c
           :rotate $footL_q)
         (ellipsoid
+          :id "toeL"
           :radii [0.4 0.75 0.4]
           :material (map :finish "belly" :color $skin)
           :translate $toeL_c
@@ -1933,29 +2013,44 @@
     (ArmR
       (smoothUnion
         :k 1.1
-        (ellipsoid
+        (taper
           :id "bicR"
-          :radii $bicR_r
+          :start $bicR_a
+          :end $bicR_b
+          :r1 $bicR_r
+          :r2 $bicR_r
           :reach (mul 0.46 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $bicR_c
-          :rotate $bicR_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "deltR"
-          :radii $deltR_r
+          :start $deltR_a
+          :end $deltR_b
+          :r1 $deltR_r
+          :r2 $deltR_r
           :reach (mul 0.44 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $deltR_c
-          :rotate $deltR_q)
-        (taper :start $armR_a :end $armR_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+          :material (map :finish "hair" :color $coat))
+        (taper
+          :id "armR"
+          :start $armR_a
+          :end $armR_b
+          :r1 1.6
+          :r2 1.2
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "triR"
-          :radii $triR_r
+          :start $triR_a
+          :end $triR_b
+          :r1 $triR_r
+          :r2 $triR_r
           :reach (mul 0.39 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $triR_c
-          :rotate $triR_q)
-        (taper :start $foreR_a :end $foreR_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "foreR"
+          :start $foreR_a
+          :end $foreR_b
+          :r1 1.3
+          :r2 0.95
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
           :id "armfatR"
           :radii [1 1.7 0.9]
@@ -1963,36 +2058,42 @@
           :material (map :finish "hair" :color $limbCoat)
           :translate $armfatR_c
           :rotate $armfatR_q)
-        (ellipsoid
+        (taper
           :id "fflR"
-          :radii $fflR_r
+          :start $fflR_a
+          :end $fflR_b
+          :r1 $fflR_r
+          :r2 $fflR_r
           :reach (mul 0.59 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $fflR_c
-          :rotate $fflR_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "fexR"
-          :radii $fexR_r
+          :start $fexR_a
+          :end $fexR_b
+          :r1 $fexR_r
+          :r2 $fexR_r
           :reach (mul 0.52 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $fexR_c
-          :rotate $fexR_q)
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "handR"
           :radii [1.3 1.25 1.05]
           :material (map :finish "hair" :color $limbCoat)
           :translate $handR_c
           :rotate $handR_q)
         (ellipsoid
+          :id "kn1R"
           :radii [0.42 0.42 0.5]
           :material (map :finish "belly" :color $skin)
           :translate $kn1R_c
           :rotate $kn1R_q)
         (ellipsoid
+          :id "kn2R"
           :radii [0.44 0.42 0.5]
           :material (map :finish "belly" :color $skin)
           :translate $kn2R_c
           :rotate $kn2R_q)
         (ellipsoid
+          :id "kn3R"
           :radii [0.4 0.4 0.46]
           :material (map :finish "belly" :color $skin)
           :translate $kn3R_c
@@ -2000,61 +2101,76 @@
     (LegR
       (smoothUnion
         :k 1.1
-        (ellipsoid
-          :id "hflR"
-          :radii $hflR_r
-          :reach (mul 0.37 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $hflR_c
-          :rotate $hflR_q)
-        (ellipsoid
-          :id "gluR"
-          :radii $gluR_r
-          :reach (mul 0.33 $softReach)
-          :material (map :finish "hair" :color $coat)
-          :translate $gluR_c
-          :rotate $gluR_q)
         (taper
+          :id "hflR"
+          :start $hflR_a
+          :end $hflR_b
+          :r1 $hflR_r
+          :r2 $hflR_r
+          :reach (mul 0.37 $softReach)
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "gluR"
+          :start $gluR_a
+          :end $gluR_b
+          :r1 $gluR_r
+          :r2 $gluR_r
+          :reach (mul 0.33 $softReach)
+          :material (map :finish "hair" :color $coat))
+        (taper
+          :id "thighR"
           :start $thighR_a
           :end $thighR_b
           :r1 1.3
           :r2 0.95
           :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+        (taper
           :id "vasR"
-          :radii $vasR_r
+          :start $vasR_a
+          :end $vasR_b
+          :r1 $vasR_r
+          :r2 $vasR_r
           :reach (mul 0.37 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $vasR_c
-          :rotate $vasR_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "hamR"
-          :radii $hamR_r
+          :start $hamR_a
+          :end $hamR_b
+          :r1 $hamR_r
+          :r2 $hamR_r
           :reach (mul 0.37 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $hamR_c
-          :rotate $hamR_q)
-        (taper :start $shinR_a :end $shinR_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
+          :id "shinR"
+          :start $shinR_a
+          :end $shinR_b
+          :r1 0.9
+          :r2 0.65
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "calfR"
-          :radii $calfR_r
+          :start $calfR_a
+          :end $calfR_b
+          :r1 $calfR_r
+          :r2 $calfR_r
           :reach (mul 0.39 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $calfR_c
-          :rotate $calfR_q)
-        (ellipsoid
+          :material (map :finish "hair" :color $limbCoat))
+        (taper
           :id "tibR"
-          :radii $tibR_r
+          :start $tibR_a
+          :end $tibR_b
+          :r1 $tibR_r
+          :r2 $tibR_r
           :reach (mul 0.36 $softReach)
-          :material (map :finish "hair" :color $limbCoat)
-          :translate $tibR_c
-          :rotate $tibR_q)
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "footR"
           :radii [1 1.55 0.6]
           :material (map :finish "hair" :color $limbCoat)
           :translate $footR_c
           :rotate $footR_q)
         (ellipsoid
+          :id "toeR"
           :radii [0.4 0.75 0.4]
           :material (map :finish "belly" :color $skin)
           :translate $toeR_c
