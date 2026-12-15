@@ -5169,6 +5169,30 @@ function buildUI() {
               reply({ ok: false, reason: chk.reason, ...(chk.excess ? { excess: chk.excess } : {}) });
               return;
             }
+            // A TALE IS A STORY, NOT A GAME (`# APP: drift tale=<id>`). The row's
+            // `tales` maps the id to a story file; the shell answers with that
+            // story instead of a launch, and the runner opens it as a dream
+            // (godeeper): the runner is the only story engine, and the tale's
+            // own `# WORLD:` opens the app beside it. Its END surfaces back to
+            // the tag. Only an id in the row passes: no path comes from the tag.
+            const tale = d.detail?.args?.tale;
+            if (chk.entry.tales && tale !== undefined) {
+              const path = Object.hasOwn(chk.entry.tales, String(tale)) ? chk.entry.tales[String(tale)] : null;
+              if (!path) {
+                bus.publish('app.launch.refused', {
+                  summary: `${app.name} asked ${chk.game} for the tale "${tale}", which its row does not list`,
+                  reason: 'unknown-tale', appId: app.id, game: chk.game,
+                });
+                reply({ ok: false, reason: 'unknown-tale' });
+                return;
+              }
+              bus.publish('app.launch.tale', {
+                summary: `${app.name}: ${chk.game} tale=${tale} opens ${path} in the story runner`,
+                appId: app.id, game: chk.game, tale, story: path,
+              });
+              reply({ ok: true, story: new URL(path, location.href).href, rel: 'godeeper' });
+              return;
+            }
             // The story's last lines, for the game's init (config.story.recent).
             const recent = Array.isArray(d.detail?.recent) ? d.detail.recent : [];
             if (window.FinkMinigames) {

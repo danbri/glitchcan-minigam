@@ -972,6 +972,15 @@ async function launchAndWait(tag) {
     keepPlace();                        // the beat goes on without the game
     return;
   }
+  if (res.story) {
+    // The app's row maps the tag to a STORY (the shell's `tales` rule,
+    // `# APP: drift tale=<id>`): it is read here, as a dream, and its END
+    // brings the reader back to this beat. Nothing is launched.
+    _awaitingGame = null;
+    _pendingRel = 'godeeper';
+    followLink(res.story);
+    return;
+  }
   _awaitingGame = game;
   keepPlace();                          // declines while the game plays
   state.pausedFor = game;

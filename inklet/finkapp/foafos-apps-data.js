@@ -267,7 +267,11 @@ export const APPS = [
       "autoplay"
     ],
     "opens": "storyrunner",
-    "story": "/glitchcan-minigam/drift-city/foafos-entry.fink.js"
+    "story": "/glitchcan-minigam/drift-city/foafos-entry.fink.js",
+    "tales": {
+      "peraspera": "/glitchcan-minigam/drift-city/story/peraspera.fink.js",
+      "lamplighter": "/glitchcan-minigam/drift-city/story/lamplighter.fink.js"
+    }
   },
   {
     "id": "talkinghead",
