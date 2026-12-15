@@ -1234,6 +1234,10 @@ works too: `inklet/finkapp/?story=/glitchcan-minigam/drift-city/story/peraspera.
   Loading a head (5 MB, 20,000 splats) and its first poses block the page's thread: measured round trips of
   288, 450 and 577 ms against 4 to 9 ms otherwise, and a close then kept nothing (two test runs in three).
   Not fixed; the shell's rule is that a window that will not shut is worse than a lost save.
+- Since the `drift` row opens Lucid Goose (`#titancity`, 2026-12-14), the shell checks of the city run in
+  `inklet/finkapp/test/e2e-titancity-shell.mjs` and `e2e-titancity-drift.mjs` (both take `--dist <built app>`);
+  lucidleangoose/docs/titan-world-20261214.md 11.15.3 lists what moved and what did not. The old test, for this
+  page on its own:
 - Tests: `inklet/finkapp/test/e2e-drift.mjs` (35 checks; the world ones are §15-27: the story in the runner, the
   city beside it under the dream session, the phone layout, the first step's tags, a re-entry refused and a clue
   found in the city, the foafos sticks on a phone and from a gamepad, Per Aspera's opening text when opened directly, variables both ways through the shell, a choice

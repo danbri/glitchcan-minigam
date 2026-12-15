@@ -207,7 +207,9 @@ try {
     check('lamplighter: the adapter ran every command with no error', w.errors.length === 0, w.errors);
     await S.page.close();
   }
-  const xr = (e) => /Permissions policy violation: xr-spatial-tracking/.test(e);
+  // not faults of the page: the headset permission in a frame, and Chromium's notice when a frame focuses a button
+  // (it came once in five runs, 2026-12-15, from the Lamplighter city)
+  const xr = (e) => /Permissions policy violation: xr-spatial-tracking|Blocked autofocusing on a <button> element in a cross-origin subframe/.test(e);
   check('no page errors', errors.filter((e) => !xr(e)).length === 0, [...errors.filter((e) => !xr(e)).slice(0, 8), ...(errors.some((e) => /404/.test(e)) ? ['404: ' + missing.slice(-12).join(' ')] : [])]);
 } catch (e) {
   failed++;

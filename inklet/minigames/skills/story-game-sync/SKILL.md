@@ -316,7 +316,9 @@ node inklet/tools/fink-check.mjs drift-city/story/lamplighter.fink.js
 node inklet/finkapp/test/e2e-storyrunner.mjs              # pause on APP, resume with variables
 node inklet/finkapp/test/e2e-app-tag.mjs                # then=wait|beside|go, and the old # MINIGAME:
 node inklet/finkapp/test/e2e-powers.mjs                   # one node per stage app, the cellar end to end
-node inklet/finkapp/test/e2e-drift.mjs                    # tag arguments; the city and the talking head end to end
+node inklet/finkapp/test/e2e-titancity-shell.mjs --dist <built app>  # the drift row on #titancity: tag arguments, node, menu, sticks, restore
+node inklet/finkapp/test/e2e-titancity-drift.mjs --dist <built app>  # #titancity beside the four Drift stories, the talking head
+node inklet/finkapp/test/e2e-drift.mjs                    # Drift's OWN page (drift-city/dist): stale since the row moved to Lucid Goose; deleted at #expedition's retirement
 node inklet/finkapp/test/e2e-goose.mjs                    # Lucid Goose as a world: places, Earth -1, achievements, the gate
 ```
 
