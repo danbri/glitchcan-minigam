@@ -1,0 +1,342 @@
+(scene "The Lantern Cellar"
+  :version "1.0"
+  :fieldVersion 1
+  :description "The Lantern Cellar, a room of Drift City (src/expedition/rooms), in metres: x forward from the door, z to the right, y up from the floor."
+  (camera :distance 12 :theta 0.6 :phi 1.2 :target [4 1.2 0])
+  (params)
+  :lights [[10.6 2.8 0.2] [3.8 2.2 -2.1]]
+  (root
+    (union
+      (smoothSubtract
+        :k 0.02
+        (box
+          :size [8.4 2.4 5.9]
+          :material (map :finish "plain" :color [0.26 0.12 0.08])
+          :translate [5.95 1.6 0])
+        (box
+          :size [7.75 1.6 5.2]
+          :material (map :finish "plain" :color [0.26 0.12 0.08])
+          :translate [5.95 1.6 0]))
+      (smoothSubtract
+        :k 0.02
+        (box
+          :size [8.4 2.4 5.9]
+          :material (map :finish "plain" :color [0.26 0.12 0.08])
+          :translate [5.95 1.6 0])
+        (cylinder
+          :start [-1.8 -8.67 0]
+          :end [13.7 -8.67 0]
+          :r1 11.87
+          :material (map :finish "plain" :color [0.26 0.12 0.08])))
+      (box
+        :size [7.75 0.01 5.2]
+        :material (map :finish "plain" :color [0.19 0.16 0.14])
+        :translate [5.95 0.01 0])
+      (box
+        :size [1.6 0.15 4.6]
+        :material (map :finish "plain" :color [0.2 0.11 0.06])
+        :translate [12.2 0.15 0])
+      (box
+        :size [1.1 0.006 1.6]
+        :material (map :finish "plain" :color [0.28 0.12 0.06])
+        :translate [12.3 0.305 0.4])
+      (cylinder
+        :start [12.6 0.3 1]
+        :end [12.6 0.8500000000000001 1]
+        :r1 0.28
+        :material (map :finish "plain" :color [0.02 0.018 0.02]))
+      (cylinder
+        :start [12.15 0.6499999999999999 0.65]
+        :end [12.15 0.8999999999999999 0.65]
+        :r1 0.18
+        :material (map :finish "plain" :color [0.02 0.018 0.02]))
+      (cylinder
+        :start [12.15 0.75 1.4]
+        :end [12.15 0.77 1.4]
+        :r1 0.2
+        :material (map :finish "plain" :color [0.5 0.36 0.14]))
+      (ellipsoid
+        :radii [0.32 0.6 0.18]
+        :material (map :finish "plain" :color [0.1 0.05 0.03])
+        :translate [12.4 0.8999999999999999 -1.3])
+      (taper
+        :start [12.4 1.4000000000000001 -1.3]
+        :end [12.4 2.15 -1.3]
+        :r1 0.03
+        :r2 0.025
+        :material (map :finish "plain" :color [0.02 0.018 0.02]))
+      (box
+        :size [0.22 0.32 0.3]
+        :round 0.02
+        :material (map :finish "plain" :color [0.02 0.018 0.02])
+        :translate [13.2 0.62 -2.3])
+      (taper
+        :start [11.4 0.3 -0.2]
+        :end [11.4 1.55 -0.2]
+        :r1 0.01
+        :r2 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [2 0.72 -3]
+        :end [2 0.76 -3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [2 0 -3]
+        :end [2 0.72 -3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [2 0 -3]
+        :end [2 0.03 -3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [1.9 0.765 -2.95]
+        :end [1.9 0.93 -2.95]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [1.9 1.035 -2.95])
+      (cylinder
+        :start [2 0.72 3]
+        :end [2 0.76 3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [2 0 3]
+        :end [2 0.72 3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [2 0 3]
+        :end [2 0.03 3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [1.9 0.765 3.05]
+        :end [1.9 0.93 3.05]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [1.9 1.035 3.05])
+      (cylinder
+        :start [4.8 0.72 -3]
+        :end [4.8 0.76 -3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [4.8 0 -3]
+        :end [4.8 0.72 -3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [4.8 0 -3]
+        :end [4.8 0.03 -3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [4.7 0.765 -2.95]
+        :end [4.7 0.93 -2.95]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [4.7 1.035 -2.95])
+      (cylinder
+        :start [4.8 0.72 3]
+        :end [4.8 0.76 3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [4.8 0 3]
+        :end [4.8 0.72 3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [4.8 0 3]
+        :end [4.8 0.03 3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [4.7 0.765 3.05]
+        :end [4.7 0.93 3.05]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [4.7 1.035 3.05])
+      (cylinder
+        :start [7.6 0.72 -3]
+        :end [7.6 0.76 -3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [7.6 0 -3]
+        :end [7.6 0.72 -3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [7.6 0 -3]
+        :end [7.6 0.03 -3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [7.5 0.765 -2.95]
+        :end [7.5 0.93 -2.95]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [7.5 1.035 -2.95])
+      (cylinder
+        :start [7.6 0.72 3]
+        :end [7.6 0.76 3]
+        :r1 0.42
+        :material (map :finish "plain" :color [0.5 0.29 0.25]))
+      (cylinder
+        :start [7.6 0 3]
+        :end [7.6 0.72 3]
+        :r1 0.04
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [7.6 0 3]
+        :end [7.6 0.03 3]
+        :r1 0.24
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (cylinder
+        :start [7.5 0.765 3.05]
+        :end [7.5 0.93 3.05]
+        :r1 0.035
+        :material (map :finish "plain" :color [0.06 0.12 0.05]))
+      (sphere
+        :r 0.018
+        :material (map :finish "plain" :color [1 0.65 0.25] :emit 8)
+        :translate [7.5 1.035 3.05])
+      (ellipsoid
+        :radii [0.08545454545454548 0.11454545454545455 0.08545454545454548]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [1.6 1.590909090909091 -4.2])
+      (ellipsoid
+        :radii [0.20363636363636367 0.25636363636363635 0.20363636363636367]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [1.6 2.227272727272727 -2.1])
+      (ellipsoid
+        :radii [0.14 0.18 0.14]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [1.6 2 2.1])
+      (ellipsoid
+        :radii [0.1581818181818182 0.2018181818181818 0.1581818181818182]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [1.6 2.1363636363636362 4.2])
+      (ellipsoid
+        :radii [0.1490909090909091 0.1909090909090909 0.1490909090909091]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [3.8000000000000003 2.3181818181818183 -4.2])
+      (ellipsoid
+        :radii [0.1672727272727273 0.2127272727272727 0.1672727272727273]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [3.8000000000000003 2.4545454545454546 -2.1])
+      (ellipsoid
+        :radii [0.18545454545454548 0.23454545454545453 0.18545454545454548]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [3.8000000000000003 2.090909090909091 0])
+      (ellipsoid
+        :radii [0.20363636363636367 0.25636363636363635 0.20363636363636367]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [3.8000000000000003 2.227272727272727 2.1])
+      (ellipsoid
+        :radii [0.22181818181818186 0.2781818181818182 0.22181818181818186]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [3.8000000000000003 2.3636363636363638 4.2])
+      (ellipsoid
+        :radii [0.21272727272727276 0.2672727272727273 0.21272727272727276]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [6 2.0454545454545454 -4.2])
+      (ellipsoid
+        :radii [0.23090909090909092 0.28909090909090907 0.23090909090909092]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [6 2.1818181818181817 -2.1])
+      (ellipsoid
+        :radii [0.1490909090909091 0.1909090909090909 0.1490909090909091]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [6 2.3181818181818183 0])
+      (ellipsoid
+        :radii [0.1672727272727273 0.2127272727272727 0.1672727272727273]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [6 2.4545454545454546 2.1])
+      (ellipsoid
+        :radii [0.18545454545454548 0.23454545454545453 0.18545454545454548]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [6 2.090909090909091 4.2])
+      (ellipsoid
+        :radii [0.1763636363636364 0.22363636363636363 0.1763636363636364]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [8.200000000000001 2.2727272727272725 -4.2])
+      (ellipsoid
+        :radii [0.19454545454545455 0.24545454545454543 0.19454545454545455]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [8.200000000000001 2.409090909090909 -2.1])
+      (ellipsoid
+        :radii [0.21272727272727276 0.2672727272727273 0.21272727272727276]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [8.200000000000001 2.0454545454545454 0])
+      (ellipsoid
+        :radii [0.23090909090909092 0.28909090909090907 0.23090909090909092]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [8.200000000000001 2.1818181818181817 2.1])
+      (ellipsoid
+        :radii [0.1490909090909091 0.1909090909090909 0.1490909090909091]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [8.200000000000001 2.3181818181818183 4.2])
+      (ellipsoid
+        :radii [0.14 0.18 0.14]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [10.4 2 -4.2])
+      (ellipsoid
+        :radii [0.1581818181818182 0.2018181818181818 0.1581818181818182]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [10.4 2.1363636363636362 -2.1])
+      (ellipsoid
+        :radii [0.1763636363636364 0.22363636363636363 0.1763636363636364]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [10.4 2.2727272727272725 0])
+      (ellipsoid
+        :radii [0.19454545454545455 0.24545454545454543 0.19454545454545455]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [10.4 2.409090909090909 2.1])
+      (ellipsoid
+        :radii [0.21272727272727276 0.2672727272727273 0.21272727272727276]
+        :material (map :finish "plain" :color [1 0.3 0.1] :emit 0.6)
+        :translate [10.4 2.0454545454545454 4.2])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [3 1.45 5.12])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [3 1.45 -5.12])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [5.6 1.45 5.12])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [5.6 1.45 -5.12])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [8.2 1.45 5.12])
+      (box
+        :size [0.32 0.45 0.012]
+        :material (map :finish "plain" :color [0.3 0.2 0.12])
+        :translate [8.2 1.45 -5.12]))))
