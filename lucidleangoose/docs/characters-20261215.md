@@ -693,3 +693,159 @@ The last commit with the capsule bodies is f90ad172.
 - The SDF bodies cost 2 to 4 times the CPU of the capsule bodies (11.7). Chunked live programs are the next step.
 - The Moglob close-up capture shows Crumble (the world's first character), not a person: there is no phone close-up
   of a Moglob street person.
+
+## 12. Motion faults the owner saw on an iPhone: capes, clusters, the crouch, the moon lope (2026-12-15)
+
+Owner, 2026-12-15, verbatim, after a test of the Titan market (#titancity?place=market_1) on an iPhone in the Lite
+tier: "The humanoids are promising but weird many have oddly behaved flappy things like capes. Some get stuck in
+suggestive clusters. Some walk like overactuated robotics studies of bots looking like they pooped themselves. Some
+lope along like on moon. In general (including ALL creatures, avatars) it is unclear how animation works, is it time
+series of recorded points interpolated and looped? Reactive realtime procedures??"
+
+The answer to the last question is `docs/animation-map-20261215.md` (no recorded clips; a table of every animated
+thing). The four faults were in the shared people code (`src/engine/characters/`), so the fixes apply in every
+world. Lessons: the `goose-crowds` skill, "Motion faults of 2026-12-15".
+
+### 12.1 How it was measured
+
+`node scripts/crowd-motion.mjs 120 [--json out]` (Node, no browser):
+(1) a gait table for each kind at its pace and at 1.8 times its pace: the knee angle at mid-stance and its peak in
+swing, the pelvis height over the body height H, the vertical bob of the pelvis, the share of the cycle with both
+feet off the ground (heel or toe 2 cm up), the longest flight, and the knee jerk (the largest second difference of
+the knee angle in degrees, 240 samples a cycle);
+(2) the Drift City crowd at market_1 in the phone tier with Lite on, the eye at the market view, 10 s of warm-up and
+120 s at 60 Hz: every 0.5 s the people drawn near and mid are counted for overlapping pairs (centres closer than
+0.8 of the sum of the base radii), near-touching pairs (closer than the sum plus 0.1 m), pairs that overlap 5 s or
+more, the most people in a 0.75 m disc, and the share of walkers held under 0.25 m/s;
+(3) the capes: the angular rate (RMS) and the direction reversals a second of each caped person's cape.
+"Before" is a checkout of 83e2987c (the master before this work) with the same script.
+
+### 12.2 The crouch ("pooped themselves")
+
+Cause: one clamp held the pelvis under the reach of the shorter leg over the whole cycle, so both knees were bent at
+every phase. The swing knee then had no room to fold, and the stance knee stayed near 60 degrees.
+
+Rule now (`gait.js` `poseInto`): each planted foot limits the pelvis to its leg's reach at the knee angle the
+published curve gives for that phase of stance (heel strike 7 degrees, loading 17, mid-stance `kneeMid` about 5 to
+15 by build and age, terminal stance 7, pre-swing 40); a smooth maximum joins the feet. The swing ankle is lifted so
+the knee follows the swing curve (peak about 62 degrees at 30 % of swing). The heel rises about the ball of the foot
+from mid-stance to toe-off. The cycle length at the preferred pace is 1.38 leg lengths (1.24 for elders), not 1.48 (1.32). The android steps longer
+(0.8 of a human stride, was 0.62) and its head turns in eased steps, not a 5 mm tremble.
+
+Published ranges used: knee at mid-stance 5 to 15 degrees, peak swing knee about 60 degrees, pelvis (greater
+trochanter) about 0.53 H, vertical excursion of the centre of mass 4 to 5 cm at a normal walk (Perry J, Burnfield
+JM, *Gait Analysis: Normal and Pathological Function*, 2nd ed., 2010; Winter DA, *Biomechanics and Motor Control of
+Human Movement*, 4th ed., 2009, anthropometric table: hip height 0.530 H).
+
+| kind (pace) | knee mid-stance (deg) | knee swing peak (deg) | pelvis / H | bob (cm) | knee jerk |
+|---|---|---|---|---|---|
+| casual before (1.32 m/s, Earth) | 60.4 | 84.0 | 0.462 | 1.8 | 1.22 |
+| casual after | 11.0 | 61.0 | 0.519 | 3.9 | 0.89 |
+| exo before / after | 40.8 / 10.7 | 65.8 / 61.2 | 0.535 / 0.562 | 2.0 / 2.8 | 0.77 / 0.75 |
+| android before / after | 40.6 / 11.1 | 56.5 / 61.7 | 0.498 / 0.525 | 0.8 / 1.6 | 0.34 / 1.10 |
+| loper before (1.32 m/s) / after (0.85 m/s, Titan pace) | 53.0 / 13.7 | 87.5 / 62.6 | 0.518 / 0.519 | 13.8 / 3.6 | 6.5 / 1.2 |
+
+The "after" Titan rows are at the new Titan pace (0.85 m/s); see 12.3. Foot skate stays under the test's limit
+(`tests/crowd-sdf.test.js`).
+
+### 12.3 The moon lope
+
+Cause: the lope weight was (9.81 - g) / 7.5, nearly 1 on Titan (g 1.35 m/s^2) for everyone at every speed, and the
+glider's push was 1.05 to 1.25 m/s up: 86 % of a glider's cycle in the air, 1.7 s flights, the pelvis bobbing 52 cm.
+
+Rule chosen (`gait.js` `bodyParams`, `lopeWeight`): people in the city wear suits with weighted boots and walk on
+floors and streets. Walking is the default. The walk limit is the Froude limit v = sqrt(0.75 g leg) (about 0.95 m/s
+on Titan; Kram R, Domingo A, Ferris DP, "Effect of reduced gravity on the preferred walk-run transition speed",
+J Exp Biol 200:821-826, 1997, measured the change at a Froude number of about 0.5; 0.75 is our choice for weighted
+boots). The pace is at most 0.88 of the limit, so a walk on Titan is about 0.85 m/s. The lope starts at the limit
+and is complete a quarter of the limit above it; 15 % of people (a seed bit, `LOPERS`) start at 0.8 of the limit. The
+push up is less (0.17 to 0.25 m/s; gliders 0.3 to 0.4, lopers 0.22 to 0.28), and the flight is capped by the
+speed. Rooms (`indoors: true`) have no lope. On Earth nothing changes (the lope weight is 0).
+
+| | air % | longest flight (s) | bob (cm) |
+|---|---|---|---|
+| glider at pace, before / after | 86 / 1 | 1.70 / 0.11 | 52.0 / 3.7 |
+| glider at a run (1.8 x pace), before / after | 90 / 57 | 2.38 / 0.65 | 99.5 / 11.3 |
+| loper at pace, before / after | 65 / 0 | 0.80 / 0.08 | 13.8 / 3.6 |
+| loper at a run, before / after | 64 / 46 | 1.12 / 0.46 | 24.1 / 7.7 |
+| coat indoors at pace, before / after | 50 / 0 | 0.55 / 0 | 8.1 / 3.9 |
+
+### 12.4 Clusters
+
+Causes found with a diagnostic of the held walkers' goals, paths and neighbours: (1) the market's stall "gaps" at
++-3.5 m were 0.2 m slits between stalls; walkers routed through them piled up (now the aisle's ways in are its two
+ends); (2) the squeeze let held walkers shrink their contact radius by 45 %, and they sank into each other and into
+standing people (now at most 15 %, and only between two walkers); (3) talk, browse and wander goals had no "near
+enough" distance, so a walker pushed off its point walked into the people on it for ever (now `NEAR_ENOUGH` by goal
+kind after 1 s held, with hysteresis); (4) a talk did not end until both stood at their points (now it ends at its
+time). Personal space by state (`p.space`): a talk pair stands 0.9 m apart, eaters and browsers 0.66 m, people
+sitting 0.5 m, others 0.8 m; it is pushed softly (35 % an iteration) between standing people, and the body radius
+always holds. Wider kinds have wider bodies (`RADIUS_OF`: exo 1.3, loper 1.2, android 1.15, coat 1.05).
+
+| market_1, phone tier, 120 s | before | after |
+|---|---|---|
+| people drawn near and mid (mean) | 47.9 | 47.4 |
+| overlapping pairs (mean a sample) | 9.6 | 0 |
+| near-touching pairs (mean) | 28.4 | 24.5 (8.2 in a second run) |
+| pairs overlapping 5 s or more | 73 | 0 |
+| longest overlap (s) | 55 | 0 |
+| most people in a 0.75 m disc | 13 | 10 (6) |
+| walkers held under 0.25 m/s | 60 % | 41 % (28 %) |
+
+The minds use random numbers, so two runs differ; the second "after" run (in brackets) has the 1 kg cape and
+is otherwise the same code. CPU of the people a step in Node (median / p95): 2.33 / 6.87 ms before, 3.01 / 5.71 and
+2.56 / 7.10 ms after (a shared, loaded machine: no significant change).
+| talk pairs closer than 0.75 m / farther than 1.6 m (test) | - | 0 / 0 of 138 |
+
+`tests/crowd-motion.test.js` runs the same 120 s and fails on any pair overlapping 5 s, more than 0.5 overlapping
+pairs a sample, or a talk pair closer than 0.75 m.
+
+### 12.5 Capes
+
+Cause: the cape was a box whose angle was a function of speed, with no physics, so it flipped at each speed change
+and in the hop. Also, the people's XPBD used Earth's gravity in every world.
+
+Now: near the eye the cape is a 2-link XPBD chain pinned at the top of the back (`capeTop`), with Titan's gravity
+and the air's drag (Titan air 5.4 kg/m^3, `TITAN_AIR`), damping, and a back-plane collision; at mid level it is a
+damped pendulum driven by the body's acceleration. A standing person's cape hangs. The cape is 1 kg for 0.25 m^2
+(at 0.5 kg it trailed 36 degrees at a walk in Titan's thick air and read as a board). Reversals a second: 0.50
+before; 0.32 with a 0.5 kg cape; 0.48 with the 1 kg cape. The RMS angular rate rose (10.0 deg/s before, 14.9 at
+0.5 kg, 11.8 at 1 kg): the cape now swings a little with the steps and the turns instead of jumping between fixed
+angles at each speed change. These two numbers do not show the fault well; the strips in 12.6 do.
+
+### 12.6 Captures and cost
+
+Headless Chromium with WebGPU on SwiftShader, 390 x 844, `?tier=phone&quality=lite`, a vite build of the commit
+before (83e2987c) and of this work, served from disk. After 25 s the player is paused and the world is stepped by
+hand 15 x 1/60 s between frames: 8 frames over 2 s of game time. "close" follows the nearest walker (a caped one
+when there is one) from 2.7 m. Each image: the top row before, the bottom row after. The first one or two frames
+of a close strip show the cross-fade to the near level (dither).
+
+![Titan market_1 close: before, the cape jumps between 60 degrees out and hanging and the knees are bent; after, the cape trails a little and the legs are straight in stance](img/motion-titan-close-phone-20261215.jpg)
+![Titan market_1, the place's view: before and after](img/motion-titan-view-phone-20261215.jpg)
+![London market close: before, a deep crouch; after, an upright walk with heel strike and toe-off](img/motion-london-close-phone-20261215.jpg)
+![London market, the market view: before and after](img/motion-london-view-phone-20261215.jpg)
+
+Cost (software GPU, a shared machine with load 10 to 12: relative numbers only, and the noise is large):
+
+| | Titan market_1 before | after | London market before | after |
+|---|---|---|---|---|
+| scene pass, GPU (ms, median of 6) | 5,857 | 4,105 | 5,265 | 5,451 |
+| fields pass, GPU (ms) | 161 | 159 | 188 | 199 |
+| draws | 69 | 69 | 70 | 70 |
+
+People's CPU in Node (`scripts/crowds-cpu.mjs`, ms a 72 Hz frame, median), three runs interleaved: Drift City
+1,000 people at street level 6.1 and 4.5 before, 5.1 after; a Moglob-like street loop of 1,000 people 7.6, 17.0 and
+20.8 before, 12.0 and 16.7 after. The run-to-run spread is larger than any change: no cost change can be shown. The
+work per person is a few more smooth-max terms in the gait, the personal-space term in the contact pass, and for
+caped people near or mid three XPBD points or one pendulum.
+
+### 12.7 What still looks wrong
+
+- The cape is one flat SDF box: it has the physics' angle but cannot bend, so near the eye it still reads as a
+  plate. A cape of two boxes (or a curved sheet) on the two links of the chain is the next step.
+- The far crowd's legs are one sine of the phase in the vertex stage (`gpu-mesh.js` kind 29): no knee curve. At
+  phone size a far person is 12 to 40 px high, so it shows less, but it is not the near gait.
+- Some walkers still wait at the market's bench ends (about 79, -36 in the district's metres): paths pass close to
+  the bench boxes. Held walkers are 28 % to 41 % (60 % before).
+- Nothing in the Earth crowds was a lope before; their change is the gait only.
