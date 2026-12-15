@@ -1132,3 +1132,14 @@ Findings.
   in the segments, not only in context that the LM judges repair. Pink noise is still HuBERT's worst column (47% man,
   53% woman).
 - `reverb:0.5` is now the hardest distortion for the man on Parakeet and Whisper (28%, 35%).
+
+## Error classes and affricates (later on 2026-12-15)
+
+Full record: docs/geckopeach-errors-20261215.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md). Word errors of Whisper
+small.en and Parakeet-TDT on the 50 Harvard sentences (man, woman; clean, tel) mapped to phones with CMUdict; phone
+errors that both judges make, by class: stops 77 (of 964 tokens), stressed vowels 71 (1196), affricates 35 (64),
+fricatives 29 (1124), glides 20 (132). Affricates were one fault (CH, JH heard as T, D: closure 55% of the segment,
+22 ms of weak noise; bdl 46-59 ms). New CONS_KNOBS `affrRel` 0.25, `affrDur` 1.3, `affrGain` 1.4, `affrTail` 0.02.
+Corpus WER before > after: man Whisper 22.1 > 19.8 clean, 28.2 > 25.7 tel; Parakeet 11.2 > 8.4, 20.6 > 18.1; woman
+Whisper 25.2 > 24.9, 33.1 > 30.8; Parakeet 18.6 > 15.8, 26.5 > 23.4. Boy and girl also better. Affricate errors 35 > 7.

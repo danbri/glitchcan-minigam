@@ -755,6 +755,37 @@ Record and tables: docs/geckopeach-20261215.md, "Vowel geometry"
 - Fragile: the woman's "heed" LPC check reads 395 vs 437 Hz (9.6%, bound 10%) while her area-function F1 is 434 Hz:
   the LPC reads low at the check's 108 Hz pitch. A looser tol (0.03, F1 426) fails it. Do not loosen her tol.
 
+## Error classes (2026-12-15)
+
+Which phones the judges miss: record and tables in docs/geckopeach-errors-20261215.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md).
+
+    python3 geckopeach/tools/errors/render.py <repo> <dir> [knobs.json]            # 50 Harvard, man+woman, 7 s
+    python3 -I geckopeach/tools/errors/judge.py <repo> <dir> whisper-small         # clean,tel; 9 min (2 threads)
+    python3 -I geckopeach/tools/errors/judge.py <repo> <dir> parakeet-tdt          # 3.5 min
+    python3 -I geckopeach/tools/errors/wer.py <repo> <dirA> [<dirB>]                # corpus WER; B - A +- paired SE
+    python3 -I geckopeach/tools/errors/classes.py <repo> <dir> [clean,tel] [man]    # class tables, errors.json
+
+- Count errors that BOTH judges make on the same reference phone: one judge alone counts its own language-model
+  guesses (Whisper alone marks 616 phone errors, Parakeet 461, both 270).
+- Rank by count AND look at the confusion types. Stops were the largest class (77) but split over place, voicing,
+  deletion and judge disagreement; affricates (35 of 64 tokens, 75% of CH) had one cause. Fix one-cause classes first.
+- A word substitution is phone-aligned with feature costs; a mis-heard word with a different syllable count
+  ("canoe slid" > "can all sleep") smears errors over neighbouring phones. Read the per-word list before trusting a phone count.
+- The man's Whisper WER here (corpus, harness judge) is 22.1% clean; tune.py's seeded per-sentence mean is another
+  number (24.7% in "Weak vowels"). Compare within one method.
+
+## Affricates (2026-12-15)
+
+/ch jh/ were heard as /t d/ (birch > bird, punch > punt, huge > hued): the closure took 55% of the segment and
+the noise lasted 22 ms, weak and low (bdl: CH 46-59 ms, -5 to -10 dB re vowel, 4.1-4.3 kHz). Knobs (CONS_KNOBS):
+`affrRel` 0.25 (release point, was 0.55), `affrDur` 1.3, `affrGain` 1.4, `affrTail` 0.02 s (noise runs into a
+following vowel), `affrDeg` 0.88. Old values give byte-identical old renders. Measure with
+`PH=CH,JH python3 -I geckopeach/tools/errors/affricates.py <bdl-dir> <engine-dir>` (dirs from ceiling-ref.py and
+obstruents.mjs; `tools/obstruents.py` has no affricate class). Result, corpus WER: man Whisper 22.1 > 19.8 clean,
+Parakeet 11.2 > 8.4; woman Parakeet 18.6 > 15.8; every man/woman cell 0.3-3.1 points better; affricate errors
+(both judges) 35 > 7. Still open: CH centroid 3.5-3.6 kHz against bdl 4.1-4.3 (shared with /sh/, also 600 Hz low).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

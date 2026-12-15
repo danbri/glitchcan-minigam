@@ -95,6 +95,14 @@ export const CONS_KNOBS = {
   alvPk: 3800, alvPkDb: 12, alvLp: 20000, // /s z t d/
   paPk: 1900, paPkDb: -10, paLp: 20000, // /sh zh ch jh/
   velPk: 2800, velPkDb: 3, velLp: 4500, // /k g/ (palatal: the mean of postalveolar and velar)
+  // Affricates /ch jh/ (CMU ARCTIC bdl, tools/errors/affricates.py; the skill, "Affricates"): the closure releases at
+  // affrRel of the segment into a postalveolar constriction of degree affrDeg; frication gain x affrGain;
+  // duration x affrDur; after the segment the noise goes on for affrTail s into a following vowel.
+  affrRel: 0.25,
+  affrDeg: 0.88,
+  affrGain: 1.4,
+  affrDur: 1.3,
+  affrTail: 0.02,
 }
 export const CONS_KNOB_RANGES = {
   fricGain: [0.25, 4],
@@ -151,6 +159,11 @@ export const CONS_KNOB_RANGES = {
   alvPk: [2500, 9000], alvPkDb: [-12, 18], alvLp: [2000, 20000],
   paPk: [1500, 7000], paPkDb: [-12, 18], paLp: [2000, 20000],
   velPk: [1500, 6000], velPkDb: [-12, 18], velLp: [1500, 20000],
+  affrRel: [0.15, 0.7],
+  affrDeg: [0.8, 0.95],
+  affrGain: [0.5, 4],
+  affrDur: [0.8, 1.6],
+  affrTail: [0, 0.04],
 }
 const K = CONS_KNOBS
 // Turbulence source corner (Hz) per place, for a man's tract; voices scale it.

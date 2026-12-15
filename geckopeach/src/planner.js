@@ -214,6 +214,7 @@ function segmentsOf(phrases, rate, table) {
         if (prevC || nextC) d *= 0.82
         if (i > lastV && lastV >= 0) d *= 1.3
         if (CONS[s.p]?.manner === 'fric') d *= K.fricDur
+        if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
         // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
@@ -371,14 +372,18 @@ export function plan(phrases, voice, table, opts = {}) {
       // Onset voiceless stop: the release is VOT before the segment end (VOT was added to its duration).
       const tr = s.vot ? t1 - s.vot : t1
       if (c.manner === 'affr') {
-        rel = t0 + s.dur * 0.55
-        const f = constriction(c, 0.88)
+        rel = t0 + s.dur * K.affrRel
+        const f = constriction(c, K.affrDeg)
         add(rel, 2, { a: { ...f.on, lipAp: 0.9, lipLen: 0.1 } })
-        add(rel, 2, { s: { fricGain: c.gain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
+        add(rel, 2, { s: { fricGain: c.gain * K.affrGain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
       add(tr, 2, { a: off(g) })
       if (c.manner === 'affr') add(t1, 2, { s: { fricGain: 0 } })
-      if (s.next && s.next.isV) {
+      if (c.manner === 'affr' && s.next && s.next.isV && K.affrTail > 0) {
+        // As a fricative before a vowel: the noise runs on into the vowel's onset.
+        add(t1, 3, { s: { fricGain: c.gain * K.affrGain, abduct: 0 } })
+        add(t1 + K.affrTail, 3, { s: { fricGain: 0 } })
+      } else if (s.next && s.next.isV) {
         // Onset: the vowel's events at t1 would stop the release noise; keep it.
         if (!c.voiced) {
           const vot = s.vot || 0
