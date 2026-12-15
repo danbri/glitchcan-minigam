@@ -94,8 +94,23 @@ export function addParkies(world, ctx, units) {
       far.visible = false
       root.add(far)
     }
-    const mind = createParkieMind({ home: u.home, beat: u.beat, seed: 101 + 17 * i + (u.number ?? 0), job: u.job ?? 'rank' })
-    return { ...u, id: u.id ?? 'parkie-' + String(u.number ?? i).padStart(2, '0'), doc, near, mid, nearObject, midObject, far, mind, channels: doc.channels, pixels: 0 }
+    const mind = createParkieMind({ home: u.home, beat: u.beat, seed: 101 + 17 * i + (u.number ?? 0), job: u.job ?? 'rank', temper: u.temper ?? 'cranky' })
+    const variant = { doc, near, mid, far: far?.geometry ?? null }
+    return {
+      ...u,
+      id: u.id ?? 'parkie-' + String(u.number ?? i).padStart(2, '0'),
+      doc,
+      near,
+      mid,
+      nearObject,
+      midObject,
+      far,
+      mind,
+      channels: doc.channels,
+      pixels: 0,
+      body: 'earth',
+      variants: new Map([['earth', variant]]),
+    }
   })
   const P = new Vector3(),
     Q = new Quaternion(),
@@ -216,6 +231,8 @@ export function addParkies(world, ctx, units) {
         unit: u.number,
         job: u.job ?? 'rank',
         lamp: u.mind.state.flicker < 1 ? 'flickering' : 'steady',
+        body: u.body,
+        temper: u.mind.state.temper,
       }),
     }
   function dispose() {
@@ -223,13 +240,49 @@ export function addParkies(world, ctx, units) {
     globalThis.removeEventListener?.('pointerdown', onDown)
     bubble?.remove()
     bubble = null
-    for (const u of live) u.far?.geometry.dispose()
+    for (const u of live) {
+      u.far?.geometry.dispose()
+      for (const v of u.variants.values()) if (v.far !== u.far?.geometry) v.far?.dispose()
+    }
     root.removeFromParent()
+  }
+  /**
+   * The body the unit is seen on (Earth or Earth -1, crs.js BODIES): a unit with `bodies[body]`
+   * ({ wear, dents, tool, number, temper }) takes those parameters there, from the same scene, and
+   * its mind that temper (parkie-mind.js); elsewhere its own. Each variant is compiled and baked
+   * once and kept, so going back and forth costs nothing after the first time.
+   */
+  function setBody(body) {
+    for (const u of live) {
+      const key = u.bodies?.[body] ? body : 'earth'
+      if (u.body === key) continue
+      let v = u.variants.get(key)
+      if (!v) {
+        const doc = unitDocument({ number: u.number, wear: u.wear, dents: u.dents, tool: u.tool, ...u.bodies[key] }, sceneDoc)
+        const mid = compileField(selectParts(doc, (p) => p !== 'Details'))
+        v = { doc, near: compileField(doc), mid, far: bakeVehicle(mid, 40, 0.3) }
+        u.variants.set(key, v)
+      }
+      u.body = key
+      u.doc = v.doc
+      u.channels = v.doc.channels
+      u.near = u.nearObject.program = v.near
+      u.mid = u.midObject.program = v.mid
+      for (const o of [u.nearObject, u.midObject]) o.fieldFleet.lights[1] = v.doc.params.wear.value
+      if (u.far && v.far) u.far.geometry = v.far
+      u.mind.setTemper((key === 'earth' ? u.temper : u.bodies[key].temper) ?? 'cranky')
+    }
+    world.revision++
   }
   /** A new scene (the Node editor's Apply): every unit gets it with its own parameters, live and baked. */
   function setDocument(next) {
     sceneDoc = structuredClone(next)
+    const body = live[0]?.body ?? 'earth'
     for (const u of live) {
+      // Every variant is made again from the new scene (other bodies when next needed).
+      for (const v of u.variants.values()) if (v.far !== u.far?.geometry) v.far?.dispose()
+      u.variants.clear()
+      u.body = 'earth'
       u.doc = unitDocument(u, sceneDoc)
       u.channels = u.doc.channels
       u.near = u.nearObject.program = compileField(u.doc)
@@ -239,7 +292,10 @@ export function addParkies(world, ctx, units) {
         u.far.geometry.dispose()
         u.far.geometry = g
       }
+      u.variants.set('earth', { doc: u.doc, near: u.near, mid: u.mid, far: u.far?.geometry ?? null })
+      u.mind.setTemper(u.temper ?? 'cranky')
     }
+    if (body !== 'earth') setBody(body)
     world.revision++
   }
   let sceneDoc = structuredClone(parkie)
@@ -250,6 +306,7 @@ export function addParkies(world, ctx, units) {
     dispose,
     say,
     setDocument,
+    setBody,
     get document() {
       return sceneDoc
     },

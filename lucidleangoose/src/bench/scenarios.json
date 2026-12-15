@@ -171,6 +171,20 @@
       "about": "The fox fight placed in Ken Wood, Hampstead Heath (worlds/placed.js), seen from 7 m. With --ab placed: A draws no placed scene, B draws the two foxes and the glade.",
       "warmup_s": 20,
       "steps": [{ "wait_s": 30 }]
+    },
+    {
+      "id": "placed-wizards",
+      "route": "#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8&vars=ready_for_wizards:true",
+      "about": "The wizard battle (Rookstorm) placed on the roofs of Bank East, Canary Wharf, its gate opened by the link (vars=). With --ab placed: A draws no placed scene, B draws Frost, Ember, their charms and the flocks.",
+      "warmup_s": 20,
+      "steps": [{ "wait_s": 30 }]
+    },
+    {
+      "id": "placed-hearth",
+      "route": "#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10",
+      "about": "Squibb's home of fire under Stromboli's crater terrace, seen from inside the chamber (14 m). With --ab placed: A draws no placed scene, B draws the cave and Squibb.",
+      "warmup_s": 20,
+      "steps": [{ "wait_s": 30 }]
     }
   ]
 }

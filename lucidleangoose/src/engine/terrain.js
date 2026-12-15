@@ -100,7 +100,7 @@ function groundColour(H, slope, out, k) {
  * [x0, z0, x1, z1] (runs of cells along a row) of the drawn cells with a
  * corner under it (where the water plane may show through), or null.
  */
-export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null, wetLevel = null }) {
+export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null, wetLevel = null, openings = null }) {
   const [w, s, e, n] = bounds
   const n1 = seg + 1,
     grid = n1 * n1,
@@ -110,7 +110,12 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
   const centre = frame.toLocal(cl, cb, heightAt(cl, cb) + geoid(cl, cb))
   const P = new Float64Array(nv * 3),
     H = new Float32Array(nv),
-    inside = new Uint8Array(nv)
+    inside = new Uint8Array(nv),
+    open = openings?.length ? new Uint8Array(nv) : null
+  // openings: geodetic discs { lon, lat, radius_m } where the ground is open (a way down into a placed scene below
+  // the terrain): every triangle with a corner inside is left out, so the opening is at least the disc.
+  const inOpening = (lon, lat) =>
+    openings.some((o) => Math.hypot((lon - o.lon) * Math.cos(o.lat * (Math.PI / 180)) * 111320, (lat - o.lat) * 110574) < o.radius_m)
   const inHole = (p) =>
     hole && p[0] > hole.x0 && p[0] < hole.x1 && p[2] > hole.z0 && p[2] < hole.z1 && !(Math.abs(p[1]) > hole.band)
   let yMin = Infinity,
@@ -122,6 +127,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
       p[1] = hole.y
       inside[k] = 1
     }
+    if (open && inOpening(lon, lat)) open[k] = 1
     p[1] -= drop
     P[3 * k] = p[0]
     P[3 * k + 1] = p[1]
@@ -142,6 +148,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
       P[3 * k + 1] -= skirt
       H[k] = H[t]
       inside[k] = inside[t]
+      if (open) open[k] = open[t]
     }
   })
   // Cells drawn with a corner under the water plane (a corner dropped into the
@@ -219,6 +226,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
   })
   const index = []
   const tri = (a, b, c) => {
+    if (open && (open[a] || open[b] || open[c])) return
     if (!(inside[a] && inside[b] && inside[c])) index.push(a, b, c)
   }
   for (let j = 0; j < seg; j++)
@@ -273,6 +281,8 @@ export const CHUNK_LEVEL = 8
  *   rootLevel  quadtree level of the roots (tiles of 180 / 2^level degrees)
  *   chunkLevel draw batch chunks (mesh-batch.js): the patches under one tile of this level
  *   hole       { x0, x1, z0, z1, y, ground } a frame rectangle drawn by another layer (ground: its ground height)
+ *   openings   [{ lon, lat, radius_m }] geodetic discs left open (no triangle with a corner inside): a way down
+ *              into content below the ground (a placed scene's cave)
  *   onChange   called when the drawn set or a patch changes
  *   globe      cover the whole body: roots at `globeLevel`, levels above the
  *              data split by geometry (relief `fallback` and the chord sag),
@@ -294,6 +304,7 @@ export function createTerrain({
   chunkLevel = CHUNK_LEVEL,
   seg = 32,
   hole = null,
+  openings = null,
   material = null,
   onChange = () => {},
   globe = false,
@@ -456,6 +467,8 @@ export function createTerrain({
     const dataL = t ? t.L : -1
     if (n.mesh && n.dataL === dataL) return n.mesh
     const heightAt = t ? (lon, lat) => tileHeight(t.h, t.b, lon, lat) : globe ? fallback : () => 0
+    // Openings only in the finest patches (a coarse cell would open far more than the disc).
+    const open = openings?.filter((o) => n.L >= (o.min_level ?? 12))
     const g = patchGeometry({
       bounds: n.b,
       seg,
@@ -465,6 +478,7 @@ export function createTerrain({
       skirt: Math.min(300, 4 + n.spacing * 0.08),
       hole,
       wetLevel,
+      openings: open?.length ? open : null,
     })
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(g.position, 3))

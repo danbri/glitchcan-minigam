@@ -62,16 +62,64 @@ export const PLACED = Object.freeze([
     greens: Object.freeze([Object.freeze({ kind: 'natural=wood', id: 'stand-in:ken-wood', radius_m: 170, hole_m: 14 })]),
     source: 'Approximate: Kenwood House from the Moglob London features (OSM way 24653374); no OSM woods for Hampstead here',
   }),
+  Object.freeze({
+    id: 'wizard-battle',
+    name: 'Wizard battle (Rookstorm)',
+    place: 'Bank East roofs, Canary Wharf',
+    site: 'canary-wharf',
+    body: 'earth',
+    content: 'wizard-battle',
+    // Frost and Ember on the two roofs of Bank East (rook-flight.js roosts, roof 15.68 world units = 156.8 m above
+    // ODN in the Docklands frame). frame 'docklands': the content is drawn in that frame itself, so the anchor
+    // lon, lat is only where it is (the mid point of the roosts, frame x -35.45 m, z 257.35 m) for the distance,
+    // the link and the map; on: the roof height in frame metres.
+    anchor: Object.freeze({ lon: -0.020109, lat: 51.502598, on: 157.8, frame: 'docklands', point: Object.freeze([-35.45, 157.8, 257.35]) }),
+    radius_m: Object.freeze({ enter: 900, leave: 1300 }),
+    look: Object.freeze({ inner_m: 80, outer_m: 600, fog: '#26304e', strength: 0.45 }),
+    // The flocks clash when a person comes within 250 m (again after leaving past 600 m).
+    events: Object.freeze([Object.freeze({ id: 'clash', near_m: 250, rearm_m: 600 })]),
+    // "for those ready to see it" (owner, 2026-12-15): a story variable, set by a FINK story, set_story_var or vars= in a link.
+    gate: Object.freeze({ var: 'ready_for_wizards' }),
+    view: Object.freeze({ range: 80, heading: 350, pitch: 8 }),
+    source: 'The roosts of the Rookstorm scene (rook-flight.js) in the Docklands model frame (geo-frame.js DOCKLANDS)',
+  }),
+  Object.freeze({
+    id: 'squibb-hearth',
+    name: "Squibb's home of fire",
+    place: 'Stromboli, under the crater terrace',
+    site: 'stromboli',
+    body: 'earth',
+    content: 'squibb-hearth',
+    // The crater terrace of Stromboli, north-west of the summit: a point of the GLO-90 tiles built here
+    // (public/terrain/stromboli, scripts/build-dem-region.mjs) at about 750 m; no OSM node in this checkout, so
+    // approximate. The cave floor is 230 m under it (on 'alt': alt_m above the geoid).
+    anchor: Object.freeze({ lon: 15.211, lat: 38.7937, on: 'alt', alt_m: 520, heading_deg: 0, scale: 1 }),
+    // The way in: the ground is left open over the shaft (terrain.js openings; the finest patches only).
+    opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 12 }),
+    radius_m: Object.freeze({ enter: 1500, leave: 2200 }),
+    look: Object.freeze({ inner_m: 40, outer_m: 260, fog: '#4a2414', strength: 0.55 }),
+    // Squibb looks up when a person comes within 80 m of the floor (down the shaft).
+    events: Object.freeze([Object.freeze({ id: 'wake', near_m: 80, rearm_m: 300 })]),
+    gate: null,
+    view: Object.freeze({ range: 260, heading: 160, pitch: 35 }),
+    approximate: true,
+    source: 'Approximate: a point of the Copernicus GLO-90 tiles built for Stromboli (public/terrain/stromboli) on the crater terrace',
+  }),
 ])
 
 const D2R = Math.PI / 180
 
 /** The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to). */
-export function placedLink(p) {
+export function placedLink(p, { gate = false } = {}) {
   const r = (v, n) => String(Math.round(v * 10 ** n) / 10 ** n)
-  const keys = ['view=aerial', 'lon=' + r(p.anchor.lon, 6), 'lat=' + r(p.anchor.lat, 6)]
+  // A scene in the Docklands frame up on a roof: the frame point (metres), so the view frames the roof, not the street.
+  const keys = p.anchor.point
+    ? ['view=aerial', 'point=' + p.anchor.point.map((v) => r(v, 2)).join(',')]
+    : ['view=aerial', 'lon=' + r(p.anchor.lon, 6), 'lat=' + r(p.anchor.lat, 6)]
   if (p.body && p.body !== 'earth') keys.push('body=' + p.body)
   if (p.view) keys.push('range=' + r(p.view.range, 1), 'heading=' + r(p.view.heading, 1), 'pitch=' + r(p.view.pitch, 1))
+  // gate: the link opens the scene's gate (vars=<name>:true), for a person who is ready (a story's link, a test).
+  if (gate && p.gate) keys.push('vars=' + p.gate.var + ':' + ('equals' in p.gate ? p.gate.equals : true))
   return '#moglob?' + keys.join('&')
 }
 

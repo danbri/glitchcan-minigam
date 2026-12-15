@@ -140,7 +140,8 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       meshes ??= make(createMeshGPU)
       meshes.draw(pass, view, 'opaque')
     }
-    rooks?.draw(pass)
+    // A placed battle (worlds/placed.js) sets world.rooks only while it is shown.
+    if (world.rooks) rooks?.draw(pass)
     if (!withoutFields) drawFields(pass, view)
   }
   function drawFields(pass, view) {

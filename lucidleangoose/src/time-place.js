@@ -218,13 +218,15 @@ export const shotsOf = (worldId) => SHOTS[worldId] ?? []
 
 // ---- share: the time and place in the route hash
 // #<route>?view=<label>&time=<ISO 8601 or look>&place=<name or id>&lon=&lat=&alt=&range=&heading=&pitch=&point=x,y,z
-//   &follow=<character id>&params=<name>:<value>,<name>:<v1>;<v2>;<v3>
+//   &follow=<character id>&params=<name>:<value>,<name>:<v1>;<v2>;<v3>&vars=<name>:<value>,...
+// vars: story variables (story-vars.js; booleans and numbers) that the link sets before it places the camera, so
+// a link can carry a story gate (vars=ready_for_wizards:true) as it carries the time.
 // place is the one key for the named thing the view frames (a landmark, character or object; a Drift
 // City place id in #titancity): there is no second focus key.
 // <route> is the route of the scene (a world id, an alias such as fox, or lucid/<slug>).
 // Keys that the worlds already read (view; Drift City's time and place) keep their meaning.
 // Design: docs/controls-20261215.md (time and place), docs/multiverse-20261215.md (every scene).
-export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params']
+export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params', 'vars']
 const NUM = { lon: 6, lat: 6, alt: 0, range: 1, heading: 1, pitch: 1 }
 const fix = (v, d) => String(Number(Number(v).toFixed(d)))
 /** A free camera for worlds whose default view follows a character (go_to refuses to move it). */
@@ -259,6 +261,19 @@ export function parseParams(text) {
   return out
 }
 
+/** Story variables as one value: "ready_for_wizards:true,earth:-1" (booleans and numbers; text is left out). */
+export function formatVars(vars) {
+  const keep = {}
+  for (const [k, v] of Object.entries(vars ?? {})) if (/^[A-Za-z_]\w{0,63}$/.test(k) && (typeof v === 'boolean' || typeof v === 'number')) keep[k] = v
+  return formatParams(keep)
+}
+/** The inverse of formatVars: { name: boolean | number }, lists and bad items left out. */
+export function parseVars(text) {
+  const out = {}
+  for (const [k, v] of Object.entries(parseParams(text))) if (!Array.isArray(v) && /^[A-Za-z_]\w{0,63}$/.test(k)) out[k] = v
+  return out
+}
+
 /**
  * The route hash of a time and place. `s` = { route or world, view, time, place, lon, lat,
  * alt, range, heading, pitch, point, follow, params }; absent or null values are left out.
@@ -278,6 +293,8 @@ export function shareHash(s, keep = '') {
   if (s.time) q.set('time', s.time)
   const params = typeof s.params === 'string' ? s.params : formatParams(s.params)
   if (params) q.set('params', params)
+  const vars = typeof s.vars === 'string' ? s.vars : formatVars(s.vars)
+  if (vars) q.set('vars', vars)
   // Readable: ':', '/', ',' and ';' stay as they are; a flag with no value (?night) stays bare.
   const enc = (v) =>
     encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3B/gi, ';')
@@ -306,6 +323,8 @@ export function readShare(hash) {
     place: q.get('place'),
     follow: q.get('follow') || null,
     params: q.has('params') ? parseParams(q.get('params')) : null,
+    // Only when the link sets story variables.
+    ...(q.get('vars') ? { vars: parseVars(q.get('vars')) } : {}),
     go: null,
     frame: null,
   }
@@ -380,5 +399,6 @@ export function shareOf(view, worldId) {
     drop(['lon', 'lat', 'point'])
   }
   if (view?.params && Object.keys(view.params).length) s.params = view.params
+  if (view?.story_vars && formatVars(view.story_vars)) s.vars = view.story_vars
   return s
 }

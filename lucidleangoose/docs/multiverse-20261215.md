@@ -84,9 +84,9 @@ How it runs (`src/worlds/placed.js`, `attachPlaced`, called once by `src/worlds/
 | --- | --- | --- | --- |
 | The whale (Whale Sound's humpback) | Greenland Dock, London SE16 | 51.49499 N, 0.03756 W: the centroid of OSM way 259674282 (waterway=dock, Wikidata Q1544727), from londat `cwplans/feeds/river/osm-river.json`. Heading 110 degrees: the dock's long axis, towards the South Dock lock (OSM way 411108591, 51.49409 N 0.03349 W). On the water | built |
 | The fox fight (Rivals) | Ken Wood, Hampstead Heath | 51.5733 N, 0.1645 W, about 250 m north-east of Kenwood House (OSM way 24653374, 51.57144 N 0.16752 W, from the Moglob London features in londat). **Approximate**: no OSM woods for Hampstead in this checkout (below). On the ground | built |
-| Squibb's home of fire | Stromboli, deep inside the volcano | summit about 38.79 N 15.21 E (I Vancori, 924 m; approximate until taken from the OSM natural=volcano node); the home about 200 m under the crater terrace (about 750 m) | designed |
-| The wizard battle (Rookstorm: Frost and Ember on the roofs of Bank East) | Canary Wharf | the duel's roofs in the Docklands model; gate `ready_for_wizards` | designed |
-| A deranged Parkie | Canary Wharf on Earth -1 (0.0195 E there) | Parkie (another agent: docs/parkie-20261215.md, `parkie-mind.js`) with a deranged temperament, at the cab rank of Earth -1 | designed |
+| Squibb's home of fire | Stromboli, deep inside the volcano | 38.7937 N, 15.211 E (approximate: chosen on the GLO-90 tiles, not from OSM), the chamber floor 520 m above sea level, about 200 m under the crater terrace (about 750 m). Section 0b | built |
+| The wizard battle (Rookstorm: Frost and Ember on the roofs of Bank East) | Canary Wharf | the duel's roofs in the Docklands model (frame point -35.45, 157.8, 257.35 m: the Bank East roofs, 51.502598 N 0.020109 W); gate `ready_for_wizards`. Section 0b | built |
+| A deranged Parkie | Canary Wharf on Earth -1 (0.0195 E there) | Parkie (another agent: docs/parkie-20261215.md, `parkie-mind.js`) with a deranged temperament, at the cab rank of Earth -1 (51.504534 N, 0.019650 E there). Section 0b | built |
 
 **Data at Hampstead (checked 2026-12-15).** Moglob building cells cover all of Great Britain (`public/moglob/cells.json`:
 129 level-8 cells; 8-255-201 holds London with 1,788,707 buildings, and the local Moglob clone has it), so Hampstead's
@@ -101,8 +101,8 @@ add Hampstead Heath's OSM woods to greens.json (scripts/build-greens.mjs, from a
 ("the lighthouse of the Mediterranean"): fire at its summit craters is there on any day a person visits, so "home of
 fire" is literally true. It is small (12.6 km², one island in the sea), so a few DEM tiles cover it and the engine's
 sea-level water surface is right on all sides. Etna is much larger (more tiles, more streaming) and its eruptions come
-and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below ground** needs two things that are not
-built:
+and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below ground** needed two things (both built on
+2026-12-15, section 0b: a Stromboli DEM region, and option (b), the cave with a hole in the terrain):
 
 1. Terrain DEM there. londat world-base has no tiles for Stromboli at any level (checked: levels 7 to 12 hold none;
    its regions are docklands, leon, sarajevo, dublin, berlin, stuttgart, dagstuhl), so the globe shows only the ETOPO
@@ -204,7 +204,8 @@ the GPU scene pass includes it.
 
 ### Captures (Chromium headless shell, WebGPU on SwiftShader, 390 x 844)
 
-`node scripts/placed-browser.mjs --out docs/img` (15 checks passed on 2026-12-15 on the build of a13a8dc1).
+`node scripts/placed-browser.mjs --out docs/img` (15 checks passed on 2026-12-15 on the build of a13a8dc1; the
+pictures were made again with the section 0b build, where all 28 checks pass).
 
 | The whale breaches in Greenland Dock | The fox fight in Ken Wood | Ken Wood from 140 m: the stand-in wood |
 | --- | --- | --- |
@@ -220,6 +221,179 @@ Links (live after the next rebuild of `app/`):
 - The fox fight: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18
 - Canary Wharf on Earth -1: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25
 - The map: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse
+
+## 0b. One Earth, second slice (2026-12-15): the wizard battle, the deranged Parkie, Squibb's home of fire
+
+Second slice of section 0a. Three more places are built; `#arctic` and `#sparring` stay (list below).
+
+### The wizard battle at Canary Wharf, behind the gate `ready_for_wizards`
+
+- **Registry:** `wizard-battle` in `src/engine/placed-scenes.js`. Its anchor is in the Docklands frame
+  (`frame: 'docklands'`, frame point -35.45, 157.8, 257.35 m: the Bank East roofs), because Rookstorm's coordinates
+  are already in that frame (the frame of `#london`, `#rookstorm` and `#moglob`, 0.1 world units a metre). So the
+  sub-world takes the identity transform and the duel stands on the same roofs as in `#rookstorm`.
+- **Content, no copy:** `src/worlds/rookstorm.js` now exports `rookBattle(world, { watch })` (the charms, the
+  flocks, the duel, the stage). `#rookstorm` calls it after `london()`; the placed scene calls it in the sub-world
+  (`wizardContent`, `src/worlds/placed.js`). The flocks are drawn by `gpu-rooks.js` from the host's `world.rooks`:
+  the placed scene sets it while shown and removes it when hidden or freed. The event `clash` (within 250 m, again
+  after 600 s) fires a clash.
+- **The gate.** A gated place is not loaded, not listed by `list_places` and not drawn on the map while its gate is
+  shut; when the gate opens the place streams in where the person is (no camera move), and when it shuts the place
+  is freed. Gate values live in one store, `src/engine/story-vars.js` (`storyVars`: booleans, numbers, short text).
+  Three ways to set it, none of them a look flag:
+  1. **WebMCP:** `set_story_var {name: "ready_for_wizards", value: "true"}` (and `remove: true`); `get_story_vars`
+     reads them. `get_view` reports `story_vars`, and its `share_url` carries them.
+  2. **A deep link:** the share key `vars=` (booleans and numbers only), for example
+     `vars=ready_for_wizards:true`. It is story state in the link, the same kind as `time=`, not a switch of how
+     anything looks; a link without it changes nothing. `placedLink(p, { gate: true })` writes it.
+  3. **FINK, later (not built):** the `goose` row in `foafos-apps.js` lists `ready_for_wizards` in
+     `variables.read`; the guest adapter (finkgame SDK) takes `variable-changed` and calls `storyVars.set(name,
+     value)`. The story's ink sets the VAR when the person is ready (for example after the Rookstorm chapter); the
+     world needs no other change, because the gates already listen to the store.
+- Link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8&vars=ready_for_wizards:true
+- Known limit: `get_view`'s `share_url` gives lon and lat, so reopening it frames the street under the roofs, not
+  the roofs; the registry link (`point=`) frames the roofs.
+
+### The deranged Parkie of Earth -1
+
+The same unit at the same rank, with other parameters and another mind mode; no second model. The rank unit carries
+`bodies: { 'earth-1': { wear: 0.6, dents: 1.6, tool: 1, temper: 'deranged' } }` (`src/worlds/moglob-cabs.js`).
+`world.setBody` in `#moglob` calls `world.parkies.setBody(id)` (`src/worlds/parkie.js`): the variant compiles and
+bakes once (156 ms in Node; then 0.03 ms a switch), and the mind changes temper (`parkie-mind.js`, `temper:
+'deranged'`): it beckons people, refuses arriving cabs, flip-flops wave and block at passing cabs and holds them,
+glitches (the yaw snaps 90 degrees, the look jumps, the lamp stutters, then it hits itself), patrols backwards and
+says `DERANGED_LINES`, a third of them reversed. Detail: docs/parkie-20261215.md section 2a.
+
+**Fixed on the way: field content on Earth -1.** The first Earth -1 capture showed no Parkie and the rank's cabs
+dissolved into dither. The mirrored projection turns the proxies' winding round, and the field renderer took the
+winding from each object's matrix only (fleets never flipped). `fieldActors` in `src/engine/field-gpu.js` now
+takes the view's mirror into account, and the instanced pipeline has a reflected variant. This affected every
+field on Earth -1 (cabs, Parkie, the placed scenes) since a13a8dc1.
+
+A link with no `body=` is now on Earth: `applyShare` (`src/engine/webmcp-world.js`) crosses back from Earth -1
+when a link names a position and no body. Before, a place link opened on Earth -1 went to the mirrored spot (the
+browser check found it: Stromboli's link from Earth -1 landed 1,834 km from London in the Atlantic).
+
+- Link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.019650&lat=51.504534&range=9&heading=60&pitch=14
+- The glitch look of Earth -1 is not built: it belongs to the compositor graph, which is not on master
+  (2026-12-15: no `src/engine/compositor.js`). When it lands, add a graph preset; do not add a flag.
+
+### Squibb's home of fire, inside Stromboli
+
+**Height data.** `scripts/build-dem-region.mjs` builds a world-base region with the londat method and source:
+Copernicus DEM GLO-90 COGs from the public AWS bucket `copernicus-dem-90m` (the bucket londat's
+`cwplans/tools/build-world-base.mjs` reads), box means, Int16 35 x 35 tiles, levels 7 to 12 round 15.2135 E 38.7915 N
+(radius 40 km at level 7 down to 5 km at level 12). Run on 2026-12-15: 7 GLO-90 cells read, 16 tiles, 39,200 bytes,
+11 s; the highest level-12 sample is 869 m (15.21194 E 38.78723 N; I Vancori is 924 m, and a 90 m box mean takes
+the top off). Output: `public/terrain/stromboli/` (`base.json` and `dem/`); the raw COGs are cached in
+`data/raw/dem-region/` (not committed). Moglob merges the region with the londat bases (`REGION_BASES`,
+`mergeWorldBases` in `src/engine/terrain-dem.js`). Licence: free, worldwide, any purpose, including redistribution
+of derived products, with the attribution (londat DATA-REGISTER `copernicus-glo90`). Recorded in the sources
+registry (`src/engine/sources.js`, `copernicus-glo90`) and docs/sources-and-credits-20261214.md.
+
+**Below ground: an SDF cave with a hole in the terrain (chosen), not a cut-away.** Why:
+
+1. The cut-away needs the compositor's below-ground layer, which is not on master. The cave needs only what is
+   there: the field renderer and the terrain.
+2. A cave is a place the person goes into (fly down the shaft, stand in the chamber, look at Squibb). A cut-away
+   shows the inside from above only, and it cuts every other layer too.
+3. It is SDF first (owner rule): the cave is one Lucid field document; nothing is baked.
+
+What is built:
+
+- **The cave:** `scripts/fields/hearth.mjs` writes `public/places/stromboli-hearth.json` (and `.sexpr`): a basalt
+  dome 160 m high with a chamber 60 m across cut out of it (`smoothSubtract`), a side bay with a lava pool (emissive),
+  a ring of 9 embers, 3 basalt columns and a shaft from the roof to the top of the dome. 17 shapes in 14 regions.
+- **The hole:** `createTerrain` takes `openings` (geodetic discs; `src/engine/terrain.js` `patchGeometry`): a
+  terrain triangle with a corner inside the disc is not drawn (skirts too) on patches of level 12 and finer
+  (`min_level`). The registry row's `opening` (radius 45 m at the anchor) is the shaft's mouth on the crater
+  terrace. A test checks that the dome's top is under the ground at every radius, so the rock closes the hole.
+- **The anchor:** `on: 'alt'`, 520 m above the geoid (EGM96 from Moglob's `geoidAt`). At 1,800 km from the frame
+  origin, the frame's y axis leans about 16 degrees from local up, so "ground along frame y" is wrong there; the
+  anchor uses the geodetic altitude and the local tangent frame.
+  The same lean put `go_to` targets under the ground there (`groundUnder` read 653 m, about 200 m to one side;
+  the terrace is about 735 m): far from the frame origin it now reads `world.groundHeightAt(lon, lat)` (the
+  height data plus the geoid, `src/worlds/moglob.js`).
+- **Squibb:** the `#dragon` builder runs unchanged in the sub-world (`dragon(sub, squibb)`, no copy), resting by the
+  pool; the event `wake` (within 80 m, again after 300 s) makes it look up at the person.
+- Links: from above
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211&lat=38.7937&range=260&heading=160&pitch=35
+  and in the chamber
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10
+
+**Fixed on the way: placed scenes that waited for ever.** In a long session (the whole browser check: Greenland
+Dock, Ken Wood, Canary Wharf, then Stromboli) the fox fight and Squibb's home stayed `deferred`: the streamed tiles
+refine until the vertex cap, and the governor's `room()` asks for vertex headroom. The placed pool now keeps a
+vertex reserve for the scenes near the person (`VERTS` in `src/worlds/placed.js`), so the other pools leave room.
+
+### Cost (interleaved A/B, software renderer)
+
+`node scripts/bench.mjs --only placed-wizards,placed-hearth --ab placed --frames 40 --viewport 390x844` on the
+working tree over ea43dcb9 (results: `bench/2026-12-15-ea43dcb9-one-earth-ab.md` and `.json`). A: no placed scene;
+B: the page as it is; blocks of 6 frames, the first 2 of each block dropped; 40 frames a side. Chromium headless
+shell, WebGPU on SwiftShader: compare A with B only; the times say nothing about a Quest 3.
+
+| Metric (median) | Wizards, A | Wizards, B | B/A | Hearth, A | Hearth, B | B/A |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frame (ms) | 3,344 | 3,632 | 1.09 | 280 | 2,523 | 9.01 |
+| CPU work (ms) | 26.9 | 29.1 | 1.08 | 14.0 | 23.3 | 1.66 |
+| GPU submission (ms) | 3,204 | 3,297 | 1.03 | 260 | 2,498 | 9.61 |
+| GPU scene pass (ms) | 1,952 | 2,053 | 1.05 | 240 | 276 | 1.15 |
+| Draw calls | 106 | 131 | 1.24 | 10 | 12 | 1.20 |
+| Vertices | 2,929,519 | 2,978,419 | 1.02 | 172,407 | 187,275 | 1.09 |
+
+Build and memory (browser check): the wizard battle builds in 239 ms the first time and 35 ms from a link
+(1,034,660 bytes of geometry in the pool 'placed'); Squibb's home builds in 37 to 56 ms and adds no geometry bytes
+(the cave and Squibb are fields). Governor at the end: 20 MB and 10 MB streamed of 300 MB (phone tier). Each bench
+page logged one 404 (a resource the local copies do not hold; not traced).
+
+What it says: the wizard battle costs about a tenth of the frame at Canary Wharf (25 more draws: the duellists, the
+charms and the flocks). Squibb's home is cheap in draws and vertices but costly in the field pass: inside the
+chamber every pixel is ray-marched (the cave, Squibb, the embers), so the frame is 9 times A's, where A is an almost
+empty view of the terrain. Before a Quest: draw the cave at a lower field resolution, cull the embers by distance,
+or give the chamber walls a baked stand-in past 60 m (the dome is not visible from outside: it is under the ground).
+
+### Captures (Chromium headless shell, WebGPU on SwiftShader, 390 x 844)
+
+`node scripts/placed-browser.mjs --out docs/img` (28 checks passed on 2026-12-15, the build of this commit's tree;
+the Stromboli picture from 4 km was made with the same build and view by a one-off probe, and the script now takes it).
+
+| The roofs with the gate shut | `ready_for_wizards`: Frost and Ember on the roofs | The rank Parkie on Earth | The same unit on Earth -1 |
+| --- | --- | --- | --- |
+| ![](img/one-earth-wizards-gate-shut-20261215.jpg) | ![](img/one-earth-wizards-20261215.jpg) | ![](img/one-earth-parkie-earth-20261215.jpg) | ![](img/one-earth-parkie-earth-1-20261215.jpg) |
+
+| Stromboli from 4 km on its GLO-90 tiles | Squibb in the chamber (shaft above, embers round) |
+| --- | --- |
+| ![](img/one-earth-stromboli-20261215.jpg) | ![](img/one-earth-hearth-20261215.jpg) |
+
+### `#arctic` and `#sparring`: kept (checked 2026-12-15)
+
+Owner rule: delete a separate scene only when the placed version shows everything the old one showed. Not yet, so
+no code was deleted and there is no "last commit of the old scene". Missing in the placed versions:
+
+- **Whale (`#arctic`):** the water's breach displacement and wake (`gpu-ocean.js` reads a top-level world object
+  named `whale`); the fjord; the buoy; the chapter buttons; the whale sound; the whale camera.
+- **Fox fight (`#sparring`):** the Anatomy, Live edit and Agent controls (`agent-control` registers the host world's
+  `sparring` only); the sound; the reframing camera; the matchup link; a glade floor that follows the slope (it is
+  flat on the Heath).
+
+### Real OSM woods for Hampstead Heath: not done (no data)
+
+Checked 2026-12-15: londat's London `features.json` holds 0 areas; the Moglob checkouts hold building cells and
+roads only, no landuse or natural polygons for Hampstead. Overpass and Geofabrik are not reachable from this
+container. No data was invented: the stand-in ring (section 0a) stays. To do: take Hampstead Heath's natural=wood
+polygons from a London OSM extract into `greens.json` (`scripts/build-greens.mjs`).
+
+### Not done, not verified
+
+- The Earth -1 glitch look (compositor preset; the compositor is not on master).
+- The cave is lit by the scene sun as well as its emissive lava; a cave light that ignores the sun is not built.
+- Squibb's fire breath and the dragon scene's particle effects are not drawn in the placed version (only the
+  dragon and its pose).
+- XR: the placed scenes were not tried in XR; Earth -1 in XR is not built (section 0a).
+- The deranged mind steps slowly in the software browser (one idle in 15 s); its behaviour is checked in Node
+  (`tests/one-earth.test.js`), not in a capture.
+- The site's summit position is approximate (chosen on the GLO-90 tiles, not from an OSM natural=volcano node).
 
 ## 1. Deep links into any scene
 

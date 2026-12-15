@@ -18,7 +18,7 @@ import { cellStreamer, tileRoot } from './moglob-cells.js'
 import { decodeRoads, roadGraph, roadKeys, walkingLoop } from './moglob-roads.js'
 import { withCompact } from './moglob-compact.js'
 import { createTerrain, localToGeodetic } from '../engine/terrain.js'
-import { WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
+import { REGION_BASES, WORLD_BASE, geoidSampler, mergeWorldBases, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
 import { parseGreens, placeTrees } from './moglob-greens.js'
@@ -149,21 +149,28 @@ export async function moglob(world, sun) {
   // Terrain: Moglob's world-base heights (Copernicus GLO-90) and the EGM96
   // geoid, the inputs the cells took their ground from. docs/terrain-20261214.md
   let terrain = null,
-    trees = null
+    trees = null,
+    geoidAt = () => 0
   if (options.dem) {
     try {
-      const [{ manifest, readTile }, geoidBytes, reliefBytes] = await Promise.all([
+      const [main, geoidBytes, reliefBytes, ...regions] = await Promise.all([
         openWorldBase(options.dem),
         fetch(base + 'terrain/geoid-egm96-1deg.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error('geoid ' + r.status)))),
         // The globe's relief where no height tile is loaded (ETOPO 2022); flat at the geoid without it.
         fetch(base + WORLD_RELIEF)
           .then((r) => (r.ok ? r.arrayBuffer() : null))
           .catch(() => null),
+        // Height regions served here (Stromboli), merged with the world base; a missing one is left out.
+        ...REGION_BASES.map((root) => openWorldBase(base + root).catch(() => null)),
       ])
+      const { manifest, readTile } = mergeWorldBases([main, ...regions.filter(Boolean)])
+      geoidAt = geoidSampler(new Uint8Array(geoidBytes))
       terrain = createTerrain({
         frame,
         source: worldBaseSource({ manifest, readTile, governor }),
-        geoid: geoidSampler(new Uint8Array(geoidBytes)),
+        geoid: geoidAt,
+        // Ways down into placed scenes below the ground (Squibb's home of fire under Stromboli's crater terrace).
+        openings: PLACED.flatMap((p) => (p.opening ? [p.opening] : [])),
         maxSSE: options.terrainSSE,
         governor,
         // band: the far side of the globe passes under the extract's x, z.
@@ -424,10 +431,15 @@ export async function moglob(world, sun) {
     globe,
     groundAt,
     ensureGround: (lon, lat) => terrain?.ensure(lon, lat).catch(() => {}),
+    geoidAt: (lon, lat) => geoidAt(lon, lat),
     governor,
     sun,
   })
   world.moglob.placed = placed
+  // The ground at lon, lat as a height for globe.point (metres above the frame zero), from the height data and the
+  // geoid: right anywhere on the body. world.groundAt reads along frame y, which leans away from local up far from
+  // Canary Wharf (16 degrees at Stromboli, so it read the ground about 200 m to one side).
+  world.groundHeightAt = (lon, lat) => (terrain ? terrain.heightAt(lon, lat) + geoidAt(lon, lat) - (globe.frame.origin.h ?? 0) : null)
 
   const treeVP = new Matrix4(),
     treeDir = new Vector3(),
@@ -479,6 +491,8 @@ export async function moglob(world, sun) {
   world.setBody = (id) => {
     if (id !== 'earth' && id !== 'earth-1') throw Error('Unknown body ' + JSON.stringify(id) + ': earth or earth-1')
     world.body = id
+    // The rank's Parkie is deranged on Earth -1 (moglob-cabs.js bodies, parkie.js setBody).
+    cabs?.parkie?.parkies.setBody(id)
     // At once on the cameras seen so far (a still view may not stream again before the next frame is drawn).
     for (const c of mirrored) mirrorView(c)
     world.revision++

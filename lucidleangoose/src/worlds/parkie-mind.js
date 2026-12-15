@@ -10,6 +10,11 @@
 // stops), flicker then whack (its lamp fails; it stops and hits its own side
 // until the lamp steadies), startle (someone comes near: a jolt, then it turns
 // and grumbles at them), steer (an agent's short command; steer_character).
+// Temper: 'cranky' (the default, above) or 'deranged' (the same unit on Earth -1,
+// docs/multiverse-20261215.md): contrary orders (it refuses the cabs that arrive,
+// beckons people instead of startling, flips between "in" and "stop" at a passing
+// cab and holds traffic while it does), glitches (its heading snaps in right angles,
+// its gaze jumps, its lamp stutters) and walks its beat backwards.
 
 const { sin, cos, atan2, hypot, min, max, abs, PI } = Math
 const clamp = (u, a = 0, b = 1) => max(a, min(b, u))
@@ -38,6 +43,18 @@ export const LINES = Object.freeze({
   queue: ['Queue on the left.', 'One at a time.', 'Doors open when I say.'],
 })
 
+/** Lines of a deranged unit (Earth -1): orders that cancel themselves, east and west mixed up. */
+export const DERANGED_LINES = Object.freeze({
+  patrol: ['Walking forwards. Walking forwards.', 'This kerb is the other kerb.', 'Squeak. Clank. Squeak.'],
+  idle: ['Pay at the machine. The machine is me.', 'Rank closes when it opens.', 'Who parked me?'],
+  refuse: ['Rank closed. Rank open. Closed.', 'No cabs here. Go round. Come back.', 'Out of my rank. Into it.'],
+  beckon: ['Closer. Closer. Too close.', 'You. Stand on the road.', 'Queue on the right. The other right.'],
+  flipflop: ['In! Stop! In!', 'Go. Wait. Go.', 'Slot nine. There is no slot nine.'],
+  glitch: ['East is west. West is east.', 'Lamp lamp lamp lamp.', 'Re-boot. Re-boot.'],
+  whack: ['Hold still, lamp. Hold still, me.', 'The lamp is fine. I am the lamp.'],
+  grumble: ['Grr. Rrg.', 'Nobody oils me. Everybody oils me.'],
+})
+
 /** Walking speed (m/s) and the limp: slower while the caster takes the weight. */
 export const WALK = 0.42
 
@@ -46,7 +63,7 @@ export const WALK = 0.42
  * beat: [[x, z], [x, z]] the ends of its patrol (on the pavement).
  * seed: the unit's own randomness; job: 'rank' or 'queue' (which lines it says).
  */
-export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } = {}) {
+export function createParkieMind({ home, beat = null, seed = 1, job = 'rank', temper = 'cranky' } = {}) {
   const rnd = seeded(seed)
   const pick = (list) => list[Math.floor(rnd() * list.length)]
   const span = (a, b) => a + (b - a) * rnd()
@@ -71,6 +88,9 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
     flicker: 1,
     steer: null,
     history: [],
+    temper,
+    // walking with its back to where it goes (deranged)
+    back: false,
   }
   let target = null,
     face = null,
@@ -80,7 +100,9 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
     lastIdle = 'look',
     hits = 0,
     t = 0,
-    watching = null
+    watching = null,
+    glitchIn = span(6, 14),
+    snap = 0
   function start(action, timer, extra = {}) {
     self.action = action
     self.timer = timer
@@ -100,6 +122,7 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
       const u = span(0.6, 1)
       target = [self.x + (far[0] - self.x) * u, self.z + (far[1] - self.z) * u]
       start('patrol', 30)
+      self.back = self.temper === 'deranged' && rnd() < 0.7
     } else start('idle', span(2.5, 7), { idle: nextIdle() })
   }
   /** Ease a weight towards a goal at `rate` per second. */
@@ -124,7 +147,36 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
     if (st && (st.until -= dt) <= 0) self.steer = null
     // reactions that interrupt: someone close, a car arriving, a car to stop, the lamp failing
     const near = (senses.people ?? []).find((p) => hypot(p.x - self.x, p.z - self.z) < 3)
-    if (!self.steer) {
+    const deranged = self.temper === 'deranged'
+    if (deranged) glitchIn -= dt
+    if (!self.steer && deranged) {
+      // contrary orders: the opposite reaction to each thing it sees
+      if (near && startleCool <= 0 && self.action !== 'beckon') {
+        watching = near
+        startleCool = 12
+        start('beckon', 3, { line: pick(DERANGED_LINES.beckon) })
+      } else if (['idle', 'patrol'].includes(self.action)) {
+        const arriving = (senses.arrivals ?? []).find((c) => hypot(c.x - self.x, c.z - self.z) < 45)
+        const passing = (senses.passing ?? []).find((c) => {
+          const d = hypot(c.x - self.x, c.z - self.z)
+          return d > 10 && d < 40
+        })
+        if (arriving) {
+          watching = arriving
+          start('refuse', 7, { line: pick(DERANGED_LINES.refuse), waving: arriving.id })
+        } else if (passing && blockCool <= 0) {
+          watching = passing
+          blockCool = span(15, 35)
+          start('flipflop', span(4, 7), { line: pick(DERANGED_LINES.flipflop), lane: passing.lane, waving: passing.id })
+        } else if (glitchIn <= 0) {
+          glitchIn = span(8, 20)
+          start('glitch', span(1.5, 3), { line: pick(DERANGED_LINES.glitch) })
+        } else if (flickerIn <= 0) {
+          hits = 0
+          start('flicker', span(0.8, 1.6), { line: pick(DERANGED_LINES.whack) })
+        }
+      }
+    } else if (!self.steer) {
       if (near && startleCool <= 0 && self.action !== 'startle') {
         watching = near
         startleCool = 20
@@ -207,6 +259,54 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
         }
         break
       }
+      case 'beckon': {
+        // deranged: waves the person in where a cranky unit would startle
+        const p = watching
+        if (p) face = [p.x, p.z]
+        goal.wave = 1
+        goal.scowl = 0.2
+        if (self.timer <= 0) chooseNext()
+        break
+      }
+      case 'refuse': {
+        // deranged: the paddle up at the cab that the rank is waiting for
+        const c = (senses.arrivals ?? []).find((a) => a.id === self.waving)
+        if (c) face = [c.x, c.z]
+        goal.block = 1
+        goal.grumble = 0.5
+        goal.scowl = 1
+        if (!c || self.timer <= 0) start('grumble', span(1, 2))
+        break
+      }
+      case 'flipflop': {
+        // deranged: "in", then "stop", then "in" at a cab on the road; it holds the traffic on each "stop"
+        const c = (senses.passing ?? []).find((a) => a.id === self.waving)
+        if (c) face = [c.x, c.z]
+        const stop = Math.floor(self.timer / 0.6) % 2 === 0
+        goal.block = stop ? 1 : 0
+        goal.wave = stop ? 0 : 1
+        goal.scowl = 1
+        self.hold = stop && self.lane ? { x: self.lane[0], z: self.lane[1], id: self.waving } : null
+        if (self.timer <= 0) {
+          self.hold = null
+          start('grumble', span(1.2, 2.4))
+        }
+        break
+      }
+      case 'glitch':
+        // deranged: the heading snaps by right angles, the gaze jumps, the lamp stutters
+        snap -= dt
+        if (snap <= 0) {
+          snap = span(0.18, 0.4)
+          self.yaw = wrap(self.yaw + (rnd() < 0.5 ? -1 : 1) * (PI / 2))
+          self.w.look = rnd() < 0.5 ? -1 : 1
+        }
+        look = self.w.look
+        self.flicker = sin(t * 53) > 0 ? 1 : 0.05
+        goal.startle = 0.6
+        goal.scowl = 1
+        if (self.timer <= 0) start('whack', 0.75 * 2)
+        break
       case 'grumble':
         goal.grumble = 1
         goal.scowl = 1
@@ -241,8 +341,9 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
         break
       }
     }
-    if (self.action !== 'flicker' && self.action !== 'whack') self.flicker = 1
-    if (self.action !== 'block') self.hold = null
+    if (self.action !== 'flicker' && self.action !== 'whack' && self.action !== 'glitch') self.flicker = 1
+    if (self.action !== 'block' && self.action !== 'flipflop') self.hold = null
+    if (self.action !== 'patrol') self.back = false
     // turn and walk (the limp: speed drops while the caster carries the weight)
     let want = self.yaw
     if (walk && target) {
@@ -250,7 +351,8 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
         dz = target[1] - self.z
       const d = hypot(dx, dz)
       if (d > 0.05) {
-        want = atan2(dx, dz)
+        // backwards (deranged): it faces away from where it goes
+        want = wrap(atan2(dx, dz) + (self.back ? PI : 0))
         const phase = self.distance / 0.64
         const limp = 0.7 + 0.3 * cos(2 * PI * phase)
         const facing = max(0, cos(wrap(want - self.yaw)))
@@ -264,8 +366,9 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
     face = null
     const turn = wrap(want - self.yaw)
     self.yaw = wrap(self.yaw + clamp(turn, -1.4 * dt, 1.4 * dt))
-    self.x += sin(self.yaw) * self.speed * dt
-    self.z += cos(self.yaw) * self.speed * dt
+    const heading = self.back ? self.yaw + PI : self.yaw
+    self.x += sin(heading) * self.speed * dt
+    self.z += cos(heading) * self.speed * dt
     self.distance += self.speed * dt
     for (const k of ['wave', 'block', 'grumble', 'startle', 'scowl', 'strike']) ease(k, goal[k], k === 'startle' ? 9 : 4, dt)
     self.w.look += (look - self.w.look) * min(1, 2.5 * dt)
@@ -294,5 +397,21 @@ export function createParkieMind({ home, beat = null, seed = 1, job = 'rank' } =
     self.steer = { ...self.steer, ...command, until: max(0.2, min(5, seconds)) }
     if (command.say) self.line = command.say
   }
-  return { state: self, step, pose, steer: steerFor, say: () => self.line ?? pick(LINES[self.action] ?? LINES.idle) }
+  /** Change the temper in place (the same unit, the same position): 'cranky' or 'deranged'. */
+  function setTemper(next) {
+    if (next !== 'cranky' && next !== 'deranged') throw Error('Unknown temper ' + JSON.stringify(next))
+    if (self.temper === next) return
+    self.temper = next
+    self.hold = null
+    self.back = false
+    self.line = null
+    start('idle', span(1, 3), { idle: nextIdle() })
+  }
+  function say() {
+    if (self.temper !== 'deranged') return self.line ?? pick(LINES[self.action] ?? LINES.idle)
+    const text = self.line ?? pick(DERANGED_LINES[self.action] ?? DERANGED_LINES.idle)
+    // a third of its lines come out backwards (mirror talk)
+    return rnd() < 0.33 ? [...text].reverse().join('') : text
+  }
+  return { state: self, step, pose, steer: steerFor, say, setTemper }
 }

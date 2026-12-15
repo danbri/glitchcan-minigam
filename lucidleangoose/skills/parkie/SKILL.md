@@ -48,3 +48,16 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
 - **Switches:** do not add old/new or legacy switches (owner, 2026-12-15). Compare against an earlier commit's build.
 - Steering ids: `parkie-17` (Moglob), `parkie-04` (Titan). Cues: whack, wave, block, grumble. In `#titancity`
   list_characters gives no position for it (the walkers' list comes first; `at` is null): not fixed.
+- **One unit, two bodies: per-body parameters, not a second model** (2026-12-15). A unit may carry
+  `bodies: { 'earth-1': { wear, dents, tool, temper } }` (`moglob-cabs.js`: the rank unit). `world.parkies.setBody(id)`
+  (called by Moglob's `world.setBody`) compiles and bakes the variant once (156 ms in Node, then 0.03 ms a switch),
+  swaps the programs and far geometry, sets the wear in `lights`, and calls `mind.setTemper`. `sense()` reports
+  `body` and `temper`. A link without `body=` is on Earth (share links omit `body=earth`; `applyShare`
+  in `webmcp-world.js` crosses back), so a place link opened on Earth -1 goes to Earth.
+- **The deranged temper** (`createParkieMind({ temper: 'deranged' })`, `DERANGED_LINES`): contrary orders. A person
+  near: it beckons (never startles). A cab arriving: it refuses (paddle up; it never waves in). A passing cab: it
+  flip-flops wave and block every 0.6 s and holds the cab. A glitch timer: the yaw snaps by 90 degrees, the look
+  jumps, the lamp stutters, then it whacks itself. It patrols backwards 70 % of the time, and a third of its lines
+  come out reversed. The glitch LOOK (colour, tearing) is not here: it belongs to the compositor graph. Tests:
+  `tests/one-earth.test.js`. In the software browser the mind steps slowly (the captured history after 15 s was one
+  idle), so check behaviour in Node, not in a capture.

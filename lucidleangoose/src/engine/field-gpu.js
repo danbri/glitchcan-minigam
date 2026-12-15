@@ -131,14 +131,17 @@ async function fieldPipelines(device, format, fieldMode) {
     }))
   }
   // Instanced fields (field-fleet.js): the same module, entry points that read a pose per instance.
-  function fieldDrawMany(flags) {
+  // flipped: a mirrored view (Earth -1: the projection's x negated) turns the proxies' winding round.
+  function fieldDrawMany(flags, flipped = false) {
     const v = variant(flags)
-    return (v.many ??= device.createRenderPipeline({
+    const many = {
       ...v.base,
       label: v.base.label + ' · instanced',
       vertex: { module: v.module, entryPoint: portable ? 'quadMany' : 'proxyMany' },
       fragment: { module: v.module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format }] },
-    }))
+    }
+    if (portable || !flipped) return (v.many ??= device.createRenderPipeline(many))
+    return (v.manyReflected ??= device.createRenderPipeline({ ...many, primitive: { cullMode: 'front', frontFace: 'cw' } }))
   }
   return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
 }
@@ -204,7 +207,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
     const key = flags.profile ? 'profile' : ''
     const o = outputs.get(key)
     if (o && o.depthView === depthView) return o
-    const pipe = capacity ? gpu.fieldDrawMany(flags) : gpu.fieldDraw(flipped, flags)
+    const pipe = capacity ? gpu.fieldDrawMany(flags, flipped) : gpu.fieldDraw(flipped, flags)
     if (flags.profile && !tally) {
       tally = device.createBuffer({
         label: 'Field profile counters',
@@ -393,6 +396,10 @@ const animalPoint = new Vector3()
 function fieldActors(view) {
   const standalone = new Set(view.programs)
   const actors = []
+  // A mirrored projection (Earth -1, moglob.js mirrorView: x scale negated) flips every actor's winding as a
+  // mirrored matrix does. (Not the determinant: a perspective projection's is negative unmirrored too.)
+  const pe = view.camera.projectionMatrix.elements
+  const viewFlip = pe[0] * pe[5] < 0
   view.scene.traverse((object) => {
     const program = object.program
     if (!program?.groups) return
@@ -402,7 +409,7 @@ function fieldActors(view) {
     // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
     const fleet = object.fieldFleet
     if (fleet) {
-      if (fleet.count) actors.push({ program, fleet, flipped: false })
+      if (fleet.count) actors.push({ program, fleet, flipped: viewFlip })
       return
     }
     object.updateWorldMatrix(true, false)
@@ -425,11 +432,11 @@ function fieldActors(view) {
     )
       return
     const det = matrix.determinant()
-    if (det !== 0) actors.push({ program, matrix, animal, flipped: det < 0 })
+    if (det !== 0) actors.push({ program, matrix, animal, flipped: det < 0 !== viewFlip })
   })
   for (const program of standalone) {
     const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
-    actors.push({ program, matrix, flipped: false })
+    actors.push({ program, matrix, flipped: viewFlip })
   }
   return actors.filter(({ program }) => (program.visibleGroups ?? program.groups).length > 0)
 }

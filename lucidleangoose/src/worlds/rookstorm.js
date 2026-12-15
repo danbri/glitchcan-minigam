@@ -232,6 +232,30 @@ export async function rookstorm(world, sun, viewpoint, watch = false) {
     ambient: 1.05,
     light: 1.1,
   }
+  const battle = rookBattle(world, { watch })
+  battle.viewIndex = Math.max(
+    0,
+    battle.shots.findIndex((s) => s.label.toLowerCase() === viewpoint),
+  )
+  return {
+    min: 0.79,
+    max: 80,
+    near: 0.025,
+    far: 700,
+    ground: roof + 0.19,
+    minScale: 0.62,
+    ...battle.shots[battle.viewIndex],
+  }
+}
+
+/**
+ * The battle itself, in the Docklands frame at 0.1 world unit a metre (the London world's
+ * and #moglob's frame): the two wizards on the roofs of Bank East, their charms, the
+ * flocks (drawn by gpu-rooks.js from world.rooks) and the clash. watch: the duel game is
+ * left out (the flight runs alone). `world` is a world or a placed scene's sub-world
+ * (worlds/placed.js): add, animate, cleanup, scene, revision. Sets world.rooks.
+ */
+export function rookBattle(world, { watch = false } = {}) {
   let storage
   try {
     storage = globalThis.localStorage
@@ -369,17 +393,5 @@ export async function rookstorm(world, sun, viewpoint, watch = false) {
     },
   })
   stage()
-  battle.viewIndex = Math.max(
-    0,
-    battle.shots.findIndex((s) => s.label.toLowerCase() === viewpoint),
-  )
-  return {
-    min: 0.79,
-    max: 80,
-    near: 0.025,
-    far: 700,
-    ground: roof + 0.19,
-    minScale: 0.62,
-    ...battle.shots[battle.viewIndex],
-  }
+  return battle
 }

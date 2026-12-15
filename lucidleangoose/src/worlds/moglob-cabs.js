@@ -11,7 +11,7 @@
 // docs/vehicles-20261215.md. The rank turns over (rankCycle: a cab pulls out,
 // a new one pulls in) and Parkie 17, a civic robot (parkie.js,
 // docs/parkie-20261215.md), marshals it: waves cabs in, steps out to stop one,
-// grumbles.
+// grumbles. On Earth -1 the same unit is deranged (parkie-mind.js temper; parkies.setBody).
 import { Group, Quaternion, Vector3 } from 'three'
 import cab from '../../public/vehicles/cab.json' with { type: 'json' }
 import { CAB } from '../engine/vehicle-model.js'
@@ -206,6 +206,9 @@ function rankParkie(world, { root, net, rank, roadY, drivers, scale }) {
       dents: 1,
       tool: 0,
       job: 'rank',
+      // On Earth -1 (the mirrored Earth, docs/multiverse-20261215.md): the same unit, deranged: worn to
+      // the limit, dented all over, the lit baton in place of the paddle, contrary orders and glitches.
+      bodies: { 'earth-1': { wear: 0.6, dents: 1.6, tool: 1, temper: 'deranged' } },
       home: { x: home[0], z: home[1], yaw: first.yaw - Math.PI / 2 },
       beat: [side(first, 2.4), side(last, 2.4)].map(([x, z], i) => [x + Math.sin(first.yaw) * (i ? 4 : -4), z + Math.cos(first.yaw) * (i ? 4 : -4)]),
     },

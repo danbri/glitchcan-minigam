@@ -27,6 +27,7 @@ import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
 import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, personFollows } from './cameras.js'
 import { readShare, shareHash, shareOf } from '../time-place.js'
 import { multiversePlaces, MAP_ROUTE } from '../multiverse.js'
+import { storyVars, parseStoryValue } from './story-vars.js'
 
 export const WORLD_API_VERSION = '0.4.1'
 
@@ -606,7 +607,8 @@ export function worldTools(host) {
     outCrs = crs
     try {
       const v = seen && before === crs ? seen : viewCore()
-      const s = shareOf(v, worldInfo().id ?? 'lucid')
+      // Story variables ride along (vars=), so a gated place opens for whoever follows the link.
+      const s = shareOf({ ...v, story_vars: storyVars.all() }, worldInfo().id ?? 'lucid')
       const hash = shareHash(s, v.route ?? '')
       const base = pageBase()
       return { share_hash: hash, share_url: base ? base + hash : hash }
@@ -618,7 +620,7 @@ export function worldTools(host) {
     const v = viewCore()
     if (!world()) return v
     try {
-      return { ...v, ...shareOfView(v) }
+      return { ...v, ...(storyVars.map.size ? { story_vars: storyVars.all() } : {}), ...shareOfView(v) }
     } catch {
       return v
     }
@@ -1426,6 +1428,10 @@ export function worldTools(host) {
       if (await terrain.ensure(lon, lat).then(() => true, () => false)) break
       else await sleep(300)
     const p = G.point(lon, lat, 0)
+    // Far from the frame origin (Stromboli: 1,800 km) frame y leans from local up, so read the height data and the
+    // geoid there; near it, groundAt (it knows the Docklands model's own ground).
+    const h = Math.hypot(p[0], p[2]) > 50000 ? w.groundHeightAt?.(lon, lat) : null
+    if (Number.isFinite(h)) return h
     const y = w.groundAt(p[0] * G.scale, p[2] * G.scale) / G.scale
     return Number.isFinite(y) ? y - p[1] : null
   }
@@ -1682,6 +1688,11 @@ export function worldTools(host) {
         refused.push(what + ': ' + String(e?.message || e))
       }
     }
+    // Story variables first: a gate the link opens holds before the camera arrives.
+    if (s.vars && Object.keys(s.vars).length)
+      await step('vars', () => {
+        for (const [k, v] of Object.entries(s.vars)) storyVars.set(k, v)
+      })
     if (s.params && Object.keys(s.params).length)
       await step('params', () => {
         const bad = setParams(s.params)
@@ -1692,6 +1703,10 @@ export function worldTools(host) {
       // Drift City reads its own time and place from the route (titan-city.js titanCityOptions).
       if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
     } else {
+      // A link's position is on the body it names, and a link that names none is on Earth (share links omit
+      // body=earth): so a place link opened while Earth -1 shows goes back to Earth, not to the mirrored spot.
+      const w = world()
+      if (s.go && !s.go.body && w?.setBody && w.body && w.body !== 'earth') s.go = { ...s.go, body: 'earth' }
       if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
       else if (thing) await step(s.place ? 'place' : 'follow', () => goTo({ place: thing, ...(s.frame ?? {}), animate: false }))
       if (s.follow) await step('follow', () => startFollow(s.follow))
@@ -2413,6 +2428,41 @@ export function worldTools(host) {
         ['time'],
       ),
       run: setTime,
+    },
+    {
+      name: 'get_story_vars',
+      readOnly: true,
+      description:
+        'The story variables of the page (the state a FINK story shares with the world): name and value (a boolean, number or text). Gated places read them: the wizard battle at Canary Wharf shows only while ready_for_wizards is true. Kept across scene changes for the life of the page.',
+      inputSchema: obj({}),
+      run: () => ({ vars: storyVars.all() }),
+    },
+    {
+      name: 'set_story_var',
+      readOnly: false,
+      description:
+        'Set one story variable of the page (what a FINK story does when its variable changes). Gates and event triggers of placed scenes read it at once: ready_for_wizards true shows the wizard battle at Canary Wharf to the person near it. value is text: true and false are booleans, a number is a number, anything else is text. remove true deletes the variable. A deep link carries booleans and numbers as vars=<name>:<value>.',
+      inputSchema: obj(
+        {
+          name: P('string', 'The variable name (an ink variable name: a letter or _, then letters, digits or _)', { minLength: 1, maxLength: 64 }),
+          value: P('string', 'The value: true, false, a number, or text (200 characters or fewer)', { maxLength: 200 }),
+          remove: P('boolean', 'true: delete the variable (value is not given)'),
+        },
+        ['name'],
+      ),
+      run({ name, value, remove }) {
+        if (remove) {
+          if (value != null) refuse('remove goes without value.')
+          return { removed: storyVars.remove(name), vars: storyVars.all() }
+        }
+        if (value == null) refuse('Give value (true, false, a number or text), or remove true.')
+        try {
+          storyVars.set(name, parseStoryValue(value))
+        } catch (e) {
+          refuse(String(e.message))
+        }
+        return { vars: storyVars.all() }
+      },
     },
     {
       name: 'list_layers',

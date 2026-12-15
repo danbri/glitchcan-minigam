@@ -257,3 +257,36 @@ export async function openWorldBase(root = WORLD_BASE, fetchImpl = globalThis.fe
     })
   return { manifest, readTile, credit: manifest.dem.credit }
 }
+
+/**
+ * Height regions that Lucid Goose serves itself (public/terrain/<id>/, the world-base format, heights only;
+ * scripts/build-dem-region.mjs), for places that londat's world base does not cover: Stromboli, the home of
+ * fire of the placed dragon (docs/multiverse-20261215.md).
+ */
+export const REGION_BASES = Object.freeze(['terrain/stromboli/'])
+
+/**
+ * One height source from several world bases (the first is the main one, as openWorldBase gives them): the
+ * union of their tile lists, each tile read from the first base that lists it.
+ */
+export function mergeWorldBases(bases) {
+  const [main, ...more] = bases
+  if (!more.length) return main
+  const owner = new Map()
+  const tiles = {}
+  for (const b of bases)
+    for (const [L, a] of Object.entries(b.manifest.dem.tiles)) {
+      const out = (tiles[L] ||= [])
+      for (let i = 0; i < a.length; i += 2) {
+        const k = L + '/' + a[i] + '/' + a[i + 1]
+        if (owner.has(k)) continue
+        owner.set(k, b)
+        out.push(a[i], a[i + 1])
+      }
+    }
+  return {
+    manifest: { ...main.manifest, dem: { ...main.manifest.dem, tiles } },
+    readTile: (L, x, y) => (owner.get(L + '/' + x + '/' + y) ?? main).readTile(L, x, y),
+    credit: main.credit,
+  }
+}

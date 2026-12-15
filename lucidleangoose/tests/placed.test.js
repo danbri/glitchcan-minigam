@@ -32,7 +32,8 @@ test('Placed scenes: links are free #moglob views at the anchor', () => {
 test('Placed scenes: the map and list_places give them as places on Earth', () => {
   const all = multiversePlaces([{ id: 'moglob', name: 'Moglob', place: 'London' }])
   const rows = all.places.filter((p) => p.kind === 'placed')
-  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight'])
+  // The wizard battle is gated (tests/one-earth.test.js): not listed while ready_for_wizards does not hold.
+  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight', 'placed/squibb-hearth'])
   for (const r of rows) {
     assert.equal(r.body, 'earth')
     assert.equal(r.crs, 'EPSG:4326')

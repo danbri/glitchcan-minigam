@@ -5,7 +5,8 @@
 // #multiverse) and the world tools' list_places read this list. Design:
 // docs/multiverse-20261215.md.
 
-import { PLACED, placedLink } from './engine/placed-scenes.js'
+import { PLACED, gateOpen, placedLink } from './engine/placed-scenes.js'
+import { storyVars } from './engine/story-vars.js'
 
 export const MAP_ROUTE = 'multiverse'
 
@@ -25,6 +26,7 @@ export const SITES = Object.freeze({
   // Scenes placed in the one Earth of #moglob (engine/placed-scenes.js): no scene load, streamed in near them.
   'greenland-dock': { name: 'Greenland Dock', body: 'earth', lon: -0.03756, lat: 51.49499 },
   'hampstead-heath': { name: 'Hampstead Heath', body: 'earth', lon: -0.1645, lat: 51.5733, approximate: true },
+  stromboli: { name: 'Stromboli', body: 'earth', lon: 15.211, lat: 38.7937, approximate: true },
   'drift-city': { name: 'Drift City', body: 'titan', lon: 42, lat: 58 },
   'kraken-mare': { name: 'Kraken Mare', body: 'titan', lon: 50, lat: 68 },
   'lucid-gallery': { name: 'Lucid gallery', body: 'pocket' },
@@ -76,7 +78,7 @@ const ROUTES = ['patrol', 'crumble', 'fox', 'gull']
  * worlds: [{ id, name, place }] (worlds/index.js); lucid: the Lucid catalogue
  * ([{ slug, title, category }], catalog.js); lucidLink(entry): the route hash of an artwork.
  */
-export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#lucid/' + e.slug) {
+export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#lucid/' + e.slug, vars = storyVars.map) {
   const places = []
   const add = (id, base, kind) => {
     const w = WHERE[id] ?? { pocket: true, host: null }
@@ -122,6 +124,8 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
   // Placed scenes: content at a real place in #moglob, reached by its link (a free view at the anchor).
   if (worlds.some((w) => w.id === 'moglob'))
     for (const p of PLACED) {
+      // A gated place is listed only for those ready to see it (its story variable holds).
+      if (!gateOpen(p, vars)) continue
       const site = SITES[p.site]
       places.push({
         id: 'placed/' + p.id,
@@ -137,7 +141,8 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
         route: 'moglob',
         link: placedLink(p),
         kind: 'placed',
-        note: 'Placed in #moglob, streamed in within ' + p.radius_m.enter + ' m; ' + p.source,
+        ...(p.gate ? { gate: p.gate.var } : {}),
+        note: 'Placed in #moglob, streamed in within ' + p.radius_m.enter + ' m' + (p.gate ? ', while ' + p.gate.var + ' holds' : '') + '; ' + p.source,
       })
     }
   for (const e of lucid) {

@@ -60,9 +60,9 @@ export const SOURCES = Object.freeze({
   },
   'copernicus-glo90': {
     name: 'Copernicus DEM GLO-90',
-    provides: 'Terrain heights round the testbeds',
+    provides: 'Terrain heights round the testbeds, and Stromboli (public/terrain/stromboli/, built here by scripts/build-dem-region.mjs from the same COGs with the same method)',
     licence: { name: 'Copernicus DEM licence (GLO-90 public instance)', url: 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM' },
-    attribution: 'Copernicus DEM GLO-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Box means resampled by Moglob.',
+    attribution: 'Copernicus DEM GLO-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Box means resampled by Moglob (Stromboli: by Lucid Goose).',
     homepage: 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM',
   },
   egm96: {

@@ -5,7 +5,10 @@
 // capture them; list_places names both. 390 x 844, Chromium headless shell
 // with WebGPU on SwiftShader, requests answered from the build and the local
 // londat and Moglob clones (as navigation-browser.mjs).
-//   node scripts/placed-browser.mjs [--dist <built app>] [--out docs/img]
+// Then the places of One Earth (section 0b): the wizard battle at Canary Wharf behind its story gate
+// (closed: nothing; set_story_var and a vars= link: Frost, Ember and the flocks), the deranged Parkie at the cab
+// rank on Earth -1, and Squibb's home of fire under Stromboli (the GLO-90 tiles, the opening, the cave).
+//   node scripts/placed-browser.mjs [--dist <built app>] [--out docs/img] [--part all|first|one-earth]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -94,6 +97,15 @@ const shot = async (name) => {
 }
 const whale = PLACED.find((p) => p.id === 'whale')
 const foxes = PLACED.find((p) => p.id === 'fox-fight')
+const part = arg('part') || 'all'
+if (part !== 'one-earth') await firstPart()
+if (part !== 'first') await oneEarth()
+check('no page errors', errors.length === 0, errors.slice(0, 5))
+console.log(JSON.stringify({ failed, stats: await stats() }, null, 1))
+await browser.close()
+process.exit(failed ? 1 : 0)
+
+async function firstPart() {
 
 // 1. The whale's link: #moglob at Greenland Dock.
 await page.goto('https://goose.test/?offscreen' + placedLink(whale))
@@ -139,7 +151,7 @@ await page.evaluate(() => (window.player.paused = !window.player.paused))
 // 2. list_places names both, on Earth, with their links.
 const places = await page.evaluate(() => window.lucidGoose.tools.call('list_places', {}))
 const placedRows = (places.places ?? places).filter?.((p) => p.kind === 'placed') ?? []
-check('list_places gives the placed scenes on Earth', placedRows.length === 2 && placedRows.every((p) => p.body === 'earth' && p.link.startsWith('#moglob?')), placedRows.map((p) => [p.id, p.link]))
+check('list_places gives the ungated placed scenes on Earth', placedRows.length === 3 && placedRows.every((p) => p.body === 'earth' && p.link.startsWith('#moglob?')), placedRows.map((p) => [p.id, p.link]))
 
 // 3. Travel to the fox fight by its link, in the same world (no scene load).
 await page.evaluate(() => (window.__placedWorld = window.player.world))
@@ -188,7 +200,97 @@ await page.waitForTimeout(1500)
 const labels = await page.$$eval('.mv-marker', (ns) => ns.map((n) => n.getAttribute('aria-label')))
 check('the map shows Earth -1 and the placed sites', labels.some((l) => /Earth -1/.test(l)) && labels.some((l) => /Greenland Dock|Hampstead Heath/.test(l)), labels)
 await page.screenshot({ path: path.join(out, 'placed-map-20261215.jpg'), type: 'jpeg', quality: 80 })
-check('no page errors', errors.length === 0, errors.slice(0, 5))
-console.log(JSON.stringify({ failed, stats: await stats() }, null, 1))
-await browser.close()
-process.exit(failed ? 1 : 0)
+}
+
+async function oneEarth() {
+  const wizards = PLACED.find((p) => p.id === 'wizard-battle')
+  const hearth = PLACED.find((p) => p.id === 'squibb-hearth')
+  const tool = (name, args = {}) => page.evaluate(([n, a]) => window.lucidGoose.tools.call(n, a), [name, args])
+  const shotAs = async (name) => {
+    await settle()
+    return page.screenshot({ path: path.join(out, 'one-earth-' + name + '-20261215.jpg'), type: 'jpeg', quality: 80 })
+  }
+  // 6. The wizard battle: the roofs of Bank East with the gate shut, then open by the tool, then by a link.
+  if (!(await page.evaluate(() => !!window.player?.world?.moglob))) {
+    await page.goto('https://goose.test/?offscreen' + placedLink(wizards))
+    await page.waitForFunction(() => window.ready && window.player?.view && window.player.world.moglob?.placed, null, { timeout: 300000, polling: 500 })
+  } else await tool('go_to', { link: placedLink(wizards) })
+  await tool('set_story_var', { name: 'ready_for_wizards', remove: true })
+  await frames(10)
+  await page.waitForTimeout(20000)
+  check('wizard battle held back while ready_for_wizards does not hold', (await stateOf('wizard-battle')) === 'away', await stats())
+  const listedShut = (await tool('list_places', {})).places.some((p) => p.id === 'placed/wizard-battle')
+  check('list_places leaves the gated battle out', !listedShut, null)
+  await shotAs('wizards-gate-shut')
+  await tool('set_story_var', { name: 'ready_for_wizards', value: 'true' })
+  check('set_story_var opens the gate: the battle streams in (no camera move)', await until('wizard-battle', 'active', 60000), await stats())
+  check('the flocks are drawn (world.rooks while shown)', await page.evaluate(() => !!window.player.world.rooks), null)
+  const view = await tool('get_view', {})
+  check('get_view carries the story variables into share_url (vars=)', /vars=ready_for_wizards:true/.test(view.share_url ?? ''), view.share_hash)
+  await page.waitForTimeout(8000)
+  await shotAs('wizards')
+  // A fresh page by a gated link (the deep-link way, no console).
+  await tool('set_story_var', { name: 'ready_for_wizards', remove: true })
+  check('the gate shut again frees the battle', await until('wizard-battle', 'away', 30000), await stats())
+  await page.goto('https://goose.test/?offscreen' + placedLink(wizards, { gate: true }))
+  await page.waitForFunction(() => window.ready && window.player?.view && window.player.world.moglob?.placed, null, { timeout: 300000, polling: 500 })
+  check('a vars= link opens the gate on load', await until('wizard-battle', 'active', 120000), { stats: await stats(), vars: await tool('get_story_vars') })
+  // 7. The deranged Parkie at the cab rank on Earth -1.
+  const rank = await page.evaluate(() => {
+    const w = window.player.world
+    const u = w.parkies?.units?.[0]
+    if (!u?.world) return null
+    const p = u.world.clone().applyMatrix4(w.objects.get('moglobCabs').matrixWorld)
+    const g = w.globe.geodetic([p.x / 0.1, p.y / 0.1, p.z / 0.1])
+    return { lon: g.lon, lat: g.lat }
+  })
+  check('Parkie 17 at the cab rank', !!rank, rank)
+  if (rank) {
+    // Earth -1 lon is Earth's negated.
+    const link = '#moglob?view=aerial&body=earth-1&lon=' + (-rank.lon).toFixed(6) + '&lat=' + rank.lat.toFixed(6) + '&range=9&heading=60&pitch=14'
+    await tool('go_to', { link })
+    await frames(4)
+    const bot = await tool('list_characters', {})
+    const unit = (bot.characters ?? bot).find?.((c) => c.id === 'parkie-17')
+    const sense = await page.evaluate(() => window.player.world.parkies.units[0].driver.sense())
+    check('on Earth -1 the rank Parkie is deranged (same unit, other parameters)', sense.temper === 'deranged' && sense.body === 'earth-1', { sense, listed: unit?.state ?? null, link })
+    await page.waitForTimeout(15000)
+    const seen = await page.evaluate(() => window.player.world.parkies.units[0].mind.state.history.slice(-8))
+    await shotAs('parkie-earth-1')
+    console.error('deranged history ' + JSON.stringify(seen) + ' link ' + link)
+    await tool('go_to', { link: link.replace('body=earth-1&', '').replace('lon=' + (-rank.lon).toFixed(6), 'lon=' + rank.lon.toFixed(6)).replace('heading=60', 'heading=300') })
+    await frames(4)
+    await page.waitForTimeout(8000)
+    await shotAs('parkie-earth')
+    const back = await page.evaluate(() => window.player.world.parkies.units[0].driver.sense())
+    check('back on Earth it is the cranky unit again', back.temper === 'cranky' && back.body === 'earth', back)
+  }
+  // 8. Stromboli: its height tiles, the opening on the crater terrace, Squibb's home under it.
+  await tool('go_to', { link: placedLink(hearth) })
+  check("Squibb's home of fire streams in at Stromboli", await until('squibb-hearth', 'active', 180000), await stats())
+  await page.waitForTimeout(20000)
+  const view8 = await tool('get_view', {})
+  // The ground there from the GLO-90 tiles (the crater terrace, about 735 m), not the ETOPO relief or a reading along the
+  // leaning frame y (653 m, before world.groundHeightAt).
+  check('Stromboli stands on its GLO-90 tiles (not the ETOPO relief)', view8.target && view8.target.lon > 15.2 && view8.target.lon < 15.22 && view8.target.height_m > 690, { target: view8.target })
+  // From 4 km: the island on its tiles (a view of the terrace close up is one flat colour: no ground image there).
+  await tool('go_to', { lon: 15.211, lat: 38.7937, range_m: 4000, heading_deg: 160, pitch_deg: 30, animate: false })
+  await shotAs('stromboli')
+  // Down the shaft: a point in the chamber, from the frame metres of the anchor.
+  const inside = await page.evaluate(() => {
+    const w = window.player.world
+    const inst = w.moglob.placed.instances.get('squibb-hearth')
+    const m = inst.group.matrixWorld
+    const local = (x, y, z) => {
+      const e = m.elements
+      return [(e[0] * x + e[4] * y + e[8] * z + e[12]) / 0.1, (e[1] * x + e[5] * y + e[9] * z + e[13]) / 0.1, (e[2] * x + e[6] * y + e[10] * z + e[14]) / 0.1]
+    }
+    return { target: local(-4, 5, 3) }
+  })
+  await tool('go_to', { point: inside.target, range_m: 14, heading_deg: 210, pitch_deg: 10, animate: false })
+  await frames(10)
+  await shotAs('hearth')
+  const h = (await stats()).find((s) => s.id === 'squibb-hearth')
+  // bytes: 0, because the cave and Squibb are fields (no mesh geometry in the pool).
+  check("Squibb's home: built and measured, the person in the chamber", h && h.state === 'active' && h.build_ms != null && h.distance_m < 40, h)
+}
