@@ -1,0 +1,48 @@
+{
+ "note": "Order of each A/B pair file: clip 1, 0.6 s silence, clip 2. Clips are the bench MP3s (loudness-normalised to -20 LUFS).",
+ "date": "2026-12-15",
+ "pairs": [
+  {
+   "pair": 1,
+   "file": "pair-1.mp3",
+   "sentence": "Glue the sheet to the dark blue background.",
+   "clip1": "gecko-man",
+   "clip2": "gecko-v1-man"
+  },
+  {
+   "pair": 2,
+   "file": "pair-2.mp3",
+   "sentence": "It's easy to tell the depth of a well.",
+   "clip1": "gecko-v1-man",
+   "clip2": "gecko-man"
+  },
+  {
+   "pair": 3,
+   "file": "pair-3.mp3",
+   "sentence": "The birch canoe slid on the smooth planks.",
+   "clip1": "gecko-v1-man",
+   "clip2": "gecko-man"
+  },
+  {
+   "pair": 4,
+   "file": "pair-4.mp3",
+   "sentence": "It's easy to tell the depth of a well.",
+   "clip1": "gecko-man",
+   "clip2": "espeak"
+  },
+  {
+   "pair": 5,
+   "file": "pair-5.mp3",
+   "sentence": "Glue the sheet to the dark blue background.",
+   "clip1": "gecko-woman",
+   "clip2": "gecko-man"
+  },
+  {
+   "pair": 6,
+   "file": "pair-6.mp3",
+   "sentence": "The birch canoe slid on the smooth planks.",
+   "clip1": "espeak",
+   "clip2": "gecko-man"
+  }
+ ]
+}

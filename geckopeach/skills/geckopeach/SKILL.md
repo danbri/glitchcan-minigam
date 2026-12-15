@@ -78,6 +78,18 @@ Bench A/B: `tools/bench-build.py freeze` copied the v1 clips to `gecko-v1-man|wo
 After an engine change: `node geckopeach/tools/intelligibility.mjs <dir>`, then
 `python3 -I geckopeach/tools/bench-build.py gecko <dir> --whisper <dir>/whisper.json --label "<date>, engine v2, Whisper small.en"`
 (re-renders only the live gecko columns; frozen and other engines stay).
+intelligibility.mjs writes only Geckopeach and eSpeak words: add the CHIMERA word entries and the real-speech
+sentences (scratch `real/manifest.json`) to the manifest again before whisper-score.py. asr-score.py fails on
+sentence entries (no `list`): give it a words-only manifest. `--asr` replaces the whole PocketSphinx text, so
+merge the old `gecko-v1-*` lines into the new text first.
+
+Engine v2, small.en, 2026-12-15 (conditions clean, phone, pink10 only, to save time; words / sentence WER):
+Gecko man 25% / 56 78 78% (v1 7% / 75 84 85%); Gecko woman 36% / 87 91 97% (v1 5% / 92 86 98%); eSpeak NG,
+CHIMERA and real speech did not change. PocketSphinx words: man 30 to 43%, woman 23 to 34%.
+
+A/B listening pairs: `bench/ab/pair-1..6.mp3` (clip 1, 0.6 s silence, clip 2, made from the bench MP3s),
+listed on bench.html with no names. The key (which engine is which clip) is `bench/ab/key.json`; it is kept
+from the listener on purpose, so do not show it on a page.
 
 ## Retrain when
 
