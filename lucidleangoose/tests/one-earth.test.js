@@ -127,7 +127,6 @@ test('Parkie on Earth -1: the same mind, deranged: refuses arrivals, beckons peo
 test("Squibb's home of fire: Stromboli's height tiles, the opening and the cave under the ground", async () => {
   const { readFileSync } = await import('node:fs')
   const { tileAt, tileBounds, tileHeight, mergeWorldBases } = await import('../src/engine/terrain-dem.js')
-  const { DOME_TOP } = await import('../scripts/fields/hearth.mjs')
   const p = byId('squibb-hearth')
   const base = JSON.parse(readFileSync(new URL('../public/terrain/stromboli/base.json', import.meta.url)))
   assert.equal(base.dem.grid, 35)
@@ -144,18 +143,20 @@ test("Squibb's home of fire: Stromboli's height tiles, the opening and the cave 
   const g = ground(p.anchor.lon, p.anchor.lat)
   assert.ok(g > 700 && g < 800, 'terrace ' + g)
   assert.ok(base.highest_level_12_sample.h > 840 && base.highest_level_12_sample.h < 930)
-  // The rock dome stays under the ground: at each distance from the shaft, the dome's top (DOME_RADII about
-  // DOME_TOP - DOME_RADII[1] over the floor) is below the lowest ground at that distance, all round.
-  const { DOME_RADII } = await import('../scripts/fields/hearth.mjs')
-  for (let r = 0; r < DOME_RADII[0]; r += 20) {
-    let low = Infinity
+  // The rock stays under the ground: its collar's top is the ground plane UNDER m down (hearth.mjs SLOPE: local x
+  // north, z east), and at each distance up to the collar's radius, all round, it is under the GLO-90 ground.
+  const { GROUND, SLOPE, UNDER, COLLAR_AT_GROUND } = await import('../scripts/fields/hearth.mjs')
+  assert.equal(GROUND, p.opening.ground_alt_m - p.anchor.alt_m)
+  assert.ok(Math.abs(g - p.opening.ground_alt_m) < 2, 'ground at the opening ' + g)
+  assert.ok(COLLAR_AT_GROUND > p.opening.radius_m + 5, 'the collar covers the opening')
+  for (let r = 0; r <= COLLAR_AT_GROUND + 2; r += 4) {
     for (let a = 0; a < 24; a++) {
-      const dlat = (r * Math.cos((a / 24) * 2 * Math.PI)) / 110574,
-        dlon = (r * Math.sin((a / 24) * 2 * Math.PI)) / (111320 * Math.cos((p.anchor.lat * Math.PI) / 180))
-      low = Math.min(low, ground(p.anchor.lon + dlon, p.anchor.lat + dlat))
+      const north = r * Math.cos((a / 24) * 2 * Math.PI),
+        east = r * Math.sin((a / 24) * 2 * Math.PI)
+      const here = ground(p.anchor.lon + east / (111320 * Math.cos((p.anchor.lat * Math.PI) / 180)), p.anchor.lat + north / 110574)
+      const top = p.anchor.alt_m + GROUND - UNDER + SLOPE.x * north + SLOPE.z * east
+      assert.ok(top < here - 0.5, 'at ' + r + ' m, ' + Math.round((a / 24) * 360) + ' deg, the rock top ' + Math.round(top) + ' is not under the ground ' + Math.round(here))
     }
-    const top = p.anchor.alt_m + DOME_TOP - DOME_RADII[1] + DOME_RADII[1] * Math.sqrt(1 - (r / DOME_RADII[0]) ** 2)
-    assert.ok(top < low - 5, 'at ' + r + ' m the dome top ' + Math.round(top) + ' is not under the ground ' + Math.round(low))
   }
   assert.ok(p.opening.radius_m < 60 && p.opening.min_level >= 12)
   // Merged with another world base: its tiles are read from it, Stromboli's from here.

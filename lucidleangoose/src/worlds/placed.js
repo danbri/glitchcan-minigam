@@ -241,18 +241,59 @@ function wizardContent(sub, { host }) {
  * #dragon builder (dragon.js, unchanged), resting in the ring of embers. The way in is the terrain's opening
  * (placed-scenes.js opening) over the shaft.
  */
-function hearthContent(sub) {
+function hearthContent(sub, { host, entry }) {
   sub.add('hearth', implicit(hearthDoc))
   dragon(sub, squibb)
   const actor = sub.objects.get('dragon')
   actor.position.set(-6, 0, 4)
   actor.rotation.y = 0.6
   const mind = sub.dragon.mind
+  // The cave's light (field-gpu.js env 6, field-shader.js): no sun or sky under the ground line; Squibb's breath
+  // (the flame, at the mouth) and the lava pool (the beacon) light the rock and Squibb. Positions in the page's
+  // world units, powers in world units squared (field-gpu.js scales them into each field's own frame).
+  const k = sub.scene.matrixWorld.elements
+  const unit = () => Math.hypot(k[4], k[5], k[6]) // world units a metre (the anchor's y axis)
+  const groundY = (entry?.opening?.ground_alt_m ?? entry?.anchor.alt_m) - (entry?.anchor.alt_m ?? 0)
+  const pool = new Vector3(20, 2.5, -14),
+    ground = new Vector3(0, groundY, 0),
+    flame = new Vector3()
+  const light = {
+    ground: new Vector3(),
+    flame: { position: new Vector3(), power: 0 },
+    beacon: { position: new Vector3(), power: 0, color: [1, 0.42, 0.12] },
+  }
+  sub.scene.userData.fieldLight = () => {
+    sub.scene.updateMatrixWorld()
+    const u2 = unit() ** 2
+    const view = sub.fieldView()
+    light.ground.copy(ground).applyMatrix4(sub.scene.matrixWorld)
+    light.beacon.position.copy(pool).applyMatrix4(sub.scene.matrixWorld)
+    // the pool lights the chamber, 30 m away, and glows on the shaft's walls
+    light.beacon.power = 2600 * u2
+    actor.updateMatrixWorld()
+    light.flame.position.copy(flame.copy(view.mouth)).applyMatrix4(actor.matrixWorld)
+    light.flame.power = (2 + 900 * view.pose.fire) * u2
+    return light
+  }
+  // The breath's jet and embers (gpu-fire.js), drawn in Squibb's own frame as the patrol's are (field-gpu.js).
+  const fire = () => {
+    const v = sub.fieldView()
+    return { actor, pose: v.pose, mouth: v.mouth, lure: v.lure, crystal: v.crystal, shadow: true, showLure: false }
+  }
   return {
+    visible(on) {
+      host.revision++
+      if (!on && host.fires) host.fires.delete(fire)
+      else if (on) (host.fires ??= new Set()).add(fire)
+    },
     trigger(event) {
       // a person comes down the shaft: Squibb looks up at it
       if (event === 'wake') mind.look(2, 14, 6, 5)
+      // a breath of fire: a crystal thrown in front of Squibb, as #dragon's throw (main.js)
+      if (event === 'breathe') mind.launch(new Vector3(-2.5, 0, 7.1))
     },
+    // While the person is in the chamber: Squibb is the page's character and agent (agent-control.js, panels).
+    lend: { character: sub.dragon, dragon: sub.dragon },
     sense: () => ({ state: mind.pose.state ?? null, fire: Math.round((mind.pose.fire ?? 0) * 100) / 100 }),
   }
 }
@@ -442,6 +483,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
           frameCamera: (inner) => frameCamera(group, inner),
           request: (event) => states.request(id, event),
           ground: p.anchor.on === 'ground' ? (x, z) => groundLocal(p, x, z) : null,
+          entry: p,
         }) ?? {}
       root.add(group)
       sizes.set(id, geometryBytes(group))

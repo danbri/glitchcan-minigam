@@ -1,7 +1,7 @@
 (scene "Squibb's home of fire"
   :version "1.0"
   :fieldVersion 1
-  :description "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof to the open ground of the terrace. Basalt, metres, the floor at y = 0."
+  :description "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof through a collar of rock to a crater in the open ground of the terrace, with a glowing throat. Basalt, metres, the floor at y = 0."
   (camera :distance 70 :theta 0.6 :phi 1.2 :target [0 12 0])
   (params)
   (root
@@ -9,9 +9,9 @@
       (smoothSubtract
         :k 3
         (ellipsoid
-          :radii [170 95 170]
+          :radii [52 36 46]
           :material (map :finish "plain" :color [0.1 0.085 0.08])
-          :translate [0 65 0])
+          :translate [3 14 -1])
         (ellipsoid
           :radii [30 16 24]
           :material (map :finish "plain" :color [0.2 0.11 0.07])
@@ -22,10 +22,44 @@
           :translate [20 6 -14])
         (taper
           :start [2 26 1]
-          :end [-3 166 4]
+          :end [-3 226 4]
           :r1 9
           :r2 15
           :material (map :finish "plain" :color [0.2 0.11 0.07])))
+      (smoothSubtract
+        :k 3
+        (taper
+          :start [1 44 2]
+          :end [-3 246 4]
+          :r1 22
+          :r2 64
+          :material (map :finish "plain" :color [0.1 0.085 0.08]))
+        (box
+          :size [220 100 220]
+          :material (map :finish "plain" :color [0.1 0.085 0.08])
+          :translate [24.04 302.45 -29.58]
+          :rotate [-17.208 2.217 -14.574])
+        (ellipsoid
+          :radii [30 16 24]
+          :material (map :finish "plain" :color [0.2 0.11 0.07])
+          :translate [0 16 0])
+        (taper
+          :start [2 26 1]
+          :end [-3 226 4]
+          :r1 9
+          :r2 15
+          :material (map :finish "plain" :color [0.2 0.11 0.07]))
+        (taper
+          :start [-3 170 4]
+          :end [-3 226 4]
+          :r1 15
+          :r2 36
+          :material (map :finish "plain" :color [0.2 0.11 0.07])))
+      (torus
+        :major 14.6
+        :minor 1.6
+        :material (map :finish "plain" :color [1 0.42 0.1] :emit 3)
+        :translate [-2.3 176 3.6])
       (ellipsoid
         :radii [11 1.1 8]
         :material (map :finish "plain" :color [1 0.33 0.05] :emit 3.2)

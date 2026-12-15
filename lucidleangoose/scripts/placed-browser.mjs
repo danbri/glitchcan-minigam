@@ -235,6 +235,15 @@ async function oneEarth() {
   await page.goto('https://goose.test/?offscreen' + placedLink(wizards, { gate: true }))
   await page.waitForFunction(() => window.ready && window.player?.view && window.player.world.moglob?.placed, null, { timeout: 300000, polling: 500 })
   check('a vars= link opens the gate on load', await until('wizard-battle', 'active', 120000), { stats: await stats(), vars: await tool('get_story_vars') })
+  // The roof view's share link reopens the roof (height=: the target above the ground), not the street under it.
+  await page.waitForTimeout(8000)
+  const roof = await tool('get_view', {})
+  check('the roof share link carries height=', /[?&]height=/.test(roof.share_url ?? ''), roof.share_url)
+  await page.goto(String(roof.share_url).replace(/^https:\/\/[^/]+\/#/, 'https://goose.test/?offscreen#'))
+  await page.waitForFunction(() => window.ready && window.player?.view && window.player.world.moglob?.placed, null, { timeout: 300000, polling: 500 })
+  await page.waitForTimeout(8000)
+  const reopened = await tool('get_view', {})
+  check('the share link reopens the same roof view', Math.abs(reopened.target.height_m - roof.target.height_m) < 4 && Math.abs(reopened.target.above_ground_m - roof.target.above_ground_m) < 4, { roof: roof.target, reopened: reopened.target, url: roof.share_url })
   // 7. The deranged Parkie at the cab rank on Earth -1.
   const rank = await page.evaluate(() => {
     const w = window.player.world
@@ -258,6 +267,39 @@ async function oneEarth() {
     const seen = await page.evaluate(() => window.player.world.parkies.units[0].mind.state.history.slice(-8))
     await shotAs('parkie-earth-1')
     console.error('deranged history ' + JSON.stringify(seen) + ' link ' + link)
+    // 7b. The Earth -1 achievements (earth-mirror.js, docs/multiverse-20261215.md 0d): story variables right the
+    // mirror, clear the glitch look and calm the Parkie, behind a dip to dark; removing them puts all three back.
+    const earth1 = () =>
+      page.evaluate(() => {
+        const w = window.player.world
+        return { mirrored: !!window.player.camera.userData.mirrored, veil: w.veil, state: w.earth1, look: window.lucidGoose.compositor?.get?.()?.look ?? null, temper: w.parkies.units[0].driver.sense().temper }
+      })
+    const before1 = await earth1()
+    // Until the dip has applied the steps and cleared (software frames are slow), the darkest veil seen.
+    const veils = page.evaluate(() => new Promise((res) => {
+      const seen = [0]
+      const t0 = performance.now()
+      const f = () => {
+        const w = window.player.world
+        seen.push(w.veil)
+        if ((w.earth1.righted && w.veil === 0) || performance.now() - t0 > 120000) res(Math.max(...seen))
+        else requestAnimationFrame(f)
+      }
+      requestAnimationFrame(f)
+    }))
+    for (const name of ['earth1_righted', 'earth1_clear', 'earth1_calm']) await tool('set_story_var', { name, value: 'true' })
+    const darkest = await veils
+    await frames(4)
+    const after1 = await earth1()
+    check('Earth -1 achievements: mirror righted, glitch cleared, Parkie calm, behind a dip', before1.mirrored && !after1.mirrored && after1.state.righted && after1.state.clear && after1.temper === 'cranky' && after1.look !== 'earth-1-glitch' && before1.look === 'earth-1-glitch' && darkest > 0.5 && after1.veil === 0, { before1, after1, darkest })
+    await shotAs('earth-1-righted')
+    const share1 = (await tool('get_view', {})).share_url
+    check('the share link of a righted Earth -1 carries the achievements', /body=earth-1/.test(share1) && /earth1_righted/.test(share1), share1)
+    for (const name of ['earth1_righted', 'earth1_clear', 'earth1_calm']) await tool('set_story_var', { name, remove: true })
+    await page.waitForFunction(() => !window.player.world.earth1.righted && window.player.world.veil === 0, null, { timeout: 120000, polling: 250 })
+    await frames(4)
+    const again1 = await earth1()
+    check('without the achievements Earth -1 is mirrored and deranged again', again1.mirrored && again1.temper === 'deranged', again1)
     await tool('go_to', { link: link.replace('body=earth-1&', '').replace('lon=' + (-rank.lon).toFixed(6), 'lon=' + rank.lon.toFixed(6)).replace('heading=60', 'heading=300') })
     await frames(4)
     await page.waitForTimeout(8000)
@@ -276,6 +318,9 @@ async function oneEarth() {
   // From 4 km: the island on its tiles (a view of the terrace close up is one flat colour: no ground image there).
   await tool('go_to', { lon: 15.211, lat: 38.7937, range_m: 4000, heading_deg: 160, pitch_deg: 30, animate: false })
   await shotAs('stromboli')
+  // 4 km is past the scene's leave radius (2.2 km): back to the terrace, and the scene streams in again.
+  await tool('go_to', { link: placedLink(hearth) })
+  check("Squibb's home streams in again from the terrace", await until('squibb-hearth', 'active', 180000), await stats())
   // Down the shaft: a point in the chamber, from the frame metres of the anchor.
   const inside = await page.evaluate(() => {
     const w = window.player.world

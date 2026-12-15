@@ -684,6 +684,23 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
       })
     }
+    // Placed scenes' fires (worlds/placed.js world.fires: Squibb in Stromboli), in the dragon's own frame as the
+    // patrol's; one a frame (the fire pass has one uniform buffer), the first that burns.
+    if (!patrol && !outdoors && world.fires?.size) {
+      for (const f of world.fires) {
+        const fire = f()
+        if (!(fire.pose.fire > 0.001)) continue
+        effects ??= createFireGPU(device, gpu.format, depthFormat)
+        const model = fire.actor.matrixWorld
+        effects.draw(pass, {
+          ...view,
+          ...fire,
+          vp: localVP.multiplyMatrices(vp, model),
+          eye: localEye.copy(eye).applyMatrix4(inverse.copy(model).invert()),
+        })
+        break
+      }
+    }
     pass.end()
     const tallied = profiled.filter((b) => b.copyTally(encoder))
     view.readDriftPick?.(encoder)

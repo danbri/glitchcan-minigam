@@ -110,7 +110,9 @@ export const PLACED = Object.freeze([
     // approximate. The cave floor is 230 m under it (on 'alt': alt_m above the geoid).
     anchor: Object.freeze({ lon: 15.211, lat: 38.7937, on: 'alt', alt_m: 520, heading_deg: 0, scale: 1 }),
     // The way in: the ground is left open over the shaft (terrain.js openings; the finest patches only).
-    opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 12 }),
+    // ground_alt_m: the GLO-90 ground there (736 m, level 12): the cave's light has no sun or sky under it, and
+    // the rock's collar and crater rim (scripts/fields/hearth.mjs) stop under the lowest ground round the hole.
+    opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 12, ground_alt_m: 736 }),
     radius_m: Object.freeze({ enter: 1500, leave: 2200 }),
     look: Object.freeze({ inner_m: 40, outer_m: 260, fog: '#4a2414', strength: 0.55 }),
     // Squibb looks up when a person comes within 80 m of the floor (down the shaft); breathe: a breath of fire.

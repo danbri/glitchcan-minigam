@@ -2,7 +2,7 @@
   "title": "Squibb's home of fire",
   "version": "1.0",
   "fieldVersion": 1,
-  "description": "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof to the open ground of the terrace. Basalt, metres, the floor at y = 0.",
+  "description": "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof through a collar of rock to a crater in the open ground of the terrace, with a glowing throat. Basalt, metres, the floor at y = 0.",
   "camera": {
     "distance": 70,
     "theta": 0.6,
@@ -25,9 +25,9 @@
             "type": "ellipsoid",
             "params": {
               "radii": [
-                170,
-                95,
-                170
+                52,
+                36,
+                46
               ]
             },
             "material": {
@@ -40,9 +40,9 @@
             },
             "transform": {
               "translate": [
-                0,
-                65,
-                0
+                3,
+                14,
+                -1
               ]
             }
           },
@@ -106,7 +106,7 @@
               ],
               "end": [
                 -3,
-                166,
+                226,
                 4
               ],
               "r1": 9,
@@ -122,6 +122,165 @@
             }
           }
         ]
+      },
+      {
+        "type": "smoothSubtract",
+        "k": 3,
+        "children": [
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                1,
+                44,
+                2
+              ],
+              "end": [
+                -3,
+                246,
+                4
+              ],
+              "r1": 22,
+              "r2": 64
+            },
+            "material": {
+              "finish": "plain",
+              "color": [
+                0.1,
+                0.085,
+                0.08
+              ]
+            }
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                220,
+                100,
+                220
+              ]
+            },
+            "material": {
+              "finish": "plain",
+              "color": [
+                0.1,
+                0.085,
+                0.08
+              ]
+            },
+            "transform": {
+              "translate": [
+                24.04,
+                302.45,
+                -29.58
+              ],
+              "rotate": [
+                -17.208,
+                2.217,
+                -14.574
+              ]
+            }
+          },
+          {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                30,
+                16,
+                24
+              ]
+            },
+            "material": {
+              "finish": "plain",
+              "color": [
+                0.2,
+                0.11,
+                0.07
+              ]
+            },
+            "transform": {
+              "translate": [
+                0,
+                16,
+                0
+              ]
+            }
+          },
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                2,
+                26,
+                1
+              ],
+              "end": [
+                -3,
+                226,
+                4
+              ],
+              "r1": 9,
+              "r2": 15
+            },
+            "material": {
+              "finish": "plain",
+              "color": [
+                0.2,
+                0.11,
+                0.07
+              ]
+            }
+          },
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                -3,
+                170,
+                4
+              ],
+              "end": [
+                -3,
+                226,
+                4
+              ],
+              "r1": 15,
+              "r2": 36
+            },
+            "material": {
+              "finish": "plain",
+              "color": [
+                0.2,
+                0.11,
+                0.07
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 14.6,
+          "minor": 1.6
+        },
+        "material": {
+          "finish": "plain",
+          "color": [
+            1,
+            0.42,
+            0.1
+          ],
+          "emit": 3
+        },
+        "transform": {
+          "translate": [
+            -2.3,
+            176,
+            3.6
+          ]
+        }
       },
       {
         "type": "ellipsoid",

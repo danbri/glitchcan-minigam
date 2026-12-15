@@ -270,6 +270,11 @@ export const LIBRARY_SOURCE = /* lisp */ `
        (let direct (if (ge s.diffuse 0) (add s.diffuse (mul 0.3 enter)) (add (max ndl 0) (mul 0.55 enter))))
        (set rgb (add (mul s.cavity (add (mul albedo (add skyLight (mul keyLight direct) lamp)) halo (mul s.sheen keyLight))) gloss))
        (set rgb (add rgb (mul (if (lt s.emitColor.x 0) albedo s.emitColor) s.emit s.glow))))
+     (when (eq env 6)
+       ; a cave (worlds/placed.js fieldLight, field-gpu.js caveState): no sun or sky under the ground line
+       ; (L.accent.w, the field's own y), a faint warm bounce; the flame and the beacon below light it
+       (let open (smoothstep (sub L.accent.w 25) L.accent.w p.y))
+       (set rgb (mix (mul albedo (vec3 0.05 0.032 0.024) (add 0.6 (mul 0.4 (max n.y 0)))) rgb open)))
      (when (ne env 4)
        (set rgb (add rgb (mul albedo s.emit)))
        (let toFire (sub L.flame.xyz p))

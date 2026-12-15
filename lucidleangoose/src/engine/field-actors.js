@@ -2,7 +2,7 @@
 // view state each draws with (slots 20-35: flame, beacon, accent, control; field-shader.js reads them as the
 // material library's Light, materials.js). Shared by the WebGPU stage (field-gpu.js) and the WebGL2 stage
 // (gl-stage.js, field-material-gl.js), so both stages light a field alike. docs/sdf-materials-20261215.md.
-import { Vector3 } from 'three'
+import { Matrix4, Vector3 } from 'three'
 import { characterState } from './field-character.js'
 import { fleetState } from './field-fleet.js'
 
@@ -22,7 +22,12 @@ export function fieldActors(view) {
     if (!program?.groups) return
     standalone.delete(program)
     if (!view.camera.layers.test(object.layers)) return
-    for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return
+    // light: a group's own light model (userData.fieldLight: a placed cave, worlds/placed.js), for every field in it.
+    let light = null
+    for (let parent = object; parent; parent = parent.parent) {
+      if (!parent.visible) return
+      light ??= parent.userData.fieldLight ?? null
+    }
     // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
     const fleet = object.fieldFleet
     if (fleet) {
@@ -49,7 +54,7 @@ export function fieldActors(view) {
     )
       return
     const det = matrix.determinant()
-    if (det !== 0) actors.push({ program, matrix, animal, object, flipped: det < 0 !== viewFlip })
+    if (det !== 0) actors.push({ program, matrix, animal, light, object, flipped: det < 0 !== viewFlip })
   })
   for (const program of standalone) {
     const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
@@ -103,9 +108,34 @@ export function actorFieldState(out, state, actor, { world, eye, camera, height 
     out[35] = animal
     return out
   }
+  if (actor.light && matrix) return caveState(out, state, actor.light(), matrix)
   if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
     out.set(state)
     return characterState(out, { world, actor: world.crumble, matrix, eye, camera, height })
   }
   return state
+}
+
+const lightPoint = new Vector3(),
+  lightInverse = new Matrix4()
+/**
+ * Env 6, a cave (materials.js): `out` is `state` with a group's cave light (worlds/placed.js fieldLight: flame,
+ * beacon and ground line in world units, powers in world units squared) moved into the frame of `matrix`, the
+ * powers scaled to its units.
+ */
+export function caveState(out, state, light, matrix) {
+  out.set(state)
+  lightInverse.copy(matrix).invert()
+  // local units a world unit, squared: the lights fall off with the square of the distance
+  const k2 = Math.abs(lightInverse.determinant()) ** (2 / 3)
+  lightPoint.copy(light.flame.position).applyMatrix4(lightInverse).toArray(out, 20)
+  out[23] = light.flame.power * k2
+  lightPoint.copy(light.beacon.position).applyMatrix4(lightInverse).toArray(out, 24)
+  out[27] = light.beacon.power * k2
+  out.set(light.beacon.color, 28)
+  out[31] = lightPoint.copy(light.ground).applyMatrix4(lightInverse).y
+  out[32] = 6
+  out[34] = 0
+  out[35] = 0
+  return out
 }
