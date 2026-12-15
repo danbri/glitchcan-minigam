@@ -78,7 +78,7 @@ export function withCreditStrip(source, list, { scale = 1 } = {}) {
  * Mount the "i", the folding OSM line and the dialog. getWorld() returns the
  * current world; getCanvas() the canvas that holds the last frame.
  */
-export function sourcesPanel({ getWorld, getCanvas, viewport, note = () => null }) {
+export function sourcesPanel({ getWorld, getCanvas, viewport, note = () => null, vr = () => null }) {
   const button = document.querySelector('#sources-info')
   const osm = document.querySelector('#sources-osm')
   const dialog = document.querySelector('#sources-panel')
@@ -110,6 +110,9 @@ export function sourcesPanel({ getWorld, getCanvas, viewport, note = () => null 
     renderSources(current(), ul)
     const text = note()
     if (text) ul.append(el('li', { class: 'source renderer' }, el('h3', {}, 'Renderer'), el('p', { class: 'provides' }, text)))
+    // Why there is no VR button, or why it is disabled (xr-ui.js xrReason).
+    const why = vr()
+    if (why) ul.append(el('li', { class: 'source renderer' }, el('h3', {}, 'VR'), el('p', { class: 'provides' }, why)))
   }
   button.addEventListener('click', () => {
     render()

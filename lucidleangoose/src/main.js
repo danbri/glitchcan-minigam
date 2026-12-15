@@ -1,4 +1,4 @@
-import { worldXR } from './xr-ui.js'
+import { addVRButton, worldXR } from './xr-ui.js'
 import { rookPanel } from './rook-panel.js'
 import { liveSession, currentCharacter } from './live-session.js'
 import { sparPanel } from './spar-panel.js'
@@ -109,7 +109,10 @@ const sources = sourcesPanel({
       ? 'WebGL2, a lossy fallback (' + r.reason + '). Not drawn: ' + r.missing.join('; ') + '.'
       : 'No renderer: ' + r.reason
   },
+  // why the VR button is hidden or disabled (xr-ui.js xrReason)
+  vr: () => xrReason(),
 })
+let xrReason = () => null
 const icon = (node) => createElement(node, { 'aria-hidden': true })
 const icons = {
   Glasses,
@@ -472,6 +475,25 @@ const rookUI = rookPanel(
   report,
 )
 const xrUI = worldXR(player, {
+  // The page over the scene (the multiverse map, the Lucid gallery, the node studio): VR closes it, back to the scene
+  // behind if any.
+  overlay: {
+    open: () => mapUI.isOpen() || gallery.isOpen() || !!$('#node-editor')?.open,
+    leave() {
+      // the node studio: its edits stay applied; VR shows the scene behind it
+      if ($('#node-editor')?.open) $('#node-editor').close()
+      if (mapUI.isOpen()) {
+        if (player.world && sceneHash) history.replaceState(null, '', sceneHash)
+        mapUI.close()
+      }
+      if (gallery.isOpen()) {
+        gallery.hide()
+        dismissGallery()
+      }
+      player.suspended = false
+      player.last = null
+    },
+  },
   rook: rookUI,
   report,
   route: sceneRoute,
@@ -504,6 +526,7 @@ const xrUI = worldXR(player, {
     rookUI.mute()
   },
 })
+xrReason = xrUI.reason
 const bindDrift = installDriftPanel(player)
 const studioUI = splatStudio(player, report)
 let agentId
@@ -702,6 +725,9 @@ function openNodes(startOnInstinct = false, startOnMap) {
       },
       onClose: done,
     })
+    // the studio covers the toolbar: a copy of the VR button in its header (xr-ui.js addVRButton)
+    addVRButton(document.querySelector('#node-editor .ne-header > :last-child'), 'ne-vr')
+    xrUI.refresh()
   } catch (e) {
     done()
     report(e)
@@ -735,6 +761,7 @@ function openGallery() {
   rookUI.mute()
   gallery.open()
   player.suspended = true
+  xrUI.refresh()
 }
 const gallery = createGallery({
   catalog,
@@ -969,6 +996,10 @@ const mapUI = multiverseMap({
   },
   thumb: (p) => (p.kind === 'artwork' ? asset('./lucid/previews/' + p.route.slice(6).replace('/', '-') + '.webp') : worlds.some((w) => w.id === p.route) ? asset('./views/' + p.route + '.webp') : null),
 })
+// The map and the gallery cover the toolbar: each has a copy of the VR button (xr-ui.js addVRButton).
+addVRButton(document.querySelector('#multiverse .mv-back'), 'mv-vr')
+addVRButton(document.querySelector('#lucid-gallery .lucid-top > :last-child'), 'lucid-vr')
+xrUI.refresh()
 window.lucidGoose.map = {
   open: () => (location.hash = MAP_ROUTE),
   state: () => mapUI.state(),
@@ -984,6 +1015,8 @@ function openMap() {
   rookUI.mute()
   player.suspended = true
   mapUI.open()
+  // the VR button works over the map too, with or without a scene behind it (xr-ui.js)
+  xrUI.refresh()
 }
 {
   // "Map" in the Scenes list: back to the multiverse map from any place.

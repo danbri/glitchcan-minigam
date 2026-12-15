@@ -1,4 +1,5 @@
 import { enterWorldXR, unavailable } from './engine/world-xr.js'
+import { vrButton, xrReason } from './engine/xr-control.js'
 import { catalog } from './catalog.js'
 import { worlds } from './worlds/index.js'
 
@@ -11,7 +12,32 @@ const extra = [
   ['crumble?view=bramble', 'Bramble in the city', 'Docklands'],
   ['rookstorm?watch', 'Watch Rookstorm', 'Canary Wharf'],
 ]
-export function worldXR(player, { rook, report, visit, route, update, mute, move }) {
+// The scene VR opens when there is none behind the page (the multiverse map opened by its link): the app's default.
+const FIRST = { id: 'dragon', name: 'Squibb', place: 'Guarding' }
+
+/**
+ * A copy of the VR button for a page that covers the toolbar (the multiverse map's header, the Lucid gallery's):
+ * the same control (refresh keeps its state, a tap runs the same start), not a second VR path.
+ */
+export function addVRButton(before, className = '') {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = className
+  b.dataset.vr = ''
+  b.hidden = true
+  b.append(document.createElement('span'))
+  before?.before(b)
+  return b
+}
+
+/**
+ * The one VR control of the app: the toolbar's VR button (#world-xr), for every world and view. WebXR is detected
+ * once. Shown wherever navigator.xr exists; disabled with the reason as its title when the browser reports no
+ * immersive-vr or the view is still loading. Over the multiverse map or the Lucid gallery it closes the page and
+ * opens the headset's scene list; with no scene loaded yet it opens FIRST inside the session.
+ * overlay: { open(), leave() } for the page over the scene. docs/xr-everywhere-20261215.md
+ */
+export function worldXR(player, { rook, report, visit, route, update, mute, move, overlay }) {
   const items = [
     ...worlds.map(({ id, name, place }) => ({ id, name, place })),
     ...extra.map(([id, name, place]) => ({ id, name, place })),
@@ -36,8 +62,10 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
     } catch {}
   }
   const requested = new URLSearchParams(location.search).get('screen')
-  let supported = !!navigator.xr?.requestSession
-  let busy = false
+  // 'none' | 'checking' | 'yes' | 'unsupported'
+  let state = navigator.xr?.requestSession ? 'checking' : 'none'
+  let busy = false,
+    startMenu = false
   setting.value = requested === '0' ? 'stereo' : requested === '1' ? 'screen' : 'auto'
   function screen() {
     return (
@@ -46,18 +74,23 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
       (setting.value === 'auto' && player.quality.headset && !player.world?.rooks?.duel)
     )
   }
+  // Over the map or the gallery a tap opens VR too (start); elsewhere a world must be loaded.
+  const ready = () => !!player.world || !!overlay?.open()
   function refresh() {
-    const duel = player.world?.rooks?.duel
-    button.hidden = !supported || !!duel
-    button.disabled = busy || !player.world
-    setup.hidden = !supported
-    button.title = player.immersive
-      ? 'Exit VR'
-      : screen()
-        ? 'Enter VR on a stationary screen'
-        : 'Enter stereo VR'
+    const look = vrButton({ state, busy, immersive: player.immersive, ready: ready(), screen: screen() })
+    button.hidden = look.hidden
+    button.disabled = look.disabled
+    setup.hidden = state === 'none'
+    button.title = look.title
     button.setAttribute('aria-label', button.title)
-    button.querySelector('span').textContent = player.immersive ? 'Exit' : 'VR'
+    button.querySelector('span').textContent = look.label
+    for (const copy of document.querySelectorAll('[data-vr]')) {
+      copy.hidden = look.hidden
+      copy.disabled = look.disabled
+      copy.title = look.title
+      copy.setAttribute('aria-label', look.title)
+      copy.querySelector('span').textContent = look.label
+    }
     rook.refreshXR(screen(), busy)
   }
   function action(world) {
@@ -88,6 +121,14 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
     report: error,
     refresh,
     fixedOrigin: () => origin.value === 'fixed',
+    // world-xr.js: a scene to open inside the session when there is none (set per start), and the scene list
+    // open at the start (from the map or the gallery)
+    openWorld: null,
+    startWithMenu() {
+      const open = startMenu
+      startMenu = false
+      return open
+    },
     // the left stick's move over the ground (navigation.js xrMove)
     move,
     duel: rook.duel,
@@ -108,12 +149,17 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
     visit,
   }
   async function start(flat = screen()) {
-    if (busy || !player.world) return
+    if (busy) return
     if (player.xr) return player.xr.exit()
+    if (!ready() || state === 'unsupported') return
     busy = true
     refresh()
     try {
-      if (player.world.rooks?.duel) rook.prepareVR()
+      // The map or the gallery: close it (back to the scene behind, if any); the headset's list takes its place.
+      startMenu = !!overlay?.open()
+      if (startMenu) overlay.leave()
+      ui.openWorld = player.world ? null : () => visit(FIRST)
+      if (player.world?.rooks?.duel) rook.prepareVR()
       await enterWorldXR(player, ui, flat)
     } catch (e) {
       error(e)
@@ -123,20 +169,25 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
     }
   }
   button.onclick = () => start()
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-vr]')) start()
+  })
   setting.onchange = refresh
   rook.onVR(
     () => start(),
     () => start(true),
   )
   refresh()
-  if (supported && navigator.xr.isSessionSupported) {
-    navigator.xr
-      .isSessionSupported('immersive-vr')
+  if (state === 'checking') {
+    Promise.resolve(navigator.xr.isSessionSupported?.('immersive-vr') ?? true)
       .then((yes) => {
-        supported = !!yes
+        state = yes ? 'yes' : 'unsupported'
         refresh()
       })
-      .catch(() => {})
+      .catch(() => {
+        state = 'yes'
+        refresh()
+      })
   }
-  return { refresh }
+  return { refresh, reason: () => xrReason(state) }
 }

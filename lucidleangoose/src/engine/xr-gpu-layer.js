@@ -35,7 +35,8 @@ fn rotate(q: vec4f, v: vec3f) -> vec3f {
   return v + q.w * t + cross(q.xyz, t);
 }
 // One eye. a = source lens (fx, fy, cx, cy), b = rotation from the source
-// pose to the current pose, d.x = 1 to warp. Directions only: no depth.
+// pose to the current pose, d.x = 1 to warp, d.y = the comfort vignette
+// (0 none, 1 black edges; world-xr.js). Directions only: no depth.
 @vertex fn eye(@builtin(vertex_index) i: u32) -> O {
   let p = corner(i);
   var o: O;
@@ -69,7 +70,8 @@ fn rotate(q: vec4f, v: vec3f) -> vec3f {
   return o;
 }
 @fragment fn opaque(v: O) -> @location(0) vec4f {
-  return vec4f(textureSample(img, smp, v.uv).rgb, 1.);
+  let edge = 1. - u.d.y * smoothstep(.35, .95, length(v.uv - .5) * 2.);
+  return vec4f(textureSample(img, smp, v.uv).rgb * edge, 1.);
 }
 @fragment fn blend(v: O) -> @location(0) vec4f {
   return textureSample(img, smp, v.uv);
@@ -113,7 +115,7 @@ export function createGPUPresentation(
   const groupLayout = device.createBindGroupLayout({
     label: 'Lucid Goose XR layer',
     entries: [
-      { binding: 0, visibility: stage.VERTEX, buffer: { type: 'uniform' } },
+      { binding: 0, visibility: stage.VERTEX | stage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 1, visibility: stage.FRAGMENT, texture: { sampleType: 'float' } },
       { binding: 2, visibility: stage.FRAGMENT, sampler: { type: 'filtering' } },
     ],
@@ -167,6 +169,7 @@ export function createGPUPresentation(
   const stats = { width: 0, height: 0, renders: 0, uploads: 0, reprojects: 0, buffered: false, screenMode, gpu: true }
   let disposed = false,
     deferred = false,
+    vignette = 0,
     pending = false,
     serial = 0,
     factor = 1,
@@ -352,6 +355,7 @@ export function createGPUPresentation(
           uniform.set(relativeRotation(s, q), 20)
           uniform[28] = 1
         }
+        uniform[29] = vignette
         draw(pass, 'eye', i, eye.front)
       }
       if (showMenu && menuTexture) {
@@ -406,6 +410,9 @@ export function createGPUPresentation(
     setScreenMode,
     setDeferred(enabled) {
       deferred = !!enabled
+    },
+    setVignette(value) {
+      vignette = Math.max(0, Math.min(1, +value || 0))
     },
     setCap(px) {
       if (Number.isFinite(px) && px > 0) cap = px

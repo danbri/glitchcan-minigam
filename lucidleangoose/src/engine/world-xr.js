@@ -5,30 +5,48 @@ import { createXRMenu } from './xr-menu.js'
 import { sourcesOf, visibleCredits } from './sources.js'
 import { tourControls, xrPacing } from './xr-navigation.js'
 import { XR_DEPTH } from './depth.js'
-import { chooseXRPath, foveationChoice, frameRateChoice } from './quest-xr.js'
+import { chooseXRPath, foveationChoice, frameRateChoice, wantsXRAdapter } from './quest-xr.js'
 import { gpuFailure, openPresentation, rememberGPUFailure } from './xr-gpu-layer.js'
+import { COMFORT, comfortFade } from './xr-control.js'
 
 export const unavailable = 'Open this page in a WebXR headset browser with WebGPU enabled.'
 
 export async function enterWorldXR(player, ui, screenMode) {
   if (!navigator.xr?.requestSession) throw Error(unavailable)
-  if (player.xr || !player.world) return
-  const { stage, quality } = player
+  // No world yet (the multiverse map opened by its link): ui.openWorld() loads one once the session is granted, so
+  // the session is still requested inside the tap (docs/xr-everywhere-20261215.md, "The multiverse map").
+  if (player.xr || (!player.world && !ui.openWorld)) return
+  const { quality } = player
   const headset = quality.headset
-  const starting = player.world
   player.xrError = ''
   player.xrDisplay = 'Requesting headset'
   // The WebXR/WebGPU binding (xr-gpu-layer.js) where the browser has it; else the WebGPU-to-WebGL copy path.
-  // Feature detection only. Why and what is untested: skills/quest-webxr.
+  // Feature detection only. Why and what is untested: skills/quest-webxr. With no stage yet, the stage that will
+  // start asks for an xrCompatible adapter exactly when wantsXRAdapter() (field-gpu.js).
   const plan = chooseXRPath({
     hasXR: !!navigator.xr,
     hasBinding: typeof globalThis.XRGPUBinding === 'function',
-    xrCompatible: !!stage.xrCompatible,
+    xrCompatible: player.stage ? !!player.stage.xrCompatible : wantsXRAdapter(),
     failed: gpuFailure(),
   })
   const session = await navigator.xr.requestSession('immersive-vr', {
     optionalFeatures: plan.path === 'gpu' ? ['local-floor', 'webgpu'] : ['local-floor'],
   })
+  if (!player.world) {
+    try {
+      player.xrDisplay = 'Opening a scene'
+      await ui.openWorld()
+    } catch (e) {
+      session.end().catch(() => {})
+      throw e
+    }
+    if (!player.world || !player.stage) {
+      session.end().catch(() => {})
+      throw Error('No scene to show in VR')
+    }
+  }
+  const { stage } = player
+  const starting = player.world
   const controls = tourControls()
   const menu = {
     items: ui.items,
@@ -69,7 +87,16 @@ export async function enterWorldXR(player, ui, screenMode) {
     nextStatus = 0,
     stickArmed = true,
     leftArmed = true,
-    blinkUntil = 0
+    blinkUntil = 0,
+    // Comfort in stereo (docs/xr-everywhere-20261215.md, "Comfort"): the person's own stick moves the origin
+    // smoothly under a vignette until steerUntil; any other motion of the scene camera (a flight, a tour's glide, a
+    // follow camera) is not shown as motion: once it settles, or every COMFORT.snap ms while it goes on, the view
+    // fades to the camera's new place (xr-control.js comfortFade).
+    steerUntil = 0,
+    sceneMovedAt = 0,
+    snappedAt = 0,
+    autoRotated = false
+  const followed = { position: new Vector3(), target: new Vector3(), last: new Vector3() }
   const xr = {
     menu,
     detach,
@@ -155,6 +182,8 @@ export async function enterWorldXR(player, ui, screenMode) {
   function detach() {
     if (!world) return
     pause()
+    if (autoRotated) player.controls.autoRotate = true
+    autoRotated = false
     world.expedition?.steer?.([])
     duel?.dispose()
     world = duel = null
@@ -182,6 +211,11 @@ export async function enterWorldXR(player, ui, screenMode) {
     scale = 1
     display.setScale(scale)
     pace = xrPacing(headset, screenMode, session.frameRate || 72)
+    // No turning the person round in stereo: the orbit's auto-rotation waits until the screen view or the exit.
+    if (!screenMode && player.controls?.autoRotate) {
+      player.controls.autoRotate = false
+      autoRotated = true
+    }
     if (world.rooks?.duel) duel = createDuelView(world, { screenMode, exit, ...ui.duel })
     announce()
     status()
@@ -288,6 +322,11 @@ export async function enterWorldXR(player, ui, screenMode) {
     player.xr = xr
     player.immersive = true
     attach()
+    // From the multiverse map: the headset's scene list is the map in VR, open at the start.
+    if (ui.startWithMenu?.()) {
+      menu.open = true
+      navigation('open')
+    }
     ui.refresh()
     session.requestAnimationFrame(tick)
   } catch (error) {
@@ -383,12 +422,40 @@ export async function enterWorldXR(player, ui, screenMode) {
       eye.near = camera.near
       eye.far = camera.far
       eye.updateProjectionMatrix()
-    } else if (!fixedOrigin) rig.followScene(camera, controls.target)
+    } else if (!fixedOrigin) {
+      if (clock < steerUntil) {
+        rig.followScene(camera, controls.target)
+        mark()
+      } else sceneMotion(camera, controls.target)
+    }
+  }
+  // The origin's last place from the scene camera (follow mode, stereo).
+  function mark() {
+    const { camera, controls } = player
+    followed.position.copy(camera.position)
+    followed.target.copy(controls.target)
+    followed.last.copy(camera.position)
+  }
+  // The scene moved the camera by itself: no continuous motion in stereo. A fade to the new place once the camera
+  // has settled, or every COMFORT.snap ms while it keeps moving; small drifts are ignored (xr-control.js comfortFade).
+  function sceneMotion(camera, target) {
+    const units = Math.max(1e-9, rig.units)
+    if (camera.position.distanceTo(followed.last) / units > 0.002) sceneMovedAt = clock
+    followed.last.copy(camera.position)
+    const driftM = Math.max(camera.position.distanceTo(followed.position), target.distanceTo(followed.target)) / units
+    if (!comfortFade({ driftM, stillMs: clock - sceneMovedAt, sinceSnapMs: clock - snappedAt })) return
+    // align: the next XR frame re-centres on the camera with its scale (rig.centerScene), as on a scene change
+    align = true
+    display.reset(false)
+    blinkUntil = clock + 150
+    snappedAt = clock
+    screenStill = false
   }
   // Fixed origin only: move the user to the scene camera now, and hide the
   // change behind a dark blink until a pair from the new place is ready.
   function snapOrigin() {
     rig.followScene(player.camera, player.controls.target)
+    mark()
     display.reset(false)
     blinkUntil = clock + 150
     screenStill = false
@@ -414,7 +481,11 @@ export async function enterWorldXR(player, ui, screenMode) {
         continue
       }
       const dz = (v) => (Math.abs(v) > 0.23 ? v : 0)
-      if (ui.move({ fwd: dz(y), side: dz(x) }, dt)) screenStill = false
+      if (ui.move({ fwd: dz(y), side: dz(x) }, dt)) {
+        screenStill = false
+        // smooth move in stereo: the origin goes with it, under the vignette (tick, display.setVignette)
+        if (!screenMode) steerUntil = clock + COMFORT.steer
+      }
     }
   }
   function orbit(dt) {
@@ -429,8 +500,9 @@ export async function enterWorldXR(player, ui, screenMode) {
       if (!axes) continue
       const x = axes[2] ?? axes[0] ?? 0,
         y = axes[3] ?? axes[1] ?? 0
-      if (fixedOrigin && !screenMode) {
-        // One orbit step (30 degrees) or zoom step per flick, then a snap.
+      if (!screenMode) {
+        // Stereo, either origin setting: snap turns. One orbit step (30 degrees) or zoom step per flick, then a
+        // snap with a short blink; no smooth turning (comfort: docs/xr-everywhere-20261215.md).
         if (Math.abs(x) < 0.3 && Math.abs(y) < 0.3) stickArmed = true
         else if (stickArmed && (Math.abs(x) > 0.6 || Math.abs(y) > 0.6)) {
           stickArmed = false
@@ -485,6 +557,7 @@ export async function enterWorldXR(player, ui, screenMode) {
         last = ms
         if (align) {
           rig.centerScene(pose.transform, player.camera, player.controls.target)
+          mark()
           align = false
         }
         orbit(dt)
@@ -519,6 +592,8 @@ export async function enterWorldXR(player, ui, screenMode) {
         timing?.endGroup()
       }
       if (!menu.open && clock > toastUntil) menu.toast = ''
+      // The comfort vignette while the left stick moves the origin in stereo (both presentation paths).
+      display.setVignette?.(!screenMode && clock < steerUntil ? COMFORT.vignette : 0)
       if (display.gpu) display.compose(pose.views, menu, clock < blinkUntil)
       else if (clock < blinkUntil) {
         const gl = display.gl

@@ -89,8 +89,11 @@ const fragment = `
   uniform sampler2D eye;
   varying mediump vec2 uv;
   uniform bool swizzle;
+  // The comfort vignette while the person moves the origin with a stick (world-xr.js): 0 none, 1 black edges.
+  uniform float vignette;
   void main(){
     vec3 c = texture2D(eye,uv).rgb;
+    c *= 1. - vignette * smoothstep(.35, .95, length(uv - .5) * 2.);
     gl_FragColor=vec4(swizzle ? c.bgr : c,1.);
   }
 `
@@ -145,6 +148,7 @@ function compositor(gl, screenMode) {
       rotation: gl.getUniformLocation(program, 'rotation'),
       projection: gl.getUniformLocation(program, 'projection'),
       swizzle: gl.getUniformLocation(program, 'swizzle'),
+      vignette: gl.getUniformLocation(program, 'vignette'),
       panel: screenMode ? virtualScreen(gl, program) : null,
     }
   } catch (error) {
@@ -198,6 +202,8 @@ export async function createPresentation(
   screenMode = false,
   timing = null,
 ) {
+  // The comfort vignette (setVignette), drawn in blit.
+  let vignette = 0
   if (typeof XRWebGLLayer === 'undefined') throw Error('This headset has no WebXR presentation layer.')
   const canvas = document.createElement('canvas')
   const options = {
@@ -345,6 +351,7 @@ export async function createPresentation(
   }
   function blit(eye, view, views, late) {
     gl.bindTexture(gl.TEXTURE_2D, eye.image)
+    gl.uniform1f(screen.vignette, screen.panel ? 0 : vignette)
     if (screen.panel) screen.panel.draw(views, layer)
     else {
       const viewport = viewportFor(view)
@@ -575,6 +582,9 @@ export async function createPresentation(
     },
     setScale(value) {
       if (Number.isFinite(value)) factor = Math.max(0.8, Math.min(1, value))
+    },
+    setVignette(value) {
+      vignette = Math.max(0, Math.min(1, +value || 0))
     },
     dispose,
     get pending() {

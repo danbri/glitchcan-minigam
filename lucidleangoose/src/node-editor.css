@@ -1304,3 +1304,11 @@
     display: inline;
   }
 }
+/* The VR button's copy in the studio header (xr-ui.js addVRButton) */
+#node-editor .ne-header .ne-vr {
+  color: var(--mint);
+  font-weight: 600;
+}
+#node-editor .ne-header .ne-vr:disabled {
+  opacity: 0.5;
+}
