@@ -108,7 +108,7 @@ async function open(story) {
     const s = window.player.world.titanCity.stats();
     return { place: fw.story.place, scene: fw.story.scene, hot: fw.story.hot.map((h) => h.v), props: fw.story.props.length, drawn: s.props, rooms: s.rooms.loaded, look: window.player.world.titanCity.clock.look,
       snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
-      menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
+      menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, missed: window.player.missedFrames, pending: window.player.stage?.pending, suspended: !!window.player.suspended, immersive: !!window.player.immersive, stamp: window.player.last, eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
   });
   // look at a clue as a reader would: turn the view toward it and hold it (Drift's 0.8 s dwell)
   async function lookAt(clue) {
