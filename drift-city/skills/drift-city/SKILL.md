@@ -1667,12 +1667,22 @@ Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/
   and are assembled into one scope by `scripts/drift-sound.mjs` (and `scripts/expedition.mjs` for the old page); a
   list both a world and the sound need (`ROOM_BAND`) is an ES module there that the assemblers put in scope. A name
   the scripts take from Drift's other files (`MORSE`, `FEET`, `TALE`) comes in through the assembler's `env`.
-- **A world cannot open the runner.** `story.link` and `story.launch` are runner and shell capabilities; a guest
-  (the drift world) has only the finkgame SDK (`setActions`, `setStatus`, `post`, `speak`, `reenterScene`). Drift's
-  `# APP: drift tale=` needs a shell rule, not an ink client in the world. Section 11.13.4.
-- **The drift world's e2e is slow and stalls in about half the runs.** `inklet/finkapp/test/e2e-titancity-drift.mjs`
-  takes 25 to 40 minutes on SwiftShader (`--only lamplighter` for one story). In 6 of 8 full runs (December 2026) the
-  first glide of a story never advanced: the eye `moving` at the start for 10 minutes while the frame's
-  requestAnimationFrame ran. The build before that work fails the same way, so check a failure there against the
-  previous commit's build before you call it yours. Glides are frame-bound (0.2 s a frame at most). Menu actions run
-  in tests through `finkWorld.runAction(id)`. Section 11.13.4 of `lucidleangoose/docs/titan-world-20261214.md`.
+- **A world cannot open the runner; a tale is the shell's rule.** `story.link` and `story.launch` are runner and
+  shell capabilities. `# APP: drift tale=<id>` works by the drift row's `tales` list: the shell answers the runner's
+  `story.launch` with the tale's story, the runner reads it as a dream, the tale's own `# WORLD: drift` opens the city.
+  Do not give the world an ink client. Section 11.14.5.
+- **A world opens another app only as a companion.** finkgame SDK `openApp`, capability `app:companion`, the row's
+  `companions` list; the shell places it (the Activity window). The faces: `talkinghead line=<clip> voice=shell`
+  (muted in the face, the shell plays the sound). Section 11.14.4.
+- **The e2e glide stall was a lost device, not the glide.** Under load, SwiftShader's GPU process loses the WebGPU
+  device twice in a minute and then refuses WebGL2; with no stage, `frame()` used to return before the world step, so
+  a glide never moved. `player.stepUndrawn` and `retryStage` fixed it (section 11.14.1). When a drift-world run fails,
+  read the e2e's `stage`, `renderer` and "engine notices" lines first. The e2e takes 5 to 40 minutes on SwiftShader
+  (`--only peraspera`; `--viewport 390x844` for phone captures). Menu actions run in tests through
+  `finkWorld.runAction(id)`.
+- **Space places live past 2e7 scene units** (`titan-space.js`, section 11.14.2). Lift OrbitControls' `maxDistance`
+  there (it held the eye inside Saturn), take Saturn's surface radius at the eye's latitude for the near plane (the
+  equatorial radius gave a negative distance over the clouds), and keep anything small near the eye a child of a
+  patch snapped to a 1 km grid (float32 loses metres at a million km).
+- **Drift has no rush hour.** Its "rush" is a 20-second director event of sound (vendors, a louder murmur), now
+  `rushStep` in `titan-sound.js`; its crowd and traffic density do not change with the hour. Section 11.14.3.

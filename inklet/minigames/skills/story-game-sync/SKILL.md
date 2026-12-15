@@ -203,6 +203,22 @@ Row `goose` (`inklet/finkapp/apps/goose.jsonld`), adapter `lucidleangoose/src/fi
   stayed empty. Test: `inklet/finkapp/test/e2e-titancity-drift.mjs` (Per Aspera, The Lamplighter). Record:
   `lucidleangoose/docs/titan-world-20261214.md`, section 11.12.4.
 
+**A world's companion and a world's tale (December 2026).** A world may open
+another app beside itself only as a COMPANION: SDK `openApp(app, args)`, the
+node's `app:companion`, the app named in the world's row (`companions`); the
+shell places it in the Activity window and closes it when it completes. Drift's
+faces use it (`talkinghead line=<clip> voice=shell`: the face is muted, the
+shell's speech service plays the line once). A story that asks for a world's
+own story (`# APP: drift tale=<id>`) gets it from the shell, not from the world:
+the row's `tales` maps the id to a story file, the runner reads it as a dream,
+its `# WORLD:` opens the world, its END comes back to the tag. Record:
+`lucidleangoose/docs/titan-world-20261214.md`, sections 11.14.4 and 11.14.5.
+
+**A world must not stop when its renderer does.** A story waits for the world's
+`here`; if the world's frame loop returns before its update when the GPU stage
+is gone, the story waits for ever. Lucid Goose steps the world undrawn and
+retries the stage (section 11.14.1).
+
 ### Choosing
 
 - The game is an episode with a result: model A.

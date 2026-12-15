@@ -71,7 +71,11 @@
   function start() {
     play.hidden = true;
     audio.play().then(() => headSay(clip, audio, { text: "", mood }))
-      .catch(() => { play.hidden = false; play.focus(); });   // no sound without a tap here: ask for one
+      .catch(() => {
+        // muted (voice=shell): no tap can help and the line plays elsewhere; no button, no focus taken from the story
+        if (muted) return finish(false);
+        play.hidden = false; play.focus();   // no sound without a tap here: ask for one
+      });
   }
   if (sdk) {
     sdk.onPause(() => { HEADS.paused = true; if (!audio.paused) { audio.pause(); held = true; } });

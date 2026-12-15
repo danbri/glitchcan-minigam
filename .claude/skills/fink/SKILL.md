@@ -376,6 +376,16 @@ The ink compiler treats `//` as a comment even inside `# TAG: value`:
     (`foafos-root.js`) must hold every power an app it offers asks for. A
     new capability goes in three places: the root, the runner (to confer),
     and the app.
+  - **A world opens a COMPANION app, and a tale is a story** (December
+    2026): SDK `openApp` (message `open-app`, `FoafOS.guestOpenApp`) needs
+    `app:companion` on the node and the app in the asker's row
+    `companions`, then attenuation and the companion's declared args; the
+    shell puts it in the Activity window. `# APP: <app> tale=<id>` with the
+    row's `tales`: `story.launch` answers `{ ok, story, rel: 'godeeper' }`
+    and the runner follows it as a dream (in `launchAndWait`, not in the
+    capture code). Both are new manifest members in
+    `inklet/tools/app-manifests.mjs`; `app:companion` is in `shapes.ttl`.
+    Record: lucidleangoose/docs/titan-world-20261214.md section 11.14.
   - **A deep link to where the reader already is, is no move.** Opened
     directly (`?story=...`), every story showed its SECOND-visit text: the
     runner reports its position after the first step, the shell writes the

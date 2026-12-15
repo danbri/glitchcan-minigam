@@ -1605,6 +1605,8 @@ and closes it again. Capture: `img/titancity-minimap-20261215.jpg` (390 x 844, S
 
 #### 11.13.7 Retirement of `#expedition`: parity fails; what remains (stopped here)
 
+Later the same day, section 11.14 did items 1, 2, 3 and 7 and found the e2e stall's cause; items 6 and 8 remain.
+
 Step done: Drift's sound code is out of `src/expedition/`. `audio.js` and `venue.js` are now
 `src/worlds/drift-sound/`, with the players on the stands as one ES module, `room-band.js` (`ROOM_BAND`):
 `titan-props.js` imports it (its copy is gone), and both assemblers (`scripts/drift-sound.mjs` for #titancity,
@@ -1657,6 +1659,115 @@ destinations no fliers are drawn (they live over the city's landscape), and the 
 a side on SwiftShader; the draw count did not change at the scenario's stops (the flocks were out of view). Measure
 it again on a real GPU, or with a scenario that looks at a flock. The night sky, the blink and Morse, the footfalls,
 the chime, the menu and the haze switch add no draw and were not measured.
+
+### 11.14 The parity items of 11.13.7, worked (2026-12-15)
+
+The order of the work: the e2e stall, the Saturn system, the rush, the faces, the tales; then parity again.
+
+#### 11.14.1 The e2e glide stall: a lost device, and no stage after it
+
+**Symptom.** `inklet/finkapp/test/e2e-titancity-drift.mjs`: a story's first glide (`# place: street_1`) never moved;
+the eye said "moving" at the start for 10 minutes (6 of 8 runs in the last report; also on build 3a913144).
+
+**Cause (measured).** New fields in the failed state (`stage`, `recovering`, `renderer`, the `[Lucid Goose]`
+notices): `stage: false`, `recovering: false`, renderer `none`, "WebGPU device lost twice within a minute
+(destroyed); WebGL2 did not start: WebGL2 is not available (no context)". Under load (three headless Chromiums on
+SwiftShader), the GPU process drops its WebGPU instance ("A valid external Instance reference no longer exists"),
+the restarted device is destroyed again, and the browser then refuses WebGL2 as well. `player.stageLost` left
+`stage = null`, and `frame()` returned before `updateWorld`: the glide (`world.stream.update`) never ran again.
+Passing runs had the same device losses; they passed when the WebGL2 fallback started.
+
+**Fix (engine, `src/engine/player.js`).** `stepUndrawn`: with no stage, each frame still steps the world (so a
+story's glide or place arrives, and the story is not held by the renderer). `retryStage`: after a failed recovery a
+stage is tried again (WebGPU first, then WebGL2) after 5, 10, 20, 40 s and then each 60 s; the notices say so
+("a stage started again after 1 attempt"). Test: `tests/player-stage-loss.test.js` (2/2).
+
+**Count.** 10 full runs (both stories), three at a time on one machine, the load that made the device losses, on
+the final build: **9 of 10 passed; no run stalled.** Every run had 3 to 5 device losses; in 6 runs a stage started
+again only by `retryStage`. The one failure was a console error from a face frame ("Blocked autofocusing on a
+<button> element in a cross-origin subframe": the feed's play button after a failed muted play); the feed no longer
+shows that button when muted. A run before it (the same fix, without faces) gave 9 of 10, its one failure a 404 not
+named. Before the fix, the same load gave 6 passes in 8 (two stalls), then 1 in 3. The e2e now also names the addresses that answer 404.
+
+#### 11.14.2 The Saturn system and the Grand tour as places
+
+`src/worlds/titan-space.js` (new) ports Drift's space frame (Titan-fixed kilometres, +Y the ring normal, +X toward
+Saturn at 1,221,870 km), its seven moons (`titan.js` MOONS), the ring's optical depth and colour (`space.wgsl`
+`ringTau`, `ringCol`), Saturn's bands, the ring's shadow on Saturn and Saturn's on the rings, and the views of
+`startTrip`/`moonViewPos`/`ringPoint`/`cloudView`. `createSaturnSystem` draws them as plain three.js meshes (baked
+Lambert, no new pass). Near the eye, a polar grid of the ring snaps to a 1 km grid with the ice boulders as its child
+(float32 would lose them at 1e6 km).
+
+In `titan-city.js` the places `saturn`, `rings`, `clouds`, `mimas`, `enceladus`, `tethys`, `dione`, `rhea`, `hyperion`,
+`iapetus` are #titancity places (`place=` deep links, `find_places`/`list_places` kind `space`, `titan_go_to`, the
+multiverse map's new site "Saturn system"). Past 2e7 scene units the world goes into space mode: the city and the
+globe hide, the sky is black, the controls' `maxDistance` (which held the eye inside Saturn) is lifted and restored
+on the way back, near/far follow the distance. A glide between space and the city goes through orbit. The Grand tour
+(Drift's `?tour`): `start_tour` `grand`, and `event=tour.grand` on opening (URL key `event`, section 6 of
+docs/controls-20261215.md). Tests: `tests/titan-space.test.js` (4/4), `tests/multiverse.test.js`.
+
+Captures (390 x 844, SwiftShader WebGPU, `&lite`): `img/titancity-saturn-20261215.jpg`,
+`img/titancity-rings-20261215.jpg`, `img/titancity-clouds-20261215.jpg`, `img/titancity-enceladus-20261215.jpg`,
+`img/titancity-iapetus-20261215.jpg`. Known limits: no stars in the space sky; the rings alias to dotted arcs from far
+off; in the ring view the near patch is close to opaque.
+
+#### 11.14.3 The rush (11.13.7 item 7)
+
+Drift has no rush hour. Its crowd (`scene.wgsl` `pedDensity`) and its tube traffic (`laneQ`) have one density at every
+hour. Its "rush" is one of the ten events of the director (`main.js` `directorStep`): at street level in the city,
+one event every 20 to 75 s, the rush with weight 1.6; it lasts 20 s, four vendors call ahead (`audioRush`) and the
+crowd's murmur rises by half and falls back. That is now in the #titancity sound: `rushStep` in
+`src/worlds/titan-sound.js`, `audioRush` exported by `scripts/drift-sound.mjs` (tests in `tests/titan-sound.test.js`).
+The shared crowd already follows the hour (the minds' duties, `engine/characters/mind.js`, set by the look). Traffic
+density was not changed: Drift has none to copy, and the traffic engine (`src/engine/traffic/`) belongs to another
+agent's work now.
+
+#### 11.14.4 The talking heads: a world opens a companion app
+
+**The verb.** finkgame SDK `openApp(app, args, id)` (message `open-app`; answer `open-app-result` to `onOpenApp`). The
+shell (`FoafOS.guestOpenApp`, `foafos-shell.js`) checks, in order: the asker's node holds the new capability
+`app:companion` (in the default and `apps` roots, the story runner's row to confer it, and the asker's row); the app is
+one the asker's row names in the new manifest member `companions` and the root offers; attenuation (the companion
+holds nothing its asker does not); the arguments (only keys the companion's row declares, `launchArgs`). Refusals are
+published as `app.companion.refused` with a reason (`no-node`, `no-companion-power`, `not-a-companion`,
+`attenuation`). The shell chooses the place: a frame in the asker's live area of the Activity window (owner,
+September 2026: faces belong in the Activity window, not over the world). One companion per asker; it closes when it
+completes, when the next opens, or with the asker's node (`app.companion.closed`).
+
+**Drift.** `drift.jsonld` names `talkinghead` in `companions`. On each cast line (`# speech:`), `src/fink-drift.js`
+asks for `talkinghead line=<clip> voice=shell`. The new `voice=shell` (in `talkinghead.jsonld` args) plays the clip
+muted in the face, only to move the mouth: the shell's speech service plays the sound, as before (a sandboxed frame
+on iOS may not start sound, and two copies of the line would echo). The faces are the LAM roster's synthetic faces
+(the lam-face-pipeline skill, section 1); the credit "synthetic face · LAM, Apache-2.0" is in the frame, and its
+text now scales with the frame. The story runner was not changed for this.
+
+Check: `e2e-titancity-drift.mjs` (Mags's face opens as the drift node's companion with line=mags-*, voice=shell, and
+every face closes when its line ends). Capture (390 x 844): `img/titancity-face-20261215.jpg`. Seen in headless runs:
+while a face frame starts its own GPU device, the city's WebGL2 fallback context was lost once and came back.
+
+#### 11.14.5 `# APP: drift tale=<id>`
+
+The drift row lists its tales (manifest member `tales`: `peraspera`, `lamplighter`, each with its story file). The
+shell's `story.launch` answers a tale with that story's address instead of a launch. The runner's change, outside the
+content capture: in `launchAndWait`, an answer with `story` is followed as a dream (`_pendingRel = 'godeeper'`, then
+`followLink`): 9 lines, no other runner code changed, nothing in the capture or sandbox code. The tale's own
+`# WORLD: drift` opens the city beside it; its END surfaces to the line after the tag. An id that is not in the row is
+refused (`unknown-tale`). `then=beside` is unchanged (the world only). Test: `e2e-app-tag.mjs` (11/11, fixture
+`inklet/apps/storyrunner/app-tag.fink.js` knots `tale` and `notale`).
+
+#### 11.14.6 Parity again: not at parity, so no retirement
+
+Of 11.13.7: 1 (Saturn system), 2 (faces), 3 (tales) and 7 (rush) are done above; 4 (camera assist) and 5 (feel panel)
+are the owner's decisions. Still not done, so `#expedition` is NOT retired (no redirect, `src/expedition/` kept,
+`e2e-drift.mjs` kept, the `graphics` key kept):
+
+- 6: the host's sticks (`onSticks`: on-screen or gamepad sticks from the foafos input service steer Drift's drone;
+  #titancity's `fink-drift.js` does not take them, and `navigation.js` has only stepwise keys) and the `#expedition`
+  branches of `world-xr.js` (steer, next stop, enterVR) not checked against #titancity.
+- 8: no capture of either world on a real GPU or a Quest.
+- `e2e-drift.mjs` still tests Drift's own page (`drift-city/dist/city.html`) and `story.launch drift tale=peraspera`
+  as a game launch; with 11.14.5 that request now opens the tale as a story. It must be rewritten or replaced by
+  `e2e-titancity-drift.mjs` at retirement.
 
 ## Files
 
