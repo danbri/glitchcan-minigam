@@ -81,6 +81,8 @@ import { sceneSound } from './scene-sound.js'
 import { sourcesPanel } from './sources-panel.js'
 import { timePlacePanel } from './time-place-panel.js'
 import { toolsPanel } from './tools-panel.js'
+import { multiverseMap } from './multiverse-map.js'
+import { MAP_ROUTE, multiversePlaces } from './multiverse.js'
 import './scene-shell.css'
 
 const $ = (s) => document.querySelector(s)
@@ -252,6 +254,9 @@ function report(error) {
   $('#error').textContent = error.message
   clearTimeout(timer)
   if (player?.world) timer = setTimeout(() => ($('#error').hidden = true), 5500)
+  try {
+    mapUI.arrived()
+  } catch {}
 }
 try {
   player = window.player = new Player($('#viewport'))
@@ -357,6 +362,8 @@ window.lucidGoose = {
 window.lucidGoose.tools = installWorldTools({
   player,
   worlds: worlds.map(({ id, name, place }) => ({ id, name, place })),
+  // Every scene as a place (the multiverse: docs/multiverse-20261215.md); list_places and the map read it.
+  places: () => multiversePlaces(worlds, catalog, sceneRoute),
   current: () => (player.world ? { id: worlds[index]?.id ?? 'lucid' } : null),
   navigate: (route) => {
     location.hash = route
@@ -779,6 +786,11 @@ function navigate(fromAPI = false) {
     openGallery()
     return
   }
+  if (location.hash.slice(1).split('?')[0] === MAP_ROUTE) {
+    openMap()
+    return
+  }
+  mapUI.close()
   const slug = location.hash.slice(1).split('?')[0]
   const entry = byHash.get('#' + slug)
   if (entry)
@@ -803,6 +815,53 @@ function navigate(fromAPI = false) {
     )
 }
 window.onhashchange = navigate
+// ---- the multiverse map (#multiverse): every scene as a place. docs/multiverse-20261215.md
+let sceneHash = null
+const mapUI = multiverseMap({
+  places: () => multiversePlaces(worlds, catalog, sceneRoute),
+  current: () => (player.world ? sceneHash : null),
+  travel: (link) => {
+    location.hash = link
+  },
+  back: () => {
+    if (player.world && sceneHash) {
+      history.replaceState(null, '', sceneHash)
+      mapUI.close()
+      player.suspended = false
+      player.last = null
+    } else location.hash = worlds[0].id
+  },
+  thumb: (p) => (p.kind === 'artwork' ? asset('./lucid/previews/' + p.route.slice(6).replace('/', '-') + '.webp') : worlds.some((w) => w.id === p.route) ? asset('./views/' + p.route + '.webp') : null),
+})
+window.lucidGoose.map = {
+  open: () => (location.hash = MAP_ROUTE),
+  state: () => mapUI.state(),
+  fly: (to, ms) => mapUI.fly(to, ms),
+  showSite: (id) => mapUI.showSite(id),
+}
+function openMap() {
+  closePanels()
+  timePlace.close()
+  encounterUI.mute()
+  portraitUI.mute()
+  sparUI.mute()
+  rookUI.mute()
+  player.suspended = true
+  mapUI.open()
+}
+{
+  // "Map" in the Scenes list: back to the multiverse map from any place.
+  const mapButton = element('button', 'Map')
+  mapButton.id = 'open-map'
+  mapButton.className = 'library-map'
+  mapButton.setAttribute('aria-label', 'Multiverse map: every scene as a place')
+  mapButton.prepend(icon(Orbit))
+  mapButton.onclick = () => {
+    closeScenes()
+    location.hash = MAP_ROUTE
+  }
+  $('#close-scenes').before(mapButton)
+}
 let request = 0
 async function load(w, file, entry, edited, studio = false, fromAPI = false) {
   closeScenes()
@@ -1121,6 +1180,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     $('#annotations').replaceChildren(...pins.map((p) => p.el))
     if (file || (edited && !studio)) history.replaceState(null, '', location.pathname + location.search)
     window.ready = true
+    sceneHash = location.hash
+    mapUI.arrived()
     timePlace.worldLoaded()
     nav.ready()
     if (world.expedition) $('#loading').hidden = true

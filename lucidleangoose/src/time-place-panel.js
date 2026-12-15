@@ -16,6 +16,7 @@ import {
   heightRange,
   heightToSlider,
   placeZone,
+  FREE_VIEW,
   readShare,
   shareFromView,
   shareHash,
@@ -28,8 +29,6 @@ import {
 } from './time-place.js'
 
 const TITAN_DAY_MS = 15.945 * 864e5
-// A free camera for worlds whose default view follows a character (go_to refuses to move it).
-const FREE_VIEW = { moglob: { world: 'moglob', view: 'aerial' }, london: { world: 'london' } }
 
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag)
@@ -668,16 +667,10 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
   }
 
   // ---- share
+  // The deep link of the view is get_view's share_url (the world tools make it for every scene:
+  // the route, the camera, the time, focus, follow and Lucid parameters; time-place.js shareOf).
   function link() {
-    const s = shareFromView(view, id)
-    // Keep the world's free view in the link so that the camera can be placed on load.
-    // The worlds match a view label in lower case (worlds/index.js).
-    if (view?.viewpoint && !view?.follows) s.view = view.viewpoint.toLowerCase()
-    else if (FREE_VIEW[id]?.view && (s.lon != null || s.point)) s.view = FREE_VIEW[id].view
-    const search = new URLSearchParams(location.search)
-    search.delete('offscreen')
-    const qs = search.toString()
-    return location.origin + location.pathname + (qs ? '?' + qs.replace(/=(&|$)/g, '$1') : '') + shareHash(s, location.hash)
+    return view?.share_url ?? location.href
   }
   function drawShare() {
     url.value = view ? link() : location.href
@@ -829,14 +822,12 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
     }
     if (applied !== hash) {
       applied = hash
-      const s = readShare(hash)
-      const wid = worldId()
       try {
-        // Drift City reads its own time and place from the route (titan-city.js titanCityOptions).
-        if (s.place && wid !== 'titancity' && !s.go) await goTo({ place: s.place, animate: false })
-        if (s.go) await goTo({ ...s.go, animate: false })
-        if (s.time && wid !== 'titancity') {
-          await call('set_time', { time: s.time })
+        // The world tools apply the link (webmcp-world.js applyLink): params, camera, focus, follow, time.
+        const r = await tools().applyLink(hash)
+        if (r?.refused?.length) {
+          say(r.refused.join(' '), true)
+          if (!dialog.open) console.warn('Time and place from the link:', r.refused.join(' '))
         }
       } catch (e) {
         say(message(e), true)

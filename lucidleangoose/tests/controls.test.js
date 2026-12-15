@@ -131,7 +131,17 @@ test('Share hash: a time and place round-trips, and other route options stay', (
   // a scene-frame point in a world with no geo reference
   assert.deepEqual(readShare(shareHash({ world: 'dragon', point: [1, 2.5, -3], range: 40 })).go, { point: [1, 2.5, -3], range_m: 40 })
   // a look, no position
-  assert.deepEqual(readShare('#london?time=night'), { world: 'london', view: null, time: 'night', place: null, go: null })
+  assert.deepEqual(readShare('#london?time=night'), {
+    route: 'london',
+    world: 'london',
+    view: null,
+    time: 'night',
+    place: null,
+    follow: null,
+    params: null,
+    go: null,
+    frame: null,
+  })
   // a get_view of Moglob and of Drift City
   const view = {
     target: { lon: -0.0195, lat: 51.5049 },

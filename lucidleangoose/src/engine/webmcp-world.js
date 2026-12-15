@@ -25,6 +25,8 @@ import {
 } from './time-systems.js'
 import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
 import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, personFollows } from './cameras.js'
+import { readShare, shareHash, shareOf } from '../time-place.js'
+import { multiversePlaces, MAP_ROUTE } from '../multiverse.js'
 
 export const WORLD_API_VERSION = '0.4.1'
 
@@ -384,8 +386,86 @@ export function worldTools(host) {
   // The character the call's camera follows, or null.
   function following() {
     const c = camOf()
-    if (c.id === 'person') return personFollows(player())
+    if (c.id === 'person') return personFollows(player()) ?? chosenFollow()
     return c.follows?.id ?? null
+  }
+  // ---- the person's view following a character they chose (go_to follow, follow= in a link).
+  // The eye and target move with the character; the person still orbits and zooms around it.
+  let chosen = null
+  function chosenFollow() {
+    return chosen && chosen.world === world() && !personFollows(player()) ? chosen.id : null
+  }
+  function stopFollow() {
+    chosen = null
+  }
+  function startFollow(id) {
+    const at = cams.locate(id)
+    if (!at) refuse('Unknown character ' + JSON.stringify(id) + ' to follow (list_characters), or it has no position now.')
+    const me = { id: characters().find((c) => c.id === String(id).toLowerCase() || c.name.toLowerCase() === String(id).toLowerCase())?.id ?? id, world: world(), last: null }
+    chosen = me
+    const step = () => {
+      if (chosen !== me || world() !== me.world) return
+      const p = player()
+      const now = cams.locate(me.id)
+      if (now && p?.camera && p.controls && motion.status !== 'moving') {
+        if (me.last) {
+          const d = [now[0] - me.last[0], now[1] - me.last[1], now[2] - me.last[2]]
+          if (d.some((v) => v !== 0)) {
+            p.camera.position.x += d[0]
+            p.camera.position.y += d[1]
+            p.camera.position.z += d[2]
+            p.controls.target.x += d[0]
+            p.controls.target.y += d[1]
+            p.controls.target.z += d[2]
+            p.controls.update?.()
+            p.stillFrame = null
+          }
+        }
+        me.last = now.slice()
+      } else if (motion.status === 'moving') me.last = null
+      frame(step)
+    }
+    frame(step)
+    return me.id
+  }
+  // ---- focus: the thing a go_to place framed, while the view still looks at it
+  let focused = null
+  function focusNow(target) {
+    if (!focused || focused.world !== world() || camOf().id !== 'person') return null
+    const d = Math.hypot(...focused.target.map((v, i) => v - target[i]))
+    return d <= Math.max(0.05, 1e-4 * Math.hypot(...target)) ? focused.id : null
+  }
+  // ---- Lucid scene parameters (the open artwork's state), the ones changed from the scene's values
+  function lucidOf() {
+    const mesh = world()?.objects?.get?.('sdf')
+    return mesh?.lucidState && mesh.lucidDocument ? mesh : null
+  }
+  function changedParams() {
+    const mesh = lucidOf()
+    if (!mesh) return null
+    const out = {}
+    for (const [k, def] of Object.entries(mesh.lucidDocument.params ?? {})) {
+      if (def?.value === undefined) continue
+      const v = mesh.lucidState.params?.[k]
+      if (v === undefined || JSON.stringify(v) === JSON.stringify(def.value)) continue
+      if (typeof v === 'number' || typeof v === 'boolean' || (Array.isArray(v) && v.every((x) => typeof x === 'number')))
+        out[k] = v
+    }
+    return out
+  }
+  function setParams(params) {
+    const mesh = lucidOf()
+    if (!mesh) refuse('params are for a Lucid scene (#lucid/<scene>); this world has none.')
+    const bad = []
+    for (const [k, v] of Object.entries(params)) {
+      try {
+        mesh.lucidState.set(k, v)
+      } catch (e) {
+        bad.push(k + ': ' + String(e?.message || e))
+      }
+    }
+    player().stillFrame = null
+    return bad
   }
   // The look the world shows now (day or night), or null.
   function timeOfDay() {
@@ -508,14 +588,49 @@ export function worldTools(host) {
     ...(outCrs === 'local' ? {} : { height: 'height_m is metres above ODN (approximate, about 1 m)' }),
   })
 
+  // The route of the page now (#<route>?<options>), or null.
+  const routeNow = () => host.route?.() ?? globalThis.location?.hash ?? null
+  // The page address a link starts from: the page's own, less ?offscreen (a capture option).
+  function pageBase() {
+    const loc = host.page?.() ?? globalThis.location
+    if (!loc?.origin) return null
+    const search = new URLSearchParams(loc.search ?? '')
+    search.delete('offscreen')
+    const qs = search.toString()
+    return loc.origin + loc.pathname + (qs ? '?' + qs.replace(/=(&|$)/g, '$1') : '')
+  }
+  // The deep link of the view (docs/multiverse-20261215.md): always in the CRS of the world's body.
+  function shareOfView(seen) {
+    const before = outCrs
+    const crs = titan() ? 'IAU_2015:60600' : geo() ? 'EPSG:4326' : 'local'
+    outCrs = crs
+    try {
+      const v = seen && before === crs ? seen : viewCore()
+      const s = shareOf(v, worldInfo().id ?? 'lucid')
+      const hash = shareHash(s, v.route ?? '')
+      const base = pageBase()
+      return { share_hash: hash, share_url: base ? base + hash : hash }
+    } finally {
+      outCrs = before
+    }
+  }
   function getView() {
+    const v = viewCore()
+    if (!world()) return v
+    try {
+      return { ...v, ...shareOfView(v) }
+    } catch {
+      return v
+    }
+  }
+  function viewCore() {
     const w = world()
     const info = worldInfo()
     const base = {
       app: 'lucid-goose',
       api_version: WORLD_API_VERSION,
       world: info,
-      route: globalThis.location?.hash ?? null,
+      route: routeNow(),
       loaded: !!w && host.ready?.() !== false,
       ...rendererField(),
     }
@@ -560,11 +675,16 @@ export function worldTools(host) {
         range: round(range, 2),
       },
       follows: following(),
+      follow_set: c.id === 'person' && !!chosenFollow(),
       time: timeReport(),
       motion: c.motion.status,
     }
+    const params = changedParams()
+    if (params) view.params = params
     view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
     view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
+    const fid = focusNow(target)
+    if (fid) view.focus = fid
     if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: G.body.id }
     return view
   }
@@ -1378,6 +1498,7 @@ export function worldTools(host) {
     // pitch and range (Moglob's go_to arguments).
     let target
     let label = null
+    let focusId = null
     if (args.place != null) {
       const q = args.place.trim().toLowerCase()
       const all = [...pins(), ...characters()]
@@ -1386,6 +1507,7 @@ export function worldTools(host) {
         all.find((t) => t.name.toLowerCase().includes(q))
       let at = hit?.at?.slice()
       label = hit?.name ?? null
+      focusId = hit ? (hit.id ?? hit.name) : null
       if (!at && g) {
         const G = graphOf()
         const index = await G.ready()
@@ -1429,6 +1551,8 @@ export function worldTools(host) {
     const f = following()
     if (f && camOf().id !== 'person')
       refuse('Camera ' + camOf().id + ' follows ' + name(f) + '; set_camera {"camera": "' + camOf().id + '", "follows": "none"} frees it.')
+    if (f && chosenFollow())
+      refuse('The view follows ' + name(f) + ' (the person chose it); go_to {"follow": "none"} stops that.')
     if (f)
       refuse(
         'The camera follows ' +
@@ -1471,6 +1595,7 @@ export function worldTools(host) {
       ]
     }
     glide(eye, target, seconds)
+    if (camOf().id === 'person') focused = focusId ? { id: focusId, target: target.map((v) => v / s), world: world() } : null
     host.onChange?.()
     const ce = camOf()
     return {
@@ -1486,6 +1611,125 @@ export function worldTools(host) {
       duration_s: seconds,
       opened,
       ...(seconds ? { note: 'Moving now; get_view reads progress, stop_flight stops it.' } : getView()),
+    }
+  }
+
+  // ---- deep links (docs/multiverse-20261215.md): go_to link, follow, and the link of a route on load
+  const optionsOf = (hash) => shareHash({ route: readShare(hash).route ?? '' }, String(hash ?? ''))
+  const linkHash = (link) => {
+    const t = String(link).trim()
+    const i = t.indexOf('#')
+    if (i >= 0) return t.slice(i)
+    return '#' + t.replace(/^\/+/, '')
+  }
+  // Apply the share keys of a hash to the open world, once per world and hash (the page calls it
+  // after each load, and go_to link after it opens a route: both get the same result).
+  const appliedLinks = new WeakMap()
+  function applyLinkOnce(hash) {
+    const w = world()
+    if (!w) return Promise.resolve(null)
+    const memo = appliedLinks.get(w)
+    if (memo?.hash === hash) return memo.done
+    const done = applyShare(hash)
+    appliedLinks.set(w, { hash, done })
+    return done
+  }
+  async function applyShare(hash) {
+    const s = readShare(hash)
+    const wid = worldInfo().id
+    const applied = [],
+      refused = []
+    const step = async (what, fn) => {
+      try {
+        await fn()
+        applied.push(what)
+      } catch (e) {
+        refused.push(what + ': ' + String(e?.message || e))
+      }
+    }
+    if (s.params && Object.keys(s.params).length)
+      await step('params', () => {
+        const bad = setParams(s.params)
+        if (bad.length) throw new Error(bad.join('; '))
+      })
+    const thing = s.place ?? s.follow
+    if (titan()) {
+      // Drift City reads its own time and place from the route (titan-city.js titanCityOptions).
+      if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
+    } else {
+      if (s.go) await step('camera', () => goTo({ ...s.go, animate: false }))
+      else if (thing) await step(s.place ? 'place' : 'follow', () => goTo({ place: thing, ...(s.frame ?? {}), animate: false }))
+      if (s.follow) await step('follow', () => startFollow(s.follow))
+      if (s.time && wid !== 'titancity') await step('time', () => setTime({ time: s.time }))
+    }
+    return { applied, refused }
+  }
+  async function openRoute(hash) {
+    noRenderer()
+    const before = world()
+    stopMotion('replaced', cams.person())
+    stopFollow()
+    host.navigate(hash)
+    const deadline = now() + (host.loadTimeoutMs ?? 60000)
+    while (now() < deadline) {
+      await sleep(100)
+      if (world() && world() !== before && host.ready?.() !== false) return true
+      noRenderer()
+    }
+    refuse('The scene ' + hash + ' did not finish loading in time; call get_view to check it later.')
+  }
+  async function goToTool(args, setCrs) {
+    if (args.link != null) {
+      const others = Object.keys(args).filter((k) => !['link', 'camera', 'crs'].includes(k))
+      if (others.length) refuse('link goes alone (with camera or crs): it carries the place, the camera and the time.')
+      const hash = linkHash(args.link)
+      const s = readShare(hash)
+      if (!s.route) refuse('The link names no scene: give #<route>?... (get_view share_url, or list_places).')
+      if (s.route === MAP_ROUTE) {
+        stopMotion('replaced', cams.person())
+        host.navigate(hash)
+        return { map: true, route: hash, note: 'The multiverse map is open; list_places gives every place and its link.' }
+      }
+      const here = world() && optionsOf(routeNow() ?? '') === optionsOf(hash)
+      let opened = false
+      if (!here) {
+        const mine = cam
+        opened = await openRoute(hash)
+        cam = mine
+        cams.update()
+        setCrs()
+      }
+      const result = await applyLinkOnce(hash)
+      return { ...getView(), opened, link: { applied: result?.applied ?? [], refused: result?.refused ?? [] } }
+    }
+    if (args.follow == null) return goTo(args, setCrs)
+    const { follow, ...rest } = args
+    if (camOf().id !== 'person')
+      refuse('follow is for the person\'s view; create_camera or set_camera with follows makes your own camera follow.')
+    stopFollow()
+    const dest = ['world', 'view', 'place', 'lon', 'lat', 'easting', 'northing', 'point'].some((k) => rest[k] != null)
+    if (follow === 'none') return dest ? goTo(rest, setCrs) : { ...getView(), follows: following() }
+    if (personFollows(player())) refuse('The camera already follows ' + name(personFollows(player())) + ' in this view.')
+    const r = await goTo(dest ? rest : { ...rest, place: follow }, setCrs)
+    const id = startFollow(follow)
+    return { ...r, follows: id, follow_set: true }
+  }
+
+  // ---- the multiverse (docs/multiverse-20261215.md): every scene is a place
+  function listPlaces({ body } = {}) {
+    const all = host.places?.() ?? multiversePlaces(host.worlds)
+    const cur = (routeNow() ?? '').replace(/^#/, '').split('?')[0]
+    const places = all.places
+      .filter((p) => !body || p.body === body)
+      .map((p) => ({ ...p, current: p.route === cur }))
+    return {
+      bodies: all.bodies,
+      places,
+      map: '#' + MAP_ROUTE,
+      note:
+        'Every scene is a place: on Earth (EPSG:4326), on Titan (IAU_2015:60600, longitude east), or a pocket place ' +
+        '(no real position; reached from the map or a portal in its host world). go_to with link travels to one; ' +
+        'get_view share_url is the link of the view now.',
     }
   }
 
@@ -1943,6 +2187,11 @@ export function worldTools(host) {
       const why = cams.mayMove(caller, e)
       if (why) refuse(why)
     }
+    if (tool.name === 'go_to' && input.link != null && caller.kind !== 'person' && !cams.holds(caller, 'move_view')) {
+      const hash = linkHash(input.link)
+      if (!world() || optionsOf(routeNow() ?? '') !== optionsOf(hash))
+        refuse('not-granted: a link to another scene changes the person\'s screen and needs their grant (move_view).')
+    }
     if (tool.name === 'go_to' && input.world != null && caller.kind !== 'person' && !cams.holds(caller, 'move_view')) {
       const here = worldInfo().id === input.world && !ALIASES[input.world]
       if (!here)
@@ -1965,10 +2214,18 @@ export function worldTools(host) {
       run: listWorlds,
     },
     {
+      name: 'list_places',
+      readOnly: true,
+      description:
+        'Every scene of Lucid Goose as a place of the multiverse: Earth places (WGS 84 lon and lat), Titan places (IAU_2015:60600, longitude east), and pocket places (no real position; each with its host world where it has one), Lucid artworks included. Each has its route and a deep link; go_to with link travels there. The map of all places is #multiverse.',
+      inputSchema: obj({ body: P('string', 'Only the places of one body', { enum: ['earth', 'titan', 'pocket'] }) }),
+      run: (args) => listPlaces(args),
+    },
+    {
       name: 'get_view',
       readOnly: true,
       description:
-        'The view of a camera (your own by default; camera "person" is the person\'s view; list_cameras): world, viewpoint, camera id, owner and purpose, eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look), camera motion and the renderer (webgpu, webgl2 or none, with the reason and what a fallback leaves out). Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
+        'The view of a camera (your own by default; camera "person" is the person\'s view; list_cameras): world, viewpoint, camera id, owner and purpose, eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look), camera motion and the renderer (webgpu, webgl2 or none, with the reason and what a fallback leaves out). Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local). share_url (and share_hash) is the deep link of the view: go_to with link opens it again.',
       inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), camera: CAMERA }),
       run: (args) => withCrs(args, () => getView(args)),
     },
@@ -2088,9 +2345,11 @@ export function worldTools(host) {
           maximum: 60,
         }),
         animate: P('boolean', 'false for a jump'),
+        follow: P('string', 'A character id or name (list_characters) for the person\'s view to follow (it frames it first unless a destination is given), or none to stop', { minLength: 1, maxLength: 64 }),
+        link: P('string', 'A deep link (get_view share_url or share_hash, list_places link): #<route>?view=&place=&lon=&lat=&point=&range=&heading=&pitch=&time=&follow=&params=. Opens the scene if needed, then places the camera (or frames the place), the time, the follow and the Lucid parameters. Goes alone.', { minLength: 1, maxLength: 2000 }),
         camera: CAMERA,
       }),
-      run: (args) => withCrs(args, (set) => goTo(args, set)),
+      run: (args) => withCrs(args, (set) => goToTool(args, set)),
     },
     {
       name: 'stop_flight',
@@ -2316,6 +2575,8 @@ export function worldTools(host) {
     })),
     call,
     session,
+    /** Apply the share keys of a route hash to the open world, as the person (once per world and hash). */
+    applyLink: (hash) => withCam(cams.person(), () => withCrs({}, () => applyLinkOnce(hash))),
     cameras: cams,
     PERSON,
     BROWSER_AGENT,

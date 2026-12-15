@@ -119,6 +119,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
   const names = api.tools.map((t) => t.name)
   assert.deepEqual(names, [
     'list_worlds',
+    'list_places',
     'get_view',
     'describe_view',
     'find_places',
@@ -153,6 +154,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
   const ro = Object.fromEntries(api.tools.map((t) => [t.name, t.readOnly]))
   assert.deepEqual(ro, {
     list_worlds: true,
+    list_places: true,
     get_view: true,
     describe_view: true,
     find_places: true,
@@ -504,7 +506,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 18)
+  assert.equal(registry.size, 19)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)

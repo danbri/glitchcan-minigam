@@ -1,0 +1,236 @@
+// The multiverse: every scene of Lucid Goose as a place, with no DOM (Node tests run it).
+// Earth places carry WGS 84 lon and lat (EPSG:4326), Titan places IAU_2015:60600 lon
+// (east) and lat; scenes with no real place are pocket places, each with the host world
+// its portal would stand in where it has one. The map view (multiverse-map.js, route
+// #multiverse) and the world tools' list_places read this list. Design:
+// docs/multiverse-20261215.md.
+
+export const MAP_ROUTE = 'multiverse'
+
+/** The bodies of the map. radius_km is the real mean radius; the map draws them not to scale. */
+export const BODIES = Object.freeze({
+  earth: { id: 'earth', name: 'Earth', crs: 'EPSG:4326', radius_km: 6371, centre: { lon: -18, lat: 48 } },
+  titan: { id: 'titan', name: 'Titan', crs: 'IAU_2015:60600', radius_km: 2574.7, centre: { lon: 46, lat: 52 } },
+  pocket: { id: 'pocket', name: 'Pocket places', crs: 'local', radius_km: null, centre: null },
+})
+
+/** Sites: one marker each on the map. lon and lat in the CRS of the body. */
+export const SITES = Object.freeze({
+  'canary-wharf': { name: 'Canary Wharf', body: 'earth', lon: -0.0195, lat: 51.5049 },
+  'north-atlantic': { name: 'North Atlantic', body: 'earth', lon: -40, lat: 60, approximate: true },
+  'drift-city': { name: 'Drift City', body: 'titan', lon: 42, lat: 58 },
+  'kraken-mare': { name: 'Kraken Mare', body: 'titan', lon: 50, lat: 68 },
+  'lucid-gallery': { name: 'Lucid gallery', body: 'pocket' },
+  // The whole body from orbit: a marker above each disc.
+  'earth-orbit': { name: 'Earth from orbit', body: 'earth', orbit: true, lon: -0.0195, lat: 51.5049 },
+  'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },
+})
+// Views from orbit: the globe camera reaches 20,000 km over Earth (Moglob) and 10,000 km over Titan (Drift City).
+const ORBITS = [
+  { id: 'moglob@orbit', name: 'Earth from 20,000 km', place: 'Moglob globe', world: 'moglob', site: 'earth-orbit', link: '#moglob?view=aerial&lon=-0.0195&lat=51.5049&alt=20000000&pitch=89' },
+  { id: 'titancity@orbit', name: 'Titan from 5,000 km', place: 'Over Drift City', world: 'titancity', site: 'titan-orbit', link: '#titancity?lon=42&lat=58&alt=5000000' },
+]
+
+// Where each world and route is. Titan longitudes: drift-city/src/titan.js gives them west
+// (Drift City 318 W, Kraken Mare 310 W): east = 360 - west.
+const WHERE = {
+  moglob: { site: 'canary-wharf', note: 'The globe: street to orbit' },
+  london: { site: 'canary-wharf' },
+  rookstorm: { site: 'canary-wharf' },
+  patrol: { site: 'canary-wharf', name: 'Squibb on patrol', place: 'Canary Wharf' },
+  crumble: { site: 'canary-wharf', name: 'Crumble', place: 'Jubilee Park' },
+  fox: { site: 'canary-wharf', name: 'Red fox', place: 'Jubilee Park' },
+  gull: { site: 'canary-wharf', name: 'Herring gull', place: 'Jubilee Park' },
+  arctic: { site: 'north-atlantic', note: 'Position nominal: the scene has no surveyed place' },
+  titancity: { site: 'drift-city' },
+  expedition: { site: 'drift-city', note: 'Drift City in its own renderer (WebGPU)' },
+  titan: { site: 'kraken-mare' },
+  drift: { site: 'kraken-mare', note: 'Position nominal: on the shore of Kraken Mare' },
+  // Pocket places: the host is the world whose portal leads there (design, not yet built in the worlds).
+  dragon: { pocket: true, host: 'patrol', place: 'Cinder Rift' },
+  donkey: { pocket: true, host: 'crumble' },
+  rig: { pocket: true, host: null },
+  frontier: { pocket: true, host: null },
+  splats: { pocket: true, host: null },
+  sparring: { pocket: true, host: null },
+}
+// Routes that open a world under another name (main.js navigate()): listed as their own places.
+const ROUTES = ['patrol', 'crumble', 'fox', 'gull']
+
+/**
+ * Every place: { id, name, place, body, crs, site, site_name, lon, lat, approximate,
+ * route, link, host, kind ('world', 'route' or 'artwork'), group, note }.
+ * worlds: [{ id, name, place }] (worlds/index.js); lucid: the Lucid catalogue
+ * ([{ slug, title, category }], catalog.js); lucidLink(entry): the route hash of an artwork.
+ */
+export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#lucid/' + e.slug) {
+  const places = []
+  const add = (id, base, kind) => {
+    const w = WHERE[id] ?? { pocket: true, host: null }
+    const site = w.site ? SITES[w.site] : null
+    const body = site ? site.body : 'pocket'
+    places.push({
+      id,
+      name: w.name ?? base.name ?? id,
+      place: w.place ?? base.place ?? null,
+      body,
+      crs: BODIES[body].crs,
+      site: w.site ?? 'pocket:' + id,
+      site_name: site?.name ?? w.name ?? base.name ?? id,
+      ...(site?.lon != null ? { lon: site.lon, lat: site.lat } : {}),
+      ...(site?.approximate || /nominal/i.test(w.note ?? '') ? { approximate: true } : {}),
+      route: id,
+      link: '#' + id,
+      ...(body === 'pocket' ? { host: w.host ?? null } : {}),
+      kind,
+      ...(w.note ? { note: w.note } : {}),
+    })
+  }
+  for (const w of worlds) add(w.id, w, 'world')
+  for (const r of ROUTES) if (!places.some((p) => p.id === r)) add(r, {}, 'route')
+  for (const o of ORBITS) {
+    if (!worlds.some((w) => w.id === o.world)) continue
+    const site = SITES[o.site]
+    places.push({
+      id: o.id,
+      name: o.name,
+      place: o.place,
+      body: site.body,
+      crs: BODIES[site.body].crs,
+      site: o.site,
+      site_name: site.name,
+      lon: site.lon,
+      lat: site.lat,
+      route: o.world,
+      link: o.link,
+      kind: 'view',
+    })
+  }
+  for (const e of lucid) {
+    const link = lucidLink(e)
+    places.push({
+      id: 'lucid/' + e.slug,
+      name: e.title,
+      place: e.category ?? null,
+      body: 'pocket',
+      crs: 'local',
+      site: 'lucid-gallery',
+      site_name: SITES['lucid-gallery'].name,
+      route: 'lucid/' + e.slug,
+      link,
+      host: null,
+      kind: 'artwork',
+      group: e.category ?? null,
+    })
+  }
+  return { bodies: Object.values(BODIES).map(({ id, name, crs, radius_km }) => ({ id, name, crs, radius_km })), places }
+}
+
+// ---- the map's own plane (map units; y down, as the screen). Not to scale: the bodies are
+// drawn large enough to tap, and the 1.2 billion km between Earth and Saturn is left out.
+export const LAYOUT = Object.freeze({
+  earth: { x: 0, y: 0, r: 170 },
+  titan: { x: 0, y: 760, r: 120 },
+  pocket: { x: 0, y: 390, rx: 175, ry: 92 },
+})
+const D2R = Math.PI / 180
+
+/**
+ * Orthographic projection of lon, lat on a body seen from above centre (lon0, lat0):
+ * { x, y } in -1..1 (east right, north up, y down as the screen) and front (on the near side).
+ */
+export function orthographic(lon, lat, lon0, lat0) {
+  const f = lat * D2R,
+    f0 = lat0 * D2R,
+    dl = (lon - lon0) * D2R
+  const x = Math.cos(f) * Math.sin(dl)
+  const y = Math.cos(f0) * Math.sin(f) - Math.sin(f0) * Math.cos(f) * Math.cos(dl)
+  const c = Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(dl)
+  return { x, y: -y, front: c > 0 }
+}
+
+/**
+ * The sites of the map with their positions (map units): [{ id, name, body, x, y, places }].
+ * Body sites by projection on their disc; pocket sites spaced round the pocket ring
+ * (each pocket world its own site; the Lucid artworks one site, the gallery).
+ */
+export function mapSites(all) {
+  const sites = new Map()
+  for (const p of all.places) {
+    let s = sites.get(p.site)
+    if (!s) {
+      s = { id: p.site, name: p.site_name, body: p.body, places: [] }
+      sites.set(p.site, s)
+    }
+    s.places.push(p)
+  }
+  const pockets = []
+  for (const s of sites.values()) {
+    if (s.body === 'pocket') {
+      pockets.push(s)
+      continue
+    }
+    const site = SITES[s.id]
+    const L = LAYOUT[s.body]
+    if (site.orbit) {
+      Object.assign(s, { x: L.x, y: L.y - L.r - 44, lon: site.lon, lat: site.lat, orbit: true })
+      continue
+    }
+    const c = BODIES[s.body].centre
+    const o = orthographic(site.lon, site.lat, c.lon, c.lat)
+    Object.assign(s, { x: L.x + o.x * L.r, y: L.y + o.y * L.r, lon: site.lon, lat: site.lat, approximate: !!site.approximate })
+  }
+  const P = LAYOUT.pocket
+  pockets.forEach((s, i) => {
+    // Round the ring from the left, Earth side first.
+    const a = Math.PI + (i / pockets.length) * 2 * Math.PI
+    Object.assign(s, { x: P.x + Math.cos(a) * P.rx, y: P.y + Math.sin(a) * P.ry })
+  })
+  return [...sites.values()]
+}
+
+/** The site of a route (a world id, an alias or lucid/<slug>), or null. */
+export function siteOf(sites, route) {
+  const r = String(route ?? '').replace(/^#/, '').split('?')[0]
+  return sites.find((s) => s.places.some((p) => p.route === r)) ?? null
+}
+
+/**
+ * Group sites whose markers would overlap on screen (closer than `gap` px) into clusters:
+ * [{ x, y (screen px), sites }]. toScreen(site) -> [x, y]. Greedy, in list order.
+ */
+export function clusterSites(sites, toScreen, gap = 52) {
+  const out = []
+  for (const s of sites) {
+    const [x, y] = toScreen(s)
+    const near = out.find((c) => Math.hypot(c.x - x, c.y - y) < gap)
+    if (near) {
+      near.sites.push(s)
+      const n = near.sites.length
+      near.x += (x - near.x) / n
+      near.y += (y - near.y) / n
+    } else out.push({ x, y, sites: [s] })
+  }
+  return out
+}
+
+/**
+ * A flight of the map camera from a = { x, y, k } to b: a function of u in 0..1.
+ * The zoom eases out and back in (in log scale) when the two are far apart on screen,
+ * so that both ends are seen on the way (van Wijk and Nuij's idea, simplified).
+ */
+export function mapFlight(a, b, viewport = 400) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y)
+  const kMin = Math.min(a.k, b.k)
+  // Zoom out so that the whole path fits the viewport at the midpoint.
+  const kMid = Math.min(kMin, (viewport * 0.8) / Math.max(1, d))
+  const la = Math.log(a.k),
+    lb = Math.log(b.k),
+    lm = Math.log(kMid)
+  return (u) => {
+    const e = u * u * (3 - 2 * u)
+    const base = la + (lb - la) * e
+    const dip = Math.max(0, Math.min(la, lb) - lm) * Math.sin(Math.PI * e)
+    return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, k: Math.exp(base - dip) }
+  }
+}

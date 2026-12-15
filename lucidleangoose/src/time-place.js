@@ -201,56 +201,107 @@ export const SHOTS = Object.freeze({
 export const shotsOf = (worldId) => SHOTS[worldId] ?? []
 
 // ---- share: the time and place in the route hash
-// #<world>?view=<label>&time=<ISO 8601 or look>&place=<name>&lon=&lat=&alt=&range=&heading=&pitch=&point=x,y,z
+// #<route>?view=<label>&time=<ISO 8601 or look>&place=<name or id>&lon=&lat=&alt=&range=&heading=&pitch=&point=x,y,z
+//   &follow=<character id>&params=<name>:<value>,<name>:<v1>;<v2>;<v3>
+// place is the one key for the named thing the view frames (a landmark, character or object; a Drift
+// City place id in #titancity): there is no second focus key.
+// <route> is the route of the scene (a world id, an alias such as fox, or lucid/<slug>).
 // Keys that the worlds already read (view; Drift City's time and place) keep their meaning.
-export const SHARE_KEYS = ['view', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point']
+// Design: docs/controls-20261215.md (time and place), docs/multiverse-20261215.md (every scene).
+export const SHARE_KEYS = ['view', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params']
 const NUM = { lon: 6, lat: 6, alt: 0, range: 1, heading: 1, pitch: 1 }
 const fix = (v, d) => String(Number(Number(v).toFixed(d)))
+/** A free camera for worlds whose default view follows a character (go_to refuses to move it). */
+export const FREE_VIEW = Object.freeze({ moglob: { world: 'moglob', view: 'aerial' }, london: { world: 'london' } })
+
+/** Lucid scene parameters as one value: "radius:1.5,tint:0.1;0.2;0.3" (numbers; arrays with ';'). */
+export function formatParams(params) {
+  const out = []
+  for (const [k, v] of Object.entries(params ?? {})) {
+    if (!/^[A-Za-z_][\w.-]*$/.test(k)) continue
+    if (Array.isArray(v) && v.every((x) => Number.isFinite(Number(x)))) out.push(k + ':' + v.map((x) => fix(x, 4)).join(';'))
+    else if (typeof v === 'number' && Number.isFinite(v)) out.push(k + ':' + fix(v, 4))
+    else if (typeof v === 'boolean') out.push(k + ':' + v)
+  }
+  return out.join(',')
+}
+/** The inverse of formatParams: { name: number | number[] | boolean }, bad items left out. */
+export function parseParams(text) {
+  const out = {}
+  for (const item of String(text ?? '').split(',')) {
+    const i = item.indexOf(':')
+    if (i < 1) continue
+    const k = item.slice(0, i),
+      raw = item.slice(i + 1)
+    if (!/^[A-Za-z_][\w.-]*$/.test(k) || raw === '') continue
+    if (raw === 'true' || raw === 'false') out[k] = raw === 'true'
+    else if (raw.includes(';')) {
+      const v = raw.split(';').map(Number)
+      if (v.every(Number.isFinite)) out[k] = v
+    } else if (Number.isFinite(Number(raw))) out[k] = Number(raw)
+  }
+  return out
+}
 
 /**
- * The route hash of a time and place. `s` = { world, view, time, place, lon, lat,
- * alt, range, heading, pitch, point }; absent or null values are left out.
- * `keep` is an earlier hash whose other options (night, tiles, act ...) stay.
+ * The route hash of a time and place. `s` = { route or world, view, time, place, lon, lat,
+ * alt, range, heading, pitch, point, follow, params }; absent or null values are left out.
+ * `keep` is an earlier hash whose other options (night, tiles, act, fit ...) stay.
  */
 export function shareHash(s, keep = '') {
   const q = new URLSearchParams(keep.split('?')[1] ?? '')
   for (const k of SHARE_KEYS) q.delete(k)
   if (s.view) q.set('view', s.view)
   if (s.place) q.set('place', s.place)
+  if (s.follow) q.set('follow', s.follow)
   for (const k of ['lon', 'lat', 'alt', 'range', 'heading', 'pitch'])
     if (s[k] != null && Number.isFinite(Number(s[k]))) q.set(k, fix(s[k], NUM[k]))
   if (Array.isArray(s.point)) q.set('point', s.point.map((v) => fix(v, 2)).join(','))
   if (s.time) q.set('time', s.time)
-  // Readable: ':', '/' and ',' stay as they are; a flag with no value (?night) stays bare.
-  const enc = (v) => encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%2C/gi, ',')
+  const params = typeof s.params === 'string' ? s.params : formatParams(s.params)
+  if (params) q.set('params', params)
+  // Readable: ':', '/', ',' and ';' stay as they are; a flag with no value (?night) stays bare.
+  const enc = (v) =>
+    encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3B/gi, ';')
   const query = [...q].map(([k, v]) => (v === '' ? enc(k) : enc(k) + '=' + enc(v))).join('&')
-  return '#' + s.world + (query ? '?' + query : '')
+  return '#' + (s.route ?? s.world) + (query ? '?' + query : '')
 }
 
 /**
- * Read a route hash: { world, view, time, place, go } where go is go_to's
- * arguments for the camera (lon and lat, or point, with range_m or alt_m,
- * heading_deg, pitch_deg), or null when the hash has no position.
+ * Read a route hash: { route, world, view, time, place, follow, params, go, frame }.
+ * go is go_to's arguments for the camera (lon and lat, or point, with range_m or alt_m,
+ * heading_deg, pitch_deg), or null when the hash has no position; frame is range_m or
+ * alt_m, heading_deg and pitch_deg alone (for place and follow), or null.
  */
 export function readShare(hash) {
   const h = String(hash ?? '').replace(/^#/, '')
-  const [world, search = ''] = h.split('?')
+  const [route, search = ''] = h.split('?')
   const q = new URLSearchParams(search)
   const num = (k) => (q.has(k) && q.get(k) !== '' && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : null)
-  const out = { world: world || null, view: q.get('view'), time: q.get('time'), place: q.get('place'), go: null }
+  const out = {
+    route: route || null,
+    world: route || null,
+    view: q.get('view'),
+    time: q.get('time'),
+    place: q.get('place'),
+    follow: q.get('follow') || null,
+    params: q.has('params') ? parseParams(q.get('params')) : null,
+    go: null,
+    frame: null,
+  }
+  const frame = {}
+  if (num('range') != null) frame.range_m = num('range')
+  else if (num('alt') != null) frame.alt_m = num('alt')
+  if (num('heading') != null) frame.heading_deg = num('heading')
+  if (num('pitch') != null) frame.pitch_deg = num('pitch')
+  if (Object.keys(frame).length) out.frame = frame
   const go = {}
   const lon = num('lon'),
     lat = num('lat')
   if (lon != null && lat != null) Object.assign(go, { lon, lat })
   const point = q.get('point')?.split(',').map(Number)
-  if (!go.lon && point?.length === 3 && point.every(Number.isFinite)) go.point = point
-  if (go.lon != null || go.point) {
-    if (num('range') != null) go.range_m = num('range')
-    else if (num('alt') != null) go.alt_m = num('alt')
-    if (num('heading') != null) go.heading_deg = num('heading')
-    if (num('pitch') != null) go.pitch_deg = num('pitch')
-    out.go = go
-  }
+  if (go.lon == null && point?.length === 3 && point.every(Number.isFinite)) go.point = point
+  if (go.lon != null || go.point) out.go = { ...go, ...frame }
   return out
 }
 
@@ -274,6 +325,37 @@ export function shareFromView(view, worldId) {
   // range in get_view is in world units (scene units); geo worlds report metres in camera.range already scaled
   if (c.range != null) s.range = c.range
   if (c.heading_deg != null) s.heading = c.heading_deg
-  if (c.pitch_deg != null) s.pitch = c.pitch_deg
+  // go_to takes a look-down angle of 5 to 89 degrees.
+  if (c.pitch_deg != null) s.pitch = Math.max(5, Math.min(89, c.pitch_deg))
+  return s
+}
+
+/**
+ * The link state of any scene's view (a get_view result, which has route, follows,
+ * follow_set, focus and params): shareFromView, plus the route of the scene, its
+ * named view, the framed thing (place), follow and the changed Lucid parameters.
+ * A camera that the world itself makes follow a character (Squibb's patrol, the
+ * fox) cannot be placed by go_to: the link then keeps the route and drops the pose.
+ */
+export function shareOf(view, worldId) {
+  const s = shareFromView(view, worldId)
+  const route = String(view?.route ?? '').replace(/^#/, '').split('?')[0]
+  s.route = route && route !== 'multiverse' ? route : worldId
+  // The free view of a world applies on the world's own route (not on #patrol, #fox ...).
+  const free = s.route === worldId ? FREE_VIEW[worldId] : null
+  if (view?.viewpoint && !view?.follows) s.view = view.viewpoint.toLowerCase()
+  else if (free?.view && (s.lon != null || s.point)) s.view = free.view
+  const pose = ['lon', 'lat', 'point', 'range', 'heading', 'pitch', 'alt']
+  const drop = (keys) => keys.forEach((k) => delete s[k])
+  if (view?.follows && view.follow_set) {
+    // The person chose to follow (go_to follow, or follow= in a link): keep the frame, not the point.
+    s.follow = view.follows
+    drop(['lon', 'lat', 'point', 'view'])
+  } else if (view?.follows && !free) drop(pose)
+  else if (view?.focus) {
+    s.place = view.focus
+    drop(['lon', 'lat', 'point'])
+  }
+  if (view?.params && Object.keys(view.params).length) s.params = view.params
   return s
 }
