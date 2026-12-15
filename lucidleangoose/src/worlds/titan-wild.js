@@ -95,14 +95,23 @@ export function createWildForest(gen, { parent, place, tilt, radius, near = 140,
   radius ??= b.radius
   max ??= b.max
   const pool = governor?.pool?.('titan-wild', { kind: 'geometry' }) ?? null
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, name })
+  // One material a kind (each kind has its own form, so no extra draw): Drift's crowns let light through
+  // (material 4 s.trans = 1: the key seen through a back-lit crown, gpu-mesh.js translucency) and glow after dark
+  // (s.emi: sparse tips, the glow stalks' bulbs; gpu-mesh.js frondGlow, userData.frond = Drift's kind sp).
+  const materials = {}
+  KINDS.forEach((K, sp) => {
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, name: name + ' ' + K.name })
+    m.userData.translucent = 1
+    m.userData.frond = sp
+    materials[K.form] = m
+  })
   const kinds = [...new Set(KINDS.map((k) => k.form))]
   const geo = {}
   for (const f of kinds) geo[f] = { near: formGeometry(bakeForm(FORMS[FORM_INDEX[f]], 2)), far: formGeometry(bakeForm(FORMS[FORM_INDEX[f]], 3)) }
   const meshes = {}
   for (const f of kinds)
     for (const band of ['near', 'far']) {
-      const m = new InstancedMesh(geo[f][band], material, max)
+      const m = new InstancedMesh(geo[f][band], materials[f], max)
       m.name = name + ' ' + f + ' ' + band
       m.count = 0
       m.frustumCulled = false
@@ -209,7 +218,7 @@ export function createWildForest(gen, { parent, place, tilt, radius, near = 140,
     dispose() {
       for (const m of Object.values(meshes)) (m.removeFromParent(), m.dispose())
       for (const g of Object.values(geo)) (g.near.dispose(), g.far.dispose())
-      material.dispose()
+      for (const m of Object.values(materials)) m.dispose()
       pool?.dispose?.()
     },
   }

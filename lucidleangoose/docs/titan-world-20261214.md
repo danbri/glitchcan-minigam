@@ -1393,6 +1393,46 @@ Story files unchanged. Not done (missing parts of the protocol and of Drift's wo
   opens Lucid Goose and no longer applies; `e2e-titancity-drift.mjs` replaces it for the world protocol.
 
 
+### 11.13 Drift's last parts on the shared engine, and the retirement of `#expedition` (2026-12-15)
+
+Task: the items left in 11.11.6 and 11.12.4, one commit an item, then the flags, the panels and the retirement.
+Reference pictures: our side headless Chromium, SwiftShader WebGPU, the phone tier, 390 x 844
+(`?offscreen`, as `scripts/look-browser.mjs`); Drift's side Drift Lite on Node Dawn and lavapipe where named.
+
+#### 11.13.1 Frond glow on the wild crowns; the terrain seam at x = 0 (11.11.6 item 4)
+
+**Frond glow.** Drift's crowns (`scene.wgsl` material 4) have two parts that the port did not have:
+
+- `s.trans = 1`: light through a back-lit crown. Each wild kind now has its own material (`titan-wild.js`; each kind
+  has its own form, so the draws do not change) with `userData.translucent = 1`, the mesh pass's existing thin-cloth
+  term (`gpu-mesh.js`: wrapped light and the key seen through, Drift's `lightSurf` rule).
+- `s.emi`: sparse bioluminescent tips, the glow stalks' bulbs whole: `hue3(glowHue) (0.7 tip + 0.6 bulb + 0.01)
+  (0.02 + 1.2 W^2)` times 0.3 for broadleaf and 0.6 for the jellyfish trees, `glowHue` 0.47 / 0.55 / 0.12 / 0.9 by
+  kind plus 0.1 of a per-tree hash, the tip flickering at 0.9 rad/s. New `frondGlow` in the mesh pass
+  (`userData.frond` = Drift's kind; the Draw uniform has a new `frond` vec4). One Drift emission unit is the window
+  emitter's radiance over 0.9 W (as the Drift facades, `gpu-facade.js`). Different from Drift: the tip pattern is
+  `leafNoise` on the bake's own metres (Drift: `vnoise(p.xz 2.6, 131)` on world metres), scaled to the same spot
+  size, and the tree's hash comes from a 6.5 m cell of its position (Drift: `treeBk`).
+
+The near crowns at the glade are no longer black: by day they show the key through them, at night they carry teal
+points (sparse, as Drift's). WebGPU only: the WebGL2 stage draws the forest with three.js's standard material, with
+neither term.
+
+**Seam.** `titan-terrain.js` took one-sided differences on a patch's edges for the normal and the slope colour, so
+two patches that meet had different normals on the shared edge. The root's two halves meet at x = 0, where the
+eye sees it most (Ontario, Sotra, the city). Now every vertex takes centred differences, with the height one step
+outside the patch from the same surface (`patchHeight`). Neighbours of one level now agree exactly; neighbours of
+two levels still differ by their sample spacing (as any vertex does).
+
+**Capture:** `img/titancity-frond-seam-20261215.jpg` (left to right: the glade at night before and after, the glade
+by day before and after, Ontario Lacus by day before and after). Deep links (after the owner rebuilds `app/`):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=glade&time=night ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=ontario .
+
+**Cost.** One more vec4 in the mesh pass's uniform (128 floats in place of 124); the glow is a branch for the forest's
+materials only. Not measured as an interleaved A/B: Drift content, not a switch.
+
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,

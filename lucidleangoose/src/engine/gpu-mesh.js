@@ -1,5 +1,5 @@
 import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
-import { emitterContext, emitterFrame } from './emissive.js'
+import { emitterContext, emitterFrame, windowLevel } from './emissive.js'
 import {
   Matrix4,
   Vector3,
@@ -29,7 +29,7 @@ struct Draw {
   haze:vec4f, glow:vec4f,
   origin:vec4f, body:vec4f, bodyUp:vec4f, smog:vec4f,
   lampC:vec4f, lampX:vec4f, lampZ:vec4f, lampP:vec4f, lampK:vec4f, lampA:vec4f,
-  high:vec4f
+  high:vec4f, frond:vec4f
 }
 @group(0) @binding(0) var<uniform> draw:Draw;
 @group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
@@ -500,6 +500,23 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
 fn leafNoise(p:vec3f)->f32{
   return .5+.25*(sin(p.x*2.1+sin(p.y*2.7+p.z*1.3))+sin(p.z*2.3+sin(p.x*1.9-p.y*2.2)));
 }
+// Drift's frond glow (scene.wgsl material 4, titan-wild.js): sparse bioluminescent tips on a crown after dark, the
+// glow stalks' bulbs lit whole. frond: x the radiance of one Drift emission unit (the window emitter over 0.9 W),
+// y Drift's W, z the kind (Drift's sp), w 1. The tip noise is leafNoise on the form's own metres (Drift: vnoise 131).
+fn driftHue(h:f32)->vec3f{return clamp(abs(fract(vec3f(h)+vec3f(0.,.667,.333))*6.-3.)-1.,vec3f(0.),vec3f(1.));}
+fn frondGlow(local:vec3f,world:vec3f)->vec3f{
+  let sp=i32(draw.frond.z+.5);
+  let W=draw.frond.y;
+  let c=floor(world.xz/6.5);
+  let hc=fract(sin(dot(c,vec2f(12.9898,78.233)))*43758.5453);
+  let glowHue=select(select(select(.47,.55,sp==1),.12,sp==3),.9,sp==5)+hc*.1;
+  // leafNoise has a period of about 3 units: times 7.8 gives the spots of vnoise at 2.6 a metre (cells of 0.38 m)
+  let q=vec3f(local.x*7.8+local.y*9.3,local.y*8.7,local.z*7.8);
+  let tip=step(.84,leafNoise(q)*.6+leafNoise(q*2.3+vec3f(3.,1.,7.))*.4)*(.65+.35*sin(draw.eyeTime.w*.9+hc*25.));
+  let bulb=select(0.,1.,sp==3);
+  let k=select(select(1.,.3,sp==0),.6,sp==1);
+  return driftHue(glowHue)*(tip*.7+bulb*.6+.01)*(.02+1.2*W*W)*k*draw.frond.x;
+}
 fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->vec3f{
   let leaf=smoothstep(.0,.05,base.g-base.r*1.04);
   let fw=length(fwidth(local));
@@ -583,6 +600,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
         rgb+=base*draw.key.rgb*.3183099*tr*(wrap+.8*back*(.3+.7*lit));
       }
       if(draw.haze.w>0.){rgb+=buildingNight(i.wall,i.panel,base,i.wp,sun,draw.haze.w);}
+      if(draw.frond.x>0.){rgb+=frondGlow(i.local,i.wp+draw.origin.xyz);}
       if(draw.glow.w>0.){
         // the coat over a surface that lets light through (glass, alpha < 1): its own colour keeps alpha (1 - f) of the
         // pixel and the reflection f, so a clear sheet (alpha near 0) shows the sky by Fresnel's law and little else
@@ -1145,7 +1163,7 @@ export function createMeshGPU(device, format, depthFormat) {
     down = new Color(),
     tmp = new Color()
   const black = new Color(0)
-  const values = new Float32Array(124)
+  const values = new Float32Array(128)
   const body = new Float64Array(8)
   // Floating origin (floating-origin.js): the camera, eye and model matrices
   // reach float32 relative to view.origin, rebased in doubles. Culling and
@@ -1405,6 +1423,16 @@ export function createMeshGPU(device, format, depthFormat) {
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
       // thin cloth lit from behind by the lamp grid (an awning: titan-market.js AWNING_TRANSLUCENCY)
       values[111] = m.userData?.translucent ?? 0
+      // Drift's frond glow (titan-wild.js userData.frond: Drift's kind sp): one Drift emission unit is the window
+      // emitter's radiance over 0.9 W (as the Drift facades, gpu-facade.js)
+      const frond = kind === 0 ? m.userData?.frond : undefined
+      if (frond !== undefined) {
+        const W = windowLevel(emitterContext.sunUp)
+        values[124] = (emitters.window ?? 0) / (0.9 * W)
+        values[125] = W
+        values[126] = frond
+        values[127] = 1
+      } else values[124] = 0
       // Wind in trees (kind 28, the vertex stage): sway per metre squared of height.
       if (kind === 28) values[76] = m.userData.sway ?? 0
       const skyView = view.panorama ?? emptySky

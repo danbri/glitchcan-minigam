@@ -1473,9 +1473,18 @@ export async function titanCity(world, sun) {
     applySky(s)
     return s
   }
+  // A look by name (Drift's day, dusk, night, snow), as the set_time tool and the address key time=night
+  function setLook(look) {
+    const el = look === 'day' ? 30 : look === 'snow' ? 18 : look === 'dusk' ? 1 : -20
+    const s = { sun: azElToLocal(120, el), saturn: skyAt(gen, DEFAULT_INSTANT).saturn, look }
+    applySky(s)
+    clock.instant = null
+    clock.value = look
+    return s
+  }
   let sky0
   try {
-    sky0 = setInstant(options.time)
+    sky0 = LOOKS[options.time] ? (setInstant(DEFAULT_INSTANT), setLook(options.time)) : setInstant(options.time)
   } catch {
     sky0 = setInstant(DEFAULT_INSTANT)
   }
@@ -2159,10 +2168,7 @@ export async function titanCity(world, sun) {
         }
         const look = args.time
         if (!LOOKS[look]) throw new Error('Use day, dusk, night or snow.')
-        const el = look === 'day' ? 30 : look === 'snow' ? 18 : look === 'dusk' ? 1 : -20
-        applySky({ sun: azElToLocal(120, el), saturn: skyAt(gen, DEFAULT_INSTANT).saturn, look })
-        clock.instant = null
-        clock.value = look
+        setLook(look)
         return { look }
       }
       throw new Error('Unknown tool ' + name)

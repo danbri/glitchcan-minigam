@@ -149,6 +149,16 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     return n
   }
 
+  // A patch's drawn height at (x, z): the leaves sit on Drift's 26 m corners, where its surface is
+  // max(ground, water) exactly; coarser patches take the bilinear surface.
+  function patchHeight(n, x, z, t = null) {
+    if (n.L === maxLevel) {
+      t ??= sample(x, z)
+      return Math.max(t[0], t[1], 0)
+    }
+    return Math.max(surface(x, z), 0)
+  }
+
   function build(n) {
     const t0 = performance.now()
     const n1 = SEG + 1,
@@ -167,11 +177,9 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
       for (let i = 0; i <= SEG; i++) {
         const x = n.x0 + i * step,
           z = n.z0 + j * step
-        // The leaves sit on Drift's 26 m corners, where its surface is max(ground, water) exactly.
         const t = sample(x, z)
-        const h = n.L === maxLevel ? Math.max(t[0], t[1]) : surface(x, z)
         const k = j * n1 + i
-        Y[k] = Math.max(h, 0)
+        Y[k] = patchHeight(n, x, z, t)
         info[k] = t
         onSphere(x, z, Y[k], P)
         pos[3 * k] = P[0] - anchor[0]
@@ -182,12 +190,17 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     for (let j = 0; j <= SEG; j++)
       for (let i = 0; i <= SEG; i++) {
         const k = j * n1 + i
-        const xl = Y[j * n1 + Math.max(0, i - 1)],
-          xr = Y[j * n1 + Math.min(SEG, i + 1)]
-        const zu = Y[Math.max(0, j - 1) * n1 + i],
-          zd = Y[Math.min(SEG, j + 1) * n1 + i]
-        const dx = (xr - xl) / ((Math.min(SEG, i + 1) - Math.max(0, i - 1)) * step),
-          dz = (zd - zu) / ((Math.min(SEG, j + 1) - Math.max(0, j - 1)) * step)
+        // Centred differences everywhere: on an edge the height one step outside the patch, from the same
+        // surface, so two neighbouring patches share the edge's normal and slope colour (one-sided differences
+        // drew a shading seam on every patch edge, plainest at x = 0 where the root's halves meet).
+        const px = n.x0 + i * step,
+          pz = n.z0 + j * step
+        const xl = i > 0 ? Y[j * n1 + i - 1] : patchHeight(n, px - step, pz),
+          xr = i < SEG ? Y[j * n1 + i + 1] : patchHeight(n, px + step, pz)
+        const zu = j > 0 ? Y[(j - 1) * n1 + i] : patchHeight(n, px, pz - step),
+          zd = j < SEG ? Y[(j + 1) * n1 + i] : patchHeight(n, px, pz + step)
+        const dx = (xr - xl) / (2 * step),
+          dz = (zd - zu) / (2 * step)
         // the slope's normal in the tangent plane, turned to the sphere's up there
         const l = Math.hypot(dx, 1, dz)
         nrmV.set(-dx / l, 1 / l, -dz / l).applyQuaternion(tiltAt(n.x0 + i * step, n.z0 + j * step, tq))
