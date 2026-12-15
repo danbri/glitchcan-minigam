@@ -104,6 +104,9 @@ async function acquire() {
 // counters, field-shader.js); the plain variant is made at start, the other
 // when first used. A change of the material library (a model's own materials,
 // materials.js) makes new variants: the shader includes the compiled library.
+// The field pass blends premultiplied colour (field-shader.js surfaceFragment): an opaque finish writes alpha 1
+// and replaces; gel finishes and bodies under water (env 7) blend over what is drawn before them.
+const PREMULTIPLIED = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }
 async function fieldPipelines(device, format, fieldMode) {
   const portable = fieldMode === 'portable'
   const variants = new Map()
@@ -121,7 +124,7 @@ async function fieldPipelines(device, format, fieldMode) {
       label: 'Lucid raymarch · ' + fieldMode + (key ? ' · ' + key : ''),
       layout: 'auto',
       vertex: { module, entryPoint: portable ? 'quad' : 'proxy' },
-      fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format }] },
+      fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format, blend: PREMULTIPLIED }] },
       primitive: portable ? { topology: 'triangle-strip', cullMode: 'none' } : { cullMode: 'front' },
       depthStencil: { depthWriteEnabled: true, depthCompare: depthCompare('less'), format: depthFormat },
     }
@@ -157,7 +160,7 @@ async function fieldPipelines(device, format, fieldMode) {
       ...v.base,
       label: v.base.label + ' · instanced',
       vertex: { module: v.module, entryPoint: portable ? 'quadMany' : 'proxyMany' },
-      fragment: { module: v.module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format }] },
+      fragment: { module: v.module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format, blend: PREMULTIPLIED }] },
     }
     if (portable || !flipped) return (v.many ??= device.createRenderPipeline(many))
     return (v.manyReflected ??= device.createRenderPipeline({ ...many, primitive: { cullMode: 'front', frontFace: 'cw' } }))
@@ -165,7 +168,7 @@ async function fieldPipelines(device, format, fieldMode) {
   return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
 }
 
-const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5, cone: 6 }
+const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5, cone: 6, bell: 7 }
 
 // capacity > 0: an instanced batch for up to `capacity` instances of the program (field-fleet.js).
 export function regionBatch(gpu, program, flipped, capacity = 0) {
@@ -309,7 +312,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
         for (const s of g.shapes) {
           const i = slot * 24
           if (!primitives.needsPack(slot++, s, s.version)) continue
-          if (s.type === 'taper' || s.type === 'cone' || s.type === 'membrane') {
+          if (s.type === 'taper' || s.type === 'cone' || s.type === 'membrane' || s.type === 'bell') {
             packPrimitive(s, data, i)
           } else if (s.type === 'sweep') {
             s.a.toArray(data, i)
@@ -608,7 +611,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // when the graph has a finish. A headset's eyes take the compositor's xr settings (no style).
     const comp = surface ? null : camera.userData?.comp
     const hdr = gpu.scene.hdr
-    const settings = surface ? (hdr ? self.xrFinish ?? null : null) : comp?.finish ?? null
+    // Under the water (world.underwater, the eye; the optics from the compositor's layers: world.water, looks.js
+    // WATERS): the finish fogs the picture by the water between the eye and each pixel, on every tier.
+    const water = !surface && world.water && world.underwater?.(eye) ? world.water : null
+    const settings = surface ? (hdr ? self.xrFinish ?? null : null) : comp?.finish ?? (water ? BARE : null)
     const finishing = hdr || !!settings
     if (finishing) finisher ??= finishPass(device, { sceneFormat: gpu.format, displayFormat: format })
     else finisher?.release()
@@ -621,6 +627,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     if (finish && !bench.finish) finish = BARE
     else if (finish?.glow && !bench.glow) finish = { ...finish, glow: null }
     if (finish?.focus && !bench.focus) finish = { ...finish, focus: false }
+    if (finish && water) finish = { ...finish, water }
     // ?gputime=split ends the pass before and after the SDF field draws, so
     // the fields get their own timestamps. Depth is stored and loaded across
     // the cuts, so the image is the same; only the tile traffic differs.

@@ -46,8 +46,10 @@ const types = { js: 'application/javascript', mjs: 'application/javascript', jso
 try {
   const page = await browser.newPage()
   const errors = []
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  page.on('pageerror', (e) => errors.push(String(e)))
+  // printed as they come too: a shader that fails to compile can leave a frame pending for ever
+  const fail = (t) => (errors.push(t), console.error(t))
+  page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && fail(m.text()))
+  page.on('pageerror', (e) => fail(String(e)))
   await page.route('**/*', async (route) => {
     const path = new URL(route.request().url()).pathname
     if (path === '/')

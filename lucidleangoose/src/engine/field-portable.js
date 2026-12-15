@@ -104,6 +104,14 @@ export function packBounds(g, out, offset) {
 // rebuilding them for every ray step, normal sample and pigment lookup.
 export function packPrimitive(s, out, i) {
   const { a, b, c, size } = s
+  if (s.type === 'bell') {
+    // apex, axis rotation, (margin radius, apex height, bulge), half thickness at apex, middle and margin
+    s.center.toArray(out, i)
+    s.quat.toArray(out, i + 4)
+    size.toArray(out, i + 8)
+    s.profile.toArray(out, i + 16)
+    return
+  }
   x.subVectors(b, a)
   if (s.type === 'taper' || s.type === 'cone') {
     s.center.toArray(out, i)

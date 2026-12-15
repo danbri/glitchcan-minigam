@@ -1,5 +1,6 @@
 // The jellyfish (src/worlds/jellyfish.js): a field whose every primitive is placed by its soft body. The bell
-// is 24 membranes in one smooth region, the tentacles two regions of 16 tapers, the oral arms one region.
+// is one smooth shell of revolution (primitive bell), the 24 tentacles four regions of 18 sweeps, the oral arms
+// two regions of membrane ribbons; finishes jelly, gel and frill (materials.js) are translucent.
 // The scene carries the body as its physics section (physics.soft), so the S-expression alone describes it.
 //   node scripts/fields/jellyfish.mjs
 // Writes public/wildlife/jellyfish.json and jellyfish.sexpr. Docs: docs/gpu-soft-physics-20261215.md.
@@ -21,25 +22,29 @@ channels.softReach = 0
 // tentacles trail 3 m, so each primitive's bounds grow by 10 m there.
 const REACH = 10
 const reach = { expr: 'mul', args: [REACH, v('softReach')] }
-const bellPaint = mat('gem', v('bell'), v('glow'))
-const armPaint = mat('flesh', v('arms'))
-const tentPaint = mat('gem', v('tentacles'))
-const prim = (e) =>
-  e.kind === 'membrane'
-    ? { type: 'membrane', id: e.shape, params: { a: v(e.shape + '_a'), b: v(e.shape + '_b'), c: v(e.shape + '_c'), thickness: e.r[0], reach }, material: bellPaint }
-    : {
-        type: 'taper',
-        id: e.shape,
-        params: { start: v(e.shape + '_a'), end: v(e.shape + '_b'), r1: e.r[0], r2: e.r[1], reach },
-        material: e.shape.startsWith('a') ? armPaint : tentPaint,
-      }
+const bellPaint = mat('jelly', v('bell'), v('glow'))
+const armPaint = mat('frill', v('arms'), v('glow'))
+const tentPaint = mat('gel', v('tentacles'), v('glow'))
+// tentacle radius (m) at a fraction u of its length: 14 mm at the root to 4 mm at the tip
+const tr = (u) => +(0.014 - 0.01 * u).toFixed(4)
+const prim = (e) => {
+  const c = (k) => v(e.shape + '_' + k)
+  if (e.kind === 'bell')
+    return { type: 'bell', id: e.shape, params: { apex: c('a'), b: c('b'), c: c('c'), d: c('d'), radii: [0.07, 0.045, 0.012], bulge: 1.05, reach }, material: bellPaint }
+  if (e.kind === 'membrane')
+    return { type: 'membrane', id: e.shape, params: { a: c('a'), b: c('b'), c: c('c'), thickness: e.r[0], reach }, material: armPaint }
+  const k = +e.shape.split('.')[1]
+  return { type: 'sweep', id: e.shape, params: { start: c('a'), control: c('b'), end: c('c'), radii: [tr(Math.max(0, k - 0.5) / 2.5), tr(k / 2.5), tr(Math.min(2.5, k + 0.5) / 2.5)], reach }, material: tentPaint }
+}
 const skin = physics.skin
 const pick = (re) => skin.filter((e) => re.test(e.shape)).map(prim)
+// Author order is draw order and the gel blends over what is drawn before it: the arms and the tentacles
+// (under and inside the bell) first, the bell last.
 const defs = {
-  Bell: smooth(0.2, ...pick(/^bell/)),
-  TentaclesA: smooth(0.04, ...pick(/^t[0-3]\./)),
-  TentaclesB: smooth(0.04, ...pick(/^t[4-7]\./)),
-  Arms: smooth(0.1, ...pick(/^a\d/)),
+  ArmsA: smooth(0.03, ...pick(/^arm[01]\./)),
+  ArmsB: smooth(0.03, ...pick(/^arm[23]\./)),
+  ...Object.fromEntries([0, 1, 2, 3].map((q) => [`Tentacles${q}`, smooth(0.015, ...pick(new RegExp(`^t(${[0, 1, 2, 3, 4, 5].map((i) => q * 6 + i).join('|')})\\.`)))])),
+  Bell: pick(/^bell$/)[0],
 }
 const doc = JSON.parse(
   JSON.stringify({
@@ -48,20 +53,20 @@ const doc = JSON.parse(
     fieldVersion: 1,
     meridianWorld: 'jellyfish',
     description:
-      'A boneless hydrostat: a mesoglea bell that keeps its volume, a ring muscle that contracts in pulses, the cavity under the bell that ejects a jet, tentacles and oral arms in the water. Every primitive is placed by the soft body of the physics section (src/worlds/jellyfish.js). Metres, +Y up, water surface at y = 0.',
+      'A boneless hydrostat: a mesoglea bell that keeps its volume, a ring muscle that contracts in pulses, the cavity under the bell that ejects a jet, tentacles and oral arms in the water. Reference: the compass jellyfish (Chrysaora hysoscella), 8 times life size. Every primitive is placed by the soft body of the physics section (src/worlds/jellyfish.js). Metres, +Y up, water surface at y = 0.',
     camera: { distance: 9, theta: 0.6, phi: 1.25, target: [0, -1.2, 0] },
     params: {
-      bell: color([0.42, 0.36, 0.55], 'Bell'),
-      arms: color([0.55, 0.22, 0.2], 'Oral arms'),
-      tentacles: color([0.5, 0.42, 0.36], 'Tentacles'),
-      glow: scalar(0.08, 0, 1, 'Glow of the bell'),
+      bell: color([0.93, 0.86, 0.78], 'Bell'),
+      arms: color([0.9, 0.72, 0.66], 'Oral arms'),
+      tentacles: color([0.86, 0.66, 0.55], 'Tentacles'),
+      glow: scalar(1, 0, 2, 'Glow at night (bioluminescence)'),
     },
     channels,
     physics: {
       notes:
-        'soft: the whole body (lucid/core/physics/soft-model.js). bodies[0] is a generator for a medusa bell: radius, height and mesoglea thickness (m); resolution for the GPU tier, cpu for the CPU tier; ring muscle fmax (N per segment at 16 segments) pulsed at hz with duty; steer: how much the leash (m) biases the muscle segments; tentacles and oral arms (count, length m, mass kg, drag area m^2). tissues: density kg/m^3, compliance m/N, hz and zeta (damping rate 2 zeta 2 pi hz per second), cd (drag coefficient). medium: gravity, water density, the ceiling (surface). skin: which points place each primitive (membrane a, b, c; taper a, b) and its thickness or radii (m). channels: suffixes _a, _b, _c the corners or ends of a primitive (m); softReach grows the bounds on the GPU path.',
+        'soft: the whole body (lucid/core/physics/soft-model.js). bodies[0] is a generator for a medusa bell: radius, height and mesoglea thickness (m); resolution for the GPU tier, cpu for the CPU tier; ring muscle fmax (N per segment at 16 segments) pulsed at hz with duty; steer: how much the leash (m) biases the muscle segments; tentacles and oral arms (count, length m, mass kg, drag area m^2). tissues: density kg/m^3, compliance m/N, hz and zeta (damping rate 2 zeta 2 pi hz per second), cd (drag coefficient). medium: gravity, water density, the ceiling (surface). skin: which points place each primitive (bell: apex a and margin points b, c, d a quarter turn apart; sweep a, b, c; membrane a, b, c) and its thickness (m). channels: suffixes _a, _b, _c, _d the points of a primitive (m); softReach grows the bounds on the GPU path.',
       soft: physics,
-      channels: { suffixes: { _a: 'corner or end A (m)', _b: 'corner or end B (m)', _c: 'corner C (m)', softReach: 'bounds growth factor for GPU-moved parts' } },
+      channels: { suffixes: { _a: 'corner or end A (m)', _b: 'corner or end B (m)', _c: 'corner C (m)', _d: 'point D (m)', softReach: 'bounds growth factor for GPU-moved parts' } },
     },
     defs,
     root: union(...Object.keys(defs).map((id) => ref(id))),

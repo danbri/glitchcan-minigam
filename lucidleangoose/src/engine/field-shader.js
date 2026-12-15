@@ -164,8 +164,20 @@ fn curveDistance(f:Shape,p:vec3f)->vec2f {
  }
  return best;
 }
+// A bell (kind 7, field-program.js): a thin shell of revolution. Its profile, in the axial half-plane
+// (radial, along the axis from the apex), is the quadratic from the apex (0,0) through (bulge x margin radius, 0)
+// to the margin (margin radius, -apex height), thick by profile.xyz at apex, middle and margin. For a surface of
+// revolution the half-plane distance is the 3D distance, so this is the sweep's distance (curveDistance).
+fn bellShape(f:Shape)->Shape{
+ return Shape(vec4f(0,0,0,5),vec4f(f.dim.z*f.dim.x,0,0,0),vec4f(f.dim.x,-f.dim.y,0,0),f.paint,f.profile,f.tip);
+}
+fn bellLocal(f:Shape,p:vec3f)->vec3f{return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
 fn sampleShape(f:Shape,p:vec3f)->f32{
  if(f.origin.w==5.){return curveDistance(f,p).x;}
+ if(f.origin.w==7.){
+   let v=bellLocal(f,p);
+   return curveDistance(bellShape(f),vec3f(length(v.xz),v.y,0.)).x;
+ }
  let v=p-f.origin.xyz;
  if(f.origin.w==1.){
    // The tangent point on a round cone selects one of its interpolated
@@ -248,14 +260,26 @@ fn m_occlusion(p:vec3f,n:vec3f)->f32{
  }
  return cavity;
 }
+// The library's extern thickness(p, d): the path from p along d inside the region until it leaves (at most .6):
+// steps of the region's distance, at least 6 mm, at most 10. Gel finishes take their opacity from it.
+fn m_thickness(p:vec3f,d:vec3f)->f32{
+ var s=.004;
+ for(var k=0u;k<10u;k++){
+   let e=regionDistance(regionInfo,p+d*s);
+   if(e>=0.){break;}
+   s+=max(-e,.006);
+   if(s>.6){break;}
+ }
+ return min(s,.6);
+}
 fn furFrame(info:vec4f,p:vec3f)->vec3f{
  let f=fields[u32(info.x)];
  if(framed(f)){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
  return p;
 }
-// A first primitive with a frame: an ellipsoid, a round cone (taper) or a capped cone (rotations are isometries,
-// so the hair bound below does not change).
-fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==6.;}
+// A first primitive with a frame: an ellipsoid, a round cone (taper), a capped cone or a bell (rotations are
+// isometries, so the hair bound below does not change).
+fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==6. || f.origin.w==7.;}
 // The quaternion from the fur frame to the actor (identity unless the first primitive has a frame).
 fn furTurn(info:vec4f)->vec4f{
  let f=fields[u32(info.x)];
@@ -289,7 +313,7 @@ fn traceInterval(info:vec4f,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
 // and pigment in one traversal. A smooth join mixes both derivatives and
 // pigments with the same polynomial weight. Carry the winning material ID
 // and evaluate paint once, including each Bezier ramp.
-struct Stamp { grad:vec3f, distance:f32, paint:vec4f, finish:f32 }
+struct Stamp { grad:vec3f, distance:f32, paint:vec4f, finish:f32, along:f32 }
 fn panelOffset(p:vec3f,d:vec3f)->vec3f {
  let b=vec2f(d.x,0);
  let c=d.yz;
@@ -303,19 +327,31 @@ fn panelOffset(p:vec3f,d:vec3f)->vec3f {
 fn stamp(f:Shape,p:vec3f)->Stamp {
  let v=p-f.origin.xyz;
  let kind=i32(f.origin.w);
+ if(kind==7){
+   // the bell: the normal in the half-plane (from the profile's nearest point), turned round the axis
+   let l=bellLocal(f,p);
+   let r=length(l.xz);
+   let q=vec3f(r,l.y,0.);
+   let s=bellShape(f);
+   let hit=curveDistance(s,q);
+   let on=mix(mix(s.origin.xyz,s.rotation.xyz,hit.y),mix(s.rotation.xyz,s.dim.xyz,hit.y),hit.y);
+   let n2=unit(q-on);
+   let around=select(vec2f(1.,0.),l.xz/max(r,1e-9),r>1e-9);
+   return Stamp(spin(f.rotation,vec3f(n2.x*around.x,n2.y,n2.x*around.y)),hit.x,f.paint,f.dim.w,hit.y);
+ }
  if(kind==5){
    // At the minimizing station the envelope normal is radial.
    let hit=curveDistance(f,p);
    let ab=mix(f.origin.xyz,f.rotation.xyz,hit.y);
    let bc=mix(f.rotation.xyz,f.dim.xyz,hit.y);
    let color=mix(f.paint.rgb,f.tip.rgb,hit.y);
-   return Stamp(unit(p-mix(ab,bc,hit.y)),hit.x,vec4f(color,f.paint.w),f.dim.w);
+   return Stamp(unit(p-mix(ab,bc,hit.y)),hit.x,vec4f(color,f.paint.w),f.dim.w,hit.y);
  }
  if(kind==2){
    let axes=mat3x3f(f.profile.xyz,f.rotation.xyz,f.tip.xyz);
    let dims=f.dim.xyz;
    let r=panelOffset(v*axes,dims);
-   return Stamp(axes*unit(r),length(r)-f.rotation.w,f.paint,f.dim.w);
+   return Stamp(axes*unit(r),length(r)-f.rotation.w,f.paint,f.dim.w,0.);
  }
  if(kind==6){
    let axis=f.profile.xyz;
@@ -325,7 +361,7 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    let c=cone2(vec2f(x,y),f.dim.y,f.dim.x,f.dim.z);
    // on the axis any perpendicular will do: the radial gradient is zero there or the caps decide
    let out=select(spin(f.rotation,vec3f(1.,0.,0.)),radial/max(x,1e-12),x>1e-9);
-   return Stamp(unit(c.y*out+c.z*axis),c.x,f.paint,f.dim.w);
+   return Stamp(unit(c.y*out+c.z*axis),c.x,f.paint,f.dim.w,0.);
  }
  if(kind==1){
    let axis=f.profile.xyz;
@@ -333,7 +369,7 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    let u=clamp(h-length(v-h*axis)*f.tip.x,f.tip.y,f.tip.z);
    let radius=f.tip.w-u*f.profile.w;
    let toSkin=v-u*axis;
-   return Stamp(unit(toSkin),length(toSkin)-radius,f.paint,f.dim.w);
+   return Stamp(unit(toSkin),length(toSkin)-radius,f.paint,f.dim.w,0.);
  }
  let q=spin(vec4f(-f.rotation.xyz,f.rotation.w),v);
  let dim=f.dim.xyz;
@@ -359,7 +395,7 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    d=length(tube)-dim.y;
    grad=unit(tube);
  }
- return Stamp(spin(f.rotation,grad),d,f.paint,f.dim.w);
+ return Stamp(spin(f.rotation,grad),d,f.paint,f.dim.w,0.);
 }
 fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
  let first=u32(info.x);
@@ -377,6 +413,7 @@ fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
    if(isUnion){
      result.finish=select(result.finish,other.finish,b<a);
      result.paint=mix(result.paint,other.paint,w);
+     result.along=mix(result.along,other.along,w);
    }
    let h=max(0.,k-abs(delta));
    let blend=.25*h*h/max(1.e-12,k);
@@ -387,14 +424,51 @@ fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
 // A surface point to its colour: the finish and the lighting model come from the material library
 // (m_surfaceColor); this adapter only gathers what the field knows (Ctx) and the view's light (Light).
 // Env 5 (hard surfaces, field-fleet.js) shades in the world frame: normals and the view turn by pose.turn.
-fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec3f{
+fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec4f{
  let env=camera.control.x;
  let hard=env==5.;
  let ng=select(normal,spin(pose.turn,normal),hard);
  let v=select(view,spin(pose.turn,view),hard);
  let c=Ctx(p,loc,furFrame(regionInfo,p),furTurn(regionInfo),v,ng,unit(camera.beacon.xyz),
-   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env);
+   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env,f.along);
  return m_surfaceColor(c,f.paint,f.finish,Light(camera.flame,camera.beacon,camera.accent,camera.control,pose.light.x));
+}
+// The fragment of a surface: the material's premultiplied colour (field pipelines blend one, one minus source
+// alpha: an opaque finish replaces). Env 7, a body in water (field-water.js: camera.flame is the water's
+// extinction per metre and its surface's height in the actor's frame): seen from above the water, the light
+// from a point under the surface crosses lw metres of water, so colour and opacity fall by exp(-sigma lw) and
+// the water drawn before the fields shows in their place. Such a fragment's depth is moved to just in front of
+// the water's surface (the water wrote its depth), ordered by lw, so parts under water still hide each other.
+// The water is drawn before the fields and after the depth copy their march stops at (gpu-world.js drawFields).
+fn surfaceFragment(color:vec4f,p:vec3f,ro:vec3f,rd:vec3f,t:f32,vp:mat4x4f)->Fragment{
+ let clip=vp*vec4f(p,1);
+ var depth=clip.z/clip.w;
+ var rgb=sceneOut(color.rgb);
+ var a=color.a;
+ let surf=camera.flame.w;
+ if(camera.control.x==7. && ro.y>surf && p.y<surf && rd.y<0.){
+   let ts=(surf-ro.y)/rd.y;
+   let lw=max(0.,t-ts);
+   // and only the share the surface lets through (Schlick, water 0.02 at normal incidence): at a grazing look the
+   // reflection the water drew keeps most of the pixel
+   let through=1.-(.02+.98*pow(1.-min(1.,-rd.y/length(rd)),5.));
+   let tw=exp(-camera.flame.xyz*lw)*through;
+   rgb*=tw;
+   a*=dot(tw,vec3f(1./3.));
+   let tq=max(.001,ts-(.02+.002*ts)-(.01+.001*ts)/(1.+lw));
+   let cq=vp*vec4f(ro+rd*tq,1);
+   depth=cq.z/cq.w;
+ }
+ // seen from under the water, a part above the surface: just in front of the surface's underside (the finish's
+ // underwater fog takes the water between; the surface's own refraction is left out)
+ if(camera.control.x==7. && ro.y<surf && p.y>surf && rd.y>0.){
+   let ts=(surf-ro.y)/rd.y;
+   let tq=max(.001,ts-(.02+.002*ts)-(.01+.001*ts)/(1.+t-ts));
+   let cq=vp*vec4f(ro+rd*tq,1);
+   depth=cq.z/cq.w;
+ }
+ if(a<.004){discard;}
+ return Fragment(vec4f(rgb,a),depth);
 }
 struct Fragment {
  @location(0) color:vec4f,
@@ -483,6 +557,13 @@ fn prepare(@builtin(global_invocation_id) thread:vec3u){
      if(kind==4){halfSize=vec3f(d.x+d.y,d.y,d.x+d.y);}
      high=halfSize+vec3f(.001);
      low=-high;
+     if(kind==7){
+       // a bell: from the apex down to the margin, as wide as its bulge
+       let rr=max(f.profile.x,max(f.profile.y,f.profile.z));
+       let wide=d.x*max(1.,d.z)+rr+.001;
+       high=vec3f(wide,rr+.001,wide);
+       low=vec3f(-wide,-d.y-rr-.001,-wide);
+     }
    }
  }else if(kind==1 || kind==2 || kind==6){
    var basis=mat3x3f();
@@ -559,8 +640,8 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  let eye=-rd;
  let nor=select(-n,n,dot(n,eye)>0.);
  if(ghostCut(range.lower.w,nor,eye,input.clip.xy)){discard;return Fragment();}
- let color=ghostTint(range.lower.w,shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye),nor,eye);
- return Fragment(vec4f(sceneOut(color),1),clip.z/clip.w);
+ let shaded=shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye);
+ return surfaceFragment(vec4f(ghostTint(range.lower.w,shaded.rgb,nor,eye),shaded.a),p,ro,rd,t,vp);
 }
 `
 
@@ -650,7 +731,8 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
      local=vec3f(dot(delta,f.profile.xyz),dot(delta,f.rotation.xyz),dot(delta,f.tip.xyz));
    }
  }
- return Fragment(vec4f(sceneOut(ghostTint(block.lower.w,shade(skin,p,local,facing,-ray),facing,-ray)),1),clip.z/clip.w);
+ let shaded=shade(skin,p,local,facing,-ray);
+ return surfaceFragment(vec4f(ghostTint(block.lower.w,shaded.rgb,facing,-ray),shaded.a),p,origin,ray,t,vp);
 }
 `
 

@@ -9,13 +9,18 @@
 //            geometric normal), sun (unit; env 4: actor frame, env 5: world frame), fur (detail 0..1, env 4),
 //            footprint (metres a pixel covers at p), species (env 2/3 animal), wear (a unit's extra rust),
 //            env (the lighting: 0..3 the dragon worlds, 4 a character under the world's light, 5 hard
-//            surfaces under the world's sun and sky). In env 5, view, ng and sun are in the world frame.
+//            surfaces under the world's sun and sky, 6 a cave, 7 a body in water: field-water.js), along (a
+//            primitive's own parameter at the point: the profile parameter 0..1 of a sweep or a bell, else 0;
+//            0 on the WebGL2 bake). In env 5, view, ng and sun are in the world frame.
 //   Light    the raw light vectors of the view state (field-gpu.js slots 20-35) and the lamps' level.
 //   Surface  what a finish changes. Defaults (m_surfaceColor): albedo = paint, n = ng, spec .055, rough 30,
 //            no scatter, cavity 1, no sheen, diffuse -1 (none), glow 1, rim tint 1, emitColor -1 (the albedo),
-//            emit = the paint's emission, blend 0.
+//            emit = the paint's emission, blend 0, opacity 1 (below 1: the field pass blends the surface over what
+//            is behind it, premultiplied; m_surfaceColor returns the premultiplied colour and the opacity).
 //   occlusion(p, n)  an extern the host provides: 1 minus the field's occlusion along n (WGSL: two probes of
 //            the region's distance; GLSL: baked per vertex along the geometric normal).
+//   thickness(p, d)  an extern: the path (m) from p along d inside the region to where it leaves (WGSL: a short
+//            march of the region's distance, at most 0.6 m; GLSL: a fixed 0.08 m, the bake has no inside).
 // A material: (name :id N :model character|hard :desc "..." :surface (do ...) :shade (do ...)).
 // :surface runs with c (Ctx) and s (Surface, a var) in scope and changes s. :shade (hard model only) runs with
 // t (HardTerms) and s in scope and sets rgb (a var, starts at t.diffuse); without it the default mix is used.
@@ -26,8 +31,8 @@ import { sexprToMaterialLibrary } from './lucid-sexpr.js'
 export const LIBRARY_SOURCE = /* lisp */ `
 (library
  (structs
-  (Ctx :fields [p vec3 loc vec3 q vec3 turn vec4 view vec3 ng vec3 sun vec3 fur f32 footprint f32 species f32 wear f32 env f32])
-  (Surface :fields [albedo vec3 n vec3 spec f32 rough f32 scatter vec3 cavity f32 sheen vec3 diffuse f32 glow f32 rim vec3 emitColor vec3 emit f32 blend f32])
+  (Ctx :fields [p vec3 loc vec3 q vec3 turn vec4 view vec3 ng vec3 sun vec3 fur f32 footprint f32 species f32 wear f32 env f32 along f32])
+  (Surface :fields [albedo vec3 n vec3 spec f32 rough f32 scatter vec3 cavity f32 sheen vec3 diffuse f32 glow f32 rim vec3 emitColor vec3 emit f32 blend f32 opacity f32])
   (Light :fields [flame vec4 beacon vec4 accent vec4 control vec4 lamp f32])
   (HardTerms :fields [albedo vec3 diffuse vec3 fresnel f32 sky vec3 horizon vec3 glint vec3 key vec3 nh f32 ndl f32 fill vec3]))
  (consts
@@ -38,7 +43,12 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (TURING_DIRS [[0.894 0.447 0] [-0.276 0.447 0.851] [-0.276 0.447 -0.851] [0.724 -0.447 0.526] [0.724 -0.447 -0.526] [0 1 0]])
   (TURING_PHASE [0.3 1.9 4.1 2.6 5.2 0.8])
   (LOCK_DEPTH 0.04)
-  (LOCK_SCALE [7 1.4 7]))
+  (LOCK_SCALE [7 1.4 7])
+  ; A medusa's bell (finish jelly), in the bell's frame (metres; y the axis, the apex at 0): the gonads' ring
+  ; centre and ring radius, the ring canal's radius; for the jellyfish of worlds/jellyfish.js (1.2 m bell).
+  (GONAD_R 0.42)
+  (GONAD_W 0.2)
+  (RING_R 1.02))
  (functions
   (unit :args [p vec3] :type vec3 :body (return (mul p (inverseSqrt (max 1e-18 (dot p p))))))
   (spin :args [q vec4 v vec3] :type vec3
@@ -78,6 +88,13 @@ export const LIBRARY_SOURCE = /* lisp */ `
              (let t (sum i 6 (cos (add (mul TURING_K (dot (at TURING_DIRS i) w)) (at TURING_PHASE i)))))
              (let g (neg (sum i 6 (mul (sin (add (mul TURING_K (dot (at TURING_DIRS i) w)) (at TURING_PHASE i))) TURING_K (at TURING_DIRS i)))))
              (return (mul (vec4 (div g 6) (div t 6)) (vec4 1.6 1.6 1.6 1.6)))))
+  (caustic :desc "Caustics: a moving web of bright lines on surfaces under water, 0..1 (two drifting value noises)." :args [p vec2 t f32] :type f32
+   :body (do (let a (add (mul p 1.9) (vec2 (mul t 0.31) (mul t -0.23))))
+             (let b (add (mul p 2.7) (vec2 (mul t -0.27) (mul t 0.19)) (vec2 5.3 1.7)))
+             (let n (add (pigment a) (pigment b)))
+             (return (pow (sub 1 (abs (sub n 1))) 6))))
+  (gelOpacity :desc "Opacity of clear gel: Beer-Lambert over the path through it (k per metre), a floor and a Fresnel rim." :args [thick f32 k f32 floor f32 rim f32] :type f32
+   :body (return (clamp (add floor (mul (sub 1 floor) (sub 1 (exp (mul (neg k) thick)))) (mul 0.45 rim)) 0 1)))
   (locks :desc "Hair locks: value noise stretched along the bone (local y)." :args [q vec3] :type f32
    :body (return (noise3 (mul q LOCK_SCALE))))
   (tone :desc "The field pass's roll-off to display levels (linear knee at .6, then 1/2.2)." :args [rgb vec3] :type vec3
@@ -96,7 +113,8 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (shadeDefault :desc "The hard-surface mix of a finish with no :shade." :args [t HardTerms s Surface] :type vec3
    :body (return (add t.diffuse (add (mul t.sky t.fresnel 0.1) (mul t.key (pow t.nh 30) 0.05))))))
  (externs
-  (occlusion :args [p vec3 n vec3] :type f32))
+  (occlusion :args [p vec3 n vec3] :type f32)
+  (thickness :args [p vec3 d vec3] :type f32))
  (materials
   (plain :id 0 :model character :desc "Paint as it is.")
   (scale :id 1 :model character :desc "Soft imbricated skin: staggered ridges, not cells."
@@ -207,6 +225,77 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.rough 12)
      (set s.rim (mul albedo 5))
      (set s.emitColor (mul (vec3 1 0.62 0.3) 0.5))))
+  (jelly :id 10 :model character
+   :desc "A medusa's bell (Chrysaora, the compass jellyfish): clear gel whose opacity follows the path through it, a soft Fresnel rim, light scattered inside; seen through the gel, in the bell's own frame (c.q): four gonads between the radial canals (drawn a few centimetres deeper: parallax), sixteen radial canals, the ring canal, sixteen brown V marks and the brown centre; thirty-two lappets cut at the margin (c.along: the bell's profile parameter); the margin glows (emit, bioluminescence) at night in water (env 7)."
+   :surface (do
+     (let face (clamp (dot c.ng c.view) 0 1))
+     (let rim (pow (sub 1 face) 3))
+     (let thick (thickness c.p (neg c.view)))
+     (let vq (spin (vec4 (neg c.turn.xyz) c.turn.w) c.view))
+     (let deep (sub c.q (mul vq 0.07)))
+     (let r (length (vec2 deep.x deep.z)))
+     (let phi (atan2 deep.z deep.x))
+     (let ang (mul (sub (fract (div (add phi 0.7854) 1.5708)) 0.5) 1.5708))
+     (let w (vec2 (sub (mul r (cos ang)) GONAD_R) (mul r (sin ang))))
+     (let fold (add 0.6 (mul 0.4 (sin (mul (atan2 w.y w.x) 11)))))
+     (let gonad (mul (smoothstep 0.075 0.03 (abs (sub (length w) GONAD_W))) (smoothstep 0.2 0.05 w.x) fold))
+     (let rs (length (vec2 c.q.x c.q.z)))
+     (let ps (atan2 c.q.z c.q.x))
+     (let canals (mul (smoothstep 0.93 1 (cos (mul ps 16))) (smoothstep 0.3 0.5 rs)))
+     (let ring (smoothstep 0.04 0.01 (abs (sub rs RING_R))))
+     (let s16 (mul (sub (fract (div ps 0.3927)) 0.5) 0.3927))
+     (let vx (mul rs (cos s16)))
+     (let vy (abs (mul rs (sin s16))))
+     (let vee (mul (smoothstep 0.045 0.015 (abs (sub vy (mul (sub vx 0.22) 0.3)))) (smoothstep 0.2 0.28 vx) (smoothstep 0.98 0.8 vx)))
+     (let brown (max (mul vee 0.85) (smoothstep 0.2 0.1 rs)))
+     (let lobe (sub 0.9 (mul 0.08 (sqrt (abs (sin (mul ps 16)))))))
+     (let cut (smoothstep lobe (add lobe 0.025) c.along))
+     (var albedo (mix s.albedo (vec3 0.86 0.5 0.62) (mul gonad 0.8)))
+     (set albedo (mix albedo (vec3 0.42 0.22 0.1) brown))
+     (set albedo (add albedo (mul (vec3 0.08 0.08 0.07) (max canals ring))))
+     (set s.albedo albedo)
+     (var opacity (gelOpacity thick 5 0.1 rim))
+     (set opacity (max opacity (max (mul 0.72 gonad) (mul 0.78 brown))))
+     (set opacity (max opacity (mul 0.3 (max canals ring))))
+     (set s.opacity (mul opacity (sub 1 cut)))
+     (set s.scatter (mul (vec3 0.42 0.58 0.72) (add 0.3 (mul 0.7 (sub 1 (exp (mul -5 thick)))))))
+     (set s.spec 0.6)
+     (set s.rough 70)
+     (set s.rim (vec3 0.75 0.92 1))
+     (set s.emitColor (vec3 0.2 0.85 1))
+     (set s.emit (add (mul 2.2 (smoothstep 0.78 0.92 c.along)) (mul 0.06 gonad)))))
+  (frill :id 11 :model character
+   :desc "An oral arm's frilled curtain: thin translucent gel, folds in the normal, a paler edge, light through it."
+   :surface (do
+     (let face (clamp (dot c.ng c.view) 0 1))
+     (let rim (pow (sub 1 face) 3))
+     (let thick (thickness c.p (neg c.view)))
+     (let fold (sub (pigment (vec2 (mul (add c.p.x c.p.z) 7) (mul c.p.y 2.5))) 0.5))
+     (let crimp (sin (add (mul c.p.y 23) (mul fold 4))))
+     (set s.n (unit (add s.n (mul (vec3 fold (mul crimp 0.35) (neg fold)) 0.5))))
+     (set s.albedo (mul s.albedo (add 0.85 (mul 0.3 (add 0.5 (mul 0.5 crimp))))))
+     (set s.opacity (gelOpacity thick 14 0.3 rim))
+     (set s.scatter (mul s.albedo (vec3 0.55 0.5 0.48) (add 0.4 (mul 0.6 face))))
+     (set s.spec 0.4)
+     (set s.rough 55)
+     (set s.rim (vec3 0.9 0.85 0.85))
+     (set s.emitColor (vec3 0.2 0.8 1))
+     (set s.emit 0.15)))
+  (gel :id 12 :model character
+   :desc "Fine clear gel (tentacles): mostly see-through, a rim, light scattered inside, a faint glow at night."
+   :surface (do
+     (let face (clamp (dot c.ng c.view) 0 1))
+     (let rim (pow (sub 1 face) 2))
+     (let thick (thickness c.p (neg c.view)))
+     (let bead (add 0.5 (mul 0.5 (sin (mul (add c.p.x c.p.y c.p.z) 41)))))
+     (set s.albedo (mul s.albedo (add 0.85 (mul 0.25 bead))))
+     (set s.opacity (gelOpacity thick 30 0.35 rim))
+     (set s.scatter (mul s.albedo 0.6))
+     (set s.spec 0.35)
+     (set s.rough 45)
+     (set s.rim (vec3 0.9 0.8 0.75))
+     (set s.emitColor (vec3 0.2 0.8 1))
+     (set s.emit 0.25)))
   (paint :id 16 :model hard :desc "A clear coat over paint: Schlick's Fresnel reflects the sky, a sharp sun glint."
    :shade (set rgb (add (mul t.diffuse (sub 1 (mul t.fresnel 0.5))) (mul t.fresnel t.sky 0.9) t.glint (mul t.key (pow t.nh 40) 0.08))))
   (glass :id 17 :model hard :desc "Tinted glass that mostly reflects."
@@ -285,7 +374,28 @@ export const LIBRARY_SOURCE = /* lisp */ `
        ; (L.accent.w, the field's own y), a faint warm bounce; the flame and the beacon below light it
        (let open (smoothstep (sub L.accent.w 25) L.accent.w p.y))
        (set rgb (mix (mul albedo (vec3 0.05 0.032 0.024) (add 0.6 (mul 0.4 (max n.y 0)))) rgb open)))
-     (when (ne env 4)
+     (when (eq env 7)
+       ; a body in water (field-water.js; c.sun, the world's sun in the actor's frame): L.flame.xyz the water's
+       ; extinction per metre, L.flame.w the surface's height; L.accent the sun's light (rgb) and the sky's (w);
+       ; L.beacon.w the time (s) for caustics; c.species the night level (the glow). The sun and sky fall off
+       ; with the water above the point (Beer-Lambert); gel takes a wrapped diffuse, light through it from
+       ; behind, its scatter and a rim of the sky; the colour comes back premultiplied by s.opacity.
+       (let under (max 0 (sub L.flame.w p.y)))
+       (let dim (exp (mul (neg L.flame.xyz) under)))
+       (let sunDir c.sun)
+       (let keyLight (mul L.accent.xyz dim))
+       (let skyLight (mul (mix (vec3 0.16 0.26 0.27) (vec3 0.36 0.52 0.56) (add 0.5 (mul 0.5 n.y))) L.accent.w dim))
+       (let ndl (dot n sunDir))
+       (let wrap (max 0 (div (add ndl 0.6) 1.6)))
+       (let through (pow (max 0 (dot (neg view) sunDir)) 3))
+       (let caust (mul (caustic (vec2 p.x p.z) L.beacon.w) (smoothstep 0 0.3 under) (max 0 ndl)))
+       (let lit (add skyLight (mul keyLight (add wrap (mul 1.6 caust)))))
+       (let inner (mul s.scatter (add skyLight (mul keyLight (add (mul 0.6 wrap) (mul 1.4 through))))))
+       (let gloss (mul s.spec (pow (max 0 (dot (unit (add view sunDir)) n)) s.rough) keyLight))
+       (let sheen (mul rim (add skyLight (mul keyLight 0.3)) s.rim))
+       (let glow (mul s.emitColor s.emit c.species))
+       (set rgb (add (mul (add (mul albedo lit) inner) s.opacity) gloss sheen glow)))
+     (when (and (ne env 4) (ne env 7))
        (set rgb (add rgb (mul albedo s.emit)))
        (let toFire (sub L.flame.xyz p))
        (let heat (div L.flame.w (add 0.2 (dot toFire toFire))))
@@ -313,13 +423,14 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (let nh (max (dot n hv) 0))
      (let glint (mul key (pow nh 420) 6 (step 0 ndl)))
      (return (shade id (HardTerms albedo diffuse fresnel sky horizon glint key nh ndl fill) s))))
-  (surfaceColor :desc "The whole surface: the finish (by id) on the paint, the lighting model of the env, the roll-off."
-   :args [c Ctx paint vec4 id f32 L Light] :type vec3
+  (surfaceColor :desc "The whole surface: the finish (by id) on the paint, the lighting model of the env, the roll-off; rgb premultiplied by the opacity (w)."
+   :args [c Ctx paint vec4 id f32 L Light] :type vec4
    :body (do
-     (let s (surface id c (Surface (max paint.xyz (vec3 0)) c.ng 0.055 30 (vec3 0) 1 (vec3 0) -1 1 (vec3 1) (vec3 -1) paint.w 0)))
+     (let s (surface id c (Surface (max paint.xyz (vec3 0)) c.ng 0.055 30 (vec3 0) 1 (vec3 0) -1 1 (vec3 1) (vec3 -1) paint.w 0 1)))
      ; a hard surface's lamps (L.lamp: the emitter's radiance, emissive.js) are light, not paint: after the roll-off
-     (when (eq c.env 5) (return (emitOver (tone (shadeHard c s L id)) (mul s.albedo s.emit L.lamp))))
-     (return (tone (shadeCharacter c s L)))))))
+     (when (eq c.env 5) (return (vec4 (emitOver (tone (shadeHard c s L id)) (mul s.albedo s.emit L.lamp)) 1)))
+     (when (eq c.env 7) (return (vec4 (tone (shadeCharacter c s L)) s.opacity)))
+     (return (vec4 (mul (tone (shadeCharacter c s L)) s.opacity) s.opacity))))))
 `
 
 // The contract of the per-material functions (material-ir.js compiles :surface and :shade into these).

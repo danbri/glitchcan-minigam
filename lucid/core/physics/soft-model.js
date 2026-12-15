@@ -20,7 +20,8 @@
 //     { type:'volume', triangles:[[a, b, c], ...], tissue | compliance }   a closed surface keeps its volume
 //   ]
 //   bodies:   generators expanded into points and constraints (see `bell` below: a boneless hydrostat)
-//   skin:     [{ shape, kind:'point', point } | { shape, kind:'taper', a, b, r:[r1, r2] } |
+//   skin:     [{ shape, kind:'point', point } | { shape, kind:'taper', a, b, r:[r1, r2] } | { shape, kind:'bell', a, b, c, d } |
+//              { shape, kind:'sweep', a, b, c, ends? } |
 //              { shape, kind:'membrane', a, b, c, r:[thickness] }]   field primitives by node id
 //
 // Parallel scheme: greedy graph colouring. Two constraints that move the same dynamic point get different
@@ -39,7 +40,7 @@ export const CON_U = 8,
   CON_F = 16,
   CON_BYTES = 96
 /** Skin kinds. */
-export const SKIN = Object.freeze({ point: 0, taper: 1, membrane: 2 })
+export const SKIN = Object.freeze({ point: 0, taper: 1, membrane: 2, bell: 3, sweep: 4 })
 export const NONE = 0xffffffff
 
 /** Default tissues. hz and zeta: a point's natural frequency on its spring and damping ratio. */
@@ -172,65 +173,102 @@ export function bellBody(spec, tier = 'gpu') {
         azimuth: ((s + 0.5) / S) * 2 * PI,
         steer: spec.muscle?.steer ?? 0.5,
       })
-  // trailing parts: oral arms from the inner apex, tentacles from the outer margin; a soft ball socket at
-  // each tentacle root keeps it within a cone about the bell's meridian
-  const trail = (label, rootFn, n, length, count, area, mass, spread = 0) => {
-    for (let j = 0; j < count; j++) {
-      const root = rootFn(j)
-      const phi = ((j + 0.5) / count) * 2 * PI
-      let prev = root.id
+  // Trailing parts. Tentacles hang from the margin in groups (Chrysaora: 8 groups of 3), each a chain of L
+  // links with a soft ball socket at its root (a cone about the bell's meridian) and bend links over two and
+  // three links at the chords of an arc, so a slack tentacle curls and a pulled one straightens. Oral arms
+  // are ribbons: two chains from the inner apex, joined across; the outer edge is longer than the inner (frill),
+  // so it buckles into curtains as a real arm's frilled edge does.
+  const pos = new Map(points.map((p) => [p.id, p.at]))
+  const tent = spec.tentacles ?? {}
+  const groups = tent.groups ?? 8,
+    per = tent.perGroup ?? 1
+  const nt = groups * per
+  const tl = tent.length ?? 2 * R
+  const curl = tent.curl ?? 0.3 // mean rest bend per link (rad) of the bend links
+  for (let g = 0; g < groups; g++) {
+    const s = Math.round((g * S) / groups)
+    const rid = P('o', K, s)
+    const root = pos.get(rid)
+    const phi = (s / S) * 2 * PI
+    for (let k = 0; k < per; k++) {
+      const j = g * per + k
+      const side = per > 1 ? k / (per - 1) - 0.5 : 0
+      const len = tl * (tent.spread ? 1 + tent.spread * side : 1)
+      const link = len / L
+      const turn = phi + side * 0.5 // the group fans out along the margin
+      let prev = rid
       for (let i = 1; i <= L; i++) {
         const u = i / L
-        const pid = `${id}.${label}${j}.${u.toFixed(4)}`
+        const pid = `${id}.t${j}.${u.toFixed(4)}`
+        // a loose helix sets which way each tentacle curls
+        const hx = 0.06 * R * sin(u * 5 + j * 2.1),
+          hz = 0.06 * R * cos(u * 5 + j * 2.1)
         points.push({
           id: pid,
-          at: [root.at[0] * (1 + 0.05 * u) + spread * cos(phi) * u, root.at[1] - length * u, root.at[2] * (1 + 0.05 * u) + spread * sin(phi) * u],
+          at: [root[0] + cos(turn) * 0.04 * R * u * 4 + hx, root[1] - len * u, root[2] + sin(turn) * 0.04 * R * u * 4 + hz],
           tissue: 'tentacle',
-          mass: mass / L,
-          area: area / L,
+          mass: (tent.mass ?? 0.5) / L,
+          area: (tent.area ?? 0.02) / L,
           radius: 0.01,
           body: id,
         })
-        constraints.push({ type: 'distance', a: prev, b: pid, tissue: 'tentacle' })
+        constraints.push({ type: 'distance', a: prev, b: pid, tissue: 'tentacle', rest: link })
+        // chords over two and three links at the lengths of a circular arc (link * sin(k curl/2) / sin(curl/2)):
+        // two alone allow a zigzag, so the tentacle would only wave; with three it must curl
+        for (const k of [2, 3])
+          if (i >= k) {
+            const back = i === k ? rid : `${id}.t${j}.${((i - k) / L).toFixed(4)}`
+            // the curl grows toward the tip (0.3 to 1.7 times curl), as a trailing tentacle's free end coils
+            const c = curl * (0.3 + 1.4 * u)
+            const rest = c > 1e-6 ? (link * sin((k * c) / 2)) / sin(c / 2) : k * link
+            constraints.push({ type: 'distance', a: back, b: pid, compliance: tent.bendCompliance ?? 4e-5, rest })
+          }
         prev = pid
       }
-      if (root.socket)
-        constraints.push({
-          type: 'socket',
-          joint: 'ball',
-          bones: [root.socket[0], root.id, `${id}.${label}${j}.${(1 / L).toFixed(4)}`],
-          side: [root.socket[1]],
-          cone: spec.tentacleCone ?? 0.9,
-          compliance: 1e-6,
-        })
+      constraints.push({
+        type: 'socket',
+        joint: 'ball',
+        bones: [P('o', K - 1, s), rid, `${id}.t${j}.${(1 / L).toFixed(4)}`],
+        side: [P('o', K, s + 1)],
+        cone: spec.tentacleCone ?? 0.9,
+        compliance: 1e-6,
+      })
     }
   }
-  const pos = new Map(points.map((p) => [p.id, p.at]))
-  const nt = spec.tentacles?.count ?? 8
-  trail(
-    't',
-    (j) => {
-      const s = Math.round((j * S) / nt)
-      const rid = P('o', K, s)
-      return { id: rid, at: pos.get(rid), socket: [P('o', K - 1, s), P('o', K, s + 1)] }
-    },
-    L,
-    spec.tentacles?.length ?? 2 * R,
-    nt,
-    spec.tentacles?.area ?? 0.02,
-    spec.tentacles?.mass ?? 0.5,
-  )
-  const na = spec.arms?.count ?? 4
-  trail(
-    'a',
-    () => ({ id: P('i', 0), at: pos.get(P('i', 0)) }),
-    L,
-    spec.arms?.length ?? 1.2 * R,
-    na,
-    spec.arms?.area ?? 0.05,
-    spec.arms?.mass ?? 1,
-    spec.arms?.spread ?? 0.3 * R,
-  )
+  const arms = spec.arms ?? {}
+  const na = arms.count ?? 4
+  const al = arms.length ?? 1.2 * R
+  const [w0, w1] = arms.width ?? [0.08 * R, 0.25 * R]
+  const frill = arms.frill ?? 1.3
+  const apex = P('i', 0),
+    a0 = pos.get(apex)
+  for (let j = 0; j < na; j++) {
+    const phi = ((j + 0.5) / na) * 2 * PI
+    const dir = [cos(phi), 0, sin(phi)],
+      tan = [-sin(phi), 0, cos(phi)]
+    const spread = arms.spread ?? 0.3 * R
+    const edge = (label, i) => (i === 0 ? apex : `${id}.${label}${j}.${(i / L).toFixed(4)}`)
+    const at = (i, outer) => {
+      const u = i / L,
+        w = outer ? w0 + (w1 - w0) * u : 0
+      return [a0[0] + spread * u * dir[0] + w * tan[0], a0[1] - al * u, a0[2] + spread * u * dir[2] + w * tan[2]]
+    }
+    for (let i = 1; i <= L; i++)
+      for (const [label, outer] of [
+        ['a', false],
+        ['f', true],
+      ])
+        points.push({ id: edge(label, i), at: at(i, outer), tissue: 'tentacle', mass: (arms.mass ?? 1) / (2 * L), area: (arms.area ?? 0.05) / (2 * L), radius: 0.02, body: id })
+    const len = (p, q) => hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
+    for (let i = 1; i <= L; i++) {
+      const A = at(i, false),
+        B = at(i, true)
+      constraints.push({ type: 'distance', a: edge('a', i - 1), b: edge('a', i), tissue: 'tentacle', rest: len(i === 1 ? a0 : at(i - 1, false), A) })
+      constraints.push({ type: 'distance', a: edge('f', i - 1), b: edge('f', i), tissue: 'tentacle', rest: frill * len(i === 1 ? a0 : at(i - 1, true), B) })
+      constraints.push({ type: 'distance', a: edge('a', i), b: edge('f', i), tissue: 'tentacle', rest: len(A, B) })
+      if (i > 1) constraints.push({ type: 'distance', a: edge('a', i - 1), b: edge('f', i), compliance: 1e-5 })
+    }
+  }
   return {
     points,
     constraints,
@@ -499,12 +537,19 @@ export function compileSoft(desc, { tier = 'gpu' } = {}) {
     }
   })
   // Skin: resolved against a field program later (soft-runner.js); here only the point indices.
+  // bell: a, the apex; b, c, d three margin points a quarter turn apart (the field's bell kind fits a surface of
+  // revolution to them); sweep: a, b, c the start, control and end of a quadratic tube, each end pulled toward the
+  // control by ends[0] and ends[1] (0.5: a quadratic B-spline piece; the pieces of one chain join smoothly).
   const skin = (desc.skin ?? []).map((s) =>
     s.kind === 'taper'
       ? { shape: s.shape, kind: SKIN.taper, a: at(s.a), b: at(s.b), r: s.r ?? [0.1, 0.1] }
       : s.kind === 'membrane'
         ? { shape: s.shape, kind: SKIN.membrane, a: at(s.a), b: at(s.b), c: at(s.c), r: s.r ?? [0.05] }
-        : { shape: s.shape, kind: SKIN.point, a: at(s.point) },
+        : s.kind === 'bell'
+          ? { shape: s.shape, kind: SKIN.bell, a: at(s.a), b: at(s.b), c: at(s.c), d: at(s.d) }
+          : s.kind === 'sweep'
+            ? { shape: s.shape, kind: SKIN.sweep, a: at(s.a), b: at(s.b), c: at(s.c), r: s.ends ?? [0, 0] }
+            : { shape: s.shape, kind: SKIN.point, a: at(s.point) },
   )
   const rest = new Float32Array(muscles.length)
   muscles.forEach((m, i) => (rest[i] = m.rest))

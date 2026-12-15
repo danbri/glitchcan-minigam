@@ -87,8 +87,22 @@ export function cone(x, y, h, ra, rb) {
   const inside = Math.abs(y) < h && (rb - ra) * (y + h) - 2 * h * (x - ra) > 0
   return inside ? -d : d
 }
+// A bell (field-program.js): the quadratic profile in the axial half-plane (radial, along the axis from the
+// apex), as the shader's bellDistance. Exact for a surface of revolution up to the sweep's Newton steps.
+const profile = { a: new Vector3(), b: new Vector3(), c: new Vector3(), size: null },
+  half = new Vector3()
+export function bellAt(shape, p) {
+  const { x, y, z } = local.subVectors(p, shape.center).applyQuaternion(inverse.copy(shape.quat).conjugate())
+  const { x: rm, y: hm, z: bulge } = shape.size
+  profile.a.set(0, 0, 0)
+  profile.b.set(bulge * rm, 0, 0)
+  profile.c.set(rm, -hm, 0)
+  profile.size = shape.profile
+  return sweep(profile, half.set(Math.hypot(x, z), y, 0))
+}
 function primitive(shape, p) {
   if (shape.type === 'sweep') return sweep(shape, p)
+  if (shape.type === 'bell') return bellAt(shape, p)
   if (shape.type === 'membrane') return membrane(shape, p)
   const { x, y, z } = local
     .subVectors(p, shape.center)

@@ -65,6 +65,7 @@ const single = new Set([
   'cylinder',
   'membrane',
   'sweep',
+  'bell',
 ])
 const combine = new Set(['smoothUnion', 'subtract', 'smoothSubtract', 'intersect', 'smoothIntersect'])
 // Surface finishes are materials (materials.js: written once, compiled to WGSL and GLSL;
@@ -368,6 +369,44 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
         size.set(radius(size.x), radius(size.y), radius(size.z))
         sweepBounds(bounds, a, b, c, size)
         center.copy(a).addScaledVector(b, 2).add(c).multiplyScalar(0.25)
+      }
+    } else if (type === 'bell') {
+      // A thin shell of revolution (a medusa's bell; field-shader.js bellDistance): the quadratic profile from the
+      // apex (horizontal there) through (bulge x margin radius, 0) to the margin, revolved about the axis from the
+      // margin's centre to the apex, with a half thickness per end (radii: apex, middle, margin). Fitted to the
+      // apex and three margin points a quarter turn apart (b, c, d; a soft body moves them).
+      const apex = input('apex'),
+        first = input('b'),
+        second = input('c'),
+        third = input('d'),
+        profile = input('radii', [0.08, 0.05, 0.015]),
+        bulge = input('bulge', 1.1)
+      shape.profile = new V()
+      const mid = new V(),
+        off = new V()
+      pose = () => {
+        vec(center, apex()).applyMatrix4(m)
+        vec(a, first()).applyMatrix4(m)
+        vec(b, second()).applyMatrix4(m)
+        vec(c, third()).applyMatrix4(m)
+        mid.addVectors(a, c).multiplyScalar(0.5)
+        delta.subVectors(center, mid)
+        const hm = delta.length()
+        if (hm > 1e-8) delta.multiplyScalar(1 / hm)
+        else delta.copy(up)
+        off.subVectors(b, mid)
+        const rm = 0.5 * (0.5 * a.distanceTo(c) + off.addScaledVector(delta, -off.dot(delta)).length())
+        quat.setFromUnitVectors(up, delta)
+        const scale = m.getMaxScaleOnAxis()
+        vec(shape.profile, profile()).multiplyScalar(scale)
+        shape.profile.set(radius(shape.profile.x), radius(shape.profile.y), radius(shape.profile.z))
+        size.set(rm, hm, Math.max(0, finite(bulge())))
+        // a sphere round the shell's middle holds the whole profile (reach adds the soft body's travel)
+        const wide = rm * Math.max(1, size.z) + Math.max(shape.profile.x, shape.profile.y, shape.profile.z)
+        const r = Math.hypot(wide, 0.5 * hm + shape.profile.x)
+        off.copy(center).addScaledVector(delta, -0.5 * hm)
+        bounds.min.copy(off).addScalar(-r)
+        bounds.max.copy(off).addScalar(r)
       }
     } else if (type === 'membrane') {
       shape.a = a

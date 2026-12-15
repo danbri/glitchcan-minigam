@@ -78,12 +78,12 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
   if (box.isEmpty()) return null
   const size = box.getSize(new T.Vector3())
   box.expandByScalar(size.length() * 0.02 + 1e-3)
-  // Membranes (wings, fins) are thinner than a cell: thicken them to 0.6 cell so the bake keeps a sheet.
+  // Membranes (wings, fins) and bells are thinner than a cell: thicken them to 0.6 cell so the bake keeps a sheet.
   const h = Math.max(size.x, size.y, size.z) / cells
   const thin = new Map()
   const pad = (g) => {
     let x = thin.get(g)
-    if (x === undefined) thin.set(g, (x = g.shapes?.some((s) => s.type === 'membrane') ? 0.6 * h : 0))
+    if (x === undefined) thin.set(g, (x = g.shapes?.some((s) => s.type === 'membrane' || s.type === 'bell') ? 0.6 * h : 0))
     return x
   }
   const p = new T.Vector3()
@@ -118,7 +118,7 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
     localOf(g, p, l).toArray(loc, 3 * i)
     const first = g.shapes[0]
     // a first primitive with a frame (field-shader.js framed): ellipsoid, round cone, capped cone
-    if (first.type === 'ellipsoid' || first.type === 'taper' || first.type === 'cone') {
+    if (first.type === 'ellipsoid' || first.type === 'taper' || first.type === 'cone' || first.type === 'bell') {
       l.copy(p).sub(first.center).applyQuaternion(q.copy(first.quat).conjugate()).toArray(fq, 3 * i)
       first.quat.toArray(turn, 4 * i)
     } else {
@@ -217,6 +217,8 @@ layout(location = 0) out highp vec4 fragColor;
 ${library}
 // The library's extern: the occlusion baked per vertex (bakeSurface).
 float m_occlusion(vec3 p, vec3 n) { return vOcc; }
+// The library's extern thickness: the bake has no inside, so a fixed path through gel (m).
+float m_thickness(vec3 p, vec3 d) { return 0.08; }
 void main() {
   float env = control.x;
   bool hard = env == 5.0;
@@ -225,8 +227,13 @@ void main() {
   vec3 ng = normalize(hard ? vWorldNormal : vNormal);
   if (dot(ng, view) < 0.0) ng = -ng;
   Ctx c = Ctx(vP, vLoc, vQ, vTurn, view, ng, m_unit(beacon.xyz), env == 4.0 ? beacon.w : 0.0,
-    length(vP - vEye) * control.y, control.w, vPose.y, env);
-  fragColor = vec4(m_surfaceColor(c, vPaint, vFinish, Light(flame, beacon, accent, control, vPose.x)), 1.0);
+    length(vP - vEye) * control.y, control.w, vPose.y, env, 0.0);
+  // The WebGL2 stage draws fields opaque, so a gel finish (premultiplied by its opacity) is screen-door
+  // transparent: a pixel stays where its opacity passes a fixed interleaved-gradient threshold (the same pattern
+  // every frame and in both eyes: no shimmer while still), with its colour divided back.
+  vec4 shaded = m_surfaceColor(c, vPaint, vFinish, Light(flame, beacon, accent, control, vPose.x));
+  if (shaded.a < 0.999 && shaded.a <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  fragColor = vec4(shaded.rgb / max(shaded.a, 0.004), 1.0);
 }`
 
 /**

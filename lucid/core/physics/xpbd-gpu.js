@@ -396,6 +396,35 @@ fn put3(i: u32, v: vec3f) { O[i] = v.x; O[i + 1u] = v.y; O[i + 2u] = v.z; }
   let a = S[base + bitcast<u32>(e.y)].xyz;
   if (kind == 0u) { put3(i, a); return; }
   let b = S[base + bitcast<u32>(e.z)].xyz;
+  if (kind == 4u) {
+    // a quadratic sweep: start, control, end, the ends pulled toward the control by f.x and f.y (0.5 each:
+    // a quadratic B-spline piece, so consecutive sweeps join with one tangent); radii stay as the CPU packed them
+    put3(i, mix(a, b, f.x));
+    put3(i + 4u, b);
+    put3(i + 8u, mix(S[base + bitcast<u32>(f.z)].xyz, b, f.y));
+    return;
+  }
+  if (kind == 3u) {
+    // a bell (field-shader.js bellDistance): the apex a and three margin points b, c, d a quarter turn apart.
+    // Origin the apex, +y the axis from the margin's centre to the apex, dim.x the margin radius, dim.y the
+    // apex's height over the margin; the profile, bulge and finish stay as the CPU packed them.
+    let c = S[base + bitcast<u32>(f.z)].xyz;
+    let d = S[base + bitcast<u32>(f.w)].xyz;
+    let mid = 0.5 * (b + d);
+    var axis = a - mid;
+    let hm = length(axis);
+    axis = select(vec3f(0.0, 1.0, 0.0), axis / hm, hm > 1e-8);
+    let off = c - mid;
+    let rm = 0.5 * (0.5 * length(b - d) + length(off - axis * dot(off, axis)));
+    put3(i, a);
+    let r = axis.y + 1.0;
+    var q = vec4f(0.0, 0.0, 1.0, 0.0);
+    if (r >= 1e-6) { q = normalize(vec4f(axis.z, 0.0, -axis.x, r)); }
+    O[i + 4u] = q.x; O[i + 5u] = q.y; O[i + 6u] = q.z; O[i + 7u] = q.w;
+    O[i + 8u] = rm;
+    O[i + 9u] = hm;
+    return;
+  }
   if (kind == 2u) {
     // a membrane (field-portable.js packPrimitive): a, the triangle's frame x y z, thickness, |b-a|, c in it
     let c = S[base + bitcast<u32>(f.z)].xyz;
@@ -639,6 +668,7 @@ export class SoftSolverGPU {
         data[j * 8 + 4] = e.r?.[0] ?? 0
         data[j * 8 + 5] = e.r?.[1] ?? 0
         du[j * 8 + 6] = e.c ?? e.a
+        du[j * 8 + 7] = e.d ?? e.a
       })
       const E = this.device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'Soft skin entries' })
       this.device.queue.writeBuffer(E, 0, data)

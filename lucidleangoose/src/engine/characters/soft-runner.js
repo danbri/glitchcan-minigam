@@ -8,7 +8,7 @@
 import { SoftSolverGPU } from '../../../../lucid/core/physics/xpbd-gpu.js'
 import { SKIN } from '../../../../lucid/core/physics/soft-model.js'
 
-/** Skin entries of a model for one compiled field program: { kind, a, b, slot, r } per matched primitive. */
+/** Skin entries of a model for one compiled field program: { kind, a, b, c, d, slot, r } per matched primitive. */
 export function skinEntries(model, program) {
   const slots = new Map()
   for (const g of program.groups) g.shapes.forEach((s, k) => s.id && slots.set(s.id, { slot: g.offset + k, shape: s }))
@@ -16,10 +16,10 @@ export function skinEntries(model, program) {
   for (const e of model.skin) {
     const hit = slots.get(e.shape)
     if (!hit) continue
-    const want = e.kind === SKIN.taper ? 'taper' : e.kind === SKIN.membrane ? 'membrane' : null
+    const want = { [SKIN.taper]: 'taper', [SKIN.membrane]: 'membrane', [SKIN.bell]: 'bell', [SKIN.sweep]: 'sweep' }[e.kind] ?? null
     const type = hit.shape.type === 'cone' ? 'taper' : hit.shape.type // a capped cone takes a taper's skin
     if (want && type !== want) throw Error('Soft skin: ' + e.shape + ' is not a ' + want)
-    out.push({ kind: e.kind, a: e.a, b: e.b ?? e.a, c: e.c, slot: hit.slot, r: e.r })
+    out.push({ kind: e.kind, a: e.a, b: e.b ?? e.a, c: e.c, d: e.d, slot: hit.slot, r: e.r })
   }
   return out
 }

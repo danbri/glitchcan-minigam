@@ -26,11 +26,11 @@ const size = (t) => VECTORS[t] ?? 0
 
 // Component-wise builtins keep their argument's type; the others say their result.
 const SAME = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'floor', 'fract', 'sign', 'inverseSqrt']
-const WIDEST = ['min', 'max', 'clamp', 'mix', 'step', 'smoothstep', 'pow']
+const WIDEST = ['min', 'max', 'clamp', 'mix', 'step', 'smoothstep', 'pow', 'atan2']
 export const BUILTINS = Object.freeze([...SAME, ...WIDEST, 'dot', 'length', 'distance', 'cross', 'reflect'])
 const RENAME = {
   wgsl: {},
-  glsl: { inverseSqrt: 'inversesqrt' },
+  glsl: { inverseSqrt: 'inversesqrt', atan2: 'atan' },
 }
 const BINARY = { add: '+', sub: '-', mul: '*', div: '/' }
 const COMPARE = { lt: '<', gt: '>', le: '<=', ge: '>=', eq: '==', ne: '!=' }
@@ -338,11 +338,11 @@ export function compileMaterials(lib, lang) {
       return { code: `${RENAME[lang][op] ?? op}(${vals[0].code})`, type: vals[0].type }
     }
     if (WIDEST.includes(op)) {
-      const arity = { min: 2, max: 2, clamp: 3, mix: 3, step: 2, smoothstep: 3, pow: 2 }[op]
+      const arity = { min: 2, max: 2, clamp: 3, mix: 3, step: 2, smoothstep: 3, pow: 2, atan2: 2 }[op]
       if (vals.length !== arity) fail(where, `(${op} ...) takes ${arity} values`)
       // WGSL wants one type for every argument (pow(vec3, f32) is no function in either language)
       const type = widest(vals, where, op)
-      return { code: `${op}(${vals.map((v) => coerce(v, type, where, op)).join(',')})`, type }
+      return { code: `${RENAME[lang][op] ?? op}(${vals.map((v) => coerce(v, type, where, op)).join(',')})`, type }
     }
     if (op === 'dot' || op === 'distance') {
       if (vals.length !== 2 || vals[0].type !== vals[1].type) fail(where, `(${op} a b) of one type`)
