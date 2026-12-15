@@ -12,10 +12,13 @@
 // fitting a voice to a recording, and rendering many voices offline.
 
 import { BOUNDS, W } from './fit.js'
-import { GLOTTAL_REFLECTION, LIP } from './tract-core.js'
+import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections } from './tract-core.js'
+import { LARYNX } from './articulators.js'
 export { BOUNDS }
 
-export const WGSL = /* wgsl */ `
+// Built at kernel creation from ACOUSTIC (tract-core.js) and LARYNX
+// (articulators.js), so it follows the CPU model when those change.
+export const wgslSource = (n) => /* wgsl */ `
 struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: f32, loss: f32, lipSmall: f32, lipLarge: f32, lipArea: f32 };
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read> cand: array<f32>;
@@ -23,9 +26,19 @@ struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: 
 
 const PI: f32 = 3.14159265358979;
 
+const LX_LEN: f32 = ${LARYNX.len};
+const LX_D0: f32 = ${LARYNX.d0};
+const LX_D1: f32 = ${LARYNX.d1};
+const LX_RAMP: f32 = ${LARYNX.ramp};
+const RADIATION: bool = ${ACOUSTIC.radiation ? 'true' : 'false'};
+const RAD_L: f32 = ${(ACOUSTIC.radScale * 8) / (3 * Math.PI ** 1.5 * SOUND_SPEED)};
+const SIDE_A: f32 = ${ACOUSTIC.sideArea};
+const SIDE_AT: u32 = ${sideJunction(n)}u;
+const SIDE_M2: f32 = ${2 * sideSections(n)};
+
 fn neutralDiameter(x: f32) -> f32 {
-  if (x < 0.06) { return 0.9 + (x / 0.06) * 0.5; }
-  if (x < 0.12) { return 1.4 + ((x - 0.06) / 0.06) * 0.3; }
+  if (x < LX_LEN) { return LX_D0 + (x / LX_LEN) * (LX_D1 - LX_D0); }
+  if (x < LX_LEN + LX_RAMP) { return LX_D1 + ((x - LX_LEN) / LX_RAMP) * (1.7 - LX_D1); }
   return 1.7;
 }
 
@@ -57,30 +70,61 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   var m2 = -1e30; var m1 = -1e30;
   var F = vec3<f32>(P.fMax, P.fMax, P.fMax);
   let g = P.loss;
-  let rl = P.lipSmall - (P.lipSmall - P.lipLarge) * min(1.0, max(0.0, A[n - 1u]) / P.lipArea);
+  let rl0 = P.lipSmall - (P.lipSmall - P.lipLarge) * min(1.0, max(0.0, A[n - 1u]) / P.lipArea);
+  // Lip radiation filter (tract-core.js lipFilter), at the audio rate.
+  let K = 2.0 * P.fs * RAD_L * sqrt(max(1e-4, A[n - 1u]));
+  let rr = 128.0 / (9.0 * PI * PI);
+  let d0 = K * (rr + 1.0) + rr;
+  let c0 = (K * (rr - 1.0) - rr) / d0;
+  let c1 = (-K * (rr - 1.0) - rr) / d0;
+  let c2 = (-K * (rr + 1.0) + rr) / d0;
   var f = P.fMin;
   loop {
     if (f > P.fMax || found >= 3u) { break; }
     let th = 2.0 * PI * f / (P.fs * 2.0);
     let zr = cos(th); let zi = sin(th);
+    var rlr = rl0; var rli = 0.0;
+    if (RADIATION) {
+      let wr = cos(2.0 * th); let wi = sin(2.0 * th);
+      let nr = c0 + c1 * wr; let ni = -c1 * wi;
+      let dr = 1.0 + c2 * wr; let di = -c2 * wi;
+      let dd = dr * dr + di * di;
+      rlr = (nr * dr + ni * di) / dd;
+      rli = (ni * dr - nr * di) / dd;
+    }
+    let gm = pow(g, SIDE_M2);
+    let Gr = gm * cos(SIDE_M2 * th); let Gi = -gm * sin(SIDE_M2 * th);
     var Rr = 1.0; var Ri = 0.0;
-    var Lr = g * zr * rl; var Li = -g * zi * rl;
+    var Lr = g * (zr * rlr + zi * rli); var Li = g * (zr * rli - zi * rlr);
     for (var i = n - 1u; i >= 1u; i--) {
       let a = A[i - 1u]; let bb = A[i];
-      let k = (a - bb) / (a + bb);
       let zRr = (zr * Rr - zi * Ri) / g;
       let zRi = (zr * Ri + zi * Rr) / g;
-      let pr = (zRr + k * Lr) / (1.0 + k);
-      let pi = (zRi + k * Li) / (1.0 + k);
-      let tr = k * pr + (1.0 - k) * Lr;
-      let ti = k * pi + (1.0 - k) * Li;
+      var pr: f32; var pi: f32; var tr: f32; var ti: f32;
+      if (SIDE_A > 0.0 && i == SIDE_AT) {
+        let jr = zRr + Lr; let ji = zRi + Li;
+        let er = 1.0 + Gr; let ei = Gi;
+        let ee = er * er + ei * ei;
+        let qr = (Gr * er + Gi * ei) / ee; let qi = (Gi * er - Gr * ei) / ee;
+        let sr = jr * qr - ji * qi; let si = jr * qi + ji * qr;
+        let h = (a + bb + SIDE_A) / 2.0;
+        pr = (h * jr - bb * Lr - SIDE_A * sr) / a;
+        pi = (h * ji - bb * Li - SIDE_A * si) / a;
+        tr = jr - pr; ti = ji - pi;
+      } else {
+        let k = (a - bb) / (a + bb);
+        pr = (zRr + k * Lr) / (1.0 + k);
+        pi = (zRi + k * Li) / (1.0 + k);
+        tr = k * pr + (1.0 - k) * Lr;
+        ti = k * pi + (1.0 - k) * Li;
+      }
       Lr = g * (zr * tr + zi * ti);
       Li = g * (zr * ti - zi * tr);
       Rr = pr; Ri = pi;
     }
     let Sr = (zr * Rr - zi * Ri) / g - P.rg * Lr;
     let Si = (zr * Ri + zi * Rr) / g - P.rg * Li;
-    let mag = ((1.0 - rl) * A[n - 1u]) / sqrt(Sr * Sr + Si * Si);
+    let mag = (sqrt((1.0 - rlr) * (1.0 - rlr) + rli * rli) * A[n - 1u]) / sqrt(Sr * Sr + Si * Si);
     let m = 20.0 * log(mag + 1e-12) / log(10.0);
     if (m1 > m2 && m1 >= m && f - 2.0 * P.df >= P.fMin) {
       let den = m2 - 2.0 * m1 + m;
@@ -105,14 +149,22 @@ export async function getDevice(gpu = globalThis.navigator?.gpu) {
 
 // Returns { run(params: Float32Array (m*6), n, fs) -> Promise<Float32Array (m*3)> }.
 export async function createFormantKernel(device) {
-  const module = device.createShaderModule({ code: WGSL })
-  const info = await module.getCompilationInfo?.()
-  const errs = info ? info.messages.filter((m) => m.type === 'error') : []
-  if (errs.length) throw new Error('WGSL: ' + errs.map((m) => `${m.lineNum}:${m.message}`).join('; '))
-  const pipeline = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } })
+  // One pipeline per section count (the side branch place and length depend on n).
+  const pipes = new Map()
+  async function pipelineFor(n) {
+    if (pipes.has(n)) return pipes.get(n)
+    const module = device.createShaderModule({ code: wgslSource(n) })
+    const info = await module.getCompilationInfo?.()
+    const errs = info ? info.messages.filter((m) => m.type === 'error') : []
+    if (errs.length) throw new Error('WGSL: ' + errs.map((m) => `${m.lineNum}:${m.message}`).join('; '))
+    const p = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } })
+    pipes.set(n, p)
+    return p
+  }
   return {
     async run(params, n, fs, o = {}) {
       if (n > 96) throw new Error('n > 96 sections')
+      const pipeline = await pipelineFor(n)
       const m = params.length / 6
       const ub = new ArrayBuffer(44)
       const u32 = new Uint32Array(ub)
@@ -124,7 +176,7 @@ export async function createFormantKernel(device) {
       f32[4] = o.fMax ?? 5000
       f32[5] = o.df ?? 10
       f32[6] = o.glottalReflection ?? GLOTTAL_REFLECTION
-      f32[7] = o.loss ?? 0.9995
+      f32[7] = o.loss ?? ACOUSTIC.loss
       f32[8] = LIP.small
       f32[9] = LIP.large
       f32[10] = LIP.area

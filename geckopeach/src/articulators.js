@@ -44,10 +44,16 @@ export const OMEGA = {
 
 export const NEUTRAL = { q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, tipPlace: PLACE.alveolar, tipDeg: 0, bodyPlace: PLACE.velar, bodyDeg: 0, velum: 0 }
 
+// Larynx tube (epilarynx) of the neutral tract: diameter d0 at the glottis to
+// d1 at len (fractions of the tract), then a ramp to the pharynx (1.7 cm).
+// gpu-fit.js builds its WGSL from these values. Change: retrain the vowels.
+export const LARYNX = { len: 0.13, d0: 0.5, d1: 0.6, ramp: 0.05 }
+
 // Neutral diameter (cm) at x: larynx tube, pharynx, oral cavity.
 function neutralDiameter(x) {
-  if (x < 0.06) return 0.9 + (x / 0.06) * 0.5
-  if (x < 0.12) return 1.4 + ((x - 0.06) / 0.06) * 0.3
+  const L = LARYNX
+  if (x < L.len) return L.d0 + (x / L.len) * (L.d1 - L.d0)
+  if (x < L.len + L.ramp) return L.d1 + ((x - L.len) / L.ramp) * (1.7 - L.d1)
   return 1.7
 }
 

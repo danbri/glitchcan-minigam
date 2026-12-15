@@ -5,20 +5,63 @@
 
 import { CONS_KNOBS as K } from './phonemes.js'
 import { VOICE_KNOBS } from './voices.js'
+import { LARYNX } from './articulators.js'
 
 export const SOUND_SPEED = 35000 // cm/s, warm humid air
 export const STEPS_PER_SAMPLE = 2 // tract steps per audio sample
 
 // Section length in cm for an audio rate: a wave moves one section per step.
 export const sectionLength = (fs) => SOUND_SPEED / (fs * STEPS_PER_SAMPLE)
-// Lip reflection from the lip opening area (cm^2). A small opening radiates
-// little and reflects almost all; a wide one radiates more. With a constant
-// -0.85, rounded vowels had F1 bandwidths of 400 Hz or more; with this, F1 and
-// F2 bandwidths fall at 40 to 100 Hz, as measured in speech. transfer.js and
-// the WGSL kernel use the same function.
+// Lip reflection from the lip opening area (cm^2), the old constant-in-
+// frequency end (ACOUSTIC.radiation 0). A small opening radiates little and
+// reflects almost all; a wide one radiates more. With a constant -0.85,
+// rounded vowels had F1 bandwidths of 400 Hz or more.
 export const LIP = { small: -0.97, large: -0.85, area: 6 }
 export const lipReflectionFor = (a) => LIP.small - (LIP.small - LIP.large) * Math.min(1, Math.max(0, a) / LIP.area)
 export const GLOTTAL_REFLECTION = 0.9
+
+// Acoustic losses and side branches. transfer.js reads the same object, so the
+// closed form stays the filter that Tract runs. Change any value: retrain the
+// vowels (tools/train-vowels.mjs). Why each one and what it did: the geckopeach
+// skill, "Acoustics".
+export const ACOUSTIC = {
+  // Lip radiation load: 1 = Flanagan's parallel R-L piston load (Flanagan 1972,
+  // Speech Analysis Synthesis and Perception, 3.4), as a first-order reflection
+  // filter (bilinear transform at the tract step rate). Reflection is close to
+  // -1 at low frequencies and falls above ka = 1, so F3 and above lose energy
+  // through the mouth and widen, as in speech. 0 = lipReflectionFor (constant).
+  radiation: 1,
+  radScale: 1, // multiplies the radiation inertance (end correction)
+  // Piriform fossae: one closed side tube (both fossae together) joined to the
+  // hypopharynx. It puts an antiresonance near c/(4 len) and pulls F4/F5 down
+  // (Dang and Honda 1997, JASA 101:456). sideArea 0 = no branch.
+  sideAt: 0.14, // junction place, fraction of the tract from the glottis
+  sideLen: 0.13, // length, fraction of the tract length
+  sideArea: 0.6, // cm^2
+  loss: 0.998, // per step, frequency independent (walls, viscosity); sets B1 and B2
+}
+
+// First-order lip reflection filter (b0, b1, a1) for a lip area A (cm^2) at the
+// audio rate F: R(w) = (b0 + b1/w) / (1 + a1/w), w = z^2 (two tract steps, one
+// sample). The tract runs 2 steps per sample and the output sums them; a filter
+// in w keeps the even and odd steps apart, as the rest of the tract does, so the
+// summed output stays exactly the closed form (a filter in z made it 0.9 dB off
+// above 4 kHz). Normalised radiation
+// impedance z_r = s l r / (r + s l), l = 8 sqrt(A) / (3 pi^1.5 c) (inertance),
+// r = 128 / (9 pi^2) (resistance); R = (z_r - 1) / (z_r + 1).
+export function lipFilter(A, F, out = new Float64Array(3)) {
+  const l = (ACOUSTIC.radScale * 8 * Math.sqrt(Math.max(1e-4, A))) / (3 * Math.PI ** 1.5 * SOUND_SPEED)
+  const r = 128 / (9 * Math.PI * Math.PI)
+  const K = 2 * F * l
+  const d0 = K * (r + 1) + r
+  out[0] = (K * (r - 1) - r) / d0
+  out[1] = (-K * (r - 1) - r) / d0
+  out[2] = (-K * (r + 1) + r) / d0
+  return out
+}
+// Side branch geometry in sections for an n-section tract.
+export const sideJunction = (n) => Math.max(2, Math.round(n * ACOUSTIC.sideAt))
+export const sideSections = (n) => Math.max(1, Math.round(n * ACOUSTIC.sideLen))
 export const sectionsFor = (tractCm, fs) => Math.max(16, Math.round(tractCm / sectionLength(fs)))
 
 // xorshift32: deterministic noise, so renders and tests repeat.
@@ -169,7 +212,20 @@ export class Tract {
     this.glottalReflection = opts.glottalReflection ?? GLOTTAL_REFLECTION
     this.lipReflection = lipReflectionFor(2)
     this.noseReflection = -0.9
-    this.loss = opts.loss ?? 0.9995 // per step, frequency independent
+    this.loss = opts.loss ?? ACOUSTIC.loss // per step, frequency independent
+    // Lip radiation filter (ACOUSTIC.radiation): coefficients and state.
+    this.radiation = ACOUSTIC.radiation
+    this.lipF = new Float64Array(3)
+    this.lipX = new Float64Array(2) // input two steps back, by step parity
+    this.lipYs = new Float64Array(2) // output two steps back, by step parity
+    this.lipY = 0
+    this.par = 0
+    // Piriform side branch: a closed uniform tube joined at section sideAt.
+    this.sideArea = ACOUSTIC.sideArea
+    this.sideAt = sideJunction(n)
+    this.ns = sideSections(n)
+    this.SR = new Float64Array(this.ns)
+    this.SL = new Float64Array(this.ns)
     // Velum at 40% of the tract from the glottis; nose length scaled with the tract.
     this.velumAt = Math.round(n * 0.4)
     this.nn = Math.max(8, Math.round(n * 0.64))
@@ -215,6 +271,7 @@ export class Tract {
       this.tNew[i] = Math.sqrt(Math.max(0, 1 - k * k))
     }
     this.lipReflection = lipReflectionFor(this.A[this.n - 1])
+    if (this.radiation) lipFilter(this.A[this.n - 1], this.fs, this.lipF)
     this.velumArea = Math.max(0, velumArea)
     this.NA[0] = this.velumArea
     const a = this.NA[0]
@@ -241,7 +298,7 @@ export class Tract {
     const k = this.k
     const t = this.t
     oR[0] = L[0] * this.glottalReflection + glottal * this.sA[0]
-    oL[n] = R[n - 1] * this.lipReflection
+    oL[n] = this.radiation ? this.lipY : R[n - 1] * this.lipReflection
     for (let i = 1; i < n; i++) {
       const a = R[i - 1]
       const b = L[i]
@@ -263,6 +320,28 @@ export class Tract {
     } else {
       this.noutR[0] = -this.NL[0]
     }
+    // Piriform side branch: three-port junction, as at the velum. The branch is
+    // uniform, so its waves only travel; its far end is closed (reflection +1).
+    let sIn = 0
+    const ns = this.ns
+    if (this.sideArea > 0) {
+      const p = this.sideAt
+      const SR = this.SR
+      const SL = this.SL
+      const s1 = this.sA[p - 1]
+      const s2 = this.sA[p]
+      const ss = Math.sqrt(this.sideArea)
+      const pj = (2 * (s1 * R[p - 1] + s2 * L[p] + ss * SL[0])) / (this.A[p - 1] + this.A[p] + this.sideArea)
+      oR[p] = s2 * pj - L[p]
+      oL[p] = s1 * pj - R[p - 1]
+      sIn = ss * pj - SL[0]
+      const g0 = this.loss
+      const end = SR[ns - 1]
+      for (let j = ns - 1; j > 0; j--) SR[j] = SR[j - 1] * g0
+      SR[0] = sIn * g0
+      for (let j = 0; j < ns - 1; j++) SL[j] = SL[j + 1] * g0
+      SL[ns - 1] = end * g0
+    }
     if (noise) {
       const s = this.sA[noiseAt] * 0.5 * noise
       oR[noiseAt] += s
@@ -275,7 +354,16 @@ export class Tract {
     }
     // Radiated volume velocity, U = A (p+ - p-) / rho c with p- = r p+ at the
     // opening, here sqrt(A) times the normalised wave; zero when the lips close.
-    this.lipOut = R[n - 1] * (1 - this.lipReflection) * this.sA[n - 1] * 0.33
+    if (this.radiation) {
+      const x = R[n - 1]
+      const c = this.lipF
+      const q = (this.par ^= 1)
+      const y = c[0] * x + c[1] * this.lipX[q] - c[2] * this.lipYs[q]
+      this.lipX[q] = x
+      this.lipYs[q] = y
+      this.lipY = y
+      this.lipOut = (x - y) * this.sA[n - 1] * 0.33
+    } else this.lipOut = R[n - 1] * (1 - this.lipReflection) * this.sA[n - 1] * 0.33
     // Nose.
     const nn = this.nn
     const NR = this.NR
@@ -359,7 +447,7 @@ export class VoiceCore {
     // Narrowest supraglottal section, past the larynx tube.
     let m = 1e9
     let at = this.n - 1
-    const start = Math.round(this.n * 0.12)
+    const start = Math.round(this.n * (LARYNX.len + LARYNX.ramp))
     for (let i = start; i < this.n; i++) {
       if (c.areas[i] < m) {
         m = c.areas[i]

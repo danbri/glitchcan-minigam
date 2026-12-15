@@ -196,7 +196,7 @@ docs/geckopeach-20261215.md):
   include the /d/ transition, so `visc` 1 slightly double counts with our own /d/ gesture.
 - Did NOT help: lip-radiation low-pass (wider high formants; tried area-dependent and fixed, removed again),
   longer or shorter /h/, vowel duration scale alone, tense/lax 0 or 2.
-- Still open: our F4 is 3.9-4.4 kHz (real men 3.4-3.7) because the tube is short (15.8 cm) to fit F1-F3, and
+- Still open (partly fixed later the same day, see "Acoustics"): our F4 is 3.9-4.4 kHz (real men 3.4-3.7) because the tube is short (15.8 cm) to fit F1-F3, and
   F4-F7 are as sharp as F1 (loss independent of frequency), so evenly spaced narrow peaks fill 3-8 kHz in every
   vowel. A 2.5 kHz low-pass of our tokens raised PocketSphinx from 6 to 16 of 36 (man) while it lowered real
   speakers: the upper spectrum misleads it. PocketSphinx still sinks most h-V-d words to "head"/"hod"; the
@@ -310,6 +310,31 @@ Listen-proxy (word renders, level re loudest frame): /s/ in "sea" unchanged (-4.
 /h/ -13 to -14 dB (default -15 to -16). The spectrogram shows longer, flatter vowels and the same frication.
 Caution: Whisper prefers slow speech and steady vowels, which the vowel work (visc, tenseLax) made on purpose; listen
 before taking those three. The 10-sentence heldout alone could not show the gain (SE about 0.08); use heldout2.
+
+## Acoustics (2026-12-15)
+
+`ACOUSTIC` in `src/tract-core.js` and `LARYNX` in `src/articulators.js`; transfer.js and the WGSL in gpu-fit.js read the
+same values, and check.mjs proves the time-domain Tract equals the closed form (impulse response, 0.1-7 kHz, spread
+0.000 dB). Any change: retrain (`train-vowels.mjs`), then check.mjs and `gpu-check.mjs`.
+
+- Lip radiation: Flanagan's parallel R-L piston load as a first-order reflection filter (bilinear). The filter is in
+  w = z^2 (one audio sample, two tract steps): a filter in z mixed the even and odd step lattices and the summed output
+  was 0.9 dB off the closed form above 4 kHz.
+- Larynx tube (epilarynx): 13% of the tract, diameter 0.5-0.6 cm (0.25-0.36 cm^2), ramp over 5% to the pharynx. It is
+  what makes the long front/open-vowel fits possible again with radiation on, and it lowers F4 (Takemoto et al. 2006,
+  JASA 120:2228: the laryngeal cavity makes F4). VoiceCore's narrowest-section search starts above it.
+- Piriform side branch: one closed tube, 0.6 cm^2, 13% of the tract long, joined at 14%; Householder junction as at the
+  velum. Antiresonance near 4.5 kHz (man).
+- Loss per step 0.9995 to 0.998 (walls and viscosity, flat). With radiation alone B1 fell to 22-30 Hz.
+- Man, median over 12 trained vowels (closed form; before -> after): F4 4132 -> 3878 Hz (front vowels 3.65-3.71 kHz,
+  back/rounded 3.9-4.25); bandwidths B1 94 -> 66, B2 88 -> 90, B3 74 -> 136, B4 52 -> 114 Hz; F4 peak level re F1
+  -2.5 -> -18.6 dB. Targets (Fant; Hawks and Miller): B1 50-80, B2 60-100, B3 100-150, B4 150-250.
+- Whisper base.en, seeded judge, man, defaults, 20/10/20 sentences, clean / tel (before -> after): train 0.742 / 0.831
+  -> 0.716 / 0.829; heldout 0.643 / 0.839 -> 0.740 / 0.747; heldout2 0.821 / 0.911 -> 0.700 / 0.765 (paired -0.121 +- 0.070
+  and -0.146 +- 0.057).
+- Tried and not taken: radScale 0.6 (less end correction: bandwidths B3/B4 too small); a longer side branch (sideLen
+  0.17-0.23: "F4" became the branch's own pole at 2.6-3.5 kHz, not anatomical); tract 3-8% longer (front/open vowels
+  5-10% low on F1-F2).
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from

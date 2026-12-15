@@ -272,3 +272,19 @@ Pitch tracks (pYIN): ![v1, v2, v3 and eSpeak pitch tracks](geckopeach-pitch-2026
 Listening set for the owner: https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html section "A/B pairs,
 round 2" (4 pairs, pitch only, same engine; 2 against the v1 contour, 2 against v2). Key: `geckopeach/bench/ab2/key.json`.
 Not changed: the slow f0 wander and jitter in tract-core.js (another session owns that file).
+
+## Acoustics: radiation, larynx tube, piriform branch, losses (later on 2026-12-15)
+
+The ceiling experiment (docs/geckopeach-control-model-20261215.md, part 3) put the limit on the tube acoustics. Changes
+(`src/tract-core.js` ACOUSTIC, `src/transfer.js`, `src/articulators.js` LARYNX, the WGSL in `src/gpu-fit.js`, vowels
+retrained): Flanagan lip radiation load as a reflection filter, a narrow larynx tube, a piriform side branch, more
+per-step loss. The closed form still equals the time-domain tract (check.mjs, new check). Numbers and what did not
+help: the geckopeach skill, "Acoustics". Summary, man voice:
+
+| | before | after |
+|---|---|---|
+| F4 median (12 vowels) | 4132 Hz | 3878 Hz |
+| B1 / B2 / B3 / B4 median | 94 / 88 / 74 / 52 Hz | 66 / 90 / 136 / 114 Hz |
+| Whisper base.en WER heldout2 clean / tel | 0.821 / 0.911 | 0.700 / 0.765 |
+| Whisper base.en WER heldout clean / tel | 0.643 / 0.839 | 0.740 / 0.747 |
+| Whisper base.en WER train clean / tel | 0.742 / 0.831 | 0.716 / 0.829 |

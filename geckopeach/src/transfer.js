@@ -12,10 +12,13 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor } from './tract-core.js'
+import { STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
 
-// lipReflection null: from the lip area, as tract-core.js does.
-export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: 0.9995 }
+// lipReflection null: from the lip area, as tract-core.js does (the radiation
+// filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
+export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: null }
+
+const lipC = new Float64Array(3)
 
 // |H(f)| for areas at frequency f (Hz).
 export function responseAt(areas, f, fs, o = DEFAULTS) {
@@ -23,25 +26,70 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   const th = (2 * Math.PI * f) / (fs * STEPS_PER_SAMPLE)
   const zr = Math.cos(th)
   const zi = Math.sin(th)
-  const g = o.loss
-  const rl = o.lipReflection ?? lipReflectionFor(areas[n - 1])
-  // complex helpers inline: (a + bi)
+  const g = o.loss ?? ACOUSTIC.loss
+  // Lip reflection rl (complex): constant, or the radiation filter at z.
+  let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
+  let rli = 0
+  if (o.lipReflection == null && ACOUSTIC.radiation) {
+    lipFilter(areas[n - 1], fs, lipC)
+    // (b0 + b1/w) / (1 + a1/w), w = z^2, 1/w = cos 2th - j sin 2th
+    const wr = Math.cos(2 * th)
+    const wi = Math.sin(2 * th)
+    const nr = lipC[0] + lipC[1] * wr
+    const ni = -lipC[1] * wi
+    const dr = 1 + lipC[2] * wr
+    const di = -lipC[2] * wi
+    const dd = dr * dr + di * di
+    rlr = (nr * dr + ni * di) / dd
+    rli = (ni * dr - nr * di) / dd
+  }
+  // Side branch reflection seen from its junction: G = (g/z)^(2m), closed end.
+  const sa = ACOUSTIC.sideArea
+  const sp = sa > 0 ? sideJunction(n) : -1
+  let Gr = 0
+  let Gi = 0
+  if (sa > 0) {
+    const m2 = 2 * sideSections(n)
+    const mag = g ** m2
+    Gr = mag * Math.cos(m2 * th)
+    Gi = -mag * Math.sin(m2 * th)
+  }
   let Rr = 1
   let Ri = 0
-  // g/z = g * conj(z)
-  let Lr = g * zr * rl
-  let Li = -g * zi * rl
+  // L[n-1] = g/z * rl
+  let Lr = g * (zr * rlr + zi * rli)
+  let Li = g * (zr * rli - zi * rlr)
   for (let i = n - 1; i >= 1; i--) {
     const a = areas[i - 1]
     const b = areas[i]
-    const k = (a - b) / (a + b)
-    // zR/g
+    // zR/g: the junction's output into section i
     const zRr = (zr * Rr - zi * Ri) / g
     const zRi = (zr * Ri + zi * Rr) / g
-    const pr = (zRr + k * Lr) / (1 + k)
-    const pi = (zRi + k * Li) / (1 + k)
-    const tr = k * pr + (1 - k) * Lr
-    const ti = k * pi + (1 - k) * Li
+    let pr, pi, tr, ti
+    if (i === sp) {
+      // Three-port: pj = oR + L; side in = pj G / (1 + G);
+      // a R[i-1] = pj (a + b + sa) / 2 - b L - sa sideIn; oL = pj - R[i-1].
+      const jr = zRr + Lr
+      const ji = zRi + Li
+      const er = 1 + Gr
+      const ei = Gi
+      const ee = er * er + ei * ei
+      const qr = (Gr * er + Gi * ei) / ee
+      const qi = (Gi * er - Gr * ei) / ee
+      const sr = jr * qr - ji * qi
+      const si = jr * qi + ji * qr
+      const h = (a + b + sa) / 2
+      pr = (h * jr - b * Lr - sa * sr) / a
+      pi = (h * ji - b * Li - sa * si) / a
+      tr = jr - pr
+      ti = ji - pi
+    } else {
+      const k = (a - b) / (a + b)
+      pr = (zRr + k * Lr) / (1 + k)
+      pi = (zRi + k * Li) / (1 + k)
+      tr = k * pr + (1 - k) * Lr
+      ti = k * pi + (1 - k) * Li
+    }
     Lr = g * (zr * tr + zi * ti)
     Li = g * (zr * ti - zi * tr)
     Rr = pr
@@ -49,7 +97,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   }
   const Sr = (zr * Rr - zi * Ri) / g - o.glottalReflection * Lr
   const Si = (zr * Ri + zi * Rr) / g - o.glottalReflection * Li
-  return ((1 - rl) * areas[n - 1]) / Math.hypot(Sr, Si)
+  return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
 }
 
 export const SWEEP = { fMin: 80, fMax: 5000, df: 10 }
