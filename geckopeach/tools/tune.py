@@ -9,7 +9,16 @@ Needs: pip install faster-whisper scipy; node. Knobs: the *_KNOBS objects the en
 (list them: node geckopeach/tools/render-batch.mjs --list).
 Usage:
   python3 -I geckopeach/tools/tune.py --out RUN [--gens 40] [--group 8] [--batch 6] [--voice man]
+        [--knobs CONS_KNOBS.fricGain,CONS_KNOBS.sHz | --knobs CONS_KNOBS]   # tune a subset (prefix match)
+        [--sigma-decay 0.98] [--heldout-every 5] [--init knobs.json]
   python3 -I geckopeach/tools/tune.py --out RUN --eval [knobs.json]     # full train + held-out WER
+Options: --sigma-decay multiplies sigma after every generation (floor --sigma-min). --heldout-every N
+scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
+candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
+the lowest-scoring mean so far, but on a 6-sentence minibatch that is noisy: always re-check with --eval.
+--eval writes eval.json (per sentence and condition WER) into --out, for paired comparisons
+(python3 -I geckopeach/tools/tune.py --compare A/eval.json B/eval.json: mean paired difference and its
+standard error over sentences).
 Method and results: the geckopeach skill, "Tuning".
 """
 import argparse, json, os, random, re, subprocess, sys, threading, time, queue
@@ -135,7 +144,13 @@ class Judge:
 def knob_spec():
     out = subprocess.run(['node', os.path.join(HERE, 'render-batch.mjs'), '--list'], capture_output=True, text=True, check=True)
     spec = json.loads(out.stdout)
-    names = [n for n in spec['ranges'] if n in spec['defaults']]
+    # render-batch.mjs --list names ranges 'CONS_KNOB.x' (from CONS_KNOB_RANGES) and defaults 'CONS_KNOBS.x'.
+    ranges = {}
+    for n, r in spec['ranges'].items():
+        t, k = n.split('.')
+        ranges[(t if t.endswith('S') else t + 'S') + '.' + k] = r
+    spec['ranges'] = ranges
+    names = [n for n in ranges if n in spec['defaults']]
     return names, spec['defaults'], spec['ranges']
 
 
@@ -146,9 +161,9 @@ def to_knobs(z, names, ranges):
 def evaluate(cands, sents, conds, voice, rend, judge, tmp, rng):
     """Mean WER per candidate over sentences x conditions, and the transcripts."""
     jobs = []
-    for ci, k in enumerate(cands):
-        items = [{'text': s, 'voice': voice, 'out': os.path.join(tmp, f'c{ci}-s{si}.wav')} for si, s in enumerate(sents)]
-        jobs.append({'knobs': k, 'items': items})
+    for ci, k in enumerate(cands):  # one job per sentence, so a single candidate still uses every worker
+        jobs += [{'knobs': k, 'items': [{'text': s, 'voice': voice, 'out': os.path.join(tmp, f'c{ci}-s{si}.wav')}]}
+                 for si, s in enumerate(sents)]
     rend.run(jobs)
     res = []
     for ci in range(len(cands)):
@@ -177,12 +192,32 @@ def main():
     ap.add_argument('--init', help='knobs.json to start from')
     ap.add_argument('--eval', nargs='?', const='', default=None, help='evaluate knobs.json (or defaults) on all sentences')
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--knobs', help='comma list of knob names or prefixes to tune (default all)')
+    ap.add_argument('--sigma-decay', type=float, default=1.0)
+    ap.add_argument('--sigma-min', type=float, default=0.03)
+    ap.add_argument('--heldout-every', type=int, default=0)
+    ap.add_argument('--compare', nargs=2, help='two eval.json files: paired WER difference per set')
     a = ap.parse_args()
+    if a.compare:
+        A, B = (json.load(open(f)) for f in a.compare)
+        for label in A:
+            if label not in B:
+                continue
+            ka = {(r['cond'], r['sent']): r['wer'] for r in A[label]}
+            kb = {(r['cond'], r['sent']): r['wer'] for r in B[label]}
+            for c in sorted({k[0] for k in ka}):
+                d = np.array([kb[k] - ka[k] for k in ka if k[0] == c and k in kb])
+                print(f'{label:8s} {c:6s} n={len(d):2d}  A {np.mean([ka[k] for k in ka if k[0]==c]):.3f}'
+                      f'  B-A {d.mean():+.3f} +- {d.std(ddof=1)/np.sqrt(len(d)):.3f} (se)')
+        return
     os.makedirs(a.out, exist_ok=True)
     tmp = os.path.join(a.out, 'wav'); os.makedirs(tmp, exist_ok=True)
     conds = a.conds.split(',')
     rng = np.random.default_rng(a.seed); random.seed(a.seed)
     names, defaults, ranges = knob_spec()
+    if a.knobs:
+        pre = a.knobs.split(',')
+        names = [n for n in names if any(n == p or n.startswith(p + '.') or n.split('.')[-1] == p for p in pre)]
     rend = Renderers(a.workers)
     judge = Judge(a.model)
 
@@ -192,42 +227,55 @@ def main():
     start = json.load(open(a.init)) if a.init else {}
     if a.eval is not None:
         k = json.load(open(a.eval)) if a.eval else start
+        rows = {}
         for label, sents in [('train', TRAIN), ('heldout', HELDOUT)]:
             t = time.time()
             (m, hyps), = evaluate([k], sents, conds, a.voice, rend, judge, tmp, rng)
             per = {c: float(np.mean([wer(s, h) for cc, s, h in hyps if cc == c])) for c in conds}
-            print(json.dumps({'set': label, 'wer': round(m, 4), 'per_cond': per, 'secs': round(time.time() - t, 1)}))
+            print(json.dumps({'set': label, 'wer': round(m, 4), 'per_cond': per, 'secs': round(time.time() - t, 1)}), flush=True)
+            rows[label] = [{'cond': c, 'sent': s, 'hyp': h, 'wer': wer(s, h)} for c, s, h in hyps]
             for c, s, h in hyps:
                 if c == 'clean':
                     print('   ', s, '->', h)
+        json.dump(rows, open(os.path.join(a.out, 'eval.json'), 'w'), indent=1)
         return
 
     if not names:
         sys.exit('no knobs exported by the engine (render-batch.mjs --list is empty)')
+    base = {n: start.get(n, defaults[n]) for n in defaults}
+
+    def full(z):
+        return {**base, **to_knobs(z, names, ranges)}
     mu = np.clip(norm(start), 0, 1)
+    sigma = a.sigma
     d = len(names)
     best = (9.0, None)
     log = open(os.path.join(a.out, 'log.jsonl'), 'a')
-    print(f'{d} knobs, group {a.group}, batch {a.batch}, conds {conds}', flush=True)
+    print(f'{d} knobs, group {a.group}, batch {a.batch}, conds {conds}: {names}', flush=True)
     for g in range(a.gens):
         t = time.time()
         sents = random.sample(TRAIN, a.batch)
         eps = rng.standard_normal((a.group // 2, d))
         eps = np.concatenate([eps, -eps])
-        zs = [mu] + [np.clip(mu + a.sigma * e, 0, 1) for e in eps]
-        res = evaluate([to_knobs(z, names, ranges) for z in zs], sents, conds, a.voice, rend, judge, tmp, rng)
+        zs = [mu] + [np.clip(mu + sigma * e, 0, 1) for e in eps]
+        res = evaluate([full(z) for z in zs], sents, conds, a.voice, rend, judge, tmp, rng)
         w = np.array([r[0] for r in res])
         r = -w[1:]
         adv = (r - r.mean()) / (r.std() + 1e-6)
         mu = np.clip(mu + a.lr * (adv[:, None] * eps).mean(0), 0, 1)
         if w[0] < best[0]:
-            best = (float(w[0]), to_knobs(zs[0], names, ranges))
+            best = (float(w[0]), full(zs[0]))
         i = int(np.argmin(w))
         rec = {'gen': g, 'mean_wer': float(w[0]), 'group_mean': float(w[1:].mean()), 'group_best': float(w[i]),
-               'secs': round(time.time() - t, 1), 'mu': to_knobs(mu, names, ranges)}
+               'sigma': round(sigma, 4), 'secs': round(time.time() - t, 1), 'mu': full(mu)}
+        sigma = max(a.sigma_min, sigma * a.sigma_decay)
+        if a.heldout_every and (g + 1) % a.heldout_every == 0:
+            (hw, _), = evaluate([full(mu)], HELDOUT, conds, a.voice, rend, judge, tmp, rng)
+            rec['heldout'] = hw
+            print(f'        held-out WER of mean {hw:.3f}', flush=True)
         log.write(json.dumps(rec) + '\n'); log.flush()
         print(f"gen {g:3d}  mean-knobs WER {w[0]:.3f}  group {w[1:].mean():.3f}  best {w[i]:.3f}  {rec['secs']}s", flush=True)
-        json.dump(to_knobs(mu, names, ranges), open(os.path.join(a.out, 'mu.json'), 'w'), indent=1)
+        json.dump(full(mu), open(os.path.join(a.out, 'mu.json'), 'w'), indent=1)
         json.dump(best[1], open(os.path.join(a.out, 'best.json'), 'w'), indent=1)
 
 
