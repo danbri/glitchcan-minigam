@@ -108,12 +108,16 @@ export const VOWEL_KNOBS = {
   glideOY: 0.35,
   glideReduce: 0, // reduction of the diphthong's end shape (was 0.2: AW ended at F2 1290 Hz, bdl 1090)
   glideRamp: 0.7, // 0: the end shape is one step at the glide start; else a ramp that reaches it at this share of the vowel
+  viscOpen: 0, // times VOICE_KNOBS.visc for AA AO AH: their h-V-d 80% shape holds the /d/ transition (F2 +150 to +310 Hz)
+  aaBack: 0.3, // stressed AA moves this share towards the AO shape (connected-speech AA: bdl F2 1180, slt 1480; h-V-d 1309)
+  aoR: 1, // AO before /r/ ("boards", "four") moves this share towards the OW shape (bdl 477/775 Hz, slt 546/1065)
 }
 export const VOWEL_KNOB_RANGES = {
   durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8],
-  glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1],
+  glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1],
 }
 const VK = VOWEL_KNOBS
+const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
 // Median vowel durations (ms) in CMU ARCTIC bdl, not phrase-final: [stressed content word, unstressed content word,
 // function word]. null: too few tokens (under 6); the planner then takes the stressed value times the class median
 // ratio (0.45 unstressed, 0.45 function word).
@@ -285,7 +289,13 @@ export function plan(phrases, voice, table, opts = {}) {
       const traj = !DIPHTHONGS[s.p] || table[s.p]?.p80
       const [a, b] = traj ? [s.p, null] : DIPHTHONGS[s.p]
       const g = { AY: VK.glideAY, AW: VK.glideAW, OY: VK.glideOY }[s.p] ?? DIPHTHONGS[s.p]?.[2]
-      const tgt = vowelTargets(table, a, red, 'p', true)
+      // Allophones measured in connected speech (bdl, slt): AA further back than in h-V-d words, AO before /r/ closer.
+      const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : null
+      const shape = (key) => {
+        const x = vowelTargets(table, a, red, key, true)
+        return other ? towards(x, vowelTargets(table, other[0], red, 'p', true), other[1]) : x
+      }
+      const tgt = shape('p')
       // The body leads; after /h/ the tract takes the vowel during the /h/.
       let lead = LEAD_BODY
       if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
@@ -305,7 +315,7 @@ export function plan(phrases, voice, table, opts = {}) {
       } else if (traj && table[s.p]?.p80 && V.visc > 0) {
         // Vowel-inherent spectral change (Hillenbrand 1995: formants at 20%
         // and 80% of the vowel differ, most in /eI oU/ and the lax vowels).
-        const end = towards(tgt, vowelTargets(table, s.p, red, 'p80', true), V.visc)
+        const end = towards(tgt, shape('p80'), V.visc * (OPEN_BACK.has(s.p) ? VK.viscOpen : 1))
         add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
         // Not the lips when a labial follows: in a short vowel this event came after the consonant's lip
         // gesture and undid it (/v/ in "the vase" never narrowed; found by tools/obstruents.py, 2026-12-15).

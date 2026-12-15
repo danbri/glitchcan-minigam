@@ -765,6 +765,7 @@ Which phones the judges miss: record and tables in docs/geckopeach-errors-202612
     python3 -I geckopeach/tools/errors/judge.py <repo> <dir> parakeet-tdt          # 3.5 min
     python3 -I geckopeach/tools/errors/wer.py <repo> <dirA> [<dirB>]                # corpus WER; B - A +- paired SE
     python3 -I geckopeach/tools/errors/classes.py <repo> <dir> [clean,tel] [man]    # class tables, errors.json
+    python3 -I geckopeach/tools/errors/vowels.py <dir>                              # vowel confusions ("Stressed vowels")
 
 - Count errors that BOTH judges make on the same reference phone: one judge alone counts its own language-model
   guesses (Whisper alone marks 616 phone errors, Parakeet 461, both 270).
@@ -785,6 +786,34 @@ following vowel), `affrDeg` 0.88. Old values give byte-identical old renders. Me
 obstruents.mjs; `tools/obstruents.py` has no affricate class). Result, corpus WER: man Whisper 22.1 > 19.8 clean,
 Parakeet 11.2 > 8.4; woman Parakeet 18.6 > 15.8; every man/woman cell 0.3-3.1 points better; affricate errors
 (both judges) 35 > 7. Still open: CH centroid 3.5-3.6 kHz against bdl 4.1-4.3 (shared with /sh/, also 600 Hz low).
+
+## Stressed vowels (2026-12-15)
+
+AA was heard as AE (bonds > bands, sock > sack, flop > flap: 12 errors of both judges) and AO before /r/ as AA
+(boards > bars). Record and tables: docs/geckopeach-errors-20261215.md, "Stressed vowels"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md).
+
+    python3 -I geckopeach/tools/errors/vowels.py <dir>                    # vowel confusions + words (after classes.py)
+    VOICE=man node geckopeach/tools/errors/vowel-render.mjs <repo> <bdl-dir> <out> [n] [knobs.json]   # ARCTIC texts, 48 kHz
+    FMAX=5000 python3 -I geckopeach/tools/errors/vowel-formants.py measure <out>    # 5500 for the woman and slt
+    NOR=1 VS=AA,AE python3 -I geckopeach/tools/errors/vowel-formants.py compare <bdl-dir> <out> [<out2>]
+    python3 -I geckopeach/tools/errors/vowel-formants.py context <bdl-dir> <out>    # AA, AO before /r/ and elsewhere
+
+- The trained targets are right for h-V-d (Hillenbrand); the faults were in connected speech. Compare with CMU ARCTIC
+  bdl and slt before retraining: bdl AA 721/1180 Hz at mid-vowel with a flat F2; the engine had 735/1326 rising to 1417.
+- Do not play the h-V-d 80% shape of AA AO AH (`VOWEL_KNOBS.viscOpen` 0): it holds the /d/ transition (F2 +150 to
+  +310 Hz), and the planner makes its own consonant transitions. Other vowels keep `visc` 1.
+- `aaBack` 0.3 (AA 0.3 of the way to AO: man F2 1254, woman 1474, bdl 1180, slt 1479). 0.5 overshoots the woman:
+  Parakeet lost 2.5-3.3 points on her.
+- `aoR` 1: AO before /r/ takes the OW shape (bdl 477/775 Hz, slt 546/1065; 50 of bdl's 73 stressed AO are before /r/).
+- The AA tokens heard as AE had the same formants as those heard right: a vowel that is ambiguous everywhere fails in
+  the words where the language model has a likely neighbour. Fix the vowel, not the words.
+- Measure renders made at 48 kHz: at 16 kHz every formant comes out 7-12% low (see "Transitions").
+- Result (corpus WER, before > after): Whisper man 19.8 > 19.8 clean, 25.7 > 24.4 tel; woman 24.9 > 22.4, 30.8 > 28.2;
+  Parakeet man 8.4 > 7.9, 18.1 > 16.8; woman 15.8 > 14.8, 23.4 > 22.9. Stressed-vowel errors (both judges) 61 > 37,
+  AA > AE 12 > 1. Each cell is within 2 SE; all eight are level or better. Boy and girl: within noise (worst +1.5 +- 2.2).
+- Open: AE F1 is 90 Hz (man) and 190 Hz (woman) under bdl/slt (h-V-d AE is raised); unstressed "in" heard with AH;
+  IY > EY (well, leaves); UW in canoe and us; stressed vowels are 1.7-2 x bdl's duration (`durScale`).
 
 ## Limits
 
