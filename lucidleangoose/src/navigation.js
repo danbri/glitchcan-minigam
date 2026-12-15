@@ -345,13 +345,20 @@ export function installNavigation(player, opts = {}) {
     stats.orbits++
     return applied
   }
-  function panTo(G, x, y) {
+  // How far one pan may reach near the horizon: 4 times the distance to the grabbed point, or 40 times the
+  // eye's height over it, up to 50 m. Taken once at the start of a gesture: from the moving eye it grows
+  // with each step, and a point grabbed near a street-level eye then runs away to the horizon.
+  function reachFor(G) {
+    const h = Math.abs(camera.position.clone().sub(G).dot(upAt(G)))
+    return Math.max(camera.position.distanceTo(G) * 4, Math.min(50 * k(), 40 * h))
+  }
+  function panTo(G, x, y, reach = reachFor(G)) {
     const { w, h } = size()
     const ray = screenRay(camera, x, y, w, h)
     const before = camera.position.clone()
     let spin = null
     if (globe()) spin = panSphere(pose(), centreOf(G), G, ray)
-    else panPlane(pose(), G, upAt(G), ray, Math.max(camera.position.distanceTo(G) * 4, 50 * k()))
+    else panPlane(pose(), G, upAt(G), ray, reach)
     lift(pose(), clearOf, upAt(camera.position))
     commit()
     stats.pans++
@@ -561,7 +568,8 @@ export function installNavigation(player, opts = {}) {
     const follow = following()
     const hit = follow ? null : pickAt(t.x, t.y, FAST)
     const P = follow ? controls.target.clone() : hit ? hit.point : orbitPivot()
-    g = { mode: 'two', t, P, samples: [], follow }
+    // t0: the start; zd, za: the gap and angle that zoom and twist count from (from t0 until they start)
+    g = { mode: 'two', t, t0: t, zd: t.d, za: t.a, zoomOn: false, twistOn: false, P, reach: follow ? 0 : reachFor(P), samples: [], follow }
   }
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
   // Any new touch, click, wheel or key stops the motion (capture: before anything else sees it).
@@ -616,7 +624,7 @@ export function installNavigation(player, opts = {}) {
       const follow = following()
       if (p.alt && !follow) {
         const hit = pickAt(p.x0, p.y0, FAST)
-        g = { mode: 'pan', G: hit ? hit.point : null, samples: [] }
+        g = { mode: 'pan', G: hit ? hit.point : null, reach: hit ? reachFor(hit.point) : 0, samples: [] }
       } else g = { mode: 'orbit', P: orbitPivot(), samples: [], follow }
       // the move from the press point counts
       evT = e.timeStamp
@@ -638,19 +646,37 @@ export function installNavigation(player, opts = {}) {
       if (!g.follow) showRing(g.P)
     } else if (g.mode === 'pan') {
       if (!g.G) return
-      sample(panTo(g.G, p.x, p.y))
+      sample(panTo(g.G, p.x, p.y, g.reach))
     } else if (g.mode === 'two' && ptrs.size === 2) {
       const [a, b] = [...ptrs.values()]
       const t = twoOf(a, b)
-      const f = g.t.d / Math.max(1, t.d)
-      const da = angleDiff(t.a, g.t.a)
-      const s = {}
-      if (f !== 1) s.zoom = Math.log(zoomAt(g.P, f))
-      if (da) {
-        twist(g.P, da)
-        s.twist = da
+      // Two fingers that move together slide the map (north, south, east, west). Small changes of
+      // the gap or angle between real fingers are not a pinch or a twist: those start past a limit.
+      if (!g.zoomOn && Math.abs(Math.log(Math.max(1, t.d) / Math.max(1, g.t0.d))) > NAV.PINCH_ON) g.zoomOn = true
+      if (!g.twistOn && Math.abs(angleDiff(t.a, g.t0.a)) > NAV.TWIST_ON) g.twistOn = true
+      if (g.follow && !g.zoomOn && !g.twistOn && Math.hypot(t.x - g.t0.x, t.y - g.t0.y) > NAV.RELEASE_PX) {
+        // let go of the followed character; the map slides from here
+        const hit = pickAt(g.t0.x, g.t0.y, FAST)
+        player.followHeld = true
+        g.follow = false
+        g.P = hit ? hit.point : orbitPivot()
+        g.reach = reachFor(g.P)
       }
-      if (!g.follow) Object.assign(s, panTo(g.P, t.x, t.y))
+      const s = {}
+      if (g.zoomOn) {
+        const f = g.zd / Math.max(1, t.d)
+        if (f !== 1) s.zoom = Math.log(zoomAt(g.P, f))
+        g.zd = t.d
+      }
+      if (g.twistOn) {
+        const da = angleDiff(t.a, g.za)
+        if (da) {
+          twist(g.P, da)
+          s.twist = da
+        }
+        g.za = t.a
+      }
+      if (!g.follow) Object.assign(s, panTo(g.P, t.x, t.y, g.reach))
       g.t = t
       sample(s)
     }
@@ -699,11 +725,12 @@ export function installNavigation(player, opts = {}) {
           const { w, h } = size()
           const hit = pickAt(w / 2, h / 2, FAST)
           wheel.G = hit ? hit.point : controls.target.clone()
+          wheel.reach = reachFor(wheel.G)
           wheel.at = project(camera, wheel.G, w, h)
         }
         wheel.at.x -= e.deltaX * scale
         wheel.at.y -= e.deltaY * scale
-        panTo(wheel.G, wheel.at.x, wheel.at.y)
+        panTo(wheel.G, wheel.at.x, wheel.at.y, wheel.reach)
         return
       }
       const dy = e.deltaY * scale

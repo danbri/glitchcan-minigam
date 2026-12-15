@@ -26,6 +26,13 @@ export const NAV = Object.freeze({
   KEY_PX: 40, // a key moves as a 40 px drag
   KEY_TURN: 0.06,
   KEY_ZOOM: 1.18,
+  // Two fingers slide the map until the gap between them changes by PINCH_ON
+  // (ln of the ratio) or the line between them turns by TWIST_ON radians; only
+  // then do pinch zoom and twist start (with the amount so far). A slide of
+  // RELEASE_PX lets go of a followed character.
+  PINCH_ON: 0.12,
+  TWIST_ON: 0.22,
+  RELEASE_PX: 24,
 })
 
 const _a = new Vector3(),

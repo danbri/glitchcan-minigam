@@ -198,12 +198,32 @@ async function run(worldId) {
     const px = P && (await pixelOf(P))
     const s1 = await state()
     const dh = Math.abs(s1.eye[1] - s0.eye[1])
-    check(worldId, follow ? 'two-finger pan not used while following (the follow camera holds the target)' : 'two-finger pan keeps the point under the fingers', follow ? Math.hypot(...px) >= 0 : P && Math.hypot(px[0] - 195, px[1] - 440) < 6 && gap(s0.eye, s1.eye) > 0, {
+    // While a character is followed, the slide lets go of it and then moves the map as anywhere else. A street-level
+    // eye grabs a point near the horizon, so the reach limit holds it short of the fingers (it moves up with them).
+    check(worldId, follow ? 'two-finger slide lets go of the followed character and moves the map' : 'two-finger pan keeps the point under the fingers', P && (follow ? Math.abs(px[0] - 195) < 6 && px[1] < 520 : Math.hypot(px[0] - 195, px[1] - 440) < 6) && gap(s0.eye, s1.eye) > 0 && gap(s0.eye, s1.eye) < 20 * gap(s0.eye, P), {
       point_px: px?.map((v) => Math.round(v)),
       want: [195, 440],
       moved: gap(s0.eye, s1.eye).toFixed(2),
       eye_height_change: dh.toFixed(4),
     })
+  }
+  // Real fingers that slide together also change their gap and angle a little: that is still a slide.
+  {
+    const s0 = await state()
+    await drag([[[150, 560], [152, 450]], [[240, 560], [238, 445]]], 10)
+    await frame()
+    const s1 = await state()
+    const d = Math.atan2(Math.sin(yawOf(s1) - yawOf(s0)), Math.cos(yawOf(s1) - yawOf(s0)))
+    check(worldId, 'an uneven two-finger slide does not zoom or turn', s1.nav.zooms === s0.nav.zooms && s1.nav.twists === s0.nav.twists && Math.abs(d) < 0.01 && gap(s0.eye, s1.eye) > 0, {
+      zooms: s1.nav.zooms - s0.nav.zooms,
+      twists: s1.nav.twists - s0.nav.twists,
+      heading_change: d.toFixed(4),
+    })
+  }
+  // follow the character again for the checks below (the reset button does the same)
+  if (follow) {
+    await page.evaluate(() => window.player.home())
+    await page.waitForTimeout(300)
   }
   await settle()
   // Pinch: zoom toward the point between the fingers; the point stays under them.

@@ -110,6 +110,37 @@ or whole notches (multiples of 100 or 120, or of 4.000244 on macOS), it is a mou
 (fractional or small deltas, or any `deltaX`) it is a trackpad scroll. The kind holds for one scroll
 session (until 250 ms without a wheel event).
 
+### Two-finger slide: north, south, east, west (owner, 2026-12-15)
+
+Owner, verbatim: "Two fingers should slide map nsew". Three changes in `src/navigation.js`:
+
+1. **A slide stays a slide.** Real fingers that move together also change their gap and angle a
+   little. Before, each small change was applied as zoom and twist, so a slide also turned and
+   zoomed the map. Now pinch zoom starts only when the gap changes by more than 12 % (`NAV.PINCH_ON`,
+   ln ratio 0.12), and twist starts only when the line between the fingers turns by more than
+   0.22 rad, 12.6 degrees (`NAV.TWIST_ON`). When one starts, it applies the full change from the
+   start of the gesture, so a pinch or a twist keeps its full amount.
+2. **A slide lets go of a followed character.** In the street views (`#london`, `#crumble`, `#fox`,
+   `#moglob?view=street`) the camera follows a character, and before this change two fingers could
+   not move the map there. Now a slide of more than 24 px (`NAV.RELEASE_PX`) without a pinch or a
+   twist sets `player.followHeld`: the follow camera stops, and the map slides as in any other view.
+   The home button (`player.home()`) and a change of world follow the character again.
+3. **The reach of one pan is fixed at the start of the gesture.** Near the horizon a pan is bounded
+   by a reach. Before, the reach came from the current eye (4 times the distance to the grabbed
+   point, at least 50 m). From a street-level eye with a point grabbed 0.55 units away, each step
+   made the next reach larger, and one slide moved the eye 28 km (measured in `#crumble`). Now the
+   reach is taken once when the point is grabbed: 4 times the distance, or 40 times the eye's height
+   over the point, up to 50 m (`reachFor`).
+
+Checks added to `scripts/navigation-browser.mjs`: "an uneven two-finger slide does not zoom or turn"
+(fingers that move 110 px together while their gap goes from 90 to 86 px and their line turns
+0.06 rad: no zoom, no twist, heading change below 0.01 rad), and in a follow world "two-finger slide
+lets go of the followed character and moves the map" (the grabbed point moves up with the fingers,
+and the eye moves less than 20 times its distance to that point). From the street-level eye of
+`#crumble` the reach limit holds the grabbed point 52 px short of the fingers: the slide moved the eye
+2.85 units, where it moved 28 km before. Results 2026-12-15: 86 of 87 browser checks passed before
+this test change (the one failure was this 30 px rule in `#crumble`); unit tests 750 pass, 0 fail.
+
 ### The pivot
 
 - The pivot is a real 3D point: a ray from the eye through the pixel, against (1) the visible meshes

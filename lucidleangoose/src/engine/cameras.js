@@ -38,7 +38,7 @@ export const LIMITS = Object.freeze({ perOwner: 4, total: 16 })
  */
 export function personFollows(player) {
   const w = player?.world
-  if (!w) return null
+  if (!w || player.followHeld) return null
   if (w.patrol) return 'squibb'
   if (w.whaleRun) return 'whale'
   const tracker = player.trackingCamera

@@ -114,6 +114,7 @@ export class Player {
       this.xr?.detach()
       this.world?.dispose()
       this.world = world
+      this.followHeld = false
       this.view = view
       this.camera.coordinateSystem = T.WebGPUCoordinateSystem
       const heavy = this.quality.headset && (world.dragon || world.sparring)
@@ -188,6 +189,8 @@ export class Player {
     return this.world.sparring?.camera ?? this.world.crumble?.camera ?? this.world.wildlife?.camera
   }
   home() {
+    // A two-finger slide lets go of the character (src/navigation.js); home takes it again.
+    this.followHeld = false
     this.world.whaleRun?.home()
     this.world.patrol?.home()
     this.trackingCamera?.home()
@@ -224,14 +227,17 @@ export class Player {
     this.world.sparring?.quality(economy)
     const dt = this.paused ? 0 : Math.min(0.2, elapsed) * this.speed
     if (!this.paused) this.world.step(dt)
-    this.world.whaleRun?.follow(this.camera, this.controls)
-    this.world.patrol?.follow(this.camera, this.controls)
-    this.trackingCamera?.follow(this.camera, this.controls)
+    const follows = !this.followHeld && (this.world.whaleRun || this.world.patrol || this.trackingCamera)
+    if (follows) {
+      this.world.whaleRun?.follow(this.camera, this.controls)
+      this.world.patrol?.follow(this.camera, this.controls)
+      this.trackingCamera?.follow(this.camera, this.controls)
+    }
     const { target, free, ground = 0.4 } = this.view
     if (!free)
       this.controls.maxPolarAngle =
         Math.PI * 0.5 +
-        (this.world.whaleRun || this.world.patrol || this.trackingCamera
+        (follows
           ? Math.asin(
               Math.min(1, Math.max(-1, (this.controls.target.y - ground) / this.controls.getDistance())),
             )
