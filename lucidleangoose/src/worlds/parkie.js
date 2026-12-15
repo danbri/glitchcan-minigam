@@ -19,9 +19,6 @@ import { lampLevel } from '../engine/vehicles.js'
 import { attachAgentControls } from '../engine/agent-control.js'
 import { parkiePose } from './parkie-pose.js'
 import { createParkieMind } from './parkie-mind.js'
-import { parkieAnatomy } from './parkie-anatomy.js'
-import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
-import { rateMemo } from '../engine/characters/anatomy-rig.js'
 
 /** Screen heights (pixels): live in full at NEAR_PIXELS or more, live without the small parts down to FAR_PIXELS. */
 export const NEAR_PIXELS = 90
@@ -99,11 +96,6 @@ export function addParkies(world, ctx, units) {
     }
     const mind = createParkieMind({ home: u.home, beat: u.beat, seed: 101 + 17 * i + (u.number ?? 0), job: u.job ?? 'rank', temper: u.temper ?? 'cranky' })
     const variant = { doc, near, mid, far: far?.geometry ?? null }
-    // the unit's own frame (its matrix in root), for the anatomy panel's inner parts and overlay
-    const frame = new Group()
-    frame.name = doc.title + ' · frame'
-    frame.matrixAutoUpdate = false
-    root.add(frame)
     return {
       ...u,
       id: u.id ?? 'parkie-' + String(u.number ?? i).padStart(2, '0'),
@@ -116,9 +108,6 @@ export function addParkies(world, ctx, units) {
       mind,
       channels: doc.channels,
       pixels: 0,
-      frame,
-      time: 0,
-      skinHidden: false,
       body: 'earth',
       variants: new Map([['earth', variant]]),
     }
@@ -129,9 +118,11 @@ export function addParkies(world, ctx, units) {
     one = new Vector3(1, 1, 1),
     M = new Matrix4(),
     head = new Vector3()
-  let lastCamera = null,
+  let time = 0,
+    lastCamera = null,
     said = null
   function update(camera, sensesOf = () => ({}), dt = 0) {
+    time += dt
     lastCamera = camera
     root.updateWorldMatrix(true, false)
     const sunUp = ctx.sunUp?.() ?? 1
@@ -140,13 +131,9 @@ export function addParkies(world, ctx, units) {
     const lens = world.emitters?.beacon ?? lampLevel(sunUp).lens
     const eye = camera ? new Vector3().copy(camera.position).applyMatrix4(new Matrix4().copy(root.matrixWorld).invert()) : null
     for (const u of live) {
-      // the unit's own clock (the anatomy panel can pause it, step it or slow it)
-      const step = u.anatomy.clock.scale(dt)
-      u.time += step
-      u.mind.step(step, sensesOf(u))
+      u.mind.step(dt, sensesOf(u))
       const s = u.mind.state
-      u.poseIn = u.mind.pose(u.time)
-      const pose = parkiePose(u.poseIn)
+      const pose = parkiePose(u.mind.pose(time))
       if (ctx.matrixAt) ctx.matrixAt(s.x, s.z, s.yaw, M).decompose(P, Q, head)
       else {
         P.set(s.x, ctx.groundY(s.x, s.z), s.z)
@@ -158,7 +145,7 @@ export function addParkies(world, ctx, units) {
       const level = u.pixels >= NEAR_PIXELS ? 'near' : u.pixels >= FAR_PIXELS ? 'mid' : 'far'
       const show = d < HIDE_DISTANCE
       for (const [name, object, program] of [['near', u.nearObject, u.near], ['mid', u.midObject, u.mid]]) {
-        const on = show && level === name && !u.skinHidden
+        const on = show && level === name
         object.fieldFleet.count = on ? 1 : 0
         if (!on) continue
         program.update({ ...u.channels, ...pose })
@@ -167,12 +154,11 @@ export function addParkies(world, ctx, units) {
         object.fieldFleet.light = light
       }
       if (u.far) {
-        u.far.visible = show && level === 'far' && !u.skinHidden
+        u.far.visible = show && level === 'far'
         if (u.far.visible) u.far.matrix.copy(M)
       }
       u.world = P.clone()
       u.matrix = (u.matrix ?? new Matrix4()).copy(M)
-      u.anatomy.frame()
     }
     if (said && lastCamera) placeBubble()
     world.revision++
@@ -222,23 +208,6 @@ export function addParkies(world, ctx, units) {
     addEventListener('pointerdown', onDown)
     addEventListener('pointerup', onUp)
   }
-  // The anatomy panel (docs/anatomy-panel-20261215.md): skeleton, joints with limits, actuators, the limp; its clock.
-  for (const u of live)
-    u.anatomy = registerAnatomy(world, {
-      id: u.id,
-      name: u.doc.title,
-      height: HEIGHT,
-      object: u.frame,
-      read: () => parkieAnatomy(u.poseIn ?? u.mind.pose(u.time), { id: u.id, name: u.doc.title, time: u.time, memo: (u.memo ??= rateMemo()), action: u.mind.state.action }),
-      skins: () => [u.near, u.mid],
-      hideSkin: (on) => (u.skinHidden = on),
-      place() {
-        if (!u.matrix) return
-        u.frame.matrix.copy(u.matrix)
-        u.frame.matrixWorldNeedsUpdate = true
-      },
-      soft: null,
-    })
   /** Drivers for agent-control.js: steer_character and list_characters. */
   for (const u of live)
     u.driver = {
@@ -272,7 +241,6 @@ export function addParkies(world, ctx, units) {
     bubble?.remove()
     bubble = null
     for (const u of live) {
-      u.anatomy.dispose()
       u.far?.geometry.dispose()
       for (const v of u.variants.values()) if (v.far !== u.far?.geometry) v.far?.dispose()
     }

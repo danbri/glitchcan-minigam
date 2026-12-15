@@ -69,39 +69,6 @@ function reachOut(from, length, pitch, spread) {
 }
 
 /**
- * The limp at a distance walked and a speed: phase 0..1 of the good leg's cycle, stance (its foot planted),
- * swing 0..1 (its lift), recover (its foot's return, 0..1), motion 0..1 (how much it walks) and lurch (how far
- * the cabinet falls onto the strut while the good leg swings).
- */
-export function limpOf(distance = 0, speed = 0) {
-  const motion = ease(clamp(abs(speed) / 0.5))
-  const cycle = distance / STRIDE
-  const phase = cycle - Math.floor(cycle)
-  // the good foot: planted for STANCE of the cycle, a quintic swing after it (no skate)
-  const u = max(0, (phase - STANCE) / (1 - STANCE))
-  const swing = phase >= STANCE ? 16 * u * u * (1 - u) * (1 - u) : 0
-  const recover = u * u * u * (10 - 15 * u + 6 * u * u)
-  // the limp: while the good leg swings the cabinet falls onto the strut and the pelvis drops
-  return { motion, phase, stance: phase < STANCE, swing, recover, lurch: motion * swing }
-}
-
-/**
- * Joint limits of a unit (degrees; the anatomy panel's sectors, parkie-anatomy.js). Signs follow the hinge axes
- * there: the hip and the shoulder turn about the cabinet's +X, negative forward (a raised arm is about -140); the
- * knee is positive as it bends; the elbow is measured in its own plane of bend (0 straight). The strut's bend is
- * welded (a fixed joint, no limits here). Every pose of the mind's behaviours stays inside these (sampled over
- * 4 minutes of both tempers: hip -34..-15, knee 38..61, shoulders -139..24, elbows 11..142, roll -8..0).
- */
-export const JOINT_LIMITS = Object.freeze({
-  hip: [-100, 30],
-  knee: [-5, 135],
-  shoulder: [-175, 45],
-  elbow: [0, 160],
-  caster: [-40, 40],
-  roll: [-16, 6],
-})
-
-/**
  * The pose for a moment. All inputs are optional:
  *   time      seconds (breathing, shakes)
  *   distance  metres walked (the gait phase); speed m/s
@@ -130,10 +97,18 @@ export function parkiePose({
   flicker = 1,
   scowl = 0.55,
 } = {}) {
-  const { motion, phase: p, swing, recover, lurch } = limpOf(distance, speed)
+  const motion = ease(clamp(abs(speed) / 0.5))
+  const phase = distance / STRIDE
+  const p = phase - Math.floor(phase)
   const breath = sin(t * 1.7)
   const shake = sin(t * 23) * grumble
+  // the good foot: planted for STANCE of the cycle, a quintic swing after it (no skate)
+  const u = max(0, (p - STANCE) / (1 - STANCE))
+  const swing = p >= STANCE ? 16 * u * u * (1 - u) * (1 - u) : 0
+  const recover = u * u * u * (10 - 15 * u + 6 * u * u)
   const footZ = STRIDE * (0.5 * STANCE - p + (p >= STANCE ? recover : 0)) * motion
+  // the limp: while the good leg swings the cabinet falls onto the strut and the pelvis drops
+  const lurch = motion * swing
   const roll = -4 - 7 * lurch + 1.2 * breath * (1 - motion) + 2.5 * shake - 3 * strike * sin(PI * whack)
   const pitch = 4 * motion + 3 * lurch - 7 * startle + 5 * block + 2 * grumble * sin(t * 7)
   const yaw = 28 * clamp(look, -1, 1) + 10 * strike * sin(PI * whack)

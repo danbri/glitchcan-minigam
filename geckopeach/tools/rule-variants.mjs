@@ -15,7 +15,7 @@
 //
 //   node geckopeach/tools/rule-variants.mjs render "Text." out.wav [variant] [voice]
 //   node geckopeach/tools/rule-variants.mjs calibrate          # noise levels of the formant backend per phone
-//   node geckopeach/tools/rule-variants.mjs tracks [out.json]  # F1-F3 of rule vs articulators, 50 sentences
+//   node geckopeach/tools/rule-variants.mjs tracks [out.json] [fs]  # F1-F3 of rule vs articulators, 50 sentences (fs 48000)
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -221,8 +221,9 @@ async function calibrate() {
 // F1-F3 tracks of rule vs articulator synthesis on the same (our) timing:
 // vowel midpoints (articulatory vs Hillenbrand targets: undershoot), vowel
 // onsets after each consonant place (loci), and time to reach the midpoint.
-async function tracks(outFile) {
-  const fs = 16000
+// fs 48 kHz as the renders: at 16 kHz the tract has its minimum of 16 sections
+// (17.5 cm, not 15.8), and every formant came out 7-8% low (that was the "9%").
+async function tracks(outFile, fs = 48000) {
   const voice = VOICES.man
   const H = H95.man
   const rows = []
@@ -245,7 +246,7 @@ async function tracks(outFile) {
       }
       return c
     })
-    const art = (t) => log[Math.min(log.length - 1, Math.max(0, Math.round(t / (32 / fs))))]
+    const art = (t) => log[Math.min(log.length - 1, Math.max(0, Math.round(t / (32 / fs))))] // 32-sample blocks
     const rule = (t) => {
       const i = Math.min(track.N - 1, Math.round(t / track.dt))
       return [t, track.F[0][i], track.F[1][i], track.F[2][i]]
@@ -267,7 +268,18 @@ async function tracks(outFile) {
       const prevC = s.prev && !VOWELS.has(s.prev.p) ? s.prev.p : null
       const nextC = s.next && !VOWELS.has(s.next.p) ? s.next.p : null
       const off = s.t1 - Math.min(0.01, d / 4)
+      const off25 = s.t1 - Math.min(0.025, d / 3)
+      // Whole-vowel track distance: mean |ln(art/rule)| per formant, 5 ms frames.
+      const dist = [0, 0, 0]
+      let nf = 0
+      for (let t = s.t0 + 0.0025; t < s.t1; t += 0.005, nf++) {
+        const r = rule(t)
+        const x = art(t)
+        for (let k = 0; k < 3; k++) dist[k] += Math.abs(Math.log(x[k + 1] / r[k + 1]))
+      }
       rows.push({
+        dist: dist.map((x) => x / Math.max(1, nf)),
+        ruleOff25: rule(off25).slice(1).map(Math.round), artOff25: art(off25).slice(1, 4).map(Math.round),
         text, p: s.p, stress: s.stress, dur: +d.toFixed(3), prevC, nextC,
         target: H[s.p] ? H[s.p].slice(0, 3) : null,
         ruleMid: rule(mid).slice(1).map(Math.round), artMid: art(mid).slice(1, 4).map(Math.round),
@@ -309,14 +321,21 @@ function summarise(rows) {
   }
   console.log('Vowel offset before a consonant (10 ms before end): dF2 = offset - mid')
   const byN = {}
-  for (const r of rows) if (r.nextC && r.dur > 0.06) (byN[placeOf(r.nextC)] ||= []).push(r)
+  const mannerOf = (c) => (CONS[c] ? (CONS[c].manner === 'affr' ? 'stop' : CONS[c].manner) : '?')
+  for (const r of rows) if (r.nextC && r.dur > 0.06) (byN[placeOf(r.nextC) + ' ' + mannerOf(r.nextC)] ||= []).push(r)
   for (const [p, v] of Object.entries(byN)) {
     const dr = mean(v.map((r) => r.ruleOff[1] - r.ruleMid[1]))
     const da = mean(v.map((r) => r.artOff[1] - r.artMid[1]))
     const d1r = mean(v.map((r) => r.ruleOff[0] - r.ruleMid[0]))
     const d1a = mean(v.map((r) => r.artOff[0] - r.artMid[0]))
-    console.log(`  ${p.padEnd(16)} n=${String(v.length).padStart(3)}  dF1 rule ${d1r.toFixed(0)} art ${d1a.toFixed(0)}   dF2 rule ${dr.toFixed(0)} art ${da.toFixed(0)}`)
+    const e1r = mean(v.map((r) => r.ruleOff25[0] - r.ruleMid[0]))
+    const e1a = mean(v.map((r) => r.artOff25[0] - r.artMid[0]))
+    const e2r = mean(v.map((r) => r.ruleOff25[1] - r.ruleMid[1]))
+    const e2a = mean(v.map((r) => r.artOff25[1] - r.artMid[1]))
+    console.log(`  ${p.padEnd(16)} n=${String(v.length).padStart(3)}  dF1 rule ${d1r.toFixed(0)} art ${d1a.toFixed(0)}   dF2 rule ${dr.toFixed(0)} art ${da.toFixed(0)}   at -25 ms: dF1 rule ${e1r.toFixed(0)} art ${e1a.toFixed(0)}  dF2 rule ${e2r.toFixed(0)} art ${e2a.toFixed(0)}`)
   }
+  const dd = rows.filter((r) => r.dur > 0.05)
+  console.log(`Track distance, all vowels (mean |ln art/rule| x 100, 5 ms frames, n=${dd.length}): F1 ${(100 * mean(dd.map((r) => r.dist[0]))).toFixed(1)} F2 ${(100 * mean(dd.map((r) => r.dist[1]))).toFixed(1)} F3 ${(100 * mean(dd.map((r) => r.dist[2]))).toFixed(1)}`)
   const rr = rows.filter((r) => r.ruleReach != null && r.artReach != null)
   console.log(`F2 reach time (onset to within 20% of the midpoint value), n=${rr.length}: rule ${(1000 * mean(rr.map((r) => r.ruleReach))).toFixed(0)} ms, art ${(1000 * mean(rr.map((r) => r.artReach))).toFixed(0)} ms; vowel dur mean ${(1000 * mean(rr.map((r) => r.dur))).toFixed(0)} ms`)
   // Vowel space spread: std of F2 midpoints across all vowels.
@@ -336,7 +355,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeWav(a[1], r.audio, 48000)
     console.log(r.score.segments.map((s) => `${s.p}:${Math.round((s.t1 - s.t0) * 1000)}`).join(' '))
   } else if (cmd === 'calibrate') await calibrate()
-  else if (cmd === 'tracks') await tracks(a[0])
+  else if (cmd === 'tracks') {
+    // GECKO_KNOBS='{"CONS_KNOBS.closureLead": 0.04}' measures the tracks with those knobs (tools/knobs.mjs).
+    if (process.env.GECKO_KNOBS) (await import('./knobs.mjs')).applyKnobs(JSON.parse(process.env.GECKO_KNOBS))
+    await tracks(a[0], +(a[1] || 48000))
+  }
   else if (cmd === 'esp') {
     const score = plan(textToPhrases(a[0]), VOICES.man, vowelTable.groups.man)
     const r = espeakDurations(score.segments, a[0])

@@ -70,14 +70,6 @@ export const CONS_KNOBS = {
   floor: 0.002, // closure noise floor (breath and room), about -55 dB re a vowel
   fricDur: 1.2, // duration factor of fricatives
   hVoicing: 0.6, // voicing drive of /h/ after a voiced sound (breathy voiced [h])
-  hAbduct: 0.85, // glottal opening of /h/ (0..1)
-  // Phrase-initial /h/ (after silence): the glottis opens over hRise s from hLead s before the segment, so the
-  // noise rises smoothly by about hRiseDb (Speech Commands "happy", "house": 65-80 ms from audible to within 3 dB of
-  // the plateau). A 12 ms step was heard as a stop release ("heed" > "paid"). Skill: "/h/ onset".
-  hRise: 0.08,
-  hRiseDb: 30,
-  hLead: 0.04,
-  openGlottisR: 0.9, // reflection at the glottal end at full abduction (0.9 = as adducted)
   relFric: 0.7, // share of the VOT of an aspirated stop with release frication at the place (then glottal only)
   velumLead: 0.05, // s: the velum starts to close this long before a nasal ends when an obstruent follows
   aspHz: 2500, // Hz, centre of the glottal turbulence source band (/h/, stop aspiration)
@@ -138,11 +130,6 @@ export const CONS_KNOB_RANGES = {
   floor: [0, 0.003],
   fricDur: [0.7, 1.6],
   hVoicing: [0, 0.8],
-  hAbduct: [0.4, 1],
-  hRise: [0.012, 0.15],
-  hRiseDb: [6, 40],
-  hLead: [0, 0.06],
-  openGlottisR: [0, 0.9],
   relFric: [0.2, 1],
   pkQ: [0.7, 3],
   labPk: [800, 6000], labPkDb: [-12, 18], labLp: [800, 20000],

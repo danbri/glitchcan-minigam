@@ -415,21 +415,12 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
       const first = input('a'),
         second = input('b'),
         third = input('c'),
-        thickness = input('thickness', 0.035),
-        // A ruffle (a frill): the panel displaced along its normal by ruffle x w x sin(pi folds x / |b - a|), w the
-        // share of the way from the a-b edge to c (ruffle > 0) or from c to the a-b edge (ruffle < 0); metres.
-        ruffle = p.ruffle != null ? input('ruffle') : null,
-        folds = p.ruffle != null ? input('folds', 3) : null
+        thickness = input('thickness', 0.035)
       pose = () => {
         vec(a, first()).applyMatrix4(m)
         vec(b, second()).applyMatrix4(m)
         vec(c, third()).applyMatrix4(m)
-        const scale = m.getMaxScaleOnAxis()
-        shape.thickness = radius(thickness()) * scale
-        shape.ruffle = ruffle ? finite(ruffle()) * scale : 0
-        shape.folds = folds ? Math.max(1, Math.round(finite(folds()))) : 0
-        // size: the hull radius round the corners (the slab and the ruffle's reach)
-        size.setScalar(shape.thickness + Math.abs(shape.ruffle))
+        size.setScalar(radius(thickness()) * m.getMaxScaleOnAxis())
         bounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c).expandByScalar(size.x)
         bounds.getCenter(center)
       }

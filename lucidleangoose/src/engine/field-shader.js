@@ -172,27 +172,6 @@ fn bellShape(f:Shape)->Shape{
  return Shape(vec4f(0,0,0,5),vec4f(f.dim.z*f.dim.x,0,0,0),vec4f(f.dim.x,-f.dim.y,0,0),f.paint,f.profile,f.tip);
 }
 fn bellLocal(f:Shape,p:vec3f)->vec3f{return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
-// A ruffled membrane (a frill: the jellyfish's oral arms, docs/gpu-soft-physics-20261215.md section 13). In the
-// panel's frame q (x along a->b, y toward c, z its normal) the slab moves along z by
-// D = |A| w sin(pi n x / |b-a|), w the share of the way from the a-b edge to c (A = profile.w > 0) or back
-// (A < 0), n = tip.w folds. Returns (D, dD/dx, dD/dy). D is 0 at every corner (x = 0 or |b-a|, or w = 0), so
-// panels that share an edge of a strip meet. Lipschitz bound of the displaced slab: 1 + |grad D|, which
-// sampleShape divides by (the argument of step_keeps_sign in lean/March.lean, per sample, not a Lean proof).
-fn ruffleOf(f:Shape,q:vec3f)->vec3f{
- let A=f.profile.w;
- let n=f.tip.w;
- let L=max(f.dim.x,1e-6);
- let cy=max(f.dim.z,1e-6);
- let u=clamp(q.y/cy,0.,1.);
- let inside=select(0.,1.,q.y>0. && q.y<cy);
- let w=select(1.-u,u,A>0.);
- let dw=select(-1.,1.,A>0.)*inside/cy;
- let k=3.14159265*n/L;
- let s=sin(k*clamp(q.x,0.,L));
- let ds=select(0.,k*cos(k*q.x),q.x>0. && q.x<L);
- let a=abs(A);
- return vec3f(a*w*s,a*w*ds,a*dw*s);
-}
 fn sampleShape(f:Shape,p:vec3f)->f32{
  if(f.origin.w==5.){return curveDistance(f,p).x;}
  if(f.origin.w==7.){
@@ -215,12 +194,7 @@ fn sampleShape(f:Shape,p:vec3f)->f32{
  }
  if(f.origin.w==2.){
    let q=vec3f(dot(v,f.profile.xyz),dot(v,f.rotation.xyz),dot(v,f.tip.xyz));
-   if(f.profile.w==0.){return sdPanel(q,vec4f(f.dim.xyz,f.rotation.w));}
-   // a ruffled panel: outside the slab that holds the folds the plain slab's distance is a safe step
-   let outer=sdPanel(q,vec4f(f.dim.xyz,f.rotation.w+abs(f.profile.w)));
-   if(outer>0.){return outer;}
-   let r=ruffleOf(f,q);
-   return sdPanel(vec3f(q.xy,q.z-r.x),vec4f(f.dim.xyz,f.rotation.w))/(1.+length(r.yz));
+   return sdPanel(q,vec4f(f.dim.xyz,f.rotation.w));
  }
  return sd(spin(vec4f(-f.rotation.xyz,f.rotation.w),v),vec4f(f.dim.xyz,f.profile.x),i32(f.origin.w));
 }
@@ -376,16 +350,8 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
  if(kind==2){
    let axes=mat3x3f(f.profile.xyz,f.rotation.xyz,f.tip.xyz);
    let dims=f.dim.xyz;
-   let q=v*axes;
-   if(f.profile.w==0.){
-     let r=panelOffset(q,dims);
-     return Stamp(axes*unit(r),length(r)-f.rotation.w,f.paint,f.dim.w,0.);
-   }
-   // a ruffle: the slab's normal at the displaced point, through the displacement's Jacobian
-   let D=ruffleOf(f,q);
-   let r=panelOffset(vec3f(q.xy,q.z-D.x),dims);
-   let g=unit(r);
-   return Stamp(axes*unit(vec3f(g.x-g.z*D.y,g.y-g.z*D.z,g.z)),length(r)-f.rotation.w,f.paint,f.dim.w,0.);
+   let r=panelOffset(v*axes,dims);
+   return Stamp(axes*unit(r),length(r)-f.rotation.w,f.paint,f.dim.w,0.);
  }
  if(kind==6){
    let axis=f.profile.xyz;
@@ -541,7 +507,7 @@ fn strokeBounds(info:vec4f,basis:mat3x3f)->mat2x3f {
      low=min(low,min(a-f.dim.x,b-f.dim.z));
      high=max(high,max(a+f.dim.x,b+f.dim.z));
    }else if(kind==2 || kind==5){
-     let r=select(vec3f(f.rotation.w+abs(f.profile.w)),f.profile.xyz,kind==5);
+     let r=select(vec3f(f.rotation.w),f.profile.xyz,kind==5);
      let a=f.origin.xyz*basis;
      var b=f.rotation.xyz*basis;
      var c=f.dim.xyz*basis;
@@ -581,7 +547,7 @@ fn prepare(@builtin(global_invocation_id) thread:vec3u){
      x=f.profile.xyz;
      y=f.rotation.xyz;
      z=f.tip.xyz;
-     let radius=f.rotation.w+abs(f.profile.w);
+     let radius=f.rotation.w;
      low=vec3f(min(0.,d.y),0.,0.)-vec3f(radius+.001);
      high=vec3f(max(d.x,d.y),d.z,0.)+vec3f(radius+.001);
    } else {

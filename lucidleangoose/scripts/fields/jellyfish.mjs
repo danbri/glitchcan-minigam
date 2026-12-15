@@ -1,11 +1,11 @@
 // The jellyfish (src/worlds/jellyfish.js): a field whose every primitive is placed by its soft body. The bell
 // is one smooth shell of revolution (primitive bell), the 24 tentacles four regions of 18 sweeps, the oral arms
-// four regions (one an arm) of a sweep spine and a ruffled membrane curtain; finishes jelly, gel and frill (materials.js) are translucent.
+// two regions of membrane ribbons; finishes jelly, gel and frill (materials.js) are translucent.
 // The scene carries the body as its physics section (physics.soft), so the S-expression alone describes it.
 //   node scripts/fields/jellyfish.mjs
 // Writes public/wildlife/jellyfish.json and jellyfish.sexpr. Docs: docs/gpu-soft-physics-20261215.md.
 import { v, union, smooth, mat, color, scalar, ref } from './kit.mjs'
-import { jellyfishPhysics, jellyChannels, ARM_RUFFLE } from '../../src/worlds/jellyfish.js'
+import { jellyfishPhysics, jellyChannels } from '../../src/worlds/jellyfish.js'
 import { compileSoft } from '../../../lucid/core/physics/soft-model.js'
 import { SoftXpbd } from '../../src/engine/characters/xpbd.js'
 import { compileField } from '../../src/engine/field-program.js'
@@ -32,18 +32,8 @@ const prim = (e) => {
   const c = (k) => v(e.shape + '_' + k)
   if (e.kind === 'bell')
     return { type: 'bell', id: e.shape, params: { apex: c('a'), b: c('b'), c: c('c'), d: c('d'), radii: [0.07, 0.045, 0.012], bulge: 1.05, reach }, material: bellPaint }
-  if (e.kind === 'membrane') {
-    // a panel on the spine (…a) is full at its corner c, one on the frill edge (…b) along its a-b edge
-    const ruffle = (e.shape.endsWith('a') ? 1 : -1) * ARM_RUFFLE.amplitude
-    return { type: 'membrane', id: e.shape, params: { a: c('a'), b: c('b'), c: c('c'), thickness: e.r[0], ruffle, folds: ARM_RUFFLE.folds, reach }, material: armPaint }
-  }
-  const spine = /^arm\d\.s(\d)$/.exec(e.shape)
-  if (spine) {
-    // the arm's spine: 35 mm at the mouth to 12 mm at the tip
-    const k = +spine[1],
-      ar = (u) => +(0.035 - 0.023 * u).toFixed(4)
-    return { type: 'sweep', id: e.shape, params: { start: c('a'), control: c('b'), end: c('c'), radii: [ar(Math.max(0, k - 0.5) / 2.5), ar(k / 2.5), ar(Math.min(2.5, k + 0.5) / 2.5)], reach }, material: armPaint }
-  }
+  if (e.kind === 'membrane')
+    return { type: 'membrane', id: e.shape, params: { a: c('a'), b: c('b'), c: c('c'), thickness: e.r[0], reach }, material: armPaint }
   const k = +e.shape.split('.')[1]
   return { type: 'sweep', id: e.shape, params: { start: c('a'), control: c('b'), end: c('c'), radii: [tr(Math.max(0, k - 0.5) / 2.5), tr(k / 2.5), tr(Math.min(2.5, k + 0.5) / 2.5)], reach }, material: tentPaint }
 }
@@ -52,7 +42,8 @@ const pick = (re) => skin.filter((e) => re.test(e.shape)).map(prim)
 // Author order is draw order and the gel blends over what is drawn before it: the arms and the tentacles
 // (under and inside the bell) first, the bell last.
 const defs = {
-  ...Object.fromEntries([0, 1, 2, 3].map((j) => [`Arm${j}`, smooth(0.03, ...pick(new RegExp(`^arm${j}\\.`)))])),
+  ArmsA: smooth(0.03, ...pick(/^arm[01]\./)),
+  ArmsB: smooth(0.03, ...pick(/^arm[23]\./)),
   ...Object.fromEntries([0, 1, 2, 3].map((q) => [`Tentacles${q}`, smooth(0.015, ...pick(new RegExp(`^t(${[0, 1, 2, 3, 4, 5].map((i) => q * 6 + i).join('|')})\\.`)))])),
   Bell: pick(/^bell$/)[0],
 }

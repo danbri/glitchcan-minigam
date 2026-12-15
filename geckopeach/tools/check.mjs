@@ -4,11 +4,13 @@
 //  2. vowels: every trained vowel, every group, closed form within 3.5% of
 //     the Hillenbrand means (F1-F3).
 //  3. words: the vowel of each h-vowel-d word, rendered by the engine and
-//     measured by LPC, within 12% of target on F1 and F2 (man, woman). The
+//     measured by LPC, within 10% of target on F1-F3 (man, woman; 12% on F1/F2 until 2026-12-15). The
 //     woman's words are rendered at 0.55x pitch: at 200 Hz and above, LPC
 //     locks onto harmonics (it read the 2nd harmonic, 440 Hz, as F1 of
 //     "hood"), and this check is about the tract shape, not the pitch.
 //     The formant backend takes F1-F3 from the same areas: same bound.
+//     Also the closed-form F1-F3 of the engine's own area function at 35% of each h-V-d vowel, within 6%
+//     (no LPC; catches gestures that move the trained vowel).
 //  4. stability: every phoneme, every voice, in running text: finite, and
 //     the peak within 20 dB of the vowel RMS (catches growing waves).
 //     The same for the formant and hybrid backends (src/formant.js).
@@ -26,6 +28,8 @@ import { shapeDiameters, diametersToAreas } from '../src/articulators.js'
 import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
 import { lpcFormants } from './analysis.mjs'
+import { Engine } from '../src/engine.js'
+import { VOICES } from '../src/voices.js'
 import { renderText, vowelTable } from './render.mjs'
 import { applyKnobs } from './knobs.mjs'
 
@@ -106,12 +110,38 @@ if (selected('words')) {
       const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
       const f = lpcFormants(r.audio, FS, { from: s.t0 + 0.35 * (s.t1 - s.t0) - 0.02, len: 0.04, count: 3 })
       const tgt = vowelTable.groups[voice][v].target
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < 3; k++) {
         const e = Math.abs(f[k] - tgt[k]) / tgt[k]
         if (e > worst) (worst = e), (where = `${w} F${k + 1} ${f[k]} vs ${tgt[k]}`)
       }
     }
-    check(worst < 0.12, `${voice}${backend === 'tube' ? '' : ' (' + backend + ')'}: vowels in rendered words, worst F1/F2 error ${(worst * 100).toFixed(1)}% (${where})`)
+    check(worst < 0.1, `${voice}${backend === 'tube' ? '' : ' (' + backend + ')'}: vowels in rendered words (LPC), worst F1-F3 error ${(worst * 100).toFixed(1)}% (${where})`)
+  }
+}
+
+// 3b. F1-F3 of the area function itself at 35% of the vowel in h-V-d words (no LPC: the closed form of the
+// articulators' areas as the engine moves them), against the Hillenbrand means, at 48 kHz. Bound 6%: the
+// planner's gestures (the /h/ and /d/ around it, vowel-inherent change, lip timing) must leave the trained
+// vowel in place. Added 2026-12-15 with F3: the LPC check above sees only F1/F2 within 12%.
+if (selected('words')) {
+  const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER', who_d: 'UW' }
+  for (const voice of ['man', 'woman']) {
+    let worst = 0
+    let where = ''
+    for (const [w, v] of Object.entries(words)) {
+      const r = renderText(w === 'who_d' ? "who'd." : w + '.', voice, FS, { pitch: 1 })
+      const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
+      const e = new Engine(FS, VOICES[voice], 7, 'tube')
+      e.play(r.score)
+      e.render(new Float32Array(Math.round((s.t0 + 0.35 * (s.t1 - s.t0)) * FS)))
+      const f = formantsCPU(e.areas, FS, 3)
+      const tgt = vowelTable.groups[voice][v].target
+      for (let k = 0; k < 3; k++) {
+        const x = Math.abs(f[k] - tgt[k]) / tgt[k]
+        if (x > worst) (worst = x), (where = `${w} F${k + 1} ${Math.round(f[k])} vs ${tgt[k]}`)
+      }
+    }
+    check(worst < 0.06, `${voice}: area-function F1-F3 at 35% of h-V-d vowels, worst error ${(worst * 100).toFixed(1)}% (${where})`)
   }
 }
 

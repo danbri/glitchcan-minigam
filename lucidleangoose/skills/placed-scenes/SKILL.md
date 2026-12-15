@@ -110,17 +110,6 @@ Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
   was replaced by another session's build between the build and the bench, and the first "after" numbers measured
   someone else's code. Give scratch builds and bench folders unique names, and check a marker string in the built
   assets (`grep -l onFocus <dist>/assets/*.js`) before you measure.
-- **The labels follow the focus, and nothing else writes them while a scene is in focus** (2026-12-15). The
-  underwater jellyfish capture said "Crumble" with the whale's chapter "Breach": `updateViewButton` (main.js) ran
-  after any tool call (`set_time`) and wrote the world's first character (Moglob has Crumble) into the title, and
-  `placedFocus` did not clear `#place` when the focus moved from the whale to the jellyfish. Now one pure function,
-  `placedLabels(focus, base)` (placed-scenes.js), gives title, sequence and place for the focus (name, its place,
-  empty chapter) or the host's own labels (`world.placedBase`, read once), and every writer asks it. A probe that
-  sets a `textContent` setter on `h1`, `#sequence`, `#place` and records the stack of each write finds the writer
-  in one run (scratch `probe-label.mjs` style). Test: tests/placed.test.js "Placed scene labels".
-- **A placed scene's anatomy lives on its sub-world** (`sub.anatomy`, `registerAnatomy(sub, …)`); the panel merges
-  the focused scene's providers with the host's. Step the character with `inside.clock.scale(dt)` so the panel's
-  pause, step and rate work, and dispose the provider in the scene's cleanup.
 - **Share keys.** Add a key to `readShare` only when present (`...(x ? {x} : {})`); a `null` field breaks the share
   round-trip test in tests/controls.test.js.
 

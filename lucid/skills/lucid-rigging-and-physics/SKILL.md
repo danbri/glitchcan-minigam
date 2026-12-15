@@ -234,15 +234,6 @@ Lessons, each paid for:
   you trust a frame time: on software WebGPU the water and the timing lag hid this.
 - **Inner parts: test before culling.** A part changes no smooth-union surface if it stays deeper than k inside
   the rest of its region. Crumble had none (every part is a bulge); measure over a walk, do not guess.
-- **Volume from a displaced sheet: divide by 1 + |grad D|, and give the step outside the slab** (2026-12-15).
-  Flat membranes read as panels at 1 to 2 m (the jellyfish's oral arms). The fix kept them live SDF: a `ruffle`
-  on the `membrane` primitive moves the slab along its normal by D = A w sin(pi n x / L), zero at the rungs and the
-  spine, full on the edge. Inside the slab of thickness + |A| the distance is the displaced slab's divided by its
-  Lipschitz bound 1 + |grad D|; outside, the plain slab is a cheaper, smaller, safe step. Normals come through the
-  Jacobian. Grow bounds and cull radii by |A|, or the folds are clipped. Check the bound by sampling (no surface
-  within the reported distance), not by eye. Details: lucidleangoose/docs/gpu-soft-physics-20261215.md section 13.
-- **An even glow hides shape.** A translucent finish with a constant emission (the frill's 0.15) drew the folded
-  arms as a flat cyan slab at night. Emission that follows the rim (0.04 + 0.32 x rim) shows the folds.
 - **The hair frame is the first primitive's.** Turning Crumble's muscle ellipsoids into capsules changed the hair
   on the limbs until `furFrame` also took round and capped cones. Look at a close capture after a change of kind.
 
@@ -275,18 +266,5 @@ Design and numbers: `lucidleangoose/docs/anatomy-panel-20261215.md`. Lessons:
 - **The look is compositor state.** Skin mode and inner layers are params of the
   compositor's layers node (`L.skin:ghost.anat:bmj`), not URL flags; the panel
   open is `panel=anatomy`. Both survive `get_view`'s share link.
-- **Providers for other bodies (2026-12-15): rigs, soft bodies, crowds.** `anatomy-rig.js` builds the same state
-  for a kinematic rig (Parkie: rams as `drive: 'actuator'` muscles, activation from joint speed plus a holding
-  share) and for people (skeleton and joints only). A soft body (the jellyfish) maps its model: muscles to ring
-  segments, clusters to "fat" sectors (lag = radial strain), volume constraints to `volumes`, chains to bones,
-  ball sockets to joints. A provider names its layers (`state.labels`) and lists only those it has
-  (`state.layers`). Set joint limits from sampled poses, and let a test re-sample them: guessed limits were wrong
-  for the person's ankle and shoulder. On the GPU path, read the state once per readback, not per frame (the
-  jellyfish's GPU tier cost 25 ms a read in the software page).
-- **Moglob's scene is in tenths.** Its groups are scaled 0.1, so a camera moved by hand in metres lands 10 times
-  too far. Move it with `go_to { follow, range_m }`; the frame objects of the providers need no change (they are
-  children of the scaled groups).
-- **A software page runs a frame every few seconds.** The panel applies the look in its frame, so a capture must
-  wait until `provider.look.skin` is the wanted one and `provider.inner.visible` is true before the shot.
 - **Debug clocks are per character.** Pause, one step and slow motion scale the
   `dt` that one character's `move` receives; the world clock is not touched.

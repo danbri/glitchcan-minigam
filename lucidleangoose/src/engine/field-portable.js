@@ -151,10 +151,7 @@ export function packPrimitive(s, out, i) {
   x.toArray(out, i + 16)
   y.toArray(out, i + 4)
   z.toArray(out, i + 20)
-  // a membrane: its half thickness, and its ruffle (signed amplitude) and folds (field-shader.js ruffleOf)
-  out[i + 7] = s.thickness ?? size.x
-  out[i + 19] = s.ruffle ?? 0
-  out[i + 23] = s.folds ?? 0
+  out[i + 7] = size.x
   out[i + 8] = length
   out[i + 9] = x.dot(delta)
   out[i + 10] = y.dot(delta)

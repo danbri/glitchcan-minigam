@@ -78,14 +78,3 @@ SDF people, the market, the lope, the cross-fade and the spread rebuild). This f
 - **The close-up capture (`--closeup 1`) takes the world's first character**: in Moglob that is Crumble, not a person.
   Three frames after the eye moves, the subject is still in the cross-fade (dither speckle): the fade clock is the
   simulation's clock (`system.time`), which moves by each frame's world step, not by wall time.
-- **The anatomy panel shows one person: the near person largest on screen** (2026-12-15). `createBodies(system,
-  { world })` registers the provider `crowd` ("Nearest person"; body.js `crowdAnatomy`). People have no muscles:
-  `personAnatomy` (person-anatomy.js) gives the gait skeleton and hinge joints with `PERSON_LIMITS`, near level only.
-  The slots are shared by everyone, so the x-ray is per person: `p.ghost` makes `writeSlot` give that slot the ghost
-  fade once its cross-fade has settled, and `p.skinOff` hides the slot (`s.hidden`, skipped in the draw list). The
-  flags move to the new person when the choice changes. The provider's clock is fixed (`clock: false`): a person
-  runs on the crowd's clock, so the panel greys out pause, step and rate for it. Panel off: `provider.frame()`
-  returns at its first check (nothing read or built).
-- **Limits from samples.** Walk, sit, talk, browse and carry poses gave hip -94..26, knee 16..100, ankle -140..-65,
-  shoulder -39..67, elbow 5..118, neck -13..7 degrees; the first guesses (ankle -65, shoulder 60) were outside them.
-  tests/anatomy-providers.test.js re-samples.

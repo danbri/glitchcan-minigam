@@ -230,15 +230,6 @@
     :t23.2_b [1.0292 -3.9337 -0.9237]
     :t23.2_a [0.9917 -3.4837 -0.8728]
     :t23.2_c [1.0078 -4.8337 -1.0045]
-    :arm0.s0_b [0.053 -1.06 0.053]
-    :arm0.s0_a [0 -0.51 0]
-    :arm0.s0_c [0.0795 -1.335 0.0795]
-    :arm0.s1_b [0.1061 -1.61 0.1061]
-    :arm0.s1_a [0.0795 -1.335 0.0795]
-    :arm0.s1_c [0.1326 -1.885 0.1326]
-    :arm0.s2_b [0.1591 -2.16 0.1591]
-    :arm0.s2_a [0.1326 -1.885 0.1326]
-    :arm0.s2_c [0.2121 -2.71 0.2121]
     :arm0.2a_b [0.053 -1.06 0.053]
     :arm0.2a_a [0 -0.51 0]
     :arm0.2a_c [-0.0601 -1.06 0.1662]
@@ -246,29 +237,20 @@
     :arm0.4a_a [0.053 -1.06 0.053]
     :arm0.4a_c [-0.0495 -1.61 0.2616]
     :arm0.4b_b [-0.0495 -1.61 0.2616]
-    :arm0.4b_a [-0.0601 -1.06 0.1662]
-    :arm0.4b_c [0.053 -1.06 0.053]
+    :arm0.4b_a [0.053 -1.06 0.053]
+    :arm0.4b_c [-0.0601 -1.06 0.1662]
     :arm0.6a_b [0.1591 -2.16 0.1591]
     :arm0.6a_a [0.1061 -1.61 0.1061]
     :arm0.6a_c [-0.0389 -2.16 0.3571]
     :arm0.6b_b [-0.0389 -2.16 0.3571]
-    :arm0.6b_a [-0.0495 -1.61 0.2616]
-    :arm0.6b_c [0.1061 -1.61 0.1061]
+    :arm0.6b_a [0.1061 -1.61 0.1061]
+    :arm0.6b_c [-0.0495 -1.61 0.2616]
     :arm0.8a_b [0.2121 -2.71 0.2121]
     :arm0.8a_a [0.1591 -2.16 0.1591]
     :arm0.8a_c [-0.0283 -2.71 0.4525]
     :arm0.8b_b [-0.0283 -2.71 0.4525]
-    :arm0.8b_a [-0.0389 -2.16 0.3571]
-    :arm0.8b_c [0.1591 -2.16 0.1591]
-    :arm1.s0_b [-0.053 -1.06 0.053]
-    :arm1.s0_a [0 -0.51 0]
-    :arm1.s0_c [-0.0795 -1.335 0.0795]
-    :arm1.s1_b [-0.1061 -1.61 0.1061]
-    :arm1.s1_a [-0.0795 -1.335 0.0795]
-    :arm1.s1_c [-0.1326 -1.885 0.1326]
-    :arm1.s2_b [-0.1591 -2.16 0.1591]
-    :arm1.s2_a [-0.1326 -1.885 0.1326]
-    :arm1.s2_c [-0.2121 -2.71 0.2121]
+    :arm0.8b_a [0.1591 -2.16 0.1591]
+    :arm0.8b_c [-0.0389 -2.16 0.3571]
     :arm1.2a_b [-0.053 -1.06 0.053]
     :arm1.2a_a [0 -0.51 0]
     :arm1.2a_c [-0.1662 -1.06 -0.0601]
@@ -276,29 +258,20 @@
     :arm1.4a_a [-0.053 -1.06 0.053]
     :arm1.4a_c [-0.2616 -1.61 -0.0495]
     :arm1.4b_b [-0.2616 -1.61 -0.0495]
-    :arm1.4b_a [-0.1662 -1.06 -0.0601]
-    :arm1.4b_c [-0.053 -1.06 0.053]
+    :arm1.4b_a [-0.053 -1.06 0.053]
+    :arm1.4b_c [-0.1662 -1.06 -0.0601]
     :arm1.6a_b [-0.1591 -2.16 0.1591]
     :arm1.6a_a [-0.1061 -1.61 0.1061]
     :arm1.6a_c [-0.3571 -2.16 -0.0389]
     :arm1.6b_b [-0.3571 -2.16 -0.0389]
-    :arm1.6b_a [-0.2616 -1.61 -0.0495]
-    :arm1.6b_c [-0.1061 -1.61 0.1061]
+    :arm1.6b_a [-0.1061 -1.61 0.1061]
+    :arm1.6b_c [-0.2616 -1.61 -0.0495]
     :arm1.8a_b [-0.2121 -2.71 0.2121]
     :arm1.8a_a [-0.1591 -2.16 0.1591]
     :arm1.8a_c [-0.4525 -2.71 -0.0283]
     :arm1.8b_b [-0.4525 -2.71 -0.0283]
-    :arm1.8b_a [-0.3571 -2.16 -0.0389]
-    :arm1.8b_c [-0.1591 -2.16 0.1591]
-    :arm2.s0_b [-0.053 -1.06 -0.053]
-    :arm2.s0_a [0 -0.51 0]
-    :arm2.s0_c [-0.0795 -1.335 -0.0795]
-    :arm2.s1_b [-0.1061 -1.61 -0.1061]
-    :arm2.s1_a [-0.0795 -1.335 -0.0795]
-    :arm2.s1_c [-0.1326 -1.885 -0.1326]
-    :arm2.s2_b [-0.1591 -2.16 -0.1591]
-    :arm2.s2_a [-0.1326 -1.885 -0.1326]
-    :arm2.s2_c [-0.2121 -2.71 -0.2121]
+    :arm1.8b_a [-0.1591 -2.16 0.1591]
+    :arm1.8b_c [-0.3571 -2.16 -0.0389]
     :arm2.2a_b [-0.053 -1.06 -0.053]
     :arm2.2a_a [0 -0.51 0]
     :arm2.2a_c [0.0601 -1.06 -0.1662]
@@ -306,29 +279,20 @@
     :arm2.4a_a [-0.053 -1.06 -0.053]
     :arm2.4a_c [0.0495 -1.61 -0.2616]
     :arm2.4b_b [0.0495 -1.61 -0.2616]
-    :arm2.4b_a [0.0601 -1.06 -0.1662]
-    :arm2.4b_c [-0.053 -1.06 -0.053]
+    :arm2.4b_a [-0.053 -1.06 -0.053]
+    :arm2.4b_c [0.0601 -1.06 -0.1662]
     :arm2.6a_b [-0.1591 -2.16 -0.1591]
     :arm2.6a_a [-0.1061 -1.61 -0.1061]
     :arm2.6a_c [0.0389 -2.16 -0.3571]
     :arm2.6b_b [0.0389 -2.16 -0.3571]
-    :arm2.6b_a [0.0495 -1.61 -0.2616]
-    :arm2.6b_c [-0.1061 -1.61 -0.1061]
+    :arm2.6b_a [-0.1061 -1.61 -0.1061]
+    :arm2.6b_c [0.0495 -1.61 -0.2616]
     :arm2.8a_b [-0.2121 -2.71 -0.2121]
     :arm2.8a_a [-0.1591 -2.16 -0.1591]
     :arm2.8a_c [0.0283 -2.71 -0.4525]
     :arm2.8b_b [0.0283 -2.71 -0.4525]
-    :arm2.8b_a [0.0389 -2.16 -0.3571]
-    :arm2.8b_c [-0.1591 -2.16 -0.1591]
-    :arm3.s0_b [0.053 -1.06 -0.053]
-    :arm3.s0_a [0 -0.51 0]
-    :arm3.s0_c [0.0795 -1.335 -0.0795]
-    :arm3.s1_b [0.1061 -1.61 -0.1061]
-    :arm3.s1_a [0.0795 -1.335 -0.0795]
-    :arm3.s1_c [0.1326 -1.885 -0.1326]
-    :arm3.s2_b [0.1591 -2.16 -0.1591]
-    :arm3.s2_a [0.1326 -1.885 -0.1326]
-    :arm3.s2_c [0.2121 -2.71 -0.2121]
+    :arm2.8b_a [-0.1591 -2.16 -0.1591]
+    :arm2.8b_c [0.0389 -2.16 -0.3571]
     :arm3.2a_b [0.053 -1.06 -0.053]
     :arm3.2a_a [0 -0.51 0]
     :arm3.2a_c [0.1662 -1.06 0.0601]
@@ -336,20 +300,20 @@
     :arm3.4a_a [0.053 -1.06 -0.053]
     :arm3.4a_c [0.2616 -1.61 0.0495]
     :arm3.4b_b [0.2616 -1.61 0.0495]
-    :arm3.4b_a [0.1662 -1.06 0.0601]
-    :arm3.4b_c [0.053 -1.06 -0.053]
+    :arm3.4b_a [0.053 -1.06 -0.053]
+    :arm3.4b_c [0.1662 -1.06 0.0601]
     :arm3.6a_b [0.1591 -2.16 -0.1591]
     :arm3.6a_a [0.1061 -1.61 -0.1061]
     :arm3.6a_c [0.3571 -2.16 0.0389]
     :arm3.6b_b [0.3571 -2.16 0.0389]
-    :arm3.6b_a [0.2616 -1.61 0.0495]
-    :arm3.6b_c [0.1061 -1.61 -0.1061]
+    :arm3.6b_a [0.1061 -1.61 -0.1061]
+    :arm3.6b_c [0.2616 -1.61 0.0495]
     :arm3.8a_b [0.2121 -2.71 -0.2121]
     :arm3.8a_a [0.1591 -2.16 -0.1591]
     :arm3.8a_c [0.4525 -2.71 0.0283]
     :arm3.8b_b [0.4525 -2.71 0.0283]
-    :arm3.8b_a [0.3571 -2.16 0.0389]
-    :arm3.8b_c [0.1591 -2.16 -0.1591]
+    :arm3.8b_a [0.1591 -2.16 -0.1591]
+    :arm3.8b_c [0.3571 -2.16 0.0389]
     :softReach 0)
   (physics
     :notes "soft: the whole body (lucid/core/physics/soft-model.js). bodies[0] is a generator for a medusa bell: radius, height and mesoglea thickness (m); resolution for the GPU tier, cpu for the CPU tier; ring muscle fmax (N per segment at 16 segments) pulsed at hz with duty; steer: how much the leash (m) biases the muscle segments; tentacles and oral arms (count, length m, mass kg, drag area m^2). tissues: density kg/m^3, compliance m/N, hz and zeta (damping rate 2 zeta 2 pi hz per second), cd (drag coefficient). medium: gravity, water density, the ceiling (surface). skin: which points place each primitive (bell: apex a and margin points b, c, d a quarter turn apart; sweep a, b, c; membrane a, b, c) and its thickness (m). channels: suffixes _a, _b, _c, _d the points of a primitive (m); softReach grows the bounds on the GPU path."
@@ -889,27 +853,6 @@
           :c "bell.t23.1.0000"
           :ends [0.5 0])
         (map
-          :shape "arm0.s0"
-          :kind "sweep"
-          :a "bell.i0"
-          :b "bell.a0.0.2500"
-          :c "bell.a0.0.5000"
-          :ends [0 0.5])
-        (map
-          :shape "arm0.s1"
-          :kind "sweep"
-          :a "bell.a0.0.2500"
-          :b "bell.a0.0.5000"
-          :c "bell.a0.0.7500"
-          :ends [0.5 0.5])
-        (map
-          :shape "arm0.s2"
-          :kind "sweep"
-          :a "bell.a0.0.5000"
-          :b "bell.a0.0.7500"
-          :c "bell.a0.1.0000"
-          :ends [0.5 0])
-        (map
           :shape "arm0.2a"
           :kind "membrane"
           :a "bell.i0"
@@ -926,9 +869,9 @@
         (map
           :shape "arm0.4b"
           :kind "membrane"
-          :a "bell.f0.0.2500"
+          :a "bell.a0.0.2500"
           :b "bell.f0.0.5000"
-          :c "bell.a0.0.2500"
+          :c "bell.f0.0.2500"
           :r [0.012])
         (map
           :shape "arm0.6a"
@@ -940,9 +883,9 @@
         (map
           :shape "arm0.6b"
           :kind "membrane"
-          :a "bell.f0.0.5000"
+          :a "bell.a0.0.5000"
           :b "bell.f0.0.7500"
-          :c "bell.a0.0.5000"
+          :c "bell.f0.0.5000"
           :r [0.012])
         (map
           :shape "arm0.8a"
@@ -954,31 +897,10 @@
         (map
           :shape "arm0.8b"
           :kind "membrane"
-          :a "bell.f0.0.7500"
+          :a "bell.a0.0.7500"
           :b "bell.f0.1.0000"
-          :c "bell.a0.0.7500"
+          :c "bell.f0.0.7500"
           :r [0.012])
-        (map
-          :shape "arm1.s0"
-          :kind "sweep"
-          :a "bell.i0"
-          :b "bell.a1.0.2500"
-          :c "bell.a1.0.5000"
-          :ends [0 0.5])
-        (map
-          :shape "arm1.s1"
-          :kind "sweep"
-          :a "bell.a1.0.2500"
-          :b "bell.a1.0.5000"
-          :c "bell.a1.0.7500"
-          :ends [0.5 0.5])
-        (map
-          :shape "arm1.s2"
-          :kind "sweep"
-          :a "bell.a1.0.5000"
-          :b "bell.a1.0.7500"
-          :c "bell.a1.1.0000"
-          :ends [0.5 0])
         (map
           :shape "arm1.2a"
           :kind "membrane"
@@ -996,9 +918,9 @@
         (map
           :shape "arm1.4b"
           :kind "membrane"
-          :a "bell.f1.0.2500"
+          :a "bell.a1.0.2500"
           :b "bell.f1.0.5000"
-          :c "bell.a1.0.2500"
+          :c "bell.f1.0.2500"
           :r [0.012])
         (map
           :shape "arm1.6a"
@@ -1010,9 +932,9 @@
         (map
           :shape "arm1.6b"
           :kind "membrane"
-          :a "bell.f1.0.5000"
+          :a "bell.a1.0.5000"
           :b "bell.f1.0.7500"
-          :c "bell.a1.0.5000"
+          :c "bell.f1.0.5000"
           :r [0.012])
         (map
           :shape "arm1.8a"
@@ -1024,31 +946,10 @@
         (map
           :shape "arm1.8b"
           :kind "membrane"
-          :a "bell.f1.0.7500"
+          :a "bell.a1.0.7500"
           :b "bell.f1.1.0000"
-          :c "bell.a1.0.7500"
+          :c "bell.f1.0.7500"
           :r [0.012])
-        (map
-          :shape "arm2.s0"
-          :kind "sweep"
-          :a "bell.i0"
-          :b "bell.a2.0.2500"
-          :c "bell.a2.0.5000"
-          :ends [0 0.5])
-        (map
-          :shape "arm2.s1"
-          :kind "sweep"
-          :a "bell.a2.0.2500"
-          :b "bell.a2.0.5000"
-          :c "bell.a2.0.7500"
-          :ends [0.5 0.5])
-        (map
-          :shape "arm2.s2"
-          :kind "sweep"
-          :a "bell.a2.0.5000"
-          :b "bell.a2.0.7500"
-          :c "bell.a2.1.0000"
-          :ends [0.5 0])
         (map
           :shape "arm2.2a"
           :kind "membrane"
@@ -1066,9 +967,9 @@
         (map
           :shape "arm2.4b"
           :kind "membrane"
-          :a "bell.f2.0.2500"
+          :a "bell.a2.0.2500"
           :b "bell.f2.0.5000"
-          :c "bell.a2.0.2500"
+          :c "bell.f2.0.2500"
           :r [0.012])
         (map
           :shape "arm2.6a"
@@ -1080,9 +981,9 @@
         (map
           :shape "arm2.6b"
           :kind "membrane"
-          :a "bell.f2.0.5000"
+          :a "bell.a2.0.5000"
           :b "bell.f2.0.7500"
-          :c "bell.a2.0.5000"
+          :c "bell.f2.0.5000"
           :r [0.012])
         (map
           :shape "arm2.8a"
@@ -1094,31 +995,10 @@
         (map
           :shape "arm2.8b"
           :kind "membrane"
-          :a "bell.f2.0.7500"
+          :a "bell.a2.0.7500"
           :b "bell.f2.1.0000"
-          :c "bell.a2.0.7500"
+          :c "bell.f2.0.7500"
           :r [0.012])
-        (map
-          :shape "arm3.s0"
-          :kind "sweep"
-          :a "bell.i0"
-          :b "bell.a3.0.2500"
-          :c "bell.a3.0.5000"
-          :ends [0 0.5])
-        (map
-          :shape "arm3.s1"
-          :kind "sweep"
-          :a "bell.a3.0.2500"
-          :b "bell.a3.0.5000"
-          :c "bell.a3.0.7500"
-          :ends [0.5 0.5])
-        (map
-          :shape "arm3.s2"
-          :kind "sweep"
-          :a "bell.a3.0.5000"
-          :b "bell.a3.0.7500"
-          :c "bell.a3.1.0000"
-          :ends [0.5 0])
         (map
           :shape "arm3.2a"
           :kind "membrane"
@@ -1136,9 +1016,9 @@
         (map
           :shape "arm3.4b"
           :kind "membrane"
-          :a "bell.f3.0.2500"
+          :a "bell.a3.0.2500"
           :b "bell.f3.0.5000"
-          :c "bell.a3.0.2500"
+          :c "bell.f3.0.2500"
           :r [0.012])
         (map
           :shape "arm3.6a"
@@ -1150,9 +1030,9 @@
         (map
           :shape "arm3.6b"
           :kind "membrane"
-          :a "bell.f3.0.5000"
+          :a "bell.a3.0.5000"
           :b "bell.f3.0.7500"
-          :c "bell.a3.0.5000"
+          :c "bell.f3.0.5000"
           :r [0.012])
         (map
           :shape "arm3.8a"
@@ -1164,9 +1044,9 @@
         (map
           :shape "arm3.8b"
           :kind "membrane"
-          :a "bell.f3.0.7500"
+          :a "bell.a3.0.7500"
           :b "bell.f3.1.0000"
-          :c "bell.a3.0.7500"
+          :c "bell.f3.0.7500"
           :r [0.012])])
     :channels (map
       :suffixes (map
@@ -1176,421 +1056,123 @@
         :_d "point D (m)"
         :softReach "bounds growth factor for GPU-moved parts")))
   (defs
-    (Arm0
+    (ArmsA
       (smoothUnion
         :k 0.03
-        (sweep
-          :id "arm0.s0"
-          :start $arm0.s0_a
-          :control $arm0.s0_b
-          :end $arm0.s0_c
-          :radii [0.035 0.035 0.0304]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm0.s1"
-          :start $arm0.s1_a
-          :control $arm0.s1_b
-          :end $arm0.s1_c
-          :radii [0.0304 0.0258 0.0212]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm0.s2"
-          :start $arm0.s2_a
-          :control $arm0.s2_b
-          :end $arm0.s2_c
-          :radii [0.0212 0.0166 0.012]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.2a"
-          :params (map
-            :a $arm0.2a_a
-            :b $arm0.2a_b
-            :c $arm0.2a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.2a_a :b $arm0.2a_b :c $arm0.2a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.4a"
-          :params (map
-            :a $arm0.4a_a
-            :b $arm0.4a_b
-            :c $arm0.4a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.4a_a :b $arm0.4a_b :c $arm0.4a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.4b"
-          :params (map
-            :a $arm0.4b_a
-            :b $arm0.4b_b
-            :c $arm0.4b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.4b_a :b $arm0.4b_b :c $arm0.4b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.6a"
-          :params (map
-            :a $arm0.6a_a
-            :b $arm0.6a_b
-            :c $arm0.6a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.6a_a :b $arm0.6a_b :c $arm0.6a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.6b"
-          :params (map
-            :a $arm0.6b_a
-            :b $arm0.6b_b
-            :c $arm0.6b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.6b_a :b $arm0.6b_b :c $arm0.6b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.8a"
-          :params (map
-            :a $arm0.8a_a
-            :b $arm0.8a_b
-            :c $arm0.8a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm0.8a_a :b $arm0.8a_b :c $arm0.8a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm0.8b"
-          :params (map
-            :a $arm0.8b_a
-            :b $arm0.8b_b
-            :c $arm0.8b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
-          :material (map :finish "frill" :color $arms :emit $glow))))
-    (Arm1
-      (smoothUnion
-        :k 0.03
-        (sweep
-          :id "arm1.s0"
-          :start $arm1.s0_a
-          :control $arm1.s0_b
-          :end $arm1.s0_c
-          :radii [0.035 0.035 0.0304]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm1.s1"
-          :start $arm1.s1_a
-          :control $arm1.s1_b
-          :end $arm1.s1_c
-          :radii [0.0304 0.0258 0.0212]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm1.s2"
-          :start $arm1.s2_a
-          :control $arm1.s2_b
-          :end $arm1.s2_c
-          :radii [0.0212 0.0166 0.012]
-          :reach (mul 10 $softReach)
+          :params (map :a $arm0.8b_a :b $arm0.8b_b :c $arm0.8b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.2a"
-          :params (map
-            :a $arm1.2a_a
-            :b $arm1.2a_b
-            :c $arm1.2a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.2a_a :b $arm1.2a_b :c $arm1.2a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.4a"
-          :params (map
-            :a $arm1.4a_a
-            :b $arm1.4a_b
-            :c $arm1.4a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.4a_a :b $arm1.4a_b :c $arm1.4a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.4b"
-          :params (map
-            :a $arm1.4b_a
-            :b $arm1.4b_b
-            :c $arm1.4b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.4b_a :b $arm1.4b_b :c $arm1.4b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.6a"
-          :params (map
-            :a $arm1.6a_a
-            :b $arm1.6a_b
-            :c $arm1.6a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.6a_a :b $arm1.6a_b :c $arm1.6a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.6b"
-          :params (map
-            :a $arm1.6b_a
-            :b $arm1.6b_b
-            :c $arm1.6b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.6b_a :b $arm1.6b_b :c $arm1.6b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.8a"
-          :params (map
-            :a $arm1.8a_a
-            :b $arm1.8a_b
-            :c $arm1.8a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.8a_a :b $arm1.8a_b :c $arm1.8a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm1.8b"
-          :params (map
-            :a $arm1.8b_a
-            :b $arm1.8b_b
-            :c $arm1.8b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm1.8b_a :b $arm1.8b_b :c $arm1.8b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))))
-    (Arm2
+    (ArmsB
       (smoothUnion
         :k 0.03
-        (sweep
-          :id "arm2.s0"
-          :start $arm2.s0_a
-          :control $arm2.s0_b
-          :end $arm2.s0_c
-          :radii [0.035 0.035 0.0304]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm2.s1"
-          :start $arm2.s1_a
-          :control $arm2.s1_b
-          :end $arm2.s1_c
-          :radii [0.0304 0.0258 0.0212]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm2.s2"
-          :start $arm2.s2_a
-          :control $arm2.s2_b
-          :end $arm2.s2_c
-          :radii [0.0212 0.0166 0.012]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.2a"
-          :params (map
-            :a $arm2.2a_a
-            :b $arm2.2a_b
-            :c $arm2.2a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.2a_a :b $arm2.2a_b :c $arm2.2a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.4a"
-          :params (map
-            :a $arm2.4a_a
-            :b $arm2.4a_b
-            :c $arm2.4a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.4a_a :b $arm2.4a_b :c $arm2.4a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.4b"
-          :params (map
-            :a $arm2.4b_a
-            :b $arm2.4b_b
-            :c $arm2.4b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.4b_a :b $arm2.4b_b :c $arm2.4b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.6a"
-          :params (map
-            :a $arm2.6a_a
-            :b $arm2.6a_b
-            :c $arm2.6a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.6a_a :b $arm2.6a_b :c $arm2.6a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.6b"
-          :params (map
-            :a $arm2.6b_a
-            :b $arm2.6b_b
-            :c $arm2.6b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.6b_a :b $arm2.6b_b :c $arm2.6b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.8a"
-          :params (map
-            :a $arm2.8a_a
-            :b $arm2.8a_b
-            :c $arm2.8a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm2.8a_a :b $arm2.8a_b :c $arm2.8a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm2.8b"
-          :params (map
-            :a $arm2.8b_a
-            :b $arm2.8b_b
-            :c $arm2.8b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
-          :material (map :finish "frill" :color $arms :emit $glow))))
-    (Arm3
-      (smoothUnion
-        :k 0.03
-        (sweep
-          :id "arm3.s0"
-          :start $arm3.s0_a
-          :control $arm3.s0_b
-          :end $arm3.s0_c
-          :radii [0.035 0.035 0.0304]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm3.s1"
-          :start $arm3.s1_a
-          :control $arm3.s1_b
-          :end $arm3.s1_c
-          :radii [0.0304 0.0258 0.0212]
-          :reach (mul 10 $softReach)
-          :material (map :finish "frill" :color $arms :emit $glow))
-        (sweep
-          :id "arm3.s2"
-          :start $arm3.s2_a
-          :control $arm3.s2_b
-          :end $arm3.s2_c
-          :radii [0.0212 0.0166 0.012]
-          :reach (mul 10 $softReach)
+          :params (map :a $arm2.8b_a :b $arm2.8b_b :c $arm2.8b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.2a"
-          :params (map
-            :a $arm3.2a_a
-            :b $arm3.2a_b
-            :c $arm3.2a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.2a_a :b $arm3.2a_b :c $arm3.2a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.4a"
-          :params (map
-            :a $arm3.4a_a
-            :b $arm3.4a_b
-            :c $arm3.4a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.4a_a :b $arm3.4a_b :c $arm3.4a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.4b"
-          :params (map
-            :a $arm3.4b_a
-            :b $arm3.4b_b
-            :c $arm3.4b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.4b_a :b $arm3.4b_b :c $arm3.4b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.6a"
-          :params (map
-            :a $arm3.6a_a
-            :b $arm3.6a_b
-            :c $arm3.6a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.6a_a :b $arm3.6a_b :c $arm3.6a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.6b"
-          :params (map
-            :a $arm3.6b_a
-            :b $arm3.6b_b
-            :c $arm3.6b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.6b_a :b $arm3.6b_b :c $arm3.6b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.8a"
-          :params (map
-            :a $arm3.8a_a
-            :b $arm3.8a_b
-            :c $arm3.8a_c
-            :thickness 0.012
-            :ruffle 0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.8a_a :b $arm3.8a_b :c $arm3.8a_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))
         (membrane
           :id "arm3.8b"
-          :params (map
-            :a $arm3.8b_a
-            :b $arm3.8b_b
-            :c $arm3.8b_c
-            :thickness 0.012
-            :ruffle -0.08
-            :folds 5
-            :reach (mul 10 $softReach))
+          :params (map :a $arm3.8b_a :b $arm3.8b_b :c $arm3.8b_c :thickness 0.012 :reach (mul 10 $softReach))
           :material (map :finish "frill" :color $arms :emit $glow))))
     (Tentacles0
       (smoothUnion
@@ -2193,10 +1775,8 @@
         :material (map :finish "jelly" :color $bell :emit $glow))))
   (root
     (union
-      (ref "Arm0")
-      (ref "Arm1")
-      (ref "Arm2")
-      (ref "Arm3")
+      (ref "ArmsA")
+      (ref "ArmsB")
       (ref "Tentacles0")
       (ref "Tentacles1")
       (ref "Tentacles2")

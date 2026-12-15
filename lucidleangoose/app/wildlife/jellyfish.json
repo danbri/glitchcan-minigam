@@ -1151,51 +1151,6 @@
       -4.8337,
       -1.0045
     ],
-    "arm0.s0_b": [
-      0.053,
-      -1.06,
-      0.053
-    ],
-    "arm0.s0_a": [
-      0,
-      -0.51,
-      0
-    ],
-    "arm0.s0_c": [
-      0.0795,
-      -1.335,
-      0.0795
-    ],
-    "arm0.s1_b": [
-      0.1061,
-      -1.61,
-      0.1061
-    ],
-    "arm0.s1_a": [
-      0.0795,
-      -1.335,
-      0.0795
-    ],
-    "arm0.s1_c": [
-      0.1326,
-      -1.885,
-      0.1326
-    ],
-    "arm0.s2_b": [
-      0.1591,
-      -2.16,
-      0.1591
-    ],
-    "arm0.s2_a": [
-      0.1326,
-      -1.885,
-      0.1326
-    ],
-    "arm0.s2_c": [
-      0.2121,
-      -2.71,
-      0.2121
-    ],
     "arm0.2a_b": [
       0.053,
       -1.06,
@@ -1232,14 +1187,14 @@
       0.2616
     ],
     "arm0.4b_a": [
-      -0.0601,
-      -1.06,
-      0.1662
-    ],
-    "arm0.4b_c": [
       0.053,
       -1.06,
       0.053
+    ],
+    "arm0.4b_c": [
+      -0.0601,
+      -1.06,
+      0.1662
     ],
     "arm0.6a_b": [
       0.1591,
@@ -1262,14 +1217,14 @@
       0.3571
     ],
     "arm0.6b_a": [
-      -0.0495,
-      -1.61,
-      0.2616
-    ],
-    "arm0.6b_c": [
       0.1061,
       -1.61,
       0.1061
+    ],
+    "arm0.6b_c": [
+      -0.0495,
+      -1.61,
+      0.2616
     ],
     "arm0.8a_b": [
       0.2121,
@@ -1292,59 +1247,14 @@
       0.4525
     ],
     "arm0.8b_a": [
-      -0.0389,
-      -2.16,
-      0.3571
-    ],
-    "arm0.8b_c": [
       0.1591,
       -2.16,
       0.1591
     ],
-    "arm1.s0_b": [
-      -0.053,
-      -1.06,
-      0.053
-    ],
-    "arm1.s0_a": [
-      0,
-      -0.51,
-      0
-    ],
-    "arm1.s0_c": [
-      -0.0795,
-      -1.335,
-      0.0795
-    ],
-    "arm1.s1_b": [
-      -0.1061,
-      -1.61,
-      0.1061
-    ],
-    "arm1.s1_a": [
-      -0.0795,
-      -1.335,
-      0.0795
-    ],
-    "arm1.s1_c": [
-      -0.1326,
-      -1.885,
-      0.1326
-    ],
-    "arm1.s2_b": [
-      -0.1591,
+    "arm0.8b_c": [
+      -0.0389,
       -2.16,
-      0.1591
-    ],
-    "arm1.s2_a": [
-      -0.1326,
-      -1.885,
-      0.1326
-    ],
-    "arm1.s2_c": [
-      -0.2121,
-      -2.71,
-      0.2121
+      0.3571
     ],
     "arm1.2a_b": [
       -0.053,
@@ -1382,14 +1292,14 @@
       -0.0495
     ],
     "arm1.4b_a": [
-      -0.1662,
-      -1.06,
-      -0.0601
-    ],
-    "arm1.4b_c": [
       -0.053,
       -1.06,
       0.053
+    ],
+    "arm1.4b_c": [
+      -0.1662,
+      -1.06,
+      -0.0601
     ],
     "arm1.6a_b": [
       -0.1591,
@@ -1412,14 +1322,14 @@
       -0.0389
     ],
     "arm1.6b_a": [
-      -0.2616,
-      -1.61,
-      -0.0495
-    ],
-    "arm1.6b_c": [
       -0.1061,
       -1.61,
       0.1061
+    ],
+    "arm1.6b_c": [
+      -0.2616,
+      -1.61,
+      -0.0495
     ],
     "arm1.8a_b": [
       -0.2121,
@@ -1442,59 +1352,14 @@
       -0.0283
     ],
     "arm1.8b_a": [
-      -0.3571,
-      -2.16,
-      -0.0389
-    ],
-    "arm1.8b_c": [
       -0.1591,
       -2.16,
       0.1591
     ],
-    "arm2.s0_b": [
-      -0.053,
-      -1.06,
-      -0.053
-    ],
-    "arm2.s0_a": [
-      0,
-      -0.51,
-      0
-    ],
-    "arm2.s0_c": [
-      -0.0795,
-      -1.335,
-      -0.0795
-    ],
-    "arm2.s1_b": [
-      -0.1061,
-      -1.61,
-      -0.1061
-    ],
-    "arm2.s1_a": [
-      -0.0795,
-      -1.335,
-      -0.0795
-    ],
-    "arm2.s1_c": [
-      -0.1326,
-      -1.885,
-      -0.1326
-    ],
-    "arm2.s2_b": [
-      -0.1591,
+    "arm1.8b_c": [
+      -0.3571,
       -2.16,
-      -0.1591
-    ],
-    "arm2.s2_a": [
-      -0.1326,
-      -1.885,
-      -0.1326
-    ],
-    "arm2.s2_c": [
-      -0.2121,
-      -2.71,
-      -0.2121
+      -0.0389
     ],
     "arm2.2a_b": [
       -0.053,
@@ -1532,14 +1397,14 @@
       -0.2616
     ],
     "arm2.4b_a": [
-      0.0601,
-      -1.06,
-      -0.1662
-    ],
-    "arm2.4b_c": [
       -0.053,
       -1.06,
       -0.053
+    ],
+    "arm2.4b_c": [
+      0.0601,
+      -1.06,
+      -0.1662
     ],
     "arm2.6a_b": [
       -0.1591,
@@ -1562,14 +1427,14 @@
       -0.3571
     ],
     "arm2.6b_a": [
-      0.0495,
-      -1.61,
-      -0.2616
-    ],
-    "arm2.6b_c": [
       -0.1061,
       -1.61,
       -0.1061
+    ],
+    "arm2.6b_c": [
+      0.0495,
+      -1.61,
+      -0.2616
     ],
     "arm2.8a_b": [
       -0.2121,
@@ -1592,59 +1457,14 @@
       -0.4525
     ],
     "arm2.8b_a": [
-      0.0389,
-      -2.16,
-      -0.3571
-    ],
-    "arm2.8b_c": [
       -0.1591,
       -2.16,
       -0.1591
     ],
-    "arm3.s0_b": [
-      0.053,
-      -1.06,
-      -0.053
-    ],
-    "arm3.s0_a": [
-      0,
-      -0.51,
-      0
-    ],
-    "arm3.s0_c": [
-      0.0795,
-      -1.335,
-      -0.0795
-    ],
-    "arm3.s1_b": [
-      0.1061,
-      -1.61,
-      -0.1061
-    ],
-    "arm3.s1_a": [
-      0.0795,
-      -1.335,
-      -0.0795
-    ],
-    "arm3.s1_c": [
-      0.1326,
-      -1.885,
-      -0.1326
-    ],
-    "arm3.s2_b": [
-      0.1591,
+    "arm2.8b_c": [
+      0.0389,
       -2.16,
-      -0.1591
-    ],
-    "arm3.s2_a": [
-      0.1326,
-      -1.885,
-      -0.1326
-    ],
-    "arm3.s2_c": [
-      0.2121,
-      -2.71,
-      -0.2121
+      -0.3571
     ],
     "arm3.2a_b": [
       0.053,
@@ -1682,14 +1502,14 @@
       0.0495
     ],
     "arm3.4b_a": [
-      0.1662,
-      -1.06,
-      0.0601
-    ],
-    "arm3.4b_c": [
       0.053,
       -1.06,
       -0.053
+    ],
+    "arm3.4b_c": [
+      0.1662,
+      -1.06,
+      0.0601
     ],
     "arm3.6a_b": [
       0.1591,
@@ -1712,14 +1532,14 @@
       0.0389
     ],
     "arm3.6b_a": [
-      0.2616,
-      -1.61,
-      0.0495
-    ],
-    "arm3.6b_c": [
       0.1061,
       -1.61,
       -0.1061
+    ],
+    "arm3.6b_c": [
+      0.2616,
+      -1.61,
+      0.0495
     ],
     "arm3.8a_b": [
       0.2121,
@@ -1742,14 +1562,14 @@
       0.0283
     ],
     "arm3.8b_a": [
-      0.3571,
-      -2.16,
-      0.0389
-    ],
-    "arm3.8b_c": [
       0.1591,
       -2.16,
       -0.1591
+    ],
+    "arm3.8b_c": [
+      0.3571,
+      -2.16,
+      0.0389
     ],
     "softReach": 0
   },
@@ -2641,39 +2461,6 @@
           ]
         },
         {
-          "shape": "arm0.s0",
-          "kind": "sweep",
-          "a": "bell.i0",
-          "b": "bell.a0.0.2500",
-          "c": "bell.a0.0.5000",
-          "ends": [
-            0,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm0.s1",
-          "kind": "sweep",
-          "a": "bell.a0.0.2500",
-          "b": "bell.a0.0.5000",
-          "c": "bell.a0.0.7500",
-          "ends": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm0.s2",
-          "kind": "sweep",
-          "a": "bell.a0.0.5000",
-          "b": "bell.a0.0.7500",
-          "c": "bell.a0.1.0000",
-          "ends": [
-            0.5,
-            0
-          ]
-        },
-        {
           "shape": "arm0.2a",
           "kind": "membrane",
           "a": "bell.i0",
@@ -2696,9 +2483,9 @@
         {
           "shape": "arm0.4b",
           "kind": "membrane",
-          "a": "bell.f0.0.2500",
+          "a": "bell.a0.0.2500",
           "b": "bell.f0.0.5000",
-          "c": "bell.a0.0.2500",
+          "c": "bell.f0.0.2500",
           "r": [
             0.012
           ]
@@ -2716,9 +2503,9 @@
         {
           "shape": "arm0.6b",
           "kind": "membrane",
-          "a": "bell.f0.0.5000",
+          "a": "bell.a0.0.5000",
           "b": "bell.f0.0.7500",
-          "c": "bell.a0.0.5000",
+          "c": "bell.f0.0.5000",
           "r": [
             0.012
           ]
@@ -2736,44 +2523,11 @@
         {
           "shape": "arm0.8b",
           "kind": "membrane",
-          "a": "bell.f0.0.7500",
+          "a": "bell.a0.0.7500",
           "b": "bell.f0.1.0000",
-          "c": "bell.a0.0.7500",
+          "c": "bell.f0.0.7500",
           "r": [
             0.012
-          ]
-        },
-        {
-          "shape": "arm1.s0",
-          "kind": "sweep",
-          "a": "bell.i0",
-          "b": "bell.a1.0.2500",
-          "c": "bell.a1.0.5000",
-          "ends": [
-            0,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm1.s1",
-          "kind": "sweep",
-          "a": "bell.a1.0.2500",
-          "b": "bell.a1.0.5000",
-          "c": "bell.a1.0.7500",
-          "ends": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm1.s2",
-          "kind": "sweep",
-          "a": "bell.a1.0.5000",
-          "b": "bell.a1.0.7500",
-          "c": "bell.a1.1.0000",
-          "ends": [
-            0.5,
-            0
           ]
         },
         {
@@ -2799,9 +2553,9 @@
         {
           "shape": "arm1.4b",
           "kind": "membrane",
-          "a": "bell.f1.0.2500",
+          "a": "bell.a1.0.2500",
           "b": "bell.f1.0.5000",
-          "c": "bell.a1.0.2500",
+          "c": "bell.f1.0.2500",
           "r": [
             0.012
           ]
@@ -2819,9 +2573,9 @@
         {
           "shape": "arm1.6b",
           "kind": "membrane",
-          "a": "bell.f1.0.5000",
+          "a": "bell.a1.0.5000",
           "b": "bell.f1.0.7500",
-          "c": "bell.a1.0.5000",
+          "c": "bell.f1.0.5000",
           "r": [
             0.012
           ]
@@ -2839,44 +2593,11 @@
         {
           "shape": "arm1.8b",
           "kind": "membrane",
-          "a": "bell.f1.0.7500",
+          "a": "bell.a1.0.7500",
           "b": "bell.f1.1.0000",
-          "c": "bell.a1.0.7500",
+          "c": "bell.f1.0.7500",
           "r": [
             0.012
-          ]
-        },
-        {
-          "shape": "arm2.s0",
-          "kind": "sweep",
-          "a": "bell.i0",
-          "b": "bell.a2.0.2500",
-          "c": "bell.a2.0.5000",
-          "ends": [
-            0,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm2.s1",
-          "kind": "sweep",
-          "a": "bell.a2.0.2500",
-          "b": "bell.a2.0.5000",
-          "c": "bell.a2.0.7500",
-          "ends": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm2.s2",
-          "kind": "sweep",
-          "a": "bell.a2.0.5000",
-          "b": "bell.a2.0.7500",
-          "c": "bell.a2.1.0000",
-          "ends": [
-            0.5,
-            0
           ]
         },
         {
@@ -2902,9 +2623,9 @@
         {
           "shape": "arm2.4b",
           "kind": "membrane",
-          "a": "bell.f2.0.2500",
+          "a": "bell.a2.0.2500",
           "b": "bell.f2.0.5000",
-          "c": "bell.a2.0.2500",
+          "c": "bell.f2.0.2500",
           "r": [
             0.012
           ]
@@ -2922,9 +2643,9 @@
         {
           "shape": "arm2.6b",
           "kind": "membrane",
-          "a": "bell.f2.0.5000",
+          "a": "bell.a2.0.5000",
           "b": "bell.f2.0.7500",
-          "c": "bell.a2.0.5000",
+          "c": "bell.f2.0.5000",
           "r": [
             0.012
           ]
@@ -2942,44 +2663,11 @@
         {
           "shape": "arm2.8b",
           "kind": "membrane",
-          "a": "bell.f2.0.7500",
+          "a": "bell.a2.0.7500",
           "b": "bell.f2.1.0000",
-          "c": "bell.a2.0.7500",
+          "c": "bell.f2.0.7500",
           "r": [
             0.012
-          ]
-        },
-        {
-          "shape": "arm3.s0",
-          "kind": "sweep",
-          "a": "bell.i0",
-          "b": "bell.a3.0.2500",
-          "c": "bell.a3.0.5000",
-          "ends": [
-            0,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm3.s1",
-          "kind": "sweep",
-          "a": "bell.a3.0.2500",
-          "b": "bell.a3.0.5000",
-          "c": "bell.a3.0.7500",
-          "ends": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "shape": "arm3.s2",
-          "kind": "sweep",
-          "a": "bell.a3.0.5000",
-          "b": "bell.a3.0.7500",
-          "c": "bell.a3.1.0000",
-          "ends": [
-            0.5,
-            0
           ]
         },
         {
@@ -3005,9 +2693,9 @@
         {
           "shape": "arm3.4b",
           "kind": "membrane",
-          "a": "bell.f3.0.2500",
+          "a": "bell.a3.0.2500",
           "b": "bell.f3.0.5000",
-          "c": "bell.a3.0.2500",
+          "c": "bell.f3.0.2500",
           "r": [
             0.012
           ]
@@ -3025,9 +2713,9 @@
         {
           "shape": "arm3.6b",
           "kind": "membrane",
-          "a": "bell.f3.0.5000",
+          "a": "bell.a3.0.5000",
           "b": "bell.f3.0.7500",
-          "c": "bell.a3.0.5000",
+          "c": "bell.f3.0.5000",
           "r": [
             0.012
           ]
@@ -3045,9 +2733,9 @@
         {
           "shape": "arm3.8b",
           "kind": "membrane",
-          "a": "bell.f3.0.7500",
+          "a": "bell.a3.0.7500",
           "b": "bell.f3.1.0000",
-          "c": "bell.a3.0.7500",
+          "c": "bell.f3.0.7500",
           "r": [
             0.012
           ]
@@ -3065,124 +2753,10 @@
     }
   },
   "defs": {
-    "Arm0": {
+    "ArmsA": {
       "type": "smoothUnion",
       "k": 0.03,
       "children": [
-        {
-          "type": "sweep",
-          "id": "arm0.s0",
-          "params": {
-            "start": {
-              "var": "arm0.s0_a"
-            },
-            "control": {
-              "var": "arm0.s0_b"
-            },
-            "end": {
-              "var": "arm0.s0_c"
-            },
-            "radii": [
-              0.035,
-              0.035,
-              0.0304
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm0.s1",
-          "params": {
-            "start": {
-              "var": "arm0.s1_a"
-            },
-            "control": {
-              "var": "arm0.s1_b"
-            },
-            "end": {
-              "var": "arm0.s1_c"
-            },
-            "radii": [
-              0.0304,
-              0.0258,
-              0.0212
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm0.s2",
-          "params": {
-            "start": {
-              "var": "arm0.s2_a"
-            },
-            "control": {
-              "var": "arm0.s2_b"
-            },
-            "end": {
-              "var": "arm0.s2_c"
-            },
-            "radii": [
-              0.0212,
-              0.0166,
-              0.012
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
         {
           "type": "membrane",
           "id": "arm0.2a",
@@ -3197,8 +2771,6 @@
               "var": "arm0.2a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3233,8 +2805,6 @@
               "var": "arm0.4a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3269,8 +2839,6 @@
               "var": "arm0.4b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3305,8 +2873,6 @@
               "var": "arm0.6a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3341,8 +2907,6 @@
               "var": "arm0.6b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3377,8 +2941,6 @@
               "var": "arm0.8a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3413,128 +2975,6 @@
               "var": "arm0.8b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        }
-      ]
-    },
-    "Arm1": {
-      "type": "smoothUnion",
-      "k": 0.03,
-      "children": [
-        {
-          "type": "sweep",
-          "id": "arm1.s0",
-          "params": {
-            "start": {
-              "var": "arm1.s0_a"
-            },
-            "control": {
-              "var": "arm1.s0_b"
-            },
-            "end": {
-              "var": "arm1.s0_c"
-            },
-            "radii": [
-              0.035,
-              0.035,
-              0.0304
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm1.s1",
-          "params": {
-            "start": {
-              "var": "arm1.s1_a"
-            },
-            "control": {
-              "var": "arm1.s1_b"
-            },
-            "end": {
-              "var": "arm1.s1_c"
-            },
-            "radii": [
-              0.0304,
-              0.0258,
-              0.0212
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm1.s2",
-          "params": {
-            "start": {
-              "var": "arm1.s2_a"
-            },
-            "control": {
-              "var": "arm1.s2_b"
-            },
-            "end": {
-              "var": "arm1.s2_c"
-            },
-            "radii": [
-              0.0212,
-              0.0166,
-              0.012
-            ],
             "reach": {
               "expr": "mul",
               "args": [
@@ -3569,8 +3009,6 @@
               "var": "arm1.2a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3605,8 +3043,6 @@
               "var": "arm1.4a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3641,8 +3077,6 @@
               "var": "arm1.4b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3677,8 +3111,6 @@
               "var": "arm1.6a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3713,8 +3145,6 @@
               "var": "arm1.6b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3749,8 +3179,6 @@
               "var": "arm1.8a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3785,8 +3213,6 @@
               "var": "arm1.8b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3809,124 +3235,10 @@
         }
       ]
     },
-    "Arm2": {
+    "ArmsB": {
       "type": "smoothUnion",
       "k": 0.03,
       "children": [
-        {
-          "type": "sweep",
-          "id": "arm2.s0",
-          "params": {
-            "start": {
-              "var": "arm2.s0_a"
-            },
-            "control": {
-              "var": "arm2.s0_b"
-            },
-            "end": {
-              "var": "arm2.s0_c"
-            },
-            "radii": [
-              0.035,
-              0.035,
-              0.0304
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm2.s1",
-          "params": {
-            "start": {
-              "var": "arm2.s1_a"
-            },
-            "control": {
-              "var": "arm2.s1_b"
-            },
-            "end": {
-              "var": "arm2.s1_c"
-            },
-            "radii": [
-              0.0304,
-              0.0258,
-              0.0212
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm2.s2",
-          "params": {
-            "start": {
-              "var": "arm2.s2_a"
-            },
-            "control": {
-              "var": "arm2.s2_b"
-            },
-            "end": {
-              "var": "arm2.s2_c"
-            },
-            "radii": [
-              0.0212,
-              0.0166,
-              0.012
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
         {
           "type": "membrane",
           "id": "arm2.2a",
@@ -3941,8 +3253,6 @@
               "var": "arm2.2a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -3977,8 +3287,6 @@
               "var": "arm2.4a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4013,8 +3321,6 @@
               "var": "arm2.4b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4049,8 +3355,6 @@
               "var": "arm2.6a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4085,8 +3389,6 @@
               "var": "arm2.6b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4121,8 +3423,6 @@
               "var": "arm2.8a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4157,128 +3457,6 @@
               "var": "arm2.8b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        }
-      ]
-    },
-    "Arm3": {
-      "type": "smoothUnion",
-      "k": 0.03,
-      "children": [
-        {
-          "type": "sweep",
-          "id": "arm3.s0",
-          "params": {
-            "start": {
-              "var": "arm3.s0_a"
-            },
-            "control": {
-              "var": "arm3.s0_b"
-            },
-            "end": {
-              "var": "arm3.s0_c"
-            },
-            "radii": [
-              0.035,
-              0.035,
-              0.0304
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm3.s1",
-          "params": {
-            "start": {
-              "var": "arm3.s1_a"
-            },
-            "control": {
-              "var": "arm3.s1_b"
-            },
-            "end": {
-              "var": "arm3.s1_c"
-            },
-            "radii": [
-              0.0304,
-              0.0258,
-              0.0212
-            ],
-            "reach": {
-              "expr": "mul",
-              "args": [
-                10,
-                {
-                  "var": "softReach"
-                }
-              ]
-            }
-          },
-          "material": {
-            "finish": "frill",
-            "color": {
-              "var": "arms"
-            },
-            "emit": {
-              "var": "glow"
-            }
-          }
-        },
-        {
-          "type": "sweep",
-          "id": "arm3.s2",
-          "params": {
-            "start": {
-              "var": "arm3.s2_a"
-            },
-            "control": {
-              "var": "arm3.s2_b"
-            },
-            "end": {
-              "var": "arm3.s2_c"
-            },
-            "radii": [
-              0.0212,
-              0.0166,
-              0.012
-            ],
             "reach": {
               "expr": "mul",
               "args": [
@@ -4313,8 +3491,6 @@
               "var": "arm3.2a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4349,8 +3525,6 @@
               "var": "arm3.4a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4385,8 +3559,6 @@
               "var": "arm3.4b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4421,8 +3593,6 @@
               "var": "arm3.6a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4457,8 +3627,6 @@
               "var": "arm3.6b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4493,8 +3661,6 @@
               "var": "arm3.8a_c"
             },
             "thickness": 0.012,
-            "ruffle": 0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -4529,8 +3695,6 @@
               "var": "arm3.8b_c"
             },
             "thickness": 0.012,
-            "ruffle": -0.08,
-            "folds": 5,
             "reach": {
               "expr": "mul",
               "args": [
@@ -7361,19 +6525,11 @@
     "children": [
       {
         "type": "ref",
-        "id": "Arm0"
+        "id": "ArmsA"
       },
       {
         "type": "ref",
-        "id": "Arm1"
-      },
-      {
-        "type": "ref",
-        "id": "Arm2"
-      },
-      {
-        "type": "ref",
-        "id": "Arm3"
+        "id": "ArmsB"
       },
       {
         "type": "ref",

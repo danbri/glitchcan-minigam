@@ -1,7 +1,6 @@
 // CPU queries consume exactly the same live groups and poses as the renderer.
 // All coordinates, normals and distances here are in the program's frame.
 import { outsideBand } from './field-plan.js'
-import { packPrimitive } from './field-portable.js'
 import { Quaternion, Triangle, Vector3 } from 'three'
 
 const local = new Vector3(),
@@ -11,45 +10,7 @@ const patch = new Triangle(),
   ac = new Vector3()
 const axes = ['x', 'y', 'z']
 
-// A ruffled membrane in its packed frame (field-portable.js packPrimitive; field-shader.js ruffleOf, the same
-// displacement and the same step bound).
-const record = new Float32Array(24),
-  shifted = new Vector3()
-function ruffled(shape, p) {
-  packPrimitive(shape, record, 0)
-  const r = record,
-    A = shape.ruffle,
-    n = shape.folds
-  const vx = p.x - r[0],
-    vy = p.y - r[1],
-    vz = p.z - r[2]
-  const qx = vx * r[16] + vy * r[17] + vz * r[18],
-    qy = vx * r[4] + vy * r[5] + vz * r[6],
-    qz = vx * r[20] + vy * r[21] + vz * r[22]
-  const t = shape.thickness,
-    reach = t + Math.abs(A)
-  const plain = membraneAt(shape, p, reach)
-  if (plain > 0) return plain
-  const L = Math.max(r[8], 1e-6),
-    cy = Math.max(r[10], 1e-6)
-  const u = Math.min(1, Math.max(0, qy / cy)),
-    inside = qy > 0 && qy < cy ? 1 : 0
-  const w = A > 0 ? u : 1 - u,
-    dw = ((A > 0 ? 1 : -1) * inside) / cy
-  const k = (Math.PI * n) / L
-  const sn = Math.sin(k * Math.min(L, Math.max(0, qx))),
-    ds = qx > 0 && qx < L ? k * Math.cos(k * qx) : 0
-  const a = Math.abs(A)
-  const D = a * w * sn
-  const lip = 1 + Math.hypot(a * w * ds, a * dw * sn)
-  // move p by -D along the panel's normal: the plain slab's distance there
-  shifted.set(p.x - D * r[20], p.y - D * r[21], p.z - D * r[22])
-  return membraneAt(shape, shifted, t) / lip
-}
-function membrane(shape, p) {
-  return shape.ruffle ? ruffled(shape, p) : membraneAt(shape, p, shape.thickness ?? shape.size.x)
-}
-function membraneAt({ a, b, c }, p, thickness) {
+function membrane({ a, b, c, size }, p) {
   ab.subVectors(b, a)
   ac.subVectors(c, a)
   // At a fold a panel can collapse to a segment (or a single point).
@@ -63,7 +24,7 @@ function membraneAt({ a, b, c }, p, thickness) {
     const t = edge.lengthSq() ? local.subVectors(p, start).dot(edge) / edge.lengthSq() : 0
     local.copy(start).addScaledVector(edge, Math.min(1, Math.max(0, t)))
   } else patch.set(a, b, c).closestPointToPoint(p, local)
-  return local.distanceTo(p) - thickness
+  return local.distanceTo(p) - size.x
 }
 
 // Minimise |B(t)-p| - R(t) along a gently bending quadratic span.

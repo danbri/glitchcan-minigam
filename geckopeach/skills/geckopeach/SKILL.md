@@ -255,37 +255,10 @@ Tried and not taken: a low-pass on glottal turbulence (`aspLp` 3.5-5 kHz; /h/ 4-
 1-3 kHz excess of 6-12 dB stayed and /t k/ aspiration lost more), a lower turbulence band (`aspHz` 1-1.5 kHz: worse
 below 3 kHz), `relFric` 1 and `velLp` 20 kHz (ARCTIC /t k/ aspiration spectra no closer). The knobs stay
 (`aspHz`, `aspBw`, `aspLp`: the abducted-glottis noise now has its own filter in `Glottis`, identical by default).
-/t k/ aspiration is 8-20 dB weak at 3-7 kHz in sentences (open).
-
-### /h/ onset (2026-12-15)
-
-Word-initial /h/ was heard as a stop by both judges ("heed" > "paid"/"page", "hat" > "pet", "hod" > "cut"/"tad").
-Cause: the onset ENVELOPE, not the level or the spectrum. The glottis opened in one 12 ms step (`abduct` 0 -> 0.85,
-engine.js smoothing), so the noise went from the floor to within 10 dB of its plateau in 10-15 ms: a release.
-Real isolated /h/ (Speech Commands "happy" n=43, "house" n=36) is audible about 112 ms before voicing and climbs
-evenly; it is within 10 dB of its plateau only 40-47 ms, within 3 dB 20-27 ms, before voicing.
-
-    python3 -I <scratch>/rise.py <dir>...   # per-token rise: on(floor+10), plateau-10/-6/-3 (ms before voicing)
-    python3 -I <scratch>/hv.py <dir>...     # /h/ bands minus the following vowel's bands (dB)
-
-(Scratch scripts, not committed; the method: 5 ms frame levels, voicing onset from the planner on renders and from
-autocorrelation on recordings, tokens with a floor less than 35 dB under the peak left out.)
-
-Fix: a phrase-initial /h/ opens the glottis as a 10 ms staircase over `hRise` 80 ms from `hLead` 40 ms before the
-segment, each step chosen so the turbulence (about abduct * sqrt(Ag)) rises evenly by `hRiseDb` 30 dB to `hAbduct`
-0.85 (planner.js, aspirate branch); the vowel's tongue gesture after it leads by the same extra 40 ms. Woman,
-"happy": on 87 ms, plateau-10 40, -6 30, -3 25 ms before voicing (real 112/40/30/20). /h/ inside a phrase is
-unchanged.
-
-Spectrum: measured against the FOLLOWING VOWEL (hv.py), the engine /h/ was already close to real: 2-8 kHz +10 to
-+15 dB re the vowel (real +9 to +15), 1-2 kHz +2 to +4 (real +1). The earlier "6-12 dB too bright at 1-3 kHz"
-compared absolute spectra and so carried the engine's own vowel spectrum. Only 0-0.5 kHz is low (-14 vs -6 dB).
-Tried and not taken: a lower glottal reflection with abduction (`openGlottisR`, kept at 0.9 = off: 0 to 0.3 moved
-every band by less than 2 dB; the glottal end is not what sets the /h/ formant widths here); `aspHz` 1.2-1.5 kHz
-or `aspLp` 3-5 kHz (moved 4-8 kHz 5-10 dB under real re the vowel).
-
-Faults found (do not reintroduce): a glottal opening after silence in one step; vowel-relative /h/ spectra are the
-right comparison, not absolute ones (the vowel colours both). Scores: docs/geckopeach-20261215.md, "/h/ onset".
+Open: /h/ is still heard as a stop ("heed" > "paid", "hat" > "pet"). Its level matches (-13.9/-15.7 dB, real bdl
+-12.7, slt -9.8), its onset rise does too (17-21 ms, Speech Commands 21 ms); the measured difference is 6-12 dB too
+much at 1-3 kHz (formant peaks too sharp for an open glottis: no glottal loss in the tract model). /t k/ aspiration
+is 8-20 dB weak at 3-7 kHz in sentences.
 
 ## Vowels and voice quality (2026-12-15)
 
@@ -569,10 +542,39 @@ rulef 28.5, rule 31.2, rule-esp 41.9, formant-esp 62.1, formant-x110 42.8 (%WER)
 bottleneck (eSpeak durations cost 11-20 points); the articulatory formant tracks cost 14 +- 3 points in the formant
 backend; our sources now equal rule sources. Track faults (`rule-variants.mjs tracks`): no VC transitions (F1 falls
 6-37 Hz in the last 10 ms of a vowel before a consonant, rule 150-175: closing gestures start too late), no velar
-F2-F3 pinch, shallow /r/ F3, alveolar F1 onset not low, front-vowel F2 180-320 Hz low, all formants ~9% low (F3 most;
-harmless to Whisper, check.mjs checks only F1/F2 within 12%). Use `rulef` as the target when fixing the articulatory
-model. Do not use `espeak-ng --pho` (mbrola voice) durations as eSpeak's timing. Record: docs/geckopeach-20261215.md,
+F2-F3 pinch, shallow /r/ F3. (The "alveolar F1 onset not low", "front-vowel F2 180-320 Hz low" and "all formants ~9%
+low" of that first run were a fault of the measurement, not of the model: see "Transitions".) Use `rulef` as the target
+when fixing the articulatory model. Do not use `espeak-ng --pho` (mbrola voice) durations as eSpeak's timing. Record: docs/geckopeach-20261215.md,
 "Synthesis by rule".
+
+## Transitions (2026-12-15)
+
+Code: `GESTURE_KNOBS` in `src/planner.js` (ranges in `GESTURE_KNOB_RANGES`; tools/knobs.mjs finds them). Measure with
+`node geckopeach/tools/rule-variants.mjs tracks [out.json] [fs]` (`GECKO_KNOBS='{"GESTURE_KNOBS.x": v}'` sets knobs):
+vowel midpoints, CV onsets, VC offsets at -10 and -25 ms by place and manner, and the whole-vowel track distance
+(mean |ln art/rule| per formant, 5 ms frames). Record: docs/geckopeach-20261215.md, "Transitions".
+
+- **Measure at 48 kHz.** `sectionsFor` has a minimum of 16 sections; at 16 kHz that is 17.5 cm, not 15.8, and every
+  formant comes out 7-8% low (the "9% low" of the first tracks run; alveolar F1 onset and front-vowel F2 were also
+  artefacts). Renders, tune.py and the harness use 48 kHz. Below 22.05 kHz the man's tract is too long: a limit.
+- **Closing gestures lead by their time to contact.** After a vowel a stop or nasal closure starts
+  `contact` x `contactLips|Tip|Body` x its time-to-contact (critically damped, from OMEGA: lips about 40 ms, tip 34 ms
+  x 1.3, body 50 ms) before the segment, at most `contactShare` 0.6 of the vowel; fricatives and approximants by their
+  time to reach `fricReach` 0.8 of the degree. `closureLead` stays as a floor and `initLead` (phrase-initial) is untouched.
+- **Velars next to back vowels** (`velarShape`): body place `velarBack` 0.67, and the mode weights relax by
+  `velarRelax` 0.6 towards neutral (the tongue leaves the pharynx); the next vowel's mode event waits to the release.
+  Front vowels: `fronted()` (velFront, word-onsets work). The plain velar bump on a back-vowel shape lowered F3 to
+  1.4-1.6 kHz and did not raise F2.
+- **/r/**: ER shape plus a bunched constriction (`rTip` 0.73, `rDeg` 0.7) and rounded lips (`rLipAp` 0.6, `rLipLen`
+  0.13): static 279/1324/1539 Hz (rule 310/1060/1380). The old lips (0.85 cm, lipLen 0.11) RAISED F3 of the ER shape
+  from 1721 to 1943 Hz. **/l/**: tip degree `lDeg` 0.85, body = AO reduced by `lReduce` 0.15.
+- Results (man, 50 Harvard sentences): F1 track distance 16.0 -> 12.7%; F1 10 ms before a stop/nasal: labial -6 ->
+  -122 Hz, alveolar stop -54 -> -232, velar stop -9 -> -136 (rule -164 to -234); /r/ onset F3 dip 270 -> 578 Hz
+  (rule 553); velar onset F2 +58 -> +113 (rule +218). Whisper small.en (seeded, clean): formant 39.0 -> 35.8%, tube
+  30.6 -> 29.8%, rulef 24.7% (all n.s. alone, paired SE 3-5 points); Parakeet-TDT tube 18.9 -> 18.0%, rulef 18.5%.
+- Not reached: tube below rulef. Remaining track distance is mostly short unstressed vowels (F1 18.7%) and diphthongs
+  (glide starts at 0.45 of the vowel; the rule moves earlier). No vowel retraining was needed: trained shapes are
+  exact at 48 kHz, and check.mjs now holds F3 too (LPC 10%; area-function F1-F3 at 35% of h-V-d vowels within 6%).
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from

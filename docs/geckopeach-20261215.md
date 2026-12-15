@@ -481,54 +481,6 @@ turbulence, release frication over the whole VOT, no second corner on velar nois
 at 1-3 kHz (sharp formants: the tract model has no glottal loss for an open glottis), and /t k/ aspiration in
 sentences is 8-20 dB weak at 3-7 kHz.
 
-## /h/ onset (later on 2026-12-15)
-
-Word-initial /h/ was heard as a stop: "heed" > "paid" (Whisper small.en) and "page" (Parakeet-TDT), "hayed" > "paid",
-"hat" > "pet", "hod" > "cut"/"tad", "hood" > "good". Method and the knobs: the geckopeach skill, "/h/ onset"
-(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md).
-
-Measured, real isolated words from Google Speech Commands v0.02 (validation shard of `barto17/speech_commands`, CC BY
-4.0; label 24 "happy", 25 "house", checked by Parakeet 10/10 and 9/10), against renders of the same words, 5 ms
-frames, times in ms before voicing onset, medians:
-
-| | noise audible (floor + 10 dB) | within 10 dB of plateau | within 6 dB | within 3 dB |
-|---|---|---|---|---|
-| Speech Commands "happy" (n=43) | 112 | 40 | 25 | 20 |
-| Speech Commands "house" (n=36) | 115 | 48 | 35 | 28 |
-| Gecko woman, before | 75 | 60 | 50 | 35 |
-| Gecko woman, after | 88 | 40 | 30 | 25 |
-
-Before, the engine's noise went from the floor (-59 dB re vowel) to -33 and -25 dB in two 10 ms frames: the glottis
-opened in one step (abduct 0 -> 0.85 with the 12 ms smoothing of engine.js), which is the envelope of a release.
-Real /h/ climbs about 3 dB per 10 ms. Level (-15 to -17 dB re vowel; Speech Commands -18) and the spectrum
-relative to the following vowel (2-8 kHz +10 to +15 dB; real +9 to +15) were already close, so they were not changed;
-the earlier note that /h/ was "6-12 dB too bright at 1-3 kHz" compared absolute spectra, which carry the engine's own
-vowel colour.
-
-Fix (src/planner.js aspirate branch, src/phonemes.js knobs `hAbduct`, `hRise`, `hRiseDb`, `hLead`): after silence the
-glottis opens as a 10 ms staircase over 80 ms from 40 ms before the /h/ segment, with each step chosen so the
-turbulence (about abduct * sqrt(Ag)) rises evenly by 30 dB; the following vowel's tongue gesture leads by the same
-extra 40 ms. /h/ inside a phrase is unchanged. Also added, default off: `openGlottisR` (glottal-end reflection at
-full abduction, src/tract-core.js); 0 to 0.3 moved every /h/ band by less than 2 dB.
-
-Single words hat, heed, hid, hayed, head, had, hod, hawed, hoed, hood, who'd, hud, heard (13), clean; "h heard" =
-the hypothesis starts with h or wh; before (origin/master 9c283758) -> after:
-
-| judge | voice | exact | h heard |
-|---|---|---|---|
-| Whisper small.en | man | 3 -> 4 | 11 -> 13 |
-| Whisper small.en | woman | 2 -> 2 | 7 -> 13 |
-| Parakeet-TDT | man | 1 -> 2 | 10 -> 13 |
-| Parakeet-TDT | woman | 0 -> 3 | 6 -> 12 |
-
-The remaining misses are vowels and codas ("hid" > "head", "hood" > "heard", "who'd" > "hoot", "hud" > "hard"), not
-the /h/. Parakeet woman "hud" > "and" is the one /h/ still lost.
-
-Sentences (tools/tune.py --eval, Whisper base.en seeded, clean / tel), before -> after, paired difference +- SE:
-man train 0.424 / 0.396 -> +0.000 / +0.000, heldout 0.313 / 0.319 -> +0.000 / +0.014 +- 0.014; woman train
-0.400 / 0.510 and heldout 0.404 / 0.405 -> +0.000 on every cell. Only a phrase-initial /h/ changes, and few Harvard
-sentences start with one. check.mjs passes.
-
 ## Prominence (later on 2026-12-15): stress, effort, weak vowels (2026-12-15)
 
 Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration and reduction lines); `effort` in
@@ -637,7 +589,8 @@ Interpretation:
 ### F1-F3 tracks, rule vs articulatory, same score (`node geckopeach/tools/rule-variants.mjs tracks`)
 
 443 vowels of the 50 sentences, man, the formant backend's smoothed F1-F3 (5 ms frames from the area function):
-- All formants about 9% low, also in h-V-d words (heed 317/2066/2686 vs Hillenbrand 343/2323/3005; hod
+- (Measurement fault, found later the same day: this run used 16 kHz, where the tract has its minimum of 16 sections
+  and is 17.5 cm long. At 48 kHz the scale error is gone; see "Transitions".) All formants about 9% low, also in h-V-d words (heed 317/2066/2686 vs Hillenbrand 343/2323/3005; hod
   693/1223/2309 vs 756/1309/2535), so a near-uniform scale error, larger in F3 (-200 to -300 Hz for every
   non-rhotic vowel). check.mjs passes it because its bound is 12% and it checks F1/F2 only. It does not matter to
   Whisper (formant-x110: +0.4 +- 3.4), so it is not the cause, but it should be fixed (retrain after the
@@ -658,6 +611,57 @@ in the vowel; (2) velar constriction model: the body closure should raise F2 and
 constriction area or MIN_AREA = 0.06 cm^2 in tractFormants may hold F1 up); (5) front-vowel F2 (shape model or
 training) and the 9% overall scale, with F3 in check.mjs. Each can be tested on the formant backend against
 `rulef` (28.5%) as the target.
+
+## Transitions: closing gestures, velar pinch, /r/ and /l/ (later on 2026-12-15)
+
+Follow-up to "Synthesis by rule". Code: `GESTURE_KNOBS`, `reachTime`, `contactTime`, `velarShape` in
+`geckopeach/src/planner.js`; `tools/rule-variants.mjs tracks [out.json] [fs]` (now 48 kHz by default, knobs from
+`GECKO_KNOBS`, VC offsets by place and manner at -10 and -25 ms, whole-vowel track distance); `tools/check.mjs`
+(F3 in the LPC check, bound 12% -> 10%; new check of the area function's closed-form F1-F3 at 35% of h-V-d vowels,
+bound 6%: man worst 5.1% hood F2, woman 3.6% had F2).
+
+1. **The 9% scale error was the measurement.** `tracks` ran the formant backend at 16 kHz. `sectionsFor(15.8, 16000)`
+   returns its minimum, 16 sections = 17.5 cm. Mean error of the 12 trained man vowels, closed form: 48 kHz -0.1/0.0/0.1%,
+   22.05 kHz 0.0/-0.8/0.0%, 16 kHz -7.3/-7.9/-8.2% (F1/F2/F3). At 48 kHz (as every render, tune.py and the harness use)
+   the stressed vowel midpoints match the rule within 0-90 Hz, alveolar F1 at vowel onset is -142 Hz (rule -150), and
+   front-vowel F2 is 20-90 Hz low (IY 2218 vs 2307), not 180-320. So no vowel retraining was needed: the trained
+   shapes are exact with the current transfer.js (radiation mass included). Fixes 4 and 5 of the list were artefacts.
+2. **Closure timing.** A critically damped articulator reaches contact at (1+u)e^-u = 1 - 1/D (u = omega t; D the
+   target degree): tip 34 ms, body 50 ms, lips 40-50 ms. With `closureLead` 0.02 s contact came 10-30 ms inside the
+   silent closure. Now the lead after a vowel is that time-to-contact (scaled per articulator: lips 0.8, tip 1.3,
+   body 1; capped at 0.6 of the vowel); fricatives and approximants lead by the time to 80% of their degree.
+3. **Velar pinch for back vowels.** Static closed form, AA + body constriction 0.85 at the velar place 0.63: F2 1433,
+   F3 1616 (F3 falls, F2 hardly rises); with the vowel's mode weights relaxed 60% towards neutral and the place at
+   0.67: F2 1672, F3 1937 (rule locus 1600/2100). The next vowel's mode event waits for the release.
+4. **/r/.** The ER shape alone: F3 1721 Hz; the planner's lips (0.85 cm, lipLen 0.11) raised it to 1943. With a bunched
+   tongue constriction (0.73, degree 0.7) and lips 0.6 cm / 0.13: 279/1324/1539 Hz (rule 310/1060/1380). **/l/**: tip
+   degree 0.8 -> 0.85 and the AO body shape reduced 0.15 (was 0.3): F2 1306 -> about 1130 Hz (rule 1050).
+
+| tracks, man, 50 sentences, 48 kHz | before (90d70148) | after | rule |
+|---|---|---|---|
+| F1 10 ms before labial stop / nasal (Hz re mid) | -6 / -16 | -122 / -124 | -172 / -179 |
+| F1 10 ms before alveolar stop / nasal / fricative | -54 / -28 / -13 | -232 / -254 / -68 | -181 / -234 / -156 |
+| F1 10 ms before velar stop | -9 | -136 | -164 |
+| F2 10 ms before labial stop | -2 | -145 | -229 |
+| F2 at onset after velar | +58 (+11 before velar fronting) | +113 | +218 |
+| F3 at onset after /r/ | -270 | -578 | -553 |
+| track distance F1 / F2 / F3 (mean abs ln, %) | 16.0 / 8.8 / 5.1 | 12.7 / 8.7 / 5.7 | 0 |
+
+| WER, man, clean, 50 sentences | master 90d70148 | after | paired (after - before) |
+|---|---|---|---|
+| Whisper small.en, tube | 30.6 | 29.8 | train +1.1 +- 5.1, heldout -3.6 +- 5.1, heldout2 -1.4 +- 4.0 |
+| Whisper small.en, formant | 39.0 | 35.8 | -0.9 +- 3.3, -2.8 +- 5.1, -5.8 +- 5.1 |
+| Whisper small.en, rulef (target) | 24.7 | | |
+| Parakeet-TDT 0.6B, tube | 18.9 | 18.0 | -0.9 +- 2.5 (first version without the /l/ change: 17.4, -1.5 +- 2.5) |
+| Parakeet-TDT 0.6B, rulef | 18.5 | | |
+
+Reading: the tracks now have VC transitions, a partial velar pinch and a full /r/ F3 dip, and the formant backend
+moved 3-4 points towards `rulef` (not significant alone). The tube did not move outside noise. With Parakeet the tube
+is already at the `rulef` level (18.0 vs 18.5); with Whisper the gap is 5 points. Remaining track distance is mostly in
+short unstressed vowels (F1 18.7% against 10.6% for stressed) and diphthongs (the glide starts at 0.45 of the vowel;
+mid-vowel F1 of AY/AW 750 Hz against rule 600-615). Scripts: scratch `tr-judge.py` (render the 50 sentences with
+render-batch.mjs, score with a harness judge), not committed. The open item from the word-onsets work (initial /h/ heard
+as a stop, "heed" > "paid") is not touched by this work: /h/ has no closing gesture.
 
 ## Scores, v5 (2026-12-15)
 

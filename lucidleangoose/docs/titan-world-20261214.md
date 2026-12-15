@@ -919,8 +919,7 @@ Side by side:
 - Market, night: `img/look-market_1_stalls-vs-drift-lite-night-20261215d.jpg`
 - Market, day: `img/look-market_1_stalls-vs-drift-lite-day-20261215d.jpg`
 - Conway Corner, night: `img/look-conway_corner-vs-drift-lite-night-20261215d.jpg`
-- The space view: `img/titancity-space-view-webgl2-20261215.jpg` (left to right: Saturn by day in the WebGL2 sky,
-  Rhea at night in the WebGL2 sky, `go_to` 1,500 km over Drift City on WebGPU with the haze aloft)
+- The space view in the WebGL2 sky and from orbit: `img/titancity-space-view-webgl2-20261215.jpg`
 
 Deep links: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls ,
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=conway_corner ,
@@ -989,39 +988,9 @@ Still different (examined in the pictures above):
 - The organic bake has one lean (v = 0.5) and no twist; Drift's organic towers vary.
 - The WebGL2 path has no Life boards, no organic facade and no haze aloft (it has no facade pass).
 
-- Conway Corner at night: Drift's sky is teal-grey with the moon; ours is near black above the towers. The red
-  mast lights are small at this view and read less than Drift's.
-- From orbit the haze aloft hides the ground in an even orange; Drift's space view (a globe with its haze limb) is
-  not drawn. Not compared side by side.
-- The heart is less saturated than Drift's at night (bloom and tone mapping differ).
-
-### 11.10 Measurements of this pass
-
-Interleaved A/B (A off, B on), software WebGPU in headless Chromium, 960 × 600 at 0.5, on a machine with a load
-average of 11 to 18: relative numbers only. Files: `bench/2026-12-15-drift6-*.{json,md}`.
-
-| Scenario · switch | Samples A/B | Measure A → B (ms, median) | B/A |
-| --- | --- | --- | --- |
-| titancity-market-phone · focus (Drift's 8-tap disc) | 42/42 frames | after-scene passes 1550.9 → 1607.7 | 1.04 |
-| titancity-market-phone · focus | 42/42 frames | frame 10123.6 → 9972.4 | 0.98 |
-| titancity-towers-quest · hazealoft (two layers in the mesh pass haze) | 42/42 frames | scene pass 2702.0 → 2780.3 | 1.03 |
-| titancity-towers-quest · hazealoft | 42/42 frames | frame 2768.1 → 2883.6 | 1.04 |
-- The focus blur costs about 4 % of the passes after the scene on the phone tier and nothing measurable on the
-  frame. The old quarter-resolution copy no longer runs when glow is off.
-- The haze aloft costs about 3 % of the scene pass on the Quest tier (the p95 of both sides is 3 to 4 times the
-  median: the machine was loaded; repeat on a headset with `?bench=headset` before a tier decision). It stays on
-  every tier for now.
-- Not measured separately: the window rule, the heart, the organic facade (one facade branch each; the Life boards
-  of 11.8 cost nothing measurable), the station bands (no new draw: the test `titan-stream` still counts the
-  draws), the WebGL2 sky (a cube map rendered once per look).
+Costs: see 11.10.
 
 ## Files
-
-Sixth pass (section 11.9): changed `src/engine/gpu-facade.js` (`ldnDrift` windows and heart, `ldnDriftOrganic`, kind
-7), `src/engine/gpu-mesh.js` (kind 7, `draw.high` haze aloft), `src/engine/gpu-finish.js` (Drift's focus disc),
-`src/engine/nature.js` (`skyUniforms`, `skyCube`), `src/engine/gl-stage.js` (the sky cube), `src/main.js`
-(`unitsPerMetre`), `src/worlds/titan-city.js` (`smogAt`, `HAZE_HIGH`, station bands, organic facade),
-`src/worlds/titan-city-plan.js` (`heartCode`, masts, organic Life), `scripts/look-browser.mjs`.
 
 Fifth pass (section 11.7): changed `src/worlds/titan-city.js` (`DRIFT_TOD`, `DRIFT_MOONS`, `driftAmbient`,
 `driftLens`, `TITAN_POLE`, the tube glass, drums, the instance colour's Life code, A/B `lifeboards` and `tubeglass`),

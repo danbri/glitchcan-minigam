@@ -265,7 +265,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.emitColor (vec3 0.2 0.85 1))
      (set s.emit (add (mul 2.2 (smoothstep 0.78 0.92 c.along)) (mul 0.06 gonad)))))
   (frill :id 11 :model character
-   :desc "An oral arm's frilled curtain: thin translucent gel, folds in the normal, a paler edge, light through it, a night glow on the edges of the folds."
+   :desc "An oral arm's frilled curtain: thin translucent gel, folds in the normal, a paler edge, light through it."
    :surface (do
      (let face (clamp (dot c.ng c.view) 0 1))
      (let rim (pow (sub 1 face) 3))
@@ -280,7 +280,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.rough 55)
      (set s.rim (vec3 0.9 0.85 0.85))
      (set s.emitColor (vec3 0.2 0.8 1))
-     (set s.emit (add 0.04 (mul 0.32 rim)))))
+     (set s.emit 0.15)))
   (gel :id 12 :model character
    :desc "Fine clear gel (tentacles): mostly see-through, a rim, light scattered inside, a faint glow at night."
    :surface (do

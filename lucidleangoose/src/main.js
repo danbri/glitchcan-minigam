@@ -7,7 +7,7 @@ import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-control.js'
-import { placedLabels, retiredRoute } from './engine/placed-scenes.js'
+import { retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { attachFinkWorld } from './fink-world.js'
@@ -801,14 +801,6 @@ function placedFocus(world) {
   world.placedActors?.()
   const focus = world.moglob.placed.focus()
   world.placedActors = focus && world.controls ? registerActors(world.controls, focus.sub) : null
-  // The scene's own name while the person is in it; the world's again when they leave. Written before the
-  // panels, so a scene with a live label (the whale's chapter, whale-player.js) writes #place over it.
-  world.placedBase ??= { title: $('h1').textContent, sequence: $('#sequence').textContent, place: $('#place').textContent }
-  const labels = placedLabels(focus, world.placedBase)
-  $('h1').textContent = labels.title
-  $('#sequence').textContent = labels.sequence
-  $('#place').textContent = labels.place
-  document.title = labels.title + ' · Lucid Goose'
   whaleUI.set(world)
   sparUI.set(world)
   soundUI.set(world)
@@ -819,6 +811,10 @@ function placedFocus(world) {
   if (agentId) $('#agent-id').value = agentId
   agentUpdate()
   $('#nodes').title = world.character ? 'Edit the SDF anatomy and expressions' : 'Open node studio'
+  // The scene's name while the person is in it; the world's again when they leave.
+  world.placedTitle ??= $('h1').textContent
+  $('h1').textContent = focus ? focus.name : world.placedTitle
+  $('#sequence').textContent = focus ? focus.place : ''
   live.api.refresh()
   player.stillFrame = null
 }
@@ -1586,10 +1582,8 @@ function updateViewButton() {
   if (player.world.bramble) {
     const name = tracker.companion ? 'Crumble' : 'Bramble'
     const active = tracker.companion ? 'bramble' : 'crumble'
-    // in a placed scene (Moglob's jellyfish, whale) the title is the scene's, not the street's character
-    const title = placedLabels(player.world.moglob?.placed?.focus() ?? null, { title: avatarName(active) }).title
-    $('h1').textContent = title
-    document.title = title + ' · Lucid Goose'
+    $('h1').textContent = avatarName(active)
+    document.title = avatarName(active) + ' · Lucid Goose'
     agentId = active
     $('#agent-id').value = active
     agentUpdate()
@@ -1603,10 +1597,8 @@ function updateViewButton() {
     button.title = night ? 'Return to daylight' : 'Night from Greenland Pier'
     button.setAttribute('aria-pressed', String(night))
     button.setAttribute('aria-label', button.title)
-    if (!player.world.moglob?.placed?.focus()) {
-      $('#sequence').textContent = night ? 'After dark' : 'London'
-      $('#place').textContent = player.view.label
-    }
+    $('#sequence').textContent = night ? 'After dark' : 'London'
+    $('#place').textContent = player.view.label
   }
   const label = tracker
     ? tracker.wide
