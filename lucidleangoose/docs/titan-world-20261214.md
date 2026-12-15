@@ -1595,6 +1595,42 @@ What the shared UI lacked, and what was done:
 **Check.** `node inklet/finkapp/test/e2e-titancity-drift.mjs` has a check that the menu's City map opens the minimap
 and closes it again. Capture: `img/titancity-minimap-20261215.jpg` (390 x 844, SwiftShader WebGPU, market_1).
 
+#### 11.13.7 Retirement of `#expedition`: parity fails; what remains (stopped here)
+
+Step done: Drift's sound code is out of `src/expedition/`. `audio.js` and `venue.js` are now
+`src/worlds/drift-sound/`, with the players on the stands as one ES module, `room-band.js` (`ROOM_BAND`):
+`titan-props.js` imports it (its copy is gone), and both assemblers (`scripts/drift-sound.mjs` for #titancity,
+`scripts/expedition.mjs` for Drift's own page) put the same list into the sound's scope. `#expedition` still builds
+and runs from them.
+
+Not done, by the rule of the task ("if parity still fails, list what remains and stop"): no redirect, no deletion,
+`inklet/finkapp/test/e2e-drift.mjs` not replaced. `#expedition` shows these things that `#titancity` does not:
+
+1. **The Saturn system.** Drift's space destinations other than orbit: the Saturn system from above the ring plane,
+   inside the B ring, Saturn's cloud tops, and the moons Mimas, Enceladus, Tethys, Dione, Rhea, Hyperion, Iapetus
+   (`titan.js` `DESTS`, space 2 to 5), and the Grand tour through Titan's destinations and these (`?tour`, the
+   landing page's "Tour the Saturn system"). The engine's eye stops at 10,000 km (11.12.1); Saturn is 1.22 million km
+   out. Needs: a second body in the globe frame or a space scene, and the tour's stops.
+2. **The talking heads' faces** (`heads.js`, a LAM splat head on the comms feed). No still faces exist, and no SDK verb
+   lets a world open the shell's `talkinghead` app (11.13.4).
+3. **`# APP: drift tale=<story>`**: Drift's page played a story in its own ink client. That must go to the runner by a
+   shell rule (11.13.4); until then a story that uses it gets the world beside, not the story in the page.
+4. **The camera assist** (`assist.js`): a shared camera feature that needs a design and the owner's decision (11.13.6).
+5. **The feel panel** (`feel.js`): belongs to the story runner's choice list (11.13.6).
+6. **The host's sticks** (`onSticks`, XR and gamepad steering of Drift's drone through the shell) and Drift's XR
+   paths (`world-xr.js` has `#expedition` branches: steer, next stop, enterVR): not checked against #titancity.
+7. **The rush hour** in the sound (Drift's tube traffic by hour): not ported (11.11.4).
+8. **A real GPU and a Quest**: no capture of either world on one.
+
+When these are done or the owner drops them, the remaining steps are: the router sends `#expedition?<keys>` to
+`#titancity?<keys>` (Drift's place ids are #titancity's; `graphics` drops); delete `src/expedition/`,
+`src/expedition.js`, `scripts/expedition.mjs`, `scripts/expedition-browser.mjs` (`npm run test:expedition`),
+`tests/expedition.test.js`, `tests/pyramid-gpu.test.js`, the `#expedition` branches of `main.js`, `player.js`,
+`world-xr.js`, `xr-ui.js`, `webmcp-world.js`, `navigation.js`, `gl-stage.js`, `multiverse.js`, `sources.js`,
+`worlds/index.js`, and the `graphics` key; keep `pyramid.js` only if `tests/render-plan.test.js` still needs it;
+replace `inklet/finkapp/test/e2e-drift.mjs` with `e2e-titancity-drift.mjs`; and name the last commit with
+`src/expedition/` here.
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,

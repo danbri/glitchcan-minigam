@@ -1655,3 +1655,21 @@ Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/
 - **The globe camera's tilt limit counts from the ground.** With the eye 40 m under the ground, `globeCamera`
   forced the view straight down and every room capture was black or one colour. Give it `below(target)` (the depth
   of the floor under that point) for anything you put under the surface.
+- **The analytic sky takes display levels, not linear colour.** The sky shader (`gpu-ocean.js skyColor`, `nature.js`)
+  raises its colours to the power 2.2. Drift's `skyCol` is linear, so pass it through `^(1/2.2)` (`titan-city.js
+  hazedSky`); a linear colour passed straight in made the haze change invisible. Section 11.13.2.
+- **Drift Lite on Node Dawn does not reach night with `TOD=2`**, even after 720 frames. Use the reference pictures
+  already committed (`docs/img/look-*-vs-drift-lite-*`) for night pairs, and say so. Section 11.13.2.
+- **A WebGPU capture of Lucid Goose needs https and `?offscreen`.** Over plain http the page is not a secure
+  context and falls back to WebGL2 without an error; serve it through `page.route` on an https host (as
+  `scripts/look-browser.mjs`). Section 11.13.1.
+- **Drift's sound is shared code, not a copy.** `audio.js` and `venue.js` live in `lucidleangoose/src/worlds/drift-sound/`
+  and are assembled into one scope by `scripts/drift-sound.mjs` (and `scripts/expedition.mjs` for the old page); a
+  list both a world and the sound need (`ROOM_BAND`) is an ES module there that the assemblers put in scope. A name
+  the scripts take from Drift's other files (`MORSE`, `FEET`, `TALE`) comes in through the assembler's `env`.
+- **A world cannot open the runner.** `story.link` and `story.launch` are runner and shell capabilities; a guest
+  (the drift world) has only the finkgame SDK (`setActions`, `setStatus`, `post`, `speak`, `reenterScene`). Drift's
+  `# APP: drift tale=` needs a shell rule, not an ink client in the world. Section 11.13.4.
+- **The drift world's e2e is slow and once flaky**: `inklet/finkapp/test/e2e-titancity-drift.mjs` takes about 15
+  minutes on SwiftShader; once The Lamplighter's `here` stayed `market_1`, and the rerun of the same build passed.
+  Run it twice before you call a failure there yours. Its menu actions run through `finkWorld.runAction(id)`.

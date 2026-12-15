@@ -2,8 +2,11 @@
 // design tables. Keep one scope per visit and ship it as a lazy ES module.
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { roomBand } from './drift-sound.mjs'
 const dir = fileURLToPath(new URL('../src/expedition/', import.meta.url))
 const read = (path) => readFileSync(dir + path, 'utf8')
+const soundDir = fileURLToPath(new URL('../src/worlds/drift-sound/', import.meta.url))
+const driftSoundSource = () => [readFileSync(soundDir + 'audio.js', 'utf8'), roomBand(), readFileSync(soundDir + 'venue.js', 'utf8')].join('\n')
 export function assembleTitan() {
   const head = read('head.html')
   const styles = head
@@ -34,7 +37,9 @@ export function assembleTitan() {
     'const shaders = ' + JSON.stringify(shaders),
     'export function mount(bridge) {',
     'const {document,window,location,addEventListener,setTimeout,setInterval,requestAnimationFrame} = bridge;',
-    js('tables gen/design world titan audio venue'),
+    js('tables gen/design world titan'),
+    // Drift's sound, shared with #titancity: src/worlds/drift-sound/ (docs/titan-world-20261214.md 11.13.7)
+    driftSoundSource(),
     'const PLACES_BAKED = ' + JSON.stringify(JSON.parse(read('places.json'))) + ';',
     js('tales heads feel map pick assist guide life morse host worldtools main goose'),
     '}',

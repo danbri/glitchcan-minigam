@@ -2,7 +2,7 @@
 // `# prop: kind @ bearing @ distance @ facing @ hue @ parameter` (drift-city/src/tales.js taleAddProp; kinds person,
 // stall, ladder, radio, lamp, ferry, crates, nest, item), the clues of its `# hotspot:` tags (an item on the ground
 // where you would look), and the players on the stands of the Lantern Cellar and the Warmhouse club
-// (src/expedition/venue.js ROOM_BAND). Placement is Drift's: from the place's view (bearing from its heading,
+// (drift-sound/room-band.js ROOM_BAND, which Drift's venue.js reads too). Placement is Drift's: from the place's view (bearing from its heading,
 // distance in metres, facing 0 toward the camera), kept inside a room's walls (roomClamp), standing on the place's
 // floor (Drift's y - 1.7).
 //
@@ -16,19 +16,13 @@ import { JOINT_COUNT, poseInto } from '../engine/characters/gait.js'
 import { ALL_FEATURES, FEATURE, personProgram, personSignals, tessellatePerson, SLOTS, hslToRgb, standSignals } from '../engine/characters/person-field.js'
 import { bakeTitanForm } from './titan-forms.js'
 import { onSphere, tiltAt } from './titan-terrain.js'
+import { ROOM_BAND } from './drift-sound/room-band.js'
 
 const DEG = Math.PI / 180
 /** Drift's prop kinds (tales.js PROP_KINDS). */
 export const PROP_KINDS = Object.freeze({ person: 0, stall: 1, ladder: 2, radio: 3, lamp: 4, ferry: 5, crates: 6, nest: 7, item: 8 })
-/**
- * Drift's players on the stands, in the room's own axes (x forward from the door, z to the right, y up from the
- * floor): [x, y, z, facing (0 toward the far end, pi/2 to the right), hue, pose (0 stand, 2 sit, 4 drums)]
- * (src/expedition/venue.js ROOM_BAND; kinds 3 the Lantern Cellar, 4 the Warmhouse club).
- */
-export const ROOM_BAND = Object.freeze({
-  3: [[12.4, 0.3, 0.15, 1.57, 0.62, 4], [12.75, 0.3, -1.05, 3.14, 0.08, 0], [11.65, 0.3, -0.2, 3.14, 0.35, 0]],
-  4: [[24.6, 0.7, 1.75, 1.57, 0.7, 4], [23.75, 0.7, 1.15, 3.14, 0.15, 0], [24.05, 0.7, -2.8, 0.0, 0.9, 2]],
-})
+/** Drift's players on the stands (Drift's venue.js list, one copy: drift-sound/room-band.js). */
+export { ROOM_BAND }
 /** The walls of Drift's rooms (tales.js ROOMS: x0..x1, half width, the club's round), by kind. */
 export const ROOM_WALLS = Object.freeze({
   1: { x0: -1.3, x1: 8.8, hw: 3.0 },

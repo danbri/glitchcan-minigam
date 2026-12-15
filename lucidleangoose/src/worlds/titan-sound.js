@@ -1,6 +1,6 @@
 // Drift City's sound in #titancity: the city round the ear (wind, the pad through the day, suit-radio voices, the
 // tubes overhead, radios, markets, bells, the Hive, the spaceport, liquid shores) and the four rooms' live music,
-// crowd and applause. The synthesis is Drift's own code (src/expedition/audio.js, venue.js), served as one module by
+// crowd and applause. The synthesis is Drift's own code (src/worlds/drift-sound/audio.js, venue.js), served as one module by
 // scripts/drift-sound.mjs and loaded when the person turns the sound on. This file is what Drift's main.js gave it:
 // the places round the ear (driftAudioWorld, a port of main.js audioWorld from Drift's cells, titan-gen.js), the
 // listener, the room you are in, the clock. docs/titan-world-20261214.md section 11.11.4.
