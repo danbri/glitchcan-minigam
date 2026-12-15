@@ -34,8 +34,16 @@ export const PLACED = Object.freeze([
     anchor: Object.freeze({ lon: -0.03756, lat: 51.49499, on: 'water', heading_deg: 110, scale: 1 }),
     radius_m: Object.freeze({ enter: 900, leave: 1300 }),
     look: Object.freeze({ inner_m: 60, outer_m: 450, fog: '#9cc4d2', strength: 0.55 }),
-    // The whale breaches when a person comes within 150 m (again after leaving past 400 m).
-    events: Object.freeze([Object.freeze({ id: 'breach', near_m: 150, rearm_m: 400 })]),
+    // The whale breaches when a person comes within 150 m (again after leaving past 400 m). The other chapters
+    // of its 66 s circuit (whale-run.js chapters) are manual events: the Next button or a link (event=whale.roll).
+    events: Object.freeze([
+      Object.freeze({ id: 'breach', name: 'Breach', near_m: 150, rearm_m: 400 }),
+      ...[['breath', 'Surface'], ['flukes', 'Fluke dive'], ['roll', 'Side roll'], ['pass', 'Swim past'], ['dive', 'Deep dive']].map(([id, name]) =>
+        Object.freeze({ id, name, manual: true }),
+      ),
+    ]),
+    // Within this distance the scene's own camera, panels and sound are the page's (placed.js focus).
+    focus_m: 160,
     gate: null,
     view: Object.freeze({ range: 40, heading: 200, pitch: 10 }),
     source: 'OSM way 259674282 (centroid), via danbri/londat cwplans/feeds/river/osm-river.json',
@@ -53,8 +61,15 @@ export const PLACED = Object.freeze([
     anchor: Object.freeze({ lon: -0.1645, lat: 51.5733, on: 'ground', heading_deg: 0, scale: 1 }),
     radius_m: Object.freeze({ enter: 450, leave: 650 }),
     look: Object.freeze({ inner_m: 25, outer_m: 160, fog: '#8f9682', strength: 0.5 }),
-    // The bout starts again each time a person comes within 60 m (after leaving past 200 m).
-    events: Object.freeze([Object.freeze({ id: 'bout', near_m: 60, rearm_m: 200 })]),
+    // The bout starts again each time a person comes within 60 m (after leaving past 200 m). The matchups of the
+    // Rivals panel are manual events (bout-red: the red fox favoured), and so is the fox the panels edit (pick-silver).
+    events: Object.freeze([
+      Object.freeze({ id: 'bout', name: 'Wild bout', near_m: 60, rearm_m: 200 }),
+      ...[['bout-stock', 'Stock bout'], ['bout-red', 'Red favoured'], ['bout-silver', 'Silver favoured'], ['pick-red', 'Edit the red fox'], ['pick-silver', 'Edit the silver fox']].map(
+        ([id, name]) => Object.freeze({ id, name, manual: true }),
+      ),
+    ]),
+    focus_m: 45,
     gate: null,
     view: Object.freeze({ range: 7, heading: 210, pitch: 18 }),
     approximate: true,
@@ -98,8 +113,9 @@ export const PLACED = Object.freeze([
     opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 12 }),
     radius_m: Object.freeze({ enter: 1500, leave: 2200 }),
     look: Object.freeze({ inner_m: 40, outer_m: 260, fog: '#4a2414', strength: 0.55 }),
-    // Squibb looks up when a person comes within 80 m of the floor (down the shaft).
-    events: Object.freeze([Object.freeze({ id: 'wake', near_m: 80, rearm_m: 300 })]),
+    // Squibb looks up when a person comes within 80 m of the floor (down the shaft); breathe: a breath of fire.
+    events: Object.freeze([Object.freeze({ id: 'wake', name: 'Squibb wakes', near_m: 80, rearm_m: 300 }), Object.freeze({ id: 'breathe', name: 'Fire breath', manual: true })]),
+    focus_m: 90,
     gate: null,
     view: Object.freeze({ range: 260, heading: 160, pitch: 35 }),
     approximate: true,
@@ -143,8 +159,9 @@ export function solarHour(ms, lon) {
   return h < 0 ? h + 24 : h
 }
 
-/** Does an event fire now? ctx: { distance (m), hour (local solar), vars }. */
+/** Does an event fire now? ctx: { distance (m), hour (local solar), vars }. A manual event fires only on request. */
 export function eventDue(ev, ctx) {
+  if (ev.manual) return false
   if (ev.near_m != null && !(ctx.distance <= ev.near_m)) return false
   if (ev.hours) {
     const [a, b] = ev.hours
@@ -188,11 +205,21 @@ export function standInRing(centre, radius, hole = 0, sides = 28) {
  *   "kept" (hidden, still loaded) and the governor may free it (idle()).
  */
 export function placedStates(entries = PLACED) {
-  const rec = new Map(entries.map((p) => [p.id, { id: p.id, entry: p, state: 'away', distance: Infinity, weight: 0, loads: 0, frees: 0, armed: {} }]))
+  const rec = new Map(entries.map((p) => [p.id, { id: p.id, entry: p, state: 'away', distance: Infinity, weight: 0, loads: 0, frees: 0, armed: {}, requested: [] }]))
   return {
     records: rec,
     get(id) {
       return rec.get(id)
+    },
+    /**
+     * Ask for an event (a link's event=, the Next button, a panel): it fires at the next update in which the
+     * scene is shown, whatever its triggers. Unknown scenes and events are refused (returns false).
+     */
+    request(id, event) {
+      const r = rec.get(id)
+      if (!r || !(r.entry.events ?? []).some((e) => e.id === event)) return false
+      if (!r.requested.includes(event)) r.requested.push(event)
+      return true
     },
     /**
      * distances: Map id -> metres. vars: story variables. room(entry) -> bool.
@@ -223,6 +250,7 @@ export function placedStates(entries = PLACED) {
             if (far) {
               r.state = 'away'
               r.frees++
+              r.requested.length = 0
               out.push({ type: 'free', id: p.id })
             } else if (d > p.radius_m.enter) {
               r.state = 'kept'
@@ -233,6 +261,7 @@ export function placedStates(entries = PLACED) {
             if (far) {
               r.state = 'away'
               r.frees++
+              r.requested.length = 0
               out.push({ type: 'free', id: p.id })
             } else if (near) {
               r.state = 'active'
@@ -244,7 +273,7 @@ export function placedStates(entries = PLACED) {
             break
         }
         r.weight = r.state === 'active' ? lookWeight(p.look, d) : 0
-        if (r.state === 'active')
+        if (r.state === 'active') {
           for (const ev of p.events ?? []) {
             const armed = r.armed[ev.id] ?? true
             if (armed && eventDue(ev, { distance: d, hour: typeof hour === 'function' ? hour(p) : hour, vars })) {
@@ -252,6 +281,9 @@ export function placedStates(entries = PLACED) {
               out.push({ type: 'event', id: p.id, event: ev.id })
             } else if (!armed && d > (ev.rearm_m ?? ev.near_m ?? 0)) r.armed[ev.id] = true
           }
+          // Asked-for events after the triggered ones: a link's matchup wins over the bout that its arrival starts.
+          for (const event of r.requested.splice(0)) out.push({ type: 'event', id: p.id, event })
+        }
       }
       return out
     },
@@ -297,4 +329,56 @@ export function surfaceDistance(lon1, lat1, lon2, lat2, R = 6371008.8) {
     p2 = lat2 * D2R
   const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(((lon2 - lon1) * D2R) / 2) ** 2
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
+/** Events in a link: "whale.roll,fox-fight.bout-red" -> [{ id, event }]; bad items left out. */
+export function parseEvents(text) {
+  const out = []
+  for (const item of String(text ?? '').split(',')) {
+    const m = /^([a-z][\w-]{0,40})\.([a-z][\w-]{0,40})$/.exec(item.trim())
+    if (m) out.push({ id: m[1], event: m[2] })
+  }
+  return out
+}
+/** The inverse of parseEvents. */
+export const formatEvents = (list) => (list ?? []).map((e) => e.id + '.' + e.event).join(',')
+
+/**
+ * Old scene routes whose content is now a placed scene (owner rule: one engine, scenes are content in one world;
+ * the old hash keeps working). '#arctic?act=roll' -> the whale's link with event=whale.roll;
+ * '#sparring?match=red&view=silver' -> the fox fight's link with event=fox-fight.bout-red,fox-fight.pick-silver.
+ * Returns the new hash, or null when the route is not a retired one.
+ */
+export function retiredRoute(hash, entries = PLACED) {
+  const h = String(hash ?? '').replace(/^#/, '')
+  const [route, search = ''] = h.split('?')
+  const q = new URLSearchParams(search)
+  const find = (id) => entries.find((p) => p.id === id)
+  const has = (p, event) => (p.events ?? []).some((e) => e.id === event)
+  let p, events
+  if (route === 'arctic') {
+    p = find('whale')
+    const act = q.get('act')
+    events = act && has(p, act) ? [act] : []
+  } else if (route === 'sparring') {
+    p = find('fox-fight')
+    const match = q.get('match')
+    events = []
+    if (match && has(p, match === 'wild' ? 'bout' : 'bout-' + match)) events.push(match === 'wild' ? 'bout' : 'bout-' + match)
+    if (q.get('view') === 'silver') events.push('pick-silver')
+  } else return null
+  if (!p) return null
+  const link = placedLink(p)
+  return link + (events.length ? '&event=' + formatEvents(events.map((event) => ({ id: p.id, event }))) : '')
+}
+
+/** A route hash with its event= replaced by these events ([] removes it); other keys stay as they are. */
+export function withEvents(hash, events) {
+  const h = String(hash ?? '')
+  const i = h.indexOf('?')
+  const route = i < 0 ? h : h.slice(0, i)
+  const keys = (i < 0 ? '' : h.slice(i + 1)).split('&').filter((k) => k && !k.startsWith('event='))
+  const list = formatEvents(events)
+  if (list) keys.push('event=' + list)
+  return route + (keys.length ? '?' + keys.join('&') : '')
 }

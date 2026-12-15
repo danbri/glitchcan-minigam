@@ -162,9 +162,10 @@ test('Shaders read the slots the CPU writes', async () => {
   assert.match(lucid, /state\[87\] = light\.key/)
   const ocean = fs.readFileSync(new URL('../src/engine/gpu-ocean.js', import.meta.url), 'utf8')
   assert.match(ocean, /starX: vec4f, starY: vec4f, starZ: vec4f/)
-  // 140 floats and the cloud layer's vec4 (docs/beauty-20261215.md).
-  assert.match(ocean, /new Float32Array\(144\)/)
+  // 140 floats, the cloud layer's vec4 (docs/beauty-20261215.md) and the whale's water frame (two vec4s).
+  assert.match(ocean, /new Float32Array\(152\)/)
   assert.match(ocean, /cloud: vec4f,/)
+  assert.match(ocean, /whaleAt: vec4f,[^\n]*\n\s+whaleAxes: vec4f,/)
 })
 
 test('XR: the loop updates the sun and sky from the head pose each submitted frame', async () => {

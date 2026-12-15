@@ -6,7 +6,8 @@ import { whalePlayer } from './whale-player.js'
 import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
-import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
+import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-control.js'
+import { retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { cameraView } from './camera-view.js'
@@ -785,8 +786,38 @@ function choose(i) {
     else load(next)
   } else location.hash = next.id
 }
+/**
+ * The panels, sound, XR controls and agent list of a world whose placed scene focus changed (worlds/placed.js):
+ * the whale, the rival foxes and Squibb's home bring the page's own Rivals panel, Next button, sound, Anatomy,
+ * Live edit and Agent controls with them while the person is in them, with no scene load.
+ */
+function placedFocus(world) {
+  if (player.world !== world) return
+  world.placedActors?.()
+  const focus = world.moglob.placed.focus()
+  world.placedActors = focus && world.controls ? registerActors(world.controls, focus.sub) : null
+  whaleUI.set(world)
+  sparUI.set(world)
+  soundUI.set(world)
+  xrUI.refresh()
+  const ids = world.controls?.list() ?? []
+  $('#agent-id').replaceChildren(...ids.map((id) => new Option(avatarName(id), id)))
+  agentId = world.character?.id && ids.includes(world.character.id) ? world.character.id : focus?.sub.dragon ? 'squibb' : ids.includes(agentId) ? agentId : ids[0]
+  if (agentId) $('#agent-id').value = agentId
+  agentUpdate()
+  $('#nodes').title = world.character ? 'Edit the SDF anatomy and expressions' : 'Open node studio'
+  // The scene's name while the person is in it; the world's again when they leave.
+  world.placedTitle ??= $('h1').textContent
+  $('h1').textContent = focus ? focus.name : world.placedTitle
+  $('#sequence').textContent = focus ? focus.place : ''
+  live.api.refresh()
+  player.stillFrame = null
+}
 function navigate(fromAPI = false) {
   closeScenes()
+  // Scenes that are now places in one world (docs/multiverse-20261215.md, section 0c): the old hash opens the place.
+  const moved = retiredRoute(location.hash)
+  if (moved) history.replaceState(null, '', moved)
   if (fromAPI !== true) live.panel.close()
   const pending = $('#node-editor')
   if (pending?.open) pending.close()
@@ -953,8 +984,10 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       : species === 'fox'
         ? 'Red fox'
         : 'Herring gull'
-    if (!world.controls && (world.character || world.wildlife || world.parkies))
+    if (!world.controls && (world.character || world.wildlife || world.parkies || world.moglob?.placed))
       world.controls = attachAgentControls(world)
+    // A placed scene the person is in lends its handles to the world (worlds/placed.js focus): bind the panels again.
+    world.moglob?.placed?.onFocus(() => placedFocus(world))
     const ids = world.controls?.list() ?? []
     agentId = giant
       ? giant.camera.companion

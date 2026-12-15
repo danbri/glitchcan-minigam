@@ -269,3 +269,30 @@ export function createWhaleRun(whale, initial) {
   run.update(0, 0)
   return run
 }
+
+/**
+ * The whale camera: frame the whale as it passes. Apply only the change in range and elevation, so the
+ * person's orbit and zoom survive every transition. run: createWhaleRun's. The camera and the controls' target
+ * are in the whale's own frame (metres; a placed whale is wrapped by placed.js inFrame).
+ */
+export function whaleCamera(run) {
+  let zoom = 1,
+    rise = 0
+  const offset = new Vector3()
+  return {
+    home() {
+      zoom = 1
+      rise = 0
+    },
+    follow(camera, controls) {
+      offset.subVectors(camera.position, controls.target)
+      offset.y -= rise
+      offset.multiplyScalar(run.scale / zoom)
+      zoom = run.scale
+      rise = run.rise
+      offset.y += rise
+      controls.target.copy(run.focus)
+      camera.position.copy(run.focus).add(offset)
+    },
+  }
+}

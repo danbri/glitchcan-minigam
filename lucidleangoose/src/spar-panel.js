@@ -1,6 +1,7 @@
 import { scrubNumber } from './scalar-scrub.js'
 import './spar-panel.css'
 import { createSparAudio } from './worlds/spar-audio.js'
+import { withEvents } from './engine/placed-scenes.js'
 
 const $ = (selector) => document.querySelector(selector)
 const settings = [
@@ -48,6 +49,11 @@ export function sparPanel(player, live, { showNodes, showCode, onSelect, audioIc
     }
   }
   function address() {
+    // The fox fight in Ken Wood (a placed scene): the matchup goes into the page's link as events.
+    if (arena.shareEvents) {
+      history.replaceState(null, '', withEvents(location.hash, arena.shareEvents()))
+      return
+    }
     if (!location.hash.startsWith('#sparring')) return
     const options = new URLSearchParams()
     const current = arena.matchup()

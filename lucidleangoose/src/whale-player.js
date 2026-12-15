@@ -26,10 +26,11 @@ export function whalePlayer(player, report) {
   }
   function update(events = []) {
     if (!audio || !active || player.world !== world) return
-    const whale = world.objects.get('whale')
+    // The whale's body (a placed whale: in its anchor group, worlds/placed.js); distances in metres.
+    const whale = run.whale ?? world.objects.get('whale')
     const camera = player.camera
-    source.copy(whale.position).applyMatrix4(camera.matrixWorldInverse)
-    const range = source.length()
+    whale.getWorldPosition(source).applyMatrix4(camera.matrixWorldInverse)
+    const range = source.length() / (run.unitsPerMetre ?? 1)
     audio.update({
       time: run.time,
       paused: player.paused || player.suspended || document.hidden,

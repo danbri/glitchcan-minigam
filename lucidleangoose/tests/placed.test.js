@@ -166,3 +166,78 @@ test('Placed scenes: the ambience weight follows the state of the same update (n
   assert.equal(s.get('whale').state, 'active')
   assert.equal(s.get('whale').weight, 1)
 })
+
+test('One Earth: old scene routes open their places (#arctic, #sparring), with chapters and matchups as events', async () => {
+  const { retiredRoute, parseEvents, withEvents } = await import('../src/engine/placed-scenes.js')
+  assert.equal(retiredRoute('#arctic'), placedLink(byId('whale')))
+  assert.equal(retiredRoute('#arctic?act=roll'), placedLink(byId('whale')) + '&event=whale.roll')
+  assert.equal(retiredRoute('#arctic?act=nonsense'), placedLink(byId('whale')))
+  assert.equal(retiredRoute('#sparring?match=red&view=silver'), placedLink(byId('fox-fight')) + '&event=fox-fight.bout-red,fox-fight.pick-silver')
+  assert.equal(retiredRoute('#sparring?match=wild'), placedLink(byId('fox-fight')) + '&event=fox-fight.bout')
+  assert.equal(retiredRoute('#moglob'), null)
+  assert.deepEqual(parseEvents('whale.roll,bad,x.y.z,fox-fight.bout-red'), [
+    { id: 'whale', event: 'roll' },
+    { id: 'fox-fight', event: 'bout-red' },
+  ])
+  assert.equal(withEvents('#moglob?view=aerial&event=whale.roll&lon=1', [{ id: 'fox-fight', event: 'pick-silver' }]), '#moglob?view=aerial&lon=1&event=fox-fight.pick-silver')
+  assert.equal(withEvents('#moglob?event=whale.roll', []), '#moglob')
+})
+
+test('One Earth: a requested event fires when the scene shows, after the triggered ones; manual events never trigger', () => {
+  const s = placedStates([byId('fox-fight')])
+  assert.equal(s.request('fox-fight', 'bout-red'), true)
+  assert.equal(s.request('fox-fight', 'no-such'), false)
+  assert.equal(s.request('nowhere', 'bout'), false)
+  const at = (d) => new Map([['fox-fight', d]])
+  // far: nothing fires, the request waits
+  assert.deepEqual(s.update(at(5000)).filter((a) => a.type === 'event'), [])
+  s.update(at(5))
+  s.loaded('fox-fight')
+  const fired = s.update(at(5)).filter((a) => a.type === 'event').map((a) => a.event)
+  // the arrival's bout, then the link's matchup (which wins); manual matchups do not trigger by themselves
+  assert.deepEqual(fired, ['bout', 'bout-red'])
+  assert.deepEqual(s.update(at(5)).filter((a) => a.type === 'event'), [])
+  // freed past leave: a pending request is dropped
+  s.request('fox-fight', 'pick-silver')
+  s.update(at(5000))
+  assert.deepEqual(s.get('fox-fight').requested, [])
+})
+
+test('One Earth: share links carry events and a roof height (time-place.js)', async () => {
+  const { readShare, shareHash, shareOf } = await import('../src/time-place.js')
+  const r = readShare('#moglob?view=aerial&lon=-0.020109&lat=51.502598&height=157.8&range=80&event=whale.roll,fox-fight.bout-red')
+  assert.deepEqual(r.events, [
+    { id: 'whale', event: 'roll' },
+    { id: 'fox-fight', event: 'bout-red' },
+  ])
+  assert.equal(r.go.height_m, 157.8)
+  // A target well above the ground keeps its height in the link; a street view does not.
+  const roof = shareOf({ route: '#moglob', target: { lon: -0.020109, lat: 51.502598, height_m: 157.8, above_ground_m: 152 }, camera: { range: 80, heading_deg: 350, pitch_deg: 8 } }, 'moglob')
+  assert.equal(roof.height, 157.8)
+  assert.match(shareHash(roof), /height=157\.8/)
+  const street = shareOf({ route: '#moglob', target: { lon: -0.02, lat: 51.5, height_m: 5, above_ground_m: 1 }, camera: { range: 30 } }, 'moglob')
+  assert.equal(street.height, undefined)
+  const ev = shareOf({ route: '#moglob', target: { lon: -0.16, lat: 51.57 }, camera: {}, placed_events: [{ id: 'fox-fight', event: 'bout-red' }] }, 'moglob')
+  assert.match(shareHash(ev), /event=fox-fight\.bout-red/)
+})
+
+test('One Earth: the water takes any placed whale (gpu-ocean.js whaleFrame)', async () => {
+  const { whaleFrame } = await import('../src/engine/gpu-ocean.js')
+  const { Group } = await import('three')
+  const data = new Float32Array(152)
+  whaleFrame(undefined, data)
+  assert.equal(data[151], 0)
+  // an anchor 0.1 world units a metre, turned 90 degrees about y, at (50, 2, -30)
+  const g = new Group()
+  g.scale.setScalar(0.1)
+  g.rotation.y = Math.PI / 2
+  g.position.set(50, 2, -30)
+  whaleFrame(g, data)
+  const [ox, oz, xx, xz, zx, zz, k, on] = data.subarray(144, 152)
+  assert.equal(on, 1)
+  assert.ok(Math.abs(ox - 50) < 1e-5 && Math.abs(oz + 30) < 1e-5)
+  assert.ok(Math.abs(k - 10) < 1e-4, k)
+  // local +x points along world -z after a quarter turn about y
+  assert.ok(Math.abs(xx) < 1e-6 && Math.abs(xz + 1) < 1e-6, [xx, xz])
+  assert.ok(Math.abs(zx - 1) < 1e-6 && Math.abs(zz) < 1e-6, [zx, zz])
+})

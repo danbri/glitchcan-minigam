@@ -5,6 +5,7 @@
 // through the world tools (engine/webmcp-world.js call()); nothing here moves a camera.
 // URL forms and the design: docs/controls-20261215.md.
 import { solarPosition, wallString, zoneOffsetMs, isoUtc } from './engine/time-systems.js'
+import { formatEvents, parseEvents } from './engine/placed-scenes.js'
 
 const MIN = 60000
 const DAY = 864e5
@@ -218,16 +219,20 @@ export const shotsOf = (worldId) => SHOTS[worldId] ?? []
 
 // ---- share: the time and place in the route hash
 // #<route>?view=<label>&time=<ISO 8601 or look>&place=<name or id>&lon=&lat=&alt=&range=&heading=&pitch=&point=x,y,z
-//   &follow=<character id>&params=<name>:<value>,<name>:<v1>;<v2>;<v3>&vars=<name>:<value>,...
+//   &follow=<character id>&params=<name>:<value>,<name>:<v1>;<v2>;<v3>&vars=<name>:<value>,...&event=<scene>.<event>,...
+//   &height=<m>
 // vars: story variables (story-vars.js; booleans and numbers) that the link sets before it places the camera, so
 // a link can carry a story gate (vars=ready_for_wizards:true) as it carries the time.
+// event: events of placed scenes (placed-scenes.js; a whale chapter, a fox matchup) that fire when the scene shows.
+// height: the target's height (metres above the frame zero) in a geo world, when the view looks at a point well above
+// the ground (a roof): without it the link frames the ground under the point.
 // place is the one key for the named thing the view frames (a landmark, character or object; a Drift
 // City place id in #titancity): there is no second focus key.
 // <route> is the route of the scene (a world id, an alias such as fox, or lucid/<slug>).
 // Keys that the worlds already read (view; Drift City's time and place) keep their meaning.
 // Design: docs/controls-20261215.md (time and place), docs/multiverse-20261215.md (every scene).
-export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params', 'vars']
-const NUM = { lon: 6, lat: 6, alt: 0, range: 1, heading: 1, pitch: 1 }
+export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'height', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params', 'vars', 'event']
+const NUM = { lon: 6, lat: 6, height: 1, alt: 0, range: 1, heading: 1, pitch: 1 }
 const fix = (v, d) => String(Number(Number(v).toFixed(d)))
 /** A free camera for worlds whose default view follows a character (go_to refuses to move it). */
 export const FREE_VIEW = Object.freeze({ moglob: { world: 'moglob', view: 'aerial' }, london: { world: 'london' } })
@@ -287,7 +292,7 @@ export function shareHash(s, keep = '') {
   if (s.body) q.set('body', s.body)
   if (s.place) q.set('place', s.place)
   if (s.follow) q.set('follow', s.follow)
-  for (const k of ['lon', 'lat', 'alt', 'range', 'heading', 'pitch'])
+  for (const k of ['lon', 'lat', 'height', 'alt', 'range', 'heading', 'pitch'])
     if (s[k] != null && Number.isFinite(Number(s[k]))) q.set(k, fix(s[k], NUM[k]))
   if (Array.isArray(s.point)) q.set('point', s.point.map((v) => fix(v, 2)).join(','))
   if (s.time) q.set('time', s.time)
@@ -295,6 +300,8 @@ export function shareHash(s, keep = '') {
   if (params) q.set('params', params)
   const vars = typeof s.vars === 'string' ? s.vars : formatVars(s.vars)
   if (vars) q.set('vars', vars)
+  const events = typeof s.events === 'string' ? s.events : formatEvents(s.events)
+  if (events) q.set('event', events)
   // Readable: ':', '/', ',' and ';' stay as they are; a flag with no value (?night) stays bare.
   const enc = (v) =>
     encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%2C/gi, ',').replace(/%3B/gi, ';')
@@ -325,6 +332,8 @@ export function readShare(hash) {
     params: q.has('params') ? parseParams(q.get('params')) : null,
     // Only when the link sets story variables.
     ...(q.get('vars') ? { vars: parseVars(q.get('vars')) } : {}),
+    // Only when the link asks for events of placed scenes.
+    ...(q.get('event') && parseEvents(q.get('event')).length ? { events: parseEvents(q.get('event')) } : {}),
     go: null,
     frame: null,
   }
@@ -337,7 +346,7 @@ export function readShare(hash) {
   const go = {}
   const lon = num('lon'),
     lat = num('lat')
-  if (lon != null && lat != null) Object.assign(go, { lon, lat })
+  if (lon != null && lat != null) Object.assign(go, { lon, lat }, num('height') != null ? { height_m: num('height') } : {})
   const point = q.get('point')?.split(',').map(Number)
   if (go.lon == null && point?.length === 3 && point.every(Number.isFinite)) go.point = point
   if (go.lon != null || go.point) out.go = { ...go, ...frame }
@@ -361,7 +370,12 @@ export function shareFromView(view, worldId) {
   }
   const c = view?.camera ?? {}
   if (view?.globe?.body === 'earth-1') s.body = 'earth-1'
-  if (view?.target?.lon != null) Object.assign(s, { lon: view.target.lon, lat: view.target.lat })
+  if (view?.target?.lon != null) {
+    Object.assign(s, { lon: view.target.lon, lat: view.target.lat })
+    // A target well above the ground (a roof, a tower top): keep its height, or the link frames the street under it.
+    const above = view.target.above_ground_m
+    if (above != null && Math.abs(above) > 15 && view.target.height_m != null) s.height = view.target.height_m
+  }
   else if (view?.target?.x != null) s.point = [view.target.x, view.target.y, view.target.z]
   else return s
   // range in get_view is in world units (scene units); geo worlds report metres in camera.range already scaled
@@ -400,5 +414,6 @@ export function shareOf(view, worldId) {
   }
   if (view?.params && Object.keys(view.params).length) s.params = view.params
   if (view?.story_vars && formatVars(view.story_vars)) s.vars = view.story_vars
+  if (view?.placed_events?.length) s.events = view.placed_events
   return s
 }

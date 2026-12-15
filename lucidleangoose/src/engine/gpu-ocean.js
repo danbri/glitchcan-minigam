@@ -199,6 +199,8 @@ struct View {
   nightTop: vec4f, nightMiddle: vec4f, nightHorizon: vec4f,
   starX: vec4f, starY: vec4f, starZ: vec4f, // world direction -> celestial axes (rows; sun-sky.js starBasis), w of starX: 1 with stars
   cloud: vec4f, // cloud layer of the analytic sky: coverage threshold, world units per metre, on (1), layer height (m)
+  whaleAt: vec4f, // the whale's water frame (any placed whale, worlds/placed.js): origin XZ (world units), its +x (world XZ)
+  whaleAxes: vec4f, // its +z (world XZ), metres per world unit, 1 when a whale is in the water
 }
 @group(0) @binding(0) var<uniform> frame: View;
 @group(0) @binding(3) var panorama: texture_cube<f32>;
@@ -515,8 +517,18 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
   return mix(water,mix(vec3f(.32,.58,.69),vec3f(.94,1.,1.),turb),foam);
 }
 
+// World XZ to the whale's frame (metres, its circuit's origin), and a world direction to that frame.
+fn whaleLocal(p: vec2f) -> vec2f {
+  let d = p-frame.whaleAt.xy;
+  return vec2f(dot(d,frame.whaleAt.zw),dot(d,frame.whaleAxes.xy))*frame.whaleAxes.z;
+}
+fn whaleDir(v: vec3f) -> vec3f {
+  return vec3f(dot(v.xz,frame.whaleAt.zw),v.y,dot(v.xz,frame.whaleAxes.xy));
+}
 @fragment fn waterFrag(in: WaterVertex) -> @location(0) vec4f {
   let eye = frame.eyeTime.xyz;
+  let whale = frame.whaleAxes.w>0.;
+  let lp = select(in.wp.xz,whaleLocal(in.wp.xz),whale);
   let dir = normalize(eye-in.wp);
   let dist = distance(eye,in.wp);
   let river = frame.deepRiver.w>0.;
@@ -525,13 +537,21 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
   let ripple = .62+.38*min(1.,90.*frame.sunWave.w/dist);
   let slope = normalize(cross(dpdx(in.wp),dpdy(in.wp)));
   n += slope.xz*sign(slope.y)*1.42*frame.ages.z;
+  if (whale && frame.ages.z<=0.) {
+    // A placed whale on the globe's sea: the grid is far too coarse to move (tens of metres a cell), so the breach
+    // rings and the swell tilt the normal only, from the same elevation (central differences, 15 cm, its frame).
+    let e = .15;
+    let g = vec2f(elevation(lp+vec2f(e,0.))-elevation(lp-vec2f(e,0.)),elevation(lp+vec2f(0.,e))-elevation(lp-vec2f(0.,e)))/(2.*e);
+    let back = g.x*frame.whaleAt.zw+g.y*frame.whaleAxes.xy;
+    n -= back*1.42;
+  }
   // A final downstroke leaves an expanding patch of smoother water.
   // Anchor this to the dive site, independent of the moving animal.
   var slick = vec2f(0.);
   if(frame.swim.w>.5 && frame.fluke.z>=0. && frame.fluke.z<9. && frame.animal.w>0.){
     let a = frame.fluke.z;
     let weight = smoothstep(0.,.52,a)*(1.-smoothstep(2.,9.,a));
-    let drift = in.wp.xz-frame.fluke.xy+.43*n;
+    let drift = lp-frame.fluke.xy+.43*n;
     let edge = length(drift)-1.5-.36*a;
     slick = weight*(vec2f(1.)-smoothstep(vec2f(-.7,.0),vec2f(.32,.6),vec2f(edge,abs(edge))));
     n = n*(1.-.72*slick.x)+.26*slick.y*drift/max(1.,length(drift));
@@ -561,7 +581,7 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
     refl = mix(mirror,refl,smoothstep(.495,.54,edge));
   }
   var transmitted = frame.deepRiver.xyz;
-  if (frame.swim.w>.5) { transmitted = submerged(in.wp.xz,dir,normal,transmitted); }
+  if (frame.swim.w>.5) { transmitted = submerged(lp,whaleDir(dir),whaleDir(normal),transmitted); }
   var col = mix(transmitted,refl*vec3f(.83,.88,1.),f);
   // The sun's glints: white high, warm low, a broad gold path at a low sun.
   let sunUp = select(frame.sunWave.y,dot(frame.sunSky.xyz,frame.eyeUp.xyz),analytic);
@@ -595,7 +615,7 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
     if (analytic) { far = analyticSky(normalize(vec3f(horizon.x,.004*length(horizon),horizon.z))); }
     col = mix(col,far,smoothstep(213.,460.,length(horizon)));
   }
-  if (frame.ages.z>0.) { col = wake(in.wp.xz,n,col,slick); }
+  if (whale) { col = wake(lp,n,col,slick); }
   // A bounded district and the surrounding sea must converge to the same
   // radiance before the last visible lot, including on steep aerial views.
   if (frame.size.w>1. && frame.swim.w<.5) {
@@ -605,6 +625,27 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
   return vec4f(sceneOutLinear(col),1.);
 }
 `
+
+/**
+ * The whale's water frame (data[144..151]): the origin of its group in world XZ, its +x and +z as world XZ
+ * directions, metres per world unit and 1; zeros when no whale is in the water. group: the whale's parent
+ * (a placed scene's anchor), or null for the scene frame itself.
+ */
+export function whaleFrame(group, data) {
+  if (group === undefined) return data.fill(0, 144, 152)
+  data.fill(0, 144, 152)
+  if (!group) {
+    data.set([0, 0, 1, 0, 0, 1, 1, 1], 144)
+    return data
+  }
+  group.updateWorldMatrix(true, false)
+  const e = group.matrixWorld.elements
+  const sx = Math.hypot(e[0], e[2]) || 1,
+    sz = Math.hypot(e[8], e[10]) || 1,
+    s = Math.hypot(e[0], e[1], e[2]) || 1
+  data.set([e[12], e[14], e[0] / sx, e[2] / sx, e[8] / sz, e[10] / sz, 1 / s, 1], 144)
+  return data
+}
 
 /**
  * The globe part of the sea-and-sky uniform (data[80..95]): the sea radius in
@@ -705,7 +746,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
   const weather = uniform(96)
-  const data = new Float32Array(144)
+  const data = new Float32Array(152)
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
@@ -837,12 +878,17 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       data[55] = preset.wave ?? 1
       deep.set(preset.deep ?? '#072436').toArray(data, 56)
       data[59] = preset.river ? 1 : 0
-      const whale = world?.objects?.get('whale')
-      const spray = world?.objects?.get('spray')
-      if (whale?.visible) whale.position.toArray(data, 60)
+      // The whale in the water (worlds/placed.js lends world.waterWhale while a placed whale shows): its body,
+      // spray and run, in the frame of its group (metres, the circuit's origin), mapped from world XZ.
+      const ww = world?.waterWhale
+      const whale = ww?.whale
+      const spray = ww?.spray
+      const run = ww?.run
+      const shown = !!whale?.visible && ww.shown !== false
+      if (shown) whale.position.toArray(data, 60)
       else data[61] = -100
-      data[63] = whale?.visible && spray?.visible ? 1 : 0
-      const tau = clock(world?.whaleRun?.time ?? time)
+      data[63] = shown && spray?.visible ? 1 : 0
+      const tau = clock(run?.time ?? time)
       data[64] = age(tau, -0.89)
       data[65] = age(tau, 0.605)
       data[66] = preset.id === 'arctic' ? 1 : 0
@@ -850,18 +896,19 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       data[68] = (preset.size ?? 1300) * 0.5
       data[69] = view.economy === true ? 1 : 0
       data[71] = preset.waterFade ?? 0
-      const run = world?.whaleRun
-      data[75] = whale?.visible && run?.swimming ? 1 : 0
+      data[75] = shown && run?.swimming ? 1 : 0
       if (data[75]) {
-        data[70] = whale.matrixWorld.elements[9]
+        // The body's own matrix (in its group): its fin tilt, unscaled by the globe.
+        data[70] = whale.matrix.elements[9]
         data[72] = Math.cos(run.heading)
         data[73] = Math.sin(run.heading)
         data[74] = run.wake
         data[76] = run.flukePoint?.x ?? 0
         data[77] = run.flukePoint?.z ?? 0
         data[78] = run.flukeAge ?? 20
-        data[79] = whale.matrixWorld.elements[1]
+        data[79] = whale.matrix.elements[1]
       }
+      whaleFrame(shown ? (ww.group ?? null) : undefined, data)
     } else {
       // Remove camera translation in double precision before packing the
       // view rays so fine stars don't shimmer as the camera pans.

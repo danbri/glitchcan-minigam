@@ -685,6 +685,14 @@ export function worldTools(host) {
     if (params) view.params = params
     view.eye = g ? geoPoint(eye) : { x: round(eye[0], 2), y: round(eye[1], 2), z: round(eye[2], 2) }
     view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
+    // How far the target is above the ground under it (a roof): share links keep its height (time-place.js).
+    if (G && view.target?.lon != null && typeof w.groundHeightAt === 'function') {
+      const ground = w.groundHeightAt(view.target.lon, view.target.lat)
+      if (Number.isFinite(ground) && view.target.height_m != null) view.target.above_ground_m = round(view.target.height_m - ground, 1)
+    }
+    // The state of the placed scene the person is in (a fox matchup), as events a link asks for again.
+    const placedEvents = w.moglob?.placed?.shareEvents?.()
+    if (placedEvents?.length) view.placed_events = placedEvents
     const fid = focusNow(target)
     if (fid) view.focus = fid
     if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: w.body ?? G.body.id }
@@ -1711,6 +1719,14 @@ export function worldTools(host) {
       else if (thing) await step(s.place ? 'place' : 'follow', () => goTo({ place: thing, ...(s.frame ?? {}), animate: false }))
       if (s.follow) await step('follow', () => startFollow(s.follow))
       if (s.time && wid !== 'titancity') await step('time', () => setTime({ time: s.time }))
+      // Events of placed scenes (a whale chapter, a fox matchup): they fire when the scene shows.
+      if (s.events?.length)
+        await step('event', () => {
+          const placed = world()?.moglob?.placed
+          if (!placed) throw new Error('This world has no placed scenes (#moglob has them).')
+          const bad = s.events.filter((e) => !placed.request(e.id, e.event))
+          if (bad.length) throw new Error('Unknown ' + bad.map((e) => e.id + '.' + e.event).join(', '))
+        })
     }
     return { applied, refused }
   }

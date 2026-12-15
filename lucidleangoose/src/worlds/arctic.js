@@ -1,5 +1,4 @@
-import { Vector3 } from 'three'
-import { createWhaleRun } from './whale-run.js'
+import { createWhaleRun, whaleCamera } from './whale-run.js'
 import { createWhalePlume } from './whale-plume.js'
 import { createWhale } from './whale.js'
 import { createBuoy } from './buoy.js'
@@ -26,25 +25,9 @@ export function arctic(world, sun, chapter) {
       plume.update(run.plumeAge, run.blow.origin, run.blow.velocity)
     else plume.visible = false
   })
-  // Frame the whale as it passes. Apply only the change in range and
-  // elevation so the viewer's orbit and zoom survive every transition.
-  let zoom = 1,
-    rise = 0
-  const offset = new Vector3()
-  run.home = () => {
-    zoom = 1
-    rise = 0
-  }
-  run.follow = (camera, controls) => {
-    offset.subVectors(camera.position, controls.target)
-    offset.y -= rise
-    offset.multiplyScalar(run.scale / zoom)
-    zoom = run.scale
-    rise = run.rise
-    offset.y += rise
-    controls.target.copy(run.focus)
-    camera.position.copy(run.focus).add(offset)
-  }
+  Object.assign(run, whaleCamera(run))
+  // The water reacts to it (gpu-ocean.js): the scene frame itself.
+  world.waterWhale = { whale, spray, run, group: null }
   const buoy = [10.6, 0, -4.3]
   add(
     'buoy',

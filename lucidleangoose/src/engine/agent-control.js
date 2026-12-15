@@ -326,8 +326,7 @@ export class AgentControls {
 
 export function attachAgentControls(world, options) {
   const controls = new AgentControls(options)
-  const speaker = world.speaker ?? world.bramble?.speaker,
-    mind = world.dragon?.mind
+  const speaker = world.speaker ?? world.bramble?.speaker
   if (speaker) {
     let prior, directed
     controls.register('bramble', {
@@ -347,13 +346,6 @@ export function attachAgentControls(world, options) {
       gesture: (name) => speaker.gesture(name),
     })
   }
-  if (mind) {
-    controls.register('squibb', {
-      sense: () => dragonSignals(world),
-      look: (x, y) => mind.look(8 * x, 4 + 4 * y, 11, 0.12),
-      lure: (point) => mind.launch(mind.lure.pos.clone().fromArray(point)),
-    })
-  }
   function registerCue(id, motion, cueName) {
     controls.register(id, {
       cueName,
@@ -361,15 +353,7 @@ export function attachAgentControls(world, options) {
       sense: () => animalSignals(world, id, motion),
     })
   }
-  if (world.sparring)
-    world.sparring.actors.forEach((fox, i) =>
-      controls.register(fox.id, {
-        cueName: 'spar',
-        additionalCues: ['grapple'],
-        cue: (action) => (action === 'grapple' ? world.sparring.sim.grab(i) : world.sparring.sim.cue(i)),
-        sense: fox.sense,
-      }),
-    )
+  registerActors(controls, world)
   if (world.crumble) registerCue('crumble', world.crumble, 'stomp')
   // Parkie units (worlds/parkie.js): cues whack, wave, block, grumble; say, emotion, gesture, look, move
   for (const unit of world.parkies?.units ?? []) controls.register(unit.id, unit.driver)
@@ -378,6 +362,36 @@ export function attachAgentControls(world, options) {
   world.animate((_, dt) => controls.update(dt))
   world.cleanup(() => controls.dispose())
   return controls
+}
+
+/**
+ * Register a scene's own actors (Squibb, the two rival foxes) on a set of controls; returns the undo. scope: a
+ * world, or a placed scene's sub-world while the person is in it (src/main.js, worlds/placed.js focus).
+ */
+export function registerActors(controls, scope) {
+  const offs = []
+  const mind = scope.dragon?.mind
+  if (mind)
+    offs.push(
+      controls.register('squibb', {
+        sense: () => dragonSignals(scope),
+        look: (x, y) => mind.look(8 * x, 4 + 4 * y, 11, 0.12),
+        lure: (point) => mind.launch(mind.lure.pos.clone().fromArray(point)),
+      }),
+    )
+  const arena = scope.sparring
+  if (arena)
+    arena.actors.forEach((fox, i) =>
+      offs.push(
+        controls.register(fox.id, {
+          cueName: 'spar',
+          additionalCues: ['grapple'],
+          cue: (action) => (action === 'grapple' ? arena.sim.grab(i) : arena.sim.cue(i)),
+          sense: fox.sense,
+        }),
+      ),
+    )
+  return () => offs.splice(0).forEach((off) => off())
 }
 
 // Optional receive-only bridge for a connected @xmpp/client-style emitter.

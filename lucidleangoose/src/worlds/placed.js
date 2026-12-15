@@ -10,8 +10,11 @@ import { PLACED, placedStates, solarHour } from '../engine/placed-scenes.js'
 import { geometryBytes } from '../engine/governor.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import { storyVars } from '../engine/story-vars.js'
+import { Physics } from '../engine/physics.js'
 import { createWhale } from './whale.js'
-import { createWhaleRun } from './whale-run.js'
+import { createWhaleRun, whaleCamera } from './whale-run.js'
+import { createBuoy } from './buoy.js'
+import { heightAt } from './breach.js'
 import { createWhalePlume } from './whale-plume.js'
 import { createSpray } from './spray.js'
 import { sparring } from './sparring.js'
@@ -29,8 +32,13 @@ function subWorld(host, anchor) {
   const objects = new Map()
   const systems = []
   const cleanups = []
+  // A rigid-body world of its own, made only when the content asks for it (the whale's buoy).
+  let physics = null
   const sub = {
     scene: anchor,
+    get physics() {
+      return (physics ??= new Physics())
+    },
     objects,
     systems,
     time: 0,
@@ -61,6 +69,7 @@ function subWorld(host, anchor) {
     step(dt) {
       sub.time += dt
       for (const f of systems) f(sub.time, dt)
+      physics?.step(dt)
     },
     dispose() {
       for (const f of cleanups.splice(0))
@@ -81,6 +90,8 @@ function subWorld(host, anchor) {
           }
       })
       for (const r of resources) r.dispose()
+      physics?.dispose()
+      physics = null
       objects.clear()
       systems.length = 0
       anchor.removeFromParent()
@@ -91,27 +102,65 @@ function subWorld(host, anchor) {
   return sub
 }
 
-// ---- content builders: (sub, ctx) -> { trigger?(event), sense?() }. Content in its own metres, y up.
+// ---- content builders: (sub, ctx) -> hooks. Content in its own metres, y up. ctx: { sun, host, frameCamera,
+// request, scale }. Hooks (all optional): trigger(event), sense(), visible(on) (shown or hidden: host-level
+// hooks such as the water's whale), lend (handles the page uses while the person is in the scene: its camera,
+// panels and sound; placed.js focus), share() (events that give the scene's state again in a link).
 
-/** The humpback of Whale Sound: its model, its 66 s circuit, spray and blow, on the dock's water. */
-function whaleContent(sub, { sun }) {
+/**
+ * The humpback of the old Whale Sound scene (#arctic, retired into this place): its model, its 66 s circuit,
+ * spray and blow, the wave station buoy, on the dock's water. The water reacts to the breach and the swim
+ * (gpu-ocean.js reads world.waterWhale while it shows); the chapters are the registry's events; the whale camera,
+ * the Next button and the whale sound come with it while the person is near (focus).
+ */
+function whaleContent(sub, { sun, host, frameCamera, request, scale }) {
   const whale = sub.add('whale', createWhale({ sun }))
   const spray = sub.add('spray', createSpray(whale))
   const plume = createWhalePlume()
   const run = createWhaleRun(whale)
+  run.whale = whale
   const burst = spray.children.slice()
   spray.add(plume)
   sub.animate((t, dt) => {
     run.update(t, dt)
-    const airborne = run.phase < 3.4
+    // The 10,000+ ballistic droplets only exist around a breach.
+    const airborne = whale.visible && run.phase < 3.4
     for (const o of burst) o.visible = airborne
-    if (airborne) spray.update(run.phase)
-    if (run.blow && run.plumeAge < 3.5) plume.update(run.plumeAge, run.blow.origin, run.blow.velocity)
+    if (airborne && spray.visible) spray.update(run.phase)
+    if (whale.visible && spray.visible && run.blow && run.plumeAge < 3.5) plume.update(run.plumeAge, run.blow.origin, run.blow.velocity)
     else plume.visible = false
   })
+  // The wave station (the old scene's moored buoy, its four float points on the same breach swell).
+  sub.add(
+    'buoy',
+    createBuoy({
+      physics: sub.physics,
+      position: [10.6, 0, -4.3],
+      heightAt: (x, z, t) => heightAt(x, z, t, whale.visible && spray.visible, t + run.offset),
+    }),
+  )
+  const camera = frameCamera(whaleCamera(run))
+  // The page's whale (whale-player.js, cameras.js, player.js): the camera in the page's frame, a chapter seek as
+  // the registry's event, distances in metres.
+  const lent = new Proxy(run, {
+    get(t, k) {
+      if (k === 'follow' || k === 'home') return camera[k]
+      if (k === 'seek') return (id) => request(id)
+      if (k === 'unitsPerMetre') return scale
+      return t[k]
+    },
+  })
+  const water = { whale, spray, run, group: sub.scene }
   return {
+    lend: { whaleRun: lent },
+    visible(on) {
+      if (on) host.waterWhale = water
+      else if (host.waterWhale === water) delete host.waterWhale
+      host.revision++
+    },
     trigger(event) {
-      if (event === 'breach') run.seek('breach', sub.time)
+      // breach and the chapters of the circuit (whale-run.js chapters) share their ids
+      run.seek(event, sub.time)
     },
     sense: () => ({
       state: run.label,
@@ -122,13 +171,42 @@ function whaleContent(sub, { sun }) {
   }
 }
 
-/** Rivals: the two foxes, their contact solver and the glade, without the painted backdrop. */
-function foxContent(sub) {
-  sparring(sub, new Map(), null, 'wild', { backdrop: false })
+/**
+ * Rivals (the old #sparring scene, retired into this place): the two foxes, their contact solver and the glade,
+ * without the painted backdrop. While the person is near (focus) the page's Rivals panel, Anatomy, Live edit,
+ * Agent controls, the sparring camera and the woodland sound work on it; matchups are the registry's events.
+ */
+function foxContent(sub, { host, frameCamera, ground }) {
+  // The glade's floor meets the Heath's slope at its edge (spar-clearing.js lift); the ring where they fight stays flat.
+  sparring(sub, host.edits ?? new Map(), null, 'wild', { backdrop: false, lift: ground })
   const arena = sub.sparring
+  const camera = frameCamera(arena.camera)
+  const share = () => {
+    const m = arena.matchup()
+    const out = m === 'wild' || m === 'custom' ? [] : ['bout-' + m]
+    if (arena.selected === 1) out.push('pick-silver')
+    return out
+  }
+  const lent = new Proxy(arena, {
+    get(t, k) {
+      if (k === 'camera') return camera
+      // spar-panel.js writes the matchup into the page's link as events
+      if (k === 'shareEvents') return () => share().map((event) => ({ id: 'fox-fight', event }))
+      return t[k]
+    },
+  })
   return {
+    lend: {
+      sparring: lent,
+      get character() {
+        return sub.character
+      },
+    },
+    share,
     trigger(event) {
       if (event === 'bout') arena.setMatch('wild')
+      else if (event.startsWith('bout-')) arena.setMatch(event.slice(5))
+      else if (event === 'pick-red' || event === 'pick-silver') arena.select(event === 'pick-silver' ? 1 : 0)
     },
     sense: () => ({ state: arena.sim.label, distance_m: Math.round(arena.actors[0].actor.position.distanceTo(arena.actors[1].actor.position) * 100) / 100 }),
   }
@@ -172,6 +250,63 @@ function hearthContent(sub) {
       if (event === 'wake') mind.look(2, 14, 6, 5)
     },
     sense: () => ({ state: mind.pose.state ?? null, fire: Math.round((mind.pose.fire ?? 0) * 100) / 100 }),
+  }
+}
+
+/**
+ * A scene's own follow camera ({ home, follow(camera, controls) }, in the content's metres, y up) run in the
+ * page's frame: the camera and the orbit target go into the anchor's frame, the scene's camera moves them there,
+ * and they come back. Orbit, zoom and the person's grip on the controls stay as they are.
+ */
+export function frameCamera(group, inner) {
+  if (!inner) return null
+  const inverse = new Matrix4(),
+    eye = new Vector3(),
+    target = new Vector3()
+  const cam = { position: eye }
+  let wrapped = null,
+    proxy = null
+  return {
+    home: () => inner.home?.(),
+    follow(camera, controls) {
+      group.updateWorldMatrix(true, false)
+      inverse.copy(group.matrixWorld).invert()
+      eye.copy(camera.position).applyMatrix4(inverse)
+      target.copy(controls.target).applyMatrix4(inverse)
+      if (wrapped !== controls) {
+        wrapped = controls
+        proxy = new Proxy(controls, {
+          get: (c, k) => (k === 'target' ? target : typeof c[k] === 'function' ? c[k].bind(c) : c[k]),
+        })
+      }
+      inner.follow(cam, proxy)
+      camera.position.copy(eye).applyMatrix4(group.matrixWorld)
+      controls.target.copy(target).applyMatrix4(group.matrixWorld)
+    },
+  }
+}
+
+/**
+ * Lend a scene's handles to the page's world while the person is in it (whaleRun, sparring, character):
+ * the page's panels, cameras and sound read the world, so they work on the scene with no scene load. Returns
+ * the undo. A handle the world already has comes back afterwards (and a value set meanwhile is kept for then).
+ */
+function lend(host, handles) {
+  const saved = new Map()
+  for (const [key, d] of Object.entries(Object.getOwnPropertyDescriptors(handles ?? {}))) {
+    saved.set(key, Object.getOwnPropertyDescriptor(host, key) ?? null)
+    Object.defineProperty(host, key, {
+      configurable: true,
+      enumerable: true,
+      get: d.get ? d.get.bind(handles) : () => d.value,
+      set: (v) => saved.set(key, { value: v, writable: true, configurable: true, enumerable: true }),
+    })
+  }
+  return () => {
+    for (const [key, d] of saved) {
+      if (d) Object.defineProperty(host, key, d)
+      else delete host[key]
+    }
   }
 }
 
@@ -232,6 +367,25 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
   const ESTIMATE = { whale: 6e6, 'fox-fight': 12e6, 'wizard-battle': 6e6, 'squibb-hearth': 4e6 }
   const report = () => pool?.report({ bytes: [...sizes.values()].reduce((a, b) => a + b, 0) })
 
+  /** The content's axes at its anchor (frame directions): +x at heading_deg, up the ellipsoid normal, +z. */
+  function axes(p) {
+    const t = globe.tangentAt(p.anchor.lon, p.anchor.lat)
+    const h = (p.anchor.heading_deg ?? 0) * (Math.PI / 180)
+    const E = new Vector3(...t.east),
+      N = new Vector3(...t.north),
+      U = new Vector3(...t.up)
+    const X = E.clone().multiplyScalar(Math.sin(h)).addScaledVector(N, Math.cos(h)).normalize()
+    return { X, U, Z: new Vector3().crossVectors(X, U).normalize() }
+  }
+  /** The terrain under a content point (x, z in content metres), as a height above the anchor (metres). */
+  function groundLocal(p, x, z) {
+    const a = anchors.get(p.id)
+    const { X, Z } = axes(p)
+    const fx = a[0] + X.x * x + Z.x * z,
+      fz = a[2] + X.z * x + Z.z * z
+    const g = groundAt(fx, fz)
+    return Number.isFinite(g) ? g - a[1] : 0
+  }
   /** The anchor matrix (world units): content +x at heading_deg, y up the ellipsoid normal, scale. */
   const basis = new Matrix4()
   function place(p, group) {
@@ -243,13 +397,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
       return
     }
     const [x, y, z] = anchors.get(p.id)
-    const t = globe.tangentAt(p.anchor.lon, p.anchor.lat)
-    const h = p.anchor.heading_deg * (Math.PI / 180)
-    const E = new Vector3(...t.east),
-      N = new Vector3(...t.north),
-      U = new Vector3(...t.up)
-    const X = E.clone().multiplyScalar(Math.sin(h)).addScaledVector(N, Math.cos(h)).normalize()
-    const Z = new Vector3().crossVectors(X, U).normalize()
+    const { X, U, Z } = axes(p)
     const s = scale * (p.anchor.scale ?? 1)
     basis.makeBasis(X.multiplyScalar(s), U.clone().multiplyScalar(s), Z.multiplyScalar(s))
     basis.setPosition(x * scale, y * scale, z * scale)
@@ -271,7 +419,15 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
       place(p, group)
       const sub = subWorld(world, group)
       const t0 = performance.now()
-      const hooks = CONTENT[p.content](sub, { sun, host: world }) ?? {}
+      const hooks =
+        CONTENT[p.content](sub, {
+          sun,
+          host: world,
+          scale: scale * (p.anchor.scale ?? 1),
+          frameCamera: (inner) => frameCamera(group, inner),
+          request: (event) => states.request(id, event),
+          ground: p.anchor.on === 'ground' ? (x, z) => groundLocal(p, x, z) : null,
+        }) ?? {}
       root.add(group)
       sizes.set(id, geometryBytes(group))
       report()
@@ -290,6 +446,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
   function drop(id) {
     const inst = instances.get(id)
     if (!inst) return
+    if (focused === inst) setFocus(null)
     inst.hooks.visible?.(false)
     inst.sub.dispose()
     instances.delete(id)
@@ -363,7 +520,32 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
           place(inst.p, inst.group)
         }
       }
+    // Focus: the shown scene the person is in (within its focus_m), nearest first. Its handles are the page's.
+    let next = null
+    if (root.visible)
+      for (const inst of instances.values()) {
+        const r = states.get(inst.p.id)
+        if (r.state !== 'active' || !(inst.p.focus_m > 0) || r.distance > inst.p.focus_m * (focused === inst ? 1.25 : 1)) continue
+        if (!next || r.distance < states.get(next.p.id).distance) next = inst
+      }
+    if (next !== focused) setFocus(next)
     ambience()
+  }
+  let focused = null,
+    unlend = null
+  const focusListeners = new Set()
+  function setFocus(inst) {
+    unlend?.()
+    unlend = null
+    focused = inst
+    if (inst?.hooks.lend) unlend = lend(world, inst.hooks.lend)
+    world.revision++
+    for (const f of focusListeners)
+      try {
+        f(inst ? { id: inst.p.id, name: inst.p.name, place: inst.p.place, sub: inst.sub } : null)
+      } catch (error) {
+        console.warn('placed: focus listener', error)
+      }
   }
   function step(dt) {
     if (!root.visible) return
@@ -383,6 +565,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     },
   })
   world.cleanup(() => {
+    focusListeners.clear()
     unwatch()
     untoggle()
     for (const id of [...instances.keys()]) drop(id)
@@ -396,6 +579,20 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     entries,
     /** Frame metres of a scene's anchor. */
     anchorOf: (id) => anchors.get(id)?.slice() ?? null,
+    /** Ask for an event of a scene (a link's event=): it fires when the scene shows. false: unknown. */
+    request: (id, event) => {
+      const ok = states.request(id, event)
+      if (ok && lastCamera) update(lastCamera)
+      return ok
+    },
+    /** The scene the person is in ({ id, sub }) or null; onFocus(fn) is told of each change (returns the undo). */
+    focus: () => (focused ? { id: focused.p.id, name: focused.p.name, place: focused.p.place, sub: focused.sub } : null),
+    onFocus(fn) {
+      focusListeners.add(fn)
+      return () => focusListeners.delete(fn)
+    },
+    /** The focused scene's state as events (a fox matchup), for get_view's share_url. */
+    shareEvents: () => (focused?.hooks.share?.() ?? []).map((event) => ({ id: focused.p.id, event })),
     stats() {
       return states.stats().map((s) => {
         const inst = instances.get(s.id)

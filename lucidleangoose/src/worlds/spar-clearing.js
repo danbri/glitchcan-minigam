@@ -266,8 +266,15 @@ function light(x, z) {
   const open = fade(band, -0.51, 0.86)
   return (0.37 + 0.77 * open + 0.21 * cos(z * 2.8)) * (1 - 0.7 * fade(hypot(x, z), 1.15, 4.2)) + 0.07
 }
+// The terrain round a placed glade (sparClearing lift: metres above the glade's centre), blended in from 4 m out
+// so that the floor's edge meets the real slope while the ring where the foxes fight stays flat (their solver's
+// floor is y = 0). Set while one glade is built; one glade exists at a time.
+let lift = null
+let liftAt0 = 0
+const slope = (x, z) => (lift ? fade(hypot(x, z), 4, 12.5) * (lift(x, z) - liftAt0) : 0)
 const groundY = (x, z) =>
-  -0.001 +
+  slope(x, z) -
+  0.001 +
   fade(hypot(x, z), 2.53, 6) *
     (0.21 + 0.22 * cos(x * 1.1 + z * 0.4) + 0.094 * cos(z * 3.2 + x * 1.4) + 0.28 * (1 + sin(z * 0.9)))
 function floor() {
@@ -721,7 +728,9 @@ function undergrowth(root, r, world) {
 }
 // backdrop: the painted far woods (a 19 m cylinder round the glade). A glade placed on Earth
 // (worlds/placed.js) leaves it out: the real terrain, trees and sky are round it there.
-export function sparClearing(world, { backdrop = true } = {}) {
+export function sparClearing(world, { backdrop = true, lift: terrain = null } = {}) {
+  lift = terrain
+  liftAt0 = terrain ? terrain(0, 0) : 0
   const root = new T.Group()
   root.name = 'Autumn glade'
   if (backdrop) root.add(farWoods())

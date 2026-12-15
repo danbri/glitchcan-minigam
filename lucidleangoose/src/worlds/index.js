@@ -209,6 +209,8 @@ export function setup(
   return async (world) => {
     // The world's id for its sources (engine/sources.js WORLD_SOURCES).
     world.worldId = preset.id
+    // Model edits by key (Live edit, Nodes), for content that a world builds later (a placed scene's foxes).
+    world.edits = edits
     if (preset.customSky) return preset.build(world)
     world.preset = { ...preset, surface: 0 }
     if (preset.fog) world.scene.fog = new Fog(...preset.fog)
