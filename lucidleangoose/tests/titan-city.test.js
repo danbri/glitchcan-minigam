@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { Fog, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { createDriftGen } from '../src/engine/titan-gen.js'
 import { titanSkyAt } from '../src/engine/titan-time.js'
-import { planDistrict, tubeOff, TUBE_Y } from '../src/worlds/titan-city-plan.js'
+import { BLOCK_LOTS, planBlock, planDistrict, tubeOff, TUBE_Y } from '../src/worlds/titan-city-plan.js'
 import { createTitanTerrain, curvatureDrop, fromSphere, onSphere, TITAN_R, titanGlobe } from '../src/worlds/titan-terrain.js'
 import { residents, walkerAt, route } from '../src/worlds/titan-people.js'
 import { bakeTitanForm, TITAN_FORMS } from '../src/worlds/titan-forms.js'
@@ -16,7 +16,11 @@ import {
   DISTRICT,
   fromTitan,
   iauToLocal,
+  lanternStrings,
+  LENS,
   SCALE,
+  smogOf,
+  STRING,
   skyAt,
   titanCity,
   toTitan,
@@ -249,4 +253,42 @@ test('?chars=v2: the shared characters walk the night market, with lanterns at t
     if (had) Object.defineProperty(globalThis, 'location', had)
     else delete globalThis.location
   }
+})
+
+test("the night market's look (section 10): strings of lanterns, Drift's street smog, stone beside the markets", () => {
+  // strings: three along the aisle, a lantern every 0.7 m hanging 0.25 m under its wire, no pole in the aisle
+  const s = { x: 100, y: 4.2, z: 50 }
+  const str = lanternStrings(s)
+  assert.ok(str.lanterns.length >= 90, 'a continuous band: ' + str.lanterns.length)
+  for (const l of str.lanterns) {
+    assert.ok(Math.abs(l.wire - l.y - STRING.drop) < 1e-9)
+    assert.ok(l.y > 3.2 && l.y < 5.2, 'over the stalls (2.9 m) and under 5.2 m: ' + l.y)
+    assert.ok(Math.abs(l.x - s.x) <= 11 && Math.abs(l.z - s.z) <= 2.3)
+  }
+  for (const p of str.poles) assert.ok(Math.abs(p.z - s.z) > 2 || Math.abs(p.x - s.x) >= 11, 'no pole stands in the aisle')
+  const gaps = str.lanterns.filter((l) => l.row === 1).map((l) => l.x).sort((a, b) => a - b)
+  for (let i = 1; i < gaps.length; i++) assert.ok(gaps[i] - gaps[i - 1] < 0.75)
+  // Drift's smog (fogParts' second term): 0.02 W (0.3 + neon) per metre, denser at night, a lilac-grey colour
+  const day = smogOf('day', 1),
+    night = smogOf('night', 1)
+  assert.ok(Math.abs(day.density - 0.02 * 0.35 * 1.3) < 1e-12)
+  assert.ok(Math.abs(night.density - 0.02 * 1.35 * 1.3) < 1e-12)
+  assert.ok(smogOf('day', 0).density < day.density)
+  assert.ok(day.color[2] > day.color[0] && day.color.every((c) => c > 0.3 && c < 0.8), JSON.stringify(day.color))
+  assert.ok(LENS.night.from < LENS.day.from && LENS.night.gain >= LENS.day.gain)
+  // Drift's old buildings are stone, and so are the low towers on a night market's side
+  let stone = 0,
+    sides = 0
+  for (let i = -2; i <= 2; i++)
+    for (let j = -2; j <= 2; j++) {
+      const pl = planBlock(gen, i, j, { tubes: false })
+      const typ2 = new Set(pl.lots.filter((l) => l.typ === 2).map((l) => l.x + ',' + l.z))
+      for (const p of pl.parts.filter((p) => p.mesh === 'wall' && p.stone)) {
+        stone++
+        if (!typ2.has(p.x + ',' + p.z)) sides++
+      }
+      for (const l of pl.lots.filter((l) => l.typ === 2)) assert.ok(pl.parts.some((p) => p.stone && p.x === l.x && p.z === l.z), 'old building in stone')
+    }
+  assert.ok(stone > 0 && sides > 0, 'stone walls ' + stone + ', of them on a market side ' + sides)
+  assert.equal(BLOCK_LOTS, 8)
 })

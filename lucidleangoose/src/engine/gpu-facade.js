@@ -7,6 +7,7 @@ export function classifyFacade(mesh, material = mesh.material) {
   if (attrs?.wall && attrs.panel && material.uniforms?.skyline) return 1
   if (material.name === 'Docklands roofs') return 2
   if (material.name === 'Drift City facade') return 5
+  if (material.name === 'Drift City stone facade') return 6
   if (attrs?.paving && material.uniforms?.occlusionMap) return 3
   if (mesh.isInstancedMesh && mesh.instanceColor && material.vertexShader?.includes('instanceColor'))
     return 4
@@ -758,6 +759,44 @@ fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
   return c;
 }
 
+// Drift's warm stone (scene.wgsl material 2, the historic cells; #titancity's old buildings and the low towers on a
+// night market's side): one of three stones by lot, courses every 0.9 m, arched windows on a 3 m by 4.8 m grid from
+// 1.2 m up (Drift's archd), some lit warm (a share 0.05 + 0.2 W), the rest dark glass that catches the air's colour,
+// darker at the foot of the wall. Per pixel in the mesh pass; no geometry.
+fn ldnDriftStone(wp:vec3f,n:vec3f,sun:vec3f) -> vec3f {
+  let m=wp*10.;
+  let fx=(m.x+m.z)/3.;
+  let fy=m.y/4.8;
+  let fwx=fwidth(fx)+1e-4;
+  let fwy=fwidth(fy)+1e-4;
+  let day=smoothstep(-.06,.22,sun.y);
+  let W=mix(1.35,.35,day);
+  let lit=max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y);
+  let lot=floor(m.xz/26.);
+  let pick=ldnTitanHash(lot*1.91+vec2f(5.7,2.3));
+  var stone=vec3f(.6,.54,.46);
+  if(pick>.7){stone=vec3f(.64,.62,.58);}else if(pick<.25){stone=vec3f(.46,.29,.22);}
+  stone*=.62;
+  if(abs(n.y)>.3){return stone*.8*(lit+mix(.07,.3,day));}
+  let gx=fract(fx)-.5;
+  let gy=fract(fy);
+  let archd=select(max(abs(gx)-.16,.22-gy),length(vec2f(gx,(gy-.62)*1.6))-.16,gy>.62);
+  // the edge softens with the pixel's footprint, and the pattern fades to its mean far away
+  let aa=max(fwx,fwy*1.6);
+  let far=smoothstep(.25,.6,aa);
+  let win=mix((1.-smoothstep(-aa,aa,archd))*step(1.2,m.y),.18,far);
+  let course=smoothstep(.44,.5,abs(fract(m.y/.9)-.5))*.1*(1.-far);
+  var c=stone*(1.-course)*(lit+mix(.07,.3,day))+vec3f(.16,.071,.04)*lit*lit*lit;
+  let wid=floor(fx)+lot.x*7.;
+  let fl=floor(fy);
+  let hr=ldnTitanHash(vec2f(wid,fl*1.31+lot.y)+floor(draw.eyeTime.w/50.+ldnTitanHash(vec2f(wid,fl))*7.)*.7);
+  let litP=.05+.2*W;
+  let glass=vec3f(.02,.02,.025)+draw.fogFar.rgb*.45*day;
+  let glow=vec3f(1.,.58,.28)*mix(litP,step(hr,litP),1.-far)*W*.6;
+  c=mix(c,glass+glow,win);
+  return c*(.72+.28*smoothstep(0.,9.,m.y));
+}
+
 fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,panel:vec4f,v:vec3f,sun:vec3f,sh:vec2f) -> vec3f {
   switch(kind){
     case 1u: {
@@ -768,6 +807,7 @@ fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,p
     case 3u: {return ldnQuay(local,tint,wall.xyz,v,sun,sh);}
     case 4u: {return ldnTitan(wp,n,tint);}
     case 5u: {return ldnDrift(wp,n,tint,sun);}
+    case 6u: {return ldnDriftStone(wp,n,sun);}
     default: {return tint;}
   }
 }

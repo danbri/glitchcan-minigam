@@ -555,7 +555,166 @@ market). Not verified: in the phone-size Lite capture at market_1 at night no ch
 row hides the market at eye height 1.7 m), so the swinging lanterns and bodies were not seen in a browser; the
 960 x 600 capture had no frame after 2 minutes of software rendering.
 
+## 10. Closing the gaps at market_1: street air, lantern strings, stone, glow, focus, the view (2026-12-15)
+
+The list of section 9.3, in its order. The target stays #expedition at market_1
+(https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1); the result is at
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1 once `app/` is rebuilt.
+
+### 10.1 What #expedition does at market_1 (measured, not guessed)
+
+A script wrapped `GPUQueue.writeBuffer` in the #expedition page and read its uniform block at market_1: the look is
+Drift's "Amber day" (Sun 2.7, 1.75, 0.88; fog colour 0.5, 0.29, 0.11), and the fog density is 0.0020 a metre: the
+normal value, not a thick fog. Drift's `fogParts` leaves the first 35 m clear, so the amber in the street of the
+capture does not come from the first fog term. It comes from three things together: (1) the street smog, the second
+term of `fogParts` (0.02 W (0.3 + neon) a metre, falloff 0.045, up to 0.7, after the same 35 m), which the engine
+did not have; (2) the road, which reflects the amber sky (scene.wgsl: reflection 0.05 + 0.55 Fresnel; paving 0.23,
+road 0.032); (3) the bloom, which in Drift's HDR image takes every sunlit wall and the bright sky (its threshold is
+1.3, its Sun 2.7) and adds it back warm (0.36, 0.3, 0.24): a broad amber halation. The softness of the #expedition
+capture is mostly its Compact tier and half-resolution TAA at 2 to 3 frames a second in software; Drift's own depth
+of field is at most 3.2 pixels at 720 lines.
+
+### 10.2 What changed
+
+1. **Street air** (`gpu-mesh.js`, the existing height-haze branch of the mesh pass; no new pass).
+   - Drift's street smog: `preset.haze.smog` = { density, colour }. Density 0.02 W (0.3 + neon) a metre at the
+     ground (W 0.35 by day, 0.95 at dusk, 1.35 at night, 0.4 in snow; Drift's `win`), falloff 3.75 times the haze's
+     (0.045 a metre), at most 0.7, after the clear 35 m; integrated along the ray in closed form as the first term.
+     neon = 0.2 + 1.1 times the share of neon-strip and Chinatown lots in 9 x 9 lots three apart round the eye, once a
+     second, as Drift's `EX.neon` (`titan-city.js` `updateSmog`). Colour: the mean of Drift's violet and teal, times
+     0.4 + 0.6 neon, through Drift's tone map (ACES of 1.05 x, gamma 2.2) to display levels (`smogOf`): a lilac grey.
+     Pixels near white (lit windows, lamps: over 1 in Drift's HDR, where they show through) keep up to 60 % more
+     of themselves. `?smog=0` turns it off.
+   - Drift's street sheen: the city floor (facing up, under 2 m) reflects the air's colour toward the reflected ray
+     (sun-tinted as the haze) with 0.05 + 0.55 (1 - n.v)^4, as Drift's road.
+   - The city floor (`titan-terrain.js`) is Drift's paving and road as their mean (0.18, 0.17, 0.16); it was 0.085,
+     which left the street near black by day.
+2. **Lantern strings** (`titan-city.js` `lanternStrings`): three strings the length of each market (22 m): over the
+   fronts of the two stall rows (top 4.4 m, sag 0.55 m between poles in the gaps between the stalls) and over the
+   middle of the aisle (top 5.3 m, sag 1.1 m, poles only at the ends). A lantern every 0.7 m (93 a market), 0.2 by
+   0.26 m, Drift's neon colours, 3.2 times bright (the glow picks them up), hanging 0.25 m under the wire; the wires
+   (a piece from lantern to lantern) and the poles are instances too. All of it goes into the block's existing
+   instanced draws and the batches. With `?chars=v2` the lanterns of the markets in the 3 x 3 blocks round market_1
+   are not drawn by the block: each hangs in the characters' XPBD pass from its point on the wire, as one of the
+   nearest stall's lanterns (`system.js`: an optional fifth entry, the colour; `body.js` draws it), so the strings
+   swing when a character walks into a stall, with the stall's own two lanterns. That is 306 XPBD lanterns (612
+   particles); it was 36.
+3. **Warm stone with arched windows** (`gpu-facade.js` kind 6, `ldnDriftStone`; material 'Drift City stone
+   facade'): Drift's material 2 (the historic cells): one of three stones by lot, courses every 0.9 m, arched windows
+   on a 3 m by 4.8 m grid from 1.2 m up (Drift's `archd`), a lit share 0.05 + 0.2 W in warm (1, 0.58, 0.28), the
+   rest dark glass that takes the air's colour by day, darker at the foot of the wall; the pattern fades to its mean
+   where a pixel covers a window. Used for the old buildings (Drift's type 2, as Drift) and for the towers under
+   48 m on a night market's side (`titan-city-plan.js`: the part's `stone` flag; same shapes). No geometry.
+4. **Glow** (`gpu-night.js`, the same lens pass): the threshold, gain, spread and tint come from `preset.lens`
+   (a 48-byte uniform). #titancity (`LENS` in `titan-city.js`): by day from 0.45 display level (the sunlit surfaces
+   Drift's HDR bloom takes), gain 1.5, twice the engine's spread, Drift's warm tint; at dusk from 0.35; at night from
+   0.26 (lamps, windows, lanterns), gain 1.5. Other worlds keep the old values (the default is the old pass).
+5. **Depth of field** (`gpu-night.js` `lensGradeFocus`, the same pass): Drift's (post.wgsl `comp`): the focus is the
+   nearest of four taps round the middle of the view (3 to 900 m), circle of confusion |1/d - 1/f| f 0.75 - 0.12,
+   at most 3.2 pixels at 720 lines, eight taps on a golden-angle spiral, a sharp foreground kept from bleeding. It
+   reads the scene's depth (reversed Z, `depth.js`): `field-gpu.js` gives the depth texture TEXTURE_BINDING and
+   stores it only when the focus is on. Off with `?dof=0`, `?lite`, in a headset, and on the quest, phone,
+   phone-low and ios-phone tiers (`NO_FOCUS`).
+6. **The view at market_1**: Drift's address puts the eye at 1.7 m behind the first stall row, which hides the
+   aisle. The #titancity view now stands at the west end of the nearest market, 2.6 m up and 1.3 m to the side of
+   the middle string's pole, and looks down the aisle: the strings overhead, the stalls each side, the strollers
+   walking it. #expedition keeps its own view.
+7. **The ~10 ms p95 of the character update** (section 9.6): not the code. In Node, 600 updates at 120 people took
+   820 to 1,400 ms of wall time but only 196 to 243 ms of thread CPU time (`process.threadCpuUsage`), and only 5 of
+   97 slow frames had a garbage collection in them. The machine had a load average of 35 to 43 on 4 cores (other
+   agents' renders), and a plain 0.1 ms arithmetic loop showed the same spikes (p95 2.4 ms, 23 of 600 over 3 ms).
+   The spikes are the process waiting for a core. CPU per update: about 0.35 ms before and 0.36 ms after the
+   strings (306 lanterns), the same within the noise. A check on a quiet machine is still to do.
+
+### 10.3 Cost
+
+GPU timestamps work headless: Dawn SwiftShader has `timestamp-query`. The stats panel is drawn only when it is
+open, so the scripts read the renderer's timing directly through a new getter, `window.lucidGoose.timing`
+(`gpu-timing.js`: `channel('page')`, `lines()`), with `?gputime=split`, at market_1, 480 x 300, toggling each piece
+at run time through `world.preset`. SOFTWARE RENDERER on a machine with a load average near 40: relative numbers
+only, and here they say little.
+
+| look | configuration | GPU submission (median, ms) | scene passes (ms) | submission minus scene passes (ms) |
+|---|---|---:|---:|---:|
+| day | all on | 14,808 | 14,750 | 59 |
+| day | no smog, no sheen | 18,394 | 18,327 | 67 |
+| day | no depth of field | 19,713 | 19,640 | 73 |
+| day | no lens pass | 18,787 | 18,703 | 84 |
+| day | all on again | 14,017 | 13,983 | 34 |
+| night | all on | 17,994 | 17,929 | 65 |
+| night | no smog, no sheen | 19,606 | 19,522 | 84 |
+| night | no depth of field | 19,378 | 19,292 | 86 |
+| night | no lens pass | 18,098 | 18,098 | 0 |
+| night | all on again | 13,446 | 13,478 | -32 |
+
+Two to three frames a configuration (medians of different frames, so the last column can be negative); two runs of
+the same configuration differ by 5 to 25 %, and the last column is 0 to 84 ms with the lens pass and without it. So
+this method does not resolve the lens pass or any of the new pieces: each is under about 0.5 % of a software frame,
+below the noise here. From
+the code: the smog and the sheen are about 20 arithmetic operations and two `exp` a fragment in the mesh pass, and
+the sheen only on the city floor; the stone facade costs as kind 5; the depth of field adds 12 depth loads and 8
+filtered taps a pixel in the lens pass (desktop tiers only); the glow changes only constants. The lantern strings
+add instances, not draws in the batched path: at market_1, 41 draws and 313,000 triangles by day with everything on
+(the lens pass is 2 of the draws). The bench (`bench/2026-12-15-13e80f1c-before.*` and `-after.*`, `--only titancity,titancity-wide --variants plain`,
+30 s a scenario) got 1 to 5 frames a scenario on this loaded machine: titancity 54 draws both, 1,390,017 and
+1,244,889 vertices, GPU submission median 17,157 and 10,086 ms; titancity-wide 20 draws both, 941,913 and 969,363
+vertices (+3 %, the lantern strings), submission median 6,382 and 5,220 ms. The after run was faster, which is load,
+not the change: the timings do not compare; the draw and vertex counts do. The bench used the build before the last
+two small edits (the smog keep factor and the eye offset at market_1).
+On a Quest the depth of field is off; the smog, sheen, strings and stone are on.
+
+### 10.4 Side by side
+
+#titancity before, #titancity after, #expedition (software WebGPU, 960 x 600; #expedition in its Compact tier).
+
+![market_1](img/titancity-vs-expedition-market_1-20261215b.jpg)
+![market_1 at night](img/titancity-vs-expedition-market_1-night-20261215b.jpg)
+![roof_1](img/titancity-vs-expedition-roof_1-20261215b.jpg)
+![aerial](img/titancity-vs-expedition-aerial-20261215b.jpg)
+
+#expedition's aerial view starts on its title card, so that pair has no right half; `set_time night` does not change
+#expedition, so its night half is its day. Phone size (390 x 844, `?quality=lite`, `#titancity?place=market_1&lite`),
+before and after, by day and at night:
+
+![phone size, Lite](img/titancity-vs-expedition-phone-lite-20261215b.jpg)
+
+Mean colours at market_1 by day (960 x 600; the street at 78 to 87 % of the height, the middle band, the whole):
+before (43, 35, 33), (100, 83, 73), (60, 52, 50); after (70, 50, 39), (112, 79, 58), (80, 61, 51); #expedition (112, 64, 16), (130, 102, 85),
+(138, 91, 49). At night after: (12, 16, 30), (54, 53, 64), (34, 36, 47). Both #titancity captures still show
+the "Waiting for a frame" notice: a software frame there takes 40 to 160 s.
+
+### 10.5 What still differs from #expedition at market_1
+
+- The amber is still weaker: the street is warmer but darker than #expedition's orange, and the near shadows are
+  not lifted as much. The engine's image is in display levels, so the glow cannot know what was over 1.3 in HDR;
+  the threshold is a guess tuned by eye. A true HDR target for #titancity (a float colour target and Drift's tone
+  map in the lens pass) would close it; that is a change to the shared pass for every world.
+- Drift's market itself: its stalls are 3.1 m apart under striped, see-through awnings in neon colours (the bright
+  band in the #expedition capture is the awnings lit from under); #titancity's stalls are the baked tea stall, 7 m
+  apart, with red and amber canopies. The lantern strings now give the band of colour; the awnings do not.
+- Night: #expedition's night capture is its day (above), so the night look was compared with Drift's formula only.
+  The smog hides more of the far windows at night than before (Drift's 0.7 cap, as in Drift).
+- The softness of #expedition's capture (its render scale) is not copied; the depth of field is Drift's, small.
+
+### 10.6 Not verified
+
+- No real GPU, no phone, no Quest: pass costs in software only, under heavy load (above); the depth of field was
+  seen only in software captures, and the Quest and phone tiers that turn it off were not run.
+- The swinging string lanterns with `?chars=v2` were checked in Node (306 lanterns, the test of section 9.6 passes)
+  but not seen swinging in a browser.
+- The WebGL fallback was not captured (the stone facade there uses the plain facade GLSL; no smog, sheen, glow or
+  focus there).
+- The XR path: the lens pass is not used in a headset; the depth of field is off there by code, not by a test on a
+  headset.
+
 ## Files
+
+Closing the gaps (section 10): changed `src/engine/gpu-mesh.js` (street smog and sheen, a `smog` vec4 at the
+end of the draw uniform), `gpu-facade.js` (kind 6, `ldnDriftStone`), `gpu-night.js` (`preset.lens`, `lensGradeFocus`),
+`field-gpu.js` (depth for the lens pass), `src/engine/characters/system.js` and `body.js` (a lantern's colour),
+`src/main.js` (`window.lucidGoose.timing`), `titan-city.js`, `titan-city-plan.js` (`stone`), `titan-terrain.js` (city
+floor), `tests/titan-city.test.js`, `docs/img/titancity-vs-expedition-*-20261215b.jpg`, `bench/2026-12-15-*`.
+
 
 The look (section 9): changed `src/engine/gpu-facade.js` (kind 5, `ldnDrift`), `gpu-night.js` (`lensGrade`),
 `field-gpu.js` (one line), `crs.js` (`sky` per body), `gpu-ocean.js` (the limb from the body), `titan-city.js`,

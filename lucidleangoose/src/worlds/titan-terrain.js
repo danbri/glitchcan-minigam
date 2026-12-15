@@ -175,13 +175,14 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
         nrm[3 * k + 2] = nrmV.z
         const t = info[k]
         titanGround(t[0], t[1], t[2], t[3], Math.hypot(dx, dz), c)
-        // The city floor: worn paving, darker where the streets run (Drift's 26 m grid).
+        // The city floor: Drift's paving (scene.wgsl: 0.23, 0.22, 0.21) and its dark roads (0.032) a quarter of each
+        // 26 m lot, as their mean; it was 0.085, which left the market's street near black by day.
         const x = n.x0 + i * step,
           z = n.z0 + j * step
         const city = gen.citySdf(x, z)
         if (city < 30) {
           const f = Math.min(1, Math.max(0, (30 - city) / 60))
-          for (let q = 0; q < 3; q++) c[q] += ([0.085, 0.078, 0.072][q] - c[q]) * f
+          for (let q = 0; q < 3; q++) c[q] += ([0.18, 0.17, 0.16][q] - c[q]) * f
         }
         col.set(c, 3 * k)
       }

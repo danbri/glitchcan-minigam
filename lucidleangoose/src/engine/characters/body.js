@@ -51,6 +51,12 @@ export function createBodies(system, { max = system.people.length } = {}) {
     root.add(m)
   }
   const c = new Color()
+  // lanterns of a given colour (a place's lantern list may name one): the colour per instance, brighter for the bloom
+  if (system.lanterns.some((l) => l.color)) {
+    lanternMat.color.set('#ffffff')
+    system.lanterns.forEach((l, i) => lanternMesh.setColorAt(i, c.set(l.color ?? '#ffb35c').multiplyScalar(l.color ? 2.4 : 1)))
+    lanternMesh.instanceColor.needsUpdate = true
+  }
   system.props.forEach((q, i) => propMesh.setColorAt(i, c.setHSL((0.02 + 0.12 * ((i * 0.37) % 1)) % 1, 0.75, 0.45)))
   if (propMesh.instanceColor) propMesh.instanceColor.needsUpdate = true
 

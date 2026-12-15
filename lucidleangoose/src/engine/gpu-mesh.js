@@ -25,7 +25,7 @@ struct Draw {
   eyeTime:vec4f, sunNear:vec4f, fogFar:vec4f, tint:vec4f,
   emissionKind:vec4f, params:vec4f, mask:vec4f, key:vec4f, up:vec4f, down:vec4f,
   haze:vec4f, glow:vec4f,
-  origin:vec4f, body:vec4f, bodyUp:vec4f
+  origin:vec4f, body:vec4f, bodyUp:vec4f, smog:vec4f
 }
 @group(0) @binding(0) var<uniform> draw:Draw;
 @group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
@@ -565,8 +565,27 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
       var od=e0*tt;
       if(abs(b*dh)>1e-4){od=(e0-exp(-b*(h0+dh)))*tt/(b*dh);}
       let amt=clamp(1.-exp(-draw.origin.w*od),0.,1.);
+      // Drift's street sheen (scene.wgsl road: reflection 0.05 + 0.55 Fresnel): the city floor (facing up, under
+      // 2 m) reflects the air at a grazing look, which fills a street with Drift's amber by day
+      let floorK=smoothstep(.8,.95,dot(n,upAt(i.wp)))*(1.-smoothstep(.5,2.,heightOf(i.wp)));
+      if(draw.smog.w>0. && floorK>0.){
+        let r=reflect(-v,n);
+        let sky=mix(draw.fogFar.rgb,draw.fogFar.rgb*.6+draw.key.rgb*.22,pow(max(dot(r,sun),0.),8.));
+        rgb=mix(rgb,outputRGB(sky),floorK*(.05+.55*pow(1.-max(dot(n,v),0.),4.)));
+      }
       let fc=mix(draw.fogFar.rgb,draw.fogFar.rgb*.6+draw.key.rgb*.22,pow(max(dot(-v,sun),0.),8.));
       rgb=mix(rgb,outputRGB(fc),amt);
+      // Drift's street smog (fogParts' second term): density smog.w, falloff 3.75 times the haze's, up to 0.7,
+      // in-scattered light preset.haze.smog.color (display levels); no extra pass
+      if(draw.smog.w>0.){
+        let b2=3.75*b;
+        let e2=exp(-b2*h0);
+        var od2=e2*tt;
+        if(abs(b2*dh)>1e-4){od2=(e2-exp(-b2*(h0+dh)))*tt/(b2*dh);}
+        // what is bright (lit windows, lamps: well over 1 in Drift's HDR, where they show through) keeps more of itself
+        let keep=1.-.6*smoothstep(.55,1.,max(rgb.r,max(rgb.g,rgb.b)));
+        rgb=mix(rgb,draw.smog.rgb,clamp(1.-exp(-draw.smog.w*od2),0.,.7)*keep);
+      }
     }else{
       rgb=mix(rgb,outputRGB(draw.fogFar.rgb),smoothstep(draw.sunNear.w,draw.fogFar.w,1./i.pos.w));
     }
@@ -1014,7 +1033,7 @@ export function createMeshGPU(device, format, depthFormat) {
     down = new Color(),
     tmp = new Color()
   const black = new Color(0)
-  const values = new Float32Array(92)
+  const values = new Float32Array(96)
   const body = new Float64Array(8)
   // Floating origin (floating-origin.js): the camera, eye and model matrices
   // reach float32 relative to view.origin, rebased in doubles. Culling and
@@ -1160,6 +1179,12 @@ export function createMeshGPU(device, format, depthFormat) {
     values[83] = preset.haze?.density ?? 0
     values[63] = preset.haze?.falloff ?? 0
     values[71] = preset.haze?.clear ?? 0
+    // Drift's street smog (preset.haze.smog: density at height 0 in world units, display colour)
+    const smog = preset.haze?.smog
+    values[92] = smog?.color?.[0] ?? 0
+    values[93] = smog?.color?.[1] ?? 0
+    values[94] = smog?.color?.[2] ?? 0
+    values[95] = smog?.density ?? 0
     let last,
       made = 0,
       triangles = 0

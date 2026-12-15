@@ -166,7 +166,8 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       const a = physics.add(l[0], l[1], l[2], { mass: 0 })
       const b = physics.add(l[0], l[1] - (l[3] ?? 0.35), l[2], { mass: 0.4, radius: 0.08 })
       physics.link(a, b, { compliance: 1e-6 })
-      lanterns.push({ place: st.id, anchor: a, bob: b })
+      // an optional fifth entry is the lantern's colour (a CSS colour; body.js draws it)
+      lanterns.push({ place: st.id, anchor: a, bob: b, ...(l[4] ? { color: l[4] } : {}) })
     }
     for (const q of st.props ?? []) {
       const i = physics.add(q[0], q[1], q[2], { mass: 0.3, radius: q[3] ?? 0.06, friction: 0.2 })

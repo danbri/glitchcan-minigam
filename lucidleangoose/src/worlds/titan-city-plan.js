@@ -45,6 +45,12 @@ function planLot(gen, cx, cz, acc) {
   const { parts, signs, stalls, trees, lots, giants } = acc
   const part = (mesh, x, y, z, sx, sy, sz, ry = 0, tint = [0.1, 0.1, 0.1]) =>
     parts.push({ mesh, x, y, z, sx, sy, sz, ry, tint })
+  // Drift's warm stone with arched windows (scene.wgsl material 2, the historic cells): the old buildings, and the
+  // low towers on a night market's side, drawn with the stone facade (gpu-facade.js kind 6)
+  const stonePart = (...a) => {
+    part(...a)
+    parts[parts.length - 1].stone = true
+  }
   const o = gen.cellAt(cx, cz)
   if (o.wild) return null
   const x = (cx + 0.5) * C + o.offx,
@@ -59,6 +65,11 @@ function planLot(gen, cx, cz, acc) {
     wx = o.wx,
     wz = o.wz
   if (o.typ === 1) {
+    const marketSide = !o.wild && o.h < 48 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => {
+      const n = gen.cellAt(cx + i, cz + j)
+      return !n.wild && n.typ === 0 && (n.fl & 16) !== 0
+    })
+    const first = parts.length
     if (zone === 6) {
       // the dorms: broad slabs of capsule homes, banded
       part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
@@ -74,6 +85,8 @@ function planLot(gen, cx, cz, acc) {
       for (let k = 0; k < n; k++)
         part('wall', x, (k * h) / n, z, 1.8 * wx, h / n, 1.8 * wz, (k / n) * 1.1 + v * 3, tint)
     }
+    // a low tower on a night market's side: Drift's stone in its own shape
+    if (marketSide) for (let k = first; k < parts.length; k++) Object.assign(parts[k], { stone: true, tint: [0.19, 0.15, 0.11].map((c) => c * (0.8 + 0.4 * o.s)) })
     const roofY = v < 0.4 ? 1.06 * h : h
     if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
     if (h > 80) part('mast', x, roofY, z, 0.5, 15, 0.5, 0, [0.6, 0.55, 0.5])
@@ -89,9 +102,9 @@ function planLot(gen, cx, cz, acc) {
     }
   } else if (o.typ === 2) {
     const stone = [0.19, 0.15, 0.11].map((c) => c * (0.8 + 0.4 * o.s))
-    part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, stone)
+    stonePart('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, stone)
     if (v < 0.45) part('gable', x, h, z, 2 * wx + 0.8, 4 + Math.min(wx, wz) * 0.62, 2 * wz + 0.8, wx > wz ? 0 : Math.PI / 2, [0.12, 0.07, 0.05])
-    else if (v < 0.78) part('wall', x, h, z, wx, 1.2 * h, wz, 0, stone)
+    else if (v < 0.78) stonePart('wall', x, h, z, wx, 1.2 * h, wz, 0, stone)
     else part('ledge', x, h, z, 2 * wx + 0.4, 0.5 + wx * 0.32, 2 * wz + 0.4, 0, stone.map((c) => c * 1.2))
     if (o.roof) part('drum', x, h, z, 0.9 * Math.min(wx, wz), 6.5 + 0.1 * h, 0.9 * Math.min(wx, wz), 0, [0.25, 0.3, 0.28])
   } else if (o.typ === 3) part('crystal', x, 0, z, 1, h / 40, 1, o.s * 6.28, [1, 1, 1])

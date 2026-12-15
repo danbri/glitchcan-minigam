@@ -350,7 +350,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     width = w
     height = h
     const size = [width, height]
-    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT })
+    // TEXTURE_BINDING: the lens pass reads depth for a world's depth of field (preset.lens.focus)
+    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
     if (readback) {
       target = device.createTexture({
         size,
@@ -486,6 +487,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // the fields get their own timestamps. Depth is stored and loaded across
     // the cuts, so the image is the same; only the tile traffic differs.
     const split = !!timed && timing.split
+    // depth of field (preset.lens.focus, never in a headset): the scene's depth is kept for the lens pass
+    const focus = afterDark && !surface && !!view.preset?.lens?.focus && view.preset?.grade === 'drift'
     const colorView = texture.createView(),
       depthView = depth.createView()
     function scenePass(index, first, last) {
@@ -503,7 +506,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
           depthClearValue: DEPTH_CLEAR,
           depthLoadOp: first ? 'clear' : 'load',
           // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
-          depthStoreOp: last ? 'discard' : 'store',
+          depthStoreOp: last && !focus ? 'discard' : 'store',
         },
         ...(timed && { timestampWrites: timed.writes(index) }),
       })
@@ -538,7 +541,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     }
     pass.end()
     view.readDriftPick?.(encoder)
-    if (afterDark) lens.resolve(encoder, outputTexture, view.preset?.grade)
+    if (afterDark)
+      lens.resolve(encoder, outputTexture, view.preset?.grade, view.preset?.lens, focus ? { texture: depth, near: camera.near, far: camera.far, metres: view.preset.lens.metres ?? 1 } : null)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [

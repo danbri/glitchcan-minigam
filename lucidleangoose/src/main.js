@@ -347,6 +347,10 @@ window.lucidGoose = {
   get world() {
     return player.world
   },
+  /** The renderer's frame timing (engine/gpu-timing.js: lines(), channel('page')), for measuring scripts. */
+  get timing() {
+    return player.stage?.timing
+  },
   bindXMPP: (client, options) => bindXMPP(client, player.world.controls, options),
 }
 // World tools for agents (WebMCP where the browser has it): docs/webmcp-20261214.md

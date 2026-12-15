@@ -85,7 +85,7 @@ const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing',
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
  * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
  * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade), chars=v2 (the shared characters at the
- * night market in place of Drift's walkers; charcount=<n>).
+ * night market in place of Drift's walkers; charcount=<n>), smog=0 (no street smog), dof=0 (no depth of field).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
@@ -109,6 +109,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     chars: q.get('chars'),
     charcount: Number(q.get('charcount')) || 0,
     grade: !off('grade'),
+    smog: !off('smog'),
+    dof: !off('dof') && !q.has('lite'),
   }
 }
 
@@ -151,7 +153,74 @@ export const LOOKS = Object.freeze({
 // Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
 // falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
 export const HAZE = Object.freeze({ day: 0.0019, dusk: 0.003, night: 0.0034, snow: 0.0042, falloff: 0.012, clear: 35 })
+/**
+ * Lens settings per look (gpu-night.js preset.lens). Drift blooms what is over 1.3 in its HDR image (post.wgsl
+ * bloomDown), which by day includes every sunlit wall and the bright sky (its Sun is 2.7 strong), and adds the glow
+ * back warm (0.36, 0.3, 0.24): a broad amber halation that lifts the shadows. Here the image is already in display
+ * levels, so by day the glow starts at 0.45 (sunlit surfaces) and spreads twice the engine's own radius; at night
+ * from 0.26 (lamps, windows, lanterns), stronger. Tuned by eye against #expedition?place=market_1.
+ */
+export const LENS = Object.freeze({
+  day: Object.freeze({ from: 0.45, to: 0.95, gain: 1.5, spread: 2, tint: [1.2, 1, 0.8] }),
+  dusk: Object.freeze({ from: 0.35, to: 0.92, gain: 1.4, spread: 2, tint: [1.2, 1, 0.8] }),
+  night: Object.freeze({ from: 0.26, to: 0.9, gain: 1.5, spread: 1.6, tint: [1.2, 1, 0.8] }),
+})
+// tiers with no depth of field (governor.js TIERS): the pass's eight taps are for a computer's GPU
+const NO_FOCUS = new Set(['quest', 'phone', 'phone-low', 'ios-phone'])
 export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 'dusk' : 'night')
+// Drift's street smog (scene.wgsl fogParts, second term): extinction 0.02 W (0.3 + neon) per metre at the ground, a
+// falloff of 0.045 per metre, up to 0.7, after the same clear 35 m; W the window level of the look (main.js win),
+// neon = 0.2 + 1.1 times the share of neon-strip and Chinatown lots round the eye (main.js EVN[70]). Its colour is
+// the mean of Drift's violet and teal (0.22, 0.07, 0.25) and (0.06, 0.2, 0.26), times 0.4 + 0.6 neon, through
+// Drift's tone map (post.wgsl: ACES of 1.05 x, then gamma 2.2) to display levels.
+export const SMOG = Object.freeze({ windows: Object.freeze({ day: 0.35, dusk: 0.95, night: 1.35, snow: 0.4 }), falloff: 0.045 })
+const aces = (x) => Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)))
+/** The street smog of a look at a neon share (0..1): { density per metre, color (display levels) }. */
+export function smogOf(look, share = 0) {
+  const neon = Math.min(1, Math.max(0, 0.2 + 1.1 * share))
+  const W = SMOG.windows[look] ?? SMOG.windows.day
+  const color = [0.14, 0.135, 0.255].map((c) => Math.pow(aces(1.05 * c * (0.4 + 0.6 * neon)), 1 / 2.2))
+  return { density: 0.02 * W * (0.3 + neon), color }
+}
+
+// Strings of lanterns along a night market's aisle (Drift's market is lit by lanterns under its awnings and its
+// streets by sagging strings of them, scene.wgsl marketSDF and lanternSDF): three strings the length of the market
+// (22 m), over the fronts of the two stall rows and over the middle of the aisle, sagging between poles in the gaps
+// between the stalls; a lantern every 0.7 m, in Drift's neon colours, hanging 0.25 m under the wire.
+// Returns { lanterns: [{ x, y, z, wire, c, stall }], wires: [{ a, b }], poles: [{ x, z, h }] } in local metres.
+export const STRING = Object.freeze({ spacing: 0.7, drop: 0.25 })
+export function lanternStrings(s) {
+  const out = { lanterns: [], wires: [], poles: [] }
+  const side = [-11, -3.5, 3.5, 11]
+  const strings = [
+    { z: -2.3, top: 4.4, sag: 0.55, P: side },
+    // the middle string spans the whole aisle from end to end, so no pole stands in the way
+    { z: 0, top: 5.3, sag: 1.1, P: [-11, 11] },
+    { z: 2.3, top: 4.4, sag: 0.55, P: side },
+  ]
+  strings.forEach((st, r) => {
+    const P = st.P
+    const wireY = (x) => {
+      // a parabola between the two poles round x
+      let k = 0
+      while (k < P.length - 2 && x > P[k + 1]) k++
+      const t = (x - P[k]) / (P[k + 1] - P[k])
+      return st.top - 4 * st.sag * t * (1 - t)
+    }
+    const n = Math.round((P[P.length - 1] - P[0]) / STRING.spacing)
+    let prev = null
+    for (let i = 0; i <= n; i++) {
+      const x = P[0] + (i * (P[P.length - 1] - P[0])) / n
+      const y = wireY(x)
+      const pt = [s.x + x, y, s.z + st.z]
+      if (prev) out.wires.push({ a: prev, b: pt })
+      prev = pt
+      if (i > 0 && i < n) out.lanterns.push({ x: s.x + x, y: y - STRING.drop, z: s.z + st.z, wire: y, c: NEON[(i + 2 * r) % NEON.length], row: r })
+    }
+    for (const x of P) out.poles.push({ x: s.x + x, z: s.z + st.z, h: st.top + 0.1 })
+  })
+  return out
+}
 
 /** The Titan sky at an instant over the city: sun and Saturn in local axes, the look, and the titan-utc report. */
 export function skyAt(gen, iso) {
@@ -170,11 +239,12 @@ export function skyAt(gen, iso) {
 
 // The facade material of the Titan worlds: instanced boxes with a colour per instance. In WebGPU the engine's
 // mesh pass draws it with the Titan facade (gpu-facade.js ldnTitan: lit windows by floor); this GLSL is for WebGL.
-function facadeMaterial() {
+function facadeMaterial(name = 'Drift City facade') {
   return new ShaderMaterial({
     // the name picks Drift's facade looks in the mesh pass (gpu-facade.js ldnDrift: windows by the sun, window
-    // kinds, Life boards, roof plant); the GLSL below is the WebGL fallback's plainer pattern
-    name: 'Drift City facade',
+    // kinds, Life boards, roof plant; 'Drift City stone facade', ldnDriftStone: warm stone, arched windows); the
+    // GLSL below is the WebGL fallback's plainer pattern
+    name,
     fog: true,
     uniforms: UniformsUtils.clone(UniformsLib.fog),
     vertexShader: `
@@ -624,7 +694,16 @@ export async function titanCity(world, sun) {
 
   // ---- buildings: shared unit shapes and materials; one item per block (far boxes or full detail) ----
   const S = unitShapes()
+  // the share of neon-strip and Chinatown lots round the eye (Drift's EX.neon): the street smog's density and colour
+  let neonShare = 0.5
+  // ?chars=v2: the blocks round market_1 whose market lanterns hang in the characters' XPBD pass
+  const market1 = PLACES.find((p) => p.id === 'market_1') ?? { x: -221, z: 48.4 }
+  const charBlock = (plan) =>
+    options.people && options.chars === 'v2' &&
+    Math.abs(plan.bx - Math.floor(market1.x / (BLOCK_LOTS * gen.C))) <= 1 &&
+    Math.abs(plan.bz - Math.floor(market1.z / (BLOCK_LOTS * gen.C))) <= 1
   const facade = facadeMaterial()
+  const stoneFacade = facadeMaterial('Drift City stone facade')
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
   // the tube structure (Drift material 64): painted, not bare metal; a metalness of 0.6 reflected the dark
   // environment and made every junction a black disc from above (owner's screenshot, 2026-12-15)
@@ -657,6 +736,7 @@ export async function titanCity(world, sun) {
   const BANDED = new Set(['crystal', 'organic'])
   const meshOf = {
     wall: [S.box, facade],
+    stone: [S.box, stoneFacade],
     ledge: [S.box, plain],
     walk: [S.box, plain],
     mast: [S.box, plain],
@@ -675,6 +755,7 @@ export async function titanCity(world, sun) {
   const a = new Vector3(),
     b = new Vector3(),
     zAxis = new Vector3(0, 0, 1),
+    yAxis = new Vector3(0, 1, 0),
     q = new Quaternion()
   // Instances of a block are written in the block's tangent frame (metres from its centre, y up); the block item
   // stands on the sphere at its centre (the drop across a 208 m block from that plane is 2 mm). A block is three
@@ -770,27 +851,52 @@ export async function titanCity(world, sun) {
     const meshes = []
     const add = adder(g, meshes)
     const byMesh = {}
-    for (const p of plan.parts) if (!BANDED.has(p.mesh)) (byMesh[p.mesh] ??= []).push(p)
+    for (const p of plan.parts) if (!BANDED.has(p.mesh)) (byMesh[p.stone && p.mesh === 'wall' ? 'stone' : p.mesh] ??= []).push(p)
     for (const [name, list] of Object.entries(byMesh)) {
       const [geometry, material] = meshOf[name]
       add(geometry, material, list, writePart(cx, cz), 'Drift ' + name)
     }
-    // lanterns over the markets and beacons on the masts
-    const lights = []
+    // strings of lanterns along the markets' aisles (lanternStrings: a continuous band of light over the stalls;
+    // with ?chars=v2 the lanterns of the markets round market_1 hang in the characters' XPBD pass instead, from the
+    // same wires) and beacons on the masts
+    const lights = [],
+      wires = [],
+      poles = []
+    const swinging = charBlock(plan)
     for (const s of plan.signs)
-      if (s.kind === 'lanterns')
-        for (let r = 0; r < 4; r++)
-          for (let k = 0; k < 9; k++) lights.push({ x: s.x - 11 + k * 2.75, y: s.y + 0.4 * Math.sin(k * 0.7), z: s.z - 6 + r * 4, w: 0.34, tint: lin(NEON[(k + r) % NEON.length]) })
-      else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
+      if (s.kind === 'lanterns') {
+        const str = lanternStrings(s)
+        if (!swinging) for (const l of str.lanterns) lights.push({ x: l.x, y: l.y, z: l.z, w: 0.2, tint: lin(l.c), lantern: true })
+        wires.push(...str.wires)
+        poles.push(...str.poles)
+      } else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
     // a warm lamp under each tea stall's canopy (Drift's stalls are lit from inside)
     for (const st of plan.stalls) lights.push({ x: st.x, y: 2.1, z: st.z, w: 0.55, tint: lin('#ffb25a') })
     add(S.box, glow, lights, (o, l, c) => {
       o.position.set(l.x - cx, l.y, l.z - cz)
       o.rotation.set(0, 0, 0)
-      o.scale.setScalar(l.w)
+      // a lantern is taller than wide (Drift's are ellipsoids, 0.42 by 0.55)
+      if (l.lantern) o.scale.set(l.w, l.w * 1.3, l.w)
+      else o.scale.setScalar(l.w)
       // bright enough for the lens pass to bloom them (preset.bloom), as Drift's lantern strings do
       c.copy(l.tint).multiplyScalar(3.2)
     }, 'Drift lights')
+    // the wires (a short straight piece from lantern to lantern) and the poles that carry them
+    add(S.box, plain, wires, (o, w, c) => {
+      a.set(w.a[0] - cx, w.a[1], w.a[2] - cz)
+      b.set(w.b[0] - cx, w.b[1], w.b[2] - cz)
+      const d = b.clone().sub(a)
+      o.position.copy(a)
+      o.quaternion.copy(q.setFromUnitVectors(yAxis, d.clone().normalize()))
+      o.scale.set(0.03, d.length(), 0.03)
+      c.setRGB(0.05, 0.045, 0.04)
+    }, 'Drift lantern wires')
+    add(S.box, plain, poles, (o, p, c) => {
+      o.position.set(p.x - cx, 0, p.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(0.09, p.h, 0.09)
+      c.setRGB(0.09, 0.08, 0.07)
+    }, 'Drift lantern poles')
     let signGeo = null
     if (signMaterial && plan.signs.some((s) => s.kind !== 'lanterns' && s.kind !== 'beacon')) {
       signGeo = signGeometry(plan, (x, z) => heightAt(x, z)).translate(-cx, 0, -cz)
@@ -1008,11 +1114,36 @@ export async function titanCity(world, sun) {
       if (podMesh.instanceColor) podMesh.instanceColor.needsUpdate = true
     }
   }
+  // Drift's neon scan (main.js EX.neon): once a second, the share of neon-strip and Chinatown lots in 9 x 9 lots
+  // three apart round the eye; the smog follows it slowly
+  let neonScan = 0,
+    neonTarget = neonShare
+  function updateSmog(l) {
+    const now = performance.now()
+    if (now < neonScan) return
+    const first = !neonScan
+    neonScan = now + 1000
+    const cx0 = Math.floor(l.x / gen.C),
+      cz0 = Math.floor(l.z / gen.C)
+    let n = 0
+    for (let j = -4; j <= 4; j++)
+      for (let i = -4; i <= 4; i++) {
+        const c = gen.cellAt(cx0 + i * 3, cz0 + j * 3)
+        const z = (c.fl >> 15) & 7
+        if (!c.wild && (z === 1 || z === 3)) n++
+      }
+    neonTarget = n / 81
+    // in a second, half way (Drift: dt 0.5 a second)
+    neonShare = first ? neonTarget : neonShare + (neonTarget - neonShare) * 0.4
+    const hz = world.preset?.haze
+    if (hz?.smog) hz.smog = smogFor(clock.look)
+  }
   /** Stream the city for an eye in frame metres: blocks, then the batch. */
   function streamCity(p, perUpdate) {
     const l = fromSphere(p)
     const alt = l.h - heightAt(l.x, l.z)
     hazeEye = l
+    updateSmog(l)
     let change = stream.update([l.x, l.z], alt, perUpdate ? { perUpdate } : {})
     if (change) detailChanged()
     if (cityBatch?.update()) change = true
@@ -1033,6 +1164,10 @@ export async function titanCity(world, sun) {
   world.scene.add(key, fill)
   world.cleanup(() => world.scene.remove(key, fill))
   const clock = { time_system: 'titan-utc', value: options.time, instant: null, look: 'day' }
+  const smogFor = (look) => {
+    const sm = smogOf(look, neonShare)
+    return { density: sm.density / SCALE, color: sm.color }
+  }
   function applySky({ sun: s, saturn, look }) {
     const L = LOOKS[look]
     const P = world.preset ?? {}
@@ -1050,11 +1185,14 @@ export async function titanCity(world, sun) {
       light: L.light,
       ambient: L.amb,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
-      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE } : null,
+      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: options.smog ? smogFor(look) : null } : null,
       // Drift's post pass, cheaply: the engine's lens pass blooms the lights, and its 'drift' grade gives the S
       // curve, saturation, split toning and vignette of drift-city/src/post.wgsl (?bloom=0, ?grade=0 to compare)
       bloom: options.bloom,
       grade: options.bloom && options.grade ? 'drift' : null,
+      // the glow (gpu-night.js, LENS): Drift's broad warm halation by day, lamps and lanterns at night. Depth of
+      // field (?dof=0 off; off on the phone and Quest tiers and with ?lite): Drift's, in the same pass.
+      lens: { ...LENS[look === 'night' ? 'night' : look === 'dusk' ? 'dusk' : 'day'], focus: options.dof && !NO_FOCUS.has(governor.tier), metres: 1 / SCALE },
     }
     snow.mesh.visible = look === 'snow' || options.snow
     key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)
@@ -1095,8 +1233,24 @@ export async function titanCity(world, sun) {
   const near = { min: 0.15, max: 1.5e6, near: 0.05, far: 8000, ground: -9, fov: 55, portraitZoom: 30, free: true }
   const inCity = (p) => !!stream.blockAt(p.x, p.z)
   const places = PLACES.filter((p) => !p.room)
+  // market_1 framed for the people as well as the stalls: Drift's address puts the eye at 1.7 m behind the first
+  // stall row, which hides the aisle; this view stands at the west end of the nearest market, 2.6 m up, and looks
+  // down its aisle (the strings of lanterns overhead, the stalls each side, the strollers walking it)
+  const marketView = (pl) => {
+    const S0 = BLOCK_LOTS * gen.C
+    let m = null
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const sg of planBlock(gen, Math.floor(pl.x / S0) + i, Math.floor(pl.z / S0) + j, { tubes: false }).signs)
+          if (sg.kind === 'lanterns' && (!m || Math.hypot(sg.x - pl.x, sg.z - pl.z) < Math.hypot(m.x - pl.x, m.z - pl.z))) m = sg
+    if (!m) return fromPlace(pl)
+    // 1.3 m to the side of the middle string's end pole
+    const eye = onSphere(m.x - 15.5, m.z + 1.3, 2.6)
+    const at = onSphere(m.x + 6, m.z + 0.2, 1.5)
+    return { camera: eye.map((v) => v * SCALE), target: at.map((v) => v * SCALE) }
+  }
   const viewpoints = [
-    { label: 'Night market', id: 'market_1', ...fromPlace(places.find((p) => p.id === 'market_1')), ...near },
+    { label: 'Night market', id: 'market_1', ...marketView(places.find((p) => p.id === 'market_1')), ...near },
     { label: 'Conway Corner', id: 'conway_corner', ...fromPlace(places.find((p) => p.id === 'conway_corner')), ...near },
     { label: 'Ferry Street', id: 'street_1', ...fromPlace(places.find((p) => p.id === 'street_1')), ...near },
     { label: 'Rooftop', id: 'roof_1', ...fromPlace(places.find((p) => p.id === 'roof_1')), ...near },
@@ -1496,6 +1650,20 @@ export async function titanCity(world, sun) {
         const { homes, works } = placesOf(pl.lots)
         for (const [kind, ls] of [['home', homes], ['work', works]])
           for (const l of ls) list.push({ id: kind + ':' + l.id, kind, x: l.x - mx, z: (l.cz + 1) * C - PAVEMENT - mz, door: true })
+        // the market's strings of lanterns (lanternStrings; the block draws only the wires): each lantern hangs
+        // from its wire in the XPBD pass, as one of the nearest stall's lanterns, in its own colour
+        const hang = new Map()
+        for (const sg of pl.signs)
+          if (sg.kind === 'lanterns')
+            for (const l of lanternStrings(sg).lanterns) {
+              let best = -1,
+                bd = Infinity
+              pl.stalls.forEach((st, k) => {
+                const d = Math.hypot(st.x - l.x, st.z - l.z)
+                if (d < bd) (bd = d), (best = k)
+              })
+              if (best >= 0) (hang.get(best) ?? hang.set(best, []).get(best)).push(l)
+            }
         pl.stalls.forEach((st, k) => {
           const x = st.x - mx,
             z = st.z - mz,
@@ -1514,7 +1682,10 @@ export async function titanCity(world, sun) {
             back: [x, z - fz * (d / 2 + 0.55)],
             box: [x - w / 2, z - d / 2, x + w / 2, z + d / 2],
             counter: [x - w / 2, gy, z - d / 2, x + w / 2, gy + 0.95, z + d / 2],
-            lanterns: [-1.2, 1.2].map((o) => [x + o, gy + 2.9, z + fz * (d / 2 + 0.15), 0.35]),
+            lanterns: [
+              ...[-1.2, 1.2].map((o) => [x + o, gy + 2.9, z + fz * (d / 2 + 0.15), 0.35]),
+              ...(hang.get(k) ?? []).map((l) => [l.x - mx, l.wire - g0, l.z - mz, STRING.drop, l.c]),
+            ],
             hue: st.s,
           })
         })
