@@ -231,7 +231,8 @@ sight), on Parkie 17, on the nearest person (the camera 2.2 m away so the person
 building from 900 m (no Anatomy, the map's answer), and on the jellyfish by its placed link. Result on
 2026-12-15: all passed: "Crumble, 13 m away, Anatomy", "Cab, 10 m away", "Parkie 17, 9 m away, Anatomy",
 "Nearest person, 2 m away, Anatomy", "Credit Suisse, 47 m tall, ...", "Jellyfish, 14 m away, Anatomy".
-Unit: `tests/field-pick.test.js` (9 tests).
+Unit: `tests/field-pick.test.js` (9 tests). Test hook: `lucidGoose.navigation.fieldsAt(x, y, px)` lists the drawn
+field targets and the field hit under a pixel. Re-run after the rebase onto the Drift crowd port: all passed.
 
 Not done: a long press on a crowd person opens the anatomy of the crowd provider's person (the one largest on
 the screen), which may not be the person pressed (`characters/body.js` `crowdAnatomy` chooses; not changed

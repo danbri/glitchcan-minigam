@@ -972,6 +972,15 @@ export function installNavigation(player, opts = {}) {
   return {
     stats,
     pickAt,
+    /** Test hook: the drawn fields under (x, y) (engine/field-pick.js): { targets: [{ name, instance }], hit }. */
+    fieldsAt(x, y, px = 2) {
+      if (!active() || !world()?.scene) return null
+      const { w, h } = size()
+      const ray = screenRay(camera, x, y, w, h)
+      const targets = fieldTargets(world().scene, camera)
+      const f = fieldHit(ray, camera.far, px)
+      return { targets: targets.map((t) => ({ name: t.object.name, instance: t.instance })), hit: f && { name: f.object.name, owner: f.owner?.name, distance: f.distance }, stats: { ...fieldCost } }
+    },
     stop,
     get pivot() {
       return pivot ? { point: pivot.point.toArray(), kind: pivot.kind } : null

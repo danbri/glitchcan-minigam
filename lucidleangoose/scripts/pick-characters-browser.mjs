@@ -79,7 +79,7 @@ const locate = (want, aim, stillAfter = false) =>
       function point(ref = cam.position) {
         if (p) {
           const s = p.read()
-          if (want === 'crowd' && s.note && w.characterSystem) {
+          if (want === 'crowd' && /^No person/.test(s.note ?? '') && w.characterSystem) {
             // nobody near enough to be drawn in full: the person nearest the camera (street-crowd.js characters():
             // world, 1.6 m up), to put the camera by
             // a person drawn now (not hidden, not indoors), in the crowd's frame (the provider frame's parent)
