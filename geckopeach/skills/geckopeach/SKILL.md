@@ -255,10 +255,37 @@ Tried and not taken: a low-pass on glottal turbulence (`aspLp` 3.5-5 kHz; /h/ 4-
 1-3 kHz excess of 6-12 dB stayed and /t k/ aspiration lost more), a lower turbulence band (`aspHz` 1-1.5 kHz: worse
 below 3 kHz), `relFric` 1 and `velLp` 20 kHz (ARCTIC /t k/ aspiration spectra no closer). The knobs stay
 (`aspHz`, `aspBw`, `aspLp`: the abducted-glottis noise now has its own filter in `Glottis`, identical by default).
-Open: /h/ is still heard as a stop ("heed" > "paid", "hat" > "pet"). Its level matches (-13.9/-15.7 dB, real bdl
--12.7, slt -9.8), its onset rise does too (17-21 ms, Speech Commands 21 ms); the measured difference is 6-12 dB too
-much at 1-3 kHz (formant peaks too sharp for an open glottis: no glottal loss in the tract model). /t k/ aspiration
-is 8-20 dB weak at 3-7 kHz in sentences.
+/t k/ aspiration is 8-20 dB weak at 3-7 kHz in sentences (open).
+
+### /h/ onset (2026-12-15)
+
+Word-initial /h/ was heard as a stop by both judges ("heed" > "paid"/"page", "hat" > "pet", "hod" > "cut"/"tad").
+Cause: the onset ENVELOPE, not the level or the spectrum. The glottis opened in one 12 ms step (`abduct` 0 -> 0.85,
+engine.js smoothing), so the noise went from the floor to within 10 dB of its plateau in 10-15 ms: a release.
+Real isolated /h/ (Speech Commands "happy" n=43, "house" n=36) is audible about 112 ms before voicing and climbs
+evenly; it is within 10 dB of its plateau only 40-47 ms, within 3 dB 20-27 ms, before voicing.
+
+    python3 -I <scratch>/rise.py <dir>...   # per-token rise: on(floor+10), plateau-10/-6/-3 (ms before voicing)
+    python3 -I <scratch>/hv.py <dir>...     # /h/ bands minus the following vowel's bands (dB)
+
+(Scratch scripts, not committed; the method: 5 ms frame levels, voicing onset from the planner on renders and from
+autocorrelation on recordings, tokens with a floor less than 35 dB under the peak left out.)
+
+Fix: a phrase-initial /h/ opens the glottis as a 10 ms staircase over `hRise` 80 ms from `hLead` 40 ms before the
+segment, each step chosen so the turbulence (about abduct * sqrt(Ag)) rises evenly by `hRiseDb` 30 dB to `hAbduct`
+0.85 (planner.js, aspirate branch); the vowel's tongue gesture after it leads by the same extra 40 ms. Woman,
+"happy": on 87 ms, plateau-10 40, -6 30, -3 25 ms before voicing (real 112/40/30/20). /h/ inside a phrase is
+unchanged.
+
+Spectrum: measured against the FOLLOWING VOWEL (hv.py), the engine /h/ was already close to real: 2-8 kHz +10 to
++15 dB re the vowel (real +9 to +15), 1-2 kHz +2 to +4 (real +1). The earlier "6-12 dB too bright at 1-3 kHz"
+compared absolute spectra and so carried the engine's own vowel spectrum. Only 0-0.5 kHz is low (-14 vs -6 dB).
+Tried and not taken: a lower glottal reflection with abduction (`openGlottisR`, kept at 0.9 = off: 0 to 0.3 moved
+every band by less than 2 dB; the glottal end is not what sets the /h/ formant widths here); `aspHz` 1.2-1.5 kHz
+or `aspLp` 3-5 kHz (moved 4-8 kHz 5-10 dB under real re the vowel).
+
+Faults found (do not reintroduce): a glottal opening after silence in one step; vowel-relative /h/ spectra are the
+right comparison, not absolute ones (the vowel colours both). Scores: docs/geckopeach-20261215.md, "/h/ onset".
 
 ## Vowels and voice quality (2026-12-15)
 

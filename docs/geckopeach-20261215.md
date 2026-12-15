@@ -481,6 +481,54 @@ turbulence, release frication over the whole VOT, no second corner on velar nois
 at 1-3 kHz (sharp formants: the tract model has no glottal loss for an open glottis), and /t k/ aspiration in
 sentences is 8-20 dB weak at 3-7 kHz.
 
+## /h/ onset (later on 2026-12-15)
+
+Word-initial /h/ was heard as a stop: "heed" > "paid" (Whisper small.en) and "page" (Parakeet-TDT), "hayed" > "paid",
+"hat" > "pet", "hod" > "cut"/"tad", "hood" > "good". Method and the knobs: the geckopeach skill, "/h/ onset"
+(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md).
+
+Measured, real isolated words from Google Speech Commands v0.02 (validation shard of `barto17/speech_commands`, CC BY
+4.0; label 24 "happy", 25 "house", checked by Parakeet 10/10 and 9/10), against renders of the same words, 5 ms
+frames, times in ms before voicing onset, medians:
+
+| | noise audible (floor + 10 dB) | within 10 dB of plateau | within 6 dB | within 3 dB |
+|---|---|---|---|---|
+| Speech Commands "happy" (n=43) | 112 | 40 | 25 | 20 |
+| Speech Commands "house" (n=36) | 115 | 48 | 35 | 28 |
+| Gecko woman, before | 75 | 60 | 50 | 35 |
+| Gecko woman, after | 88 | 40 | 30 | 25 |
+
+Before, the engine's noise went from the floor (-59 dB re vowel) to -33 and -25 dB in two 10 ms frames: the glottis
+opened in one step (abduct 0 -> 0.85 with the 12 ms smoothing of engine.js), which is the envelope of a release.
+Real /h/ climbs about 3 dB per 10 ms. Level (-15 to -17 dB re vowel; Speech Commands -18) and the spectrum
+relative to the following vowel (2-8 kHz +10 to +15 dB; real +9 to +15) were already close, so they were not changed;
+the earlier note that /h/ was "6-12 dB too bright at 1-3 kHz" compared absolute spectra, which carry the engine's own
+vowel colour.
+
+Fix (src/planner.js aspirate branch, src/phonemes.js knobs `hAbduct`, `hRise`, `hRiseDb`, `hLead`): after silence the
+glottis opens as a 10 ms staircase over 80 ms from 40 ms before the /h/ segment, with each step chosen so the
+turbulence (about abduct * sqrt(Ag)) rises evenly by 30 dB; the following vowel's tongue gesture leads by the same
+extra 40 ms. /h/ inside a phrase is unchanged. Also added, default off: `openGlottisR` (glottal-end reflection at
+full abduction, src/tract-core.js); 0 to 0.3 moved every /h/ band by less than 2 dB.
+
+Single words hat, heed, hid, hayed, head, had, hod, hawed, hoed, hood, who'd, hud, heard (13), clean; "h heard" =
+the hypothesis starts with h or wh; before (origin/master 9c283758) -> after:
+
+| judge | voice | exact | h heard |
+|---|---|---|---|
+| Whisper small.en | man | 3 -> 4 | 11 -> 13 |
+| Whisper small.en | woman | 2 -> 2 | 7 -> 13 |
+| Parakeet-TDT | man | 1 -> 2 | 10 -> 13 |
+| Parakeet-TDT | woman | 0 -> 3 | 6 -> 12 |
+
+The remaining misses are vowels and codas ("hid" > "head", "hood" > "heard", "who'd" > "hoot", "hud" > "hard"), not
+the /h/. Parakeet woman "hud" > "and" is the one /h/ still lost.
+
+Sentences (tools/tune.py --eval, Whisper base.en seeded, clean / tel), before -> after, paired difference +- SE:
+man train 0.424 / 0.396 -> +0.000 / +0.000, heldout 0.313 / 0.319 -> +0.000 / +0.014 +- 0.014; woman train
+0.400 / 0.510 and heldout 0.404 / 0.405 -> +0.000 on every cell. Only a phrase-initial /h/ changes, and few Harvard
+sentences start with one. check.mjs passes.
+
 ## Prominence (later on 2026-12-15): stress, effort, weak vowels (2026-12-15)
 
 Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration and reduction lines); `effort` in
