@@ -97,13 +97,23 @@ const aimAt = (id, range = 14, turn = 0.9, up = 4) =>
       const w = window.player.world
       const c = w.traffic.find(id)
       if (!c) return null
-      const root = w.objects.get('moglobTraffic') ?? w.objects.get('titanTraffic')
-      root.updateWorldMatrix(true, false)
+      const root = w.objects.get('moglobTraffic')
       const P = window.player
       const V = P.camera.position.constructor
-      const t = new V(c.x, c.y + 1, c.z).applyMatrix4(root.matrixWorld)
       const a = c.yaw + turn
-      const e = new V(c.x + Math.sin(a) * range, c.y + up, c.z + Math.cos(a) * range).applyMatrix4(root.matrixWorld)
+      let t, e
+      if (root) {
+        root.updateWorldMatrix(true, false)
+        t = new V(c.x, c.y + 1, c.z).applyMatrix4(root.matrixWorld)
+        e = new V(c.x + Math.sin(a) * range, c.y + up, c.z + Math.cos(a) * range).applyMatrix4(root.matrixWorld)
+      } else {
+        // Titan: the tools' locate gives the roof in world units; offsets in metres times the world scale
+        const k = w.traffic.scale
+        const p = w.traffic.locate(id)
+        const q = Array.isArray(p) ? p : [p.x, p.y, p.z]
+        t = new V(q[0], q[1], q[2])
+        e = new V(q[0] + Math.sin(a) * range * k, q[1] + up * k, q[2] + Math.cos(a) * range * k)
+      }
       P.controls.target.copy(t)
       P.camera.position.copy(e)
       P.camera.lookAt(t)
@@ -174,23 +184,29 @@ if (only.includes('pickup')) {
   let seen = null
   // software rendering gives a frame every few seconds and a frame steps the world at most 0.1 s: run the world's
   // systems (the traffic, the crowd, the hails, Crumble) 8 s ahead between looks
+  // (it stops when the cab is at the kerb by the person: far from the eye that state lasts a step or two)
   const ahead = (seconds) =>
-    page.evaluate((n) => {
-      const w = window.player.world
-      w.__ffT = (w.__ffT ?? performance.now() / 1000) + 0
-      for (let i = 0; i < n; i++) {
-        w.__ffT += 0.1
-        for (const f of w.systems) f(w.__ffT, 0.1)
-      }
-    }, Math.round(seconds * 10))
-  for (let i = 0; i < 40 && who; i++) {
+    page.evaluate(
+      ([n, pid]) => {
+        const w = window.player.world
+        w.__ffT = (w.__ffT ?? performance.now() / 1000) + 0
+        for (let i = 0; i < n; i++) {
+          w.__ffT += 0.1
+          for (const f of w.systems) f(w.__ffT, 0.1)
+          const st = w.moglob.traffic.hails?.status(pid)?.state
+          if (st === 'waiting' || st === 'boarding') return
+        }
+      },
+      [Math.round(seconds * 10), who.person],
+    )
+  for (let i = 0; i < 100 && who; i++) {
     await ahead(8)
     await settle(1)
     const st = await page.evaluate((id) => window.player.world.moglob.traffic.hails?.status(id), who.person)
     if (!st) break
     if (st.state !== report.pickup.states.at(-1)) report.pickup.states.push(st.state)
     if (st.cab) {
-      await aimAt(st.cab, 13, 0.9, 3.5)
+      await aimAt(st.cab, 11, -0.7, 3)
       await settle(1)
     }
     if ((st.state === 'waiting' || st.state === 'boarding') && !seen) {
@@ -206,8 +222,22 @@ if (only.includes('pickup')) {
   report.stats.pickup = await stats()
 }
 if (only.includes('titan')) {
+  // the street view, then the camera by a robotaxi that is driving
   await open('#titancity?view=street', () => window.ready && window.player?.world?.traffic)
-  await settle(6)
+  await settle(3)
+  const taxi = await page.evaluate(() => {
+    const t = window.player.world.traffic
+    const cars = t.traffic.cars
+    const moving = cars.find((c) => c.state === 'drive' && c.v > 2) ?? cars[0]
+    return moving?.id ?? null
+  })
+  report.titan = { taxi }
+  if (taxi) {
+    await aimAt(taxi, 5, 0.9, 24)
+    await settle(2)
+    await aimAt(taxi, 5, 0.9, 24)
+    await settle(2)
+  }
   report.captures.titan = await shot('titan')
   report.stats.titan = await stats()
 }
