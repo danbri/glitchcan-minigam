@@ -6,7 +6,8 @@ import { test } from 'node:test'
 import { createLaneGraph, chunkRoads, chunksNear } from '../src/engine/traffic/lanes.js'
 import { createSearch, planRoute } from '../src/engine/traffic/route.js'
 import { createTraffic, idm, IDM } from '../src/engine/traffic/traffic.js'
-import { trafficOptions } from '../src/worlds/moglob-traffic.js'
+import { belowStreet, trafficOptions } from '../src/worlds/moglob-traffic.js'
+import { tunnelIndex } from '../src/engine/traffic/tunnels.js'
 import { TITAN_STREET, robotaxiOptions, titanStations, titanStreets } from '../src/worlds/robotaxis.js'
 
 /** A grid of streets n x n nodes, `step` metres apart; the first row is a primary road. */
@@ -119,6 +120,36 @@ test('Traffic: with a tiny planning budget cars still plan (in slices over frame
   assert.equal(tr.stats.failedPlans, 0)
   assert.ok(maxSlice <= 2, 'plans finished in one step: ' + maxSlice)
   assert.ok(moved > 0 || tr.cars.every((c) => c.route), 'cars without a plan yet drove on in their lane')
+})
+
+test('Traffic: a road on a tunnel line of the below-ground data runs at its level; cars there are under', () => {
+  // a straight road 0..400 m; the data's tunnel runs under its middle part (100..300 m) from 3 m down to -12 m
+  const g = createLaneGraph({ side: 'left' })
+  const road = { cls: 'trunk', name: 'Deep Link', points: [[0, 0], [100, 0], [200, 0], [300, 0], [400, 0]] }
+  for (const [k, r] of chunkRoads([road], 250)) g.addChunk(k, r)
+  const data = { tunnels: [
+    { k: 'road', name: 'Deep Link', pts: [[100, 0.6, 3], [200, 0.4, -12], [300, 0.5, 3]] },
+    { k: 'rail', name: 'Deep Link', pts: [[0, 0, -20], [400, 0, -20]] }, // rail: not a road tunnel
+    { k: 'road', name: 'Other Road', pts: [[0, 0, -9], [100, 0, -9]] }, // another road's name
+  ] }
+  const T = tunnelIndex(data)
+  const ground = () => 4
+  const at = (x0) => g.links.find((l) => l && l.ax === x0 && l.dx > 0)
+  assert.equal(belowStreet(T.level(at(0)), at(0), ground), null, 'another name: street level')
+  const r1 = (v) => v && v.map((y) => Math.round(y * 10) / 10)
+  assert.deepEqual(r1(belowStreet(T.level(at(100)), at(100), ground)), [3, -12])
+  assert.deepEqual(r1(belowStreet(T.level(at(200)), at(200), ground)), [-12, 3])
+  assert.equal(belowStreet(T.level(at(300)), at(300), ground), null)
+  // a covered way at street level is not a tunnel for the traffic
+  assert.equal(belowStreet([4.2, 3.5], at(100), ground), null)
+  const tr = createTraffic(g, { count: 0, tier: ALL_NEAR, groundAt: ground, levels: (L) => belowStreet(T.level(L), L, ground) })
+  const c = tr.add(at(100).id, 50, 'car')
+  tr.step(1 / 30, [0, 2, 0])
+  assert.ok(c.under, 'under')
+  assert.ok(Math.abs(c.y - -4.5) < 1, 'half way down: ' + c.y)
+  const d = tr.add(at(0).id, 50, 'car')
+  tr.step(1 / 30, [0, 2, 0])
+  assert.ok(!d.under && d.y === 4, 'on the street')
 })
 
 test('Traffic: IDM brakes for a stopped car ahead and accelerates on a free road', () => {

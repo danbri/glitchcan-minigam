@@ -18,6 +18,7 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
 | `src/engine/traffic/route.js` | `planRoute`: weighted A* (weight 1.4); `uturn`, `turnBack` (the way on is shut), `again` (goal behind the car on the same link: round the block) |
 | `src/engine/traffic/traffic.js` | `createTraffic(graph, opts)`: the cars; `step(dt, eye)`, `hail`, `steer`, `add`, `stops`, `stats` |
 | `src/engine/traffic/road-stream.js` | road files round the eye into the graph (radius, keep, at most 24 files) |
+| `src/engine/traffic/tunnels.js` | `tunnelIndex(under.json)`: a link whose ends and middle lie on one road tunnel line of Moglob's below-ground data gets that line's levels (`level(L)`); `belowStreet` (moglob-traffic.js) keeps only levels 2 m or more under the road |
 | `src/engine/traffic/traffic-view.js` | the SDF fleets (vehicle-sdf.js): nearest cars of each kind get the slots; `place` and `eyeAt` for a curved frame (Titan) |
 | `src/engine/traffic/hails.js` | crowd people (createCharacters) hail taxis: walk to the kerb, board (hidden as indoors), set down, walk on |
 | `src/engine/traffic/tools.js` | `world.traffic` for webmcp-world.js: list, locate (follow=), steer, hail |
@@ -51,6 +52,15 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
 - **The network's parts are computed when a tile changes** (`components()` at the end of the graph handler,
   typed arrays: 1.2 to 2.4 ms for 4,842 nodes; it was 9 to 12 ms with Maps), never lazily inside the planner.
   Place snaps (`snapPlace`) are cached until the roads change: a 150 m grid search cost up to 2 ms.
+- **Tunnels come from the below-ground data, not the road tiles.** The tiles have no tunnel or layer tag; the
+  Limehouse Link's cars were drawn at street level, over Limehouse Basin's water. `public/moglob/under.json`
+  (the same file `comp=under` draws) has the road tunnels with modelled levels in the same frame as the traffic
+  (checked: 0.0 to 0.7 m off the tile lines). A car on a tunnel link has `under` and the tunnel's height; it is
+  not drawn unless `world.belowGround` (compositor-view.js sets it for the below-ground layer), the street crowd
+  is not an obstacle to it, and it is no contact body. The data also has covered ways at street level and
+  passages under Canary Wharf's raised decks (Hertsmere Road West at 7 to 9 m): `belowStreet` leaves those.
+  Overlap checks must skip pairs more than 3 m apart in height.
+
 ## Checks
 
     node --test --experimental-test-isolation=none tests/traffic.test.js   # behaviour (overlaps, stuck, stops)

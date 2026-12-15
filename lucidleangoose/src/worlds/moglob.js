@@ -493,6 +493,8 @@ export async function moglob(world, sun) {
         options: trafficOpts,
         contact,
         toLocal: frame.toLocal,
+        // the tunnels' levels (public/moglob/under.json, the compositor's below-ground layer reads the same file)
+        underData: () => fetch(base + 'moglob/under.json').then((r) => (r.ok ? r.json() : null)),
       })
     : null
   if (traffic) {

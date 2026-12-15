@@ -525,6 +525,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       w.revision++
     }
     gauge.show(!!L.under && DOCKLANDS_WORLDS.includes(worldId()), L.cut)
+    // the traffic draws the cars in tunnels only while the ground is see-through (moglob-traffic.js)
+    w.belowGround = !!L.under && DOCKLANDS_WORLDS.includes(worldId())
   }
   function loadUnder() {
     underLoading ??= fetch(base + 'moglob/under.json')

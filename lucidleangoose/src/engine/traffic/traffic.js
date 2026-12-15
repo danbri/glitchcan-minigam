@@ -67,6 +67,8 @@ const turnOf = (L, N) => {
  *                there at the start, in addition to `count`)
  *   obstacles(car, range) -> metres to the nearest person or body in the car's lane ahead (near cars only)
  *   groundAt(x, z) -> metres (pose height; optional)
+ *   levels(link) -> [ya, yb] | null: the heights of a link's ends when it is below the street (a tunnel; tunnels.js);
+ *                a car on such a link is posed at that height and has `under` set. setLevels(fn) changes it later.
  * Returns { cars, step(dt, eye), hail, steer, find, stats, ... }.
  */
 export function createTraffic(graph, options = {}) {
@@ -81,6 +83,7 @@ export function createTraffic(graph, options = {}) {
     groundAt = null,
     prefix = '',
   } = options
+  let levels = options.levels ?? null
   const tier = typeof options.tier === 'object' ? { ...TRAFFIC_TIERS.desktop, ...options.tier } : TRAFFIC_TIERS[options.tier] ?? TRAFFIC_TIERS.desktop
   const rnd = random(seed)
   const links = graph.links
@@ -910,6 +913,21 @@ export function createTraffic(graph, options = {}) {
       c.yaw = yaw + (c.pull ? c.pull * 0.18 * graph.sideSign : 0)
     }
     if (dt > 0) c.spin = (c.spin + Math.hypot(c.x - px, c.z - pz) / 0.345) % (Math.PI * 2)
+    height(c)
+  }
+  /** The car's height: its tunnel's level along the link, else the ground's. */
+  function height(c) {
+    const L = links[c.link]
+    if (levels && L) {
+      if (L.level === undefined) L.level = levels(L) ?? null
+      if (L.level) {
+        const f = Math.max(0, Math.min(1, c.s / L.len))
+        c.y = L.level[0] + (L.level[1] - L.level[0]) * f
+        c.under = true
+        return
+      }
+    }
+    c.under = false
     if (groundAt) c.y = groundAt(c.x, c.z)
   }
 
@@ -953,7 +971,7 @@ export function createTraffic(graph, options = {}) {
       tz = -hz * Math.sin(a) + u.fz * 4 * Math.cos(a)
     c.yaw = Math.atan2(tx, tz)
     c.steer = 0.55 * Math.sign(graph.sideSign) * (k < 1 ? 1 : 0)
-    if (groundAt) c.y = groundAt(c.x, c.z)
+    height(c)
   }
   function finishUturn(c) {
     const u = c.uturn
@@ -1711,6 +1729,11 @@ export function createTraffic(graph, options = {}) {
     /** A point on the pavement side of link id at s: the kerb, `extra` metres further out. */
     kerbPoint(id, s, extra = 0) {
       return graph.lanePoint(id, s, 0, [0, 0], graph.kerbOffset(id) - laneOffset(id, 0) + extra)
+    },
+    /** The tunnel levels (see options.levels): every link asks again. */
+    setLevels(fn) {
+      levels = fn
+      for (const L of links) if (L) L.level = undefined
     },
     /** Set the taxi share for cars spawned from now on. */
     setTaxiShare: (k) => (taxiShare = k),

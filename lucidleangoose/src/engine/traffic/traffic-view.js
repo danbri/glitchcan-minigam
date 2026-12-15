@@ -11,10 +11,11 @@ import { Quaternion, Vector3 } from 'three'
  * traffic: createTraffic; fleets: { kind: createSdfFleet } (a kind with no fleet is not drawn);
  * slots: { kind: instances } (each fleet's max); distance: metres past which no car is drawn;
  * place(car, P: Vector3, Q: Quaternion): the car's pose in the fleet's frame (default: x, y, z and yaw about +y);
- * eyeAt(eye, E: Vector3): the eye in the fleet's frame (default: the same numbers).
+ * eyeAt(eye, E: Vector3): the eye in the fleet's frame (default: the same numbers); hidden(car): true for a car
+ * not to draw (a car in a tunnel while the ground is solid).
  * Returns { update(eye: [x, y, z] metres, sunUp, view) -> stats, drawn: Map(kind -> [cars]) }.
  */
-export function createTrafficView(traffic, { fleets, slots, distance = 520, place = null, eyeAt = null } = {}) {
+export function createTrafficView(traffic, { fleets, slots, distance = 520, place = null, eyeAt = null, hidden = null } = {}) {
   const P = new Vector3(),
     Q = new Quaternion(),
     up = new Vector3(0, 1, 0),
@@ -30,7 +31,7 @@ export function createTrafficView(traffic, { fleets, slots, distance = 520, plac
     const d2max = distance * distance
     for (const c of traffic.cars) {
       const l = lists.get(c.kind)
-      if (!l) continue
+      if (!l || (hidden && hidden(c))) continue
       const d2 = (c.x - ex) ** 2 + (c.z - ez) ** 2 + (c.y - ey) ** 2
       if (d2 > d2max) continue
       c.d2 = d2

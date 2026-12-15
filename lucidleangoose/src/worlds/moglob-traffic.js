@@ -20,6 +20,7 @@ import { createTraffic } from '../engine/traffic/traffic.js'
 import { createTrafficView } from '../engine/traffic/traffic-view.js'
 import { crowdHails } from '../engine/traffic/hails.js'
 import { trafficFacade } from '../engine/traffic/tools.js'
+import { tunnelIndex } from '../engine/traffic/tunnels.js'
 import { addParkies } from './parkie.js'
 
 /** Quest and phone tiers: the near model to 20 m, the mid one to 90 m, the box to 360 m. */
@@ -92,7 +93,7 @@ export function roadPlaces(graph) {
  * toLocal(lon, lat) -> [x, y, z] metres (the tools' lon, lat goals) }.
  * Resolves to { traffic, graph, stream, view(camera), stats() } once the first roads are in.
  */
-export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null, toLocal = null }) {
+export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null, toLocal = null, underData = null }) {
   const graph = createLaneGraph({ side: 'left' })
   const stream = createRoadStream(graph, { filesNear, load, radius: options.radius })
   await stream.update(centre[0], centre[1])
@@ -112,11 +113,25 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
     groundAt: roadY,
   })
   traffic.populate()
+  // tunnels: Moglob's below-ground data gives the links in a tunnel their level (the road tiles have no tunnel tag;
+  // engine/traffic/tunnels.js). Until it loads (or where it has no line) a road is at street level.
+  const tunnels = { index: null, unmatched: [] }
+  if (underData)
+    Promise.resolve(typeof underData === 'function' ? underData() : underData)
+      .then((data) => {
+        if (!data) return
+        tunnels.index = tunnelIndex(data)
+        traffic.setLevels((L) => belowStreet(tunnels.index.level(L), L, roadY))
+        tunnels.unmatched = tunnels.index.unmatched(graph.links)
+      })
+      .catch(() => {})
   graph.on(() => (places = roadPlaces(graph)))
 
   // people in the lane ahead (the street crowd), and the contact layer's big bodies (Crumble, Bramble, the Parkie)
   const half = 1.25
   function obstacleAhead(c, range) {
+    // in a tunnel: nobody of the street above is in the way
+    if (c.under) return Infinity
     let best = contact ? contact.ahead(c.x, c.z, c.yaw, { range, half, kinds: ['crumble', 'donkey', 'parkie'] }) : Infinity
     const s = Math.sin(c.yaw),
       k = Math.cos(c.yaw)
@@ -143,7 +158,9 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
   for (const f of Object.values(fleets)) root.add(f.root)
   world.add('moglobTraffic', root, null, 'Traffic')
   world.cleanup(() => Object.values(fleets).forEach((f) => f.dispose()))
-  const view = createTrafficView(traffic, { fleets, slots: options.slots, distance: options.distances[2] })
+  // cars in a tunnel are drawn only when the ground is see-through (the compositor's below-ground layer,
+  // ?comp=under; compositor-view.js sets world.belowGround)
+  const view = createTrafficView(traffic, { fleets, slots: options.slots, distance: options.distances[2], hidden: (c) => c.under && !world.belowGround })
   // ?edit=cab or ?edit=car: the Node editor edits that scene; Apply recompiles it for every car of the kind
   const edited = options.edit ? fleets[options.edit] : null
   if (edited?.setDocument)
@@ -163,7 +180,7 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
   const bodies = contact ? Array.from({ length: 24 }, (_, i) => contact.add({ id: 'car-body-' + i, kind: 'cab', kinematic: true })) : []
   const owner = new Map()
   function syncBodies(dt) {
-    const near = traffic.cars.filter((c) => c.tier === 'near')
+    const near = traffic.cars.filter((c) => c.tier === 'near' && !c.under)
     near.sort((a, b) => (a.d2 ?? 0) - (b.d2 ?? 0))
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i],
@@ -260,10 +277,25 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
     fleet: fleets.cab,
     view: update,
     places: () => places,
-    stats: () => ({ ...traffic.stats, graph: graph.stats(), stream: { ...stream.stats }, drawn: { ...view.stats }, streamed: eyeMoved }),
+    tunnels,
+    stats: () => ({ ...traffic.stats, under: traffic.cars.reduce((n, c) => n + (c.under ? 1 : 0), 0), graph: graph.stats(), stream: { ...stream.stats }, drawn: { ...view.stats }, streamed: eyeMoved }),
   }
   world.traffic = trafficFacade(world, out, { scale, toLocal })
   return out
+}
+
+/**
+ * A tunnel level from the data, kept only when the link is below the street: no end above the road surface, and
+ * one end 2 m or more under it (the data also has covered ways at street level and passages under the raised
+ * decks of Canary Wharf, which stay as they are).
+ */
+export function belowStreet(level, L, roadY) {
+  if (!level) return null
+  const ga = roadY(L.ax, L.az),
+    gb = roadY(L.bx, L.bz)
+  const ya = Math.min(level[0], ga),
+    yb = Math.min(level[1], gb)
+  return ya < ga - 2 || yb < gb - 2 ? [ya, yb] : null
 }
 
 /** Parkie 17 on the pavement behind the rank, facing the road: waves cabs in, steps out to stop one, grumbles. */
