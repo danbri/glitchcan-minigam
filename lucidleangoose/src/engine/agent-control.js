@@ -380,13 +380,14 @@ export function registerActors(controls, scope) {
       }),
     )
   const arena = scope.sparring
+  // the foxes (the third only in the encounter with Crumble): spar gives a fox the turn, grapple a grab
   if (arena)
-    arena.actors.forEach((fox, i) =>
+    [...arena.actors, ...(arena.extras ?? [])].forEach((fox, i) =>
       offs.push(
         controls.register(fox.id, {
           cueName: 'spar',
           additionalCues: ['grapple'],
-          cue: (action) => (action === 'grapple' ? arena.sim.grab(i) : arena.sim.cue(i)),
+          cue: (action) => arena.cue(i, action),
           sense: fox.sense,
         }),
       ),

@@ -67,16 +67,19 @@ export const PLACED = Object.freeze([
     // Rivals panel are manual events (bout-red: the red fox favoured), and so is the fox the panels edit (pick-silver).
     events: Object.freeze([
       Object.freeze({ id: 'bout', name: 'Wild bout', near_m: 60, rearm_m: 200 }),
-      ...[['bout-stock', 'Stock bout'], ['bout-red', 'Red favoured'], ['bout-silver', 'Silver favoured'], ['pick-red', 'Edit the red fox'], ['pick-silver', 'Edit the silver fox']].map(
+      // crumble: three foxes mob Crumble, the giant ape, in the glade (spar-physics.js createMelee; docs/agent-physics-20261215.md)
+      ...[['bout-stock', 'Stock bout'], ['bout-red', 'Red favoured'], ['bout-silver', 'Silver favoured'], ['pick-red', 'Edit the red fox'], ['pick-silver', 'Edit the silver fox'], ['crumble', 'Crumble and three foxes']].map(
         ([id, name]) => Object.freeze({ id, name, manual: true }),
       ),
     ]),
-    focus_m: 45,
+    // 60 m: the encounter with Crumble is watched from 38 m out and 30 m up (sparring.js EDGE)
+    focus_m: 60,
     gate: null,
     view: Object.freeze({ range: 7, heading: 210, pitch: 18 }),
     approximate: true,
     // Illustrative SDF trees round the glade (moglob-trees.js), as a green ring: a stand-in for OSM natural=wood.
-    greens: Object.freeze([Object.freeze({ kind: 'natural=wood', id: 'stand-in:ken-wood', radius_m: 170, hole_m: 14 })]),
+    // The glade is 30 m across the hole: room for Crumble (his reach 8.6 m, his glade 20 m) and the foxes' ring.
+    greens: Object.freeze([Object.freeze({ kind: 'natural=wood', id: 'stand-in:ken-wood', radius_m: 170, hole_m: 30 })]),
     source: 'Approximate: Kenwood House from the Moglob London features (OSM way 24653374); no OSM woods for Hampstead here',
   }),
   Object.freeze({

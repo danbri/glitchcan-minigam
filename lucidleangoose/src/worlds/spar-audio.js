@@ -357,7 +357,9 @@ export function createSparAudio() {
         mix.play('strike', impact.x, 0.86 * force, 1.1 - 0.28 * force)
         mix.play('scrape', impact.x, force * (0.16 + 0.19 * unit(impact.speed / 4)), 0.79)
       }
-      for (let i = 0; i < actors.length; i++) movement(mix.play, actors[i], i, tracks)
+      // the foxes' feet and breath (the giant's footfalls are his own scene's: crumble.js)
+      const fauna = sim.foxes ?? actors
+      for (let i = 0; i < fauna.length; i++) movement(mix.play, fauna[i], i, tracks)
     },
     disable,
     dispose() {

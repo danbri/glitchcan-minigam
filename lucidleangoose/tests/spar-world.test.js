@@ -26,7 +26,7 @@ test('Live anatomy controls keep the field, force readings and coat in sync with
     const controls = attachAgentControls(world, { now: () => 1000 })
     const { sim, actors, quality } = world.sparring
     const [red, silver] = actors
-    assert.deepEqual(controls.list(), ['redFox', 'silverFox'])
+    assert.deepEqual(controls.list(), ['redFox', 'silverFox', 'thirdFox'])
     assert.equal(world.character, silver)
     assert.deepEqual(
       sim.actors.map((a) => a.mass),
@@ -137,6 +137,35 @@ test('An agent can request a grapple and sense the same forces, hold, release an
     const fall = controls.sense('silverFox').signals
     assert.equal(fall.gripForce, 0)
     assert.ok(fall.tumble > 0.8 && fall.releaseSpeed > 2.6 && fall.position[1] > 0)
+  } finally {
+    world.dispose()
+  }
+})
+
+test('The encounter roster: three foxes and Crumble on the one model, cues still steer, back to a bout', () => {
+  const world = new World()
+  try {
+    sparring(world, null, null, 'wild')
+    const controls = attachAgentControls(world, { now: () => 1000 })
+    const arena = world.sparring
+    assert.equal(arena.extras[0].parent.visible, false)
+    assert.equal(controls.receive({ agent: 'thirdFox', seq: 1, sentAt: 1000, ttlMs: 1800, cue: 'spar' }), true)
+    arena.setRoster('crumble')
+    assert.equal(arena.sim.actors.length, 4)
+    assert.ok(world.objects.get('crumble')?.visible)
+    assert.ok(arena.extras[0].parent.visible)
+    assert.equal(arena.extras[0].actor, arena.sim.foxes[2])
+    for (let i = 0; i < 60; i++) world.step(1 / 30)
+    assert.ok(arena.sim.ape.position.length() < 20)
+    // Crumble's body follows the encounter's ape
+    assert.ok(world.objects.get('crumble').position.distanceTo(arena.sim.ape.position) < 1e-6)
+    assert.ok(controls.receive({ agent: 'thirdFox', seq: 2, sentAt: 1000, ttlMs: 1800, cue: 'grapple' }))
+    world.step(1 / 30)
+    arena.setMatch('wild')
+    assert.equal(arena.roster, 'duel')
+    assert.equal(world.objects.get('crumble').visible, false)
+    assert.equal(arena.extras[0].parent.visible, false)
+    assert.equal(arena.sim.actors.length, 2)
   } finally {
     world.dispose()
   }

@@ -26,6 +26,7 @@ cylinder the animal or machine fills. The test checks the results against real m
 | Crumble | trunk 3 circles from 6 m up; 4 limb ends 0 to 7 m | 19 m | 1.35e6 kg | his anatomy: 1.35e6 kg |
 | cab | 3 circles r 0.95 m | 1.8 m | 1,470 kg | London taxi about 1,500 kg |
 | Parkie | 1 circle r 0.35 m | 1.6 m | 152 kg | (a fiction; a hollow robot) |
+| donkey (Bramble) | 2 circles r 0.32 m | 1.3 m | 204 kg | a donkey 180 to 250 kg |
 
 Height ranges matter: a fox or a person passes under Crumble's belly (from 6 m up) and collides with his hands and
 feet, which `crumble.js` moves to the anatomy's limb ends each frame. A static trunk has the tree's height, so a
@@ -67,6 +68,36 @@ so people walk round Crumble's hands and feet and under him).
 - Near: his body is in the contact world; a correction pushes him off the route and decays back in about 2 s; a
   contact makes him flinch (alert up to 0.45, arms come up a little), look at the point, and a trunk he hits shakes
   (reactive-trees gust).
+
+### Bramble, the cabs, the crowns and the camera (owner's report, 16:05: "Ape and cars and trees and donkey all overlap")
+
+- Bramble (street-bramble.js) is a `donkey` body. It walks 24 m ahead of Crumble and 2.5 m to the side of his route;
+  walls, trunks and his hands and feet push it off that line, and the push fades back in about 2 s.
+- Cab drivers stop for a body in their lane: `contact.ahead(x, z, yaw)` gives the metres to the nearest part of
+  Crumble (his whole footprint, belly included) or Bramble within 40 m and 1.2 m either side of the lane; the
+  drivers' `hold` hook (vehicles.js) brakes for it. They wait; they do not turn round or take another road.
+- Crowns: the contact has trunks only (crowns bend). Crumble's route is planned on `routeField(statics)`, which adds
+  each tree's crown (radius 0.3 of its height, at most 6 m) for trees that reach his belly (6 m), so his fur keeps
+  out of the crowns where the street allows.
+- The eye for the near band is now taken in the scene's frame (it was the camera's world position: the same in
+  #moglob today, where the scene is not moved).
+- The patrol camera (crumbleCamera) starts at least 32 m from him. On the chosen short loop the point 33 m along
+  the route was round a corner and close, and the camera was inside his hands.
+
+Measured in the page, default #moglob (Chromium headless shell, WebGPU on the SwiftShader adapter), 60 s of steps
+(1,800 x 1/30 s) with the eye kept on Crumble:
+
+| | after b4870a2e and e5be0ed4 (trunks only) | with crowns in the route |
+|---|---|---|
+| route samples / centre line overlapping / blocked | 120 / 81 / 8 | 120 / 104 / 15 (2,177 crowns) |
+| frames with his trunk in a crown | 367 of 1,800 (20.4 %), up to 1.7 m deep | 6 of 1,800 (0.3 %), up to 1.4 m |
+| frames with a wall or trunk correction on him | 25 | 20 |
+| his hands or feet in Bramble, a cab or the Parkie | none | none |
+
+A first headless run showed Bramble up to 1.1 m inside his hand: there the eye stayed where the page started while
+the steps moved him 200 m away, so Bramble was outside the near band (no contact). With the eye on him: none.
+
+![Default #moglob before (top, the commit before b4870a2e) and now (bottom), at load and after 15, 30, 45 s](img/moglob-default-before-after-20261215.jpg)
 
 ### Before and after (#moglob, Canary Wharf)
 
@@ -125,7 +156,7 @@ File: `src/worlds/spar-physics.js`
 | species | mass | source | top speed | reach of a blow |
 |---|---|---|---|---|
 | fox | 6 kg (setParams 3 to 12) | red fox 5 to 8 kg | about 9 to 10 m/s in a gallop (real: about 13 m/s) | bite at 0.7 m |
-| ape | 1,345,612 kg | `crumbleBody.trunk.mass`: his 19 m scene body at a filled density | about 6 m/s in a charge | arm 0.45 x 19 m = 8.6 m from the shoulder |
+| ape | 1,345,612 kg | `crumbleBody.trunk.mass`: his 19 m scene body at a filled density | about 6 m/s in a charge | a hand 13 m ahead of the shoulder (the anatomy's hands swept to 17.4 m ahead of his centre), 4 m behind it; a foot 6 m from the hip |
 
 ### The ape
 
@@ -133,11 +164,11 @@ File: `src/worlds/spar-physics.js`
   the foxes run under him.
 - Modes: watch, charge (when annoyed, at a fox 13 to 28 m in front), slam (a hand up 9 m and down on the aim at
   1.5 s, the aim follows for 0.9 s), stamp (a foot, 1.0 s, the aim follows for 0.3 s), grab, recover. He turns at
-  0.7 rad/s at most and stays in a glade of 20 m.
+  0.7 rad/s at most and his centre stays within 17 m of the glade's middle (`GLADE`: his body, 11 m to his rump, keeps off a wood 30 m out).
 - A slam or a stamp gives every fox near the point an impulse: a direct blow inside 2.2 m (hand) or 1.8 m (foot)
   throws it at 6 to 7 m/s and adds 0.5 to its hurt; the shock out to 2.5 m more throws it less and hurts it a
   little.
-- The grab is a constraint. When a fox bites or darts in within his arm's reach, the hand on its side goes to it
+- The grab is a constraint. When a fox bites or darts in within that hand's reach, the hand on its side goes to it
   (0.6 s). If the fox is within 1.9 m of the hand then, it is held: its body is pinned to the hand 4 m up. At 1.9 s he
   flings it (5 m/s sideways, 3 m/s up). A strong fox can twist free first (`slips`).
 - A limb that comes down on a fox pushes it out at 6 m/s at most (`LIMB_SPEED`). Without that cap the stiff contact
@@ -159,11 +190,13 @@ File: `src/worlds/spar-physics.js`
 
 | fox mass | duration | bites | slams / stamps | blows that hit | grabs (held) | flings | hurt at the end |
 |---|---|---|---|---|---|---|---|
-| 5 kg | 75 s (time limit) | 7 | 10 / 0 | 0 | 2 (0) | 0 | 0.15, 0.05, 0.00 |
-| 6 kg | 75 s (time limit) | 6 | 5 / 8 | 0 | 2 (1) | 1 | 0.02, 0.40, 0.05 |
-| 8 kg | 75 s (time limit) | 6 | 3 / 3 | 0 | 3 (2) | 2 | 0.07, 0.63, 0.03 |
+| 5 kg | 75 s (time limit) | 9 | 12 / 2 | 0 | 0 | 0 | 0.18, 0.11, 0.00 |
+| 6 kg | 75 s (time limit) | 6 | 9 / 4 | 0 | 0 | 0 | 0.03, 0.03, 0.19 |
+| 8 kg | 45 s (all three left) | 5 | 5 / 2 | 2 | 0 | 0 | 0.06, 0.53, 0.54 |
 
-An earlier tuning (before the limb fix below) had 1 to 2 direct hits in 60 s. The encounter is one-sided in the
+Over 15 pairings of fox masses (4.2 to 9.5 kg, 1,070 s in all): 110 bites, 98 slams and 62 stamps, 11 direct hits, 2 grabs tried and none held. Before his reach was limited (a hand went to any aim), grabs held 1 to 2 times a run; a fox at his heels is now out of his hands' reach, which is why the foxes bite there. The grab and the hold are tested on a cue (tests/spar-melee.test.js: a fox 10 m in front is held on the hand, 4 m up, and flung; one at his heels is missed).
+
+The encounter is one-sided in the
 way it is in nature: the foxes cannot hurt the ape (a bite is a sting to a 1,300 t animal, and his only response is
 to get annoyed and charge), and he seldom touches them, because they are fast, they keep out of reach and a 1.5 s
 slam is easy to see. When he does touch one, it is thrown, it limps and it leaves. CPU: 0.04 to 0.06 ms a rendered
@@ -174,3 +207,64 @@ frame for the four animals (two 1/120 s steps).
 The limb table was copied with `x: 0, z: 0`, so all four limbs were on his centre line. The foxes bit there, no hand
 was ever on a side, and no grab could happen. Now the limbs are at their places; the tests check that a grab
 happens and that the held fox stays on the hand.
+
+## 3. The placed event: Crumble and three foxes
+
+Link (Ken Wood, Hampstead Heath; the fox fight's place):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.crumble
+
+- Registry: a manual event `crumble` ("Crumble and three foxes") of `fox-fight` (`src/engine/placed-scenes.js`).
+  `list_places` gives each manual event of a place with its link (`events` on the row; `src/multiverse.js`).
+- `sparring.js` has two rosters on the one model: `setRoster('duel')` (two foxes, as before) and
+  `setRoster('crumble')`: three foxes (the red dog fox, the silver fox, a red vixen of 5.4 kg) and Crumble. Crumble
+  is the same SDF character as in the street (`startCrumble` with `unit: 1` and `drive`: the fight model moves him;
+  his own anatomy, dust and stomps run on). His systems run only in the encounter. A bout event (`bout`,
+  `bout-red` ...) goes back to the duel.
+- The duel's glade (a 26 m floor and its grove 4.9 to 14.8 m out) is a set for two foxes: in the encounter it is
+  hidden and the animals stand on the Heath's own ground (`gladeTerrain`). The stand-in wood's hole is now 30 m
+  (was 14 m), and the ape's centre stays within 17 m of the middle, so his body (11 m to his rump) keeps off the
+  wood.
+- Camera: a watcher 38 m out and 30 m up, over the crowns, on the downhill side; it moves round the edge away from
+  him when he comes within 24 m. `focus_m` of the fox fight is now 60 m (was 45 m) so that the panels stay on it.
+- Agents: `steer_character` takes `redFox`, `silverFox` and `thirdFox`: `spar` gives that fox the turn, `grapple`
+  makes the giant grab at it (it misses if the fox is out of reach). Checked in the page through a stub
+  `navigator.modelContext`: list_places gives the event and its link; both cues were accepted; a grab at a fox
+  16.8 m away missed (`grab-miss`).
+
+Captures (390 x 844, 21 June 12:00, Chromium headless shell with WebGPU on SwiftShader; steps of 1/30 s with the
+player paused, then a few rendered frames): circling at 3 s, a dart at 15.5 s, a slam winding up at 20 s, a bite at
+30.7 s and the slam's dust, the foxes gone at 75 s. The foxes are the small dots near his feet: that is their real
+size against a 19 m ape.
+
+![Crumble and three foxes, five frames](img/crumble-foxes-20261215.jpg)
+
+### Cost
+
+| A/B, 48 interleaved samples each | duel | encounter |
+|---|---|---|
+| Node, the scene alone (World, sparring.js), ms a 72 Hz frame, median / p95 | 2.5 / 4.9 | 4.9 / 8.9 |
+| page, the whole #moglob world step, ms, median (three runs; the machine was shared) | 6.3, 5.4, 14.6 | 12.3, 9.3, 14.8 |
+| the fight model alone (Node), ms a frame | 0.02 to 0.06 (duel) | 0.02 to 0.07 |
+
+The encounter adds about 2.4 ms a frame on this machine, almost all of it Crumble's anatomy (bones, muscles, soft
+tissue) and his field channels. A Quest 3 runs this code 3 to 4 times slower: 7 to 10 ms more, too much for its
+13.9 ms frame next to the city. The page's rendered frame interval did not separate the two in SwiftShader
+(12.3 against 12.6 ms; requestAnimationFrame does not wait for the GPU there): GPU cost is not measured.
+
+## What is not realistic yet
+
+- Grabs are rare: in 15 runs (1,070 s) the ape tried 2 and held none. The foxes bite his heels, which his hands
+  cannot reach (4 m behind the shoulder); a real gorilla would wheel round faster than 0.7 rad/s.
+- A bite does nothing to him but annoy him (true to scale); the foxes' hurt shows as a limp and leaving only.
+- The foxes have no fear memory between encounters and do not use the wood as cover.
+- He does not collide with the wood's trees in the glade (a radius limit stands in for them).
+- Cars stop for him and wait; they do not turn round or reroute. People walk under his belly.
+- Tree crowns are not contact statics: where a street is narrower than he is, his fur still passes through crowns
+  (0.3 % of frames in the default view).
+
+## Not verified
+
+- On a Quest or a phone: no device here. CPU budgets are scaled from this machine.
+- WebGPU in a real browser: all captures are SwiftShader in a headless shell; some frames came out blank and were
+  taken again.
+- The look of the encounter in XR.

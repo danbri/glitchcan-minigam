@@ -290,3 +290,18 @@ Design and numbers: `lucidleangoose/docs/anatomy-panel-20261215.md`. Lessons:
   wait until `provider.look.skin` is the wanted one and `provider.inner.visible` is true before the shot.
 - **Debug clocks are per character.** Pause, one step and slow motion scale the
   `dt` that one character's `move` receives; the world clock is not touched.
+
+## Physics between agents and the N-body fight model (Lucid Goose, December 2026)
+
+`lucidleangoose/src/engine/contact.js` is one contact layer for a world's characters and vehicles (circles with
+height ranges, mass from size x density x fill, a grid broadphase, a near band round the eye, events to owners).
+`lucidleangoose/src/worlds/spar-physics.js` `createMelee(roster)` is one fight model for any roster: two foxes (the
+duel, bit-identical to the old two-fox code) or three foxes and Crumble. Record: `lucidleangoose/docs/agent-physics-20261215.md`.
+
+- A stiff contact that resolves an overlap in one step throws a light body at absurd speed when a heavy limb
+  arrives on top of it (a fox at 410 m/s). Cap the speed a limb pushes at (`LIMB_SPEED`, 6 m/s).
+- Copying a limb table with `{ ...l, x: 0, z: 0 }` put all four of the ape's limbs on his centre line; no grab
+  could happen. Check where the limbs are before tuning behaviour.
+- A reach limit changes behaviour: a hand that reaches any aim grabbed often; with a real reach (13 m ahead, 4 m
+  behind the shoulder) foxes at his heels are safe, so grabs are rare. Test the grab constraint on a cue.
+- Keep one fixed step (1/120 s) with a carry: the encounter is the same at 30 and 60 rendered frames per second.

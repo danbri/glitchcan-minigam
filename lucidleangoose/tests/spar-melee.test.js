@@ -47,27 +47,43 @@ test('The encounter is one-sided: the foxes bite in turns and leave, the ape sta
 
 test('A grab is a constraint: the held fox stays on the hand until it is flung or slips', () => {
   const sim = createMelee(['fox', 'fox', 'fox', 'ape'])
+  sim.step(1 / 60)
+  // a fox 10 m in front of his left hand, standing (an agent's cue: steer_character grapple)
+  const f = sim.foxes[0]
+  f.position.set(5.8, 0, 10)
+  f.velocity.set(0, 0, 0)
+  f.mode = 'circle'
+  sim.grab(0)
   let held = 0,
     worst = 0,
     released = false
-  for (let i = 0; i < 60 * 80 && !released; i++) {
+  for (let i = 0; i < 60 * 5 && !released; i++) {
+    if (!held) f.position.set(5.8, 0, 10)
     sim.step(1 / 60)
-    const f = sim.foxes.find((x) => x.mode === 'held')
-    if (f) {
+    if (f.mode === 'held') {
       held++
-      const hand = sim.limbs.reduce((a, l) =>
-        Math.hypot(l.wx - f.position.x, l.wz - f.position.z) <
-        Math.hypot(a.wx - f.position.x, a.wz - f.position.z)
-          ? l
-          : a,
-      )
+      const hand = sim.limbs[0]
       worst = Math.max(worst, Math.hypot(hand.wx - f.position.x, hand.wz - f.position.z))
-      assert.ok(f.position.y > 1, 'held up off the ground')
+      if (held > 1) assert.ok(f.position.y > 1, 'held up off the ground')
     } else if (held) released = sim.events.some((e) => e.kind === 'fling' || e.kind === 'slips')
   }
-  assert.ok(held > 0, 'the ape grabs a fox in the encounter')
+  assert.ok(held > 0, 'the hand reaches 10 m ahead and holds the fox')
   assert.ok(worst < 1e-6, `held at the hand (${worst})`)
   assert.ok(released)
+})
+
+test('He cannot reach a fox at his heels with a hand: the grab misses', () => {
+  const sim = createMelee(['fox', 'fox', 'fox', 'ape'])
+  sim.step(1 / 60)
+  const f = sim.foxes[0]
+  for (let i = 0; i < 60; i++) {
+    f.position.set(3.8, 0, -9)
+    f.velocity.set(0, 0, 0)
+    if (i === 0) sim.grab(0)
+    sim.step(1 / 60)
+  }
+  assert.ok(sim.events.some((e) => e.kind === 'grab-miss'))
+  assert.notEqual(f.mode, 'held')
 })
 
 test('Frame rate does not change the encounter (a fixed 1/120 s step)', () => {

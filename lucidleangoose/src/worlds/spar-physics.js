@@ -194,8 +194,13 @@ function hop(a, effort) {
 // Forces add up over all of a body's contacts in a tick (contactForce is reset
 // at the start of each tick); a body's `contact` is its largest pressure.
 const LIMB_SPEED = 6
-// his arm, shoulder to knuckles, metres (a gorilla's arm is about 0.45 of its height)
-const ARM = 0.45 * 19
+// the radius his centre keeps inside, metres (the placed glade's wood is 30 m out: placed-scenes.js hole_m)
+const GLADE = 17
+// his reach with a hand, metres from the shoulder: forward 13 m (the anatomy's hands swept to 17.4 m ahead of
+// his centre, the shoulder is 4.4 m ahead); behind the shoulder 4 m (he turns to reach farther back, so a fox at
+// his heels is out of his hands' reach: the stamp is for it). A foot reaches 6 m from the hip.
+const ARM = 13,
+  ARM_BACK = 4
 function collide(a, b, x, z, gap, limb = null) {
   // a limb that arrives on top of an animal (a hand coming down) pushes it out at a
   // walking pace, not in one step: its speed and the depth it corrects are capped
@@ -843,16 +848,14 @@ function mob(actors) {
       if (striking) {
         const lift = A.age < 1.2 ? clamp(A.age / 0.9) : clamp((1.5 - A.age) / 0.3)
         y = 9 * lift
-        const ax = (A.aim.x - ape.position.x) * c - (A.aim.z - ape.position.z) * s,
-          az = (A.aim.x - ape.position.x) * s + (A.aim.z - ape.position.z) * c
+        const [ax, az] = reach(l, c, s)
         const k = clamp(A.age / 1.5)
         x += (ax - x) * k
         z += (az - z) * k
       }
       if (A.mode === 'grab' && l.fore && Math.sign(l.x) === A.side) {
         const k = clamp(A.age / 0.6)
-        const ax = (A.aim.x - ape.position.x) * c - (A.aim.z - ape.position.z) * s,
-          az = (A.aim.x - ape.position.x) * s + (A.aim.z - ape.position.z) * c
+        const [ax, az] = reach(l, c, s)
         x += (ax - x) * k
         z += (az - z) * k
         y = A.grabbed ? 4 : 1.2 * (1 - k)
@@ -865,6 +868,17 @@ function mob(actors) {
       l.wz = wz
       l.y = y
     }
+  }
+  // the aim in his frame, no farther than a limb reaches from its shoulder or hip (an arm 8.6 m, a leg 6 m)
+  function reach(l, c, s) {
+    let ax = (A.aim.x - ape.position.x) * c - (A.aim.z - ape.position.z) * s,
+      az = (A.aim.x - ape.position.x) * s + (A.aim.z - ape.position.z) * c
+    const jx = l.fore ? Math.sign(l.x) * 5.6 : Math.sign(l.x) * 3.6,
+      jz = l.fore ? 4.4 : -5,
+      most = l.fore ? (az < jz ? ARM_BACK : ARM) : 6
+    const d = hypot(ax - jx, az - jz)
+    if (d > most) (ax = jx + ((ax - jx) * most) / d), (az = jz + ((az - jz) * most) / d)
+    return [ax, az]
   }
   const limbAt = (l) => ({ x: l.wx, z: l.wz })
   const dist = (f, p) => hypot(f.position.x - p.x, f.position.z - p.z)
@@ -894,13 +908,15 @@ function mob(actors) {
       // a fox darting in at a hand, or biting it, within his grasp: he grabs at it
       let hand = null,
         grabbed = null
-      // the hand on the fox's side, if the fox is biting or darting in within his arm's reach of the shoulder
+      // the hand on the fox's side, if the fox is biting or darting in within that hand's reach
       const near = (f) => {
-        if (f.mode !== 'bite' && !(f.mode === 'dart' && dist(f, ape.position) < 9)) return null
+        if (f.mode !== 'bite' && !(f.mode === 'dart' && dist(f, ape.position) < 12)) return null
         const hand = limbs[bearing(f.position.x, f.position.z) > 0 ? 0 : 1]
-        const sx = ape.position.x + hand.x * cos(ape.yaw) + 4 * sin(ape.yaw),
-          sz = ape.position.z - hand.x * sin(ape.yaw) + 4 * cos(ape.yaw)
-        return dist(f, { x: sx, z: sz }) < ARM ? hand : null
+        const dx = f.position.x - ape.position.x,
+          dz = f.position.z - ape.position.z
+        const x = dx * cos(ape.yaw) - dz * sin(ape.yaw) - hand.x,
+          z = dx * sin(ape.yaw) + dz * cos(ape.yaw) - 4.4
+        return hypot(x, z) < (z < 0 ? ARM_BACK : ARM) ? hand : null
       }
       if (foot && A.age > 0.4) begin('stamp', best, foot.x > 0 ? 1 : -1)
       else if ((grabbed = live.find((f) => (hand = near(f)))) && A.age > 0.3 && rnd(3) > 0.35) begin('grab', grabbed, hand.x > 0 ? 1 : -1)
@@ -1192,15 +1208,26 @@ function mob(actors) {
     } else if (A.mode === 'stamp' && t) {
       want = ape.yaw + 0.3 * bearing(t.position.x, t.position.z)
     }
-    // back into the glade (the wood's trunks stop a giant; a fox runs among them)
+    // back into the glade: the wood's trunks stop a giant (a fox runs among them). His centre stays inside
+    // GLADE, so his body (11 m from his centre to his rump and shoulders) keeps off a wood 30 m out.
     const r = hypot(ape.position.x, ape.position.z)
     let vx = sin(ape.yaw) * speed,
       vz = cos(ape.yaw) * speed
-    if (r > 20) {
-      vx -= (ape.position.x / r) * (r - 20)
-      vz -= (ape.position.z / r) * (r - 20)
+    if (r > GLADE - 2) {
+      vx -= (ape.position.x / r) * 1.5 * (r - GLADE + 2)
+      vz -= (ape.position.z / r) * 1.5 * (r - GLADE + 2)
     }
     stride(ape, vx, vz, 0)
+    const out = hypot(ape.position.x, ape.position.z)
+    if (out > GLADE) {
+      ape.position.x *= GLADE / out
+      ape.position.z *= GLADE / out
+      const radial = (ape.velocity.x * ape.position.x + ape.velocity.z * ape.position.z) / GLADE
+      if (radial > 0) {
+        ape.velocity.x -= (radial * ape.position.x) / GLADE
+        ape.velocity.z -= (radial * ape.position.z) / GLADE
+      }
+    }
     // a giant's trunk turns slowly: 0.7 rad/s at most, with inertia; a slam plants him
     const rate = A.mode === 'slam' && A.age > 1.2 ? 0 : 0.7
     ape.turnSpeed = ease(ape.turnSpeed, clamp(angle(want - ape.yaw) * 1.5, -rate, rate), 2.5)

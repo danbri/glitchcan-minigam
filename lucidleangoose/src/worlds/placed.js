@@ -193,6 +193,7 @@ function foxContent(sub, { host, frameCamera, ground }) {
   const arena = sub.sparring
   const camera = frameCamera(arena.camera)
   const share = () => {
+    if (arena.roster === 'crumble') return ['crumble']
     const m = arena.matchup()
     const out = m === 'wild' || m === 'custom' ? [] : ['bout-' + m]
     if (arena.selected === 1) out.push('pick-silver')
@@ -216,10 +217,14 @@ function foxContent(sub, { host, frameCamera, ground }) {
     share,
     trigger(event) {
       if (event === 'bout') arena.setMatch('wild')
+      else if (event === 'crumble') arena.setRoster('crumble')
       else if (event.startsWith('bout-')) arena.setMatch(event.slice(5))
       else if (event === 'pick-red' || event === 'pick-silver') arena.select(event === 'pick-silver' ? 1 : 0)
     },
-    sense: () => ({ state: arena.sim.label, distance_m: Math.round(arena.actors[0].actor.position.distanceTo(arena.actors[1].actor.position) * 100) / 100 }),
+    sense: () =>
+      arena.roster === 'crumble'
+        ? arena.sim.sense()
+        : { state: arena.sim.label, distance_m: Math.round(arena.actors[0].actor.position.distanceTo(arena.actors[1].actor.position) * 100) / 100 },
   }
 }
 

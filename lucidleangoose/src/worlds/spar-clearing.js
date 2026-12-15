@@ -272,6 +272,8 @@ function light(x, z) {
 let lift = null
 let liftAt0 = 0
 const slope = (x, z) => (lift ? fade(hypot(x, z), 4, 12.5) * (lift(x, z) - liftAt0) : 0)
+/** The real ground under (x, z) round a placed glade, metres above its centre (0 without a slope). */
+export const gladeTerrain = (x, z) => (lift ? lift(x, z) - liftAt0 : 0)
 const groundY = (x, z) =>
   slope(x, z) -
   0.001 +

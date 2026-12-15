@@ -1,16 +1,23 @@
 import { Group, Vector3 } from 'three'
 import { implicit } from '../engine/implicit.js'
 import { contacts } from './wildlife.js'
-import { sparClearing } from './spar-clearing.js'
-import { createSparring } from './spar-physics.js'
+import { gladeTerrain, sparClearing } from './spar-clearing.js'
+import { createMelee, createSparring } from './spar-physics.js'
+import { startCrumble } from './crumble.js'
 import { sparDocument, sparPose } from './spar-body.js'
 import { sparCoat } from './spar-coat.js'
 
-// The two bodies live in metres in one contact solver. Each owns its field
+// The bodies live in metres in one contact solver (spar-physics.js). Each owns its field
 // program, material anchors and model revision, so tuning one is independent.
+// Two rosters on the one model: the duel (two foxes) and the encounter (three foxes and
+// Crumble, the giant ape: setRoster('crumble'); docs/agent-physics-20261215.md, section 3).
 export function sparring(world, edits, viewpoint, match, { backdrop = true, lift = null } = {}) {
   const fields = ['mass', 'strength', 'fat', 'furLength']
-  const stock = [sparDocument(0), sparDocument(1)]
+  // the third fox is a red vixen, a little lighter than the red dog fox
+  const third = sparDocument(0)
+  third.params.mass.value = 5.4
+  third.title = 'Red vixen · Sparring'
+  const stock = [sparDocument(0), sparDocument(1), third]
   const matches = ['stock', 'wild', 'red', 'silver']
   function values(name, i) {
     // Leave both coats intact in the grapple demonstration. The original
@@ -20,13 +27,20 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
     const favored = name === 'red' ? 0 : 1
     return fields.map((key) => stock[i].params[key][i === favored ? 'max' : 'min'])
   }
-  const sim = createSparring()
-  let lite = false
-  function animal(actor, i) {
-    const id = i ? 'silverFox' : 'redFox'
-    const editKey = i ? 'sparringSilver' : 'sparring'
+  const duel = createSparring()
+  const mob = createMelee(['fox', 'fox', 'fox', 'ape'])
+  let sim = duel,
+    roster = 'duel',
+    giant = null,
+    lite = false
+  const ID = ['redFox', 'silverFox', 'thirdFox'],
+    EDIT = ['sparring', 'sparringSilver', 'sparringThird']
+  function animal(i) {
+    let actor = sim.actors[i] ?? mob.actors[i]
+    const id = ID[i]
+    const editKey = EDIT[i]
     const parent = world.add(id, new Group())
-    const coat = sparCoat(i)
+    const coat = sparCoat(i === 1 ? 1 : 0)
     const fur = world.add(id + 'Coat', new Group(), id, 'guardHairs')
     fur.add(coat.root)
     const shade = contacts(false)
@@ -34,6 +48,8 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
     let model, channels
     function align() {
       parent.position.copy(actor.position)
+      // in the encounter (to 45 m out) the animals stand on the Heath's ground
+      if (roster === 'crumble') parent.position.y += gladeTerrain(actor.position.x, actor.position.z)
       parent.rotation.y = actor.yaw
       // Roll around the ribcage rather than the feet. The fur stays in body
       // space. Keep the ground shadow and the physics origin upright.
@@ -43,7 +59,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         part.rotation.z = roll
         part.position.set(0.298 * Math.sin(roll), 0.3 * (1 - Math.cos(roll)) - 0.137 * fall, 0)
       }
-      shade.root.position.set(actor.position.x, 0, actor.position.z)
+      shade.root.position.set(actor.position.x, parent.position.y - actor.position.y, actor.position.z)
       shade.root.rotation.y = actor.yaw
       const program = model.program
       const dressed = parent.visible && !program.soloLayer && program.visibleGroups.length > 0
@@ -72,7 +88,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         const old = model.lucidDocument
         function apply(next) {
           for (const name of keys) model.lucidState.set(name, next.params[name].value)
-          sim.setParams(i, model.lucidState.params)
+          setParams(i, model.lucidState.params)
           update()
           model.lucidDocument = next
         }
@@ -85,11 +101,11 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         world.revision++
         return
       }
-      const next = implicit({ ...doc, meridianWorld: 'fox', sparringActor: i ? 'silver' : 'red' })
+      const next = implicit({ ...doc, meridianWorld: 'fox', sparringActor: i === 1 ? 'silver' : 'red' })
       const params = next.lucidState.params
       const pose = sparPose(actor, params)
       next.setChannels(pose)
-      sim.setParams(i, params)
+      setParams(i, params)
       model?.dispose()
       model = next
       channels = pose
@@ -103,9 +119,18 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       id,
       editKey,
       parent,
-      actor,
+      get actor() {
+        return actor
+      },
       coat,
       update,
+      // the body this fox draws in the current roster (the third fox shows only in the encounter)
+      bind() {
+        actor = sim.actors[i] ?? mob.actors[i]
+        parent.visible = i < sim.foxes?.length || i < 2
+        if (!parent.visible) shade.root.visible = coat.root.visible = false
+        else update()
+      },
       setGraph,
       getGraph: () => structuredClone(model.lucidDocument),
       get anatomy() {
@@ -115,9 +140,10 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         return channels
       },
       sense() {
-        const other = sim.actors[1 - i]
+        const other = sim.actors[i === 1 ? 0 : 1]
         return {
           state: sim.label,
+          roster,
           role: actor.challenger ? 'Challenger' : 'Defender',
           position: actor.position.toArray(),
           yaw: actor.yaw,
@@ -143,17 +169,29 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
           fatigue: actor.fatigue,
           impulse: sim.impact?.impulse ?? 0,
           tissue: channels.tissue,
-          opponent: i ? 'redFox' : 'silverFox',
+          opponent: roster === 'crumble' ? 'crumble' : i ? 'redFox' : 'silverFox',
+          ...(actor.species === 'fox' && roster === 'crumble' ? { mode: actor.mode, hurt: actor.hurt, bites: actor.bites, gone: actor.gone } : {}),
         }
       },
     }
   }
-  const actors = sim.actors.map(animal)
+  // a body's parameters go to both rosters (the duel has no third fox)
+  function setParams(i, params) {
+    if (i < 2) duel.setParams(i, params)
+    mob.setParams(i, params)
+  }
+  const all = [0, 1, 2].map(animal)
+  const actors = all.slice(0, 2)
+  const extras = all.slice(2)
+  extras[0].bind()
   const center = new Vector3(0, 0.335, 0)
   const delta = new Vector3()
   // Without an operator, pan only when a fox would obscure its opponent.
   // Steering uses the simulation clock so a paused inspection stays still.
   const initialAzimuth = Math.atan2(1.02, 2.54)
+  // the encounter's eye: 38 m from the glade's centre and 30 m up, over the crowns of the wood round the glade
+  // (placed-scenes.js greens: the hole is 30 m), so the 19 m ape and the 0.4 m foxes are both in view
+  const EDGE = 38
   const initialRadius = Math.hypot(1.02, 2.54)
   let pullback = 0,
     azimuth = initialAzimuth,
@@ -166,6 +204,18 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   world.cleanup(() => rig?.removeEventListener('start', takeOver))
   function reframe(dt, a, b) {
     if (manual || !dt || rig?.autoRotate) return
+    if (roster === 'crumble') {
+      // the encounter: a watcher at the edge of the glade, inside the wood's hole; it walks round the
+      // edge away from the ape when he comes within 24 m
+      const ape = sim.ape.position
+      const ex = EDGE * Math.sin(azimuth),
+        ez = EDGE * Math.cos(azimuth)
+      const near = Math.hypot(ape.x - ex, ape.z - ez)
+      const side = Math.sign(Math.sin(Math.atan2(ape.x, ape.z) - azimuth)) || 1
+      angularSpeed += ((near < 24 ? -side * 0.5 : 0) - angularSpeed) * (1 - Math.exp(-dt * 2))
+      azimuth += angularSpeed * dt
+      return
+    }
     // Estimate the growing separation a fraction of a second ahead so
     // the landing stays inside a narrow frame. Advance on simulation time.
     const sep = a.distanceTo(b)
@@ -202,16 +252,76 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         cam.position.y = 0.755 + pullback * 0.28
         cam.position.x = center.x + radius * Math.sin(azimuth)
         cam.position.z = center.z + radius * Math.cos(azimuth)
+        if (roster === 'crumble') {
+          cam.position.x = EDGE * Math.sin(azimuth)
+          cam.position.z = EDGE * Math.cos(azimuth)
+          cam.position.y = gladeTerrain(cam.position.x, cam.position.z) + 30
+        }
       }
     },
   }
   const arena = (world.sparring = {
     actors,
+    extras,
     get lite() {
       return lite
     },
-    sim,
+    get sim() {
+      return sim
+    },
+    get roster() {
+      return roster
+    },
+    get giant() {
+      return giant
+    },
     camera,
+    /** An agent's cue for fox i (spar, or grapple: in the encounter the giant grabs at that fox). */
+    cue(i, action) {
+      if (i >= sim.actors.length || sim.actors[i].species !== 'fox') return false
+      if (action === 'grapple') sim.grab(i)
+      else sim.cue(i)
+      return true
+    },
+    /** 'duel' (two foxes) or 'crumble' (three foxes and the giant ape), from the start. */
+    setRoster(name) {
+      if (name !== 'duel' && name !== 'crumble') throw Error('Unknown roster')
+      roster = name
+      sim = name === 'crumble' ? mob : duel
+      if (name === 'crumble' && !giant) {
+        // Crumble in metres (unit 1), moved by the encounter's model; his own walk, anatomy, dust and stomp run on.
+        // His systems run only in the encounter (the duel does not pay for him).
+        const scope = Object.create(world)
+        scope.animate = (fn) => world.animate((t, dt) => roster === 'crumble' && fn(t, dt))
+        const drive = () => {
+          const d = sim.drive()
+          d.y = gladeTerrain(d.x, d.z)
+          return d
+        }
+        startCrumble(scope, undefined, undefined, { unit: 1, drive, companion: false })
+        giant = world.objects.get('crumble')
+      }
+      if (giant) giant.visible = name === 'crumble'
+      // the duel's glade (a 26 m floor, its grove 4.9 to 14.8 m out) is a set for two foxes: a 19 m ape would
+      // stand in the grove and the floor's edge would show. The encounter is on the Heath's own ground, with the
+      // wood round it (placed-scenes.js greens, 30 m out).
+      const glade = world.objects.get('glade')
+      if (glade) glade.visible = name !== 'crumble'
+      sim.reset(0)
+      all.forEach((fox) => fox.bind())
+      if (!manual) camera.home()
+      center.set(0, 0.335, 0)
+      // look from the downhill side (the Heath slopes; uphill the eye would be in the hill)
+      if (name === 'crumble') {
+        let low = Infinity
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * 2 * Math.PI,
+            r = EDGE
+          const y = gladeTerrain(r * Math.sin(a), r * Math.cos(a))
+          if (y < low) (low = y), (azimuth = a)
+        }
+      }
+    },
     selected: 0,
     matchup() {
       return (
@@ -242,6 +352,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         actors.forEach((fox, i) => fox.setGraph(before[i], changes))
         throw e
       }
+      if (roster !== 'duel') arena.setRoster('duel')
       sim.reset(name === 'silver' ? 1 : 0)
       arena.resetDebris?.()
       if (!manual) camera.home()
@@ -265,9 +376,28 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   arena.select(viewpoint === 'silver' ? 1 : 0)
   world.animate((_, dt) => {
     sim.step(dt)
-    for (const fox of actors) fox.update()
+    for (const fox of all) if (fox.parent.visible) fox.update()
     const [a, b] = sim.actors
     reframe(dt, a.position, b.position)
+    if (roster === 'crumble') {
+      // the foxes still in it (they are what a person loses at this scale), with the ape's feet in view
+      const ape = sim.ape.position
+      const near = sim.foxes.filter((x) => !x.gone && x.position.distanceTo(ape) < 30)
+      let x = ape.x,
+        z = ape.z
+      if (near.length) {
+        let fx = 0,
+          fz = 0
+        for (const fox of near) (fx += fox.position.x / near.length), (fz += fox.position.z / near.length)
+        x = 0.3 * x + 0.7 * fx
+        z = 0.3 * z + 0.7 * fz
+      }
+      const f = dt === 0 ? 1 : 1 - Math.exp(-dt * 1.5)
+      center.x += (x - center.x) * f
+      center.z += (z - center.z) * f
+      center.y += (2.5 + gladeTerrain(center.x, center.z) - center.y) * f
+      return
+    }
     const f = dt === 0 ? 1 : 1 - Math.exp(-dt * (a.tumble || b.tumble ? 12 : 6.5))
     center.x += ((a.position.x + b.position.x) * 0.5 - center.x) * f
     center.z += ((a.position.z + b.position.z) * 0.5 - center.z) * f
