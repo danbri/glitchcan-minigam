@@ -1,0 +1,91 @@
+---
+name: tetrapods
+description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose/) on the shared tetrapod definition (src/engine/characters/tetrapod.js) - the slow loris (#loris, src/worlds/loris-body.js, loris.js) is its first species and Crumble's channels and signals use it. Covers the species table (girdles levelled from the limb drops, three-segment limbs with digits, joint limits, generated Hill muscles under Crumble's names, fat, gait, palette, skin shapes, behaviours), Froude scaling of Crumble's tuned constants (similar, REFERENCE), per-animal timing (individual), the branch grip and why it carries no force, the held pose (freeze, groom, defend), the eye finish with tapetum shine, the env 4 character light for any field (userData.fieldCharacter), level of detail, the long-press card and anatomy panel, list_characters cues, cost and faults. Use this when adding a species, when a small animal launches, tips over, slides or collapses, when a field draws a huge blob, or when measuring a creature's cost.
+---
+
+# Tetrapods: one definition, many species
+
+Record and results: `docs/slow-loris-20261215.md` (stock-take, design, costs, captures, what looks wrong).
+Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/anatomy-panel-20261215.md`.
+
+## Files
+
+- `src/engine/characters/tetrapod.js` (no DOM): `girdles`, `REFERENCE`, `similar`, `limbMuscles`,
+  `tetrapodBody(spec, { substrate, individual })`, `individual(seed)`, `supportAtLeast`, `tetrapodShapes`,
+  `tetrapodChannels`, `tetrapodSignals`, `updateGrip`, `tetrapodPrim`, `tetrapodField`, `createRoutine`.
+- `src/engine/characters/anatomy.js`: the simulation (`createAnatomy`). The tetrapod body is its input.
+- `src/worlds/loris-body.js`: `SLOW_LORIS` (the species table), `lorisFields(substrate)`, `createLoris`.
+- `src/worlds/loris.js`: `addLoris(world, parent, opts)` (one animal in any world: LOD, torch, eye shine,
+  anatomy, actor) and the `#loris` studio.
+- `src/worlds/crumble-c-body.js`: `crumbleChannels` = `tetrapodChannels` + glow; `crumbleSignals` =
+  `tetrapodSignals`. `crumbleAuthored` is the body REFERENCE was tuned on (19 m).
+- Tests: `tests/tetrapod.test.js`.
+
+## Add a species
+
+1. Copy `SLOW_LORIS` and change the table: `trunk`, `fore` and `hind` (three segments each: length, radius
+   pair, rest, lo, hi, sweep, lift, extend, raise, push), `pad`, `digits`, `head`, `muscle`, `fat`, `gait`,
+   `contact`, `palette`, `skin` (trunk, head, face shapes), `far` (ids kept at the far level), `behaviour`,
+   `speed`, `height`. Leave `control` empty first: the constants come from Crumble by `similar()`.
+2. Check in Node before any browser: `createAnatomy(tetrapodBody(spec))`, `settle(1)`, then step 20 to 60 s at
+   several speeds and count limbs down (`sim.limbs[i].contact`), trunk pitch and roll. Keep the test of
+   `tests/tetrapod.test.js` style: share of time with fewer than 3 limbs down, max pitch.
+3. Build the field documents (`tetrapodField(spec, sim)` and `{ far: true }`), `compileField` them, and print
+   the group bounds: a bound of a metre on a 20 cm animal is a fault (see "Faults").
+4. Place it with an `addLoris`-like function: `implicit(doc)` objects with `userData.fieldCharacter = actor`
+   (env 4 light), the actor in `world.fieldCharacters` (its `level()` is called each frame), `registerAnatomy`
+   (card name and Anatomy button), `world.objects.set(id, object)` (list_characters `at`, `follow=`), and an
+   entry in `registerActors` (src/engine/agent-control.js) for cues.
+
+## Rules learned (each cost a failed run)
+
+- **Scale Crumble's constants, never copy them.** Posture, roll posture, damping, joint limits, activation
+  times and the substep are tuned for a 13.8 m limb. On a 0.15 m limb they launch the trunk or tip it over.
+  `similar()` gives times x sqrt(lambda), rates x 1/sqrt(lambda), stiffness per inertia x 1/lambda.
+- **The substep need not follow similarity.** For the loris 1/1440 s gives the same walk as the Froude value
+  1/6800 s at a fifth of the cost (about 0.2 to 0.4 ms a frame in Node).
+- **Solve the first joint's sweep from stride x duty** (tetrapodBody does): a hand-set sweep made the feet slide
+  on the treadmill. The walk matches the ground only at full amplitude: keep `gait.walk` at or below the slowest
+  speed used.
+- **Elbows point back.** The fore limb rest angles must bend the elbow backwards (loris: -0.25, 0.6, 0.85) and
+  the wrist lift must be positive, or the hand presses into the support and never lifts.
+- **A grip must not pull.** A negative normal force (the hand holding the bark) or extra friction made the trunk
+  dive (pitch 1.4 rad). The working grip is a hold: a planned stance limb within `contact.gripReach` of the bark
+  stays "down" and is not lifted early; it carries no force (anatomy.js contact, `holding`).
+- **Late touchdown**: a foot swung on an arc rises about R(1 - cos theta) at the ends of the arc; when that is more
+  than the contact sink (W/k), the limb lifts early. `seg.extend` (a squared sweep term) keeps it down.
+  `gait.land` did not help.
+- **Speed limit**: with fore `extend` -0.45 the loris collapses above about 0.07 m/s; the climb is capped near
+  0.06 m/s (`SLOW_LORIS.speed` 0.05 times the animal's 0.8 to 1.2). Slower species are easier.
+- **A lower, more flexed stance** lowered the loris 1.5 cm and cost 5 % of its three-limb time. Change the skin
+  (longer trunk shapes, fuller upper limbs) before the skeleton.
+- **Vary each animal**: `individual(seed)` gives stride, duty, speed, phase, tempo and handedness; the routine's
+  durations and the head's wander use them, so no two animals loop alike.
+
+## Faults found
+
+- **Fat shapes with no radii draw at the default size** (a 1 m blob, and a field pass 100 times slower). The
+  skin lists name fat pads by id; `tetrapodShapes` must copy the radii from `spec.fat` (it does now). Check the
+  compiled group bounds after any skin change.
+- **The camera inside a long thin field's bounds is fine** (the pass draws back faces); a figure that seems to be
+  in the wrong place in a headless capture was the capture script changing the resolution select mid-run. Do
+  not switch `#resolution` in captures; leave it adaptive.
+- **Portrait framing**: on 390 x 844 the horizontal field of view is about 21 degrees: a 25 cm animal seen from
+  the side needs about 1 m of distance.
+- **The lamp colour of env 4 is fixed and warm** (materials.js, env 4 `lamp`): a torch turns a grey coat orange.
+  Keep the torch level low (the studio uses 0.32) and let the eye shine carry the night look.
+- **The eye finish** emits only through the paint's `emit` channel (`shine`); the caller sets it from the angle
+  between the torch, the head's forward axis (headFrame.z) and the eye. Without the channel the eyes are dark.
+
+## Measuring cost
+
+- Physics: in Node, time `createLoris(...).step(1/60)` plus `channels()` over 600 frames (median and p95), against
+  `createCrumbleC` (+ `crumbleChannels`) and `createSparring().step` (foxes). Results in the doc, section 6.
+- SDF pass: `scripts/crumble-studio.mjs <jobs.json> --out <dir> --size 390x844` with `cost` jobs
+  `{ name, doc, target, dist, az, el, fov, height, frames }`; write the species' documents to JSON first (the
+  script fetches `doc` from the checkout: `public/`, `docs/`, `src/`). Choose `dist` so that each figure has the
+  same height on screen (600, 200 and 60 px). On SwiftShader one near frame takes 20 to 35 s: run it in the
+  background, five frames a job.
+- Captures of the app: build `dist/` (`npx vite build`), serve it, open `/?offscreen#loris?view=front&clear=1`
+  at 390 x 844, wait about 15 s. The long press needs touch events (CDP `Input.dispatchTouchEvent`, as
+  `scripts/pick-characters-browser.mjs`), then `window.lucidGoose.navigation.card`.
