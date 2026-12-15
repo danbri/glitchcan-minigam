@@ -842,7 +842,11 @@ Record: docs/geckopeach-errors-20261215.md, "Stops (second pass)"
 - WER before > after (corpus %): Whisper man 19.8 > 19.1 clean, 25.7 > 24.2 tel; woman 24.9 > 25.7, 30.8 > 28.0;
   Parakeet man 8.4 > 7.6, 18.1 > 15.8; woman 15.8 > 15.8, 23.4 > 19.6.
 - Boy and girl (no recordings): Parakeet 1.3-5.3 points better; Whisper boy +2.0 to +2.3 (SE 1.7-1.8), girl better.
-- Open: P>T in /sp/ ("spot"), K>P before front vowels, /p/ VOT 42 ms against bdl 29; the boy voice bar.
+- With the stressed-vowel fix (master 00770818 against caaaffec): Parakeet better in all 4 cells (-0.8 to -3.3), stops
+  67 > 46, but Whisper woman +2.8 +- 1.4 clean, +2.3 +- 1.7 tel (the vowel fix's Whisper gain for the woman is lost;
+  not traced).
+- Open: P>T in /sp/ ("spot"), K>P before front vowels, /p/ VOT 42 ms against bdl 29; the boy voice bar; the woman's
+  Whisper cells with both fixes.
 
 ## Limits
 

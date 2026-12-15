@@ -371,6 +371,16 @@ stressed vowels 61 > 58, fricatives 23 > 27, glides 18 > 18, liquids 14 > 12, un
 Boy on Whisper is 2 points worse in both conditions (1.1-1.4 SE: inside noise, but both cells the same way), better on
 Parakeet. The boy and girl voice bars (`wall` 1, no recordings) are unmeasured.
 
+### Combined with the stressed-vowel fix (`caaaffec`, landed in parallel)
+
+The stop fix was judged on `a729fa7d`; master `00770818` has both. Vowel fix alone (`caaaffec`) > both (corpus WER %,
+B - A +- SE): Whisper man clean 19.8 > 17.8 (-2.0 +- 1.9), man tel 24.4 > 25.4 (+1.0 +- 1.4), woman clean 22.4 > 25.2
+(+2.8 +- 1.4), woman tel 28.2 > 30.5 (+2.3 +- 1.7); Parakeet man 7.9 > 7.1 (-0.8 +- 1.4), 16.8 > 15.8 (-1.0 +- 1.4),
+woman 14.8 > 14.0 (-0.8 +- 1.8), 22.9 > 19.6 (-3.3 +- 1.9). Stop errors (both) 67 > 46, stressed vowels 37 > 36.
+Against `a729fa7d` both fixes together: Whisper -2.0, -0.3, +0.3, -0.3; Parakeet -1.3, -2.3, -1.8, -3.8. The woman's
+Whisper cells (2 SE on clean) lose what the vowel fix gained there: changed words are spread ("bent hook" > "bend took",
+"punch" > "corn", "smooth" > "small"); not traced. Open.
+
 ### Still open
 
 Place: P>T (spot 4, punch) and K>P (kick, keeps, catch) remain (place 15). /t d/ bursts are still 6-12 dB too
