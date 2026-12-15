@@ -152,6 +152,54 @@ test('Traffic: a road on a tunnel line of the below-ground data runs at its leve
   assert.ok(!d.under && d.y === 4, 'on the street')
 })
 
+test('Traffic: where two lanes become one (not at a junction) the cars merge in turn without touching', () => {
+  const g = createLaneGraph({ side: 'left' })
+  const roads = [
+    { cls: 'primary', name: 'Wide', oneway: 1, lanes: 2, points: [[0, 0], [150, 0], [300, 0]] },
+    { cls: 'primary', name: 'Narrow', oneway: 1, lanes: 1, points: [[300, 0], [450, 0], [600, 0]] },
+  ]
+  for (const [k, r] of chunkRoads(roads, 250)) g.addChunk(k, r)
+  const tr = createTraffic(g, { count: 0, tier: ALL_NEAR, places: () => [] })
+  const first = g.links.find((l) => l && l.ax === 0)
+  assert.equal(first.lanes, 2)
+  assert.equal(g.links.find((l) => l && l.ax === 300).lanes, 1)
+  // two columns of cars side by side, level with each other, both lanes
+  const cs = []
+  for (let k = 0; k < 6; k++) for (const lane of [0, 1]) cs.push(tr.add(first.id, 120 - k * 14, 'car', lane))
+  let touch = 0
+  for (let f = 0; f < 60 * 30; f++) {
+    tr.step(1 / 30, [300, 2, 0])
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) if (Math.hypot(cs[i].x - cs[j].x, cs[i].z - cs[j].z) < 6 && overlap(cs[i], cs[j])) touch++
+  }
+  assert.equal(touch, 0, 'merging cars touched')
+  const through = cs.filter((c) => g.links[c.link]?.road === 'Narrow').length
+  assert.ok(through >= 10, 'cars through the lane drop: ' + through)
+})
+
+test('Traffic: two junctions 2 m apart are one junction for reservation: crossing cars do not touch', () => {
+  const g = createLaneGraph({ side: 'left' })
+  const roads = [
+    { cls: 'secondary', name: 'East West', points: [[-120, 0], [0, 0], [2, 0], [120, 0]] },
+    { cls: 'residential', name: 'North A', points: [[0, -120], [0, 0]] },
+    { cls: 'residential', name: 'South B', points: [[2, 0], [2, 120]] },
+  ]
+  for (const [k, r] of chunkRoads(roads, 250)) g.addChunk(k, r)
+  // goals away from the dead ends (cars turn round there)
+  const places = [{ id: 'w', x: -70, z: 0 }, { id: 'e', x: 70, z: 0 }, { id: 'n', x: 0, z: -70 }, { id: 's', x: 2, z: 70 }]
+  const tr = createTraffic(g, { count: 24, seed: 9, tier: ALL_NEAR, places: () => places })
+  tr.populate()
+  let touch = 0
+  for (let f = 0; f < 90 * 30; f++) {
+    tr.step(1 / 30, [0, 2, 0])
+    if (f % 10) continue
+    const cs = tr.cars
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) if (Math.hypot(cs[i].x - cs[j].x, cs[i].z - cs[j].z) < 6 && overlap(cs[i], cs[j])) touch++
+  }
+  assert.equal(touch, 0, 'cars touched in the junction pair')
+  assert.equal(tr.stats.unheld, 0)
+  assert.ok(tr.stats.trips > 5, 'trips ' + tr.stats.trips)
+})
+
 test('Traffic: IDM brakes for a stopped car ahead and accelerates on a free road', () => {
   assert.ok(idm(5, 10, 300, 0) > 0)
   assert.ok(idm(10, 10, 8, 10) < -IDM.brake)

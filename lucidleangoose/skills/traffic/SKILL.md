@@ -61,10 +61,26 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
   passages under Canary Wharf's raised decks (Hertsmere Road West at 7 to 9 m): `belowStreet` leaves those.
   Overlap checks must skip pairs more than 3 m apart in height.
 
+- **A junction box is held until the car's tail is clear of it, through short links.** Junctions joined by a link
+  under 3 m (Wade's Place: 1.1 m), or under 8 m when no car can wait on it clear of both boxes, are one hub
+  (`hub()`); the car asks once at the stop line for the whole way through (`hubPath`), and the swept path for the
+  conflict test follows every link of it (`seqPoint`, the same corners `posAt` draws). A hold is let go by metres
+  past the node (`clearHolds`), not when the car changes link: a car asking at the next junction keeps the one
+  behind as `trail` (asking used to release it, and a short out-link released it at once).
+- **Two lanes into one.** At a junction two cars of one approach in different lanes conflict when they go into one
+  lane of the same link (`compatible`). Elsewhere (a lane drop mid-road) the cars of the lanes that become one go
+  in turn by position, the lane that ends giving way on a tie (the merge block in `drive`); side by side, the one
+  behind stops short of the corner.
+- **What still overlaps on the real roads** (`node scripts/traffic-overlaps.mjs`, 300 cars, 600 m, 40 s, 10
+  seeds: 4 to 26 events, mean 17.6, was 39.8; none within 90 m of the eye): pairs of two-way trunk lines a few
+  metres apart (Castor Lane and the unnamed trunk beside it, Aspen Way where one piece was made one-way and the
+  next tile's was not): lane geometry the tiles do not give. `dualCarriageways` works per tile.
+
 ## Checks
 
     node --test --experimental-test-isolation=none tests/traffic.test.js   # behaviour (overlaps, stuck, stops)
     node scripts/traffic-bench.mjs [--counts 100,1000,5000] [--seconds 60]  # CPU a step, real roads (MOGLOB_DIR)
+    node scripts/traffic-overlaps.mjs [--cars 300] [--seed 5] [--list]       # overlap events, real roads, all near
     node scripts/traffic-browser.mjs [--only street,night,aerial,pickup,titan]  # captures, draws (slow)
 
 An overlap test uses oriented boxes 4.9 x 1.75 m (separating axes), every half second, all cars near

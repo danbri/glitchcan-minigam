@@ -24,6 +24,10 @@ export const TRAFFIC_TIERS = Object.freeze({
 /** The Intelligent Driver Model of a calm city driver. */
 export const IDM = Object.freeze({ accel: 1.4, brake: 2.6, headway: 1.3, gap: 2.2, delta: 4 })
 export const CAR_LENGTH = 5.1
+/** Links shorter than this (metres) between two junctions make one junction for reservation (OSM pieces of 1 m). */
+export const SHORT_LINK = 3
+/** Links between two junctions up to this long join them too when a car cannot wait on them clear of both boxes. */
+export const HUB_LINK = 8
 const MAX_BRAKE = 7
 
 /** A small deterministic random number generator (mulberry32). */
@@ -267,6 +271,7 @@ export function createTraffic(graph, options = {}) {
       stopped: 0,
       why: null,
       holds: null,
+      trail: null,
       asks: null,
       waitUntil: 0,
       fare: null,
@@ -351,6 +356,8 @@ export function createTraffic(graph, options = {}) {
 
   graph.on(({ added, removed, chunk }) => {
     compDirty = true
+    hubs = null
+    for (const n of graph.nodes.values()) n.group = null
     placeSnaps.clear()
     if (removed.length) {
       const gone = new Set(removed)
@@ -375,7 +382,7 @@ export function createTraffic(graph, options = {}) {
       for (const r of ranks) if (gone.has(r.link)) r.link = -1
       for (const h of hails) if (h.at && gone.has(h.at.id)) h.at = null
       for (const n of graph.nodes.values()) {
-        n.holders = n.holders.filter((h) => !gone.has(h.in) && !gone.has(h.out))
+        n.holders = n.holders.filter((h) => !gone.has(h.in) && !h.path.some((id) => gone.has(id)))
         n.waiting = n.waiting.filter((w) => !gone.has(w.in))
       }
     }
@@ -672,8 +679,13 @@ export function createTraffic(graph, options = {}) {
   }
   /** The link after the current one: the route's, else a random allowed one (cars between plans). */
   function nextLink(c) {
-    // a junction held for one way out is crossed that way (a new plan takes effect after it)
-    if (c.holds && c.holds.node === links[c.link]?.b && links[c.holds.out]) return c.holds.out
+    // a junction held for one way out is crossed that way (a new plan takes effect after it), through the short
+    // links of a junction made of several nodes
+    const h = c.holds
+    if (h && links[c.link] && hub(links[c.link].b) === h.node) {
+      const i = c.link === h.in ? 0 : h.path.indexOf(c.link) + 1
+      if (i > 0 || c.link === h.in) if (i < h.path.length && links[h.path[i]]) return h.path[i]
+    }
     if (c.route && c.ri + 1 < c.route.length) return c.route[c.ri + 1]
     if (c.route && c.ri + 1 >= c.route.length && c.dest) return -1 // the last link: stop at the goal
     let opts = graph.next(c.link)
@@ -695,16 +707,82 @@ export function createTraffic(graph, options = {}) {
   function holdsAt(node, c) {
     return node.holders.some((h) => h.car === c)
   }
-  function release(c) {
-    if (c.holds) {
-      const n = c.holds.node
-      n.holders = n.holders.filter((h) => h.car !== c)
-      c.holds = null
+  // Junctions joined by links shorter than SHORT_LINK (or up to HUB_LINK when no car can wait on them clear of
+  // both boxes) are one junction for reservation, its hub; a car holds the hub from the stop line, through its
+  // short links, until its tail is clear of the last node (OpenStreetMap pieces of 1 m at Wade's Place).
+  let hubs = null
+  function hub(node) {
+    if (!node.junction) return node
+    if (!hubs) hubs = new Map()
+    let h = hubs.get(node.id)
+    if (h) return h
+    // the group: junctions reached over short links (either way)
+    const group = [node]
+    for (let i = 0; i < group.length && group.length < 8; i++) {
+      const n = group[i]
+      for (const id of [...n.out, ...n.in]) {
+        const L = links[id]
+        if (!L || !hubLink(L)) continue
+        const m = L.a === n ? L.b : L.a
+        if (m.junction && !group.includes(m)) group.push(m)
+      }
     }
+    // the hub: the group's lowest node id (the same whichever node asks first)
+    for (const n of group) if (n.id < h?.id || !h) h = n
+    for (const n of group) hubs.set(n.id, h)
+    h.group = group
+    return h
+  }
+  /** A link between two junctions too short for a car to wait on clear of both boxes. */
+  function hubLink(L) {
+    if (L.len < SHORT_LINK) return true
+    if (!L.a.junction || !L.b.junction) return false
+    let w = 0
+    for (const id of L.a.out) if (links[id]) w = Math.max(w, graph.halfWidth(id))
+    return L.len < Math.min(HUB_LINK, setback(L.b) + CAR_LENGTH / 2 + w)
+  }
+  /** The way through a hub: the next link, then the short links on (the route's, else the only way) to the first link out. */
+  function hubPath(c, out, node) {
+    const path = []
+    let id = out
+    for (let k = 0; id >= 0 && links[id] && k < 8; k++) {
+      path.push(id)
+      const N = links[id]
+      if (!hubLink(N) || hub(N.b) !== node || !N.b.junction) break
+      const r = c.route ? c.route.indexOf(id, c.ri) : -1
+      if (r >= 0 && r + 1 < c.route.length) id = c.route[r + 1]
+      else {
+        const o = graph.next(id)
+        id = o.length === 1 ? o[0] : o.length ? o[0] : -1
+      }
+    }
+    return path
+  }
+  /** Give up the reservations (the junction ahead, the one behind and the request). */
+  function release(c) {
+    for (const h of [c.holds, c.trail]) if (h) h.node.holders = h.node.holders.filter((x) => x !== h)
+    c.holds = null
+    c.trail = null
+    releaseAsk(c)
+  }
+  function releaseAsk(c) {
     if (c.asks) {
       const n = c.asks.node
       n.waiting = n.waiting.filter((w) => w.car !== c)
       c.asks = null
+    }
+  }
+  /** A reservation is given back once the car's tail is clear: past the hub's last node by a car length and 4 m. */
+  function clearHolds(c) {
+    const b = links[c.link]?.b
+    for (const key of ['trail', 'holds']) {
+      const h = c[key]
+      if (!h || !h.left) continue
+      if (b && hub(b) === h.node && c.link !== h.path[h.path.length - 1]) continue
+      if (h.past + c.s > CAR_LENGTH + 4) {
+        h.node.holders = h.node.holders.filter((x) => x !== h)
+        c[key] = null
+      }
     }
   }
   function roomPast(w) {
@@ -720,31 +798,45 @@ export function createTraffic(graph, options = {}) {
   // start through the corner (posAt's curve), as four straight pieces. Cached by the pair of links.
   const pathCache = new Map()
   const PATH_N = 8
-  function movePath(inId, outId, lane) {
-    const k = inId * 4 + lane + ':' + outId
+  function movePath(inId, path, lane) {
+    const k = inId * 4 + lane + ':' + path.join(',')
     let p = pathCache.get(k)
     if (p) return p
-    const A = links[inId],
-      B = links[outId]
-    const back = setback(A.b)
-    const la = Math.min(lane, A.lanes - 1),
-      lb = Math.min(lane, B.lanes - 1)
-    const r = cornerR(inId, outId)
-    // the path posAt draws: the stop line, the corner (r either side of the node), to where the junction is let go
+    const A = links[inId]
+    const seq = [inId, ...path]
+    const back = hubSetback(A.b)
+    let through = 0
+    for (let i = 0; i < path.length - 1; i++) through += links[path[i]].len
+    // the path posAt draws: the stop line, the corners (r either side of each node), to where the junction is let go
     const d0 = -Math.min(A.len, back),
-      d1 = Math.min(B.len, CAR_LENGTH + 4.5)
+      d1 = through + Math.min(links[path[path.length - 1]].len, CAR_LENGTH + 4.5)
     p = []
     for (let i = 0; i <= PATH_N; i++) {
-      const d = d0 + ((d1 - d0) * i) / PATH_N
       const q = [0, 0]
-      if (Math.abs(d) < r && outId !== A.rev) corner(inId, outId, d, r, la, q)
-      else if (d < 0) graph.lanePoint(inId, A.len + d, la, q)
-      else graph.lanePoint(outId, d, lb, q)
+      seqPoint(seq, d0 + ((d1 - d0) * i) / PATH_N, lane, q)
       p.push(q)
     }
     if (pathCache.size > 20000) pathCache.clear()
     pathCache.set(k, p)
     return p
+  }
+  /** A point d metres past the end of seq[0] along the links of seq, with posAt's corners at each node. */
+  function seqPoint(seq, d, lane, out) {
+    let i = 0,
+      s = links[seq[0]].len + d
+    while (i + 1 < seq.length && s > links[seq[i]].len) s -= links[seq[i++]].len
+    const id = seq[i],
+      L = links[id]
+    const la = Math.min(lane, L.lanes - 1)
+    if (i + 1 < seq.length && seq[i + 1] !== L.rev) {
+      const r = cornerR(id, seq[i + 1])
+      if (s > L.len - r) return corner(id, seq[i + 1], s - L.len, r, lane, out)
+    }
+    if (i > 0 && seq[i - 1] !== L.rev) {
+      const r = cornerR(seq[i - 1], id)
+      if (s < r) return corner(seq[i - 1], id, s, r, lane, out)
+    }
+    return graph.lanePoint(id, Math.max(0, Math.min(L.len, s)), la, out)
   }
   const cross2 = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
   function segHit(p, q, r, s2) {
@@ -755,11 +847,16 @@ export function createTraffic(graph, options = {}) {
     return d1 * d2 < 0 && d3 * d4 < 0
   }
   function compatible(a, b) {
-    if (a.in === b.in) return true
-    if (a.out === b.out) return false
-    if (!links[a.in] || !links[b.in] || !links[a.out] || !links[b.out]) return true
-    const P = movePath(a.in, a.out, a.car.lane),
-      Q = movePath(b.in, b.out, b.car.lane)
+    // one behind the other in a lane: it follows
+    if (a.in === b.in && a.car.lane === b.car.lane) return true
+    if (!links[a.in] || !links[b.in] || !links[a.out] || !links[b.out] || a.path.some((id) => !links[id]) || b.path.some((id) => !links[id])) return a.in === b.in
+    // into one lane of the same link (a lane drop at a junction): one at a time, in turn (a zipper)
+    if (a.out === b.out) {
+      const n = links[a.out].lanes
+      if (a.in !== b.in || Math.min(a.car.lane, n - 1) === Math.min(b.car.lane, n - 1)) return false
+    }
+    const P = movePath(a.in, a.path, a.car.lane),
+      Q = movePath(b.in, b.path, b.car.lane)
     for (let i = 0; i < PATH_N; i++) for (let j = 0; j < PATH_N; j++) if (segHit(P[i], P[i + 1], Q[j], Q[j + 1])) return false
     // two bodies 1.9 m wide, at an angle on a turn: paths closer than 3.2 m touch (two lanes side by side are 3.4)
     for (let i = 0; i <= PATH_N; i++) for (let j = 0; j <= PATH_N; j++) if (Math.hypot(P[i][0] - Q[j][0], P[i][1] - Q[j][1]) < 3.2) return false
@@ -767,17 +864,18 @@ export function createTraffic(graph, options = {}) {
   }
   /** May car c (on link L, going to link out) enter node now? Registers it as waiting; grants when its turn. */
   function junctionGo(c, L, out) {
-    const node = L.b
+    const node = hub(L.b)
     if (c.holds?.node === node) return true
     let w = c.asks?.node === node ? c.asks : null
     const turn = out >= 0 && links[out] ? turnOf(L, links[out]) : 0
     if (!w) {
-      release(c)
-      w = { car: c, node, in: L.id, out, rank: L.rank, since: t, turn }
+      releaseAsk(c)
+      w = { car: c, node, in: L.id, out, path: [out], rank: L.rank, since: t, turn }
       node.waiting.push(w)
       c.asks = w
     }
-    w.out = out
+    w.path = hubPath(c, out, node)
+    w.out = w.path[w.path.length - 1] ?? out
     w.turn = turn
     // room past the junction (do not block the box)
     if (!roomPast(w)) return false
@@ -785,7 +883,8 @@ export function createTraffic(graph, options = {}) {
     for (const h of node.holders) {
       if (t - h.since > 25) {
         // a holder that stalls does not hold the junction for ever
-        h.car.holds = null
+        if (h.car.holds === h) h.car.holds = null
+        if (h.car.trail === h) h.car.trail = null
         node.holders = node.holders.filter((x) => x !== h)
         continue
       }
@@ -808,7 +907,12 @@ export function createTraffic(graph, options = {}) {
     if (best && best !== w && !compatible(best, w)) return false
     node.waiting = node.waiting.filter((x) => x !== w)
     c.asks = null
-    const h = { car: c, node, in: L.id, out, since: t, turn }
+    // the junction behind, if its box is not yet clear, stays held until it is
+    if (c.holds) {
+      if (c.trail) c.trail.node.holders = c.trail.node.holders.filter((x) => x !== c.trail)
+      c.trail = c.holds
+    }
+    const h = { car: c, node, in: L.id, out: w.out, path: w.path, since: t, turn, left: false, past: 0 }
     node.holders.push(h)
     c.holds = h
     return true
@@ -996,7 +1100,7 @@ export function createTraffic(graph, options = {}) {
     if (!c.route && !c.planQueued && t - c.planAt > 2) wantPlan(c)
     const N = L.len - c.s
     const next = nextLink(c)
-    if (c.asks && c.asks.node === L.b && next !== c.asks.out) c.asks.out = next
+
     let v0 = L.speed
     let gap = Infinity,
       dv = 0
@@ -1055,6 +1159,35 @@ export function createTraffic(graph, options = {}) {
         id = Array.isArray(after) ? (after.length === 1 ? after[0] : -1) : after
       }
     }
+    // a lane that ends at the next node (not a junction: there the reservation takes turns): the cars of the
+    // lanes that become one go in turn, whoever is ahead first (a zipper); the lane that ends gives way on a tie
+    let mergeStop = Infinity
+    if (next >= 0 && links[next] && links[next].lanes < L.lanes && !L.b.junction && N < 45) {
+      const nl = links[next].lanes
+      const into = Math.min(c.lane, nl - 1)
+      const key = (q) => q.s - (q.lane >= nl ? 0.6 : 0) - 0.01 * q.lane
+      const me = key(c)
+      for (let l = 0; l < L.lanes; l++) {
+        if (l === c.lane || Math.min(l, nl - 1) !== into) continue
+        const other = L.cars[l]
+        let o = null
+        for (let k = other.length - 1; k >= 0; k--)
+          if (key(other[k]) > me) {
+            o = other[k]
+            break
+          }
+        if (!o) continue
+        const g = o.s - c.s - CAR_LENGTH
+        if (g < gap) {
+          gap = Math.max(0.1, g)
+          dv = c.v - o.v
+          c.why = 'merge'
+        }
+        // side by side: wait short of where the lanes close in (the corner, r before the node)
+        if (g < 0.5) mergeStop = Math.min(mergeStop, N - cornerR(c.link, next) - CAR_LENGTH / 2 - 0.5)
+        else mergeStop = Math.min(mergeStop, g - 0.3)
+      }
+    }
     // the corner: slower for a sharper turn
     if (next >= 0 && links[next]) {
       const turn = Math.abs(turnOf(L, links[next]))
@@ -1073,10 +1206,11 @@ export function createTraffic(graph, options = {}) {
       if (d < hard) hard = d
     }
     if (tailRoom < hard) hard = tailRoom
+    if (mergeStop < Infinity) stopAt(mergeStop, 'merge')
     const lastLeg = c.route && c.ri === c.route.length - 1 && c.dest && c.dest.id === c.link
     if (lastLeg) stopAt(c.dest.s - c.s, 'goal')
     else if (next < 0) stopAt(N - 1, 'end')
-    const line = setback(L.b)
+    const line = hubSetback(L.b)
     // only the first car in its lane asks for the junction (a car behind cannot cross before it)
     if (L.b.junction && next >= 0 && !lead && N < Math.max(22, (c.v * c.v) / (2 * IDM.brake) + 12) + line) {
       if (!junctionGo(c, L, next)) stopAt(N - line, 'junction')
@@ -1113,15 +1247,15 @@ export function createTraffic(graph, options = {}) {
       if (next < 0 || !links[next]) {
         c.s = L.len
         c.v = 0
-      } else if (L.b.junction && c.holds?.node !== L.b && !junctionGo(c, L, next)) {
+      } else if (L.b.junction && c.holds?.node !== hub(L.b) && !junctionGo(c, L, next)) {
         // never over a junction without holding it
         stats.unheld++
         c.s = L.len
         c.v = 0
       } else cross(c, next)
     }
-    // the junction left behind: release it once clear
-    if (c.holds && c.holds.node !== links[c.link].b && (c.link !== c.holds.out || c.s > Math.min(links[c.link].len, CAR_LENGTH + 4))) release(c)
+    // the junctions left behind: given back once the car's tail is clear of them
+    if (c.holds || c.trail) clearHolds(c)
   }
   /** Where cars wait short of a junction: clear of the widest road crossing it, metres from the node to the car's centre. */
   function setback(node) {
@@ -1147,6 +1281,14 @@ export function createTraffic(graph, options = {}) {
     node.setbackOf = node.out.length + node.in.length * 1000
     return node.setback
   }
+  /** The stop line before a junction that is part of a hub: clear of the widest road at any of its nodes. */
+  function hubSetback(node) {
+    const g = hub(node).group
+    if (!g || g.length < 2) return setback(node)
+    let m = 0
+    for (const n of g) m = Math.max(m, setback(n) + (n === node ? 0 : Math.hypot(n.x - node.x, n.z - node.z)))
+    return Math.min(m, 30)
+  }
   function maxRankIn(node) {
     let m = 0
     for (const id of node.in) if (links[id] && links[id].rank > m) m = links[id].rank
@@ -1154,6 +1296,12 @@ export function createTraffic(graph, options = {}) {
   }
   function cross(c, next) {
     const L = links[c.link]
+    // metres past each held junction (its box is let go when the tail is clear)
+    for (const h of [c.holds, c.trail])
+      if (h) {
+        if (h.left) h.past += L.len
+        else if (c.link === h.in) h.left = true
+      }
     leave(c)
     c.s -= L.len
     c.prev = c.link
@@ -1164,7 +1312,7 @@ export function createTraffic(graph, options = {}) {
       c.route = null
       wantPlan(c)
     }
-    if (c.asks) release(c)
+    if (c.asks) releaseAsk(c)
     enter(c)
   }
   /** The lane ahead stays blocked: mark the road and turn back, or plan round it. */
