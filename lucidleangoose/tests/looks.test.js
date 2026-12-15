@@ -41,12 +41,13 @@ test('time of day: from a named look or the sun, with the morning by the solar h
   assert.equal(timeOfDay({}), 'day')
 })
 
-test('finish settings follow the tier: no contact shade or focus on phones, none of the screen effects in a headset', () => {
+test('finish settings follow the tier: no contact shade on phones (the cheap focus stays), none of the screen effects in a headset', () => {
   const node = normalise(presetGraph('default')).nodes.find((n) => n.type === 'finish')
   const desk = finishSettings(node, 'titan-day', 'desktop')
   assert.ok(desk.glow && desk.ao > 0 && desk.focus && desk.vignette > 0)
   const phone = finishSettings(node, 'titan-day', 'phone')
-  assert.ok(phone.glow && phone.ao === 0 && !phone.focus)
+  assert.ok(phone.glow && phone.ao === 0 && phone.focus)
+  assert.ok(!finishSettings(node, 'titan-day', 'quest').focus && !finishSettings(node, 'titan-day', 'phone-low').focus)
   const xr = finishSettings(node, 'earth-1-glitch', 'xr')
   assert.equal(xr.glow, null)
   assert.equal(xr.vignette, 0)

@@ -171,16 +171,16 @@ export function timeOfDay({ look = null, sunUp = null, solarHour = null } = {}) 
 
 /**
  * What each tier's finish draws (docs/compositor-20261215.md, costs): glow (the quarter-size pass), contact shade
- * (8 depth taps), haze, depth of field (12 depth taps and 8 colour taps), vignette, the glitch band and colour split.
+ * (8 depth taps), haze, depth of field (4 depth taps and 1 tap of the quarter-size soft copy), vignette, the glitch band and colour split.
  * xr: the eyes of a headset (no screen-space effect that is not the same in both eyes or that comfort forbids).
  */
 export const FINISH_TIERS = Object.freeze({
   desktop: { glow: 1, ao: 1, haze: 1, focus: 1, vignette: 1, glitch: 1 },
   mac: { glow: 1, ao: 1, haze: 1, focus: 1, vignette: 1, glitch: 1 },
-  'desktop-low': { glow: 1, ao: 1, haze: 1, focus: 0, vignette: 1, glitch: 1 },
-  'ios-tablet': { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
-  'ios-phone': { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
-  phone: { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
+  'desktop-low': { glow: 1, ao: 1, haze: 1, focus: 1, vignette: 1, glitch: 1 },
+  'ios-tablet': { glow: 1, ao: 0, haze: 1, focus: 1, vignette: 1, glitch: 1 },
+  'ios-phone': { glow: 1, ao: 0, haze: 1, focus: 1, vignette: 1, glitch: 1 },
+  phone: { glow: 1, ao: 0, haze: 1, focus: 1, vignette: 1, glitch: 1 },
   'phone-low': { glow: 0, ao: 0, haze: 0, focus: 0, vignette: 0, glitch: 0 },
   quest: { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 0, glitch: 0 },
   xr: { glow: 0, ao: 0, haze: 1, focus: 0, vignette: 0, glitch: 0 },

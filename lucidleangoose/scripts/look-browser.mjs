@@ -3,7 +3,7 @@
 // into a scratch folder (never app/), Chromium headless shell with WebGPU on SwiftShader, requests answered from the
 // build and the local londat and Moglob clones (as compositor-browser.mjs). Writes <out>/<scene>.jpg and
 // <out>/look-browser.json (the look each scene resolved, page errors). SOFTWARE RENDERING: pictures, not speed.
-//   node scripts/look-browser.mjs --out <dir> [--dist <built app>] [--scenes a,b] [--settle 6000] [--comps plain,main@person.finish:day]
+//   node scripts/look-browser.mjs --out <dir> [--dist <built app>] [--scenes a,b] [--settle 6000] [--comps plain,main@person.finish:day,nofocus]
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -131,7 +131,16 @@ for (const sc of SCENES.filter((s) => want.includes(s.name))) {
     if (!sc.expedition && COMPS.length) {
       row.comps = []
       for (const c of COMPS) {
-        await page.evaluate((c) => window.lucidGoose.compositor.set(c), c)
+        // nofocus: the default graph with the finish's depth of field off (to see the content sharp)
+        await page.evaluate(
+          (c) =>
+            window.lucidGoose.compositor.set(
+              c === 'nofocus'
+                ? { nodes: [{ id: 'scene', type: 'layers' }, { id: 'you', type: 'camera', camera: 'person', in: ['scene'] }, { id: 'finish', type: 'finish', focus: 'off', in: ['you'] }, { id: 'main', type: 'main', in: ['finish'] }] }
+                : c,
+            ),
+          c,
+        )
         await drawn(page, 2)
         const look = await page.evaluate(() => window.lucidGoose.compositor.get().look)
         await page.screenshot({ path: path.join(out, sc.name + '~' + c.replace(/[^A-Za-z0-9_.-]+/g, '_') + '.jpg'), type: 'jpeg', quality: 80 })

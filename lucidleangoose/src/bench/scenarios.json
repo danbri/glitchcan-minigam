@@ -119,6 +119,18 @@
       ]
     },
     {
+      "id": "titancity-phone",
+      "route": "#titancity?tier=phone",
+      "about": "titancity with the governor's phone tier (its finish: glow, haze and depth of field, no contact shade): the same places.",
+      "warmup_s": 8,
+      "steps": [
+        { "wait_s": 7.5 },
+        { "go_to": { "place": "street_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "roof_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "aerial", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
       "id": "titancity-wide",
       "route": "#titancity",
       "about": "Drift City streamed by block on the globe frame (docs/titan-world-20261214.md, section 7): the night market, the harbour arm 4 km away (blocks stream in), the whole city from 3 km, then Titan from 800 km.",

@@ -1,8 +1,9 @@
 // The finish: the one output pass from the scene's linear light (a float target, scene-output.js) to display
-// levels. Glow from the HDR values (a quarter-size selection pass; 13 filtered taps in the output pass), contact
-// shade and aerial haze from depth, depth of field, exposure, the tone curve, the grade of the look, the Earth -1
-// glitch, the vignette and a fixed dither. One full-screen pass and, with glow, one pass at a sixteenth of the
-// pixels. The numbers come from looks.js finishSettings(); the compositor's finish node chooses them
+// levels. Glow from the HDR values and a soft copy of the scene (a quarter-size pass writing both; 17 filtered taps
+// of the glow and 1 of the soft copy in the output pass), contact shade and aerial haze from depth, depth of field
+// (Drift's focus and circle of confusion, blurred from the soft copy), exposure, the tone curve, the grade of the
+// look, the Earth -1 glitch, the vignette and a fixed dither. One full-screen pass and, with glow or focus, one pass
+// at a sixteenth of the pixels. The numbers come from looks.js finishSettings(); the compositor's finish node chooses them
 // (docs/compositor-20261215.md, section 13). On an 8-bit scene target (the Quest tier) the input is display levels:
 // the pass decodes them and grades, with no curve (they are already clipped).
 //
@@ -32,6 +33,7 @@ struct F {
 @group(0) @binding(2) var glowTex: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> P: F;
 @group(0) @binding(4) var depthTex: texture_depth_2d;
+@group(0) @binding(5) var softTex: texture_2d<f32>;
 
 struct Screen { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 @vertex fn tri(@builtin(vertex_index) i: u32) -> Screen {
@@ -53,16 +55,20 @@ fn lin(c: vec3f) -> vec3f { return select(decode(c), c, P.cam.w > 0.5); }
 fn sceneAt(uv: vec2f) -> vec3f { return lin(textureSampleLevel(image, smp, uv, 0.0).rgb); }
 
 // ---- glow: the bright light, at a quarter of the size (4 filtered taps, a sixteenth of the pixels)
-fn hot(uv: vec2f) -> vec3f {
-  let c = sceneAt(uv);
-  let l = luma(c);
-  return min(c, vec3f(40.0)) * smoothstep(P.glowSel.x, P.glowSel.x * P.glowSel.y, l);
-}
-@fragment fn pickGlow(in: Screen) -> @location(0) vec4f {
+// The quarter-size pass: the glow's bright light (location 0) and a soft copy of the scene for the depth of field
+// (location 1), from the same four filtered taps (each the mean of 2 x 2 pixels: a 4 x 4 box).
+struct Quarter { @location(0) glow: vec4f, @location(1) soft: vec4f }
+fn hotOf(c: vec3f) -> vec3f { return min(c, vec3f(40.0)) * smoothstep(P.glowSel.x, P.glowSel.x * P.glowSel.y, luma(c)); }
+@fragment fn pickGlow(in: Screen) -> Quarter {
   let d = 1.0 / vec2f(textureDimensions(image));
   let q = vec2f(d.x, -d.y);
-  return vec4f(0.25 * (hot(in.uv + d) + hot(in.uv - d) + hot(in.uv + q) + hot(in.uv - q)), 1.0);
+  let a = sceneAt(in.uv + d);
+  let b = sceneAt(in.uv - d);
+  let e = sceneAt(in.uv + q);
+  let f = sceneAt(in.uv - q);
+  return Quarter(vec4f(0.25 * (hotOf(a) + hotOf(b) + hotOf(e) + hotOf(f)), 1.0), vec4f(0.25 * (a + b + e + f), 1.0));
 }
+fn softAt(uv: vec2f) -> vec3f { return textureSampleLevel(softTex, smp, uv, 0.0).rgb; }
 fn spread(uv: vec2f) -> vec3f { return textureSampleLevel(glowTex, smp, uv, 0.0).rgb; }
 fn glowAt(uv: vec2f) -> vec3f {
   let d = 1.0 / vec2f(textureDimensions(image));
@@ -160,7 +166,10 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
   let open = isSky(px);
   var dep = 1e9;
   if (!open && (P.fx.x > 0.0 || P.haze.w > 0.0 || P.fx.w > 0.5)) { dep = viewZ(px); }
-  // depth of field (Drift's): focus on the nearest of four taps round the middle (3 to 900 m), eight taps
+  // depth of field (Drift's focus and circle of confusion: focus on the nearest of four taps round the middle, 3 to
+  // 900 m): the scene mixed toward its soft quarter-size copy by the confusion. That copy (a 4 x 4 box, read
+  // bilinear) is about Drift's full blur (8 taps over 3.2 px of a 720 px picture). One tap; no depth test, so a sharp
+  // foreground can soften its edge on a blurred background by a pixel or two.
   if (P.fx.w > 0.5) {
     let size = vec2f(textureDimensions(depthTex));
     let mid = vec2i(size * 0.5);
@@ -169,20 +178,7 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
     let fd = clamp(min(min(viewZ(mid), viewZ(mid - vec2i(o.x, 0))), min(viewZ(mid + vec2i(o.x, 0)), viewZ(mid + vec2i(0, o.y)))) * m, 3.0, 900.0);
     let d = select(min(dep * m, 1200.0), 1200.0, open);
     let coc = clamp(abs(1.0 / max(d, 0.3) - 1.0 / fd) * fd * 0.75 - 0.12, 0.0, 1.0);
-    if (coc > 0.02) {
-      let rad = coc * 3.2 / 720.0 * vec2f(size.y / size.x, 1.0);
-      var acc = c;
-      var wsum = 1.0;
-      for (var k = 0; k < 8; k++) {
-        let a = f32(k) * 2.3998 + 0.5;
-        let rr = sqrt((f32(k) + 0.5) / 8.0);
-        let tuv = uv + vec2f(cos(a), sin(a)) * rr * rad;
-        let w = select(1.0, 0.15, viewZ(vec2i(tuv * size)) * m < d * 0.7);
-        acc += sceneAt(tuv) * w;
-        wsum += w;
-      }
-      c = mix(c, acc / wsum, smoothstep(0.0, 0.6, coc));
-    }
+    c = mix(c, softAt(uv), smoothstep(0.02, 0.6, coc));
   }
   if (!open) {
     // contact shade: nearer by 0.4 % to 12 % of the distance in an 8-tap ring (no noise)
@@ -270,12 +266,13 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+      { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
     ],
   })
   const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] })
-  const make = (entryPoint, format) =>
-    device.createRenderPipeline({ label: 'Compositor finish · ' + entryPoint, layout: pipelineLayout, vertex: { module, entryPoint: 'tri' }, fragment: { module, entryPoint, targets: [{ format }] } })
-  const selectPipe = make('pickGlow', glowFormat)
+  const make = (entryPoint, ...formats) =>
+    device.createRenderPipeline({ label: 'Compositor finish · ' + entryPoint, layout: pipelineLayout, vertex: { module, entryPoint: 'tri' }, fragment: { module, entryPoint, targets: formats.map((format) => ({ format })) } })
+  const selectPipe = make('pickGlow', glowFormat, glowFormat)
   const outPipes = new Map()
   const outPipe = (format) => outPipes.get(format) ?? outPipes.set(format, make('finish', format)).get(format)
   const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
@@ -286,13 +283,15 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
   const noDepth = device.createTexture({ size: [1, 1], format: 'depth32float', usage: GPUTextureUsage.TEXTURE_BINDING })
   let image = null,
     glow = null,
+    soft = null,
     groups = new Map(),
     serial = 0,
     frames = 0
   function release() {
     image?.destroy()
     glow?.destroy()
-    image = glow = null
+    soft?.destroy()
+    image = glow = soft = null
     groups = new Map()
   }
   function group(depth, withGlow) {
@@ -307,13 +306,15 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
         { binding: 2, resource: (withGlow ? glow : blank).createView() },
         { binding: 3, resource: { buffer: params } },
         { binding: 4, resource: (depth ?? noDepth).createView() },
+        { binding: 5, resource: (withGlow ? soft : blank).createView() },
       ],
     })
     groups.set(key, { depth, group: made })
     return made
   }
-  function draw(encoder, pipe, bind, target, label) {
-    const pass = encoder.beginRenderPass({ label, colorAttachments: [{ view: target.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] })
+  function draw(encoder, pipe, bind, targets, label) {
+    const colorAttachments = [targets].flat().map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }))
+    const pass = encoder.beginRenderPass({ label, colorAttachments })
     pass.setPipeline(pipe)
     pass.setBindGroup(0, bind)
     pass.draw(3)
@@ -327,6 +328,7 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
         release()
         image = device.createTexture({ label: 'Scene colour (' + sceneFormat + ') ' + ++serial, size: [w, h], format: sceneFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
         glow = device.createTexture({ label: 'Finish glow', size: [Math.ceil(w / 4), Math.ceil(h / 4)], format: glowFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+        soft = device.createTexture({ label: 'Finish soft copy', size: [Math.ceil(w / 4), Math.ceil(h / 4)], format: glowFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
       }
       return image
     },
@@ -341,9 +343,10 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
       const s = depth ? settings : { ...settings, ao: 0, haze: 0, focus: false }
       finishUniforms(s, { width: image.width, height: image.height, near: camera?.near ?? 0.1, far: camera?.far ?? 1000, metres, linearInput, time, dpr }, values)
       device.queue.writeBuffer(params, 0, values)
-      const withGlow = !!s.glow
-      if (withGlow) draw(encoder, selectPipe, group(null, false), glow, 'Compositor finish · glow')
-      draw(encoder, outPipe(out.format), group(depth, withGlow), out, 'Compositor finish')
+      // the quarter-size pass (glow and the soft copy) when the settings glow or focus
+      const quarter = !!s.glow || !!s.focus
+      if (quarter) draw(encoder, selectPipe, group(null, false), [glow, soft], 'Compositor finish · quarter')
+      draw(encoder, outPipe(out.format), group(depth, quarter), out, 'Compositor finish')
     },
     stats: () => ({ frames, size: image ? [image.width, image.height] : null, format: sceneFormat }),
     release,

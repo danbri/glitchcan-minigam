@@ -503,10 +503,11 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     else lost(Error('WebGPU device lost. Reload to resume. ' + info.message))
   })
   let active, layers, finisher, styler
-  const bench = { finish: true, glow: true }
+  const bench = { finish: true, glow: true, focus: true }
   const untoggles = [
     registerToggle('finish', { about: "The compositor's finish (A: the bare tone transform, B: the look)", get: () => bench.finish, set: (on) => (bench.finish = !!on) }),
     registerToggle('glow', { about: "The finish's glow (A: none, B: as the look sets it)", get: () => bench.glow, set: (on) => (bench.glow = !!on) }),
+    registerToggle('focus', { about: "The finish's depth of field (A: none, B: as the look and tier set it)", get: () => bench.focus, set: (on) => (bench.focus = !!on) }),
   ]
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
@@ -611,6 +612,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // bench-only switches (?benchab=finish, ?benchab=glow): A is the bare transform, or the finish with no glow
     if (finish && !bench.finish) finish = BARE
     else if (finish?.glow && !bench.glow) finish = { ...finish, glow: null }
+    if (finish?.focus && !bench.focus) finish = { ...finish, focus: false }
     // ?gputime=split ends the pass before and after the SDF field draws, so
     // the fields get their own timestamps. Depth is stored and loaded across
     // the cuts, so the image is the same; only the tile traffic differs.
