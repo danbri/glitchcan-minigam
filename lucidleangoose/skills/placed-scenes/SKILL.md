@@ -46,8 +46,9 @@ Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
 - A gate is `{ var }` (truthy) or `{ var, equals }`. The page's story variables are one store
   (`src/engine/story-vars.js`), read by the gates, the event triggers and the map (a gated place is not listed
   while its gate is shut). Writers: the `set_story_var` tool (`get_story_vars` reads), `vars=<name>:<value>` in a
-  deep link (booleans and numbers; applied before the camera, so the gate holds on arrival), and later the FINK
-  runner's `variable-changed` through the world's guest adapter (`storyVars.set`). `get_view` `share_url` carries
+  deep link (booleans and numbers; applied before the camera, so the gate holds on arrival), and a FINK story's
+  `variable-changed` through the world's guest adapter (`src/fink-world.js`; the story-game-sync skill, "Lucid
+  Goose as a world"). `get_view` `share_url` carries
   the variables. A changed variable re-runs the stream at once (a still view does not stream again by itself).
 - A gate is a story device, not access control: anyone with a `vars=` link sees the place.
 - A content builder that needs a host-world hook (Rookstorm's flocks are drawn from `world.rooks` by

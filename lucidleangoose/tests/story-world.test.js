@@ -1,0 +1,93 @@
+// Lucid Goose as the world beside a FINK story (src/engine/story-world.js): the tags, arrival, the variables both
+// ways with no echo, and the registry row (inklet/finkapp/apps/goose.jsonld) against the adapter's lists.
+// docs/multiverse-20261215.md, section 0e.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { createStoryVars } from '../src/engine/story-vars.js'
+import { EVENT_VARS, GOOSE_READS, GOOSE_WRITES, STORY_PLACES, beatCommands, beatScene, createStoryLink, distanceM, placeAt, storyPlace } from '../src/engine/story-world.js'
+import { PLACED } from '../src/engine/placed-scenes.js'
+
+test('beat tags become commands; other tags and bad values are left out', () => {
+  const { commands, skipped } = beatCommands([
+    { text: 'a', tags: ['scene: dock', 'goose.place: greenland-dock', 'IMAGE: x.jpg'] },
+    { text: 'b', tags: ['goose.body: earth-1', 'goose.event: whale.breach', 'goose.time: night'] },
+    { text: 'c', tags: ['goose.place: atlantis', 'goose.body: mars', 'goose.event: whale.nosuch', 'goose.place: a b'] },
+  ])
+  assert.deepEqual(
+    commands.map((c) => c.kind + ':' + (c.id ?? c.event ?? c.value)),
+    ['place:greenland-dock', 'body:earth-1', 'event:breach', 'time:night'],
+  )
+  assert.match(commands[0].link, /^#moglob\?view=aerial&lon=-0\.03756&lat=51\.49499/)
+  assert.equal(skipped.length, 4)
+  assert.equal(beatScene([{ tags: ['scene: dock'] }, { tags: ['scene: heath', 'goose.place: ken-wood'] }]), 'heath')
+  assert.equal(beatScene([{ tags: ['goose.place: ken-wood'] }]), null)
+})
+
+test('every story place has a #moglob link on its body; aliases name placed scenes', () => {
+  for (const p of STORY_PLACES) {
+    assert.match(p.link, /^#moglob\?view=aerial&/)
+    assert.equal(p.link.includes('body=earth-1'), p.body === 'earth-1', p.id)
+  }
+  assert.equal(storyPlace('whale').id, 'greenland-dock')
+  assert.equal(storyPlace('fox-fight').id, 'ken-wood')
+  assert.equal(storyPlace('squibb-hearth').id, 'stromboli')
+  assert.equal(storyPlace('nowhere'), null)
+  for (const key of Object.keys(EVENT_VARS)) {
+    const [scene, event] = key.split('.')
+    assert.ok(PLACED.find((p) => p.id === scene)?.events.some((e) => e.id === event), key)
+  }
+})
+
+test('arrival: the looked-at point within near_m on the same body, not from orbit', () => {
+  const view = (body, lon, lat, range = 50) => ({ globe: { body }, target: { lon, lat }, camera: { range } })
+  assert.equal(placeAt(view('earth', -0.03756, 51.49499)), 'greenland-dock')
+  assert.equal(placeAt(view('earth', -0.01965, 51.5046)), 'cab-rank')
+  assert.equal(placeAt(view('earth-1', 0.01965, 51.5046)), 'cab-rank-1')
+  // the same lon on the other body is not the rank
+  assert.equal(placeAt(view('earth-1', -0.01965, 51.5046)), null)
+  assert.equal(placeAt(view('earth', -0.03756, 51.49499, 2e7)), null)
+  assert.equal(placeAt({}), null)
+  assert.ok(Math.abs(distanceM({ lon: 0, lat: 51 }, { lon: 0, lat: 52 }) - 111195) < 50)
+})
+
+test('variables both ways with no echo', () => {
+  const store = createStoryVars()
+  const sent = []
+  const link = createStoryLink({ reads: GOOSE_READS, writes: GOOSE_WRITES, store, send: (n, v) => sent.push([n, v]) })
+  // from the story: into the store, not back
+  assert.equal(link.fromStory('earth1_righted', true), true)
+  assert.equal(store.get('earth1_righted'), true)
+  assert.deepEqual(sent, [])
+  // a name the row does not read is refused
+  assert.equal(link.fromStory('diamonds', 3), false)
+  assert.equal(store.has('diamonds'), false)
+  // found in the world: to the story once
+  link.found('saw_breach', true)
+  link.found('saw_breach', true)
+  link.found('goose_here', 'greenland-dock')
+  assert.deepEqual(sent, [['saw_breach', true], ['goose_here', 'greenland-dock']])
+  // a tool sets an achievement the story does not have yet: it goes to the story
+  store.set('earth1_calm', true)
+  assert.deepEqual(sent.at(-1), ['earth1_calm', true])
+  // the story says it again: no echo
+  link.fromStory('earth1_calm', true)
+  assert.equal(sent.length, 3)
+  // removed in the world: a boolean goes as false
+  store.remove('earth1_righted')
+  assert.deepEqual(sent.at(-1), ['earth1_righted', false])
+  // a name outside writes never goes
+  store.set('other_thing', 1)
+  assert.equal(sent.length, 4)
+  link.dispose()
+})
+
+test('the registry row lists what the adapter reads and writes', () => {
+  const file = fileURLToPath(new URL('../../inklet/finkapp/apps/goose.jsonld', import.meta.url))
+  const row = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.deepEqual(row.variables.read, [...GOOSE_READS])
+  assert.deepEqual(row.variables.write, [...GOOSE_WRITES])
+  assert.deepEqual(row.args, ['place'])
+  for (const c of ['vars:read', 'vars:write', 'story:steer']) assert.ok(row.capabilities.includes(c), c)
+})

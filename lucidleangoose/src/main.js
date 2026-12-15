@@ -10,6 +10,7 @@ import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-co
 import { retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
+import { attachFinkWorld } from './fink-world.js'
 import { cameraView } from './camera-view.js'
 import { compositorView } from './compositor-view.js'
 import { compositorPanel } from './compositor-panel.js'
@@ -375,6 +376,9 @@ window.lucidGoose.tools = installWorldTools({
     } catch {}
   },
 })
+// The world beside a FINK story in foafos (?world=1 in the shell's stage frame): fink-world.js. Before the first
+// navigate(): it puts the story's place in the address.
+window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player })
 // Cameras of agents, stories and installations: markers (?cammarkers=1) and one inset. docs/cameras-20261214.md
 const cameras = window.lucidGoose.tools.cameras
 Object.assign(cameras.markers, markerOption(location.search, location.hash))

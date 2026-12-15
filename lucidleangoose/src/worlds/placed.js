@@ -545,7 +545,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     for (const [id, a] of anchors) distances.set(id, Math.hypot(eye.x - a[0], eye.y - a[1], eye.z - a[2]))
     const now = world.sunInstant ?? Date.now()
     const actions = states.update(distances, {
-      // The page's story variables (story-vars.js: set_story_var, vars= in a link, later the FINK runner).
+      // The page's story variables (story-vars.js: set_story_var, vars= in a link, a FINK story through fink-world.js).
       vars: world.storyVars ?? storyVars.map,
       // Event hours are local mean solar time at the scene.
       hour: (p) => solarHour(now, p.anchor.lon),
@@ -562,7 +562,10 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
         inst.group.visible = false
         inst.hooks.visible?.(false)
       }
-      else if (a.type === 'event' && inst) inst.hooks.trigger?.(a.event)
+      else if (a.type === 'event' && inst) {
+        inst.hooks.trigger?.(a.event)
+        tellEvent(a.id, a.event)
+      }
       if (a.type !== 'event') world.revision++
     }
     // A ground anchor follows the terrain as finer height tiles arrive (twice a second).
@@ -591,6 +594,20 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
   let focused = null,
     unlend = null
   const focusListeners = new Set()
+  // Events that fired (a breach, a bout): the FINK world adapter (fink-world.js) writes them to the story.
+  // The last events are kept, so a listener that comes late (the adapter waits for its SDK) hears them too.
+  const eventListeners = new Set()
+  const fired = []
+  function tellEvent(id, event) {
+    fired.push({ id, event })
+    if (fired.length > 20) fired.shift()
+    for (const f of eventListeners)
+      try {
+        f({ id, event })
+      } catch (error) {
+        console.warn('placed: event listener', error)
+      }
+  }
   function setFocus(inst) {
     unlend?.()
     unlend = null
@@ -623,6 +640,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
   })
   world.cleanup(() => {
     focusListeners.clear()
+    eventListeners.clear()
     unwatch()
     untoggle()
     for (const id of [...instances.keys()]) drop(id)
@@ -647,6 +665,12 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     onFocus(fn) {
       focusListeners.add(fn)
       return () => focusListeners.delete(fn)
+    },
+    /** onEvent(fn): fn({ id, event }) for the last events fired, then after each event (returns the undo). */
+    onEvent(fn) {
+      for (const e of fired.slice()) fn(e)
+      eventListeners.add(fn)
+      return () => eventListeners.delete(fn)
     },
     /** The focused scene's state as events (a fox matchup), for get_view's share_url. */
     shareEvents: () => (focused?.hooks.share?.() ?? []).map((event) => ({ id: focused.p.id, event })),

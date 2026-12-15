@@ -160,7 +160,7 @@ Lucid Goose is its WORLD, a stage app beside it that never completes.
 - **World moves the story:** only through `reenterScene(scene)` with `story:steer` (spec 5.8), for example when the
   person walks into the gated wizard battle.
 - New pieces needed: a registry row for `goose` in `foafos-apps.js` (with its `variables` lists) and a small guest
-  adapter in Lucid Goose on the finkgame SDK (`onStoryBeat`, `onVariableChanged`, `setVariable`). Not built. Every
+  adapter in Lucid Goose on the finkgame SDK (`onStoryBeat`, `onVariableChanged`, `setVariable`). Built: section 0e. Every
   world-only clue needs its text route (the skill's fallback rule).
 
 ### The placed versions at parity; `#arctic` and `#sparring` retired (section 0c)
@@ -241,7 +241,7 @@ Second slice of section 0a. Three more places are built; `#arctic` and `#sparrin
   2. **A deep link:** the share key `vars=` (booleans and numbers only), for example
      `vars=ready_for_wizards:true`. It is story state in the link, the same kind as `time=`, not a switch of how
      anything looks; a link without it changes nothing. `placedLink(p, { gate: true })` writes it.
-  3. **FINK, later (not built):** the `goose` row in `foafos-apps.js` lists `ready_for_wizards` in
+  3. **FINK (built, section 0e):** the `goose` row in `foafos-apps.js` lists `ready_for_wizards` in
      `variables.read`; the guest adapter (finkgame SDK) takes `variable-changed` and calls `storyVars.set(name,
      value)`. The story's ink sets the VAR when the person is ready (for example after the Rookstorm chapter); the
      world needs no other change, because the gates already listen to the store.
@@ -569,6 +569,102 @@ back is three steps, each its own story variable in the page's store (`src/engin
 - **Tests.** `tests/earth-mirror.test.js` (the steps, the mirror rule, the dip: applied once at the darkest point,
   joined or queued, and the look rule). In the browser (`scripts/placed-browser.mjs`, part one-earth): the three
   variables right the mirror, clear the look and calm the Parkie behind a dip; removing them puts all three back.
+
+## 0e. FINK ties the places together: Lucid Goose as the world beside a story (built 2026-12-15)
+
+Owner, verbatim (2026-12-15): "fink games ultimately tie it together", and "Re reversed glitchy earth-1 in games
+we'll want to allow user to flip it back via achievements".
+
+The design of section 0a ("FINK ties them together") is built: a story in the foafos story runner opens Lucid Goose
+as its WORLD (the story-game-sync skill, model C). The runner sandbox and capture code did not change.
+
+Start the story (live after the next rebuild of `app/`, which carries the adapter):
+https://danbri.github.io/glitchcan-minigam/inklet/finkapp/?story=/glitchcan-minigam/lucidleangoose/story/one-earth.fink.js
+
+### The pieces
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Registry row `goose` | `inklet/finkapp/apps/goose.jsonld` (generated into `foafos-apps-data.js`) | stage app, url `../../lucidleangoose/app/index.html`, capabilities `vars:read`, `vars:write`, `story:steer`, arg `place`, the `variables` lists; from the launcher it opens the story |
+| Rules (no DOM) | `src/engine/story-world.js` | the story places, the tags, arrival (`placeAt`), the event-to-variable table, the two-way link with no echo; `tests/story-world.test.js` |
+| Guest adapter | `src/fink-world.js`, called once in `src/main.js` | only with `?world=1` in a frame: puts the place's link in the address, loads `packages/finkgame/src/minigame-sdk.js`, runs the tags through the world tools, writes back |
+| Event hook | `src/worlds/placed.js` `onEvent` | tells listeners each placed event that fires; keeps the last 20 for a late listener |
+| First story | `lucidleangoose/story/one-earth.fink.js` | the whale, the foxes, Parkie, Earth -1 and its three achievements, the gate; Stromboli and Squibb as a side trip |
+| Browser test | `inklet/finkapp/test/e2e-goose.mjs` | the story in the shell, choices through `window.__storyrunner`, the world read in the goose frame |
+
+### Story to world
+
+- **Open:** `# WORLD: goose place=greenland-dock` (story-level tag). The shell adds `world=1`; the page opens
+  `#moglob` at the place's link.
+- **Per beat** (tags the runner does not handle, sent as `story-beat`): `# goose.place: <id>` (go_to with the
+  place's link; skipped when the person is already there), `# goose.body: earth|earth-1` (go_to with body),
+  `# goose.event: <scene>.<event>` (the placed scene's `request`: it fires when the scene shows),
+  `# goose.time: <time>` (set_time). `# scene: <knot>` names the knot the world may re-enter.
+- **Places:** `greenland-dock` (the whale), `ken-wood` (the fox fight), `cab-rank` (Parkie 17, Earth),
+  `cab-rank-1` (the deranged Parkie, Earth -1), `wizard-battle` (Bank East roofs, gated), `stromboli` (Squibb's
+  home). The placed ids `whale`, `fox-fight`, `squibb-hearth` are accepted too.
+- **On change:** `variables.read` (`ready_for_wizards`, `earth1_righted`, `earth1_clear`, `earth1_calm`,
+  `saw_breach`, `saw_bout`, `saw_clash`, `woke_squibb`) go into the page's `storyVars`. The gate and the Earth -1
+  achievements (section 0d) already follow that store, so nothing else in the world changed.
+
+### World to story
+
+- **Arrival:** once a second the adapter reads the person's view (get_view): the looked-at point within a place's
+  radius on the same body (and the eye under 3 km from it) gives `goose_here` (the place id, or empty) and
+  `goose_body`.
+- **An event seen:** `whale.breach` sets `saw_breach`, `fox-fight.bout` `saw_bout`, `wizard-battle.clash`
+  `saw_clash`, `squibb-hearth.wake` `woke_squibb`; then the adapter asks the story to re-enter the last `# scene:`
+  (SDK `reenterScene`, which needs `story:steer`; the runner allows only that knot).
+- **An achievement changed in the world** (a WebMCP `set_story_var`, a `vars=` link): every name in
+  `variables.write` that changes in the store goes to the story once; a removed boolean goes as false.
+- Every write goes through the broker: the shell checks `vars:write` on the node and the row's list. A name outside
+  the list is refused (the test checks it).
+
+### The story: One Earth
+
+Greenland Dock (wait for the whale) → Ken Wood (the bout) → the cab rank (Parkie 17 tells you how it calms its lamp)
+→ optional: Stromboli, Squibb wakes and gives an ember → through to Earth -1 → **earth1_righted** (read Parkie's
+mirrored plate the right way) → **earth1_clear** (pay at the machine, or hold up Squibb's ember) →
+**earth1_calm** (hum the low note) → back to Earth, **ready_for_wizards** → the roofs of Bank East. Each world event
+has a text route (the story finishes with no world): `npm run fink:check` plays it (1,500 paths, clean); a Node
+walk of the whole path reaches the end with all four variables true.
+
+### What the browser test proved (2026-12-15)
+
+`node inklet/finkapp/test/e2e-goose.mjs` (Chromium headless shell, WebGPU on SwiftShader, 1100 x 800; requests
+from this checkout, a scratch build of the app, and the local Moglob and londat clones). 24 checks passed:
+
+- the shell opens the goose frame with `world=1&place=greenland-dock`; its node holds exactly `story:steer`,
+  `vars:read`, `vars:write`;
+- Goose opens `#moglob` at the dock; arrival reaches the story (`goose_here`);
+- the whale's breach on arrival sets `saw_breach` and re-enters the scene, so the onward choice appears with no
+  choice taken; at Ken Wood the bout did the same;
+- `# goose.place:` moves the world to Ken Wood and the cab rank; `# goose.body: earth-1` mirrors the view;
+- `earth1_righted` from the story unmirrors the view (the others unchanged); `earth1_clear` and `earth1_calm`
+  follow; an achievement changed in the world by a tool reaches the story and back; a write outside the row is
+  refused;
+- `ready_for_wizards` reaches the world, and the wizard battle streams in on Earth at Bank East.
+
+| The dock, the whale seen | Earth -1 at the rank | Earth -1 righted, clear and calm |
+| --- | --- | --- |
+| ![](img/fink-world-dock-20261215.jpg) | ![](img/fink-world-earth-1-20261215.jpg) | ![](img/fink-world-earth-1-calm-20261215.jpg) |
+
+Found on the way: the whale breaches the moment it streams in, which was before the adapter's SDK had loaded, so
+the first run missed it. `onEvent` now replays the last events, and an event seen before the first beat re-enters
+the scene when the beat names it.
+
+### Not done, not verified
+
+- Not tried on a phone, a Quest or a real GPU; the test frames are SwiftShader.
+- No WebXR in the stage frame: the frame's permissions policy does not allow `xr-spatial-tracking` (no capability
+  grants it), and Chromium logs it as an error.
+- The page does not obey the shell's master volume (no `audio` capability) and does not post its menu or status
+  to the shell, apart from a Place status item; its own top bar and scene title stay on screen.
+- The fox fight's winner is not written to the story (no event reports it).
+- `place=` in the url and `# goose.place:` take story place ids only; any other link needs a new row in
+  `STORY_PLACES`.
+- `app/` is not rebuilt by this work: the live row loads the committed `app/`, which has no adapter until the
+  owner rebuilds it. Until then the story plays as text with an inert world frame.
 
 ## 1. Deep links into any scene
 

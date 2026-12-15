@@ -1,0 +1,57 @@
+{
+  "@context": {
+    "@vocab": "https://danbri.github.io/glitchcan-minigam/inklet/finkapp/apps/vocab#"
+  },
+  "@id": "goose",
+  "@type": "App",
+  "position": 40,
+  "id": "goose",
+  "family": "play",
+  "icon": "🌍",
+  "name": "Lucid Goose: One Earth",
+  "surface": "stage",
+  "game": "goose",
+  "url": "../../lucidleangoose/app/index.html",
+  "desc": "Earth and the mirrored Earth -1, with the whale, the foxes, Parkie and the wizards",
+  "controls": "none",
+  "args": [
+    "place"
+  ],
+  "capabilities": [
+    "vars:read",
+    "vars:write",
+    "story:steer"
+  ],
+  "variables": {
+    "read": [
+      "ready_for_wizards",
+      "earth1_righted",
+      "earth1_clear",
+      "earth1_calm",
+      "saw_breach",
+      "saw_bout",
+      "saw_clash",
+      "woke_squibb"
+    ],
+    "write": [
+      "goose_here",
+      "goose_body",
+      "ready_for_wizards",
+      "earth1_righted",
+      "earth1_clear",
+      "earth1_calm",
+      "saw_breach",
+      "saw_bout",
+      "saw_clash",
+      "woke_squibb"
+    ]
+  },
+  "opens": "storyrunner",
+  "story": "/glitchcan-minigam/lucidleangoose/story/one-earth.fink.js",
+  "notes": [
+    "Lucid Goose's streamed Earth (#moglob) as the WORLD beside a story: `# WORLD: goose place=greenland-dock` opens it at a story place (place is the only key a story may pass). The story plays in the foafos runner; the page (lucidleangoose/src/fink-world.js, rules in src/engine/story-world.js) follows the tags `# goose.place:`, `# goose.body:`, `# goose.event:` and `# goose.time:`. Design: lucidleangoose/docs/multiverse-20261215.md, section 0e; model: the story-game-sync skill.",
+    "variables.read go into the page's story variables (lucidleangoose/src/engine/story-vars.js), which the world already follows: ready_for_wizards opens the wizard battle at Canary Wharf, and earth1_righted, earth1_clear and earth1_calm turn Earth -1's mirror, glitch look and deranged Parkie back behind a dip to dark. The saw_* and woke_squibb reads keep the world from reporting again what the story already has.",
+    "variables.write: where the person is (goose_here: a story place id or empty; goose_body: earth or earth-1), an event seen (saw_breach, saw_bout, saw_clash, woke_squibb), and the same achievements and gate when a tool or a link changes them in the world. After an event it asks the story to re-enter the reader's scene (story:steer), as Drift City does with a clue. The two lists are also in story-world.js (GOOSE_READS, GOOSE_WRITES); lucidleangoose/tests/story-world.test.js fails if they differ.",
+    "No `audio` capability: the page does not obey the master volume yet, so the shell lists it as a sound it cannot turn down. The url is the built app (lucidleangoose/app/), rebuilt by the owner; the adapter is in it after the next rebuild."
+  ]
+}

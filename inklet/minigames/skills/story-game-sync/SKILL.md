@@ -157,6 +157,37 @@ the world's to change: it cannot choose, divert elsewhere, or read what it was
 not given. Both routes stay open: a clue can be found in the city or taken as
 a choice ("Look around"), because `in_world` stays false.
 
+### Lucid Goose as a world (December 2026)
+
+The second world after Drift: Lucid Goose's streamed Earth (`#moglob`), with Earth -1 and the placed scenes.
+Row `goose` (`inklet/finkapp/apps/goose.jsonld`), adapter `lucidleangoose/src/fink-world.js`, rules
+`lucidleangoose/src/engine/story-world.js` (no DOM, `tests/story-world.test.js`), first story
+`lucidleangoose/story/one-earth.fink.js`, browser test `inklet/finkapp/test/e2e-goose.mjs`. Design:
+`lucidleangoose/docs/multiverse-20261215.md`, section 0e.
+
+- **Namespace the world's tags** (`# goose.place:`, `# goose.body:`, `# goose.event:`, `# goose.time:`). The
+  runner sends every tag it does not handle, so a short name (`place`) would also drive Drift if a story ever had
+  both. Values are plain tokens (ids), never links: `#` starts an ink tag.
+- **The page's own store is the one place the variables meet.** Story reads go into Goose's `storyVars`; the
+  world's gates and Earth -1's achievements already listen to it. Anything the world finds (arrival, an event)
+  is set in the same store, and one listener sends the names in `variables.write` to the story. Keep the last
+  value each side holds and send only a change, or a read-and-write name (`earth1_righted`) echoes for ever.
+- **Put a write-only clue in `variables.read` too** (`saw_breach`): then the world knows the story already has it
+  (text route taken) and does not report it or re-enter again.
+- **Do not travel to where the reader already is.** A re-entered scene sends its tags again; a `# goose.place:`
+  for the current place would jump the camera back to the link's framing. The adapter checks `placeAt` first.
+- **An event can fire before the adapter listens.** The whale breaches the moment it streams in at the dock,
+  which can be before the SDK script has loaded. The first browser run missed it (saw_breach stayed false). The
+  placed loader now keeps its last 20 events and replays them to a new listener (`onEvent`), and an event seen
+  before the story's first beat re-enters the scene when that beat names it.
+- **The registry url has no hash.** The stage host appends `?key=value` to the row's url, so a url with `#moglob`
+  would get the query inside the hash. The page reads `place=` and puts the place's link in its own address
+  (`history.replaceState`, before its first navigation) instead.
+- **Load the shared SDK by a path from the repository root** (`/<repo>/packages/finkgame/src/minigame-sdk.js`),
+  computed from the page's address: the built app is in `lucidleangoose/app/`, a scratch build anywhere.
+- **The frame is sandboxed (opaque origin).** Module scripts and fetches then need CORS (GitHub Pages sends
+  `Access-Control-Allow-Origin: *`); a local test server must too (e2e-goose.mjs adds the header).
+
 ### Choosing
 
 - The game is an episode with a result: model A.
@@ -255,6 +286,7 @@ node inklet/finkapp/test/e2e-storyrunner.mjs              # pause on APP, resume
 node inklet/finkapp/test/e2e-app-tag.mjs                # then=wait|beside|go, and the old # MINIGAME:
 node inklet/finkapp/test/e2e-powers.mjs                   # one node per stage app, the cellar end to end
 node inklet/finkapp/test/e2e-drift.mjs                    # tag arguments; the city and the talking head end to end
+node inklet/finkapp/test/e2e-goose.mjs                    # Lucid Goose as a world: places, Earth -1, achievements, the gate
 ```
 
 To check what a guest receives under the boxed runner, log `init` inside the

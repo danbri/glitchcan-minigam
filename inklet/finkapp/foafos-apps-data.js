@@ -671,5 +671,50 @@ export const APPS = [
       "pod:read",
       "pod:write"
     ]
+  },
+  {
+    "id": "goose",
+    "family": "play",
+    "icon": "🌍",
+    "name": "Lucid Goose: One Earth",
+    "surface": "stage",
+    "game": "goose",
+    "url": "../../lucidleangoose/app/index.html",
+    "desc": "Earth and the mirrored Earth -1, with the whale, the foxes, Parkie and the wizards",
+    "controls": "none",
+    "args": [
+      "place"
+    ],
+    "capabilities": [
+      "vars:read",
+      "vars:write",
+      "story:steer"
+    ],
+    "variables": {
+      "read": [
+        "ready_for_wizards",
+        "earth1_righted",
+        "earth1_clear",
+        "earth1_calm",
+        "saw_breach",
+        "saw_bout",
+        "saw_clash",
+        "woke_squibb"
+      ],
+      "write": [
+        "goose_here",
+        "goose_body",
+        "ready_for_wizards",
+        "earth1_righted",
+        "earth1_clear",
+        "earth1_calm",
+        "saw_breach",
+        "saw_bout",
+        "saw_clash",
+        "woke_squibb"
+      ]
+    },
+    "opens": "storyrunner",
+    "story": "/glitchcan-minigam/lucidleangoose/story/one-earth.fink.js"
   }
 ];

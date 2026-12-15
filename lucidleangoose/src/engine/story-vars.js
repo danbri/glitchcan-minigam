@@ -3,8 +3,8 @@
 // page, kept across scene changes; worlds read it (placed-scenes.js gates and
 // event triggers), tools and links write it. No DOM.
 // Writers: the set_story_var tool (webmcp-world.js), the vars= key of a deep
-// link (time-place.js SHARE_KEYS), and later the story runner's
-// variable-changed messages through the world's guest adapter.
+// link (time-place.js SHARE_KEYS), and a FINK story's variable-changed
+// messages through the world's guest adapter (fink-world.js, story-world.js).
 // Design: docs/multiverse-20261215.md, sections 0a and "FINK ties them together".
 
 /** Ink variable names: a letter or _, then letters, digits or _ (at most 64). */
