@@ -21,8 +21,8 @@ import { attachPlaceLayers, placeOptions } from '../engine/place-layers-scene.js
 
 // Place layers of the geo-referenced worlds (preset.placeLayers): same-origin
 // files only. The riverside-south proposal is Moglob's hosted model layer,
-// read from londat on the same host (danbri.github.io/londat/...); no licence
-// is recorded for it in londat, so it is not copied here.
+// read from londat on the same host (danbri.github.io/londat/...). Licence: the
+// Moglob licence, details pending (owner, 2026-12-15); it is not copied here.
 // docs/time-and-place-layers-20261214.md
 const PROPOSALS = Object.freeze({
   id: 'riverside-south',
@@ -32,6 +32,7 @@ const PROPOSALS = Object.freeze({
   status: 'proposal',
   note: 'Indicative geometry, not measured or approved',
   credit: 'Model: Moglob procedural proposal export (danbri/londat), estimated from published images',
+  licence: 'Moglob licence (details pending)',
 })
 
 const worlds = [
