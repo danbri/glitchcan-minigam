@@ -5,13 +5,14 @@ import { createDriftGPU } from './gpu-drift.js'
 import { createOceanGPU } from './gpu-ocean.js'
 import { createLucidGPU } from './gpu-lucid.js'
 import { createSplatsGPU } from './gpu-splats.js'
+import { createShadowGPU, shadowOptions } from './gpu-shadow.js'
 import { DEPTH_CLEAR, reverseDepth } from './depth.js'
 
 // A world owns its GPU resources. Cameras for planar reflections have their
 // own uniform buffers so the two passes can share one submission.
 export function createWorldGPU({ device, format, software }, depthFormat) {
   const make = (f) => f(device, format, depthFormat)
-  let rooks, drift, ocean, meshes, fields, clouds, reflection, depth
+  let rooks, drift, ocean, meshes, fields, clouds, reflection, depth, shadow
   const reflected = new PerspectiveCamera(),
     target = new Vector3(),
     reflectionVP = new Matrix4()
@@ -28,6 +29,12 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     if (world.rooks) (rooks ??= make(createRookGPU)).prepare(encoder, view)
     ocean ??= make(createOceanGPU)
     meshes ??= make(createMeshGPU)
+    // Sun shadows of a globe world (gpu-shadow.js), before the mirror pass that also reads them.
+    if (world.globe && (shadow || world.sky?.sun)) {
+      shadow ??= createShadowGPU(device, meshes, shadowOptions(undefined, undefined, world.moglob?.governor?.tier))
+      shadow.prepare(encoder, view)
+      world.shadowStats ??= () => shadow?.stats()
+    }
     view.drawWater = preset.water !== false && !!world.objects.get('water')?.visible
     // In economy mode sample the sky cube in the moving water instead of
     // submitting the entire district again for a planar reflection.
@@ -123,7 +130,7 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     }
   }
   function dispose() {
-    for (const resource of [meshes, fields, ocean, clouds, drift, rooks]) resource?.dispose()
+    for (const resource of [meshes, fields, ocean, clouds, drift, rooks, shadow]) resource?.dispose()
     depth?.destroy()
     reflection?.destroy()
   }

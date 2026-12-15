@@ -200,6 +200,11 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
   const verts = bakes.map((row) => row.map((b) => b.positions.length / 3))
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 })
   material.name = 'SDF tree bake'
+  // Crown shading and wind (gpu-mesh.js kind 28): sway in form metres per metre squared of height.
+  material.userData = { foliage: true, sway: 0.0032 }
+  // The merged far chunks: the same shading, no wind (their vertices are in layer metres).
+  const farMaterial = material.clone()
+  farMaterial.userData = { foliage: true, sway: 0 }
   const geometries = bakes.map((row) => row.map(formGeometry))
   const meshes = FORMS.map(() => LEVELS.map(() => null))
   const chunks = chunkTrees(trees)
@@ -410,7 +415,7 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
       }
       if (shown.size) {
         const identity = new Matrix4()
-        farMesh = new Mesh(mergeMeshes([...shown].map((k) => ({ mesh: chunkMeshes.get(k).mesh, matrix: identity }))), material)
+        farMesh = new Mesh(mergeMeshes([...shown].map((k) => ({ mesh: chunkMeshes.get(k).mesh, matrix: identity }))), farMaterial)
         farMesh.name = 'Trees · far chunks (merged)'
         root.add(farMesh)
       }
@@ -503,6 +508,7 @@ export function createTreeLayer({ trees, groundAt, budget = null, governor = nul
       for (const row of meshes) for (const mesh of row) mesh?.dispose()
       for (const row of geometries) for (const g of row) g.dispose()
       material.dispose()
+      farMaterial.dispose()
       pool?.set(0)
     },
   }

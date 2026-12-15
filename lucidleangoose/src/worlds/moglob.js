@@ -164,6 +164,8 @@ export async function moglob(world, sun) {
   if (terrain) {
     const ground = new Group()
     ground.scale.setScalar(SCALE)
+    // The terrain receives sun shadows and casts none (gpu-shadow.js).
+    ground.userData.castShadow = false
     ground.add(terrain.root)
     world.add('terrain', ground)
     world.cleanup(() => terrain.dispose())

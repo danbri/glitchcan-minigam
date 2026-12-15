@@ -553,9 +553,17 @@ fn ldnGrout(uv:vec2f) -> f32 {
   let a=clamp((vec2f(.034)-d)/fw+.5,vec2f(0.),vec2f(1.))*(vec2f(1.)-smoothstep(vec2f(.4),vec2f(1.1),fw));
   return max(a.x,a.y);
 }
-fn ldnQuay(m:vec3f,tint:vec3f,atlas:vec3f,v:vec3f,sun:vec3f) -> vec3f {
+// sh: the sun shadow map (gpu-mesh.js sunShadow): lit share and weight. Where
+// the map has weight it replaces the bake's cast shadows (baked for the look's
+// sun; londonLandscape.js surface), with a warm low sun on the lit part.
+fn ldnQuay(m:vec3f,tint:vec3f,atlas:vec3f,v:vec3f,sun:vec3f,sh:vec2f) -> vec3f {
   let uv=clamp(m.xz/3200.+.5,vec2f(.001),vec2f(.999));
-  let shade=textureSampleLevel(albedo,albedoSampler,uv,0.).rgb;
+  var shade=textureSampleLevel(albedo,albedoSampler,uv,0.).rgb;
+  if(sh.y>0.){
+    let low=mix(vec3f(1.12,.8,.56),vec3f(1.),smoothstep(.05,.4,sun.y));
+    let open=vec3f(.87,.87,.91)*mix(vec3f(.5,.57,.7),low,sh.x);
+    shade=mix(shade,open,sh.y);
+  }
   let p=mat2x2f(.99,-.14,.14,.99)*m.xz;
   let grain=ldnHash(floor(p*.58));
   let variant=u32(round(atlas.x));
@@ -595,10 +603,23 @@ fn ldnQuay(m:vec3f,tint:vec3f,atlas:vec3f,v:vec3f,sun:vec3f) -> vec3f {
     rgb=mix(vec3f(.086,.147,.047),tint, .32);
     rgb*=.684+.349*grain+.232*ldnHash(floor(p*.14))+.36*detail*speckle;
     rgb=mix(rgb,photo.rgb,photoWeight*.817);
+    // Grass near the eye: blades as fine streaks, warmer and cooler tufts,
+    // and a sheen where a low sun skims the lawn toward the eye.
+    let near=1.-smoothstep(.02,.16,fwMetres);
+    let blades=sin(p.x*41.+2.3*sin(p.y*17.))*sin(p.y*37.+2.1*sin(p.x*23.));
+    let tufts=ldnHash(floor(p*1.7))-.5;
+    rgb*=1.+near*(.28*blades+.22*tufts);
+    rgb=mix(rgb,rgb*vec3f(1.12,1.08,.72),near*.5*smoothstep(.1,.45,tufts+.5*blades));
+    let skim=pow(saturate(dot(-v,sun)*.5+.5),6.)*(1.-smoothstep(.0,.5,sun.y))*smoothstep(-.02,.06,sun.y);
+    rgb+=vec3f(.25,.24,.08)*skim*(.4+.6*near);
   }else{
     let pavement=mix(vec3f(.263,.243,.211),tint,.213);
     let remote=smoothstep(1090.,2180.,length(m.xz));
     rgb=mix(pavement,photo.rgb,max(photoWeight,remote*.964*photo.a));
+    // Slabs of slightly different stone (the joints' grid), near the eye.
+    let slab=ldnHash(floor(p*vec2f(.83,1.36)));
+    let slabs=1.-smoothstep(.06,.3,fwMetres);
+    rgb*=1.+slabs*(.16*slab-.08)+.05*slabs*ldnHash(floor(p*3.1+vec2f(slab*9.)));
     rgb*=1.+(.132*sand+.18*speckle)*detail-.26*joints;
     rgb=mix(rgb,vec3f(.16,.17,.165),remote*(1.-photo.a));
   }
@@ -708,14 +729,14 @@ fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
   return c;
 }
 
-fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,panel:vec4f,v:vec3f,sun:vec3f) -> vec3f {
+fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,panel:vec4f,v:vec3f,sun:vec3f,sh:vec2f) -> vec3f {
   switch(kind){
     case 1u: {
       if(sun.y<0.){return ldnNightWindows(local,tint,wall,panel,v);}
       return ldnWindows(local,tint,wall,panel,v,sun);
     }
     case 2u: {return ldnRoof(local,tint,sun,v);}
-    case 3u: {return ldnQuay(local,tint,wall.xyz,v,sun);}
+    case 3u: {return ldnQuay(local,tint,wall.xyz,v,sun,sh);}
     case 4u: {return ldnTitan(wp,n,tint);}
     case 5u: {return ldnDrift(wp,n,tint,sun);}
     default: {return tint;}

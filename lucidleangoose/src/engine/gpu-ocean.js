@@ -197,6 +197,7 @@ struct View {
   dayTop: vec4f, dayMiddle: vec4f, dayHorizon: vec4f,
   nightTop: vec4f, nightMiddle: vec4f, nightHorizon: vec4f,
   starX: vec4f, starY: vec4f, starZ: vec4f, // world direction -> celestial axes (rows; sun-sky.js starBasis), w of starX: 1 with stars
+  cloud: vec4f, // cloud layer of the analytic sky: coverage threshold, world units per metre, on (1), layer height (m)
 }
 @group(0) @binding(0) var<uniform> frame: View;
 @group(0) @binding(3) var panorama: texture_cube<f32>;
@@ -238,11 +239,67 @@ fn analyticSky(d: vec3f) -> vec3f {
   let toward = .5+.5*dot(normalize(d-u*mu+vec3f(1e-6)),normalize(s-u*ms+vec3f(1e-6)));
   let band = exp(-y*6.)*smoothstep(-.21,-.02,ms)*(1.-smoothstep(.02,.21,ms));
   c += vec3f(.9,.4,.16)*band*(.15+.85*toward*toward*toward);
-  // Glow round the sun while it is up.
+  // Glow round the sun while it is up, wider and warmer near the horizon; the disc (about 1 degree).
   let dd = length(d-s);
   let up = smoothstep(-.05,.05,ms);
-  c += up*(vec3f(.68,.38,.195)*exp(-dd*4.9)+vec3f(.74,.47,.23)*exp(-dd*12.)+vec3f(.78,.71,.62)*exp(-34.*dd));
+  let low = 1.-smoothstep(.02,.3,ms);
+  c += up*(vec3f(.68,.38,.195)*exp(-dd*4.9)*(1.+1.2*low)+vec3f(.74,.47,.23)*exp(-dd*12.)+vec3f(.78,.71,.62)*exp(-34.*dd));
+  c += smoothstep(-.012,.004,ms)*mix(vec3f(1.9,1.05,.5),vec3f(1.9,1.8,1.6),smoothstep(.03,.3,ms))*(1.-smoothstep(.0075,.0105,dd));
+  c = clouds(d,c);
   return pow(max(c,vec3f(0.)),vec3f(2.2));
+}
+// Clouds of the analytic sky (docs/beauty-20261215.md): one layer at
+// cloud.w metres over the ground, a 4-octave value noise of the shared 256
+// texture (no new texture), drifting with a light wind; lit edges toward the
+// sun from one more 3-octave read offset toward it; white by day, gold and
+// pink at a low sun, grey-blue after it; faded with distance. Seen from below
+// and from above (the eye over the layer), gone in space. 7 texture reads a
+// sky pixel at most. sky: the gradient (before the 2.2 power).
+fn cloudNoise(q0: vec2f, octaves: i32) -> f32 {
+  var q = q0;
+  var n = 0.;
+  var w = .5;
+  for (var i = 0; i < octaves; i++) {
+    n += w*noise(q);
+    q = mat2x2f(1.6,1.2,-1.2,1.6)*q + vec2f(5.3,1.7);
+    w *= .5;
+  }
+  return n/(1.-w);
+}
+fn clouds(d: vec3f, sky: vec3f) -> vec3f {
+  if (frame.cloud.z < .5) { return sky; }
+  let u = frame.eyeUp.xyz;
+  let mu = dot(d,u);
+  let k = frame.cloud.y;
+  let h = frame.eyeUp.w;
+  let H = frame.cloud.w*k;
+  var t = -1.;
+  if (h < H) { if (mu > .012) { t = (H-h)/mu; } }
+  else if (mu < -.012) { t = (h-H)/(-mu); }
+  if (t <= 0.) { return sky; }
+  let metres = t/k;
+  let p = (frame.eyeTime.xyz + d*t).xz/k + vec2f(5.5,2.2)*frame.eyeTime.w;
+  let q = p/2400.;
+  let n = cloudNoise(q,4);
+  let c0 = frame.cloud.x;
+  let cover = smoothstep(c0,c0+.15,n);
+  if (cover <= 0.) { return sky; }
+  let s = frame.sunSky.xyz;
+  let ms = dot(s,u);
+  let toward = normalize(s.xz + vec2f(1e-5));
+  let n2 = cloudNoise(q + toward*.075,3);
+  let edge = saturate(.5 + (n - n2)*5.);
+  let day = smoothstep(-.12,.08,ms);
+  let gold = mix(vec3f(1.,.46,.24),vec3f(1.,.97,.93),smoothstep(.03,.4,ms))*smoothstep(-.16,-.01,ms);
+  let base = mix(vec3f(.012,.014,.022),mix(sky*.85,vec3f(.5,.53,.58),.55),day);
+  // Thick middles are darker underneath; seen from above, the tops are lit.
+  let thick = smoothstep(.15,.5,n-c0);
+  let below = select(.45,1.,h > H);
+  var col = base*(1.-.38*thick*below) + gold*(.25+.95*edge)*mix(1.,.55,thick*below)*.9;
+  // Toward the sun, the edges glow (forward scattering through thin cloud).
+  col += gold*pow(saturate(dot(d,s)),6.)*(1.-cover)*1.6;
+  let fade = exp(-metres/26000.)*smoothstep(.0,.06,abs(mu));
+  return mix(sky,col,cover*fade*.95);
 }
 // A thin limb of air round the body, lit where the sun is up, seen from above the air.
 fn limb(d: vec3f) -> vec3f {
@@ -484,7 +541,12 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
   let s = saturate(dot(r,frame.sunWave.xyz));
   var uv = in.proj.xy/in.proj.w*vec2f(.5,-.5)+vec2f(.5)
          + n*select(vec2f(.038,-.125),vec2f(.013,-.059),river)*ripple;
-  var refl = textureSampleLevel(panorama,linearSampler,r,0.).rgb;
+  // At an instant (a globe world) the water reflects the analytic sky with its
+  // clouds and sunset, as the sky behind it; else the baked cube.
+  let analytic = frame.sunSky.w > .5;
+  var refl: vec3f;
+  if (analytic) { refl = analyticSky(normalize(vec3f(r.x,max(r.y,.004),r.z))); }
+  else { refl = textureSampleLevel(panorama,linearSampler,r,0.).rgb; }
   let night=river && frame.sunWave.y<0.;
   if(night){
     // Keep reflections geographically registered. Wind breaks them into
@@ -500,7 +562,13 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
   var transmitted = frame.deepRiver.xyz;
   if (frame.swim.w>.5) { transmitted = submerged(in.wp.xz,dir,normal,transmitted); }
   var col = mix(transmitted,refl*vec3f(.83,.88,1.),f);
-  col += vec3f(1.,.58,.21)*(pow(s,2200.)*2.+.12*pow(s,110.));
+  // The sun's glints: white high, warm low, a broad gold path at a low sun.
+  let sunUp = select(frame.sunWave.y,dot(frame.sunSky.xyz,frame.eyeUp.xyz),analytic);
+  let warm = mix(vec3f(1.,.42,.13),vec3f(1.,.9,.72),smoothstep(.04,.4,sunUp))*smoothstep(-.03,.01,sunUp);
+  col += mix(vec3f(1.,.58,.21),warm,select(0.,1.,analytic))*(pow(s,2200.)*2.+.12*pow(s,110.));
+  if (analytic) {
+    col += warm*(1.-smoothstep(.06,.35,sunUp))*(.35*pow(s,36.)+.08*pow(s,9.))*(.6+.8*saturate(n.x+.5));
+  }
   if(night){
     let wind = noise(q*.29+vec2f(.08,-.18)*frame.eyeTime.w);
     let glints = smoothstep(.16,.92,wind+.48*n.x);
@@ -522,8 +590,9 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
     col=mix(col,vec3f(.079,.105,.093)*(.68+.65*reach),.42*(1.-f));
     col+=vec3f(1.,.95,.86)*.24*glitter;
     let horizon = vec3f(in.wp.x-eye.x,.00001,in.wp.z-eye.z);
-    col = mix(col,textureSampleLevel(panorama,linearSampler,horizon,0.).rgb,
-              smoothstep(213.,460.,length(horizon)));
+    var far = textureSampleLevel(panorama,linearSampler,horizon,0.).rgb;
+    if (analytic) { far = analyticSky(normalize(vec3f(horizon.x,.004*length(horizon),horizon.z))); }
+    col = mix(col,far,smoothstep(213.,460.,length(horizon)));
   }
   if (frame.ages.z>0.) { col = wake(in.wp.xz,n,col,slick); }
   // A bounded district and the surrounding sea must converge to the same
@@ -635,7 +704,9 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
   const weather = uniform(96)
-  const data = new Float32Array(140)
+  const data = new Float32Array(144)
+  // ?clouds=0: no cloud layer in the analytic sky.
+  const cloudsOn = !/[?&]clouds=(0|off)\b/.test((globalThis.location?.search ?? '') + (globalThis.location?.hash ?? ''))
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
@@ -743,6 +814,11 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     eye.toArray(data, 48)
     data[51] = time
     globeData(world?.globe, eye, data, skyBasis, sky)
+    // The analytic sky's cloud layer (instant mode only): coverage, world units a metre, on, height (m).
+    data[140] = world?.cloudCover ?? 0.47
+    data[141] = world?.globe?.scale ?? 1
+    data[142] = cloudsOn && world?.clouds !== false && sky?.mode === 'instant' ? 1 : 0
+    data[143] = 1600
     if (index === 2) {
       const hasMirror = !!(reflection && reflectionVP)
       const mirror = hasMirror ? reflection : fallback
@@ -792,7 +868,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       // view rays so fine stars don't shimmer as the camera pans.
       relative.makeTranslation(-eye.x, -eye.y, -eye.z)
       inverse.copy(vp).invert().premultiply(relative).toArray(data, 16)
-      groups[index] ??= bind(skyPipe, [{ buffer: frames[index] }, null, null, panorama, clampSampler])
+      groups[index] ??= bind(skyPipe, [{ buffer: frames[index] }, tile, tileSampler, panorama, clampSampler])
     }
     device.queue.writeBuffer(frames[index], 0, data)
     return groups[index]

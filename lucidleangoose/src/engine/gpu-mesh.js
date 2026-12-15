@@ -10,7 +10,7 @@ import {
   SRGBColorSpace,
 } from 'three'
 import { classifyFacade, facadeMap, gpuFacade } from './gpu-facade.js'
-import { depthCompare } from './depth.js'
+import { REVERSED_Z, depthCompare } from './depth.js'
 import { bodyUniform, rebaseMatrix, relativeViewProjection } from './floating-origin.js'
 
 // All passes receive distinct camera/model uniforms. Model and bone coordinates
@@ -29,6 +29,13 @@ struct Draw {
 @group(0) @binding(3) var albedoSampler:sampler;
 @group(0) @binding(4) var citySky:texture_cube<f32>;
 @group(0) @binding(5) var aerial:texture_2d<f32>;
+// Sun shadow map (gpu-shadow.js): the light's view-projection relative to the
+// origin; params: on, normal offset (world units), depth bias, texel (uv);
+// more: taps (1 or 4), fade start (0..1 of the box), instant mode (1), -.
+struct Shadow { vp:mat4x4f, params:vec4f, more:vec4f }
+@group(1) @binding(0) var<uniform> shadow:Shadow;
+@group(1) @binding(1) var shadowMap:texture_depth_2d;
+@group(1) @binding(2) var shadowSampler:sampler_comparison;
 struct Vertex {
   @location(0) pos:vec3f, @location(1) normal:vec3f, @location(2) color:vec4f, @location(3) uv:vec2f,
   @location(4) wall:vec4f, @location(5) panel:vec4f, @location(6) joints:vec4f, @location(7) weights:vec4f,
@@ -42,6 +49,17 @@ struct Vary {
 }
 @vertex fn vs(i:Vertex)->Vary {
   var m=draw.model*mat4x4f(i.a,i.b,i.c,i.d);
+  var pos=i.pos;
+  if(u32(draw.emissionKind.w)==28u && draw.glow.x>0.){
+    // Wind in a tree (moglob-trees.js): the crown sways about the trunk's foot
+    // (form metres), each tree on its own phase, the leaves flutter on top.
+    let t=draw.eyeTime.w;
+    let ph=dot(i.d.xz,vec2f(.0131,.0173))*6.283;
+    let h=max(0.,pos.y-1.6);
+    let sway=draw.glow.x*h*h*(sin(t*1.1+ph)+.35*sin(t*2.7+ph*1.7));
+    let flutter=draw.glow.x*h*.9*sin(t*5.3+dot(pos,vec3f(3.1,2.3,2.7)));
+    pos+=vec3f(.8*sway+flutter,0.,.45*sway-.7*flutter);
+  }
   if(draw.params.z>0.){
     let j=vec4u(i.joints); let w=i.weights;
     m=m*(bones[j.x]*w.x+bones[j.y]*w.y+bones[j.z]*w.z+bones[j.w]*w.w);
@@ -49,7 +67,7 @@ struct Vary {
   var o:Vary;
   let a=m[0].xyz; let b=m[1].xyz; let c=m[2].xyz;
   o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*i.normal;
-  o.wp=(m*vec4f(i.pos,1.)).xyz;
+  o.wp=(m*vec4f(pos,1.)).xyz;
   o.pos=draw.vp*vec4f(o.wp,1.);
   o.local=i.pos;
   o.tint=draw.tint*i.instanceColor*select(vec4f(1.),i.color,draw.mask.x>0.);
@@ -240,7 +258,34 @@ fn upAt(wp:vec3f)->vec3f{
   return normalize(wp-draw.body.xyz+u*R);
 }
 
-fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
+// Sun shadow at an origin-relative position: x the lit share (1 lit, 0 in
+// shadow), y the weight of the map there (0 outside it, and off; 1 inside;
+// at an instant also 1 outside, so baked shadows for another sun stay out).
+fn sunShadow(wp:vec3f,n:vec3f,sun:vec3f)->vec2f{
+  if(shadow.params.x<.5){return vec2f(1.,0.);}
+  let out=vec2f(1.,shadow.more.z);
+  let p=wp+(n*sign(dot(n,sun)+1e-4)+sun)*shadow.params.y;
+  let c=shadow.vp*vec4f(p,1.);
+  let edge=max(abs(c.x),abs(c.y));
+  if(edge>=1. || c.z<=0. || c.z>=1.){return out;}
+  let uv=c.xy*vec2f(.5,-.5)+.5;
+  let r=c.z-shadow.params.z;
+  let t=shadow.params.w;
+  var s=0.;
+  if(shadow.more.x>1.5){
+    // Four taps of the filtered compare (2 x 2 texels each): soft edges about 3 texels wide.
+    s=.25*(textureSampleCompareLevel(shadowMap,shadowSampler,uv+vec2f(-.6,-1.4)*t,r)
+          +textureSampleCompareLevel(shadowMap,shadowSampler,uv+vec2f(1.4,-.6)*t,r)
+          +textureSampleCompareLevel(shadowMap,shadowSampler,uv+vec2f(.6,1.4)*t,r)
+          +textureSampleCompareLevel(shadowMap,shadowSampler,uv+vec2f(-1.4,.6)*t,r));
+  }else{
+    s=textureSampleCompareLevel(shadowMap,shadowSampler,uv,r);
+  }
+  let fade=smoothstep(shadow.more.y,1.,edge);
+  return vec2f(mix(s,1.,fade),mix(1.,out.y,fade));
+}
+
+fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->vec3f {
   let metal=draw.params.y;
   let rough=max(.07,draw.params.x);
   let h=normalize(sun+v);
@@ -250,7 +295,7 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
   // Hemisphere ambient about the local up (on a globe the up under the point, not world y).
   let up=upAt(wp);
   var hemi=mix(draw.down.rgb,draw.up.rgb,.5+.5*dot(n,up));
-  var key=draw.key.rgb;
+  var key=draw.key.rgb*lit;
   if(draw.bodyUp.w>.5){
     // A globe world at an instant: light from the sun's elevation at this
     // point (sun-sky.js sunLight), so the terminator is right on the whole body.
@@ -306,6 +351,35 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
   return vec4f(mix(rgb,env,f)+glint,f);
 }
 
+// A tree's crown (kind 28, moglob-trees.js): leaf clumps in the normal and
+// the shade (form metres, so they stay on the tree as it sways), fading with
+// the pixel's footprint; light through the leaves when the eye faces the sun.
+fn leafNoise(p:vec3f)->f32{
+  return .5+.25*(sin(p.x*2.1+sin(p.y*2.7+p.z*1.3))+sin(p.z*2.3+sin(p.x*1.9-p.y*2.2)));
+}
+fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->vec3f{
+  let leaf=smoothstep(.0,.05,base.g-base.r*1.04);
+  let fw=length(fwidth(local));
+  let near=leaf*(1.-smoothstep(.25,1.1,fw));
+  let q=local*1.9;
+  let c1=leafNoise(q);
+  let c2=leafNoise(q*2.7+vec3f(7.,3.,1.));
+  let bump=vec3f(c1-.5,c2-.5,leafNoise(q.zxy*1.4)-.5);
+  let n=normalize(n0+near*1.6*(bump-n0*dot(bump,n0)));
+  // Gaps between clumps are darker; a few clumps catch more light.
+  let clump=mix(1.,.5+.8*c1*(.55+.45*c2),near*.9+leaf*.1);
+  var rgb=litMesh(base*clump,n,v,sun,wp,lit);
+  let back=pow(saturate(dot(-v,sun)),4.)*leaf*lit;
+  rgb+=draw.key.rgb*base*vec3f(.8,1.05,.45)*back*.1;
+  return rgb;
+}
+
+// Alpha-tested casters (leaf sprays): the cut-out, no colour.
+@fragment fn casterCut(i:Vary) {
+  let a=textureSample(albedo,albedoSampler,i.uv).w*i.tint.w;
+  if(a<draw.mask.w){discard;}
+}
+
 @fragment fn fs(i:Vary)->@location(0) vec4f {
   let face=cross(dpdy(i.wp),dpdx(i.wp));
   let v=normalize(draw.eyeTime.xyz-i.wp);
@@ -315,7 +389,11 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
   var rgb=i.tint.rgb;
   var alpha=i.tint.w;
   if(kind>0u && kind<=20u){
-    rgb=facade(kind,i.wp+draw.origin.xyz,i.local,n,rgb,i.uv,i.wall,i.panel,v,sun);
+    var sh=vec2f(1.,0.);
+    if(kind==1u || kind==3u){sh=sunShadow(i.wp,n,sun);}
+    rgb=facade(kind,i.wp+draw.origin.xyz,i.local,n,rgb,i.uv,i.wall,i.panel,v,sun,sh);
+    // Walls toward the sun in the shadow of another building.
+    if(kind==1u){rgb*=1.-.4*(1.-sh.x)*sh.y*smoothstep(0.,.12,dot(n,sun));}
   }else if(kind==21u){
     rgb=mountainColor(i.wp,rgb,sun,draw.haze.rgb,draw.glow.rgb);
   }else if(kind==22u){
@@ -337,9 +415,13 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
     alpha*=texel.w;
     if(kind==0u){
       let base=rgb;
-      rgb=litMesh(base,n,v,sun,i.wp);
+      let sh=sunShadow(i.wp,n,sun);
+      rgb=litMesh(base,n,v,sun,i.wp,mix(1.,sh.x,sh.y));
       if(draw.haze.w>0.){rgb+=placeNight(i.local,base,i.wp,sun,draw.haze.w);}
       if(draw.glow.w>0.){let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w); rgb=c.rgb; alpha=mix(alpha,1.,c.w);}
+    }else if(kind==28u){
+      let sh=sunShadow(i.wp,n,sun);
+      rgb=foliage(rgb,i.local,n,v,sun,i.wp,mix(1.,sh.x,sh.y));
     }
   }
   if(i.wp.y+draw.origin.y<draw.mask.z || alpha<draw.mask.w){discard;}
@@ -348,8 +430,16 @@ fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
     // Unlit materials (road ribbons, place-layer posts): dark at night. A globe
     // world at an instant follows the sun at the point (as litMesh's sky light).
     let s=dot(sun,upAt(i.wp));
+    // In the sun's shadow (road ribbons over shaded ground, the inner leaves of a crown).
+    let sh=sunShadow(i.wp,n,sun);
+    rgb*=1.-.42*(1.-sh.x)*sh.y*smoothstep(-.02,.05,s);
     if(draw.bodyUp.w>.5){rgb*=mix(vec3f(.026,.03,.037),vec3f(1.),smoothstep(-.21,.05,s));}
     else if(draw.up.w>.5 && s<0.){rgb*=vec3f(.026,.03,.037);}
+  }
+  if(shadow.more.w>.5){
+    // ?shadowdebug: red where the map says shadow, blue outside the map.
+    let d=sunShadow(i.wp,n,sun);
+    rgb=mix(rgb,mix(vec3f(.1,.2,1.),vec3f(1.,.05,.02),1.-d.x),.6*max(1.-d.x,1.-d.y));
   }
   rgb=outputRGB(rgb);
   if(draw.params.w>0.){
@@ -413,6 +503,7 @@ const white = new Color(1, 1, 1)
 
 function kindOf(mesh, m) {
   if (m.userData?.nightLit) return 27
+  if (m.userData?.foliage) return 28
   if (m.isMeshBasicMaterial || m.isSpriteMaterial) return 24
   if (!m.isShaderMaterial) return 0
   const u = m.uniforms
@@ -433,7 +524,34 @@ export function createMeshGPU(device, format, depthFormat) {
       { binding: 5, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   })
-  const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindings] })
+  // Group 1: the sun shadow map (gpu-shadow.js); a 1 x 1 map with the flag off by default.
+  const shadowLayout = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } },
+    ],
+  })
+  const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindings, shadowLayout] })
+  // Shadow casters: the vertex stage only, into a depth map in the engine's convention (depth.js).
+  const casterPipelines = []
+  function caster(cut) {
+    return (casterPipelines[cut ? 1 : 0] ??= device.createRenderPipeline({
+      label: 'Meridian • sun shadow casters' + (cut ? ', cut out' : ''),
+      layout: device.createPipelineLayout({ bindGroupLayouts: [bindings] }),
+      vertex: { module, entryPoint: 'vs', buffers },
+      ...(cut && { fragment: { module, entryPoint: 'casterCut', targets: [] } }),
+      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      depthStencil: {
+        format: 'depth32float',
+        depthWriteEnabled: true,
+        depthCompare: depthCompare('less'),
+        // Push casters away from the sun (reversed Z: toward 0).
+        depthBias: REVERSED_Z ? -2 : 2,
+        depthBiasSlopeScale: REVERSED_Z ? -1.5 : 1.5,
+      },
+    }))
+  }
   function pipeline(m) {
     const mode = m.blending === AdditiveBlending ? 'add' : m.transparent ? 'alpha' : 'solid'
     const key = mode + m.depthWrite + m.depthTest
@@ -498,6 +616,17 @@ export function createMeshGPU(device, format, depthFormat) {
   })
   shared.objects.add(neutral)
   const emptySky = neutral.createView({ dimension: 'cube' })
+  const noShadowMap = device.createTexture({ size: [1, 1], format: 'depth32float', usage: GPUTextureUsage.TEXTURE_BINDING })
+  shared.objects.add(noShadowMap)
+  const noShadowUniform = buffer(shared, GPUBufferUsage.UNIFORM, new Float32Array(24))
+  const noShadow = device.createBindGroup({
+    layout: shadowLayout,
+    entries: [
+      { binding: 0, resource: { buffer: noShadowUniform } },
+      { binding: 1, resource: noShadowMap.createView() },
+      { binding: 2, resource: device.createSampler({ compare: depthCompare('less') }) },
+    ],
+  })
   const noBones = buffer(shared, GPUBufferUsage.STORAGE, new Float32Array(identity.elements))
   const noInstances = buffer(
     shared,
@@ -684,7 +813,10 @@ export function createMeshGPU(device, format, depthFormat) {
     const m = mesh.instanceMatrix,
       c = mesh.instanceColor
     // Merged batches (mesh-batch.js) span a large area: cull their instances always.
-    const cull = (view.economy === true || mesh.userData.cullInstances === true) && mesh.frustumCulled && mesh.count >= 128
+    // The shadow pass culls instances to the light's box always (trees cull and pick levels for the eye only).
+    const cull = view.shadowCaster
+      ? mesh.count >= 16
+      : (view.economy === true || mesh.userData.cullInstances === true) && mesh.frustumCulled && mesh.count >= 128
     if (cull) localVP.multiplyMatrices(view.vp, mesh.matrixWorld)
     if (
       rec.instance &&
@@ -803,8 +935,11 @@ export function createMeshGPU(device, format, depthFormat) {
     relativeVP = new Matrix4(),
     relativeEye = new Vector3(),
     model = new Matrix4()
+  // phase: 'opaque', 'transparent', or 'shadow' (the casters of the sun's
+  // shadow map, view.vp the light's; gpu-shadow.js). Returns { draws, triangles }.
   function draw(pass, view, phase) {
     const { scene, preset = {}, vp, eye, camera, mirrored } = view
+    const shadowing = phase === 'shadow'
     scene.updateMatrixWorld(true)
     frustum.setFromProjectionMatrix(vp, WebGPUCoordinateSystem)
     const queue = []
@@ -851,6 +986,7 @@ export function createMeshGPU(device, format, depthFormat) {
         (camera?.layers && !mesh.layers.test(camera.layers))
       )
         return
+      if (shadowing && (mesh.isSprite || !castsFrom(mesh))) return
       if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh))
         return
       // Flat ground layers cannot show in a planar water reflection (seen from below the ground).
@@ -858,6 +994,7 @@ export function createMeshGPU(device, format, depthFormat) {
       const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
       function enqueue(m, group) {
         if (!m?.visible || (phase && (phase === 'transparent') !== m.transparent)) return
+        if (shadowing && !casts(mesh, m)) return
         if (!group && g.userData.ranges && g.index) return enqueueRanges(m)
         const range = g.drawRange
         const first = Math.max(range.start, group?.start ?? 0)
@@ -931,14 +1068,17 @@ export function createMeshGPU(device, format, depthFormat) {
     values[83] = preset.haze?.density ?? 0
     values[63] = preset.haze?.falloff ?? 0
     values[71] = preset.haze?.clear ?? 0
-    let last
+    let last,
+      made = 0,
+      triangles = 0
+    if (!shadowing) pass.setBindGroup(1, view.shadowGroup ?? noShadow)
     for (const { mesh, m, g, first, count } of queue) {
       const rec = geometry(g)
       // Instanced tiles share source geometry but retire their own batches.
       const owner = mesh.isInstancedMesh ? cache(mesh) : rec
       // The mirror pass keeps its own instance buffer: culled instances
       // (economy, merged batches) differ between the two cameras.
-      const draws = mirrored ? (owner.mirrorDraws ??= new Map()) : owner.draws
+      const draws = shadowing ? (owner.shadowDraws ??= new Map()) : mirrored ? (owner.mirrorDraws ??= new Map()) : owner.draws
       let obj = draws.get(mesh)
       if (!obj) {
         obj = { objects: owner.objects, groups: new Map() }
@@ -953,7 +1093,7 @@ export function createMeshGPU(device, format, depthFormat) {
       const customMap = facadeMap(mesh, m) ?? u?.pores?.value ?? u?.grain?.value
       const map = customMap ?? m.map
       const sampled = texture(map)
-      const stateKey = m.id * 2 + (mirrored ? 1 : 0)
+      const stateKey = m.id * 4 + (mirrored ? 1 : 0) + (shadowing ? 2 : 0)
       let state = obj.groups.get(stateKey)
 
       if (mesh.isSprite) {
@@ -984,6 +1124,8 @@ export function createMeshGPU(device, format, depthFormat) {
       values[75] = kind === 0 ? (m.userData?.nightWindows ?? 0) : 0
       // Clear coat of vehicle paint and glass (coatOver); the glow slot is free outside kind 21.
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
+      // Wind in trees (kind 28, the vertex stage): sway per metre squared of height.
+      if (kind === 28) values[76] = m.userData.sway ?? 0
       const skyView = view.panorama ?? emptySky
       const ground = texture(view.world?.aerial)
       if (
@@ -1010,7 +1152,7 @@ export function createMeshGPU(device, format, depthFormat) {
         state = { sampled, bones, group, uniform, skyView, ground }
         obj.groups.set(stateKey, state)
       } else device.queue.writeBuffer(state.uniform, 0, values)
-      const p = pipeline(m)
+      const p = shadowing ? caster(m.alphaTest > 0) : pipeline(m)
       if (last !== p) pass.setPipeline(p)
       last = p
       // Draw attribution for scripts/draw-breakdown.mjs (unset in normal use).
@@ -1022,11 +1164,31 @@ export function createMeshGPU(device, format, depthFormat) {
         pass.setIndexBuffer(rec.index, 'uint32')
         pass.drawIndexed(count, n, first)
       } else pass.draw(count, n, first)
+      made++
+      triangles += (count / 3) * n
     }
+    return { draws: made, triangles }
   }
   function dispose() {
     for (const rec of resources.values()) rec.release()
     pipelines.clear()
   }
-  return { draw, dispose }
+  return { draw, dispose, shadowLayout }
+}
+
+// A mesh casts unless it or a parent says castShadow false in userData (terrain, ground layers).
+function castsFrom(mesh) {
+  for (let o = mesh; o; o = o.parent) if (o.userData.castShadow === false) return false
+  return true
+}
+
+// Casters of the sun's shadow map: opaque lit surfaces (kind 0, the London
+// facades and roofs, trees); not the London ground layer (it only receives),
+// unlit ribbons and posts, the water, glass sheets and transparent things.
+function casts(mesh, m) {
+  if (m.transparent || m.opacity < 1) return false
+  const kind = kindOf(mesh, m)
+  // Unlit cut-outs cast (the London planes' leaf sprays); other unlit things do not.
+  if (kind === 24) return m.alphaTest > 0
+  return kind === 0 || kind === 1 || kind === 2 || kind === 23 || kind === 27 || kind === 28
 }
