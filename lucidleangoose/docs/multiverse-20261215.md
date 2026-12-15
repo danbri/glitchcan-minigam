@@ -132,12 +132,15 @@ and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below gro
   mirrored, so the world follows the finger.
 - **On the map.** An Earth -1 disc beside Earth (its own colours, a dashed mirror line), the site Canary Wharf,
   Earth -1 (0.0195 E), and `list_places {body: "earth-1"}`.
-- **The glitch look.** Not built here: the owner's rule is no one-off look flags (docs/convergence-plan-20261214.md,
-  section 3c), so it is a preset of the compositor (`comp=glitch`, for example pixel sorting, RGB split and scan
-  tearing as post nodes) when that work lands, and Earth -1 links then carry `comp=glitch`.
-- **Not yet:** Earth -1 in XR (the XR eyes do not take the mirror), the sun's position in its sky is Earth's mirrored
-  (it rises in the west there: intended), the British National Grid output (`crs: EPSG:27700`) is Earth's, and labels
-  drawn as text in the scene read backwards.
+- **The glitch look.** A look of the compositor's finish node (`earth-1-glitch` in `src/engine/looks.js`
+  `LOOK_RULES`, by the compositor work, docs/compositor-20261215.md section 13): the rule takes the body, so no flag
+  and no `comp=` key. Since section 0d it holds until the story variable `earth1_clear` is earned.
+- **The mirror, the look and the Parkie follow story state** (section 0d): the achievements `earth1_righted`,
+  `earth1_clear`, `earth1_calm`.
+- **Not yet:** in XR the eyes take the headset's own projections, so a headset shows Earth -1 the right way round
+  (as if `earth1_righted`; section 0d); the sun's position in its sky is Earth's mirrored (it rises in the west there:
+  intended); the British National Grid output (`crs: EPSG:27700`) is Earth's; labels drawn as text in the scene read
+  backwards (the HTML labels do not).
 
 ### FINK ties them together (design; the sandbox and the runner do not change)
 
@@ -160,20 +163,12 @@ Lucid Goose is its WORLD, a stage app beside it that never completes.
   adapter in Lucid Goose on the finkgame SDK (`onStoryBeat`, `onVariableChanged`, `setVariable`). Not built. Every
   world-only clue needs its text route (the skill's fallback rule).
 
-### What the placed versions do not show yet (so `#arctic` and `#sparring` stay)
+### The placed versions at parity; `#arctic` and `#sparring` retired (section 0c)
 
-Owner rule: delete a separate scene only when the placed version shows what it showed, with no old/new switch. Not
-yet, so both stay, and the map lists both:
-
-- The whale in the dock has no fjord, no buoy, no breach displacement or wake in the water (the water pass reads a
-  world object named `whale` at the scene origin: `gpu-ocean.js`), no chapter buttons, no whale sound and no whale
-  camera. The dock is 9.4 m deep (londat facts) and the circuit dives to 13 m.
-- The placed foxes have no Anatomy, Live edit or Agent controls (those read the host world's `sparring` and
-  `character`), no sound, no reframing camera and no matchup link; the glade floor is a flat 26 m square on a sloping
-  Heath.
-
-Commits of this work: 41b4b186 (the placed scenes, the whale and the fox fight) and a13a8dc1 (Earth -1, this
-section, the cost A/B). No old scene was removed, so there is no "last commit of the old scene" yet.
+The gaps listed here on 2026-12-15 morning (the water's breach and wake, the whale camera, chapters and sound; the
+fox panels, camera, matchup links, sound and the flat glade floor) are closed in section 0c, and both old routes are
+now redirects. Commits of the first slice: 41b4b186 (the placed scenes, the whale and the fox fight) and a13a8dc1
+(Earth -1, this section, the cost A/B).
 
 ### Cost (interleaved A/B, software renderer)
 
@@ -366,16 +361,9 @@ the Stromboli picture from 4 km was made with the same build and view by a one-o
 | --- | --- |
 | ![](img/one-earth-stromboli-20261215.jpg) | ![](img/one-earth-hearth-20261215.jpg) |
 
-### `#arctic` and `#sparring`: kept (checked 2026-12-15)
+### `#arctic` and `#sparring`: retired (section 0c)
 
-Owner rule: delete a separate scene only when the placed version shows everything the old one showed. Not yet, so
-no code was deleted and there is no "last commit of the old scene". Missing in the placed versions:
-
-- **Whale (`#arctic`):** the water's breach displacement and wake (`gpu-ocean.js` reads a top-level world object
-  named `whale`); the fjord; the buoy; the chapter buttons; the whale sound; the whale camera.
-- **Fox fight (`#sparring`):** the Anatomy, Live edit and Agent controls (`agent-control` registers the host world's
-  `sparring` only); the sound; the reframing camera; the matchup link; a glade floor that follows the slope (it is
-  flat on the Heath).
+Both are redirects to the placed links since 7b3ee340. Last commit where they opened their own scenes: 536a70d2.
 
 ### Real OSM woods for Hampstead Heath: not done (no data)
 
@@ -386,14 +374,198 @@ polygons from a London OSM extract into `greens.json` (`scripts/build-greens.mjs
 
 ### Not done, not verified
 
-- The Earth -1 glitch look (compositor preset; the compositor is not on master).
-- The cave is lit by the scene sun as well as its emissive lava; a cave light that ignores the sun is not built.
-- Squibb's fire breath and the dragon scene's particle effects are not drawn in the placed version (only the
-  dragon and its pose).
-- XR: the placed scenes were not tried in XR; Earth -1 in XR is not built (section 0a).
+- The Earth -1 glitch look, the cave light and Squibb's fire: done in sections 0c and 0d.
+- XR: the placed scenes were not tried in XR; a headset shows Earth -1 unmirrored (section 0d).
 - The deranged mind steps slowly in the software browser (one idle in 15 s); its behaviour is checked in Node
   (`tests/one-earth.test.js`), not in a capture.
 - The site's summit position is approximate (chosen on the GLO-90 tiles, not from an OSM natural=volcano node).
+
+## 0c. One Earth, third slice (2026-12-15): the old scenes retired, Squibb's home lit by its own fire
+
+Owner, verbatim: "the whale scene isn't a separate scene load but eg found in london greenland dock and dragon squibb
+home of fire is deep in an italian volcano and fox fight is an event in Hampstead woods and wizard battle is also
+canary wharf for those ready to see it". And: "We cannot afford a complete graphics pipeline for one sloppy demo
+game". So the placed versions became the only versions: one engine, the scenes as content in one world.
+
+### The whale at parity, `#arctic` retired
+
+- **The water takes any placed whale.** `gpu-ocean.js` read a top-level world object named `whale` at the scene's
+  origin. Now the uniform block has the whale's frame (`whaleAt`, `whaleAxes`: 152 floats, `whaleFrame(group, data)`),
+  and the water's fragment pass maps each point into the whale's own metres: the breach's rings, the wake, the slick
+  and the shape under the surface, at any anchor, heading and scale. The normal is tilted by the gradient of the same
+  height field. The placed whale sets `world.waterWhale` while it is shown (`whaleContent` in `src/worlds/placed.js`).
+- **Focus lends the scene's handles.** The person "is in" a placed scene when it is active and within its `focus_m`
+  (whale 160 m, foxes 45 m, Squibb 90 m; 1.25 times that to leave). The focused scene lends its handles to the
+  page's world (`lend()`: `whaleRun`, `sparring`, `character`, `dragon`), so the page's panels, chapter buttons,
+  sound (`whale-player.js`), agent controls (`registerActors` in `agent-control.js`) and titles work on it with no
+  scene load; `onFocus` tells `main.js` (`placedFocus`) to refresh them.
+- **The scene's camera in the anchor's frame.** `frameCamera(group, inner)` runs a scene's own follow camera
+  (`whaleCamera(run)`, moved to `whale-run.js`; the foxes' reframing camera) in the anchor's frame: the camera and the
+  orbit target go into the scene's metres, the scene's camera moves them, and they come back.
+- **Chapters and events in links.** Registry events can be `manual` (fired only when asked: the whale's `breath`,
+  `flukes`, `roll`, `pass`, `dive`; the foxes' `bout-stock`, `bout-red`, `bout-silver`, `pick-red`, `pick-silver`;
+  Squibb's `breathe`). A link asks for them with `event=<scene>.<event>,...` (`SHARE_KEYS`, `parseEvents`,
+  `formatEvents`); `placed.request(id, event)` queues them and they fire when the scene shows, after its own
+  triggered events (so `event=fox-fight.bout-red` is not undone by the `bout` the arrival triggers). `get_view`'s
+  `share_url` carries the focused scene's state (the foxes' matchup and pick) back as `event=`.
+- **Removed:** `src/worlds/arctic.js`, `src/worlds/fjord.js`, the `arctic` preset, the fjord colour (mesh kind 22)
+  and the arctic dense water grid in `gpu-ocean.js`. **Last commit with that code: 4b307a68** (before the rebase:
+  d7e645f7). **Last commit where `#arctic` opened its own scene: 536a70d2.** The fjord itself is gone: the dock is
+  the place. The whale's scene JSON and media are kept.
+
+### The fox fight at parity, `#sparring` retired
+
+- Anatomy, Live edit and Agent controls are the page's panels for any focused scene (not fox-only UI): the arena is
+  lent as `sparring` and the picked fox as `character`, and `registerActors` registers the lent actors.
+- The matchup and the picked fox are events (`bout-red`, `pick-silver`), so a matchup is a deep link; the spar panel
+  writes them into the address (`withEvents`).
+- The woodland sound's recordings are declared in the world's Sources while the foxes have been there (`fox-calls`).
+- **The glade floor follows the slope.** `sparClearing` takes `lift` (the Heath's ground under each point, from the
+  placed loader's `ground(x, z)`): the ring where they fight stays flat, and from 4 m to 12.5 m out the floor blends
+  into the terrain (`spar-clearing.js`).
+- **Removed:** the `sparring` preset and route, its world entry in the sources and multiverse lists, its branches in
+  `main.js`, `spar-panel.js` and the scripts. Last commit where `#sparring` opened its own scene: 536a70d2. The fox
+  and glade JSON are kept.
+- **The redirect.** `retiredRoute(hash)` (`src/engine/placed-scenes.js`), first in `navigate()`: `#arctic?act=X` opens
+  the whale's link with `event=whale.X`; `#sparring?match=M&view=silver` opens the foxes' link with
+  `event=fox-fight.bout-M,fox-fight.pick-silver` (`match=wild`: `bout`). The old `sexpr` and `grab` keys are not
+  carried: Live and Grapple are one tap in the panel.
+
+Deep links (live after the next rebuild of `app/`):
+
+- The whale rolling: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.03756&lat=51.49499&range=40&heading=200&pitch=10&event=whale.roll
+- The red-heavy matchup, Silver picked: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.bout-red,fox-fight.pick-silver
+- The old addresses, now redirects: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#arctic?act=breach and
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#sparring?match=red&view=silver
+
+Browser check (scratch probe, the build of 4b307a68 plus the retirement): `#arctic?act=roll` redirected to the whale's
+link with `event=whale.roll`; the whale active (126 to 135 ms to build, 1,923,964 bytes); focus lent `whaleRun` and
+the water's whale; the Next button and the scene sound shown. `#sparring?match=red&view=silver` redirected; the
+foxes active (4.3 s to build in software, 4,308,160 bytes); match `red`, Silver picked; agents bramble, crumble,
+parkie-17, redFox, silverFox; `get_view` gave back `event=fox-fight.bout-red,fox-fight.pick-silver`; no page errors.
+
+| The whale in Greenland Dock: the side roll, the wake rings round it | The fox fight in Ken Wood, the floor on the slope |
+| --- | --- |
+| ![](img/placed-whale-parity-20261215.jpg) | ![](img/placed-foxes-parity-20261215.jpg) |
+
+### The wizard battle's share link keeps the roof
+
+`get_view`'s `share_url` dropped to the street under the roof: a link names lon and lat, and the view's target
+landed on the ground. The share keys now have `height=` (the target's height in metres, written when the target is
+more than 15 m above or below the ground reading, `shareFromView`), and `readShare` gives it to `go_to` (`go.height_m`). Checked in the browser
+(`scripts/placed-browser.mjs`): the battle's share link carried `height=157.8`, and reopening it gave the same
+target height within 4 m.
+
+### Squibb's home: lit by its own fire
+
+- **A cave light model (env 6).** A group can carry its own light (`userData.fieldLight`, a function giving the
+  flame, the beacon and the ground line in world units). `field-gpu.js` draws every field under that group with env
+  6 (`caveState`: the lights moved into each field's frame, their power scaled to its units), and the field shader's
+  env 6 has no sun and no sky under the ground line (a faint warm bounce only); above it the normal light fades back
+  in, so the crater rim is lit by the day. The flame is Squibb's mouth (power from the breath), the beacon the lava
+  pool.
+- **The breath and the embers.** The placed builder lists the dragon's fire in `world.fires`; `field-gpu.js` draws
+  the first that burns with the dragon scene's own fire pass (`gpu-fire.js`) in the dragon's frame, as the patrol
+  does. The event `breathe` (a link's `event=squibb-hearth.breathe`) throws a crystal in front of Squibb, as `#dragon`'s
+  throw does, and the breath follows.
+- **Focus.** In the chamber Squibb is the page's character and agent (`lend: { character, dragon }`).
+- **The rock.** The 340 m dome is gone (it saved no time in the chamber: see the cost below): a shell round the chamber and a collar from the chamber to 6 m under the
+  terrace's ground plane (fitted to the GLO-90 ground: up 0.32 m a metre to the east, down 0.26 m to the north), a
+  crater at the top of the shaft and a glowing ring 40 m down its throat, so the terrain's opening shows a crater with
+  a glow from above. 23 shapes in 16 regions (`scripts/fields/hearth.mjs`; the test checks the rock's top is under the
+  ground all round to 59 m).
+- **The summit.** GLO-90's highest level-12 sample is 869 m at 15.21194 E 38.78723 N; I Vancori is 924 m at about
+  38.789 N 15.211 E (a 90 m box mean takes the top off: 55 m lower, about 200 m from the published point). The
+  opening at 15.211 E 38.7937 N reads 736 m (the crater terrace, NW of the summit), now in the registry as
+  `opening.ground_alt_m`.
+
+Browser check (scratch probe on the build of 1fc37886): the scene active at Stromboli; in the chamber the focus lent
+Squibb (`character`, `dragon`) and one fire; the event `breathe` gave `Breathing fire`, fire 1.0; no page errors. The
+chamber link's `share_url` keeps the depth (`height=522.3`, the target's height in metres, 2 m over the chamber floor; written because the target is more
+than 15 m off the ground reading, so the link reopens the chamber, not the terrace):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211035&lat=38.793664&height=522.3&range=14&heading=221&pitch=5&time=day
+(the bench link with `point=` works too). Seen at phone size: the rock is a warm dark brown with no daylight, Squibb
+is lit from its mouth and the pool. Faults seen: the 9 embers read as flat pale cream discs (their emission
+saturates the finish; tone them down), and the two views from above (260 m and 150 m, pitch 70) are one olive
+colour in software (no ground image at the terrace and the opening not seen): the crater and the throat's glow from
+above are **not verified**. A paused frame captured black in software (as the whale's breach), so the breath has no
+capture; its state is checked.
+
+![](img/placed-hearth-cave-light-20261215.jpg)
+
+### Cost of the chamber (interleaved A/B, software renderer)
+
+`node scripts/bench.mjs --dist <build> --only placed-hearth --ab placed --frames 30 --viewport 390x844`, the person in
+the chamber 14 m from Squibb (`point=1341292.4,-264329.2,1228331.7`). A: no placed scene; B: the cave and Squibb.
+Before: the build of a317cc9c (the 340 m dome, sun light). After: 1fc37886 (shell and collar, env 6, the fire pass
+ready). Results: `bench/2026-12-15-hearth-before.md` and `bench/2026-12-15-hearth-after.md`. Chromium headless
+shell, WebGPU on SwiftShader, render 195 x 422; the two runs one after the other on the same machine.
+
+| Median (ms) | Before, A | Before, B | Before, B - A | After, A | After, B | After, B - A |
+| --- | --- | --- | --- | --- | --- | --- |
+| Frame | 286.9 | 2,094.0 | 1,807 | 238.4 | 2,070.7 | 1,832 |
+| GPU submission | 256.3 | 1,907.5 | 1,651 | 214.1 | 1,934.8 | 1,721 |
+| GPU scene pass (no fields) | 204.4 | 211.1 | 7 | 176.9 | 193.5 | 17 |
+| Draws | 13 | 15 | 2 | 12 | 15 | 3 |
+
+**Result: no saving.** The tighter rock did not lower the cave's cost (1,807 against 1,832 ms of frame: within the
+noise). In the chamber the fields fill the whole screen and every ray hits rock within a few tens of metres, so the
+cost is march steps a pixel, which the rock's outer bounds do not change; the dome's bounds would cost only from
+outside, where the terrain hides it. (A first "after" run read 1,019 ms: another session had replaced that scratch
+build, so it measured other code; discarded.) Not done: a step cap and a level of detail for the rock; the depth test
+against the terrain already applies, but in the chamber nothing is in front of the rock.
+
+**Quest verdict (from this, not measured on a Quest):** not ready. In software the chamber costs about 7 to 9 times
+the rest of the frame, all in the field pass. Next steps, in order: a step cap and a coarser surface epsilon for the
+rock (large, slow-curving surfaces: fewer steps lose little); the field pass at the Quest tier's lower render scale;
+then the chamber's far walls as a baked mesh stand-in (WebGL2 fallback style) with only Squibb, the pool and the near
+walls as SDF.
+
+### The bench's 404
+
+Each Moglob bench page logged one 404: `https://goose.test/londat/docklands/model-layers/proposals.json`. The place
+layers read londat on the page's own host (`PROPOSALS` in `src/worlds/index.js`; on the live site that is
+danbri.github.io), and the bench served `/londat/` only for danbri.github.io. `scripts/bench.mjs`,
+`draw-breakdown.mjs`, `near-ground-browser.mjs` and `sdf-overdraw-browser.mjs` now answer `/londat/` on the page's
+host from the londat clone (as `placed-browser.mjs` did). The app is unchanged. Commit a317cc9c.
+
+## 0d. Earth -1's achievements: the mirror, the glitch and Parkie as story state
+
+Owner, verbatim (2026-12-15): "Re reversed glitchy earth-1 in games we'll want to allow user to flip it back via
+achievements".
+
+Earth -1 stays Earth -1: its places, its coordinates (lon negated), its links and its Parkie. What a story can earn
+back is three steps, each its own story variable in the page's store (`src/engine/story-vars.js`), like
+`ready_for_wizards`; not a look flag:
+
+| Variable | When true | Where it acts |
+| --- | --- | --- |
+| `earth1_righted` | east and west the right way round: the view is not mirrored | `moglob.js` `mirrorView` (`mirroredFor`) |
+| `earth1_clear` | the glitch look is gone | `looks.js` `LOOK_RULES` (`unless: 'earth1_clear'`) |
+| `earth1_calm` | the cab rank's Parkie is the cranky unit, not the deranged one | `moglob.js` `applyBody` (parkie `setBody`) |
+
+- **Where achievements live.** Now: story variables (`earth-mirror.js` `EARTH1_STEPS`), set by `set_story_var`, by a
+  link's `vars=` and, later, by a FINK story through the variables broker (the runner's variable-changed messages).
+  Later: a FINK achievement verb (for example `# ACHIEVE: earth1_righted`) that sets the same variable and shows the
+  achievement in the shell; the world does not change for it.
+- **How the world listens.** The Moglob world subscribes to the store (`storyVars.on`). A change of an `earth1_*`
+  variable while the person is on Earth -1 starts a dip (`createDip`): the view fades to dark (the finish pass's
+  exposure times 1 - `world.veil`, `compositor-view.js`), the new state is applied once at the darkest point
+  (`world.earth1`), and the view fades back, 0.9 s in all. The mirror is never seen turning, so there is no
+  vestibular jolt; reduced motion keeps the same dip (a fade has no motion; it is not cut to a flip). On Earth, at a
+  body change or at load, the state is applied at once (the view is new). Picking, orbit and twist direction follow
+  at once: they read the camera's `mirrored` flag, which the applied state sets; the HTML labels follow the
+  projection. The compositor's look follows `world.earth1` (`placeTime` gives `vars` to `lookFor`).
+- **How a link shows it.** `get_view`'s `share_url` carries the story variables (`vars=earth1_righted:true,...`)
+  with `body=earth-1`, so a link opens the righted Earth -1. Example:
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25&vars=earth1_righted:true
+- **XR.** The headset's eyes use their own projections, which `mirrorView` does not touch: in a headset Earth -1 is
+  shown the right way round whatever the state (and the finish's xr settings have no glitch band). Mirroring a
+  headset is not cheap: negating each eye's projection swaps the stereo depth unless the eyes are swapped too, and
+  it turns head motion the wrong way. A headset should show the righted state; documented, not built.
+- **Tests.** `tests/earth-mirror.test.js` (the steps, the mirror rule, the dip: applied once at the darkest point,
+  joined or queued, and the look rule). In the browser (`scripts/placed-browser.mjs`, part one-earth): the three
+  variables right the mirror, clear the look and calm the Parkie behind a dip; removing them puts all three back.
 
 ## 1. Deep links into any scene
 

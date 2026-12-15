@@ -55,8 +55,8 @@ export function hearth() {
     camera: { distance: 70, theta: 0.6, phi: 1.2, target: [0, 12, 0] },
     params: {},
     root: union(
-      // the rock: a shell round the chamber and a collar up to the terrace (not a 340 m dome: its bounds were
-      // most of the cost, docs/multiverse-20261215.md 0c); a cut region takes one shape, so two of them
+      // the rock: a shell round the chamber and a collar up to the terrace (in place of a 340 m dome, so that the
+      // terrain's opening shows a crater); a cut region takes one shape, so two of them
       sub(egg([3, 14, -1], [52, 36, 46], basalt), chamber(), bay(), shaft()),
       sub(
         bone([1, 44, 2], [-3, GROUND + 30, 4], 22, COLLAR_R, basalt),

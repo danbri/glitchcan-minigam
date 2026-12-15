@@ -1,11 +1,11 @@
 ---
 name: placed-scenes
-description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Earth or on Earth -1 inside the streamed globe world (#moglob), with no scene load. Covers the registry (src/engine/placed-scenes.js - anchor, radius, local look, events, gate, link), the loader (src/worlds/placed.js - the sub-world that lets an existing scene builder run unchanged under an anchor, the governor pool 'placed', the A/B switch), how to add a place, the Earth -1 mirrored body (body=earth-1, a mirrored projection, not mirrored data), the ground and water height traps, the headless check (scripts/placed-browser.mjs) and what the placed versions still lack. Use this when adding or moving a placed scene, when a placed scene is underground, invisible or in the wrong place, or when working on Earth -1 links and views.
+description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Earth or on Earth -1 inside the streamed globe world (#moglob), with no scene load. Covers the registry (src/engine/placed-scenes.js - anchor, radius, local look, events, gate, link), the loader (src/worlds/placed.js - the sub-world that lets an existing scene builder run unchanged under an anchor, the governor pool 'placed', the A/B switch), how to add a place, the Earth -1 mirrored body (body=earth-1, a mirrored projection, not mirrored data), focus (a scene lends its handles to the page), events in links (event=), the cave light (env 6) and fires, the Earth -1 achievements (earth1_* story variables, the dip), the ground and water height traps and the headless check (scripts/placed-browser.mjs). Use this when adding or moving a placed scene, when a placed scene is underground, invisible, dark or in the wrong place, when retiring a separate scene into a place, or when working on Earth -1 links, views and achievements.
 ---
 
 # Placed scenes in #moglob
 
-Design and measurements: `docs/multiverse-20261215.md`, section 0a.
+Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
 
 ## Files
 
@@ -17,7 +17,8 @@ Design and measurements: `docs/multiverse-20261215.md`, section 0a.
 - `scripts/placed-browser.mjs --out docs/img [--part first|one-earth]`: headless check and the phone-size captures
   (about 6 minutes a part).
 - `src/engine/story-vars.js`: the page's story variables (gates). `tests/one-earth.test.js`: gates, `vars=`, the
-  deranged mind, Stromboli's tiles, the opening and the dome.
+  deranged mind, Stromboli's tiles, the opening and the rock under the ground.
+- `src/engine/earth-mirror.js`: the Earth -1 achievements and the dip. `tests/earth-mirror.test.js`.
 
 ## Anchors: four kinds
 
@@ -64,9 +65,9 @@ Design and measurements: `docs/multiverse-20261215.md`, section 0a.
   local up at 1,800 km: a ground anchor at 750 m would land about 215 m sideways.
 - Below the ground: the terrain takes `openings` (geodetic discs; no triangle with a corner inside; only in
   patches of `min_level` 12 or finer, else a coarse cell opens far more than the disc). The cave is a field scene
-  (`scripts/fields/hearth.mjs`): a rock dome with the chamber and the shaft cut out. The dome must stay under the
-  ground at every distance from the shaft, or it pokes out of the slope: `tests/one-earth.test.js` checks it
-  against the GLO-90 tiles. A cut-away (the compositor's below-ground layer) was not chosen: it is not on master,
+  (`scripts/fields/hearth.mjs`): a shell and a collar of rock with the chamber, the shaft and a crater cut out.
+  The rock must stay under the ground round the opening, or it pokes out of the slope: `tests/one-earth.test.js`
+  checks it against the GLO-90 tiles. A cut-away (the compositor's below-ground layer) was not chosen: it is not on master,
   and a cave can be walked into and lit from within.
 
 ## Earth -1 content
@@ -98,12 +99,16 @@ Design and measurements: `docs/multiverse-20261215.md`, section 0a.
   arrive after the scene is built.
 - **Water height.** Use `globe.seaY(x, z)`, the surface the water pass draws (curved with the Earth), not 0. The real
   water level of Greenland Dock relative to OD is not in the data (londat records it as searched, not found).
-- **Top-level ids.** `gpu-ocean.js` couples to world objects named `whale` and `spray` at the scene origin. A placed
-  scene's objects live in the sub-world's group, so they do not collide with those ids; keep it so.
+- **Top-level ids.** A placed scene's objects live in the sub-world's group, so they do not collide with the
+  host's ids; keep it so. The water reads the placed whale through `world.waterWhale` (its frame), not an id.
 - **Black or olive captures.** The sky, the water mirror and the height tiles take 10 to 35 s to arrive in SwiftShader.
   Wait (`settle`) before a shot. To catch a moment (the breach), pause the page clock while it happens.
 - **A still view does not re-run the stream.** Anything that must change at once (the Earth -1 projection) is applied
   where it is set (`world.setBody`), not only in `stream.update`.
+- **Scratch builds are shared.** Other sessions write into the same scratch folder: a build named `dist-after`
+  was replaced by another session's build between the build and the bench, and the first "after" numbers measured
+  someone else's code. Give scratch builds and bench folders unique names, and check a marker string in the built
+  assets (`grep -l onFocus <dist>/assets/*.js`) before you measure.
 - **Share keys.** Add a key to `readShare` only when present (`...(x ? {x} : {})`); a `null` field breaks the share
   round-trip test in tests/controls.test.js.
 
@@ -112,11 +117,56 @@ Design and measurements: `docs/multiverse-20261215.md`, section 0a.
 `body=earth-1` in a link, `go_to {body}`, `list_places {body: "earth-1"}`. The view of Earth -1 at (lon, lat,
 heading h) is Earth seen from (-lon, lat, 360 - h) through a projection with its x row negated (`mirrorView` in
 moglob.js). Data is not mirrored or copied; picking works through the inverse projection; orbit and twist turn the
-other way (navigation.js reads `camera.userData.mirrored`). Not done: XR eyes, text labels (read backwards), the
-glitch look (a compositor preset when compositor.js lands; no one-off look flag).
+other way (navigation.js reads `camera.userData.mirrored`). The glitch look is the compositor's `earth-1-glitch`
+look (looks.js `LOOK_RULES`, by body). Not done: XR eyes (a headset shows Earth -1 unmirrored), text drawn in the
+scene (reads backwards; the HTML labels do not).
 
-## What the placed versions still lack
+## Earth -1 achievements (story state, not a body property)
 
-So `#arctic` and `#sparring` stay until these are done (owner rule: delete the old scene only when the placed one
-shows what it showed): the whale's water displacement and wake, fjord, buoy, chapters, sound and camera; the foxes'
-Anatomy, Live edit and Agent controls, sound, camera and matchup links; a glade floor that follows the slope.
+Owner, verbatim (2026-12-15): "Re reversed glitchy earth-1 in games we'll want to allow user to flip it back via
+achievements".
+
+- Three story variables, each its own step (`EARTH1_STEPS`): `earth1_righted` (no mirror), `earth1_clear` (no
+  glitch look: `unless` in the look rule), `earth1_calm` (the rank's Parkie is the cranky unit). Set by
+  `set_story_var`, `vars=` and later a FINK verb. Earth -1 stays Earth -1 (places, coordinates, links).
+- The world applies `world.earth1`, not the store: a change on Earth -1 is applied once at the darkest point of a
+  0.9 s dip (`createDip`, `world.veil` times the finish's exposure). Anything that must follow the state (the
+  mirror, the look, the Parkie, picking) reads `world.earth1` or the camera's `mirrored`, never the store directly,
+  or it flips before the screen is dark.
+- **Slow frames.** The dip steps with real time capped at 0.3 s a frame. The first cap (0.1 s) made a dip last 20 s
+  in SwiftShader (2 s frames), and the browser check read the old state: wait for `world.earth1` to change, do not
+  sleep a fixed time.
+- A headset is not mirrored (the eyes' own projections): mirroring stereo means swapping the eyes too. Treat a
+  headset as righted.
+
+## Retiring a separate scene into a place (done for `#arctic`, `#sparring`)
+
+Owner rule: delete the old scene only when the placed one shows what it showed, then redirect its hash.
+
+- **Focus lends, the page's UI stays.** Do not write scene-specific panels for placed scenes. The focused scene lends
+  its handles (`lend()` with getters: `whaleRun`, `sparring`, `character`, `dragon`) and `onFocus` tells `main.js`
+  (`placedFocus`) to refresh the panels, sound, agent list (`registerActors`) and titles.
+- **Cameras:** wrap a scene's follow camera with `frameCamera(group, inner)`; it works in the scene's metres.
+- **Coupled shaders:** a pass that read a top-level world object (`gpu-ocean.js` and `whale`) takes the object's frame
+  in its uniforms instead (`whaleFrame`), so any anchor, heading and scale works.
+- **Events in links:** chapters and matchups are `manual` events; `event=` asks for them. Requested events fire
+  after the triggered ones, or the arrival's own event (`bout`) undoes the link's (`bout-red`): that happened.
+- **Redirect:** add the route to `retiredRoute` (placed-scenes.js), with its old query keys mapped to events.
+- Browser scripts that opened the old hash keep working through the redirect if they wait for the lent handle
+  (`player.world.whaleRun`), not just `window.ready`.
+
+## Caves and fire (Squibb's home)
+
+- A group with `userData.fieldLight` (a function: flame, beacon, ground line, in world units) gets the cave light:
+  env 6 in the field shader, no sun or sky under the ground line. Powers are in world units squared; `caveState`
+  (field-gpu.js) scales them into each field's own units (det^(2/3) of the inverse matrix). A dragon's actor and the
+  cave rock are in different units: do not pass metres.
+- Fires: push a function into `world.fires` while shown; field-gpu draws the first that burns with `gpu-fire.js` in
+  the dragon's frame. One a frame: the fire pass has one uniform buffer.
+- Rock for a cave under a slope: fit a ground plane (GLO-90 round the opening is planar within 1 m at 45 m, 3 m at
+  70 m) and cut the rock 6 m under it with a tilted box; a cut region takes one shape as its first operand (two
+  regions: shell and collar). Test the rock's top against the tiles all round, out to where the collar meets the
+  plane, not to the taper's end radius.
+- Cost: inside a cave the fields fill the screen, and the cost is march steps a pixel. Shrinking the rock's outer
+  bounds (the 340 m dome to a shell and a collar) saved nothing there (A/B in docs/multiverse-20261215.md 0c); cut
+  steps (a step cap, a coarser epsilon) or bake the far walls instead.
