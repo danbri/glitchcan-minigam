@@ -100,6 +100,14 @@ Every ABCD session MUST track:
 }
 ```
 
+## Rule 6: Unwanted readings - REQUIRED
+
+Added 2026-12-15 after the owner rejected the Crumble stage 4c-4g sculpts on sight ("ugly", and the front read as anatomy). Five parliament rounds and the silhouette gates had passed over it.
+
+- Agents A and C must each answer, in plain words: "Apart from the intended subject, what else could a viewer see in this shape, at first glance and at thumbnail size? List any reading as a body part, genitals, a logo, a known image or a parody."
+- Any such reading that a typical viewer would see is a showstopper. D may not set it aside on the grounds that the reference sheet asks for the shape: change the design instead.
+- Check openings, slits, folds and glows on the front of a figure with special care.
+
 ## Execution Model
 
 ```

@@ -15,6 +15,14 @@ ruling and still kept the verdict DO NOT COMMIT under the aggregation rule (sect
 (LODs, baked maps, skinning, GPU timing, engine code) did not start. No engine code changed. Only
 scripts, masks, captures, reviews and this document are committed.
 
+## 0. Owner verdict (2026-12-15): rejected, stage 5 not started
+
+The owner saw the stage 4c to 4g sheets and wrote, verbatim:
+
+> Crumble mocks - wtf that is ugly and looks a fake Vagina Monologues tshirt / georgia okeefe parody
+
+So the dense-sculpt line stops here. Stage 5 (maps, skinning) does not start from 4g, and no engine code changes. The cause is in the design of the front: a vertical glowing furnace slit with rounded crust lips round it reads as anatomy. Five parliament rounds and the silhouette gates did not catch this, because no agent was asked about unwanted readings, and silhouette IoU cannot see them. The parliament rules now have a check for this (lucid/automodel/parliament-rules.md, Rule 6).
+
 ## 1. What is new in the method
 
 ### 1.1 The head scored on its own (the stage4b lesson)
