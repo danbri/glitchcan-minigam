@@ -2484,6 +2484,15 @@ function auRadioAct(dt, city, night) {
   }
 }
 
+// Drift City's players on the stands of two rooms, in the room's own axes (x forward from the door, z to the right,
+// y up from the floor): [x, y, z, facing (0 = toward the far end, pi/2 = to the right), hue, pose (propPerson: 0
+// stand, 2 sit, 4 drums)]. Kinds 3 the Lantern Cellar, 4 the Warmhouse club. One list: venue.js (Drift's sound, by
+// scripts/drift-sound.mjs and expedition.mjs) and titan-props.js (the players drawn in #titancity) both read it.
+const ROOM_BAND = Object.freeze({
+  3: [[12.4, 0.3, 0.15, 1.57, 0.62, 4], [12.75, 0.3, -1.05, 3.14, 0.08, 0], [11.65, 0.3, -0.2, 3.14, 0.35, 0]],
+  4: [[24.6, 0.7, 1.75, 1.57, 0.7, 4], [23.75, 0.7, 1.15, 3.14, 0.15, 0], [24.05, 0.7, -2.8, 0.0, 0.9, 2]],
+})
+
 // ---------- music in the venues: played live, a different band in each room ----------
 // When you stand in a venue's room (roomNow in tales.js), its music fades in and the street outside drops to a murmur
 // through the walls (AU.outside). Nothing is recorded or sampled: every note is synthesised here with Web Audio and
@@ -2501,12 +2510,8 @@ const VENUE = { k: 0, out: null, g: null, verb: null, next: 0, beat: 0, bar: 0, 
 // little faster or slower. Owner, September 2026: the rooms were "eerily empty"; music that never breathes, no crowd
 // and no applause were a large part of that.
 const VENUE_SHAPE = { 1: { tune: 24, gap: 3, clap: 0 }, 2: { tune: 32, gap: 5, clap: 0.35 }, 3: { tune: 48, gap: 6, clap: 0.9 }, 4: { tune: 32, gap: 7, clap: 0.75 } };
-// the players on the stand, in the room's own axes (x forward from the door, z to the right, y up from the floor):
-// [x, y, z, facing (0 = toward the far end, pi/2 = to the right), hue, pose (propPerson: 0 stand, 2 sit, 4 drums)]
-const ROOM_BAND = {
-  3: [[12.4, 0.3, 0.15, 1.57, 0.62, 4], [12.75, 0.3, -1.05, 3.14, 0.08, 0], [11.65, 0.3, -0.2, 3.14, 0.35, 0]],
-  4: [[24.6, 0.7, 1.75, 1.57, 0.7, 4], [23.75, 0.7, 1.15, 3.14, 0.15, 0], [24.05, 0.7, -2.8, 0.0, 0.9, 2]],
-};
+// the players on the stand: ROOM_BAND, in room-band.js (an ES module that titan-props.js imports; the assemblers
+// scripts/drift-sound.mjs and expedition.mjs put it in this scope)
 function roomBand(R, out) {
   for (const m of ROOM_BAND[R.room] || []) {
     const c = Math.cos(R.yaw), s = Math.sin(R.yaw);
