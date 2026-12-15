@@ -373,7 +373,9 @@ function animal(species, i) {
   const a = fox(i % 2 ? -1 : 1)
   a.seed = 1337 + 7919 * i
   if (species === 'fox') return a
-  if (species !== 'ape') return Object.assign(a, { species, mass: SPECIES[species].mass })
+  // size: the body's length over the sparring fox's (a pack fox: 4). The pose (spar-body.js sparPose) works in the
+  // sparring fox's metres; points the solver gives in world metres (grabPoint) are divided by it there.
+  if (species !== 'ape') return Object.assign(a, { species, mass: SPECIES[species].mass, size: SPECIES[species].size ?? 1 })
   return Object.assign(a, { species, mass: SPECIES[species].mass, crouch: 0, rear: 0, pawL: 0, pawR: 0, alert: 0.3, tail: 0, jaw: 0, hurt: 0 })
 }
 
@@ -1104,6 +1106,19 @@ function mob(actors) {
     }
     if (!hits) say('miss', A.target?.index ?? -1)
   }
+  // grabPoint of a fox held by one foreleg: its wrist raised in front of the shoulder on the held side, in world
+  // metres (localBite in spar-body.js turns it back into the fox's frame)
+  function held(f, side) {
+    const k = f.size ?? 1,
+      c = cos(f.yaw),
+      s = sin(f.yaw)
+    const lx = side * 0.09 * k,
+      ly = 0.3 * k,
+      lz = 0.36 * k
+    f.grabSide = side
+    f.grabPoint.set(f.position.x + c * lx + s * lz, f.position.y + ly, f.position.z - s * lx + c * lz)
+  }
+
   function fling(f) {
     const nx = sin(ape.yaw + A.side * 1.2),
       nz = cos(ape.yaw + A.side * 1.2)
@@ -1113,6 +1128,8 @@ function mob(actors) {
     f.age = 0
     f.hurt = clamp(f.hurt + 0.3)
     f.release = { flung: true, time: f.time, speed: 5.8, side: A.side }
+    // let go: no longer held (caught stayed 1 after a fling, so the pose kept the hold for the rest of the run)
+    f.caught = 0
     say('fling', f.index)
   }
 
@@ -1464,6 +1481,10 @@ function mob(actors) {
     f.position.set(hand.wx, hand.y, hand.wz)
     f.velocity.set(ape.velocity.x + hand.vx, 0, ape.velocity.z + hand.vz)
     f.caught = 1
+    // the held foreleg's wrist, in the hand: where the pose pins it (spar-body.js heldForeleg). Without it the pose
+    // read the default grabPoint, the world origin, 10 to 20 m away: the 2026-12-15 'silver fox 5' fault (a body
+    // and a foreleg drawn many metres long). In the fox's own frame, sparring-fox metres, times its size.
+    held(f, A.side)
     f.held += h
     f.stagger = max(f.stagger, 0.6)
     // it twists and bites the fingers: a strong one may slip out before the fling (a big fox: often)

@@ -273,12 +273,18 @@ function catchStep(state, key, point, speed) {
 
 // The bite has one world-space anchor. The two foxes can face different
 // directions, slip independently, and be at different heights during a turn.
+// In the body's own metres: a pack fox (actor.size 4, spar-physics.js packFox) is drawn at 4 times the sparring
+// fox, so a world offset is divided by its size. No hold is longer than the neck and a foreleg: a point further
+// off (a stale or missing grabPoint) is brought in to that reach, never drawn as a limb metres long.
+const BITE_REACH = 0.8
 function localBite(actor) {
+  const k = 1 / (actor.size ?? 1)
   const dx = actor.grabPoint.x - actor.position.x
   const dz = actor.grabPoint.z - actor.position.z
   const c = Math.cos(actor.yaw),
     s = Math.sin(actor.yaw)
-  return new Vector3(c * dx - s * dz, actor.grabPoint.y - actor.position.y, s * dx + c * dz)
+  const p = new Vector3(c * dx - s * dz, actor.grabPoint.y - actor.position.y, s * dx + c * dz).multiplyScalar(k)
+  return p.length() > BITE_REACH ? p.setLength(BITE_REACH) : p
 }
 function blend(point, x, y, z, amount) {
   point[0] = mix(point[0], x, amount)

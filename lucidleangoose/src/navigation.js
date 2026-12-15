@@ -554,19 +554,24 @@ export function installNavigation(player, opts = {}) {
     const held = pressed
     pressed = null
     const hit = pickAt(x, y)
-    if (hit?.kind === 'field') return hit
-    // the character that was under the finger when the press began (it walked on); the camera has not moved, so
-    // it is in front of what the ray meets now or it was not seen
-    if (held && performance.now() - held.t < 4 * holdMs && inFront(held.hit, hit)) return held.hit
+    const fresh = held && performance.now() - held.t < 4 * holdMs
+    // The character that was under the finger when the press began is the one pressed. In the 0.55 s of the press
+    // it may have run on (a pack fox darts at 18 m/s), and what was behind it is under the finger now: Crumble
+    // behind a fox (2026-12-15, "I couldnt select it ... it just picks Crumble"; the first field hit won). Another
+    // field now, further than the pressed one was: the pressed one. The same one: its point now.
+    if (hit?.kind === 'field') return fresh && !sameField(held.hit, hit) && inFront(held.hit, hit) ? held.hit : hit
+    // it walked on and nothing is under the finger but what was behind it
+    if (fresh && inFront(held.hit, hit)) return held.hit
     const near = fieldAt(x, y, hit?.kind === 'mesh' ? hit.distance : camera.far)
     return near && inFront(near, hit) ? near : hit
   }
-  // A field within SLOP px of the ray through (x, y), nearer than far: the hit with its point and ray, or null.
-  function fieldAt(x, y, far = camera.far) {
+  const sameField = (a, b) => a.object === b.object && (a.instance ?? -1) === (b.instance ?? -1)
+  // A field within px (SLOP) of the ray through (x, y), nearer than far: the hit with its point and ray, or null.
+  function fieldAt(x, y, far = camera.far, px = SLOP) {
     if (!active() || !world()?.scene) return null
     const { w, h } = size()
     const ray = screenRay(camera, x, y, w, h)
-    const f = fieldHit(ray, far, SLOP)
+    const f = fieldHit(ray, far, px)
     return f && { ...f, point: ray.origin.clone().addScaledVector(ray.direction, f.distance), ray }
   }
   async function hold(x, y) {
@@ -702,7 +707,9 @@ export function installNavigation(player, opts = {}) {
         // what is under the finger now: a walking character may have left the spot when the press is long enough
         const p0 = ptrs.get(id)
         stats.holdFieldMs = 0
-        const f = p0 ? fieldAt(p0.x, p0.y) : null
+        // the field right under the finger first (2 px); a near miss (SLOP) only when there is none: a large
+        // character within the slop (Crumble behind a fox) must not win over the one pressed
+        const f = p0 ? fieldAt(p0.x, p0.y, camera.far, 2) ?? fieldAt(p0.x, p0.y) : null
         pressed = f && { hit: f, t: performance.now() }
         holdTimer = setTimeout(() => {
           const p = ptrs.get(id)

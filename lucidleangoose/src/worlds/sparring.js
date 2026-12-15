@@ -8,6 +8,9 @@ import { crumbleCHeight } from './crumble-c-body.js'
 import { followRig } from '../engine/cameras.js'
 import { sparDocument, sparPose } from './spar-body.js'
 import { sparCoat } from './spar-coat.js'
+import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
+import { rateMemo } from '../engine/characters/anatomy-rig.js'
+import { foxAnatomy } from './fox-anatomy.js'
 
 // The bodies live in metres in one contact solver (spar-physics.js). Each owns its field
 // program, material anchors and model revision, so tuning one is independent.
@@ -96,6 +99,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       channels = sparPose(actor, model.lucidState.params)
       model.setChannels(channels)
       align()
+      inside.frame()
     }
     function setGraph(doc, changes) {
       const bounds = { mass: [3, 12], strength: [0.4, 2], fat: [0, 2], furLength: [0, 2] }
@@ -136,8 +140,32 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       align()
       world.revision++
     }
+    // The anatomy panel and the long-press card (docs/agent-physics-20261215.md, section 5): its name in the
+    // encounter's terms ("Fox 5 · silver") and its skeleton in the body group's frame (the sparring fox's metres;
+    // a pack fox's group is scaled 4 times, so the panel's parts are drawn at its size). A hit on the fox finds
+    // this provider up its parent chain (anatomy-panel.js providerOf).
+    const label = 'Fox ' + (i + 1) + ' · ' + (i % 3 === 1 ? 'silver' : 'red')
+    const memo = rateMemo()
+    const inside = registerAnatomy(world, {
+      id,
+      name: label,
+      height: 0.4,
+      object: parent,
+      read: () =>
+        foxAnatomy(channels, { id, name: label, size: SPECIES[actor.species]?.size ?? 1, time: actor.time ?? clock, memo, mass: actor.mass }),
+      skins: () => [model?.program],
+      hideSkin: (on) => {
+        if (model) model.visible = !on
+        fur.visible = !on
+      },
+      soft: null,
+      clock: false,
+    })
     setGraph(edits?.get(editKey(i)) ?? stockOf(i))
-    world.cleanup(() => coat.dispose())
+    world.cleanup(() => {
+      coat.dispose()
+      inside.dispose()
+    })
     return {
       id,
       editKey: editKey(i),
