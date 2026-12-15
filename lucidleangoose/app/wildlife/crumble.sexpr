@@ -18,22 +18,22 @@
     :loin_q [6.1763 0 0]
     :hump_c [0 17.7444 3.0475]
     :hump_q [6.1763 0 0]
-    :belly_c [0 10.7873 0.312]
+    :belly_c [0 10.7876 0.312]
     :belly_q [6.1763 0 0]
-    :flankL_c [4.4 12.973 -1.2589]
+    :flankL_c [4.4 12.9736 -1.2589]
     :flankL_q [6.1763 0 0]
-    :flankR_c [-4.4 12.973 -1.2589]
+    :flankR_c [-4.4 12.9736 -1.2589]
     :flankR_q [6.1763 0 0]
-    :saddle_c [0 16.7635 -1.8482]
+    :saddle_c [0 16.7621 -1.8482]
     :saddle_q [6.1763 0 0]
-    :latL_c [4.8772 14.7838 1.5651]
+    :latL_c [4.8772 14.7839 1.5653]
     :latL_q [84.6762 -180 159.9856]
     :latL_r [1.9341 2.5934 1.7407]
-    :latL_a 0.1099
-    :latR_c [-4.8772 14.7838 1.5651]
+    :latL_act 0.1099
+    :latR_c [-4.8772 14.7839 1.5653]
     :latR_q [84.6762 180 -159.9856]
     :latR_r [1.9341 2.5934 1.7407]
-    :latR_a 0.1099
+    :latR_act 0.1099
     :skull_c [0 17.9368 9.7934]
     :skull_q [12.1157 0 0]
     :crest_c [0 19.5782 9.5321]
@@ -44,54 +44,54 @@
     :muzzle_q [12.1157 0 0]
     :jaw_c [0 15.7714 10.3514]
     :jaw_q [12.1157 0 0]
-    :cheekL_c [1.6 16.6308 10.725]
+    :cheekL_c [1.6 16.6293 10.725]
     :cheekL_q [12.1157 0 0]
-    :cheekR_c [-1.6 16.6308 10.725]
+    :cheekR_c [-1.6 16.6293 10.725]
     :cheekR_q [12.1157 0 0]
     :earL_c [2.2 17.8879 9.7829]
     :earL_q [12.1157 0 0]
     :earR_c [-2.2 17.8879 9.7829]
     :earR_q [12.1157 0 0]
-    :nekL_c [1.6239 18.7555 6.1524]
+    :nekL_c [1.6239 18.7551 6.1524]
     :nekL_q [89.2397 180 -173.3834]
     :nekL_r [1.5466 2.3953 1.392]
-    :nekL_a 0.4687
-    :nekR_c [-1.6239 18.7555 6.1524]
+    :nekL_act 0.4687
+    :nekR_c [-1.6239 18.7551 6.1524]
     :nekR_q [89.2397 180 173.3834]
     :nekR_r [1.5466 2.3953 1.392]
-    :nekR_a 0.4687
+    :nekR_act 0.4687
     :nose_c [0 16.8812 12.3284]
     :nose_q [12.1157 0 0]
     :eyeL_c [0.72 17.4399 12.346]
     :eyeL_q [12.1157 0 0]
     :eyeR_c [-0.72 17.4399 12.346]
     :eyeR_q [12.1157 0 0]
-    :bicL_c [5.89 12.2816 5.7122]
+    :bicL_c [5.89 12.2819 5.7126]
     :bicL_q [-1.0104 -180 177.7948]
     :bicL_r [1.3535 3.3493 1.2181]
-    :bicL_a 0
-    :deltL_c [5.6279 15.8607 5.4373]
+    :bicL_act 0
+    :deltL_c [5.6279 15.8609 5.4376]
     :deltL_q [-1.3997 180 160.7278]
     :deltL_r [2.2061 2.0647 1.9855]
-    :deltL_a 0.0042
+    :deltL_act 0.0042
     :armL_a [5.6 16.7554 4.751]
     :armL_b [6.032 9.5581 4.9489]
-    :triL_c [5.9866 13.0376 3.8938]
+    :triL_c [5.9866 13.0378 3.8944]
     :triL_q [4.4991 180 179.1053]
     :triL_r [1.5814 2.8706 1.4233]
-    :triL_a 0.126
+    :triL_act 0.126
     :foreL_a [6.032 9.5581 4.9489]
     :foreL_b [6.032 2.5949 5.6658]
-    :armfatL_c [6.1876 12.4628 4.3099]
+    :armfatL_c [6.1876 12.4634 4.3099]
     :armfatL_q [6.1763 0 0]
-    :fflL_c [6.032 5.6056 5.9157]
+    :fflL_c [6.032 5.6057 5.9159]
     :fflL_q [2.7965 180 180]
     :fflL_r [1.3093 3.3266 1.1784]
-    :fflL_a 0.0347
-    :fexL_c [6.238 5.5948 4.6838]
+    :fflL_act 0.0347
+    :fexL_c [6.238 5.595 4.6842]
     :fexL_q [6.6034 180 -176.7248]
     :fexL_r [1.268 3.2206 1.1412]
-    :fexL_a 0.0853
+    :fexL_act 0.0853
     :handL_c [6.032 1.6962 5.5975]
     :handL_q [7.5257 0 0]
     :kn1L_c [6.582 0.7646 5.777]
@@ -100,64 +100,64 @@
     :kn2L_q [7.5257 0 0]
     :kn3L_c [5.332 0.7646 5.777]
     :kn3L_q [7.5257 0 0]
-    :hflL_c [3.7506 8.984 -3.8833]
+    :hflL_c [3.7507 8.9842 -3.8833]
     :hflL_q [20.1579 180 178.5318]
     :hflL_r [1.3072 1.7954 1.1765]
-    :hflL_a 0
-    :gluL_c [3.5101 10.096 -6.3416]
+    :hflL_act 0
+    :gluL_c [3.5101 10.0961 -6.3416]
     :gluL_q [26.0119 180 173.0926]
     :gluL_r [1.556 2.2949 1.4004]
-    :gluL_a 0.2454
+    :gluL_act 0.2454
     :thighL_a [3.6 10.4097 -5.3906]
     :thighL_b [3.6 5.9667 -3.5741]
-    :vasL_c [3.78 7.8317 -3.785]
+    :vasL_c [3.78 7.8318 -3.785]
     :vasL_q [14.4793 180 -175.8996]
     :vasL_r [1.4578 2.2516 1.312]
-    :vasL_a 0
-    :hamL_c [3.6507 7.5931 -5.3223]
+    :vasL_act 0
+    :hamL_c [3.6507 7.5932 -5.3223]
     :hamL_q [22.9097 180 -178.6693]
     :hamL_r [1.3407 1.9808 1.2066]
-    :hamL_a 0.2032
+    :hamL_act 0.2032
     :shinL_a [3.6 5.9667 -3.5741]
     :shinL_b [3.6 1.963 -5.8392]
-    :calfL_c [3.6543 4.1074 -5.4278]
+    :calfL_c [3.6543 4.1075 -5.4278]
     :calfL_q [-29.9913 180 -178.7296]
     :calfL_r [1.0865 2.0748 0.9778]
-    :calfL_a 0.2272
-    :tibL_c [3.6769 3.5174 -4.1879]
+    :calfL_act 0.2272
+    :tibL_c [3.6769 3.5175 -4.1879]
     :tibL_q [-28.0592 180 -177.8251]
     :tibL_r [0.703 1.8182 0.6327]
-    :tibL_a 0
+    :tibL_act 0
     :footL_c [3.6 1.0715 -5.2843]
     :footL_q [-51.3687 0 0]
     :toeL_c [4.5 1.4634 -5.5344]
     :toeL_q [-51.3687 0 0]
-    :bicR_c [-5.89 12.2816 5.7122]
+    :bicR_c [-5.89 12.2819 5.7126]
     :bicR_q [-1.0104 180 -177.7948]
     :bicR_r [1.3535 3.3493 1.2181]
-    :bicR_a 0
-    :deltR_c [-5.6279 15.8607 5.4373]
+    :bicR_act 0
+    :deltR_c [-5.6279 15.8609 5.4376]
     :deltR_q [-1.3997 180 -160.7278]
     :deltR_r [2.2061 2.0647 1.9855]
-    :deltR_a 0.0042
+    :deltR_act 0.0042
     :armR_a [-5.6 16.7554 4.751]
     :armR_b [-6.032 9.5581 4.9489]
-    :triR_c [-5.9866 13.0376 3.8938]
+    :triR_c [-5.9866 13.0378 3.8944]
     :triR_q [4.4991 180 -179.1053]
     :triR_r [1.5814 2.8706 1.4233]
-    :triR_a 0.126
+    :triR_act 0.126
     :foreR_a [-6.032 9.5581 4.9489]
     :foreR_b [-6.032 2.5949 5.6658]
-    :armfatR_c [-6.1876 12.4628 4.3099]
+    :armfatR_c [-6.1876 12.4634 4.3099]
     :armfatR_q [6.1763 0 0]
-    :fflR_c [-6.032 5.6056 5.9157]
+    :fflR_c [-6.032 5.6057 5.9159]
     :fflR_q [2.7965 180 180]
     :fflR_r [1.3093 3.3266 1.1784]
-    :fflR_a 0.0347
-    :fexR_c [-6.238 5.5948 4.6838]
+    :fflR_act 0.0347
+    :fexR_c [-6.238 5.595 4.6842]
     :fexR_q [6.6034 180 176.7248]
     :fexR_r [1.268 3.2206 1.1412]
-    :fexR_a 0.0853
+    :fexR_act 0.0853
     :handR_c [-6.032 1.6962 5.5975]
     :handR_q [7.5257 0 0]
     :kn1R_c [-6.582 0.7646 5.777]
@@ -166,39 +166,1497 @@
     :kn2R_q [7.5257 0 0]
     :kn3R_c [-5.332 0.7646 5.777]
     :kn3R_q [7.5257 0 0]
-    :hflR_c [-3.7506 8.984 -3.8833]
+    :hflR_c [-3.7507 8.9842 -3.8833]
     :hflR_q [20.1579 180 -178.5318]
     :hflR_r [1.3072 1.7954 1.1765]
-    :hflR_a 0
-    :gluR_c [-3.5101 10.096 -6.3416]
+    :hflR_act 0
+    :gluR_c [-3.5101 10.0961 -6.3416]
     :gluR_q [26.0119 180 -173.0926]
     :gluR_r [1.556 2.2949 1.4004]
-    :gluR_a 0.2454
+    :gluR_act 0.2454
     :thighR_a [-3.6 10.4097 -5.3906]
     :thighR_b [-3.6 5.9667 -3.5741]
-    :vasR_c [-3.78 7.8317 -3.785]
+    :vasR_c [-3.78 7.8318 -3.785]
     :vasR_q [14.4793 180 175.8996]
     :vasR_r [1.4578 2.2516 1.312]
-    :vasR_a 0
-    :hamR_c [-3.6507 7.5931 -5.3223]
+    :vasR_act 0
+    :hamR_c [-3.6507 7.5932 -5.3223]
     :hamR_q [22.9097 180 178.6693]
     :hamR_r [1.3407 1.9808 1.2066]
-    :hamR_a 0.2032
+    :hamR_act 0.2032
     :shinR_a [-3.6 5.9667 -3.5741]
     :shinR_b [-3.6 1.963 -5.8392]
-    :calfR_c [-3.6543 4.1074 -5.4278]
+    :calfR_c [-3.6543 4.1075 -5.4278]
     :calfR_q [-29.9913 -180 178.7296]
     :calfR_r [1.0865 2.0748 0.9778]
-    :calfR_a 0.2272
-    :tibR_c [-3.6769 3.5174 -4.1879]
+    :calfR_act 0.2272
+    :tibR_c [-3.6769 3.5175 -4.1879]
     :tibR_q [-28.0592 -180 177.8251]
     :tibR_r [0.703 1.8182 0.6327]
-    :tibR_a 0
+    :tibR_act 0
     :footR_c [-3.6 1.0715 -5.2843]
     :footR_q [-51.3687 0 0]
     :toeR_c [-4.5 1.4634 -5.5344]
     :toeR_q [-51.3687 0 0]
-    :glow 0.55)
+    :glow 0.55
+    :softReach 0)
+  (physics
+    :notes "anatomy: limb chains in reduced coordinates (each segment a hinge joint in the sagittal plane, soft limits lo/hi with stiffness limits.k and damping limits.c per unit inertia), a trunk held up by ground contacts, a head with pitch and yaw; muscles are Hill-type (fmax N, optimal fibre m, tendon slack m, vmax optimal lengths/s, moment arm r m about their joint, sign +1 when shortening raises the joint angle), origin and insertion on bones, driven by a CPG through an equilibrium-point reflex (tone, reflex, reflexRate); time constants activation/deactivation s. soft: the soft tissue on the bones (lucid/core/physics/soft-model.js): tissues with density kg/m^3, hz and zeta (spring frequency and damping ratio; damping rate 2 zeta 2 pi hz per second is the viscosity), tendons with compliance m/N; kinematic points (pose) placed from the bones each frame, dynamic points solved on the GPU or CPU. channels: which simulated part places each primitive (kinds muscle, fat, trunk, head, bone, end) and the channel suffixes."
+    :anatomy (map
+      :trunk (map
+        :mass 1350000
+        :height 13.2
+        :inertia [26000000 13000000]
+        :damping 1.4
+        :angularDamping 4
+        :posture 6
+        :rollPosture 40
+        :rear 0.35)
+      :head (map
+        :base [0 3.9 6.9]
+        :length 2.9
+        :mass 65000
+        :radius 2.6
+        :pitch (map :rest 2 :lo 1.4 :hi 2.5)
+        :yaw (map :lo -0.7 :hi 0.7))
+      :limbs [
+        (map
+          :name "hindL"
+          :side 1
+          :fore false
+          :offset 0
+          :phase 0
+          :attach [3.6 -3.9 -5]
+          :radius 0.8
+          :segments [
+            (map
+              :joint "hinge"
+              :length 4.8
+              :rest 0.45
+              :lo -0.6
+              :hi 1.8
+              :sweep 0.36
+              :lift 0.25
+              :push -1
+              :mass 40920.1)
+            (map :joint "hinge" :length 4.6 :rest -0.95 :lo -2.4 :hi -0.05 :lift -1.1 :push 1 :mass 18535.3)
+            (map :joint "hinge" :length 2.2 :rest 1.35 :lo 0.6 :hi 2 :lift 0.2 :push -1 :mass 4688.76)])
+        (map
+          :name "foreL"
+          :side 1
+          :fore true
+          :offset 0.25
+          :phase 0.25
+          :attach [5.6 3.5 4.4]
+          :radius 0.9
+          :segments [
+            (map
+              :joint "hinge"
+              :length 7.2
+              :rest 0.12
+              :lo -0.9
+              :hi 1.3
+              :sweep 0.22
+              :lift 0.08
+              :raise 0.75
+              :push -1
+              :mass 69292.5
+              :splay 0.06)
+            (map
+              :joint "hinge"
+              :length 7
+              :rest 0.05
+              :lo -0.12
+              :hi 2.2
+              :lift 0.65
+              :raise 1.5
+              :push -1
+              :mass 42483.6)
+            (map :joint "hinge" :length 1.8 :rest -0.25 :lo -1.2 :hi 1 :lift -0.25 :raise 0.4 :mass 4855.27)])
+        (map
+          :name "hindR"
+          :side -1
+          :fore false
+          :offset 0.5
+          :phase 0.5
+          :attach [-3.6 -3.9 -5]
+          :radius 0.8
+          :segments [
+            (map
+              :joint "hinge"
+              :length 4.8
+              :rest 0.45
+              :lo -0.6
+              :hi 1.8
+              :sweep 0.36
+              :lift 0.25
+              :push -1
+              :mass 40920.1)
+            (map :joint "hinge" :length 4.6 :rest -0.95 :lo -2.4 :hi -0.05 :lift -1.1 :push 1 :mass 18535.3)
+            (map :joint "hinge" :length 2.2 :rest 1.35 :lo 0.6 :hi 2 :lift 0.2 :push -1 :mass 4688.76)])
+        (map
+          :name "foreR"
+          :side -1
+          :fore true
+          :offset 0.75
+          :phase 0.75
+          :attach [-5.6 3.5 4.4]
+          :radius 0.9
+          :segments [
+            (map
+              :joint "hinge"
+              :length 7.2
+              :rest 0.12
+              :lo -0.9
+              :hi 1.3
+              :sweep 0.22
+              :lift 0.08
+              :raise 0.75
+              :push -1
+              :mass 69292.5
+              :splay -0.06)
+            (map
+              :joint "hinge"
+              :length 7
+              :rest 0.05
+              :lo -0.12
+              :hi 2.2
+              :lift 0.65
+              :raise 1.5
+              :push -1
+              :mass 42483.6)
+            (map :joint "hinge" :length 1.8 :rest -0.25 :lo -1.2 :hi 1 :lift -0.25 :raise 0.4 :mass 4855.27)])]
+      :muscles [
+        (map
+          :name "deltL"
+          :joint "foreL0"
+          :sign 1
+          :r 1.2
+          :fmax 105948000
+          :fibre 4.6
+          :optimal 4.6
+          :slack 1.15
+          :vmax 3
+          :origin (map :frame "trunk" :p [4.9 4.8 5])
+          :insertion (map :frame "foreL" :seg 0 :t 0.42 :off [0.6 0 0.55])
+          :radius 2.2
+          :outward [1 0.25 0.3]
+          :shape true)
+        (map
+          :name "latL"
+          :joint "foreL0"
+          :sign -1
+          :r 1.4
+          :fmax 105948000
+          :fibre 6
+          :optimal 6
+          :slack 1.5
+          :vmax 3
+          :origin (map :frame "trunk" :p [3.9 1.2 -1.2])
+          :insertion (map :frame "foreL" :seg 0 :t 0.3 :off [0.1 0 -0.6])
+          :radius 1.9
+          :outward [1 0.2 -0.4]
+          :shape true)
+        (map
+          :name "bicL"
+          :joint "foreL1"
+          :sign 1
+          :r 0.9
+          :fmax 79461000
+          :fibre 4.4
+          :optimal 4.4
+          :slack 1.1
+          :vmax 3
+          :origin (map :frame "foreL" :seg 0 :t 0.12 :off [0.1 0 1])
+          :insertion (map :frame "foreL" :seg 1 :t 0.14 :off [0 0 0.6])
+          :radius 1.35
+          :outward [0 0 1]
+          :shape true)
+        (map
+          :name "triL"
+          :joint "foreL1"
+          :sign -1
+          :r 0.9
+          :fmax 79461000
+          :fibre 4.8
+          :optimal 4.8
+          :slack 1.2
+          :vmax 3
+          :origin (map :frame "foreL" :seg 0 :t 0.08 :off [0.3 0 -1.1])
+          :insertion (map :frame "foreL" :seg 1 :t 0 :off [0 0.45 -0.75])
+          :radius 1.55
+          :outward [0.3 0 -1]
+          :shape true)
+        (map
+          :name "fflL"
+          :joint "foreL2"
+          :sign 1
+          :r 0.45
+          :fmax 52974000
+          :fibre 4
+          :optimal 4
+          :slack 1
+          :vmax 3
+          :origin (map :frame "foreL" :seg 1 :t 0.06 :off [0 0 0.75])
+          :insertion (map :frame "foreL" :seg 2 :t 0.3 :off [0 0 0.5])
+          :radius 1.3
+          :outward [0 0 1]
+          :shape true)
+        (map
+          :name "fexL"
+          :joint "foreL2"
+          :sign -1
+          :r 0.45
+          :fmax 52974000
+          :fibre 4
+          :optimal 4
+          :slack 1
+          :vmax 3
+          :origin (map :frame "foreL" :seg 1 :t 0.06 :off [0.4 0 -0.7])
+          :insertion (map :frame "foreL" :seg 2 :t 0.3 :off [0 0 -0.5])
+          :radius 1.25
+          :outward [0.4 0 -1]
+          :shape true)
+        (map
+          :name "gluL"
+          :joint "hindL0"
+          :sign -1
+          :r 1.5
+          :fmax 105948000
+          :fibre 5.2
+          :optimal 5.2
+          :slack 1.3
+          :vmax 3
+          :origin (map :frame "trunk" :p [3.2 -2.2 -7.2])
+          :insertion (map :frame "hindL" :seg 0 :t 0.5 :off [0.2 0 -0.8])
+          :radius 1.5
+          :outward [0.6 0.2 -1]
+          :shape true)
+        (map
+          :name "hflL"
+          :joint "hindL0"
+          :sign 1
+          :r 1.2
+          :fmax 105948000
+          :fibre 5
+          :optimal 5
+          :slack 1.25
+          :vmax 3
+          :origin (map :frame "trunk" :p [3.7 -3.4 -4.2])
+          :insertion (map :frame "hindL" :seg 0 :t 0.8 :off [0.2 0 0.8])
+          :radius 1.3
+          :outward [0.6 0 0.6]
+          :shape true)
+        (map
+          :name "vasL"
+          :joint "hindL1"
+          :sign 1
+          :r 1
+          :fmax 79461000
+          :fibre 4.4
+          :optimal 4.4
+          :slack 1.1
+          :vmax 3
+          :origin (map :frame "hindL" :seg 0 :t 0.12 :off [0.35 0 0.85])
+          :insertion (map :frame "hindL" :seg 1 :t 0.05 :off [0 0 0.6])
+          :radius 1.45
+          :outward [0.4 0 1]
+          :shape true)
+        (map
+          :name "hamL"
+          :joint "hindL1"
+          :sign -1
+          :r 1
+          :fmax 79461000
+          :fibre 4.6
+          :optimal 4.6
+          :slack 1.15
+          :vmax 3
+          :origin (map :frame "hindL" :seg 0 :t 0.1 :off [0.1 0 -1])
+          :insertion (map :frame "hindL" :seg 1 :t 0.16 :off [0 0 -0.6])
+          :radius 1.3
+          :outward [0 0 -1]
+          :shape true)
+        (map
+          :name "calfL"
+          :joint "hindL2"
+          :sign -1
+          :r 0.7
+          :fmax 79461000
+          :fibre 3.6
+          :optimal 3.6
+          :slack 0.9
+          :vmax 3
+          :origin (map :frame "hindL" :seg 1 :t 0.06 :off [0.1 0 -0.7])
+          :insertion (map :frame "hindL" :seg 2 :t 0 :off [0 0.7 -0.3])
+          :radius 1.05
+          :outward [0.2 0 -1]
+          :shape true)
+        (map
+          :name "tibL"
+          :joint "hindL2"
+          :sign 1
+          :r 0.5
+          :fmax 52974000
+          :fibre 3.6
+          :optimal 3.6
+          :slack 0.9
+          :vmax 3
+          :origin (map :frame "hindL" :seg 1 :t 0.1 :off [0.15 0 0.6])
+          :insertion (map :frame "hindL" :seg 2 :t 0.3 :off [0 0 0.3])
+          :radius 0.7
+          :outward [0.3 0 1]
+          :shape true)
+        (map
+          :name "deltR"
+          :joint "foreR0"
+          :sign 1
+          :r 1.2
+          :fmax 105948000
+          :fibre 4.6
+          :optimal 4.6
+          :slack 1.15
+          :vmax 3
+          :origin (map :frame "trunk" :p [-4.9 4.8 5])
+          :insertion (map :frame "foreR" :seg 0 :t 0.42 :off [0.6 0 0.55])
+          :radius 2.2
+          :outward [-1 0.25 0.3]
+          :shape true)
+        (map
+          :name "latR"
+          :joint "foreR0"
+          :sign -1
+          :r 1.4
+          :fmax 105948000
+          :fibre 6
+          :optimal 6
+          :slack 1.5
+          :vmax 3
+          :origin (map :frame "trunk" :p [-3.9 1.2 -1.2])
+          :insertion (map :frame "foreR" :seg 0 :t 0.3 :off [0.1 0 -0.6])
+          :radius 1.9
+          :outward [-1 0.2 -0.4]
+          :shape true)
+        (map
+          :name "bicR"
+          :joint "foreR1"
+          :sign 1
+          :r 0.9
+          :fmax 79461000
+          :fibre 4.4
+          :optimal 4.4
+          :slack 1.1
+          :vmax 3
+          :origin (map :frame "foreR" :seg 0 :t 0.12 :off [0.1 0 1])
+          :insertion (map :frame "foreR" :seg 1 :t 0.14 :off [0 0 0.6])
+          :radius 1.35
+          :outward [0 0 1]
+          :shape true)
+        (map
+          :name "triR"
+          :joint "foreR1"
+          :sign -1
+          :r 0.9
+          :fmax 79461000
+          :fibre 4.8
+          :optimal 4.8
+          :slack 1.2
+          :vmax 3
+          :origin (map :frame "foreR" :seg 0 :t 0.08 :off [0.3 0 -1.1])
+          :insertion (map :frame "foreR" :seg 1 :t 0 :off [0 0.45 -0.75])
+          :radius 1.55
+          :outward [0.3 0 -1]
+          :shape true)
+        (map
+          :name "fflR"
+          :joint "foreR2"
+          :sign 1
+          :r 0.45
+          :fmax 52974000
+          :fibre 4
+          :optimal 4
+          :slack 1
+          :vmax 3
+          :origin (map :frame "foreR" :seg 1 :t 0.06 :off [0 0 0.75])
+          :insertion (map :frame "foreR" :seg 2 :t 0.3 :off [0 0 0.5])
+          :radius 1.3
+          :outward [0 0 1]
+          :shape true)
+        (map
+          :name "fexR"
+          :joint "foreR2"
+          :sign -1
+          :r 0.45
+          :fmax 52974000
+          :fibre 4
+          :optimal 4
+          :slack 1
+          :vmax 3
+          :origin (map :frame "foreR" :seg 1 :t 0.06 :off [0.4 0 -0.7])
+          :insertion (map :frame "foreR" :seg 2 :t 0.3 :off [0 0 -0.5])
+          :radius 1.25
+          :outward [0.4 0 -1]
+          :shape true)
+        (map
+          :name "gluR"
+          :joint "hindR0"
+          :sign -1
+          :r 1.5
+          :fmax 105948000
+          :fibre 5.2
+          :optimal 5.2
+          :slack 1.3
+          :vmax 3
+          :origin (map :frame "trunk" :p [-3.2 -2.2 -7.2])
+          :insertion (map :frame "hindR" :seg 0 :t 0.5 :off [0.2 0 -0.8])
+          :radius 1.5
+          :outward [-0.6 0.2 -1]
+          :shape true)
+        (map
+          :name "hflR"
+          :joint "hindR0"
+          :sign 1
+          :r 1.2
+          :fmax 105948000
+          :fibre 5
+          :optimal 5
+          :slack 1.25
+          :vmax 3
+          :origin (map :frame "trunk" :p [-3.7 -3.4 -4.2])
+          :insertion (map :frame "hindR" :seg 0 :t 0.8 :off [0.2 0 0.8])
+          :radius 1.3
+          :outward [-0.6 0 0.6]
+          :shape true)
+        (map
+          :name "vasR"
+          :joint "hindR1"
+          :sign 1
+          :r 1
+          :fmax 79461000
+          :fibre 4.4
+          :optimal 4.4
+          :slack 1.1
+          :vmax 3
+          :origin (map :frame "hindR" :seg 0 :t 0.12 :off [0.35 0 0.85])
+          :insertion (map :frame "hindR" :seg 1 :t 0.05 :off [0 0 0.6])
+          :radius 1.45
+          :outward [0.4 0 1]
+          :shape true)
+        (map
+          :name "hamR"
+          :joint "hindR1"
+          :sign -1
+          :r 1
+          :fmax 79461000
+          :fibre 4.6
+          :optimal 4.6
+          :slack 1.15
+          :vmax 3
+          :origin (map :frame "hindR" :seg 0 :t 0.1 :off [0.1 0 -1])
+          :insertion (map :frame "hindR" :seg 1 :t 0.16 :off [0 0 -0.6])
+          :radius 1.3
+          :outward [0 0 -1]
+          :shape true)
+        (map
+          :name "calfR"
+          :joint "hindR2"
+          :sign -1
+          :r 0.7
+          :fmax 79461000
+          :fibre 3.6
+          :optimal 3.6
+          :slack 0.9
+          :vmax 3
+          :origin (map :frame "hindR" :seg 1 :t 0.06 :off [0.1 0 -0.7])
+          :insertion (map :frame "hindR" :seg 2 :t 0 :off [0 0.7 -0.3])
+          :radius 1.05
+          :outward [0.2 0 -1]
+          :shape true)
+        (map
+          :name "tibR"
+          :joint "hindR2"
+          :sign 1
+          :r 0.5
+          :fmax 52974000
+          :fibre 3.6
+          :optimal 3.6
+          :slack 0.9
+          :vmax 3
+          :origin (map :frame "hindR" :seg 1 :t 0.1 :off [0.15 0 0.6])
+          :insertion (map :frame "hindR" :seg 2 :t 0.3 :off [0 0 0.3])
+          :radius 0.7
+          :outward [0.3 0 1]
+          :shape true)
+        (map
+          :name "nekL"
+          :joint "neck"
+          :sign 1
+          :r 1.1
+          :fmax 1589220
+          :fibre 3.4
+          :optimal 3.4
+          :slack 0.85
+          :vmax 3
+          :origin (map :frame "trunk" :p [1.9 5.4 3])
+          :insertion (map :frame "head" :p [1.3 0.9 -1.6])
+          :radius 1.45
+          :outward [0.6 1 -0.2]
+          :shape true)
+        (map
+          :name "nekR"
+          :joint "neck"
+          :sign 1
+          :r 1.1
+          :fmax 1589220
+          :fibre 3.4
+          :optimal 3.4
+          :slack 0.85
+          :vmax 3
+          :origin (map :frame "trunk" :p [-1.9 5.4 3])
+          :insertion (map :frame "head" :p [-1.3 0.9 -1.6])
+          :radius 1.45
+          :outward [-0.6 1 -0.2]
+          :shape true)
+        (map
+          :name "nflex"
+          :joint "neck"
+          :sign -1
+          :r 1
+          :fmax 3178440
+          :fibre 3
+          :optimal 3
+          :slack 0.75
+          :vmax 3
+          :origin nil
+          :insertion nil
+          :radius 0.8
+          :outward nil
+          :shape false)
+        (map
+          :name "yawL"
+          :joint "yaw"
+          :sign 1
+          :r 0.8
+          :fmax 529740
+          :fibre 2.4
+          :optimal 2.4
+          :slack 0.6
+          :vmax 3
+          :origin nil
+          :insertion nil
+          :radius 0.6
+          :outward nil
+          :shape false)
+        (map
+          :name "yawR"
+          :joint "yaw"
+          :sign -1
+          :r 0.8
+          :fmax 529740
+          :fibre 2.4
+          :optimal 2.4
+          :slack 0.6
+          :vmax 3
+          :origin nil
+          :insertion nil
+          :radius 0.6
+          :outward nil
+          :shape false)]
+      :fat [
+        (map :name "belly" :at (map :frame "trunk" :p [0 -2.6 0.6]) :radii [3.4 2 4])
+        (map :name "flankL" :at (map :frame "trunk" :p [4.4 -0.6 -1.2]) :radii [1.5 2.3 3.2])
+        (map :name "flankR" :at (map :frame "trunk" :p [-4.4 -0.6 -1.2]) :radii [1.5 2.3 3.2])
+        (map :name "saddle" :at (map :frame "trunk" :p [0 3.1 -2.2]) :radii [3.1 1.1 3.6])
+        (map :name "cheekL" :at (map :frame "head" :p [1.6 -0.4 0.7]) :radii [0.85 0.95 0.95])
+        (map :name "cheekR" :at (map :frame "head" :p [-1.6 -0.4 0.7]) :radii [0.85 0.95 0.95])
+        (map :name "armfatL" :at (map :frame "foreL" :seg 0 :t 0.55 :off [0.35 0 -0.55]) :radii [1 1.7 0.9])
+        (map :name "armfatR" :at (map :frame "foreR" :seg 0 :t 0.55 :off [0.35 0 -0.55]) :radii [1 1.7 0.9])]
+      :gait (map :stride 9.5 :duty 0.64 :coupling 2.5 :walk 2.4)
+      :contact (map :k 22072500 :c 4366990 :kt 22072500 :ct 4366990 :mu 0.9)
+      :limits (map :k 900 :c 60)
+      :jointDamping 7
+      :tone 0.06
+      :reflex 14
+      :reflexRate 1.2
+      :activation 0.06
+      :deactivation 0.14
+      :substeps 0.00138889
+      :softSubsteps 4)
+    :soft (map
+      :tissues (map
+        :muscle (map :density 1060 :hz 2.2 :zeta 0.55)
+        :tendon (map :density 1120 :compliance 1e-11)
+        :fat (map :density 920 :hz 0.9 :zeta 0.14))
+      :medium (map :gravity [0 -9.81 0])
+      :substeps 4
+      :points [
+        (map :id "deltL.origin" :at [4.9 18 5] :pose true :from (map :frame "trunk" :p [4.9 4.8 5]))
+        (map
+          :id "deltL.insertion"
+          :at [6.3814 13.7636 5.3081]
+          :pose true
+          :from (map :frame "foreL" :seg 0 :t 0.42 :off [0.6 0 0.55]))
+        (map
+          :id "deltL.guide"
+          :at [5.6407 15.8818 5.154]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "deltL" :at [5.6407 15.8818 5.154] :tissue "muscle" :mass 49427.4)
+        (map :id "latL.origin" :at [3.9 14.4 -1.2] :pose true :from (map :frame "trunk" :p [3.9 1.2 -1.2]))
+        (map
+          :id "latL.insertion"
+          :at [5.8296 14.4837 4.0629]
+          :pose true
+          :from (map :frame "foreL" :seg 0 :t 0.3 :off [0.1 0 -0.6]))
+        (map
+          :id "latL.guide"
+          :at [4.8648 14.4419 1.4314]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "latL" :at [4.8648 14.4419 1.4314] :tissue "muscle" :mass 48086.5)
+        (map
+          :id "bicL.origin"
+          :at [5.7518 15.9619 5.4962]
+          :pose true
+          :from (map :frame "foreL" :seg 0 :t 0.12 :off [0.1 0 1]))
+        (map
+          :id "bicL.insertion"
+          :at [6.032 8.6874 6.0191]
+          :pose true
+          :from (map :frame "foreL" :seg 1 :t 0.14 :off [0 0 0.6]))
+        (map
+          :id "bicL.guide"
+          :at [5.8919 12.3247 5.7577]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "bicL" :at [5.8919 12.3247 5.7577] :tissue "muscle" :mass 17802.7)
+        (map
+          :id "triL.origin"
+          :at [5.9346 15.9965 3.3769]
+          :pose true
+          :from (map :frame "foreL" :seg 0 :t 0.08 :off [0.3 0 -1.1]))
+        (map
+          :id "triL.insertion"
+          :at [6.032 9.8684 4.4466]
+          :pose true
+          :from (map :frame "foreL" :seg 1 :t 0 :off [0 0.45 -0.75]))
+        (map
+          :id "triL.guide"
+          :at [5.9833 12.9324 3.9117]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "triL" :at [5.9833 12.9324 3.9117] :tissue "muscle" :mass 25601.7)
+        (map
+          :id "fflL.origin"
+          :at [6.032 9.2647 6.0722]
+          :pose true
+          :from (map :frame "foreL" :seg 1 :t 0.06 :off [0 0 0.75]))
+        (map
+          :id "fflL.insertion"
+          :at [6.032 2.0745 6.9015]
+          :pose true
+          :from (map :frame "foreL" :seg 2 :t 0.3 :off [0 0 0.5]))
+        (map
+          :id "fflL.guide"
+          :at [6.032 5.6696 6.4868]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "fflL" :at [6.032 5.6696 6.4868] :tissue "muscle" :mass 15007.6)
+        (map
+          :id "fexL.origin"
+          :at [6.432 9.0194 4.6431]
+          :pose true
+          :from (map :frame "foreL" :seg 1 :t 0.06 :off [0.4 0 -0.7]))
+        (map
+          :id "fexL.insertion"
+          :at [6.032 2.1544 5.9046]
+          :pose true
+          :from (map :frame "foreL" :seg 2 :t 0.3 :off [0 0 -0.5]))
+        (map
+          :id "fexL.guide"
+          :at [6.232 5.5869 5.2739]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "fexL" :at [6.232 5.5869 5.2739] :tissue "muscle" :mass 13875.4)
+        (map :id "gluL.origin" :at [3.2 11 -7.2] :pose true :from (map :frame "trunk" :p [3.2 -2.2 -7.2]))
+        (map
+          :id "gluL.insertion"
+          :at [3.8 6.791 -4.6764]
+          :pose true
+          :from (map :frame "hindL" :seg 0 :t 0.5 :off [0.2 0 -0.8]))
+        (map
+          :id "gluL.guide"
+          :at [3.5 8.8955 -5.9382]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "gluL" :at [3.5 8.8955 -5.9382] :tissue "muscle" :mass 25974.7)
+        (map :id "hflL.origin" :at [3.7 9.8 -4.2] :pose true :from (map :frame "trunk" :p [3.7 -3.4 -4.2]))
+        (map
+          :id "hflL.insertion"
+          :at [3.8 6.1903 -2.6094]
+          :pose true
+          :from (map :frame "hindL" :seg 0 :t 0.8 :off [0.2 0 0.8]))
+        (map
+          :id "hflL.guide"
+          :at [3.75 7.9951 -3.4047]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "hflL" :at [3.75 7.9951 -3.4047] :tissue "muscle" :mass 18759.5)
+        (map
+          :id "vasL.origin"
+          :at [3.95 9.1511 -3.9841]
+          :pose true
+          :from (map :frame "hindL" :seg 0 :t 0.12 :off [0.35 0 0.85]))
+        (map
+          :id "vasL.insertion"
+          :at [3.6 4.4884 -2.4959]
+          :pose true
+          :from (map :frame "hindL" :seg 1 :t 0.05 :off [0 0 0.6]))
+        (map
+          :id "vasL.guide"
+          :at [3.775 6.8197 -3.24]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "vasL" :at [3.775 6.8197 -3.24] :tissue "muscle" :mass 20537.8)
+        (map
+          :id "hamL.origin"
+          :at [3.7 8.4328 -5.6917]
+          :pose true
+          :from (map :frame "hindL" :seg 0 :t 0.1 :off [0.1 0 -1]))
+        (map
+          :id "hamL.insertion"
+          :at [3.6 4.6196 -3.7916]
+          :pose true
+          :from (map :frame "hindL" :seg 1 :t 0.16 :off [0 0 -0.6]))
+        (map
+          :id "hamL.guide"
+          :at [3.65 6.5262 -4.7416]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "hamL" :at [3.65 6.5262 -4.7416] :tissue "muscle" :mass 17258.7)
+        (map
+          :id "calfL.origin"
+          :at [3.7 5.0712 -3.6588]
+          :pose true
+          :from (map :frame "hindL" :seg 1 :t 0.06 :off [0.1 0 -0.7]))
+        (map
+          :id "calfL.insertion"
+          :at [3.6 1.1776 -5.8414]
+          :pose true
+          :from (map :frame "hindL" :seg 2 :t 0 :off [0 0.7 -0.3]))
+        (map
+          :id "calfL.guide"
+          :at [3.65 3.1244 -4.7501]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "calfL" :at [3.65 3.1244 -4.7501] :tissue "muscle" :mass 8811.4)
+        (map
+          :id "tibL.origin"
+          :at [3.75 4.2865 -2.6062]
+          :pose true
+          :from (map :frame "hindL" :seg 1 :t 0.1 :off [0.15 0 0.6]))
+        (map
+          :id "tibL.insertion"
+          :at [3.6 0.7308 -4.4237]
+          :pose true
+          :from (map :frame "hindL" :seg 2 :t 0.3 :off [0 0 0.3]))
+        (map
+          :id "tibL.guide"
+          :at [3.675 2.5086 -3.5149]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "tibL" :at [3.675 2.5086 -3.5149] :tissue "muscle" :mass 3916.2)
+        (map :id "deltR.origin" :at [-4.9 18 5] :pose true :from (map :frame "trunk" :p [-4.9 4.8 5]))
+        (map
+          :id "deltR.insertion"
+          :at [-6.3814 13.7636 5.3081]
+          :pose true
+          :from (map :frame "foreR" :seg 0 :t 0.42 :off [0.6 0 0.55]))
+        (map
+          :id "deltR.guide"
+          :at [-5.6407 15.8818 5.154]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "deltR" :at [-5.6407 15.8818 5.154] :tissue "muscle" :mass 49427.4)
+        (map :id "latR.origin" :at [-3.9 14.4 -1.2] :pose true :from (map :frame "trunk" :p [-3.9 1.2 -1.2]))
+        (map
+          :id "latR.insertion"
+          :at [-5.8296 14.4837 4.0629]
+          :pose true
+          :from (map :frame "foreR" :seg 0 :t 0.3 :off [0.1 0 -0.6]))
+        (map
+          :id "latR.guide"
+          :at [-4.8648 14.4419 1.4314]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "latR" :at [-4.8648 14.4419 1.4314] :tissue "muscle" :mass 48086.5)
+        (map
+          :id "bicR.origin"
+          :at [-5.7518 15.9619 5.4962]
+          :pose true
+          :from (map :frame "foreR" :seg 0 :t 0.12 :off [0.1 0 1]))
+        (map
+          :id "bicR.insertion"
+          :at [-6.032 8.6874 6.0191]
+          :pose true
+          :from (map :frame "foreR" :seg 1 :t 0.14 :off [0 0 0.6]))
+        (map
+          :id "bicR.guide"
+          :at [-5.8919 12.3247 5.7577]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "bicR" :at [-5.8919 12.3247 5.7577] :tissue "muscle" :mass 17802.7)
+        (map
+          :id "triR.origin"
+          :at [-5.9346 15.9965 3.3769]
+          :pose true
+          :from (map :frame "foreR" :seg 0 :t 0.08 :off [0.3 0 -1.1]))
+        (map
+          :id "triR.insertion"
+          :at [-6.032 9.8684 4.4466]
+          :pose true
+          :from (map :frame "foreR" :seg 1 :t 0 :off [0 0.45 -0.75]))
+        (map
+          :id "triR.guide"
+          :at [-5.9833 12.9324 3.9117]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "triR" :at [-5.9833 12.9324 3.9117] :tissue "muscle" :mass 25601.7)
+        (map
+          :id "fflR.origin"
+          :at [-6.032 9.2647 6.0722]
+          :pose true
+          :from (map :frame "foreR" :seg 1 :t 0.06 :off [0 0 0.75]))
+        (map
+          :id "fflR.insertion"
+          :at [-6.032 2.0745 6.9015]
+          :pose true
+          :from (map :frame "foreR" :seg 2 :t 0.3 :off [0 0 0.5]))
+        (map
+          :id "fflR.guide"
+          :at [-6.032 5.6696 6.4868]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "fflR" :at [-6.032 5.6696 6.4868] :tissue "muscle" :mass 15007.6)
+        (map
+          :id "fexR.origin"
+          :at [-6.432 9.0194 4.6431]
+          :pose true
+          :from (map :frame "foreR" :seg 1 :t 0.06 :off [0.4 0 -0.7]))
+        (map
+          :id "fexR.insertion"
+          :at [-6.032 2.1544 5.9046]
+          :pose true
+          :from (map :frame "foreR" :seg 2 :t 0.3 :off [0 0 -0.5]))
+        (map
+          :id "fexR.guide"
+          :at [-6.232 5.5869 5.2739]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "fexR" :at [-6.232 5.5869 5.2739] :tissue "muscle" :mass 13875.4)
+        (map :id "gluR.origin" :at [-3.2 11 -7.2] :pose true :from (map :frame "trunk" :p [-3.2 -2.2 -7.2]))
+        (map
+          :id "gluR.insertion"
+          :at [-3.8 6.791 -4.6764]
+          :pose true
+          :from (map :frame "hindR" :seg 0 :t 0.5 :off [0.2 0 -0.8]))
+        (map
+          :id "gluR.guide"
+          :at [-3.5 8.8955 -5.9382]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "gluR" :at [-3.5 8.8955 -5.9382] :tissue "muscle" :mass 25974.7)
+        (map :id "hflR.origin" :at [-3.7 9.8 -4.2] :pose true :from (map :frame "trunk" :p [-3.7 -3.4 -4.2]))
+        (map
+          :id "hflR.insertion"
+          :at [-3.8 6.1903 -2.6094]
+          :pose true
+          :from (map :frame "hindR" :seg 0 :t 0.8 :off [0.2 0 0.8]))
+        (map
+          :id "hflR.guide"
+          :at [-3.75 7.9951 -3.4047]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "hflR" :at [-3.75 7.9951 -3.4047] :tissue "muscle" :mass 18759.5)
+        (map
+          :id "vasR.origin"
+          :at [-3.95 9.1511 -3.9841]
+          :pose true
+          :from (map :frame "hindR" :seg 0 :t 0.12 :off [0.35 0 0.85]))
+        (map
+          :id "vasR.insertion"
+          :at [-3.6 4.4884 -2.4959]
+          :pose true
+          :from (map :frame "hindR" :seg 1 :t 0.05 :off [0 0 0.6]))
+        (map
+          :id "vasR.guide"
+          :at [-3.775 6.8197 -3.24]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "vasR" :at [-3.775 6.8197 -3.24] :tissue "muscle" :mass 20537.8)
+        (map
+          :id "hamR.origin"
+          :at [-3.7 8.4328 -5.6917]
+          :pose true
+          :from (map :frame "hindR" :seg 0 :t 0.1 :off [0.1 0 -1]))
+        (map
+          :id "hamR.insertion"
+          :at [-3.6 4.6196 -3.7916]
+          :pose true
+          :from (map :frame "hindR" :seg 1 :t 0.16 :off [0 0 -0.6]))
+        (map
+          :id "hamR.guide"
+          :at [-3.65 6.5262 -4.7416]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "hamR" :at [-3.65 6.5262 -4.7416] :tissue "muscle" :mass 17258.7)
+        (map
+          :id "calfR.origin"
+          :at [-3.7 5.0712 -3.6588]
+          :pose true
+          :from (map :frame "hindR" :seg 1 :t 0.06 :off [0.1 0 -0.7]))
+        (map
+          :id "calfR.insertion"
+          :at [-3.6 1.1776 -5.8414]
+          :pose true
+          :from (map :frame "hindR" :seg 2 :t 0 :off [0 0.7 -0.3]))
+        (map
+          :id "calfR.guide"
+          :at [-3.65 3.1244 -4.7501]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "calfR" :at [-3.65 3.1244 -4.7501] :tissue "muscle" :mass 8811.4)
+        (map
+          :id "tibR.origin"
+          :at [-3.75 4.2865 -2.6062]
+          :pose true
+          :from (map :frame "hindR" :seg 1 :t 0.1 :off [0.15 0 0.6]))
+        (map
+          :id "tibR.insertion"
+          :at [-3.6 0.7308 -4.4237]
+          :pose true
+          :from (map :frame "hindR" :seg 2 :t 0.3 :off [0 0 0.3]))
+        (map
+          :id "tibR.guide"
+          :at [-3.675 2.5086 -3.5149]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "tibR" :at [-3.675 2.5086 -3.5149] :tissue "muscle" :mass 3916.2)
+        (map :id "nekL.origin" :at [1.9 18.6 3] :pose true :from (map :frame "trunk" :p [1.9 5.4 3]))
+        (map
+          :id "nekL.insertion"
+          :at [1.3 19.2068 7.937]
+          :pose true
+          :from (map :frame "head" :p [1.3 0.9 -1.6]))
+        (map
+          :id "nekL.guide"
+          :at [1.6 18.9034 5.4685]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "nekL" :at [1.6 18.9034 5.4685] :tissue "muscle" :mass 15870.1)
+        (map :id "nekR.origin" :at [-1.9 18.6 3] :pose true :from (map :frame "trunk" :p [-1.9 5.4 3]))
+        (map
+          :id "nekR.insertion"
+          :at [-1.3 19.2068 7.937]
+          :pose true
+          :from (map :frame "head" :p [-1.3 0.9 -1.6]))
+        (map
+          :id "nekR.guide"
+          :at [-1.6 18.9034 5.4685]
+          :pose true
+          :from "midpoint of the tendons, lifted out by the bulge")
+        (map :id "nekR" :at [-1.6 18.9034 5.4685] :tissue "muscle" :mass 15870.1)
+        (map :id "belly.home" :at [0 10.6 0.6] :pose true :from (map :frame "trunk" :p [0 -2.6 0.6]))
+        (map :id "belly" :at [0 10.6 0.6] :tissue "fat" :mass 104820.3)
+        (map :id "flankL.home" :at [4.4 12.6 -1.2] :pose true :from (map :frame "trunk" :p [4.4 -0.6 -1.2]))
+        (map :id "flankL" :at [4.4 12.6 -1.2] :tissue "fat" :mass 42544.7)
+        (map :id "flankR.home" :at [-4.4 12.6 -1.2] :pose true :from (map :frame "trunk" :p [-4.4 -0.6 -1.2]))
+        (map :id "flankR" :at [-4.4 12.6 -1.2] :tissue "fat" :mass 42544.7)
+        (map :id "saddle.home" :at [0 16.3 -2.2] :pose true :from (map :frame "trunk" :p [0 3.1 -2.2]))
+        (map :id "saddle" :at [0 16.3 -2.2] :tissue "fat" :mass 47307.9)
+        (map
+          :id "cheekL.home"
+          :at [1.6 17.9068 10.237]
+          :pose true
+          :from (map :frame "head" :p [1.6 -0.4 0.7]))
+        (map :id "cheekL" :at [1.6 17.9068 10.237] :tissue "fat" :mass 2956.3)
+        (map
+          :id "cheekR.home"
+          :at [-1.6 17.9068 10.237]
+          :pose true
+          :from (map :frame "head" :p [-1.6 -0.4 0.7]))
+        (map :id "cheekR" :at [-1.6 17.9068 10.237] :tissue "fat" :mass 2956.3)
+        (map
+          :id "armfatL.home"
+          :at [6.1876 12.7026 4.328]
+          :pose true
+          :from (map :frame "foreL" :seg 0 :t 0.55 :off [0.35 0 -0.55]))
+        (map :id "armfatL" :at [6.1876 12.7026 4.328] :tissue "fat" :mass 5896.1)
+        (map
+          :id "armfatR.home"
+          :at [-6.1876 12.7026 4.328]
+          :pose true
+          :from (map :frame "foreR" :seg 0 :t 0.55 :off [0.35 0 -0.55]))
+        (map :id "armfatR" :at [-6.1876 12.7026 4.328] :tissue "fat" :mass 5896.1)]
+      :constraints [
+        (map
+          :type "distance"
+          :a "deltL.origin"
+          :b "deltL"
+          :tissue "tendon"
+          :span ["deltL.origin" "deltL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "deltL"
+          :b "deltL.insertion"
+          :tissue "tendon"
+          :span ["deltL.origin" "deltL.insertion" 0.5])
+        (map :type "spring" :a "deltL" :b "deltL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "latL.origin"
+          :b "latL"
+          :tissue "tendon"
+          :span ["latL.origin" "latL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "latL"
+          :b "latL.insertion"
+          :tissue "tendon"
+          :span ["latL.origin" "latL.insertion" 0.5])
+        (map :type "spring" :a "latL" :b "latL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "bicL.origin"
+          :b "bicL"
+          :tissue "tendon"
+          :span ["bicL.origin" "bicL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "bicL"
+          :b "bicL.insertion"
+          :tissue "tendon"
+          :span ["bicL.origin" "bicL.insertion" 0.5])
+        (map :type "spring" :a "bicL" :b "bicL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "triL.origin"
+          :b "triL"
+          :tissue "tendon"
+          :span ["triL.origin" "triL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "triL"
+          :b "triL.insertion"
+          :tissue "tendon"
+          :span ["triL.origin" "triL.insertion" 0.5])
+        (map :type "spring" :a "triL" :b "triL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "fflL.origin"
+          :b "fflL"
+          :tissue "tendon"
+          :span ["fflL.origin" "fflL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "fflL"
+          :b "fflL.insertion"
+          :tissue "tendon"
+          :span ["fflL.origin" "fflL.insertion" 0.5])
+        (map :type "spring" :a "fflL" :b "fflL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "fexL.origin"
+          :b "fexL"
+          :tissue "tendon"
+          :span ["fexL.origin" "fexL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "fexL"
+          :b "fexL.insertion"
+          :tissue "tendon"
+          :span ["fexL.origin" "fexL.insertion" 0.5])
+        (map :type "spring" :a "fexL" :b "fexL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "gluL.origin"
+          :b "gluL"
+          :tissue "tendon"
+          :span ["gluL.origin" "gluL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "gluL"
+          :b "gluL.insertion"
+          :tissue "tendon"
+          :span ["gluL.origin" "gluL.insertion" 0.5])
+        (map :type "spring" :a "gluL" :b "gluL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "hflL.origin"
+          :b "hflL"
+          :tissue "tendon"
+          :span ["hflL.origin" "hflL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "hflL"
+          :b "hflL.insertion"
+          :tissue "tendon"
+          :span ["hflL.origin" "hflL.insertion" 0.5])
+        (map :type "spring" :a "hflL" :b "hflL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "vasL.origin"
+          :b "vasL"
+          :tissue "tendon"
+          :span ["vasL.origin" "vasL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "vasL"
+          :b "vasL.insertion"
+          :tissue "tendon"
+          :span ["vasL.origin" "vasL.insertion" 0.5])
+        (map :type "spring" :a "vasL" :b "vasL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "hamL.origin"
+          :b "hamL"
+          :tissue "tendon"
+          :span ["hamL.origin" "hamL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "hamL"
+          :b "hamL.insertion"
+          :tissue "tendon"
+          :span ["hamL.origin" "hamL.insertion" 0.5])
+        (map :type "spring" :a "hamL" :b "hamL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "calfL.origin"
+          :b "calfL"
+          :tissue "tendon"
+          :span ["calfL.origin" "calfL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "calfL"
+          :b "calfL.insertion"
+          :tissue "tendon"
+          :span ["calfL.origin" "calfL.insertion" 0.5])
+        (map :type "spring" :a "calfL" :b "calfL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "tibL.origin"
+          :b "tibL"
+          :tissue "tendon"
+          :span ["tibL.origin" "tibL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "tibL"
+          :b "tibL.insertion"
+          :tissue "tendon"
+          :span ["tibL.origin" "tibL.insertion" 0.5])
+        (map :type "spring" :a "tibL" :b "tibL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "deltR.origin"
+          :b "deltR"
+          :tissue "tendon"
+          :span ["deltR.origin" "deltR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "deltR"
+          :b "deltR.insertion"
+          :tissue "tendon"
+          :span ["deltR.origin" "deltR.insertion" 0.5])
+        (map :type "spring" :a "deltR" :b "deltR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "latR.origin"
+          :b "latR"
+          :tissue "tendon"
+          :span ["latR.origin" "latR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "latR"
+          :b "latR.insertion"
+          :tissue "tendon"
+          :span ["latR.origin" "latR.insertion" 0.5])
+        (map :type "spring" :a "latR" :b "latR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "bicR.origin"
+          :b "bicR"
+          :tissue "tendon"
+          :span ["bicR.origin" "bicR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "bicR"
+          :b "bicR.insertion"
+          :tissue "tendon"
+          :span ["bicR.origin" "bicR.insertion" 0.5])
+        (map :type "spring" :a "bicR" :b "bicR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "triR.origin"
+          :b "triR"
+          :tissue "tendon"
+          :span ["triR.origin" "triR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "triR"
+          :b "triR.insertion"
+          :tissue "tendon"
+          :span ["triR.origin" "triR.insertion" 0.5])
+        (map :type "spring" :a "triR" :b "triR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "fflR.origin"
+          :b "fflR"
+          :tissue "tendon"
+          :span ["fflR.origin" "fflR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "fflR"
+          :b "fflR.insertion"
+          :tissue "tendon"
+          :span ["fflR.origin" "fflR.insertion" 0.5])
+        (map :type "spring" :a "fflR" :b "fflR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "fexR.origin"
+          :b "fexR"
+          :tissue "tendon"
+          :span ["fexR.origin" "fexR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "fexR"
+          :b "fexR.insertion"
+          :tissue "tendon"
+          :span ["fexR.origin" "fexR.insertion" 0.5])
+        (map :type "spring" :a "fexR" :b "fexR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "gluR.origin"
+          :b "gluR"
+          :tissue "tendon"
+          :span ["gluR.origin" "gluR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "gluR"
+          :b "gluR.insertion"
+          :tissue "tendon"
+          :span ["gluR.origin" "gluR.insertion" 0.5])
+        (map :type "spring" :a "gluR" :b "gluR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "hflR.origin"
+          :b "hflR"
+          :tissue "tendon"
+          :span ["hflR.origin" "hflR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "hflR"
+          :b "hflR.insertion"
+          :tissue "tendon"
+          :span ["hflR.origin" "hflR.insertion" 0.5])
+        (map :type "spring" :a "hflR" :b "hflR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "vasR.origin"
+          :b "vasR"
+          :tissue "tendon"
+          :span ["vasR.origin" "vasR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "vasR"
+          :b "vasR.insertion"
+          :tissue "tendon"
+          :span ["vasR.origin" "vasR.insertion" 0.5])
+        (map :type "spring" :a "vasR" :b "vasR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "hamR.origin"
+          :b "hamR"
+          :tissue "tendon"
+          :span ["hamR.origin" "hamR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "hamR"
+          :b "hamR.insertion"
+          :tissue "tendon"
+          :span ["hamR.origin" "hamR.insertion" 0.5])
+        (map :type "spring" :a "hamR" :b "hamR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "calfR.origin"
+          :b "calfR"
+          :tissue "tendon"
+          :span ["calfR.origin" "calfR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "calfR"
+          :b "calfR.insertion"
+          :tissue "tendon"
+          :span ["calfR.origin" "calfR.insertion" 0.5])
+        (map :type "spring" :a "calfR" :b "calfR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "tibR.origin"
+          :b "tibR"
+          :tissue "tendon"
+          :span ["tibR.origin" "tibR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "tibR"
+          :b "tibR.insertion"
+          :tissue "tendon"
+          :span ["tibR.origin" "tibR.insertion" 0.5])
+        (map :type "spring" :a "tibR" :b "tibR.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "nekL.origin"
+          :b "nekL"
+          :tissue "tendon"
+          :span ["nekL.origin" "nekL.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "nekL"
+          :b "nekL.insertion"
+          :tissue "tendon"
+          :span ["nekL.origin" "nekL.insertion" 0.5])
+        (map :type "spring" :a "nekL" :b "nekL.guide" :tissue "muscle")
+        (map
+          :type "distance"
+          :a "nekR.origin"
+          :b "nekR"
+          :tissue "tendon"
+          :span ["nekR.origin" "nekR.insertion" 0.5])
+        (map
+          :type "distance"
+          :a "nekR"
+          :b "nekR.insertion"
+          :tissue "tendon"
+          :span ["nekR.origin" "nekR.insertion" 0.5])
+        (map :type "spring" :a "nekR" :b "nekR.guide" :tissue "muscle")
+        (map :type "spring" :a "belly" :b "belly.home" :tissue "fat")
+        (map :type "spring" :a "flankL" :b "flankL.home" :tissue "fat")
+        (map :type "spring" :a "flankR" :b "flankR.home" :tissue "fat")
+        (map :type "spring" :a "saddle" :b "saddle.home" :tissue "fat")
+        (map :type "spring" :a "cheekL" :b "cheekL.home" :tissue "fat")
+        (map :type "spring" :a "cheekR" :b "cheekR.home" :tissue "fat")
+        (map :type "spring" :a "armfatL" :b "armfatL.home" :tissue "fat")
+        (map :type "spring" :a "armfatR" :b "armfatR.home" :tissue "fat")]
+      :skin [
+        (map :shape "deltL" :kind "point" :point "deltL")
+        (map :shape "latL" :kind "point" :point "latL")
+        (map :shape "bicL" :kind "point" :point "bicL")
+        (map :shape "triL" :kind "point" :point "triL")
+        (map :shape "fflL" :kind "point" :point "fflL")
+        (map :shape "fexL" :kind "point" :point "fexL")
+        (map :shape "gluL" :kind "point" :point "gluL")
+        (map :shape "hflL" :kind "point" :point "hflL")
+        (map :shape "vasL" :kind "point" :point "vasL")
+        (map :shape "hamL" :kind "point" :point "hamL")
+        (map :shape "calfL" :kind "point" :point "calfL")
+        (map :shape "tibL" :kind "point" :point "tibL")
+        (map :shape "deltR" :kind "point" :point "deltR")
+        (map :shape "latR" :kind "point" :point "latR")
+        (map :shape "bicR" :kind "point" :point "bicR")
+        (map :shape "triR" :kind "point" :point "triR")
+        (map :shape "fflR" :kind "point" :point "fflR")
+        (map :shape "fexR" :kind "point" :point "fexR")
+        (map :shape "gluR" :kind "point" :point "gluR")
+        (map :shape "hflR" :kind "point" :point "hflR")
+        (map :shape "vasR" :kind "point" :point "vasR")
+        (map :shape "hamR" :kind "point" :point "hamR")
+        (map :shape "calfR" :kind "point" :point "calfR")
+        (map :shape "tibR" :kind "point" :point "tibR")
+        (map :shape "nekL" :kind "point" :point "nekL")
+        (map :shape "nekR" :kind "point" :point "nekR")
+        (map :shape "belly" :kind "point" :point "belly")
+        (map :shape "flankL" :kind "point" :point "flankL")
+        (map :shape "flankR" :kind "point" :point "flankR")
+        (map :shape "saddle" :kind "point" :point "saddle")
+        (map :shape "cheekL" :kind "point" :point "cheekL")
+        (map :shape "cheekR" :kind "point" :point "cheekR")
+        (map :shape "armfatL" :kind "point" :point "armfatL")
+        (map :shape "armfatR" :kind "point" :point "armfatR")])
+    :channels (map
+      :suffixes (map
+        :_c "centre (m)"
+        :_q "rotation, Euler YXZ (degrees)"
+        :_r "radii (m)"
+        :_a "bone end A (m)"
+        :_b "bone end B (m)"
+        :_act "muscle activation 0..1"
+        :softReach "bounds growth factor for GPU-moved parts")
+      :shapes [
+        (map :id "ribs" :kind "trunk" :p [0 1.4 2] :radii [5.4 4.8 5.8])
+        (map :id "loin" :kind "trunk" :p [0 -1.9 -4.2] :radii [3.8 3.4 4.9])
+        (map :id "hump" :kind "trunk" :p [0 4.3 2.6] :radii [4.2 2.3 4.2])
+        (map :id "belly" :kind "fat")
+        (map :id "flankL" :kind "fat")
+        (map :id "flankR" :kind "fat")
+        (map :id "saddle" :kind "fat")
+        (map :id "latL" :kind "muscle")
+        (map :id "latR" :kind "muscle")
+        (map :id "skull" :kind "head" :p [0 0.35 -0.4] :radii [2.6 2.45 2.65])
+        (map :id "crest" :kind "head" :p [0 1.9 -1] :radii [0.85 1.15 2.2])
+        (map :id "brow" :kind "head" :p [0 0.85 1.55] :radii [1.95 0.5 0.75])
+        (map :id "muzzle" :kind "head" :p [0 -0.75 1.3] :radii [1.6 1.25 1.15])
+        (map :id "jaw" :kind "head" :p [0 -1.65 0.6] :radii [1.75 0.85 1.55])
+        (map :id "cheekL" :kind "fat")
+        (map :id "cheekR" :kind "fat")
+        (map :id "earL" :kind "head" :p [2.2 0.3 -0.4] :radii [0.3 0.55 0.42])
+        (map :id "earR" :kind "head" :p [-2.2 0.3 -0.4] :radii [0.3 0.55 0.42])
+        (map :id "nekL" :kind "muscle")
+        (map :id "nekR" :kind "muscle")
+        (map :id "nose" :kind "head" :p [0 -0.15 2.3] :radii [0.75 0.48 0.32])
+        (map :id "eyeL" :kind "head" :p [0.72 0.4 2.2] :radii [0.24 0.21 0.18])
+        (map :id "eyeR" :kind "head" :p [-0.72 0.4 2.2] :radii [0.24 0.21 0.18])
+        (map :id "bicL" :kind "muscle")
+        (map :id "deltL" :kind "muscle")
+        (map :id "armL" :kind "bone" :limb "foreL" :seg 0 :r [1.6 1.2])
+        (map :id "triL" :kind "muscle")
+        (map :id "foreL" :kind "bone" :limb "foreL" :seg 1 :r [1.3 0.95])
+        (map :id "armfatL" :kind "fat")
+        (map :id "fflL" :kind "muscle")
+        (map :id "fexL" :kind "muscle")
+        (map :id "handL" :kind "end" :limb "foreL" :seg 2 :t 0.5 :off [0 0 0.05] :radii [1.3 1.25 1.05])
+        (map :id "kn1L" :kind "end" :limb "foreL" :seg 2 :t 1 :off [0.55 0 0.35] :radii [0.42 0.42 0.5])
+        (map :id "kn2L" :kind "end" :limb "foreL" :seg 2 :t 1 :off [-0.1 0 0.45] :radii [0.44 0.42 0.5])
+        (map :id "kn3L" :kind "end" :limb "foreL" :seg 2 :t 1 :off [-0.7 0 0.35] :radii [0.4 0.4 0.46])
+        (map :id "hflL" :kind "muscle")
+        (map :id "gluL" :kind "muscle")
+        (map :id "thighL" :kind "bone" :limb "hindL" :seg 0 :r [1.3 0.95])
+        (map :id "vasL" :kind "muscle")
+        (map :id "hamL" :kind "muscle")
+        (map :id "shinL" :kind "bone" :limb "hindL" :seg 1 :r [0.9 0.65])
+        (map :id "calfL" :kind "muscle")
+        (map :id "tibL" :kind "muscle")
+        (map :id "footL" :kind "end" :limb "hindL" :seg 2 :t 0.45 :off [0 0 -0.35] :radii [1 1.55 0.6])
+        (map :id "toeL" :kind "end" :limb "hindL" :seg 2 :t 0.25 :off [0.9 0 -0.2] :radii [0.4 0.75 0.4])
+        (map :id "bicR" :kind "muscle")
+        (map :id "deltR" :kind "muscle")
+        (map :id "armR" :kind "bone" :limb "foreR" :seg 0 :r [1.6 1.2])
+        (map :id "triR" :kind "muscle")
+        (map :id "foreR" :kind "bone" :limb "foreR" :seg 1 :r [1.3 0.95])
+        (map :id "armfatR" :kind "fat")
+        (map :id "fflR" :kind "muscle")
+        (map :id "fexR" :kind "muscle")
+        (map :id "handR" :kind "end" :limb "foreR" :seg 2 :t 0.5 :off [0 0 0.05] :radii [1.3 1.25 1.05])
+        (map :id "kn1R" :kind "end" :limb "foreR" :seg 2 :t 1 :off [0.55 0 0.35] :radii [0.42 0.42 0.5])
+        (map :id "kn2R" :kind "end" :limb "foreR" :seg 2 :t 1 :off [-0.1 0 0.45] :radii [0.44 0.42 0.5])
+        (map :id "kn3R" :kind "end" :limb "foreR" :seg 2 :t 1 :off [-0.7 0 0.35] :radii [0.4 0.4 0.46])
+        (map :id "hflR" :kind "muscle")
+        (map :id "gluR" :kind "muscle")
+        (map :id "thighR" :kind "bone" :limb "hindR" :seg 0 :r [1.3 0.95])
+        (map :id "vasR" :kind "muscle")
+        (map :id "hamR" :kind "muscle")
+        (map :id "shinR" :kind "bone" :limb "hindR" :seg 1 :r [0.9 0.65])
+        (map :id "calfR" :kind "muscle")
+        (map :id "tibR" :kind "muscle")
+        (map :id "footR" :kind "end" :limb "hindR" :seg 2 :t 0.45 :off [0 0 -0.35] :radii [1 1.55 0.6])
+        (map :id "toeR" :kind "end" :limb "hindR" :seg 2 :t 0.25 :off [0.9 0 -0.2] :radii [0.4 0.75 0.4])]))
   (defs
     (Trunk
       (smoothUnion
@@ -219,32 +1677,44 @@
           :translate $hump_c
           :rotate $hump_q)
         (ellipsoid
+          :id "belly"
           :radii [3.4 2 4]
+          :reach (mul 1.82 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $belly_c
           :rotate $belly_q)
         (ellipsoid
+          :id "flankL"
           :radii [1.5 2.3 3.2]
+          :reach (mul 1.44 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $flankL_c
           :rotate $flankL_q)
         (ellipsoid
+          :id "flankR"
           :radii [1.5 2.3 3.2]
+          :reach (mul 1.35 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $flankR_c
           :rotate $flankR_q)
         (ellipsoid
+          :id "saddle"
           :radii [3.1 1.1 3.6]
+          :reach (mul 1.5 $softReach)
           :material (map :finish "hair" :color $silver :emit (mul $glow $glowLevel))
           :translate $saddle_c
           :rotate $saddle_q)
         (ellipsoid
+          :id "latL"
           :radii $latL_r
+          :reach (mul 0.33 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $latL_c
           :rotate $latL_q)
         (ellipsoid
+          :id "latR"
           :radii $latR_r
+          :reach (mul 0.32 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $latR_c
           :rotate $latR_q)))
@@ -277,12 +1747,16 @@
           :translate $jaw_c
           :rotate $jaw_q)
         (ellipsoid
+          :id "cheekL"
           :radii [0.85 0.95 0.95]
+          :reach (mul 3.61 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $cheekL_c
           :rotate $cheekL_q)
         (ellipsoid
+          :id "cheekR"
           :radii [0.85 0.95 0.95]
+          :reach (mul 3.37 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $cheekR_c
           :rotate $cheekR_q)
@@ -297,12 +1771,16 @@
           :translate $earR_c
           :rotate $earR_q)
         (ellipsoid
+          :id "nekL"
           :radii $nekL_r
+          :reach (mul 0.37 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $nekL_c
           :rotate $nekL_q)
         (ellipsoid
+          :id "nekR"
           :radii $nekR_r
+          :reach (mul 0.36 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $nekR_c
           :rotate $nekR_q)))
@@ -327,34 +1805,46 @@
       (smoothUnion
         :k 1.1
         (ellipsoid
+          :id "bicL"
           :radii $bicL_r
+          :reach (mul 0.5 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $bicL_c
           :rotate $bicL_q)
         (ellipsoid
+          :id "deltL"
           :radii $deltL_r
+          :reach (mul 0.45 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $deltL_c
           :rotate $deltL_q)
         (taper :start $armL_a :end $armL_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "triL"
           :radii $triL_r
+          :reach (mul 0.41 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $triL_c
           :rotate $triL_q)
         (taper :start $foreL_a :end $foreL_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "armfatL"
           :radii [1 1.7 0.9]
+          :reach (mul 4 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $armfatL_c
           :rotate $armfatL_q)
         (ellipsoid
+          :id "fflL"
           :radii $fflL_r
+          :reach (mul 0.6 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $fflL_c
           :rotate $fflL_q)
         (ellipsoid
+          :id "fexL"
           :radii $fexL_r
+          :reach (mul 0.51 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $fexL_c
           :rotate $fexL_q)
@@ -382,12 +1872,16 @@
       (smoothUnion
         :k 1.1
         (ellipsoid
+          :id "hflL"
           :radii $hflL_r
+          :reach (mul 0.36 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $hflL_c
           :rotate $hflL_q)
         (ellipsoid
+          :id "gluL"
           :radii $gluL_r
+          :reach (mul 0.3 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $gluL_c
           :rotate $gluL_q)
@@ -398,23 +1892,31 @@
           :r2 0.95
           :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "vasL"
           :radii $vasL_r
+          :reach (mul 0.4 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $vasL_c
           :rotate $vasL_q)
         (ellipsoid
+          :id "hamL"
           :radii $hamL_r
+          :reach (mul 0.38 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $hamL_c
           :rotate $hamL_q)
         (taper :start $shinL_a :end $shinL_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "calfL"
           :radii $calfL_r
+          :reach (mul 0.39 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $calfL_c
           :rotate $calfL_q)
         (ellipsoid
+          :id "tibL"
           :radii $tibL_r
+          :reach (mul 0.37 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $tibL_c
           :rotate $tibL_q)
@@ -432,34 +1934,46 @@
       (smoothUnion
         :k 1.1
         (ellipsoid
+          :id "bicR"
           :radii $bicR_r
+          :reach (mul 0.46 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $bicR_c
           :rotate $bicR_q)
         (ellipsoid
+          :id "deltR"
           :radii $deltR_r
+          :reach (mul 0.44 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $deltR_c
           :rotate $deltR_q)
         (taper :start $armR_a :end $armR_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "triR"
           :radii $triR_r
+          :reach (mul 0.39 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $triR_c
           :rotate $triR_q)
         (taper :start $foreR_a :end $foreR_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "armfatR"
           :radii [1 1.7 0.9]
+          :reach (mul 3.01 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $armfatR_c
           :rotate $armfatR_q)
         (ellipsoid
+          :id "fflR"
           :radii $fflR_r
+          :reach (mul 0.59 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $fflR_c
           :rotate $fflR_q)
         (ellipsoid
+          :id "fexR"
           :radii $fexR_r
+          :reach (mul 0.52 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $fexR_c
           :rotate $fexR_q)
@@ -487,12 +2001,16 @@
       (smoothUnion
         :k 1.1
         (ellipsoid
+          :id "hflR"
           :radii $hflR_r
+          :reach (mul 0.37 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $hflR_c
           :rotate $hflR_q)
         (ellipsoid
+          :id "gluR"
           :radii $gluR_r
+          :reach (mul 0.33 $softReach)
           :material (map :finish "hair" :color $coat)
           :translate $gluR_c
           :rotate $gluR_q)
@@ -503,23 +2021,31 @@
           :r2 0.95
           :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "vasR"
           :radii $vasR_r
+          :reach (mul 0.37 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $vasR_c
           :rotate $vasR_q)
         (ellipsoid
+          :id "hamR"
           :radii $hamR_r
+          :reach (mul 0.37 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $hamR_c
           :rotate $hamR_q)
         (taper :start $shinR_a :end $shinR_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
+          :id "calfR"
           :radii $calfR_r
+          :reach (mul 0.39 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $calfR_c
           :rotate $calfR_q)
         (ellipsoid
+          :id "tibR"
           :radii $tibR_r
+          :reach (mul 0.36 $softReach)
           :material (map :finish "hair" :color $limbCoat)
           :translate $tibR_c
           :rotate $tibR_q)

@@ -1,0 +1,1043 @@
+(scene "Jellyfish"
+  :version "2.0"
+  :fieldVersion 1
+  :meridianWorld "jellyfish"
+  :description "A boneless hydrostat: a mesoglea bell that keeps its volume, a ring muscle that contracts in pulses, the cavity under the bell that ejects a jet, tentacles and oral arms in the water. Every primitive is placed by the soft body of the physics section (src/worlds/jellyfish.js). Metres, +Y up, water surface at y = 0."
+  (camera :distance 9 :theta 0.6 :phi 1.25 :target [0 -1.2 0])
+  (params
+    (bell :type color3 :value [0.42 0.36 0.55] :desc "Bell")
+    (arms :type color3 :value [0.55 0.22 0.2] :desc "Oral arms")
+    (tentacles :type color3 :value [0.5 0.42 0.36] :desc "Tentacles")
+    (glow :type scalar :value 0.08 :min 0 :max 1 :desc "Glow of the bell"))
+  :channels (map
+    :bellT0_a [0 0.28 0]
+    :bellT0_b [0.6513 -0.0431 0.6513]
+    :bellT0_c [0.9211 -0.0431 0]
+    :bellU0_a [0.9211 -0.0431 0]
+    :bellU0_b [0.6513 -0.0431 0.6513]
+    :bellU0_c [0.8349 -0.7804 0.8349]
+    :bellV0_a [0.9211 -0.0431 0]
+    :bellV0_b [0.8349 -0.7804 0.8349]
+    :bellV0_c [1.1808 -0.7804 0]
+    :bellT1_a [0 0.28 0]
+    :bellT1_b [0 -0.0431 0.9211]
+    :bellT1_c [0.6513 -0.0431 0.6513]
+    :bellU1_a [0.6513 -0.0431 0.6513]
+    :bellU1_b [0 -0.0431 0.9211]
+    :bellU1_c [0 -0.7804 1.1808]
+    :bellV1_a [0.6513 -0.0431 0.6513]
+    :bellV1_b [0 -0.7804 1.1808]
+    :bellV1_c [0.8349 -0.7804 0.8349]
+    :bellT2_a [0 0.28 0]
+    :bellT2_b [-0.6513 -0.0431 0.6513]
+    :bellT2_c [0 -0.0431 0.9211]
+    :bellU2_a [0 -0.0431 0.9211]
+    :bellU2_b [-0.6513 -0.0431 0.6513]
+    :bellU2_c [-0.8349 -0.7804 0.8349]
+    :bellV2_a [0 -0.0431 0.9211]
+    :bellV2_b [-0.8349 -0.7804 0.8349]
+    :bellV2_c [0 -0.7804 1.1808]
+    :bellT3_a [0 0.28 0]
+    :bellT3_b [-0.9211 -0.0431 0]
+    :bellT3_c [-0.6513 -0.0431 0.6513]
+    :bellU3_a [-0.6513 -0.0431 0.6513]
+    :bellU3_b [-0.9211 -0.0431 0]
+    :bellU3_c [-1.1808 -0.7804 0]
+    :bellV3_a [-0.6513 -0.0431 0.6513]
+    :bellV3_b [-1.1808 -0.7804 0]
+    :bellV3_c [-0.8349 -0.7804 0.8349]
+    :bellT4_a [0 0.28 0]
+    :bellT4_b [-0.6513 -0.0431 -0.6513]
+    :bellT4_c [-0.9211 -0.0431 0]
+    :bellU4_a [-0.9211 -0.0431 0]
+    :bellU4_b [-0.6513 -0.0431 -0.6513]
+    :bellU4_c [-0.8349 -0.7804 -0.8349]
+    :bellV4_a [-0.9211 -0.0431 0]
+    :bellV4_b [-0.8349 -0.7804 -0.8349]
+    :bellV4_c [-1.1808 -0.7804 0]
+    :bellT5_a [0 0.28 0]
+    :bellT5_b [0 -0.0431 -0.9211]
+    :bellT5_c [-0.6513 -0.0431 -0.6513]
+    :bellU5_a [-0.6513 -0.0431 -0.6513]
+    :bellU5_b [0 -0.0431 -0.9211]
+    :bellU5_c [0 -0.7804 -1.1808]
+    :bellV5_a [-0.6513 -0.0431 -0.6513]
+    :bellV5_b [0 -0.7804 -1.1808]
+    :bellV5_c [-0.8349 -0.7804 -0.8349]
+    :bellT6_a [0 0.28 0]
+    :bellT6_b [0.6513 -0.0431 -0.6513]
+    :bellT6_c [0 -0.0431 -0.9211]
+    :bellU6_a [0 -0.0431 -0.9211]
+    :bellU6_b [0.6513 -0.0431 -0.6513]
+    :bellU6_c [0.8349 -0.7804 -0.8349]
+    :bellV6_a [0 -0.0431 -0.9211]
+    :bellV6_b [0.8349 -0.7804 -0.8349]
+    :bellV6_c [0 -0.7804 -1.1808]
+    :bellT7_a [0 0.28 0]
+    :bellT7_b [0.9211 -0.0431 0]
+    :bellT7_c [0.6513 -0.0431 -0.6513]
+    :bellU7_a [0.6513 -0.0431 -0.6513]
+    :bellU7_b [0.9211 -0.0431 0]
+    :bellU7_c [1.1808 -0.7804 0]
+    :bellV7_a [0.6513 -0.0431 -0.6513]
+    :bellV7_b [1.1808 -0.7804 0]
+    :bellV7_c [0.8349 -0.7804 -0.8349]
+    :t0.1_a [1.1808 -0.7804 0]
+    :t0.1_b [1.1955 -1.5304 0]
+    :t0.2_a [1.1955 -1.5304 0]
+    :t0.2_b [1.2103 -2.2804 0]
+    :t0.3_a [1.2103 -2.2804 0]
+    :t0.3_b [1.2251 -3.0304 0]
+    :t0.4_a [1.2251 -3.0304 0]
+    :t0.4_b [1.2398 -3.7804 0]
+    :t1.1_a [0.8349 -0.7804 0.8349]
+    :t1.1_b [0.8454 -1.5304 0.8454]
+    :t1.2_a [0.8454 -1.5304 0.8454]
+    :t1.2_b [0.8558 -2.2804 0.8558]
+    :t1.3_a [0.8558 -2.2804 0.8558]
+    :t1.3_b [0.8662 -3.0304 0.8662]
+    :t1.4_a [0.8662 -3.0304 0.8662]
+    :t1.4_b [0.8767 -3.7804 0.8767]
+    :t2.1_a [0 -0.7804 1.1808]
+    :t2.1_b [0 -1.5304 1.1955]
+    :t2.2_a [0 -1.5304 1.1955]
+    :t2.2_b [0 -2.2804 1.2103]
+    :t2.3_a [0 -2.2804 1.2103]
+    :t2.3_b [0 -3.0304 1.2251]
+    :t2.4_a [0 -3.0304 1.2251]
+    :t2.4_b [0 -3.7804 1.2398]
+    :t3.1_a [-0.8349 -0.7804 0.8349]
+    :t3.1_b [-0.8454 -1.5304 0.8454]
+    :t3.2_a [-0.8454 -1.5304 0.8454]
+    :t3.2_b [-0.8558 -2.2804 0.8558]
+    :t3.3_a [-0.8558 -2.2804 0.8558]
+    :t3.3_b [-0.8662 -3.0304 0.8662]
+    :t3.4_a [-0.8662 -3.0304 0.8662]
+    :t3.4_b [-0.8767 -3.7804 0.8767]
+    :t4.1_a [-1.1808 -0.7804 0]
+    :t4.1_b [-1.1955 -1.5304 0]
+    :t4.2_a [-1.1955 -1.5304 0]
+    :t4.2_b [-1.2103 -2.2804 0]
+    :t4.3_a [-1.2103 -2.2804 0]
+    :t4.3_b [-1.2251 -3.0304 0]
+    :t4.4_a [-1.2251 -3.0304 0]
+    :t4.4_b [-1.2398 -3.7804 0]
+    :t5.1_a [-0.8349 -0.7804 -0.8349]
+    :t5.1_b [-0.8454 -1.5304 -0.8454]
+    :t5.2_a [-0.8454 -1.5304 -0.8454]
+    :t5.2_b [-0.8558 -2.2804 -0.8558]
+    :t5.3_a [-0.8558 -2.2804 -0.8558]
+    :t5.3_b [-0.8662 -3.0304 -0.8662]
+    :t5.4_a [-0.8662 -3.0304 -0.8662]
+    :t5.4_b [-0.8767 -3.7804 -0.8767]
+    :t6.1_a [0 -0.7804 -1.1808]
+    :t6.1_b [0 -1.5304 -1.1955]
+    :t6.2_a [0 -1.5304 -1.1955]
+    :t6.2_b [0 -2.2804 -1.2103]
+    :t6.3_a [0 -2.2804 -1.2103]
+    :t6.3_b [0 -3.0304 -1.2251]
+    :t6.4_a [0 -3.0304 -1.2251]
+    :t6.4_b [0 -3.7804 -1.2398]
+    :t7.1_a [0.8349 -0.7804 -0.8349]
+    :t7.1_b [0.8454 -1.5304 -0.8454]
+    :t7.2_a [0.8454 -1.5304 -0.8454]
+    :t7.2_b [0.8558 -2.2804 -0.8558]
+    :t7.3_a [0.8558 -2.2804 -0.8558]
+    :t7.3_b [0.8662 -3.0304 -0.8662]
+    :t7.4_a [0.8662 -3.0304 -0.8662]
+    :t7.4_b [0.8767 -3.7804 -0.8767]
+    :a0.1_a [0 0.12 0]
+    :a0.1_b [0.0636 -0.23 0.0636]
+    :a0.2_a [0.0636 -0.23 0.0636]
+    :a0.2_b [0.1273 -0.58 0.1273]
+    :a0.3_a [0.1273 -0.58 0.1273]
+    :a0.3_b [0.1909 -0.93 0.1909]
+    :a0.4_a [0.1909 -0.93 0.1909]
+    :a0.4_b [0.2546 -1.28 0.2546]
+    :a1.1_a [0 0.12 0]
+    :a1.1_b [-0.0636 -0.23 0.0636]
+    :a1.2_a [-0.0636 -0.23 0.0636]
+    :a1.2_b [-0.1273 -0.58 0.1273]
+    :a1.3_a [-0.1273 -0.58 0.1273]
+    :a1.3_b [-0.1909 -0.93 0.1909]
+    :a1.4_a [-0.1909 -0.93 0.1909]
+    :a1.4_b [-0.2546 -1.28 0.2546]
+    :a2.1_a [0 0.12 0]
+    :a2.1_b [-0.0636 -0.23 -0.0636]
+    :a2.2_a [-0.0636 -0.23 -0.0636]
+    :a2.2_b [-0.1273 -0.58 -0.1273]
+    :a2.3_a [-0.1273 -0.58 -0.1273]
+    :a2.3_b [-0.1909 -0.93 -0.1909]
+    :a2.4_a [-0.1909 -0.93 -0.1909]
+    :a2.4_b [-0.2546 -1.28 -0.2546]
+    :a3.1_a [0 0.12 0]
+    :a3.1_b [0.0636 -0.23 -0.0636]
+    :a3.2_a [0.0636 -0.23 -0.0636]
+    :a3.2_b [0.1273 -0.58 -0.1273]
+    :a3.3_a [0.1273 -0.58 -0.1273]
+    :a3.3_b [0.1909 -0.93 -0.1909]
+    :a3.4_a [0.1909 -0.93 -0.1909]
+    :a3.4_b [0.2546 -1.28 -0.2546]
+    :softReach 0)
+  (physics
+    :notes "soft: the whole body (lucid/core/physics/soft-model.js). bodies[0] is a generator for a medusa bell: radius, height and mesoglea thickness (m); resolution for the GPU tier, cpu for the CPU tier; ring muscle fmax (N per segment at 16 segments) pulsed at hz with duty; steer: how much the leash (m) biases the muscle segments; tentacles and oral arms (count, length m, mass kg, drag area m^2). tissues: density kg/m^3, compliance m/N, hz and zeta (damping rate 2 zeta 2 pi hz per second), cd (drag coefficient). medium: gravity, water density, the ceiling (surface). skin: which points place each primitive (membrane a, b, c; taper a, b) and its thickness or radii (m). channels: suffixes _a, _b, _c the corners or ends of a primitive (m); softReach grows the bounds on the GPU path."
+    :soft (map
+      :tissues (map :mesoglea (map :density 1006))
+      :medium (map :gravity [0 -9.81 0] :fluid (map :density 1010) :surface 0.3)
+      :substeps 4
+      :activation [0.08 0.25]
+      :bodies [
+        (map
+          :type "bell"
+          :id "bell"
+          :radius 1.2
+          :height 0.9
+          :thickness 0.16
+          :ringCompliance 40
+          :recoil 0.00002
+          :resolution (map :segments 16 :rings 4 :links 8)
+          :cpu (map :segments 8 :rings 2 :links 4)
+          :muscle (map :fmax 30000 :pulse (map :hz 0.6 :duty 0.4 :phase 0) :steer 0)
+          :tentacles (map :count 8 :length 3 :mass 0.6 :area 0.03)
+          :arms (map :count 4 :length 1.4 :mass 1.5 :area 0.08)
+          :leash 6
+          :aperture 0.15
+          :deflect 1
+          :origin [0 -0.62 0])]
+      :skin [
+        (map
+          :shape "bellT0"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.1250"
+          :c "bell.o0.5000.0.0000"
+          :r [0.07])
+        (map
+          :shape "bellU0"
+          :kind "membrane"
+          :a "bell.o0.5000.0.0000"
+          :b "bell.o0.5000.0.1250"
+          :c "bell.o1.0000.0.1250"
+          :r [0.07])
+        (map
+          :shape "bellV0"
+          :kind "membrane"
+          :a "bell.o0.5000.0.0000"
+          :b "bell.o1.0000.0.1250"
+          :c "bell.o1.0000.0.0000"
+          :r [0.07])
+        (map
+          :shape "bellT1"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.2500"
+          :c "bell.o0.5000.0.1250"
+          :r [0.07])
+        (map
+          :shape "bellU1"
+          :kind "membrane"
+          :a "bell.o0.5000.0.1250"
+          :b "bell.o0.5000.0.2500"
+          :c "bell.o1.0000.0.2500"
+          :r [0.07])
+        (map
+          :shape "bellV1"
+          :kind "membrane"
+          :a "bell.o0.5000.0.1250"
+          :b "bell.o1.0000.0.2500"
+          :c "bell.o1.0000.0.1250"
+          :r [0.07])
+        (map
+          :shape "bellT2"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.3750"
+          :c "bell.o0.5000.0.2500"
+          :r [0.07])
+        (map
+          :shape "bellU2"
+          :kind "membrane"
+          :a "bell.o0.5000.0.2500"
+          :b "bell.o0.5000.0.3750"
+          :c "bell.o1.0000.0.3750"
+          :r [0.07])
+        (map
+          :shape "bellV2"
+          :kind "membrane"
+          :a "bell.o0.5000.0.2500"
+          :b "bell.o1.0000.0.3750"
+          :c "bell.o1.0000.0.2500"
+          :r [0.07])
+        (map
+          :shape "bellT3"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.5000"
+          :c "bell.o0.5000.0.3750"
+          :r [0.07])
+        (map
+          :shape "bellU3"
+          :kind "membrane"
+          :a "bell.o0.5000.0.3750"
+          :b "bell.o0.5000.0.5000"
+          :c "bell.o1.0000.0.5000"
+          :r [0.07])
+        (map
+          :shape "bellV3"
+          :kind "membrane"
+          :a "bell.o0.5000.0.3750"
+          :b "bell.o1.0000.0.5000"
+          :c "bell.o1.0000.0.3750"
+          :r [0.07])
+        (map
+          :shape "bellT4"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.6250"
+          :c "bell.o0.5000.0.5000"
+          :r [0.07])
+        (map
+          :shape "bellU4"
+          :kind "membrane"
+          :a "bell.o0.5000.0.5000"
+          :b "bell.o0.5000.0.6250"
+          :c "bell.o1.0000.0.6250"
+          :r [0.07])
+        (map
+          :shape "bellV4"
+          :kind "membrane"
+          :a "bell.o0.5000.0.5000"
+          :b "bell.o1.0000.0.6250"
+          :c "bell.o1.0000.0.5000"
+          :r [0.07])
+        (map
+          :shape "bellT5"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.7500"
+          :c "bell.o0.5000.0.6250"
+          :r [0.07])
+        (map
+          :shape "bellU5"
+          :kind "membrane"
+          :a "bell.o0.5000.0.6250"
+          :b "bell.o0.5000.0.7500"
+          :c "bell.o1.0000.0.7500"
+          :r [0.07])
+        (map
+          :shape "bellV5"
+          :kind "membrane"
+          :a "bell.o0.5000.0.6250"
+          :b "bell.o1.0000.0.7500"
+          :c "bell.o1.0000.0.6250"
+          :r [0.07])
+        (map
+          :shape "bellT6"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.8750"
+          :c "bell.o0.5000.0.7500"
+          :r [0.07])
+        (map
+          :shape "bellU6"
+          :kind "membrane"
+          :a "bell.o0.5000.0.7500"
+          :b "bell.o0.5000.0.8750"
+          :c "bell.o1.0000.0.8750"
+          :r [0.07])
+        (map
+          :shape "bellV6"
+          :kind "membrane"
+          :a "bell.o0.5000.0.7500"
+          :b "bell.o1.0000.0.8750"
+          :c "bell.o1.0000.0.7500"
+          :r [0.07])
+        (map
+          :shape "bellT7"
+          :kind "membrane"
+          :a "bell.o0"
+          :b "bell.o0.5000.0.0000"
+          :c "bell.o0.5000.0.8750"
+          :r [0.07])
+        (map
+          :shape "bellU7"
+          :kind "membrane"
+          :a "bell.o0.5000.0.8750"
+          :b "bell.o0.5000.0.0000"
+          :c "bell.o1.0000.0.0000"
+          :r [0.07])
+        (map
+          :shape "bellV7"
+          :kind "membrane"
+          :a "bell.o0.5000.0.8750"
+          :b "bell.o1.0000.0.0000"
+          :c "bell.o1.0000.0.8750"
+          :r [0.07])
+        (map :shape "t0.1" :kind "taper" :a "bell.o1.0000.0.0000" :b "bell.t0.0.2500" :r [0.06 0.05])
+        (map :shape "t0.2" :kind "taper" :a "bell.t0.0.2500" :b "bell.t0.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t0.3"
+          :kind "taper"
+          :a "bell.t0.0.5000"
+          :b "bell.t0.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t0.4"
+          :kind "taper"
+          :a "bell.t0.0.7500"
+          :b "bell.t0.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t1.1" :kind "taper" :a "bell.o1.0000.0.1250" :b "bell.t1.0.2500" :r [0.06 0.05])
+        (map :shape "t1.2" :kind "taper" :a "bell.t1.0.2500" :b "bell.t1.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t1.3"
+          :kind "taper"
+          :a "bell.t1.0.5000"
+          :b "bell.t1.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t1.4"
+          :kind "taper"
+          :a "bell.t1.0.7500"
+          :b "bell.t1.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t2.1" :kind "taper" :a "bell.o1.0000.0.2500" :b "bell.t2.0.2500" :r [0.06 0.05])
+        (map :shape "t2.2" :kind "taper" :a "bell.t2.0.2500" :b "bell.t2.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t2.3"
+          :kind "taper"
+          :a "bell.t2.0.5000"
+          :b "bell.t2.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t2.4"
+          :kind "taper"
+          :a "bell.t2.0.7500"
+          :b "bell.t2.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t3.1" :kind "taper" :a "bell.o1.0000.0.3750" :b "bell.t3.0.2500" :r [0.06 0.05])
+        (map :shape "t3.2" :kind "taper" :a "bell.t3.0.2500" :b "bell.t3.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t3.3"
+          :kind "taper"
+          :a "bell.t3.0.5000"
+          :b "bell.t3.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t3.4"
+          :kind "taper"
+          :a "bell.t3.0.7500"
+          :b "bell.t3.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t4.1" :kind "taper" :a "bell.o1.0000.0.5000" :b "bell.t4.0.2500" :r [0.06 0.05])
+        (map :shape "t4.2" :kind "taper" :a "bell.t4.0.2500" :b "bell.t4.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t4.3"
+          :kind "taper"
+          :a "bell.t4.0.5000"
+          :b "bell.t4.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t4.4"
+          :kind "taper"
+          :a "bell.t4.0.7500"
+          :b "bell.t4.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t5.1" :kind "taper" :a "bell.o1.0000.0.6250" :b "bell.t5.0.2500" :r [0.06 0.05])
+        (map :shape "t5.2" :kind "taper" :a "bell.t5.0.2500" :b "bell.t5.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t5.3"
+          :kind "taper"
+          :a "bell.t5.0.5000"
+          :b "bell.t5.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t5.4"
+          :kind "taper"
+          :a "bell.t5.0.7500"
+          :b "bell.t5.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t6.1" :kind "taper" :a "bell.o1.0000.0.7500" :b "bell.t6.0.2500" :r [0.06 0.05])
+        (map :shape "t6.2" :kind "taper" :a "bell.t6.0.2500" :b "bell.t6.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t6.3"
+          :kind "taper"
+          :a "bell.t6.0.5000"
+          :b "bell.t6.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t6.4"
+          :kind "taper"
+          :a "bell.t6.0.7500"
+          :b "bell.t6.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "t7.1" :kind "taper" :a "bell.o1.0000.0.8750" :b "bell.t7.0.2500" :r [0.06 0.05])
+        (map :shape "t7.2" :kind "taper" :a "bell.t7.0.2500" :b "bell.t7.0.5000" :r [0.05 0.04])
+        (map
+          :shape "t7.3"
+          :kind "taper"
+          :a "bell.t7.0.5000"
+          :b "bell.t7.0.7500"
+          :r [0.04 0.030000000000000002])
+        (map
+          :shape "t7.4"
+          :kind "taper"
+          :a "bell.t7.0.7500"
+          :b "bell.t7.1.0000"
+          :r [0.030000000000000002 0.020000000000000004])
+        (map :shape "a0.1" :kind "taper" :a "bell.i0" :b "bell.a0.0.2500" :r [0.16 0.1325])
+        (map
+          :shape "a0.2"
+          :kind "taper"
+          :a "bell.a0.0.2500"
+          :b "bell.a0.0.5000"
+          :r [0.1325 0.10500000000000001])
+        (map
+          :shape "a0.3"
+          :kind "taper"
+          :a "bell.a0.0.5000"
+          :b "bell.a0.0.7500"
+          :r [0.10500000000000001 0.0775])
+        (map :shape "a0.4" :kind "taper" :a "bell.a0.0.7500" :b "bell.a0.1.0000" :r [0.0775 0.05])
+        (map :shape "a1.1" :kind "taper" :a "bell.i0" :b "bell.a1.0.2500" :r [0.16 0.1325])
+        (map
+          :shape "a1.2"
+          :kind "taper"
+          :a "bell.a1.0.2500"
+          :b "bell.a1.0.5000"
+          :r [0.1325 0.10500000000000001])
+        (map
+          :shape "a1.3"
+          :kind "taper"
+          :a "bell.a1.0.5000"
+          :b "bell.a1.0.7500"
+          :r [0.10500000000000001 0.0775])
+        (map :shape "a1.4" :kind "taper" :a "bell.a1.0.7500" :b "bell.a1.1.0000" :r [0.0775 0.05])
+        (map :shape "a2.1" :kind "taper" :a "bell.i0" :b "bell.a2.0.2500" :r [0.16 0.1325])
+        (map
+          :shape "a2.2"
+          :kind "taper"
+          :a "bell.a2.0.2500"
+          :b "bell.a2.0.5000"
+          :r [0.1325 0.10500000000000001])
+        (map
+          :shape "a2.3"
+          :kind "taper"
+          :a "bell.a2.0.5000"
+          :b "bell.a2.0.7500"
+          :r [0.10500000000000001 0.0775])
+        (map :shape "a2.4" :kind "taper" :a "bell.a2.0.7500" :b "bell.a2.1.0000" :r [0.0775 0.05])
+        (map :shape "a3.1" :kind "taper" :a "bell.i0" :b "bell.a3.0.2500" :r [0.16 0.1325])
+        (map
+          :shape "a3.2"
+          :kind "taper"
+          :a "bell.a3.0.2500"
+          :b "bell.a3.0.5000"
+          :r [0.1325 0.10500000000000001])
+        (map
+          :shape "a3.3"
+          :kind "taper"
+          :a "bell.a3.0.5000"
+          :b "bell.a3.0.7500"
+          :r [0.10500000000000001 0.0775])
+        (map :shape "a3.4" :kind "taper" :a "bell.a3.0.7500" :b "bell.a3.1.0000" :r [0.0775 0.05])])
+    :channels (map
+      :suffixes (map
+        :_a "corner or end A (m)"
+        :_b "corner or end B (m)"
+        :_c "corner C (m)"
+        :softReach "bounds growth factor for GPU-moved parts")))
+  (defs
+    (Bell
+      (smoothUnion
+        :k 0.16
+        (membrane
+          :id "bellT0"
+          :params (map :a $bellT0_a :b $bellT0_b :c $bellT0_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU0"
+          :params (map :a $bellU0_a :b $bellU0_b :c $bellU0_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV0"
+          :params (map :a $bellV0_a :b $bellV0_b :c $bellV0_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT1"
+          :params (map :a $bellT1_a :b $bellT1_b :c $bellT1_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU1"
+          :params (map :a $bellU1_a :b $bellU1_b :c $bellU1_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV1"
+          :params (map :a $bellV1_a :b $bellV1_b :c $bellV1_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT2"
+          :params (map :a $bellT2_a :b $bellT2_b :c $bellT2_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU2"
+          :params (map :a $bellU2_a :b $bellU2_b :c $bellU2_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV2"
+          :params (map :a $bellV2_a :b $bellV2_b :c $bellV2_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT3"
+          :params (map :a $bellT3_a :b $bellT3_b :c $bellT3_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU3"
+          :params (map :a $bellU3_a :b $bellU3_b :c $bellU3_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV3"
+          :params (map :a $bellV3_a :b $bellV3_b :c $bellV3_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT4"
+          :params (map :a $bellT4_a :b $bellT4_b :c $bellT4_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU4"
+          :params (map :a $bellU4_a :b $bellU4_b :c $bellU4_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV4"
+          :params (map :a $bellV4_a :b $bellV4_b :c $bellV4_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT5"
+          :params (map :a $bellT5_a :b $bellT5_b :c $bellT5_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU5"
+          :params (map :a $bellU5_a :b $bellU5_b :c $bellU5_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV5"
+          :params (map :a $bellV5_a :b $bellV5_b :c $bellV5_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT6"
+          :params (map :a $bellT6_a :b $bellT6_b :c $bellT6_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU6"
+          :params (map :a $bellU6_a :b $bellU6_b :c $bellU6_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV6"
+          :params (map :a $bellV6_a :b $bellV6_b :c $bellV6_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellT7"
+          :params (map :a $bellT7_a :b $bellT7_b :c $bellT7_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellU7"
+          :params (map :a $bellU7_a :b $bellU7_b :c $bellU7_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))
+        (membrane
+          :id "bellV7"
+          :params (map :a $bellV7_a :b $bellV7_b :c $bellV7_c :thickness 0.07 :reach (mul 10 $softReach))
+          :material (map :finish "gem" :color $bell :emit $glow))))
+    (TentaclesA
+      (smoothUnion
+        :k 0.04
+        (taper
+          :id "t0.1"
+          :start $t0.1_a
+          :end $t0.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t0.2"
+          :start $t0.2_a
+          :end $t0.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t0.3"
+          :start $t0.3_a
+          :end $t0.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t0.4"
+          :start $t0.4_a
+          :end $t0.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t1.1"
+          :start $t1.1_a
+          :end $t1.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t1.2"
+          :start $t1.2_a
+          :end $t1.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t1.3"
+          :start $t1.3_a
+          :end $t1.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t1.4"
+          :start $t1.4_a
+          :end $t1.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t2.1"
+          :start $t2.1_a
+          :end $t2.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t2.2"
+          :start $t2.2_a
+          :end $t2.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t2.3"
+          :start $t2.3_a
+          :end $t2.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t2.4"
+          :start $t2.4_a
+          :end $t2.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t3.1"
+          :start $t3.1_a
+          :end $t3.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t3.2"
+          :start $t3.2_a
+          :end $t3.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t3.3"
+          :start $t3.3_a
+          :end $t3.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t3.4"
+          :start $t3.4_a
+          :end $t3.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))))
+    (TentaclesB
+      (smoothUnion
+        :k 0.04
+        (taper
+          :id "t4.1"
+          :start $t4.1_a
+          :end $t4.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t4.2"
+          :start $t4.2_a
+          :end $t4.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t4.3"
+          :start $t4.3_a
+          :end $t4.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t4.4"
+          :start $t4.4_a
+          :end $t4.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t5.1"
+          :start $t5.1_a
+          :end $t5.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t5.2"
+          :start $t5.2_a
+          :end $t5.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t5.3"
+          :start $t5.3_a
+          :end $t5.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t5.4"
+          :start $t5.4_a
+          :end $t5.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t6.1"
+          :start $t6.1_a
+          :end $t6.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t6.2"
+          :start $t6.2_a
+          :end $t6.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t6.3"
+          :start $t6.3_a
+          :end $t6.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t6.4"
+          :start $t6.4_a
+          :end $t6.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t7.1"
+          :start $t7.1_a
+          :end $t7.1_b
+          :r1 0.06
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t7.2"
+          :start $t7.2_a
+          :end $t7.2_b
+          :r1 0.05
+          :r2 0.04
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t7.3"
+          :start $t7.3_a
+          :end $t7.3_b
+          :r1 0.04
+          :r2 0.030000000000000002
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))
+        (taper
+          :id "t7.4"
+          :start $t7.4_a
+          :end $t7.4_b
+          :r1 0.030000000000000002
+          :r2 0.020000000000000004
+          :reach (mul 10 $softReach)
+          :material (map :finish "gem" :color $tentacles))))
+    (Arms
+      (smoothUnion
+        :k 0.1
+        (taper
+          :id "a0.1"
+          :start $a0.1_a
+          :end $a0.1_b
+          :r1 0.16
+          :r2 0.1325
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a0.2"
+          :start $a0.2_a
+          :end $a0.2_b
+          :r1 0.1325
+          :r2 0.10500000000000001
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a0.3"
+          :start $a0.3_a
+          :end $a0.3_b
+          :r1 0.10500000000000001
+          :r2 0.0775
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a0.4"
+          :start $a0.4_a
+          :end $a0.4_b
+          :r1 0.0775
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a1.1"
+          :start $a1.1_a
+          :end $a1.1_b
+          :r1 0.16
+          :r2 0.1325
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a1.2"
+          :start $a1.2_a
+          :end $a1.2_b
+          :r1 0.1325
+          :r2 0.10500000000000001
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a1.3"
+          :start $a1.3_a
+          :end $a1.3_b
+          :r1 0.10500000000000001
+          :r2 0.0775
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a1.4"
+          :start $a1.4_a
+          :end $a1.4_b
+          :r1 0.0775
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a2.1"
+          :start $a2.1_a
+          :end $a2.1_b
+          :r1 0.16
+          :r2 0.1325
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a2.2"
+          :start $a2.2_a
+          :end $a2.2_b
+          :r1 0.1325
+          :r2 0.10500000000000001
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a2.3"
+          :start $a2.3_a
+          :end $a2.3_b
+          :r1 0.10500000000000001
+          :r2 0.0775
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a2.4"
+          :start $a2.4_a
+          :end $a2.4_b
+          :r1 0.0775
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a3.1"
+          :start $a3.1_a
+          :end $a3.1_b
+          :r1 0.16
+          :r2 0.1325
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a3.2"
+          :start $a3.2_a
+          :end $a3.2_b
+          :r1 0.1325
+          :r2 0.10500000000000001
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a3.3"
+          :start $a3.3_a
+          :end $a3.3_b
+          :r1 0.10500000000000001
+          :r2 0.0775
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms))
+        (taper
+          :id "a3.4"
+          :start $a3.4_a
+          :end $a3.4_b
+          :r1 0.0775
+          :r2 0.05
+          :reach (mul 10 $softReach)
+          :material (map :finish "flesh" :color $arms)))))
+  (root (union (ref "Bell") (ref "TentaclesA") (ref "TentaclesB") (ref "Arms"))))
