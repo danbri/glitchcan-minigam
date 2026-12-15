@@ -72,6 +72,11 @@ export const CONS_KNOBS = {
   hVoicing: 0.6, // voicing drive of /h/ after a voiced sound (breathy voiced [h])
   relFric: 0.7, // share of the VOT of an aspirated stop with release frication at the place (then glottal only)
   velumLead: 0.05, // s: the velum starts to close this long before a nasal ends when an obstruent follows
+  aspHz: 2500, // Hz, centre of the glottal turbulence source band (/h/, stop aspiration)
+  aspBw: 3000, // Hz, its bandwidth
+  aspLp: 20000, // Hz, second-order low-pass on it (20000: off)
+  initLead: 0.06, // s: lead of a phrase-initial stop, nasal or fricative gesture (made in the silence before)
+  velFront: 1, // share of the way from velar to palatal for /k g ng/ next to a front vowel
   // Turbulence source shaping per place, after the corner (src/tract-core.js VoiceCore): a peaking filter
   // (centre Hz, gain dB, shared Q) and a second low-pass corner (Hz). Fitted by inverse filtering: the real
   // spectrum (CMU ARCTIC) divided by the engine's spectrum of the same phone class. The skill, "Obstruents".
@@ -112,6 +117,11 @@ export const CONS_KNOB_RANGES = {
   vFricVoicing: [0.3, 1],
   votShort: [0.01, 0.04],
   velumLead: [0, 0.05],
+  aspHz: [500, 4000],
+  aspBw: [1000, 6000],
+  aspLp: [2000, 20000],
+  initLead: [0.03, 0.1],
+  velFront: [0, 1],
   noiseTop: [6000, 14000],
   burstLp: [1500, 20000],
   dhMin: [0.03, 0.08],

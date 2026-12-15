@@ -219,8 +219,13 @@ export class Glottis {
     this.wanderV = 0
     this.aspBp = new Bandpass()
     this.aspBp.set(2500, 3000, fs)
+    // Turbulence at an abducted glottis (/h/, stop aspiration) has its own source band (CONS_KNOBS aspHz, aspBw);
+    // aspiration during voicing (breathiness) keeps aspBp.
+    this.turbBp = new Bandpass()
+    this.turbLp = new Lowpass2()
+    this.turbKey = ''
     // Targets, written by the voice every control block.
-    this.target = { f0: 120, Rd: 1.2, voicing: 0, aspiration: 0, jitter: 0.006, shimmer: 0.04, vibratoHz: 0, vibratoDepth: 0 }
+    this.target = { f0: 120, Rd: 1.2, voicing: 0, aspiration: 0, turb: 0, jitter: 0.006, shimmer: 0.04, vibratoHz: 0, vibratoDepth: 0 }
     this.vibPhase = 0
   }
   newPeriod() {
@@ -247,8 +252,16 @@ export class Glottis {
     }
     const v = lfValue(this.shape, this.t) * this.periodAmp * g.voicing
     this.openness = this.t < this.shape.Te ? 1 : 0.25
-    const n = this.aspBp.run(this.rng())
-    const asp = n * g.aspiration * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
+    const w = this.rng()
+    const n = this.aspBp.run(w)
+    const key = K.aspHz + ',' + K.aspBw + ',' + K.aspLp
+    if (key !== this.turbKey) {
+      this.turbKey = key
+      this.turbBp.set(K.aspHz, K.aspBw, this.fs)
+      this.turbLp.set(K.aspLp, this.fs)
+    }
+    const nt = K.aspLp < 19000 ? this.turbLp.run(this.turbBp.run(w)) : this.turbBp.run(w)
+    const asp = (n * g.aspiration + nt * g.turb) * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
     return v + asp
   }
 }
@@ -567,7 +580,8 @@ export class VoiceCore {
     // Glottal turbulence: the planner's breathiness, plus the jet through an
     // abducted glottis, both driven by the transglottal drop.
     const vg = drive ** 1.5
-    g.aspiration = c.aspiration * Math.sqrt(drive) + K.aspGain * abduct * vg * Math.sqrt(Ag / 0.3)
+    g.aspiration = c.aspiration * Math.sqrt(drive)
+    g.turb = K.aspGain * abduct * vg * Math.sqrt(Ag / 0.3)
     // Supraglottal turbulence at the constriction exit: v^3 sqrt(A).
     const wideGate = m < AIR.wide ? 1 - m / AIR.wide : 0
     const jet = m > 1e-4 ? P ** 1.5 * Math.sqrt(m / AIR.ref) * wideGate : 0

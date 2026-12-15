@@ -8,7 +8,7 @@
 // towards its latest target with its own dynamics, so overlap between
 // neighbouring gestures is not scheduled here; it follows from the timing.
 import { VOWELS, DIPHTHONGS, DUR, CONS, CONS_KNOBS as K, spectrum, constriction } from './phonemes.js'
-import { NEUTRAL } from './articulators.js'
+import { NEUTRAL, PLACE } from './articulators.js'
 import { VOICE_KNOBS as V } from './voices.js'
 
 const LEAD_BODY = 0.07 // s: the tongue body heads for a vowel this early
@@ -27,6 +27,16 @@ function nextUses(s) {
   return keys
 }
 const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
+// Velar fronting (coarticulation): /k g ng/ next to a front vowel close further forward, so the release excites
+// a shorter front cavity. CMU ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz (b24 dominant), before back
+// vowels at 1.6-2.3 kHz; without it the engine's "cat" burst peaked at 1.9 kHz like its /p/ and was heard as "pet".
+const FRONT = new Set(['IY', 'IH', 'EY', 'EH', 'AE', 'Y'])
+function fronted(g, c, s) {
+  if (c.place !== 'velar' || !g.on.bodyPlace) return g
+  const v = s.next && (s.next.isV || s.next.p === 'Y') ? s.next : s.prev && s.prev.isV ? s.prev : null
+  if (!v || !FRONT.has(v.p)) return g
+  return { ...g, on: { ...g.on, bodyPlace: g.on.bodyPlace + (PLACE.palatal - PLACE.velar) * K.velFront } }
+}
 const LEAD_VELUM = 0.07
 const PAUSE = { ',': 0.2, '.': 0.38, '!': 0.38, '?': 0.38 }
 
@@ -139,6 +149,8 @@ export function plan(phrases, voice, table, opts = {}) {
   // (0.5 cm), an initial /s/ came out 16 dB weaker than a final one.
   const firstV = segs.find((s) => s.isV)
   const lips0 = firstV ? pick(vowelTargets(table, DIPHTHONGS[firstV.p]?.[0] || firstV.p), LIPS) : { lipAp: 0.5 }
+  // A phrase-initial stop, nasal or fricative leads by initLead (0.06 s: from 0 here, as after a pause), so the
+  // sound starts from the closure or constriction, not from an open tract.
   add(0, 0, { a: { ...NEUTRAL, ...lips0 }, s: { lung: 0, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd }, f0: base })
   add(0.01, 0, { s: { lung: 1 } })
   // Timing pass.
@@ -205,15 +217,20 @@ export function plan(phrases, voice, table, opts = {}) {
       return rel(o)
     }
     const spec = spectrum(c.place, fs)
+    // Noise of a jet out of the lips (/f v/, /p b/ release) per voice (voices.js lipNoise): the woman's /f p v/ were
+    // 6, 3 and 2 dB under CMU ARCTIC slt while the man's matched bdl (tools/obstruents.py, 2026-12-15).
+    const lipN = c.place === 'labial' || c.place === 'labiodental' ? voice.lipNoise || 1 : 1
+    const relG = c.release * K.stopRelease * lipN
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
     // slower tongue body), so the closure is complete near the segment start.
     const body = c.place === 'velar' || c.place === 'palatal'
-    const initLead = !s.prev || s.prev.phrase !== s.phrase ? 0.045 : K.closureLead * (body ? 1.5 : 1)
+    const phraseInit = !s.prev || s.prev.phrase !== s.phrase
+    const initLead = phraseInit ? K.initLead : K.closureLead * (body ? 1.5 : 1)
     const voicedNext = s.next && (s.next.isV || (CONS[s.next.p] && CONS[s.next.p].voiced))
     if (c.manner === 'stop' || c.manner === 'affr') {
-      const g = constriction(c, c.flap ? 1.15 : 1.45)
+      const g = fronted(constriction(c, c.flap ? 1.15 : 1.45), c, s)
       add(t0 - initLead, 2, { a: { ...g.on, velum: 0 } })
       // Voiceless: the glottis opens during the closure (Lofqvist 1980), so
       // pressure builds fast, and the release brings frication at the opening
@@ -224,9 +241,9 @@ export function plan(phrases, voice, table, opts = {}) {
           voicing: c.voiced ? 1 : 0,
           aspiration: 0,
           abduct: c.voiced ? 0 : 1,
-          fricGain: c.flap ? 0 : c.release * K.stopRelease,
+          fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst,
+          burstGain: c.flap ? 0 : c.burst * lipN,
         },
       })
       let rel = t1
@@ -244,11 +261,11 @@ export function plan(phrases, voice, table, opts = {}) {
         // Onset: the vowel's events at t1 would stop the release noise; keep it.
         if (!c.voiced) {
           const vot = s.vot || 0
-          add(tr, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: c.release * K.stopRelease } })
+          add(tr, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: relG } })
           add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
           add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
-          add(t1, 3, { s: { fricGain: c.release * K.stopRelease * 0.6, abduct: 0 } })
+          add(t1, 3, { s: { fricGain: relG * 0.6, abduct: 0 } })
           add(t1 + 0.015, 3, { s: { fricGain: 0 } })
         }
       }
@@ -262,11 +279,15 @@ export function plan(phrases, voice, table, opts = {}) {
       // turned into /hu/ (lips anticipating /u/ fully).
       const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: 0.1 } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
       // The constriction is formed when the noise starts, not 30 ms later.
-      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain)
+      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN
       // /th dh/: the tongue tip needs about 48 ms to reach a constriction (OMEGA.tipDeg); with the plain lead
       // /dh/ stayed at 0.07 cm^2 (finding 4 of the comprehension audit).
-      add(t0 - (c.place === 'dental' ? K.dentalLead : K.fricLead), 2, { a: { ...g.on, ...extra, velum: 0 } })
-      add(t0 - Math.min(0.02, K.fricLead), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
+      // Phrase-initial: the constriction is made in the silence before the air flows. With the plain lead the
+      // lips were still 0.3-2 cm^2 open while the glottis opened, so "fat" began with 40 ms of [h] (heard as
+      // "that", "four" as "bye"; tools/obstruents.py onset, 2026-12-15).
+      const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead)
+      add(t0 - fLead, 2, { a: { ...g.on, ...extra, velum: 0 } })
+      add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       add(t0, 2, { s: { voicing: c.voiced ? K.vFricVoicing : 0, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
       if (c.place === 'postalveolar') Object.assign(offT, rel({ ...relLips }))
@@ -278,7 +299,7 @@ export function plan(phrases, voice, table, opts = {}) {
       continue
     }
     if (c.manner === 'nasal') {
-      const g = constriction(c, 1.45)
+      const g = fronted(constriction(c, 1.45), c, s)
       add(t0 - initLead, 2, { a: g.on })
       add(t0 - LEAD_VELUM, 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })

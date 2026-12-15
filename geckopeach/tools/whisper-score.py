@@ -16,6 +16,8 @@ API (loads the model once per process; with jobs > 1 a pool of worker processes 
   wers = ws.score(['a.wav', 'b.wav'], ['The birch canoe ...', '...'], model='base.en', condition='clean', jobs=1)
   # -> list of per-item WER (edits / reference words; can exceed 1)
 The model downloads from huggingface.co on first use (Systran/faster-whisper-<model>).
+--model also takes any judge of geckopeach/harness/judges.py by name (parakeet-tdt, w2v2-base, zipformer, ...):
+a second judge of another family on the same lists.
 Method, runtimes and baseline numbers: the geckopeach skill, "Checks"."""
 import argparse, json, os, re, sys, time
 from math import gcd
@@ -82,7 +84,14 @@ def _load(model, threads):
         _model = (model, WhisperModel(model, device='cpu', compute_type='int8', cpu_threads=threads))
     return _model[1]
 
+def _harness_judge(model):
+    return not re.match(r'^(tiny|base|small|medium|large)', model) and not model.startswith('distil')
+
 def transcribe(path, condition='clean', model='base.en', threads=0):
+    if _harness_judge(model):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+        from geckopeach.harness import judges
+        return judges.get(model, threads=threads or None).transcribe(degrade.apply(load16k(path), condition)[4000:-4000])
     m = _load(model, threads or os.cpu_count() or 4)
     # temperature 0 only: deterministic, and no slow sampling fallback on a bad clip.
     segs, _ = m.transcribe(degrade.apply(load16k(path), condition), language='en', beam_size=5,
@@ -122,6 +131,7 @@ def main():
     ap.add_argument('--word-conditions', default='clean')
     ap.add_argument('--out')
     a = ap.parse_args()
+    if _harness_judge(a.model): a.jobs = 1          # a harness judge uses all its threads in one process
     man = json.load(open(os.path.join(a.dir, 'manifest.json')))
     tasks = []
     for m in man:
@@ -130,7 +140,7 @@ def main():
             if c: tasks.append((m, c))
     t0 = time.time()
     if a.jobs > 1: _pool_for(a.model, a.jobs)
-    else: _load(a.model, os.cpu_count() or 4)
+    elif not _harness_judge(a.model): _load(a.model, os.cpu_count() or 4)
     t1 = time.time()
     hyps = transcribe_many([m['file'] for m, _ in tasks], [c for _, c in tasks], a.model, a.jobs)
     secs = time.time() - t1
@@ -165,8 +175,8 @@ def main():
                                   'wer': sum(r['edits'] for r in ss) / sum(r['words'] for r in ss)}
             if s: by[c][e] = s
     nsent = sum(1 for r in rows if r['kind'] == 'sentence')
-    lines = ['Whisper %s (faster-whisper int8, CPU, %d jobs): %d clips in %.0f s (+%.0f s load), %.2f s per clip'
-             % (a.model, a.jobs, len(rows), secs, t1 - t0, secs / max(1, len(rows)))]
+    lines = [('Judge %s (harness/judges.py, CPU, %d jobs)' if _harness_judge(a.model) else 'Whisper %s (faster-whisper int8, CPU, %d jobs)') % (a.model, a.jobs)
+             + ': %d clips in %.0f s (+%.0f s load), %.2f s per clip' % ( len(rows), secs, t1 - t0, secs / max(1, len(rows)))]
     if 'clean' in by and any('words' in s for s in by['clean'].values()):
         lines.append('words, clean'.ljust(15) + ''.join(l.rjust(8) for l in lists) + '   all')
         for e, s in by['clean'].items():

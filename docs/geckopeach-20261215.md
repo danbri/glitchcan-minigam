@@ -434,6 +434,53 @@ woman 41% -> 25%, eSpeak NG 43%. The woman's words got worse: initial /k h/ and 
 context, but this is a real lead for the next pass: the woman's /f/ is still 6 dB weak and her /k/ release may read
 as labial. check.mjs passes (largest crest 12.6 dB over vowel RMS, man; limit 20).
 
+## Word onsets: velar fronting, phrase-initial constrictions, lip noise (later on 2026-12-15)
+
+The obstruent fit (above) cut sentence WER but single words got worse for the woman: word-initial /k f/ were heard
+as /p/ or lost. Diagnosis by measurement of the onset alone (tools/obstruents.py `onset`: burst, VOT, aspiration
+and fricative level with times from the signal, the same on renders, eSpeak NG and recordings), against CMU ARCTIC
+bdl/slt tokens by following vowel and real isolated words (Google Speech Commands v0.02, CC BY 4.0; "cat", "happy",
+"house", "four", "five", "follow", "forward"; tokens with a floor less than 35 dB under the vowel left out).
+Method and the faults: the geckopeach skill, "Word onsets".
+
+Causes, with the measurement that showed each:
+1. /k/ before a front vowel: real bursts peak at 3.0-3.2 kHz (ARCTIC, n=4 per speaker) and 2.8 kHz (Speech
+   Commands "cat", n=24), with the 2-4 kHz band on top and 1-2 kHz 13-15 dB under it. The engine closed at the
+   velar place whatever the vowel: peak 1.75 kHz (man), 1.94 kHz (woman), 1-2 kHz band on top, the same as its /p/.
+   Fix: velar fronting (`velFront`, planner.js `fronted()`): 2.25 / 2.56 kHz, 1-2 kHz band 14 dB under.
+2. Phrase-initial /f/: the lips began at the first vowel's opening and the glottis opened before they closed, so the
+   word began with about 40 ms of [h] (traced: 0.3-2 cm^2 at the lips while glottal turbulence peaked). Fix: a
+   phrase-initial stop, nasal or fricative gesture leads by `initLead` 60 ms and a fricative's glottis opens at the
+   segment start; the 0-1 kHz band of /f/ fell from -5..-7 to -23 dB re the segment.
+3. The woman's lip-jet noise was weak: /f/ -31.1 dB re vowel in sentences (slt -26.5), /p/ burst 3 dB and /v/ 2 dB
+   under slt, while the man matched bdl. Fix: per-voice `lipNoise` (man 1.2, woman 2): woman /f/ -26.7 dB.
+
+Isolated words, base (origin/master 00d92469) -> this commit, dB re vowel, median; Speech Commands in brackets:
+/k/ burst peak man 1.75 -> 2.25 kHz, woman 1.94 -> 2.56 kHz (2.81); /k/ aspiration -15.5 -> -16.5, -19.0 -> -18.1
+(-14.6); /f/ level -31.1 -> -28.8, -32.5 -> -26.8 (-21.3, noisy); /h/ unchanged -13.9 / -15.7 (-19.1, noisy).
+
+Single words (tools/intelligibility.mjs, 44 words, clean), base -> this commit:
+
+| judge | Gecko man | Gecko woman | eSpeak NG |
+|---|---|---|---|
+| Whisper small.en | 30% -> 39% | 25% -> 36% | 43% |
+| Parakeet-TDT 0.6B (harness/judges.py) | 23% -> 30% | 23% -> 32% | 39% |
+
+Now right with both judges: cat, cash, can (woman), cast, catch (Whisper). "four" and "fat" moved from "bye"/"that"
+to "fire"/"vet" (a labiodental now heard). Still wrong: initial /h/ is heard as a stop ("heed" > "paid", "hat" >
+"pet"), coda /p b/ as /t d/ ("cap" > "cat"), most h-V-d vowels.
+
+Sentences, Whisper base.en seeded judge (tools/tune.py --eval, clean / tel), base -> this commit, paired difference
++- SE: man heldout2 0.412 -> 0.411 (-0.001 +- 0.036) / 0.462 -> 0.486 (+0.024 +- 0.022); man train -0.005 / -0.033,
+heldout +0.010 / -0.058. Woman heldout2 0.522 -> 0.440 (-0.082 +- 0.045) / 0.567 -> 0.523 (-0.044 +- 0.046); woman
+train -0.058 / -0.020, heldout -0.052 / -0.015. No set is worse beyond its standard error. check.mjs passes (largest
+crest 13.2 dB over vowel RMS, woman).
+
+Tried and not taken (ARCTIC spectra no closer, details in the skill): a low-pass or a lower band on glottal
+turbulence, release frication over the whole VOT, no second corner on velar noise. Open: /h/ has 6-12 dB too much
+at 1-3 kHz (sharp formants: the tract model has no glottal loss for an open glottis), and /t k/ aspiration in
+sentences is 8-20 dB weak at 3-7 kHz.
+
 ## Prominence (later on 2026-12-15): stress, effort, weak vowels (2026-12-15)
 
 Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration and reduction lines); `effort` in

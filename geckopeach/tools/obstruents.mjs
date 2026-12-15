@@ -1,6 +1,9 @@
 // Engine side of the obstruent measurement (tools/obstruents.py): render the sentences of a ceiling-ref.py
 // directory with the rule planner and write the planner's own segment times, in the same ref.json format.
 //   node geckopeach/tools/obstruents.mjs <refdir> <outdir> [man|woman] [knobs.json]
+//   node geckopeach/tools/obstruents.mjs words:cat,hat,fat <outdir> [man|woman|espeak] [knobs.json]
+// words: renders each word alone (a phrase-initial onset after silence); ref.json carries the dictionary phones
+// for `obstruents.py onset`. With voice espeak it runs espeak-ng (en-us) instead.
 // knobs.json: {"CONS_KNOBS.name": value, "CONS.S.gain": value, "VOICES.woman.fricScale": value, ...} applied first.
 // Then: python3 -I geckopeach/tools/obstruents.py <refdir> <outdir> ...  Method and numbers: the geckopeach
 // skill, "Obstruents by measurement".
@@ -15,6 +18,8 @@ import * as phon from '../src/phonemes.js'
 import * as core from '../src/tract-core.js'
 import * as voices from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
+import { execFileSync } from 'node:child_process'
+import { wordPhones } from '../src/g2p.js'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
@@ -34,12 +39,18 @@ if (knobFile) {
   }
 }
 const VOICE = VOICES[voiceName]
-const TABLE = vowelTable.groups[VOICE.group]
+const TABLE = VOICE && vowelTable.groups[VOICE.group]
 const FS = 48000
-const refs = JSON.parse(readFileSync(join(refDir, 'ref.json'), 'utf8'))
+const words = refDir.startsWith('words:') ? refDir.slice(6).split(',') : null
+const refs = words ? words.map((w) => ({ id: w, text: w + '.' })) : JSON.parse(readFileSync(join(refDir, 'ref.json'), 'utf8'))
 mkdirSync(outDir, { recursive: true })
 const out = []
 for (const ref of refs) {
+  if (voiceName === 'espeak') {
+    execFileSync('espeak-ng', ['-v', 'en-us', '-w', join(outDir, ref.id + '.wav'), ref.id])
+    out.push({ id: ref.id, text: ref.text, wav: ref.id + '.wav', phones: wordPhones(ref.id).phones.map((q) => ({ p: q.p })) })
+    continue
+  }
   const sc = plan(textToPhrases(ref.text), VOICE, TABLE)
   const sig = renderScore(sc, VOICE, FS)
   let peak = 0

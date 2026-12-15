@@ -217,8 +217,48 @@ Faults found (do not reintroduce):
 
 Measured but not matched (two speakers disagree, or a model limit): /dh/ (bdl -18 dB fricated, slt -9 dB
 approximant); /h/ still 6-7 dB too bright above 4 kHz; /t/ burst 1 kHz too bright; /g/ release 7 dB too loud;
-woman /f/ 6 dB weak; woman /z/ centroid 3.7 kHz (real 6.0). Engine vowels are 1.5-2 times longer than these
+woman /f/ 6 dB weak (fixed: "Word onsets"); woman /z/ centroid 3.7 kHz (real 6.0). Engine vowels are 1.5-2 times longer than these
 speakers' (rate), so the duration ratios differ.
+
+### Word onsets: the consonant after silence (2026-12-15)
+
+Single words (no context) showed what sentences hid: phrase-initial /k f/ were heard as /p/ or lost. Measure the
+onset alone, the same way on renders, eSpeak NG and recordings, with times taken from the signal:
+
+    node geckopeach/tools/obstruents.mjs words:cat,hat,fat <dir> man|woman|espeak [knobs.json]
+    python3 -I geckopeach/tools/obstruents.py onset <dir> [<dir2> ...]   # burst, VOT, aspiration, fricative level
+    python3 -I geckopeach/tools/whisper-score.py <dir> --model parakeet-tdt   # second judge (harness/judges.py)
+
+- Real isolated words: Google Speech Commands v0.02 (CC BY 4.0), validation shard of the Hub copy
+  `barto17/speech_commands` (`input_values` = 1 s waveform normalised to unit variance, 16 kHz; `labels` [i] in the
+  HF order yes no up down left right on off stop go zero ... nine bed bird cat dog happy house marvin sheila tree wow
+  backward forward follow learn visual; checked by Parakeet on 8 clips). Many clips are noisy: `onset` drops tokens
+  whose floor is less than 35 dB under the vowel. Audio stays in the scratchpad.
+- Front-vowel /k/ is the test case: ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz with the 2-4 kHz band
+  on top (b12 -13 to -15 dB under it); before back vowels 1.6-2.3 kHz. Speech Commands "cat": peak 2.8 kHz, b12 -13.6.
+  The engine's front /k/ peaked at 1.8-1.9 kHz with 1-2 kHz on top, like its own /p/.
+
+Faults found (do not reintroduce):
+1. No velar fronting: /k g ng/ closed at the same place before /i ae/ as before /u/, so the release excited a long
+   front cavity and "cat" was "pet". `fronted()` in planner.js moves the body place `velFront` (1 = palatal) of the
+   way to palatal next to a front vowel. Isolated words: burst peak 1.75/1.94 -> 2.25/2.56 kHz (man/woman), b12
+   -1.6/-2.8 -> -13.9/-13.5 dB. The 4 ARCTIC sentence tokens did not move (pinned by context; n is too small).
+2. Phrase-initial fricatives started from the first vowel's lips (2.7 cm^2) with the plain 30 ms lead: the glottis
+   opened while the lips closed, so "fat" and "four" began with 40 ms of [h] (0-1 kHz band -5 dB re the segment;
+   heard as "that", "bye"). A phrase-initial stop, nasal or fricative now leads by `initLead` 60 ms, and a fricative's
+   glottis opens at its start (0-1 kHz band -23 dB).
+3. The woman's lip-jet noise (/f v/, /p b/ release, radiated outside) was 6, 2 and 3 dB under slt while the man's
+   matched bdl: per-voice `lipNoise` in voices.js (man 1.2, woman 2; boy and girl unmeasured, 1). Isolated /f/
+   -31.1/-32.5 -> -28.8/-26.8 dB re vowel; ARCTIC woman /f/ -31.1 -> -26.7 (slt -26.5).
+
+Tried and not taken: a low-pass on glottal turbulence (`aspLp` 3.5-5 kHz; /h/ 4-8 kHz band matched bdl but the
+1-3 kHz excess of 6-12 dB stayed and /t k/ aspiration lost more), a lower turbulence band (`aspHz` 1-1.5 kHz: worse
+below 3 kHz), `relFric` 1 and `velLp` 20 kHz (ARCTIC /t k/ aspiration spectra no closer). The knobs stay
+(`aspHz`, `aspBw`, `aspLp`: the abducted-glottis noise now has its own filter in `Glottis`, identical by default).
+Open: /h/ is still heard as a stop ("heed" > "paid", "hat" > "pet"). Its level matches (-13.9/-15.7 dB, real bdl
+-12.7, slt -9.8), its onset rise does too (17-21 ms, Speech Commands 21 ms); the measured difference is 6-12 dB too
+much at 1-3 kHz (formant peaks too sharp for an open glottis: no glottal loss in the tract model). /t k/ aspiration
+is 8-20 dB weak at 3-7 kHz in sentences.
 
 ## Vowels and voice quality (2026-12-15)
 

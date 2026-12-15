@@ -1,6 +1,13 @@
 """Fricatives, stop bursts and aspiration, measured per phone class, the same way on recordings and on renders.
   python3 -I geckopeach/tools/obstruents.py measure <dir> [<out.json>]     # <dir>/ref.json + WAVs (any rate)
   python3 -I geckopeach/tools/obstruents.py compare <real.json> <engine.json> [<engine2.json>]
+  python3 -I geckopeach/tools/obstruents.py onset <dir> [<dir2> ...]      # single words: the onset after silence
+onset: <dir>/ref.json lists {wav, phones:[{p}]} (tools/obstruents.mjs words:...); only the first phone is used, and
+times come from the signal, the same way for renders, eSpeak NG and recordings: voicing onset = first of 3 voiced
+frames; vowel = voicing onset + 30 to 110 ms; stops: release = the first large 1 ms rise in the 200 ms before the
+voicing onset, burst = release to +15 ms, aspiration = release + 15 ms to the voicing onset; fricatives and /h/:
+noise start = the first 1 ms frame 30 dB over the floor before the voicing onset, measured over its middle 60%.
+Tokens whose floor is less than 35 dB under the vowel are left out (noisy recordings, e.g. Speech Commands).
 <dir>: made by tools/ceiling-ref.py (recordings, PocketSphinx phone times) or tools/obstruents.mjs (renders, the
 planner's segment times). Everything is resampled to 16 kHz first, so both sides have the same 0-8 kHz band.
 Per token: level re the neighbouring vowel (the next vowel, else the previous; its middle 60%), spectral centre of
@@ -197,6 +204,86 @@ def measure(d):
     return toks
 
 
+def onset(d):
+    refs = json.load(open(os.path.join(d, 'ref.json')))
+    rows = []
+    for r in refs:
+        x = load(os.path.join(d, r['wav']))
+        p0 = r['phones'][0]['p']
+        tt, e = env_1ms(x, 0, len(x) / FS - 0.003)
+        top = float(np.max(e))
+        vf = voiced_frames(x, 0, len(x) / FS - 0.03, top)
+        tv = None
+        for j in range(len(vf) - 2):
+            if vf[j][1] and vf[j + 1][1] and vf[j + 2][1]:
+                tv = vf[j][0] + 0.01; break
+        if tv is None:
+            continue
+        vp = power(x, tv + 0.03, tv + 0.11)
+        vdb = 10 * np.log10(vp)
+        row = {'id': r['id'], 'p': p0, 'tv': tv}
+        floor = float(np.percentile(e[tt < max(0.02, tv - 0.25)], 20)) if np.any(tt < tv - 0.25) else float(np.min(e[tt < tv]))
+        row['floor'] = floor - vdb
+        if p0 in STOPS:
+            a = max(0.016, tv - 0.2)
+            m = (tt >= a) & (tt < tv + 0.005)
+            idx = np.where(m)[0]
+            rise = np.array([e[k] - e[k - 15:k].min() for k in idx])
+            if not len(rise):
+                continue
+            k = idx[int(np.argmax(rise >= max(10, 0.6 * rise.max())))]
+            rel = float(tt[k])
+            row['vot'] = tv - rel
+            f, P = spec(x, rel, rel + 0.015)
+            row['burst'] = {'level': float(10 * np.log10(power(x, rel, rel + 0.015)) - vdb), **features(f, P, vp)}
+            row['bins'] = binned(f, P, vp)
+            if tv - rel > 0.03:
+                f, P = spec(x, rel + 0.015, tv)
+                row['asp'] = {'level': float(10 * np.log10(power(x, rel + 0.015, tv)) - vdb), **features(f, P, vp)}
+        elif p0 in FRIC:
+            m = (tt < tv) & (e > floor + 30) & (tt > tv - 0.4)
+            if not m.any():
+                continue
+            t0 = float(tt[np.where(m)[0][0]])
+            dur = tv - t0
+            a, b = t0 + 0.2 * dur, tv - 0.2 * dur
+            if b - a < 0.02:
+                c = (a + b) / 2; a, b = c - 0.01, c + 0.01
+            f, P = spec(x, a, b)
+            row['dur'] = dur
+            row['fric'] = {'level': float(10 * np.log10(power(x, a, b)) - vdb), **features(f, P, vp)}
+            row['bins'] = binned(f, P, vp)
+        rows.append(row)
+    return rows
+
+
+def onset_table(dirs):
+    print('per first phone, medians: n | stops: burst level dB re vowel, burst cog/peak kHz, b01/b12/b24/b48 dB re burst, '
+          'aspiration level, VOT ms | fricatives: level, cog/peak kHz, bands, duration ms')
+    for d in dirs:
+        rows = onset(d)
+        json.dump(rows, open(os.path.join(d, 'onset.json'), 'w'))
+        # Recordings with a noise floor less than 35 dB under the vowel: the noise sets the weak levels.
+        rows = [r for r in rows if r['floor'] < -35]
+        for p in sorted({r['p'] for r in rows}):
+            R = [r for r in rows if r['p'] == p]
+            med = lambda f: float(np.nanmedian([f(r) for r in R]))
+            if p in STOPS:
+                B = [r for r in R if 'burst' in r]
+                A = [r['asp']['level'] for r in R if 'asp' in r]
+                mb = lambda k: float(np.median([r['burst'][k] for r in B]))
+                print(f"{d[-24:]:>24} {p:3} n={len(R):2} burst {mb('level'):6.1f} cog {mb('cog') / 1000:4.2f} pk {mb('peak') / 1000:4.2f} "
+                      f"b01 {mb('b01'):5.1f} b12 {mb('b12'):5.1f} b24 {mb('b24'):5.1f} b48 {mb('b48'):5.1f} "
+                      f"asp {np.median(A) if A else float('nan'):6.1f} vot {med(lambda r: r['vot']) * 1000:4.0f}")
+            elif p in FRIC:
+                F = [r for r in R if 'fric' in r]
+                if not F:
+                    continue
+                mf = lambda k: float(np.median([r['fric'][k] for r in F]))
+                print(f"{d[-24:]:>24} {p:3} n={len(F):2} level {mf('level'):6.1f} cog {mf('cog') / 1000:4.2f} pk {mf('peak') / 1000:4.2f} "
+                      f"b01 {mf('b01'):5.1f} b12 {mf('b12'):5.1f} b24 {mf('b24'):5.1f} b48 {mf('b48'):5.1f} dur {np.median([r['dur'] for r in F]) * 1000:4.0f}")
+
+
 KEYS = ['level', 'cog', 'peak', 'slope', 'b24', 'b48', 'dur']
 
 
@@ -270,3 +357,5 @@ if __name__ == '__main__':
         compare([out])
     elif cmd == 'compare':
         compare(sys.argv[2:])
+    elif cmd == 'onset':
+        onset_table(sys.argv[2:])
