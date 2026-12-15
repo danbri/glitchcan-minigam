@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 import {
   Matrix4,
   Vector3,
@@ -640,7 +641,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
       rgb=mix(rgb,outputRGB(draw.fogFar.rgb),smoothstep(draw.sunNear.w,draw.fogFar.w,1./i.pos.w));
     }
   }
-  return vec4f(rgb,alpha);
+  return vec4f(sceneOut(rgb),alpha);
 }
 `
 
@@ -669,7 +670,8 @@ function kindOf(mesh, m) {
 }
 
 export function createMeshGPU(device, format, depthFormat) {
-  const module = device.createShaderModule({ label: 'Meridian • surface materials', code: source })
+  // The scene target's encoding (scene-output.js): linear light in a float target, else display levels.
+  const module = device.createShaderModule({ label: 'Meridian • surface materials', code: source + sceneOutputWGSL(isHdrFormat(format)) })
   const pipelines = new Map()
   const both = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT
   const bindings = device.createBindGroupLayout({

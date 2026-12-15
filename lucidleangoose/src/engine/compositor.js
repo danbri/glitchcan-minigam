@@ -10,12 +10,15 @@
 //            below ground, mirror, shadows), camera (any registered camera),
 //            drone (copter, boat, walk: a moving camera)
 //   process  camera operations (relief, telephoto, topdown) and image
-//            operations (lens, pixel, lines, vectrex, paint)
+//            operations (finish: the one tone-map and output node; pixel, lines, vectrex, paint)
 //   output   main, inset, minimap, agent, record, xr
 // Each output walks upstream to one camera or drone, through camera
 // operations, then image operations, in that order.
 
-export const COMPOSITOR_VERSION = 1
+import { FINISH_TIERS, LOOKS } from './looks.js'
+
+export { FINISH_TIERS }
+export const COMPOSITOR_VERSION = 2
 /** The inline vocabulary of the JSON-LD form (no remote context: CLAUDE.md, "JSON-LD: inline @vocab only"). */
 export const VOCAB = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/ns/compositor#'
 
@@ -33,7 +36,7 @@ export const NODE_TYPES = Object.freeze({
   layers: {
     kind: 'source',
     label: 'Layers',
-    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror and sun shadows on or off.',
+    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer and the street smog (Titan) on or off.',
     inputs: 0,
     webgl2: true,
     params: {
@@ -42,6 +45,8 @@ export const NODE_TYPES = Object.freeze({
       cut: num(-40, 60, 2, 'Cut height, m above ODN'),
       mirror: bool(true, 'Water mirror'),
       shadows: bool(true, 'Sun shadows'),
+      clouds: bool(true, 'Cloud layer of the sky'),
+      smog: bool(true, 'Street smog (Titan)'),
     },
   },
   camera: {
@@ -88,30 +93,20 @@ export const NODE_TYPES = Object.freeze({
     webgl2: true,
     params: { height: num(100, 20000, 1500, 'Height, m'), fov: num(10, 80, 40, 'Lens, degrees') },
   },
-  lens: {
-    kind: 'image-op',
-    label: 'Lens and grade',
-    note: 'Glow (bloom) of bright light, the Drift colour grade with vignette, depth of field (needs the grade). Default: as the world asks (glow at night).',
-    inputs: 1,
-    webgl2: false,
-    params: {
-      glow: pick(['auto', 'on', 'off'], 'auto', 'Glow'),
-      grade: pick(['auto', 'drift', 'none'], 'auto', 'Grade'),
-      focus: bool(false, 'Depth of field (autofocus at the centre; with the Drift grade)'),
-    },
-  },
   finish: {
     kind: 'image-op',
-    label: 'Finish (grade, haze, contact shade)',
-    note: 'One merged pass: contact shading from depth where things meet (grounds the SDF characters and cars), aerial haze by distance, a colour grade per place and time (auto: from the world and its look), a gentle contrast curve and a light vignette. No noise: stable in motion and the same for both eyes.',
+    label: 'Finish (tone map, glow, grade)',
+    note: 'The one output node of the scene\'s linear light: glow from the bright light (bloom), contact shade and aerial haze from depth, depth of field, exposure, the tone curve and the grade of a look (auto: the look of the place and time, LOOK_RULES), a vignette. One full-screen pass and a quarter-size glow pass. No noise that moves: stable in motion and the same for both eyes.',
     inputs: 1,
     webgl2: false,
     params: {
-      grade: pick(['auto', 'neutral', 'dusk', 'night', 'amber', 'morning'], 'auto', 'Grade'),
+      look: pick(['auto', ...Object.keys(LOOKS)], 'auto', 'Look'),
+      exposure: num(0.25, 4, 1, 'Exposure (x the look\'s)'),
+      glow: num(0, 2, 1, 'Glow (x the look\'s)'),
       haze: num(0, 1, 0.35, 'Aerial haze'),
       ao: num(0, 1, 0.6, 'Contact shade'),
-      vignette: num(0, 1, 0.25, 'Vignette'),
-      exposure: num(0.6, 1.6, 1, 'Exposure'),
+      vignette: num(0, 1, 1, 'Vignette (x the look\'s)'),
+      focus: pick(['auto', 'on', 'off'], 'auto', 'Depth of field (auto: the look\'s)'),
     },
   },
   pixel: {
@@ -212,11 +207,12 @@ export const SOCKETS = Object.freeze({
   output: { in: ['view', 'image'], out: null },
 })
 /**
- * The colour space of an image socket. Every pass draws display-referred 8-bit colour today (the swap-chain
- * format); a later linear HDR path (src/expedition has an rgba16float chain) becomes a change of this value and of
- * the nodes that convert, not a rewrite of each node.
+ * The colour space of the images. The scene draws linear light into a float target (scene-output.js; display levels
+ * in an 8-bit target on the Quest tier); the finish node is the one conversion to display levels (tone curve and
+ * grade); the styles and the outputs take display levels. A chain with no finish gets the bare transform (the
+ * neutral curve) before its style or output.
  */
-export const IMAGE_SPACE = 'display'
+export const IMAGE_SPACES = Object.freeze({ scene: 'linear', finish: 'display', styles: 'display', outputs: 'display' })
 
 /**
  * Cost class of each node, in full-screen passes at the output's size (1 = one fragment pass over the picture).
@@ -225,7 +221,7 @@ export const IMAGE_SPACE = 'display'
  */
 export const COSTS = Object.freeze({
   layers: 0, camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
-  finish: 1, lens: 2, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
+  finish: 1, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
   main: 0, record: 0, xr: 0, inset: 1, minimap: 1, agent: 1,
 })
 /** Full-screen passes a tier affords for the image operations of the main output (the linter warns past it). */
@@ -238,20 +234,6 @@ export function socketsOf(type) {
   return SOCKETS[type] ?? SOCKETS[t.kind]
 }
 export const STYLE_TYPES = Object.freeze(['pixel', 'lines', 'vectrex', 'paint'])
-/**
- * The finish node per tier: what each tier can afford (docs/compositor-20261215.md, costs). The
- * graph's values are the most a tier draws; a tier lowers them (quest and phones: no contact shade).
- */
-export const FINISH_TIERS = Object.freeze({
-  desktop: { ao: 1, haze: 1, vignette: 1 },
-  mac: { ao: 1, haze: 1, vignette: 1 },
-  'desktop-low': { ao: 1, haze: 1, vignette: 1 },
-  'ios-tablet': { ao: 0, haze: 1, vignette: 1 },
-  'ios-phone': { ao: 0, haze: 1, vignette: 1 },
-  phone: { ao: 0, haze: 1, vignette: 1 },
-  'phone-low': { ao: 0, haze: 0, vignette: 0 },
-  quest: { ao: 0, haze: 1, vignette: 0 },
-})
 const PANEL_TYPES = ['inset', 'minimap', 'agent']
 const ID = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
 const CAMERA_ID = /^[A-Za-z0-9_:-]{1,64}$/
@@ -372,7 +354,6 @@ export function chainOf(graph, outputId) {
   }
   if (!at || !['camera', 'drone'].includes(at.type)) fail('Output ' + outputId + ' does not reach a camera or a drone.')
   if (imageOps.filter((n) => STYLE_TYPES.includes(n.type)).length > 1) fail('Output ' + outputId + ': one style (pixel, lines, vectrex, paint) at most.')
-  if (imageOps.filter((n) => n.type === 'lens').length > 1) fail('Output ' + outputId + ': one lens node at most.')
   if (imageOps.filter((n) => n.type === 'finish').length > 1) fail('Output ' + outputId + ': one finish node at most.')
   const fi = imageOps.findIndex((n) => n.type === 'finish'),
     si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type))
@@ -388,8 +369,9 @@ export function layersOf(graph) {
 
 /**
  * The plan of a graph: what the runtime draws. Each output with its camera
- * source, the camera operations folded into one object, the style (one of
- * STYLE_TYPES or null) with its parameters, and the lens overrides.
+ * source, the camera operations folded into one object, the finish (the tone
+ * map, glow and grade; null: the bare transform) and the style (one of
+ * STYLE_TYPES or null) with its parameters.
  */
 export function plan(graph) {
   const g = normalise(graph)
@@ -398,7 +380,6 @@ export function plan(graph) {
     .map((o) => {
       const c = chainOf(g, o.id)
       const style = c.imageOps.find((n) => STYLE_TYPES.includes(n.type)) ?? null
-      const lens = c.imageOps.find((n) => n.type === 'lens') ?? null
       const finish = c.imageOps.find((n) => n.type === 'finish') ?? null
       const ops = {}
       for (const op of c.cameraOps) ops[op.type] = { ...op }
@@ -410,7 +391,6 @@ export function plan(graph) {
         sourceId: c.source.id,
         camera: ops,
         style: style ? { type: style.type, ...paramsOf(style) } : null,
-        lens: lens ? paramsOf(lens) : null,
         finish: finish ? { type: 'finish', ...paramsOf(finish) } : null,
       }
     })
@@ -430,10 +410,10 @@ const styled = (type, params = {}, pre = []) => [L(), person(), ...pre, { id: ty
 export const PRESETS = Object.freeze({
   default: {
     label: 'Default',
-    note: 'Your camera, the finish (contact shade, haze, grade for the place and time; less on phones and Quest), the main view.',
+    note: 'Your camera, the finish (glow, tone curve and grade of the look of the place and time; contact shade, haze and depth of field where the tier affords them), the main view.',
     nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'main', type: 'main', in: ['finish'] }],
   },
-  plain: { label: 'Plain', note: 'Your camera to the main view with no finish: the passes the world asks for only.', nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }] },
+  plain: { label: 'Plain', note: 'Your camera to the main view with no finish: the bare transform (neutral curve), no glow, no grade.', nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }] },
   pixel: {
     label: 'Pixel art',
     note: 'Art pixels, outlines, 32 colours, from your camera. (A telephoto node gives the near-orthographic look near the ground; from high up it puts the camera in the fog.)',
@@ -484,9 +464,9 @@ export function presetGraph(id) {
 // ---------- the deep link (short form)
 // comp=<preset>, or outputs joined by ~, each <output>@<source>[.<op>[:<value>]]*
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
-// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], lens[:glow|nograde|focus],
-// finish[:<grade>], pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
-// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows] item.
+// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
+// pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
+// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog] item.
 // Example: comp=L.ghost~main@person.vz:3.pixel:3~minimap@person.top
 const OUTPUT_TYPES = ['main', 'inset', 'minimap', 'agent', 'record', 'xr']
 
@@ -502,6 +482,8 @@ export function toShort(graph) {
   if (lay.under) l.push('under' + (lay.cut !== ld.cut ? ':' + lay.cut : ''))
   if (!lay.mirror) l.push('nomirror')
   if (!lay.shadows) l.push('noshadows')
+  if (!lay.clouds) l.push('noclouds')
+  if (!lay.smog) l.push('nosmog')
   if (l.length) items.push(['L', ...l].join('.'))
   const outs = g.nodes.filter((n) => OUTPUT_TYPES.includes(n.type))
   outs.sort((a, b) => (a.type === 'main' ? -1 : b.type === 'main' ? 1 : 0))
@@ -524,10 +506,8 @@ function stepOf(n) {
       return 'tele' + (n.pitch !== d.pitch ? ':' + n.pitch : '')
     case 'topdown':
       return 'top' + (n.height !== d.height ? ':' + n.height : '')
-    case 'lens':
-      return 'lens' + (n.focus ? ':focus' : n.glow === 'on' ? ':glow' : n.grade === 'none' ? ':nograde' : '')
     case 'finish':
-      return 'finish' + (n.grade !== d.grade ? ':' + n.grade : '')
+      return 'finish' + (n.look !== d.look || n.exposure !== d.exposure ? ':' + n.look : '') + (n.exposure !== d.exposure ? ':x' + Math.round(n.exposure * 100) : '')
     case 'pixel':
       return 'pixel' + (n.px !== d.px ? ':' + n.px : '')
     case 'vectrex':
@@ -568,6 +548,8 @@ export function fromShort(short) {
         else if (k === 'under') Object.assign(nodes[0], { under: true }, v != null ? { cut: Number(v) } : {})
         else if (k === 'nomirror') nodes[0].mirror = false
         else if (k === 'noshadows') nodes[0].shadows = false
+        else if (k === 'noclouds') nodes[0].clouds = false
+        else if (k === 'nosmog') nodes[0].smog = false
         else fail('Unknown layers setting ' + st + '.')
       }
       continue
@@ -586,14 +568,12 @@ export function fromShort(short) {
     else nodes.push(up)
     let last = up.id
     for (const st of steps.slice(1)) {
-      const [k, v] = st.split(':')
+      const [k, v, w] = st.split(':')
       const n = { id: id(k), in: [last] }
       if (k === 'vz') Object.assign(n, { type: 'relief', vz: Number(v) })
       else if (k === 'tele') Object.assign(n, { type: 'telephoto' }, v != null ? { pitch: Number(v) } : {})
       else if (k === 'top') Object.assign(n, { type: 'topdown' }, v != null ? { height: Number(v) } : {})
-      else if (k === 'lens')
-        Object.assign(n, { type: 'lens' }, v === 'glow' ? { glow: 'on' } : v === 'nograde' ? { grade: 'none' } : v === 'focus' ? { focus: true, grade: 'drift', glow: 'on' } : {})
-      else if (k === 'finish') Object.assign(n, { type: 'finish' }, v != null ? { grade: v } : {})
+      else if (k === 'finish') Object.assign(n, { type: 'finish' }, v != null ? { look: v } : {}, w != null ? { exposure: /^x\d+$/.test(w) ? Number(w.slice(1)) / 100 : NaN } : {})
       else if (k === 'pixel') Object.assign(n, { type: 'pixel' }, v != null ? { px: Number(v) } : {})
       else if (k === 'lines') n.type = 'lines'
       else if (k === 'vectrex') Object.assign(n, { type: 'vectrex' }, v === 'overlay' ? { overlay: true } : {})
@@ -735,7 +715,10 @@ export function lint(graph, { tier = 'desktop' } = {}) {
       const budget = PASS_BUDGET[tier] ?? PASS_BUDGET.desktop
       for (const o of p.outputs) {
         const c = chainOf(p.graph, o.id)
-        const cost = c.imageOps.reduce((sum, n) => sum + COSTS[n.type], 0)
+        // A float scene target (every tier but quest: scene-output.js) is always converted: a chain with no
+        // finish pays the bare transform, the same full-screen pass.
+        const bare = tier !== 'quest' && !c.imageOps.some((n) => n.type === 'finish') ? COSTS.finish : 0
+        const cost = c.imageOps.reduce((sum, n) => sum + COSTS[n.type], bare)
         if (o.type === 'main' && cost > budget) warn(o.id, 'Image operations cost ' + cost + ' full-screen passes; the ' + tier + ' tier affords ' + budget + '.')
       }
       const panels = p.outputs.filter((o) => PANEL_TYPES.includes(o.type)).length

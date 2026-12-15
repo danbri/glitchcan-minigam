@@ -1,13 +1,15 @@
 // The compositor on the page: it runs the graph of engine/compositor.js. For each output
 // it makes the drawn camera (the source camera or drone, then relief, telephoto or top
-// down), puts the style and lens choices on it (userData.comp, read by field-gpu.js),
+// down), puts the finish (looks.js) and style on it (userData.comp, read by field-gpu.js),
 // applies the layers node to the world (buildings solid, ghost or off; below ground with
 // the cut and its gauge; mirror; shadows), moves the drones, draws the panels (inset,
 // minimap, agent view) on their own small stages under the tier budget, and takes the
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
-import { FINISH_TIERS, PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
+import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
 import { fieldStage } from './engine/field-gpu.js'
+import { finishSettings, lookFor, timeOfDay } from './engine/looks.js'
+import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
 import { sharedGovernor } from './engine/governor.js'
 import { creditStrip, sourcesOf } from './engine/sources.js'
@@ -174,7 +176,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   let river = null,
     riverLoading = null
   let clock = performance.now()
-  const stats = { mainDerived: false, frames: 0 }
+  const stats = { mainDerived: false, frames: 0, look: null, context: null }
 
   // ---------- set and read
   function input(x) {
@@ -214,6 +216,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       layers: { ...current.layers, under_stats: under ? { ...under.stats } : null },
       drones: [...drones.values()].map((d) => ({ id: d.id, vehicle: d.drone.vehicle, ride: d.ride, path: d.drone.path })),
       main_camera_derived: stats.mainDerived,
+      look: stats.look,
+      place_time: stats.context,
+      scene_target: player.stage?.scene ? { hdr: player.stage.scene.hdr, format: player.stage.scene.format, bytes_per_pixel: player.stage.scene.bytes } : null,
       tier: sharedGovernor().stats().tier,
       pressure: sharedGovernor().stats().pressure?.level ?? null,
       error,
@@ -329,7 +334,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function cameraFor(o, aspect = null) {
     const src = sourceOf(o)
     if (!src) return null
-    const plain = !Object.keys(o.camera).length && !o.style && !o.lens && !o.finish && aspect == null
+    const plain = !Object.keys(o.camera).length && !o.style && !o.finish && aspect == null
     if (plain && (o.source.camera === 'person' || o.source.drone?.length)) return src.cam
     let cam = derived.get(o.id)
     if (!cam) derived.set(o.id, (cam = new PerspectiveCamera()))
@@ -349,12 +354,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     const now = cam.matrixWorld.elements.join(',')
     last.set(o.id, now)
     const tier = sharedGovernor().stats().tier
-    const passes = [o.finish && finishFor(o.finish, tier), o.style].filter(Boolean)
     cam.userData.comp =
-      passes.length || o.lens
+      o.finish || o.style
         ? {
-            style: passes.length ? { passes } : null,
-            lens: o.lens,
+            finish: o.finish ? finishFor(o.finish, tier) : null,
+            style: o.style ? { passes: [o.style] } : null,
             styleFrame: {
               moving: moved != null && moved !== now,
               dpr: Math.min(2, globalThis.devicePixelRatio || 1),
@@ -366,17 +370,36 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     return cam
   }
 
-  // The finish for this tier and world: the tier's caps (FINISH_TIERS) and the grade of the place and time.
-  function finishFor(f, tier) {
-    const cap = FINISH_TIERS[tier] ?? FINISH_TIERS.desktop
-    let grade = f.grade
-    if (grade === 'auto') {
-      const w = player.world
-      const id = worldId()
-      const look = w?.clock?.look ?? (w?.preset?.night ? 'night' : 'day')
-      grade = /titan|expedition/.test(id ?? '') ? 'amber' : look === 'night' || w?.preset?.night ? 'night' : look === 'dusk' ? 'dusk' : 'neutral'
+  // The place and time of the open world, for the looks (looks.js LOOK_RULES): world id, body, time of day, lon, lat.
+  function placeTime() {
+    const w = player.world
+    const id = worldId()
+    const body = w?.body ?? (/titan|expedition|drift/.test(id ?? '') || w?.titanCity ? 'titan' : 'earth')
+    let lat = null,
+      lon = null,
+      solarHour = null
+    if (DOCKLANDS_WORLDS.includes(id)) {
+      const k = unitsPerMetre() || 1
+      const t = player.controls.target
+      try {
+        const g = docklandsFrame().toGeodetic([t.x / k, t.y / k, t.z / k])
+        lat = g.lat
+        lon = g.lon
+      } catch {}
     }
-    return { ...f, grade, ao: f.ao * cap.ao, haze: f.haze * cap.haze, vignette: f.vignette * cap.vignette }
+    if (w?.sunInstant != null && lon != null) solarHour = ((((w.sunInstant / 3600000) % 24) + lon / 15) % 24 + 24) % 24
+    // The sun at the looked-at point where the world has one (Moglob's sky), else the world's named look.
+    const sunUp = w?.sky?.targetSunUp ?? null
+    const time = timeOfDay(sunUp != null ? { sunUp, solarHour } : { look: w?.clock?.look ?? (w?.preset?.night ? 'night' : null), solarHour })
+    return { world: id, body: body === 'earth-1' ? 'earth-1' : body, time, lat, lon }
+  }
+  // The finish for this tier and world: the look (the node's, or the place and time's) and the tier's caps.
+  function finishFor(f, tier) {
+    const ctx = placeTime()
+    const look = f.look === 'auto' ? lookFor(ctx) : f.look
+    stats.look = look
+    stats.context = ctx
+    return finishSettings(f, look, tier)
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */
@@ -390,6 +413,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     stepDrones(player.paused ? 0 : dt)
     applyLayers(w, now)
     const main = current.outputs.find((o) => o.type === 'main')
+    // A headset's eyes (field-gpu.js, a float target): the main chain's look with the xr caps (no glow, contact
+    // shade, depth of field, vignette or glitch band; the same for both eyes).
+    if (player.stage && !player.immersive) player.stage.xrFinish = main?.finish ? finishFor(main.finish, 'xr') : null
     if (player.immersive || !main) return player.camera
     const ride = main.source.drone && drones.get(main.sourceId)?.ride
     const o = ride ? { ...main, source: { camera: 'person' } } : main
@@ -438,6 +464,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function applyLayers(w, now) {
     const L = current.layers
     w.shadows = L.shadows
+    // the analytic sky's cloud layer (gpu-ocean.js) and Titan's street smog (titan-city.js)
+    w.clouds = L.clouds
+    w.streetSmog = L.smog
     const faint = !!L.under
     const mode = L.buildings
     // Streamed tiles bring new materials: look again when the world changes, at most twice a second.
@@ -623,6 +652,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
         p.canvas.height = budget.height
         p.canvas.style.width = budget.width + 'px'
         p.canvas.style.height = budget.height + 'px'
+        // The box is the picture's width: a long caption (an agent's name and camera) widened it, and the black
+        // figure background showed as a black right part of the panel.
+        p.box.style.width = budget.width + 'px'
       }
       if (p.dot) {
         const c = player.camera.position,

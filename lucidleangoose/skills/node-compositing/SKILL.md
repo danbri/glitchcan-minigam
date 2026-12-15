@@ -405,12 +405,13 @@ None of these change its code.
 
 1. The TSL nodes cannot be used directly: the engine is raw WebGPU (section 1.1). Port algorithms (MIT, credit
    three.js) to WGSL. `GTAONode` (`ao`) is the node that a hand-written AO pass would duplicate: port it rather than
-   invent one. Keep the night lens's quarter-resolution glow over `BloomNode` on Quest (11 passes against 2).
+   invent one. The finish keeps a quarter-resolution glow (one pass plus taps in the output pass) rather than `BloomNode`
+   (11 passes against 2).
 2. Moglob's `styles.js` and most community skills use `RenderPipeline` (three r183 or later). In 0.180 the chain
    class is `PostProcessing`. Do not copy code between the two without that change, and remember that we do not
    use either on the WebGPU stage.
-3. Declare the colour space of each image socket (`display` now). A later linear path then becomes a graph-level
-   change, not a rewrite of every node.
+3. Declare the colour space of each image socket (`IMAGE_SPACES`: the scene is linear, the finish converts, styles
+   and outputs take display levels; section 7b).
 4. Reversed-Z `depth32float` everywhere; three's depth nodes assume standard depth. Sky is depth 0.
 5. Splats write no depth. Depth of field, lines, vectrex edges and AO see through splats. Give those nodes a note
    in the node table, and decide per node: ignore splats, or add a splat coverage or depth output later.
@@ -445,6 +446,30 @@ Code and numbers: lucidleangoose/docs/compositor-20261215.md, docs/compositor-br
   `transparent`, `opacity` and `depthWrite` of all materials, so do not skip them.
 - **Build after a rebase, not during one**: a build that ran while `git rebase` rewrote files mixed two trees and
   failed at load ("Unknown surface finish rust").
+
+## 7b. What the HDR pass found (2026-12-15, second pass; design: docs/compositor-20261215.md, section 13)
+
+- **A float target does not make a scene HDR.** Most of our scene shaders compute display levels; through
+  `sceneOut()` they are decoded to linear and stop at 1. Only the sky, the sun and the water write radiance
+  (`sceneOutLinear`). So a glow threshold over 1 finds nothing in a street: keep looks' glow thresholds at 0.6 to 0.9
+  until the windows, lamps and lanterns write real emissive strengths. Move one shader at a time.
+- **One WGSL block for both targets.** Every scene shader writes through `sceneOutputWGSL(hdr)`; on the 8-bit
+  (Quest) target the same calls encode sRGB. Do not branch the shaders on the tier.
+- **`rg11b10ufloat` costs the same bytes as 8-bit**, but only with the `rg11b10ufloat-renderable` feature, which the
+  device must request. SwiftShader has it. Without it the fallback is `rgba16float` (twice the bytes).
+- **Do not name a WGSL entry point after a builtin** (`select` shadowed the builtin): `pickGlow`.
+- **A dot in a short-form value breaks the step split** (`finish:dusk:1.2` read as two steps): exposure is `x120`.
+- **The world's named look can contradict the sky.** Moglob kept `clock.look = 'day'` at 15:45 in December; read
+  `sky.targetSunUp` first, the named look last.
+- **Float32 in tests**: a uniform of 0.55 reads back as 0.550000011920929; compare with a tolerance.
+- **Captures under load**: on a 4-core VM at load 6 to 30 a scene can take from 30 s to over 10 min to draw its
+  frames. A killed capture leaves its Chromium running: kill by process id, then rerun. The cab rank "before"
+  capture was blank because its tiles had not arrived, not because of the old finish: compare like with like.
+- **Small grade changes vanish at phone size.** The first London dusk look (exposure 1.5, saturation 1.32, split
+  toning 0.8) was hard to tell from the old picture; the look needs a clear white balance shift and split toning at
+  full strength to read on a phone.
+- **No time term in dither or grain**: a fixed interleaved-gradient dither does not crawl in motion and is the
+  same for both eyes. The Earth -1 band moves slowly (14 s a sweep) and is off in a headset.
 
 ## 8. Re-checking this skill
 

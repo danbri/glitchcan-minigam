@@ -83,8 +83,9 @@ const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing',
 /**
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
  * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
- * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade), crowd=<n> (people round the eye, the
- * shared characters of titan-crowd.js; default by device tier), smog=0 (no street smog), dof=0 (no depth of field).
+ * crowd=<n> (people round the eye, the shared characters of titan-crowd.js; default by device tier). The look
+ * (glow, Drift's tone curve and grade, depth of field) is the compositor's finish node (looks.js, titan-*); the
+ * street smog is the compositor's layers node (smog).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
@@ -103,12 +104,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     haze: !off('haze'),
     snow: q.get('snow') === '1' || q.get('snow') === 'on',
     orbit: !off('orbit'),
-    bloom: !off('bloom'),
     // people round the eye (titan-crowd.js, docs/characters-20261215.md); 0 or absent: the tier's number
     crowd: Math.max(0, Math.min(20000, Math.round(Number(q.get('crowd')) || 0))),
-    grade: !off('grade'),
-    smog: !off('smog'),
-    dof: !off('dof') && !q.has('lite'),
   }
 }
 
@@ -151,20 +148,6 @@ export const LOOKS = Object.freeze({
 // Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
 // falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
 export const HAZE = Object.freeze({ day: 0.0019, dusk: 0.003, night: 0.0034, snow: 0.0042, falloff: 0.012, clear: 35 })
-/**
- * Lens settings per look (gpu-night.js preset.lens). Drift blooms what is over 1.3 in its HDR image (post.wgsl
- * bloomDown), which by day includes every sunlit wall and the bright sky (its Sun is 2.7 strong), and adds the glow
- * back warm (0.36, 0.3, 0.24): a broad amber halation that lifts the shadows. Here the image is already in display
- * levels, so by day the glow starts at 0.45 (sunlit surfaces) and spreads twice the engine's own radius; at night
- * from 0.26 (lamps, windows, lanterns), stronger. Tuned by eye against #expedition?place=market_1.
- */
-export const LENS = Object.freeze({
-  day: Object.freeze({ from: 0.45, to: 0.95, gain: 1.5, spread: 2, tint: [1.2, 1, 0.8] }),
-  dusk: Object.freeze({ from: 0.35, to: 0.92, gain: 1.4, spread: 2, tint: [1.2, 1, 0.8] }),
-  night: Object.freeze({ from: 0.26, to: 0.9, gain: 1.5, spread: 1.6, tint: [1.2, 1, 0.8] }),
-})
-// tiers with no depth of field (governor.js TIERS): the pass's eight taps are for a computer's GPU
-const NO_FOCUS = new Set(['quest', 'phone', 'phone-low', 'ios-phone'])
 export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 'dusk' : 'night')
 // Drift's street smog (scene.wgsl fogParts, second term): extinction 0.02 W (0.3 + neon) per metre at the ground, a
 // falloff of 0.045 per metre, up to 0.7, after the same clear 35 m; W the window level of the look (main.js win),
@@ -868,7 +851,7 @@ export async function titanCity(world, sun) {
       // a lantern is taller than wide (Drift's are ellipsoids, 0.42 by 0.55)
       if (l.lantern) o.scale.set(l.w, l.w * 1.3, l.w)
       else o.scale.setScalar(l.w)
-      // bright enough for the lens pass to bloom them (preset.bloom), as Drift's lantern strings do
+      // over 1 in the float scene target, so the finish's glow takes them, as Drift's bloom takes its lantern strings
       c.copy(l.tint).multiplyScalar(3.2)
     }, 'Drift lights')
     // the wires (a short straight piece from lantern to lantern) and the poles that carry them
@@ -1061,8 +1044,9 @@ export async function titanCity(world, sun) {
     neonTarget = n / 81
     // in a second, half way (Drift: dt 0.5 a second)
     neonShare = first ? neonTarget : neonShare + (neonTarget - neonShare) * 0.4
+    // the compositor's layers node turns the street smog on and off (world.streetSmog)
     const hz = world.preset?.haze
-    if (hz?.smog) hz.smog = smogFor(clock.look)
+    if (hz) hz.smog = world.streetSmog === false ? null : smogFor(clock.look)
   }
   /** Stream the city for an eye in frame metres: blocks, then the batch. */
   function streamCity(p, perUpdate) {
@@ -1111,14 +1095,7 @@ export async function titanCity(world, sun) {
       light: L.light,
       ambient: L.amb,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
-      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: options.smog ? smogFor(look) : null } : null,
-      // Drift's post pass, cheaply: the engine's lens pass blooms the lights, and its 'drift' grade gives the S
-      // curve, saturation, split toning and vignette of drift-city/src/post.wgsl (?bloom=0, ?grade=0 to compare)
-      bloom: options.bloom,
-      grade: options.bloom && options.grade ? 'drift' : null,
-      // the glow (gpu-night.js, LENS): Drift's broad warm halation by day, lamps and lanterns at night. Depth of
-      // field (?dof=0 off; off on the phone and Quest tiers and with ?lite): Drift's, in the same pass.
-      lens: { ...LENS[look === 'night' ? 'night' : look === 'dusk' ? 'dusk' : 'day'], focus: options.dof && !NO_FOCUS.has(governor.tier), metres: 1 / SCALE },
+      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: world.streetSmog === false ? null : smogFor(look) } : null,
     }
     snow.mesh.visible = look === 'snow' || options.snow
     key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)

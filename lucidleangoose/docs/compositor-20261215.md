@@ -14,7 +14,10 @@ Code:
 | file | what |
 |---|---|
 | [`src/engine/compositor.js`](../src/engine/compositor.js) | pure: node types, sockets, `normalise`, `lint`, `plan`, presets, short form, JSON-LD, tier budgets |
-| [`src/engine/gpu-style.js`](../src/engine/gpu-style.js) | WGSL: the finish pass and the Moglob styles (pixel, lines, vectrex, paint), chained |
+| [`src/engine/scene-output.js`](../src/engine/scene-output.js) | the scene target (float or 8-bit by tier) and the WGSL block every scene shader writes through (section 13) |
+| [`src/engine/looks.js`](../src/engine/looks.js) | pure: tone curves, looks as data, `LOOK_RULES` (body, world, time, place), `FINISH_TIERS`, `finishSettings` |
+| [`src/engine/gpu-finish.js`](../src/engine/gpu-finish.js) | WGSL: the finish (glow, tone map, grade, haze, contact shade, depth of field, Earth -1 glitch) |
+| [`src/engine/gpu-style.js`](../src/engine/gpu-style.js) | WGSL: the Moglob styles (pixel, lines, vectrex, paint), chained after the finish |
 | [`src/compositor-view.js`](../src/compositor-view.js) | runtime: drawn camera of the main view, layers, below ground and gauge, drones, panels, capture |
 | [`src/compositor-panel.js`](../src/compositor-panel.js) | the Compositor sheet (node editor look) |
 | [`src/compositor-tools.js`](../src/compositor-tools.js) | WebMCP tools `get_compositor`, `set_compositor`, `capture_view` |
@@ -22,9 +25,11 @@ Code:
 | [`scripts/lint-compositor.mjs`](../scripts/lint-compositor.mjs) | the graph linter (all presets, or given graphs) |
 | [`scripts/compositor-browser.mjs`](../scripts/compositor-browser.mjs) | headless captures, error check, interleaved A/B costs |
 | [`tests/compositor.test.js`](../tests/compositor.test.js) | presets, short form, sockets, linter, JSON-LD, budgets, camera maths, below-ground geometry |
+| [`tests/looks.test.js`](../tests/looks.test.js) | looks, look rules, time of day, tier caps, the finish uniforms, the scene target, no look flags left |
+| [`scripts/look-browser.mjs`](../scripts/look-browser.mjs) | phone-size captures of the looks (market_1, river at sunset, cab rank at dusk, Greenwich, Earth -1, dragon) |
 
-Hooks into shared files (small): `field-gpu.js` reads `camera.userData.comp` (style, lens overrides) and runs the
-style passes after the lens; `player.js` draws `player.drawCamera?.() ?? player.camera`; `main.js` makes the
+Hooks into shared files (small): `field-gpu.js` reads `camera.userData.comp` (finish settings, style) and runs the
+finish, then the style; `player.js` draws `player.drawCamera?.() ?? player.camera`; `main.js` makes the
 compositor, its sheet and tools, calls `frame()` after each frame and `worldLoaded()` after a load;
 `time-place.js` has Moglob's named views; `time-place-panel.js` applies a view's `comp`.
 
@@ -36,30 +41,29 @@ Each node has an `id`, a `type`, `in` (the ids of its inputs) and its parameters
 |---|---|---|---|
 | source | `layers` (camera, drone) or nothing (layers) | `layers` or `view` | `layers`, `camera`, `drone` |
 | camera-op | `view` | `view` | `relief`, `telephoto`, `topdown` |
-| image-op | `view` or `image` | `image` | `finish`, `lens`, `pixel`, `lines`, `vectrex`, `paint` |
+| image-op | `view` or `image` | `image` | `finish`, `pixel`, `lines`, `vectrex`, `paint` |
 | output | `view` or `image` | – | `main`, `inset`, `minimap`, `agent`, `record`, `xr` |
 
-`view` is a camera pose and projection not yet drawn; `image` is a drawn picture. Every image socket has the
-colour space `display` (`IMAGE_SPACE`: display-referred 8-bit, the swap-chain format), so a later linear HDR path is
-a change of that value and of the converting nodes. Links are ids (`in: ["cam"]`) or typed
+`view` is a camera pose and projection not yet drawn; `image` is a drawn picture. Colour spaces (`IMAGE_SPACES`):
+the scene is linear radiance (a float target; on the Quest tier an 8-bit target, section 13); the finish is the one
+conversion to display levels; styles and outputs take display levels. Links are ids (`in: ["cam"]`) or typed
 (`in: {"view": ["cam", "out"]}`: socket, then node and output); the linter rejects a link into a socket of the wrong
 type. Depth is reversed-Z `depth32float` (1 near, 0 far, sky 0); the style shaders read it that way.
 
-**Splats write no depth.** `finish` (contact shade, haze), `lines`, `vectrex` edges, `pixel` outlines and the lens
-depth of field see through splats: they shade and outline what is behind a splat. Until splats give a coverage or
+**Splats write no depth.** `finish` (contact shade, haze, depth of field), `lines`, `vectrex` edges and `pixel`
+outlines see through splats: they shade and outline what is behind a splat. Until splats give a coverage or
 depth output, these nodes ignore splats. So camera operations always come
 before image operations, and a style cannot feed a camera.
 
 | type | parameters | what it does | WebGL2 |
 |---|---|---|---|
-| `layers` | buildings solid/ghost/off, under, cut −40..60 m, mirror, shadows | what the world draws (Moglob `?bmode`, `?view=under`, `?cut`); the water mirror and sun shadows on or off | yes |
+| `layers` | buildings solid/ghost/off, under, cut −40..60 m, mirror, shadows, clouds, smog | what the world draws (Moglob `?bmode`, `?view=under`, `?cut`); the water mirror, sun shadows, the sky's cloud layer and Titan's street smog on or off | yes |
 | `camera` | camera id | any registered camera (`person`, `look:<agent>`, `cam-<n>`, `follow:<character>`): docs/cameras-20261214.md | yes |
 | `drone` | vehicle copter/boat/walk, speed, ride | a moving camera registered as `drone:<vehicle>` (owner: installation "Drone"); ride puts your eye there | yes |
 | `relief` | vz 1..5 | vertical exaggeration as Moglob `setVz`: the drawn camera's matrix is S(1, 1/vz, 1)·M, so the SDF fields stay consistent; picking and tools keep true heights; not in a headset | yes |
 | `telephoto` | pitch, snap, offset, factor | far back on the line of sight with a narrow lens (near orthographic) for pixel art; heading snapped to quarter turns + 45° | yes |
 | `topdown` | height m, fov | straight down, north up: the minimap camera | yes |
-| `finish` | grade auto/neutral/dusk/night/amber/morning, haze, ao, vignette, exposure | ONE merged pass: contact shade from depth, aerial haze by distance, grade per place and time, contrast curve, vignette; no noise | no |
-| `lens` | glow, grade, focus | overrides for the existing lens pass (gpu-night.js: bloom, Drift grade, autofocus depth of field) | no |
+| `finish` | look (auto or a look id), exposure, glow, haze, ao, vignette, focus auto/on/off | the one output node of linear light: glow, contact shade, haze, depth of field, exposure, tone curve, grade, vignette (section 13) | no (WebGL2 has its own tone map) |
 | `pixel` | px, edge | art pixels, 32-colour palette (own colours), dark outlines on brightness or depth steps | no |
 | `lines` | width, wash | pen lines from depth steps, creases and colour edges on paper | no |
 | `vectrex` | overlay, glow, persistence | phosphor lines on black, glow, afterglow from a history texture | no |
@@ -71,18 +75,10 @@ before image operations, and a style cannot feed a camera.
 | `record` | quality | a JPEG of the main view with the credit strip from the sources registry (`capture_view`) | yes (2D canvas) |
 | `xr` | – | the headset eyes: layers only in this version | yes |
 
-**The finish** is the answer to "use it wisely": one fragment pass, no extra targets, depth read from the scene's
-depth buffer that already exists. Contact shade is an 8-tap ring on depth (no noise, so stable in motion and the same
-for both eyes); haze is `1 − exp(−(metres − 800) / 9000)` (none nearer than 800 m) toward a per-grade haze colour; the grade is gain, saturation, an
-S-curve and a shoulder. `grade: auto` picks amber for Titan worlds, night when the world's look is night, dusk at
-dusk, else neutral. Tier caps (`FINISH_TIERS`): contact shade off on iOS tablet, phones and Quest; vignette off on
-Quest (vignette in a headset is a comfort tool, not a look); all off on `phone-low`.
-
-**Not done (with reason): a true HDR scene target and a filmic tone map.** Every pipeline of field-gpu.js (scene,
-SDF fields, mirror, shadows, lens) targets the 8-bit swap-chain `format`. An `rgba16float` scene target means a
-second variant of every pipeline and twice the scene bandwidth; on Quest that is the largest single cost we could
-add. It needs its own measured change, not a side effect of the compositor. The finish works on the 8-bit picture
-(a shoulder curve, not a tone map).
+**The finish** is the answer to "use it wisely": one full-screen pass plus a quarter-size glow pass, depth read
+from the scene's depth buffer that already exists. Section 13 has the HDR target, the order of operations, the
+looks and the tier caps. (Until 2026-12-15 the finish worked on the 8-bit picture with a shoulder curve, and a
+separate `lens` node drove gpu-night.js; both are deleted.)
 
 **Checked first: three.js TSL nodes** (coordinator, 2026-12-15). three 0.180 ships `three/examples/jsm/tsl/display/`
 (BloomNode, DepthOfFieldNode, GTAONode, PixelationPassNode, SobelOperatorNode, AfterImageNode, Lut3DNode, FXAA, SMAA,
@@ -92,17 +88,18 @@ The passes here are our own WGSL; the ideas match PixelationPassNode (pixel), So
 (vectrex afterglow) and a cheap GTAO-like ring (contact shade). If the stage moves to WebGPURenderer, swap them.
 
 **Cost classes and the linter.** `COSTS` gives each node a cost in full-screen passes (camera operations 0;
-finish 1, pixel 1, lines 1, vectrex 1.5, lens 2, paint 2; a panel 1 plus a scene draw). `PASS_BUDGET` gives what a
-tier affords for the main output's image operations (desktop 6, ios-tablet 3, phones 2, phone-low 1, quest 1).
-`lint` warns past it: on Quest, Default (finish, 1) passes; Vector CRT (1.5) and Painted (2) are flagged.
+finish 1, pixel 1, lines 1, vectrex 1.5, paint 2; a panel 1 plus a scene draw). `PASS_BUDGET` gives what a
+tier affords for the main output's image operations (desktop 6, desktop-low 4, ios-tablet 3, phones 2, phone-low 1,
+quest 1). A chain with no finish still pays the bare transform (1) on every tier with a float target (all but
+quest). `lint` warns past it: on phones Vector CRT (2.5) and Painted (3); on Quest Vector CRT (1.5) and Painted (2).
 
 ## 2. Graph as data
 
 ```json
-{ "version": 1, "nodes": [
+{ "version": 2, "nodes": [
   { "id": "scene", "type": "layers", "buildings": "ghost", "under": true, "cut": 2 },
   { "id": "you", "type": "camera", "in": ["scene"], "camera": "person" },
-  { "id": "finish", "type": "finish", "in": ["you"], "grade": "auto" },
+  { "id": "finish", "type": "finish", "in": ["you"], "look": "auto" },
   { "id": "main", "type": "main", "in": ["finish"] },
   { "id": "top", "type": "topdown", "in": ["you"], "height": 1500 },
   { "id": "map", "type": "minimap", "in": ["top"], "corner": "tr" } ] }
@@ -110,7 +107,7 @@ tier affords for the main output's image operations (desktop 6, ios-tablet 3, ph
 
 - `normalise` completes and checks a graph (throws the first fault, in plain words): ids, parameter ranges, exactly
   one `main`, at most one layers, one xr, two record, four panels, 32 nodes; camera ops before image ops; one style,
-  one lens, one finish per chain; the finish before a style; a graph `version` newer than the runtime is refused.
+  one finish per chain; the finish before a style; a graph `version` newer than the runtime is refused.
 - `lint(graph, {tier})` lists every problem without throwing: socket types, missing inputs, nodes no output uses,
   more panels than the tier draws, a style on the xr output. `node scripts/lint-compositor.mjs [--tier quest] [g.json |
   short …]` (exit 1 on an error).
@@ -122,21 +119,21 @@ tier affords for the main output's image operations (desktop 6, ios-tablet 3, ph
 `comp=<preset>` or outputs joined by `~`; the default is left out of the link.
 
 ```
-L.<ghost|off>[.under[:cut]][.nomirror][.noshadows]                       the layers item (optional, first)
+L.<ghost|off>[.under[:cut]][.nomirror][.noshadows][.noclouds][.nosmog]  the layers item (optional, first)
 <output>@<camera id | drone:copter|boat|walk[:ride]>[.op[:value]]...       one output
-ops: vz:<n>  tele[:pitch]  top[:height]  finish[:grade]  lens[:glow|nograde|focus]
+ops: vz:<n>  tele[:pitch]  top[:height]  finish[:<look>[:x<exposure %>]]
      pixel[:px]  lines  vectrex[:overlay]  paint[:dab]
 ```
 
 Examples: `comp=pixel`, `comp=L.ghost.under:-10~main@person`, `comp=main@person.vz:3.pixel:4~minimap@person.top`,
-`comp=main@person.finish:dusk~agent@look:browser-agent`.
+`comp=main@person.finish:london-dusk:x120~agent@look:browser-agent`, `comp=L.nosmog~main@person.finish`.
 
 ## 3. Presets
 
 | id | label | graph |
 |---|---|---|
 | `default` | Default | person → finish(auto) → main |
-| `plain` | Plain | person → main (no finish) |
+| `plain` | Plain | person → main (no finish: the bare transform, neutral curve) |
 | `pixel` | Pixel art | person → pixel → main (a telephoto node is optional: from high up it puts the camera in the world's fog) |
 | `lines` | Line drawing | person → lines → main |
 | `vectrex` | Vector CRT | person → vectrex → main |
@@ -215,8 +212,9 @@ OpenStreetMap-derived, ODbL 1.0; the licence is in `under.json` meta and the cre
 | Moglob `?style`, `?bmode`, `?vz`, `?cut` | – | never added: use `comp=` |
 
 Kept (device or tier, or debug): `?shadowsize`, `?shadowfar`, `?shadowdebug`, `?gputime`, `?tier`, `?offscreen`.
-Not touched (other owners' files; to move into the graph by them): `titan-city.js` `bloom=0 grade=0 dof=0 smog=0`
-(→ `lens` and a future `smog` layer), `gpu-ocean.js` `clouds=0` (→ a future `layers.clouds`).
+Moved into the graph on 2026-12-15 (section 13) and deleted: `titan-city.js` `bloom=0 grade=0 dof=0` (the finish's
+look: glow, grade, focus), `smog=0` (`layers.smog`, short `L.nosmog`), `gpu-ocean.js` `clouds=0` (`layers.clouds`,
+short `L.noclouds`). The `lens` node and `gpu-night.js` are deleted.
 
 ## 8. Costs: how they were measured
 
@@ -318,7 +316,101 @@ Not yet followed:
 ## 12. Not verified
 
 - On a real GPU (phone, Quest 3, desktop): every number here is software rendering, relative only.
-- Stereo: styles and finish are off in XR in this version, so stereo consistency is not yet a question.
+- Stereo: styles are off in XR. The finish runs in the headset on a float target with the `xr` caps (haze, the
+  tone curve and the grade; no glow, contact shade, depth of field, vignette or moving glitch): every term is per
+  pixel with no screen-space offset, so both eyes get the same result. Not run on a headset.
 - Temporal stability of `paint` while moving (it uses fewer, fixed-grid dabs, but no capture of motion was made).
 - WebGL2 fallback: layers, relief, views and drones should work (camera and scene only); not run headless.
 - The drone boat path depends on `river.json` from londat (`https://danbri.github.io/londat/cwplans/docklands/data/river.json`).
+
+## 13. Linear HDR, the finish as the one output node, looks as data (2026-12-15, second pass)
+
+Owner: "Compositing can create stunning visuals. Use it wisely." and "Original night market was a thing of beauty!"
+(https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1). Order: performance,
+then beauty, then ease of use.
+
+### 13.1 The scene target
+
+[`src/engine/scene-output.js`](../src/engine/scene-output.js) `sceneTarget({tier, displayFormat, features})`:
+
+| tier | target | bytes a pixel | why |
+|---|---|---|---|
+| all but quest, adapter has `rg11b10ufloat-renderable` | `rg11b10ufloat` | 4 (as the 8-bit target) | float, no alpha; the device asks for the feature when the adapter has it |
+| all but quest, no such feature | `rgba16float` | 8 | float |
+| quest | the 8-bit display format | 4 | tile memory and bandwidth; highlights clip; the finish grades only |
+
+Every scene shader (gpu-mesh, gpu-ocean sky and water, gpu-splats, gpu-drift, gpu-rooks, gpu-lucid, the SDF fields,
+the caldera and the fire) writes through one WGSL block, `sceneOutputWGSL(hdr)`: `sceneOut(display)` for a shader
+that computes display levels (most of them today: it decodes sRGB into linear), `sceneOutLinear(linear)` for one
+that computes radiance (the sky, the sun, the water and its mirror), `sceneLinear` / `sceneDisplay` to read a target
+back. On the 8-bit target the same calls encode, so one shader source serves both. `gpu-night.js` (the old lens:
+bloom, Drift grade, autofocus) is deleted; its work is in the finish.
+
+**Honest limit.** Most scene shaders still compute in display levels and are decoded, so their linear values stop
+at 1. Only the sky, the sun and the water give values over 1 today. The glow therefore takes its threshold under 1 in
+the looks (0.6 to 0.9), and a lamp or a window is as bright as a white wall. Moving a shader to `sceneOutLinear`
+with real emissive strengths (windows, lanterns, lamps) is the next step for beauty, one shader at a time.
+
+**Bandwidth (computed, not measured on a device).** The scene pass writes the same 4 bytes a pixel with
+`rg11b10ufloat` as with 8-bit; the finish adds one read of the scene (4 or 8 B), one read of depth (4 B, only when
+contact shade, haze or depth of field are on) and one write of the display (4 B), plus the quarter-size glow pass
+(1/16 of the pixels, read and write). At 1170×2532 (2.96 million pixels, a phone at full scale) that is 12 bytes a
+pixel, about 37 MB a frame more than drawing straight to the swap chain (2.2 GB/s at 60 Hz); at the usual render
+scale of a phone (0.5 to 0.75 of each side) a quarter to a half of that. With `rgba16float` the scene write and the
+finish read are 4 bytes a pixel more each: about 24 MB a frame more again. The Quest tier pays nothing new unless its graph has a finish (8-bit in, graded out, no glow from values
+over 1).
+
+### 13.2 The finish: the one output node
+
+[`src/engine/gpu-finish.js`](../src/engine/gpu-finish.js). One quarter-size pass (`pickGlow`: the bright light over
+a soft threshold) and one full-screen pass (`finish`), in this order: glow (17 taps of the quarter-size texture),
+the Earth -1 band and colour split, depth of field (Drift's: focus on the nearest of four central taps), contact
+shade (8-tap depth ring), aerial haze, exposure × white balance, the tone curve, the grade in display levels (S curve,
+saturation, split toning, faded blacks), the hue turn, Drift's vignette, and a fixed interleaved-gradient dither (no
+time term: it does not move, so it does not flicker, and it is the same for both eyes). Tone curves (`CURVES`):
+`neutral` (the shoulder of Khronos PBR Neutral, no toe), `aces` (Narkowicz's fit), `agx` (three.js AgX, MIT),
+`drift` (Drift City's `post.wgsl`: ACES of 1.05x, then gamma 2.2). A chain with no finish gets the bare transform
+(neutral curve, nothing else) on a float target, so `plain` still shows a correct picture.
+
+The node: `{ "type": "finish", "look": "auto", "exposure": 1, "glow": 1, "haze": 0.35, "ao": 0.6, "vignette": 1,
+"focus": "auto" }` (exposure, glow and vignette multiply the look's). Short form `finish[:<look>[:x<exposure %>]]`.
+
+### 13.3 Looks as data
+
+[`src/engine/looks.js`](../src/engine/looks.js) `LOOKS` and `LOOK_RULES` (first match wins):
+
+| look | when (auto) | curve | character |
+|---|---|---|---|
+| `earth-1-glitch` | body `earth-1` | agx | hue turned by 0.42, magenta-green split toning, a fixed colour split, one band that slides down the view every 14 s |
+| `titan-night` | body titan, night | drift | Drift's grade, lanterns glow from 0.9 |
+| `titan-dusk` | body titan, dusk | drift | Drift's grade |
+| `titan-day` | body titan | drift | Drift's grade, warmer white balance (1.12, 0.97, 0.8), saturation 1.3, amber glow from 0.85, depth of field on desktop |
+| `greenwich-morning` | worlds moglob and london, morning, within 2.2 km of the Royal Observatory | neutral | pale gold, cool soft shadows, more mist |
+| `london-night` | worlds moglob and london, night | agx | cool shadows, warm glow from 0.7 |
+| `london-dusk` | worlds moglob and london, dusk | agx | warm highlights, blue shadows, glow from 0.6, vignette |
+| `night`, `dusk`, `day` | any world | aces / aces / neutral | the generic looks |
+| `neutral` | – | neutral | no grade |
+
+The place and time come from the world (`compositor-view.js` `placeTime`): the body (`earth-1`; Titan by world id
+or `titanCity`; else Earth), latitude and longitude from the Docklands frame for Moglob and London, the time from the
+sky's sun elevation (`targetSunUp`) and the solar hour (`timeOfDay`: night under −5°; under 8° dusk, or morning
+before solar noon; above that morning before the solar hour 11, else day), else the world's named look. `get_compositor` reports `look`, `place_time` and `scene_target`.
+
+Tier caps (`FINISH_TIERS`): desktop and mac all; desktop-low no depth of field; iOS tablet and phones no contact
+shade or depth of field; phone-low the curve and grade only; quest glow and haze (8-bit glow); `xr` (a headset's
+eyes on a float target) haze, the curve and the grade only, and the glitch keeps only its hue turn (no moving band, no
+split: they would differ between the eyes or be uncomfortable).
+
+### 13.4 Flags deleted
+
+`titan-city.js` `?bloom=0`, `?grade=0`, `?dof=0` (the look's glow, grade and focus; `finish` parameters glow 0,
+look neutral, focus off), `?smog=0` (`layers.smog`, `L.nosmog`); `gpu-ocean.js` `?clouds=0` (`layers.clouds`,
+`L.noclouds`); the `lens` node and its short-form step; the drift preset's `bloom: true`. Graph version 2: a version 1
+graph with a `lens` node or a finish `grade` is refused with the reason.
+
+### 13.5 Bench switches
+
+`?benchab=finish` (A: the bare transform, B: the look) and `?benchab=glow` (A: the look without glow, B: with), in
+`field-gpu.js` through `ab-toggles.js`: bench only, no URL option, no UI. The float target against the 8-bit one
+cannot interleave (every scene pipeline is built for one format): it is a load-time difference, compared with
+`#titancity` against `#titancity?tier=quest`.

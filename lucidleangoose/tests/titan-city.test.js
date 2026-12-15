@@ -17,7 +17,6 @@ import {
   fromTitan,
   iauToLocal,
   lanternStrings,
-  LENS,
   SCALE,
   smogOf,
   STRING,
@@ -281,7 +280,6 @@ test("the night market's look (section 10): strings of lanterns, Drift's street 
   assert.ok(Math.abs(night.density - 0.02 * 1.35 * 1.3) < 1e-12)
   assert.ok(smogOf('day', 0).density < day.density)
   assert.ok(day.color[2] > day.color[0] && day.color.every((c) => c > 0.3 && c < 0.8), JSON.stringify(day.color))
-  assert.ok(LENS.night.from < LENS.day.from && LENS.night.gain >= LENS.day.gain)
   // Drift's old buildings are stone, and so are the low towers on a night market's side
   let stone = 0,
     sides = 0

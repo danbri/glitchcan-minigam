@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 import { Color, Matrix4, Vector3 } from 'three'
 import { age, clock } from '../worlds/breach.js'
 import { DEPTH_FORMAT, FAR_Z, depthCompare } from './depth.js'
@@ -373,7 +374,7 @@ fn stars(w: vec3f) -> vec3f {
     let low = mix(smoothstep(-.02,.25,dot(w,frame.eyeUp.xyz)),1.,frame.globe.w);
     c += stars(w)*shown*low;
   }
-  return encode(c);
+  return vec4f(sceneOutLinear(c),1.);
 }
 
 // Same displacement model used for buoyancy in worlds/breach.js.
@@ -555,7 +556,7 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
          +vec2f(.019*n.x,.24*n.y+.071*n.x)*ripple;
   }
   if (frame.ages.w>0. && in.proj.w>0.) {
-    let mirror = decode(textureSampleLevel(mirrorTex,linearSampler,uv,0.).rgb);
+    let mirror = sceneLinear(textureSampleLevel(mirrorTex,linearSampler,uv,0.).rgb);
     let edge = max(abs(uv.x-.5),abs(uv.y-.5));
     refl = mix(mirror,refl,smoothstep(.495,.54,edge));
   }
@@ -601,7 +602,7 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
     let fog=smoothstep(.51*frame.size.w,frame.size.w,dist);
     col=mix(col,textureSampleLevel(panorama,linearSampler,-dir,0.).rgb,fog);
   }
-  return encode(col);
+  return vec4f(sceneOutLinear(col),1.);
 }
 `
 
@@ -678,7 +679,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     layout: 'auto',
     compute: { module: device.createShaderModule({ code: atmosphere }), entryPoint: 'bake' },
   })
-  const module = device.createShaderModule({ label: 'Sea and sky', code: ocean })
+  const module = device.createShaderModule({ label: 'Sea and sky', code: ocean + sceneOutputWGSL(isHdrFormat(format)) })
   function pipeline(name) {
     return device.createRenderPipeline({
       label: name,
@@ -705,8 +706,6 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
   }
   const weather = uniform(96)
   const data = new Float32Array(144)
-  // ?clouds=0: no cloud layer in the analytic sky.
-  const cloudsOn = !/[?&]clouds=(0|off)\b/.test((globalThis.location?.search ?? '') + (globalThis.location?.hash ?? ''))
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))
@@ -817,7 +816,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     // The analytic sky's cloud layer (instant mode only): coverage, world units a metre, on, height (m).
     data[140] = world?.cloudCover ?? 0.47
     data[141] = world?.globe?.scale ?? 1
-    data[142] = cloudsOn && world?.clouds !== false && sky?.mode === 'instant' ? 1 : 0
+    data[142] = world?.clouds !== false && sky?.mode === 'instant' ? 1 : 0
     data[143] = 1600
     if (index === 2) {
       const hasMirror = !!(reflection && reflectionVP)

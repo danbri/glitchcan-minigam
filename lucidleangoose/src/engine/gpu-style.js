@@ -2,7 +2,7 @@
 // vector CRT and painted. Ideas from Moglob's styles (danbri/londat
 // docklands/styles.js, TSL); these WGSL passes are written anew for this
 // engine's reversed-Z depth32float and its one-pass scene. Each reads the
-// scene's colour and depth after the lens pass and writes the output.
+// scene's colour (display levels, after the finish: gpu-finish.js) and depth and writes the output.
 // Node graph and costs: docs/compositor-20261215.md. Used by field-gpu.js when
 // the drawn camera carries userData.comp.style (src/compositor-view.js).
 
@@ -23,8 +23,6 @@ struct U {
   a: vec4f,     // style parameters (see each entry point)
   b: vec4f,
   dab: vec4f,   // dab pass width, height, scale, dpr
-  g: vec4f,     // finish: exposure, contrast, vignette, saturation
-  t: vec4f,     // finish: grade gain r, g, b, metres a world unit
 }
 @group(0) @binding(0) var src: texture_2d<f32>;
 @group(0) @binding(1) var depthTex: texture_depth_2d;
@@ -60,42 +58,6 @@ fn hash4(p: vec2f) -> vec4f {
   var q = fract(vec4f(p.x, p.y, p.x, p.y) * vec4f(0.1031, 0.1030, 0.0973, 0.1099));
   q = q + dot(q, q.wzxy + 33.33);
   return fract((q.xxyz + q.yzzw) * q.zywx);
-}
-
-// ---------- finish: contact shade from depth, aerial haze, grade, contrast curve, vignette, in one pass.
-// a.x haze, a.y contact shade, a.z its radius (device px); b.rgb haze colour; g, t: see U. No noise.
-const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 1.0), vec2f(-0.7071, 0.7071),
-  vec2f(-1.0, 0.0), vec2f(-0.7071, -0.7071), vec2f(0.0, -1.0), vec2f(0.7071, -0.7071));
-@fragment fn finish(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-  var c = col(pos.xy);
-  let open = sky(pos.xy);
-  if (!open) {
-    let z = viewZ(pos.xy);
-    if (u.a.y > 0.0) {
-      var occ = 0.0;
-      var ring = RING;
-      for (var i = 0; i < 8; i++) {
-        let zi = viewZ(pos.xy + ring[i] * u.a.z * select(1.0, 0.5, (i & 1) == 1));
-        let d = (z - zi) / z;
-        // nearer by 0.4 % to 12 % of the distance: something stands in front close by
-        occ += smoothstep(0.004, 0.02, d) * (1.0 - smoothstep(0.06, 0.12, d));
-      }
-      c *= 1.0 - u.a.y * 0.55 * clamp(occ / 5.0, 0.0, 1.0);
-    }
-    let metres = z * u.t.w;
-    // Aerial haze past 800 m, thin (the worlds have fog of their own): 13 % at 5 km with haze 0.35.
-    let f = (1.0 - exp(-max(metres - 800.0, 0.0) / 9000.0)) * u.a.x;
-    c = mix(c, u.b.rgb, clamp(f, 0.0, 0.6));
-  }
-  c *= u.g.x * u.t.rgb;
-  let l = lum(c);
-  c = max(mix(vec3f(l), c, u.g.w), vec3f(0.0));
-  // a gentle S curve round mid grey (contrast g.y), then the shoulder keeps highlights
-  c = clamp((c - 0.5) * u.g.y + 0.5, vec3f(0.0), vec3f(4.0));
-  c = c / (1.0 + max(c - 0.85, vec3f(0.0)) * 0.9);
-  let q = pos.xy * u.res.zw - 0.5;
-  c *= 1.0 - u.g.z * 0.6 * dot(q, q) * 1.6;
-  return vec4f(c, 1.0);
 }
 
 // ---------- pixel art. a.x art pixel (device px), a.y outline threshold
@@ -263,9 +225,9 @@ export function stylePass(device, format) {
   }
   const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
   // One uniform buffer per pass of a chain: writeBuffer lands before the command buffer runs.
-  const buffers = [0, 1, 2].map(() => device.createBuffer({ size: 112, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
+  const buffers = [0, 1, 2].map(() => device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }))
   let params = buffers[0]
-  const values = new Float32Array(28)
+  const values = new Float32Array(20)
   const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
   let image = null,
     history = [],
@@ -315,13 +277,6 @@ export function stylePass(device, format) {
   }
   let serial = 0
   let between = null
-  const GRADES = {
-    neutral: { gain: [1, 1, 1], sat: 1.06, contrast: 1.05, haze: [0.72, 0.78, 0.86] },
-    morning: { gain: [1.03, 1.0, 0.95], sat: 1.05, contrast: 1.04, haze: [0.86, 0.85, 0.84] },
-    dusk: { gain: [1.07, 0.97, 0.9], sat: 1.1, contrast: 1.08, haze: [0.86, 0.68, 0.6] },
-    night: { gain: [0.94, 0.98, 1.08], sat: 1.02, contrast: 1.1, haze: [0.1, 0.12, 0.18] },
-    amber: { gain: [1.12, 0.96, 0.74], sat: 1.08, contrast: 1.07, haze: [0.52, 0.36, 0.2] },
-  }
   function one(encoder, input, out, style, depth, camera, { moving, dpr, paintScale, metres }) {
     const w = image.width,
       h = image.height
@@ -330,11 +285,7 @@ export function stylePass(device, format) {
     values.fill(0)
     values.set([w, h, 1 / w, 1 / h, camera.near, camera.far, t, flicker], 0)
     const type = style.type
-    if (type === 'finish') {
-      const G = GRADES[style.grade] ?? GRADES.neutral
-      values.set([style.haze, style.ao, 6 * dpr, 0, ...G.haze, 0], 8)
-      values.set([style.exposure, G.contrast, style.vignette, G.sat, ...G.gain, metres], 20)
-    } else if (type === 'pixel') values.set([style.px * dpr, style.edge], 8)
+    if (type === 'pixel') values.set([style.px * dpr, style.edge], 8)
     else if (type === 'lines') values.set([style.width * dpr, style.wash], 8)
     else if (type === 'vectrex') values.set([style.overlay ? 1 : 0, style.glow, style.persistence], 8)
     else if (type === 'paint') {

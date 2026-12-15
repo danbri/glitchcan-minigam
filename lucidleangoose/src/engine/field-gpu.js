@@ -1,4 +1,8 @@
-import { nightLens } from './gpu-night.js'
+import { finishPass } from './gpu-finish.js'
+import { finishSettings } from './looks.js'
+import { sceneOutputWGSL, sceneTarget } from './scene-output.js'
+import { sharedGovernor } from './governor.js'
+import { registerToggle } from './ab-toggles.js'
 import { stylePass } from './gpu-style.js'
 import { createWorldGPU } from './gpu-world.js'
 import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } from 'three'
@@ -24,15 +28,18 @@ struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
  let uv=vec2f(f32(idx&1u),f32(idx>>1u))*2.;
  return Varying(vec4f(uv*2.-1.,${FAR_Z},1),uv);
 }
-@fragment fn frag(v:Varying)->@location(0) vec4f{
+@fragment fn frag(v:Varying)->@location(0) vec4f{ return vec4f(sceneOut(studio(v)),1.); }
+fn studio(v:Varying)->vec3f{
  let p=(v.uv-vec2f(.43,.62))*vec2f(1.4,1.);
  let haze=exp(-dot(p,p)*3.2);
  let sun=exp(-dot(v.uv-vec2f(.19,.72),v.uv-vec2f(.19,.72))*9.);
  var c=mix(vec3f(.034,.073,.12),vec3f(.206,.45,.48),haze);
  c+=sun*vec3f(.28,.194,.112)+.016*sin(p.x*4.+p.y*6.);
- return vec4f(c,1.);
+ return c;
 }`
 let current
+// The bare transform of a float scene target with no finish node: the neutral curve, nothing else (looks.js).
+const BARE = finishSettings(null, 'neutral')
 // One depth convention for every pass (reversed Z, float32): depth.js.
 const depthFormat = DEPTH_FORMAT
 async function acquire() {
@@ -51,17 +58,22 @@ async function acquire() {
   // Timestamps for the performance report. Request the feature only where
   // the adapter has it; ?gputime=off requests nothing.
   const timestamps = timingOptions().request && adapter.features?.has('timestamp-query')
-  const device = await adapter.requestDevice(
-    timestamps ? { requiredFeatures: ['timestamp-query'] } : undefined,
-  )
+  // A float scene target of 32 bits a pixel where the adapter can render to one (scene-output.js).
+  const small = adapter.features?.has('rg11b10ufloat-renderable')
+  const requiredFeatures = [...(timestamps ? ['timestamp-query'] : []), ...(small ? ['rg11b10ufloat-renderable'] : [])]
+  const device = await adapter.requestDevice(requiredFeatures.length ? { requiredFeatures } : undefined)
   tagTopology(device)
   device.lost.then(() => {
     current = null
   })
   const readback =
     adapter.info?.isFallbackAdapter && new URLSearchParams(location.search).has('offscreen')
-  const format = readback ? 'rgba8unorm' : navigator.gpu.getPreferredCanvasFormat()
-  const sky = device.createShaderModule({ code: background })
+  const displayFormat = readback ? 'rgba8unorm' : navigator.gpu.getPreferredCanvasFormat()
+  // The scene's target: linear light in a float target, or display levels in 8 bits on the Quest tier. Every
+  // scene pipeline is made for it; the finish (gpu-finish.js) writes the display format.
+  const scene = sceneTarget({ tier: sharedGovernor().stats().tier, displayFormat, features: device.features })
+  const format = scene.format
+  const sky = device.createShaderModule({ code: background + sceneOutputWGSL(scene.hdr) })
   const [fields, studio] = await Promise.all([
     chooseFields(
       fieldPreference(navigator.userAgent, adapter.info, location.search),
@@ -77,6 +89,8 @@ async function acquire() {
   ])
   return {
     ...fields,
+    displayFormat,
+    scene,
     software: !!adapter.info?.isFallbackAdapter,
     xrCompatible: !!xrAdapter,
     adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' '),
@@ -95,7 +109,7 @@ async function fieldPipelines(device, format, fieldMode) {
     let v = variants.get(key)
     if (v) return v
     const module = device.createShaderModule({
-      code: (portable ? portableFieldShaderSource : fieldShaderSource)(!!flags.profile),
+      code: (portable ? portableFieldShaderSource : fieldShaderSource)(!!flags.profile, /float/.test(format)),
       label: 'Lucid bounded fields · ' + fieldMode + (key ? ' · ' + key : ''),
     })
     const base = {
@@ -452,7 +466,9 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     current = null
     throw e
   }))
-  const { device, readback, format } = gpu
+  const { device, readback, displayFormat } = gpu
+  // format: what the stage presents (the swap chain, the readback copy, an XR surface); gpu.format: the scene's.
+  const format = displayFormat
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
@@ -497,7 +513,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     width = w
     height = h
     const size = [width, height]
-    // TEXTURE_BINDING: the lens pass reads depth for a world's depth of field (preset.lens.focus)
+    // TEXTURE_BINDING: the finish (contact shade, haze, depth of field) and the styles read depth
     // COPY_SRC: copied for the SDF fields' scene depth test.
     depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC })
     if (readback) {
@@ -528,7 +544,12 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     if (onLost) onLost(info)
     else lost(Error('WebGPU device lost. Reload to resume. ' + info.message))
   })
-  let active, layers, lens, styler
+  let active, layers, finisher, styler
+  const bench = { finish: true, glow: true }
+  const untoggles = [
+    registerToggle('finish', { about: "The compositor's finish (A: the bare tone transform, B: the look)", get: () => bench.finish, set: (on) => (bench.finish = !!on) }),
+    registerToggle('glow', { about: "The finish's glow (A: none, B: as the look sets it)", get: () => bench.glow, set: (on) => (bench.glow = !!on) }),
+  ]
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
   function render(world, camera, economy = false, surface = null) {
@@ -574,8 +595,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     }
     const outdoors = view.environment === 'caldera'
     const patrol = view.environment === 'docklands'
-    if (outdoors) scenery ??= createCalderaGPU(device, format, depthFormat, view.economy)
-    if (outdoors || patrol) effects ??= createFireGPU(device, format, depthFormat)
+    if (outdoors) scenery ??= createCalderaGPU(device, gpu.format, depthFormat, view.economy)
+    if (outdoors || patrol) effects ??= createFireGPU(device, gpu.format, depthFormat)
     state.fill(0)
     if (outdoors || patrol) {
       view.mouth.toArray(state, 20)
@@ -643,25 +664,30 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       } else batches[i].encode(encoder, state, clip)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
-    // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md):
-    // a drawing style after the lens pass (gpu-style.js) and lens overrides. None in a headset.
+    // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish
+    // (tone map, glow, grade: looks.js finishSettings) and a drawing style after it (gpu-style.js). A float scene
+    // target always goes through the finish (with no finish node: the bare transform); an 8-bit one (Quest) only
+    // when the graph has a finish. A headset's eyes take the compositor's xr settings (no style).
     const comp = surface ? null : camera.userData?.comp
-    const glow = comp?.lens?.glow ?? 'auto'
-    const grade = comp?.lens && comp.lens.grade !== 'auto' ? (comp.lens.grade === 'none' ? null : comp.lens.grade) : view.preset?.grade
-    const afterDark = (glow === 'auto' ? view.preset?.night || view.preset?.bloom : glow === 'on' || (comp?.lens?.focus && grade === 'drift')) && !economy
-    if (afterDark) lens ??= nightLens(device, format)
-    else lens?.release()
+    const hdr = gpu.scene.hdr
+    const settings = surface ? (hdr ? self.xrFinish ?? null : null) : comp?.finish ?? null
+    const finishing = hdr || !!settings
+    if (finishing) finisher ??= finishPass(device, { sceneFormat: gpu.format, displayFormat: format })
+    else finisher?.release()
     if (comp?.style) styler ??= stylePass(device, format)
     else styler?.release()
     const styled = comp?.style ? styler.target(width, height) : null
-    const texture = afterDark ? lens.target(width, height) : styled ?? outputTexture
+    const texture = finishing ? finisher.target(width, height) : styled ?? outputTexture
+    let finish = finishing ? settings ?? BARE : null
+    // bench-only switches (?benchab=finish, ?benchab=glow): A is the bare transform, or the finish with no glow
+    if (finish && !bench.finish) finish = BARE
+    else if (finish?.glow && !bench.glow) finish = { ...finish, glow: null }
     // ?gputime=split ends the pass before and after the SDF field draws, so
     // the fields get their own timestamps. Depth is stored and loaded across
     // the cuts, so the image is the same; only the tile traffic differs.
     const split = !!timed && timing.split
-    // depth of field (preset.lens.focus, never in a headset): the scene's depth is kept for the lens pass
-    const lensSettings = comp?.lens?.focus ? { ...view.preset?.lens, focus: true } : view.preset?.lens
-    const focus = afterDark && !surface && !!lensSettings?.focus && grade === 'drift'
+    // the finish's contact shade, haze and depth of field, and the styles, read the scene's depth
+    const readDepth = (finishing && finisher.needsDepth(finish)) || !!styled
     const colorView = texture.createView(),
       depthView = depth.createView()
     function scenePass(index, first, last) {
@@ -679,7 +705,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
           depthClearValue: DEPTH_CLEAR,
           depthLoadOp: first ? 'clear' : 'load',
           // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
-          depthStoreOp: last && !focus && !styled ? 'discard' : 'store',
+          depthStoreOp: last && !readDepth ? 'discard' : 'store',
         },
         ...(timed && index >= 0 && { timestampWrites: timed.writes(index) }),
       })
@@ -732,8 +758,14 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     pass.end()
     const tallied = profiled.filter((b) => b.copyTally(encoder))
     view.readDriftPick?.(encoder)
-    if (afterDark)
-      lens.resolve(encoder, styled ?? outputTexture, grade, lensSettings, focus ? { texture: depth, near: camera.near, far: camera.far, metres: lensSettings.metres ?? 1 } : null)
+    if (finishing)
+      finisher.resolve(encoder, styled ?? outputTexture, finish, {
+        depth: readDepth ? depth : null,
+        camera,
+        metres: comp?.styleFrame?.metres ?? 1,
+        dpr: comp?.styleFrame?.dpr ?? 1,
+        time: performance.now() / 1000,
+      })
     if (styled) styler.resolve(encoder, outputTexture, comp.style, depth, camera, comp.styleFrame)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
@@ -793,6 +825,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   const self = {
     device,
     format,
+    /** The scene target (scene-output.js): { hdr, format, bytes, why }. */
+    scene: gpu.scene,
+    /** The finish of a headset's eyes on a float target (compositor-view.js sets it; null: the bare transform). */
+    xrFinish: null,
     software: gpu.software,
     xrCompatible: gpu.xrCompatible,
     adapter: gpu.adapter,
@@ -830,7 +866,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       invalidate()
       scenery?.dispose()
       effects?.dispose()
-      lens?.release()
+      finisher?.dispose()
+      for (const u of untoggles) u()
       styler?.release()
       timing.dispose()
       if (!readback) context.unconfigure()
@@ -884,8 +921,11 @@ async function probeFields(gpu) {
   })
   // Nothing in front: a new texture reads zero, the far plane.
   const scene = device.createTexture({ format: depthFormat, size, usage: GPUTextureUsage.TEXTURE_BINDING })
+  // The scene target's bytes a pixel (8-bit or rg11b10ufloat: 4; rgba16float: 8); rows padded to 256 bytes.
+  const bpp = /16float/.test(format) ? 8 : 4
+  const row = 512
   const result = device.createBuffer({
-    size: size[1] * 256,
+    size: size[1] * row,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   })
   try {
@@ -904,15 +944,17 @@ async function probeFields(gpu) {
     })
     batch.draw(pass, {}, scene.createView())
     pass.end()
-    encoder.copyTextureToBuffer({ texture: color }, { buffer: result, bytesPerRow: 256 }, size)
+    encoder.copyTextureToBuffer({ texture: color }, { buffer: result, bytesPerRow: row }, size)
     device.queue.submit([encoder.finish()])
     await result.mapAsync(GPUMapMode.READ)
     const pixels = new Uint8Array(result.getMappedRange())
     const count = [0, 0]
     for (let y = 0; y < size[1]; y++)
       for (let x = 0; x < size[0]; x++) {
-        const offset = 256 * y + 4 * x
-        if (pixels[offset + 3] && pixels[offset + 1] > 4) count[Number(x >= 24)]++
+        const offset = row * y + bpp * x
+        // 8-bit: alpha and some green; a float target (cleared to 0): any bits set in the pixel
+        const hit = bpp === 4 && !/float/.test(format) ? pixels[offset + 3] && pixels[offset + 1] > 4 : pixels.subarray(offset, offset + bpp).some((b) => b)
+        if (hit) count[Number(x >= 24)]++
       }
     const ok = count.every((n) => n >= 20 && n <= 130)
     return { ok, summary: (ok ? 'pass ' : 'failed ') + count.join('/') + ' pixels' }

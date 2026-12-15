@@ -178,7 +178,6 @@ const worlds = [
     sun: [-0.39, 0.12, 1],
     planetRadius: 0.116,
     planet: [0.164, 0.232, 1],
-    bloom: true,
     fog: ['#e29674', 62, 400],
     cloud: 0.54,
     stars: 0.65,

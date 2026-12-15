@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 // Rookstorm. WebGPU simulates and bins the flock. One indirect draw per mesh
 // level, with no buffer readback or CPU traversal of individual birds.
 import { rookModel } from '../worlds/rook-model.js'
@@ -197,7 +198,7 @@ struct Vary {@builtin(position) clip:vec4f,@location(0) tint:vec3f}
  o.tint=pow(max(vec3f(.0001),pearl),vec3f(.46));
  return o;
 }
-@fragment fn plumage(i:Vary)->@location(0) vec4f{return vec4f(i.tint,1.);}
+@fragment fn plumage(i:Vary)->@location(0) vec4f{return vec4f(sceneOut(i.tint),1.);}
 `
 
 // Add a single compacted indirect draw for emissive feathers. The projected
@@ -231,7 +232,7 @@ struct Glow {
  let wick=p.x-clamp(p.x,-i.extent,0.);
  let filament=exp(-(wick*wick+p.y*p.y)*121.)*smoothstep(-i.extent,.02,p.x);
  let rgb=i.tint.rgb*(.29*aura+.61*filament)+core*vec3f(.78,1.,.92);
- return vec4f(rgb*i.tint.w,0.);
+ return vec4f(sceneOut(rgb*i.tint.w),0.);
 }
 `
 
@@ -273,11 +274,11 @@ export function createRookGPU(device, format, depthFormat) {
       entryPoint: 'flock',
     },
   })
-  const module = device.createShaderModule({ label: 'Rookstorm · wingbeats', code: render })
+  const module = device.createShaderModule({ label: 'Rookstorm · wingbeats', code: render + sceneOutputWGSL(isHdrFormat(format)) })
   const attributes = [0, 1, 2].map((i) => ({ shaderLocation: i, offset: i * 16, format: 'float32x4' }))
   const glowModule = device.createShaderModule({
     label: 'Rookstorm · glow and slipstream',
-    code: lantern,
+    code: lantern + sceneOutputWGSL(isHdrFormat(format)),
   })
   const glowPipeline = device.createRenderPipeline({
     layout: 'auto',

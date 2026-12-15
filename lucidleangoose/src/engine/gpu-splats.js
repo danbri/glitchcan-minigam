@@ -1,3 +1,4 @@
+import { isHdrFormat } from './scene-output.js'
 import { AdditiveBlending, Color, Matrix4, MathUtils } from 'three'
 import { buildSplatLOD, lodSlots } from './splat-lod.js'
 import { age, gravity } from '../worlds/breach.js'
@@ -245,7 +246,8 @@ function sort(ids, scratch, keys, bins, count) {
 export function createSplatsGPU(device, format, depthFormat) {
   const module = device.createShaderModule({
     label: 'Gaussian projection',
-    code: shader.replace('SRGB_TARGET', String(format.endsWith('-srgb'))),
+    // A float scene target takes linear light (scene-output.js), as an sRGB target does.
+    code: shader.replace('SRGB_TARGET', String(format.endsWith('-srgb') || isHdrFormat(format))),
   })
   const blend = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }
   const pipeline = device.createRenderPipeline({

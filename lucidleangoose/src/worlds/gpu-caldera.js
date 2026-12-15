@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from '../engine/scene-output.js'
 import { Matrix4 } from 'three'
 import { random } from '../engine/nature.js'
 import { strata, terrain } from './caldera.js'
@@ -31,7 +32,7 @@ fn outputColor(color: vec3f) -> vec4f {
   let linearRGB = pow(max(color, vec3f(0.)), vec3f(2.2));
   let srgb = select(1.055 * pow(linearRGB, vec3f(1./2.4)) - vec3f(.055),
                     12.92 * linearRGB, linearRGB <= vec3f(.0031308));
-  return vec4f(srgb, 1.);
+  return vec4f(sceneOut(srgb), 1.);
 }
 
 struct SkyRay {
@@ -273,7 +274,7 @@ export function createCalderaGPU(device, format, depthFormat, economy = false) {
       { binding: 2, resource: sampler },
     ],
   })
-  const module = device.createShaderModule({ label: 'Caldera', code: shader })
+  const module = device.createShaderModule({ label: 'Caldera', code: shader + sceneOutputWGSL(isHdrFormat(format)) })
   const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] })
   function pipeline(name, solid) {
     return device.createRenderPipeline({

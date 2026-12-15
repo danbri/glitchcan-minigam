@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from '../engine/scene-output.js'
 import { Vector3 } from 'three'
 import { random } from '../engine/nature.js'
 import { depthCompare } from '../engine/depth.js'
@@ -123,7 +124,7 @@ struct JetPixel {
   let clip = u.vp*vec4f(center()+basis()*surface,1);
   var pixel:JetPixel;
   pixel.z = clamp(clip.z/clip.w,0.,1.);
-  pixel.color = vec4f(srgb(sum.rgb/sum.a),sum.a);
+  pixel.color = vec4f(sceneOut(srgb(sum.rgb/sum.a)),sum.a);
   return pixel;
 }
 
@@ -215,11 +216,11 @@ struct Particle {
     tint.g+=.6*exp(-r2*4.5);
     intensity=1.-smoothstep(.1,1.,r);
   }
-  return vec4f(tint,v.light.w*intensity);
+  return vec4f(sceneOut(tint),v.light.w*intensity);
 }`
 
 export function createFireGPU(device, format, depthFormat) {
-  const module = device.createShaderModule({ label: 'Squibb · breath and embers', code: wgsl })
+  const module = device.createShaderModule({ label: 'Squibb · breath and embers', code: wgsl + sceneOutputWGSL(isHdrFormat(format)) })
   const uniforms = new Float32Array(56)
   const buffer = device.createBuffer({
     size: uniforms.byteLength,

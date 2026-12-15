@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 import { Matrix4 } from 'three'
 import { DRIFT_FIELDS } from './drift-fields.js'
 import { DRIFT_CELL_SIZE, DRIFT_WINDOW_SIZE } from './drift-cells.js'
@@ -300,12 +301,12 @@ struct Pixel {@location(0) color:vec4f,@builtin(frag_depth) depth:f32}
   // Hit distance along the ray is not z-buffer depth. The camera translation
   // has already been removed in double precision by the host.
   let clip=f.eyeVP*vec4f(rd*hit.t,1.);
-  return Pixel(vec4f(shade(hit,rd),1.),clip.z/clip.w);
+  return Pixel(vec4f(sceneOut(shade(hit,rd)),1.),clip.z/clip.w);
 }
 `
 
 export function createDriftGPU(device, format, depthFormat) {
-  const module = device.createShaderModule({ code: shader, label: 'Drift harbour · local cells' })
+  const module = device.createShaderModule({ code: shader + sceneOutputWGSL(isHdrFormat(format)), label: 'Drift harbour · local cells' })
   const pipeline = device.createRenderPipeline({
     layout: 'auto',
     vertex: { module, entryPoint: 'vert' },

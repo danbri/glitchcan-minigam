@@ -1,3 +1,4 @@
+import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 import { Matrix4, Vector3 } from 'three'
 import { compileLucid } from './lucid-compiler.js'
 import { createFieldWGSL } from './wgsl.js'
@@ -335,7 +336,7 @@ fn tetra(i:i32)->vec3f{
   var fog=0.;
   if(scene.fog.w>0.){fog=1.-exp(-pow(depth*scene.fog.w,2.));}
   else if(scene.haze.y>scene.haze.x){fog=smoothstep(scene.haze.x,scene.haze.y,depth);}
-  return Surface(vec4f(mix(srgb(rgb),srgb(scene.fog.rgb),fog),1.),clip.z/clip.w);
+  return Surface(vec4f(sceneOut(mix(srgb(rgb),srgb(scene.fog.rgb),fog)),1.),clip.z/clip.w);
 }
 `
 
@@ -363,7 +364,7 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
     const { code, names } = program(mesh)
     const u = mesh.material.uniforms
     const data = names ? new Float32Array(names.length * 4) : u.fields.value
-    const module = device.createShaderModule({ label: 'Lucid · ' + mesh.name, code: code + raster })
+    const module = device.createShaderModule({ label: 'Lucid · ' + mesh.name, code: code + raster + sceneOutputWGSL(isHdrFormat(format)) })
     const pipe = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module, entryPoint: 'screen' },

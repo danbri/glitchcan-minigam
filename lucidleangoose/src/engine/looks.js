@@ -1,0 +1,211 @@
+// Looks: the tone curve, glow and grade of a place and time, as data. The compositor's finish node
+// (compositor.js) names a look, or 'auto' to take the first of LOOK_RULES that matches the place and time
+// (lookFor). finishSettings() turns a finish node, its look and the device tier into the numbers of the output
+// pass (gpu-finish.js). Pure: no DOM, no GPU. Design: docs/compositor-20261215.md, section 13.
+//
+// Units. exposure, gain: on linear light before the curve. glow.threshold: linear luminance where the glow
+// starts (glow.knee times it: full); glow.gain and tint: how much of the glow goes back, in linear light (Drift adds
+// 0.36, 0.3, 0.24 of its bloom). After the curve, in display levels: scurve (a smoothstep mix, Drift 0.28), sat,
+// the split toning (shadows: multiply and add; highlights: multiply; amount), fade (multiply, then add: faded
+// blacks), vignette (Drift's form). haze: the colour of the finish's aerial haze (display levels) and the share of
+// the node's haze strength the look takes (0 where the world has its own haze). glitch: Earth -1 only.
+
+/** Tone curves of the finish pass: neutral (Khronos PBR Neutral's shoulder), aces (Narkowicz's fit), agx (three.js AgX), drift (Drift City's). */
+export const CURVES = Object.freeze(['neutral', 'aces', 'agx', 'drift'])
+
+const look = (o) => Object.freeze({ exposure: 1, gain: [1, 1, 1], scurve: 0, sat: 1, split: null, fade: null, haze: { color: [0.72, 0.78, 0.86], share: 1 }, glow: null, vignette: 0.2, focus: false, glitch: null, ...o })
+
+// Drift City's grade (drift-city/src/post.wgsl comp): S curve 0.28, saturation 1.2, the "1970s paperback cover"
+// split toning (violet-teal shadows, peach highlights) and faded blacks.
+const DRIFT_GRADE = {
+  scurve: 0.28,
+  sat: 1.2,
+  split: { shadowMul: [0.82, 0.95, 1.08], shadowAdd: [0.015, 0.03, 0.045], highMul: [1.08, 0.98, 0.86], amount: 1 },
+  fade: { mul: 0.93, add: [0.035, 0.03, 0.045] },
+}
+// Drift's bloom (post.wgsl bloomDown and comp): from luminance 1.3 (full at 4), added back warm.
+const DRIFT_GLOW = { threshold: 1.3, knee: 3.1, gain: 1, tint: [0.36, 0.3, 0.24], spread: 2 }
+
+export const LOOKS = Object.freeze({
+  neutral: look({ label: 'Neutral', curve: 'neutral', vignette: 0 }),
+  day: look({ label: 'Day', curve: 'neutral', scurve: 0.1, sat: 1.06, glow: { threshold: 1.4, knee: 3, gain: 0.25, tint: [1, 0.97, 0.92], spread: 1 }, vignette: 0.18 }),
+  dusk: look({
+    label: 'Dusk',
+    curve: 'aces',
+    exposure: 1.15,
+    gain: [1.06, 0.98, 0.9],
+    scurve: 0.12,
+    sat: 1.1,
+    haze: { color: [0.86, 0.68, 0.6], share: 1 },
+    glow: { threshold: 1, knee: 3, gain: 0.5, tint: [1, 0.85, 0.65], spread: 1.4 },
+    vignette: 0.25,
+  }),
+  night: look({ label: 'Night', curve: 'aces', exposure: 1.3, gain: [0.94, 0.98, 1.08], scurve: 0.1, sat: 1.05, haze: { color: [0.1, 0.12, 0.18], share: 1 }, glow: { threshold: 0.8, knee: 3, gain: 0.8, tint: [1, 0.9, 0.75], spread: 1.4 }, vignette: 0.25 }),
+  // Docklands (Moglob, London): the sun low over the river, warm light on glass, cool shadows, lamps and windows glowing.
+  'london-dusk': look({
+    label: 'London dusk',
+    curve: 'agx',
+    exposure: 1.6,
+    gain: [1.2, 0.98, 0.8],
+    scurve: 0.3,
+    sat: 1.45,
+    split: { shadowMul: [0.8, 0.94, 1.16], shadowAdd: [0.01, 0.02, 0.045], highMul: [1.12, 0.97, 0.8], amount: 1 },
+    fade: { mul: 0.95, add: [0.02, 0.016, 0.032] },
+    haze: { color: [0.95, 0.62, 0.46], share: 1.3 },
+    glow: { threshold: 0.6, knee: 2.2, gain: 1.1, tint: [1, 0.74, 0.48], spread: 1.8 },
+    vignette: 0.36,
+  }),
+  'london-night': look({
+    label: 'London night',
+    curve: 'agx',
+    exposure: 1.7,
+    gain: [0.95, 0.98, 1.06],
+    scurve: 0.18,
+    sat: 1.25,
+    split: { shadowMul: [0.88, 0.95, 1.12], shadowAdd: [0.006, 0.01, 0.026], highMul: [1.08, 0.98, 0.86], amount: 1 },
+    haze: { color: [0.1, 0.12, 0.2], share: 1 },
+    glow: { threshold: 0.7, knee: 3, gain: 0.9, tint: [1, 0.82, 0.6], spread: 1.6 },
+    vignette: 0.3,
+  }),
+  // Greenwich, morning: pale gold low sun, cool soft shadows, a light mist over the park and the river.
+  'greenwich-morning': look({
+    label: 'Greenwich morning',
+    curve: 'neutral',
+    exposure: 1.05,
+    gain: [1.04, 1.0, 0.93],
+    scurve: 0.1,
+    sat: 1.08,
+    split: { shadowMul: [0.93, 0.98, 1.07], shadowAdd: [0.006, 0.01, 0.018], highMul: [1.05, 1.0, 0.92], amount: 0.7 },
+    fade: { mul: 0.96, add: [0.022, 0.022, 0.026] },
+    haze: { color: [0.9, 0.88, 0.84], share: 1.4 },
+    glow: { threshold: 1.2, knee: 3, gain: 0.35, tint: [1, 0.9, 0.74], spread: 1.4 },
+    vignette: 0.2,
+  }),
+  // Titan (#titancity, Drift Harbour): Drift City's own chain, the amber by day, the lamps and lanterns at night.
+  // The worlds have their own height haze and street smog (gpu-mesh.js): the finish adds none.
+  // The engine's Titan light is weaker than Drift's (its sun 2.3 against 2.7, no amber fill from Drift's air):
+  // a warmer white balance and a lower glow threshold give back the amber halation of #expedition at market_1.
+  'titan-day': look({ label: 'Titan, amber day', curve: 'drift', exposure: 1.05, gain: [1.12, 0.97, 0.8], ...DRIFT_GRADE, sat: 1.3, haze: { color: [0.52, 0.36, 0.2], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.85, gain: 1.6, tint: [0.42, 0.3, 0.18] }, vignette: 0.26, focus: true }),
+  'titan-dusk': look({ label: 'Titan, dusk', curve: 'drift', exposure: 1.15, ...DRIFT_GRADE, haze: { color: [0.42, 0.24, 0.16], share: 0 }, glow: DRIFT_GLOW, vignette: 0.26, focus: true }),
+  'titan-night': look({ label: 'Titan, night market', curve: 'drift', exposure: 1.35, ...DRIFT_GRADE, haze: { color: [0.1, 0.09, 0.14], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.9 }, vignette: 0.26, focus: true }),
+  // Earth -1, the mirrored Earth: the same data in a wrong mirror. Hue turned, a fixed colour split, a slow band
+  // that slides down the view (no flicker: one band, 14 s a sweep, the same for both eyes; never in a headset).
+  'earth-1-glitch': look({
+    label: 'Earth -1, glitch',
+    curve: 'agx',
+    exposure: 1.4,
+    scurve: 0.2,
+    sat: 1.35,
+    split: { shadowMul: [1.08, 0.86, 1.12], shadowAdd: [0.02, 0.0, 0.03], highMul: [0.9, 1.04, 1.1], amount: 1 },
+    haze: { color: [0.62, 0.42, 0.8], share: 1 },
+    glow: { threshold: 1, knee: 3, gain: 0.5, tint: [0.85, 0.6, 1], spread: 1.4 },
+    vignette: 0.3,
+    glitch: { hue: 0.42, chroma: 1.5, band: 1, period: 14 },
+  }),
+})
+
+/**
+ * Which look 'auto' takes: the first rule whose conditions all hold. when: body (a crs.js body id), world (ids),
+ * time ('day' | 'morning' | 'dusk' | 'night'; 'morning' is also 'day'), near ({ lat, lon, km }).
+ */
+export const LOOK_RULES = Object.freeze([
+  { look: 'earth-1-glitch', when: { body: 'earth-1' } },
+  { look: 'titan-night', when: { body: 'titan', time: 'night' } },
+  { look: 'titan-dusk', when: { body: 'titan', time: 'dusk' } },
+  { look: 'titan-day', when: { body: 'titan' } },
+  { look: 'greenwich-morning', when: { world: ['moglob', 'london'], near: { lat: 51.4806, lon: -0.0055, km: 2.2 }, time: 'morning' } },
+  { look: 'london-night', when: { world: ['moglob', 'london'], time: 'night' } },
+  { look: 'london-dusk', when: { world: ['moglob', 'london'], time: 'dusk' } },
+  { look: 'night', when: { time: 'night' } },
+  { look: 'dusk', when: { time: 'dusk' } },
+  { look: 'day', when: {} },
+])
+
+const km = (a, b) => {
+  const r = Math.PI / 180
+  const x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r)
+  const y = (b.lat - a.lat) * r
+  return 6371 * Math.hypot(x, y)
+}
+function holds(when, ctx) {
+  if (when.body && ctx.body !== when.body) return false
+  if (when.world && !when.world.includes(ctx.world)) return false
+  if (when.time) {
+    const t = ctx.time ?? 'day'
+    if (!(t === when.time || (when.time === 'day' && t === 'morning'))) return false
+  }
+  if (when.near) {
+    if (!Number.isFinite(ctx.lat) || !Number.isFinite(ctx.lon)) return false
+    if (km(ctx, when.near) > when.near.km) return false
+  }
+  return true
+}
+/** The look id for a place and time: { world, body, time, lat, lon }. */
+export function lookFor(ctx = {}) {
+  return LOOK_RULES.find((r) => holds(r.when, ctx))?.look ?? 'day'
+}
+
+/**
+ * The time of day from what a world knows: a named look (Titan's clock: day, dusk, night, snow), else the sun's
+ * elevation (sin, sunUp) and the local solar hour (for 'morning'). Dusk: the sun under 8 degrees and over -5
+ * (or the evening at that height); night: under -5 degrees.
+ */
+export function timeOfDay({ look = null, sunUp = null, solarHour = null } = {}) {
+  if (look === 'snow') return 'day'
+  if (look === 'day' || look === 'dusk' || look === 'night') {
+    if (look === 'day' && solarHour != null && solarHour < 11) return 'morning'
+    return look
+  }
+  if (sunUp == null) return 'day'
+  const deg = (Math.asin(Math.max(-1, Math.min(1, sunUp))) * 180) / Math.PI
+  if (deg < -5) return 'night'
+  if (deg < 8) return solarHour != null && solarHour < 12 ? 'morning' : 'dusk'
+  return solarHour != null && solarHour < 11 ? 'morning' : 'day'
+}
+
+/**
+ * What each tier's finish draws (docs/compositor-20261215.md, costs): glow (the quarter-size pass), contact shade
+ * (8 depth taps), haze, depth of field (12 depth taps and 8 colour taps), vignette, the glitch band and colour split.
+ * xr: the eyes of a headset (no screen-space effect that is not the same in both eyes or that comfort forbids).
+ */
+export const FINISH_TIERS = Object.freeze({
+  desktop: { glow: 1, ao: 1, haze: 1, focus: 1, vignette: 1, glitch: 1 },
+  mac: { glow: 1, ao: 1, haze: 1, focus: 1, vignette: 1, glitch: 1 },
+  'desktop-low': { glow: 1, ao: 1, haze: 1, focus: 0, vignette: 1, glitch: 1 },
+  'ios-tablet': { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
+  'ios-phone': { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
+  phone: { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 1, glitch: 1 },
+  'phone-low': { glow: 0, ao: 0, haze: 0, focus: 0, vignette: 0, glitch: 0 },
+  quest: { glow: 1, ao: 0, haze: 1, focus: 0, vignette: 0, glitch: 0 },
+  xr: { glow: 0, ao: 0, haze: 1, focus: 0, vignette: 0, glitch: 0 },
+})
+
+const CURVE_ID = { neutral: 0, aces: 1, agx: 2, drift: 3 }
+/**
+ * The numbers of the output pass for a finish node (or null: the bare transform, the neutral curve and nothing
+ * else), its look id (resolved: not 'auto') and the tier ('xr' for a headset's eyes).
+ */
+export function finishSettings(node, lookId, tier = 'desktop') {
+  const L = LOOKS[lookId] ?? LOOKS.neutral
+  const cap = FINISH_TIERS[tier] ?? FINISH_TIERS.desktop
+  if (!node)
+    return { look: 'neutral', curve: 0, exposure: 1, gain: [1, 1, 1], scurve: 0, sat: 1, split: null, fade: null, haze: 0, hazeColor: L.haze.color, ao: 0, glow: null, focus: false, vignette: 0, glitch: null }
+  const glowOn = L.glow && cap.glow > 0 && node.glow > 0
+  return {
+    look: lookId,
+    curve: CURVE_ID[L.curve] ?? 0,
+    exposure: L.exposure * node.exposure,
+    gain: L.gain,
+    scurve: L.scurve,
+    sat: L.sat,
+    split: L.split,
+    fade: L.fade,
+    haze: node.haze * L.haze.share * cap.haze,
+    hazeColor: L.haze.color,
+    ao: node.ao * cap.ao,
+    glow: glowOn ? { ...L.glow, gain: L.glow.gain * node.glow } : null,
+    focus: cap.focus > 0 && (node.focus === 'on' || (node.focus === 'auto' && !!L.focus)),
+    vignette: L.vignette * node.vignette * cap.vignette,
+    glitch: L.glitch && cap.glitch > 0 ? L.glitch : L.glitch ? { ...L.glitch, chroma: 0, band: 0 } : null,
+  }
+}

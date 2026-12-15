@@ -1,3 +1,4 @@
+import { sceneOutputWGSL } from './scene-output.js'
 import { NEAR_Z } from './depth.js'
 
 // Both passes consume the same animated parameters and evaluate the same
@@ -652,7 +653,8 @@ struct Fragment {
 
 // The standard pass computes an oriented interval per leaf and projects
 // its exit faces. Compound bounds include the smooth union expansion.
-export const fieldShaderSource = (profile = false) => /* wgsl */ `
+// hdr: the scene target is a float (linear light) target (scene-output.js).
+export const fieldShaderSource = (profile = false, hdr = false) => sceneOutputWGSL(hdr) + /* wgsl */ `
 struct View { ${viewMembers} }
 ${fieldFunctions(false, profile)}
 struct Box {
@@ -806,14 +808,14 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  let eye=-rd;
  let nor=select(-n,n,dot(n,eye)>0.);
  let color=shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye);
- return Fragment(vec4f(color,1),clip.z/clip.w);
+ return Fragment(vec4f(sceneOut(color),1),clip.z/clip.w);
 }
 `
 
 // The portable pass skips the compute-to-vertex box buffer and has no
 // dependence on triangle winding, exit-face clipping or local index arrays.
 // Only the bounds are rasterized. No surface mesh or voxel cache is involved.
-export const portableFieldShaderSource = (profile = false) => /* wgsl */ `
+export const portableFieldShaderSource = (profile = false, hdr = false) => sceneOutputWGSL(hdr) + /* wgsl */ `
 struct View { ${viewMembers} rays:mat4x4f, }
 ${fieldFunctions(true, profile)}
 struct Tile {
@@ -895,7 +897,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
      local=vec3f(dot(delta,f.profile.xyz),dot(delta,f.rotation.xyz),dot(delta,f.tip.xyz));
    }
  }
- return Fragment(vec4f(shade(skin,p,local,facing,-ray),1),clip.z/clip.w);
+ return Fragment(vec4f(sceneOut(shade(skin,p,local,facing,-ray)),1),clip.z/clip.w);
 }
 `
 
