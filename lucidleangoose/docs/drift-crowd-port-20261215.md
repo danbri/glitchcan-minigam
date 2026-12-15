@@ -313,3 +313,27 @@ finish lookup are a few multiplications a person).
   the room capture.
 - The pack swing and the glider leg trail were checked by the frame-rule test and by eye in single frames, not in
   motion.
+
+## 8. Motion faults of the Drift kinds on a phone (2026-12-15, third pass)
+
+Owner, 2026-12-15, verbatim, after the Titan market on an iPhone (Lite): "The humanoids are promising but weird many
+have oddly behaved flappy things like capes. Some get stuck in suggestive clusters. Some walk like overactuated
+robotics studies of bots looking like they pooped themselves. Some lope along like on moon."
+
+The full record is `docs/characters-20261215.md` section 12; the map of how every animated thing moves is
+`docs/animation-map-20261215.md`. What changed for the Drift kinds (`src/engine/characters/outfits.js`,
+`person-field.js`):
+
+- **glider**: the hop push is 0.3 to 0.4 m/s (was 1.05 to 1.25), the arms 0.2 out (was 0.36), the lean 0.08 (was
+  0.2). The wing-cape hangs from the top of the back on its own physics (an XPBD chain near the eye, a damped
+  pendulum at mid), in Titan's gravity and air. Drift draws the cape at an angle from speed; the bakes (far, dot)
+  and props still do.
+- **loper**: the push is 0.22 to 0.28 m/s (was 0.48 to 0.6). The lope is no longer the kind's look at every speed:
+  it starts at the Froude walk limit (about 0.95 m/s on Titan), and 15 % of all people (any kind) start at 0.8 of
+  it. This differs from Drift, where every loper hops.
+- **android**: stride 0.8 of a human's (was 0.62), step lift 0.07 (was 0.04), the body tremble 1.5 mm (was 5 mm), the
+  head turns in eased steps (was a jump).
+- **exo**: the same gait as a person (stance knee about 11 degrees, was 41).
+- Body radius by kind (`RADIUS_OF`): exo 1.3, loper 1.2, android 1.15, coat 1.05 times a casual person, so the
+  crowd keeps the wider bodies apart.
+- Rooms (`indoors: true`): no lope.
