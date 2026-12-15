@@ -260,7 +260,7 @@ function applyContext(words, opts) {
     const ph = chooseHomograph(lw[i], { prev: lw[i - 1] || '', next: lw[i + 1] || '', initial: i === 0 })
     if (ph && ph.length) (w.phones = ph), (w.source = 'lexicon:context')
   })
-  if (opts.weakForms !== false) words.forEach((w, i) => {
+  if (opts.weakForms === true) words.forEach((w, i) => {
     const weak = WEAK[lw[i]]
     if (!weak || i === words.length - 1) return
     if (wordSet('a an the').has(lw[i - 1])) return // "a can of", "the will"
@@ -273,7 +273,7 @@ function applyContext(words, opts) {
 }
 
 // Text -> [{ words: [{ text, phones, func, weak, source }], end }]
-// opts: { homographs: false, weakForms: false } turn the context rules off (A/B tests).
+// opts: { homographs: false } turns the homograph rules off; { weakForms: true } turns weak forms on (off by default: +5 points telephone WER, 2026-12-15).
 export function textToPhrases(text, opts = {}) {
   const t = text.replace(/\d+/g, (d) => ' ' + numberWords(d) + ' ').replace(/[‘’]/g, "'")
   const phrases = []
