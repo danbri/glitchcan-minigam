@@ -387,8 +387,8 @@ and tentacles; at night the bioluminescent margin and arms. Studio (no water, CP
 Faults seen and fixed in this pass: the eye could not go under the surface (globe-camera tilt limit; now
 `below`); a white strip of Snell's window at a low eye (curved-sea test); the first anchor under quay paving;
 night gonad glow too bright (cut to 0.06); full-screen tentacle proxies (readback).
-Faults seen and not fixed: at 1 to 2 m the oral arms read as flat panels (7 membranes an arm); the dock is so
-murky (4 m visibility, by design) that the underwater day view is low in contrast.
+Faults seen and not fixed: at 1 to 2 m the oral arms read as flat panels (7 membranes an arm; fixed in section
+13); the dock is so murky (4 m visibility, by design) that the underwater day view is low in contrast.
 
 ### Costs (software renderers: relative numbers only)
 
@@ -421,3 +421,88 @@ murky (4 m visibility, by design) that the underwater day view is low in contras
 - XR: not run.
 - No refraction; caustics only on the gel (no caustics on the dock walls or bed).
 - The live app (`app/`) was not rebuilt; the owner rebuilds it.
+
+## 13. Jellyfish faults fixed: the label and the arms (2026-12-15)
+
+### The label said "Crumble"
+
+Cause (found with a probe that records the call stack of every `textContent` write to `h1`, `#sequence` and
+`#place` in a headless page): two writers, neither of them the placed scene.
+
+1. `updateViewButton` (main.js) runs after every tool call (`onChange`; the capture's `set_time` is one). Its
+   bramble branch wrote `avatarName(active)` into the title, and Moglob's world has Crumble as its bramble.
+2. `placedFocus` did not clear `#place` when the focus moved from the whale (chapter "Breach") to the jellyfish.
+
+Fix at the cause: one pure function, `placedLabels(focus, base)` (src/engine/placed-scenes.js), gives the labels:
+with a focus, its name, its place and an empty chapter; with none, the host's own labels (`world.placedBase`, read
+from the page once). `placedFocus` writes them (title, sequence, place, `document.title`) and `updateViewButton`
+asks the same function, so nothing writes the host's names while a scene is in focus. The viewpoints branch skips
+`#sequence`/`#place` while a scene is in focus. Every placed scene gets its own name the same way (tested for all
+entries of `PLACED`: tests/placed.test.js "Placed scene labels").
+Checked in the page (build of this commit, Chromium headless shell, WebGPU on Dawn SwiftShader with
+`--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan`, 390 x 844): the writes are
+Crumble/Patrol/Canary Wharf at load, the whale, then "Jellyfish", "Greenland Dock", `#place` empty; after `set_time`
+no further write. The captures below show "Jellyfish".
+
+### The oral arms: thick folded frilled ribbons (live SDF)
+
+Before: each arm was 7 flat membranes between an inner and an outer chain; at 1 to 2 m they read as panels.
+Now each arm has three parts, all live SDF primitives in the field renderer (WebGPU) and in its CPU sampler (the
+WebGL2 stage bakes the same field to a mesh, `field-sample.js`; that bake is the only mesh path):
+
+| part | primitive | numbers |
+|---|---|---|
+| spine (the arm's thick core) | 3 `sweep`s a B-spline over the inner chain (the tentacles' method) | radius 35 mm at the mouth to 12 mm at the tip |
+| frilled curtain | 2 ruffled membranes for each chain step (`arm{j}.{i}a` from the spine to the edge, `arm{j}.{i}b` back) | sheet 12 mm (`ARM_SHEET`), ruffle 80 mm, 5 folds a panel (`ARM_RUFFLE`) |
+| region | one smooth union a arm (`Arm0` to `Arm3`, k 0.03) | 113 primitives, 9 regions (before 101 and 7) |
+
+The ruffle is a new optional parameter of the `membrane` primitive (field-program.js `ruffle`, `folds`; packed in
+words 19 and 23, which the GPU skinner leaves as the CPU packed them). In the panel's frame q (x along a to b, y
+toward c, z the normal) the slab moves along z by D = |A| w sin(pi n x / |b - a|), w the share of the way from the
+a-b edge to c (A > 0) or back (A < 0). D is zero at the spine and at each rung (x = 0 and x = |b - a|) and full on
+the outer edge, so neighbouring panels meet and the edge buckles. The step bound: outside the slab that holds the
+folds (thickness + |A|) the plain slab distance is the step; inside it the displaced slab distance divided by
+1 + |grad D| (its Lipschitz bound), so the march never steps over the surface. The normal comes through the
+displacement's Jacobian (the stamp). Bounds and the cull radius grow by |A|. Test: tests/anatomy-providers.test.js
+"the ruffled membrane" (folds leave the plane; within the reported distance of 300 random points there is no
+surface).
+
+Night: the frill finish glowed evenly (emit 0.15), so at night the folds did not read (a flat cyan slab). The glow
+now follows the folds' edges: emit = 0.04 + 0.32 x rim (materials.js `frill`).
+
+### Captures (phone size 390 x 844, Chromium headless shell, WebGPU on Dawn SwiftShader, `scripts/jelly-browser.mjs`)
+
+New view `arms`: eye 1.5 m from the arms at their middle depth (`--views arms`). The blocky edges are the governor's
+Lite tier on the software renderer.
+
+| view | day | night |
+|---|---|---|
+| arms close-up, 1.5 m | `docs/img/gpu-soft-physics/jelly-arms-day.jpg` | `jelly-arms-night.jpg` |
+| under the water, 3 m | `jelly-under-ruffled-day.jpg` | `jelly-under-ruffled-night.jpg` |
+| studio, CPU path, no water, 1.6 m (`scripts/crumble-studio.mjs`) | before `jelly-arms-studio-before.jpg` | after `jelly-arms-studio-after.jpg` |
+
+What they show: the arms are thick and folded, with a ruffled edge, by day and (with the edge glow) by night; the
+title reads "Jellyfish". At 3 m under water by day the low contrast of the murky dock remains (task 1c, not done:
+see below).
+
+### Costs (software renderers: relative numbers only)
+
+| what | how | result |
+|---|---|---|
+| SDF field, arms before vs after, close (1.6 m, the arms fill the view) | `scripts/crumble-studio.mjs` A/B, studio, CPU path, 195 x 422, 6 interleaved frames an arm (the before arm draws the previous commit's `jellyfish.json`) | 10.9 s vs 9.5 s median a frame (ratio 0.87; p95 13.4 vs 18.0 s): no cost above the noise |
+| same, whole jellyfish at 10 m | same | 2.21 vs 2.40 s (ratio 1.09) |
+| primitives, regions | scene file | 101 to 113 primitives, 7 to 9 regions |
+| march inside a fold | by construction | the step inside the folds' slab is divided by 1 + grad D (up to about 3.5 at the edge of a 5-fold panel); outside the slab no change |
+
+The full-size A/B (390 x 844, 9 frames an arm) did not finish in 25 minutes on the loaded software renderer; the
+smaller one above did. A real GPU must confirm the close-up ratio.
+
+### Not done, not verified
+
+- Daytime underwater contrast (optional task 1c): not changed. The dock's 4 m visibility is kept.
+- No hardware GPU, phone or Quest: all pictures and numbers are software (Dawn SwiftShader).
+- WebGL2: the ruffle reaches it only through the CPU sampler's bake (tested in Node), not captured in a page.
+- The ruffle's step bound is checked by sampling (Node, CPU sampler, which mirrors the shader through
+  `packPrimitive`); there is no proof in lean/ for it.
+- The live app (`app/`) was not rebuilt; the owner rebuilds it.
+

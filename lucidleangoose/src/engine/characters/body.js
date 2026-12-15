@@ -29,6 +29,10 @@ import {
 } from 'three'
 import { fleetObject } from '../field-fleet.js'
 import { fleetLight } from '../vehicle-sdf.js'
+import { GHOST_FADE, registerAnatomy } from './anatomy-xray.js'
+import { rateMemo } from './anatomy-rig.js'
+import { bodyParams, JOINT_COUNT, poseInto } from './gait.js'
+import { personAnatomy } from './person-anatomy.js'
 import { crowdProgram, personLook, personPalette, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
 /** Pixels of the viewport per metre at a metre's distance, for the eye's camera (system.update's pxPerM). Pixels
@@ -103,6 +107,9 @@ export function* dressPeople(system, titan = false) {
 export function createBodies(system, { world = null, tier = 'desktop', titan = false, sunUp = null } = {}) {
   const root = new Group()
   root.name = 'Characters'
+  // The anatomy panel (docs/anatomy-panel-20261215.md): the skeleton and joints of the near person largest on
+  // screen, one at a time; nothing is read while the panel and the look are off.
+  const anatomy = world ? crowdAnatomy(world, system, root) : null
   const caps = sdfSlots(tier)
   const live = { near: borrow('near', caps.near), mid: borrow('mid', caps.mid) }
   const fleets = {}
@@ -301,7 +308,7 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
       const vis = c.program.visibleGroups
       vis.length = 0
       for (const s of c.slots) {
-        if (!s.on) continue
+        if (!s.on || s.hidden) continue
         for (const e of s.groups) if (!e.feature || s.features & e.feature) vis.push(e.group)
       }
       // nobody live at this level now or last frame: nothing to pose (the program compares every channel)
@@ -323,6 +330,7 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
       fleets[level].visible = vis.length > 0 && !gl
     }
     counts.sdfMs = performance.now() - t0
+    anatomy?.frame()
     counts.regions = regions
     meshes.far.count = nf
     meshes.dot.count = nd
@@ -356,7 +364,9 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
     const s = c.slots[k]
     s.on = true
     s.features = p.dress.features | (p.carry ? 64 : 0)
-    s.fade = share === 0 ? 0 : share > 0 ? Math.max(0.002, share) : Math.min(-0.002, share)
+    // the anatomy panel's x-ray of this person (p.ghost) once settled; skin off hides the slot (p.skinOff)
+    s.fade = share === 0 ? (p.ghost ? GHOST_FADE : 0) : share > 0 ? Math.max(0.002, share) : Math.min(-0.002, share)
+    s.hidden = !!p.skinOff
     const sig = c.program.signals
     // the slot's channel names, made once
     const keys = (s.keys ??= {})
@@ -431,6 +441,7 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
     root,
     update,
     counts,
+    anatomy,
     slots: caps,
     programs: { near: live.near.program, mid: live.mid.program },
     /** Fade the whole set in (dir 1) or out (dir -1: its live programs go back to the pool at once, its people
@@ -441,6 +452,7 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
     },
     dispose() {
       release()
+      anatomy?.dispose()
       glowGeo.dispose()
       material.dispose()
       lanternMat.dispose()
@@ -449,3 +461,63 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
   }
 }
 export { LEVELS, SLOTS }
+
+/** The crowd's anatomy provider: follows the near person largest on screen (kept while they stay near). */
+function crowdAnatomy(world, system, root) {
+  const frame = new Group()
+  frame.name = 'Characters · anatomy frame'
+  frame.matrixAutoUpdate = false
+  frame.visible = false
+  root.add(frame)
+  let chosen = null,
+    memo = rateMemo(),
+    ghost = false,
+    skinOff = false
+  // a standing person, for the inner parts' first build when nobody is near (hidden then)
+  const standing = { pose: new Float32Array(JOINT_COUNT * 3), body: bodyParams(1) }
+  poseInto(standing.pose, standing.body, {})
+  function pick() {
+    if (chosen && chosen.lod === 'near' && !chosen.indoors) return chosen
+    let best = null
+    for (const p of system.people) if (p.lod === 'near' && !p.indoors && (!best || p.px > best.px)) best = p
+    if (best !== chosen) {
+      if (chosen) chosen.ghost = chosen.skinOff = false
+      chosen = best
+      memo = rateMemo()
+      if (chosen) {
+        chosen.ghost = ghost
+        chosen.skinOff = skinOff
+      }
+    }
+    return chosen
+  }
+  return registerAnatomy(world, {
+    id: 'crowd',
+    name: 'Nearest person',
+    height: 1.7,
+    object: frame,
+    clock: false,
+    read() {
+      const p = pick()
+      const state = personAnatomy(p ?? standing, { memo, time: system.time })
+      if (!p) state.note = 'No person is near enough to be drawn in full (the near level): come closer to someone.'
+      return state
+    },
+    skins: () => [],
+    ghost(on) {
+      ghost = on
+      if (chosen) chosen.ghost = on
+    },
+    hideSkin(on) {
+      skinOff = on
+      if (chosen) chosen.skinOff = on
+    },
+    place() {
+      const p = pick()
+      frame.visible = !!p
+      if (p) frame.matrix.makeRotationY(p.heading).setPosition(p.x, p.y, p.z)
+      frame.matrixWorldNeedsUpdate = true
+    },
+    soft: null,
+  })
+}

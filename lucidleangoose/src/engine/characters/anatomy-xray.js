@@ -37,13 +37,18 @@ export function characterClock() {
 
 /**
  * Register a character's anatomy. spec: { id, name, height (m), object (the Object3D of the actor frame),
- * read() (the state: anatomy-view.js readAnatomy), skins() (the skin's field programs), hideSkin(on),
- * soft (a soft-runner.js runner, or null), reach ({ part id: metres } of GPU-moved parts) }.
+ * read() (the state: anatomy-view.js readAnatomy, or anatomy-rig.js rigState), skins() (the skin's field
+ * programs), hideSkin(on), soft (a soft-runner.js runner, or null), reach ({ part id: metres } of GPU-moved
+ * parts), and optionally ghost(on) (in place of ghosting skins(): a skin that shares its program) and place()
+ * (move object to the character, called only while the look or a panel needs it); clock: false for a
+ * character on a shared clock (the panel's pause, step and rate are off for it) }.
  * Returns the provider; the world calls provider.frame() after each step of the character.
  */
 export function registerAnatomy(world, spec) {
   world.anatomy ??= new Map()
+  // a character that runs on a shared clock (a person of the crowd) has no clock of its own: fixed
   const clock = characterClock()
+  if (spec.clock === false) clock.fixed = true
   let look = PLAIN_LOOK,
     inner = null,
     state = null,
@@ -51,6 +56,8 @@ export function registerAnatomy(world, spec) {
     marked = new WeakSet()
   const channels = { softReach: 0 }
   function ghost(on) {
+    // a character whose skin shares its program with others (a person in the crowd's slots) ghosts itself
+    if (spec.ghost) return spec.ghost(on)
     for (const program of spec.skins()) {
       if (!program) continue
       for (const list of [program.groups, program.visibleGroups])
@@ -64,6 +71,7 @@ export function registerAnatomy(world, spec) {
     }
   }
   function build() {
+    spec.place?.()
     const first = spec.read()
     const doc = innerFieldDoc(first, { reach: spec.reach ?? {} })
     inner = implicit(doc)
@@ -100,6 +108,7 @@ export function registerAnatomy(world, spec) {
     },
     /** Read the state now (a tool's call). */
     read() {
+      spec.place?.()
       state = spec.read()
       return state
     },
@@ -118,6 +127,8 @@ export function registerAnatomy(world, spec) {
       if (look === PLAIN_LOOK && !watched) return
       if (look.skin === 'ghost') for (const p of spec.skins()) if (p && !marked.has(p)) ghost(true)
       if (!inner?.visible && !watched) return
+      // a character drawn by matrix (a fleet unit, a crowd slot) moves its frame object here, only while shown
+      spec.place?.()
       state = spec.read()
       if (inner?.visible) {
         channels.softReach = spec.soft?.mode === 'gpu' ? 1 : 0

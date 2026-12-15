@@ -8,7 +8,7 @@
 // Design: docs/anatomy-panel-20261215.md.
 import { Bone, Link, Pause, Play, StepForward, X } from 'lucide'
 import { Vector3 } from 'three'
-import { ANATOMY_LAYERS, LAYER_OF, SKIN_MODES, anatomySummary, formatLayers, heat, jointDirection, parseLayers, partsOf } from './engine/characters/anatomy-view.js'
+import { ANATOMY_LAYERS, LAYER_OF, SKIN_MODES, anatomySummary, formatLayers, heat, jointDirection, layerName, layersOfState, parseLayers, partsOf } from './engine/characters/anatomy-view.js'
 import { PLAIN_LOOK } from './engine/characters/anatomy-xray.js'
 import { readShare } from './time-place.js'
 import { registerTools } from './webmcp.js'
@@ -16,9 +16,10 @@ import { BROWSER_AGENT, PERSON } from './engine/cameras.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './anatomy-panel.css'
 
-const LABEL = { bones: 'Bones', sinew: 'Sinew', fat: 'Fat', muscles: 'Muscles', joints: 'Joints' }
 const SWATCH = { bones: '#d8cfb4', sinew: '#f3d64a', fat: '#efc65a', muscles: 'linear-gradient(90deg,#3d7fff,#e0478f,#ffb02e)', joints: '#3fd3e6' }
-const KIND_GROUP = [['muscle', 'Muscles'], ['tendon', 'Sinew'], ['fat', 'Fat'], ['joint', 'Joints'], ['bone', 'Bones']]
+// the part list's groups, in order; a group takes the character's name of its layer (a jellyfish's 'Ring muscle')
+const KIND_GROUP = ['muscle', 'tendon', 'fat', 'volume', 'joint', 'bone']
+const WHO_HAS = 'Crumble, Parkie, the people near the eye (#moglob, #london) and the jellyfish in Greenland Dock have it.'
 // the look the panel offers when it opens from a card on a plain look
 const OPENING_LOOK = { skin: 'ghost', anatomy: 'bmj' }
 const toSrgb = (c) => {
@@ -83,7 +84,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     b.type = 'button'
     const sw = el('i', 'anat-swatch')
     sw.style.background = SWATCH[l]
-    b.append(sw, el('span', '', LABEL[l]))
+    b.append(sw, el('span', '', layerName(null, l)))
     b.onclick = () => {
       const now = parseLayers(lookNow().anatomy)
       const next = now.includes(l) ? now.filter((x) => x !== l) : [...now, l]
@@ -214,7 +215,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     const l = lookNow()
     if (look && l.skin === 'solid' && !l.anatomy) setLook(OPENING_LOOK)
     sync()
-    if (!p) say('No character with anatomy here. Crumble has it (#crumble, #london, #moglob).')
+    if (!p) say('No character with anatomy here. ' + WHO_HAS)
   }
   function close() {
     open = false
@@ -262,7 +263,15 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     const l = lookNow()
     for (const [mode, b] of skinButtons) b.setAttribute('aria-pressed', String(l.skin === mode))
     const on = layersOf(l.anatomy ?? '')
-    for (const [layer, b] of layerButtons) b.setAttribute('aria-pressed', String(on.includes(layer)))
+    // the character's own layers and their names (a jellyfish: chains, mesoglea, ring muscle, sockets)
+    const state = p?.state ?? null
+    const has = state ? layersOfState(state) : ANATOMY_LAYERS
+    for (const [layer, b] of layerButtons) {
+      b.setAttribute('aria-pressed', String(on.includes(layer)))
+      b.hidden = !has.includes(layer)
+      const name = layerName(state, layer)
+      if (b.lastElementChild.textContent !== name) b.lastElementChild.textContent = name
+    }
     const paused = !!p?.clock.paused
     playBtn.replaceChildren(icon(paused ? Play : Pause))
     playBtn.title = paused ? 'Play this character' : 'Pause this character'
@@ -270,18 +279,26 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     playBtn.setAttribute('aria-pressed', String(paused))
     stepBtn.disabled = !paused
     if (p) rate.value = String(p.clock.rate)
+    // a person of the crowd runs on the crowd's clock: no pause, step or rate of its own
+    const fixed = !!p?.clock.fixed
+    playBtn.disabled = rate.disabled = fixed
+    if (fixed) {
+      stepBtn.disabled = true
+      playBtn.title = 'Runs on the crowd’s clock'
+      playBtn.setAttribute('aria-label', playBtn.title)
+    }
   }
   function fillParts(state) {
     const key = state.character + ':' + partsOf(state).length
     if (key === lastParts) return
     lastParts = key
     const none = new Option('Tap a part in the view, or choose one', '')
-    const groups = KIND_GROUP.map(([kind, label]) => {
+    const groups = KIND_GROUP.map((kind) => {
       const g = el('optgroup')
-      g.label = label
+      g.label = kind === 'volume' ? 'Volumes' : layerName(state, LAYER_OF[kind])
       for (const x of partsOf(state).filter((y) => y.kind === kind)) g.append(new Option(x.name, x.id))
       return g
-    })
+    }).filter((g) => g.children.length)
     part.replaceChildren(none, ...groups)
     part.value = selected ?? ''
   }
@@ -305,15 +322,20 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       rows.push(row('Force', si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
       rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
       rows.push(row('Fibre / optimal', x.fibre_ratio.toFixed(3)))
-      rows.push(row('Joint', x.joint))
+      rows.push(row(x.drive === 'actuator' ? 'Drives' : 'Joint', x.joint))
       if (x.drawn) rows.push(row('Contraction', 'insertion toward origin'))
       else rows.push(row('Drawn', 'no (a deep muscle)'))
     } else if (x.kind === 'tendon') {
       rows.push(row('Tension', si(x.tension, 'N') + ' (' + Math.round(100 * x.tension_share) + ' %)'))
       rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m'))
     } else if (x.kind === 'fat') {
-      rows.push(row('Lag from rest', x.lag == null ? 'not read (solved on the GPU)' : x.lag.toFixed(3) + ' m'))
-      rows.push(row('Mass', (x.mass / 1000).toFixed(1) + ' t'))
+      // a pad's lag from its home; a tissue sector's (the jellyfish's mesoglea) bend from its rest shape
+      const what = x.displacement || x.lag == null ? 'Lag from rest' : 'Bend from rest shape'
+      rows.push(row(what, x.lag == null ? 'not read (solved on the GPU)' : x.lag.toFixed(3) + ' m'))
+      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
+    } else if (x.kind === 'volume') {
+      rows.push(row('Volume / rest', x.volume.toFixed(3) + ' / ' + x.rest_volume.toFixed(3) + ' m³ (' + x.ratio.toFixed(3) + ')'))
+      if (x.compliance != null) rows.push(row('Compliance', x.compliance.toExponential(1) + ' m³/N'))
     } else if (x.kind === 'joint') {
       rows.push(row('Socket', x.socket))
       rows.push(row('Angle', degOf(x.angle) + ' (rest ' + degOf(x.rest) + ')'))
@@ -321,8 +343,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       rows.push(row('Rate', degOf(x.rate) + '/s'))
       rows.push(row('Torque', si(x.torque, 'N·m')))
     } else if (x.kind === 'bone') {
-      if (x.length) rows.push(row('Length', x.length.toFixed(2) + ' m'))
-      rows.push(row('Mass', (x.mass / 1000).toFixed(1) + ' t'))
+      if (x.length) rows.push(row('Length', x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
+      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
     }
     readout.replaceChildren(...rows.flat())
   }
@@ -539,7 +561,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       inputSchema: {
         type: 'object',
         properties: {
-          character: { type: 'string', description: 'Character id or name (Crumble: crumble)', maxLength: 64 },
+          character: { type: 'string', description: 'Character id or name (crumble, parkie-17, crowd for the nearest person in full detail, jellyfish)', maxLength: 64 },
           kinds: { type: 'array', items: { type: 'string', enum: ['bones', 'joints', 'muscles', 'sinew', 'fat'] }, maxItems: 5 },
           part: { type: 'string', description: 'One part id (from an earlier answer)', maxLength: 64 },
         },
@@ -547,7 +569,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       },
       run(args) {
         const ps = providers()
-        if (!ps.size) throw new Error('No character in this world has anatomy. Crumble has it (#crumble, #london, #moglob).')
+        if (!ps.size) throw new Error('No character in this world has anatomy. ' + WHO_HAS)
         const q = args.character == null ? null : String(args.character).toLowerCase()
         const p = q == null ? current() : [...ps.values()].find((x) => x.id === q || x.name.toLowerCase() === q)
         if (!p) throw new Error('Unknown character ' + JSON.stringify(args.character) + '. With anatomy here: ' + [...ps.keys()].join(', ') + '.')
@@ -556,7 +578,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
         return {
           ...anatomySummary(state, { kinds: args.kinds ?? null, part: args.part ?? null }),
           panel: { open, character: current()?.id ?? null, skin: l.skin, layers: layersOf(l.anatomy ?? ''), link: 'panel=anatomy&follow=' + p.id + ' in the route hash; the look is comp= (L.skin:<mode>.anat:<b s f m j>)' },
-          clock: { paused: p.clock.paused, rate: p.clock.rate },
+          clock: p.clock.fixed ? { own: false, note: 'runs on its crowd’s clock' } : { paused: p.clock.paused, rate: p.clock.rate },
         }
       },
     },

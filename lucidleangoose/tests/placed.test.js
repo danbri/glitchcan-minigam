@@ -2,7 +2,8 @@
 // gate, event triggers, ambience weight and the activation state machine, with no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PLACED, eventDue, gateOpen, lookWeight, placedLink, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
+import { PLACED, eventDue, gateOpen, lookWeight, placedLabels, placedLink, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
+import { readFileSync } from 'node:fs'
 import { multiversePlaces } from '../src/multiverse.js'
 
 const byId = (id) => PLACED.find((p) => p.id === id)
@@ -240,4 +241,27 @@ test('One Earth: the water takes any placed whale (gpu-ocean.js whaleFrame)', as
   // local +x points along world -z after a quarter turn about y
   assert.ok(Math.abs(xx) < 1e-6 && Math.abs(xz + 1) < 1e-6, [xx, xz])
   assert.ok(Math.abs(zx - 1) < 1e-6 && Math.abs(zz) < 1e-6, [zx, zz])
+})
+
+// The jellyfish capture showed "Crumble" over "Breach": Moglob's street character's name (updateViewButton, on any
+// tool call) and the whale's chapter left in #place when the focus moved to the jellyfish.
+test('Placed scene labels: every scene shows its own name and place, not the street character or the last scene', () => {
+  const base = { title: 'Crumble', sequence: 'Canary Wharf', place: 'Patrol' }
+  for (const p of PLACED) {
+    const l = placedLabels({ id: p.id, name: p.name, place: p.place }, base)
+    assert.equal(l.title, p.name, p.id)
+    assert.equal(l.sequence, p.place, p.id)
+    // no label is carried over from the scene before (the whale's 'Breach') or from the world
+    assert.equal(l.place, '', p.id)
+  }
+  assert.equal(placedLabels(null, base), base)
+  // main.js routes every title write that can run in Moglob through the helper
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
+  const focusFn = main.slice(main.indexOf('function placedFocus('), main.indexOf('function navigate('))
+  assert.match(focusFn, /placedLabels\(focus, world\.placedBase\)/)
+  // the labels are written before the whale's panel, which then writes its live chapter into #place
+  assert.ok(focusFn.indexOf("$('#place').textContent = labels.place") < focusFn.indexOf('whaleUI.set(world)'))
+  const button = main.slice(main.indexOf('function updateViewButton('), main.indexOf("$('#patrol-view').onclick"))
+  assert.match(button, /placedLabels\(player\.world\.moglob\?\.placed\?\.focus\(\) \?\? null, \{ title: avatarName\(active\) \}\)/)
+  assert.doesNotMatch(button, /\$\('h1'\)\.textContent = avatarName/)
 })
