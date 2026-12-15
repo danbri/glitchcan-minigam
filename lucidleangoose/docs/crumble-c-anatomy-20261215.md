@@ -71,7 +71,11 @@ Code: [src/engine/characters/anatomy.js](../src/engine/characters/anatomy.js) (t
 signal maps), [scripts/fields/crumble.mjs](../scripts/fields/crumble.mjs) (builds `public/wildlife/crumble.json`,
 `crumble-far.json`, `crumble.sexpr`). Tests: [tests/crumble-anatomy.test.js](../tests/crumble-anatomy.test.js).
 
-Size: 19 m tall in a stand, mass M = 1.35×10⁶ kg, body weight W = M·g.
+Size: 19 m tall in a stand, mass M = 1.35×10⁶ kg, body weight W = M·g. These are the numbers **as authored**.
+Since 2026-12-15 every Crumble is 2/3 of this (`CRUMBLE_SIZE` in crumble-c-body.js; owner: "resize Crumble defaults
+across entire system to be 2/3 its current height"): 12.7 m, 4.0×10⁵ kg. `similar(body, L)` scales the authored
+body once by Froude similarity (lengths L, masses and muscle forces L³, inertias L⁵, times √L, contact stiffness L²);
+the numbers below are the authored ones. Details: [agent-physics-20261215.md](agent-physics-20261215.md), section 4.
 
 **Bones.** A trunk with height, pitch and roll dynamics (height 13.2 m at rest, inertia 2.6×10⁷ and 1.3×10⁷ kg·m²,
 damping 1.4, angular damping 4), a head and neck (base [0, 3.9, 6.9] m, length 2.9 m, mass 6.5×10⁴ kg, two neck

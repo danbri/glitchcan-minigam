@@ -246,6 +246,13 @@ handled; a network error was not. Now a network error is a missing tile, as a 40
 street (no Crumble, no crowd). Reproduced and checked headless (fetches to the host aborted: before, no world
 after 100 s; after, the world at 35 s).
 
+### A tap that follows (2026-12-15)
+
+`installNavigation(player, { tapFollow })`: a single tap first asks `tapFollow(hit)`; when it returns true (main.js:
+a fox or Crumble in the fox encounter, `world.sparring.followable`), the camera follows that character and the tap
+sets no pivot. The long-press card of the same character has a **Follow** button. Every committed gesture adds one
+to `controls.personMoves`; a scene camera (cameras.js `followRig`) reads it to know that the person has the camera.
+
 ### Motion, comfort and other cameras
 
 - Inertia: the release speed of the last 80 ms; decay with a 0.35 s time constant, at most 3 s; slow

@@ -136,3 +136,18 @@ so people walk round the giant's hands and feet and under his belly). Record and
   110 px (2.5 m), else the card says "Person" with no Anatomy; the first CPU march of a field costs 10 to 60 ms of JIT
   (warmed while idle); swept curves (the jellyfish) cost 1.3 ms an evaluation, so the pick march bounds each region by
   its last distance less the way since before it evaluates it.
+
+## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
+
+- Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and
+  `packFox(size, strong)` (spar-physics.js) use Froude similarity under the same gravity: lengths L, mass and muscle
+  force L³ (the same multiple of body weight), inertia L⁵, times and periods √L, speeds √L, contact stiffness L²,
+  damping L^2.5. Keep the integration step: the stiffness per inertia goes as 1/L, so a smaller body is a little
+  stiffer per step. Test it.
+- Code that places things by his size reads `crumbleM(x)` (a length as authored at 19 m, in metres now). It is not
+  a literal. After the resize, `grep` for the old numbers: the patrol sweep, the contact parts, the belly clearance
+  (`BELLY`), the crowd mover radius, the camera look-ahead, the dust and the shadow all had their own.
+- Things that stay authored (the soft shadow, the field's smooth blends) are drawn in a group scaled by
+  `CRUMBLE_SIZE`, with their signals divided by it. Do not scale twice.
+- A test that hard-codes a height (11 m, 3.8 m/s) breaks quietly in meaning even when it passes. Write thresholds as
+  `x * L` and `v * sqrt(L)`.

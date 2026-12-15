@@ -234,3 +234,23 @@ Record with measurements: `docs/squibb-chamber-20261215.md`.
 - Rock under a slope: fit a ground plane (GLO-90 round the opening is planar within 1 m at 45 m, 3 m at 70 m) and cut
   the rock 10 m under it with a tilted box (6 m showed through at 64 m). Test the rock's top against the tiles all
   round.
+
+## A placed scene's camera the person keeps (the fox encounter, 2026-12-15)
+
+Owner: "Camera position seems beyond our control so after the foxes flee it looks v weird and nothing for us to do."
+- **Cause.** `player.updateWorld` calls the lent scene camera's `follow` every frame. A follow that sets the pose
+  absolutely takes the camera back after every gesture. OrbitControls' `start` event never fires in the page
+  (navigation.js owns the input), so a `manual` flag set on `start` stays false. Do not use it.
+- **Fix: `followRig` (cameras.js).** Named views: `frame()` gives an eye and a target in the scene's frame. A view
+  frames only until `controls.personMoves` changes (navigation.js `commit`, webmcp-world.js glide). After that, a
+  follow view only moves the person's framing with its subject. Choosing a view again frames again. Use this rig for
+  the next scene with its own views. Do not write another follow that overrides the person.
+- **Eyes stay in the clearing.** An OSM wood (Ken Wood) put trees at 20 m from the glade's middle, inside the
+  stand-in wood's `hole_m`. The low eye was in a crown: a pale band, big green blobs, "hard to get orientation".
+  Now `hole_m` clears trees of every ring (`placeTrees(..., { clear })`, moglob.js). The views keep their eyes
+  within 22 m (`around()` in sparring.js picks the bearing that keeps the distance; a clamped eye ended under him).
+- **A parameter of an event.** An event with `param` takes `<id>-<n>` (`eventMatches`, placed-scenes.js):
+  `fox-fight.crumble-5`. Keep the default (`crumble`) without the number, so old links stay valid.
+- **Seven coats cost 3x.** Seven Gaussian-splat fox coats (5,644 strands each) took the scene from 5 to 15-18 ms a
+  72 Hz frame in Node. In the encounter the coats use the quarter count (as Lite does): 9 ms. Profile before you
+  multiply characters (`node --cpu-prof`; spar-coat.js `update` and `attach` were first).

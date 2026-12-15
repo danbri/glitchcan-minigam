@@ -23,7 +23,7 @@ cylinder the animal or machine fills. The test checks the results against real m
 |---|---|---|---|---|
 | person | 1 circle, r 0.25 m | 1.75 m | 71 kg | 60 to 90 kg |
 | fox | 2 circles (chest, haunch) | 0.4 m | 6.7 kg | red fox 5 to 8 kg |
-| Crumble | trunk 3 circles from 6 m up; 4 limb ends 0 to 7 m | 19 m | 1.35e6 kg | his anatomy: 1.35e6 kg |
+| Crumble | trunk 3 circles from 4 m up; 4 limb ends 0 to 4.7 m | 12.7 m (19 m before section 4) | 4.0e5 kg | his anatomy: 4.0e5 kg |
 | cab | 3 circles r 0.95 m | 1.8 m | 1,470 kg | London taxi about 1,500 kg |
 | Parkie | 1 circle r 0.35 m | 1.6 m | 152 kg | (a fiction; a hollow robot) |
 | donkey (Bramble) | 2 circles r 0.32 m | 1.3 m | 204 kg | a donkey 180 to 250 kg |
@@ -156,7 +156,7 @@ File: `src/worlds/spar-physics.js`
 | species | mass | source | top speed | reach of a blow |
 |---|---|---|---|---|
 | fox | 6 kg (setParams 3 to 12) | red fox 5 to 8 kg | about 9 to 10 m/s in a gallop (real: about 13 m/s) | bite at 0.7 m |
-| ape | 1,345,612 kg | `crumbleBody.trunk.mass`: his 19 m scene body at a filled density | about 6 m/s in a charge | a hand 13 m ahead of the shoulder (the anatomy's hands swept to 17.4 m ahead of his centre), 4 m behind it; a foot 6 m from the hip |
+| ape | 1,345,612 kg (about 400,000 kg since section 4) | `crumbleBody.trunk.mass`: his 19 m (now 12.7 m) scene body at a filled density | about 6 m/s in a charge | a hand 13 m ahead of the shoulder (the anatomy's hands swept to 17.4 m ahead of his centre), 4 m behind it; a foot 6 m from the hip |
 
 ### The ape
 
@@ -250,6 +250,142 @@ The encounter adds about 2.4 ms a frame on this machine, almost all of it Crumbl
 tissue) and his field channels. A Quest 3 runs this code 3 to 4 times slower: 7 to 10 ms more, too much for its
 13.9 ms frame next to the city. The page's rendered frame interval did not separate the two in SwiftShader
 (12.3 against 12.6 ms; requestAnimationFrame does not wait for the GPU there): GPU cost is not measured.
+
+## 4. Seven big foxes, Crumble at 2/3, a camera the person keeps (2026-12-15, evening)
+
+The owner tested section 3 and wrote: "Camera position seems beyond our control so after the foxes flee it looks v
+weird and nothing for us to do. Can we try witb sevon foxes. Make these okes v strong and 4 times bigger than normal.
+Also resize Crumble defaults across entire system to be 2/3 its current height." Then, with a phone screenshot of the
+end of the fight: "This is afterrmath. Visually it is awkward, hard to get orientation".
+
+Links (the pack size is the event's parameter; `crumble` is 7 foxes, `crumble-<n>` is n foxes, 1 to 12):
+
+- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.crumble
+- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.crumble-3
+- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.crumble&follow=kenwoodCrumble
+
+### Crumble at 2/3 (one default, no switch)
+
+`CRUMBLE_SIZE = 2/3` in [src/worlds/crumble-c-body.js](../src/worlds/crumble-c-body.js). The body is still authored
+at 19 m; `similar(body, L)` scales it once by Froude similarity under the same gravity (the rule for animals of one
+shape and different size that keeps their motion alike):
+
+| quantity | rule | 19 m (authored) | 12.7 m (now) |
+|---|---|---|---|
+| lengths (bones, shapes, reach, stride) | L | stride 9.5 m, belly 6 m | 6.3 m, 4 m |
+| masses, muscle forces | L³ (force stays the same multiple of body weight) | trunk 1.35e6 kg | 4.0e5 kg |
+| inertias | L⁵ | | x 0.13 |
+| times (gait period, activation) | √L | | x 0.82 |
+| speeds | √L | street walk 3.8 m/s, charge 6 m/s | 3.1 m/s, 4.9 m/s |
+| turn rates | 1/√L | 0.7 rad/s | 0.86 rad/s |
+| contact stiffness, damping | L², L^2.5 | | |
+
+The integration step stays 1/720 s. Code that places things by his size reads `crumbleM(x)` (a length as authored,
+in metres now): the field build (scripts/fields/crumble.mjs; `public/wildlife/crumble*.json` and `.sexpr` rebuilt),
+his street camera and dust (crumble.js; the soft shadow is drawn as authored in a group scaled by `CRUMBLE_SIZE`),
+the contact shapes (contact.js), the patrol sweep (moglob.js `SWEEP`), the belly clearance for walkers and crowns
+(moglob-contact.js `BELLY`, 4 m), the crowd mover (street-crowd.js), the node preview, the fight model's ape
+(spar-physics.js `SPECIES.ape`, `ARM`, `LEG`, `SLAM`) and the tests. There is no flag for the old size.
+
+### The pack: seven foxes at 4x
+
+`packFox(size = 4, strong = 1.5)` in [src/worlds/spar-physics.js](../src/worlds/spar-physics.js), on the same N-animal
+model (`createMelee`; no second model):
+
+| | red fox (`fox`) | pack fox (`packfox`) | rule |
+|---|---|---|---|
+| shoulder height | 0.4 m | 1.6 m | x 4 |
+| mass | 6 kg | 384 kg | x 4³ = 64 |
+| muscle force | 96 N | 9,216 N | x 64 x 1.5 ("very strong") |
+| take-off thrust | 121 N | 11,616 N | x 64 x 1.5 |
+| top speed | 9 m/s | 18 m/s | x √4 |
+| bite reach | 0.73 m | 2.9 m | x 4 |
+
+Against him (4.0e5 kg) a pack fox is 1/1000 of his mass (it was 1/225,000): close enough to matter in numbers.
+Tactics (`mob` in spar-physics.js): the pack rings him at 13 m; with 5 or more foxes two have the turn at once; they
+dart in and bite at a foot, and two bites on one side within 0.8 s put him **off balance** (stagger). A fox that is
+hurt (a swat, a stamp, a slam, a hold) limps and retreats; a fox he charges breaks off. Each bite adds to his hurt;
+at 0.6 he **backs off** for 8 s. When fewer than 2 foxes are left in the fight the pack **regroups** in the wood
+(36 m out), heals, and comes back after 10 s when 3 are fit again: the glade is never empty. Crumble swats (a
+sideways sweep, new), grabs, stamps and slams. No gore: hurt shows as a limp and retreat only.
+
+Run, Node, 600 s, 60 Hz, deterministic:
+
+| roster | bites | swats | stamps | grabs (held) | off balance | backs off | regroups | foxes in the fight, mean | his top hurt | fight model, ms a frame |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 pack foxes (`crumble-3`) | 28 | 56 | 16 | 3 (1) | 0 | 0 | 8 | 1.9 | 0.56 | 0.06 |
+| 7 pack foxes (`crumble`) | 47 | 56 | 16 | 6 (4) | 8 | 10 | 4 | 3.8 | 0.65 | 0.10 |
+
+(Counts are label changes; a regroup lasts about 10 s and comes every 110 to 150 s.)
+
+### The camera the person keeps
+
+Cause: in #moglob the page calls the lent scene camera's `follow` every frame. The old follow set the eye absolutely
+(a watcher 38 m out and 30 m up); OrbitControls' `start` event, which was to hand the camera to the person, never
+fires because navigation.js owns the input. So every gesture was undone at the next frame.
+
+Fix, in the shared code: `followRig` ([src/engine/cameras.js](../src/engine/cameras.js); [cameras-20261214.md](cameras-20261214.md)
+section 5). A view frames only until the person moves the camera (`controls.personMoves`, counted by navigation.js
+for every committed gesture and by the webmcp glide of the person's view); then a follow view carries the person's
+framing with its subject and never sets the pose again. The encounter's views (sparring.js):
+
+- **Low** (default): 22 m from him on the pack's side, 3.5 m up, looking up at his chest; while the pack regroups,
+  30 m out on his other side and 6 m up, looking past him to the wood, so his size shows against the foxes and the
+  trees.
+- **Crumble**: follows him, 22 m out and 6 m up.
+- **Fox n**: follows one fox, 9 m behind it, looking past it at him; a fox out by the wood is seen from the
+  clearing's side. "Fox ›" goes to the next fox.
+- **Free**: the rig does nothing.
+
+All eyes stay inside the clearing (22 m from the middle). The clearing (`hole_m` 30) now has no tree of any wood in
+it: the OSM wood at Ken Wood put trees 20 m from the middle, and the owner's "bush blobs" were the low eye inside a
+crown (moglob.js passes the clearings to `placeTrees`, moglob-greens.js).
+
+Things to do: a tap on a fox or Crumble follows it (navigation.js `tapFollow`, main.js); the long-press card has a
+**Follow** button; the chips under the title are the view (Low, Crumble, Fox n, Free), "Fox ›", and "Call pack"
+(during a regroup: `rally`) or "Restart" (in the fight: `restart`). They replace Spar and Grapple, which belong to the
+two-fox bout. Agents: `steer_character` takes the pack (`redFox`, `silverFox`, `thirdFox`, `fox4` ... `fox7`; spar or
+grapple) and `kenwoodCrumble` (stomp: a grab at the nearest fox); `list_characters` gives their real positions in the
+page; `go_to` with `follows: fox5` or `follow=fox5` in a link chooses the follow view. No new URL key: the pack size
+is in the event (`fox-fight.crumble-5`), the followed character in `follow=`.
+
+### Captures (390 x 844, `?tier=ios-phone` and `lite`, Chromium headless shell, WebGPU on SwiftShader)
+
+The owner's moment, before and after: the end of the fight, default camera.
+
+![The aftermath, before and after](img/fox-pack-aftermath-before-after-20261215.jpg)
+
+Before: Crumble seems to float, no ground line, two tree crowns fill the lower half (the eye was in one), the chips
+are Spar and Grapple, the label says "Foxes gone". After: ground, the wood's trunks and the sky line, Crumble whole,
+the pack resting in the wood behind him, "Pack regroups", and the chips Low, Fox ›, Call pack.
+
+The views at the start, mid-fight (two foxes hurt, he backs off) and after the rally:
+
+![Low, Crumble and fox views at start, mid-fight and after a rout](img/fox-pack-views-20261215.jpg)
+
+### Cost
+
+| | 3 foxes, 19 m Crumble (section 3) | 7 pack foxes, 12.7 m Crumble |
+|---|---|---|
+| Node, the scene alone (World, sparring.js), ms a 72 Hz frame, median / p95, 4 runs | 6.5 / 12.7, 5.0 / 10.2, 6.1 / 11.8, 4.7 / 9.6 | 9.1 / 16.8, 11.5 / 23.7 |
+| the fight model alone (Node), ms a frame, median | 0.04 | 0.07 to 0.09 |
+| page (software GPU), `updateWorld` ms, median | 30.1 | 24.6, 38.1, 43.8, 29.3 (four runs) |
+| page, `workMs` (CPU of a frame), median | 40.6 | 30.6, 47.4, 54.3, 39.8 |
+
+Seven full Gaussian-splat coats (5,644 strands each) first took the Node scene to 15 to 18 ms; in the encounter the
+coats now use a quarter of the strands (the Lite count), which gives the numbers above: about 4 ms a frame more than
+the 3-fox encounter. The page numbers are from SwiftShader on a shared machine and spread more than the difference;
+GPU cost is not measured. On a Quest 3 (3 to 4 times slower CPU) the encounter would cost 30 to 45 ms of CPU a frame:
+it is not for the headset yet.
+
+### Still wrong
+
+- The fox view can have Crumble's leg or a trunk in the near frame for a moment (after the rally, fox 1 view).
+- A low eye 3.5 m over the height tiles shows, on some frames, a pale band at the bottom of the phone frame (the
+  terrain mesh is 0.8 m under the height tiles here; at 2.2 m the band was larger).
+- The edges of the SDF figures are coarse on the phone tier (half-resolution fields): section 3's look, not changed.
+- Bramble's lane beside Crumble (street-bramble.js, 2.5 units out) was not changed for his new size.
+- Not checked on a phone or a Quest; all captures are SwiftShader in a headless shell.
 
 ## What is not realistic yet
 
