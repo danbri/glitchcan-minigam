@@ -67,6 +67,48 @@ agree with CHIMERA's own finding of weak sibilants and weak fricatives. The vowe
 explained by formants (measured within 4% of targets for the man voice); suspects are vowel duration,
 the /h/ onset, spectral tilt and too little 1-4 kHz energy, which CHIMERA also reports for itself.
 
+## Whisper scores (open vocabulary; added 2026-12-15, engine v1)
+
+Tool: `geckopeach/tools/whisper-score.py` (faster-whisper 1.2.1, int8 on CPU, temperature 0, beam 5),
+with `render-sentences.py` (Harvard sentences, IEEE 1969, lists 1 and 2: 20 sentences, 158 words) and
+`degrade.py` (conditions). Real speech: 10 LibriSpeech dev-clean utterances from
+`hf-internal-testing/librispeech_asr_dummy` on Hugging Face (CC BY 4.0); utterances 11-73 make the babble.
+Install: `pip install --break-system-packages faster-whisper scipy`; models `Systran/faster-whisper-small.en`
+and `-base.en`, downloaded from huggingface.co (files served from us.aws.cdn.hf.co and cas-server.xethub.hf.co).
+
+Sentence WER, small.en (lower is better; phone = 300-3400 Hz band, lp4k = low-pass 4 kHz, noise at 10 dB SNR):
+
+| Engine | words (44, open set) | clean | phone | lp4k | pink10 | babble10 |
+|---|---|---|---|---|---|---|
+| Real speech (LibriSpeech) | | 5% | 6% | 5% | 6% | 8% |
+| eSpeak NG | 43% | 9% | 31% | 29% | 19% | 42% |
+| CHIMERA male | 32% | 23% | 20% | 20% | 53% | 39% |
+| CHIMERA female | 30% | 23% | 31% | 27% | 54% | 68% |
+| Geckopeach man | 7% | 75% | 84% | 75% | 85% | 88% |
+| Geckopeach woman | 5% | 92% | 86% | 81% | 98% | 92% |
+| Geckopeach boy / girl | 7% / 5% | | | | | |
+
+Same set, base.en: real speech 7 7 6 9 13%; eSpeak NG 16 49 47 33 42%; CHIMERA male 23 27 29 59 52%;
+CHIMERA female 29 35 35 67 66%; Geckopeach man 66 66 63 94 91%; woman 83 82 77 104 96% (WER can pass 100%
+when Whisper adds words). Single words with base.en: eSpeak NG 18%, CHIMERA 23-25%, Geckopeach 7-11%.
+The sentence ranking (eSpeak NG, then CHIMERA, then Geckopeach) is the same with both models; base.en
+is weaker on single words and on eSpeak NG in the band-limited conditions.
+
+Model choice. On eSpeak NG's 20 sentences plus the 10 real utterances: base.en 15.8% / 6.7% WER at
+1.04 s per sentence (1 job) and 0.65 s (`--jobs 4`); small.en 8.9% / 4.7% at 3.1 s and 1.5 s.
+The full runs (858 clips, 4 jobs, with other jobs on the machine, load 6-13) took 1.09 s per clip for
+base.en and 1.57 s for small.en. Use small.en for reported numbers and base.en as the reward in an
+optimiser loop; check a base.en gain with small.en before accepting it.
+
+Checks of the scorer: eSpeak NG at 80, 175 (default), 350 and 500 words per minute scores 6%, 13%, 68%,
+94% WER (small.en), monotonic as expected. Real speech scores 4.7% clean; the remaining errors are proper
+names (Linnell, Leighton). CHIMERA's own report gives about 37% WER on its sentences; we measure 23%
+on the Harvard sentences.
+
+What it shows about Geckopeach v1: Whisper recovers some words in sentences ("Rice is often heard in
+oven bowl") but almost no isolated word: open vowels survive, onsets and codas do not (heed>wait,
+cat>get, sat>that, cash>eh). This agrees with PocketSphinx: consonants first.
+
 ## Gemini claims, checked
 
 Verified on the second pass (pages read in full): diffTLM "Spotlight" (project page), "70x" and "RTX 4090"
@@ -88,8 +130,9 @@ a November 2026 creation date.
    (about 4-8 kHz for /s/), and keep fricative noise in codas. Target: the "that" and "can/cad" collapses.
 2. Spectral balance: compare long-term spectra of our sentences with eSpeak and CHIMERA; correct the glottal
    tilt and the lip radiation so 1-4 kHz energy is near natural speech.
-3. Adopt CHIMERA's measurement: Whisper WER needs huggingface.co (blocked here); a per-phone spectral
-   distance against real speakers (TSP corpus) shows which phone classes fail.
+3. Adopt CHIMERA's measurement: Whisper WER is now in place (section above, `tools/whisper-score.py`);
+   still to add, a per-phone spectral distance against real speakers (TSP corpus) to show which phone
+   classes fail.
 4. Fit articulation to real speech: diffTLM shows that this is where the gain is (5.30% WER with shapes
    from real speech). Its code is MIT, so its encoder and frequency-domain simulator can be studied directly.
    Fit articulation to a teacher: use the differentiable frequency-domain tract we already have
@@ -104,4 +147,10 @@ a November 2026 creation date.
 - Rebuild: `node geckopeach/tools/intelligibility.mjs <dir>`, render the CHIMERA words into `<dir>/chimera-male|female`
   and add them to the manifest, `python3 -I geckopeach/tools/asr-score.py <dir> > asr.txt`,
   `python3 -I geckopeach/tools/bench-build.py <dir> <chimera-binary> asr.txt`.
+- Whisper: `python3 -I geckopeach/tools/render-sentences.py <dir> <chimera-binary>`, then
+  `GECKO_BABBLE_DIR=<speech-wavs> python3 -I geckopeach/tools/whisper-score.py <dir> --model small.en --jobs 4 --conditions clean,phone,lp4k,pink10,babble10`,
+  then `python3 -I geckopeach/tools/bench-build.py scores --whisper <dir>/whisper.json --label "<label>"`.
+- A/B after an engine change: the v1 clips are frozen in `bench/audio/gecko-v1-man|woman`
+  (`bench-build.py freeze`, done 2026-12-15). Render new words with `node geckopeach/tools/intelligibility.mjs <dir>`,
+  then `python3 -I geckopeach/tools/bench-build.py gecko <dir> --whisper <dir>/whisper.json --label "<date>, engine v2, Whisper small.en"`.
 - CHIMERA clips: MIT licence, Copyright (c) 2026 Jameson Hodge; notice on the bench page.
