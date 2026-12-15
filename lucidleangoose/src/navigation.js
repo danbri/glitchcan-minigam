@@ -14,6 +14,7 @@
 // Geometry: src/engine/nav-math.js (tests/navigation.test.js).
 import { BackSide, Mesh, Raycaster, Vector3 } from 'three'
 import { personFollows } from './engine/cameras.js'
+import { fieldTargets, pickFields, pickOwner } from './engine/field-pick.js'
 import {
   NAV,
   angleDiff,
@@ -66,6 +67,8 @@ export function installNavigation(player, opts = {}) {
   const geo = opts.geo ?? (() => false)
   // buttons on the long-press card for what was hit: [{ label, title, run }] (the anatomy panel's Anatomy)
   const cardActions = opts.cardActions ?? (() => [])
+  // the name of a picked character (the anatomy panel's provider name), or null
+  const cardName = opts.cardName ?? (() => null)
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   // OrbitControls: no input of its own any more (keeps target, limits, autoRotate).
@@ -96,10 +99,11 @@ export function installNavigation(player, opts = {}) {
   let lastTap = null
   let holdMs = NAV.HOLD_MS // a test hook may lengthen it (a slow headless page)
   let holdTimer = 0
+  let pressed = null // { hit, t }: a field under the finger when a touch began (fieldAt)
   let ringTimer = 0
   let wheel = { kind: null, t: -1e9, P: null }
   let keyPick = { t: -1e9, hit: null }
-  const stats = { orbits: 0, pans: 0, zooms: 0, twists: 0, taps: 0, flights: 0, holds: 0, inertia: 0, picks: 0, pickMs: 0 }
+  const stats = { orbits: 0, pans: 0, zooms: 0, twists: 0, taps: 0, flights: 0, holds: 0, inertia: 0, picks: 0, pickMs: 0, fieldMs: 0, fieldMarched: 0, holdFieldMs: 0 }
 
   const world = () => player.world
   const pose = () => ({ eye: camera.position, target: controls.target })
@@ -256,6 +260,37 @@ export function installNavigation(player, opts = {}) {
     for (const h of hits) if (h.distance <= far && (!best || h.distance < best.distance)) best = h
     return best
   }
+  // The first CPU march of a field compiles its code (10 ms and more on a desktop, past a press's budget): march
+  // a ray through each new field's middle while the page is idle, for 20 s after a world opens.
+  const warmed = new WeakSet()
+  function warmFields(until = performance.now() + 20000) {
+    const later = (fn) => (globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000))
+    later(() => {
+      if (!active() || !world()?.scene) return
+      for (const t of fieldTargets(world().scene, camera)) {
+        if (warmed.has(t.program)) continue
+        warmed.add(t.program)
+        const at = new Vector3().setFromMatrixPosition(t.matrix)
+        const ray = { origin: camera.position.clone(), direction: at.sub(camera.position).normalize() }
+        pickFields([t], ray, { far: camera.far, budgetMs: 50 })
+      }
+      if (performance.now() < until) setTimeout(() => warmFields(until), 2000)
+    })
+  }
+  // A field hit is seen when it is nearer than the other hit, or in water under the flat ground plane
+  const inFront = (f, hit) => !hit || f.distance < hit.distance || (f.water && hit.kind !== 'mesh')
+  // The fields the GPU draws on a ray, nearer than far: { distance, kind: 'field', object, owner, instance } or null
+  const fieldCost = {}
+  function fieldHit(ray, far, px = 2) {
+    const t1 = performance.now()
+    // the tolerance: px pixels at the hit's distance
+    const pixel = (px * ((camera.fov ?? 60) * Math.PI)) / 180 / size().h
+    const f = pickFields(fieldTargets(world().scene, camera), ray, { near: camera.near, far, pixel, budgetMs: 10, stats: fieldCost })
+    stats.fieldMs = Math.round((performance.now() - t1) * 100) / 100
+    stats.holdFieldMs += stats.fieldMs
+    stats.fieldMarched = fieldCost.marched
+    return f ? { distance: f.distance, kind: 'field', object: f.object, owner: pickOwner(f.object), instance: f.instance, water: f.water } : null
+  }
   /** The 3D point under canvas pixel (x, y): { point, distance, kind, object } or null. */
   function pickAt(x, y, { meshes = true, traced = true } = {}) {
     if (!active()) return null
@@ -266,7 +301,14 @@ export function installNavigation(player, opts = {}) {
     let best = ground ? { ...ground, object: null } : null
     if (meshes) {
       const m = meshHit(ray, ground ? ground.distance : camera.far, traced)
-      if (m && (!best || m.distance < best.distance)) best = { distance: m.distance, kind: 'mesh', object: m.object }
+      if (m && (!best || m.distance < best.distance)) best = { distance: m.distance, kind: 'mesh', object: m.object, owner: pickOwner(m.object) }
+    }
+    // the fields the GPU draws (characters, cars, Parkie units): their posed shape on the CPU (engine/field-pick.js)
+    if (meshes && traced) {
+      // past the ground plane too (a jellyfish under the water's flat surface), then the ground cuts all but fields
+      // in water
+      const f = fieldHit(ray, best?.kind === 'mesh' ? best.distance : camera.far)
+      if (f && inFront(f, best)) best = f
     }
     stats.picks++
     stats.pickMs = Math.round((performance.now() - t0) * 10) / 10
@@ -493,9 +535,31 @@ export function installNavigation(player, opts = {}) {
     pivot = { point: hit.point.clone(), world: world(), kind: hit.kind, type }
     showRing(hit.point, true)
   }
+  // A finger covers more than a pixel: a long press that misses a character by a little still takes it (a ray that
+  // passes within SLOP px of a field, nearer than what the ray meets).
+  const SLOP = 12
+  function holdPick(x, y) {
+    const held = pressed
+    pressed = null
+    const hit = pickAt(x, y)
+    if (hit?.kind === 'field') return hit
+    // the character that was under the finger when the press began (it walked on); the camera has not moved, so
+    // it is in front of what the ray meets now or it was not seen
+    if (held && performance.now() - held.t < 4 * holdMs && inFront(held.hit, hit)) return held.hit
+    const near = fieldAt(x, y, hit?.kind === 'mesh' ? hit.distance : camera.far)
+    return near && inFront(near, hit) ? near : hit
+  }
+  // A field within SLOP px of the ray through (x, y), nearer than far: the hit with its point and ray, or null.
+  function fieldAt(x, y, far = camera.far) {
+    if (!active() || !world()?.scene) return null
+    const { w, h } = size()
+    const ray = screenRay(camera, x, y, w, h)
+    const f = fieldHit(ray, far, SLOP)
+    return f && { ...f, point: ray.origin.clone().addScaledVector(ray.direction, f.distance), ray }
+  }
   async function hold(x, y) {
     stats.holds++
-    const hit = pickAt(x, y)
+    const hit = holdPick(x, y)
     if (!hit) return
     showRing(hit.point, true)
     const r = canvas.getBoundingClientRect()
@@ -536,6 +600,9 @@ export function installNavigation(player, opts = {}) {
     const s = unitsPerMetre()
     const dist = Math.round(hit.distance / k())
     const tools = toolsOf()
+    // a character or a car: its own name first, not the building behind it
+    const named = cardName(hit) ?? labelOf(hit.object)
+    if (named || hit.kind === 'field') return [named ?? nameOf(hit.owner ?? hit.object) ?? 'Figure', dist + (geo(id) ? ' m' : ' units') + ' away']
     if (geo(id) && tools) {
       try {
         const r = await tools.call('features_at', { point: [hit.point.x / s, hit.point.y / s, hit.point.z / s], crs: 'local' })
@@ -560,11 +627,17 @@ export function installNavigation(player, opts = {}) {
     return [name ?? (hit.kind === 'mesh' ? 'Surface' : hit.kind === 'globe' ? 'The ground (sea level)' : 'The ground'), dist + (geo(id) ? ' m' : ' units') + ' away']
   }
   const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1).replace(/_/g, ' ')
+  // a thing that names itself on the card at any level, baked meshes too (userData.cardName: a vehicle fleet)
+  function labelOf(o) {
+    for (let x = o; x; x = x.parent) if (x.userData?.cardName) return x.userData.cardName
+    return null
+  }
   function nameOf(o) {
     const w = world()
     for (let x = o; x; x = x.parent) {
       for (const [id, obj] of w.objects ?? []) if (obj === x) return cap(id.replace(/[-_]+/g, ' '))
-      if (x.name) return cap(x.name)
+      // 'Cabs · SDF near' -> 'Cabs': the part after the dot names a level, not the thing
+      if (x.name) return cap(x.name.split(' · ')[0])
     }
     return null
   }
@@ -614,6 +687,11 @@ export function installNavigation(player, opts = {}) {
       clearTimeout(holdTimer)
       if (e.pointerType !== 'mouse') {
         const id = e.pointerId
+        // what is under the finger now: a walking character may have left the spot when the press is long enough
+        const p0 = ptrs.get(id)
+        stats.holdFieldMs = 0
+        const f = p0 ? fieldAt(p0.x, p0.y) : null
+        pressed = f && { hit: f, t: performance.now() }
         holdTimer = setTimeout(() => {
           const p = ptrs.get(id)
           if (!p || ptrs.size !== 1 || g?.mode !== 'pending') return
@@ -908,6 +986,7 @@ export function installNavigation(player, opts = {}) {
     ready() {
       pivot = null
       stop()
+      warmFields()
       if (touchScreen()) showHint()
     },
     help: HELP,

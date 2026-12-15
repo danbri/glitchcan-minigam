@@ -183,6 +183,9 @@ const one = new Vector3(1, 1, 1),
 export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles', budget = LIVE_BUDGET, distances = LOD_DISTANCES, spec = doc?.meridianWorld === 'robotaxi' ? ROBOTAXI : CAB } = {}) {
   const root = new Group()
   root.name = name
+  // the long-press card names a car (its document's title: Cab, Robotaxi) at every level, the baked far one too
+  // (navigation.js labelOf)
+  root.userData.cardName = doc?.title ?? name
   let document = structuredClone(doc)
   let programs = vehiclePrograms(document)
   const near = fleetObject(programs.near, max, name + ' · SDF near')

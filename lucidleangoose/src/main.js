@@ -424,6 +424,7 @@ const nav = installNavigation(player, {
   geo: (id) => !!GEO_WORLDS[id],
   tools: () => window.lucidGoose.tools,
   cardActions: (hit) => anatomyUI.cardActions(hit),
+  cardName: (hit) => anatomyUI.cardName(hit),
 })
 window.lucidGoose.navigation = nav
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md

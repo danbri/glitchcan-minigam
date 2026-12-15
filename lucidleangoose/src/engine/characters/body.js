@@ -113,6 +113,8 @@ export const lampLevel = (sunUp) => (sunUp < -0.02 ? 1 : sunUp < 0.15 ? 0.6 : 0.
 export function createBodies(system, { world = null, tier = 'desktop', setting = 'earth', sunUp = null, light = null } = {}) {
   const root = new Group()
   root.name = 'Characters'
+  // the long-press card names a person at every level (navigation.js labelOf); a near one also offers Anatomy
+  root.userData.cardName = 'Person'
   // The anatomy panel (docs/anatomy-panel-20261215.md): the skeleton and joints of the near person largest on
   // screen, one at a time; nothing is read while the panel and the look are off.
   const anatomy = world ? crowdAnatomy(world, system, root) : null
@@ -124,6 +126,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     c.program.visibleGroups = []
     const o = fleetObject(c.program, 1, 'Characters · SDF ' + level)
     o.fieldFleet.count = 1
+    // a long press on a near person offers the anatomy panel's crowd provider (engine/field-pick.js pickOwner)
+    if (anatomy && level === 'near') o.userData.pickOwner = anatomy.object
     fleets[level] = o
     root.add(o)
   }

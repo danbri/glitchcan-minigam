@@ -408,8 +408,11 @@ export async function moglob(world, sun) {
     roadKeys(site.lon, site.lat, 900).map(async (key) => {
       const repo = roadRepo(key, index)
       if (!repo) return []
-      const r = await fetch(options.tiles + repo + '/data/roads/' + key + '.json')
-      return r.ok ? decodeRoads(await r.json()) : []
+      // a network error (offline, a blocked host) is a missing tile, as a 404 is: the world still opens, with no
+      // street (before 2026-12-15 the rejection stopped the whole world loading)
+      const r = await fetch(options.tiles + repo + '/data/roads/' + key + '.json').catch(() => null)
+      const json = r?.ok ? await r.json().catch(() => null) : null
+      return json ? decodeRoads(json) : []
     }),
   )
   const roads = files.flat()

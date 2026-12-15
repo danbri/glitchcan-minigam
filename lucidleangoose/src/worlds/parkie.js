@@ -104,6 +104,8 @@ export function addParkies(world, ctx, units) {
     frame.name = doc.title + ' · frame'
     frame.matrixAutoUpdate = false
     root.add(frame)
+    // a long press on any level of the unit names it and offers its anatomy (engine/field-pick.js pickOwner)
+    for (const o of [nearObject, midObject, far]) if (o) o.userData.pickOwner = frame
     return {
       ...u,
       id: u.id ?? 'parkie-' + String(u.number ?? i).padStart(2, '0'),

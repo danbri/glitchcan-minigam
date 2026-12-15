@@ -174,6 +174,77 @@ this test change (the one failure was this 30 px rule in `#crumble`); unit tests
   (centre: the body's osculating centre) and turns the eye and target about the body's centre, so
   from orbit a drag rotates the globe and near the ground it is the same as the plane pan.
 
+### Long press on a character (2026-12-15)
+
+Owner, 2026-12-15: "Long press ape gives a card for a nearby building, consistently" (phone, the default
+`#moglob` view where Crumble walks the street). So the Anatomy button never showed for Crumble.
+
+Cause: the pick saw only `Mesh` objects (`meshHit`). Crumble, Bramble, the jellyfish, the crowd's near and mid
+people, the Parkie units and the live cabs are fields that the GPU draws (`field-actors.js`): an `Object3D`
+with a compiled `program`, or a fleet (`field-fleet.js`) with one world matrix an instance. None of them is a
+`Mesh`, so the ray went through them to the building behind. (`sdf.js`'s `raycast` is for the older `createSDF`
+mesh; it was not used by any of these.)
+
+The fix (`src/engine/field-pick.js`, used by `navigation.js` `pickAt` and `holdPick`):
+
+- **Targets** are what the renderer draws now: `fieldTargets(scene, camera)` walks the scene as
+  `field-actors.js` does (visible up the chain, on the camera's layers, a program with visible regions; a
+  fleet's instances up to its count).
+- **Posed**: the CPU program is the one the owner poses every frame (`program.update`, `setChannels`), so the
+  hit is the shape on the screen, not a rest pose.
+- **Broad test**: the ray against each visible region's box in the field's own frame (grown by the
+  tolerance); fields nearest first; a field whose box starts past the best hit is not marched.
+- **Narrow test**: `marchRegions`, a sphere trace for a pick: a region is evaluated only while a lower bound of
+  its distance (its box, or its last distance less the way since) is under the nearest distance so far, cheap
+  regions first, steps of 0.9 of the distance, a tolerance of 1/1000 of the field's box or `px` pixels at that
+  range, no normal, `airExit` on one cut region, a time budget (10 ms a call; a field still marching then is a
+  miss). The unit test compares the first hit with `intersectField` on 300 random scenes (no surface stepped
+  over; a mutation of the step to 2.5 x the distance fails it).
+- **Nearer wins**: a field hit replaces the mesh or ground hit when it is nearer, or when the field is in
+  water (`userData.fieldWater`) under the flat ground plane (the jellyfish under Greenland Dock's surface).
+- **A finger, not a pixel**: a tap uses a 2 px tolerance; a long press that finds no field there takes a field
+  within 12 px of the ray (`SLOP`) when it is in front of what the ray meets.
+- **A walking character**: the field under the finger when the touch begins is kept (`pressed`); if the ray
+  at the long press (0.55 s later) no longer meets a field, the one from the start is used (the camera has not
+  moved; it must still be in front of what the ray meets).
+- **Names on the card**: a character with anatomy: the anatomy panel's provider name (`cardName`) and the
+  Anatomy button. The provider is found up the hit's parent chain, or by `userData.pickOwner` on a fleet
+  (Parkie: its `· frame`; the crowd's near fleet: the crowd provider's frame). A thing that names itself at
+  every level (`userData.cardName`): "Cab" or "Robotaxi" (`vehicle-sdf.js`, the baked far car too), "Person"
+  (`characters/body.js`, every level of the crowd). Other fields: the object's name without its level
+  (`Cabs · SDF near` -> `Cabs`). The map's answer (`features_at`) is only for what is not a named thing.
+- **Cold code**: the first CPU march of a field compiles its code (10 to 60 ms in one press, measured); the
+  navigation marches a ray through each new field while the page is idle, for 20 s after a world opens
+  (`warmFields`).
+
+Cost (one ray, the median of 15 at the character, headless Chromium on this container's CPU, after the
+warm-up): Crumble 0.2 to 0.3 ms, Parkie 0.1 to 0.2 ms, a near person 0.2 to 0.3 ms, a cab 0.1 to 0.2 ms, the
+jellyfish 0.4 to 0.5 ms (its eight tentacles are swept curves: 1.3 ms an evaluation of all of them; the full
+`intersectField` march took 120 ms a ray, the first pick march 3 to 8 ms, before the lower bound of the last
+distance). A long press is one to three rays. A phone CPU is about 3 to 5 times slower: under the 5 ms target for
+every character, estimated, not measured. Single presses here showed 10 to 50 ms spikes with no march at all:
+SwiftShader's threads take the CPU from the page; that is why the check uses a median.
+
+Check: `node scripts/pick-characters-browser.mjs [--dist <built app>]` (390 x 844, real touches by CDP): a long
+press on Crumble in the default `#moglob` view (he walks; not paused), on a cab (paused; the first one in plain
+sight), on Parkie 17, on the nearest person (the camera 2.2 m away so the person is at the near level), on a
+building from 900 m (no Anatomy, the map's answer), and on the jellyfish by its placed link. Result on
+2026-12-15: all passed: "Crumble, 13 m away, Anatomy", "Cab, 10 m away", "Parkie 17, 9 m away, Anatomy",
+"Nearest person, 2 m away, Anatomy", "Credit Suisse, 47 m tall, ...", "Jellyfish, 14 m away, Anatomy".
+Unit: `tests/field-pick.test.js` (9 tests).
+
+Not done: a long press on a crowd person opens the anatomy of the crowd provider's person (the one largest on
+the screen), which may not be the person pressed (`characters/body.js` `crowdAnatomy` chooses; not changed
+here). Not measured on a phone.
+
+Also found (2026-12-15), a load fault: with `moglob.github.io` unreachable by a network error (offline, or a
+blocked host as in this container's proxy), `#moglob` never opened: `window.lucidGoose.world` stayed
+`undefined`, with no error on the page. The street's road tiles were fetched with no `catch`
+(`worlds/moglob.js`, the road `Promise.all`), so one rejected fetch rejected the world's build. A 404 was
+handled; a network error was not. Now a network error is a missing tile, as a 404: the world opens with no
+street (no Crumble, no crowd). Reproduced and checked headless (fetches to the host aborted: before, no world
+after 100 s; after, the world at 35 s).
+
 ### Motion, comfort and other cameras
 
 - Inertia: the release speed of the last 80 ms; decay with a 0.35 s time constant, at most 3 s; slow

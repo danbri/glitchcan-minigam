@@ -124,3 +124,15 @@ so people walk round the giant's hands and feet and under his belly). Record and
 - **Room crowds are their own small character systems** (`roomCrowd` in titan-crowd.js): clock fixed at evening,
   updated and drawn only with the eye within about 45 m. The rooms' floors are wider than `TITAN_ROOMS.hw` (booth
   benches): use `ROOM_FLOORS`.
+- **A field character is not a `Mesh`: picks must ask the fields** (2026-12-15, owner: "Long press ape gives a card
+  for a nearby building, consistently"). Crumble, the crowd's slot programs, Parkie units, cabs and the jellyfish are
+  `program` objects or fleets the GPU draws (`field-actors.js`); a three.js raycast goes through them. The pick is
+  `engine/field-pick.js` (`fieldTargets` = what the renderer draws, `pickFields`, docs/navigation-20261215.md "Long
+  press on a character"). A new character with anatomy needs nothing more if its skin is an `Object3D` under the
+  provider's `object`; one drawn by a fleet needs `userData.pickOwner = <the provider's object>` on the fleet object
+  (parkie.js, body.js), and a thing that should name itself at every level `userData.cardName`. Check with
+  `scripts/pick-characters-browser.mjs`. Lessons from it: a press takes 0.55 s, long enough for a walker to leave the
+  spot (the field under the finger at touch start is kept); a crowd person is only in the near fleet within about
+  110 px (2.5 m), else the card says "Person" with no Anatomy; the first CPU march of a field costs 10 to 60 ms of JIT
+  (warmed while idle); swept curves (the jellyfish) cost 1.3 ms an evaluation, so the pick march bounds each region by
+  its last distance less the way since before it evaluates it.

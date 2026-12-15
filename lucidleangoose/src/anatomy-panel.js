@@ -608,18 +608,27 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   )
 
   /** For the long-press card: an Anatomy button when the hit is a character with anatomy. */
-  function cardActions(hit) {
+  // The provider of a hit: its object up the parent chain of what was hit, or of the hit's owner (a field fleet
+  // names its unit's frame in userData.pickOwner: navigation.js, engine/field-pick.js).
+  function providerOf(hit) {
     for (const p of providers().values())
-      for (let o = hit?.object; o; o = o.parent)
-        if (o === p.object) return [{ label: 'Anatomy', title: 'Show ' + p.name + '’s bones, sinew, fat and muscles', run: () => openPanel(p.id, { look: true, follow: true }) }]
-    return []
+      for (const start of [hit?.object, hit?.owner])
+        for (let o = start; o; o = o.parent) if (o === p.object) return p
+    return null
   }
+  function cardActions(hit) {
+    const p = providerOf(hit)
+    return p ? [{ label: 'Anatomy', title: 'Show ' + p.name + '’s bones, sinew, fat and muscles', run: () => openPanel(p.id, { look: true, follow: true }) }] : []
+  }
+  /** For the long-press card: the character's name, or null. */
+  const cardName = (hit) => providerOf(hit)?.name ?? null
 
   return {
     open: openPanel,
     close,
     frame,
     cardActions,
+    cardName,
     get isOpen() {
       return open
     },
