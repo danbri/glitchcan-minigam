@@ -5,6 +5,8 @@
 // anchor transform, the content builders, the governor pool) is
 // worlds/placed.js. Design: docs/multiverse-20261215.md, section 0a.
 
+import { keyFor } from './url-keys.js'
+
 /** Body ids a placed scene can name (crs.js BODIES; earth-1 is the mirrored Earth of the design). */
 export const PLACED_BODIES = Object.freeze(['earth', 'earth-1'])
 
@@ -431,33 +433,53 @@ export function parseEvents(text) {
 /** The inverse of parseEvents. */
 export const formatEvents = (list) => (list ?? []).map((e) => e.id + '.' + e.event).join(',')
 
+/** Keys a retired route's link sets itself (placedLink and event=): the old hash's values of these are not kept. */
+const LINK_KEYS = Object.freeze(['view', 'lon', 'lat', 'point', 'height', 'alt', 'range', 'heading', 'pitch', 'body', 'place', 'follow', 'event'])
+
 /**
  * Old scene routes whose content is now a placed scene (owner rule: one engine, scenes are content in one world;
  * the old hash keeps working). '#arctic?act=roll' -> the whale's link with event=whale.roll;
  * '#sparring?match=red&view=silver' -> the fox fight's link with event=fox-fight.bout-red,fox-fight.pick-silver.
+ * Every other key of the old hash that #moglob reads (url-keys.js: sexpr, grab, live, panel, vars, time, comp,
+ * tier ...) stays, as it was written (a bare flag stays bare). Keys the route used itself (act; match, view and
+ * #sparring's body, the spar editor) become events or go; keys #moglob does not read go.
  * Returns the new hash, or null when the route is not a retired one.
  */
-export function retiredRoute(hash, entries = PLACED) {
+export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('moglob', key)) {
   const h = String(hash ?? '').replace(/^#/, '')
-  const [route, search = ''] = h.split('?')
+  const i = h.indexOf('?')
+  const route = i < 0 ? h : h.slice(0, i)
+  const search = i < 0 ? '' : h.slice(i + 1)
   const q = new URLSearchParams(search)
   const find = (id) => entries.find((p) => p.id === id)
   const has = (p, event) => (p.events ?? []).some((e) => e.id === event)
-  let p, events
+  let p, events, used
   if (route === 'arctic') {
     p = find('whale')
     const act = q.get('act')
     events = act && has(p, act) ? [act] : []
+    used = ['act']
   } else if (route === 'sparring') {
     p = find('fox-fight')
     const match = q.get('match')
     events = []
     if (match && has(p, match === 'wild' ? 'bout' : 'bout-' + match)) events.push(match === 'wild' ? 'bout' : 'bout-' + match)
     if (q.get('view') === 'silver') events.push('pick-silver')
+    used = ['match', 'view', 'body']
   } else return null
   if (!p) return null
-  const link = placedLink(p)
-  return link + (events.length ? '&event=' + formatEvents(events.map((event) => ({ id: p.id, event }))) : '')
+  // Events the old hash named itself (event=whale.roll) come after the converted ones; the same event once.
+  const list = events.map((event) => ({ id: p.id, event }))
+  for (const e of parseEvents(q.get('event'))) if (!list.some((x) => x.id === e.id && x.event === e.event)) list.push(e)
+  // The other keys, in their order and spelling (sexpr, not sexpr=).
+  const kept = search
+    .split('&')
+    .filter((item) => {
+      const key = decodeURIComponent(item.split('=')[0] ?? '')
+      return key && !used.includes(key) && !LINK_KEYS.includes(key) && reads(key)
+    })
+  const keys = [...kept, ...(list.length ? ['event=' + formatEvents(list)] : [])]
+  return placedLink(p) + (keys.length ? '&' + keys.join('&') : '')
 }
 
 /** A route hash with its event= replaced by these events ([] removes it); other keys stay as they are. */

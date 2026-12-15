@@ -806,6 +806,14 @@ function placedFocus(world) {
   showLabels(world, true)
   whaleUI.set(world)
   sparUI.set(world)
+  // grab (kept from a retired #sparring link, placed-scenes.js retiredRoute): the bout starts with a grab once the
+  // foxes are the page's, by the picked fox (event=fox-fight.pick-silver) or else the leader. Once per page.
+  const options = new URLSearchParams(location.hash.split('?')[1] ?? '')
+  if (world.sparring && options.has('grab') && !world.grabbed) {
+    world.grabbed = true
+    const arena = world.sparring
+    arena.sim.grab(/fox-fight\.pick-/.test(options.get('event') ?? '') ? arena.selected : arena.sim.leader)
+  }
   soundUI.set(world)
   xrUI.refresh()
   const ids = world.controls?.list() ?? []

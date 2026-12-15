@@ -176,6 +176,25 @@ test('One Earth: old scene routes open their places (#arctic, #sparring), with c
   assert.equal(retiredRoute('#sparring?match=red&view=silver'), placedLink(byId('fox-fight')) + '&event=fox-fight.bout-red,fox-fight.pick-silver')
   assert.equal(retiredRoute('#sparring?match=wild'), placedLink(byId('fox-fight')) + '&event=fox-fight.bout')
   assert.equal(retiredRoute('#moglob'), null)
+  // Every other key #moglob reads stays, as written (2026-12-15: sexpr and grab were dropped)
+  assert.equal(retiredRoute('#arctic?act=roll&sexpr'), placedLink(byId('whale')) + '&sexpr&event=whale.roll')
+  assert.equal(retiredRoute('#sparring?grab&view=silver'), placedLink(byId('fox-fight')) + '&grab&event=fox-fight.pick-silver')
+  assert.equal(retiredRoute('#sparring?match=red&grab&sexpr'), placedLink(byId('fox-fight')) + '&grab&sexpr&event=fox-fight.bout-red')
+  assert.equal(
+    retiredRoute('#arctic?live=source&panel=anatomy&vars=met_whale:true&time=2026-12-14T00:00Z&comp=bloom&tier=quest'),
+    placedLink(byId('whale')) + '&live=source&panel=anatomy&vars=met_whale:true&time=2026-12-14T00:00Z&comp=bloom&tier=quest',
+  )
+  // the route's own keys become events or go; the link's own keys win; keys #moglob does not read go
+  assert.equal(retiredRoute('#sparring?body&match=wild'), placedLink(byId('fox-fight')) + '&event=fox-fight.bout')
+  assert.equal(retiredRoute('#arctic?lon=1&range=9&view=street&chars=150'), placedLink(byId('whale')))
+  assert.equal(retiredRoute('#arctic?act=roll&event=whale.roll,whale.dive'), placedLink(byId('whale')) + '&event=whale.roll,whale.dive')
+  // every kept key is one #moglob reads (url-keys.js)
+  const { URL_KEYS, keyFor } = await import('../src/engine/url-keys.js')
+  for (const k of URL_KEYS) {
+    const out = retiredRoute('#arctic?' + k.key + '=1')
+    const kept = new URLSearchParams(out.split('?')[1]).has(k.key) && !new URLSearchParams(placedLink(byId('whale')).split('?')[1]).has(k.key)
+    assert.equal(kept, keyFor('moglob', k.key) && !['act', 'view', 'lon', 'lat', 'point', 'height', 'alt', 'range', 'heading', 'pitch', 'body', 'place', 'follow', 'event'].includes(k.key), k.key)
+  }
   assert.deepEqual(parseEvents('whale.roll,bad,x.y.z,fox-fight.bout-red'), [
     { id: 'whale', event: 'roll' },
     { id: 'fox-fight', event: 'bout-red' },

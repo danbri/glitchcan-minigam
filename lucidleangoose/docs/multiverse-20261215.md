@@ -701,6 +701,32 @@ Checks: tests/placed.test.js ("Labels under the eye", 3 tests, every PLACED entr
 `node scripts/labels-browser.mjs` (17 views; each label write must come from `showLabels` or from the focused
 scene's live label). Result on 2026-12-15: all passed (WebGPU on SwiftShader, 390 x 844).
 
+## 0g. The retired routes keep their keys (2026-12-15)
+
+`#arctic` and `#sparring` redirect to the placed whale and the fox fight (`retiredRoute`, src/engine/placed-scenes.js).
+Before, the redirect dropped every key but `act`, `match` and `view`, so `#arctic?sexpr` and `#sparring?grab` lost
+`sexpr` and `grab`. Now every other key that #moglob reads stays, as it was written; the list of keys and the routes
+that read each one is `URL_KEYS` (src/engine/url-keys.js; prose: docs/controls-20261215.md section 6).
+
+| Old key | New link |
+|---|---|
+| `#arctic?act=<chapter>` | `event=whale.<chapter>` |
+| `#sparring?match=<m>` | `event=fox-fight.bout-<m>` (`wild`: `fox-fight.bout`) |
+| `#sparring?view=silver` | `event=fox-fight.pick-silver` |
+| `#sparring?body` (the spar editor) | not kept: in #moglob, `body` is the celestial body |
+| `grab` | kept; #moglob now reads it: when the fox fight takes the focus, the bout starts with a grab by the picked fox (`pick-silver`) or the leader, once a page (main.js `placedFocus`) |
+| `sexpr`, `live`, `panel`, `nodes`, `vars`, `time`, `comp`, `tier` and every other key #moglob reads | kept as written (a bare flag stays bare) |
+| the link's own keys (`view`, `lon`, `lat`, `range`, `heading`, `pitch`, `point`, `body`, `place`, `follow`) | the placed scene's link wins |
+| keys #moglob does not read (`chars`, `match` ...) | not kept |
+
+Examples (live after the next rebuild of `app/`):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#arctic?act=roll&sexpr and
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#sparring?grab&view=silver
+
+Checks: tests/placed.test.js (retired routes: every key of `URL_KEYS` is kept exactly when #moglob reads it and the
+link does not set it) and `node scripts/redirects-browser.mjs` (7 checks, all passed on 2026-12-15: the hash keeps
+`sexpr` and `grab`, Live edit opens, the silver fox is picked and `grab` runs once at the focus).
+
 ## 1. Deep links into any scene
 
 Every scene (each world, each route alias such as `#fox`, each Lucid artwork) has one link form:

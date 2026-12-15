@@ -1,0 +1,131 @@
+// Every URL key the app reads, in one list (no DOM; Node tests read it). The table in docs/controls-20261215.md,
+// section 6, is this list in prose. Owner rule (docs/convergence-plan-20261214.md, section 3c): keys are kept for
+// the deep link (place, time, the state of a scene and its panels), for parameters such as a crowd count, for
+// device or tier settings, and for measurement (the bench); no legacy switches and no one-off look flags (looks
+// are nodes of the compositor graph, comp=). tests/url-keys.test.js finds every key read in src/ and fails on a
+// key that is not here.
+//
+// kind: 'link' (place, time, scene state, panels), 'parameter', 'device' (device, tier, permission), 'bench'
+// (measurement, capture and development: set by the bench and the check scripts, no control in the app).
+// in: 'hash' (the route's query), 'search' (the page's query, before #), 'both'.
+// worlds: '*' (any world) or the routes that read the key. owner: set where the reader is another agent's file.
+
+const K = (key, kind, in_, worlds, reader, about, owner) => Object.freeze({ key, kind, in: in_, worlds, reader, about, ...(owner ? { owner } : {}) })
+
+export const URL_KEYS = Object.freeze([
+  // ---- the deep link: place and time (time-place.js SHARE_KEYS, readShare)
+  K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js', 'a view of the world (aerial, street, pier, market ...)'),
+  K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
+  K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
+  K('height', 'link', 'hash', '*', 'time-place.js', 'height of the point looked at (a roof), metres'),
+  K('alt', 'link', 'hash', '*', 'time-place.js', 'eye height, metres (when range is absent)'),
+  K('range', 'link', 'hash', '*', 'time-place.js', 'metres from the eye to the point'),
+  K('heading', 'link', 'hash', '*', 'time-place.js', 'degrees clockwise from true north'),
+  K('pitch', 'link', 'hash', '*', 'time-place.js', 'degrees down'),
+  K('point', 'link', 'hash', '*', 'time-place.js', 'x,y,z in the scene frame (no geo reference)'),
+  K('body', 'link', 'hash', ['moglob'], 'time-place.js, main.js', 'earth-1: the mirrored Earth'),
+  K('place', 'link', 'both', '*', 'time-place.js, titan-city.js, fink-world.js', 'a named thing the view frames; a Drift place id in #titancity; the story place of a FINK world frame (search)'),
+  K('follow', 'link', 'hash', '*', 'time-place.js', 'a character id the view follows'),
+  K('time', 'link', 'hash', '*', 'time-place.js, titan-city.js', 'ISO 8601, now, or a lighting name (day, night, dusk, snow)'),
+  K('params', 'link', 'hash', '*', 'time-place.js', 'changed parameters of a Lucid scene'),
+  K('vars', 'link', 'hash', '*', 'time-place.js', 'story variables (opens gated places)'),
+  K('event', 'link', 'hash', ['moglob'], 'time-place.js, placed-scenes.js', 'events of placed scenes (whale.roll, fox-fight.bout-red)'),
+  // ---- the deep link: the state of a scene
+  K('act', 'link', 'hash', ['patrol', 'london'], 'main.js', "Squibb's patrol chapter (#arctic's whale chapter: now event=whale.<id>)"),
+  K('match', 'link', 'hash', ['fox', 'gull'], 'main.js', 'a matchup (#sparring: now event=fox-fight.bout-<id>)'),
+  K('grab', 'link', 'hash', ['moglob'], 'main.js', 'the fox fight starts with a grab: the picked fox (event=fox-fight.pick-silver) or the leader'),
+  K('watch', 'link', 'hash', '*', 'main.js', 'open on the watched character'),
+  K('patrol', 'link', 'hash', ['london'], 'main.js', 'open on Squibb on patrol (as #patrol)'),
+  K('fit', 'link', 'hash', ['lucid'], 'main.js', 'a Lucid artwork in its fitted variant'),
+  K('edit', 'link', 'hash', '*', 'main.js, moglob-cabs.js, robotaxis.js, parkie.js', 'edit a character: cab, robotaxi, parkie; Drift edit mode'),
+  K('trace', 'link', 'hash', ['drift'], 'main.js', "Drift's edit mode with its trace"),
+  // ---- the deep link: panels and the look
+  K('sexpr', 'link', 'hash', '*', 'main.js', 'open Live edit on the s-expression source'),
+  K('live', 'link', 'hash', '*', 'main.js', 'open Live edit (live=source: on the source)'),
+  K('nodes', 'link', 'hash', '*', 'main.js', 'open the node studio (nodes=instinct, nodes=map)'),
+  K('flow', 'link', 'hash', ['lucid'], 'main.js', "open an artwork's flow view"),
+  K('panel', 'link', 'hash', '*', 'main.js, anatomy-panel.js', 'panel=anatomy: open the Anatomy panel'),
+  K('senses', 'link', 'hash', '*', 'main.js', "open the agent's senses in Settings"),
+  K('layers', 'link', 'hash', '*', 'main.js', 'open the Layers panel'),
+  K('clear', 'link', 'hash', '*', 'main.js', 'the clear view (no panels)'),
+  K('comp', 'link', 'both', '*', 'compositor.js', 'the compositor graph: the one key for looks and passes'),
+  K('places', 'link', 'hash', '*', 'place-layers-scene.js', 'place layers shown'),
+  K('world', 'link', 'search', '*', 'fink-world.js', 'world=1: the page is the world beside a FINK story (in a frame)', 'Titan agent'),
+  // ---- parameters
+  K('crowd', 'parameter', 'hash', ['moglob', 'london', 'titancity'], 'street-crowd.js, titan-city.js', 'people round the eye (0: none)'),
+  K('people', 'parameter', 'hash', ['moglob', 'london', 'titancity'], 'street-crowd.js, titan-city.js', 'people=0: no crowd'),
+  K('chars', 'parameter', 'hash', ['london'], 'lantern-market.js', 'people in the lantern market (0..600)'),
+  K('charbrain', 'parameter', 'hash', ['london'], 'lantern-market.js', 'charbrain=agent: an agent steers the market people'),
+  K('charhour', 'parameter', 'hash', ['london'], 'lantern-market.js', "the market's starting hour"),
+  K('charrate', 'parameter', 'hash', ['london'], 'lantern-market.js', "the market's clock rate"),
+  K('cabs', 'parameter', 'hash', ['moglob'], 'moglob-cabs.js', 'cabs driving (0 or off: none)'),
+  K('splats', 'parameter', 'hash', ['london'], 'london-splats.js, main.js', 'the Docklands splat tiles: synth or trained'),
+  // ---- device, tier, permission
+  K('tier', 'device', 'both', '*', 'governor.js', 'the memory governor tier (quest, ios-phone, desktop ...)'),
+  K('mem', 'device', 'both', '*', 'governor.js', 'memory budget in MB, or full'),
+  K('tris', 'device', 'both', '*', 'governor.js', 'drawn triangles per eye, or off'),
+  K('quality', 'device', 'search', '*', 'main.js', 'quality=lite'),
+  K('lite', 'device', 'hash', '*', 'moglob.js, moglob-cabs.js, robotaxis.js, titan-city.js', 'the lite variant of a world'),
+  K('renderer', 'device', 'both', '*', 'renderer-choice.js', 'webgpu or webgl2'),
+  K('fields', 'device', 'search', '*', 'field-mode.js', 'portable or standard SDF fields'),
+  K('xr', 'device', 'search', '*', 'world-xr.js', 'xr=buffer: the XR copy path'),
+  K('xrhz', 'device', 'search', '*', 'quest-xr.js', 'XR frame rate'),
+  K('xrfov', 'device', 'search', '*', 'quest-xr.js', 'XR fixed foveation 0..1'),
+  K('screen', 'device', 'search', '*', 'xr-ui.js', 'screen=1: XR as a flat screen; 0: stereo'),
+  K('agentview', 'device', 'search', '*', 'main.js', 'agentview=1: the browser agent may move the view'),
+  // ---- measurement, capture, development (the bench and the check scripts set them; no control in the app)
+  K('bench', 'bench', 'search', '*', 'bench/api.js', 'a bench scenario'),
+  K('benchab', 'bench', 'search', '*', 'bench/runner.js', 'an A/B switch of ab-toggles.js'),
+  K('benchblock', 'bench', 'search', '*', 'bench/runner.js', 'A/B block frames'),
+  K('benchcap', 'bench', 'search', '*', 'bench/runner.js', 'most seconds measured'),
+  K('benchframes', 'bench', 'search', '*', 'bench/runner.js', 'frames needed'),
+  K('benchscale', 'bench', 'search', '*', 'bench/runner.js', 'render scale'),
+  K('benchwarm', 'bench', 'search', '*', 'bench/runner.js', 'warm-up seconds'),
+  K('gputime', 'bench', 'search', '*', 'gpu-timing.js, bench/runner.js', 'GPU timestamps (split: per pass)'),
+  K('offscreen', 'bench', 'search', '*', 'field-gpu.js, webmcp-world.js', 'headless capture'),
+  K('debug', 'bench', 'search', '*', 'main.js', 'the frame meter (as fps)'),
+  K('fps', 'bench', 'search', '*', 'main.js', 'the frame meter'),
+  K('dev', 'bench', 'both', '*', 'main.js', 'the Tools button on the Share tab'),
+  K('cammarkers', 'bench', 'both', '*', 'cameras.js', "frustum glyphs of the agents' cameras (xr: in XR too)"),
+  K('shadowsize', 'bench', 'both', '*', 'gpu-shadow.js', 'shadow map texels'),
+  K('shadowfar', 'bench', 'both', '*', 'gpu-shadow.js', 'shadow reach, metres'),
+  K('shadowdebug', 'bench', 'both', '*', 'gpu-shadow.js', 'tint shadowed surfaces red (capture check)'),
+  K('tiles', 'bench', 'hash', ['moglob'], 'moglob.js', 'another Moglob cell root'),
+  K('dem', 'bench', 'hash', ['moglob'], 'moglob.js', 'another world-base root, or 0: no terrain'),
+  K('site', 'bench', 'hash', ['moglob'], 'moglob.js', 'lon,lat of the streamed site'),
+  K('sse', 'bench', 'hash', ['moglob'], 'moglob.js', 'cell screen-space error, px'),
+  K('tsse', 'bench', 'hash', ['moglob'], 'moglob.js', 'terrain screen-space error, px'),
+  K('budget', 'bench', 'hash', ['moglob'], 'moglob.js', 'vertex budget'),
+  K('batch', 'bench', 'hash', ['moglob', 'titancity'], 'moglob.js, titan-city.js', 'batch=0: one draw per tile (comparison)'),
+  K('gap', 'bench', 'hash', ['moglob'], 'moglob-gap.js', 'gap buildings: all, major or 0'),
+  K('trees', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'trees=0: no SDF trees'),
+  K('treeshare', 'bench', 'hash', ['moglob'], 'moglob-trees.js', "the trees' share of the vertex budget"),
+  K('treefar', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'farthest tree drawn, metres'),
+  K('rank', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'cabs parked at the rank (overdraw and vehicle measurements)'),
+  K('cablive', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'live SDF cab budget near,mid,pixels (measurements)'),
+  K('detail', 'bench', 'hash', ['titancity'], 'titan-city.js', 'full-detail radius, metres', 'Titan agent'),
+  // ---- Titan agent's files: layer and look switches of #titancity, listed for them (section 3c: to the
+  // compositor's layers node or the bench). Not removed here.
+  K('tubes', 'bench', 'hash', ['titancity'], 'titan-city.js', 'tubes=0: no traffic tubes', 'Titan agent'),
+  K('signs', 'bench', 'hash', ['titancity'], 'titan-city.js', 'signs=0: no signs', 'Titan agent'),
+  K('far', 'bench', 'hash', ['titancity'], 'titan-city.js', 'far=0: no far city', 'Titan agent'),
+  K('wild', 'bench', 'hash', ['titancity'], 'titan-city.js', 'wild=0: no wild forest', 'Titan agent'),
+  K('haze', 'bench', 'hash', ['titancity'], 'titan-city.js', 'haze=0: no haze (a look flag: to the graph)', 'Titan agent'),
+  K('snow', 'bench', 'hash', ['titancity'], 'titan-city.js', 'snow=1 (a look flag: time=snow does it)', 'Titan agent'),
+  K('orbit', 'bench', 'hash', ['titancity'], 'titan-city.js', 'orbit=0: no orbit layer', 'Titan agent'),
+  // ---- one-off look flags and legacy switches (to remove, section 3c)
+  K('vehicles', 'legacy', 'hash', ['moglob'], 'moglob-cabs.js, robotaxis.js', 'vehicles=mesh: the old triangle-mesh fleets'),
+  K('compact', 'legacy', 'hash', ['moglob'], 'moglob.js', 'compact=0: buildings without the compact boxes'),
+  K('treestyle', 'look', 'hash', ['moglob'], 'moglob-trees.js', 'tree style lod, instanced, blob, fine'),
+  K('night', 'legacy', 'hash', ['london'], 'main.js', 'Docklands at night (time=night does it)'),
+  K('graphics', 'device', 'hash', ['expedition'], 'expedition.js', "Drift City's graphics tier (full, lite, compact)", 'Titan agent'),
+])
+
+const byKey = new Map(URL_KEYS.map((k) => [k.key, k]))
+/** The entry of a key, or null. */
+export const urlKey = (key) => byKey.get(key) ?? null
+/** Does a route read this key? (worlds '*' or the route listed.) */
+export function keyFor(route, key) {
+  const k = byKey.get(key)
+  return !!k && (k.worlds === '*' || k.worlds.includes(route))
+}
