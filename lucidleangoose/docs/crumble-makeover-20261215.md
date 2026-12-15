@@ -15,6 +15,21 @@ work: "clean mesh of 30–50k triangles - wtf this is sdf" (so Crumble stays a l
 character), and about the live model on a phone: "Crumb stil looks like leather ice
 cream."
 
+## 0. Owner direction (2026-12-15): concept C, with hair and an anatomical body
+
+The owner looked at the concept sheet ([owner-crumble-concepts-pick-c-20261215.png](img/owner-crumble-concepts-pick-c-20261215.png),
+the same sheet as `crumble/makeover/captures/concepts-sheet.jpg`) and wrote, verbatim:
+
+> Bottom row promising
+>
+> Add scrubby grubby swirly short hair in perlin turing patterns, model subcutaneous bone muscle fat sinew so flesh
+> bulges as ot moves, each material dofferent weight voscosity densoty and constrained to bone systeem with physics.
+> Movement is by muscleccontractoon!!!
+
+The bottom row is concept C (the broad knuckle-walker with a glow on its back). The parliament had rejected it (B 30,
+C 2/10; readings: a nipple disc, no head, a gorilla). The owner's choice overrides the concept choice of section 2;
+Rule 6 still applies to the build.
+
 ## 1. What is wrong (plain statement)
 
 1. **Identity.** Each round removed some unwanted readings and the parliament found
