@@ -11,7 +11,12 @@
 // Options: --dist <built app> (default: vite build into a temporary folder,
 // never app/), --scale 0.5 (Rendering option), --warm <s> (warm-up override),
 // --viewport 960x600, --out bench, --samples (keep per-frame values),
-// --tag <text> (file name suffix). Env: CHROMIUM, MOGLOB_DIR (default
+// --tag <text> (file name suffix), --frames <n> (minimum frames a scenario
+// measures, default 30: each step holds until its share is in), --cap <s> (the
+// most seconds a scenario measures, default 900; fewer frames than --frames is
+// flagged TOO FEW and shows no times), --ab <switch> (interleave A = off and
+// B = on of a runtime switch in one page, src/engine/ab-toggles.js; implies
+// --variants plain unless given), --block <n> (A/B frames per block). Env: CHROMIUM, MOGLOB_DIR (default
 // /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 // Docs: docs/bench-20261214.md.
 import { chromium } from 'playwright'
@@ -20,7 +25,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compareMarkdown, compareResults, markdownTable, summaryText } from '../src/bench/stats.js'
+import { abTable, compareMarkdown, compareResults, markdownTable, summaryText } from '../src/bench/stats.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/bench/scenarios.json'), 'utf8'))
@@ -85,10 +90,15 @@ async function runOne(browser, dist, scenario, variant, o) {
   await serve(page, dist)
   const q = new URLSearchParams({ offscreen: '', benchscale: o.scale ?? '0.5', bench: scenario.id })
   if (o.warm) q.set('benchwarm', o.warm)
+  q.set('benchframes', String(o.frames ?? 30))
+  if (o.cap) q.set('benchcap', o.cap)
+  if (o.ab) q.set('benchab', o.ab)
+  if (o.block) q.set('benchblock', o.block)
   for (const [k, v] of new URLSearchParams(variant)) q.set(k, v)
   const url = 'https://goose.test/?' + q.toString().replace('offscreen=&', 'offscreen&') + scenario.route
   const duration = scenario.steps.reduce((t, s) => t + (s.hold_s ?? s.wait_s ?? 0), 0)
-  const timeout = (240 + Number(o.warm || scenario.warmup_s || 5) + duration) * 1000
+  const cap = Number(o.cap) || 900
+  const timeout = (240 + Number(o.warm || scenario.warmup_s || 5) + Math.max(duration, cap) + 60) * 1000
   const t0 = Date.now()
   let result = null
   try {
@@ -122,7 +132,7 @@ async function runOne(browser, dist, scenario, variant, o) {
 async function bench(o) {
   const only = o.only ? o.only.split(',') : null
   const variants =
-    o.variants === 'plain' ? [''] : o.variants === 'split' ? ['gputime=split'] : catalogue.variants
+    o.variants === 'plain' || (o.ab && !o.variants) ? [''] : o.variants === 'split' ? ['gputime=split'] : catalogue.variants
   const list = catalogue.scenarios.filter((s) => !only || only.includes(s.id))
   if (!list.length) throw Error('No scenario matches --only ' + o.only)
   let dist = o.dist
@@ -154,7 +164,9 @@ async function bench(o) {
         const r = await runOne(browser, dist, s, v, o)
         results.push(r)
         console.log(
-          r.error ? 'ERROR ' + r.error : (r.metrics.frame_ms?.n ?? 0) + ' frames, ' + r.wall_s + ' s',
+          r.error
+            ? 'ERROR ' + r.error
+            : (r.frames ?? r.metrics.frame_ms?.n ?? 0) + ' frames' + (r.too_few ? ' TOO FEW (minimum ' + r.min_frames + ')' : '') + ', ' + r.wall_s + ' s',
         )
       }
   } finally {
@@ -181,6 +193,9 @@ async function bench(o) {
       scale: o.scale ?? '0.5',
       warm: o.warm ?? null,
       variants: variants,
+      frames: Number(o.frames ?? 30),
+      cap_s: Number(o.cap) || 900,
+      ab: o.ab ?? null,
     },
     results,
   }
@@ -217,6 +232,7 @@ export function markdown(file) {
     '',
     markdownTable(ok),
     '',
+    ...(abTable(ok) ? ['## Interleaved A/B (A off, B on)', '', abTable(ok), ''] : []),
     ...results
       .filter((r) => r.error)
       .map((r) => '- ' + r.scenario + (r.variant ? ' [' + r.variant + ']' : '') + ': ERROR ' + r.error),

@@ -1,6 +1,6 @@
 {
-  "harness": 1,
-  "about": "Fixed routes and camera paths for the measurement harness (docs/bench-20261214.md). Open app/?bench=<id><route>; add gputime=split to the query for the split variant. A step is a go_to call of the world tools (lucidGoose.tools) with hold_s seconds of measurement, a set_time call (the world clock: an ISO 8601 instant or a lighting name) with hold_s, an orbit around the looked-at point, or a wait. Do not change a scenario that has results: add a new id, so old and new results stay comparable.",
+  "harness": 2,
+  "about": "Fixed routes and camera paths for the measurement harness (docs/bench-20261214.md). Open app/?bench=<id><route>; add gputime=split to the query for the split variant. Each scenario holds until it has ?benchframes= frames (default 30, capped by ?benchcap= seconds); ?benchab=<switch> interleaves A (off) and B (on) of a runtime switch in one page. A step is a go_to call of the world tools (lucidGoose.tools) with hold_s seconds of measurement, a set_time call (the world clock: an ISO 8601 instant or a lighting name) with hold_s, an orbit around the looked-at point, or a wait. Do not change a scenario that has results: add a new id, so old and new results stay comparable.",
   "variants": ["", "gputime=split"],
   "scenarios": [
     {
@@ -98,6 +98,18 @@
       "id": "titancity",
       "route": "#titancity",
       "about": "Drift City on the engine (docs/titan-world-20261214.md): the night market at street level, Ferry Street, the rooftop, then the aerial view over the district and its landscape. Same places as #expedition?place=<id>.",
+      "warmup_s": 8,
+      "steps": [
+        { "wait_s": 7.5 },
+        { "go_to": { "place": "street_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "roof_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "aerial", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "titancity-quest",
+      "route": "#titancity?tier=quest",
+      "about": "titancity with the governor's quest tier: the same places, the smaller budgets.",
       "warmup_s": 8,
       "steps": [
         { "wait_s": 7.5 },

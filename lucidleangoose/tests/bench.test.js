@@ -5,6 +5,8 @@ import {
   compareMarkdown,
   compareResults,
   governorSummary,
+  abTable,
+  abText,
   markdownTable,
   percentile,
   summarize,
@@ -184,4 +186,37 @@ test('scenario list: unique ids, routes, durations and known step kinds', () => 
     }
     assert.ok(total >= 20 && total <= 60, s.id + ' lasts ' + total + ' s')
   }
+})
+
+test('too few frames: flagged in the text and the table, no times shown, left out of compare', () => {
+  const r = { ...result('moglob-street', [2000, 2500, 3000]), frames: 3, min_frames: 30, too_few: true }
+  assert.match(summaryText(r), /3 frames \(minimum 30\) · TOO FEW FRAMES/)
+  const row = markdownTable([r]).split('\n')[2]
+  assert.match(row, /\| moglob-street \| 3 TOO FEW \(<30\) \| 480×300 \| – \| – \| – \| – \| – \|/)
+  assert.match(row, /\| 80 \|/)
+  const ok = { ...result('moglob-street', [10, 10, 10]), frames: 30, min_frames: 30, too_few: false }
+  const c = compareResults([ok], [r])
+  assert.equal(c.rows.length, 0)
+  assert.deepEqual(c.missing, [{ scenario: 'moglob-street', in: 'after (too few frames)' }])
+})
+
+test('interleaved A/B: text and table with n and the ratio of the medians', () => {
+  const r = {
+    ...result('moglob-street', [100, 100, 100]),
+    frames: 30,
+    min_frames: 30,
+    ab: {
+      toggle: 'fieldpre',
+      block: 6,
+      settle: 2,
+      a: { metrics: { gpu_fields_ms: summarize([40, 40, 50]) } },
+      b: { metrics: { gpu_fields_ms: summarize([20, 20, 30]) } },
+    },
+  }
+  assert.match(abText(r), /gpu_fields_ms · A median 40\.0 p95 50\.0 \(n 3\) · B median 20\.0 p95 30\.0 \(n 3\) · B\/A 0\.50/)
+  assert.match(summaryText(r), /A\/B interleaved · switch fieldpre/)
+  const table = abTable([r]).split('\n')
+  assert.equal(table.length, 3)
+  assert.match(table[2], /\| moglob-street · fieldpre \| gpu_fields_ms \| 40\.0 \| 50\.0 \| 3 \| 20\.0 \| 30\.0 \| 3 \| 0\.50 \|/)
+  assert.equal(abTable([result('london', [1])]), '')
 })

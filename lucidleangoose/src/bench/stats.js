@@ -4,7 +4,7 @@
 
 export const HZ90_MS = 11.1
 export const HZ72_MS = 13.9
-export const HARNESS_VERSION = 1
+export const HARNESS_VERSION = 2
 
 // The same percentile rule as gpu-timing.js: nearest rank on the sorted list.
 export function percentile(sorted, q) {
@@ -70,8 +70,11 @@ export function summaryText(r) {
       ' · ' +
       (r.duration_s ?? 0).toFixed(1) +
       ' s · ' +
-      (m.frame_ms?.n ?? 0) +
-      ' frames · ' +
+      (r.frames ?? m.work_ms?.n ?? m.frame_ms?.n ?? 0) +
+      ' frames' +
+      (r.min_frames ? ' (minimum ' + r.min_frames + ')' : '') +
+      (r.too_few ? ' · TOO FEW FRAMES: the times are not a result' : '') +
+      ' · ' +
       (r.render
         ? r.render.width +
           '×' +
@@ -100,6 +103,7 @@ export function summaryText(r) {
       line += ' · over 11.1 ms: ' + s.over11 + '/' + s.n + ' · over 13.9 ms: ' + s.over14 + '/' + s.n
     out.push(line)
   }
+  if (r.ab) out.push(abText(r))
   if (r.missed) out.push('Animation callbacks skipped while the GPU was busy: ' + r.missed)
   const g = r.governor
   if (g)
@@ -162,18 +166,19 @@ export function markdownTable(results) {
   const rows = results.map((r) => {
     const m = r.metrics ?? {}
     const f = m.frame_ms
-    const cell = (s, k, unit = 'ms') => fmt(s?.[k], unit)
+    // Too few frames: no time is shown (a median of 3 frames is noise, not a number).
+    const cell = (s, k, unit = 'ms') => (r.too_few && unit === 'ms' ? '–' : fmt(s?.[k], unit))
     return (
       '| ' +
       [
         key(r),
-        f?.n ?? 0,
+        (r.frames ?? f?.n ?? 0) + (r.too_few ? ' TOO FEW (<' + r.min_frames + ')' : ''),
         r.render ? r.render.width + '×' + r.render.height + (r.render.economy ? ' Lite' : '') : '–',
         cell(f, 'median'),
         cell(f, 'p95'),
         cell(f, 'max'),
-        f ? f.over11 + '/' + f.n : '–',
-        f ? f.over14 + '/' + f.n : '–',
+        f && !r.too_few ? f.over11 + '/' + f.n : '–',
+        f && !r.too_few ? f.over14 + '/' + f.n : '–',
         cell(m.work_ms, 'p95'),
         cell(m.gpu_submit_ms, 'median'),
         cell(m.gpu_submit_ms, 'p95'),
@@ -214,6 +219,11 @@ export function compareResults(before, after, { threshold = 0.1 } = {}) {
     missing = []
   for (const r of list(after)) {
     const a = old.get(key(r))
+    if (a?.too_few || r.too_few) {
+      old.delete(key(r))
+      missing.push({ scenario: key(r), in: a?.too_few ? 'before (too few frames)' : 'after (too few frames)' })
+      continue
+    }
     if (!a) {
       missing.push({ scenario: key(r), in: 'before' })
       continue
@@ -271,4 +281,60 @@ export function compareMarkdown(c) {
   )
   for (const m of c.missing) out.push('Only in one file (missing in ' + m.in + '): ' + m.scenario)
   return out.join('\n')
+}
+
+// Interleaved A/B (result.ab, ?benchab=): the metrics that compare, B over A.
+export const AB_METRICS = ['frame_ms', 'work_ms', 'gpu_submit_ms', 'gpu_scene_ms', 'gpu_fields_ms', 'gpu_after_ms', 'draws', 'vertices']
+
+/** Rows of an A/B result: metric, A and B median and p95 with n, and B / A of the medians. */
+export function abRows(r) {
+  const out = []
+  for (const metric of AB_METRICS) {
+    const a = r.ab?.a?.metrics?.[metric],
+      b = r.ab?.b?.metrics?.[metric]
+    if (!a || !b) continue
+    out.push({ metric, a, b, ratio: a.median > 0 ? round(b.median / a.median, 3) : null })
+  }
+  return out
+}
+
+export function abText(r) {
+  const lines = ['A/B interleaved · switch ' + r.ab.toggle + ' (A off, B on) · blocks of ' + r.ab.block + ' frames, first ' + r.ab.settle + ' dropped']
+  for (const { metric, a, b, ratio } of abRows(r)) {
+    const unit = metric.endsWith('_ms') ? 'ms' : ''
+    lines.push(
+      metric +
+        ' · A median ' + fmt(a.median, unit) + ' p95 ' + fmt(a.p95, unit) + ' (n ' + a.n + ')' +
+        ' · B median ' + fmt(b.median, unit) + ' p95 ' + fmt(b.p95, unit) + ' (n ' + b.n + ')' +
+        (ratio == null ? '' : ' · B/A ' + ratio.toFixed(2)),
+    )
+  }
+  return lines.join('\n')
+}
+
+/** A markdown table of the A/B results in a list (those with result.ab). */
+export function abTable(results) {
+  const rows = []
+  for (const r of results)
+    for (const { metric, a, b, ratio } of abRows(r)) {
+      const unit = metric.endsWith('_ms') ? 'ms' : ''
+      const few = r.too_few && unit
+      rows.push(
+        '| ' +
+          [
+            key(r) + ' · ' + r.ab.toggle,
+            metric,
+            few ? '–' : fmt(a.median, unit),
+            few ? '–' : fmt(a.p95, unit),
+            a.n,
+            few ? '–' : fmt(b.median, unit),
+            few ? '–' : fmt(b.p95, unit),
+            b.n,
+            few || ratio == null ? '–' : ratio.toFixed(2),
+          ].join(' | ') +
+          ' |',
+      )
+    }
+  if (!rows.length) return ''
+  return ['| Scenario · switch | Metric | A median | A p95 | A n | B median | B p95 | B n | B/A median |', '|' + ' --- |'.repeat(9), ...rows].join('\n')
 }

@@ -5,6 +5,14 @@
 import catalogue from './scenarios.json'
 import { HARNESS_VERSION, governorSummary, summarize, summaryText } from './stats.js'
 import { peekGovernor } from '../engine/governor.js'
+import { abToggle, listToggles } from '../engine/ab-toggles.js'
+
+/** Frames a scenario needs (?benchframes=), and the most seconds it may measure (?benchcap=). */
+export const MIN_FRAMES = 30
+export const CAP_S = 900
+// Interleaved A/B (?benchab=<switch>): frames per block, and how many after each switch are dropped.
+export const AB_BLOCK = 6
+export const AB_SETTLE = 2
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const now = () => performance.now()
@@ -88,7 +96,7 @@ function drawCounter() {
 }
 
 // Copies of the GPU timing values (gpu-timing.js keeps only the last 300).
-function timingTap(timing, samples, active) {
+function timingTap(timing, target, active) {
   if (!timing) return () => {}
   const c = timing.channel('page')
   const pairs = [
@@ -105,7 +113,8 @@ function timingTap(timing, samples, active) {
     const add = r.add
     r.add = (v) => {
       add(v)
-      if (active() && Number.isFinite(v) && v >= 0) samples[key].push(v)
+      const samples = active() && target()
+      if (samples && Number.isFinite(v) && v >= 0) samples[key].push(v)
     }
     undo.push(() => (r.add = add))
   }
@@ -289,7 +298,7 @@ export async function run(
     await sleep(1000)
   }
 
-  const samples = {
+  const emptySamples = () => ({
     frame_ms: [],
     work_ms: [],
     gpu_submit_ms: [],
@@ -299,7 +308,31 @@ export async function run(
     queue_ms: [],
     draws: [],
     vertices: [],
+  })
+  // A minimum frame count: each step holds until its share of benchframes is
+  // reached (or the cap), so a slow machine gives a count, not 0-3 frames.
+  const minFrames = Math.max(0, Math.round(Number(q.get('benchframes') ?? MIN_FRAMES) || 0))
+  const cap = Math.max(1, Number(q.get('benchcap')) || CAP_S)
+  // Interleaved A/B in one page: the switch flips every `block` frames, so A
+  // and B share the machine's load; the first `settle` frames (and GPU
+  // results) after a flip are dropped.
+  const abName = q.get('benchab')
+  const toggle = abName ? abToggle(abName) : null
+  if (abName && !toggle) {
+    state.status = 'error'
+    state.error =
+      'Unknown A/B switch ' + JSON.stringify(abName) + '. Known: ' + (listToggles().map((t) => t.name).join(', ') || 'none in this world')
+    status('Bench ' + id + ': ' + state.error)
+    return null
   }
+  const block = Math.max(2, Number(q.get('benchblock')) || AB_BLOCK)
+  const settle = Math.min(block - 1, AB_SETTLE)
+  const arms = toggle ? { a: emptySamples(), b: emptySamples() } : { main: emptySamples() }
+  const initialSwitch = toggle?.get()
+  let arm = toggle ? 'a' : 'main',
+    inBlock = 0,
+    gpuSince = 0
+  toggle?.set(false)
   let measuring = false,
     last = null,
     economyFrames = 0,
@@ -309,22 +342,37 @@ export async function run(
   const counter = drawCounter()
   if (!counter.available) notes.push('GPURenderPassEncoder not found: no draw counts')
   const timing = player.stage?.timing
-  const untap = timingTap(timing, samples, () => measuring)
+  const untap = timingTap(
+    timing,
+    () => (toggle && gpuSince++ < settle ? null : arms[arm]),
+    () => measuring,
+  )
+  const kept = () => Math.min(...Object.values(arms).map((a) => a.work_ms.length))
   const previous = player.afterFrame
   player.afterFrame = (dt, p) => {
     previous?.(dt, p)
     if (!measuring) return
     const t = now()
-    if (last != null) samples.frame_ms.push(t - last)
+    const keep = !toggle || inBlock >= settle
+    const samples = arms[arm]
+    if (keep) {
+      if (last != null) samples.frame_ms.push(t - last)
+      samples.work_ms.push(p.workMs)
+      samples.draws.push(counter.counts.draws)
+      samples.vertices.push(counter.counts.vertices)
+      if (p.economy) economyFrames++
+    }
     last = t
-    samples.work_ms.push(p.workMs)
-    samples.draws.push(counter.counts.draws)
-    samples.vertices.push(counter.counts.vertices)
     counter.counts.draws = counter.counts.vertices = 0
-    if (p.economy) economyFrames++
     width = p.outputCanvas.width
     height = p.outputCanvas.height
     sizes.add(width + '×' + height)
+    if (toggle && ++inBlock >= block) {
+      arm = arm === 'a' ? 'b' : 'a'
+      toggle.set(arm === 'b')
+      inBlock = 0
+      gpuSince = 0
+    }
   }
   const gov = peekGovernor()
   const missed0 = player.missedFrames
@@ -336,10 +384,22 @@ export async function run(
   counter.counts.draws = counter.counts.vertices = 0
   measuring = true
   state.status = 'measuring'
+  let extended = 0
   const ticker = setInterval(
     () =>
       status(
-        'Bench ' + id + ': measuring ' + ((now() - started) / 1000).toFixed(0) + ' / ' + total + ' s',
+        'Bench ' +
+          id +
+          ': measuring ' +
+          ((now() - started) / 1000).toFixed(0) +
+          ' / ' +
+          total +
+          ' s · ' +
+          kept() +
+          ' / ' +
+          minFrames +
+          ' frames' +
+          (toggle ? ' each of A and B (' + abName + ')' : ''),
       ),
     1000,
   )
@@ -347,6 +407,8 @@ export async function run(
     for (const [i, step] of scenario.steps.entries()) {
       const hold = step.hold_s ?? step.wait_s ?? 0
       const t0 = now()
+      const need = total ? Math.ceil((minFrames * hold) / total) : 0
+      const before = kept()
       try {
         if (step.go_to) await tools.call('go_to', step.go_to)
         else if (step.set_time) await tools.call('set_time', step.set_time)
@@ -355,6 +417,11 @@ export async function run(
         notes.push('step ' + (i + 1) + ': ' + (e?.message ?? e))
       }
       await sleep(Math.max(0, t0 + hold * 1000 - now()))
+      // Hold the step's view until its share of frames is in, within its share of the cap.
+      const until = t0 + Math.max(hold, (cap * hold) / Math.max(total, 1e-9)) * 1000
+      const held = now()
+      while (kept() - before < need && now() < until) await sleep(100)
+      extended += now() - held
     }
   } finally {
     measuring = false
@@ -362,12 +429,25 @@ export async function run(
     player.afterFrame = previous
     counter.restore()
     untap()
+    if (toggle) toggle.set(!!initialSwitch)
   }
   // GPU results arrive after the GPU finishes: give the last ones a moment.
   await sleep(300)
-  const frames = samples.work_ms.length
+  const frames = kept()
+  const tooFew = frames < minFrames
+  if (tooFew)
+    notes.push('TOO FEW FRAMES: ' + frames + ' of ' + minFrames + ' in the ' + cap + ' s cap; the times are not a result')
   if (sizes.size > 1) notes.push('render size changed during the run: ' + [...sizes].join(', '))
   if (counter.counts.indirect) notes.push('indirect draws counted without vertices')
+  const summarizeAll = (samples) =>
+    Object.fromEntries(
+      Object.entries(samples)
+        .map(([k, v]) => [k, summarize(v)])
+        .filter(([, s]) => s),
+    )
+  const all = toggle ? emptySamples() : arms.main
+  if (toggle) for (const a of Object.values(arms)) for (const k of Object.keys(all)) all[k].push(...a[k])
+  const totalFrames = all.work_ms.length
   const result = {
     harness: HARNESS_VERSION,
     scenario: id,
@@ -376,7 +456,10 @@ export async function run(
     url: location.href,
     started: startedAt,
     duration_s: Math.round(now() - started) / 1000,
+    extended_s: Math.round(extended) / 1000,
     frames,
+    min_frames: minFrames,
+    too_few: tooFew,
     missed: player.missedFrames - missed0,
     env: {
       userAgent: navigator.userAgent,
@@ -392,18 +475,26 @@ export async function run(
       target_hz: player.quality?.target ?? null,
       reducedMotion: !!reduced,
     },
-    render: { width, height, economy: frames ? Math.round((economyFrames / frames) * 100) / 100 : 0 },
-    metrics: Object.fromEntries(
-      Object.entries(samples)
-        .map(([k, v]) => [k, summarize(v)])
-        .filter(([, s]) => s),
-    ),
+    render: { width, height, economy: totalFrames ? Math.round((economyFrames / totalFrames) * 100) / 100 : 0 },
+    metrics: summarizeAll(all),
     governor: governorSummary(gov?.stats?.()),
     notes,
   }
+  if (toggle)
+    result.ab = {
+      toggle: abName,
+      block,
+      settle,
+      a: { on: false, metrics: summarizeAll(arms.a) },
+      b: { on: true, metrics: summarizeAll(arms.b) },
+    }
   if (keepSamples)
     result.samples = Object.fromEntries(
-      Object.entries(samples).map(([k, v]) => [k, v.map((x) => Math.round(x * 100) / 100)]),
+      Object.entries(toggle ? arms : arms.main).map(([k, v]) =>
+        toggle
+          ? [k, Object.fromEntries(Object.entries(v).map(([m, x]) => [m, x.map((y) => Math.round(y * 100) / 100)]))]
+          : [k, v.map((x) => Math.round(x * 100) / 100)],
+      ),
     )
   state.result = result
   state.text = summaryText(result)
