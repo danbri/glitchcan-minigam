@@ -49,8 +49,11 @@ export const LIVE_PIXELS = Object.freeze({ near: 110, mid: 36 })
 /** Live cars at most (the rest are baked): default, and the quest and phone tiers. */
 export const LIVE_BUDGET = Object.freeze({ near: 4, mid: 4 })
 export const SMALL_BUDGET = Object.freeze({ near: 2, mid: 2 })
-/** Cells along the car's length for the far bake, and for its lamps. */
-export const BAKE_CELLS = Object.freeze({ body: 26, lamps: 56 })
+/**
+ * Cells along the car's length for the bake and its lamps; and for the coarse bake of the same scene past
+ * distances[1] (a car of a few pixels in traffic: about 480 + 300 triangles in place of 2,100 + 800).
+ */
+export const BAKE_CELLS = Object.freeze({ body: 26, lamps: 56, farBody: 12, farLamps: 24 })
 
 /**
  * A copy of a vehicle document with only some parts: refs to defs whose name fails keep(name) are left out
@@ -202,9 +205,9 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
   const mesh = buildVehicle(spec, 1)
   const beamGeometry = mesh.parts.beam
   for (const g of Object.values(mesh.parts)) if (g !== beamGeometry) g.dispose()
-  const baked = { body: null, lamps: null }
+  const baked = { body: null, lamps: null, farBody: null, farLamps: null }
   function bake() {
-    for (const k of ['body', 'lamps']) {
+    for (const k of ['body', 'lamps', 'farBody', 'farLamps']) {
       if (baked[k]) {
         baked[k].removeFromParent()
         baked[k].geometry.dispose()
@@ -216,12 +219,16 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     const lamps = programs.lamps ? bakeVehicle(programs.lamps, BAKE_CELLS.lamps, 0.6) : null
     if (body) baked.body = new InstancedMesh(body, bodyMaterial, max)
     if (lamps) baked.lamps = new InstancedMesh(lamps, lampMaterial, max)
+    const farBody = bakeVehicle(programs.far, BAKE_CELLS.farBody, 0.3)
+    const farLamps = programs.lamps ? bakeVehicle(programs.lamps, BAKE_CELLS.farLamps, 0.6) : null
+    if (farBody) baked.farBody = new InstancedMesh(farBody, bodyMaterial, max)
+    if (farLamps) baked.farLamps = new InstancedMesh(farLamps, lampMaterial, max)
     for (const [k, m] of Object.entries(baked)) {
       if (!m) continue
       m.name = name + ' · baked ' + k
       m.count = 0
       m.frustumCulled = false
-      if (k === 'lamps') m.setColorAt(0, tint.setRGB(1, 1, 1))
+      if (k === 'lamps' || k === 'farLamps') m.setColorAt(0, tint.setRGB(1, 1, 1))
       root.add(m)
     }
   }
@@ -249,7 +256,7 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     used = Math.max(used, i + 1)
   }
   const order = []
-  const stats = { live: [0, 0], baked: 0, hidden: 0, wheels: 0, draws: 0, triangles: 0, regions: [0, 0, 0], beams: 0 }
+  const stats = { live: [0, 0], baked: 0, far: 0, hidden: 0, wheels: 0, draws: 0, triangles: 0, regions: [0, 0, 0], beams: 0 }
   /**
    * eye: the eye in the fleet's frame (metres); sunUp: the sine of the sun's elevation at the cars;
    * view: { fov (degrees), height (pixels) } for the screen size (default 60 degrees, 900 px).
@@ -280,6 +287,8 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
       nW = 0,
       nB = 0,
       nL = 0,
+      nFB = 0,
+      nFL = 0,
       nBeam = 0
     const centres = programs.wheel ? wheelCentres(programs.near) : null
     for (const s of order) {
@@ -294,6 +303,14 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
         fM.matrices[nM].multiplyMatrices(world0, carM)
         fM.lights[4 * nM] = lens
         nM++
+      } else if (s.d >= distances[1] && baked.farBody) {
+        // far: the coarse bake (no beams on the road this far out)
+        baked.farBody.setMatrixAt(nFB++, carM)
+        if (baked.farLamps) {
+          baked.farLamps.setMatrixAt(nFL, carM)
+          baked.farLamps.setColorAt(nFL++, tint.setScalar(s.lamps))
+        }
+        continue
       } else {
         if (baked.body) baked.body.setMatrixAt(nB++, carM)
         if (baked.lamps) {
@@ -320,9 +337,9 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     fN.count = nN
     fM.count = nM
     fW.count = nW
-    for (const m of [baked.body, baked.lamps]) {
+    for (const m of [baked.body, baked.lamps, baked.farBody, baked.farLamps]) {
       if (!m) continue
-      m.count = m === baked.body ? nB : nL
+      m.count = m === baked.body ? nB : m === baked.lamps ? nL : m === baked.farBody ? nFB : nFL
       m.instanceMatrix.needsUpdate = true
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     }
@@ -330,16 +347,19 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     beams.instanceMatrix.needsUpdate = true
     stats.live[0] = nN
     stats.live[1] = nM
-    stats.baked = nB
+    stats.baked = nB + nFB
+    stats.far = nFB
     stats.wheels = nW
     stats.beams = nBeam
-    stats.hidden = used - nN - nM - nB
+    stats.hidden = used - nN - nM - nB - nFB
     stats.regions = [programs.near.visibleGroups.length, programs.mid.visibleGroups.length, programs.wheel?.visibleGroups.length ?? 0]
     // draws: one a live program in use, one a baked mesh in use
-    stats.draws = (nN ? 1 : 0) + (nM ? 1 : 0) + (nW ? 1 : 0) + (nB ? 1 : 0) + (nL ? 1 : 0) + (nBeam ? 1 : 0)
+    stats.draws = (nN ? 1 : 0) + (nM ? 1 : 0) + (nW ? 1 : 0) + (nB ? 1 : 0) + (nL ? 1 : 0) + (nFB ? 1 : 0) + (nFL ? 1 : 0) + (nBeam ? 1 : 0)
     stats.triangles =
       nB * (baked.body ? baked.body.geometry.index.count / 3 : 0) +
       nL * (baked.lamps ? baked.lamps.geometry.index.count / 3 : 0) +
+      nFB * (baked.farBody ? baked.farBody.geometry.index.count / 3 : 0) +
+      nFL * (baked.farLamps ? baked.farLamps.geometry.index.count / 3 : 0) +
       nBeam * (beamGeometry.index.count / 3)
     // proxy boxes the field pass rasterises: 12 triangles a region and instance
     stats.proxies = nN * stats.regions[0] + nM * stats.regions[1] + nW * stats.regions[2]
@@ -359,7 +379,7 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     bake()
   }
   function dispose() {
-    for (const m of [baked.body, baked.lamps]) {
+    for (const m of [baked.body, baked.lamps, baked.farBody, baked.farLamps]) {
       m?.geometry.dispose()
       m?.dispose()
     }

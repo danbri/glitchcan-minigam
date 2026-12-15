@@ -1,0 +1,195 @@
+// Traffic: the lane graph from road tiles, route planning, self-driving cars (car-following, junctions,
+// kerbs, ranks, U-turns), cars that stop for people, hails, and roads that unload and come back.
+// docs/traffic-20261215.md.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createLaneGraph, chunkRoads, chunksNear } from '../src/engine/traffic/lanes.js'
+import { planRoute } from '../src/engine/traffic/route.js'
+import { createTraffic, idm, IDM } from '../src/engine/traffic/traffic.js'
+import { trafficOptions } from '../src/worlds/moglob-traffic.js'
+
+/** A grid of streets n x n nodes, `step` metres apart; the first row is a primary road. */
+function gridRoads(n = 6, step = 120) {
+  const roads = []
+  for (let j = 0; j < n; j++) roads.push({ cls: j === 0 ? 'primary' : 'residential', name: 'Row ' + j, points: Array.from({ length: n }, (_, i) => [i * step, j * step]) })
+  for (let i = 0; i < n; i++) roads.push({ cls: 'residential', name: 'Col ' + i, points: Array.from({ length: n }, (_, j) => [i * step, j * step]) })
+  return roads
+}
+function grid(side = 'left') {
+  const g = createLaneGraph({ side })
+  for (const [k, r] of chunkRoads(gridRoads(), 250)) g.addChunk(k, r)
+  return g
+}
+const ALL_NEAR = { near: 3000, mid: 4000, maxNear: 5000, maxMid: 9000 }
+const PLACES = Array.from({ length: 20 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, x: (i * 97) % 600, z: (i * 53) % 600 }))
+
+/** Two cars overlap: separating axis test of their 4.9 x 1.75 m boxes (yaw: +z forward). */
+function overlap(a, b, L = 4.9, W = 1.75) {
+  const ax = [[Math.sin(a.yaw), Math.cos(a.yaw)], [Math.cos(a.yaw), -Math.sin(a.yaw)]]
+  const bx = [[Math.sin(b.yaw), Math.cos(b.yaw)], [Math.cos(b.yaw), -Math.sin(b.yaw)]]
+  const d = [b.x - a.x, b.z - a.z]
+  for (const axis of [...ax, ...bx]) {
+    const ra = (L / 2) * Math.abs(ax[0][0] * axis[0] + ax[0][1] * axis[1]) + (W / 2) * Math.abs(ax[1][0] * axis[0] + ax[1][1] * axis[1])
+    const rb = (L / 2) * Math.abs(bx[0][0] * axis[0] + bx[0][1] * axis[1]) + (W / 2) * Math.abs(bx[1][0] * axis[0] + bx[1][1] * axis[1])
+    if (Math.abs(d[0] * axis[0] + d[1] * axis[1]) > ra + rb) return false
+  }
+  return true
+}
+
+test('Traffic: the lane graph has both directions, junctions and kerb offsets; chunks add and remove', () => {
+  const g = grid()
+  const s = g.stats()
+  // 6 rows + 6 columns of 5 segments, two directions each
+  assert.equal(s.links, 120)
+  assert.equal(s.nodes, 36)
+  assert.ok(s.junctions >= 16, 'inner nodes are junctions: ' + s.junctions)
+  const L = g.links.find((l) => l && l.road === 'Row 0')
+  assert.equal(L.cls, 'primary')
+  assert.ok(g.links[L.rev], 'a two-way road has its reverse link')
+  // left-hand traffic: the lane is left of the direction of travel
+  const p = g.lanePoint(L.id, L.len / 2, 0, [0, 0])
+  const left = [L.dz, -L.dx]
+  const mid = [(L.a.x + L.b.x) / 2, (L.a.z + L.b.z) / 2]
+  assert.ok((p[0] - mid[0]) * left[0] + (p[1] - mid[1]) * left[1] > 1, 'lane on the left')
+  const keys = [...g.chunks.keys()]
+  g.removeChunk(keys[0])
+  assert.ok(g.stats().links < 120)
+  for (const [k, r] of chunkRoads(gridRoads(), 250)) if (k === keys[0]) g.addChunk(k, r)
+  assert.equal(g.stats().links, 120, 'a chunk back gives the same links (shared segments counted once)')
+  assert.ok(chunksNear(0, 0, 300, 250).length >= 4)
+})
+
+test('Traffic: A* finds a route on the grid and avoids a blocked link', () => {
+  const g = grid()
+  const from = g.links.find((l) => l && l.a.x === 0 && l.a.z === 0 && l.b.x === 120)
+  const to = g.links.find((l) => l && l.a.x === 600 && l.a.z === 480 && l.b.z === 600)
+  const r = planRoute(g, from.id, to.id)
+  assert.ok(r && r.length >= 2, 'route found')
+  for (let i = 1; i < r.length; i++) assert.equal(g.links[r[i - 1]].b, g.links[r[i]].a, 'links join')
+  g.links[r[1]].blockedUntil = 100
+  const r2 = planRoute(g, from.id, to.id, { now: 0 })
+  assert.ok(r2 && !r2.includes(r[1]), 'detour round the blocked link')
+})
+
+test('Traffic: IDM brakes for a stopped car ahead and accelerates on a free road', () => {
+  assert.ok(idm(5, 10, 300, 0) > 0)
+  assert.ok(idm(10, 10, 8, 10) < -IDM.brake)
+})
+
+test('Traffic: 120 near cars on a grid for 120 s: no overlaps, trips done, nobody stuck for long', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 120, seed: 3, places: () => PLACES, ranks: [{ id: 'r', x: 300, z: 2, slots: 3 }], tier: ALL_NEAR })
+  tr.populate()
+  assert.equal(tr.cars.length, 120)
+  const eye = [300, 1.6, 300]
+  let collisions = 0
+  let stuck = 0
+  for (let f = 0; f < 120 * 30; f++) {
+    tr.step(1 / 30, eye)
+    if (f % 15) continue
+    const cs = tr.cars
+    for (let i = 0; i < cs.length; i++)
+      for (let j = i + 1; j < cs.length; j++) if (Math.hypot(cs[i].x - cs[j].x, cs[i].z - cs[j].z) < 6 && overlap(cs[i], cs[j])) collisions++
+    for (const c of cs) if (c.state === 'drive' && c.stopped > stuck) stuck = c.stopped
+  }
+  assert.equal(collisions, 0, 'cars overlapped')
+  assert.ok(stuck < 60, 'a driving car stood still for ' + stuck.toFixed(1) + ' s')
+  // every car reached a goal, re-planned, or is on its way (a route to a goal) or standing at a kerb
+  const done = tr.cars.filter((c) => c.trips > 0 || c.replans > 0).length
+  const lost = tr.cars.filter((c) => !(c.trips > 0 || c.replans > 0) && c.state === 'drive' && !(c.route && c.dest))
+  assert.equal(lost.length, 0, 'cars with no goal: ' + lost.map((c) => c.id))
+  assert.ok(done >= 0.4 * tr.cars.length, 'cars that reached a goal or re-planned: ' + done)
+  assert.equal(tr.stats.unheld, 0, 'no car entered a junction without holding it')
+  assert.ok(tr.stats.trips > 60, 'trips ' + tr.stats.trips)
+})
+
+test('Traffic: a car stops for a person in the lane and drives on when the person goes', () => {
+  const g = createLaneGraph({ side: 'left' })
+  for (const [k, r] of chunkRoads([{ cls: 'residential', name: 'Long', points: [[0, 0], [200, 0], [400, 0]] }], 250)) g.addChunk(k, r)
+  const person = { x: 150, z: 0, there: true }
+  const obstacles = (c, range) => {
+    if (!person.there) return Infinity
+    const L = g.links[c.link]
+    const along = (person.x - c.x) * L.dx + (person.z - c.z) * L.dz
+    return along > 0 && along < range && L.dx > 0 ? along : Infinity
+  }
+  const tr = createTraffic(g, { count: 0, places: () => [{ id: 'end', x: 390, z: 0 }], tier: ALL_NEAR, obstacles })
+  tr.populate()
+  const L = g.links.find((l) => l && l.a.x === 0 && l.dx > 0)
+  const c = tr.add(L.id, 10, 'car')
+  tr.steer(c.id, { x: 390, z: 0, name: 'the end' })
+  for (let f = 0; f < 30 * 35; f++) tr.step(1 / 30, [100, 1.6, 0])
+  assert.ok(c.v < 0.1, 'stopped, v ' + c.v)
+  assert.ok(c.x < person.x - 2.5 - 1, 'the nose short of the person: car at ' + c.x.toFixed(1))
+  assert.ok(c.x > person.x - 12, 'close to the person, not far back: ' + c.x.toFixed(1))
+  person.there = false
+  for (let f = 0; f < 30 * 10; f++) tr.step(1 / 30, [100, 1.6, 0])
+  assert.ok(c.x > person.x + 5 || c.trips > 0, 'on past the crossing point: ' + c.x.toFixed(1))
+})
+
+test('Traffic: a lane that stays blocked: the car turns round or detours', () => {
+  const g = grid()
+  const L = g.links.find((l) => l && l.a.x === 120 && l.a.z === 120 && l.b.x === 240 && l.b.z === 120)
+  const obstacles = (c) => (c.link === L.id ? Math.max(0.1, 90 - c.s) : Infinity)
+  const tr = createTraffic(g, { count: 0, places: () => PLACES, tier: ALL_NEAR, obstacles })
+  tr.populate()
+  const c = tr.add(L.id, 20, 'car')
+  tr.steer(c.id, { x: 600, z: 120, name: 'east' })
+  for (let f = 0; f < 30 * 60; f++) tr.step(1 / 30, [200, 1.6, 120])
+  assert.ok(tr.stats.uturns > 0 || c.link !== L.id, 'turned round or left the blocked lane')
+  assert.ok(c.replans > 0, 're-planned')
+})
+
+test('Traffic: a hail: a taxi comes, takes the person and sets them down', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 12, taxis: 6, seed: 5, places: () => PLACES, ranks: [{ id: 'r', x: 300, z: 2, slots: 3 }], tier: ALL_NEAR })
+  tr.populate()
+  const events = []
+  const h = tr.hail({ x: 362, z: 240, to: { x: 120, z: 480, name: 'home' }, onBoard: () => events.push('board'), onAlight: (cab, x, z) => events.push(['alight', x, z]) })
+  for (let f = 0; f < 30 * 240 && h.state !== 'done'; f++) tr.step(1 / 30, [300, 1.6, 300])
+  assert.equal(h.state, 'done', 'hail ended ' + h.state)
+  assert.equal(events[0], 'board')
+  assert.ok(Math.hypot(events[1][1] - 120, events[1][2] - 480) < 80, 'set down near the goal')
+  assert.equal(tr.stats.fares, 1)
+})
+
+test('Traffic: roads that unload keep their cars as counts and give them back', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 60, seed: 9, places: () => PLACES, tier: 'small' })
+  tr.populate()
+  for (let f = 0; f < 60; f++) tr.step(1 / 30, [300, 1.6, 300])
+  const key = [...g.chunks.keys()][0]
+  const roads = chunkRoads(gridRoads(), 250).get(key)
+  g.removeChunk(key)
+  tr.step(1 / 30, [300, 1.6, 300])
+  const ghosts = tr.stats.ghosts
+  assert.ok(ghosts > 0, 'cars kept as counts')
+  assert.equal(tr.stats.cars + ghosts, 60)
+  for (const c of tr.cars) assert.ok(g.links[c.link], 'no car left on a removed link')
+  g.addChunk(key, roads)
+  tr.step(1 / 30, [300, 1.6, 300])
+  assert.equal(tr.stats.ghosts, 0)
+  assert.equal(tr.stats.cars, 60)
+})
+
+test('Traffic: cabs at a rank queue in order and the front one leaves first', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 6, taxis: 6, seed: 2, places: () => PLACES, ranks: [{ id: 'r', x: 300, z: 2, slots: 4 }], tier: ALL_NEAR })
+  tr.populate()
+  for (const c of tr.cars) tr.steer(c.id, 'rank')
+  for (let f = 0; f < 30 * 200; f++) tr.step(1 / 30, [300, 1.6, 0])
+  const rank = tr.ranks[0]
+  assert.ok(rank.queue.length >= 3, 'cabs in the rank: ' + rank.queue.length)
+  const ranked = rank.queue.filter((c) => c.state === 'rank')
+  for (let i = 1; i < ranked.length; i++) assert.ok(ranked[i].s < ranked[i - 1].s, 'queue in order along the kerb')
+})
+
+test('Traffic: deep-link options', () => {
+  const d = trafficOptions('#moglob?traffic=3000&cabs=30', '')
+  assert.equal(d.on, true)
+  assert.equal(d.count, 3000)
+  assert.equal(d.cabs, 30)
+  assert.equal(trafficOptions('#moglob?traffic=0', '').on, false)
+  assert.ok(trafficOptions('#moglob', 'phone').count < trafficOptions('#moglob', '').count)
+  assert.ok(trafficOptions('#moglob?traffic=99999', '').count <= 8000)
+})
