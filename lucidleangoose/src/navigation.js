@@ -64,6 +64,8 @@ export function installNavigation(player, opts = {}) {
   const worldId = opts.worldId ?? (() => null)
   const toolsOf = opts.tools ?? (() => null)
   const geo = opts.geo ?? (() => false)
+  // buttons on the long-press card for what was hit: [{ label, title, run }] (the anatomy panel's Anatomy)
+  const cardActions = opts.cardActions ?? (() => [])
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   // OrbitControls: no input of its own any more (keeps target, limits, autoRotate).
@@ -506,6 +508,18 @@ export function installNavigation(player, opts = {}) {
     const lines = await describe(hit)
     if (card.hidden) return
     card.replaceChildren(...lines.map((t, i) => line(t, i ? 'nav-card-sub' : 'nav-card-main')))
+    for (const a of cardActions(hit) ?? []) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'nav-card-action'
+      b.textContent = a.label
+      if (a.title) b.title = a.title
+      b.onclick = () => {
+        closeCard()
+        a.run()
+      }
+      card.append(b)
+    }
   }
   function line(text, cls = 'nav-card-main') {
     const p = document.createElement('p')

@@ -15,6 +15,7 @@ import { cameraView } from './camera-view.js'
 import { compositorView } from './compositor-view.js'
 import { compositorPanel } from './compositor-panel.js'
 import { compositorTools } from './compositor-tools.js'
+import { anatomyPanel } from './anatomy-panel.js'
 import { installNavigation } from './navigation.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
@@ -397,6 +398,14 @@ const compositor = compositorView(player, {
 player.drawCamera = compositor.drawCamera
 const compositorUI = compositorPanel(compositor)
 window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras }), open: compositorUI.open }
+// The Anatomy panel: bones, sinew, fat and muscles beneath the skin (panel=anatomy in the link). docs/anatomy-panel-20261215.md
+const anatomyUI = anatomyPanel(player, { compositor, tools: () => window.lucidGoose.tools })
+window.lucidGoose.anatomy = anatomyUI
+const anatomyOpener = $('#anatomy-open')
+anatomyOpener.onclick = () => {
+  closePanels()
+  anatomyUI.open(null, { look: true })
+}
 window.lucidGoose.cameras = {
   list: () => window.lucidGoose.tools.call('list_cameras'),
   grant: (caller, right = 'move_view') => cameras.grant(caller, right),
@@ -414,6 +423,7 @@ const nav = installNavigation(player, {
   worldId: () => worlds[index]?.id ?? null,
   geo: (id) => !!GEO_WORLDS[id],
   tools: () => window.lucidGoose.tools,
+  cardActions: (hit) => anatomyUI.cardActions(hit),
 })
 window.lucidGoose.navigation = nav
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
@@ -1222,6 +1232,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     timePlace.worldLoaded()
     compositor.worldLoaded()
     if (viewOptions.get('comp') === '') compositorUI.open()
+    if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     live.api.refresh()
@@ -1273,6 +1284,8 @@ player.afterFrame = (dt, p) => {
   if (!window.ready) return
   camView.frame()
   compositor.frame()
+  anatomyUI.frame()
+  if (anatomyOpener.hidden === anatomyUI.available()) anatomyOpener.hidden = !anatomyOpener.hidden
   $('#loading').hidden = true
   sources.shown()
   if (!p.paused && !p.suspended) watch.frame(performance.now())
