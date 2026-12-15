@@ -5,6 +5,31 @@ Owner, 2026-12-15: "Can we have all scenes in one navigable multiverse?" and, on
 Live after the next rebuild of `app/`: the map is
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse
 
+## 0. Owner direction (2026-12-15): scenes are places in one world, and Earth has a mirror
+
+Owner, verbatim:
+
+> Multiverse
+>
+> I mean eg we might have realism on earth1 and a mirrored glitchiverse earth-1 where east and west are flipped and
+> canary wharf has a derranged parkingbot and fink games ultimately tie it together but the whale scene isn't a
+> separate scene load but eg found in london greenland dock and dragon squibb home of fire is deep in an italian
+> volcano and fox fight is an event in Hampstead woods and wizard battle is also canary wharf for those ready to see it
+
+What this means for the design (it replaces the "pocket place on a ring" idea of section 2 as the target):
+
+- One continuous world, no scene loads: each scene is content placed at a real location on Earth and streamed in as
+  the person arrives, through the same camera, deep link, time and tools.
+  - The whale: in Greenland Dock (London).
+  - Squibb the dragon's home of fire: deep inside an Italian volcano.
+  - The fox fight: an event in Hampstead woods (Hampstead Heath).
+  - The wizard battle: at Canary Wharf, shown only to those ready to see it (gated by story progress).
+- Earth 1 (realism) and Earth -1, a mirrored "glitchiverse" Earth: east and west flipped (longitude negated), glitchy,
+  with a deranged Parkie at Canary Wharf. Both are bodies in the named-CRS registry; a link names which Earth.
+- FINK stories tie the places and both Earths together (the story runner, `# APP:` and the story-game-sync skill): a
+  story unlocks events, gates the wizard battle, and moves the person between Earth 1 and Earth -1.
+- The map of section 2 stays as an index of these places, not as a list of separate scenes.
+
 ## 1. Deep links into any scene
 
 Every scene (each world, each route alias such as `#fox`, each Lucid artwork) has one link form:
