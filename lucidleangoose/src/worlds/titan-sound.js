@@ -155,7 +155,28 @@ export function footfalls(walkers, last, hash = (a, b) => ((Math.sin(a * 12.9898
   return out
 }
 
+/**
+ * Drift's rush (main.js directorStep, kind "rush"): at street level in the city (below 300 m), one director event
+ * every 20 to 75 s, and the rush is one of ten kinds by Drift's weights (1.6 of 16.7 by day, of 19.2 at night, when the
+ * blackout and the lanterns weigh more). A rush lasts 20 s: four vendors call ahead of you (audioRush) and the crowd's
+ * murmur rises by half and falls back over the 20 s (Drift's AUW.people += DIR.rush * 0.5). Drift's rush is a sound:
+ * its crowd and its tube traffic keep the same density at every hour (scene.wgsl pedDensity, laneQ).
+ * state: { next, rush }; returns true when a rush starts now.
+ */
+export function rushStep(state, dt, { city, night, random = Math.random }) {
+  state.rush = Math.max(0, state.rush - dt / 20)
+  if (!city) return false
+  state.next -= dt
+  if (state.next > 0) return false
+  state.next = 20 + random() * 55
+  const total = 3 + 2 + 1.6 + 2 + 1.1 + (night ? 2.2 : 0.3) + 2 + (night ? 1.6 : 0.4) + 1.2 + 1.5
+  if (random() * total >= 1.6) return false
+  state.rush = 1
+  return true
+}
+
 export function createTitanSound({ gen, ear, room, look, paused = () => false, voice = () => null, walkers = () => [], flocks = null, props = () => [], morse = null }) {
+  const director = { next: 18, rush: 0 }
   let drift = null,
     loading = null,
     enabled = false,
@@ -258,7 +279,17 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
         acc = 0.5
         w = driftAudioWorld(gen, e, look(), look() === 'snow' ? 1 : 0, { props: story, flocks })
       }
+      // Drift's rush: vendors call ahead and the crowd's murmur rises for 20 s (rushStep)
+      const city = w.people > 0 || w.tubes > 0
+      if (rushStep(director, dt, { city: city && e.alt < 300 && !room(), night: look() !== 'day' })) {
+        const fl = Math.hypot(e.f[0], e.f[2]) || 1,
+          d = 15 + Math.random() * 25
+        drift.audioRush([e.x + (e.f[0] / fl) * d, e.y, e.z + (e.f[2] / fl) * d])
+      }
+      const people = w.people
+      if (city) w.people = Math.min(1, people + director.rush * 0.5)
       drift.audioStep(dt, w)
+      w.people = people
       drift.venueStep()
     },
     dispose() {

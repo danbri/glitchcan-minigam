@@ -24,7 +24,7 @@ export function assembleDriftSound() {
     read('audio.js'),
     roomBand(),
     read('venue.js'),
-    'return { AU, VENUE, audioInit, audioSetOn, audioStep, audioListener, venueStep, venueBand, auClank, auServo, auBoots, auCape, auBuzz, audioFlurry, audioChime, setClock(t) { clock = t; } };',
+    'return { AU, VENUE, audioInit, audioSetOn, audioStep, audioListener, venueStep, venueBand, auClank, auServo, auBoots, auCape, auBuzz, audioFlurry, audioChime, audioRush, setClock(t) { clock = t; } };',
     '}',
   ].join('\n')
 }
