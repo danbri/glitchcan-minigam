@@ -59,18 +59,23 @@ for (const tier of ['desktop', 'small'])
     const { graph, traffic, buildMs } = await world(n, tier)
     const eye = [site[0], 1.7, site[2]]
     const ms = []
+    const pm = [] // the planner's wall clock a step
     // CPU time of the process over the measured steps (the wall clock is inflated when the machine is busy)
     let cpu0 = null
     for (let f = 0; f < seconds * 60; f++) {
       if (f === 121) cpu0 = process.cpuUsage()
       const a = performance.now()
       traffic.step(1 / 60, eye)
-      if (f > 120) ms.push(performance.now() - a)
+      if (f > 120) {
+        ms.push(performance.now() - a)
+        pm.push(traffic.stats.planMs)
+      }
     }
+    pm.sort((a, b) => a - b)
     const used = process.cpuUsage(cpu0)
     const cpuMs = (used.user + used.system) / 1000 / ms.length
     ms.sort((a, b) => a - b)
     const s = traffic.stats
-    rows.push({ tier, cars: s.cars, graph: graph.stats(), build_ms: Math.round(buildMs), median_ms: +q(ms, 0.5).toFixed(3), p95_ms: +q(ms, 0.95).toFixed(3), cpu_ms_per_step: +cpuMs.toFixed(3), near: s.near, mid: s.mid, far: s.far, rings_m: s.radii, trips: s.trips, replans: s.replans, uturns: s.uturns, parked: s.parked, ranked: s.ranked, max_stopped_s: Math.round(s.maxStopped), ms: { near: +s.nearMs.toFixed(3), mid: +s.midMs.toFixed(3), far: +s.farMs.toFixed(3), plan: +s.planMs.toFixed(3), farDone: s.farDone, plans: s.plans, failed: s.failedPlans }, mean_speed: +(traffic.cars.reduce((a, c) => a + c.v, 0) / traffic.cars.length).toFixed(2) })
+    rows.push({ tier, cars: s.cars, graph: graph.stats(), build_ms: Math.round(buildMs), median_ms: +q(ms, 0.5).toFixed(3), p95_ms: +q(ms, 0.95).toFixed(3), cpu_ms_per_step: +cpuMs.toFixed(3), near: s.near, mid: s.mid, far: s.far, rings_m: s.radii, trips: s.trips, replans: s.replans, uturns: s.uturns, parked: s.parked, ranked: s.ranked, max_stopped_s: Math.round(s.maxStopped), max_ms: +ms[ms.length - 1].toFixed(3), ms: { near: +s.nearMs.toFixed(3), mid: +s.midMs.toFixed(3), far: +s.farMs.toFixed(3), plan_p95: +q(pm, 0.95).toFixed(3), plan_max: +pm[pm.length - 1].toFixed(3), plan_wait: s.planWait ?? 0, farDone: s.farDone, plans: s.plans, failed: s.failedPlans }, mean_speed: +(traffic.cars.reduce((a, c) => a + c.v, 0) / traffic.cars.length).toFixed(2) })
     console.log(JSON.stringify(rows[rows.length - 1]))
   }

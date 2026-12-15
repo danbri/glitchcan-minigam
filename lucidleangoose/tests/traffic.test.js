@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createLaneGraph, chunkRoads, chunksNear } from '../src/engine/traffic/lanes.js'
-import { planRoute } from '../src/engine/traffic/route.js'
+import { createSearch, planRoute } from '../src/engine/traffic/route.js'
 import { createTraffic, idm, IDM } from '../src/engine/traffic/traffic.js'
 import { trafficOptions } from '../src/worlds/moglob-traffic.js'
 import { TITAN_STREET, robotaxiOptions, titanStations, titanStreets } from '../src/worlds/robotaxis.js'
@@ -21,7 +21,9 @@ function grid(side = 'left') {
   for (const [k, r] of chunkRoads(gridRoads(), 250)) g.addChunk(k, r)
   return g
 }
-const ALL_NEAR = { near: 3000, mid: 4000, maxNear: 5000, maxMid: 9000 }
+// every car near; the planner without a time budget (every queued plan done in the step that asks), so a run
+// does not depend on the machine's speed (the sliced planner has its own test)
+const ALL_NEAR = { near: 3000, mid: 4000, maxNear: 5000, maxMid: 9000, planMs: Infinity }
 const PLACES = Array.from({ length: 20 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, x: (i * 97) % 600, z: (i * 53) % 600 }))
 
 /** Two cars overlap: separating axis test of their 4.9 x 1.75 m boxes (yaw: +z forward). */
@@ -70,6 +72,53 @@ test('Traffic: A* finds a route on the grid and avoids a blocked link', () => {
   g.links[r[1]].blockedUntil = 100
   const r2 = planRoute(g, from.id, to.id, { now: 0 })
   assert.ok(r2 && !r2.includes(r[1]), 'detour round the blocked link')
+})
+
+test('Traffic: a route search in slices finds the same route as the whole search, a few links a slice', () => {
+  const g = grid(6, 120)
+  const from = g.links.find((l) => l && l.a.x === 0 && l.a.z === 0 && l.b.x === 120)
+  const to = g.links.find((l) => l && l.a.x === 600 && l.a.z === 480 && l.b.z === 600)
+  const whole = planRoute(g, from.id, to.id)
+  const s = createSearch(g, from.id, to.id)
+  let slices = 0,
+    last = 0
+  // a deadline already past: each slice takes at least 8 links from the open set (so it always moves on), and
+  // reads the clock before more
+  while (s.run(performance.now() - 1) === 'more') {
+    slices++
+    assert.ok(s.expanded - last <= 8, 'a slice past its deadline expanded ' + (s.expanded - last))
+    last = s.expanded
+  }
+  assert.ok(slices > 2, 'the search took ' + slices + ' slices')
+  assert.equal(s.state, 'done')
+  assert.deepEqual(s.path, whole)
+  // a cancelled search gives its scratch arrays back; the next search is not disturbed by them
+  const a = createSearch(g, from.id, to.id)
+  a.run(performance.now() - 1)
+  a.cancel()
+  assert.equal(a.state, 'fail')
+  assert.deepEqual(planRoute(g, from.id, to.id), whole)
+})
+
+test('Traffic: with a tiny planning budget cars still plan (in slices over frames) and keep driving meanwhile', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 80, seed: 4, places: () => PLACES, tier: { ...ALL_NEAR, planMs: 0.005 } })
+  tr.populate()
+  let moved = 0,
+    routed = 0,
+    maxSlice = 0
+  const s0 = new Map(tr.cars.map((c) => [c.id, [c.x, c.z]]))
+  for (let f = 0; f < 20 * 30; f++) {
+    tr.step(1 / 30, [300, 1.6, 300])
+    if (f > 30) maxSlice = Math.max(maxSlice, tr.stats.planDone)
+    if (f === 30) for (const c of tr.cars) if (!c.route && Math.hypot(c.x - s0.get(c.id)[0], c.z - s0.get(c.id)[1]) > 2) moved++
+    if (f === 20 * 30 - 1) routed = tr.cars.filter((c) => c.route && c.dest).length
+  }
+  assert.ok(tr.stats.plans >= 80, 'plans ' + tr.stats.plans)
+  assert.equal(routed, 80, 'every car has a route after 20 s')
+  assert.equal(tr.stats.failedPlans, 0)
+  assert.ok(maxSlice <= 2, 'plans finished in one step: ' + maxSlice)
+  assert.ok(moved > 0 || tr.cars.every((c) => c.route), 'cars without a plan yet drove on in their lane')
 })
 
 test('Traffic: IDM brakes for a stopped car ahead and accelerates on a free road', () => {

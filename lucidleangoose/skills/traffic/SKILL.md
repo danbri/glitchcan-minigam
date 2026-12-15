@@ -38,9 +38,19 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
   to through traffic (`noThrough`), and a car stuck 8 s behind a stopped car turns round or goes another way.
 - **A U-turn needs 9.5 m clear ahead in its own lane**: the half loop swings the nose forward 4 m.
 - **Drift uses every other street line** (a junction each 52 m): with one each 26 m the grid locked up.
-- **Time budgets per frame are wall clock**: under a loaded machine a single A* can take 6 ms; the planner runs at
-  least one plan a frame. Measure with `process.cpuUsage` in Node, not in the software-rendered page.
-
+- **Time budgets per frame are wall clock, and a search is cut into slices.** One A* over the 8,705 links round
+  Canary Wharf took 1 to 6 ms; now `createSearch` (route.js) keeps its open set between frames and the planner
+  (`runPlanner` in traffic.js) stops a search when `tier.planMs` is spent (the clock is read every 8 links taken,
+  a slice takes at least 8). `plan()` only asks: the route comes a frame or more later, so code that needs the
+  answer passes `then(ok)` (blocked() turns round in it); the route is cut to start at the car's link of the moment.
+  Until then the car keeps its old route or follows its lane. Tests run with `planMs: Infinity` (every plan in
+  the step that asks), so they do not depend on the machine's speed.
+- **Garbage is a budget too.** Maps per search gave minor collections of 2 to 9 ms inside planner slices; the
+  scratch arrays are now typed and pooled per graph. What is left over the budget (p99) is the collector paying for
+  the whole step's garbage: in Node `--max-semi-space-size=128` brought the planner's p99 from 2.3 to 1.08 ms.
+- **The network's parts are computed when a tile changes** (`components()` at the end of the graph handler,
+  typed arrays: 1.2 to 2.4 ms for 4,842 nodes; it was 9 to 12 ms with Maps), never lazily inside the planner.
+  Place snaps (`snapPlace`) are cached until the roads change: a 150 m grid search cost up to 2 ms.
 ## Checks
 
     node --test --experimental-test-isolation=none tests/traffic.test.js   # behaviour (overlaps, stuck, stops)

@@ -14,7 +14,7 @@
 // come back when the road loads again.
 // No three.js, no DOM: Node tests drive it. Docs: docs/traffic-20261215.md.
 // Lessons: skills/traffic/SKILL.md.
-import { planRoute } from './route.js'
+import { createSearch } from './route.js'
 
 /** Tier settings by device (metres, counts, milliseconds a frame). */
 export const TRAFFIC_TIERS = Object.freeze({
@@ -102,85 +102,99 @@ export function createTraffic(graph, options = {}) {
   const lazyQueue = [] // far cars (their plans wait for spare time)
   // connected parts of the road network (a car plans only to goals in its own part)
   let compDirty = true
-  let compOf = new Map() // node id -> part
+  let compOf = new Int32Array(0) // node id -> part (-1: none)
   let compSize = []
+  let mainSize = 0 // the size a part needs to be a main part
   function components() {
-    // strongly connected parts (one-way roads: a goal must be reachable, not only joined), Tarjan without recursion
+    // strongly connected parts (one-way roads: a goal must be reachable, not only joined), Tarjan without recursion,
+    // in typed arrays by node id (with Maps it took 9 to 12 ms on the 4,842 nodes round Canary Wharf, each time a
+    // tile loaded)
     if (!compDirty) return
     compDirty = false
-    compOf = new Map()
+    const t0 = performance.now()
+    let n = 0
+    for (const v of graph.nodes.values()) if (v.id >= n) n = v.id + 1
+    const index = new Int32Array(n).fill(-1),
+      low = new Int32Array(n),
+      onStack = new Uint8Array(n),
+      comp = new Int32Array(n).fill(-1)
+    const stack = [],
+      work = [],
+      workI = []
     compSize = []
-    const index = new Map(),
-      low = new Map(),
-      onStack = new Set(),
-      stack = []
     let next = 0
     for (const root of graph.nodes.values()) {
-      if (index.has(root.id)) continue
-      const work = [[root, 0]]
-      index.set(root.id, next)
-      low.set(root.id, next++)
+      if (index[root.id] >= 0) continue
+      index[root.id] = low[root.id] = next++
       stack.push(root)
-      onStack.add(root.id)
+      onStack[root.id] = 1
+      work.push(root)
+      workI.push(0)
       while (work.length) {
-        const top = work[work.length - 1]
-        const [v, i] = top
+        const top = work.length - 1
+        const v = work[top]
+        const i = workI[top]
         if (i < v.out.length) {
-          top[1]++
+          workI[top]++
           const w = links[v.out[i]]?.b
           if (!w) continue
-          if (!index.has(w.id)) {
-            index.set(w.id, next)
-            low.set(w.id, next++)
+          if (index[w.id] < 0) {
+            index[w.id] = low[w.id] = next++
             stack.push(w)
-            onStack.add(w.id)
-            work.push([w, 0])
-          } else if (onStack.has(w.id)) low.set(v.id, Math.min(low.get(v.id), index.get(w.id)))
+            onStack[w.id] = 1
+            work.push(w)
+            workI.push(0)
+          } else if (onStack[w.id] && index[w.id] < low[v.id]) low[v.id] = index[w.id]
           continue
         }
         work.pop()
+        workI.pop()
         if (work.length) {
-          const u = work[work.length - 1][0]
-          low.set(u.id, Math.min(low.get(u.id), low.get(v.id)))
+          const u = work[work.length - 1]
+          if (low[v.id] < low[u.id]) low[u.id] = low[v.id]
         }
-        if (low.get(v.id) === index.get(v.id)) {
+        if (low[v.id] === index[v.id]) {
           const k = compSize.length
           let size = 0,
             w
           do {
             w = stack.pop()
-            onStack.delete(w.id)
-            compOf.set(w.id, k)
+            onStack[w.id] = 0
+            comp[w.id] = k
             size++
           } while (w !== v)
           compSize.push(size)
         }
       }
     }
+    compOf = comp
+    let big = 0
+    for (const z of compSize) if (z > big) big = z
+    mainSize = Math.min(40, 0.2 * big)
+    stats.partsMs = performance.now() - t0
   }
   /** The part of the network a link is in (both its ends in one strongly connected part), else -1 (a link between parts). */
   const partOf = (id) => {
     components()
     const L = links[id]
     if (!L) return -1
-    const k = compOf.get(L.a.id) ?? -1
-    return k === compOf.get(L.b.id) ? k : -1
+    const k = compOf[L.a.id] ?? -1
+    return k === (compOf[L.b.id] ?? -1) ? k : -1
   }
   /** The part a car on link id drives into (its end node's). */
   const carPart = (id) => {
     components()
-    return links[id] ? compOf.get(links[id].b.id) ?? -1 : -1
+    return links[id] ? compOf[links[id].b.id] ?? -1 : -1
   }
   /** Links of the bigger parts only (a lone service road is no place to start or end a trip). */
   const mainPart = (id) => {
-    components()
     const k = partOf(id)
-    return k >= 0 && compSize[k] >= Math.min(40, 0.2 * Math.max(...compSize))
+    return k >= 0 && compSize[k] >= mainSize
   }
   const stops = [] // [{ link, s }]: stop points the world sets
   const stats = {
     cars: 0, near: 0, mid: 0, far: 0, ghosts: 0, parked: 0, ranked: 0, ms50: 0, ms95: 0, failedApart: 0,
-    ms: 0, nearMs: 0, midMs: 0, farMs: 0, planMs: 0, farDone: 0,
+    ms: 0, nearMs: 0, midMs: 0, farMs: 0, planMs: 0, planMax: 0, partsMs: 0, planDone: 0, planWait: 0, expanded: 0, stalePlans: 0, farDone: 0,
     plans: 0, unheld: 0, replans: 0, failedPlans: 0, uturns: 0, trips: 0, hails: 0, fares: 0, rescued: 0, maxStopped: 0,
     radii: [0, 0],
   }
@@ -265,6 +279,9 @@ export function createTraffic(graph, options = {}) {
       lastTrip: t,
       blockedFor: 0,
       lamps: 1,
+      planQueued: false,
+      planOpts: null,
+      search: null,
     })
     cars.push(c)
     byId.set(c.id, c)
@@ -273,6 +290,8 @@ export function createTraffic(graph, options = {}) {
     return c
   }
   function removeCar(c) {
+    c.search?.cancel()
+    c.search = null
     leave(c)
     release(c)
     unkerb(c)
@@ -329,6 +348,7 @@ export function createTraffic(graph, options = {}) {
 
   graph.on(({ added, removed, chunk }) => {
     compDirty = true
+    placeSnaps.clear()
     if (removed.length) {
       const gone = new Set(removed)
       let store = ghosts.get(chunk)
@@ -373,6 +393,8 @@ export function createTraffic(graph, options = {}) {
       }
       for (const r of ranks) if (r.link < 0) snapRank(r)
     }
+    // the parts now, with the tile's own cost (1 to 3 ms), not later inside the planner's budget
+    components()
   })
 
   /** Fill the loaded roads: the first call sets the density that later roads get. */
@@ -448,6 +470,18 @@ export function createTraffic(graph, options = {}) {
   function snap(x, z, filter = null) {
     return graph.nearest(x, z, 150, (L) => L.len > 14 && (!filter || filter(L)))
   }
+  // the road by each place, kept until the roads change (a search of the link grid 150 m round costs up to 2 ms,
+  // and a trip tries up to six places)
+  const placeSnaps = new Map()
+  function snapPlace(p) {
+    const k = p.id ?? p.x + ',' + p.z
+    let hit = placeSnaps.get(k)
+    if (hit === undefined) {
+      hit = snap(p.x, p.z)
+      placeSnaps.set(k, hit)
+    }
+    return hit && links[hit.id] ? hit : null
+  }
   /** A goal on a road the car can reach (its own part of the network). */
   const reach2 = (c) => {
     const k = carPart(c.link)
@@ -479,8 +513,8 @@ export function createTraffic(graph, options = {}) {
       // a trip of 120 m to 1.6 km (a longer one is many short ones: the plan stays cheap)
       const d = Math.hypot(p.x - c.x, p.z - c.z)
       if (d < 120 || d > 1600) continue
-      const hit = snap(p.x, p.z, reach2(c))
-      if (hit) {
+      const hit = snapPlace(p)
+      if (hit && partOf(hit.id) === carPart(c.link)) {
         dest = { id: hit.id, s: Math.max(6, Math.min(links[hit.id].len - 6, hit.s)), name: p.name ?? p.id, place: p.id, kerb: true }
         break
       }
@@ -501,40 +535,137 @@ export function createTraffic(graph, options = {}) {
   }
   function wantPlan(c) {
     if (c.planQueued) return
-    c.planQueued = true
-    ;(c.tier === 'far' ? lazyQueue : planQueue).push(c)
+    plan(c)
   }
-  function plan(c, uturn = false, turnBack = false) {
-    c.planQueued = false
-    if (!links[c.link]) return false
-    if (!c.dest || !links[c.dest.id]) chooseTrip(c)
-    if (!c.dest) return false
-    stats.plans++
-    const apart = partOf(c.dest.id) !== carPart(c.link)
-    if (apart) stats.failedApart++
-    const r = apart ? null : planRoute(graph, c.link, c.dest.id, { now: t, uturn, turnBack, again: c.dest.id === c.link && c.dest.s < c.s - 0.5, maxExpand: c.tier === 'far' ? 3000 : 6000 })
-    c.planAt = t
-    if (!r) {
-      stats.failedPlans++
-      // unreachable (a one-way maze, a road not loaded): another goal next time
-      if (c.rank) {
-        const q = c.rank.queue
-        q.splice(q.indexOf(c), 1)
-        c.rank = null
-      }
-      if (c.fare) {
-        c.fare.state = 'open'
-        c.fare.cab = null
-        c.fare = null
-        c.job = null
-      }
-      c.dest = null
-      c.route = null
+  /**
+   * Ask for a route (the planner in step() runs the search in slices within tier.planMs, so no frame pays for a
+   * whole A*). Until it is done the car keeps its old route or follows its lane. opts: uturn, turnBack (try the
+   * U-turn first, then without it), urgent (to the front: a hail), then(ok) when done. A new request replaces a
+   * search under way (the goal may have changed).
+   */
+  function plan(c, uturn = false, turnBack = false, opts = null) {
+    c.search?.cancel()
+    c.search = null
+    c.planOpts = { uturn, turnBack, then: opts?.then ?? null, tries: 0 }
+    if (!c.planQueued) {
+      c.planQueued = true
+      const q = c.tier === 'far' && !opts?.urgent ? lazyQueue : planQueue
+      if (opts?.urgent) q.unshift(c)
+      else q.push(c)
+    }
+    stats.planWait = planQueue.length + lazyQueue.length
+  }
+  /** Start the search of a queued car: false when there is nothing to search (no goal, no road). */
+  function beginPlan(c) {
+    const o = c.planOpts ?? (c.planOpts = { uturn: false, turnBack: false, then: null, tries: 0 })
+    if (links[c.link] && (!c.dest || !links[c.dest.id])) chooseTrip(c)
+    if (!links[c.link] || !c.dest) {
+      // nothing to plan for now (no goal found): the car follows its lane and asks again later
+      c.planQueued = false
+      c.planOpts = null
+      c.planAt = t
+      o.then?.(false)
       return false
     }
-    c.route = r
-    c.ri = 0
+    stats.plans++
+    if (partOf(c.dest.id) !== carPart(c.link)) {
+      stats.failedApart++
+      return endPlan(c, null)
+    }
+    c.search = createSearch(graph, c.link, c.dest.id, {
+      now: t,
+      uturn: o.uturn,
+      turnBack: o.turnBack,
+      again: c.dest.id === c.link && c.dest.s < c.s - 0.5,
+      maxExpand: c.tier === 'far' ? 3000 : 6000,
+    })
     return true
+  }
+  /** A search ended: take its route from where the car is now, or give up the goal. */
+  function endPlan(c, path) {
+    const o = c.planOpts
+    c.search = null
+    c.planQueued = false
+    c.planOpts = null
+    c.planAt = t
+    if (path) {
+      // the car drove on while the search ran: start the route at its link; a link gone or the car off the
+      // route: search again from here (a few times, then the car follows its lane and asks later)
+      const i = path.indexOf(c.link)
+      if (i >= 0 && path.every((id) => links[id])) {
+        c.route = i ? path.slice(i) : path
+        c.ri = 0
+        o?.then?.(true)
+        return true
+      }
+      if (o && o.tries < 3) {
+        stats.stalePlans++
+        plan(c, false, false, { then: o.then })
+        c.planOpts.tries = o.tries + 1
+        return false
+      }
+      c.route = null
+      o?.then?.(false)
+      return false
+    }
+    // a U-turn first was not possible: without it
+    if (o?.turnBack) {
+      plan(c, true, false, { then: o.then, urgent: true })
+      return false
+    }
+    stats.failedPlans++
+    // unreachable (a one-way maze, a road not loaded): another goal next time
+    if (c.rank) {
+      const q = c.rank.queue
+      q.splice(q.indexOf(c), 1)
+      c.rank = null
+    }
+    if (c.fare) {
+      c.fare.state = 'open'
+      c.fare.cab = null
+      c.fare = null
+      c.job = null
+    }
+    c.dest = null
+    c.route = null
+    o?.then?.(false)
+    return false
+  }
+  /** The planner: searches in slices until the frame's budget is spent; the queue's head keeps its search. */
+  function runPlanner(budget) {
+    const t0 = performance.now()
+    const deadline = t0 + budget
+    let n = 0,
+      skips = 0
+    while (performance.now() < deadline) {
+      const q = planQueue.length ? planQueue : lazyQueue
+      if (!q.length || skips >= q.length) break
+      const c = q.shift()
+      if (byId.get(c.id) !== c || !c.planQueued) {
+        if (byId.get(c.id) !== c) c.planQueued = false
+        continue
+      }
+      // a car turning round plans when the turn is done
+      if (c.uturn) {
+        q.push(c)
+        skips++
+        continue
+      }
+      if (!c.search && !beginPlan(c)) continue
+      const r = c.search.run(deadline)
+      if (r === 'more') {
+        q.unshift(c) // the same search goes on next frame
+        break
+      }
+      stats.expanded += c.search.expanded
+      n++
+      endPlan(c, r === 'done' ? c.search.path : null)
+    }
+    const ms = performance.now() - t0
+    stats.planMs = ms
+    stats.planDone = n
+    stats.planWait = planQueue.length + lazyQueue.length
+    if (ms > stats.planMax) stats.planMax = ms
   }
   /** The link after the current one: the route's, else a random allowed one (cars between plans). */
   function nextLink(c) {
@@ -1026,14 +1157,18 @@ export function createTraffic(graph, options = {}) {
     c.replans++
     stats.replans++
     // the way on is shut: turn back (an obstacle on this link), else round by another road
-    const ok = plan(c, true, shut || c.why === 'obstacle') || plan(c, true)
-    if (ok && c.route.length > 1 && c.route[1] === L.rev) {
-      if (startUturn(c)) return
-    }
-    if (!ok) {
-      // nowhere to go from here: wait, then try the U-turn anyway
-      if (c.stopped > 20) startUturn(c)
-    }
+    const long = c.stopped > 20
+    const rev = L.rev
+    plan(c, true, shut || c.why === 'obstacle', {
+      urgent: true,
+      then(ok) {
+        if (ok && c.route.length > 1 && c.route[1] === rev && c.link === L.id) {
+          if (startUturn(c)) return
+        }
+        // nowhere to go from here: wait, then try the U-turn anyway
+        if (!ok && long && c.link === L.id) startUturn(c)
+      },
+    })
     c.stopped = 0
   }
 
@@ -1354,7 +1489,7 @@ export function createTraffic(graph, options = {}) {
         best.rank = null
       }
       // driving: a new route now; at the kerb: kerbside() pulls out when there is room
-      if (best.state === 'drive') plan(best)
+      if (best.state === 'drive') plan(best, false, false, { urgent: true })
     }
   }
 
@@ -1371,14 +1506,8 @@ export function createTraffic(graph, options = {}) {
     tierT += dt
     classify(eye, Math.max(64, Math.ceil(cars.length * Math.max(0.125, tierT / 0.25))))
     tierT = 0
-    // the plans: a few a frame, within a budget
-    const tp = performance.now()
-    while ((planQueue.length || lazyQueue.length) && performance.now() - tp < tier.planMs) {
-      const c = planQueue.length ? planQueue.shift() : lazyQueue.shift()
-      if (byId.get(c.id) === c && !c.uturn) plan(c)
-      else c.planQueued = false
-    }
-    stats.planMs = performance.now() - tp
+    // the plans: searches in slices within the budget
+    runPlanner(tier.planMs)
     if (hails.some((h) => h.state === 'open') && Math.floor(t * 2) !== Math.floor((t - dt) * 2)) dispatch()
     // near and middle cars, every frame, leaders first (each lane's order is kept)
     const tn = performance.now()
