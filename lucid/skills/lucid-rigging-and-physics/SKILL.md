@@ -207,8 +207,31 @@ Lessons, each paid for:
 - **A jet does not steer by tilting.** Biasing one side of the ring muscle made almost no torque and on the fine
   tier the bell tumbled. Bend the jet instead (`deflect`, an uneven velum), keep the heading near home, and
   turn round home only past half the leash; otherwise it orbits a 0.2 m circle.
-- **Opaque water hides a jellyfish.** The engine's water is opaque; a ceiling 0.3 m above the surface lets the
-  buoyant crown show. Say so in the doc.
+- **Water no longer hides the jellyfish (section 12 of the doc).** The water is drawn before the fields (after the
+  depth copy their march stops at), and a body in water (env 7, `userData.fieldWater` on its group) fades by the
+  water above it and moves its depth just in front of the surface. The crown now sits 8 cm under the surface.
+- **Bend links over two links only make a zigzag.** A distance link over i-2..i shorter than straight lets the
+  chain fold either way at each joint, so tentacles waved but did not curl (straightness 0.96). Add links over
+  three links at the chords of an arc (link x sin(k c/2) / sin(c/2)) and let the curl grow to the tip: 0.75.
+- **Neutral buoyancy, or tentacles hang like sticks.** Tentacle tissue at 1040 kg/m^3 in 1010 water pulled every
+  chain straight down; real tentacles are near neutral (1014 here), then drag and the pulse shape them.
+- **Skin a chain with a B-spline, not with sweeps through its points.** Quadratic sweeps (p0, p1, p2), (p2, p3,
+  p4) meet with a kink at every shared point (knees). Sweeps over every second point with their ends pulled half
+  way to the control (`ends: [0.5, 0.5]`, the GPU skinner does the same) join with one tangent, use fewer
+  primitives (3 a tentacle) and read only points at 0.25, 0.5, 0.75 and 1, so the CPU tier can have 4 links.
+- **A region holds at most 24 primitives in a blend.** A plain union of 96 sweeps made 96 regions (each a proxy
+  and a march); a smooth union of 18 makes one. Count regions after a skin change (`compileField(doc).groups`).
+- **A fitted bell beats membrane sectors.** 24 membranes drew an octagonal tent; one shell of revolution (`bell`
+  primitive: apex and three margin points, a quadratic profile, three thicknesses) is round at any physics
+  resolution and is one primitive.
+- **A new placed scene near another needs its own focus.** The whale's focus (160 m) took the view 150 m away
+  (its run camera); `focus_m: 40` on the jellyfish makes it the scene the person is in.
+- **A grown reach makes full-screen proxies; read the GPU points back instead.** With every skinned primitive's
+  bounds grown by 10 m, the jellyfish's four tentacle regions covered the screen (11,840 fragments, 65,000 march
+  steps a region a frame, 99.8 % misses). Reading the points back twice a second (`SoftSolverGPU.read()`, async,
+  one in flight), moving the channels to them and shrinking the reach to 1.5 m cut the steps 4 times (above view,
+  `scripts/jelly-browser.mjs` region counters). Use the profile counters (`stage.fieldOptions.profile`) before
+  you trust a frame time: on software WebGPU the water and the timing lag hid this.
 - **Inner parts: test before culling.** A part changes no smooth-union surface if it stays deeper than k inside
   the rest of its region. Crumble had none (every part is a bulge); measure over a walk, do not guess.
 - **The hair frame is the first primitive's.** Turning Crumble's muscle ellipsoids into capsules changed the hair

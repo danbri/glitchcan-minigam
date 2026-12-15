@@ -57,7 +57,7 @@ before image operations, and a style cannot feed a camera.
 
 | type | parameters | what it does | WebGL2 |
 |---|---|---|---|
-| `layers` | buildings solid/ghost/off, under, cut −40..60 m, mirror, shadows, clouds, smog | what the world draws (Moglob `?bmode`, `?view=under`, `?cut`); the water mirror, sun shadows, the sky's cloud layer and Titan's street smog on or off | yes |
+| `layers` | buildings solid/ghost/off, under, cut −40..60 m, mirror, shadows, clouds, smog, water auto/dock/river/sea | what the world draws (Moglob `?bmode`, `?view=under`, `?cut`); the water mirror, sun shadows, the sky's cloud layer and Titan's street smog on or off; the water's optics (`looks.js WATERS`: how far one sees into it, its colour; auto by place, `WATER_RULES`), read by bodies in water and the underwater fog (docs/gpu-soft-physics-20261215.md, section 12) | yes (no underwater fog in the WebGL2 stage) |
 | `camera` | camera id | any registered camera (`person`, `look:<agent>`, `cam-<n>`, `follow:<character>`): docs/cameras-20261214.md | yes |
 | `drone` | vehicle copter/boat/walk, speed, ride | a moving camera registered as `drone:<vehicle>` (owner: installation "Drone"); ride puts your eye there | yes |
 | `relief` | vz 1..5 | vertical exaggeration as Moglob `setVz`: the drawn camera's matrix is S(1, 1/vz, 1)·M, so the SDF fields stay consistent; picking and tools keep true heights; not in a headset | yes |
@@ -119,7 +119,7 @@ quest). `lint` warns past it: on phones Vector CRT (2.5) and Painted (3); on Que
 `comp=<preset>` or outputs joined by `~`; the default is left out of the link.
 
 ```
-L.<ghost|off>[.under[:cut]][.nomirror][.noshadows][.noclouds][.nosmog]  the layers item (optional, first)
+L.<ghost|off>[.under[:cut]][.nomirror][.noshadows][.noclouds][.nosmog][.water:<dock|river|sea>]  the layers item (optional, first)
 <output>@<camera id | drone:copter|boat|walk[:ride]>[.op[:value]]...       one output
 ops: vz:<n>  tele[:pitch]  top[:height]  finish[:<look>[:x<exposure %>]]
      pixel[:px]  lines  vectrex[:overlay]  paint[:dab]

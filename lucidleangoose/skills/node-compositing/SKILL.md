@@ -562,6 +562,47 @@ library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to W
 - **#expedition's time of day is a button.** Shift+T does not reach it headless and a click on `#bTime` fails as
   "not visible"; `locator.dispatchEvent('click')` twice gives Moonglow night.
 
+## 7f. Translucent SDF gel and water optics (2026-12-15; design: docs/gpu-soft-physics-20261215.md, section 12)
+
+The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the water's optics as layer data.
+
+- **Premultiplied blending in the field pass is nearly free; dst-alpha is impossible.** The scene target
+  (`rg11b10ufloat`) has no alpha channel, so any trick that reads destination alpha fails. Field pipelines now
+  blend `one, one-minus-src-alpha`; an opaque finish writes alpha 1 and replaces as before. `surfaceColor` returns
+  vec4; `shade()` passes it to `surfaceFragment`.
+- **Order, not sorting.** Regions draw in author order, one instanced draw. The bell's region is last, so it
+  blends over the arms and tentacles inside it. One gel layer per region per pixel (the march stops at the
+  first hit): the back of the bell is not drawn. That is the cheap honest method: no per-pixel sort, no OIT.
+- **Thickness is a short march inside the region** (extern `thickness`, up to 10 steps of at least 6 mm, cap
+  0.6 m), only for gel pixels: Beer-Lambert opacity follows the path through the gel, so the rim is dense and
+  the middle clear.
+- **WebGL2 has no blending for baked fields: screen-door.** A gel pixel is kept where its opacity passes a fixed
+  interleaved-gradient threshold (the same in both eyes and every frame), its colour divided back. Stable in XR,
+  noisy at the pixel level. Compiled and linked in WebGL2 (SwiftShader); not looked at in a capture.
+- **See under water by drawing the water first.** The water now draws before the fields but after the depth copy
+  the fields' march stops at (`gpu-world.js drawFields`). An env 7 fragment under the surface takes exp(-sigma
+  lw) for the water above it and writes a depth just in front of the surface, so it blends over the water pixel
+  and parts under water still hide each other. No refraction.
+- **Water is layer data, not flags.** `layers.water` (`auto` | `dock` | `river` | `sea`; short `L.water:<id>`),
+  `looks.js WATERS` (visibility in metres, absorb shares with mean 1, colour, caustics), `WATER_RULES` by place,
+  `waterSettings(id, time)`. `compositor-view.js applyLayers` sets `world.water`; the body light
+  (`field-water.js`) and the underwater fog read it.
+- **Underwater fog is in the finish, on every tier.** `world.underwater(eye)` (under `globe.seaY` and over a
+  `waterAreas` rect, so tunnels do not count); the finish mixes each pixel toward the lit water colour by
+  exp(-sigma d) from depth, the sky all water. With no finish node the float target already runs the finish; an
+  8-bit target gets the bare finish only while under water. The water's underside draws Snell's window.
+- **The globe's sea is curved: test the eye against the sea under the eye.** The water is a sphere on a grid
+  (`gpu-ocean.js`); a fragment nearer the frame origin lies higher than the sea under a low eye, so a per-fragment
+  "eye under this fragment" test drew a white strip of Snell's window with the eye 0.15 m over the dock.
+- **The eye could not dive.** The globe camera's tilt limit kept the eye above the ground under the target; it
+  takes `below(target)` (Moglob: 8 m over water). And a deep link's range sets the orbit's least distance
+  (`webmcp-world.js`: 0.95 x range), so a close underwater view needs a short range or the dolly.
+- **With the water in the fields pass, its GPU timestamp includes the water.** A/B the field by hiding it
+  (interleaved blocks) and read the region counters; wait until the timing lines exist (a software frame takes
+  seconds) or the median is from the wrong frames.
+- **Half-resolution tiers.** The upsample writes opaque colour into a target with no alpha, so gel over water is
+  only right if the water is in the half-resolution pass too (it is: `drawFields` draws it first). Not captured.
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

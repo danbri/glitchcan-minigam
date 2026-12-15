@@ -1,0 +1,303 @@
+{
+ "captures": [
+  {
+   "file": "jelly-above-day.jpg",
+   "time": "day",
+   "view": "above",
+   "centroid": [
+    0.02,
+    -1.96,
+    0
+   ],
+   "eyeY_m": 4.5,
+   "underwater": false,
+   "water": "dock",
+   "mode": "gpu"
+  },
+  {
+   "file": "jelly-surface-day.jpg",
+   "time": "day",
+   "view": "surface",
+   "centroid": [
+    0.03,
+    -1.94,
+    0
+   ],
+   "eyeY_m": 0.3,
+   "underwater": false,
+   "water": "dock",
+   "mode": "gpu"
+  },
+  {
+   "file": "jelly-under-day.jpg",
+   "time": "day",
+   "view": "under",
+   "centroid": [
+    0.03,
+    -1.93,
+    0
+   ],
+   "eyeY_m": -3,
+   "underwater": true,
+   "water": "dock",
+   "mode": "gpu"
+  },
+  {
+   "file": "jelly-above-night.jpg",
+   "time": "night",
+   "view": "above",
+   "centroid": [
+    0.03,
+    -1.92,
+    0
+   ],
+   "eyeY_m": 4.5,
+   "underwater": false,
+   "water": "dock",
+   "mode": "gpu"
+  },
+  {
+   "file": "jelly-surface-night.jpg",
+   "time": "night",
+   "view": "surface",
+   "centroid": [
+    0.03,
+    -1.91,
+    0
+   ],
+   "eyeY_m": 0.3,
+   "underwater": false,
+   "water": "dock",
+   "mode": "gpu"
+  },
+  {
+   "file": "jelly-under-night.jpg",
+   "time": "night",
+   "view": "under",
+   "centroid": [
+    0.05,
+    -1.89,
+    0
+   ],
+   "eyeY_m": -3,
+   "underwater": true,
+   "water": "dock",
+   "mode": "gpu"
+  }
+ ],
+ "ab": [
+  {
+   "view": "above",
+   "hidden": {
+    "frame_ms": 283.8,
+    "fields_ms": 41.6
+   },
+   "shown": {
+    "frame_ms": 494.1,
+    "fields_ms": 236.4
+   },
+   "frame_ratio": 1.74,
+   "n": 4,
+   "regions": [
+    {
+     "batch": 2,
+     "name": null,
+     "region": 0,
+     "shapes": 14,
+     "op": "smoothUnion",
+     "invoked": 212,
+     "hidden": 0,
+     "missed": 164,
+     "hit": 48,
+     "steps": 1118,
+     "kept": 48
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 1,
+     "shapes": 14,
+     "op": "smoothUnion",
+     "invoked": 148,
+     "hidden": 0,
+     "missed": 104,
+     "hit": 44,
+     "steps": 1060,
+     "kept": 44
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 2,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 4482,
+     "hidden": 0,
+     "missed": 4440,
+     "hit": 42,
+     "steps": 17795,
+     "kept": 42
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 3,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 4242,
+     "hidden": 0,
+     "missed": 4204,
+     "hit": 38,
+     "steps": 15999,
+     "kept": 38
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 4,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 4243,
+     "hidden": 0,
+     "missed": 4210,
+     "hit": 33,
+     "steps": 14101,
+     "kept": 33
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 5,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 3890,
+     "hidden": 0,
+     "missed": 3870,
+     "hit": 20,
+     "steps": 15050,
+     "kept": 20
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 6,
+     "shapes": 1,
+     "op": "union",
+     "invoked": 1239,
+     "hidden": 0,
+     "missed": 585,
+     "hit": 654,
+     "steps": 5018,
+     "kept": 654
+    }
+   ]
+  },
+  {
+   "view": "under",
+   "hidden": {
+    "frame_ms": 999.6,
+    "fields_ms": 34.4
+   },
+   "shown": {
+    "frame_ms": 1697,
+    "fields_ms": 768.5
+   },
+   "frame_ratio": 1.7,
+   "n": 4,
+   "regions": [
+    {
+     "batch": 2,
+     "name": null,
+     "region": 0,
+     "shapes": 14,
+     "op": "smoothUnion",
+     "invoked": 1119,
+     "hidden": 0,
+     "missed": 698,
+     "hit": 421,
+     "steps": 5474,
+     "kept": 421
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 1,
+     "shapes": 14,
+     "op": "smoothUnion",
+     "invoked": 1190,
+     "hidden": 0,
+     "missed": 741,
+     "hit": 449,
+     "steps": 6188,
+     "kept": 449
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 2,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 11840,
+     "hidden": 0,
+     "missed": 11409,
+     "hit": 431,
+     "steps": 96993,
+     "kept": 431
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 3,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 11825,
+     "hidden": 0,
+     "missed": 11699,
+     "hit": 126,
+     "steps": 60261,
+     "kept": 126
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 4,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 11775,
+     "hidden": 0,
+     "missed": 11624,
+     "hit": 151,
+     "steps": 53864,
+     "kept": 151
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 5,
+     "shapes": 18,
+     "op": "smoothUnion",
+     "invoked": 11766,
+     "hidden": 0,
+     "missed": 11566,
+     "hit": 200,
+     "steps": 56466,
+     "kept": 200
+    },
+    {
+     "batch": 2,
+     "name": null,
+     "region": 6,
+     "shapes": 1,
+     "op": "union",
+     "invoked": 3375,
+     "hidden": 0,
+     "missed": 1816,
+     "hit": 1559,
+     "steps": 20653,
+     "kept": 1559
+    }
+   ]
+  }
+ ],
+ "errors": []
+}

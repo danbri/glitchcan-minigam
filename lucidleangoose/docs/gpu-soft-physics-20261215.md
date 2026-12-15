@@ -116,8 +116,8 @@ solved values win. The CPU never sees the GPU's points; each moved part's bounds
 
 The WebGL2 stage never calls `gpuSkin`, so the soft layer stays on the CPU (`SoftXpbd`) and the channels carry it.
 A model can compile at two tiers from one description: the jellyfish's GPU tier has 16 meridians, 4 rings and 8
-links per trailing part (226 points); the CPU tier 8, 2 and 4 (82 points). Skin ids are fractions, so the same
-skin fits both. Crumble's soft layer has kinematic points from the bones, so it uses one model on both paths.
+links per trailing part (386 points since section 12); the CPU tier 16, 2 and 4 (194 points). Skin ids are
+fractions and the skin reads only every second point of a trailing part, so the same skin fits both. Crumble's soft layer has kinematic points from the bones, so it uses one model on both paths.
 
 Meshes: the WebGL2 stage draws fields as baked meshes (the existing bake; this work adds none), and the far
 stand-ins stay as they were. Everything in this work is SDF on the WebGPU path.
@@ -132,7 +132,7 @@ triangles closed by a fan over the margin), and its rate of change gives the jet
 a weaker refill pull on intake (aperture 15 % of the bell's disc: the velum). Steering bends the jet (an uneven
 margin: `deflect` 1, tan of the bend at full steer). The leash keeps the heading near home and turns it round
 home past half the leash (6 m). Water drag acts on the outer surface; mesoglea 1006 kg/m^3 in water 1010 makes it
-buoyant. The engine's water is opaque, so the ceiling is 0.3 m above the surface and the crown shows.
+buoyant. Since section 12 the ceiling is 8 cm under the surface and the water lets the body be seen.
 
 Measured on the CPU tier, 60 Hz: the cavity empties to 0.72 of its rest volume in a pulse (0.6 Hz, duty 0.4);
 the bell rises to the surface and drifts about 3 m in 90 s; the axis stays upright. GPU tier: cavity 0.85, also
@@ -269,9 +269,155 @@ crowd can use the solver for the points and draw each near person as its own act
 ## 11. Not verified
 
 - No Quest measurement. GPU numbers are software (lavapipe); the Quest budget in section 8 is an estimate.
-- The live page was not run after these changes (the owner rebuilds `app/`); the placed jellyfish was checked by
-  tests and by a headless field render, not in #moglob.
-- The jellyfish's look in water: the engine's water is opaque, so only the crown above the surface is seen.
+- The live page was not run after these changes (the owner rebuilds `app/`); the placed jellyfish was checked in
+  a scratch build of #moglob, headless (section 12).
+- The jellyfish's look in water: see section 12 (it is now seen through the water).
 - XR at 90 Hz was checked as solver stability only (tests at 60, 72, 90 Hz), not on a headset.
 - `XPBDPhysicsGPU` (the Lucid viewer's bridge) runs on the new solver; `lucid/stinkyfish/demo.html` was not opened
   in a browser.
+
+## 12. The jellyfish made real: shape, gel and water (2026-12-15)
+
+Reference species: the compass jellyfish (*Chrysaora hysoscella*), common in UK waters: a saucer bell with 32
+lappets and 16 brown V marks, 24 tentacles in 8 groups of 3, four long frilled oral arms. The bell is 2.4 m
+across, about 8 times life size, so it reads at 12 m in the dock (said in `src/worlds/jellyfish.js`).
+
+### Shape (all SDF, both paths)
+
+| part | before | now |
+|---|---|---|
+| bell | 24 membrane sectors (an octagonal tent) | one `bell` primitive: a shell of revolution with a quadratic profile (apex, bulge 1.05 x margin radius, margin), three thicknesses (70, 45, 12 mm), fitted to the apex and three margin points a quarter turn apart; lappets cut by the profile parameter in the finish |
+| tentacles | 8 x 2 tapers, straight | 24 (8 groups of 3, lengths 2.4 to 3.6 m), each 3 quadratic sweeps that form a B-spline over every second chain point (ends pulled half way to the control), 14 to 4 mm thick |
+| oral arms | 4 tapers | 4 ribbons of 7 membranes between an inner chain and an outer chain 1.3 times longer, so the outer edge buckles into a frill |
+| regions | 4 | 7: two arm regions, four tentacle regions of 18 sweeps, the bell last |
+
+Physics changes (`bellBody` in `lucid/core/physics/soft-model.js`): tentacle groups with a fan; bend links over
+two and three links at the chords of an arc whose curl grows toward the tip (a two-link bend alone allows a
+zigzag, so tentacles only waved); tentacle tissue near neutral buoyancy (1014 kg/m^3 in 1010 water: at 1040 they
+hung straight); ribbons for the arms. Ring muscle 36 kN (was 30 kN): the 24 tentacles and arms add drag, and the
+drift test (more than 1 m in 60 s) failed at 30 kN by 1 mm. The GPU skinner (`xpbd-gpu.js`) has two new kinds:
+`bell` (fits the surface of revolution) and `sweep` (with end blends). Straightness of the tentacles after 8 s
+(end-to-end over length; 1 is straight): 0.96 before, 0.75 now.
+
+Tiers: GPU tier 386 points, 1170 constraints, 26 colours; CPU tier 194 points, 562 constraints (4 links per
+trailing part; the skin reads only the points at 0.25, 0.5, 0.75 and 1 of a chain, so it fits both).
+
+### Material: three new finishes in the s-expression library
+
+`materials.js` (WGSL and GLSL from one source): `jelly` (id 10, the bell), `frill` (11, arms), `gel` (12,
+tentacles). Each sets `s.opacity` from a Beer-Lambert path through the gel (`thickness`, a new extern: up to 10
+steps of at least 6 mm inside the region, cap 0.6 m) plus a Fresnel rim. The bell shows, in its own frame (c.q),
+four horseshoe gonads drawn 7 cm deeper (parallax through the gel), 16 radial canals, the ring canal, 16 brown V
+marks and the brown centre, and 32 lappets cut at the margin. Light (env 7, a body in water, `field-water.js`):
+the sun and sky dim with the water above the point, wrapped diffuse, light through the gel from behind, inner
+scatter, caustics (two drifting noises, dark under 0.3 m of water and at night), a sky sheen at the rim. At
+night the margin glows cyan (bioluminescence: `emit` x the night level, `glow` parameter); tentacles and arms
+glow faintly.
+
+Translucency: the field pipelines blend premultiplied (`one, one-minus-src-alpha`); opaque finishes write alpha
+1. The bell's region is drawn last, so it blends over the arms and tentacles. One gel layer per region per pixel
+(the march stops at the first hit; the back wall of the bell is not drawn). No sorting, no order-independent
+transparency. Cost: the blend (one read-modify-write of the colour target per field pixel) and the thickness march
+(at most 10 region evaluations, gel pixels only). WebGL2 fallback: screen-door transparency (a pixel is kept where
+its opacity passes a fixed interleaved-gradient threshold; the same pattern each frame and in both eyes, so it is
+stable in XR); compiled and linked in WebGL2 on SwiftShader, not captured.
+
+### Water: seen through, and seen from under
+
+- **Order.** `gpu-world.js drawFields` draws the water before the fields and after the depth copy that their march
+  stops at. A field fragment of a body in water (env 7) that lies under the surface, seen from above, takes
+  exp(-sigma lw) of its colour and opacity (lw: its path in water) and writes a depth just in front of the surface,
+  so it blends over the water pixel; parts under water still hide each other (the depth keeps their order). Seen
+  from under the water, a part above the surface also moves to just under it. The surface also reflects: the
+  part let through is 1 - Fresnel (Schlick, 2 % at normal view), so at a grazing view (the eye at the surface) the
+  body fades into the reflection, as a real one does. No refraction.
+- **Underwater.** `world.underwater(eye)` (Moglob: under `globe.seaY` and over a `waterAreas` rect, so tunnels
+  and the ground under the quays do not count). The finish (`gpu-finish.js`) then mixes each pixel toward the
+  water's lit colour by exp(-sigma d) from depth; the sky is all water. The water's underside draws Snell's
+  window (the sky through the waves inside 48.6 degrees of the vertical) and dark total reflection outside it.
+  With no finish node an 8-bit target gets the bare finish while under water, so the fog is on every tier.
+  Caustics: on the gel only (no screen-space caustics on the dock walls or bed).
+- **Curved sea.** On the globe the sea is a sphere (`gpu-ocean.js`), so a fragment nearer the frame origin lies
+  higher than the sea under a low eye. The underside test compares the eye with the sea height at the eye, not
+  with the fragment: with the fragment test an eye 0.15 m over the dock drew a white strip of Snell's window.
+- **Diving.** The globe camera (`globe-camera.js`) kept the eye above the ground under the orbit target. It takes
+  a `below(target)` option: Moglob gives 8 m over water (`waterAreas`), 0 elsewhere, so a pinch or tilt can take
+  the eye under the dock surface, not under the quays.
+- **Data, not flags.** `looks.js WATERS`: dock (visibility 4 m, green-brown), river (0.8 m), sea (12 m); sigma =
+  3 / visibility x absorb shares (mean 1), so a dark object keeps 5 % of its contrast at the visibility.
+  `WATER_RULES`: the Surrey Docks (0.9 km round 51.4955 N, 0.0385 W) are dock, the rest of London river, else
+  sea. The compositor's layers node has `water` (`auto` | `dock` | `river` | `sea`; short `L.water:<id>`), and
+  `compositor-view.js applyLayers` sets `world.water = waterSettings(id, time of day)`. The river and sea surface
+  look from above is unchanged (only the underside and the draw order changed).
+- **Placement fix.** The jellyfish's first anchor (150 m from the whale at bearing 110) was under the London
+  extract's quay paving: a raycast map round the whale (20 m cells) showed it on the quay. It is now 105 m from the
+  whale at bearing 73, mid-water (lon -0.03612, lat 51.49526), with its own focus (40 m) so the whale's run camera
+  does not take the view.
+- **Half-resolution fields (Quest and phone tiers, `field-upsample.js`).** `drawFields` now draws the water first,
+  so on those tiers the water is drawn in the half-resolution field pass with the fields and comes back through the
+  depth-aware upsample (each water pixel is a field hit: it writes depth). The upsample writes opaque colour and
+  the half target has no alpha, so this is the only order in which gel over water is right there. Cost: the
+  water at a quarter of the pixels (cheaper); look: the water's reflections at half resolution on those tiers.
+  Not captured on those tiers.
+- **Tight proxies on the GPU path.** Until now each skinned primitive's bounds grew by 10 m on the GPU path (the
+  CPU does not know where the GPU moved the body), so the four tentacle regions covered the screen. Now
+  `createJellyfish` reads the GPU points back twice a second (one `read()` in flight, async, no stall), moves the
+  channels to them and shrinks the reach to 1.5 m. Above view, region counters: tentacle fragments 11,840 to about
+  4,200 per region, march steps 65,000 to 16,000 per region; the GPU fields pass (software) 852 to 236 ms with the
+  jellyfish shown. With the eye inside the tentacles' reach (the underwater view at 3 m) the proxies still cover the
+  screen.
+
+### Captures (phone size 390 x 844, Chromium headless, WebGPU on Dawn SwiftShader, `scripts/jelly-browser.mjs`)
+
+In #moglob at the placed jellyfish, day (2026-06-20 12:00 UTC) and night (2026-12-15 22:00 UTC), water `auto`
+(dock). The blocky edges are the adaptive governor's Lite tier on a software renderer (fields at low resolution).
+
+| view | day | night |
+|---|---|---|
+| above the water (eye 4.5 m up, 4.2 m off) | `docs/img/gpu-soft-physics/jelly-above-day.jpg` | `jelly-above-night.jpg` |
+| at the surface (eye 0.3 m up, 6 m off) | `jelly-surface-day.jpg` | `jelly-surface-night.jpg` |
+| under the water (eye 3 m down, 3.1 m off) | `jelly-under-day.jpg` | `jelly-under-night.jpg` |
+
+Above, day: the bell shows through the murk with its radial canals, gonads and brown centre; tentacles fade with
+depth. Above, night: cyan rim glow, faint body. Surface: at a grazing view the Fresnel reflection takes the body
+(day: only the quay's reflection; night: the rim glow shows). Under: green dock fog, the bell from below with arms
+and tentacles; at night the bioluminescent margin and arms. Studio (no water, CPU path): `jelly-studio-side.jpg`,
+`jelly-studio-top.jpg`. Raw numbers: `jelly-browser.json`.
+
+Faults seen and fixed in this pass: the eye could not go under the surface (globe-camera tilt limit; now
+`below`); a white strip of Snell's window at a low eye (curved-sea test); the first anchor under quay paving;
+night gonad glow too bright (cut to 0.06); full-screen tentacle proxies (readback).
+Faults seen and not fixed: at 1 to 2 m the oral arms read as flat panels (7 membranes an arm); the dock is so
+murky (4 m visibility, by design) that the underwater day view is low in contrast.
+
+### Costs (software renderers: relative numbers only)
+
+| what | how | result |
+|---|---|---|
+| soft physics, GPU tier (386 points, 1170 constraints, 26 colours, 120 dispatches) | `scripts/soft-bench.mjs`, Dawn on lavapipe, 72 Hz, 3 rounds x 8 frames | GPU solver 2.1 / 5.9 / 39.8 ms for 1 / 10 / 100 jellyfish; CPU solver on the same model 1.5 / 10.0 / 72.6 ms |
+| soft physics, CPU tier (194 points, 562 constraints) | same | CPU solver 2.7 / 11.2 / 41.8 ms (0.42 ms a jellyfish at 100; the 1-jellyfish figure is noise: a browser capture ran at the same time) |
+| GPU/CPU parity | same | 2.2 mm after 3 frames |
+| SDF field, new vs old jellyfish | `scripts/crumble-studio.mjs`, studio, rest pose, 10 m, 9 interleaved frames | 2234 vs 2136 ms median (ratio 1.05); 101 vs 72 primitives |
+| jellyfish shown vs hidden, above | `jelly-browser.mjs --ab 4`, GPU timestamps, interleaved blocks | GPU submission 494 vs 284 ms (1.74); fields pass (with the water, which is now in it) 236 vs 42 ms |
+| jellyfish shown vs hidden, under (eye inside the reach) | same | 1697 vs 1000 ms (1.70); fields pass 769 vs 34 ms |
+| translucency | per gel pixel | the premultiplied blend (one read-modify-write) and the thickness march (at most 10 region evaluations); no sort, no extra pass |
+
+### Quest tier choice
+
+- **Physics:** the GPU tier on WebGPU (the solver costs about 2 ms of software GPU for one jellyfish; a Quest GPU is
+  faster than lavapipe for 120 small dispatches, not measured); the CPU tier on the WebGL2 path.
+- **Field:** the Quest tier marches fields at half resolution (`field-upsample.js`), so the water also goes into
+  that pass (above). Keep one jellyfish. The cost to watch is the tentacles: four regions of 18 sweeps. If a
+  headset test shows the jellyfish over budget, the next step is a tier with fewer tentacles (8 groups of 1) from
+  the same description, as the CPU tier does for the links; not built.
+- **Translucency in XR:** the blend is the same in both eyes (no noise, no history); the WebGL2 screen-door
+  pattern is fixed in screen space, so it is stable but can differ between the eyes.
+
+### Not verified
+
+- No Quest, no phone, no hardware GPU: all GPU numbers are software (SwiftShader, lavapipe).
+- WebGL2: the screen-door shader compiles and links (SwiftShader WebGL2); no WebGL2 capture of the jellyfish.
+- Half-resolution path (Quest and phone tiers) with water in the field pass: not captured.
+- XR: not run.
+- No refraction; caustics only on the gel (no caustics on the dock walls or bed).
+- The live app (`app/`) was not rebuilt; the owner rebuilds it.
