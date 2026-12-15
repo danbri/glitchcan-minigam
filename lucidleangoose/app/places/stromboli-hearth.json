@@ -1,8 +1,8 @@
 {
   "title": "Squibb's home of fire",
-  "version": "1.0",
+  "version": "1.1",
   "fieldVersion": 1,
-  "description": "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof through a collar of rock to a crater in the open ground of the terrace, with a glowing throat. Basalt, metres, the floor at y = 0.",
+  "description": "Squibb's home of fire: a chamber about 60 m across, 200 m under the crater terrace of Stromboli, with a lava pool and a ring of embers where Squibb rests; a shaft rises from its roof to a crater in the terrace, ringed by a rampart of scoria, with a glowing throat. Basalt, metres, the floor at y = 0.",
   "camera": {
     "distance": 70,
     "theta": 0.6,
@@ -14,6 +14,13 @@
     ]
   },
   "params": {},
+  "channels": {
+    "glow": 3.2,
+    "ember": 16
+  },
+  "lod": {
+    "minPixels": 1.5
+  },
   "root": {
     "type": "union",
     "children": [
@@ -22,27 +29,57 @@
         "k": 3,
         "children": [
           {
-            "type": "ellipsoid",
+            "type": "taper",
             "params": {
-              "radii": [
-                52,
-                36,
-                46
+              "start": [
+                2,
+                -30,
+                0
+              ],
+              "end": [
+                -3,
+                246,
+                4
+              ],
+              "r1": 58,
+              "r2": 66
+            },
+            "material": {
+              "finish": "scoria",
+              "color": [
+                0.11,
+                0.075,
+                0.06
+              ]
+            }
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                220,
+                100,
+                220
               ]
             },
             "material": {
-              "finish": "plain",
+              "finish": "scoria",
               "color": [
-                0.1,
-                0.085,
-                0.08
+                0.11,
+                0.075,
+                0.06
               ]
             },
             "transform": {
               "translate": [
-                3,
-                14,
-                -1
+                24.04,
+                298.45,
+                -29.58
+              ],
+              "rotate": [
+                -17.208,
+                2.217,
+                -14.574
               ]
             }
           },
@@ -56,7 +93,7 @@
               ]
             },
             "material": {
-              "finish": "plain",
+              "finish": "scoria",
               "color": [
                 0.2,
                 0.11,
@@ -81,7 +118,7 @@
               ]
             },
             "material": {
-              "finish": "plain",
+              "finish": "scoria",
               "color": [
                 0.2,
                 0.11,
@@ -97,88 +134,27 @@
             }
           },
           {
-            "type": "taper",
+            "type": "ellipsoid",
             "params": {
-              "start": [
-                2,
-                26,
-                1
-              ],
-              "end": [
-                -3,
-                226,
-                4
-              ],
-              "r1": 9,
-              "r2": 15
+              "radii": [
+                12,
+                120,
+                12
+              ]
             },
             "material": {
-              "finish": "plain",
+              "finish": "scoria",
               "color": [
                 0.2,
                 0.11,
                 0.07
               ]
-            }
-          }
-        ]
-      },
-      {
-        "type": "smoothSubtract",
-        "k": 3,
-        "children": [
-          {
-            "type": "taper",
-            "params": {
-              "start": [
-                1,
-                44,
-                2
-              ],
-              "end": [
-                -3,
-                246,
-                4
-              ],
-              "r1": 22,
-              "r2": 64
-            },
-            "material": {
-              "finish": "plain",
-              "color": [
-                0.1,
-                0.085,
-                0.08
-              ]
-            }
-          },
-          {
-            "type": "box",
-            "params": {
-              "size": [
-                220,
-                100,
-                220
-              ]
-            },
-            "material": {
-              "finish": "plain",
-              "color": [
-                0.1,
-                0.085,
-                0.08
-              ]
             },
             "transform": {
               "translate": [
-                24.04,
-                302.45,
-                -29.58
-              ],
-              "rotate": [
-                -17.208,
-                2.217,
-                -14.574
+                -3,
+                121,
+                4
               ]
             }
           },
@@ -186,74 +162,29 @@
             "type": "ellipsoid",
             "params": {
               "radii": [
+                44,
                 30,
-                16,
-                24
+                44
               ]
             },
             "material": {
-              "finish": "plain",
+              "finish": "scoria",
               "color": [
-                0.2,
-                0.11,
-                0.07
+                0.13,
+                0.075,
+                0.055
               ]
             },
             "transform": {
               "translate": [
-                0,
-                16,
-                0
-              ]
-            }
-          },
-          {
-            "type": "taper",
-            "params": {
-              "start": [
-                2,
-                26,
-                1
+                -1.56,
+                221.55,
+                2.22
               ],
-              "end": [
-                -3,
-                226,
-                4
-              ],
-              "r1": 9,
-              "r2": 15
-            },
-            "material": {
-              "finish": "plain",
-              "color": [
-                0.2,
-                0.11,
-                0.07
-              ]
-            }
-          },
-          {
-            "type": "taper",
-            "params": {
-              "start": [
-                -3,
-                170,
-                4
-              ],
-              "end": [
-                -3,
-                226,
-                4
-              ],
-              "r1": 15,
-              "r2": 36
-            },
-            "material": {
-              "finish": "plain",
-              "color": [
-                0.2,
-                0.11,
-                0.07
+              "rotate": [
+                -17.208,
+                2.217,
+                -14.574
               ]
             }
           }
@@ -262,23 +193,89 @@
       {
         "type": "torus",
         "params": {
-          "major": 14.6,
+          "major": 50,
+          "minor": 12
+        },
+        "material": {
+          "finish": "scoria",
+          "color": [
+            0.13,
+            0.075,
+            0.055
+          ]
+        },
+        "transform": {
+          "translate": [
+            -4.2,
+            211.38,
+            5.48
+          ],
+          "rotate": [
+            -17.208,
+            2.217,
+            -14.574
+          ]
+        }
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 10.6,
+          "minor": 1.4
+        },
+        "material": {
+          "finish": "plain",
+          "color": [
+            1,
+            0.12,
+            0.02
+          ],
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.7,
+              {
+                "var": "glow"
+              }
+            ]
+          }
+        },
+        "transform": {
+          "translate": [
+            -3,
+            194,
+            4
+          ]
+        }
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 11.8,
           "minor": 1.6
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.42,
-            0.1
+            0.12,
+            0.02
           ],
-          "emit": 3
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.7,
+              {
+                "var": "glow"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
-            -2.3,
-            176,
-            3.6
+            -3,
+            171,
+            4
           ]
         }
       },
@@ -298,7 +295,9 @@
             0.33,
             0.05
           ],
-          "emit": 3.2
+          "emit": {
+            "var": "glow"
+          }
         },
         "transform": {
           "translate": [
@@ -312,24 +311,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             3,
-            0.5,
+            0.12,
             4
           ]
         }
@@ -338,24 +345,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             0.894399988070802,
-            0.5,
+            0.12,
             8.499513267805774
           ],
           "rotate": [
@@ -369,24 +384,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -4.437166400997626,
-            0.5,
+            0.12,
             10.893654271085456
           ],
           "rotate": [
@@ -400,24 +423,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -10.499999999999998,
-            0.5,
+            0.12,
             10.062177826491071
           ],
           "rotate": [
@@ -431,24 +462,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -14.457233587073175,
-            0.5,
+            0.12,
             6.394141003279682
           ],
           "rotate": [
@@ -462,24 +501,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -14.457233587073176,
-            0.5,
+            0.12,
             1.6058589967203192
           ],
           "rotate": [
@@ -493,24 +540,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -10.500000000000004,
-            0.5,
+            0.12,
             -2.0621778264910695
           ],
           "rotate": [
@@ -524,24 +579,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             -4.43716640099763,
-            0.5,
+            0.12,
             -2.893654271085457
           ],
           "rotate": [
@@ -555,24 +618,32 @@
         "type": "ellipsoid",
         "params": {
           "radii": [
-            1.4,
-            0.7,
-            1.2
+            0.36,
+            0.16,
+            0.3
           ]
         },
         "material": {
           "finish": "plain",
           "color": [
             1,
-            0.55,
-            0.12
+            0.22,
+            0.03
           ],
-          "emit": 2.2
+          "emit": {
+            "expr": "mul",
+            "args": [
+              0.35,
+              {
+                "var": "ember"
+              }
+            ]
+          }
         },
         "transform": {
           "translate": [
             0.8943999880708002,
-            0.5,
+            0.12,
             -0.499513267805777
           ],
           "rotate": [
@@ -599,11 +670,11 @@
           "r2": 1.6
         },
         "material": {
-          "finish": "plain",
+          "finish": "scoria",
           "color": [
-            0.1,
-            0.085,
-            0.08
+            0.11,
+            0.075,
+            0.06
           ]
         }
       },
@@ -624,11 +695,11 @@
           "r2": 1.2
         },
         "material": {
-          "finish": "plain",
+          "finish": "scoria",
           "color": [
-            0.1,
-            0.085,
-            0.08
+            0.11,
+            0.075,
+            0.06
           ]
         }
       },
@@ -649,11 +720,11 @@
           "r2": 0.6
         },
         "material": {
-          "finish": "plain",
+          "finish": "scoria",
           "color": [
-            0.1,
-            0.085,
-            0.08
+            0.11,
+            0.075,
+            0.06
           ]
         }
       }
