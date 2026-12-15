@@ -46,8 +46,9 @@ export function vehicleMaterials(spec = CAB) {
     return m
   }
   const robot = spec.cabin === 'canopy'
+  // the lenses are emitters (emissive.js 'vehicle-lamp': nits through the world's exposure, brighter at night)
   const lamp = new MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-  lamp.userData.nightLit = true
+  lamp.userData.emitter = 'vehicle-lamp'
   const beam = new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false })
   beam.userData.nightLit = true
   return {
@@ -119,7 +120,6 @@ export function createFleet({ spec = CAB, max = 16, name = 'Vehicles', distances
   const stats = { lod: [0, 0, 0], hidden: 0, triangles: 0, draws: 0 }
   function update(eye, sunUp, dist = distances) {
     const level = lampLevel(sunUp)
-    materials.lights.color.setScalar(level.lens)
     materials.beam.color.setScalar(level.beam)
     const counts = [0, 0, 0],
       beams = [0, 0]

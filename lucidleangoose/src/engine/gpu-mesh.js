@@ -1,4 +1,5 @@
 import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
+import { emitterTable, whiteLinear } from './emissive.js'
 import {
   Matrix4,
   Vector3,
@@ -507,6 +508,9 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     let texel=textureSample(albedo,albedoSampler,i.uv);
     rgb*=texel.rgb;
     alpha*=texel.w;
+    // An emitter (userData.emitter, emissive.js): its colour times the kind's radiance this frame (emissionKind.r,
+    // linear light: over 1 where it is brighter than a sunlit white).
+    if(kind==27u){rgb*=draw.emissionKind.r;}
     if(kind==0u || kind==29u){
       let base=rgb;
       let sh=sunShadow(i.wp,n,sun);
@@ -600,6 +604,33 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
 }
 `
 
+const emitterCtx = { body: 'earth', sunUp: 1, white: 1, dayWhite: 1, nightWhite: null }
+const lightRGB = { key: [0, 0, 0], up: [0, 0, 0], down: [0, 0, 0], sunUp: 1, instant: false }
+/**
+ * The radiance of each emitter kind for a world's light now, kept on world.emitters for the other passes (the
+ * field characters' lamps, the fire's embers) and the tools. sunUp: the sun at the looked-at point (a globe world at
+ * an instant), else the world's own (world.emission.sunUp: Titan's key light stops at the horizon) or the light's. Titan (world.emission.dayWhite) keeps Drift's
+ * exposure; an instant world adapts down to its night light over the city floor.
+ */
+function emitterFrame(world, key, up, down, sky, sun) {
+  const instant = sky?.mode === 'instant'
+  lightRGB.key[0] = key.r, lightRGB.key[1] = key.g, lightRGB.key[2] = key.b
+  lightRGB.up[0] = up.r, lightRGB.up[1] = up.g, lightRGB.up[2] = up.b
+  lightRGB.down[0] = down.r, lightRGB.down[1] = down.g, lightRGB.down[2] = down.b
+  lightRGB.instant = instant
+  lightRGB.sunUp = instant ? (sky.sunUp ?? 1) : (world?.emission?.sunUp ?? sun.y)
+  emitterCtx.body = world?.emission?.body ?? world?.body ?? 'earth'
+  emitterCtx.sunUp = lightRGB.sunUp
+  emitterCtx.white = whiteLinear(lightRGB)
+  emitterCtx.dayWhite = world?.emission?.dayWhite ?? emitterCtx.white
+  if (instant) {
+    lightRGB.sunUp = -1
+    emitterCtx.nightWhite = whiteLinear(lightRGB)
+  } else emitterCtx.nightWhite = world?.emission?.nightWhite ?? null
+  const table = emitterTable(emitterCtx, world ? (world.emitters ??= {}) : {})
+  return table
+}
+
 function layout(sizes, location, stepMode = 'vertex') {
   let stride = 0
   const attributes = sizes.map((n, i) => {
@@ -616,7 +647,7 @@ const white = new Color(1, 1, 1)
 
 function kindOf(mesh, m) {
   if (m.userData?.crowd) return 29
-  if (m.userData?.nightLit) return 27
+  if (m.userData?.emitter || m.userData?.nightLit) return 27
   if (m.userData?.foliage) return 28
   if (m.isMeshBasicMaterial || m.isSpriteMaterial) return 24
   if (!m.isShaderMaterial) return 0
@@ -1177,6 +1208,8 @@ export function createMeshGPU(device, format, depthFormat) {
       down.set(0x785e72).multiplyScalar(ambient)
     }
     if (!direct) key.set(0xffd5ab).multiplyScalar(sky?.light ?? preset.light ?? 3.1)
+    // The emitters' radiance this frame (emissive.js): their nits through the exposure of this light and sun.
+    const emitters = emitterFrame(view.world, key, up, down, sky, sun)
     queue.sort(
       (a, b) =>
         Number(a.m.transparent) - Number(b.m.transparent) ||
@@ -1252,6 +1285,8 @@ export function createMeshGPU(device, format, depthFormat) {
         .copy(m.emissive ?? black)
         .multiplyScalar(m.emissiveIntensity ?? 1)
         .toArray(values, 48)
+      // an emitter's radiance this frame (emissive.js); 1 for the unlit overlays marked nightLit
+      if (kind === 27) values[48] = m.userData.emitter ? (emitters[m.userData.emitter] ?? 1) : 1
       values[51] = kind
       values[52] = m.roughness ?? 0.55
       values[53] = m.metalness ?? 0
@@ -1268,9 +1303,14 @@ export function createMeshGPU(device, format, depthFormat) {
       // window clock (homes, offices, hotels in glow.xyz; civic, industrial, shops in haze.xyz).
       // These slots are free outside kinds 21 and 28; glow.w stays the clear coat.
       if (kind <= 1) {
-        values[75] = kind === 0 && nightOn ? (m.userData?.nightWindows ?? 0) : 0
+        // the gain puts a lit pane (0.62 L in buildingNight) at the window emitter's radiance (emissive.js)
+        values[75] = kind === 0 && nightOn ? ((m.userData?.nightWindows ?? 0) * emitters.window) / 0.62 : 0
         values.set(clock.gpu.subarray(0, 3), 76)
         values.set(clock.gpu.subarray(3, 6), 72)
+      } else if (kind >= 4 && kind <= 6) {
+        // Drift's facades (gpu-facade.js ldnDrift): the sun's height and the lit windows' radiance (emissive.js)
+        values[72] = emitterCtx.sunUp
+        values[75] = emitters.window
       } else if (kind !== 21) values[75] = 0
       // Clear coat of vehicle paint and glass (coatOver); the glow slot is free outside kind 21.
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0

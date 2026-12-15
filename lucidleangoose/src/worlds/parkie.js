@@ -127,7 +127,8 @@ export function addParkies(world, ctx, units) {
     root.updateWorldMatrix(true, false)
     const sunUp = ctx.sunUp?.() ?? 1
     const light = fleetLight(world, sunUp)
-    const lens = lampLevel(sunUp).lens
+    // its lamp: the beacon emitter's radiance this frame (emissive.js, world.emitters from the mesh pass)
+    const lens = world.emitters?.beacon ?? lampLevel(sunUp).lens
     const eye = camera ? new Vector3().copy(camera.position).applyMatrix4(new Matrix4().copy(root.matrixWorld).invert()) : null
     for (const u of live) {
       u.mind.step(dt, sensesOf(u))

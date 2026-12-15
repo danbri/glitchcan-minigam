@@ -19,6 +19,7 @@ struct Frame {
   lureGlow: vec4f,
   crystal: vec4f,
   scorch: vec4f,
+  light: vec4f, // x: the ember emitter's radiance (engine/emissive.js; 1 without a table)
 }
 @group(0) @binding(0) var<uniform> u: Frame;
 @group(0) @binding(1) var density: texture_3d<f32>;
@@ -216,12 +217,12 @@ struct Particle {
     tint.g+=.6*exp(-r2*4.5);
     intensity=1.-smoothstep(.1,1.,r);
   }
-  return vec4f(sceneOut(tint),v.light.w*intensity);
+  return vec4f(sceneOutLinear(sceneDecode(tint)*u.light.x),v.light.w*intensity);
 }`
 
 export function createFireGPU(device, format, depthFormat) {
   const module = device.createShaderModule({ label: 'Squibb · breath and embers', code: wgsl + sceneOutputWGSL(isHdrFormat(format)) })
-  const uniforms = new Float32Array(56)
+  const uniforms = new Float32Array(60)
   const buffer = device.createBuffer({
     size: uniforms.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -296,7 +297,7 @@ export function createFireGPU(device, format, depthFormat) {
     heat = 0
   function draw(
     pass,
-    { vp, eye, time, pose, mouth, lure, crystal, economy = false, shadow = true, showLure = true },
+    { vp, eye, time, pose, mouth, lure, crystal, economy = false, shadow = true, showLure = true, world = null },
   ) {
     const power = shadow ? pose.fire : 0
     start.lerpVectors(pose.head, mouth, 0.58)
@@ -339,6 +340,7 @@ export function createFireGPU(device, format, depthFormat) {
     uniforms[51] = lure.impulse
     spot.toArray(uniforms, 52)
     uniforms[55] = heat
+    uniforms[56] = world?.emitters?.ember ?? 1
     device.queue.writeBuffer(buffer, 0, uniforms)
     pass.setBindGroup(0, bindings)
     if (power > 0.02) {

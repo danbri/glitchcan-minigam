@@ -151,7 +151,7 @@ test('Shaders read the slots the CPU writes', async () => {
   const fs = await import('node:fs')
   const mesh = fs.readFileSync(new URL('../src/engine/gpu-mesh.js', import.meta.url), 'utf8')
   // The gain only at night (nightOn), the window clock in glow and haze.xyz (night-windows.js windowClock).
-  assert.match(mesh, /values\[75\] = kind === 0 && nightOn \? \(m\.userData\?\.nightWindows \?\? 0\) : 0/)
+  assert.match(mesh, /values\[75\] = kind === 0 && nightOn \? \(\(m\.userData\?\.nightWindows \?\? 0\) \* emitters\.window\) \/ 0\.62 : 0/)
   assert.match(mesh, /values\.set\(clock\.gpu\.subarray\(0, 3\), 76\)/)
   assert.match(mesh, /values\.set\(clock\.gpu\.subarray\(3, 6\), 72\)/)
   assert.match(mesh, /if\(draw\.haze\.w>0\.\)\{rgb\+=buildingNight\(i\.wall,i\.panel,/)

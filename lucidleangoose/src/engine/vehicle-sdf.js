@@ -193,7 +193,7 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
   const bodyMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0 })
   bodyMaterial.userData.coat = 0.6
   const lampMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-  lampMaterial.userData.nightLit = true
+  lampMaterial.userData.emitter = 'vehicle-lamp'
   const beamMaterial = new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false })
   beamMaterial.userData.nightLit = true
   const mesh = buildVehicle(spec, 1)
@@ -255,8 +255,9 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     const level = lampLevel(sunUp)
     const light = fleetLight(world, sunUp)
     near.fieldFleet.light = mid.fieldFleet.light = wheels.fieldFleet.light = light
-    lampMaterial.color.setScalar(level.lens)
     beamMaterial.color.setScalar(level.beam)
+    // the live cars' lamps: the emitter's radiance this frame (emissive.js, kept by the mesh pass on world.emitters)
+    const lensLight = world?.emitters?.['vehicle-lamp'] ?? level.lens
     root.updateWorldMatrix(true, false)
     const world0 = root.matrixWorld
     order.length = 0
@@ -281,7 +282,7 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
     for (const s of order) {
       const px = screenPixels(height, s.d, view.fov, view.height)
       carM.compose(s.p, s.q, one)
-      const lens = level.lens * s.lamps
+      const lens = lensLight * s.lamps
       if (px >= (budget.pixels ?? LIVE_PIXELS.near) && nN < budget.near) {
         fN.matrices[nN].multiplyMatrices(world0, carM)
         fN.lights[4 * nN] = lens

@@ -690,8 +690,10 @@ fn ldnTitan(wp:vec3f,n:vec3f,tint:vec3f) -> vec3f {
 }
 
 // Drift City (#titancity, docs/titan-world-20261214.md section 9): Drift's facade looks in the mesh pass, at
-// 0.1 world unit a metre. The window level follows the sun as Drift's looks do (main.js win: day .35, dusk .95,
-// night 1.35); window kinds by lot (grid, ribbon, tall narrow) after scene.wgsl's tower types; Life boards in
+// 0.1 world unit a metre. Lit as Drift lights a surface (scene.wgsl lightSurf: albedo times sun and ambient, with
+// no 1/pi): the world's key and sky light over pi (titan-city.js gives them pi times Drift's). The sun's height
+// comes from draw.haze.x (the key is Saturn at night) and the lit windows' radiance from draw.haze.w (emissive.js
+// 'window', which follows Drift's window level: day .35, dusk .95, night 1.35); window kinds by lot (grid, ribbon, tall narrow) after scene.wgsl's tower types; Life boards in
 // Drift's class colours (scene.wgsl lifeClassCol) on one tower in eight, as a pattern that changes each
 // generation (not a running Life); roofs carry plant and vents and the odd red light (cheap: no geometry).
 fn ldnDriftLife(k:f32) -> vec3f {
@@ -702,16 +704,20 @@ fn ldnDriftLife(k:f32) -> vec3f {
   if(k<.95){return vec3f(.3,.75,1.);}
   return vec3f(1.,.3,.85);
 }
+// Drift's light on a facade: the key (sun, or Saturn at night) and the sky over pi; the sun's height from haze.x.
+fn ldnDriftLight(n:vec3f,sun:vec3f) -> vec3f {
+  return draw.key.rgb*.3183099*max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y)+mix(draw.down.rgb,draw.up.rgb,.5+.5*n.y)*.3183099;
+}
 fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
   let m=wp*10.;
   // derivatives first: they must be taken in uniform control flow (before the roof branch)
   let u=(m.x+m.z);
   let fw=fwidth(u)+1e-4;
   let fy=fwidth(m.y)+1e-4;
-  let day=smoothstep(-.06,.22,sun.y);
+  let day=smoothstep(-.06,.22,draw.haze.x);
   let W=mix(1.35,.35,day);
   let lit=max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y);
-  var c=tint*(lit+mix(.07,.3,day))+vec3f(.16,.071,.04)*lit*lit*lit;
+  var c=tint*ldnDriftLight(n,sun)+vec3f(.16,.071,.04)*lit*lit*lit;
   let lot=floor(m.xz/26.);
   let kind=ldnTitanHash(lot*1.37+vec2f(3.1,7.7));
   if(n.y>.5){
@@ -743,7 +749,7 @@ fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
   let on=step(1.-(.22+.2*(1.-day)),seed);
   let warm=mix(vec3f(1.,.457,.117),vec3f(.083,.65,.86),step(.94,seed));
   c=mix(c,c*.45,win*wall);
-  c+=win*on*wall*warm*(.1+.59*ldnTitanHash(floor(m.xz)+lot))*(W/.6);
+  c+=win*on*wall*warm*(.25+1.5*ldnTitanHash(floor(m.xz)+lot))*draw.haze.w;
   c+=vec3f(.041,.014,.01)*smoothstep(.89,.92,fract(m.y*.059));
   // a Life board on one tower in eight: 1.2 m cells, 20 m tall, a new generation every 0.6 s
   if(kind>.875 && m.y>24.){
@@ -769,15 +775,16 @@ fn ldnDriftStone(wp:vec3f,n:vec3f,sun:vec3f) -> vec3f {
   let fy=m.y/4.8;
   let fwx=fwidth(fx)+1e-4;
   let fwy=fwidth(fy)+1e-4;
-  let day=smoothstep(-.06,.22,sun.y);
+  let day=smoothstep(-.06,.22,draw.haze.x);
   let W=mix(1.35,.35,day);
   let lit=max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y);
+  let light=ldnDriftLight(n,sun);
   let lot=floor(m.xz/26.);
   let pick=ldnTitanHash(lot*1.91+vec2f(5.7,2.3));
   var stone=vec3f(.6,.54,.46);
   if(pick>.7){stone=vec3f(.64,.62,.58);}else if(pick<.25){stone=vec3f(.46,.29,.22);}
   stone*=.62;
-  if(abs(n.y)>.3){return stone*.8*(lit+mix(.07,.3,day));}
+  if(abs(n.y)>.3){return stone*.8*light;}
   let gx=fract(fx)-.5;
   let gy=fract(fy);
   let archd=select(max(abs(gx)-.16,.22-gy),length(vec2f(gx,(gy-.62)*1.6))-.16,gy>.62);
@@ -786,13 +793,13 @@ fn ldnDriftStone(wp:vec3f,n:vec3f,sun:vec3f) -> vec3f {
   let far=smoothstep(.25,.6,aa);
   let win=mix((1.-smoothstep(-aa,aa,archd))*step(1.2,m.y),.18,far);
   let course=smoothstep(.44,.5,abs(fract(m.y/.9)-.5))*.1*(1.-far);
-  var c=stone*(1.-course)*(lit+mix(.07,.3,day))+vec3f(.16,.071,.04)*lit*lit*lit;
+  var c=stone*(1.-course)*light+vec3f(.16,.071,.04)*lit*lit*lit;
   let wid=floor(fx)+lot.x*7.;
   let fl=floor(fy);
   let hr=ldnTitanHash(vec2f(wid,fl*1.31+lot.y)+floor(draw.eyeTime.w/50.+ldnTitanHash(vec2f(wid,fl))*7.)*.7);
   let litP=.05+.2*W;
   let glass=vec3f(.02,.02,.025)+draw.fogFar.rgb*.45*day;
-  let glow=vec3f(1.,.58,.28)*mix(litP,step(hr,litP),1.-far)*W*.6;
+  let glow=vec3f(1.,.58,.28)*mix(litP,step(hr,litP),1.-far)*draw.haze.w;
   c=mix(c,glass+glow,win);
   return c*(.72+.28*smoothstep(0.,9.,m.y));
 }

@@ -46,6 +46,7 @@ export function materialKey(m) {
     m.fog ? 1 : 0,
     m.map?.uuid ?? '',
     m.userData?.nightLit ? 1 : 0,
+    m.userData?.emitter ?? '',
   ].join('|')
 }
 
