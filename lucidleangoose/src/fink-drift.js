@@ -302,6 +302,9 @@ export function attachDriftWorld({ tools, player, loadSdk, sticks = null }) {
       })
       // the host's two sticks (the drift row's controls: sticks; on-screen, or a gamepad's) move the view, as they
       // steered Drift's drone (Drift's host.js onSticks): the shared navigation (navigation.js, engine/nav-drive.js)
+      // The shell's pad needs the controls contract too (fink-minigames.js _probeConformance): without it the shell
+      // retracts its pad after the grace period, as for a guest with its own (Drift's host.js answered it).
+      if (sticks) sdk.onControls((c) => (state.controls = c ? { provider: c.provider, scheme: c.scheme } : null))
       if (sticks)
         sdk.onSticks((s) => {
           state.sticks = { l: [...s.l], r: [...s.r] }

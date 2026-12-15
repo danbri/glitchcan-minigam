@@ -136,6 +136,8 @@ export function attachFinkWorld({ tools, player, sticks = null }) {
       sdk.onPause(() => (player.paused = true))
       sdk.onResume(() => (player.paused = false))
       // the host's two sticks (on-screen, or a gamepad's) move the view: the shared navigation (navigation.js)
+      // with the controls contract, or the shell retracts its pad (fink-minigames.js _probeConformance)
+      if (sticks) sdk.onControls(() => {})
       if (sticks) sdk.onSticks((s) => sticks(s.l, s.r))
       sdk.onVariableChanged((n, v) => link.fromStory(n, v))
       sdk.onStoryBeat((lines, meta) => {
