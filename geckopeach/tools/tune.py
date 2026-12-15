@@ -16,9 +16,10 @@ Options: --sigma-decay multiplies sigma after every generation (floor --sigma-mi
 scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
 candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
 the lowest-scoring mean so far, but on a 6-sentence minibatch that is noisy: always re-check with --eval.
-The judge decodes greedily at temperature 0 with no fallback list: faster-whisper's default
-temperature fallback samples, and 3 of 28 identical WAVs got different transcripts. Runs before
-2026-12-15 10:00 UTC used the fallback.
+The judge keeps faster-whisper's temperature fallback (greedy first; sampled at 0.2..1.0 when the greedy
+text fails the compression or log-prob test) and sets CTranslate2's random seed to 0 before each decode,
+so the same WAV always gives the same text. Unseeded, 3 of 28 identical WAVs got different transcripts.
+Temperature 0 alone is repeatable but keeps repetition loops ("love you, love you, ...": WER 2.2 on a set).
 --eval writes eval.json (per sentence and condition WER) into --out, for paired comparisons
 (python3 -I geckopeach/tools/tune.py --compare A/eval.json B/eval.json: mean paired difference and its
 standard error over sentences).
@@ -139,7 +140,9 @@ class Judge:
         self.m = WhisperModel(model, device='cpu', compute_type='int8', cpu_threads=threads)
 
     def text(self, audio):
-        segs, _ = self.m.transcribe(audio, beam_size=1, language='en', condition_on_previous_text=False, temperature=0,
+        import ctranslate2
+        ctranslate2.set_random_seed(0)
+        segs, _ = self.m.transcribe(audio, beam_size=1, language='en', condition_on_previous_text=False,
                                     without_timestamps=True)
         return ' '.join(s.text for s in segs).strip()
 
