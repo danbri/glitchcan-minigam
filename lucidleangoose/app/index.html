@@ -12,14 +12,15 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-DD1JpgGS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cl6HNTyQ.css">
+    <script type="module" crossorigin src="./assets/index-ClHRLkr5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BTJ52iHv.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
     <div id="wash"></div>
     <div id="frame-hint" class="glass" hidden>Tap the view to show controls</div>
     <div id="annotations" hidden></div>
+    <div id="sources-osm" hidden></div>
     <header id="scene-header">
       <div class="brand">
         <div class="logo"><img src="./mark.svg" alt="" />Lucid Goose</div>
@@ -87,7 +88,7 @@
         <i data-icon="X"></i>
       </button>
     </aside>
-    <div id="loading" role="status">Preparing world</div>
+    <div id="loading" role="status"><span>Preparing world</span></div>
     <div id="error" role="alert" hidden></div>
     <section class="panel glass" id="layerPanel" hidden>
       <h2>
@@ -267,6 +268,19 @@
         <button id="close-scenes" autofocus aria-label="Close scenes"><i data-icon="X"></i></button>
       </div>
       <nav id="worlds" aria-label="Scenes"></nav>
+    </dialog>
+    <dialog id="sources-panel" aria-labelledby="sources-title">
+      <div class="sheet-head">
+        <h2 id="sources-title">Sources</h2>
+        <button type="button" data-close aria-label="Close sources"><i data-icon="X"></i></button>
+      </div>
+      <p class="intro">This view is made from the work of these people and organisations.</p>
+      <ul aria-label="Sources of this view"></ul>
+      <div class="sheet-foot">
+        <button type="button" id="sources-save">Save view with credits</button>
+        <a href="./london/credits.txt" target="_blank">Docklands credits</a>
+        <a href="./third-party.txt" target="_blank">Software notices</a>
+      </div>
     </dialog>
     <footer id="scene-footer">
       <div class="overview">
@@ -458,12 +472,16 @@
         >
           <i data-icon="GalleryHorizontalEnd"></i><span>Scenes</span><i data-icon="ChevronUp"></i>
         </button>
-      </div>
-      <div id="credit" hidden>
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-          >© OpenStreetMap contributors</a
+        <button
+          id="sources-info"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="sources-panel"
+          aria-label="Sources and credits"
+          title="Sources and credits"
         >
-        · <a href="./london/credits.txt" target="_blank">Credits</a>
+          <span aria-hidden="true">i</span>
+        </button>
       </div>
     </footer>
   </body>
