@@ -6,6 +6,7 @@ import * as T from 'three'
 import { bakeSurface, fieldSurfaceMaterial, setFieldState } from './field-material-gl.js'
 import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
 import { emitterFrame } from './emissive.js'
+import { skyCube } from './nature.js'
 
 // What the WebGL2 path does not draw (reported in get_view.renderer.missing and the stats line).
 export const GL_MISSING = [
@@ -201,11 +202,27 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
     emitters(world)
     fields(world, camera, economy, h)
     const preset = world.preset
-    if (!world.scene.background) {
+    // a world with a sky preset (colours, sun, a planet, its rings and moons: #titancity's space view) gets the
+    // WebGPU sky bake's picture, baked again when the preset's sky changes (a new time of day)
+    const cube = !world.scene.background && preset?.top && preset?.sun ? skyFor(preset) : null
+    if (!world.scene.background && !cube) {
       background.set(preset?.night ? 0x060a14 : world.titanCity || world.expedition ? 0xa77a45 : 0x2c4f63)
       renderer.setClearColor(background, 1)
     }
+    if (cube) world.scene.background = cube.texture
     renderer.render(world.scene, camera)
+    if (cube) world.scene.background = null
+  }
+  let sky = null,
+    skyKey = ''
+  function skyFor(p) {
+    const key = JSON.stringify([p.sun, p.planet, p.planetRadius, p.planetAxis, p.planetLight, p.moons, p.top, p.middle, p.horizon, p.halo, p.cloud, p.stars])
+    if (key !== skyKey) {
+      sky?.dispose()
+      sky = skyCube(renderer, p)
+      skyKey = key
+    }
+    return sky
   }
   return {
     kind: 'webgl2',
@@ -236,6 +253,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
         b.mesh.material.dispose()
       }
       bakes.clear()
+      sky?.dispose()
       renderer.dispose()
       s.overlay?.remove()
     },

@@ -35,14 +35,16 @@ float fbm(vec2 p) {
 // Colours in this shader are specified in display space, converted once on bake.
 const sky = `
 varying vec3 ray;
-uniform vec3 sun,planet,top,middle,horizon,halo;
-uniform float planetRadius,cloud,stars;
+uniform vec3 sun,planet,top,middle,horizon,halo,planetAxis,planetLight,moonColA,moonColB;
+uniform vec4 moonA,moonB;
+uniform float planetRadius,cloud,stars,px;
 ${noise}
+// The planet, its rings and two glowing moons: the same as the WebGPU sky bake (gpu-ocean.js saturn, moonGlow).
 vec3 saturn(vec3 rd, vec3 bg) {
  vec3 center=normalize(planet);
  float radius=planetRadius;
- vec3 axis=normalize(vec3(-.36,.86,.366));
- vec3 light=normalize(vec3(-1.,-.28,-.32));
+ vec3 axis=normalize(planetAxis);
+ vec3 light=normalize(planetLight);
  float b=dot(rd,center);
  vec3 v=b*rd-center;
  float d=length(v);
@@ -61,6 +63,22 @@ vec3 saturn(vec3 rd, vec3 bg) {
    vec3 surface=vec3(.072,.112,.199)*bands+tint*(pow(l,.6)*.84+.32*rim*(.25+l));
    c=mix(bg,surface,(.47+.44*h)*smoothstep(0.,.003,radius-d));
  }
+ if(abs(dot(center,axis))<.03){
+  // seen from inside the ring plane (Titan orbits in it): a line through the disc and its shadow band
+  float tc=dot(center,rd);
+  vec3 pc=rd*tc-center;
+  float yoff=dot(pc,axis);
+  float rr=length(pc-axis*yoff)/radius;
+  float wy=abs(yoff)/(tc*px);
+  float tau=0.;
+  if(rr>1.239 && rr<2.27){tau=rr<1.527?.08:rr<1.951?1.8:.55; if(rr>1.951 && rr<2.025) tau=.08;}
+  if(hit<5.){
+   vec3 n=(rd*hit-center)/radius;
+   c*=1.-.6*(1.-smoothstep(.03,.09,abs(dot(n,axis)+sign(dot(light,axis))*.28)));
+  }
+  if(hit>=5. || dot(pc,center)<0.) c=mix(c,vec3(.9,.82,.66)*(.35+.65*smoothstep(-.2,.3,sun.y+.3)),(1.-exp(-tau*3.))*(1.-smoothstep(0.,1.5,wy))*.8);
+  return c;
+ }
  float t=dot(center,axis)/dot(rd,axis);
  if(t>0. && t<hit) {
    vec3 q=(rd*t-center)/radius;
@@ -73,6 +91,21 @@ vec3 saturn(vec3 rd, vec3 bg) {
      a+=.4*(1.-smoothstep(.002,.008,abs(f-2.29)));
      c=mix(c,mix(vec3(.19,.16,.26),vec3(1.,.815,.64),shade),a*(.52+.48*h)*smoothstep(0.,.045,2.35-f));
    }
+ }
+ return c;
+}
+vec3 moonGlow(vec3 rd, vec4 m, vec3 col){
+ if(m.w<=0.) return vec3(0.);
+ float dm=dot(rd,normalize(m.xyz));
+ if(dm<.85) return vec3(0.);
+ float ang=acos(min(dm,1.));
+ vec3 c=col*(.06*exp(-ang*10.)+.3*exp(-ang*55.))*(.55+.45*stars);
+ float r=max(m.w,px);
+ if(ang<r){
+  vec3 e1=normalize(cross(m.xyz,vec3(0.,1.,0.)));
+  vec2 q=vec2(dot(rd,e1),dot(rd,cross(e1,normalize(m.xyz))))/r;
+  float pat=.6*noise(q*3.+vec2(7.))+.4*noise(q*9.);
+  c+=col*(1.2+1.3*pat)*(.7+.3*sqrt(1.-min(dot(q,q),1.)))*(m.w/r)*(m.w/r);
  }
  return c;
 }
@@ -98,8 +131,53 @@ void main(){
  c+=halo*exp(-d*12.)*vec3(.74,.47,.23);
  c+=vec3(.78,.71,.62)*exp(-34.*d);
  c+=vec3(1.8,1.9,1.75)*(1.-smoothstep(.016,.019,d));
- gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);
+ gl_FragColor=vec4(pow(max(c,0.),vec3(2.2))+moonGlow(r,moonA,moonColA)+moonGlow(r,moonB,moonColB),1.);
 }`
+
+// The sky's uniforms from a world preset (sun, planet, its ring axis and light, moons, colours): display colours.
+function skyUniforms(o, size) {
+  const moon = (i) => (o.moons?.[i] ? [...o.moons[i].dir, o.moons[i].r] : [0, 1, 0, 0])
+  const moonCol = (i) => (o.moons?.[i] ? o.moons[i].color : [0, 0, 0])
+  return {
+    sun: new T.Vector3(...o.sun).normalize(),
+    planet: o.planet ?? [0.235, 0.214, -1],
+    planetRadius: o.planetRadius ?? 0,
+    planetAxis: o.planetAxis ?? [-0.36, 0.86, 0.366],
+    planetLight: o.planetLight ?? [-1, -0.28, -0.32],
+    moonA: new T.Vector4(...moon(0)),
+    moonB: new T.Vector4(...moon(1)),
+    moonColA: moonCol(0),
+    moonColB: moonCol(1),
+    px: 2 / size,
+    top: o.top ?? [0.035, 0.089, 0.19],
+    middle: o.middle ?? [0.36, 0.42, 0.58],
+    horizon: o.horizon ?? [1, 0.644, 0.378],
+    halo: o.halo ?? [1, 0.85, 0.62],
+    cloud: o.cloud ?? 1,
+    stars: o.stars ?? 1,
+  }
+}
+// Bake the sky of a preset into a cube render target (the WebGL2 stage's background, gl-stage.js).
+export function skyCube(renderer, preset, size = 256) {
+  const skyScene = new T.Scene()
+  const mapNoise = noiseMap()
+  const material = new T.ShaderMaterial({
+    uniforms: Object.fromEntries(Object.entries({ ...skyUniforms(preset, size), mapNoise }).map(([k, value]) => [k, { value }])),
+    side: T.BackSide,
+    depthWrite: false,
+    vertexShader: `varying vec3 ray;
+      void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: sky,
+  })
+  const box = new T.BoxGeometry(2, 2, 2)
+  skyScene.add(new T.Mesh(box, material))
+  const cube = new T.WebGLCubeRenderTarget(size, { type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType })
+  new T.CubeCamera(0.01, 10, cube).update(renderer, skyScene)
+  material.dispose()
+  box.dispose()
+  mapNoise.dispose()
+  return cube
+}
 
 export function atmosphere(
   renderer,
@@ -125,18 +203,10 @@ export function atmosphere(
   const mapNoise = noiseMap()
   const material = new T.ShaderMaterial({
     uniforms: Object.fromEntries(
-      Object.entries({
-        sun: direction,
-        planet,
-        planetRadius,
-        top,
-        middle,
-        horizon,
-        halo,
-        cloud,
-        stars,
-        mapNoise,
-      }).map(([k, value]) => [k, { value }]),
+      Object.entries({ ...skyUniforms({ sun, planet, planetRadius, top, middle, horizon, halo, cloud, stars }, skySize), mapNoise }).map(([k, value]) => [
+        k,
+        { value },
+      ]),
     ),
     side: T.BackSide,
     depthWrite: false,
