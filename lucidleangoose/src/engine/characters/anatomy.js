@@ -259,14 +259,20 @@ export function createAnatomy(body, { soft = null } = {}) {
     const c = body.contact
     const ground = (limb.radius ?? 0.6)
     const pen = ground - end[1]
-    if (pen > 0) {
+    // A gripping hand or foot (contact.grip > 0: a climber on a branch) holds on through its stance: the contact
+    // (and its anchor) stays while the end is within gripReach above the support. The hold carries no force of its
+    // own: a pull, or a grip added to the friction limit, made the trunk dive (docs/slow-loris-20261215.md,
+    // section 4). It lets go when the CPG starts the swing.
+    const grip = c.grip ?? 0
+    const holding = grip > 0 && !!limb.contact && limb.phase < gait.duty && pen > -(c.gripReach ?? 0)
+    if (pen > 0 || holding) {
       if (!limb.contact) limb.contact = [end[0], end[2]]
       limb.contact[1] -= speed * h
       F[1] = max(0, c.k * pen - c.c * v[1])
-      limb.springY = c.k * pen
+      limb.springY = max(0, c.k * pen)
       let fz = -c.kt * (end[2] - limb.contact[1]) - c.ct * (v[2] + speed)
       let fx = -c.kt * (end[0] - limb.contact[0]) - c.ct * v[0]
-      const lim = c.mu * F[1],
+      const lim = c.mu * max(0, F[1]),
         mag = hypot(fx, fz)
       if (mag > lim) {
         // slide: move the anchor so that the spring holds the friction limit
@@ -283,12 +289,12 @@ export function createAnatomy(body, { soft = null } = {}) {
     // The limb takes the contact's spring part explicitly and its damping
     // implicitly (jointIntegrate), since c times the lever squared over a hand's
     // inertia is far above 1/h. The trunk takes the whole force.
-    const touching = pen > 0
+    const touching = pen > 0 || holding
     const Fs = touching
       ? [-c.kt * (end[0] - limb.contact[0]), limb.springY, -c.kt * (end[2] - limb.contact[1])]
       : [0, 0, 0]
     if (touching) {
-      const lim = c.mu * Fs[1], mag = hypot(Fs[0], Fs[2])
+      const lim = c.mu * max(0, Fs[1]), mag = hypot(Fs[0], Fs[2])
       if (mag > lim) { Fs[0] *= lim / mag; Fs[2] *= lim / mag }
     }
     const Fr = rotX(-trunk.pitch, rotZ(-trunk.roll, Fs, [0, 0, 0]), [0, 0, 0])
@@ -309,7 +315,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       const ey = endR[1] - J[1],
         ez = endR[2] - J[2]
       Q += Fr[1] * ez - Fr[2] * ey
-      j.inertia = I
+      // armature (kg m^2, body.armature): a small added inertia that keeps the fast modes of a small animal's
+      // distal joints inside the substep's stable range (0 for Crumble)
+      j.inertia = I + (body.armature ?? 0)
       j.external = Q
       j.contactDamping = touching ? c.c * (ey * ey + ez * ez) : 0
     }
@@ -342,14 +350,20 @@ export function createAnatomy(body, { soft = null } = {}) {
       stance = false
     }
     const sweep = stance ? 1 - 2 * s : -1 + 2 * (s * s * (3 - 2 * s))
-    const lift = stance ? 0 : sin(PI * s)
-    const target = seg.rest + level * (seg.sweep ?? 0) * sweep + level * (seg.lift ?? 0) * lift
+    // gait.land (default 1): the share of the swing in which the foot is lifted and set down again, so a slow
+    // climber's foot is back on the support before its stance begins
+    const lift = stance ? 0 : sin(PI * min(1, s / (gait.land ?? 1)))
+    // extend: a middle joint opens at both ends of the sweep, so the foot keeps to the support instead of rising
+    // on the arc about the root (a small animal's contacts give only millimetres; Crumble has none)
+    const target = seg.rest + level * (seg.sweep ?? 0) * sweep + level * (seg.lift ?? 0) * lift + level * (seg.extend ?? 0) * sweep * sweep
     return { target, stance, lift }
   }
   let alert = 0,
     look = 0,
     breath = 0,
-    t = 0
+    t = 0,
+    pose = null,
+    poseWeight = 0
   function motor(h) {
     for (const m of muscles) {
       const j = m.j
@@ -370,6 +384,13 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (j === neck) {
         target = j.rest + 0.06 * level * sin(2 * PI * (limbs[0].phase * 2)) - 0.25 * alert + 0.02 * breath
       } else if (j === yaw) target = look
+      // a held pose (step's pose: { joint name: angle }): the target moves to it by poseWeight; the swing and
+      // stance bursts fade, so a frozen or grooming animal is held by its reflexes alone
+      const held = pose?.[j.name]
+      if (held != null && poseWeight > 0) {
+        target += poseWeight * (held - target)
+        burst *= 1 - poseWeight
+      }
       // Threshold length for this target angle (normalised to the optimal length).
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
@@ -394,7 +415,12 @@ export function createAnatomy(body, { soft = null } = {}) {
   }
 
   let stats = { steps: 0, ms: 0 }
-  function step(dt, { speed = 0, alert: al = 0, look: lk = 0 } = {}) {
+  /**
+   * One frame. speed (m/s along +Z: the ground moves under the feet), alert 0..1 (rear and raise the fore limbs),
+   * look (head yaw target, rad), pose ({ joint name: target angle }, e.g. 'foreL0', 'neck', 'yaw') held with
+   * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face).
+   */
+  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0 } = {}) {
     if (!(dt > 0)) return
     const t0 = performance.now()
     dt = min(dt, 0.1)
@@ -404,6 +430,8 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (let s = 0; s < n; s++) {
       t += h
       alert = al
+      pose = ps
+      poseWeight = pw
       look += (lk - look) * min(1, h * 3)
       breath = sin(t * 1.3)
       const target = clamp01(abs(speed) / gait.walk)
@@ -612,8 +640,11 @@ export function softLayer(body, muscles, fat) {
     constraints.push({ type: 'spring', a: f.name, b: f.name + '.home', tissue: 'fat' })
     skin.push({ shape: f.name, kind: 'point', point: f.name })
   }
+  // tissueRate: a small animal's tissues ring faster (body.tissueRate, by dynamic similarity; 1 for Crumble)
+  const rate = body.tissueRate ?? 1
+  const tissue = (t) => (rate === 1 || t.hz == null ? { ...t } : { ...t, hz: +(t.hz * rate).toFixed(4) })
   return {
-    tissues: { muscle: { ...TISSUES.muscle }, tendon: { ...TISSUES.tendon }, fat: { ...TISSUES.fat } },
+    tissues: { muscle: tissue(TISSUES.muscle), tendon: tissue(TISSUES.tendon), fat: tissue(TISSUES.fat) },
     medium: { gravity: [0, -G, 0] },
     substeps: body.softSubsteps,
     points,

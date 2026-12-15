@@ -5,9 +5,10 @@
 // (scripts/fields/crumble-c.mjs). Metres, kilograms, newtons; trunk frame: +Y up,
 // +Z forward, origin at the trunk's centre of mass. Docs:
 // docs/crumble-c-anatomy-20261215.md.
-import { createAnatomy, eulerFromAxes, MATERIALS } from '../engine/characters/anatomy.js'
+import { createAnatomy, MATERIALS } from '../engine/characters/anatomy.js'
+import { tetrapodChannels, tetrapodSignals } from '../engine/characters/tetrapod.js'
 
-const { PI, hypot, min } = Math
+const { PI, min } = Math
 const cyl = (r, l, rho = MATERIALS.muscle.density) => rho * PI * r * r * l
 const M = 1.35e6 // whole body, kg (about 1300 m^3 of flesh at ~1040 kg/m^3)
 const W = M * 9.81
@@ -206,85 +207,17 @@ export const allShapes = () => [
 ]
 
 /**
- * Channels for every shape of the field from the simulation's current state. Suffixes: _c centre, _q rotation
- * (Euler YXZ, degrees), _r radii (a muscle's one radius), _a and _b a part's two ends (bone, muscle belly), _act a muscle's activation (0..1);
- * softReach is 1 while the GPU solves the soft layer.
- * shapes: the scene's physics.channels.shapes (allShapes() by default).
+ * Channels for every shape of the field from the simulation's current state: the shared tetrapod channels
+ * (src/engine/characters/tetrapod.js tetrapodChannels: _c, _q, _r, _a, _b, _act, softReach) and the glow of the
+ * patch between the shoulders. shapes: the scene's physics.channels.shapes (allShapes() by default).
  */
 export function crumbleChannels(sim, out = {}, shapes = null) {
-  const muscles = (sim._muscles ??= Object.fromEntries(sim.muscles.map((m) => [m.name, m])))
-  const fats = (sim._fat ??= Object.fromEntries(sim.fat.map((f) => [f.name, f])))
-  const X = sim.trunkDir([1, 0, 0]),
-    Y = sim.trunkDir([0, 1, 0])
-  const hf = sim.headFrame
-  const p = [0, 0, 0]
-  for (const s of (sim._shapes ??= shapes ?? allShapes())) {
-    const id = s.id
-    if (s.kind === 'muscle') {
-      const m = muscles[id]
-      sim.belly(m, p)
-      const axis = [m.i[0] - m.o[0], m.i[1] - m.o[1], m.i[2] - m.o[2]]
-      const len = hypot(...axis) || 1
-      // The belly is a capsule on the line of action: most of the span between the tendons, thickness from
-      // the volume (it thickens as it shortens). Its centre is the solved belly point, so the bulge lags.
-      const r = 0.95 * m.thick
-      const s = Math.max(0, 0.46 * len - r) / len
-      out[id + '_c'] = [p[0], p[1], p[2]]
-      out[id + '_a'] = [p[0] - s * axis[0], p[1] - s * axis[1], p[2] - s * axis[2]]
-      out[id + '_b'] = [p[0] + s * axis[0], p[1] + s * axis[1], p[2] + s * axis[2]]
-      out[id + '_r'] = r
-      out[id + '_act'] = m.a
-    } else if (s.kind === 'fat') {
-      const f = fats[id]
-      out[id + '_c'] = [f.p[0], f.p[1], f.p[2]]
-      out[id + '_q'] = f.at.frame === 'head' ? eulerFromAxes(hf.y, hf.x) : eulerFromAxes(Y, X)
-    } else if (s.kind === 'trunk') {
-      out[id + '_c'] = sim.trunkPoint(s.p)
-      out[id + '_q'] = eulerFromAxes(Y, X)
-    } else if (s.kind === 'head') {
-      out[id + '_c'] = sim.headPoint(s.p)
-      out[id + '_q'] = eulerFromAxes(hf.y, hf.x)
-    } else if (s.kind === 'bone') {
-      const limb = sim.limb(s.limb)
-      out[id + '_a'] = sim.trunkPoint(limb.points[s.seg])
-      out[id + '_b'] = sim.trunkPoint(limb.points[s.seg + 1])
-    } else if (s.kind === 'end') {
-      const limb = sim.limb(s.limb)
-      out[id + '_c'] = sim.segmentPoint(s.limb, s.seg, s.t, s.off)
-      const a = sim.trunkPoint(limb.points[s.seg]),
-        b = sim.trunkPoint(limb.points[s.seg + 1])
-      out[id + '_q'] = eulerFromAxes([a[0] - b[0], a[1] - b[1], a[2] - b[2]], X)
-    }
-  }
+  tetrapodChannels(sim, out, shapes ?? allShapes())
   out.glow = 0.55 + 0.45 * min(1, sim.level)
-  // softReach: 1 while the GPU solves the soft layer (each part's bounds then grow by its reach), else 0
-  out.softReach = sim.softOn === 'gpu' ? 1 : 0
   return out
 }
 
-/** Joint anchors under the names the world's footprint and dust code reads (crumble.js). */
+/** Joint anchors under the names the world's footprint and dust code reads (crumble.js; shared tetrapodSignals). */
 export function crumbleSignals(sim, out = {}) {
-  const P = (limb, k) => sim.trunkPoint(sim.limb(limb).points[k])
-  out.pelvis = sim.trunkPoint([0, -1.2, -5.0])
-  out.chest = sim.trunkPoint([0, 1.5, 3.0])
-  out.head = sim.headPoint([0, 0, 0])
-  for (const [side, s] of [
-    ['left', 'L'],
-    ['right', 'R'],
-  ]) {
-    out[side + 'Hip'] = P('hind' + s, 0)
-    out[side + 'Knee'] = P('hind' + s, 1)
-    // feet and hands at their soles (the chain ends at the pad's centre)
-    const sole = (limb) => {
-      const p = P(limb, 3)
-      p[1] = Math.max(0, p[1] - sim.limb(limb).radius)
-      return p
-    }
-    out[side + 'Foot'] = sole('hind' + s)
-    out[side + 'Shoulder'] = P('fore' + s, 0)
-    out[side + 'Elbow'] = P('fore' + s, 1)
-    out[side + 'Wrist'] = P('fore' + s, 2)
-    out[side + 'Hand'] = sole('fore' + s)
-  }
-  return out
+  return tetrapodSignals(sim, out, { pelvis: [0, -1.2, -5.0], chest: [0, 1.5, 3.0] })
 }
