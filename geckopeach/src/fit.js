@@ -16,8 +16,9 @@ export function paramsToState(p) {
   return { ...NEUTRAL, q0: p[0], q1: p[1], q2: p[2], q3: p[3], lipAp: p[4], lipLen: p[5] }
 }
 
-export function formantsOf(p, n, fs = FS) {
-  const d = shapeDiameters(paramsToState(p), n)
+// geom: per-group tract geometry ({ pharynx }, articulators.js tractWarp); null = the man's uniform tract.
+export function formantsOf(p, n, fs = FS, geom = null) {
+  const d = shapeDiameters(paramsToState(p), n, undefined, geom)
   return formantsCPU(diametersToAreas(d), fs, 3)
 }
 
@@ -25,12 +26,22 @@ function clampP(p) {
   return p.map((v, i) => Math.min(BOUNDS[i][1], Math.max(BOUNDS[i][0], v)))
 }
 
-export function loss(p, target, n) {
-  const f = formantsOf(clampP(p), n)
+// opts (all optional): geom (tract geometry), lipMax (an upper lip-aperture bound below BOUNDS, as a penalty),
+// tol (dead band, see below), prior { p, w } (pull towards a reference shape, e.g. the man's same vowel: w times the squared distance in
+// units of each parameter's range). Without opts the loss is the one the man was trained with.
+export function loss(p, target, n, opts = null) {
+  const q = clampP(p)
+  if (opts?.lipMax) q[4] = Math.min(q[4], opts.lipMax)
+  const f = formantsOf(q, n, FS, opts?.geom)
   let e = 0
-  for (let k = 0; k < 3; k++) e += W[k] * Math.log(f[k] / target[k]) ** 2
+  // opts.tol: a dead band (log error) on each formant; outside it a steep penalty. With a prior this finds the shape
+  // nearest the reference whose F1-F3 are within tol of the target.
+  if (opts?.tol) for (let k = 0; k < 3; k++) e += 100 * W[k] * Math.max(0, Math.abs(Math.log(f[k] / target[k])) - opts.tol) ** 2
+  else for (let k = 0; k < 3; k++) e += W[k] * Math.log(f[k] / target[k]) ** 2
   // Small pull towards neutral, so that unconstrained directions stay quiet.
   for (let k = 0; k < 4; k++) e += 0.0008 * p[k] * p[k]
+  if (opts?.lipMax && p[4] > opts.lipMax) e += 10 * (p[4] - opts.lipMax) ** 2
+  if (opts?.prior) for (let k = 0; k < 6; k++) e += opts.prior.w * ((p[k] - opts.prior.p[k]) / (BOUNDS[k][1] - BOUNDS[k][0])) ** 2
   return e
 }
 
@@ -80,17 +91,20 @@ export function nelderMead(fn, x0, step = 0.25, iters = 400) {
 }
 
 // Random seeds plus refinement. seeds: optional list of starting points (e.g. from the GPU pass).
-export function fitVowel(target, n, seeds = [], rng = Math.random, randomStarts = 10) {
+export function fitVowel(target, n, seeds = [], rng = Math.random, randomStarts = 10, opts = null) {
   const starts = seeds.slice()
+  if (opts?.prior) starts.push(opts.prior.p.slice())
   const lipGuess = target[1] < 1300 ? [0.6, 0.11] : [1.4, 0.06]
   starts.push([0, 0, 0, 0, ...lipGuess])
   for (let i = 0; i < randomStarts; i++) starts.push(BOUNDS.map(([a, b]) => a + (b - a) * (0.25 + 0.5 * (rng() * 0.5 + 0.5))))
   let best = null
   for (const s of starts) {
-    const r = nelderMead((p) => loss(p, target, n), s, 0.25, 300)
+    const r = nelderMead((p) => loss(p, target, n, opts), s, 0.25, 300)
     if (!best || r.f < best.f) best = r
   }
-  const r = nelderMead((p) => loss(p, target, n), best.x, 0.05, 400)
-  return r.f < best.f ? r : best
+  const r = nelderMead((p) => loss(p, target, n, opts), best.x, 0.05, 400)
+  const out = r.f < best.f ? r : best
+  if (opts?.lipMax) out.x[4] = Math.min(out.x[4], opts.lipMax)
+  return out
 }
 

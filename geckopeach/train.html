@@ -58,11 +58,11 @@ try {
 $('log').textContent = kernel ? 'WebGPU ready.' : 'No WebGPU here: the search runs on the CPU (about 15 times slower).'
 
 // CPU stand-in for the GPU search, same interface.
-async function searchCPU(target, n) {
+async function searchCPU(target, n, geom = null) {
   const best = []
   for (let i = 0; i < 1024; i++) {
     const p = BOUNDS.map(([a, b]) => a + (b - a) * Math.random())
-    const f = formantsOf(p, n, FS)
+    const f = formantsOf(p, n, FS, geom)
     let e = 0
     for (let k = 0; k < 3; k++) e += Math.log(f[k] / target[k]) ** 2
     best.push({ err: e, p })
@@ -76,6 +76,10 @@ $('train').onclick = async () => {
   $('train').disabled = true
   const group = $('group').value
   const n = sectionsFor(shipped.tractCm[group], FS)
+  // Non-uniform tract and fit prior, as tools/train-vowels.mjs (geckopeach skill, "Vowel geometry").
+  const r0 = shipped.pharynx?.[group] ?? 1
+  const geom = r0 !== 1 ? { pharynx: r0 } : null
+  const fitOpts = (v) => (group === 'man' ? null : { geom, lipMax: shipped.fit?.lipMax?.[group] ?? null, prior: shipped.fit?.prior?.[group] ? { p: shipped.groups.man[v].p, w: shipped.fit.prior[group] } : null, tol: shipped.fit?.tol?.[group] || null })
   const rows = Object.entries(data.groups[group])
   result = { ...shipped, groups: { [group]: {} } }
   const tbody = $('table').tBodies[0]
@@ -85,10 +89,10 @@ $('train').onclick = async () => {
   for (const [v, row] of rows) {
     const target = row.slice(0, 3)
     const ts = performance.now()
-    const seeds = kernel ? await searchVowel(kernel, target, n, FS, { count: 16384, keep: 3 }) : await searchCPU(target, n)
+    const seeds = kernel ? await searchVowel(kernel, target, n, FS, { count: 16384, keep: 3, geom }) : await searchCPU(target, n, geom)
     gpuMs += performance.now() - ts
-    const r = fitVowel(target, n, seeds.map((s) => s.p), Math.random, 0)
-    const got = formantsOf(r.x, n, FS).map(Math.round)
+    const r = fitVowel(target, n, seeds.map((s) => s.p), Math.random, 0, fitOpts(v))
+    const got = formantsOf(r.x, n, FS, geom).map(Math.round)
     const err = got.map((g, k) => Math.round((100 * (g - target[k])) / target[k]))
     result.groups[group][v] = { p: r.x.map((x) => +x.toFixed(6)), target, got, errPct: err }
     const sh = shipped.groups[group][v]

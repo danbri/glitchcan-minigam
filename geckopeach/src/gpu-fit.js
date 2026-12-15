@@ -13,12 +13,21 @@
 
 import { BOUNDS, W } from './fit.js'
 import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections } from './tract-core.js'
-import { LARYNX } from './articulators.js'
+import { LARYNX, PHARYNX_U } from './articulators.js'
 export { BOUNDS }
 
 // Built at kernel creation from ACOUSTIC (tract-core.js) and LARYNX
 // (articulators.js), so it follows the CPU model when those change.
-export const wgslSource = (n) => /* wgsl */ `
+// geom: optional { pharynx } (articulators.js tractWarp); the warp code is emitted only for pharynx != 1.
+const warpWgsl = (geom) => {
+  const r = geom?.pharynx
+  if (!r || r === 1) return 'fn warp(x: f32) -> f32 { return x; }\nconst WARPED: bool = false;'
+  const f = (PHARYNX_U * r) / (PHARYNX_U * r + (1 - PHARYNX_U))
+  return `const PU: f32 = ${PHARYNX_U}; const PF: f32 = ${f};
+fn warp(x: f32) -> f32 { if (x < PF) { return x * PU / PF; } return PU + (x - PF) * (1.0 - PU) / (1.0 - PF); }
+const WARPED: bool = true;`
+}
+export const wgslSource = (n, geom = null) => /* wgsl */ `
 struct Params { count: u32, n: u32, fs: f32, fMin: f32, fMax: f32, df: f32, rg: f32, loss: f32, lipSmall: f32, lipLarge: f32, lipArea: f32 };
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read> cand: array<f32>;
@@ -35,6 +44,7 @@ const RAD_L: f32 = ${(ACOUSTIC.radScale * 8) / (3 * Math.PI ** 1.5 * SOUND_SPEED
 const SIDE_A: f32 = ${ACOUSTIC.sideArea};
 const SIDE_AT: u32 = ${sideJunction(n)}u;
 const SIDE_M2: f32 = ${2 * sideSections(n)};
+${warpWgsl(geom)}
 
 fn neutralDiameter(x: f32) -> f32 {
   if (x < LX_LEN) { return LX_D0 + (x / LX_LEN) * (LX_D1 - LX_D0); }
@@ -52,7 +62,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let q0 = cand[b]; let q1 = cand[b + 1u]; let q2 = cand[b + 2u]; let q3 = cand[b + 3u];
   let lipAp = cand[b + 4u]; let lipLen = cand[b + 5u];
   for (var i = 0u; i < n; i++) {
-    let x = (f32(i) + 0.5) / f32(n);
+    let x = warp((f32(i) + 0.5) / f32(n));
     var d = neutralDiameter(x);
     if (x > 0.08 && x < 0.99) {
       let u = (x - 0.08) / (0.99 - 0.08);
@@ -61,7 +71,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       d += m * taper;
     }
     d = max(0.08, d);
-    let cover = clamp((f32(i + 1u) / f32(n) - (1.0 - lipLen)) * f32(n), 0.0, 1.0);
+    var cover = clamp((f32(i + 1u) / f32(n) - (1.0 - lipLen)) * f32(n), 0.0, 1.0);
+    if (WARPED) {
+      let u1 = warp(f32(i + 1u) / f32(n));
+      cover = clamp((u1 - (1.0 - lipLen)) / (u1 - warp(f32(i) / f32(n))), 0.0, 1.0);
+    }
     d = d * (1.0 - cover) + min(d, max(0.0, lipAp)) * cover;
     A[i] = d * d;
   }
@@ -151,20 +165,21 @@ export async function getDevice(gpu = globalThis.navigator?.gpu) {
 export async function createFormantKernel(device) {
   // One pipeline per section count (the side branch place and length depend on n).
   const pipes = new Map()
-  async function pipelineFor(n) {
-    if (pipes.has(n)) return pipes.get(n)
-    const module = device.createShaderModule({ code: wgslSource(n) })
+  async function pipelineFor(n, geom) {
+    const key = n + '/' + (geom?.pharynx ?? 1)
+    if (pipes.has(key)) return pipes.get(key)
+    const module = device.createShaderModule({ code: wgslSource(n, geom) })
     const info = await module.getCompilationInfo?.()
     const errs = info ? info.messages.filter((m) => m.type === 'error') : []
     if (errs.length) throw new Error('WGSL: ' + errs.map((m) => `${m.lineNum}:${m.message}`).join('; '))
     const p = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } })
-    pipes.set(n, p)
+    pipes.set(key, p)
     return p
   }
   return {
     async run(params, n, fs, o = {}) {
       if (n > 96) throw new Error('n > 96 sections')
-      const pipeline = await pipelineFor(n)
+      const pipeline = await pipelineFor(n, o.geom)
       const m = params.length / 6
       const ub = new ArrayBuffer(44)
       const u32 = new Uint32Array(ub)
@@ -214,10 +229,10 @@ export async function createFormantKernel(device) {
 
 // Random search on the GPU: the best few of `count` candidates for a target
 // [F1, F2, F3], as starting points for a local fit on the CPU.
-export async function searchVowel(kernel, target, n, fs, { count = 16384, keep = 4, rng = Math.random } = {}) {
+export async function searchVowel(kernel, target, n, fs, { count = 16384, keep = 4, rng = Math.random, geom = null } = {}) {
   const p = new Float32Array(count * 6)
   for (let i = 0; i < count; i++) for (let j = 0; j < 6; j++) p[i * 6 + j] = BOUNDS[j][0] + (BOUNDS[j][1] - BOUNDS[j][0]) * rng()
-  const F = await kernel.run(p, n, fs)
+  const F = await kernel.run(p, n, fs, { geom })
   const scored = []
   for (let i = 0; i < count; i++) {
     let e = 0

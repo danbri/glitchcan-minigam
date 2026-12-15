@@ -66,8 +66,23 @@ function bump(x, c, w) {
   return Math.abs(u) >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * u)
 }
 
+// Non-uniform tract scaling (2026-12-15; geckopeach skill, "Vowel geometry"). The model coordinate u (0 = glottis,
+// 1 = lips) is the man's tract. A voice with geom.pharynx = r < 1 has its pharynx (u below PHARYNX_U) scaled r
+// times as much as its oral cavity, relative to the man: section centre x (fraction of that voice's own tract) maps
+// to u piecewise linearly. Larynx, modes, constriction places and lips are all placed in u, so a shape keeps its
+// anatomy. PHARYNX_U 0.524: Fant (1966, STL-QPSR 7(4):22-30), man, [i], pharynx 9.1 cm, mouth 8.25 cm.
+export const PHARYNX_U = 0.524
+export function tractWarp(geom) {
+  const r = geom?.pharynx
+  if (!r || r === 1) return null
+  const f = (PHARYNX_U * r) / (PHARYNX_U * r + (1 - PHARYNX_U)) // physical share of the pharynx in this tract
+  return (x) => (x < f ? (x * PHARYNX_U) / f : PHARYNX_U + ((x - f) * (1 - PHARYNX_U)) / (1 - f))
+}
+
 // Fill diam (cm) from a state object or vector. Returns diam.
-export function shapeDiameters(s, n, diam = new Float64Array(n)) {
+// geom: optional { pharynx } (tractWarp); without it, or with pharynx 1, the man's uniform tract (the same arithmetic).
+export function shapeDiameters(s, n, diam = new Float64Array(n), geom = null) {
+  const warp = tractWarp(geom)
   const get = Array.isArray(s) || ArrayBuffer.isView(s) ? (k) => s[IDX[k]] : (k) => s[k]
   const q = [get('q0'), get('q1'), get('q2'), get('q3')]
   const lipAp = get('lipAp')
@@ -77,7 +92,7 @@ export function shapeDiameters(s, n, diam = new Float64Array(n)) {
   const bodyPlace = get('bodyPlace')
   const bodyDeg = get('bodyDeg')
   for (let i = 0; i < n; i++) {
-    const x = (i + 0.5) / n
+    const x = warp ? warp((i + 0.5) / n) : (i + 0.5) / n
     let d = neutralDiameter(x)
     if (x > MODE_START && x < MODE_END) {
       const u = (x - MODE_START) / (MODE_END - MODE_START)
@@ -98,7 +113,9 @@ export function shapeDiameters(s, n, diam = new Float64Array(n)) {
     // Lips: the last lipLen of the tract. A section partly inside the lip
     // region is blended by its covered fraction, so formants change smoothly
     // with lipLen (a hard edge made F1 jump 15% for a 1e-4 change).
-    const cover = Math.min(1, Math.max(0, (i + 1) / n - (1 - lipLen)) * n)
+    const cover = warp
+      ? Math.min(1, Math.max(0, warp((i + 1) / n) - (1 - lipLen)) / (warp((i + 1) / n) - warp(i / n)))
+      : Math.min(1, Math.max(0, (i + 1) / n - (1 - lipLen)) * n)
     if (cover > 0) d = d * (1 - cover) + Math.min(d, Math.max(0, lipAp)) * cover
     diam[i] = Math.max(0, d)
   }

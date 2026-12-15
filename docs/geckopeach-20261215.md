@@ -869,7 +869,7 @@ tel -7.7. On the old master the full man's shapes (13.9 cm) gave parakeet clean 
 whisper-small clean -7.7 +- 2.3, phone -14.9 +- 3.9: part of that gain is now in master's consonant transitions, and
 half of the shape change is what the tightened vowel check allows. The man, boy and girl are unchanged.
 
-### Vowel retraining that would be needed (not done here; vowels belong to another session)
+### Vowel retraining that would be needed (done later the same day: "Vowel geometry" below)
 
 1. Non-uniform scaling for the woman (and boy, girl): a shorter pharynx relative to the oral cavity (Fant 1966 found
    the female/male difference larger in the pharynx than in the mouth; values not checked here). In this model that means per-group `LARYNX.len`, `MODE_START`
@@ -987,3 +987,101 @@ durScale 1.4 (the old total vowel time) was neutral; at 2.0 the sentences are 13
 s for the 50). That is in the direction the judges prefer ("Tuning": Whisper likes slow speech), so part of the gain is
 rate; vowels are now 2 times bdl's, consonants still 0.9 times (a consonant/vowel balance to look at next). Quality
 reduction (schwa target) matches bdl's formants better but the judges do not agree on it: it is off.
+
+## Vowel geometry: non-uniform tract, fit prior, lip bound; woman, boy, girl retrained (later on 2026-12-15)
+
+Task: the retraining owed by "Woman voice" above. Scope woman, boy, girl; the man's vowel data and output unchanged
+(man renders byte-identical to d2e5d3a2, tube and formant backends; his `vowels.json` entries identical).
+
+### Code
+
+- `articulators.js` `tractWarp(geom)`, `PHARYNX_U` 0.524: the model coordinate u (0 glottis, 1 lips) is the man's
+  tract. A voice with `pharynx` r scales its pharynx (u < 0.524) r times as much as its oral cavity, relative to the
+  man; section centres map from the voice's own tract to u piecewise linearly, and larynx tube, modes, constriction
+  places and lips are placed in u. `shapeDiameters(s, n, diam, geom)`; without `geom` (or r = 1) the old arithmetic
+  runs unchanged. The same warp is in the WGSL (`gpu-fit.js`, emitted only for r != 1; `gpu-check.mjs` compares a
+  warped tract too: max |dF| 0.02 Hz on lavapipe).
+- `fit.js` `loss(p, target, n, opts)`: `geom`, `lipMax` (penalty above it, value clamped), `prior { p, w }` (pull
+  towards a reference shape in units of each parameter's range), `tol` (dead band on |ln F/target| per formant, steep
+  outside: with a prior it finds the shape nearest the man's whose F1-F3 are within tol). Without opts: the man's loss.
+- `train-vowels.mjs`: `PHARYNX`, `PRIOR`, `LIP_MAX`, `TOL` per group; `--groups woman,boy,girl` refits those and keeps
+  the rest from `vowels.json` (the prior always reads the shipped man). `vowels.json` gains `pharynx` and `fit`;
+  `train.html` refits a group with the same settings. A full run reproduces the man byte for byte (checked).
+- `engine.js` passes `voice.pharynx` to `shapeDiameters`. `voices.js`: woman without `shapes`/`shapeMix` (vowelsFor
+  keeps the mix for experiments); boy and girl `pharynx: 0.906`. `check.mjs` uses the group's geometry.
+- Not changed: `tract-core.js` and `formant.js` start the narrowest-section search at the man's larynx fraction (0.18
+  of the tract); in a warped tract the larynx ends at 0.17, one section at most. The piriform branch stays at 14%.
+
+### Scaling ratios and their sources
+
+- Fant (1966), "A note on vocal tract size factors and non-uniform F-pattern scalings", STL-QPSR 7(4):22-30
+  (https://www.speech.kth.se/qpsr/1966/1966_7_4_022-030.pdf): man, [i], pharynx 9.1 cm, mouth 8.25 cm (so
+  `PHARYNX_U` 9.1/17.35 = 0.524); female about 2.1 cm shorter in the pharynx and 1.25 cm in the mouth (7.0 and 7.0).
+- Nordström (1977), "Female and infant vocal tracts simulated from male area functions", J. Phonetics 5:81-92: female
+  mouth 85% and pharynx 77% of the male, the same numbers. So r = 0.77 / 0.85 = 0.906.
+- Not checked in the originals: the KTH PDF host and pmc.ncbi.nlm.nih.gov were not reachable from this session; the
+  numbers come from search-result summaries of these papers. Fitch & Giedd (1999, JASA 106:1511) and Vorperian et al.
+  (2009, JASA 125:1666, doi 10.1121/1.3075589; 2011, JSLHR 54:995) say the pharynx grows faster than the oral cavity
+  and the male pharynx most after puberty, but their tables were not reachable either. No child ratio was found: boy
+  and girl use the women's 0.906 as an assumption, kept because it measured better (below).
+- Tract lengths unchanged (woman 13.6, boy 12.4, girl 12.2 cm before quantisation to whole 0.365 cm sections).
+
+### What the geometry does alone (man's shapes in the warped tract, closed form)
+
+The warp does not let the man's shapes reach the women's formants. Woman, 13.5 cm, worst F1-F3 error of the man's
+12 shapes: r = 1 8.9%, 0.906 9.7%, 0.85 10.5%, 0.8 33% (IY F3 lost); the open vowels stay 6-9% low on F1 whatever r.
+With r = 0.906 at the Nordström overall length (12.8 cm) the high vowels go 8-15% high. So the fit still has to adapt
+the shapes; the prior and the lip bound do the work. For the boy and girl, r = 0.906 shortened the distance to the
+man's shapes at the same formant error (prior weight 0.02: boy 0.081 -> 0.068, girl 11.7 cm 0.084 -> 0.073).
+
+### Fits adopted (`train-vowels.mjs` constants)
+
+| group | tract cm | pharynx | prior w | lipMax | tol | lipAp mean / max (before) | worst F1-F3 error | distance to man (before) |
+|---|---|---|---|---|---|---|---|---|
+| woman | 13.6 | 1 | 1 | 2.3 | 0.01 | 1.33 / 2.30 (1.56 / 2.80) | 3% | 0.063 (0.357; the half mix 0.18) |
+| boy | 12.4 | 0.906 | 1 | 2.3 | 0.025 | 1.29 / 2.30 (1.35 / 2.80) | 3% | 0.032 (0.260) |
+| girl | 12.2 | 0.906 | 1 | 2.3 | 0.025 | 1.30 / 2.30 (1.40 / 2.80) | 3% | 0.038 (0.157) |
+
+Distance: mean over vowels of the Euclidean distance to the man's p in units of each parameter's range.
+
+### Screening (master a27a9223, before d2e5d3a2; 50 sentences, WER, B - A +- paired bootstrap SE)
+
+Woman against the stopgap (`shapes: 'man', shapeMix: 0.5`), Whisper base.en (tune.py, mean per sentence):
+- plain least squares, prior 0.02, lip 2.3, r 1: heldout2 0.400 / 0.491 against 0.358 / 0.424 (worse);
+  r 0.906 at 13.1 cm: 0.441 / 0.516 (worse); r 0.906 at 13.6 cm: overall +2.7 +- 2.4 / +1.7 +- 2.5.
+- tol 0.03, prior 1, lip 2.3, r 1 ("wE"): base.en +1.1 +- 1.9 / +2.0 +- 1.7; small.en +0.7 +- 1.7 / -0.6 +- 2.3;
+  Parakeet-TDT clean / phone -0.8 +- 1.5 / -1.0 +- 2.0. A tie. r 0.906: Parakeet -0.3 +- 1.4 / +2.3 +- 2.8.
+- So for the woman the non-uniform tract did not help, and her retrained shapes tie the stopgap: they do not beat it.
+
+Boy and girl against their old own fits (Parakeet clean / phone; Whisper small.en clean / tel):
+- r 1 (tol 0.03): boy -4.8 +- 2.3 / -5.9 +- 2.7; -13.3 +- 2.9 / -14.4 +- 2.6. girl +0.3 +- 1.7 / +1.8 +- 1.8;
+  -1.4 +- 2.5 / -3.6 +- 2.8.
+- r 0.906 (tol 0.025): boy -5.1 +- 2.3 / -7.4 +- 2.7; -7.9 +- 3.2 / -14.0 +- 2.9. girl +1.8 +- 1.9 / -3.1 +- 2.1;
+  -1.7 +- 2.3 / -6.7 +- 3.7. Taken for both (girl better on the band-limited conditions of both judges).
+
+### Why the woman changed anyway, and the result with d2e5d3a2
+
+Another session's d2e5d3a2 (connected-speech vowel durations, longer vowels) moved the 35% LPC point of "heed" and the
+stopgap woman failed check.mjs: LPC heed F1 390 vs 437 Hz (10.8%, bound 10%). The stopgap's IY is half the man's,
+whose F1 in her tract is 9% low. The tol 0.03 fit also read 390 (its area-function F1 was 426, LPC is about 8% low
+here at the check's 108 Hz pitch); tol 0.01 puts the area-function F1 at 434 and LPC at 395 (9.6%: passes, with
+little margin). Both commits judged together (A = d2e5d3a2 with the old vowels, B = d2e5d3a2 with these vowels;
+WER %, 50 Harvard sentences, paired bootstrap SE over sentences):
+
+| voice | Parakeet-TDT clean | phone | Whisper small.en (tune.py, seeded) clean | tel |
+|---|---|---|---|---|
+| woman | 17.6 -> 18.1 (+0.5 +- 1.4) | 24.9 -> 25.7 (+0.8 +- 1.6) | 28.2 -> 29.1 (+1.0 +- 1.2) | 31.7 -> 28.5 (-3.2 +- 1.8) |
+| boy | 28.5 -> 22.1 (-6.4 +- 2.0) | 34.4 -> 26.7 (-7.6 +- 2.2) | 41.6 -> 33.0 (-8.6 +- 3.2) | 49.3 -> 34.6 (-14.6 +- 3.2) |
+| girl | 25.4 -> 22.4 (-3.1 +- 1.8) | 36.6 -> 27.7 (-8.9 +- 2.5) | 37.2 -> 33.4 (-3.9 +- 2.6) | 36.2 -> 34.9 (-1.3 +- 2.7) |
+
+Reading: the woman is a tie (no difference over 2 SE), taken because the stopgap no longer passes the vowel check and
+her own shapes now keep the man's lip and mode ranges. Boy and girl gain on both judges, most in the band-limited
+conditions. check.mjs passes in full (stability crest 11.8-14.7 dB on all backends).
+
+Scratch (not committed): `rv/sweep.mjs` (length x pharynx x prior sweep), `rv/cand.sh` (copy, patch constants,
+`--groups` retrain, check), `rv/ev.sh` (tune.py --eval), `rv/jd.py` (Parakeet via harness judges), `rv/cmp.py`
+(paired bootstrap, corpus WER for jd.py output, mean per-sentence WER for tune.py output).
+
+Open: a direct measurement of the women's and children's pharynx/oral ratio (reach the Fitch & Giedd and Vorperian
+tables); the check's LPC reads the woman's heed F1 8-10% low at 108 Hz while the area function is within 1%: the
+LPC check has less than 0.5 points of margin there.

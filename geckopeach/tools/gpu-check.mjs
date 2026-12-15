@@ -33,9 +33,9 @@ async function kernel() {
   return kernelP
 }
 
-export async function gpuSeeds(target, n, fs) {
+export async function gpuSeeds(target, n, fs, geom = null) {
   const { k } = await kernel()
-  return (await searchVowel(k, target, n, fs, { count: 16384, keep: 3 })).map((s) => s.p)
+  return (await searchVowel(k, target, n, fs, { count: 16384, keep: 3, geom })).map((s) => s.p)
 }
 
 async function main() {
@@ -60,6 +60,19 @@ async function main() {
     }
   }
   console.log(`GPU vs CPU over ${m} random shapes: mean |dF| ${(sum / cnt).toFixed(2)} Hz, max ${worst.toFixed(2)} Hz`)
+  // The same with a non-uniformly scaled tract (articulators.js tractWarp; woman length and pharynx ratio).
+  {
+    const geom = { pharynx: 0.9 }
+    const nw = sectionsFor(13.5, fs)
+    const Fw = await k.run(p, nw, fs, { geom })
+    let ww = 0
+    for (let i = 0; i < m; i++) {
+      const c = formantsCPU(diametersToAreas(shapeDiameters(paramsToState(Array.from(p.subarray(i * 6, i * 6 + 6))), nw, undefined, geom)), fs, 3)
+      for (let j = 0; j < 3; j++) ww = Math.max(ww, Math.abs(Fw[i * 3 + j] - c[j]))
+    }
+    console.log(`GPU vs CPU, warped tract (pharynx 0.9, ${nw} sections): max |dF| ${ww.toFixed(2)} Hz`)
+    worst = Math.max(worst, ww)
+  }
   for (const count of [4096, 16384]) {
     const q = new Float32Array(count * 6).map((_, i) => BOUNDS[i % 6][0] + (BOUNDS[i % 6][1] - BOUNDS[i % 6][0]) * Math.random())
     const t = performance.now()

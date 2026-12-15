@@ -17,7 +17,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
 - `src/articulators.js`: area-function model (neutral + 4 cosine modes + tip/body/lip constrictions) and the
   critically damped articulators.
 - `src/transfer.js`: closed-form frequency response of the SAME discrete tract. Training and checks use it.
-- `src/fit.js`: vowel fitting (Nelder-Mead), browser-safe. `src/gpu-fit.js`: the WGSL copy of
+- `src/fit.js`: vowel fitting (Nelder-Mead; opts geom, prior, lipMax, tol: "Vowel geometry"), browser-safe. `src/gpu-fit.js`: the WGSL copy of
   shape + response + peak picking, and the random search.
 - `src/formant.js`: second acoustic backend, a Klatt cascade/parallel formant synthesiser on the same control
   stream, and `HybridCore` (tube voice + Klatt frication). See "Backends".
@@ -103,7 +103,7 @@ from the listener on purpose, so do not show it on a page.
 ## Retrain when
 
 Any change to: the shape model in articulators.js (and the same change in the WGSL in gpu-fit.js),
-tract lengths (voices.js AND TRACT_CM in tools/train-vowels.mjs), reflections or losses in tract-core.js,
+tract lengths (voices.js AND TRACT_CM in tools/train-vowels.mjs), a voice's `pharynx` (and PHARYNX there), reflections or losses in tract-core.js,
 section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minute) and check.mjs.
 
 ## Faults already found (do not reintroduce)
@@ -712,7 +712,8 @@ Record and tables: docs/geckopeach-20261215.md, "Woman voice"
   voice's own fit; durations and targets from `voice.group`. Every caller of the vowel table must use it
   (geckopeach.js and the tools do). Woman: `shapes: 'man', shapeMix: 0.5`, 13.6 cm. The full man's shapes fail the
   tightened check.mjs bounds (LPC F1-F3 10%, area function 6%: /i/ F1 391 vs 437 Hz); mix 0.6 and over fail, and
-  mixing at a tract length other than the woman's fit (13.9 cm) fails.
+  mixing at a tract length other than the woman's fit (13.9 cm) fails. REPLACED later the same day by her retrained
+  own shapes ("Vowel geometry" below); `vowelsFor` keeps the mix for experiments.
 - Per-voice fields (engine.js): `wall` (voice bar; woman 4 matches slt closures), `fricLevel` (supraglottal noise; woman
   1.8 matches slt /s sh z t/), `lipNoise` (woman 1.1 under fricLevel, so /f/ keeps -27 dB), and for experiments
   `returnScale` (LF return phase) and `openReflection` (source-tract coupling). Man, boy and girl render byte-identical.
@@ -720,13 +721,35 @@ Record and tables: docs/geckopeach-20261215.md, "Woman voice"
   (man 17.0 / 23.2); whisper-small 27.0 / 35.4 -> 25.4 / 30.8 (man 26.5 / 28.8); whisper-base (tune.py) clean / tel
   40.9 / 46.4 -> 33.9 / 38.7. The phone band gains most. On the older master the full man's shapes gained more
   (whisper-small phone 47.1 -> 32.8).
-- Retraining still owed (not done): non-uniform scaling per group (shorter pharynx) and a fit prior towards the man's
-  shapes with a lip bound near 2.3 cm; then compare with `shapes: 'man', shapeMix: 0.5` by the same two judges. Boy and
-  girl also hit the 2.80 cm lip bound in /AA/; check them the same way.
+- Retraining: done ("Vowel geometry" below).
 - The judges prefer slower speech (all segments 1.2x faster: +7.6 points; 1/0.81 slower: -10): do not mistake a rate
   change for a voice fix. The engine is already slower than slt (9.4 against 13.2 phones/s).
 - The F0 of a voice does not under-sample its formants in the tube: the closed form is the fit; LPC on 196 Hz renders
   shows +2.5 points of F1 error that is the LPC's own (fault 5 above).
+
+## Vowel geometry: non-uniform tract, fit prior (2026-12-15)
+
+Record and tables: docs/geckopeach-20261215.md, "Vowel geometry"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md).
+
+- `tractWarp` (articulators.js): a voice's `pharynx` r scales its pharynx (u < `PHARYNX_U` 0.524, Fant 1966 man [i]
+  9.1 / 8.25 cm) r times as much as its oral cavity; everything (larynx, modes, places, lips) is placed in the man's
+  coordinate u. r = 0.906 = 0.77 / 0.85 (female pharynx 77%, mouth 85% of male: Nordstrom 1977, J. Phonetics 5:81-92,
+  and Fant 1966 STL-QPSR 7(4):22-30; taken from summaries, the originals were not reachable). No child ratio found:
+  boy and girl use 0.906 as an assumption that measured better; the woman uses 1 (0.906 measured worse for her).
+  The same warp is in gpu-fit.js's WGSL; voices.js `pharynx` must equal train-vowels.mjs `PHARYNX`.
+- Fit (`fit.js` loss opts, train-vowels.mjs per group): `prior` towards the man's shape of the same vowel, `lipMax`
+  2.3 cm, `tol` (dead band on each formant: the nearest-to-the-man shape within tol). Woman tol 0.01, boy and girl
+  0.025, prior 1. Retrain only the other groups with `node geckopeach/tools/train-vowels.mjs --groups woman,boy,girl`
+  (the man is copied from vowels.json; a full run also reproduces him byte for byte).
+- What it gave (with d2e5d3a2's durations in both; Parakeet clean / phone, Whisper small.en clean / tel, WER points):
+  woman +0.5 / +0.8, +1.0 / -3.2 (a tie: taken because the half-man stopgap failed check.mjs heed F1 after
+  d2e5d3a2); boy -6.4 / -7.6, -8.6 / -14.6; girl -3.1 / -8.9, -3.9 / -1.3. Lips now mean 1.29-1.33 cm, max 2.3.
+- Found: the geometry alone does not bring the man's shapes to women's formants (open vowels stay 6-9% low on F1 for
+  any r; r 0.8 loses IY F3). The prior and lip bound do the work. A plain least-squares fit with a weak prior (0.02)
+  was WORSE than the stopgap on Whisper: the dead band (`tol`) that stays close to the man is what tied it.
+- Fragile: the woman's "heed" LPC check reads 395 vs 437 Hz (9.6%, bound 10%) while her area-function F1 is 434 Hz:
+  the LPC reads low at the check's 108 Hz pitch. A looser tol (0.03, F1 426) fails it. Do not loosen her tol.
 
 ## Limits
 

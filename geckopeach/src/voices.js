@@ -2,17 +2,20 @@
 // it uses, unless `shapes` names another group: see vowelsFor), a tract length,
 // and source settings. Tract lengths match tools/train-vowels.mjs TRACT_CM for
 // voices that play their own group's shapes; change both together, then retrain.
-// Optional per-voice fields: shapes, lipNoise, wall (voice bar level), fricLevel
+// Optional per-voice fields: shapes, pharynx (non-uniform tract; equal to the group's PHARYNX in train-vowels.mjs), lipNoise, wall (voice bar level), fricLevel
 // (supraglottal noise level), returnScale (LF return phase), openReflection
 // (glottal reflection in the open phase); engine.js and planner.js read them.
 export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2 },
-  // woman: vowel shapes half-way to the man's (shapes, shapeMix), her own durations and formant targets (group).
+  // woman: her own vowel shapes, fitted near the man's (prior, lips at most 2.3 cm; train-vowels.mjs). Until
+  // 2026-12-15 she played half the man's shapes (shapes: 'man', shapeMix: 0.5; vowelsFor still supports it).
   // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) and wall 4 match CMU ARCTIC slt
-  // (/s sh z t/ levels, voiced closures). Why: the geckopeach skill, "Woman voice".
-  woman: { group: 'woman', shapes: 'man', shapeMix: 0.5, tractCm: 13.6, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 4, accent: 0.22 },
-  boy: { group: 'boy', tractCm: 12.4, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, accent: 0.2 },
-  girl: { group: 'girl', tractCm: 12.2, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22 },
+  // (/s sh z t/ levels, voiced closures). Why: the geckopeach skill, "Woman voice" and "Vowel geometry".
+  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 4, accent: 0.22 },
+  // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
+  // PHARYNX in tools/train-vowels.mjs.
+  boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, accent: 0.2 },
+  girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22 },
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
@@ -97,9 +100,9 @@ export const VOICE_KNOB_RANGES = {
 }
 
 // The vowel table a voice plays: shapes (area-function weights, p20/p80) mixed towards voice.shapes, durations (durMs)
-// and formant targets from voice.group. Without voice.shapes it is the group's own table. The woman uses the man's
-// shapes, half of them (shapeMix 0.5; geckopeach skill, "Woman voice"): her own fits at 13.6 cm reached the women's
-// formants only with wide lips and larger modes (lipAp 2.2-2.8 cm in /a o e/), and played worse to every judge.
+// and formant targets from voice.group. Without voice.shapes it is the group's own table (every voice since the
+// retraining of 2026-12-15). Until then the woman used half the man's shapes (shapes: 'man', shapeMix 0.5; geckopeach
+// skill, "Woman voice"): her old fits at 13.6 cm reached the women's formants only with wide lips (lipAp 2.2-2.8 cm).
 const mixed = new WeakMap()
 export function vowelsFor(vowelTable, voice) {
   const own = vowelTable.groups[voice.group]

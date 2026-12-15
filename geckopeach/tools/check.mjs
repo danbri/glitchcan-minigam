@@ -87,7 +87,8 @@ if (selected('vowels')) {
   for (const [g, vs] of Object.entries(data.groups)) {
     const n = sectionsFor(vowelTable.tractCm[g], FS)
     for (const [v, row] of Object.entries(vs)) {
-      const f = formantsOf(vowelTable.groups[g][v].p, n, FS)
+      const r = vowelTable.pharynx?.[g] ?? 1
+      const f = formantsOf(vowelTable.groups[g][v].p, n, FS, r !== 1 ? { pharynx: r } : null)
       for (let k = 0; k < 3; k++) {
         const e = Math.abs(f[k] - row[k]) / row[k]
         if (e > worst) (worst = e), (where = `${g} ${v} F${k + 1}`)

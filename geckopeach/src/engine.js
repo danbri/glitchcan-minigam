@@ -33,6 +33,8 @@ export class Engine {
     if (voice.openReflection !== undefined) this.core.openReflection = voice.openReflection
     // Per-voice scale on the LF return phase (voices.js returnScale; larger = steeper source tilt).
     this.core.glottis.returnScale = voice.returnScale ?? 1
+    // Non-uniform tract scaling (voices.js pharynx; articulators.js tractWarp). Absent: the uniform tract.
+    this.geom = voice.pharynx && voice.pharynx !== 1 ? { pharynx: voice.pharynx } : null
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
@@ -76,7 +78,7 @@ export class Engine {
     this.art.step(dt)
     for (const k in SMOOTH) this.src[k] += (this.srcT[k] - this.src[k]) * (1 - Math.exp(-dt / SMOOTH[k]))
     this.f0 += (this.f0T - this.f0) * (1 - Math.exp(-dt / VOICE_KNOBS.f0Smooth))
-    shapeDiameters(this.art.x, this.n, this.diam)
+    shapeDiameters(this.art.x, this.n, this.diam, this.geom)
     diametersToAreas(this.diam, this.areas)
     const velum = Math.max(0, this.art.x[IDX.velum])
     this.core.setControl({
