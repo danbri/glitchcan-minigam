@@ -25,7 +25,7 @@ const speakerOf = (url) => CAST[(String(url).split('/').pop().match(/^([a-z]+)-/
  * Called by fink-world.js in world mode when the page's address has drift=1. loadSdk: fink-world.js's loader.
  * Returns the adapter's state for tests (window.lucidGoose.finkWorld).
  */
-export function attachDriftWorld({ tools, player, loadSdk }) {
+export function attachDriftWorld({ tools, player, loadSdk, sticks = null }) {
   // Drift's worldStart: the city, home (Drift hops to its home destination; #titancity opens on it)
   history.replaceState(null, '', location.pathname + location.search + '#titancity')
   const story = createDriftStory()
@@ -296,7 +296,17 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
         player.paused = false
         world()?.titanSound?.hold?.(false)
       })
-      sdk.onAudio((a) => world()?.titanSound?.setLevel(a && a.level !== undefined ? a.level : 1))
+      sdk.onAudio((a) => {
+        state.level = a && a.level !== undefined ? a.level : 1
+        world()?.titanSound?.setLevel(state.level)
+      })
+      // the host's two sticks (the drift row's controls: sticks; on-screen, or a gamepad's) move the view, as they
+      // steered Drift's drone (Drift's host.js onSticks): the shared navigation (navigation.js, engine/nav-drive.js)
+      if (sticks)
+        sdk.onSticks((s) => {
+          state.sticks = { l: [...s.l], r: [...s.r] }
+          sticks(s.l, s.r)
+        })
       // Drift's snapshot (its own story saves) is empty in world mode: the runner keeps the story's saves
       sdk.onSnapshot(() => ({ v: 1, saves: {} }))
       sdk.onRestore(() => {})

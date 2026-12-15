@@ -381,7 +381,8 @@ window.lucidGoose.tools = installWorldTools({
 })
 // The world beside a FINK story in foafos (?world=1 in the shell's stage frame): fink-world.js. Before the first
 // navigate(): it puts the story's place in the address.
-window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player })
+// the host's sticks (foafos input service) drive the shared navigation, installed below
+window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
 // Cameras of agents, stories and installations: markers (?cammarkers=1) and one inset. docs/cameras-20261214.md
 const cameras = window.lucidGoose.tools.cameras
 Object.assign(cameras.markers, markerOption(location.search, location.hash))
@@ -437,6 +438,11 @@ const nav = installNavigation(player, {
     if (f) f.follow()
     return !!f
   },
+  // a stick or a held key took the camera: an agent's go_to glide stops, as on a touch or a key press
+  interrupt: () => {
+    const t = window.lucidGoose.tools
+    if (t?.motion?.status === 'moving') Promise.resolve(t.call('stop_flight', {})).catch(() => {})
+  },
 })
 window.lucidGoose.navigation = nav
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
@@ -469,6 +475,8 @@ const xrUI = worldXR(player, {
   rook: rookUI,
   report,
   route: sceneRoute,
+  // the headset's left stick: the shared navigation's move over the ground (navigation.js xrMove)
+  move: (want, dt, o) => nav.xrMove(want, dt, o),
   async visit(item) {
     const previous = location.hash
     history.replaceState(null, '', '#' + item.id)

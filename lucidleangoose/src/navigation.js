@@ -10,11 +10,14 @@
 // touched; nothing happens in XR (player.immersive) or in the Drift City
 // expedition (its own input). Following a character, a drag orbits the
 // character; pan, tap pivot and double tap are not used.
+// Sticks (the foafos host's, or a gamepad's) and held keys move continuously, with limited acceleration
+// (engine/nav-drive.js); not in XR, where the headset's sticks have their own path (engine/world-xr.js).
 // Gesture table, pivot rules and reasons: docs/navigation-20261215.md.
 // Geometry: src/engine/nav-math.js (tests/navigation.test.js).
 import { BackSide, Mesh, Raycaster, Vector3 } from 'three'
 import { personFollows } from './engine/cameras.js'
 import { fieldTargets, pickFields, pickOwner } from './engine/field-pick.js'
+import { DRIVE, createDrive, groundAxes, groundSpeed, sticksOfPad, travel, wantFrom } from './engine/nav-drive.js'
 import {
   NAV,
   angleDiff,
@@ -49,7 +52,8 @@ const HELP = [
   ['Long press', 'What is here'],
   ['Mouse', 'Left drag turns, right or Shift drag moves, wheel zooms to the cursor'],
   ['Trackpad', 'Pinch zooms, two finger scroll moves'],
-  ['Keys (click the view or Tab to it)', 'Arrows or W A S D move, Q and E turn, + and - zoom, Escape leaves'],
+  ['Keys (click the view or Tab to it)', 'Arrows or W A S D move, Q and E turn, + and - zoom, Escape leaves; hold to keep moving'],
+  ['Sticks or a gamepad', 'Left stick: forward, back and sideways; right stick: turn, and in or out'],
 ]
 
 /**
@@ -71,6 +75,8 @@ export function installNavigation(player, opts = {}) {
   const tapFollow = opts.tapFollow ?? (() => false)
   // the name of a picked character (the anatomy panel's provider name), or null
   const cardName = opts.cardName ?? (() => null)
+  // the person took the camera with a stick or a held key: an agent's glide stops (main.js: stop_flight)
+  const interrupt = opts.interrupt ?? (() => {})
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   // OrbitControls: no input of its own any more (keeps target, limits, autoRotate).
@@ -105,7 +111,7 @@ export function installNavigation(player, opts = {}) {
   let ringTimer = 0
   let wheel = { kind: null, t: -1e9, P: null }
   let keyPick = { t: -1e9, hit: null }
-  const stats = { orbits: 0, pans: 0, zooms: 0, twists: 0, taps: 0, flights: 0, holds: 0, inertia: 0, picks: 0, pickMs: 0, fieldMs: 0, fieldMarched: 0, holdFieldMs: 0 }
+  const stats = { drives: 0, orbits: 0, pans: 0, zooms: 0, twists: 0, taps: 0, flights: 0, holds: 0, inertia: 0, picks: 0, pickMs: 0, fieldMs: 0, fieldMarched: 0, holdFieldMs: 0 }
 
   const world = () => player.world
   const pose = () => ({ eye: camera.position, target: controls.target })
@@ -883,6 +889,9 @@ export function installNavigation(player, opts = {}) {
     const turn = { q: 1, e: -1 }[k0]
     const zoom = { '+': 1 / NAV.KEY_ZOOM, '=': 1 / NAV.KEY_ZOOM, '-': NAV.KEY_ZOOM, _: NAV.KEY_ZOOM }[k0]
     if (!moveBy && !turn && !zoom) return false
+    // held: the drive takes over after DRIVE.KEY_HOLD_MS (the browser's own key repeat is not a step any more)
+    holdKey(k0)
+    if (e.repeat) return true
     stop()
     hideHint()
     const { w, h } = size()
@@ -900,6 +909,8 @@ export function installNavigation(player, opts = {}) {
   canvas.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       stop()
+      drive.stop()
+      held.clear()
       canvas.blur()
       return
     }
@@ -914,6 +925,129 @@ export function installNavigation(player, opts = {}) {
     if (document.querySelector('dialog[open]')) return
     if (key(e)) e.preventDefault()
   })
+  addEventListener('keyup', (e) => held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase()))
+  addEventListener('blur', () => held.clear())
+
+  // ---------- sticks, gamepads and held keys: continuous movement (engine/nav-drive.js)
+  // Sources: the foafos host's sticks (setSticks, from the finkgame SDK's onSticks in fink-world.js and
+  // fink-drift.js), a gamepad the page reads itself (not when the host sends sticks: the shell reads the same
+  // gamepad), and keys held past DRIVE.KEY_HOLD_MS. Comfort: speeds change at limited rates (createDrive); reduced
+  // motion halves them and stops at once; nothing moves in XR (active() is false while player.immersive: the headset
+  // has its own stick path in engine/world-xr.js) or while the page is hidden.
+  const held = new Map() // key -> time pressed
+  const drive = createDrive()
+  const sticks = { host: { l: [0, 0], r: [0, 0] }, hostOn: false, pad: { l: [0, 0], r: [0, 0] } }
+  let driveRaf = 0
+  let driveT = 0
+  let driving = false
+  function holdKey(k0) {
+    const k1 = k0.toLowerCase()
+    if (!held.has(k1)) held.set(k1, performance.now())
+    wake()
+  }
+  function heldKeys(now) {
+    const out = new Set()
+    for (const [k1, t] of held) if (now - t >= DRIVE.KEY_HOLD_MS) out.add(k1)
+    return out
+  }
+  function padSticks() {
+    if (sticks.hostOn || typeof navigator === 'undefined' || !navigator.getGamepads) return null
+    let best = null
+    for (const p of navigator.getGamepads() ?? []) if (p && p.connected !== false && (!best || p.mapping === 'standard')) best = p
+    return best ? sticksOfPad(best) : null
+  }
+  function combined(now) {
+    const pad = padSticks()
+    const add = (a, b) => [Math.max(-1, Math.min(1, a[0] + b[0])), Math.max(-1, Math.min(1, a[1] + b[1]))]
+    const s = { l: sticks.host.l, r: sticks.host.r }
+    if (pad) {
+      s.l = add(s.l, pad.l)
+      s.r = add(s.r, pad.r)
+    }
+    return wantFrom(s, heldKeys(now))
+  }
+  const idle = (want) => !want.fwd && !want.side && !want.turn && !want.climb
+  function wake() {
+    if (!driveRaf) {
+      driveT = performance.now()
+      driveRaf = requestAnimationFrame(driveStep)
+    }
+  }
+  function driveStep(now) {
+    driveRaf = 0
+    const dt = Math.min(0.1, Math.max(0, (now - driveT) / 1000))
+    driveT = now
+    if (!active() || document.hidden) {
+      drive.stop()
+      driving = false
+      if (held.size || padSticks() || !idle(wantFrom(sticks.host))) driveRaf = requestAnimationFrame(driveStep)
+      return
+    }
+    const want = combined(now)
+    if (!idle(want)) {
+      // the person drives: an agent's glide, inertia or a fly ends (manual input wins)
+      if (motion) stop()
+      if (!driving) interrupt()
+      driving = true
+      hideHint()
+    } else driving = false
+    const v = drive.step(want, dt, { reduced: reduced() })
+    if (drive.moving) driveApply(v, dt)
+    // keep running while something may still move: a held key, a pushed stick, a gamepad to read, a speed to settle
+    if (drive.moving || held.size || !idle(want) || padSticks()) driveRaf = requestAnimationFrame(driveStep)
+  }
+  function driveApply(v, dt) {
+    const follow = following()
+    const P = follow ? controls.target.clone() : centrePoint()
+    const range = Math.max(camera.position.distanceTo(P), 1e-6)
+    if (!follow && (v.fwd || v.side)) {
+      camera.updateMatrixWorld()
+      const f = new Vector3().setFromMatrixColumn(camera.matrixWorld, 2).negate()
+      const u = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
+      const up = upAt(P)
+      const [fwd, right] = groundAxes(f, u, up)
+      const speed = groundSpeed(range, k())
+      const d = fwd.multiplyScalar(v.fwd * speed * dt).addScaledVector(right, v.side * speed * dt)
+      const G = globe()
+      guarded(pose(), (p, s) => travel(p, d.clone().multiplyScalar(s), P, G ? centreOf(P) : null), clearOf)
+      lift(pose(), clearOf, upAt(camera.position))
+      keyPick.hit = null
+    }
+    if (v.turn) orbitMove(pose(), P, -v.turn * DRIVE.TURN * dt, 0)
+    if (v.climb) {
+      zoomAbout(pose(), P, Math.exp(v.climb * DRIVE.CLIMB * dt), zoomLimits())
+      lift(pose(), clearOf, upAt(camera.position))
+    }
+    commit()
+    stats.drives++
+  }
+  /** The foafos host's sticks ({ l: [x, y], r: [x, y] }, y up +): a level, kept until the next call. */
+  function setSticks(l, r) {
+    sticks.hostOn = true
+    sticks.host = { l: [Number(l?.[0]) || 0, Number(l?.[1]) || 0], r: [Number(r?.[0]) || 0, Number(r?.[1]) || 0] }
+    wake()
+  }
+  addEventListener('gamepadconnected', () => wake())
+  // The headset's left stick (engine/world-xr.js orbit): the same move over the ground, with its own drive (the
+  // rate limits and reduced motion), called from the XR frame loop. `step` seconds at full speed in one go is the
+  // fixed origin's flick (a jump hidden by a blink, no continuous motion). Not while following a character.
+  const xrDrive = createDrive()
+  function xrMove(want, dt, { step = 0 } = {}) {
+    const w = world()
+    if (!w || w.expedition || player.suspended || !player.view || following()) {
+      xrDrive.stop()
+      return false
+    }
+    if (step) {
+      xrDrive.stop()
+      driveApply({ fwd: want.fwd ?? 0, side: want.side ?? 0, turn: 0, climb: 0 }, step)
+      return true
+    }
+    const v = xrDrive.step({ fwd: want.fwd ?? 0, side: want.side ?? 0 }, dt, { reduced: reduced() })
+    if (!xrDrive.moving) return false
+    driveApply({ fwd: v.fwd, side: v.side, turn: 0, climb: 0 }, dt)
+    return true
+  }
 
   // ---------- the first-time hint on a touch screen, and the help in the "i" panel
   let hint = null
@@ -988,6 +1122,14 @@ export function installNavigation(player, opts = {}) {
       return { targets: targets.map((t) => ({ name: t.object.name, instance: t.instance })), hit: f && { name: f.object.name, owner: f.owner?.name, distance: f.distance }, stats: { ...fieldCost } }
     },
     stop,
+    /** The foafos host's two sticks (fink-world.js, fink-drift.js: the finkgame SDK's onSticks). */
+    setSticks,
+    /** The headset's left stick (engine/world-xr.js): { fwd, side } each -1..1; { step } seconds for one flick. */
+    xrMove,
+    /** For tests: the drive's speeds (each -1..1 of its top), the sticks and the held keys. */
+    get drive() {
+      return { v: { ...drive.v }, moving: drive.moving, host: sticks.hostOn ? { l: [...sticks.host.l], r: [...sticks.host.r] } : null, keys: [...held.keys()] }
+    },
     get pivot() {
       return pivot ? { point: pivot.point.toArray(), kind: pivot.kind } : null
     },

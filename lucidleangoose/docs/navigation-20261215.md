@@ -253,6 +253,63 @@ a fox or Crumble in the fox encounter, `world.sparring.followable`), the camera 
 sets no pivot. The long-press card of the same character has a **Follow** button. Every committed gesture adds one
 to `controls.personMoves`; a scene camera (cameras.js `followRig`) reads it to know that the person has the camera.
 
+### Sticks, gamepads and held keys (2026-12-15)
+
+Before: Drift City's own page (`#expedition`) took the foafos host's two sticks (finkgame SDK `onSticks`: the
+shell's on-screen sticks and a gamepad's, through its input service) to steer its drone; `#titancity` and the other
+worlds did not, and the keys here moved in 40 px steps. Now every world has continuous movement from the same input.
+
+Code: `src/engine/nav-drive.js` (no DOM; `tests/nav-drive.test.js`, 9 tests, with a fake foafos host whose stick
+messages go through the real finkgame SDK) and the "sticks, gamepads and held keys" block of `src/navigation.js`.
+Hooks: `fink-world.js` and `fink-drift.js` register `sdk.onSticks` and call `navigation.setSticks(l, r)` (main.js
+passes it in), so the `drift` row (`controls: sticks`) and the `goose` world both take the host's sticks.
+
+| Input | Action |
+|---|---|
+| Left stick up and down | Forward and back over the ground (the view's forward laid on the ground; looking straight down, the screen's up) |
+| Left stick left and right | Slide sideways |
+| Right stick left and right | Turn about the point under the screen centre (as Q and E) |
+| Right stick up and down | In toward that point and out (as + and -) |
+| W A S D, arrows, Q E, + - held | The same; a press shorter than 250 ms is still one step, a held key drives (the browser's key repeat is not used) |
+
+Sources: the host's sticks (levels, sent on change); a gamepad the page reads itself (`navigator.getGamepads`,
+standard mapping) only while no host sends sticks (the shell reads the same gamepad and sends it as sticks); held
+keys. They add and clamp.
+
+Speeds: over the ground 0.55 of the range to the centre point a second (at least 3 m a second), so a view from
+orbit moves as fast on the screen as one from a roof; turn 0.8 rad a second; in and out e^0.6 a second. On a globe
+(Moglob, Drift City) the move turns eye and target about the body's centre, so the height over the ground holds.
+The ground guard and the lift of the gestures apply.
+
+Comfort rules:
+
+- **Acceleration limit**: a speed rises by at most 2.2 of its top a second (0 to full in 0.45 s) and falls by at most
+  4 a second (stops in 0.25 s); a long frame is not a jump (the limit is per second, frames capped at 0.1 s).
+- **Reduced motion** (`prefers-reduced-motion`): top speeds halved, and the motion stops at once on release.
+- **No motion in XR from this path**: nothing moves while `player.immersive` (the headset's sticks have their own
+  path, `engine/world-xr.js`), or while the page is hidden.
+- A stick or a held key stops inertia, a double-tap flight and an agent's `go_to` glide (main.js `interrupt`:
+  `stop_flight`), as a touch or a key press does. A world's own glide (`#titancity`'s story glide, `titan-city.js`
+  `trip`) still wins while it runs.
+- Following a character: the sticks turn and go in and out about the character; they do not move it.
+
+Checks (`scripts/navigation-browser.mjs`, 390 x 844, SwiftShader WebGPU, 2026-12-15, `#titancity`, `#london`,
+`#fox` and desktop `#london`): a fake gamepad's left stick moves the view forward, the first speed under 0.9 of top
+(0.26 and 0.12), and it stops on release; the host's right stick turns (about 1 rad in 1.5 s), its left stick
+moves forward; reduced motion holds the speed at 0.5 and stops at once; sticks move nothing with `player.immersive`;
+desktop: W held 1.5 s moves 60.8 m after the first step of 15.6 m, then stops. In the shell:
+`inklet/finkapp/test/e2e-titancity-shell.mjs` (the on-screen sticks and a gamepad on the shell move `#titancity`).
+
+### The headset's sticks (engine/world-xr.js, 2026-12-15)
+
+- Right stick (all worlds, as before): turn about the orbit target and go in or out. The turn's axis is now the
+  scene camera's up (the body's normal on a globe; it was +Y, which tilted the turn in `#titancity` and `#moglob`).
+- Left stick (new, all worlds): forward, back and sideways over the ground, by `navigation.xrMove` (the same move and
+  rate limits, reduced motion respected). With "Stereo motion: Fixed place": one step a flick (0.8 s of the move)
+  behind the blink, no continuous motion. This is what Drift's drone did with its left stick on `#expedition`.
+- The XR rig's horizon is the scene camera's up (`rook-xr.js` `followScene`): on a globe the headset's floor lies on
+  the ground; in flat worlds nothing changes (up +Y). Test: `tests/rook-xr.test.js`.
+
 ### Motion, comfort and other cameras
 
 - Inertia: the release speed of the last 80 ms; decay with a 0.35 s time constant, at most 3 s; slow
@@ -261,7 +318,7 @@ to `controls.personMoves`; a scene camera (cameras.js `followRig`) reads it to k
 - Only the person's camera moves (`player.camera` and `player.controls`). Agent look cameras and
   inset cameras in the registry (`cameras.js`) are not touched. An agent's glide of the person's
   view stops on the first touch (existing rule, `webmcp-world.js:2237`).
-- XR: these gestures do nothing while `player.immersive` (the headset has its own input).
+- XR: these gestures and the sticks' path do nothing while `player.immersive` (the headset has its own input).
 - The Drift City expedition keeps its own input (`world.expedition`).
 - Following a character (`personFollows` is not null): **a drag orbits around the character**, pinch
   and wheel zoom, twist turns; pan, tap pivot and double tap are not used, because the follow camera

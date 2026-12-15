@@ -32,11 +32,11 @@ function loadSdk() {
  * (history.replaceState, so no hashchange) and connects the SDK. Returns the adapter's state for tests
  * (window.lucidGoose.finkWorld), or null outside a foafos world frame.
  */
-export function attachFinkWorld({ tools, player }) {
+export function attachFinkWorld({ tools, player, sticks = null }) {
   const q = new URLSearchParams(location.search)
   if (window.parent === window || q.get('world') !== '1') return null
   // the `drift` world (inklet/finkapp/apps/drift.jsonld url ?drift=1): Drift City's protocol on #titancity
-  if (q.get('drift') === '1') return attachDriftWorld({ tools, player, loadSdk })
+  if (q.get('drift') === '1') return attachDriftWorld({ tools, player, loadSdk, sticks })
   const start = storyPlace(q.get('place') ?? '') ?? STORY_PLACES[0]
   history.replaceState(null, '', location.pathname + location.search + start.link)
 
@@ -135,6 +135,8 @@ export function attachFinkWorld({ tools, player }) {
       })
       sdk.onPause(() => (player.paused = true))
       sdk.onResume(() => (player.paused = false))
+      // the host's two sticks (on-screen, or a gamepad's) move the view: the shared navigation (navigation.js)
+      if (sticks) sdk.onSticks((s) => sticks(s.l, s.r))
       sdk.onVariableChanged((n, v) => link.fromStory(n, v))
       sdk.onStoryBeat((lines, meta) => {
         state.beats++

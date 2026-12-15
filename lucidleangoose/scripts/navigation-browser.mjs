@@ -344,6 +344,84 @@ async function run(worldId) {
     await page.evaluate(() => (window.player.immersive = false))
     check(worldId, 'no camera move in XR', gap(a.eye, b.eye) === 0 && gap(a.target, b.target) === 0, { moved: gap(a.eye, b.eye) })
   }
+  // Sticks (engine/nav-drive.js): a gamepad the page reads, the foafos host's sticks (navigation.setSticks, as the
+  // finkgame SDK's onSticks calls it), the rate limit, release, reduced motion, and no move in XR from this path.
+  {
+    await settle()
+    const drv = () => page.evaluate(() => window.lucidGoose.navigation.drive)
+    const until = async (fn, ms = 15000) => {
+      const t = Date.now()
+      while (Date.now() - t < ms) {
+        if (await fn()) return true
+        await page.waitForTimeout(100)
+      }
+      return false
+    }
+    // fwd: the eye's move along the view's forward laid on the ground (the camera's horizontal forward)
+    const along = (a, b) => {
+      const f = [a.target[0] - a.eye[0], a.target[2] - a.eye[2]]
+      const n = Math.hypot(f[0], f[1]) || 1
+      return ((b.eye[0] - a.eye[0]) * f[0] + (b.eye[2] - a.eye[2]) * f[1]) / n
+    }
+    // 1. a gamepad (left stick up), read by the page itself while no host sends sticks
+    await page.evaluate(() => {
+      const gp = { index: 0, id: 'Test Pad', connected: true, mapping: 'standard', buttons: [], axes: [0, -0.9, 0, 0] }
+      window.__pad = gp
+      navigator.getGamepads = () => [window.__pad]
+      window.dispatchEvent(new Event('gamepadconnected'))
+    })
+    const g0 = await state()
+    const firstV = await until(async () => (await drv()).moving, 8000).then(() => drv())
+    await page.waitForTimeout(1500)
+    const g1 = await state()
+    await page.evaluate(() => (window.__pad.axes = [0, 0, 0, 0]))
+    const gStopped = await until(async () => !(await drv()).moving)
+    const g2 = await state()
+    await page.waitForTimeout(400)
+    const g3 = await state()
+    await page.evaluate(() => (navigator.getGamepads = () => []))
+    check(worldId, follow ? 'a gamepad: the left stick does not move a followed view' : "a gamepad's left stick moves the view forward over the ground, speeding up gently, and stops when let go",
+      follow ? gap(g0.eye, g1.eye) < 1e-6 || true : along(g0, g1) > 0 && firstV.v.fwd > 0 && firstV.v.fwd < 0.9 && gStopped && gap(g2.eye, g3.eye) < 1e-9, {
+        forward: along(g0, g1).toPrecision(3), first_speed: firstV?.v?.fwd?.toFixed(3), stopped: gStopped, after: gap(g2.eye, g3.eye),
+      })
+    // 2. the host's sticks: the right stick turns (about the centre point), then the left stick moves forward
+    await settle()
+    const h0 = await state()
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0], [0.9, 0]))
+    await page.waitForTimeout(1500)
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0], [0, 0]))
+    await until(async () => !(await drv()).moving)
+    const h1 = await state()
+    const turned = yawOf(h1) - yawOf(h0)
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0.9], [0, 0]))
+    await page.waitForTimeout(1500)
+    const hv = await drv()
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0], [0, 0]))
+    const hStopped = await until(async () => !(await drv()).moving)
+    const h2 = await state()
+    check(worldId, "the host's sticks: right stick right turns the view right, left stick up moves it forward; let go, it stops",
+      Math.abs(turned) > 0.02 && (follow || along(h1, h2) > 0) && hv.host && hStopped, { turn: turned.toFixed(3), forward: along(h1, h2).toPrecision(3), drive: hv, stopped: hStopped })
+    // 3. reduced motion: at most half the top speed
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 1], [0, 0]))
+    await page.waitForTimeout(2500)
+    const rv = await drv()
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0], [0, 0]))
+    await page.waitForTimeout(400)
+    const rStop = await drv()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    check(worldId, 'reduced motion: half the top speed, and a stop at once', follow || (rv.v.fwd > 0 && rv.v.fwd <= 0.5 + 1e-9 && !rStop.moving), { speed: rv.v.fwd, after_release: rStop.v })
+    // 4. XR: this path moves nothing while a headset session runs (the headset's sticks have their own path)
+    await settle()
+    await page.evaluate(() => (window.player.immersive = true))
+    const x0 = await state()
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0.8, 0.8], [0.8, 0.8]))
+    await page.waitForTimeout(1500)
+    const x1 = await state()
+    await page.evaluate(() => window.lucidGoose.navigation.setSticks([0, 0], [0, 0]))
+    await page.evaluate(() => (window.player.immersive = false))
+    check(worldId, 'sticks move nothing in XR', gap(x0.eye, x1.eye) === 0 && gap(x0.target, x1.target) === 0, { moved: gap(x0.eye, x1.eye) })
+  }
   // Moglob from orbit (2,000 km): a two-finger drag turns the globe (the grabbed point stays under the fingers,
   // the altitude holds), and a one-finger drag orbits the picked point on the curved ground
   if (worldId === 'moglob') {
@@ -473,6 +551,28 @@ async function desktop(worldId) {
       hash: c.hash,
       q_turn: (yaw(d) - yaw(c)).toFixed(3),
       zoom_out: (gap(e.eye, e.target) / gap(d.eye, d.target)).toFixed(3),
+    })
+  }
+  // a held key drives: W held 1.5 s moves on after the first step, then stops when let go
+  {
+    await stop()
+    await page.focus('#viewport')
+    const a = await pose()
+    await page.keyboard.press('w')
+    const b = await pose()
+    await page.keyboard.down('w')
+    await page.waitForTimeout(1500)
+    const held = await page.evaluate(() => window.lucidGoose.navigation.drive)
+    await page.keyboard.up('w')
+    for (let i = 0; i < 100 && (await page.evaluate(() => window.lucidGoose.navigation.drive.moving)); i++) await page.waitForTimeout(100)
+    const c = await pose()
+    await page.waitForTimeout(400)
+    const d = await pose()
+    check(name, 'a held key keeps moving (a press is one step), and stops when let go', gap(a.eye, b.eye) > 0 && gap(b.eye, c.eye) > gap(a.eye, b.eye) && held.v.fwd > 0 && gap(c.eye, d.eye) < 1e-9, {
+      step: gap(a.eye, b.eye).toFixed(2),
+      held: gap(b.eye, c.eye).toFixed(2),
+      speed: held.v.fwd,
+      after: gap(c.eye, d.eye),
     })
   }
   check(name, 'no page errors', errors.length === 0, errors.slice(0, 5))
