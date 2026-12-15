@@ -4,14 +4,17 @@
 //
 // The contract with the two hosts (the WGSL field shader and the GLSL baked-mesh material):
 //   Ctx      what the host knows at a surface point: p (actor frame), loc (the region's own frame for a
-//            one-primitive region, else p), q (the frame of the region's first primitive: hair follows its
-//            bone), turn (the quaternion from q's frame to the actor), view (unit, to the eye), ng (the
+//            one-primitive region, else p), q (the point in the REST frame of the region's first primitive:
+//            field-rest.js; patterns on it move with the skin), turn (the quaternion from q's frame to the actor), view (unit, to the eye), ng (the
 //            geometric normal), sun (unit; env 4: actor frame, env 5: world frame), fur (detail 0..1, env 4),
 //            footprint (metres a pixel covers at p), species (env 2/3 animal), wear (a unit's extra rust),
 //            env (the lighting: 0..3 the dragon worlds, 4 a character under the world's light, 5 hard
 //            surfaces under the world's sun and sky, 6 a cave, 7 a body in water: field-water.js), along (a
 //            primitive's own parameter at the point: the profile parameter 0..1 of a sweep or a bell, else 0;
-//            0 on the WebGL2 bake). In env 5, view, ng and sun are in the world frame.
+//            0 on the WebGL2 bake), rest (p carried back to the actor's rest pose by the rigid parts that hold it:
+//            a pattern on rest, or on q, stays on the skin of a moving part; field-rest.js), bend (the quaternion
+//            from the rest pose to now there: a direction fixed to the body). Env 4: species is the character's
+//            height (m; 0 unknown). In env 5, view, ng and sun are in the world frame.
 //   Light    the raw light vectors of the view state (field-gpu.js slots 20-35) and the lamps' level.
 //   Surface  what a finish changes. Defaults (m_surfaceColor): albedo = paint, n = ng, spec .055, rough 30,
 //            no scatter, cavity 1, no sheen, diffuse -1 (none), glow 1, rim tint 1, emitColor -1 (the albedo),
@@ -31,7 +34,7 @@ import { sexprToMaterialLibrary } from './lucid-sexpr.js'
 export const LIBRARY_SOURCE = /* lisp */ `
 (library
  (structs
-  (Ctx :fields [p vec3 loc vec3 q vec3 turn vec4 view vec3 ng vec3 sun vec3 fur f32 footprint f32 species f32 wear f32 env f32 along f32])
+  (Ctx :fields [p vec3 loc vec3 q vec3 turn vec4 view vec3 ng vec3 sun vec3 fur f32 footprint f32 species f32 wear f32 env f32 along f32 rest vec3 bend vec4])
   (Surface :fields [albedo vec3 n vec3 spec f32 rough f32 scatter vec3 cavity f32 sheen vec3 diffuse f32 glow f32 rim vec3 emitColor vec3 emit f32 blend f32 opacity f32])
   (Light :fields [flame vec4 beacon vec4 accent vec4 control vec4 lamp f32])
   (HardTerms :fields [albedo vec3 diffuse vec3 fresnel f32 sky vec3 horizon vec3 glint vec3 key vec3 nh f32 ndl f32 fill vec3]))
@@ -171,13 +174,17 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.scatter (mul (vec3 0.125 0.053 0.019) (add 0.28 rim) (sub 1 toasted)))
      (set s.spec (add 0.024 (mul 0.068 toasted)))))
   (hair :id 9 :model character
-   :desc "Hair (Crumble): stripes of a Turing field, strands along a combed flow turned by Perlin swirl, Kajiya-Kay highlights, grime by height. Fine strands fade with distance (c.fur, c.footprint); stripes and sheen stay."
+   :desc "Hair (Crumble, the loris, any furred character): stripes of a Turing field, locks along a combed flow fixed to the body (down and back in the rest pose, turned with each part; Perlin swirl), two Marschner-like highlights along the strands (R white, TRT tinted) and light through the hair from behind (TT), roots darker than tips, grime by rest height, tips that let the background through at grazing angles near the eye. All patterns are in the rest pose (c.q, c.rest), scaled by the body's height (c.species in env 4; 12.7 m, Crumble's, if 0). Fine strands fade with distance (c.fur, c.footprint); stripes and sheen stay."
    :surface (do
-     (let q c.q) (let n0 s.n)
+     (let size (if (gt c.species 0) c.species 12.7))
+     (let k (div 12.7 size))
+     (let q (mul c.q k)) (let n0 s.n)
      (let tz (turing q))
      (let stripe (add 0.5 (mul 0.5 (clamp tz.w -1 1))))
      (let gW (spin c.turn tz.xyz))
-     (var comb (sub (vec3 0 -1 -0.6) (mul n0 (dot n0 (vec3 0 -1 -0.6)))))
+     ; the comb: down and back in the rest pose (down the limbs, back along the trunk), turned with the part
+     (var comb (spin c.bend (vec3 0 -1 -0.6)))
+     (set comb (sub comb (mul n0 (dot n0 comb))))
      (when (lt (dot comb comb) 1e-6) (set comb (cross n0 (vec3 1 0 0))))
      (set comb (unit comb))
      (var tang (cross n0 gW))
@@ -192,39 +199,47 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (let fine (noise3 (add (mul sw (vec3 18 3 18)) (vec3 4.1))))
      (let strand (smoothstep 0.2 0.8 (add (mul 0.5 (locks sw)) (mul 0.5 fine))))
      (let clump (noise3 (add (mul q (vec3 2.4 0.5 2.4)) (vec3 9.3))))
-     ; locks are 1/7 m wide: fade them where a pixel covers more than half of one
-     (let detail (mul (mix 0.6 1 c.fur) (clamp (sub 1 (sub (mul c.footprint 12) 0.5)) 0 1)))
+     ; locks are 1/7 (of Crumble's metres) wide: fade them where a pixel covers more than half of one
+     (let detail (mul (mix 0.6 1 c.fur) (clamp (sub 1 (sub (mul c.footprint k 12) 0.5)) 0 1)))
      (let lk (locks q))
      (let e 0.05)
      (let lg (sub (vec3 (locks (add q (vec3 e 0 0))) (locks (add q (vec3 0 e 0))) (locks (add q (vec3 0 0 e)))) (vec3 lk)))
      (let lockN (mul (spin c.turn (div lg e)) LOCK_DEPTH 1.6))
      (let n (unit (sub (add n0 (mul lockN (mix 0.5 1 c.fur)) (mul across (mul (sub strand 0.5) 0.7 detail))) (mul gW (mul HAIR_DEPTH 0.12 c.fur)))))
      (set s.n n)
-     ; colour: stripes, clumps, grime (more on the lower limbs), grubby specks
-     (let dirt (add (mul 0.6 (noise3 (add (mul c.p 0.7) (vec3 3.1)))) (mul 0.4 (noise3 (mul c.p 2.3)))))
-     (let low (sub 1 (smoothstep 0.5 6 c.p.y)))
+     ; root (0) to tip (1) within a lock: the gaps between locks are roots
+     (let tip (mix 0.6 (smoothstep 0.15 0.85 strand) detail))
+     ; colour: stripes, clumps, grime by rest height (more on the lower limbs), grubby specks
+     (let r (mul c.rest k))
+     (let dirt (add (mul 0.6 (noise3 (add (mul r 0.7) (vec3 3.1)))) (mul 0.4 (noise3 (mul r 2.3)))))
+     (let low (sub 1 (smoothstep 0.5 6 r.y)))
      (let grime (clamp (sub (add (mul 0.3 dirt) (mul 0.6 low)) 0.1) 0 0.8))
      (var albedo (mul s.albedo (mul (add 0.88 (mul 0.18 stripe)) (add 0.9 (mul 0.2 clump)) (mix 1 (add 0.45 (mul 1 strand)) detail) (add 0.62 (mul 0.55 lk)))))
      (set albedo (mix albedo (mul albedo (vec3 1.5 1.3 1.1)) (mul 0.5 strand detail stripe)))
      (set albedo (mix albedo (vec3 0.105 0.08 0.055) (mul grime 0.7)))
      (set albedo (mul albedo (sub 1 (mul 0.35 (step 0.86 (hash3 (floor (mul q 7)))) grime detail))))
      (set s.albedo albedo)
-     ; Kajiya-Kay with the sun
+     ; along the strands (Kajiya-Kay lobes shifted as Marschner's): R toward the root, white; TRT toward the tip, tinted
      (let L c.sun)
      (let H (unit (add L c.view)))
      (let t1 (unit (add flow (mul n 0.12))))
      (let t2 (unit (sub flow (mul n 0.2))))
      (let s1 (pow (sqrt (max 0 (sub 1 (mul (dot t1 H) (dot t1 H))))) 60))
      (let s2 (pow (sqrt (max 0 (sub 1 (mul (dot t2 H) (dot t2 H))))) 22))
+     ; TT: light through the hair from behind, at the silhouette, more through the tips
+     (let tt (mul (pow (clamp (neg (dot c.view L)) 0 1) 3) (pow (sub 1 (abs (dot n0 c.view))) 2) (add 0.4 (mul 0.6 tip))))
      (let tl (dot flow L))
      (set s.diffuse (mix (max (dot n L) 0) (div (mul (sqrt (max 0 (sub 1 (mul tl tl)))) (max 0 (add (dot n L) 0.25))) 1.25) 0.6))
-     (set s.sheen (mul (add (mul (vec3 0.05 0.047 0.043) s1) (mul albedo 1.1 s2)) (add 0.6 (mul 0.4 stripe)) (mix 1 (add 0.6 (mul 0.8 strand)) detail)))
+     (set s.sheen (add (mul (add (mul (vec3 0.05 0.047 0.043) s1) (mul albedo 1.1 s2)) (add 0.6 (mul 0.4 stripe)) (mix 1 (add 0.6 (mul 0.8 strand)) detail)) (mul albedo 1.6 tt)))
      (set s.glow (mul (add 0.6 (mul 0.4 (smoothstep 0.2 0.9 stripe))) (add 0.6 (mul 0.4 strand))))
-     (set s.cavity (mul (clamp (occlusion c.p n) 0.35 1) (add 0.6 (mul 0.4 (smoothstep 0 2.4 c.p.y))) (add 0.92 (mul 0.08 stripe))))
+     (set s.cavity (mul (clamp (occlusion c.p n) 0.35 1) (add 0.6 (mul 0.4 (smoothstep 0 2.4 r.y))) (add 0.92 (mul 0.08 stripe)) (mix 0.8 1 tip)))
      (set s.spec 0)
      (set s.rough 12)
      (set s.rim (mul albedo 5))
-     (set s.emitColor (mul (vec3 1 0.62 0.3) 0.5))))
+     (set s.emitColor (mul (vec3 1 0.62 0.3) 0.5))
+     ; at grazing angles near the eye the tips of the locks let what is behind through: a soft, hairy edge
+     (let graze (smoothstep 0.75 0.97 (sub 1 (abs (dot c.ng c.view)))))
+     (set s.opacity (sub 1 (mul 0.9 graze c.fur detail (smoothstep 0.35 0.8 (sub 1 fine)))))))
   (jelly :id 10 :model character
    :desc "A medusa's bell (Chrysaora, the compass jellyfish): clear gel whose opacity follows the path through it, a soft Fresnel rim, light scattered inside; seen through the gel, in the bell's own frame (c.q): four gonads between the radial canals (drawn a few centimetres deeper: parallax), sixteen radial canals, the ring canal, sixteen brown V marks and the brown centre; thirty-two lappets cut at the margin (c.along: the bell's profile parameter); the margin glows (emit, bioluminescence) at night in water (env 7)."
    :surface (do
@@ -330,11 +345,11 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (lamp :id 20 :model hard :desc "A lamp lens; it glows by the lamps' level (Light.lamp) times its emission."
    :shade (set rgb (add (mul t.diffuse 0.5) (mul t.fresnel t.sky 0.5) t.glint)))
   (rust :id 21 :model hard
-   :desc "Paint that rusts from the ground up (actor metres: most below 1.3 m), in blotches and streaks that run down, with dark pits that also tilt the normal. A gradient, so it shows at phone size. c.wear adds to it (a unit's wear; Parkie)."
-   :surface (do (let a (add c.p.xy (mul c.p.z (vec2 0.63 0.73))))
+   :desc "Paint that rusts from the ground up (the rest pose's metres, c.rest: the patches stay on a moving limb; most below 1.3 m), in blotches and streaks that run down, with dark pits that also tilt the normal. A gradient, so it shows at phone size. c.wear adds to it (a unit's wear; Parkie)."
+   :surface (do (let r c.rest) (let a (add r.xy (mul r.z (vec2 0.63 0.73))))
      (let blot (add (mul 0.6 (pigment (mul a 2.7))) (mul 0.4 (pigment (mul a 7.3)))))
-     (let drip (pigment (vec2 (mul (add c.p.x c.p.z) 13) (mul c.p.y 1.1))))
-     (let rust (clamp (add (mul 0.9 (smoothstep 1.4 0.1 c.p.y)) (mul 1.7 (sub blot 0.5)) (mul 0.6 (sub drip 0.45)) c.wear) 0 1))
+     (let drip (pigment (vec2 (mul (add r.x r.z) 13) (mul r.y 1.1))))
+     (let rust (clamp (add (mul 0.9 (smoothstep 1.4 0.1 r.y)) (mul 1.7 (sub blot 0.5)) (mul 0.6 (sub drip 0.45)) c.wear) 0 1))
      (let grain (pigment (mul a 41)))
      (let pit (mul (smoothstep 0.68 0.93 grain) rust))
      (set s.albedo (mul (mix s.albedo (mix (vec3 0.46 0.16 0.045) (vec3 0.15 0.055 0.025) (pigment (mul a 11))) rust) (sub 1 (mul 0.55 pit))))
@@ -357,7 +372,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (when (gt fine 0) (set wv (mix 0.5 (noise3 (mul q 55)) fine)))
      (let mo (noise3 (add (mul q 6) (vec3 3.1 7.7 1.3))))
      (let fq (clamp (sub 1.6 (mul c.footprint 120)) 0 1))
-     (let groove (mix 0.225 (pow (abs (sin (mul c.p.y 26))) 12) fq))
+     (let groove (mix 0.225 (pow (abs (sin (mul c.rest.y 26))) 12) fq))
      (let quilt (sub 1 (mul 0.22 groove)))
      (let u (add (mul q.x 3) (mul q.z 3)))
      (let fw (max 0.002 (mul c.footprint 4.3)))
@@ -365,7 +380,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (var a (mul s.albedo quilt (add 0.82 (mul 0.26 wv)) (add 0.85 (mul 0.25 mo))))
      (set a (mix a (add (mul a 0.55) (vec3 0.03)) seam))
      (set s.albedo a)
-     (set s.n (unit (add s.n (vec3 0 (mul 0.16 fq (sin (mul c.p.y 52))) 0))))
+     (set s.n (unit (add s.n (vec3 0 (mul 0.16 fq (sin (mul c.rest.y 52))) 0))))
      (set s.blend mo))
    :shade (set rgb (add (mul t.diffuse 0.95) (mul t.fresnel t.sky 0.12) (mul t.key (pow t.nh 12) (add 0.22 (mul 0.2 s.blend)) 0.12))))
   (suitLeg :id 23 :model hard

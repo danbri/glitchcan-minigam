@@ -56,7 +56,8 @@ function records(p) {
   return p.visibleGroups.map((g) => ({
     bounds: g.bounds,
     k: g.k,
-    shapes: g.shapes.map(({ version, ...rest }) => rest),
+    // rest: the pose the program was compiled at (field-rest.js), not a record of the pose now
+    shapes: g.shapes.map(({ version, rest, ...other }) => other),
   }))
 }
 

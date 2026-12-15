@@ -89,9 +89,9 @@ export const SLOW_LORIS = Object.freeze({
   // linear colours: a buff grey-brown coat, the dark dorsal stripe and eye rings, the pale stripe between the
   // eyes and the pale underside, grey-pink palms and digits, the eye with its tapetum (eye finish, materials.js)
   palette: {
-    coat: { color: [0.25, 0.2, 0.155], finish: 'fur', label: 'Coat' },
-    dark: { color: [0.06, 0.028, 0.014], finish: 'fur', label: 'Dorsal stripe and eye rings' },
-    pale: { color: [0.56, 0.52, 0.45], finish: 'fur', label: 'Pale stripe and underside' },
+    coat: { color: [0.25, 0.2, 0.155], finish: 'hair', label: 'Coat' },
+    dark: { color: [0.06, 0.028, 0.014], finish: 'hair', label: 'Dorsal stripe and eye rings' },
+    pale: { color: [0.56, 0.52, 0.45], finish: 'hair', label: 'Pale stripe and underside' },
     skin: { color: [0.3, 0.2, 0.165], finish: 'belly', label: 'Palms and digits' },
     nose: { color: [0.045, 0.03, 0.03], finish: 'flesh', label: 'Nose' },
     eye: { color: [0.05, 0.026, 0.012], finish: 'eye', label: 'Eyes', emit: 'shine' },

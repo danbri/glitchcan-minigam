@@ -200,6 +200,11 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   const make = (size, label) =>
     device.createBuffer({ size, label, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST })
   const shapes = make(data.byteLength, 'Lucid field parameters')
+  // each slot's rest record (field-rest.js recordRest), written when its primitive is packed: the hair's frame
+  const restData = new Float32Array(program.count * 8)
+  const rests = make(restData.byteLength, 'Field rest frames')
+  const restOf = new Array(program.count)
+  let restDirty = false
   const ranges = make(meta.byteLength, 'Local Boolean operations')
   const boxBytes = 96
   const boxes = portable ? null : make(program.groups.length * boxBytes, 'Computed ray intervals')
@@ -251,6 +256,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       [0, uniforms],
       [1, shapes],
       [2, ranges],
+      [8, rests],
       ...(portable ? [] : [[3, boxes]]),
       ...(fleet ? [[5, fleet]] : []),
     ].map(([binding, buffer]) => ({ binding, resource: { buffer } }))
@@ -323,6 +329,11 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
         versions[slot] = g.version
         for (const s of g.shapes) {
           const i = slot * 24
+          if (s.rest && restOf[slot] !== s) {
+            restOf[slot] = s
+            restData.set(s.rest, slot * 8)
+            restDirty = true
+          }
           if (!primitives.needsPack(slot++, s, s.version)) continue
           if (s.type === 'taper' || s.type === 'cone' || s.type === 'membrane' || s.type === 'bell') {
             packPrimitive(s, data, i)
@@ -354,6 +365,10 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       }
       if (!count) return
       primitives.flush(device.queue, shapes)
+      if (restDirty) {
+        device.queue.writeBuffer(rests, 0, restData)
+        restDirty = false
+      }
       const changed = regions.flush(device.queue, ranges)
       // A soft body solved on the GPU (characters/soft-runner.js) writes its primitives' records after the
       // CPU's, so the ray intervals below are prepared from the solved records, for every region.

@@ -59,6 +59,8 @@ struct Range {
 @group(0) @binding(0) var<uniform> camera:View;
 @group(0) @binding(1) var<storage,read> fields:array<Shape>;
 @group(0) @binding(2) var<storage,read> regions:array<Range>;
+// Per primitive slot, its rest pose relative to its region's first primitive (field-rest.js recordRest): b, A.
+@group(0) @binding(8) var<storage,read> rests:array<vec4f>;
 // Instancing (field-fleet.js): one program, many transforms in one draw. Each
 // instance has its own actor-space view (vp, eye), its rotation to the
 // world (turn, a quaternion) and its light (light.x: the lamps' level). The
@@ -295,8 +297,8 @@ ${depthFunctions}
 ${profile ? profileFunctions : ''}
 // Character hair displacement (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md). The hair's
 // pattern functions (m_turing, m_locks, m_hairWarp) and its look are in the material library (materials.js).
-// The pattern lives in the frame of the region's first primitive, an ellipsoid
-// or a round or capped cone (y along its axis) that follows its bone, so it moves with the limb. Turing pattern: near the
+// The pattern lives in the rest frame of the region's first primitive (hairFrame: each part's point carried
+// back to the rest pose), so it moves with the skin of every limb segment. Turing pattern: near the
 // onset of a Turing instability the pattern is dominated by modes on the
 // critical wavenumber k_c (amplitude equations), so a sum of plane waves with
 // |k| = k_c in fixed directions makes labyrinth stripes; k_c = 7 rad/m (stripe
@@ -341,25 +343,65 @@ fn m_thickness(p:vec3f,d:vec3f)->f32{
  }
  return min(s,.6);
 }
-fn furFrame(info:vec4f,p:vec3f)->vec3f{
- let f=fields[u32(info.x)];
- if(framed(f)){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
- return p;
-}
 // A first primitive with a frame: an ellipsoid, a round cone (taper), a capped cone or a bell (rotations are
 // isometries, so the hair bound below does not change).
 fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==6. || f.origin.w==7.;}
-// The quaternion from the fur frame to the actor (identity unless the first primitive has a frame).
-fn furTurn(info:vec4f)->vec4f{
- let f=fields[u32(info.x)];
- return select(vec4f(0,0,0,1),f.rotation,framed(f));
+fn qmul(a:vec4f,b:vec4f)->vec4f{return vec4f(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
+// The pattern's frame at p (docs/sdf-materials-20261215.md section 8; field-rest.js, the WebGL2 twin). Each
+// rigid part carries p back to the rest pose (the document's channels): r = Rr (conj(R) (p - o)) + or, R and o
+// its frame now, Rr and or at rest (rests: or and a carrier flag, Rr); turn R conj(Rr) from the rest pose to now.
+// A smooth union mixes the parts' with their join weight (surfaceAt's); soft parts (flag 0: muscle bellies, fat)
+// lag their bones and do not carry the frame. rest: r (the actor's rest pose); q: r in the rest frame of the
+// region's first primitive (a one-primitive region: its own frame, as before); turn: from q's frame to now;
+// bend: from the rest pose to now (a direction fixed to the body).
+struct Frame { rest:vec3f, q:vec3f, turn:vec4f, bend:vec4f }
+fn primFrame(slot:u32,p:vec3f)->Frame{
+ let f=fields[slot];
+ let on=framed(f);
+ let R=select(vec4f(0,0,0,1),f.rotation,on);
+ let o=select(vec3f(0),f.origin.xyz,on);
+ let Rr=rests[2u*slot+1u];
+ let bend=qmul(R,vec4f(-Rr.xyz,Rr.w));
+ return Frame(spin(Rr,spin(vec4f(-R.xyz,R.w),p-o))+rests[2u*slot].xyz,vec3f(0),bend,bend);
+}
+fn hairFrame(info:vec4f,p:vec3f)->Frame{
+ let first=u32(info.x);
+ var fr=primFrame(first,p);
+ if(info.y>1. && info.z==1.){
+   let k=info.w;
+   var a=0.;
+   var have=false;
+   for(var j=0u;j<u32(info.y);j++){
+     if(rests[2u*(first+j)].w<.5){continue;}
+     let b=sampleShape(fields[first+j],p);
+     if(!have){fr=primFrame(first+j,p);a=b;have=true;continue;}
+     let delta=a-b;
+     let w=select(select(0.,1.,delta>0.),clamp(.5+.5*delta/max(k,1.e-12),0.,1.),k>0.);
+     if(w>0.){
+       let o=primFrame(first+j,p);
+       fr.rest=mix(fr.rest,o.rest,w);
+       fr.turn=mix(fr.turn,select(o.turn,-o.turn,dot(fr.turn,o.turn)<0.),w);
+     }
+     let h=max(0.,k-abs(delta));
+     a=min(a,b)-.25*h*h/max(1.e-12,k);
+   }
+   fr.turn=normalize(fr.turn);
+ }
+ let R0=rests[2u*first+1u];
+ fr.q=spin(vec4f(-R0.xyz,R0.w),fr.rest-rests[2u*first].xyz);
+ fr.bend=fr.turn;
+ fr.turn=qmul(fr.turn,R0);
+ return fr;
 }
 fn furDistance(info:vec4f,p:vec3f,fur:f32)->f32{
  let d=regionDistance(info,p);
- if(fur<=0. || d>=HAIR_SHELL){return d;}
- let q=furFrame(info,p);
+ // the body's height scales the pattern (the hair finish's k = 12.7 m / height): depth x 1/k, frequency x k, so the
+ // slope and the bound HAIR_L do not change
+ let size=select(1.,camera.control.w/12.7,camera.control.w>0.);
+ if(fur<=0. || d>=HAIR_SHELL*size){return d;}
+ let q=hairFrame(info,p).q/size;
  let t=clamp(m_turing(q).w,-1.,1.);
- return (d+fur*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q))))/HAIR_L;
+ return (d+fur*size*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q))))/HAIR_L;
 }
 // Negative distance signals a miss. Return before running surface and
 // lighting code, including on implementations that demote a discard to
@@ -506,8 +548,9 @@ fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec4f{
  let hard=env==5.;
  let ng=select(normal,spin(pose.turn,normal),hard);
  let v=select(view,spin(pose.turn,view),hard);
- let c=Ctx(p,loc,furFrame(regionInfo,p),furTurn(regionInfo),v,ng,unit(camera.beacon.xyz),
-   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env,f.along);
+ let fr=hairFrame(regionInfo,p);
+ let c=Ctx(p,loc,fr.q,fr.turn,v,ng,unit(camera.beacon.xyz),
+   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env,f.along,fr.rest,fr.bend);
  return m_surfaceColor(c,f.paint,f.finish,Light(camera.flame,camera.beacon,camera.accent,camera.control,pose.light.x));
 }
 // The fragment of a surface: the material's premultiplied colour (field pipelines blend one, one minus source

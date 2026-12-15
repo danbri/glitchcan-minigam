@@ -7,13 +7,15 @@ import * as T from 'three'
 import { meshSDF } from './sdf-mesh.js'
 import { primitiveDistance, regionDistance, sampleFieldPadded } from './field-sample.js'
 import { finishId, materialSource } from './materials.js'
+import { hairFrameAt } from './field-rest.js'
 
 export const BAKE_CELLS = 40
 const HAIR = finishId('hair')
 
 const v = new T.Vector3(),
   w = new T.Vector3(),
-  q = new T.Quaternion()
+  q = new T.Quaternion(),
+  bq = new T.Quaternion()
 
 // The paint and finish of a region at a point, as the field shader's surfaceAt chooses them: in a smooth
 // union the nearer primitive's finish and the paints mixed with the join's polynomial weight; in other
@@ -69,8 +71,8 @@ function localOf(g, p, out) {
 
 /**
  * A mesh of a field program in the actor's frame, with the material library's inputs per vertex: fPaint
- * (rgb, emission), fFinish (the finish id), fLoc, fQ and fTurn (the hair's frame: the region's first primitive
- * when it has a frame: an ellipsoid, a round or capped cone) and fOcc (the field's occlusion, probed along the bake's normal; hair only).
+ * (rgb, emission), fFinish (the finish id), fLoc, fQ and fTurn (the hair's frame: the point in the rest frame of
+ * the region's first primitive and the turn from it to the actor, field-rest.js hairFrameAt) and fOcc (the field's occlusion, probed along the bake's normal; hair only).
  */
 export function bakeSurface(program, cells = BAKE_CELLS) {
   const box = new T.Box3()
@@ -96,6 +98,8 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
     finish = new Float32Array(n),
     loc = new Float32Array(3 * n),
     fq = new Float32Array(3 * n),
+    restAt = new Float32Array(3 * n),
+    bendAt = new Float32Array(4 * n),
     turn = new Float32Array(4 * n),
     occ = new Float32Array(n).fill(1),
     colors = new Float32Array(3 * n)
@@ -108,6 +112,8 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
     const g = sampleFieldPadded(program, p, pad)[1]
     if (!g) {
       paint.set([0.62, 0.66, 0.72, 0], 4 * i)
+      p.toArray(restAt, 3 * i)
+      bendAt[4 * i + 3] = 1
       turn[4 * i + 3] = 1
       continue
     }
@@ -116,15 +122,12 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
     colors.set([at.r, at.g, at.b], 3 * i)
     finish[i] = at.finish
     localOf(g, p, l).toArray(loc, 3 * i)
-    const first = g.shapes[0]
-    // a first primitive with a frame (field-shader.js framed): ellipsoid, round cone, capped cone
-    if (first.type === 'ellipsoid' || first.type === 'taper' || first.type === 'cone' || first.type === 'bell') {
-      l.copy(p).sub(first.center).applyQuaternion(q.copy(first.quat).conjugate()).toArray(fq, 3 * i)
-      first.quat.toArray(turn, 4 * i)
-    } else {
-      p.toArray(fq, 3 * i)
-      turn[4 * i + 3] = 1
-    }
+    // the hair's frame: the point in the rest frame of the region's first primitive (field-rest.js)
+    hairFrameAt(g, p, l, q, w, bq)
+    bq.toArray(bendAt, 4 * i)
+    l.toArray(fq, 3 * i)
+    q.toArray(turn, 4 * i)
+    w.toArray(restAt, 3 * i)
     if (at.finish === HAIR) {
       // m_occlusion of the field shader: two probes of the region's distance along the normal
       nn.fromArray(bake.normals, 3 * i)
@@ -146,6 +149,8 @@ export function bakeSurface(program, cells = BAKE_CELLS) {
   geometry.setAttribute('fLoc', new T.Float32BufferAttribute(loc, 3))
   geometry.setAttribute('fQ', new T.Float32BufferAttribute(fq, 3))
   geometry.setAttribute('fTurn', new T.Float32BufferAttribute(turn, 4))
+  geometry.setAttribute('fRest', new T.Float32BufferAttribute(restAt, 3))
+  geometry.setAttribute('fBend', new T.Float32BufferAttribute(bendAt, 4))
   geometry.setAttribute('fOcc', new T.Float32BufferAttribute(occ, 1))
   geometry.setIndex(new T.Uint32BufferAttribute(bake.indices, 1))
   geometry.computeBoundingSphere()
@@ -158,6 +163,8 @@ in float fFinish;
 in vec3 fLoc;
 in vec3 fQ;
 in vec4 fTurn;
+in vec3 fRest;
+in vec4 fBend;
 in float fOcc;
 #ifdef USE_INSTANCING
 in vec4 fLight;
@@ -165,6 +172,8 @@ in vec4 fLight;
 out vec3 vP;
 out vec3 vLoc;
 out vec3 vQ;
+out vec3 vRest;
+flat out vec4 vBend;
 out vec4 vPaint;
 out float vOcc;
 out vec3 vNormal;
@@ -185,6 +194,8 @@ void main() {
   vP = position;
   vLoc = fLoc;
   vQ = fQ;
+  vRest = fRest;
+  vBend = fBend;
   vTurn = fTurn;
   vPaint = fPaint;
   vFinish = fFinish;
@@ -204,6 +215,8 @@ uniform vec4 control;
 in vec3 vP;
 in vec3 vLoc;
 in vec3 vQ;
+in vec3 vRest;
+flat in vec4 vBend;
 in vec4 vPaint;
 in float vOcc;
 in vec3 vNormal;
@@ -227,7 +240,7 @@ void main() {
   vec3 ng = normalize(hard ? vWorldNormal : vNormal);
   if (dot(ng, view) < 0.0) ng = -ng;
   Ctx c = Ctx(vP, vLoc, vQ, vTurn, view, ng, m_unit(beacon.xyz), env == 4.0 ? beacon.w : 0.0,
-    length(vP - vEye) * control.y, control.w, vPose.y, env, 0.0);
+    length(vP - vEye) * control.y, control.w, vPose.y, env, 0.0, vRest, vBend);
   // The WebGL2 stage draws fields opaque, so a gel finish (premultiplied by its opacity) is screen-door
   // transparent: a pixel stays where its opacity passes a fixed interleaved-gradient threshold (the same pattern
   // every frame and in both eyes: no shimmer while still), with its colour divided back.

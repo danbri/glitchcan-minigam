@@ -7,6 +7,7 @@ import { validateDocument } from './lucid-flow.js'
 import { createLucidState, scalarOps } from './lucid-rig.js'
 import { dependsOn, fieldSchedule } from './field-schedule.js'
 import { finishId, finishNames, useMaterials } from './materials.js'
+import { boneQuat, recordRest } from './field-rest.js'
 
 const deg = Math.PI / 180,
   up = new V(0, 1, 0)
@@ -466,8 +467,9 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
         const length = delta.length(),
           scale = m.getMaxScaleOnAxis()
         size.set(radius(r1()) * scale, length * 0.5, radius(r2()) * scale)
+        // the frame only places the hair's pattern (field-rest.js boneQuat: the roll follows the bone, not the swing)
         if (length < 1e-8) quat.identity()
-        else quat.setFromUnitVectors(up, delta.multiplyScalar(1 / length))
+        else boneQuat(quat, delta.x / length, delta.y / length, delta.z / length)
         // The convex hull of two balls needs only their own radii at the
         // endpoints. The wide tip does not extend the whole narrow tip.
         bounds.min.copy(a).addScalar(-size.x).min(delta.copy(b).addScalar(-size.z))
@@ -527,6 +529,8 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
     // reach (metres): grow the bounds, not the shape, for a primitive that a GPU solver moves within that
     // distance of its pose here (soft-runner.js writes its record; the proxies must still cover it).
     const reach = p.reach != null ? input('reach') : null
+    // a soft part (it has a reach: a muscle belly, a fat pad) lags its bones: it does not carry the pattern's frame
+    shape.soft = reach != null
     schedule(poseInputs, () => {
       pose()
       if (reach) {
@@ -681,7 +685,10 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
       return program
     },
   })
-  return program.update()
+  program.update()
+  // the rest pose (the document's channels): patterns are evaluated in it (field-rest.js)
+  recordRest(groups)
+  return program
 }
 export function validateField(doc) {
   compileField(doc)

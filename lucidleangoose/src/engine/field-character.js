@@ -60,5 +60,7 @@ export function characterState(state, { world, actor, matrix, eye, camera, heigh
   state[27] = actor.far ? 0 : furDetail(pixels)
   state[32] = 4
   state[34] = yaw
+  // the character's height (m): the hair finish scales its pattern and depth by it (materials.js hair)
+  state[35] = actor.height ?? 0
   return state
 }

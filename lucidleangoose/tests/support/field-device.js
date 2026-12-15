@@ -43,6 +43,11 @@ export function fieldDevice(program, fieldMode, flipped = false) {
         'Local Boolean operations': 'regions',
         'Computed ray intervals': 'intervals',
       }[label]
+      // the rest frames (field-rest.js) are the compile's rest pose, not a record of the pose now: kept apart
+      if (label === 'Field rest frames') {
+        const data = new Float32Array(size / 4)
+        return { key: null, data, destroy: noop }
+      }
       buffers[key] = new Float32Array(size / 4)
       return {
         key,
@@ -53,7 +58,8 @@ export function fieldDevice(program, fieldMode, flipped = false) {
     },
     createBindGroup: ({ entries }) => entries,
     queue: {
-      writeBuffer({ key }, offset, data, start = 0, n = data.length - start) {
+      writeBuffer({ key, data: own }, offset, data, start = 0, n = data.length - start) {
+        if (own) return own.set(data.subarray(start, start + n), offset / 4)
         buffers[key].set(data.subarray(start, start + n), offset / 4)
         traffic[key] += n * 4
         traffic.writes++

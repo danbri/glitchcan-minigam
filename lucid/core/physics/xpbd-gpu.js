@@ -384,6 +384,21 @@ const SKINNER = /* wgsl */ `${COMMON}
 @group(0) @binding(3) var<uniform> U: Params;
 
 fn put3(i: u32, v: vec3f) { O[i] = v.x; O[i + 1u] = v.y; O[i + 2u] = v.z; }
+// A rotation matrix with columns x, y, z to a quaternion (x, y, z, w), and the bone frame of a unit axis.
+fn matQuat(x: vec3f, y: vec3f, z: vec3f) -> vec4f {
+  let t = x.x + y.y + z.z;
+  if (t > 0.0) { let s = 0.5 / sqrt(t + 1.0); return vec4f((y.z - z.y) * s, (z.x - x.z) * s, (x.y - y.x) * s, 0.25 / s); }
+  if (x.x > y.y && x.x > z.z) { let s = 2.0 * sqrt(1.0 + x.x - y.y - z.z); return vec4f(0.25 * s, (y.x + x.y) / s, (z.x + x.z) / s, (y.z - z.y) / s); }
+  if (y.y > z.z) { let s = 2.0 * sqrt(1.0 + y.y - x.x - z.z); return vec4f((y.x + x.y) / s, 0.25 * s, (z.y + y.z) / s, (z.x - x.z) / s); }
+  let s = 2.0 * sqrt(1.0 + z.z - x.x - y.y);
+  return vec4f((z.x + x.z) / s, (z.y + y.z) / s, 0.25 * s, (x.y - y.x) / s);
+}
+fn boneQuat(d: vec3f) -> vec4f {
+  var s = sqrt(max(0.0, 1.0 - d.x * d.x));
+  var x = vec3f(1.0 - d.x * d.x, -d.x * d.y, -d.x * d.z) / max(s, 1e-12);
+  if (s <= 1e-4) { s = sqrt(max(1e-12, 1.0 - d.z * d.z)); x = vec3f(-d.z * d.x, -d.z * d.y, 1.0 - d.z * d.z) / s; }
+  return matQuat(x, d, cross(x, d));
+}
 
 @compute @workgroup_size(64) fn skin(@builtin(global_invocation_id) g: vec3u) {
   let id = g.x;
@@ -454,11 +469,10 @@ fn put3(i: u32, v: vec3f) { O[i] = v.x; O[i + 1u] = v.y; O[i + 2u] = v.z; }
   var d = vec3f(0.0, 1.0, 0.0);
   if (len > 1e-8) { d = dv / len; }
   put3(i, 0.5 * (a + b));
+  // the bone frame (lucidleangoose field-rest.js boneQuat): y along the axis, x as near +x as the axis allows, so
+  // the hair's pattern turns with the bone and not with the swing
   var q = vec4f(0.0, 0.0, 0.0, 1.0);
-  if (len > 1e-8) {
-    let r = d.y + 1.0;
-    if (r < 1e-6) { q = vec4f(0.0, 0.0, 1.0, 0.0); } else { q = normalize(vec4f(d.z, 0.0, -d.x, r)); }
-  }
+  if (len > 1e-8) { q = boneQuat(d); }
   O[i + 4u] = q.x; O[i + 5u] = q.y; O[i + 6u] = q.z; O[i + 7u] = q.w;
   put3(i + 8u, vec3f(f.x, h, f.y));
   put3(i + 16u, d);

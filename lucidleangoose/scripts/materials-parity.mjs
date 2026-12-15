@@ -209,7 +209,7 @@ struct U { finish:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,
  let p=ro+t*rd;
  let n=normalize(p-vec3f(0.,3.,0.));
  let env=u.control.x;
- let c=Ctx(p,p-vec3f(0.,3.,0.),p,vec4f(0.,0.,0.,1.),-rd,n,m_unit(u.beacon.xyz),select(0.,u.beacon.w,env==4.),t*u.control.y,u.control.w,u.pose.y,env);
+ let c=Ctx(p,p-vec3f(0.,3.,0.),p,vec4f(0.,0.,0.,1.),-rd,n,m_unit(u.beacon.xyz),select(0.,u.beacon.w,env==4.),t*u.control.y,u.control.w,u.pose.y,env,0.,p,vec4f(0.,0.,0.,1.));
  return vec4f(m_surfaceColor(c,u.paint,u.finish.x,Light(u.flame,u.beacon,u.accent,u.control,u.pose.x)),1.);
 }`
   const glsl = `#version 300 es
@@ -229,7 +229,7 @@ void main(){
  vec3 p=ro+t*rd;
  vec3 n=normalize(p-vec3(0.,3.,0.));
  float env=control.x;
- Ctx c=Ctx(p,p-vec3(0.,3.,0.),p,vec4(0.,0.,0.,1.),-rd,n,m_unit(beacon.xyz),env==4.?beacon.w:0.,t*control.y,control.w,pose.y,env);
+ Ctx c=Ctx(p,p-vec3(0.,3.,0.),p,vec4(0.,0.,0.,1.),-rd,n,m_unit(beacon.xyz),env==4.?beacon.w:0.,t*control.y,control.w,pose.y,env,0.,p,vec4(0.,0.,0.,1.));
  color=vec4(m_surfaceColor(c,paint,finish.x,Light(flame,beacon,accent,control,pose.x)),1.);
 }`
   // WebGPU
