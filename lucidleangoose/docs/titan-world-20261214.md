@@ -1121,6 +1121,11 @@ room), 48 frames a side in blocks of 4, 390 x 844, phone tier, software WebGPU, 
 smoke and beams, the textures (planks, brick, rivets, the painted sky) and the bottles one by one. The arrival is a
 glide from the street through the ground (Drift cuts). Not seen on a real GPU or a Quest.
 
+Later the same day the cave light changed for Squibb's chamber (`caveState`: an opening and the sun in place of a
+ground line; the beacon's colour is the lava's orange in a cave). The rooms give an opening with no radius at the
+street and a sun under the horizon, so no daylight reaches them. The cost: every room's main lamp is now orange; the
+Low Orbit, cooler in Drift, is too warm. The capture above is after that change.
+
 ## Files
 
 Rooms (11.11.2): new `scripts/fields/titan-rooms.mjs`, `public/places/titan-room-{coldtap,loworbit,cellar,club}.json`/`.sexpr`,

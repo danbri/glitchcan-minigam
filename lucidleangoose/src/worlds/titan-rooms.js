@@ -79,14 +79,17 @@ export function createTitanRooms({ parent, places, ground, scale = 1, onChange =
     group.position.fromArray(room.frame.origin)
     group.quaternion.copy(room.frame.quaternion)
     group.add(implicit(doc))
-    // the cave light (env 6) in world units, powers in world units squared: Drift's lamp 0 as the beacon (its
-    // colour), lamp 1 as the flame (a warm red in the material library); the ground line at the street
+    // the cave light (env 6, field-actors.js caveState) in world units, powers in world units squared: Drift's lamp 0
+    // as the beacon, lamp 1 as the flame (the material library gives both their colours: a warm red, the lava's
+    // orange). The room has no opening: a point at the street, no radius, and the sun under the horizon, so no
+    // daylight reaches it.
     const [a, b] = doc.lights
     const u2 = scale * scale
     const light = {
-      ground: lightPos(room, [0, ROOM_DEPTH, 0]),
       flame: { position: lightPos(room, b), power: 0.5 * room.second * u2 },
-      beacon: { position: lightPos(room, a), power: 6 * room.lamp[3] * u2, color: room.lamp.slice(0, 3) },
+      beacon: { position: lightPos(room, a), power: 6 * room.lamp[3] * u2 },
+      opening: { position: lightPos(room, [0, ROOM_DEPTH, 0]), radius: 0 },
+      sun: new Vector3(0, -1, 0),
     }
     group.userData.fieldLight = () => light
     if (!room.loading) return // freed while loading
