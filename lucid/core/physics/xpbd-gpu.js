@@ -608,8 +608,8 @@ export class SoftSolverGPU {
     u[30] = extra.k ?? 0
     u[31] = extra.nskin ?? 0
   }
-  /** Encode one frame of dt seconds (one compute pass, one uniform upload). */
-  step(encoder, dt) {
+  /** Encode one frame of dt seconds (one compute pass, one uniform upload). timestampWrites: GPU timing. */
+  step(encoder, dt, { timestampWrites } = {}) {
     if (!(dt > 0)) return
     dt = Math.min(dt, 0.1)
     const S = this.model.substeps,
@@ -617,7 +617,7 @@ export class SoftSolverGPU {
     this.plan.forEach((p, e) => this._params(e, h, this.time + (p[1] + 1) * h, p[3] ?? 0, p[4] ?? 0))
     this.time += dt
     this.device.queue.writeBuffer(this.params, 0, this.paramData)
-    const pass = encoder.beginComputePass({ label: 'Soft XPBD' })
+    const pass = encoder.beginComputePass(timestampWrites ? { label: 'Soft XPBD', timestampWrites } : { label: 'Soft XPBD' })
     this.plan.forEach((p, e) => {
       pass.setPipeline(this.pipes[p[0]])
       pass.setBindGroup(0, this.group, [e * PARAM_STRIDE])

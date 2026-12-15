@@ -121,6 +121,25 @@ export const PLACED = Object.freeze([
     approximate: true,
     source: 'Approximate: a point of the Copernicus GLO-90 tiles built for Stromboli (public/terrain/stromboli) on the crater terrace',
   }),
+  Object.freeze({
+    id: 'jellyfish',
+    name: 'Jellyfish',
+    place: 'Greenland Dock',
+    site: 'greenland-dock',
+    body: 'earth',
+    content: 'jellyfish',
+    // 150 m east of the whale along the dock's axis (bearing 110 degrees from the whale's anchor, the OSM way
+    // 259674282 centroid): approximate, on the water. A boneless soft body that swims by its ring muscle
+    // (worlds/jellyfish.js; docs/gpu-soft-physics-20261215.md).
+    anchor: Object.freeze({ lon: -0.03553, lat: 51.49453, on: 'water', heading_deg: 110, scale: 1 }),
+    radius_m: Object.freeze({ enter: 300, leave: 450 }),
+    look: Object.freeze({ inner_m: 15, outer_m: 80, fog: '#8fbfcc', strength: 0.25 }),
+    events: Object.freeze([]),
+    gate: null,
+    view: Object.freeze({ range: 12, heading: 200, pitch: 25 }),
+    approximate: true,
+    source: 'Approximate: 150 m along the dock (bearing 110) from the centroid of OSM way 259674282',
+  }),
 ])
 
 const D2R = Math.PI / 180

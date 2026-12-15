@@ -11,7 +11,10 @@
 // "old": true in a spec draws without the character light, as the old Crumble was.
 // A spec with "sim": { "time", "speed", "alert", "look" } runs the muscle-driven
 // anatomy (src/worlds/crumble-c-body.js) from rest to that time at 60 Hz and sets
-// the field's channels from it; cost frames step it on by 1/60 s each.
+// the field's channels from it; cost frames step it on by 1/60 s each. "gpu": s in such a spec solves the
+// soft layer (muscle bellies, fat) on the GPU for the last s seconds (soft-runner.js), as the live page does.
+// A spec with "jelly": { "seconds", "gpu": bool } draws the jellyfish (src/worlds/jellyfish.js) after that
+// many seconds of swimming, solved on the CPU or the GPU, lifted by "lift" metres over the slab.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -52,9 +55,10 @@ try {
         contentType: 'text/html',
         body: '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>',
       })
-    const m = /^\/(src|scripts\/fields|public|docs|node_modules\/three)\/[a-z0-9_./-]+\.(m?js|json)$/i.exec(path)
+    // /lucid/core/: the shared Lucid physics (soft-model.js, xpbd-gpu.js), beside this app in the checkout
+    const m = /^\/(src|scripts\/fields|public|docs|node_modules\/three|lucid\/core)\/[a-z0-9_./-]+\.(m?js|json)$/i.exec(path)
     if (!m) return route.abort()
-    const body = await readFile(new URL('.' + path, ROOT))
+    const body = await readFile(new URL((m[1] === 'lucid/core' ? '..' : '.') + path, ROOT))
     return route.fulfill({ contentType: types[m[2]], body })
   })
   await page.goto('https://lucid.test/?offscreen&gputime=split')
@@ -63,10 +67,28 @@ try {
       const { fieldStage } = await import('/src/engine/field-gpu.js')
       const { implicit } = await import('/src/engine/implicit.js')
       const body = await import('/src/worlds/crumble-c-body.js')
-      let sim = null
-      const simulate = (spec) => {
-        if (!sim || sim.time > spec.time + 1e-6) sim = body.createCrumbleC({ settle: 0 })
-        while (sim.time < spec.time - 1e-6) sim.step(1 / 60, spec)
+      const { softRunner } = await import('/src/engine/characters/soft-runner.js')
+      const { createJellyfish } = await import('/src/worlds/jellyfish.js')
+      let sim = null,
+        runner = null
+      // gpu: the last seconds of the run are solved on the GPU (frames drawn, so the field pass encodes them)
+      const simulate = async (spec, a, gpu) => {
+        if (!sim || sim.time > spec.time + 1e-6 || gpu || runner) {
+          runner?.dispose()
+          runner = null
+          sim = body.createCrumbleC({ settle: 0 })
+        }
+        while (sim.time < spec.time - (gpu ?? 0) - 1e-6) sim.step(1 / 60, spec)
+        if (gpu) {
+          runner = softRunner(sim.xp, { onMode: (m) => (sim.softOn = m) })
+          runner.attach(a.program)
+          while (sim.time < spec.time - 1e-6) {
+            sim.step(1 / 60, spec)
+            runner.advance(1 / 60)
+            a.setChannels(body.crumbleChannels(sim))
+            await frame()
+          }
+        } else if (a.program.gpuSkin) delete a.program.gpuSkin
         return body.crumbleChannels(sim)
       }
       const { PerspectiveCamera, Scene, Group } = await import('three')
@@ -132,6 +154,21 @@ try {
         camera.lookAt(...target)
       }
       async function setup(spec) {
+        if (spec.jelly) {
+          const j = createJellyfish()
+          root.clear()
+          root.add(j)
+          j.position.y = spec.lift ?? 4
+          aim(spec)
+          for (let t = 0; t < spec.jelly.seconds; t += 1 / 60) {
+            j.step(1 / 60)
+            if (spec.jelly.gpu) await frame()
+          }
+          if (!spec.jelly.gpu) j.program.gpuSkin = null
+          world.crumble.fieldProgram = null
+          world.time = spec.time ?? 0
+          return j
+        }
         const a = await actor(spec.doc)
         // The old Crumble had no character light (env 4); "old": true draws it so.
         world.crumble.fieldProgram = spec.old ? null : a.program
@@ -140,7 +177,8 @@ try {
         world.crumble.yaw = spec.sunYaw ?? 0
         world.crumble.night = !!spec.night
         world.crumble.light = null
-        if (spec.sim) a.setChannels(simulate(spec.sim))
+        aim(spec)
+        if (spec.sim) a.setChannels(await simulate(spec.sim, a, spec.gpu))
         world.crumble.far = spec.far ? 1 : 0
         aim(spec)
         return a

@@ -1,0 +1,113 @@
+{
+ "date": "2026-12-15",
+ "hz": 72,
+ "frames": 8,
+ "rounds": 3,
+ "gpu": {
+  "adapter": "llvmpipe: Mesa 26.0.8-1ubuntu0.3 (LLVM 20.1.2)",
+  "timing": "timestamp-query"
+ },
+ "cpu": "Node v22.23.5",
+ "parity_m_after_3_frames": 0.000002719130602631101,
+ "rows": [
+  {
+   "model": "jellyfish (GPU tier)",
+   "characters": 1,
+   "points": 226,
+   "constraints": 622,
+   "colours": 22,
+   "substeps": 4,
+   "dispatches": 104,
+   "cpu_ms": 1.387,
+   "gpu_ms": 5.112
+  },
+  {
+   "model": "jellyfish (GPU tier)",
+   "characters": 10,
+   "points": 226,
+   "constraints": 622,
+   "colours": 22,
+   "substeps": 4,
+   "dispatches": 104,
+   "cpu_ms": 9.339,
+   "gpu_ms": 10.289
+  },
+  {
+   "model": "jellyfish (GPU tier)",
+   "characters": 100,
+   "points": 226,
+   "constraints": 622,
+   "colours": 22,
+   "substeps": 4,
+   "dispatches": 104,
+   "cpu_ms": 75.347,
+   "gpu_ms": 25.035
+  },
+  {
+   "model": "jellyfish (CPU tier)",
+   "characters": 1,
+   "points": 82,
+   "constraints": 190,
+   "colours": 14,
+   "substeps": 4,
+   "dispatches": 72,
+   "cpu_ms": 0.227,
+   "gpu_ms": 4.26
+  },
+  {
+   "model": "jellyfish (CPU tier)",
+   "characters": 10,
+   "points": 82,
+   "constraints": 190,
+   "colours": 14,
+   "substeps": 4,
+   "dispatches": 72,
+   "cpu_ms": 2.502,
+   "gpu_ms": 4.456
+  },
+  {
+   "model": "jellyfish (CPU tier)",
+   "characters": 100,
+   "points": 82,
+   "constraints": 190,
+   "colours": 14,
+   "substeps": 4,
+   "dispatches": 72,
+   "cpu_ms": 17.278,
+   "gpu_ms": 9.961
+  },
+  {
+   "model": "Crumble soft layer",
+   "characters": 1,
+   "points": 120,
+   "constraints": 86,
+   "colours": 3,
+   "substeps": 4,
+   "dispatches": 21,
+   "cpu_ms": 0.056,
+   "gpu_ms": 1.245
+  },
+  {
+   "model": "Crumble soft layer",
+   "characters": 10,
+   "points": 120,
+   "constraints": 86,
+   "colours": 3,
+   "substeps": 4,
+   "dispatches": 21,
+   "cpu_ms": 0.999,
+   "gpu_ms": 1.704
+  },
+  {
+   "model": "Crumble soft layer",
+   "characters": 100,
+   "points": 120,
+   "constraints": 86,
+   "colours": 3,
+   "substeps": 4,
+   "dispatches": 21,
+   "cpu_ms": 6.86,
+   "gpu_ms": 2.687
+  }
+ ]
+}

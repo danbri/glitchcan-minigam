@@ -21,6 +21,7 @@ import { sparring } from './sparring.js'
 import { rookBattle } from './rookstorm.js'
 import { dragon, squibb } from './dragon.js'
 import { implicit } from '../engine/implicit.js'
+import { createJellyfish } from './jellyfish.js'
 import { declareSources } from '../engine/sources.js'
 import hearthDoc from '../../public/places/stromboli-hearth.json' with { type: 'json' }
 
@@ -257,6 +258,17 @@ function hearthContent(sub) {
 }
 
 /**
+ * A jellyfish in Greenland Dock: a soft body solved on the GPU when the field pass is WebGPU, else on the CPU
+ * (worlds/jellyfish.js). It drifts on a 6 m leash round its anchor by its own bell pulses.
+ */
+function jellyfishContent(sub) {
+  const jelly = sub.add('jellyfish', createJellyfish())
+  sub.animate((t, dt) => jelly.step(dt))
+  sub.cleanup(() => jelly.disposeSoft())
+  return { sense: () => jelly.sense() }
+}
+
+/**
  * A scene's own follow camera ({ home, follow(camera, controls) }, in the content's metres, y up) run in the
  * page's frame: the camera and the orbit target go into the anchor's frame, the scene's camera moves them there,
  * and they come back. Orbit, zoom and the person's grip on the controls stay as they are.
@@ -313,7 +325,7 @@ function lend(host, handles) {
   }
 }
 
-export const CONTENT = Object.freeze({ whale: whaleContent, 'fox-fight': foxContent, 'wizard-battle': wizardContent, 'squibb-hearth': hearthContent })
+export const CONTENT = Object.freeze({ whale: whaleContent, 'fox-fight': foxContent, 'wizard-battle': wizardContent, 'squibb-hearth': hearthContent, jellyfish: jellyfishContent })
 
 /**
  * Attach the placed scenes to a globe world (#moglob). options: globe (geo-frame.js
@@ -365,9 +377,9 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     reserve: () => states.stats().reduce((n, r) => n + (r.state === 'away' || r.state === 'kept' ? 0 : (VERTS[byId.get(r.id)?.content] ?? 5e5)), 0),
   })
   // A scene's typical vertices (measured: whale 170,000, fox fight 724,000; the field scenes draw proxies only).
-  const VERTS = { whale: 2e5, 'fox-fight': 8e5, 'wizard-battle': 4e5, 'squibb-hearth': 1e5 }
+  const VERTS = { whale: 2e5, 'fox-fight': 8e5, 'wizard-battle': 4e5, 'squibb-hearth': 1e5, jellyfish: 2e4 }
   // A scene's typical size, before it is built (bytes): measured once loaded, kept for the next room() test.
-  const ESTIMATE = { whale: 6e6, 'fox-fight': 12e6, 'wizard-battle': 6e6, 'squibb-hearth': 4e6 }
+  const ESTIMATE = { whale: 6e6, 'fox-fight': 12e6, 'wizard-battle': 6e6, 'squibb-hearth': 4e6, jellyfish: 2e6 }
   const report = () => pool?.report({ bytes: [...sizes.values()].reduce((a, b) => a + b, 0) })
 
   /** The content's axes at its anchor (frame directions): +x at heading_deg, up the ellipsoid normal, +z. */
