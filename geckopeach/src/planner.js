@@ -32,10 +32,14 @@ const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 // a shorter front cavity. CMU ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz (b24 dominant), before back
 // vowels at 1.6-2.3 kHz; without it the engine's "cat" burst peaked at 1.9 kHz like its /p/ and was heard as "pet".
 const FRONT = new Set(['IY', 'IH', 'EY', 'EH', 'AE', 'Y'])
+const frontVelar = (c, s) => {
+  if (c.place !== 'velar') return false
+  const v = s.next && (s.next.isV || s.next.p === 'Y') ? s.next : s.prev && s.prev.isV ? s.prev : null
+  return !!v && FRONT.has(v.p)
+}
 function fronted(g, c, s) {
   if (c.place !== 'velar' || !g.on.bodyPlace) return g
-  const v = s.next && (s.next.isV || s.next.p === 'Y') ? s.next : s.prev && s.prev.isV ? s.prev : null
-  if (!v || !FRONT.has(v.p)) return g
+  if (!frontVelar(c, s)) return g
   return { ...g, on: { ...g.on, bodyPlace: g.on.bodyPlace + (PLACE.palatal - PLACE.velar) * K.velFront } }
 }
 // Gesture timing and shape knobs owned by the planner (tools/knobs.mjs finds them). Measured against the rule
@@ -343,10 +347,18 @@ export function plan(phrases, voice, table, opts = {}) {
       return rel(o)
     }
     const spec = spectrum(c.place, fs)
+    // /t d/ release noise has its own peak gain: through the /s/ peak (+12 dB at 3.8 kHz) it was 8-12 dB over CMU
+    // ARCTIC bdl at 2.5-7 kHz (skill: "Stops").
+    if (c.manner === 'stop' && c.place === 'alveolar') Object.assign(spec, { pkDb: K.alvStopPkDb, lpHz: K.alvStopLp * fs })
+    // /k g/ next to a front vowel: the burst peaks higher (bdl 2.5-3 kHz) than next to a back vowel (skill: "Stops").
+    if (c.manner === 'stop' && frontVelar(c, s)) Object.assign(spec, { pkHz: K.velFrontPk * fs, pkDb: K.velFrontPkDb, lpHz: K.velFrontLp * fs })
     // Noise of a jet out of the lips (/f v/, /p b/ release) per voice (voices.js lipNoise): the woman's /f p v/ were
     // 6, 3 and 2 dB under CMU ARCTIC slt while the man's matched bdl (tools/obstruents.py, 2026-12-15).
     const lipN = c.place === 'labial' || c.place === 'labiodental' ? voice.lipNoise || 1 : 1
-    const relG = c.release * K.stopRelease * lipN
+    // /p/: release noise and transient x pGain (CMU ARCTIC bdl /p/ bursts: 1-7 kHz 4-12 dB under the engine's; heard
+    // as /t/; skill: "Stops").
+    const pG = c.manner === 'stop' && c.place === 'labial' && !c.voiced ? K.pGain : 1
+    const relG = c.release * K.stopRelease * lipN * pG
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -375,7 +387,10 @@ export function plan(phrases, voice, table, opts = {}) {
           abduct: c.voiced ? 0 : 1,
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN,
+          burstGain: c.flap ? 0 : c.burst * lipN * pG,
+          // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
+          // is weaker (skill: "Stops").
+          expand: c.manner === 'stop' && c.voiced && !c.flap ? K.vStopExpand : 0,
         },
       })
       let rel = t1
@@ -388,6 +403,7 @@ export function plan(phrases, voice, table, opts = {}) {
         add(rel, 2, { s: { fricGain: c.gain * K.affrGain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
       add(tr, 2, { a: off(g) })
+      add(tr, 2, { s: { expand: 0 } })
       if (c.manner === 'affr') add(t1, 2, { s: { fricGain: 0 } })
       if (c.manner === 'affr' && s.next && s.next.isV && K.affrTail > 0) {
         // As a fricative before a vowel: the noise runs on into the vowel's onset.

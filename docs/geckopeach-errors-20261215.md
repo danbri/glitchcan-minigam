@@ -267,3 +267,113 @@ for the analysis only, which does not move the formants.
 
 No regression beyond noise (worst cell +1.5 +- 2.2; the boy's AA and AO were not measured against a child speaker).
 `tools/check.mjs` passes.
+
+## Stops (2026-12-15, second pass)
+
+Engine before: master `a729fa7d` (affricate fix in). Same 50 sentences, judges, conditions and scoring as above.
+Tools: `tools/errors/stops.py` (`classes`: the stop rows of `errors.json` by stop, position, cluster, stress,
+confusion; `measure`: per stop x onset/coda x stress on recordings and renders; `bars`: /b d g/ closure spectrum;
+`bursts`: burst spectra from `tools/obstruents.py measure`, by context). Reference: CMU ARCTIC bdl, all 250
+sentences (`tools/ceiling-ref.py`, PocketSphinx phone times), the engine man on the same text (`tools/obstruents.mjs`);
+CMU ARCTIC slt (78 sentences) for the woman's voice bar.
+
+### Stop errors before (both judges, 70 of 964)
+
+| stop | n | both | | position | n | both |
+|---|---|---|---|---|---|---|
+| D | 212 | 22 | | D coda | 172 | 20 |
+| P | 136 | 14 | | P onset | 80 | 9 |
+| K | 184 | 12 | | T coda | 152 | 8 |
+| T | 288 | 9 | | K coda | 92 | 7 |
+| G | 48 | 7 | | G onset | 36 | 7 |
+| B | 96 | 6 | | B onset | 96 | 6 |
+
+Coda clusters 25 (of 292), onset singles 17 (328), coda singles 15 (192), onset clusters 13 (152); word-final codas
+36 of 392. Stressed codas 37, stressed onsets 28, all unstressed 5. Confusions: place 17, voicing 14, types differ 11,
+deletion 9, deletion by one judge 9, manner 5. Heard as (Parakeet): P>T 8, D>T 5, K>P 5, P>K 4, T>D 4, K>G 4, D>N 4.
+Words: wide > white/light, gnawed > not, reared and > ridden, oiled/failed/hailed/rained (/ld nd/ codas), spot > stop
+(4), punch > tunch/kunch, kick and keeps > p-, books > w-, glue > blue, colt and coat > cold/code.
+
+The worst sub-class is the coda /d/ (20 of 172): voicing, deletion and manner (D>N).
+
+### Measured against bdl (medians; engine before > after; "voice bar" = 60-400 Hz in the middle of the closure re the
+vowel's same band; "voiced" = share of 20 ms closure frames that are periodic)
+
+| | bdl | engine before | engine after |
+|---|---|---|---|
+| /d/ coda stressed (179): voice bar dB, voiced, release rise dB | -5.4, 1.00, 17.6 | -17.8, 1.00, 27.6 | -8.5, 1.00, 18.3 |
+| /d/ onset stressed (59): silent closure ms, voice bar, voiced | 20, -11.9, 0.75 | 55, -21.6, 0.46 | 8, -12.2, 1.00 |
+| /g/ onset stressed (66) | 18, -13.0, 0.83 | 51, -18.8, 0.44 | 4, -8.0, 1.00 |
+| /g/ coda stressed (20) | 7, -4.6, 1.00 | 54, -20.7, 0.43 | 8, -10.8, 1.00 |
+| /b/ onset stressed (95) | 28, -15.6, 0.69 | 14, -17.5, 0.69 | 3, -8.3, 1.00 |
+
+Voice bar spectrum, /d/ closures (dB re the vowel; 0-200, 200-400, 400-700, 700-1000, 1000-1500 Hz): bdl -15, -14,
+-34, -52, -57; before -23, -28, -38, -46, -51; after -13, -22, -40, -58, -61. slt /d/: -11, -16, -31, -44, -48;
+woman after -13, -14, -31, -54, -60.
+
+Two faults: (1) the closure sealed the tract, oral pressure rose to lung pressure in 45 ms (`fillTau`) and voicing
+stopped: half of a stressed /d g/ closure was silent, a /t k/ cue. Speakers keep voicing by enlarging the cavity.
+(2) The voice bar (glottal source through the walls, one pole at 250 Hz) was 8-12 dB weak below 400 Hz and 6-15 dB
+strong at 0.7-1.5 kHz. Raising its level alone (wall gain 0.4, `A` below) put a murmur in the closure that both
+judges heard as a nasal (D>N 9 and 12, B>M 5 and 5). The tissue low-pass is steep: six poles at 450 Hz fit bdl.
+
+Voiceless bursts (500 Hz bins re the vowel, `stops.py bursts`): /p/ 1-7 kHz 4-12 dB over bdl in every context; /t/
+2.5-7 kHz 6-12 dB over (through the /s/ peak); front /k/ 2.5-5 kHz 8-15 dB under, back /k/ 2.5-4 kHz 8-18 under and
+4.5-5.5 kHz 6-9 over. VOT (onset, stressed): /p/ 42 ms (bdl 29), /t/ 32 (42), /k/ 50 (52).
+
+### Fix (`src/phonemes.js` CONS_KNOBS, `src/planner.js`, `src/tract-core.js`, `src/formant.js`, `src/engine.js`,
+`src/voices.js`)
+
+- `vStopExpand` 0 > 0.6: in a /b d g/ closure the oral pressure is capped at 0.4 of lung pressure (a new source
+  control `expand`, set at the closure and cleared at the release; both backends).
+- `wallPoles` 1 > 6, `wallHz` 250 > 450, `wallGain` 0.1 > 0.25: the voice bar low-pass. Woman `wall` 4 > 1.6 (slt).
+- `pGain` 1 > 0.4: /p/ release noise and transient (bdl /p/ bursts; the spectrum shape already matched).
+- Knobs added at their old values (tried, not taken): `alvStopPkDb` 12, `alvStopLp` 20000 (/t d/ release noise),
+  `velFrontPk/PkDb/Lp` 2800/3/4500 (/k g/ next to a front vowel).
+
+The old values give byte-identical renders (checked on all 100 clips).
+
+### Variants (B - A in WER points against the engine before, paired bootstrap SE; stop errors both judges)
+
+| variant | W man clean | W man tel | W woman clean | W woman tel | P man clean | P man tel | P woman clean | P woman tel | stops |
+|---|---|---|---|---|---|---|---|---|---|
+| A: expand 0.6, wall 0.4 (1 pole) | +2.8 +- 1.8 | +0.0 +- 1.8 | -2.0 +- 2.4 | +7.1 +- 1.9 | +4.1 +- 1.2 | +3.8 +- 2.1 | +4.8 +- 2.4 | +8.1 +- 2.6 | 100 |
+| S: bursts only (pGain 0.4, /t/ 5 dB 4 kHz, /k/ 3.2 kHz) | +2.3 +- 1.8 | +0.8 +- 0.5 | +1.3 +- 1.8 | -0.5 +- 1.7 | +0.5 +- 1.5 | -0.3 +- 1.4 | +1.5 +- 1.1 | +0.3 +- 1.5 | 77 |
+| C: B + S | +0.3 +- 1.9 | +0.0 +- 1.2 | +0.0 +- 2.4 | +0.0 +- 2.4 | -0.8 +- 1.0 | -2.0 +- 1.5 | -1.5 +- 1.8 | -2.5 +- 2.1 | 59 |
+| B: expand 0.6, voice bar 6 poles 450 Hz 0.25 | +0.0 +- 1.8 | -0.5 +- 1.5 | -0.8 +- 2.4 | +1.5 +- 1.6 | -1.3 +- 1.2 | -2.5 +- 0.9 | +0.3 +- 1.7 | -3.6 +- 1.8 | 51 |
+| D: B + pGain 0.4 | -0.8 +- 1.8 | -1.5 +- 1.8 | +0.0 +- 2.4 | +1.0 +- 1.9 | -0.8 +- 1.3 | -2.3 +- 0.9 | -1.0 +- 1.7 | -2.3 +- 2.0 | 51 |
+| E: D + woman wall 1.6 (taken) | -0.8 +- 1.8 | -1.5 +- 1.8 | +0.8 +- 2.3 | -2.8 +- 2.4 | -0.8 +- 1.3 | -2.3 +- 0.9 | +0.0 +- 1.7 | -3.8 +- 2.5 | 48 |
+
+The /k/ burst change (in S and C) moved front /k/ towards bdl's spectrum but made it heard as /p/ more often (K onset
+5 > 10 in C): not taken. E against D, woman: Whisper tel -3.8 +- 1.8, clean +0.8 +- 1.0; Parakeet tel -1.5 +- 2.2,
+clean +1.0 +- 1.1.
+
+### Result (taken defaults; corpus WER %)
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 19.8 > 19.1 | 25.7 > 24.2 | 24.9 > 25.7 | 30.8 > 28.0 |
+| Parakeet-TDT | 8.4 > 7.6 | 18.1 > 15.8 | 15.8 > 15.8 | 23.4 > 19.6 |
+
+Stop errors (both judges) 70 > 48: D 22 > 15, P 14 > 12, K 12 > 9, T 9 > 6, G 7 > 4, B 6 > 2; D coda 20 > 14, G onset
+7 > 4, B onset 6 > 2, P onset 9 > 6; onset singles 17 > 6, coda clusters 25 > 16; woman tel 28 > 15, man tel 18 > 11.
+Confusions: voicing 14 > 9, types differ 11 > 4, manner 5 > 1, place 17 > 15, deletion 9 > 11. Other classes (both):
+stressed vowels 61 > 58, fricatives 23 > 27, glides 18 > 18, liquids 14 > 12, unstressed vowels 14 > 11, affricates
+7 > 7, nasals 4 > 3. `tools/check.mjs` passes.
+
+### Other voices (old knobs against the new defaults; corpus WER %, B - A +- SE)
+
+| judge | boy clean | boy tel | girl clean | girl tel |
+|---|---|---|---|---|
+| Whisper small.en | 23.9 > 26.2 (+2.3 +- 1.7) | 35.1 > 37.2 (+2.0 +- 1.8) | 26.7 > 25.4 (-1.3 +- 1.7) | 45.3 > 42.2 (-3.1 +- 2.6) |
+| Parakeet-TDT | 20.6 > 18.3 (-2.3 +- 1.4) | 34.4 > 31.6 (-2.8 +- 2.3) | 19.8 > 18.6 (-1.3 +- 1.2) | 41.7 > 36.4 (-5.3 +- 1.9) |
+
+Boy on Whisper is 2 points worse in both conditions (1.1-1.4 SE: inside noise, but both cells the same way), better on
+Parakeet. The boy and girl voice bars (`wall` 1, no recordings) are unmeasured.
+
+### Still open
+
+Place: P>T (spot 4, punch) and K>P (kick, keeps, catch) remain (place 15). /t d/ bursts are still 6-12 dB too
+bright at 4-7 kHz (the measured fix was neutral to worse for the judges); /p/ VOT 42 ms against bdl's 29 (VOT_PLACE
+labial 0.7); /d/ coda deletions in /nd ld/ ("and", "rained", "oiled") are partly word-level errors. The engine's
+stop segments are longer than bdl's (/t/ onset 127 ms against 70; the vowels are 1.75 times longer too: rate).

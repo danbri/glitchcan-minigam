@@ -9,9 +9,9 @@ export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2 },
   // woman: her own vowel shapes, fitted near the man's (prior, lips at most 2.3 cm; train-vowels.mjs). Until
   // 2026-12-15 she played half the man's shapes (shapes: 'man', shapeMix: 0.5; vowelsFor still supports it).
-  // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) and wall 4 match CMU ARCTIC slt
-  // (/s sh z t/ levels, voiced closures). Why: the geckopeach skill, "Woman voice" and "Vowel geometry".
-  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 4, accent: 0.22 },
+  // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) and wall 1.6 match CMU ARCTIC slt
+  // (/s sh z t/ levels, voiced closures; wall was 4 with the one-pole voice bar, skill "Stops"). Why: the geckopeach skill, "Woman voice" and "Vowel geometry".
+  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 1.6, accent: 0.22 },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
   boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, accent: 0.2 },

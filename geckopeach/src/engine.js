@@ -6,7 +6,7 @@ import { VOICE_KNOBS } from './voices.js'
 import { FormantCore, HybridCore } from './formant.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
 
-const SMOOTH = { effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
+const SMOOTH = { expand: 0.01, effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
 
 export class Engine {
   // backend: 'tube' (default, the waveguide), 'formant' (Klatt cascade/parallel,
@@ -38,7 +38,7 @@ export class Engine {
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
-    this.src = { effort: 1, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
+    this.src = { expand: 0, effort: 1, voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
     this.srcT = { ...this.src, fricFreq: 5000, pkHz: 4000, pkDb: 0, lpHz: 20000, burstGain: 1, teeth: 0, lips: 0, jaw: 0, vibratoHz: 5.6 }
     this.f0 = voice.f0
     this.f0T = voice.f0
@@ -101,6 +101,8 @@ export class Engine {
       lips: this.srcT.lips,
       jaw: this.srcT.jaw,
       lung: Math.max(0, this.src.lung),
+      // Cavity expansion in a voiced stop closure (planner, CONS_KNOBS.vStopExpand): caps the oral pressure.
+      expand: Math.max(0, this.src.expand),
       vibratoHz: this.srcT.vibratoHz,
       vibratoDepth: this.src.vibratoDepth,
     })

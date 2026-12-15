@@ -56,7 +56,12 @@ export const CONS_KNOBS = {
   preVoiceless: 0.9, // vowel duration factor before a voiceless obstruent in the same word (CMU ARCTIC bdl, not phrase-final: 0.92; was 0.7, Klatt's citation value)
   closureLead: 0.02, // s: stop and nasal closing gestures start this early (x1.5 velar)
   nasalGain: 0.5, // sound radiated from the nostrils
-  wallGain: 0.1, // voice bar: glottal source radiated through the walls in a closure
+  // Voice bar: the glottal source radiated through the walls in a closure, low-passed by the tissue (wallPoles
+  // one-pole sections at wallHz). CMU ARCTIC bdl /b d g/ closures: 0-400 Hz -14 to -25 dB re the vowel, 700-1500 Hz
+  // -52 to -64 dB; one pole at 250 Hz gave -23 to -28 and -46 to -51 (heard as /t/; louder, as a nasal). Skill: "Stops".
+  wallGain: 0.25, // was 0.1 (one pole at 250 Hz)
+  wallHz: 450,
+  wallPoles: 6,
   // Voicing and glottal opening in fricatives (tools/obstruents.py against CMU ARCTIC bdl/slt).
   fricAbduct: 0.6, // glottal opening in a voiceless fricative (0..1)
   vFricAbduct: 0.4, // glottal opening in a voiced fricative: lets oral pressure build, so the jet makes noise
@@ -103,6 +108,15 @@ export const CONS_KNOBS = {
   affrGain: 1.4,
   affrDur: 1.3,
   affrTail: 0.02,
+  // Stops (CMU ARCTIC bdl, tools/errors/stops.py; the skill, "Stops").
+  pGain: 0.4, // /p/ release noise and transient factor (bdl: 1-7 kHz 4-12 dB under the engine's at 1)
+  // /t d/ release noise peak gain and corner (/s z/ keep alvPkDb, alvLp), and /k g/ next to a front vowel. 5 dB and
+  // 4 kHz, and 3.2 kHz +18 dB, matched bdl's burst spectra but did not help the judges (front /k/ heard as /p/ more
+  // often): kept at the old values.
+  alvStopPkDb: 12,
+  alvStopLp: 20000,
+  velFrontPk: 2800, velFrontPkDb: 3, velFrontLp: 4500,
+  vStopExpand: 0.6, // voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
 }
 export const CONS_KNOB_RANGES = {
   fricGain: [0.25, 4],
@@ -164,6 +178,13 @@ export const CONS_KNOB_RANGES = {
   affrGain: [0.5, 4],
   affrDur: [0.8, 1.6],
   affrTail: [0, 0.04],
+  vStopExpand: [0, 0.9],
+  wallHz: [100, 600],
+  wallPoles: [1, 6],
+  pGain: [0.1, 2],
+  alvStopPkDb: [-12, 18],
+  alvStopLp: [2000, 20000],
+  velFrontPk: [1500, 6000], velFrontPkDb: [-12, 18], velFrontLp: [1500, 20000],
 }
 const K = CONS_KNOBS
 // Turbulence source corner (Hz) per place, for a man's tract; voices scale it.

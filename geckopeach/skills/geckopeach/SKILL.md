@@ -815,6 +815,35 @@ AA was heard as AE (bonds > bands, sock > sack, flop > flap: 12 errors of both j
 - Open: AE F1 is 90 Hz (man) and 190 Hz (woman) under bdl/slt (h-V-d AE is raised); unstressed "in" heard with AH;
   IY > EY (well, leaves); UW in canoe and us; stressed vowels are 1.7-2 x bdl's duration (`durScale`).
 
+## Stops (2026-12-15)
+
+Record: docs/geckopeach-errors-20261215.md, "Stops (second pass)"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md).
+
+    python3 -I geckopeach/tools/errors/stops.py classes <dir>/errors.json         # after classes.py
+    python3 -I geckopeach/tools/errors/stops.py measure <repo> <bdl-dir> <eng-dir>  # stop x onset/coda x stress
+    python3 -I geckopeach/tools/errors/stops.py bars <bdl-dir> <eng-dir>            # /b d g/ voice bar spectrum
+    python3 -I geckopeach/tools/errors/stops.py bursts <bdl obs.json> <eng obs.json> # burst spectra by context
+
+- Before: 70 stop errors (both judges); worst sub-class the coda /d/ (20 of 172: voicing, deletion, D>N), then onset
+  /p/ (9, P>T), coda /t/ (8, T>D), /g/ onset (7, G>B). After: 48 (D coda 14, B onset 2, G onset 4).
+- Faults found (do not reintroduce):
+  1. A /b d g/ closure sealed the tract and the oral pressure reached lung pressure in about 45 ms: voicing stopped,
+     half of a stressed /d g/ closure was silent (bdl: voiced 75-100%). `vStopExpand` 0.6 caps the oral pressure at 0.4
+     of lung pressure in the closure (source control `expand`, cavity expansion; both backends).
+  2. The voice bar (one pole at 250 Hz) was 8-12 dB weak below 400 Hz and 6-15 dB strong at 0.7-1.5 kHz. Made louder
+     with that filter it was heard as a nasal (D>N, B>M; WER +3 to +8). The tissue low-pass is steep: `wallPoles` 6
+     at `wallHz` 450, `wallGain` 0.25 (woman `wall` 1.6, was 4) bring the bands up to 1.5 kHz within 0-8 dB of bdl and slt.
+  3. /p/ bursts were 4-12 dB over bdl at 1-7 kHz: `pGain` 0.4 (release noise and transient of /p/).
+- Measured, tried, not taken (knobs kept at old values): /t d/ release noise 5 dB peak and a 4 kHz corner
+  (`alvStopPkDb`, `alvStopLp`; matched bdl's 2.5-7 kHz, judges neutral to worse); front /k/ peak 3.2 kHz +18 dB
+  (`velFront*`; matched bdl's 2.5-4 kHz, but K>P doubled). A voice bar that matches a level in one band is not
+  enough: compare its spectrum (`stops.py bars`).
+- WER before > after (corpus %): Whisper man 19.8 > 19.1 clean, 25.7 > 24.2 tel; woman 24.9 > 25.7, 30.8 > 28.0;
+  Parakeet man 8.4 > 7.6, 18.1 > 15.8; woman 15.8 > 15.8, 23.4 > 19.6.
+- Boy and girl (no recordings): Parakeet 1.3-5.3 points better; Whisper boy +2.0 to +2.3 (SE 1.7-1.8), girl better.
+- Open: P>T in /sp/ ("spot"), K>P before front vowels, /p/ VOT 42 ms against bdl 29; the boy voice bar.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

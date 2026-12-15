@@ -168,7 +168,7 @@ class Air {
     const Ag = AIR.glottisMin + K.glottisSpan * abduct
     const velum = Math.max(0, c.velum)
     const Ac = Math.max(0, m) + velum
-    const pss = lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac))
+    const pss = Math.min(lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac)), lung * (1 - (c.expand || 0))) // as VoiceCore
     const Po = this.P
     const tau = pss > Po ? K.fillTau / Math.sqrt(Ag) : Math.min(0.03, 0.0006 / (Ac + 0.004))
     this.P = pss + (Po - pss) * Math.exp(-dt / tau)
@@ -292,6 +292,7 @@ export class FormantCore {
     this.velum = 0
     this.murmurMix = 0
     this.wall = 0
+    this.wallS = new Float64Array(8)
     this.dc = 0
     this.setStatic()
   }
@@ -357,7 +358,8 @@ export class FormantCore {
   }
   render(out, offset, count, onBlock) {
     const FK = FORMANT_KNOBS
-    const wallK = 1 - Math.exp((-2 * Math.PI * 250) / this.fs)
+    const wallK = 1 - Math.exp((-2 * Math.PI * K.wallHz) / this.fs)
+    const wallN = K.wallPoles
     const bl = this.blockLen
     for (let s = 0; s < count; s++) {
       if (this.blockPos === 0 && onBlock) onBlock()
@@ -375,7 +377,8 @@ export class FormantCore {
         const m = this.murmurMix
         const mur = m > 1e-4 ? (this.mur[0].run(src) + 0.15 * this.mur[1].run(src)) * m * FK.murmur * K.nasalGain * 2 : 0
         this.wall += (src - this.wall) * wallK
-        y += (v * this.open + mur) * FK.gain + this.wall * K.wallGain * (1 - this.open) * FK.voiceBar * 10
+        for (let j = 1, w = this.wall; j < wallN; j++) w = this.wallS[j] += (w - this.wallS[j]) * wallK
+        y += (v * this.open + mur) * FK.gain + (wallN > 1 ? this.wallS[wallN - 1] : this.wall) * K.wallGain * (1 - this.open) * FK.voiceBar * 10
       }
       this.dc += (y - this.dc) * 0.002
       out[offset + s] = y - this.dc

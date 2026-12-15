@@ -520,6 +520,7 @@ export class VoiceCore {
     this.bLpK = 1
     this.bLpHz = 0
     this.wall = 0
+    this.wallS = new Float64Array(8)
     this.openReflection = GLOTTAL_REFLECTION // per voice (voices.js openReflection), set by engine.js
     this.wallScale = 1 // per voice (voices.js wall), set by engine.js
     this.burstPrev = 0
@@ -560,7 +561,9 @@ export class VoiceCore {
     const Ag = AIR.glottisMin + K.glottisSpan * abduct
     // Air leaves through the narrowest oral section and the velum port.
     const Ac = Math.max(0, m) + Math.max(0, c.velum)
-    const pss = lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac))
+    // In a voiced stop closure the speaker enlarges the cavity (larynx lowering, cheeks, tongue root), so the oral
+    // pressure stays under lung pressure and voicing goes on: c.expand caps it (skill: "Stops").
+    const pss = Math.min(lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac)), lung * (1 - (c.expand || 0)))
     const Po = this.oralPressure
     // Filling is limited by the glottal flow (slower through a voicing
     // glottis); venting by the opening, which is fast once it is wide.
@@ -648,7 +651,8 @@ export class VoiceCore {
     const tr = this.tract
     const bl = this.blockLen
     const hpK = 1 - Math.exp((-2 * Math.PI * 500) / this.fs)
-    const wallK = 1 - Math.exp((-2 * Math.PI * 250) / this.fs)
+    const wallK = 1 - Math.exp((-2 * Math.PI * K.wallHz) / this.fs)
+    const wallN = K.wallPoles
     for (let s = 0; s < count; s++) {
       if (this.blockPos === 0 && onBlock) onBlock()
       tr.interpolate((this.blockPos + 1) / bl)
@@ -705,10 +709,13 @@ export class VoiceCore {
       // Voice bar: during a closure the glottal pulses still radiate through
       // the walls of the throat and cheeks, low-passed by the tissue. Without
       // it a /b d g/ closure was 50 dB down, as silent as /p t k/.
+      // Tissue low-passes it steeply (CMU ARCTIC bdl voice bar: -20 dB below 400 Hz, -55 dB at 0.7-1.5 kHz re the
+      // vowel): wallPoles one-pole sections at wallHz (skill: "Stops").
       this.wall += (src - this.wall) * wallK
+      for (let j = 1, w = this.wall; j < wallN; j++) w = this.wallS[j] += (w - this.wallS[j]) * wallK
       // A faint floor (breath, room): closures were digital silence (-110 dB), the real speaker's -45 to -60 dB.
       this.floorLp += (this.rng() - this.floorLp) * 0.15
-      y = y * 0.5 + direct + this.wall * K.wallGain * this.wallScale + this.floorLp * K.floor
+      y = y * 0.5 + direct + (wallN > 1 ? this.wallS[wallN - 1] : this.wall) * K.wallGain * this.wallScale + this.floorLp * K.floor
       // Radiation at the lips is close to a differentiator. The LF source is
       // already the derivative of glottal flow, so the volume velocity out of
       // the lips is already the radiated pressure: no second derivative (one
