@@ -386,12 +386,12 @@ Object.assign(cameras.markers, markerOption(location.search, location.hash))
 // ?agentview=1: the person lets the browser agent (WebMCP) move their view, with the glide and stop rules.
 if (new URLSearchParams(location.search).get('agentview') === '1') cameras.grant('browser-agent', 'move_view')
 const camView = cameraView(player, cameras, {
-  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
+  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? player.world?.unitsPerMetre ?? 1,
 })
 // The compositor: cameras to outputs (looks, layers, drones, panels), comp= in the deep link. docs/compositor-20261215.md
 const compositor = compositorView(player, {
   cameras,
-  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
+  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? player.world?.unitsPerMetre ?? 1,
   worldId: () => worlds[index]?.id ?? null,
   base: import.meta.env.BASE_URL,
 })

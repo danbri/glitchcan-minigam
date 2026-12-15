@@ -59,11 +59,24 @@ export function lifeCode(kind, top, cseed) {
   const c = 2 + Math.round(top) + (cseed & 63) / 64
   return kind === 'round' ? -c : c
 }
-/** The board of a life code: { kind: 'flat' | 'round' | null, top, column }. */
+/**
+ * Drift's heart (scene.wgsl material 9, egg 28: one tall tower in about thirty shows a heart in its lit windows at
+ * 0.6 of its height) added to a life code: a board's code moves 20000 further from 0; a tower with no board gets
+ * 40002 + its height in metres.
+ */
+export function heartCode(code, h) {
+  return Math.abs(code ?? 1) > 1.5 ? Math.sign(code) * (Math.abs(code) + 20000) : 40002 + Math.round(h)
+}
+/** The board of a life code: { kind: 'flat' | 'round' | null, top, column, heart (the tower's height, or 0) }. */
 export function lifeOf(code) {
-  if (!(Math.abs(code) > 1.5)) return { kind: null, top: 0, column: 0 }
-  const a = Math.abs(code) - 2
-  return { kind: code > 0 ? 'flat' : 'round', top: Math.floor(a), column: Math.round((a - Math.floor(a)) * 64) }
+  let a = Math.abs(code)
+  if (a > 30000) return { kind: null, top: 0, column: 0, heart: a - 40002 }
+  const heart = a > 10000
+  if (heart) a -= 20000
+  if (!(a > 1.5)) return { kind: null, top: 0, column: 0, heart: 0 }
+  a -= 2
+  const top = Math.floor(a)
+  return { kind: code > 0 ? 'flat' : 'round', top, column: Math.round((a - top) * 64), heart: heart ? (code > 0 ? Math.round(top / 1.06) : top) : 0 }
 }
 
 // The parts of one lot (cx, cz) into acc { parts, signs, stalls, markets, trees, lots, giants }; returns the lot or null (wild).
@@ -126,10 +139,15 @@ function planLot(gen, cx, cz, acc) {
     // a low tower on a night market's side: Drift's stone in its own shape (no Life board there: Drift's stone
     // towers have none)
     if (marketSide) for (let k = first; k < parts.length; k++) Object.assign(parts[k], { stone: true, tint: [0.19, 0.15, 0.11].map((c) => c * (0.8 + 0.4 * o.s)) })
-    else if (life) for (let k = first; k < parts.length; k++) parts[k].life = life
+    else if (life || o.egg === 28) for (let k = first; k < parts.length; k++) parts[k].life = o.egg === 28 ? heartCode(life, h) : life
     const roofY = v < 0.4 ? 1.06 * h : h
     if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
-    if (h > 80) part('mast', x, roofY, z, 0.5, 15, 0.5, 0, [0.6, 0.55, 0.5])
+    // Drift's antenna on a tower over 80 m (scene.wgsl modern: to h + 15) and its red light, the top 2 m (material 10:
+    // 1, 0.08, 0.04, a blink of 0.4 + 5 a beat; here the beacon emitter, steady)
+    if (h > 80) {
+      part('mast', x, roofY, z, 0.5, Math.max(2, h + 15 - roofY), 0.5, 0, [0.6, 0.55, 0.5])
+      signs.push({ kind: 'beacon', x, y: Math.max(roofY + 1, h + 14), z, face: 0, w: 0.7, h: 0.7 })
+    }
     if (o.fl & 2) part('wall', x, h, z, wx, 7.3, wz, 0, tint.map((c) => c * 1.3))
     // a scrolling LED strip under the crown (Drift's facadeFx, fl 4 or 256): a band 0.75 m tall, 2.6 m under the top,
     // in Drift's cyan (0.2, 0.9, 1)
@@ -151,7 +169,14 @@ function planLot(gen, cx, cz, acc) {
     else part('ledge', x, h, z, 2 * wx + 0.4, 0.5 + wx * 0.32, 2 * wz + 0.4, 0, stone.map((c) => c * 1.2))
     if (o.roof) part('drum', x, h, z, 0.9 * Math.min(wx, wz), 6.5 + 0.1 * h, 0.9 * Math.min(wx, wz), 0, [0.25, 0.3, 0.28])
   } else if (o.typ === 3) part('crystal', x, 0, z, 1, h / 40, 1, o.s * 6.28, [1, 1, 1])
-  else if (o.typ === 8) part('organic', x, 0, z, 1, (h + 4.5) / 61, 1, o.s * 6.28, [1, 1, 1])
+  else if (o.typ === 8) {
+    // the organic facade (gpu-facade.js ldnDriftOrganic); its tint is the bake's mean for the WebGL2 fallback. Drift's
+    // Life screen (scene.wgsl organicLife: 90 % of those 50.4 m or taller, 30 % of the others) from 1.5 m under the
+    // top, as a round board's code
+    const cseed = (Math.imul(gen.wrapS(cx), 7919) + Math.imul(gen.wrapS(cz), 104729)) | 0
+    part('organic', x, 0, z, 1, (h + 4.5) / 61, 1, o.s * 6.28, [0.36, 0.37, 0.37])
+    if (hsh(cseed, 5, 781) < (h >= 12 * 4.2 ? 0.9 : 0.3)) parts[parts.length - 1].life = lifeCode('round', h - 1.5, cseed)
+  }
   else if (o.typ === 4) trees.push({ x, z, h: o.h, s: o.s })
   else if (o.typ === 13) {
     // the corporate pyramid: stepped, glass and stone

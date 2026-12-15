@@ -28,7 +28,8 @@ struct Draw {
   emissionKind:vec4f, params:vec4f, mask:vec4f, key:vec4f, up:vec4f, down:vec4f,
   haze:vec4f, glow:vec4f,
   origin:vec4f, body:vec4f, bodyUp:vec4f, smog:vec4f,
-  lampC:vec4f, lampX:vec4f, lampZ:vec4f, lampP:vec4f, lampK:vec4f, lampA:vec4f
+  lampC:vec4f, lampX:vec4f, lampZ:vec4f, lampP:vec4f, lampK:vec4f, lampA:vec4f,
+  high:vec4f
 }
 @group(0) @binding(0) var<uniform> draw:Draw;
 @group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
@@ -124,6 +125,12 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   o.panel=i.panel;
   o.bodyY=b;
   if(u32(draw.emissionKind.w)==29u){o.tint=crowdTint;o.wall=vec4f(crowdFade,0.,0.,0.);}
+  if(u32(draw.emissionKind.w)==7u){
+    // Drift's organic tower (gpu-facade.js ldnDriftOrganic): the life code, its centre, metres a local unit
+    let ctr=m[3].xyz+draw.origin.xyz;
+    o.wall=vec4f(i.instanceColor.w,ctr.x,ctr.z,length(b)*10.);
+    o.tint.w=draw.tint.w;
+  }
   if(u32(draw.emissionKind.w)==5u){
     // Drift's facade (gpu-facade.js ldnDrift): the tower's Life board (titan-city-plan.js lifeCode, the instance
     // colour's fourth component; 1 none), its centre (world x, z) and a round board's row height (metres: the
@@ -647,6 +654,21 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
       }
       let fc=mix(draw.fogFar.rgb,draw.fogFar.rgb*.6+draw.key.rgb*.22,pow(max(dot(-v,sun),0.),8.));
       rgb=mix(rgb,outputRGB(fc),amt);
+      // The haze aloft (preset.haze.high: two layers, extinction at height 0 and falloff, world units; Titan's from
+      // Drift's space view): over the whole path, no clear distance; what hides the ground from high up
+      if(draw.high.x>0.){
+        var odH=0.;
+        for(var k=0;k<2;k++){
+          let dk=select(draw.high.x,draw.high.z,k==1);
+          let bk=select(draw.high.y,draw.high.w,k==1);
+          let ek=exp(-bk*h0);
+          let dhk=heightOf(i.wp)-h0;
+          var o2=ek*d;
+          if(abs(bk*dhk)>1e-4){o2=(ek-exp(-bk*(h0+dhk)))*d/(bk*dhk);}
+          odH+=dk*o2;
+        }
+        rgb=mix(rgb,outputRGB(fc),clamp(1.-exp(-odH),0.,1.));
+      }
       // Drift's street smog (fogParts' second term): density smog.w, falloff 3.75 times the haze's, up to 0.7,
       // in-scattered light preset.haze.smog.color (display levels); no extra pass
       if(draw.smog.w>0.){
@@ -1118,7 +1140,7 @@ export function createMeshGPU(device, format, depthFormat) {
     down = new Color(),
     tmp = new Color()
   const black = new Color(0)
-  const values = new Float32Array(120)
+  const values = new Float32Array(124)
   const body = new Float64Array(8)
   // Floating origin (floating-origin.js): the camera, eye and model matrices
   // reach float32 relative to view.origin, rebased in doubles. Culling and
@@ -1301,6 +1323,12 @@ export function createMeshGPU(device, format, depthFormat) {
       values[117] = lamps.slope
       values[118] = lamps.depth
     } else values[99] = 0
+    // the haze aloft (preset.haze.high: [{ density, falloff }, ...], world units)
+    const high = preset.haze?.high
+    values[120] = high?.[0]?.density ?? 0
+    values[121] = high?.[0]?.falloff ?? 0
+    values[122] = high?.[1]?.density ?? 0
+    values[123] = high?.[1]?.falloff ?? 0
     let last,
       made = 0,
       triangles = 0
@@ -1363,7 +1391,7 @@ export function createMeshGPU(device, format, depthFormat) {
         values[75] = kind === 0 && nightOn ? ((m.userData?.nightWindows ?? 0) * emitters.window) / 0.62 : 0
         values.set(clock.gpu.subarray(0, 3), 76)
         values.set(clock.gpu.subarray(3, 6), 72)
-      } else if (kind >= 4 && kind <= 6) {
+      } else if (kind >= 4 && kind <= 7) {
         // Drift's facades (gpu-facade.js ldnDrift): the sun's height and the lit windows' radiance (emissive.js)
         values[72] = emitterContext.sunUp
         values[75] = emitters.window

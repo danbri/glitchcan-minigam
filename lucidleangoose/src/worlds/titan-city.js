@@ -57,7 +57,7 @@ import {
 import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { BLOCK_LOTS, farOfBlock, planBlock, tubeOff, tubeSpans } from './titan-city-plan.js'
+import { BLOCK_LOTS, farOfBlock, planBlock, TUBE_Y, tubeOff, tubeSpans } from './titan-city-plan.js'
 import { addRobotaxis } from './robotaxis.js'
 import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
@@ -158,11 +158,11 @@ export const azElToLocal = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG),
 // from DRIFT_TOD), not a sky and ground colour picked by eye.
 export const DRIFT_LIGHT = Math.PI
 export const LOOKS = Object.freeze({
-  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', key: '#ffd0a0', light: 2.7, stars: 0, cloud: 0.55 },
-  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', key: '#ffd0a0', light: 1.05, stars: 0.25, cloud: 0.45 },
-  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', key: [0.2, 0.42, 0.45], light: 1, stars: 0.8, cloud: 0.3, moonlit: true },
+  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], key: '#ffd0a0', light: 2.7, stars: 0, cloud: 0.55 },
+  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], key: '#ffd0a0', light: 1.05, stars: 0.25, cloud: 0.45 },
+  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], key: [0.2, 0.42, 0.45], light: 1, stars: 0.8, cloud: 0.3, moonlit: true },
   // Drift's "Methane snow" look: a pale overcast, thick low haze, flakes falling (createSnow)
-  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', key: '#ffd0a0', light: 1.5, stars: 0, cloud: 0.8 },
+  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], key: '#ffd0a0', light: 1.5, stars: 0, cloud: 0.8 },
 })
 // Drift's times of day (drift-city/src/main.js TOD: Amber day, Saturnshine, Moonglow night, Methane snow), linear,
 // as far as its ambient needs them.
@@ -211,6 +211,13 @@ export function driftAmbient(t) {
 // Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
 // falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
 export const HAZE = Object.freeze({ day: 0.0019, dusk: 0.003, night: 0.0034, snow: 0.0042, falloff: 0.012, clear: 35 })
+// Titan's haze aloft (Drift's space view, space.wgsl: vertical optical depth 0.5 over a 55 km scale height, HS, and
+// 0.07 per km in the lowest 2 km), per metre at height 0 and falloff per metre. From orbit it veils the ground by
+// about half straight down (exp(-0.64)) and hides it at the limb; at street level it adds 4 % to the ground haze.
+export const HAZE_HIGH = Object.freeze([
+  Object.freeze({ density: 0.5 / 55000, falloff: 1 / 55000 }),
+  Object.freeze({ density: 0.07 / 1000, falloff: 1 / 2000 }),
+])
 export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 'dusk' : 'night')
 // Drift's street smog (scene.wgsl fogParts, second term): extinction 0.02 W (0.3 + neon) per metre at the ground, a
 // falloff of 0.045 per metre, up to 0.7, after the same clear 35 m; W the window level of the look (main.js win),
@@ -219,11 +226,17 @@ export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 
 // Drift's tone map (post.wgsl: ACES of 1.05 x, then gamma 2.2) to display levels.
 export const SMOG = Object.freeze({ windows: Object.freeze({ day: 0.35, dusk: 0.95, night: 1.35, snow: 0.4 }), falloff: 0.045 })
 const aces = (x) => Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)))
-/** The street smog of a look at a neon share (0..1): { density per metre, color (display levels) }. */
-export function smogOf(look, share = 0) {
-  const neon = Math.min(1, Math.max(0, 0.2 + 1.1 * share))
+/**
+ * The street smog of a look at a neon share (0..1): { density per metre, color (display levels) }. at: Drift's
+ * noises where the smog is (scene.wgsl fogParts, at the ray's point up to 200 m out; here one value for the view,
+ * at the eye): hue, vnoise(xz / 140, 34), which mixes Drift's violet (0.22, 0.07, 0.25) to its teal (0.06, 0.2,
+ * 0.26), and patch, vnoise(xz / 350, 33), which scales the neon by 0.7 + 0.6 patch. Without it, the mean of both.
+ */
+export function smogOf(look, share = 0, at = null) {
+  const neon = Math.min(1, Math.max(0, (0.2 + 1.1 * share) * (at ? 0.7 + 0.6 * at.patch : 1)))
   const W = SMOG.windows[look] ?? SMOG.windows.day
-  const color = [0.14, 0.135, 0.255].map((c) => Math.pow(aces(1.05 * c * (0.4 + 0.6 * neon)), 1 / 2.2))
+  const hue = at ? at.hue : 0.5
+  const color = [0, 1, 2].map((i) => Math.pow(aces(1.05 * ([0.22, 0.07, 0.25][i] * (1 - hue) + [0.06, 0.2, 0.26][i] * hue) * (0.4 + 0.6 * neon)), 1 / 2.2))
   return { density: 0.02 * W * (0.3 + neon), color }
 }
 
@@ -779,6 +792,8 @@ export async function titanCity(world, sun) {
     lifeTexture.dispose()
   })
   const stoneFacade = facadeMaterial('Drift City stone facade')
+  // the organic towers' ribs, lit floors and Life screens (gpu-facade.js ldnDriftOrganic) on the baked shape
+  const organicFacade = facadeMaterial('Drift City organic facade')
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
   // the tube structure (Drift material 64): painted, not bare metal; a metalness of 0.6 reflected the dark
   // environment and made every junction a black disc from above (owner's screenshot, 2026-12-15)
@@ -906,7 +921,7 @@ export async function titanCity(world, sun) {
     const g = blockGroup(plan, 'Drift block ' + band)
     const meshes = []
     const add = adder(g, meshes)
-    for (const name of BANDED) add(L[name], baked, plan.parts.filter((p) => p.mesh === name), writePart(cx, cz), 'Drift ' + name)
+    for (const name of BANDED) add(L[name], name === 'organic' ? organicFacade : baked, plan.parts.filter((p) => p.mesh === name), writePart(cx, cz), 'Drift ' + name)
     // park trees (Drift's broadleaf crown, ported in nature-forms.js): level 1 near, level 2 in the mid band
     add(L.tree, baked, plan.trees, (o, t, c) => {
       const k = (t.h / 11.6) * 0.8
@@ -947,6 +962,18 @@ export async function titanCity(world, sun) {
       if (j.station) c.setRGB(0.12, 0.16, 0.17)
       else c.setRGB(0.16, 0.26, 0.22)
     }, 'Drift tube junctions')
+    // a station's glazing lit from inside and its band of lettering (scene.wgsl material 65: warm (1, .82, .55) at
+    // 0.2 + 1.3 W on 82 % of the glazing, from 1.8 m under the tube line to 2.5 m over it; the lettering's band to the
+    // drum's top in cyan (.3, .9, 1), about 0.9 (0.4 + W)): emitter drums just outside the glass, in the LED strips'
+    // draw (1.8 (0.3 + W): the glazing at 0.54 of it, the lettering at 0.5)
+    const ringAt = (y0, h, k, t) => (j) => ({ x: j.x, y: TUBE_Y + y0, z: j.z, r: j.r + 0.03, h, tint: t.map((v) => v * k) })
+    const stations = plan.junctions.filter((j) => j.station).flatMap((j) => [ringAt(-1.8, 4.3, 0.54, [1, 0.82, 0.55])(j), ringAt(2.5, 1.5, 0.5, [0.3, 0.9, 1])(j)])
+    add(S.drum, stripLight, stations, (o, j, c) => {
+      o.position.set(j.x - cx, j.y, j.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(2 * j.r, j.h, 2 * j.r)
+      c.setRGB(...j.tint)
+    }, 'Drift station glazing')
     add(L.column, metal, plan.columns, (o, k, c) => {
       o.position.set(k.x - cx, 0, k.z - cz)
       o.rotation.set(0, 0, 0)
@@ -1119,8 +1146,18 @@ export async function titanCity(world, sun) {
   bench.lifeboards = true
   const unGlass = registerToggle('tubeglass', { about: "The traffic tubes' glass in #titancity (A: a pale sheet at 0.2, B: Drift's clear glass with the sky by Fresnel)", get: () => bench.tubeglass, set: (on) => ((bench.tubeglass = !!on), tubeGlassAs(bench.tubeglass)) })
   const unLife = registerToggle('lifeboards', { about: "Drift's Life boards in #titancity's tower windows (A: none, B: on the towers Drift chooses)", get: () => bench.lifeboards, set: (on) => ((bench.lifeboards = !!on), (driftLife.texture = on ? lifeTexture : null)) })
+  // ?benchab=hazealoft (A: no haze aloft, B: Titan's haze aloft, HAZE_HIGH)
+  const highHaze = () => HAZE_HIGH.map((l) => ({ density: l.density / SCALE, falloff: l.falloff / SCALE }))
+  const unHigh = registerToggle('hazealoft', {
+    about: "Titan's haze aloft in #titancity's mesh pass (A: none, B: Drift's space-view haze, two layers)",
+    get: () => !!world.preset?.haze?.high,
+    set: (on) => {
+      if (world.preset?.haze) world.preset.haze.high = on ? highHaze() : null
+    },
+  })
   world.cleanup(unGlass)
   world.cleanup(unLife)
+  world.cleanup(unHigh)
   const untoggle = registerToggle('market', { about: "Drift's market in #titancity (A: none, B: stalls, goods, lamps, pools, paving)", get: () => bench.market, set: (on) => ((bench.market = !!on), showMarket()) })
   const cityBatch = farBatch
     ? {
@@ -1195,8 +1232,10 @@ export async function titanCity(world, sun) {
   // Drift's neon scan (main.js EX.neon): once a second, the share of neon-strip and Chinatown lots in 9 x 9 lots
   // three apart round the eye; the smog follows it slowly
   let neonScan = 0,
-    neonTarget = neonShare
-  function updateSmog(l) {
+    neonTarget = neonShare,
+    // Drift's smog noises at the eye (smogOf), in Drift's local metres
+    smogAt = null
+  function updateSmog(l, look) {
     const now = performance.now()
     if (now < neonScan) return
     const first = !neonScan
@@ -1211,6 +1250,20 @@ export async function titanCity(world, sun) {
         if (!c.wild && (z === 1 || z === 3)) n++
       }
     neonTarget = n / 81
+    // Drift takes its smog's noises where each ray is, 35 to 200 m out; one value for the view: their mean along the
+    // view's heading over that span (at the eye when there is no heading)
+    let dx = (look?.x ?? l.x) - l.x,
+      dz = (look?.z ?? l.z) - l.z
+    const dl = Math.hypot(dx, dz)
+    dx = dl > 1e-6 ? dx / dl : 0
+    dz = dl > 1e-6 ? dz / dl : 0
+    let hue = 0,
+      patch = 0
+    for (let t = 35; t <= 200; t += 33) {
+      hue += gen.vnoise((l.x + dx * t) / 140, (l.z + dz * t) / 140, 34) / 6
+      patch += gen.vnoise((l.x + dx * t) / 350, (l.z + dz * t) / 350, 33) / 6
+    }
+    smogAt = { hue, patch }
     // in a second, half way (Drift: dt 0.5 a second)
     neonShare = first ? neonTarget : neonShare + (neonTarget - neonShare) * 0.4
     // the compositor's layers node turns the street smog on and off (world.streetSmog)
@@ -1218,11 +1271,11 @@ export async function titanCity(world, sun) {
     if (hz) hz.smog = world.streetSmog === false ? null : smogFor(clock.look)
   }
   /** Stream the city for an eye in frame metres: blocks, then the batch. */
-  function streamCity(p, perUpdate) {
+  function streamCity(p, perUpdate, lookAt) {
     const l = fromSphere(p)
     const alt = l.h - heightAt(l.x, l.z)
     hazeEye = l
-    updateSmog(l)
+    updateSmog(l, lookAt ? fromSphere(lookAt) : null)
     let change = stream.update([l.x, l.z], alt, perUpdate ? { perUpdate } : {})
     if (change) detailChanged()
     if (cityBatch?.update()) change = true
@@ -1236,6 +1289,8 @@ export async function titanCity(world, sun) {
   snow.mesh.visible = false
   root.add(snow.mesh)
   world.add('titanCity', root, null, 'Drift City (engine)')
+  // world units a metre, for the compositor (the depth of field, haze and markers read depth in metres)
+  world.unitsPerMetre = SCALE
 
   // ---- sky and time (titan-utc), lights ----
   const key = new DirectionalLight(0xffd0a0, 2)
@@ -1249,7 +1304,7 @@ export async function titanCity(world, sun) {
   const dayAmb = driftAmbient(DRIFT_TOD.day)
   const dayWhite = whiteLinear({ key: linRGB(LOOKS.day.key, LOOKS.day.light), up: linRGB(dayAmb.up, 1), down: linRGB(dayAmb.down, 1) })
   const smogFor = (look) => {
-    const sm = smogOf(look, neonShare)
+    const sm = smogOf(look, neonShare, smogAt)
     return { density: sm.density / SCALE, color: sm.color }
   }
   function applySky({ sun: s, saturn, look }) {
@@ -1274,7 +1329,15 @@ export async function titanCity(world, sun) {
       cloud: L.cloud,
       light: L.light,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
-      haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: world.streetSmog === false ? null : smogFor(look) } : null,
+      haze: options.haze
+        ? {
+            density: HAZE[look] / SCALE,
+            falloff: HAZE.falloff / SCALE,
+            clear: HAZE.clear * SCALE,
+            smog: world.streetSmog === false ? null : smogFor(look),
+            high: HAZE_HIGH.map((l) => ({ density: l.density / SCALE, falloff: l.falloff / SCALE })),
+          }
+        : null,
     }
     snow.mesh.visible = look === 'snow' || options.snow
     // the key: the sun (held at the horizon as it sets), or at night Drift's moon A, Rhea (main.js: the night's sun
@@ -1288,7 +1351,8 @@ export async function titanCity(world, sun) {
     fill.color.setRGB(...amb.up)
     fill.groundColor.setRGB(...amb.down)
     fill.intensity = DRIFT_LIGHT
-    world.scene.fog?.color.set(L.fog)
+    // the air: Drift's fog colour of the look (linear; the night's teal-grey 0.045, 0.06, 0.07)
+    world.scene.fog?.color.setRGB(...DRIFT_TOD[look].fog)
     clock.look = look
     // the lighting name for the compositor's looks (compositor-view.js placeTime)
     world.lighting = look
@@ -1366,7 +1430,7 @@ export async function titanCity(world, sun) {
   for (const p of places.filter(inCity))
     world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: onSphere(p.x, p.z, p.y + 4).map((v) => v * SCALE) })
   // The blocks round the first view, all at once (later ones arrive a few a frame).
-  streamCity(start.camera.map((v) => v / SCALE), 64)
+  streamCity(start.camera.map((v) => v / SCALE), 64, start.target?.map((v) => v / SCALE))
 
   // ---- glides for go_to: the person's camera (player.js) or a look camera of the registry ----
   // Long glides (street to orbit, across the body) follow the globe path of webmcp-world.js.
@@ -1500,7 +1564,8 @@ export async function titanCity(world, sun) {
       const K = (globalThis.innerHeight || 800) / (2 * Math.tan(fov / 2))
       const p = camera.position
       const pm = [p.x / SCALE, p.y / SCALE, p.z / SCALE]
-      const l = streamCity(pm)
+      const t = controls.target
+      const l = streamCity(pm, undefined, [t.x / SCALE, t.y / SCALE, t.z / SCALE])
       eyeAt = l
       lampGridAt(l)
       terrain.update([l.x, l.h, l.z], K)

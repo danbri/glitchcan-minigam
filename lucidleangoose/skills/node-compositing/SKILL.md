@@ -629,6 +629,24 @@ The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the
 - **Compare bloom in screen fractions at the device's render scale**, not in headless pixels: Drift's governor
   drops to 0.36 in software, which doubles its bloom in a capture.
 
+## 7h. What the sixth Drift pass found (2026-12-15; docs/titan-world-20261214.md, section 11.9)
+
+- **Depth in metres needs the world's metres per unit.** The compositor read `#titancity` depth (0.1 world units a
+  metre) as metres, so the focus distance and the circle of confusion were ten times wrong and every capture was
+  soft. A world that is not in `GEO_WORLDS` sets `world.unitsPerMetre`; `main.js` reads it for the camera view and
+  the compositor.
+- **Scale a blur to the picture, not to render pixels.** A blur of 2 to 4 render pixels grows on a phone, where the
+  governor lowers the render scale. Drift's focus blur is a disc of `coc × 3.2 / 720` of the picture height; ported
+  as that, the market stays sharp at any render scale.
+- **A code in the instance colour must not reach alpha.** The organic towers carry a negative Life code in the
+  fourth colour component; the vertex stage passed it on as the tint's alpha and the towers vanished. A facade kind
+  that reads a code from `instanceColor.w` sets `tint.w` from the draw, not from the instance.
+- **A concurrent bench lowers the render scale of a capture.** On a loaded machine the governor drops the scale, and
+  the picture looks blurred for reasons that are not in the code. Read the tier badge and the scale before you judge
+  softness.
+- **A capture script that waits for GPU timing hangs on WebGL2.** The WebGL2 stage has no `timing` channel; wait for
+  animation frames there (`scripts/look-browser.mjs` `drawn`).
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

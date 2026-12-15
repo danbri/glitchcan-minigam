@@ -1,8 +1,8 @@
 // The finish: the one output pass from the scene's linear light (a float target, scene-output.js) to display
-// levels. Glow from the HDR values and a soft copy of the scene (a quarter-size pass writing both; 17 filtered taps
-// of the glow and 1 of the soft copy in the output pass), contact shade and aerial haze from depth, depth of field
-// (Drift's focus and circle of confusion, blurred from the soft copy), the underwater fog, exposure, the tone curve, the grade of the
-// look, the Earth -1 glitch, the vignette and a fixed dither. One full-screen pass and, with glow or focus, one pass
+// levels. Glow from the HDR values (a quarter-size pass; 17 filtered taps of it in the output pass), contact shade
+// and aerial haze from depth, depth of field (Drift's focus, circle of confusion and 8-tap disc, post.wgsl comp),
+// the underwater fog, exposure, the tone curve, the grade of the look, the Earth -1 glitch, the vignette and a fixed
+// dither. One full-screen pass and, with glow, one pass
 // at a sixteenth of the pixels. The numbers come from looks.js finishSettings(); the compositor's finish node chooses them
 // (docs/compositor-20261215.md, section 13). On an 8-bit scene target (the Quest tier) the input is display levels:
 // the pass decodes them and grades, with no curve (they are already clipped).
@@ -70,7 +70,6 @@ fn hotOf(c: vec3f) -> vec3f { return min(c, vec3f(40.0)) * smoothstep(P.glowSel.
   let f = sceneAt(in.uv - q);
   return Quarter(vec4f(0.25 * (hotOf(a) + hotOf(b) + hotOf(e) + hotOf(f)), 1.0), vec4f(0.25 * (a + b + e + f), 1.0));
 }
-fn softAt(uv: vec2f) -> vec3f { return textureSampleLevel(softTex, smp, uv, 0.0).rgb; }
 fn spread(uv: vec2f) -> vec3f { return textureSampleLevel(glowTex, smp, uv, 0.0).rgb; }
 fn glowAt(uv: vec2f) -> vec3f {
   let d = 1.0 / vec2f(textureDimensions(image));
@@ -168,10 +167,9 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
   let open = isSky(px);
   var dep = 1e9;
   if (!open && (P.fx.x > 0.0 || P.haze.w > 0.0 || P.fx.w > 0.5 || P.water.w > 0.5)) { dep = viewZ(px); }
-  // depth of field (Drift's focus and circle of confusion: focus on the nearest of four taps round the middle, 3 to
-  // 900 m): the scene mixed toward its soft quarter-size copy by the confusion. That copy (a 4 x 4 box, read
-  // bilinear) is about Drift's full blur (8 taps over 3.2 px of a 720 px picture). One tap; no depth test, so a sharp
-  // foreground can soften its edge on a blurred background by a pixel or two.
+  // depth of field (Drift's focus and circle of confusion, post.wgsl comp: focus on the nearest of four taps round
+  // the middle, 3 to 900 m; depths in metres, P.cam.z a world unit). The blur is Drift's own (below); the soft
+  // quarter-size copy blurred 2 to 4 render pixels whatever the render scale, several times Drift's disc on a phone.
   if (P.fx.w > 0.5) {
     let size = vec2f(textureDimensions(depthTex));
     let mid = vec2i(size * 0.5);
@@ -180,7 +178,21 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
     let fd = clamp(min(min(viewZ(mid), viewZ(mid - vec2i(o.x, 0))), min(viewZ(mid + vec2i(o.x, 0)), viewZ(mid + vec2i(0, o.y)))) * m, 3.0, 900.0);
     let d = select(min(dep * m, 1200.0), 1200.0, open);
     let coc = clamp(abs(1.0 / max(d, 0.3) - 1.0 / fd) * fd * 0.75 - 0.12, 0.0, 1.0);
-    c = mix(c, softAt(uv), smoothstep(0.02, 0.6, coc));
+    // Drift's blur: 8 taps in a disc of coc x 3.2 / 720 of the picture's height (the same share at any render
+    // scale), a tap nearer than 0.7 of this pixel's distance weighted 0.15 (no sharp foreground over a soft back)
+    if (coc > 0.02) {
+      let rad = coc * 3.2 / 720.0 * vec2f(P.res.y * P.res.z, 1.0);
+      var acc = c;
+      var wsum = 1.0;
+      for (var k = 0; k < 8; k++) {
+        let a = f32(k) * 2.3998 + 0.5;
+        let tuv = uv + vec2f(cos(a), sin(a)) * sqrt((f32(k) + 0.5) / 8.0) * rad;
+        let w = select(1.0, 0.15, viewZ(vec2i(tuv * size)) < dep * 0.7);
+        acc += sceneAt(tuv) * w;
+        wsum += w;
+      }
+      c = mix(c, acc / wsum, smoothstep(0.0, 0.6, coc));
+    }
   }
   if (!open) {
     // contact shade: nearer by 0.4 % to 12 % of the distance in an 8-tap ring (no noise)
@@ -354,8 +366,8 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
       const s = depth ? settings : { ...settings, ao: 0, haze: 0, focus: false }
       finishUniforms(s, { width: image.width, height: image.height, near: camera?.near ?? 0.1, far: camera?.far ?? 1000, metres, linearInput, time, dpr }, values)
       device.queue.writeBuffer(params, 0, values)
-      // the quarter-size pass (glow and the soft copy) when the settings glow or focus
-      const quarter = !!s.glow || !!s.focus
+      // the quarter-size pass (the glow; its soft copy is no longer read: the depth of field blurs as Drift does)
+      const quarter = !!s.glow
       if (quarter) draw(encoder, selectPipe, group(null, false), [glow, soft], 'Compositor finish · quarter')
       draw(encoder, outPipe(out.format), group(depth, quarter), out, 'Compositor finish')
     },

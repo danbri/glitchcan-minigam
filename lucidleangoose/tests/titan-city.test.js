@@ -15,6 +15,7 @@ import {
   DEFAULT_INSTANT,
   DISTRICT,
   fromTitan,
+  HAZE_HIGH,
   iauToLocal,
   lanternStrings,
   SCALE,
@@ -280,6 +281,14 @@ test("the night market's look (section 10): strings of lanterns, Drift's street 
   assert.ok(Math.abs(night.density - 0.02 * 1.35 * 1.3) < 1e-12)
   assert.ok(smogOf('day', 0).density < day.density)
   assert.ok(day.color[2] > day.color[0] && day.color.every((c) => c > 0.3 && c < 0.8), JSON.stringify(day.color))
+  // Drift's noises where the smog is: hue 0 its violet, 1 its teal; the patch noise scales the neon by 0.7 to 1.3
+  const violet = smogOf('night', 0.5, { hue: 0, patch: 0.5 }),
+    teal = smogOf('night', 0.5, { hue: 1, patch: 0.5 })
+  assert.ok(violet.color[0] > teal.color[0] && teal.color[1] > violet.color[1], JSON.stringify([violet.color, teal.color]))
+  assert.ok(smogOf('night', 0.5, { hue: 0.5, patch: 1 }).density > smogOf('night', 0.5, { hue: 0.5, patch: 0 }).density)
+  // the haze aloft: Drift's space view, vertical optical depth 0.5 + 0.07 x 2 km
+  const od = HAZE_HIGH.reduce((a, l) => a + l.density / l.falloff, 0)
+  assert.ok(Math.abs(od - 0.64) < 1e-9, String(od))
   // Drift's old buildings are stone, and so are the low towers on a night market's side
   let stone = 0,
     sides = 0
@@ -301,8 +310,15 @@ test("Life boards on the towers Drift puts them on (scene.wgsl lifeF, lifeT), ro
   const { lifeCode, lifeOf } = await import('../src/worlds/titan-city-plan.js')
   const { driftAmbient, DRIFT_TOD } = await import('../src/worlds/titan-city.js')
   // the code round-trips: kind, top in whole metres, the column offset
-  assert.deepEqual(lifeOf(lifeCode('flat', 120.4, 7919 * 3 + 104729 * -2)), { kind: 'flat', top: 120, column: (7919 * 3 + 104729 * -2) & 63 })
-  assert.deepEqual(lifeOf(lifeCode('round', 60, 45)), { kind: 'round', top: 60, column: 45 })
+  assert.deepEqual(lifeOf(lifeCode('flat', 120.4, 7919 * 3 + 104729 * -2)), { kind: 'flat', top: 120, column: (7919 * 3 + 104729 * -2) & 63, heart: 0 })
+  assert.deepEqual(lifeOf(lifeCode('round', 60, 45)), { kind: 'round', top: 60, column: 45, heart: 0 })
+  // Drift's heart (egg 28) rides on the code: with a board, and on a tower with none
+  const { heartCode } = await import('../src/worlds/titan-city-plan.js')
+  assert.deepEqual(lifeOf(heartCode(lifeCode('flat', 1.06 * 90, 45), 90)), { kind: 'flat', top: 95, column: 45, heart: 90 })
+  assert.deepEqual(lifeOf(heartCode(lifeCode('round', 70, 3), 70)), { kind: 'round', top: 70, column: 3, heart: 70 })
+  assert.deepEqual(lifeOf(heartCode(null, 64)), { kind: null, top: 0, column: 0, heart: 64 })
+  // the GPU reads it as a 32-bit float: the column survives at the largest heights
+  assert.deepEqual(lifeOf(Math.fround(heartCode(lifeCode('flat', 1.06 * 300, 63), 300))), { kind: 'flat', top: 318, column: 63, heart: 300 })
   assert.equal(lifeOf(1).kind, null)
   // Drift's shares over a 9 x 9 block area: flat boards on half the tall stepped towers and 15 % of the low ones,
   // round boards on 85 % of the tall round towers and a quarter of the low ones; the dorms and stone have none

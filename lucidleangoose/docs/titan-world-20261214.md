@@ -908,6 +908,88 @@ Files: `bench/2026-12-15-drift5-*.{json,md}`.
   scene pass" (compositor section 15.7) did not repeat: 0.99 on `titancity-market-quest` (night, aisle, address
   view). Check it on a headset with `?bench=headset` before changing the tier rule.
 
+### 11.9 Sixth pass: Drift's night, windows, focus, signs, organic Life, the WebGL2 space view, haze aloft (2026-12-15)
+
+Reference as in 11.7: Drift's Lite tier on Node Dawn and lavapipe, 390 × 844 (right half of each picture). Left:
+`#titancity` at this pass, headless Chromium on software WebGPU (the phone tier; the governor lowers the render
+scale on a loaded machine, so fine detail is softer than on a device).
+
+Side by side:
+
+- Market, night: `img/look-market_1_stalls-vs-drift-lite-night-20261215d.jpg`
+- Market, day: `img/look-market_1_stalls-vs-drift-lite-day-20261215d.jpg`
+- Conway Corner, night: `img/look-conway_corner-vs-drift-lite-night-20261215d.jpg`
+- The space view in the WebGL2 sky and from orbit: `img/titancity-space-view-webgl2-20261215.jpg`
+
+Deep links: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=conway_corner ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls&renderer=webgl2 .
+
+What changed (all values copied from `drift-city/src/scene.wgsl`, `post.wgsl` and `main.js`):
+
+1. **Night colour** (11.6 item 3): the fog of each look is Drift's `DRIFT_TOD` fog (night 0.045, 0.06, 0.07); the
+   hex fog strings of the looks were deleted. The neon smog takes Drift's `fogParts` rule: its colour is a mix of
+   violet (0.22, 0.07, 0.25) and teal (0.06, 0.2, 0.26) by `vnoise(p/140, 34)`, its strength × (0.7 + 0.6 ·
+   `vnoise(p/350, 33)`), both averaged along the view 35 to 200 m ahead (`titan-city.js` `smogAt`, `smogOf`). The
+   market at night is now teal-grey with violet patches, not lavender.
+2. **Lit windows** (11.6 item 3): Drift's rule in `gpu-facade.js` `ldnDrift`: a window is lit if its hash is below
+   0.03 + 0.13 · W (W 0.35 day, 0.95 dusk, 1.35 night: 21 % at night, not 42 %); the hash changes every 40 s per
+   window; 14 % of towers run Drift's sine wave of lit windows; warm (1, 0.66, 0.38) or, for 22 %, cool (0.7, 0.84,
+   1); brightness 0.2 + 0.6 · hash. The unlit glass reflects the fog and the key light (Drift's 0.05 + 0.85 ·
+   Fresnel, cool or warm tint by tower).
+3. **Daytime focus at the market** (11.6 item 3): two faults. The compositor read `#titancity` depth (0.1 units a
+   metre) as metres (`world.unitsPerMetre` now set; `main.js` reads it). The blur was a quarter-resolution copy of
+   2 to 4 render pixels, which grows when the render scale drops. Now Drift's blur (`gpu-finish.js`): 8 taps in a
+   disc of `coc × 3.2 / 720` of the picture height, nearer taps weighted 0.15, mixed by `smoothstep(0, 0.6, coc)`.
+   The quarter pass runs only for glow. The stalls at the market address are sharp by day.
+4. **Signs** (11.6 item 2): the pink heart board on Drift's tower 28 (`titan-city-plan.js` `heartCode`; Drift's heart
+   equation on 1.5 m × 3.6 m cells from 0.6 h, pink (1, 0.25, 0.45) · 1.6 W); a red mast light (1, 0.08, 0.04) on
+   towers over 80 m at h + 14; the stations' lit bands: warm glazing (1, 0.82, 0.55) and the cyan lettering band
+   (0.3, 0.9, 1) as emitter rings on the drums (the existing ring draw, no new draw call). The heart shows over the
+   market where Drift's does.
+5. **Organic towers' Life screens** (11.6 item 2): a new facade kind 7, `ldnDriftOrganic` (`gpu-facade.js`), on the
+   baked organic tower mesh: Drift's material 15 (ribs every 4.2 m, sectors lit at 0.05 + 0.2 W, glass reflection
+   on the ribbons) and, where Drift's `organicLife` holds (90 % of towers 50.4 m or taller, 30 % of the others), the
+   Life screen round the top: 32 columns, 80 rows of 2π(3.8 + 1.4 v)/32, emission 2 + 0.6 W, from the shared Life
+   texture. Baked mesh: the organic shape stays a baked SDF stand-in (section 5); the facade is the SDF material
+   rule evaluated on it.
+6. **The space view in the WebGL2 sky** (11.6 item 4): `nature.js` sky shader has the same Saturn with edge-on rings
+   and Drift's two moons as the WebGPU sky bake (`gpu-ocean.js`). `skyCube` renders it into a cube map once per
+   look; `gl-stage.js` uses it as the background of a world that has no background of its own.
+7. **Haze at altitude** (11.6 item 4): Drift's space-view rule as two exponential layers in the mesh pass haze
+   (`gpu-mesh.js`, `draw.high`; `titan-city.js` `HAZE_HIGH`): 0.5 optical depth over a 55 km scale height (the
+   main haze) and 0.07 per km with a 2 km scale height (the low haze), integrated in closed form along each view
+   ray. The detached layer at 500 km is not drawn.
+
+Also: `scripts/look-browser.mjs` waits for animation frames on WebGL2 (it waited for GPU timing, which WebGL2 does
+not have, so every WebGL2 scene timed out); new scenes `titancity-saturn-day-webgl2`, `titancity-moons-night-webgl2`,
+`titancity-orbit`.
+
+Status of 11.6 after this pass:
+
+| Item | Status |
+| --- | --- |
+| 1 Market at the address | Done (11.7) |
+| 2 Life boards, signs | Done: organic screens, heart, masts, station bands. The station lettering is a lit band, not letters |
+| 3 Bloom, night colour, windows, focus | Done |
+| 4 Space view, haze aloft | Done for WebGPU and WebGL2 (sky). Haze aloft is WebGPU only; no detached layer |
+| 5 Destinations, terrain, forest, lakes | Not started |
+| 6 Rooms, bar stops | Not started |
+| 7 Story places, `# WORLD:` | Not started: `fink-world.js` needs a Moglob world (`player.world.moglob.placed`) |
+| 8 Venue music, city sound | Not started |
+| 9 City map, panels | Not started |
+| 10 Captures, redirect, deletion of `src/expedition/` | Not done: items 5 to 9 are features only `#expedition` has. `src/expedition/` stays |
+
+Still different (examined in the pictures above):
+
+- Conway Corner by day: Drift's towers are amber in the low sun; ours are darker.
+- The mast lights are steady. Drift's blink (`scene.wgsl` case 10: 0.4 + 5 × a beat of 0.6 Hz; two masts in five
+  key the city's Morse). A blink needs a per-instance time term in the emitter pass.
+- The organic bake has one lean (v = 0.5) and no twist; Drift's organic towers vary.
+- The WebGL2 path has no Life boards, no organic facade and no haze aloft (it has no facade pass).
+
+Costs: see 11.10.
+
 ## Files
 
 Fifth pass (section 11.7): changed `src/worlds/titan-city.js` (`DRIFT_TOD`, `DRIFT_MOONS`, `driftAmbient`,
