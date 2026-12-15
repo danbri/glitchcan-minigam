@@ -101,3 +101,19 @@ test('an agent edits a material through the live model source', async () => {
     resetMaterials()
   }
 })
+
+test('a hard surface carries its lamps as HDR light: emission after the roll-off, in both languages', () => {
+  for (const lang of ['wgsl', 'glsl']) {
+    const src = compileMaterials(library, lang)
+    const body = (name) => {
+      const i = src.indexOf(name + '(')
+      return src.slice(i, src.indexOf('\n}', i))
+    }
+    // the lamps' radiance (L.lamp) is not added before tone (which clamps at 1) ...
+    assert.doesNotMatch(body('m_shadeHard'), /\.lamp/)
+    // ... but over the toned surface, in linear light, with no clamp
+    assert.match(body('m_surfaceColor'), /m_emitOver\(m_tone\(m_shadeHard\(/)
+    assert.match(body('m_emitOver'), /m_srgbEncode\(\(m_srgbDecode\(display\)\+light\)\)/)
+    assert.doesNotMatch(body('m_srgbEncode'), /clamp|min\(/)
+  }
+})

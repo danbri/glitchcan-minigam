@@ -83,6 +83,16 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (tone :desc "The field pass's roll-off to display levels (linear knee at .6, then 1/2.2)." :args [rgb vec3] :type vec3
    :body (do (let highlight (max (vec3 0) (sub rgb (vec3 0.6))))
              (return (pow (clamp (add (min rgb (vec3 0.6)) (mul 0.4 (sub (vec3 1) (exp (mul (neg highlight) 2.5))))) (vec3 0) (vec3 1)) (vec3 0.454545)))))
+  (srgbDecode :desc "sRGB levels to linear light (scene-output.js sceneDecode)." :args [x vec3] :type vec3
+   :body (do (let c (max x (vec3 0)))
+             (return (mix (div c 12.92) (pow (div (add c 0.055) 1.055) (vec3 2.4)) (step (vec3 0.04045) c)))))
+  (srgbEncode :desc "Linear light to sRGB levels, over 1 where the light is (scene-output.js sceneEncode)." :args [x vec3] :type vec3
+   :body (do (let c (max x (vec3 0)))
+             (return (mix (mul c 12.92) (sub (mul 1.055 (pow (max c (vec3 1e-9)) (vec3 0.416667))) 0.055) (step (vec3 0.0031308) c)))))
+  (emitOver :desc "Emission in linear light (HDR: no roll-off, no clamp) over a toned surface in display levels."
+   :args [display vec3 light vec3] :type vec3
+   :body (do (when (le (max light.r (max light.g light.b)) 0) (return display))
+             (return (srgbEncode (add (srgbDecode display) light)))))
   (shadeDefault :desc "The hard-surface mix of a finish with no :shade." :args [t HardTerms s Surface] :type vec3
    :body (return (add t.diffuse (add (mul t.sky t.fresnel 0.1) (mul t.key (pow t.nh 30) 0.05))))))
  (externs
@@ -283,7 +293,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
        (let toGem (sub L.beacon.xyz p))
        (set rgb (add rgb (div (mul L.accent.xyz L.beacon.w (add 0.018 albedo) (max 0 (dot n (unit toGem)))) (add 0.16 (dot toGem toGem))))))
      (return rgb)))
-  (shadeHard :desc "Env 5: hard surfaces (vehicles, Parkie) under the world's sun and sky (world frame), then the finish's own mix (:shade)."
+  (shadeHard :desc "Env 5: hard surfaces (vehicles, Parkie) under the world's sun and sky (world frame), then the finish's own mix (:shade); its emission is added after the roll-off (surfaceColor)."
    :args [c Ctx s Surface L Light id f32] :type vec3
    :body (do
      (let n s.n) (let v c.view) (let albedo s.albedo)
@@ -302,13 +312,13 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (let hv (unit (add v sun)))
      (let nh (max (dot n hv) 0))
      (let glint (mul key (pow nh 420) 6 (step 0 ndl)))
-     (let rgb (shade id (HardTerms albedo diffuse fresnel sky horizon glint key nh ndl fill) s))
-     (return (add rgb (mul albedo s.emit L.lamp)))))
+     (return (shade id (HardTerms albedo diffuse fresnel sky horizon glint key nh ndl fill) s))))
   (surfaceColor :desc "The whole surface: the finish (by id) on the paint, the lighting model of the env, the roll-off."
    :args [c Ctx paint vec4 id f32 L Light] :type vec3
    :body (do
      (let s (surface id c (Surface (max paint.xyz (vec3 0)) c.ng 0.055 30 (vec3 0) 1 (vec3 0) -1 1 (vec3 1) (vec3 -1) paint.w 0)))
-     (when (eq c.env 5) (return (tone (shadeHard c s L id))))
+     ; a hard surface's lamps (L.lamp: the emitter's radiance, emissive.js) are light, not paint: after the roll-off
+     (when (eq c.env 5) (return (emitOver (tone (shadeHard c s L id)) (mul s.albedo s.emit L.lamp))))
      (return (tone (shadeCharacter c s L)))))))
 `
 
