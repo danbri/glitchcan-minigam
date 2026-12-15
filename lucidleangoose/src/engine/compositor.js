@@ -1,0 +1,748 @@
+// The compositor: a node graph from cameras to outputs. Pure data and rules,
+// no DOM and no GPU, so that Node tests run it. The page runtime is
+// src/compositor-view.js; the WebGPU style passes are engine/gpu-style.js;
+// the editor sheet is src/compositor-panel.js; the tools are src/compositor-tools.js.
+// Design, node list, presets, budget rules and costs: docs/compositor-20261215.md.
+//
+// A graph is a list of nodes. Each node has an id, a type and its inputs
+// (`in`: ids of upstream nodes). Three kinds:
+//   source   layers (what the world draws: buildings solid, ghost or off,
+//            below ground, mirror, shadows), camera (any registered camera),
+//            drone (copter, boat, walk: a moving camera)
+//   process  camera operations (relief, telephoto, topdown) and image
+//            operations (lens, pixel, lines, vectrex, paint)
+//   output   main, inset, minimap, agent, record, xr
+// Each output walks upstream to one camera or drone, through camera
+// operations, then image operations, in that order.
+
+export const COMPOSITOR_VERSION = 1
+/** The inline vocabulary of the JSON-LD form (no remote context: CLAUDE.md, "JSON-LD: inline @vocab only"). */
+export const VOCAB = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/ns/compositor#'
+
+const num = (min, max, value, label) => ({ type: 'number', min, max, default: value, label })
+const pick = (values, value, label) => ({ type: 'enum', values, default: value, label })
+const bool = (value, label) => ({ type: 'boolean', default: value, label })
+const text = (value, label) => ({ type: 'text', default: value, label })
+
+/**
+ * Node types. kind: source | camera-op | image-op | output. params: editable
+ * values with their ranges. inputs: how many upstream nodes (0, 1, or 'any').
+ * webgl2: whether the WebGL2 stage does it (docs/compositor-20261215.md, section 5).
+ */
+export const NODE_TYPES = Object.freeze({
+  layers: {
+    kind: 'source',
+    label: 'Layers',
+    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror and sun shadows on or off.',
+    inputs: 0,
+    webgl2: true,
+    params: {
+      buildings: pick(['solid', 'ghost', 'off'], 'solid', 'Buildings'),
+      under: bool(false, 'Below ground'),
+      cut: num(-40, 60, 2, 'Cut height, m above ODN'),
+      mirror: bool(true, 'Water mirror'),
+      shadows: bool(true, 'Sun shadows'),
+    },
+  },
+  camera: {
+    kind: 'source',
+    label: 'Camera',
+    note: 'Any registered camera: person (your view), look:<agent>, cam-<n>, follow:<character>.',
+    inputs: 'any',
+    webgl2: true,
+    params: { camera: text('person', 'Camera id') },
+  },
+  drone: {
+    kind: 'source',
+    label: 'Drone',
+    note: 'A moving camera: copter (circles at 120 m), boat (the Thames centre line, 3 m up), walk (Crumble\'s loop, 1.7 m eye). Ride: the person\'s eye at the drone. Watch: a marker and a panel.',
+    inputs: 'any',
+    webgl2: true,
+    params: {
+      vehicle: pick(['copter', 'boat', 'walk'], 'copter', 'Vehicle'),
+      speed: num(0.2, 5, 1, 'Speed (x)'),
+      ride: bool(false, 'Ride (move your view with it)'),
+    },
+  },
+  relief: {
+    kind: 'camera-op',
+    label: 'Vertical exaggeration',
+    note: 'A y scale of the drawn camera (as Moglob ?vz=): heights x vz on screen; tools and picking keep true heights.',
+    inputs: 1,
+    webgl2: true,
+    params: { vz: num(1, 5, 1, 'vz') },
+  },
+  telephoto: {
+    kind: 'camera-op',
+    label: 'Telephoto (near orthographic)',
+    note: 'The camera far back along its line of sight with a narrow lens, for pixel art: pitch fixed, heading in quarter turns.',
+    inputs: 1,
+    webgl2: true,
+    params: { pitch: num(10, 80, 30, 'Pitch, degrees'), snap: num(0, 90, 90, 'Heading step, degrees (0: free)'), offset: num(0, 90, 45, 'Heading offset, degrees'), factor: num(2, 30, 10, 'Distance factor') },
+  },
+  topdown: {
+    kind: 'camera-op',
+    label: 'Top down',
+    note: 'Straight down over the camera\'s looked-at point, north up: the minimap camera.',
+    inputs: 1,
+    webgl2: true,
+    params: { height: num(100, 20000, 1500, 'Height, m'), fov: num(10, 80, 40, 'Lens, degrees') },
+  },
+  lens: {
+    kind: 'image-op',
+    label: 'Lens and grade',
+    note: 'Glow (bloom) of bright light, the Drift colour grade with vignette, depth of field (needs the grade). Default: as the world asks (glow at night).',
+    inputs: 1,
+    webgl2: false,
+    params: {
+      glow: pick(['auto', 'on', 'off'], 'auto', 'Glow'),
+      grade: pick(['auto', 'drift', 'none'], 'auto', 'Grade'),
+      focus: bool(false, 'Depth of field (autofocus at the centre; with the Drift grade)'),
+    },
+  },
+  finish: {
+    kind: 'image-op',
+    label: 'Finish (grade, haze, contact shade)',
+    note: 'One merged pass: contact shading from depth where things meet (grounds the SDF characters and cars), aerial haze by distance, a colour grade per place and time (auto: from the world and its look), a gentle contrast curve and a light vignette. No noise: stable in motion and the same for both eyes.',
+    inputs: 1,
+    webgl2: false,
+    params: {
+      grade: pick(['auto', 'neutral', 'dusk', 'night', 'amber', 'morning'], 'auto', 'Grade'),
+      haze: num(0, 1, 0.35, 'Aerial haze'),
+      ao: num(0, 1, 0.6, 'Contact shade'),
+      vignette: num(0, 1, 0.25, 'Vignette'),
+      exposure: num(0.6, 1.6, 1, 'Exposure'),
+    },
+  },
+  pixel: {
+    kind: 'image-op',
+    label: 'Pixel art',
+    note: 'Art pixels of size px, dark outlines where brightness or depth steps, 32 colours (Moglob ?style=pixel).',
+    inputs: 1,
+    webgl2: false,
+    params: { px: num(1, 12, 3, 'Art pixel, device px'), edge: num(0.02, 1, 0.16, 'Outline threshold') },
+  },
+  lines: {
+    kind: 'image-op',
+    label: 'Line drawing',
+    note: 'Pen lines on paper from depth steps, creases and colour edges (Moglob ?style=lines).',
+    inputs: 1,
+    webgl2: false,
+    params: { width: num(0.5, 4, 1, 'Pen width, px'), wash: num(0, 0.6, 0.14, 'Colour wash') },
+  },
+  vectrex: {
+    kind: 'image-op',
+    label: 'Vector CRT',
+    note: 'Blue-white phosphor lines on black with a glow, an afterglow and a slight flicker; no scanlines (Moglob ?style=vectrex, ?crt=overlay).',
+    inputs: 1,
+    webgl2: false,
+    params: { overlay: bool(false, 'Colour overlay'), glow: num(0, 2, 1, 'Glow'), persistence: num(0, 0.95, 0.7, 'Afterglow') },
+  },
+  paint: {
+    kind: 'image-op',
+    label: 'Painted',
+    note: 'Brush dabs on a jittered screen grid, each the mean colour of its footprint, along the image gradient; smaller on edges, larger far away; canvas grain (Moglob ?style=paint). Fewer dabs while the camera moves.',
+    inputs: 1,
+    webgl2: false,
+    params: { dab: num(3, 24, 7, 'Dab, CSS px'), scale: num(0.25, 1, 0.5, 'Dab pass resolution'), fidelity: num(0, 1, 0.35, 'Sharp edges share') },
+  },
+  main: {
+    kind: 'output',
+    label: 'Main view',
+    note: 'The page\'s full screen view. Exactly one.',
+    inputs: 1,
+    webgl2: true,
+    params: {},
+  },
+  inset: {
+    kind: 'output',
+    label: 'Inset (picture in picture)',
+    note: 'A small panel at the lower right, at a low size and rate (budget by tier).',
+    inputs: 1,
+    webgl2: false,
+    params: { label: text('Inset', 'Label'), corner: pick(['br', 'bl', 'tr', 'tl'], 'br', 'Corner') },
+  },
+  minimap: {
+    kind: 'output',
+    label: 'Minimap',
+    note: 'A square panel, top down, north up, a dot where you are.',
+    inputs: 1,
+    webgl2: false,
+    params: { corner: pick(['tr', 'tl', 'br', 'bl'], 'tr', 'Corner') },
+  },
+  agent: {
+    kind: 'output',
+    label: 'Agent view panel',
+    note: 'Another camera (an AI agent\'s look camera, a story\'s or an installation\'s) in a panel with its owner\'s name.',
+    inputs: 1,
+    webgl2: false,
+    params: { corner: pick(['bl', 'br', 'tl', 'tr'], 'bl', 'Corner') },
+  },
+  record: {
+    kind: 'output',
+    label: 'Record (screenshot)',
+    note: 'A still of its input with the credit strip from the sources registry (capture_view). Draws nothing until asked.',
+    inputs: 1,
+    webgl2: true,
+    params: { quality: num(0.5, 0.95, 0.85, 'JPEG quality') },
+  },
+  xr: {
+    kind: 'output',
+    label: 'XR eyes',
+    note: 'The headset\'s two eyes (one stereo camera). In this version the eyes take the layers only; camera and image operations are off in a headset (comfort and cost).',
+    inputs: 1,
+    webgl2: true,
+    params: {},
+  },
+})
+
+export const KINDS = Object.freeze(['source', 'camera-op', 'image-op', 'output'])
+
+/**
+ * Typed sockets. Each node kind takes inputs of some socket types and gives one output type:
+ * layers (what the world draws), view (a camera pose and projection, not yet drawn) and image (a drawn picture).
+ * A camera operation needs a view; an image operation takes a view (drawn there) or an image; an output takes either.
+ */
+export const SOCKETS = Object.freeze({
+  layers: { in: [], out: 'layers' },
+  camera: { in: ['layers'], out: 'view' },
+  drone: { in: ['layers'], out: 'view' },
+  'camera-op': { in: ['view'], out: 'view' },
+  'image-op': { in: ['view', 'image'], out: 'image' },
+  output: { in: ['view', 'image'], out: null },
+})
+/**
+ * The colour space of an image socket. Every pass draws display-referred 8-bit colour today (the swap-chain
+ * format); a later linear HDR path (src/expedition has an rgba16float chain) becomes a change of this value and of
+ * the nodes that convert, not a rewrite of each node.
+ */
+export const IMAGE_SPACE = 'display'
+
+/**
+ * Cost class of each node, in full-screen passes at the output's size (1 = one fragment pass over the picture).
+ * Camera operations change only the camera matrix (0). A panel output is a second render of the world, given as
+ * its pixel share of a phone screen plus the scene draw (an estimate: measured costs are in the design doc).
+ */
+export const COSTS = Object.freeze({
+  layers: 0, camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
+  finish: 1, lens: 2, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
+  main: 0, record: 0, xr: 0, inset: 1, minimap: 1, agent: 1,
+})
+/** Full-screen passes a tier affords for the image operations of the main output (the linter warns past it). */
+export const PASS_BUDGET = Object.freeze({ desktop: 6, mac: 6, 'desktop-low': 4, 'ios-tablet': 3, 'ios-phone': 2, phone: 2, 'phone-low': 1, quest: 1 })
+
+/** The socket types of a node type: { in: [...], out }. */
+export function socketsOf(type) {
+  const t = NODE_TYPES[type]
+  if (!t) return null
+  return SOCKETS[type] ?? SOCKETS[t.kind]
+}
+export const STYLE_TYPES = Object.freeze(['pixel', 'lines', 'vectrex', 'paint'])
+/**
+ * The finish node per tier: what each tier can afford (docs/compositor-20261215.md, costs). The
+ * graph's values are the most a tier draws; a tier lowers them (quest and phones: no contact shade).
+ */
+export const FINISH_TIERS = Object.freeze({
+  desktop: { ao: 1, haze: 1, vignette: 1 },
+  mac: { ao: 1, haze: 1, vignette: 1 },
+  'desktop-low': { ao: 1, haze: 1, vignette: 1 },
+  'ios-tablet': { ao: 0, haze: 1, vignette: 1 },
+  'ios-phone': { ao: 0, haze: 1, vignette: 1 },
+  phone: { ao: 0, haze: 1, vignette: 1 },
+  'phone-low': { ao: 0, haze: 0, vignette: 0 },
+  quest: { ao: 0, haze: 1, vignette: 0 },
+})
+const PANEL_TYPES = ['inset', 'minimap', 'agent']
+const ID = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
+const CAMERA_ID = /^[A-Za-z0-9_:-]{1,64}$/
+
+export class CompositorError extends Error {}
+const fail = (msg) => {
+  throw new CompositorError(msg)
+}
+
+/** The default value of every parameter of a type. */
+export function defaults(type) {
+  const spec = NODE_TYPES[type]
+  if (!spec) fail('Unknown node type ' + type + '. Types: ' + Object.keys(NODE_TYPES).join(', ') + '.')
+  return Object.fromEntries(Object.entries(spec.params).map(([k, p]) => [k, p.default]))
+}
+
+function checkParam(type, key, p, v) {
+  const where = type + '.' + key
+  if (p.type === 'number') {
+    const n = Number(v)
+    if (!Number.isFinite(n)) fail(where + ' must be a number.')
+    if (n < p.min || n > p.max) fail(where + ' must be ' + p.min + ' to ' + p.max + '.')
+    return n
+  }
+  if (p.type === 'boolean') {
+    if (v === true || v === 'true' || v === 1 || v === '1' || v === 'on') return true
+    if (v === false || v === 'false' || v === 0 || v === '0' || v === 'off') return false
+    fail(where + ' must be true or false.')
+  }
+  if (p.type === 'enum') {
+    if (!p.values.includes(String(v))) fail(where + ' must be one of ' + p.values.join(', ') + '.')
+    return String(v)
+  }
+  const s = String(v)
+  if (s.length > 64) fail(where + ' is 64 characters at most.')
+  return s
+}
+
+/**
+ * Check and complete a graph: { nodes: [{ id, type, in, ...params }] }.
+ * Returns a new graph with every parameter present. Throws CompositorError.
+ */
+export function normalise(graph) {
+  if (!graph || !Array.isArray(graph.nodes)) fail('A graph has a nodes list.')
+  if (graph.nodes.length > 32) fail('32 nodes at most.')
+  if (graph.version != null && Number(graph.version) > COMPOSITOR_VERSION) fail('Graph version ' + graph.version + ' is newer than this runtime (' + COMPOSITOR_VERSION + ').')
+  const ids = new Set()
+  const nodes = graph.nodes.map((raw) => {
+    if (!raw || typeof raw !== 'object') fail('Each node is an object.')
+    const { id, type } = raw
+    if (!ID.test(String(id))) fail('Node id ' + JSON.stringify(id) + ': a letter, then up to 31 letters, digits, _ or -.')
+    if (ids.has(id)) fail('Duplicate node id ' + id + '.')
+    ids.add(id)
+    const spec = NODE_TYPES[type]
+    if (!spec) fail('Unknown node type ' + type + ' (node ' + id + '). Types: ' + Object.keys(NODE_TYPES).join(', ') + '.')
+    // Links: ids (in: ['cam']) or typed (in: { view: ['cam', 'out'] }, the socket name, then node and output).
+    const inputs =
+      raw.in == null
+        ? []
+        : Array.isArray(raw.in)
+          ? raw.in.map(String)
+          : typeof raw.in === 'object'
+            ? Object.values(raw.in).map((v) => String(Array.isArray(v) ? v[0] : v))
+            : [String(raw.in)]
+    const out = { id, type, in: inputs }
+    for (const [k, p] of Object.entries(spec.params)) out[k] = raw[k] === undefined ? p.default : checkParam(type, k, p, raw[k])
+    if (type === 'camera' && !CAMERA_ID.test(out.camera)) fail('camera.camera: a registered camera id (person, look:<caller>, cam-<n>).')
+    for (const k of Object.keys(raw))
+      if (!['id', 'type', 'in', '@type', 'label'].includes(k) && !(k in spec.params)) fail('Node ' + id + ' (' + type + ') has no parameter ' + k + '.')
+    if (raw.label != null && !('label' in spec.params)) out.title = String(raw.label).slice(0, 40)
+    return out
+  })
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  for (const n of nodes) {
+    const spec = NODE_TYPES[n.type]
+    for (const from of n.in) {
+      const up = byId.get(from)
+      if (!up) fail('Node ' + n.id + ' takes input from ' + from + ', which is not in the graph.')
+      if (NODE_TYPES[up.type].kind === 'output') fail('Node ' + n.id + ': an output (' + from + ') has no downstream.')
+    }
+    if (spec.inputs === 0 && n.in.length) fail(n.type + ' (' + n.id + ') takes no input.')
+    if (spec.inputs === 1 && n.in.length !== 1) fail(n.type + ' (' + n.id + ') takes exactly one input.')
+    if (spec.inputs === 'any') for (const from of n.in) if (byId.get(from).type !== 'layers') fail(n.type + ' (' + n.id + ') takes only a layers node as input.')
+  }
+  const count = (t) => nodes.filter((n) => n.type === t).length
+  if (count('main') !== 1) fail('A graph has exactly one main output.')
+  if (count('layers') > 1) fail('One layers node at most.')
+  if (count('xr') > 1) fail('One xr output at most.')
+  if (count('record') > 2) fail('Two record outputs at most.')
+  if (nodes.filter((n) => PANEL_TYPES.includes(n.type)).length > 4) fail('Four panels (inset, minimap, agent) at most.')
+  const g = { version: COMPOSITOR_VERSION, nodes }
+  if (graph.preset) g.preset = String(graph.preset)
+  for (const o of nodes.filter((n) => NODE_TYPES[n.type].kind === 'output')) chainOf(g, o.id) // checks order and cycles
+  return g
+}
+
+/**
+ * The chain of an output: { output, source, cameraOps, imageOps, layers }, walking upstream.
+ * Camera operations come before image operations; a cycle or a missing source is an error.
+ */
+export function chainOf(graph, outputId) {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]))
+  const output = byId.get(outputId)
+  if (!output) fail('No node ' + outputId + '.')
+  const seen = new Set([outputId])
+  const imageOps = [],
+    cameraOps = []
+  let at = byId.get(output.in[0])
+  while (at && NODE_TYPES[at.type].kind !== 'source') {
+    if (seen.has(at.id)) fail('The graph has a cycle at ' + at.id + '.')
+    seen.add(at.id)
+    const kind = NODE_TYPES[at.type].kind
+    if (kind === 'image-op') {
+      if (cameraOps.length) fail('Output ' + outputId + ': ' + at.type + ' (an image operation) is upstream of a camera operation; camera operations come first.')
+      imageOps.unshift(at)
+    } else cameraOps.unshift(at)
+    at = byId.get(at.in[0])
+  }
+  if (!at || !['camera', 'drone'].includes(at.type)) fail('Output ' + outputId + ' does not reach a camera or a drone.')
+  if (imageOps.filter((n) => STYLE_TYPES.includes(n.type)).length > 1) fail('Output ' + outputId + ': one style (pixel, lines, vectrex, paint) at most.')
+  if (imageOps.filter((n) => n.type === 'lens').length > 1) fail('Output ' + outputId + ': one lens node at most.')
+  if (imageOps.filter((n) => n.type === 'finish').length > 1) fail('Output ' + outputId + ': one finish node at most.')
+  const fi = imageOps.findIndex((n) => n.type === 'finish'),
+    si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type))
+  if (fi >= 0 && si >= 0 && fi > si) fail('Output ' + outputId + ': the finish comes before a style.')
+  const layersId = at.in.find((id) => byId.get(id)?.type === 'layers')
+  return { output, source: at, cameraOps, imageOps, layers: layersId ? byId.get(layersId) : null }
+}
+
+/** The layers settings that apply (the graph's layers node, else the defaults). */
+export function layersOf(graph) {
+  return graph.nodes.find((n) => n.type === 'layers') ?? { id: null, type: 'layers', in: [], ...defaults('layers') }
+}
+
+/**
+ * The plan of a graph: what the runtime draws. Each output with its camera
+ * source, the camera operations folded into one object, the style (one of
+ * STYLE_TYPES or null) with its parameters, and the lens overrides.
+ */
+export function plan(graph) {
+  const g = normalise(graph)
+  const outputs = g.nodes
+    .filter((n) => NODE_TYPES[n.type].kind === 'output')
+    .map((o) => {
+      const c = chainOf(g, o.id)
+      const style = c.imageOps.find((n) => STYLE_TYPES.includes(n.type)) ?? null
+      const lens = c.imageOps.find((n) => n.type === 'lens') ?? null
+      const finish = c.imageOps.find((n) => n.type === 'finish') ?? null
+      const ops = {}
+      for (const op of c.cameraOps) ops[op.type] = { ...op }
+      return {
+        id: o.id,
+        type: o.type,
+        params: { ...o },
+        source: c.source.type === 'camera' ? { camera: c.source.camera } : { drone: c.source.vehicle, speed: c.source.speed, ride: c.source.ride },
+        sourceId: c.source.id,
+        camera: ops,
+        style: style ? { type: style.type, ...paramsOf(style) } : null,
+        lens: lens ? paramsOf(lens) : null,
+        finish: finish ? { type: 'finish', ...paramsOf(finish) } : null,
+      }
+    })
+  return { layers: paramsOf(layersOf(g)), outputs, graph: g }
+}
+function paramsOf(n) {
+  const out = {}
+  for (const k of Object.keys(NODE_TYPES[n.type].params)) out[k] = n[k]
+  return out
+}
+
+// ---------- presets
+const L = (extra = {}) => ({ id: 'scene', type: 'layers', ...extra })
+const person = (id = 'you') => ({ id, type: 'camera', camera: 'person', in: ['scene'] })
+const styled = (type, params = {}, pre = []) => [L(), person(), ...pre, { id: type, type, in: [pre.at(-1)?.id ?? 'you'], ...params }, { id: 'main', type: 'main', in: [type] }]
+
+export const PRESETS = Object.freeze({
+  default: {
+    label: 'Default',
+    note: 'Your camera, the finish (contact shade, haze, grade for the place and time; less on phones and Quest), the main view.',
+    nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'main', type: 'main', in: ['finish'] }],
+  },
+  plain: { label: 'Plain', note: 'Your camera to the main view with no finish: the passes the world asks for only.', nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }] },
+  pixel: {
+    label: 'Pixel art',
+    note: 'Art pixels, outlines, 32 colours, from your camera. (A telephoto node gives the near-orthographic look near the ground; from high up it puts the camera in the fog.)',
+    nodes: styled('pixel'),
+  },
+  lines: { label: 'Line drawing', note: 'Pen lines on paper.', nodes: styled('lines') },
+  vectrex: { label: 'Vector CRT', note: 'Phosphor lines on black, glow and afterglow.', nodes: styled('vectrex') },
+  'vectrex-overlay': { label: 'Vector CRT, colour overlay', note: 'As Vector CRT with the scene\'s colours faint under the lines (?crt=overlay).', nodes: styled('vectrex', { overlay: true }) },
+  paint: { label: 'Painted', note: 'Brush dabs, fewer while the camera moves.', nodes: styled('paint') },
+  ghost: { label: 'Ghost buildings', note: 'See-through buildings (?bmode=ghost).', nodes: [L({ buildings: 'ghost' }), person(), { id: 'main', type: 'main', in: ['you'] }] },
+  under: {
+    label: 'Below ground',
+    note: 'Buildings see-through, tunnels, basements and indoor levels, the cut at 2 m above ODN with the depth gauge (?view=under).',
+    nodes: [L({ buildings: 'ghost', under: true, cut: 2 }), person(), { id: 'main', type: 'main', in: ['you'] }],
+  },
+  relief: { label: 'Vertical exaggeration x3', note: 'Heights x 3 on screen (?vz=3).', nodes: [L(), person(), { id: 'vz', type: 'relief', vz: 3, in: ['you'] }, { id: 'main', type: 'main', in: ['vz'] }] },
+  minimap: {
+    label: 'Minimap and main',
+    note: 'Your view, and a top-down panel over the point you look at, north up.',
+    nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }, { id: 'top', type: 'topdown', in: ['you'] }, { id: 'map', type: 'minimap', in: ['top'] }],
+  },
+  agent: {
+    label: 'Agent inset',
+    note: 'Your view, and the browser agent\'s look camera in a panel.',
+    nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }, { id: 'agentcam', type: 'camera', camera: 'look:browser-agent', in: ['scene'] }, { id: 'panel', type: 'agent', in: ['agentcam'] }],
+  },
+  'drone-watch': {
+    label: 'Drone (watch)',
+    note: 'Your view, and the copter\'s camera in a panel with a marker where it flies.',
+    nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }, { id: 'copter', type: 'drone', vehicle: 'copter', in: ['scene'] }, { id: 'panel', type: 'inset', label: 'Copter', in: ['copter'] }],
+  },
+  'drone-ride': {
+    label: 'Drone (ride)',
+    note: 'Your eye at the copter\'s.',
+    nodes: [L(), { id: 'copter', type: 'drone', vehicle: 'copter', ride: true, in: ['scene'] }, { id: 'main', type: 'main', in: ['copter'] }],
+  },
+  'boat-ride': { label: 'Boat (ride)', note: 'Your eye on a boat on the Thames centre line.', nodes: [L(), { id: 'boat', type: 'drone', vehicle: 'boat', ride: true, in: ['scene'] }, { id: 'main', type: 'main', in: ['boat'] }] },
+  'walk-ride': { label: 'Walk (ride)', note: 'Your eye at 1.7 m on Crumble\'s walking loop.', nodes: [L(), { id: 'walker', type: 'drone', vehicle: 'walk', ride: true, in: ['scene'] }, { id: 'main', type: 'main', in: ['walker'] }] },
+})
+
+/** A preset as a graph (normalised). */
+export function presetGraph(id) {
+  const p = PRESETS[id]
+  if (!p) fail('Unknown preset ' + id + '. Presets: ' + Object.keys(PRESETS).join(', ') + '.')
+  return normalise({ preset: id, nodes: p.nodes })
+}
+
+// ---------- the deep link (short form)
+// comp=<preset>, or outputs joined by ~, each <output>@<source>[.<op>[:<value>]]*
+// Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
+// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], lens[:glow|nograde|focus],
+// finish[:<grade>], pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
+// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows] item.
+// Example: comp=L.ghost~main@person.vz:3.pixel:3~minimap@person.top
+const OUTPUT_TYPES = ['main', 'inset', 'minimap', 'agent', 'record', 'xr']
+
+/** The short form of a graph: its preset id when it is one unchanged, else the outputs. */
+export function toShort(graph) {
+  const g = normalise(graph)
+  if (g.preset && PRESETS[g.preset] && sameGraph(g, presetGraph(g.preset))) return g.preset
+  const items = []
+  const lay = layersOf(g)
+  const ld = defaults('layers')
+  const l = []
+  if (lay.buildings !== ld.buildings) l.push(lay.buildings)
+  if (lay.under) l.push('under' + (lay.cut !== ld.cut ? ':' + lay.cut : ''))
+  if (!lay.mirror) l.push('nomirror')
+  if (!lay.shadows) l.push('noshadows')
+  if (l.length) items.push(['L', ...l].join('.'))
+  const outs = g.nodes.filter((n) => OUTPUT_TYPES.includes(n.type))
+  outs.sort((a, b) => (a.type === 'main' ? -1 : b.type === 'main' ? 1 : 0))
+  for (const o of outs) {
+    const c = chainOf(g, o.id)
+    const src = c.source.type === 'camera' ? c.source.camera : 'drone:' + c.source.vehicle + (c.source.ride ? ':ride' : '')
+    if (src.includes('.') || src.includes('~')) fail('Camera id ' + src + ' has no short form.')
+    const steps = [o.type + '@' + src]
+    for (const n of [...c.cameraOps, ...c.imageOps]) steps.push(stepOf(n))
+    items.push(steps.join('.'))
+  }
+  return items.join('~')
+}
+function stepOf(n) {
+  const d = defaults(n.type)
+  switch (n.type) {
+    case 'relief':
+      return 'vz:' + n.vz
+    case 'telephoto':
+      return 'tele' + (n.pitch !== d.pitch ? ':' + n.pitch : '')
+    case 'topdown':
+      return 'top' + (n.height !== d.height ? ':' + n.height : '')
+    case 'lens':
+      return 'lens' + (n.focus ? ':focus' : n.glow === 'on' ? ':glow' : n.grade === 'none' ? ':nograde' : '')
+    case 'finish':
+      return 'finish' + (n.grade !== d.grade ? ':' + n.grade : '')
+    case 'pixel':
+      return 'pixel' + (n.px !== d.px ? ':' + n.px : '')
+    case 'vectrex':
+      return 'vectrex' + (n.overlay ? ':overlay' : '')
+    case 'paint':
+      return 'paint' + (n.dab !== d.dab ? ':' + n.dab : '')
+    default:
+      return n.type
+  }
+}
+function sameGraph(a, b) {
+  const key = (g) =>
+    JSON.stringify(
+      g.nodes.map((n) => Object.fromEntries(Object.entries(n).sort(([x], [y]) => (x < y ? -1 : 1)))).sort((x, y) => (x.id < y.id ? -1 : 1)),
+    )
+  return key(a) === key(b)
+}
+
+/** Read a short form (or a preset id) into a normalised graph. */
+export function fromShort(short) {
+  const s = String(short ?? '').trim()
+  if (!s) fail('Empty compositor link.')
+  if (s.length > 400) fail('The compositor link is 400 characters at most.')
+  if (PRESETS[s]) return presetGraph(s)
+  const nodes = [{ id: 'scene', type: 'layers' }]
+  const used = new Map()
+  const id = (base) => {
+    const k = (used.get(base) ?? 0) + 1
+    used.set(base, k)
+    return base + (k > 1 ? k : '')
+  }
+  for (const item of s.split('~')) {
+    const steps = item.split('.')
+    if (steps[0] === 'L') {
+      for (const st of steps.slice(1)) {
+        const [k, v] = st.split(':')
+        if (['solid', 'ghost', 'off'].includes(k)) nodes[0].buildings = k
+        else if (k === 'under') Object.assign(nodes[0], { under: true }, v != null ? { cut: Number(v) } : {})
+        else if (k === 'nomirror') nodes[0].mirror = false
+        else if (k === 'noshadows') nodes[0].shadows = false
+        else fail('Unknown layers setting ' + st + '.')
+      }
+      continue
+    }
+    const [type, ...srcParts] = steps[0].split('@')
+    if (!OUTPUT_TYPES.includes(type)) fail('Unknown output ' + type + '. Outputs: ' + OUTPUT_TYPES.join(', ') + '.')
+    const src = srcParts.join('@')
+    if (!src) fail('Output ' + type + ' needs a source: ' + type + '@person.')
+    let up
+    if (src.startsWith('drone:')) {
+      const [, vehicle, ride] = src.split(':')
+      up = { id: id(vehicle || 'drone'), type: 'drone', vehicle, ride: ride === 'ride', in: ['scene'] }
+    } else up = { id: id('cam'), type: 'camera', camera: src, in: ['scene'] }
+    const existing = nodes.find((n) => (n.type === 'camera' && up.type === 'camera' && n.camera === up.camera) || (n.type === 'drone' && up.type === 'drone' && n.vehicle === up.vehicle && n.ride === up.ride))
+    if (existing) up = existing
+    else nodes.push(up)
+    let last = up.id
+    for (const st of steps.slice(1)) {
+      const [k, v] = st.split(':')
+      const n = { id: id(k), in: [last] }
+      if (k === 'vz') Object.assign(n, { type: 'relief', vz: Number(v) })
+      else if (k === 'tele') Object.assign(n, { type: 'telephoto' }, v != null ? { pitch: Number(v) } : {})
+      else if (k === 'top') Object.assign(n, { type: 'topdown' }, v != null ? { height: Number(v) } : {})
+      else if (k === 'lens')
+        Object.assign(n, { type: 'lens' }, v === 'glow' ? { glow: 'on' } : v === 'nograde' ? { grade: 'none' } : v === 'focus' ? { focus: true, grade: 'drift', glow: 'on' } : {})
+      else if (k === 'finish') Object.assign(n, { type: 'finish' }, v != null ? { grade: v } : {})
+      else if (k === 'pixel') Object.assign(n, { type: 'pixel' }, v != null ? { px: Number(v) } : {})
+      else if (k === 'lines') n.type = 'lines'
+      else if (k === 'vectrex') Object.assign(n, { type: 'vectrex' }, v === 'overlay' ? { overlay: true } : {})
+      else if (k === 'paint') Object.assign(n, { type: 'paint' }, v != null ? { dab: Number(v) } : {})
+      else fail('Unknown step ' + st + ' in ' + item + '.')
+      nodes.push(n)
+      last = n.id
+    }
+    nodes.push({ id: id(type), type, in: [last] })
+  }
+  return normalise({ nodes })
+}
+
+/**
+ * The graph from a route hash or search: ?comp=<short form or preset id>, or null when
+ * none is given. The one key for looks and passes: no per-style or per-pass flags
+ * (owner, 2026-12-15; docs/convergence-plan-20261214.md, section 3c).
+ */
+export function graphFromQuery(hash = '', search = '') {
+  const q = new URLSearchParams(String(hash).split('?')[1] ?? '')
+  const s = new URLSearchParams(String(search).replace(/^\?/, ''))
+  const v = q.get('comp') ?? s.get('comp')
+  return v ? fromShort(v) : null
+}
+
+/** The JSON-LD form: inline @vocab only (no remote context). */
+export function toJsonLd(graph) {
+  const g = normalise(graph)
+  return {
+    '@context': { '@vocab': VOCAB },
+    '@type': 'Compositor',
+    version: g.version,
+    ...(g.preset ? { preset: g.preset } : {}),
+    nodes: g.nodes.map((n) => ({ '@type': NODE_TYPES[n.type].label.replace(/[^A-Za-z]/g, ''), ...n })),
+  }
+}
+
+// ---------- budget
+/**
+ * Extra outputs (panels) per tier: how many, their size and rate. Each extra
+ * output is one more render of the world (its own stage: colour, depth and its
+ * own GPU copies of the meshes), so the phone and Quest tiers get one, small
+ * and slow, and none in a headset. Measured costs: docs/compositor-20261215.md.
+ */
+export const PANEL_TIERS = Object.freeze({
+  desktop: { max: 3, width: 320, height: 180, hz: 6 },
+  mac: { max: 3, width: 320, height: 180, hz: 6 },
+  'desktop-low': { max: 2, width: 240, height: 135, hz: 3 },
+  'ios-tablet': { max: 2, width: 240, height: 135, hz: 3 },
+  'ios-phone': { max: 1, width: 160, height: 90, hz: 2 },
+  phone: { max: 1, width: 160, height: 90, hz: 2 },
+  'phone-low': { max: 1, width: 128, height: 72, hz: 1 },
+  quest: { max: 1, width: 160, height: 90, hz: 1 },
+})
+/** Styles per tier: the paint style's dab pass resolution cap, and which styles are allowed in a headset (none). */
+export const STYLE_TIERS = Object.freeze({
+  desktop: { paintScale: 0.5 },
+  mac: { paintScale: 0.5 },
+  'desktop-low': { paintScale: 0.4 },
+  'ios-tablet': { paintScale: 0.4 },
+  'ios-phone': { paintScale: 0.3 },
+  phone: { paintScale: 0.3 },
+  'phone-low': { paintScale: 0.25 },
+  quest: { paintScale: 0.25 },
+})
+
+/**
+ * Whether panel number `index` (0-based, in graph order) may draw now, its size
+ * (minimap: square) and rate. tier, pressure ('ok' ...), quality step, xr, software.
+ */
+export function panelBudget({ tier = 'desktop', pressure = 'ok', quality = 0, xr = false, software = false, type = 'inset', index = 0 } = {}) {
+  if (xr) return { on: false, reason: 'Panels are off in a headset (each is one more render of the world per frame).' }
+  const base = PANEL_TIERS[tier] ?? PANEL_TIERS.desktop
+  if (index >= base.max) return { on: false, reason: 'The ' + tier + ' tier allows ' + base.max + ' panel' + (base.max > 1 ? 's' : '') + '.' }
+  // 'high' is a full cache: the governor frees idle items when it needs room. Pause only when what is on screen is
+  // over the budget ('over') or the governor has stepped quality down.
+  if (pressure === 'over' || quality > 0) return { on: false, paused: true, reason: 'Paused: memory pressure ' + pressure + ', quality step ' + quality + '.' }
+  let { width, height, hz } = base
+  if (type === 'minimap') width = height
+  if (software) hz = Math.min(hz, 1)
+  return { on: true, width, height, hz, reason: software ? 'Software GPU: at most once a second.' : 'Tier ' + tier + '.' }
+}
+
+/**
+ * The linter: every problem of a graph as a list, without throwing (normalise stops at the first).
+ * Each item: { level: 'error' | 'warning', node, message }. Warnings: a node no output reaches,
+ * more panels than the phone and Quest tiers draw, a panel in XR.
+ */
+export function lint(graph, { tier = 'desktop' } = {}) {
+  const out = []
+  const err = (node, message) => out.push({ level: 'error', node, message })
+  const warn = (node, message) => out.push({ level: 'warning', node, message })
+  if (!graph || !Array.isArray(graph.nodes)) return [{ level: 'error', node: null, message: 'A graph has a nodes list.' }]
+  const byId = new Map()
+  for (const n of graph.nodes) {
+    if (!n || !NODE_TYPES[n?.type]) {
+      err(n?.id ?? null, 'Unknown node type ' + n?.type + '.')
+      continue
+    }
+    if (byId.has(n.id)) err(n.id, 'Duplicate node id.')
+    byId.set(n.id, n)
+  }
+  for (const n of byId.values()) {
+    const want = socketsOf(n.type).in
+    const links = Array.isArray(n.in) ? n.in : n.in && typeof n.in === 'object' ? Object.entries(n.in).map(([socket, v]) => [socket, Array.isArray(v) ? v[0] : v]) : [].concat(n.in ?? [])
+    for (const link of links) {
+      const [socket, from] = Array.isArray(link) ? link : [null, link]
+      if (socket && !want.includes(socket)) err(n.id, 'Socket ' + socket + ': ' + n.type + ' takes ' + (want.join(' or ') || 'no input') + '.')
+      const up = byId.get(from)
+      if (!up) {
+        err(n.id, 'Input ' + from + ' is not in the graph.')
+        continue
+      }
+      const got = socketsOf(up.type).out
+      if (!want.includes(got)) err(n.id, 'Input ' + from + ' gives ' + (got ?? 'nothing') + '; ' + n.type + ' takes ' + (want.join(' or ') || 'no input') + '.')
+    }
+  }
+  // Reachability: walk up from every output.
+  const used = new Set()
+  for (const o of byId.values())
+    if (NODE_TYPES[o.type].kind === 'output') {
+      const stack = [o.id]
+      while (stack.length) {
+        const id = stack.pop()
+        if (used.has(id)) continue
+        used.add(id)
+        const i = byId.get(id)?.in
+        for (const up of Array.isArray(i) ? i : i && typeof i === 'object' ? Object.values(i).map((v) => (Array.isArray(v) ? v[0] : v)) : [].concat(i ?? [])) stack.push(up)
+      }
+    }
+  for (const n of byId.values()) if (!used.has(n.id) && n.type !== 'layers') warn(n.id, 'No output uses this node.')
+  // The checks of the runtime (first error only), when the socket checks found nothing.
+  if (!out.some((x) => x.level === 'error'))
+    try {
+      const p = plan(graph)
+      for (const o of p.outputs) {
+        if (o.type === 'xr' && o.style) warn(o.id, 'Styles are not drawn in a headset.')
+      }
+      const budget = PASS_BUDGET[tier] ?? PASS_BUDGET.desktop
+      for (const o of p.outputs) {
+        const c = chainOf(p.graph, o.id)
+        const cost = c.imageOps.reduce((sum, n) => sum + COSTS[n.type], 0)
+        if (o.type === 'main' && cost > budget) warn(o.id, 'Image operations cost ' + cost + ' full-screen passes; the ' + tier + ' tier affords ' + budget + '.')
+      }
+      const panels = p.outputs.filter((o) => PANEL_TYPES.includes(o.type)).length
+      const limit = (PANEL_TIERS[tier] ?? PANEL_TIERS.desktop).max
+      if (panels > limit) warn(null, panels + ' panels; the ' + tier + ' tier draws ' + limit + '.')
+    } catch (e) {
+      err(null, String(e?.message || e))
+    }
+  return out
+}

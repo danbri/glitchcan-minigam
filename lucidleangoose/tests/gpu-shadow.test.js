@@ -55,7 +55,7 @@ test('options: tiers and the query', () => {
   const quest = shadowOptions('', '#moglob?tier=quest', 'quest')
   assert.deepEqual([quest.on, quest.size, quest.taps], [true, 1024, 1])
   assert.ok(quest.half < desk.half && quest.reach < desk.reach)
-  assert.equal(shadowOptions('?shadows=0', '', 'desktop').on, false)
-  assert.equal(shadowOptions('', '#moglob?shadows=off', 'desktop').on, false)
+  // On or off is the compositor's layers node (world.shadows), not a URL flag.
+  assert.equal(shadowOptions('?shadows=0', '', 'desktop').on, true)
   assert.equal(shadowOptions('?shadowsize=512', '', 'desktop').size, 512)
 })

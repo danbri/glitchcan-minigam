@@ -1,0 +1,121 @@
+/* The Compositor sheet: the node editor's look (node-editor.css ne-* classes), scoped to #comp-editor. */
+#comp-editor {
+  --ink: #f5f8ff;
+  --soft: #aebfd2;
+  --line: #ffffff1b;
+  color-scheme: dark;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  color: var(--ink);
+  background: #0e1624;
+  overflow: hidden;
+}
+#comp-editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#comp-editor::backdrop {
+  background: #0b1220;
+}
+#comp-editor button {
+  font-size: 12px;
+  gap: 7px;
+  border-radius: 8px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#comp-editor button svg {
+  pointer-events: none;
+}
+#comp-editor .ne-header {
+  flex-wrap: wrap;
+  padding: 8px 10px;
+}
+#comp-editor select,
+#comp-editor input:not([type='checkbox']) {
+  font: inherit;
+  font-size: 12px;
+  border: none;
+  border-radius: 6px;
+  padding: 0 6px;
+  height: 30px;
+  color: var(--ink);
+  background: #ffffff12;
+  box-shadow: inset 0 0 0 1px #ffffff0b;
+  min-width: 0;
+}
+#comp-editor .ne-values input:not([type='checkbox']),
+#comp-editor .ne-values select {
+  height: 24px;
+  max-width: 108px;
+  width: 100%;
+}
+#comp-editor .ne-values input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+#comp-editor .ne-head small.ce-id {
+  color: var(--soft);
+  font-size: 10px;
+}
+#comp-editor .ne-head button {
+  padding: 4px;
+  min-width: 24px;
+  height: 24px;
+}
+#comp-editor .ne-pin {
+  position: absolute;
+  z-index: 1;
+  min-width: 28px;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  top: calc(50% - 15px);
+  background: none;
+  border: none;
+}
+#comp-editor .ne-in {
+  left: -14px;
+}
+#comp-editor .ne-out {
+  right: -14px;
+}
+#comp-editor .ne-wires {
+  stroke-linecap: round;
+}
+#comp-editor .ce-presets {
+  max-width: 44vw;
+}
+.ce-status {
+  margin: 0;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  color: var(--soft);
+  border-top: 1px solid var(--line);
+  background: #121d2d;
+  overflow-wrap: anywhere;
+}
+.ce-status.bad {
+  color: #ffac91;
+}
+#comp-editor .ne-wires {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}

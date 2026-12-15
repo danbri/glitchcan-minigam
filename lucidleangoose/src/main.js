@@ -10,6 +10,9 @@ import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { cameraView } from './camera-view.js'
+import { compositorView } from './compositor-view.js'
+import { compositorPanel } from './compositor-panel.js'
+import { compositorTools } from './compositor-tools.js'
 import { installNavigation } from './navigation.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
@@ -388,6 +391,16 @@ if (new URLSearchParams(location.search).get('agentview') === '1') cameras.grant
 const camView = cameraView(player, cameras, {
   unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
 })
+// The compositor: cameras to outputs (looks, layers, drones, panels), comp= in the deep link. docs/compositor-20261215.md
+const compositor = compositorView(player, {
+  cameras,
+  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
+  worldId: () => worlds[index]?.id ?? null,
+  base: import.meta.env.BASE_URL,
+})
+player.drawCamera = compositor.drawCamera
+const compositorUI = compositorPanel(compositor)
+window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras }), open: compositorUI.open }
 window.lucidGoose.cameras = {
   list: () => window.lucidGoose.tools.call('list_cameras'),
   grant: (caller, right = 'move_view') => cameras.grant(caller, right),
@@ -1183,6 +1196,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     sceneHash = location.hash
     mapUI.arrived()
     timePlace.worldLoaded()
+    compositor.worldLoaded()
+    if (viewOptions.get('comp') === '') compositorUI.open()
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     live.api.refresh()
@@ -1233,6 +1248,7 @@ const v = new Vector3()
 player.afterFrame = (dt, p) => {
   if (!window.ready) return
   camView.frame()
+  compositor.frame()
   $('#loading').hidden = true
   sources.shown()
   if (!p.paused && !p.suspended) watch.frame(performance.now())

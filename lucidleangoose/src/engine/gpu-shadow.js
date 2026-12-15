@@ -5,7 +5,8 @@
 // or one tap on the quest tier. Casters: the opaque lit meshes inside the
 // light's box (gpu-mesh.js draw phase 'shadow'); the terrain, ground layers,
 // unlit ribbons and transparent things do not cast.
-// Options: ?shadows=0 (off), ?shadowsize=<texels>, ?shadowfar=<m>, ?shadowdebug.
+// Options: ?shadowsize=<texels>, ?shadowfar=<m>, ?shadowdebug. On or off: the compositor's layers node
+// (world.shadows; docs/compositor-20261215.md), not a URL flag.
 // Design and measurements: docs/beauty-20261215.md.
 import { Matrix4, Vector3 } from 'three'
 import { relativeViewProjection } from './floating-origin.js'
@@ -21,9 +22,8 @@ export function shadowOptions(
   const h = new URLSearchParams(hash.split('?')[1] ?? '')
   const get = (k) => q.get(k) ?? h.get(k)
   const small = /quest|phone/.test(tier ?? '')
-  const off = get('shadows') === '0' || get('shadows') === 'off'
   return {
-    on: !off,
+    on: true,
     // Texels on a side; half the box's side in metres near the ground; metres toward the sun that casters may stand.
     size: Number(get('shadowsize')) || (small ? 1024 : 2048),
     half: small ? 45 : 110,

@@ -1,0 +1,48 @@
+{
+ "when": "2026-12-15T08:40:45.869Z",
+ "software": true,
+ "viewport": [
+  390,
+  844
+ ],
+ "checks": [
+  {
+   "name": "presets listed",
+   "ok": true,
+   "detail": 16
+  }
+ ],
+ "costs": [
+  {
+   "name": "ghost vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "ghost"
+   },
+   "A": {
+    "gpu": 1316.088877,
+    "encode": 5.599999999627471,
+    "wall": 1356,
+    "frames": 40,
+    "gpuFrames": 40,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 1241.125104,
+    "encode": 8.5,
+    "wall": 1266.3,
+    "frames": 40,
+    "gpuFrames": 40,
+    "panelMs": null
+   },
+   "gpuDelta": -74.96377299999995,
+   "encodeDelta": 2.900000000372529,
+   "wallDelta": -89.70000000000005
+  }
+ ],
+ "captures": [],
+ "pressure": "phone ok after 0 s",
+ "pageErrors": []
+}

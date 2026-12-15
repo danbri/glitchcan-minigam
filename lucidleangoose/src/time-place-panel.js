@@ -659,6 +659,8 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
           await setInstant(ev[s.time.event], s.label)
         }
       }
+      // A view that also sets a compositor preset (Underground: below ground; src/compositor-view.js).
+      if (s.comp) globalThis.lucidGoose?.compositor?.set(s.comp)
       await refresh()
       say(s.label)
     } catch (e) {

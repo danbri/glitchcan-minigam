@@ -1,4 +1,5 @@
 import { nightLens } from './gpu-night.js'
+import { stylePass } from './gpu-style.js'
 import { createWorldGPU } from './gpu-world.js'
 import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } from 'three'
 import { fieldShaderSource, portableFieldShaderSource } from './field-shader.js'
@@ -518,7 +519,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     if (onLost) onLost(info)
     else lost(Error('WebGPU device lost. Reload to resume. ' + info.message))
   })
-  let active, layers, lens
+  let active, layers, lens, styler
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
   function render(world, camera, economy = false, surface = null) {
@@ -633,16 +634,25 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       } else batches[i].encode(encoder, state, clip)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
-    const afterDark = (view.preset?.night || view.preset?.bloom) && !economy
+    // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md):
+    // a drawing style after the lens pass (gpu-style.js) and lens overrides. None in a headset.
+    const comp = surface ? null : camera.userData?.comp
+    const glow = comp?.lens?.glow ?? 'auto'
+    const grade = comp?.lens && comp.lens.grade !== 'auto' ? (comp.lens.grade === 'none' ? null : comp.lens.grade) : view.preset?.grade
+    const afterDark = (glow === 'auto' ? view.preset?.night || view.preset?.bloom : glow === 'on' || (comp?.lens?.focus && grade === 'drift')) && !economy
     if (afterDark) lens ??= nightLens(device, format)
     else lens?.release()
-    const texture = afterDark ? lens.target(width, height) : outputTexture
+    if (comp?.style) styler ??= stylePass(device, format)
+    else styler?.release()
+    const styled = comp?.style ? styler.target(width, height) : null
+    const texture = afterDark ? lens.target(width, height) : styled ?? outputTexture
     // ?gputime=split ends the pass before and after the SDF field draws, so
     // the fields get their own timestamps. Depth is stored and loaded across
     // the cuts, so the image is the same; only the tile traffic differs.
     const split = !!timed && timing.split
     // depth of field (preset.lens.focus, never in a headset): the scene's depth is kept for the lens pass
-    const focus = afterDark && !surface && !!view.preset?.lens?.focus && view.preset?.grade === 'drift'
+    const lensSettings = comp?.lens?.focus ? { ...view.preset?.lens, focus: true } : view.preset?.lens
+    const focus = afterDark && !surface && !!lensSettings?.focus && grade === 'drift'
     const colorView = texture.createView(),
       depthView = depth.createView()
     function scenePass(index, first, last) {
@@ -660,7 +670,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
           depthClearValue: DEPTH_CLEAR,
           depthLoadOp: first ? 'clear' : 'load',
           // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
-          depthStoreOp: last && !focus ? 'discard' : 'store',
+          depthStoreOp: last && !focus && !styled ? 'discard' : 'store',
         },
         ...(timed && index >= 0 && { timestampWrites: timed.writes(index) }),
       })
@@ -714,7 +724,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const tallied = profiled.filter((b) => b.copyTally(encoder))
     view.readDriftPick?.(encoder)
     if (afterDark)
-      lens.resolve(encoder, outputTexture, view.preset?.grade, view.preset?.lens, focus ? { texture: depth, near: camera.near, far: camera.far, metres: view.preset.lens.metres ?? 1 } : null)
+      lens.resolve(encoder, styled ?? outputTexture, grade, lensSettings, focus ? { texture: depth, near: camera.near, far: camera.far, metres: lensSettings.metres ?? 1 } : null)
+    if (styled) styler.resolve(encoder, outputTexture, comp.style, depth, camera, comp.styleFrame)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [
@@ -732,7 +743,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     stats.triangles.add(counts.triangles)
     stats.indirect = counts.indirect
     // The drawn-triangle budget of the governor's tier (docs/draw-calls-20261214.md, section 9).
-    peekGovernor()?.drawn(counts.triangles - mirrorTriangles)
+    // A compositor panel (self.panel) is not the main view: its triangles are not the tier's budget.
+    if (!self.panel) peekGovernor()?.drawn(counts.triangles - mirrorTriangles)
     pending++
     if (!readback || surface) {
       device.queue
@@ -769,7 +781,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       .catch(lost)
       .finally(() => pending--)
   }
-  return {
+  const self = {
     device,
     format,
     software: gpu.software,
@@ -810,10 +822,12 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       scenery?.dispose()
       effects?.dispose()
       lens?.release()
+      styler?.release()
       timing.dispose()
       if (!readback) context.unconfigure()
     },
   }
+  return self
 }
 
 // Two separated silhouettes exercise both single-primitive and blended

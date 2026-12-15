@@ -146,6 +146,18 @@ export function heightRange(worldId, geo) {
   return { min: 0.5, max: 2000, key: 'range_m' }
 }
 
+// Moglob's named views (?view=area, cw, under, plan, rotherhithe, greenland, pier, plane) as saved shots.
+const MOGLOB_VIEWS = [
+  { id: 'area', label: 'Whole area', go: { lon: -0.039966, lat: 51.498052, height_m: 0, range_m: 8200, heading_deg: 341.5, pitch_deg: 35.5 } },
+  { id: 'cw', label: 'Canary Wharf', go: { lon: -0.018794, lat: 51.504531, height_m: 0, range_m: 1500, heading_deg: 321.5, pitch_deg: 28.6 } },
+  { id: 'under', label: 'Underground', comp: 'under', go: { lon: -0.01893, lat: 51.504713, height_m: -10, range_m: 750, heading_deg: 318.7, pitch_deg: 24.1 } },
+  { id: 'plan', label: 'Plan', go: { lon: -0.039966, lat: 51.498052, height_m: 0, range_m: 9500, heading_deg: 0.9, pitch_deg: 88.8 } },
+  { id: 'rotherhithe', label: 'Rotherhithe, night (photo)', go: { lon: -0.02981, lat: 51.49669, height_m: -19.2, range_m: 300, heading_deg: 44.8, pitch_deg: 5 }, time: 'night' },
+  { id: 'greenland', label: 'Greenland Pier, night (photo)', go: { lon: -0.02899, lat: 51.496698, height_m: -20.8, range_m: 300, heading_deg: 41.2, pitch_deg: 5 }, time: 'night' },
+  { id: 'pier', label: 'Canary Wharf Pier, night (photo)', go: { lon: -0.025919, lat: 51.504051, height_m: -20.1, range_m: 300, heading_deg: 85.1, pitch_deg: 5 }, time: 'night' },
+  { id: 'plane', label: 'From a plane (photo)', go: { lon: -0.028093, lat: 51.505079, height_m: 520.6, range_m: 1200, heading_deg: 225.3, pitch_deg: 13.6 }, time: 'day' },
+]
+
 // ---- saved shots: a time and a place per world, each a list of tool calls
 // `go` is go_to's arguments; `time` is a set_time value, or { event } for a sun
 // event of the place on the date shown in the sheet; `place_of` 'view' reads lon
@@ -175,6 +187,10 @@ export const SHOTS = Object.freeze({
       go: { lon: -0.0195, lat: 51.5049, height_m: 2, range_m: 160, pitch_deg: 6, heading_deg: 250 },
       time: { event: 'dusk' },
     },
+    // Moglob's named views (londat docklands/views.js VIEWS, model frame -> WGS 84; docs/compositor-20261215.md,
+    // section 6). Photo views that look up or nearly level are drawn at go_to's lowest pitch, 5 degrees down,
+    // from the photo's eye. `comp`: a compositor preset that the view sets (compositor.js PRESETS).
+    ...MOGLOB_VIEWS,
   ],
   london: [
     {

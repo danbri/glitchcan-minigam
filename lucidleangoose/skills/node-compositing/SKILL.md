@@ -426,6 +426,26 @@ None of these change its code.
     flags on a camera. The owner removed one-off look flags on 2026-12-15 (commit "no legacy switches or one-off
     look flags").
 
+## 7a. What the compositor v1 found (2026-12-15, measured headless, software WebGPU)
+
+Code and numbers: lucidleangoose/docs/compositor-20261215.md, docs/compositor-browser-20261215.json.
+
+- **Wait for drawn frames, not animation frames.** In `?offscreen` (readback) mode the page draws a frame in 2 to
+  5 s on SwiftShader and `requestAnimationFrame` runs on. Count `timing.channel('page').encode.summary().total`;
+  `queue` has no samples in readback mode. GPU timestamps do work on Dawn SwiftShader (`submit`).
+- **The memory governor's 'high' is a full cache, not a fault.** Pausing panels on 'high' kept every panel off
+  after one top-down minimap had streamed tiles in. Pause on 'over' or a quality step only.
+- **A panel stage must not feed the main view's triangle budget** (`peekGovernor().drawn`): `field-gpu.js` skips
+  it for a stage marked `panel`.
+- **Haze over a world that has its own fog doubles it.** An aerial haze from 0 m greyed the whole Moglob aerial
+  view; start it past 800 m and keep it thin.
+- **A telephoto (near-orthographic) camera is far away**: from an aerial view it is in the world's fog. Keep it
+  for views near the ground.
+- **Ghosting by material**: the city's building layers include ShaderMaterials; the WebGPU mesh pass reads
+  `transparent`, `opacity` and `depthWrite` of all materials, so do not skip them.
+- **Build after a rebase, not during one**: a build that ran while `git rebase` rewrote files mixed two trees and
+  failed at load ("Unknown surface finish rust").
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

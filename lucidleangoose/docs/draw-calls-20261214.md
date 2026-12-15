@@ -435,8 +435,8 @@ updated all changed chunks in one frame.
   mirror look-up: up to about 0.04 in x and 0.31 in y at night). The mirror pass then culls with the reflected frustum
   cut to the box of all marked cells (`view.cullVP`), and each mesh and each gap square must touch a marked cell
   (`view.portal.visible(sphere)`, gpu-mesh.js). With no water in view the mirror pass is skipped. In the mirror the gap's
-  minor buildings are drawn only within 1 km of the reflected eye (`GAP_MIRROR`). `?mirror=full` (no cut) and
-  `?mirror=off` (sky cube only) are for A/B checks.
+  minor buildings are drawn only within 1 km of the reflected eye (`GAP_MIRROR`). The mirror modes `full` (no cut) and
+  `off` (sky cube only) are for A/B checks, set at run time (`world.mirrorStats.mode`; the URL flag was removed on 2026-12-15, docs/compositor-20261215.md).
 - **Smaller barriers (mesh-batch.js, terrain.js).** A coarse terrain patch (above the chunk level) now says which chunks
   are under it (`userData.batchCovers(key)`). When coarse items change, the batch updates the coarse chunk and only the
   changed chunks under the changed coarse patches in the same frame; other changed chunks wait for the time budget.

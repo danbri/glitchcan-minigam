@@ -154,7 +154,7 @@ test('Share hash: a time and place round-trips, and other route options stay', (
 })
 
 test('Saved shots: each world\'s shots are valid go_to and set_time calls', () => {
-  assert.deepEqual(SHOTS.moglob.map((s) => s.id), ['proposal-midnight', 'sydney-noon', 'earth', 'london-dusk-street'])
+  assert.deepEqual(SHOTS.moglob.map((s) => s.id), ['proposal-midnight', 'sydney-noon', 'earth', 'london-dusk-street', 'area', 'cw', 'under', 'plan', 'rotherhithe', 'greenland', 'pier', 'plane'])
   assert.deepEqual(SHOTS.titancity.map((s) => s.id), ['market', 'roof', 'aerial', 'orbit'])
   for (const [world, list] of Object.entries(SHOTS))
     for (const s of list) {

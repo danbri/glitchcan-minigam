@@ -282,7 +282,8 @@ export class Player {
     if (still && !moved && stamp === this.stillFrame) return
     this.stillFrame = stamp
     try {
-      this.stage.render(this.world, this.camera, this.economy)
+      // drawCamera: the compositor's camera for the main view (vertical exaggeration, telephoto, a drone ride).
+      this.stage.render(this.world, this.drawCamera?.() ?? this.camera, this.economy)
     } catch (e) {
       this.suspended = true
       this.onError?.(e)

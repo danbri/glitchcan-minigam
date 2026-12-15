@@ -8,7 +8,7 @@
 // WebGPU on Dawn's SwiftShader, ?offscreen, requests answered from the build
 // and the local londat and Moglob clones (as scripts/night-browser.mjs).
 //   node scripts/beauty-browser.mjs [--dist <built app>] [--out <dir>] [--tag <name>]
-//        [--viewport 960x600] [--query "shadows=0&tier=quest"] [--only grass,plaza] [--wait <s>] [--time <s>] [--scale 0.5] [--ab]
+//        [--viewport 960x600] [--query "tier=quest"] [--only grass,plaza] [--wait <s>] [--time <s>] [--scale 0.5] [--ab]
 // --ab: in the same page, the GPU time with shadows and clouds off and on, twice (world.shadows, world.clouds).
 // SOFTWARE RENDERER: relative numbers only.
 import { chromium } from 'playwright'

@@ -22,10 +22,9 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     revision = -1,
     age = 0
   // The planar mirror: passes drawn, skipped (quest tier, sky reflection), empty (no water in view).
-  // mode (?mirror=, or set at run time for A/B measurements): 'portal' (default),
+  // mode (set at run time: the compositor's layers node, or a bench script for A/B): 'portal' (default),
   // 'full' (the whole reflected frustum, no cut to the water), 'off' (the sky cube only).
-  const mirrorMode = globalThis.location ? new URLSearchParams(globalThis.location.search).get('mirror') : null
-  const mirrorStats = { passes: 0, skipped: 0, empty: 0, portal: null, mode: mirrorMode || 'portal' }
+  const mirrorStats = { passes: 0, skipped: 0, empty: 0, portal: null, mode: 'portal' }
   function prepare(encoder, view) {
     const { preset, world, camera, vp, width, height } = view
     world.rooks?.prepare(camera, view.economy, height)

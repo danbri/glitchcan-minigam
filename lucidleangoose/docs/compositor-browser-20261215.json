@@ -1,0 +1,737 @@
+{
+ "when": "2026-12-15T07:51:09.773Z",
+ "software": true,
+ "viewport": [
+  390,
+  844
+ ],
+ "checks": [
+  {
+   "name": "presets listed",
+   "ok": true,
+   "detail": 16
+  },
+  {
+   "name": "preset minimap draws with no error",
+   "ok": true,
+   "detail": {
+    "error": null,
+    "pressure": "ok",
+    "new": [],
+    "outputs": [
+     "main:-",
+     "minimap:-:{\"running\":true,\"frames\":2,\"budget\":{\"on\":true,\"width\":90,\"height\":90,\"hz\":1,\"reason\":\"Software GPU: at most once a second.\"},\"error\":null,\"ms\":2.5}"
+    ]
+   }
+  },
+  {
+   "name": "preset agent draws with no error",
+   "ok": true,
+   "detail": {
+    "error": null,
+    "pressure": "ok",
+    "new": [],
+    "outputs": [
+     "main:-",
+     "agent:-:{\"running\":true,\"frames\":2,\"budget\":{\"on\":true,\"width\":160,\"height\":90,\"hz\":1,\"reason\":\"Software GPU: at most once a second.\"},\"error\":null,\"ms\":97.8}"
+    ]
+   }
+  },
+  {
+   "name": "preset drone-watch draws with no error",
+   "ok": true,
+   "detail": {
+    "error": null,
+    "pressure": "ok",
+    "new": [],
+    "outputs": [
+     "main:-",
+     "inset:-:{\"running\":true,\"frames\":2,\"budget\":{\"on\":true,\"width\":160,\"height\":90,\"hz\":1,\"reason\":\"Software GPU: at most once a second.\"},\"error\":null,\"ms\":86}"
+    ]
+   }
+  },
+  {
+   "name": "preset pixel draws with no error",
+   "ok": true,
+   "detail": {
+    "error": null,
+    "pressure": "high",
+    "new": [],
+    "outputs": [
+     "main:pixel"
+    ]
+   }
+  },
+  {
+   "name": "preset vectrex-overlay draws with no error",
+   "ok": true,
+   "detail": {
+    "error": null,
+    "pressure": "high",
+    "new": [],
+    "outputs": [
+     "main:vectrex"
+    ]
+   }
+  },
+  {
+   "name": "below ground layer built",
+   "ok": true,
+   "detail": {
+    "cut": -10,
+    "triangles": 43233,
+    "counts": {
+     "tunnels": 56,
+     "basements": 0,
+     "indoor": 117,
+     "slabs": 1
+    },
+    "ms": 75
+   }
+  },
+  {
+   "name": "comp= written to the deep link",
+   "ok": true,
+   "detail": "#moglob?view=aerial&comp=main@person.vz:3.pixel:4~minimap@person.top"
+  },
+  {
+   "name": "capture_view has the credit strip",
+   "ok": true,
+   "detail": {
+    "width": 206,
+    "height": 1384,
+    "credit": "© OpenStreetMap contributors · © Overture Maps Foundation · © Microsoft (Global ML Building Footprints, ODbL 1.0) · GHS-BUILT-H R2023A © European Union, 1995-2026, JRC (Pesaresi M., Politis P. 2023). Heights resampled to buildings. · © Environment Agency copyright and/or database right. Contains public sector information licensed under the Open Government Licence v3.0. · © Environment Agency copyright and/or database right. Contains public sector information licensed under the Open Government Licence v3.0. · Copernicus DEM GLO-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Box means resampled by Moglob. · EGM96 geoid, National Geospatial-Intelligence Agency. · NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. doi:10.25921/fd45-gt74 · Moglob cells (moglob-1.1, moglob-1.2): © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL 1.0); heights GHS-BUILT-H © European Union, JRC (CC BY 4.0). · Docklands model by danbri/londat (3 October 2026 export), from © OpenStreetMap contributors (ODbL 1.0) and Environment Agency data (OGL v3.0). · © OpenStreetMap contributors (ODbL 1.0): building, building:levels, shop and amenity tags, joined to the Docklands model by danbri/londat (building-keys.json, materials.json); public/london/night-use.json. · Cab and robotaxi models built in code in Lucid Goose (engine/vehicle-model.js): generic shapes, no maker's design, badge, wordmark or licence number. · Model: Moglob procedural proposal export (danbri/londat), estimated from published images",
+    "bytes": 125443
+   }
+  },
+  {
+   "name": "beauty moglob-river-sunset plain",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty moglob-river-sunset default",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty moglob-cab-rank-dusk plain",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty moglob-cab-rank-dusk default",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty titancity-market-night plain",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty titancity-market-night default",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty expedition-market-night plain",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty expedition-market-night default",
+   "ok": true,
+   "detail": {
+    "moved": [
+     "go_to ok",
+     "set_time ok"
+    ],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty dragon plain",
+   "ok": true,
+   "detail": {
+    "moved": [],
+    "new": []
+   }
+  },
+  {
+   "name": "beauty dragon default",
+   "ok": true,
+   "detail": {
+    "moved": [],
+    "new": []
+   }
+  }
+ ],
+ "costs": [
+  {
+   "name": "default vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 4099.079693,
+    "encode": 19.90000000037253,
+    "wall": 4250.375,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 4501.950462,
+    "encode": 21,
+    "wall": 4552.625,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 402.8707690000001,
+   "encodeDelta": 1.099999999627471,
+   "wallDelta": 302.25
+  },
+  {
+   "name": "pixel vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "pixel"
+   },
+   "A": {
+    "gpu": 4616.841365,
+    "encode": 23.199999999254942,
+    "wall": 4492.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 5142.66415,
+    "encode": 23.40000000037253,
+    "wall": 5044.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 525.8227849999994,
+   "encodeDelta": 0.2000000011175871,
+   "wallDelta": 552.75
+  },
+  {
+   "name": "lines vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "lines"
+   },
+   "A": {
+    "gpu": 3558.80523,
+    "encode": 16,
+    "wall": 3485.5,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 2986.277195,
+    "encode": 8.200000000186265,
+    "wall": 2960.75,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": -572.5280349999998,
+   "encodeDelta": -7.7999999998137355,
+   "wallDelta": -524.75
+  },
+  {
+   "name": "vectrex vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "vectrex"
+   },
+   "A": {
+    "gpu": 2741.637028,
+    "encode": 10.200000000186265,
+    "wall": 2723.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 2690.395732,
+    "encode": 8.799999999813735,
+    "wall": 2613,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": -51.24129600000015,
+   "encodeDelta": -1.400000000372529,
+   "wallDelta": -110.875
+  },
+  {
+   "name": "paint vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "paint"
+   },
+   "A": {
+    "gpu": 680.745535,
+    "encode": 3.2999999998137355,
+    "wall": 795,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 889.892031,
+    "encode": 4.3999999994412065,
+    "wall": 906.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 209.14649599999996,
+   "encodeDelta": 1.099999999627471,
+   "wallDelta": 111.25
+  },
+  {
+   "name": "ghost vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "ghost"
+   },
+   "A": {
+    "gpu": 823.369832,
+    "encode": 3.2000000001862645,
+    "wall": 823.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 796.719566,
+    "encode": 3.2000000001862645,
+    "wall": 819.75,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": -26.650265999999988,
+   "encodeDelta": 0,
+   "wallDelta": -3.5
+  },
+  {
+   "name": "under vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "under"
+   },
+   "A": {
+    "gpu": 722.397171,
+    "encode": 3.300000000745058,
+    "wall": 733.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 822.470627,
+    "encode": 4.199999999254942,
+    "wall": 832.375,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 100.07345600000008,
+   "encodeDelta": 0.8999999985098839,
+   "wallDelta": 98.5
+  },
+  {
+   "name": "relief vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "relief"
+   },
+   "A": {
+    "gpu": 601.049601,
+    "encode": 3.2999999998137355,
+    "wall": 615.375,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 873.793623,
+    "encode": 3.1000000005587935,
+    "wall": 879.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 272.744022,
+   "encodeDelta": -0.19999999925494194,
+   "wallDelta": 263.875
+  },
+  {
+   "name": "minimap vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "minimap"
+   },
+   "A": {
+    "gpu": 664.721743,
+    "encode": 3,
+    "wall": 664.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 762.954074,
+    "encode": 5.2999999998137355,
+    "wall": 937.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": 3
+   },
+   "gpuDelta": 98.23233100000004,
+   "encodeDelta": 2.2999999998137355,
+   "wallDelta": 272.375
+  },
+  {
+   "name": "agent vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "agent"
+   },
+   "A": {
+    "gpu": 1183.765663,
+    "encode": 4,
+    "wall": 1199.625,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 897.345432,
+    "encode": 7.2999999998137355,
+    "wall": 1289.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": 3.9
+   },
+   "gpuDelta": -286.42023099999994,
+   "encodeDelta": 3.2999999998137355,
+   "wallDelta": 90.25
+  },
+  {
+   "name": "drone-watch vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "drone-watch"
+   },
+   "A": {
+    "gpu": 687.77404,
+    "encode": 3.2999999998137355,
+    "wall": 728.5,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 751.581854,
+    "encode": 4.5,
+    "wall": 1151.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": 30.7
+   },
+   "gpuDelta": 63.80781400000001,
+   "encodeDelta": 1.2000000001862645,
+   "wallDelta": 422.75
+  },
+  {
+   "name": "drone-ride vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "drone-ride"
+   },
+   "A": {
+    "gpu": 1136.431776,
+    "encode": 5.1000000005587935,
+    "wall": 1100.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 609.144661,
+    "encode": 14,
+    "wall": 643.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": -527.2871149999999,
+   "encodeDelta": 8.899999999441206,
+   "wallDelta": -457.75
+  },
+  {
+   "name": "three panels vs plain",
+   "a": {
+    "preset": "plain"
+   },
+   "b": "main@person~inset@drone:copter~minimap@person.top~agent@look:browser-agent",
+   "A": {
+    "gpu": 682.944387,
+    "encode": 2.7000000001862645,
+    "wall": 631.875,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 731.605994,
+    "encode": 4.7999999998137355,
+    "wall": 987.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": 20.3
+   },
+   "gpuDelta": 48.661607000000004,
+   "encodeDelta": 2.099999999627471,
+   "wallDelta": 355.25
+  },
+  {
+   "name": "finish on moglob-river-sunset",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 1201.412078,
+    "encode": 7.2000000001862645,
+    "wall": 1131.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 1250.951918,
+    "encode": 5.800000000745058,
+    "wall": 1228.5,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 49.53983999999991,
+   "encodeDelta": -1.3999999994412065,
+   "wallDelta": 97.375
+  },
+  {
+   "name": "finish on moglob-cab-rank-dusk",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 1248.481547,
+    "encode": 7.600000001490116,
+    "wall": 1232.25,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 1018.230302,
+    "encode": 4.800000000745058,
+    "wall": 1046.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": -230.25124500000004,
+   "encodeDelta": -2.800000000745058,
+   "wallDelta": -186.125
+  },
+  {
+   "name": "finish on titancity-market-night",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 667.319327,
+    "encode": 1.599999999627471,
+    "wall": 668.125,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 701.410488,
+    "encode": 1.599999999627471,
+    "wall": 680.5,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 34.09116099999994,
+   "encodeDelta": 0,
+   "wallDelta": 12.375
+  },
+  {
+   "name": "finish on expedition-market-night",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 140.401922,
+    "encode": 0.2000000011175871,
+    "wall": 143.375,
+    "frames": 32,
+    "gpuFrames": 4,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 127.63846900000003,
+    "encode": 0.3999999985098839,
+    "wall": 127.75,
+    "frames": 32,
+    "gpuFrames": 6,
+    "panelMs": null
+   },
+   "gpuDelta": -12.763452999999984,
+   "encodeDelta": 0.1999999973922968,
+   "wallDelta": -15.625
+  },
+  {
+   "name": "finish on dragon",
+   "a": {
+    "preset": "plain"
+   },
+   "b": {
+    "preset": "default"
+   },
+   "A": {
+    "gpu": 233.31457,
+    "encode": 1.200000001117587,
+    "wall": 239.375,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "B": {
+    "gpu": 303.239741,
+    "encode": 2,
+    "wall": 329,
+    "frames": 32,
+    "gpuFrames": 32,
+    "panelMs": null
+   },
+   "gpuDelta": 69.92517099999998,
+   "encodeDelta": 0.7999999988824129,
+   "wallDelta": 89.625
+  }
+ ],
+ "captures": [
+  "docs/img/compositor-minimap-20261215.jpg",
+  "docs/img/compositor-agent-20261215.jpg",
+  "docs/img/compositor-drone-watch-20261215.jpg",
+  "docs/img/compositor-pixel-20261215.jpg",
+  "docs/img/compositor-vectrex-overlay-20261215.jpg",
+  "docs/img/compositor-under-cut-minus10-20261215.jpg",
+  "docs/img/compositor-editor-20261215.jpg",
+  "docs/img/compositor-beauty-moglob-river-sunset-before-20261215.jpg",
+  "docs/img/compositor-beauty-moglob-river-sunset-after-20261215.jpg",
+  "docs/img/compositor-beauty-moglob-cab-rank-dusk-before-20261215.jpg",
+  "docs/img/compositor-beauty-moglob-cab-rank-dusk-after-20261215.jpg",
+  "docs/img/compositor-beauty-titancity-market-night-before-20261215.jpg",
+  "docs/img/compositor-beauty-titancity-market-night-after-20261215.jpg",
+  "docs/img/compositor-beauty-expedition-market-night-before-20261215.jpg",
+  "docs/img/compositor-beauty-expedition-market-night-after-20261215.jpg",
+  "docs/img/compositor-beauty-dragon-before-20261215.jpg",
+  "docs/img/compositor-beauty-dragon-after-20261215.jpg"
+ ],
+ "pressure": "phone ok after 0 s",
+ "pageErrors": []
+}
