@@ -345,6 +345,29 @@ and a GitHub Actions template (`harness/ci/geckopeach-tune.yml.template`; a pers
 - Note (2026-12-15, after the acoustics commit): default man crest is 18.1 dB, 1.9 dB under the limit; with
   margin 1 there is little room for gain knobs. Lower `margin` or retune the levels before a long run.
 
+### Judges and augments (`harness/judges.py`, `augment.py`, `text.py`, 2026-12-15)
+
+Owner direction: stop overfitting to Whisper. Eight judges of four families, all CPU, deterministic, no torch:
+Whisper base/small/tiny (encoder-decoder, faster-whisper), wav2vec2-base and HuBERT-large (CTC, ONNX fp32, no LM),
+Zipformer (transducer, GigaSpeech, sherpa-onnx), Parakeet-TDT 0.6B v2 (transducer, sherpa-onnx), Moonshine base
+(encoder-decoder, sherpa-onnx). 19 augments (noise colours, synthetic rain, babble, synthetic-RIR reverb, WSOLA
+stretch and pitch, telephone mu-law, codecs, clipping, packet loss), chains `reverb:0.6+pink:15`.
+Tables (licence, size, speed, WER per judge and per augment): `geckopeach/harness/README.md`, "Judges and
+augmentations". Calibrate with `python3 -m geckopeach.harness.selftest`.
+- Real speech: every judge 3-7% WER. eSpeak NG Harvard: Parakeet 5.7%, Whisper small 7.0%, Moonshine 12%,
+  Whisper base 17%, HuBERT 26%, wav2vec2 42%, Zipformer 57%. LM-heavy decoders repair synthetic speech from
+  context; the CTC and Zipformer judges do not. Weight both kinds: a gain only on the LM judges is context, not
+  clearer segments.
+- **Do not use the Xenova `model_quantized.onnx` CTC files**: int8 wav2vec2 27% and HuBERT 30% WER on clean
+  LibriSpeech against 7% and 6% in fp32; HuBERT int8 gave empty text in pink noise.
+- `stretch:F` and `speed:F` are duration x F (F > 1 slower), as the stub was; `pitch:+S` semitones. stretch and
+  pitch use WSOLA: librosa's phase vocoder (2048-point default) gave eSpeak 84-108% WER for a 10% stretch or one
+  semitone, and real speech 5-29% (WSOLA: real 0-3%, eSpeak near its clean score).
+- Judges peak-normalise their input, so `gain` matters only before `clip` or noise.
+- The anonymous Hugging Face limit returned HTTP 429 during downloads; set `HF_TOKEN` for CI and AWS.
+- `examples/judges-smoke.yaml` (zipformer + w2v2-ctc, 1 generation, safety off because knobs-man.json is over
+  the crest gate after the outGain change) ran end to end with all three modules real: 32 jobs, 0.52 s per job.
+
 ## Acoustics (2026-12-15)
 
 `ACOUSTIC` in `src/tract-core.js` and `LARYNX` in `src/articulators.js`; transfer.js and the WGSL in gpu-fit.js read the

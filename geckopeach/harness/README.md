@@ -29,8 +29,8 @@ YAML or JSON. Every key, with its default, is `DEFAULTS` in `harness/config.py`;
 | `knobs.ranges` | per-knob `[lo, hi]` overrides of the engine's `*_KNOB_RANGES` |
 | `knobs.init` | start point, a knobs JSON (for example `geckopeach/data/knobs-man.json`) |
 | `sentences` | `train`, `heldout`, `final`: set names (`train`, `heldout`, `heldout2`; `harness/sentences.py`) or lists; `batch`: train sentences per generation |
-| `judges` | judge name -> weight (`whisper-base.en`, `whisper-small.en`, `w2v2-ctc`, `zipformer`) |
-| `augments` | chain -> weight (`clean`, `reverb:0.6+pink:15`, `stretch:1.1`, `pitch:+0.5`, `phone`) |
+| `judges` | judge name -> weight (`whisper-base.en`, `whisper-small.en`, `w2v2-ctc`, `hubert`, `zipformer`, `parakeet`, `moonshine`; see Judges below) |
+| `augments` | chain -> weight (`clean`, `reverb:0.6+pink:15`, `stretch:1.1`, `pitch:+0.5`, `phone`, `rain:10`, `opus:12`; see Augments below) |
 | `score.wer_cap` | cap on one item's WER (Whisper repetition loops give 2 and more) |
 | `search` | `method` (`es`, `cma`, `random`, `coord`), `generations`, `group`, `sigma`, `lr`, `sigma_decay`, `sigma_min`, `step` |
 | `heldout` | `every`: gate every N generations (and after the last); `min_gain`: adopt the mean only if its heldout score is lower than the adopted knobs' by more than this |
@@ -110,10 +110,114 @@ One dispatch is one generation. Loop:
 
 ## Judges and augmentations
 
-The harness calls `harness/judges.py` (`get(name).transcribe(audio16k) -> str`), `harness/augment.py`
-(`apply(chain, audio16k, rng) -> audio16k`) and `harness/text.py` (`wer(ref, hyp)`). While a module is missing,
-`harness/backends.py` uses the stand-in `harness/_stub_<name>.py` and `run` prints which are stubs. The stub judge
-has faster-whisper only (`whisper-<model>`); the stub `stretch` and `pitch` resample, so each also moves the other.
+Three modules, usable without the runner (each file's header has the full API):
+
+    from geckopeach.harness import judges, augment, text
+    j = judges.get('parakeet-tdt')                          # loaded once per process; get(name, threads=N)
+    y = augment.apply('reverb:0.6+pink:15', x, np.random.default_rng(1))   # x: float32, 16 kHz, mono
+    text.wer(ref, j.transcribe(y))                          # normalised WER (edits / reference words)
+    python3 -m geckopeach.harness.selftest [--libri 10 --harvard 20 --augs clean --speed]   # table below
+
+`harness/backends.py` still falls back to `_stub_<name>.py` if a module fails to import as missing;
+`run` prints `backends {'judges': 'real', ...}`. Checked 2026-12-15: `examples/judges-smoke.yaml` (judges
+zipformer + w2v2-ctc, augments clean + reverb:0.6+pink:15, 1 generation) ran end to end, all three real.
+
+### Judges (`judges.py`)
+
+Every judge: CPU, deterministic (no sampling, no dither), input peak-normalised to 0.9 and padded with 0.25 s
+silence each side (so a judge does not see the level; level reaches it only through clip or noise augments).
+No torch is needed. Models come from huggingface.co on first use (`HF_HOME` moves the cache; set `HF_TOKEN`: the
+anonymous limit gave HTTP 429 several times on 2026-12-15). Names in brackets are aliases accepted by `get()`;
+any other `whisper-<model>` is a faster-whisper model.
+
+| judge | architecture | training data | licence | download |
+|---|---|---|---|---|
+| `whisper-base` (`whisper-base.en`) | encoder-decoder, 74M, beam 5, temperature 0, CTranslate2 int8 | 680k h web audio | MIT | 145 MB |
+| `whisper-small` (`whisper-small.en`) | encoder-decoder, 244M, same | 680k h web audio | MIT | 484 MB |
+| `whisper-tiny` (`whisper-tiny.en`) | encoder-decoder, 39M (smoke tests only, not calibrated) | 680k h web audio | MIT | 75 MB |
+| `w2v2-base` (`w2v2-ctc`) | wav2vec 2.0 base + CTC, 95M, characters, greedy, no LM, ONNX fp32 | LibriSpeech 960 h | Apache-2.0 | 378 MB |
+| `hubert-large` (`hubert`) | HuBERT large + CTC, 316M, characters, greedy, no LM, ONNX fp32 | LibriSpeech 960 h (Libri-Light pretraining) | Apache-2.0 | 1262 MB |
+| `zipformer-giga` (`zipformer`) | Zipformer transducer, BPE 500, beam 4, sherpa-onnx int8 | GigaSpeech 10k h | Apache-2.0 | 74 MB |
+| `parakeet-tdt` (`parakeet`) | FastConformer TDT transducer, 600M, greedy, sherpa-onnx int8 | NVIDIA Granary English | CC-BY-4.0 | 661 MB |
+| `moonshine-base` (`moonshine`) | encoder-decoder, 61M, greedy, sherpa-onnx int8 | about 200k h English | MIT | 287 MB |
+
+Repositories: Systran/faster-whisper-*, Xenova/wav2vec2-base-960h, Xenova/hubert-large-ls960-ft,
+k2-fsa/sherpa-onnx-zipformer-gigaspeech-2023-12-12, csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8,
+csukuangfj/sherpa-onnx-moonshine-base-en-int8. Kaldi/Vosk: not tried (Moonshine is the fourth family). Whisper download sizes are approximate.
+
+Calibration, 2026-12-15 (`selftest --libri 10 --harvard 20 --augs clean --speed`): corpus WER on 10 real
+LibriSpeech dev-clean utterances (`hf-internal-testing/librispeech_asr_dummy` 0-9, CC BY 4.0, mean 11 s) and on 20
+eSpeak NG 1.51 (en-us) Harvard sentences (lists 1-2, mean 2.3 s); seconds per clip with 1 / 4 threads. The machine
+was shared (load average 10-20 on 4 cores), so the times are upper bounds and 4 threads was often slower than 1:
+measure again on an idle machine.
+
+| judge | real WER | eSpeak WER | s/clip real, 1 / 4 thr | s/clip eSpeak, 1 / 4 thr |
+|---|---|---|---|---|
+| whisper-base | 6.3% | 17.1% | 2.12 / 2.00 | 1.73 / 2.20 |
+| whisper-small | 4.7% | 7.0% | 4.57 / 4.79 | 3.76 / 4.14 |
+| w2v2-base | 5.5% | 41.8% | 1.23 / 2.21 | 0.36 / 0.69 |
+| hubert-large | 4.3% | 25.9% | 2.99 / 4.07 | 0.93 / 1.82 |
+| zipformer-giga | 3.9% | 57.0% | 0.22 / 0.66 | 0.08 / 0.29 |
+| parakeet-tdt | 2.8% | 5.7% | 1.27 / 2.50 | 0.47 / 1.31 |
+| moonshine-base | 7.1% | 12.0% | 0.57 / 1.63 | 0.14 / 0.54 |
+
+All seven hear real speech well (3-7%); they disagree a lot on synthetic speech. The judges with a strong
+language model in the decoder (Whisper, Parakeet, Moonshine) repair eSpeak's odd segments from context; the CTC
+models with no LM and the small-BPE Zipformer report what the acoustics say ("IT SEEMED TO FELT WELL" for
+"It's easy to tell the depth of a well"). That spread is the point: a knob change that helps only the LM judges
+is a context effect, one that helps the acoustic judges too is clearer speech.
+
+Under augments, 2026-12-15 (`selftest --libri 3 --harvard 3 --augs ...`; cells: corpus WER % real / eSpeak NG,
+3 + 3 clips, so +-10 points is noise on the eSpeak side; stretch and pitch rows from the WSOLA versions):
+
+| judge | clean | tel | pink:10 | rain:10 | reverb:0.6 | reverb:0.6+pink:15 | stretch:1.1 | pitch:+1 | opus:12 | clip:12 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| whisper-tiny | 0 / 28 | 2 / 56 | 7 / 36 | 15 / 76 | 2 / 40 | 8 / 28 | 2 / 32 | 0 / 40 | 0 / 40 | 7 / 36 |
+| whisper-base | 0 / 28 | 0 / 52 | 3 / 32 | 5 / 84 | 2 / 24 | 5 / 24 | 0 / 28 | 0 / 44 | 2 / 40 | 2 / 32 |
+| whisper-small | 0 / 16 | 0 / 60 | 3 / 40 | 7 / 68 | 3 / 24 | 2 / 20 | 0 / 24 | 0 / 16 | 0 / 32 | 0 / 12 |
+| w2v2-base | 2 / 44 | 3 / 84 | 12 / 56 | 19 / 80 | 10 / 80 | 5 / 68 | 2 / 48 | 2 / 48 | 2 / 56 | 5 / 40 |
+| hubert-large | 3 / 32 | 3 / 64 | 5 / 40 | 8 / 72 | 3 / 28 | 2 / 44 | 3 / 44 | 3 / 44 | 3 / 48 | 2 / 36 |
+| zipformer-giga | 0 / 60 | 0 / 84 | 2 / 48 | 5 / 84 | 0 / 40 | 2 / 56 | 0 / 56 | 0 / 84 | 0 / 60 | 2 / 52 |
+| parakeet-tdt | 2 / 4 | 0 / 48 | 3 / 24 | 7 / 68 | 3 / 8 | 3 / 12 | 2 / 4 | 2 / 12 | 2 / 8 | 3 / 16 |
+| moonshine-base | 2 / 20 | 5 / 48 | 7 / 48 | 19 / 68 | 5 / 36 | 14 / 52 | 2 / 24 | 3 / 44 | 5 / 52 | 3 / 28 |
+
+Real speech stays at or under 19% everywhere (rain is the hardest); eSpeak NG falls apart under the telephone
+band and rain for every judge, and Parakeet stays best under most conditions. The first stretch and
+pitch used librosa's phase vocoder (2048-point default): eSpeak 84-108% and real 5-29% for a 10% stretch or one
+semitone. That was the vocoder's smearing, not the condition; WSOLA gives real 0-3% and eSpeak near clean.
+
+Fault found: the Xenova `onnx/model_quantized.onnx` files (int8) are much worse than fp32: on 6 LibriSpeech
+utterances wav2vec2 27% against 7%, HuBERT 30% against 6% clean, and HuBERT int8 returned empty text under pink
+noise at 10 dB. The judges use fp32 (`onnx/model.onnx`).
+
+### Augments (`augment.py`)
+
+Chain grammar `AUG[:p1[:p2]]` joined with `+`, applied left to right (`reverb:0.6+pink:15`); a `+` before a
+digit is a sign (`pitch:+0.5`). Deterministic given the rng (checked: two calls, same output, every augment).
+SNR is against active speech power (samples above -40 dB of the peak), as `tools/degrade.py`. Aliases: `lp4k`,
+`pink10`, `babble10` (the degrade.py names).
+
+| augment | parameters (default) | what it does |
+|---|---|---|
+| `clean` | | unchanged |
+| `phone` | | band-pass 300-3400 Hz, 4th-order Butterworth, zero phase (= degrade.py phone) |
+| `tel` | | 8 kHz, band-pass 300-3400 Hz (causal), 8-bit mu-law (G.711 style), back to 16 kHz |
+| `lp` / `hp` | hz (4000 / 300) | 8th-order low-pass / 4th-order high-pass, zero phase |
+| `white`, `pink`, `brown` | snr dB (10) | Gaussian noise, flat, 1/f, 1/f^2 (brown high-passed at 20 Hz) |
+| `rain` | snr (10), rate drops/s (400) | synthetic rain: pink hiss bed 400-7000 Hz with slow modulation, drop clicks at Poisson times, a third with a Minnaert bubble (decaying chirped sine 1-5 kHz; van den Doel, ICAD 2004). No recording is used |
+| `babble` | snr (10), talkers (6) | real speech summed; needs `GECKO_BABBLE_DIR` (write one: `python3 -m geckopeach.harness.data babble <dir>`, LibriSpeech dummy utterances 10-72, CC BY 4.0) |
+| `reverb` | rt60 s (0.5), drr dB (8 - 11 x rt60) | convolution with a synthetic room impulse response: direct path, 6-10 early reflections in 5-50 ms, exponentially decaying noise tail with RT60, faster decay above 4 kHz. No measured RIR set: one Hub search ("room impulse response") found none, so none was added |
+| `stretch` | factor (1.1) | duration x factor, pitch kept (WSOLA: 30 ms Hann frames, +-10 ms search); 0.9 to 1.1 = +-10% |
+| `pitch` | semitones (1) | pitch shift, duration kept: resample, then WSOLA back to the length (checked on a 200 Hz sine: x1.0595 for +1) |
+| `speed` | factor (1.1) | tape speed: duration x factor by resampling, pitch moves inversely |
+| `gain` | dB (-6) | level (judges normalise level, so it matters only before clip or noise) |
+| `clip` | dB (12) | peak to 0 dBFS, +dB, hard clip at +-1 |
+| `drop` | pct (10), ms (20) | packet loss: zero random frames |
+| `mp3` | kbps (32) | ffmpeg libmp3lame round trip, codec delay removed by cross-correlation |
+| `opus` | kbps (12) | ffmpeg libopus (VoIP mode) round trip, delay removed |
+
+The stand-in `_stub_augment.py` resampled for `stretch` and `pitch` (each moved the other); runs made with the
+stub are on another scale.
 
 ## Report and adopting knobs
 
@@ -154,5 +258,5 @@ the start, and the final mean failed the safety gate. Two generations are a plum
 `config.py` experiment files, knob resolution · `sentences.py` Harvard sets (also used by `tools/tune.py`) ·
 `render.py` render workers and cache · `evaluate.py` jobs, judge pool, aggregation · `safety.py` check.mjs gate ·
 `search.py` optimisers · `runner.py` plan, work, merge, state · `report.py` · `__main__.py` command line ·
-`backends.py`, `_stub_*.py` · `Dockerfile` · `ci/geckopeach-tune.yml.template`. Engine side (in `tools/`):
+`judges.py` judges · `augment.py` degradations · `text.py` normalising and WER · `audio.py` 16 kHz I/O · `data.py` reference clips (LibriSpeech dummy, eSpeak NG) · `selftest.py` calibration table · `backends.py`, `_stub_*.py` · `Dockerfile` · `ci/geckopeach-tune.yml.template`. Engine side (in `tools/`):
 `knobs.mjs` (knob tables, used by render-batch.mjs and check.mjs), `check.mjs --knobs/--only/--json`.

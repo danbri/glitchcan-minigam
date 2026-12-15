@@ -7,7 +7,8 @@
 #     run geckopeach/harness/examples/demo.yaml
 # Shard I of N:  ... geckopeach-harness run /repo/geckopeach/harness/runs/demo --shard 0/4
 # Guide: geckopeach/harness/README.md.
-FROM node:22-bookworm-slim
+# trixie has Python 3.13: the pinned numpy 2.5.3 and scipy 1.18.1 install on no Python 3.11 (bookworm); checked with pip download, not yet built here (no Docker daemon)
+FROM node:22-trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip ffmpeg espeak-ng git \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo

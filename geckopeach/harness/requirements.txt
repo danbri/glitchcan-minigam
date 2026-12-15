@@ -1,6 +1,19 @@
-# Tuning harness, core. harness/judges.py may need more (see its header); the stub judge needs only faster-whisper.
-numpy
-scipy
+# Tuning harness. Pinned to the versions tested on 2026-12-15 (Python 3.13, Linux x86_64, CPU only).
+#   pip install -r geckopeach/harness/requirements.txt
+# No torch: every judge runs on CTranslate2 (Whisper), onnxruntime (wav2vec2, HuBERT) or sherpa-onnx
+# (Zipformer, Parakeet, Moonshine). If you add a torch judge, install the CPU wheel:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# (the default PyPI wheel pulls about 3 GB of CUDA libraries).
+numpy==2.5.3
+scipy==1.18.1
 pyyaml
 cma
-faster-whisper
+soundfile==0.14.0       # audio.py, data.py
+pyarrow==26.0.1         # data.py: LibriSpeech reference parquet
+huggingface_hub==2.7.0  # model and data downloads
+faster-whisper==1.2.1   # judges whisper-*
+ctranslate2==4.9.3
+onnxruntime==1.29.0     # judges w2v2-base, hubert-large
+sherpa-onnx==2.0.4      # judges zipformer-giga, parakeet-tdt, moonshine-base
+# System tools (optional): ffmpeg (augments mp3, opus), espeak-ng (eSpeak NG reference clips in selftest).
+#   apt-get install -y ffmpeg espeak-ng

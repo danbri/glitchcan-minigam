@@ -1,0 +1,21 @@
+# Smallest end-to-end run with the real judges and augments (1 generation, 2 sentences, 2 judges of different
+# architectures, 2 augment chains). Proves harness/judges.py, augment.py and text.py fit the runner.
+# python3 -m geckopeach.harness run geckopeach/harness/examples/judges-smoke.yaml --run-dir <scratch>/smoke
+name: judges-smoke
+voices: [man]
+knobs:
+  include: [VOICE_KNOBS.vowelDur, CONS_KNOBS.fricGain]
+  init: geckopeach/data/knobs-man.json
+sentences:
+  train: train
+  heldout: ["The small pup gnawed a hole in the sock.", "Two blue fish swam in the tank."]
+  final: ["Read verse out loud for pleasure.", "Her purse was full of useless trash."]
+  batch: 2
+judges: {zipformer: 1.0, w2v2-ctc: 1.0}
+augments: {clean: 1.0, "reverb:0.6+pink:15": 1.0}
+score: {wer_cap: 1.0}
+search: {method: es, generations: 1, group: 2, sigma: 0.12, lr: 0.25}
+heldout: {every: 1, min_gain: 0.0}
+safety: {mode: "off"}                # a backend smoke test, not a tuning run (knobs-man.json is over the crest gate after the outGain change)
+workers: {render: 2, judge: 2, threads: 2}
+seed: 1
