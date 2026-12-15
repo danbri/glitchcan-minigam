@@ -35,6 +35,7 @@ YAML or JSON. Every key, with its default, is `DEFAULTS` in `harness/config.py`;
 | `search` | `method` (`es`, `cma`, `random`, `coord`), `generations`, `group`, `sigma`, `lr`, `sigma_decay`, `sigma_min`, `step` |
 | `heldout` | `every`: gate every N generations (and after the last); `min_gain`: adopt the mean only if its heldout score is lower than the adopted knobs' by more than this |
 | `safety` | `mode` (`reject`, `penalty`, `off`), `checks` (check.mjs `--only` list), `crest_limit`, `margin`, `penalty` |
+| `naturalness` | MOS predictors as a guard or a second objective: `mode`, `judges`, `augment`, `max_drop`, `min_mos`, `weight` (see Naturalness judges) |
 | `workers` | `render` (node processes), `judge` (judge processes), `threads` (per judge process) |
 | `cache_dir`, `seed` | render cache (shared by runs; keyed by engine) and the base seed |
 
@@ -219,6 +220,63 @@ SNR is against active speech power (samples above -40 dB of the peak), as `tools
 The stand-in `_stub_augment.py` resampled for `stretch` and `pitch` (each moved the other); runs made with the
 stub are on another scale.
 
+## Naturalness judges (MOS)
+
+Owner, 2026-12-15: the voice is "comprehensible but computery". WER judges see only intelligibility, so an
+optimiser could make the voice harsher and still win. `harness/mos.py` adds automatic MOS predictors (no
+reference signal): two designs, so a search does not fit one predictor.
+
+    from geckopeach.harness import mos
+    mos.get('utmos22').score(x)          # x: float32, 16 kHz, mono -> MOS 1..5 (higher is better)
+    mos.get('dnsmos-sig').scores(x)      # one pass: dnsmos-sig, -bak, -ovrl, -p808
+
+| predictor | design | trained on | licence | source | size |
+|---|---|---|---|---|---|
+| `utmos22` | UTMOS22 strong learner: wav2vec 2.0 SSL + BLSTM + listener embedding (VoiceMOS 2022 winner), ONNX opset 17 | BVCC: MOS of TTS and VC samples | MIT (sarulab-speech/UTMOS22, tarepan/SpeechMOS, ONNX export) | huggingface.co/OpenVoiceOS-Model-Exports/utmos-onnx `utmos22_strong.onnx` (export checked by its author against torch.hub: max deviation 6e-6 MOS) | 411 MB |
+| `dnsmos-sig`, `-ovrl`, `-bak`, `-p808` | DNSMOS: small CNNs on the waveform (P.835) and a 120-band log-mel (P.808), upstream polynomial mapping | P.808/P.835 crowd ratings of noisy and noise-suppressed real speech | MIT (microsoft/DNS-Challenge LICENSE-CODE) | huggingface.co/OpenVoiceOS-Model-Exports/dnsmos-onnx; `sig_bak_ovr.onnx` and `model_v8.onnx` are byte-identical to DNS-Challenge `DNSMOS/DNSMOS/` (sha256 checked 2026-12-15) | 1.4 MB |
+
+Not used: NISQA (weights CC BY-NC-SA 4.0, non-commercial), UTMOST (CC BY-NC 4.0), UTMOSv2 (needs torch and timm;
+no torch here: download.pytorch.org is not allowed and github.com returned 403 for torch.hub).
+Rules: CPU, ONNX, deterministic. Input set to -26 dBFS active speech level (peak limited) so level does not move a
+score. DNSMOS uses 9.01 s windows (a short clip is repeated to fill one), as upstream `dnsmos_local.py`.
+Speed (4 shared cores, 2 threads): UTMOS22 0.4-0.6 s per 2-3 s clip; DNSMOS about 0.1 s.
+
+Check, 2026-12-15 (`tools/naturalness.py`; 30 clips per row; mean +- SE; real speech on other sentences):
+
+| system | utmos22 | dnsmos-sig | dnsmos-ovrl |
+|---|---|---|---|
+| real speech, CMU ARCTIC bdl / slt | 4.35 / 4.32 | 3.49 / 3.62 | 3.21 / 3.36 |
+| Geckopeach tube man / woman (dcbfb533) | 3.38 / 2.99 | 3.51 / 3.46 | 3.27 / 3.19 |
+| eSpeak NG en-us / en-us+f3 | 2.37 / 1.82 | 3.05 / 3.07 | 2.70 / 2.58 |
+| ARCTIC bdl + pink noise 5 dB | 1.32 | 3.25 | 1.94 |
+| ARCTIC bdl + telephone chain | 3.72 | 3.39 | 3.12 |
+
+UTMOS22 ranks them as a listener would (real > Geckopeach > eSpeak NG; noise and the telephone band lower real
+speech). DNSMOS ranks eSpeak NG lowest, but scores Geckopeach as high as real ARCTIC speech: it was trained on
+noisy real speech and does not hear synthetic voice quality. Use DNSMOS as a second opinion and a guard against
+noise, buzz and distortion; use UTMOS22 as the naturalness objective. Full table: docs/geckopeach-20261215.md,
+"Naturalness".
+
+### As a guard or a second objective (`naturalness` in the experiment file)
+
+    naturalness: {mode: guard, judges: {utmos22: 1.0}, augment: clean, max_drop: 0.1}
+
+| key | meaning |
+|---|---|
+| `mode` | `off` (default), `guard`, `objective` |
+| `judges` | predictor -> weight (`utmos22`, `dnsmos-sig`, `dnsmos-ovrl`, `dnsmos-bak`, `dnsmos-p808`); the MOS is the weighted mean |
+| `augment` | the one chain the MOS is scored on (default `clean`) |
+| `max_drop` | guard: a candidate whose MOS is lower than the mean's (`mu`, same sentences) by more than this ranks worst, as an unsafe one; the heldout gate adopts the mean only if its MOS is not lower than the adopted knobs' by more than this (`MOS-BLOCKED` in the log) |
+| `min_mos` | guard: optional absolute floor |
+| `weight` | objective: score = WER score + weight x (5 - MOS) / 4 (lower is better; MOS 5 adds 0, MOS 1 adds weight) |
+
+MOS jobs are ordinary jobs (judge `mos:<predictor>`, one per candidate x voice x sentence), so they shard, cache and
+resume like ASR jobs. The log shows `MOS mean`, `group`, `rejected` per generation and the heldout MOS of the mean
+and the adopted knobs; `report` prints a MOS line (paired difference +- SE) above the WER table (not for `--final`).
+Example: `examples/naturalness-smoke.yaml` (guard). Checked 2026-12-15, 1 generation each: guard (max_drop 0.1)
+ran, 0 rejected; max_drop -0.5 rejected both candidates and blocked the gate; objective (utmos22 1 + dnsmos-sig
+0.5, weight 0.5) ran and adopted.
+
 ## Report and adopting knobs
 
     python3 -m geckopeach.harness report RUN [--final] [--no-write] [--force]
@@ -258,5 +316,5 @@ the start, and the final mean failed the safety gate. Two generations are a plum
 `config.py` experiment files, knob resolution · `sentences.py` Harvard sets (also used by `tools/tune.py`) ·
 `render.py` render workers and cache · `evaluate.py` jobs, judge pool, aggregation · `safety.py` check.mjs gate ·
 `search.py` optimisers · `runner.py` plan, work, merge, state · `report.py` · `__main__.py` command line ·
-`judges.py` judges · `augment.py` degradations · `text.py` normalising and WER · `audio.py` 16 kHz I/O · `data.py` reference clips (LibriSpeech dummy, eSpeak NG) · `selftest.py` calibration table · `backends.py`, `_stub_*.py` · `Dockerfile` · `ci/geckopeach-tune.yml.template`. Engine side (in `tools/`):
+`judges.py` judges · `mos.py` naturalness judges (MOS) · `augment.py` degradations · `text.py` normalising and WER · `audio.py` 16 kHz I/O · `data.py` reference clips (LibriSpeech dummy, eSpeak NG) · `selftest.py` calibration table · `backends.py`, `_stub_*.py` · `Dockerfile` · `ci/geckopeach-tune.yml.template`. Engine side (in `tools/`):
 `knobs.mjs` (knob tables, used by render-batch.mjs and check.mjs), `check.mjs --knobs/--only/--json`.

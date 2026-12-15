@@ -56,3 +56,6 @@
 .viz-root ul.refkey svg { width: 1.6rem; height: 0.8rem; }
 .viz-root ul.refkey .v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .viz-root ul.refkey .m { color: var(--text-secondary); }
+.viz-root section.natural { margin-top: 1.25rem; }
+.viz-root .rowlabel { fill: var(--text-secondary); font-size: 11px; }
+.viz-root .rowlabel.gecko { fill: var(--text-primary); font-weight: 600; }

@@ -1,0 +1,22 @@
+# Smallest run with a naturalness judge as a guard (1 generation, 2 sentences, 1 ASR judge, UTMOS22 guard).
+# A candidate whose UTMOS22 MOS (clean renders) is more than 0.1 under the mean's is ranked worst, as an unsafe one;
+# the heldout gate adopts the mean only if its MOS has not dropped by more than 0.1 against the adopted knobs.
+# python3 -m geckopeach.harness run geckopeach/harness/examples/naturalness-smoke.yaml --run-dir <scratch>/nat
+# For a second objective in place of a guard: naturalness.mode objective, weight w (score += w * (5 - MOS) / 4).
+name: naturalness-smoke
+voices: [man]
+knobs:
+  include: [VOICE_KNOBS.vowelDur, CONS_KNOBS.fricGain]
+sentences:
+  train: train
+  heldout: ["The small pup gnawed a hole in the sock.", "Two blue fish swam in the tank."]
+  final: ["Read verse out loud for pleasure.", "Her purse was full of useless trash."]
+  batch: 2
+judges: {zipformer: 1.0}
+augments: {clean: 1.0}
+naturalness: {mode: guard, judges: {utmos22: 1.0}, augment: clean, max_drop: 0.1}
+search: {method: es, generations: 1, group: 2, sigma: 0.12, lr: 0.25}
+heldout: {every: 1, min_gain: 0.0}
+safety: {mode: "off"}
+workers: {render: 2, judge: 2, threads: 1}
+seed: 1

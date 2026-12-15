@@ -758,5 +758,577 @@
    "sample": "bench/history/hybrid-dcbfb533-man.mp3",
    "sample_text": "The small pup gnawed a hole in the sock."
   }
- ]
+ ],
+ "naturalness": {
+  "title": "predicted naturalness (MOS, 1-5, higher is better)",
+  "test": "same 30 held-out Harvard sentences for the engines; real speech on other sentences; level set to -26 dBFS active speech level before scoring; mean over clips",
+  "engine": "dcbfb533",
+  "predictors": {
+   "utmos22": {
+    "name": "naturalness MOS of TTS/VC speech",
+    "licence": "MIT (sarulab-speech/UTMOS22 -> tarepan/SpeechMOS -> ONNX export by OpenVoiceOS)",
+    "repo": "OpenVoiceOS-Model-Exports/utmos-onnx"
+   },
+   "dnsmos-sig": {
+    "name": "P.835 SIG: distortion of the speech signal",
+    "licence": "MIT (microsoft/DNS-Challenge LICENSE-CODE; files byte-identical, sha256 checked 2026-12-15)",
+    "repo": "OpenVoiceOS-Model-Exports/dnsmos-onnx"
+   },
+   "dnsmos-ovrl": {
+    "name": "P.835 OVRL: overall quality",
+    "licence": "MIT (microsoft/DNS-Challenge LICENSE-CODE; files byte-identical, sha256 checked 2026-12-15)",
+    "repo": "OpenVoiceOS-Model-Exports/dnsmos-onnx"
+   },
+   "dnsmos-p808": {
+    "name": "P.808 overall MOS",
+    "licence": "MIT (microsoft/DNS-Challenge LICENSE-CODE; files byte-identical, sha256 checked 2026-12-15)",
+    "repo": "OpenVoiceOS-Model-Exports/dnsmos-onnx"
+   }
+  },
+  "tool": "geckopeach/tools/naturalness.py",
+  "points": [
+   {
+    "commit": "dcbfb533",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 3.379,
+    "se": 0.038
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.51,
+    "se": 0.015
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.265,
+    "se": 0.018
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.866,
+    "se": 0.024
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 2.99,
+    "se": 0.049
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.459,
+    "se": 0.022
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.19,
+    "se": 0.025
+   },
+   {
+    "commit": "dcbfb533",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.663,
+    "se": 0.03
+   }
+  ],
+  "references": [
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 3.035,
+    "se": 0.046,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.378,
+    "se": 0.02,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.105,
+    "se": 0.026,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.499,
+    "se": 0.029,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 2.907,
+    "se": 0.056,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.404,
+    "se": 0.022,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.135,
+    "se": 0.025,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "formant-dcbfb533",
+    "name": "Geckopeach formant backend (dcbfb533)",
+    "kind": "formant",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.419,
+    "se": 0.029,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 3.314,
+    "se": 0.033,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.525,
+    "se": 0.016,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.276,
+    "se": 0.019,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.878,
+    "se": 0.024,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 3.151,
+    "se": 0.045,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.439,
+    "se": 0.021,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.186,
+    "se": 0.023,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "hybrid-dcbfb533",
+    "name": "Geckopeach hybrid backend (dcbfb533)",
+    "kind": "hybrid",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.658,
+    "se": 0.029,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us",
+    "kind": "espeak",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 2.367,
+    "se": 0.045,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us",
+    "kind": "espeak",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.051,
+    "se": 0.039,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us",
+    "kind": "espeak",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 2.703,
+    "se": 0.035,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us",
+    "kind": "espeak",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.514,
+    "se": 0.031,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us+f3",
+    "kind": "espeak",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 1.816,
+    "se": 0.042,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us+f3",
+    "kind": "espeak",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.067,
+    "se": 0.033,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us+f3",
+    "kind": "espeak",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 2.575,
+    "se": 0.047,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "espeak",
+    "name": "eSpeak NG en-us+f3",
+    "kind": "espeak",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.231,
+    "se": 0.032,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA male",
+    "kind": "chimera",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 3.003,
+    "se": 0.045,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA male",
+    "kind": "chimera",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.172,
+    "se": 0.031,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA male",
+    "kind": "chimera",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 2.75,
+    "se": 0.047,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA male",
+    "kind": "chimera",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.882,
+    "se": 0.029,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA female",
+    "kind": "chimera",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 3.192,
+    "se": 0.044,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA female",
+    "kind": "chimera",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.123,
+    "se": 0.026,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA female",
+    "kind": "chimera",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 2.821,
+    "se": 0.028,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "chimera",
+    "name": "CHIMERA female",
+    "kind": "chimera",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.463,
+    "se": 0.03,
+    "n": 30,
+    "sentences": "same"
+   },
+   {
+    "engine": "arctic-bdl",
+    "name": "real speech, CMU ARCTIC bdl",
+    "kind": "real",
+    "voice": "man",
+    "predictor": "utmos22",
+    "mos": 4.353,
+    "se": 0.016,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-bdl",
+    "name": "real speech, CMU ARCTIC bdl",
+    "kind": "real",
+    "voice": "man",
+    "predictor": "dnsmos-sig",
+    "mos": 3.493,
+    "se": 0.019,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-bdl",
+    "name": "real speech, CMU ARCTIC bdl",
+    "kind": "real",
+    "voice": "man",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.208,
+    "se": 0.024,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-bdl",
+    "name": "real speech, CMU ARCTIC bdl",
+    "kind": "real",
+    "voice": "man",
+    "predictor": "dnsmos-p808",
+    "mos": 3.967,
+    "se": 0.034,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-slt",
+    "name": "real speech, CMU ARCTIC slt",
+    "kind": "real",
+    "voice": "woman",
+    "predictor": "utmos22",
+    "mos": 4.318,
+    "se": 0.011,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-slt",
+    "name": "real speech, CMU ARCTIC slt",
+    "kind": "real",
+    "voice": "woman",
+    "predictor": "dnsmos-sig",
+    "mos": 3.622,
+    "se": 0.015,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-slt",
+    "name": "real speech, CMU ARCTIC slt",
+    "kind": "real",
+    "voice": "woman",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.358,
+    "se": 0.02,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "arctic-slt",
+    "name": "real speech, CMU ARCTIC slt",
+    "kind": "real",
+    "voice": "woman",
+    "predictor": "dnsmos-p808",
+    "mos": 3.901,
+    "se": 0.036,
+    "n": 30,
+    "sentences": "different"
+   },
+   {
+    "engine": "librispeech",
+    "name": "real speech, LibriSpeech dev-clean 0-9",
+    "kind": "real",
+    "voice": "mixed",
+    "predictor": "utmos22",
+    "mos": 3.811,
+    "se": 0.069,
+    "n": 10,
+    "sentences": "different"
+   },
+   {
+    "engine": "librispeech",
+    "name": "real speech, LibriSpeech dev-clean 0-9",
+    "kind": "real",
+    "voice": "mixed",
+    "predictor": "dnsmos-sig",
+    "mos": 3.718,
+    "se": 0.007,
+    "n": 10,
+    "sentences": "different"
+   },
+   {
+    "engine": "librispeech",
+    "name": "real speech, LibriSpeech dev-clean 0-9",
+    "kind": "real",
+    "voice": "mixed",
+    "predictor": "dnsmos-ovrl",
+    "mos": 3.508,
+    "se": 0.012,
+    "n": 10,
+    "sentences": "different"
+   },
+   {
+    "engine": "librispeech",
+    "name": "real speech, LibriSpeech dev-clean 0-9",
+    "kind": "real",
+    "voice": "mixed",
+    "predictor": "dnsmos-p808",
+    "mos": 3.985,
+    "se": 0.036,
+    "n": 10,
+    "sentences": "different"
+   }
+  ]
+ }
 }

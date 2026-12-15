@@ -12,7 +12,26 @@ from .render import knob_hash
 from .runner import Run, _jsonl, fmt
 
 
+def mos_table(rows, title):
+    """Naturalness judges (judge mos:<predictor>): mean MOS per label, paired difference +- SE over sentences."""
+    rows = [r for r in rows if r.get('mos') is not None]
+    if not rows:
+        return
+    labels = list(dict.fromkeys(r['label'] for r in rows))
+    print(f'\n{title}: naturalness (mean predicted MOS, 1-5, higher is better)')
+    for j in sorted({r['judge'] for r in rows}):
+        per = {l: {(r['voice'], r['text']): r['mos'] for r in rows if r['label'] == l and r['judge'] == j} for l in labels}
+        line = j.ljust(18) + ''.join(f'{l} {np.mean(list(per[l].values())):.3f}  ' for l in labels if per[l])
+        if len(labels) > 1:
+            d = [per[labels[1]][k] - per[labels[0]][k] for k in per[labels[0]] if k in per[labels[1]]]
+            if len(d) > 1:
+                line += f'{labels[1]} - {labels[0]} {np.mean(d):+.3f} +- {np.std(d, ddof=1) / np.sqrt(len(d)):.3f}'
+        print(line)
+
+
 def table(rows, cfg, cap, title):
+    mos_table(rows, title)
+    rows = [r for r in rows if r.get('wer') is not None]
     by = {}
     for r in rows:
         by.setdefault((r['label'], r['judge'], r['augment']), []).append(min(r['wer'], cap))

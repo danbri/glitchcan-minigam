@@ -28,7 +28,8 @@ Steps:
      geckopeach/wer-chart.js (D3, vendored in geckopeach/vendor/) draws the JSON on the hub
      https://danbri.github.io/glitchcan-minigam/geckopeach/ and on
      https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
-Best-sentence clips of the current engine: tools/showcase.py (uses the same --work cache).
+Best-sentence clips of the current engine: tools/showcase.py (uses the same --work cache). Naturalness (predicted MOS)
+of the same renders: tools/naturalness.py (same --work; writes the "naturalness" key of the JSON, kept here).
 Record and table: docs/geckopeach-20261215.md, "WER history". Method notes: the geckopeach skill, "Pages".
 """
 import argparse, csv, importlib.util, json, os, subprocess, sys
@@ -299,6 +300,9 @@ def write_json():
                       'whisper-small': 'Whisper small.en (faster-whisper int8, beam 5, temperature 0, seeded)'},
            'sample_text': SENTS[SAMPLE],
            'tool': 'geckopeach/tools/wer-history.py', 'commits': commits, 'points': pts, 'references': refs}
+    if os.path.exists(JSON_OUT):  # the naturalness part is written by tools/naturalness.py: keep it
+        old = json.load(open(JSON_OUT))
+        if 'naturalness' in old: doc['naturalness'] = old['naturalness']
     with open(JSON_OUT, 'w') as f:
         json.dump(doc, f, indent=1)
     print(JSON_OUT)

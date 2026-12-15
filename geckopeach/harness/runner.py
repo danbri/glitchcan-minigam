@@ -68,6 +68,11 @@ class Run:
     def R(self):
         return self.cfg['resolved']
 
+    @property
+    def nat(self):
+        """naturalness section (runs made before it existed have none: off)."""
+        return {**C.DEFAULTS['naturalness'], **self.cfg.get('naturalness', {})}
+
     def state(self):
         return _r(os.path.join(self.dir, 'state.json'))
 
@@ -155,6 +160,15 @@ class Run:
                             jobs.append({'key': E.job_key(c['hash'], v, s, a, seed, j, self.R['engine']),
                                          'cand': c['hash'], 'set': set_name, 'voice': v, 'text': s, 'augment': a,
                                          'aug_seed': seed, 'judge': j})
+                    nat = self.nat
+                    if nat['mode'] != 'off':  # naturalness judges: one augment, every candidate, same sentences
+                        a = nat['augment']
+                        seed = E.aug_seed(cfg['seed'], tag, s, a)
+                        for m in nat['judges']:
+                            j = E.MOS_PREFIX + m
+                            jobs.append({'key': E.job_key(c['hash'], v, s, a, seed, j, self.R['engine']),
+                                         'cand': c['hash'], 'set': set_name, 'voice': v, 'text': s, 'augment': a,
+                                         'aug_seed': seed, 'judge': j})
         if not gate_only:
             for c in cands:
                 add(c, 'train', batch, f'g{gen}')
@@ -214,10 +228,30 @@ class Run:
         return {'jobs': len(mine), 'ran': len(todo), 'render_s': round(t_render, 1), 'judge_s': round(t_judge, 1)}
 
     # ---- merge ----
+    def mos(self, rows_by_cand, c):
+        """Weighted mean MOS of a candidate (naturalness judges), None when naturalness is off or not scored."""
+        nat = self.nat
+        return None if nat['mode'] == 'off' else E.mos_mean(rows_by_cand.get(c['hash'], []), nat['judges'])
+
     def score(self, rows_by_cand, c):
+        """Lower is better. objective mode adds weight * (5 - MOS) / 4 (MOS 5 adds nothing, MOS 1 adds weight)."""
         cfg = self.cfg
         s, table = E.aggregate(rows_by_cand.get(c['hash'], []), cfg['judges'], cfg['augments'], cfg['score']['wer_cap'])
-        return (None if not c['safe'] else s + c['penalty']), table
+        if not c['safe']:
+            return None, table
+        m = self.mos(rows_by_cand, c)
+        if self.nat['mode'] == 'objective' and m is not None:
+            s += self.nat['weight'] * (5.0 - m) / 4.0
+        return s + c['penalty'], table
+
+    def mos_guard(self, m, ref):
+        """guard mode: True if MOS m is acceptable against the reference MOS ref (the mean's, or the adopted's)."""
+        nat = self.nat
+        if nat['mode'] != 'guard' or m is None:
+            return True
+        if nat['min_mos'] is not None and m < nat['min_mos']:
+            return False
+        return ref is None or m >= ref - nat['max_drop']
 
     def merge(self):
         st = self.state()
@@ -232,14 +266,27 @@ class Run:
         with open(os.path.join(self.dir, 'results.jsonl'), 'a') as f:
             for j in p['jobs']:
                 if j['key'] not in have:
-                    f.write(json.dumps({**j, **{k: done[j['key']][k] for k in ('hyp', 'wer', 'secs')}, 'gen': gen}) + '\n')
+                    f.write(json.dumps({**j, **{k: done[j['key']].get(k) for k in ('hyp', 'wer', 'mos', 'secs')},
+                                        'gen': gen}) + '\n')
         by = {}
         for j in p['jobs']:
-            by.setdefault((j['set'], j['cand']), []).append({**j, 'wer': done[j['key']]['wer']})
+            by.setdefault((j['set'], j['cand']), []).append({**j, 'wer': done[j['key']]['wer'],
+                                                              'mos': done[j['key']].get('mos')})
         train = {h: v for (s_, h), v in by.items() if s_ == 'train'}
         held = {h: v for (s_, h), v in by.items() if s_ == 'heldout'}
         scores = [self.score(train, c)[0] for c in p['cands']]
         rec = {'gen': gen, 'time': time.strftime('%Y-%m-%dT%H:%M:%S')}
+        if self.nat['mode'] != 'off':
+            moss = [self.mos(train, c) for c in p['cands']]
+            rec['mu_mos'] = moss[0]
+            if not p['gate_only']:
+                ok = [m for m in moss[1:] if m is not None]
+                rec['group_mos'] = float(np.mean(ok)) if ok else None
+                if self.nat['mode'] == 'guard':  # a candidate that loses naturalness against the mean ranks worst
+                    bad = [i for i in range(1, len(scores)) if scores[i] is not None and not self.mos_guard(moss[i], moss[0])]
+                    for i in bad:
+                        scores[i] = None
+                    rec['mos_rejected'] = len(bad)
         if not p['gate_only']:
             opt = self.opt(p['opt_after_ask'])
             opt.tell([np.array(c['z']) for c in p['cands']], [c['label'] for c in p['cands']], scores)
@@ -256,9 +303,17 @@ class Run:
             mu_score = hs.get(mu_c['hash'])
             rec.update(mu_heldout=mu_score, adopted_heldout=ad_score)
             ad['heldout'] = ad_score  # same sentences and noise seeds at every gate, so comparable
-            if mu_c['hash'] != ad['hash'] and mu_score is not None and (ad_score is None or mu_score < ad_score - self.cfg['heldout']['min_gain']):
+            nat_ok = True
+            if self.nat['mode'] != 'off':
+                byh = {c['hash']: self.mos(held, c) for c in [mu_c] + p['extra']}
+                rec.update(mu_heldout_mos=byh.get(mu_c['hash']), adopted_heldout_mos=byh.get(ad['hash']))
+                nat_ok = self.mos_guard(byh.get(mu_c['hash']), byh.get(ad['hash']))
+                ad['heldout_mos'] = byh.get(ad['hash'])
+                if not nat_ok:
+                    rec['mos_blocked'] = True
+            if nat_ok and mu_c['hash'] != ad['hash'] and mu_score is not None and (ad_score is None or mu_score < ad_score - self.cfg['heldout']['min_gain']):
                 st['adopted'] = {'z': mu_c['z'], 'knobs': mu_c['knobs'], 'hash': mu_c['hash'], 'heldout': mu_score,
-                                 'gen': gen}
+                                 'heldout_mos': rec.get('mu_heldout_mos'), 'gen': gen}
                 rec['adopted'] = True
         st['gen'] = gen + 1
         if p['gate_only']:
@@ -313,7 +368,10 @@ def fmt(rec):
     if 'mu_train' in rec:
         s += f"  mean {f(rec['mu_train'])}  group {f(rec['group_mean'])}  best {f(rec['group_best'])}  " \
              f"rejected {rec['rejected']}  crest max {rec['crest_max']:.1f} dB"
+    if 'mu_mos' in rec:
+        s += f"  MOS mean {f(rec['mu_mos'])} group {f(rec.get('group_mos'))} rejected {rec.get('mos_rejected', 0)}"
     if 'mu_heldout' in rec:
         s += f"  | heldout mean {f(rec['mu_heldout'])} adopted {f(rec['adopted_heldout'])}" + \
-             ('  ADOPTED' if rec.get('adopted') else '')
+             (f"  MOS {f(rec.get('mu_heldout_mos'))} / {f(rec.get('adopted_heldout_mos'))}" if 'mu_heldout_mos' in rec else '') + \
+             ('  MOS-BLOCKED' if rec.get('mos_blocked') else '') + ('  ADOPTED' if rec.get('adopted') else '')
     return s

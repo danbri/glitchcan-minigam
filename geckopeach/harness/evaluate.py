@@ -47,13 +47,21 @@ def _judge(name):
         return j.get(name)
 
 
+MOS_PREFIX = 'mos:'  # a judge named mos:<predictor> is a naturalness judge (harness/mos.py), not an ASR
+
+
 def run_one(job):
-    """job: {key, wav, text, augment, aug_seed, judge}. Returns {key, hyp, wer, secs}."""
+    """job: {key, wav, text, augment, aug_seed, judge}. Returns {key, hyp, wer, secs} (ASR judge) or
+    {key, hyp: '', wer: None, mos, secs} (judge mos:<predictor>)."""
     from . import backends
     from .render import load16k
     t = time.time()
     audio = load16k(job['wav'])
     audio = backends.augment().apply(job['augment'], audio, np.random.default_rng(job['aug_seed']))
+    if job['judge'].startswith(MOS_PREFIX):
+        from . import mos
+        m = mos.get(job['judge'][len(MOS_PREFIX):], threads=_threads).score(audio)
+        return {'key': job['key'], 'hyp': '', 'wer': None, 'mos': float(m), 'secs': round(time.time() - t, 3)}
     hyp = _judge(job['judge']).transcribe(audio)
     return {'key': job['key'], 'hyp': hyp, 'wer': float(backends.text().wer(job['text'], hyp)),
             'secs': round(time.time() - t, 3)}
@@ -88,6 +96,7 @@ def aggregate(rows, judges, augments, wer_cap):
     """rows: dicts with judge, augment, wer. -> (score, table {judge: {augment: mean WER}})."""
     table = {}
     for r in rows:
+        if r.get('wer') is None: continue  # MOS rows (mos_mean)
         table.setdefault(r['judge'], {}).setdefault(r['augment'], []).append(min(r['wer'], wer_cap))
     num = den = 0.0
     out = {}
@@ -100,3 +109,14 @@ def aggregate(rows, judges, augments, wer_cap):
             out.setdefault(j, {})[a] = m
             num += wj * wa * m; den += wj * wa
     return (num / den if den else float('nan')), out
+
+
+def mos_mean(rows, predictors):
+    """rows: dicts with judge, mos (judge = mos:<predictor>). -> weighted mean MOS over predictors (each the mean over
+    its rows), or None if there are none."""
+    num = den = 0.0
+    for p, w in predictors.items():
+        v = [r['mos'] for r in rows if r['judge'] == MOS_PREFIX + p and r.get('mos') is not None]
+        if v:
+            num += w * float(np.mean(v)); den += w
+    return num / den if den else None

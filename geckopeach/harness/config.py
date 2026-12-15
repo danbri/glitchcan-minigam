@@ -37,6 +37,15 @@ DEFAULTS = {
         'margin': 1.0,                 # reject at crest_limit - margin, before check.mjs itself fails
         'penalty': 0.05,               # penalty mode: score += penalty * dB over (crest_limit - margin)
     },
+    'naturalness': {                   # MOS predictors (harness/mos.py) as a guard or a second objective; README
+        'mode': 'off',                 # off | guard | objective
+        'judges': {},                  # predictor -> weight, e.g. {utmos22: 1.0, dnsmos-sig: 0.5}
+        'augment': 'clean',            # chain the MOS is scored on (one; the predictors rate clean renders)
+        'max_drop': 0.1,               # guard: a candidate whose MOS is lower than the mean's (mu's) by more is
+                                       # ranked worst; the heldout gate adopts only if MOS drops by no more than this
+        'min_mos': None,               # guard: optional absolute floor
+        'weight': 0.5,                 # objective: score = WER score + weight * (5 - MOS) / 4
+    },
     'workers': {'render': 2, 'judge': 2, 'threads': 2},
     'cache_dir': '~/.cache/geckopeach/render',
     'seed': 1,
@@ -73,6 +82,17 @@ def load(path):
     for k in ('judges', 'augments'):
         if isinstance(cfg[k], list):
             cfg[k] = {n: 1.0 for n in cfg[k]}
+    nat = cfg['naturalness']
+    if isinstance(nat['judges'], list):
+        nat['judges'] = {n: 1.0 for n in nat['judges']}
+    if nat['mode'] not in ('off', 'guard', 'objective'):
+        raise ValueError('naturalness.mode: off | guard | objective')
+    if nat['mode'] != 'off':
+        from . import mos
+        if not nat['judges']:
+            raise ValueError('naturalness.judges: name at least one MOS predictor (harness/mos.py)')
+        for n in nat['judges']:
+            mos.resolve(n)
     return cfg
 
 

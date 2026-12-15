@@ -495,6 +495,23 @@ augmentations". Calibrate with `python3 -m geckopeach.harness.selftest`.
 - `examples/judges-smoke.yaml` (zipformer + w2v2-ctc, 1 generation, safety off because knobs-man.json is over
   the crest gate after the outGain change) ran end to end with all three modules real: 32 jobs, 0.52 s per job.
 
+### Naturalness judges (`harness/mos.py`, 2026-12-15)
+
+Owner: "comprehensible but computery". WER cannot see that, so the harness has MOS predictors (ONNX, CPU, no torch):
+`utmos22` (UTMOS22 strong, SSL + BLSTM, trained on TTS/VC ratings, MIT) and DNSMOS (`dnsmos-sig/-ovrl/-bak/-p808`,
+CNNs trained on noisy real speech, MIT; files byte-identical to microsoft/DNS-Challenge). Sources, licences, the
+guard/objective config: `harness/README.md`, "Naturalness judges (MOS)". Table: docs/geckopeach-20261215.md,
+"Naturalness"; tool `tools/naturalness.py --work <wer-history work dir>`.
+- UTMOS22 (30 held-out sentences): real ARCTIC 4.3, Gecko man 3.38, woman 2.99, CHIMERA 3.0/3.2, eSpeak 2.4/1.8.
+  The man is 1.0 MOS under real speech: track that gap, not only WER.
+- **DNSMOS is blind to synthetic quality** (Gecko SIG 3.51 = real bdl 3.49). Do not optimise on it; use it as a
+  guard against noise and buzz. Optimising on one predictor alone will fit it: guard with the other.
+- Use `naturalness: {mode: guard, judges: {utmos22: 1}}` in a tuning run so WER gains that cost naturalness are
+  rejected; `mode: objective` adds weight x (5 - MOS) / 4 to the WER score.
+- Not used: NISQA (CC BY-NC-SA), UTMOST (CC BY-NC), UTMOSv2 (needs torch; github.com and download.pytorch.org are
+  not reachable here, huggingface.co is).
+- Level: predictors see -26 dBFS active level. UTMOS22 ONNX takes one clip per call (no padding mask).
+
 ## Acoustics (2026-12-15)
 
 `ACOUSTIC` in `src/tract-core.js` and `LARYNX` in `src/articulators.js`; transfer.js and the WGSL in gpu-fit.js read the
@@ -650,6 +667,8 @@ WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the d
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
   References: eSpeak NG, CHIMERA (rendered here on the same 30 sentences), formant and hybrid backends (man; id
   `formant-<engine sha>`, an older id drops out of the JSON), real speech (different sentences).
+- `wer-history.json` also has a `naturalness` key (predicted MOS of the current engine and references) from
+  `tools/naturalness.py`; wer-history.py keeps it; the chart draws it as dot plots (UTMOS22, DNSMOS SIG).
 - Clips: `bench/history/<sha|ref>-<voice>.mp3` (sentence SAMPLE, bench encoding), tap a point or a reference to play.
 - After an engine commit: add it to COMMITS, run wer-history.py, then showcase.py, and commit the JSON, CSV and clips.
 - Test: headless Chromium at 390x800 and 1280x900; Speak, chart, clip load, no console errors (2026-12-15: pass).

@@ -1217,3 +1217,59 @@ small.en the man (19.2%) is level with CHIMERA (22%) and 7 points behind eSpeak 
 CHIMERA female on Parakeet (25.6%) and behind it on Whisper (22.6%).
 `wer-history.py` is now incremental: rows already in the CSV are kept; only new commits and references are judged.
 
+
+## Naturalness (later on 2026-12-15)
+
+Owner: the voice is "comprehensible but computery"; the harness judged only intelligibility (ASR WER). Two automatic
+MOS predictors (no reference signal) are now in the harness, `geckopeach/harness/mos.py`
+(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/harness/mos.py), of different designs:
+- **UTMOS22 strong** (`utmos22`): wav2vec 2.0 SSL features + BLSTM + listener embedding, winner of the VoiceMOS
+  Challenge 2022 main track, trained on BVCC (MOS of TTS and voice conversion samples). MIT (sarulab-speech/UTMOS22,
+  tarepan/SpeechMOS). ONNX export: https://huggingface.co/OpenVoiceOS-Model-Exports/utmos-onnx (MIT, 411 MB).
+- **DNSMOS** P.835 (`dnsmos-sig`, `dnsmos-ovrl`, `dnsmos-bak`) and P.808 (`dnsmos-p808`): small CNNs trained on crowd
+  ratings of noisy and noise-suppressed real speech. MIT (microsoft/DNS-Challenge LICENSE-CODE). Files from
+  https://huggingface.co/OpenVoiceOS-Model-Exports/dnsmos-onnx, byte-identical to the DNS-Challenge originals
+  (sha256 checked).
+Both are ONNX on CPU, no torch. Input level set to -26 dBFS active speech level before scoring.
+
+Test: the 30 held-out Harvard sentences (as "WER history"), the renders of `tools/wer-history.py` (engine dcbfb533 =
+current master engine; formant and hybrid woman rendered by `tools/naturalness.py`). Real speech: CMU ARCTIC bdl and
+slt, the first 30 utterances of the Hub copy (https://huggingface.co/datasets/MikhailT/cmu-arctic) and LibriSpeech
+dev-clean dummy 0-9 (CC BY 4.0), other sentences. Mean over clips +- standard error. Tool:
+`geckopeach/tools/naturalness.py --work <wer-history work dir>`; data
+`docs/geckopeach-naturalness-20261215.csv`; the hub chart shows UTMOS22 and DNSMOS SIG under the WER panels
+(https://danbri.github.io/glitchcan-minigam/geckopeach/#progress).
+
+| system | voice | UTMOS22 | DNSMOS SIG | DNSMOS OVRL | DNSMOS P.808 |
+|---|---|---|---|---|---|
+| real speech, CMU ARCTIC bdl | man | 4.35 +- 0.02 | 3.49 +- 0.02 | 3.21 +- 0.02 | 3.97 +- 0.03 |
+| real speech, CMU ARCTIC slt | woman | 4.32 +- 0.01 | 3.62 +- 0.01 | 3.36 +- 0.02 | 3.90 +- 0.04 |
+| real speech, LibriSpeech 0-9 | mixed | 3.81 +- 0.07 | 3.72 +- 0.01 | 3.51 +- 0.01 | 3.98 +- 0.04 |
+| Geckopeach tube (dcbfb533) | man | 3.38 +- 0.04 | 3.51 +- 0.01 | 3.27 +- 0.02 | 3.87 +- 0.02 |
+| Geckopeach tube (dcbfb533) | woman | 2.99 +- 0.05 | 3.46 +- 0.02 | 3.19 +- 0.03 | 3.66 +- 0.03 |
+| Geckopeach hybrid backend | man | 3.31 +- 0.03 | 3.52 +- 0.02 | 3.28 +- 0.02 | 3.88 +- 0.02 |
+| Geckopeach hybrid backend | woman | 3.15 +- 0.04 | 3.44 +- 0.02 | 3.19 +- 0.02 | 3.66 +- 0.03 |
+| Geckopeach formant backend | man | 3.04 +- 0.05 | 3.38 +- 0.02 | 3.10 +- 0.03 | 3.50 +- 0.03 |
+| Geckopeach formant backend | woman | 2.91 +- 0.06 | 3.40 +- 0.02 | 3.13 +- 0.03 | 3.42 +- 0.03 |
+| CHIMERA male | man | 3.00 +- 0.04 | 3.17 +- 0.03 | 2.75 +- 0.05 | 3.88 +- 0.03 |
+| CHIMERA female | woman | 3.19 +- 0.04 | 3.12 +- 0.03 | 2.82 +- 0.03 | 3.46 +- 0.03 |
+| eSpeak NG en-us | man | 2.37 +- 0.04 | 3.05 +- 0.04 | 2.70 +- 0.04 | 3.51 +- 0.03 |
+| eSpeak NG en-us+f3 | woman | 1.82 +- 0.04 | 3.07 +- 0.03 | 2.58 +- 0.05 | 3.23 +- 0.03 |
+| check: ARCTIC bdl + pink noise 5 dB | man | 1.32 +- 0.01 | 3.25 +- 0.03 | 1.94 +- 0.03 | 2.38 +- 0.01 |
+| check: ARCTIC bdl + telephone chain | man | 3.72 +- 0.03 | 3.39 +- 0.02 | 3.12 +- 0.03 | 3.44 +- 0.02 |
+
+Findings.
+- UTMOS22 ranks as a listener would: real speech 4.3, then Geckopeach, then eSpeak NG (1.8-2.4); noise at 5 dB SNR
+  takes real speech to 1.3 and the telephone band to 3.7. It is the useful naturalness judge.
+- The man (3.38) is 1.0 MOS under real ARCTIC speech; the woman (2.99) 1.3 under. The "computery" quality is that gap.
+- On UTMOS22 the tube man is above every other synthetic voice here, CHIMERA included (3.00); the woman is under
+  CHIMERA female (3.19) and her own hybrid backend (3.15). The formant backend is the lowest Geckopeach voice.
+- DNSMOS does not hear synthetic voice quality: Geckopeach SIG 3.51 equals real bdl 3.49. It does rank eSpeak NG
+  lowest, and its OVRL and P.808 fall with noise. Use it as a guard against noise, buzz and distortion, not as the
+  naturalness objective.
+- Intelligibility and naturalness are not the same order: eSpeak NG has the lowest WER and the lowest MOS.
+
+Harness: `naturalness` in the experiment file uses a MOS predictor as a guard (`mode: guard`: a candidate whose MOS
+falls more than `max_drop` under the mean's ranks worst; the heldout gate will not adopt a MOS drop) or as a second
+objective (`mode: objective`: score = WER + weight x (5 - MOS) / 4). Guide: geckopeach/harness/README.md,
+"Naturalness judges (MOS)" (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/harness/README.md).

@@ -3,6 +3,8 @@
 //   import { mountWerChart } from './wer-chart.js'; mountWerChart(element, { base: './' })
 // Data: wer-history.json, written by tools/wer-history.py. Styles: wer-chart.css. D3 7.9.2 vendored in vendor/
 // (ISC, vendor/d3-LICENSE.txt), loaded on first use. Notes: the geckopeach skill, "Pages".
+// Second part: naturalness (predicted MOS, tools/naturalness.py) of the current engine and the references, a dot
+// plot per predictor, drawn when wer-history.json has a "naturalness" key.
 
 const VOICES = ['man', 'woman']
 // Reference groups: legend entry, dash pattern, short label in the plot.
@@ -235,6 +237,7 @@ export async function mountWerChart(root, { base = './' } = {}) {
     }
   }
   root.append(det)
+  if (data.naturalness) mountNaturalness(root, data.naturalness, d3)
   const notes = el('p', { class: 'notes' })
   notes.textContent = 'References: ' + kinds.map((k) => {
     const r = data.references.find((q) => q.kind === k)
@@ -242,4 +245,88 @@ export async function mountWerChart(root, { base = './' } = {}) {
   }).join('; ') + `. Sample sentence: "${data.sample_text}". Tool: ${data.tool}.`
   root.append(notes)
   return data
+}
+
+// Naturalness: one dot plot per predictor (UTMOS22, DNSMOS SIG), a row per system and voice, MOS 1-5 (higher is
+// better), +- 1 standard error over clips. Only the current engine: no history yet.
+const NAT_SHOWN = ['utmos22', 'dnsmos-sig']
+function mountNaturalness(root, nat, d3) {
+  const box = el('section', { class: 'natural' })
+  box.append(el('h3', {}, 'Naturalness: ' + nat.title))
+  box.append(el('p', { class: 'sub' }, `Engine ${nat.engine}. Test: ${nat.test}. Bars: +- 1 standard error.`))
+  const panels = el('div', { class: 'panels' })
+  box.append(panels)
+  const rowsOf = (p) => {
+    const g = nat.points.filter((q) => q.predictor === p)
+      .map((q) => ({ label: `Gecko tube ${q.voice}`, voice: q.voice, mos: q.mos, se: q.se, gecko: true }))
+    const short = (q) => q.kind === 'formant' || q.kind === 'hybrid' ? `Gecko ${q.kind} ${q.voice}`
+      : q.kind === 'real' ? q.name.replace(/^real speech, (CMU )?/, '').replace(/ dev-clean.*/, '')
+        : q.name.replace(/^eSpeak NG /, 'eSpeak ')
+    const r = nat.references.filter((q) => q.predictor === p)
+      .map((q) => ({ label: short(q), voice: q.voice, mos: q.mos, se: q.se,
+        gecko: q.kind === 'formant' || q.kind === 'hybrid', diff: q.sentences === 'different' }))
+    return [...g, ...r].sort((a, b) => b.mos - a.mos)
+  }
+  const preds = NAT_SHOWN.filter((p) => nat.predictors[p])
+  function draw() {
+    panels.textContent = ''
+    for (const p of preds) {
+      const div = el('section', { class: 'panel' })
+      panels.append(div)
+      div.append(el('h3', {}, `${p}: ${nat.predictors[p].name}`))
+      const rows = rowsOf(p)
+      const W = Math.max(300, Math.round(div.clientWidth || 360)), rh = 20
+      const m = { t: 6, r: 44, b: 28, l: 140 }
+      const H = m.t + m.b + rows.length * rh
+      const svg = d3.select(div).append('svg').attr('class', 'chart').attr('width', W).attr('height', H)
+        .attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Predicted MOS by system, ${p}; table below`)
+      const x = d3.scaleLinear().domain([1, 5]).range([m.l, W - m.r])
+      const y = (i) => m.t + i * rh + rh / 2
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${H - m.b})`)
+        .call(d3.axisBottom(x).ticks(4).tickSize(-(H - m.t - m.b)).tickFormat(''))
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4))
+      rows.forEach((r, i) => {
+        const c = r.voice === 'mixed' ? 'var(--text-secondary)' : `var(--series-${r.voice})`
+        svg.append('text').attr('class', 'rowlabel' + (r.gecko ? ' gecko' : '')).attr('x', m.l - 6).attr('y', y(i))
+          .attr('dy', '0.35em').attr('text-anchor', 'end').text(r.label + (r.diff ? ' *' : ''))
+        svg.append('line').attr('x1', x(r.mos - r.se)).attr('x2', x(r.mos + r.se)).attr('y1', y(i)).attr('y2', y(i))
+          .attr('stroke', c).attr('stroke-width', 2)
+        svg.append('circle').attr('cx', x(r.mos)).attr('cy', y(i)).attr('r', r.gecko ? 5 : 4)
+          .attr('fill', r.diff ? 'var(--surface-1)' : c).attr('stroke', c).attr('stroke-width', 2)
+        svg.append('text').attr('class', 'endlabel').attr('x', W - m.r + 6).attr('y', y(i)).attr('dy', '0.35em')
+          .text(r.mos.toFixed(2))
+      })
+    }
+  }
+  draw()
+  let lastW = panels.clientWidth
+  new ResizeObserver(() => { if (Math.abs(panels.clientWidth - lastW) > 8) { lastW = panels.clientWidth; draw() } }).observe(panels)
+  const lic = {}
+  for (const [k, v] of Object.entries(nat.predictors)) (lic[v.licence] ||= []).push(k)
+  box.append(el('p', { class: 'notes' }, '* real speech on other sentences (open dot). Gecko = Geckopeach. Predictors: ' +
+    Object.entries(lic).map(([l, ks]) => `${ks.join(', ')} (${l})`).join('; ') + `. Tool: ${nat.tool}.`))
+  // table: every predictor
+  const det = el('details')
+  det.append(el('summary', {}, 'Naturalness table'))
+  const t = d3.select(det).append('div').attr('class', 'tablewrap').append('table')
+  const ps = Object.keys(nat.predictors)
+  const hr = t.append('thead').append('tr')
+  for (const h of ['system', 'voice', ...ps]) hr.append('th').text(h)
+  const tb = t.append('tbody')
+  const sys = [...nat.points.map((q) => ({ id: q.commit, name: 'Geckopeach tube', voice: q.voice, src: nat.points })),
+    ...nat.references.map((q) => ({ id: q.engine, name: q.name, voice: q.voice, src: nat.references }))]
+  const seen = new Set()
+  for (const s of sys) {
+    const k = s.id + s.voice
+    if (seen.has(k)) continue
+    seen.add(k)
+    const tr = tb.append('tr')
+    tr.append('td').text(s.name); tr.append('td').text(s.voice)
+    for (const p of ps) {
+      const q = s.src.find((v) => (v.commit || v.engine) === s.id && v.voice === s.voice && v.predictor === p)
+      tr.append('td').text(q ? q.mos.toFixed(2) : '')
+    }
+  }
+  box.append(det)
+  root.append(box)
 }
