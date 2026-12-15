@@ -94,7 +94,7 @@ export function rankCycle(n, seed = 3) {
  * centre: [x, z] metres of the site; roadY(x, z): the road surface (metres); scale: world units a metre.
  * Returns { fleet, drivers, net, rank, view(camera) } or null when there is no drivable network.
  */
-export function addCabs(world, { roads, toLocal, centre, roadY, scale, options }) {
+export function addCabs(world, { roads, toLocal, centre, roadY, scale, options, block = null }) {
   const graph = roadGraph(roads, toLocal, { near: centre, radius: 520 })
   const net = drivableNetwork(graph)
   if (net.edges.length < 4) return null
@@ -112,11 +112,13 @@ export function addCabs(world, { roads, toLocal, centre, roadY, scale, options }
   const laneShift = new Map(rank.length ? [[rank[0].edge, -1.2]] : [])
   // a stop point a Parkie sets while it blocks: { edge, s } (metres along the edge)
   let stopAt = null
+  // and a body in the lane ahead (block(driver) -> metres: the contact layer's giant and donkey, moglob-contact.js)
   const hold = (d, N) => {
-    if (!stopAt) return Infinity
-    if (d.e === stopAt.edge && d.s < stopAt.s) return stopAt.s - d.s
-    if (d.next === stopAt.edge) return N + stopAt.s
-    return Infinity
+    const body = block?.(d) ?? Infinity
+    if (!stopAt) return body
+    if (d.e === stopAt.edge && d.s < stopAt.s) return Math.min(body, stopAt.s - d.s)
+    if (d.next === stopAt.edge) return Math.min(body, N + stopAt.s)
+    return body
   }
   const drivers = createDrivers(net, { count: options.count, side: 'left', seed: 11, near: centre, laneShift, hold })
   const n = drivers.drivers.length

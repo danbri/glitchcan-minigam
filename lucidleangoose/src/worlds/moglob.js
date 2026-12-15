@@ -12,7 +12,7 @@ import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
-import { contactCabs, moglobStatics, mountContact } from './moglob-contact.js'
+import { cabBlock, contactCabs, moglobStatics, mountContact } from './moglob-contact.js'
 import { planRoute, SHAPES } from '../engine/contact.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
@@ -461,7 +461,7 @@ export async function moglob(world, sun) {
   // Yellow cabs on the road network and a rank by One Canada Square (moglob-cabs.js, docs/vehicles-20261215.md).
   const cabOpts = cabOptions(undefined, governor.tier)
   const cabs = cabOpts.on
-    ? addCabs(world, { roads, toLocal: frame.toLocal, centre: [centre[0], centre[2]], roadY, scale: SCALE, options: cabOpts })
+    ? addCabs(world, { roads, toLocal: frame.toLocal, centre: [centre[0], centre[2]], roadY, scale: SCALE, options: cabOpts, block: cabBlock(contact) })
     : null
   if (cabs) {
     world.moglob.cabs = cabs

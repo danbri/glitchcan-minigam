@@ -85,6 +85,12 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
 }
 
 /** Keep the cabs and the rank's Parkie as kinematic bodies (moglob-cabs.js addCabs result). */
+/** A driver's stop for the bodies in its lane (Crumble, whole footprint and belly; Bramble): metres ahead, or Infinity. */
+export function cabBlock(contact) {
+  if (!contact) return null
+  return (d) => contact.ahead(d.x, d.z, d.yaw, { range: 40, half: 1.2, kinds: ['crumble', 'donkey'] })
+}
+
 export function contactCabs(contact, cabs) {
   if (!contact || !cabs) return
   const drivers = cabs.drivers.drivers

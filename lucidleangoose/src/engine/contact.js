@@ -74,6 +74,16 @@ export const SHAPES = Object.freeze({
     fill: 0.6,
   }),
   parkie: Object.freeze({ parts: [[0, 0, 0.35]], height: 1.6, density: DENSITY.robot, fill: 0.55 }),
+  // Bramble, the street donkey (about 1.9 m nose to tail, 1.2 m at the withers; a donkey weighs 180 to 250 kg)
+  donkey: Object.freeze({
+    parts: [
+      [0, 0.45, 0.32],
+      [0, -0.45, 0.32],
+    ],
+    height: 1.3,
+    density: DENSITY.flesh,
+    fill: 0.23,
+  }),
 })
 
 /** The mass of a kind from its shape: the sum over its parts of capsule masses of the kind's height. */
@@ -657,6 +667,30 @@ export function createContactWorld({
     return out
   }
 
+  /**
+   * Metres to the nearest body part in a lane ahead of (x, z) along yaw (half: the lane's half width), or Infinity:
+   * a driver's stop point (a giant's hands and feet, his belly too, a donkey). kinds: the kinds to stop for.
+   */
+  function ahead(x, z, yaw, { range = 40, half = 1, kinds = null, except = null } = {}) {
+    const s = sin(yaw),
+      c = cos(yaw)
+    let best = Infinity
+    for (const b of bodies) {
+      if (!b.active || b.id === except || (kinds && !kinds.includes(b.kind))) continue
+      if ((b.x - x) ** 2 + (b.z - z) ** 2 > (range + b.bound) ** 2) continue
+      place(b)
+      for (let p = 0; p < b.parts.length; p++) {
+        const dx = b.px[p] - x,
+          dz = b.pz[p] - z
+        const along = dx * s + dz * c,
+          side = dx * c - dz * s,
+          r = b.parts[p][2]
+        if (along > -r && abs(side) < r + half) best = min(best, max(0, along - r))
+      }
+    }
+    return best
+  }
+
   return {
     statics,
     bodies,
@@ -666,6 +700,7 @@ export function createContactWorld({
     get: (id) => byId.get(id),
     step,
     movers,
+    ahead,
     get events() {
       return events
     },

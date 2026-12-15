@@ -113,3 +113,15 @@ test("The crowd shares the world's static field: a person stays out of a buildin
   assert.equal(ev[0].b, 'b')
   assert.equal(crowd.statics.length, 1)
 })
+
+test('A driver stops for the giant and the donkey in its lane: ahead() gives the metres to the nearest part', () => {
+  const c = createContactWorld()
+  assert.ok(shapeMass('donkey') > 180 && shapeMass('donkey') < 250)
+  c.add({ id: 'crumble', kind: 'crumble', x: 0, z: 30, yaw: 0 })
+  // a car at the origin heading +z: the back of his trunk (z 24.6, r 5.4 m) is the first part in its lane
+  const d = c.ahead(3.6, 0, 0, { kinds: ['crumble', 'donkey'] })
+  assert.ok(d > 18 && d < 24, String(d))
+  // heading away, or in another street 30 m to the side: nothing ahead
+  assert.equal(c.ahead(3.6, 0, Math.PI, { kinds: ['crumble'] }), Infinity)
+  assert.equal(c.ahead(40, 0, 0, { kinds: ['crumble'] }), Infinity)
+})

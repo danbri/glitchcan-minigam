@@ -502,7 +502,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   world.animate((t, dt) => move(t, inside.clock.scale(dt)))
   if (body) world.cleanup?.(() => contact.remove('crumble'))
   const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)
-  if (companion) actor.companion = addStreetBramble(world, roadPoint, portrait)
+  if (companion) actor.companion = addStreetBramble(world, roadPoint, portrait, { contact })
   const p = parent.position
   return {
     camera: [p.x, p.y + 0.105, p.z + 3.3],

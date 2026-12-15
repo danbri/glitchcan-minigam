@@ -9,7 +9,9 @@ const { sin, cos, atan2 } = Math
 
 // Walk the same bend as Crumble in a parallel lane. All distances here are
 // metres. The route, hoof phase and heading stay independent of the camera.
-export function addStreetBramble(world, roadPoint, doc = bramble) {
+// contact: the world's contact layer (engine/contact.js): Bramble is a 'donkey' body there; a wall, a trunk or the
+// giant's hand pushes it off its line, and the push fades back in about 2 s.
+export function addStreetBramble(world, roadPoint, doc = bramble, { contact = null } = {}) {
   const root = world.add('bramble', new Group())
   root.scale.setScalar(0.1)
   const speaker = new Speaker().setEmotion('curious')
@@ -61,6 +63,9 @@ export function addStreetBramble(world, roadPoint, doc = bramble) {
   }
   let lastDistance = 0,
     startle = false
+  const push = new Vector3()
+  const body = contact?.add({ id: 'bramble', kind: 'donkey' })
+  if (body) world.cleanup(() => contact.remove('bramble'))
   function move(time, dt) {
     const giant = world.crumble
     const d = giant.distance
@@ -84,6 +89,19 @@ export function addStreetBramble(world, roadPoint, doc = bramble) {
     startle = reacting
     // Turn back towards the giant as he raises his fists.
     actor.yaw = atan2(ahead.x, ahead.z) - 1.18 * actor.alert
+    if (body) {
+      push.x += body.dx
+      push.z += body.dz
+      body.dx = body.dz = 0
+      push.multiplyScalar(Math.exp(-0.5 * dt))
+      actor.position.x += push.x
+      actor.position.z += push.z
+      body.vx = dt > 0 ? (actor.position.x - body.x) / dt : 0
+      body.vz = dt > 0 ? (actor.position.z - body.z) / dt : 0
+      body.x = actor.position.x
+      body.z = actor.position.z
+      body.yaw = actor.yaw
+    }
     root.position.copy(actor.position).multiplyScalar(0.1)
     root.rotation.y = actor.yaw
     const face = speaker.update(dt)
