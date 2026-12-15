@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { dressing, surface } from './londonLandscape.js'
 import { facadeMaterial, layout, schedule, roofMaterial } from './londonFacade.js'
 import { traffic } from './londonTraffic.js'
+import { marketOptions, mountLanternMarket } from './lantern-market.js'
 
 const SCALE = 0.1 // world units per metre
 const QUAY = 3.8
@@ -347,6 +348,9 @@ export async function london(
     { label: 'River', camera: [-127, 11, 10], target: [0, 6, 0] },
   ].map((v) => ({ ...v, min: 4, max: 214, near: 0.08, ground: 0.4, fov: 37, portraitZoom: 28 }))
   if (!patrol) viewpoints.push({ ...pierView(data), label: 'Greenland Pier' })
+  // The shared characters in a lantern market in Jubilee Park: ?chars=<n> (docs/characters-20261215.md)
+  const market = !patrol && !rooftops && marketOptions()
+  if (market) viewpoints.push(mountLanternMarket(world, market).viewpoint)
   const kind = !patrol && !rooftops && londonSplatKind(globalThis.location?.hash)
   if (kind) {
     const index = await loadFile('splats/index.json')

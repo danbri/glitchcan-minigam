@@ -1,0 +1,811 @@
+// The character system shared by every world: identity and mind (mind.js), motion
+// (start, stop, turn with limits, avoidance, noise), the gait pose (gait.js), the
+// crowd's bodies (crowd.js), secondary motion and props (xpbd.js), and level of
+// detail with a CPU budget. A world gives the ground (groundAt), its places and
+// its clock; a body renderer (body.js) reads the poses. No three.js here.
+// Metres and seconds in the world's local frame (x, z on the ground, y up).
+// Docs: docs/characters-20261215.md.
+import { bodyParams, cycleLength, hash01, J, JOINT_COUNT, poseInto } from './gait.js'
+import { Crowd } from './crowd.js'
+import { Xpbd } from './xpbd.js'
+import { identity, Mind, dutyAt } from './mind.js'
+
+const { sin, cos, atan2, hypot, min, max, abs, exp, PI } = Math
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
+const wrap = (a) => atan2(sin(a), cos(a))
+const ease = (cur, target, rate, dt) => cur + (target - cur) * (1 - exp(-rate * dt))
+
+export const LOD_DEFAULTS = Object.freeze({ near: 14, mid: 55, far: 220, budgetMs: 2.5, secondary: 48 })
+export const STEER_KEYS = ['move', 'look', 'say', 'emotion', 'gesture', 'goal', 'action']
+const MOOD_OF = { neutral: 0, happy: 0.7, curious: 0.3, sad: -0.7, angry: -0.3, surprised: 0.2, thinking: -0.1, sleepy: -0.5 }
+
+/** Places: [{ id, kind: 'home'|'work'|'stall'|'bench'|'spot', x, z, face, door, front: [x, z], back: [x, z], seat }]. */
+export function placeIndex(list, bounds) {
+  const byId = new Map(list.map((p) => [p.id, p]))
+  const kinds = new Map()
+  for (const p of list) {
+    if (!kinds.has(p.kind)) kinds.set(p.kind, [])
+    kinds.get(p.kind).push(p)
+  }
+  return { list, bounds, get: (id) => byId.get(id), byKind: (k) => kinds.get(k) ?? [] }
+}
+
+function palette(seed) {
+  const r = (k) => hash01(seed, k, 4401)
+  const hsl = (h, s, l) => [h, s, l]
+  const skinL = 0.28 + 0.5 * r(1)
+  return {
+    skin: hsl(0.06 + 0.03 * r(2), 0.35 + 0.2 * r(3), skinL),
+    top: hsl(r(4), 0.35 + 0.45 * r(5), 0.3 + 0.35 * r(6)),
+    legs: hsl(0.55 + 0.2 * r(7), 0.1 + 0.3 * r(8), 0.14 + 0.25 * r(9)),
+    coat: hsl((r(4) + 0.4 + 0.2 * r(10)) % 1, 0.25 + 0.3 * r(11), 0.22 + 0.3 * r(12)),
+    hair: hsl(0.07 + 0.05 * r(13), 0.3 + 0.3 * r(14), 0.08 + 0.45 * r(15) * r(15)),
+  }
+}
+
+/**
+ * createCharacters({ count, seed, places, groundAt, hourAt, brain, lod, roles })
+ * places: placeIndex(...). groundAt(x, z) -> ground height (m). hourAt(t) -> hour of day 0..24.
+ * brain: 'rules' (default) or 'agent' (no rule goals: characters keep the goal a tool gives, else wait).
+ */
+export function createCharacters({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:' } = {}) {
+  if (!places) throw new Error('createCharacters needs places (placeIndex)')
+  const L = { ...LOD_DEFAULTS, ...lod }
+  const homes = places.byKind('home'), works = places.byKind('work'), stalls = places.byKind('stall')
+  if (!homes.length) throw new Error('createCharacters needs at least one home place')
+  const crowd = new Crowd({ cell: 2 })
+  for (const p of places.list) if (p.box) crowd.addBox(...p.box, p.id)
+  for (const p of places.list) if (p.circle) crowd.addCircle(p.x, p.z, p.circle, p.id)
+  const physics = new Xpbd({ capacity: L.secondary * 4 + 512, links: L.secondary * 2 + 256, groundAt })
+  let rnd = (seed * 2654435761) >>> 0
+  const rand = () => {
+    rnd = (Math.imul(rnd ^ (rnd >>> 15), 2246822507) + 0x6d2b79f5) >>> 0
+    return rnd / 4294967296
+  }
+  const B = places.bounds ?? { x0: -30, z0: -30, x1: 30, z1: 30 }
+
+  // ---- the people ----
+  const people = []
+  let stallIndex = 0
+  for (let k = 0; k < count; k++) {
+    const hint = roles?.[k] ?? (stalls.length && stallIndex < stalls.length && k % 5 === 0 ? 'stallholder' : undefined)
+    const ident = identity(seed, k, hint)
+    const home = homes[Math.floor(hash01(seed, k, 21) * homes.length)]
+    let work = null
+    if (ident.role === 'stallholder') work = stalls[stallIndex++ % max(1, stalls.length)] ?? null
+    else if (ident.role === 'worker' && works.length) work = works[Math.floor(hash01(seed, k, 22) * works.length)]
+    const id = idPrefix + k
+    const body = bodyParams(seed * 1000 + k, { age: ident.age, mood: ident.mood })
+    const mind = new Mind(id, ident, { home: home.id, work: work?.id ?? null })
+    // start somewhere in the market, or at home if due there
+    const startHome = dutyAt(ident.role, hourAt ? hourAt(0) : startHour, ident.shift) === 'home' && hash01(seed, k, 23) < 0.7
+    const x = startHome ? home.x : B.x0 + (B.x1 - B.x0) * hash01(seed, k, 24)
+    const z = startHome ? home.z : B.z0 + (B.z1 - B.z0) * hash01(seed, k, 25)
+    people.push({
+      id,
+      k,
+      label: ident.role + ' ' + k,
+      ident,
+      body,
+      mind,
+      colours: palette(seed * 1000 + k),
+      coat: hash01(seed, k, 26) < 0.45,
+      bag: hash01(seed, k, 27) < 0.35,
+      x, z, y: groundAt(x, z),
+      vx: 0, vz: 0,
+      speed: 0,
+      heading: hash01(seed, k, 28) * 2 * PI,
+      phase: body.phase0,
+      w: { walk: 0, sit: 0, talk: 0, browse: 0 },
+      look: { yaw: 0, pitch: 0 },
+      stumble: [0, 0], stumbleV: [0, 0],
+      surge: 0, lean: 0,
+      noise: [hash01(seed, k, 29) * 100, hash01(seed, k, 30) * 100],
+      r: 0.19 + 0.08 * body.weight * (body.H / 1.7),
+      mass: 45 + 50 * body.weight * (body.H / 1.7),
+      active: !startHome,
+      indoors: startHome,
+      activity: startHome ? 'indoors' : 'stand',
+      target: null,
+      face: null,
+      lod: 'hidden',
+      steer: null,
+      gesture: 0,
+      nod: 0,
+      pose: new Float32Array(JOINT_COUNT * 3),
+      world: new Float32Array(JOINT_COUNT * 3),
+      slot: -1,
+      lastPose: -1,
+    })
+    if (startHome) mind.indoors = true
+  }
+  // children walk with a grown-up who shares their home; friends are people of the same home or work
+  for (const p of people) {
+    if (p.ident.role === 'child') p.guardian = people.find((q) => q !== p && q.mind.home === p.mind.home && q.ident.role !== 'child')?.id ?? null
+    for (const q of people) if (q !== p && (q.mind.home === p.mind.home || (p.mind.work && q.mind.work === p.mind.work))) p.mind.friends.add(q.id)
+  }
+  const byId = new Map(people.map((p) => [p.id, p]))
+
+  // ---- secondary motion slots (coat hem, bag) for near characters ----
+  const slots = []
+  for (let s = 0; s < L.secondary; s++) slots.push({ owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, links: [] })
+  function claim(p) {
+    const s = slots.find((x) => !x.owner)
+    if (!s) return
+    s.owner = p
+    p.slot = slots.indexOf(s)
+    const w = p.world
+    const at = (j) => [w[j * 3], w[j * 3 + 1], w[j * 3 + 2]]
+    if (p.coat) {
+      const c = at(J.chest)
+      s.hemA = physics.add(c[0], c[1], c[2], { mass: 0 })
+      s.hem = physics.add(c[0], c[1] - p.body.torso * 1.15, c[2], { mass: 0.6, radius: 0.05, friction: 0.3 })
+      s.links.push(physics.link(s.hemA, s.hem, { rest: p.body.torso * 1.15, compliance: 1e-5 }))
+    }
+    if (p.bag) {
+      const sh = at(J.rShoulder)
+      s.bagA = physics.add(sh[0], sh[1], sh[2], { mass: 0 })
+      s.bag = physics.add(sh[0], sh[1] - 0.4, sh[2], { mass: 1.2, radius: 0.09, friction: 0.5 })
+      s.links.push(physics.link(s.bagA, s.bag, { rest: 0.42 * (p.body.H / 1.7), compliance: 2e-5 }))
+    }
+  }
+  function release(p) {
+    const s = slots[p.slot]
+    p.slot = -1
+    if (!s) return
+    for (const k of s.links) physics.unlink(k)
+    for (const i of [s.hemA, s.hem, s.bagA, s.bag]) if (i >= 0) physics.remove(i)
+    Object.assign(s, { owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, links: [] })
+  }
+
+  // ---- lanterns and props of the places (stalls) ----
+  const lanterns = [] // { place, anchor, bob }
+  const props = [] // { place, i, home: [x, y, z] }
+  for (const st of stalls) {
+    for (const l of st.lanterns ?? []) {
+      const a = physics.add(l[0], l[1], l[2], { mass: 0 })
+      const b = physics.add(l[0], l[1] - (l[3] ?? 0.35), l[2], { mass: 0.4, radius: 0.08 })
+      physics.link(a, b, { compliance: 1e-6 })
+      lanterns.push({ place: st.id, anchor: a, bob: b })
+    }
+    for (const q of st.props ?? []) {
+      const i = physics.add(q[0], q[1], q[2], { mass: 0.3, radius: q[3] ?? 0.06, friction: 0.2 })
+      props.push({ place: st.id, i, home: [q[0], q[1], q[2]], r: q[3] ?? 0.06 })
+    }
+    if (st.counter) physics.boxes.push(st.counter)
+  }
+
+  // ---- goals to targets ----
+  function targetOf(p, g) {
+    if (!g) return null
+    if (g.target) return g.target
+    if (g.kind === 'talk' || g.kind === 'follow') {
+      const q = byId.get(g.with)
+      if (!q || q.indoors) return null
+      if (g.kind === 'follow') return [q.x + 0.8 * cos(q.heading), q.z - 0.8 * sin(q.heading)]
+      const dx = p.x - q.x, dz = p.z - q.z
+      const d = hypot(dx, dz) || 1
+      return [q.x + (dx / d) * 0.95, q.z + (dz / d) * 0.95]
+    }
+    const pl = places.get(g.place)
+    if (!pl) return null
+    if (g.kind === 'work' && pl.kind === 'stall') return pl.back
+    if ((g.kind === 'eat' || g.kind === 'browse') && pl.front) {
+      // a spot along the counter, different for each person
+      const o = (hash01(p.k, pl.x * 10 | 0, 31) - 0.5) * (pl.width ?? 2) * 0.8
+      return [pl.front[0] + o * cos(pl.face), pl.front[1] - o * sin(pl.face)]
+    }
+    if (g.kind === 'sit' && pl.seat) return pl.seat
+    return [pl.x, pl.z]
+  }
+  function setGoal(p, g, t) {
+    if (p.mind.goal?.kind === 'talk') {
+      const q = byId.get(p.mind.goal.with)
+      if (q?.mind.goal?.kind === 'talk' && q.mind.goal.with === p.id) q.mind.goal.until = t
+    }
+    p.mind.goal = g ? { ...g, since: t } : null
+    p.arrived = false
+    if (g?.kind === 'wander' && !g.target) g.target = p.mind.goal.target = [B.x0 + (B.x1 - B.x0) * rand(), B.z0 + (B.z1 - B.z0) * rand()]
+    if (p.indoors && g && g.kind !== 'home') {
+      // come out of the door
+      p.indoors = p.mind.indoors = false
+      p.active = true
+      p.activity = 'stand'
+      const h = places.get(p.mind.home)
+      if (h) {
+        p.x = h.x
+        p.z = h.z
+      }
+    }
+  }
+
+  let t = 0
+  let lastHour = hourAt ? hourAt(0) : startHour
+  let simClock = lastHour
+  const stats = { ms: 0, poseMs: 0, physicsMs: 0, crowdMs: 0, mindMs: 0, near: 0, mid: 0, far: 0, hidden: 0, indoors: 0, bumps: 0, particles: 0, budgetMs: L.budgetMs, nearR: L.near, midR: L.mid }
+  const events = [] // recent { t, kind, a, b }
+  let person = null
+  let mindCursor = 0
+
+  function react(ev) {
+    const a = people[ev.a]
+    const other = typeof ev.b === 'number' ? people[ev.b] : null
+    const hit = (p, nx, nz, s, who) => {
+      // a stumble: a push the body recovers from (a damped spring), more for the lighter one
+      const k = clamp(s * 0.12 * (70 / p.mass), 0, 0.22)
+      p.stumbleV[0] += nx * k * 6
+      p.stumbleV[1] += nz * k * 6
+      if (p.slot >= 0) {
+        const sl = slots[p.slot]
+        if (sl.bag >= 0) physics.push(sl.bag, nx * s * 1.5, 0.3 * s, nz * s * 1.5)
+        if (sl.hem >= 0) physics.push(sl.hem, nx * s, 0, nz * s)
+      }
+      p.lookTo = { who, until: t + 1.6 + rand() }
+      if (!p.mind.recalls('bumped', who, 20, t)) p.mind.remember(t, 'bumped', who)
+      else p.mind.mood = max(-1, p.mind.mood - 0.15) // twice in a short while
+    }
+    if (other) {
+      hit(a, -ev.nx, -ev.nz, ev.speed, other.id)
+      hit(other, ev.nx, ev.nz, ev.speed, a.id)
+      events.push({ t, kind: 'bump', a: a.id, b: other.id })
+    } else if (ev.b === 'person') {
+      hit(a, -ev.nx, -ev.nz, ev.speed * 1.5, 'the person')
+      events.push({ t, kind: 'bump', a: a.id, b: 'the person' })
+    } else if (ev.static) {
+      // walking into a stall shakes its lanterns and can knock its goods off
+      for (const l of lanterns) if (l.place === ev.b) physics.push(l.bob, ev.nx * ev.speed * 1.2, 0, ev.nz * ev.speed * 1.2)
+      if (ev.speed > 0.6)
+        for (const q of props) if (q.place === ev.b && rand() < 0.5) physics.push(q.i, ev.nx * ev.speed * 1.4 + (rand() - 0.5), 0.8, ev.nz * ev.speed * 1.4 + (rand() - 0.5))
+      if (!a.mind.recalls('bumped', ev.b, 20, t)) a.mind.remember(t, 'bumped', ev.b)
+      events.push({ t, kind: 'knock', a: a.id, b: ev.b })
+    }
+    while (events.length > 32) events.shift()
+  }
+
+  /** Advance everything by dt seconds. eye: [x, y, z] metres in this frame (the camera), or null. */
+  function update(dt, { eye = null, personBody = null } = {}) {
+    const t0 = performance.now()
+    dt = min(max(dt, 0), 0.1)
+    t += dt
+    if (!hourAt) simClock = (simClock + dt * hoursPerSecond) % 24
+    const hour = hourAt ? hourAt(t) : simClock
+    let simDt = (hour - lastHour + 24) % 24
+    if (simDt > 12) simDt = 0
+    lastHour = hour
+    person = personBody
+
+    // ---- minds: a few each frame, each thinks every 1.5 to 3.5 s ----
+    const tm = performance.now()
+    const ctx = { hour, places, t, rand, simDt }
+    let thought = 0
+    for (let n = 0; n < people.length && thought < 24; n++) {
+      const p = people[(mindCursor + n) % people.length]
+      p.mind.live(simDt, p.activity)
+      if (p.mind.next > t) continue
+      thought++
+      p.mind.next = t + 1.5 + 2 * rand()
+      if (brain === 'agent' && p.mind.goal?.from !== 'agent') {
+        if (p.mind.goal) setGoal(p, null, t)
+        continue
+      }
+      const g = brain === 'agent' ? null : p.mind.decide(ctx, p)
+      if (g) setGoal(p, g, t)
+      // meet a friend: stop and talk (both), when company is wanted
+      if (!p.indoors && p.mind.needs.company > 0.55 && p.mind.goal?.kind !== 'talk' && p.mind.goal?.from !== 'agent') {
+        for (const j of crowd.near(people, p.x, p.z, 5, 4, p.k)) {
+          const q = people[j]
+          if (!p.mind.friends.has(q.id) || q.mind.goal?.kind === 'talk' || q.mind.goal?.from === 'agent' || q.ident.role === 'child') continue
+          const until = t + 8 + 18 * rand()
+          setGoal(p, { kind: 'talk', with: q.id, until, from: 'rules', why: 'met a friend' }, t)
+          setGoal(q, { kind: 'talk', with: p.id, until, from: 'rules', why: 'met a friend' }, t)
+          p.mind.remember(t, 'talked', q.id)
+          q.mind.remember(t, 'talked', p.id)
+          events.push({ t, kind: 'talk', a: p.id, b: q.id })
+          break
+        }
+      }
+    }
+    mindCursor = (mindCursor + thought) % max(1, people.length)
+    stats.mindMs = performance.now() - tm
+
+    // ---- motion: far and hidden people move four times less often, with four times the step ----
+    for (const p of people) {
+      if (p.indoors) {
+        p.active = p.out = false
+        continue
+      }
+      p.out = true
+      p.acc = (p.acc ?? 0) + dt
+      const coarse = p.lod === 'far' || p.lod === 'hidden'
+      if (coarse && (p.k + frame) % 4) continue
+      move(p, p.acc)
+      p.acc = 0
+      // only bodies near enough to be seen as people collide (near and mid)
+      if (coarse) p.active = false
+    }
+
+    // ---- bodies push each other; bumps ----
+    const tc = performance.now()
+    const evs = crowd.solve(people, person, 2)
+    stats.bumps = evs.length
+    // a body held back by others or a stall slows down rather than pushing on
+    for (const p of people) {
+      if (!p.active || dt <= 0 || p.ox == null) continue
+      const back = ((p.x - p.ox) * sin(p.heading) + (p.z - p.oz) * cos(p.heading)) / dt
+      if (back < 0) p.speed = max(0, p.speed + 0.5 * back)
+    }
+    for (const ev of evs) react(ev)
+    stats.crowdMs = performance.now() - tc
+
+    // ---- level of detail ----
+    let nearR = stats.nearR, midR = stats.midR
+    const ex = eye?.[0] ?? 0, ez = eye?.[2] ?? 0
+    stats.near = stats.mid = stats.far = stats.hidden = stats.indoors = 0
+    const tp = performance.now()
+    for (const p of people) {
+      if (p.indoors) {
+        if (p.slot >= 0) release(p)
+        p.lod = 'hidden'
+        stats.indoors++
+        continue
+      }
+      const d = eye ? hypot(p.x - ex, p.z - ez) : 0
+      p.lod = d < nearR ? 'near' : d < midR ? 'mid' : d < L.far ? 'far' : 'hidden'
+      stats[p.lod]++
+      // state weights blend with time constants, never jump
+      const w = p.w
+      w.walk = ease(w.walk, clamp(p.speed / 0.45), 8, dt)
+      w.sit = ease(w.sit, p.activity === 'sit' ? 1 : 0, 2.5, dt)
+      w.talk = ease(w.talk, p.activity === 'talk' ? 1 : p.activity === 'work' ? 0.35 : 0, 3, dt)
+      w.browse = ease(w.browse, p.activity === 'browse' ? 1 : 0, 3, dt)
+      p.phase += (p.speed * dt) / cycleLength(p.body, max(p.speed, 0.3))
+      // stumble spring (critically damped, about 0.4 s)
+      const k = 60, c = 2 * Math.sqrt(k)
+      for (let i = 0; i < 2; i++) {
+        p.stumbleV[i] += (-k * p.stumble[i] - c * p.stumbleV[i]) * dt
+        p.stumble[i] += p.stumbleV[i] * dt
+      }
+      // gaze: at whoever bumped them, at the person when near, at a talk partner, else looking about
+      let lx = null, lz = null
+      if (p.lookTo && p.lookTo.until > t) {
+        const q = byId.get(p.lookTo.who)
+        if (q) (lx = q.x), (lz = q.z)
+        else if (p.lookTo.who === 'the person' && person) (lx = person.x), (lz = person.z)
+      } else if (person && hypot(person.x - p.x, person.z - p.z) < 3.5) {
+        lx = person.x
+        lz = person.z
+        if (!p.mind.recalls('saw the person', null, 60, t)) p.mind.remember(t, 'saw the person')
+      } else if (p.mind.goal?.kind === 'talk') {
+        const q = byId.get(p.mind.goal.with)
+        if (q) (lx = q.x), (lz = q.z)
+      }
+      if (p.steer?.look && p.steer.until > t) {
+        p.look.yaw = ease(p.look.yaw, p.steer.look[0] * 1.1, 6, dt)
+        p.look.pitch = ease(p.look.pitch, p.steer.look[1] * 0.5, 6, dt)
+      } else {
+        const about = (1 - w.walk * 0.7) * (0.55 * sin(t * 0.23 + p.noise[0]) * sin(t * 0.61 + p.noise[1]))
+        const yaw = lx != null ? clamp(wrap(atan2(lx - p.x, lz - p.z) - p.heading), -1.2, 1.2) : about
+        p.look.yaw = ease(p.look.yaw, yaw, 4, dt)
+        p.look.pitch = ease(p.look.pitch, lx != null ? 0 : -0.05 * w.walk, 3, dt)
+      }
+      p.gesture = 0.5 + 0.5 * sin(t * 1.7 + p.noise[1])
+      p.nod = p.steer?.gesture === 'nod' && p.steer.until > t ? 1 : ease(p.nod, 0, 4, dt)
+      if (p.lod === 'hidden' || p.lod === 'far') {
+        if (p.slot >= 0) release(p)
+        p.y = groundAt(p.x, p.z)
+        continue
+      }
+      // mid characters 30 m and more away pose every other frame
+      p.y = groundAt(p.x, p.z)
+      const skip = p.lod === 'mid' && d > midR * 0.6 && (p.k + frame) % 2
+      if (!skip) pose(p, p.lod === 'near')
+      if (p.lod === 'near' && p.slot < 0) claim(p)
+      if (p.lod !== 'near' && p.slot >= 0) release(p)
+    }
+    stats.poseMs = performance.now() - tp
+
+    // ---- secondary motion and props ----
+    const tf = performance.now()
+    for (const s of slots) {
+      const p = s.owner
+      if (!p) continue
+      const w = p.world
+      if (s.hemA >= 0) {
+        // the hem hangs from the chest, a little behind it
+        const hb = 0.06 * p.body.H
+        physics.pin(s.hemA, w[J.chest * 3] - sin(p.heading) * hb, w[J.chest * 3 + 1], w[J.chest * 3 + 2] - cos(p.heading) * hb)
+      }
+      if (s.bagA >= 0) physics.pin(s.bagA, w[J.rShoulder * 3], w[J.rShoulder * 3 + 1], w[J.rShoulder * 3 + 2])
+    }
+    physics.step(dt, 4)
+    // the hem keeps off the legs: no lower than the knees, not in front of the hips
+    for (const s of slots) {
+      const p = s.owner
+      if (!p || s.hem < 0) continue
+      const o = s.hem * 3, w = p.world
+      const kneeY = min(w[J.lKnee * 3 + 1], w[J.rKnee * 3 + 1])
+      if (physics.p[o + 1] < kneeY) physics.p[o + 1] = kneeY
+      const hx = sin(p.heading), hz = cos(p.heading)
+      const rel = (physics.p[o] - w[J.pelvis * 3]) * hx + (physics.p[o + 2] - w[J.pelvis * 3 + 2]) * hz
+      const back = -0.1 * p.body.H * 0.5
+      if (rel > back) {
+        physics.p[o] -= hx * (rel - back)
+        physics.p[o + 2] -= hz * (rel - back)
+      }
+    }
+    // fallen goods: after 20 s on the ground the stall's holder, when at work, puts them back
+    for (const q of props) {
+      const o = q.i * 3
+      if (physics.awake[q.i] || physics.p[o + 1] > q.home[1] - 0.2) {
+        q.down = 0
+        continue
+      }
+      q.down = (q.down ?? 0) + dt
+      if (q.down < 20) continue
+      const holder = people.find((h) => h.mind.work === q.place && h.activity === 'work')
+      if (!holder) continue
+      physics.p[o] = physics.q[o] = q.home[0]
+      physics.p[o + 1] = physics.q[o + 1] = q.home[1]
+      physics.p[o + 2] = physics.q[o + 2] = q.home[2]
+      q.down = 0
+      holder.mind.remember(t, 'put the goods back', q.place)
+    }
+    stats.particles = physics.solved
+    stats.physicsMs = performance.now() - tf
+    frame++
+
+    // ---- the budget: shrink the near and mid rings when over it, grow them back when well under ----
+    stats.ms = performance.now() - t0
+    // a single slow frame (a collection, another tab) must not shrink the rings: clip it first
+    smoothMs = smoothMs * 0.9 + min(stats.ms, 2 * L.budgetMs) * 0.1
+    if (smoothMs > L.budgetMs) {
+      stats.nearR = max(4, nearR * 0.97)
+      stats.midR = max(15, midR * 0.97)
+    } else if (smoothMs < L.budgetMs * 0.6) {
+      stats.nearR = min(L.near, nearR * 1.01)
+      stats.midR = min(L.mid, midR * 1.01)
+    }
+    stats.smoothMs = smoothMs
+  }
+  let frame = 0
+  let smoothMs = 0
+
+  function move(p, dt) {
+    const g = p.mind.goal
+    if (g?.until != null && g.until < t && g.from === 'agent') {
+      g.from = 'done'
+      p.mind.next = 0
+    }
+    const target = targetOf(p, g)
+    let want = 0,
+      wantDir = p.heading,
+      face = null
+    let activity = 'stand'
+    if (target) {
+      const dx = target[0] - p.x, dz = target[1] - p.z
+      const d = hypot(dx, dz)
+      const arrive = g.kind === 'follow' ? 0.6 : 0.35
+      if (d > arrive && !(p.arrived && d < 0.9)) {
+        p.arrived = false
+        const n1 = sin(t * 0.21 + p.noise[0]) * 0.5 + sin(t * 0.53 + p.noise[1]) * 0.5
+        const pace = p.body.pace * (1 + 0.15 * p.mind.mood) * (1 + 0.06 * n1) * (g.kind === 'home' || g.kind === 'work' ? 1.1 : g.kind === 'wander' ? 0.8 : 1)
+        want = min(pace, d * 0.9 + 0.15) // slow on arrival
+        if (g.kind === 'follow') {
+          const q = byId.get(g.with)
+          if (q) want = min(want * 1.25, q.speed + d * 0.8)
+        }
+        wantDir = atan2(dx, dz) + 0.12 * n1 * clamp(d / 4) // a slow wander of the line
+        activity = 'walk'
+        // stuck in a crowd: after 8 s without getting 0.5 m nearer, give up and choose again
+        if (p.bestGoal !== g) (p.best = d), (p.bestAt = t), (p.bestGoal = g)
+        else if (d < p.best - 0.5) (p.best = d), (p.bestAt = t)
+        else if (t - p.bestAt > 8 && g.from !== 'agent') {
+          p.mind.remember(t, 'gave up: ' + g.kind, g.place ?? g.with ?? null)
+          p.mind.goal = null
+          p.mind.next = 0
+          p.bestGoal = null
+        }
+      } else {
+        if (!p.arrived) {
+          p.arrived = true
+          p.arrivedAt = t
+          if (g.kind === 'eat') g.until = t + 7 + 8 * rand()
+          else if (g.kind === 'browse') g.until = t + 5 + 15 * rand() * (0.5 + p.ident.curious)
+          else if (g.kind === 'sit') g.until = t + 20 + 40 * rand()
+          else if (g.kind === 'wander') g.until = t + 2 + 5 * rand()
+        }
+        const pl = g.place ? places.get(g.place) : null
+        if (g.kind === 'home' || (g.kind === 'work' && pl?.door)) {
+          p.indoors = p.mind.indoors = true
+          p.active = false
+          p.activity = 'indoors'
+          p.mind.remember(t, g.kind === 'home' ? 'went home' : 'went to work', g.place)
+          return
+        }
+        if (g.kind === 'talk') {
+          const q = byId.get(g.with)
+          if (q) face = atan2(q.x - p.x, q.z - p.z)
+          activity = 'talk'
+        } else if (g.kind === 'work' && pl) {
+          face = pl.face
+          activity = 'work'
+        } else if ((g.kind === 'eat' || g.kind === 'browse') && pl) {
+          face = pl.face + PI
+          activity = 'browse'
+        } else if (g.kind === 'sit' && pl) {
+          face = pl.face
+          activity = 'sit'
+        }
+        if (g.until != null && g.until < t && g.from !== 'agent') {
+          if (g.kind === 'eat') {
+            p.mind.needs.hunger = 0
+            p.mind.remember(t, 'ate', g.place)
+            p.mind.mood = min(1, p.mind.mood + 0.1)
+          }
+          if (g.kind === 'browse') p.mind.remember(t, 'looked at the goods', g.place)
+          p.mind.goal = null
+          p.mind.next = 0
+        }
+      }
+    }
+    // a tool's short push (steer_character move) adds to the wish
+    const st = p.steer
+    if (st && st.until > t && st.move) {
+      const mx = st.move[0], mz = st.move[1]
+      const fwd = mz * p.body.pace * 1.2, side = mx * p.body.pace
+      const hx = sin(p.heading), hz = cos(p.heading)
+      const vx = hx * fwd - hz * side, vz = hz * fwd + hx * side
+      const s = hypot(vx, vz)
+      if (s > 0.05) {
+        want = s
+        wantDir = atan2(vx, vz)
+        activity = 'walk'
+        p.arrived = false
+      }
+    }
+    // avoidance: someone ahead and close, step round them on the side they are not
+    if (want > 0.1) {
+      const ax = p.x + 1.2 * sin(wantDir), az = p.z + 1.2 * cos(wantDir)
+      const sw = sin(wantDir), cw = cos(wantDir)
+      let steer = 0
+      crowd.each(people, ax, az, 1.3, (j) => {
+        const q = people[j]
+        const rx = q.x - p.x, rz = q.z - p.z
+        const cross = sw * rz - cw * rx
+        steer += (cross > 0 ? -1 : 1) * 0.35 * clamp(1.6 - hypot(rx, rz))
+      }, p.k)
+      wantDir += clamp(steer, -0.9, 0.9)
+      // a stall or bench ahead: aim for the corner of its box that is on the way to the target
+      const lx = p.x + 1.4 * sin(wantDir), lz = p.z + 1.4 * cos(wantDir)
+      for (const st of crowd.staticsNear(lx, lz)) {
+        if (st.kind !== 'box') continue
+        if (lx < st.x0 - p.r || lx > st.x1 + p.r || lz < st.z0 - p.r || lz > st.z1 + p.r) continue
+        const tx = target ? target[0] : lx, tz = target ? target[1] : lz
+        let best = null, bd = Infinity
+        const m = p.r + 0.3
+        for (const [cx, cz] of [[st.x0 - m, st.z0 - m], [st.x1 + m, st.z0 - m], [st.x0 - m, st.z1 + m], [st.x1 + m, st.z1 + m]]) {
+          const dd = hypot(cx - p.x, cz - p.z) + hypot(tx - cx, tz - cz)
+          if (dd < bd) (bd = dd), (best = [cx, cz])
+        }
+        if (best) wantDir = atan2(best[0] - p.x, best[1] - p.z)
+        break
+      }
+      if (person) {
+        const rx = person.x - p.x, rz = person.z - p.z
+        const d = hypot(rx, rz)
+        if (d < 2.2) {
+          const cross = sin(wantDir) * rz - cos(wantDir) * rx
+          wantDir += (cross > 0 ? -1 : 1) * 0.6 * clamp(2.2 - d)
+        }
+      }
+    }
+    // turn with a rate limit (slower turning when fast); slow down for sharp turns
+    const err = wrap((want > 0.05 ? wantDir : face ?? p.heading) - p.heading)
+    const rate = (want > 0.05 ? 3.2 : 2.2) / (1 + 0.4 * p.speed)
+    const turn = clamp(err, -rate * dt, rate * dt)
+    p.heading = wrap(p.heading + turn)
+    const omega = dt > 0 ? turn / dt : 0
+    const target2 = want * max(0, cos(err)) ** 2
+    const acc = target2 > p.speed ? 1.1 + 0.6 * (1 - p.body.weight) : 2.2
+    const before = p.speed
+    p.speed = p.speed + clamp(target2 - p.speed, -acc * dt, acc * dt)
+    const a = dt > 0 ? (p.speed - before) / dt : 0
+    p.surge = ease(p.surge, clamp(a * 0.06, -0.12, 0.12), 6, dt)
+    p.lean = ease(p.lean, clamp(-omega * p.speed * 0.05, -0.15, 0.15), 6, dt)
+    p.vx = p.speed * sin(p.heading)
+    p.vz = p.speed * cos(p.heading)
+    p.x += p.vx * dt
+    p.z += p.vz * dt
+    p.ox = p.x
+    p.oz = p.z
+    p.activity = activity
+    p.face = face
+    p.active = true
+  }
+
+  // pose in the local frame, then to the world: heading, root, the ground under each foot
+  function pose(p, feet) {
+    const s = poseState
+    s.phase = p.phase
+    s.speed = p.speed
+    s.walk = p.w.walk
+    s.sit = p.w.sit
+    s.talk = p.w.talk
+    s.browse = p.w.browse
+    s.lookYaw = p.look.yaw
+    s.lookPitch = p.look.pitch
+    s.lean = p.lean
+    s.surge = p.surge
+    // the stumble in the local frame
+    const hx = sin(p.heading), hz = cos(p.heading)
+    stumbleLocal[0] = p.stumble[0] * hz - p.stumble[1] * hx
+    stumbleLocal[1] = p.stumble[0] * hx + p.stumble[1] * hz
+    s.stumble = stumbleLocal
+    s.t = t
+    s.gesture = p.gesture
+    s.nod = p.nod
+    s.seat = 0.46
+    s.groundL = s.groundR = 0
+    if (feet) {
+      // first pass for where the feet fall, then the ground under each
+      poseInto(p.pose, p.body, s)
+      for (const [jt, key] of [[J.lAnkle, 'groundL'], [J.rAnkle, 'groundR']]) {
+        const lx = p.pose[jt * 3], lz = p.pose[jt * 3 + 2]
+        const wx = p.x + lx * hz + lz * hx, wz = p.z - lx * hx + lz * hz
+        s[key] = clamp(groundAt(wx, wz) - p.y, -0.3, 0.3)
+      }
+    }
+    poseInto(p.pose, p.body, s)
+    const L2 = p.pose, W = p.world
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      const lx = L2[j * 3], ly = L2[j * 3 + 1], lz = L2[j * 3 + 2]
+      // local +X is the character's left: with heading h (0 = +z), left is (cos h, -sin h)
+      W[j * 3] = p.x + lx * hz + lz * hx
+      W[j * 3 + 1] = p.y + ly
+      W[j * 3 + 2] = p.z - lx * hx + lz * hz
+    }
+    p.lastPose = frame
+  }
+  const poseState = {}
+  const stumbleLocal = [0, 0]
+
+  // ---- the tools ----
+  function find(q) {
+    const s = String(q).trim().toLowerCase()
+    return byId.get(q) ?? people.find((p) => p.id.toLowerCase() === s || p.label.toLowerCase() === s) ?? null
+  }
+  function describe(p) {
+    const g = p.mind.goal
+    return {
+      id: p.id,
+      name: p.label,
+      kind: 'person',
+      role: p.ident.role,
+      age: p.ident.age,
+      mode: p.steer && p.steer.until > t ? 'remote' : g?.from === 'agent' ? 'agent goal' : 'local',
+      state: p.indoors ? 'indoors' : p.activity,
+      goal: g ? { kind: g.kind, ...(g.place ? { place: g.place } : {}), ...(g.with ? { with: g.with } : {}), why: g.why ?? null, from: g.from } : null,
+      needs: Object.fromEntries(Object.entries(p.mind.needs).map(([k, v]) => [k, Math.round(v * 100) / 100])),
+      mood: Math.round(p.mind.mood * 100) / 100,
+      memory: p.mind.memory.slice(-4),
+      home: p.mind.home,
+      work: p.mind.work,
+      said: p.mind.said && p.mind.said.until > t ? p.mind.said.text : undefined,
+      intents: ['move', 'look', 'say', 'emotion', 'gesture'],
+      goals: ['home', 'work', 'eat', 'browse', 'sit', 'wander', 'wait', 'talk:<id>', 'follow:<id>', 'place:<place id>'],
+      cues: [],
+      metres: [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100],
+    }
+  }
+  function goalFrom(text, p) {
+    const text2 = String(text)
+    const cut = text2.indexOf(':')
+    const kind = cut < 0 ? text2 : text2.slice(0, cut)
+    const arg = cut < 0 ? undefined : text2.slice(cut + 1)
+    const g = { from: 'agent', why: 'a tool asked' }
+    if (['home', 'wander', 'wait'].includes(kind)) return { ...g, kind, ...(kind === 'home' ? { place: p.mind.home } : {}), until: kind === 'wait' ? t + 30 : t + 120 }
+    if (kind === 'work') {
+      if (!p.mind.work) throw new Error(p.label + ' has no work place.')
+      return { ...g, kind, place: p.mind.work, until: t + 300 }
+    }
+    if (['eat', 'browse', 'sit'].includes(kind)) {
+      const list = places.byKind(kind === 'sit' ? 'bench' : 'stall')
+      const pl = arg ? places.get(arg) : list[Math.floor(rand() * list.length)]
+      if (!pl) throw new Error('No ' + (kind === 'sit' ? 'bench' : 'stall') + ' ' + (arg ?? '') + ' here.')
+      return { ...g, kind, place: pl.id, until: t + 90 }
+    }
+    if (kind === 'talk' || kind === 'follow') {
+      const q = find(arg ?? '')
+      if (!q || q === p) throw new Error('goal ' + kind + ' needs another character id, as ' + kind + ':<id>.')
+      if (kind === 'talk') {
+        const until = t + 25
+        setGoal(q, { kind: 'talk', with: p.id, until, from: 'agent', why: 'asked to talk by a tool' }, t)
+        return { ...g, kind, with: q.id, until }
+      }
+      return { ...g, kind, with: q.id, until: t + 120 }
+    }
+    if (kind === 'place') {
+      const pl = places.get(arg)
+      if (!pl) throw new Error('Unknown place ' + JSON.stringify(arg) + '. Places: ' + places.list.map((x) => x.id).join(', ') + '.')
+      return { ...g, kind: 'go', place: pl.id, target: pl.front ?? [pl.x, pl.z], until: t + 120 }
+    }
+    throw new Error('Unknown goal ' + JSON.stringify(text) + '.')
+  }
+
+  return {
+    people,
+    places,
+    physics,
+    crowd,
+    lanterns,
+    props,
+    slots,
+    stats,
+    events,
+    lod: L,
+    brain,
+    get time() {
+      return t
+    },
+    get hour() {
+      return hourAt ? hourAt(t) : simClock
+    },
+    update,
+    find,
+    describe,
+    /** Characters out of doors, nearest to (x, z) first. */
+    list(x = 0, z = 0, max = 12) {
+      return people
+        .filter((p) => !p.indoors)
+        .map((p) => [hypot(p.x - x, p.z - z), p])
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, max)
+        .map(([, p]) => describe(p))
+    },
+    /** steer_character for these characters: move/look (sustained for duration_s), say, emotion, gesture, goal, action. */
+    steer(q, packet = {}) {
+      const p = find(q)
+      if (!p) throw new Error('Unknown character ' + JSON.stringify(q) + '.')
+      const dur = clamp(packet.duration_s ?? 1.5, 0.05, 5)
+      if (packet.action === 'stop' || packet.action === 'wander') {
+        p.steer = null
+        if (p.mind.goal?.from === 'agent') p.mind.goal = null
+        p.mind.next = 0
+        return { id: p.id, released: true }
+      }
+      const out = {}
+      if (packet.goal) {
+        const g = goalFrom(packet.goal, p)
+        setGoal(p, g, t)
+        p.mind.remember(t, 'was asked: ' + packet.goal)
+        out.goal = packet.goal
+      }
+      const st = (p.steer = { until: t + dur, ...(p.steer && p.steer.until > t ? p.steer : {}) })
+      st.until = t + dur
+      if (packet.move) (st.move = packet.move), (out.move = packet.move)
+      if (packet.look) (st.look = packet.look), (out.look = packet.look)
+      if (packet.gesture) (st.gesture = packet.gesture), (out.gesture = packet.gesture)
+      if (packet.say) {
+        p.mind.said = { text: String(packet.say).slice(0, 256), until: t + max(2, packet.say.length / 12) }
+        p.mind.remember(t, 'said a line')
+        out.say = packet.say
+      }
+      if (packet.emotion) {
+        p.mind.mood = MOOD_OF[packet.emotion] ?? p.mind.mood
+        out.emotion = packet.emotion
+      }
+      return { id: p.id, name: p.label, sent: out, duration_s: dur, status: describe(p) }
+    },
+    /** Set an hour for a world without a clock of its own (hours, 0..24). */
+    setHour(h) {
+      simClock = ((h % 24) + 24) % 24
+      lastHour = simClock
+    },
+    advanceHours(hrs) {
+      simClock = (simClock + hrs + 24) % 24
+    },
+    dispose() {
+      for (const p of people) if (p.slot >= 0) release(p)
+    },
+  }
+}

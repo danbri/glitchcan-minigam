@@ -117,6 +117,34 @@
         { "go_to": { "lat": 58, "lon": 42, "alt_m": 3000, "animate": false }, "hold_s": 7.5 },
         { "go_to": { "lat": 58, "lon": 42, "alt_m": 800000, "animate": false }, "hold_s": 7.5 }
       ]
+    },
+    {
+      "id": "chars-0",
+      "route": "#london?chars=0&view=market",
+      "about": "The lantern market in Jubilee Park with nobody in it: the baseline for chars-50, chars-150 and chars-400 (docs/characters-20261215.md).",
+      "warmup_s": 8,
+      "steps": [{ "wait_s": 20 }]
+    },
+    {
+      "id": "chars-50",
+      "route": "#london?chars=50&view=market",
+      "about": "The lantern market in Jubilee Park with 50 fictional people of the shared character system (docs/characters-20261215.md), seen from the Market view.",
+      "warmup_s": 8,
+      "steps": [{ "wait_s": 20 }]
+    },
+    {
+      "id": "chars-150",
+      "route": "#london?chars=150&view=market",
+      "about": "The lantern market in Jubilee Park with 150 fictional people of the shared character system (docs/characters-20261215.md), seen from the Market view.",
+      "warmup_s": 8,
+      "steps": [{ "wait_s": 20 }]
+    },
+    {
+      "id": "chars-400",
+      "route": "#london?chars=400&view=market",
+      "about": "The lantern market in Jubilee Park with 400 fictional people of the shared character system (docs/characters-20261215.md), seen from the Market view.",
+      "warmup_s": 8,
+      "steps": [{ "wait_s": 20 }]
     }
   ]
 }

@@ -58,6 +58,8 @@ const MOODS = {
 const EMOTIONS = ['neutral', 'happy', 'curious', 'sad', 'angry', 'surprised', 'thinking', 'sleepy']
 const GESTURES = ['nod', 'shake', 'tilt', 'blink', 'ears', 'bounce', 'lookaway', 'wink']
 const ACTIONS = ['stop', 'wander']
+// Goals the shared characters take (src/engine/characters/system.js, goalFrom).
+const CHARACTER_GOALS = ['home', 'work', 'eat', 'browse', 'sit', 'wander', 'wait', 'talk:<id>', 'follow:<id>', 'place:<place id>', 'eat:<stall id>', 'sit:<bench id>']
 const TIMES = LIGHTING
 
 const P = (type, description, extra = {}) => ({ type, description, ...extra })
@@ -337,6 +339,8 @@ export function worldTools(host) {
     createCameraRegistry({ player: () => host.player, unitsPerMetre: () => geo()?.scale ?? 1, onChange: () => host.onCameras?.() })
   cams.locate = (id) => {
     const q = String(id).toLowerCase()
+    const person = world()?.characterSystem?.head?.(id)
+    if (person) return person
     return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? world()?.titanCity?.locate?.(q) ?? null
   }
   const motion = cams.personMotion
@@ -580,8 +584,13 @@ export function worldTools(host) {
   }
   function characters() {
     const w = world()
+    // The shared characters (src/engine/characters/, docs/characters-20261215.md), e.g. #london?chars=150.
+    if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w)]
     // Drift City on the engine: the walkers near the person's view (titan-city.js), each with a home and a workplace.
     if (w?.titanCity?.characters) return w.titanCity.characters()
+    return controlled(w)
+  }
+  function controlled(w) {
     const controls = w?.controls
     if (!controls) return []
     const g = geo()
@@ -1634,6 +1643,17 @@ export function worldTools(host) {
   }
 
   function listCharacters() {
+    const people = world()?.characterSystem
+    if (people)
+      return {
+        characters: inView(characters()).map((c) => (c.at ? locate(c) : c)),
+        note: 'Fictional people of the shared character system: role, age, needs, goal, recent memory, home and work place ids. steer_character takes move, look, say, emotion or mood, gesture, goal and action for them.',
+        moods: Object.keys(MOODS),
+        emotions: EMOTIONS,
+        gestures: GESTURES,
+        actions: ACTIONS,
+        goals: CHARACTER_GOALS,
+      }
     const walkers = world()?.controls ? null : world()?.titanCity?.characters?.()
     if (walkers)
       return {
@@ -1652,6 +1672,24 @@ export function worldTools(host) {
   }
 
   function steerCharacter(a) {
+    const people = world()?.characterSystem
+    if (people?.find(a.id)) {
+      if (a.cue != null) refuse(a.id + ' takes no cue.')
+      if (a.lon != null || a.lat != null || a.east_m != null || a.north_m != null)
+        refuse('Goal positions are not supported in Lucid Goose yet; use goal place:<id> or move [x, z].')
+      if (a.action && Object.keys(a).some((k) => !['id', 'action'].includes(k))) refuse('action ' + a.action + ' hands control back; send it alone.')
+      const packet = { ...a }
+      if (a.mood != null) packet.emotion = MOODS[a.mood]
+      delete packet.mood
+      if (!['move', 'look', 'say', 'emotion', 'gesture', 'goal', 'action'].some((k) => packet[k] != null))
+        refuse('Give at least one of mood, emotion, say, gesture, look, move, goal or action.')
+      try {
+        return people.steer(packet)
+      } catch (e) {
+        refuse(e.message)
+      }
+    }
+    if (a.goal != null && !world()?.characterSystem) refuse('goal is for the shared characters (list_characters shows who takes it).')
     const controls = world()?.controls
     if (!controls) refuse('No character in this world takes steering. Call list_characters.')
     const ids = controls.list()
@@ -2091,7 +2129,7 @@ export function worldTools(host) {
       name: 'list_characters',
       readOnly: true,
       description:
-        'The characters that take steering in the open world (Crumble, Bramble, Squibb, foxes, gulls, swifts): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now.',
+        'The characters that take steering in the open world (Crumble, Bramble, Squibb, foxes, gulls, swifts, and the fictional people of the shared character system, as in #london?chars=150): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now; for people also role, age, needs, goal, recent memory and home and work place ids.',
       inputSchema: obj({}),
       run: (args) => withCrs(args, () => listCharacters(args)),
     },
@@ -2099,7 +2137,7 @@ export function worldTools(host) {
       name: 'steer_character',
       readOnly: false,
       description:
-        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
+        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
       inputSchema: obj(
         {
           id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
@@ -2113,6 +2151,7 @@ export function worldTools(host) {
             enum: ['stomp', 'rustle', 'swoop', 'spar', 'grapple'],
           }),
           action: P('string', 'stop or wander: hand control back now', { enum: ACTIONS }),
+          goal: P('string', 'A goal for a person of the shared characters: ' + CHARACTER_GOALS.join(', '), { minLength: 1, maxLength: 80 }),
           lon: P('number', 'Not supported here (Moglob goal)'),
           lat: P('number', 'Not supported here (Moglob goal)'),
           east_m: P('number', 'Not supported here (Moglob goal)'),
