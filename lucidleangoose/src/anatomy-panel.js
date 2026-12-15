@@ -459,7 +459,9 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       ctx.fillStyle = '#ffffff'
       ctx.shadowColor = 'rgba(0,0,0,0.8)'
       ctx.shadowBlur = 3
-      ctx.fillText(x.name, C[0] + 14, C[1] - 8)
+      // the label goes to the left of the ring when it would run off the right edge
+      const w = ctx.measureText(x.name).width
+      ctx.fillText(x.name, C[0] + 14 + w > rect.width - 4 ? C[0] - 14 - w : C[0] + 14, C[1] - 8)
       ctx.shadowBlur = 0
     }
     stats.overlayMs = performance.now() - t0
