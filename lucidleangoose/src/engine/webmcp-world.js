@@ -1411,6 +1411,16 @@ export function worldTools(host) {
     refuse('The world ' + id + ' did not finish loading in time; call get_view to check it later.')
   }
 
+  // Height (metres above the frame zero) of the drawn ground under lon, lat in a globe world with terrain, or null.
+  async function groundUnder(G, lon, lat) {
+    const w = world()
+    const terrain = w?.moglob?.terrain
+    if (!terrain || !w.groundAt) return null
+    await terrain.ensure(lon, lat).catch(() => {})
+    const p = G.point(lon, lat, 0)
+    const y = w.groundAt(p[0] * G.scale, p[2] * G.scale) / G.scale
+    return Number.isFinite(y) ? y - p[1] : null
+  }
   async function goTo(args, setCrs = () => {}) {
     const hasGrid = args.easting != null || args.northing != null
     const hasPoint = args.lon != null || args.lat != null || args.point != null || hasGrid
@@ -1527,8 +1537,11 @@ export function worldTools(host) {
       target = at
     } else if (args.lon != null && globeOf()) {
       // A globe world: any point on the body, height_m above the frame zero (ODN at Canary Wharf).
+      // With no height_m, the ground under the point (its height tile loaded first): a fixed 4 m put the
+      // target and eye under the terrain away from the Thames (Hampstead Heath is 110 m above ODN).
       const G = globeOf()
-      target = G.point(args.lon, args.lat, args.height_m ?? 4).map((v) => v * G.scale)
+      const h = args.height_m ?? (await groundUnder(G, args.lon, args.lat)) ?? 4
+      target = G.point(args.lon, args.lat, h).map((v) => v * G.scale)
     } else if (args.lon != null || hasGrid) {
       if (!g) refuse('This world is not geo-referenced; use point [x, y, z] in the scene frame (crs local).')
       const xyz = hasGrid

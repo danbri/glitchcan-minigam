@@ -719,10 +719,13 @@ function undergrowth(root, r, world) {
   drift(0)
   world.animate(drift)
 }
-export function sparClearing(world) {
+// backdrop: the painted far woods (a 19 m cylinder round the glade). A glade placed on Earth
+// (worlds/placed.js) leaves it out: the real terrain, trees and sky are round it there.
+export function sparClearing(world, { backdrop = true } = {}) {
   const root = new T.Group()
   root.name = 'Autumn glade'
-  root.add(farWoods(), floor())
+  if (backdrop) root.add(farWoods())
+  root.add(floor())
   grove(root, random(6644))
   undergrowth(root, random(521), world)
   world.add('glade', root)

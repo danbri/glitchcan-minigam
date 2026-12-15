@@ -8,7 +8,7 @@ import { sparCoat } from './spar-coat.js'
 
 // The two bodies live in metres in one contact solver. Each owns its field
 // program, material anchors and model revision, so tuning one is independent.
-export function sparring(world, edits, viewpoint, match) {
+export function sparring(world, edits, viewpoint, match, { backdrop = true } = {}) {
   const fields = ['mass', 'strength', 'fat', 'furLength']
   const stock = [sparDocument(0), sparDocument(1)]
   const matches = ['stock', 'wild', 'red', 'silver']
@@ -273,7 +273,7 @@ export function sparring(world, edits, viewpoint, match) {
     center.z += ((a.position.z + b.position.z) * 0.5 - center.z) * f
     center.y = 0.335
   })
-  sparClearing(world)
+  sparClearing(world, { backdrop })
   return {
     camera: [1.02, 0.755, 2.54],
     target: [0, 0.335, 0],

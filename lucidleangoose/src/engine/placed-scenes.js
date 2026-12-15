@@ -1,0 +1,252 @@
+// Placed scenes: a scene's content set at a real place on a body and streamed
+// in as the person comes near, with no scene load. No DOM and no three.js here
+// (Node tests run it): the registry, the links, the gate, the event triggers,
+// the ambience weight and the activation state machine. The world side (the
+// anchor transform, the content builders, the governor pool) is
+// worlds/placed.js. Design: docs/multiverse-20261215.md, section 0a.
+
+/** Body ids a placed scene can name (crs.js BODIES; earth-1 is the mirrored Earth of the design). */
+export const PLACED_BODIES = Object.freeze(['earth', 'earth-1'])
+
+/**
+ * The placed scenes. anchor: lon, lat (WGS 84, EPSG:4326, east positive),
+ * on ('water': the engine's water surface; 'ground': the terrain under the
+ * anchor), heading_deg (the content's +x, clockwise from true north), scale
+ * (content metres per metre). radius_m: enter (load and show), leave (hide
+ * and free; leave > enter, so a person on the edge does not make it flicker).
+ * look: the local ambience, blended in from outer_m to inner_m. events:
+ * triggers (near_m, hours in local solar time, a story variable). gate: a
+ * story variable that must hold before the scene shows ("for those ready to
+ * see it"). view: the link's range, heading and pitch. source: where the
+ * position comes from.
+ */
+export const PLACED = Object.freeze([
+  Object.freeze({
+    id: 'whale',
+    name: 'Humpback whale',
+    place: 'Greenland Dock',
+    site: 'greenland-dock',
+    body: 'earth',
+    content: 'whale',
+    // Greenland Dock, London SE16: the centroid of OSM way 259674282 (waterway=dock, wikidata Q1544727),
+    // from londat cwplans/feeds/river/osm-river.json. The dock runs from its west end to the South Dock lock
+    // (OSM way 411108591, centroid 51.49409 N 0.03349 W): bearing about 110 degrees, 690 m long.
+    anchor: Object.freeze({ lon: -0.03756, lat: 51.49499, on: 'water', heading_deg: 110, scale: 1 }),
+    radius_m: Object.freeze({ enter: 900, leave: 1300 }),
+    look: Object.freeze({ inner_m: 60, outer_m: 450, fog: '#9cc4d2', strength: 0.55 }),
+    // The whale breaches when a person comes within 150 m (again after leaving past 400 m).
+    events: Object.freeze([Object.freeze({ id: 'breach', near_m: 150, rearm_m: 400 })]),
+    gate: null,
+    view: Object.freeze({ range: 40, heading: 200, pitch: 10 }),
+    source: 'OSM way 259674282 (centroid), via danbri/londat cwplans/feeds/river/osm-river.json',
+  }),
+  Object.freeze({
+    id: 'fox-fight',
+    name: 'Fox fight',
+    place: 'Ken Wood, Hampstead Heath',
+    site: 'hampstead-heath',
+    body: 'earth',
+    content: 'fox-fight',
+    // In Ken Wood, about 250 m north-east of Kenwood House (OSM way 24653374, 51.57144 N 0.16752 W, from the
+    // Moglob London features in londat). The wood's own outline is not in any data in this checkout: the point
+    // and the stand-in wood (greens) are approximate.
+    anchor: Object.freeze({ lon: -0.1645, lat: 51.5733, on: 'ground', heading_deg: 0, scale: 1 }),
+    radius_m: Object.freeze({ enter: 450, leave: 650 }),
+    look: Object.freeze({ inner_m: 25, outer_m: 160, fog: '#8f9682', strength: 0.5 }),
+    // The bout starts again each time a person comes within 60 m (after leaving past 200 m).
+    events: Object.freeze([Object.freeze({ id: 'bout', near_m: 60, rearm_m: 200 })]),
+    gate: null,
+    view: Object.freeze({ range: 7, heading: 210, pitch: 18 }),
+    approximate: true,
+    // Illustrative SDF trees round the glade (moglob-trees.js), as a green ring: a stand-in for OSM natural=wood.
+    greens: Object.freeze([Object.freeze({ kind: 'natural=wood', id: 'stand-in:ken-wood', radius_m: 170, hole_m: 14 })]),
+    source: 'Approximate: Kenwood House from the Moglob London features (OSM way 24653374); no OSM woods for Hampstead here',
+  }),
+])
+
+const D2R = Math.PI / 180
+
+/** The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to). */
+export function placedLink(p) {
+  const r = (v, n) => String(Math.round(v * 10 ** n) / 10 ** n)
+  const keys = ['view=aerial', 'lon=' + r(p.anchor.lon, 6), 'lat=' + r(p.anchor.lat, 6)]
+  if (p.body && p.body !== 'earth') keys.push('body=' + p.body)
+  if (p.view) keys.push('range=' + r(p.view.range, 1), 'heading=' + r(p.view.heading, 1), 'pitch=' + r(p.view.pitch, 1))
+  return '#moglob?' + keys.join('&')
+}
+
+/** Is the gate open? gate: { var, equals } or null. vars: a story's variables ({} or a Map). */
+export function gateOpen(p, vars = {}) {
+  if (!p.gate) return true
+  const v = vars instanceof Map ? vars.get(p.gate.var) : vars?.[p.gate.var]
+  return 'equals' in p.gate ? v === p.gate.equals : !!v
+}
+
+/** The ambience weight 0..1 at distance d (metres): 1 inside inner_m, 0 past outer_m, smooth between. */
+export function lookWeight(look, d) {
+  if (!look) return 0
+  const t = Math.min(1, Math.max(0, (look.outer_m - d) / Math.max(1e-6, look.outer_m - look.inner_m)))
+  return t * t * (3 - 2 * t)
+}
+
+/** Local mean solar hour (0..24) at a longitude: UTC hours plus lon / 15. */
+export function solarHour(ms, lon) {
+  const h = (ms / 3.6e6 + lon / 15) % 24
+  return h < 0 ? h + 24 : h
+}
+
+/** Does an event fire now? ctx: { distance (m), hour (local solar), vars }. */
+export function eventDue(ev, ctx) {
+  if (ev.near_m != null && !(ctx.distance <= ev.near_m)) return false
+  if (ev.hours) {
+    const [a, b] = ev.hours
+    const h = ctx.hour
+    if (!(a <= b ? h >= a && h < b : h >= a || h < b)) return false
+  }
+  if (ev.var && !gateOpen({ gate: ev.var }, ctx.vars)) return false
+  return true
+}
+
+/** A green ring (Docklands frame metres, the moglob-greens-1 row layout) round an anchor, for a stand-in wood. */
+export function standInRing(centre, radius, hole = 0, sides = 28) {
+  const ring = []
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * 2 * Math.PI
+    // A little irregular, so the edge does not read as a circle.
+    const r = radius * (1 + 0.12 * Math.sin(3 * a + 1.3) + 0.07 * Math.sin(7 * a))
+    ring.push(centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a))
+  }
+  const holes = []
+  if (hole > 0) {
+    const h = []
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 2 * Math.PI
+      h.push(centre[0] + hole * Math.cos(a), centre[1] + hole * Math.sin(a))
+    }
+    holes.push(h)
+  }
+  return { ring, holes }
+}
+
+/**
+ * The activation state machine. One record per placed scene:
+ * away -> loading -> active <-> kept -> away, and deferred (no room under the
+ * budget) or failed. update() takes the distance of each scene (metres, or
+ * Infinity on another body) and returns the actions to take; the caller loads
+ * and frees and reports back with loaded(), failed() and freed().
+ *   enter: distance <= enter_m and the gate is open (and room() says yes) -> load
+ *   leave: distance > leave_m, or the gate shut -> free
+ *   between enter and leave: an active scene stays shown; past enter it is
+ *   "kept" (hidden, still loaded) and the governor may free it (idle()).
+ */
+export function placedStates(entries = PLACED) {
+  const rec = new Map(entries.map((p) => [p.id, { id: p.id, entry: p, state: 'away', distance: Infinity, weight: 0, loads: 0, frees: 0, armed: {} }]))
+  return {
+    records: rec,
+    get(id) {
+      return rec.get(id)
+    },
+    /**
+     * distances: Map id -> metres. vars: story variables. room(entry) -> bool.
+     * hour: local solar hour, or (entry) -> hour.
+     * Returns [{ type: 'load' | 'free' | 'show' | 'hide' | 'event', id, event? }].
+     */
+    update(distances, { vars = {}, room = () => true, hour = 12 } = {}) {
+      const out = []
+      for (const r of rec.values()) {
+        const p = r.entry
+        const d = distances.get(p.id) ?? Infinity
+        r.distance = d
+        const open = gateOpen(p, vars)
+        const near = open && d <= p.radius_m.enter
+        const far = !open || d > p.radius_m.leave
+        r.weight = r.state === 'active' ? lookWeight(p.look, d) : 0
+        switch (r.state) {
+          case 'away':
+          case 'deferred':
+            if (near) {
+              if (room(p)) {
+                r.state = 'loading'
+                r.loads++
+                out.push({ type: 'load', id: p.id })
+              } else r.state = 'deferred'
+            } else if (r.state === 'deferred') r.state = 'away'
+            break
+          case 'active':
+            if (far) {
+              r.state = 'away'
+              r.frees++
+              out.push({ type: 'free', id: p.id })
+            } else if (d > p.radius_m.enter) {
+              r.state = 'kept'
+              out.push({ type: 'hide', id: p.id })
+            }
+            break
+          case 'kept':
+            if (far) {
+              r.state = 'away'
+              r.frees++
+              out.push({ type: 'free', id: p.id })
+            } else if (near) {
+              r.state = 'active'
+              out.push({ type: 'show', id: p.id })
+            }
+            break
+          case 'failed':
+            if (far) r.state = 'away'
+            break
+        }
+        if (r.state === 'active')
+          for (const ev of p.events ?? []) {
+            const armed = r.armed[ev.id] ?? true
+            if (armed && eventDue(ev, { distance: d, hour: typeof hour === 'function' ? hour(p) : hour, vars })) {
+              r.armed[ev.id] = false
+              out.push({ type: 'event', id: p.id, event: ev.id })
+            } else if (!armed && d > (ev.rearm_m ?? ev.near_m ?? 0)) r.armed[ev.id] = true
+          }
+      }
+      return out
+    },
+    /** The content is in: show it if the person is still near, else keep it hidden. */
+    loaded(id) {
+      const r = rec.get(id)
+      if (r?.state !== 'loading') return null
+      r.state = r.distance <= r.entry.radius_m.enter ? 'active' : 'kept'
+      return r.state
+    },
+    failed(id) {
+      const r = rec.get(id)
+      if (r) r.state = 'failed'
+    },
+    /** Freed by the governor (an idle, kept scene). */
+    freed(id) {
+      const r = rec.get(id)
+      if (r && r.state === 'kept') {
+        r.state = 'away'
+        r.frees++
+      }
+    },
+    /** Kept scenes: loaded, hidden, free to evict. */
+    idle() {
+      return [...rec.values()].filter((r) => r.state === 'kept')
+    },
+    stats() {
+      return [...rec.values()].map(({ id, state, distance, weight, loads, frees }) => ({
+        id,
+        state,
+        distance_m: Number.isFinite(distance) ? Math.round(distance) : null,
+        weight: Math.round(weight * 1000) / 1000,
+        loads,
+        frees,
+      }))
+    },
+  }
+}
+
+/** Great-circle distance (metres, on a sphere of the Earth's mean radius) between two lon, lat points. */
+export function surfaceDistance(lon1, lat1, lon2, lat2, R = 6371008.8) {
+  const p1 = lat1 * D2R,
+    p2 = lat2 * D2R
+  const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(((lon2 - lon1) * D2R) / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)))
+}

@@ -27,6 +27,8 @@ import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { addCabs, cabOptions } from './moglob-cabs.js'
 import { seedOf } from '../engine/night-windows.js'
 import { waterRects } from '../engine/mirror-portal.js'
+import { attachPlaced } from './placed.js'
+import { PLACED, standInRing } from '../engine/placed-scenes.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -323,6 +325,14 @@ export async function moglob(world, sun) {
   if (options.trees.on) {
     try {
       const doc = await fetch(base + 'moglob/greens.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('greens ' + r.status))))
+      // Stand-in woods round placed scenes where no OSM greens are in the data (placed-scenes.js greens).
+      for (const p of PLACED)
+        for (const g of p.greens ?? []) {
+          const c = frame.toLocal(p.anchor.lon, p.anchor.lat)
+          const { ring, holes } = standInRing([c[0], c[2]], g.radius_m, g.hole_m)
+          const dm = (r) => r.map((v) => Math.round(v * 10))
+          doc.greens.push([doc.kinds.indexOf(g.kind), g.id, dm(ring), holes.map(dm)])
+        }
       trees = createTreeLayer({
         trees: placeTrees(parseGreens(doc)),
         groundAt: (x, z) => groundAt(x, z),
@@ -397,6 +407,17 @@ export async function moglob(world, sun) {
   // The base set is WORLD_SOURCES.moglob; terrain adds its DEM, geoid and world relief.
   if (terrain) declareSources(world, ['copernicus-glo90', 'egm96', 'etopo2022'])
 
+  // Scenes placed on the globe (the whale in Greenland Dock, the fox fight in Ken Wood): streamed in
+  // near their anchors, no scene load. docs/multiverse-20261215.md, section 0a.
+  const placed = attachPlaced(world, {
+    globe,
+    groundAt,
+    ensureGround: (lon, lat) => terrain?.ensure(lon, lat).catch(() => {}),
+    governor,
+    sun,
+  })
+  world.moglob.placed = placed
+
   const treeVP = new Matrix4(),
     treeDir = new Vector3(),
     metres = new Matrix4().makeScale(SCALE, SCALE, SCALE)
@@ -444,6 +465,7 @@ export async function moglob(world, sun) {
     update(camera, controls) {
       globeCam.update(camera, controls)
       updateSky(camera, controls)
+      placed.update(camera)
       cabs?.view(camera)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800

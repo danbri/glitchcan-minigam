@@ -157,6 +157,20 @@
       "about": "The lantern market in Jubilee Park with 400 fictional people of the shared character system (docs/characters-20261215.md), seen from the Market view.",
       "warmup_s": 8,
       "steps": [{ "wait_s": 20 }]
+    },
+    {
+      "id": "placed-whale",
+      "route": "#moglob?view=aerial&lon=-0.03756&lat=51.49499&range=70&heading=200&pitch=14",
+      "about": "The humpback placed in Greenland Dock (worlds/placed.js), seen from 70 m. With --ab placed: A draws no placed scene, B draws the whale, in one page.",
+      "warmup_s": 20,
+      "steps": [{ "wait_s": 30 }]
+    },
+    {
+      "id": "placed-foxes",
+      "route": "#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18",
+      "about": "The fox fight placed in Ken Wood, Hampstead Heath (worlds/placed.js), seen from 7 m. With --ab placed: A draws no placed scene, B draws the two foxes and the glade.",
+      "warmup_s": 20,
+      "steps": [{ "wait_s": 30 }]
     }
   ]
 }

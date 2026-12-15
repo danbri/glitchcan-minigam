@@ -5,6 +5,8 @@
 // #multiverse) and the world tools' list_places read this list. Design:
 // docs/multiverse-20261215.md.
 
+import { PLACED, placedLink } from './engine/placed-scenes.js'
+
 export const MAP_ROUTE = 'multiverse'
 
 /** The bodies of the map. radius_km is the real mean radius; the map draws them not to scale. */
@@ -18,6 +20,9 @@ export const BODIES = Object.freeze({
 export const SITES = Object.freeze({
   'canary-wharf': { name: 'Canary Wharf', body: 'earth', lon: -0.0195, lat: 51.5049 },
   'north-atlantic': { name: 'North Atlantic', body: 'earth', lon: -40, lat: 60, approximate: true },
+  // Scenes placed in the one Earth of #moglob (engine/placed-scenes.js): no scene load, streamed in near them.
+  'greenland-dock': { name: 'Greenland Dock', body: 'earth', lon: -0.03756, lat: 51.49499 },
+  'hampstead-heath': { name: 'Hampstead Heath', body: 'earth', lon: -0.1645, lat: 51.5733, approximate: true },
   'drift-city': { name: 'Drift City', body: 'titan', lon: 42, lat: 58 },
   'kraken-mare': { name: 'Kraken Mare', body: 'titan', lon: 50, lat: 68 },
   'lucid-gallery': { name: 'Lucid gallery', body: 'pocket' },
@@ -106,6 +111,27 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
       kind: 'view',
     })
   }
+  // Placed scenes: content at a real place in #moglob, reached by its link (a free view at the anchor).
+  if (worlds.some((w) => w.id === 'moglob'))
+    for (const p of PLACED) {
+      const site = SITES[p.site]
+      places.push({
+        id: 'placed/' + p.id,
+        name: p.name,
+        place: p.place,
+        body: site.body,
+        crs: BODIES[site.body].crs,
+        site: p.site,
+        site_name: site.name,
+        lon: p.anchor.lon,
+        lat: p.anchor.lat,
+        ...(p.approximate ? { approximate: true } : {}),
+        route: 'moglob',
+        link: placedLink(p),
+        kind: 'placed',
+        note: 'Placed in #moglob, streamed in within ' + p.radius_m.enter + ' m; ' + p.source,
+      })
+    }
   for (const e of lucid) {
     const link = lucidLink(e)
     places.push({
