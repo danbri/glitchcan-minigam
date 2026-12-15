@@ -220,3 +220,33 @@ test('the world builds without a GPU, and its tools speak IAU_2015:60600 and tit
     world.cleanups.forEach((f) => f())
   }
 })
+
+test('?chars=v2: the shared characters walk the night market, with lanterns at the tea stalls, and serve the tools', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', { value: { hash: '#titancity?chars=v2&charcount=40' }, configurable: true })
+  const world = standIn()
+  try {
+    const view = await titanCity(world)
+    assert.ok(world.characterSystem, 'world.characterSystem')
+    assert.equal(world.titanCity.stats().walking, 0, "Drift's walkers are off with chars=v2")
+    const camera = new PerspectiveCamera(55, 1.6, 0.05, 8000)
+    camera.position.fromArray(view.camera)
+    globalThis.player = { camera, controls: { target: new Vector3().fromArray(view.target) } }
+    for (let k = 0; k < 20; k++) for (const f of world.systems) f(k * 0.1, 0.1)
+    const sys = world.characterSystem.system
+    assert.ok(sys.lanterns.length >= 24, 'two lanterns a stall: ' + sys.lanterns.length)
+    const near = world.characterSystem.characters(12)
+    assert.ok(near.length > 0)
+    // near the market, and at head height over Titan's ground there (the eye stands at 1.7 m)
+    for (const c of near) {
+      const at = new Vector3().fromArray(c.at)
+      assert.ok(at.distanceTo(camera.position) / SCALE < 320, JSON.stringify(c.at))
+      const l = fromSphere(at.clone().divideScalar(SCALE).toArray())
+      assert.ok(Math.abs(l.h - world.groundAt(l.x * SCALE, l.z * SCALE) / SCALE - 1.6) < 0.6, JSON.stringify(l))
+    }
+  } finally {
+    delete globalThis.player
+    if (had) Object.defineProperty(globalThis, 'location', had)
+    else delete globalThis.location
+  }
+})

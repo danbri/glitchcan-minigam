@@ -531,11 +531,35 @@ was 2,940).
 - Pass costs with `?gputime=split` (above).
 - The fade of the walkers was not seen moving.
 
+### 9.6 The shared characters behind `?chars=v2` (2026-12-15)
+
+The hook of docs/characters-20261215.md section 8, in `titan-city.js`: with `?chars=v2` Drift's walkers are off and
+the shared characters (`src/engine/characters/`) walk the market. Places come from the 3 x 3 blocks round market_1
+(`planBlock`): homes and workplaces (`placesOf`) with a door on the lot's south pavement, and each tea stall as a
+stall place (a 4.1 x 2.5 m box, a front to the aisle, two lanterns at 2.9 m that swing in the XPBD pass). The people
+stand in a local tangent frame at market_1 (a `Group` at `onSphere`, turned by `tiltAt`, inside the city root that
+carries the scale), with `groundAt` from `heightAt`. The hour follows the look (night 21:00, dusk 19:00, day 13:00).
+`world.characterSystem` serves `list_characters` and `steer_character`. `?charcount=<n>` sets the count (default 120,
+60 with `?lite`). The bodies are the module's capsules: Drift's walker look is not kept with `?chars=v2`.
+
+Measured in Node (`createCharacters` update and `bodies.update`, 300 frames at 1/72 s, the eye at the market):
+
+| people | median | p95 | draws | triangles | lanterns |
+|---:|---:|---:|---:|---:|---:|
+| 60 | 0.22 ms | 10.5 ms | 4 | 14,282 | 36 |
+| 120 | 0.28 ms | 11.6 ms | 4 | 22,094 | 36 |
+
+The p95 is a spike of about 10 ms on a few frames (cause not found; for the characters work). Test:
+`tests/titan-city.test.js` "?chars=v2 ..." (the system, 36 lanterns or more, heads 1.6 m over Titan's ground near the
+market). Not verified: in the phone-size Lite capture at market_1 at night no character is in view (the near stall
+row hides the market at eye height 1.7 m), so the swinging lanterns and bodies were not seen in a browser; the
+960 x 600 capture had no frame after 2 minutes of software rendering.
+
 ## Files
 
 The look (section 9): changed `src/engine/gpu-facade.js` (kind 5, `ldnDrift`), `gpu-night.js` (`lensGrade`),
 `field-gpu.js` (one line), `crs.js` (`sky` per body), `gpu-ocean.js` (the limb from the body), `titan-city.js`,
-`titan-forms.js` (the organic tower), `tests/titan-stream.test.js`; new `docs/img/titancity-vs-expedition-*-20261215.jpg`.
+`titan-forms.js` (the organic tower), `tests/titan-stream.test.js`, `tests/titan-city.test.js` (`?chars=v2`); new `docs/img/titancity-vs-expedition-*-20261215.jpg`.
 
 Levels of detail (section 8): new `scripts/titancity-browser.mjs`, `bench/2026-12-15-f453a7da-{base,lod}.*`;
 changed `titan-city.js`, `titan-city-plan.js` (`tubeRuns`, `tubeSpans`), `titan-city-stream.js` (bands, haze test,

@@ -51,7 +51,7 @@ import {
 import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { BLOCK_LOTS, farOfBlock, tubeOff, tubeSpans } from './titan-city-plan.js'
+import { BLOCK_LOTS, farOfBlock, planBlock, tubeOff, tubeSpans } from './titan-city-plan.js'
 import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { globeCamera } from '../engine/globe-camera.js'
@@ -59,7 +59,9 @@ import { globePath } from '../engine/webmcp-world.js'
 import { bakeGeometry, bakeTitanForm } from './titan-forms.js'
 import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
-import { residents, walkerAt } from './titan-people.js'
+import { PAVEMENT, placesOf, residents, walkerAt } from './titan-people.js'
+import { createCharacters, placeIndex } from '../engine/characters/system.js'
+import { createBodies } from '../engine/characters/body.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
@@ -81,7 +83,8 @@ const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing',
 /**
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
  * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
- * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade).
+ * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade), chars=v2 (the shared characters at the
+ * night market in place of Drift's walkers; charcount=<n>).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
@@ -101,6 +104,9 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     snow: q.get('snow') === '1' || q.get('snow') === 'on',
     orbit: !off('orbit'),
     bloom: !off('bloom'),
+    // chars=v2: the shared characters (src/engine/characters, docs/characters-20261215.md) at the night market
+    chars: q.get('chars'),
+    charcount: Number(q.get('charcount')) || 0,
     grade: !off('grade'),
   }
 }
@@ -828,7 +834,8 @@ export async function titanCity(world, sun) {
   // Residents per block (208 m, 64 lots; many blocks have no homes or workplaces and so none). Each walks about a
   // third of the time; 5 a block left one or two walkers in a street and none in view at the market (owner,
   // 2026-12-15: "i don't see the alleged fading walkers"). Market strollers come on top (marketStrollers).
-  const perBlock = options.people ? (options.lite ? 40 : 96) : 0
+  const charsV2 = options.people && options.chars === 'v2'
+  const perBlock = options.people && !charsV2 ? (options.lite ? 40 : 96) : 0
   function onPlan(plan) {
     const seed = Math.floor(gen.hsh(plan.bx, plan.bz, 317) * 1e6)
     const people = perBlock ? residents(gen, plan.lots, perBlock, { seed, id: (k) => 'person:' + plan.key + ':' + k }) : []
@@ -1468,6 +1475,103 @@ export async function titanCity(world, sun) {
       throw new Error('Unknown tool ' + name)
     },
   }
+  // ---- ?chars=v2: the shared characters at the night market (docs/characters-20261215.md section 8) ----
+  // A local tangent frame at the market (Drift metres, y up), holding the system's bodies; places from the 3 x 3
+  // blocks round it: homes and workplaces (placesOf) with a door on the lot's south pavement, and the tea stalls
+  // (a box each, a front to the aisle, two lanterns). Across 300 m the sphere drops about 2 cm from the plane.
+  let chars = null
+  if (charsV2) {
+    const mk = places.find((p) => p.id === 'market_1')
+    const [mx, mz] = mk ? [mk.x, mk.z] : [-221, 48.4]
+    const g0 = heightAt(mx, mz)
+    const ground = (x, z) => heightAt(mx + x, mz + z) - g0
+    const S0 = BLOCK_LOTS * C,
+      bx0 = Math.floor(mx / S0),
+      bz0 = Math.floor(mz / S0)
+    const list = []
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const pl = planBlock(gen, bx0 + i, bz0 + j, { tubes: false })
+        const { homes, works } = placesOf(pl.lots)
+        for (const [kind, ls] of [['home', homes], ['work', works]])
+          for (const l of ls) list.push({ id: kind + ':' + l.id, kind, x: l.x - mx, z: (l.cz + 1) * C - PAVEMENT - mz, door: true })
+        pl.stalls.forEach((st, k) => {
+          const x = st.x - mx,
+            z = st.z - mz,
+            fz = Math.abs(st.ry) < 1 ? 1 : -1, // row 0 faces +z, row 1 -z: both toward the aisle
+            gy = ground(x, z),
+            w = 4.1,
+            d = 2.5
+          list.push({
+            id: 'stall:' + pl.key + ':' + k,
+            kind: 'stall',
+            x,
+            z,
+            face: fz > 0 ? 0 : Math.PI,
+            width: w,
+            front: [x, z + fz * (d / 2 + 0.55)],
+            back: [x, z - fz * (d / 2 + 0.55)],
+            box: [x - w / 2, z - d / 2, x + w / 2, z + d / 2],
+            counter: [x - w / 2, gy, z - d / 2, x + w / 2, gy + 0.95, z + d / 2],
+            lanterns: [-1.2, 1.2].map((o) => [x + o, gy + 2.9, z + fz * (d / 2 + 0.15), 0.35]),
+            hue: st.s,
+          })
+        })
+      }
+    const placeList = placeIndex(list, { x0: -1.5 * S0, z0: -1.5 * S0, x1: 1.5 * S0, z1: 1.5 * S0 })
+    if (placeList.byKind('home').length) {
+      const system = createCharacters({ count: options.charcount || (options.lite ? 60 : 120), seed: 23, places: placeList, groundAt: ground, startHour: 20, hoursPerSecond: 1 / 60 })
+      const bodies = createBodies(system)
+      const frame = new Group()
+      frame.name = 'Characters (Drift market)'
+      frame.position.fromArray(at(mx, mz, g0))
+      frame.quaternion.copy(tiltAt(mx, mz, new Quaternion()))
+      // root carries the scale (metres to world units), as for Drift's walkers
+      frame.add(bodies.root)
+      root.add(frame)
+      chars = { system, bodies, frame, look: null }
+      const v = new Vector3()
+      const local = (w) => frame.worldToLocal(v.copy(w))
+      const toWorld = (m) => frame.localToWorld(v.set(m[0], m[1], m[2])).toArray()
+      world.characterSystem = {
+        system,
+        bodies,
+        characters(n = 12) {
+          const cam = globalThis.player?.camera
+          const e = cam ? local(cam.getWorldPosition(new Vector3())) : v.set(0, 0, 0)
+          return system.list(e.x, e.z, n).map((c) => ({ ...c, at: toWorld([c.metres[0], c.metres[1] + 1.6, c.metres[2]]) }))
+        },
+        find: (id) => system.find(id),
+        steer: ({ id, ...rest }) => system.steer(id, rest),
+        head(id) {
+          const p = system.find(id)
+          return p && !p.indoors ? toWorld([p.x, p.y + p.body.H * 0.93, p.z]) : null
+        },
+      }
+      const eye = [0, 0, 0]
+      world.animate((_, dt) => {
+        if (chars.look !== clock.look) {
+          chars.look = clock.look
+          system.setHour(clock.look === 'night' ? 21 : clock.look === 'dusk' ? 19 : 13)
+        }
+        const cam = globalThis.player?.camera
+        if (cam) {
+          frame.updateWorldMatrix(true, false)
+          const e = local(cam.getWorldPosition(new Vector3()))
+          eye[0] = e.x
+          eye[1] = e.y
+          eye[2] = e.z
+        }
+        system.update(dt ?? 0, { eye: cam ? eye : null })
+        bodies.update()
+      })
+      world.cleanup(() => {
+        system.dispose()
+        bodies.dispose()
+      })
+    }
+  }
+
   world.titanCity = {
     gen,
     globe,
