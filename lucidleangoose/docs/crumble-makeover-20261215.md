@@ -26,6 +26,11 @@ the same sheet as `crumble/makeover/captures/concepts-sheet.jpg`) and wrote, ver
 > bulges as ot moves, each material dofferent weight voscosity densoty and constrained to bone systeem with physics.
 > Movement is by muscleccontractoon!!!
 
+Owner, 2026-12-15, verbatim: "Crumble os the apey thing" and "I am in charge. Ffs. Characters that look like people
+or apes or doplhins aren't mere copies if we pull it off. Nobody told you it can never be realistic." So Crumble may be
+fully realistic, a realistic ape included. A real-animal reading is not a fault and not a Rule 6 showstopper. Only a
+named fictional character owned by someone else is out.
+
 The bottom row is concept C (the broad knuckle-walker with a glow on its back). The parliament had rejected it (B 30,
 C 2/10; readings: a nipple disc, no head, a gorilla). The owner's choice overrides the concept choice of section 2;
 Rule 6 still applies to the build.

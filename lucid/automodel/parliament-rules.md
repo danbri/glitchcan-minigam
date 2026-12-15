@@ -107,6 +107,11 @@ Added 2026-12-15 after the owner rejected the Crumble stage 4c-4g sculpts on sig
 - Agents A and C must each answer, in plain words: "Apart from the intended subject, what else could a viewer see in this shape, at first glance and at thumbnail size? List any reading as a body part, genitals, a logo, a known image or a parody."
 - Any such reading that a typical viewer would see is a showstopper. D may not set it aside on the grounds that the reference sheet asks for the shape: change the design instead.
 - Check openings, slits, folds and glows on the front of a figure with special care.
+- Realism is allowed. A figure that reads as a real animal or a real person (an ape, a dolphin, a human) is not an
+  unwanted reading when that is the intent; do not push a design away from realism to make it look "original". Only a
+  named fictional character owned by someone else is out. Owner, 2026-12-15, verbatim: "I am in charge. Ffs.
+  Characters that look like people or apes or doplhins aren't mere copies if we pull it off. Nobody told you it can
+  never be realistic."
 
 ## Execution Model
 
