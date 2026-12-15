@@ -100,10 +100,16 @@ export function jellyChannels(cpu, out = {}) {
   return out
 }
 
+// GPU path: how often (s) the points come back to move the channels, and the reach that then covers the
+// travel and swing between two readbacks (a share of the field's REACH, 10 m: 1.5 m).
+const FOLLOW_S = 0.5,
+  FOLLOW_REACH = 0.15
+
 /**
  * A jellyfish Object3D (a field actor) with step(dt). It starts with its crown at the ceiling. On the WebGPU
- * field pass the solver moves to the GPU; channels then stay where the CPU left them, and each primitive's
- * bounds grow by its reach (the leash and the body), so the proxies still cover it.
+ * field pass the solver moves to the GPU; each primitive's bounds then grow by the full reach (the leash and the
+ * body) until the first readback; after it, twice a second the points come back (one readback in flight), the
+ * channels move to them and the reach shrinks to FOLLOW_REACH, so the proxies stay tight round the body.
  */
 export function createJellyfish(doc = jellyDoc) {
   const cpu = new SoftXpbd(compileSoft(doc.physics.soft, { tier: 'cpu' }))
@@ -122,11 +128,31 @@ export function createJellyfish(doc = jellyDoc) {
   runner.attach(field.program)
   field.name = 'Jellyfish'
   field.userData.soft = runner
+  let since = 0,
+    reading = false
+  const follow = () => {
+    reading = true
+    since = 0
+    runner.solver
+      .read()
+      .then(({ P }) => {
+        const points = { model: gpuModel, get: (i, p) => ((p[0] = P[i * 4]), (p[1] = P[i * 4 + 1]), (p[2] = P[i * 4 + 2]), p) }
+        jellyChannels(points, channels)
+        channels.softReach = FOLLOW_REACH
+        field.setChannels(channels)
+      })
+      .catch(() => {})
+      .finally(() => (reading = false))
+  }
   field.step = (dt) => {
     if (mode === 'cpu') {
       cpu.step(dt)
       field.setChannels(jellyChannels(cpu, channels))
-    } else runner.advance(dt)
+      return
+    }
+    runner.advance(dt)
+    since += dt
+    if (!reading && since >= FOLLOW_S && runner.solver) follow()
   }
   field.sense = () => ({ mode, time_s: Math.round(cpu.time * 10) / 10 })
   field.disposeSoft = () => runner.dispose()

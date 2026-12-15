@@ -18,8 +18,9 @@ const cpu = new SoftXpbd(compileSoft(physics, { tier: 'cpu' }))
 const round = (x) => (Array.isArray(x) ? x.map(round) : typeof x === 'number' ? +x.toFixed(4) : x)
 const channels = Object.fromEntries(Object.entries(jellyChannels(cpu)).map(([k, x]) => [k, round(x)]))
 channels.softReach = 0
-// On the GPU path the channels keep the rest pose; the bell can drift within its leash (6 m) and the
-// tentacles trail 3 m, so each primitive's bounds grow by 10 m there.
+// On the GPU path, until the first readback (src/worlds/jellyfish.js), the channels keep the rest pose; the bell
+// can drift within its leash (6 m) and the tentacles trail 3 m, so each primitive's bounds grow by 10 m x
+// softReach (1 then; 0.15 once the readbacks move the channels).
 const REACH = 10
 const reach = { expr: 'mul', args: [REACH, v('softReach')] }
 const bellPaint = mat('jelly', v('bell'), v('glow'))
