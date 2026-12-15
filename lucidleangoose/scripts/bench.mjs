@@ -69,11 +69,13 @@ function serve(page, dist) {
     const u = new URL(route.request().url())
     let file = null
     const p = decodeURIComponent(u.pathname)
-    if (u.hostname === 'goose.test') file = path.join(dist, p === '/' ? 'index.html' : p)
+    // /londat/ on the page's own host first: the place layers read londat same-origin (worlds/index.js
+    // PROPOSALS, '/londat/docklands/model-layers/proposals.json'), which on the live site is danbri.github.io.
+    if ((u.hostname === 'goose.test' || u.hostname === 'danbri.github.io') && p.startsWith('/londat/'))
+      file = path.join(londat, p.slice('/londat/'.length))
+    else if (u.hostname === 'goose.test') file = path.join(dist, p === '/' ? 'index.html' : p)
     // The live tile hosts, from local clones (this container refuses them).
     else if (u.hostname === 'moglob.github.io') file = path.join(moglob, p)
-    else if (u.hostname === 'danbri.github.io' && p.startsWith('/londat/'))
-      file = path.join(londat, p.slice('/londat/'.length))
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory())
       return route.fulfill({ status: 404, body: '' })
     return route.fulfill({ path: file })

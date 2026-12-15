@@ -53,7 +53,7 @@ async function check(name, query) {
     const u = new URL(r.request().url())
     const p = decodeURIComponent(u.pathname)
     let file = null
-    if (u.hostname === 'danbri.github.io' && p.startsWith('/londat/')) file = path.join(londat, p.slice('/londat/'.length))
+    if ((u.hostname === 'danbri.github.io' || u.hostname === 'goose.test') && p.startsWith('/londat/')) file = path.join(londat, p.slice('/londat/'.length))
     else if (u.hostname === 'goose.test') file = path.join(dist, p === '/' ? 'index.html' : p)
     else if (u.hostname === 'moglob.github.io') file = path.join(moglob, p)
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: '' })
