@@ -94,7 +94,7 @@ limits (other modules read `controls.target`), but its own input is disconnected
 | Wheel (mouse) | Zoom to the cursor. |
 | Trackpad pinch (Ctrl + wheel in Chrome, Edge, Firefox; gesture events in Safari) | Zoom to the cursor (Safari: and twist). |
 | Trackpad two-finger scroll | Pan (as two fingers on a touch screen). |
-| Arrows or W A S D (view focused) | Move forward, back and sideways over the ground. |
+| Arrows (with the view focused: click it or Tab to it) or W A S D | Move forward, back and sideways over the ground. |
 | Q / E | Turn left / right around the pivot. |
 | + / - | Zoom in / out toward the centre. |
 | Escape | Stop motion, leave the view (the arrows then change worlds again). |
@@ -121,11 +121,23 @@ session (until 250 ms without a wheel event).
   pick) and the WebGL2 fallback has another path. The ray answers in the gesture, at once, the same
   in both back ends, and gives the object as well as the point.
 - A tapped pivot holds while it is on the screen. If it goes off the screen (after a pan or a fly),
-  the next orbit pivots on the point under the screen centre (as Moglob's `repivot`).
+  the next orbit pivots on the point under the screen centre when that point is nearer than the
+  orbit target (as Moglob's `repivot`), else on the orbit target. An object viewer (`view.free` in a
+  world with no globe: imported models, donkey, frontier) orbits its target and has no ground limit.
+  Moglob and Drift City also set `free`, but there it means "the globe camera sets the tilt limit".
+- Cost of a pick (headless, paused, `#rig`, 37 meshes, 224,000 triangles, one SDF mesh): about 0.1
+  ms for the ground alone, 11 to 32 ms with the triangle meshes, 60 to 180 ms with the SDF mesh's
+  sphere tracing. So the picks at the start of a drag, pinch, wheel or key skip meshes with their own
+  `raycast` (SDF); a tap, double tap and long press use every mesh. Picks run once a gesture, not on
+  every move (as Moglob).
 - The ring shows only while you orbit (and briefly after a tap). It follows the pivot on the screen.
 - Orbit never takes the eye under the ground: the pitch is limited by OrbitControls' polar limits
   (which the player and the globe camera set) and by a clearance over `groundAt`; the move stops at
   the last safe fraction (bisection, as Moglob's `navGuard`).
+- OrbitControls clamps the polar angle about `camera.up`, which on a globe is the normal under the
+  orbit target, not under the pivot. The pitch therefore stops (bisection) where that clamp would
+  act; otherwise the clamp moved the eye and the pivot drifted (found by the headless test at 2,000
+  km: 1.9 % of the range in one drag).
 - On a globe (Moglob, Drift City): "up" is the ellipsoid normal under the pivot, so an orbit turns
   around the picked point on the curved ground. A pan grabs a sphere through the grabbed point
   (centre: the body's osculating centre) and turns the eye and target about the body's centre, so
@@ -145,7 +157,8 @@ session (until 250 ms without a wheel event).
   and wheel zoom, twist turns; pan, tap pivot and double tap are not used, because the follow camera
   moves the target to the character every frame and would undo them. Choice: staying with the
   character is what the person asked for when they chose to follow; "Reset" or the view button
-  changes it.
+  changes it. The wildlife camera (`wildlife.js:153`) also sets its own range every frame, so a pinch
+  there has no effect (the test records this); Crumble's and Squibb's keep the person's range.
 - Taps that already mean something keep their meaning: in the dragon scene a tap throws the lure,
   and in the splat studio's pick mode a tap picks a splat; in the clear view a tap brings the
   controls back and also sets the pivot.
@@ -153,17 +166,40 @@ session (until 250 ms without a wheel event).
 ### Help
 
 - The first time on a touch screen, a 4 s animated hint (finger dots: one drags, two slide, two
-  pinch), no text, then it goes away and is not shown again (`localStorage` `lg-nav-hint`).
+  pinch), no text, then it goes away and is not shown again (`localStorage` `lg-nav-hint`). It takes
+  no touches (`pointer-events: none`): the first version caught the person's first drag (found by the
+  headless test); any touch now hides it.
 - The same help, with words, in the "i" panel (Sources and credits), section "Moving around".
 - The canvas is focusable (Tab), with a label that names the keys.
 
 ## 3. Tests
 
-- Unit (`tests/navigation.test.js`): pan keeps the grabbed point under the finger; zoom keeps the
-  point under the cursor and stops short of it; orbit keeps the pivot fixed and the pivot's pixel
-  fixed for a pure yaw; ground clamp; sphere pan; twist; release velocity and decay; wheel classifier.
-- Browser (`scripts/navigation-browser.mjs`): headless Chromium at 390 x 844 with touch events sent
-  by CDP `Input.dispatchTouchEvent`; each gesture is checked against the camera numbers; the pivot
-  pick is checked against the building `features_at` names; page errors fail the run.
+- Unit (`tests/navigation.test.js`, 13 tests): pan keeps the grabbed point under the finger (to
+  1e-6 px); pan near the horizon stays bounded; zoom keeps the point under the cursor and stops short
+  of it; zoom under the minimum orbit distance keeps the view; orbit keeps the pivot and, for a yaw,
+  its pixel; polar limits; drag direction; ground guard (bisection, rising moves only from below,
+  lift); globe pan; twist turns with the fingers; two-pointer middle; release velocity and trimming;
+  decay; wheel kinds.
+- Browser (`scripts/navigation-browser.mjs`): headless Chromium (WebGPU on SwiftShader) at 390 x 844
+  with touches sent by CDP `Input.dispatchTouchEvent`, each touch with its own `timestamp` (16 ms
+  apart, the lift 200 ms after the last move), so a page that draws at 2 frames a second reads the
+  gesture as a phone would; `navigation.holdMs` is set to 4 s during drags for the same reason. Then
+  at 1000 x 700 with a mouse, wheel and keys.
 
-Not verifiable here: the feel on a real phone (speeds, inertia, iOS Chrome's own gesture handling).
+  `node scripts/navigation-browser.mjs [--dist <built app>] [--worlds moglob,london,titancity,rig,meadow,fox] [--desktop london,rig]`
+
+  Results on 2026-12-15 (all passed, no page errors):
+
+  | World | Checks |
+  |---|---|
+  | `#moglob?view=aerial` | hint (no text, gone after 4 s); tap pivot hits One Canada Square (`features_at` of the pivot names it); one-finger orbit keeps the range to the tapped pivot (91.35 to 91.35); two-finger pan keeps the point under the fingers (195, 440 wanted, 195, 440 got); pinch 372 to 153 with the point fixed; twist 0.500 rad for 0.5; ground; double tap (range 206 to 93, the point straight ahead); long press card; inertia and stop; no move in XR; from 2,000 km a two-finger drag turns the globe (point under the fingers, altitude 2,079 km kept) and a one-finger drag orbits the picked point (range 212,212 kept) |
+  | `#london` | as Moglob without the globe steps; the card: "Open ground or street, Beside Mandarin Street, Near Vetro, 27 m south" |
+  | `#titancity` (Drift City on the globe frame) | orbit, pan, pinch, twist, ground, double tap, card, inertia, XR |
+  | `#rig`, `#meadow` (the dragon) | as above; in the dragon scene the tap throws the lure, so no pivot and no double tap |
+  | `#fox` (following) | orbit about the fox, twist; pan, pinch range and double tap not used |
+  | desktop `#london`, `#rig` | wheel zooms to the cursor (the point stays at the cursor pixel); trackpad scroll pans; right drag pans with the point under the cursor; W, left arrow, Q and - move, turn and zoom, and the left arrow does not change the world while the view has focus |
+
+Not verifiable here: the feel on a real phone (speeds, inertia, iOS Chrome's own gesture handling,
+whether iOS Chrome delivers two-finger pointer events without first starting a page zoom),
+real trackpads (the wheel classifier is a heuristic: a mouse that sends small fractional deltas
+reads as a trackpad), Safari's gesture events, and a real headset.

@@ -10,6 +10,7 @@ import { attachAgentControls, bindXMPP } from './engine/agent-control.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { cameraView } from './camera-view.js'
+import { installNavigation } from './navigation.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
 import { enterCity } from './expedition.js'
@@ -387,6 +388,14 @@ window.lucidGoose.cameras = {
 }
 // Which renderer draws the page (webgpu, webgl2 or none) and why: docs/webgl2-fallback-20261215.md
 window.lucidGoose.renderer = { status: () => player.renderer.snapshot() }
+// Touch, mouse, trackpad and keys for the person's camera: docs/navigation-20261215.md
+const nav = installNavigation(player, {
+  unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
+  worldId: () => worlds[index]?.id ?? null,
+  geo: (id) => !!GEO_WORLDS[id],
+  tools: () => window.lucidGoose.tools,
+})
+window.lucidGoose.navigation = nav
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
 window.lucidGoose.bench = benchApi(player)
 // Time and place sheet (clock button) and the Tools panel (long press on it, or ?dev): docs/controls-20261215.md
@@ -1109,6 +1118,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (file || (edited && !studio)) history.replaceState(null, '', location.pathname + location.search)
     window.ready = true
     timePlace.worldLoaded()
+    nav.ready()
     if (world.expedition) $('#loading').hidden = true
     live.api.refresh()
     if (
