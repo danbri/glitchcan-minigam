@@ -1,6 +1,6 @@
 {
   "harness": 1,
-  "about": "Fixed routes and camera paths for the measurement harness (docs/bench-20261214.md). Open app/?bench=<id><route>; add gputime=split to the query for the split variant. A step is a go_to call of the world tools (lucidGoose.tools) with hold_s seconds of measurement, an orbit around the looked-at point, or a wait. Do not change a scenario that has results: add a new id, so old and new results stay comparable.",
+  "about": "Fixed routes and camera paths for the measurement harness (docs/bench-20261214.md). Open app/?bench=<id><route>; add gputime=split to the query for the split variant. A step is a go_to call of the world tools (lucidGoose.tools) with hold_s seconds of measurement, a set_time call (the world clock: an ISO 8601 instant or a lighting name) with hold_s, an orbit around the looked-at point, or a wait. Do not change a scenario that has results: add a new id, so old and new results stay comparable.",
   "variants": ["", "gputime=split"],
   "scenarios": [
     {
@@ -39,6 +39,30 @@
         { "go_to": { "lon": -0.0195, "lat": 51.5049, "heading_deg": 270, "pitch_deg": 30, "range_m": 700, "duration_s": 6 }, "hold_s": 7.5 },
         { "go_to": { "lon": 0.003, "lat": 51.5025, "heading_deg": 330, "pitch_deg": 40, "range_m": 1400, "duration_s": 6 }, "hold_s": 7.5 },
         { "go_to": { "view": "Aerial", "duration_s": 6 }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "moglob-night",
+      "route": "#moglob?view=aerial",
+      "about": "Moglob at an instant at night (sun-sky.js): the Aerial view at London's midnight, the riverside-south proposal from 900 m (night windows, darkened roads), dusk (16:30 UTC, stars coming out over the analytic sky), then the Earth from 20,000 km (stars in space).",
+      "warmup_s": 12,
+      "steps": [
+        { "set_time": { "time": "2026-12-14T00:00Z" }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.026583, "lat": 51.504111, "heading_deg": 0, "pitch_deg": 20, "range_m": 900, "animate": false }, "hold_s": 7.5 },
+        { "set_time": { "time": "2026-12-14T16:30Z" }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.0195, "lat": 51.5049, "alt_m": 20000000, "pitch_deg": 89, "heading_deg": 0, "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "moglob-night-quest",
+      "route": "#moglob?tier=quest&view=aerial",
+      "about": "moglob-night with the quest tier: the same path, the smaller budgets.",
+      "warmup_s": 12,
+      "steps": [
+        { "set_time": { "time": "2026-12-14T00:00Z" }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.026583, "lat": 51.504111, "heading_deg": 0, "pitch_deg": 20, "range_m": 900, "animate": false }, "hold_s": 7.5 },
+        { "set_time": { "time": "2026-12-14T16:30Z" }, "hold_s": 7.5 },
+        { "go_to": { "lon": -0.0195, "lat": 51.5049, "alt_m": 20000000, "pitch_deg": 89, "heading_deg": 0, "animate": false }, "hold_s": 7.5 }
       ]
     },
     {

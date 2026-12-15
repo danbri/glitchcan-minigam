@@ -196,6 +196,7 @@ struct View {
   eyeUp: vec4f, // the up under the eye, the eye's altitude (world units)
   dayTop: vec4f, dayMiddle: vec4f, dayHorizon: vec4f,
   nightTop: vec4f, nightMiddle: vec4f, nightHorizon: vec4f,
+  starX: vec4f, starY: vec4f, starZ: vec4f, // world direction -> celestial axes (rows; sun-sky.js starBasis), w of starX: 1 with stars
 }
 @group(0) @binding(0) var<uniform> frame: View;
 @group(0) @binding(3) var panorama: texture_cube<f32>;
@@ -255,6 +256,38 @@ fn limb(d: vec3f) -> vec3f {
   let lit = smoothstep(-.2,.3,dot((E-d*b)/p,frame.sunSky.xyz));
   return vec3f(.16,.36,1.)*.9*exp(-x)*lit;
 }
+// Stars without a texture (docs/sun-sky-20261214.md, section 6): a cube-face
+// grid of 6 x 160 x 160 cells in celestial axes, a star in one cell of ten at a
+// hashed place, a heavy-tailed brightness (most faint, a few bright) and a
+// colour from orange to blue-white. Each star is about a pixel wide; where a
+// pixel covers more than a cell the grid fades to its mean glow. Linear out.
+fn starHash(c: vec3u) -> vec4f {
+  var x = c.x*1664525u + c.y*1013904223u + c.z*2654435769u + 374761393u;
+  x = (x ^ (x >> 16u))*2246822507u;
+  x = (x ^ (x >> 13u))*3266489909u;
+  let y = (x ^ (x >> 16u))*747796405u + 2891336453u;
+  return vec4f(f32(x & 0xffffu), f32(x >> 16u), f32(y & 0xffffu), f32(y >> 16u))/65535.;
+}
+fn stars(w: vec3f) -> vec3f {
+  let d = vec3f(dot(frame.starX.xyz,w),dot(frame.starY.xyz,w),dot(frame.starZ.xyz,w));
+  let a = abs(d);
+  let xMax = a.x >= a.y && a.x >= a.z;
+  let yMax = !xMax && a.y >= a.z;
+  let uv = select(select(d.xy/a.z,d.xz/a.y,yMax),d.yz/a.x,xMax);
+  let face = select(select(4u,2u,yMax),0u,xMax) + select(0u,1u,select(select(d.z,d.y,yMax),d.x,xMax) < 0.);
+  let g = (uv*.5+.5)*160.;
+  let fw = max(fwidth(g).x,fwidth(g).y);
+  let cell = floor(g);
+  let h = starHash(vec3u(vec2u(cell),face));
+  let r = length(g-cell-.2-.6*h.xy);
+  let size = max(fw,.04);
+  // A star in one cell of ten (about 15,000 on the sky), most faint, a few bright.
+  let b = max(0.,h.z-.9)*10.;
+  let bright = step(.9,h.z)*(.015+2.4*b*b*b*b);
+  let tint = mix(vec3f(1.,.78,.58),vec3f(.75,.85,1.),h.w);
+  let point = bright*exp(-r*r/(size*size*.5))*min(1.,(.06/size)*(.06/size)*4.);
+  return tint*mix(point,.004,smoothstep(.6,1.4,fw));
+}
 @fragment fn skyFrag(in: SkyVertex) -> @location(0) vec4f {
   let w = normalize(in.dir);
   var air: vec3f;
@@ -272,6 +305,15 @@ fn limb(d: vec3f) -> vec3f {
     // In space the sun's disc stays (the body in front of it is drawn over the sky).
     let dd = length(w-frame.sunSky.xyz);
     c += frame.globe.w*vec3f(1.8,1.9,1.75)*(1.-smoothstep(.016,.019,dd));
+  }
+  // Stars: in space (both modes), and in the analytic sky after dusk (sun under
+  // the eye below about -2 degrees, full at -12); the baked cube has its own.
+  let dusk = frame.sunSky.w*(1.-smoothstep(-.2,-.03,dot(frame.sunSky.xyz,frame.eyeUp.xyz)));
+  let shown = frame.starX.w*max(frame.globe.w,dusk);
+  if (shown > 0.) {
+    // Fainter toward the horizon in the air (extinction); all of them in space.
+    let low = mix(smoothstep(-.02,.25,dot(w,frame.eyeUp.xyz)),1.,frame.globe.w);
+    c += stars(w)*shown*low;
   }
   return encode(c);
 }
@@ -504,7 +546,7 @@ export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 
     data.fill(0, 80, 84)
     data.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 84)
     if (data.length >= 128) {
-      data.fill(0, 96, 128)
+      data.fill(0, 96)
       data[101] = 1
     }
     return data
@@ -548,6 +590,12 @@ export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 
       data.set(n[i], 116 + 4 * i)
     }
   }
+  // The stars' axes (sun-sky.js starBasis; data[128..139]).
+  if (data.length < 140) return data
+  if (sky?.stars) {
+    for (let r = 0; r < 3; r++) data.set(sky.stars[r], 128 + 4 * r)
+    data[131] = 1
+  } else data.fill(0, 128, 140)
   return data
 }
 
@@ -583,7 +631,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
   const weather = uniform(96)
-  const data = new Float32Array(128)
+  const data = new Float32Array(140)
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
   const frames = Array.from({ length: 3 }, () => uniform(data.byteLength))

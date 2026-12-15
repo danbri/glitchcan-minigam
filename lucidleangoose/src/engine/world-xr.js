@@ -40,6 +40,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     detail: '',
     perf: '',
   }
+  const head = new PerspectiveCamera()
   const eye = new PerspectiveCamera(),
     rig = createRig()
   // ?xrorigin=fixed: in stereo, the XR origin stays where it is while the
@@ -431,7 +432,15 @@ export async function enterWorldXR(player, ui, screenMode) {
             display.setScale(scale)
           }
           if (duel) duel.prepare(eye, pace.fps)
-          else prepareScene(rendered == null ? 0 : Math.min(0.2, (ms - rendered) * 0.001))
+          else {
+            prepareScene(rendered == null ? 0 : Math.min(0.2, (ms - rendered) * 0.001))
+            // The sun and sky from the head's place in the scene, not the
+            // window camera the stream update used (sun-sky.js; #moglob).
+            if (!screenMode && world.updateSky) {
+              rig.pose(head, pose.transform)
+              world.updateSky(head, player.controls)
+            }
+          }
         }
       }
       // Always redraw from the newest pose. The GPU can produce a new

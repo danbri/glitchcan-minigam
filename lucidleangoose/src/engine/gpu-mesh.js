@@ -264,6 +264,36 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
   return draw.emissionKind.rgb+(diffuse+spec)*.3183099;
 }
 
+// Night light of place-layer models (place-layers-scene.js: draw.haze.w, the
+// gain): Moglob lights its buildings' windows after dark (londat
+// docklands/materials.js nightNew); a hosted glTF has no window data, so this
+// is a grid in model metres on the walls (storeys 3.75 m, bays 1.6 m). Each
+// run of 8 bays on a storey has its own lit share (15 to 60 %), warm to cool
+// white. Level of detail as Moglob's: where a pixel spans more than a bay the
+// storey shows its run's mean (lit floors stay bands), where it spans more
+// than a storey the wall's mean. A faint self-light keeps the form readable.
+// It follows the sun at the point (sun-sky.js nightGlow): 0 by day, full from -6 degrees.
+fn placeNight(local:vec3f,base:vec3f,wp:vec3f,sun:vec3f,gain:f32)->vec3f{
+  let ln=cross(dpdy(local),dpdx(local));
+  let g=vec2f(select(local.x,local.z,abs(ln.x)>abs(ln.z)),local.y)/vec2f(1.6,3.75);
+  let fw=fwidth(g);
+  let night=1.-smoothstep(-.1,.05,dot(sun,upAt(wp)));
+  // By day: nothing more (after the derivatives, which need uniform control flow).
+  if(night<=0.){return vec3f(0.);}
+  let wall=1.-smoothstep(.5,.8,abs(ln.y)/max(length(ln),1e-20));
+  let cell=floor(g);
+  let f=fract(g);
+  let run=vec2f(floor(cell.x/8.),cell.y);
+  let share=.15+.45*ldnHash(run+vec2f(5.3,1.9));
+  let warm=mix(vec3f(1.,.62,.3),vec3f(.86,.9,1.),ldnHash(run.yx+vec2f(11.3,.7)));
+  let lit=step(1.-share,ldnHash(cell+vec2f(3.1,7.7)));
+  let row=saturate((.3-abs(f.y-.55))/max(fw.y,1e-4));
+  let pane=saturate((.38-abs(f.x-.5))/max(fw.x,1e-4))*row;
+  let bands=mix(lit*pane,share*.76*row,smoothstep(.3,.8,fw.x));
+  let mean=mix(bands,.375*.76*.6,smoothstep(.45,1.1,fw.y));
+  return night*gain*(.62*mean*warm*wall+.05*base);
+}
+
 @fragment fn fs(i:Vary)->@location(0) vec4f {
   let face=cross(dpdy(i.wp),dpdx(i.wp));
   let v=normalize(draw.eyeTime.xyz-i.wp);
@@ -293,11 +323,21 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f)->vec3f {
     let texel=textureSample(albedo,albedoSampler,i.uv);
     rgb*=texel.rgb;
     alpha*=texel.w;
-    if(kind==0u){rgb=litMesh(rgb,n,v,sun,i.wp);}
+    if(kind==0u){
+      let base=rgb;
+      rgb=litMesh(base,n,v,sun,i.wp);
+      if(draw.haze.w>0.){rgb+=placeNight(i.local,base,i.wp,sun,draw.haze.w);}
+    }
   }
   if(i.wp.y+draw.origin.y<draw.mask.z || alpha<draw.mask.w){discard;}
   let night=draw.up.w>.5 && sun.y<0.;
-  if(night && kind==24u){rgb*=vec3f(.026,.03,.037);}
+  if(kind==24u){
+    // Unlit materials (road ribbons, place-layer posts): dark at night. A globe
+    // world at an instant follows the sun at the point (as litMesh's sky light).
+    let s=dot(sun,upAt(i.wp));
+    if(draw.bodyUp.w>.5){rgb*=mix(vec3f(.026,.03,.037),vec3f(1.),smoothstep(-.21,.05,s));}
+    else if(draw.up.w>.5 && s<0.){rgb*=vec3f(.026,.03,.037);}
+  }
   rgb=outputRGB(rgb);
   if(draw.params.w>0.){
     if(draw.up.w>.5){
@@ -927,6 +967,8 @@ export function createMeshGPU(device, format, depthFormat) {
         u.haze.value.toArray(values, 72)
         u.glow.value.toArray(values, 76)
       }
+      // Night windows of place-layer models (placeNight); the haze slot is free outside kind 21.
+      values[75] = kind === 0 ? (m.userData?.nightWindows ?? 0) : 0
       const skyView = view.panorama ?? emptySky
       const ground = texture(view.world?.aerial)
       if (

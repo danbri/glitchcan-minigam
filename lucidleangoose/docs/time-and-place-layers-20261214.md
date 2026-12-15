@@ -227,8 +227,9 @@ cases added). `@xmldom/xmldom` is a new dev dependency: Node has no DOMParser fo
   direction of the sky (`preset.sun`) is the world's fixed one.
 - Dusk: the London and Moglob worlds have no dusk look; twilight shows as day.
 - Moglob's `set_time_zone` and `get_time_zone`; a `?t=` route parameter; the clock in the share link.
-- The proposal model at night is a dark shape: Moglob lights its "Facade detail" mesh only at night and within
-  3 km; this port draws the glTF as it is.
+- The proposal model at night was a dark shape. Since 2026-12-14 (late) it has lit windows at night: a window grid
+  in model metres that follows the sun at the model ([sun-sky-20261214.md](sun-sky-20261214.md) section 6). Moglob's
+  rule for its "Facade detail" mesh (shown only within 3 km) is not ported.
 - KML: styles (colours, icons, widths), KMZ, NetworkLink, extruded walls, the draped polygon fill of Moglob; lines
   and outlines are flat ribbons 4 m wide, 1.5 m above the ground; points without a model are posts 30 m tall.
 - JSON-LD: only WGS 84 geometry is drawn; National Grid items are dropped (crs.js can convert them; not wired yet).

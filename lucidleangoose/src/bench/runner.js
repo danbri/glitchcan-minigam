@@ -349,6 +349,7 @@ export async function run(
       const t0 = now()
       try {
         if (step.go_to) await tools.call('go_to', step.go_to)
+        else if (step.set_time) await tools.call('set_time', step.set_time)
         else if (step.orbit) await orbit(tools, step.orbit, hold, notes)
       } catch (e) {
         notes.push('step ' + (i + 1) + ': ' + (e?.message ?? e))

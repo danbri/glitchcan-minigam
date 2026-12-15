@@ -385,6 +385,8 @@ export async function moglob(world, sun) {
     autoClock = world.clock
   }
   world.moglob.updateSky = updateSky
+  // The XR loop calls it again with the head's pose (world-xr.js).
+  world.updateSky = updateSky
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
     update(camera, controls) {

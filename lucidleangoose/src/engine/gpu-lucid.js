@@ -1,7 +1,8 @@
-import { Matrix4 } from 'three'
+import { Matrix4, Vector3 } from 'three'
 import { compileLucid } from './lucid-compiler.js'
 import { createFieldWGSL } from './wgsl.js'
 import { DEPTH_FORMAT, FAR_Z, NEAR_Z, depthCompare } from './depth.js'
+import { lightAt } from './sun-sky.js'
 
 // Same units as lucid-shape.js. Every sample carries distance first, then
 // linear RGB. Distances are analytical, including animation and displacement.
@@ -298,14 +299,18 @@ fn tetra(i:i32)->vec3f{
   let n=normalize((scene.normal*vec4f(norm,0.)).xyz);
   let viewDir=normalize((scene.model*vec4f(-rd,0.)).xyz);
   let key=scene.sun.xyz;
+  // A globe world's sky (sun-sky.js lightAt): haze.z the sky light's weight, haze.w the sun's; 1 and 1 elsewhere.
+  let skyLit=scene.haze.z>0.;
+  let amb=select(1.,scene.haze.z,skyLit);
+  let keyGain=select(1.,scene.haze.w,skyLit);
   let edge=normalize(vec3f(.64,.69,-.72));
-  let keyLight=clamp(.07+.93*dot(n,key),0.,1.);
+  let keyLight=clamp(.07*amb+.93*keyGain*dot(n,key),0.,1.);
   let rim=pow(1.-clamp(dot(n,viewDir),0.,1.),3.);
-  let sky=mix(vec3f(.14,.106,.144),vec3f(.42,.52,.68),n.y*.5+.5);
+  let sky=mix(vec3f(.14,.106,.144),vec3f(.42,.52,.68),n.y*.5+.5)*amb;
   let shine=pow(max(0.,dot(n,normalize(viewDir+key))),46.);
   let kicker=pow(max(0.,dot(n,normalize(viewDir+edge))),26.);
-  var rgb=albedo*(sky+keyLight*vec3f(1.07,.945,.82)+vec3f(.3,.51,.66)*max(0.,dot(n,edge)));
-  rgb+=.17*shine*keyLight+vec3f(.54,.83,1.)*(kicker*.39+.32*rim);
+  var rgb=albedo*(sky+keyLight*vec3f(1.07,.945,.82)+vec3f(.3,.51,.66)*amb*max(0.,dot(n,edge)));
+  rgb+=.17*shine*keyLight+vec3f(.54,.83,1.)*amb*(kicker*.39+.32*rim);
   rgb=rgb*ao+max(vec3f(0.),albedo-1.)*.52;
   if(ground){
     let st=p.xz*4./radius;
@@ -317,12 +322,12 @@ fn tetra(i:i32)->vec3f{
   let high=max(rgb-.58,vec3f(0.));
   rgb=min(rgb,vec3f(.58))+.42*(1.-exp(-high/.42));
   let mist=smoothstep(2.5,11.5,length(p-.5*(hi+lo))/radius);
-  rgb=mix(rgb,vec3f(.066,.113,.165),mist);
+  rgb=mix(rgb,vec3f(.066,.113,.165)*amb,mist);
   if(pip){
     let ambient=scene.sun.w;
     let glow=scene.settings.w;
     let hemi=mix(vec3f(.52,.43,.43),vec3f(.94,1.,1.14),n.y*.5+.5);
-    let lit=max(dot(n,key),0.);
+    let lit=max(dot(n,key),0.)*keyGain;
     rgb=albedo*(glow+ambient*hemi+lit*vec3f(1.18,1.08,.94));
     rgb=(rgb+shine*lit*.36+rim*.16*hemi)*ao;
   }
@@ -345,6 +350,7 @@ function program(mesh) {
 
 export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
   const entries = new Map()
+  const place = new Vector3()
   const clip = new Matrix4()
   const inv = new Matrix4()
   const makeBuffer = (data) =>
@@ -380,7 +386,7 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return {
       field: mesh.lucidField,
       dispose,
-      draw(pass, vp, fog) {
+      draw(pass, vp, fog, light) {
         mesh.updateWorldMatrix(true, false)
         const model = mesh.matrixWorld
         clip.multiplyMatrices(vp, model).toArray(state)
@@ -415,6 +421,13 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
           u.sun.value.toArray(state, 76)
           state[79] = u.ambient.value
         }
+        // A globe world: the meshes' sun and its light at this field (sun-sky.js lightAt).
+        if (light) {
+          state.set(light.sun, 76)
+          if (!names) state[79] = u.ambient.value * light.ambient
+          state[86] = light.ambient
+          state[87] = light.key
+        } else state[86] = state[87] = 0
         fog?.color.toArray(state, 80)
         state[83] = fog?.density ?? 0
         state[84] = fog?.near ?? 0
@@ -438,7 +451,8 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
           entry = build(mesh)
           entries.set(mesh, entry)
         }
-        entry.draw(pass, view.vp, world.scene.fog)
+        const light = world.globe ? lightAt(world.globe, world.sky, place.setFromMatrixPosition(mesh.matrixWorld)) : null
+        entry.draw(pass, view.vp, world.scene.fog, light)
       })
     },
     dispose() {

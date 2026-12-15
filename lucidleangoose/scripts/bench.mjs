@@ -1,4 +1,5 @@
 // Measurement harness, headless: runs the scenarios of src/bench/scenarios.json
+// (steps: go_to, set_time, orbit, wait; src/bench/runner.js)
 // in Chromium with software WebGPU and writes bench/<date>-<commit>.json and .md.
 // SOFTWARE RENDERER: RELATIVE NUMBERS ONLY. Never a speed claim for a device.
 //

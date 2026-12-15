@@ -11,7 +11,7 @@
 //            turned by the tangent frame under the eye, so "day" is day at
 //            any place; the baked sky cube is turned the same way.
 // Design and measurements: docs/sun-sky-20261214.md.
-import { sunDirectionEcef } from './time-systems.js'
+import { sunDirectionEcef, sunEquatorial } from './time-systems.js'
 
 const D2R = Math.PI / 180
 /** Sine of -6 degrees: below it the look is night (time-systems.js lookFromSun). */
@@ -48,6 +48,11 @@ export function turnToUp(v, up) {
   ]
 }
 
+/** The inverse of turnToUp: the rotation that takes the unit vector `up` to +y, applied to v. */
+export function turnFromUp(v, up) {
+  return turnToUp(v, [-up[0], up[1], -up[2]])
+}
+
 /**
  * Direct and ambient light at a surface point from the sine of the sun's
  * elevation there. The mesh shader (gpu-mesh.js sunLight) has the same
@@ -70,22 +75,33 @@ export function sunLight(s) {
  *   instant  ms UTC, or null for the look mode
  *   preset   the look's preset now (day or night)
  *   day, night  the world's day and night presets (sky colours, light, ambient)
- * Returns { mode, sun, up, sunUp, targetSunUp, light, ambient, cube, sky }.
+ *   now      ms UTC for the stars in look mode (they show only in space there)
+ * Returns { mode, sun, up, sunUp, targetSunUp, light, ambient, cube, sky, stars }.
+ * `stars` holds the rows of starBasis (the star grid's axes).
  * `cube` (instant mode) replaces the bake's sun and colours: the cube is baked
  * in the frame's axes, so it is right near the frame origin, where the water
  * and the glass that sample it are. `sky` holds the analytic sky's colours.
  */
-export function globeSky({ globe, eye, target = eye, instant = null, preset, day = preset, night = preset }) {
+export function globeSky({ globe, eye, target = eye, instant = null, preset, day = preset, night = preset, now = Date.now() }) {
   const k = globe.scale
-  const up = globe.tangent([eye.x / k, eye.y / k, eye.z / k]).up
+  const under = globe.tangent([eye.x / k, eye.y / k, eye.z / k])
+  const up = under.up
   const tUp = target === eye ? up : globe.tangent([target.x / k, target.y / k, target.z / k]).up
   if (instant == null) {
     const sun = turnToUp(norm(preset.sun), up)
-    return { mode: 'look', sun, up, sunUp: dot(sun, up), targetSunUp: dot(sun, tUp), light: null, ambient: null, cube: null, sky: null }
+    return { mode: 'look', sun, up, sunUp: dot(sun, up), targetSunUp: dot(sun, tUp), light: null, ambient: null, cube: null, sky: null, stars: starBasis(globe.frame, now) }
   }
   const sun = sunInFrame(globe.frame, instant)
-  // The cube's colours: the look at the frame origin (its y is the origin's up), in 1/16 steps (a new bake only then).
-  const w = Math.round(16 * smooth(-0.1, 0.1, sun[1])) / 16
+  // The cube follows the sun under the eye (CUBE_STEP): its sun is the sun
+  // turned from the eye's up to +y, its colours the look there, in 1/16 steps,
+  // so a new bake comes only when the sun under the eye changes by about a
+  // degree. Above the air (no water or glass to reflect it near the eye) it
+  // keeps the frame origin's sun. Water and glass far from London then reflect
+  // their own day or night, but with London's axes (docs/sun-sky-20261214.md, section 6).
+  const space = under.h - (globe.frame.origin.h ?? 0) > CUBE_CEILING
+  const local = space ? sun : turnFromUp(sun, up)
+  const cubeSun = norm(local.map((x) => Math.round(x / CUBE_STEP) * CUBE_STEP))
+  const w = Math.round(16 * smooth(-0.1, 0.1, cubeSun[1])) / 16
   const mix = (a, b) => a.map((x, i) => b[i] + (x - b[i]) * w)
   const colours = {
     top: mix(day.top, night.top),
@@ -100,9 +116,58 @@ export function globeSky({ globe, eye, target = eye, instant = null, preset, day
     targetSunUp: dot(sun, tUp),
     light: day.light ?? 3.1,
     ambient: day.ambient ?? 1.5,
-    cube: { sun, ...colours, stars: 0 },
+    cube: { sun: cubeSun, ...colours, stars: 0 },
     sky: { day: [day.top, day.middle, day.horizon], night: [night.top, night.middle, night.horizon] },
+    stars: starBasis(globe.frame, instant),
   }
+}
+
+/** Quantum of the cube's sun (each component): about 1 degree; a sky cube is baked again only past it. */
+export const CUBE_STEP = 1 / 64
+/** Height above the frame origin (metres) past which the cube keeps the frame origin's sun: the space fade's end. */
+export const CUBE_CEILING = 150e3
+
+/**
+ * Rows of the rotation from scene-frame directions to celestial (true
+ * equator and equinox of date) directions at an instant: the frame's axes in
+ * body-fixed (ECEF) axes, turned by the apparent sidereal time at Greenwich.
+ * The sky shader (gpu-ocean.js stars) puts its star grid in these axes, so the
+ * stars turn with the sky over a night and stand still against the sun.
+ */
+export function starBasis(frame, ms) {
+  const g = sunEquatorial(ms).gast_deg * D2R
+  const c = Math.cos(g),
+    s = Math.sin(g)
+  // Unit axes: the frame's National Grid scale (0.99983 in x and z) is left out.
+  const ex = norm(frame.dirToEcef([1, 0, 0])),
+    ey = norm(frame.dirToEcef([0, 1, 0])),
+    ez = norm(frame.dirToEcef([0, 0, 1]))
+  // ECI = Rz(gast) ECEF; column j of the frame-to-ECEF matrix is axis j.
+  const row = (a, b) => [a * ex[0] + b * ex[1], a * ey[0] + b * ey[1], a * ez[0] + b * ez[1]]
+  return [row(c, -s), row(s, c), [ex[2], ey[2], ez[2]]]
+}
+
+/**
+ * The sky's light at a point for the Lucid fields (gpu-lucid.js): the sun
+ * direction of the meshes, the direct light's weight and the sky light's
+ * weight (sunLight) from the sun's elevation at the point. `point` is in world
+ * units; null when the world has no globe sky.
+ */
+export function lightAt(globe, sky, point) {
+  if (!globe || !sky?.sun) return null
+  const k = globe.scale
+  const up = globe.tangent([point.x / k, point.y / k, point.z / k]).up
+  const { key, ambient } = sunLight(dot(sky.sun, up))
+  return { sun: sky.sun, key, ambient }
+}
+
+/**
+ * Night glow of place-layer models (gpu-mesh.js placeNight): 0 by day, 1 from
+ * 6 degrees below the horizon, rising from 3 degrees above it (lights go on
+ * in the evening before the street is dark).
+ */
+export function nightGlow(s) {
+  return 1 - smooth(-0.1, 0.05, s)
 }
 
 /**

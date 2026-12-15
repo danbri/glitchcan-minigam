@@ -168,13 +168,17 @@ test('scenario list: unique ids, routes, durations and known step kinds', () => 
     assert.ok(s.about && s.warmup_s > 0, s.id)
     let total = 0
     for (const step of s.steps) {
-      const kinds = ['go_to', 'orbit', 'wait_s'].filter((k) => k in step)
+      const kinds = ['go_to', 'set_time', 'orbit', 'wait_s'].filter((k) => k in step)
       assert.equal(kinds.length, 1, s.id + ': one kind per step')
       const hold = step.hold_s ?? step.wait_s
       assert.ok(hold > 0, s.id + ': each step has a duration')
       if (step.go_to) {
         for (const k of Object.keys(step.go_to)) assert.ok(goTo.has(k), s.id + ': go_to ' + k)
         assert.ok((step.go_to.duration_s ?? 3) <= hold, s.id + ': the glide ends inside its hold')
+      }
+      if (step.set_time) {
+        assert.deepEqual(Object.keys(step.set_time).filter((k) => k !== 'time' && k !== 'time_system'), [], s.id + ': set_time arguments')
+        assert.ok(/^\d{4}-\d\d-\d\dT[\d:]+Z$|^(day|night|now)$/.test(step.set_time.time), s.id + ': set_time ' + step.set_time.time)
       }
       total += hold
     }

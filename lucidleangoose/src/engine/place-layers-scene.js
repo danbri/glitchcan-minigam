@@ -65,6 +65,28 @@ function ribbon(points, width, colour) {
   return m
 }
 
+/**
+ * Lit windows at night for a hosted model (gpu-mesh.js placeNight): every
+ * lit (standard) material of the model gets userData.nightWindows, the
+ * emission gain. Moglob lights its buildings after dark; a model with its own
+ * emission keeps it and gets none added. Returns the number of materials marked.
+ */
+export function markNightWindows(root, gain = 1) {
+  const seen = new Set()
+  let marked = 0
+  root.traverse((o) => {
+    if (!o.isMesh) return
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || seen.has(m) || m.isMeshBasicMaterial || m.isShaderMaterial) continue
+      seen.add(m)
+      if (m.emissive && (m.emissive.r || m.emissive.g || m.emissive.b) && m.emissiveIntensity) continue
+      m.userData.nightWindows = gain
+      marked++
+    }
+  })
+  return marked
+}
+
 function creditElement() {
   const doc = globalThis.document
   if (!doc?.body) return null
@@ -157,6 +179,7 @@ export async function attachPlaceLayers(world, specs, options = {}) {
   async function loadModel(it, g, url) {
     if (!sameOrigin(url, page)) throw Error('model not on the page origin; not fetched')
     const { scene } = await loader.loadAsync(url)
+    markNightWindows(scene)
     g.add(scene)
     world.revision = (world.revision ?? 0) + 1
   }
