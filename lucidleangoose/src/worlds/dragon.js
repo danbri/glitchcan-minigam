@@ -4,6 +4,7 @@ import { patrolShadow } from './patrol-shadow.js'
 import { dragonMind } from './dragonMind.js'
 import { implicit } from '../engine/implicit.js'
 import { compileField } from '../engine/field-program.js'
+import { squibbFlightStudio, flightCamera, FLIGHT_VIEWS } from './squibb-flight-studio.js'
 import squibb from '../../public/dragon/squibb.json' with { type: 'json' }
 export { squibb }
 
@@ -39,7 +40,9 @@ function inFlight(doc) {
     },
   })
 }
-export function dragon(world, source = squibb) {
+// view: the studio's viewpoint (main.js passes ?view=); 'flight' and 'flight-front' hold Squibb in the air with
+// the muscle-driven wings (squibb-flight-studio.js) and the anatomy panel on him
+export function dragon(world, source = squibb, view = null) {
   const initial = completeDragon(source)
   const mind = dragonMind(initial)
   const patrol = world.patrol
@@ -67,7 +70,7 @@ export function dragon(world, source = squibb) {
     world.revision++
     move(world.time, 0)
   }
-  function move(t, dt) {
+  let move = function (t, dt) {
     const p = mind.advance(dt)
     Object.assign(signals, mind.signals)
     for (const key of [
@@ -90,6 +93,7 @@ export function dragon(world, source = squibb) {
     signals.headTurn[2] = p.roll * deg
     p.tail.forEach((q, i) => q.toArray(signals['tail' + i]))
     patrol?.step(actor, signals, p, mind.lure, t, dt)
+    studio?.step(dt, p)
     anatomy.setChannels(signals)
     shadow?.(signals, patrol?.flight)
     trees?.step(dt, actor, signals)
@@ -117,8 +121,14 @@ export function dragon(world, source = squibb) {
       lureProgram.update(signals)
     }
   }
+  const studio = !patrol && FLIGHT_VIEWS.includes(view) ? squibbFlightStudio(world, { doc: initial, actor, getSkin: () => anatomy, signals }) : null
+  if (studio) {
+    // the panel's clock (pause, step, rate) runs the whole dragon in the flight studio
+    const plain = move
+    move = (t, dt) => plain(t, studio.clock.scale(dt))
+  }
   setGraph(initial)
-  world.animate(move)
+  world.animate((t, dt) => move(t, dt))
   world.dragon = world.character = {
     mind,
     setGraph,
@@ -127,13 +137,14 @@ export function dragon(world, source = squibb) {
       return anatomy
     },
     mouth,
+    flight: studio,
   }
   world.fieldView = () => ({
     environment: patrol ? 'docklands' : 'caldera',
     actor,
     lureProgram,
     programs: [
-      ...(actor.visible ? [anatomy.program] : []),
+      ...(actor.visible && anatomy.visible ? [anatomy.program] : []),
       ...(beacon.visible && mind.lure.visible ? [lureProgram] : []),
     ],
     pose: patrol ? posed : mind.pose,
@@ -145,6 +156,7 @@ export function dragon(world, source = squibb) {
     landscape: landscape?.visible,
     effects: effects.visible,
   })
+  if (studio) return flightCamera(view)
   return {
     camera: [5.6, 4.55, 16.7],
     target: [0, 3.22, 1.35],

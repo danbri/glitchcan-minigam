@@ -1028,7 +1028,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           : file
             ? (world) => openFile(world, file)
             : w.customSky
-              ? (world) => w.build(world, edits.get(w.id))
+              ? (world) => w.build(world, edits.get(w.id), viewOptions.get('view'))
               : setup(w, {
                   focus: location.hash.slice(1).split('?')[0],
                   edits,
