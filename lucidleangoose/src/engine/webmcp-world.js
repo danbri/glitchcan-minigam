@@ -709,7 +709,7 @@ export function worldTools(host) {
     // The shared characters (src/engine/characters/, docs/characters-20261215.md), e.g. #london?chars=150.
     if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w)]
     // Drift City on the engine: the walkers near the person's view (titan-city.js), each with a home and a workplace.
-    if (w?.titanCity?.characters) return w.titanCity.characters()
+    if (w?.titanCity?.characters) return [...w.titanCity.characters(), ...controlled(w)]
     return controlled(w)
   }
   function controlled(w) {
@@ -2423,7 +2423,7 @@ export function worldTools(host) {
       name: 'steer_character',
       readOnly: false,
       description:
-        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
+        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple; a Parkie: whack, wave, block, grumble), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
       inputSchema: obj(
         {
           id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
@@ -2434,7 +2434,7 @@ export function worldTools(host) {
           look: axes('Gaze [x, y], right and up positive, each -1..1'),
           move: axes('Steering push [x, z], each -1..1'),
           cue: P('string', 'The character’s own cue', {
-            enum: ['stomp', 'rustle', 'swoop', 'spar', 'grapple'],
+            enum: ['stomp', 'rustle', 'swoop', 'spar', 'grapple', 'whack', 'wave', 'block', 'grumble'],
           }),
           action: P('string', 'stop or wander: hand control back now', { enum: ACTIONS }),
           goal: P('string', 'A goal for a person of the shared characters: ' + CHARACTER_GOALS.join(', '), { minLength: 1, maxLength: 80 }),

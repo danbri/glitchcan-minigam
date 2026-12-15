@@ -371,6 +371,8 @@ export function attachAgentControls(world, options) {
       }),
     )
   if (world.crumble) registerCue('crumble', world.crumble, 'stomp')
+  // Parkie units (worlds/parkie.js): cues whack, wave, block, grumble; say, emotion, gesture, look, move
+  for (const unit of world.parkies?.units ?? []) controls.register(unit.id, unit.driver)
   for (const [id, { motion, species }] of Object.entries(world.wildlife?.actors ?? {}))
     registerCue(id, motion, species === 'fox' ? 'rustle' : 'swoop')
   world.animate((_, dt) => controls.update(dt))

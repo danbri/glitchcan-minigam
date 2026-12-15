@@ -1,0 +1,524 @@
+{
+  "title": "Parkie concept B",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "parkie-b",
+  "description": "Concept B: a tall barrier post on a wobbly three-caster base, a striped boom for an arm, a small lamp head.",
+  "params": {
+    "paint": {
+      "type": "color3",
+      "value": [
+        0.16,
+        0.36,
+        0.35
+      ],
+      "description": "Paint under the rust (Parkie civic teal)"
+    },
+    "livery": {
+      "type": "color3",
+      "value": [
+        0.82,
+        0.78,
+        0.62
+      ],
+      "description": "The livery band and badge (cream)"
+    },
+    "trim": {
+      "type": "color3",
+      "value": [
+        0.09,
+        0.15,
+        0.15
+      ],
+      "description": "Darker panels"
+    },
+    "signal": {
+      "type": "color3",
+      "value": [
+        0.62,
+        0.07,
+        0.04
+      ],
+      "description": "The paddle and the boom (signal red)"
+    },
+    "amber": {
+      "type": "color3",
+      "value": [
+        1,
+        0.5,
+        0.06
+      ],
+      "description": "Beacon and eye light"
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.32,
+            0.1,
+            0.3
+          ],
+          "round": 0.05
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "trim"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            0.2,
+            0
+          ]
+        },
+        "comment": "base"
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 0.045,
+          "minor": 0.022
+        },
+        "material": {
+          "finish": "rubber",
+          "color": [
+            0.03,
+            0.03,
+            0.032
+          ]
+        },
+        "transform": {
+          "translate": [
+            0.24,
+            0.068,
+            0.17
+          ],
+          "rotate": [
+            0,
+            0,
+            90
+          ]
+        },
+        "comment": "caster"
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 0.045,
+          "minor": 0.022
+        },
+        "material": {
+          "finish": "rubber",
+          "color": [
+            0.03,
+            0.03,
+            0.032
+          ]
+        },
+        "transform": {
+          "translate": [
+            -0.24,
+            0.068,
+            0.17
+          ],
+          "rotate": [
+            0,
+            0,
+            90
+          ]
+        },
+        "comment": "caster"
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 0.045,
+          "minor": 0.022
+        },
+        "material": {
+          "finish": "rubber",
+          "color": [
+            0.03,
+            0.03,
+            0.032
+          ]
+        },
+        "transform": {
+          "translate": [
+            0,
+            0.068,
+            -0.24
+          ],
+          "rotate": [
+            0,
+            0,
+            90
+          ]
+        },
+        "comment": "caster"
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.13,
+            0.85,
+            0.13
+          ],
+          "round": 0.04
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "paint"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            1.15,
+            0
+          ]
+        },
+        "comment": "post"
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.135,
+            0.04,
+            0.135
+          ],
+          "round": 0.02
+        },
+        "material": {
+          "finish": "paint",
+          "color": {
+            "var": "livery"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            1.85,
+            0
+          ]
+        },
+        "comment": "livery band"
+      },
+      {
+        "type": "smoothSubtract",
+        "k": 0.02,
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.2,
+                0.15,
+                0.17
+              ],
+              "round": 0.04
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "paint"
+              }
+            },
+            "transform": {
+              "translate": [
+                0,
+                2.12,
+                0.02
+              ]
+            },
+            "comment": "head"
+          },
+          {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                0.05,
+                0.05,
+                0.05
+              ]
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "paint"
+              }
+            },
+            "transform": {
+              "translate": [
+                0.18,
+                2.2,
+                0.12
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.24,
+            0.02,
+            0.21
+          ],
+          "round": 0.01
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "trim"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            2.29,
+            0.05
+          ],
+          "rotate": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "comment": "cap"
+      },
+      {
+        "type": "ellipsoid",
+        "params": {
+          "radii": [
+            0.07,
+            0.07,
+            0.03
+          ]
+        },
+        "material": {
+          "finish": "lamp",
+          "color": [
+            1,
+            0.5,
+            0.06
+          ],
+          "emit": 2
+        },
+        "transform": {
+          "translate": [
+            0,
+            2.12,
+            0.19
+          ]
+        },
+        "comment": "eye lamp"
+      },
+      {
+        "type": "sphere",
+        "params": {
+          "r": 0.1
+        },
+        "material": {
+          "finish": "rust",
+          "color": [
+            0.3,
+            0.29,
+            0.27
+          ]
+        },
+        "transform": {
+          "translate": [
+            0.18,
+            1.55,
+            0
+          ]
+        },
+        "comment": "hub"
+      },
+      {
+        "type": "transform",
+        "transform": {
+          "translate": [
+            0.22,
+            1.55,
+            0
+          ],
+          "rotate": [
+            0,
+            0,
+            50
+          ]
+        },
+        "child": {
+          "type": "union",
+          "children": [
+            {
+              "type": "box",
+              "params": {
+                "size": [
+                  0.8,
+                  0.035,
+                  0.035
+                ],
+                "round": 0.015
+              },
+              "material": {
+                "finish": "paint",
+                "color": [
+                  0.8,
+                  0.8,
+                  0.76
+                ]
+              },
+              "transform": {
+                "translate": [
+                  0.8,
+                  0,
+                  0
+                ]
+              },
+              "comment": "boom"
+            },
+            {
+              "type": "box",
+              "params": {
+                "size": [
+                  0.12,
+                  0.04,
+                  0.04
+                ],
+                "round": 0.012
+              },
+              "material": {
+                "finish": "rust",
+                "color": {
+                  "var": "signal"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0.3,
+                  0,
+                  0
+                ]
+              },
+              "comment": "band"
+            },
+            {
+              "type": "box",
+              "params": {
+                "size": [
+                  0.12,
+                  0.04,
+                  0.04
+                ],
+                "round": 0.012
+              },
+              "material": {
+                "finish": "rust",
+                "color": {
+                  "var": "signal"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0.8,
+                  0,
+                  0
+                ]
+              },
+              "comment": "band"
+            },
+            {
+              "type": "box",
+              "params": {
+                "size": [
+                  0.12,
+                  0.04,
+                  0.04
+                ],
+                "round": 0.012
+              },
+              "material": {
+                "finish": "rust",
+                "color": {
+                  "var": "signal"
+                }
+              },
+              "transform": {
+                "translate": [
+                  1.3,
+                  0,
+                  0
+                ]
+              },
+              "comment": "band"
+            }
+          ]
+        }
+      },
+      {
+        "type": "taper",
+        "params": {
+          "start": [
+            -0.13,
+            1.6,
+            0
+          ],
+          "end": [
+            -0.3,
+            1.25,
+            0.12
+          ],
+          "r1": 0.035,
+          "r2": 0.03
+        },
+        "material": {
+          "finish": "rust",
+          "color": [
+            0.3,
+            0.29,
+            0.27
+          ]
+        },
+        "comment": "small arm"
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.04,
+            0.05,
+            0.04
+          ],
+          "round": 0.012
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "trim"
+          }
+        },
+        "transform": {
+          "translate": [
+            -0.32,
+            1.2,
+            0.14
+          ]
+        },
+        "comment": "grip"
+      }
+    ]
+  }
+}

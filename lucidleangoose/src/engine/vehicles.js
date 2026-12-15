@@ -287,11 +287,12 @@ const turnAngle = (e, f) => Math.acos(Math.max(-1, Math.min(1, e.dx * f.dx + e.d
 /**
  * Drivers on a network (drivableNetwork). Options: count, seed, near ([x, z]: start there), side ('left' for
  * Britain, 'right'), lane (metres from the centre line), stop (seconds at a
- * junction), laneShift (Map edge -> metres added to lane), wheelbase, wheelR. step(dt) moves them; pose(i) gives
+ * junction), laneShift (Map edge -> metres added to lane), wheelbase, wheelR, hold (driver, metres left on its
+ * edge) -> metres to a stop point ahead (a Parkie blocking, worlds/moglob-cabs.js). step(dt) moves them; pose(i) gives
  * { x, z, yaw, steer, spin, v, stopped } (yaw: radians from +z towards +x, the
  * vehicle's forward). Speeds in m/s; accelerations of a calm driver.
  */
-export function createDrivers(net, { count = 6, seed = 7, near = null, side = 'left', lane = 1.7, laneShift = null, stop = 1.6, wheelbase = CAB.wheelbase, wheelR = CAB.wheelR, accel = 1.6, brake = 3.2, gap = 9 } = {}) {
+export function createDrivers(net, { count = 6, seed = 7, near = null, side = 'left', lane = 1.7, laneShift = null, stop = 1.6, wheelbase = CAB.wheelbase, wheelR = CAB.wheelR, accel = 1.6, brake = 3.2, gap = 9, hold = null } = {}) {
   const rnd = random(seed)
   const sideSign = side === 'left' ? 1 : -1
   const pick = (node, from) => {
@@ -390,6 +391,10 @@ export function createDrivers(net, { count = 6, seed = 7, near = null, side = 'l
         else if (o.e === d.next) ahead = N + o.s
         if (ahead < 40) target = Math.min(target, Math.max(0, (ahead - gap) * 0.9))
       }
+      // something in the road ahead (hold(driver, metres left on its edge) -> metres to it, e.g. a Parkie's paddle):
+      // stop 3.5 m short of it
+      const block = hold?.(d, N) ?? Infinity
+      if (block < 40) target = Math.min(target, Math.sqrt(2 * brake * 0.7 * Math.max(0, block - 3.5)))
       const a = target > d.v ? accel : -brake
       d.v = Math.max(0, a > 0 ? Math.min(target, d.v + a * dt) : Math.max(target, d.v + a * dt))
       const before = positionOf(d)

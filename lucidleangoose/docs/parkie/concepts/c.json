@@ -1,0 +1,629 @@
+{
+  "title": "Parkie concept C",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "parkie-c",
+  "description": "Concept C: a low tracked tow-bot, a hunched body, a wide single visor, a crane jib with a hook over its back.",
+  "params": {
+    "paint": {
+      "type": "color3",
+      "value": [
+        0.16,
+        0.36,
+        0.35
+      ],
+      "description": "Paint under the rust (Parkie civic teal)"
+    },
+    "livery": {
+      "type": "color3",
+      "value": [
+        0.82,
+        0.78,
+        0.62
+      ],
+      "description": "The livery band and badge (cream)"
+    },
+    "trim": {
+      "type": "color3",
+      "value": [
+        0.09,
+        0.15,
+        0.15
+      ],
+      "description": "Darker panels"
+    },
+    "signal": {
+      "type": "color3",
+      "value": [
+        0.62,
+        0.07,
+        0.04
+      ],
+      "description": "The paddle and the boom (signal red)"
+    },
+    "amber": {
+      "type": "color3",
+      "value": [
+        1,
+        0.5,
+        0.06
+      ],
+      "description": "Beacon and eye light"
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "union",
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.11,
+                0.17,
+                0.5
+              ],
+              "round": 0.15
+            },
+            "material": {
+              "finish": "rubber",
+              "color": [
+                0.03,
+                0.03,
+                0.032
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.34,
+                0.18,
+                0
+              ]
+            },
+            "comment": "track"
+          },
+          {
+            "type": "torus",
+            "params": {
+              "major": 0.08,
+              "minor": 0.03
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.36040000000000005,
+                0.18,
+                0.32
+              ],
+              "rotate": [
+                0,
+                0,
+                90
+              ]
+            },
+            "comment": "sprocket"
+          },
+          {
+            "type": "torus",
+            "params": {
+              "major": 0.08,
+              "minor": 0.03
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.36040000000000005,
+                0.18,
+                -0.32
+              ],
+              "rotate": [
+                0,
+                0,
+                90
+              ]
+            },
+            "comment": "sprocket"
+          }
+        ]
+      },
+      {
+        "type": "union",
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.11,
+                0.17,
+                0.5
+              ],
+              "round": 0.15
+            },
+            "material": {
+              "finish": "rubber",
+              "color": [
+                0.03,
+                0.03,
+                0.032
+              ]
+            },
+            "transform": {
+              "translate": [
+                -0.34,
+                0.18,
+                0
+              ]
+            },
+            "comment": "track"
+          },
+          {
+            "type": "torus",
+            "params": {
+              "major": 0.08,
+              "minor": 0.03
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "transform": {
+              "translate": [
+                -0.36040000000000005,
+                0.18,
+                0.32
+              ],
+              "rotate": [
+                0,
+                0,
+                90
+              ]
+            },
+            "comment": "sprocket"
+          },
+          {
+            "type": "torus",
+            "params": {
+              "major": 0.08,
+              "minor": 0.03
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "transform": {
+              "translate": [
+                -0.36040000000000005,
+                0.18,
+                -0.32
+              ],
+              "rotate": [
+                0,
+                0,
+                90
+              ]
+            },
+            "comment": "sprocket"
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.26,
+            0.1,
+            0.42
+          ],
+          "round": 0.04
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "trim"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "comment": "chassis"
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.335,
+            0.035,
+            0.285
+          ],
+          "round": 0.02
+        },
+        "material": {
+          "finish": "paint",
+          "color": {
+            "var": "livery"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            0.62,
+            0
+          ],
+          "rotate": [
+            14,
+            0,
+            0
+          ]
+        },
+        "comment": "livery band"
+      },
+      {
+        "type": "smoothSubtract",
+        "k": 0.03,
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.33,
+                0.3,
+                0.28
+              ],
+              "round": 0.07
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "paint"
+              }
+            },
+            "transform": {
+              "translate": [
+                0,
+                0.8,
+                0.05
+              ],
+              "rotate": [
+                14,
+                0,
+                0
+              ]
+            },
+            "comment": "body"
+          },
+          {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                0.08,
+                0.09,
+                0.1
+              ]
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "paint"
+              }
+            },
+            "transform": {
+              "translate": [
+                0.34,
+                0.75,
+                0.1
+              ]
+            },
+            "comment": "dent"
+          }
+        ]
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.3,
+            0.09,
+            0.17
+          ],
+          "round": 0.04
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "trim"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            1.17,
+            0.24
+          ],
+          "rotate": [
+            10,
+            0,
+            0
+          ]
+        },
+        "comment": "cab"
+      },
+      {
+        "type": "box",
+        "params": {
+          "size": [
+            0.24,
+            0.028,
+            0.01
+          ],
+          "round": 0.01
+        },
+        "material": {
+          "finish": "lamp",
+          "color": [
+            1,
+            0.5,
+            0.06
+          ],
+          "emit": 2
+        },
+        "transform": {
+          "translate": [
+            0,
+            1.18,
+            0.41
+          ],
+          "rotate": [
+            10,
+            0,
+            0
+          ]
+        },
+        "comment": "visor"
+      },
+      {
+        "type": "taper",
+        "params": {
+          "start": [
+            0,
+            1.05,
+            -0.2
+          ],
+          "end": [
+            0,
+            1.75,
+            -0.32
+          ],
+          "r1": 0.06,
+          "r2": 0.045
+        },
+        "material": {
+          "finish": "rust",
+          "color": [
+            0.3,
+            0.29,
+            0.27
+          ]
+        },
+        "comment": "jib"
+      },
+      {
+        "type": "taper",
+        "params": {
+          "start": [
+            0,
+            1.75,
+            -0.32
+          ],
+          "end": [
+            0,
+            1.82,
+            0.25
+          ],
+          "r1": 0.045,
+          "r2": 0.035
+        },
+        "material": {
+          "finish": "rust",
+          "color": [
+            0.3,
+            0.29,
+            0.27
+          ]
+        },
+        "comment": "jib arm"
+      },
+      {
+        "type": "taper",
+        "params": {
+          "start": [
+            0,
+            1.8,
+            0.25
+          ],
+          "end": [
+            0,
+            1.5,
+            0.3
+          ],
+          "r1": 0.006,
+          "r2": 0.006
+        },
+        "material": {
+          "finish": "rust",
+          "color": [
+            0.3,
+            0.29,
+            0.27
+          ]
+        },
+        "comment": "cable"
+      },
+      {
+        "type": "torus",
+        "params": {
+          "major": 0.05,
+          "minor": 0.014
+        },
+        "material": {
+          "finish": "rust",
+          "color": {
+            "var": "signal"
+          }
+        },
+        "transform": {
+          "translate": [
+            0,
+            1.45,
+            0.3
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ]
+        },
+        "comment": "hook"
+      },
+      {
+        "type": "union",
+        "children": [
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                0.34,
+                0.92,
+                0.12
+              ],
+              "end": [
+                0.42,
+                0.62,
+                0.32
+              ],
+              "r1": 0.04,
+              "r2": 0.035
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "comment": "arm"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.04,
+                0.05,
+                0.05
+              ],
+              "round": 0.015
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "trim"
+              }
+            },
+            "transform": {
+              "translate": [
+                0.43,
+                0.58,
+                0.36
+              ]
+            },
+            "comment": "clamp"
+          }
+        ]
+      },
+      {
+        "type": "union",
+        "children": [
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                -0.34,
+                0.92,
+                0.12
+              ],
+              "end": [
+                -0.42,
+                0.62,
+                0.32
+              ],
+              "r1": 0.04,
+              "r2": 0.035
+            },
+            "material": {
+              "finish": "rust",
+              "color": [
+                0.3,
+                0.29,
+                0.27
+              ]
+            },
+            "comment": "arm"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.04,
+                0.05,
+                0.05
+              ],
+              "round": 0.015
+            },
+            "material": {
+              "finish": "rust",
+              "color": {
+                "var": "trim"
+              }
+            },
+            "transform": {
+              "translate": [
+                -0.43,
+                0.58,
+                0.36
+              ]
+            },
+            "comment": "clamp"
+          }
+        ]
+      }
+    ]
+  }
+}

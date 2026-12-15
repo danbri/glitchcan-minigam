@@ -940,7 +940,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       : species === 'fox'
         ? 'Red fox'
         : 'Herring gull'
-    if (!world.controls && (world.character || world.wildlife))
+    if (!world.controls && (world.character || world.wildlife || world.parkies))
       world.controls = attachAgentControls(world)
     const ids = world.controls?.list() ?? []
     agentId = giant

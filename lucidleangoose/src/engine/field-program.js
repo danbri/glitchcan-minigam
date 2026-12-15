@@ -78,9 +78,10 @@ export const finishes = Object.freeze([
 // Hard-surface finishes (vehicles, props) start at SURFACE_FINISH, so that new
 // character finishes can take 9 to 15 without renumbering these. They are
 // shaded with a clear coat, glass, chrome, rubber and lamps under the world's
-// sun and sky in env 5 (field-shader.js hardSurface, field-fleet.js).
+// sun and sky in env 5 (field-shader.js hardSurface, field-fleet.js); 'rust' is
+// weathered paint for the parking bot (docs/parkie-20261215.md).
 export const SURFACE_FINISH = 16
-export const surfaceFinishes = Object.freeze(['paint', 'glass', 'chrome', 'rubber', 'lamp'])
+export const surfaceFinishes = Object.freeze(['paint', 'glass', 'chrome', 'rubber', 'lamp', 'rust'])
 /** Every finish name an author can use, in menu order. */
 export const allFinishes = Object.freeze([...finishes, ...surfaceFinishes])
 /** The shader's index of a finish name, or -1. */

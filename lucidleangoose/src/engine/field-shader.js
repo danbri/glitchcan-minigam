@@ -284,14 +284,30 @@ fn pigment(p:vec2f)->f32{
 // reflects, chrome, rubber, and lamps that glow by pose.light.x.
 fn hardSurface(f:Stamp,p:vec3f,normal:vec3f,view:vec3f)->vec3f{
  let finish=i32(f.finish)-16;
- let n=spin(pose.turn,normal);
+ var n=spin(pose.turn,normal);
  let v=spin(pose.turn,view);
  let sun=unit(camera.beacon.xyz);
  let key=camera.accent.rgb;
  let amb=camera.accent.w;
  let zenith=camera.flame.rgb;
  let horizon=mix(zenith,vec3f(.86,.88,.9)*amb,.55);
- let albedo=max(f.paint.rgb,vec3f(0));
+ var albedo=max(f.paint.rgb,vec3f(0));
+ // Rust (finish 21, docs/parkie-20261215.md): paint that rusts from the
+ // ground up (actor metres: most below 1.3 m), in blotches and streaks that
+ // run down, with dark pits that also tilt the normal. A gradient in the shader,
+ // so it shows at phone size (buried colour shapes do not). pose.light.y adds
+ // to it: a unit's wear (field-fleet.js lights[4 i + 1]; 0 for others).
+ var rust=0.;
+ if(finish==5){
+   let a=p.xy+p.z*vec2f(.63,.73);
+   let blot=.6*pigment(a*2.7)+.4*pigment(a*7.3);
+   let drip=pigment(vec2f((p.x+p.z)*13.,p.y*1.1));
+   rust=clamp(.9*smoothstep(1.4,.1,p.y)+1.7*(blot-.5)+.6*(drip-.45)+pose.light.y,0.,1.);
+   let grain=pigment(a*41.);
+   let pit=smoothstep(.68,.93,grain)*rust;
+   albedo=mix(albedo,mix(vec3f(.46,.16,.045),vec3f(.15,.055,.025),pigment(a*11.)),rust)*(1.-.55*pit);
+   n=unit(n+.45*rust*(vec3f(grain,pigment(a*37.+7.),pigment(a*29.+3.))-.5));
+ }
  let r=reflect(-v,n);
  let ground=vec3f(.05,.05,.052)*amb+key*.02;
  let sky=select(mix(horizon,zenith,smoothstep(0.,.6,r.y)),ground,r.y<-.02);
@@ -310,6 +326,7 @@ fn hardSurface(f:Stamp,p:vec3f,normal:vec3f,view:vec3f)->vec3f{
  else if(finish==2){rgb=albedo*mix(sky,horizon,.3)*mix(.75,1.,fresnel)+albedo*key*ndl*.2+glint*1.4;}
  else if(finish==3){rgb=diffuse*.9+sky*fresnel*.12+key*pow(max(dot(n,hv),0.),18.)*.03;}
  else if(finish==4){rgb=diffuse*.5+fresnel*sky*.5+glint;}
+ else if(finish==5){rgb=mix(diffuse*(1.-fresnel*.3)+fresnel*sky*.3+glint*.4,diffuse*.92+key*pow(max(dot(n,hv),0.),10.)*.025,rust);}
  else{rgb+=sky*fresnel*.1+key*pow(max(dot(n,hv),0.),30.)*.05;}
  rgb+=albedo*f.paint.w*pose.light.x;
  let highlight=max(vec3f(0),rgb-vec3f(.6));

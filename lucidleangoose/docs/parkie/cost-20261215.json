@@ -1,0 +1,106 @@
+{
+  "size": [
+    960,
+    600
+  ],
+  "fov": 60,
+  "samples": 7,
+  "mode": "standard",
+  "counts": {
+    "a": {
+      "primitives": 40,
+      "regions": 37
+    },
+    "b": {
+      "primitives": 17,
+      "regions": 16
+    },
+    "c": {
+      "primitives": 20,
+      "regions": 19
+    },
+    "bot": {
+      "primitives": 65,
+      "regions": 62
+    },
+    "crumble": {
+      "primitives": 110,
+      "regions": 34
+    }
+  },
+  "rows": [
+    {
+      "label": "bot near",
+      "dist": 5.77,
+      "wallMedianMs": 193.8,
+      "fields": "Page GPU SDF fields pass · median 162.2 · p95 1032.1 · max 1032.1 ms (last 7)"
+    },
+    {
+      "label": "crumble near",
+      "dist": 69.28,
+      "wallMedianMs": 650.4,
+      "fields": "Page GPU SDF fields pass · median 632.0 · p95 1618.2 · max 1618.2 ms (last 7)"
+    },
+    {
+      "label": "bot mid",
+      "dist": 17.32,
+      "wallMedianMs": 61.7,
+      "fields": "Page GPU SDF fields pass · median 19.7 · p95 29.0 · max 29.0 ms (last 7)"
+    },
+    {
+      "label": "crumble mid",
+      "dist": 207.85,
+      "wallMedianMs": 111.1,
+      "fields": "Page GPU SDF fields pass · median 92.0 · p95 145.1 · max 145.1 ms (last 7)"
+    },
+    {
+      "label": "bot far",
+      "dist": 57.74,
+      "wallMedianMs": 29.3,
+      "fields": "Page GPU SDF fields pass · median 6.03 · p95 8.10 · max 8.10 ms (last 7)"
+    },
+    {
+      "label": "crumble far",
+      "dist": 692.82,
+      "wallMedianMs": 40,
+      "fields": "Page GPU SDF fields pass · median 15.6 · p95 17.2 · max 17.2 ms (last 7)"
+    },
+    {
+      "label": "crumble at 30 m",
+      "dist": 30,
+      "wallMedianMs": 2801.6,
+      "fields": "Page GPU SDF fields pass · median 2790.8 · p95 3218.0 · max 3218.0 ms (last 7)"
+    },
+    {
+      "label": "crumble at 80 m",
+      "dist": 80,
+      "wallMedianMs": 563.3,
+      "fields": "Page GPU SDF fields pass · median 529.9 · p95 596.3 · max 596.3 ms (last 7)"
+    },
+    {
+      "label": "crumble at 250 m",
+      "dist": 250,
+      "wallMedianMs": 124.7,
+      "fields": "Page GPU SDF fields pass · median 90.5 · p95 114.1 · max 114.1 ms (last 7)"
+    },
+    {
+      "label": "bot at 30 m",
+      "dist": 30,
+      "wallMedianMs": 43.7,
+      "fields": "Page GPU SDF fields pass · median 11.5 · p95 14.3 · max 14.3 ms (last 7)"
+    },
+    {
+      "label": "bot at 80 m",
+      "dist": 80,
+      "wallMedianMs": 29.3,
+      "fields": "Page GPU SDF fields pass · median 3.46 · p95 8.60 · max 8.60 ms (last 7)"
+    },
+    {
+      "label": "bot at 250 m",
+      "dist": 250,
+      "wallMedianMs": 17.3,
+      "fields": "Page GPU SDF fields pass · median 1.70 · p95 3.39 · max 3.39 ms (last 7)"
+    }
+  ],
+  "errors": []
+}
