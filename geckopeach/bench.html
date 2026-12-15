@@ -24,6 +24,11 @@
   pre { background: #1b1b1b; padding: 0.7rem; overflow-x: auto; font-size: 0.85rem; }
   .vote { font-size: 0.85rem; }
   .hint { font-size: 0.9rem; color: #999; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  details { margin: 0.5rem 0; }
+  summary { cursor: pointer; color: #8cf; padding: 0.3rem 0; }
+  #heard td { font-size: 0.9rem; }
+  #scores td:first-child, #scores th:first-child { position: sticky; left: 0; background: #111; }
 </style>
 </head>
 <body>
@@ -31,7 +36,9 @@
 <h1>Geckopeach listening bench</h1>
 <p>The same words and sentences from three engines that run with no recorded speech:
 Geckopeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
-(a formant synthesiser, the engine behind browser speech on Linux). Use headphones.</p>
+(a formant synthesiser, the engine behind browser speech on Linux). Use headphones.
+A column marked (v1) holds the clips of the first Geckopeach engine (15 December 2026), kept so you can
+compare it with the current engine in the next column.</p>
 
 <h2>1. Type and compare live</h2>
 <div class="bar">
@@ -55,9 +62,16 @@ Geckopeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WA
 <div class="wrap"><table id="words"></table></div>
 
 <h2>4. Machine score</h2>
-<p class="hint">PocketSphinx picks each word from its own list (12, 12, 10 or 10 words; chance is 8 to 10%).
-This recogniser is weak on synthetic speech: use it to compare engines, not as a human score.</p>
-<pre id="asr">loading...</pre>
+<p class="hint">Two automatic listeners. Whisper (open vocabulary: any English word counts as an answer) writes
+what it hears; a word is right only if the whole answer is that word. WER is the share of words Whisper got
+wrong in 20 Harvard sentences (IEEE 1969, lists 1 and 2), clean and after four degradations (telephone band
+300-3400 Hz, low-pass at 4 kHz, pink noise and six-talker babble at 10 dB SNR). Lower is better. PocketSphinx picks each word from its own closed list
+(12, 12, 10 or 10 words; chance is 8 to 10%). Both are trained on real speech, not synthetic speech:
+use them to compare engines and builds, not as a human score.</p>
+<div class="wrap"><table id="scores"></table></div>
+<p class="hint" id="scorenote"></p>
+<details><summary>What Whisper heard in the sentences</summary><div class="wrap" id="heard"></div></details>
+<details><summary>PocketSphinx detail and confusions</summary><pre id="asr">loading...</pre></details>
 
 <h2>5. Other engines to try</h2>
 <ul>
@@ -72,7 +86,8 @@ Main demo: <a href="./">Geckopeach</a>. CHIMERA clips: rendered with its CLI fro
 </main>
 <script type="module">
 const $ = (id) => document.getElementById(id)
-const NAMES = { 'gecko-man': 'Gecko man', 'gecko-woman': 'Gecko woman', espeak: 'eSpeak NG', 'chimera-male': 'CHIMERA male', 'chimera-female': 'CHIMERA female' }
+let NAMES = { 'gecko-man': 'Gecko man', 'gecko-woman': 'Gecko woman', espeak: 'eSpeak NG', 'chimera-male': 'CHIMERA male', 'chimera-female': 'CHIMERA female', librispeech: 'Real speech' }
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const audio = new Audio()
 let playing = null
 function play(btn, src) {
@@ -84,6 +99,7 @@ function play(btn, src) {
 audio.onended = () => { if (playing) playing.classList.remove('on'); playing = null }
 
 const bench = await (await fetch('bench/bench.json')).json()
+NAMES = { ...NAMES, ...(bench.names || {}) }
 let order = bench.engines.slice()
 let blind = false
 
@@ -113,6 +129,43 @@ $('blind').onchange = () => {
 }
 $('reveal').onclick = () => { blind = false; $('blind').checked = false; $('reveal').hidden = true; alert(order.map((e, i) => String.fromCharCode(65 + i) + ' = ' + NAMES[e]).join('\n')); render() }
 $('asr').textContent = bench.asr || 'no score'
+// Score table: one row per engine; Whisper runs (newest last) then PocketSphinx "all" from the text table.
+function scores() {
+  const ps = {}
+  for (const line of (bench.asr || '').split('\n')) {
+    const m = line.match(/^(\S+)\s.*?(\d+)%\s*$/)
+    if (m) ps[m[1]] = m[2] + '%'
+  }
+  const runs = bench.whisper || []
+  const eng = [...new Set([...bench.engines, ...runs.flatMap((r) => Object.keys(r.summary)), ...Object.keys(ps)])]
+  eng.sort((a, b) => (a === 'librispeech') - (b === 'librispeech'))
+  const pct = (x) => (x == null ? '' : Math.round(100 * x) + '%')
+  const CN = { clean: 'clean', phone: 'phone band', lp4k: 'low-pass 4k', pink10: 'pink noise 10 dB', babble10: 'babble 10 dB' }
+  const cols = runs.map((r) => Object.keys(r.conditions || { clean: 1 }))
+  let h = '<tr><th>Engine</th>' + runs.map((r, k) => `<th>Whisper words${runs.length > 1 ? '<br><span class="hint">' + esc(r.label) + '</span>' : ''}</th>` +
+    cols[k].map((c) => `<th>WER ${esc(CN[c] || c)}</th>`).join('')).join('') + '<th>PocketSphinx words</th></tr>'
+  for (const e of eng) {
+    h += `<tr><td class="w">${esc(NAMES[e] || e)}</td>` + runs.map((r, k) => {
+      const s = r.summary[e] || {}
+      const w = s.words ? `${pct(s.words.acc)} <span class="hint">${s.words.ok}/${s.words.n}</span>` : ''
+      const c = cols[k].map((c) => {
+        const v = r.conditions ? (r.conditions[c] || {})[e] : s.sentences && s.sentences.wer
+        return `<td class="n">${pct(v)}</td>`
+      }).join('')
+      return `<td class="n">${w}</td>` + c
+    }).join('') + `<td class="n">${ps[e] || ''}</td></tr>`
+  }
+  $('scores').innerHTML = h
+  const last = runs[runs.length - 1]
+  $('scorenote').textContent = last ? `Whisper: ${last.label} (faster-whisper ${last.model}, CPU). The row "Real speech" is 10 LibriSpeech utterances (CC BY 4.0) scored the same way.` : 'No Whisper score yet.'
+  if (last) {
+    const se = Object.keys(last.sentences).filter((e) => bench.engines.includes(e))
+    const sents = [...new Set(se.flatMap((e) => last.sentences[e]).map((x) => x.ref))]
+    $('heard').innerHTML = '<table><tr><th>Sentence</th>' + se.map((e) => `<th>${esc(NAMES[e] || e)}</th>`).join('') + '</tr>' +
+      sents.map((t) => `<tr><td>${esc(t)}</td>` + se.map((e) => `<td>${esc((last.sentences[e].find((x) => x.ref === t) || {}).hyp || '')}</td>`).join('') + '</tr>').join('') + '</table>'
+  }
+}
+scores()
 render()
 
 let gp = null

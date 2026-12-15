@@ -1,6 +1,8 @@
 {
  "engines": [
+  "gecko-v1-man",
   "gecko-man",
+  "gecko-v1-woman",
   "gecko-woman",
   "espeak",
   "chimera-male",
@@ -1721,7 +1723,1432 @@
    "text": "Seven quick gnats sat on a sunny hat.",
    "engine": "chimera-female",
    "src": "audio/chimera-female/s-gnats.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "heed",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-heed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hid",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hid.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hayed",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hayed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "head",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-head.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "had",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-had.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hod",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hod.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hawed",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hawed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hoed",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hoed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hood",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hood.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "who'd",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-whod.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hud",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-hud.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "heard",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/vowels-heard.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "bat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-bat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "pat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-pat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "mat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-mat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "sat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-sat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "fat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-fat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "hat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-hat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "that",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-that.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "cat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-cat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "rat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-rat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "vat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-vat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "gnat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-gnat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "chat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/onsets-chat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cap",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cap.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cab",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cab.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cat",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cad",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cad.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "can",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-can.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cash",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cash.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "calf",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-calf.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cam",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cam.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cast",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-cast.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "catch",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/codas-catch.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "zero",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-zero.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "one",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-one.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "two",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-two.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "three",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-three.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "four",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-four.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "five",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-five.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "six",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-six.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "seven",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-seven.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "eight",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-eight.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "nine",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/digits-nine.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "hello",
+   "text": "Hello, how are you today?",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/s-hello.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/s-well.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "gnats",
+   "text": "Seven quick gnats sat on a sunny hat.",
+   "engine": "gecko-v1-man",
+   "src": "audio/gecko-v1-man/s-gnats.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "heed",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-heed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hid",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hid.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hayed",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hayed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "head",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-head.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "had",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-had.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hod",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hod.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hawed",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hawed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hoed",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hoed.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hood",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hood.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "who'd",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-whod.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "hud",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-hud.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "vowels",
+   "text": "heard",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/vowels-heard.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "bat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-bat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "pat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-pat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "mat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-mat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "sat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-sat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "fat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-fat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "hat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-hat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "that",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-that.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "cat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-cat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "rat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-rat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "vat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-vat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "gnat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-gnat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "onsets",
+   "text": "chat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/onsets-chat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cap",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cap.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cab",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cab.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cat",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cat.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cad",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cad.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "can",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-can.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cash",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cash.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "calf",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-calf.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cam",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cam.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "cast",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-cast.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "codas",
+   "text": "catch",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/codas-catch.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "zero",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-zero.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "one",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-one.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "two",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-two.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "three",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-three.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "four",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-four.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "five",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-five.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "six",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-six.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "seven",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-seven.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "eight",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-eight.mp3"
+  },
+  {
+   "kind": "word",
+   "list": "digits",
+   "text": "nine",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/digits-nine.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "hello",
+   "text": "Hello, how are you today?",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/s-hello.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/s-well.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "gnats",
+   "text": "Seven quick gnats sat on a sunny hat.",
+   "engine": "gecko-v1-woman",
+   "src": "audio/gecko-v1-woman/s-gnats.mp3"
   }
  ],
- "asr": "engine          vowels    onsets     codas    digits     all\nchimera-female      3/12      7/12      2/10      7/10     43%\nchimera-male      6/12      6/12      3/10      9/10     55%\nespeak            8/12      4/12      3/10      8/10     52%\ngecko-boy         4/12      3/12      3/10      3/10     30%\ngecko-girl        3/12      3/12      1/10      2/10     20%\ngecko-man         2/12      5/12      2/10      4/10     30%\ngecko-woman       1/12      3/12      2/10      4/10     23%\nchimera-female codas cab>can cad>can calf>can cam>can cap>cad cast>cad cat>cad catch>can\nchimera-female digits five>nine four>five one>nine\nchimera-female onsets bat>that gnat>mat pat>hat rat>that vat>that\nchimera-female vowels had>head hawed>hod heard>hood heed>hayed hid>hayed hod>had hoed>had hood>hoed who'd>hoed\nchimera-male codas cab>can calf>cad cam>can cap>cad cash>catch cast>catch cat>cad\nchimera-male digits five>nine\nchimera-male onsets cat>hat gnat>mat hat>that pat>that rat>that vat>that\nchimera-male vowels had>hood hawed>hoed heed>hayed hoed>hod hood>hoed hud>hoed\nespeak codas cap>can cat>can can>calf cash>can calf>can cam>cad catch>can\nespeak digits six>two eight>nine\nespeak onsets bat>that pat>that fat>sat hat>that that>vat cat>that rat>mat vat>mat\nespeak vowels hayed>head hod>hawed hood>hoed hud>hood\ngecko-boy codas cap>can cab>can cad>can cash>cam calf>can cast>can catch>cat\ngecko-boy digits one>nine three>zero four>nine five>nine six>nine seven>nine eight>?\ngecko-boy onsets bat>rat sat>that fat>mat hat>? that>rat cat>pat vat>mat gnat>mat chat>cat\ngecko-boy vowels heed>head hid>head had>? hod>head hawed>hod hoed>heard hud>had heard>head\ngecko-girl codas cap>can cab>can cat>cad cad>can cash>cat calf>can cam>can cast>cad catch>can\ngecko-girl digits zero>eight one>nine three>zero four>nine five>nine six>eight seven>nine eight>two\ngecko-girl onsets bat>that mat>gnat sat>gnat fat>gnat that>rat cat>pat vat>that gnat>mat chat>pat\ngecko-girl vowels heed>head hid>hayed had>head hod>had hawed>hod hoed>had who'd>hood hud>had heard>head\ngecko-man codas cap>cad cab>can cat>can cad>can cash>can calf>cad cast>cad catch>cad\ngecko-man digits one>nine two>four four>five five>nine six>eight eight>?\ngecko-man onsets sat>that fat>that hat>pat that>mat rat>mat vat>that gnat>that\ngecko-man vowels heed>hayed hid>head hayed>head had>head hod>head hawed>hod hoed>hod hood>hod who'd>hawed hud>head\ngecko-woman codas cap>cad cab>can cat>cad cad>can cash>cad calf>can cast>can catch>cad\ngecko-woman digits one>nine three>nine four>five five>nine six>one eight>two\ngecko-woman onsets bat>that sat>that fat>that hat>pat that>rat rat>that vat>that gnat>rat chat>pat\ngecko-woman vowels heed>head hid>hayed hayed>head had>head hod>head hawed>hod hoed>had hood>head who'd>head hud>head heard>head\n"
+ "asr": "engine          vowels    onsets     codas    digits     all\nchimera-female      3/12      7/12      2/10      7/10     43%\nchimera-male      6/12      6/12      3/10      9/10     55%\nespeak            8/12      4/12      3/10      8/10     52%\ngecko-v1-boy         4/12      3/12      3/10      3/10     30%\ngecko-v1-girl        3/12      3/12      1/10      2/10     20%\ngecko-v1-man         2/12      5/12      2/10      4/10     30%\ngecko-v1-woman       1/12      3/12      2/10      4/10     23%\nchimera-female codas cab>can cad>can calf>can cam>can cap>cad cast>cad cat>cad catch>can\nchimera-female digits five>nine four>five one>nine\nchimera-female onsets bat>that gnat>mat pat>hat rat>that vat>that\nchimera-female vowels had>head hawed>hod heard>hood heed>hayed hid>hayed hod>had hoed>had hood>hoed who'd>hoed\nchimera-male codas cab>can calf>cad cam>can cap>cad cash>catch cast>catch cat>cad\nchimera-male digits five>nine\nchimera-male onsets cat>hat gnat>mat hat>that pat>that rat>that vat>that\nchimera-male vowels had>hood hawed>hoed heed>hayed hoed>hod hood>hoed hud>hoed\nespeak codas cap>can cat>can can>calf cash>can calf>can cam>cad catch>can\nespeak digits six>two eight>nine\nespeak onsets bat>that pat>that fat>sat hat>that that>vat cat>that rat>mat vat>mat\nespeak vowels hayed>head hod>hawed hood>hoed hud>hood\ngecko-v1-boy codas cap>can cab>can cad>can cash>cam calf>can cast>can catch>cat\ngecko-v1-boy digits one>nine three>zero four>nine five>nine six>nine seven>nine eight>?\ngecko-v1-boy onsets bat>rat sat>that fat>mat hat>? that>rat cat>pat vat>mat gnat>mat chat>cat\ngecko-v1-boy vowels heed>head hid>head had>? hod>head hawed>hod hoed>heard hud>had heard>head\ngecko-v1-girl codas cap>can cab>can cat>cad cad>can cash>cat calf>can cam>can cast>cad catch>can\ngecko-v1-girl digits zero>eight one>nine three>zero four>nine five>nine six>eight seven>nine eight>two\ngecko-v1-girl onsets bat>that mat>gnat sat>gnat fat>gnat that>rat cat>pat vat>that gnat>mat chat>pat\ngecko-v1-girl vowels heed>head hid>hayed had>head hod>had hawed>hod hoed>had who'd>hood hud>had heard>head\ngecko-v1-man codas cap>cad cab>can cat>can cad>can cash>can calf>cad cast>cad catch>cad\ngecko-v1-man digits one>nine two>four four>five five>nine six>eight eight>?\ngecko-v1-man onsets sat>that fat>that hat>pat that>mat rat>mat vat>that gnat>that\ngecko-v1-man vowels heed>hayed hid>head hayed>head had>head hod>head hawed>hod hoed>hod hood>hod who'd>hawed hud>head\ngecko-v1-woman codas cap>cad cab>can cat>cad cad>can cash>cad calf>can cast>can catch>cad\ngecko-v1-woman digits one>nine three>nine four>five five>nine six>one eight>two\ngecko-v1-woman onsets bat>that sat>that fat>that hat>pat that>rat rat>that vat>that gnat>rat chat>pat\ngecko-v1-woman vowels heed>head hid>hayed hayed>head had>head hod>head hawed>hod hoed>had hood>head who'd>head hud>head heard>head\n\n",
+ "names": {
+  "gecko-v1-man": "Gecko man (v1)",
+  "gecko-v1-woman": "Gecko woman (v1)",
+  "gecko-man": "Gecko man",
+  "gecko-woman": "Gecko woman",
+  "espeak": "eSpeak NG",
+  "chimera-male": "CHIMERA male",
+  "chimera-female": "CHIMERA female",
+  "librispeech": "Real speech",
+  "gecko-boy": "Gecko boy",
+  "gecko-girl": "Gecko girl",
+  "gecko-v1-boy": "Gecko boy (v1)",
+  "gecko-v1-girl": "Gecko girl (v1)"
+ },
+ "whisper": [
+  {
+   "label": "2026-12-15, engine v1, Whisper small.en",
+   "model": "small.en",
+   "date": "2026-12-15",
+   "summary": {
+    "gecko-v1-man": {
+     "words": {
+      "ok": 3,
+      "n": 44,
+      "acc": 0.06818181818181818,
+      "contains": 0.045454545454545456,
+      "lists": {
+       "vowels": [
+        0,
+        12
+       ],
+       "onsets": [
+        0,
+        12
+       ],
+       "codas": [
+        0,
+        10
+       ],
+       "digits": [
+        3,
+        10
+       ]
+      }
+     },
+     "sentences": {
+      "n": 20,
+      "edits": 118,
+      "words": 158,
+      "wer": 0.7468354430379747
+     }
+    },
+    "gecko-v1-woman": {
+     "words": {
+      "ok": 2,
+      "n": 44,
+      "acc": 0.045454545454545456,
+      "contains": 0.045454545454545456,
+      "lists": {
+       "vowels": [
+        0,
+        12
+       ],
+       "onsets": [
+        0,
+        12
+       ],
+       "codas": [
+        0,
+        10
+       ],
+       "digits": [
+        2,
+        10
+       ]
+      }
+     },
+     "sentences": {
+      "n": 20,
+      "edits": 145,
+      "words": 158,
+      "wer": 0.9177215189873418
+     }
+    },
+    "gecko-v1-boy": {
+     "words": {
+      "ok": 3,
+      "n": 44,
+      "acc": 0.06818181818181818,
+      "contains": 0.06818181818181818,
+      "lists": {
+       "vowels": [
+        0,
+        12
+       ],
+       "onsets": [
+        0,
+        12
+       ],
+       "codas": [
+        0,
+        10
+       ],
+       "digits": [
+        3,
+        10
+       ]
+      }
+     }
+    },
+    "gecko-v1-girl": {
+     "words": {
+      "ok": 2,
+      "n": 44,
+      "acc": 0.045454545454545456,
+      "contains": 0.045454545454545456,
+      "lists": {
+       "vowels": [
+        0,
+        12
+       ],
+       "onsets": [
+        0,
+        12
+       ],
+       "codas": [
+        0,
+        10
+       ],
+       "digits": [
+        2,
+        10
+       ]
+      }
+     }
+    },
+    "espeak": {
+     "words": {
+      "ok": 19,
+      "n": 44,
+      "acc": 0.4318181818181818,
+      "contains": 0.4090909090909091,
+      "lists": {
+       "vowels": [
+        4,
+        12
+       ],
+       "onsets": [
+        2,
+        12
+       ],
+       "codas": [
+        5,
+        10
+       ],
+       "digits": [
+        8,
+        10
+       ]
+      }
+     },
+     "sentences": {
+      "n": 20,
+      "edits": 14,
+      "words": 158,
+      "wer": 0.08860759493670886
+     }
+    },
+    "chimera-male": {
+     "words": {
+      "ok": 14,
+      "n": 44,
+      "acc": 0.3181818181818182,
+      "contains": 0.3181818181818182,
+      "lists": {
+       "vowels": [
+        4,
+        12
+       ],
+       "onsets": [
+        1,
+        12
+       ],
+       "codas": [
+        2,
+        10
+       ],
+       "digits": [
+        7,
+        10
+       ]
+      }
+     },
+     "sentences": {
+      "n": 20,
+      "edits": 37,
+      "words": 158,
+      "wer": 0.23417721518987342
+     }
+    },
+    "chimera-female": {
+     "words": {
+      "ok": 13,
+      "n": 44,
+      "acc": 0.29545454545454547,
+      "contains": 0.29545454545454547,
+      "lists": {
+       "vowels": [
+        4,
+        12
+       ],
+       "onsets": [
+        1,
+        12
+       ],
+       "codas": [
+        1,
+        10
+       ],
+       "digits": [
+        7,
+        10
+       ]
+      }
+     },
+     "sentences": {
+      "n": 20,
+      "edits": 37,
+      "words": 158,
+      "wer": 0.23417721518987342
+     }
+    },
+    "librispeech": {
+     "sentences": {
+      "n": 10,
+      "edits": 12,
+      "words": 254,
+      "wer": 0.047244094488188976
+     }
+    }
+   },
+   "conditions": {
+    "clean": {
+     "gecko-v1-man": 0.7468,
+     "gecko-v1-woman": 0.9177,
+     "espeak": 0.0886,
+     "chimera-male": 0.2342,
+     "chimera-female": 0.2342,
+     "librispeech": 0.0472
+    },
+    "phone": {
+     "gecko-v1-man": 0.8354,
+     "gecko-v1-woman": 0.8608,
+     "espeak": 0.3101,
+     "chimera-male": 0.1962,
+     "chimera-female": 0.3101,
+     "librispeech": 0.0551
+    },
+    "lp4k": {
+     "gecko-v1-man": 0.7532,
+     "gecko-v1-woman": 0.8101,
+     "espeak": 0.2911,
+     "chimera-male": 0.2025,
+     "chimera-female": 0.2658,
+     "librispeech": 0.0512
+    },
+    "pink10": {
+     "gecko-v1-man": 0.8481,
+     "gecko-v1-woman": 0.981,
+     "espeak": 0.1899,
+     "chimera-male": 0.5253,
+     "chimera-female": 0.538,
+     "librispeech": 0.0551
+    },
+    "babble10": {
+     "gecko-v1-man": 0.8797,
+     "gecko-v1-woman": 0.9241,
+     "espeak": 0.4177,
+     "chimera-male": 0.3924,
+     "chimera-female": 0.6835,
+     "librispeech": 0.0787
+    }
+   },
+   "sentences": {
+    "gecko-v1-man": [
+     {
+      "ref": "The birch canoe slid on the smooth planks.",
+      "hyp": "The fur canals laid on a smooth blanks."
+     },
+     {
+      "ref": "Glue the sheet to the dark blue background.",
+      "hyp": "The ruler lead to the dark blue background."
+     },
+     {
+      "ref": "It's easy to tell the depth of a well.",
+      "hyp": "It is a total death of a whale."
+     },
+     {
+      "ref": "These days a chicken leg is a rare dish.",
+      "hyp": "Please, don't forget to subscribe to our channel!"
+     },
+     {
+      "ref": "Rice is often served in round bowls.",
+      "hyp": "Rice is often heard in oven bowl."
+     },
+     {
+      "ref": "The juice of lemons makes fine punch.",
+      "hyp": "That move from lemon makes mine pump."
+     },
+     {
+      "ref": "The box was thrown beside the parked truck.",
+      "hyp": "The back wall are all beside the park truck."
+     },
+     {
+      "ref": "The hogs were fed chopped corn and garbage.",
+      "hyp": "The other bed popped corn and garbage."
+     },
+     {
+      "ref": "Four hours of steady work faced us.",
+      "hyp": "For our loves that they work with us."
+     },
+     {
+      "ref": "Large size in stockings is hard to sell.",
+      "hyp": "Laa raa raa lien haa kang nai laa raa ku plaal"
+     },
+     {
+      "ref": "The boy was there when the sun rose.",
+      "hyp": "The Bible is in its own."
+     },
+     {
+      "ref": "A rod is used to catch pink salmon.",
+      "hyp": "There are deluges who get pink lemon."
+     },
+     {
+      "ref": "The source of the huge river is the clear spring.",
+      "hyp": "Let's all have a hoot away from that rare spring."
+     },
+     {
+      "ref": "Kick the ball straight and follow through.",
+      "hyp": "pick up all the weight and follow through"
+     },
+     {
+      "ref": "Help the woman get back to her feet.",
+      "hyp": "Let the woman get back to her beat."
+     },
+     {
+      "ref": "A pot of tea helps to pass the evening.",
+      "hyp": "A part of the health of past the evening."
+     },
+     {
+      "ref": "Smoky fires lack flame and heat.",
+      "hyp": "Smoke it fire like lemon tea."
+     },
+     {
+      "ref": "The soft cushion broke the man's fall.",
+      "hyp": "The left coast on the road remain a mall."
+     },
+     {
+      "ref": "The salt breeze came across from the sea.",
+      "hyp": "That's all the way it came across from the sea."
+     },
+     {
+      "ref": "The girl at the booth sold fifty bonds.",
+      "hyp": "The girl ate a book-hold with a banana"
+     }
+    ],
+    "gecko-v1-woman": [
+     {
+      "ref": "The birch canoe slid on the smooth planks.",
+      "hyp": "The bird cuddles way down at some old planks."
+     },
+     {
+      "ref": "Glue the sheet to the dark blue background.",
+      "hyp": "The rule of people, the bad rule back down."
+     },
+     {
+      "ref": "It's easy to tell the depth of a well.",
+      "hyp": "It is a total death of a well."
+     },
+     {
+      "ref": "These days a chicken leg is a rare dish.",
+      "hyp": "These days are ticker than I ever did."
+     },
+     {
+      "ref": "Rice is often served in round bowls.",
+      "hyp": "I see love and hurt and I love the ball."
+     },
+     {
+      "ref": "The juice of lemons makes fine punch.",
+      "hyp": "La-da-la-la-la-la-ma-ma-ma-ma-ma-ma-ma-ma-ma"
+     },
+     {
+      "ref": "The box was thrown beside the parked truck.",
+      "hyp": "The baklala all beside a parked truck."
+     },
+     {
+      "ref": "The hogs were fed chopped corn and garbage.",
+      "hyp": "The heart of our friends has fallen on the garbage."
+     },
+     {
+      "ref": "Four hours of steady work faced us.",
+      "hyp": "All our loves that they work with us."
+     },
+     {
+      "ref": "Large size in stockings is hard to sell.",
+      "hyp": "La la la la la la la la la la la"
+     },
+     {
+      "ref": "The boy was there when the sun rose.",
+      "hyp": "The boy Molly read a sorrow."
+     },
+     {
+      "ref": "A rod is used to catch pink salmon.",
+      "hyp": "Around the moon pocket pink lemon."
+     },
+     {
+      "ref": "The source of the huge river is the clear spring.",
+      "hyp": "Let's all have a highway way that plays ring."
+     },
+     {
+      "ref": "Kick the ball straight and follow through.",
+      "hyp": "Pick up all the weight and follow through"
+     },
+     {
+      "ref": "Help the woman get back to her feet.",
+      "hyp": "At the moment I got back to her feet."
+     },
+     {
+      "ref": "A pot of tea helps to pass the evening.",
+      "hyp": "The park of T.F. will pass the evening."
+     },
+     {
+      "ref": "Smoky fires lack flame and heat.",
+      "hyp": "Smoke it my, or I'll act blame and hate."
+     },
+     {
+      "ref": "The soft cushion broke the man's fall.",
+      "hyp": "Let's not post on the road from any mall."
+     },
+     {
+      "ref": "The salt breeze came across from the sea.",
+      "hyp": "That's all the rain came across from the sea."
+     },
+     {
+      "ref": "The girl at the booth sold fifty bonds.",
+      "hyp": "The girl ate the food, she ate the banana."
+     }
+    ],
+    "espeak": [
+     {
+      "ref": "The birch canoe slid on the smooth planks.",
+      "hyp": "The merch can be slid on the smooth planks."
+     },
+     {
+      "ref": "Glue the sheet to the dark blue background.",
+      "hyp": "Glue the sheet to the dark blue background."
+     },
+     {
+      "ref": "It's easy to tell the depth of a well.",
+      "hyp": "It's easy to tell the depth of it well."
+     },
+     {
+      "ref": "These days a chicken leg is a rare dish.",
+      "hyp": "These bema chicken leg is a rare dish."
+     },
+     {
+      "ref": "Rice is often served in round bowls.",
+      "hyp": "Rice is often served in round bowls."
+     },
+     {
+      "ref": "The juice of lemons makes fine punch.",
+      "hyp": "The juice of lemons makes fine punch."
+     },
+     {
+      "ref": "The box was thrown beside the parked truck.",
+      "hyp": "The box was thrown beside the parked truck."
+     },
+     {
+      "ref": "The hogs were fed chopped corn and garbage.",
+      "hyp": "The hogs were fed chopped corn and garbage."
+     },
+     {
+      "ref": "Four hours of steady work faced us.",
+      "hyp": "Four hours of steady work phase, thus."
+     },
+     {
+      "ref": "Large size in stockings is hard to sell.",
+      "hyp": "Large-sided stockings is hard to sell."
+     },
+     {
+      "ref": "The boy was there when the sun rose.",
+      "hyp": "The boy was there when the sun rose."
+     },
+     {
+      "ref": "A rod is used to catch pink salmon.",
+      "hyp": "A rod is used to catch pink salmon."
+     },
+     {
+      "ref": "The source of the huge river is the clear spring.",
+      "hyp": "The source of the huge river is the clear spring."
+     },
+     {
+      "ref": "Kick the ball straight and follow through.",
+      "hyp": "Kick the ball straight and follow through."
+     },
+     {
+      "ref": "Help the woman get back to her feet.",
+      "hyp": "Help the woman get back to her feet."
+     },
+     {
+      "ref": "A pot of tea helps to pass the evening.",
+      "hyp": "A pot of tea helps to pass the evening."
+     },
+     {
+      "ref": "Smoky fires lack flame and heat.",
+      "hyp": "Smokey fire zack flame and heat."
+     },
+     {
+      "ref": "The soft cushion broke the man's fall.",
+      "hyp": "The soft cushion broke the men's fall."
+     },
+     {
+      "ref": "The salt breeze came across from the sea.",
+      "hyp": "The salt breeze came across from the sea."
+     },
+     {
+      "ref": "The girl at the booth sold fifty bonds.",
+      "hyp": "The girl at the booth sold 50 bonds."
+     }
+    ],
+    "chimera-male": [
+     {
+      "ref": "The birch canoe slid on the smooth planks.",
+      "hyp": "The bird's close to it into the smooth planks."
+     },
+     {
+      "ref": "Glue the sheet to the dark blue background.",
+      "hyp": "screw the sheet to the dark blue background"
+     },
+     {
+      "ref": "It's easy to tell the depth of a well.",
+      "hyp": "It's easy to tell the depth of the well."
+     },
+     {
+      "ref": "These days a chicken leg is a rare dish.",
+      "hyp": "These days chicken leg is the rare dish."
+     },
+     {
+      "ref": "Rice is often served in round bowls.",
+      "hyp": "Rice is often served in round bowls."
+     },
+     {
+      "ref": "The juice of lemons makes fine punch.",
+      "hyp": "The truth of lemon makes fine punch."
+     },
+     {
+      "ref": "The box was thrown beside the parked truck.",
+      "hyp": "The box was thrown beside the parked truck."
+     },
+     {
+      "ref": "The hogs were fed chopped corn and garbage.",
+      "hyp": "The hags were fed chopped corn and garbage."
+     },
+     {
+      "ref": "Four hours of steady work faced us.",
+      "hyp": "4 hours instead to work facepalm"
+     },
+     {
+      "ref": "Large size in stockings is hard to sell.",
+      "hyp": "The large size in stockings is hard to sell."
+     },
+     {
+      "ref": "The boy was there when the sun rose.",
+      "hyp": "The bayou was there when the sun rose."
+     },
+     {
+      "ref": "A rod is used to catch pink salmon.",
+      "hyp": "A rod is used to catch pink salmon."
+     },
+     {
+      "ref": "The source of the huge river is the clear spring.",
+      "hyp": "The source of the fuel driver is the gear spring."
+     },
+     {
+      "ref": "Kick the ball straight and follow through.",
+      "hyp": "Kick the ball straight and follow through."
+     },
+     {
+      "ref": "Help the woman get back to her feet.",
+      "hyp": "Help the woman get back to her feet."
+     },
+     {
+      "ref": "A pot of tea helps to pass the evening.",
+      "hyp": "The paddity helped to pass the aining."
+     },
+     {
+      "ref": "Smoky fires lack flame and heat.",
+      "hyp": "Smokey fires like flamin' heat"
+     },
+     {
+      "ref": "The soft cushion broke the man's fall.",
+      "hyp": "The soft cushion broke the men's hall."
+     },
+     {
+      "ref": "The salt breeze came across from the sea.",
+      "hyp": "As the solid breeze came across from the sea,"
+     },
+     {
+      "ref": "The girl at the booth sold fifty bonds.",
+      "hyp": "The girl at the booth sold her 50 bands."
+     }
+    ],
+    "chimera-female": [
+     {
+      "ref": "The birch canoe slid on the smooth planks.",
+      "hyp": "The bridge can oscillate into the smooth planks."
+     },
+     {
+      "ref": "Glue the sheet to the dark blue background.",
+      "hyp": "Glue the sheet from the dark blue background."
+     },
+     {
+      "ref": "It's easy to tell the depth of a well.",
+      "hyp": "It's easy to tell the depth of the well."
+     },
+     {
+      "ref": "These days a chicken leg is a rare dish.",
+      "hyp": "These days, chicken leg is a rare dish."
+     },
+     {
+      "ref": "Rice is often served in round bowls.",
+      "hyp": "Rice is often served in round bowls."
+     },
+     {
+      "ref": "The juice of lemons makes fine punch.",
+      "hyp": "The juice of lemon makes fine punch."
+     },
+     {
+      "ref": "The box was thrown beside the parked truck.",
+      "hyp": "The box was thrown beside the parked truck."
+     },
+     {
+      "ref": "The hogs were fed chopped corn and garbage.",
+      "hyp": "The hogs were fed chopped corn and garbage."
+     },
+     {
+      "ref": "Four hours of steady work faced us.",
+      "hyp": "Follow the steadywork Facebook."
+     },
+     {
+      "ref": "Large size in stockings is hard to sell.",
+      "hyp": "The large size in stockings is hard to sell."
+     },
+     {
+      "ref": "The boy was there when the sun rose.",
+      "hyp": "The bayou is the land the sun rose."
+     },
+     {
+      "ref": "A rod is used to catch pink salmon.",
+      "hyp": "The rod is used to catch pink salmon."
+     },
+     {
+      "ref": "The source of the huge river is the clear spring.",
+      "hyp": "The source of the fuel driver is the gear spring."
+     },
+     {
+      "ref": "Kick the ball straight and follow through.",
+      "hyp": "Kick the ball straight and follow through."
+     },
+     {
+      "ref": "Help the woman get back to her feet.",
+      "hyp": "Help the woman get back to her feet."
+     },
+     {
+      "ref": "A pot of tea helps to pass the evening.",
+      "hyp": "The polity helps to pass the healing."
+     },
+     {
+      "ref": "Smoky fires lack flame and heat.",
+      "hyp": "Smokey fire's lack of flame and heat."
+     },
+     {
+      "ref": "The soft cushion broke the man's fall.",
+      "hyp": "The soft cushion broke the man's fall."
+     },
+     {
+      "ref": "The salt breeze came across from the sea.",
+      "hyp": "The solid bodies came across from the sea."
+     },
+     {
+      "ref": "The girl at the booth sold fifty bonds.",
+      "hyp": "The girl with the books sold her 50 bands."
+     }
+    ],
+    "librispeech": [
+     {
+      "ref": "MISTER QUILTER IS THE APOSTLE OF THE MIDDLE CLASSES AND WE ARE GLAD TO WELCOME HIS GOSPEL",
+      "hyp": "Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel."
+     },
+     {
+      "ref": "NOR IS MISTER QUILTER'S MANNER LESS INTERESTING THAN HIS MATTER",
+      "hyp": "Nor is Mr. Quilter's manner less interesting than his matter."
+     },
+     {
+      "ref": "HE TELLS US THAT AT THIS FESTIVE SEASON OF THE YEAR WITH CHRISTMAS AND ROAST BEEF LOOMING BEFORE US SIMILES DRAWN FROM EATING AND ITS RESULTS OCCUR MOST READILY TO THE MIND",
+      "hyp": "He tells us that at this festive season of the year, with Christmas and roast beef looming before us, similes drawn from eating and its results occur most readily to the mind."
+     },
+     {
+      "ref": "HE HAS GRAVE DOUBTS WHETHER SIR FREDERICK LEIGHTON'S WORK IS REALLY GREEK AFTER ALL AND CAN DISCOVER IN IT BUT LITTLE OF ROCKY ITHACA",
+      "hyp": "He has grave doubts whether Sir Frederick Layton's work is really Greek after all, and can discover in it but little of rocky Ithaca."
+     },
+     {
+      "ref": "LINNELL'S PICTURES ARE A SORT OF UP GUARDS AND AT EM PAINTINGS AND MASON'S EXQUISITE IDYLLS ARE AS NATIONAL AS A JINGO POEM MISTER BIRKET FOSTER'S LANDSCAPES SMILE AT ONE MUCH IN THE SAME WAY THAT MISTER CARKER USED TO FLASH HIS TEETH AND MISTER JOHN COLLIER GIVES HIS SITTER A CHEERFUL SLAP ON THE BACK BEFORE HE SAYS LIKE A SHAMPOOER IN A TURKISH BATH NEXT MAN",
+      "hyp": "Lanell's pictures are a sort of up guards and Adam paintings, and Mason's exquisite ittles are as national as a jingo poem. Mr. Burkett fosters landscapes, smile at one much in the same way that Mr. Karker used to flash his teeth. And Mr. John Collier gives his sitter a cheerful slap on the back before he says, like a shampooer in a Turkish bath, next man."
+     },
+     {
+      "ref": "IT IS OBVIOUSLY UNNECESSARY FOR US TO POINT OUT HOW LUMINOUS THESE CRITICISMS ARE HOW DELICATE IN EXPRESSION",
+      "hyp": "It is obviously unnecessary for us to point out how luminous these criticisms are, how delicate an expression"
+     },
+     {
+      "ref": "ON THE GENERAL PRINCIPLES OF ART MISTER QUILTER WRITES WITH EQUAL LUCIDITY",
+      "hyp": "On the general principles of art, Mr. Quilter writes with equal lucidity."
+     },
+     {
+      "ref": "PAINTING HE TELLS US IS OF A DIFFERENT QUALITY TO MATHEMATICS AND FINISH IN ART IS ADDING MORE FACT",
+      "hyp": "Painting, he tells us, is of a different quality to mathematics, and finish in art is adding more factor."
+     },
+     {
+      "ref": "AS FOR ETCHINGS THEY ARE OF TWO KINDS BRITISH AND FOREIGN",
+      "hyp": "As for etchings, they are of two kinds, British and foreign."
+     },
+     {
+      "ref": "HE LAMENTS MOST BITTERLY THE DIVORCE THAT HAS BEEN MADE BETWEEN DECORATIVE ART AND WHAT WE USUALLY CALL PICTURES MAKES THE CUSTOMARY APPEAL TO THE LAST JUDGMENT AND REMINDS US THAT IN THE GREAT DAYS OF ART MICHAEL ANGELO WAS THE FURNISHING UPHOLSTERER",
+      "hyp": "He laments most bitterly the divorce that has been made between decorative art and what we usually call pictures, makes a customary appeal to the Last Judgment, and reminds us that in the great days of art Michelangelo was the furnishing upholsterer."
+     }
+    ]
+   }
+  }
+ ]
 }

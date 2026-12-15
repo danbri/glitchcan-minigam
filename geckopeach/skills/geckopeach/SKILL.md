@@ -46,6 +46,39 @@ Intelligibility (closed-set words, PocketSphinx, eSpeak NG as baseline):
 PocketSphinx gets only 52% on eSpeak NG; use it to compare builds, never as a human score. Its dictionary
 lacks hayed, hod, hawed, hoed (asr-score.py adds them). JSGF rejects `<sil>` rules and quoted words.
 
+Whisper (open vocabulary, the stronger judge; added 2026-12-15):
+
+    pip install --break-system-packages faster-whisper scipy        # 20 s; model downloads on first use
+    python3 -I geckopeach/tools/render-sentences.py <dir> <chimera-binary>   # Harvard lists 1-2, adds to manifest
+    GECKO_BABBLE_DIR=<speech-wavs> python3 -I geckopeach/tools/whisper-score.py <dir> --model small.en --jobs 4 \
+        --conditions clean,phone,lp4k,pink10,babble10
+
+- Models are `Systran/faster-whisper-base.en` / `-small.en` (int8, CPU). Hugging Face serves the files from
+  us.aws.cdn.hf.co and cas-server.xethub.hf.co (xet), not only huggingface.co: all must be allowed.
+- faster-whisper 1.2.1 with av 19 fails in `decode_audio` (`metadata_errors`): whisper-score.py reads WAVs
+  itself with scipy and passes arrays. Use temperature 0 only: the default sampling fallback made bad clips
+  take 6 s and gave different answers per run.
+- Speed (4 cores, shared with other jobs): base.en 1.04 s per sentence with 1 job, 0.65 s with `--jobs 4`;
+  small.en 3.1 s and 1.5 s. Clean WER, base.en / small.en: eSpeak NG 16% / 9%, LibriSpeech 6.7% / 4.7%.
+  Use small.en for reports; base.en is the fast reward (same ranking: see the landscape doc).
+- Reward API: `score(wav_paths, refs, model, condition, jobs) -> per-item WER`; the model loads once per
+  process and the pool stays alive between calls. Normalising: case, punctuation, apostrophes,
+  digits to words, mr/mrs/dr; a homophone table for single words (two/to, four/for ...).
+- `degrade.py`: phone (300-3400 Hz), lp4k, pink10, babble10 (6 talkers from real speech; the runs used
+  LibriSpeech utterances 11-73 of `hf-internal-testing/librispeech_asr_dummy`, CC BY 4.0). Real speech
+  (utterances 1-10) stays at 5-8% WER in every condition, so a large drop under a condition is the voice.
+- Single words are hard for Whisper (no context, it writes the nearest common word): eSpeak NG gets 43%.
+  Compare single-word scores between engines only; sentence WER is the main number.
+- Baseline, engine v1, small.en, 2026-12-15 (words / sentence WER clean, phone, lp4k, pink10, babble10):
+  Gecko man 7% / 75 84 75 85 88%; Gecko woman 5% / 92 86 81 98 92%; eSpeak NG 43% / 9 31 29 19 42%;
+  CHIMERA male 32% / 23 20 20 53 39%; CHIMERA female 30% / 23 31 27 54 68%; real speech 5 6 5 6 8%.
+  Gecko's word misses show the pattern: open vowels heard right, onsets and codas lost (heed>wait, cat>get).
+
+Bench A/B: `tools/bench-build.py freeze` copied the v1 clips to `gecko-v1-man|woman` (done 2026-12-15).
+After an engine change: `node geckopeach/tools/intelligibility.mjs <dir>`, then
+`python3 -I geckopeach/tools/bench-build.py gecko <dir> --whisper <dir>/whisper.json --label "<date>, engine v2, Whisper small.en"`
+(re-renders only the live gecko columns; frozen and other engines stay).
+
 ## Retrain when
 
 Any change to: the shape model in articulators.js (and the same change in the WGSL in gpu-fit.js),
@@ -202,7 +235,7 @@ Faults found:
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
-ticked (addressed the same day, not yet re-heard). The automatic test puts it below eSpeak NG (man 39%, woman
-30%, against 52%). On h-vowel-d words the real-speaker classifier gives man 6/12, woman 8/12 (eSpeak NG 5/12),
+ticked (addressed the same day, not yet re-heard). The automatic tests put it below eSpeak NG: PocketSphinx man 39%, woman
+30%, against 52%; Whisper small.en sentence WER (engine v1) 75-92% against 9%. On h-vowel-d words the real-speaker classifier gives man 6/12, woman 8/12 (eSpeak NG 5/12),
 PocketSphinx 5/12 each (eSpeak 8/12). The vowel/source/pitch work cost the consonant lists 7 to 9 of 96 words
 on PocketSphinx (docs/geckopeach-20261215.md): tune both knob sets together. 1D tube: /l/ and /r/ approximate. English only.

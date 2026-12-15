@@ -16,6 +16,9 @@ Options: --sigma-decay multiplies sigma after every generation (floor --sigma-mi
 scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
 candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
 the lowest-scoring mean so far, but on a 6-sentence minibatch that is noisy: always re-check with --eval.
+The judge decodes greedily at temperature 0 with no fallback list: faster-whisper's default
+temperature fallback samples, and 3 of 28 identical WAVs got different transcripts. Runs before
+2026-12-15 10:00 UTC used the fallback.
 --eval writes eval.json (per sentence and condition WER) into --out, for paired comparisons
 (python3 -I geckopeach/tools/tune.py --compare A/eval.json B/eval.json: mean paired difference and its
 standard error over sentences).
@@ -136,7 +139,7 @@ class Judge:
         self.m = WhisperModel(model, device='cpu', compute_type='int8', cpu_threads=threads)
 
     def text(self, audio):
-        segs, _ = self.m.transcribe(audio, beam_size=1, language='en', condition_on_previous_text=False,
+        segs, _ = self.m.transcribe(audio, beam_size=1, language='en', condition_on_previous_text=False, temperature=0,
                                     without_timestamps=True)
         return ' '.join(s.text for s in segs).strip()
 
