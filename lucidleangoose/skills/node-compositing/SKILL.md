@@ -468,6 +468,13 @@ Code and numbers: lucidleangoose/docs/compositor-20261215.md, docs/compositor-br
 - **Small grade changes vanish at phone size.** The first London dusk look (exposure 1.5, saturation 1.32, split
   toning 0.8) was hard to tell from the old picture; the look needs a clear white balance shift and split toning at
   full strength to read on a phone.
+- **A hue-preserving curve turns fire pink.** Khronos PBR Neutral's shoulder desaturates very bright light toward
+  white along its own hue, so red-orange lava over 1 became pink-white in #dragon. Per-channel ACES lets the red
+  channel saturate first, so hot light goes yellow then white, as fire does. Use `aces` (or Drift's) for looks with
+  fire, lava or a low sun; keep `neutral` for product-like colour.
+- **Share a scratch folder carefully.** Another agent rebuilt `dist-after` in the shared scratchpad from its own
+  tree; the captures from it had `look: null`. Give build and capture folders a unique prefix and check a field
+  that only the new build reports before you judge a picture.
 - **No time term in dither or grain**: a fixed interleaved-gradient dither does not crawl in motion and is the
   same for both eyes. The Earth -1 band moves slowly (14 s a sweep) and is off in a headset.
 

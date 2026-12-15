@@ -28,7 +28,8 @@ const DRIFT_GLOW = { threshold: 1.3, knee: 3.1, gain: 1, tint: [0.36, 0.3, 0.24]
 
 export const LOOKS = Object.freeze({
   neutral: look({ label: 'Neutral', curve: 'neutral', vignette: 0 }),
-  day: look({ label: 'Day', curve: 'neutral', scurve: 0.1, sat: 1.06, glow: { threshold: 1.4, knee: 3, gain: 0.25, tint: [1, 0.97, 0.92], spread: 1 }, vignette: 0.18 }),
+  // ACES per channel: very bright saturated light (lava, fire, the sun) goes to yellow and white, not to pink.
+  day: look({ label: 'Day', curve: 'aces', exposure: 0.9, scurve: 0.06, sat: 1.06, glow: { threshold: 1.4, knee: 3, gain: 0.25, tint: [1, 0.97, 0.92], spread: 1 }, vignette: 0.18 }),
   dusk: look({
     label: 'Dusk',
     curve: 'aces',
@@ -93,11 +94,11 @@ export const LOOKS = Object.freeze({
   'earth-1-glitch': look({
     label: 'Earth -1, glitch',
     curve: 'agx',
-    exposure: 1.4,
-    scurve: 0.2,
+    exposure: 1.05,
+    scurve: 0.28,
     sat: 1.35,
     split: { shadowMul: [1.08, 0.86, 1.12], shadowAdd: [0.02, 0.0, 0.03], highMul: [0.9, 1.04, 1.1], amount: 1 },
-    haze: { color: [0.62, 0.42, 0.8], share: 1 },
+    haze: { color: [0.62, 0.42, 0.8], share: 0.5 },
     glow: { threshold: 1, knee: 3, gain: 0.5, tint: [0.85, 0.6, 1], spread: 1.4 },
     vignette: 0.3,
     glitch: { hue: 0.42, chroma: 1.5, band: 1, period: 14 },

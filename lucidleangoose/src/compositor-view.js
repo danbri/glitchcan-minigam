@@ -388,9 +388,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       } catch {}
     }
     if (w?.sunInstant != null && lon != null) solarHour = ((((w.sunInstant / 3600000) % 24) + lon / 15) % 24 + 24) % 24
-    // The sun at the looked-at point where the world has one (Moglob's sky), else the world's named look.
+    // The sun at the looked-at point where the world has one (Moglob's sky), else the world's named lighting
+    // (Titan's own clock: world.lighting), else its clock's look.
     const sunUp = w?.sky?.targetSunUp ?? null
-    const time = timeOfDay(sunUp != null ? { sunUp, solarHour } : { look: w?.clock?.look ?? (w?.preset?.night ? 'night' : null), solarHour })
+    const named = w?.lighting ?? w?.clock?.look ?? (w?.preset?.night ? 'night' : null)
+    const time = timeOfDay(sunUp != null ? { sunUp, solarHour } : { look: named, solarHour })
     return { world: id, body: body === 'earth-1' ? 'earth-1' : body, time, lat, lon }
   }
   // The finish for this tier and world: the look (the node's, or the place and time's) and the tier's caps.

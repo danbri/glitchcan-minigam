@@ -388,7 +388,7 @@ The node: `{ "type": "finish", "look": "auto", "exposure": 1, "glow": 1, "haze":
 | `greenwich-morning` | worlds moglob and london, morning, within 2.2 km of the Royal Observatory | neutral | pale gold, cool soft shadows, more mist |
 | `london-night` | worlds moglob and london, night | agx | cool shadows, warm glow from 0.7 |
 | `london-dusk` | worlds moglob and london, dusk | agx | warm highlights, blue shadows, glow from 0.6, vignette |
-| `night`, `dusk`, `day` | any world | aces / aces / neutral | the generic looks |
+| `night`, `dusk`, `day` | any world | aces | the generic looks (ACES per channel: lava, fire and the sun go to yellow and white, not to pink) |
 | `neutral` | – | neutral | no grade |
 
 The place and time come from the world (`compositor-view.js` `placeTime`): the body (`earth-1`; Titan by world id
@@ -414,3 +414,26 @@ graph with a `lens` node or a finish `grade` is refused with the reason.
 `field-gpu.js` through `ab-toggles.js`: bench only, no URL option, no UI. The float target against the 8-bit one
 cannot interleave (every scene pipeline is built for one format): it is a load-time difference, compared with
 `#titancity` against `#titancity?tier=quest`.
+
+### 13.6 Captures (phone size 390×844, new left, old right)
+
+`node scripts/look-browser.mjs --out <dir> --dist <build>`: Chromium headless shell, WebGPU on SwiftShader (CPU),
+`?offscreen`, phone tier as detected, scene target `rg11b10ufloat`. "Old" is the build of d7340c1f (the v1 finish
+on an 8-bit target), except the cab rank, whose old capture of this run had no tiles: there "old" is the v1 picture
+`compositor-beauty-moglob-cab-rank-dusk-after-20261215.jpg` of the same view.
+
+| scene | file | look resolved | what changed |
+|---|---|---|---|
+| #titancity at market_1 against #expedition | [`look-market_1-vs-expedition-20261215.jpg`](img/look-market_1-vs-expedition-20261215.jpg) | titan-day | warmer, more saturated amber; the lanterns glow; nearer #expedition in colour. Still not its look: #expedition has depth of field at all times (the phone tier has no focus here) and a brighter, more orange floor |
+| #titancity at market_1, night | [`look-titancity-market_1-night-20261215.jpg`](img/look-titancity-market_1-night-20261215.jpg) | titan-night | violet ambient, lantern glow, the crowd reads better. (Before the fix in this pass Titan's night resolved the day look: Titan's clock was private; now `world.lighting`) |
+| #moglob river at sunset (15:45Z) | [`look-moglob-river-sunset-20261215.jpg`](img/look-moglob-river-sunset-20261215.jpg) | london-dusk | warm horizon glow, warmer sky and water, blue shadows: clearly different |
+| #moglob cab rank at dusk (16:05Z) | [`look-moglob-cab-rank-dusk-20261215.jpg`](img/look-moglob-cab-rank-dusk-20261215.jpg) | london-dusk | warmer windows with a soft glow, blue ground |
+| #moglob Greenwich, morning (09:10Z) | [`look-moglob-greenwich-morning-20261215.jpg`](img/look-moglob-greenwich-morning-20261215.jpg) | greenwich-morning | a little more mist; small change |
+| Earth -1 (`body=earth-1`) | [`look-earth-1-20261215.jpg`](img/look-earth-1-20261215.jpg) | earth-1-glitch | hue turned (blue to olive), colour split at edges, the band; the old had no glitch |
+| #dragon | [`look-dragon-20261215.jpg`](img/look-dragon-20261215.jpg) | day | close to the old; the lava stays yellow (the first pass with the neutral curve turned it pink) |
+
+The deep links (live after the owner rebuilds app/):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25,
+and a look named in the link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&comp=main@person.finish:london-dusk:x120

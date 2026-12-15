@@ -1106,6 +1106,8 @@ export async function titanCity(world, sun) {
     fill.intensity = L.amb
     world.scene.fog?.color.set(L.fog)
     clock.look = look
+    // the lighting name for the compositor's looks (compositor-view.js placeTime)
+    world.lighting = look
     world.revision++
   }
   function setInstant(iso) {
