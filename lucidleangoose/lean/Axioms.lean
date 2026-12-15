@@ -3,6 +3,7 @@ import Bake
 import Pyramid
 import Tiles
 import Governor
+import AirExit
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -95,3 +96,23 @@ import Governor
 #print axioms Governor.evict_post
 #print axioms Governor.pass_within_budget
 #print axioms Governor.later_pass
+#print axioms AirExit.smax_ge
+#print axioms AirExit.fold_ge_acc
+#print axioms AirExit.cut_ge_cutter
+#print axioms AirExit.cut_air
+#print axioms AirExit.fold_max_ge
+#print axioms AirExit.hop_ge
+#print axioms AirExit.fold_max_lt
+#print axioms AirExit.hop_air
+#print axioms AirExit.airExit_air
+#print axioms AirExit.airExit_ge
+#print axioms AirExit.no_surface_skipped
+#print axioms AirExit.mul_lt_of_lt_div_pos
+#print axioms AirExit.lt_mul_of_lt_div_neg
+#print axioms AirExit.slab_inside
+#print axioms AirExit.slab_inside_zero
+#print axioms AirExit.slab_inside_guard_pos
+#print axioms AirExit.box_inside
+#print axioms AirExit.lt_min3
+#print axioms AirExit.ellipsoid_inside
+#print axioms AirExit.ellipsoid_form

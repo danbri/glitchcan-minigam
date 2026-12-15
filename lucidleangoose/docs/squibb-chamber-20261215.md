@@ -91,8 +91,17 @@ Checks:
 - `node scripts/air-exit-parity-browser.mjs`: the WGSL `airExit`, cut out of `fieldShaderSource()` with its `spin`
   and `Shape`, in a compute pass (WebGPU on SwiftShader), against the CPU copy on 2,200 rays (2,000 random, 200 from
   the hearth's chamber): 0 differ, worst relative difference 3.7e-7, 1,948 rays jump.
-- The proof that the jump skips no surface, under the condition that every point inside a cutter of a cut region is
-  air: `lean/AirExit.lean` (section 7 of this doc has the result).
+- The proof that the jump skips no surface: `lean/AirExit.lean` (20 theorems, exact rationals, built by
+  `npm run verify:lean`). `cut_air`: in a cut region (the `regionDistance` fold of smooth maxima) a point with a
+  cutter distance below 0 has a region distance above 0. `no_surface_skipped`: if each positive `leave` is sound (the
+  ray is inside that cutter from `t` to `t + leave`) and every point inside a cutter is air, no point with distance
+  `<= 0` lies between the start and the result of up to `n` hops (shrink 0.9995, stop 0.0001 (1 + t), stop past
+  `limit`, as the WGSL). `slab_inside`, `box_inside`, `ellipsoid_inside`: the exits of a sharp box (nearest far slab)
+  and of an ellipsoid (any `r >= 0` with `q(r) <= 0`) are sound. A mutation (shrink 0.9995 to 1.0005) fails the build.
+  The gap (not proved): float rounding (f32 `sqrt` and division; the 0.9995 margin and the parity check above cover
+  it by measurement only); the guard that puts `1e-10` in place of a direction component in `(-1e-10, 0)` can leave
+  that slab early by at most `leave * 1e-10` (components `0` and `(0, 1e-10)` are proved sound); the rotation into
+  the cutter's frame is taken as an isometry.
 
 ## 3. Cost (interleaved A/B, software renderer)
 
@@ -199,7 +208,8 @@ on 2026-12-15: the labels say what is under the eye (docs/multiverse-20261215.md
 - Not measured on a Quest or any real GPU. The numbers are from SwiftShader: relative only.
 - WebGL2 draws the rock as a CPU bake (section 2a), not by a march; the bake's look of the chamber at 40 cells was
   not checked here. The CPU march (`intersectField`) has `airExit` since 2026-12-15.
-- The Lean proofs of the field march were not extended to `airExit`; the argument is in section 2.
+- `lean/AirExit.lean` proves the jump in exact arithmetic only; float rounding, the negative `1e-10` guard case and
+  the rotation are the stated gap (section 2a).
 - The far shell bake was not built (section 2 says where it would go).
 - `app/` was not rebuilt: the live links show the old cave until the next release.
 - The ground cover box and the scoria colours are approximate (not from a geology map).

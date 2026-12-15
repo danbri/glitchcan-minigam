@@ -18,9 +18,10 @@ Source: https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/l
 | `lean/Field.lean` (changed) | The sweep hull proofs (unchanged), and now the printed terms for `sweepBounds` and `outsideBand` with proofs that they mean the proved definitions | `src/engine/field-plan.js` |
 | `lean/Tiles.lean` (new) | REPLACE refinement: the general rule, disjointness, no hole, the cell streamer's rule, the two holes of the old rule | `src/engine/tile-plan.js`, `tests/tile-vectors.js` |
 | `lean/Governor.lean` (new) | The governor's eviction pass | — |
+| `lean/AirExit.lean` (2026-12-15) | `airExit` skips no surface in a cut region: the cut fold, the hops, the box and ellipsoid exits ([squibb-chamber-20261215.md](squibb-chamber-20261215.md) section 2a) | — |
 | `lean/Axioms.lean` (new) | `#print axioms` for all 90 theorems | — |
 
-`lake exe renderPlans --check` (`npm run verify:lean`) now compares five generated files byte for byte:
+`lake exe renderPlans --check` (`npm run verify:lean`, which first runs `lake build Render`, since 2026-12-15) now compares five generated files byte for byte:
 `src/expedition/pyramid-plan.js`, `src/engine/field-plan.js`, `src/engine/bake-plan.js`, `src/engine/tile-plan.js`,
 `tests/tile-vectors.js`. JavaScript tests for the generated files and for the engine code that the models describe:
 `tests/lean-proofs.test.js` (12 tests).
@@ -237,9 +238,10 @@ counted at the next `enforce()`); `room()`; the quality steps; the tier numbers 
 
 ## Axioms
 
-`#print axioms` for all 90 theorems in `lean/` (`lake env lean Axioms.lean`), 2026-12-14:
+`#print axioms` for all 110 theorems in `lean/` (`lake env lean Axioms.lean`), 2026-12-14; the 20 of
+`AirExit.lean` added 2026-12-15:
 
-- 63 theorems: `[propext, Classical.choice, Quot.sound]` (all Rat and `grind` proofs)
+- 83 theorems: `[propext, Classical.choice, Quot.sound]` (all Rat and `grind` proofs)
 - 10 theorems: `[propext, Quot.sound]` (including `Tiles.disjoint`, `Governor.pass_within_budget`)
 - 9 theorems: `[propext]` (including `Governor.never_visible`, `Tiles.actionTable_eq`)
 - 8 theorems: no axioms (including `Tiles.old_hole_contentless`, `Tiles.old_hole_evicted`)
@@ -254,8 +256,8 @@ release tarball ([lean-build-check-20261214.md](lean-build-check-20261214.md), "
 
 ```sh
 cd lucidleangoose/lean
-lake build                     # proofs and the generator (about 40 s from clean)
-lake exe renderPlans --check   # = npm run verify:lean: five files, byte for byte
+lake build                     # proofs (library Render, AirExit included) and the generator (about 40 s from clean)
+lake exe renderPlans --check   # five files, byte for byte (npm run verify:lean = lake build Render, then this)
 lake exe renderPlans           # = npm run generate:lean: rewrite them after a Lean change
 lake env lean Axioms.lean      # the axioms of every theorem
 cd .. && node --test --experimental-test-isolation=none tests/lean-proofs.test.js tests/render-plan.test.js

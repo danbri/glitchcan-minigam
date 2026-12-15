@@ -214,6 +214,11 @@ Record with measurements: `docs/squibb-chamber-20261215.md`.
   the CPU (gl-stage.js `bakeOf`); the CPU march `intersectField` (field-sample.js) has a line-for-line copy of
   `airExit`, checked against the WGSL itself by `scripts/air-exit-parity-browser.mjs` (2,200 rays, 0 differ) and by
   tests/air-exit.test.js. Change both copies together; the test reads both sources for the same constants.
+  `lean/AirExit.lean` proves the jump skips no surface (exact arithmetic; float rounding and the negative `1e-10`
+  guard are the stated gap). A change to the 0.9995 shrink, the stop test or the exits must keep `npm run
+  verify:lean` passing. A Lean file that `Main.lean` does not import is not checked by `lake exe renderPlans`:
+  AirExit is in the `Render` library and `verify:lean` builds that library first (2026-12-15). With no elan
+  toolchain online, put the release tarball's `bin/` first in PATH (docs/lean-build-check-20261214.md).
 - **Bounds are not the fix** (the 340 m dome to a shell and a collar saved nothing, 0c). A baked far shell was not
   needed after `airExit`; if it is, bake only the shaft walls beyond about 40 m from the eye and the crater seen
   from more than about 500 m, and keep the chamber, the pool, Squibb and the near walls live.
