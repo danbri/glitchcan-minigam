@@ -169,6 +169,47 @@ export function sparPanel(player, live, { showNodes, showCode, onSelect, audioIc
     if (player.paused) $('#play').click()
     frame()
   }
+  // the fox encounter's chips (worlds/sparring.js arena.view, rally, restart; the views are cameras.js followRig)
+  const VIEWS = ['low', 'crumble', 'fox', 'free']
+  const VIEW_NAMES = { low: 'Low', crumble: 'Crumble', fox: 'Fox', free: 'Free' }
+  $('#fight-view').onclick = () => {
+    if (arena?.roster !== 'crumble') return
+    const now = arena.shot.view
+    arena.view(VIEWS[(VIEWS.indexOf(now) + 1) % VIEWS.length])
+    frame()
+  }
+  $('#fight-fox').onclick = () => {
+    if (arena?.roster !== 'crumble') return
+    arena.view('fox')
+    frame()
+  }
+  $('#fight-pack').onclick = () => {
+    if (arena?.roster !== 'crumble') return
+    if (arena.phase === 'regroup') arena.rally()
+    else arena.restart()
+    if (player.paused) $('#play').click()
+    frame()
+  }
+  let encounter = null
+  function chips() {
+    const on = arena?.roster === 'crumble'
+    if (on !== encounter) {
+      encounter = on
+      for (const id of ['#spar-cue', '#spar-grab', '#spar-edit']) $(id).hidden = on
+      for (const id of ['#fight-view', '#fight-fox', '#fight-pack']) $(id).hidden = !on
+    }
+    if (!on) return
+    const { view, subject } = arena.shot
+    const label = view === 'fox' ? 'Fox ' + (subject + 1) : VIEW_NAMES[view]
+    const span = $('#fight-view span')
+    if (span.textContent !== label) span.textContent = label
+    const pack = arena.phase === 'regroup' ? 'Call pack' : 'Restart'
+    const b = $('#fight-pack')
+    if (b.textContent !== pack) {
+      b.textContent = pack
+      b.title = pack === 'Call pack' ? 'Call the pack back out of the wood' : 'Start the encounter again'
+    }
+  }
   const place = $('#place')
   function meter(id) {
     const value = $(id),
@@ -186,6 +227,7 @@ export function sparPanel(player, live, { showNodes, showCode, onSelect, audioIc
     if (!arena) return
     const { sim, selected } = arena
     audio.update(sim, enabled && !player.paused && !player.suspended && !document.hidden)
+    chips()
     if (place.textContent !== sim.label) place.textContent = sim.label
     if (panel.hidden) return
     effort(sim.actors[selected].drive * 100, '%', 100)
@@ -208,6 +250,7 @@ export function sparPanel(player, live, { showNodes, showCode, onSelect, audioIc
       error(null)
       document.body.classList.toggle('spar-world', !!arena)
       $('#spar-actions').hidden = !arena
+      encounter = null
       if (!arena) return
       audio = createSparAudio()
       world.cleanup(audio.dispose)

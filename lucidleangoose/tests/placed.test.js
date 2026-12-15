@@ -45,7 +45,7 @@ test('Placed scenes: the map and list_places give them as places on Earth', () =
   assert.equal(rows[1].approximate, true)
   // the encounter with Crumble is a fox-fight event with its own link (docs/agent-physics-20261215.md, section 3)
   const crumble = rows[1].events.find((e) => e.id === 'crumble')
-  assert.equal(crumble.name, 'Crumble and three foxes')
+  assert.equal(crumble.name, 'Crumble and the fox pack')
   assert.equal(crumble.link, placedLink(byId('fox-fight')) + '&event=fox-fight.crumble')
   // Without the moglob world (a build without it) there is nowhere to place them.
   assert.equal(multiversePlaces([]).places.filter((p) => p.kind === 'placed').length, 0)

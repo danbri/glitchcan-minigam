@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs'
 import { World } from '../src/engine/world.js'
 import { attachAgentControls } from '../src/engine/agent-control.js'
 import { sexprToScene } from '../src/engine/lucid-sexpr.js'
-import { sparring } from '../src/worlds/sparring.js'
+import { sparring, foxId, GIANT_ID } from '../src/worlds/sparring.js'
 import { sparDocument } from '../src/worlds/spar-body.js'
-import { createSparring } from '../src/worlds/spar-physics.js'
+import { createSparring, PACK, SPECIES } from '../src/worlds/spar-physics.js'
+import { PerspectiveCamera, Vector3 } from 'three'
 
 test('Standalone red and silver S-expressions match the two authored fields', () => {
   for (const i of [0, 1]) {
@@ -26,7 +27,7 @@ test('Live anatomy controls keep the field, force readings and coat in sync with
     const controls = attachAgentControls(world, { now: () => 1000 })
     const { sim, actors, quality } = world.sparring
     const [red, silver] = actors
-    assert.deepEqual(controls.list(), ['redFox', 'silverFox', 'thirdFox'])
+    assert.deepEqual(controls.list(), ['redFox', 'silverFox', 'thirdFox', 'fox4', 'fox5', 'fox6', 'fox7'])
     assert.equal(world.character, silver)
     assert.deepEqual(
       sim.actors.map((a) => a.mass),
@@ -142,7 +143,7 @@ test('An agent can request a grapple and sense the same forces, hold, release an
   }
 })
 
-test('The encounter roster: three foxes and Crumble on the one model, cues still steer, back to a bout', () => {
+test('The encounter roster: the fox pack and Crumble on the one model, cues still steer, back to a bout', () => {
   const world = new World()
   try {
     sparring(world, null, null, 'wild')
@@ -151,10 +152,14 @@ test('The encounter roster: three foxes and Crumble on the one model, cues still
     assert.equal(arena.extras[0].parent.visible, false)
     assert.equal(controls.receive({ agent: 'thirdFox', seq: 1, sentAt: 1000, ttlMs: 1800, cue: 'spar' }), true)
     arena.setRoster('crumble')
-    assert.equal(arena.sim.actors.length, 4)
+    assert.equal(arena.pack, PACK)
+    assert.equal(arena.sim.actors.length, PACK + 1)
     assert.ok(world.objects.get('crumble')?.visible)
-    assert.ok(arena.extras[0].parent.visible)
+    for (const fox of arena.extras) assert.ok(fox.parent.visible)
     assert.equal(arena.extras[0].actor, arena.sim.foxes[2])
+    // the pack's foxes are four times a red fox: the figures are drawn at that size
+    assert.ok(Math.abs(arena.extras[0].parent.scale.x - SPECIES.packfox.size) < 1e-9)
+    assert.ok(controls.receive({ agent: 'fox7', seq: 1, sentAt: 1000, ttlMs: 1800, cue: 'grapple' }))
     for (let i = 0; i < 60; i++) world.step(1 / 30)
     assert.ok(arena.sim.ape.position.length() < 20)
     // Crumble's body follows the encounter's ape
@@ -166,6 +171,66 @@ test('The encounter roster: three foxes and Crumble on the one model, cues still
     assert.equal(world.objects.get('crumble').visible, false)
     assert.equal(arena.extras[0].parent.visible, false)
     assert.equal(arena.sim.actors.length, 2)
+  } finally {
+    world.dispose()
+  }
+})
+
+test('The encounter: the pack size is a parameter, the person keeps the camera, taps and the card follow', () => {
+  const world = new World()
+  try {
+    sparring(world, null, null, 'wild')
+    const arena = world.sparring
+    arena.setRoster('crumble', { foxes: 3 })
+    assert.equal(arena.sim.foxes.length, 3)
+    arena.setRoster('crumble', { foxes: 9 })
+    assert.equal(arena.sim.foxes.length, 9)
+    assert.ok(arena.extras.length >= 7)
+    // the encounter's views (cameras.js followRig): low on entry; a view frames until the person moves the camera
+    const cam = new PerspectiveCamera()
+    const controls = { target: new Vector3(), update() {}, personMoves: 0 }
+    assert.equal(arena.shot.view, 'low')
+    for (let i = 0; i < 90; i++) {
+      world.step(1 / 30)
+      arena.camera.follow(cam, controls)
+    }
+    const framed = cam.position.clone()
+    assert.ok(framed.y > 0.5 && framed.y < 12, 'the low camera stays low')
+    // the person moves: the event never takes the camera back
+    cam.position.set(100, 40, 100)
+    controls.target.set(1, 2, 3)
+    controls.personMoves++
+    for (let i = 0; i < 60; i++) {
+      world.step(1 / 30)
+      arena.camera.follow(cam, controls)
+    }
+    assert.deepEqual(cam.position.toArray(), [100, 40, 100])
+    // a follow view on Crumble carries the person's framing with him once they move it
+    arena.followCharacter(GIANT_ID)
+    assert.equal(arena.following(), GIANT_ID)
+    for (let i = 0; i < 90; i++) {
+      world.step(1 / 30)
+      arena.camera.follow(cam, controls)
+    }
+    controls.personMoves++
+    const offset = cam.position.clone().sub(controls.target)
+    for (let i = 0; i < 60; i++) {
+      world.step(1 / 30)
+      arena.camera.follow(cam, controls)
+    }
+    assert.ok(cam.position.clone().sub(controls.target).distanceTo(offset) < 1e-6, 'the person’s framing is kept')
+    // fox views cycle; a tap's object resolves to the fox it belongs to
+    assert.equal(arena.view('fox').subject, 0)
+    assert.equal(arena.view('fox').subject, 1)
+    const f = arena.followable(arena.extras[2].parent.children[0] ?? arena.extras[2].parent)
+    assert.equal(f.id, foxId(4))
+    f.follow()
+    assert.equal(arena.following(), 'fox5')
+    // never an empty glade: a rally calls the resting pack back; a restart puts them in their arc again
+    arena.rally()
+    arena.restart()
+    assert.equal(arena.phase, 'fight')
+    assert.ok(arena.sim.foxes.every((fox) => fox.mode !== 'rest'))
   } finally {
     world.dispose()
   }

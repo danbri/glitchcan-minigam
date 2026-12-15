@@ -67,12 +67,13 @@ export const PLACED = Object.freeze([
     // Rivals panel are manual events (bout-red: the red fox favoured), and so is the fox the panels edit (pick-silver).
     events: Object.freeze([
       Object.freeze({ id: 'bout', name: 'Wild bout', near_m: 60, rearm_m: 200 }),
-      // crumble: three foxes mob Crumble, the giant ape, in the glade (spar-physics.js createMelee; docs/agent-physics-20261215.md)
-      ...[['bout-stock', 'Stock bout'], ['bout-red', 'Red favoured'], ['bout-silver', 'Silver favoured'], ['pick-red', 'Edit the red fox'], ['pick-silver', 'Edit the silver fox'], ['crumble', 'Crumble and three foxes']].map(
-        ([id, name]) => Object.freeze({ id, name, manual: true }),
+      // crumble: a pack of big foxes (7; crumble-<n> for n foxes, 1 to 12) mobs Crumble, the giant ape, in the glade
+      // (spar-physics.js createMelee; docs/agent-physics-20261215.md, sections 3 and 4)
+      ...[['bout-stock', 'Stock bout'], ['bout-red', 'Red favoured'], ['bout-silver', 'Silver favoured'], ['pick-red', 'Edit the red fox'], ['pick-silver', 'Edit the silver fox'], ['crumble', 'Crumble and the fox pack']].map(
+        ([id, name]) => Object.freeze({ id, name, manual: true, ...(id === 'crumble' ? { param: 'foxes' } : {}) }),
       ),
     ]),
-    // 60 m: the encounter with Crumble is watched from 38 m out and 30 m up (sparring.js EDGE)
+    // 60 m: the encounter's cameras stay inside the wood's hole, 26 m from the middle (sparring.js INSIDE)
     focus_m: 60,
     gate: null,
     view: Object.freeze({ range: 7, heading: 210, pitch: 18 }),
@@ -310,7 +311,7 @@ export function placedStates(entries = PLACED) {
      */
     request(id, event) {
       const r = rec.get(id)
-      if (!r || !(r.entry.events ?? []).some((e) => e.id === event)) return false
+      if (!r || !(r.entry.events ?? []).some((e) => eventMatches(e, event))) return false
       if (!r.requested.includes(event)) r.requested.push(event)
       return true
     },
@@ -424,6 +425,14 @@ export function surfaceDistance(lon1, lat1, lon2, lat2, R = 6371008.8) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)))
 }
 
+/**
+ * Does a link's event name an event of the registry? An event with a `param` also takes a number after a hyphen
+ * (fox-fight.crumble-5: the encounter with five foxes; the number is the event's parameter).
+ */
+export function eventMatches(e, event) {
+  if (e.id === event) return true
+  return !!e.param && event.startsWith(e.id + '-') && /^\d{1,3}$/.test(event.slice(e.id.length + 1))
+}
 /** Events in a link: "whale.roll,fox-fight.bout-red" -> [{ id, event }]; bad items left out. */
 export function parseEvents(text) {
   const out = []

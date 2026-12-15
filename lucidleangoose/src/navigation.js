@@ -67,6 +67,8 @@ export function installNavigation(player, opts = {}) {
   const geo = opts.geo ?? (() => false)
   // buttons on the long-press card for what was hit: [{ label, title, run }] (the anatomy panel's Anatomy)
   const cardActions = opts.cardActions ?? (() => [])
+  // a tap on something the world follows when it is tapped (a fox or Crumble in the fox encounter): true if taken
+  const tapFollow = opts.tapFollow ?? (() => false)
   // the name of a picked character (the anatomy panel's provider name), or null
   const cardName = opts.cardName ?? (() => null)
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -171,6 +173,9 @@ export function installNavigation(player, opts = {}) {
   function commit() {
     controls.update()
     player.stillFrame = null
+    // a count of the person's camera moves, kept on the controls (the holder of the person's pose): a scene's camera
+    // that framed a view lets go once it changes (cameras.js followRig: it never takes the camera back)
+    controls.personMoves = (controls.personMoves ?? 0) + 1
   }
 
   // ---------- picking: a CPU ray against the visible meshes and the ground (docs: why not the depth buffer)
@@ -531,6 +536,7 @@ export function installNavigation(player, opts = {}) {
     lastTap = dbl ? null : { t: now, x, y }
     if (!hit) return
     stats.taps++
+    if (!dbl && tapFollow(hit)) return showRing(hit.point, true)
     if (dbl) return flyTo(hit.point)
     pivot = { point: hit.point.clone(), world: world(), kind: hit.kind, type }
     showRing(hit.point, true)

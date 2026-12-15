@@ -423,8 +423,18 @@ const nav = installNavigation(player, {
   worldId: () => worlds[index]?.id ?? null,
   geo: (id) => !!GEO_WORLDS[id],
   tools: () => window.lucidGoose.tools,
-  cardActions: (hit) => anatomyUI.cardActions(hit),
+  cardActions: (hit) => {
+    const f = followableOf(hit)
+    const follow = f ? [{ label: 'Follow', title: 'The camera follows ' + f.name, run: f.follow }] : []
+    return [...follow, ...(anatomyUI.cardActions(hit) ?? [])]
+  },
   cardName: (hit) => anatomyUI.cardName(hit),
+  // a tap on a fox or Crumble in the fox encounter follows it (worlds/sparring.js followable)
+  tapFollow: (hit) => {
+    const f = followableOf(hit)
+    if (f) f.follow()
+    return !!f
+  },
 })
 window.lucidGoose.navigation = nav
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
@@ -496,12 +506,14 @@ const avatarName = (id) =>
     'swift-0': 'Lead swift',
     redFox: 'Red fox',
     silverFox: 'Silver fox',
+    thirdFox: 'Fox 3',
+    kenwoodCrumble: 'Crumble (Ken Wood)',
     crumble: 'Crumble',
     fox: 'Red fox',
     foxStreet: 'Street fox',
     gull: 'Herring gull',
     gullStreet: 'Kerbside gull',
-  })[id] ?? id
+  })[id] ?? (/^fox\d+$/.test(id) ? 'Fox ' + id.slice(3) : id)
 $('#agent-id').onchange = (e) => {
   agentId = e.target.value
   agentUpdate()
@@ -797,11 +809,31 @@ function choose(i) {
  * the whale, the rival foxes and Squibb's home bring the page's own Rivals panel, Next button, sound, Anatomy,
  * Live edit and Agent controls with them while the person is in them, with no scene load.
  */
+/** A fox or Crumble of the fox encounter under a tap or long press: { id, name, follow() }, or null. */
+function followableOf(hit) {
+  const s = player.world?.sparring
+  if (!s?.followable) return null
+  for (const o of [hit?.object, hit?.owner]) {
+    const f = o && s.followable(o)
+    if (f) return f
+  }
+  return null
+}
 function placedFocus(world) {
   if (player.world !== world) return
   world.placedActors?.()
   const focus = world.moglob.placed.focus()
-  world.placedActors = focus && world.controls ? registerActors(world.controls, focus.sub) : null
+  // a placed scene's characters, with where each is in the page's frame (list_characters; the fox encounter)
+  const actors = () =>
+    focus && world.controls ? registerActors(world.controls, focus.sub, { locate: focus.sub.sparring ? (id) => world.sparring?.locate?.(id) : null }) : null
+  world.placedActors = actors()
+  // a larger fox pack than the default makes its other foxes when it starts: register them too
+  if (focus?.sub.sparring)
+    focus.sub.sparring.onAnimals = () => {
+      if (world.moglob.placed.focus() !== focus) return
+      world.placedActors?.()
+      world.placedActors = actors()
+    }
   // The scene's own name while the person is in it; what is under the eye again when they leave. Written before
   // the panels, so a scene with a live label (the whale's chapter, whale-player.js) writes #place over it.
   showLabels(world, true)

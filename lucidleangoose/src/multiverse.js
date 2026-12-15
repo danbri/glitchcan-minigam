@@ -183,7 +183,7 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
         link: placedLink(p),
         kind: 'placed',
         ...(p.gate ? { gate: p.gate.var } : {}),
-        // the events a person or an agent asks for (a fox matchup, Crumble and three foxes): each with its link
+        // the events a person or an agent asks for (a fox matchup, Crumble and the fox pack): each with its link
         ...(p.events.some((e) => e.manual)
           ? { events: p.events.filter((e) => e.manual).map((e) => ({ id: e.id, name: e.name, link: placedLink(p) + '&event=' + p.id + '.' + e.id })) }
           : {}),

@@ -48,6 +48,89 @@ export function personFollows(player) {
   return w.sparring ? 'rivals' : 'wildlife'
 }
 
+/**
+ * A scene's camera with a few named views (a low camera, a follow camera on a character, free), driven through
+ * the person's camera and orbit target as the other follow cameras are, but the person keeps the camera:
+ *
+ * - A chosen view frames its subject (a short glide, then it keeps framing) only until the person moves the
+ *   camera (any gesture, key, fly or an agent's move of the person's view: `controls.personMoves` changes;
+ *   navigation.js commit, webmcp-world.js glide). From then on it never sets the pose again: a follow view moves the eye and the
+ *   target with its subject (the person's orbit, range, pan and twist stay as they made them); the low view and
+ *   free leave the camera alone. Choosing a view again frames again.
+ * - Positions are in the scene's own frame (placed.js frameCamera turns them into the page's).
+ *
+ * views: { id: { name, frame(subject, rig) -> { eye: [x, y, z], target: [x, y, z] } | null, follows: bool } }
+ * locate(subject) -> [x, y, z] | null: the followed thing (a character id) now
+ * time() -> seconds: the scene's clock (a paused scene does not glide)
+ */
+export function followRig({ views, locate, time = () => 0, start = 'free', glide = 2.5 }) {
+  let view = start,
+    subject = null,
+    seen = null,
+    held = false,
+    last = null,
+    lastAt = null,
+    jump = true
+  const rig = {
+    get view() {
+      return view
+    },
+    get subject() {
+      return subject
+    },
+    /** True once the person moved the camera since the view was chosen. */
+    get held() {
+      return held
+    },
+    /** The views: [{ id, name }] (the camera registry lists them; cameras.js characterCameras). */
+    views: () => Object.entries(views).map(([id, v]) => ({ id, name: v.name })),
+    /** Choose a view (and its subject); jump: no glide (a new world, a reset). */
+    set(next, who = null, { jump: now = false } = {}) {
+      if (!views[next]) throw new Error('Unknown view ' + next + '. Views: ' + Object.keys(views).join(', '))
+      view = next
+      subject = who
+      seen = null
+      held = false
+      lastAt = null
+      jump = now
+      return rig
+    },
+    follow(camera, controls) {
+      const t = time()
+      const dt = last == null ? 0 : Math.max(0, Math.min(0.5, t - last))
+      last = t
+      const count = controls.personMoves ?? 0
+      seen ??= count
+      if (count !== seen) held = true
+      const v = views[view]
+      if (!v || view === 'free') return
+      const at = subject != null || v.follows ? locate(subject) : null
+      if (!held) {
+        const want = v.frame(subject, rig)
+        if (want) {
+          const k = jump ? 1 : 1 - Math.exp(-dt * glide)
+          jump = false
+          camera.position.x += (want.eye[0] - camera.position.x) * k
+          camera.position.y += (want.eye[1] - camera.position.y) * k
+          camera.position.z += (want.eye[2] - camera.position.z) * k
+          controls.target.x += (want.target[0] - controls.target.x) * k
+          controls.target.y += (want.target[1] - controls.target.y) * k
+          controls.target.z += (want.target[2] - controls.target.z) * k
+        }
+      } else if (v.follows && at && lastAt) {
+        // the person's framing, carried along with the subject
+        for (let i = 0; i < 3; i++) {
+          const d = at[i] - lastAt[i]
+          camera.position.setComponent(i, camera.position.getComponent(i) + d)
+          controls.target.setComponent(i, controls.target.getComponent(i) + d)
+        }
+      }
+      lastAt = at ? at.slice() : null
+    },
+  }
+  return rig
+}
+
 // The follow cameras of a world's characters, whether they drive the screen now.
 function characterCameras(player) {
   const w = player?.world
@@ -62,7 +145,11 @@ function characterCameras(player) {
     add('crumble', 'Crumble street camera')
     add('bramble', 'Bramble camera (beside Crumble)')
   }
-  if (w.sparring?.camera) add('rivals', 'Sparring camera')
+  // the encounter's views (sparring.js followRig): low, Crumble, a fox, free; active: the one chosen now
+  const rig = w.sparring?.camera?.rig
+  if (rig && w.sparring.roster === 'crumble')
+    for (const v of rig.views()) out.push({ id: 'follow:fight-' + v.id, name: 'Fox fight: ' + v.name, character: 'fight-' + v.id, active: player.trackingCamera === w.sparring.camera && !player.followHeld && rig.view === v.id })
+  else if (w.sparring?.camera) add('rivals', 'Sparring camera')
   if (w.wildlife?.camera) add('wildlife', (w.wildlife.subject?.species ?? 'Wildlife') + ' camera')
   return out
 }

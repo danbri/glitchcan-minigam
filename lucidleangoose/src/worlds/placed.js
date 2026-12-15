@@ -18,6 +18,7 @@ import { heightAt } from './breach.js'
 import { createWhalePlume } from './whale-plume.js'
 import { createSpray } from './spray.js'
 import { sparring } from './sparring.js'
+import { PACK } from './spar-physics.js'
 import { rookBattle } from './rookstorm.js'
 import { dragon, squibb } from './dragon.js'
 import { implicit } from '../engine/implicit.js'
@@ -185,7 +186,7 @@ function whaleContent(sub, { sun, host, frameCamera, request, scale }) {
  * without the painted backdrop. While the person is near (focus) the page's Rivals panel, Anatomy, Live edit,
  * Agent controls, the sparring camera and the woodland sound work on it; matchups are the registry's events.
  */
-function foxContent(sub, { host, frameCamera, ground }) {
+function foxContent(sub, { host, frameCamera, ground, toPage }) {
   // The glade's floor meets the Heath's slope at its edge (spar-clearing.js lift); the ring where they fight stays flat.
   sparring(sub, host.edits ?? new Map(), null, 'wild', { backdrop: false, lift: ground })
   // The woodland sound's recordings are credited in the world's Sources while the foxes have been here.
@@ -193,7 +194,8 @@ function foxContent(sub, { host, frameCamera, ground }) {
   const arena = sub.sparring
   const camera = frameCamera(arena.camera)
   const share = () => {
-    if (arena.roster === 'crumble') return ['crumble']
+    // the pack's size is a parameter of the event: crumble (PACK foxes) or crumble-<n>
+    if (arena.roster === 'crumble') return [arena.pack === PACK ? 'crumble' : 'crumble-' + arena.pack]
     const m = arena.matchup()
     const out = m === 'wild' || m === 'custom' ? [] : ['bout-' + m]
     if (arena.selected === 1) out.push('pick-silver')
@@ -202,6 +204,8 @@ function foxContent(sub, { host, frameCamera, ground }) {
   const lent = new Proxy(arena, {
     get(t, k) {
       if (k === 'camera') return camera
+      // where a fox or the encounter's Crumble is, in the page's frame (list_characters, follow=)
+      if (k === 'locate') return (id) => toPage(t.locate(id))
       // spar-panel.js writes the matchup into the page's link as events
       if (k === 'shareEvents') return () => share().map((event) => ({ id: 'fox-fight', event }))
       return t[k]
@@ -216,8 +220,10 @@ function foxContent(sub, { host, frameCamera, ground }) {
     },
     share,
     trigger(event) {
-      if (event === 'bout') arena.setMatch('wild')
-      else if (event === 'crumble') arena.setRoster('crumble')
+      // the bout that starts when a person comes near does not end an encounter with Crumble that is running
+      if (event === 'bout') {
+        if (arena.roster !== 'crumble') arena.setMatch('wild')
+      } else if (event === 'crumble' || /^crumble-\d+$/.test(event)) arena.setRoster('crumble', { foxes: Number(event.slice(8)) || PACK })
       else if (event.startsWith('bout-')) arena.setMatch(event.slice(5))
       else if (event === 'pick-red' || event === 'pick-silver') arena.select(event === 'pick-silver' ? 1 : 0)
     },
@@ -555,6 +561,12 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
           host: world,
           scale: scale * (p.anchor.scale ?? 1),
           frameCamera: (inner) => frameCamera(group, inner),
+          // scene metres -> the page's frame (a character's position for the page's tools)
+          toPage: (p) => {
+            if (!p) return null
+            group.updateWorldMatrix(true, false)
+            return new Vector3().fromArray(p).applyMatrix4(group.matrixWorld).toArray()
+          },
           request: (event) => states.request(id, event),
           ground: p.anchor.on === 'ground' ? (x, z) => groundLocal(p, x, z) : null,
           entry: p,

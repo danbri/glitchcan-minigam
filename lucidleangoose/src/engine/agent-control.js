@@ -191,6 +191,11 @@ export class AgentControls {
     return [...this.actors].filter(([, actor]) => actor.remote).map(([id]) => id)
   }
 
+  /** Where an actor is in the page's frame, when its driver says (driver.where(): a placed scene's character). */
+  where(id) {
+    return this.actors.get(id)?.driver.where?.() ?? null
+  }
+
   sense(id) {
     const actor = this.actors.get(id)
     if (!actor?.remote) return null
@@ -365,10 +370,11 @@ export function attachAgentControls(world, options) {
 }
 
 /**
- * Register a scene's own actors (Squibb, the two rival foxes) on a set of controls; returns the undo. scope: a
- * world, or a placed scene's sub-world while the person is in it (src/main.js, worlds/placed.js focus).
+ * Register a scene's own actors (Squibb, the rival foxes, the fox pack and the encounter's Crumble) on a set of
+ * controls; returns the undo. scope: a world, or a placed scene's sub-world while the person is in it (src/main.js,
+ * worlds/placed.js focus). locate(id): where an actor is in the page's frame (a placed scene's lent locate).
  */
-export function registerActors(controls, scope) {
+export function registerActors(controls, scope, { locate = null } = {}) {
   const offs = []
   const mind = scope.dragon?.mind
   if (mind)
@@ -389,8 +395,19 @@ export function registerActors(controls, scope) {
           additionalCues: ['grapple'],
           cue: (action) => arena.cue(i, action),
           sense: fox.sense,
+          ...(locate ? { where: () => locate(fox.id) } : {}),
         }),
       ),
+    )
+  // the encounter's Crumble (not 'crumble': the street Crumble of #moglob): stomp makes him grab at the nearest fox
+  if (arena?.roster === 'crumble' && arena.giant)
+    offs.push(
+      controls.register('kenwoodCrumble', {
+        cueName: 'stomp',
+        cue: () => arena.strike(),
+        sense: () => arena.giantSense(),
+        ...(locate ? { where: () => locate('kenwoodCrumble') } : {}),
+      }),
     )
   return () => offs.splice(0).forEach((off) => off())
 }

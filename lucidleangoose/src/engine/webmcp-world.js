@@ -345,7 +345,7 @@ export function worldTools(host) {
     const q = String(id).toLowerCase()
     const person = world()?.characterSystem?.head?.(id)
     if (person) return person
-    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? null
+    return characters().find((c) => c.id.toLowerCase() === q || c.name.toLowerCase() === q)?.at ?? null
   }
   const motion = cams.personMotion
   let cam = null
@@ -387,7 +387,7 @@ export function worldTools(host) {
   // The character the call's camera follows, or null.
   function following() {
     const c = camOf()
-    if (c.id === 'person') return personFollows(player()) ?? chosenFollow()
+    if (c.id === 'person') return personFollows(player()) ?? chosenFollow() ?? world()?.sparring?.following?.() ?? null
     return c.follows?.id ?? null
   }
   // ---- the person's view following a character they chose (go_to follow, follow= in a link).
@@ -397,9 +397,17 @@ export function worldTools(host) {
     return chosen && chosen.world === world() && !personFollows(player()) ? chosen.id : null
   }
   function stopFollow() {
+    // a placed scene's own views (the fox encounter, cameras.js followRig) let go too
+    if (chosen?.scene) world()?.sparring?.view?.('free')
     chosen = null
   }
   function startFollow(id) {
+    // a character of a placed scene with views of its own (the fox encounter): its rig follows it
+    const own = characters().find((c) => c.id.toLowerCase() === String(id).toLowerCase() || c.name.toLowerCase() === String(id).toLowerCase())?.id ?? id
+    if (world()?.sparring?.followCharacter?.(own)) {
+      chosen = { id: own, world: world(), scene: true }
+      return own
+    }
     const at = cams.locate(id)
     if (!at) refuse('Unknown character ' + JSON.stringify(id) + ' to follow (list_characters), or it has no position now.')
     const me = { id: characters().find((c) => c.id === String(id).toLowerCase() || c.name.toLowerCase() === String(id).toLowerCase())?.id ?? id, world: world(), last: null }
@@ -737,7 +745,9 @@ export function worldTools(host) {
       if (!s) continue
       let at = null
       const object = w.objects?.get(id === 'squibb' ? 'dragon' : id)
-      if (Array.isArray(s.signals?.position) && g) at = s.signals.position.map((v) => v * g.scale)
+      const where = controls.where?.(id)
+      if (where) at = where
+      else if (Array.isArray(s.signals?.position) && g) at = s.signals.position.map((v) => v * g.scale)
       else if (object?.isObject3D) at = object.getWorldPosition(new Vector3()).toArray()
       out.push({
         id,
@@ -1385,6 +1395,8 @@ export function worldTools(host) {
       if (c) c.update?.()
       else cams.aim(entry)
       p.stillFrame = null
+      // an agent's move of the person's view counts as a move of theirs (cameras.js followRig lets go)
+      if (c && entry.id === 'person') c.personMoves = (c.personMoves ?? 0) + 1
       if (!c) host.onCameras?.()
     }
     if (!(seconds > 0)) {
