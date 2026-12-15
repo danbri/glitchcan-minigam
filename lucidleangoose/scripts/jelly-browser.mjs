@@ -3,7 +3,7 @@
 // by night, at phone size (390 x 844); then an interleaved A/B of the frame with the jellyfish shown and hidden,
 // above and under the water. Chromium headless shell with WebGPU on SwiftShader; requests answered from the build
 // and the local londat and Moglob clones (as placed-browser.mjs). Software rendering: compare ratios, not ms.
-//   node scripts/jelly-browser.mjs [--dist <built app>] [--out <dir>] [--views above,surface,under] [--times day,night]
+//   node scripts/jelly-browser.mjs [--dist <built app>] [--out <dir>] [--views above,surface,under,arms] [--times day,night]
 //     [--ab 0|<frames per arm>]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 import { chromium } from 'playwright'
@@ -34,7 +34,7 @@ if (!dist) {
 }
 const out = arg('out', path.join(ROOT, 'docs/img/gpu-soft-physics'))
 fs.mkdirSync(out, { recursive: true })
-const views = arg('views', 'above,surface,under').split(',')
+const views = arg('views', 'above,surface,under,arms').split(',')
 const times = arg('times', 'day,night').split(',')
 const abFrames = Number(arg('ab', '8'))
 const moglob = process.env.MOGLOB_DIR || '/home/user/moglob'
@@ -45,16 +45,18 @@ const W = 390,
 const INSTANTS = { day: '2026-06-20T12:00:00Z', night: '2026-12-15T22:00:00Z' }
 // Eye round the jellyfish's body (x, z metres from its solved centroid; y metres from the water's surface, y = 0
 // of the anchor) and the look point (metres from the centroid): above, 4.5 m up and 4 m off; at the surface, 15 cm
-// over the water and 6 m off; under, 1.6 m down and 2.3 m off (the dock's visibility is 4 m).
+// over the water and 6 m off; under, 1.6 m down and 2.3 m off (the dock's visibility is 4 m); arms, a close-up of
+// the oral arms 1.5 m off at their middle depth.
 const VIEWS = {
   above: { eye: [3, 4.5, 3], look: [0, 0, 0] },
   surface: { eye: [4.5, 0.3, 4], look: [0, 0.4, 0] },
   under: { eye: [2.2, -3, 2.2], look: [0, 0.3, 0] },
+  arms: { eye: [1.2, -1.5, 0.9], look: [0, 0.6, 0] },
 }
 
 const browser = await chromium.launch({
   executablePath: findChromium(),
-  args: ['--enable-unsafe-webgpu', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-features=Vulkan'],
+  args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
 })
 const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
 const page = await context.newPage()

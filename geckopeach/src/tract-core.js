@@ -573,6 +573,10 @@ export class VoiceCore {
     this.minArea = m
     this.wasClosed = closed
     this.glottalArea = Ag
+    // An abducted glottis couples the tract to the trachea and adds flow resistance: the glottal end reflects less
+    // and the formants widen (/h/ is the following vowel with broad, low-level formants). Without this the /h/
+    // noise had sharp formant peaks, 2-8 kHz 6-8 dB over real /h/ (skill: "/h/ onset").
+    this.tract.glottalReflection = GLOTTAL_REFLECTION + (K.openGlottisR - GLOTTAL_REFLECTION) * abduct
     const P = this.oralPressure
     // Voicing needs a transglottal pressure drop (Ohala 1983) and an adducted glottis.
     const drive = Math.max(0, lung - P)

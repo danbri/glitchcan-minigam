@@ -30,6 +30,8 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
 | `src/engine/vehicles.js` `createDrivers({ hold })` | a stop point ahead of a driver (the blocking paddle) |
 | `scripts/parkie-studio.mjs`, `scripts/parkie-browser.mjs` | studio sheets and cost; in-world captures and tool checks |
 | `tests/parkie.test.js` | scene, gait (foot slip), no pops, mind coverage, rank, hold |
+| `src/worlds/parkie-anatomy.js` | the anatomy panel's state: bones, joints with limits, rams as actuators, the limp |
+| `tests/anatomy-providers.test.js` | limits contain every pose of both tempers, actuators, the limp |
 
 ## Lessons
 
@@ -61,3 +63,17 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
   come out reversed. The glitch LOOK (colour, tearing) is not here: it belongs to the compositor graph. Tests:
   `tests/one-earth.test.js`. In the software browser the mind steps slowly (the captured history after 15 s was one
   idle), so check behaviour in Node, not in a capture.
+- **Anatomy (2026-12-15).** Each unit registers a provider (`parkie-17`, `parkie-04`) on its world.
+  `parkieAnatomy(poseInput)` (parkie-anatomy.js) re-poses the skeleton from the mind's pose input: bones (cabinet,
+  pelvis beam, thigh, shank, strut, caster, arms), joints (hip, knee, the cabinet roll that is the limp, caster
+  swivel, the welded strut as `fixed`, shoulders, elbows) and hydraulic rams as muscles with `drive: 'actuator'`
+  (activation = joint speed / rated speed + a holding share; the roll and swivel are rotary drives, listed with
+  `drawn: false`). `extra.limp` gives gait phase, good foot (`planted`/`swinging`), lurch, cabinet roll and pelvis
+  height. The limp's timing is one function, `limpOf(distance, speed)` (parkie-pose.js), used by the pose and the
+  anatomy, so they cannot disagree.
+- **Joint limits are measured, not guessed.** `JOINT_LIMITS` (parkie-pose.js) was set after sampling 4 minutes of
+  both tempers in Node (hip -34..-15, knee 38..61, shoulders -139..24, elbows 11..142, roll -8..0 degrees); the test
+  re-samples. Signs: hip and shoulder about the cabinet's +X, negative forward. A new pose that leaves the limits
+  fails the test: widen the limit only if the pose is right.
+- **The unit's clock.** `update` steps each unit by `u.anatomy.clock.scale(dt)`, so the panel's pause, step and
+  slow motion act on that unit only. Skin off (`skinHidden`) also hides the far stand-in.

@@ -205,9 +205,13 @@ function fatName(id) {
 const cap = (s) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1)
 
 /** Every part of a state in one list (bones, joints, muscles, tendons, fat), for picking and the readout. */
-export const partsOf = (state) => [...state.bones, ...state.joints, ...state.muscles, ...state.tendons, ...state.fat]
-/** The layer a part kind is drawn in. */
-export const LAYER_OF = Object.freeze({ bone: 'bones', joint: 'joints', muscle: 'muscles', tendon: 'sinew', fat: 'fat' })
+export const partsOf = (state) => [...state.bones, ...state.joints, ...state.muscles, ...state.tendons, ...state.fat, ...(state.volumes ?? [])]
+/** The layer a part kind is drawn in (a volume constraint is listed with the fat layer's parts, not drawn). */
+export const LAYER_OF = Object.freeze({ bone: 'bones', joint: 'joints', muscle: 'muscles', tendon: 'sinew', fat: 'fat', volume: 'fat' })
+/** The layers a state has (a provider without bones or sinew offers fewer chips), and the panel's name of each. */
+export const layersOfState = (state) => state.layers ?? ANATOMY_LAYERS
+export const LAYER_NAMES = Object.freeze({ bones: 'Bones', sinew: 'Sinew', fat: 'Fat', muscles: 'Muscles', joints: 'Joints' })
+export const layerName = (state, layer) => state?.labels?.[layer] ?? LAYER_NAMES[layer]
 
 // ---- the inner field: a Lucid fieldVersion 1 document, one definition per layer (the layers the program can hide)
 const v = (name) => ({ var: name })
@@ -307,7 +311,12 @@ export function anatomySummary(state, { kinds = null, part = null } = {}) {
     out.muscles = keep(state.muscles).map(({ id, name, joint, drawn, activation, command, force, force_share, length, rest_length, length_ratio, direction, belly, density, mass }) => ({ id, name, joint, drawn, activation, command, force_n: force, force_share, length_m: length, rest_length_m: rest_length, length_ratio, ...(direction ? { contraction_direction: direction, belly } : {}), density, ...(mass ? { mass } : {}) }))
   if (want('sinew')) out.tendons = keep(state.tendons).map(({ id, name, muscle, length, rest_length, tension, tension_share, density }) => ({ id, name, muscle, length_m: length, rest_length_m: rest_length, tension_n: tension, tension_share, density }))
   if (want('fat')) out.fat = keep(state.fat).map(({ id, name, home, at, displacement, lag, mass, density }) => ({ id, name, home, at, displacement, lag_m: lag, mass, density }))
-  if (state.soft === 'gpu') out.note = 'The soft layer (muscle bellies, fat) is solved on the GPU with no readback: belly and fat positions are their guides and homes, and fat displacement is null.'
+  if (want('fat') && state.volumes?.length)
+    out.volumes = keep(state.volumes).map(({ id, name, at, rest_volume, volume, ratio, compliance, density }) => ({ id, name, at, rest_volume_m3: rest_volume, volume_m3: volume, ratio, compliance, density }))
+  if (state.labels) out.layer_names = state.labels
+  if (state.extra) out.extra = state.extra
+  if (state.note) out.note = state.note
+  else if (state.soft === 'gpu') out.note = 'The soft layer (muscle bellies, fat) is solved on the GPU with no readback: belly and fat positions are their guides and homes, and fat displacement is null.'
   return out
 }
 const deg = (r) => +((r * 180) / PI).toFixed(2)

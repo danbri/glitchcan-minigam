@@ -150,6 +150,18 @@ export const PLACED = Object.freeze([
 
 const D2R = Math.PI / 180
 
+/**
+ * The page's labels (the title, and the eyebrow's sequence and place) while the person is in a placed scene: the
+ * scene's own name and place, never a label left by the world's other characters (Moglob's street Crumble) or by
+ * the scene that had the focus before (the whale's chapter). focus: placed.js focus() ({ name, place }) or null;
+ * base: the world's own labels, returned when no scene has the focus. A scene with a live label of its own (the
+ * whale's chapter) writes #place after this (whale-player.js).
+ */
+export function placedLabels(focus, base) {
+  if (!focus) return base
+  return { title: focus.name, sequence: focus.place ?? '', place: '' }
+}
+
 /** The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to). */
 export function placedLink(p, { gate = false } = {}) {
   const r = (v, n) => String(Math.round(v * 10 ** n) / 10 ** n)

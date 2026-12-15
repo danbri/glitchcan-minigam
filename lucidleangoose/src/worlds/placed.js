@@ -22,6 +22,7 @@ import { rookBattle } from './rookstorm.js'
 import { dragon, squibb } from './dragon.js'
 import { implicit } from '../engine/implicit.js'
 import { createJellyfish } from './jellyfish.js'
+import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import { declareSources } from '../engine/sources.js'
 import hearthDoc from '../../public/places/stromboli-hearth.json' with { type: 'json' }
 
@@ -305,9 +306,31 @@ function hearthContent(sub, { host, entry }) {
 function jellyfishContent(sub) {
   // its fields are lit as a body in water (field-water.js): the anchor sits on the water, the surface at y = 0
   sub.scene.userData.fieldWater = { surface: 0 }
-  const jelly = sub.add('jellyfish', createJellyfish())
-  sub.animate((t, dt) => jelly.step(dt))
-  sub.cleanup(() => jelly.disposeSoft())
+  // the body's frame holds the skin (the field) and, while the anatomy panel shows them, the inner parts
+  const body = new Group()
+  body.name = 'Jellyfish frame'
+  const jelly = createJellyfish()
+  body.add(jelly)
+  sub.add('jellyfish', body)
+  // The anatomy panel (docs/anatomy-panel-20261215.md): ring muscle, mesoglea, volumes, chains, sockets; its clock.
+  const inside = registerAnatomy(sub, {
+    id: 'jellyfish',
+    name: 'Jellyfish',
+    height: 2.4,
+    object: body,
+    read: () => jelly.anatomy(),
+    skins: () => [jelly.program],
+    hideSkin: (on) => (jelly.visible = !on),
+    soft: null,
+  })
+  sub.animate((t, dt) => {
+    jelly.step(inside.clock.scale(dt))
+    inside.frame()
+  })
+  sub.cleanup(() => {
+    inside.dispose()
+    jelly.disposeSoft()
+  })
   return { sense: () => jelly.sense() }
 }
 

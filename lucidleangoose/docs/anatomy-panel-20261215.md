@@ -6,7 +6,7 @@ direction of contraction and state) visible despite/beneath skin."
 ## What it is
 
 A bottom sheet (same look as the node editor and the Compositor sheet) for any character that registers anatomy.
-Crumble is the first. The sheet has:
+Crumble was the first; the jellyfish, Parkie and the nearest person of a crowd followed ("More characters" below). The sheet has:
 
 - the character (a select; one row per provider in the world and in the focused placed scene),
 - pause, one step (1/60 s), and a rate (1, ½, ¼, ⅒). These change the clock of the selected character only;
@@ -154,13 +154,84 @@ view hid the joint sectors (side view); the part label ran off the right edge (i
 some plaza trees stand in front of his legs in the side view; the ghost dots are coarse at the software renderer's
 low resolution.
 
+## More characters: the jellyfish, Parkie, the nearest person (2026-12-15)
+
+Three more providers, with the same read API as Crumble's (`registerAnatomy`, a `read()` that returns the
+state; `get_anatomy` and the panel read it the same way). The shared part is src/engine/characters/anatomy-rig.js:
+`boneOf`, `hingeOf` (a joint's plane, angle, limits given in degrees and stored in radians), `actuatorOf`,
+`rigState`, `jointRates` and `rateMemo` (joint speeds from the last angle).
+
+| character | id | where | bones | joints | muscles | other |
+|---|---|---|---|---|---|---|
+| Compass jellyfish | `jellyfish` | the placed scene in Greenland Dock (its sub-world: `sub.anatomy`) | 112 chain links ("Chains": 24 tentacles, 4 arm axes) | 24 ball sockets at the tentacle roots, the cone limit (0.9 rad) and the rest bend | 32 ring-muscle segments ("Ring muscle": activation, force of 36 kN peak, length, direction of contraction along the ring) | 4 mesoglea sectors ("Mesoglea": the shape-matching clusters, lag = mean radial strain); 2 volume constraints (mesoglea and the cavity water: rest and now, m^3) |
+| Parkie | `parkie-17` (Moglob), `parkie-04` (Titan) | each unit registers on its world | 12 (cabinet, pelvis beam, shoulder beam, thigh, shank, strut, caster, arms) | 9: hip, knee, the cabinet roll (the limp), caster swivel, the welded strut (`fixed`), shoulders, elbows, with `JOINT_LIMITS` | 8 actuators ("Actuators": 6 rams drawn, 2 rotary drives listed): activation, command, force | `extra.limp`: gait phase, good foot (planted/swinging), lurch, cabinet roll, pelvis height, caster swivel |
+| Nearest person | `crowd` | `createBodies(system, { world })` (Moglob's street crowd, the lantern market, Drift City; one crowd at a time: the last registered) | 14 (the gait skeleton) | 11 hinges with `PERSON_LIMITS` | none (people have no simulated muscles) | `extra`: person id, label, activity, level |
+
+Extensions of the API (all optional; Crumble is unchanged):
+
+- `state.layers` (the layers a character has: the panel hides the other chips) and `state.labels` (the panel's
+  name of a layer: a jellyfish has no bones or fat in the vertebrate sense, so "Chains", "Mesoglea", "Ring muscle",
+  "Sockets"; Parkie's muscles are "Actuators"). `get_anatomy` returns them as `layer_names`.
+- `state.volumes` (kind `volume`, listed with the fat layer's parts, not drawn), `state.extra` (character data:
+  the jellyfish's pulse, Parkie's limp, the person's id) and `state.note` (it takes the place of the GPU note).
+- `spec.ghost(on)`: a character whose skin shares a program with others (the crowd's slots) ghosts itself. The
+  crowd sets `p.ghost` on the chosen person; `writeSlot` gives that slot the ghost fade once its cross-fade has
+  settled. Skin Off sets `p.skinOff` (the slot is left out of the draw list).
+- `spec.place()`: a character drawn by matrix (a fleet unit, a crowd slot) moves its frame object to itself, only
+  while the look or a panel needs it.
+- `spec.clock === false`: the person runs on the crowd's clock; the panel greys out pause, step and rate, and
+  `get_anatomy` says `clock: { own: false }`. The jellyfish and each Parkie unit step by their own provider's clock
+  (`inside.clock.scale(dt)`, `u.anatomy.clock.scale(dt)`), so pause, one step and slow motion work for them.
+- The crowd provider follows the near person largest on screen (`p.px`, level `near`) and keeps them while they
+  stay near; with nobody near it says so in its note.
+
+Zero cost when the panel is off: `provider.frame()` returns at its first test (plain look, not watched), nothing
+is read or built, and the panel's own `frame()` returns after a Map size check. Tested:
+tests/anatomy-providers.test.js "the crowd provider … costs nothing while the panel is off" (five updates of the
+bodies: no read, no inner field).
+
+On the GPU path the jellyfish's numbers come from the last readback (twice a second; up to 0.5 s old, the note
+says so), and the state is read once a readback (the GPU tier has 386 points).
+
+Links (they go live after the owner's app rebuild):
+
+- Jellyfish: https://danbri.github.io/glitchcan-minigam/lucidleangoose/#moglob?view=aerial&lon=-0.03612&lat=51.49526&range=12&heading=200&pitch=25&panel=anatomy&follow=jellyfish&comp=L.skin:ghost.anat:bfmj
+- Parkie 17: https://danbri.github.io/glitchcan-minigam/lucidleangoose/#moglob?view=aerial&lon=-0.01965&lat=51.504534&range=9&heading=300&pitch=14&panel=anatomy&follow=parkie-17&comp=L.skin:ghost.anat:bmj
+- Nearest person (same place): https://danbri.github.io/glitchcan-minigam/lucidleangoose/#moglob?view=aerial&lon=-0.01965&lat=51.504534&range=9&heading=300&pitch=14&panel=anatomy&follow=crowd&comp=L.skin:ghost.anat:bj
+
+Captures (390 x 844, Chromium headless shell, WebGPU on Dawn SwiftShader with `--enable-unsafe-webgpu
+--use-webgpu-adapter=swiftshader --enable-features=Vulkan`, the governor's Lite tier; build of this commit):
+
+| image | what |
+|---|---|
+| img/anatomy-jellyfish-20261215.jpg | the jellyfish from above the dock, x-ray: the chips are Chains, Mesoglea, Ring muscle, Sockets; socket sectors round the bell margin |
+| img/anatomy-parkie-20261215.jpg | Parkie 17 at 4.5 m, its clock paused: ghost cabinet, bones (ivory), joints (cyan), the limit sectors; the chips are Bones, Actuators, Joints |
+| img/anatomy-crowd-20261215.jpg | the nearest person (a child at the rank, 3 m): joint sectors and the dithered skin; chips Bones and Joints; pause and step greyed out |
+
+Costs (interleaved blocks in the same page, panel closed with the plain look against panel open with its look; 4
+blocks of 3 frames an arm, medians; software WebGPU, so ratios only and noisy):
+
+| character | one read in the page | panel frame (CPU) | GPU submission off / on | fields pass off / on |
+|---|---|---|---|---|
+| Parkie 17 | 0.85 ms | 0.9 ms (overlay 0.6) | 7075 / 7876 ms | 1077 / 751 ms |
+| nearest person | 0.87 ms | 0.6 ms (overlay 0.3) | 7918 / 8666 ms | 1828 / 1275 ms |
+| jellyfish (GPU path) | 8 ms a read before the once-a-readback change, 25 ms on a loaded machine; now once a readback | first frame 260 ms (the inner field's build), then about 1 ms | 4737 / 2801 ms | 2152 / 610 ms |
+
+The off/on differences change sign between characters: the software renderer cannot resolve the inner field's GPU
+cost (as for Crumble above). In Node the jellyfish's CPU-tier read is about 0.8 ms warm.
+
+Seen in the captures and not fixed: in a software page a frame takes seconds, so a capture shows the canvas of an
+earlier frame: wait until the look is applied and the inner field is shown, and stop the camera's follow before
+the shot (scratch probes did; `scripts/anatomy-browser.mjs` still knows only Crumble). The overlay's marks on a
+walking Parkie sat up to about 1 m off while the camera followed him (the overlay and the picture were seconds
+apart); with his clock paused they line up. A newly chosen person keeps the crowd's cross-fade dither until it
+has settled (the fade clock is the crowd's), and only then takes the ghost.
+
 ## Not verified
 
 - Real GPUs, phones and the Quest (all pictures are software WebGPU).
 - The WebGL2 stage: it bakes fields to meshes every 2 s and has no ghost; the inner field bakes like any other.
-- People in the crowd band, the jellyfish and Parkie register no provider yet. The jellyfish now has a read API
-  (`jellyfish.inspect()`, async on the GPU path); a provider for it needs an async read and a field of its ring
-  muscles and sockets, not bones.
+- The jellyfish, Parkie and the near person: see "More characters" below for what is and is not verified.
 - Fat lag and belly positions in GPU mode as numbers (see above); tendon ends use the guide points there.
 - The overlay projects with `player.camera`, not with a camera derived from a compositor camera node (an overhead or
   inset camera node would misplace the arrows).
@@ -175,3 +246,8 @@ low resolution.
 - src/navigation.js, src/navigation.css — card actions
 - src/worlds/crumble.js — Crumble's provider and clock
 - tests/anatomy-panel.test.js; scripts/anatomy-browser.mjs
+- src/engine/characters/anatomy-rig.js — bones, hinges, actuators and state for rigs (Parkie, people, the jellyfish's chains)
+- src/worlds/jellyfish.js `jellyAnatomy`, src/worlds/placed.js — the jellyfish's provider
+- src/worlds/parkie-anatomy.js, src/worlds/parkie-pose.js `JOINT_LIMITS` `limpOf`, src/worlds/parkie.js — Parkie's
+- src/engine/characters/person-anatomy.js, src/engine/characters/body.js `crowdAnatomy` — the nearest person's
+- tests/anatomy-providers.test.js

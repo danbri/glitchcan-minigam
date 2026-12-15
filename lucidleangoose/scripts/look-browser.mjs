@@ -68,7 +68,7 @@ const SCENES = [
   { name: 'titancity-saturn-day-webgl2', route: '#titancity?place=conway_corner&renderer=webgl2', aim: 'planet' },
   { name: 'titancity-moons-night-webgl2', route: '#titancity?place=conway_corner&renderer=webgl2', time: 'night', aim: 'moon0' },
   // Titan from 1,500 km over the city (Drift's orbit stop): the haze aloft (HAZE_HIGH) over the ground
-  { name: 'titancity-orbit', route: '#titancity?place=conway_corner', go: { lat: 58, lon: 42, alt_m: 1500000, instant: true } },
+  { name: 'titancity-orbit', route: '#titancity?place=conway_corner', go: { lat: 58, lon: 42, alt_m: 1500000 } },
   { name: 'expedition-lite-conway_corner', route: '#expedition?place=conway_corner&graphics=lite', expedition: true },
   { name: 'moglob-river-sunset', route: '#moglob?view=aerial', go: { lon: -0.026583, lat: 51.504111, range_m: 900, pitch_deg: 12, heading_deg: 60 }, time: '2026-12-14T15:45Z' },
   { name: 'moglob-cab-rank-dusk', route: '#moglob?view=aerial', go: { lon: -0.0195, lat: 51.5049, height_m: 2, range_m: 160, pitch_deg: 6, heading_deg: 250 }, time: '2026-12-14T16:05Z' },

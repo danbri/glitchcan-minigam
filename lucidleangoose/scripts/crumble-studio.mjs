@@ -14,7 +14,8 @@
 // the field's channels from it; cost frames step it on by 1/60 s each. "gpu": s in such a spec solves the
 // soft layer (muscle bellies, fat) on the GPU for the last s seconds (soft-runner.js), as the live page does.
 // A spec with "jelly": { "seconds", "gpu": bool } draws the jellyfish (src/worlds/jellyfish.js) after that
-// many seconds of swimming, solved on the CPU or the GPU, lifted by "lift" metres over the slab.
+// many seconds of swimming, solved on the CPU or the GPU, lifted by "lift" metres over the slab; "doc" (a path
+// from the root) draws another scene file of it (an earlier commit's, for a before/after A/B).
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -34,13 +35,7 @@ const browser = await chromium.launch({
   executablePath:
     process.env.CHROMIUM ||
     '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell',
-  args: [
-    '--enable-unsafe-webgpu',
-    '--enable-unsafe-swiftshader',
-    '--use-angle=swiftshader',
-    '--use-vulkan=swiftshader',
-    '--enable-features=Vulkan',
-  ],
+  args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
 })
 const types = { js: 'application/javascript', mjs: 'application/javascript', json: 'application/json' }
 try {
@@ -157,7 +152,8 @@ try {
       }
       async function setup(spec) {
         if (spec.jelly) {
-          const j = createJellyfish()
+          // jelly.doc: another scene file of the jellyfish (a path from the root), for a before/after A/B
+          const j = spec.jelly.doc ? createJellyfish(await (await fetch('/' + spec.jelly.doc)).json()) : createJellyfish()
           root.clear()
           root.add(j)
           j.position.y = spec.lift ?? 4

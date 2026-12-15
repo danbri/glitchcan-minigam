@@ -10,6 +10,7 @@
 import { VOWELS, DIPHTHONGS, DUR, CONS, CONS_KNOBS as K, spectrum, constriction } from './phonemes.js'
 import { NEUTRAL, PLACE, OMEGA } from './articulators.js'
 import { VOICE_KNOBS as V } from './voices.js'
+import { AIR } from './tract-core.js'
 
 const LEAD_BODY = 0.07 // s: the tongue body heads for a vowel this early
 const LEAD_LIPS = 0.04
@@ -230,7 +231,7 @@ export function plan(phrases, voice, table, opts = {}) {
       const tgt = vowelTargets(table, a, red)
       // The body leads; after /h/ the tract takes the vowel during the /h/.
       let lead = LEAD_BODY
-      if (s.prev && s.prev.p === 'HH') lead = s.prev.dur
+      if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
       else if (s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx') lead = Math.min(lead, s.prev.dur * 0.4)
       // After a back-vowel velar the body holds its raised shape to the release (velarShape), or the pinch is gone.
       else if (s.prev && CONS[s.prev.p]?.place === 'velar' && !FRONT.has(s.p) && GK.velarRelax > 0) lead = 0.01
@@ -401,7 +402,23 @@ export function plan(phrases, voice, table, opts = {}) {
       // Between voiced sounds /h/ is breathy voiced (Pierrehumbert and Talkin 1992): CMU ARCTIC /h/ has most of
       // its energy below 1 kHz and is 4-7 dB louder than a voiceless /h/ here (tools/obstruents.py).
       const vPrev = s.prev && (s.prev.isV || CONS[s.prev.p]?.voiced) && s.prev.phrase === s.phrase
-      add(t0 - 0.01, 2, { s: { voicing: vPrev ? K.hVoicing : 0, aspiration: 0, fricGain: 0, abduct: 0.85 } })
+      const hInit = !s.prev || s.prev.phrase !== s.phrase
+      if (hInit) {
+        // After silence the glottis opens slowly: a staircase (10 ms steps, smoothed in engine.js) so the turbulence,
+        // about abduct * sqrt(Ag), rises evenly in dB by hRiseDb over hRise (skill: "/h/ onset").
+        const t = t0 - K.hLead
+        const n = Math.max(1, Math.round(K.hRise / 0.01))
+        const amp = (a) => a * Math.sqrt(AIR.glottisMin + K.glottisSpan * a)
+        const top = amp(K.hAbduct)
+        add(t, 2, { s: { voicing: 0, aspiration: 0, fricGain: 0 } })
+        for (let j = 0; j < n; j++) {
+          const want = top * Math.pow(10, (-K.hRiseDb * (1 - (j + 1) / n)) / 20)
+          let lo = 0
+          let hi = K.hAbduct
+          for (let it = 0; it < 30; it++) amp((lo + hi) / 2) < want ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2)
+          add(t + (j * K.hRise) / n, 2, { s: { abduct: hi } })
+        }
+      } else add(t0 - 0.01, 2, { s: { voicing: vPrev ? K.hVoicing : 0, aspiration: 0, fricGain: 0, abduct: K.hAbduct } })
       if (s.next && s.next.isV) add(t1, 3, { s: { abduct: 0 } })
     }
   }
