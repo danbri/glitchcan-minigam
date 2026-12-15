@@ -1,0 +1,1900 @@
+diff --git a/lucidleangoose/scripts/fields/crumble.mjs b/lucidleangoose/scripts/fields/crumble.mjs
+index 70e199ca..85a1b1fd 100644
+--- a/lucidleangoose/scripts/fields/crumble.mjs
++++ b/lucidleangoose/scripts/fields/crumble.mjs
+@@ -1,389 +1,235 @@
+-// Crumble, a walking furnace in a shell of toasted marshmallow.
+-// This authoring script emits the portable Lucid templates and their rest pose.
+-import { v, op, scalar, color, ref, union, smooth, mirror, xf, egg, mat, sweep } from './kit.mjs'
+-import { crumblePose } from '../../src/worlds/crumble-pose.js'
++// Crumble (the makeover of 2026-12-15, docs/crumble-makeover-20261215.md): a soft
++// giant of the Docklands plazas with an oat coat, a cream face and belly, one fur
++// surface from the crown to the hips, a rust crest of soft tufts that fan back
++// from the crown, large open amber eyes, a wide smile, and a paper lantern
++// carried in the right hand.
++// The back and the limbs darken by colour only (buried eggs blend paint, not
++// shape), so no mass stands out behind the shoulders.
++// Every region's first primitive is an ellipsoid on its bone: the plush shader
++// (field-shader.js, finish 9) takes its fur pattern from that frame, so the fur
++// moves with the limb. Small parts (each eye, the nose and mouth) are
++// regions of their own, so their bounds stay tight. Writes the near level
++// (public/wildlife/crumble.json and .sexpr) and the far level (crumble-far.json).
++//   node scripts/fields/crumble.mjs
++import { v, op, scalar, color, union, smooth, xf, egg, ball, bone, mat } from './kit.mjs'
++import { crumblePose, crumbleBones } from '../../src/worlds/crumble-pose.js'
+ import { compileField } from '../../src/engine/field-program.js'
+ import { sceneToSexpr, sexprToScene } from '../../src/engine/lucid-sexpr.js'
+ import { mkdirSync, writeFileSync } from 'node:fs'
+ import assert from 'node:assert/strict'
+ const add = (...x) => op('add', ...x),
+-  mul = (...x) => op('mul', ...x),
+-  mix = (a, b, u) => op('mix', a, b, u)
+-const side = v('sideX'),
+-  choose = (a, b) => mix(b, a, mul(0.5, add(1, side)))
+-const paired = (id) => choose(v('left' + id), v('right' + id))
+-// Stay in the reflected frame inside the limb, while leaving the anchors
+-// useful as actor-local metre coordinates to the physics and FX layers.
+-const joint = (id) => mul(paired(id), [side, 1, 1])
+-const biscuit = (c) => mat('toasted', c)
+-const cream = biscuit(v('vanilla')),
+-  golden = biscuit([0.95, 0.53, 0.226]),
+-  toast = biscuit(v('toast'))
+-const white = biscuit([1, 0.94, 0.795]),
+-  burn = biscuit([0.152, 0.031, 0.009]),
+-  ash = biscuit(v('charcoal'))
+-const hot = (c, a) => mat('gem', c, mul(v('flame'), v('heat'), a))
+-const lava = hot([1, 0.083, 0.002], 0.86),
+-  honey = hot(v('caramel'), 1.5),
+-  light = hot([1, 0.69, 0.166], 2.4)
+-const gradient = (a, b) => ({ ...a, endColor: b.color })
+-const defs = {}
++  mul = (...x) => op('mul', ...x)
++const plush = (c) => mat('plush', c)
++const oat = plush(v('coat')),
++  mantle = plush(v('mantle')),
++  crestFur = plush(v('crest')),
++  cream = plush(v('belly')),
++  paw = plush(v('paw')),
++  limb = plush(v('limb'))
++const iris = mat('gem', [0.5, 0.27, 0.07]),
++  pupil = mat('gem', [0.03, 0.022, 0.02]),
++  spark = mat('gem', [1, 0.97, 0.9], 1.4),
++  nose = plush([0.32, 0.16, 0.1]),
++  smile = mat('plain', [0.2, 0.11, 0.08]),
++  brass = mat('gem', [0.62, 0.42, 0.17]),
++  paper = mat('gem', v('glow'), mul(1.25, v('lampScale'), v('lamp')))
++const at = (pos, turn, ...parts) => xf(union(...parts), v(pos), v(turn))
++const S = (side) => (side > 0 ? 'left' : 'right')
++const { upperArm, forearm, thigh, shin } = crumbleBones
+ 
+-// The vanilla shell is pulled over the furnace. The exposed tips of the
+-// same drips can be varied independently by each call site.
+-defs.Drip = union(
+-  sweep(
+-    [0, 0.24, -0.21],
+-    [0.072, -0.3, 0.1],
+-    [0, mul(-0.8, v('length')), 0.012],
+-    [0.32, 0.115, 0.154],
+-    gradient(cream, golden),
+-  ),
+-  egg([0, mul(-0.81, v('length')), 0], [0.193, 0.274, 0.2], golden),
+-)
+-const drip = (p, n, s = 1) =>
+-  xf(ref('Drip', { length: add(n, mul(v('melt'), v('stretch'))) }), p, null, s)
+-defs.Shell = smooth(
+-  0.86,
+-  egg([0, 0.17, -0.36], [3.18, 4.37, 2.59], cream, [7, 0, -6]),
+-  egg([0, 2, -0.26], [3.58, 2.54, 2.78], white, [-11, 0, -7]),
+-  sweep(
+-    [-2.44, 2.77, -0.57],
+-    [-0.38, 4.04, -1.86],
+-    [2.33, 3.14, -0.48],
+-    [1.45, 1.97, 1.39],
+-    gradient(golden, cream),
+-  ),
+-  egg([0, -2.39, -0.36], [3.04, 2.97, 2.53], golden, [-7, 0, 7]),
+-  egg([0, -3.12, 0.27], [2.92, 2.23, 2.51], cream, [-12, 0, -7]),
+-  egg([0, -1.94, 0.69], [2.67, 1.37, 1.93], cream, [-9, 0, 8]),
+-)
+-defs.Crucible = union(
+-  // Caramel rises in tapering eddies, each nested within the darker crust.
+-  egg([0, 0.18, 2.13], [2.17, 2.65, 0.87], burn, [0, 0, -9]),
+-  egg([0.07, 0.1, 2.39], [1.84, 2.29, 0.76], lava, [0, 0, -14]),
+-  smooth(
+-    0.33,
+-    sweep(
+-      [0.08, -1.24, 2.81],
+-      [-1.03, 0.03, 2.93],
+-      [0.31, 1.93, 2.82],
+-      [0.42, 1.01, 0.095],
+-      gradient(honey, lava),
++const headScale = 1.12
++const atHead = (...parts) => xf(xf(union(...parts), null, null, headScale), v('head'), v('headTurn'))
++
++// Body and head are one region: one blended fur surface from the crown to the
++// hips, no chin rim or collar. The darker back is colour only (a buried egg).
++function torso(far) {
++  return smooth(
++    far ? 2.2 : 1.9,
++    at('pelvis', 'pelvisTurn',
++      egg([0, 0.9, 0.1], [5.3, 5.2, 4.4], oat),
++      egg([0, -0.5, 0.3], [4.9, 3.0, 4.1], oat),
++      egg([0, 0.7, 1.0], [4.2, 4.2, 3.4], cream),
++      egg([0, 1.6, -1.2], [4.0, 4.6, 2.4], mantle),
+     ),
+-    sweep(
+-      [0.17, -1.51, 2.77],
+-      [1.28, -0.63, 3.02],
+-      [0.91, 0.91, 2.88],
+-      [0.3, 0.78, 0.094],
+-      gradient(lava, honey),
++    at('chest', 'chestTurn',
++      egg([0, -0.2, 0.2], [5.1, 3.9, 4.0], oat),
++      egg([0, -0.2, 1.1], [3.9, 3.6, 3.2], cream),
++      egg([0, 2.0, -0.1], [4.4, 1.6, 2.9], oat),
+     ),
+-  ),
+-  sweep(
+-    [0.09, -0.98, 3.26],
+-    [-0.36, -0.57, 3.65],
+-    [-0.15, 0.66, 3.52],
+-    [0.26, 0.49, 0.041],
+-    gradient(light, honey),
+-  ),
+-)
+-defs.Melt = smooth(
+-  0.33,
+-  sweep(
+-    [-2.48, 2.66, 1.23],
+-    [-1.63, 1.45, 3.35],
+-    [0.53, 2.39, 2.68],
+-    [1.09, 0.82, 0.31],
+-    gradient(white, cream),
+-  ),
+-  sweep(
+-    [-0.36, 2.27, 2.6],
+-    [1.63, 1.29, 3.01],
+-    [2.34, 2.56, 1.45],
+-    [0.37, 0.69, 1.07],
+-    gradient(cream, white),
+-  ),
+-  mirror(
+-    sweep(
+-      [2.06, 1.81, 1.98],
+-      [2.24, 0.11, 2.82],
+-      [1.07, -2.16, 2.37],
+-      [0.76, 0.39, 0.59],
+-      gradient(cream, toast),
++    atHead(
++      egg([0, 0, 0], [2.95, 2.75, 2.75], oat),
++      egg([0, -1.0, 1.5], [2.4, 1.5, 1.7], cream),
++      ...(far ? [] : [egg([0, 0.6, -0.9], [2.3, 1.9, 1.7], mantle), egg([0, -1.7, 0.4], [2.6, 1.3, 2.2], oat)]),
+     ),
+-  ),
+-  sweep(
+-    [-2.36, -0.88, 1.4],
+-    [-0.43, -3.95, 3.05],
+-    [2.44, -0.69, 1.54],
+-    [0.61, 0.86, 0.62],
+-    gradient(cream, golden),
+-  ),
+-  drip([-1.19, 1.92, 2.99], 1.78, 1.06),
+-  drip([0.43, 2.17, 3.11], 1.14, 0.93),
+-  drip([1.58, 1.78, 2.74], 1.58, 0.89),
+-  drip([0.83, -1.95, 2.56], 1.26, 1.22),
+-)
+-// The seam left by the fire is offset from the spine.
+-defs.Crust = smooth(
+-  0.19,
+-  sweep(
+-    [-2.32, 2.52, -1.64],
+-    [0.34, 3.8, -4.08],
+-    [2.11, 1.76, -2.04],
+-    [0.45, 0.83, 0.44],
+-    gradient(golden, burn),
+-  ),
+-  sweep(
+-    [1.41, 2.63, -2.38],
+-    [1.5, 0.19, -3.29],
+-    [-1.87, -1.73, -1.97],
+-    [0.62, 0.37, 0.16],
+-    gradient(toast, cream),
+-  ),
+-  sweep(
+-    [-0.68, 2.93, -2.92],
+-    [-1.06, 0.32, -3.23],
+-    [-1.86, 0.23, -2.1],
+-    [0.42, 0.18, 0.22],
+-    gradient(golden, toast),
+-  ),
+-)
+-defs.Furnace = union(ref('Shell'), ref('Crucible'), ref('Melt'), ref('Crust'))
+-defs.Belly = smooth(
+-  0.53,
+-  egg(v('pelvis'), [2.59, 2.13, 2.19], golden),
+-  egg(add(v('pelvis'), [0.04, 0.19, 0.3]), [2.95, 1.49, 2.4], cream, [8, 0, -12]),
+-  sweep(
+-    add(v('pelvis'), [-2.34, 0.33, 0.64]),
+-    add(v('pelvis'), [0.74, -1.53, 3.67]),
+-    add(v('pelvis'), [2.01, 0.71, 1.09]),
+-    [0.56, 0.87, 0.72],
+-    gradient(toast, cream),
+-  ),
+-  egg(add(v('pelvis'), [0, 1.24, 0.21]), [2.99, 1.41, 2.69], cream, [0, 0, 12]),
+-  sweep(
+-    add(v('pelvis'), [0, 0.06, -0.26]),
+-    mix(v('pelvis'), v('chest'), 0.47),
+-    v('chest'),
+-    [1.95, 1.74, 2.31],
+-    gradient(toast, cream),
+-  ),
+-)
++  )
++}
+ 
+-// Hard caramel pushed out through the crown. Their shared profile, lean and
+-// scale are editable independently. An ember burns in each broken tip.
+-defs.Spire = smooth(
+-  0.19,
+-  sweep([0, 0, 0], v('curve'), v('point'), [0.78, 0.55, 0.109], gradient(toast, ash)),
+-  egg([0, 0.04, 0], [0.84, 0.51, 0.8], burn),
+-  sweep(
+-    [-0.3, 0.04, 0.48],
+-    [-0.29, 0.62, 0.46],
+-    add(v('point'), [-0.055, -0.23, 0.1]),
+-    [0.164, 0.075, 0.028],
+-    gradient(burn, lava),
+-  ),
+-)
+-defs.Crown = smooth(
+-  0.52,
+-  egg([0, 0.31, -0.28], [2.56, 2.39, 2.39], cream),
+-  egg([0, -1.41, -0.84], [2.71, 2.04, 2.39], golden, [-14, 0, -7]),
+-  egg([0.08, 1.33, 0.05], [2.58, 1.64, 2.38], golden, [6, 0, -9]),
+-  sweep(
+-    [-1.84, 1.72, 0.42],
+-    [-1.26, 2.62, 0.77],
+-    [1.91, 1.77, 0.14],
+-    [0.76, 0.98, 0.77],
+-    gradient(cream, toast),
+-  ),
+-  mirror(
+-    sweep(
+-      [1.96, 0.36, -0.28],
+-      [2.66, -1.15, 0.77],
+-      [1.3, -1.72, 1.12],
+-      [0.98, 0.73, 0.77],
+-      gradient(golden, cream),
+-    ),
+-  ),
+-)
+-defs.Scorch = union(
+-  smooth(
+-    0.08,
+-    egg([0.84, 2.39, 1.13], [0.86, 0.25, 0.71], toast, [33, 10, -21]),
+-    egg([1.42, 2.19, 1.36], [0.43, 0.19, 0.47], ash, [39, 0, -21]),
+-    egg([0.16, 2.4, 1.35], [0.28, 0.15, 0.35], toast, [37, 12, 0]),
+-    egg([0.93, 2.48, 1.15], [0.23, 0.26, 0.42], ash, [52, 10, -18]),
+-  ),
+-  egg([-2.43, 0.85, 0.69], [0.29, 0.48, 0.4], toast, [-11, 17, 20]),
+-)
+-defs.Socket = union(
+-  egg([1.13, 0.17, 1.98], [1.26, 0.94, 0.5], ash, [-6, 22, 13]),
+-  egg([1.16, 0.16, 2.32], [0.75, mul(0.484, v('blink')), 0.256], lava, [0, 23, 15]),
+-  egg([1.13, 0.15, 2.456], [0.38, mul(0.441, v('blink')), 0.191], light, [0, 22, 15]),
+-  smooth(
+-    0.27,
+-    sweep(
+-      [0.21, 0.46, 2.48],
+-      [1.43, 0.77, 2.81],
+-      [2.37, 1.13, 1.29],
+-      [0.33, 0.65, 0.56],
+-      gradient(toast, cream),
++// The crest: soft tufts that fan out from the crown, sideways and back, with
++// rounded tips; rust that fades into the oat of the head (the cap egg sits
++// just inside the skull and carries the fade).
++function crest(far) {
++  const crown = [0, 2.1, -0.2]
++  const tuft = (dir, length, r) => {
++    const n = Math.hypot(...dir)
++    return bone(crown, crown.map((c, i) => +(c + (dir[i] / n) * length).toFixed(3)), r, 0.7, crestFur)
++  }
++  const cap = egg([0, 0.35, -0.15], [2.2, 2.3, 2.3], oat)
++  if (far) return smooth(0.9, atHead(cap, tuft([0, 0.7, -0.7], 3.3, 1.3), tuft([0.65, 0.6, -0.55], 2.6, 1.05), tuft([-0.65, 0.6, -0.55], 2.6, 1.05)))
++  return smooth(0.9, atHead(cap, tuft([0, 0.7, -0.7], 3.4, 1.25), tuft([0.65, 0.6, -0.55], 2.8, 1.05), tuft([-0.65, 0.6, -0.55], 2.8, 1.05)))
++}
++
++// Large amber eyes, fully open; a lid shell hides inside the head and comes
++// forward over the eye to blink. A small soft nose pad and a wide smile. Each
++// eye is a region of its own.
++function face(far) {
++  const open = op('sub', 1, v('blink'))
++  const eye = (s) =>
++    smooth(
++      0.1,
++      atHead(
++        ball([s * 1.25, 0.25, 2.35], 0.82, iris),
++        egg([s * 1.25, 0.2, 3.09], [0.42, 0.5, 0.16], pupil),
++        ...(far
++          ? []
++          : [
++              ball([s * 1.25 + 0.3, 0.5, 3.15], 0.15, spark),
++              ball([s * 1.25, add(1.0, mul(-0.75, open)), add(1.1, mul(1.3, open))], 0.88, oat),
++            ]),
++      ),
++    )
++  return [
++    eye(1),
++    eye(-1),
++    smooth(
++      0.1,
++      atHead(
++        egg([0, -0.5, 3.42], [0.55, 0.3, 0.28], nose),
++        ...(far ? [] : [{ type: 'sweep', params: { start: [-1.3, -1.3, 3.3], control: [0, -2.0, 3.55], end: [1.3, -1.3, 3.3], radii: [0.1, 0.12, 0.1] }, material: smile }]),
++      ),
+     ),
+-    sweep(
+-      [0.63, 0.81, 2.28],
+-      [1.76, 1.41, 2.3],
+-      [2.22, 1.38, 0.83],
+-      [0.49, 0.63, 0.77],
+-      gradient(golden, cream),
++  ]
++}
++
++// One region per arm (upper arm, forearm and mitten blend with no seam at the
++// elbow or wrist); the coat darkens towards the paw.
++function arm(side, far) {
++  const n = S(side)
++  return [
++    smooth(
++      far ? 0.8 : 0.75,
++      at(n + 'Shoulder', n + 'UpperArmTurn',
++        egg([0, -upperArm / 2, 0], [1.85, 2.8, 1.85], oat),
++        ball([0, 0.1, 0], 2.0, oat),
++        bone([0, 0, 0], [0, -upperArm, 0], 1.85, 1.5, oat),
++      ),
++      at(n + 'Elbow', n + 'ForearmTurn',
++        bone([0, 0, 0], [0, -forearm, 0], 1.5, 1.2, limb),
++        ...(far ? [] : [egg([0, 0.1, -1.1], [1.1, 1.15, 0.9], oat)]),
++      ),
++      at(n + 'Wrist', n + 'HandTurn',
++        egg([0, -1.0, 0.15], [1.45, 1.4, 1.15], paw),
++        ...(far
++          ? []
++          : [
++              egg([0, -2.1, 0.45], [1.25, 0.85, 0.62], paw),
++              egg([side * -1.15, -1.05, 0.75], [0.55, 0.85, 0.55], paw),
++            ]),
++      ),
+     ),
+-  ),
+-  sweep(
+-    [0.57, -0.47, 2.13],
+-    [1.66, -0.82, 2.29],
+-    [2.47, 0.17, 1.01],
+-    [0.21, 0.27, 0.45],
+-    gradient(burn, golden),
+-  ),
+-)
+-defs.Jaw = union(
+-  egg([0, -1.17, 1.76], [1.95, add(0.64, mul(0.59, v('jaw'))), 0.62], ash, [9, 0, 0]),
+-  egg([0, -1.2, 2.17], [1.47, add(0.23, mul(0.37, v('jaw'))), 0.25], lava),
+-  smooth(
+-    0.25,
+-    sweep(
+-      [-1.76, -1.28, 1.53],
+-      [0, add(-1.63, mul(-1.75, v('jaw'))), 2.42],
+-      [1.73, -1.27, 1.63],
+-      [0.38, 0.67, 0.38],
+-      gradient(golden, toast),
++  ]
++}
++
++// One region per leg, thigh to toes: no seam at the knee or ankle.
++function leg(side, far) {
++  const n = S(side)
++  return [
++    smooth(
++      far ? 0.8 : 0.7,
++      at(n + 'Hip', n + 'ThighTurn',
++        egg([0, -thigh / 2, 0], [2.45, 2.75, 2.45], oat),
++        bone([0, 0, 0], [0, -thigh, 0], 2.35, 2.0, oat),
++      ),
++      at(n + 'Knee', n + 'ShinTurn', ball([0, 0, 0], 2.0, oat), bone([0, 0, 0], [0, -shin, 0], 2.0, 1.45, limb)),
++      at(n + 'Foot', n + 'FootTurn',
++        egg([0, 0.82, 0.75], [1.95, 0.82, 2.75], paw),
++        egg([0, 1.55, -0.25], [1.6, 1.1, 1.6], oat),
++        ...(far
++          ? []
++          : [
++              egg([0, 0.63, 2.8], [1.75, 0.64, 0.9], paw),
++            ]),
++      ),
+     ),
+-    drip([-0.68, -0.85, 2.38], 0.75, 0.64),
+-    drip([1.05, -0.81, 2.26], 0.53, 0.71),
+-  ),
+-)
+-defs.Head = union(
+-  ref('Crown'),
+-  ref('Scorch'),
+-  ref('Jaw'),
+-  mirror(xf(ref('Socket'), [0, paired('Brow'), 0])),
+-  mirror(
+-    xf(
+-      ref('Spire', {
+-        curve: [1.02, 0.7, -0.18],
+-        point: choose([0.87, 2.14, -0.45], [1.23, 1.54, -0.63]),
+-      }),
+-      [1.73, 2.07, -0.42],
+-      null,
+-      mul(v('hornSize'), choose(1, 0.82)),
++  ]
++}
++
++// The paper lantern: a tall round paper globe with horizontal ribs, a top cap,
++// a base ring and a bail loop held in the right fist, with a gap between the
++// fist and the globe. Round, carried, and never part of the body.
++function lantern(far) {
++  const ring = (major, minor, y, rotate = [0, 0, 0]) => ({
++    type: 'torus',
++    params: { major, minor },
++    material: brass,
++    transform: { translate: [0, y, 0], rotate },
++  })
++  return smooth(
++    0.08,
++    at('lantern', 'lanternTurn',
++      egg([0, -3.6, 0], [1.95, 2.3, 1.95], paper),
++      egg([0, -1.35, 0], [1.15, 0.36, 1.15], brass),
++      ring(0.95, 0.16, -5.85),
++      ring(0.75, 0.15, -0.45, [90, 0, 0]),
++      ...(far ? [] : [ring(1.86, 0.07, -2.75), ring(1.9, 0.07, -4.45), egg([0, -6.05, 0], [0.55, 0.25, 0.55], brass)]),
+     ),
+-  ),
+-)
++  )
++}
+ 
+-// The same limb templates drive both sides. Ref arguments keep all moving
+-// joint coordinates available when opening a template in the graph editor.
+-const start = v('rootJoint'),
+-  bend = v('bendJoint'),
+-  end = v('endJoint')
+-const midway = (a, b, off) => add(mix(a, b, 0.5), off)
+-defs.Arm = smooth(
+-  0.61,
+-  sweep(
+-    start,
+-    midway(start, bend, [0.09, 0.44, 0.17]),
+-    bend,
+-    [1.58, 1.37, 0.97],
+-    gradient(cream, golden),
+-  ),
+-  sweep(bend, midway(bend, end, [0.04, 0.13, 0.21]), end, [1.05, 1.64, 0.91], gradient(golden, cream)),
+-  egg(start, [1.71, 1.91, 1.94], white),
+-  egg(add(mix(bend, end, 0.44), [0.04, -0.14, 0.09]), [1.23, 1.43, 1.34], golden, [0, 0, 19]),
+-  egg(add(mix(start, bend, 0.31), [-0.18, 0.16, 0.02]), [1.51, 1.1, 1.62], cream, [14, 0, -20]),
+-  egg(add(start, [0.31, 0.96, 0.47]), [1.17, 1.27, 1.26], golden, [17, 17, 0]),
+-)
+-defs.Digit = sweep(
+-  [0, -0.49, 0.52],
+-  [0, -1.39, 0.82],
+-  [0, -1.5, 0.1],
+-  [0.35, 0.59, 0.38],
+-  gradient(cream, toast),
+-)
+-defs.Fist = smooth(
+-  0.23,
+-  egg([0, -0.38, 0.05], [1.19, 1.17, 1.18], cream),
+-  xf(ref('Digit'), [-0.62, 0.03, 0]),
+-  xf(ref('Digit'), [0, 0, 0.03], null, 1.1),
+-  xf(ref('Digit'), [0.62, 0.13, -0.08]),
+-  sweep(
+-    [-0.71, -0.08, 0.04],
+-    [-1.26, -0.74, 0.28],
+-    [-0.74, -1.11, 0.73],
+-    [0.47, 0.38, 0.36],
+-    gradient(golden, toast),
+-  ),
+-)
+-defs.Leg = smooth(
+-  0.51,
+-  sweep(
+-    start,
+-    midway(start, bend, [0.04, 0.28, -0.55]),
+-    bend,
+-    [1.36, 1.68, 1.18],
+-    gradient(golden, cream),
+-  ),
+-  sweep(bend, midway(bend, end, [0.15, -0.36, -0.45]), end, [1.23, 1.68, 1.02], gradient(cream, toast)),
+-  egg(add(bend, [0.09, 0.47, 0.07]), [1.43, 1.15, 1.53], cream, [9, 2, 14]),
+-  egg(add(mix(bend, end, 0.38), [0.06, 0.07, 0.12]), [1.51, 1.12, 1.57], golden, [9, 2, -18]),
+-  egg(add(mix(start, bend, 0.23), [0.05, 0.07, 0.08]), [1.62, 1.63, 1.59], cream, [6, -13, 15]),
+-)
+-defs.Pad = smooth(
+-  0.23,
+-  egg([0, 1.14, -0.11], [1.43, 1.14, 2.11], golden),
+-  egg([0, 1.69, -0.22], [1.38, 0.94, 1.68], cream),
+-  egg([-0.76, 0.79, 1.42], [0.64, 0.75, 1.02], cream),
+-  egg([0.075, 0.82, 1.51], [0.57, 0.78, 1.12], cream),
+-  egg([0.86, 0.74, 1.29], [0.56, 0.71, 0.96], golden),
+-)
+-const chain = (id, a, b, c) => ref(id, { rootJoint: joint(a), bendJoint: joint(b), endJoint: joint(c) })
+-const doc = JSON.parse(
+-  JSON.stringify({
+-    title: 'Crumble',
++function build(far) {
++  return {
++    title: far ? 'Crumble (far)' : 'Crumble',
+     version: '2.0',
+     fieldVersion: 1,
+     meridianWorld: 'crumble',
+     description:
+-      'A walking marshmallow furnace. Metres, +Z forward. Ref templates share anatomy while each side responds independently.',
+-    camera: { distance: 43, theta: 0.36, phi: 1.58, target: [0, 12.9, 0.35] },
++      'Crumble, the makeover of 2026-12-15: a soft giant with a fanned rust crest, carrying a paper lantern. Metres, +Z forward. Primitives hang on the bone frames of crumblePose (src/worlds/crumble-pose.js).',
++    camera: { distance: 52, theta: 0.36, phi: 1.5, target: [0, 12, 0.5] },
+     params: {
+-      vanilla: color([1, 0.862, 0.647], 'Whipped marshmallow'),
+-      toast: color([0.612, 0.193, 0.035], 'Toasted edges'),
+-      charcoal: color([0.037, 0.009, 0.006], 'Charred crust'),
+-      caramel: color([1, 0.337, 0.01], 'Liquid caramel'),
+-      hornSize: scalar(1, 0.68, 1.5, 'Burnt sugar horns'),
+-      stretch: scalar(1, 0, 2, 'Melting drips'),
+-      heat: scalar(1, 0, 2.5, 'Ember intensity'),
++      coat: color([0.86, 0.71, 0.5], 'Oat coat'),
++      mantle: color([0.6, 0.38, 0.2], 'Toasted back and crown'),
++      limb: color([0.76, 0.58, 0.39], 'Forearms and shins'),
++      paw: color([0.6, 0.4, 0.25], 'Toasted paws'),
++      crest: color([0.64, 0.29, 0.13], 'Rust crest'),
++      belly: color([0.97, 0.9, 0.76], 'Cream belly and muzzle'),
++      glow: color([1, 0.72, 0.38], 'Lantern paper'),
++      lampScale: scalar(1, 0, 3, 'Lantern brightness'),
+     },
+-    channels: { sideX: 1, ...crumblePose() },
+-    defs,
++    channels: crumblePose(),
+     root: union(
+-      ref('Belly'),
+-      xf(ref('Furnace'), v('chest'), v('chestTurn')),
+-      xf(ref('Head'), v('head'), v('headTurn')),
+-      mirror(
+-        union(
+-          chain('Arm', 'Shoulder', 'Elbow', 'Wrist'),
+-          xf(ref('Fist'), joint('Wrist'), mul(paired('FistTurn'), [1, side, side])),
+-        ),
+-      ),
+-      mirror(union(chain('Leg', 'Hip', 'Knee', 'Ankle'), xf(ref('Pad'), joint('Foot')))),
++      torso(far),
++      crest(far),
++      ...face(far),
++      ...arm(1, far),
++      ...arm(-1, far),
++      ...leg(1, far),
++      ...leg(-1, far),
++      lantern(far),
+     ),
+-  }),
+-)
+-const program = compileField(doc)
+-const text = sceneToSexpr(doc)
+-assert.deepEqual(sexprToScene(text), doc)
++  }
++}
++
+ const dir = new URL('../../public/wildlife/', import.meta.url)
+ mkdirSync(dir, { recursive: true })
+-writeFileSync(new URL('crumble.sexpr', dir), text + '\n')
+-writeFileSync(new URL('crumble.json', dir), JSON.stringify(doc, null, 2) + '\n')
+-console.log(doc.title, program.count, 'fields', program.groups.length, 'groups')
++for (const far of [false, true]) {
++  const doc = JSON.parse(JSON.stringify(build(far)))
++  const program = compileField(doc)
++  const name = far ? 'crumble-far' : 'crumble'
++  if (!far) {
++    const text = sceneToSexpr(doc)
++    assert.deepEqual(sexprToScene(text), doc)
++    writeFileSync(new URL(name + '.sexpr', dir), text + '\n')
++  }
++  writeFileSync(new URL(name + '.json', dir), JSON.stringify(doc, null, 2) + '\n')
++  const most = Math.max(...program.groups.map((g) => g.shapes.length))
++  console.log(doc.title, program.count, 'fields', program.groups.length, 'groups, largest region', most)
++}
+diff --git a/lucidleangoose/src/engine/field-gpu.js b/lucidleangoose/src/engine/field-gpu.js
+index 1d597f7d..3d44225b 100644
+--- a/lucidleangoose/src/engine/field-gpu.js
++++ b/lucidleangoose/src/engine/field-gpu.js
+@@ -11,6 +11,7 @@ import { createFireGPU } from '../worlds/gpu-fire.js'
+ import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
+ import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
+ import { originOf } from './floating-origin.js'
++import { characterState } from './field-character.js'
+ import { countDraws, tagTopology } from './draw-count.js'
+ import { wantsXRAdapter } from './quest-xr.js'
+ 
+@@ -316,7 +317,8 @@ export async function fieldStage(canvas, report = console.error) {
+   const context = canvas.getContext(readback ? '2d' : 'webgpu')
+   if (!context) throw Error('Unable to create a WebGPU presentation surface')
+   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
+-  const animalState = new Float32Array(36)
++  const animalState = new Float32Array(36),
++    characterView = new Float32Array(36)
+   const state = new Float32Array(36),
+     vp = new Matrix4(),
+     localVP = new Matrix4(),
+@@ -434,6 +436,7 @@ export async function fieldStage(canvas, report = console.error) {
+     const counts = countDraws(encoder)
+     const timed = timing.begin(channel, encoder)
+     layers?.prepare(encoder, view)
++    world.crumble?.level?.(eye, camera, height)
+     const list = fieldActors(view)
+     while (batches.length > list.length) batches.pop().dispose()
+     for (let i = 0; i < list.length; i++) {
+@@ -461,6 +464,11 @@ export async function fieldStage(canvas, report = console.error) {
+         animalState[34] = matrix ? Math.atan2(matrix.elements[8], matrix.elements[10]) : 0
+         animalState[35] = list[i].animal
+         batches[i].encode(encoder, animalState, clip)
++      } else if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
++        // A field character under the world's light (field-character.js, env 4).
++        characterView.set(state)
++        characterState(characterView, { world, actor: world.crumble, matrix, eye, camera, height })
++        batches[i].encode(encoder, characterView, clip)
+       } else batches[i].encode(encoder, state, clip)
+     }
+     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
+diff --git a/lucidleangoose/src/engine/field-program.js b/lucidleangoose/src/engine/field-program.js
+index 55f6e92d..dafe5a09 100644
+--- a/lucidleangoose/src/engine/field-program.js
++++ b/lucidleangoose/src/engine/field-program.js
+@@ -74,6 +74,7 @@ export const finishes = Object.freeze([
+   'gem',
+   'fur',
+   'toasted',
++  'plush',
+ ])
+ function region(op, shapes = []) {
+   const bounds = new Box3()
+diff --git a/lucidleangoose/src/engine/field-shader.js b/lucidleangoose/src/engine/field-shader.js
+index ad82724e..cc4f08e1 100644
+--- a/lucidleangoose/src/engine/field-shader.js
++++ b/lucidleangoose/src/engine/field-shader.js
+@@ -113,6 +113,44 @@ fn slab(origin:vec3f,ray:vec3f,low:vec3f,high:vec3f)->vec2f {
+  let far=max(a,b);
+  return vec2f(max(near.x,max(near.y,near.z)),min(far.x,min(far.y,far.z)));
+ }
++// Character fur (env 4, finish 9 'plush'; docs/crumble-makeover-20261215.md):
++// locks of fur in the frame of the region's first primitive, an ellipsoid that
++// follows its bone, so the pattern moves with the limb. FUR_DEPTH metres, inward
++// only (the region's bounds stay valid). The displaced field d + FUR_DEPTH*fur*h
++// has a Lipschitz bound 1 + FUR_DEPTH*fur*|grad h| <= 1 + .84*fur (value noise:
++// smoothstep slope 1.5 per cell, |FUR_FREQ| 3.47, so |grad h| <= 5.2), so a step
++// of (d + FUR_DEPTH*fur*h)/(1 + .84*fur) cannot cross it (the argument of
++// step_keeps_sign in lean/March.lean with that L; not itself a Lean proof).
++// Outside the shell (d >= FUR_SHELL) the undisplaced d is a safe step: every
++// displaced surface point has d <= 0.
++var<private> regionInfo:vec4f;
++const FUR_DEPTH=.16;
++const FUR_SHELL=.2;
++const FUR_FREQ=vec3f(2.4,.7,2.4);
++fn hash3(p:vec3f)->f32{
++ let q=fract(p*.1031);
++ let r=q+vec3f(dot(q,q.yzx+vec3f(33.33)));
++ return fract((r.x+r.y)*r.z);
++}
++fn noise3(p:vec3f)->f32{
++ let i=floor(p);
++ let f=fract(p);
++ let u=f*f*(vec3f(3)-2.*f);
++ let a=mix(mix(hash3(i),hash3(i+vec3f(1,0,0)),u.x),mix(hash3(i+vec3f(0,1,0)),hash3(i+vec3f(1,1,0)),u.x),u.y);
++ let b=mix(mix(hash3(i+vec3f(0,0,1)),hash3(i+vec3f(1,0,1)),u.x),mix(hash3(i+vec3f(0,1,1)),hash3(i+vec3f(1,1,1)),u.x),u.y);
++ return mix(a,b,u.z);
++}
++fn furFrame(info:vec4f,p:vec3f)->vec3f{
++ let f=fields[u32(info.x)];
++ if(f.origin.w==0.){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
++ return p;
++}
++fn locks(q:vec3f)->f32{return noise3(q*FUR_FREQ);}
++fn furDistance(info:vec4f,p:vec3f,fur:f32)->f32{
++ let d=regionDistance(info,p);
++ if(fur<=0. || d>=FUR_SHELL){return d;}
++ return (d+FUR_DEPTH*fur*locks(furFrame(info,p)))/(1.+.84*fur);
++}
+ // Negative distance signals a miss. Return before running surface and
+ // lighting code, including on implementations that demote a discard to
+ // a helper invocation. Preserve each pass's existing step budget.
+@@ -120,8 +158,9 @@ fn traceInterval(info:vec4f,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
+  if(start>limit){return -1.;}
+  let eps=clamp(start*camera.control.y,.00021,select(.004,.009,camera.eye.w>0.));
+  var t=start;
++ let fur=select(0.,camera.beacon.w,camera.control.x==4.);
+  for(var step=0u;step<${portable ? 76 : 78}u;step++){
+-   let d=abs(regionDistance(info,origin+ray*t));
++   let d=abs(furDistance(info,origin+ray*t,fur));
+    if(d<=eps){return t;}
+    t+=.96*d;
+    if(t>limit+.001){break;}
+@@ -278,6 +317,34 @@ fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec3f{
+    n=unit(n+vec3f(.07*(grain-.5),.01,0));
+    spec=.018;
+  }
++ var cavity=1.;
++ if(finish==9){
++   // Plush fur: locks (the same field as the displacement), fine strands along
++   // each lock, darker warm roots, lighter tips; detail fades out with distance.
++   let fur=select(0.,camera.beacon.w,env==4.);
++   let q=furFrame(regionInfo,p);
++   let h=locks(q);
++   // Coarse locks shade at every distance (phone, Lite): only the displacement
++   // and the fine strands wait for the near level.
++   let shape=max(fur,.55);
++   {
++     let e=.06;
++     let g=vec3f(locks(q+vec3f(e,0,0)),locks(q+vec3f(0,e,0)),locks(q+vec3f(0,0,e)))-vec3f(h);
++     let f0=fields[u32(regionInfo.x)];
++     let world=select(g,spin(f0.rotation,g),f0.origin.w==0.);
++     n=unit(n+world*(1.35*FUR_DEPTH*shape/e));
++   }
++   let strand=pigment(vec2f(q.x*9.+q.z*7.,q.y*2.6+q.x*.6));
++   let detail=(1.-.14*h)*mix(.98,.9+.12*strand,fur);
++   albedo*=detail*mix(vec3f(1.),vec3f(1.,.9,.8),.5*h);
++   for(var k=0u;k<2u;k++){
++     let reach=.7+1.1*f32(k);
++     cavity-=.42*max(0.,reach-regionDistance(regionInfo,p+n*reach))/reach;
++   }
++   cavity=clamp(cavity,.35,1.)*(.62+.38*smoothstep(0.,2.4,p.y));
++   spec=.03;
++   rough=12.;
++ }
+  // Baked sugar, with a gradual caramel edge, fine pores and a warm rim.
+  if(finish==8){
+    let crust=.63*pigment(a*.72)+.25*pigment(a*2.2)+.12*pigment(a*6.1);
+@@ -321,12 +388,32 @@ fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec3f{
+     let shadow=.34+.66*smoothstep(.0,.165,p.y);
+     rgb=shadow*(albedo*(fill+vec3f(.90,.67,.39)*sunlit)+edgeLight+sheen+scatter);
+  }
++ if(env==4.){
++   // A character under the world's sun and sky (field-character.js): beacon.xyz
++   // the sun in the actor's frame, accent.rgb the direct light, accent.w the sky
++   // light, flame a round lantern (actor frame, intensity). Wrapped diffuse with a
++   // warm band where light enters the fur, a back-lit fur halo, field AO.
++   let sunDir=unit(camera.beacon.xyz);
++   let keyLight=camera.accent.rgb;
++   let skyLight=mix(vec3f(.3,.28,.26),vec3f(.56,.66,.86),.5+.5*n.y)*camera.accent.w;
++   let ndl=dot(n,sunDir);
++   let wrapped=max(0.,(ndl+.45)/1.45);
++   let enter=vec3f(1.,.6,.4)*max(0.,wrapped-max(ndl,0.));
++   let halo=rim*(skyLight*.55+keyLight*.9*pow(max(0.,dot(-view,sunDir)),2.));
++   let gloss=spec*pow(max(0.,dot(unit(view+sunDir),n)),rough)*keyLight;
++   let toLamp=camera.flame.xyz-p;
++   let lampFall=camera.flame.w/(1.+.09*dot(toLamp,toLamp));
++   let lamp=vec3f(1.,.6,.28)*lampFall*(.25+.75*max(0.,(dot(n,unit(toLamp))+.3)/1.3));
++   rgb=cavity*(albedo*(skyLight+keyLight*(max(ndl,0.)+.55*enter)+lamp)+halo)+gloss;
++   rgb+=albedo*f.paint.w;
++ }else{
+  rgb+=albedo*f.paint.w;
+  let toFire=camera.flame.xyz-p;
+  let heat=camera.flame.w/(.2+dot(toFire,toFire));
+  rgb+=vec3f(1.,.23,.026)*heat*(albedo+.12)*(.29+.71*max(0.,dot(n,unit(toFire))));
+  let toGem=camera.beacon.xyz-p;
+  rgb+=camera.accent.rgb*camera.beacon.w*(.018+albedo)*max(0.,dot(n,unit(toGem)))/(.16+dot(toGem,toGem));
++ }
+  let highlight=max(vec3f(0),rgb-vec3f(.6));
+  return pow(clamp(min(rgb,vec3f(.6))+.4*(vec3f(1)-exp(-highlight*2.5)),vec3f(0),vec3f(1)),vec3f(.454545));
+ }
+@@ -471,6 +558,7 @@ const corners=array<u32,36>(
+  let clip=camera.vp*vec4f(p,1);
+  if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
+  let skin=surfaceAt(info,p);
++ regionInfo=info;
+  let n=unit(skin.grad);
+  let eye=-rd;
+  let nor=select(-n,n,dot(n,eye)>0.);
+@@ -535,6 +623,7 @@ fn projected(origin:vec4f,size:vec4f)->vec4f {
+  let clip=camera.vp*vec4f(p,1);
+  if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
+  let skin=surfaceAt(info,p);
++ regionInfo=info;
+  let normal=unit(skin.grad);
+  let facing=select(normal,-normal,dot(normal,ray)>0.);
+  var local=p;
+diff --git a/lucidleangoose/src/worlds/crumble-pose.js b/lucidleangoose/src/worlds/crumble-pose.js
+index 9215a197..bb2b43f0 100644
+--- a/lucidleangoose/src/worlds/crumble-pose.js
++++ b/lucidleangoose/src/worlds/crumble-pose.js
+@@ -1,105 +1,218 @@
+-// Metres, seconds and radians at the boundary. The graph's Euler transforms
+-// take degrees. All joint anchors are in actor space with +Z forward.
+-export const crumbleStride = 10
+-export const crumbleStance = 0.62
+-const { sin, cos, sqrt, hypot, PI, min, max } = Math
+-const turn = 2 * PI,
+-  deg = 180 / PI
+-const clamp = (u) => max(0, min(1, u))
++// Crumble's skeleton and motion (the makeover of 2026-12-15,
++// docs/crumble-makeover-20261215.md). Pure functions of time, distance walked,
++// speed, alert and look: no state, so any frame can be reproduced.
++// Metres, seconds; actor space +Z forward, +Y up, +X the figure's left.
++// Output: joint positions (vectors) and bone frames as Euler degrees in YXZ
++// order (the order field-program.js applies), plus a few scalar channels
++// (blink, brow, ears, lamp). The field document (scripts/fields/crumble.mjs)
++// hangs its primitives on these frames, so nothing is rebaked when he moves.
++// Joint names follow the shared character module's set (pelvis, chest, neck,
++// head, shoulder/elbow/wrist, hip/knee/ankle/toe) with left/right prefixes.
++import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
++
++export const crumbleStride = 9.6 // metres per gait cycle (two steps)
++export const crumbleStance = 0.6
++export const crumbleBones = Object.freeze({ thigh: 4.3, shin: 3.9, upperArm: 4.7, forearm: 3.9 })
++export const crumbleHeight = 25.2
++const { sin, cos, sqrt, PI, min, max, abs, floor } = Math
++const TAU = 2 * PI,
++  DEG = 180 / PI
++const clamp = (u, a = 0, b = 1) => max(a, min(b, u))
+ const ease = (u) => u * u * (3 - 2 * u)
+ const mix = (a, b, t) => a + (b - a) * t
+-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
++const band = (u, a, b, c, d) => ease(clamp((u - a) / (b - a))) * (1 - ease(clamp((u - c) / (d - c))))
++const hash = (n) => {
++  const x = sin(n * 127.1 + 311.7) * 43758.5453
++  return x - floor(x)
++}
+ 
+-// The heavy knee bends forward in the plane of the hip and ankle.
+-function knee(hip, ankle) {
+-  const dx = ankle[0] - hip[0],
+-    dy = ankle[1] - hip[1],
+-    dz = ankle[2] - hip[2]
+-  const d = hypot(dx, dy, dz)
+-  const offset = sqrt(max(0, 4.68 ** 2 - 0.25 * d * d)) / hypot(dy, dz)
+-  return [hip[0] + dx * 0.5, hip[1] + dy * 0.5 + offset * dz, hip[2] + dz * 0.5 - offset * dy]
++const _e = new Euler(),
++  _m = new Matrix4(),
++  _x = new Vector3(),
++  _y = new Vector3(),
++  _z = new Vector3()
++const quat = (x, y, z) => new Quaternion().setFromEuler(_e.set(x, y, z, 'YXZ'))
++const degrees = (q) => {
++  _e.setFromQuaternion(q, 'YXZ')
++  return [_e.x * DEG, _e.y * DEG, _e.z * DEG]
++}
++const arr = (v) => [v.x, v.y, v.z]
++// A bone frame whose -Y runs from `a` to `b` and whose +Z leans to `front`.
++function boneFrame(a, b, front) {
++  _y.subVectors(a, b).normalize()
++  _x.crossVectors(_y, front).normalize()
++  _z.crossVectors(_x, _y)
++  return new Quaternion().setFromRotationMatrix(_m.makeBasis(_x, _y, _z))
+ }
+ 
+-// Swing from the shoulder around two arcs. Pitch brings the knuckles
+-// forward first. The lateral arc opens the elbows as the arms rise.
+-function arc(length, side, pitch, spread) {
+-  const vertical = length * cos(spread)
+-  return [side * length * sin(spread), -vertical * cos(pitch), vertical * sin(pitch)]
++// Gestures in slots of 8.5 s, chosen by a hash of the slot, so idle and walk
++// never repeat as one loop: none, wave, scratch the crown, look at the lantern,
++// stretch. Walking allows only the wave and the lantern look.
++export const crumbleGestures = ['none', 'wave', 'scratch', 'lantern', 'stretch']
++export function crumbleGesture(time, motion = 0) {
++  const slot = floor(time / 8.5),
++    u = time / 8.5 - slot
++  let kind = floor(hash(slot) * 6.99) % 5
++  if (hash(slot + 0.5) < 0.3) kind = 0
++  if (motion > 0.5 && (kind === 2 || kind === 4)) kind = 0
++  return { kind, name: crumbleGestures[kind], weight: kind ? band(u, 0.08, 0.24, 0.74, 0.92) : 0, u, slot }
+ }
+ 
+ export function crumblePose({ time: t = 0, distance = 0, speed = 0, alert = 0, look = 0 } = {}) {
+-  const motion = ease(clamp(Math.abs(speed) / 0.65)),
+-    roar = clamp(alert)
++  const motion = ease(clamp(abs(speed) / 0.9))
++  const joy = clamp(alert)
+   const gaze = max(-1, min(look, 1))
+   const phase = distance / crumbleStride,
+-    angle = turn * phase
+-  const weight = motion * sin(angle - 0.29) - 0.68 * roar
+-  const sink = motion * cos(2 * angle - 0.92)
+-  const breath = sin(t * 1.86),
+-    ripple = sin(2.3 * t - 0.6)
+-  const pelvis = [0.53 * weight, 10.14 - 0.29 * sink + 0.053 * breath, 0.07 * breath - 0.16 * roar]
+-  const chest = [
+-    0.44 * weight + 0.1 * sin(1.12 * t),
+-    15.21 - 0.28 * sink + 0.14 * breath + 0.49 * roar,
+-    0.23 + 0.13 * ripple - 0.21 * roar,
+-  ]
+-  const head = add(chest, [
+-    0.4 * sin(gaze) - 0.12 * weight,
+-    6.13 + 0.067 * ripple + 0.33 * roar,
+-    1 + 0.12 * breath - 0.41 * roar,
+-  ])
++    angle = TAU * phase
++  const breath = sin(t * 1.3),
++    drift = sin(t * 0.37) + 0.5 * sin(t * 0.83 + 1.1)
++  const gesture = crumbleGesture(t, motion)
++  const g = gesture.weight * (1 - joy)
++  // Weight: the pelvis drops after each contact, sways over the stance foot
++  // and rolls with it (a heavy, short-legged waddle). At rest the weight
++  // drifts slowly from foot to foot.
++  const contact = cos(2 * angle - 0.5)
++  const sway = motion * 0.62 * sin(angle - 0.25) + (1 - motion) * 0.22 * drift
++  const crouch = joy * (1 - joy) * 4 // a dip before the arms go up
++  const pelvis = new Vector3(sway, 9.2 - motion * (0.22 + 0.32 * contact) - 0.9 * crouch + 0.04 * breath, 0)
++  const pelvisQ = quat(
++    (motion * 5 - 3 * joy) / DEG,
++    (motion * 7 * sin(angle)) / DEG,
++    (-motion * 5 * sin(angle - 0.25) - (1 - motion) * 2.5 * drift) / DEG,
++  )
++  const chestQ = pelvisQ
++    .clone()
++    .multiply(
++      quat(
++        (-2 + 3 * breath * 0.3 - 9 * joy + 5 * motion) / DEG,
++        (-motion * 11 * sin(angle - 0.3) + 8 * gaze) / DEG,
++        (motion * 7 * sin(angle - 0.6) + 2 * drift) / DEG,
++      ),
++    )
++  const chest = pelvis.clone().add(new Vector3(0, 5.8, 0.2).applyQuaternion(pelvisQ))
++  const neck = chest.clone().add(new Vector3(0, 3.6, 0.5).applyQuaternion(chestQ))
++  // The head steadies the gaze against the body's roll and looks around.
++  const nod = -6 * motion * cos(2 * angle) - 16 * joy + 3 * sin(t * 0.61)
++  const headQ = quat(
++    (nod + (gesture.name === 'lantern' ? 14 * g : 0) - (gesture.name === 'stretch' ? 18 * g : 0)) / DEG,
++    (52 * gaze + 9 * sin(t * 0.29) - (gesture.name === 'lantern' ? 22 * g : 0)) / DEG,
++    (-0.6 * motion * 7 * sin(angle - 0.6) + 6 * sin(t * 0.47) * (1 - motion) + (gesture.name === 'scratch' ? 9 * g : 0)) /
++      DEG,
++  )
++  const head = neck.clone().add(new Vector3(0, 2.3, 1.0).applyQuaternion(chestQ))
+   const out = {
+-    pelvis,
+-    chest,
+-    head,
+-    headTurn: [9 + 3 * ripple - 26 * roar, deg * gaze + 4 * weight, -5 * weight + 2 * breath - 4 * roar],
+-    chestTurn: [
+-      1.5 * breath - 5 * roar,
+-      8 * motion * cos(angle - 0.36) + 7 * gaze,
+-      -4 * weight + 1.35 * ripple,
+-    ],
+-    jaw: 0.16 + 0.09 * breath + 1.19 * roar,
+-    fury: roar,
+-    flame: 1.15 + 0.11 * breath + 0.087 * sin(5.6 * t) + 0.85 * roar,
+-    melt: 0.11 * ripple - 0.2 * sink + 0.24 * roar,
+-    blink: 1 - 0.94 * max(0, 1 - Math.abs((t % 5.3) - 3.25) * 6) * (1 - roar),
++    pelvis: arr(pelvis),
++    chest: arr(chest),
++    neck: arr(neck),
++    head: arr(head),
++    pelvisTurn: degrees(pelvisQ),
++    chestTurn: degrees(chestQ),
++    headTurn: degrees(headQ),
++    blink: 1 - 0.95 * max(0, 1 - abs((t % 4.7) - 2.6) * 7) - 0.95 * max(0, 1 - abs((t % 11.3) - 7.9) * 7),
++    brow: 0.18 * sin(t * 0.9) * (1 - motion) + 0.35 * joy + (gesture.name === 'lantern' ? 0.3 * g : 0),
++    lamp: 1 + 0.06 * sin(t * 7.1) + 0.04 * sin(t * 2.3) + 0.5 * joy,
++    joy,
+   }
+   for (const side of [1, -1]) {
+-    const prefix = side === 1 ? 'left' : 'right'
++    const name = side === 1 ? 'left' : 'right'
++    // Legs: a planted sole cancels root travel; the swing foot lifts on a
++    // quintic and lands flat (docs/crumble-makeover-20261215.md, section 4).
+     const cycle = phase + (side < 0 ? 0.5 : 0),
+-      p = cycle - Math.floor(cycle)
++      p = cycle - floor(cycle)
+     const u = max(0, (p - crumbleStance) / (1 - crumbleStance))
+     const lift = motion * 16 * u * u * (1 - u) * (1 - u)
+-    // Quintic recovery joins the planted part of the stride with continuous
+-    // position, velocity and acceleration. A planted sole cancels root travel.
+     const recover = u * u * u * (10 - 15 * u + 6 * u * u)
+     const groundZ = crumbleStride * (0.5 * crumbleStance - p + recover)
+-    const foot = [
+-      side * (2.06 + 0.26 * lift),
+-      1.54 * lift + (side > 0 ? 1.8 * roar : 0),
+-      0.35 + groundZ * (distance === 0 ? motion : 1),
+-    ]
+-    const ankle = add(foot, [0, 1.62, -0.32])
+-    const hip = add(pelvis, [side * 1.51, 0, side * 0.61 * motion * cos(angle - 0.17)])
+-    const swing = -side * motion * cos(angle - 0.37)
+-    const shoulder = add(chest, [side * 2.65, 2.2 + 0.16 * side * weight + 0.28 * roar, 0.57 * swing])
+-    const raise = ease(clamp(roar * (1 + 0.08 * side)))
+-    const upper = mix(-0.19 + 0.32 * swing + 0.04 * breath, 2.92 + 0.13 * side, raise)
+-    const lower = mix(0.71 + 0.42 * swing + 0.053 * ripple, 2.77 + 0.1 * side, raise)
+-    const elbow = add(shoulder, arc(5.52, side, upper, 0.055 + 0.847 * raise))
+-    const wrist = add(elbow, arc(5.69, side, lower, 0.017 + 0.209 * raise))
+-    for (const [name, value] of Object.entries({
+-      Foot: foot,
+-      Ankle: ankle,
+-      Knee: knee(hip, ankle),
+-      Hip: hip,
+-      Shoulder: shoulder,
+-      Elbow: elbow,
+-      Wrist: wrist,
+-      FistTurn: [-deg * lower, 6 * side, side * (7 - 12 * raise)],
+-      Brow: 0.16 * sin(2.17 * t + side) - 0.21 * roar + 0.095 * side * gaze,
+-    }))
+-      out[prefix + name] = value
++    const stomp = side > 0 ? joy : 0
++    const foot = new Vector3(side * (2.75 + 0.15 * lift), 1.5 * lift + 2.6 * stomp, 0.2 + groundZ * (distance === 0 ? motion : 1))
++    const footQ = quat((-8 * lift * (u < 0.5 ? 1 : -0.6) - 10 * stomp) / DEG, (side * 6) / DEG, 0)
++    const ankle = foot.clone().add(new Vector3(0, 1.9, -0.35).applyQuaternion(footQ))
++    const hip = pelvis.clone().add(new Vector3(side * 2.6, -0.55, 0.15).applyQuaternion(pelvisQ))
++    // Two-bone leg: the knee bends forward (and a little out) in the leg plane.
++    const { thigh, shin } = crumbleBones
++    const reach = ankle.clone().sub(hip)
++    const d = min(reach.length(), thigh + shin - 1e-4)
++    reach.setLength(d)
++    const along = (thigh * thigh - shin * shin + d * d) / (2 * d)
++    const h = sqrt(max(0, thigh * thigh - along * along))
++    const axis = reach.clone().normalize()
++    const bend = new Vector3(side * 0.18, 0, 1)
++    bend.addScaledVector(axis, -bend.dot(axis)).normalize()
++    const knee = hip.clone().addScaledVector(axis, along).addScaledVector(bend, h)
++    const front = new Vector3(0, 0, 1).applyQuaternion(pelvisQ)
++    out[name + 'Hip'] = arr(hip)
++    out[name + 'Knee'] = arr(knee)
++    out[name + 'Ankle'] = arr(ankle)
++    out[name + 'Foot'] = arr(foot)
++    out[name + 'Toe'] = arr(foot.clone().add(new Vector3(0, 0, 2.9).applyQuaternion(footQ)))
++    out[name + 'ThighTurn'] = degrees(boneFrame(hip, knee, front))
++    out[name + 'ShinTurn'] = degrees(boneFrame(knee, ankle, front))
++    out[name + 'FootTurn'] = degrees(footQ)
++
++    // Arms: forward kinematics from the chest. Swing against the legs with a
++    // lag at the elbow; the right hand carries the lantern a little forward.
++    const carry = side < 0 ? 1 : 0
++    const swing = -side * motion * cos(angle - 0.35)
++    let pitch = 10 + 20 * swing + 3 * breath + carry * (16 + 6 * motion),
++      abduct = 17 + carry * 13 + 3 * breath + 2 * drift + 12 * motion,
++      flex = 16 + 14 * max(0, swing) + 8 * motion + carry * 42 + 6 * sin(angle - 1.1) * motion,
++      wrist = 8 + 10 * swing
++    const up = ease(clamp(joy * 1.25 - (side > 0 ? 0 : 0.1)))
++    pitch = mix(pitch, 158 + 8 * side, up)
++    abduct = mix(abduct, 26, up)
++    flex = mix(flex, 18 + carry * 10, up)
++    const gs = gesture.name
++    if (gs === 'wave' && side > 0) {
++      pitch = mix(pitch, 70, g)
++      abduct = mix(abduct, 95, g)
++      flex = mix(flex, 60 + 28 * sin(t * 6.2), g)
++      wrist = mix(wrist, 10 + 18 * sin(t * 6.2 - 0.7), g)
++    } else if (gs === 'scratch' && side > 0) {
++      pitch = mix(pitch, 150, g)
++      abduct = mix(abduct, 40, g)
++      flex = mix(flex, 112 + 10 * sin(t * 9), g)
++      wrist = mix(wrist, 40, g)
++    } else if (gs === 'lantern' && side < 0) {
++      pitch = mix(pitch, 78, g)
++      abduct = mix(abduct, 6, g)
++      flex = mix(flex, 70, g)
++    } else if (gs === 'stretch') {
++      pitch = mix(pitch, 165, g)
++      abduct = mix(abduct, 38 + 6 * sin(t * 1.7), g)
++      flex = mix(flex, 8, g)
++      wrist = mix(wrist, -20, g)
++    }
++    const shoulder = chest.clone().add(new Vector3(side * 4.7, 1.9 + 0.25 * up, 0.75).applyQuaternion(chestQ))
++    const upperQ = chestQ.clone().multiply(quat(-pitch / DEG, 0, (side * abduct) / DEG))
++    const elbow = shoulder.clone().add(new Vector3(0, -crumbleBones.upperArm, 0).applyQuaternion(upperQ))
++    const foreQ = upperQ.clone().multiply(quat(-flex / DEG, 0, 0))
++    const wristP = elbow.clone().add(new Vector3(0, -crumbleBones.forearm, 0).applyQuaternion(foreQ))
++    const handQ = foreQ.clone().multiply(quat(-wrist / DEG, 0, 0))
++    out[name + 'Shoulder'] = arr(shoulder)
++    out[name + 'Elbow'] = arr(elbow)
++    out[name + 'Wrist'] = arr(wristP)
++    out[name + 'Hand'] = arr(wristP.clone().add(new Vector3(0, -1.9, 0.2).applyQuaternion(handQ)))
++    out[name + 'UpperArmTurn'] = degrees(upperQ)
++    out[name + 'ForearmTurn'] = degrees(foreQ)
++    out[name + 'HandTurn'] = degrees(handQ)
++    // Ears: a flick now and then, back when he raises his arms, swing with the gait.
++    out[name + 'Ear'] = 8 * sin(t * 0.7 + side) + 22 * max(0, sin(t * 0.53 + side * 2) ** 15) - 18 * joy + 5 * motion * sin(2 * angle)
++    if (side < 0) {
++      // The lantern hangs from the closed right hand and swings behind the
++      // hand's motion (a pendulum driven by the gait, lagging a quarter cycle).
++      const grip = wristP.clone().add(new Vector3(0, -1.75, 0.55).applyQuaternion(handQ))
++      const swingX = motion * 13 * sin(angle - 1.75) + 4 * sin(t * 1.1) + 18 * up
++      const swingZ = motion * 9 * sin(2 * angle - 1.6) + 3 * sin(t * 0.8 + 1)
++      const lanternQ = quat(swingX / DEG, 0, swingZ / DEG)
++      out.lantern = arr(grip)
++      out.lanternTurn = degrees(lanternQ)
++      out.lanternLight = arr(grip.clone().add(new Vector3(0, -3.6, 0).applyQuaternion(lanternQ)))
++    }
+   }
+   return out
+ }
++
++/** The lantern as a light for the shader: actor-space position and intensity. */
++export function crumbleLight(s) {
++  return [...s.lanternLight, 2.4 * (s.lamp ?? 1)]
++}
+diff --git a/lucidleangoose/src/worlds/crumble.js b/lucidleangoose/src/worlds/crumble.js
+index deceded0..c25adc8b 100644
+--- a/lucidleangoose/src/worlds/crumble.js
++++ b/lucidleangoose/src/worlds/crumble.js
+@@ -16,9 +16,11 @@ import {
+ } from 'three'
+ import { implicit } from '../engine/implicit.js'
+ import { patrolRoute } from './patrol-route.js'
+-import { crumblePose, crumbleStride } from './crumble-pose.js'
++import { crumblePose, crumbleStride, crumbleLight, crumbleHeight } from './crumble-pose.js'
+ import { reactiveTrees } from './reactive-trees.js'
+ import crumble from '../../public/wildlife/crumble.json' with { type: 'json' }
++import crumbleFar from '../../public/wildlife/crumble-far.json' with { type: 'json' }
++import { screenHeight } from '../engine/field-character.js'
+ 
+ const scale = 0.1
+ const { sin, cos, atan2, exp, min, max, hypot } = Math
+@@ -153,14 +155,14 @@ function footprints(root) {
+     ground.position.copy(u).multiplyScalar(31).setY(0.038)
+     rgba.fill(0)
+     ellipse(0, 0, 7.5, 7.5, 53)
+-    bone(s.pelvis, s.chest, 3.65)
+-    bone(s.chest, s.head, 3)
++    bone(s.pelvis, s.chest, 4.6)
++    bone(s.chest, s.head, 3.2)
+     for (const side of ['left', 'right']) {
+       const foot = s[side + 'Foot']
+-      bone(foot, s[side + 'Knee'], 1.32)
+-      bone(s[side + 'Knee'], s[side + 'Hip'], 1.61)
+-      bone(s[side + 'Shoulder'], s[side + 'Elbow'], 1.15)
+-      bone(s[side + 'Elbow'], s[side + 'Wrist'], 1.32)
++      bone(foot, s[side + 'Knee'], 1.9)
++      bone(s[side + 'Knee'], s[side + 'Hip'], 2.3)
++      bone(s[side + 'Shoulder'], s[side + 'Elbow'], 1.8)
++      bone(s[side + 'Elbow'], s[side + 'Wrist'], 1.5)
+       for (const dz of [-1, 0, 1]) {
+         const x = foot[0],
+           z = foot[2] + dz
+@@ -171,19 +173,19 @@ function footprints(root) {
+   }
+ }
+ 
+-// A single batch of tumbling crumbs follows ballistic arcs after each
+-// impact. Keep the source planted in city coordinates as the actor moves.
++// A single batch of plaza dust and leaves follows ballistic arcs after each
++// stomp. Keep the source planted in city coordinates as the actor moves.
+ function debris(root) {
+   const count = 64,
+     pieces = new InstancedMesh(new IcosahedronGeometry(1), new MeshBasicMaterial(), count)
+   const mat = new Matrix4(),
+     size = new Vector3(),
+     turn = new Euler()
+-  pieces.name = 'Crumble · toasted crumbs'
++  pieces.name = 'Crumble · dust'
+   pieces.frustumCulled = false
+   pieces.count = 0
+   root.add(pieces)
+-  const tones = [0xf3ce93, 0xc47536, 0xffe6c3, 0xa54820].map((c) => new Color(c))
++  const tones = [0x9a948a, 0x7d8a4e, 0xb8ad98, 0x8c6a3c].map((c) => new Color(c))
+   for (let i = 0; i < count; i++) pieces.setColorAt(i, tones[i % 4])
+   const anchor = new Vector3(),
+     origin = new Vector3()
+@@ -216,6 +218,13 @@ function debris(root) {
+   }
+ }
+ 
++// Crumble's field has two levels of detail (scripts/fields/crumble.mjs): the
++// near level (crest leaves, ear tips, thumbs, toes, eyelids, catchlights, the
++// smile, fur displacement in close-ups) and a far level with two thirds of the
++// primitives, chosen each frame from his height on screen in pixels
++// (field-gpu.js calls actor.level), with hysteresis between the two limits.
++const FAR_BELOW = 300,
++  NEAR_ABOVE = 340
+ export function startCrumble(world, doc = crumble, portrait, { route, start } = {}) {
+   const path = route ? track(route, start ?? 0) : wharf
+   const { lap, phase } = path
+@@ -227,12 +236,16 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } =
+     dust = debris(overlay),
+     trees = reactiveTrees(world.scene)
+   let anatomy,
++    farAnatomy,
++    far = false,
++    signals,
+     elapsed = 10,
+     next = 9.5,
+     age = 10,
+     heavy = false
+   const ahead = new Vector3(),
+-    heading = new Vector3()
++    heading = new Vector3(),
++    place = new Vector3()
+   const actor = (world.crumble = {
+     position: new Vector3(),
+     yaw: 0,
+@@ -243,7 +256,27 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } =
+     age: 0,
+     heavy: false,
+     label: 'Patrol',
++    height: crumbleHeight,
++    light: null,
++    fieldProgram: null,
++    far: false,
+     cue: () => challenge(world.time),
++    // Choose the level of detail from his height on screen (hysteresis).
++    level(eye, camera, height) {
++      if (!anatomy || !farAnatomy) return
++      parent.getWorldPosition(place)
++      const pixels = screenHeight(eye, place, crumbleHeight * scale, camera, height)
++      const next = far ? pixels < NEAR_ABOVE : pixels < FAR_BELOW
++      if (next !== far) {
++        far = next
++        if (far && signals) farAnatomy.setChannels(signals)
++        if (!far && signals) anatomy.setChannels(signals)
++      }
++      anatomy.visible = !far
++      farAnatomy.visible = far
++      actor.far = far
++      actor.fieldProgram = (far ? farAnatomy : anatomy).program
++    },
+     sense() {
+       return {
+         position: this.position.toArray(),
+@@ -295,7 +328,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } =
+     actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
+     actor.alert = smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
+     actor.label =
+-      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Towering' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
++      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
+     const u = phase(actor.distance)
+     path.route.getPointAt(u, actor.position).multiplyScalar(10)
+     path.route.getTangentAt(u, heading)
+@@ -305,14 +338,16 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } =
+     const look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)
+     parent.position.copy(actor.position).multiplyScalar(scale)
+     parent.rotation.y = actor.yaw
+-    const signals = crumblePose({
++    signals = crumblePose({
+       time: t,
+       distance: actor.distance,
+       speed: actor.speed,
+       alert: actor.alert,
+       look,
+     })
+-    anatomy.setChannels(signals)
++    ;(far ? farAnatomy : anatomy).setChannels(signals)
++    actor.light = crumbleLight(signals)
++    actor.fieldProgram ??= anatomy.program
+     overlay.visible =
+       parent.visible && !anatomy.program.soloLayer && anatomy.program.visibleGroups.length > 0
+     if (overlay.visible) {
+@@ -333,10 +368,15 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } =
+     )
+     anatomy?.dispose()
+     anatomy = next
++    anatomy.visible = !far
+     parent.add(anatomy)
++    if (!far) actor.fieldProgram = anatomy.program
+     move(world.time, 0)
+     world.revision++
+   }
++  farAnatomy = implicit(crumbleFar)
++  farAnatomy.visible = false
++  parent.add(farAnatomy)
+   setGraph(doc)
+   world.character = {
+     getGraph: () => structuredClone(anatomy.lucidDocument),
+diff --git a/lucidleangoose/tests/crumble-pose.test.js b/lucidleangoose/tests/crumble-pose.test.js
+index 65526eb9..10ac1644 100644
+--- a/lucidleangoose/tests/crumble-pose.test.js
++++ b/lucidleangoose/tests/crumble-pose.test.js
+@@ -1,24 +1,49 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { Vector3, Ray } from 'three'
++import { Vector3, Ray, Euler } from 'three'
+ import { compileField } from '../src/engine/field-program.js'
+ import { sampleField, intersectField } from '../src/engine/field-sample.js'
+ import { sexprToScene } from '../src/engine/lucid-sexpr.js'
+-import { crumblePose, crumbleStride, crumbleStance } from '../src/worlds/crumble-pose.js'
++import {
++  crumblePose,
++  crumbleStride,
++  crumbleStance,
++  crumbleBones,
++  crumbleGesture,
++  crumbleLight,
++} from '../src/worlds/crumble-pose.js'
+ 
+-const read = (ext) => readFileSync(new URL('../public/wildlife/crumble.' + ext, import.meta.url), 'utf8')
+-const doc = JSON.parse(read('json'))
++const read = (name) => readFileSync(new URL('../public/wildlife/' + name, import.meta.url), 'utf8')
++const doc = JSON.parse(read('crumble.json'))
++const far = JSON.parse(read('crumble-far.json'))
+ 
+-test('Crumble is portable and keeps its shared Lucid templates', () => {
+-  assert.deepEqual(sexprToScene(read('sexpr')), doc)
+-  assert.deepEqual(doc.channels, JSON.parse(JSON.stringify({ sideX: 1, ...crumblePose() })))
+-  const program = compileField(doc)
+-  assert.ok(program.groups.length < 45)
++test('Crumble is portable, has a far level with fewer primitives, and every region starts on an ellipsoid', () => {
++  assert.deepEqual(sexprToScene(read('crumble.sexpr')), doc)
++  assert.deepEqual(doc.channels, JSON.parse(JSON.stringify(crumblePose())))
+   assert.equal(doc.meridianWorld, 'crumble')
+-  assert.ok(doc.defs.Drip && doc.defs.Spire && doc.defs.Digit)
+-  const head = intersectField(program, new Ray(new Vector3(0, 31, 1), new Vector3(0, -1, 0)))
+-  assert.ok(head.point.y > 24 && head.point.y < 27)
++  const near = compileField(doc),
++    distant = compileField(far)
++  assert.ok(near.groups.length <= 16 && near.count <= 110)
++  assert.ok(distant.count < 0.75 * near.count && distant.groups.length <= near.groups.length)
++  // The plush shader takes the fur frame from each region's first primitive.
++  for (const program of [near, distant])
++    for (const g of program.groups) assert.equal(g.shapes[0].type, 'ellipsoid')
++  const head = intersectField(near, new Ray(new Vector3(0, 31, 1), new Vector3(0, -1, 0)))
++  assert.ok(head.point.y > 22 && head.point.y < 25.5, String(head.point.y))
++})
++
++test('no primitive of the body front is a slit, fold or opening: the front below the head is one smooth surface', () => {
++  const field = compileField(doc)
++  // March straight in from the front at chest and belly height: the first hit
++  // is the body (or the lantern, which hangs in front at the right) and the
++  // surface just behind it is solid for a metre (no slot or cavity).
++  for (let y = 7; y <= 16; y += 1.5)
++    for (let x = -3; x <= 3; x += 1.5) {
++      const hit = intersectField(field, new Ray(new Vector3(x, y, 30), new Vector3(0, 0, -1)))
++      assert.ok(hit, `${x},${y}`)
++      for (let d = 0.1; d < 1; d += 0.2) assert.ok(sampleField(field, new Vector3(x, y, hit.point.z - d)) < 0)
++    }
+ })
+ 
+ test('feet cancel root travel during stance, including the transition into a stop', () => {
+@@ -40,48 +65,70 @@ test('feet cancel root travel during stance, including the transition into a sto
+         if (distance > 0) assert.deepEqual(crumblePose({ distance, speed: 0 })[name], pose[name])
+       }
+       field.update(pose)
+-      assert.ok(sampleField(field, new Vector3(x, y + 0.05, z - 0.11)) < 0)
+-      assert.ok(sampleField(field, new Vector3(x, y - 0.04, z - 0.11)) > 0)
++      // The sole lies on the foot point in the foot's own frame (it tilts in the swing).
++      const [ax, ay, az] = pose[name + 'Turn'].map((a) => (a * Math.PI) / 180)
++      const local = (dy) => new Vector3(0, dy, 0.4).applyEuler(new Euler(ax, ay, az, 'YXZ')).add(new Vector3(x, y, z))
++      assert.ok(sampleField(field, local(0.05)) < 0)
++      assert.ok(sampleField(field, local(-0.04)) > 0)
+     }
+   }
+ })
+ 
+-test('a challenge raises both fists, opens the furnace and lifts only the left sole', () => {
++test('the greeting raises both arms above the head, the lantern with them, and lifts only the left foot', () => {
+   const field = compileField(doc)
+   const rest = crumblePose(),
+     show = crumblePose({ alert: 1, look: 0.62 })
+   field.update(show)
+-  assert.ok(show.headTurn[1] > 30)
+-  assert.ok(show.flame > rest.flame && show.jaw > rest.jaw)
++  assert.ok(show.headTurn[1] > 20)
++  assert.ok(show.lamp > rest.lamp)
+   assert.ok(show.leftFoot[1] > 1 && show.rightFoot[1] === 0)
+   for (const side of ['left', 'right']) {
+     const wrist = show[side + 'Wrist']
+-    assert.ok(wrist[1] > show.head[1])
++    assert.ok(wrist[1] > show.head[1] + 2)
+     assert.ok(sampleField(field, new Vector3(...wrist)) < 0)
+     assert.ok(sampleField(field, new Vector3(...show[side + 'Knee'])) < 0)
+   }
+-  assert.ok(sampleField(field, new Vector3(...show.chest)) < 0)
++  assert.ok(show.lantern[1] > rest.lantern[1] + 8)
++  assert.ok(sampleField(field, new Vector3(...show.lanternLight)) < 0)
++  const light = crumbleLight(show)
++  assert.equal(light.length, 4)
++  assert.ok(light[3] > crumbleLight(rest)[3])
+ })
+ 
+-test('leg and arm lengths hold through walking and a full display', () => {
+-  for (let i = 0; i <= 80; i++) {
+-    const t = i / 80
++test('bone lengths hold through walking, gestures and the greeting', () => {
++  for (let i = 0; i <= 120; i++) {
++    const t = i / 4
+     for (const p of [
+-      crumblePose({ distance: t * crumbleStride, time: t * 3, speed: 3.8 }),
+-      crumblePose({ alert: t, time: t }),
++      crumblePose({ distance: t * 3.8, time: t, speed: 3.8 }),
++      crumblePose({ time: t }),
++      crumblePose({ alert: (i % 20) / 19, time: t }),
+     ]) {
+       for (const side of ['left', 'right']) {
+         for (const [from, to, length] of [
+-          ['Hip', 'Knee', 4.68],
+-          ['Knee', 'Ankle', 4.68],
+-          ['Shoulder', 'Elbow', 5.52],
+-          ['Elbow', 'Wrist', 5.69],
++          ['Hip', 'Knee', crumbleBones.thigh],
++          ['Knee', 'Ankle', crumbleBones.shin],
++          ['Shoulder', 'Elbow', crumbleBones.upperArm],
++          ['Elbow', 'Wrist', crumbleBones.forearm],
+         ]) {
+           const v = new Vector3(...p[side + from]),
+             w = new Vector3(...p[side + to])
+-          assert.ok(Math.abs(v.distanceTo(w) - length) < 0.001)
++          assert.ok(Math.abs(v.distanceTo(w) - length) < 0.001, `${side}${from} ${v.distanceTo(w)}`)
+         }
+       }
+     }
+   }
+ })
++
++test('idle and walk are not one loop: gestures vary from slot to slot and the walk allows only some', () => {
++  const kinds = new Set()
++  for (let slot = 0; slot < 40; slot++) kinds.add(crumbleGesture(slot * 8.5 + 4).name)
++  assert.ok(kinds.size >= 4, [...kinds].join())
++  for (let slot = 0; slot < 40; slot++) {
++    const g = crumbleGesture(slot * 8.5 + 4, 1)
++    assert.ok(!['scratch', 'stretch'].includes(g.name))
++  }
++  // The same walk phase at two different times gives different poses.
++  const a = crumblePose({ distance: 20, speed: 3.8, time: 3 }),
++    b = crumblePose({ distance: 20 + 2 * crumbleStride, speed: 3.8, time: 3 + 61 })
++  assert.notDeepEqual(a.headTurn, b.headTurn)
++})
+diff --git a/lucidleangoose/tests/crumble-world.test.js b/lucidleangoose/tests/crumble-world.test.js
+index b93e5796..1d981566 100644
+--- a/lucidleangoose/tests/crumble-world.test.js
++++ b/lucidleangoose/tests/crumble-world.test.js
+@@ -30,7 +30,7 @@ test('Crumble walks in metres, plants his feet for a stomp and reuses the edited
+     assert.equal(actor.label, 'Stomp')
+     assert.equal(anatomy.program.signals.leftFoot[1], 0)
+     assert.equal(actor.position.distanceTo(still), 0)
+-    assert.ok(parent.getObjectByName('Crumble · toasted crumbs').count > 20)
++    assert.ok(parent.getObjectByName('Crumble · dust').count > 20)
+     assert.ok(parent.getObjectByName('Crumble · footprint').material.map.image.data.some((v) => v > 140))
+     const graph = world.character.getGraph()
+     graph.title = 'Crumble test'
+diff --git a/scripts/crumble-studio.mjs b/scripts/crumble-studio.mjs
+new file mode 100644
+index 00000000..2c806cf0
+--- /dev/null
++++ b/scripts/crumble-studio.mjs
+@@ -0,0 +1,183 @@
++#!/usr/bin/env node
++// Studio captures and field-pass cost for the Crumble makeover
++// (docs/crumble-makeover-20261215.md). The engine's own field pass (field-gpu.js)
++// draws one Lucid field on a plaza slab, no page UI. Headless Chromium 1243,
++// WebGPU on Dawn's SwiftShader adapter, ?offscreen readback.
++//   node scripts/crumble-studio.mjs <jobs.json> --out <dir> [--size 512x640] [--root <checkout>]
++// jobs.json: { "shots": [ { "name", "doc": "<path from the root>", "pose": {..} | null,
++//   "target": [x,y,z], "dist", "az", "el", "fov", "time", "night": bool, "far": bool } ],
++//   "cost": [ { "name", "doc", "pose", "target", "dist", "az", "el", "frames" } ] }
++// A shot with "pose" sets the field's channels from crumblePose(pose) (src/worlds/crumble-pose.js).
++// Names carry no subject words (parliament Rule 4).
++import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
++import { readFile } from 'node:fs/promises'
++import { join, resolve } from 'node:path'
++import { chromium } from 'playwright'
++
++const arg = (k, d) => {
++  const i = process.argv.indexOf('--' + k)
++  return i < 0 ? d : process.argv[i + 1]
++}
++const JOBS = JSON.parse(readFileSync(process.argv[2], 'utf8'))
++const OUT = resolve(arg('out', 'docs/crumble/makeover/run'))
++const [W, H] = arg('size', '512x640').split('x').map(Number)
++const ROOT = arg('root') ? new URL('file://' + resolve(arg('root')) + '/') : new URL('..', import.meta.url)
++mkdirSync(OUT, { recursive: true })
++
++const browser = await chromium.launch({
++  executablePath:
++    process.env.CHROMIUM ||
++    '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell',
++  args: [
++    '--enable-unsafe-webgpu',
++    '--enable-unsafe-swiftshader',
++    '--use-angle=swiftshader',
++    '--use-vulkan=swiftshader',
++    '--enable-features=Vulkan',
++  ],
++})
++const types = { js: 'application/javascript', mjs: 'application/javascript', json: 'application/json' }
++try {
++  const page = await browser.newPage()
++  const errors = []
++  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
++  page.on('pageerror', (e) => errors.push(String(e)))
++  await page.route('**/*', async (route) => {
++    const path = new URL(route.request().url()).pathname
++    if (path === '/')
++      return route.fulfill({
++        contentType: 'text/html',
++        body: '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>',
++      })
++    const m = /^\/(src|scripts\/fields|public|docs|node_modules\/three)\/[a-z0-9_./-]+\.(m?js|json)$/i.exec(path)
++    if (!m) return route.abort()
++    const body = await readFile(new URL('.' + path, ROOT))
++    return route.fulfill({ contentType: types[m[2]], body })
++  })
++  await page.goto('https://lucid.test/?offscreen&gputime=split')
++  await page.evaluate(
++    async ({ W, H }) => {
++      const { fieldStage } = await import('/src/engine/field-gpu.js')
++      const { implicit } = await import('/src/engine/implicit.js')
++      const poseModule = await import('/src/worlds/crumble-pose.js').catch(() => null)
++      const { PerspectiveCamera, Scene, Group } = await import('three')
++      const scene = new Scene()
++      const slab = (z) => ({
++        type: 'box',
++        params: { size: [40, 0.02, 0.06] },
++        material: { color: [0.27, 0.27, 0.28] },
++        transform: { translate: [0, 0.005, z] },
++      })
++      const ground = implicit({
++        title: 'Ground',
++        version: '2.0',
++        fieldVersion: 1,
++        root: {
++          type: 'union',
++          children: [
++            {
++              type: 'box',
++              params: { size: [80, 0.5, 80] },
++              material: { color: [0.42, 0.41, 0.4] },
++              transform: { translate: [0, -0.5, 0] },
++            },
++            ...Array.from({ length: 13 }, (_, i) => slab(-30 + 5 * i)),
++          ],
++        },
++      })
++      const root = new Group()
++      scene.add(ground, root)
++      const world = { scene, character: true, crumble: { yaw: 0 }, time: 0 }
++      const canvas = document.createElement('canvas')
++      canvas.width = W
++      canvas.height = H
++      let error
++      const stage = await fieldStage(canvas, (e) => (error = e))
++      if (!stage.readback) throw Error('Expected SwiftShader readback (?offscreen).')
++      const camera = new PerspectiveCamera(30, W / H, 0.05, 2000)
++      const docs = new Map()
++      async function actor(path) {
++        if (!docs.has(path)) docs.set(path, implicit(await (await fetch('/' + path)).json()))
++        const a = docs.get(path)
++        root.clear()
++        root.add(a)
++        return a
++      }
++      async function frame() {
++        const t0 = performance.now()
++        stage.render(world, camera)
++        while (stage.pending) await new Promise((r) => setTimeout(r, 1))
++        if (error) throw error
++        return performance.now() - t0
++      }
++      function aim(spec) {
++        const r = Math.PI / 180,
++          { target, dist, az, el } = spec
++        camera.fov = spec.fov ?? 30
++        camera.updateProjectionMatrix()
++        camera.position.set(
++          target[0] + dist * Math.cos(el * r) * Math.sin(az * r),
++          target[1] + dist * Math.sin(el * r),
++          target[2] + dist * Math.cos(el * r) * Math.cos(az * r),
++        )
++        camera.lookAt(...target)
++      }
++      async function setup(spec) {
++        const a = await actor(spec.doc)
++        world.crumble.fieldProgram = a.program
++        world.crumble.height = spec.height ?? 24
++        world.time = spec.time ?? 0
++        world.crumble.yaw = spec.sunYaw ?? 0
++        world.crumble.night = !!spec.night
++        if (spec.pose && poseModule) {
++          const s = a.setChannels(poseModule.crumblePose(spec.pose)).signals
++          world.crumble.light = poseModule.crumbleLight?.(s) ?? null
++        }
++        world.crumble.far = spec.far ? 1 : 0
++        aim(spec)
++        return a
++      }
++      window.capture = async (spec) => {
++        await setup(spec)
++        ground.visible = spec.ground !== false
++        await frame()
++        return canvas.toDataURL('image/jpeg', 0.88)
++      }
++      window.cost = async (spec) => {
++        const a = await setup(spec)
++        ground.visible = false
++        stage.timing.reset()
++        const wall = []
++        for (let i = 0; i < (spec.frames ?? 9); i++) {
++          if (spec.pose && poseModule) a.setChannels(poseModule.crumblePose({ ...spec.pose, time: (spec.pose.time ?? 0) + i * 0.05 }))
++          wall.push(await frame())
++        }
++        wall.sort((x, y) => x - y)
++        await new Promise((r) => setTimeout(r, 200))
++        ground.visible = true
++        return {
++          shapes: a.program.count,
++          groups: a.program.groups.length,
++          wallMedianMs: +wall[wall.length >> 1].toFixed(1),
++          timing: stage.timing.lines(),
++          mode: stage.fieldMode,
++        }
++      }
++    },
++    { W, H },
++  )
++  for (const shot of JOBS.shots ?? []) {
++    const url = await page.evaluate((s) => window.capture(s), shot)
++    writeFileSync(join(OUT, shot.name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'))
++  }
++  const cost = {}
++  for (const c of JOBS.cost ?? []) cost[c.name] = await page.evaluate((s) => window.cost(s), c)
++  if (JOBS.cost?.length) {
++    const out = { size: [W, H], adapter: 'Dawn SwiftShader (CPU), Chromium 1243 headless shell', cost, errors }
++    writeFileSync(join(OUT, 'cost.json'), JSON.stringify(out, null, 2) + '\n')
++    console.log(JSON.stringify(out, null, 2))
++  }
++  if (errors.length) console.error('page errors:', errors)
++} finally {
++  await browser.close()
++}
+diff --git a/scripts/fields/crumble-concepts.mjs b/scripts/fields/crumble-concepts.mjs
+new file mode 100644
+index 00000000..f427224b
+--- /dev/null
++++ b/scripts/fields/crumble-concepts.mjs
+@@ -0,0 +1,193 @@
++// Three concept block-outs for the Crumble makeover (docs/crumble-makeover-20261215.md).
++// Each concept is a bounded Lucid field (metres, +Z forward, +X the figure's left),
++// written twice: standing (rest) and in a pose. Static joints, no channels: these
++// are cheap silhouette studies, not the rig.
++//   node scripts/fields/crumble-concepts.mjs   -> docs/crumble/makeover/concepts/*.json
++import { egg, ball, bone, smooth, union, mat } from './kit.mjs'
++import { compileField } from '../../src/engine/field-program.js'
++import { mkdirSync, writeFileSync } from 'node:fs'
++
++const fur = (c) => mat('plush', c)
++const glow = (c, e) => mat('gem', c, e)
++const plain = (c) => mat('plain', c)
++const X = (p, s) => [p[0] * s, p[1], p[2]]
++const both = (f) => [f(1), f(-1)]
++
++// Limb chain helper: tapers between joints plus a soft joint ball.
++const limb = (a, b, c, r, paint) => [
++  bone(a, b, r[0], r[1], paint),
++  bone(b, c, r[1], r[2], paint),
++  ball(b, r[1] * 1.04, paint),
++]
++
++// A: a tall pear of cream fur with a small head set low between the shoulders,
++// long arms, short legs and a round lantern hung on a cord over the chest.
++function pear(pose) {
++  const cream = fur([0.93, 0.86, 0.72]),
++    shade = fur([0.83, 0.72, 0.56]),
++    face = plain([0.86, 0.7, 0.56]),
++    eye = mat('gem', [0.04, 0.03, 0.03]),
++    lamp = glow([1, 0.62, 0.22], 1.6),
++    brass = mat('gem', [0.55, 0.38, 0.16])
++  const up = pose ? 1 : 0
++  const arm = (s) => {
++    const sh = [5.2 * s, 16.6, 0]
++    const el = up ? [8.4 * s, 20.4, 0.8] : [6.9 * s, 11.6, 0.9]
++    const wr = up ? [9.2 * s, 25.2, 1.6] : [7.2 * s, 7.4, 2.0]
++    const hand = up ? [9.4 * s, 26.6, 1.9] : [7.3 * s, 6.0, 2.3]
++    return smooth(
++      0.9,
++      ...limb(sh, el, wr, [2.1, 1.65, 1.35], cream),
++      egg(hand, [1.45, 1.75, 1.3], shade),
++      egg(X([4.4, 16.2, -0.2], s), [2.4, 2.2, 2.4], cream),
++    )
++  }
++  const leg = (s) => {
++    const hip = [2.7 * s, 6.6, 0],
++      knee = [2.9 * s, 3.6, 0.5],
++      ankle = [3.0 * s, 1.3, 0.1]
++    return smooth(
++      0.8,
++      ...limb(hip, knee, ankle, [2.6, 2.2, 1.9], cream),
++      egg([3.0 * s, 0.95, 1.2], [2.0, 0.95, 3.0], shade),
++    )
++  }
++  return union(
++    smooth(
++      2.2,
++      egg([0, 9.6, 0], [5.4, 5.8, 4.4], cream),
++      egg([0, 6.4, 0.2], [5.0, 2.6, 4.0], cream),
++      egg([0, 14.2, 0.1], [5.6, 4.6, 4.2], cream),
++      egg([0, 17.0, -0.4], [5.8, 2.6, 3.6], cream),
++      egg([0, 19.3, 1.2], [3.1, 3.0, 2.9], cream),
++      egg([0, 21.6, 0.8], [2.2, 1.2, 2.0], cream),
++      ...both((s) => egg([2.6 * s, 21.0, 0.3], [0.9, 1.1, 0.7], shade)),
++    ),
++    smooth(
++      0.35,
++      egg([0, 19.2, 3.45], [2.3, 1.9, 0.95], face),
++      ...both((s) => ball([0.95 * s, 19.85, 4.05], 0.42, eye)),
++      egg([0, 19.05, 4.4], [0.42, 0.3, 0.3], eye),
++    ),
++    // The lantern: a round paper ball in a brass cage on a cord round the neck.
++    union(
++      ...both((s) => bone([2.0 * s, 17.6, 3.0], [0.4 * s, 14.8, 4.55], 0.12, 0.12, brass)),
++      ball([0, 13.6, 4.75], 1.3, lamp),
++      egg([0, 14.95, 4.75], [0.6, 0.25, 0.6], brass),
++    ),
++    ...both(arm),
++    ...both(leg),
++  )
++}
++
++// B: a slender, tall walker under a long shaggy mantle, thin long legs, a small
++// round face under a fringe; the light is a lantern carried on a staff.
++function mantle(pose) {
++  const moss = fur([0.62, 0.66, 0.5]),
++    pale = fur([0.88, 0.86, 0.74]),
++    leg = plain([0.3, 0.25, 0.2]),
++    face = plain([0.86, 0.74, 0.6]),
++    eye = mat('gem', [0.05, 0.04, 0.03]),
++    lamp = glow([1, 0.66, 0.26], 1.7),
++    wood = plain([0.32, 0.22, 0.14])
++  const up = pose ? 1 : 0
++  const handR = up ? [-5.4, 22.5, 3.4] : [-4.6, 12.6, 2.6]
++  const staffTop = up ? [-5.6, 30.5, 4.2] : [-4.9, 21.5, 3.0]
++  return union(
++    smooth(
++      2.0,
++      egg([0, 16.2, 0], [3.6, 6.2, 3.0], moss),
++      egg([0, 20.6, -0.2], [4.0, 2.5, 3.2], moss),
++      egg([0, 12.0, -0.3], [4.4, 3.2, 3.4], moss),
++      egg([0, 23.2, 0.6], [2.3, 2.3, 2.2], pale),
++      egg([0, 25.0, 0.2], [2.0, 1.0, 1.8], moss),
++    ),
++    smooth(
++      0.3,
++      egg([0, 22.6, 2.2], [1.5, 1.3, 0.7], face),
++      ...both((s) => ball([0.62 * s, 22.9, 2.75], 0.36, eye)),
++    ),
++    ...both((s) =>
++      smooth(
++        0.6,
++        ...limb([1.5 * s, 10.0, 0], [1.6 * s, 5.4, 0.6], [1.6 * s, 1.0, 0], [0.9, 0.7, 0.6], leg),
++        egg([1.6 * s, 0.5, 0.9], [0.9, 0.5, 1.6], leg),
++      ),
++    ),
++    smooth(
++      0.6,
++      ...limb([3.4, 19.4, 0], up ? [4.6, 15.2, 2.0] : [4.2, 15.0, 0.6], up ? [3.2, 12.8, 3.0] : [4.3, 10.8, 1.0], [1.0, 0.8, 0.65], moss),
++      egg(up ? [2.9, 12.2, 3.2] : [4.3, 10.2, 1.2], [0.8, 1.0, 0.7], face),
++    ),
++    smooth(
++      0.6,
++      ...limb([-3.4, 19.4, 0], up ? [-5.4, 19.0, 2.2] : [-4.4, 15.8, 1.4], handR, [1.0, 0.8, 0.65], moss),
++      egg(handR, [0.8, 1.0, 0.7], face),
++    ),
++    union(
++      bone([handR[0], 1.0 + (up ? 9 : 0), handR[2]], staffTop, 0.22, 0.18, wood),
++      ball([staffTop[0], staffTop[1] - 1.6, staffTop[2] + 0.4], 1.0, lamp),
++    ),
++  )
++}
++
++// C: a broad, low, soft giant that leans on long arms (knuckles to the ground
++// when walking), a small round head forward of huge shoulders, warm grey back
++// and cream front; a round glow nested in the fur of its back.
++function barrow(pose) {
++  const grey = fur([0.55, 0.5, 0.46]),
++    cream = fur([0.92, 0.85, 0.72]),
++    face = plain([0.4, 0.3, 0.25]),
++    eye = mat('gem', [0.04, 0.03, 0.03]),
++    lamp = glow([1, 0.6, 0.2], 1.6)
++  const up = pose ? 1 : 0
++  const lift = up ? 4.5 : 0
++  return union(
++    smooth(
++      2.4,
++      egg([0, 8.5 + lift * 0.6, -1.0], [5.0, 4.6, 4.6], grey),
++      egg([0, 13.0 + lift, 1.6], [7.2, 4.6, 5.0], grey),
++      egg([0, 11.2 + lift * 0.8, 3.6], [4.6, 4.4, 2.6], cream),
++      egg([0, 14.0 + lift, 5.6], [2.7, 2.5, 2.4], grey),
++    ),
++    smooth(
++      0.35,
++      egg([0, 13.6 + lift, 7.6], [1.8, 1.4, 0.8], face),
++      ...both((s) => ball([0.9 * s, 14.5 + lift, 7.55], 0.42, eye)),
++    ),
++    union(ball([0, 16.6 + lift, -0.6], 1.4, lamp), egg([0, 16.0 + lift, -0.6], [2.4, 0.8, 2.4], cream)),
++    ...both((s) => {
++      const sh = [6.4 * s, 14.2 + lift, 2.0]
++      const el = up ? [9.4 * s, 19.6, 3.4] : [8.8 * s, 8.4, 4.4]
++      const wr = up ? [9.6 * s, 25.0, 4.0] : [8.6 * s, 2.6, 5.4]
++      return smooth(
++        1.0,
++        ...limb(sh, el, wr, [2.9, 2.3, 2.0], grey),
++        egg(up ? [9.6 * s, 26.4, 4.0] : [8.6 * s, 1.3, 5.8], [2.0, 1.4, 2.0], cream),
++      )
++    }),
++    ...both((s) =>
++      smooth(
++        0.8,
++        ...limb([3.4 * s, 7.0, -1.4], [3.7 * s, 3.8, -0.2], [3.7 * s, 1.2, -1.2], [2.6, 2.1, 1.8], grey),
++        egg([3.7 * s, 0.9, -0.2], [1.9, 0.9, 2.7], cream),
++      ),
++    ),
++  )
++}
++
++const concepts = { a: pear, b: mantle, c: barrow }
++const dir = new URL('../../docs/crumble/makeover/concepts/', import.meta.url)
++mkdirSync(dir, { recursive: true })
++for (const [id, build] of Object.entries(concepts))
++  for (const pose of [0, 1]) {
++    const doc = {
++      title: 'Model Under Evaluation',
++      version: '2.0',
++      fieldVersion: 1,
++      root: build(pose),
++    }
++    const program = compileField(JSON.parse(JSON.stringify(doc)))
++    writeFileSync(new URL(`${id}-${pose ? 'pose' : 'rest'}.json`, dir), JSON.stringify(doc) + '\n')
++    console.log(id, pose ? 'pose' : 'rest', program.count, 'shapes', program.groups.length, 'groups')
++  }
+diff --git a/src/engine/field-character.js b/src/engine/field-character.js
+new file mode 100644
+index 00000000..25818f1d
+--- /dev/null
++++ b/src/engine/field-character.js
+@@ -0,0 +1,64 @@
++import { Vector3 } from 'three'
++import { lightAt } from './sun-sky.js'
++
++// The light of one field character (env 4 in field-shader.js shade, finish
++// 'plush'): the world's sun turned into the actor's frame, its direct and sky
++// light (sun-sky.js lightAt on a globe; the preset or a default elsewhere), a
++// round lantern in the actor's frame, and the fur detail level from the actor's
++// size on screen (no displacement or fine fur when it is small).
++// Slots of the 36-float view state (field-gpu.js): 20-23 lantern xyz and
++// intensity, 24-26 sun direction, 27 detail 0..1, 28-30 direct light, 31 sky
++// light, 32 = 4, 34 yaw. Docs: docs/crumble-makeover-20261215.md.
++const up = new Vector3(0, 1, 0),
++  sun = new Vector3(),
++  place = new Vector3()
++const DAY_KEY = [0.86, 0.78, 0.64],
++  MOON_KEY = [0.05, 0.065, 0.1]
++const smooth = (x, a, b) => {
++  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
++  return t * t * (3 - 2 * t)
++}
++
++/** Pixel height of an actor of `size` metres (world units `scale` per metre) at the eye. */
++export function screenHeight(eye, actorPoint, size, camera, height) {
++  const d = Math.max(1e-6, eye.distanceTo(actorPoint))
++  const fov = ((camera.fov ?? 50) * Math.PI) / 180
++  return (size / d) * (height / (2 * Math.tan(fov / 2)))
++}
++
++/** Fur detail from the figure's height on screen in pixels: 0 below 400 px, 1 from 900 px (close-ups only). */
++export const furDetail = (pixels) => smooth(pixels, 400, 900)
++
++export function characterState(state, { world, actor, matrix, eye, camera, height }) {
++  const yaw = actor.yaw ?? 0
++  matrix ? place.setFromMatrixPosition(matrix) : place.set(0, 0, 0)
++  const light = world.globe ? lightAt(world.globe, world.sky, place) : null
++  const preset = world.preset ?? {}
++  let key = 1,
++    sky = 0.62
++  if (light) {
++    sun.fromArray(light.sun)
++    key = light.key
++    sky = 0.1 + 0.52 * light.ambient
++  } else {
++    sun.fromArray(preset.sun ?? [0.62, 0.55, 0.56])
++    if (preset.night || actor.night) {
++      key = 0
++      sky = 0.16
++    }
++  }
++  sun.normalize().applyAxisAngle(up, -yaw)
++  sun.toArray(state, 24)
++  // The moon (a cool, weak key from the same side) keeps the form at night.
++  for (let i = 0; i < 3; i++) state[28 + i] = DAY_KEY[i] * key + MOON_KEY[i] * (1 - key)
++  state[31] = sky
++  const lamp = actor.light
++  if (lamp) for (let i = 0; i < 4; i++) state[20 + i] = lamp[i] * (i === 3 ? 1 + 1.6 * (1 - key) : 1)
++  else state.fill(0, 20, 24)
++  const scale = matrix ? Math.hypot(matrix.elements[0], matrix.elements[1], matrix.elements[2]) : 1
++  const pixels = screenHeight(eye, place, (actor.height ?? 22) * scale, camera, height)
++  state[27] = actor.far ? 0 : furDetail(pixels)
++  state[32] = 4
++  state[34] = yaw
++  return state
++}
