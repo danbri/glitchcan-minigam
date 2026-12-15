@@ -28,10 +28,15 @@ export class GeckoPeach {
     this.voiceName = voice
     this.node = new AudioWorkletNode(this.ctx, 'geckopeach', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: VOICES[voice] } })
     this.output = this.ctx.createGain()
-    this.output.gain.value = 5
+    // Raw worklet peaks are 0.38-0.66 (2026-12-15); gain 1.2 keeps them under 0.8.
+    // The compressor is a safety limiter only: hard knee, high ratio, fast attack.
+    this.output.gain.value = 1.2
     const limiter = this.ctx.createDynamicsCompressor()
-    limiter.threshold.value = -6
-    limiter.ratio.value = 12
+    limiter.threshold.value = -3
+    limiter.knee.value = 0
+    limiter.ratio.value = 20
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.1
     this.node.connect(this.output).connect(limiter).connect(destination || this.ctx.destination)
     this.onstate = null
     this.load = 0

@@ -395,7 +395,7 @@ same values, and check.mjs proves the time-domain Tract equals the closed form (
 
 ## Comprehension forensics (2026-12-15)
 
-docs/geckopeach-comprehension-20261215.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-comprehension-20261215.md):
+the live page clipped (gain 5 into a DynamicsCompressor with the default 30 dB knee is not a limiter: peaks 1.9-3.3; FIXED 2026-12-15: gain 1.2, hard-knee limiter at -3 dB, ratio 20; measured live peak 0.95 after the limiter in headless Chromium);
 the live page clips (gain 5 into a DynamicsCompressor with the default 30 dB knee is not a limiter: peaks 1.9-3.3);
 /s/ and /f/ put 70-85% of their power above 12 kHz (humans and phone chains lose it; Whisper at 16 kHz cannot see it);
 aspiration is carved out of the vowel (9 of 40 vowels after /p t k/ under 50% voiced); /v dh z/ only 3 dB below vowels;
