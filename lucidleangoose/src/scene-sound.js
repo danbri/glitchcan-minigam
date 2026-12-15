@@ -10,6 +10,7 @@ const channels = [
   ['whaleRun', 'whale-sound'],
   ['sparring', 'spar-sound'],
   ['rooks', 'rook-sound'],
+  ['titanSound', 'titan-sound'],
 ]
 
 export function sceneSound() {

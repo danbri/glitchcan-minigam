@@ -10,6 +10,7 @@ const mapping = {
   whaleRun: 'whale-sound',
   sparring: 'spar-sound',
   rooks: 'rook-sound',
+  titanSound: 'titan-sound',
 }
 
 // Only the attributes and SVG nodes used by the transport. The browser suite

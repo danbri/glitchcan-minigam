@@ -76,6 +76,7 @@ import { createGuide, GUIDE_LINES } from './titan-guide.js'
 import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
 import { createWildForest } from './titan-wild.js'
 import { createTitanRooms } from './titan-rooms.js'
+import { createTitanSound } from './titan-sound.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
@@ -1802,6 +1803,53 @@ export async function titanCity(world, sun) {
     guide.stop()
     caption?.remove()
   })
+
+  // ---- sound: Drift's city and venue sound (titan-sound.js), on the page's sound switch (scene-sound.js) ----
+  const earDir = new Vector3()
+  const ear = () => {
+    const cam = globalThis.player?.camera
+    if (!cam) return null
+    const pm = [cam.position.x / SCALE, cam.position.y / SCALE, cam.position.z / SCALE]
+    const l = fromSphere(pm)
+    // in a room (40 m under its place) the city is heard from the street, through the walls (Drift's muffle)
+    const inRoom = rooms.kindAt(pm)
+    const ground = gen.terrainAt(l.x, l.z)[0]
+    const y = inRoom ? ground + 1.7 : l.h
+    cam.getWorldDirection(earDir)
+    // the frame's axes are Drift's (x east, y up, z south) near the city
+    return { x: l.x, y, z: l.z, alt: Math.max(0, y - ground), f: earDir.toArray(), up: cam.up.toArray() }
+  }
+  const sound = createTitanSound({ gen, ear, room: () => rooms.kindAt(eyeFrame()), look: () => clock.look, paused: () => !!globalThis.player?.paused, voice: () => voice })
+  const eyeFrame = () => {
+    const p = globalThis.player?.camera?.position
+    return p ? [p.x / SCALE, p.y / SCALE, p.z / SCALE] : [0, 1e9, 0]
+  }
+  world.titanSound = sound
+  const soundButton = globalThis.document?.getElementById?.('titan-sound')
+  if (soundButton) {
+    const paint = () => {
+      soundButton.setAttribute('aria-pressed', String(sound.on))
+      soundButton.setAttribute('aria-label', sound.on ? 'Mute the city' : "Hear the city and its bars")
+      soundButton.title = soundButton.getAttribute('aria-label')
+    }
+    soundButton.onclick = () => {
+      soundButton.setAttribute('aria-busy', 'true')
+      sound
+        .set(!sound.on)
+        .catch((e) => console.warn('titan sound:', e))
+        .finally(() => {
+          soundButton.setAttribute('aria-busy', 'false')
+          paint()
+        })
+    }
+    paint()
+    world.cleanup(() => {
+      soundButton.onclick = null
+      soundButton.setAttribute('aria-pressed', 'false')
+    })
+  }
+  world.animate((_, dt) => sound.step(dt ?? 0))
+  world.cleanup(() => sound.dispose())
   const api = {
     tools: [
       { name: 'get_view', readOnly: true, description: 'The camera in IAU_2015:60600 and local metres, the district under it, the look and the titan-utc clock.', inputSchema: { type: 'object', properties: {} } },

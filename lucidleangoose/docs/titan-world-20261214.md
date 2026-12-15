@@ -1154,7 +1154,38 @@ its tags become Titan places and looks. In a browser (built app, software WebGPU
 Drift's story props, hotspots and voice tags in the goose world. A full round trip through the foafos shell
 (`?story=` with `# WORLD: goose place=market_1`) was not run.
 
+#### 11.11.4 Venue music and city sound (item 8)
+
+**What it does.** Drift's sound code runs in `#titancity` unchanged: `src/expedition/audio.js` (the wind, the pad
+through the day, suit-radio voices, radios, the tubes overhead, markets, bells, the Hive, the spaceport, liquid
+shores) and `venue.js` (each room's live band, crowd and applause). `scripts/drift-sound.mjs` wraps the two plain
+scripts in one function and serves them as the module `virtual:drift-sound` (a Vite plugin in `vite.config.js`):
+no copy of Drift's code. `src/worlds/titan-sound.js` gives them what Drift's `main.js` gave: the sounding places
+round the ear (`driftAudioWorld`, a port of `main.js audioWorld` from Drift's cells), the listener, the room the eye
+is in (`rooms.kindAt`), the look and the clock. In a room the city is heard from the street above, through the walls.
+The page's one sound switch (`src/scene-sound.js`, channel `titanSound`, the hidden button `#titan-sound`) turns it
+on; the module loads then (no download, no AudioContext before that).
+
+**Where.** https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=warmhouse_club , then the
+sound switch: the club's band. https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1
+for the market.
+
+**Checks.** `tests/titan-sound.test.js` (the module assembles and runs in Node; the places round the market;
+no timers before the switch). In a browser (built app, software WebGPU): `titanSound.set(true)` turns it on, no page
+errors, 3 s of steps. Nothing was heard: headless Chromium has no audio out.
+
+**Cost.** Nothing while off. On: `driftAudioWorld` twice a second, 0.12 to 0.22 ms a call in Node (54 addresses),
+plus Drift's own Web Audio graph (as in `#expedition`).
+
+**Not done.** Drift's walkers' feet, flocks, the story's props and the rush hour (their sounds come from the
+pavements' level instead). The guide's recordings play through the guide (11.9), not through this graph. When
+`src/expedition/` is retired, `audio.js` and `venue.js` must move first (for example to `src/worlds/drift-sound/`)
+because this module reads them.
+
 ## Files
+
+Sound (11.11.4): new `scripts/drift-sound.mjs`, `src/worlds/titan-sound.js`, `tests/titan-sound.test.js`; changed
+`titan-city.js`, `index.html` (`#titan-sound`), `src/scene-sound.js`, `vite.config.js`, `tests/scene-sound.test.js`.
 
 Story places on Titan (11.11.3): changed `src/fink-world.js`, `src/engine/story-world.js`, `titan-city.js`
 (`world.storyEvents`, `target` and `camera.range` in `get_view`), `inklet/finkapp/apps/goose.jsonld` (`took_tour`),
