@@ -3,6 +3,8 @@
 // and Node (tools/*.mjs) run the same code. Design and sources:
 // docs/geckopeach-20261215.md; the geckopeach skill.
 
+import { CONS_KNOBS as K } from './phonemes.js'
+
 export const SOUND_SPEED = 35000 // cm/s, warm humid air
 export const STEPS_PER_SAMPLE = 2 // tract steps per audio sample
 
@@ -292,13 +294,28 @@ export class Tract {
       NR[i] = nR[i] * g
       NL[i] = nL[i + 1] * g
     }
-    this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33
+    this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
     return this.lipOut + this.noseOut
   }
   // Inject a pressure impulse (normalised) into the right-going wave at i.
   push(i, p) {
     this.R[i] += p * this.sA[i]
   }
+}
+
+// Aerodynamics for consonants: quasi-steady flow through two orifices in
+// series, the glottis (area Ag) and the narrowest supraglottal passage (Ac,
+// oral plus velum port). The orifice equation gives the oral pressure
+// Po = Ag^2 / (Ag^2 + Ac^2) of lung pressure; tract walls are compliant, so Po
+// moves towards it with a time constant. The particle velocity in a jet goes
+// as sqrt(pressure drop), and turbulence noise pressure as v^3 sqrt(A)
+// (Stevens 1971, JASA 50:1180), so frication, release bursts, the frication
+// after a stop release and aspiration all follow from areas and pressures.
+// Reasons and measurements: the geckopeach skill, "Consonants".
+export const AIR = {
+  glottisMin: 0.04, // cm^2, adducted (mean area while voicing)
+  ref: 0.1, // cm^2: frication gain 1 is calibrated at this area and full pressure
+  wide: 0.6, // cm^2: no supraglottal turbulence above this area
 }
 
 // The voice: glottis + tract + frication + bursts + radiation, one audio
@@ -310,27 +327,31 @@ export class VoiceCore {
     this.rng = makeRng(seed)
     this.glottis = new Glottis(fs, this.rng)
     this.tract = new Tract(n, fs)
-    this.fricBp = new Bandpass()
-    this.fricBp2 = new Bandpass()
-    this.burstBp = new Bandpass()
-    this.fric = { gain: 0, at: n - 2, freq: 5000, bw: 3000 }
+    this.fricLp = 0
+    this.fricHp = 0
+    this.fricPrev = 0
+    this.fricLpK = 0.5
+    this.fricNorm = 1
+    this.wall = 0
+    this.burstPrev = 0
+    this.fric = { gain: 0, at: n - 2, freq: 5000, outside: false }
     this.burst = 0 // envelope
     this.burstAt = n - 2
-    this.oralPressure = 0 // 0..1 of lung pressure, behind a closure
+    this.oralPressure = 0 // 0..1 of lung pressure
     this.lung = 1
     this.minArea = 4
+    this.glottalArea = AIR.glottisMin
     this.prevOut = 0
     this.dc = 0
     this.gain = 0.6
     this.blockLen = 32
     this.blockPos = 0
   }
-  // c: { areas, velum, f0, Rd, voicing, aspiration, fricGain, fricFreq, fricBw, lung }
+  // c: { areas, velum, f0, Rd, voicing, aspiration, abduct, fricGain, fricFreq, teeth, jaw, lips, burstGain, lung }
   setControl(c) {
     const g = this.glottis.target
     g.f0 = c.f0
     g.Rd = c.Rd
-    g.aspiration = c.aspiration
     g.vibratoHz = c.vibratoHz || 0
     g.vibratoDepth = c.vibratoDepth || 0
     this.lung = c.lung ?? 1
@@ -344,63 +365,123 @@ export class VoiceCore {
         at = i
       }
     }
-    // Aerodynamic voicing constraint: behind a closure the oral pressure
-    // rises towards lung pressure and voicing dies (Ohala 1983).
     const dt = this.blockLen / this.fs
-    // With the velum open, air leaves through the nose: no pressure builds.
+    const lung = this.lung
+    const abduct = Math.min(1, Math.max(0, c.abduct || 0))
+    const Ag = AIR.glottisMin + K.glottisSpan * abduct
+    // Air leaves through the narrowest oral section and the velum port.
+    const Ac = Math.max(0, m) + Math.max(0, c.velum)
+    const pss = lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac))
+    const Po = this.oralPressure
+    // Filling is limited by the glottal flow (slower through a voicing
+    // glottis); venting by the opening, which is fast once it is wide.
+    const tau = pss > Po ? K.fillTau / Math.sqrt(Ag) : Math.min(0.03, 0.0006 / (Ac + 0.004))
+    this.oralPressure = pss + (Po - pss) * Math.exp(-dt / tau)
     const closed = m < 0.002 && c.velum < 0.05
-    if (closed) this.oralPressure += (this.lung - this.oralPressure) * (1 - Math.exp(-dt / 0.035))
-    else {
-      // Release: a burst, scaled by the pressure that was held.
-      if (this.wasClosed && this.oralPressure > 0.05) {
-        this.burst = Math.min(1.5, this.oralPressure * 1.4) * (c.burstGain ?? 1)
-        this.burstAt = Math.min(this.n - 1, at + 1)
-        this.burstBp.set(c.fricFreq || 3000, (c.fricBw || 3000) * 1.4, this.fs)
-      }
-      this.oralPressure *= Math.exp(-dt / 0.01)
+    // Release transient: the pressure held behind a closure is let go.
+    if (!closed && this.wasClosed && Po > 0.05) {
+      this.burst = Math.min(1.5, Po * 1.4) * (c.burstGain ?? 1)
+      this.burstAt = Math.min(this.n - 1, at + 1)
+      this.burstOutside = !!c.lips
     }
     this.minArea = m
     this.wasClosed = closed
-    const drive = Math.max(0, 1 - this.oralPressure)
-    g.voicing = c.voicing * Math.sqrt(drive) * this.lung
-    // Turbulence: flow through a narrow constriction makes noise. The phoneme
-    // supplies the gain and the spectral colour; the area gates it.
-    const narrow = m < 0.35 ? Math.min(1, (0.35 - m) / 0.25) * Math.min(1, m / 0.004) : 0
-    this.fric.gain = c.fricGain * narrow * this.lung
-    this.fric.at = Math.min(this.n - 1, at + 1)
-    if (c.fricFreq !== this.fric.freq || c.fricBw !== this.fric.bw) {
+    this.glottalArea = Ag
+    const P = this.oralPressure
+    // Voicing needs a transglottal pressure drop (Ohala 1983) and an adducted glottis.
+    const drive = Math.max(0, lung - P)
+    g.voicing = c.voicing * Math.sqrt(drive) * (1 - 0.8 * abduct)
+    // Glottal turbulence: the planner's breathiness, plus the jet through an
+    // abducted glottis, both driven by the transglottal drop.
+    const vg = drive ** 1.5
+    g.aspiration = c.aspiration * Math.sqrt(drive) + K.aspGain * abduct * vg * Math.sqrt(Ag / 0.3)
+    // Supraglottal turbulence at the constriction exit: v^3 sqrt(A).
+    const wideGate = m < AIR.wide ? 1 - m / AIR.wide : 0
+    const jet = m > 1e-4 ? P ** 1.5 * Math.sqrt(m / AIR.ref) * wideGate : 0
+    this.fric.gain = c.fricGain * jet
+    // Sibilants: the jet strikes the lower incisors, about 0.8 cm behind the
+    // lip opening, and most noise is made there (obstacle source, Shadle 1985).
+    const teethAt = this.n - 1 - Math.round(0.8 / sectionLength(this.fs))
+    this.fric.at = c.teeth && at < teethAt ? teethAt : Math.min(this.n - 1, at + 1)
+    // A jet out of the lips (/f/, /v/, /p/ release) makes its noise outside the
+    // tract and radiates directly; injected into the tiny lip section it came
+    // out 30 dB too weak (scaled twice by the lip area).
+    this.fric.outside = !!c.lips && m < 0.35
+    if (c.fricFreq !== this.fric.freq) {
       this.fric.freq = c.fricFreq
-      this.fric.bw = c.fricBw
-      this.fricBp.set(c.fricFreq, c.fricBw, this.fs)
-      this.fricBp2.set(c.fricFreq * 1.6, c.fricBw * 1.6, this.fs)
+      this.fricLpK = 1 - Math.exp((-2 * Math.PI * Math.min(c.fricFreq, this.fs * 0.45)) / this.fs)
+      // Same source power at every corner (the RMS of the differenced band
+      // goes as about corner^0.85), so the corner sets colour, not level.
+      this.fricNorm = (10000 / Math.max(500, c.fricFreq)) ** 0.85
     }
-    this.tract.setAreas(c.areas, c.velum)
+    // /s z t d/: the jaw is high and the incisors leave a narrow
+    // gap in front of the constriction. The vowel shape alone left a 4.5 cm^2
+    // front cavity after /o/ and dulled /s/ to /sh/. Blend the cap in with
+    // the frication gain so the area changes smoothly.
+    let areas = c.areas
+    const w = c.jaw ? Math.min(1, c.fricGain / 0.3) : 0
+    if (w > 0) {
+      areas = this.capped || (this.capped = new Float64Array(this.n))
+      areas.set(c.areas)
+      for (let i = at + 1; i < this.n - 1; i++) {
+        const a = areas[i]
+        if (a > K.teethArea) areas[i] = a + (K.teethArea - a) * w
+      }
+    }
+    this.tract.setAreas(areas, c.velum)
   }
   // Render frames into out (Float32Array); onBlock(i) is called at each block start.
   render(out, offset, count, onBlock) {
     const tr = this.tract
     const bl = this.blockLen
+    const hpK = 1 - Math.exp((-2 * Math.PI * 500) / this.fs)
+    const wallK = 1 - Math.exp((-2 * Math.PI * 250) / this.fs)
     for (let s = 0; s < count; s++) {
       if (this.blockPos === 0 && onBlock) onBlock()
       tr.interpolate((this.blockPos + 1) / bl)
       this.blockPos = (this.blockPos + 1) % bl
       const src = this.glottis.step()
+      // Flow through a vibrating glottis is pulsed, and so is the noise it drives.
+      const vib = Math.min(1, this.glottis.target.voicing)
+      // Turbulence source: white noise, low-passed once at the place's corner
+      // (the eddy size sets the top of the band), high-passed at 500 Hz.
+      // Injected as a pressure source and heard as volume velocity, so it is
+      // differentiated once here: radiation is a differentiator, and unlike the
+      // LF pulse this source is not a derivative already.
       let noise = 0
-      if (this.fric.gain > 1e-4) {
-        const w = this.rng()
-        noise = (this.fricBp.run(w) + 0.6 * this.fricBp2.run(w)) * this.fric.gain * (0.6 + 0.4 * this.glottis.openness) * 0.15
-      }
       let bn = 0
-      if (this.burst > 1e-3) {
-        bn = this.burstBp.run(this.rng()) * this.burst * 0.2
-        this.burst *= Math.exp(-1 / (0.006 * this.fs))
+      if (this.fric.gain > 1e-5 || this.burst > 1e-3) {
+        const w = this.rng()
+        this.fricLp += (w - this.fricLp) * this.fricLpK
+        this.fricHp += (this.fricLp - this.fricHp) * hpK
+        const v = this.fricLp - this.fricHp
+        const d = (v - this.fricPrev) * this.fricNorm
+        this.fricPrev = v
+        if (this.fric.gain > 1e-5) noise = d * this.fric.gain * (1 - 0.25 * vib * (1 - this.glottis.openness)) * K.fricGain
+        if (this.burst > 1e-3) {
+          bn = d * this.burst * K.burstGain
+          this.burst *= Math.exp(-1 / (0.004 * this.fs))
+        }
       }
       let y = 0
       // Two tract steps per sample. Noise goes in once, at the first.
+      let direct = 0
+      if (this.fric.outside) {
+        direct = noise * K.outsideGain
+        noise = 0
+      }
+      if (this.burstOutside) {
+        direct += bn * K.outsideGain
+        bn = 0
+      }
       y += tr.step(src, noise, this.fric.at)
       if (bn) tr.push(this.burstAt, bn)
       y += tr.step(src, 0, 0)
-      y *= 0.5
+      // Voice bar: during a closure the glottal pulses still radiate through
+      // the walls of the throat and cheeks, low-passed by the tissue. Without
+      // it a /b d g/ closure was 50 dB down, as silent as /p t k/.
+      this.wall += (src - this.wall) * wallK
+      y = y * 0.5 + direct + this.wall * K.wallGain
       // Radiation at the lips is close to a differentiator. The LF source is
       // already the derivative of glottal flow, so the volume velocity out of
       // the lips is already the radiated pressure: no second derivative (one

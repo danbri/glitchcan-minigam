@@ -4,7 +4,7 @@
 import { VoiceCore, sectionsFor } from './tract-core.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
 
-const SMOOTH = { voicing: 0.008, aspiration: 0.008, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
+const SMOOTH = { voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
 
 export class Engine {
   constructor(fs, voice, seed = 7) {
@@ -20,8 +20,8 @@ export class Engine {
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
-    this.src = { voicing: 0, aspiration: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
-    this.srcT = { ...this.src, fricFreq: 5000, fricBw: 3000, burstGain: 1, vibratoHz: 5.6 }
+    this.src = { voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
+    this.srcT = { ...this.src, fricFreq: 5000, burstGain: 1, teeth: 0, lips: 0, jaw: 0, vibratoHz: 5.6 }
     this.f0 = voice.f0
     this.f0T = voice.f0
     this.events = []
@@ -44,6 +44,7 @@ export class Engine {
     this.srcT.voicing = 0
     this.srcT.aspiration = 0
     this.srcT.fricGain = 0
+    this.srcT.abduct = 0
     this.srcT.lung = 0
   }
   apply(e) {
@@ -69,10 +70,13 @@ export class Engine {
       Rd: this.src.Rd,
       voicing: Math.max(0, this.src.voicing),
       aspiration: Math.max(0, this.src.aspiration),
+      abduct: Math.max(0, this.src.abduct),
       fricGain: Math.max(0, this.src.fricGain),
       fricFreq: this.srcT.fricFreq,
-      fricBw: this.srcT.fricBw,
       burstGain: this.srcT.burstGain,
+      teeth: this.srcT.teeth,
+      lips: this.srcT.lips,
+      jaw: this.srcT.jaw,
       lung: Math.max(0, this.src.lung),
       vibratoHz: this.srcT.vibratoHz,
       vibratoDepth: this.src.vibratoDepth,
