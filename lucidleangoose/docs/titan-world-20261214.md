@@ -1540,11 +1540,19 @@ time of day, and the point looked at on Titan (IAU_2015:60600 latitude and longi
 **Checks.** `tests/drift-world.test.js` (6/6: `# morse:` is carried out, nothing skipped). `node
 inklet/finkapp/test/e2e-titancity-drift.mjs` has a new check: the menu goes to the shell and the status has the
 time and the Titan position. Result: 23 of 23 pass (built app, SwiftShader WebGPU); the voucher found in Per Aspera
-counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard. Two of four runs failed
-3 checks in The Lamplighter: `here` stayed `market_1` for 300 s, then the next two checks failed in turn. Cause: the
-glide to market_3 (340 m) is frame-bound (a frame advances at most 0.2 s, `engine/player.js updateWorld`), and on
-SwiftShader with the shell and the runner a frame takes seconds; a probe of the same `titan_go_to` at load showed the
-eye still moving after 80 s. The e2e now waits up to 10 minutes for a story's first place.
+counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard.
+
+**A stall in the e2e, older than this work.** In 6 of 8 full runs (5 of 7 on this work's builds, 1 of 1 on the build before it) the city's first glide of a story never moved: `here`
+stayed `market_1` (the start), and the checks after it failed in turn (The Lamplighter in 4 runs, Per Aspera in 2).
+Diagnostics in the failed state: the `# place:` command ran (`done` counts it, the props of the same beat are drawn),
+the eye reports `moving: true` at the start position for 10 minutes, the frame is visible and its
+`requestAnimationFrame` runs (18,048 callbacks), no page errors. So the glide is set and never advances: the world's
+update does not run, though the page's animation frames do. Cause not found. It is not from this work: the build of
+`3a913144` (before 11.13) fails The Lamplighter the same way with the same e2e. The Lamplighter alone (`--only
+lamplighter`) passed. Changes to the e2e: `--only`, Moglob's tiles from `MOGLOB_DIR` (the run had tried
+moglob.github.io through the proxy and was refused), a story's first place waits up to 10 minutes (glides are
+frame-bound: a frame advances at most 0.2 s, `engine/player.js`), and the failed state prints `paused`, `eye`,
+`done`, `queue`, `visible`, `raf`. Full passes: 23 of 23 checks once on the 11.13.4 build, 24 of 24 once on the 11.13.6 build.
 
 #### 11.13.5 The Titan URL keys, by the rule of the convergence plan section 3c
 

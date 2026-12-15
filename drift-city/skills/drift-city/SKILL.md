@@ -1670,6 +1670,9 @@ Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/
 - **A world cannot open the runner.** `story.link` and `story.launch` are runner and shell capabilities; a guest
   (the drift world) has only the finkgame SDK (`setActions`, `setStatus`, `post`, `speak`, `reenterScene`). Drift's
   `# APP: drift tale=` needs a shell rule, not an ink client in the world. Section 11.13.4.
-- **The drift world's e2e is slow and once flaky**: `inklet/finkapp/test/e2e-titancity-drift.mjs` takes about 15
-  minutes on SwiftShader; once The Lamplighter's `here` stayed `market_1`, and the rerun of the same build passed.
-  Run it twice before you call a failure there yours. Its menu actions run through `finkWorld.runAction(id)`.
+- **The drift world's e2e is slow and stalls in about half the runs.** `inklet/finkapp/test/e2e-titancity-drift.mjs`
+  takes 25 to 40 minutes on SwiftShader (`--only lamplighter` for one story). In 6 of 8 full runs (December 2026) the
+  first glide of a story never advanced: the eye `moving` at the start for 10 minutes while the frame's
+  requestAnimationFrame ran. The build before that work fails the same way, so check a failure there against the
+  previous commit's build before you call it yours. Glides are frame-bound (0.2 s a frame at most). Menu actions run
+  in tests through `finkWorld.runAction(id)`. Section 11.13.4 of `lucidleangoose/docs/titan-world-20261214.md`.

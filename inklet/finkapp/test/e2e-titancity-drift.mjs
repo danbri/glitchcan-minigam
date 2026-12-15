@@ -5,7 +5,8 @@
 // `# place:`, `# prop:`, `# hotspot:`, `# scene:`, `# time:`, `# weather:` tags; want_time in; here, hour, snowing
 // out; a clue found in the world written to the story, then the scene re-entered (story:steer).
 //
-//   node inklet/finkapp/test/e2e-titancity-drift.mjs [--dist <built Lucid Goose app>] [--shots <folder>] [--route]
+//   node inklet/finkapp/test/e2e-titancity-drift.mjs [--dist <built Lucid Goose app>] [--shots <folder>] [--route] [--only peraspera|lamplighter]
+// Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob: Moglob's tiles served locally)
 //
 // --route: serve the registry with the drift row's url set to Lucid Goose (it is, since 2026-12-15; kept for older checkouts).
 // The city's glides are frame-bound (a frame advances at most 0.2 s, engine/player.js): on SwiftShader with the shell
@@ -26,6 +27,8 @@ const REPO = 'glitchcan-minigam';
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
 const shots = arg('shots');
 const reroute = process.argv.includes('--route');
+const MOGLOB = process.env.MOGLOB_DIR || '/home/user/moglob';
+const only = arg('only'); // peraspera or lamplighter: one story
 let dist = arg('dist');
 if (!dist) {
   dist = fs.mkdtempSync(path.join(os.tmpdir(), 'titan-drift-'));
@@ -69,12 +72,14 @@ const errors = [];
 async function open(story) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   page.on('pageerror', (e) => errors.push(story + ' shell: ' + String(e.message).slice(0, 200)));
-  await page.route('**/*', (r) => {
+  await page.context().route('**/*', (r) => {
     const u = new URL(r.request().url());
     const p = decodeURIComponent(u.pathname);
     let file = null;
     if (u.hostname === 'goose.test' && p.startsWith(`/${REPO}/lucidleangoose/app/`)) file = path.join(dist, p.slice(`/${REPO}/lucidleangoose/app/`.length));
     else if (u.hostname === 'goose.test' && p.startsWith(`/${REPO}/`)) file = path.join(repoRoot, p.slice(REPO.length + 2));
+    // Moglob's tiles and features from a local checkout (the session's network may not reach moglob.github.io)
+    else if (u.hostname === 'moglob.github.io') file = path.join(MOGLOB, p);
     if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!file || !fs.existsSync(file)) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(file);
@@ -103,7 +108,7 @@ async function open(story) {
     const s = window.player.world.titanCity.stats();
     return { place: fw.story.place, scene: fw.story.scene, hot: fw.story.hot.map((h) => h.v), props: fw.story.props.length, drawn: s.props, rooms: s.rooms.loaded, look: window.player.world.titanCity.clock.look,
       snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
-      menuSent: fw.menuSent ?? 0, status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
+      menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
   });
   // look at a clue as a reader would: turn the view toward it and hold it (Drift's 0.8 s dwell)
   async function lookAt(clue) {
@@ -122,7 +127,7 @@ async function open(story) {
 
 try {
   // ---- Per Aspera: the street, a clue found by looking, the Low Orbit, the Lantern Cellar's band, want_time ----
-  {
+  if (!only || only === 'peraspera') {
     const S = await open('peraspera');
     check('peraspera: # place: street_1 brings the view there and here comes back to the story', await until(async () => (await S.v('here')) === 'street_1', 600000), { here: await S.v('here'), world: await S.world() });
     check('peraspera: hour and snowing come back', ['day', 'dusk', 'night', 'snow'].includes(await S.v('hour')) && typeof (await S.v('snowing')) === 'boolean', { hour: await S.v('hour'), snowing: await S.v('snowing') });
@@ -134,8 +139,8 @@ try {
     check('peraspera: looking at the voucher finds it: voucher true, the scene re-entered ("Go to the emigration gate")', found, { voucher: await S.v('voucher'), choices: await S.choices(), world: await S.world() });
     const wm = await S.world();
     check('peraspera: the city\'s menu goes to the shell as actions, and its readout (time, Titan position) as status', wm.menuSent > 0 && wm.status.some((i) => i.id === 'time') && wm.status.some((i) => i.id === 'at'), { menuSent: wm.menuSent, status: wm.status });
-    const mapOn = await S.city.evaluate(async () => { await window.lucidGoose.finkWorld.runAction('menu/map'); return window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
-    const mapOff = await S.city.evaluate(async () => { await window.lucidGoose.finkWorld.runAction('menu/map'); return !window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
+    const mapOn = await S.city.evaluate(async () => { if (!window.lucidGoose.finkWorld.runAction) return false; await window.lucidGoose.finkWorld.runAction('menu/map'); return window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
+    const mapOff = await S.city.evaluate(async () => { if (!window.lucidGoose.finkWorld.runAction) return false; await window.lucidGoose.finkWorld.runAction('menu/map'); return !window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
     check('peraspera: the menu\'s City map opens the shared minimap and closes it', mapOn && mapOff, { mapOn, mapOff });
     console.log('  (chime on the found voucher: ' + wm.chimes + ', sound on: ' + wm.soundOn + ')');
     await S.choose('Low Orbit');
@@ -160,7 +165,7 @@ try {
     await S.page.close();
   }
   // ---- The Lamplighter: the market stall, the ticket clue, the river ----
-  {
+  if (!only || only === 'lamplighter') {
     const S = await open('lamplighter');
     check('lamplighter: # place: market_3 and here market_3', await until(async () => (await S.v('here')) === 'market_3', 600000), { here: await S.v('here'), world: await S.world() });
     const w0 = await S.world();
