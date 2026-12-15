@@ -214,3 +214,34 @@ Lessons, each paid for:
 - **The hair frame is the first primitive's.** Turning Crumble's muscle ellipsoids into capsules changed the hair
   on the limbs until `furFrame` also took round and capped cones. Look at a close capture after a change of kind.
 
+
+## Seeing the anatomy: the Anatomy panel (December 2026)
+
+Design and numbers: `lucidleangoose/docs/anatomy-panel-20261215.md`. Lessons:
+
+- **One adapter reads the simulation.** `readAnatomy` in
+  `lucidleangoose/src/engine/characters/anatomy-view.js` turns the sim into plain
+  data (parts with kind, density, activation, force, length/rest, direction).
+  The panel, the overlay, the inner field and the `get_anatomy` tool read only
+  that. When the solver changes, change only the adapter.
+- **X-ray without a blend pass.** The skin's region fade (meta `lower.w`) already
+  carried the crowd cross-fade; `w >= 2` now means ghost. A screen-door discard
+  that keeps more of the skin at the silhouette (fresnel) reads as glass and keeps
+  the depth buffer right, so inner parts and the rest of the scene sort for free.
+  Too low a base opacity (0.1) reads as a halftone print; 0.06 with a strong rim
+  reads as a shell.
+- **Inner parts are their own field program, one def per layer.** Defs become
+  layers (`/Bones` …), so a layer chip is `setLayerVisibility`, not a rebuild.
+  Build it on the first look that wants it, never at load: the plain look must
+  cost one identity check (measured about 16 ns a frame).
+- **GPU soft bodies have no CPU positions.** With the soft layer on the GPU, fat
+  lag and belly positions are not on the CPU. Give the inner primitives the soft
+  skin's node ids and reach so the GPU solver moves them, and say in the tool
+  output that the numbers are the guides.
+- **A joint sector needs the side view.** Hinge limits live in the sagittal
+  plane; from the front they are a line. Capture debug views from the side.
+- **The look is compositor state.** Skin mode and inner layers are params of the
+  compositor's layers node (`L.skin:ghost.anat:bmj`), not URL flags; the panel
+  open is `panel=anatomy`. Both survive `get_view`'s share link.
+- **Debug clocks are per character.** Pause, one step and slow motion scale the
+  `dt` that one character's `move` receives; the world clock is not touched.

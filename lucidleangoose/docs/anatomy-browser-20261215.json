@@ -1,0 +1,353 @@
+{
+  "when": "2026-12-15T10:51:12.742Z",
+  "software": true,
+  "viewport": [
+    390,
+    844
+  ],
+  "route": "#crumble",
+  "captures": [
+    {
+      "name": "solid-panel-closed",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-solid-panel-closed.jpg",
+      "comp": "main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=main@person.finish",
+      "status": {
+        "open": false,
+        "character": "crumble",
+        "look": {
+          "skin": "solid",
+          "anatomy": ""
+        },
+        "selected": null,
+        "frames": 8,
+        "ms": 0.3999999985098839,
+        "overlayMs": 0.09999999962747097
+      }
+    },
+    {
+      "name": "solid-panel",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-solid-panel.jpg",
+      "comp": "main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "solid",
+          "anatomy": ""
+        },
+        "selected": "bicL",
+        "frames": 11,
+        "ms": 6.700000001117587,
+        "overlayMs": 0.30000000074505806
+      }
+    },
+    {
+      "name": "xray-muscles",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-muscles.jpg",
+      "comp": "L.skin:ghost.anat:m~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:m~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "m"
+        },
+        "selected": "hamL",
+        "frames": 14,
+        "ms": 6.099999999627471,
+        "overlayMs": 5.599999999627471
+      }
+    },
+    {
+      "name": "xray-bones",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-bones.jpg",
+      "comp": "L.skin:ghost.anat:b~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:b~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "b"
+        },
+        "selected": "hindL.1",
+        "frames": 17,
+        "ms": 0.5,
+        "overlayMs": 0.09999999776482582
+      }
+    },
+    {
+      "name": "xray-sinew",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-sinew.jpg",
+      "comp": "L.skin:ghost.anat:s~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:s~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "s"
+        },
+        "selected": "deltL.t1",
+        "frames": 20,
+        "ms": 0.5,
+        "overlayMs": 0.19999999925494194
+      }
+    },
+    {
+      "name": "xray-fat",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-fat.jpg",
+      "comp": "L.skin:ghost.anat:f~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:f~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "f"
+        },
+        "selected": "belly",
+        "frames": 23,
+        "ms": 0.8000000007450581,
+        "overlayMs": 0.29999999701976776
+      }
+    },
+    {
+      "name": "xray-joints",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-joints.jpg",
+      "comp": "L.skin:ghost.anat:j~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:j~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "j"
+        },
+        "selected": "hindL1",
+        "frames": 26,
+        "ms": 8.5,
+        "overlayMs": 0.5
+      }
+    },
+    {
+      "name": "xray-all",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-xray-all.jpg",
+      "comp": "L.skin:ghost.anat:bsfmj~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:ghost.anat:bsfmj~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "ghost",
+          "anatomy": "bsfmj"
+        },
+        "selected": "vasL",
+        "frames": 29,
+        "ms": 0.8999999985098839,
+        "overlayMs": 0.5
+      }
+    },
+    {
+      "name": "skin-off-all",
+      "file": "/tmp/claude-0/s/614765913608/scratchpad/anat-cap3/anatomy-skin-off-all.jpg",
+      "comp": "L.skin:off.anat:bsfmj~main@person.finish",
+      "hash": "#crumble?follow=crumble&comp=L.skin:off.anat:bsfmj~main@person.finish&panel=anatomy",
+      "status": {
+        "open": true,
+        "character": "crumble",
+        "look": {
+          "skin": "off",
+          "anatomy": "bsfmj"
+        },
+        "selected": "gluL",
+        "frames": 32,
+        "ms": 1.3999999985098839,
+        "overlayMs": 0.6000000014901161
+      }
+    }
+  ],
+  "costs": [
+    {
+      "b": "panel-solid",
+      "A": {
+        "gpu": 6828.34915,
+        "encode": 20.299999997019768,
+        "wall": 6789.166666666667,
+        "panelMs": 0.6000000014901161,
+        "overlayMs": 0.09999999776482582,
+        "frames": 24
+      },
+      "B": {
+        "gpu": 6139.421562,
+        "encode": 12.100000001490116,
+        "wall": 6005,
+        "panelMs": 0.6000000014901161,
+        "overlayMs": 0.09999999776482582,
+        "frames": 24
+      },
+      "gpuDelta": -688.9275879999996,
+      "wallDelta": -784.166666666667
+    },
+    {
+      "b": "xray-muscles",
+      "A": {
+        "gpu": 7001.366139,
+        "encode": 14.5,
+        "wall": 7294,
+        "panelMs": 0.8000000007450581,
+        "overlayMs": 0.29999999701976776,
+        "frames": 24
+      },
+      "B": {
+        "gpu": 7354.192578,
+        "encode": 14.100000001490116,
+        "wall": 7261.166666666667,
+        "panelMs": 0.8000000007450581,
+        "overlayMs": 0.3999999985098839,
+        "frames": 24
+      },
+      "gpuDelta": 352.8264390000004,
+      "wallDelta": -32.83333333333303
+    },
+    {
+      "b": "xray-all",
+      "A": {
+        "gpu": 6107.516377,
+        "encode": 11.800000000745058,
+        "wall": 5694,
+        "panelMs": 1.5,
+        "overlayMs": 0.6999999992549419,
+        "frames": 24
+      },
+      "B": {
+        "gpu": 5317.009688,
+        "encode": 12.199999999254942,
+        "wall": 5287.666666666667,
+        "panelMs": 1.5,
+        "overlayMs": 0.6999999992549419,
+        "frames": 24
+      },
+      "gpuDelta": -790.5066889999998,
+      "wallDelta": -406.33333333333303
+    },
+    {
+      "b": "skin-off-all",
+      "A": {
+        "gpu": 747.138268,
+        "encode": 2.800000000745058,
+        "wall": 737.6666666666666,
+        "panelMs": 2.600000001490116,
+        "overlayMs": 0.6999999992549419,
+        "frames": 24
+      },
+      "B": {
+        "gpu": 837.340019,
+        "encode": 3.400000002235174,
+        "wall": 785.8333333333334,
+        "panelMs": 0.8000000007450581,
+        "overlayMs": 0.4000000022351742,
+        "frames": 24
+      },
+      "gpuDelta": 90.20175099999994,
+      "wallDelta": 48.16666666666674
+    }
+  ],
+  "errors": [],
+  "frame": "The camera follows Crumble in this view, so it cannot be moved. Open the world with a free camera first, for example go_to {\"world\":\"london\"}.",
+  "turn": {
+    "eye": [
+      18.306682749805834,
+      1.7029999999999998,
+      15.856089602721113
+    ],
+    "target": [
+      15.038786458587916,
+      1.3980000000000004,
+      15.39089521971376
+    ]
+  },
+  "clock": {
+    "start": {
+      "crumble": 5.4,
+      "world": 6.800000000000003
+    },
+    "paused": {
+      "crumble": 5.4,
+      "world": 7.200000000000004
+    },
+    "stillPaused": {
+      "crumble": 5.4,
+      "world": 7.600000000000004
+    },
+    "afterStep": {
+      "crumble": 5.417,
+      "world": 8.000000000000004
+    },
+    "slowA": {
+      "crumble": 5.517,
+      "world": 8.400000000000002
+    },
+    "slowB": {
+      "crumble": 5.667,
+      "world": 9
+    }
+  },
+  "tool": {
+    "character": "crumble",
+    "name": "Crumble",
+    "time_s": 5.667,
+    "soft_solved_on": "gpu",
+    "frame": "actor: metres, +Y up, +Z forward",
+    "joints": [],
+    "muscles": [
+      {
+        "id": "bicL",
+        "name": "Left biceps",
+        "joint": "foreL1",
+        "drawn": true,
+        "activation": 0.7209,
+        "command": 0.7937,
+        "force_n": 31985000,
+        "force_share": 0.4025,
+        "length_m": 5.4237,
+        "rest_length_m": 5.5,
+        "length_ratio": 0.9861,
+        "contraction_direction": [
+          -0.108,
+          0.981,
+          0.16
+        ],
+        "belly": [
+          5.981,
+          12.274,
+          5.101
+        ],
+        "density": 1060,
+        "mass": 17802.7
+      }
+    ],
+    "note": "The soft layer (muscle bellies, fat) is solved on the GPU with no readback: belly and fat positions are their guides and homes, and fat displacement is null.",
+    "panel": {
+      "open": true,
+      "character": "crumble",
+      "skin": "off",
+      "layers": [
+        "bones",
+        "sinew",
+        "fat",
+        "muscles",
+        "joints"
+      ],
+      "link": "panel=anatomy&follow=crumble in the route hash; the look is comp= (L.skin:<mode>.anat:<b s f m j>)"
+    },
+    "clock": {
+      "paused": false,
+      "rate": 0.25
+    }
+  },
+  "share": "https://goose.test/?gputime=split#crumble?comp=L.skin:off.anat:bsfmj~main%40person.finish&panel=anatomy&time=day"
+}
