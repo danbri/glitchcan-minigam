@@ -475,6 +475,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // the analytic sky's cloud layer (gpu-ocean.js) and Titan's street smog (titan-city.js)
     w.clouds = L.clouds
     w.streetSmog = L.smog
+    // the anatomy x-ray of the character the anatomy panel shows (src/anatomy-panel.js reads it)
+    w.anatomyLook = L.skin === 'solid' && !L.anatomy ? null : { skin: L.skin, anatomy: L.anatomy }
     const faint = !!L.under
     const mode = L.buildings
     // Streamed tiles bring new materials: look again when the world changes, at most twice a second.

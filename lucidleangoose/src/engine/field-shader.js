@@ -76,9 +76,24 @@ fn unit(p:vec3f)->vec3f {return p*inverseSqrt(max(1e-18,dot(p,p)));}
 // points, w < 0 the rest after the share -w. The hash is of the point in the actor's frame, so both eyes of a
 // headset keep the same points (a screen pattern would differ between the eyes).
 fn ditherCut(w:f32,p:vec3f)->bool{
- if(w==0.){return false;}
+ if(w==0. || w>=2.){return false;}
  let h=fract(sin(dot(floor(p*48.),vec3f(12.9898,78.233,37.719)))*43758.5453);
  return select(h>=w,h<-w,w<0.);
+}
+// The x-ray skin (the anatomy panel, docs/anatomy-panel-20261215.md): a region whose lower.w is 2 + a base
+// opacity is drawn as a ghost. A screen-door cut keeps a share of its pixels that grows toward the silhouette
+// (fresnel), so the inner parts show through, depth-correct, with no blending pass.
+fn ghostCut(w:f32,n:vec3f,v:vec3f,frag:vec2f)->bool{
+ if(w<2.){return false;}
+ let rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),2.);
+ let keep=clamp(w-2.+.9*rim,0.,1.);
+ // interleaved gradient noise: an even, stable spread of kept pixels on screen
+ return fract(52.9829189*fract(dot(frag,vec2f(.06711056,.00583715))))>=keep;
+}
+fn ghostTint(w:f32,c:vec3f,n:vec3f,v:vec3f)->vec3f{
+ if(w<2.){return c;}
+ let rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
+ return c*.3+vec3f(.3,.5,.8)*(.3+.7*rim);
 }
 fn sq(p:vec2f)->f32{return dot(p,p);}
 fn edgeOffset(p:vec2f,d:vec2f)->vec2f {
@@ -543,7 +558,8 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  let n=unit(skin.grad);
  let eye=-rd;
  let nor=select(-n,n,dot(n,eye)>0.);
- let color=shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye);
+ if(ghostCut(range.lower.w,nor,eye,input.clip.xy)){discard;return Fragment();}
+ let color=ghostTint(range.lower.w,shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye),nor,eye);
  return Fragment(vec4f(sceneOut(color),1),clip.z/clip.w);
 }
 `
@@ -624,6 +640,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  regionInfo=info;
  let normal=unit(skin.grad);
  let facing=select(normal,-normal,dot(normal,ray)>0.);
+ if(ghostCut(block.lower.w,facing,-ray,input.clip.xy)){discard;return Fragment();}
  var local=p;
  let f=fields[u32(info.x)];
  if(info.y==1. && f.origin.w!=5.){
@@ -633,7 +650,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
      local=vec3f(dot(delta,f.profile.xyz),dot(delta,f.rotation.xyz),dot(delta,f.tip.xyz));
    }
  }
- return Fragment(vec4f(sceneOut(shade(skin,p,local,facing,-ray)),1),clip.z/clip.w);
+ return Fragment(vec4f(sceneOut(ghostTint(block.lower.w,shade(skin,p,local,facing,-ray),facing,-ray)),1),clip.z/clip.w);
 }
 `
 

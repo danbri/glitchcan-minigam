@@ -20,6 +20,8 @@ import { softRunner } from '../engine/characters/soft-runner.js'
 import { createCrumbleC, crumbleChannels, crumbleSignals, crumbleBody, crumbleCHeight } from './crumble-c-body.js'
 import { reactiveTrees } from './reactive-trees.js'
 import { screenHeight } from '../engine/field-character.js'
+import { readAnatomy } from '../engine/characters/anatomy-view.js'
+import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import crumble from '../../public/wildlife/crumble.json' with { type: 'json' }
 import crumbleFar from '../../public/wildlife/crumble-far.json' with { type: 'json' }
 
@@ -250,6 +252,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
   const soft = softRunner(sim.xp, { onMode: (mode) => (sim.softOn = mode) })
   let anatomy,
     farAnatomy,
+    skinHidden = false,
+    inside = null,
     far = false,
     elapsed = 10,
     next = 9.5,
@@ -284,8 +288,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
         far = want
         ;(far ? farAnatomy : anatomy).setChannels(channels)
       }
-      anatomy.visible = !far
-      farAnatomy.visible = far
+      anatomy.visible = !far && !skinHidden
+      farAnatomy.visible = far && !skinHidden
       actor.far = far
       actor.fieldProgram = (far ? farAnatomy : anatomy).program
     },
@@ -361,6 +365,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     if (dt > 0) sim.step(dt, { speed: actor.speed, alert: actor.alert, look: max(-0.6, min(0.6, look)) })
     soft.advance(dt)
     pose(look)
+    inside?.frame()
     ;(far ? farAnatomy : anatomy).setChannels(channels)
     actor.fieldProgram ??= anatomy.program
     overlay.visible =
@@ -378,7 +383,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     anatomy?.dispose()
     anatomy = next
     soft.attach(anatomy.program)
-    anatomy.visible = !far
+    anatomy.visible = !far && !skinHidden
     parent.add(anatomy)
     if (!far) actor.fieldProgram = anatomy.program
     move(world.time, 0)
@@ -397,7 +402,28 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
       return anatomy
     },
   }
-  world.animate(move)
+  // The anatomy panel (docs/anatomy-panel-20261215.md): his state as data, the x-ray, his own clock.
+  const reach = {}
+  JSON.stringify(doc.defs, (k, x) => {
+    if (x?.id && x.params?.reach?.args) reach[x.id] = x.params.reach.args[0]
+    return x
+  })
+  inside = registerAnatomy(world, {
+    id: 'crumble',
+    name: 'Crumble',
+    height: crumbleCHeight,
+    object: parent,
+    read: () => readAnatomy(sim, { id: 'crumble', name: 'Crumble', height: crumbleCHeight }),
+    skins: () => [anatomy?.program, farAnatomy?.program],
+    hideSkin(on) {
+      skinHidden = on
+      anatomy.visible = !far && !on
+      farAnatomy.visible = far && !on
+    },
+    soft,
+    reach,
+  })
+  world.animate((t, dt) => move(t, inside.clock.scale(dt)))
   const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)
   actor.companion = addStreetBramble(world, roadPoint, portrait)
   const p = parent.position

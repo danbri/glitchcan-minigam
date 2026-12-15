@@ -36,7 +36,7 @@ export const NODE_TYPES = Object.freeze({
   layers: {
     kind: 'source',
     label: 'Layers',
-    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer and the street smog (Titan) on or off.',
+    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer and the street smog (Titan) on or off; the anatomy x-ray of the character the anatomy panel shows (the followed one, else the world\'s own): its skin solid, ghost or off, and its inner layers (bones, sinew, fat, muscles, joints).',
     inputs: 0,
     webgl2: true,
     params: {
@@ -47,6 +47,8 @@ export const NODE_TYPES = Object.freeze({
       shadows: bool(true, 'Sun shadows'),
       clouds: bool(true, 'Cloud layer of the sky'),
       smog: bool(true, 'Street smog (Titan)'),
+      skin: pick(['solid', 'ghost', 'off'], 'solid', 'Character skin (anatomy x-ray)'),
+      anatomy: text('', 'Inner layers: b bones, s sinew, f fat, m muscles, j joints'),
     },
   },
   camera: {
@@ -239,6 +241,13 @@ const ID = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
 const CAMERA_ID = /^[A-Za-z0-9_:-]{1,64}$/
 
 export class CompositorError extends Error {}
+// The anatomy x-ray's inner layers as letters, in panel order (characters/anatomy-view.js ANATOMY_LAYERS).
+const ANATOMY_LETTERS = 'bsfmj'
+function anatomyLetters(text) {
+  const s = String(text ?? '')
+  for (const ch of s) if (!ANATOMY_LETTERS.includes(ch)) fail('layers.anatomy: letters of b (bones), s (sinew), f (fat), m (muscles), j (joints); not ' + JSON.stringify(ch) + '.')
+  return [...ANATOMY_LETTERS].filter((ch) => s.includes(ch)).join('')
+}
 const fail = (msg) => {
   throw new CompositorError(msg)
 }
@@ -301,6 +310,7 @@ export function normalise(graph) {
     const out = { id, type, in: inputs }
     for (const [k, p] of Object.entries(spec.params)) out[k] = raw[k] === undefined ? p.default : checkParam(type, k, p, raw[k])
     if (type === 'camera' && !CAMERA_ID.test(out.camera)) fail('camera.camera: a registered camera id (person, look:<caller>, cam-<n>).')
+    if (type === 'layers') out.anatomy = anatomyLetters(out.anatomy)
     for (const k of Object.keys(raw))
       if (!['id', 'type', 'in', '@type', 'label'].includes(k) && !(k in spec.params)) fail('Node ' + id + ' (' + type + ') has no parameter ' + k + '.')
     if (raw.label != null && !('label' in spec.params)) out.title = String(raw.label).slice(0, 40)
@@ -466,7 +476,7 @@ export function presetGraph(id) {
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
 // Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
 // pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
-// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog] item.
+// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.skin:<solid|ghost|off>][.anat:<bsfmj>] item.
 // Example: comp=L.ghost~main@person.vz:3.pixel:3~minimap@person.top
 const OUTPUT_TYPES = ['main', 'inset', 'minimap', 'agent', 'record', 'xr']
 
@@ -484,6 +494,8 @@ export function toShort(graph) {
   if (!lay.shadows) l.push('noshadows')
   if (!lay.clouds) l.push('noclouds')
   if (!lay.smog) l.push('nosmog')
+  if (lay.skin !== ld.skin) l.push('skin:' + lay.skin)
+  if (lay.anatomy) l.push('anat:' + lay.anatomy)
   if (l.length) items.push(['L', ...l].join('.'))
   const outs = g.nodes.filter((n) => OUTPUT_TYPES.includes(n.type))
   outs.sort((a, b) => (a.type === 'main' ? -1 : b.type === 'main' ? 1 : 0))
@@ -550,6 +562,8 @@ export function fromShort(short) {
         else if (k === 'noshadows') nodes[0].shadows = false
         else if (k === 'noclouds') nodes[0].clouds = false
         else if (k === 'nosmog') nodes[0].smog = false
+        else if (k === 'skin' && ['solid', 'ghost', 'off'].includes(v)) nodes[0].skin = v
+        else if (k === 'anat' && v) nodes[0].anatomy = v
         else fail('Unknown layers setting ' + st + '.')
       }
       continue
