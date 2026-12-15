@@ -845,6 +845,8 @@ Record: docs/geckopeach-errors-20261215.md, "Stops (second pass)"
 - With the stressed-vowel fix (master 00770818 against caaaffec): Parakeet better in all 4 cells (-0.8 to -3.3), stops
   67 > 46, but Whisper woman +2.8 +- 1.4 clean, +2.3 +- 1.7 tel (the vowel fix's Whisper gain for the woman is lost;
   not traced).
+- Bisect on caaaffec (docs, "Bisecting the stop fix"): the boy's Whisper loss does not occur against caaaffec (-2.0 / -1.5).
+  The woman's loss occurs again (+2.8 / +2.3). On Parakeet each stop part helps. The Whisper bisection was not finished.
 - Open: P>T in /sp/ ("spot"), K>P before front vowels, /p/ VOT 42 ms against bdl 29; the boy voice bar; the woman's
   Whisper cells with both fixes.
 

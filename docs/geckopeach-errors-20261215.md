@@ -387,3 +387,32 @@ Place: P>T (spot 4, punch) and K>P (kick, keeps, catch) remain (place 15). /t d/
 bright at 4-7 kHz (the measured fix was neutral to worse for the judges); /p/ VOT 42 ms against bdl's 29 (VOT_PLACE
 labial 0.7); /d/ coda deletions in /nd ld/ ("and", "rained", "oiled") are partly word-level errors. The engine's
 stop segments are longer than bdl's (/t/ onset 127 ms against 70; the vowels are 1.75 times longer too: rate).
+
+### Bisecting the stop fix on top of the vowel fix (2026-12-15, partial)
+
+The renders were made with old stop knobs plus woman `wall` 4. They are byte-identical to `caaaffec` (150 clips: woman, boy, girl). Folder `A` is caaaffec and folder `M` is master. Corpus WER, B - A ± paired SE, clean / tel:
+
+| judge | woman | boy | girl |
+|---|---|---|---|
+| Whisper small.en | +2.8 ±1.4 / +2.3 ±1.7 | -2.0 ±2.4 / -1.5 ±1.6 | -0.8 ±1.2 / +0.0 ±2.6 |
+| Parakeet-TDT | -0.8 ±1.8 / -3.3 ±1.9 | -2.0 ±1.8 / -0.8 ±2.0 | +0.3 ±1.7 / -4.8 ±2.1 |
+
+The boy's "+2.3 on Whisper" was measured against `a729fa7d`. It does not occur against caaaffec. The woman's Whisper loss occurs again.
+
+Parakeet, master with one part set back to its old value (woman clean / tel; boy clean / tel):
+
+| change | woman | boy |
+|---|---|---|
+| old voice bar (1 pole, 250 Hz, 0.1, woman wall 4) | +4.1 ±2.1 / +7.6 ±2.8 | +0.3 / +2.3 ±1.5 |
+| woman wall 4 | +2.0 ±1.6 / +0.5 | – |
+| pGain 1 | +1.0 / +1.3 | +0.5 / +2.0 |
+| vStopExpand 0 | +0.3 / +0.3 | +0.8 / -0.8 |
+| woman wall 1.0, boy 0.6 | +0.5 / +1.8 | +1.0 / +0.5 |
+| woman wall 2.4, boy 1.6 | +1.5 / +0.5 | -1.3 ±1.2 / -1.8 ±1.3 |
+
+All parts of the stop fix help Parakeet. The woman's Whisper words that changed are spread across sentences:
+- "on the bent hook" became "and the bend took" (clean and tel).
+- "punch" became "corn" or "turn".
+- "drug store" became "drugstore" (a scoring artefact, 2 errors).
+
+The Whisper bisection (folders Rwall, Rbar, Rexp, Rp, Wlo, Whi) was not finished, so no fix was taken. Open.
