@@ -185,6 +185,16 @@
       ]
     },
     {
+      "id": "titancity-rooms",
+      "route": "#titancity?place=cold_tap&tier=phone",
+      "about": "Drift's rooms in #titancity (docs/titan-world-20261214.md, section 11.11.2): the Cold Tap, then the Warmhouse club, from each door. For the switch ?benchab=rooms (A: rooms hidden, B: drawn).",
+      "warmup_s": 8,
+      "steps": [
+        { "wait_s": 10 },
+        { "go_to": { "place": "warmhouse_club", "animate": false }, "hold_s": 10 }
+      ]
+    },
+    {
       "id": "titancity-wild",
       "route": "#titancity?place=xanadu&tier=phone",
       "about": "Drift's destinations and the wild forest (docs/titan-world-20261214.md, section 11.11): Xanadu's forest from 250 m, Kraken Mare's shore (the liquid surface), the forest north of the city at the glade. For the switch ?benchab=wild (A: no wild trees, B: the forest).",

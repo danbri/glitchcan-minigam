@@ -2,8 +2,8 @@
 // you are looking at, with the same words as a caption (so it works with the sound off). Drift's lines, recordings
 // (public/titan/audio/computer/NN.mp3) and stops (drift-city/src/guide.js), as data and a small clock: the world
 // gives `go(place)` (a glide to a place's view, find_places ids), `say(n)` (the caption and, with sound, the
-// recording) and calls tick(dt). The four bars' stops of the full tour need the rooms (not yet on the engine:
-// docs/titan-world-20261214.md, section 11): those stops are skipped, their lines kept for the day the rooms come.
+// recording) and calls tick(dt). The four bars' stops of the full tour need the rooms (titan-rooms.js, section
+// 11.11.2); a world without them (`rooms: false`) skips those stops.
 // Docs: docs/titan-world-20261214.md, section 11.
 
 export const GUIDE_LINES = [
@@ -73,9 +73,10 @@ export const GUIDE_FLY_S = 4
 
 /**
  * A guided flight. go(place) starts a glide (false when the place is unknown: the stop is skipped); say(n) shows
- * line n (null to clear). rooms: whether the world has the bars' rooms. State for the tools: { on, tour, stop, of }.
+ * line n (null to clear). rooms: whether the world has the bars' rooms. onEnd(name): a tour was heard to its end
+ * (not called on stop()). State for the tools: { on, tour, stop, of }.
  */
-export function createGuide({ go, say, rooms = false }) {
+export function createGuide({ go, say, rooms = false, onEnd = null }) {
   const G = { on: false, tour: null, name: '', stops: [], stop: -1, phase: '', queue: [], left: 0 }
   const talk = (n) => {
     say(n)
@@ -123,7 +124,11 @@ export function createGuide({ go, say, rooms = false }) {
         return
       }
       if (G.phase === 'intro' || G.phase === 'dwell') return next()
-      if (G.phase === 'end') this.stop()
+      if (G.phase === 'end') {
+        const name = G.name
+        this.stop()
+        onEnd?.(name)
+      }
     },
     get state() {
       return { on: G.on, tour: G.on ? G.name : null, stop: G.on ? Math.max(0, G.stop) + 1 : 0, of: G.stops.length, phase: G.phase }

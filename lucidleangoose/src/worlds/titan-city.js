@@ -75,6 +75,7 @@ import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
 import { createGuide, GUIDE_LINES } from './titan-guide.js'
 import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
 import { createWildForest } from './titan-wild.js'
+import { createTitanRooms } from './titan-rooms.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
@@ -780,6 +781,8 @@ export async function titanCity(world, sun) {
   const groundAt = (x, z) => terrain.groundAt(x, z)
   const heightAt = (x, z) => terrain.heightAt(x, z)
   world.groundAt = (x, z) => groundAt(x / SCALE, z / SCALE) * SCALE
+  // Drift's four rooms, each under its place (titan-rooms.js; Drift draws them in place of the city)
+  const rooms = createTitanRooms({ parent: land, places: PLACES.filter((p) => p.room), ground: (x, z) => gen.terrainAt(x, z)[0], scale: SCALE, onChange: () => world.revision++ })
   // Drift's wild forest round the city (titan-wild.js: Drift's wild tree rules, baked forms round the eye)
   const P2 = [0, 0, 0]
   const cityForest = options.wild ? createWildForest(gen, { parent: land, place: (x, z, h) => onSphere(x, z, h, P2), tilt: tiltAt, governor }) : null
@@ -807,6 +810,15 @@ export async function titanCity(world, sun) {
       about: "Drift's wild forest in #titancity (A: none, B: the trees round the eye, titan-wild.js)",
       get: () => wildBench.on,
       set: (on) => ((wildBench.on = !!on), showWild()),
+    }),
+  )
+  world.cleanup(rooms.dispose)
+  // Measurement only (bench ?benchab=rooms): A hides the rooms' fields
+  world.cleanup(
+    registerToggle('rooms', {
+      about: "Drift's four rooms under their places in #titancity (A: hidden, B: drawn, titan-rooms.js)",
+      get: () => rooms.root.visible,
+      set: (on) => ((rooms.root.visible = !!on), world.revision++),
     }),
   )
 
@@ -1423,6 +1435,12 @@ export async function titanCity(world, sun) {
   const near = { min: 0.15, max: 1.5e6, near: 0.05, far: 8000, ground: -9, fov: 55, portraitZoom: 30, free: true }
   const inCity = (p) => !!stream.blockAt(p.x, p.z)
   const places = PLACES.filter((p) => !p.room)
+  const roomPlaces = PLACES.filter((p) => p.room)
+  /** A room's arrival view (world units): inside the room, at its door. */
+  const roomViewOf = (p) => {
+    const v = rooms.view(p.id)
+    return { label: p.name, id: p.id, room: true, camera: v.eye.map((x) => x * SCALE), target: v.target.map((x) => x * SCALE), ...near }
+  }
   // market_1 framed for the people as well as the stalls: Drift's address puts the eye at 1.7 m behind the first
   // stall row, which hides the aisle; this view stands at the west end of the nearest market, 2.6 m up, and looks
   // down its aisle (the strings of lanterns overhead, the stalls each side, the strollers walking it)
@@ -1464,9 +1482,11 @@ export async function titanCity(world, sun) {
   if (want) {
     const v = viewpoints.find((v) => v.id === want || v.label.toLowerCase() === String(want).toLowerCase())
     const p = places.find((p) => p.id === want)
+    const r = roomPlaces.find((p) => p.id === want)
     const d = destination(want)
     if (v) start = v
     else if (p) start = { label: p.name, id: p.id, ...address(p.id) }
+    else if (r) start = roomViewOf(r)
     else if (d) start = destView(d)
   }
   for (const p of places.filter(inCity))
@@ -1580,7 +1600,8 @@ export async function titanCity(world, sun) {
     set: (on) => (lampGrid.on = !!on),
   })
   world.cleanup(unLamps)
-  const globeCam = globeCamera(globe)
+  // in a room (40 m under the street) the eye may look level: the tilt limit counts from the room's floor
+  const globeCam = globeCamera(globe, { below: (t) => rooms.below([t.x / SCALE, t.y / SCALE, t.z / SCALE]) })
   world.titanGlobe = globeCam.state
   let eyeAt = null,
     siteCheck = 0
@@ -1635,6 +1656,7 @@ export async function titanCity(world, sun) {
         }
       }
       if (site) site.update(pm, K)
+      rooms.update(pm)
       if (planet) planet.visible = l.alt > PLANET_FROM
       // Titan's haze thins with height. The mesh pass draws it per pixel (preset.haze, gpu-mesh.js); the linear
       // fog below is for the WebGL path and reaches further from higher up (Drift's fogParts, exp(-y b)).
@@ -1658,6 +1680,7 @@ export async function titanCity(world, sun) {
     return (
       viewpoints.find((v) => v.id === s || v.label.toLowerCase() === s) ??
       places.find((p) => p.id === s || p.name.toLowerCase() === s) ??
+      roomPlaces.find((p) => p.id === s || p.name.toLowerCase() === s) ??
       TITAN_DESTINATIONS.find((d) => d.id === s || d.name.toLowerCase() === s) ??
       places.find((p) => p.name.toLowerCase().includes(s)) ??
       TITAN_DESTINATIONS.find((d) => d.name.toLowerCase().includes(s)) ??
@@ -1665,7 +1688,7 @@ export async function titanCity(world, sun) {
     )
   }
   /** The camera and target (world units) of a found place: a view, a Drift address or a destination. */
-  const viewOf = (v) => (v.camera ? v : v.note != null && v.type != null ? destView(v) : fromPlace(v))
+  const viewOf = (v) => (v.camera ? v : v.room ? roomViewOf(v) : v.note != null && v.type != null ? destView(v) : fromPlace(v))
   // The camera of a tool call: a registry entry ({ object, target }) passed by webmcp-world.js, or the person's view.
   const camOf = (ctx) => (ctx?.camera?.object && ctx.camera.target ? ctx.camera : globalThis.player ? { object: globalThis.player.camera, target: globalThis.player.controls?.target } : null)
   function where(ctx) {
@@ -1716,6 +1739,7 @@ export async function titanCity(world, sun) {
   let caption = null,
     voice = null
   const guide = createGuide({
+    rooms: true,
     go(place) {
       const v = findPlace(place)
       if (!v) return false
@@ -1834,6 +1858,7 @@ export async function titanCity(world, sun) {
         const city = [
           ...viewpoints.map((v) => ({ id: v.id, name: v.label, kind: 'view', link: '#titancity?place=' + v.id })),
           ...places.map((p) => ({ id: p.id, name: p.name, kind: inCity(p) ? 'city' : 'outside the city', link: '#titancity?place=' + p.id })),
+          ...roomPlaces.map((p) => ({ id: p.id, name: p.name, kind: 'room', link: '#titancity?place=' + p.id })),
         ]
         const all = scope === 'destinations' ? dests : scope === 'city' ? city : [...dests, ...city]
         return { scope, places: q ? all.filter((p) => p.id.includes(q) || p.name.toLowerCase().includes(q)) : all }
@@ -1982,6 +2007,7 @@ export async function titanCity(world, sun) {
       terrain: { ...terrain.stats },
       walking: sharedCrowd?.walkingNear(0, 0) ?? 0,
       forest: cityForest ? { ...cityForest.stats } : null,
+      rooms: rooms.stats(),
       site: site ? { id: site.dest.id, terrain: { ...site.terrain.stats }, forest: site.forest ? { ...site.forest.stats } : null, eye: site.eye } : null,
       crowd: sharedCrowd ? sharedCrowd.stats() : null,
       pods: pods.length,

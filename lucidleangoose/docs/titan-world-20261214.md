@@ -1080,7 +1080,53 @@ tier's 2,400, 1.38 times (median), p95 4.0 times (the frames at the glade, 825,0
 - The forest is baked meshes, not SDF (above). Kraken's waves and Drift's liquid sparkle are not ported.
 - Not seen on a real GPU or a Quest.
 
+#### 11.11.2 Rooms and the four bar stops (item 6)
+
+**What it does.** Drift's four rooms (`src/expedition/rooms/*.wgsl`: the Cold Tap, the Low Orbit, the Lantern
+Cellar, the Warmhouse club) are Lucid field scenes, made by `scripts/fields/titan-rooms.mjs` from Drift's maps
+(`rmColdTap`, `rmLowOrbit`, `rmCellar`, `rmClub`: the same sizes and positions), Drift's albedos (`rooms.wgsl`
+`rmSurface`, the mean of each pattern) and Drift's emitters (lamp bulbs, candle flames, lanterns, the porthole, the
+departures board, the jukebox, the neon glass). SDF, drawn by the field renderer (WebGPU and the WebGL2 stage).
+Drift draws a room in place of the city when you arrive; the engine cannot take the city out of a frame, so
+`src/worlds/titan-rooms.js` puts each room 40 m under the ground at its place (the Lantern Cellar is "forty steps
+down"), closed on every side, turned to the place's heading (Drift's room axes: x forward, z right). From inside
+the walls hide the city. The field's cave light (env 6, `field-actors.js caveState`) lights a room with Drift's
+first two lamps (`rmLight0` light 0 as the beacon in its colour, light 1 as the flame). A room's scene loads when
+the eye is within 250 m of it (a dynamic import, 30 to 60 KB of JSON) and is freed past 500 m. The globe camera's
+tilt limit counts from the room's floor there (`below`), or the eye could not look level 40 m under the ground.
+
+The four room places are views now (`#titancity?place=cold_tap` and the others), `titan_find_places` lists them
+(kind `room`), and the guide's full tour flies to them: the four bar stops are no longer skipped (`createGuide`
+`rooms: true`).
+
+**Where.** https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=cold_tap ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=low_orbit_bar ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=lantern_cellar ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=warmhouse_club .
+
+**Captures** (390 x 844, SwiftShader WebGPU, phone tier): `img/titancity-rooms-vs-expedition-20261215.jpg`, top
+row `#titancity`, bottom row `#expedition` (Drift's Compact tier) at the same four places. The rooms read: the Cold
+Tap's oxblood walls, the bar with its brass rail and stools, the airlock's ring and porthole; the Low Orbit's long
+steel mess, the window on the pads, the ribs; the Cellar's vault, lanterns and the stand; the club's dome, gilt ribs,
+tables in white cloths with red lamps. Drift's rooms are darker and smokier, with its musicians, beams, the
+glitterball's spots and lasers; those are not ported. The first captures were black: the camera's tilt limit put
+the eye over the room (fixed with `below`).
+
+**Costs.** Scenes of 73, 74, 74 and 144 field shapes. Bench `titancity-rooms` (the Cold Tap, then the club),
+interleaved A/B `?benchab=rooms` (measured with 7.5 s holds; the scenario now holds 10 s for the 20 s minimum) (A: the rooms hidden, so the frame shows the city from under the ground; B: the
+room), 48 frames a side in blocks of 4, 390 x 844, phone tier, software WebGPU, relative only
+(`bench/2026-12-15-e2f03735-rooms.md`): frame time B/A 1.40 (median 2048 to 2863 ms), GPU submission 1.43, but the scene pass 0.91 and the fields pass 0.85 (the room hides the terrain and the far city behind its walls); 3 more draws; CPU work 0.97. The software renderer's frame time is noisy here (B p95 5182 ms against A 2664 ms); on this machine a room costs about the same as the street above it. Not measured on a real GPU.
+
+**Not done or not right.** Drift's people in the rooms (the band, the drinkers), the fan's blades and shadows, the
+smoke and beams, the textures (planks, brick, rivets, the painted sky) and the bottles one by one. The arrival is a
+glide from the street through the ground (Drift cuts). Not seen on a real GPU or a Quest.
+
 ## Files
+
+Rooms (11.11.2): new `scripts/fields/titan-rooms.mjs`, `public/places/titan-room-{coldtap,loworbit,cellar,club}.json`/`.sexpr`,
+`src/worlds/titan-rooms.js`, `tests/titan-rooms.test.js`, `docs/img/titancity-rooms-vs-expedition-20261215.jpg`,
+`bench/2026-12-15-e2f03735-rooms.*`; changed `titan-city.js`, `titan-guide.js` (rooms on the full tour), `src/bench/scenarios.json`
+(`titancity-rooms`).
 
 Destinations (11.11.1): new `src/worlds/titan-sites.js`, `titan-wild.js`, `tests/titan-sites.test.js`,
 `docs/img/titancity-destinations-20261215.jpg`, `titancity-glade-forest-20261215.jpg`, `bench/2026-12-15-ecded04f-wild.*`;

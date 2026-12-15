@@ -1628,3 +1628,11 @@ Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/
   black shapes against a back-lit sky.
 - **Trees cost on a phone.** 9,000 instanced trees made the scene pass 3.1 times slower in software WebGPU at
   phone size; scale the count with the governor's vertex budget (`wildBudget`), not with a look flag.
+- **A room is a closed field scene under the street, not a scene swap.** Drift draws a room in place of the city;
+  the shared engine cannot take the city out of a frame, so `titan-rooms.js` puts each room 40 m under its place,
+  closed on every side, turned to the place's heading (Drift's room x is forward, z is right). From inside, the
+  walls hide the city. Light it with the field's cave light (Drift's `rmLight0` lights 0 and 1), not with a new
+  room light.
+- **The globe camera's tilt limit counts from the ground.** With the eye 40 m under the ground, `globeCamera`
+  forced the view straight down and every room capture was black or one colour. Give it `below(target)` (the depth
+  of the floor under that point) for anything you put under the surface.

@@ -1,0 +1,328 @@
+(scene "The Low Orbit"
+  :version "1.0"
+  :fieldVersion 1
+  :description "The Low Orbit, a room of Drift City (src/expedition/rooms), in metres: x forward from the door, z to the right, y up from the floor."
+  (camera :distance 12 :theta 0.6 :phi 1.2 :target [4 1.2 0])
+  (params)
+  :lights [[15 3.25 -0.6] [9 2.2 -4.4]]
+  (root
+    (union
+      (smoothSubtract
+        :k 0.02
+        (box
+          :size [11.6 2.8 5.5]
+          :material (map :finish "plain" :color [0.3 0.33 0.31])
+          :translate [9.15 2.1 0])
+        (box
+          :size [10.95 2.1 4.8]
+          :material (map :finish "plain" :color [0.3 0.33 0.31])
+          :translate [9.15 2.1 0]))
+      (box
+        :size [10.95 0.01 4.8]
+        :material (map :finish "plain" :color [0.17 0.18 0.19])
+        :translate [9.15 0.01 0])
+      (box
+        :size [10.95 0.01 4.8]
+        :material (map :finish "plain" :color [0.07 0.075 0.09])
+        :translate [9.15 4.19 0])
+      (box
+        :size [10.95 0.55 0.02]
+        :material (map :finish "plain" :color [0.12 0.14 0.13])
+        :translate [9.15 0.55 4.78])
+      (box
+        :size [10.95 0.45 0.02]
+        :material (map :finish "plain" :color [0.12 0.14 0.13])
+        :translate [9.15 0.45 -4.78])
+      (box
+        :size [7.6 1.25 0.02]
+        :material (map :finish "plain" :color [0.35 0.4 0.5] :emit 1.4)
+        :translate [9.5 2.15 -4.79])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [2 2.15 -4.72])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [5 2.15 -4.72])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [8 2.15 -4.72])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [11 2.15 -4.72])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [14 2.15 -4.72])
+      (box
+        :size [0.07 1.3 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [17 2.15 -4.72])
+      (box
+        :size [7.6 0.06 0.1]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [9.5 3.43 -4.72])
+      (box
+        :size [7.6 0.06 0.1]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [9.5 0.87 -4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [0.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [0.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [3.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [3.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [6.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [6.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [9.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [9.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [12.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [12.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [15.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [15.5 2.1 4.72])
+      (box
+        :size [0.1 0.08 4.8]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [18.5 4.08 0])
+      (box
+        :size [0.1 2.1 0.08]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [18.5 2.1 4.72])
+      (taper
+        :start [-1.8 3.75 3.2]
+        :end [20.1 3.75 3.2]
+        :r1 0.34
+        :r2 0.34
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (box
+        :size [10.95 0.05 0.25]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [9.15 3.95 -1.5])
+      (box
+        :size [0.55 0.025 0.42]
+        :round 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [3.5 0.74 -3.5])
+      (box
+        :size [0.05 0.37 0.05]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [3.5 0.37 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [2.55 0.45 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [4.45 0.45 -3.5])
+      (cylinder
+        :start [3.65 0.765 -3.4]
+        :end [3.65 0.865 -3.4]
+        :r1 0.045
+        :material (map :finish "plain" :color [0.75 0.72 0.65]))
+      (box
+        :size [0.55 0.025 0.42]
+        :round 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [6.5 0.74 -3.5])
+      (box
+        :size [0.05 0.37 0.05]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [6.5 0.37 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [5.55 0.45 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [7.45 0.45 -3.5])
+      (cylinder
+        :start [6.65 0.765 -3.4]
+        :end [6.65 0.865 -3.4]
+        :r1 0.045
+        :material (map :finish "plain" :color [0.75 0.72 0.65]))
+      (box
+        :size [0.55 0.025 0.42]
+        :round 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [9.5 0.74 -3.5])
+      (box
+        :size [0.05 0.37 0.05]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [9.5 0.37 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [8.55 0.45 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [10.45 0.45 -3.5])
+      (cylinder
+        :start [9.65 0.765 -3.4]
+        :end [9.65 0.865 -3.4]
+        :r1 0.045
+        :material (map :finish "plain" :color [0.75 0.72 0.65]))
+      (box
+        :size [0.55 0.025 0.42]
+        :round 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [12.5 0.74 -3.5])
+      (box
+        :size [0.05 0.37 0.05]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [12.5 0.37 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [11.55 0.45 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [13.45 0.45 -3.5])
+      (cylinder
+        :start [12.65 0.765 -3.4]
+        :end [12.65 0.865 -3.4]
+        :r1 0.045
+        :material (map :finish "plain" :color [0.75 0.72 0.65]))
+      (box
+        :size [0.55 0.025 0.42]
+        :round 0.01
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [15.5 0.74 -3.5])
+      (box
+        :size [0.05 0.37 0.05]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [15.5 0.37 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [14.55 0.45 -3.5])
+      (box
+        :size [0.2 0.03 0.45]
+        :round 0.02
+        :material (map :finish "plain" :color [0.08 0.14 0.16])
+        :translate [16.45 0.45 -3.5])
+      (cylinder
+        :start [15.65 0.765 -3.4]
+        :end [15.65 0.865 -3.4]
+        :r1 0.045
+        :material (map :finish "plain" :color [0.75 0.72 0.65]))
+      (box
+        :size [0.35 0.55 3.2]
+        :material (map :finish "plain" :color [0.3 0.31 0.32])
+        :translate [17.6 0.55 0.9])
+      (box
+        :size [0.45 0.035 3.3]
+        :round 0.005
+        :material (map :finish "plain" :color [0.1 0.05 0.027])
+        :translate [17.55 1.12 0.9])
+      (taper
+        :start [17.2 1.02 -2.3]
+        :end [17.2 1.02 4.1]
+        :r1 0.06
+        :r2 0.06
+        :material (map :finish "plain" :color [0.08 0.14 0.16]))
+      (box
+        :size [0.18 0.014 3]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [19.9 1.45 0.9])
+      (box
+        :size [0.06 0.12 2.9]
+        :material (map :finish "plain" :color [0.25 0.2 0.12] :emit 0.6)
+        :translate [19.95 1.58 0.9])
+      (box
+        :size [0.18 0.014 3]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [19.9 1.85 0.9])
+      (box
+        :size [0.06 0.12 2.9]
+        :material (map :finish "plain" :color [0.25 0.2 0.12] :emit 0.6)
+        :translate [19.95 1.98 0.9])
+      (box
+        :size [0.18 0.014 3]
+        :material (map :finish "plain" :color [0.18 0.19 0.2])
+        :translate [19.9 2.25 0.9])
+      (box
+        :size [0.06 0.12 2.9]
+        :material (map :finish "plain" :color [0.25 0.2 0.12] :emit 0.6)
+        :translate [19.95 2.38 0.9])
+      (box
+        :size [0.04 0.45 1.5]
+        :material (map :finish "plain" :color [0.25 1 0.45] :emit 1.3)
+        :translate [20.05 3 0.9])
+      (sphere :r 0.07 :material (map :finish "plain" :color [1 0.78 0.5] :emit 4) :translate [3 3.25 -0.6])
+      (taper
+        :start [3 3.35 -0.6]
+        :end [3 4.2 -0.6]
+        :r1 0.006
+        :r2 0.006
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (sphere :r 0.07 :material (map :finish "plain" :color [1 0.78 0.5] :emit 4) :translate [7 3.25 -0.6])
+      (taper
+        :start [7 3.35 -0.6]
+        :end [7 4.2 -0.6]
+        :r1 0.006
+        :r2 0.006
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (sphere :r 0.07 :material (map :finish "plain" :color [1 0.78 0.5] :emit 4) :translate [11 3.25 -0.6])
+      (taper
+        :start [11 3.35 -0.6]
+        :end [11 4.2 -0.6]
+        :r1 0.006
+        :r2 0.006
+        :material (map :finish "plain" :color [0.3 0.31 0.32]))
+      (sphere :r 0.07 :material (map :finish "plain" :color [1 0.78 0.5] :emit 4) :translate [15 3.25 -0.6])
+      (taper
+        :start [15 3.35 -0.6]
+        :end [15 4.2 -0.6]
+        :r1 0.006
+        :r2 0.006
+        :material (map :finish "plain" :color [0.3 0.31 0.32])))))
