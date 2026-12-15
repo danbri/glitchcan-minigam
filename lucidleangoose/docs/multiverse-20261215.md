@@ -172,7 +172,8 @@ yet, so both stay, and the map lists both:
   `character`), no sound, no reframing camera and no matchup link; the glade floor is a flat 26 m square on a sloping
   Heath.
 
-Last commit of this work: named in section 0b after it is pushed.
+Commits of this work: 41b4b186 (the placed scenes, the whale and the fox fight) and a13a8dc1 (Earth -1, this
+section, the cost A/B). No old scene was removed, so there is no "last commit of the old scene" yet.
 
 ### Cost (interleaved A/B, software renderer)
 
@@ -203,7 +204,7 @@ the GPU scene pass includes it.
 
 ### Captures (Chromium headless shell, WebGPU on SwiftShader, 390 x 844)
 
-`node scripts/placed-browser.mjs --out docs/img` (15 checks passed on 2026-12-15, last run on the build of the commit named in the next line).
+`node scripts/placed-browser.mjs --out docs/img` (15 checks passed on 2026-12-15 on the build of a13a8dc1).
 
 | The whale breaches in Greenland Dock | The fox fight in Ken Wood | Ken Wood from 140 m: the stand-in wood |
 | --- | --- | --- |
