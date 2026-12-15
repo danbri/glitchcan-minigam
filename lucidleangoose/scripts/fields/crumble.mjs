@@ -17,6 +17,8 @@ import {
   headShapes,
   faceShapes,
   limbShapes,
+  crumbleM,
+  crumbleWalk as walk,
 } from '../../src/worlds/crumble-c-body.js'
 import { compileField } from '../../src/engine/field-program.js'
 import { regionDistance } from '../../src/engine/field-sample.js'
@@ -39,7 +41,7 @@ const reach = {}
   const far = (id, a, b) => (reach[id] = Math.max(reach[id] ?? 0, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])))
   for (let f = 0; f < 60 * 30; f++) {
     const t = (f / 60) % 10
-    probe.step(1 / 60, { speed: t > 7 ? 0 : 3.8, alert: t > 7 && t < 8.2 ? 1 : 0 })
+    probe.step(1 / 60, { speed: t > 7 ? 0 : walk, alert: t > 7 && t < 8.2 ? 1 : 0 })
     for (const m of probe.muscles) if (m.shape) far(m.name, probe.belly(m, p), m.guide)
     for (const f of probe.fat) far(f.name, f.p, f.home)
   }
@@ -108,15 +110,15 @@ function regions(far, inner = new Set()) {
   const trunk = far ? pick(trunkShapes, ['ribs', 'loin', 'hump', 'belly', 'saddle']) : keep(trunkShapes)
   const head = far ? pick(headShapes, ['skull', 'brow', 'muzzle', 'jaw']) : keep(headShapes)
   const defs = {
-    Trunk: smooth(2.4, ...trunk.map((s) => prim(s, far))),
-    Head: smooth(0.6, ...head.map((s) => prim(s, far))),
+    Trunk: smooth(crumbleM(2.4), ...trunk.map((s) => prim(s, far))),
+    Head: smooth(crumbleM(0.6), ...head.map((s) => prim(s, far))),
   }
   if (!far) defs.Face = union(...faceShapes.map((s) => prim(s, far)))
   for (const s of sides) {
     const fore = limbShapes('fore' + s, s, true),
       hind = limbShapes('hind' + s, s, false)
-    defs['Arm' + s] = smooth(1.1, ...(far ? pick(fore, ['hand' + s, 'delt' + s, 'arm' + s, 'fore' + s]) : keep(fore)).map((x) => prim(x, far)))
-    defs['Leg' + s] = smooth(1.1, ...(far ? pick(hind, ['foot' + s, 'glu' + s, 'thigh' + s, 'shin' + s]) : keep(hind)).map((x) => prim(x, far)))
+    defs['Arm' + s] = smooth(crumbleM(1.1), ...(far ? pick(fore, ['hand' + s, 'delt' + s, 'arm' + s, 'fore' + s]) : keep(fore)).map((x) => prim(x, far)))
+    defs['Leg' + s] = smooth(crumbleM(1.1), ...(far ? pick(hind, ['foot' + s, 'glu' + s, 'thigh' + s, 'shin' + s]) : keep(hind)).map((x) => prim(x, far)))
   }
   return { defs, root: union(...Object.keys(defs).map((id) => ref(id))) }
 }
@@ -162,7 +164,7 @@ function buried() {
   }
   for (let f = 0; f < 60 * 30; f++) {
     const t = (f / 60) % 10
-    probe.step(1 / 60, { speed: t > 7 ? 0 : 3.8, alert: t > 7 && t < 8.2 ? 1 : 0 })
+    probe.step(1 / 60, { speed: t > 7 ? 0 : walk, alert: t > 7 && t < 8.2 ? 1 : 0 })
     if (f % 15) continue
     program.update(crumbleChannels(probe))
     for (const g of program.groups)
@@ -186,7 +188,7 @@ function document(far) {
       meridianWorld: 'crumble',
       description:
         'A knuckle-walking ape giant built in layers: muscle bellies on tendons and fat on soft links, all placed every frame by a muscle-driven simulation (src/worlds/crumble-c-body.js); the skin is the smooth union, the hair a shader. Metres, +Z forward.',
-      camera: { distance: 46, theta: 0.5, phi: 1.45, target: [0, 9.5, 1] },
+      camera: { distance: crumbleM(46), theta: 0.5, phi: 1.45, target: crumbleM([0, 9.5, 1]) },
       params,
       channels,
       // The body as a model: everything that moves the field. A reader of this section alone sees the bones

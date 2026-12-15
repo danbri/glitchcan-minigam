@@ -5,6 +5,7 @@
 // pavements, keep to their left, step round the big walkers of the world (Squibb, Crumble: `movers`), watch
 // them and bounce off them. ?crowd=<n>: the number of people (default by device tier); ?people=0: none.
 // Docs: docs/characters-20261215.md, section 10.
+import { crumbleM } from './crumble-c-body.js'
 import { Group, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
 import { createBodies, pxPerMetre } from '../engine/characters/body.js'
@@ -293,7 +294,7 @@ export function wharfCrowd(world, kind, { route, tier = sharedGovernor().tier } 
   const big =
     kind === 'patrol'
       ? moverOf('squibb', 1.8, () => (world.patrol && !world.patrol.flight ? [world.patrol.position.x * 10, world.patrol.position.z * 10] : null))
-      : moverOf('crumble', 3, () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
+      : moverOf('crumble', crumbleM(3), () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
   return mountStreetCrowd(world, {
     points: pts,
     groundAt: () => 3.95,

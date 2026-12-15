@@ -1,5 +1,9 @@
-// Crumble (concept C, 2026-12-15): a heavy knuckle-walking ape, about 19 m to the
-// top of the back, with a glowing patch of hair between the shoulders. This file
+// Crumble (concept C, 2026-12-15): a heavy knuckle-walking ape, about 12.7 m to the
+// top of the back (CRUMBLE_SIZE, 2/3 of the first build's 19 m), with a glowing patch of
+// hair between the shoulders. The numbers below are the body as first authored at
+// 19 m; `similar` (below) scales them to CRUMBLE_SIZE once, as a geometrically and
+// dynamically similar animal under the same gravity (Froude scaling: lengths L, masses
+// L^3, forces L^3 so muscles stay the same multiple of body weight, times sqrt(L)). This file
 // is the body description for the muscle-driven anatomy (src/engine/characters/
 // anatomy.js) and the map from the simulated body to the channels of its field
 // (scripts/fields/crumble-c.mjs). Metres, kilograms, newtons; trunk frame: +Y up,
@@ -10,7 +14,9 @@ import { tetrapodChannels, tetrapodSignals } from '../engine/characters/tetrapod
 
 const { PI, min } = Math
 const cyl = (r, l, rho = MATERIALS.muscle.density) => rho * PI * r * r * l
-const M = 1.35e6 // whole body, kg (about 1300 m^3 of flesh at ~1040 kg/m^3)
+// Owner, 2026-12-15: "resize Crumble defaults across entire system to be 2/3 its current height".
+export const CRUMBLE_SIZE = 2 / 3
+const M = 1.35e6 // whole body at the authored 19 m, kg (about 1300 m^3 of flesh at ~1040 kg/m^3)
 const W = M * 9.81
 
 function fore(side) {
@@ -106,7 +112,7 @@ const fat = [
   { name: 'armfatR', at: S('foreR', 0, 0.55, [0.35, 0, -0.55]), radii: [1.0, 1.7, 0.9] },
 ]
 
-export const crumbleBody = Object.freeze({
+const authored = Object.freeze({
   trunk: { mass: M, height: 13.2, inertia: [2.6e7, 1.3e7], damping: 1.4, angularDamping: 4, posture: 6, rollPosture: 40, rear: 0.35 },
   head: { base: [0, 3.9, 6.9], length: 2.9, mass: 6.5e4, radius: 2.6, pitch: { rest: 2.0, lo: 1.4, hi: 2.5 }, yaw: { lo: -0.7, hi: 0.7 } },
   limbs: [hind(1), fore(1), hind(-1), fore(-1)],
@@ -125,7 +131,77 @@ export const crumbleBody = Object.freeze({
   softSubsteps: 4,
 })
 
-export const crumbleCHeight = 19
+/**
+ * A body description scaled by L as a similar animal under the same gravity (Froude similarity): lengths and
+ * radii x L, masses x L^3, forces x L^3 (each muscle stays the same multiple of body weight; a real muscle's
+ * force grows with its cross-section, L^2, so a smaller real animal would be relatively stronger), inertias
+ * x L^5, contact stiffness x L^2 and damping x L^2.5, times x sqrt(L) (activation), rates / sqrt(L) (damping,
+ * coupling, vmax in optimal lengths a second), speeds x sqrt(L) (the walk), stiffness per inertia / L.
+ * Angles, activation levels and reflex gains do not change. The integration step is kept (1/720 s).
+ */
+export function similar(b, L) {
+  const T = Math.sqrt(L)
+  const len = (v) => (Array.isArray(v) ? v.map((x) => x * L) : v * L)
+  const at = (a) => (a ? { ...a, ...(a.p ? { p: len(a.p) } : {}), ...(a.off ? { off: len(a.off) } : {}) } : a)
+  return {
+    trunk: {
+      ...b.trunk,
+      mass: b.trunk.mass * L ** 3,
+      height: b.trunk.height * L,
+      inertia: b.trunk.inertia.map((x) => x * L ** 5),
+      damping: b.trunk.damping / T,
+      angularDamping: b.trunk.angularDamping / T,
+      posture: b.trunk.posture / L,
+      rollPosture: b.trunk.rollPosture / L,
+    },
+    head: { ...b.head, base: len(b.head.base), length: b.head.length * L, mass: b.head.mass * L ** 3, radius: b.head.radius * L },
+    limbs: b.limbs.map((l) => ({
+      ...l,
+      attach: len(l.attach),
+      radius: l.radius * L,
+      segments: l.segments.map((g) => ({ ...g, length: g.length * L, mass: g.mass * L ** 3 })),
+    })),
+    muscles: b.muscles.map((m) => ({
+      ...m,
+      r: m.r * L,
+      fmax: m.fmax * L ** 3,
+      fibre: m.fibre * L,
+      optimal: m.optimal * L,
+      slack: m.slack * L,
+      vmax: m.vmax / T,
+      origin: at(m.origin),
+      insertion: at(m.insertion),
+      radius: m.radius * L,
+    })),
+    fat: b.fat.map((f) => ({ ...f, at: at(f.at), radii: len(f.radii) })),
+    gait: { ...b.gait, stride: b.gait.stride * L, walk: b.gait.walk * T, coupling: b.gait.coupling / T },
+    contact: { ...b.contact, k: b.contact.k * L ** 2, c: b.contact.c * L ** 2.5, kt: b.contact.kt * L ** 2, ct: b.contact.ct * L ** 2.5 },
+    limits: { k: b.limits.k / L, c: b.limits.c / T },
+    jointDamping: b.jointDamping / T,
+    tone: b.tone,
+    reflex: b.reflex,
+    reflexRate: b.reflexRate,
+    activation: b.activation * T,
+    deactivation: b.deactivation * T,
+    substeps: b.substeps,
+    softSubsteps: b.softSubsteps,
+  }
+}
+function freeze(x) {
+  if (x && typeof x === 'object') {
+    for (const v of Object.values(x)) freeze(v)
+    Object.freeze(x)
+  }
+  return x
+}
+export const crumbleBody = freeze(similar(authored, CRUMBLE_SIZE))
+
+/** Metres to the top of his back. */
+export const crumbleCHeight = 19 * CRUMBLE_SIZE
+/** His street walk, m/s (3.8 m/s at the first build's 19 m; speeds scale with the square root of size). */
+export const crumbleWalk = 3.8 * Math.sqrt(CRUMBLE_SIZE)
+/** A length as first authored at 19 m, in metres now (for code that places things by his size). */
+export const crumbleM = (x) => (Array.isArray(x) ? x.map((v) => v * CRUMBLE_SIZE) : x * CRUMBLE_SIZE)
 
 /** A simulated Crumble, settled on four limbs. body and soft: a scene's physics.anatomy and physics.soft. */
 export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null } = {}) {
@@ -143,7 +219,11 @@ const sides = [
   [1, 'L'],
   [-1, 'R'],
 ]
-export const trunkShapes = [
+// Shapes as authored at 19 m; scaled to CRUMBLE_SIZE where exported.
+function sized(list) {
+  return list.map((x) => ({ ...x, ...(x.p ? { p: crumbleM(x.p) } : {}), ...(x.radii ? { radii: crumbleM(x.radii) } : {}), ...(x.r ? { r: crumbleM(x.r) } : {}), ...(x.off ? { off: crumbleM(x.off) } : {}) }))
+}
+export const trunkShapes = sized([
   { id: 'ribs', kind: 'trunk', p: [0, 1.4, 2.0], radii: [5.4, 4.8, 5.8] },
   { id: 'loin', kind: 'trunk', p: [0, -1.9, -4.2], radii: [3.8, 3.4, 4.9] },
   { id: 'hump', kind: 'trunk', p: [0, 4.3, 2.6], radii: [4.2, 2.3, 4.2] },
@@ -152,8 +232,8 @@ export const trunkShapes = [
   { id: 'flankR', kind: 'fat' },
   { id: 'saddle', kind: 'fat' },
   ...sides.flatMap(([, s]) => [{ id: 'lat' + s, kind: 'muscle' }]),
-]
-export const headShapes = [
+])
+export const headShapes = sized([
   { id: 'skull', kind: 'head', p: [0, 0.35, -0.4], radii: [2.6, 2.45, 2.65] },
   { id: 'crest', kind: 'head', p: [0, 1.9, -1.0], radii: [0.85, 1.15, 2.2] },
   { id: 'brow', kind: 'head', p: [0, 0.85, 1.55], radii: [1.95, 0.5, 0.75] },
@@ -165,13 +245,14 @@ export const headShapes = [
   { id: 'earR', kind: 'head', p: [-2.2, 0.3, -0.4], radii: [0.3, 0.55, 0.42] },
   { id: 'nekL', kind: 'muscle' },
   { id: 'nekR', kind: 'muscle' },
-]
-export const faceShapes = [
+])
+export const faceShapes = sized([
   { id: 'nose', kind: 'head', p: [0, -0.15, 2.3], radii: [0.75, 0.48, 0.32] },
   { id: 'eyeL', kind: 'head', p: [0.72, 0.4, 2.2], radii: [0.24, 0.21, 0.18] },
   { id: 'eyeR', kind: 'head', p: [-0.72, 0.4, 2.2], radii: [0.24, 0.21, 0.18] },
-]
-export const limbShapes = (limb, s, fore) =>
+])
+export const limbShapes = (limb, s, fore) => sized(limbShapesAuthored(limb, s, fore))
+const limbShapesAuthored = (limb, s, fore) =>
   fore
     ? [
         { id: 'bic' + s, kind: 'muscle' },
@@ -219,5 +300,5 @@ export function crumbleChannels(sim, out = {}, shapes = null) {
 
 /** Joint anchors under the names the world's footprint and dust code reads (crumble.js; shared tetrapodSignals). */
 export function crumbleSignals(sim, out = {}) {
-  return tetrapodSignals(sim, out, { pelvis: [0, -1.2, -5.0], chest: [0, 1.5, 3.0] })
+  return tetrapodSignals(sim, out, { pelvis: crumbleM([0, -1.2, -5.0]), chest: crumbleM([0, 1.5, 3.0]) })
 }

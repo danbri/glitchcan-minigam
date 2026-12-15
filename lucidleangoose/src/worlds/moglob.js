@@ -15,6 +15,7 @@ import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
 import { cabBlock, contactCabs, moglobStatics, mountContact, routeField } from './moglob-contact.js'
 import { planRoute, SHAPES } from '../engine/contact.js'
 import { startCrumble } from './crumble.js'
+import { crumbleM } from './crumble-c-body.js'
 import { loopRoute } from './patrol-route.js'
 import { cellStreamer, tileRoot } from './moglob-cells.js'
 import { decodeRoads, roadGraph, roadKeys, walkingLoop } from './moglob-roads.js'
@@ -40,10 +41,11 @@ export const MOGLOB_TILES = 'https://moglob.github.io/'
 // Canary Wharf, beside One Canada Square (the model origin).
 const SITE = { lon: -0.0195, lat: 51.5049 }
 // Crumble's route round the walls and trunks: his footprint over a stride (contact.js SHAPES.crumble's trunk, and the
-// ground his hands and feet sweep: measured in #moglob over 30 s of walking, hands at x 4.2 to 7.6 m either side and
-// z 0.6 to 17.4 m ahead, feet at x 1.6 to 5.7 m and z -8.0 to 3.1 m), at most 14 m off the road's centre line, half
-// a metre sideways each 3 m along (engine/contact.js planRoute)
-const SWEEP = [[6, 2, 1.4], [6.2, 8, 1.4], [6.2, 13.5, 1.4], [5.6, 17.2, 1.2], [3.8, -7.5, 1.2], [3.8, -2.5, 1.2], [3.8, 2.5, 1.2]]
+// ground his hands and feet sweep: measured in #moglob over 30 s of walking at his first 19 m, hands at x 4.2 to
+// 7.6 m either side and z 0.6 to 17.4 m ahead, feet at x 1.6 to 5.7 m and z -8.0 to 3.1 m; scaled with him by
+// CRUMBLE_SIZE, a similar walk), at most 14 m off the road's centre line, half a metre sideways each 3 m along
+// (engine/contact.js planRoute)
+const SWEEP = [[6, 2, 1.4], [6.2, 8, 1.4], [6.2, 13.5, 1.4], [5.6, 17.2, 1.2], [3.8, -7.5, 1.2], [3.8, -2.5, 1.2], [3.8, 2.5, 1.2]].map(crumbleM)
 export const CRUMBLE_ROUTE = Object.freeze({
   parts: [...SHAPES.crumble.parts.filter((p) => p[3] > 0).map(([x, z, r]) => [x, z, r]), ...SWEEP, ...SWEEP.map(([x, z, r]) => [-x, z, r])],
   maxOffset: 14,
@@ -419,7 +421,7 @@ export async function moglob(world, sun) {
   const graph = roadGraph(roads, frame.toLocal, { near: [centre[0], centre[2]], radius: 900 })
   // The contact layer (engine/contact.js, moglob-contact.js): walls from the building footprints, trunks of the
   // plane trees and the green trees; Crumble, the people, the cabs and the Parkie in it. Crumble's block is the one
-  // of the nearest he fits round (19 m tall, 13 m across the shoulders: some streets here are narrower), and his
+  // of the nearest he fits round (12.7 m tall, 8.7 m across the shoulders: some streets here are narrower), and his
   // route keeps off the walls and trunks by a lateral offset chosen once (planRoute). docs/agent-physics-20261215.md
   const statics = moglobStatics({ londonMap: world.londonMap, scene: world.scene, scale: SCALE, trees: greenTrees, centre: [centre[0], centre[2]], radius: 1300 })
   // his route keeps his fur out of the crowns too where the street allows (routeField); the contact has trunks only

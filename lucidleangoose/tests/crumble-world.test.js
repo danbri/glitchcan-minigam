@@ -6,6 +6,7 @@ import { crumbleCamera, startCrumble } from '../src/worlds/crumble.js'
 import { patrolRoute } from '../src/worlds/patrol-route.js'
 import map from '../public/london/map.json' with { type: 'json' }
 
+import { crumbleWalk, CRUMBLE_SIZE } from '../src/worlds/crumble-c-body.js'
 test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () => {
   const world = new World()
   try {
@@ -15,7 +16,7 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     const anatomy = world.character.anatomy
     const from = actor.position.clone()
     world.step(1)
-    assert.ok(Math.abs(from.distanceTo(actor.position) - 3.8) < 0.05)
+    assert.ok(Math.abs(from.distanceTo(actor.position) - crumbleWalk) < 0.05)
     assert.ok(parent.position.distanceTo(actor.position.clone().multiplyScalar(0.1)) < 1e-7)
     assert.ok(parent.scale.x === 0.1)
     assert.ok(actor.cue())
@@ -28,7 +29,7 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     assert.ok(actor.impact > 0.4)
     assert.equal(actor.label, 'Stomp')
     assert.equal(actor.position.distanceTo(still), 0)
-    assert.ok(actor.sim.trunk.y > 11, 'the body stays up through the stomp')
+    assert.ok(actor.sim.trunk.y > 11 * CRUMBLE_SIZE, 'the body stays up through the stomp')
     assert.ok(parent.getObjectByName('Crumble · dust').count > 20)
     assert.ok(parent.getObjectByName('Crumble · footprint').material.map.image.data.some((v) => v > 140))
     assert.equal(actor.light.length, 4)
@@ -40,7 +41,7 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     assert.equal(world.character.anatomy.lucidDocument.title, graph.title)
     assert.equal(actor.position.distanceTo(still), 0)
     world.step(2)
-    assert.ok(actor.speed > 3.7 && actor.position.distanceTo(still) > 2)
+    assert.ok(actor.speed > crumbleWalk - 0.1 && actor.position.distanceTo(still) > 2 * CRUMBLE_SIZE)
     const sensed = actor.sense()
     assert.deepEqual(sensed.position, actor.position.toArray())
   } finally {

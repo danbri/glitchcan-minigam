@@ -1,3 +1,4 @@
+import { crumbleM } from '../worlds/crumble-c-body.js'
 // One contact layer for the agents of a world: every character and vehicle is a
 // body (circles on the ground plane, in the body's own frame, with a height and
 // a mass from its size and density), and the static colliders come from the
@@ -21,7 +22,7 @@ export const DENSITY = Object.freeze({ flesh: 1040, robot: 450, car: 160, wood: 
  * Mass of a body part from its size: a cylinder of a radius and height, times its density and the share of that
  * cylinder the body fills (a person fills about a fifth of the cylinder round them; a fox, a tenth of the one round
  * its trunk and legs: the legs are thin and the air under the belly is empty). Checked against real masses in
- * tests/agent-physics.test.js (people 60 to 90 kg, red foxes 5 to 8 kg, Crumble's anatomy 1.35e6 kg).
+ * tests/agent-physics.test.js (people 60 to 90 kg, red foxes 5 to 8 kg, Crumble's anatomy 4.0e5 kg).
  */
 export function massOf(height, radius, density = DENSITY.flesh, fill = 1) {
   return density * fill * PI * radius * radius * height
@@ -32,7 +33,8 @@ export function massOf(height, radius, density = DENSITY.flesh, fill = 1) {
  * the ground; lo, hi default 0 and the height), height, density and fill. Sizes from the
  * models: the crowd's person (crowd radius 0.25 m, 1.6 to 1.9 m tall), the sparring fox (0.6 m long, shoulder
  * 0.35 m; red foxes weigh 5 to 8 kg), Crumble (crumble-c-body.js: shoulders 5.6 m either side, hind hips 3.6 m,
- * fore limbs at z +4.4, hind at -5.0, head to +9.8; 19 m to the top of the back; 1.35e6 kg in its anatomy),
+ * fore limbs at z +4.4, hind at -5.0, head to +9.8, all at the first build's 19 m and scaled by CRUMBLE_SIZE to
+ * 12.7 m to the top of the back; 4.0e5 kg in its anatomy),
  * a cab (London taxi, 4.6 x 1.8 m, about 1,500 kg) and a Parkie (about 1.6 m, a hollow robot).
  */
 export const SHAPES = Object.freeze({
@@ -46,9 +48,10 @@ export const SHAPES = Object.freeze({
     density: DENSITY.flesh,
     fill: 0.1,
   }),
-  // Crumble's trunk (three circles from 6 m up: people and foxes pass under his belly) and his four hands and feet
+  // Crumble's trunk (three circles from his belly up, 4 m: people and foxes pass under it) and his four hands and feet
   // (from the ground to 7 m; crumble.js moves them to the anatomy's limb ends each frame). The mass is the trunk's
   // three slices; the limbs are inside it.
+  // Numbers as measured at his first 19 m, scaled to CRUMBLE_SIZE (2/3: 12.7 m; belly 4 m up).
   crumble: Object.freeze({
     parts: [
       [0, 4.6, 6.2, 6, 19],
@@ -58,8 +61,8 @@ export const SHAPES = Object.freeze({
       [-5.6, 6, 1.3, 0, 7, 0],
       [3.6, -6, 1.2, 0, 7, 0],
       [-3.6, -6, 1.2, 0, 7, 0],
-    ],
-    height: 19,
+    ].map(([x, z, r, lo, hi, w]) => Object.freeze([...crumbleM([x, z, r, lo, hi]), ...(w === undefined ? [] : [w])])),
+    height: crumbleM(19),
     density: DENSITY.flesh,
     fill: 0.195,
   }),

@@ -17,7 +17,7 @@ import {
 import { implicit } from '../engine/implicit.js'
 import { patrolRoute } from './patrol-route.js'
 import { softRunner } from '../engine/characters/soft-runner.js'
-import { createCrumbleC, crumbleChannels, crumbleSignals, crumbleBody, crumbleCHeight } from './crumble-c-body.js'
+import { createCrumbleC, crumbleChannels, crumbleSignals, crumbleBody, crumbleCHeight, crumbleM, crumbleWalk, CRUMBLE_SIZE } from './crumble-c-body.js'
 import { reactiveTrees } from './reactive-trees.js'
 import { screenHeight } from '../engine/field-character.js'
 import { readAnatomy } from '../engine/characters/anatomy-view.js'
@@ -75,7 +75,7 @@ export function crumbleCamera(actor, { route, phase } = wharf) {
     follow(camera, controls) {
       const { position, distance, impact, age } = actor
       route
-        .getPointAt(phase(distance + (wide ? 22 : 33)), look)
+        .getPointAt(phase(distance + crumbleM(wide ? 22 : 33)), look)
         .multiplyScalar(10)
         .sub(position)
       const theta = atan2(look.x, look.z)
@@ -93,15 +93,16 @@ export function crumbleCamera(actor, { route, phase } = wharf) {
       }
       if (reset) {
         offset
-          // at least 32 m out: on a short loop the point 33 m along the route can be round a corner and close
-          // (the camera was inside his hands, which reach 17 m ahead)
-          .set(wide ? -0.3 : 0.082, wide ? 3.65 : -0.895, Math.max(32, look.length()) * scale)
+          // at least 32 m out at his first 19 m (21 m now): on a short loop the point along the route can be round
+          // a corner and close (the camera was inside his hands, which reach 17 m ahead at 19 m). The street eye
+          // stays 1.05 m over the road; the wide view's height and the target scale with him.
+          .set(wide ? crumbleM(-0.3) : crumbleM(0.082), wide ? crumbleM(3.65) : 0.105 - crumbleM(1), Math.max(crumbleM(32), look.length()) * scale)
           .applyAxisAngle(up, theta)
         reset = false
       } else offset.subVectors(camera.position, controls.target).applyAxisAngle(up, theta - last)
       last = theta
       controls.target.copy(position).multiplyScalar(scale)
-      controls.target.y += (wide ? 1.11 : 1) + 0.036 * impact * sin(age * 43)
+      controls.target.y += crumbleM(wide ? 1.11 : 1) + 0.036 * impact * sin(age * 43)
       camera.position.copy(controls.target).add(offset)
     },
   }
@@ -211,10 +212,11 @@ function debris(root) {
       for (let i = 0; i < (big ? count : 15); i++) {
         const a = 2.39996 * i,
           f = ((i * 37) % 67) / 67
-        const y = t * ((big ? 4.5 : 1.7) * (1 + 0.87 * f) - 4.905 * t)
+        // the throw speed scales with the square root of his size (the same arc, scaled)
+        const y = t * ((big ? 4.5 : 1.7) * Math.sqrt(CRUMBLE_SIZE) * (1 + 0.87 * f) - 4.905 * t)
         if (y < 0) continue
-        const radius = 1.6 + (1 - exp(-1.7 * t)) * (big ? 7 : 2.3) * (0.5 + f)
-        const r = (big ? 0.22 : 0.12) * (0.34 + f) * smooth(y + 0.09, 0, 0.29)
+        const radius = crumbleM(1.6 + (1 - exp(-1.7 * t)) * (big ? 7 : 2.3) * (0.5 + f))
+        const r = crumbleM(big ? 0.22 : 0.12) * (0.34 + f) * smooth(y + 0.09, 0, 0.29)
         mat.makeRotationFromEuler(turn.set(a + 6 * t, 11 * t - a, i + 3 * t))
         mat
           .scale(size.set(r, r * 0.7, r * 1.42))
@@ -248,7 +250,11 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   parent.scale.setScalar(unit)
   const overlay = new Group()
   parent.add(overlay)
-  const shadow = footprints(overlay),
+  // the soft shadow is drawn as authored at 19 m, in a group scaled to his size (its signals scaled back)
+  const shade = new Group()
+  shade.scale.setScalar(CRUMBLE_SIZE)
+  overlay.add(shade)
+  const shadow = footprints(shade),
     dust = debris(overlay),
     trees = reactiveTrees(world.scene)
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
@@ -256,7 +262,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   // The body comes from the scene's physics section (physics.anatomy and physics.soft).
   const sim = createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
   const channels = {},
-    signals = {}
+    signals = {},
+    authored = {}
   // The soft tissue (bellies and fat) runs on the CPU until a WebGPU field pass draws him, then on the GPU:
   // the field's muscle and fat records come from the solver, their bounds grow by each part's reach.
   const soft = softRunner(sim.xp, { onMode: (mode) => (sim.softOn = mode) })
@@ -273,7 +280,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     heading = new Vector3(),
     place = new Vector3(),
     push = new Vector3()
-  // the contact layer's view of him (compound circles from crumble-c-body.js, 1.35e6 kg), and his reactions
+  // the contact layer's view of him (compound circles from crumble-c-body.js, 4.0e5 kg), and his reactions
   let flinch = 0,
     flinchLook = 0,
     shake = 0
@@ -295,7 +302,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   const actor = (world.crumble = {
     position: new Vector3(),
     yaw: 0,
-    speed: 3.8,
+    speed: crumbleWalk,
     distance: 0,
     alert: 0,
     impact: 0,
@@ -348,7 +355,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     crumbleChannels(sim, channels, doc.physics.channels.shapes)
     crumbleSignals(sim, signals)
     // the glowing saddle lights the hair around it (a point light in the actor frame)
-    const glow = sim.trunkPoint([0, 5.2, -2.2])
+    const glow = sim.trunkPoint(crumbleM([0, 5.2, -2.2]))
     actor.light = [glow[0], glow[1], glow[2], 0.35 * channels.glow]
     void look
   }
@@ -364,7 +371,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       left -= h
       age += h
       const stop = smooth(elapsed, 0, 0.43) * (1 - smooth(elapsed, 1.94, 2.86))
-      actor.speed = 3.8 * (1 - stop)
+      actor.speed = crumbleWalk * (1 - stop)
       const previous = Math.floor((actor.distance * 2) / crumbleStride)
       actor.distance += actor.speed * h
       const step = Math.floor((actor.distance * 2) / crumbleStride)
@@ -449,7 +456,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     overlay.visible =
       parent.visible && !anatomy.program.soloLayer && anatomy.program.visibleGroups.length > 0
     if (overlay.visible) {
-      shadow(actor.yaw, signals)
+      for (const k in signals) authored[k] = signals[k].map((v) => v / CRUMBLE_SIZE)
+      shadow(actor.yaw, authored)
     }
     if (hit || overlay.visible) dust(actor, signals, hit)
     trees?.step(dt, parent, { gust: Math.max(actor.impact, 0.6 * shake) })
@@ -507,8 +515,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   if (companion) actor.companion = addStreetBramble(world, roadPoint, portrait, { contact })
   const p = parent.position
   return {
-    camera: [p.x, p.y + 0.105, p.z + 3.3],
-    target: [p.x, p.y + 1, p.z],
+    camera: [p.x, p.y + 0.105, p.z + crumbleM(3.3)],
+    target: [p.x, p.y + crumbleM(1), p.z],
     min: 0.24,
     max: 34,
     near: 0.022,

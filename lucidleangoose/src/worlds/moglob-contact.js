@@ -10,6 +10,9 @@
 import { Matrix4, Vector3 } from 'three'
 import { createContactWorld, StaticField } from '../engine/contact.js'
 import { trunkPoints } from './reactive-trees.js'
+import { crumbleM } from './crumble-c-body.js'
+// his belly's height (6 m at his first 19 m): a tree taller than this reaches his body
+const BELLY = crumbleM(6)
 
 /**
  * The static field round `centre` ([x, z] scene metres) out to `radius`: building edges (0.4 m walls), plane
@@ -55,7 +58,7 @@ export function moglobStatics({
 }
 
 /**
- * The field Crumble's route is planned on: the statics, and for each tree that reaches his body (6 m up: his belly)
+ * The field Crumble's route is planned on: the statics, and for each tree that reaches his body (BELLY: his belly, 4 m up)
  * its crown as a circle (0.3 of the tree's height across the radius, at most 6 m; a London plane's crown spreads
  * about 0.6 of its height). Crowns are not contact statics (they bend; reactive-trees.js shakes them): the route
  * keeps his fur out of them where the street allows.
@@ -68,7 +71,7 @@ export function routeField(statics) {
     else if (st.type === 'box') field.addBox(st.x0, st.z0, st.x1, st.z1, st.id, st.kind)
     else {
       field.addCircle(st.x, st.z, st.r, st.id, st.kind, st.hi)
-      if (st.kind === 'trunk' && st.hi > 6 && st.hi < 80) {
+      if (st.kind === 'trunk' && st.hi > BELLY && st.hi < 80) {
         field.addCircle(st.x, st.z, Math.min(6, 0.3 * st.hi), st.id, 'crown', st.hi)
         crowns++
       }
