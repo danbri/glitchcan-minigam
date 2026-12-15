@@ -225,3 +225,36 @@ export function createSearch(graph, from, to, { now = 0, uturn = false, turnBack
   }
   return out
 }
+
+/**
+ * Seconds from the start of each link to the point s metres along link `to`, for the links within `maxSeconds`
+ * (a search backwards from the goal: the nearest taxi by driving time, not by straight distance). Returns a Map
+ * link id -> seconds. Turning back costs as in the route search; blocked links are not used.
+ */
+export function timesTo(graph, to, s = 0, { now = 0, maxSeconds = 150, maxExpand = 6000 } = {}) {
+  const links = graph.links
+  const T = links[to]
+  const out = new Map()
+  if (!T) return out
+  const open = new Heap()
+  out.set(to, Math.min(s, T.len) / T.speed)
+  open.push(out.get(to), to)
+  let n = 0
+  while (open.size && n++ < maxExpand) {
+    const id = open.pop()
+    const X = links[id]
+    const base = out.get(id)
+    if (!X || base > maxSeconds) break
+    for (const p of X.a.in) {
+      const P = links[p]
+      if (!P || P.blockedUntil > now || P.noThrough) continue
+      // P then X: P's time, a junction's wait, a U-turn's price
+      const cost = base + P.len / P.speed + (P.b.junction ? 2 : 0) + (p === X.rev ? (P.b.out.length > 1 ? 30 : 8) : 0)
+      if (cost < (out.get(p) ?? Infinity)) {
+        out.set(p, cost)
+        open.push(cost, p)
+      }
+    }
+  }
+  return out
+}

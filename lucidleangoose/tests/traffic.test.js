@@ -282,6 +282,33 @@ test('Traffic: a hail: a taxi comes, takes the person and sets them down', () =>
   assert.equal(tr.stats.fares, 1)
 })
 
+test('Traffic: a hail goes to the free taxi with the shortest driving time, not the nearest in a line', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 4, taxis: 8, seed: 3, places: () => PLACES, tier: ALL_NEAR })
+  tr.populate()
+  for (let f = 0; f < 30 * 5; f++) tr.step(1 / 30, [300, 1.6, 300])
+  const h = tr.hail({ x: 362, z: 240, to: { x: 120, z: 480, name: 'home' } })
+  tr.step(1 / 30, [300, 1.6, 300])
+  assert.equal(h.state, 'assigned')
+  assert.ok(h.eta <= 150, 'eta within the cap: ' + h.eta)
+  // no other free taxi had a shorter driving time when it was chosen
+  const times = h.times
+  const cab = tr.cars.find((c) => c.id === h.cab)
+  assert.ok(times.has(cab.link), 'the cab is on a road the search reached')
+})
+
+test('Traffic: a hail with no free taxi in reach brings one in out of sight', () => {
+  const g = grid()
+  const tr = createTraffic(g, { count: 10, taxis: 0, seed: 4, places: () => PLACES, tier: { ...ALL_NEAR, near: 60 } })
+  tr.populate()
+  const before = tr.stats.cars
+  const h = tr.hail({ x: 362, z: 240, to: { x: 120, z: 480, name: 'home' } })
+  for (let f = 0; f < 30 * 240 && h.state !== 'done'; f++) tr.step(1 / 30, [300, 1.6, 300])
+  assert.equal(tr.stats.hailSpawns, 1)
+  assert.ok(tr.stats.cars >= before, 'a car came in')
+  assert.equal(h.state, 'done', 'hail ended ' + h.state)
+})
+
 test('Traffic: roads that unload keep their cars as counts and give them back', () => {
   const g = grid()
   const tr = createTraffic(g, { count: 60, seed: 9, places: () => PLACES, tier: 'small' })

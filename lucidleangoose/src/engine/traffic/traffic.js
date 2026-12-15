@@ -14,7 +14,7 @@
 // come back when the road loads again.
 // No three.js, no DOM: Node tests drive it. Docs: docs/traffic-20261215.md.
 // Lessons: skills/traffic/SKILL.md.
-import { createSearch } from './route.js'
+import { createSearch, timesTo } from './route.js'
 
 /** Tier settings by device (metres, counts, milliseconds a frame). */
 export const TRAFFIC_TIERS = Object.freeze({
@@ -26,6 +26,9 @@ export const IDM = Object.freeze({ accel: 1.4, brake: 2.6, headway: 1.3, gap: 2.
 export const CAR_LENGTH = 5.1
 /** Links shorter than this (metres) between two junctions make one junction for reservation (OSM pieces of 1 m). */
 export const SHORT_LINK = 3
+/** A hail goes to the free taxi that reaches it first by driving time, if one can within this (seconds); else a
+ * taxi comes into the loaded roads out of sight (from the per-road counts) that far away or less. */
+export const HAIL_REACH = 150
 /** Links between two junctions up to this long join them too when a car cannot wait on them clear of both boxes. */
 export const HUB_LINK = 8
 const MAX_BRAKE = 7
@@ -1628,27 +1631,43 @@ export function createTraffic(graph, options = {}) {
     dispatch()
     return h
   }
+  let lastEye = null
   function dispatch() {
     for (const h of hails) {
       if (h.state !== 'open') continue
-      let best = null,
-        bd = Infinity
-      for (const c of cars) {
-        if (!c.taxi || c.fare || c.agent || c.uturn || !['drive', 'rank', 'park', 'pause'].includes(c.state)) continue
-        // a cab at a rank is the first choice near by
-        const d = Math.hypot(c.x - h.x, c.z - h.z) - (c.state === 'rank' ? 150 : 0)
-        if (d < bd) (bd = d), (best = c)
-      }
-      if (!best) continue
-      const hit = snap(h.x, h.z, (L) => partOf(L.id) === carPart(best.link))
+      // the kerb on a road of the main network (a dead-end piece the cabs cannot reach would keep the hail open)
+      const hit = h.at && links[h.at.id] ? h.at : snap(h.x, h.z, (L) => mainPart(L.id))
       if (!hit) continue
       h.at = hit
+      const L = links[hit.id]
+      const s = Math.max(6, Math.min(L.len - 6, hit.s))
+      // driving times to the person (a search backwards from the kerb), again each 10 s while no taxi comes
+      if (!h.times || t - h.timesAt > 10) {
+        h.times = timesTo(graph, hit.id, s, { now: t, maxSeconds: HAIL_REACH })
+        h.timesAt = t
+      }
+      let best = null,
+        bt = Infinity
+      for (const c of cars) {
+        if (!c.taxi || c.fare || c.agent || c.uturn || !['drive', 'rank', 'park', 'pause'].includes(c.state)) continue
+        const T0 = h.times.get(c.link)
+        if (T0 == null) continue
+        // from where the car is on its link; on the person's link already past them: round the block (not counted)
+        let time = T0 - c.s / links[c.link].speed
+        if (time < 0) continue
+        // a taxi at a rank is ready to go; one at the kerb pulls out first
+        time += c.state === 'rank' ? -10 : c.state === 'drive' ? 0 : 5
+        if (time < bt) (bt = time), (best = c)
+      }
+      if (!best) best = taxiFromCounts(h)
+      if (!best) continue
       h.state = 'assigned'
       h.cab = best.id
+      h.eta = Math.round(bt < Infinity ? bt : h.times.get(best.link) ?? 0)
       best.fare = h
       best.job = 'pickup'
       best.lamps = 0.6
-      best.dest = { id: hit.id, s: Math.max(6, Math.min(links[hit.id].len - 6, hit.s)), name: 'a hail', kerb: true }
+      best.dest = { id: hit.id, s, name: 'a hail', kerb: true }
       if (best.rank && best.state === 'drive') {
         const q = best.rank.queue
         q.splice(q.indexOf(best), 1)
@@ -1658,6 +1677,39 @@ export function createTraffic(graph, options = {}) {
       if (best.state === 'drive') plan(best, false, false, { urgent: true })
     }
   }
+  /**
+   * No free taxi within HAIL_REACH of a hail: one comes into the loaded roads out of sight, on a road the search
+   * reached (30 s or more away, past the near ring from the eye), taken from the per-road counts of the roads that
+   * are not loaded when there are any (the number of cars stays the same), else one more.
+   */
+  function taxiFromCounts(h) {
+    let pick = -1,
+      pd = -Infinity
+    const ex = lastEye ? lastEye[0] : h.x,
+      ez = lastEye ? lastEye[2] : h.z
+    for (const [id, time] of h.times) {
+      const L = links[id]
+      if (!L || time < 30 || L.len < 2 * setback(L.b) + 10 || !mainPart(id)) continue
+      const d = Math.hypot((L.ax + L.bx) / 2 - ex, (L.az + L.bz) / 2 - ez)
+      if (d < nearR.r + 40 || !room(id, 0, L.len / 2)) continue
+      // the nearest such road by time (the taxi comes soon), out of sight
+      const score = -time
+      if (score > pd) (pd = score), (pick = id)
+    }
+    if (pick < 0) return null
+    for (const store of ghosts.values())
+      for (const g of store.values())
+        if (g.taxi > 0) {
+          g.taxi--
+          return arrival(pick)
+        }
+    return arrival(pick)
+  }
+  function arrival(id) {
+    const c = makeCar(taxi, id, links[id].len / 2, 0)
+    stats.hailSpawns = (stats.hailSpawns ?? 0) + 1
+    return c
+  }
 
   // ------------------------------------------------------------------ the step
 
@@ -1666,6 +1718,7 @@ export function createTraffic(graph, options = {}) {
     if (!(dt > 0)) return stats
     dt = Math.min(dt, 0.1)
     const t0 = performance.now()
+    lastEye = eye
     t += dt
     // tiers, four times a second; rings shrink when too many cars are in them (as the crowd's)
     // a full pass every quarter second (at least 1/8 of the cars a frame)

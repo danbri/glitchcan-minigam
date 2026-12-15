@@ -422,18 +422,24 @@ export function worldTools(host) {
       const p = player()
       const now = cams.locate(me.id)
       if (now && p?.camera && p.controls && motion.status !== 'moving') {
-        if (me.last) {
-          const d = [now[0] - me.last[0], now[1] - me.last[1], now[2] - me.last[2]]
-          if (d.some((v) => v !== 0)) {
-            p.camera.position.x += d[0]
-            p.camera.position.y += d[1]
-            p.camera.position.z += d[2]
-            p.controls.target.x += d[0]
-            p.controls.target.y += d[1]
-            p.controls.target.z += d[2]
-            p.controls.update?.()
-            p.stillFrame = null
-          }
+        // the character's own move, plus an eased pull of the view's centre onto it (a hailed cab turning a corner,
+        // or a follow that starts with the character off centre, comes back to the middle in about half a second)
+        const t = p.controls.target
+        const pull = 0.12
+        const at = [t.x, t.y, t.z]
+        const d = [0, 1, 2].map((i) => {
+          const move = me.last ? now[i] - me.last[i] : 0
+          return move + pull * (now[i] - at[i] - move)
+        })
+        if (d.some((v) => Math.abs(v) > 1e-6)) {
+          p.camera.position.x += d[0]
+          p.camera.position.y += d[1]
+          p.camera.position.z += d[2]
+          p.controls.target.x += d[0]
+          p.controls.target.y += d[1]
+          p.controls.target.z += d[2]
+          p.controls.update?.()
+          p.stillFrame = null
         }
         me.last = now.slice()
       } else if (motion.status === 'moving') me.last = null
@@ -1577,6 +1583,9 @@ export function worldTools(host) {
       let at = hit?.at?.slice()
       label = hit?.name ?? null
       focusId = hit ? (hit.id ?? hit.name) : null
+      // a character not in the near list (a hailed cab streets away): where it is now
+      const far = hit ? null : cams.locate(q)
+      if (far) (at = far.slice()), (label = args.place), (focusId = q)
       if (!at && g) {
         const G = graphOf()
         const index = await G.ready()
