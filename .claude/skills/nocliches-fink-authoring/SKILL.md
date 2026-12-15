@@ -165,3 +165,21 @@ These are this project's, not the guide's; each comes from a decision or a defec
    and the October 2026 review graded such files 1.0 to 1.8 for one or two faults (some of them quotes of another
    file). For short files give the five scores and the fault list, and no deduction.
 4. **Report** fixtures separately (F6), name owner-written text as the owner's, and propose fixes; do not apply them.
+
+## Patterns the scanner misses (December 2026 Drift City review)
+
+Found several times in the review of Drift City (docs/drift-writing-review-20261215.md), and not in `scan.mjs`:
+- **The "X goes on" closer**: "the tune goes on", "The jam goes on under the street" (7 lines with their copies).
+  It is the exact shape the owner named in the drift-city skill ("The tune goes on."). Search for `goes on\.`.
+- **A one-word twist after a fact**: "The Org still keeps the city breathing. Mostly." and "Deep in the forest,
+  lit." Search for a sentence of one or two words after a full stop.
+- **"Nobody ..." as the closing beat**: 13 sentences across two stories and the guide. Each alone can be good; count
+  them.
+- **Text outside `.fink.js`**: the scanner reads only story files, but a game's place blurbs, guide lines, landmark
+  panels and intro captions are prose too (F5). In Drift City two template sentences filled 17 of 54 place blurbs.
+  Extract the string literals with a JS tokenizer (acorn's `tokenizer`, at /opt/node-tools/node_modules/acorn in the
+  cloud container; never a regex over the source) and apply the `RULES` of `scan.mjs` to them; then read them.
+- **Facts against the world**: physics and setting errors (thin air in a 1.47 bar bubble, scarves outdoors at
+  -179 °C) are faults for this repo's Titan stories; check every description against the drift-city skill's design
+  brief. A word list cannot find them.
+- Regex gap: rule 2.30 matches "oh god" but not "Oh, thank God".
