@@ -74,6 +74,13 @@ export async function enterWorldXR(player, ui, screenMode) {
     menu,
     detach,
     exit,
+    // A camera cut (a go_to or fly_to in a headset is a jump, never a flight: quest-webxr comfort) behind a short
+    // dark blink, as a stop of the tour; with the fixed origin the user goes with it.
+    blink() {
+      if (fixedOrigin && !screenMode && display) return snapOrigin()
+      blinkUntil = clock + 150
+      screenStill = false
+    },
     // The two eyes as one stereo camera in the camera registry (cameras.js).
     eye,
     views: 2,

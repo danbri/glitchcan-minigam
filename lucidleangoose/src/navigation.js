@@ -24,7 +24,6 @@ import {
   clamp,
   copyPose,
   decayStep,
-  ease,
   guarded,
   lift,
   orbitAbout,
@@ -509,24 +508,15 @@ export function installNavigation(player, opts = {}) {
     if (look.length() < controls.minDistance) to.target.copy(to.eye).addScaledVector(look.normalize(), controls.minDistance)
     pivot = { point: P.clone(), world: world() }
     stats.flights++
-    if (reduced()) {
+    // the shared flight system (engine/flight.js through the world tools: docs/flight-20261215.md), a short direct
+    // hop with the gaze on the goal; a jump with reduced motion or without the tools
+    const fly = toolsOf()?.fly
+    if (reduced() || !fly) {
       camera.position.copy(to.eye)
       controls.target.copy(to.target)
       return commit()
     }
-    motion = { kind: 'fly', t0: performance.now(), world: world(), written: copyPose(from) }
-    const step = (now) => {
-      if (!motion || motion.kind !== 'fly') return
-      if (!active() || world() !== motion.world || moved()) return stop()
-      const s = ease(Math.min(1, (now - motion.t0) / NAV.FLY_MS))
-      camera.position.lerpVectors(from.eye, to.eye, s)
-      controls.target.lerpVectors(from.target, to.target, s)
-      commit()
-      motion.written = copyPose(pose())
-      if (s >= 1) return stop()
-      motion.raf = requestAnimationFrame(step)
-    }
-    motion.raf = requestAnimationFrame(step)
+    fly(to.eye.toArray(), to.target.toArray(), { duration_s: NAV.FLY_MS / 1000, style: 'direct', gaze: 'goal' })
   }
 
   // ---------- taps, double taps, long presses
@@ -699,6 +689,17 @@ export function installNavigation(player, opts = {}) {
     } catch {
       /* the pointer is gone */
     }
+    // a flight (go_to, fly_to, a double tap): one finger looks round without changing the path, a tap stops it,
+    // a second finger stops it and the gesture goes on as usual
+    if (player.flight && ptrs.size === 1) {
+      g = { mode: 'flightlook', moved: false, samples: [] }
+      return
+    }
+    if (g?.mode === 'flightlook' && ptrs.size === 2) {
+      player.flight?.stop('interrupted')
+      startTwo()
+      return
+    }
     if (ptrs.size === 1) {
       g = { mode: 'pending', samples: [] }
       clearTimeout(holdTimer)
@@ -729,6 +730,16 @@ export function installNavigation(player, opts = {}) {
       dy = q.y - p.y
     p.x = q.x
     p.y = q.y
+    if (g.mode === 'flightlook') {
+      if (!g.moved && Math.hypot(p.x - p.x0, p.y - p.y0) < NAV.TAP_PX) return
+      const first = !g.moved
+      g.moved = true
+      const mx = first ? p.x - p.x0 : dx,
+        my = first ? p.y - p.y0 : dy
+      // the world follows the finger: a drag to the right turns the view left (and the other way in a mirror)
+      player.flight?.look(-mx * NAV.ROT * (camera.userData.mirrored ? -1 : 1), my * NAV.ROT)
+      return
+    }
     if (g.mode === 'pending') {
       if (Math.hypot(p.x - p.x0, p.y - p.y0) < NAV.TAP_PX) return
       clearTimeout(holdTimer)
@@ -807,6 +818,11 @@ export function installNavigation(player, opts = {}) {
     }
     const gest = g
     g = null
+    if (gest.mode === 'flightlook') {
+      if (gest.moved || e.type !== 'pointerup') player.flight?.release()
+      else player.flight?.stop('interrupted')
+      return
+    }
     if (e.type !== 'pointerup') return hideRing()
     if (gest.mode === 'pending' && e.timeStamp - p.t0 < holdMs) return tap(p.x, p.y, p.type, e.timeStamp)
     if (gest.mode === 'orbit' || gest.mode === 'pan' || gest.mode === 'two' || gest.mode === 'done') {
