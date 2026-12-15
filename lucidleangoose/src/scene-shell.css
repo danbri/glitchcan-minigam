@@ -656,6 +656,11 @@ body.clear-view #scene-footer {
   .logo img {
     width: 29px;
   }
+  /* the tool row needs the width on a phone: keep the mark, drop the name */
+  .logo {
+    font-size: 0;
+    letter-spacing: 0;
+  }
   #meter {
     font-size: 10px;
     left: 35px;
