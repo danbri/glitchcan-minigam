@@ -880,3 +880,110 @@ half of the shape change is what the tightened vowel check allows. The man, boy 
 3. Then compare the retrained woman group with `shapes: 'man', shapeMix: 0.5` by the method above (both judges, 50
    sentences) before removing `shapes`. The aim: her own formants (the check bounds) with the man's lip and mode
    ranges.
+
+## Weak vowels and diphthongs: durations, reduction, glide timing (later on 2026-12-15)
+
+Question (after "Transitions"): is the remaining error in short unstressed vowels and diphthong glides? Measured
+against CMU ARCTIC bdl, the same way on recordings and renders, then judged with Whisper small.en and Parakeet-TDT.
+
+Method. 250 bdl sentences (a0001 on, every word in our lexicon; Hub `MikhailT/cmu-arctic`, MIT), phone times by
+PocketSphinx with OUR phones (`tools/ceiling-ref.py`; a scratch copy skipped the few sentences where the grammar pass
+or the alignment fails, and read 450 rows instead of 120). Stress, function-word class and phrase-final position from
+our g2p on the text with the recording's pauses as commas; the engine renders the same text and gives its own segment
+times. Per vowel token (3233 on each side): duration, and F1-F3 at 10, 20, ... 90% (Praat Burg, 5 formants to 5 kHz,
+16 kHz). Scratch scripts (not committed): gen.mjs (annotate / render), meas.py, ana.py, dur.py, ctx.py, cmp.py
+(paired sentence bootstrap SE). Judges: `tune.py --eval --sets train,heldout,heldout2 --conds clean,tel --model
+small.en` (seeded Whisper, 50 Harvard sentences) and Parakeet-TDT 0.6B v2 (harness/judges.py, clean). Audio stays in
+the scratchpad.
+
+### Durations (ms, median, not phrase-final; bdl / engine before)
+
+| vowel | stressed content | unstressed content | function word |
+|---|---|---|---|
+| IY | 110 / 168 | 90 / 130 | 90 / 109 |
+| IH | 50 / 133 | 50 / 86 | 50 / 86 |
+| EH | 80 / 135 | - | 60 / 88 |
+| AE | 140 / 188 | - | 40 / 122 |
+| AA | 120 / 180 | - | 30 / 117 |
+| AH | 70 / 134 | 40 / 87 | 40 / 87 |
+| ER | 130 / 181 | 90 / 140 | 75 / 118 |
+| AY | 130 / 250 | 130 / 192 | 120 / 162 |
+| AW | 160 / 260 | - | 115 / 144 |
+| OY | 190 / 280 | - | - |
+
+- The engine's vowels were 1.42 times bdl's in total, its consonants 0.90 times. The shape was wrong, not only the rate:
+  relative to the median accented vowel, bdl's IH is 0.45 (engine 0.98), UH 0.55 (0.98), EH 0.73 (1.00), AH 0.64
+  (0.99); unstressed and function-word vowels 0.45 (0.64); AY 1.23 (1.85), AW 1.45 (1.92), OY 1.73 (2.07). Citation
+  h-V-d durations (Hillenbrand: IH/IY 0.79) understate the tense/lax contrast of connected speech (bdl 0.45, slt 0.50).
+- Before a voiceless obstruent in the same word, not phrase-final: bdl 0.92 of the pre-voiced duration (stressed), 1.0
+  (unstressed); the engine applied 0.70 (Klatt's citation rule). Phrase-final lengthening: bdl 1.5-2.0 by vowel, median
+  1.73 (stressed) and 1.60 (unstressed); engine 1.45.
+- slt (woman, same 250 sentences) agrees: IH 60 / IY 120, AH0 50, AY 125, AW 150, OY 160 ms.
+
+Change: `VOWEL_MS` in planner.js (bdl medians, 40 ms floor), `VOWEL_KNOBS.durTable` 1 (the VOICE_KNOBS dur* factors
+and the h-V-d durations are now unused unless durTable is set back to 0), `durScale` 2, `finalLen` 1.65,
+`CONS_KNOBS.preVoiceless` 0.9. With the table the engine's class ratios are 1.00 / 0.94 / 0.43 / 0.38 (accented,
+secondary, unstressed, function; bdl 1.00 / 0.82 / 0.45 / 0.45), pre-voiceless 0.90 (bdl 0.92), final 1.69 (1.73).
+
+### Reduction
+
+Mid-vowel F1/F2 (Hz), bdl / engine before: AH0 (n 323) 441/1500 / 588/1387; IH0 406/1802 / 460/1906; IY0 339/2285 /
+433/2171; UW0 344/1504 / 514/1320; ER0 432/1570 / 500/1507. Function words with dictionary stress 1 are reduced by bdl
+too ("was" AA 439/1244 against content AA 701/1160; "to" UW F2 1445) and not by the engine.
+- The reduction target was the neutral tube (man 571/1717 Hz): reduction RAISED F1 of IY, UW and AH0 is too open. Real
+  reduced vowels have a low F1. New: `VOWEL_KNOBS.schwa` moves the target to the mean of the trained IH and UW shapes
+  (man 458/1559/2509, woman 526/1807/2867; neutral at 0). With schwa 1: AH0 482/1512, UW0 431/1241, ER0 457/1427.
+- No context effect in the engine's schwa: bdl AH0 F2 before a labial 1282, before an alveolar 1578, before a velar 1678;
+  the engine 1470-1530 for every place, also with the shorter table durations. Not fixed (the closing gesture starts
+  its time-to-contact before the consonant, so a 56 ms vowel is half over before the lips move).
+- Judged: schwa 1 alone Whisper clean +2.6 +- 2.3, tel +4.9 +- 2.9, Parakeet -2.7 +- 1.3 (judges disagree); with
+  the new durations schwa 1: Whisper +1.2 / +1.9 points worse than without, Parakeet -2.6 better; schwa 0.5 at
+  durScale 2: Whisper +0.8 / +1.2, Parakeet +1.2 (worse). `reduceSchwa` 0.8 (AH0 further to the target) and
+  `reduceFuncStressed` 0.4 were worse for both judges (+1.3 / -0.5 / +0.7 and +3.8 / +3.3 / +0.6). All three stay at 0:
+  measured closer to bdl, not taken, as with weak forms before. Turn them on for listening tests only.
+
+### Diphthongs
+
+Median F2 share of the 10%-to-90% movement at 20, 30, ... 80% of the vowel (F1 for OW), stressed:
+
+| | bdl | engine before | now |
+|---|---|---|---|
+| AY | .05 .12 .24 .36 .52 .70 .87 | -.03 -.08 -.12 -.01 .36 .67 .89 | .01 .08 .23 .41 .59 .75 .92 |
+| AW | .12 .28 .42 .53 .68 .88 .99 | .28 .60 .73 .70 .95 .97 1.0 (F2 hardly moves) | .08 .21 .34 .49 .65 .82 .96 |
+| OY | -.08 -.09 -.06 .06 .30 .53 .91 | -.08 -.17 -.19 -.21 .18 .64 .86 | -.10 -.18 -.20 -.05 .27 .60 .84 |
+
+- bdl's AY and AW glide at a near-constant rate from the first fifth of the vowel; the engine held the onset to 0.45
+  and then jumped (one target step through the critically damped modes is an S curve). End points: bdl AW ends at F2
+  1092 Hz, the engine at 1291 (end shape UH reduced 0.2 to neutral); AY 1878 against 1768.
+- Change: `glideAY/AW/OY` 0.1 / 0.05 / 0.35 and `glideRamp` 0.7 (the end shape in 10 even steps to 0.7 of the vowel),
+  `glideReduce` 0. Now AW ends at 1155 Hz, AY at 1833. EY and OW (trained p80 shapes, `visc`) were close already and
+  are unchanged.
+
+### Result (man, 50 sentences; WER %, paired difference against master f3923211 +- bootstrap SE)
+
+| variant | Whisper clean | Whisper tel | Parakeet clean |
+|---|---|---|---|
+| master f3923211 | 29.8 | 32.0 | 17.7 |
+| table durations, durScale 1.4 (old total vowel time) | 31.4 (+1.6 +- 2.6) | 34.0 (+2.0 +- 2.9) | 15.2 (-2.5 +- 1.7) |
+| same, durScale 1.6, finalLen 1.65, preVoiceless 0.9 | 27.5 (-2.3 +- 1.8) | 32.7 (+0.7 +- 2.8) | 14.0 (-3.8 +- 2.5) |
+| diphthong glides alone (ramp) | 29.0 (-0.8 +- 0.6) | 31.4 (-0.6 +- 0.7) | 16.8 (-0.9 +- 0.7) |
+| both, durScale 1.6 | 27.1 (-2.6 +- 1.7) | 31.8 (-0.1 +- 2.8) | 15.2 (-2.6 +- 2.2) |
+| both, durScale 1.8 | 26.8 (-2.9 +- 2.2) | 31.8 (-0.2 +- 2.8) | 11.6 (-6.1 +- 2.1) |
+| both, durScale 2.0 (taken) | 24.7 (-5.1 +- 2.0) | 27.0 (-5.0 +- 2.6) | 11.4 (-6.4 +- 2.0) |
+| rulef (target from "Transitions") | 24.7 | | 18.5 |
+
+The committed defaults reproduce the durScale 2.0 row exactly (re-run on the final tree). Woman (the voice of f3923211, before the woman-voice
+commits 8bff97e7 and 906026c9), Whisper small.en only, same 50 sentences: clean 30.0 -> 29.9 (-0.1 +- 2.4), tel 39.5 -> 32.4 (-7.1 +- 3.8). The Whisper target from
+"Transitions" (tube at or below rulef, 24.7%) is reached; Parakeet went 17.7 -> 11.4 (rulef 18.5).
+
+check.mjs, rendered h-V-d words at 35% of the vowel (LPC): man worst 6.4% -> 3.5%; woman (906026c9 shapes) heed F1 395
+-> 390 Hz against 437, 9.6% -> 10.8%, over the 10% bound. The woman's IY F1 settles 5 Hz lower later in the (now longer)
+vowel: the steady woman IY is 10.8% low, a fault of her shapes that the longer vowel shows, not of the durations.
+
+Reading. The vowel durations of connected speech (a large tense/lax and stressed/weak contrast, short diphthongs relative
+to the old table, mild pre-voiceless shortening, longer phrase-final vowels) and the diphthong glide timing both move
+the engine towards bdl and both judges agree on the gain. Overall speed matters too: the same relative pattern at
+durScale 1.4 (the old total vowel time) was neutral; at 2.0 the sentences are 13% longer than before (172 s against 152
+s for the 50). That is in the direction the judges prefer ("Tuning": Whisper likes slow speech), so part of the gain is
+rate; vowels are now 2 times bdl's, consonants still 0.9 times (a consonant/vowel balance to look at next). Quality
+reduction (schwa target) matches bdl's formants better but the judges do not agree on it: it is off.

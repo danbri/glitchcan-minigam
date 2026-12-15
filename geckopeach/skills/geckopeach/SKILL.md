@@ -599,9 +599,39 @@ vowel midpoints, CV onsets, VC offsets at -10 and -25 ms by place and manner, an
   -122 Hz, alveolar stop -54 -> -232, velar stop -9 -> -136 (rule -164 to -234); /r/ onset F3 dip 270 -> 578 Hz
   (rule 553); velar onset F2 +58 -> +113 (rule +218). Whisper small.en (seeded, clean): formant 39.0 -> 35.8%, tube
   30.6 -> 29.8%, rulef 24.7% (all n.s. alone, paired SE 3-5 points); Parakeet-TDT tube 18.9 -> 18.0%, rulef 18.5%.
-- Not reached: tube below rulef. Remaining track distance is mostly short unstressed vowels (F1 18.7%) and diphthongs
+- Not reached then: tube below rulef (reached later the same day: "Weak vowels and diphthongs"). Remaining track distance is mostly short unstressed vowels (F1 18.7%) and diphthongs
   (glide starts at 0.45 of the vowel; the rule moves earlier). No vowel retraining was needed: trained shapes are
   exact at 48 kHz, and check.mjs now holds F3 too (LPC 10%; area-function F1-F3 at 35% of h-V-d vowels within 6%).
+
+## Weak vowels and diphthongs (2026-12-15)
+
+Code: `VOWEL_KNOBS`, `VOWEL_MS`, `tableDur`, `schwaShape` in `src/planner.js`; `CONS_KNOBS.preVoiceless` 0.9. Record and
+tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md).
+- Measure against CMU ARCTIC bdl with many sentences: `ceiling-ref.py` reads only 120 rows (about 80 usable); a
+  scratch copy with 450 rows and a skip on alignment failure gave 250 sentences, 3233 vowels. Per token duration and
+  F1-F3 at 10-90% (Praat Burg) on both sides, stress and function class from our g2p, engine times from the planner.
+- **Vowel durations now come from `VOWEL_MS`** (bdl medians per vowel: stressed content, unstressed content,
+  function word; not phrase-final) times `durScale` 2 (`durTable` 1). The h-V-d durations and the VOICE_KNOBS
+  `vowelDur`, `tenseLax`, `dur*` factors are unused unless `durTable` is 0. Why: citation h-V-d durations hide the
+  connected-speech contrast (bdl IH 50 ms, IY 110; weak vowels 0.45 of accented; AY 130 ms, not 1.9 times a lax
+  vowel). slt agrees. `finalLen` 1.65 (bdl median 1.73); `preVoiceless` 0.92 in bdl outside phrase ends (0.7 was
+  Klatt's citation value).
+- **Diphthongs AY AW OY** glide from `glideAY/AW/OY` 0.1 / 0.05 / 0.35 of the vowel in a 10-step ramp to `glideRamp`
+  0.7, to an unreduced end shape (`glideReduce` 0). One step at 0.45 gave an S-curve that started too late; AW's end
+  reduced to neutral never reached bdl's F2 (1290 against 1092 Hz).
+- Overall rate: the bdl pattern at the old total vowel time (durScale 1.4) was neutral for Whisper; 1.8 and 2.0 helped
+  both judges. Sentences are 13% longer than before; vowels 2 x bdl, consonants 0.9 x bdl. Part of the gain is the
+  judges' liking for slow speech: listen before raising durScale further.
+- Results (man, 50 sentences, WER %, before -> after, paired SE): Whisper small.en clean 29.8 -> 24.7 (-5.1 +- 2.0),
+  tel 32.0 -> 27.0 (-5.0 +- 2.6); Parakeet-TDT 17.7 -> 11.4 (-6.4 +- 2.0). rulef (Whisper 24.7, Parakeet 18.5) reached.
+  Woman (voice before 906026c9), Whisper: clean 30.0 -> 29.9, tel 39.5 -> 32.4 (-7.1 +- 3.8).
+- Off, measured but not taken (the judges disagree or both lose): `schwa` (reduce towards the IH/UW mean, F1 458 Hz,
+  instead of the neutral tube, F1 571, which RAISES F1 of reduced IY/UW/AH; bdl AH0 441/1500): Parakeet -2.6 to -2.7,
+  Whisper +1 to +5. `reduceSchwa` 0.8 and `reduceFuncStressed` 0.4 (bdl reduces "was", "to", "of" to schwa): worse.
+- Open: the engine's schwa has no consonant context (bdl AH0 F2 1282 Hz before a labial, 1578 alveolar, 1678 velar;
+  engine 1470-1530 everywhere); `GESTURE_KNOBS.contactShareWeak` (closure lead share after a weak vowel, 0.6 = as
+  stressed) is there for that test, but the lead is limited by the time-to-contact, not the share. EY OW unchanged.
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from

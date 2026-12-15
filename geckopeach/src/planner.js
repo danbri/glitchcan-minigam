@@ -46,6 +46,7 @@ export const GESTURE_KNOBS = {
   contactTip: 1.3,
   contactBody: 1,
   contactShare: 0.6, // but at most this share of the preceding vowel
+  contactShareWeak: 0.6, // the same after an unstressed vowel or a function word's vowel (short; gestures overlap more)
   fricReach: 0.8, // a fricative's constriction gesture leads by its time to reach this share of the target degree
   velarBack: 0.67, // body place of /k g ng/ next to a back vowel (velar 0.63 put the closure behind the pinch)
   velarRelax: 0.6, // share of the vowel's mode weights the tongue body gives up in a back-vowel velar (pharynx widens)
@@ -57,10 +58,11 @@ export const GESTURE_KNOBS = {
   rLipLen: 0.13,
 }
 export const GESTURE_KNOB_RANGES = {
-  contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
+  contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
 }
 const GK = GESTURE_KNOBS
+const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
 // Time (s) for a critically damped articulator (OMEGA, rad/s) to cover share f of a step: (1 + u) e^-u = 1 - f.
 function reachTime(omega, f) {
   let lo = 0
@@ -91,24 +93,70 @@ function velarShape(g, c, s, table) {
   const q = Object.fromEntries(Q.map((k) => [k, vt[k] * (1 - GK.velarRelax)]))
   return { ...g, on: { ...g.on, bodyPlace: GK.velarBack, ...q }, relaxed: true }
 }
+// Vowel durations, reduction and diphthong timing in connected speech, measured against CMU ARCTIC bdl (250
+// sentences, PocketSphinx phone times with our phones; record: the geckopeach skill, "Weak vowels and diphthongs").
+export const VOWEL_KNOBS = {
+  durTable: 1, // 0: Hillenbrand h-V-d durations times the VOICE_KNOBS dur* factors (before 2026-12-15); 1: the ARCTIC table (VOWEL_MS)
+  durScale: 2, // times VOWEL_MS: bdl reads fast; 1.4 kept the old total vowel time, 1.8 and 2 were better for both judges
+  durFloor: 0.04, // s: shortest table vowel before durScale (PocketSphinx cannot place a phone under 30 ms)
+  finalLen: 1.65, // phrase-final vowel lengthening (bdl: 1.5-2.0 by vowel, median 1.7; was 1.45)
+  schwa: 0, // reduction target: 0 = the neutral tube (F1 571 Hz, man), 1 = the mean of the IH and UW shapes (458/1559)
+  reduceSchwa: 0, // an unstressed AH (CMUdict's schwa) moves at least this share towards the reduction target
+  reduceFuncStressed: 0, // a function word with dictionary stress 1 or 2 is reduced this much (bdl reduces it)
+  glideAY: 0.1, // glide start, share of the vowel, per diphthong (was 0.45, 0.45, 0.5: the glide came too late)
+  glideAW: 0.05,
+  glideOY: 0.35,
+  glideReduce: 0, // reduction of the diphthong's end shape (was 0.2: AW ended at F2 1290 Hz, bdl 1090)
+  glideRamp: 0.7, // 0: the end shape is one step at the glide start; else a ramp that reaches it at this share of the vowel
+}
+export const VOWEL_KNOB_RANGES = {
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8],
+  glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1],
+}
+const VK = VOWEL_KNOBS
+// Median vowel durations (ms) in CMU ARCTIC bdl, not phrase-final: [stressed content word, unstressed content word,
+// function word]. null: too few tokens (under 6); the planner then takes the stressed value times the class median
+// ratio (0.45 unstressed, 0.45 function word).
+export const VOWEL_MS = {
+  IY: [110, 90, 90], IH: [50, 50, 50], EY: [120, null, 100], EH: [80, null, 60], AE: [140, null, 40], AA: [120, null, 30],
+  AO: [120, 105, 30], OW: [130, 100, 120], UH: [60, null, 50], UW: [120, 60, 50], AH: [70, 40, 40], ER: [130, 90, 75],
+  AY: [130, 130, 120], AW: [160, null, 115], OY: [190, null, null], AX: [40, 40, 40],
+}
+function tableDur(v, stress, func) {
+  const row = VOWEL_MS[v] || VOWEL_MS.AH
+  const k = func ? 2 : stress === 0 ? 1 : 0
+  const ms = row[k] ?? row[0] * 0.45
+  return Math.max(VK.durFloor, ms / 1000) * VK.durScale
+}
 const LEAD_VELUM = 0.07
 const PAUSE = { ',': 0.2, '.': 0.38, '!': 0.38, '?': 0.38 }
 
 // Vowel shape targets from the trained table, with reduction towards neutral.
 // key: 'p' (steady state), 'p20' or 'p80' (shape at 20% or 80% of the vowel).
-export function vowelTargets(table, v, reduce = 0, key = 'p') {
-  if (v === 'AX') return vowelTargets(table, 'AH', Math.max(0.5, reduce), key)
+// schwa: reduce towards the reduced-vowel shape (VOWEL_KNOBS.schwa) instead of the neutral tube.
+export function vowelTargets(table, v, reduce = 0, key = 'p', schwa = false) {
+  if (v === 'AX') return vowelTargets(table, 'AH', Math.max(0.5, reduce), key, schwa)
   const row = table[v] || table.AH
   const p = row[key] || row.p
   const k = 1 - reduce
+  const z = schwa ? schwaShape(table) : [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
   return {
-    q0: p[0] * k,
-    q1: p[1] * k,
-    q2: p[2] * k,
-    q3: p[3] * k,
-    lipAp: p[4] * k + NEUTRAL.lipAp * reduce,
-    lipLen: p[5] * k + NEUTRAL.lipLen * reduce,
+    q0: p[0] * k + z[0] * reduce,
+    q1: p[1] * k + z[1] * reduce,
+    q2: p[2] * k + z[2] * reduce,
+    q3: p[3] * k + z[3] * reduce,
+    lipAp: p[4] * k + z[4] * reduce,
+    lipLen: p[5] * k + z[5] * reduce,
   }
+}
+// Reduced-vowel target: the neutral tube moved VOWEL_KNOBS.schwa of the way to the mean of the trained IH and UW
+// shapes (man 458/1559/2509 Hz, woman 526/1807/2867). The neutral tube has F1 571 Hz (man): reduction towards it
+// RAISED F1 of unstressed IY and UW, while CMU ARCTIC bdl's reduced vowels have a low F1 (AH0 441/1500, UW0 344/1504).
+function schwaShape(table) {
+  const a = (table.IH || table.AH).p
+  const b = (table.UW || table.AH).p
+  const n = [0, 0, 0, 0, NEUTRAL.lipAp, NEUTRAL.lipLen]
+  return n.map((x, i) => x + ((a[i] + b[i]) / 2 - x) * VK.schwa)
 }
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]))
@@ -154,7 +202,8 @@ function segmentsOf(phrases, rate, table) {
         if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' || s.p === 'AX' ? V.durUnstressedLax : V.durUnstressed
         else if (s.stress === 2) d *= V.durSecondary
         if (s.word.func) d *= V.durFunc
-        if (i === lastV) d *= 1.45
+        if (VK.durTable > 0) d = Math.exp((1 - VK.durTable) * Math.log(d) + VK.durTable * Math.log(tableDur(s.p, s.stress, s.word.func)))
+        if (i === lastV) d *= VK.finalLen
         // Consonant cue: a vowel is shorter before a voiceless obstruent in its
         // syllable (Klatt 1979; 'cap' vs 'cab'). Owned by the consonant work.
         const nc = all[i + 1] && CONS[all[i + 1].p]
@@ -219,16 +268,23 @@ export function plan(phrases, voice, table, opts = {}) {
     for (let n = s.next; n; n = n.next) if (n.isV) return n
     return null
   }
-  const lipsFor = (v) => (v ? pick(vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, v.stress === 0 ? 0.35 : 0), LIPS) : { lipAp: 0.6, lipLen: 0.06 })
+  // Reduction of a vowel: unstressed (content or function word), a stressed function word, CMUdict's schwa.
+  const redOf = (s) => {
+    let r = s.stress === 0 ? (s.word.func ? V.reduceFunc : V.reduceUnstressed) : s.word.func ? VK.reduceFuncStressed : 0
+    if (s.stress === 0 && (s.p === 'AH' || s.p === 'AX')) r = Math.max(r, VK.reduceSchwa)
+    return r
+  }
+  const lipsFor = (v) => (v ? pick(vowelTargets(table, DIPHTHONGS[v.p]?.[0] || v.p, v.stress === 0 ? (VK.schwa > 0 ? redOf(v) : 0.35) : 0, 'p', true), LIPS) : { lipAp: 0.6, lipLen: 0.06 })
 
   for (const s of segs) {
     const { t0, t1 } = s
     add(t0, 5, { label: s.p })
     if (s.isV) {
-      const red = s.stress === 0 ? (s.word.func ? V.reduceFunc : V.reduceUnstressed) : 0
+      const red = redOf(s)
       const traj = !DIPHTHONGS[s.p] || table[s.p]?.p80
-      const [a, b, g] = traj ? [s.p, null, 0] : DIPHTHONGS[s.p]
-      const tgt = vowelTargets(table, a, red)
+      const [a, b] = traj ? [s.p, null] : DIPHTHONGS[s.p]
+      const g = { AY: VK.glideAY, AW: VK.glideAW, OY: VK.glideOY }[s.p] ?? DIPHTHONGS[s.p]?.[2]
+      const tgt = vowelTargets(table, a, red, 'p', true)
       // The body leads; after /h/ the tract takes the vowel during the /h/.
       let lead = LEAD_BODY
       if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
@@ -240,12 +296,15 @@ export function plan(phrases, voice, table, opts = {}) {
       const labialBefore = s.prev && !s.prev.isV && ['labial', 'labiodental'].includes(CONS[s.prev.p]?.place)
       add(labialBefore ? t0 : t0 - LEAD_LIPS, 1, { a: pick(tgt, LIPS) })
       if (b) {
-        const end = vowelTargets(table, b, Math.max(red, 0.2))
-        add(t0 + g * s.dur, 1, { a: end })
+        const end = vowelTargets(table, b, Math.max(red, VK.glideReduce), 'p', true)
+        // glideRamp > 0: the target moves in 10 even steps from the glide start to glideRamp of the vowel, so the
+        // formants glide at a near-constant rate (bdl's AY and AW); a single step gives an S-shaped jump.
+        if (VK.glideRamp > g) for (let j = 1; j <= 10; j++) add(t0 + (g + ((VK.glideRamp - g) * (j - 1)) / 10) * s.dur, 1, { a: towards(tgt, end, j / 10) })
+        else add(t0 + g * s.dur, 1, { a: end })
       } else if (traj && table[s.p]?.p80 && V.visc > 0) {
         // Vowel-inherent spectral change (Hillenbrand 1995: formants at 20%
         // and 80% of the vowel differ, most in /eI oU/ and the lax vowels).
-        const end = towards(tgt, vowelTargets(table, s.p, red, 'p80'), V.visc)
+        const end = towards(tgt, vowelTargets(table, s.p, red, 'p80', true), V.visc)
         add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
         // Not the lips when a labial follows: in a short vowel this event came after the consonant's lip
         // gesture and undid it (/v/ in "the vase" never narrowed; found by tools/obstruents.py, 2026-12-15).
@@ -288,7 +347,7 @@ export function plan(phrases, voice, table, opts = {}) {
     // segment start. With closureLead 0.02 s alone it came 10-30 ms inside the silent closure.
     const pv = s.prev && s.prev.isV && s.prev.phrase === s.phrase ? s.prev : null
     const lipFrom = pv ? vowelTargets(table, DIPHTHONGS[pv.p]?.[1] || pv.p).lipAp : 1.4
-    const leadFor = (g) => (phraseInit ? K.initLead : Math.max(K.closureLead * (body ? 1.5 : 1), pv ? Math.min(GK.contact * contactTime(g, lipFrom), GK.contactShare * pv.dur) : 0))
+    const leadFor = (g) => (phraseInit ? K.initLead : Math.max(K.closureLead * (body ? 1.5 : 1), pv ? Math.min(GK.contact * contactTime(g, lipFrom), shareOf(pv) * pv.dur) : 0))
     const initLead = phraseInit ? K.initLead : K.closureLead * (body ? 1.5 : 1)
     const voicedNext = s.next && (s.next.isV || (CONS[s.next.p] && CONS[s.next.p].voiced))
     if (c.manner === 'stop' || c.manner === 'affr') {
@@ -349,7 +408,7 @@ export function plan(phrases, voice, table, opts = {}) {
       // "that", "four" as "bye"; tools/obstruents.py onset, 2026-12-15).
       // After a vowel, also at least the time to reach fricReach of the degree (tip or lips), within contactShare.
       const om = c.place === 'labiodental' ? OMEGA.lipAp : OMEGA.tipDeg
-      const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach), GK.contactShare * pv.dur) : 0
+      const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach), shareOf(pv) * pv.dur) : 0
       const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead, reach)
       add(t0 - fLead, 2, { a: { ...g.on, ...extra, velum: 0 } })
       add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
@@ -380,7 +439,7 @@ export function plan(phrases, voice, table, opts = {}) {
       // lips for /w/, body for /y/), within contactShare of the vowel: at a fixed 10-30 ms the VC transition into
       // /r l/ was nearly absent (F1 -6 Hz 25 ms before /r/, rule -106).
       const aOm = c.lateral || c.rhotic ? OMEGA.tipDeg : c.place === 'labial' ? OMEGA.lipAp : OMEGA.bodyDeg
-      const aLead = (base) => (pv ? Math.max(base, Math.min(GK.contact * reachTime(aOm, GK.fricReach), GK.contactShare * pv.dur)) : base)
+      const aLead = (base) => (pv ? Math.max(base, Math.min(GK.contact * reachTime(aOm, GK.fricReach), shareOf(pv) * pv.dur)) : base)
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       if (c.lateral) {
         add(t0 - aLead(0.01), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })

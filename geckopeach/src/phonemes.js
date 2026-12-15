@@ -53,7 +53,7 @@ export const CONS_KNOBS = {
   fricLead: 0.03, // s: a fricative's constriction forms this long before its noise
   teethArea: 0.6, // cm^2, gap at the incisors in front of a sibilant or /t d/
   sLips: 0.9, // cm, least lip opening during /s z/
-  preVoiceless: 0.7, // vowel duration factor before a voiceless obstruent in the same word
+  preVoiceless: 0.9, // vowel duration factor before a voiceless obstruent in the same word (CMU ARCTIC bdl, not phrase-final: 0.92; was 0.7, Klatt's citation value)
   closureLead: 0.02, // s: stop and nasal closing gestures start this early (x1.5 velar)
   nasalGain: 0.5, // sound radiated from the nostrils
   wallGain: 0.1, // voice bar: glottal source radiated through the walls in a closure
