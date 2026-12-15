@@ -5,6 +5,7 @@
 // and always on window.lucidGoose.tools. Characters go through the existing
 // creature packets (agent-control.js); nothing here opens a connection.
 // Tool list, examples and limits: docs/webmcp-20261214.md.
+import { creditStrip, sourcesOf, visibleCredits } from './sources.js'
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
@@ -1568,6 +1569,30 @@ export function worldTools(host) {
     return out
   }
 
+  // list_sources: the sources of the open world at its view, from the registry
+  // (engine/sources.js), so that an agent can give credits in text.
+  function listSources() {
+    const w = world()
+    if (!w) refuse('No world is open.')
+    const list = sourcesOf(w)
+    return {
+      world: w.worldId ?? w.preset?.id ?? null,
+      sources: list.map((s) => ({
+        id: s.id,
+        name: s.name,
+        provides: s.provides,
+        licence: s.licence?.name ?? 'Licence to be confirmed by the owner',
+        licence_url: s.licence?.url ?? null,
+        attribution: s.attribution ?? null,
+        homepage: s.homepage ?? null,
+        ...(s.status?.length ? { status: s.status, note: s.note } : {}),
+      })),
+      visible_on_screen: visibleCredits(list).map((v) => v.text),
+      credit_line: creditStrip(list),
+      note: 'When you describe or show this view, give the attribution of each source. The page shows these in its Sources panel (the "i").',
+    }
+  }
+
   // list_layers / set_layer: the world's layers (the scene layer panel's ids)
   // and its place layers with status and credits.
   function listLayers() {
@@ -1580,7 +1605,7 @@ export function worldTools(host) {
       .map((id) => ({ id, kind: 'scene', on: [...w.layers.get(id)].some((o) => o.visible !== false) }))
     return {
       layers: [...(P?.list() ?? []), ...scene],
-      note: 'set_layer turns one on or off. Place layers carry a status (anything not "existing" is labelled in the view) and a credit line shown on the page.',
+      note: 'set_layer turns one on or off. Place layers carry a status (proposal, historical and others; data only, not drawn as a label in the view) and a credit line; list_sources gives the credits of the view.',
     }
   }
   function setLayer({ id, on }) {
@@ -2040,6 +2065,14 @@ export function worldTools(host) {
         'The layers of the open world with their ids and on/off state: place layers (proposals, historical or fictional places and others, as KML or a JSON-LD or Moglob model manifest) with their status, note, credit line, licence and how many items the clock shows now; then the scene layers.',
       inputSchema: obj({}),
       run: listLayers,
+    },
+    {
+      name: 'list_sources',
+      readOnly: true,
+      description:
+        'The sources of the open world at its current view (data, models, terrain, sounds): name, what each provides here, licence and its URL, the attribution text to give, the source page, and the status of place layers (proposal and others). Use it to credit the sources when you describe or share the view.',
+      inputSchema: obj({}),
+      run: listSources,
     },
     {
       name: 'set_layer',

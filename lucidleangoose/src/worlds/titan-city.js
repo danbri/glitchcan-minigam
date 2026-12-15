@@ -1448,25 +1448,7 @@ export async function titanCity(world, sun) {
     snow.mesh.geometry.dispose()
     planet?.geometry.dispose()
   })
-  world.cleanup(
-    creditLine(
-      'Drift City and its landscape: procedural, from Drift (drift-city/), drawn by the engine. Titan regions after ' +
-        'Cassini maps (names: IAU). Coordinates IAU_2015:60600 (sphere 2,575 km); sky from titan-utc ' +
-        sky0.instant +
-        '.',
-    ),
-  )
-  return { ...start, viewpoints }
-}
+  // Credits: the Sources panel (WORLD_SOURCES.titancity in engine/sources.js).
 
-function creditLine(text) {
-  const doc = globalThis.document
-  if (!doc?.body) return () => {}
-  const el = doc.createElement('div')
-  el.className = 'moglob-credit'
-  el.style.cssText =
-    'position:fixed;left:1.1rem;top:4.4rem;max-width:min(30rem,70vw);font:10px/1.25 system-ui,sans-serif;color:#f4f6f8;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none'
-  el.textContent = text
-  doc.body.append(el)
-  return () => el.remove()
+  return { ...start, viewpoints }
 }

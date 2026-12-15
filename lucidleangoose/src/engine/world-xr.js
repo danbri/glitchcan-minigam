@@ -2,6 +2,7 @@ import { PerspectiveCamera, WebGPUCoordinateSystem, Vector3 } from 'three'
 import { createDuelView, createRig } from './rook-xr.js'
 import { createPresentation } from './rook-present.js'
 import { createXRMenu } from './xr-menu.js'
+import { sourcesOf, visibleCredits } from './sources.js'
 import { tourControls, xrPacing } from './xr-navigation.js'
 import { XR_DEPTH } from './depth.js'
 import { chooseXRPath, foveationChoice, frameRateChoice, xrgpuMode } from './quest-xr.js'
@@ -39,6 +40,9 @@ export async function enterWorldXR(player, ui, screenMode) {
     toast: '',
     detail: '',
     perf: '',
+    // Source names for the panel's credit line, and the short credit a clause asks to keep visible (engine/sources.js).
+    sources: '',
+    credit: '',
   }
   const head = new PerspectiveCamera()
   const eye = new PerspectiveCamera(),
@@ -99,7 +103,8 @@ export async function enterWorldXR(player, ui, screenMode) {
       (menu.items[menu.current]?.name ?? 'Lucid Goose') + '  ·  ' + label(),
       'X  Scenes' +
         (world.expedition ? '' : '     Y  ' + (screenMode ? 'Stereo' : 'Screen')) +
-        (action ? '     A  ' + action.label : ''),
+        (action ? '     A  ' + action.label : '') +
+        (menu.credit ? '     ' + menu.credit : ''),
       4200,
     )
   }
@@ -130,6 +135,9 @@ export async function enterWorldXR(player, ui, screenMode) {
   }
   function attach() {
     world = player.world
+    const list = sourcesOf(world)
+    menu.sources = 'Sources: ' + list.filter((x) => x.id !== 'software').map((x) => x.name).join(' · ')
+    menu.credit = visibleCredits(list).map((v) => v.text).join(' ')
     world.expedition?.enterVR?.()
     if (world.expedition && !screenMode) {
       screenMode = true

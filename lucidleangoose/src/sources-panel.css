@@ -1,0 +1,158 @@
+/* The "i" in the transport bar, the folding OSM line under it, and the Sources sheet.
+   docs/sources-and-credits-20261214.md */
+#sources-info {
+  /* A 44 px target round a small circle. */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: #eef3f9;
+}
+#sources-info span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: grid;
+  place-items: center;
+  font: italic 600 13px/1 Georgia, 'Times New Roman', serif;
+}
+#sources-info:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+#sources-osm {
+  position: absolute;
+  right: 8px;
+  top: calc(100% + 3px);
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: #0b1524e6;
+  color: #e8edf3;
+  font:
+    11px/1.35 Inter,
+    sans-serif;
+  pointer-events: auto;
+}
+#sources-osm a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+body.clear-view #sources-osm {
+  display: none;
+}
+#sources-panel {
+  width: min(36rem, 100vw - 24px);
+  max-height: min(80dvh, 46rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  background: #10151f;
+  color: #eef2f7;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#sources-panel::backdrop {
+  background: #02060ccc;
+}
+#sources-panel .sheet-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 10px 20px;
+  background: #10151f;
+  border-bottom: 1px solid #ffffff14;
+}
+#sources-panel h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 640;
+}
+#sources-panel [data-close] {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: inherit;
+}
+#sources-panel .intro {
+  margin: 12px 20px 4px;
+  color: #b9c6d6;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#sources-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 20px 8px;
+}
+#sources-panel li.source {
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+#sources-panel h3 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 620;
+}
+#sources-panel li p {
+  margin: 3px 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#sources-panel .provides {
+  color: #c9d4e2;
+}
+#sources-panel .status {
+  color: #f1d9a6;
+}
+#sources-panel .attribution {
+  color: #eef2f7;
+}
+#sources-panel a {
+  color: var(--mint);
+  text-underline-offset: 2px;
+}
+#sources-panel .sheet-foot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 20px 18px;
+  font-size: 13px;
+}
+#sources-panel #sources-save {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid #ffffff30;
+  color: inherit;
+}
+@media (max-width: 600px) {
+  /* A bottom sheet on a phone. */
+  #sources-panel {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sources-panel[open] {
+    animation: sources-in 160ms ease-out;
+  }
+  @keyframes sources-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

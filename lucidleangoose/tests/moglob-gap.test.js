@@ -157,13 +157,12 @@ test('Gap: mode from the hash and the vertex cap; sample points miss the London 
   )
 })
 
-test('Gap: the #moglob credit line names the Environment Agency LiDAR heights (OGL v3.0)', () => {
+test('Gap: the #moglob sources name the Environment Agency LiDAR heights (OGL v3.0)', async () => {
   const src = readFileSync(new URL('../src/worlds/moglob.js', import.meta.url), 'utf8')
-  const credit = src.slice(src.indexOf('creditLine(\n'))
-  assert.match(
-    credit,
-    /Environment Agency LiDAR Composite DTM and First Return DSM, © Environment Agency \(OGL v3\.0\)/,
-  )
+  const { SOURCES, WORLD_SOURCES } = await import('../src/engine/sources.js')
+  assert.ok(WORLD_SOURCES.moglob.includes('ea-lidar'))
+  assert.equal(SOURCES['ea-lidar'].name, 'Environment Agency LiDAR Composite DTM and First Return DSM, 1 m')
+  assert.equal(SOURCES['ea-lidar'].licence.name, 'Open Government Licence v3.0')
   assert.match(src, /gapRows\(gap, \{ major: gapPick === 'major' \}\)/)
 })
 

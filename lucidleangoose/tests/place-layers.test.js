@@ -296,7 +296,7 @@ function stubWorld() {
   return world
 }
 
-test('attachPlaceLayers: pins with the status label, gating by the clock, on/off, same-origin only', async () => {
+test('attachPlaceLayers: no pins or stamps over the view, status in the data, gating by the clock, on/off, same-origin only', async () => {
   const world = stubWorld()
   const fetched = []
   const files = {
@@ -341,14 +341,18 @@ test('attachPlaceLayers: pins with the status label, gating by the clock, on/off
     assert.match(list['riverside-south'].credit, /Indicative geometry, not measured or approved/)
     assert.equal(list.walk.licence, 'CC BY 4.0')
 
-    const pin = world.pins.find((p) => p.title.includes('A tower'))
-    assert.equal(pin.title, 'proposal · A tower (proposed)')
-    assert.equal(pin.detail, 'Indicative geometry, not measured or approved')
-    assert.equal(pin.layer, 'place:riverside-south')
-    assert.ok(world.pins.some((p) => p.title === 'historical · Old dock gate'))
+    // No pin, post or credit line over the view (owner, 2026-12-14); the status stays in the data.
+    assert.equal(world.pins.length, 0)
+    const placed = (layer, name) => {
+      let found = null
+      world.objects.get('place:' + layer).traverse((o) => o.userData.place?.name === name && (found = o))
+      return found
+    }
+    assert.equal(placed('riverside-south', 'A tower (proposed)').userData.place.status, 'proposal')
+    assert.equal(list['riverside-south'].credit_text, null)
 
     // Placed in the Docklands frame: metres east and south of One Canada Square, then 0.1 unit a metre.
-    const tower = pin.object
+    const tower = placed('riverside-south', 'A tower (proposed)')
     const [x, , z] = docklandsFrame().toLocal(-0.026583, 51.504111, 0)
     assert.ok(Math.abs(tower.position.x - x) < 1e-6 && Math.abs(tower.position.z - z) < 1e-6)
     assert.equal(tower.position.y, 3.8) // the quay of the London extract, no groundAt
@@ -359,7 +363,7 @@ test('attachPlaceLayers: pins with the status label, gating by the clock, on/off
     api.setClock({ time_system: 'iso8601', instant: Date.UTC(2025, 5, 1, 12) })
     assert.equal(tower.visible, false)
     assert.equal(api.list().find((l) => l.id === 'riverside-south').shown_now, 0)
-    const gateItem = world.pins.find((p) => p.title === 'historical · Old dock gate').object
+    const gateItem = placed('walk', 'Old dock gate')
     api.setClock({ time_system: 'iso8601', instant: Date.UTC(1900, 0, 1) })
     assert.equal(gateItem.visible, true)
     api.setClock({ time_system: 'iso8601', instant: Date.UTC(2027, 0, 1) })

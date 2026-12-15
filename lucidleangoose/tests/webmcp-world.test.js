@@ -127,6 +127,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'stop_flight',
     'set_time',
     'list_layers',
+    'list_sources',
     'set_layer',
     'list_characters',
     'steer_character',
@@ -160,6 +161,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     stop_flight: false,
     set_time: false,
     list_layers: true,
+    list_sources: true,
     set_layer: false,
     list_characters: true,
     steer_character: false,
@@ -502,7 +504,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 17)
+  assert.equal(registry.size, 18)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)
@@ -630,4 +632,17 @@ test('set_time in a globe world: the instant stays for the whole globe, get_view
   // A lighting name ends the instant.
   await api.call('set_time', { time: 'day' })
   assert.equal(player.world.sunInstant, null)
+})
+
+test('list_sources: the credits of the open world for an agent to give in text', async () => {
+  const { host } = stubHost()
+  host.player.world.worldId = 'london'
+  const api = worldTools(host)
+  const out = await api.call('list_sources')
+  assert.equal(out.world, 'london')
+  const osm = out.sources.find((s) => s.id === 'osm')
+  assert.equal(osm.attribution, '© OpenStreetMap contributors')
+  assert.equal(osm.licence, 'ODbL 1.0')
+  assert.deepEqual(out.visible_on_screen, ['© OpenStreetMap'])
+  assert.ok(out.sources.every((s) => s.licence && s.attribution))
 })

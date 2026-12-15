@@ -205,6 +205,8 @@ export function setup(
   { patrol = false, graph, viewpoint, watch = false, match, chapter, focus, edits, night = false } = {},
 ) {
   return async (world) => {
+    // The world's id for its sources (engine/sources.js WORLD_SOURCES).
+    world.worldId = preset.id
     if (preset.customSky) return preset.build(world)
     world.preset = { ...preset, surface: 0 }
     if (preset.fog) world.scene.fog = new Fog(...preset.fog)

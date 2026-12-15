@@ -77,9 +77,21 @@ import { sexprToScene } from './engine/lucid-sexpr.js'
 import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
 import { sceneSound } from './scene-sound.js'
+import { sourcesPanel } from './sources-panel.js'
 import './scene-shell.css'
 
 const $ = (s) => document.querySelector(s)
+// ?debug (or ?fps) shows the frame counter and motion-phase labels over the view;
+// the default view keeps them off (docs/sources-and-credits-20261214.md).
+const debugView = /(^|[?&])(debug|fps)(=|&|$)/.test(location.search.slice(1))
+$('#meter').hidden = !debugView
+$('#counter').checked = debugView
+// The "i" and the Sources panel (engine/sources.js registry).
+const sources = sourcesPanel({
+  getWorld: () => window.player?.world,
+  getCanvas: () => window.player?.outputCanvas,
+  viewport: $('#viewport'),
+})
 const icon = (node) => createElement(node, { 'aria-hidden': true })
 const icons = {
   Glasses,
@@ -957,7 +969,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     Array.from($('#worlds').children).forEach((button, i) =>
       button.setAttribute('aria-current', i === index),
     )
-    $('#credit').hidden = w.id !== 'london' && !world.rooks
+    sources.worldChanged()
     $('#labels').hidden = !world.pins.length
     refreshLayers()
     $('#exports').replaceChildren()
@@ -1118,7 +1130,7 @@ player.afterFrame = (dt, p) => {
   whaleUI.frame()
   sparUI.frame()
   rookUI.frame()
-  if (p.world.crumble && $('#place').textContent !== p.world.crumble.label)
+  if (debugView && p.world.crumble && $('#place').textContent !== p.world.crumble.label)
     $('#place').textContent = p.world.crumble.label
   if (p.world.wildlife?.subject) {
     const { motion, species } = p.world.wildlife.subject
@@ -1776,7 +1788,7 @@ window.onkeydown = (e) => {
     e.repeat
   )
     return
-  if (gallery.isOpen() || $('#node-editor') || sourceDialog.open) return
+  if (gallery.isOpen() || $('#node-editor') || sourceDialog.open || $('#sources-panel').open) return
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     if (currentEntry) {
       const delta = e.key === 'ArrowRight' ? 1 : -1

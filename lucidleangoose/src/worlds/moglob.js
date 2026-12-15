@@ -8,7 +8,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { DOCKLANDS, globeFrame, localFrame } from '../engine/geo-frame.js'
 import { globeCamera } from '../engine/globe-camera.js'
 import { globeSky, lookOf } from '../engine/sun-sky.js'
-import { RELIEF_CREDIT, WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
+import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
+import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
@@ -16,7 +17,7 @@ import { cellStreamer, tileRoot } from './moglob-cells.js'
 import { decodeRoads, roadGraph, roadKeys, walkingLoop } from './moglob-roads.js'
 import { withCompact } from './moglob-compact.js'
 import { createTerrain, localToGeodetic } from '../engine/terrain.js'
-import { DEM_CREDIT, WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
+import { WORLD_BASE, geoidSampler, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
 import { parseGreens, placeTrees } from './moglob-greens.js'
@@ -109,18 +110,6 @@ function roadRibbons(roads, toLocal, centre, radius, yAt = () => STREET_Y) {
   // Lies on the ground: hidden from the water mirror's camera below it (gpu-mesh.js).
   mesh.userData.reflect = false
   return mesh
-}
-
-function creditLine(text) {
-  const doc = globalThis.document
-  if (!doc?.body) return () => {}
-  const el = doc.createElement('div')
-  el.className = 'moglob-credit'
-  el.style.cssText =
-    'position:fixed;left:1.1rem;top:4.4rem;max-width:min(30rem,70vw);font:10px/1.25 system-ui,sans-serif;color:#f4f6f8;text-shadow:0 1px 2px #000a;z-index:5;pointer-events:none'
-  el.textContent = text
-  doc.body.append(el)
-  return () => el.remove()
 }
 
 export async function moglob(world, sun) {
@@ -334,16 +323,9 @@ export async function moglob(world, sun) {
     }
   }
 
-  world.cleanup(
-    creditLine(
-      'Moglob cells and roads: © OpenStreetMap contributors, Overture Maps Foundation, Microsoft (ODbL 1.0); ' +
-        'heights GHS-BUILT-H © European Union, JRC (CC BY 4.0). Docklands model: © OpenStreetMap contributors (ODbL 1.0); ' +
-        'building heights Environment Agency LiDAR Composite DTM and First Return DSM, © Environment Agency (OGL v3.0); ' +
-        'aerial 2007–08 © Environment Agency (OGL v3.0).' +
-        (trees ? ' Trees: illustrative forms in OSM parks and woods, © OpenStreetMap contributors (ODbL 1.0).' : '') +
-        (terrain ? ' ' + DEM_CREDIT + ' ' + RELIEF_CREDIT : ''),
-    ),
-  )
+  // Credits: the Sources panel (engine/sources.js, docs/sources-and-credits-20261214.md).
+  // The base set is WORLD_SOURCES.moglob; terrain adds its DEM, geoid and world relief.
+  if (terrain) declareSources(world, ['copernicus-glo90', 'egm96', 'etopo2022'])
 
   const treeVP = new Matrix4(),
     treeDir = new Vector3(),

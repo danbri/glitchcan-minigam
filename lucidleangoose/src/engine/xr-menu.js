@@ -32,6 +32,19 @@ export function artwork() {
     ctx.textBaseline = 'middle'
     ctx.fillText(value, x, y, max)
   }
+  function wrap(value, max) {
+    const lines = []
+    let cur = ''
+    for (const word of value.split(' ').filter(Boolean)) {
+      const next = cur ? cur + ' ' + word : word
+      if (cur && ctx.measureText(next).width > max) {
+        lines.push(cur)
+        cur = word
+      } else cur = next
+    }
+    if (cur) lines.push(cur)
+    return lines.slice(0, 4)
+  }
   function frame(height) {
     if (canvas.height !== height) canvas.height = height
     ctx.clearRect(0, 0, width, height)
@@ -75,9 +88,15 @@ export function artwork() {
       if (detail) text(detail, 480, 105, 30, white, 886, 'center', 510)
       return canvas
     }
-    // Frame timing line (gpu-timing.js brief), only when there are numbers.
-    frame(panelHeight + (state.perf ? 52 : 0))
+    // Frame timing line (gpu-timing.js brief), only when there are numbers;
+    // then the sources of this world (engine/sources.js), wrapped.
+    ctx.font = '500 22px Inter, sans-serif'
+    const credit = wrap(state.sources ?? '', 870)
+    const extra = (state.perf ? 52 : 0) + (credit.length ? 14 + credit.length * 30 : 0)
+    frame(panelHeight + extra)
     if (state.perf) text(state.perf, 480, panelHeight + 12, 24, dim, 880, 'center', 510)
+    const top = panelHeight + (state.perf ? 52 : 0)
+    credit.forEach((line, i) => text(line, 480, top + 8 + i * 30, 22, dim, 880, 'center', 500))
     const mode = screenMode ? 'Screen' : 'Stereo'
     if (usable(logo)) ctx.drawImage(logo, 37, 28, 62, 62)
     text('Scenes', 108, 60, 42, white, 152, 'left', 650)

@@ -102,6 +102,8 @@ body.uiHidden .climb, .climb[hidden] { opacity: 0; pointer-events: none; }
 .headName { position: absolute; left: 6px; right: 6px; bottom: 16px; font: 600 10px/1.2 system-ui, sans-serif; color: #cfe9ff; text-shadow: 0 1px 2px #000; letter-spacing: 0.02em; }
 .headCredit { position: absolute; left: 6px; right: 4px; bottom: 4px; font: 7px/1 system-ui, sans-serif; color: rgba(200, 225, 240, 0.55); white-space: nowrap; overflow: hidden; }
 .headFeed.org .headCredit { display: none; }
+/* The LAM credit is in the Sources panel (engine/sources.js, lam); 7 px text over the face is not drawn. */
+.headCredit { display: none; }
 .headOrg { display: none; position: absolute; inset: 30% 12%; border-radius: 50%; border: 2px solid rgba(255, 200, 120, calc(0.35 + 0.65 * var(--lvl, 0))); box-shadow: 0 0 calc(4px + 26px * var(--lvl, 0)) rgba(255, 190, 110, 0.6); }
 .headFeed.org .headOrg { display: block; }
 .headFeed.org canvas { visibility: hidden; }

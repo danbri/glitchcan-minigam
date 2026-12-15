@@ -322,7 +322,39 @@ em {
   background: #ffffff15;
 }
 
-#loading,
+/* Loading: a small spinner under the header, no text over the view (the text is for screen readers). */
+#loading {
+  position: fixed;
+  top: calc(max(env(safe-area-inset-top), 14px) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: #0c1423b3;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#loading[hidden] {
+  display: none;
+}
+#loading span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#loading:before {
+  margin: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading:before {
+    animation-duration: 3s !important;
+  }
+}
 #error {
   position: fixed;
   top: 48%;

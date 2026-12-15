@@ -102,7 +102,7 @@ try {
         const problems = []
         const box = (el) => el.getBoundingClientRect()
         const visible = (el) => el.offsetHeight > 0
-        const selector = '#scene-header button, #scene-footer button, #credit a, #rook-towers'
+        const selector = '#scene-header button, #scene-footer button, #sources-osm a, #rook-towers'
         for (const el of [...document.querySelectorAll(selector)].filter(visible)) {
           const rect = box(el)
           const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)

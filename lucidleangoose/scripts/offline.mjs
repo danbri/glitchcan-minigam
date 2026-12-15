@@ -137,12 +137,12 @@ const exampleLink = document.querySelector('a[download]')
 exampleLink.href = embeddedURL('mobile.json')
 exampleLink.download = 'mobile.json'
 const creditsURL = async name => URL.createObjectURL(await (await fetch(name)).blob())
-const creditsLink = document.querySelector('#credit a:last-child')
+const creditsLink = document.querySelector('#sources-panel a[href$="credits.txt"]')
 creditsURL('london/credits.txt').then(url => creditsLink.href = url)
 const licenses = document.createElement('a')
 licenses.textContent = 'Third-party notices'
 licenses.target = '_blank'
-creditsURL('third-party.txt').then(url => licenses.href = url)
+creditsURL('third-party.txt').then(url => { licenses.href = url; const notices = document.querySelector('#sources-panel a[href$="third-party.txt"]'); if (notices) notices.href = url })
 document.querySelector('#settingsPanel').append(licenses);
 `
 html = html
