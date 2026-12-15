@@ -5,9 +5,12 @@ Engine record: [geckopeach-20261215.md](geckopeach-20261215.md). Skill: `geckope
 
 ## Method
 
-A research subagent read the public pages and repositories. These hosts were blocked in this
-session: dood.al, echen01.github.io, arxiv.org, neurips.cc, people.csail.mit.edu. Where a number
-comes only from a search snippet of a blocked page, this file says so. The owner also had a Gemini
+A research subagent read the public pages and repositories. In the first pass the environment's
+network blocked dood.al, echen01.github.io, arxiv.org and mithrilman.github.io. The owner allowed
+them the same day, and I then read the pages with headless Chromium and curl: the Pink Trombone
+source, the diffTLM project page, the diffTLM paper (arXiv HTML 2609.36737v1), the Convolutional
+VocalTrax paper (arXiv HTML 2611.17181v1) and the diffTLM LICENSE. Every number below is from a
+page read in full, except where marked. The owner also had a Gemini
 report; its claims were checked one by one (table below). I built the CHIMERA CLI from source
 (commit f462be2, 2026-12-10) and rendered our word lists and sentences with it, so we have one
 measured comparison of our own.
@@ -16,10 +19,10 @@ measured comparison of our own.
 
 | Project | Who, licence | Model | Text to speech | Best published number |
 |---|---|---|---|---|
-| [Pink Trombone](https://dood.al/pinktrombone/) | Neil Thapen, 2017; MIT (per ports' READMEs) | Kelly-Lochbaum waveguide, 2 updates per sample, nasal branch | No, a manual instrument | AudioMNIST digit classifier: 10.0% (VocalTrax) and 14.5% (Convolutional VocalTrax) of re-synthesised digits recognised (snippet of arXiv 2611.17181) |
+| [Pink Trombone](https://dood.al/pinktrombone/) | Neil Thapen, version 1.1, March 2017; MIT (notice in the page source) | Kelly-Lochbaum waveguide, 2 updates per sample, nasal branch | No, a manual instrument | AudioMNIST, 600 recordings, classifier trained on real speech: real 86.7%, VocalTrax re-synthesis 10.0% (chance), Convolutional VocalTrax 14.5% (arXiv 2611.17181, Table 3) |
 | [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) ([live](https://chimera-vocal-synth.vercel.app/)) | Jameson Hodge, MIT, about 4.1k stars, 548 forks | Branched staggered-grid FDTD airway at 96 kHz, Rust to WASM in an AudioWorklet; parametric or two-mass glottis; Reynolds-number turbulence; yielding walls; CLAP/VST3/AU plugins | Yes: English (CMUdict + rules), Turkish, Finnish, IPA; singing in more languages | Its own docs/speech-comparison.md: Whisper WER about 37% (real TSP speakers 2.7%); TSP speech distance 1.646 at the 2026-11-07 baseline, 0.795 after batch 3, real-speaker median 0.277 |
 | [Voice Workshop](https://github.com/MithrilMan/voice-workshop) ([live](https://mithrilman.github.io/voice-workshop/)) | Fabio Angela (MithrilMan), Apache-2.0 | Kelly-Lochbaum waveguide, 44 sections, Story 2008 MRI vowel areas; frequency-domain reference (Sondhi and Schroeter) | Yes: English via misaki (89,321 words), about 70 other languages via ipa-dict and CharsiuG2P in ONNX | None for the tract voice. Sister project teacher-in-the-loop (8M-parameter Kokoro students, about 9 MB int8 ONNX): UTMOS 4.47 (af_heart), teacher 4.52 |
-| [Reconstructing the vocal tract](https://echen01.github.io/vocal-tract/) (diffTLM) | Chen, Lee, Sitzmann, NeurIPS 2026, arXiv 2609.36737; licence not found | Differentiable frequency-domain transmission line, forward and backward pass in WebGPU | No: it fits tract shape to audio (the inverse problem) | SI-SDR, STOI, PESQ (Squim); no nasal tract (not in the MRI frames). Numbers not readable here |
+| [Reconstructing the vocal tract](https://echen01.github.io/vocal-tract/) (diffTLM) | Chen, Lee, Sitzmann (MIT CSAIL, MIT RLE, KAIST), NeurIPS 2026 Spotlight, arXiv 2609.36737; code github.com/echen01/diffTLM, MIT (bundled StyleGAN code keeps its own licence) | Differentiable frequency-domain transmission line (chain matrices per frequency, N = 32 sections, 25 ms windows, overlap-add), differentiable turbulence gating for consonants; forward and backward pass in WebGPU. 70x faster than its time-domain solver on an RTX 4090; 71.5x real time | No: it fits tract shape to audio (the inverse problem) | Copy-synthesis of LibriTTS-R (Table 1): SI-SDR 16.4 dB, STOI 0.93, PESQ 1.98 (time-domain solver: 7.3 dB, 0.77, 1.55). Speech autoencoder, Wav2Vec 2.0 encoder to area function to simulator (Table 3, Whisper-type WER): English 5.30% (ground truth 3.91%, TensorTract2 13.00%); better than TensorTract2 in WER in all 9 languages that report WER. No nasal tract (not in the MRI frames) |
 
 Derivatives of Pink Trombone: zakaton/Pink-Trombone (web component, GPL-3.0), chdh/pink-trombone-mod
 (TypeScript, MIT), lostmsu/pink-trombone (Rust), cutelabnyc/pink-trombone-cpp, bgola/supercollider-pinktrombone,
@@ -33,12 +36,16 @@ Leistikow, Cook). No named downstream project of CHIMERA, Voice Workshop or diff
 | Real speech (LibriTTS-R / VCTK, as scored in SPARC) | | 4.22% / 1.66% | 4.01 / 3.65 |
 | F5-TTS | neural, flow matching | 2.42% (LibriSpeech-PC test-clean); 2.20% in a re-run | UTMOS 3.93 (re-run) |
 | Kokoro-82M | neural, small | | UTMOS about 4.46-4.52 |
+| diffTLM autoencoder (copy-synthesis from real speech, not TTS) | physical tube, area function from a neural encoder | 5.30% English | |
 | SPARC (Cho et al., arXiv 2406.12998) | 14-channel EMA articulatory code + neural vocoder | 5.43% LibriTTS-R, 3.73% VCTK | 3.82 / 3.67 |
 | CHIMERA | physical model, no neural audio | about 37% (its own Whisper test) | |
 
-So: articulatory *control* with a neural vocoder (SPARC) is already near real speech. A pure physical
-model in the browser (CHIMERA, the best measured) is about 15 times worse in word errors than real or
-neural speech. No browser physical model has a published listening score.
+So: articulatory *control* with a neural vocoder (SPARC) is already near real speech. A physical tube
+with no neural audio can also be near real speech when its shapes come from real speech: diffTLM's
+autoencoder gets 5.30% English WER against 3.91% for the recordings. That is copy-synthesis (it has the
+answer as input), not text to speech. A physical model that speaks from text (CHIMERA, the best measured)
+is about 15 times worse in word errors than real or neural speech. The gap is in the control (shapes and
+timing from text), more than in the tube acoustics. No browser physical model has a published listening score.
 
 ## Our measurement (PocketSphinx, closed sets, 44 words per engine)
 
@@ -62,13 +69,18 @@ the /h/ onset, spectral tilt and too little 1-4 kHz energy, which CHIMERA also r
 
 ## Gemini claims, checked
 
-Verified: CHIMERA author, MIT, about 4.1k stars, Rust/WASM FDTD, plugins, languages; TSP 1.646 vs 0.277
+Verified on the second pass (pages read in full): diffTLM "Spotlight" (project page), "70x" and "RTX 4090"
+(paper and page), "32 sections" (N = 32 in the runtime test), "beats TensorTract2 across 11 languages"
+(Table 3: better WER in the 9 languages with WER; Chinese and Japanese report CER only, also better),
+"86.7% real speech" (arXiv 2611.17181, Table 3). Still wrong: "-26.6 dB SI-SDR". No negative SI-SDR is in
+the paper; 26.61 is TensorTract2's Portuguese WER in Table 3. The paper's SI-SDR is +16.4 dB.
+
+Verified on the first pass: CHIMERA author, MIT, about 4.1k stars, Rust/WASM FDTD, plugins, languages; TSP 1.646 vs 0.277
 (it is the baseline; 0.795 later); Voice Workshop author, Apache-2.0, Story 2008, misaki (English only);
 teacher-in-the-loop is int8 ONNX Kokoro students (about 9 MB); diffTLM authors, venue, arXiv id, WebGPU;
 no nasal tract; Pink Trombone derivatives; AudioMNIST 10.0%/14.5%; SPARC numbers.
 Wrong: 547 forks (548); UTMOS "4.36-4.47" (4.47, 3.88, 3.70). Not found: "9.17 MB", "3.29-4.33% WER",
-"Spotlight", "RTX 4090", "32 sections", "beats TensorTract2 on 11 languages", "-26.6 dB SI-SDR",
-"86.7% real speech", a November 2026 creation date.
+a November 2026 creation date.
 
 ## What to do next, in order
 
@@ -78,7 +90,9 @@ Wrong: 547 forks (548); UTMOS "4.36-4.47" (4.47, 3.88, 3.70). Not found: "9.17 M
    tilt and the lip radiation so 1-4 kHz energy is near natural speech.
 3. Adopt CHIMERA's measurement: Whisper WER needs huggingface.co (blocked here); a per-phone spectral
    distance against real speakers (TSP corpus) shows which phone classes fail.
-4. Fit articulation to a teacher: use the differentiable frequency-domain tract we already have
+4. Fit articulation to real speech: diffTLM shows that this is where the gain is (5.30% WER with shapes
+   from real speech). Its code is MIT, so its encoder and frequency-domain simulator can be studied directly.
+   Fit articulation to a teacher: use the differentiable frequency-domain tract we already have
    (`src/transfer.js`, `src/gpu-fit.js`) to fit per-phone area targets and timing to real or neural speech,
    the approach of diffTLM and Convolutional VocalTrax; SPARC's 50 Hz EMA features are a ready target set.
 5. Only if 1-4 stall: an FDTD airway like CHIMERA's (DC aerodynamics, Reynolds-number turbulence,
