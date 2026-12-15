@@ -3,16 +3,13 @@ import { NEAR_Z } from './depth.js'
 // Both passes consume the same animated parameters and evaluate the same
 // analytic primitives, Boolean operators, pigments, depth and lighting.
 const viewMembers = /* wgsl */ `vp:mat4x4f, eye:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,`
-// Profile counters (stage.fieldOptions.profile; scripts/sdf-overdraw-browser.mjs,
-// docs/sdf-overdraw-20261215.md): per region, fragments invoked, those whose
-// ray enters the box behind the scene's depth (copied after the scene pass),
-// misses, hits, march steps and hits in front of the scene. A measurement
-// variant: the shipped pipelines are made without it.
-const profileFunctions = /* wgsl */ `
+// The scene depth test before the march (since 2026-12-15, docs/sdf-overdraw-20261215.md):
+// the meshes' depth, copied after the scene pass, as a ray parameter. A ray that
+// enters its box behind the scene is hidden: no march. Others stop at the scene.
+// WGSL has no conservative depth (depth_greater), so a pipeline that writes
+// frag_depth gets no early depth test; this is that test, done in the shader.
+const depthFunctions = /* wgsl */ `
 @group(0) @binding(6) var sceneDepth:texture_depth_2d;
-@group(0) @binding(7) var<storage,read_write> tally:array<atomic<u32>>;
-var<private> marchSteps:u32;
-var<private> tallyAt:u32;
 fn sceneStop(frag:vec4f,vp:mat4x4f,ro:vec3f,rd:vec3f)->f32{
  let s=textureLoad(sceneDepth,vec2i(frag.xy),0);
  if(s<=0.){return 3.e38;}
@@ -22,15 +19,27 @@ fn sceneStop(frag:vec4f,vp:mat4x4f,ro:vec3f,rd:vec3f)->f32{
  let den=b.z-s*b.w;
  if(abs(den)<1.e-30){return 3.e38;}
  let t=(s*a.w-a.z)/den;
- return select(3.e38,t,t>0.);
+ // A small margin: a hit at the stored depth fails the depth test anyway.
+ return select(3.e38,t*1.0002+.00002,t>0.);
 }
 `
-const tallyBefore = (ro, rd) => /* wgsl */ `
+// Profile counters (stage.fieldOptions.profile; scripts/sdf-overdraw-browser.mjs):
+// per region, fragments invoked, rays entering the box behind the scene depth,
+// misses, hits and march steps. A measurement variant: the shipped pipelines
+// are made without it.
+const profileFunctions = /* wgsl */ `
+@group(0) @binding(7) var<storage,read_write> tally:array<atomic<u32>>;
+var<private> marchSteps:u32;
+var<private> tallyAt:u32;
+`
+const depthBefore = (profile, ro, rd) => /* wgsl */ `
  let stop=sceneStop(input.clip,vp,${ro},${rd});
- tallyAt=id*8u;
- atomicAdd(&tally[tallyAt],1u);
- marchSteps=0u;
- if(start>stop){atomicAdd(&tally[tallyAt+1u],1u);}`
+ ${profile ? 'tallyAt=id*8u; atomicAdd(&tally[tallyAt],1u); marchSteps=0u;' : ''}
+ if(start>stop){
+   ${profile ? 'atomicAdd(&tally[tallyAt+1u],1u);' : ''}
+   discard;return Fragment();
+ }
+ end=min(end,stop);`
 const tallyAfter = /* wgsl */ `
  atomicAdd(&tally[tallyAt+4u],marchSteps);
  if(t<0.){atomicAdd(&tally[tallyAt+2u],1u);}
@@ -158,6 +167,7 @@ fn slab(origin:vec3f,ray:vec3f,low:vec3f,high:vec3f)->vec2f {
  let far=max(a,b);
  return vec2f(max(near.x,max(near.y,near.z)),min(far.x,min(far.y,far.z)));
 }
+${depthFunctions}
 ${profile ? profileFunctions : ''}
 // Character hair (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md).
 // The pattern lives in the frame of the region's first primitive, an ellipsoid
@@ -775,7 +785,7 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
    start=max(start,bounds.x);
    end=min(end,bounds.y);
  }
- ${profile ? tallyBefore('ro', 'rd') : ''}
+ ${depthBefore(profile, 'ro', 'rd')}
  let t=traceInterval(info,ro,rd,start,end);
  ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}
@@ -856,8 +866,9 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  let rotated=slab(origin*block.basis,ray*block.basis,block.lower.xyz,block.upper.xyz);
  let bounds=slab(origin,ray,block.low.xyz,block.high.xyz);
  let start=max(.00001,max(rotated.x,bounds.x));
- ${profile ? tallyBefore('origin', 'ray') : ''}
- let t=traceInterval(info,origin,ray,start,min(rotated.y,bounds.y));
+ var end=min(rotated.y,bounds.y);
+ ${depthBefore(profile, 'origin', 'ray')}
+ let t=traceInterval(info,origin,ray,start,end);
  ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}
  let p=origin+ray*t;

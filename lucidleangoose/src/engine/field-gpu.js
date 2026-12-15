@@ -192,8 +192,8 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   const poses = capacity ? new Float32Array(FLEET_HEADER + capacity * poseFloats(portable)) : null
   const lot = poses ? new Uint32Array(poses.buffer, 0, FLEET_HEADER) : null
   const fleet = poses ? make(poses.byteLength, 'Field fleet poses') : null
-  // One pipeline and bind group per shader variant; the profile variant binds
-  // that frame's scene depth copy (a new view after a resize) and its counters.
+  // One pipeline and bind group per shader variant (plain, profile); each binds
+  // that frame's scene depth copy (a new view after a resize); profile, its counters.
   const outputs = new Map()
   let tally = null,
     tallyRead = null,
@@ -219,7 +219,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       ...(portable ? [] : [[3, boxes]]),
       ...(fleet ? [[5, fleet]] : []),
     ].map(([binding, buffer]) => ({ binding, resource: { buffer } }))
-    if (key) entries.push({ binding: 6, resource: depthView })
+    entries.push({ binding: 6, resource: depthView })
     if (flags.profile) entries.push({ binding: 7, resource: { buffer: tally } })
     const made = { pipe, group: device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries }), depthView }
     outputs.set(key, made)
@@ -325,9 +325,10 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       pass.dispatchWorkgroups(Math.ceil(end / 64) - block)
       pass.end()
     },
-    // flags: { profile } (stage.fieldOptions); depthView: the scene depth copy, when profiling.
+    // flags: { profile } (stage.fieldOptions); depthView: the scene's depth before the fields (a copy).
     draw(pass, flags = {}, depthView = null) {
-      const use = depthView ? flags : {}
+      if (!(count && instances)) return false
+      const use = flags
       const { pipe, group } = output(use, depthView)
       pass.setPipeline(pipe)
       pass.setBindGroup(0, group)
@@ -460,7 +461,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   // Measurement only, set by scripts (scripts/sdf-overdraw-browser.mjs): profile
   // counters per field region. No URL option and no UI.
   const fieldFlags = { profile: false }
-  let sceneDepth = null
+  let sceneDepth = null,
+    sceneDepthView = null
   let depth,
     target,
     output,
@@ -474,7 +476,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     serial = 0
   function invalidate() {
     sceneDepth?.destroy()
-    sceneDepth = null
+    sceneDepth = sceneDepthView = null
     depth?.destroy()
     target?.destroy()
     output?.destroy()
@@ -486,7 +488,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     height = h
     const size = [width, height]
     // TEXTURE_BINDING: the lens pass reads depth for a world's depth of field (preset.lens.focus)
-    // COPY_SRC: the field profile copies it (stage.fieldOptions).
+    // COPY_SRC: copied for the SDF fields' scene depth test.
     depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC })
     if (readback) {
       target = device.createTexture({
@@ -663,9 +665,9 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         ...(timed && index >= 0 && { timestampWrites: timed.writes(index) }),
       })
     }
-    // The profile reads the meshes' depth: end the pass before the region
-    // fields, copy depth, go on in a new pass.
-    const cut = fieldFlags.profile && batches.some((b) => b.count > 0 && b.instances > 0)
+    // The scene depth test of the region fields (field-shader.js sceneStop) reads
+    // the meshes' depth: end the pass before them, copy depth, go on in a new pass.
+    const cut = batches.some((b) => b.count > 0 && b.instances > 0)
     let pass = scenePass(SCENE, true, !split && !cut)
     if (outdoors) {
       if (view.landscape) scenery.draw(pass, view)
@@ -679,14 +681,15 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       pass.end()
       if (cut) {
         sceneDepth ??= device.createTexture({
-          label: 'Scene depth for the SDF field profile',
+          label: 'Scene depth for the SDF fields',
           size: [width, height],
           format: depthFormat,
           usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
         })
+        sceneDepthView ??= sceneDepth.createView()
         encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
-        depthCopy = sceneDepth.createView()
-        for (const batch of batches) batch.clearTally(encoder)
+        depthCopy = sceneDepthView
+        if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
       }
       pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
       layers?.drawFields(pass, view)
@@ -856,6 +859,8 @@ async function probeFields(gpu) {
     size,
     usage: GPUTextureUsage.RENDER_ATTACHMENT,
   })
+  // Nothing in front: a new texture reads zero, the far plane.
+  const scene = device.createTexture({ format: depthFormat, size, usage: GPUTextureUsage.TEXTURE_BINDING })
   const result = device.createBuffer({
     size: size[1] * 256,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
@@ -874,7 +879,7 @@ async function probeFields(gpu) {
         depthStoreOp: 'discard',
       },
     })
-    batch.draw(pass)
+    batch.draw(pass, {}, scene.createView())
     pass.end()
     encoder.copyTextureToBuffer({ texture: color }, { buffer: result, bytesPerRow: 256 }, size)
     device.queue.submit([encoder.finish()])
@@ -892,6 +897,7 @@ async function probeFields(gpu) {
     batch.dispose()
     color.destroy()
     depth.destroy()
+    scene.destroy()
     result.destroy()
   }
 }

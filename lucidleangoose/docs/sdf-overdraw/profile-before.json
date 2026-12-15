@@ -1,0 +1,1186 @@
+{
+ "chromium": "158.0.8127.88",
+ "fields": "default",
+ "results": [
+  {
+   "case": "crumble",
+   "at": "near",
+   "range_m": 30,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 79265,
+     "hidden": 86,
+     "missed": 48742,
+     "hit": 30523,
+     "kept": 30523,
+     "steps": 462827,
+     "top": [
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 11389,
+       "hidden": 0,
+       "missed": 6757,
+       "hit": 4632,
+       "steps": 75184,
+       "kept": 4632
+      },
+      {
+       "region": 28,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 9136,
+       "hidden": 0,
+       "missed": 5825,
+       "hit": 3311,
+       "steps": 49096,
+       "kept": 3311
+      },
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 7793,
+       "hidden": 0,
+       "missed": 4532,
+       "hit": 3261,
+       "steps": 47467,
+       "kept": 3261
+      },
+      {
+       "region": 26,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 7861,
+       "hidden": 0,
+       "missed": 5362,
+       "hit": 2499,
+       "steps": 41637,
+       "kept": 2499
+      },
+      {
+       "region": 8,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 6197,
+       "hidden": 0,
+       "missed": 3435,
+       "hit": 2762,
+       "steps": 40341,
+       "kept": 2762
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 644,
+     "hidden": 644,
+     "missed": 423,
+     "hit": 221,
+     "kept": 0,
+     "steps": 2760,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 155,
+       "hidden": 155,
+       "missed": 90,
+       "hit": 65,
+       "steps": 866,
+       "kept": 0
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 59,
+       "hidden": 59,
+       "missed": 42,
+       "hit": 17,
+       "steps": 253,
+       "kept": 0
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 57,
+       "hidden": 57,
+       "missed": 40,
+       "hit": 17,
+       "steps": 244,
+       "kept": 0
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 61,
+       "hidden": 61,
+       "missed": 38,
+       "hit": 23,
+       "steps": 225,
+       "kept": 0
+      },
+      {
+       "region": 78,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 47,
+       "hidden": 47,
+       "missed": 34,
+       "hit": 13,
+       "steps": 198,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 7,
+    "median": 1204.365,
+    "p95": 1536.385,
+    "max": 1536.385,
+    "mean": 1215.037,
+    "over11": 7,
+    "over14": 7
+   },
+   "submit": {
+    "n": 7,
+    "median": 18496.041,
+    "p95": 21389.87,
+    "max": 21389.87,
+    "mean": 18618.972,
+    "over11": 7,
+    "over14": 7
+   }
+  },
+  {
+   "case": "crumble",
+   "at": "mid",
+   "range_m": 80,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 20248,
+     "hidden": 20248,
+     "missed": 12618,
+     "hit": 7630,
+     "kept": 0,
+     "steps": 116525,
+     "top": [
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 2793,
+       "hidden": 2793,
+       "missed": 1628,
+       "hit": 1165,
+       "steps": 18184,
+       "kept": 0
+      },
+      {
+       "region": 28,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 2504,
+       "hidden": 2504,
+       "missed": 1756,
+       "hit": 748,
+       "steps": 12542,
+       "kept": 0
+      },
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 1965,
+       "hidden": 1965,
+       "missed": 1144,
+       "hit": 821,
+       "steps": 11840,
+       "kept": 0
+      },
+      {
+       "region": 26,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 2011,
+       "hidden": 2011,
+       "missed": 1297,
+       "hit": 714,
+       "steps": 10859,
+       "kept": 0
+      },
+      {
+       "region": 8,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 1530,
+       "hidden": 1530,
+       "missed": 889,
+       "hit": 641,
+       "steps": 9956,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 247,
+     "hidden": 247,
+     "missed": 170,
+     "hit": 77,
+     "kept": 0,
+     "steps": 1050,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 55,
+       "hidden": 55,
+       "missed": 32,
+       "hit": 23,
+       "steps": 279,
+       "kept": 0
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 20,
+       "hidden": 20,
+       "missed": 12,
+       "hit": 8,
+       "steps": 116,
+       "kept": 0
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 24,
+       "hidden": 24,
+       "missed": 18,
+       "hit": 6,
+       "steps": 110,
+       "kept": 0
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 24,
+       "hidden": 24,
+       "missed": 19,
+       "hit": 5,
+       "steps": 100,
+       "kept": 0
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 21,
+       "missed": 16,
+       "hit": 5,
+       "steps": 69,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 6,
+    "median": 368.755,
+    "p95": 387.583,
+    "max": 387.583,
+    "mean": 322.709,
+    "over11": 6,
+    "over14": 6
+   },
+   "submit": {
+    "n": 6,
+    "median": 24054.61,
+    "p95": 28294.973,
+    "max": 28294.973,
+    "mean": 24235.813,
+    "over11": 6,
+    "over14": 6
+   }
+  },
+  {
+   "case": "crumble",
+   "at": "far",
+   "range_m": 250,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 2108,
+     "hidden": 2108,
+     "missed": 1341,
+     "hit": 767,
+     "kept": 0,
+     "steps": 12170,
+     "top": [
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 275,
+       "hidden": 275,
+       "missed": 162,
+       "hit": 113,
+       "steps": 1923,
+       "kept": 0
+      },
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 206,
+       "hidden": 206,
+       "missed": 125,
+       "hit": 81,
+       "steps": 1395,
+       "kept": 0
+      },
+      {
+       "region": 28,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 281,
+       "hidden": 281,
+       "missed": 205,
+       "hit": 76,
+       "steps": 1378,
+       "kept": 0
+      },
+      {
+       "region": 26,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 212,
+       "hidden": 212,
+       "missed": 136,
+       "hit": 76,
+       "steps": 1108,
+       "kept": 0
+      },
+      {
+       "region": 8,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 149,
+       "hidden": 149,
+       "missed": 89,
+       "hit": 60,
+       "steps": 931,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 33,
+     "hidden": 33,
+     "missed": 17,
+     "hit": 16,
+     "kept": 0,
+     "steps": 122,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 6,
+       "hidden": 6,
+       "missed": 2,
+       "hit": 4,
+       "steps": 38,
+       "kept": 0
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 4,
+       "hidden": 4,
+       "missed": 4,
+       "hit": 0,
+       "steps": 12,
+       "kept": 0
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 4,
+       "hidden": 4,
+       "missed": 3,
+       "hit": 1,
+       "steps": 10,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 4,
+       "op": "smoothUnion",
+       "invoked": 1,
+       "hidden": 1,
+       "missed": 0,
+       "hit": 1,
+       "steps": 9,
+       "kept": 0
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 2,
+       "hidden": 2,
+       "missed": 1,
+       "hit": 1,
+       "steps": 8,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 3,
+    "median": 76.949,
+    "p95": 94.882,
+    "max": 94.882,
+    "mean": 82.713,
+    "over11": 3,
+    "over14": 3
+   },
+   "submit": {
+    "n": 3,
+    "median": 39146.932,
+    "p95": 39610.771,
+    "max": 39610.771,
+    "mean": 38671.27,
+    "over11": 3,
+    "over14": 3
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "near",
+   "range_m": 8,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 368,
+     "hidden": 0,
+     "missed": 219,
+     "hit": 149,
+     "kept": 149,
+     "steps": 1664,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 78,
+       "hidden": 0,
+       "missed": 42,
+       "hit": 36,
+       "steps": 505,
+       "kept": 36
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 35,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 12,
+       "steps": 158,
+       "kept": 12
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 34,
+       "hidden": 0,
+       "missed": 18,
+       "hit": 16,
+       "steps": 156,
+       "kept": 16
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 37,
+       "hidden": 0,
+       "missed": 24,
+       "hit": 13,
+       "steps": 149,
+       "kept": 13
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 30,
+       "hidden": 0,
+       "missed": 20,
+       "hit": 10,
+       "steps": 118,
+       "kept": 10
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 15619,
+     "hidden": 0,
+     "missed": 4690,
+     "hit": 10929,
+     "kept": 10929,
+     "steps": 83009,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 7796,
+       "hidden": 0,
+       "missed": 1285,
+       "hit": 6511,
+       "steps": 42516,
+       "kept": 6511
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 3461,
+       "hidden": 0,
+       "missed": 2553,
+       "hit": 908,
+       "steps": 24399,
+       "kept": 908
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 2565,
+       "hidden": 0,
+       "missed": 650,
+       "hit": 1915,
+       "steps": 12537,
+       "kept": 1915
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 318,
+       "hidden": 0,
+       "missed": 49,
+       "hit": 269,
+       "steps": 787,
+       "kept": 269
+      },
+      {
+       "region": 24,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 174,
+       "hidden": 0,
+       "missed": 35,
+       "hit": 139,
+       "steps": 664,
+       "kept": 139
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 3592,
+     "hidden": 123,
+     "missed": 1362,
+     "hit": 2230,
+     "kept": 2189,
+     "steps": 11797,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 2515,
+       "hidden": 123,
+       "missed": 991,
+       "hit": 1524,
+       "steps": 8433,
+       "kept": 1483
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 954,
+       "hidden": 0,
+       "missed": 363,
+       "hit": 591,
+       "steps": 3241,
+       "kept": 591
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 27,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 27,
+       "steps": 27,
+       "kept": 27
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 25,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 24,
+       "steps": 26,
+       "kept": 24
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 26,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 25,
+       "steps": 26,
+       "kept": 25
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 8,
+    "median": 379.831,
+    "p95": 491.839,
+    "max": 491.839,
+    "mean": 377.313,
+    "over11": 8,
+    "over14": 8
+   },
+   "submit": {
+    "n": 8,
+    "median": 18140.786,
+    "p95": 22112.89,
+    "max": 22112.89,
+    "mean": 18296.874,
+    "over11": 8,
+    "over14": 8
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "mid",
+   "range_m": 25,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 245,
+     "hidden": 0,
+     "missed": 133,
+     "hit": 112,
+     "kept": 112,
+     "steps": 1439,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 48,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 25,
+       "steps": 482,
+       "kept": 25
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 13,
+       "hit": 8,
+       "steps": 145,
+       "kept": 8
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 25,
+       "hidden": 0,
+       "missed": 14,
+       "hit": 11,
+       "steps": 115,
+       "kept": 11
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 13,
+       "hit": 8,
+       "steps": 114,
+       "kept": 8
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 12,
+       "hit": 9,
+       "steps": 91,
+       "kept": 9
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 11053,
+     "hidden": 0,
+     "missed": 3070,
+     "hit": 7983,
+     "kept": 7983,
+     "steps": 71043,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 5596,
+       "hidden": 0,
+       "missed": 791,
+       "hit": 4805,
+       "steps": 36880,
+       "kept": 4805
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 2362,
+       "hidden": 0,
+       "missed": 1753,
+       "hit": 609,
+       "steps": 21616,
+       "kept": 609
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 1664,
+       "hidden": 0,
+       "missed": 402,
+       "hit": 1262,
+       "steps": 9699,
+       "kept": 1262
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 263,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 240,
+       "steps": 687,
+       "kept": 240
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 195,
+       "hidden": 0,
+       "missed": 18,
+       "hit": 177,
+       "steps": 471,
+       "kept": 177
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 3033,
+     "hidden": 160,
+     "missed": 1130,
+     "hit": 1903,
+     "kept": 1840,
+     "steps": 10447,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 2128,
+       "hidden": 160,
+       "missed": 819,
+       "hit": 1309,
+       "steps": 7510,
+       "kept": 1246
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 805,
+       "hidden": 0,
+       "missed": 307,
+       "hit": 498,
+       "steps": 2830,
+       "kept": 498
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 22,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 22,
+       "steps": 24,
+       "kept": 22
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 20,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 20,
+       "steps": 22,
+       "kept": 20
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 20,
+       "steps": 22,
+       "kept": 20
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 6,
+    "median": 257.836,
+    "p95": 290.417,
+    "max": 290.417,
+    "mean": 231.219,
+    "over11": 6,
+    "over14": 6
+   },
+   "submit": {
+    "n": 6,
+    "median": 21905.45,
+    "p95": 25117.212,
+    "max": 25117.212,
+    "mean": 20993.954,
+    "over11": 6,
+    "over14": 6
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "far",
+   "range_m": 80,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 116,
+     "hidden": 116,
+     "missed": 79,
+     "hit": 37,
+     "kept": 0,
+     "steps": 533,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 24,
+       "hidden": 24,
+       "missed": 13,
+       "hit": 11,
+       "steps": 173,
+       "kept": 0
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 12,
+       "hidden": 12,
+       "missed": 7,
+       "hit": 5,
+       "steps": 66,
+       "kept": 0
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 15,
+       "hidden": 15,
+       "missed": 13,
+       "hit": 2,
+       "steps": 46,
+       "kept": 0
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 10,
+       "hidden": 10,
+       "missed": 7,
+       "hit": 3,
+       "steps": 39,
+       "kept": 0
+      },
+      {
+       "region": 78,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 8,
+       "hidden": 8,
+       "missed": 6,
+       "hit": 2,
+       "steps": 29,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 3097,
+     "hidden": 3097,
+     "missed": 850,
+     "hit": 2247,
+     "kept": 0,
+     "steps": 20179,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 1496,
+       "hidden": 1496,
+       "missed": 140,
+       "hit": 1356,
+       "steps": 8899,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 735,
+       "hidden": 735,
+       "missed": 559,
+       "hit": 176,
+       "steps": 7772,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 481,
+       "hidden": 481,
+       "missed": 109,
+       "hit": 372,
+       "steps": 2791,
+       "kept": 0
+      },
+      {
+       "region": 24,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 38,
+       "hidden": 38,
+       "missed": 5,
+       "hit": 33,
+       "steps": 138,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 61,
+       "hidden": 61,
+       "missed": 3,
+       "hit": 58,
+       "steps": 118,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 957,
+     "hidden": 957,
+     "missed": 379,
+     "hit": 578,
+     "kept": 0,
+     "steps": 3209,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 662,
+       "hidden": 662,
+       "missed": 259,
+       "hit": 403,
+       "steps": 2290,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 264,
+       "hidden": 264,
+       "missed": 112,
+       "hit": 152,
+       "steps": 891,
+       "kept": 0
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 8,
+       "hidden": 8,
+       "missed": 1,
+       "hit": 7,
+       "steps": 8,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 8,
+       "hidden": 8,
+       "missed": 3,
+       "hit": 5,
+       "steps": 7,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 8,
+       "hidden": 8,
+       "missed": 4,
+       "hit": 4,
+       "steps": 6,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 5,
+    "median": 153.595,
+    "p95": 239.94,
+    "max": 239.94,
+    "mean": 162.356,
+    "over11": 5,
+    "over14": 5
+   },
+   "submit": {
+    "n": 5,
+    "median": 29687.123,
+    "p95": 34394.463,
+    "max": 34394.463,
+    "mean": 29535.219,
+    "over11": 5,
+    "over14": 5
+   }
+  }
+ ],
+ "errors": [
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}

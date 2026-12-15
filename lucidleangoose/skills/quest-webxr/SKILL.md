@@ -159,6 +159,40 @@ mode always did. Numbers: docs/draw-calls-20261214.md, section 9.
    traces (the `hz-perfetto-debug` skill). Do not run `metavr` or `npx` commands from
    the Meta skills without the owner (PROVENANCE.md).
 
+7. **Bench frame minimum and A/B [measured in software, 2026-12-15]:** a scenario holds
+   until it has `?benchframes=` frames (`scripts/bench.mjs --frames`, default 30), capped
+   by `?benchcap=` seconds; fewer frames show `TOO FEW FRAMES` and no times. A fixed
+   hold gave 0-3 frames at load average 15-30 and every cost of the morning was noise.
+   Load average here reached 28 on 4 cores from other sessions: one baseline of six
+   scenarios, both variants, took about 70 minutes. `?benchab=<switch>` interleaves A
+   and B of a bench-only runtime switch (`src/engine/ab-toggles.js`) in one page.
+   **Owner rule, 2026-12-15:** no old/new runtime switches in the app ("crumble=old
+   switch ... more and more hardcoded cruft"). Compare two builds (two commits, run at
+   the same time so they share the load), or a switch only the bench sets; when the new
+   path works, delete the old one. docs/bench-20261214.md, section 7.
+8. **SDF field overdraw [measured in software, 2026-12-15]:** count before guessing.
+   `node scripts/sdf-overdraw-browser.mjs` turns on per-region counters
+   (`stage.fieldOptions.profile`, never in the UI): fragments invoked, rays that enter
+   the box behind the scene depth, misses, hits, steps. Findings: a field that writes
+   `frag_depth` gets no early depth test (WGSL has no conservative depth), so a
+   character behind a building marched every fragment and lost them all at the depth
+   test (Crumble at 80 m: 20,248 fragments, 116,525 steps, 0 kept). The region fields
+   now test the scene depth in the shader (a copy of the depth after the mesh pass):
+   fields pass 369 -> 64 ms there, pictures identical (0 differing pixels, both field
+   modes). Visible characters gain nothing: their cost is misses inside overlapping
+   region boxes (Crumble near: 61 % of 79,265 fragments miss), and oriented boxes for
+   ellipsoid compounds cut the mean projected box area by under 1 % (not shipped). The
+   depth copy ends the scene pass before the fields: on a tiled GPU (Quest, phones)
+   that is one more store and load of colour and depth, [untested] on a device.
+   Front-to-back sorting does nothing while the depth test is late.
+   docs/sdf-overdraw-20261215.md.
+9. **Near plane near the ground:** a view's near of 0.5 units (5 m) with the eye 2.4 m
+   over a quay cut the pavement away on a phone and showed the water under the quay as a
+   band of sky (the cab rank deep link). `globe-camera.js groundNear` keeps near under a
+   quarter of the eye's clearance; `node scripts/near-ground-browser.mjs` checks that
+   pose in full and Lite. A band of the wrong surface with a straight edge across the
+   screen is the near plane: check `camera.near` against the eye's height first.
+
 Headless checks in this container:
 
     npx vite build --outDir /tmp/.../dist     # never rebuild or commit app/ for this

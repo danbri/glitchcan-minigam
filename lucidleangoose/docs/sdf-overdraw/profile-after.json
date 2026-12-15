@@ -1,0 +1,1186 @@
+{
+ "chromium": "158.0.8127.88",
+ "fields": "default",
+ "results": [
+  {
+   "case": "crumble",
+   "at": "near",
+   "range_m": 30,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 79265,
+     "hidden": 86,
+     "missed": 48656,
+     "hit": 30523,
+     "kept": 30523,
+     "steps": 462396,
+     "top": [
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 11389,
+       "hidden": 0,
+       "missed": 6757,
+       "hit": 4632,
+       "steps": 75184,
+       "kept": 4632
+      },
+      {
+       "region": 28,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 9136,
+       "hidden": 0,
+       "missed": 5825,
+       "hit": 3311,
+       "steps": 49096,
+       "kept": 3311
+      },
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 7793,
+       "hidden": 0,
+       "missed": 4532,
+       "hit": 3261,
+       "steps": 47467,
+       "kept": 3261
+      },
+      {
+       "region": 26,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 7861,
+       "hidden": 0,
+       "missed": 5362,
+       "hit": 2499,
+       "steps": 41637,
+       "kept": 2499
+      },
+      {
+       "region": 8,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 6197,
+       "hidden": 0,
+       "missed": 3435,
+       "hit": 2762,
+       "steps": 40341,
+       "kept": 2762
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 644,
+     "hidden": 644,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 61,
+       "hidden": 61,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 4,
+       "op": "smoothUnion",
+       "invoked": 14,
+       "hidden": 14,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 7,
+       "hidden": 7,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 6,
+    "median": 1320.228,
+    "p95": 1848.704,
+    "max": 1848.704,
+    "mean": 1265.292,
+    "over11": 6,
+    "over14": 6
+   },
+   "submit": {
+    "n": 6,
+    "median": 23501.803,
+    "p95": 25537.069,
+    "max": 25537.069,
+    "mean": 21763.507,
+    "over11": 6,
+    "over14": 6
+   }
+  },
+  {
+   "case": "crumble",
+   "at": "mid",
+   "range_m": 80,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 19961,
+     "hidden": 19961,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 1965,
+       "hidden": 1965,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 2801,
+       "hidden": 2801,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 446,
+       "hidden": 446,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 326,
+       "hidden": 326,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 247,
+       "hidden": 247,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 243,
+     "hidden": 243,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 22,
+       "hidden": 22,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 4,
+       "op": "smoothUnion",
+       "invoked": 4,
+       "hidden": 4,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 2,
+       "hidden": 2,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 5,
+    "median": 63.756,
+    "p95": 89.02,
+    "max": 89.02,
+    "mean": 67.903,
+    "over11": 5,
+    "over14": 5
+   },
+   "submit": {
+    "n": 5,
+    "median": 27703.394,
+    "p95": 31835.153,
+    "max": 31835.153,
+    "mean": 27526.735,
+    "over11": 5,
+    "over14": 5
+   }
+  },
+  {
+   "case": "crumble",
+   "at": "far",
+   "range_m": 250,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 34,
+     "invoked": 2036,
+     "hidden": 2036,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 206,
+       "hidden": 206,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 6,
+       "op": "smoothUnion",
+       "invoked": 277,
+       "hidden": 277,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 48,
+       "hidden": 48,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 32,
+       "hidden": 32,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 24,
+       "hidden": 24,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 28,
+     "hidden": 28,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 2,
+       "hidden": 2,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 4,
+       "op": "smoothUnion",
+       "invoked": 1,
+       "hidden": 1,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 1,
+       "hidden": 1,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 6,
+    "median": 18.201,
+    "p95": 22.225,
+    "max": 22.225,
+    "mean": 17.428,
+    "over11": 6,
+    "over14": 4
+   },
+   "submit": {
+    "n": 6,
+    "median": 24436.442,
+    "p95": 27684.485,
+    "max": 27684.485,
+    "mean": 24226.708,
+    "over11": 6,
+    "over14": 6
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "near",
+   "range_m": 8,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 368,
+     "hidden": 0,
+     "missed": 219,
+     "hit": 149,
+     "kept": 149,
+     "steps": 1664,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 78,
+       "hidden": 0,
+       "missed": 42,
+       "hit": 36,
+       "steps": 505,
+       "kept": 36
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 35,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 12,
+       "steps": 158,
+       "kept": 12
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 34,
+       "hidden": 0,
+       "missed": 18,
+       "hit": 16,
+       "steps": 156,
+       "kept": 16
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 37,
+       "hidden": 0,
+       "missed": 24,
+       "hit": 13,
+       "steps": 149,
+       "kept": 13
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 30,
+       "hidden": 0,
+       "missed": 20,
+       "hit": 10,
+       "steps": 118,
+       "kept": 10
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 15619,
+     "hidden": 0,
+     "missed": 4690,
+     "hit": 10929,
+     "kept": 10929,
+     "steps": 83009,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 7796,
+       "hidden": 0,
+       "missed": 1285,
+       "hit": 6511,
+       "steps": 42516,
+       "kept": 6511
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 3461,
+       "hidden": 0,
+       "missed": 2553,
+       "hit": 908,
+       "steps": 24399,
+       "kept": 908
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 2565,
+       "hidden": 0,
+       "missed": 650,
+       "hit": 1915,
+       "steps": 12537,
+       "kept": 1915
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 318,
+       "hidden": 0,
+       "missed": 49,
+       "hit": 269,
+       "steps": 787,
+       "kept": 269
+      },
+      {
+       "region": 24,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 174,
+       "hidden": 0,
+       "missed": 35,
+       "hit": 139,
+       "steps": 664,
+       "kept": 139
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 3592,
+     "hidden": 121,
+     "missed": 1281,
+     "hit": 2190,
+     "kept": 2190,
+     "steps": 11337,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 2515,
+       "hidden": 121,
+       "missed": 910,
+       "hit": 1484,
+       "steps": 7973,
+       "kept": 1484
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 954,
+       "hidden": 0,
+       "missed": 363,
+       "hit": 591,
+       "steps": 3241,
+       "kept": 591
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 27,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 27,
+       "steps": 27,
+       "kept": 27
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 25,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 24,
+       "steps": 26,
+       "kept": 24
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 26,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 25,
+       "steps": 26,
+       "kept": 25
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 8,
+    "median": 366.496,
+    "p95": 528.235,
+    "max": 528.235,
+    "mean": 366.52,
+    "over11": 8,
+    "over14": 8
+   },
+   "submit": {
+    "n": 8,
+    "median": 15059.967,
+    "p95": 19168.592,
+    "max": 19168.592,
+    "mean": 14902.425,
+    "over11": 8,
+    "over14": 8
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "mid",
+   "range_m": 25,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 245,
+     "hidden": 0,
+     "missed": 133,
+     "hit": 112,
+     "kept": 112,
+     "steps": 1439,
+     "top": [
+      {
+       "region": 77,
+       "shapes": 5,
+       "op": "smoothUnion",
+       "invoked": 48,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 25,
+       "steps": 482,
+       "kept": 25
+      },
+      {
+       "region": 82,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 13,
+       "hit": 8,
+       "steps": 145,
+       "kept": 8
+      },
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 25,
+       "hidden": 0,
+       "missed": 14,
+       "hit": 11,
+       "steps": 115,
+       "kept": 11
+      },
+      {
+       "region": 84,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 13,
+       "hit": 8,
+       "steps": 114,
+       "kept": 8
+      },
+      {
+       "region": 80,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 12,
+       "hit": 9,
+       "steps": 91,
+       "kept": 9
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 11053,
+     "hidden": 0,
+     "missed": 3070,
+     "hit": 7983,
+     "kept": 7983,
+     "steps": 71043,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 5596,
+       "hidden": 0,
+       "missed": 791,
+       "hit": 4805,
+       "steps": 36880,
+       "kept": 4805
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 2362,
+       "hidden": 0,
+       "missed": 1753,
+       "hit": 609,
+       "steps": 21616,
+       "kept": 609
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 1664,
+       "hidden": 0,
+       "missed": 402,
+       "hit": 1262,
+       "steps": 9699,
+       "kept": 1262
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 263,
+       "hidden": 0,
+       "missed": 23,
+       "hit": 240,
+       "steps": 687,
+       "kept": 240
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 195,
+       "hidden": 0,
+       "missed": 18,
+       "hit": 177,
+       "steps": 471,
+       "kept": 177
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 3033,
+     "hidden": 159,
+     "missed": 1033,
+     "hit": 1841,
+     "kept": 1841,
+     "steps": 9782,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 2128,
+       "hidden": 159,
+       "missed": 722,
+       "hit": 1247,
+       "steps": 6845,
+       "kept": 1247
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 805,
+       "hidden": 0,
+       "missed": 307,
+       "hit": 498,
+       "steps": 2830,
+       "kept": 498
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 22,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 22,
+       "steps": 24,
+       "kept": 22
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 20,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 20,
+       "steps": 22,
+       "kept": 20
+      },
+      {
+       "region": 6,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 21,
+       "hidden": 0,
+       "missed": 1,
+       "hit": 20,
+       "steps": 22,
+       "kept": 20
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 5,
+    "median": 356.275,
+    "p95": 471.409,
+    "max": 471.409,
+    "mean": 377.255,
+    "over11": 5,
+    "over14": 5
+   },
+   "submit": {
+    "n": 5,
+    "median": 29029.541,
+    "p95": 29254.331,
+    "max": 29254.331,
+    "mean": 26066.194,
+    "over11": 5,
+    "over14": 5
+   }
+  },
+  {
+   "case": "cabs",
+   "at": "far",
+   "range_m": 80,
+   "fieldMode": "standard",
+   "profile": [
+    {
+     "batch": 0,
+     "instances": 1,
+     "regions": 87,
+     "invoked": 109,
+     "hidden": 109,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 8,
+       "op": "smoothUnion",
+       "invoked": 16,
+       "hidden": 16,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 4,
+       "op": "smoothUnion",
+       "invoked": 2,
+       "hidden": 2,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 3,
+       "op": "smoothUnion",
+       "invoked": 1,
+       "hidden": 1,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 0,
+       "hidden": 0,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 1,
+     "instances": 11,
+     "regions": 25,
+     "invoked": 3090,
+     "hidden": 3090,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 1491,
+       "hidden": 1491,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 5,
+       "op": "smoothSubtract",
+       "invoked": 478,
+       "hidden": 478,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 7,
+       "op": "smoothUnion",
+       "invoked": 731,
+       "hidden": 731,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 30,
+       "hidden": 30,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 62,
+       "hidden": 62,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    },
+    {
+     "batch": 2,
+     "instances": 44,
+     "regions": 7,
+     "invoked": 947,
+     "hidden": 947,
+     "missed": 0,
+     "hit": 0,
+     "kept": 0,
+     "steps": 0,
+     "top": [
+      {
+       "region": 0,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 656,
+       "hidden": 656,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 1,
+       "shapes": 2,
+       "op": "smoothUnion",
+       "invoked": 259,
+       "hidden": 259,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 2,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 7,
+       "hidden": 7,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 3,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 4,
+       "hidden": 4,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      },
+      {
+       "region": 4,
+       "shapes": 1,
+       "op": "union",
+       "invoked": 9,
+       "hidden": 9,
+       "missed": 0,
+       "hit": 0,
+       "steps": 0,
+       "kept": 0
+      }
+     ]
+    }
+   ],
+   "fields": {
+    "n": 7,
+    "median": 47.375,
+    "p95": 54.729,
+    "max": 54.729,
+    "mean": 41.69,
+    "over11": 7,
+    "over14": 7
+   },
+   "submit": {
+    "n": 7,
+    "median": 17866.671,
+    "p95": 24525.392,
+    "max": 24525.392,
+    "mean": 19092.453,
+    "over11": 7,
+    "over14": 7
+   }
+  }
+ ],
+ "errors": [
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}
