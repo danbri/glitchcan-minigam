@@ -15,7 +15,9 @@ loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 
 export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
   const voice = VOICES[voiceName]
-  const score = plan(textToPhrases(text), voice, vowelTable.groups[voice.group], opts)
+  // GECKO_WEAKFORMS=1 turns on the g2p weak forms for every render (tuners, A/B; off by default in g2p.js).
+  const weakForms = opts.weakForms ?? (typeof process !== 'undefined' && process.env.GECKO_WEAKFORMS === '1')
+  const score = plan(textToPhrases(text, { weakForms }), voice, vowelTable.groups[voice.group], opts)
   return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube' }) }
 }
 

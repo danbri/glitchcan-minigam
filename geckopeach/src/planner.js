@@ -87,9 +87,9 @@ function segmentsOf(phrases, rate, table) {
       let d = (DUR[s.p] || 80) / 1000
       if (isV) {
         d = vowelDur(table, s.p)
-        if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' ? 0.55 : 0.65
-        else if (s.stress === 2) d *= 0.85
-        if (s.word.func) d *= 0.72
+        if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' || s.p === 'AX' ? V.durUnstressedLax : V.durUnstressed
+        else if (s.stress === 2) d *= V.durSecondary
+        if (s.word.func) d *= V.durFunc
         if (i === lastV) d *= 1.45
         // Consonant cue: a vowel is shorter before a voiceless obstruent in its
         // syllable (Klatt 1979; 'cap' vs 'cab'). Owned by the consonant work.
@@ -159,7 +159,7 @@ export function plan(phrases, voice, table, opts = {}) {
     const { t0, t1 } = s
     add(t0, 5, { label: s.p })
     if (s.isV) {
-      const red = s.stress === 0 ? (s.word.func ? 0.45 : 0.3) : 0
+      const red = s.stress === 0 ? (s.word.func ? V.reduceFunc : V.reduceUnstressed) : 0
       const traj = !DIPHTHONGS[s.p] || table[s.p]?.p80
       const [a, b, g] = traj ? [s.p, null, 0] : DIPHTHONGS[s.p]
       const tgt = vowelTargets(table, a, red)
@@ -312,6 +312,25 @@ export function plan(phrases, voice, table, opts = {}) {
       add(t0 - 0.01, 2, { s: { voicing: vPrev ? K.hVoicing : 0, aspiration: 0, fricGain: 0, abduct: 0.85 } })
       if (s.next && s.next.isV) add(t1, 3, { s: { abduct: 0 } })
     }
+  }
+  // Prominence: a vocal effort per syllable (dB re an accented syllable), set
+  // at the syllable's onset and held to the next one. Effort moves lung
+  // pressure, the vocal-fold excitation and Rd together, so a weak syllable is
+  // quieter AND has a steeper spectral tilt, and its consonants are weaker
+  // too. Values and the real-speaker measurement: the geckopeach skill,
+  // "Prominence". Songs drop these events (planSong skips 'lung').
+  for (const s of segs) {
+    if (!s.isV) continue
+    const E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
+    let o = s
+    while (o.prev && !o.prev.isV && o.prev.word === s.word) o = o.prev
+    add(o.t0 - 0.02, 0, {
+      s: {
+        lung: Math.pow(10, (E * V.effortLung) / 10),
+        effort: Math.pow(10, (E * (1 - V.effortLung)) / 20),
+        Rd: voice.Rd * (1 - V.effortRd * E),
+      },
+    })
   }
   // Phrase ends: silence, relax.
   for (const s of segs) {

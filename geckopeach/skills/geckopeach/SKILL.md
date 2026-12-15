@@ -495,6 +495,51 @@ jump at the release rang 24 dB over the vowels). `tractFormants` holds every sec
 - Landscape (Pink Trombone, Voice Workshop, diffTLM, CHIMERA, SPARC) and the checked Gemini claims:
   docs/geckopeach-landscape-20261215.md.
 
+## Prominence: stress, effort, weak vowels (2026-12-15)
+
+Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration and reduction lines); `effort` in
+`src/engine.js`; knobs `prom*`, `effort*`, `dur*`, `reduce*` in `VOICE_KNOBS` (`src/voices.js`, with ranges).
+- Each syllable gets a vocal effort E in dB re an accented syllable (primary stress, content word): `promSecondary`,
+  `promUnstressed`, `promFunc` (any syllable of a FUNCTION_WORDS word). One event at the syllable onset (20 ms early)
+  sets three source targets together: `lung` = 10^(E x `effortLung` / 10) (the engine's voicing goes as the square
+  root of the transglottal drop, so this share of the dB comes from pressure, and the syllable's consonants weaken
+  too), `effort` (a gain on the vocal-fold excitation, the rest of the dB; engine.js multiplies `voicing` by it) and
+  `Rd` = voice Rd x (1 - `effortRd` x E) (laxer glottis, steeper tilt). planSong drops these events (it skips 'lung').
+- Accented syllables stay at lung 1, effort 1: the consonant and crest calibration is unchanged for them.
+- Measure: 40 CMU ARCTIC bdl sentences (a0001-a0046 with all words in our lexicon; `tools/ceiling-ref.py --n 40`),
+  phone times by PocketSphinx with our phones, stress and function-word class from our g2p; the engine renders the
+  same texts and uses its own segment times. Per vowel: level over the middle 60% at 16 kHz, dB re the sentence's
+  median accented vowel; tilt = 1-4 kHz band minus 0-1 kHz band; F1/F2 (Praat Burg) dispersion in Bark from the
+  speaker's vowel centroid. Scratch scripts (not committed): gen.mjs (render + segments with stress), meas.py, form.py.
+
+| median per class | n | real bdl level / tilt / dur | before level / tilt / dur | now level / tilt / dur |
+|---|---|---|---|---|
+| accented (stress 1, content) | 219 | 0 dB / -8.0 / 100 ms | 0 / -11.3 / 175 | 0 / -11.3 / 175 |
+| secondary (stress 2) | 14 | -1.8 / -6.5 / 90 | -0.7 / -10.0 / 158 | -1.7 / -10.2 / 158 |
+| unstressed, content | 149 | -3.6 / -11.8 / 50 | -1.4 / -12.6 / 74 | -3.5 / -13.9 / 87 |
+| function word | 188 | -2.5 / -10.2 / 50 | -0.9 / -12.8 / 96 | -2.7 / -13.9 / 88 |
+
+  So the real contrasts are SMALLER than textbook figures: unstressed vowels are 3.6 dB down (IQR -5.8 to -1.1), not
+  6-10 dB. Tilt steepens by 3.8 dB (unstressed) and 2.2 dB (function) in real speech; now 2.6 and 2.6 (before 1.3,
+  1.5). Duration ratio to accented: real 0.50 / 0.50, before 0.42 / 0.55, now 0.50 / 0.50. (Absolute engine vowels
+  are 75% longer than bdl's PocketSphinx spans; that is `vowelDur`, not this work.)
+- Reduction: the engine ALREADY over-reduced unstressed content vowels. Dispersion ratio to accented: real 0.71
+  (unstressed) and 0.73 (function); before 0.59 and 0.81 (unstressed /iy/ 1.58 Bark against real 2.43). Now
+  (`reduceUnstressed` 0.3 to 0.2, unstressed durations x1.19, `reduceFunc` 0.45 to 0.6, `durFunc` 0.72 to 0.65):
+  0.76 and 0.82. bdl reads carefully: his function-word /iy/ ("he", "we") is not reduced at all.
+- Whisper, seeded judge (`tune.py --eval`, base.en, man; paired difference new - before, +- SE): train clean
+  -0.067 +- 0.052, tel -0.012 +- 0.040; heldout -0.050 +- 0.055, +0.032 +- 0.061; heldout2 -0.008 +- 0.046,
+  +0.007 +- 0.064. small.en, heldout2: WER clean 0.753 -> 0.729, tel 0.821 -> 0.854 (paired -0.024 +- 0.059,
+  +0.033 +- 0.050). Neutral within noise: taken for the measured match to real speech, not for WER.
+- weakForms (`GECKO_WEAKFORMS=1` in render.mjs makes the tools render with them). Before this work, heldout2
+  +0.108 +- 0.050 clean and +0.073 +- 0.042 tel (worse, as found before); with the new prominence +0.008 +- 0.032 and
+  +0.028 +- 0.044 (neutral; train tel -0.056). small.en heldout2 with the new prominence: clean 0.729 -> 0.705
+  (-0.025 +- 0.065), tel 0.854 -> 0.763 (-0.091 +- 0.036, the one difference over 2 SE). Weak forms no longer hurt;
+  they may help in the telephone band. Still off by default (g2p.js): turn on only after a second judge agrees.
+  With them on, function vowels measure 57 ms and dispersion 0.66 Bark (real bdl 50 ms, 1.42 Bark).
+- Not done: a separate level for the nuclear accent; per-syllable f0-independent loudness of sonorant consonants;
+  checking by ear (the owner's judge).
+
 ## Comprehension forensics (2026-12-15)
 
 the live page clipped (gain 5 into a DynamicsCompressor with the default 30 dB knee is not a limiter: peaks 1.9-3.3; FIXED 2026-12-15: gain 1.2, hard-knee limiter at -3 dB, ratio 20; measured live peak 0.95 after the limiter in headless Chromium);

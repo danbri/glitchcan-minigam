@@ -37,6 +37,23 @@ export const VOICE_KNOBS = {
   questionRise: 1.35, // end of a question, times the voice's f0
   microprosody: 0.6, // st: extra pitch at the start of a vowel after a voiceless obstruent, decays in 40 ms
   f0Smooth: 0.03, // time constant (s) of the engine's pitch movement; the planner sends targets this much early
+  // Prominence (planner.js; measured against CMU ARCTIC bdl, geckopeach skill "Prominence"). Each syllable gets a
+  // vocal effort in dB re an accented (primary-stress, content-word) syllable. The effort is carried by lung
+  // pressure (share effortLung of the dB, through the engine's sqrt(pressure) voicing law, so the consonants of the
+  // syllable weaken too), by the vocal-fold excitation (the rest), and by Rd: a weaker syllable has a laxer glottis
+  // (larger Rd, steeper spectral tilt), as in real speech.
+  promSecondary: -1, // dB: secondary-stress syllable of a content word
+  promUnstressed: -2.5, // dB: unstressed syllable of a content word
+  promFunc: -1.8, // dB: any syllable of a function word (FUNCTION_WORDS in g2p.js)
+  effortLung: 0.3, // share of the effort change (in dB) made by lung pressure; 0 = vocal-fold gain only
+  effortRd: 0.1, // Rd rises by this fraction per dB below accented effort (laxer voice, steeper tilt)
+  // Durations and reduction of weak vowels (planner.js), factors on the vowel's inherent duration.
+  durSecondary: 0.85, // secondary stress
+  durUnstressed: 0.77, // unstressed full vowel
+  durUnstressedLax: 0.65, // unstressed AH or IH (the reduced vowels of CMUdict)
+  durFunc: 0.65, // function word, on top of the stress factor
+  reduceUnstressed: 0.2, // unstressed vowel shape moved this share towards the neutral tube (target undershoot)
+  reduceFunc: 0.6, // the same for an unstressed vowel of a function word
 }
 export const VOICE_KNOB_RANGES = {
   rdScale: [0.5, 1.6],
@@ -59,4 +76,15 @@ export const VOICE_KNOB_RANGES = {
   microprosody: [0, 1.5],
   questionRise: [1, 1.6],
   f0Smooth: [0.02, 0.12],
+  promSecondary: [-6, 0],
+  promUnstressed: [-10, 0],
+  promFunc: [-10, 0],
+  effortLung: [0, 1],
+  effortRd: [0, 0.2],
+  durSecondary: [0.6, 1.1],
+  durUnstressed: [0.4, 1],
+  durUnstressedLax: [0.35, 1],
+  durFunc: [0.5, 1],
+  reduceUnstressed: [0, 0.7],
+  reduceFunc: [0, 0.8],
 }
