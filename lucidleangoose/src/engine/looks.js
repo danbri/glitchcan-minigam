@@ -107,10 +107,12 @@ export const LOOKS = Object.freeze({
 
 /**
  * Which look 'auto' takes: the first rule whose conditions all hold. when: body (a crs.js body id), world (ids),
- * time ('day' | 'morning' | 'dusk' | 'night'; 'morning' is also 'day'), near ({ lat, lon, km }).
+ * time ('day' | 'morning' | 'dusk' | 'night'; 'morning' is also 'day'), near ({ lat, lon, km }), unless (a story
+ * variable: the rule fails when ctx.vars has it true; story state, not a look flag).
  */
 export const LOOK_RULES = Object.freeze([
-  { look: 'earth-1-glitch', when: { body: 'earth-1' } },
+  // Until a story clears it (earth-mirror.js: the earth1_clear achievement; docs/multiverse-20261215.md 0d).
+  { look: 'earth-1-glitch', when: { body: 'earth-1', unless: 'earth1_clear' } },
   { look: 'titan-night', when: { body: 'titan', time: 'night' } },
   { look: 'titan-dusk', when: { body: 'titan', time: 'dusk' } },
   { look: 'titan-day', when: { body: 'titan' } },
@@ -130,6 +132,7 @@ const km = (a, b) => {
 }
 function holds(when, ctx) {
   if (when.body && ctx.body !== when.body) return false
+  if (when.unless && ctx.vars?.[when.unless] === true) return false
   if (when.world && !when.world.includes(ctx.world)) return false
   if (when.time) {
     const t = ctx.time ?? 'day'
@@ -141,7 +144,7 @@ function holds(when, ctx) {
   }
   return true
 }
-/** The look id for a place and time: { world, body, time, lat, lon }. */
+/** The look id for a place and time: { world, body, time, lat, lon, vars }. */
 export function lookFor(ctx = {}) {
   return LOOK_RULES.find((r) => holds(r.when, ctx))?.look ?? 'day'
 }

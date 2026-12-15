@@ -9,6 +9,7 @@ import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { finishSettings, lookFor, timeOfDay } from './engine/looks.js'
+import { earth1Vars } from './engine/earth-mirror.js'
 import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
 import { sharedGovernor } from './engine/governor.js'
@@ -393,7 +394,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     const sunUp = w?.sky?.targetSunUp ?? null
     const named = w?.lighting ?? w?.clock?.look ?? (w?.preset?.night ? 'night' : null)
     const time = timeOfDay(sunUp != null ? { sunUp, solarHour } : { look: named, solarHour })
-    return { world: id, body: body === 'earth-1' ? 'earth-1' : body, time, lat, lon }
+    // Story state the world has applied (Moglob's world.earth1: the Earth -1 achievements, earth-mirror.js).
+    const vars = w?.earth1 ? earth1Vars(w.earth1) : null
+    return { world: id, body: body === 'earth-1' ? 'earth-1' : body, time, lat, lon, vars }
   }
   // The finish for this tier and world: the look (the node's, or the place and time's) and the tier's caps.
   function finishFor(f, tier) {
@@ -401,7 +404,10 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     const look = f.look === 'auto' ? lookFor(ctx) : f.look
     stats.look = look
     stats.context = ctx
-    return finishSettings(f, look, tier)
+    const out = finishSettings(f, look, tier)
+    // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
+    const veil = player.world?.veil ?? 0
+    return veil > 0 ? { ...out, exposure: out.exposure * (1 - veil) } : out
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */

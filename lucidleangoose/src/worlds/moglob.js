@@ -28,6 +28,8 @@ import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { addCabs, cabOptions } from './moglob-cabs.js'
 import { seedOf } from '../engine/night-windows.js'
 import { waterRects } from '../engine/mirror-portal.js'
+import { createDip, earth1State, isEarth1Var, mirroredFor } from '../engine/earth-mirror.js'
+import { storyVars } from '../engine/story-vars.js'
 import { attachPlaced } from './placed.js'
 import { PLACED, standInRing } from '../engine/placed-scenes.js'
 
@@ -491,16 +493,40 @@ export async function moglob(world, sun) {
   // prime meridian. The view is mirrored (the projection's x negated): a mirror image of Earth seen from lon, lat
   // is Earth -1 seen from -lon, lat, so nothing is copied or rebuilt, and picking stays right (the inverse
   // projection is mirrored too). go_to and get_view speak the body's lon and heading (webmcp-world.js).
+  // Whether Earth -1 is mirrored, glitched and deranged is story state (earth-mirror.js, the earth1_* story
+  // variables; docs/multiverse-20261215.md section 0d): world.earth1 is the state applied now. A change while the
+  // world is open is applied at the darkest point of a short dip (world.veil, the finish pass's exposure); a body
+  // change, a link or a first load apply it at once (the view is new anyway).
   world.body = 'earth'
-  world.setBody = (id) => {
-    if (id !== 'earth' && id !== 'earth-1') throw Error('Unknown body ' + JSON.stringify(id) + ': earth or earth-1')
-    world.body = id
-    // The rank's Parkie is deranged on Earth -1 (moglob-cabs.js bodies, parkie.js setBody).
-    cabs?.parkie?.parkies.setBody(id)
+  const vars = world.storyVars ?? storyVars
+  world.earth1 = earth1State(vars)
+  world.veil = 0
+  const dip = createDip()
+  function applyBody() {
+    // The rank's Parkie is deranged on Earth -1 until it is calmed (moglob-cabs.js bodies, parkie.js setBody).
+    cabs?.parkie?.parkies.setBody(world.body === 'earth-1' && !world.earth1.calm ? 'earth-1' : 'earth')
     // At once on the cameras seen so far (a still view may not stream again before the next frame is drawn).
     for (const c of mirrored) mirrorView(c)
     world.revision++
   }
+  world.setBody = (id) => {
+    if (id !== 'earth' && id !== 'earth-1') throw Error('Unknown body ' + JSON.stringify(id) + ': earth or earth-1')
+    world.body = id
+    world.earth1 = earth1State(vars)
+    applyBody()
+  }
+  const unwatchEarth1 = vars.on?.((name) => {
+    if (!isEarth1Var(name)) return
+    const apply = () => {
+      world.earth1 = earth1State(vars)
+      applyBody()
+    }
+    if (world.body !== 'earth-1') return apply()
+    dip.start(apply)
+    world.revision++
+  })
+  world.cleanup(() => unwatchEarth1?.())
+  let dipClock = null
   const mirrored = new Set()
   function mirrorView(camera) {
     if (!camera.userData.mirrorable) {
@@ -515,7 +541,7 @@ export async function moglob(world, sun) {
       camera.userData.mirrorable = true
     }
     mirrored.add(camera)
-    const want = world.body === 'earth-1'
+    const want = mirroredFor(world.body, world.earth1)
     if (!!camera.userData.mirrored !== want) {
       camera.userData.mirrored = want
       camera.updateProjectionMatrix()
@@ -530,6 +556,14 @@ export async function moglob(world, sun) {
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
     update(camera, controls) {
+      const now = performance.now()
+      // Real time, at most 0.3 s a frame (a slow frame shortens the dip; the change still lands in the dark).
+      const veil = dip.step(dipClock == null ? 0 : Math.min(0.3, (now - dipClock) / 1000))
+      dipClock = dip.running ? now : null
+      if (veil !== world.veil) {
+        world.veil = veil
+        world.revision++
+      }
       mirrorView(camera)
       globeCam.update(camera, controls)
       updateSky(camera, controls)
