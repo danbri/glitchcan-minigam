@@ -10,7 +10,7 @@ import { drawnNight, nightFacts } from './night-windows.js'
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
-import { CRS, DEFAULT_CRS, crsId, wgs84ToBng } from './crs.js'
+import { CRS, DEFAULT_CRS, crsId, mirrorOf, wgs84ToBng } from './crs.js'
 import { titanSkyAt } from './titan-time.js'
 import {
   LIGHTING,
@@ -685,7 +685,13 @@ export function worldTools(host) {
     view.target = g ? geoPoint(target) : { x: round(target[0], 2), y: round(target[1], 2), z: round(target[2], 2) }
     const fid = focusNow(target)
     if (fid) view.focus = fid
-    if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: G.body.id }
+    if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: w.body ?? G.body.id }
+    // Earth -1 (the mirrored Earth): the person sees the data through a mirror; lon and heading are reported in it.
+    const mirror = G ? mirrorOf(w.body) : null
+    if (mirror) {
+      view.camera.heading_deg = round(mirror.heading(heading))
+      for (const p of [view.eye, view.target]) if (p?.lon != null) p.lon = round(mirror.lon(p.lon), 6)
+    }
     return view
   }
 
@@ -1416,12 +1422,29 @@ export function worldTools(host) {
     const w = world()
     const terrain = w?.moglob?.terrain
     if (!terrain || !w.groundAt) return null
-    await terrain.ensure(lon, lat).catch(() => {})
+    // A refused fetch (several in flight) is tried again: without the tile the ground reads as the geoid.
+    for (let k = 0; k < 3; k++)
+      if (await terrain.ensure(lon, lat).then(() => true, () => false)) break
+      else await sleep(300)
     const p = G.point(lon, lat, 0)
     const y = w.groundAt(p[0] * G.scale, p[2] * G.scale) / G.scale
     return Number.isFinite(y) ? y - p[1] : null
   }
   async function goTo(args, setCrs = () => {}) {
+    // body: which Earth a globe world shows (Earth or Earth -1, the mirrored Earth); lon, lat and heading are in it.
+    if (args.body != null) {
+      const w = world()
+      if (!w?.setBody) refuse('This world shows one body. Moglob (world moglob) shows Earth and Earth -1.')
+      w.setBody(args.body)
+      const rest = Object.keys(args).filter((k) => !['body', 'animate', 'camera', 'crs', 'duration_s'].includes(k))
+      if (!rest.length) return { body: args.body, ...getView() }
+      args = { ...args }
+      delete args.body
+    }
+    const asked = args
+    const mirror = globeOf() ? mirrorOf(world()?.body) : null
+    if (mirror && args.lon != null) args = { ...args, lon: mirror.lon(args.lon) }
+    if (mirror && args.heading_deg != null) args = { ...args, heading_deg: mirror.heading(args.heading_deg) }
     const hasGrid = args.easting != null || args.northing != null
     const hasPoint = args.lon != null || args.lat != null || args.point != null || hasGrid
     if ((args.lon == null) !== (args.lat == null)) refuse('Give both lon and lat, or neither.')
@@ -1616,7 +1639,7 @@ export function worldTools(host) {
       destination:
         label ??
         (args.lon != null
-          ? { crs: 'EPSG:4326', lon: args.lon, lat: args.lat }
+          ? { crs: 'EPSG:4326', lon: asked.lon, lat: args.lat, ...(mirror ? { body: world().body } : {}) }
           : hasGrid
             ? { crs: 'EPSG:27700', easting: args.easting, northing: args.northing }
             : { crs: 'local', point: args.point }),
@@ -2231,7 +2254,7 @@ export function worldTools(host) {
       readOnly: true,
       description:
         'Every scene of Lucid Goose as a place of the multiverse: Earth places (WGS 84 lon and lat), Titan places (IAU_2015:60600, longitude east), and pocket places (no real position; each with its host world where it has one), Lucid artworks included. Each has its route and a deep link; go_to with link travels there. The map of all places is #multiverse.',
-      inputSchema: obj({ body: P('string', 'Only the places of one body', { enum: ['earth', 'titan', 'pocket'] }) }),
+      inputSchema: obj({ body: P('string', 'Only the places of one body (earth-1: the mirrored Earth)', { enum: ['earth', 'earth-1', 'titan', 'pocket'] }) }),
       run: (args) => listPlaces(args),
     },
     {
@@ -2314,6 +2337,7 @@ export function worldTools(host) {
           minimum: -180,
           maximum: 180,
         }),
+        body: P('string', 'In Moglob: the Earth to show, earth or earth-1 (Earth -1: east and west flipped, the same data seen in a mirror). lon, lat and heading_deg are in that body. Goes alone or with a position.', { enum: ['earth', 'earth-1'] }),
         lat: P('number', 'Latitude, WGS84 degrees (geo-referenced worlds)', {
           minimum: -90,
           maximum: 90,

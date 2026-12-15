@@ -208,7 +208,7 @@ export const shotsOf = (worldId) => SHOTS[worldId] ?? []
 // <route> is the route of the scene (a world id, an alias such as fox, or lucid/<slug>).
 // Keys that the worlds already read (view; Drift City's time and place) keep their meaning.
 // Design: docs/controls-20261215.md (time and place), docs/multiverse-20261215.md (every scene).
-export const SHARE_KEYS = ['view', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params']
+export const SHARE_KEYS = ['view', 'body', 'time', 'place', 'lon', 'lat', 'alt', 'range', 'heading', 'pitch', 'point', 'follow', 'params']
 const NUM = { lon: 6, lat: 6, alt: 0, range: 1, heading: 1, pitch: 1 }
 const fix = (v, d) => String(Number(Number(v).toFixed(d)))
 /** A free camera for worlds whose default view follows a character (go_to refuses to move it). */
@@ -252,6 +252,8 @@ export function shareHash(s, keep = '') {
   const q = new URLSearchParams(keep.split('?')[1] ?? '')
   for (const k of SHARE_KEYS) q.delete(k)
   if (s.view) q.set('view', s.view)
+  // The body only when it is not the world's own (Earth -1 in #moglob).
+  if (s.body) q.set('body', s.body)
   if (s.place) q.set('place', s.place)
   if (s.follow) q.set('follow', s.follow)
   for (const k of ['lon', 'lat', 'alt', 'range', 'heading', 'pitch'])
@@ -282,6 +284,8 @@ export function readShare(hash) {
     route: route || null,
     world: route || null,
     view: q.get('view'),
+    // Only when the link names a body (body=earth-1 in #moglob).
+    ...(q.get('body') ? { body: q.get('body') } : {}),
     time: q.get('time'),
     place: q.get('place'),
     follow: q.get('follow') || null,
@@ -302,6 +306,8 @@ export function readShare(hash) {
   const point = q.get('point')?.split(',').map(Number)
   if (go.lon == null && point?.length === 3 && point.every(Number.isFinite)) go.point = point
   if (go.lon != null || go.point) out.go = { ...go, ...frame }
+  // lon, lat and heading are in the named body (Earth -1: the mirrored Earth); go_to takes it with them.
+  if (out.body) out.go = { ...(out.go ?? {}), body: out.body }
   return out
 }
 
@@ -319,6 +325,7 @@ export function shareFromView(view, worldId) {
     return s
   }
   const c = view?.camera ?? {}
+  if (view?.globe?.body === 'earth-1') s.body = 'earth-1'
   if (view?.target?.lon != null) Object.assign(s, { lon: view.target.lon, lat: view.target.lat })
   else if (view?.target?.x != null) s.point = [view.target.x, view.target.y, view.target.z]
   else return s

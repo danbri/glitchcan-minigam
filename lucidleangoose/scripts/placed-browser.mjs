@@ -157,6 +157,37 @@ await page.evaluate(() => window.lucidGoose.tools.call('go_to', { lon: -0.1645, 
 await frames(20)
 await page.waitForTimeout(4000)
 await shot('ken-wood')
+// 4. Earth -1: the same place on Earth and on the mirrored Earth, by link (body=earth-1), with no reload.
+const earthLink = '#moglob?view=aerial&lon=-0.0195&lat=51.5049&range=900&heading=250&pitch=25'
+const mirrorLink = '#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25'
+await page.evaluate((link) => window.lucidGoose.tools.call('go_to', { link }), earthLink)
+await shot('earth')
+const onEarth = await page.evaluate(() => window.lucidGoose.tools.call('get_view', {}))
+const mirrored = await page.evaluate((link) => window.lucidGoose.tools.call('go_to', { link }), mirrorLink)
+await shot('earth-1')
+const onMirror = await page.evaluate(() => window.lucidGoose.tools.call('get_view', {}))
+check(
+  'Earth -1 by link: body, lon and heading in the mirrored Earth, the same world',
+  onMirror.globe?.body === 'earth-1' &&
+    Math.abs(onMirror.target.lon - 0.0195) < 1e-4 &&
+    Math.abs(onMirror.camera.heading_deg - 110) < 0.5 &&
+    /body=earth-1/.test(onMirror.share_hash) &&
+    (await page.evaluate(() => window.player.world === window.__placedWorld)),
+  { mirrored: mirrored?.link, target: onMirror.target, heading: onMirror.camera?.heading_deg, share: onMirror.share_hash, earth: onEarth.share_hash },
+)
+check('Earth -1 mirrors the projection', await page.evaluate(() => window.player.camera.projectionMatrix.elements[0] < 0), null)
+await page.evaluate(() => window.lucidGoose.tools.call('go_to', { body: 'earth' }))
+await frames(2)
+check('back to Earth', await page.evaluate(() => window.player.camera.projectionMatrix.elements[0] > 0), null)
+// 5. The multiverse map: Greenland Dock and Hampstead Heath on Earth, Earth -1 beside it.
+await page.evaluate(() => window.lucidGoose.tools.call('go_to', { link: '#multiverse' }))
+await page.waitForSelector('.mv-marker', { timeout: 60000 })
+// Zoom in on Earth (the Earth button), so that London's sites part.
+await page.click('.mv-jumps button[data-body="earth"]')
+await page.waitForTimeout(1500)
+const labels = await page.$$eval('.mv-marker', (ns) => ns.map((n) => n.getAttribute('aria-label')))
+check('the map shows Earth -1 and the placed sites', labels.some((l) => /Earth -1/.test(l)) && labels.some((l) => /Greenland Dock|Hampstead Heath/.test(l)), labels)
+await page.screenshot({ path: path.join(out, 'placed-map-20261215.jpg'), type: 'jpeg', quality: 80 })
 check('no page errors', errors.length === 0, errors.slice(0, 5))
 console.log(JSON.stringify({ failed, stats: await stats() }, null, 1))
 await browser.close()

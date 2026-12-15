@@ -43,7 +43,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
   // ---- elements
   const backBtn = el('button', { type: 'button', class: 'mv-back', 'aria-label': 'Back to the scene' })
   backBtn.append(createElement(X, { 'aria-hidden': 'true' }))
-  const jumps = ['earth', 'pocket', 'titan'].map((b) =>
+  const jumps = ['earth', 'earth-1', 'pocket', 'titan'].map((b) =>
     el('button', { type: 'button', 'data-body': b, text: b === 'pocket' ? 'Pockets' : BODIES[b].name }),
   )
   const head = el(
@@ -82,6 +82,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
       d.append(g)
     }
     grad('mv-earth', [['0', '#6fb7e8'], ['0.55', '#2b6fa8'], ['1', '#0c2846']])
+    grad('mv-earth-1', [['0', '#e86fd0'], ['0.55', '#5b2ba8'], ['1', '#1a0c46']])
     grad('mv-titan', [['0', '#f2c27b'], ['0.6', '#c98a46'], ['1', '#5d3518']])
     return d
   }
@@ -119,6 +120,10 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
     // Travel lines: Earth to the pockets to Titan (the map's routes, not orbits).
     world.append(svg('path', { class: 'mv-route', d: `M${E.x} ${E.y + E.r} L${P.x} ${P.y - P.ry} M${P.x} ${P.y + P.ry} L${T.x} ${T.y - T.r}` }))
     world.append(svg('circle', { cx: E.x, cy: E.y, r: E.r, fill: 'url(#mv-earth)', class: 'mv-disc' }), graticule('earth'))
+    // Earth -1 beside Earth, joined by a dashed mirror line (the two are the same data, east and west flipped).
+    const M = LAYOUT['earth-1']
+    world.append(svg('path', { class: 'mv-portal', d: `M${E.x + E.r} ${E.y} L${M.x - M.r} ${M.y}` }))
+    world.append(svg('circle', { cx: M.x, cy: M.y, r: M.r, fill: 'url(#mv-earth-1)', class: 'mv-disc' }), graticule('earth-1'))
     world.append(svg('circle', { cx: T.x, cy: T.y, r: T.r + 10, class: 'mv-haze' }))
     world.append(svg('circle', { cx: T.x, cy: T.y, r: T.r, fill: 'url(#mv-titan)', class: 'mv-disc' }), graticule('titan'))
     world.append(svg('ellipse', { cx: P.x, cy: P.y, rx: P.rx, ry: P.ry, class: 'mv-ring' }))
@@ -134,7 +139,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
   // ---- the camera of the map: centre (x, y) in map units, k pixels per unit
   let cam = { x: 0, y: 380, k: 0.5 }
   let size = { w: 390, h: 700 }
-  const bounds = { x0: -260, x1: 260, y0: -250, y1: 900 }
+  const bounds = { x0: -260, x1: 640, y0: -250, y1: 900 }
   // The header covers the top HEAD px of the stage: the fitted map sits below it.
   const HEAD = 64
   const kFit = () => Math.min(size.w / (bounds.x1 - bounds.x0), (size.h - HEAD) / (bounds.y1 - bounds.y0))
@@ -178,7 +183,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
     }
   }
   function bodyLabels() {
-    return ['earth', 'titan', 'pocket'].map((b) =>
+    return ['earth', 'earth-1', 'titan', 'pocket'].map((b) =>
       el('span', { class: 'mv-body-label', 'data-body': b, 'aria-hidden': 'true', text: b === 'pocket' ? 'Pocket places' : BODIES[b].name }),
     )
   }

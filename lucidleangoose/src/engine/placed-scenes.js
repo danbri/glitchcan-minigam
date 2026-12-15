@@ -160,7 +160,6 @@ export function placedStates(entries = PLACED) {
         const open = gateOpen(p, vars)
         const near = open && d <= p.radius_m.enter
         const far = !open || d > p.radius_m.leave
-        r.weight = r.state === 'active' ? lookWeight(p.look, d) : 0
         switch (r.state) {
           case 'away':
           case 'deferred':
@@ -196,6 +195,7 @@ export function placedStates(entries = PLACED) {
             if (far) r.state = 'away'
             break
         }
+        r.weight = r.state === 'active' ? lookWeight(p.look, d) : 0
         if (r.state === 'active')
           for (const ev of p.events ?? []) {
             const armed = r.armed[ev.id] ?? true

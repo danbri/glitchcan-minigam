@@ -101,17 +101,22 @@ export const CRS_NAMES = Object.freeze([...Object.keys(CRS), ...Object.keys(ALIA
  *          Positions use the registered sphere, so that a lat, lon and height
  *          here mean the same as in any other IAU_2015:60600 software.
  */
+const EARTH = Object.freeze({
+  id: 'earth',
+  name: 'Earth',
+  crs: 'EPSG:4326',
+  a: 6378137,
+  b: 6356752.314245,
+  lon_positive: 'east',
+  // The sky pass (gpu-ocean.js): air to black space from 20 to 150 km; a thin blue limb (scale height 1.2 % of R).
+  sky: Object.freeze({ space_from_m: 20e3, space_to_m: 150e3, limb_height: 0.012, limb: 'blue' }),
+})
 export const BODIES = Object.freeze({
-  earth: Object.freeze({
-    id: 'earth',
-    name: 'Earth',
-    crs: 'EPSG:4326',
-    a: 6378137,
-    b: 6356752.314245,
-    lon_positive: 'east',
-    // The sky pass (gpu-ocean.js): air to black space from 20 to 150 km; a thin blue limb (scale height 1.2 % of R).
-    sky: Object.freeze({ space_from_m: 20e3, space_to_m: 150e3, limb_height: 0.012, limb: 'blue' }),
-  }),
+  earth: EARTH,
+  // Earth -1, the mirrored "glitchiverse" Earth (owner, 2026-12-15): Earth reflected in the plane of the prime
+  // meridian, so east and west change places. Its lon, lat at a point are Earth's -lon, lat there: the same data,
+  // mirrored when it is shown (mirrorOf), not copied. docs/multiverse-20261215.md, section 0a.
+  'earth-1': Object.freeze({ ...EARTH, id: 'earth-1', name: 'Earth -1', mirror_of: 'earth' }),
   titan: Object.freeze({
     id: 'titan',
     name: 'Titan',
@@ -131,6 +136,11 @@ export const BODIES = Object.freeze({
     sky: Object.freeze({ space_from_m: 150e3, space_to_m: 600e3, limb_height: 0.08, limb: 'orange' }),
   }),
 })
+/** For a mirrored body (Earth -1): { of: the body whose data it shows, lon: maps its lon to that body's }; else null. */
+export function mirrorOf(body) {
+  const b = typeof body === 'string' ? BODIES[body] : body
+  return b?.mirror_of ? { of: BODIES[b.mirror_of], lon: (lon) => -lon, heading: (h) => (360 - h) % 360 } : null
+}
 /** The body of a CRS id (canonical or alias), or null for local and unknown names. */
 export function bodyOfCrs(name) {
   const id = crsId(name)

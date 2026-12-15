@@ -460,9 +460,48 @@ export async function moglob(world, sun) {
   world.moglob.updateSky = updateSky
   // The XR loop calls it again with the head's pose (world-xr.js).
   world.updateSky = updateSky
+  // Earth and Earth -1 (crs.js BODIES): Earth -1 is the same data seen through a mirror in the plane of the
+  // prime meridian. The view is mirrored (the projection's x negated): a mirror image of Earth seen from lon, lat
+  // is Earth -1 seen from -lon, lat, so nothing is copied or rebuilt, and picking stays right (the inverse
+  // projection is mirrored too). go_to and get_view speak the body's lon and heading (webmcp-world.js).
+  world.body = 'earth'
+  world.setBody = (id) => {
+    if (id !== 'earth' && id !== 'earth-1') throw Error('Unknown body ' + JSON.stringify(id) + ': earth or earth-1')
+    world.body = id
+    // At once on the cameras seen so far (a still view may not stream again before the next frame is drawn).
+    for (const c of mirrored) mirrorView(c)
+    world.revision++
+  }
+  const mirrored = new Set()
+  function mirrorView(camera) {
+    if (!camera.userData.mirrorable) {
+      const base = camera.updateProjectionMatrix
+      camera.updateProjectionMatrix = function () {
+        base.call(this)
+        if (!this.userData.mirrored) return
+        const e = this.projectionMatrix.elements
+        for (const i of [0, 4, 8, 12]) e[i] = -e[i]
+        this.projectionMatrixInverse.copy(this.projectionMatrix).invert()
+      }
+      camera.userData.mirrorable = true
+    }
+    mirrored.add(camera)
+    const want = world.body === 'earth-1'
+    if (!!camera.userData.mirrored !== want) {
+      camera.userData.mirrored = want
+      camera.updateProjectionMatrix()
+    }
+  }
+  world.cleanup(() => {
+    for (const c of mirrored) {
+      c.userData.mirrored = false
+      c.updateProjectionMatrix()
+    }
+  })
   // Stream from whichever camera the player renders (window or XR spectator).
   world.stream = {
     update(camera, controls) {
+      mirrorView(camera)
       globeCam.update(camera, controls)
       updateSky(camera, controls)
       placed.update(camera)

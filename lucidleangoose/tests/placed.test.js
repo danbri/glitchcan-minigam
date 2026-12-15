@@ -121,3 +121,47 @@ test('Placed scenes: the globe frame holds a place 1,800 km away (Stromboli) to 
   assert.ok(Math.abs(q.lat - 38.7936) * 111e3 < 0.001)
   assert.ok(Math.abs(g.altitude(p) - 924) < 0.001)
 })
+
+test('Earth -1: a body that mirrors Earth; links name it and round-trip', async () => {
+  const { BODIES, mirrorOf } = await import('../src/engine/crs.js')
+  const { readShare, shareHash, shareFromView } = await import('../src/time-place.js')
+  assert.equal(BODIES['earth-1'].mirror_of, 'earth')
+  assert.equal(BODIES['earth-1'].a, BODIES.earth.a)
+  const m = mirrorOf('earth-1')
+  assert.equal(m.of.id, 'earth')
+  assert.equal(m.lon(0.0195), -0.0195)
+  assert.equal(m.heading(110), 250)
+  assert.equal(m.heading(0), 0)
+  assert.equal(mirrorOf('earth'), null)
+  const hash = '#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25'
+  const s = readShare(hash)
+  assert.equal(s.body, 'earth-1')
+  assert.deepEqual(s.go, { lon: 0.0195, lat: 51.5049, range_m: 900, heading_deg: 110, pitch_deg: 25, body: 'earth-1' })
+  // A get_view on Earth -1 gives the body in its link.
+  const view = { globe: { body: 'earth-1' }, target: { lon: 0.0195, lat: 51.5049 }, camera: { range: 900, heading_deg: 110, pitch_deg: 25 } }
+  const share = shareFromView(view, 'moglob')
+  assert.equal(share.body, 'earth-1')
+  assert.equal(shareHash({ ...share, route: 'moglob', view: 'aerial' }), hash)
+  // Earth links stay as they were (no body key).
+  assert.equal(readShare('#moglob?lon=1&lat=2').body, undefined)
+  const all = multiversePlaces([{ id: 'moglob', name: 'Moglob', place: 'London' }])
+  const mirror = all.places.find((p) => p.id === 'moglob@earth-1')
+  assert.equal(mirror.body, 'earth-1')
+  assert.equal(mirror.link, hash)
+  assert.ok(all.bodies.some((b) => b.id === 'earth-1'))
+})
+
+test('Placed scenes: the ambience weight follows the state of the same update (no stale 0 after show)', () => {
+  const s = placedStates(PLACED.filter((p) => p.id === 'whale'))
+  const at = (d) => new Map([['whale', d]])
+  s.update(at(40))
+  assert.equal(s.loaded('whale'), 'active')
+  s.update(at(40))
+  assert.equal(s.get('whale').weight, 1)
+  s.update(at(1000)) // past enter: kept, no weight
+  assert.equal(s.get('whale').state, 'kept')
+  assert.equal(s.get('whale').weight, 0)
+  s.update(at(40)) // shown again: weight in the same update
+  assert.equal(s.get('whale').state, 'active')
+  assert.equal(s.get('whale').weight, 1)
+})

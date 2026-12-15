@@ -215,6 +215,8 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
       const s = states.loaded(id)
       group.visible = s === 'active'
       world.revision++
+      // A still view may not stream again: take the weight and the due events now.
+      if (lastCamera) update(lastCamera)
     } catch (error) {
       console.warn('placed: ' + id + ' failed', error)
       states.failed(id)
@@ -255,8 +257,10 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
 
   const eye = new Vector3()
   const distances = new Map()
-  let groundTick = 0
+  let groundTick = 0,
+    lastCamera = null
   function update(camera) {
+    lastCamera = camera
     eye.copy(camera.position).multiplyScalar(1 / scale)
     for (const [id, a] of anchors) distances.set(id, Math.hypot(eye.x - a[0], eye.y - a[1], eye.z - a[2]))
     const now = world.sunInstant ?? Date.now()

@@ -12,6 +12,8 @@ export const MAP_ROUTE = 'multiverse'
 /** The bodies of the map. radius_km is the real mean radius; the map draws them not to scale. */
 export const BODIES = Object.freeze({
   earth: { id: 'earth', name: 'Earth', crs: 'EPSG:4326', radius_km: 6371, centre: { lon: -18, lat: 48 } },
+  // Earth -1: the mirrored Earth (crs.js BODIES), drawn as Earth's mirror image beside it.
+  'earth-1': { id: 'earth-1', name: 'Earth -1', crs: 'EPSG:4326', radius_km: 6371, centre: { lon: 18, lat: 48 }, mirror_of: 'earth' },
   titan: { id: 'titan', name: 'Titan', crs: 'IAU_2015:60600', radius_km: 2574.7, centre: { lon: 46, lat: 52 } },
   pocket: { id: 'pocket', name: 'Pocket places', crs: 'local', radius_km: null, centre: null },
 })
@@ -28,9 +30,15 @@ export const SITES = Object.freeze({
   'lucid-gallery': { name: 'Lucid gallery', body: 'pocket' },
   // The whole body from orbit: a marker above each disc.
   'earth-orbit': { name: 'Earth from orbit', body: 'earth', orbit: true, lon: -0.0195, lat: 51.5049 },
+  // Canary Wharf on Earth -1 is at 0.0195 E (longitude negated).
+  'canary-wharf-1': { name: 'Canary Wharf, Earth -1', body: 'earth-1', lon: 0.0195, lat: 51.5049 },
   'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },
 })
 // Views from orbit: the globe camera reaches 20,000 km over Earth (Moglob) and 10,000 km over Titan (Drift City).
+// Earth -1 (the mirrored Earth): Moglob with body=earth-1; lon, lat and heading are Earth -1's.
+const MIRRORED = [
+  { id: 'moglob@earth-1', name: 'Canary Wharf, Earth -1', place: 'The mirrored Earth', world: 'moglob', site: 'canary-wharf-1', link: '#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25' },
+]
 const ORBITS = [
   { id: 'moglob@orbit', name: 'Earth from 20,000 km', place: 'Moglob globe', world: 'moglob', site: 'earth-orbit', link: '#moglob?view=aerial&lon=-0.0195&lat=51.5049&alt=20000000&pitch=89' },
   { id: 'titancity@orbit', name: 'Titan from 5,000 km', place: 'Over Drift City', world: 'titancity', site: 'titan-orbit', link: '#titancity?lon=42&lat=58&alt=5000000' },
@@ -93,7 +101,7 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
   }
   for (const w of worlds) add(w.id, w, 'world')
   for (const r of ROUTES) if (!places.some((p) => p.id === r)) add(r, {}, 'route')
-  for (const o of ORBITS) {
+  for (const o of [...ORBITS, ...MIRRORED]) {
     if (!worlds.some((w) => w.id === o.world)) continue
     const site = SITES[o.site]
     places.push({
@@ -108,7 +116,7 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
       lat: site.lat,
       route: o.world,
       link: o.link,
-      kind: 'view',
+      kind: site.body === 'earth-1' ? 'mirror' : 'view',
     })
   }
   // Placed scenes: content at a real place in #moglob, reached by its link (a free view at the anchor).
@@ -156,6 +164,7 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
 // drawn large enough to tap, and the 1.2 billion km between Earth and Saturn is left out.
 export const LAYOUT = Object.freeze({
   earth: { x: 0, y: 0, r: 170 },
+  'earth-1': { x: 420, y: 0, r: 150 },
   titan: { x: 0, y: 760, r: 120 },
   pocket: { x: 0, y: 390, rx: 175, ry: 92 },
 })
