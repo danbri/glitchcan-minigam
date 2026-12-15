@@ -235,6 +235,19 @@ Faults found:
   acoustic fault. Judge front-end changes on phonetics (eSpeak audit, `functionWordsWithStressedVowel`), and
   WER only with a seed and with its noise stated (30 sentences: 95% interval about +-5 points paired).
 
+## Ceiling of control (2026-12-15)
+
+Before building a learned control model, the ceiling was measured on 10 CMU ARCTIC bdl sentences (man voice;
+tools/ceiling-ref.py, ceiling.mjs, ceiling-score.py; method and tables in part 3 of
+docs/geckopeach-control-model-20261215.md, https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-control-model-20261215.md).
+Whisper base.en WER: rules 67.5%, recorded timing and f0 60.5%, plus per-segment target search against log-mel
+distance 53.3% (small.en 57.9 / 59.0 / 47.0%; the speaker himself 6.5%). Log-mel DTW 8.7 / 8.7 / 7.0 dB.
+So even right timing, pitch and per-segment targets leave half the words misheard: the acoustics (frication,
+bursts, the upper spectrum) are the limit. Work on the tube first; rerun the ceiling unchanged after an acoustic
+change (about 1 hour on 3 niced cores). On 10 sentences, Whisper moves 10 points between runs: do not read
+less than that as a result. The Hub copy of ARCTIC has no phone labels and trimmed silences; ceiling-ref.py aligns
+with PocketSphinx using OUR pronunciations, so the phone lists match the planner's.
+
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
   github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).

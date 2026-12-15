@@ -312,3 +312,128 @@ Before any of this, take the three free front-end fixes of part 1 (function-word
 homograph variants): they cost minutes and remove a known 6 to 8 points of noise from every later measurement.
 Done the same day (part 1b): they did not lower WER (+2.4 points clean, not significant), and the judge needs a
 fixed seed (`frontend-score.py --seed 0`) before any of these comparisons mean anything.
+
+## Part 3: the ceiling experiment, done (2026-12-15)
+
+Question: if the control of the man voice were right, how intelligible would Geckopeach be? Answer from 10 CMU
+ARCTIC sentences: **better, but not enough**. Recorded timing, recorded pitch and a per-segment search of the
+articulator targets bring Whisper `base.en` WER from 67.5% to 53.3%. That is above the 40% threshold and just under
+the 55% line of the decision rule. Decision: **put the next effort into the tube acoustics, not into a learned
+control model** (details and caveats below).
+
+### Data
+
+- Recordings: CMU ARCTIC speaker `bdl` (US man), Hugging Face dataset `MikhailT/cmu-arctic`, file
+  `data/bdl-00000-of-00001-0c683a89629915f1.parquet` (97 MB, 1,131 sentences, 16 kHz, text and audio only, no phone
+  labels). Licence on the dataset card: MIT (the original CMU release has a BSD-style free licence). The audio is not
+  committed; it is in the session scratch directory only.
+  https://huggingface.co/datasets/MikhailT/cmu-arctic
+- The Hub copy is trimmed of leading and trailing silence and has no label files; festvox.org did not answer from the
+  container. So the phone times come from a forced aligner (below).
+- Sentences: the first 10 in file order with 6 or more words and every word in our lexicon: a0001, a0002, a0003,
+  a0004, a0006, a0007, a0008, a0009, a0010, a0011 (a0005 has 4 words). Names (Philip, Whittemore, Gregson, Phil) are
+  in CMUdict, so they stay.
+
+### Method
+
+Tools (new, in `geckopeach/tools/`; nothing in `src/` changed):
+
+    python3 -I geckopeach/tools/ceiling-ref.py <bdl.parquet> <dir>        # WAVs, phone times, f0 -> <dir>/ref.json
+    node geckopeach/tools/ceiling.mjs render <dir> A|Bt|B|C                # condition WAVs -> <dir>/<cond>/
+    nice -n 10 node geckopeach/tools/ceiling.mjs search <dir> <i> 200      # condition C search, sentence i
+    seq 0 9 | xargs -P 3 -I{} sh -c "nice -n 10 node geckopeach/tools/ceiling.mjs search <dir> {} 200 2><dir>/search-{}.log"
+    python3 -I geckopeach/tools/ceiling-score.py <dir> --conds A,Bt,B,C [--model small.en]
+
+- Phone times: PocketSphinx 5.1.1 (en-us model) forced alignment. Each word gets OUR g2p pronunciation (stress
+  removed) as a unique dictionary entry, so the aligned phone list is exactly the planner's segment list
+  (`ceiling.mjs` checks this and stops on a mismatch). Pass 1, a JSGF grammar with an optional pause token between
+  words, finds pauses; pass 2 aligns phones. In these trimmed files it found no pause of 100 ms or more, so the
+  "phrased" text has no commas and the planner makes one phrase per sentence. Phones have the aligner's 30 ms minimum;
+  the alignment is rough (no hand check).
+- f0: YIN (de Cheveigne and Kawahara 2002) in numpy, 10 ms hop, 60-300 Hz, threshold 0.15, a gate 35 dB below the
+  loudest frame, 3-frame median. bdl medians 118-138 Hz (our man voice: 108 Hz).
+- Condition **A**: `plan()` on the original text, unchanged (the rule planner).
+- Condition **Bt**: the same plan, every event moved onto the recorded phone times by a piecewise-linear map whose
+  knots are the segment edges (rule time to recorded time). The rule pitch events move with it.
+- Condition **B**: Bt, but all pitch events are replaced by the recorded f0 every 10 ms (unvoiced gaps bridged
+  linearly; the engine still smooths with `f0Smooth`).
+- Condition **C**: B plus a correction per segment, 12 numbers: offsets on the articulator targets q0..q3, lipAp,
+  lipLen, tipPlace, tipDeg, bodyPlace, bodyDeg, a log factor on fricGain, and an offset on Rd. The offset applies
+  to the rule target over the segment's window (recorded start minus 50 ms to the next window). Bounds: 2.5 search
+  steps (steps 0.4, 0.15, 0.15, 0.2, 0.5 cm, 0.04, 0.08, 0.4, 0.08, 0.4, 0.8, 0.3). This is the 16-number vector of
+  part 2 without the timing and pitch entries (B supplies those from the recording).
+- Search objective: log-mel distance (40 bands 60-7600 Hz, 25 ms Hann, 10 ms hop, dB; per-band mean removed for
+  speaker and channel, the synthesis mean taken from the B render and fixed; floor 60 dB under the loudest frame),
+  mean over the frames from 20 ms before the segment to 60 ms after it, frame against frame on the recording's
+  clock, plus 0.05 x the sum of squared offsets in step units. The render stops at the end of the scored frames
+  (0.06 s per evaluation on a busy core).
+- Search: cyclic coordinate search per segment, left to right; a success grows the step by 1.5, a full cycle with no
+  success halves it. Two sweeps over the sentence: 130 evaluations per segment, then 70 more with a smaller step
+  (later segments' offsets in place). 67,500 evaluations over 356 segments. The mean window loss fell from 11.2 dB
+  (B) to 8.4 dB. 2% of the offsets ended at a bound.
+- Scores: the `Judge` and `wer()` of `tools/tune.py` at 0cde5961 (faster-whisper int8, seeded decode), clean audio;
+  and the log-mel distance to the recording, both along a DTW path (`lm_dtw`, fair for A) and frame by frame on the
+  recorded clock (`lm_direct`, fair only for B, Bt and C).
+
+### Results (10 sentences, man voice, engine as on master 9e074375 for `src/`)
+
+| condition | WER base.en | WER small.en | log-mel DTW (dB) | log-mel direct (dB) |
+|---|---|---|---|---|
+| recording (bdl) | 6.5% | 4.0% | 0 | 0 |
+| A rules | **67.5%** | 57.9% | 8.73 | 17.85 |
+| Bt recorded timing | 55.0% | 63.2% | 8.60 | 11.49 |
+| B recorded timing and f0 | **60.5%** | 59.0% | 8.66 | 11.53 |
+| C B + searched targets | **53.3%** | 47.0% | **7.00** | **7.92** |
+
+The recordings' 6.5% is from normalisation ("twentieth" against "20th", "Steels" against "Steele's", "'em" against
+"them") and one name ("Whittemore" against "with more"), not from the audio.
+
+Paired differences over the 10 sentences, bootstrap 95% intervals (5,000 resamples), WER points:
+
+| difference | base.en | small.en |
+|---|---|---|
+| B - A (oracle timing and pitch) | -7.1 (-22.4 to +8.4) | +1.1 (-8.6 to +10.6) |
+| Bt - A (oracle timing only) | -12.5 (-24.8 to -0.1) | +5.3 (-9.2 to +18.9) |
+| C - B (searched targets) | -7.2 (-27.0 to +11.8) | -12.0 (-28.9 to +1.9) |
+| C - A (all) | -14.2 (-35.8 to +4.0) | -10.9 (-34.5 to +9.4) |
+
+C is better than B on 5 sentences and worse on 2 (base.en); 5 and 3 (small.en). None of the WER differences is
+significant at 10 sentences; the spectral distance moves clearly (DTW 8.7 to 7.0 dB, direct 11.5 to 7.9 dB).
+
+Judge noise: the same B WAVs scored 70.5% with the judge before 0cde5961 (unseeded) and 60.5% after it; base.en
+and small.en disagree by up to 10 points per condition. On 10 sentences, a 10-point change is within the noise.
+
+### Reading
+
+1. Timing and pitch from a real speaker do little for Whisper: B is 7 points better than A with base.en, 1 point
+   worse with small.en. The rule prosody is not the main problem (it can still be the main problem for a listener:
+   the owner's "odd pitch").
+2. The per-segment target search gives the largest step (C - B: 7 to 12 points) and the clearest spectral gain, but
+   C is still at 47-53% WER while the speaker is at 4-7%. With the right timing, the right pitch and targets tuned
+   per segment against the speaker's own spectrum, the tube is still misheard on half the words.
+3. Typical C errors are consonants and weak syllables ("came just in time" to "paid yesterday in time", "faced
+   Gregson" to "Faith bragged son", "needed a fighter" to "meet with a fighter"). Vowel-led words mostly survive.
+
+### Decision
+
+By the rule of part 2: C is at about 50% (53.3% base.en, 47.0% small.en), not under 40%, and at the 55% line, not
+well above it. The result is in the grey band and reads towards the acoustics side:
+
+- A learned control model can at most reach C, and C is a 10 to 15 point gain that is not significant here. That
+  does not pay for a corpus search over 300 to 1,000 sentences now.
+- **Next effort: the tube acoustics** (frication spectra and levels, the release bursts, spectral balance above
+  2.5 kHz and the narrow F4-F7 peaks noted in the skill, the airway model), then rerun this experiment unchanged: if
+  better acoustics move C under 40%, the control model is worth building on top.
+
+Caveats (the ceiling is a lower bound on what control can do): a local coordinate search, 200 evaluations per
+segment, 12 numbers per segment (no per-segment timing lead, no velum, no voicing or aspiration control); the
+objective is log-mel distance to a different speaker (longer tract and other formants, only the band means are
+removed), not WER; a rough automatic alignment with a 30 ms phone minimum; one voice, 10 sentences, two Whisper
+models. A search against Whisper itself was not run (risk of reward hacking, part 2 (e)).
+
+### Compute
+
+Search: 64 minutes wall, 105 CPU minutes (3 processes, `nice -n 10`, shared with a running tuner and a Whisper
+scorer; load average 8 to 15 on 4 cores). A first start at 360 evaluations per segment was stopped after about 10
+minutes (about 25 CPU minutes) because its projection was over 2 hours. References: 5 s. Renders: 3 s per condition.
+Scoring: 1 minute (base.en) and 2.5 minutes (small.en). Total about 2.3 CPU hours.
