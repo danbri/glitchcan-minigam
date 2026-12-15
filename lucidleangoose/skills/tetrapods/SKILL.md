@@ -70,6 +70,9 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
 - **The camera inside a long thin field's bounds is fine** (the pass draws back faces); a figure that seems to be
   in the wrong place in a headless capture was the capture script changing the resolution select mid-run. Do
   not switch `#resolution` in captures; leave it adaptive.
+- **Level-of-detail pixels follow the render scale.** `level(eye, camera, height)` gets the render target's
+  height, which the adaptive resolution lowers (about half on SwiftShader). A switch tuned headless is too
+  high for a phone. The loris switches at 120 / 150 px; 200 and 300 px were tried and reverted.
 - **Portrait framing**: on 390 x 844 the horizontal field of view is about 21 degrees: a 25 cm animal seen from
   the side needs about 1 m of distance.
 - **The lamp colour of env 4 is fixed and warm** (materials.js, env 4 `lamp`): a torch turns a grey coat orange.

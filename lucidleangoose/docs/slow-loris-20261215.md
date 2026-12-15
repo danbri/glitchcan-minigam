@@ -148,10 +148,12 @@ SDF pass, 390 x 844, one figure alone, the figure's height on screen 600 px (nea
 (GPU time of the SDF fields pass per frame, median of 5, `?gputime=split`; SwiftShader on the CPU is about 1000
 times slower than a phone GPU, so read the ratios, not the times.) The loris costs 1.6 times Crumble near and
 3.8 times at middle size: more of its pixels are edge pixels (thin limbs, 40 digits in the arm and leg regions)
-and its smooth-union regions hold more primitives each. Action taken: the loris draws its far document below 200 px
-on screen (near again above 230 px; it was 120 px), so a loris 200 px tall costs the far figure (22 primitives;
-0.12 s here instead of 3.39 s). Crumble switches at 300 px; the loris keeps the near level a little lower so the
-studio's close views (about 260 px) still show the face and the digits. How to run it again: the skill, "Measuring cost".
+and its smooth-union regions hold more primitives each. Level of detail: the loris draws its far document
+(22 primitives; 0.12 s here at 60 px) below 120 px on screen and its near document again above 150 px. Raising
+the switch to 200 px or to Crumble's 300 px was tried and reverted: the pixel count that `level()` receives is
+the render target's height, which the adaptive resolution lowers (on SwiftShader to about half), so the
+studio's close views fell to the far document (no digits, ears or nose). Measure the switch on a phone before
+changing it. How to run it again: the skill, "Measuring cost".
 
 Physics CPU per 1/60 s frame in Node (median; 600 frames; this machine was also running the GPU job):
 - Crumble (anatomy, CPU soft layer, channels): 0.15 ms (12 substeps).
