@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geckopeach listening bench</title>
+<style>
+  body { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: #111; color: #e8e8e8; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.4rem; margin: 0.2rem 0 0.5rem; }
+  h2 { font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }
+  a { color: #8cf; }
+  p, li { color: #ccc; }
+  .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+  button, select, input[type=text] { font: inherit; padding: 0.45rem 0.7rem; border-radius: 0.4rem; border: 1px solid #555; background: #222; color: #eee; }
+  input[type=text] { flex: 1 1 16rem; }
+  button.play { min-width: 2.6rem; padding: 0.35rem 0.5rem; }
+  button.play.on { background: #355; border-color: #8cf; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid #333; padding: 0.25rem 0.3rem; text-align: left; }
+  th { color: #aaa; font-weight: 600; position: sticky; top: 0; background: #111; }
+  td.w { white-space: nowrap; }
+  .wrap { overflow-x: auto; }
+  pre { background: #1b1b1b; padding: 0.7rem; overflow-x: auto; font-size: 0.85rem; }
+  .vote { font-size: 0.85rem; }
+  .hint { font-size: 0.9rem; color: #999; }
+</style>
+</head>
+<body>
+<main>
+<h1>Geckopeach listening bench</h1>
+<p>The same words and sentences from three engines that run with no recorded speech:
+Geckopeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
+(a formant synthesiser, the engine behind browser speech on Linux). Use headphones.</p>
+
+<h2>1. Type and compare live</h2>
+<div class="bar">
+  <input type="text" id="text" value="The birch canoe slid on the smooth planks.">
+  <select id="voice"><option value="man">Geckopeach man</option><option value="woman">Geckopeach woman</option><option value="boy">boy</option><option value="girl">girl</option></select>
+  <button id="gecko">Geckopeach</button>
+  <button id="browser">Browser voice</button>
+  <button id="stop">Stop</button>
+</div>
+<p class="hint" id="status">The live Geckopeach voice starts on the first tap.</p>
+
+<h2>2. Sentences (pre-rendered)</h2>
+<div class="bar">
+  <label><input type="checkbox" id="blind"> Blind: hide and shuffle the engine names</label>
+  <button id="reveal" hidden>Show the names</button>
+</div>
+<div class="wrap"><table id="sent"></table></div>
+
+<h2>3. Words (pre-rendered)</h2>
+<p class="hint">Four closed sets: vowels in h-V-d words, word onsets, word codas, digits.</p>
+<div class="wrap"><table id="words"></table></div>
+
+<h2>4. Machine score</h2>
+<p class="hint">PocketSphinx picks each word from its own list (12, 12, 10 or 10 words; chance is 8 to 10%).
+This recogniser is weak on synthetic speech: use it to compare engines, not as a human score.</p>
+<pre id="asr">loading...</pre>
+
+<h2>5. Other engines to try</h2>
+<ul>
+  <li><a href="https://chimera-vocal-synth.vercel.app/">CHIMERA</a>, Jameson Hodge, MIT. Its own report gives Whisper about 37% word errors on its sentences, against 2.7% for real speakers.</li>
+  <li><a href="https://mithrilman.github.io/voice-workshop/">Voice Workshop</a>, Fabio Angela, Apache-2.0. A Kelly-Lochbaum tract with Story 2008 MRI vowel shapes.</li>
+  <li><a href="https://dood.al/pinktrombone/">Pink Trombone</a>, Neil Thapen, 2017. The manual instrument most browser tracts come from.</li>
+  <li><a href="https://echen01.github.io/vocal-tract/">Reconstructing the vocal tract</a>, Chen, Lee and Sitzmann, NeurIPS 2026. A differentiable tube in WebGPU that fits tract shapes to audio. It is not text to speech.</li>
+</ul>
+<p class="hint">Research notes: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">docs/geckopeach-landscape-20261215.md</a>.
+Main demo: <a href="./">Geckopeach</a>. CHIMERA clips: rendered with its CLI from
+<a href="https://github.com/jamesondh/chimera-vocal-synth">github.com/jamesondh/chimera-vocal-synth</a> (commit f462be2), MIT licence, Copyright (c) 2026 Jameson Hodge.</p>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id)
+const NAMES = { 'gecko-man': 'Gecko man', 'gecko-woman': 'Gecko woman', espeak: 'eSpeak NG', 'chimera-male': 'CHIMERA male', 'chimera-female': 'CHIMERA female' }
+const audio = new Audio()
+let playing = null
+function play(btn, src) {
+  if (playing) playing.classList.remove('on')
+  if (playing === btn && !audio.paused) { audio.pause(); playing = null; return }
+  speechSynthesis.cancel(); gp && gp.stop()
+  audio.src = src; audio.play(); btn.classList.add('on'); playing = btn
+}
+audio.onended = () => { if (playing) playing.classList.remove('on'); playing = null }
+
+const bench = await (await fetch('bench/bench.json')).json()
+let order = bench.engines.slice()
+let blind = false
+
+function head(first) {
+  return '<tr><th>' + first + '</th>' + order.map((e, i) => `<th>${blind ? String.fromCharCode(65 + i) : NAMES[e]}</th>`).join('') + '</tr>'
+}
+function cell(it) {
+  return it ? `<td><button class="play" data-src="bench/${it.src}" aria-label="play">&#9654;</button></td>` : '<td></td>'
+}
+function render() {
+  const by = (k, t, e) => bench.items.find((x) => x.kind === k && x.text === t && x.engine === e)
+  const sents = [...new Set(bench.items.filter((x) => x.kind === 'sentence').map((x) => x.text))]
+  $('sent').innerHTML = head('Sentence') + sents.map((t) => `<tr><td>${t}</td>${order.map((e) => cell(by('sentence', t, e))).join('')}</tr>`).join('')
+  const words = []
+  for (const x of bench.items) if (x.kind === 'word' && !words.some((w) => w.list === x.list && w.text === x.text)) words.push(x)
+  $('words').innerHTML = head('Word') + words.map((w) => `<tr><td class="w">${w.text} <span class="hint">${w.list}</span></td>${order.map((e) => cell(by('word', w.text, e))).join('')}</tr>`).join('')
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button.play')
+  if (b) play(b, b.dataset.src)
+})
+$('blind').onchange = () => {
+  blind = $('blind').checked
+  order = blind ? bench.engines.slice().sort(() => Math.random() - 0.5) : bench.engines.slice()
+  $('reveal').hidden = !blind
+  render()
+}
+$('reveal').onclick = () => { blind = false; $('blind').checked = false; $('reveal').hidden = true; alert(order.map((e, i) => String.fromCharCode(65 + i) + ' = ' + NAMES[e]).join('\n')); render() }
+$('asr').textContent = bench.asr || 'no score'
+render()
+
+let gp = null
+$('gecko').onclick = async () => {
+  audio.pause(); speechSynthesis.cancel()
+  if (!gp) {
+    $('status').textContent = 'Starting the audio engine...'
+    const { GeckoPeach } = await import('./src/geckopeach.js')
+    gp = await GeckoPeach.create({ voice: $('voice').value })
+  }
+  await gp.lexiconReady
+  $('status').textContent = 'Geckopeach, live in this browser.'
+  gp.stop()
+  await gp.play(gp.score($('text').value))
+}
+$('voice').onchange = () => gp && gp.setVoice($('voice').value)
+$('browser').onclick = () => {
+  audio.pause(); gp && gp.stop()
+  speechSynthesis.cancel()
+  speechSynthesis.speak(new SpeechSynthesisUtterance($('text').value))
+}
+$('stop').onclick = () => { audio.pause(); gp && gp.stop(); speechSynthesis.cancel() }
+</script>
+</body>
+</html>

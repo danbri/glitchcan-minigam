@@ -64,6 +64,15 @@ section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minu
    interior LPC peaks above 200 Hz.
 6. No oral pressure build-up while the velum is open (nasals keep voicing).
 
+## Comparison bench and other engines
+- `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
+  github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).
+  Rebuild with `tools/bench-build.py` (steps in docs/geckopeach-landscape-20261215.md).
+- PocketSphinx, 2026-12-15: CHIMERA male 55%, eSpeak NG 52%, Geckopeach man 30%. Our main confusions: codas collapse
+  to "can"/"cad", fricative onsets to "that", h-V-d vowels to "head". Fix frication and 1-4 kHz energy first.
+- Landscape (Pink Trombone, Voice Workshop, diffTLM, CHIMERA, SPARC) and the checked Gemini claims:
+  docs/geckopeach-landscape-20261215.md.
+
 ## Limits
 
 No person has listened to it yet (this container has no audio output). The automatic test puts it below
