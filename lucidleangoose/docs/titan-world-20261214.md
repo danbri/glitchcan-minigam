@@ -1203,7 +1203,51 @@ Drift's three panels against the shared engine's UI:
 Checks: `tests/multiverse.test.js` (54 addresses, the four rooms, the link, the point near 58 N 42 E). In a browser
 (built app, 390 x 844): `list_places` gives 161 places, 67 on Titan; no page errors.
 
+#### 11.11.6 Retirement of `#expedition` (item 10): not done, what remains
+
+`#titancity` does not yet show everything `#expedition` shows, so there is no redirect and `src/expedition/` stays.
+`src/expedition/audio.js` and `venue.js` are now also used by `#titancity` (11.11.4): move them before any deletion.
+
+**Captures** (390 x 844, headless Chromium, software WebGPU; top row `#titancity` phone tier, bottom row
+`#expedition` Compact tier; left to right market_1, conway_corner, giant_0, spaceport_apron, kraken, orbit):
+`img/titancity-vs-expedition-parity-day-20261215.jpg`, `img/titancity-vs-expedition-parity-night-20261215.jpg`.
+Limits of these pictures: `#expedition`'s `set_time night` did not change its look at the city views (only Kraken
+is at night), so the night row is not a fair pair; use Drift Lite on Node Dawn for night (11.7, 11.9). The
+Compact tier is soft and low; Drift's own framing at giant_0 and spaceport_apron is closer than ours.
+
+**What remains, exactly** (each seen in `#expedition` or in Drift's code, not in `#titancity`):
+
+1. `#titancity?place=orbit` is not a place: the capture shows the market. The orbit view is reached only by
+   `#titancity?lon=42&lat=58&alt=5000000` (multiverse map). A redirect needs `place=orbit` (and Drift's other
+   place keys) to resolve.
+2. The views at giant_0 and spaceport_apron do not frame what Drift frames (Drift: close on the tower's base and the
+   apron's red band; ours: the tower from below, the pad from farther back).
+3. Rooms (11.11.2): Drift's people and band in the rooms, smoke, light beams, the glitterball's spots, the fan's
+   shadows, textures; the Low Orbit's cool lamp (the cave light's beacon is now always orange).
+4. The wild forest: Drift's frond glow (near crowns are black, 11.11.1); a terrain seam at x = 0.
+5. Story: talking heads (portrait cards); Drift's `prop:`, `voice:` and hotspot tags in the goose world; a full run
+   through the foafos shell with `# WORLD: goose place=market_1`.
+6. Sound: walkers' feet, flocks, story props and the rush hour.
+7. Panels: Drift's 2D street map, the camera assist, the feel panel (11.11.5: where each belongs).
+8. Look items still open in 11.9: Conway Corner's night sky (Drift: teal-grey with a moon; ours near black over the
+   towers), the mast lights' blink (needs a per-instance time term in the emitter pass, `emissive.js`, which another
+   task is changing), the heart's saturation at night, Conway Corner's amber towers by day.
+9. Captures examined on a real GPU and a Quest: none yet.
+
+Status of 11.6 after 11.11:
+
+| Item | Status |
+| --- | --- |
+| 5 Destinations, terrain, forest, lakes | Done (11.11.1); frond glow and the x = 0 seam remain |
+| 6 Rooms, bar stops | Done (11.11.2); people, smoke, beams, textures remain |
+| 7 Story places, `# WORLD:` | Done (11.11.3) for places, events, Drift's place/fly/time tags; talking heads, props, voices remain |
+| 8 Venue music, city sound | Done (11.11.4), Drift's own code; feet, flocks, props remain |
+| 9 City map, panels | Addresses on the shared map and `list_places` (11.11.5); street map, assist, feel not ported |
+| 10 Redirect, deletion | Not done: the list above |
+
 ## Files
+
+Parity (11.11.6): `docs/img/titancity-vs-expedition-parity-{day,night}-20261215.jpg`.
 
 Maps (11.11.5): changed `src/multiverse.js` (Drift's addresses), `tests/multiverse.test.js`.
 
