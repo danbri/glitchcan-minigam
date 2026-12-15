@@ -228,6 +228,9 @@ Steps when stage 4 passes:
 
 ## 6. What is still weak
 
+Stage 4c to 4g (the next session) worked through this list and added a head score of its own: see
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/crumble-stage4c-20261214.md .
+
 From the stage4b moderator (D), in order:
 
 1. P0, the side view: the head does not read in profile (view-03). The crust cap is one dome, with no

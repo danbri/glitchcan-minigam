@@ -1,0 +1,39 @@
+```json
+{"agent":"B","goal":"CRUMBLE stage4d vs reference sheet","score":78,
+"showstoppers":[],
+"strengths":[
+"The silhouette matches the sheet closely in every view. IoU is 0.911 to 0.947, every height band is 0.89 or higher, and the head scores head 0.85 to 0.90 and headWin 0.92 to 0.96. The pear and small-mountain mass, the 15 m shoulder span, mitten fists at knee height and short pillar legs all match the sheet's front and back figures.",
+"The side read is fixed. In view-08 the head stands out in profile in front of the shoulder mass, with a dark brow ledge, an ember eye, the mouth and a jaw with an undercut. The outline dips between the hump and the crown as on the sheet's side figure, and the horn rises from behind the brow. The sil-overlay side panel now tracks the sheet's head bump.",
+"From a distance it reads as the sheet describes: a dark crust cap over a pale mass and one hot slit of light in the chest. Views 01, 02 and 06 read at a glance, and it would read from far down a city street.",
+"The horns now come out of the crown crust behind the brow, not out of a visor (views 01, 02, 06, 07). They are short, curved and dark, as drawn.",
+"The furnace sits in the right place at about the right size, a vertical split with a hot core that is lighter in the centre. Its glow spills warmth onto the rim and the chest.",
+"The back of the cap has a ragged, plated hem, and drips hang from the hem in clusters (views 04, 05, 08). This matches the sheet's back figure and its note on drips.",
+"The feet are lower and wider and the legs plant firmly. The golden toasting at the crust hem and around the cuffs makes the burnt-sugar material clearer than it was in 4c."
+],
+"remaining_issues":[
+"P1 brow: in views 07 and 02 the brow still reads as one mid-brown cap brim (like a flat cap) sitting on the face block. It does not read as four near-black charred lumps with a ragged, sagging lower edge. It is too light: it shares the caramel colour of the crown, so it does not stand out as the sheet's 'heavy toasted brow ledge'.",
+"P1 face: the face is a pale, nearly rectangular block whose cream matches the chest, so in view 01 it reads as a mask or box stuck on. The eye cups are still shallow. The eyes glow, but they do not sit 'deep in' the face.",
+"P1 mouth and jaw: the mouth is now wide, but a pinkish-orange drip at its centre reads as a tongue (view-07). Below the mouth, a dark crescent where the jaw is undercut still reads as a second lip or shelf. Together they make the lower face look busy, not like a simple low slit.",
+"P1 furnace rim: from the front the lip looks like an even brown leathery ring (almond or seed shape). The thick-bottom, thin-top lip, the notches and the cracks running out into the chest barely show at the views' distance. The sheet's single drip below the furnace is not clearly visible.",
+"P2 view-03 (the shaded side): the face is still mostly hidden behind the near shoulder, with only a sliver of brow and muzzle. View-08 makes up for it, but the head reads weakly from that side.",
+"P2 cap material: on the back and the hump (views 04, 05, 06) the crust plates are smooth and glossy, like a lacquered shell or helmet. The plate cracks with pale showing through are clear only at the hem. Inside the cap, the plates read as painted lines more than as broken crust.",
+"P2 front hem drips: they cluster only at the viewer's right shoulder in view-01. The sheet spreads drips across the front hem on both sides of the head.",
+"P3 the forearm crust reads as thin bracelets at the wrist. The sheet draws a crust patch on top of the forearm that runs into the cuff, and the golden-to-caramel streak into the cuff is faint.",
+"P3 sil-overlay: thin red bands (model only) run along the outer arms and legs in the front and back views, and there is a little blue (sheet only) at the outer shoulder tops. These are minor."
+],
+"sculpt_recommendations":[
+"Break up the brow's brim-like underside: push the outer lumps down further over the eye cups and cut the lower edge into 3 or 4 irregular bites, so the front view reads as a scowl, not a cap peak.",
+"Make the eye cups 0.2 to 0.3 m deeper still and add a slight cheek ridge under each eye, so the embers sit in shadow.",
+"Remove the centre drip under the mouth, or move it to one sagging corner. Make the jaw undercut shallower so it reads as a shadow under a jaw, not as a second lip.",
+"Soften the face block's vertical side edges into the cheek and shoulder crust, so it reads as part of the head mass rather than a box set in front of it.",
+"Make the furnace lip clearly uneven: thicken the lower third, pinch the top, and cut 2 or 3 deeper notches that read from the full-figure distance. Add the sheet's single drip below the bottom of the slit.",
+"Add 2 or 3 small drips to the front hem on the viewer's left, to balance the clusters on the right."
+],
+"surface_recommendations":[
+"Colour the brow lumps near-black charred (the sheet's charred/horn swatch), with caramel only on their upper faces, so the brow separates from the crown in value.",
+"Tint the face 1 or 2 steps warmer or darker than the chest (a light golden toast on its up-facing planes), so the face doesn't read as a pasted-on pale mask.",
+"Cut the gloss on the hump and crown plates, or vary it from plate to plate, and widen the pale crack lines between plates over the hump. The cap should read as broken toasted crust, not a lacquered shell.",
+"Darken and narrow the cracks running out of the furnace into the chest. Give them a faint orange glow at their roots so they read at a distance.",
+"Strengthen the golden-to-caramel toasting streak from the upper forearm into the cuff, so the cuffs read as part of the crust and not as bands."
+]}
+```

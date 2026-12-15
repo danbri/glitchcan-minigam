@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 const [src, OUT = 'out', vox = '0.1'] = process.argv.slice(2)
 const VOX = Number(vox)
 const t0 = performance.now()
-const { bounds, strokes } = JSON.parse(readFileSync(src, 'utf8'))
+const { bounds, strokes, toast } = JSON.parse(readFileSync(src, 'utf8'))
 mkdirSync(OUT, { recursive: true })
 const [lo, hi] = bounds
 const N = lo.map((l, i) => Math.ceil((hi[i] - l) / VOX) + 1)
@@ -42,6 +42,16 @@ function shapeOf(s) {
       return len(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr
     } }
   }
+  if (s.t === 'ecyl') {
+    // Elliptical cylinder (stage 4c), upright: c, r [rx, rz], half height h,
+    // edge radius rr. Square from the front and side, round in plan.
+    const [cx, cy, cz] = s.c, [rx, rz] = s.r, hh = s.h, rr = s.rr ?? 0.3
+    return { c: s.c, bound: Math.hypot(Math.max(rx, rz), hh), d(x, y, z) {
+      const qx = x - cx, qz = z - cz, k0 = Math.hypot(qx / rx, qz / rz), k1 = Math.hypot(qx / (rx * rx), qz / (rz * rz))
+      const d2 = (k1 > 1e-9 ? (k0 * (k0 - 1)) / k1 : -Math.min(rx, rz)) + rr, dy = Math.abs(y - cy) - hh + rr
+      return Math.hypot(Math.max(d2, 0), Math.max(dy, 0)) + Math.min(Math.max(d2, dy), 0) - rr
+    } }
+  }
   const [ax, ay, az] = s.a, [bx, by, bz] = s.b, ra = s.ra, rb = s.rb ?? s.ra
   const ux = bx - ax, uy = by - ay, uz = bz - az, L2 = Math.max(1e-9, ux * ux + uy * uy + uz * uz)
   return { c: [(ax + bx) / 2, (ay + by) / 2, (az + bz) / 2], bound: Math.sqrt(L2) / 2 + Math.max(ra, rb), d(x, y, z) {
@@ -63,15 +73,31 @@ function shapeOf(s) {
 function hash3(i, j, k) { let h = (i * 374761393 + j * 668265263 + k * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
 function voronoi(x, y, z, c) {
   const fx = Math.floor(x / c), fy = Math.floor(y / c), fz = Math.floor(z / c)
-  let d1 = 1e9, d2 = 1e9, id = 0
+  let d1 = 1e9, d2 = 1e9, id = 0, id2 = 0
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
     const i = fx + a, j = fy + b, k = fz + e
     const px = (i + 0.15 + 0.7 * hash3(i, j, k)) * c, py = (j + 0.15 + 0.7 * hash3(j, k, i)) * c, pz = (k + 0.15 + 0.7 * hash3(k, i, j)) * c
-    const d = len(x - px, y - py, z - pz)
-    if (d < d1) { d2 = d1; d1 = d; id = hash3(i * 7 + 1, j * 13 + 2, k * 17 + 3) } else if (d < d2) d2 = d
+    const d = len(x - px, y - py, z - pz), h = hash3(i * 7 + 1, j * 13 + 2, k * 17 + 3)
+    if (d < d1) { d2 = d1; id2 = id; d1 = d; id = h } else if (d < d2) { d2 = d; id2 = h }
   }
-  return { edge: (d2 - d1) / 2, id }
+  return { edge: (d2 - d1) / 2, id, id2 }
 }
+const CUBE8 = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]
+// Smooth value noise in [-1, 1] (wavelength w metres), for the ragged hem.
+function vnoise(x, y, z, w) {
+  x /= w; y /= w; z /= w
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = (t) => t * t * (3 - 2 * t)
+  const u = f(x - i), v = f(y - j), q = f(z - k)
+  let r = 0
+  for (const [a, b, c] of CUBE8) r += hash3(i + a + 101, j + b + 37, k + c + 11) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? q : 1 - q)
+  return 2 * r - 1
+}
+// Stage 4c shell options: 'hem' [amplitude, wavelength] moves the mask edge
+// in and out (a ragged, scalloped hem, not a straight line); 'edgeCell' and
+// 'edgeBand' use smaller plates within edgeBand metres of the edge (large
+// plates on the hump, small broken ones at the hem); 'fuse' is the share of
+// plate borders that are fused (no crack); 'crackCol' only darkens the crack
+// floor ('crackMix', default 1), so cracks read as shadowed seams, not grout.
 function applyShell(s) {
   const mask = s.mask.map(shapeOf), except = (s.except ?? []).map(shapeOf)
   const t = s.t ?? 0.5, ramp = s.ramp ?? 0.3, cell = s.cell ?? 2, crack = s.crack ?? 0.25, dig = s.dig ?? 0.12, halo = s.halo ?? 0, inset = s.inset ?? 0, crackCol = s.crackCol, crackPale = s.crackPale ?? 0.25
@@ -85,6 +111,7 @@ function applyShell(s) {
     const x = lo[0] + i * VOX, y = lo[1] + j * VOX, z = lo[2] + kk * VOX
     let dm = 1e9, ex = 1e9
     for (const m of mask) dm = Math.min(dm, m.d(x, y, z))
+    if (s.hem) dm += s.hem[0] * (0.65 * vnoise(x, y, z, s.hem[1]) + 0.35 * vnoise(x, y, z, s.hem[1] * 0.4))
     for (const m of except) ex = Math.min(ex, m.d(x, y, z))
     if (ex < 0) continue
     dm = Math.max(dm, -ex)
@@ -93,9 +120,11 @@ function applyShell(s) {
       continue
     }
     const w = Math.min(1, -dm / ramp)
-    const v = voronoi(x, y, z, cell), e = Math.max(0, Math.min(1, (v.edge - crack * 0.3) / (crack * 0.7))), solid = e * e * (3 - 2 * e)
+    const v = voronoi(x, y, z, s.edgeCell && -dm < s.edgeBand ? s.edgeCell : cell)
+    const fused = s.fuse && hash3(Math.floor(Math.min(v.id, v.id2) * 1e6), Math.floor(Math.max(v.id, v.id2) * 1e6), 7) < s.fuse
+    const e = fused ? 1 : Math.max(0, Math.min(1, (v.edge - crack * 0.3) / (crack * 0.7))), solid = e * e * (3 - 2 * e)
     field[n] = f0 + inset * w - (t * w * solid - dig * w * (1 - solid))
-    if (f0 > -0.6 && solid <= 0.5 && crackCol && v.id > crackPale) { for (let c = 0; c < 3; c++) colour[3 * n + c] = crackCol[c]; glow[n] = 0 }
+    if (f0 > -0.6 && solid <= 0.5 && crackCol && v.id > crackPale) { const cm = s.crackMix ?? 1; for (let c = 0; c < 3; c++) colour[3 * n + c] += (crackCol[c] - colour[3 * n + c]) * cm; glow[n] = 0 }
     if (f0 > -0.6 && solid > 0.5) {
       const dark = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)))
       const q = Math.min(1, 0.65 * v.id + 0.55 * dark)
@@ -195,12 +224,51 @@ for (let v = 0; v < nv; v++) {
   const ix = x - n[0] * 0.04, iy = y - n[1] * 0.04, iz = z - n[2] * 0.04
   const gl = Math.max(0, sample(glow, ix, iy, iz))
   const occ = gl > 0.3 ? 1 : 0.42 + 0.58 * ao
-  for (let c = 0; c < 3; c++) vcol[3 * v + c] = Math.max(0, sample(colour, ix, iy, iz, 3, c)) * occ
+  const base = [0, 1, 2].map((c) => Math.max(0, sample(colour, ix, iy, iz, 3, c)))
+  if (toast && gl < 0.1 && 0.3 * base[0] + 0.6 * base[1] + 0.1 * base[2] > 0.7) {
+    // Toasting on the pale body (stage 4c): golden in the creases (low AO),
+    // round the furnace (heat from inside), on up-facing slopes under the
+    // cap and in broad patches (noise); deeper caramel where it is strongest.
+    let w = toast.crease * Math.max(0, 0.85 - ao) / 0.85
+    for (const [c, r, a] of toast.heat ?? []) w += a * Math.max(0, 1 - len(x - c[0], y - c[1], z - c[2]) / r) ** 1.5
+    w += toast.up * Math.max(0, n[1]) * Math.max(0, Math.min(1, (y - toast.upY[0]) / (toast.upY[1] - toast.upY[0])))
+    w += toast.patch * Math.max(0, vnoise(x, y, z, toast.patchW) + 0.15) * (toast.patchUp ? Math.max(0, n[1]) : 1) // patchUp: patches on up-facing surfaces only
+    w = Math.max(0, Math.min(toast.max ?? 0.85, w))
+    for (let c = 0; c < 3; c++) {
+      const g = base[c] + (toast.golden[c] - base[c]) * Math.min(1, w / 0.6)
+      base[c] = w > 0.6 ? g + (toast.deep[c] - g) * ((w - 0.6) / 0.4) : g
+    }
+  }
+  for (let c = 0; c < 3; c++) vcol[3 * v + c] = base[c] * occ
   vglow[v] = gl
 }
 const ids = new Uint32Array(index)
+// Part labels (strokes with a 'part' name): each vertex takes the part of the
+// add stroke whose own surface is nearest (cuts, paints and shells skipped;
+// strokes without a part are 'body'). Written to part.bin (one byte a vertex)
+// with the names in mesh.json; sil.mjs scores the head part on its own and
+// the stage-5 skinning reads the same groups.
+const named = strokes.filter((s) => s.op !== 'cut' && s.op !== 'paint' && s.op !== 'shell')
+const partNames = [...new Set(['body', ...named.map((s) => s.part ?? 'body')])]
+let partOut = null
+if (strokes.some((s) => s.part)) {
+  const sh = named.map((s) => ({ ...shapeOf(s), p: partNames.indexOf(s.part ?? 'body') }))
+  const vpart = new Uint8Array(nv)
+  for (let v = 0; v < nv; v++) {
+    const x = pos[3 * v], y = pos[3 * v + 1], z = pos[3 * v + 2]
+    let best = 1e9, bp = 0
+    for (const q of sh) {
+      if (len(x - q.c[0], y - q.c[1], z - q.c[2]) - q.bound > best) continue
+      const d = q.d(x, y, z)
+      if (d < best) { best = d; bp = q.p }
+    }
+    vpart[v] = bp
+  }
+  writeFileSync(OUT + '/part.bin', vpart)
+  partOut = partNames
+}
 writeFileSync(OUT + '/mesh.bin', Buffer.concat([Buffer.from(new Float32Array(pos).buffer), Buffer.from(normal.buffer), Buffer.from(vcol.buffer), Buffer.from(vglow.buffer), Buffer.from(ids.buffer)]))
 const t1 = performance.now()
-const meta = { strokes: strokes.length, vertices: nv, triangles: ids.length / 3, indices: ids.length, voxel: VOX, grid: N, splatMs: Math.round(tSplat - t0), totalMs: Math.round(t1 - t0) }
+const meta = { src, strokes: strokes.length, vertices: nv, triangles: ids.length / 3, indices: ids.length, voxel: VOX, grid: N, splatMs: Math.round(tSplat - t0), parts: partOut, totalMs: Math.round(t1 - t0) }
 writeFileSync(OUT + '/mesh.json', JSON.stringify(meta))
 console.log(meta)

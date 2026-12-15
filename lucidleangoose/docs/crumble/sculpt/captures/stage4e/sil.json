@@ -1,0 +1,66 @@
+{
+ "mesh": "s4emesh",
+ "parts": [
+  "legs",
+  "body",
+  "arms",
+  "head"
+ ],
+ "views": {
+  "front": {
+   "iou": 0.931,
+   "bands": {
+    "low": 0.892,
+    "mid": 0.951,
+    "top": 0.934
+   },
+   "ref": "front",
+   "head": 0.876,
+   "headWin": 0.958
+  },
+  "side": {
+   "iou": 0.922,
+   "bands": {
+    "low": 0.922,
+    "mid": 0.924,
+    "top": 0.917
+   },
+   "ref": "side",
+   "head": 0.901,
+   "headWin": 0.917
+  },
+  "back": {
+   "iou": 0.931,
+   "bands": {
+    "low": 0.892,
+    "mid": 0.951,
+    "top": 0.934
+   },
+   "ref": "back",
+   "head": 0.876,
+   "headWin": 0.958
+  },
+  "three-quarter": {
+   "iou": 0.947,
+   "bands": {
+    "low": 0.932,
+    "mid": 0.973,
+    "top": 0.917
+   },
+   "ref": "hull",
+   "head": 0.853,
+   "headWin": 0.95
+  },
+  "back-three-quarter-high": {
+   "iou": 0.939,
+   "bands": {
+    "low": 0.908,
+    "mid": 0.967,
+    "top": 0.924
+   },
+   "ref": "hull",
+   "head": 0.862,
+   "headWin": 0.961
+  }
+ }
+}

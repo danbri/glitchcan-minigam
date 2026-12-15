@@ -1,7 +1,7 @@
 #!/bin/bash
 # ABCD parliament for a staged sculpt round (lucid/automodel/parliament-rules.md).
 #   PARL_MODEL=<model> parliament.sh <evalDir> <label> <outDir> <scope-file>
-# <evalDir> holds view-01..07.jpg only (Agent A sees nothing else);
+# <evalDir> holds view-01..07.jpg (and view-08.jpg) only (Agent A sees nothing else);
 # <evalDir>-ref holds the same views plus reference-sheet.jpg, the sculpt
 # scripts, the silhouette overlay and scores, and the earlier moderator
 # reports (B, C, D). <scope-file>: what this stage is and is not (plain text).
@@ -9,7 +9,7 @@
 E=$1; L=$2; O=$3; SCOPE=$(cat "$4"); R=${E}-ref; mkdir -p $O
 SKILL=/home/user/glitchcan-minigam/lucid/skills/lucid-scene-authoring/SKILL.md
 cp $SKILL $E/sdf-skill.md; cp $SKILL $R/sdf-skill.md; cp $E/view-0*.jpg $R/
-VIEWS="Images view-01.jpg ... view-07.jpg: one model, a full figure standing on the ground. 01-06: six fixed camera angles (front, front three-quarter, side, back three-quarter, back, high three-quarter); 07: a closer front view of the head and chest. Rendered in real time as a baked triangle mesh (from a dense signed-distance-field sculpt) with per-vertex colour and ambient occlusion, one key light with soft shadows, sky fill and a warm point light at the chest. Look at every image with the Read tool."
+VIEWS="Images view-01.jpg ... view-07.jpg (and view-08.jpg when present): one model, a full figure standing on the ground. 01-06: six fixed camera angles (front, front three-quarter, side, back three-quarter, back, high three-quarter); 07: a closer front view of the head and chest; 08: a closer true side profile of the upper body at eye level. Rendered in real time as a baked triangle mesh (from a dense signed-distance-field sculpt) with per-vertex colour and ambient occlusion, one key light with soft shadows, sky fill and a warm point light at the chest. Look at every image with the Read tool."
 BRIEF="The stable brief: CRUMBLE, a 25 m tall walking giant made of toasted marshmallow, with a furnace of molten caramel glowing in his chest; burnt-sugar horns, glowing eyes and a jaw; an evocative, original game character, readable from far away in a city street. The reference sheet (reference-sheet.jpg, designed before the model) gives the target silhouette, proportions and detail scale: judge the model AGAINST THAT SHEET. The work is staged: 1 block-out (10-20 strokes), 2 secondary forms (100-300 strokes), 3 crust shell, furnace and face, 4 detail. Each stage is checked against the sheet's silhouettes (sil-overlay.png: grey both, blue sheet only, red model only; scores in sil.json, IoU per view and per height band). The sculpt scripts are the .mjs files. The character must be original and not imitate an existing game or film character."
 SHOW="A showstopper is an issue that makes the model FAIL TO READ AS THE TARGET (the sheet and brief) at THIS STAGE, or look broken. $SCOPE Polish and taste go in the issue lists with P1-P3."
 run() { local s=$(date -u +%FT%T.%3NZ); local t0=$(date +%s%3N)

@@ -1,0 +1,38 @@
+```json
+{"agent":"B","goal":"CRUMBLE stage4f vs reference sheet","score":74,
+"showstoppers":[],
+"strengths":[
+"The silhouette is still frozen and on-sheet. Whole-view IoU is 0.919-0.947 and every height band is at least 0.892. Head 0.853-0.901, headWin 0.917-0.961. sil-overlay shows only thin red/blue fringes, mostly at the fists, feet and crust edge.",
+"From far away the model gives the sheet's read: a dark crust cap over a pale slumped pear with one hot vertical slit in the chest (01, 02, 05, 06). The pale/dark/hot value hierarchy is now clear.",
+"The brow fix worked. In view-07 the brow ledge is a single charred dark-brown mass sitting over the eyes. It no longer blends into the cheek toast, so the face finally has a heavy shadowed brow, as on the sheet.",
+"The eyes are smaller embers set deep in dark sockets. That fits the sheet's 'two ember eyes deep in it'.",
+"The furnace reads as the sheet's almond: a bright hot core fading to orange, with a segmented charred rim of plates and ember gaps that is thicker at the bottom (01, 02, 07). The glow spills plausibly onto the rim.",
+"The horns are short, dark, glossy and curved forward, matching the sheet. The crust plates on the hump show cracks with darker gaps (04, 05, 06).",
+"Mitten fists, pillar legs and broad flat feet all match the sheet's proportions. The fists sit at about knee height."
+],
+"remaining_issues":[
+"P1: Thin dark stick- or pin-like rods poke sideways out of the furnace rim: in view-01 at about (350,298) on the left and (430,335) on the right, in 02 at the lower right, in 06 at the left, and in 07 at the lower left (265,520). They read as twigs or skewers stuck through the chest, not as cracks or drips. They look like a stroke artefact (a crack or drip capsule placed outward instead of recessed) and break the clean almond read.",
+"P1: View-08 still reads as buttocks. The arm and torso are two smooth pale rounded masses with a vertical cleft. The golden crease band only shows as a faint warm smudge at mid-height and does not draw a line along the contact. The value change is too weak and too diffuse to work at this distance.",
+"P1: The face is still a near-white square mask with hard vertical sides (07). The cheek toast barely registers: there is only a faint gold haze under the eyes. The pale ear-like lobe on screen right of the face (about 490,290 in 07) is still there and reads as a stray growth.",
+"P2: The drips along the front crust hem (01, 07) are uniform pale-gold pegs with round bulb tips, evenly spaced like a row of matchsticks or teeth. The sheet's drips are 1-3 m, irregular and glossy amber, and hang from plate edges.",
+"P2: The back crust hem is still almost level, and the dome is a glossy, lacquered, single-tone shell (04, 05). The sheet's hem is ragged plates. The hump reads more like a helmet than toasted plates.",
+"P2: The furnace's lower drip is very short (01: a small nub below the almond). The sheet draws a clear drip of about 2-3 m from the lower lip.",
+"P2: The crust has no presence on the shoulder tops below the hem, so the cap still sits on top rather than wrapping the shoulders. The sheet's cap reaches out over the shoulder points.",
+"P3: The forearm crust reads as a ring-shaped cuff or bracelet at the wrist. The sheet has a cuff plus a toasted strip along the outer forearm. The fist tops are untoasted.",
+"P3: The mouth slit is thin and a little short for 'a wide low mouth slit'. The lower-lip bulge is pale."
+],
+"sculpt_recommendations":[
+"Find the strokes that make the side rods on the furnace rim (probably crack or ember-gap capsules, or drip strokes whose axis points outward). Make them subtract or recess into the rim, or delete them. Nothing should protrude past the rim plates.",
+"Lengthen the furnace's lower-lip drip to about 2-2.5 m as a tapered glossy amber drop, centred under the almond.",
+"Vary the hem drips. Use 3-5 of different lengths (1-3 m) with tapered ends instead of round bulbs, and place them at the plate edges rather than evenly spaced.",
+"Optionally break the back hem with 2-3 plate tongues that step down 0.5-1 m. This stays within the frozen-silhouette tolerance because it is in the upper band.",
+"Shrink the pale lobe beside the face, or blend it into the shoulder mass."
+],
+"surface_recommendations":[
+"View-08 crease: paint a narrow (0.3-0.5 m) saturated caramel-to-dark line right in the arm-torso cleft, with a golden halo about 1 m wide, and carry it up into the armpit and over the shoulder. Darken the cleft's AO as well. The current band is too wide and too pale to read as a line.",
+"Toast the cheeks more strongly: golden (sheet swatch 2) on the cheek planes and the lower jaw edge. Add a faint toast where the face sides meet the body, so the face stops reading as a white mask.",
+"Break up the lacquer on the dome: vary the plate values between caramel and charred, lower the gloss on the plate tops, and keep the gloss only on drips and horns.",
+"Toast the fist tops and add a strip along the outer forearm, per the sheet's 'forearm and fist tops'.",
+"Push the eye embers slightly hotter (towards the core yellow) in their centres so they still read in the full-figure views."
+]}
+```

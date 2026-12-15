@@ -29,7 +29,9 @@ await p.route('**/*', async (r) => {
 })
 await p.goto('http://sculpt.test/')
 const FULL = !!process.env.FULL
-await p.evaluate(async ({ W, H, FULL }) => {
+const SHEENPALE = !!process.env.SHEENPALE
+const FIRE = process.env.FIRE ? process.env.FIRE.split(',').map(Number) : null
+await p.evaluate(async ({ W, H, FULL, FIRE, SHEENPALE }) => {
   const T = await import('/three.js')
   const meta = await (await fetch('/mesh.json')).json()
   const buf = await (await fetch('/mesh.bin')).arrayBuffer()
@@ -48,6 +50,8 @@ await p.evaluate(async ({ W, H, FULL }) => {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vGlow * 1.1;')
+    // SHEENPALE=1 (stage 4e): the marshmallow sheen only on pale surfaces, so dark crust reads dark.
+    if (SHEENPALE) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', 'material.sheenColor *= smoothstep(0.2, 0.55, dot(vColor.rgb, vec3(0.3, 0.6, 0.1)));\n#include <lights_fragment_begin>')
   }
   const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   r.setSize(W, H)
@@ -82,14 +86,16 @@ await p.evaluate(async ({ W, H, FULL }) => {
   const rim = new T.DirectionalLight(0xd8e4ff, 0.9)
   rim.position.set(25, 20, -40)
   scene.add(rim)
-  const fire = new T.PointLight(0xff6a10, FULL ? 22 : 45, 6, 1.8)
-  fire.position.set(...(FULL ? [0, 14.2, 5.2] : [0, 15.0, 7.4]))
+  // FIRE='x,y,z' moves the furnace light (stage 4c: the furnace centre is at 13.6 m).
+  const fire = new T.PointLight(0xff6a10, FULL ? 22 : 45, FIRE ? 3.8 : 6, 1.8)
+  fire.position.set(...(FIRE ?? (FULL ? [0, 14.2, 5.2] : [0, 15.0, 7.4])))
   fire.castShadow = true
   fire.shadow.mapSize.set(256, 256)
   scene.add(fire)
   const cam = new T.PerspectiveCamera(32, W / H, 0.5, 500)
   window.__gl = r.getContext()
-  window.shot = (az, el, dist = FULL ? 64 : 46, target = FULL ? [0, 12.8, 0.3] : [0, 15.5, 0.5]) => {
+  window.shot = (az, el, dist = FULL ? 64 : 46, target = FULL ? [0, 12.8, 0.3] : [0, 15.5, 0.5], fov = 32) => {
+    cam.fov = fov; cam.updateProjectionMatrix()
     const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180
     cam.position.set(target[0] + dist * Math.cos(e) * Math.sin(a), target[1] + dist * Math.sin(e), target[2] + dist * Math.cos(e) * Math.cos(a))
     cam.lookAt(...target)
@@ -97,9 +103,11 @@ await p.evaluate(async ({ W, H, FULL }) => {
     if (window.__bench) return ''
     return r.domElement.toDataURL('image/jpeg', 0.9)
   }
-}, { W, H, FULL })
+}, { W, H, FULL, FIRE, SHEENPALE })
 const views = [[0, 6], [45, 10], [90, 4], [150, 10], [200, 6], [320, 32], [20, 4, 22, [0, 19.5, 3]]]
 if (FULL) views.splice(6, 1, [20, 4, 24, [0, 18.5, 3]])
+// PROFILE8=1 (stage 4d): an eighth view, a true side profile of the upper body at eye level, facing right as on the sheet's side figure.
+if (FULL && process.env.PROFILE8) views.push([-90, 0, 120, [0, 17.5, 0.5], 12]) // from -X, so +Z (forward) is to the right as on the sheet; a long lens, near orthographic
 for (const [i, v] of views.entries()) {
   const url = await p.evaluate((v) => window.shot(...v), v)
   writeFileSync(`${out}/view-0${i + 1}.jpg`, Buffer.from(url.split(',')[1], 'base64'))

@@ -13,6 +13,7 @@ export function kit(seed0 = 20261214) {
     sph: (c, r, col, k, extra = {}) => add({ t: 'sphere', c, r, col, k, ...extra }),
     cap: (a, b, ra, rb, col, k, extra = {}) => add({ t: 'capsule', a, b, ra, rb, col, k, ...extra }),
     box: (c, h, rr, col, k, extra = {}) => add({ t: 'rbox', c, h, rr, col, k, ...extra }),
+    ecyl: (c, r, h, rr, col, k, extra = {}) => add({ t: 'ecyl', c, r, h, rr, col, k, ...extra }),
     cut: (s) => add({ ...s, op: 'cut' }),
     paint: (s) => add({ ...s, op: 'paint' }),
     jit: (c, a) => c.map((x) => Math.max(0, x * (1 + a * (rnd() * 2 - 1)))),
@@ -56,6 +57,14 @@ function shapeD(s) {
       if (F) q = F.map((row) => row[0] * q[0] + row[1] * q[1] + row[2] * q[2])
       q = q.map((x, i) => Math.abs(x) - s.h[i] + rr)
       return len(q.map((x) => Math.max(x, 0))) + Math.min(Math.max(...q), 0) - rr
+    } }
+  }
+  if (s.t === 'ecyl') {
+    const [rx, rz] = s.r, hh = s.h, rr = s.rr ?? 0.3
+    return { c: s.c, b: Math.hypot(Math.max(rx, rz), hh), d(p) {
+      const qx = p[0] - s.c[0], qz = p[2] - s.c[2], k0 = Math.hypot(qx / rx, qz / rz), k1 = Math.hypot(qx / (rx * rx), qz / (rz * rz))
+      const d2 = (k1 > 1e-9 ? (k0 * (k0 - 1)) / k1 : -Math.min(rx, rz)) + rr, dy = Math.abs(p[1] - s.c[1]) - hh + rr
+      return Math.hypot(Math.max(d2, 0), Math.max(dy, 0)) + Math.min(Math.max(d2, dy), 0) - rr
     } }
   }
   const a = s.a, u = sub(s.b, s.a), L2 = Math.max(1e-9, u[0] ** 2 + u[1] ** 2 + u[2] ** 2), ra = s.ra, rb = s.rb ?? s.ra
