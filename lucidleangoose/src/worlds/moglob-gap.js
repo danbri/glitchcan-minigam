@@ -52,6 +52,21 @@ export function gapRows(gap, { major = false } = {}) {
   return out
 }
 
+/**
+ * The smaller buildings of a gap mode, drawn only near the eye when the
+ * governor's drawn-triangle budget raises the error (moglob.js, GAP_NEAR):
+ * under 12 m and under 300 m² for `all`; under 30 m and under 2,000 m² for
+ * `major` (whose rows are already 12 m or 300 m² and over).
+ */
+export function gapMinor(mode) {
+  const [h0, a0] = mode === 'major' ? [30, 2000] : [12, 300]
+  return ([h, , , ring]) => h < h0 && Math.abs(ringArea(ring)) / 100 < a0
+}
+/** Metres within which the minor buildings stay at error factor 1; divided by the factor above it. */
+export const GAP_NEAR = 2500
+/** Metres within which the planar water mirror draws the minor buildings (gpu-mesh.js, mirrored view). */
+export const GAP_MIRROR = 1000
+
 /** Signed area of a decimetre ring (dm²). */
 export function ringArea(ring) {
   let a = 0
@@ -72,10 +87,13 @@ export function ringArea(ring) {
  *     facts of the row (night-windows.js); each vertex then carries the
  *     building's record (attribute panel, Uint16 x 4: nightRecord) for the
  *     shader's floor bands (gpu-mesh.js buildingNight)
+ *   minor(row) -> true marks the smaller buildings: their indices follow all the
+ *     others', one range a square flagged `minor`, which the renderer draws only
+ *     near the eye when geometry.userData.minorDistance() says so (gpu-mesh.js).
  * Returns { mesh, reground(groundAt), ground (centre ground of each row, metres),
  * buildings, vertices, triangles, bytes }.
  */
-export function gapMesh(rows, groundAt, night = null) {
+export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
   let corners = 0
   for (const r of rows) corners += r[3].length / 2
   const positions = new Float32Array(corners * 2 * 3)
@@ -84,7 +102,9 @@ export function gapMesh(rows, groundAt, night = null) {
   // Per building: first vertex, corner count, height, min height, sample points for the ground.
   const B = []
   let v = 0
-  for (const [h, floor, , ring] of rows) {
+  for (const row of rows) {
+    const [h, floor, , ring] = row
+    const small = !!minor?.(row)
     const points = []
     for (let i = 0; i < ring.length; i += 2) points.push(new Vector2(ring[i] / 10, ring[i + 1] / 10))
     if (!ShapeUtils.isClockWise(points)) points.reverse()
@@ -107,8 +127,8 @@ export function gapMesh(rows, groundAt, night = null) {
       z1 = Math.max(z1, p.y)
     }
     const cell = [Math.floor(cx / GAP_CHUNK), Math.floor(cz / GAP_CHUNK)]
-    const ck = cell.join(':')
-    if (!buckets.has(ck)) buckets.set(ck, { cell, indices: [], buildings: [] })
+    const ck = cell.join(':') + (small ? ':minor' : '')
+    if (!buckets.has(ck)) buckets.set(ck, { cell, minor: small, indices: [], buildings: [] })
     const bucket = buckets.get(ck)
     bucket.buildings.push(B.length)
     const indices = bucket.indices
@@ -127,8 +147,10 @@ export function gapMesh(rows, groundAt, night = null) {
   }
   // Rows of squares along x, every other row backwards: neighbours in view are
   // mostly neighbours in the index, so the drawn ranges join into few runs.
+  // The minor buildings of every square after all the others, in the same order.
   const order = [...buckets.values()].sort(
-    (a, b) => a.cell[1] - b.cell[1] || (a.cell[1] & 1 ? b.cell[0] - a.cell[0] : a.cell[0] - b.cell[0]),
+    (a, b) =>
+      a.minor - b.minor || a.cell[1] - b.cell[1] || (a.cell[1] & 1 ? b.cell[0] - a.cell[0] : a.cell[0] - b.cell[0]),
   )
   const indices = []
   const ranges = []
@@ -138,6 +160,7 @@ export function gapMesh(rows, groundAt, night = null) {
       count: b.indices.length,
       sphere: new Sphere(),
       buildings: b.buildings,
+      minor: b.minor,
     })
     for (const i of b.indices) indices.push(i)
   }

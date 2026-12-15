@@ -99,22 +99,54 @@ export function mergeMeshes(parts) {
     const n = g.attributes.position.count
     const e = matrix.elements
     const pos = g.attributes.position
-    for (let i = 0; i < n; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        z = pos.getZ(i)
-      const k = 3 * (base + i)
-      arrays.position[k] = e[0] * x + e[4] * y + e[8] * z + e[12]
-      arrays.position[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]
-      arrays.position[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]
-    }
+    // Plain float arrays are read directly (the same numbers as getX, without its checks).
+    const direct = (a) => !a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === 3 && a.array instanceof Float32Array
+    const P = arrays.position
+    if (direct(pos)) {
+      const src = pos.array
+      for (let i = 0, k = 3 * base; i < n; i++, k += 3) {
+        const x = src[3 * i],
+          y = src[3 * i + 1],
+          z = src[3 * i + 2]
+        P[k] = e[0] * x + e[4] * y + e[8] * z + e[12]
+        P[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]
+        P[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]
+      }
+    } else
+      for (let i = 0; i < n; i++) {
+        const x = pos.getX(i),
+          y = pos.getY(i),
+          z = pos.getZ(i)
+        const k = 3 * (base + i)
+        P[k] = e[0] * x + e[4] * y + e[8] * z + e[12]
+        P[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]
+        P[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]
+      }
     const nrm = g.attributes.normal
     if (nrm) {
       normalMatrix.copy(matrix).invert().transpose()
-      for (let i = 0; i < n; i++) {
-        v.set(nrm.getX(i), nrm.getY(i), nrm.getZ(i)).transformDirection(normalMatrix)
-        v.toArray(arrays.normal, 3 * (base + i))
-      }
+      if (direct(nrm)) {
+        // Vector3.transformDirection, inline: the upper 3 x 3, then normalised.
+        const m = normalMatrix.elements,
+          src = nrm.array,
+          N = arrays.normal
+        for (let i = 0, k = 3 * base; i < n; i++, k += 3) {
+          const x0 = src[3 * i],
+            y0 = src[3 * i + 1],
+            z0 = src[3 * i + 2]
+          const x = m[0] * x0 + m[4] * y0 + m[8] * z0,
+            y = m[1] * x0 + m[5] * y0 + m[9] * z0,
+            z = m[2] * x0 + m[6] * y0 + m[10] * z0
+          const inv = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
+          N[k] = x * inv
+          N[k + 1] = y * inv
+          N[k + 2] = z * inv
+        }
+      } else
+        for (let i = 0; i < n; i++) {
+          v.set(nrm.getX(i), nrm.getY(i), nrm.getZ(i)).transformDirection(normalMatrix)
+          v.toArray(arrays.normal, 3 * (base + i))
+        }
     }
     for (const a of ['color', 'uv']) {
       const src = g.attributes[a]
@@ -128,7 +160,10 @@ export function mergeMeshes(parts) {
         if (size > 3 && src.itemSize > 3) arrays[a][k + 3] = src.getW(i)
       }
     }
-    if (g.index) for (let i = 0; i < g.index.count; i++) index[at++] = g.index.getX(i) + base
+    if (g.index && !g.index.isInterleavedBufferAttribute) {
+      const src = g.index.array
+      for (let i = 0, c = g.index.count; i < c; i++) index[at++] = src[i] + base
+    } else if (g.index) for (let i = 0; i < g.index.count; i++) index[at++] = g.index.getX(i) + base
     else for (let i = 0; i < n; i++) index[at++] = base + i
     base += n
   }
@@ -366,8 +401,11 @@ function slabFinish(slab) {
  * independent subtree of its tile tree inside one chunk (a parent and its
  * children share a chunk); items that span chunks get null and go to the
  * coarse chunk '*': when it changes, every changed chunk is updated in that
- * same frame. Then every chunk holds the layer's choice of one frame with the
- * coarse items it holds now: no parent with a child, and no hole that the
+ * same frame (a barrier). A coarse item may name the chunks that can hold its
+ * descendants (userData.batchCovers(key) -> boolean); when every coarse item
+ * added or removed does, the barrier takes along only the changed chunks under
+ * them. Then every chunk holds the layer's choice of one frame with the coarse
+ * items over it that it holds now: no parent with a child, and no hole that the
  * layer's own choice did not have. Tested in tests/mesh-batch.test.js.
  */
 export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, factor = 2, chunkOf = null, budgetMs = 2, onBytes = null } = {}) {
@@ -386,6 +424,10 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
     rebuilt: 0,
     rebuilds: 0,
     barriers: 0,
+    // Chunks updated by barriers (the coarse chunk included), the time of the last barrier's update and the longest.
+    forced: 0,
+    lastBarrierMs: 0,
+    maxBarrierMs: 0,
     vertices: 0,
     bytes: 0,
     standalone: 0,
@@ -824,6 +866,24 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
     for (const list of chunk.alone.values()) for (const m of list) chunk.bytes += bytesOf(m.geometry)
   }
 
+  /**
+   * The chunks a change of the coarse chunk must take along (the coarse chunk
+   * itself included): true for every changed chunk, or a Set. An item of the
+   * coarse chunk may name the chunks under it, userData.batchCovers(key) ->
+   * true when that chunk can hold its descendants; then only the changed
+   * chunks under the coarse items added or removed go with it.
+   */
+  function barrierSet(coarse, dirty) {
+    const before = new Set(coarse.chunk.items),
+      after = new Set(coarse.items)
+    const changed = [...coarse.chunk.items.filter((it) => !after.has(it)), ...coarse.items.filter((it) => !before.has(it))]
+    // A coarse item whose geometry changed (same item, new revision) changes nothing below it.
+    if (changed.some((it) => typeof it.userData?.batchCovers !== 'function')) return true
+    const set = new Set([coarse.chunk])
+    for (const d of dirty) if (d !== coarse && changed.some((it) => it.userData.batchCovers(d.chunk.key))) set.add(d.chunk)
+    return set
+  }
+
   const stampOf = (items) => items.map((it) => ids.get(it) + '/' + info(it).rev).join(';')
 
   function update() {
@@ -857,13 +917,21 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
       dirty.push({ chunk, items, stamp })
     }
     dirty.sort((a, b) => a.chunk.since - b.chunk.since)
-    // A change of the coarse chunk updates every changed chunk now (see above).
-    const barrier = dirty.some((d) => d.chunk.key === '*')
+    // A change of the coarse chunk updates now, with it, every changed chunk
+    // under a coarse item it adds or removes (see above): all changed chunks,
+    // unless each such item names what it covers (userData.batchCovers).
+    const coarse = dirty.find((d) => d.chunk.key === '*')
+    const forced = coarse ? barrierSet(coarse, dirty) : null
     let rebuilt = 0
     stats.written = 0
     stats.partsMs = 0
     for (const d of dirty) {
-      if (rebuilt && !barrier && (globalThis.performance?.now() ?? 0) - t0 >= budgetMs) break
+      const must = forced && (forced === true || forced.has(d.chunk))
+      if (!must && rebuilt && (globalThis.performance?.now() ?? 0) - t0 >= budgetMs) {
+        if (!forced) break
+        continue
+      }
+      if (forced && must) stats.forced++
       if (d.items.length) updateChunk(d.chunk, d.items)
       else {
         freeChunk(d.chunk)
@@ -873,7 +941,11 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
       d.chunk.since = null
       rebuilt++
     }
-    if (barrier) stats.barriers++
+    if (coarse) {
+      stats.barriers++
+      stats.lastBarrierMs = (globalThis.performance?.now() ?? 0) - t0
+      stats.maxBarrierMs = Math.max(stats.maxBarrierMs, stats.lastBarrierMs)
+    }
     stats.pending = dirty.length - rebuilt
     stats.chunks = chunks.size
     let items = 0,

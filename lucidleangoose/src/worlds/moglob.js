@@ -22,16 +22,19 @@ import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
 import { parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
-import { gapMesh, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
+import { GAP_MIRROR, GAP_NEAR, gapMesh, gapMinor, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { addCabs, cabOptions } from './moglob-cabs.js'
 import { seedOf } from '../engine/night-windows.js'
+import { waterRects } from '../engine/mirror-portal.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
 // Canary Wharf, beside One Canada Square (the model origin).
 const SITE = { lon: -0.0195, lat: 51.5049 }
 const STREET_Y = 3.98 // metres: the London world's road surface (quay 3.8 m + 0.18 m)
+// metres: terrain water farther from the eye is left out of the mirror's portal (see waterAreas).
+const WATER_REACH = 15000
 const ROAD_LIFT = 0.18 // metres: roads above the terrain outside the London extract
 // The London world's extract (its land, water and quays): the terrain leaves it
 // to that world, dropping its own vertices there to y (under the quays and water).
@@ -163,6 +166,8 @@ export async function moglob(world, sun) {
         // band: the far side of the globe passes under the extract's x, z.
         hole: { ...LONDON_HOLE, band: 2000 },
         globe: true,
+        // Where the water plane (y = 0) shows through: the mirror's portal (below).
+        wetLevel: 0,
         fallback: reliefBytes ? reliefSampler(new Uint8Array(reliefBytes)) : () => 0,
         onChange: () => {
           world.revision++
@@ -176,6 +181,26 @@ export async function moglob(world, sun) {
   // The Docklands model draws every building inside the model box; the cells
   // leave those out (londat build-cell-tiles.mjs --exclude docklands).
   const view = await london(world, sun, false, false, false, { outerGround: !terrain })
+  // Where the water shows, for the planar mirror's portal (engine/mirror-portal.js;
+  // docs/draw-calls-20261214.md, section 9): the London extract's water (its
+  // hole in the terrain, less its land) and where the plane passes over the
+  // terrain within WATER_REACH of the eye. Farther, the flat plane passes over
+  // the curved terrain towards the horizon (in the fog); the mirror there
+  // shows only what the near water's portal keeps. Without terrain the plane
+  // shows past the outer ground: no portal.
+  const land = world.londonMap?.data?.land
+  if (terrain && land) {
+    const extract = waterRects(land.flat().map((r) => r.map((v) => v / 10)), LONDON_HOLE, 20, 1).map((r) => r.map((v) => v * SCALE))
+    world.waterAreas = (eye) => {
+      const out = [...extract]
+      const x = eye.x / SCALE,
+        z = eye.z / SCALE
+      for (const r of terrain.waterBoxes())
+        if (Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3])) < WATER_REACH)
+          out.push(r.map((v) => v * SCALE))
+      return out
+    }
+  }
   if (terrain) {
     const ground = new Group()
     ground.scale.setScalar(SCALE)
@@ -264,7 +289,15 @@ export async function moglob(world, sun) {
           const r = table?.at(row[2])
           return { use: r?.use ?? 0, podium: !!r?.podium, levels: r?.levels ?? null, seed: seedOf(row[2]) }
         },
+        { minor: gapMinor(gapPick) },
       )
+      // Under a drawn-triangle budget (governor.js), the smaller buildings only near the eye;
+      // in the planar water mirror always, within GAP_MIRROR of the reflected eye.
+      layer.mesh.geometry.userData.minorDistance = (mirrored) => {
+        const f = governor.drawScale()
+        const near = f > 1 ? (GAP_NEAR / f) * SCALE : Infinity
+        return mirrored ? Math.min(near, GAP_MIRROR * SCALE) : near
+      }
       const group = new Group()
       group.name = 'Moglob gap'
       group.scale.setScalar(SCALE)

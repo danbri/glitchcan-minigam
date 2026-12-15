@@ -96,8 +96,11 @@ function groundColour(H, slope, out, k) {
  * inside it drop to hole.y and triangles wholly inside are left out. With
  * hole.band, only points within that many metres of the frame's y = 0 count
  * (on a globe the far side of the body passes under the same x, z).
+ * wetLevel: a water plane's frame y; the result's `wet` lists frame boxes
+ * [x0, z0, x1, z1] (runs of cells along a row) of the drawn cells with a
+ * corner under it (where the water plane may show through), or null.
  */
-export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null }) {
+export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null, wetLevel = null }) {
   const [w, s, e, n] = bounds
   const n1 = seg + 1,
     grid = n1 * n1,
@@ -141,6 +144,29 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
       inside[k] = inside[t]
     }
   })
+  // Cells drawn with a corner under the water plane (a corner dropped into the
+  // hole counts: the cell dips there), as boxes of runs along each row.
+  let wet = null
+  if (wetLevel != null)
+    for (let j = 0; j < seg; j++) {
+      let box = null
+      for (let i = 0; i <= seg; i++) {
+        const ks = i < seg ? [j * n1 + i, j * n1 + i + 1, (j + 1) * n1 + i, (j + 1) * n1 + i + 1] : null
+        const isWet = ks && !ks.every((k) => inside[k]) && ks.some((k) => P[3 * k + 1] < wetLevel)
+        if (isWet) {
+          box ??= [Infinity, Infinity, -Infinity, -Infinity]
+          for (const k of ks) {
+            box[0] = Math.min(box[0], P[3 * k])
+            box[1] = Math.min(box[1], P[3 * k + 2])
+            box[2] = Math.max(box[2], P[3 * k])
+            box[3] = Math.max(box[3], P[3 * k + 2])
+          }
+        } else if (box) {
+          ;(wet ??= []).push(box)
+          box = null
+        }
+      }
+    }
   const pos = new Float32Array(nv * 3)
   for (let k = 0; k < nv; k++) for (let c = 0; c < 3; c++) pos[3 * k + c] = P[3 * k + c] - centre[c]
   // Up of the ellipsoid in the frame: the normal where the grid has none (a pole row).
@@ -226,6 +252,7 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
     centre,
     yMin,
     yMax,
+    wet,
     vertices: nv,
   }
 }
@@ -252,6 +279,7 @@ export const CHUNK_LEVEL = 8
  *              patches culled beyond the horizon; within `radius` of the eye
  *              every patch is refined to rootLevel or finer, as without it
  *   fallback   (lon, lat) -> metres above the geoid where no data tile is loaded (default 0)
+ *   wetLevel   a water plane's frame y: waterBoxes() gives where it shows through the drawn patches
  */
 export function createTerrain({
   frame,
@@ -271,6 +299,7 @@ export function createTerrain({
   globe = false,
   globeLevel = 2,
   fallback = () => 0,
+  wetLevel = null,
 } = {}) {
   const root = new Group()
   root.name = 'Terrain'
@@ -435,6 +464,7 @@ export function createTerrain({
       geoid,
       skirt: Math.min(300, 4 + n.spacing * 0.08),
       hole,
+      wetLevel,
     })
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(g.position, 3))
@@ -451,6 +481,12 @@ export function createTerrain({
       // Draw batch chunk (engine/mesh-batch.js): the ancestor at chunkLevel; a coarser patch spans chunks (null).
       const up = n.L - chunkLevel
       n.mesh.userData.batchChunk = up >= 0 ? chunkLevel + '/' + (n.x >> up) + '/' + (n.y >> up) : null
+      // A coarser patch's descendants are in the chunks under it: a change of it takes only those along.
+      if (up < 0)
+        n.mesh.userData.batchCovers = (key) => {
+          const [L, x, y] = key.split('/').map(Number)
+          return L === chunkLevel && x >> -up === n.x && y >> -up === n.y
+        }
       n.mesh.renderOrder = -3
       root.add(n.mesh)
       resident += g.vertices
@@ -464,6 +500,7 @@ export function createTerrain({
     n.dataL = dataL
     n.yMin = g.yMin
     n.yMax = g.yMax
+    n.wet = g.wet
     stats.built++
     return n.mesh
   }
@@ -621,5 +658,16 @@ export function createTerrain({
   /** Load the height tile under lon, lat now (before placing a route or a character). */
   const ensure = (lon, lat) => source.ensure(lon, lat).then(() => changed())
 
-  return { root, update, groundAt, drawnAt, heightAt, ensure, dispose, stats, nodes, source, governor: gov }
+  /**
+   * Frame boxes [x0, z0, x1, z1] where the water plane (wetLevel) may show
+   * through the terrain: of every resident patch, not only the drawn ones (a
+   * draw batch may still show an earlier choice; mesh-batch.js).
+   */
+  const waterBoxes = () => {
+    const out = []
+    for (const n of nodes.values()) if (n.mesh && n.wet) for (const b of n.wet) out.push(b)
+    return out
+  }
+
+  return { root, update, groundAt, drawnAt, heightAt, ensure, dispose, stats, nodes, source, governor: gov, waterBoxes }
 }

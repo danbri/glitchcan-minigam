@@ -924,7 +924,7 @@ export function createMeshGPU(device, format, depthFormat) {
     const cull = view.shadowCaster
       ? mesh.count >= 16
       : (view.economy === true || mesh.userData.cullInstances === true) && mesh.frustumCulled && mesh.count >= 128
-    if (cull) localVP.multiplyMatrices(view.vp, mesh.matrixWorld)
+    if (cull) localVP.multiplyMatrices(view.cullVP ?? view.vp, mesh.matrixWorld)
     if (
       rec.instance &&
       rec.matrixVersion === m.version &&
@@ -1024,6 +1024,16 @@ export function createMeshGPU(device, format, depthFormat) {
   }
   const frustum = new Frustum()
   const rangeSphere = new Sphere()
+  // A mesh's bounding sphere in world space (as Frustum.intersectsObject takes it).
+  const meshSphere = new Sphere()
+  function worldSphere(mesh) {
+    if (mesh.boundingSphere !== undefined) {
+      if (mesh.boundingSphere === null) mesh.computeBoundingSphere()
+      return meshSphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld)
+    }
+    if (mesh.geometry.boundingSphere === null) mesh.geometry.computeBoundingSphere()
+    return meshSphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld)
+  }
   const RUNS = 4
   const center = new Vector3(),
     scale = new Vector3()
@@ -1048,7 +1058,8 @@ export function createMeshGPU(device, format, depthFormat) {
     const { scene, preset = {}, vp, eye, camera, mirrored } = view
     const shadowing = phase === 'shadow'
     scene.updateMatrixWorld(true)
-    frustum.setFromProjectionMatrix(vp, WebGPUCoordinateSystem)
+    // cullVP: the mirror pass's frustum cut down to the water in view (gpu-world.js, mirror-portal.js).
+    frustum.setFromProjectionMatrix(view.cullVP ?? vp, WebGPUCoordinateSystem)
     const queue = []
     const water = view.world?.objects?.get('water')
     const fog = scene.fog
@@ -1096,6 +1107,9 @@ export function createMeshGPU(device, format, depthFormat) {
       if (shadowing && (mesh.isSprite || !castsFrom(mesh))) return
       if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh))
         return
+      // The mirror pass: only what the visible water can show (mirror-portal.js).
+      if (view.portal && mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !view.portal.visible(worldSphere(mesh)))
+        return
       // Flat ground layers cannot show in a planar water reflection (seen from below the ground).
       if (view.mirrored && mesh.userData.reflect === false) return
       const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
@@ -1114,12 +1128,17 @@ export function createMeshGPU(device, format, depthFormat) {
       }
       // Index ranges with bounds (moglob-gap.js): only those in view, joined
       // into at most RUNS draws (the smallest gaps between runs are drawn too).
+      // Ranges marked `minor` (moglob-gap.js: the smaller buildings of a square)
+      // only within g.userData.minorDistance(mirrored) world units of the eye.
       function enqueueRanges(m) {
         const runs = []
+        const near = g.userData.minorDistance?.(!!view.mirrored) ?? Infinity
         for (const r of g.userData.ranges) {
           if (!r.count) continue
-          if (mesh.frustumCulled && !frustum.intersectsSphere(rangeSphere.copy(r.sphere).applyMatrix4(mesh.matrixWorld)))
-            continue
+          rangeSphere.copy(r.sphere).applyMatrix4(mesh.matrixWorld)
+          if (mesh.frustumCulled && !frustum.intersectsSphere(rangeSphere)) continue
+          if (view.portal && mesh.frustumCulled && !view.portal.visible(rangeSphere)) continue
+          if (r.minor && near < Infinity && rangeSphere.center.distanceTo(eye) - rangeSphere.radius > near) continue
           const last = runs[runs.length - 1]
           if (last && last[1] === r.start) last[1] = r.start + r.count
           else runs.push([r.start, r.start + r.count])

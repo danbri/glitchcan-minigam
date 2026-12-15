@@ -7,6 +7,8 @@ import { createLucidGPU } from './gpu-lucid.js'
 import { createSplatsGPU } from './gpu-splats.js'
 import { createShadowGPU, shadowOptions } from './gpu-shadow.js'
 import { DEPTH_CLEAR, reverseDepth } from './depth.js'
+import { peekGovernor } from './governor.js'
+import { mirrorPortal } from './mirror-portal.js'
 
 // A world owns its GPU resources. Cameras for planar reflections have their
 // own uniform buffers so the two passes can share one submission.
@@ -19,6 +21,11 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
   let lastVP = '',
     revision = -1,
     age = 0
+  // The planar mirror: passes drawn, skipped (quest tier, sky reflection), empty (no water in view).
+  // mode (?mirror=, or set at run time for A/B measurements): 'portal' (default),
+  // 'full' (the whole reflected frustum, no cut to the water), 'off' (the sky cube only).
+  const mirrorMode = globalThis.location ? new URLSearchParams(globalThis.location.search).get('mirror') : null
+  const mirrorStats = { passes: 0, skipped: 0, empty: 0, portal: null, mode: mirrorMode || 'portal' }
   function prepare(encoder, view) {
     const { preset, world, camera, vp, width, height } = view
     world.rooks?.prepare(camera, view.economy, height)
@@ -36,6 +43,7 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       world.shadowStats ??= () => shadow?.stats()
     }
     view.drawWater = preset.water !== false && !!world.objects.get('water')?.visible
+    world.mirrorStats = mirrorStats
     // In economy mode sample the sky cube in the moving water instead of
     // submitting the entire district again for a planar reflection.
     if (view.economy === true) {
@@ -44,7 +52,12 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       reflection = depth = null
       return
     }
-    if (!view.drawWater || preset.skyReflection) return
+    // The quest tier samples the sky cube as XR's economy mode does: no planar
+    // mirror, no second mesh pass (docs/draw-calls-20261214.md, section 9).
+    if (!view.drawWater || preset.skyReflection || mirrorStats.mode === 'off' || peekGovernor()?.tier === 'quest') {
+      mirrorStats.skipped++
+      return
+    }
     const limit = software ? 240 : (preset.resolution ?? 640)
     const factor = Math.min(0.75, limit / Math.max(width, height))
     const w = Math.max(1, Math.round(width * factor)),
@@ -81,6 +94,17 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     reflected.updateMatrixWorld()
     // The mirror pass shares the pipelines, so it shares the reversed-Z convention.
     reflectionVP.multiplyMatrices(reverseDepth(reflectionVP.copy(reflected.projectionMatrix)), reflected.matrixWorldInverse)
+    // Cull with the reflected frustum cut down to the water in view, where the
+    // world knows its water (world.waterAreas(); mirror-portal.js).
+    const areas = mirrorStats.mode === 'full' ? null : world.waterAreas?.(view.eye ?? camera.position)
+    const portal = areas ? mirrorPortal(areas, Number(preset.surface) || 0, vp, reflectionVP, { out: mirrorStats }) : null
+    mirrorStats.portal = portal?.box ?? (portal?.empty ? 'empty' : null)
+    if (portal?.empty) {
+      // No water in view: nothing samples the mirror.
+      mirrorStats.empty++
+      return
+    }
+    mirrorStats.passes++
     const mirror = {
       ...view,
       width: w,
@@ -89,6 +113,8 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       camera: reflected,
       eye: reflected.position,
       mirrored: true,
+      cullVP: portal?.vp ?? null,
+      portal: portal?.visible ? portal : null,
     }
     const pass = encoder.beginRenderPass({
       colorAttachments: [{ view: reflection.createView(), loadOp: 'clear', storeOp: 'store' }],
@@ -134,5 +160,5 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     depth?.destroy()
     reflection?.destroy()
   }
-  return { prepare, draw, drawFields, finish, dispose }
+  return { prepare, draw, drawFields, finish, dispose, mirrorStats }
 }

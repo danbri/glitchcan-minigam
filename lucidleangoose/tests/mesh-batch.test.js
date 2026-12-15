@@ -272,8 +272,10 @@ test('Batched cells keep the replacement rule and free evicted tiles', async () 
 // chunk a frame (budgetMs 0). At every frame: no drawn tile with a drawn
 // ancestor; every chunk holds the layer's choice of one recent frame whose
 // coarse tiles are the ones drawn now; no hole that choice did not have; the
-// merged vertices are the drawn tiles' vertices, once.
-test('Time-sliced batch chunks keep the replacement rule on the Lean tile vectors', () => {
+// merged vertices are the drawn tiles' vertices, once. Run twice: roots with
+// no batchCovers (a coarse change updates every changed chunk), and roots that
+// name their chunks (only the changed chunks under the changed roots go along).
+function timeSlicedVectors({ covers }) {
   const rand = rng(23)
   const trees = tileVectors.map(({ nodes }, t) => {
     const byPath = new Map()
@@ -300,6 +302,7 @@ test('Time-sliced batch chunks keep the replacement rule on the Lean tile vector
   function load(n) {
     const holder = new Group()
     holder.userData.batchChunk = n.path === '' ? null : chunkOf(n)
+    if (covers && n.path === '') holder.userData.batchCovers = (key) => key.startsWith((n.t % 7) + '/')
     const count = 3 * (verts++ % 17 + 1)
     holder.add(new Mesh(triangleSoup(count, rand, [n.t * 100, 0, n.path.length * 10]), new MeshStandardMaterial({ color: '#aa9977' })))
     holder.userData.count = count
@@ -350,15 +353,16 @@ test('Time-sliced batch chunks keep the replacement rule on the Lean tile vector
     for (const a of members) for (const b of members) if (a !== b) assert.ok(!above(a, b), `${a.id} over ${b.id}`)
     // The merged vertices are the members' vertices, once.
     assert.equal(batch.stats.vertices, batch.members().reduce((t, h) => t + h.userData.count, 0))
-    // Each chunk: the layer's choice of a frame no more than K back, with the coarse tiles drawn now.
-    const coarse = [...ids].filter((id) => id.endsWith(':')).sort().join(',')
+    // Each chunk: the layer's choice of a frame no more than K back, with the coarse tiles over it drawn now
+    // (with covers: the roots of its trees; without: every root).
+    const over = (k) => (id) => id.endsWith(':') && (!covers || k.startsWith((Number(id.split(':')[0]) % 7) + '/'))
     const at = (f, k) => [...history[f]].filter((id) => chunkOf(all.find((n) => n.id === id) ?? { path: '', t: 0 }) === k)
     const frameOf = new Map()
     for (const k of keys) {
       const mine = members.filter((n) => chunkOf(n) === k).map((n) => n.id).sort().join(',')
       let found = -1
       for (let f = history.length - 1; f >= Math.max(0, history.length - 1 - K) && found < 0; f--) {
-        const sameCoarse = [...history[f]].filter((id) => id.endsWith(':')).sort().join(',') === coarse
+        const sameCoarse = [...history[f]].filter(over(k)).sort().join(',') === [...ids].filter(over(k)).sort().join(',')
         if (sameCoarse && at(f, k).sort().join(',') === mine) found = f
       }
       assert.ok(found >= 0, `chunk ${k} at frame ${frame} holds no recent choice of the layer`)
@@ -384,5 +388,14 @@ test('Time-sliced batch chunks keep the replacement rule on the Lean tile vector
   assert.ok(behind > 50, 'behind ' + behind)
   assert.ok(batch.stats.barriers > 5, 'barriers ' + batch.stats.barriers)
   assert.ok(checks === frames + K + 2)
+  const forced = batch.stats.forced
   batch.dispose()
+  return { forced, barriers: batch.stats.barriers }
+}
+
+test('Time-sliced batch chunks keep the replacement rule on the Lean tile vectors', () => {
+  const all = timeSlicedVectors({ covers: false })
+  const some = timeSlicedVectors({ covers: true })
+  // Same random run: naming the covered chunks takes fewer chunks along per barrier.
+  assert.ok(some.forced / some.barriers < all.forced / all.barriers, JSON.stringify({ all, some }))
 })

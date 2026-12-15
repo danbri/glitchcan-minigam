@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { DOCKLANDS, localFrame } from '../src/engine/geo-frame.js'
-import { gapMesh, gapMode, gapRows, gapSamplePoints, ringArea } from '../src/worlds/moglob-gap.js'
+import { gapMesh, gapMinor, gapMode, gapRows, gapSamplePoints, ringArea } from '../src/worlds/moglob-gap.js'
 import { LONDON_HOLE } from '../src/worlds/moglob.js'
 import map from '../public/london/map.json' with { type: 'json' }
 import context from '../public/london/context.json' with { type: 'json' }
@@ -138,6 +138,26 @@ test('Gap mesh: one merged mesh, two vertices a corner, roofs at ground + height
   assert.ok(Math.abs(p[1] - 27.5) < 1e-5)
   assert.ok(layer.mesh.material.isMeshStandardMaterial)
   assert.equal(ringArea([0, 0, 100, 0, 100, 100, 0, 100]), 10000)
+})
+
+test('Gap mesh: minor buildings after the others, one flagged range a square, same triangles', () => {
+  const pick = gapRows(gap, { major: true }).slice(0, 4000)
+  const rows = pick.map((j) => gap.buildings[j])
+  const flat = () => 0
+  const plain = gapMesh(rows, flat)
+  const split = gapMesh(rows, flat, null, { minor: gapMinor('major') })
+  assert.equal(split.triangles, plain.triangles)
+  const ranges = split.mesh.geometry.userData.ranges
+  const first = ranges.findIndex((r) => r.minor)
+  assert.ok(first > 0 && ranges.slice(first).every((r) => r.minor), 'all minor ranges last')
+  for (let i = 1; i < ranges.length; i++) assert.equal(ranges[i].start, ranges[i - 1].start + ranges[i - 1].count)
+  // Every minor building is small; every other building passes one of the marks.
+  const small = gapMinor('major')
+  const minorTriangles = ranges.filter((r) => r.minor).reduce((t, r) => t + r.count / 3, 0)
+  assert.ok(minorTriangles > 0 && minorTriangles < split.triangles)
+  assert.ok(rows.some(small) && rows.some((r) => !small(r)))
+  assert.ok(gapMinor('all')([5, 0, 0, [0, 0, 100, 0, 100, 100, 0, 100]]))
+  assert.ok(!gapMinor('all')([15, 0, 0, [0, 0, 100, 0, 100, 100, 0, 100]]))
 })
 
 test('Gap: mode from the hash and the vertex cap; sample points miss the London hole', () => {

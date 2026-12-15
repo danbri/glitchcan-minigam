@@ -405,3 +405,162 @@ Street, Greenwich; columns before, after, after with `?batch=0`:
 - `slabFinish` rewrites the whole index of a touched slab; an index kept in place (as the vertices are) would cut the
   largest remaining part of an update.
 - The terrain's level-7 patches still force barriers when they change.
+
+## 9. Third pass: a drawn-triangle budget, the mirror cut to the water, smaller barriers (2026-12-14, late)
+
+Three problems were left by section 8: the quest tier's aerial bench view drew about 1.3 M triangles per eye at p95
+(Meta's guide: under 750K), the flat page's planar mirror drew every chunk, and a change of a coarse terrain patch
+updated all changed chunks in one frame.
+
+### What changed
+
+- **Drawn-triangle budget (governor.js).** A tier can have `triangles`, a budget of drawn triangles per eye in the main
+  pass (the planar mirror is not counted: XR has none). `quest` has 600,000. `field-gpu.js` reports the main-pass
+  triangles of each rendered eye (`governor.drawn(n)`); `drawController` takes the 90th percentile of the reports since
+  its last step and raises an error factor by about the square root of the excess (x1.1 to x1.5 a step, at most x6),
+  or lowers it by x1.15 when under 0.6 x budget. `qualityScale()` includes the factor, so the cells and the terrain,
+  which select by screen-space error, go coarser at distance first. `?tris=<n>` or `?tris=off` overrides. Details:
+  docs/governor-20261214.md, section 4a.
+- **Gap squares at distance (moglob-gap.js).** Each 500 m square's index range is split into its major buildings and
+  its minor ones (`gapMinor`: under 30 m and under 2,000 m2 in `major` mode, the quest tier's mode; under 12 m and
+  under 300 m2 in `all` mode). The minor ranges come last in the index and are drawn only within
+  `GAP_NEAR / factor` (2,500 m / factor) of the eye when the factor is over 1. No layer is dropped.
+- **Quest tier: no planar mirror.** The quest tier's water samples the sky cube, as XR's economy mode always did
+  (`gpu-world.js`). This is the cheaper reflection: it removes a second mesh pass of 41-67 draws.
+- **Mirror cut to the water (mirror-portal.js, flat page).** `world.waterAreas(eye)` gives the water as rectangles on
+  the water plane: the London extract's water (`waterRects`, 683 rectangles from the land polygons of map.json, 20 m
+  cells) plus the terrain's cells under the water level (`terrain.waterBoxes()`, `wetLevel`), within 15 km of the eye.
+  `mirrorPortal` clips each rectangle to the main frustum, projects it with the mirror's matrix, and marks a 32 x 32
+  grid of screen cells (each polygon's box plus a margin of 0.08 NDC in x and 0.4 in y, for the waves' offset of the
+  mirror look-up: up to about 0.04 in x and 0.31 in y at night). The mirror pass then culls with the reflected frustum
+  cut to the box of all marked cells (`view.cullVP`), and each mesh and each gap square must touch a marked cell
+  (`view.portal.visible(sphere)`, gpu-mesh.js). With no water in view the mirror pass is skipped. In the mirror the gap's
+  minor buildings are drawn only within 1 km of the reflected eye (`GAP_MIRROR`). `?mirror=full` (no cut) and
+  `?mirror=off` (sky cube only) are for A/B checks.
+- **Smaller barriers (mesh-batch.js, terrain.js).** A coarse terrain patch (above the chunk level) now says which chunks
+  are under it (`userData.batchCovers(key)`). When coarse items change, the batch updates the coarse chunk and only the
+  changed chunks under the changed coarse patches in the same frame; other changed chunks wait for the time budget.
+  A coarse item with no `batchCovers` falls back to the old rule (all changed chunks). `mergeMeshes` reads the
+  position, normal and index arrays directly (no change in the result).
+
+### Why the tile rule still holds
+
+The rule (no parent drawn with its child) needs a parent and its children to change in the same frame. A parent
+above the chunk level lies in the coarse chunk; its children lie in the chunks under it, which `batchCovers` names, and
+those are updated in the same frame. A chunk that is not under any changed coarse patch holds no child of a changed
+coarse patch. The Lean tile-vector test (`tests/mesh-batch.test.js`, `timeSlicedVectors`) now runs both ways:
+
+| Variant | Result |
+| --- | --- |
+| covers (the new rule) | passes; 693 chunks forced in 266 barriers (1,041 with the old rule) |
+| barrier off | fails: "chunk 0/0 at frame 0 holds no recent choice of the layer" |
+| `batchCovers` always false | fails (same message) |
+| `batchCovers` names the wrong tree | fails: "12: over 12:0.0" |
+
+### Results: quest tier, main pass (triangles per eye)
+
+Settled views, not the bench: a scratch script loads `#moglob` with `&tier=quest`, `?offscreen&benchscale=0.5`, the
+Rendering option pinned to 0.5 (no switch to Lite), trees off, `go_to` with no glide, then waits until the drawn tiles
+have not changed for 4 polls (and at least 120 s), and counts 4 frames. Index vertices / 3 = triangles. Dawn
+SwiftShader, headless shell 1243, 960 x 600.
+
+| View | before: draws, index p95, triangles | after: draws, index p95, triangles | error factor after | mirror draws before / after |
+| --- | --- | --- | --- | --- |
+| Aerial | 63, 1,635,846, 545K | 65, 1,714,095, 571K | 1 | 49-53 / 0 |
+| East | 74, 2,083,095, 694K | 73, 1,808,952, 603K | 1.1-1.33 | 53-61 / 0 |
+| Street (One Canada Square) | 64, 1,609,962, 537K | 67, 1,653,747, 551K | 1 | 45-53 / 0 |
+| Greenwich | 53, 1,339,830, 447K | 57, 1,555,725, 519K | 1 | 40-41 / 0 |
+
+An earlier pair of runs with trees on: East 2,269,287 index (756K triangles, over the guide) before, 1,981,098 (660K,
+factor 2.59) after; Aerial 569K / 575K; Street 572K / 561K; Greenwich 490K / 518K. The "after" runs had more cells
+resident (for example Aerial 102 drawn cells after, 59 before; the vertex cap is the same), so the totals are not a
+pure before/after of the selection. At East the budget acted on the gap layer first (355K index before, 78K after)
+while the cells stayed at about 530K index: the cell selection did not get visibly coarser at factor 1.33. At
+Greenwich the gap layer drew more (57K before, 141K after): the minor ranges come last, so a square's two ranges are
+not adjacent and the joining of runs (at most 4 draws a mesh) draws more of the gaps between them. Every view is under
+750K triangles per eye after; East is near the 600K budget.
+
+Bench draw breakdown (`scripts/draw-breakdown.mjs`, 2-3 frames per scenario only, because the machine ran at about
+0.1 frames a second; docs/bench-20261214.md, section 5): main pass p95 before / after, in triangles:
+moglob-street 708K / 710K, moglob-street-quest 489K / 489K, moglob-aerial 746K / 729K, moglob-aerial-quest 488K / 489K.
+These runs streamed less than the settled views; they are under 750K both before and after, so they do not show
+the 1.3 M of section 8 again.
+
+### Results: the flat page's mirror
+
+The same page, the same settled view, the mode switched at run time (`world.mirrorStats.mode`), two rounds of
+portal, full, off, 4 frames each; GPU time is the time from `queue.submit` to `onSubmittedWorkDone` of the frame, in
+software (seconds, because SwiftShader ran at about 0.1-0.3 frames a second under a load average of 30-40). Medians:
+
+| View | mirror draws: full / portal | mirror index vertices: full / portal | GPU time, s: full / portal / off |
+| --- | --- | --- | --- |
+| Aerial | 52 / 53 | 1.92 M / 1.81 M | 12.8 / 11.2 / 8.2 |
+| East | 62 / 62 | 2.37 M / 2.19 M | 12.7 / 14.7 / 8.9 |
+| Street | 45 / 43 | 1.99 M / 1.80 M | 16.8 / 14.0 / 9.5 |
+| Greenwich | 36 / 35 | 2.33 M / 2.08 M | 3.8 / 3.8 / 2.2 |
+
+Per round (the same streaming state, portal measured just before full), the cut saves 1-25 % of the mirror's index
+vertices (median about 5 %) and 0-8 draws. In these four views the Thames or a dock is in view across most of the
+screen, so the cut keeps most chunks; it helps more where the water is a small part of the view, and it removes the
+pass when no water is in view. The mirror itself costs about 35-45 % of the frame's GPU time here (off against
+portal). Before this pass the mirror drew 52-54 draws and 2.3-2.8 M index vertices at Aerial and East (a separate run
+of the old build). The streaming kept changing during the rounds (the main pass grew by up to 25 % between rounds), so
+the vertex comparisons are within a round only, and the GPU times are noise except for "off".
+
+### Results: barriers on a flight
+
+`node scripts/terrain-batch-bench.mjs [covers|all]`: the real `#moglob` terrain in Node (world-base heights from a
+local londat clone, geoid, relief, globe, the London hole), batch budget 2 ms, a fixed 600-frame flight (20 km east and
+back, 300-3,000 m up).
+
+| Rule | barriers in 600 frames | chunks per barrier p50 / max | barrier frame ms p50 / max | all frames ms p95 |
+| --- | --- | --- | --- | --- |
+| all changed chunks (before) | 11 | 5 / 7 | 4.5 / 56 | 1.5 |
+| chunks under the changed patches (after) | 11 | 4 / 7 | 15.8 / 67 | 1.4 |
+
+A barrier happens in about 2 % of the frames of this flight (11 of 600); in the page, 3 per 30 s bench run, with a
+batch update of up to 37-83 ms in software. The new rule takes fewer chunks along (p50 5 to 4; the Lean test 1,041
+to 693), but the times on this loaded machine (load average 30-40) do not show a gain: the barrier times of two runs
+of one rule differ by more than the difference between the rules. Many barriers carry only the coarse chunk.
+
+### Images
+
+Quest tier, before against after, share of pixels that differ by more than 24 of 255 in any channel. The water mask
+is the set of pixels where the flat page's picture changes between `?mirror=portal` and `?mirror=off`, grown by 6
+pixels:
+
+| View | all pixels | outside the water (not intended) | inside the water (the intended mirror change) |
+| --- | --- | --- | --- |
+| Aerial | 3.77 % | 1.66 % | 1.95 % |
+| East | 4.45 % | 1.22 % | 6.92 % |
+| Street | 0.00 % | 0.00 % | 0.00 % |
+| Greenwich | 0.46 % | 0.01 % | 0.34 % |
+
+Outside the water, Aerial and East are over 1 %: the differing pixels are at the far edge and in the lower right,
+where the "after" run had more cells resident (102 against 59 at Aerial). Two desktop runs of one build (the old
+one), about 45 minutes apart, differ by 7.6 % (Aerial), 0.1 % (Street), 69 % (East) and 79 % (Greenwich): the
+light and the sky follow the world clock, so pictures taken at different times are not comparable. The flat
+page, portal against full in one page: Aerial 1.76 %, East 4.15 %, Street 0.00 %, Greenwich 0.21 %. The East
+difference is on land (cells changing between the two shots), and portal and off agree there; the cut is shown to be
+conservative only in Node (`tests/mirror-portal.test.js`: random cameras, every water point in view lies inside the cut
+frustum and passes `visible()`).
+
+### Tests
+
+`node --test --experimental-test-isolation=none tests/*.test.js` (Node 22, after the rebase on ba472bf1): 779 tests,
+771 pass, 0 fail, 8 skipped. New:
+`tests/mirror-portal.test.js` (water rectangles, a narrow channel, the portal's conservativeness, empty and full
+views, terrain wet boxes, the drawn-triangle controller), a test of the minor ranges in `tests/moglob-gap.test.js`,
+the budget options in `tests/governor.test.js`, and the covers variant in `tests/mesh-batch.test.js`.
+
+### Not verified
+
+- Nothing ran on a Quest 3 or a hardware GPU. All times are from software WebGPU on a loaded machine (load average
+  30-40); only the counts are reliable.
+- The stereo path was not measured: the per-eye numbers are the flat page's main pass with the quest tier.
+- The bench scenarios got only 2-3 frames each, so the settled views above are the main evidence.
+- The portal's conservativeness is tested in Node only, against the margin for the waves; a wave offset larger than
+  the margin (a new water shader) would show missing reflections at the edge of the water.
+- The controller's behaviour while flying (how fast it steps, whether the tiles change visibly when the factor moves)
+  was not watched in the page; the test checks only that it converges without oscillation.
+- The gap's minor ranges cost some culling when the factor is 1 (Greenwich, above).

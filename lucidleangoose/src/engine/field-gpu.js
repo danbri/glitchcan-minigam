@@ -12,6 +12,7 @@ import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.j
 import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
 import { originOf } from './floating-origin.js'
 import { countDraws, tagTopology } from './draw-count.js'
+import { peekGovernor } from './governor.js'
 import { wantsXRAdapter } from './quest-xr.js'
 
 const background = /* wgsl */ `
@@ -449,6 +450,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const counts = countDraws(encoder)
     const timed = timing.begin(channel, encoder)
     layers?.prepare(encoder, view)
+    // The planar mirror pass (if any) is begun in prepare: the main pass is what follows.
+    const mirrorTriangles = counts.triangles
     const list = fieldActors(view)
     while (batches.length > list.length) batches.pop().dispose()
     for (let i = 0; i < list.length; i++) {
@@ -558,6 +561,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     stats.draws.add(counts.draws)
     stats.triangles.add(counts.triangles)
     stats.indirect = counts.indirect
+    // The drawn-triangle budget of the governor's tier (docs/draw-calls-20261214.md, section 9).
+    peekGovernor()?.drawn(counts.triangles - mirrorTriangles)
     pending++
     if (!readback || surface) {
       device.queue

@@ -22,7 +22,9 @@ const SHARE = { geometry: 0.5, texture: 0.35, splat: 0.3, field: 0.2, height: 0.
  * Tiers. total: MB of streamed data (the pools only; not the page's own code,
  * the canvas or the fixed worlds). vertices: resident vertices of geometry
  * pools (a draw-cost cap, not memory). sse: factor on the layers' screen-space
- * error. fetch: requests in flight per layer.
+ * error. fetch: requests in flight per layer. triangles: drawn triangles per
+ * eye (the main pass, no planar mirror) that the governor keeps by raising the
+ * layers' screen-space error (drawScale, below); absent: no drawn budget.
  * Sources: the classes and whole-tab budgets of Moglob's governor (iPhone 640
  * MB, iPad 900, phone 640 / 400, computer 1,400 / 800, Mac Safari 1,100; a
  * measured iPhone view used 610-740 MB of a 640 MB budget). The streamed total
@@ -38,7 +40,8 @@ export const TIERS = {
   'ios-phone': { label: 'iPhone', total: 300, vertices: 400_000, sse: 2, fetch: 4 },
   phone: { label: 'phone', total: 300, vertices: 400_000, sse: 2, fetch: 4 },
   'phone-low': { label: 'phone with 2 GB or less', total: 180, vertices: 250_000, sse: 2, fetch: 3 },
-  quest: { label: 'Quest 3 browser', total: 320, vertices: 400_000, sse: 2, fetch: 4 },
+  // triangles: Meta's guide is under 750K per eye (quest-webxr skill, section 2); 600K leaves room for p95.
+  quest: { label: 'Quest 3 browser', total: 320, vertices: 400_000, sse: 2, fetch: 4, triangles: 600_000 },
 }
 
 /** Budgets of a tier in bytes, per kind and in total. */
@@ -47,7 +50,58 @@ export function tierBudgets(name, totalMB = TIERS[name]?.total) {
   const total = totalMB === Infinity ? Infinity : (totalMB ?? t.total) * MB
   const kinds = {}
   for (const k of KINDS) kinds[k] = total === Infinity ? Infinity : Math.round(total * SHARE[k])
-  return { total, kinds, vertices: total === Infinity ? Infinity : t.vertices }
+  return { total, kinds, vertices: total === Infinity ? Infinity : t.vertices, triangles: t.triangles ?? Infinity }
+}
+
+/**
+ * The drawn-triangle controller (pure; the governor holds one). Each rendered
+ * eye reports its main-pass triangles (drawn()). When the high quantile of the
+ * reports since the last step is over the budget, the error factor rises by
+ * about the square root of the excess (tiles of a quadtree: triangles fall
+ * with the square of the error), at most x1.5 a step; under LOW_DRAWN x budget
+ * it falls by x1.15 a step back to 1. A step waits for `settleMs` and
+ * `minReports` reports, so the layers can answer the last one (streaming).
+ * Docs: docs/draw-calls-20261214.md, section 9.
+ */
+export const LOW_DRAWN = 0.6
+export function drawController({ budget = Infinity, clock, settleMs = 750, minReports = 3, max = 6, quantile = 0.9 } = {}) {
+  const D = { scale: 1, reports: [], last: 0, lastStep: -Infinity, steps: 0, up: 0, down: 0, peak: 0 }
+  return {
+    get scale() {
+      return D.scale
+    },
+    get budget() {
+      return budget
+    },
+    set budget(b) {
+      budget = b
+      if (!(b < Infinity)) D.scale = 1
+    },
+    report(triangles) {
+      D.last = triangles
+      D.peak = Math.max(D.peak, triangles)
+      if (!(budget < Infinity)) return D.scale
+      D.reports.push(triangles)
+      if (D.reports.length > 120) D.reports.shift()
+      const now = clock()
+      if (D.reports.length < minReports || now - D.lastStep < settleMs) return D.scale
+      const sorted = [...D.reports].sort((a, b) => a - b)
+      const q = sorted[Math.min(sorted.length - 1, Math.floor(quantile * sorted.length))]
+      let next = D.scale
+      if (q > budget) next = Math.min(max, D.scale * Math.min(1.5, Math.max(1.1, Math.sqrt(q / budget))))
+      else if (q < budget * LOW_DRAWN && D.scale > 1) next = Math.max(1, D.scale / 1.15)
+      if (next !== D.scale) {
+        if (next > D.scale) D.up++
+        else D.down++
+        D.scale = next
+        D.steps++
+        D.lastStep = now
+        D.reports.length = 0
+      }
+      return D.scale
+    },
+    stats: () => ({ scale: D.scale, budget, last: D.last, peak: D.peak, steps: D.steps, up: D.up, down: D.down }),
+  }
 }
 
 /**
@@ -100,6 +154,8 @@ export function governorOptions(search = '', hash = '') {
   return {
     tier: TIERS[tier] ? tier : tier === 'ios' ? 'ios-phone' : null,
     mem: /^(full|off|no)$/.test(mem) ? Infinity : /^\d+$/.test(mem) && +mem > 0 ? +mem : null,
+    // ?tris=<triangles per eye>|off: the drawn budget (default: the tier's).
+    triangles: /^(off|no)$/.test(get('tris') || '') ? Infinity : +get('tris') > 0 ? +get('tris') : null,
   }
 }
 
@@ -109,6 +165,7 @@ export function governorOptions(search = '', hash = '') {
  *   signals    deviceSignals(); default from the browser
  *   mem        total MB override (Infinity: no byte budgets)
  *   vertices   vertex cap override
+ *   triangles  drawn triangles per eye override (Infinity: no drawn budget)
  *   clock      () => ms (tests)
  *   stepUpMs   ms over budget before a quality step (Moglob: 5 s, then 10 s)
  *   stepDownMs ms under 0.88 x budget before a step back (Moglob: 20 s)
@@ -118,6 +175,7 @@ export function createGovernor({
   signals = null,
   mem = null,
   vertices = null,
+  triangles = null,
   clock = () => globalThis.performance?.now?.() ?? Date.now(),
   stepUpMs = 5000,
   stepDownMs = 20000,
@@ -126,6 +184,8 @@ export function createGovernor({
   const T = TIERS[detected.name] ?? TIERS.desktop
   const B = tierBudgets(detected.name, mem ?? T.total)
   if (vertices != null) B.vertices = vertices
+  if (triangles != null) B.triangles = triangles
+  const drawnControl = drawController({ budget: B.triangles, clock })
   const pools = new Map()
   const listeners = new Set()
   const S = {
@@ -341,8 +401,9 @@ export function createGovernor({
     vertices: vertexTotal,
     budget: budgetOf,
     /** Change the vertex cap (?budget=) or the total (MB). */
-    setLimits({ vertices: v, mem: m } = {}) {
+    setLimits({ vertices: v, mem: m, triangles: t } = {}) {
       if (v != null) B.vertices = v
+      if (t != null) B.triangles = drawnControl.budget = t
       if (m != null) {
         const nb = tierBudgets(detected.name, m)
         B.total = nb.total
@@ -351,8 +412,15 @@ export function createGovernor({
     },
     /** Factor for the layers' screen-space error: the tier's, times the quality step's. */
     sseScale: () => T.sse * [1, 1.5, 2][S.quality],
-    /** The quality step's factor alone (for layers whose base error already has the tier's). */
-    qualityScale: () => [1, 1.5, 2][S.quality],
+    /**
+     * The factor the layers apply every frame to their base error (which already has
+     * the tier's): the quality step's times the drawn-triangle controller's.
+     */
+    qualityScale: () => [1, 1.5, 2][S.quality] * drawnControl.scale,
+    /** The drawn-triangle controller's factor alone (1 without a drawn budget). */
+    drawScale: () => drawnControl.scale,
+    /** A rendered eye's main-pass triangles (field-gpu.js). Returns the drawn factor. */
+    drawn: (n) => drawnControl.report(n),
     maxFetch: () => T.fetch,
     get quality() {
       return S.quality
@@ -385,7 +453,8 @@ export function createGovernor({
             { kind: p.kind, bytes: p.bytes, vertices: p.vertices, ...(p.stats ? p.stats() : {}) },
           ]),
         ),
-        pressure: { level: S.level, quality: S.quality, sseScale: G.sseScale(), events: S.events, last: S.lastEvent },
+        pressure: { level: S.level, quality: S.quality, sseScale: G.sseScale(), drawScale: drawnControl.scale, events: S.events, last: S.lastEvent },
+        drawn: drawnControl.stats(),
         evictions: { items: S.evictions, bytes: S.evictedBytes, byKind: { ...S.evictedByKind } },
       }
     },
@@ -406,6 +475,10 @@ export function createGovernor({
         'Memory · vertices ' + s.vertices.used.toLocaleString('en') + ' / ' +
           (s.vertices.cap === Infinity ? 'no cap' : s.vertices.cap.toLocaleString('en')) + ' · evicted ' + s.evictions.items + ' items, ' +
           mb(s.evictions.bytes) + ' MB',
+        ...(s.drawn.budget < Infinity
+          ? ['Memory · drawn triangles per eye ' + s.drawn.last.toLocaleString('en') + ' (peak ' + s.drawn.peak.toLocaleString('en') + ') / ' +
+              s.drawn.budget.toLocaleString('en') + ' · error factor ' + s.drawn.scale.toFixed(2) + ' after ' + s.drawn.steps + ' steps']
+          : []),
       ]
     },
   }
@@ -417,7 +490,7 @@ let shared = null
 export function sharedGovernor() {
   if (!shared) {
     const o = governorOptions(globalThis.location?.search ?? '', globalThis.location?.hash ?? '')
-    shared = createGovernor({ tier: o.tier, mem: o.mem })
+    shared = createGovernor({ tier: o.tier, mem: o.mem, triangles: o.triangles })
   }
   return shared
 }

@@ -46,9 +46,14 @@ test('Tier detection: Quest, iPhone, iPad as a touch Mac, phones, small computer
   assert.equal(detectTier(sig(CHROME_UA, { gpu: { maxBufferSize: 128 * MB, maxTextureDimension2D: 8192 } })).name, 'desktop-low')
   assert.equal(detectTier({}).name, 'desktop')
   // Overrides: ?tier= in the query or in the route hash (the hash wins), ?mem=.
-  assert.deepEqual(governorOptions('?tier=quest', ''), { tier: 'quest', mem: null })
-  assert.deepEqual(governorOptions('?offscreen', '#moglob?tier=ios&mem=200'), { tier: 'ios-phone', mem: 200 })
-  assert.deepEqual(governorOptions('?tier=nonsense&mem=full', ''), { tier: null, mem: Infinity })
+  assert.deepEqual(governorOptions('?tier=quest', ''), { tier: 'quest', mem: null, triangles: null })
+  assert.deepEqual(governorOptions('?offscreen', '#moglob?tier=ios&mem=200'), { tier: 'ios-phone', mem: 200, triangles: null })
+  assert.deepEqual(governorOptions('?tier=nonsense&mem=full', ''), { tier: null, mem: Infinity, triangles: null })
+  // ?tris=: the drawn-triangle budget per eye (off: none).
+  assert.deepEqual(governorOptions('', '#moglob?tris=500000'), { tier: null, mem: null, triangles: 500000 })
+  assert.equal(governorOptions('?tris=off', '').triangles, Infinity)
+  assert.equal(createGovernor({ tier: 'quest' }).budgets.triangles, 600_000)
+  assert.equal(createGovernor({ tier: 'desktop' }).budgets.triangles, Infinity)
   const g = createGovernor({ tier: 'quest', signals: sig(CHROME_UA) })
   assert.equal(g.tier, 'quest')
   assert.equal(g.why, 'override')

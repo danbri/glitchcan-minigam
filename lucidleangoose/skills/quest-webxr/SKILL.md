@@ -93,6 +93,17 @@ The engine uses 120 draws, 750K triangles per eye, 256 MB, 2048 as warning limit
 separate passes. The governor's `quest` tier (320 MB) is a guess
 (docs/governor-20261214.md); 256 MB from Meta is the better number for textures alone.
 
+**Drawn-triangle budget [measured in software, 2026-12-14]:** the governor's `quest` tier
+also has `triangles: 600_000`, a budget of drawn triangles per eye in the main pass
+(governor.js `drawController`; 600K leaves a margin under Meta's 750K for p95). Each
+rendered eye reports its main-pass triangles; when the 90th percentile is over the
+budget, the layers' screen-space error rises (cells and terrain go coarser at distance
+first; the gap layer's smaller buildings stay only within `GAP_NEAR / factor` of the
+eye). No layer is dropped whole. `?tris=<n>` or `?tris=off` overrides; the page's
+performance report shows a "drawn triangles per eye" line with the factor. The quest
+tier also has no planar water mirror: the water samples the sky cube, as XR's economy
+mode always did. Numbers: docs/draw-calls-20261214.md, section 9.
+
 ## 3. How to measure
 
 1. **On the headset, the X menu.** The status line: path, size, Hz granted, foveation,
@@ -129,8 +140,15 @@ separate passes. The governor's `quest` tier (320 MB) is a guess
    instance ranges are uploaded (`userData.partial`). The gap layer is culled per 500 m
    square. Main pass p95 61-74 draws per eye with the gap layer in; flat-page vertices
    -7 to -18 %; the flat page's planar mirror draws the chunks too (median 94-115 draws
-   both passes). The quest tier's aerial view is over the 750K-triangle guide (about
-   1.3 M triangles per eye p95 in software, 0.9 M before with fewer cells resident).
+   both passes). Before section 9 of that doc the quest tier's aerial bench view was over
+   the 750K-triangle guide (about 1.3 M triangles per eye p95 in software); the drawn
+   budget above now holds the main pass near 600K (section 9 has the settled views).
+   On the flat page the planar mirror is cut to the water in view (`mirror-portal.js`:
+   the reflected frustum narrowed to the screen box of the visible water, and each mesh
+   and gap square tested against a 32 x 32 mask of it; no pass at all when no water is
+   in view). `?mirror=full` (no cut) and `?mirror=off` (sky cube) are for A/B checks.
+   A change of a coarse terrain patch now updates only the chunks under it
+   (`batchCovers`), not every changed chunk (`node scripts/terrain-batch-bench.mjs`).
    Images before and after: no difference above run-to-run noise. Why the
    proved tile rule still holds with chunks of different frames, the test on the Lean
    tile vectors, and the size choice: docs/draw-calls-20261214.md, section 8. Batch cost
