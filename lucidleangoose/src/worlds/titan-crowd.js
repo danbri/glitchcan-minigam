@@ -6,7 +6,7 @@
 // the district is built again round the eye's block. Everybody is fictional. Docs: docs/characters-20261215.md,
 // section 10.
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
-import { characterSteps, placeIndex } from '../engine/characters/system.js'
+import { characterSteps, createCharacters, placeIndex } from '../engine/characters/system.js'
 import { createBodies, dressPeople, FADE, pxPerMetre } from '../engine/characters/body.js'
 import { PX_PER_M } from '../engine/characters/system.js'
 import { BLOCK_LOTS, planBlock } from './titan-city-plan.js'
@@ -36,6 +36,69 @@ function benchMesh(places, ground = () => 0) {
   mesh.count = n
   return mesh
 }
+
+/**
+ * People in Drift's rooms (titan-rooms.js; furniture from scripts/fields/titan-rooms.mjs): room metres, x forward
+ * from the door, z to the right. Drift's rooms have story people in coats (scene.wgsl propPerson); here a small
+ * crowd of the shared characters in Drift's indoor clothes (outfits.js 'titan-indoor'): the bar is a stall (a
+ * bartender, people at the counter), stools and booth benches are benches, spots stand on the floor, the door is
+ * everybody's home and work (people come and go). The clock stands at 20:00 in a room: everyone is free.
+ */
+export const ROOM_PEOPLE = Object.freeze({
+  cold_tap: {
+    count: 9,
+    bar: { x: 4.6, z: 2.35, face: Math.PI, width: 7.2, front: [4.6, 1.55], back: [4.6, 3.0], box: [1.0, 1.95, 8.2, 2.75] },
+    // the stools along the bar (pairs), the booths' benches
+    benches: [[1.8, 1.3, 0, 1.7], [5.2, 1.3, 0, 1.7], [7.75, 1.3, 0, 0.3], [2.2, -3.2, 0, 2.0], [5.4, -3.2, 0, 2.0]],
+    tables: [[2.2, -2.75, 0.45], [5.4, -2.75, 0.45]],
+    spots: [[3, 0], [5.5, -0.4], [7.4, 0.5], [1.6, -1.0], [6.5, -1.6]],
+  },
+  low_orbit_bar: {
+    count: 14,
+    bar: { x: 17.6, z: 0.9, face: -Math.PI / 2, width: 6.0, front: [16.7, 0.9], back: [19.0, 0.9], box: [17.25, -2.3, 17.95, 4.1] },
+    benches: [3.5, 6.5, 9.5, 12.5, 15.5].flatMap((x) => [[x - 0.95, -3.5, Math.PI / 2, 0.8], [x + 0.95, -3.5, -Math.PI / 2, 0.8]]),
+    tables: [3.5, 6.5, 9.5, 12.5, 15.5].map((x) => [x, -3.5, 0.55]),
+    spots: [[4, 0.5], [8, 1.5], [11, 0], [14, 1.8], [15.6, -1.4], [2, 2.5], [6, 3.2], [12, 3.4]],
+  },
+  lantern_cellar: {
+    count: 16,
+    benches: [],
+    tables: [2.0, 4.8, 7.6].flatMap((x) => [[x, -3, 0.45], [x, 3, 0.45]]),
+    // standing before the band's stand, and at the tables
+    spots: [[9.4, -1.6], [9.5, 0], [9.6, 1.6], [8.4, -0.8], [8.5, 0.8], [3.4, -2.1], [6.2, 2.1], [3.4, 2.1], [6.2, -2.1], [5.5, 0]],
+    stand: [10.6, -4.6, 13.8, 4.6],
+  },
+  warmhouse_club: {
+    count: 30,
+    benches: [],
+    tables: [
+      ...[-5, -4, -3, -2, 2, 3, 4].map((i) => [12 + 7.8 * Math.cos((i / 10) * 2 * Math.PI), 7.8 * Math.sin((i / 10) * 2 * Math.PI), 0.5]),
+      ...[-6.5, -5.5, -4.5, -3.5, -2.5, 2.5, 3.5, 4.5, 5.5, 6.5].map((i) => [12 + 12 * Math.cos((i / 14) * 2 * Math.PI), 12 * Math.sin((i / 14) * 2 * Math.PI), 0.5]),
+    ],
+    // the floor round the glitterball, and before the stand
+    spots: [[10, -2], [12, 0], [14, 2], [10, 2], [14, -2], [12, -3.5], [12, 3.5], [16.5, -3], [16.5, 3], [8.5, 0], [5, -5], [5, 5]],
+    stand: [17.6, -6.2, 30.2, 6.2],
+  },
+})
+
+/** The places of a room's people (ROOM_PEOPLE), in room metres. */
+export function roomPlaces(id) {
+  const r = ROOM_PEOPLE[id]
+  if (!r) return null
+  const list = [
+    { id: 'home:' + id, kind: 'home', x: -0.8, z: 0, door: true },
+    { id: 'work:' + id, kind: 'work', x: -0.8, z: 0.2, door: true },
+  ]
+  r.spots.forEach(([x, z], i) => list.push({ id: 'spot:' + id + ':' + i, kind: 'spot', x, z }))
+  r.benches.forEach(([x, z, face, len], i) => list.push({ id: 'bench:' + id + ':' + i, kind: 'bench', x, z, face, seat: [x, z], len }))
+  r.tables.forEach(([x, z, rad], i) => list.push({ id: 'table:' + id + ':' + i, kind: 'table', x, z, circle: rad }))
+  if (r.bar) list.push({ id: 'stall:' + id, kind: 'stall', ...r.bar, counter: [r.bar.box[0], 0, r.bar.box[1], r.bar.box[2], 1.1, r.bar.box[3]], lanterns: [], hue: 0.08 })
+  if (r.stand) list.push({ id: 'stand:' + id, kind: 'stand', x: (r.stand[0] + r.stand[2]) / 2, z: 0, box: r.stand })
+  const room = ROOM_FLOORS[id]
+  return placeIndex(list, { x0: room[0], z0: -room[2], x1: room[1], z1: room[2] })
+}
+/** The rooms' floors inside their walls (scripts/fields/titan-rooms.mjs shells): x0, x1, half width (m). */
+export const ROOM_FLOORS = Object.freeze({ cold_tap: [-1.8, 9.3, 3.5], low_orbit_bar: [-1.8, 20.1, 4.8], lantern_cellar: [-1.8, 13.7, 5.2], warmhouse_club: [-3.8, 27.6, 15.8] })
 
 /** People, CPU budget (ms a frame) and level-of-detail sizes for a device tier (governor.js TIERS). */
 export function crowdTier(tier = 'desktop', lite = false) {
@@ -196,7 +259,7 @@ export function* districtPlaceSteps(gen, bx0, bz0, { plans = (bx, bz) => planBlo
  * clock ({ look }), planOf(bx, bz) or null, tier, lite, count (0: the tier's), scale }.
  * Returns { update(dt), facade (world.characterSystem), stats(), walkingNear(x, z, r), dispose() }.
  */
-export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = null, tier = 'desktop', lite = false, count = 0, scale = 0.1, start = [-221, 48.4] }) {
+export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = null, tier = 'desktop', lite = false, count = 0, scale = 0.1, start = [-221, 48.4], rooms = null }) {
   const T = crowdTier(tier, lite)
   const S0 = BLOCK_LOTS * gen.C
   let d = null // the district now: { bx, bz, mx, mz, g0, system, bodies, frame }
@@ -251,7 +314,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
     let r
     while (!(r = steps.next()).done) yield
     const system = r.value
-    const dress = dressPeople(system, true)
+    const dress = dressPeople(system, 'titan')
     while (!dress.next().done) yield
     const frame = new Group()
     frame.name = 'Characters (Drift City)'
@@ -271,7 +334,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
     }
     d = next
     if (d.system) {
-      d.bodies = createBodies(d.system, { world, tier, titan: true, sunUp: () => (clock.look === 'night' ? -1 : clock.look === 'dusk' ? -0.05 : 1) })
+      d.bodies = createBodies(d.system, { world, tier, setting: 'titan', sunUp: () => (clock.look === 'night' ? -1 : clock.look === 'dusk' ? -0.05 : 1) })
       d.frame.add(d.bodies.root)
       root.add(d.frame)
       if (leaving.length) d.bodies.fadeAll(1)
@@ -291,6 +354,12 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
     x.bodies.dispose()
   }
   function drop() {
+    for (const rc of inRooms.values()) {
+      rc.group.removeFromParent()
+      rc.system.dispose()
+      rc.bodies.dispose()
+    }
+    inRooms.clear()
     dispose(d)
     for (const l of leaving) dispose(l.d)
     leaving.length = 0
@@ -298,8 +367,70 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
     d = null
   }
 
+  // ---- the people of Drift's rooms: a small crowd in each loaded room, in the room's own frame ----
+  const inRooms = new Map()
+  const rv = new Vector3()
+  function roomCrowd(room) {
+    const places = roomPlaces(room.id)
+    if (!places) return null
+    const spec = ROOM_PEOPLE[room.id]
+    const system = createCharacters({
+      count: spec.count,
+      seed: 7 + room.kind * 131,
+      places,
+      startHour: 20,
+      hoursPerSecond: 0,
+      lod: T.lod,
+      gravity: TITAN_G,
+      // everyone starts on the floor (spots), not at the door
+      start: (k, r) => {
+        const s = spec.spots[Math.floor(r(1) * spec.spots.length)]
+        return [s[0] + (r(2) - 0.5) * 1.2, s[1] + (r(3) - 0.5) * 1.2]
+      },
+    })
+    const group = new Group()
+    group.name = 'Characters (' + room.id + ')'
+    // the room's lamps light its people: Drift's first lamp (rmLight0), from above, warm
+    const lamp = room.lamp
+    const up = new Vector3()
+    const light = () => {
+      room.group.getWorldQuaternion(q)
+      up.set(0.25, 1, 0.15).normalize().applyQuaternion(q)
+      return { sun: [up.x, up.y, up.z], key: [lamp[0] * 0.95, lamp[1] * 0.95, lamp[2] * 0.95], ambient: 0.3, zenith: [0.2, 0.15, 0.1] }
+    }
+    const bodies = createBodies(system, { world, tier, setting: 'titan-indoor', light })
+    group.add(bodies.root)
+    room.group.add(group)
+    return { room, system, bodies, group }
+  }
+  const q = new Quaternion()
+  function updateRooms(dt, cam) {
+    for (const room of rooms?.rooms ?? []) {
+      let rc = inRooms.get(room.id)
+      if (room.group && !rc) {
+        rc = roomCrowd(room)
+        if (rc) inRooms.set(room.id, rc)
+      } else if (!room.group && rc) {
+        rc.group.removeFromParent()
+        rc.system.dispose()
+        rc.bodies.dispose()
+        inRooms.delete(room.id)
+        rc = null
+      }
+      if (!rc || !cam) continue
+      // only a room the eye is in or by (room metres) moves; the others are not drawn
+      const e = room.group.worldToLocal(cam.getWorldPosition(rv))
+      const near = Math.hypot(e.x - 10, e.z) < 45 && e.y > -5 && e.y < 20
+      rc.group.visible = near
+      if (!near) continue
+      rc.system.update(dt ?? 0, { eye: [e.x, e.y, e.z], pxPerM: pxPerMetre(cam) })
+      rc.bodies.update()
+    }
+  }
+
   function update(dt) {
     const t0 = performance.now()
+    updateRooms(dt, globalThis.player?.camera)
     const cam = globalThis.player?.camera
     // the eye in Drift's local metres (x, z) and its height over the sphere
     let el = null
@@ -460,6 +591,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
         budget_ms: T.budgetMs,
         ...(s ? { near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), T.lod.farPx, T.lod.dotPx], rings_m: d.system.rings(), system_ms: Math.round(s.ms * 100) / 100 } : {}),
         drawn: d?.bodies ? { ...d.bodies.counts } : null,
+        rooms: Object.fromEntries([...inRooms].map(([id, rc]) => [id, { people: rc.system.people.length, visible: rc.group.visible, drawn: { ...rc.bodies.counts } }])),
       }
   }
 }

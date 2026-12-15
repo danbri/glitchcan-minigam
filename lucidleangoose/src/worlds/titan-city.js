@@ -2137,6 +2137,8 @@ export async function titanCity(world, sun) {
       lite: options.lite,
       count: options.crowd,
       scale: SCALE,
+      // the people of Drift's rooms (titan-crowd.js ROOM_PEOPLE)
+      rooms,
       start: [(places.find((p) => p.id === (options.place || 'market_1')) ?? { x: -221 }).x, (places.find((p) => p.id === (options.place || 'market_1')) ?? { z: 48.4 }).z],
       // the stream's plans when the block is streamed (no second plan), else planBlock
       planOf: (bx, bz) => {

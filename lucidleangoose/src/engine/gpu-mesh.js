@@ -86,7 +86,8 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     let ic=i.instanceColor;
     let phase=crowdByte(ic.x)/255.;
     let walk=crowdByte(ic.y)/255.;
-    let flags=u32(crowdByte(ic.z));
+    // feature flags: the low byte with the lower colour, the next two with the coat and hat colours
+    let flags=u32(crowdByte(ic.z))|(u32(crowdByte(i.b.w))<<8u)|(u32(crowdByte(i.c.w))<<16u);
     crowdFade=crowdByte(ic.w);
     let lope=crowdByte(i.a.w)/255.;
     let part=u32(i.wall.w+.5);
@@ -110,7 +111,8 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     var rgb=vec3f(.55,.4,.24);
     if(slot==0u){rgb=crowd565(ic.x);}else if(slot==1u){rgb=crowd565(ic.y);}else if(slot==2u){rgb=crowd565(ic.z);}
     else if(slot==3u){rgb=crowd565(ic.w);}else if(slot==4u){rgb=crowd565(i.a.w);}else if(slot==5u){rgb=crowd565(i.b.w);}
-    else if(slot==6u){rgb=crowd565(i.c.w);}else if(slot==7u){rgb=vec3f(.05,.08,.1);}
+    else if(slot==6u || slot==9u){rgb=crowd565(i.c.w);}else if(slot==7u){rgb=vec3f(.05,.08,.1);}
+    else if(slot==10u){rgb=vec3f(.6,.62,.58);}
     crowdTint=vec4f(rgb,1.);
   }
   var o:Vary;
@@ -568,6 +570,9 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
       let sh=sunShadow(i.wp,n,sun);
       let lit=mix(1.,sh.x,sh.y);
       rgb=litMesh(base,n,v,sun,i.wp,lit)+base*(1.-draw.params.y)*lampGrid(i.wp,n);
+      // a person's lit parts (characters/body.js, slot 9: suit lights, android rings, knee lamps): Drift's glow,
+      // 0.6 by day to 2 at night (scene.wgsl case 24, part 8)
+      if(kind==29u && abs(i.panel.x-9.)<.5){rgb+=base*mix(.6,2.,smoothstep(.05,-.15,dot(sun,upAt(i.wp))));}
       if(draw.lampP.w>0.){
         // thin cloth (an awning): Drift's translucency (scene.wgsl lightSurf: wrapped light and the key seen through
         // it, trans x key x (-v.sun)^3 x 0.8), over pi as the engine's key is pi times Drift's

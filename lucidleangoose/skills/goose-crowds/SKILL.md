@@ -106,3 +106,21 @@ so people walk round the giant's hands and feet and under his belly). Record and
 - **Limits from samples.** Walk, sit, talk, browse and carry poses gave hip -94..26, knee 16..100, ankle -140..-65,
   shoulder -39..67, elbow 5..118, neck -13..7 degrees; the first guesses (ankle -65, shoulder 60) were outside them.
   tests/anatomy-providers.test.js re-samples.
+- **Drift's walkers and robots are kinds of the one person, not a second system** (2026-12-15,
+  `docs/drift-crowd-port-20261215.md`). `src/engine/characters/outfits.js` holds the kinds (casual, coat, loper,
+  glider, exo, android), Drift's mix (`DRIFT_MIX`, from `pedKind` in drift-city/src/scene.wgsl), the parts each kind
+  wears and the body numbers; `dressPerson(p, setting)` applies them once. Settings: `'earth'` (casual or coat, never
+  a robot), `'titan'` (streets: Drift's mix, no ordinary clothes), `'titan-indoor'` (rooms: coats, scarves, beards,
+  hats). A new kind is a preset there plus parts in `personParts`; do not add a look flag.
+- **Drift Lite draws no walkers** (`main.js` `liteScene` stubs `pedQ`). Compare people against Drift full; a Lite
+  capture is the city without people.
+- **A Drift night capture needs the hop after the time settles**: `arriveRegion` (titan.js) picks a time of day on
+  each hop, so `TOD=2` with the hop at frame 0 gives an amber day. Hop at frame 330 and stop at 372.
+- **Feature bits past 8 ride on other bytes of the baked instance**: the far and dot meshes read the part flags from
+  the colour's z byte (bits 0-7), the coat slot's spare byte (8-15) and the hat slot's (16-23). A new part bit must
+  fit there or the far levels draw it on everyone.
+- **One bake for every kind was 1,848 triangles far.** Two bake groups (`BAKE_GROUPS`: people, robot) with cheaper
+  torus rings bring it to 744 and 876; only groups with people get a mesh, so Earth draws one group a level.
+- **Room crowds are their own small character systems** (`roomCrowd` in titan-crowd.js): clock fixed at evening,
+  updated and drawn only with the eye within about 45 m. The rooms' floors are wider than `TITAN_ROOMS.hw` (booth
+  benches): use `ROOM_FLOORS`.

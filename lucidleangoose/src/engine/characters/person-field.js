@@ -14,33 +14,65 @@
 // section 11.
 import { compileField } from '../field-program.js'
 import { bodyParams, J, JOINT_COUNT, poseInto } from './gait.js'
+import { indoorPalette, kindOf, kindPalette, kindParts, KINDS, PRESETS, shapeBody } from './outfits.js'
 
-/** Parts (regions of the field), in drawing order, with the part code the baked mesh's vertex stage reads. */
-export const PART = Object.freeze({ Torso: 0, Head: 0, LegL: 1, LegR: 2, ArmL: 3, ArmR: 4, Skirt: 5, Hat: 6, Hood: 7, Helmet: 8, Visor: 8, Pack: 9, Bag: 10, Strap: 10, Box: 11 })
-/** Optional parts and their bit in a person's feature flags. */
-export const FEATURE = Object.freeze({ Skirt: 1, Hat: 2, Hood: 4, Helmet: 8, Visor: 8, Pack: 16, Bag: 32, Strap: 32, Box: 64 })
+/** Parts (regions of the field), with the part code the baked mesh's vertex stage reads (1, 2 legs and 3, 4 arms
+ * swing about the hips and shoulders; 5 the coat's skirt and the cape). */
+export const PART = Object.freeze({
+  Torso: 0, Head: 0, LegL: 1, LegR: 2, ArmL: 3, ArmR: 4, Skirt: 5, Hat: 6, Hood: 7, Helmet: 8, Visor: 8, Pack: 9, Bag: 10, Strap: 10, Box: 11,
+  Bubble: 8, Collar: 0, Belt: 0, Lamp: 0, Band: 0, ShinL: 1, ShinR: 2, BootL: 1, BootR: 2, Cape: 5, Drone: 0,
+  ShellTorso: 0, ShellArmL: 3, ShellArmR: 4, ShellLegL: 1, ShellLegR: 2, ShellHead: 8, Slit: 8, Crest: 8, Keel: 0, Rings: 0, Halo: 8,
+  ExoLegL: 1, ExoLegR: 2, ExoFrame: 0, Scarf: 0, Beard: 8,
+})
+/** A person's feature flags: each part is drawn only when its bit is set (person-field's regions, the bakes'
+ * vertices). Legs, Body and Head are the person's own; robots and a rider leave some out. */
+export const FEATURE = Object.freeze({
+  Skirt: 1, Hat: 2, Hood: 4, Helmet: 8, Visor: 8, Pack: 16, Bag: 32, Strap: 32, Box: 64,
+  LegL: 128, LegR: 128, Torso: 256, ArmL: 256, ArmR: 256, Head: 512,
+  Bubble: 1024, Collar: 1024, Belt: 1024, Lamp: 1024, Band: 1024, ShinL: 1024, ShinR: 1024, BootL: 1024, BootR: 1024,
+  Cape: 2048, Drone: 4096,
+  ShellTorso: 8192, ShellArmL: 8192, ShellArmR: 8192, ShellLegL: 8192, ShellLegR: 8192, ShellHead: 8192, Slit: 8192, Crest: 8192, Keel: 8192, Rings: 8192,
+  Halo: 16384, ExoLegL: 32768, ExoLegR: 32768, ExoFrame: 32768, Scarf: 65536, Beard: 131072,
+})
+/** The feature names of outfits.js (a kind's parts) to their bits. */
+const BITS = { Legs: 128, Body: 256, Head: 512, Suit: 1024, Cape: 2048, Drone: 4096, Shell: 8192, Halo: 16384, Exo: 32768, Scarf: 65536, Beard: 131072, Skirt: 1, Hat: 2, Hood: 4, Helmet: 8, Pack: 16, Bag: 32, Box: 64 }
+/** Every feature bit. */
+export const ALL_FEATURES = 0x3ffff
 /** Colour slots: the order of a person's palette (personPalette) and of the baked mesh's slot index. */
-export const SLOTS = Object.freeze(['skin', 'upper', 'lower', 'hair', 'shoe', 'coat', 'hat', 'glass', 'card'])
-export const OUTFITS = Object.freeze(['casual', 'coat', 'suit'])
+export const SLOTS = Object.freeze(['skin', 'upper', 'lower', 'hair', 'shoe', 'coat', 'hat', 'glass', 'card', 'light', 'band'])
+export const OUTFITS = KINDS
 
-const VECTORS = ['capAt', 'capTurn', 'pelvis', 'chest', 'neck', 'head', 'lShoulder', 'lElbow', 'lWrist', 'lHand', 'rShoulder', 'rElbow', 'rWrist', 'rHand', 'lHip', 'lKnee', 'lAnkle', 'lHeel', 'lToe', 'rHip', 'rKnee', 'rAnkle', 'rHeel', 'rToe', 'waist', 'hem', 'headTurn', 'bodyTurn', 'packAt', 'bagAt', 'boxAt', 'headR', 'packSize', 'bagSize', 'boxSize']
-// radii (girths) of the limbs and trunk: w<Part>, apart from the joints' names
-const SCALARS = ['wHip', 'wChest', 'wShoulder', 'wPelvis', 'wNeck', 'wUpper', 'wElbow', 'wWrist', 'wHand', 'wThigh', 'wKnee', 'wAnkle', 'wShoe', 'wWaist', 'wHem', 'wStrap']
+const VECTORS = ['capAt', 'capTurn', 'pelvis', 'chest', 'neck', 'head', 'lShoulder', 'lElbow', 'lWrist', 'lHand', 'rShoulder', 'rElbow', 'rWrist', 'rHand', 'lHip', 'lKnee', 'lAnkle', 'lHeel', 'lToe', 'rHip', 'rKnee', 'rAnkle', 'rHeel', 'rToe', 'waist', 'hem', 'headTurn', 'bodyTurn', 'packAt', 'bagAt', 'boxAt', 'headR', 'packSize', 'bagSize', 'boxSize',
+  'collarAt', 'beltAt', 'lampAt', 'bandAt', 'lShin', 'rShin', 'lShinTurn', 'rShinTurn', 'droneAt', 'capeAt', 'capeTurn', 'capeSize']
+// radii (girths) of the limbs and trunk: w<Part>, apart from the joints' names; bodyS the size against 1.7 m
+const SCALARS = ['wHip', 'wChest', 'wShoulder', 'wPelvis', 'wNeck', 'wUpper', 'wElbow', 'wWrist', 'wHand', 'wThigh', 'wKnee', 'wAnkle', 'wShoe', 'wWaist', 'wHem', 'wStrap', 'wCollar', 'wBelt', 'wBand', 'wShinBand', 'wSole', 'wHead', 'bodyS']
 /** Every parameter of one person (vectors and scalars); colours are the SLOTS. */
 export const PARAMS = Object.freeze([...VECTORS, ...SCALARS, ...SLOTS])
 
-const mat = (color, finish, child) => ({ type: 'material', params: { color, finish }, child })
+const mat = (color, finish, child, emit = 0) => ({ type: 'material', params: { color, finish, ...(emit ? { emit } : {}) }, child })
 const taper = (start, end, r1, r2, color, finish = 'rubber') => mat(color, finish, { type: 'taper', params: { start, end, r1, r2 } })
 const blob = (radii, color, finish = 'rubber', translate = 0) => mat(color, finish, { type: 'ellipsoid', params: { radii }, ...(translate ? { transform: { translate } } : {}) })
+const ring = (major, minor, color, finish, at = 0, rotate = 0, emit = 0) => mat(color, finish, { type: 'torus', params: { major, minor }, ...(at || rotate ? { transform: { ...(at ? { translate: at } : {}), ...(rotate ? { rotate } : {}) } } : {}) }, emit)
+const slab = (size, color, finish, at = 0, round = 0.004, emit = 0) => mat(color, finish, { type: 'box', params: { size, round }, ...(at ? { transform: { translate: at } } : {}) }, emit)
 const scaled = (v, k) => ({ expr: 'mul', args: [v, k] })
 const smooth = (k, children) => ({ type: 'smoothUnion', k, children })
+const union = (children) => ({ type: 'union', children })
 // head-frame offsets are fractions of the head's radii (headR: x, y, z)
 const inHead = (k) => scaled('headR', k)
+// frames: the head (turned with the gaze), the chest and the pelvis (turned with the body, scaled by bodyS: the
+// offsets in them are metres of a 1.7 m person), a point (turned with the body, not scaled)
+const headF = (child) => ({ type: 'transform', transform: { translate: 'capAt', rotate: 'capTurn' }, child })
+const chestF = (child) => ({ type: 'transform', transform: { translate: 'chest', rotate: 'bodyTurn', scale: 'bodyS' }, child })
+const pelvisF = (child) => ({ type: 'transform', transform: { translate: 'pelvis', rotate: 'bodyTurn', scale: 'bodyS' }, child })
+const at = (point, child, rotate = 'bodyTurn') => ({ type: 'transform', transform: { translate: point, rotate }, child })
+// a lit part: Drift's suit lights, android rings and slits, knee lamps (the 'lamp' finish glows by the lamps' level)
+const LIT = 1.6
 
 /**
  * The parts of a person at a level: { name: node } in the person's scope (PARAMS as variables). The near level
  * has elbows, hands, shoes, a neck, the hood's opening and the bag's strap; the mid level one or two primitives
- * a limb. The same parameters drive both.
+ * a limb. The same parameters drive both. Drift City's kinds (outfits.js) are parts of the same person: the
+ * loper's suit kit, the glider's cape, the android's shell, the exoskeleton's frame.
  */
 export function personParts(level = 'near') {
   const near = level === 'near'
@@ -52,6 +84,20 @@ export function personParts(level = 'near') {
     near
       ? smooth(0.012, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower'), taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'lower'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe')])
       : smooth(0.02, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'lower')])
+  // the android's shell limbs (Drift pedFigure kind 1): lacquer or metal, a lit lamp at the knee
+  const shellArm = (s) =>
+    near
+      ? smooth(0.01, [at(s + 'Shoulder', blob([0.078, 0.078, 0.078], 'coat', 'paint'), 0), taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'coat', 'paint'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'coat', 'paint'), at(s + 'Hand', blob([0.032, 0.052, 0.042], 'coat', 'paint'))])
+      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'coat', 'paint')
+  const shellLeg = (s) =>
+    near
+      ? union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'paint'), taper(s + 'Knee', s + 'Ankle', scaled('wKnee', 0.95), 'wAnkle', 'coat', 'paint'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'paint'), at(s + 'Knee', blob([0.06, 0.06, 0.06], 'light', 'lamp'), 0)])
+      : union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'paint'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'coat', 'paint')])
+  // the exoskeleton's legs (Drift kind 0): painted frame, a knee lamp, a toe
+  const exoLeg = (s) =>
+    near
+      ? union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'paint'), taper(s + 'Knee', s + 'Ankle', 0.05, 0.035, 'lower', 'paint'), taper(s + 'Ankle', s + 'Toe', 0.04, 0.024, 'lower', 'paint'), at(s + 'Knee', mat('light', 'lamp', { type: 'ellipsoid', params: { radii: [0.075, 0.075, 0.075] } }, LIT), 0)])
+      : union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'paint'), taper(s + 'Knee', s + 'Toe', 0.05, 0.03, 'lower', 'paint')])
   const parts = {
     Torso: smooth(
       0.045,
@@ -66,22 +112,70 @@ export function personParts(level = 'near') {
     LegR: leg('r'),
     // a long coat's skirt: from the waist to the hem (the hem a point of the secondary physics when near)
     Skirt: taper('waist', 'hem', 'wWaist', 'wHem', 'coat'),
-    Hat: { type: 'transform', transform: { translate: 'capAt', rotate: 'capTurn' }, child: blob(inHead([1.04, 0.58, 1.08]), 'hat', 'rubber', inHead([0, 0.62, -0.04])) },
+    // Drift's felt hat (propPerson): a brim and a crown
+    Hat: headF(union([mat('hat', 'rubber', { type: 'cylinder', params: { start: inHead([0, 0.46, -0.05]), end: inHead([0, 0.54, -0.05]), r1: scaled('wHead', 1.5) } }), blob(inHead([0.92, 0.52, 0.84]), 'hat', 'rubber', inHead([0, 0.86, -0.05]))])),
     // a hood: a shell open at the face (near), a cowl behind the head (mid)
-    Hood: {
-      type: 'transform',
-      transform: { translate: 'capAt', rotate: 'capTurn' },
-      child: near
+    Hood: headF(
+      near
         ? { type: 'smoothSubtract', k: 0.02, children: [blob(inHead([1.22, 1.25, 1.2]), 'coat', 'rubber', inHead([0, 0.08, -0.18])), blob(inHead([0.95, 1.05, 1]), 'coat', 'rubber', inHead([0, 0, 0.62]))] }
         : blob(inHead([1.18, 1.2, 1.05]), 'coat', 'rubber', inHead([0, 0.06, -0.3])),
-    },
-    Helmet: { type: 'transform', transform: { translate: 'capAt', rotate: 'capTurn' }, child: blob(inHead([1.36, 1.38, 1.38]), 'coat', 'paint', inHead([0, 0.05, 0])) },
-    Visor: { type: 'transform', transform: { translate: 'capAt', rotate: 'capTurn' }, child: blob(inHead([1.05, 0.72, 0.9]), 'glass', 'glass', inHead([0, 0.08, 0.55])) },
+    ),
+    // the glider's sleek helmet and gold visor (Drift kind 3)
+    Helmet: headF(blob(inHead([0.95, 1.08, 1.3]), 'upper', 'paint', inHead([0, 0.12, -0.15]))),
+    Visor: headF(blob(inHead([0.8, 0.56, 0.66]), 'glass', 'glass', inHead([0, 0.02, 0.45]))),
     Pack: { type: 'transform', transform: { translate: 'packAt', rotate: 'bodyTurn' }, child: mat('coat', 'paint', { type: 'box', params: { size: 'packSize', round: 0.03 } }) },
     Bag: { type: 'transform', transform: { translate: 'bagAt', rotate: 'bodyTurn' }, child: mat('hat', 'rubber', { type: 'box', params: { size: 'bagSize', round: 0.025 } }) },
     Box: { type: 'transform', transform: { translate: 'boxAt', rotate: 'bodyTurn' }, child: mat('card', 'rubber', { type: 'box', params: { size: 'boxSize', round: 0.008 } }) },
+    // ---- the loper's suit kit (Drift kind 2) ----
+    Bubble: headF(blob(inHead([1.42, 1.42, 1.42]), 'glass', 'glass', inHead([0, 0.16, 0.1]))),
+    // a lit lamp on the chest; a retroreflective band round the chest that flares at night
+    Lamp: at('lampAt', slab([0.05, 0.022, 0.014], 'light', 'lamp', 0, 0.004, LIT)),
+    Band: at('bandAt', ring('wBand', 0.016, 'band', 'lamp', 0, 0, 0.35), 0),
+    BootL: taper('lHeel', 'lToe', 'wSole', scaled('wSole', 0.92), 'shoe'),
+    BootR: taper('rHeel', 'rToe', 'wSole', scaled('wSole', 0.92), 'shoe'),
+    // the glider's wing-cape: from the shoulders, streaming back in the hop (capeTurn)
+    Cape: at('capeAt', mat('hat', 'lamp', { type: 'box', params: { size: 'capeSize', round: 0.008 } }, 0.5), 'capeTurn'),
+    // a drone over a loper's shoulder: a body and a lit ring
+    Drone: at('droneAt', union([blob([0.1, 0.055, 0.1], 'coat', 'paint'), ring(0.14, 0.011, 'light', 'lamp', [0, 0.035, 0], 0, LIT)])),
+    // ---- the android (Drift kind 1) ----
+    ShellTorso: smooth(0.05, [
+      pelvisF(blob([0.19, 0.12, 0.13], 'coat', 'paint', [0, 0.06, 0])),
+      pelvisF(mat('coat', 'paint', { type: 'taper', params: { start: [0, 0.14, 0], end: [0, 0.3, 0], r1: 0.1, r2: 0.09 } })),
+      chestF(blob([0.195, 0.165, 0.125], 'coat', 'paint', [0, -0.05, 0.005])),
+      ...(near ? [chestF(mat('coat', 'paint', { type: 'taper', params: { start: [0, 0.08, 0], end: [0, 0.22, 0], r1: 0.045, r2: 0.04 } }))] : []),
+    ]),
+    ShellArmL: shellArm('l'),
+    ShellArmR: shellArm('r'),
+    ShellLegL: shellLeg('l'),
+    ShellLegR: shellLeg('r'),
+    ShellHead: headF(near ? smooth(0.04, [blob(inHead([0.86, 1.12, 0.95]), 'coat', 'paint'), blob(inHead([0.59, 0.63, 0.77]), 'coat', 'paint', inHead([0, -0.54, 0.27]))]) : blob(inHead([0.86, 1.15, 0.97]), 'coat', 'paint', inHead([0, -0.08, 0.05]))),
+    // the lit slit round the masked face, the crest over the skull
+    Slit: headF(mat('light', 'lamp', { type: 'ellipsoid', params: { radii: inHead([0.9, 0.11, 0.99]) }, transform: { translate: inHead([0, 0.1, 0.02]) } }, LIT)),
+    Crest: headF(slab(inHead([0.07, 0.42, 0.88]), 'coat', 'paint', inHead([0, 0.86, -0.18]), 0.008)),
+    Keel: chestF(slab([0.012, 0.12, 0.025], 'light', 'lamp', [0, -0.04, 0.118], 0.006, LIT)),
+    Rings: union([chestF(ring(0.052, 0.012, 'light', 'lamp', [0, 0.14, 0], 0, LIT)), pelvisF(ring(0.112, 0.014, 'light', 'lamp', [0, 0.2, 0], 0, LIT))]),
+    // half the androids: a lit ring behind the head
+    Halo: headF(ring(scaled('wHead', 2.1), 0.012, 'light', 'lamp', inHead([0, 0, -1.13]), [90, 0, 0], LIT)),
+    // ---- the exoskeleton (Drift kind 0) ----
+    ExoLegL: exoLeg('l'),
+    ExoLegR: exoLeg('r'),
+    ExoFrame: union([
+      pelvisF(slab([0.21, 0.045, 0.11], 'lower', 'paint', 0, 0.025)),
+      pelvisF(mat('lower', 'paint', { type: 'taper', params: { start: [-0.23, 0.02, -0.1], end: [-0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
+      pelvisF(mat('lower', 'paint', { type: 'taper', params: { start: [0.23, 0.02, -0.1], end: [0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
+      pelvisF(ring(0.2, 0.02, 'light', 'lamp', [0, 0.82, 0], 0, LIT)),
+    ]),
+    // ---- Drift's people indoors (propPerson): a scarf, a beard ----
+    Scarf: union([at('collarAt', ring('wCollar', scaled('wCollar', 0.45), 'hat', 'rubber')), chestF(slab([0.035, 0.13, 0.012], 'hat', 'rubber', [0.05, -0.12, 0.155], 0.006))]),
+    Beard: headF(blob(inHead([0.64, 0.55, 0.64]), 'hair', 'rubber', inHead([0, -0.59, 0.33]))),
   }
-  if (near) parts.Strap = taper('rShoulder', 'bagAt', 'wStrap', 'wStrap', 'hat')
+  if (near) {
+    parts.Strap = taper('rShoulder', 'bagAt', 'wStrap', 'wStrap', 'hat')
+    parts.Collar = at('collarAt', ring('wCollar', scaled('wCollar', 0.27), 'coat', 'paint'))
+    parts.Belt = at('beltAt', ring('wBelt', scaled('wBelt', 0.16), 'coat', 'paint'))
+    parts.ShinL = at('lShin', ring('wShinBand', 0.014, 'band', 'lamp', 0, 0, 0.35), 'lShinTurn')
+    parts.ShinR = at('rShin', ring('wShinBand', 0.014, 'band', 'lamp', 0, 0, 0.35), 'rShinTurn')
+  }
   return parts
 }
 
@@ -128,20 +222,35 @@ export function personProgram(level = 'mid', signals = standSignals()) {
 
 // ---- parameters of a person ----
 
-/** The outfit, features and palette of person k (hash r(j) in 0..1). titan: the settler's suits, no umbrellas of Earth. */
-export function personLook(p, titan = false) {
-  const r = (j) => frac(Math.sin((p.k + 1) * 12.9898 + j * 78.233) * 43758.5453)
-  const child = p.ident.age < 14
-  const outfit = titan ? (r(1) < 0.55 ? 'suit' : r(1) < 0.85 ? 'coat' : 'casual') : r(1) < (p.coat ? 1 : 0) ? 'coat' : 'casual'
-  let f = 0
-  if (outfit === 'coat') f |= FEATURE.Skirt
-  if (outfit === 'suit') f |= FEATURE.Helmet | FEATURE.Pack
-  else if (r(2) < (titan ? 0.35 : 0.18)) f |= FEATURE.Hood
-  else if (r(3) < 0.25) f |= FEATURE.Hat
-  if (p.bag && !child) f |= FEATURE.Bag
-  return { outfit, features: f, kind: child ? 'child' : p.body.weight > 0.68 ? 'heavy' : p.body.H > 1.8 ? 'tall' : outfit === 'suit' ? 'settler' : 'adult' }
-}
 const frac = (x) => x - Math.floor(x)
+const hashOf = (p) => (j) => frac(Math.sin((p.k + 1) * 12.9898 + j * 78.233) * 43758.5453)
+/** A setting from the old flag (true: Titan out of doors). */
+const settingOf = (s) => (s === true ? 'titan' : s === false || s == null ? 'earth' : s)
+
+/**
+ * The look of person k in a setting ('earth', 'titan', 'titan-indoor'; outfits.js kindOf): { outfit (the kind,
+ * outfits.js KINDS), features (FEATURE bits), kind (a body word for lists: child, heavy, tall, robot, adult) }.
+ */
+export function personLook(p, setting = 'earth') {
+  const r = hashOf(p)
+  const where = settingOf(setting)
+  const outfit = kindOf(p, where, r)
+  let f = 0
+  for (const n of kindParts(p, outfit, where, r)) f |= BITS[n]
+  const child = p.ident.age < 14
+  return { outfit, features: f, setting: where, kind: outfit === 'android' || outfit === 'exo' ? 'robot' : child ? 'child' : p.body.weight > 0.68 ? 'heavy' : p.body.H > 1.8 ? 'tall' : 'adult' }
+}
+
+/**
+ * Dress person p for a setting: its look, its palette, and its body shaped for the kind (outfits.js shapeBody: an
+ * android's size and steps, an exoskeleton's legs, a glider's hop). Returns p.
+ */
+export function dressPerson(p, setting = 'earth') {
+  p.dress = personLook(p, setting)
+  shapeBody(p.body, p.dress.outfit)
+  p.palette = personPalette(p, p.dress)
+  return p
+}
 
 /** The palette of a person: SLOTS as linear RGB (0..1), from the character's HSL colours and its look. */
 export function personPalette(p, look) {
@@ -151,20 +260,23 @@ export function personPalette(p, look) {
   const cloth = (h) => hslToRgb(h[0], Math.min(h[1], 0.2 + 0.4 * h[1]), h[2])
   const top = cloth(c.top),
     coat = cloth(c.coat)
-  const suit = look.outfit === 'suit'
-  // suits are worn: muted work colours with a bright stripe of the top's hue on the helmet and pack
-  const suitC = suit ? hslToRgb((c.coat[0] + 0.5) % 1, 0.18 + 0.2 * c.coat[1], 0.32 + 0.25 * c.coat[2]) : coat
-  return {
+  const base = {
     skin: rgb(c.skin),
-    upper: suit ? suitC : look.outfit === 'coat' ? coat : top,
-    lower: suit ? suitC.map((v) => v * 0.8) : rgb(c.legs),
+    upper: look.outfit === 'coat' ? coat : top,
+    lower: rgb(c.legs),
     hair: rgb(c.hair),
-    shoe: suit ? [0.09, 0.085, 0.08] : hslToRgb(0.08, 0.25, 0.08 + 0.15 * c.legs[2]),
-    coat: suit ? top : coat,
+    shoe: hslToRgb(0.08, 0.25, 0.08 + 0.15 * c.legs[2]),
+    coat,
     hat: hslToRgb((c.top[0] + 0.33) % 1, 0.45, 0.35),
     glass: [0.05, 0.08, 0.1],
     card: [0.55, 0.4, 0.24],
+    light: [1, 0.62, 0.28],
+    band: [0.6, 0.62, 0.58],
   }
+  const r = hashOf(p)
+  if (look.setting === 'titan-indoor') return indoorPalette(base, c.top[0], r(11))
+  if (look.outfit === 'casual' || look.outfit === 'coat') return base
+  return kindPalette(look.outfit, base, r(12), r(13))
 }
 export function hslToRgb(h, s, l) {
   const k = (n) => (n + h * 12) % 12
@@ -178,46 +290,88 @@ const V = (out, n) => out[n] ?? (out[n] = [0, 0, 0])
 const put = (a, x, y, z) => ((a[0] = x), (a[1] = y), (a[2] = z), a)
 const set3 = (out, n, w, j) => put(V(out, n), w[j * 3], w[j * 3 + 1], w[j * 3 + 2])
 
+// an elbow by two-bone reach from shoulder S to hand C (lengths la, lb), bending toward (dx, dy, dz)
+function elbowOf(e, S, C, la, lb, dx, dy, dz) {
+  let cx = C[0] - S[0], cy = C[1] - S[1], cz = C[2] - S[2]
+  let d = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1e-6
+  const far = (la + lb) * 0.999
+  if (d > far) {
+    const k = far / d
+    put(C, S[0] + cx * k, S[1] + cy * k, S[2] + cz * k)
+    cx *= k; cy *= k; cz *= k
+    d = far
+  }
+  const ux = cx / d, uy = cy / d, uz = cz / d
+  const along = (la * la - lb * lb + d * d) / (2 * d)
+  const h = Math.sqrt(Math.max(0, la * la - along * along))
+  const dot = dx * ux + dy * uy + dz * uz
+  let px = dx - ux * dot, py = dy - uy * dot, pz = dz - uz * dot
+  const pl = Math.sqrt(px * px + py * py + pz * pz) || 1
+  put(e, S[0] + ux * along + (px / pl) * h, S[1] + uy * along + (py / pl) * h, S[2] + uz * along + (pz / pl) * h)
+}
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
+const DEG = 180 / Math.PI
+
 /**
  * Write a person's parameters into out (an object of PARAMS: arrays reused, numbers set): joints of the world pose
  * w (Float32Array of JOINT_COUNT * 3, the system's frame), the body b (gait.js bodyParams), heading (rad), look
- * yaw, the look (personLook), the palette and the secondary points (hem, bag) or null. Used for live slots each
- * frame and for the bakes once.
+ * yaw, the look (personLook: its outfit is the kind), the palette and the secondary points (hem, bag) or null;
+ * t (s, the crowd's clock), ground (the ground's height under the person), speed (m/s) and seed for the kinds
+ * that move on their own (a glider's cape, a drone, an android's head). Used for live slots each frame and for
+ * the bakes once.
  */
-export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, carry = 0 }) {
+export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, carry = 0, t = 0, ground = null, speed = 0, seed = 0 }) {
   const H = b.H,
+    Hg = b.girthH ?? H,
     wt = b.weight,
-    s = H / 1.7
-  const suit = look.outfit === 'suit'
-  const bulk = suit ? 1.18 : look.outfit === 'coat' ? 1.08 : 1
+    s = Hg / 1.7
+  const kind = look.outfit
+  const bulk = PRESETS[kind]?.bulk ?? 1
   const names = ['pelvis', 'chest', 'neck', 'head', 'lShoulder', 'lElbow', 'lWrist', 'rShoulder', 'rElbow', 'rWrist', 'lHip', 'lKnee', 'lAnkle', 'lToe', 'rHip', 'rKnee', 'rAnkle', 'rToe']
   for (const n of names) set3(out, n, w, J[n])
+  const sh = Math.sin(heading), ch = Math.cos(heading)
+  const P = out.pelvis, C = out.chest
+  // the arms of Drift's robots: an android holds its hands before it, trembling (pedFigure kind 1); a rider
+  // holds the exoskeleton's grips (kind 0)
+  if (kind === 'android' || kind === 'exo') {
+    const k = H / 1.9
+    for (const sd of ['l', 'r']) {
+      const S = out[sd + 'Shoulder'],
+        left = sd === 'l' ? 1 : -1
+      const down = kind === 'android' ? 0.33 * (H / 1.9) : 0.385 * s,
+        fwd = kind === 'android' ? 0.2 * k : 0.18 * s,
+        side = kind === 'android' ? -0.04 * k : 0.03 * s
+      const trem = kind === 'android' ? 0.005 * Math.sin(t * 23 + seed) : 0
+      const Wr = out[sd + 'Wrist']
+      put(Wr, S[0] + left * side * ch + sh * fwd, S[1] - down + trem, S[2] - left * side * sh + ch * fwd)
+      elbowOf(out[sd + 'Elbow'], S, Wr, b.upperArm, b.foreArm, -sh + left * 0.3 * ch, -0.3, -ch - left * 0.3 * sh)
+    }
+  }
   // hands: on from the wrist along the forearm
   for (const sd of ['l', 'r']) {
     const e = out[sd + 'Elbow'],
       wr = out[sd + 'Wrist']
     const dx = wr[0] - e[0], dy = wr[1] - e[1], dz = wr[2] - e[2]
     const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
-    const h = 0.085 * H
+    const h = 0.085 * Hg
     put(V(out, sd + 'Hand'), wr[0] + (dx / L) * h, wr[1] + (dy / L) * h, wr[2] + (dz / L) * h)
     // the heel: under and behind the ankle (the shoe from heel to toe)
     const a = out[sd + 'Ankle'],
-      t = out[sd + 'Toe']
-    put(V(out, sd + 'Heel'), a[0] - (t[0] - a[0]) * 0.18, a[1] - b.ankle * 0.45, a[2] - (t[2] - a[2]) * 0.18)
+      tt = out[sd + 'Toe']
+    put(V(out, sd + 'Heel'), a[0] - (tt[0] - a[0]) * 0.18, a[1] - b.ankle * 0.45, a[2] - (tt[2] - a[2]) * 0.18)
     // the toe a little down to the sole
-    t[1] = Math.max(t[1] - b.ankle * 0.35, a[1] - b.ankle * 0.6)
+    tt[1] = Math.max(tt[1] - b.ankle * 0.35, a[1] - b.ankle * 0.6)
   }
-  const sh = Math.sin(heading), ch = Math.cos(heading)
-  const P = out.pelvis, C = out.chest
   // the parameters of features a person does not have are left as they were (their regions are not drawn), so
   // the program does not pose them again
   const f = look.features
-  put(V(out, 'headTurn'), 0, ((heading + yaw) * 180) / Math.PI, 0)
-  if (f & (FEATURE.Hat | FEATURE.Hood | FEATURE.Helmet)) {
-    put(V(out, 'capAt'), out.head[0], out.head[1], out.head[2])
-    put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
-  }
-  if (f & (FEATURE.Pack | FEATURE.Bag | FEATURE.Box)) put(V(out, 'bodyTurn'), 0, (heading * 180) / Math.PI, 0)
+  // an android turns its head in small jerks (Drift: 0.35 rad steps, about a fifth of a hertz)
+  const jerk = kind === 'android' ? 0.35 * Math.floor(Math.sin(t * 0.31 + seed) * 2.5 + 0.5) : 0
+  put(V(out, 'headTurn'), 0, ((heading + yaw + jerk) * 180) / Math.PI, 0)
+  put(V(out, 'capAt'), out.head[0], out.head[1], out.head[2])
+  put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
+  put(V(out, 'bodyTurn'), 0, (heading * 180) / Math.PI, 0)
+  out.bodyS = kind === 'android' ? H / 1.7 : s
   let seated = false
   if (f & FEATURE.Skirt) {
     // the waist: a little above the pelvis; the hem hangs to the knees unless the secondary physics gives one
@@ -243,9 +397,15 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     put(V(out, 'hem'), W[0] + dx * k, W[1] + dy * k, W[2] + dz * k)
   }
   if (f & FEATURE.Pack) {
-    const back = 0.11 * H * bulk
-    put(V(out, 'packAt'), C[0] - sh * back, C[1] - 0.12 * H, C[2] - ch * back)
-    put(V(out, 'packSize'), 0.16 * s, 0.2 * s, 0.075 * s)
+    if (kind === 'exo') {
+      // the exoskeleton's power pack, behind the rider on the frame
+      put(V(out, 'packAt'), P[0] - sh * 0.23, P[1] + 0.34, P[2] - ch * 0.23)
+      put(V(out, 'packSize'), 0.15, 0.2, 0.07)
+    } else {
+      const back = 0.11 * Hg * bulk * (kind === 'loper' ? 0.9 : 1)
+      put(V(out, 'packAt'), C[0] - sh * back, C[1] - 0.12 * Hg, C[2] - ch * back)
+      put(V(out, 'packSize'), 0.16 * s, 0.2 * s, 0.075 * s)
+    }
   }
   if (f & FEATURE.Bag) {
     const rs = out.rShoulder
@@ -261,26 +421,80 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   }
   const hr = b.headR
   put(V(out, 'headR'), hr, hr, hr)
+  out.wHead = hr
   const g = 0.9 + 0.5 * wt // girth from the build
-  out.wHip = 0.074 * H * g * bulk
-  out.wChest = 0.08 * H * (0.92 + 0.35 * wt) * bulk
-  out.wShoulder = 0.048 * H * (0.9 + 0.3 * wt) * bulk
-  out.wPelvis = 0.06 * H * g
-  out.wNeck = 0.03 * H
-  out.wUpper = 0.03 * H * (0.9 + 0.4 * wt) * bulk
-  out.wElbow = 0.025 * H * (0.9 + 0.3 * wt) * bulk
-  out.wWrist = 0.02 * H * bulk
-  out.wHand = (suit ? 0.026 : 0.022) * H
-  out.wThigh = 0.046 * H * g * (suit ? 1.12 : 1)
-  out.wKnee = 0.034 * H * (0.9 + 0.3 * wt) * (suit ? 1.12 : 1)
-  out.wAnkle = 0.025 * H * (suit ? 1.25 : 1)
-  out.wShoe = (suit ? 0.036 : 0.03) * H
-  out.wWaist = 0.095 * H * g
+  const lb = bulk ** 0.75 // legs: Drift's suits are puffy at the legs too
+  out.wHip = 0.074 * Hg * g * bulk
+  out.wChest = 0.08 * Hg * (0.92 + 0.35 * wt) * bulk
+  out.wShoulder = 0.048 * Hg * (0.9 + 0.3 * wt) * bulk
+  out.wPelvis = 0.06 * Hg * g
+  out.wNeck = 0.03 * Hg
+  out.wUpper = 0.03 * Hg * (0.9 + 0.4 * wt) * bulk
+  out.wElbow = 0.025 * Hg * (0.9 + 0.3 * wt) * bulk
+  out.wWrist = 0.02 * Hg * bulk
+  out.wHand = (kind === 'loper' ? 0.026 : 0.022) * Hg
+  out.wThigh = 0.046 * Hg * g * lb
+  out.wKnee = 0.034 * Hg * (0.9 + 0.3 * wt) * lb
+  out.wAnkle = 0.025 * Hg * (kind === 'loper' ? 1.25 : 1)
+  out.wShoe = (kind === 'loper' ? 0.036 : 0.03) * Hg
+  out.wWaist = 0.095 * Hg * g
   // seated, the coat's hem spans the two thighs, not a standing coat's flare
-  out.wHem = (seated ? 0.055 : 0.125) * H * g
-  out.wStrap = 0.007 * H
+  out.wHem = (seated ? 0.055 : 0.125) * Hg * g
+  out.wStrap = 0.007 * Hg
+  if (kind === 'android') {
+    // Drift's android shell, x 1.12 (pedFigure kind 1)
+    const k = H / 1.7
+    Object.assign(out, { wUpper: 0.048 * k, wElbow: 0.04 * k, wWrist: 0.03 * k, wThigh: 0.085 * k, wKnee: 0.058 * k, wAnkle: 0.038 * k, wShoe: 0.045 * k })
+  }
+  if (f & FEATURE.Bubble) {
+    // the loper's kit (Drift kind 2): a collar ring under the bubble, a belt, the chest lamp, a band round the
+    // chest and each shin that flares at night, weighted boots
+    const N = out.neck
+    put(V(out, 'collarAt'), N[0], N[1] - 0.01 * s, N[2])
+    out.wCollar = 0.12 * s
+    const kb = 0.22
+    put(V(out, 'beltAt'), P[0] + (C[0] - P[0]) * kb, P[1] + (C[1] - P[1]) * kb, P[2] + (C[2] - P[2]) * kb)
+    out.wBelt = out.wHip + (out.wChest - out.wHip) * kb + 0.006 * s
+    const kl = 0.14
+    put(V(out, 'lampAt'), C[0] + (P[0] - C[0]) * kl + sh * out.wChest * 0.97, C[1] + (P[1] - C[1]) * kl, C[2] + (P[2] - C[2]) * kl + ch * out.wChest * 0.97)
+    const kc = 0.3
+    put(V(out, 'bandAt'), C[0] + (P[0] - C[0]) * kc, C[1] + (P[1] - C[1]) * kc, C[2] + (P[2] - C[2]) * kc)
+    out.wBand = out.wChest + (out.wHip - out.wChest) * kc + 0.004 * s
+    for (const sd of ['l', 'r']) {
+      const K = out[sd + 'Knee'], A = out[sd + 'Ankle']
+      const dx = A[0] - K[0], dy = A[1] - K[1], dz = A[2] - K[2]
+      const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
+      put(V(out, sd + 'Shin'), K[0] + dx * 0.62, K[1] + dy * 0.62, K[2] + dz * 0.62)
+      put(V(out, sd + 'ShinTurn'), Math.acos(Math.max(-1, Math.min(1, dy / L))) * DEG, Math.atan2(dx, dz) * DEG, 0)
+    }
+    out.wShinBand = out.wKnee + (out.wAnkle - out.wKnee) * 0.62 + 0.005 * s
+    out.wSole = out.wShoe * 1.3
+  }
+  if (f & FEATURE.Scarf) {
+    const N = out.neck
+    put(V(out, 'collarAt'), N[0], N[1] - 0.02 * s, N[2])
+    out.wCollar = 0.065 * s
+  }
+  const floor = ground ?? P[1] - b.leg
+  if (f & FEATURE.Cape) {
+    // the cape hangs nearly straight at touchdown and streams out behind in the hop, at an angle set by the speed
+    // through the air (Drift kind 3: 0.12 to 1.15 rad), and spreads to the wrists as the arms open
+    const fly = clamp01((P[1] - floor - b.leg * 0.97) / 0.25)
+    const th = 0.12 + (1.15 - 0.12) * Math.max(fly, Math.min(1, speed / 3) * 0.6) + 0.06 * Math.sin(t * 1.7 + seed)
+    const Lc = 0.95 * s
+    const cd = [-sh * Math.sin(th), -Math.cos(th), -ch * Math.sin(th)]
+    const back = out.wChest + 0.02 * s
+    const T = [C[0] - sh * back, C[1] - 0.02 * s, C[2] - ch * back]
+    put(V(out, 'capeAt'), T[0] + cd[0] * Lc * 0.5, T[1] + cd[1] * Lc * 0.5, T[2] + cd[2] * Lc * 0.5)
+    put(V(out, 'capeTurn'), (Math.PI / 2 + th) * DEG, heading * DEG, 0)
+    put(V(out, 'capeSize'), (0.26 + 0.18 * fly) * s, 0.012, Lc * 0.5)
+  }
+  if (f & FEATURE.Drone) {
+    // over the right shoulder, bobbing (Drift: 0.55 m out, 2.05 m up)
+    put(V(out, 'droneAt'), P[0] - ch * 0.55 * s + sh * 0.15, floor + (2.05 + 0.07 * Math.sin(t * 2.1 + seed)) * s, P[2] + sh * 0.55 * s + ch * 0.15)
+  }
   for (const n of SLOTS) {
-    const c = palette[n]
+    const c = palette[n] ?? [0.5, 0.5, 0.5]
     put(V(out, n), c[0], c[1], c[2])
   }
   return out
@@ -297,13 +511,33 @@ export function standSignals() {
   Object.assign(b, { leg: 0.53 * 1.7, thigh: 0.245 * 1.7, shin: 0.246 * 1.7, ankle: 0.039 * 1.7, foot: 0.13 * 1.7, hipW: 0.19 * 1.7 * 0.55, shoulderW: 0.255 * 1.7, torso: 0.29 * 1.7, neck: 0.06 * 1.7, headR: 0.065 * 1.7, upperArm: 0.172 * 1.7, foreArm: 0.157 * 1.7 })
   const w = new Float32Array(JOINT_COUNT * 3)
   poseInto(w, b, { walk: 0, t: 0, speed: 0 })
-  const look = { outfit: 'casual', features: 255 }
+  const look = { outfit: 'casual', features: ALL_FEATURES }
   // colour slots coded by index: the bake reads the slot back from a primitive's colour
   const palette = Object.fromEntries(SLOTS.map((n, i) => [n, [i / 16, 0, 0]]))
   standCache = personSignals({}, w, b, { look, palette })
   standCache.body = b
   return standCache
 }
+
+/**
+ * The baked meshes come in two groups, each from the same definition (the mid program) with the parts of its kinds:
+ * 'people' (every kind but the robots) and 'robot' (the android and the exoskeleton with its rider). A part is in a
+ * group when its feature bit is one the group's kinds can have. far: the parts a group keeps at the far level; dot:
+ * the few that make a silhouette a few pixels high.
+ */
+const ROBOT_BITS = FEATURE.ShellTorso | FEATURE.Halo | FEATURE.ExoFrame
+export const BAKE_GROUPS = Object.freeze({
+  people: {
+    far: (part) => !(FEATURE[part] & ROBOT_BITS) && !['Beard', 'Strap', 'Box'].includes(part),
+    dot: (part) => ['Torso', 'Head', 'LegL', 'LegR', 'Skirt', 'Helmet', 'Bubble', 'Cape', 'Pack'].includes(part),
+  },
+  robot: {
+    far: (part) => !!(FEATURE[part] & ROBOT_BITS) || ['Torso', 'Head', 'ArmL', 'ArmR', 'Pack', 'Hat'].includes(part),
+    dot: (part) => ['ShellTorso', 'ShellHead', 'ShellLegL', 'ShellLegR', 'ExoLegL', 'ExoLegR', 'Torso', 'Head', 'Pack'].includes(part),
+  },
+})
+/** The bake group of a kind. */
+export const bakeGroupOf = (outfit) => (outfit === 'android' || outfit === 'exo' ? 'robot' : 'people')
 
 /** The colour slot (index in SLOTS) a baked primitive was coded with (standSignals' palette). */
 export const slotOfColour = (c) => Math.max(0, Math.min(SLOTS.length - 1, Math.round(c.x * 16)))
@@ -320,8 +554,9 @@ export const slotOfColour = (c) => Math.max(0, Math.min(SLOTS.length - 1, Math.r
 export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => true } = {}) {
   const pos = [], nor = [], wall = [], panel = [], index = []
   const stand = standSignals()
-  const pivotOf = (part) =>
-    part === 'LegL' ? stand.lHip : part === 'LegR' ? stand.rHip : part === 'ArmL' ? stand.lShoulder : part === 'ArmR' ? stand.rShoulder : part === 'Skirt' ? stand.waist : stand.pelvis
+  // the pivot a part swings about: legs (code 1, 2) their hips, arms (3, 4) their shoulders, a skirt or cape (5) the
+  // waist, the rest the pelvis
+  const pivotOf = (part) => [stand.pelvis, stand.lHip, stand.rHip, stand.lShoulder, stand.rShoulder, stand.waist][PART[part]] ?? stand.pelvis
   for (const g of program.groups) {
     const part = g.shapes[0].layerId.split('/').pop()
     if (!keep(part)) continue
@@ -341,6 +576,8 @@ export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => t
         panel.push(slot, feature, 0, 0)
       }
       if (s.type === 'taper') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides)
+      else if (s.type === 'cone') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides, 0)
+      else if (s.type === 'torus') torus(vert, index, base, s.center, s.quat, s.size.x, s.size.y, Math.max(4, sides), 3)
       else if (s.type === 'ellipsoid') ellipsoid(vert, index, base, s.center, s.quat, s.size, sides, rings)
       else if (s.type === 'box') box(vert, index, base, s.center, s.quat, s.size)
     }
@@ -367,7 +604,7 @@ function basisOf(ax, ay, az) {
   const vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux
   return [ux, uy, uz, vx, vy, vz]
 }
-function frustum(vert, index, base, a, b, r1, r2, n) {
+function frustum(vert, index, base, a, b, r1, r2, n, reach = 0.35) {
   let ax = b.x - a.x, ay = b.y - a.y, az = b.z - a.z
   const L = Math.hypot(ax, ay, az) || 1e-6
   ax /= L; ay /= L; az /= L
@@ -379,17 +616,36 @@ function frustum(vert, index, base, a, b, r1, r2, n) {
     for (let i = 0; i < n; i++) {
       const t = (i / n) * 2 * Math.PI, co = Math.cos(t), si = Math.sin(t)
       const nx = ux * co + vx * si, ny = uy * co + vy * si, nz = uz * co + vz * si
-      vert(c.x + nx * r + ax * k * 0.35, c.y + ny * r + ay * k * 0.35, c.z + nz * r + az * k * 0.35, nx + ax * slope, ny + ay * slope, nz + az * slope)
+      vert(c.x + nx * r + ax * k * reach, c.y + ny * r + ay * k * reach, c.z + nz * r + az * k * reach, nx + ax * slope, ny + ay * slope, nz + az * slope)
     }
   }
-  vert(a.x - ax * r1, a.y - ay * r1, a.z - az * r1, -ax, -ay, -az)
-  vert(b.x + ax * r2, b.y + ay * r2, b.z + az * r2, ax, ay, az)
+  // the caps: a capsule's reach out past the ends (a taper), or flat (a cone or cylinder)
+  const cap = reach ? 1 : 0
+  vert(a.x - ax * r1 * cap, a.y - ay * r1 * cap, a.z - az * r1 * cap, -ax, -ay, -az)
+  vert(b.x + ax * r2 * cap, b.y + ay * r2 * cap, b.z + az * r2 * cap, ax, ay, az)
   const ca = base + 2 * n, cb = ca + 1
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n
     index.push(base + i, base + n + i, base + j, base + j, base + n + i, base + n + j)
     index.push(ca, base + i, base + j, cb, base + n + j, base + n + i)
   }
+}
+// a torus about its local y: n segments round, m round the tube
+function torus(vert, index, base, c, q, R, r, n, m) {
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * 2 * Math.PI, ct = Math.cos(t), st = Math.sin(t)
+    for (let j = 0; j < m; j++) {
+      const u = (j / m) * 2 * Math.PI, cu = Math.cos(u), su = Math.sin(u)
+      const p = rotate(q, (R + r * cu) * ct, r * su, (R + r * cu) * st)
+      const nn = rotate(q, cu * ct, su, cu * st)
+      vert(c.x + p[0], c.y + p[1], c.z + p[2], nn[0], nn[1], nn[2])
+    }
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++) {
+      const a = base + i * m + j, b = base + ((i + 1) % n) * m + j, c2 = base + i * m + ((j + 1) % m), d = base + ((i + 1) % n) * m + ((j + 1) % m)
+      index.push(a, b, c2, b, d, c2)
+    }
 }
 function rotate(q, x, y, z) {
   // v + 2 q.xyz x (q.xyz x v + w v)

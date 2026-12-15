@@ -33,7 +33,7 @@ import { GHOST_FADE, registerAnatomy } from './anatomy-xray.js'
 import { rateMemo } from './anatomy-rig.js'
 import { bodyParams, JOINT_COUNT, poseInto } from './gait.js'
 import { personAnatomy } from './person-anatomy.js'
-import { crowdProgram, personLook, personPalette, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
+import { BAKE_GROUPS, bakeGroupOf, crowdProgram, dressPerson, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
 /** Pixels of the viewport per metre at a metre's distance, for the eye's camera (system.update's pxPerM). Pixels
  * of the page (CSS), not of the canvas: a lowered render resolution does not change the levels. */
@@ -65,6 +65,7 @@ function borrow(level, slots) {
   return c
 }
 let bakes = null
+/** The far and dot meshes of each bake group (person-field.js BAKE_GROUPS: 'people', 'robot'), made once a page. */
 function bakeMeshes() {
   if (bakes) return bakes
   const mid = personProgram('mid')
@@ -75,7 +76,7 @@ function bakeMeshes() {
     g.setAttribute('wall', new Float32BufferAttribute(t.wall, 4))
     g.setAttribute('panel', new Float32BufferAttribute(t.panel, 4))
     // WebGL2 (three.js's shader): a grey by slot, tinted by the person's upper colour
-    const grey = [0.95, 0.8, 0.6, 0.35, 0.25, 0.7, 0.6, 0.1, 0.7]
+    const grey = [0.95, 0.8, 0.6, 0.35, 0.25, 0.7, 0.6, 0.1, 0.7, 1, 0.8]
     const col = new Float32Array((t.position.length / 3) * 3)
     for (let i = 0; i < col.length / 3; i++) col.fill(grey[t.panel[i * 4]] ?? 0.7, i * 3, i * 3 + 3)
     g.setAttribute('color', new Float32BufferAttribute(col, 3))
@@ -84,9 +85,9 @@ function bakeMeshes() {
     g.userData.triangles = t.triangles
     return g
   }
-  const far = tessellatePerson(mid, { sides: 6, rings: 4 })
-  const dot = tessellatePerson(mid, { sides: 3, rings: 2, keep: (p) => ['Torso', 'Head', 'LegL', 'LegR', 'Skirt', 'Helmet'].includes(p) })
-  bakes = { far: geo(far), dot: geo(dot) }
+  bakes = {}
+  for (const [g, keep] of Object.entries(BAKE_GROUPS))
+    bakes[g] = { far: geo(tessellatePerson(mid, { sides: 6, rings: 4, keep: keep.far })), dot: geo(tessellatePerson(mid, { sides: 3, rings: 2, keep: keep.dot })) }
   return bakes
 }
 
@@ -94,17 +95,22 @@ function bakeMeshes() {
 // colours as 5-6-5 bits in the low 16 bits of a float, a byte of other data above them (exact in f32)
 const c565 = (c) => (Math.round(Math.min(1, Math.max(0, c[0])) * 31) << 11) | (Math.round(Math.min(1, Math.max(0, c[1])) * 63) << 5) | Math.round(Math.min(1, Math.max(0, c[2])) * 31)
 
-/** The look and palette of each person, in steps (a generator: yields every 100 people); createBodies keeps them. */
-export function* dressPeople(system, titan = false) {
+/** The look and palette of each person for a setting ('earth', 'titan', 'titan-indoor'; outfits.js), in steps (a
+ * generator: yields every 100 people); createBodies keeps them. */
+export function* dressPeople(system, setting = 'earth') {
   for (const p of system.people) {
-    p.dress = personLook(p, titan)
-    p.palette = personPalette(p, p.dress)
+    dressPerson(p, setting)
     if (p.k % 100 === 99) yield
   }
 }
+/** The lamps' level of the lit parts (suit lights, rings, slits; the 'lamp' finish): Drift's 0.6 by day to 2 at
+ * night (scene.wgsl case 24, part 8: 0.6 + 1.4 windows), as a share of night. */
+export const lampLevel = (sunUp) => (sunUp < -0.02 ? 1 : sunUp < 0.15 ? 0.6 : 0.3)
 
-/** createBodies(system, { world, tier, titan, sunUp }) -> { root, update(view), counts, dispose() } */
-export function createBodies(system, { world = null, tier = 'desktop', titan = false, sunUp = null } = {}) {
+/** createBodies(system, { world, tier, setting, sunUp, light }) -> { root, update(view), counts, dispose() }.
+ * setting: outfits.js ('earth', 'titan' out of doors, 'titan-indoor'); light: a fleet light
+ * of its own (a room's lamps) in place of the sky's. */
+export function createBodies(system, { world = null, tier = 'desktop', setting = 'earth', sunUp = null, light = null } = {}) {
   const root = new Group()
   root.name = 'Characters'
   // The anatomy panel (docs/anatomy-panel-20261215.md): the skeleton and joints of the near person largest on
@@ -123,22 +129,32 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
   }
   const owner = { near: new Array(live.near.slots.length).fill(null), mid: new Array(live.mid.slots.length).fill(null) }
   const n = system.people.length
-  const { far: farGeo, dot: dotGeo } = bakeMeshes()
+  const geos = bakeMeshes()
   const material = new MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true })
   // the vertex stage poses and colours it (gpu-mesh.js kind 29)
   material.userData.crowd = true
+  // meshes[level + group]: far and dot of each bake group (people, robot); sized for the people of the group
   const meshes = {}
-  for (const [level, g] of [['far', farGeo], ['dot', dotGeo]]) {
-    const m = new InstancedMesh(g, material, n + 8)
-    m.instanceColor = new InstancedBufferAttribute(new Float32Array((n + 8) * 4), 4)
-    m.name = 'Characters · ' + level
-    m.frustumCulled = false
-    m.count = 0
-    // the instance matrices carry the palette in their bottom row: no three.js picking on them
-    m.raycast = () => {}
-    meshes[level] = m
-    root.add(m)
+  const inGroup = { people: 0, robot: 0 }
+  for (const p of system.people) {
+    if (!p.dress) dressPerson(p, setting)
+    inGroup[bakeGroupOf(p.dress.outfit)]++
   }
+  for (const level of ['far', 'dot'])
+    for (const g of Object.keys(geos)) {
+      // a group nobody here belongs to (robots on Earth) has no mesh
+      if (!inGroup[g]) continue
+      const cap = inGroup[g] + 8
+      const m = new InstancedMesh(geos[g][level], material, cap)
+      m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 4), 4)
+      m.name = 'Characters · ' + level + (g === 'robot' ? ' · robots' : '')
+      m.frustumCulled = false
+      m.count = 0
+      // the instance matrices carry the palette in their bottom row: no three.js picking on them
+      m.raycast = () => {}
+      meshes[level + g] = m
+      root.add(m)
+    }
   // lanterns (glowing) and props of the places, if the system has any
   const glowGeo = new SphereGeometry(1, 10, 6)
   const lanternMat = new MeshBasicMaterial({ color: '#ffb35c' })
@@ -161,9 +177,7 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
 
   // per person: the look, the palette and its packing, once
   for (const p of system.people) {
-    // (a district built over frames dresses its people in steps beforehand: dressPeople)
-    p.dress ??= personLook(p, titan)
-    p.palette ??= personPalette(p, p.dress)
+    // (a district built over frames dresses its people in steps beforehand: dressPeople; the rest above)
     p.dl = null // the level drawn
     p.fl = null // the level fading out
     p.fa = 1 // the fade's progress
@@ -262,10 +276,8 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
     for (const p of cand.mid) if (keepMid < caps.mid) (p.want = 'mid'), keepMid++
     // 2. fades, slots
     counts.near = counts.mid = counts.far = counts.dot = counts.fading = counts.people = 0
-    let nf = 0,
-      nd = 0
-    const ia = { far: meshes.far.instanceMatrix.array, dot: meshes.dot.instanceMatrix.array }
-    const ic = { far: meshes.far.instanceColor.array, dot: meshes.dot.instanceColor.array }
+    const nb = { farpeople: 0, farrobot: 0, dotpeople: 0, dotrobot: 0 }
+    for (const key in nb) if (!meshes[key]) delete nb[key]
     if (!released) for (const vis of [live.near, live.mid]) for (const s of vis.slots) s.on = false
     if (all) all.g = Math.min(1, all.g + dt / FADE)
     // the share of a set fading in or out (the dither codes below)
@@ -294,8 +306,10 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
         if (!level || (all && side === 1)) continue
         const code = all ? whole : p.fl ? (side === 0 ? a : -a) : 0
         if (level === 'near' || level === 'mid') writeSlot(level, p.sdf[level], p, code)
-        else if (level === 'far') writeInstance(ia.far, ic.far, nf++, p, code, gl)
-        else writeInstance(ia.dot, ic.dot, nd++, p, code, gl)
+        else {
+          const m = level + (p.bake ??= bakeGroupOf(p.dress.outfit))
+          writeInstance(meshes[m].instanceMatrix.array, meshes[m].instanceColor.array, nb[m]++, p, code, gl)
+        }
         counts[level]++
       }
     }
@@ -326,20 +340,25 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
       regions += vis.length
       const f = fleets[level].fieldFleet
       f.matrices[0].copy(root.matrixWorld)
-      f.light = fleetLight(world, sunUp ? sunUp() : (world?.sky?.sunUp ?? (world?.preset?.night ? -1 : 1)))
+      const up = sunUp ? sunUp() : (world?.sky?.sunUp ?? (world?.preset?.night ? -1 : 1))
+      f.light = light ? light() : fleetLight(world, up)
+      // the lit parts' level (the 'lamp' finish reads the instance's lights[0])
+      f.lights[0] = light ? 1 : lampLevel(up)
       fleets[level].visible = vis.length > 0 && !gl
     }
     counts.sdfMs = performance.now() - t0
     anatomy?.frame()
     counts.regions = regions
-    meshes.far.count = nf
-    meshes.dot.count = nd
-    for (const m of [meshes.far, meshes.dot]) {
+    counts.triangles = 0
+    counts.draws = (fleets.near.visible ? 1 : 0) + (fleets.mid.visible ? 1 : 0)
+    for (const key in meshes) {
+      const m = meshes[key]
+      m.count = nb[key]
       m.instanceMatrix.needsUpdate = true
       m.instanceColor.needsUpdate = true
+      counts.triangles += nb[key] * m.geometry.userData.triangles
+      if (nb[key]) counts.draws++
     }
-    counts.triangles = nf * farGeo.userData.triangles + nd * dotGeo.userData.triangles
-    counts.draws = (nf ? 1 : 0) + (nd ? 1 : 0) + (fleets.near.visible ? 1 : 0) + (fleets.mid.visible ? 1 : 0)
     counts.regions = released ? 0 : counts.regions
     // lanterns and props
     const ph = system.physics
@@ -381,14 +400,17 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
       s.person = p
       for (const key in out) delete out[key]
     }
-    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look: { outfit: p.dress.outfit, features: s.features }, palette: p.palette, hem, bag, carry: p.carry })
+    const look = (s.look ??= { outfit: '', features: 0, setting: '' })
+    look.outfit = p.dress.outfit
+    look.features = s.features
+    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k })
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 
   function writeInstance(a, col, i, p, share, gl) {
     const H = p.body.H,
       s = H / 1.7,
-      wide = s * (0.88 + 0.28 * p.body.weight) * (p.dress.outfit === 'suit' ? 1.1 : 1)
+      wide = s * (0.88 + 0.28 * p.body.weight) * (p.dress.outfit === 'loper' ? 1.15 : p.dress.outfit === 'glider' ? 0.92 : 1)
     // far and dot people move every few frames: drawn where they are now (the step since they moved)
     const lag = p.acc ?? 0
     const x = p.x + (p.lod === 'far' || p.lod === 'dot' ? p.vx * lag : 0),
@@ -428,11 +450,13 @@ export function createBodies(system, { world = null, tier = 'desktop', titan = f
     const c = (p.c565 ??= [c565(pal.skin), c565(pal.upper), c565(pal.lower), c565(pal.hair), c565(pal.shoe), c565(pal.coat), c565(pal.hat)])
     col[k] = c[0] + 65536 * (phase & 255)
     col[k + 1] = c[1] + 65536 * ((walk * 255) & 255)
-    col[k + 2] = c[2] + 65536 * ((p.dress.features | (p.carry ? 64 : 0)) & 255)
+    const feats = p.dress.features | (p.carry ? 64 : 0)
+    col[k + 2] = c[2] + 65536 * (feats & 255)
     col[k + 3] = c[3] + 65536 * fade
     a[o + 3] = c[4] + 65536 * (((p.body.lope ?? 0) * 255) & 255)
-    a[o + 7] = c[5]
-    a[o + 11] = c[6]
+    // the feature flags' higher bytes ride on the coat and hat colours
+    a[o + 7] = c[5] + 65536 * ((feats >> 8) & 255)
+    a[o + 11] = c[6] + 65536 * ((feats >> 16) & 255)
     a[o + 15] = 0
   }
 

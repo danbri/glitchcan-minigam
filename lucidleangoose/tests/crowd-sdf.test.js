@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { bodyParams, gaitShape, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
-import { crowdProgram, FEATURE, PARAMS, personLook, personProgram, personSignals, standSignals, tessellatePerson } from '../src/engine/characters/person-field.js'
+import { BAKE_GROUPS, crowdProgram, FEATURE, OUTFITS, PARAMS, personLook, personProgram, personSignals, standSignals, tessellatePerson } from '../src/engine/characters/person-field.js'
 import { characterSteps, createCharacters, placeIndex } from '../src/engine/characters/system.js'
 import { createBodies, FADE } from '../src/engine/characters/body.js'
 import { loopOf, loopPlaces, loopRouteOf } from '../src/worlds/street-crowd.js'
@@ -27,8 +27,12 @@ test('one definition: a near slot has tight regions per part, the mid level fewe
 })
 
 test('the bakes come from the same definition: closed, outward-facing, a pivot and part on every vertex', () => {
-  const t = tessellatePerson(personProgram('mid'), { sides: 6, rings: 4 })
-  assert.ok(t.triangles > 200 && t.triangles < 800, String(t.triangles))
+  // each bake group (people; robots) keeps its own parts of the one definition
+  for (const g of Object.values(BAKE_GROUPS)) {
+    const b = tessellatePerson(personProgram('mid'), { sides: 6, rings: 4, keep: g.far })
+    assert.ok(b.triangles > 200 && b.triangles < 1000, String(b.triangles))
+  }
+  const t = tessellatePerson(personProgram('mid'), { sides: 6, rings: 4, keep: BAKE_GROUPS.people.far })
   let against = 0
   for (let i = 0; i < t.index.length; i += 3) {
     const v = [0, 1, 2].map((k) => t.index[i + k])
@@ -46,13 +50,13 @@ test('the bakes come from the same definition: closed, outward-facing, a pivot a
 
 test('a person\'s parameters: features left out are not written; heights and builds differ', () => {
   const p = { k: 3, ident: { age: 30 }, coat: false, bag: false, body: bodyParams(3, { age: 30 }) }
-  const look = personLook(p, true)
-  assert.ok(['suit', 'coat', 'casual'].includes(look.outfit))
+  const look = personLook(p, 'titan')
+  assert.ok(OUTFITS.includes(look.outfit))
   const b = bodyParams(5, { age: 30 })
   const w = new Float32Array(JOINT_COUNT * 3)
   poseInto(w, b, { walk: 1, speed: 1.3, phase: 0.2, t: 0 })
   const out = personSignals({}, w, b, { look: { outfit: 'casual', features: 0 }, palette: Object.fromEntries(['skin', 'upper', 'lower', 'hair', 'shoe', 'coat', 'hat', 'glass', 'card'].map((n) => [n, [0.5, 0.5, 0.5]])) })
-  assert.equal(out.capAt, undefined, 'no hat, no hat position')
+  assert.equal(out.collarAt, undefined, 'no suit, no collar position')
   assert.equal(out.packAt, undefined)
   assert.ok(out.wHip > 0 && out.wShoe > 0)
   const heights = new Set(Array.from({ length: 20 }, (_, k) => bodyParams(k, { age: 20 + k * 3 }).H.toFixed(2)))
