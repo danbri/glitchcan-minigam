@@ -352,3 +352,19 @@ ticked (addressed the same day, not yet re-heard). The automatic tests put it be
 30%, against 52%; Whisper small.en sentence WER (engine v1) 75-92% against 9%. On h-vowel-d words the real-speaker classifier gives man 6/12, woman 8/12 (eSpeak NG 5/12),
 PocketSphinx 5/12 each (eSpeak 8/12). The vowel/source/pitch work cost the consonant lists 7 to 9 of 96 words
 on PocketSphinx (docs/geckopeach-20261215.md): tune both knob sets together. 1D tube: /l/ and /r/ approximate. English only.
+
+## Reference model and the FDTD prototype (2026-12-15)
+
+Design of the offline teacher (TBCM source, 3D FDTD on MRI geometry, measured fricative sources) and the 1D
+calibration path: docs/geckopeach-reference-model-20261215.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-reference-model-20261215.md).
+Prototype: `research/fdtd/` (axisymmetric and planar FDTD in NumPy, an independent 1D transmission line with a
+piston load, Story 2008 MRI area functions). Run steps are in the doc, section 7.
+
+Findings to keep in mind before changing the tract:
+- `lipReflectionFor` is a real number, so the 1D lip has no radiation mass (no end correction) and its radiation
+  damping does not grow with frequency. On the trained man vowels a 3D solver gives F1-F3 about 8.5% lower
+  (142 cents) than `transfer.js`; most of it is the missing radiation mass, 20-45 cents is 3D near field.
+- So the engine's F1 bandwidth is right for the wrong reason; fix the lip filter and a wall loss together.
+- A planar 2D grid with height = diameter is 190-320 cents off: never use plain 2D as a reference.
+- The FDTD agrees with the 1D line + piston load within 0.4% on a uniform tube; 1 mm grid error is 0-1% low.
