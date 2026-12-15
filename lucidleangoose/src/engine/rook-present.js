@@ -1,4 +1,5 @@
 import { stereoReadback } from './rook-readback.js'
+import { EYE_CAP } from './quest-xr.js'
 
 // WebXR's widely supported XRWebGLLayer takes a GL framebuffer. All scene
 // work, including depth, remains in WebGPU. A single triangle copies each
@@ -233,6 +234,7 @@ export async function createPresentation(
     deferred = false,
     packet = null,
     factor = 1,
+    cap = EYE_CAP,
     buffer,
     reason
   function releaseEyes() {
@@ -410,7 +412,7 @@ export async function createPresentation(
     const viewport = viewportFor(view)
     const scale = screen.panel
       ? 1
-      : factor * Math.min(0.75, 1100 / Math.max(viewport.width, viewport.height))
+      : factor * Math.min(0.75, cap / Math.max(viewport.width, viewport.height))
     const width = Math.max(1, Math.round(viewport.width * scale))
     const height = Math.max(1, Math.round(viewport.height * scale))
     const eye = imageFor(view.eye)
@@ -488,7 +490,7 @@ export async function createPresentation(
             draw(source, target)
           },
           null,
-          screenMode ? 1 : factor,
+          screenMode ? 1 : (factor * cap) / EYE_CAP,
         )
         stats.renders++
         return true
@@ -566,6 +568,10 @@ export async function createPresentation(
     setScreenMode,
     setDeferred(enabled) {
       deferred = !!enabled && !!device.queue?.onSubmittedWorkDone
+    },
+    // The headset test's eye size (src/bench/headset.js); the default is EYE_CAP.
+    setCap(px) {
+      if (Number.isFinite(px) && px > 0) cap = px
     },
     setScale(value) {
       if (Number.isFinite(value)) factor = Math.max(0.8, Math.min(1, value))

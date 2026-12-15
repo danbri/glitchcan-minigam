@@ -88,7 +88,26 @@ export async function enterWorldXR(player, ui, screenMode) {
     get settings() {
       return settings
     },
+    // For the headset test (src/bench/headset.js): what this session uses, a scene by menu id, the eye size.
+    get path() {
+      return presentation
+    },
+    get frameRate() {
+      return session.frameRate ?? null
+    },
+    get pace() {
+      return pace
+    },
+    visitId(id) {
+      const item = menu.items.find((i) => i.id === id)
+      return item ? visit(item) : Promise.reject(Error('No scene ' + id + ' in the headset menu'))
+    },
+    setEyeCap(px) {
+      display?.setCap?.(px)
+      display?.reset(false)
+    },
   }
+  let presentation = null
   const label = () => (screenMode ? 'Screen' : 'Stereo')
   function toast(title, detail, duration = 3200) {
     if (!headset && !Array.from(session.inputSources).some((src) => src.handedness === 'left')) return
@@ -181,6 +200,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     session.removeEventListener('end', cleanup)
     session.removeEventListener('visibilitychange', interrupt)
     space?.removeEventListener?.('reset', reset)
+    player.xrProbe?.end?.(xr)
     if (player.xr === xr) {
       if (world) status()
       const wasPlaying = !!duel
@@ -230,6 +250,7 @@ export async function enterWorldXR(player, ui, screenMode) {
       createCopy: () => createPresentation(session, stage.device, stage.format, buffered, screenMode, timing),
     })
     display = opened.display
+    presentation = { path: opened.path, why: opened.note }
     if (ended) {
       display.dispose()
       return
@@ -488,6 +509,8 @@ export async function enterWorldXR(player, ui, screenMode) {
       }
       overlay?.draw(pose.views, menu)
       if (!menu.open && !loading && clock >= nextStatus) status()
+      // The headset test samples every XR callback (src/bench/headset.js); nothing is set in normal use.
+      player.xrProbe?.frame?.(ms, presented, xr, loading)
     } catch (error) {
       if (display?.gpu) rememberGPUFailure(error?.message ?? error)
       exit()

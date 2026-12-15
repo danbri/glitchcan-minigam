@@ -39,6 +39,11 @@ export function benchApi(player) {
     report: async () => (state.result ? (await load()).resultReport(state.result) : ''),
   }
   const id = new URLSearchParams(location.search).get('bench')
+  // ?bench=headset: the one-tap headset test (headset.js), not a page scenario.
+  if (id === 'headset') {
+    import('./headset.js').then((m) => (api.headset = m.start(player)))
+    return api
+  }
   if (id)
     api.run(id, { auto: true }).catch((e) => {
       state.status = 'error'

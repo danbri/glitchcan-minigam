@@ -1,9 +1,10 @@
 // Run after npm run build. Set SITE_ROOT to check the packaged Site, BUFFER=1
 // for mapped transfers, or ALL_WORLDS=1 for a longer tour. Simulate the headset
 // and Touch input only. Both the renderer and two-eye compositor run in Chromium.
-// XRORIGIN=fixed adds ?xrorigin=fixed and checks the right-stick step and blink.
+// XRORIGIN=fixed sets "Stereo motion: Fixed place" and checks the right-stick step and blink.
 // The frame-timing report (Copy performance report) is printed at the end.
-// XRGPU=1 adds ?xrgpu=1 and a stand-in XRGPUBinding (WebXR/WebGPU Binding
+// HEADSET=1 runs the one-tap headset test (?bench=headset) on the stand-in session and prints its report.
+// XRGPU=1 adds a stand-in XRGPUBinding (WebXR/WebGPU Binding
 // draft) whose projection layer is a real WebGPU texture array, so the whole
 // WebGPU layer path (xr-gpu-layer.js) runs; eyes are read back from that array.
 import assert from 'node:assert/strict'
@@ -353,6 +354,38 @@ try {
     return route.fulfill({ path: file })
   })
   await page.addInitScript(headset, xrgpu)
+  if (process.env.HEADSET === '1') {
+    // The one-tap headset test (?bench=headset, src/bench/headset.js) on the stand-in session: tap Start, drive
+    // the XR callbacks until the test leaves VR, check the report.
+    const pageErrors = () => errors.filter((e) => !/Lost the active session/.test(e))
+    await page.goto(origin + '/?offscreen&bench=headset#dragon')
+    await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+    await page.evaluate(() => tour.prepare())
+    await page.getByText('Start headset test').click()
+    await page.waitForFunction(() => tour.ready())
+    await page.evaluate(() => {
+      window.__drive = setInterval(() => {
+        try {
+          if (tour.ready() && !player.stage.busy) tour.frame({})
+        } catch {}
+      }, 25)
+    })
+    await page.waitForFunction(() => /Headset test done/.test(document.querySelector('#bench-panel')?.textContent ?? ''), null, {
+      timeout: 1800000,
+      polling: 1000,
+    })
+    const text = await page.evaluate(() => document.querySelector('#bench-panel pre').textContent)
+    console.log(text)
+    assert.deepEqual(pageErrors(), [])
+    assert.match(text, /^Lucid Goose headset test v1/)
+    assert.doesNotMatch(text, /Error:/)
+    const rows = text.split('\n').filter((l) => /^\d+ /.test(l))
+    assert.equal(rows.length, 6, 'one line per tour step')
+    assert.match(text, xrgpu ? /path gpu/ : /path copy/)
+    console.log('Headset test: ' + rows.length + ' steps reported')
+    await browser.close()
+    process.exit(0)
+  }
   async function idle() {
     await page.waitForFunction(() => !player.stage.busy)
     assert.deepEqual(errors, [])
@@ -383,7 +416,7 @@ try {
     assert.ok(left.colors > 64 && right.colors > 64, label + ' has a blank eye')
     assert.notEqual(left.hash, right.hash, 'Identical left/right images')
     if (buffered) assert.equal(state.buffered, true)
-    assert.equal(state.gpu, xrgpu, xrgpu ? 'Not on the WebGPU layer path' : 'Unexpected WebGPU layer path')
+    assert.equal(!!state.gpu, xrgpu, xrgpu ? 'Not on the WebGPU layer path' : 'Unexpected WebGPU layer path')
     if (screen) {
       assert.ok(state.width >= 960 && state.height >= 540, 'Virtual screen fell to emergency resolution')
       assert.ok(left.edge > 10 && right.edge > 10, 'Missing virtual screen border')
@@ -429,11 +462,15 @@ try {
     origin +
       '/?offscreen' +
       (buffered ? '&xr=buffer' : '') +
-      (fixed ? '&xrorigin=fixed' : '') +
-      (xrgpu ? '&xrgpu=1' : '') +
       '#dragon',
   )
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+  // The comfort setting (Settings: VR, Stereo motion), as a person sets it.
+  await page.evaluate((fixed) => {
+    const s = document.querySelector('#xr-origin')
+    s.value = fixed ? 'fixed' : 'follow'
+    s.dispatchEvent(new Event('change'))
+  }, fixed)
   await page.evaluate(() => tour.prepare())
   await idle()
   assert.equal(await page.evaluate(() => player.stage.fieldMode), 'portable')
@@ -456,7 +493,7 @@ try {
   await checkView(true, 'donkey')
   if (process.env.ALL_WORLDS === '1') {
     for (const id of ['frontier', 'splats', 'drift', 'rookstorm']) await select(id, 1)
-  } else await select('rookstorm', 5)
+  } else await select('rookstorm', 4)
   assert.equal(await page.evaluate(() => player.world.rooks.duel.castSerial), 0, 'Menu cast a spell')
   if (process.env.TITAN === '1') {
     await select('expedition', 1)
@@ -464,7 +501,7 @@ try {
     await held({ a: true })
     await held()
     assert.notEqual(await page.evaluate(() => lucidGoose.titan.call('get_view').place), current)
-    await select('dragon', -7)
+    await select('dragon', -6)
   } else if (process.env.ALL_WORLDS === '1') {
     if (process.env.EXTRAS === '1') {
       for (const id of [
@@ -482,7 +519,7 @@ try {
       await select('titan', -19)
     } else await select('titan', -10)
     for (const id of ['london', 'rig', 'dragon']) await select(id, 1)
-  } else await select('dragon', -6)
+  } else await select('dragon', -5)
   await held({ x: true })
   await held()
   assert.equal((await held({ x: true })).open, false)

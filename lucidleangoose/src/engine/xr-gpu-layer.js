@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { artwork } from './xr-menu.js'
 import { guardView, panelAnchor, poseSnapshot, relativeRotation } from './rook-present.js'
-import { glProjection, sessionUsesWebGPU } from './quest-xr.js'
+import { EYE_CAP, glProjection, sessionUsesWebGPU } from './quest-xr.js'
 
 // The headset path with no WebGL: WebXR/WebGPU Binding, Editor's Draft
 // (https://immersive-web.github.io/webxr-webgpu-binding/, source
@@ -170,6 +170,7 @@ export function createGPUPresentation(
     pending = false,
     serial = 0,
     factor = 1,
+    cap = EYE_CAP,
     anchor = null,
     failure = null
   function texture(width, height) {
@@ -199,7 +200,7 @@ export function createGPUPresentation(
     if (!viewport || viewport.width <= 0 || viewport.height <= 0) throw Error('No viewport for this headset view.')
     // The same cap as the copy path (rook-present.js begin), so that the two
     // paths can be compared at equal pixel counts. Raise it only when measured.
-    const scale = factor * Math.min(0.75, 1100 / Math.max(viewport.width, viewport.height))
+    const scale = factor * Math.min(0.75, cap / Math.max(viewport.width, viewport.height))
     return {
       width: Math.max(1, Math.round(viewport.width * scale)),
       height: Math.max(1, Math.round(viewport.height * scale)),
@@ -405,6 +406,9 @@ export function createGPUPresentation(
     setScreenMode,
     setDeferred(enabled) {
       deferred = !!enabled
+    },
+    setCap(px) {
+      if (Number.isFinite(px) && px > 0) cap = px
     },
     setScale(value) {
       if (Number.isFinite(value)) factor = Math.max(0.8, Math.min(1, value))
