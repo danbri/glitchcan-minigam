@@ -90,8 +90,7 @@ export function markNightWindows(root, gain = 1) {
 /**
  * Load place layers into a world. specs: [{ id, url, kind, label, status, note,
  * credit, licence, source, on }]. Returns the api also set on world.placeLayers.
- * Pins are added before this returns (main.js reads world.pins once a world
- * has loaded); glTF models arrive later.
+ * Items are drawn before this returns (no pins); glTF models arrive later.
  */
 export async function attachPlaceLayers(world, specs, options = {}) {
   const scale = options.scale ?? 0.1
