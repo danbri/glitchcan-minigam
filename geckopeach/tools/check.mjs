@@ -12,6 +12,10 @@
 //     the peak within 20 dB of the vowel RMS (catches growing waves).
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
+// Options (for the tuning harness, geckopeach/harness/safety.py):
+//   --knobs knobs.json   set engine knobs first ({"CONS_KNOBS.fricGain": 1.2, ...}; tools/knobs.mjs)
+//   --only a,b           run only these checks: tube, vowels, words, stability, speed
+//   --json               print one JSON line at the end: {ok, fails, crest: {voice: dB}, finite: {voice: bool}}
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { formantsCPU, responseAt } from '../src/transfer.js'
@@ -21,6 +25,16 @@ import { paramsToState } from '../src/fit.js'
 import { formantsOf } from '../src/fit.js'
 import { lpcFormants } from './analysis.mjs'
 import { renderText, vowelTable } from './render.mjs'
+import { applyKnobs } from './knobs.mjs'
+
+const argv = process.argv.slice(2)
+const opt = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null)
+if (opt('--knobs')) applyKnobs(JSON.parse(readFileSync(opt('--knobs'), 'utf8')))
+const only = opt('--only') ? opt('--only').split(',') : null
+const selected = (name) => !only || only.includes(name)
+const asJson = argv.includes('--json')
+const crests = {}
+const finites = {}
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 const fails = []
@@ -33,7 +47,7 @@ const FS = 48000
 // 1. Tube. A lossless-ended uniform tube (radiation filter and side branch off)
 //    resonates at odd quarter wavelengths; then, with every acoustic term on,
 //    the time-domain Tract's impulse response must equal the closed form.
-{
+if (selected('tube')) {
   const n = sectionsFor(15.8, FS)
   const L = (n * SOUND_SPEED) / (FS * 2)
   const want = [1, 3, 5].map((k) => (k * SOUND_SPEED) / (4 * L))
@@ -60,7 +74,7 @@ const FS = 48000
 }
 
 // 2. Trained vowels, closed form.
-{
+if (selected('vowels')) {
   const data = JSON.parse(readFileSync(here('../data/hillenbrand1995-means.json'), 'utf8'))
   let worst = 0
   let where = ''
@@ -80,7 +94,7 @@ const FS = 48000
 }
 
 // 3. Vowels inside rendered words.
-{
+if (selected('words')) {
   const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER' }
   for (const voice of ['man', 'woman']) {
     let worst = 0
@@ -100,7 +114,7 @@ const FS = 48000
 }
 
 // 4. Stability and levels.
-{
+if (selected('stability')) {
   const text = 'The quick brown fox jumps over the lazy dog. She sells sea shells, then he hides fifty big cats. Measure the azure hinge, judge the young thing! Why? Oil, ahoy, rhythm, vision.'
   for (const voice of ['man', 'woman', 'boy', 'girl']) {
     const r = renderText(text, voice, FS)
@@ -117,12 +131,14 @@ const FS = 48000
       for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += r.audio[i] ** 2), c++
     }
     const crest = 20 * Math.log10(peak / Math.sqrt(e / c))
+    crests[voice] = Number.isFinite(crest) ? +crest.toFixed(2) : null
+    finites[voice] = finite
     check(finite && crest < 20, `${voice}: stable over every phoneme, peak ${crest.toFixed(1)} dB over vowel RMS`)
   }
 }
 
 // 5. Speed.
-{
+if (selected('speed')) {
   const t = performance.now()
   const r = renderText('Speed test: one core renders this sentence, and the clock says how long it took.', 'man', FS)
   const ms = performance.now() - t
@@ -130,4 +146,5 @@ const FS = 48000
   check(x > 4, `speed: ${x.toFixed(1)}x real time on one core (${(100 / x).toFixed(1)}% of a core per voice)`)
 }
 
+if (asJson) console.log(JSON.stringify({ ok: !fails.length, fails, crest: crests, finite: finites }))
 process.exit(fails.length ? 1 : 0)

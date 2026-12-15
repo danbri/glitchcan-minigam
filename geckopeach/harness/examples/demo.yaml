@@ -1,0 +1,16 @@
+# Small end-to-end demo of the tuning harness (2 generations, 2 judges, 3 augment chains, 6 sentences).
+# python3 -m geckopeach.harness run geckopeach/harness/examples/demo.yaml
+name: demo
+voices: [man]
+knobs:
+  include: [CONS_KNOBS, VOICE_KNOBS]
+  init: geckopeach/data/knobs-man.json
+sentences: {train: train, heldout: heldout, final: heldout2, batch: 6}
+judges: {whisper-base.en: 1.0, whisper-tiny.en: 0.5}
+augments: {clean: 1.0, "reverb:0.6+pink:15": 1.0, "stretch:1.1": 0.5}
+score: {wer_cap: 1.0}
+search: {method: es, generations: 2, group: 4, sigma: 0.12, lr: 0.25, sigma_decay: 0.98}
+heldout: {every: 1, min_gain: 0.0}
+safety: {mode: reject, checks: [stability], crest_limit: 20, margin: 1.0}
+workers: {render: 2, judge: 4, threads: 1}   # best of 1x4, 2x2, 4x1 on 4 shared cores (bench-split)
+seed: 1

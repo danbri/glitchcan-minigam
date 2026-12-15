@@ -1,4 +1,4 @@
-// Long-lived render worker for the tuner (tools/tune.py).
+// Long-lived render worker for the tuners (tools/tune.py, geckopeach/harness/render.py).
 // Reads one JSON job per stdin line: {knobs: {"CONS_KNOBS.name": v, ...}, items: [{text, voice, out}]}
 // Applies the knobs to the exported *_KNOBS objects of the engine modules, renders each item to a 48 kHz WAV
 // and prints one JSON line {ok, ms} per job. Method: the geckopeach skill, "Tuning".
@@ -6,32 +6,10 @@ import { createInterface } from 'node:readline'
 import { renderText } from './render.mjs'
 import { writeWav } from './analysis.mjs'
 
-const MODULES = ['../src/phonemes.js', '../src/tract-core.js', '../src/voices.js', '../src/planner.js', '../src/articulators.js']
-const tables = {}
-for (const m of MODULES) {
-  const mod = await import(m)
-  for (const [k, v] of Object.entries(mod)) if (/_KNOBS$/.test(k) && v && typeof v === 'object') tables[k] = v
-}
-const defaults = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, { ...v }]))
-
-function apply(knobs = {}) {
-  for (const [k, v] of Object.entries(defaults)) Object.assign(tables[k], v)
-  for (const [name, val] of Object.entries(knobs)) {
-    const [t, key] = name.split('.')
-    if (!tables[t] || !(key in tables[t])) throw new Error('unknown knob ' + name)
-    tables[t][key] = val
-  }
-}
+import { applyKnobs as apply, listKnobs } from './knobs.mjs'
 
 if (process.argv[2] === '--list') {
-  const ranges = {}
-  for (const m of MODULES) {
-    const mod = await import(m)
-    for (const [k, v] of Object.entries(mod)) if (/_KNOB_RANGES$/.test(k)) for (const [n, r] of Object.entries(v)) ranges[k.replace('_RANGES', '') + '.' + n] = r
-  }
-  const vals = {}
-  for (const [t, o] of Object.entries(defaults)) for (const [n, x] of Object.entries(o)) vals[t + '.' + n] = x
-  console.log(JSON.stringify({ defaults: vals, ranges }))
+  console.log(JSON.stringify(listKnobs()))
   process.exit(0)
 }
 

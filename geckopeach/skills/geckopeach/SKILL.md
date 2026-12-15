@@ -311,6 +311,38 @@ Listen-proxy (word renders, level re loudest frame): /s/ in "sea" unchanged (-4.
 Caution: Whisper prefers slow speech and steady vowels, which the vowel work (visc, tenseLax) made on purpose; listen
 before taking those three. The 10-sentence heldout alone could not show the gain (SE about 0.08); use heldout2.
 
+### Harness (`geckopeach/harness/`, 2026-12-15)
+
+`tune.py` has one judge, one process and the AI-free loop on one machine. The harness is the same idea made to
+run anywhere with no AI in the loop: `python3 -m geckopeach.harness run CFG` (one process, resumable), or
+`plan` / `run RUN --shard I/N` / `merge` for N machines, Docker (`harness/Dockerfile`), AWS Batch or EC2 spot,
+and a GitHub Actions template (`harness/ci/geckopeach-tune.yml.template`; a person must copy it into
+`.github/workflows/`, the App lacks the permission). Guide: `geckopeach/harness/README.md`.
+- Experiment file (YAML/JSON): knobs (names or prefixes, ranges, start file), voices, sentence sets
+  (`harness/sentences.py`, the one copy; tune.py imports it), judges and augment chains with weights, search
+  (`es` as tune.py, `cma`, `random`, `coord`), heldout gate, safety, workers, seed.
+- Score = weighted mean capped WER over judges x augments x sentences x voices. Common random numbers: every
+  candidate of a generation gets the same sentences and the same noise.
+- **Safety is a hard constraint inside the loop** (`safety.mode: reject`): every candidate runs
+  `check.mjs --knobs K --only stability --json` before it is rendered; crest over `crest_limit - margin`
+  (default 19 dB) means not scored and ranked worst. That is the answer to run 1's reward hack (noise gains up
+  until check.mjs failed). `penalty` mode adds dB over the line instead. In the smoke test, CMA-ES on fricGain,
+  vowelDur and visc from defaults: 2 of 4 first-generation candidates rejected (crest 23 dB).
+- Adoption only through the heldout gate; `report` writes `data/knobs-<voice>-<run>.json` only after
+  check.mjs stability + words pass with the knobs applied.
+- Jobs are keyed by hash(candidate, voice, sentence, augment, seed, judge, engine id); the engine id hashes the
+  engine source files, so caches are right on a dirty tree or in Docker. A 3-shard generation gave the same 16
+  transcripts as one process.
+- Engine side: `tools/knobs.mjs` (knob tables; render-batch.mjs and check.mjs use it), `check.mjs --knobs`,
+  `--only tube,vowels,words,stability,speed`, `--json`.
+- Demo (2 generations, 43 knobs, 2 judges, 3 augments, 6 sentences, 4 shared cores at load 20): 15 min; a
+  generation is about 80 s of safety checks, 12 s of renders, 350 s of judging (1.5-2.1 s per decode with
+  4 judge processes x 1 thread, the best split measured). 2 of 4 first candidates and the final mean were
+  rejected by the safety gate; nothing adopted. Judges, augments and WER were the stubs (`_stub_*.py`) until
+  `harness/judges.py`, `augment.py`, `text.py` land.
+- Note (2026-12-15, after the acoustics commit): default man crest is 18.1 dB, 1.9 dB under the limit; with
+  margin 1 there is little room for gain knobs. Lower `margin` or retune the levels before a long run.
+
 ## Acoustics (2026-12-15)
 
 `ACOUSTIC` in `src/tract-core.js` and `LARYNX` in `src/articulators.js`; transfer.js and the WGSL in gpu-fit.js read the

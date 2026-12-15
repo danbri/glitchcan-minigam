@@ -1,0 +1,101 @@
+# Geckopeach tuning harness on GitHub Actions: ONE generation per dispatch, scored by N matrix shards.
+# TEMPLATE: the repository's GitHub App has no `workflows` permission, so this file is not in .github/workflows.
+# To install it (a person with push rights to workflows):
+#   cp geckopeach/harness/ci/geckopeach-tune.yml.template .github/workflows/geckopeach-tune.yml
+#   git add .github/workflows/geckopeach-tune.yml && git commit -m "CI: geckopeach tuning" && git push
+# Start a run:     gh workflow run geckopeach-tune.yml -f config=geckopeach/harness/examples/demo.yaml -f shards=4
+# Next generation: gh workflow run geckopeach-tune.yml -f config=... -f shards=4 -f resume_run_id=<id of the last run>
+# (loop: geckopeach/harness/README.md, "GitHub Actions"). The run directory travels as the artifact gp-run.
+# Guide: geckopeach/harness/README.md.
+name: geckopeach-tune
+on:
+  workflow_dispatch:
+    inputs:
+      config: {description: 'experiment file', required: true, default: 'geckopeach/harness/examples/demo.yaml'}
+      shards: {description: 'number of shards (1-20)', required: true, default: '4'}
+      resume_run_id: {description: 'workflow run id whose gp-run artifact to continue (empty = new run)', required: false, default: ''}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RUN_DIR: gp-run
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      gen: ${{ steps.plan.outputs.gen }}
+      shards: ${{ steps.plan.outputs.shards }}
+      done: ${{ steps.plan.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r geckopeach/harness/requirements.txt
+      - name: previous run directory
+        if: inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with: {name: gp-run, path: gp-run, run-id: '${{ inputs.resume_run_id }}', github-token: '${{ github.token }}'}
+      - id: plan
+        run: |
+          if [ -f "$RUN_DIR/config.json" ]; then src="$RUN_DIR"; else src="${{ inputs.config }}"; fi
+          python3 -m geckopeach.harness plan "$src" --run-dir "$RUN_DIR"
+          gen=$(python3 -c "import json;print('g%04d'%json.load(open('$RUN_DIR/state.json'))['gen'])")
+          done=$(python3 -c "import json;print(str(json.load(open('$RUN_DIR/state.json')).get('done',False)).lower())")
+          echo "gen=$gen" >> "$GITHUB_OUTPUT"; echo "done=$done" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "print(list(range(int('${{ inputs.shards }}'))))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: {name: gp-run-planned, path: gp-run, include-hidden-files: true}
+
+  shard:
+    needs: plan
+    if: needs.plan.outputs.done != 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r geckopeach/harness/requirements.txt
+      - uses: actions/cache@v4           # judge models (Hugging Face) and the render cache
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/geckopeach
+          key: gp-${{ hashFiles('geckopeach/src/**', 'geckopeach/tools/render*.mjs') }}-${{ matrix.shard }}
+          restore-keys: gp-
+      - uses: actions/download-artifact@v4
+        with: {name: gp-run-planned, path: gp-run}
+      - run: python3 -m geckopeach.harness run "$RUN_DIR" --shard ${{ matrix.shard }}/${{ inputs.shards }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gp-shard-${{ matrix.shard }}
+          path: gp-run/gens/${{ needs.plan.outputs.gen }}/shard-*.jsonl
+
+  merge:
+    needs: [plan, shard]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r geckopeach/harness/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: gp-run-planned, path: gp-run}
+      - uses: actions/download-artifact@v4
+        with: {pattern: gp-shard-*, merge-multiple: true, path: 'gp-run/gens/${{ needs.plan.outputs.gen }}'}
+      - run: python3 -m geckopeach.harness merge "$RUN_DIR"
+      - run: python3 -m geckopeach.harness report "$RUN_DIR" --no-write | tee "$RUN_DIR/report.txt"
+      - uses: actions/upload-artifact@v4
+        with: {name: gp-run, path: gp-run, include-hidden-files: true}

@@ -1,0 +1,6 @@
+# Build context filter for geckopeach/harness/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+*
+!geckopeach
+geckopeach/harness/runs
+geckopeach/bench
+**/__pycache__

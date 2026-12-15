@@ -1,0 +1,6 @@
+# Tuning harness, core. harness/judges.py may need more (see its header); the stub judge needs only faster-whisper.
+numpy
+scipy
+pyyaml
+cma
+faster-whisper
