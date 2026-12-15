@@ -82,6 +82,10 @@ moonshine-base / hubert-large, augments clean, phone, reverb:0.5, pink:15, stret
 Gecko man 32 / 40%, Gecko woman 44 / 50%, eSpeak NG en-us 16 / 24%, en-us+f3 23 / 30%, real speech 5 / 6%. Same
 ranking on every judge. Table and method: docs/geckopeach-20261215.md "Scores, v5"; on the bench, section 4b
 (`bench-build.py scores --judges <json> --live <label>`).
+v6 (master 1dacc7d7, same sentences, judges and augments; eSpeak and real-speech rows kept from v5): Gecko man
+26 / 32%, Gecko woman 32 / 37%. Table: docs/geckopeach-20261215.md "Scores, v6". Re-scoring eSpeak with seed =
+sentence index (`augment.apply(a, x, rng=i)`) reproduces the v5 judge means within 0.5 points; single cells move up to
+5 points (v5 seeds unrecorded). bench.html 4b shows the newest entry of bench.json `judges`, then earlier Gecko rows.
 
 Bench A/B: `tools/bench-build.py freeze` copied the v1 clips to `gecko-v1-man|woman` (done 2026-12-15).
 After an engine change: `node geckopeach/tools/intelligibility.mjs <dir>`, then

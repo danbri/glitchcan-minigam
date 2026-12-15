@@ -1085,3 +1085,50 @@ Scratch (not committed): `rv/sweep.mjs` (length x pharynx x prior sweep), `rv/ca
 Open: a direct measurement of the women's and children's pharynx/oral ratio (reach the Fitch & Giedd and Vorperian
 tables); the check's LPC reads the woman's heed F1 8-10% low at 108 Hz while the area function is within 1%: the
 LPC check has less than 0.5 points of margin there.
+
+## Scores, v6 (later on 2026-12-15)
+
+Engine scored: master `1dacc7d7` (after the /h/ onset, VC transitions, ARCTIC vowel durations and diphthong glides,
+and the woman/boy/girl vowel retraining; harness engine id `20804fbe80c02c5a`). Gecko man and woman with the default
+knobs. The bench's live Gecko columns (https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html) are this
+build, label "2026-12-15 v6 (1dacc7d7)": all 44 words and 5 sentences for man and woman, and the formant and hybrid
+backend sentences, rendered again (`bench-build.py gecko <intel-dir>`, `bench-build.py backends`). The v1 columns,
+the other engines, the Whisper/PocketSphinx table (section 4, earlier builds, labelled) and the A/B pairs (sections
+5 and 5b, now labelled with the commits they were made at) stay as they were. Section 4b shows this table, and under
+it the v5 Gecko rows, labelled.
+
+Method: as "Scores, v5". The same 30 sentences (harness `heldout` + `heldout2`), rendered through
+`harness/render.py` (`RenderPool`, knobs `{}`); judges `parakeet-tdt`, `whisper-small`, `moonshine-base`,
+`hubert-large` (`judges.get(name, threads=1)`, four processes at nice 10, about 20 minutes); augments `clean`,
+`phone`, `reverb:0.5`, `pink:15`, `stretch:1.1` with `augment.apply(a, x, rng=i)`, i = sentence index 0-29;
+corpus WER with `text.corpus_wer`. The eSpeak NG and real-speech rows are kept from v5 (those engines did not
+change). Check of the method: eSpeak NG en-us scored again the same way gives a four-judge mean of 22.4% over the 20
+cells (v5: 22.5%) and 16.0% clean (v5: 16.5%); single cells differ by up to 5 points (moonshine pink 32 against 37),
+because the v5 noise seeds are not recorded. So compare judge means, not single cells, across the two runs.
+Scratch scripts (not committed): judge.py, table.py, mkjudges.py.
+
+| engine | judge | clean | phone | reverb | pink 15 | stretch 1.1 | mean | dist. | v5 mean |
+|---|---|---|---|---|---|---|---|---|---|
+| Gecko man | parakeet-tdt | 14 | 21 | 28 | 26 | 15 | 21 | 22 | 27 |
+| Gecko man | whisper-small | 22 | 26 | 35 | 32 | 26 | 28 | 30 | 38 |
+| Gecko man | moonshine-base | 29 | 34 | 40 | 45 | 29 | 36 | 37 | 43 |
+| Gecko man | hubert-large | 38 | 37 | 40 | 47 | 37 | 40 | 40 | 47 |
+| Gecko woman | parakeet-tdt | 22 | 25 | 28 | 30 | 25 | 26 | 27 | 37 |
+| Gecko woman | whisper-small | 31 | 34 | 34 | 36 | 28 | 33 | 33 | 45 |
+| Gecko woman | moonshine-base | 35 | 46 | 39 | 47 | 41 | 42 | 43 | 59 |
+| Gecko woman | hubert-large | 41 | 38 | 45 | 53 | 43 | 44 | 45 | 53 |
+
+eSpeak NG en-us, en-us+f3 and real speech: the v5 rows above (unchanged).
+
+Mean over the four judges (clean / four distortions / all 20 cells), v5 -> v6: Gecko man 32 / 40 / 38% -> 26 / 32 /
+31%; Gecko woman 44 / 50 / 48% -> 32 / 37 / 36%. eSpeak NG en-us 16 / 24 / 23%, en-us+f3 23 / 30 / 29%.
+
+Findings.
+- Every judge improves for both voices. The woman gains most (12 points on the 20-cell mean; Moonshine 59 -> 42%);
+  she is now 5 points behind the man (12 in v5).
+- Gecko man is now 10 points behind eSpeak NG en-us on the 4-judge clean mean (16 in v5); on Parakeet clean the gap
+  is 8 points (14% against 6%). The woman (36% over 20 cells) is now 7 points behind eSpeak en-us+f3 (29%).
+- The man gains 6 to 10 points on every judge, HuBERT (CTC, no language model) included (47 -> 40%), so the gain is
+  in the segments, not only in context that the LM judges repair. Pink noise is still HuBERT's worst column (47% man,
+  53% woman).
+- `reverb:0.5` is now the hardest distortion for the man on Parakeet and Whisper (28%, 35%).

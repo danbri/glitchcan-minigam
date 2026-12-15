@@ -70,7 +70,8 @@ what it hears; a word is right only if the whole answer is that word. WER is the
 wrong in 20 Harvard sentences (IEEE 1969, lists 1 and 2), clean and after four degradations (telephone band
 300-3400 Hz, low-pass at 4 kHz, pink noise and six-talker babble at 10 dB SNR). Lower is better. PocketSphinx picks each word from its own closed list
 (12, 12, 10 or 10 words; chance is 8 to 10%). Both are trained on real speech, not synthetic speech:
-use them to compare engines and builds, not as a human score.</p>
+use them to compare engines and builds, not as a human score. The Gecko rows here score earlier engine builds
+(the run label is in each column head), not the live clips above; section 4b scores the live build.</p>
 <div class="wrap"><table id="scores"></table></div>
 <p class="hint" id="scorenote"></p>
 <details><summary>What Whisper heard in the sentences</summary><div class="wrap" id="heard"></div></details>
@@ -82,12 +83,12 @@ heldout2 sets) from each engine, heard by recognisers of different families afte
 (clean), telephone band 300-3400 Hz, a synthetic room (reverb, RT60 0.5 s), pink noise at 15 dB SNR, and a 10%
 slower tempo with the pitch kept. Each judge and distortion is from <code>geckopeach/harness/</code>. The row
 "Real speech" is 10 LibriSpeech utterances (CC BY 4.0, other texts) under the same distortions. "mean" is the
-mean of the five distortion columns; "dist." is the mean of the four distortions without clean.</p>
+mean of the five distortion columns; "dist." is the mean of the four distortions without clean. The first rows are the scored build named under the table (the live clips); rows with a label in brackets are earlier Geckopeach builds, kept for comparison.</p>
 <div class="wrap"><table id="judges"></table></div>
 <p class="hint" id="judgesnote"></p>
 
-<h2>5. A/B pairs</h2>
-<p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent.</p>
+<h2>5. A/B pairs (engine v2 against v1, commit 65a529bf)</h2>
+<p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent. These pairs were made from the engine v2 clips (commit 65a529bf) and do not change when the live columns are rebuilt.</p>
 <div class="wrap"><table id="ab">
   <tr><td>Pair 1</td><td><button class="play" data-src="bench/ab/pair-1.mp3" aria-label="play pair 1">&#9654;</button></td></tr>
   <tr><td>Pair 2</td><td><button class="play" data-src="bench/ab/pair-2.mp3" aria-label="play pair 2">&#9654;</button></td></tr>
@@ -97,8 +98,8 @@ mean of the five distortion columns; "dist." is the mean of the four distortions
   <tr><td>Pair 6</td><td><button class="play" data-src="bench/ab/pair-6.mp3" aria-label="play pair 6">&#9654;</button></td></tr>
 </table></div>
 
-<h2>5b. A/B pairs, round 2</h2>
-<p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent.</p>
+<h2>5b. A/B pairs, round 2 (pitch contours, commit 149ca266)</h2>
+<p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent. Made at commit 149ca266; kept as they are.</p>
 <div class="wrap"><table id="ab2">
   <tr><td>Pair 1</td><td><button class="play" data-src="bench/ab2/pair-1.mp3" aria-label="play round 2 pair 1">&#9654;</button></td></tr>
   <tr><td>Pair 2</td><td><button class="play" data-src="bench/ab2/pair-2.mp3" aria-label="play round 2 pair 2">&#9654;</button></td></tr>
@@ -209,9 +210,15 @@ function judgesTable() {
   const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
   let h = '<tr><th rowspan="2">Engine</th>' + t.judges.map((j) => `<th colspan="${t.augments.length + 2}">${esc(j)}</th>`).join('') + '</tr><tr>' +
     t.judges.map(() => t.augments.map((a) => `<th>${esc(AN[a] || a)}</th>`).join('') + '<th>mean</th><th>dist.</th>').join('') + '</tr>'
-  for (const e of t.engines) {
-    h += `<tr><td class="w">${esc(NAMES[e] || e)}</td>` + t.judges.map((j) => {
-      const r = (t.wer[e] || {})[j] || {}
+  // Rows: the newest run, then the Gecko rows of earlier runs (same judges and augments), named with their label.
+  const rows = t.engines.map((e) => [e, t, NAMES[e] || e])
+  for (const o of (bench.judges || []).slice(0, -1).reverse()) {
+    if (String(o.judges) !== String(t.judges) || String(o.augments) !== String(t.augments)) continue
+    for (const e of o.engines) if (e.startsWith('gecko-')) rows.push([e, o, `${NAMES[e] || e} (${o.label})`])
+  }
+  for (const [e, s, name] of rows) {
+    h += `<tr><td class="w">${esc(name)}</td>` + t.judges.map((j) => {
+      const r = (s.wer[e] || {})[j] || {}
       const have = t.augments.filter((a) => r[a] != null)
       return t.augments.map((a) => `<td class="n">${pct(r[a])}</td>`).join('') +
         `<td class="n"><b>${have.length === t.augments.length ? pct(avg(have.map((a) => r[a]))) : ''}</b></td>` +
@@ -219,7 +226,7 @@ function judgesTable() {
     }).join('') + '</tr>'
   }
   $('judges').innerHTML = h
-  $('judgesnote').textContent = `${t.label}. ${t.note || ''}`
+  $('judgesnote').textContent = `Scored build: ${t.label}. ${t.note || ''}`
 }
 judgesTable()
 if (bench.live) $('livenote').textContent = `Live Geckopeach columns (no "(v1)"): ${bench.live}.`

@@ -1727,48 +1727,6 @@
    "src": "audio/gecko-v1-woman/s-gnats.mp3"
   },
   {
-   "kind": "sentence",
-   "id": "birch",
-   "text": "The birch canoe slid on the smooth planks.",
-   "engine": "gecko-formant-man",
-   "src": "audio/gecko-formant-man/s-birch.mp3"
-  },
-  {
-   "kind": "sentence",
-   "id": "birch",
-   "text": "The birch canoe slid on the smooth planks.",
-   "engine": "gecko-hybrid-man",
-   "src": "audio/gecko-hybrid-man/s-birch.mp3"
-  },
-  {
-   "kind": "sentence",
-   "id": "glue",
-   "text": "Glue the sheet to the dark blue background.",
-   "engine": "gecko-formant-man",
-   "src": "audio/gecko-formant-man/s-glue.mp3"
-  },
-  {
-   "kind": "sentence",
-   "id": "glue",
-   "text": "Glue the sheet to the dark blue background.",
-   "engine": "gecko-hybrid-man",
-   "src": "audio/gecko-hybrid-man/s-glue.mp3"
-  },
-  {
-   "kind": "sentence",
-   "id": "well",
-   "text": "It's easy to tell the depth of a well.",
-   "engine": "gecko-formant-man",
-   "src": "audio/gecko-formant-man/s-well.mp3"
-  },
-  {
-   "kind": "sentence",
-   "id": "well",
-   "text": "It's easy to tell the depth of a well.",
-   "engine": "gecko-hybrid-man",
-   "src": "audio/gecko-hybrid-man/s-well.mp3"
-  },
-  {
    "kind": "word",
    "list": "vowels",
    "text": "heed",
@@ -2453,6 +2411,48 @@
    "text": "Seven quick gnats sat on a sunny hat.",
    "engine": "gecko-woman",
    "src": "audio/gecko-woman/s-gnats.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-well.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-well.mp3"
   }
  ],
  "asr": "engine          vowels    onsets     codas    digits     all\nchimera-female      3/12      7/12      2/10      7/10     43%\nchimera-male      6/12      6/12      3/10      9/10     55%\nespeak            8/12      4/12      3/10      8/10     52%\ngecko-boy         3/12      3/12      1/10      4/10     25%\ngecko-girl        3/12      2/12      1/10      2/10     18%\ngecko-man         7/12      3/12      2/10      7/10     43%\ngecko-v1-boy         4/12      3/12      3/10      3/10     30%\ngecko-v1-girl        3/12      3/12      1/10      2/10     20%\ngecko-v1-man         2/12      5/12      2/10      4/10     30%\ngecko-v1-woman       1/12      3/12      2/10      4/10     23%\ngecko-woman       7/12      2/12      3/10      3/10     34%\nchimera-female codas cab>can cad>can calf>can cam>can cap>cad cast>cad cat>cad catch>can\nchimera-female digits five>nine four>five one>nine\nchimera-female onsets bat>that gnat>mat pat>hat rat>that vat>that\nchimera-female vowels had>head hawed>hod heard>hood heed>hayed hid>hayed hod>had hoed>had hood>hoed who'd>hoed\nchimera-male codas cab>can calf>cad cam>can cap>cad cash>catch cast>catch cat>cad\nchimera-male digits five>nine\nchimera-male onsets cat>hat gnat>mat hat>that pat>that rat>that vat>that\nchimera-male vowels had>hood hawed>hoed heed>hayed hoed>hod hood>hoed hud>hoed\nespeak codas cap>can cat>can can>calf cash>can calf>can cam>cad catch>can\nespeak digits six>two eight>nine\nespeak onsets bat>that pat>that fat>sat hat>that that>vat cat>that rat>mat vat>mat\nespeak vowels hayed>head hod>hawed hood>hoed hud>hood\ngecko-boy codas cap>can cab>can cat>can cad>can cash>cat calf>can cam>can cast>can catch>cam\ngecko-boy digits one>nine two>? three>nine four>five five>nine six>eight\ngecko-boy onsets pat>hat sat>that fat>that that>rat cat>hat rat>gnat vat>that gnat>mat chat>that\ngecko-boy vowels heed>hayed hid>head hayed>head had>head hod>had hawed>hod who'd>hood hud>had heard>head\ngecko-girl codas cap>cam cab>can cat>can cad>can cash>can calf>can cam>can cast>can catch>cat\ngecko-girl digits one>nine two>? three>nine four>nine five>nine six>nine seven>nine eight>?\ngecko-girl onsets bat>that pat>that sat>that hat>pat that>rat cat>hat rat>that vat>that gnat>mat chat>that\ngecko-girl vowels heed>head hid>hayed hayed>head had>head hod>had hawed>hod who'd>hood hud>had heard>had\ngecko-man codas cap>cad cab>cad cat>cad can>cad cash>cad calf>cam cast>can catch>cad\ngecko-man digits one>nine two>? four>five\ngecko-man onsets bat>that pat>that fat>that that>mat cat>hat rat>mat vat>that gnat>that chat>that\ngecko-man vowels heed>hayed hid>head had>head who'd>hoed hud>hod\ngecko-v1-boy codas cap>can cab>can cad>can cash>cam calf>can cast>can catch>cat\ngecko-v1-boy digits one>nine three>zero four>nine five>nine six>nine seven>nine eight>?\ngecko-v1-boy onsets bat>rat sat>that fat>mat hat>? that>rat cat>pat vat>mat gnat>mat chat>cat\ngecko-v1-boy vowels heed>head hid>head had>? hod>head hawed>hod hoed>heard hud>had heard>head\ngecko-v1-girl codas cap>can cab>can cat>cad cad>can cash>cat calf>can cam>can cast>cad catch>can\ngecko-v1-girl digits zero>eight one>nine three>zero four>nine five>nine six>eight seven>nine eight>two\ngecko-v1-girl onsets bat>that mat>gnat sat>gnat fat>gnat that>rat cat>pat vat>that gnat>mat chat>pat\ngecko-v1-girl vowels heed>head hid>hayed had>head hod>had hawed>hod hoed>had who'd>hood hud>had heard>head\ngecko-v1-man codas cap>cad cab>can cat>can cad>can cash>can calf>cad cast>cad catch>cad\ngecko-v1-man digits one>nine two>four four>five five>nine six>eight eight>?\ngecko-v1-man onsets sat>that fat>that hat>pat that>mat rat>mat vat>that gnat>that\ngecko-v1-man vowels heed>hayed hid>head hayed>head had>head hod>head hawed>hod hoed>hod hood>hod who'd>hawed hud>head\ngecko-v1-woman codas cap>cad cab>can cat>cad cad>can cash>cad calf>can cast>can catch>cad\ngecko-v1-woman digits one>nine three>nine four>five five>nine six>one eight>two\ngecko-v1-woman onsets bat>that sat>that fat>that hat>pat that>rat rat>that vat>that gnat>rat chat>pat\ngecko-v1-woman vowels heed>head hid>hayed hayed>head had>head hod>head hawed>hod hoed>had hood>head who'd>head hud>head heard>head\ngecko-woman codas cap>cam cab>cad cat>can cash>can calf>can cast>can catch>can\ngecko-woman digits one>nine two>? three>nine four>five five>nine six>eight eight>?\ngecko-woman onsets bat>that pat>cat sat>that fat>that that>mat cat>hat rat>gnat vat>mat gnat>mat chat>hat\ngecko-woman vowels heed>hayed had>head hod>had hawed>hod who'd>hoed\n",
@@ -4092,7 +4092,192 @@
     }
    },
    "note": "Corpus WER (edits / reference words, no cap); Gecko man and woman with default knobs; eSpeak NG 1.51 en-us and en-us+f3; augment noise seeded per sentence (the same for every engine)."
+  },
+  {
+   "label": "2026-12-15 v6 (1dacc7d7)",
+   "sha": "1dacc7d788e067b30f8a9e3ff70b51de59bebdbf",
+   "engine_id": "20804fbe80c02c5a",
+   "judges": [
+    "parakeet-tdt",
+    "whisper-small",
+    "moonshine-base",
+    "hubert-large"
+   ],
+   "augments": [
+    "clean",
+    "phone",
+    "reverb:0.5",
+    "pink:15",
+    "stretch:1.1"
+   ],
+   "engines": [
+    "gecko-man",
+    "gecko-woman",
+    "espeak",
+    "espeak-f3",
+    "librispeech"
+   ],
+   "n": {
+    "gecko-man": 30,
+    "gecko-woman": 30,
+    "espeak": 30,
+    "espeak-f3": 30,
+    "librispeech": 10
+   },
+   "wer": {
+    "gecko-man": {
+     "parakeet-tdt": {
+      "clean": 0.141,
+      "phone": 0.2051,
+      "reverb:0.5": 0.2821,
+      "pink:15": 0.2607,
+      "stretch:1.1": 0.1496
+     },
+     "whisper-small": {
+      "clean": 0.2222,
+      "phone": 0.265,
+      "reverb:0.5": 0.3547,
+      "pink:15": 0.3162,
+      "stretch:1.1": 0.265
+     },
+     "moonshine-base": {
+      "clean": 0.2949,
+      "phone": 0.3419,
+      "reverb:0.5": 0.4017,
+      "pink:15": 0.4487,
+      "stretch:1.1": 0.2949
+     },
+     "hubert-large": {
+      "clean": 0.3803,
+      "phone": 0.3675,
+      "reverb:0.5": 0.3974,
+      "pink:15": 0.4744,
+      "stretch:1.1": 0.3675
+     }
+    },
+    "gecko-woman": {
+     "parakeet-tdt": {
+      "clean": 0.2179,
+      "phone": 0.2479,
+      "reverb:0.5": 0.2778,
+      "pink:15": 0.3034,
+      "stretch:1.1": 0.2521
+     },
+     "whisper-small": {
+      "clean": 0.312,
+      "phone": 0.3419,
+      "reverb:0.5": 0.3419,
+      "pink:15": 0.3632,
+      "stretch:1.1": 0.2821
+     },
+     "moonshine-base": {
+      "clean": 0.3547,
+      "phone": 0.4573,
+      "reverb:0.5": 0.3932,
+      "pink:15": 0.4658,
+      "stretch:1.1": 0.4103
+     },
+     "hubert-large": {
+      "clean": 0.406,
+      "phone": 0.3846,
+      "reverb:0.5": 0.453,
+      "pink:15": 0.5299,
+      "stretch:1.1": 0.4316
+     }
+    },
+    "espeak": {
+     "parakeet-tdt": {
+      "clean": 0.0556,
+      "phone": 0.0983,
+      "reverb:0.5": 0.1368,
+      "pink:15": 0.1154,
+      "stretch:1.1": 0.0641
+     },
+     "whisper-small": {
+      "clean": 0.1197,
+      "phone": 0.265,
+      "reverb:0.5": 0.1624,
+      "pink:15": 0.1667,
+      "stretch:1.1": 0.1026
+     },
+     "moonshine-base": {
+      "clean": 0.2009,
+      "phone": 0.3974,
+      "reverb:0.5": 0.3333,
+      "pink:15": 0.3675,
+      "stretch:1.1": 0.1709
+     },
+     "hubert-large": {
+      "clean": 0.2821,
+      "phone": 0.5427,
+      "reverb:0.5": 0.265,
+      "pink:15": 0.3974,
+      "stretch:1.1": 0.2607
+     }
+    },
+    "espeak-f3": {
+     "parakeet-tdt": {
+      "clean": 0.0641,
+      "phone": 0.1368,
+      "reverb:0.5": 0.1624,
+      "pink:15": 0.1538,
+      "stretch:1.1": 0.094
+     },
+     "whisper-small": {
+      "clean": 0.1667,
+      "phone": 0.2436,
+      "reverb:0.5": 0.2778,
+      "pink:15": 0.2479,
+      "stretch:1.1": 0.1752
+     },
+     "moonshine-base": {
+      "clean": 0.3162,
+      "phone": 0.4444,
+      "reverb:0.5": 0.3932,
+      "pink:15": 0.4188,
+      "stretch:1.1": 0.3034
+     },
+     "hubert-large": {
+      "clean": 0.3889,
+      "phone": 0.4487,
+      "reverb:0.5": 0.4701,
+      "pink:15": 0.4444,
+      "stretch:1.1": 0.4145
+     }
+    },
+    "librispeech": {
+     "parakeet-tdt": {
+      "clean": 0.0276,
+      "phone": 0.0315,
+      "reverb:0.5": 0.0433,
+      "pink:15": 0.0472,
+      "stretch:1.1": 0.0276
+     },
+     "whisper-small": {
+      "clean": 0.0472,
+      "phone": 0.0551,
+      "reverb:0.5": 0.0709,
+      "pink:15": 0.0512,
+      "stretch:1.1": 0.0669
+     },
+     "moonshine-base": {
+      "clean": 0.0709,
+      "phone": 0.0866,
+      "reverb:0.5": 0.0984,
+      "pink:15": 0.0827,
+      "stretch:1.1": 0.0669
+     },
+     "hubert-large": {
+      "clean": 0.0433,
+      "phone": 0.0472,
+      "reverb:0.5": 0.0354,
+      "pink:15": 0.0591,
+      "stretch:1.1": 0.0433
+     }
+    }
+   },
+   "note": "Corpus WER (edits / reference words, no cap). Gecko man and woman: master 1dacc7d7, default knobs, scored again. eSpeak NG (1.51 en-us, en-us+f3) and real speech rows: kept from the v5 run (00d92469); those engines did not change. Augment noise seeded per sentence."
   }
  ],
- "live": "2026-12-15 v5 (00d92469)"
+ "live": "2026-12-15 v6 (1dacc7d7)"
 }
