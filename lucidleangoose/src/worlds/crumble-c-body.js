@@ -195,6 +195,8 @@ function freeze(x) {
   return x
 }
 export const crumbleBody = freeze(similar(authored, CRUMBLE_SIZE))
+/** The body as authored at 19 m (the tetrapod REFERENCE was tuned on it; engine/characters/tetrapod.js). */
+export const crumbleAuthored = freeze(similar(authored, 1))
 
 /** Metres to the top of his back. */
 export const crumbleCHeight = 19 * CRUMBLE_SIZE

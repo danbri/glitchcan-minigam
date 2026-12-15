@@ -13,13 +13,14 @@ import {
   individual,
   supportAtLeast,
 } from '../src/engine/characters/tetrapod.js'
-import { crumbleBody, createCrumbleC, crumbleChannels, crumbleSignals } from '../src/worlds/crumble-c-body.js'
+import { crumbleAuthored, crumbleBody, createCrumbleC, crumbleChannels, crumbleSignals } from '../src/worlds/crumble-c-body.js'
 import { SLOW_LORIS, createLoris, lorisFields } from '../src/worlds/loris-body.js'
 
 const finite = (v) => (Array.isArray(v) ? v.every(Number.isFinite) : Number.isFinite(v))
 
 test('REFERENCE holds the control constants tuned on Crumble', () => {
-  const b = crumbleBody
+  // as authored at 19 m (his mean limb 13.8 m); the Crumble in the worlds is CRUMBLE_SIZE of it, by the same similarity
+  const b = crumbleAuthored
   assert.equal(REFERENCE.posture, b.trunk.posture)
   assert.equal(REFERENCE.rollPosture, b.trunk.rollPosture)
   assert.equal(REFERENCE.damping, b.trunk.damping)
