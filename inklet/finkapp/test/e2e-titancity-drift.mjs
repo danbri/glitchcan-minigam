@@ -69,6 +69,7 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const notices = [];
+const missing = [];   // the addresses answered 404, for a 'Failed to load resource' error
 
 async function open(story) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
@@ -82,7 +83,10 @@ async function open(story) {
     // Moglob's tiles and features from a local checkout (the session's network may not reach moglob.github.io)
     else if (u.hostname === 'moglob.github.io') file = path.join(MOGLOB, p);
     if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-    if (!file || !fs.existsSync(file)) return r.fulfill({ status: 404, body: '' });
+    if (!file || !fs.existsSync(file)) {
+      missing.push(story + ': ' + u.href.slice(0, 160));
+      return r.fulfill({ status: 404, body: '' });
+    }
     let body = fs.readFileSync(file);
     if (reroute && p.endsWith('/inklet/finkapp/foafos-apps-data.js'))
       body = Buffer.from(String(body).replace('"../../drift-city/dist/city.html"', '"../../lucidleangoose/app/index.html?drift=1"'));
@@ -183,7 +187,7 @@ try {
     await S.page.close();
   }
   const xr = (e) => /Permissions policy violation: xr-spatial-tracking/.test(e);
-  check('no page errors', errors.filter((e) => !xr(e)).length === 0, errors.filter((e) => !xr(e)).slice(0, 8));
+  check('no page errors', errors.filter((e) => !xr(e)).length === 0, [...errors.filter((e) => !xr(e)).slice(0, 8), ...(errors.some((e) => /404/.test(e)) ? ['404: ' + missing.slice(-12).join(' ')] : [])]);
 } catch (e) {
   failed++;
   console.log('✖ ' + (e?.stack || e));

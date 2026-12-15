@@ -145,7 +145,9 @@ export class Player {
     })
   }
   // The WebGPU device was lost while drawing. Try WebGPU once more; a second loss within a minute, or a
-  // failed restart, moves the page to WebGL2. The world and camera stay; only the stage changes.
+  // failed restart, moves the page to WebGL2. The world and camera stay; only the stage changes. If no stage
+  // starts (a browser that blocks WebGL2 too after its GPU process failed), the world goes on without drawing
+  // (frame) and a new stage is tried again after 5, 10, 20, 40 and then every 60 s (retryStage).
   async stageLost(info) {
     if (this.recovering) return
     this.recovering = true
@@ -163,20 +165,53 @@ export class Player {
       this.stagePromise = again
         ? this.startStage('webgl2', 'WebGPU device lost twice within a minute (' + (info?.reason ?? 'unknown') + ')')
         : this.startStage()
-      this.stage = await this.stagePromise
-      this.outputCanvas = this.stage.canvas ?? this.canvas
-      status.state.recovered++
-      this.stillFrame = null
-      this.last = null
-      this.resize()
-      // A world that holds the old device itself (Drift City) is opened again on the new stage.
-      if (this.world?.expedition) this.onStageReplaced?.(this.stage)
+      this.adoptStage(await this.stagePromise)
     } catch (e) {
       this.stagePromise = null
-      this.onError?.(e)
+      console.warn('[Lucid Goose] no stage after the WebGPU device was lost: ' + String(e?.message ?? e).replace(/\.+$/, '') + '. The world goes on; a new stage is tried again.')
+      this.retryStage(1)
     } finally {
       this.recovering = false
     }
+  }
+  // No stage (a lost device, a recovery under way or failed): the world goes on without drawing, so that a
+  // story's glide or place still arrives and the story is not held by the renderer (stageLost).
+  stepUndrawn(ms) {
+    if (!this.view) return
+    const elapsed = this.last == null ? 0 : (ms - this.last) * 0.001
+    this.last = ms
+    this.updateWorld(elapsed, true)
+  }
+  adoptStage(stage) {
+    this.stage = stage
+    this.outputCanvas = stage.canvas ?? this.canvas
+    this.renderer.state.recovered++
+    this.stillFrame = null
+    this.last = null
+    this.resize()
+    // A world that holds the old device itself (Drift City) is opened again on the new stage.
+    if (this.world?.expedition) this.onStageReplaced?.(this.stage)
+  }
+  // Try a stage again after a failed recovery: WebGPU first (the browser restarts its GPU process), then WebGL2.
+  retryStage(attempt) {
+    clearTimeout(this.retryTimer)
+    const generation = this.generation
+    this.retryTimer = setTimeout(async () => {
+      if (generation !== this.generation || this.stage || this.recovering) return
+      this.recovering = true
+      try {
+        this.stagePromise = this.startStage(undefined, null)
+        const stage = await this.stagePromise
+        if (generation !== this.generation) return stage.dispose?.()
+        this.adoptStage(stage)
+        console.info('[Lucid Goose] a stage started again after ' + attempt + ' attempt' + (attempt > 1 ? 's' : ''))
+      } catch (e) {
+        this.stagePromise = null
+        this.retryStage(attempt + 1)
+      } finally {
+        this.recovering = false
+      }
+    }, Math.min(60000, 5000 * 2 ** (attempt - 1)))
   }
   get suspended() {
     return this._suspended
@@ -255,7 +290,7 @@ export class Player {
       catch (error) { this.suspended = true; this.onError?.(error) }
       return
     }
-    if (!this.stage) return
+    if (!this.stage) return this.stepUndrawn(ms)
     if (this.stage.busy || (this.quality.headset && this.stage.headsetBusy)) {
       this.missedFrames++
       return
@@ -296,6 +331,7 @@ export class Player {
     ++this.generation
     this.xr?.exit()
     cancelAnimationFrame(this.loop)
+    clearTimeout(this.retryTimer)
     this.stage?.dispose()
     this.observer.disconnect()
     this.controls.dispose()
