@@ -210,7 +210,10 @@ Record with measurements: `docs/squibb-chamber-20261215.md`.
   cutter it is in, when the region is a cut and the cutters are ellipsoids or sharp boxes: inside a cutter is air by
   construction (the cut takes a max with each negated cutter). That took the rock from 16 to 2.1 steps a pixel. So:
   make chambers, shafts and bays as ellipsoid or box cutters of one rock region, not as a shell and a collar, not
-  as rounded or tapered cutters (no exact exit). The WebGL2 GLSL march has no `airExit`.
+  as rounded or tapered cutters (no exact exit). There is no GLSL march of field programs: WebGL2 bakes them on
+  the CPU (gl-stage.js `bakeOf`); the CPU march `intersectField` (field-sample.js) has a line-for-line copy of
+  `airExit`, checked against the WGSL itself by `scripts/air-exit-parity-browser.mjs` (2,200 rays, 0 differ) and by
+  tests/air-exit.test.js. Change both copies together; the test reads both sources for the same constants.
 - **Bounds are not the fix** (the 340 m dome to a shell and a collar saved nothing, 0c). A baked far shell was not
   needed after `airExit`; if it is, bake only the shaft walls beyond about 40 m from the eye and the crater seen
   from more than about 500 m, and keep the chamber, the pool, Squibb and the near walls live.

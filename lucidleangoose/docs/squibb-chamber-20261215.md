@@ -66,6 +66,34 @@ mesh would save at most those steps and would add a draw, a bake step and a seam
 too costly, bake only the shaft's walls more than about 40 m from the eye and the crater seen from more than about
 500 m, and keep the chamber, the pool, Squibb and the near walls live SDF.
 
+## 2a. `airExit` off the GPU, and on WebGL2 (2026-12-15)
+
+There is no GLSL march of the field programs. On WebGL2 the stage bakes each field program on the CPU to a mesh
+(`gl-stage.js` `bakeOf`, `field-material-gl.js` `bakeSurface`: surface nets, 40 cells along the longest side) and
+draws the mesh, so a WebGL2 device does not march the rock at all (an earlier line of section 7 said it marches the
+rock step by step: wrong). The GLSL raymarch in the code (`sdf-shader.js`, used by `sdf.js` and `lucid.js`) is the
+older Lucid scene format: a compiled expression with no regions, so it has no cut region or cutter list to jump
+through.
+
+The field march that does run off the GPU is the CPU one, `intersectField` (`src/engine/field-sample.js`), the same
+on WebGL2 and WebGPU (`implicit.js` `intersectLocal`: picks and rays of the tools). It now has `airExit`, a line for
+line copy of the WGSL (same kinds, same 0.9995, 4 hops, the same stop test and the same 1e-10 guard), used on a run
+of one region (over a run of several regions another region's surface may lie in the cutter's air, so it is not
+used there).
+
+Checks:
+
+- `tests/air-exit.test.js` (5 tests): over 400 random cut regions (ellipsoids, sharp and rounded boxes, rotated,
+  `subtract` and `smoothSubtract`) every point the jump skips is air (300 samples a ray); `intersectField` with the
+  jump finds the same first surface as dense sampling (150 rays, within 0.01); on Squibb's home 55 or more of 60
+  rays from the chamber jump more than 1 m and every skipped point is air; the CPU copy and both WGSL sources carry
+  the same constants and tests. A mutation (0.9995 to 1.05) fails 4 of the 5.
+- `node scripts/air-exit-parity-browser.mjs`: the WGSL `airExit`, cut out of `fieldShaderSource()` with its `spin`
+  and `Shape`, in a compute pass (WebGPU on SwiftShader), against the CPU copy on 2,200 rays (2,000 random, 200 from
+  the hearth's chamber): 0 differ, worst relative difference 3.7e-7, 1,948 rays jump.
+- The proof that the jump skips no surface, under the condition that every point inside a cutter of a cut region is
+  air: `lean/AirExit.lean` (section 7 of this doc has the result).
+
 ## 3. Cost (interleaved A/B, software renderer)
 
 `node scripts/bench.mjs --dist <build> --only placed-hearth --ab placed --frames 48 --block 4 --viewport 390x844
@@ -163,12 +191,14 @@ inside (the sun stays out); the embers are small coals. The breath is a bright w
 crater reads: a dark scoria rampart, the bowl, and the orange throat ring (lit bowl side by day, a glowing ring at
 night; from 150 m at night the ring still reads pale orange to cream: the glow is close to the top of the tone
 curve there). The captures are of the build before the coarse sibling grids; a later capture of that change showed the
-same views, with no cracks. From above the page's focus label says "Patrol, Crumble" (another place's focus, not changed here).
+same views, with no cracks. From above the page's focus label said "Patrol, Crumble" (another place's focus); fixed
+on 2026-12-15: the labels say what is under the eye (docs/multiverse-20261215.md section 0f).
 
 ## 7. Not done, not verified
 
 - Not measured on a Quest or any real GPU. The numbers are from SwiftShader: relative only.
-- The WebGL2 stage (GLSL) march has no `airExit`; a WebGL2 device still marches the rock step by step.
+- WebGL2 draws the rock as a CPU bake (section 2a), not by a march; the bake's look of the chamber at 40 cells was
+  not checked here. The CPU march (`intersectField`) has `airExit` since 2026-12-15.
 - The Lean proofs of the field march were not extended to `airExit`; the argument is in section 2.
 - The far shell bake was not built (section 2 says where it would go).
 - `app/` was not rebuilt: the live links show the old cave until the next release.

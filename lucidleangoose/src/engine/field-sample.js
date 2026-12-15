@@ -292,6 +292,56 @@ function normalAt(group, point, h) {
   return n.normalize()
 }
 
+// airExit (field-shader.js, the WGSL of the same name; docs/squibb-chamber-20261215.md section 2; the Lean statement:
+// lean/AirExit.lean). In a cut region (subtract or smoothSubtract) every point inside a cutter is air: the region's
+// distance is at least minus that cutter's. So a ray that starts inside a convex cutter (an ellipsoid, or a box with
+// sharp edges) can start its march where it leaves it, times 0.9995, and again from there, up to 4 hops. The same
+// tests and constants as the WGSL, line for line (tests/air-exit.test.js; scripts/air-exit-parity-browser.mjs runs
+// the WGSL itself). Other kinds and rounded boxes are left to the march.
+const hopPoint = new Vector3(),
+  hopO = new Vector3(),
+  hopD = new Vector3(),
+  hopTurn = new Quaternion()
+export function airExit(group, origin, dir, start, limit) {
+  if (group.op !== 'subtract' && group.op !== 'smoothSubtract') return start
+  let t = start
+  for (let hop = 0; hop < 4; hop++) {
+    hopPoint.copy(origin).addScaledVector(dir, t)
+    let next = t
+    for (let j = 1; j < group.shapes.length; j++) {
+      const f = group.shapes[j]
+      const ellipsoid = f.type === 'ellipsoid'
+      if (!ellipsoid && !(f.type === 'box' && (f.round ?? 0) === 0)) continue
+      hopTurn.copy(f.quat).conjugate()
+      const o = hopO.subVectors(hopPoint, f.center).applyQuaternion(hopTurn)
+      const d = hopD.copy(dir).applyQuaternion(hopTurn)
+      const { x: sx, y: sy, z: sz } = f.size
+      let leave = -1
+      if (ellipsoid) {
+        const ox = o.x / sx,
+          oy = o.y / sy,
+          oz = o.z / sz
+        const dx = d.x / sx,
+          dy = d.y / sy,
+          dz = d.z / sz
+        const a = dx * dx + dy * dy + dz * dz
+        const b = ox * dx + oy * dy + oz * dz
+        const c = ox * ox + oy * oy + oz * oz - 1
+        if (c < 0 && a > 0) leave = (-b + Math.sqrt(Math.max(0, b * b - a * c))) / a
+      } else if (Math.abs(o.x) < sx && Math.abs(o.y) < sy && Math.abs(o.z) < sz) {
+        const inv = (v) => 1 / (Math.abs(v) < 1e-10 ? 1e-10 : v)
+        const far = (v, h, q) => Math.max((-h - q) * inv(v), (h - q) * inv(v))
+        leave = Math.min(far(d.x, sx, o.x), far(d.y, sy, o.y), far(d.z, sz, o.z))
+      }
+      next = Math.max(next, t + 0.9995 * leave)
+    }
+    if (next <= t + 0.0001 * (1 + t)) break
+    t = next
+    if (t > limit) break
+  }
+  return t
+}
+
 /** Closest surface in [near,far], or null. The returned group is live.
  * Each connected run of bounds gets its own step budget. Sampling the
  * union along overlapping runs suppresses hidden seams on inside-out rays.
@@ -328,6 +378,12 @@ export function intersectField(
     let t = runs[i].near,
       end = runs[i++].far
     while (i < runs.length && runs[i].near <= end) end = Math.max(end, runs[i++].far)
+    // A run of one cut region: start where the ray leaves the air of its cutters (airExit). Not over a run of
+    // several regions: another region's surface may lie in that air.
+    if (i - start === 1) {
+      t = airExit(runs[start].group, origin, dir, t, end)
+      if (t > end) continue
+    }
     function sample(s) {
       point.copy(origin).addScaledVector(dir, s)
       let best = Infinity
