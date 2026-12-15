@@ -325,13 +325,29 @@ same values, and check.mjs proves the time-domain Tract equals the closed form (
   JASA 120:2228: the laryngeal cavity makes F4). VoiceCore's narrowest-section search starts above it.
 - Piriform side branch: one closed tube, 0.6 cm^2, 13% of the tract long, joined at 14%; Householder junction as at the
   velum. Antiresonance near 4.5 kHz (man).
-- Loss per step 0.9995 to 0.998 (walls and viscosity, flat). With radiation alone B1 fell to 22-30 Hz.
+- Loss per step 0.9995 to 0.998 (walls and viscosity, flat). With radiation alone B1 fell to 22-30 Hz. A loss that
+  rises with frequency inside the waveguide needs a filter per section; any causal low-pass adds delay in proportion
+  to its loss (a one-pole with enough loss at 4 kHz lengthened the tube 5-10%), so it was not built: radiation
+  supplies the rise.
 - Man, median over 12 trained vowels (closed form; before -> after): F4 4132 -> 3878 Hz (front vowels 3.65-3.71 kHz,
   back/rounded 3.9-4.25); bandwidths B1 94 -> 66, B2 88 -> 90, B3 74 -> 136, B4 52 -> 114 Hz; F4 peak level re F1
   -2.5 -> -18.6 dB. Targets (Fant; Hawks and Miller): B1 50-80, B2 60-100, B3 100-150, B4 150-250.
 - Whisper base.en, seeded judge, man, defaults, 20/10/20 sentences, clean / tel (before -> after): train 0.742 / 0.831
   -> 0.716 / 0.829; heldout 0.643 / 0.839 -> 0.740 / 0.747; heldout2 0.821 / 0.911 -> 0.700 / 0.765 (paired -0.121 +- 0.070
   and -0.146 +- 0.057).
+- The losses took the tube's output (vowels, and noise injected inside the tube) 10.6 dB down, but not the sources that
+  bypass it (lip-jet noise, bursts at the lips, the voice bar): /f/ went -25 to -12 dB, /b d g/ closures -28 to -16 dB.
+  `outGain` 3.4 restores the calibrated balance (/f/ -21, voice bar -25 to -27 dB, /s/ -2, /h/ -14).
+- Measured again after rebasing onto pitch contour v3 (149ca266), base.en, clean / tel: master 149ca266 -> with the
+  acoustics (4d1c62a1) -> plus outGain: train 0.822 / 0.839 -> 0.735 / 0.810 -> 0.739 / 0.818; heldout 0.697 / 0.688 ->
+  0.673 / 0.637 -> 0.723 / 0.663; heldout2 0.788 / 0.838 -> 0.725 / 0.839 -> 0.714 / 0.791. small.en, heldout2:
+  0.810 / 0.853 -> 0.753 / 0.821 (149ca266 -> outGain). Paired SEs are 0.03 to 0.07: every difference is in the
+  gain direction on heldout2, none alone is significant. outGain was taken for the level calibration, not for WER
+  (neutral: heldout2 -0.011 / -0.048, heldout +0.050 / +0.026).
+- Band levels over 12 h-V-d vowels (dB re 0-8 kHz: 0-0.5, 0.5-1, 1-2, 2-4, 4-8 kHz): real men -4.5 -6.5 -17.6 -22.5
+  -34.6; before -2.3 -4.8 -12.4 -19.2 -27.8; now -3.0 -3.7 -12.1 -20.2 -30.2. 2-8 kHz moved 1-2.4 dB towards the
+  real speakers; 1-2 kHz is still 5 dB too strong (source tilt, VOICE_KNOBS).
+- Real-speaker vowel classifier (h-V-d, 12 each): man 8 -> 9, woman 10 -> 10, girl 6 -> 6.
 - Tried and not taken: radScale 0.6 (less end correction: bandwidths B3/B4 too small); a longer side branch (sideLen
   0.17-0.23: "F4" became the branch's own pole at 2.6-3.5 kHz, not anatomical); tract 3-8% longer (front/open vowels
   5-10% low on F1-F2).

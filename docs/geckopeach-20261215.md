@@ -288,3 +288,8 @@ help: the geckopeach skill, "Acoustics". Summary, man voice:
 | Whisper base.en WER heldout2 clean / tel | 0.821 / 0.911 | 0.700 / 0.765 |
 | Whisper base.en WER heldout clean / tel | 0.643 / 0.839 | 0.740 / 0.747 |
 | Whisper base.en WER train clean / tel | 0.742 / 0.831 | 0.716 / 0.829 |
+
+After rebasing onto pitch contour v3, and with `outGain` 3.4 (restores the vowel level against the sources that
+bypass the tube), Whisper base.en clean / tel: heldout2 0.788 / 0.838 -> 0.714 / 0.791, train 0.822 / 0.839 ->
+0.739 / 0.818, heldout 0.697 / 0.688 -> 0.723 / 0.663; small.en heldout2 0.810 / 0.853 -> 0.753 / 0.821. Direction
+consistent, single differences within 1-2 SE. Band levels and the classifier: the geckopeach skill, "Acoustics".

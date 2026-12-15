@@ -38,6 +38,10 @@ export const ACOUSTIC = {
   sideAt: 0.14, // junction place, fraction of the tract from the glottis
   sideLen: 0.13, // length, fraction of the tract length
   sideArea: 0.6, // cm^2
+  // Level of sound radiated from the tube (lips and nostrils). The losses above
+  // took vowels 10.6 dB down; this restores their level against the sources
+  // that bypass the tube (lip-jet noise, bursts at the lips, the voice bar).
+  outGain: 3.4,
   loss: 0.998, // per step, frequency independent (walls, viscosity); sets B1 and B2
 }
 
@@ -384,7 +388,7 @@ export class Tract {
       NL[i] = nL[i + 1] * g
     }
     this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
-    return this.lipOut + this.noseOut
+    return (this.lipOut + this.noseOut) * ACOUSTIC.outGain
   }
   // Inject a pressure impulse (normalised) into the right-going wave at i.
   push(i, p) {
