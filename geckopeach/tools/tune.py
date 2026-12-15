@@ -11,7 +11,7 @@ Usage:
   python3 -I geckopeach/tools/tune.py --out RUN [--gens 40] [--group 8] [--batch 6] [--voice man]
         [--knobs CONS_KNOBS.fricGain,CONS_KNOBS.sHz | --knobs CONS_KNOBS]   # tune a subset (prefix match)
         [--sigma-decay 0.98] [--heldout-every 5] [--init knobs.json]
-  python3 -I geckopeach/tools/tune.py --out RUN --eval [knobs.json]     # full train + held-out WER
+  python3 -I geckopeach/tools/tune.py --out RUN --eval [knobs.json] [--sets train,heldout,heldout2]
 Options: --sigma-decay multiplies sigma after every generation (floor --sigma-min). --heldout-every N
 scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
 candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
@@ -52,6 +52,21 @@ HELDOUT = [
     "The beauty of the view stunned the young boy.", "Two blue fish swam in the tank.",
     "Her purse was full of useless trash.", "The colt reared and threw the tall rider.",
     "It snowed, rained, and hailed the same morning.", "Read verse out loud for pleasure.",
+]
+
+# Lists 4-5: a second held-out set, never used while tuning or choosing between runs' checkpoints
+# (--eval --sets heldout2). Added 2026-12-15 because 10 held-out sentences gave a paired SE of about 0.09 WER.
+HELDOUT2 = [
+    "A king ruled the state in the early days.", "The ship was torn apart on the sharp reef.",
+    "Sickness kept him home the third week.", "The wide road shimmered in the hot sun.",
+    "The lazy cow lay in the cool grass.", "Lift the square stone over the fence.",
+    "The rope will bind the seven books at once.", "Hop over the fence and plunge in.",
+    "The friendly gang left the drug store.", "Mesh wire keeps chicks inside.",
+    "The frosty air passed through the coat.", "The crooked maze failed to fool the mouse.",
+    "Adding fast leaves us in a tight spot.", "The show was a flop from the very start.",
+    "A saw is a tool used for making boards.", "The wagon moved on well oiled wheels.",
+    "March the soldiers past the next hill.", "A cup of sugar makes sweet fudge.",
+    "Place a rosebush near the porch steps.", "Both lost their lives in the raging storm.",
 ]
 
 NUM = {'0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six',
@@ -202,6 +217,7 @@ def main():
     ap.add_argument('--sigma-decay', type=float, default=1.0)
     ap.add_argument('--sigma-min', type=float, default=0.03)
     ap.add_argument('--heldout-every', type=int, default=0)
+    ap.add_argument('--sets', default='train,heldout', help='--eval sets: train, heldout, heldout2')
     ap.add_argument('--compare', nargs=2, help='two eval.json files: paired WER difference per set')
     a = ap.parse_args()
     if a.compare:
@@ -234,7 +250,9 @@ def main():
     if a.eval is not None:
         k = json.load(open(a.eval)) if a.eval else start
         rows = {}
-        for label, sents in [('train', TRAIN), ('heldout', HELDOUT)]:
+        SETS = {'train': TRAIN, 'heldout': HELDOUT, 'heldout2': HELDOUT2}
+        for label in a.sets.split(','):
+            sents = SETS[label]
             t = time.time()
             (m, hyps), = evaluate([k], sents, conds, a.voice, rend, judge, tmp, rng)
             per = {c: float(np.mean([wer(s, h) for cc, s, h in hyps if cc == c])) for c in conds}

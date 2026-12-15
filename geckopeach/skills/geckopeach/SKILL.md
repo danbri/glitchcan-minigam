@@ -248,6 +248,46 @@ change (about 1 hour on 3 niced cores). On 10 sentences, Whisper moves 10 points
 less than that as a result. The Hub copy of ARCTIC has no phone labels and trimmed silences; ceiling-ref.py aligns
 with PocketSphinx using OUR pronunciations, so the phone lists match the planner's.
 
+## Tuning (2026-12-15)
+
+Tool: `tools/tune.py` (Whisper base.en word error rate on Harvard sentences, clean and telephone band 300-3400 Hz),
+group-relative evolution strategy: each generation samples antithetic pairs around the mean, scores them on one
+minibatch, normalises the scores in the group (GRPO baseline) and moves the mean. Workers: `tools/render-batch.mjs`.
+Sets: train = Harvard lists 1-2 (20), heldout = list 3 (10, used to choose a checkpoint), heldout2 = lists 4-5 (20,
+only for the final decision). Compare two evals per sentence: `tune.py --compare A/eval.json B/eval.json`.
+
+    python3 -I geckopeach/tools/tune.py --out RUN --gens 24 --group 8 --batch 6 --conds clean,tel \
+      --sigma-decay 0.98 --heldout-every 6 --knobs fricGain,burstGain,...     # 18 knobs, man voice
+    python3 -I geckopeach/tools/tune.py --out EV --eval knobs.json --sets train,heldout,heldout2 --conds clean,tel
+
+Faults found in the tuner (fixed): `render-batch.mjs --list` names ranges `CONS_KNOB.x` and defaults `CONS_KNOBS.x`, so
+the tuner found no knobs; tune.py maps the names. faster-whisper's temperature fallback samples, so the same WAV got
+different text (3 of 28); tune.py seeds CTranslate2 before each decode. Temperature 0 alone is repeatable but keeps
+repetition loops ("love you, love you, ..."; WER 2.2 on a set). Evaluations before the seed are on another scale.
+
+Run 1 (CONS_KNOBS + VOICE_KNOBS, 18 knobs, tree 07618f48): 24 generations, 100-300 s each (median about 240 s, 4 shared
+cores; 108 decodes per generation). Chosen: the mean after generation 15 (better on heldout than the final mean).
+Its fricGain 3.35 and burstGain 2.47 failed the check.mjs crest test (peak 26 dB over vowel RMS; limit 20): louder noise
+helps Whisper, so this is the reward hack to watch. Taken with those two scaled back geometrically to a quarter of the move
+(1.035, 0.745; crest 17 dB). Result, seeded judge, WER (base -> tuned, paired difference +- SE over sentences):
+
+| set | clean | tel | both |
+|---|---|---|---|
+| train (20) | 0.742 -> 0.623 | 0.831 -> 0.643 | -0.154 +- 0.048 |
+| heldout (10) | 0.643 -> 0.598 | 0.839 -> 0.758 | -0.063 +- 0.079 |
+| heldout2 (20) | 0.821 -> 0.649 | 0.911 -> 0.722 | -0.181 +- 0.048 |
+
+Uncapped mean (gen 15) on heldout2: -0.215 +- 0.041; final mean (gen 23): -0.203 +- 0.053. The best minibatch
+candidate (best.json) did not hold up on heldout (-0.02): do not take best.json without --eval.
+Adopted values: `data/knobs-man.json` (not yet the defaults in src). What moved most (share of the range):
+vowelDur 0.69 -> 1.2 (the top of its range: slower vowels), visc 1 -> 0.04 (formant movement in vowels almost off),
+tenseLax 1 -> 0.08 (tense and lax vowels almost the same length), vowelSpeed 1 -> 1.44, stopRelease 1 -> 0.23,
+closureLead 0.02 -> 0.034, wallGain 0.1 -> 0.15, breathiness 1 -> 1.49, nasalGain 0.5 -> 0.33.
+Listen-proxy (word renders, level re loudest frame): /s/ in "sea" unchanged (-4.8 dB, 15 kHz centroid over 0-24 kHz),
+/h/ -13 to -14 dB (default -15 to -16). The spectrogram shows longer, flatter vowels and the same frication.
+Caution: Whisper prefers slow speech and steady vowels, which the vowel work (visc, tenseLax) made on purpose; listen
+before taking those three. The 10-sentence heldout alone could not show the gain (SE about 0.08); use heldout2.
+
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
   github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).

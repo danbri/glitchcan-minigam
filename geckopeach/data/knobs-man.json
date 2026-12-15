@@ -1,0 +1,20 @@
+{
+ "CONS_KNOBS.fricGain": 1.035,
+ "CONS_KNOBS.burstGain": 0.745,
+ "CONS_KNOBS.aspGain": 0.5925,
+ "CONS_KNOBS.stopRelease": 0.2254,
+ "CONS_KNOBS.sHz": 10200.0,
+ "CONS_KNOBS.vot": 0.06134,
+ "CONS_KNOBS.codaNoise": 0.04976,
+ "CONS_KNOBS.preVoiceless": 0.7488,
+ "CONS_KNOBS.closureLead": 0.03373,
+ "CONS_KNOBS.nasalGain": 0.3338,
+ "CONS_KNOBS.wallGain": 0.1486,
+ "VOICE_KNOBS.rdScale": 0.9682,
+ "VOICE_KNOBS.returnPhase": 0.6624,
+ "VOICE_KNOBS.breathiness": 1.49,
+ "VOICE_KNOBS.vowelDur": 1.2,
+ "VOICE_KNOBS.tenseLax": 0.07925,
+ "VOICE_KNOBS.visc": 0.04382,
+ "VOICE_KNOBS.vowelSpeed": 1.438
+}
