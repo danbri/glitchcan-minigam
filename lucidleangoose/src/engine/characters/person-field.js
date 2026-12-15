@@ -218,11 +218,29 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
   }
   if (f & (FEATURE.Pack | FEATURE.Bag | FEATURE.Box)) put(V(out, 'bodyTurn'), 0, (heading * 180) / Math.PI, 0)
+  let seated = false
   if (f & FEATURE.Skirt) {
     // the waist: a little above the pelvis; the hem hangs to the knees unless the secondary physics gives one
     put(V(out, 'waist'), P[0] + (C[0] - P[0]) * 0.25, P[1] + (C[1] - P[1]) * 0.25, P[2] + (C[2] - P[2]) * 0.25)
-    if (hem) put(V(out, 'hem'), hem[0], hem[1], hem[2])
-    else put(V(out, 'hem'), P[0] - sh * 0.05 * H, Math.max(Math.min(out.lKnee[1], out.rKnee[1]) + 0.02 * H, P[1] - 0.3 * H), P[2] - ch * 0.05 * H)
+    const W = out.waist, lk = out.lKnee, rk = out.rKnee
+    // seated (the knees near the seat's height): the coat lies on the thighs; standing it hangs to the knees. The
+    // secondary physics only swings the hem about that point (at most 0.12 H to the side, no higher or lower)
+    seated = P[1] - Math.min(lk[1], rk[1]) < 0.2 * H
+    let x, y, z
+    if (seated) (x = (lk[0] + rk[0]) / 2), (y = (lk[1] + rk[1]) / 2), (z = (lk[2] + rk[2]) / 2)
+    else (x = P[0] - sh * 0.05 * H), (y = Math.max(Math.min(lk[1], rk[1]) + 0.02 * H, P[1] - 0.3 * H)), (z = P[2] - ch * 0.05 * H)
+    if (hem && !seated) {
+      const sx = hem[0] - x, sz = hem[2] - z
+      const sw = Math.sqrt(sx * sx + sz * sz), lim = 0.12 * H
+      const q = sw > lim ? lim / sw : 1
+      x += sx * q
+      z += sz * q
+    }
+    // never longer than the coat
+    const dx = x - W[0], dy = y - W[1], dz = z - W[2]
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz), max = 0.36 * H
+    const k = d > max ? max / d : 1
+    put(V(out, 'hem'), W[0] + dx * k, W[1] + dy * k, W[2] + dz * k)
   }
   if (f & FEATURE.Pack) {
     const back = 0.11 * H * bulk
@@ -258,7 +276,8 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   out.wAnkle = 0.025 * H * (suit ? 1.25 : 1)
   out.wShoe = (suit ? 0.036 : 0.03) * H
   out.wWaist = 0.095 * H * g
-  out.wHem = 0.125 * H * g
+  // seated, the coat's hem spans the two thighs, not a standing coat's flare
+  out.wHem = (seated ? 0.055 : 0.125) * H * g
   out.wStrap = 0.007 * H
   for (const n of SLOTS) {
     const c = palette[n]

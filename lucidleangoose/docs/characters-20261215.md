@@ -432,3 +432,264 @@ Captures (960 x 600 JPEG, the same script): before (9e703dd7) and after.
   `#moglob?view=street` run with no page errors, 1,000 people each, 72 and 109 draws, the people round concept C
   Crumble. The tables above were not measured again.
 - `#expedition` keeps its WGSL walkers (it is to be retired).
+
+## 11. SDF people at every level, the market, the lope, cross-faded levels, a rebuild with no stall (2026-12-15)
+
+Owner, 2026-12-15, verbatim: "I want to see thousands of chars reusing all levels of definition prodxictovely",
+"Triangles not sdfs?", and about Drift: "all animations are identical loops of loops", "no real characters". Before
+this section the crowd bodies were capsules (the engine placeholder): the last commit with them is **f90ad172**
+(the parent of 6a63138f; the live `app/` build of 5b8842c0 is the same code). The capsule bodies are deleted; git
+history keeps them. There is no switch between the two (docs/convergence-plan-20261214.md, section 3c): the
+"before" numbers below are from a checkout of 5b8842c0, run with the same scripts.
+
+Lessons and mistakes: the `goose-crowds` skill (`lucidleangoose/skills/goose-crowds/SKILL.md`).
+
+### 11.1 One definition of a person, four levels
+
+`src/engine/characters/person-field.js` is the only place a person's shape is written. It is a Lucid field
+document (`fieldVersion: 1`): a def `Person` whose parameters are the joints of the gait's world pose, the girths,
+the head's turn, the positions of carried things and nine colour slots (`skin`, `upper`, `lower`, `hair`, `shoe`,
+`coat`, `hat`, `glass`, `card`). Each part is its own region, so its bounds are tight (the field renderer marches
+a region only where its box is on screen, and stops at the scene's depth: `sceneStop` in `field-shader.js`).
+
+| Part (region) | Near level | Mid level | Present when |
+| --- | --- | --- | --- |
+| Torso | smooth union of 4 tapers (pelvis to chest, shoulders, hips, neck) | 2 tapers | always |
+| Head | head and hair ellipsoids, turned with the gaze | same | always |
+| ArmL, ArmR | 3 tapers (upper arm, forearm, hand) | 1 taper | always |
+| LegL, LegR | 3 tapers (thigh, shin, shoe from heel to toe) | 2 tapers (thigh, shin to toe) | always |
+| Skirt (coat hem) | taper from the waist to the hem (the hem from the XPBD point when simulated) | same | outfit `coat` |
+| Hat, Hood | rounded box; hood a shell (smooth subtract) | same, no shell | by hash |
+| Helmet, Visor | helmet (paint finish) and visor (glass) | same | outfit `suit` (Titan settlers) |
+| Pack, Bag, Strap | back pack; shoulder bag (from the XPBD point) and its strap (near only) | no strap | suit; `p.bag` |
+| Box | a carried box between the hands | same | `p.carry` |
+
+Primitives a person, all parts present: 28 near, 18 mid; regions 15 and 14. Absent parts are not drawn (their
+regions are left out of `program.visibleGroups`) and their parameters are not written.
+
+Body kinds come from the parameters, not from separate models: height, weight and age (`gait.js bodyParams`) give
+the adult, child (under 14), heavy (weight over 0.68) and tall (over 1.8 m) kinds; `personLook` gives the outfit
+(`casual`, `coat`, `suit`; on Titan 55 % suits, 30 % coats) and the features; `personPalette` the colours
+(clothes held below 0.6 saturation; suits muted work colours).
+
+Where each level comes from:
+
+| Level | Screen height (desktop; Quest, phone) | Drawn as | Draws |
+| --- | --- | --- | --- |
+| near | 110 px and up (130, 120) | **live SDF**: `crowdProgram('near', slots)`, one slot (a `S<k>` ref of `Person`) per person, channels `p<k>_<param>` written from the pose each frame; the program is drawn as a field fleet of one (`field-fleet.js`, the cab path) | 1 |
+| mid | 36 px and up (44, 40) | **live SDF**: `crowdProgram('mid', slots)`, the same definition with fewer primitives | 1 |
+| far | 12 px and up | **baked mesh** (468 triangles): `tessellatePerson(personProgram('mid'))`, the mid program at the standing reference pose, tessellated once a page (`body.js bakeMeshes`) | 1 |
+| dot | 0.8 px and up (1) | **baked mesh** (102 triangles): the same tessellation, coarser, torso, head, legs, coat and helmet only | 1 |
+
+The baked meshes are the only triangles. They are used for the far and dot levels, and for every level when the
+page runs on WebGL2 (no field renderer there; one colour a person). A baked vertex carries its part's pivot and part
+code (`wall`) and its colour slot and feature bit (`panel`); the mesh shader (`gpu-mesh.js`, kind 29) poses it:
+legs and arms swing about the hips and shoulders by the gait phase and walk weight of the instance, absent features
+collapse to their pivot, the body bobs, a lope floats. The palette travels in the instance matrix's bottom row and
+the instance colour (5-6-5 bits a colour plus a byte of phase, walk, features, fade and lope). So one bake serves
+everybody, and the far people still step with their own phase.
+
+Live slots are capped by tier (`sdfSlots`): 12 near and 32 mid on desktop, 4 and 12 on the Quest and phone tiers.
+The people that ask for a live level beyond the cap are the smallest on screen; they drop one level. People draws:
+4 at any count (5,000 people: 4).
+
+### 11.2 The market: spread and behaviour
+
+The Drift City market (six stalls a lot, two rows of three facing a 4.5 m aisle) was one blob in one aisle. Changes,
+each checked in Node with the district of `market_1` at 2,000 people (people within 30 m of the market eye, the most
+in one 3 x 3 m cell, how many walk at under 0.25 m/s):
+
+- **Places**: five spots along each aisle and six round the rows (there were 27 in the aisle), four benches at the
+  aisle ends either side of the way in (`kind: 'bench'`, drawn as one instanced mesh with the people), stalls as
+  before.
+- **Routes into a market** (`marketRoute`): in by an end of the aisle or a gap between stalls (7 m apart, 4.1 m
+  wide), never through the back of a row; out the same way.
+- **Lanes**: each walker keeps its own lane, 0.25 to 1.15 m to the left of its way, so counter-flows pass.
+- **Squeeze**: a walker held up for a second squeezes past (its contact radius shrinks up to 45 %).
+- **Capacity**: browsers at a stall (4) and sitters on a bench (2) are counted; minds choose a place within 60 m that
+  is not full. Food: the stall with the shortest queue; none when all queues are 5 or more.
+- **Queues**: two at the counter, the rest in a line along the stall's front and past its side; they face the
+  counter and shuffle on when the line moves.
+- **Groups**: a friend can join a talk under way (up to five round the speaker).
+- **Sitting** on the benches; **carrying** a box (12 % start with one, 30 % buy one when browsing; left at home or
+  work; the hands go under it, the swing nearly stops).
+- **Lingering**: 40 % of strolls stop 6 to 22 s at their spot. Strolls go to spots within 40 m.
+- **Against the flow**: there is no one direction; strolls and errands go both ways along the aisle and pavements.
+
+Result in that Node check (2,000 people, after 90 s of game): at most 3 people in any 3 x 3 m cell within 30 m of
+the eye; 9 of the 36 people there were walkers held up at under 0.25 m/s, 28 were walking, the rest browsing,
+queueing, sitting or standing. The first version of this work (27 aisle spots, no lanes, no capacity, straight in
+through the rows) gave 38 to 42 people in one cell and 19 of 37 held up: a jam. Most people near the market are on
+the move at any time; a busier market (more people browsing and talking at once) is a matter of the scores in
+`mind.js decide` and the capacities, not of new code.
+
+Gaits are not synchronised: each body has its own phase, pace, stride, arm swing, asymmetry and two slow drifts
+(incommensurate periods) of step height and swing.
+
+### 11.3 Titan's gravity: the lope
+
+`gait.js bodyParams(seed, { gravity })` takes the world's gravity; Drift City passes Titan's, 1.352 m/s^2
+(`TITAN_G`). `gaitShape(b, v)` gives the step: on Earth a walk (no flight); in low gravity a lope with a float phase
+(flight time 2 v_y / g, apex g T^2 / 8). At the same pace (1.30 m/s) a body's cycle goes from 1.49 m to 2.58 m,
+with 0.54 s in the air and an arc of 4.9 cm; the pelvis rises through the float, the arms are held out a little for
+balance, the bounce of a walk goes. The baked far people float too (the lope byte). Earth worlds are unchanged.
+
+### 11.4 Levels by size on screen, with a cross-fade
+
+The level is chosen from the person's height on screen in CSS pixels: H x pxPerM / distance, where pxPerM =
+viewport height / (2 tan(fov / 2)) from the camera (`body.js pxPerMetre`). CSS pixels, not the canvas's: the
+governor lowers the render resolution (Lite), which must not move the levels. 10 % hysteresis. The near-band budget
+still acts (it raises the near and mid thresholds when the band is over budget).
+
+A level change cross-fades over 0.35 s (`FADE`). Both levels draw; each drops a complementary share of its surface by
+a hash of the **object-space** position (live SDF: the region's `lower.w` code read in `field-shader.js ditherCut`;
+baked: the fade byte, `gpu-mesh.js`). The pattern is fixed to the body, not to the screen, so both eyes of a headset
+see the same holes (stable in XR stereo) and it does not crawl when the camera turns. The levels' pixels are written
+with depth (no alpha blending), so there is no sorting.
+
+### 11.5 Drift City's district, built over frames
+
+The district round the eye (5 x 5 blocks, 2,000 people) was built in one frame: 0.15 to 0.45 s in the headless page.
+Now the build is a chain of generators: `districtPlaceSteps` (a block a step), `characterSteps` (40 people a step;
+the friends 100 a step), `dressPeople` (100 a step). `titan-crowd.js` runs steps for 3 ms a frame while the old
+district goes on walking. When it is done the old district fades out (as baked meshes: it gives its live programs
+back at once, so the new district reuses them and nothing compiles again) and the new one fades in. The first
+district of a page is built at once (the page is loading). Stats: `crowd.build_spread` = frames, ms in all, the
+longest step.
+
+### 11.6 Street routes on the footways
+
+`street-crowd.js` (Squibb's patrol, Crumble's walk, the Moglob street): doors are on the loop's **outside** (a walking
+loop encloses a park or a block, so a door inside it meant a walk across the grass); in the last 12 m a walker
+crosses to the target's side of the road (once, straight over), and the last leg goes square off the pavement to the
+door or spot. In `#moglob` the OSM greens (the trees' `greens.json`) are passed as `avoid`: no spot or door is on a
+park's or wood's grass. Where the greens are not loaded (`?trees=0`), there is no `avoid`. Moglob's roads have no
+footway class, so the pavements are still offsets of the road loop.
+
+### 11.7 Measurements
+
+**CPU in Node** (`node scripts/crowds-cpu.mjs <n>` and `--rebuild <n>`; the same script file run in a checkout of
+5b8842c0 for "before", before and after run one after the other for each count; 4 loaded cores, relative only).
+ms a 72 Hz frame, median; "people" is the system and the bodies together; "bodies" is the bodies' update alone (far
+and dot instances, the live programs' channels). Street eye in the market of `market_1` (Titan) and on a 1.2 km loop
+(street); desktop tier.
+
+| World, eye | count | before: people / bodies | after: people / bodies | after levels near/mid/far/dot |
+| --- | --- | --- | --- | --- |
+| Titan, street | 500 | 0.37 / 0.13 | 1.55 / 0.98 | 3/4/15/475 |
+| Titan, street | 1,000 | 0.78 / 0.25 | 2.13 / 1.32 | 2/14/34/947 |
+| Titan, street | 2,000 | 1.80 / 0.56 | 3.78 / 2.59 | 3/29/53/1,911 |
+| Titan, street | 5,000 | 4.94 / 1.62 | 9.90 / 6.06 | 7/82/167/4,732 |
+| Titan, aerial | 2,000 | 1.03 / 0.37 | 2.57 / 1.60 | 0/0/0/1,855 |
+| Titan, aerial | 5,000 | 3.66 / 1.20 | 6.41 / 3.58 | 0/0/0/4,610 |
+| Street, street | 500 | 0.70 / 0.19 | 1.74 / 1.20 | 11/23/63/389 |
+| Street, street | 2,000 | 4.22 / 0.94 | 8.26 / 4.38 | 35/122/224/1,555 |
+| Street, street | 5,000 | 11.20 / 3.27 | 15.36 / 7.77 | 0/142/844/3,859 |
+
+Quest tier, Titan street eye: 500: 0.20 before, 0.85 after; 2,000: 1.85 before, 3.58 after; 5,000: 4.62 before,
+9.48 after. The raw outputs are not committed; run the scripts again for new numbers.
+
+The SDF bodies cost more CPU than the capsules: 2 to 4 times the bodies' update. Where it goes (a CPU profile of
+the Titan street case at 500): the field programs' change check (every channel of every slot is compared each
+frame, about 0.3 ms with 12 + 32 slots), the posing of the live slots, and the per-person fade and instance packing
+(about 0.3 microseconds a person). Measures taken: no program update when no slot is live (the idle compare was
+0.17 ms), channel names made once a slot, colours packed once a person, no arrays allocated per person a frame,
+smaller live programs on desktop (12 + 32 slots, from 16 + 48). Still to do: split the live programs into chunks of
+8 slots so only chunks in use are compared.
+
+**Rebuild of Drift City's district** (`--rebuild`: the eye walks east from the market at 12 m/s for 60 s, 4 to 5 new
+districts): the longest frame of the crowd and the frames over 16 ms.
+
+| count | before: longest / frames over 16 ms | after: longest / over 16 ms | after: the build spread over |
+| --- | --- | --- | --- |
+| 500 | 82 ms / 2 | 12 ms / 0 | 12 frames, 58 ms in all |
+| 1,000 | 143 ms / 4 | 11 ms / 0 | 13 frames, 47 ms |
+| 2,000 | 244 ms / 8 | 31 ms / 31 | 25 frames, 104 ms |
+| 5,000 | 495 ms / 20 | 72 ms / 242 | 71 frames, 325 ms |
+
+Quest tier: 2,000: 128 ms before, 14 ms after (0 frames over 16 ms). The stall is gone up to 2,000 people; at 5,000
+the steady cost itself is over 16 ms at times (the bodies, above) and the longest frame (72 ms) is a garbage
+collection after the new district's allocations, not a build step (the longest step is under 10 ms).
+
+**What the Quest tier can afford for the live SDF near band** (an estimate from the caps and the cab numbers, not
+measured on a headset): the Quest and phone tiers keep 4 live near people and 12 live mid people (`sdfSlots` in
+`body.js`); the desktop tier keeps 12 and 32. A near person at 130 px or more covers about a quarter of the pixels of
+a near cab, and its per-part bounds keep the march short, so 4 near people cost about one near cab: an estimated 1 to
+2 ms of GPU time for the two eyes. The mid people are smaller on the screen and march fewer primitives. Do not raise
+the Quest caps before a measurement on a headset (`?gputime=split`, the `quest-webxr` skill).
+
+**GPU in a headless Chromium** (`node scripts/crowds-browser.mjs --dist <after> --before <before> --plan ab|counts`,
+`?offscreen&gputime=split`; WebGPU on SwiftShader, 960 × 600, the after build and the 5b8842c0 build one after the
+other for each row). GPU ms a frame from the split timer: "scene" is the whole frame, "fields" the field renderer's
+pass (the live SDF people, cabs and characters), "after" the passes after it. SwiftShader is a CPU rasteriser: use
+the numbers to compare rows, not as frame times. "Page CPU" is the page's people time a frame (SwiftShader shares
+the cores, so it is noisy).
+
+| World, eye | count | before: scene / fields / after GPU ms | after: scene / fields / after GPU ms | triangles before → after | page CPU ms before → after |
+| --- | --- | --- | --- | --- | --- |
+| Titan market | 500 | 7,492 / 0 / 1,278 | 10,168 / 280 / 1,543 | 556k → 576k | 9.5 → 51.6 |
+| Titan market | 1,000 | 5,781 / 0 / 777 | 8,438 / 347 / 1,194 | 565k → 636k | 22.3 → 40.7 |
+| Titan market | 2,000 | 7,802 / 0 / 1,399 | 9,681 / 235 / 1,317 | 598k → 754k | 49.8 → 45.3 |
+| Titan market | 2,000 (second run) | 5,337 / 0 / 811 | 5,393 / 161 / 895 | 598k → 754k | 22.8 → 46.3 |
+| Titan market | 5,000 | 6,096 / 0 / 862 | 8,132 / 289 / 1,343 | 670k → 1,110k | 46.7 → 76.7 |
+| Titan, from above | 2,000 | 3,970 / 0 / 100 | 4,366 / 0 / 109 | 292k → 391k | 19 → 19 |
+| Moglob street | 1,000 | 3,441 / 224 / 69 | 5,076 / 453 / 78 | 1,565k → 1,618k | 24.1 → 24.1 |
+
+The two 2,000 rows of the same case differ by 45 %: SwiftShader's times move with the machine's load. What holds in
+every row: the crowd is 4 draws at every count (near, mid, far, dot; the capsule crowd was 5); the live SDF people
+(2 or 3 near, up to 32 mid on desktop) make a fields pass of 160 to 350 ms where the capsules made none, 2 to 4 % of
+the scene's time; the far and dot bakes add 20k to 440k triangles (5,000 people: 270 far × 468 + 4,712 dot × 102).
+On the Moglob street the fields pass already held the cabs and Crumble; the people add about 230 ms to it. From above,
+every person is a dot (no live SDF), and the cost is the dots' triangles only.
+
+**Where a baked mesh is used:** only at far and dot. Far is `tessellatePerson` of the mid definition at 6 × 4 (468
+triangles), dot at 3 × 2 with the torso, head, legs, coat and helmet only (102 triangles); both are posed in the
+vertex stage from the instance data (`gpu-mesh.js`, kind 29). Near and mid are the live SDF through the field
+renderer, one instanced program each.
+
+### 11.8 Captures
+
+All in `docs/img/`, from the headless runs above (SwiftShader); 960 × 600 unless "phone" (390 × 844).
+
+- The Titan market, 2,000 people, before and after: `crowds-sdf-titan-market-before-20261215.jpg`,
+  `crowds-sdf-titan-market-20261215.jpg`. Before, the capsule people pack one aisle; after, people stand at the stalls,
+  walk the aisles and stand in groups.
+- The same at 5,000: `crowds-sdf-titan-market-before5000-20261215.jpg`, `crowds-sdf-titan-market-5000-20261215.jpg`.
+- Phone, the market (a queue at a stall in the aisle): `crowds-sdf-titan-market-phone-20261215.jpg`.
+- Phone, close: a seated person in a coat on a bench, 1.7 m from the eye (the live near SDF; the speckle is the
+  cross-fade from mid, 3 frames after the eye moved; the fade runs on the simulation clock): `crowds-sdf-closeup-titan-market-phone-20261215.jpg`.
+- From above: `crowds-sdf-titan-aerial-20261215.jpg`, phone `crowds-sdf-titan-aerial-phone-20261215.jpg` (the people
+  are dots, a few pixels each).
+- The Moglob street, 1,000 people, before and after: `crowds-sdf-moglob-street-before-20261215.jpg`,
+  `crowds-sdf-moglob-street-20261215.jpg`; phone `crowds-sdf-moglob-street-phone-20261215.jpg`.
+
+A fault found in the phone close-up and fixed: a seated person's coat hem came from the secondary physics (a pendulum
+from the chest held above the knees), so on a bench it stood out 0.6 m behind or beside the person as a long blob.
+Now the coat lies on the thighs when seated, the physics only swings the hem about its rest point (at most 0.12 H to
+the side), and the coat is never longer than 0.36 H (test: "a seated coat lies on the thighs").
+
+### 11.9 Links (live after the next rebuild of `app/`)
+
+- The Titan market, eye at street level: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1
+- Drift City from above, 5,000 people: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?view=aerial&crowd=5000
+- The Moglob street, 1,000 people: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=street&crowd=1000
+- Squibb's patrol: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#patrol
+
+The last commit with the capsule bodies is f90ad172.
+
+### 11.10 Not verified
+
+- No measurement on a headset, a phone or a real GPU. All GPU times are SwiftShader in a headless Chromium: compare
+  them with each other only.
+- The motion is not examined at frame rate (SwiftShader gives a few frames a second): the lope, the cross-fade and
+  the queues are checked in Node and in still captures only.
+- The cross-fade's stability in XR stereo is by design (the dither hash uses the object-space position, the same in
+  the two eyes); it is not examined in a headset.
+- The Stinkyfish (WebGPU) output of the person is seen only through Dawn's software adapter.
+- Moglob's road data has no footway class: the street routes keep to offsets of the road loop and avoid the OSM
+  greens; they do not follow real footways.
+- The "after" build contains the commits of other agents (the compositor, the placed scenes), so the scene GPU times
+  are not only the effect of this work. The fields pass and the people's CPU time are.
+- The SDF bodies cost 2 to 4 times the CPU of the capsule bodies (11.7). Chunked live programs are the next step.
+- The Moglob close-up capture shows Crumble (the world's first character), not a person: there is no phone close-up
+  of a Moglob street person.

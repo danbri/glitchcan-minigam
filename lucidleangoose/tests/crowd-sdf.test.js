@@ -59,6 +59,24 @@ test('a person\'s parameters: features left out are not written; heights and bui
   assert.ok(heights.size > 10)
 })
 
+test('a seated coat lies on the thighs: the hem near the knees and never longer than the coat', () => {
+  const b = bodyParams(7, { age: 40 })
+  const w = new Float32Array(JOINT_COUNT * 3)
+  poseInto(w, b, { sit: 1, speed: 0, phase: 0, t: 0 })
+  const pal = Object.fromEntries(['skin', 'upper', 'lower', 'hair', 'shoe', 'coat', 'hat', 'glass', 'card'].map((n) => [n, [0.5, 0.5, 0.5]]))
+  // a secondary-physics hem far behind the seat (a pendulum pushed out by the bench) is not used when seated
+  const P = [w[0], w[1], w[2]]
+  const out = personSignals({}, w, b, { look: { outfit: 'coat', features: FEATURE.Skirt }, palette: pal, hem: [P[0], P[1] - 0.1, P[2] - 1.2] })
+  const d = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2])
+  const knees = [0, 1, 2].map((i) => (out.lKnee[i] + out.rKnee[i]) / 2)
+  assert.ok(d(out.hem, knees) < 0.1 * b.H, 'the hem at the knees')
+  assert.ok(d(out.hem, out.waist) <= 0.36 * b.H + 1e-6)
+  // standing with a wild physics hem: clamped to the coat's length
+  poseInto(w, b, { walk: 1, speed: 1.3, phase: 0.2, t: 0 })
+  const st = personSignals({}, w, b, { look: { outfit: 'coat', features: FEATURE.Skirt }, palette: pal, hem: [w[0] + 3, w[1], w[2]] })
+  assert.ok(d(st.hem, st.waist) <= 0.36 * b.H + 1e-6)
+})
+
 test('Titan\'s gravity: a lope with a float phase, longer strides, a higher arc', () => {
   const earth = bodyParams(11, { age: 30 })
   const titan = bodyParams(11, { age: 30, gravity: TITAN_G })

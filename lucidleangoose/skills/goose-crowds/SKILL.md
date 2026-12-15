@@ -69,3 +69,12 @@ SDF people, the market, the lope, the cross-fade and the spread rebuild). This f
   `setGoal`), eat goes to the shortest queue, and an aisle has five spots, not 27. Walkers held up for a second
   squeeze past (`squeeze` shrinks the contact radius by up to 45 %).
 - Wanderers that never stop look like a conveyor: 40 % of strolls stop 6 to 22 s at the spot.
+- **A secondary-physics point must not set a part's shape outright.** The coat hem was a pendulum from the chest,
+  held above the knees; on a bench the knees rise to the seat, so the pendulum stood out 0.6 m behind the person and
+  the coat drew as a long blob. Only the phone close-up showed it. Now `personSignals` puts the hem at a rest point
+  from the pose (the knees when seated) and lets the physics swing it at most 0.12 H to the side, and the coat is never
+  longer than 0.36 H. Give every simulated attachment a rest point from the pose and a limit, and look at a close-up
+  of each state (walk, sit, talk, carry) before calling the look done.
+- **The close-up capture (`--closeup 1`) takes the world's first character**: in Moglob that is Crumble, not a person.
+  Three frames after the eye moves, the subject is still in the cross-fade (dither speckle): the fade clock is the
+  simulation's clock (`system.time`), which moves by each frame's world step, not by wall time.

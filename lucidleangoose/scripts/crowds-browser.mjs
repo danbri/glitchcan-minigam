@@ -1,6 +1,6 @@
 // Headless A/B of the crowds (docs/characters-20261215.md, section 10): each scene in a build of the commit
-// before the change (--before <built app>) and in this one, interleaved, and (--plan counts) this build at
-// ?crowd=500, 1000, 2000, 5000. For each: the CPU of the people a frame (ms, performance.now in the page:
+// before the change (--before <built app>) and in this one, interleaved, and (--plan counts) this build (and the
+// build before, interleaved, with --before) at ?crowd=500, 1000, 2000, 5000. For each: the CPU of the people a frame (ms, performance.now in the page:
 // titanCity.stats().crowd.cpu_ms or streetCrowd.stats().cpu_ms; the build before has no such number), the whole
 // world step (all world.animate systems), the draws and triangles of the frame and the GPU scene pass
 // (?gputime=split; SwiftShader, so relative only), and a capture.
@@ -64,7 +64,12 @@ for (const scene of SCENES) {
   if (PLAN === 'ab') {
     if (BEFORE) runs.push([scene, 'before', BEFORE, ''])
     runs.push([scene, 'after', dist, ''])
-  } else for (const n of COUNTS) runs.push([scene, 'crowd' + n, dist, 'crowd=' + n])
+  } else
+    for (const n of COUNTS) {
+      // with --before, each count in the build before and then this one (interleaved)
+      if (BEFORE) runs.push([scene, 'before' + n, BEFORE, 'crowd=' + n])
+      runs.push([scene, 'crowd' + n, dist, 'crowd=' + n])
+    }
 }
 const browser = await chromium.launch({
   executablePath: findChromium(),
@@ -147,7 +152,7 @@ for (const [scene, mode, root, extra] of runs) {
       }, FRAMES)
       Object.assign(row, res)
       if (out && scene.shot) {
-        const name = (PLAN === 'ab' ? PREFIX + '-default-' + scene.shot + '-' + mode : PREFIX + '-thousands-' + scene.shot + '-' + mode.slice(5)) + (VW < 600 ? '-phone' : '')
+        const name = (PLAN === 'ab' ? PREFIX + '-default-' + scene.shot + '-' + mode : PREFIX + '-thousands-' + scene.shot + '-' + mode.replace(/^crowd/, '')) + (VW < 600 ? '-phone' : '')
         await page.screenshot({ path: path.join(out, name + '-20261215.jpg'), type: 'jpeg', quality: 72 })
       }
       if (out && scene.shot && arg('closeup') != null) {
@@ -177,7 +182,7 @@ for (const [scene, mode, root, extra] of runs) {
           return true
         })
         if (ok) {
-          const name = (PLAN === 'ab' ? PREFIX + '-closeup-' + scene.shot + '-' + mode : PREFIX + '-closeup-' + scene.shot + '-' + mode.slice(5)) + (VW < 600 ? '-phone' : '')
+          const name = (PLAN === 'ab' ? PREFIX + '-closeup-' + scene.shot + '-' + mode : PREFIX + '-closeup-' + scene.shot + '-' + mode.replace(/^crowd/, '')) + (VW < 600 ? '-phone' : '')
           await page.screenshot({ path: path.join(out, name + '-20261215.jpg'), type: 'jpeg', quality: 80 })
           row.closeup = await page.evaluate(() => {
             clearInterval(window.__closeup)
