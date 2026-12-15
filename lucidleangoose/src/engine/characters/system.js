@@ -28,8 +28,9 @@ const LEVEL = ['near', 'mid', 'far', 'dot', 'hidden']
 export const STEER_KEYS = ['move', 'look', 'say', 'emotion', 'gesture', 'goal', 'action']
 /** How near a goal (m) is near enough when people already there hold a walker up, by the goal's kind. */
 const NEAR_ENOUGH = { talk: 1.5, wander: 1.8, browse: 1.1, wait: 1.5, sit: 0 }
-/** The cape's cloth (kg). */
-const CAPE_MASS = 0.5
+/** The cape (kg): an insulated suit cape, 1 kg for 0.25 m2 (a light 0.5 kg cape trails at 36 deg at a walk in Titan's
+ * thick air and reads as a board; see the goose-crowds skill). */
+const CAPE_MASS = 1
 // the glider's cape (person-field.js FEATURE.Cape)
 const hasCape = (p) => !!(p.dress && p.dress.features & 2048)
 const MOOD_OF = { neutral: 0, happy: 0.7, curious: 0.3, sad: -0.7, angry: -0.3, surprised: 0.2, thinking: -0.1, sleepy: -0.5 }
