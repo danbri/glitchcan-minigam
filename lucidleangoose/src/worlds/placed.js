@@ -729,6 +729,10 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
       if (ok && lastCamera) update(lastCamera)
       return ok
     },
+    /** The scenes shown or loading now (gate open), with their distance from the eye (metres): [{ entry, distance }]. */
+    shown: () => [...states.records.values()].filter((r) => r.state === 'active' || r.state === 'loading').map((r) => ({ entry: r.entry, distance: r.distance })),
+    /** Where the eye was at the last update: { lon, lat, h } on the globe (Earth's lon; h above the ellipsoid), or null. */
+    eye: () => (lastCamera ? globe.geodetic([eye.x, eye.y, eye.z]) : null),
     /** The scene the person is in ({ id, sub }) or null; onFocus(fn) is told of each change (returns the undo). */
     focus: () => (focused ? { id: focused.p.id, name: focused.p.name, place: focused.p.place, sub: focused.sub } : null),
     onFocus(fn) {

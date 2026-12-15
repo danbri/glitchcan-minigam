@@ -2,9 +2,9 @@
 // gate, event triggers, ambience weight and the activation state machine, with no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PLACED, eventDue, gateOpen, lookWeight, placedLabels, placedLink, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
+import { LABEL_REACH_MAX, PLACED, eventDue, eyeLabels, gateOpen, lookWeight, placedLabels, placedLink, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
 import { readFileSync } from 'node:fs'
-import { multiversePlaces } from '../src/multiverse.js'
+import { SITES, multiversePlaces } from '../src/multiverse.js'
 
 const byId = (id) => PLACED.find((p) => p.id === id)
 
@@ -244,24 +244,71 @@ test('One Earth: the water takes any placed whale (gpu-ocean.js whaleFrame)', as
 })
 
 // The jellyfish capture showed "Crumble" over "Breach": Moglob's street character's name (updateViewButton, on any
-// tool call) and the whale's chapter left in #place when the focus moved to the jellyfish.
-test('Placed scene labels: every scene shows its own name and place, not the street character or the last scene', () => {
-  const base = { title: 'Crumble', sequence: 'Canary Wharf', place: 'Patrol' }
+// tool call) and the whale's chapter left in #place when the focus moved to the jellyfish. Then (2026-12-15) above
+// Stromboli the labels said "Crumble", "Canary Wharf", "Patrol": the street's labels with nothing placed in focus.
+// eyeLabels gives the labels from what is under the eye only; main.js showLabels is their one writer in #moglob.
+test('Labels under the eye: every placed scene shows its own name and place, not the street character or the last scene', () => {
+  const home = { labels: { title: 'Crumble', sequence: 'Canary Wharf', place: 'Patrol' }, lon: -0.0195, lat: 51.5049, body: 'earth', radius_m: 1500, up_m: 150 }
+  const ctx = { body: 'earth', bodyName: 'Earth', world: 'Moglob', home, sites: Object.values(SITES) }
   for (const p of PLACED) {
-    const l = placedLabels({ id: p.id, name: p.name, place: p.place }, base)
-    assert.equal(l.title, p.name, p.id)
-    assert.equal(l.sequence, p.place, p.id)
-    // no label is carried over from the scene before (the whale's 'Breach') or from the world
-    assert.equal(l.place, '', p.id)
+    const focus = { id: p.id, name: p.name, place: p.place }
+    for (const l of [placedLabels(focus, home.labels), eyeLabels({ ...ctx, focus, eye: { lon: p.anchor.lon, lat: p.anchor.lat, h: 50 } })]) {
+      assert.equal(l.title, p.name, p.id)
+      assert.equal(l.sequence, p.place, p.id)
+      // no label is carried over from the scene before (the whale's 'Breach') or from the world
+      assert.equal(l.place, '', p.id)
+    }
+    // Near the scene but not in it (no focus): the site under the eye, never the street's labels.
+    const near = eyeLabels({ ...ctx, eye: { lon: p.anchor.lon, lat: p.anchor.lat, h: 3000 } })
+    assert.notEqual(near.title, 'Crumble', p.id)
+    assert.equal(near.place, '', p.id)
+    if (p.site !== 'canary-wharf') assert.equal(near.title, SITES[p.site].name, p.id)
   }
-  assert.equal(placedLabels(null, base), base)
-  // main.js routes every title write that can run in Moglob through the helper
+  assert.equal(placedLabels(null, home.labels), home.labels)
+})
+
+test('Labels under the eye: world-level views far from any placed scene', () => {
+  const home = { labels: { title: 'Crumble', sequence: 'Canary Wharf', place: 'Patrol' }, lon: -0.0195, lat: 51.5049, body: 'earth', radius_m: 1500, up_m: 150 }
+  const ctx = { body: 'earth', bodyName: 'Earth', world: 'Moglob', home, sites: Object.values(SITES) }
+  const at = (lon, lat, h, extra = {}) => eyeLabels({ ...ctx, ...extra, eye: { lon, lat, h } })
+  // above Stromboli (the reported case): 4 km up over the crater, and 6 km to the side
+  assert.deepEqual(at(15.211, 38.7937, 4000), { title: 'Stromboli', sequence: 'Earth', place: '' })
+  assert.deepEqual(at(15.211, 38.85, 4000), { title: 'Stromboli', sequence: 'Earth', place: '' })
+  // far from everything: the mid Atlantic, the Alps, the Sahara at street and at aircraft height: the world and the body
+  for (const [lon, lat] of [[-30, 40], [8, 46.5], [5, 23]])
+    for (const h of [100, 9000]) assert.deepEqual(at(lon, lat, h), { title: 'Moglob', sequence: 'Earth', place: '' }, [lon, lat, h].join())
+  // from orbit over London: no site is under the eye (reach is at most LABEL_REACH_MAX)
+  assert.deepEqual(at(-0.0195, 51.5049, 20e6), { title: 'Moglob', sequence: 'Earth', place: '' })
+  assert.deepEqual(at(-0.0195, 51.5049, LABEL_REACH_MAX * 2), { title: 'Moglob', sequence: 'Earth', place: '' })
+  // high over Canary Wharf, out of the street: the site, not the character
+  assert.deepEqual(at(-0.0195, 51.5049, 3000), { title: 'Canary Wharf', sequence: 'Earth', place: '' })
+  // on the street: the street's own labels (Crumble on patrol)
+  assert.deepEqual(at(-0.019, 51.5045, 60), home.labels)
+  // Hampstead, 1 km up and out of the fox glade's focus: the site
+  assert.equal(at(-0.1645, 51.5733, 1000).title, 'Hampstead Heath')
+  // Earth -1: the street of Earth is not there; its own site and body name
+  assert.deepEqual(at(0.0195, 51.5049, 300, { body: 'earth-1', bodyName: 'Earth -1' }), { title: 'Canary Wharf, Earth -1', sequence: 'Earth -1', place: '' })
+  // a shown scene with no focus within its label_m (the wizard battle on the Bank East roofs, inside the street's
+  // home circle): the scene's labels, not Crumble's; outside label_m, or not shown (gate shut), never the scene
+  const wiz = byId('wizard-battle')
+  assert.deepEqual(at(-0.020109, 51.502598, 200, { shown: [{ entry: wiz, distance: 90 }] }), { title: wiz.name, sequence: wiz.place, place: '' })
+  assert.equal(at(-0.020109, 51.502598, 200, { shown: [{ entry: wiz, distance: 900 }] }).title, 'Canary Wharf')
+  assert.equal(at(-0.020109, 51.502598, 200).title, 'Canary Wharf')
+  for (const p of PLACED) assert.ok((p.label_m ?? p.focus_m) > 0, p.id + ': a scene needs label_m or focus_m to be named')
+  // before the first frame (no eye yet): the home labels, as load() wrote them
+  assert.deepEqual(eyeLabels({ ...ctx, eye: null }), home.labels)
+})
+
+test('main.js: one writer of the labels in a globe world (showLabels), fed by eyeLabels', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
-  const focusFn = main.slice(main.indexOf('function placedFocus('), main.indexOf('function navigate('))
-  assert.match(focusFn, /placedLabels\(focus, world\.placedBase\)/)
+  const focusFn = main.slice(main.indexOf('function placedFocus('), main.indexOf('// Where the world'))
   // the labels are written before the whale's panel, which then writes its live chapter into #place
-  assert.ok(focusFn.indexOf("$('#place').textContent = labels.place") < focusFn.indexOf('whaleUI.set(world)'))
+  assert.ok(focusFn.indexOf('showLabels(world, true)') > 0 && focusFn.indexOf('showLabels(world, true)') < focusFn.indexOf('whaleUI.set(world)'))
+  assert.doesNotMatch(focusFn, /textContent =/)
+  const fn = main.slice(main.indexOf('function labelsUnderEye('), main.indexOf('function navigate('))
+  assert.match(fn, /eyeLabels\(\{ focus: placed\.focus\(\), eye/)
+  // the street's character name and the viewpoint labels go into the home labels in a globe world
   const button = main.slice(main.indexOf('function updateViewButton('), main.indexOf("$('#patrol-view').onclick"))
-  assert.match(button, /placedLabels\(player\.world\.moglob\?\.placed\?\.focus\(\) \?\? null, \{ title: avatarName\(active\) \}\)/)
-  assert.doesNotMatch(button, /\$\('h1'\)\.textContent = avatarName/)
+  assert.match(button, /labelHome\.labels\.title = avatarName\(active\)/)
+  assert.match(button, /Object\.assign\(player\.world\.labelHome\.labels/)
 })

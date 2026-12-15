@@ -118,6 +118,21 @@ Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
   empty chapter) or the host's own labels (`world.placedBase`, read once), and every writer asks it. A probe that
   sets a `textContent` setter on `h1`, `#sequence`, `#place` and records the stack of each write finds the writer
   in one run (scratch `probe-label.mjs` style). Test: tests/placed.test.js "Placed scene labels".
+- **The labels come from what is under the eye, not only from the focus** (2026-12-15, second fix). Above
+  Stromboli with no scene in focus the labels still said "Crumble", "Canary Wharf", "Patrol": the focus-only rule
+  fell back to the world's base labels, which are the street character's wherever the eye is. Now
+  `eyeLabels({ focus, eye, home, sites, shown, ... })` (placed-scenes.js) decides, in this order: the focus; a
+  shown or loading scene within its `label_m` (default `focus_m`; the wizard battle has `label_m` 150 and no
+  focus, Squibb's home `label_m` 500 because its link's eye is 420 m from the cave floor); the home labels
+  (Crumble's street: 1.5 km round Canary Wharf, below 150 m above the ellipsoid); the nearest `SITES` entry
+  within max(2 km, 2 x height) of the point under the eye; else the world and the body ("Moglob", "Earth").
+  `showLabels(world)` in main.js is the one writer in a globe world; it runs each frame and writes only when the
+  labels change, so the live labels of the focused scene (whale chapter, fox move) stay. Characters write into
+  `world.labelHome.labels`, never into the page. Checks: tests/placed.test.js "Labels under the eye",
+  `node scripts/labels-browser.mjs` (the write probe as a check: every write must come from `showLabels` or the
+  focused scene's live label; every PLACED link; mid Atlantic, Alps, orbit, Earth -1).
+- **`go_to {link}` with `#moglob?view=street` did not move the view** in the probe (the reply's route was the old
+  aerial one), so a street check through it tests the old view. Load the page with the street hash.
 - **A placed scene's anatomy lives on its sub-world** (`sub.anatomy`, `registerAnatomy(sub, …)`); the panel merges
   the focused scene's providers with the host's. Step the character with `inside.clock.scale(dt)` so the panel's
   pause, step and rate work, and dispose the provider in the scene's cleanup.

@@ -674,6 +674,33 @@ the scene when the beat names it.
 - `app/` is not rebuilt by this work: the live row loads the committed `app/`, which has no adapter until the
   owner rebuilds it. Until then the story plays as text with an inert world frame.
 
+## 0f. The labels say what is under the eye (2026-12-15)
+
+Fault: from above Stromboli (https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211&lat=38.7937&range=6000&heading=160&pitch=35)
+the title, `#sequence` and `#place` said "Crumble", "Canary Wharf", "Patrol". A probe that records each write to
+the three labels and `document.title` with the writer's stack found the writers: `load()` wrote the street
+character's labels (Moglob's `world.crumble`), `updateViewButton()` wrote the character's name again, and the
+first fix (`placedLabels`) replaced them only while a scene had the focus.
+
+Now, in a globe world (#moglob), the labels come from what is under the eye and from nothing else
+(`eyeLabels`, src/engine/placed-scenes.js), in this order:
+
+| under the eye | title | sequence | place |
+|---|---|---|---|
+| a placed scene in focus (within `focus_m`) | scene name | scene place | empty, then the scene's live label (whale chapter, fox move) |
+| a shown or loading scene within `label_m` (default `focus_m`) | scene name | scene place | empty |
+| Crumble's street (1.5 km round Canary Wharf, below 150 m above the ellipsoid) | Crumble or Bramble | Canary Wharf | Crumble's state |
+| a site of `SITES` (multiverse.js) within max(2 km, 2 x eye height) of the ground point; eye below 20 km | site name | body name | empty |
+| anything else (open sea, mountains, orbit) | Moglob | Earth or Earth -1 | empty |
+
+`showLabels(world)` (src/main.js) is the one writer of the labels in a globe world. It runs each frame and writes
+only on a change. The characters write into `world.labelHome.labels`. Worlds with no globe keep their own labels
+from `load()`.
+
+Checks: tests/placed.test.js ("Labels under the eye", 3 tests, every PLACED entry and world-level views) and
+`node scripts/labels-browser.mjs` (17 views; each label write must come from `showLabels` or from the focused
+scene's live label). Result on 2026-12-15: all passed (WebGPU on SwiftShader, 390 x 844).
+
 ## 1. Deep links into any scene
 
 Every scene (each world, each route alias such as `#fox`, each Lucid artwork) has one link form:

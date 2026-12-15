@@ -95,6 +95,9 @@ export const PLACED = Object.freeze([
     events: Object.freeze([Object.freeze({ id: 'clash', near_m: 250, rearm_m: 600 })]),
     // "for those ready to see it" (owner, 2026-12-15): a story variable, set by a FINK story, set_story_var or vars= in a link.
     gate: Object.freeze({ var: 'ready_for_wizards' }),
+    // No focus (no panels of its own), but within 150 m of the roosts the labels name the battle (eyeLabels); the
+    // street under the roofs (Crumble's, about 155 m down) is never that near.
+    label_m: 150,
     view: Object.freeze({ range: 80, heading: 350, pitch: 8 }),
     source: 'The roosts of the Rookstorm scene (rook-flight.js) in the Docklands model frame (geo-frame.js DOCKLANDS)',
   }),
@@ -119,6 +122,8 @@ export const PLACED = Object.freeze([
     // Squibb looks up when a person comes within 80 m of the floor (down the shaft); breathe: a breath of fire.
     events: Object.freeze([Object.freeze({ id: 'wake', name: 'Squibb wakes', near_m: 80, rearm_m: 300 }), Object.freeze({ id: 'breathe', name: 'Fire breath', manual: true })]),
     focus_m: 90,
+    // The labels name the home from the terrace over the shaft: its link's eye is 420 m from the cave floor (measured).
+    label_m: 500,
     gate: null,
     view: Object.freeze({ range: 260, heading: 160, pitch: 35 }),
     approximate: true,
@@ -161,6 +166,51 @@ const D2R = Math.PI / 180
 export function placedLabels(focus, base) {
   if (!focus) return base
   return { title: focus.name, sequence: focus.place ?? '', place: '' }
+}
+
+/** Sites a label may name: within twice the eye's height of the point under it (metres), and at least LABEL_REACH_MIN. */
+export const LABEL_REACH_MIN = 2000
+/** The longest reach (metres); an eye higher than this above the ellipsoid names no site, only the world and the body. */
+export const LABEL_REACH_MAX = 20000
+
+/**
+ * The page's labels in a globe world (#moglob) from what is under the eye, and from nothing else: the placed scene
+ * the person is in (placedLabels), else a shown scene within its label_m (default focus_m; the wizard battle has
+ * label_m and no focus), else the world's own characters' labels while the eye is in their home (Crumble's street
+ * at Canary Wharf), else the nearest site under the eye, else the world and the body. A label left by a
+ * character or a scene somewhere else is never shown (the bug: "Crumble", "Canary Wharf", "Patrol" above Stromboli).
+ *   focus: placed.js focus() or null. eye: { lon, lat, h } (the body's lon and lat, h metres above the ellipsoid),
+ *   or null before the first frame (then home labels). body, bodyName: 'earth', 'Earth'. world: the world's name.
+ *   home: { labels: { title, sequence, place }, lon, lat, body, radius_m, up_m } or null: shown while the eye is less
+ *   than radius_m from the home point and less than up_m above the ellipsoid (the street, not the roofs above it). sites: [{ name, body, lon, lat, orbit }].
+ *   shown: [{ entry (a PLACED entry), distance (metres from the eye) }], the scenes shown or loading now (placed.js shown(); a shut gate keeps a scene out).
+ */
+export function eyeLabels({ focus = null, eye = null, body = 'earth', bodyName = 'Earth', world = '', home = null, sites = [], shown = [] } = {}) {
+  if (focus) return placedLabels(focus, null)
+  let scene = null
+  for (const { entry, distance } of shown) {
+    const reach = entry.label_m ?? entry.focus_m ?? 0
+    if (distance <= reach && (!scene || distance < scene.distance)) scene = { entry, distance }
+  }
+  if (scene) return placedLabels(scene.entry, null)
+  const none = { title: world, sequence: bodyName, place: '' }
+  if (!eye) return home?.labels ?? none
+  const h = Math.max(0, eye.h ?? 0)
+  if (home && home.body === body && h <= (home.up_m ?? home.radius_m) && surfaceDistance(eye.lon, eye.lat, home.lon, home.lat) <= home.radius_m)
+    return home.labels
+  if (h > LABEL_REACH_MAX) return none
+  const reach = Math.max(LABEL_REACH_MIN, 2 * h)
+  let best = null,
+    nearest = Infinity
+  for (const s of sites) {
+    if (s.body !== body || s.orbit || s.lon == null || s.lat == null) continue
+    const d = surfaceDistance(eye.lon, eye.lat, s.lon, s.lat)
+    if (d <= reach && d < nearest) {
+      best = s
+      nearest = d
+    }
+  }
+  return best ? { title: best.name, sequence: bodyName, place: '' } : none
 }
 
 /** The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to). */

@@ -7,7 +7,7 @@ import { PlaybackWatch } from './playback-watch.js'
 import { acts } from './worlds/sky-route.js'
 import { renderLayers } from './scene-layers.js'
 import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-control.js'
-import { placedLabels, retiredRoute } from './engine/placed-scenes.js'
+import { eyeLabels, retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { attachFinkWorld } from './fink-world.js'
@@ -88,7 +88,7 @@ import { sourcesPanel } from './sources-panel.js'
 import { timePlacePanel } from './time-place-panel.js'
 import { toolsPanel } from './tools-panel.js'
 import { multiverseMap } from './multiverse-map.js'
-import { MAP_ROUTE, multiversePlaces } from './multiverse.js'
+import { BODIES, MAP_ROUTE, SITES, multiversePlaces } from './multiverse.js'
 import './scene-shell.css'
 
 const $ = (s) => document.querySelector(s)
@@ -801,14 +801,9 @@ function placedFocus(world) {
   world.placedActors?.()
   const focus = world.moglob.placed.focus()
   world.placedActors = focus && world.controls ? registerActors(world.controls, focus.sub) : null
-  // The scene's own name while the person is in it; the world's again when they leave. Written before the
-  // panels, so a scene with a live label (the whale's chapter, whale-player.js) writes #place over it.
-  world.placedBase ??= { title: $('h1').textContent, sequence: $('#sequence').textContent, place: $('#place').textContent }
-  const labels = placedLabels(focus, world.placedBase)
-  $('h1').textContent = labels.title
-  $('#sequence').textContent = labels.sequence
-  $('#place').textContent = labels.place
-  document.title = labels.title + ' · Lucid Goose'
+  // The scene's own name while the person is in it; what is under the eye again when they leave. Written before
+  // the panels, so a scene with a live label (the whale's chapter, whale-player.js) writes #place over it.
+  showLabels(world, true)
   whaleUI.set(world)
   sparUI.set(world)
   soundUI.set(world)
@@ -821,6 +816,37 @@ function placedFocus(world) {
   $('#nodes').title = world.character ? 'Edit the SDF anatomy and expressions' : 'Open node studio'
   live.api.refresh()
   player.stillFrame = null
+}
+// Where the world's own characters are (Crumble's street, Jubilee Park): their labels show only while the eye is
+// here: 1.5 km round Canary Wharf and below 150 m above the ellipsoid (about 100 m over the street; the Bank East
+// roofs of the wizard battle are higher).
+const LABEL_HOME = Object.freeze({ lon: SITES['canary-wharf'].lon, lat: SITES['canary-wharf'].lat, body: 'earth', radius_m: 1500, up_m: 150 })
+/**
+ * The labels of a globe world (#moglob) from what is under the eye (placed-scenes.js eyeLabels), or null in a
+ * world with no globe (its labels are its own, from load()). The one writer of the title, #sequence and #place
+ * there: the world's own characters change world.labelHome.labels, never the page.
+ */
+function labelsUnderEye(world) {
+  const placed = world.moglob?.placed
+  if (!placed || !world.labelHome) return null
+  const body = world.body ?? 'earth'
+  const g = placed.eye()
+  // Earth -1 is Earth mirrored: its lon is Earth's negated (multiverse.js SITES give Earth -1 lon).
+  const eye = g && { lon: body === 'earth-1' ? -g.lon : g.lon, lat: g.lat, h: g.h }
+  return eyeLabels({ focus: placed.focus(), eye, body, bodyName: BODIES[body]?.name ?? body, world: world.labelHome.world, home: world.labelHome, sites: Object.values(SITES), shown: placed.shown() })
+}
+/** Write the labels under the eye when they change (force: write even if they did not, after a focus change). */
+function showLabels(world, force = false) {
+  const labels = labelsUnderEye(world)
+  if (!labels) return false
+  const key = labels.title + '\n' + labels.sequence + '\n' + labels.place
+  if (!force && key === world.labelKey) return true
+  world.labelKey = key
+  $('h1').textContent = labels.title
+  $('#sequence').textContent = labels.sequence
+  $('#place').textContent = labels.place
+  document.title = labels.title + ' · Lucid Goose'
+  return true
 }
 function navigate(fromAPI = false) {
   closeScenes()
@@ -1076,15 +1102,12 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     $('#timing').textContent = ''
     $('#perf-text').hidden = true
     timing = null
-    $('h1').textContent = world.patrol ? 'Squibb' : watching ? animal : w.name
-    $('#place').textContent = world.patrol
-        ? 'Patrol'
-        : giant
-          ? giant.label
-          : subject
-            ? subject.motion.label
-            : w.place
-    $('#sequence').textContent = subject
+    // The world's own labels (its characters' and its place). A globe world (#moglob) keeps them as its home
+    // labels and shows what is under the eye (showLabels, after the world's title below); other worlds show them.
+    const own = {
+      title: world.patrol ? 'Squibb' : watching ? animal : w.name,
+      place: world.patrol ? 'Patrol' : giant ? giant.label : subject ? subject.motion.label : w.place,
+      sequence: subject
         ? 'Jubilee Park'
         : world.patrol || giant
           ? 'Canary Wharf'
@@ -1096,14 +1119,24 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
                 ? 'LUCID'
                 : file || edited
                   ? 'FILE'
-                  : ''
-    if (world.rooks) $('#sequence').textContent = 'After dark'
+                  : '',
+    }
+    if (world.rooks) own.sequence = 'After dark'
     if (world.sparring) {
-      $('#sequence').textContent = 'Woodland'
+      own.sequence = 'Woodland'
       if (viewOptions.has('grab')) {
         const arena = world.sparring
         arena.sim.grab(viewOptions.has('view') ? arena.selected : arena.sim.leader)
       }
+    }
+    if (world.moglob?.placed) {
+      world.labelHome = { ...LABEL_HOME, world: w.name, labels: own }
+      showLabels(world, true)
+    } else {
+      $('h1').textContent = own.title
+      $('#place').textContent = own.place
+      $('#sequence').textContent = own.sequence
+      document.title = (world.patrol ? 'Squibb in Canary Wharf' : own.title) + ' · Lucid Goose'
     }
     world.drift?.attach(player.canvas)
     bindDrift(world.drift)
@@ -1112,8 +1145,6 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       world.drift.editing = true
     }
     if (w.id === 'london' && !watching && !world.patrol) updateViewButton()
-    document.title =
-      (world.patrol ? 'Squibb in Canary Wharf' : watching ? animal : w.name) + ' · Lucid Goose'
     $('#tags').replaceChildren(
       ...(details ?? [[FileBox, 'Local asset']]).map(([glyph, text]) => {
         const tag = element('span', text)
@@ -1296,7 +1327,10 @@ player.afterFrame = (dt, p) => {
   whaleUI.frame()
   sparUI.frame()
   rookUI.frame()
-  if (debugView && p.world.crumble && $('#place').textContent !== p.world.crumble.label)
+  if (p.world.labelHome) {
+    if (debugView && p.world.crumble) p.world.labelHome.labels.place = p.world.crumble.label
+    showLabels(p.world)
+  } else if (debugView && p.world.crumble && $('#place').textContent !== p.world.crumble.label)
     $('#place').textContent = p.world.crumble.label
   if (p.world.wildlife?.subject) {
     const { motion, species } = p.world.wildlife.subject
@@ -1586,10 +1620,14 @@ function updateViewButton() {
   if (player.world.bramble) {
     const name = tracker.companion ? 'Crumble' : 'Bramble'
     const active = tracker.companion ? 'bramble' : 'crumble'
-    // in a placed scene (Moglob's jellyfish, whale) the title is the scene's, not the street's character
-    const title = placedLabels(player.world.moglob?.placed?.focus() ?? null, { title: avatarName(active) }).title
-    $('h1').textContent = title
-    document.title = title + ' · Lucid Goose'
+    // A globe world (#moglob): the character's name is a home label, shown only while the eye is on its street.
+    if (player.world.labelHome) {
+      player.world.labelHome.labels.title = avatarName(active)
+      showLabels(player.world)
+    } else {
+      $('h1').textContent = avatarName(active)
+      document.title = avatarName(active) + ' · Lucid Goose'
+    }
     agentId = active
     $('#agent-id').value = active
     agentUpdate()
@@ -1603,7 +1641,10 @@ function updateViewButton() {
     button.title = night ? 'Return to daylight' : 'Night from Greenland Pier'
     button.setAttribute('aria-pressed', String(night))
     button.setAttribute('aria-label', button.title)
-    if (!player.world.moglob?.placed?.focus()) {
+    if (player.world.labelHome) {
+      Object.assign(player.world.labelHome.labels, { sequence: night ? 'After dark' : 'London', place: player.view.label })
+      showLabels(player.world)
+    } else {
       $('#sequence').textContent = night ? 'After dark' : 'London'
       $('#place').textContent = player.view.label
     }
