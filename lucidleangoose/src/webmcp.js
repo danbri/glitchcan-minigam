@@ -160,12 +160,73 @@ function makeTool(api, signal, [id, method, route, description, fields = {}, req
   }
 }
 
-// Newer browsers expose document.modelContext with async registration and
-// AbortSignal removal. Earlier implementations may register synchronously on
-// navigator.modelContext and provide unregisterTool or a returned disposer.
-// registerTools is shared by the live-model tools below and the world tools
-// (src/engine/webmcp-world.js). `build(signal)` returns the tool objects.
-export function registerTools(build, context) {
+// Where the browser takes tools, newest WebMCP draft first (docs/webmcp-20261214.md, "API shapes"):
+// - window.toolManager.registerTool({name, naturalLanguageProperties: {title, description, inputSchema,
+//   outputSchema, annotations}, execute}, {signal}) — the CG draft since 2026-12-14 (webmcp #416). In that
+//   draft document.modelContext is the consumer side (getTools, executeTool) and has no registerTool.
+// - document.modelContext.registerTool(flat tool, {signal}) — drafts of 2026-05-27 to 2026-12-08.
+// - navigator.modelContext.registerTool(tool) with unregisterTool(name) or a returned disposer — earlier drafts
+//   and the MCP-B polyfill.
+// - provideContext({tools}) only — the first drafts (removed 2026-03-05) and some polyfills: it replaces the
+//   whole set, so every family on the page shares one list (`provided`).
+// Each tool carries the flat fields and naturalLanguageProperties, so one object fits every shape.
+const OUTPUT_SCHEMA = {
+  type: 'object',
+  description: 'MCP tool result: content [{type: "text", text: JSON}], structuredContent, isError on a refusal.',
+}
+export function webmcpShape(tool) {
+  const nlp = {
+    ...(tool.annotations?.title ? { title: tool.annotations.title } : {}),
+    description: tool.description,
+    inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
+    outputSchema: tool.outputSchema ?? OUTPUT_SCHEMA,
+    ...(tool.annotations ? { annotations: tool.annotations } : {}),
+  }
+  return { ...tool, outputSchema: nlp.outputSchema, naturalLanguageProperties: nlp }
+}
+
+/** The WebMCP surface of a global (window) or of an explicit context object; null when there is none. */
+export function detectToolHost(g = globalThis) {
+  const fn = (o, k) => typeof o?.[k] === 'function'
+  const tm = g?.toolManager
+  if (fn(tm, 'registerTool')) return { kind: 'window.toolManager', target: tm }
+  let dmc, nmc
+  try {
+    dmc = g?.document?.modelContext
+  } catch {}
+  try {
+    nmc = g?.navigator?.modelContext
+  } catch {}
+  if (fn(dmc, 'registerTool')) return { kind: 'document.modelContext', target: dmc }
+  if (fn(nmc, 'registerTool')) return { kind: 'navigator.modelContext', target: nmc }
+  if (fn(dmc, 'provideContext')) return { kind: 'document.modelContext.provideContext', target: dmc, provide: true }
+  if (fn(nmc, 'provideContext')) return { kind: 'navigator.modelContext.provideContext', target: nmc, provide: true }
+  return null
+}
+function contextHost(context) {
+  if (typeof context?.registerTool === 'function') return { kind: 'context', target: context }
+  if (typeof context?.provideContext === 'function') return { kind: 'context.provideContext', target: context, provide: true }
+  return null
+}
+
+// provideContext hosts: one shared list for all tool families of the page.
+const provided = new Map()
+function provide(host) {
+  host.target.provideContext({ tools: [...provided.values()] })
+}
+
+// How long to wait for a WebMCP surface that appears after the page starts (an extension, a polyfill or an
+// agent's browser that injects it late). Bounded: after this, the page API window.lucidGoose.tools stays.
+export const LATE_HOST_MS = 30000
+const POLL_MS = 250
+// unref: a poll must not keep a Node test process alive.
+const later = (fn) => setTimeout(fn, POLL_MS)?.unref?.()
+
+// registerTools is shared by the live-model tools below and the world tools (src/engine/webmcp-world.js).
+// `build(signal)` returns the tool objects. `context`: undefined = find the browser's surface (and wait for a
+// late one); null = none; an object = that surface (tests). Never throws; one refused tool does not remove the
+// others (`error` names the refused ones).
+export function registerTools(build, context, { wait = LATE_HOST_MS, global = globalThis } = {}) {
   const controller = new AbortController()
   const { signal } = controller
   const tools = []
@@ -178,8 +239,9 @@ export function registerTools(build, context) {
     } catch {}
   }
   const state = {
+    host: null,
     get available() {
-      return !signal.aborted && tools.length === expected
+      return !signal.aborted && expected > 0 && tools.length === expected
     },
     get tools() {
       return tools.slice()
@@ -192,41 +254,105 @@ export function registerTools(build, context) {
       removers.splice(0).forEach(remove)
     },
   }
-  async function start() {
+  function note(name, error) {
+    const text = (name ? name + ': ' : '') + String(error?.message || error)
+    state.error = state.error ? state.error + '; ' + text : text
+  }
+  async function registerAll(host) {
+    state.host = host.kind
+    let list
     try {
-      if (context === undefined)
-        context = globalThis.document?.modelContext ?? globalThis.navigator?.modelContext
-      if (typeof context?.registerTool !== 'function') return false
-      const list = build(signal)
-      expected = list.length
-      for (const tool of list) {
-        const registration = context.registerTool(tool, { signal })
-        const handle = typeof registration?.then === 'function' ? await registration : registration
-        const off =
-          typeof handle === 'function'
-            ? handle
-            : typeof handle?.unregister === 'function'
-              ? () => handle.unregister()
-              : typeof handle?.dispose === 'function'
-                ? () => handle.dispose()
-                : typeof context.unregisterTool === 'function'
-                  ? () => context.unregisterTool(tool.name)
-                  : null
-        if (signal.aborted) {
-          if (off) remove(off)
-          return false
-        }
-        if (off) removers.push(off)
-        tools.push(tool.name)
-      }
-      return true
+      list = build(signal)
     } catch (error) {
-      state.error = String(error?.message || error)
-      state.dispose()
+      note(null, error)
       return false
     }
+    expected = list.length
+    if (host.provide) {
+      for (const tool of list) provided.set(tool.name, webmcpShape(tool))
+      try {
+        provide(host)
+      } catch (error) {
+        for (const tool of list) provided.delete(tool.name)
+        note(null, error)
+        return false
+      }
+      for (const tool of list) tools.push(tool.name)
+      removers.push(() => {
+        for (const tool of list) if (provided.get(tool.name)?.execute === tool.execute) provided.delete(tool.name)
+        provide(host)
+      })
+      return true
+    }
+    const target = host.target
+    for (const tool of list) {
+      let handle
+      try {
+        const registration = target.registerTool(webmcpShape(tool), { signal })
+        handle = typeof registration?.then === 'function' ? await registration : registration
+      } catch (error) {
+        note(tool.name, error)
+        continue
+      }
+      const off =
+        typeof handle === 'function'
+          ? handle
+          : typeof handle?.unregister === 'function'
+            ? () => handle.unregister()
+            : typeof handle?.dispose === 'function'
+              ? () => handle.dispose()
+              : typeof target.unregisterTool === 'function'
+                ? () => target.unregisterTool(tool.name)
+                : null
+      if (signal.aborted) {
+        if (off) remove(off)
+        return false
+      }
+      if (off) removers.push(off)
+      tools.push(tool.name)
+    }
+    return tools.length > 0
   }
-  state.ready = start()
+  function hostNow() {
+    return context === undefined ? detectToolHost(global) : contextHost(context)
+  }
+  function start() {
+    let host
+    try {
+      host = hostNow()
+    } catch {}
+    if (host) return registerAll(host)
+    if (context !== undefined || !(wait > 0) || typeof setTimeout !== 'function') return Promise.resolve(false)
+    // Late surface: poll, bounded. The tools stay callable through the page API meanwhile.
+    return new Promise((resolve) => {
+      const until = Date.now() + wait
+      const tick = () => {
+        if (signal.aborted) return resolve(false)
+        let late
+        try {
+          late = hostNow()
+        } catch {}
+        if (late) return resolve(registerAll(late))
+        if (Date.now() >= until) return resolve(false)
+        later(tick)
+      }
+      later(tick)
+    })
+  }
+  try {
+    state.ready = Promise.resolve(start()).catch((error) => {
+      note(null, error)
+      return false
+    })
+  } catch (error) {
+    note(null, error)
+    state.ready = Promise.resolve(false)
+  }
+  // The current draft lets a page hold back tool discovery until registration settles.
+  try {
+    const keeper = context === undefined ? global?.toolManager ?? global?.document?.modelContext : context
+    if (typeof keeper?.waitForToolsUntil === 'function') keeper.waitForToolsUntil(state.ready)
+  } catch {}
   return state
 }
 

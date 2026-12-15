@@ -170,6 +170,25 @@ export function sampleField(program, point) {
   return d
 }
 
+/**
+ * sampleField with a per-region offset: pad(group) is subtracted from that region's distance (thin membranes
+ * thickened to a bake's cell size, gl-stage.js). Returns [distance, region]: the region nearest the point.
+ */
+export function sampleFieldPadded(program, point, pad) {
+  let d = Infinity,
+    nearest = null
+  for (const group of program.visibleGroups ?? program.groups) {
+    const extra = pad(group)
+    if (group.strokeSlack != null && outsideBand(group, point, d + extra + group.strokeSlack)) continue
+    const v = distance(group, point) - extra
+    if (v < d) {
+      d = v
+      nearest = group
+    }
+  }
+  return [d, nearest]
+}
+
 // Clip against the live bounds. Parallel rays on a slab must not produce 0/0.
 function clip(group, origin, dir, near, far, eps) {
   for (const axis of axes) {

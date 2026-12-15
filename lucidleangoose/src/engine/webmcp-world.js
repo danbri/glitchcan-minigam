@@ -25,7 +25,7 @@ import {
 import { QUAY as QUAY_M, worldGraph } from './kg-world.js'
 import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, personFollows } from './cameras.js'
 
-export const WORLD_API_VERSION = '0.4.0'
+export const WORLD_API_VERSION = '0.4.1'
 
 // Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
 // on the National Grid, y up, z south, metres from One Canada Square; see
@@ -516,6 +516,7 @@ export function worldTools(host) {
       world: info,
       route: globalThis.location?.hash ?? null,
       loaded: !!w && host.ready?.() !== false,
+      ...rendererField(),
     }
     if (!w) return base
     if (titan()) return { ...titanView(base), ...titanCamera() }
@@ -987,6 +988,21 @@ export function worldTools(host) {
     return inView(rows).map(locate)
   }
 
+  // Which renderer draws the page (webgpu, webgl2 or none) and why: renderer-choice.js. Read-only.
+  function rendererField() {
+    try {
+      const r = host.renderer?.()
+      return r ? { renderer: r } : {}
+    } catch {
+      return {}
+    }
+  }
+  // A world cannot open with no renderer: refuse at once rather than wait for the load timeout.
+  function noRenderer() {
+    const r = rendererField().renderer
+    if (r?.active === 'none' && r.failed)
+      refuse('renderer-unavailable: no renderer could start (' + r.reason + '). The tools that read the view still work; opening a world does not.')
+  }
   function listWorlds() {
     const cur = worldInfo().id
     return {
@@ -1000,6 +1016,7 @@ export function worldTools(host) {
       })),
       aliases: ALIASES,
       note: 'go_to with world opens one. Geo-referenced worlds take lon and lat in go_to and report them in get_view.',
+      ...rendererField(),
     }
   }
 
@@ -1252,6 +1269,7 @@ export function worldTools(host) {
   async function openWorld(id, view) {
     if (!host.worlds.some((w) => w.id === id) && !ALIASES[id])
       refuse('Unknown world ' + JSON.stringify(id) + '. Call list_worlds for the ids.')
+    noRenderer()
     const route = '#' + id + (view ? '?view=' + encodeURIComponent(view.toLowerCase()) : '')
     const before = world()
     stopMotion('replaced', cams.person())
@@ -1260,6 +1278,7 @@ export function worldTools(host) {
     while (now() < deadline) {
       await sleep(100)
       if (world() && world() !== before && host.ready?.() !== false) return true
+      noRenderer()
     }
     refuse('The world ' + id + ' did not finish loading in time; call get_view to check it later.')
   }
@@ -1933,7 +1952,7 @@ export function worldTools(host) {
       name: 'list_worlds',
       readOnly: true,
       description:
-        'The worlds of Lucid Goose (Docklands, Moglob, Squibb, Drift City ...) with their ids, routes and which one is open. go_to with world opens one.',
+        'The worlds of Lucid Goose (Docklands, Moglob, Squibb, Drift City ...) with their ids, routes and which one is open, and the renderer of the page (webgpu, webgl2 or none, and why). go_to with world opens one.',
       inputSchema: obj({}),
       run: listWorlds,
     },
@@ -1941,7 +1960,7 @@ export function worldTools(host) {
       name: 'get_view',
       readOnly: true,
       description:
-        'The view of a camera (your own by default; camera "person" is the person\'s view; list_cameras): world, viewpoint, camera id, owner and purpose, eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look) and camera motion. Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
+        'The view of a camera (your own by default; camera "person" is the person\'s view; list_cameras): world, viewpoint, camera id, owner and purpose, eye and target, true heading, pitch, field of view, range, the character the camera follows, the time (time system, value, instant in UTC or null with the reason, sun elevation and azimuth, look), camera motion and the renderer (webgpu, webgl2 or none, with the reason and what a fallback leaves out). Positions are WGS 84 lon and lat by default in geo-referenced worlds; crs selects British National Grid (EPSG:27700) or the scene frame (local). Worlds with no geo reference report world units (local).',
       inputSchema: obj({ crs: P('string', 'Coordinate system of the positions in the result: EPSG:4326 (WGS 84 lon and lat, the default), EPSG:27700 (British National Grid easting and northing) or local (the scene frame). Aliases: wgs84, bng, osgb36.', { minLength: 1, maxLength: 40 }), camera: CAMERA }),
       run: (args) => withCrs(args, () => getView(args)),
     },

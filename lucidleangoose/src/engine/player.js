@@ -1,4 +1,6 @@
 import { fieldStage } from './field-gpu.js'
+import { glStage } from './gl-stage.js'
+import { createRendererStatus, rendererPreference, startStage } from './renderer-choice.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { World } from './world.js'
@@ -22,6 +24,8 @@ export class Player {
     this.controls.minPolarAngle = 0.16
     this.controls.rotateSpeed = 0.45
     this.quality = new Resolution()
+    // WebGPU, else WebGL2, else none: renderer-choice.js, docs/webgl2-fallback-20261215.md.
+    this.renderer = createRendererStatus()
     this.missedFrames = 0
     this.workMs = 0
     this.speed = 1
@@ -97,11 +101,12 @@ export class Player {
     try {
       const view = await setup(world)
       world.fieldView ??= () => ({ programs: [] })
-      this.stagePromise ??= fieldStage(this.canvas, (e) => this.onError?.(e)).catch((e) => {
+      this.stagePromise ??= this.startStage().catch((e) => {
         this.stagePromise = null
         throw e
       })
       this.stage = await this.stagePromise
+      this.outputCanvas = this.stage.canvas ?? this.canvas
       if (generation !== this.generation) {
         world.dispose()
         return
@@ -126,6 +131,50 @@ export class Player {
     } catch (error) {
       world.dispose()
       throw error
+    }
+  }
+  startStage(prefer = rendererPreference(globalThis.location?.search, globalThis.location?.hash), why = null) {
+    const report = (e) => this.onError?.(e)
+    return startStage({
+      prefer,
+      why,
+      status: this.renderer,
+      webgpu: () => fieldStage(this.canvas, report, { onLost: (info) => this.stageLost(info) }),
+      webgl2: (reason) => glStage(this.canvas, { report, reason }),
+    })
+  }
+  // The WebGPU device was lost while drawing. Try WebGPU once more; a second loss within a minute, or a
+  // failed restart, moves the page to WebGL2. The world and camera stay; only the stage changes.
+  async stageLost(info) {
+    if (this.recovering) return
+    this.recovering = true
+    const status = this.renderer
+    const again = status.state.lastLost && Date.now() - status.state.lastLost < 60000
+    status.lostOnce()
+    console.info('[Lucid Goose] WebGPU device lost (' + (info?.reason ?? 'unknown') + ': ' + (info?.message ?? '') + ')')
+    const old = this.stage
+    this.stage = null
+    this.stagePromise = null
+    try {
+      old?.dispose()
+    } catch {}
+    try {
+      this.stagePromise = again
+        ? this.startStage('webgl2', 'WebGPU device lost twice within a minute (' + (info?.reason ?? 'unknown') + ')')
+        : this.startStage()
+      this.stage = await this.stagePromise
+      this.outputCanvas = this.stage.canvas ?? this.canvas
+      status.state.recovered++
+      this.stillFrame = null
+      this.last = null
+      this.resize()
+      // A world that holds the old device itself (Drift City) is opened again on the new stage.
+      if (this.world?.expedition) this.onStageReplaced?.(this.stage)
+    } catch (e) {
+      this.stagePromise = null
+      this.onError?.(e)
+    } finally {
+      this.recovering = false
     }
   }
   get suspended() {
@@ -200,6 +249,7 @@ export class Player {
       catch (error) { this.suspended = true; this.onError?.(error) }
       return
     }
+    if (!this.stage) return
     if (this.stage.busy || (this.quality.headset && this.stage.headsetBusy)) {
       this.missedFrames++
       return

@@ -91,6 +91,13 @@ const sources = sourcesPanel({
   getWorld: () => window.player?.world,
   getCanvas: () => window.player?.outputCanvas,
   viewport: $('#viewport'),
+  note: () => {
+    const r = window.player?.renderer?.state
+    if (!r || r.active === 'webgpu') return null
+    return r.active === 'webgl2'
+      ? 'WebGL2, a lossy fallback (' + r.reason + '). Not drawn: ' + r.missing.join('; ') + '.'
+      : 'No renderer: ' + r.reason
+  },
 })
 const icon = (node) => createElement(node, { 'aria-hidden': true })
 const icons = {
@@ -328,6 +335,8 @@ for (const [i, w] of worlds.entries()) {
   $('#worlds').append(button)
 }
 player.onError = report
+// After a WebGPU device loss, Drift City (its own passes on the old device) opens again on the new stage.
+player.onStageReplaced = () => navigate()
 window.lucidGoose = {
   get titan() {
     return player.world?.expedition?.api
@@ -346,6 +355,7 @@ window.lucidGoose.tools = installWorldTools({
     location.hash = route
   },
   ready: () => !!window.ready,
+  renderer: () => player.renderer.snapshot(),
   name: (id) => avatarName(id),
   onCameras: () => {
     player.stillFrame = null
@@ -373,6 +383,8 @@ window.lucidGoose.cameras = {
   status: () => camView.status(),
   registry: cameras,
 }
+// Which renderer draws the page (webgpu, webgl2 or none) and why: docs/webgl2-fallback-20261215.md
+window.lucidGoose.renderer = { status: () => player.renderer.snapshot() }
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
 window.lucidGoose.bench = benchApi(player)
 
@@ -814,6 +826,12 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     sparUI.set(world)
     rookUI.set(world)
     xrUI.refresh()
+    if (world.expedition && !player.stage?.device) {
+      // Drift City draws with its own WebGPU passes; under WebGL2 show the same city on the engine (#titancity).
+      console.info('[Lucid Goose] Drift City (#expedition) needs WebGPU; showing Titan city (#titancity) on WebGL2.')
+      location.replace('#titancity')
+      return
+    }
     if (world.expedition) {
       enterCity(world, player, () => picker.click())
       // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js)
@@ -1491,6 +1509,10 @@ for (const speed of [0.25, 0.5, 1, 1.5, 2]) {
   }
   $('#speeds').append(btn)
 }
+function rendererName() {
+  const r = player.renderer.state
+  return r.active === 'webgl2' ? 'WebGL2 (fallback)' : r.active === 'webgpu' ? 'WebGPU' : 'No renderer'
+}
 function showProfile() {
   const canvas = player.outputCanvas
   const mode = player.economy
@@ -1499,7 +1521,8 @@ function showProfile() {
       : 'Lite'
     : $('#resolution').selectedOptions[0].textContent
   $('#stats').textContent =
-    'WebGPU · ' +
+    rendererName() +
+    ' · ' +
     mode +
     ' · ' +
     canvas.width +
@@ -1524,7 +1547,8 @@ $('#copy-stats').onclick = async () => {
           : player.world?.patrol
             ? 'patrol'
             : (worlds[index]?.id ?? 'custom'))),
-    (player.stage?.software ? 'Software WebGPU' : 'WebGPU') +
+    (player.stage?.software ? 'Software ' : '') +
+      rendererName() +
       ' · ' +
       $('#resolution').value +
       (activeLite

@@ -78,7 +78,7 @@ export function withCreditStrip(source, list, { scale = 1 } = {}) {
  * Mount the "i", the folding OSM line and the dialog. getWorld() returns the
  * current world; getCanvas() the canvas that holds the last frame.
  */
-export function sourcesPanel({ getWorld, getCanvas, viewport }) {
+export function sourcesPanel({ getWorld, getCanvas, viewport, note = () => null }) {
   const button = document.querySelector('#sources-info')
   const osm = document.querySelector('#sources-osm')
   const dialog = document.querySelector('#sources-panel')
@@ -101,12 +101,18 @@ export function sourcesPanel({ getWorld, getCanvas, viewport }) {
     // The 5 s start at the first drawn frame of the world (shown()), not while it loads.
     pending = needs.length > 0
     if (needs.length) osm.replaceChildren(...needs.map((v) => link(v.url, v.text)))
-    if (dialog.open) renderSources(current(), ul)
+    if (dialog.open) render()
   }
   for (const type of ['pointerdown', 'wheel']) viewport.addEventListener(type, fold, { passive: true })
 
-  button.addEventListener('click', () => {
+  // A discreet line about the renderer when it is not WebGPU (docs/webgl2-fallback-20261215.md).
+  function render() {
     renderSources(current(), ul)
+    const text = note()
+    if (text) ul.append(el('li', { class: 'source renderer' }, el('h3', {}, 'Renderer'), el('p', { class: 'provides' }, text)))
+  }
+  button.addEventListener('click', () => {
+    render()
     fold()
     dialog.showModal()
   })

@@ -139,7 +139,7 @@ test('A stale revision returns structured recovery details without retrying or e
   bridge.dispose()
 })
 
-test('Missing support and denied registration are safe, rolling back only owned tools', async () => {
+test('Missing support and denied registration are safe: one refused tool leaves the others, dispose removes only owned tools', async () => {
   for (const context of [null, {}]) {
     const bridge = installWebMCP({}, context)
     assert.equal(await bridge.ready, false)
@@ -160,10 +160,12 @@ test('Missing support and denied registration are safe, rolling back only owned 
       },
     },
   )
-  assert.equal(await bridge.ready, false)
+  assert.equal(await bridge.ready, true)
   assert.equal(bridge.available, false)
-  assert.match(bridge.error, /already registered/)
-  assert.deepEqual(bridge.tools, [])
+  assert.match(bridge.error, /lucid_get_source: Tool already registered/)
+  assert.equal(bridge.tools.length, cases.length - 1)
+  assert.ok(!bridge.tools.includes('lucid_get_source'))
+  bridge.dispose()
   assert.deepEqual([...names], ['lucid_get_source'])
 })
 

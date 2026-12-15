@@ -307,7 +307,9 @@ function fieldActors(view) {
 
 // A shared device, but independent render targets, clocks and bind groups for
 // the main player and the node preview. No CPU pixel copies on hardware GPUs.
-export async function fieldStage(canvas, report = console.error) {
+// onLost(info): the device was lost while this stage was in use; the owner recovers (player.js) instead of
+// showing an error over the view. Without it, the loss is reported as before.
+export async function fieldStage(canvas, report = console.error, { onLost } = {}) {
   const gpu = await (current ??= acquire().catch((e) => {
     current = null
     throw e
@@ -361,10 +363,22 @@ export async function fieldStage(canvas, report = console.error) {
       })
     }
   }
+  let deviceLost = false
   function lost(e) {
-    if (!disposed) report(e)
+    if (disposed) return
+    // With an owner that recovers, errors caused by the loss itself (a pending readback, a failed submit) are
+    // not shown: wait a moment for device.lost to settle first.
+    if (!onLost) return report(e)
+    setTimeout(() => {
+      if (!disposed && !deviceLost) report(e)
+    }, 250)
   }
-  device.lost.then((info) => lost(Error('WebGPU device lost. Reload to resume. ' + info.message)))
+  device.lost.then((info) => {
+    deviceLost = true
+    if (disposed) return
+    if (onLost) onLost(info)
+    else lost(Error('WebGPU device lost. Reload to resume. ' + info.message))
+  })
   let active, layers, lens
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
