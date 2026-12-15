@@ -31,7 +31,7 @@ export class Engine {
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
     this.src = { voicing: 0, aspiration: 0, abduct: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
-    this.srcT = { ...this.src, fricFreq: 5000, burstGain: 1, teeth: 0, lips: 0, jaw: 0, vibratoHz: 5.6 }
+    this.srcT = { ...this.src, fricFreq: 5000, pkHz: 4000, pkDb: 0, lpHz: 20000, burstGain: 1, teeth: 0, lips: 0, jaw: 0, vibratoHz: 5.6 }
     this.f0 = voice.f0
     this.f0T = voice.f0
     this.events = []
@@ -83,6 +83,9 @@ export class Engine {
       abduct: Math.max(0, this.src.abduct),
       fricGain: Math.max(0, this.src.fricGain),
       fricFreq: this.srcT.fricFreq,
+      pkHz: this.srcT.pkHz,
+      pkDb: this.srcT.pkDb,
+      lpHz: this.srcT.lpHz,
       burstGain: this.srcT.burstGain,
       teeth: this.srcT.teeth,
       lips: this.srcT.lips,

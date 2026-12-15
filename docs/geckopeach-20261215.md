@@ -369,3 +369,67 @@ every section is held open to at least 0.06 cm^2 for the formant computation, so
 
 Bench: https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html has columns "Gecko man, formant backend"
 and "Gecko man, hybrid backend" (birch, glue, well; `bench-build.py backends`).
+
+## Obstruents by measurement (later on 2026-12-15)
+
+Owner priority: comprehension. The ceiling experiment and the comprehension audit
+(docs/geckopeach-comprehension-20261215.md) put the remaining errors on consonants. This pass fitted fricatives,
+bursts and aspiration per place of articulation to real speech: CMU ARCTIC bdl (man) and slt (woman), 30 sentences
+each, phones aligned with PocketSphinx (tools/ceiling-ref.py), against Geckopeach renders of the same sentences with
+the rule planner (tools/obstruents.mjs). Both sides are measured by the same code (tools/obstruents.py) at 16 kHz.
+Method, knobs and the faults found: the geckopeach skill, "Obstruents by measurement".
+
+Inverse filtering: the median spectrum of each class (250 Hz bins, dB re the neighbouring vowel) of the recording
+minus that of the render is the source correction the engine needs, because the engine's own tract transfer
+(as rendered, the same shape for both terms) divides out. It was implemented as a per-place peaking filter and a
+second low-pass corner on the turbulence source (`CONS_KNOBS` `*Pk`, `*PkDb`, `*Lp`), a fourth-order cut at
+`noiseTop` 9 kHz on all noise, and a low-pass on the release transient (`burstLp` 3.5 kHz). Several of the largest
+errors were not source spectra but timing faults in the planner (release events undoing the next consonant,
+a vowel lip event undoing a following /v/, a late velum after nasals) and aerodynamics (no oral pressure in voiced
+fricatives, glottal noise in voiceless ones).
+
+Real / before (origin/master 8b7a8ea7) / after, man (bdl); level dB re the neighbouring vowel, centre of gravity
+0.5-8 kHz, `hi12` = share of power above 12 kHz (renders only, 48 kHz), VOT of word-initial stops before a vowel:
+
+| class | level | centre of gravity (kHz) | other |
+|---|---|---|---|
+| /s/ | -7.2 / -7.8 / -3.2 | 5.31 / 5.87 / 5.42 | hi12 - / -3.1 / -27.0 dB |
+| /z/ | -8.0 / -4.0 / -7.7 | 5.08 / 1.48 / 5.23 | 4-8 kHz band -1.7 / -28.0 / -3.0 dB |
+| /sh/ | -9.0 / -11.2 / -9.2 | 4.21 / 2.10 / 3.56 | |
+| /f/ | -29.1 / -29.3 / -29.0 | 5.23 / 5.37 / 4.86 | hi12 - / -1.6 / -22.2 dB |
+| /v/ | -11.0 / -4.3 / -11.4 | 1.64 / 1.06 / 1.84 | |
+| /th/ | -18.8 / -20.8 / -23.9 | 5.27 / 1.99 / 6.00 | |
+| /dh/ | -18.1 / -4.4 / -15.4 | 3.48 / 0.80 / 2.05 | narrowest area 0.07-0.15 -> 0.044 cm^2 |
+| /h/ | -12.7 / -15.1 / -12.3 | 2.21 / 2.16 / 2.16 | 4-8 kHz band -17.3 / -9.2 / -10.9 dB |
+| /p/ burst | -17.7 / -18.4 / -21.8 | 1.62 / 4.65 / 2.46 | VOT 32 / 67 / 45 ms |
+| /t/ burst | -10.9 / -9.2 / -9.8 | 3.49 / 4.70 / 4.76 | VOT 45 / 26 / 25 ms |
+| /k/ burst | -18.4 / -15.0 / -17.0 | 2.04 / 2.77 / 1.86 | VOT 50 / 47 / 52 ms |
+| closures | -52 to -61 / -108 to -118 / -58 | | |
+
+Woman (slt), same columns: /s/ -12.5 / -17.5 / -15.5 dB, 6.46 / 6.09 / 5.86 kHz, hi12 - / -1.0 / -20.2 dB; /z/
+-6.8 / -3.3 / -10.1 dB, 5.95 / 0.83 / 3.69 kHz; /sh/ -11.2 / -14.6 / -12.7 dB, 4.34 / 2.04 / 3.73 kHz; /f/ -26.5 /
+-31.5 / -32.3 dB; /v/ -8.7 / -4.1 / -10.9 dB; /th/ -22.7 / -19.8 / -21.3 dB, 5.07 / 2.21 / 6.61 kHz; /dh/ -8.9 /
+-3.9 / -17.4 dB; /h/ -9.8 / -16.7 / -14.0 dB; /p/ burst 2.22 / 4.67 / 2.57 kHz, VOT 25 / 62 / 43 ms; /t/ VOT 47 /
+50 / 50; /k/ VOT 55 / 43 / 48; closures -41 to -47 / -96 to -121 / -60 dB.
+
+Whisper base.en, seeded judge (tools/tune.py --eval, sets train 20, heldout 10, heldout2 20 sentences), WER before
+-> after, paired difference +- SE:
+
+| voice | set | clean | tel |
+|---|---|---|---|
+| man | train | 0.739 -> 0.410 (-0.329 +- 0.062) | 0.818 -> 0.401 (-0.417 +- 0.066) |
+| man | heldout | 0.723 -> 0.212 (-0.511 +- 0.053) | 0.663 -> 0.324 (-0.339 +- 0.074) |
+| man | heldout2 | 0.714 -> 0.412 (-0.302 +- 0.056) | 0.791 -> 0.568 (-0.223 +- 0.087) |
+| woman | train | 0.788 -> 0.463 (-0.325 +- 0.055) | 0.941 -> 0.551 (-0.390 +- 0.070) |
+| woman | heldout | 0.700 -> 0.482 (-0.218 +- 0.064) | 0.791 -> 0.413 (-0.378 +- 0.067) |
+| woman | heldout2 | 0.832 -> 0.548 (-0.284 +- 0.066) | 0.956 -> 0.589 (-0.367 +- 0.089) |
+
+An intermediate state (spectra, aerodynamics and the planner faults, before `noiseTop`, the VOT time line, /dh/ and
+the closure floor) gave about two thirds of this (man heldout2 -0.206 / -0.189; woman -0.313 / -0.396). Nothing was
+tuned on Whisper: every value was set from the ARCTIC measurements.
+
+Single words, Whisper small.en (tools/intelligibility.mjs + whisper-score.py, 44 words, clean): man 25% -> 30%,
+woman 41% -> 25%, eSpeak NG 43%. The woman's words got worse: initial /k h/ and /f/ are now heard as /p/ or lost
+("cat" > "pet", "hat" > "pet", "four", "five" > "bye"). Single words are noisy (one word = 2.3 points) and have no
+context, but this is a real lead for the next pass: the woman's /f/ is still 6 dB weak and her /k/ release may read
+as labial. check.mjs passes (largest crest 12.6 dB over vowel RMS, man; limit 20).

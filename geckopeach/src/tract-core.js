@@ -105,6 +105,75 @@ export class Bandpass {
   }
 }
 
+// Peaking filter (RBJ cookbook biquad): gain dB at f0, unity far from it. Shapes the turbulence source per
+// place of articulation (CONS_KNOBS *Pk, *PkDb, pkQ; fitted by tools/obstruents.py).
+export class Peaking {
+  constructor() {
+    this.b0 = 1
+    this.b1 = 0
+    this.b2 = 0
+    this.a1 = 0
+    this.a2 = 0
+    this.x1 = 0
+    this.x2 = 0
+    this.y1 = 0
+    this.y2 = 0
+  }
+  set(f0, db, q, fs) {
+    const A = 10 ** (db / 40)
+    const w = (2 * Math.PI * Math.min(f0, fs * 0.45)) / fs
+    const al = Math.sin(w) / (2 * q)
+    const a0 = 1 + al / A
+    this.b0 = (1 + al * A) / a0
+    this.b1 = (-2 * Math.cos(w)) / a0
+    this.b2 = (1 - al * A) / a0
+    this.a1 = this.b1
+    this.a2 = (1 - al / A) / a0
+  }
+  run(x) {
+    const y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2
+    this.x2 = this.x1
+    this.x1 = x
+    this.y2 = this.y1
+    this.y1 = y
+    return y
+  }
+}
+
+// Second-order low-pass (RBJ cookbook biquad, Q 0.707). Two in series cut all frication above noiseTop.
+export class Lowpass2 {
+  constructor() {
+    this.b0 = 1
+    this.b1 = 0
+    this.b2 = 0
+    this.a1 = 0
+    this.a2 = 0
+    this.x1 = 0
+    this.x2 = 0
+    this.y1 = 0
+    this.y2 = 0
+  }
+  set(f0, fs) {
+    const w = (2 * Math.PI * Math.min(f0, fs * 0.45)) / fs
+    const al = Math.sin(w) / (2 * Math.SQRT1_2)
+    const c = Math.cos(w)
+    const a0 = 1 + al
+    this.b0 = (1 - c) / 2 / a0
+    this.b1 = (1 - c) / a0
+    this.b2 = this.b0
+    this.a1 = (-2 * c) / a0
+    this.a2 = (1 - al) / a0
+  }
+  run(x) {
+    const y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2
+    this.x2 = this.x1
+    this.x1 = x
+    this.y2 = this.y1
+    this.y1 = y
+    return y
+  }
+}
+
 // Liljencrants-Fant glottal flow derivative, parameterised by Rd (Fant 1995).
 // The closed form for alpha and E0 follows the Pink Trombone implementation
 // (Neil Thapen, MIT licence), which uses the same LF equations.
@@ -425,6 +494,17 @@ export class VoiceCore {
     this.fricPrev = 0
     this.fricLpK = 0.5
     this.fricNorm = 1
+    this.peak = new Peaking()
+    this.pkKey = ''
+    this.lp2 = 0
+    this.lp2K = 1
+    this.bLp = 0
+    this.floorLp = 0
+    this.top1 = new Lowpass2()
+    this.top2 = new Lowpass2()
+    this.topHz = 0
+    this.bLpK = 1
+    this.bLpHz = 0
     this.wall = 0
     this.burstPrev = 0
     this.fric = { gain: 0, at: n - 2, freq: 5000, outside: false }
@@ -507,6 +587,25 @@ export class VoiceCore {
       // goes as about corner^0.85), so the corner sets colour, not level.
       this.fricNorm = (10000 / Math.max(500, c.fricFreq)) ** 0.85
     }
+    // Per-place source shaping: peak and second corner (spectrum() in phonemes.js).
+    const pkHz = c.pkHz || 4000
+    const pkDb = c.pkDb || 0
+    const lpHz = c.lpHz || 20000
+    const key = pkHz + ',' + pkDb + ',' + lpHz + ',' + K.pkQ
+    if (key !== this.pkKey) {
+      this.pkKey = key
+      this.peak.set(pkHz, pkDb, K.pkQ, this.fs)
+      this.lp2K = lpHz >= 19000 ? 1 : 1 - Math.exp((-2 * Math.PI * Math.min(lpHz, this.fs * 0.45)) / this.fs)
+    }
+    if (K.noiseTop !== this.topHz) {
+      this.topHz = K.noiseTop
+      this.top1.set(K.noiseTop, this.fs)
+      this.top2.set(K.noiseTop, this.fs)
+    }
+    if (K.burstLp !== this.bLpHz) {
+      this.bLpHz = K.burstLp
+      this.bLpK = K.burstLp >= 19000 ? 1 : 1 - Math.exp((-2 * Math.PI * Math.min(K.burstLp, this.fs * 0.45)) / this.fs)
+    }
     // /s z t d/: the jaw is high and the incisors leave a narrow
     // gap in front of the constriction. The vowel shape alone left a 4.5 cm^2
     // front cavity after /o/ and dulled /s/ to /sh/. Blend the cap in with
@@ -548,11 +647,19 @@ export class VoiceCore {
         this.fricLp += (w - this.fricLp) * this.fricLpK
         this.fricHp += (this.fricLp - this.fricHp) * hpK
         const v = this.fricLp - this.fricHp
-        const d = (v - this.fricPrev) * this.fricNorm
+        let d = this.peak.run((v - this.fricPrev) * this.fricNorm)
         this.fricPrev = v
+        this.lp2 += (d - this.lp2) * this.lp2K
+        // Fourth-order cut above noiseTop: without it /s/ had a third of its power above 12 kHz (the corner
+        // low-pass and the differentiator leave the spectrum flat to 24 kHz), where listeners, phone speakers
+        // and codecs lose it (docs/geckopeach-comprehension-20261215.md, finding 2).
+        d = this.top2.run(this.top1.run(this.lp2))
         if (this.fric.gain > 1e-5) noise = d * this.fric.gain * (1 - 0.25 * vib * (1 - this.glottis.openness)) * K.fricGain
         if (this.burst > 1e-3) {
-          bn = d * this.burst * K.burstGain
+          // Release transients are darker than the frication that follows (CMU ARCTIC /p t k d/ bursts: centre
+          // of gravity 1.6-3.5 kHz): one more low-pass corner, burstLp.
+          this.bLp += (d - this.bLp) * this.bLpK
+          bn = this.bLp * this.burst * K.burstGain
           this.burst *= Math.exp(-1 / (0.004 * this.fs))
         }
       }
@@ -574,7 +681,9 @@ export class VoiceCore {
       // the walls of the throat and cheeks, low-passed by the tissue. Without
       // it a /b d g/ closure was 50 dB down, as silent as /p t k/.
       this.wall += (src - this.wall) * wallK
-      y = y * 0.5 + direct + this.wall * K.wallGain
+      // A faint floor (breath, room): closures were digital silence (-110 dB), the real speaker's -45 to -60 dB.
+      this.floorLp += (this.rng() - this.floorLp) * 0.15
+      y = y * 0.5 + direct + this.wall * K.wallGain + this.floorLp * K.floor
       // Radiation at the lips is close to a differentiator. The LF source is
       // already the derivative of glottal flow, so the volume velocity out of
       // the lips is already the radiated pressure: no second derivative (one

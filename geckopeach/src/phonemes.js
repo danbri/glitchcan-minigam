@@ -37,12 +37,12 @@ export const CONS_KNOBS = {
   fricGain: 0.7, // supraglottal turbulence (frication) source scale
   burstGain: 0.5, // release transient scale
   aspGain: 0.5, // turbulence at an abducted glottis (aspiration, /h/)
-  outsideGain: 0.3, // noise of a jet out of the lips (/f v/, /p b/ release), radiated directly
+  outsideGain: 0.9, // noise of a jet out of the lips (/f v/, /p b/ release), radiated directly
   nonSibGain: 1, // multiplies the CONS gain of /f v th dh/
   stopRelease: 1, // multiplies the release frication of stops (CONS .release)
   glottisSpan: 0.26, // cm^2 of glottal opening added at full abduction
   fillTau: 0.009, // s * sqrt(cm^2): oral pressure build-up behind a closure, / sqrt(Ag)
-  sHz: 10000, // turbulence source corner, alveolar (/s z t d/)
+  sHz: 8000, // turbulence source corner, alveolar (/s z t d/)
   shHz: 3500, // postalveolar (/sh zh ch jh/)
   fHz: 9000, // labiodental and dental (/f v th dh/)
   kHz: 4000, // velar (/k g/); palatal is the mean of kHz and shHz
@@ -57,6 +57,31 @@ export const CONS_KNOBS = {
   closureLead: 0.02, // s: stop and nasal closing gestures start this early (x1.5 velar)
   nasalGain: 0.5, // sound radiated from the nostrils
   wallGain: 0.1, // voice bar: glottal source radiated through the walls in a closure
+  // Voicing and glottal opening in fricatives (tools/obstruents.py against CMU ARCTIC bdl/slt).
+  fricAbduct: 0.6, // glottal opening in a voiceless fricative (0..1)
+  vFricAbduct: 0.4, // glottal opening in a voiced fricative: lets oral pressure build, so the jet makes noise
+  vFricVoicing: 0.5, // voicing drive in a voiced fricative
+  votShort: 0.03, // s, voice onset time of an unaspirated voiceless stop
+  noiseTop: 9000, // Hz, fourth-order low-pass on all turbulence noise (frication, bursts, lip jet)
+  burstLp: 3500, // Hz, extra low-pass corner on the release transient (20000: off)
+  dhMin: 0.055, // s, least duration of /dh/
+  dentalDeg: 1, // constriction degree of /th dh/ (1 = contact)
+  dentalLead: 0.045, // s: /th dh/ constriction gesture lead
+  floor: 0.002, // closure noise floor (breath and room), about -55 dB re a vowel
+  fricDur: 1.2, // duration factor of fricatives
+  hVoicing: 0.6, // voicing drive of /h/ after a voiced sound (breathy voiced [h])
+  relFric: 0.7, // share of the VOT of an aspirated stop with release frication at the place (then glottal only)
+  velumLead: 0.05, // s: the velum starts to close this long before a nasal ends when an obstruent follows
+  // Turbulence source shaping per place, after the corner (src/tract-core.js VoiceCore): a peaking filter
+  // (centre Hz, gain dB, shared Q) and a second low-pass corner (Hz). Fitted by inverse filtering: the real
+  // spectrum (CMU ARCTIC) divided by the engine's spectrum of the same phone class. The skill, "Obstruents".
+  pkQ: 1.4,
+  labPk: 1500, labPkDb: 0, labLp: 900, // /p b/ release (radiated outside the lips)
+  ldPk: 6000, ldPkDb: 0, ldLp: 6000, // /f v/
+  dtPk: 6000, dtPkDb: 12, dtLp: 20000, // /th dh/
+  alvPk: 3800, alvPkDb: 12, alvLp: 20000, // /s z t d/
+  paPk: 1900, paPkDb: -10, paLp: 20000, // /sh zh ch jh/
+  velPk: 2800, velPkDb: 3, velLp: 4500, // /k g/ (palatal: the mean of postalveolar and velar)
 }
 export const CONS_KNOB_RANGES = {
   fricGain: [0.25, 4],
@@ -67,7 +92,7 @@ export const CONS_KNOB_RANGES = {
   stopRelease: [0.2, 2.5],
   glottisSpan: [0.1, 0.45],
   fillTau: [0.003, 0.02],
-  sHz: [5000, 14000],
+  sHz: [4000, 12000],
   shHz: [3000, 9000],
   fHz: [3000, 14000],
   kHz: [2000, 7000],
@@ -82,6 +107,27 @@ export const CONS_KNOB_RANGES = {
   closureLead: [0, 0.05],
   nasalGain: [0.2, 1.5],
   wallGain: [0, 0.2],
+  fricAbduct: [0.3, 1],
+  vFricAbduct: [0, 0.6],
+  vFricVoicing: [0.3, 1],
+  votShort: [0.01, 0.04],
+  velumLead: [0, 0.05],
+  noiseTop: [6000, 14000],
+  burstLp: [1500, 20000],
+  dhMin: [0.03, 0.08],
+  dentalDeg: [0.8, 1.05],
+  dentalLead: [0.02, 0.07],
+  floor: [0, 0.003],
+  fricDur: [0.7, 1.6],
+  hVoicing: [0, 0.8],
+  relFric: [0.2, 1],
+  pkQ: [0.7, 3],
+  labPk: [800, 6000], labPkDb: [-12, 18], labLp: [800, 20000],
+  ldPk: [2000, 9000], ldPkDb: [-12, 18], ldLp: [2000, 20000],
+  dtPk: [2000, 9000], dtPkDb: [-12, 18], dtLp: [2000, 20000],
+  alvPk: [2500, 9000], alvPkDb: [-12, 18], alvLp: [2000, 20000],
+  paPk: [1500, 7000], paPkDb: [-12, 18], paLp: [2000, 20000],
+  velPk: [1500, 6000], velPkDb: [-12, 18], velLp: [1500, 20000],
 }
 const K = CONS_KNOBS
 // Turbulence source corner (Hz) per place, for a man's tract; voices scale it.
@@ -99,19 +145,19 @@ const CORNER = {
 export const CONS = {
   P: { manner: 'stop', place: 'labial', voiced: false, release: 0.5, burst: 0.6 },
   B: { manner: 'stop', place: 'labial', voiced: true, release: 0.5, burst: 0.6 },
-  T: { manner: 'stop', place: 'alveolar', voiced: false, release: 1.6, burst: 1 },
-  D: { manner: 'stop', place: 'alveolar', voiced: true, release: 1.6, burst: 1 },
+  T: { manner: 'stop', place: 'alveolar', voiced: false, release: 1.6, burst: 0.5 },
+  D: { manner: 'stop', place: 'alveolar', voiced: true, release: 1.6, burst: 0.8 },
   DX: { manner: 'stop', place: 'alveolar', voiced: true, flap: true, release: 0, burst: 0 },
-  K: { manner: 'stop', place: 'velar', voiced: false, release: 0.8, burst: 1 },
-  G: { manner: 'stop', place: 'velar', voiced: true, release: 0.8, burst: 1 },
+  K: { manner: 'stop', place: 'velar', voiced: false, release: 0.4, burst: 0.8 },
+  G: { manner: 'stop', place: 'velar', voiced: true, release: 0.4, burst: 0.3 },
   CH: { manner: 'affr', place: 'postalveolar', voiced: false, release: 1.2, burst: 1, gain: 1.5 },
   JH: { manner: 'affr', place: 'postalveolar', voiced: true, release: 1.2, burst: 1, gain: 1.0 },
-  F: { manner: 'fric', place: 'labiodental', voiced: false, gain: 0.35 },
+  F: { manner: 'fric', place: 'labiodental', voiced: false, gain: 0.25 },
   V: { manner: 'fric', place: 'labiodental', voiced: true, gain: 0.22 },
-  TH: { manner: 'fric', place: 'dental', voiced: false, gain: 0.3 },
+  TH: { manner: 'fric', place: 'dental', voiced: false, gain: 1.0 },
   DH: { manner: 'fric', place: 'dental', voiced: true, gain: 0.15 },
   S: { manner: 'fric', place: 'alveolar', voiced: false, gain: 2.0, teeth: true },
-  Z: { manner: 'fric', place: 'alveolar', voiced: true, gain: 1.1, teeth: true },
+  Z: { manner: 'fric', place: 'alveolar', voiced: true, gain: 1.6, teeth: true },
   SH: { manner: 'fric', place: 'postalveolar', voiced: false, gain: 1.5, teeth: true },
   ZH: { manner: 'fric', place: 'postalveolar', voiced: true, gain: 0.8, teeth: true },
   HH: { manner: 'aspirate', place: 'glottal', voiced: false },
@@ -124,13 +170,25 @@ export const CONS = {
   Y: { manner: 'approx', place: 'palatal', voiced: true, glide: 'IY' },
 }
 
+// Source shaping per place: [peak Hz, peak dB, second corner Hz].
+const SHAPE = {
+  labial: () => [K.labPk, K.labPkDb, K.labLp],
+  labiodental: () => [K.ldPk, K.ldPkDb, K.ldLp],
+  dental: () => [K.dtPk, K.dtPkDb, K.dtLp],
+  alveolar: () => [K.alvPk, K.alvPkDb, K.alvLp],
+  postalveolar: () => [K.paPk, K.paPkDb, K.paLp],
+  palatal: () => [(K.paPk + K.velPk) / 2, (K.paPkDb + K.velPkDb) / 2, (K.paLp + K.velLp) / 2],
+  velar: () => [K.velPk, K.velPkDb, K.velLp],
+}
+
 export function spectrum(place, scale = 1) {
   const f = (CORNER[place] || CORNER.alveolar)()
+  const [pk, pkDb, lp] = (SHAPE[place] || SHAPE.alveolar)()
   // Sibilant places put the noise source at the teeth; at the lips it is
   // radiated directly; /s z t d/ raise the jaw (tract-core.js).
   const teeth = place === 'alveolar' || place === 'postalveolar' ? 1 : 0
   const lips = place === 'labial' || place === 'labiodental' ? 1 : 0
-  return { fricFreq: f * scale, teeth, lips, jaw: place === 'alveolar' ? 1 : 0 }
+  return { fricFreq: f * scale, pkHz: pk * scale, pkDb, lpHz: lp * scale, teeth, lips, jaw: place === 'alveolar' ? 1 : 0 }
 }
 
 // Constriction gesture for a consonant: { on: targets at closure, off: targets at release }.

@@ -13,6 +13,20 @@ import { VOICE_KNOBS as V } from './voices.js'
 
 const LEAD_BODY = 0.07 // s: the tongue body heads for a vowel this early
 const LEAD_LIPS = 0.04
+// Articulator keys the gesture of segment s.next sets (empty if it is a vowel or /h/).
+const TIP = ['tipPlace', 'tipDeg']
+const BODY = ['bodyPlace', 'bodyDeg']
+const LIPK = ['lipAp', 'lipLen']
+function nextUses(s) {
+  const n = s.next
+  const c = n && !n.isV && CONS[n.p]
+  if (!c || c.manner === 'aspirate') return []
+  if (c.manner === 'approx') return c.lateral ? TIP : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
+  const keys = Object.keys(constriction(c, 1).on)
+  if (c.manner === 'affr' || (c.manner === 'fric' && (c.place === 'postalveolar' || c.teeth))) keys.push(...LIPK)
+  return keys
+}
+const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 const LEAD_VELUM = 0.07
 const PAUSE = { ',': 0.2, '.': 0.38, '!': 0.38, '?': 0.38 }
 
@@ -86,7 +100,22 @@ function segmentsOf(phrases, rate, table) {
         const nextC = i + 1 < all.length && !VOWELS.has(all[i + 1].p)
         if (prevC || nextC) d *= 0.82
         if (i > lastV && lastV >= 0) d *= 1.3
+        if (CONS[s.p]?.manner === 'fric') d *= K.fricDur
+        if (s.p === 'DH') d = Math.max(d, K.dhMin)
+        // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
+        // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
+        // (docs/geckopeach-comprehension-20261215.md, finding 3). Aligners count aspiration in the stop too.
+        const c = CONS[s.p]
+        const nx = all[i + 1]
+        if (c && c.manner === 'stop' && !c.voiced && nx && VOWELS.has(nx.p)) {
+          const aspirated = (s.first || nx.stress === 1) && !(i > 0 && all[i - 1].p === 'S')
+          // Longer the further back the closure (Lisker and Abramson 1964: /p t k/ 58, 70, 80 ms; CMU ARCTIC
+          // word-initial /p t k/ 25-32, 45-47, 50-55 ms by tools/obstruents.py).
+          s.vot = (aspirated ? K.vot : K.votShort) * (VOT_PLACE[c.place] || 1)
+          d += s.vot
+        }
       }
+      if (s.vot) s.vot /= rate
       segs.push({ ...s, isV, dur: d / rate, phrase: pi, end: i === all.length - 1 ? ph.end : null })
     })
   }
@@ -150,7 +179,10 @@ export function plan(phrases, voice, table, opts = {}) {
         // and 80% of the vowel differ, most in /eI oU/ and the lax vowels).
         const end = towards(tgt, vowelTargets(table, s.p, red, 'p80'), V.visc)
         add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
-        add(t0 + V.viscAt * s.dur, 1, { a: pick(end, LIPS) })
+        // Not the lips when a labial follows: in a short vowel this event came after the consonant's lip
+        // gesture and undid it (/v/ in "the vase" never narrowed; found by tools/obstruents.py, 2026-12-15).
+        const labialAfter = s.next && !s.next.isV && ['labial', 'labiodental'].includes(CONS[s.next.p]?.place)
+        if (!labialAfter) add(t0 + V.viscAt * s.dur, 1, { a: pick(end, LIPS) })
       }
       add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })
       continue
@@ -159,10 +191,18 @@ export function plan(phrases, voice, table, opts = {}) {
     if (!c) continue
     const nv = nextVowel(s)
     const relLips = lipsFor(nv)
+    // A release must not undo the next consonant's gesture on the same articulator: that gesture starts
+    // before this segment ends, and a later event wins. /nd st ns dsh/ opened the second closure or
+    // constriction (/sh/ after /d/ had 1 cm^2 at the tongue tip; found by tools/obstruents.py, 2026-12-15).
+    const keep = nextUses(s)
+    const rel = (o) => {
+      for (const k of keep) delete o[k]
+      return o
+    }
     const off = (g) => {
       const o = {}
       for (const [k, v] of Object.entries(g.off)) o[k] = v === null ? relLips[k] : v
-      return o
+      return rel(o)
     }
     const spec = spectrum(c.place, fs)
     // Phrase-initial: the closure is made before the sound starts, or the
@@ -190,22 +230,23 @@ export function plan(phrases, voice, table, opts = {}) {
         },
       })
       let rel = t1
+      // Onset voiceless stop: the release is VOT before the segment end (VOT was added to its duration).
+      const tr = s.vot ? t1 - s.vot : t1
       if (c.manner === 'affr') {
         rel = t0 + s.dur * 0.55
         const f = constriction(c, 0.88)
         add(rel, 2, { a: { ...f.on, lipAp: 0.9, lipLen: 0.1 } })
-        add(rel, 2, { s: { fricGain: c.gain, voicing: c.voiced ? 0.7 : 0, abduct: c.voiced ? 0.2 : 1 } })
+        add(rel, 2, { s: { fricGain: c.gain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
-      add(t1, 2, { a: off(g) })
+      add(tr, 2, { a: off(g) })
       if (c.manner === 'affr') add(t1, 2, { s: { fricGain: 0 } })
       if (s.next && s.next.isV) {
         // Onset: the vowel's events at t1 would stop the release noise; keep it.
         if (!c.voiced) {
-          const aspirated = (s.first || s.next.stress === 1) && !(s.prev && s.prev.p === 'S')
-          const vot = aspirated ? K.vot : 0.02
-          add(t1, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: c.release * K.stopRelease } })
-          add(t1 + vot * 0.45, 3, { s: { abduct: 0, fricGain: 0 } })
-          add(t1 + vot, 3, { s: { voicing: 1, aspiration: asp } })
+          const vot = s.vot || 0
+          add(tr, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: c.release * K.stopRelease } })
+          add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
+          add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
           add(t1, 3, { s: { fricGain: c.release * K.stopRelease * 0.6, abduct: 0 } })
           add(t1 + 0.015, 3, { s: { fricGain: 0 } })
@@ -215,23 +256,25 @@ export function plan(phrases, voice, table, opts = {}) {
     }
     if (c.manner === 'fric') {
       const isTip = !['labiodental', 'labial', 'velar', 'palatal', 'glottal'].includes(c.place)
-      const g = constriction(c, isTip ? 0.9 : 0.85)
+      const g = constriction(c, c.place === 'dental' ? K.dentalDeg : isTip ? 0.9 : 0.85)
       // Lips: /sh zh/ protrude; /s z/ keep at least a medium opening even before
       // /u/, or the teeth source radiates through a 0.3 cm^2 hole and /su/
       // turned into /hu/ (lips anticipating /u/ fully).
       const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: 0.1 } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
       // The constriction is formed when the noise starts, not 30 ms later.
       const gain = c.gain * (c.teeth ? 1 : K.nonSibGain)
-      add(t0 - K.fricLead, 2, { a: { ...g.on, ...extra, velum: 0 } })
-      add(t0 - Math.min(0.02, K.fricLead), 2, { s: { abduct: c.voiced ? 0.15 : 1 } })
-      add(t0, 2, { s: { voicing: c.voiced ? 0.8 : 0, aspiration: 0, fricGain: gain, ...spec } })
+      // /th dh/: the tongue tip needs about 48 ms to reach a constriction (OMEGA.tipDeg); with the plain lead
+      // /dh/ stayed at 0.07 cm^2 (finding 4 of the comprehension audit).
+      add(t0 - (c.place === 'dental' ? K.dentalLead : K.fricLead), 2, { a: { ...g.on, ...extra, velum: 0 } })
+      add(t0 - Math.min(0.02, K.fricLead), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
+      add(t0, 2, { s: { voicing: c.voiced ? K.vFricVoicing : 0, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
-      if (c.place === 'postalveolar') Object.assign(offT, relLips)
+      if (c.place === 'postalveolar') Object.assign(offT, rel({ ...relLips }))
       add(t1, 2, { a: offT })
       if (s.next && s.next.isV) {
         add(t1, 3, { s: { fricGain: gain, abduct: voicedNext ? 0 : 1 } })
         add(t1 + 0.012, 3, { s: { fricGain: 0 } })
-      } else add(t1, 2, { s: { fricGain: 0, voicing: voicedNext ? 1 : 0, abduct: voicedNext ? 0 : c.voiced ? 0.15 : 1 } })
+      } else add(t1, 2, { s: { fricGain: 0, voicing: voicedNext ? 1 : 0, abduct: voicedNext ? 0 : c.voiced ? K.vFricAbduct : K.fricAbduct } })
       continue
     }
     if (c.manner === 'nasal') {
@@ -240,27 +283,33 @@ export function plan(phrases, voice, table, opts = {}) {
       add(t0 - LEAD_VELUM, 2, { a: { velum: 1.0 } })
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       add(t1, 2, { a: off(g) })
-      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(t1 + 0.03, 2, { a: { velum: 0 } })
+      // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
+      // fricative leaks through the nose (/nsh/ in "ten shook" had half the pressure and loud aspiration).
+      const obsNext = s.next && ['stop', 'fric', 'affr'].includes(CONS[s.next.p]?.manner)
+      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - K.velumLead : t1 + 0.03, 2, { a: { velum: 0 } })
       continue
     }
     if (c.manner === 'approx') {
       add(t0, 2, { s: { voicing: 1, aspiration: asp, fricGain: 0, abduct: 0 } })
       if (c.lateral) {
         add(t0 - 0.01, 2, { a: { tipPlace: 0.87, tipDeg: 0.8, ...pick(vowelTargets(table, 'AO', 0.3), Q) } })
-        add(t1, 2, { a: { tipDeg: 0 } })
+        add(t1, 2, { a: rel({ tipDeg: 0 }) })
       } else if (c.rhotic) {
         add(t0 - 0.03, 2, { a: { ...vowelTargets(table, 'ER'), tipDeg: 0, lipAp: 0.85, lipLen: 0.11 } })
-        add(t1, 2, { a: relLips })
+        add(t1, 2, { a: rel({ ...relLips }) })
       } else {
         const tgt = vowelTargets(table, c.glide)
         const extra = c.place === 'labial' ? { lipAp: 0.35, lipLen: 0.13, bodyPlace: 0.63, bodyDeg: 0.35 } : { bodyPlace: 0.73, bodyDeg: 0.4 }
         add(t0 - 0.02, 2, { a: { ...tgt, ...extra } })
-        add(t1, 2, { a: { ...relLips, bodyDeg: 0 } })
+        add(t1, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
       }
       continue
     }
     if (c.manner === 'aspirate') {
-      add(t0 - 0.01, 2, { s: { voicing: 0, aspiration: 0, fricGain: 0, abduct: 0.85 } })
+      // Between voiced sounds /h/ is breathy voiced (Pierrehumbert and Talkin 1992): CMU ARCTIC /h/ has most of
+      // its energy below 1 kHz and is 4-7 dB louder than a voiceless /h/ here (tools/obstruents.py).
+      const vPrev = s.prev && (s.prev.isV || CONS[s.prev.p]?.voiced) && s.prev.phrase === s.phrase
+      add(t0 - 0.01, 2, { s: { voicing: vPrev ? K.hVoicing : 0, aspiration: 0, fricGain: 0, abduct: 0.85 } })
       if (s.next && s.next.isV) add(t1, 3, { s: { abduct: 0 } })
     }
   }

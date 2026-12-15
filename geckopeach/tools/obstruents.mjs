@@ -1,0 +1,52 @@
+// Engine side of the obstruent measurement (tools/obstruents.py): render the sentences of a ceiling-ref.py
+// directory with the rule planner and write the planner's own segment times, in the same ref.json format.
+//   node geckopeach/tools/obstruents.mjs <refdir> <outdir> [man|woman] [knobs.json]
+// knobs.json: {"CONS_KNOBS.name": value, "CONS.S.gain": value, "VOICES.woman.fricScale": value, ...} applied first.
+// Then: python3 -I geckopeach/tools/obstruents.py <refdir> <outdir> ...  Method and numbers: the geckopeach
+// skill, "Obstruents by measurement".
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { loadLexicon, textToPhrases } from '../src/g2p.js'
+import { plan } from '../src/planner.js'
+import { renderScore } from '../src/engine.js'
+import { VOICES } from '../src/voices.js'
+import * as phon from '../src/phonemes.js'
+import * as core from '../src/tract-core.js'
+import * as voices from '../src/voices.js'
+import { writeWav } from './analysis.mjs'
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url))
+loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
+const vowelTable = JSON.parse(readFileSync(here('../data/vowels.json'), 'utf8'))
+const [refDir, outDir, voiceName = 'man', knobFile] = process.argv.slice(2)
+const tables = {}
+for (const mod of [phon, core, voices]) for (const [k, v] of Object.entries(mod)) if (/_KNOBS$/.test(k)) tables[k] = v
+if (knobFile) {
+  for (const [name, val] of Object.entries(JSON.parse(readFileSync(knobFile, 'utf8')))) {
+    const [t, key, sub] = name.split('.')
+    if (t === 'CONS') phon.CONS[key][sub] = val // per-phoneme values, e.g. "CONS.S.gain"
+    else if (t === 'VOICES') VOICES[key][sub] = val // e.g. "VOICES.woman.fricScale"
+    else {
+      if (!tables[t] || !(key in tables[t])) throw new Error('unknown knob ' + name)
+      tables[t][key] = val
+    }
+  }
+}
+const VOICE = VOICES[voiceName]
+const TABLE = vowelTable.groups[VOICE.group]
+const FS = 48000
+const refs = JSON.parse(readFileSync(join(refDir, 'ref.json'), 'utf8'))
+mkdirSync(outDir, { recursive: true })
+const out = []
+for (const ref of refs) {
+  const sc = plan(textToPhrases(ref.text), VOICE, TABLE)
+  const sig = renderScore(sc, VOICE, FS)
+  let peak = 0
+  for (const v of sig) peak = Math.max(peak, Math.abs(v))
+  for (let i = 0; i < sig.length; i++) sig[i] *= 0.7 / (peak || 1)
+  writeWav(join(outDir, ref.id + '.wav'), sig, FS)
+  out.push({ id: ref.id, text: ref.text, wav: ref.id + '.wav', phones: sc.segments.map((s) => ({ p: s.p, t0: +s.t0.toFixed(4), t1: +s.t1.toFixed(4), word: s.word })) })
+}
+writeFileSync(join(outDir, 'ref.json'), JSON.stringify(out))
+console.log(`${out.length} renders (${voiceName}) in ${outDir}`)

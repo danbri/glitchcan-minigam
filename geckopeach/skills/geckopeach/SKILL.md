@@ -164,6 +164,55 @@ What did not help (PocketSphinx, man+woman, both lists): wall gain 0.04 instead 
 (no change), stopRelease 0.6, burstGain 1, codaNoise 0.09 (all worse by 2-8 of 204 words), aspGain 1 (+3 words,
 but /h/ then 6 dB too loud; not taken). PocketSphinx noise is about 3 words of 204: do not tune to it.
 
+## Obstruents by measurement (2026-12-15)
+
+Fricatives, bursts and aspiration were fitted per place to real speech, not to Whisper. Record and full tables:
+docs/geckopeach-20261215.md, "Obstruents by measurement"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md).
+
+    python3 -I geckopeach/tools/ceiling-ref.py <bdl.parquet> <bdl-dir> --n 30         # recordings + PocketSphinx phones
+    node geckopeach/tools/obstruents.mjs <bdl-dir> <eng-dir> man [knobs.json]          # renders + planner phone times
+    python3 -I geckopeach/tools/obstruents.py measure <dir>                             # -> <dir>/obstruents.json
+    python3 -I geckopeach/tools/obstruents.py compare <bdl-dir>/obstruents.json <eng-dir>/obstruents.json
+
+- References: CMU ARCTIC bdl (man) and slt (woman), first 30 usable sentences each (Hub `MikhailT/cmu-arctic`,
+  MIT; slt parquet `data/slt-00000-of-00001-3dd3ad8fa62951ad.parquet`). Audio stays in the scratchpad.
+- Per token, the same code on both sides at 16 kHz: level re the neighbouring vowel, centre of gravity, peak, slope,
+  band levels, duration; stops: release, burst (release to +min(30 ms, VOT)), VOT, aspiration. Median spectra in
+  250 Hz bins: the real-minus-engine difference per class IS the inverse filter (the engine's own tract transfer,
+  as rendered, divides out), so it gives the source correction per place directly. On renders also the share above
+  12 kHz (`hi12`) and in 2-10 kHz.
+- Knobs (`CONS_KNOBS`): per-place source shaping `labPk/ldPk/dtPk/alvPk/paPk/velPk` (peaking filter, centre and
+  dB, shared `pkQ`) and `*Lp` (second corner); `noiseTop` (fourth-order cut on all noise, 9 kHz); `burstLp`;
+  `fricAbduct`, `vFricAbduct`, `vFricVoicing`; `votShort`, `relFric`, `velumLead`, `fricDur`, `hVoicing`, `dhMin`,
+  `dentalDeg`, `dentalLead`, `floor`. Per-phone gains stay in `CONS`; obstruents.mjs also takes `"CONS.S.gain"`.
+
+Faults found (do not reintroduce):
+1. A consonant's release event (`off`) at its end undid the NEXT consonant's gesture on the same articulator (that
+   gesture starts earlier; the later event wins): /nd st ns/ lost the second constriction, /sh/ after /d n l/ had
+   1 cm^2 at the tip and came out 13 dB weak. `nextUses()` in planner.js keeps those keys out of the release.
+2. A vowel's mid-vowel lip event (`visc`, at 0.45 of the vowel) came after a following labial's lip gesture in short
+   vowels: /v/ in "the vase" never narrowed (1.6 cm^2). Not emitted before a labial.
+3. Before an obstruent the velum closed 30 ms AFTER a nasal; the leak halved the pressure of /sh/ in "ten shook" and
+   the glottal noise took over. Now it starts `velumLead` 50 ms before the nasal ends.
+4. Voiced fricatives with the glottis nearly closed (abduct 0.15) built no oral pressure: no noise, /z/ centroid
+   1.4 kHz (real 5.1), /v dh/ 3-4 dB under the vowel (real 9-18). `vFricAbduct` 0.4, `vFricVoicing` 0.5.
+5. Voiceless fricatives at full abduction let glottal (h-like) noise dominate /f th sh/ while oral pressure was
+   still rising: `fricAbduct` 0.6.
+6. The noise was flat to 24 kHz (corner low-pass, then the differentiator): /s/ had 49% (man) to 79% (woman) of its
+   power above 12 kHz, /f/ 69%. `noiseTop` 9 kHz: now 1-2% and 1%. Whisper sees only 0-8 kHz and missed this.
+7. VOT was carved out of the following vowel ("canoe" 8% voiced). VOT now lengthens the stop segment and the release
+   moves earlier (`s.vot` in `segmentsOf`); aligners also count aspiration in the stop.
+8. /dh/ never reached its constriction (0.07-0.15 cm^2): `dentalDeg` 1 (0.044 cm^2), `dentalLead` 45 ms, `dhMin` 55 ms.
+9. Closures were digital silence (-110 to -120 dB re vowel; real -41 to -61): `floor` adds -58 dB of noise.
+10. The VOT detector in obstruents.py: a zero-phase filter spread the burst backwards into the closure, and LP noise
+   passed the periodicity test; use causal filters and require 10% of the power below 400 Hz.
+
+Measured but not matched (two speakers disagree, or a model limit): /dh/ (bdl -18 dB fricated, slt -9 dB
+approximant); /h/ still 6-7 dB too bright above 4 kHz; /t/ burst 1 kHz too bright; /g/ release 7 dB too loud;
+woman /f/ 6 dB weak; woman /z/ centroid 3.7 kHz (real 6.0). Engine vowels are 1.5-2 times longer than these
+speakers' (rate), so the duration ratios differ.
+
 ## Vowels and voice quality (2026-12-15)
 
 Tunable constants: `VOICE_KNOBS` and `VOICE_KNOB_RANGES` in `src/voices.js` (source tilt, breathiness, vowel
