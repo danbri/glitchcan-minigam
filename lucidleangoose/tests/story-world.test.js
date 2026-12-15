@@ -25,8 +25,12 @@ test('beat tags become commands; other tags and bad values are left out', () => 
   assert.equal(beatScene([{ tags: ['goose.place: ken-wood'] }]), null)
 })
 
-test('every story place has a #moglob link on its body; aliases name placed scenes', () => {
+test('every story place has a link of its world on its body; aliases name placed scenes', () => {
   for (const p of STORY_PLACES) {
+    if (p.body === 'titan') {
+      assert.equal(p.link, '#titancity?place=' + p.id)
+      continue
+    }
     assert.match(p.link, /^#moglob\?view=aerial&/)
     assert.equal(p.link.includes('body=earth-1'), p.body === 'earth-1', p.id)
   }
@@ -36,6 +40,7 @@ test('every story place has a #moglob link on its body; aliases name placed scen
   assert.equal(storyPlace('nowhere'), null)
   for (const key of Object.keys(EVENT_VARS)) {
     const [scene, event] = key.split('.')
+    if (scene === 'tour') continue // Drift City's tours (titan-city.js storyEvents)
     assert.ok(PLACED.find((p) => p.id === scene)?.events.some((e) => e.id === event), key)
   }
 })
@@ -90,4 +95,56 @@ test('the registry row lists what the adapter reads and writes', () => {
   assert.deepEqual(row.variables.write, [...GOOSE_WRITES])
   assert.deepEqual(row.args, ['place'])
   for (const c of ['vars:read', 'vars:write', 'story:steer']) assert.ok(row.capabilities.includes(c), c)
+})
+
+test('Drift City: its places and destinations are story places; goose and Drift tags drive #titancity', () => {
+  const titan = STORY_PLACES.filter((p) => p.body === 'titan')
+  assert.equal(titan.length, 54 + 12) // titan-places.json (Drift's addresses and rooms) and the destinations
+  for (const id of ['market_1', 'cold_tap', 'warmhouse_club', 'glade', 'kraken', 'sotra']) assert.equal(storyPlace(id)?.body, 'titan', id)
+  // the city's centre is 58 N 42 E (titan-terrain.js); an address is within a few km of it
+  const m = storyPlace('market_1').at
+  assert.ok(Math.abs(m.lat - 58) < 0.3 && Math.abs(m.lon - 42) < 0.6, JSON.stringify(m))
+  const { commands, skipped } = beatCommands([
+    { tags: ['goose.place: market_1', 'goose.body: titan', 'goose.event: tour.short', 'goose.event: tour.nosuch'] },
+    { tags: ['place: cold_tap', 'fly: ontario', 'time: dusk', 'time: teatime', 'place: atlantis', 'prop: lamp @ 10 @ 3 @ 0 @ 0.1 @ 1'] },
+  ])
+  assert.deepEqual(
+    commands.map((c) => c.kind + ':' + (c.id ?? c.event ?? c.value)),
+    ['place:market_1', 'body:titan', 'event:short', 'place:cold_tap', 'place:ontario', 'time:dusk'],
+  )
+  assert.equal(commands[3].link, '#titancity?place=cold_tap')
+  assert.equal(skipped.length, 3, JSON.stringify(skipped))
+  // arrival on Titan: Drift's looked-at point at an address
+  assert.equal(placeAt({ globe: { body: 'titan' }, target: m, camera: { range: 20 } }), 'market_1')
+  assert.equal(placeAt({ globe: { body: 'earth' }, target: m, camera: { range: 20 } }), null)
+  // distances on Titan's radius: 30 m north of the address is still at it, 60 m is not
+  const north = (d) => ({ lon: m.lon, lat: m.lat + (d / 2_575_000) * (180 / Math.PI) })
+  assert.equal(placeAt({ globe: { body: 'titan' }, target: north(30), camera: { range: 20 } }), 'market_1')
+  assert.equal(placeAt({ globe: { body: 'titan' }, target: north(60), camera: { range: 20 } }), null)
+  assert.equal(EVENT_VARS['tour.done'], 'took_tour')
+})
+
+test("a Drift story's real beats (inkjs runtime, lamplighter.json) give Titan commands", async () => {
+  const { readFileSync } = await import('node:fs')
+  const { Story } = await import('../public/titan/ink/ink.js')
+  const story = new Story(readFileSync(new URL('../public/titan/story/lamplighter.json', import.meta.url), 'utf8').replace(/^﻿/, ''))
+  const places = new Set()
+  const times = new Set()
+  // play the first choices for a while: every beat's tags through beatCommands, as the runner sends them
+  for (let beat = 0; beat < 40 && (story.canContinue || story.currentChoices.length); beat++) {
+    const lines = []
+    while (story.canContinue) {
+      const text = story.Continue()
+      lines.push({ text, tags: story.currentTags ?? [] })
+    }
+    for (const c of beatCommands(lines).commands) {
+      if (c.kind === 'place') places.add(c.id)
+      if (c.kind === 'time') times.add(c.value)
+    }
+    if (!story.currentChoices.length) break
+    story.ChooseChoiceIndex(beat % story.currentChoices.length)
+  }
+  assert.ok(places.size >= 1, 'the story moves the view to Drift places')
+  for (const id of places) assert.equal(storyPlace(id)?.body, 'titan', id)
+  assert.ok(times.size >= 1, [...times].join())
 })

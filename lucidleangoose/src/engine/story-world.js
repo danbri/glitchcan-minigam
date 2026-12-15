@@ -4,9 +4,14 @@
 // Model and lessons: the story-game-sync skill (model C) and docs/multiverse-20261215.md, section 0e.
 //
 //   story to world, per beat   # goose.place: <id>   travel (go_to with the place's link)
-//                              # goose.body: earth | earth-1
-//                              # goose.event: <scene>.<event>   start a placed scene's event now
+//                              # goose.body: earth | earth-1 | titan
+//                              # goose.event: <scene>.<event>   start a world's event now (a placed scene's on
+//                                Earth, `tour.short` or `tour.full` in Drift City)
 //                              # goose.time: <time>  set_time (an ISO time, now, day, night)
+//                              Drift City's own tags (drift-city/story/*.fink.js), for a Drift story opened beside
+//                              #titancity: # place: <id> (a Drift place), # fly: <destination>, # time: <look>
+//   Any world takes story places, gates and events: the world gives `storyEvents` ({ request(scene, event),
+//   onEvent(cb) }; #moglob its placed scenes, #titancity its tours) and its places are in STORY_PLACES.
 //   story to world, on change  the row's variables.read go into the page's story variables (story-vars.js), which
 //                              the gates (ready_for_wizards) and Earth -1's achievements (earth1_*) already follow
 //   world to story             arrival (goose_here, goose_body), an event seen (saw_breach ...), and a variable of
@@ -17,6 +22,9 @@
 
 import { PLACED, placedLink } from './placed-scenes.js'
 import { VAR_NAME, storyValue } from './story-vars.js'
+import TITAN_PLACES from '../worlds/titan-places.json' with { type: 'json' }
+import { TITAN_DESTINATIONS } from '../worlds/titan-sites.js'
+import { onSphere, titanGlobe } from '../worlds/titan-terrain.js'
 
 const placed = (id) => PLACED.find((p) => p.id === id)
 const link = (id) => placedLink(placed(id))
@@ -48,8 +56,25 @@ export const STORY_PLACES = Object.freeze(
     },
     { id: 'wizard-battle', name: 'The roofs of Bank East', body: 'earth', at: placed('wizard-battle').anchor, near_m: 260, link: link('wizard-battle') },
     { id: 'stromboli', name: "Stromboli, Squibb's home of fire", body: 'earth', at: placed('squibb-hearth').anchor, near_m: 600, link: link('squibb-hearth') },
+    ...titanStoryPlaces(),
   ].map((p) => Object.freeze(p)),
 )
+/**
+ * Drift City's places (titan-places.json: Drift's 54 addresses, the four rooms among them) and Drift's destinations,
+ * on Titan (IAU_2015:60600, longitude east). An address's `at` is its point on the sphere (Drift's local x, z through
+ * the city's gnomonic map, titan-terrain.js); arrival within 40 m of the looked-at point (a destination: 3 km).
+ */
+function titanStoryPlaces() {
+  const globe = titanGlobe(1)
+  const ll = (x, z) => {
+    const g = globe.geodetic(onSphere(x, z, 0))
+    return { lon: Math.round(g.lon * 1e7) / 1e7, lat: Math.round(g.lat * 1e7) / 1e7 }
+  }
+  return [
+    ...TITAN_PLACES.map((p) => ({ id: p.id, name: p.name, body: 'titan', at: ll(p.x, p.z), near_m: 40, link: '#titancity?place=' + p.id })),
+    ...TITAN_DESTINATIONS.map((d) => ({ id: d.id, name: d.name, body: 'titan', at: { lon: d.lon, lat: d.lat }, near_m: 3000, link: '#titancity?place=' + d.id })),
+  ]
+}
 /** Other names a story may use for a place (the placed scene's id). */
 const ALIASES = Object.freeze({ whale: 'greenland-dock', 'fox-fight': 'ken-wood', 'squibb-hearth': 'stromboli' })
 export const storyPlace = (id) => STORY_PLACES.find((p) => p.id === (ALIASES[id] ?? id)) ?? null
@@ -60,9 +85,20 @@ export const EVENT_VARS = Object.freeze({
   'fox-fight.bout': 'saw_bout',
   'wizard-battle.clash': 'saw_clash',
   'squibb-hearth.wake': 'woke_squibb',
+  // Drift City: a guided flight heard to its end (titan-city.js storyEvents)
+  'tour.done': 'took_tour',
 })
+/** The events a story may start, by scene: Earth's placed scenes (placed-scenes.js) and Drift City's tours. */
+const STORY_EVENTS = Object.freeze({
+  ...Object.fromEntries(PLACED.map((p) => [p.id, (p.events ?? []).map((e) => e.id)])),
+  tour: ['short', 'full'],
+})
+const BODIES = ['earth', 'earth-1', 'titan']
 
 const TAG = /^\s*goose\.(place|body|event|time)\s*:\s*(\S+)\s*$/i
+// Drift City's tags (drift-city/story: place, fly, time); other Drift tags (prop, hotspot, voice ...) are its page's
+const DRIFT_TAG = /^\s*(place|fly|time)\s*:\s*(\S+)\s*$/i
+const DRIFT_TIMES = ['day', 'dusk', 'dawn', 'night', 'snow']
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:+-]{0,79}$/
 
 /**
@@ -77,6 +113,16 @@ export function beatCommands(lines) {
   for (const l of Array.isArray(lines) ? lines : []) {
     for (const raw of Array.isArray(l?.tags) ? l.tags : []) {
       const t = String(raw)
+      const d = DRIFT_TAG.exec(t)
+      if (d) {
+        const kind = d[1].toLowerCase(),
+          value = d[2]
+        const p = kind !== 'time' ? storyPlace(value) : null
+        if (p?.body === 'titan') out.push({ kind: 'place', id: p.id, link: p.link, body: p.body })
+        else if (kind === 'time' && DRIFT_TIMES.includes(value.toLowerCase())) out.push({ kind: 'time', value: value.toLowerCase() })
+        else skipped.push({ tag: t, why: 'no Drift City ' + (kind === 'time' ? 'time ' : 'place ') + value })
+        continue
+      }
       const m = TAG.exec(t)
       if (!m) {
         if (/^\s*goose\./i.test(t)) skipped.push({ tag: t, why: 'not a goose tag of one plain value' })
@@ -93,13 +139,12 @@ export function beatCommands(lines) {
         if (p) out.push({ kind, id: p.id, link: p.link, body: p.body })
         else skipped.push({ tag: t, why: 'no place ' + value })
       } else if (kind === 'body') {
-        if (value === 'earth' || value === 'earth-1') out.push({ kind, id: value })
-        else skipped.push({ tag: t, why: 'earth or earth-1' })
+        if (BODIES.includes(value)) out.push({ kind, id: value })
+        else skipped.push({ tag: t, why: BODIES.join(', ') })
       } else if (kind === 'event') {
         const [scene, event] = value.split('.')
-        const p = placed(scene)
-        if (p && (p.events ?? []).some((e) => e.id === event)) out.push({ kind, scene, event })
-        else skipped.push({ tag: t, why: 'no event ' + value + ' (<scene>.<event>, placed-scenes.js)' })
+        if (STORY_EVENTS[scene]?.includes(event)) out.push({ kind, scene, event })
+        else skipped.push({ tag: t, why: 'no event ' + value + ' (<scene>.<event>: placed-scenes.js, tour.short, tour.full)' })
       } else out.push({ kind: 'time', value })
     }
   }
@@ -118,13 +163,15 @@ export function beatScene(lines) {
 }
 
 const R = 6371008.8
+/** Mean radii (m) of the bodies whose places are not on Earth: Titan (IAU 2015, as titan-terrain.js TITAN_R). */
+const RADII = Object.freeze({ titan: 2_575_000 })
 const D2R = Math.PI / 180
-/** Great-circle distance in metres between two lon, lat points (degrees). */
-export function distanceM(a, b) {
+/** Great-circle distance in metres between two lon, lat points (degrees) on a sphere of radius r (Earth's). */
+export function distanceM(a, b, r = R) {
   const dlat = (b.lat - a.lat) * D2R
   const dlon = (b.lon - a.lon) * D2R
   const h = Math.sin(dlat / 2) ** 2 + Math.cos(a.lat * D2R) * Math.cos(b.lat * D2R) * Math.sin(dlon / 2) ** 2
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
+  return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
 /**
@@ -140,7 +187,7 @@ export function placeAt(view, { max_range_m = 3000 } = {}) {
   let best = null
   for (const p of STORY_PLACES) {
     if (p.body !== body) continue
-    const d = distanceM(t, p.at)
+    const d = distanceM(t, p.at, RADII[body])
     if (d <= p.near_m && (!best || d < best.d)) best = { id: p.id, d }
   }
   return best?.id ?? null
@@ -197,6 +244,6 @@ export function createStoryLink({ reads, writes, store, send }) {
 }
 
 /** The variables the story sends here (the registry row's variables.read; tests check that the two agree). */
-export const GOOSE_READS = Object.freeze(['ready_for_wizards', 'earth1_righted', 'earth1_clear', 'earth1_calm', 'saw_breach', 'saw_bout', 'saw_clash', 'woke_squibb'])
+export const GOOSE_READS = Object.freeze(['ready_for_wizards', 'earth1_righted', 'earth1_clear', 'earth1_calm', 'saw_breach', 'saw_bout', 'saw_clash', 'woke_squibb', 'took_tour'])
 /** The variables this world may write to the story (the row's variables.write): arrival, events seen, achievements. */
 export const GOOSE_WRITES = Object.freeze(['goose_here', 'goose_body', ...GOOSE_READS])

@@ -38,7 +38,11 @@ export function attachFinkWorld({ tools, player }) {
   history.replaceState(null, '', location.pathname + location.search + start.link)
 
   const state = { on: true, sdk: null, scene: null, here: null, body: null, beats: 0, events: [], done: [], skipped: [], errors: [], queue: [] }
-  const ready = () => !!(window.ready && player.world?.moglob?.placed)
+  // The world's story events (story-world.js): #moglob's placed scenes, or a world's own (#titancity's tours)
+  const events = () => player.world?.storyEvents ?? player.world?.moglob?.placed ?? null
+  const ready = () => !!(window.ready && events())
+  // the view with the looked-at point and the body: #titancity's own get_view (titan_get_view), else the shared one
+  const viewTool = () => (player.world?.titanCity ? 'titan_get_view' : 'get_view')
   let link = null
   let busy = false
   let placed = null
@@ -47,16 +51,18 @@ export function attachFinkWorld({ tools, player }) {
   async function run(c) {
     if (c.kind === 'place') {
       // Not again to where the person already is: a re-entered scene sends its tags again.
-      const view = await tools.call('get_view', {})
+      const view = await tools.call(viewTool(), {})
       if (placeAt(view) === c.id) return 'here already'
       return tools.call('go_to', { link: c.link })
     }
     if (c.kind === 'body') {
+      if (c.id === 'titan') return player.world?.titanCity ? 'on titan already' : tools.call('go_to', { link: '#titancity' })
       if (player.world?.body === c.id) return 'on ' + c.id + ' already'
       return tools.call('go_to', { body: c.id })
     }
-    if (c.kind === 'event') return player.world.moglob.placed.request(c.scene, c.event)
-    if (c.kind === 'time') return tools.call('set_time', { time: c.value })
+    if (c.kind === 'event') return events().request(c.scene, c.event)
+    // Drift City's looks (day, dusk, dawn, night, snow) are its own tool's
+    if (c.kind === 'time') return tools.call(player.world?.titanCity ? 'titan_set_time' : 'set_time', { time: c.value })
   }
   async function pump() {
     if (busy || !ready()) return
@@ -90,7 +96,7 @@ export function attachFinkWorld({ tools, player }) {
   // Arrival and the body, once a second; a new world (a link to another scene and back) is subscribed again.
   async function look() {
     if (!ready()) return
-    const p = player.world.moglob.placed
+    const p = events()
     if (p !== placed) {
       unEvent?.()
       placed = p
@@ -99,7 +105,7 @@ export function attachFinkWorld({ tools, player }) {
     pump()
     let view
     try {
-      view = await tools.call('get_view', {})
+      view = await tools.call(viewTool(), {})
     } catch {
       return
     }

@@ -1712,6 +1712,17 @@ export async function titanCity(world, sun) {
       local: { x: l.x, y: pm[1], z: l.z },
     }
   }
+  /** The looked-at point (lon, lat east, degrees) and the eye's distance from it in metres, as #moglob's get_view. */
+  function lookedAt(ctx) {
+    const c = camOf(ctx)
+    if (!c?.target || !c.object) return {}
+    const g = globe.tangent([c.target.x / SCALE, c.target.y / SCALE, c.target.z / SCALE])
+    const lon = ((((g.lon + 180) % 360) + 360) % 360) - 180
+    return {
+      target: { lon: Math.round(lon * 1e7) / 1e7, lat: Math.round(g.lat * 1e7) / 1e7 },
+      camera: { range: Math.round(c.object.position.distanceTo(c.target) / SCALE) },
+    }
+  }
   /** Drift's local x, z under the looked-at point of a call's camera. */
   function targetXZ(ctx) {
     const t = camOf(ctx)?.target
@@ -1738,8 +1749,25 @@ export async function titanCity(world, sun) {
   // computer's recordings (public/titan/audio/computer) where the page may play sound
   let caption = null,
     voice = null
+  // A story beside the city (fink-world.js, story-world.js): `# goose.event: tour.short` starts a tour; a tour heard
+  // to its end is the event tour.done (the story variable took_tour).
+  const storyListeners = new Set()
+  world.storyEvents = {
+    request(scene, event) {
+      if (scene !== 'tour' || (event !== 'short' && event !== 'full')) throw new RangeError('No event ' + scene + '.' + event)
+      guide.start(event)
+      return { tour: event }
+    },
+    onEvent(cb) {
+      storyListeners.add(cb)
+      return () => storyListeners.delete(cb)
+    },
+  }
   const guide = createGuide({
     rooms: true,
+    onEnd: (name) => {
+      for (const cb of storyListeners) cb({ id: 'tour', event: 'done', tour: name })
+    },
     go(place) {
       const v = findPlace(place)
       if (!v) return false
@@ -1811,6 +1839,8 @@ export async function titanCity(world, sun) {
           clock: { value: clock.value, instant: clock.instant },
           arriving: !!trip,
           globe: at ? { altitude_m: at.alt, alt_max_m: ALT_MAX_M, body: 'titan' } : null,
+          // the looked-at point and the eye's distance from it (the FINK world adapter's arrival: story-world.js placeAt)
+          ...lookedAt(ctx),
           // the destination whose landscape is drawn (within 300 km of it), and the eye's distance from it
           destination: site && at ? { id: site.dest.id, name: site.dest.name, distance_km: Math.round(titanDistanceM(at, site.dest) / 100) / 10 } : null,
         }

@@ -1126,7 +1126,39 @@ ground line; the beacon's colour is the lava's orange in a cave). The rooms give
 street and a sun under the horizon, so no daylight reaches them. The cost: every room's main lamp is now orange; the
 Low Orbit, cooler in Drift, is too warm. The capture above is after that change.
 
+#### 11.11.3 Story places and `# WORLD:` on Titan (item 7)
+
+**What it does.** The FINK world adapter (`src/fink-world.js`, rules in `src/engine/story-world.js`) worked only
+with `#moglob`'s placed scenes. Now it takes a world's own story events (`world.storyEvents`, else
+`world.moglob.placed`), its own view tool (`titan_get_view` in `#titancity`) and its own time tool
+(`titan_set_time`: Drift's looks day, dusk, dawn, night, snow). For Titan:
+
+- Story places: Drift's 54 addresses (`titan-places.json`, the four rooms among them; arrival within 40 m of the
+  looked-at point) and the twelve destinations (within 3 km), body `titan`, each with the link
+  `#titancity?place=<id>`. Distances on Titan's radius (2,575 km), not Earth's. `# WORLD: goose place=market_1`
+  opens the city at the market; `# goose.place: cold_tap` flies there; `# goose.body: titan` opens `#titancity`.
+- Events: `# goose.event: tour.short` or `tour.full` starts the guide; a tour heard to its end sends `tour.done`,
+  the story variable `took_tour` (registry `inklet/finkapp/apps/goose.jsonld`, read and write).
+- Drift's own tags, as a Drift story writes them: `# place: <id>`, `# fly: <destination>`, `# time: day|dusk|dawn|night|snow`.
+  The adapter reads tag values that the story runner gives (inkjs `currentTags`); it does not read ink source.
+  Drift's other tags (`prop:`, `voice:`, hotspots) are listed as skipped.
+- `titan_get_view` now gives `target` (the looked-at lon, lat) and `camera.range`, as `#moglob`'s `get_view` does.
+
+**Checks.** `tests/story-world.test.js`: the Titan places and tags, arrival on Titan's radius, and a run of Drift's
+own story with the real inkjs runtime (`public/titan/ink/ink.js`, `public/titan/story/lamplighter.json`, 40 beats):
+its tags become Titan places and looks. In a browser (built app, software WebGPU, 390 x 844),
+`#titancity?place=market_1`: `titan_get_view` gives the target and a range of 22 m, `placeAt` gives `market_1`;
+`storyEvents.request('tour', 'short')` starts the tour; no page errors.
+
+**Not done.** Talking heads (Drift's portrait cards in the story): not cheap, the story runner shows the text.
+Drift's story props, hotspots and voice tags in the goose world. A full round trip through the foafos shell
+(`?story=` with `# WORLD: goose place=market_1`) was not run.
+
 ## Files
+
+Story places on Titan (11.11.3): changed `src/fink-world.js`, `src/engine/story-world.js`, `titan-city.js`
+(`world.storyEvents`, `target` and `camera.range` in `get_view`), `inklet/finkapp/apps/goose.jsonld` (`took_tour`),
+`tests/story-world.test.js`.
 
 Rooms (11.11.2): new `scripts/fields/titan-rooms.mjs`, `public/places/titan-room-{coldtap,loworbit,cellar,club}.json`/`.sexpr`,
 `src/worlds/titan-rooms.js`, `tests/titan-rooms.test.js`, `docs/img/titancity-rooms-vs-expedition-20261215.jpg`,

@@ -187,6 +187,12 @@ Row `goose` (`inklet/finkapp/apps/goose.jsonld`), adapter `lucidleangoose/src/fi
   computed from the page's address: the built app is in `lucidleangoose/app/`, a scratch build anywhere.
 - **The frame is sandboxed (opaque origin).** Module scripts and fetches then need CORS (GitHub Pages sends
   `Access-Control-Allow-Origin: *`); a local test server must too (e2e-goose.mjs adds the header).
+- **One adapter, many worlds (December 2026).** The goose adapter asks the world for its story events
+  (`world.storyEvents`, else `#moglob`'s placed scenes), its view tool and its time tool. `#titancity` gives its own
+  (`titan_get_view`, `titan_set_time`); the shared `get_view` there has no looked-at point, so arrival was never
+  seen until the adapter used the world's tool. Measure a place's distance on its body's radius (Titan's is 0.40 of
+  Earth's). Drift's addresses and destinations are story places; Drift's `# place:`, `# fly:`, `# time:` tags work
+  in the goose world too. Record: `lucidleangoose/docs/titan-world-20261214.md`, section 11.11.3.
 
 ### Choosing
 
