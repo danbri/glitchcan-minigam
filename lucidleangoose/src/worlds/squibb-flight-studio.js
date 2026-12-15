@@ -16,8 +16,8 @@ export const FLIGHT_VIEWS = ['flight', 'flight-front']
 export function flightCamera(view) {
   const front = view === 'flight-front'
   return {
-    camera: front ? [0, 10, 62] : [22, 8.5, 1],
-    target: [0, 7.6, 0],
+    camera: front ? [0, 13.5, 46] : [22, 11.5, 1],
+    target: [0, 10.6, 0],
     fov: 38.5,
     ground: 0.65,
     max: 90,
@@ -36,7 +36,7 @@ export function flightCamera(view) {
 export function squibbFlightStudio(world, { doc, actor, getSkin, signals }) {
   const wings = createSquibbWings(doc)
   const flyer = createFlyer(SQUIBB_WING, [0, 0, 0], [0, 0, 22])
-  const lift = 5
+  const lift = 8
   let hidden = false,
     time = 0
   actor.position.y = lift
