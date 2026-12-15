@@ -16,7 +16,7 @@ import { boneOf, cross, hingeOf, jointRates, rigState, sub } from './anatomy-rig
 export const PERSON_LIMITS = Object.freeze({
   hip: [-125, 30],
   knee: [-5, 150],
-  ankle: [-150, -60],
+  ankle: [-150, -55],
   shoulder: [-180, 70],
   elbow: [0, 150],
   neck: [-60, 70],

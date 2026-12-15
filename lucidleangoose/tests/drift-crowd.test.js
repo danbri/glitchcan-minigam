@@ -91,7 +91,7 @@ test("Drift's robots: the android a head taller with small exact steps and no lo
   assert.ok(Math.abs(a.body.H - 1.904) < 0.01, 'x 1.12 of 1.7 m: ' + a.body.H)
   assert.equal(a.body.lope, 0)
   const human = bodyParams(a.body.seed, { age: 35, gravity: TITAN_G })
-  assert.ok(a.body.stride < human.stride * 0.6, 'short steps')
+  assert.ok(a.body.stride < human.stride * 0.7, 'short steps')
   const e = titan.people.find((p) => p.dress.outfit === 'exo')
   assert.equal(e.body.leg, 1.08)
   assert.ok(e.body.H > 1.85 && e.body.H < 1.95)

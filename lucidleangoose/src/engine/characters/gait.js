@@ -30,6 +30,20 @@ export const BONES = [
 ]
 
 const TAU = 2 * Math.PI
+/** The share of a stance foot's travel ahead of the hip (it lands nearer the body than it leaves). */
+const FRONT = 0.42
+/** The foot's angle at toe-off (rad, heel up): about 55 degrees to the ground in published walking. */
+const TOE_OFF = 0.95
+/** The ball of the foot ahead of the ankle, as a share of the foot's length. */
+const BALL = 0.62
+/** The Froude number (v^2 / (g leg)) of the fastest walk: over it a person lopes or runs. Kram, Domingo and Ferris
+ * (1997) measured the walk-run transition at about 0.5 in simulated low gravity; 0.75 here, for the suit's weighted
+ * boots and a city's floors (a choice, docs/characters-20261215.md section 13). */
+export const WALK_FR = 0.75
+/** The preferred pace as a share of the fastest walk, at most (Titan: about 0.84 m/s). */
+const PACE_FR = 0.88
+/** The share of people who lope at their ordinary pace in low gravity (the rest lope only over walkMax). */
+export const LOPERS = 0.15
 const { sin, cos, sqrt, min, max, abs, hypot } = Math
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
 const smooth = (u) => u * u * (3 - 2 * u)
@@ -49,13 +63,17 @@ export function hash01(a, b = 0, c = 0) {
  * age: years; build: 0 slight .. 1 heavy; mood: -1 low .. 1 bright; hurry: 0..1.
  * Every field is plain data, so an author or an agent may override any of it.
  */
-export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81 } = {}) {
+export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, indoors = false } = {}) {
   const r = (k) => hash01(seed, k, 7001)
   const child = age < 14
   const elder = age > 64
   const H = child ? 1.05 + 0.03 * (age - 6) + 0.08 * r(1) : 1.52 + 0.36 * r(1) - (elder ? 0.04 : 0)
   const weight = build ?? clamp(0.15 + 0.7 * r(2) + (elder ? 0.1 : 0))
   const leg = 0.53 * H
+  // the fastest walk the gravity allows (Froude number v^2 / (g leg) at most WALK_FR): 2.6 m/s on Earth, 0.95 m/s on
+  // Titan. Above it a person lopes (low gravity) or runs; on Titan the preferred pace is held under it
+  const walkMax = sqrt(WALK_FR * gravity * leg)
+  const pace0 = (child ? 1.15 : elder ? 0.95 : 1.3) * (0.88 + 0.24 * r(3)) * (1 + 0.08 * mood)
   return {
     seed,
     age,
@@ -74,11 +92,12 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81 } =
     upperArm: 0.172 * H,
     foreArm: 0.157 * H,
     // gait character
-    pace: (child ? 1.15 : elder ? 0.95 : 1.3) * (0.88 + 0.24 * r(3)) * (1 + 0.08 * mood), // preferred m/s
-    stride: (elder ? 1.32 : 1.48) * (0.92 + 0.16 * r(4)), // cycle length at the preferred pace, in leg lengths
+    pace: min(pace0, PACE_FR * walkMax * (0.92 + 0.16 * r(3))), // preferred m/s
+    stride: (elder ? 1.24 : 1.38) * (0.92 + 0.16 * r(4)), // cycle length at the preferred pace, in leg lengths
     stance: 0.6 + 0.03 * weight + (elder ? 0.03 : 0),
-    lift: (child ? 0.13 : 0.1) * (0.8 + 0.4 * r(5)) * (elder ? 0.6 : 1),
-    bounce: (child ? 0.035 : 0.018) * (0.7 + 0.6 * r(6)) * (1 + 0.5 * mood),
+    lift: (child ? 0.15 : 0.12) * (0.8 + 0.4 * r(5)) * (elder ? 0.7 : 1),
+    bounce: (child ? 0.035 : 0.018) * (0.7 + 0.6 * r(6)) * (1 + 0.5 * mood), // the far bake's bob (m); near, the legs' geometry gives it
+    kneeMid: (0.05 + 0.06 * weight + (elder ? 0.08 : 0)) * (0.8 + 0.4 * r(6)), // knee flexion at mid-stance, rad (5 to 15 degrees)
     sway: (0.012 + 0.03 * weight) * (0.7 + 0.6 * r(7)),
     armSwing: (0.28 + 0.3 * r(8)) * (elder ? 0.6 : 1) * (1 + 0.25 * mood),
     armOut: 0.08 + 0.1 * weight,
@@ -87,10 +106,13 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81 } =
     hipTwist: 0.06 + 0.06 * r(10),
     asym: (r(11) - 0.5) * 0.25, // a little of one arm more than the other
     phase0: r(12),
-    // low gravity (Titan, 1.35 m/s^2): a lope, a float phase between steps (gaitShape); 0 on Earth
+    // low gravity (Titan, 1.35 m/s^2): over walkMax a lope, a short float between steps (gaitShape); 0 on Earth and
+    // indoors (rooms: floors, no room to lope). A few people (LOPERS) lope from 0.8 of walkMax, at their ordinary pace
     gravity,
-    lope: clamp((9.81 - gravity) / 7.5),
-    push: 0.3 + 0.16 * r(13), // vertical speed at take-off of a lope step at the preferred pace, m/s
+    walkMax,
+    lope: indoors ? 0 : clamp((9.81 - gravity) / 7.5),
+    loper: r(17) < LOPERS,
+    push: 0.17 + 0.08 * r(13), // vertical speed at take-off of a lope step at walkMax, m/s (0.25 to 0.37 s of float)
     stanceTime: (child ? 0.34 : 0.42) + 0.1 * r(14), // s on the ground a lope step
     drift: [r(15) * 6.28, r(16) * 6.28], // phases of the slow variation of step and swing
   }
@@ -105,12 +127,22 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81 } =
 export function gaitShape(b, v) {
   const walkL = b.stride * b.leg * clamp(0.6 + 0.4 * (v / b.pace), 0.55, 1.45)
   const walkBeta = b.stance - 0.04 * clamp(v / b.pace - 1, -1, 1)
-  const k = (b.lope ?? 0) * clamp((v / b.pace - 0.35) / 0.4)
+  const k = lopeWeight(b, v)
   if (k <= 0) return { Lc: walkL, beta: walkBeta, k: 0, flight: 0, apex: 0 }
-  const vy = b.push * clamp(v / b.pace, 0.5, 1.4)
+  const vy = b.push * clamp(v / (b.walkMax ?? b.pace), 0.6, 1.25)
   const flight = (2 * vy) / b.gravity
   const T = 2 * (b.stanceTime + flight)
   return { Lc: mix(walkL, Math.max(walkL, v * T), k), beta: mix(walkBeta, b.stanceTime / T, k), k, flight, apex: (b.gravity * flight * flight) / 8 }
+}
+
+/** The lope's weight at speed v (0 walking .. 1 a full lope): over walkMax in low gravity, or from 0.8 of it for a
+ * loper (b.loper); 0 on Earth and indoors. The far bake reads it too (body.js). */
+export function lopeWeight(b, v) {
+  const lope = b.lope ?? 0
+  if (lope <= 0) return 0
+  const wm = b.walkMax ?? b.pace
+  const from = b.loper ? 0.8 * wm : wm
+  return lope * clamp((v - from) / (0.25 * wm))
 }
 
 /** The cycle length (m, one step of each foot) at speed v (m/s). */
@@ -148,6 +180,20 @@ function reach(out, ia, im, ic, la, lb, dx, dy, dz) {
   v3(out, im, ax + ux * along + px * h, ay + uy * along + py * h, az + uz * along + pz * h)
 }
 
+// smooth stand-ins (1 cm wide) for max(0, x) and max(a, b): the pelvis's height has no corner where a foot starts
+// or stops holding it
+const SOFT = 0.01
+const softPlus = (x) => (x > 20 * SOFT ? x : SOFT * Math.log1p(Math.exp(x / SOFT)))
+const softMax = (a, b) => Math.max(a, b) + SOFT * Math.log1p(Math.exp(-Math.abs(a - b) / SOFT))
+const SOFT_ZERO = softMax(softPlus(0), 0)
+
+/** The knee in the swing (rad) at u (0 toe-off .. 1 heel strike): published walking (Perry and Burnfield 2010; Winter
+ * 2009) has about 35 degrees at toe-off, a peak of about 60 a third of the way through the swing, nearly straight
+ * (6 degrees) at heel strike. */
+function swingKnee(u) {
+  return u < 0.3 ? mix(0.75, 1.08, smooth(u / 0.3)) : mix(1.08, 0.12, smooth((u - 0.3) / 0.7))
+}
+
 /**
  * Write the pose into out (Float32Array of JOINT_COUNT * 3, local frame).
  * s: { phase (cycles, from distance), speed (m/s), walk, sit, talk, browse, carry (0..1 weights),
@@ -180,9 +226,19 @@ export function poseInto(out, b, s) {
   const stx = st ? st[0] : 0, stz = st ? st[1] : 0
 
   // ---- feet (each leg a phase half a cycle apart) ----
+  // A stance foot lands a little ahead of the hip (FRONT of its travel) and leaves further behind, where the heel has
+  // risen (the toe-off rocker); the heel strikes with the toes up. Published walking (Perry and Burnfield 2010;
+  // Winter 2009): heel rise from about 60 % of stance, the foot about 40 degrees down at toe-off, the knee nearly
+  // straight at mid-stance and about 60 degrees at its swing peak, early in the swing.
   const feet = [0, 0, 0, 0, 0, 0] // lx ly lz rx ry rz
   const roll = [0, 0]
+  const contact = [0, 0] // how much each foot bears weight (0 swinging .. 1 planted), smooth at strike and toe-off
+  const bend = [0.1, 0.1] // the knee a planted leg is held at (rad)
+  const swingU = [-1, -1] // where each foot is in its swing (0..1), -1 planted
+  const preU = [0, 0] // where a foot is in its pre-swing (the end of its stance)
+  const kneeMid = b.kneeMid ?? 0.12
   let support = 0 // which side bears weight (-1 right .. 1 left), for the sway
+  const front = FRONT * Lc * beta
   for (let k = 0; k < 2; k++) {
     const side = k === 0 ? 1 : -1
     let p = phase + (k === 0 ? 0 : 0.5)
@@ -190,14 +246,27 @@ export function poseInto(out, b, s) {
     let z, lift = 0
     if (p < beta) {
       const u = p / beta
-      z = Lc * beta * (0.5 - u)
-      roll[k] = mix(-0.25, 0.45, u * u) * m // heel strike to toe off
+      z = front - Lc * beta * u
+      // heel strike (toes up) to foot flat by 12 %, flat, then the heel rises from half of stance
+      roll[k] = (u < 0.12 ? -0.25 * (1 - u / 0.12) ** 2 : u > 0.5 ? TOE_OFF * smooth((u - 0.5) / 0.5) : 0) * m
       support += side * sin(u * Math.PI)
+      // pre-swing: the leg lets go of the pelvis over the last 15 % of the stance (the knee then bends as the ankle
+      // follows it, below)
+      contact[k] = 1 - smooth(clamp((u - 0.85) / 0.15))
+      if (u > 0.8) (swingU[k] = -2), (preU[k] = u)
+      // the stance knee (published curves): about 15 degrees at loading, kneeMid at mid-stance, 40 at toe-off
+      bend[k] = u < 0.15 ? mix(0.12, 0.3, smooth(u / 0.15)) : u < 0.45 ? mix(0.3, kneeMid, smooth((u - 0.15) / 0.3)) : u < 0.7 ? mix(kneeMid, 0.12, smooth((u - 0.45) / 0.25)) : mix(0.12, 0.75, smooth((u - 0.7) / 0.3))
     } else {
       const u = (p - beta) / (1 - beta)
-      z = Lc * beta * (-0.5 + quintic(u))
-      lift = 16 * u * u * (1 - u) * (1 - u) * (b.lift * drift + 0.05 * lk) * b.leg
-      roll[k] = (0.45 - 0.7 * u) * m
+      swingU[k] = u
+      z = front - Lc * beta + Lc * beta * quintic(u)
+      // the ankle's rise peaks a third of the way through the swing (the knee's peak), the foot skims the ground at
+      // mid-swing and comes down level (45.56 u^2 (1 - u)^4 has its peak, 1, at u = 1/3)
+      lift = 45.5625 * u * u * (1 - u) ** 4 * (b.lift * drift + 0.05 * lk) * b.leg
+      roll[k] = (TOE_OFF * (1 - smooth(clamp(u / 0.6))) - 0.25 * smooth(clamp((u - 0.55) / 0.45))) * m
+      // the next step takes hold of the pelvis over the last 30 % of the swing
+      contact[k] = smooth(clamp((u - 0.7) / 0.3))
+      bend[k] = swingKnee(u)
     }
     const width = b.hipW * 0.5 + 0.02 * b.weight
     const ground = k === 0 ? gL : gR
@@ -209,17 +278,45 @@ export function poseInto(out, b, s) {
     feet[k * 3 + 1] = fy
     feet[k * 3 + 2] = fz
   }
+  // the ankles (the heel's rise lifts the ankle about the ball of the foot)
+  const ankles = [0, 0, 0, 0, 0, 0]
+  for (let k = 0; k < 2; k++) {
+    const r = roll[k] * (1 - sit)
+    ankles[k * 3] = feet[k * 3]
+    // about the ball of the foot (BALL of the foot's length ahead of the ankle) when the heel is up
+    const up = max(0, r)
+    ankles[k * 3 + 1] = feet[k * 3 + 1] + b.ankle + sin(up) * b.foot * BALL
+    ankles[k * 3 + 2] = feet[k * 3 + 2] - 0.25 * b.foot + (1 - cos(up)) * b.foot * BALL
+  }
 
   // ---- pelvis ----
-  const c2 = cos(TAU * 2 * (phase + 0.06)) // lowest at double support
-  const hipH = b.thigh + b.shin + b.ankle
-  const standY = hipH * (0.975 - 0.02 * b.weight) + Math.min(gL, gR)
-  let walkY = standY - 0.025 * hipH * m * clamp(v / b.pace, 0.3, 1.6) - b.bounce * m * c2 * (1 - lk)
-  // a long stride needs a lower pelvis: the planted leg must reach both ends of the stance without stretching
-  const half = 0.5 * Lc * beta * m + b.hipW * 0.5 * sin(b.hipTwist * m) + 0.25 * b.foot
-  const legL = (b.thigh + b.shin) * 0.985
-  const reachY = Math.min(gL, gR) + b.ankle + b.foot * 0.25 + sqrt(max(0, legL * legL - half * half))
-  if (walkY > reachY) walkY = reachY - b.bounce * m * 0.5 * (1 + c2)
+  // Nearly straight legs at mid-stance (kneeMid, 5 to 15 degrees), and as low as the planted legs need in double
+  // support: each foot bearing weight holds the pelvis within reach of a straight leg (the inverted pendulum). The
+  // bob is that geometry, about 4 cm at a walk; it is not added. A soft minimum keeps the joints smooth.
+  const legL = b.thigh + b.shin
+  const kneeNow = mix(0.05, kneeMid, m)
+  const base = Math.min(gL, gR)
+  const topY = base + b.ankle + legL * cos(kneeNow / 2)
+  let deficit = 0
+  if (m > 0) {
+    const need2 = [0, 0]
+    for (let k = 0; k < 2; k++) {
+      if (contact[k] <= 0) continue
+      const reachL = legL * cos(bend[k] / 2) * 0.9995
+      // from the hip joint itself (the pelvis's sway and twist, as the legs below place it)
+      const sd = k === 0 ? 1 : -1, tw = b.hipTwist * m * sin(TAU * phase)
+      const dx = ankles[k * 3] - (b.sway * m * support + shift + stx + sd * b.hipW * 0.5 * cos(tw))
+      const dz = ankles[k * 3 + 2] - (stz - sd * b.hipW * 0.5 * sin(tw))
+      const ry = ankles[k * 3 + 1] + sqrt(max(0, reachL * reachL - dx * dx - dz * dz))
+      // smooth everywhere (no kink when a foot starts to hold the pelvis down): a soft ramp, then a soft maximum
+      const need = topY + SOFT_ZERO - ry
+      const dk = contact[k] * softPlus(need)
+      need2[k] = dk
+    }
+    deficit = softMax(need2[0], need2[1])
+  }
+  // (the soft stand-ins are never under the true needs: aimed SOFT_ZERO higher, the pelvis is never out of a leg's reach)
+  let walkY = topY + (SOFT_ZERO - deficit) * m
   // the lope: the pelvis flies a parabola between steps (apex g T^2 / 8) and the knees give in each stance
   if (lk > 0) {
     let u2 = phase * 2
@@ -232,6 +329,23 @@ export function poseInto(out, b, s) {
   const px = b.sway * m * support + shift + stx
   const pz = mix(0, -0.1, sit) + stz
   v3(out, J.pelvis, px, py, pz)
+  // the swing ankle: the knee follows the published swing curve (about 35 degrees at toe-off, 60 a third of the way
+  // through the swing, nearly straight at heel strike), so the ankle is no farther from the hip than that knee allows;
+  // the path above keeps it clear of the ground
+  if (m > 0) {
+    const l = 0.5 * (b.thigh + b.shin)
+    for (let k = 0; k < 2; k++) {
+      const u = swingU[k]
+      if (u === -1) continue
+      const pre = u === -2
+      const kn = pre ? bend[k] : swingKnee(u)
+      const D = 2 * l * cos(kn / 2)
+      const dx = ankles[k * 3] - (px + (k === 0 ? 1 : -1) * b.hipW * 0.5), dz = ankles[k * 3 + 2] - pz
+      const y = py - sqrt(max(0, D * D - dx * dx - dz * dz))
+      const need = y - ankles[k * 3 + 1]
+      if (need > 0) ankles[k * 3 + 1] += need * (pre ? smooth((preU[k] - 0.8) / 0.2) : 1) * m * (1 - sit)
+    }
+  }
 
   // ---- torso: posture, the lean of speed and acceleration, the twist against the legs ----
   const lean = b.posture + 0.05 * m * clamp(v / b.pace, 0, 1.6) + 0.1 * lk + (s.surge ?? 0) + 0.12 * browse - 0.1 * sit + 0.04 * stz * 10
@@ -308,32 +422,34 @@ export function poseInto(out, b, s) {
     v3(out, iH, hx, py, hz)
     const fx = feet[k * 3], fy = feet[k * 3 + 1], fz = feet[k * 3 + 2]
     const r = roll[k] * (1 - sit)
-    // the ankle sits above the heel; the toe roll lifts heel or toe
-    const ax = fx, ay = fy + b.ankle + max(0, r) * b.foot * 0.55, az = fz - 0.25 * b.foot * cos(r)
-    v3(out, iA, ax, ay, az)
+    // the ankle sits above the heel; the toe roll lifts heel or toe (computed with the feet)
+    v3(out, iA, ankles[k * 3], ankles[k * 3 + 1], ankles[k * 3 + 2])
     reach(out, iH, iK, iA, b.thigh, b.shin, 0.05 * sd, 0.1, 1) // knees bend forward
     const fa = out[iA * 3 + 1]
-    v3(out, iT, out[iA * 3], max(fy + 0.01, fa - b.ankle + b.foot * 0.75 * sin(-min(r, 0)) * 0.6), out[iA * 3 + 2] + b.foot * 0.85 * cos(r))
+    // the toe: up at heel strike (toes raised), on the ground while the heel rises about the ball, then off with the foot
+    v3(out, iT, out[iA * 3], max(fy + 0.01, fa - b.ankle - sin(max(0, r)) * b.foot * BALL + b.foot * 0.45 * sin(-min(r, 0))), out[iA * 3 + 2] + b.foot * (r > 0 ? BALL * cos(r) + 0.85 - BALL : 0.85 * cos(r)))
   }
   return out
 }
 
-/** Speed of a planted foot in the local frame (m/s) between two poses at walk = 1: zero means no skating. */
+/** Speed of a planted foot in the local frame (m/s) between two poses at walk = 1: zero means no skating. The point
+ * on the ground is the ankle while the foot is flat and the toe (the ball) once the heel has risen. */
 export function footSkate(b, v, dt = 1 / 120) {
   const a = new Float32Array(JOINT_COUNT * 3), c = new Float32Array(JOINT_COUNT * 3)
   let worst = 0
   const Lc = cycleLength(b, v)
+  const beta = gaitShape(b, v).beta
   for (let i = 0; i < 200; i++) {
     const p0 = i / 200
     poseInto(a, b, { phase: p0, speed: v, walk: 1 })
     poseInto(c, b, { phase: p0 + (v * dt) / Lc, speed: v, walk: 1 })
-    for (const ia of [J.lAnkle, J.rAnkle]) {
-      // planted: the foot is on the ground (lift zero) in both poses
-      if (a[ia * 3 + 1] > b.ankle + 0.002 + b.foot * 0.3 || c[ia * 3 + 1] > b.ankle + 0.002 + b.foot * 0.3) continue
+    for (const [ia, it] of [[J.lAnkle, J.lToe], [J.rAnkle, J.rToe]]) {
       const p = (p0 + (ia === J.rAnkle ? 0.5 : 0)) % 1
-      if (p > b.stance - 0.05 || p < 0.05) continue
+      // planted: well inside the stance (the pre-swing lifts the toe at its end)
+      if (p > beta * 0.8 || p < 0.05) continue
+      const j = a[ia * 3 + 1] > b.ankle + 0.003 || c[ia * 3 + 1] > b.ankle + 0.003 ? it : ia
       // in the world the root moves forward by v dt: the foot's world speed
-      const dz = c[ia * 3 + 2] - a[ia * 3 + 2] + v * dt
+      const dz = c[j * 3 + 2] - a[j * 3 + 2] + v * dt
       worst = max(worst, abs(dz) / dt)
     }
   }

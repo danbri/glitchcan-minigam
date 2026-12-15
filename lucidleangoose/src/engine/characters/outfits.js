@@ -117,16 +117,16 @@ export function shapeBody(b, kind) {
   if (kind === 'android') {
     const k = 1.12 * (1.7 / b.H)
     scaleLengths(b, k)
-    Object.assign(b, { weight: 0.5, stride: 0.62, lift: 0.04, bounce: 0.004, sway: 0.008, armSwing: 0.04, armOut: 0.12, posture: 0.0, hipTwist: 0.02, lope: 0, pace: Math.min(b.pace, 1.15) })
+    Object.assign(b, { weight: 0.5, stride: 0.8, lift: 0.07, bounce: 0.004, sway: 0.008, armSwing: 0.04, armOut: 0.12, posture: 0.0, hipTwist: 0.02, lope: 0, pace: Math.min(b.pace, 1.15) })
   } else if (kind === 'exo') {
     // the rider's own size (1.7 m) above the frame's hip; the frame's legs below
     scaleLengths(b, 1.7 / b.H)
     const leg = 1.08
     Object.assign(b, { leg, thigh: 0.5, shin: 0.5, ankle: 0.07, foot: 0.24, H: 1.7 + (leg - 0.53 * 1.7), girthH: 1.7, stride: 1.05, lift: 0.08, bounce: 0.01, armSwing: 0.02, lope: 0, weight: Math.max(b.weight, 0.45) })
   } else if (kind === 'glider') {
-    Object.assign(b, { weight: Math.min(b.weight, 0.3), push: 1.05 + 0.2 * b.phase0, stanceTime: 0.3, armOut: 0.36, posture: 0.2 })
+    Object.assign(b, { weight: Math.min(b.weight, 0.3), push: 0.3 + 0.1 * b.phase0, stanceTime: 0.3, armOut: 0.2, posture: 0.08 })
   } else if (kind === 'loper') {
-    Object.assign(b, { push: 0.48 + 0.12 * b.phase0, armOut: Math.max(b.armOut, 0.15) })
+    Object.assign(b, { push: 0.22 + 0.06 * b.phase0, armOut: Math.max(b.armOut, 0.15) })
   }
   return b
 }

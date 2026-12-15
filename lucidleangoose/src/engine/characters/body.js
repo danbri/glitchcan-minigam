@@ -31,7 +31,7 @@ import { fleetObject } from '../field-fleet.js'
 import { fleetLight } from '../vehicle-sdf.js'
 import { GHOST_FADE, registerAnatomy } from './anatomy-xray.js'
 import { rateMemo } from './anatomy-rig.js'
-import { bodyParams, JOINT_COUNT, poseInto } from './gait.js'
+import { bodyParams, JOINT_COUNT, lopeWeight, poseInto } from './gait.js'
 import { personAnatomy } from './person-anatomy.js'
 import { BAKE_GROUPS, bakeGroupOf, crowdProgram, dressPerson, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
@@ -410,7 +410,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const look = (s.look ??= { outfit: '', features: 0, setting: '' })
     look.outfit = p.dress.outfit
     look.features = s.features
-    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
+    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, cape: p.cape ?? null, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 
@@ -460,7 +460,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const feats = p.dress.features | (p.carry ? 64 : 0)
     col[k + 2] = c[2] + 65536 * (feats & 255)
     col[k + 3] = c[3] + 65536 * fade
-    a[o + 3] = c[4] + 65536 * (((p.body.lope ?? 0) * 255) & 255)
+    // the lope's weight at the person's speed (a walk is 0: the far bake floats only those who lope)
+    a[o + 3] = c[4] + 65536 * ((lopeWeight(p.body, p.speed) * 255) & 255)
     // the feature flags' higher bytes ride on the coat and hat colours
     a[o + 7] = c[5] + 65536 * ((feats >> 8) & 255)
     a[o + 11] = c[6] + 65536 * ((feats >> 16) & 255)
