@@ -6,6 +6,7 @@
 // Outside a foafos frame (no parent, or no world=1) it does nothing.
 
 import { storyVars } from './engine/story-vars.js'
+import { attachDriftWorld } from './fink-drift.js'
 import { EVENT_VARS, GOOSE_READS, GOOSE_WRITES, STORY_PLACES, beatCommands, beatScene, createStoryLink, placeAt, storyPlace } from './engine/story-world.js'
 
 /** The shared SDK file, packages/finkgame/src/minigame-sdk.js at the repository root, whatever the build folder. */
@@ -34,6 +35,8 @@ function loadSdk() {
 export function attachFinkWorld({ tools, player }) {
   const q = new URLSearchParams(location.search)
   if (window.parent === window || q.get('world') !== '1') return null
+  // the `drift` world (inklet/finkapp/apps/drift.jsonld url ?drift=1): Drift City's protocol on #titancity
+  if (q.get('drift') === '1') return attachDriftWorld({ tools, player, loadSdk })
   const start = storyPlace(q.get('place') ?? '') ?? STORY_PLACES[0]
   history.replaceState(null, '', location.pathname + location.search + start.link)
 

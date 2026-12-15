@@ -1299,7 +1299,109 @@ refused 10 of the market's blocks; with the bakes above it refuses none at the m
 forested core: about 600 trees a block). The draws of the test view: 100 (the limit). Not measured as an
 interleaved A/B: the ruin and the trees are content Drift has, not a switch.
 
+#### 11.12.2 The rooms: people, the band, beams, the lamps' colours (item 2)
+
+**Lamp colours.** The cave light (env 6, `field-actors.js caveState`, `materials.js` the cave and beacon shading)
+lit every room with two fixed colours: the beacon a warm red and the flame the lava's orange. That made the Low
+Orbit orange where Drift's is blue-grey: its second lamp is blue, (0.35, 0.55, 1) x 4.5 (`rooms.wgsl rmLight0`
+kind 2). Now a cave light may give each light its own colour; `caveState` packs them into the free control slot 33
+(4 bits a channel: beacon x 4096 + flame; 0 keeps the lava's colours, so the caves of other worlds are unchanged),
+and `titan-rooms.js` gives Drift's lamp 0 and lamp 1 colours per room (`TITAN_ROOMS` `lamp`, `fire`).
+
+**Beams.** Drift's beams in the haze (`rooms.wgsl rmBeam0`, `rmBeam`, the integral in `roomRender`): apex, axis,
+cone, colour and distance falloff are copied (`titan-rooms.js ROOM_BEAMS`), with the stage beams at the first bar's
+amber. Drift integrates along each view ray (ten samples, colour / (1 + 0.35 d^2) inside the cone, times the room's
+haze, times 3, or 5 in the cellar). Here each beam is eight additive planes through its axis, bright on the axis and
+dark at the rim, each carrying an eighth of the full chord's light: a mesh, so it is the same on WebGPU and WebGL2. A
+first try with the cone's surface drew hard white edges (more light than Drift at the rim, none inside). Not drawn:
+the swing of the stage beams and their colour while the band plays, the club's two follow-spots' motion, the Cold
+Tap's fan beam cut by the blades, the smoke's swirls (`rmSmoke`: here the smoke is the even haze), the dry ice and
+the club's lasers.
+
+**People.** `src/worlds/titan-props.js` draws Drift's props and the bands. A person is the shared character module's
+person (`src/engine/characters/person-field.js`, `personProgram` at Drift's pose from `gait.js poseInto`: standing,
+or seated on a seat box for poses 2, 4, 5; a hat for poses 1, 5, 6), tessellated as the crowd's far bake and
+coloured by slot from Drift's hue (the coat) with the module's HSL rules. They are baked, not the live SDF: Drift's
+props stand still. The band is `#expedition`'s (`src/expedition/venue.js ROOM_BAND`: three players on the stand of
+the Lantern Cellar and of the Warmhouse club), drawn while the room is loaded; Drift City's own page has no band
+figures. The things are box stand-ins of Drift's `propSDF` kinds (ladder, radio, lamp, ferry, crates, nest, item),
+except the stall (Drift's tea stall, `titan-forms.js`); the lamp head, a radio's dial and a clue glow.
+Placement is Drift's `taleAddProp` (bearing from the place's heading, distance, facing 0 toward the camera; in a room
+kept inside the walls by `roomClamp`; on the floor at the place's y - 1.7). All props are two meshes (solid, lit).
+
+**Capture:** `img/titancity-vs-drift-lite-rooms-20261215.jpg` (each pair: ours left (day), Drift Lite on Dawn right (night);
+Cold Tap, Low Orbit, Lantern Cellar, Warmhouse club). The Low Orbit is now blue-grey as Drift's. Our rooms are still
+brighter and flatter than Drift's (no reflections, no smoke, Drift's floor textures), so the beams show less.
+
+Deep links (after the owner rebuilds `app/`):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=low_orbit_bar ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=lantern_cellar ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=warmhouse_club ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=cold_tap
+
+**Cost.** The band: one bake a pose (about 60 ms once), 3 people, about 1,400 vertices with the seat; beams: 8 planes
+of 33 vertices a beam, at most 3 beams a room, one draw. Not measured as an interleaved A/B: content, not a switch.
+
+#### 11.12.4 The `drift` world on #titancity (item 4, in part)
+
+Owner, playing Per Aspera in the foafos shell (TOC, Drift City, Per Aspera): it "looked like the original game
+especially the characters, robots". Cause: the story says `# WORLD: drift`, and the `drift` row
+(`inklet/finkapp/apps/drift.jsonld`) opened `drift-city/dist/city.html`, the old engine.
+
+Now Lucid Goose speaks the same protocol when its address has `drift=1` (and the shell's `world=1`):
+
+- `src/engine/drift-world.js` (no DOM; `tests/drift-world.test.js`): Drift's `taleTags`, `worldBeat` and `worldVar`
+  as state and commands. `# scene:` (clears the clues and `live`), `# prop:`, `# place:` (a new place clears the last
+  place's props), `# time:` (dawn is dusk), `# weather:` (snow, clear, else the look's own), `# hotspot:` (offered
+  only while its VAR is not true; in a room the glint points where the clamped thing lies), `# live`, `# voice:`,
+  `# speech:`, `# fly:`, `# restart`; a replay (after a restore) rebuilds places and props, not voices. `here` is
+  Drift's nearest place within 60 m (half the height difference counts), or the room you are in; the clue dwell is
+  Drift's (within 0.12 rad for 0.8 s; the glint under 0.6 rad).
+- `src/fink-drift.js` (the DOM half, from `fink-world.js` when `drift=1`): the finkgame SDK in, the city's tools out
+  (`titan_go_to` for places and destinations, `titan_set_time`), the props through `world.driftProps`
+  (`titan-props.js`), the weather through `world.driftWeather`; here, hour and snowing back every 0.5 s, only on a
+  change; a found clue is written (`setVariable`), told ("You notice ..."), and the scene re-entered (story:steer);
+  a `# live` scene is re-entered when you move to another place; `# voice:` lines go to the shell's activity stream
+  with the speaker; `# speech:` lines play through the shell (SDK `speak`, one queue, relative to Drift's
+  `titan/story/`), with the cast member's name and place (Drift's `HEAD_CAST`); pause holds the frames and the city's
+  sound, the master volume sets its level (`titan-sound.js setLevel`, `hold`); the city's sound starts without a
+  tap (the row's autoplay). The snapshot is `{ v: 1, saves: {} }`: in world mode the runner keeps the story's saves.
+- `inklet/finkapp/test/e2e-titancity-drift.mjs`: Per Aspera and The Lamplighter (unchanged) in the foafos shell,
+  headless. `--route` serves the registry with the drift row's url set to Lucid Goose, for the run before the switch.
+
+**Result (2026-12-15):** `node inklet/finkapp/test/e2e-titancity-drift.mjs` passes, 22 checks: in Per Aspera
+`# place: street_1` brings the view there and `here` comes back; hour and snowing come back; the street's props and
+the voucher clue are drawn; looking at the voucher (the dwell) sets `voucher` and the story re-enters `street`
+("Go to the emigration gate" appears); the Low Orbit (its room loads), the Cold Tap (Mags's recorded lines go to the
+shell with her name: 4 posts, 3 lines), the Warmhouse club (the band); `want_time` night and `want_weather` snow
+reach the city and come back as hour and snowing; in The Lamplighter the market stall, the ticket found by looking,
+the river. No adapter errors, no page errors. So the row is switched: `inklet/finkapp/apps/drift.jsonld` url
+`../../lucidleangoose/app/index.html?drift=1` (and `foafos-apps-data.js` regenerated). The live site follows when
+the owner rebuilds `lucidleangoose/app/`; until then the committed `app/` has no drift mode, and a Drift story's
+world opens the goose world at its first story place.
+
+Story files unchanged. Not done (missing parts of the protocol and of Drift's world mode):
+
+- `# APP: drift tale=<story>` (Drift's own ink client, `inklet/apps/storyrunner/app-tag.fink.js`): Lucid Goose has
+  no ink client; a story opens the city as its WORLD instead.
+- The talking heads' faces (Drift's `heads.js`: a LAM splat head on the comms feed, live frames to the shell): the
+  name and line go to the activity stream, with no face.
+- `# morse:` (the masts keying the story's message): skipped. Drift's chime on a found clue: not played.
+- The city's menu as the shell's actions, the readout to the shell's status (host.js `hostMenuPublish`,
+  `hostStatus`), the host's sticks (`onSticks`): not sent; #titancity keeps its own controls.
+- `inklet/finkapp/test/e2e-drift.mjs` tests the old city's own checks in the shell: with the row switched it
+  opens Lucid Goose and no longer applies; `e2e-titancity-drift.mjs` replaces it for the world protocol.
+
+
 ## Files
+
+Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,
+`src/fink-drift.js`, `tests/titan-props.test.js`, `tests/drift-world.test.js`,
+`../inklet/finkapp/test/e2e-titancity-drift.mjs`, `docs/img/titancity-vs-drift-lite-rooms-20261215.jpg`; changed
+`src/worlds/titan-rooms.js` (beams, lamp colours), `src/engine/field-actors.js` and `src/engine/materials.js` (a cave
+light's own colours), `src/worlds/titan-city.js` (props, the Drift story's eye, weather and props),
+`src/worlds/titan-sound.js` (level, hold), `src/fink-world.js`, `src/engine/url-keys.js` and
+`docs/controls-20261215.md` (the `drift` key), `../inklet/finkapp/apps/drift.jsonld` and `foafos-apps-data.js`.
 
 Item 1 (11.12.1): changed `src/worlds/titan-city.js` (`orbitView`, `giantGeometry`, `ruinGeometry`, the shared band,
 city trees at level 3), `titan-city-plan.js` (`cityTrees`, the ruin, the megatower), `titan-forms.js` (`driftGiant`,

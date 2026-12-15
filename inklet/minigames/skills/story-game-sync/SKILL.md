@@ -194,6 +194,15 @@ Row `goose` (`inklet/finkapp/apps/goose.jsonld`), adapter `lucidleangoose/src/fi
   Earth's). Drift's addresses and destinations are story places; Drift's `# place:`, `# fly:`, `# time:` tags work
   in the goose world too. Record: `lucidleangoose/docs/titan-world-20261214.md`, section 11.11.3.
 
+- **The `drift` world is Lucid Goose since 2026-12-15.** The row's url is `lucidleangoose/app/index.html?drift=1`;
+  with the shell's `world=1` that opens `#titancity` speaking Drift's own protocol (rules
+  `lucidleangoose/src/engine/drift-world.js`, DOM half `src/fink-drift.js`), so Drift's stories run unchanged. Use
+  the world's own move tool (`titan_go_to`): the shared `go_to` took `place=street_1` without an error and moved
+  nothing, and the first browser run saw the story's places never reached. Report `here` on the way too (Drift's
+  taleSync does): when the frame renders slowly a glide can outlast the test, and a `here` held back until arrival
+  stayed empty. Test: `inklet/finkapp/test/e2e-titancity-drift.mjs` (Per Aspera, The Lamplighter). Record:
+  `lucidleangoose/docs/titan-world-20261214.md`, section 11.12.4.
+
 ### Choosing
 
 - The game is an episode with a result: model A.

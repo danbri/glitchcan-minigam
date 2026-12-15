@@ -113,11 +113,13 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
     enabled = false,
     acc = 0,
     w = null,
-    clock = 0
+    clock = 0,
+    level = 1
   const timers = []
   const listeners = []
   const env = {
-    hostGain: () => 1,
+    // the shell's master volume (foafos onAudio; Drift's hostGain)
+    hostGain: () => level,
     hostPaused: paused,
     TALE: { on: false, props: [] },
     get GUIDE() {
@@ -150,6 +152,24 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
       drift.audioSetOn(enabled)
       if (enabled) drift.audioInit()
       return enabled
+    },
+    /** The master volume, 0 to 1 (Drift's hostSetLevel: the graph's master at half the level). */
+    setLevel(v) {
+      level = Math.max(0, Math.min(1, Number(v)))
+      if (!(level >= 0)) level = 1
+      const AU = drift?.AU
+      if (AU?.ready && AU.on && AU.ctx) AU.master.gain.setTargetAtTime(0.5 * level, AU.ctx.currentTime, 0.1)
+      return level
+    },
+    /** The shell's pause: hold the graph (Drift's hostPause suspends its context), and let it go again. */
+    hold(on) {
+      const ctx = drift?.AU?.ctx
+      if (!ctx) return
+      if (on && ctx.state === 'running') ctx.suspend()
+      else if (!on && enabled) ctx.resume()
+    },
+    get level() {
+      return level
     },
     /** Each frame: the listener, the city's sounds (twice a second), the room's music. */
     step(dt) {

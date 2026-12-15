@@ -1616,6 +1616,16 @@ small, and keep them inside functions the lite list already stubs where possible
 Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/worlds/titan-*.js`); the record is
 `lucidleangoose/docs/titan-world-20261214.md` section 11.11. Lessons:
 
+- **The foafos `drift` row opens Lucid Goose (2026-12-15).** `inklet/finkapp/apps/drift.jsonld` now points at
+  `lucidleangoose/app/index.html?drift=1`; Drift's world protocol is ported as rules (`src/engine/drift-world.js`)
+  and a DOM half (`src/fink-drift.js`); this page (`dist/city.html`) stays as the reference only. Section 11.12.4.
+- **A room's lamps need their own colours.** The shared cave light lit every room in the lava's orange, which
+  turned the Low Orbit warm; its second lamp is blue. A cave light may now give each light a colour (4 bits a
+  channel, packed in one control slot). Copy `rmLight0`'s colours, not only its strengths. Section 11.12.2.
+- **Beams as planes through the axis, not a cone's surface.** A cone's surface with the chord's light drew hard
+  white rims; eight additive planes through the axis, bright on it and dark at the rim, give Drift's soft edge on
+  WebGPU and WebGL2 alike. Their light is Drift's integral (colour / (1 + 0.35 d^2) times the chord, haze, 3 or 5).
+
 - **A destination is the same planet from another anchor.** Port `setAnchor` as a second generator
   (`titan-sites.js anchorGen`: GEO moved, `REG` zeroed, `city = 0`, caches cleared), never by editing the city's
   generator. A generator anchored far away still answers for the city's coordinates, so anything planned from it

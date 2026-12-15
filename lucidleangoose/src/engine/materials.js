@@ -426,12 +426,25 @@ export const LIBRARY_SOURCE = /* lisp */ `
        (set rgb (add (mul (add (mul albedo lit) inner) s.opacity) gloss sheen glow)))
      (when (and (ne env 4) (ne env 7))
        (set rgb (add rgb (mul albedo s.emit)))
+       ; a cave light's own colours (env 6; field-actors.js caveState; a Drift room's two lamps, titan-rooms.js):
+       ; L.control.y packs the beacon's and the flame's r g b at 4 bits each, beacon 4096 + flame; 0 for none
+       (let packed (if (eq env 6) L.control.y 0))
+       (let hiB (floor (div packed 4096)))
+       (let loF (sub packed (mul hiB 4096)))
+       (let bR (floor (div hiB 256)))
+       (let bG (floor (div (sub hiB (mul bR 256)) 16)))
+       (let ownGem (div (vec3 bR bG (sub hiB (add (mul bR 256) (mul bG 16)))) 15))
+       (let fR (floor (div loF 256)))
+       (let fG (floor (div (sub loF (mul fR 256)) 16)))
+       (let ownFire (div (vec3 fR fG (sub loF (add (mul fR 256) (mul fG 16)))) 15))
        (let toFire (sub L.flame.xyz p))
        (let heat (div L.flame.w (add 0.2 (dot toFire toFire))))
-       (set rgb (add rgb (mul (vec3 1 0.23 0.026) heat (add albedo 0.12) (add 0.29 (mul 0.71 (max 0 (dot n (unit toFire))))))))
+       (let fire (if (gt loF 0.5) ownFire (vec3 1 0.23 0.026)))
+       (set rgb (add rgb (mul fire heat (add albedo 0.12) (add 0.29 (mul 0.71 (max 0 (dot n (unit toFire))))))))
        (let toGem (sub L.beacon.xyz p))
-       ; the beacon's colour: L.accent (the gem's), or in a cave (env 6, where L.accent is the opening) the lava's
-       (let gem (if (eq env 6) (vec3 1 0.42 0.12) L.accent.xyz))
+       ; the beacon's colour: L.accent (the gem's), or in a cave (env 6, where L.accent is the opening) the lava's or
+       ; the light's own
+       (let gem (if (eq env 6) (if (gt hiB 0.5) ownGem (vec3 1 0.42 0.12)) L.accent.xyz))
        (set rgb (add rgb (div (mul gem L.beacon.w (add 0.018 albedo) (max 0 (dot n (unit toGem)))) (add 0.16 (dot toGem toGem))))))
      (return rgb)))
   (shadeHard :desc "Env 5: hard surfaces (vehicles, Parkie) under the world's sun and sky (world frame), then the finish's own mix (:shade); its emission is added after the roll-off (surfaceColor)."

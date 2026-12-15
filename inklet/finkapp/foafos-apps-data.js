@@ -213,7 +213,7 @@ export const APPS = [
     "name": "Drift City",
     "surface": "stage",
     "game": "drift",
-    "url": "../../drift-city/dist/city.html",
+    "url": "../../lucidleangoose/app/index.html?drift=1",
     "desc": "The city on Titan and its stories",
     "tools": true,
     "controls": "sticks",
@@ -699,7 +699,8 @@ export const APPS = [
         "saw_breach",
         "saw_bout",
         "saw_clash",
-        "woke_squibb"
+        "woke_squibb",
+        "took_tour"
       ],
       "write": [
         "goose_here",
@@ -711,7 +712,8 @@ export const APPS = [
         "saw_breach",
         "saw_bout",
         "saw_clash",
-        "woke_squibb"
+        "woke_squibb",
+        "took_tour"
       ]
     },
     "opens": "storyrunner",

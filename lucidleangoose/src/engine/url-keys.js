@@ -51,6 +51,7 @@ export const URL_KEYS = Object.freeze([
   K('comp', 'link', 'both', '*', 'compositor.js', 'the compositor graph: the one key for looks and passes'),
   K('places', 'link', 'hash', '*', 'place-layers-scene.js', 'place layers shown'),
   K('world', 'link', 'search', '*', 'fink-world.js', 'world=1: the page is the world beside a FINK story (in a frame)', 'Titan agent'),
+  K('drift', 'link', 'search', ['titancity'], 'fink-world.js, fink-drift.js', 'drift=1 with world=1: #titancity as the drift world beside a Drift story (inklet/finkapp/apps/drift.jsonld)'),
   // ---- parameters
   K('crowd', 'parameter', 'hash', ['moglob', 'london', 'titancity'], 'street-crowd.js, titan-city.js', 'people round the eye (0: none)'),
   K('people', 'parameter', 'hash', ['moglob', 'london', 'titancity'], 'street-crowd.js, titan-city.js', 'people=0: no crowd'),

@@ -143,6 +143,10 @@ export function caveState(out, state, light, matrix) {
   out[31] = light.opening.radius * k
   lightPoint.copy(light.sun).transformDirection(lightInverse)
   out[32] = 6
+  // the beacon's and the flame's own colours (materials.js: 4 bits a channel, beacon 4096 + flame), or 0 for the
+  // lava's
+  const n4 = (c) => (c ? Math.round(15 * Math.min(1, c[0])) * 256 + Math.round(15 * Math.min(1, c[1])) * 16 + Math.round(15 * Math.min(1, c[2])) : 0)
+  out[33] = n4(light.beacon.color) * 4096 + n4(light.flame.color)
   out[34] = Math.atan2(lightPoint.x, lightPoint.z)
   out[35] = lightPoint.y
   return out

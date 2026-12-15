@@ -77,6 +77,7 @@ import { createGuide, GUIDE_LINES } from './titan-guide.js'
 import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
 import { createWildForest } from './titan-wild.js'
 import { createTitanRooms } from './titan-rooms.js'
+import { clueProp, createTitanProps, placeProp } from './titan-props.js'
 import { createTitanSound } from './titan-sound.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
@@ -814,7 +815,20 @@ export async function titanCity(world, sun) {
   const heightAt = (x, z) => terrain.heightAt(x, z)
   world.groundAt = (x, z) => groundAt(x / SCALE, z / SCALE) * SCALE
   // Drift's four rooms, each under its place (titan-rooms.js; Drift draws them in place of the city)
-  const rooms = createTitanRooms({ parent: land, places: PLACES.filter((p) => p.room), ground: (x, z) => gen.terrainAt(x, z)[0], scale: SCALE, onChange: () => world.revision++ })
+  // the players on the stands of a loaded room, and a story's props (titan-props.js; Drift's ROOM_BAND and taleAddProp)
+  let props = null
+  const rooms = createTitanRooms({
+    parent: land,
+    places: PLACES.filter((p) => p.room),
+    ground: (x, z) => gen.terrainAt(x, z)[0],
+    scale: SCALE,
+    onChange: () => {
+      props?.setBands(rooms.rooms.filter((r) => r.group).map((r) => ({ id: r.id, kind: r.kind })))
+      world.revision++
+    },
+  })
+  props = createTitanProps({ parent: land, roomFrameOf: (id) => rooms.rooms.find((r) => r.id === id)?.frame ?? null, onChange: () => world.revision++ })
+  world.cleanup(() => props.dispose())
   // Drift's wild forest round the city (titan-wild.js: Drift's wild tree rules, baked forms round the eye)
   const P2 = [0, 0, 0]
   const cityForest = options.wild ? createWildForest(gen, { parent: land, place: (x, z, h) => onSphere(x, z, h, P2), tilt: tiltAt, governor }) : null
@@ -1387,6 +1401,9 @@ export async function titanCity(world, sun) {
   world.scene.add(key, fill)
   world.cleanup(() => world.scene.remove(key, fill))
   const clock = { time_system: 'titan-utc', value: options.time, instant: null, look: 'day' }
+  // a story's weather (world.driftWeather): true, false, or null for the look's own
+  const weather = { snow: null }
+  const snowOn = (look) => !!options.snow || (weather.snow ?? look === 'snow')
   // The exposure of the emitters (emissive.js): Titan's noon white is 600 cd/m² (Drift's fiction), this light's
   // white at noon (the key at full height and Drift's ambient by day) its engine value.
   const linRGB = (c, k) => (Array.isArray(c) ? new Color().setRGB(...c) : new Color(c)).multiplyScalar(k * DRIFT_LIGHT).toArray()
@@ -1428,7 +1445,7 @@ export async function titanCity(world, sun) {
           }
         : null,
     }
-    snow.mesh.visible = look === 'snow' || options.snow
+    snow.mesh.visible = snowOn(look)
     // the key: the sun (held at the horizon as it sets), or at night Drift's moon A, Rhea (main.js: the night's sun
     // turns to it), in Drift's moonglow colour
     if (L.moonlit) key.position.fromArray(DRIFT_MOONS[0].dir).multiplyScalar(100)
@@ -1835,6 +1852,33 @@ export async function titanCity(world, sun) {
   // A story beside the city (fink-world.js, story-world.js): `# goose.event: tour.short` starts a tour; a tour heard
   // to its end is the event tour.done (the story variable took_tour).
   const storyListeners = new Set()
+  // A Drift story's props (drift-world.js state.props: `# prop:` values and `# hotspot:` clues at Drift's places),
+  // drawn by titan-props.js with Drift's placement
+  const placeById = new Map(PLACES.map((p) => [p.id, p]))
+  world.driftProps = (list) =>
+    props.set(list.map((p) => (p.hot ? clueProp(placeById.get(p.place), p.hot, gen.hsh) : placeProp(placeById.get(p.place), p.value))))
+  // The eye for a Drift story (fink-world.js drift mode): Drift's local x, z and height, the room it is in, the view
+  // direction in Drift's local axes (x east, y up, z as Drift's z), and whether a glide is still on its way.
+  const camDir = new Vector3(),
+    unTilt = new Quaternion()
+  world.driftEye = () => {
+    const cam = globalThis.player?.camera
+    if (!cam) return null
+    const pm = [cam.position.x / SCALE, cam.position.y / SCALE, cam.position.z / SCALE]
+    const l = fromSphere(pm)
+    const room = rooms.rooms.find((r) => Math.hypot(pm[0] - r.frame.origin[0], pm[1] - r.frame.origin[1], pm[2] - r.frame.origin[2]) < 30)
+    cam.getWorldDirection(camDir).applyQuaternion(tiltAt(l.x, l.z, unTilt).invert())
+    return { x: l.x, z: l.z, y: room ? room.place.y : l.h, room: room?.id ?? null, f: camDir.toArray(), moving: !!trip }
+  }
+  // A direction in Drift's local axes at (x, z) to the frame (for the clue's glint on the screen)
+  world.driftDirToFrame = (x, z, d) => new Vector3(...d).applyQuaternion(tiltAt(x, z, new Quaternion()))
+  // Drift's `# weather:` (taleWantWeather): snow forces the flakes on, clear off, null back to the look's own
+  world.driftWeather = (v) => {
+    weather.snow = v
+    snow.mesh.visible = snowOn(clock.look)
+    world.revision++
+  }
+  world.driftSnowing = () => snow.mesh.visible
   world.storyEvents = {
     request(scene, event) {
       if (scene !== 'tour' || (event !== 'short' && event !== 'full')) throw new RangeError('No event ' + scene + '.' + event)
@@ -2170,6 +2214,7 @@ export async function titanCity(world, sun) {
       walking: sharedCrowd?.walkingNear(0, 0) ?? 0,
       forest: cityForest ? { ...cityForest.stats } : null,
       rooms: rooms.stats(),
+      props: props.stats(),
       site: site ? { id: site.dest.id, terrain: { ...site.terrain.stats }, forest: site.forest ? { ...site.forest.stats } : null, eye: site.eye } : null,
       crowd: sharedCrowd ? sharedCrowd.stats() : null,
       pods: pods.length,
