@@ -275,6 +275,15 @@ bland corny slop-adjacent and recognisably so." Rules that follow:
   muddled folklore." So the 100 years are never resolved: read as Titan orbits of Saturn (15.95 days) they are 4.4
   Earth years, read as Saturn years 2,946, and characters may disagree. Engine code must not pick one: the
   `titan-settler` time system in lucidleangoose is a story clock with no instant (`instant: null`).
+- **The hidden joke (owner, 2026-12-15, verbatim):** "Titan day - dunno. Maybe we can work out the logic and have a
+  hidden in joke that the astrass think multiple earth cebturies passed but it was comically brief in fact." The
+  logic that fits the facts: Titan turns once per orbit of Saturn, so one Titan day = one orbit = 15.945 Earth days.
+  The settlers' calendar counts each of these as a "year" (the Org's "cycle"). So "a hundred years" is 100 x 15.945 d
+  = 4.37 Earth years, and "Year 212" is 212 x 15.945 d = 9.3 Earth years. The Asters believe Earth centuries have
+  passed since contact; in fact it is under a decade. Keep it hidden: no character states the sum. A careful player
+  can find it in small facts (a form date, an Earth broadcast that is still recent, an Elder whose grandmother was
+  on the first ship). The story text stays as it is; the engine still gives `titan-settler` no instant.
+  Status: proposed logic, not yet confirmed by the owner, and not yet written into any story.
 - **The price.** The same clock runs the city's heating schedules and crop cycles. Leave it set back too long and
   the heating and the crops suffer. A story that uses the trick has to put the clock right, or pay.
 - In "Per Aspera" (September 2026): Dex explains the Org and the trick (`dex_org`); a card on the Asters' roof
