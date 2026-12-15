@@ -480,3 +480,86 @@ Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration
   checking by ear (the owner's judge).
 
 Why: fault 5 of docs/geckopeach-comprehension-20261215.md (every vowel equally loud). Skill: geckopeach, "Prominence".
+
+## Synthesis by rule: which part of the control fails (later on 2026-12-15)
+
+Question: the Klatt backend on our articulators is hard to understand. Is the cause the planner's timing, the
+mapping from articulators to formants (area model), or the transitions? Test: drive the SAME Klatt cascade and
+parallel branch (src/formant.js) from per-phone formant targets and rule transitions, keep our planner's segment
+timing and F0, and swap one factor at a time.
+
+Code: `geckopeach/src/formant-rules.js` (`ruleTrack`, `RuleCore`, `ScaledFormantCore`),
+`geckopeach/tools/rule-variants.mjs` (variants, eSpeak timing alignment, track comparison),
+`geckopeach/tools/espeak-timing.py` (eSpeak NG's own en-us phoneme timing through libespeak-ng phoneme events;
+only durations are read, nothing of eSpeak NG is copied). Hooks: `tools/render.mjs renderText` and `tune.py
+--backend` accept the variant names.
+- Targets: vowels are the Hillenbrand 1995 man means; diphthong end points, consonant targets and bandwidths are
+  rounded published values (Klatt 1980 Table III, MITalk ch. 10); stop/fricative/nasal loci with
+  boundary = locus + k (vowel - locus) after Holmes, Mattingly and Shearme 1964, velar loci split by vowel
+  frontness. Transitions: half-cosine, 25-45 ms into the vowel for stops, 30-50 ms fricatives, 60-80 ms sonorants.
+- Sources (variant `rule` only): voicing, aspiration (VOT 60 ms aspirated, 15 ms not), frication per phone, release
+  frication and bursts per place, nasal murmur, cascade opening; levels calibrated to the formant backend's
+  90th-percentile drive per phone (`rule-variants.mjs calibrate`), so the noise energy is the same.
+- eSpeak timing: phone durations from eSpeak NG en-us aligned to our phones (Needleman-Wunsch); the score is warped
+  piecewise linearly (every event keeps its place in its segment), pauses kept. `espeak-ng -v mb-us1 --pho` is NOT
+  eSpeak's timing (stressed vowels 20-50 ms, every consonant 65 ms): do not use it.
+
+### Result: Whisper small.en, seeded judge, clean, man, Harvard lists 1-5 (50 sentences)
+
+`python3 -I geckopeach/tools/tune.py --out EV --eval --sets train,heldout,heldout2 --conds clean --model small.en
+--voice man --backend <variant>`; paired differences with one standard error over the 50 sentences.
+
+| WER, 50 sentences | before 1775e954 (base 7478d93c) | master 00d92469 (after the obstruent fit and prominence) |
+|---|---|---|
+| tube | 70.2 (earlier run) | 32.7 |
+| formant (articulatory F1-F3, our sources, our timing) | 74.7 | 42.4 |
+| rulef: rule F1-F3, our sources and gating, our timing | 46.8 | 28.5 |
+| rule (A): rule F1-F3 and rule sources, our timing and F0 | 31.2 | 31.2 |
+| rule-esp (B): as rule, eSpeak NG phone durations | 42.1 | 41.9 |
+| formant-esp (C): articulatory formants, eSpeak NG durations | 78.2 | 62.1 |
+| tube-esp | 73.3 | not run |
+| formant-x110: articulatory F1-F3 times 1.1 | not run | 42.8 |
+| eSpeak NG en-us (previous run) | 13.9 | |
+
+| Factor (paired, 50 sentences) | before 1775e954 | master |
+|---|---|---|
+| formant mapping: formant -> rulef | -28.0 +- 5.3 | -13.9 +- 3.1 |
+| sources and gating: rulef -> rule | -15.6 +- 4.1 | +2.6 +- 3.5 |
+| timing: rule -> rule-esp | +10.9 +- 3.0 | +10.7 +- 3.2 |
+| timing: formant -> formant-esp | +3.5 +- 3.9 | +19.7 +- 3.7 |
+| uniform formant scale: formant -> formant-x110 | | +0.4 +- 3.4 |
+| tube -> rulef | | -4.2 +- 3.5 |
+
+Interpretation:
+- Timing is not the bottleneck. eSpeak NG's phone durations make every variant worse (+11 to +20 points); our
+  planner's durations are at least as good for this judge. (Caveat: eSpeak marks some stop events at the release,
+  so a few voiced stops got 17-21 ms; the alignment matched 100% of phones in the sentences checked.)
+- The articulatory formant mapping is the largest remaining factor in the formant backend: 14 points on master
+  (28 before). On master the planner's sources are as good as the rule sources (the obstruent fit removed the
+  15.6-point source gap: releases, VOT, aspiration, velum).
+- The tube on master (32.7) is within 4.2 +- 3.5 points of rule formants with our sources (28.5); eSpeak NG is 13.9.
+
+### F1-F3 tracks, rule vs articulatory, same score (`node geckopeach/tools/rule-variants.mjs tracks`)
+
+443 vowels of the 50 sentences, man, the formant backend's smoothed F1-F3 (5 ms frames from the area function):
+- All formants about 9% low, also in h-V-d words (heed 317/2066/2686 vs Hillenbrand 343/2323/3005; hod
+  693/1223/2309 vs 756/1309/2535), so a near-uniform scale error, larger in F3 (-200 to -300 Hz for every
+  non-rhotic vowel). check.mjs passes it because its bound is 12% and it checks F1/F2 only. It does not matter to
+  Whisper (formant-x110: +0.4 +- 3.4), so it is not the cause, but it should be fixed (retrain after the
+  acoustics commits, and add F3 to the check).
+- Front vowels are compressed towards the centre beyond that scale: F2 of EH, AE, IH, IY, EY 180-320 Hz low,
+  independent of vowel duration (not dynamic undershoot); F2 spread (sd over vowels) 304 vs 381 Hz.
+- VC transitions are missing: 10 ms before a consonant, articulatory F1 has fallen 6-37 Hz (rule 150-175);
+  F2 before labials +30 Hz (rule -226), before velars +19 (rule +224), before /r/ +71 (rule -141). The closing
+  gesture happens inside the consonant's segment, where it is silent.
+- CV loci partly wrong: after velars, no F2-F3 pinch (F2 onset -2 Hz re the vowel, rule +218; F3 -171); after
+  alveolars, F1 starts only 59 Hz low (rule 150); /r/ lowers F3 by 239 Hz (rule 553). Labial onsets are right.
+- Transition speed is not the problem: F2 reaches its vowel value in 49 ms (rule 43 ms).
+
+Fixes this implies, in order: (1) start consonant closing gestures earlier, so that the VC transition (F1 fall, F2
+to the locus) is inside the vowel: `closureLead` 0.02 s is too short; the rule tracks need 25-45 ms of transition
+in the vowel; (2) velar constriction model: the body closure should raise F2 and lower F3 to meet (the pinch); (3)
+/r/ constriction deeper (F3 near 1400 Hz); (4) alveolar closure should pull F1 down more at the release (tip
+constriction area or MIN_AREA = 0.06 cm^2 in tractFormants may hold F1 up); (5) front-vowel F2 (shape model or
+training) and the 9% overall scale, with F3 in check.mjs. Each can be tested on the formant backend against
+`rulef` (28.5%) as the target.

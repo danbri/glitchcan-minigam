@@ -13,6 +13,7 @@ Usage:
         [--sigma-decay 0.98] [--heldout-every 5] [--init knobs.json]
   python3 -I geckopeach/tools/tune.py --out RUN --eval [knobs.json] [--sets train,heldout,heldout2]
         [--backend tube|formant|hybrid]   # acoustic backend of the renders (src/formant.js); default tube
+        (also rule, rulef, rule-esp, formant-esp, tube-esp: synthesis-by-rule diagnostics, tools/rule-variants.mjs)
 Options: --sigma-decay multiplies sigma after every generation (floor --sigma-min). --heldout-every N
 scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
 candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
@@ -191,7 +192,7 @@ def main():
     ap.add_argument('--heldout-every', type=int, default=0)
     ap.add_argument('--sets', default='train,heldout', help='--eval sets: train, heldout, heldout2')
     ap.add_argument('--compare', nargs=2, help='two eval.json files: paired WER difference per set')
-    ap.add_argument('--backend', default='tube', choices=['tube', 'formant', 'hybrid'])
+    ap.add_argument('--backend', default='tube', choices=['tube', 'formant', 'hybrid', 'rule', 'rulef', 'rule-esp', 'formant-esp', 'tube-esp', 'formant-x110'])
     a = ap.parse_args()
     global BACKEND
     BACKEND = a.backend

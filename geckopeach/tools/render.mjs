@@ -1,5 +1,5 @@
 // Render text (or a song) to a WAV with the Geckopeach engine, offline.
-//   node geckopeach/tools/render.mjs "Hello world." out.wav [man|woman|boy|girl] [tube|formant|hybrid]
+//   node geckopeach/tools/render.mjs "Hello world." out.wav [man|woman|boy|girl] [tube|formant|hybrid|rule|rulef|rule-esp|formant-esp|tube-esp]
 //   node geckopeach/tools/render.mjs --song out.wav [voice]     # a short test tune
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -8,12 +8,15 @@ import { plan, planSong } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
 import { VOICES } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
+import { RULE_VARIANTS, renderVariant } from './rule-variants.mjs'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 export const vowelTable = JSON.parse(readFileSync(here('../data/vowels.json'), 'utf8'))
 loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 
 export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
+  // Synthesis-by-rule diagnostic variants (tools/rule-variants.mjs): rule, rulef, rule-esp, formant-esp, tube-esp.
+  if (RULE_VARIANTS.includes(opts.backend)) return renderVariant(text, voiceName, fs, opts.backend, opts)
   const voice = VOICES[voiceName]
   // GECKO_WEAKFORMS=1 turns on the g2p weak forms for every render (tuners, A/B; off by default in g2p.js).
   const weakForms = opts.weakForms ?? (typeof process !== 'undefined' && process.env.GECKO_WEAKFORMS === '1')

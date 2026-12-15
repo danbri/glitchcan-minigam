@@ -21,6 +21,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
   shape + response + peak picking, and the random search.
 - `src/formant.js`: second acoustic backend, a Klatt cascade/parallel formant synthesiser on the same control
   stream, and `HybridCore` (tube voice + Klatt frication). See "Backends".
+- `src/formant-rules.js` (synthesis-by-rule diagnostic cores; see "Backends").
 - `src/phonemes.js`, `src/planner.js`, `src/g2p.js`, `src/voices.js`, `src/engine.js`, `src/worklet.js`,
   `src/geckopeach.js` (public API).
 - `data/vowels.json` (generated), `data/hillenbrand1995-means.json` (with provenance), `data/cmudict.txt`
@@ -485,6 +486,20 @@ tube acoustics; Klatt frication (hybrid) does nothing. Table, older run and next
 
 Fault (do not reintroduce): formants of a CLOSED area function are meaningless (F1 2.5 kHz in a /g/ closure; the
 jump at the release rang 24 dB over the vowels). `tractFormants` holds every section open to `MIN_AREA` 0.06 cm^2.
+
+Synthesis by rule (`src/formant-rules.js`, `tools/rule-variants.mjs`, `tools/espeak-timing.py`): the same Klatt
+cores driven by per-phone formant targets (Hillenbrand vowels, Klatt 1980 / MITalk consonants, Holmes-Mattingly-Shearme
+loci) with our planner's timing and F0. Backends for render.mjs and `tune.py --backend`: `rule` (rule formants and
+sources), `rulef` (rule formants, our sources), `rule-esp`, `formant-esp`, `tube-esp` (eSpeak NG en-us durations
+aligned to our phones), `formant-x110`. Whisper small.en, 50 sentences, man, master 00d92469: tube 32.7, formant 42.4,
+rulef 28.5, rule 31.2, rule-esp 41.9, formant-esp 62.1, formant-x110 42.8 (%WER). Reading: timing is not the
+bottleneck (eSpeak durations cost 11-20 points); the articulatory formant tracks cost 14 +- 3 points in the formant
+backend; our sources now equal rule sources. Track faults (`rule-variants.mjs tracks`): no VC transitions (F1 falls
+6-37 Hz in the last 10 ms of a vowel before a consonant, rule 150-175: closing gestures start too late), no velar
+F2-F3 pinch, shallow /r/ F3, alveolar F1 onset not low, front-vowel F2 180-320 Hz low, all formants ~9% low (F3 most;
+harmless to Whisper, check.mjs checks only F1/F2 within 12%). Use `rulef` as the target when fixing the articulatory
+model. Do not use `espeak-ng --pho` (mbrola voice) durations as eSpeak's timing. Record: docs/geckopeach-20261215.md,
+"Synthesis by rule".
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
