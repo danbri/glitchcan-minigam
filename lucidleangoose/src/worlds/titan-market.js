@@ -1,0 +1,137 @@
+// Drift City's night market as content on the shared engine (#titancity): the stalls of Drift's marketSDF (a counter
+// with a glowing top strip, four posts, an awning striped in a neon colour and white, two lamps over the front) and
+// its tea stall (propSDF case 1, baked in titan-forms.js), goods on the counters by kind, warm light pooled on the
+// paving, and the paving itself (Drift's 3 m pavers of open lots). Everything is data for the mesh pass: boxes and
+// spheres as instances with a colour each, the lamps and strips as emitters (emissive.js: their nits through the
+// exposure of the world's light). The boxes are the shapes of Drift's SDF exactly (a union of boxes needs no bake);
+// only the tea stall is a bake (sdf-mesh.js), as before.
+// Values from drift-city/src/scene.wgsl: marketSDF (sizes), materials 21 (counter), 22 (awning), 23 (lamps), the
+// open-lot ground (pavers 0.26, 0.245, 0.23 on a 3 m grid), the road lamp pools (zoneLamp, exp(-0.35 d²)) and
+// neonColor. Docs: docs/compositor-20261215.md, section 14.
+
+/** Drift's neon palette (scene.wgsl neonColor), linear. */
+export const NEON_LINEAR = Object.freeze([
+  [1, 0.12, 0.5],
+  [0.1, 0.85, 1],
+  [1, 0.55, 0.08],
+  [0.45, 1, 0.2],
+  [0.65, 0.25, 1],
+  [1, 0.1, 0.12],
+])
+/** Drift's market stall (marketSDF), metres; the stall's front (its lamps) toward local +z. */
+export const STALL = Object.freeze({
+  counter: [2.5, 1, 1.1],
+  post: { x: 1.3, z: 0.75, h: 2.4, w: 0.09 },
+  awning: { w: 2.9, d: 1.9, t: 0.08, y: 2.3, slope: 0.22, stripes: 12 },
+  lamp: { x: 0.7, y: 2.0, z: 0.95, r: 0.13 },
+  top: { y: 0.95, h: 0.1 },
+})
+const WOOD = [0.3, 0.18, 0.1] // material 21
+const POST = [0.09, 0.08, 0.07]
+const WHITE = 0.85 // the awning's white stripes (material 22)
+const LAMP = [1, 0.3, 0.1] // material 23's emission colour
+// Drift's goods colours (facadeFx shop windows: 0.5 + 0.5 cos(2 pi ((0, 0.33, 0.67) + k)), mixed with grey)
+const goodsColour = (k) => [0, 0.33, 0.67].map((o) => 0.5 * 0.45 + 0.55 * (0.5 + 0.5 * Math.cos(6.2831 * (o + k))))
+const rainbow = (k) => [0, 0.33, 0.67].map((o) => 0.5 + 0.5 * Math.cos(6.2831 * (o + k)))
+
+/**
+ * The pieces of a plan's markets in the block's tangent frame (metres from (cx, cz), y up from the block plane):
+ * { boxes, spheres, cylinders, strips, lamps, lanterns, pools, floors, tea } where each item is
+ * { x, y, z, sx, sy, sz, ry, rx, tint } (a box or sphere centred at y, a cylinder or a floor standing on y).
+ */
+export function marketPieces(plan, cx = 0, cz = 0) {
+  const out = { boxes: [], cylinders: [], strips: [], lamps: [], lanterns: [], pools: [], floors: [], tea: [] }
+  const markets = plan.markets ?? []
+  for (const m of markets) out.floors.push({ x: m.x - cx, y: 0.02, z: m.z - cz, sx: 24, sy: 1, sz: 16, ry: 0, rx: 0, tint: [1, 1, 1] })
+  for (const st of plan.stalls) {
+    const c = Math.cos(st.ry),
+      s = Math.sin(st.ry)
+    // local (x, z) of the stall to the block frame (front +z rotated by ry)
+    const P = (x, y, z, sx, sy, sz, tint, extra = {}) => ({ x: st.x - cx + c * x + s * z, y, z: st.z - cz - s * x + c * z, sx, sy, sz, ry: st.ry, rx: 0, tint, ...extra })
+    const h = st.s
+    // the light the lamps pool on the paving in front (Drift's lamp pools: zoneLamp of Chinatown, 1, 0.36, 0.18)
+    out.pools.push(P(0, 0.04, 1.5, 4.2, 1, 3.2, [1, 0.42, 0.2]))
+    if (st.kind === 'tea') {
+      out.tea.push({ x: st.x - cx, z: st.z - cz, ry: st.ry, s: h })
+      out.lamps.push(P(0, 2.1, 0, 0.42, 0.42, 0.42, [1, 0.55, 0.22]))
+      continue
+    }
+    const [cw, ch, cd] = STALL.counter
+    out.boxes.push(P(0, ch / 2, 0, cw, ch, cd, WOOD))
+    out.strips.push(P(0, STALL.top.y + STALL.top.h / 2, 0, cw + 0.03, STALL.top.h, cd + 0.03, rainbow(h * 2 + 0.17 * st.colour)))
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.boxes.push(P(sx * STALL.post.x, STALL.post.h / 2, sz * STALL.post.z, STALL.post.w, STALL.post.h, STALL.post.w, POST))
+    // the awning: stripes along x, sloping down toward the front (y = 2.3 - 0.22 z)
+    const A = STALL.awning
+    const neon = NEON_LINEAR[st.colour % 6].map((v) => v * 0.7)
+    const sw = A.w / A.stripes
+    for (let k = 0; k < A.stripes; k++) out.boxes.push(P(-A.w / 2 + (k + 0.5) * sw, A.y, 0, sw * 1.002, A.t, A.d * 1.02, k % 2 ? [WHITE, WHITE, WHITE] : neon, { rx: Math.atan(A.slope) }))
+    for (const sx of [-1, 1]) out.lamps.push(P(sx * STALL.lamp.x, STALL.lamp.y, STALL.lamp.z, 2 * STALL.lamp.r, 2 * STALL.lamp.r, 2 * STALL.lamp.r, LAMP))
+    // goods on the counter by kind
+    const top = ch
+    if (st.kind === 'crates')
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * 0.78
+        out.boxes.push(P(x, top + 0.12, 0.05, 0.62, 0.24, 0.48, [0.36, 0.23, 0.12]))
+        out.boxes.push(P(x, top + 0.26, 0.05, 0.56, 0.06, 0.42, [[0.95, 0.42, 0.06], [0.38, 0.62, 0.14], [0.72, 0.1, 0.07]][Math.floor(h * 7 + i) % 3]))
+      }
+    else if (st.kind === 'jars')
+      for (let i = 0; i < 8; i++) out.cylinders.push(P(-0.95 + (i % 4) * 0.62 + (i > 3 ? 0.3 : 0), top, i > 3 ? -0.2 : 0.22, 0.16, 0.24 + 0.08 * ((i * 7) % 3), 0.16, goodsColour(h + i * 0.13)))
+    else if (st.kind === 'bowls') {
+      for (let i = 0; i < 5; i++) out.cylinders.push(P(-1 + i * 0.42, top, 0.25, 0.3, 0.09, 0.3, i % 2 ? [0.86, 0.84, 0.8] : [0.2, 0.55, 0.6]))
+      out.cylinders.push(P(0.75, top, -0.18, 0.46, 0.36, 0.46, [0.12, 0.12, 0.13]))
+    } else if (st.kind === 'lamps')
+      // paper lanterns for sale, hung under the awning's front edge, in the neon colours
+      for (let i = 0; i < 4; i++) out.lanterns.push(P(-1.05 + i * 0.7, 1.62 + 0.08 * (i % 2), 0.62, 0.26, 0.34, 0.26, NEON_LINEAR[(st.colour + i + 1) % 6]))
+  }
+  return out
+}
+
+/** Drift's open-lot paving (3 m pavers, grout, worn stones) drawn on a canvas: 256 px for 6 m (two pavers each way). */
+export function drawPaving(doc) {
+  const S = 256
+  const cv = doc.createElement('canvas')
+  cv.width = cv.height = S
+  const g = cv.getContext('2d')
+  // display levels of Drift's (0.26, 0.245, 0.23) under a warm wash; the mesh pass lights the albedo
+  g.fillStyle = '#8c8680'
+  g.fillRect(0, 0, S, S)
+  let seed = 7
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 4; i++) {
+      const v = 118 + Math.floor(rnd() * 30)
+      g.fillStyle = `rgb(${v + 8},${v + 2},${v - 6})`
+      g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60)
+    }
+  g.strokeStyle = '#3e3a36'
+  g.lineWidth = 3
+  for (let k = 0; k <= 4; k++) {
+    g.beginPath()
+    g.moveTo(k * 64, 0)
+    g.lineTo(k * 64, S)
+    g.moveTo(0, k * 64)
+    g.lineTo(S, k * 64)
+    g.stroke()
+  }
+  return cv
+}
+
+/** A soft round pool of light (Drift's exp(-0.35 d²) across the quad), white on black; alpha = light. */
+export function drawPool(doc) {
+  const S = 64
+  const cv = doc.createElement('canvas')
+  cv.width = cv.height = S
+  const g = cv.getContext('2d')
+  const img = g.createImageData(S, S)
+  for (let j = 0; j < S; j++)
+    for (let i = 0; i < S; i++) {
+      const x = ((i + 0.5) / S - 0.5) * 4.2,
+        y = ((j + 0.5) / S - 0.5) * 3.2
+      const a = Math.exp(-0.35 * (x * x + 2.2 * y * y)) * (1 - Math.min(1, Math.max(0, (Math.hypot(x / 2.1, y / 1.6) - 0.85) / 0.15)))
+      const k = 4 * (j * S + i)
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = 255
+      img.data[k + 3] = Math.round(255 * a)
+    }
+  g.putImageData(img, 0, 0)
+  return cv
+}

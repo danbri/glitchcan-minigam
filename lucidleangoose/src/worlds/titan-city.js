@@ -20,6 +20,7 @@
 // with onSphere (its gnomonic map, exact). Design, measurements, limits:
 // docs/titan-world-20261214.md (sections 2 and 7).
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -39,7 +40,9 @@ import {
   MeshStandardMaterial,
   Object3D,
   OctahedronGeometry,
+  PlaneGeometry,
   Quaternion,
+  RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
@@ -62,6 +65,9 @@ import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
 import { residents } from './titan-people.js'
 import { mountTitanCrowd } from './titan-crowd.js'
+import { drawPaving, drawPool, marketPieces } from './titan-market.js'
+import { whiteLinear } from '../engine/emissive.js'
+import { registerToggle } from '../engine/ab-toggles.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
@@ -138,12 +144,18 @@ export function iauToLocal(gen, v) {
 export const azElToLocal = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), -Math.cos(az * DEG) * Math.cos(el * DEG)]
 
 // ---- the sky: Drift's lighting looks, as engine presets (display-space colours) ----
+// The key light: Drift's sun colour and strength (main.js looks: sunCol 2.7, 1.75, 0.88 by day, luminance 1.89;
+// here '#ffd0a0' at 2.7 has 1.86); at night Drift's moonglow (sunCol 0.2, 0.42, 0.45, linear), here from Saturn,
+// which stands 23 degrees up in the south-west over the city all the time (Titan keeps one face to it). Drift adds
+// its light to an albedo with no 1/pi (scene.wgsl lightSurf); the engine's surfaces divide by pi (gpu-mesh.js
+// litMesh), so the lights are DRIFT_LIGHT (pi) times Drift's numbers. The fill (amb) is Drift's ambient over its sun.
+export const DRIFT_LIGHT = Math.PI
 export const LOOKS = Object.freeze({
-  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', light: 2.3, sky: '#f0b27a', ground: '#4a3024', amb: 1.35, stars: 0, cloud: 0.55 },
-  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', light: 1.1, sky: '#b07050', ground: '#2a1c18', amb: 0.9, stars: 0.25, cloud: 0.45 },
-  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', light: 0.25, sky: '#40506a', ground: '#140f0e', amb: 0.45, stars: 0.8, cloud: 0.3 },
+  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', key: '#ffd0a0', light: 2.7, sky: '#f0b27a', ground: '#4a3024', amb: 0.8, stars: 0, cloud: 0.55 },
+  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', key: '#ffd0a0', light: 1.05, sky: '#b07050', ground: '#2a1c18', amb: 0.9, stars: 0.25, cloud: 0.45 },
+  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', key: [0.2, 0.42, 0.45], light: 1, sky: '#40506a', ground: '#140f0e', amb: 2.3, stars: 0.8, cloud: 0.3, saturnshine: true },
   // Drift's "Methane snow" look: a pale overcast, thick low haze, flakes falling (createSnow)
-  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', light: 1.5, sky: '#d8b892', ground: '#4a3a2c', amb: 1.5, stars: 0, cloud: 0.8 },
+  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', key: '#ffd0a0', light: 1.5, sky: '#d8b892', ground: '#4a3a2c', amb: 1.5, stars: 0, cloud: 0.8 },
 })
 // Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
 // falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
@@ -167,9 +179,12 @@ export function smogOf(look, share = 0) {
 // Strings of lanterns along a night market's aisle (Drift's market is lit by lanterns under its awnings and its
 // streets by sagging strings of them, scene.wgsl marketSDF and lanternSDF): three strings the length of the market
 // (22 m), over the fronts of the two stall rows and over the middle of the aisle, sagging between poles in the gaps
-// between the stalls; a lantern every 0.7 m, in Drift's neon colours, hanging 0.25 m under the wire.
+// between the stalls; a lantern every 0.7 m, Drift's red paper lantern (scene.wgsl material 43: emission 1, 0.25,
+// 0.08), hanging 0.25 m under the wire.
 // Returns { lanterns: [{ x, y, z, wire, c, stall }], wires: [{ a, b }], poles: [{ x, z, h }] } in local metres.
 export const STRING = Object.freeze({ spacing: 0.7, drop: 0.25 })
+/** Drift's lantern light (scene.wgsl material 43), linear. */
+export const LANTERN = Object.freeze([1, 0.25, 0.08])
 export function lanternStrings(s) {
   const out = { lanterns: [], wires: [], poles: [] }
   const side = [-11, -3.5, 3.5, 11]
@@ -196,7 +211,7 @@ export function lanternStrings(s) {
       const pt = [s.x + x, y, s.z + st.z]
       if (prev) out.wires.push({ a: prev, b: pt })
       prev = pt
-      if (i > 0 && i < n) out.lanterns.push({ x: s.x + x, y: y - STRING.drop, z: s.z + st.z, wire: y, c: NEON[(i + 2 * r) % NEON.length], row: r })
+      if (i > 0 && i < n) out.lanterns.push({ x: s.x + x, y: y - STRING.drop, z: s.z + st.z, wire: y, c: LANTERN, row: r })
     }
     for (const x of P) out.poles.push({ x: s.x + x, z: s.z + st.z, h: st.top + 0.1 })
   })
@@ -284,7 +299,17 @@ function unitShapes() {
   const junctionMid = new CylinderGeometry(0.5, 0.5, 1, 10).translate(0, 0.5, 0)
   const column = new CylinderGeometry(0.5, 0.5, 1, 10, 1, true).translate(0, 0.5, 0)
   const columnMid = new CylinderGeometry(0.5, 0.5, 1, 6, 1, true).translate(0, 0.5, 0)
-  return { box, cap, drum, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid }
+  // the market's pieces (titan-market.js): a centred box, a ball (lamps and lanterns: Drift's are spheres and
+  // ellipsoids), a standing jar or bowl, a ground quad (the lamp pools), and the paving with its pavers repeated
+  // every 6 m (a 24 x 16 m quad, scaled by the instance)
+  const cube = new BoxGeometry(1, 1, 1)
+  const ball = new SphereGeometry(0.5, 10, 7)
+  const jar = new CylinderGeometry(0.5, 0.5, 1, 10).translate(0, 0.5, 0)
+  const pool = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const paving = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const uv = paving.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * (16 / 6))
+  return { box, cap, drum, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
 }
 /** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
 function withoutFace(box, face) {
@@ -586,8 +611,11 @@ export function signGeometry(plan, groundAt) {
       col.push(...tint)
     }
   }
-  for (const s of plan.signs) {
-    if (s.kind === 'lanterns' || s.kind === 'beacon') continue
+  // neon words first, then posters: two groups (the emitters neon and poster, emissive.js)
+  const order = plan.signs.filter((s) => s.kind !== 'lanterns' && s.kind !== 'beacon').sort((a, b) => (a.kind === 'poster') - (b.kind === 'poster'))
+  let words = 0
+  for (const s of order) {
+    if (s.kind !== 'poster') words++
     const [fx, fz] = FACE[s.face]
     const wall = [s.x + fx * (s.wx ?? 0), s.z + fz * (s.wz ?? 0)]
     const g = groundAt(s.x, s.z)
@@ -608,6 +636,8 @@ export function signGeometry(plan, groundAt) {
   geo.setAttribute('color', new Float32BufferAttribute(col, 3))
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
+  geo.addGroup(0, words * 6, 0)
+  geo.addGroup(words * 6, (order.length - words) * 6, 1)
   return geo
 }
 
@@ -684,12 +714,34 @@ export async function titanCity(world, sun) {
   // environment and made every junction a black disc from above (owner's screenshot, 2026-12-15)
   const metal = new MeshStandardMaterial({ roughness: 0.5, metalness: 0.15 })
   const baked = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })
-  const glow = new MeshBasicMaterial({ toneMapped: false })
+  // Emitters (emissive.js): their colour times the kind's radiance, through the exposure of the world's light
+  const emitter = (kind, o = {}) => {
+    const m = new MeshBasicMaterial({ toneMapped: false, ...o })
+    m.userData.emitter = kind
+    return m
+  }
+  const lanternLight = emitter('lantern'),
+    stallLamp = emitter('stall-lamp'),
+    beaconLight = emitter('beacon'),
+    counterGlow = emitter('counter'),
+    stripLight = emitter('strip')
+  const doc = globalThis.document?.createElement ? globalThis.document : null
+  const texture = (canvas, repeat = false) => {
+    const t = new CanvasTexture(canvas)
+    t.colorSpace = SRGBColorSpace
+    if (repeat) t.wrapS = t.wrapT = RepeatWrapping
+    return t
+  }
+  // the light the stall lamps pool on the paving (added: AdditiveBlending, as the cars' beams)
+  const poolLight = emitter('pool', { map: doc ? texture(drawPool(doc)) : null, transparent: true, blending: AdditiveBlending, depthWrite: false })
+  const paving = new MeshStandardMaterial({ map: doc ? texture(drawPaving(doc), true) : null, roughness: 0.7, metalness: 0 })
+  // the stalls and goods: Drift's matt wood and canvas (spec 0.04)
+  const marketMatt = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
+  // the market's own materials, marked for the bench switch ?benchab=market (their clones in the batches keep it)
+  for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt]) m.userData.market = true
   const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
-  const signMaterial =
-    options.signs && globalThis.document?.createElement
-      ? new MeshBasicMaterial({ map: drawAtlas(globalThis.document), side: DoubleSide, toneMapped: false })
-      : null
+  const atlas = options.signs && doc ? drawAtlas(doc) : null
+  const signMaterial = atlas ? [emitter('neon', { map: atlas, side: DoubleSide }), emitter('poster', { map: atlas, side: DoubleSide })] : null
   const forms = {
     // Bake sizes chosen for the instance counts of a district (docs/titan-world-20261214.md, measurements),
     // and coarser bakes for the mid band (section 8): indices 4,740 / 1,962, 2,940 / 1,368, 8,628 / 1,920, 2,526 / 600.
@@ -719,7 +771,8 @@ export async function titanCity(world, sun) {
     gable: [S.gable, plain],
     drum: [S.drum, facade],
     dome: [S.dome, plain],
-    ring: [S.drum, glow],
+    ring: [S.drum, stripLight],
+    strip: [S.box, stripLight],
     wheel: [S.wheel, plain],
     crystal: [forms.crystal, baked],
     organic: [forms.organic, baked],
@@ -783,8 +836,8 @@ export async function titanCity(world, sun) {
       const h = t.s * 6.283
       c.setRGB(1.25 + 0.35 * Math.sin(h), 0.62 + 0.2 * Math.sin(h + 2.1), 0.95 + 0.4 * Math.sin(h + 4.2))
     }, 'Drift park trees')
-    // the night markets: Drift's tea stall, baked, in rows
-    add(L.stall, baked, plan.stalls, (o, s, c) => {
+    // the night markets' tea stalls (Drift's propSDF case 1, baked); the market stalls are boxes (titan-market.js)
+    add(L.stall, baked, plan.stalls.filter((s) => s.kind === 'tea'), (o, s, c) => {
       o.position.set(s.x - cx, 0, s.z - cz)
       o.rotation.set(0, s.ry, 0)
       // Drift's own size (scene.wgsl propSDF case 1 is in metres); canopies in Drift's market reds and ambers,
@@ -832,28 +885,34 @@ export async function titanCity(world, sun) {
       add(geometry, material, list, writePart(cx, cz), 'Drift ' + name)
     }
     // strings of lanterns along the markets' aisles (lanternStrings: a continuous band of light over the stalls)
-    // and beacons on the masts
-    const lights = [],
+    // and beacons on the masts: emitters (emissive.js), colour times the kind's radiance
+    const lanterns = [],
+      beacons = [],
       wires = [],
       poles = []
     for (const s of plan.signs)
       if (s.kind === 'lanterns') {
         const str = lanternStrings(s)
-        for (const l of str.lanterns) lights.push({ x: l.x, y: l.y, z: l.z, w: 0.2, tint: lin(l.c), lantern: true })
+        for (const l of str.lanterns) lanterns.push({ x: l.x - cx, y: l.y, z: l.z - cz, sx: 0.2, sy: 0.26, sz: 0.2, ry: 0, rx: 0, tint: l.c })
         wires.push(...str.wires)
         poles.push(...str.poles)
-      } else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
-    // a warm lamp under each tea stall's canopy (Drift's stalls are lit from inside)
-    for (const st of plan.stalls) lights.push({ x: st.x, y: 2.1, z: st.z, w: 0.55, tint: lin('#ffb25a') })
-    add(S.box, glow, lights, (o, l, c) => {
-      o.position.set(l.x - cx, l.y, l.z - cz)
-      o.rotation.set(0, 0, 0)
-      // a lantern is taller than wide (Drift's are ellipsoids, 0.42 by 0.55)
-      if (l.lantern) o.scale.set(l.w, l.w * 1.3, l.w)
-      else o.scale.setScalar(l.w)
-      // over 1 in the float scene target, so the finish's glow takes them, as Drift's bloom takes its lantern strings
-      c.copy(l.tint).multiplyScalar(3.2)
-    }, 'Drift lights')
+      } else if (s.kind === 'beacon') beacons.push({ x: s.x - cx, y: s.y, z: s.z - cz, sx: s.w, sy: s.w, sz: s.w, ry: 0, rx: 0, tint: [1, 0.12, 0.03] })
+    // the markets: Drift's stalls, goods, lamps, the light on the paving and the paving (titan-market.js)
+    const mk = marketPieces(plan, cx, cz)
+    const piece = (o, p, c) => {
+      o.position.set(p.x, p.y, p.z)
+      o.rotation.set(p.rx, p.ry, 0, 'YXZ')
+      o.scale.set(p.sx, p.sy, p.sz)
+      c.setRGB(...p.tint)
+    }
+    add(S.ball, lanternLight, [...lanterns, ...mk.lanterns], piece, 'Drift lanterns')
+    add(S.ball, beaconLight, beacons, piece, 'Drift beacons')
+    add(S.ball, stallLamp, mk.lamps, piece, 'Drift stall lamps')
+    add(S.cube, marketMatt, mk.boxes, piece, 'Drift market stalls')
+    add(S.cube, counterGlow, mk.strips, piece, 'Drift counter strips')
+    add(S.jar, marketMatt, mk.cylinders, piece, 'Drift market goods')
+    add(S.paving, paving, mk.floors, piece, 'Drift market paving')
+    add(S.pool, poolLight, mk.pools, piece, 'Drift lamp pools')
     // the wires (a short straight piece from lantern to lantern) and the poles that carry them
     add(S.box, plain, wires, (o, w, c) => {
       a.set(w.a[0] - cx, w.a[1], w.a[2] - cz)
@@ -956,10 +1015,18 @@ export async function titanCity(world, sun) {
   const farBatch = options.batch ? createMeshBatcher({ source: stream.farRoot, name: 'Drift skyline', budgetMs: BUDGET_MS }) : null
   const detailBatch = options.batch ? createMeshBatcher({ source: stream.detailRoot, name: 'Drift City', budgetMs: BUDGET_MS }) : null
   if (farBatch) root.add(farBatch.root, detailBatch.root)
+  // Measurement only (bench ?benchab=market, ab-toggles.js): A hides the market's pieces (titan-market.js), B draws
+  // them. Applied to the drawn meshes after each batch update (the batches draw clones of the materials).
+  const bench = { market: true }
+  const showMarket = () => {
+    for (const r of [detailBatch?.root ?? stream.detailRoot]) r?.traverse((o) => o.material?.userData?.market && (o.visible = bench.market))
+  }
+  const untoggle = registerToggle('market', { about: "Drift's market in #titancity (A: none, B: stalls, goods, lamps, pools, paving)", get: () => bench.market, set: (on) => ((bench.market = !!on), showMarket()) })
   const cityBatch = farBatch
     ? {
         update() {
           let change = detailBatch.update()
+          if (!bench.market && change) showMarket()
           const drawn = new Set(detailBatch.members())
           stream.settle((o) => drawn.has(o))
           if (farBatch.update()) change = true
@@ -973,6 +1040,7 @@ export async function titanCity(world, sun) {
       }
     : null
   world.cleanup(() => {
+    untoggle()
     farBatch?.dispose()
     detailBatch?.dispose()
     stream.dispose()
@@ -1074,6 +1142,10 @@ export async function titanCity(world, sun) {
   world.scene.add(key, fill)
   world.cleanup(() => world.scene.remove(key, fill))
   const clock = { time_system: 'titan-utc', value: options.time, instant: null, look: 'day' }
+  // The exposure of the emitters (emissive.js): Titan's noon white is 600 cd/m² (Drift's fiction), this light's
+  // white at noon (the key at full height and the fill of LOOKS.day) its engine value.
+  const linRGB = (c, k) => (Array.isArray(c) ? new Color().setRGB(...c) : new Color(c)).multiplyScalar(k * DRIFT_LIGHT).toArray()
+  const dayWhite = whiteLinear({ key: linRGB(LOOKS.day.key, LOOKS.day.light), up: linRGB(LOOKS.day.sky, LOOKS.day.amb), down: linRGB(LOOKS.day.ground, LOOKS.day.amb) })
   const smogFor = (look) => {
     const sm = smogOf(look, neonShare)
     return { density: sm.density / SCALE, color: sm.color }
@@ -1098,16 +1170,21 @@ export async function titanCity(world, sun) {
       haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: world.streetSmog === false ? null : smogFor(look) } : null,
     }
     snow.mesh.visible = look === 'snow' || options.snow
-    key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)
-    key.intensity = L.light * Math.max(0.15, Math.min(1, s[1] * 3 + 0.2))
-    key.color.set(look === 'night' ? '#7f93b0' : '#ffd0a0')
+    // the key: the sun (held at the horizon as it sets), or Saturn at night
+    if (L.saturnshine) key.position.set(saturn[0], Math.max(saturn[1], 0.1), saturn[2]).multiplyScalar(100)
+    else key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)
+    key.intensity = DRIFT_LIGHT * L.light * (L.saturnshine ? 1 : Math.max(0.15, Math.min(1, s[1] * 3 + 0.2)))
+    if (Array.isArray(L.key)) key.color.setRGB(...L.key)
+    else key.color.set(L.key)
     fill.color.set(L.sky)
     fill.groundColor.set(L.ground)
-    fill.intensity = L.amb
+    fill.intensity = DRIFT_LIGHT * L.amb
     world.scene.fog?.color.set(L.fog)
     clock.look = look
     // the lighting name for the compositor's looks (compositor-view.js placeTime)
     world.lighting = look
+    // the emitters' exposure and level (the key stops at the horizon; the level follows the sun itself)
+    world.emission = { body: 'titan', dayWhite, sunUp: s[1] }
     world.revision++
   }
   function setInstant(iso) {

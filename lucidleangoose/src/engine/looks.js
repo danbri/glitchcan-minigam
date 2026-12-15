@@ -82,13 +82,15 @@ export const LOOKS = Object.freeze({
     glow: { threshold: 1.2, knee: 3, gain: 0.35, tint: [1, 0.9, 0.74], spread: 1.4 },
     vignette: 0.2,
   }),
-  // Titan (#titancity, Drift Harbour): Drift City's own chain, the amber by day, the lamps and lanterns at night.
-  // The worlds have their own height haze and street smog (gpu-mesh.js): the finish adds none.
-  // The engine's Titan light is weaker than Drift's (its sun 2.3 against 2.7, no amber fill from Drift's air):
-  // a warmer white balance and a lower glow threshold give back the amber halation of #expedition at market_1.
-  'titan-day': look({ label: 'Titan, amber day', curve: 'drift', exposure: 1.05, gain: [1.12, 0.97, 0.8], ...DRIFT_GRADE, sat: 1.3, haze: { color: [0.52, 0.36, 0.2], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.85, gain: 1.6, tint: [0.42, 0.3, 0.18] }, vignette: 0.26, focus: true }),
-  'titan-dusk': look({ label: 'Titan, dusk', curve: 'drift', exposure: 1.15, ...DRIFT_GRADE, haze: { color: [0.42, 0.24, 0.16], share: 0 }, glow: DRIFT_GLOW, vignette: 0.26, focus: true }),
-  'titan-night': look({ label: 'Titan, night market', curve: 'drift', exposure: 1.35, ...DRIFT_GRADE, haze: { color: [0.1, 0.09, 0.14], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.9 }, vignette: 0.26, focus: true }),
+  // Titan (#titancity, Drift Harbour): Drift City's own chain (post.wgsl comp: no exposure but its curve's 1.05, its
+  // grade, its warm bloom), on Drift's light (titan-city.js LOOKS at pi times Drift's numbers, so a lit surface has
+  // Drift's value) and Drift's emitters (emissive.js). The worlds have their own height haze and street smog
+  // (gpu-mesh.js): the finish adds none. Glow: Drift's threshold 1.3 times the engine's white over Drift's (0.85)
+  // by day; lower at dusk and night, so the lanterns, stall lamps and neon (0.9 to 1.2 in luminance) halate as
+  // Drift's soft focus makes them do.
+  'titan-day': look({ label: 'Titan, amber day', curve: 'drift', ...DRIFT_GRADE, haze: { color: [0.52, 0.36, 0.2], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 1.1 }, vignette: 0.26, focus: true }),
+  'titan-dusk': look({ label: 'Titan, dusk', curve: 'drift', ...DRIFT_GRADE, haze: { color: [0.42, 0.24, 0.16], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.8, knee: 3 }, vignette: 0.26, focus: true }),
+  'titan-night': look({ label: 'Titan, night market', curve: 'drift', ...DRIFT_GRADE, haze: { color: [0.1, 0.09, 0.14], share: 0 }, glow: { ...DRIFT_GLOW, threshold: 0.6, knee: 3 }, vignette: 0.26, focus: true }),
   // Earth -1, the mirrored Earth: the same data in a wrong mirror. Hue turned, a fixed colour split, a slow band
   // that slides down the view (no flicker: one band, 14 s a sweep, the same for both eyes; never in a headset).
   'earth-1-glitch': look({

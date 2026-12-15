@@ -143,11 +143,11 @@ export function* districtPlaceSteps(gen, bx0, bz0, { plans = (bx, bz) => planBlo
         for (const l of ls) list.push({ id: kind + ':' + l.id, kind, x: l.x - mx, z: (l.cz + 1) * C - PAVEMENT - mz, door: true })
       for (const l of pl.lots)
         if (l.h > 0) list.push({ id: 'spot:' + l.id, kind: 'spot', x: l.x - mx, z: l.cz * C + PAVEMENT - mz })
-      // the markets (stalls come six a lot, 3 by 2, 7 m apart, rows facing an aisle 4.5 m wide): spots over the
-      // aisle and round the rows, and benches at the aisle's ends
-      for (let i = 0; i + 6 <= pl.stalls.length; i += 6) {
-        const ax = pl.stalls[i + 1].x - mx,
-          az = (pl.stalls[i].z + pl.stalls[i + 3].z) / 2 - mz
+      // the markets (titan-city-plan.js: two rows of five stalls facing an aisle 7.2 m between the rows): spots
+      // over the aisle and round the rows, and benches at the aisle's ends
+      for (const [i, m] of (pl.markets ?? []).entries()) {
+        const ax = m.x - mx,
+          az = m.z - mz
         markets.push({ ax, az })
         // (an aisle holds some 30 people walking: five spots along it, six round the rows)
         for (let a = -2; a <= 2; a++) list.push({ id: 'spot:' + pl.key + ':aisle' + i + ':' + a, kind: 'spot', x: ax + a * 4.2, z: az + (a % 2) * 0.6, aisle: true })
@@ -168,8 +168,8 @@ export function* districtPlaceSteps(gen, bx0, bz0, { plans = (bx, bz) => planBlo
           z = st.z - mz,
           fz = Math.abs(st.ry) < 1 ? 1 : -1, // row 0 faces +z, row 1 -z: both toward the aisle
           gy = ground(x, z),
-          w = 4.1,
-          d = 2.5
+          w = 2.9,
+          d = 1.9
         list.push({
           id: 'stall:' + pl.key + ':' + k,
           kind: 'stall',

@@ -39,10 +39,21 @@ const ZONE_TINT = [
   [0.08, 0.1, 0.13],
 ]
 
-// The parts of one lot (cx, cz) into acc { parts, signs, stalls, trees, lots, giants }; returns the lot or null (wild).
+/**
+ * The kinds of market stall (Drift's two: marketSDF's counter under a striped awning, and propSDF's tea stall),
+ * with what each sells; the market stall's goods vary by its hash: 'crates' (fruit and roots in crates), 'jars'
+ * (pickles and spice jars), 'bowls' (noodle bowls and a pot), 'lamps' (paper lanterns for sale, hung under the
+ * awning). From a stall's hash (0..1).
+ */
+export const STALL_KINDS = Object.freeze(['crates', 'jars', 'bowls', 'lamps', 'tea'])
+export function marketStallKind(s) {
+  return s < 0.22 ? 'tea' : STALL_KINDS[Math.floor(((s - 0.22) / 0.78) * 4) % 4]
+}
+
+// The parts of one lot (cx, cz) into acc { parts, signs, stalls, markets, trees, lots, giants }; returns the lot or null (wild).
 function planLot(gen, cx, cz, acc) {
   const { C, hsh } = gen
-  const { parts, signs, stalls, trees, lots, giants } = acc
+  const { parts, signs, stalls, markets, trees, lots, giants } = acc
   const part = (mesh, x, y, z, sx, sy, sz, ry = 0, tint = [0.1, 0.1, 0.1]) =>
     parts.push({ mesh, x, y, z, sx, sy, sz, ry, tint })
   // Drift's warm stone with arched windows (scene.wgsl material 2, the historic cells): the old buildings, and the
@@ -91,6 +102,9 @@ function planLot(gen, cx, cz, acc) {
     if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
     if (h > 80) part('mast', x, roofY, z, 0.5, 15, 0.5, 0, [0.6, 0.55, 0.5])
     if (o.fl & 2) part('wall', x, h, z, wx, 7.3, wz, 0, tint.map((c) => c * 1.3))
+    // a scrolling LED strip under the crown (Drift's facadeFx, fl 4 or 256): a band 0.75 m tall, 2.6 m under the top,
+    // in Drift's cyan (0.2, 0.9, 1)
+    if (o.fl & 260 && v >= 0.4 && v < 0.72) part('strip', x, h - 2.6, z, 2 * wx + 0.12, 0.75, 2 * wz + 0.12, 0, [0.2, 0.9, 1])
     // skywalks to the east and south neighbours (fl 2048, 4096)
     if (o.fl & 2048) {
       const y = gen.walkY(gen.wrapS(cx), gen.wrapS(cz), 0)
@@ -130,9 +144,15 @@ function planLot(gen, cx, cz, acc) {
     giants.add(bx + ',' + bz)
   } else if (o.typ === 0) {
     if (o.fl & 16) {
-      // a night market: rows of stalls under strings of lights
-      for (let k = 0; k < 6; k++)
-        stalls.push({ x: x - 7 + (k % 3) * 7, z: z - 3.5 + Math.floor(k / 3) * 7, ry: Math.floor(k / 3) * Math.PI, s: hsh(cx, cz, 300 + k) })
+      // a night market (Drift's marketSDF): two rows of five stalls, 3.1 m apart, 3.6 m either side of the aisle,
+      // each facing it, under strings of lanterns (marketStall: the kinds and their goods)
+      const first = stalls.length
+      for (let k = 0; k < 10; k++) {
+        const row = k < 5 ? -1 : 1
+        const s = hsh(cx, cz, 300 + k)
+        stalls.push({ x: x + ((k % 5) - 2) * 3.1, z: z + row * 3.6, ry: row < 0 ? 0 : Math.PI, s, kind: marketStallKind(s), colour: Math.floor(hsh(cx * 11 + k, cz, 71) * 6) })
+      }
+      markets.push({ x, z, first, count: 10 })
       signs.push({ kind: 'lanterns', x, y: 4.2, z, face: 0, w: 22, h: 14 })
     } else if (o.fl & 8) {
       part('wheel', x, 1, z, 1, 1, 1, 0, [0.7, 0.62, 0.5])
@@ -181,7 +201,7 @@ function planGiant(gen, bx, bz, acc) {
  */
 export function planDistrict(gen, { centre = [-221, 48], radius = 600, far = 7000, tubes = 420 } = {}) {
   const { C } = gen
-  const acc = { parts: [], signs: [], stalls: [], trees: [], lots: [], giants: new Set() }
+  const acc = { parts: [], signs: [], stalls: [], markets: [], trees: [], lots: [], giants: new Set() }
   const { parts, signs, stalls, trees, lots, giants } = acc
   const farBoxes = []
   const [ox, oz] = centre
@@ -265,6 +285,7 @@ export function planDistrict(gen, { centre = [-221, 48], radius = 600, far = 700
     columns,
     signs,
     stalls,
+    markets: acc.markets,
     trees,
     far: farBoxes,
     lots,
@@ -330,7 +351,7 @@ function tubePieces(gen, ax, k, b0, b1, cityLot, out, runs = null) {
 export function planBlock(gen, bx, bz, { tubes = true } = {}) {
   const { C } = gen
   const N = BLOCK_LOTS
-  const acc = { parts: [], signs: [], stalls: [], trees: [], lots: [], giants: new Set() }
+  const acc = { parts: [], signs: [], stalls: [], markets: [], trees: [], lots: [], giants: new Set() }
   const c0x = bx * N,
     c0z = bz * N
   for (let cz = c0z; cz < c0z + N; cz++) for (let cx = c0x; cx < c0x + N; cx++) planLot(gen, cx, cz, acc)
@@ -366,6 +387,7 @@ export function planBlock(gen, bx, bz, { tubes = true } = {}) {
     columns,
     signs: acc.signs,
     stalls: acc.stalls,
+    markets: acc.markets,
     trees: acc.trees,
     lots: acc.lots,
     far: farOfBlock(gen, bx, bz),
