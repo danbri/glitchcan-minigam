@@ -512,6 +512,28 @@ library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to W
 - **GET /source is paged** (16,000 characters by default): the `(materials ...)` section is at the end of a large
   model. Ask with `limit` up to 2^21 or page with `offset`.
 
+## 7d. What the emitter pass found (2026-12-15, third pass; design: docs/compositor-20261215.md, section 14)
+
+- **Give an emitter nits, not a colour over 1.** A lamp's value in a linear target is its luminance times the
+  exposure (the engine's white over that white's nits now). One table a frame (`emissive.js`, `emitterTable`),
+  one multiply in the shader. A hand-set "2.5" is right at one time of day only.
+- **Cap the exposure at the city's floor.** An eye or a camera at night stays adapted to a lit street (about
+  2 cd/m²). Without the cap the exposure rose and fell again through twilight wherever the engine's light falls
+  slower than the sky's: dusk came out brighter than night.
+- **Check the 1/π before you port a look.** The engine's `litMesh` divides by π; Drift's `lightSurf` does not. Ported
+  light values were π times too weak, and Titan's night 17 times darker than Drift's. Multiply the port, not the
+  shader.
+- **A key light that is not the sun breaks "is it day?" tests.** Saturn as Titan's night key made the facades
+  read day; the facades now take the true sun from a separate slot.
+- **Compare like with like in framing as well as in look.** #expedition's market_1 stands 5 m from one stall row;
+  #titancity's looks down the aisle. Drift's focus rule (nearest of four centre taps) then focuses far down the aisle
+  and softens the near stalls. A capture comparison that ignores the camera blames the look.
+- **A quarter-size soft copy is a cheap depth of field.** Write it from the glow's taps in the same pass (a second
+  render target): one bilinear tap of a 4 × 4 box is about Drift's full blur at 720 px. 4 depth and 1 colour taps
+  in place of 12 and 8. Its fault: no depth test, so edges bleed by a pixel or two.
+- **Look at the content with the depth of field off** (`look-browser.mjs --comps nofocus`) before you judge the
+  content; a blurred capture hides missing stripes and goods.
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

@@ -1,0 +1,139 @@
+{
+ "harness": 2,
+ "note": "Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.",
+ "date": "2026-12-15T11:02:43.765Z",
+ "commit": "a6a8cbba (working tree has changes)",
+ "browser": "chromium_headless_shell-1243 headless 158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "warm": null,
+  "variants": [
+   ""
+  ],
+  "frames": 16,
+  "cap_s": 1500,
+  "ab": null
+ },
+ "results": [
+  {
+   "harness": 2,
+   "scenario": "titancity-quest",
+   "variant": "",
+   "route": "#titancity?tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-quest&benchframes=16&benchcap=1500#titancity?tier=quest",
+   "started": "2026-12-15T11:00:54.967Z",
+   "duration_s": 108.071,
+   "extended_s": 77.764,
+   "frames": 16,
+   "min_frames": 16,
+   "too_few": false,
+   "missed": 6293,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 15,
+     "median": 6449.2,
+     "p95": 8462.8,
+     "max": 8695.9,
+     "mean": 6896.04,
+     "over11": 15,
+     "over14": 15
+    },
+    "work_ms": {
+     "n": 16,
+     "median": 63.4,
+     "p95": 133.6,
+     "max": 188.8,
+     "mean": 67.1,
+     "over11": 16,
+     "over14": 16
+    },
+    "gpu_submit_ms": {
+     "n": 16,
+     "median": 6408.164,
+     "p95": 8641.487,
+     "max": 8747.431,
+     "mean": 6935.36,
+     "over11": 16,
+     "over14": 16
+    },
+    "gpu_scene_ms": {
+     "n": 16,
+     "median": 6132.319,
+     "p95": 7203.795,
+     "max": 7473.387,
+     "mean": 6074.043,
+     "over11": 16,
+     "over14": 16
+    },
+    "draws": {
+     "n": 16,
+     "median": 42,
+     "p95": 48,
+     "max": 48,
+     "mean": 38.125,
+     "over11": 16,
+     "over14": 16
+    },
+    "vertices": {
+     "n": 16,
+     "median": 1270767,
+     "p95": 1480029,
+     "max": 1480029,
+     "mean": 1200943.875,
+     "over11": 16,
+     "over14": 16
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 4.2,
+    "budget_mb": 320,
+    "peak_mb": 0,
+    "vertices": 390536,
+    "vertex_cap": 400000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 3.8,
+      "vertices": 68376
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 0.4,
+      "vertices": 322160
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 120.4
+  }
+ ]
+}

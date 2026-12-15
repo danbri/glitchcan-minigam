@@ -475,3 +475,167 @@ on the CPU rasteriser (the depth of field and contact shade taps); desktop's bud
 spatial denoise pass and view-space normals from depth: two or three more passes. The desktop finish already doubles
 the after-scene span on the software path; the port waits for a measurement on a real desktop GPU. The 8-tap contact
 shade stays.
+
+## 14. Emitters as light, Drift's market as content, phone depth of field (2026-12-15, third pass)
+
+Owner: "Original night market was a thing of beauty!" (https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1);
+"Compositing can create stunning visuals. Use it wisely." After section 13 only the sky, the sun and the water wrote
+radiance; every lamp, window and sign stopped at 1, so the glow and the tone curve had nothing to work on.
+
+### 14.1 The exposure model (`src/engine/emissive.js`)
+
+An emitter kind has a luminance when fully on (cd/m², typical values) and a level by time of day. Its linear
+radiance in the scene target is **nits × level × exposure**:
+
+- **level**: Drift City's own `a + b W` (W its window level: 0.35 by day, 0.95 at dusk, 1.35 at night;
+  `windowLevel(sunUp)` is the same curve as `gpu-facade.js` ldnDrift), divided by its night value, so 1 at night.
+  Lamps and embers use the sky's night glow instead (`glow: [a, b]`).
+- **exposure** = the engine's linear value of a sunlit white now (`whiteLinear`: the world's key and hemisphere
+  light through `litMesh`'s 1/π) over that white's luminance now (`whiteNits`). Earth: a clear-sky table against the
+  sun's elevation (0.01 cd/m² at −12°, 110 at 0°, 28,000 overhead), floored at a lit street (2 cd/m², EN 13201
+  M1–M3), and the exposure is capped at the night white over that floor, so it never rises again through twilight.
+  Titan (Drift's fiction, not the real moon): a noon white of 600 cd/m², other times by the engine's light against
+  its noon (`world.emission.dayWhite`), so the camera holds its exposure as Drift's does.
+- The mesh pass computes the table once a frame (`emitterFrame` in `gpu-mesh.js`, also written to
+  `world.emitters`) and multiplies: kind 27 (an emitter material, `userData.emitter = '<kind>'`), the facades'
+  window gain (`draw.haze.w`), Moglob's night windows, the vehicle lamps (mesh and SDF), Parkie's beacon, and the
+  fire's embers and glow sprites (`gpu-fire.js`, `u.light.x`). The SDF cars' and Parkie's lamps get the radiance as
+  `Light.lamp`, but the material library's hard-surface roll-off (`materials.js` `tone`, knee at 0.6, clamp at 1)
+  still stops them at 1: the portable-materials work owns that library; moving the lamp term after `tone` is the
+  next step there.
+
+| kind | nits | source of the level | Earth, sun 10° | Earth, sun −6° (and night) |
+|---|---|---|---|---|
+| window | 300 | Drift material 41 (0.9 W) | 0.022 | 0.91 |
+| lamp (luminaire) | 8,000 | night glow | 0.31 | 24 |
+| vehicle-lamp | 3,000 | `lampLevel` (0.38 + 1.25 glow) | 0.16 | 9.1 |
+| ember | 20,000 | always | 4.7 | 61 |
+
+(Linear values for a test light with a sunlit white of 0.89; `node -e` over `emitterTable`.) Titan's kinds are
+lantern 800, stall-lamp 900, counter 120, neon 1,000, shop 260, strip 800, poster 400, beacon 1,000, pool 55: the
+ratios of Drift's emissions to Drift's lit surfaces by day, kept.
+
+Titan's lights were also wrong against Drift: the engine's surfaces divide by π and Drift's do not, so the Titan
+looks' key and fill are now `DRIFT_LIGHT` (π) times Drift's numbers (day key 2.7, fill 0.8 of it; night key from
+Saturn in Drift's moonglow colour 0.2, 0.42, 0.45). The facades (`ldnDrift`, `ldnDriftStone`) light with the
+scene's key and hemisphere over π and take the true sun from `draw.haze.x`, so Saturn's key does not make them "day".
+The titan looks lost their old compensations (gain, saturation 1.3, glow 0.85/1.6) and take Drift's curve, grade
+and glow with thresholds 1.1 (day), 0.8 (dusk), 0.6 (night) on real radiance.
+
+### 14.2 Drift's market as content (`src/worlds/titan-market.js`, `titan-city-plan.js`)
+
+Data on the shared mesh pass, not a renderer:
+
+- **Stalls**: Drift's `marketSDF` layout (two rows of five, pitch 3.1 m, rows at ±3.6 m): a counter 2.5 × 1 × 1.1 m
+  (material 21 wood), a glowing top strip in Drift's rainbow (counter emitter), four posts to 2.4 m, the awning
+  2.9 × 1.9 m sloping 0.22 toward the front, **striped** in the stall's neon colour × 0.7 and white 0.85 (12
+  stripes, Drift's `fract(x·2)`), two stall lamps (r 0.13 m) under the front edge.
+- **Kinds and goods** (`STALL_KINDS`, by the stall's hash): crates of fruit, jars, bowls and a pot, paper lanterns
+  for sale (in the neon colours), and the tea stall (Drift's `propSDF` case 1, the existing bake).
+- **Floor**: Drift's open-lot pavers (0.26, 0.245, 0.23 on a 3 m grid) as a repeated canvas texture under the
+  market, and **warm lamp pools** in front of each stall (Drift's `exp(−0.35 d²)`, additive, the pool emitter).
+- **Lantern strings**: Drift's red paper lantern (material 43, 1, 0.25, 0.08) in place of the neon colours.
+- **Neon strips**: an LED crown strip (Drift's `facadeFx` LED strip, 0.2, 0.9, 1) on a share of the towers; neon
+  shop names and posters as the neon and poster emitters (two groups of the sign geometry).
+- **Smog**: the existing height haze (`smogOf`, Drift's `den` and falloff) is unchanged; it now sees real lamp
+  values through the finish's haze and glow.
+- **SDF first**: the stall boxes are the exact shapes of Drift's box-union SDF (a box needs no bake), drawn as
+  instanced boxes; the lamps and lanterns are spheres. The tea stall is the one bake (near and far), as before
+  section 14. Nothing here needs a field march.
+
+### 14.3 Depth of field on the phone tier
+
+The finish's quarter-size pass now writes two targets from the same four filtered taps: the glow's bright light and
+a **soft copy** of the scene (a 4 × 4 box). The depth of field keeps Drift's focus (the nearest of four depth taps
+round the middle, 3 to 900 m) and circle of confusion, and mixes the pixel toward one bilinear tap of the soft copy:
+the 4 × 4 box read bilinear is about Drift's full blur (8 taps over 3.2 px of a 720 px picture). It replaces the old
+8-tap depth-tested disc (12 depth and 8 colour taps) on every tier: 4 depth taps and 1 colour tap. Cost: one more
+render target write in the quarter pass (a sixteenth of the pixels) and 5 taps in the finish. `FINISH_TIERS` now
+gives focus to desktop-low, the iOS tablet and the phones; phone-low, Quest and XR stay without (comfort and cost).
+Fault: no depth test on the soft tap, so a sharp foreground can bleed a pixel or two onto a blurred background.
+
+### 14.4 Captures (phone size 390×844, software WebGPU, phone tier)
+
+| what | file |
+|---|---|
+| #titancity market_1 day and night (the look's depth of field) against #expedition | [`look-market_1-emissive-vs-expedition-20261215.jpg`](img/look-market_1-emissive-vs-expedition-20261215.jpg) |
+| the same views with depth of field off (`--comps nofocus`), to see the content | [`look-market_1-emissive-sharp-20261215.jpg`](img/look-market_1-emissive-sharp-20261215.jpg) |
+| #moglob river at sunset (15:45Z), cab rank at dusk (16:05Z) | [`look-moglob-emissive-20261215.jpg`](img/look-moglob-emissive-20261215.jpg) |
+
+What they show, examined: the striped awnings, the goods, the pavers, the lamp pools and the red lantern strings are
+there; the day market is warm amber as Drift's. The night is Drift's moonglow (cool floor, warm lanterns). Moglob's
+river and cab rank are close to section 13 (the windows now come from the window emitter: no change visible at this
+size, as intended). **Still short of #expedition**: its camera stands 5 m from one stall row and focuses there, so
+the stalls fill the view and everything else is soft; ours looks down the aisle (deliberate since section 13, to show
+the people), so Drift's focus rule puts the focus far down the aisle and softens the near stalls. Its stall lamps and
+awnings read brighter and yellower (its lamps at 5 m against ours at 10 to 20 m). Not done: the awnings' light from
+the lamps under them (Drift has no such term either: the brightness is its bloom at close range).
+
+Deep links (live after the owner rebuilds app/):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1 ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1 ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial
+
+### 14.5 Costs per tier
+
+Interleaved A/B with the bench switches (`node scripts/bench.mjs --only <scenario> --ab focus|market --frames 16`),
+960×600 page, render 480×300, software WebGPU (SwiftShader) on a 4-core VM at load 10 to 13 from other sessions.
+Files: [`bench/2026-12-15-a6a8cbba-emissive-phone-focus.md`](../bench/2026-12-15-a6a8cbba-emissive-phone-focus.md),
+[`-emissive-phone-market.md`](../bench/2026-12-15-a6a8cbba-emissive-phone-market.md),
+[`-emissive-quest-market.md`](../bench/2026-12-15-a6a8cbba-emissive-quest-market.md), and the Quest tier before and
+after this pass as two builds run one after the other (not interleaved):
+[`-emissive-quest-before.md`](../bench/2026-12-15-a6a8cbba-emissive-quest-before.md),
+[`-emissive-quest-after.md`](../bench/2026-12-15-a6a8cbba-emissive-quest-after.md). The scenarios hold the market
+for one step of four (then Ferry Street, the rooftop, the aerial view), so the market shows in the p95 columns.
+**Software rendering: relative numbers, not phone or Quest numbers.**
+
+| change | tier | draws (median, p95) A → B | vertices p95 A → B | GPU time B/A (median) | reading |
+|---|---|---|---|---|---|
+| depth of field (`focus`) | phone | 47, 59 → 47, 59 | 1,430,553 → 1,421,913 | submit 0.92, scene 1.14 | inside the noise: the scene span moved more than the whole finish costs |
+| the market (`market`) | phone | 47, 53 → 47, 59 | 1,406,709 → 1,421,913 | submit 1.04, scene 0.99 | +6 draws and +15,000 vertices in the market view; time inside the noise |
+| the market (`market`) | quest | 47, 51 → 47, 59 | 1,414,971 → 1,497,657 | submit 1.61, scene 1.41 | +8 draws and +83,000 vertices (6 %) in the market view; the medians differ by step mix (p95 11,353 → 11,882 ms, +5 %) |
+| the whole pass (before → after builds) | quest | 42 → 47 (median) | 1,270,767 → 1,270,875 (median) | not interleaved: +26 % submit, not a result | +5 draws: the market's own batches (stalls and goods, lamps, counter strips, pools, paving) |
+
+Taps (what a real GPU pays):
+
+| part | taps or cost a pixel | desktop, mac | desktop-low | iOS tablet, phones | phone-low | Quest (page) | headset (xr) |
+|---|---|---|---|---|---|---|---|
+| emitters (one multiply in the mesh shader; the table on the CPU, 13 kinds a frame) | 0 taps | yes | yes | yes | yes | yes | yes |
+| depth of field, new (4 depth + 1 colour taps, one more target in the quarter pass) | 5 | yes | **yes (new)** | **yes (new)** | no | no | no |
+| depth of field, old (12 depth + 8 colour taps), deleted | 20 | – | – | – | – | – | – |
+| the market's meshes (near band only, `detailItem`) | +5 to +8 draws | yes | yes | yes | yes | yes | yes |
+
+**Quest-tier cost, stated:** the emitters add no pass, tap or draw (a uniform per emitter draw). The depth of field
+stays off. The market adds 5 to 8 draws and about 83,000 vertices at the market (6 % of the p95 vertices of the
+scenario), in the near band only; nothing elsewhere in the city. The linter's budgets are unchanged: `COSTS.finish`
+stays 1 (the depth of field is part of the one finish pass; its quarter-size pass already ran for the glow on
+every tier that now has focus), and every preset passes on the desktop, phone, iOS phone and Quest tiers
+(`node scripts/lint-compositor.mjs --tier <tier>`).
+
+### 14.6 Retiring #expedition: not yet
+
+The market has Drift's content now, but it does **not** yet reach #expedition's look, so this pass writes no
+retirement step; the plan stays `docs/titan-world-20261214.md`, section 5 (its order still holds). What blocks the
+market part of it, in order:
+
+1. **Framing.** Give market_1 Drift's address view as a second place (`market_1_stalls`: 1.7 m behind the first
+   row, facing the stalls at 5 m), keep the aisle view for the people, and compare like with like. Then Drift's
+   focus rule frames the same subject.
+2. **Close-range lamp light.** Drift's stall lamps and awnings read bright and yellow because the camera is 5 m from
+   them and its bloom spreads them. Check after step 1; if still short, the awning's back light from the lamps under
+   it (Drift's `trans` term uses only the sun) is a content change, not a look flag.
+3. **Lamp light on the goods and counters** (Drift lights them through its lamp pools and its bloom; the engine has
+   no local lights in the mesh pass): a per-stall light term in the mesh pass for the near band only, measured.
+4. **The SDF cars' and Parkie's lamps** stop at 1 in the material library's roll-off (section 14.1).
+5. The rest of `docs/titan-world-20261214.md` section 5 (facades with Life boards, the space view, destinations,
+   rooms, story places, sound, the `titan_*` tools) is unchanged by this pass.
+
+### 14.7 Not verified
+
+- No real GPU: every capture and number is from SwiftShader on a loaded 4-core VM (relative numbers only).
+- The embers' radiance (`gpu-fire.js`): the #dragon capture had no breath at the moment of capture; the lava glow
+  sprites look as before. A capture of the breath at night was not made.
+- Titan's dusk look and the snow look were not captured; Earth -1 and Greenwich morning were not captured again.
+- The WebGL2 stage (portable materials' bakes, the WebGL2 finish) does not read the emitter table: emitters there
+  keep their colour. Not rendered in this pass.
+- The Quest tier on a headset; XR comfort of the phone depth of field (it is off in XR by `FINISH_TIERS`).
