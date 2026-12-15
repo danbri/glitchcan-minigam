@@ -8,6 +8,17 @@
  "regions": [
   "stromboli"
  ],
+ "cover": {
+  "bounds": [
+   15.17,
+   38.77,
+   15.26,
+   38.82
+  ],
+  "ground": "volcanic",
+  "bare_above_m": 400,
+  "source": "approximate: descriptions and photographs of the island, not a land-cover dataset"
+ },
  "centre": {
   "lon": 15.2135,
   "lat": 38.7915

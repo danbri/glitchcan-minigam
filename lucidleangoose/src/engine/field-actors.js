@@ -113,7 +113,7 @@ export function actorFieldState(out, state, actor, { world, eye, camera, height 
     out[35] = animal
     return out
   }
-  if (actor.light && matrix) return caveState(out, state, actor.light(), matrix)
+  if (actor.light && matrix) return caveState(out, state, actor.light(eye), matrix)
   if (actor.water && matrix) return waterState(out, state, { world, water: actor.water, matrix })
   if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
     out.set(state)
@@ -125,23 +125,25 @@ export function actorFieldState(out, state, actor, { world, eye, camera, height 
 const lightPoint = new Vector3(),
   lightInverse = new Matrix4()
 /**
- * Env 6, a cave (materials.js): `out` is `state` with a group's cave light (worlds/placed.js fieldLight: flame,
- * beacon and ground line in world units, powers in world units squared) moved into the frame of `matrix`, the
- * powers scaled to its units.
+ * Env 6, a cave (materials.js): `out` is `state` with a group's cave light (worlds/placed.js fieldLight) moved into
+ * the frame of `matrix`: the flame and the beacon (positions in world units, powers in world units squared, scaled
+ * to the field's units), the opening (its centre on the ground in world units and its radius: slots 28-31) and the
+ * sun (a world direction: its azimuth and the sine of its elevation in the field's frame, slots 34 and 35).
  */
 export function caveState(out, state, light, matrix) {
   out.set(state)
   lightInverse.copy(matrix).invert()
-  // local units a world unit, squared: the lights fall off with the square of the distance
-  const k2 = Math.abs(lightInverse.determinant()) ** (2 / 3)
+  // local units a world unit (the lights fall off with the square of the distance)
+  const k = Math.abs(lightInverse.determinant()) ** (1 / 3)
   lightPoint.copy(light.flame.position).applyMatrix4(lightInverse).toArray(out, 20)
-  out[23] = light.flame.power * k2
+  out[23] = light.flame.power * k * k
   lightPoint.copy(light.beacon.position).applyMatrix4(lightInverse).toArray(out, 24)
-  out[27] = light.beacon.power * k2
-  out.set(light.beacon.color, 28)
-  out[31] = lightPoint.copy(light.ground).applyMatrix4(lightInverse).y
+  out[27] = light.beacon.power * k * k
+  lightPoint.copy(light.opening.position).applyMatrix4(lightInverse).toArray(out, 28)
+  out[31] = light.opening.radius * k
+  lightPoint.copy(light.sun).transformDirection(lightInverse)
   out[32] = 6
-  out[34] = 0
-  out[35] = 0
+  out[34] = Math.atan2(lightPoint.x, lightPoint.z)
+  out[35] = lightPoint.y
   return out
 }

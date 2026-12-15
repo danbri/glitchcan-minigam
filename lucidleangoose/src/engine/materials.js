@@ -296,6 +296,18 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.rim (vec3 0.9 0.8 0.75))
      (set s.emitColor (vec3 0.2 0.8 1))
      (set s.emit 0.25)))
+  (scoria :id 13 :model character
+   :desc "Scoria and ash in metres (Squibb's crater and cave): dark pitted rock in reddish oxidised blotches, paler ash on what faces up, pits that tilt the normal. Colour and normal only: no displacement, so the march is unchanged."
+   :surface (do (let a (add c.p.xz (mul c.p.y (vec2 0.71 0.37))))
+     (let blot (add (mul 0.6 (pigment (mul a 0.13))) (mul 0.4 (pigment (mul a 0.41)))))
+     (let grain (pigment (mul a 3.7)))
+     (let pit (smoothstep 0.7 0.92 (pigment (add (mul a 9.1) (vec2 3 1)))))
+     (let red (clamp (mul 2.2 (sub blot 0.45)) 0 1))
+     (let ash (mul (smoothstep 0.55 0.95 s.n.y) (smoothstep 0.35 0.7 (pigment (add (mul a 0.9) (vec2 11 7))))))
+     (let tinted (mix s.albedo (mul s.albedo (vec3 1.45 0.9 0.72)) red))
+     (set s.albedo (mul (mix tinted (vec3 0.15 0.14 0.13) (mul 0.6 ash)) (add 0.75 (mul 0.4 grain)) (sub 1 (mul 0.5 pit))))
+     (let tilt (vec3 grain (pigment (add (mul a 3.1) (vec2 5 2))) (pigment (add (mul a 2.9) (vec2 9 4)))))
+     (set s.n (unit (add s.n (mul 0.3 (sub tilt 0.5)))))))
   (paint :id 16 :model hard :desc "A clear coat over paint: Schlick's Fresnel reflects the sky, a sharp sun glint."
    :shade (set rgb (add (mul t.diffuse (sub 1 (mul t.fresnel 0.5))) (mul t.fresnel t.sky 0.9) t.glint (mul t.key (pow t.nh 40) 0.08))))
   (glass :id 17 :model hard :desc "Tinted glass that mostly reflects."
@@ -370,10 +382,27 @@ export const LIBRARY_SOURCE = /* lisp */ `
        (set rgb (add (mul s.cavity (add (mul albedo (add skyLight (mul keyLight direct) lamp)) halo (mul s.sheen keyLight))) gloss))
        (set rgb (add rgb (mul (if (lt s.emitColor.x 0) albedo s.emitColor) s.emit s.glow))))
      (when (eq env 6)
-       ; a cave (worlds/placed.js fieldLight, field-gpu.js caveState): no sun or sky under the ground line
-       ; (L.accent.w, the field's own y), a faint warm bounce; the flame and the beacon below light it
-       (let open (smoothstep (sub L.accent.w 25) L.accent.w p.y))
-       (set rgb (mix (mul albedo (vec3 0.05 0.032 0.024) (add 0.6 (mul 0.4 (max n.y 0)))) rgb open)))
+       ; a cave (worlds/placed.js fieldLight, field-actors.js caveState; docs/squibb-chamber-20261215.md): daylight
+       ; comes in by the opening only. L.accent: the opening's centre on the ground (xyz) and its radius (w);
+       ; L.control.z, w: the sun's azimuth and the sine of its elevation, all in the field's own frame (y up).
+       ; The sun lights a point when the ray to it leaves by the opening; the sky by the share of it the opening
+       ; covers; under them a faint warm bounce. The flame and the beacon (the lava) below add their light.
+       (let opening L.accent.xyz)
+       (let mouth L.accent.w)
+       (let depth (max 0 (sub opening.y p.y)))
+       (let rise L.control.w)
+       (let level (sqrt (max 0 (sub 1 (mul rise rise)))))
+       (let toSun (vec3 (mul level (sin L.control.z)) rise (mul level (cos L.control.z))))
+       (let daylight (smoothstep -0.06 0.1 rise))
+       (let across (length (sub (vec2 p.x p.z) (vec2 opening.x opening.z))))
+       (let skyShare (mul (sub 1 (div depth (sqrt (add (mul depth depth) (mul mouth mouth))))) (smoothstep (mul 2.5 mouth) mouth across)))
+       (let reach (div depth (max rise 0.02)))
+       (let exit (length (sub (add (vec2 p.x p.z) (mul (vec2 toSun.x toSun.z) reach)) (vec2 opening.x opening.z))))
+       (let sunSeen (if (gt depth 0) (smoothstep mouth (mul 0.85 mouth) exit) 1))
+       (let skyLight (mul (vec3 0.33 0.42 0.58) skyShare (add 0.55 (mul 0.45 n.y))))
+       (let sunLight (mul (vec3 1.18 1.01 0.82) sunSeen (max 0 (dot n toSun))))
+       (let warmth (mul (vec3 0.05 0.032 0.024) (add 0.6 (mul 0.4 (max n.y 0)))))
+       (set rgb (mul albedo (add warmth (mul daylight (add skyLight sunLight))))))
      (when (eq env 7)
        ; a body in water (field-water.js; c.sun, the world's sun in the actor's frame): L.flame.xyz the water's
        ; extinction per metre, L.flame.w the surface's height; L.accent the sun's light (rgb) and the sky's (w);
@@ -401,7 +430,9 @@ export const LIBRARY_SOURCE = /* lisp */ `
        (let heat (div L.flame.w (add 0.2 (dot toFire toFire))))
        (set rgb (add rgb (mul (vec3 1 0.23 0.026) heat (add albedo 0.12) (add 0.29 (mul 0.71 (max 0 (dot n (unit toFire))))))))
        (let toGem (sub L.beacon.xyz p))
-       (set rgb (add rgb (div (mul L.accent.xyz L.beacon.w (add 0.018 albedo) (max 0 (dot n (unit toGem)))) (add 0.16 (dot toGem toGem))))))
+       ; the beacon's colour: L.accent (the gem's), or in a cave (env 6, where L.accent is the opening) the lava's
+       (let gem (if (eq env 6) (vec3 1 0.42 0.12) L.accent.xyz))
+       (set rgb (add rgb (div (mul gem L.beacon.w (add 0.018 albedo) (max 0 (dot n (unit toGem)))) (add 0.16 (dot toGem toGem))))))
      (return rgb)))
   (shadeHard :desc "Env 5: hard surfaces (vehicles, Parkie) under the world's sun and sky (world frame), then the finish's own mix (:shade); its emission is added after the roll-off (surfaceColor)."
    :args [c Ctx s Surface L Light id f32] :type vec3

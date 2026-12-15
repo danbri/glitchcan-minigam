@@ -166,6 +166,8 @@ export async function moglob(world, sun) {
         ...REGION_BASES.map((root) => openWorldBase(base + root).catch(() => null)),
       ])
       const { manifest, readTile } = mergeWorldBases([main, ...regions.filter(Boolean)])
+      // Their ground covers (base.json cover: Stromboli's bare summit; terrain.js coverColour).
+      const covers = regions.flatMap((r) => (r?.manifest.cover ? [r.manifest.cover] : []))
       geoidAt = geoidSampler(new Uint8Array(geoidBytes))
       terrain = createTerrain({
         frame,
@@ -173,6 +175,7 @@ export async function moglob(world, sun) {
         geoid: geoidAt,
         // Ways down into placed scenes below the ground (Squibb's home of fire under Stromboli's crater terrace).
         openings: PLACED.flatMap((p) => (p.opening ? [p.opening] : [])),
+        covers,
         maxSSE: options.terrainSSE,
         governor,
         // band: the far side of the globe passes under the extract's x, z.

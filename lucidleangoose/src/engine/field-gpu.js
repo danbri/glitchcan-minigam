@@ -168,6 +168,14 @@ async function fieldPipelines(device, format, fieldMode) {
   return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
 }
 
+const lodCentre = new Vector3()
+/** The bounds' diameter seen from the actor-local eye (state 16-18) covers under `min` pixels (pixels a radian). */
+function tooSmall(bounds, state, pixels, min) {
+  bounds.getCenter(lodCentre)
+  const r = 0.5 * bounds.min.distanceTo(bounds.max)
+  const d = Math.hypot(state[16] - lodCentre.x, state[17] - lodCentre.y, state[18] - lodCentre.z)
+  return d > r && ((2 * r) / d) * pixels < min
+}
 const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5, cone: 6, bell: 7 }
 
 // capacity > 0: an instanced batch for up to `capacity` instances of the program (field-fleet.js).
@@ -261,7 +269,9 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
     flipped,
     capacity,
     // many: { instances, light } of field-fleet.js, for an instanced batch.
-    encode(encoder, state, clip, many = null) {
+    // pixels: the field target's pixels a radian (level of detail by screen size: program.minPixels, the scene
+    // document's lod.minPixels; a region whose bounds' diameter projects under it is not drawn)
+    encode(encoder, state, clip, many = null, pixels = 0) {
       if (portable && clip) {
         // Reconstruct unnormalized directions in local space with the eye
         // removed before converting to f32. Includes mirrored and scaled actors.
@@ -280,8 +290,10 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       count = 0
       let first = Infinity,
         end = 0
+      const minPixels = pixels > 0 ? (program.minPixels ?? 0) : 0
       for (const g of program.visibleGroups ?? program.groups) {
         if (clip && !planes.intersectsBox(g.bounds)) continue
+        if (minPixels && tooSmall(g.bounds, state, pixels, minPixels)) continue
         // Keep the draw list dense and in author order. A different frustum
         // or a hidden part can move a region, but not its primitive block.
         let slot = g.offset
@@ -602,7 +614,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         eye.toArray(state, 16)
       }
       const clip = economy || gpu.fieldMode === 'portable' ? (matrix ? localVP : vp) : null
-      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }), clip)
+      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }), clip, null, 0.5 * fieldHeight * projection.elements[5])
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish

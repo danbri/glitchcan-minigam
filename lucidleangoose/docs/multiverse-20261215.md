@@ -524,6 +524,14 @@ rock (large, slow-curving surfaces: fewer steps lose little); the field pass at 
 then the chamber's far walls as a baked mesh stand-in (WebGL2 fallback style) with only Squibb, the pool and the near
 walls as SDF.
 
+### Squibb's home, fourth pass: the cost, the light and the crater (docs/squibb-chamber-20261215.md)
+
+The next steps above are done or replaced: the rock is one cut region and rays jump through the air of its convex
+cutters (`airExit`, field-shader.js), 16 to 2.1 march steps a pixel; the cave light knows the opening and the sun
+(the sun stays out of the chamber); lava and embers are emissive.js emitters with one exposure; the crater has a
+scoria rampart, a hole cut by refined terrain patches, a glowing throat and a volcanic ground cover. Record,
+A/B ratios and captures: https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/squibb-chamber-20261215.md
+
 ### The bench's 404
 
 Each Moglob bench page logged one 404: `https://goose.test/londat/docklands/model-layers/proposals.json`. The place

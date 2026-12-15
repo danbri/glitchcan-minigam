@@ -24,7 +24,13 @@ import { implicit } from '../engine/implicit.js'
 import { createJellyfish } from './jellyfish.js'
 import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import { declareSources } from '../engine/sources.js'
+import { caveRadiance } from '../engine/emissive.js'
 import hearthDoc from '../../public/places/stromboli-hearth.json' with { type: 'json' }
+
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
 
 /**
  * A world inside an anchor group: what a world builder calls (add, animate,
@@ -243,43 +249,81 @@ function wizardContent(sub, { host }) {
  * (placed-scenes.js opening) over the shaft.
  */
 function hearthContent(sub, { host, entry }) {
-  sub.add('hearth', implicit(hearthDoc))
+  const cave = sub.add('hearth', implicit(hearthDoc))
   dragon(sub, squibb)
   const actor = sub.objects.get('dragon')
   actor.position.set(-6, 0, 4)
   actor.rotation.y = 0.6
   const mind = sub.dragon.mind
-  // The cave's light (field-gpu.js env 6, field-shader.js): no sun or sky under the ground line; Squibb's breath
-  // (the flame, at the mouth) and the lava pool (the beacon) light the rock and Squibb. Positions in the page's
-  // world units, powers in world units squared (field-gpu.js scales them into each field's own frame).
+  // The cave's light (env 6: materials.js, field-actors.js caveState; docs/squibb-chamber-20261215.md). Daylight
+  // comes in by the crater only: the sun where the ray to it leaves by the crater's mouth, the sky by the share of
+  // it the mouth covers. Squibb's breath (the flame, at the mouth) and the lava pool (the beacon) light the rest.
+  // Positions in the page's world units, powers in world units squared (caveState scales them to each field).
   const k = sub.scene.matrixWorld.elements
   const unit = () => Math.hypot(k[4], k[5], k[6]) // world units a metre (the anchor's y axis)
   const groundY = (entry?.opening?.ground_alt_m ?? entry?.anchor.alt_m) - (entry?.anchor.alt_m ?? 0)
   const pool = new Vector3(20, 2.5, -14),
-    ground = new Vector3(0, groundY, 0),
-    flame = new Vector3()
+    // the crater's mouth: the shaft's axis on the ground, out to the rampart's inner foot (hearth.mjs)
+    mouth = new Vector3(-3, groundY, 4),
+    flame = new Vector3(),
+    local = new Vector3(),
+    toLocal = new Matrix4()
   const light = {
-    ground: new Vector3(),
     flame: { position: new Vector3(), power: 0 },
-    beacon: { position: new Vector3(), power: 0, color: [1, 0.42, 0.12] },
+    beacon: { position: new Vector3(), power: 0 },
+    opening: { position: new Vector3(), radius: 0 },
+    sun: new Vector3(0, 1, 0),
   }
-  sub.scene.userData.fieldLight = () => {
+  // Exposure: the lava, the embers and the lights are HDR emitters (emissive.js). With the eye in the cave they are
+  // seen as an eye adapted to the cave sees them (caveRadiance: the same by day and by night); with the eye out on
+  // the terrace, through the world's exposure (world.emitters: faint by day, bright at night). Between, along the
+  // shaft, the exposure moves from one to the other (in log).
+  let exposure = 1
+  function adapt(eye) {
+    // (capped at 1, the cave's own level: brighter, the field pass's tone curve turns the orange glow white)
+    const world = host.emitters?.lava
+    const outside = world > 0 ? Math.min(1, world / caveRadiance('lava')) : 1
+    if (!eye) return outside
+    toLocal.copy(sub.scene.matrixWorld).invert()
+    local.copy(eye).applyMatrix4(toLocal)
+    const across = Math.hypot(local.x - mouth.x, local.z - mouth.z)
+    const inside = smooth(10, 60, groundY - local.y) * smooth(90, 60, across)
+    return Math.exp((1 - inside) * Math.log(outside))
+  }
+  sub.scene.userData.fieldLight = (eye) => {
     sub.scene.updateMatrixWorld()
+    exposure = adapt(eye)
     const u2 = unit() ** 2
     const view = sub.fieldView()
-    light.ground.copy(ground).applyMatrix4(sub.scene.matrixWorld)
     light.beacon.position.copy(pool).applyMatrix4(sub.scene.matrixWorld)
     // the pool lights the chamber, 30 m away, and glows on the shaft's walls
-    light.beacon.power = 2600 * u2
+    light.beacon.power = 2600 * u2 * exposure
     actor.updateMatrixWorld()
     light.flame.position.copy(flame.copy(view.mouth)).applyMatrix4(actor.matrixWorld)
-    light.flame.power = (2 + 900 * view.pose.fire) * u2
+    light.flame.power = (2 + 900 * view.pose.fire) * u2 * exposure
+    light.opening.position.copy(mouth).applyMatrix4(sub.scene.matrixWorld)
+    light.opening.radius = 40 * unit()
+    const sun = host.sky?.sun
+    if (sun) light.sun.set(sun[0], sun[1], sun[2])
     return light
   }
-  // The breath's jet and embers (gpu-fire.js), drawn in Squibb's own frame as the patrol's are (field-gpu.js).
+  // The emitters' radiance this frame (the scene's channels: hearth.mjs glow and ember), in steps of 2 % so that the
+  // shapes are packed again only when the light changes.
+  const step = (x) => Math.exp(Math.round(Math.log(Math.max(x, 1e-6)) / 0.02) * 0.02)
+  let glow = 0
+  sub.animate(() => {
+    const g = step(exposure)
+    if (g === glow) return
+    glow = g
+    cave.setChannels({ glow: caveRadiance('lava') * g, ember: caveRadiance('ember') * g })
+  })
+  // The breath's jet and embers (gpu-fire.js), drawn in Squibb's own frame as the patrol's are (field-gpu.js), its
+  // embers at the cave's exposure.
+  const emitters = { ember: 1 }
   const fire = () => {
     const v = sub.fieldView()
-    return { actor, pose: v.pose, mouth: v.mouth, lure: v.lure, crystal: v.crystal, shadow: true, showLure: false }
+    emitters.ember = caveRadiance('ember') * exposure
+    return { actor, pose: v.pose, mouth: v.mouth, lure: v.lure, crystal: v.crystal, shadow: true, showLure: false, world: { emitters } }
   }
   return {
     visible(on) {

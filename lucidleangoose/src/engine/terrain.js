@@ -89,6 +89,33 @@ function groundColour(H, slope, out, k) {
 }
 
 /**
+ * Ground cover of a height region (its base.json `cover`, scripts/build-dem-region.mjs): `volcanic` is bare scoria
+ * and ash above `bare_above_m` (dark, browner on steep slopes where scoria lies loose, a little lighter on gentle
+ * ash flats), blended into groundColour over the 120 m below it, and fresh dark ash round the vents (`vents`:
+ * { lon, lat, radius_m }, the openings of placed caves), darkest at the rim. Linear albedo, a judgement from
+ * photographs of Stromboli's summit, not a measurement.
+ */
+export function coverColour(cover, H, slope, lon, lat, vents, out, k) {
+  groundColour(H, slope, out, k)
+  const bare = Math.min(1, Math.max(0, (H - cover.bare_above_m + 120) / 120))
+  if (!(bare > 0)) return
+  const steep = Math.min(1, Math.max(0, (slope - 0.3) * 2))
+  let r = 0.1 - 0.02 * steep,
+    g = 0.092 - 0.03 * steep,
+    b = 0.085 - 0.035 * steep
+  for (const v of vents ?? []) {
+    const d = Math.hypot((lon - v.lon) * Math.cos(v.lat * (Math.PI / 180)) * 111320, (lat - v.lat) * 110574)
+    const ash = Math.min(1, Math.max(0, (v.radius_m * 4 - d) / (v.radius_m * 3)))
+    r += (0.055 - r) * ash
+    g += (0.046 - g) * ash
+    b += (0.043 - b) * ash
+  }
+  out[k] += (r - out[k]) * bare
+  out[k + 1] += (g - out[k + 1]) * bare
+  out[k + 2] += (b - out[k + 2]) * bare
+}
+
+/**
  * Pure patch geometry: `seg` x `seg` cells over the tile's bounds plus four
  * skirts. heightAt(lon, lat) -> metres above the geoid; geoid(lon, lat) ->
  * metres; positions are float32 offsets from `centre` (frame metres, doubles).
@@ -96,11 +123,12 @@ function groundColour(H, slope, out, k) {
  * inside it drop to hole.y and triangles wholly inside are left out. With
  * hole.band, only points within that many metres of the frame's y = 0 count
  * (on a globe the far side of the body passes under the same x, z).
+ * cover: a region's ground cover (coverColour) for this patch, or null; vents: discs it darkens.
  * wetLevel: a water plane's frame y; the result's `wet` lists frame boxes
  * [x0, z0, x1, z1] (runs of cells along a row) of the drawn cells with a
  * corner under it (where the water plane may show through), or null.
  */
-export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null, wetLevel = null, openings = null }) {
+export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt = 10, hole = null, wetLevel = null, openings = null, cover = null, vents = null }) {
   const [w, s, e, n] = bounds
   const n1 = seg + 1,
     grid = n1 * n1,
@@ -212,7 +240,9 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
       } else [nx, ny, nz] = upAt(w + ((e - w) * i) / seg, n - ((n - s) * j) / seg)
       const k = j * n1 + i
       nrm.set([nx, ny, nz], 3 * k)
-      groundColour(H[k], Math.sqrt(Math.max(0, 1 - ny * ny)) / Math.max(0.05, ny), col, 3 * k)
+      const slope = Math.sqrt(Math.max(0, 1 - ny * ny)) / Math.max(0.05, ny)
+      if (cover) coverColour(cover, H[k], slope, w + ((e - w) * i) / seg, n - ((n - s) * j) / seg, vents, col, 3 * k)
+      else groundColour(H[k], slope, col, 3 * k)
     }
   edges.forEach((top, side) => {
     for (let q = 0; q <= seg; q++) {
@@ -267,6 +297,8 @@ export function patchGeometry({ bounds, seg = 32, frame, heightAt, geoid, skirt 
 
 // Draw batch chunk level (docs/draw-calls-20261214.md, section 8).
 export const CHUNK_LEVEL = 8
+/** Metres from the eye within which the patches over an opening are refined to its fine_level. */
+export const FINE_REACH = 2500
 
 /**
  * options:
@@ -281,8 +313,10 @@ export const CHUNK_LEVEL = 8
  *   rootLevel  quadtree level of the roots (tiles of 180 / 2^level degrees)
  *   chunkLevel draw batch chunks (mesh-batch.js): the patches under one tile of this level
  *   hole       { x0, x1, z0, z1, y, ground } a frame rectangle drawn by another layer (ground: its ground height)
- *   openings   [{ lon, lat, radius_m }] geodetic discs left open (no triangle with a corner inside): a way down
- *              into content below the ground (a placed scene's cave)
+ *   openings   [{ lon, lat, radius_m, min_level, fine_level }] geodetic discs left open (no triangle with a corner
+ *              inside) in patches of min_level or finer: a way down into content below the ground (a placed scene's
+ *              cave); within FINE_REACH of the eye the patches over a disc are refined to fine_level
+ *   covers     [{ bounds: [w, s, e, n], ground, bare_above_m }] ground covers of height regions (coverColour)
  *   onChange   called when the drawn set or a patch changes
  *   globe      cover the whole body: roots at `globeLevel`, levels above the
  *              data split by geometry (relief `fallback` and the chord sag),
@@ -305,6 +339,7 @@ export function createTerrain({
   seg = 32,
   hole = null,
   openings = null,
+  covers = null,
   material = null,
   onChange = () => {},
   globe = false,
@@ -402,9 +437,19 @@ export function createTerrain({
   ]
   // A child level only helps where it has data of its own; on a globe, levels
   // above the data split by geometry alone.
+  // An opening refines the patches over it to its fine_level, past the data (heights from the deepest tile), so
+  // that the hole is about the disc: at level 16 a cell is about 9 by 7 m at Stromboli, where a level-12 cell is
+  // 150 m and would open far more than the disc or nothing. Only within FINE_REACH of the eye.
+  const overDisc = (n, o) => {
+    const dLat = o.radius_m / 110574,
+        dLon = o.radius_m / (111320 * Math.cos((o.lat * Math.PI) / 180))
+    return o.lon + dLon > n.b[0] && o.lon - dLon < n.b[2] && o.lat + dLat > n.b[1] && o.lat - dLat < n.b[3]
+  }
+  const fineOver = (n) => !!openings?.some((o) => n.L < (o.fine_level ?? 0) && overDisc(n, o))
   const canSplit = (n) =>
-    n.L < source.maxLevel &&
-    ((globe && n.L + 1 < source.minLevel) || kidsOf(n).some((k) => source.has(k.L, k.x, k.y)))
+    fineOver(n) ||
+    (n.L < source.maxLevel &&
+      ((globe && n.L + 1 < source.minLevel) || kidsOf(n).some((k) => source.has(k.L, k.x, k.y))))
   // The tile whose heights a node draws: its own, else the deepest loaded ancestor.
   const dataOf = (n) => source.deepest((n.b[0] + n.b[2]) / 2, (n.b[1] + n.b[3]) / 2, n.L)
   const ownReady = (n) => {
@@ -469,16 +514,28 @@ export function createTerrain({
     const heightAt = t ? (lon, lat) => tileHeight(t.h, t.b, lon, lat) : globe ? fallback : () => 0
     // Openings only in the finest patches (a coarse cell would open far more than the disc).
     const open = openings?.filter((o) => n.L >= (o.min_level ?? 12))
+    // A patch past the data (no tile of its own), next to an opening it does not cover (a sibling made by the
+    // opening's refinement), has no more to show than its data's cells: draw it with that many (a quarter of the
+    // grid a level, at least 4; docs/squibb-chamber-20261215.md, section 5).
+    const past = t && !source.has(n.L, n.x, n.y) ? n.L - t.L : 0
+    const sibling = (o) => {
+      const w = n.b[2] - n.b[0],
+        h = n.b[3] - n.b[1]
+      return n.L <= (o.fine_level ?? 0) && !overDisc(n, o) && overDisc({ b: [n.b[0] - w, n.b[1] - h, n.b[2] + w, n.b[3] + h] }, o)
+    }
+    n.seg = past > 0 && openings?.some(sibling) && !openings.some((o) => overDisc(n, o)) ? Math.max(4, seg >> past) : seg
     const g = patchGeometry({
       bounds: n.b,
-      seg,
+      seg: n.seg,
       frame,
       heightAt,
       geoid,
-      skirt: Math.min(300, 4 + n.spacing * 0.08),
+      skirt: Math.min(300, 4 + n.spacing * (seg / n.seg) * 0.08),
       hole,
       wetLevel,
       openings: open?.length ? open : null,
+      cover: covers?.find((c) => c.ground === 'volcanic' && c.bounds[0] < n.b[2] && c.bounds[2] > n.b[0] && c.bounds[1] < n.b[3] && c.bounds[3] > n.b[1]) ?? null,
+      vents: openings,
     })
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(g.position, 3))
@@ -557,7 +614,7 @@ export function createTerrain({
       const d = Math.max(1, Math.hypot(eye[0] - n.C[0], eye[1] - n.C[1], eye[2] - n.C[2]) - n.r)
       const sse = (errorOf(n) * K) / d
       // On a globe, the levels above rootLevel near the eye always split (the cover of the old roots).
-      const near = globe && n.L < rootLevel && gap(n) < radius
+      const near = (globe && n.L < rootLevel && gap(n) < radius) || (gap(n) < FINE_REACH && fineOver(n))
       if ((near || sse > maxSSE * gov.qualityScale()) && canSplit(n)) {
         const kids = kidsOf(n).filter((k) => !far(k))
         // Ask for the children's data; split only when every child can draw at once.
@@ -637,7 +694,7 @@ export function createTerrain({
         c = n.mesh.position
       const lx = x - c.x,
         lz = z - c.z
-      const grid = (seg + 1) * (seg + 1)
+      const grid = ((n.seg ?? seg) + 1) * ((n.seg ?? seg) + 1)
       for (let t = 0; t < I.length; t += 3) {
         const a = I[t],
           b = I[t + 1],

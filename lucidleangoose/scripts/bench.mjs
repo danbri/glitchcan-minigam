@@ -16,7 +16,7 @@
 // most seconds a scenario measures, default 900; fewer frames than --frames is
 // flagged TOO FEW and shows no times), --ab <switch> (interleave A = off and
 // B = on of a runtime switch in one page, src/engine/ab-toggles.js; implies
-// --variants plain unless given), --block <n> (A/B frames per block). Env: CHROMIUM, MOGLOB_DIR (default
+// --variants plain unless given; --variants tier=quest,gputime=split: one query a variant, comma between), --block <n> (A/B frames per block). Env: CHROMIUM, MOGLOB_DIR (default
 // /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 // Docs: docs/bench-20261214.md.
 import { chromium } from 'playwright'
@@ -134,7 +134,13 @@ async function runOne(browser, dist, scenario, variant, o) {
 async function bench(o) {
   const only = o.only ? o.only.split(',') : null
   const variants =
-    o.variants === 'plain' || (o.ab && !o.variants) ? [''] : o.variants === 'split' ? ['gputime=split'] : catalogue.variants
+    o.variants === 'plain' || (o.ab && !o.variants)
+      ? ['']
+      : o.variants === 'split'
+        ? ['gputime=split']
+        : o.variants?.includes('=')
+          ? o.variants.split(',')
+          : catalogue.variants
   const list = catalogue.scenarios.filter((s) => !only || only.includes(s.id))
   if (!list.length) throw Error('No scenario matches --only ' + o.only)
   let dist = o.dist

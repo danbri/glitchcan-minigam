@@ -50,7 +50,24 @@ export const EMITTERS = Object.freeze({
   lamp: { nits: 8000, glow: [0.2, 1], from: 'street lighting luminaires' },
   // embers and sparks (glowing coal and sparks at 1,300 to 1,800 K)
   ember: { nits: 20000, glow: [1, 0], from: 'blackbody coal' },
+  // lava in a pool or a vent, glowing through a thin dark crust (about 1,000 to 1,100 degrees C; typical, not a
+  // measurement of one flow)
+  lava: { nits: 4000, glow: [1, 0], from: 'incandescent basaltic lava under a crust' },
 })
+
+/**
+ * The luminance an eye or a camera inside a lava-lit cave is adapted to (cd/m²): metered on the lava, as a camera
+ * exposes a lava scene, so the pool stays orange (3.2 times a white) and the rock it lights stays visible. A cave
+ * has no daylight, so this does not change with the time of day. A choice of look, not a measurement.
+ */
+export const CAVE_NITS = 1250
+
+/** The linear radiance of an emitter kind (fully on) for an eye adapted to a cave (CAVE_NITS). */
+export function caveRadiance(kind) {
+  const e = EMITTERS[kind]
+  if (!e) throw new RangeError('Unknown emitter kind ' + kind)
+  return (e.nits * emitterLevel(kind, -1)) / CAVE_NITS
+}
 
 /** Drift's window level W from the sine of the sun's elevation (gpu-facade.js ldnDrift: day 0.35, night 1.35). */
 export function windowLevel(sunUp) {

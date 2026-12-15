@@ -23,7 +23,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // Regions: a centre and the radius (km) of each level's tiles round it.
 export const REGIONS = Object.freeze({
   // Stromboli, Aeolian Islands (Italy): the island centre; 12.6 km2, about 4 km across.
-  stromboli: { lon: 15.2135, lat: 38.7915, radius_km: { 7: 40, 8: 25, 9: 15, 10: 10, 11: 7, 12: 5 } },
+  // cover (terrain.js coverColour): the summit is bare scoria and ash above about 400 m (lower down: cane, broom and
+  // farmed terraces); approximate, from descriptions and photographs of the island, not a land-cover dataset.
+  stromboli: {
+    lon: 15.2135,
+    lat: 38.7915,
+    radius_km: { 7: 40, 8: 25, 9: 15, 10: 10, 11: 7, 12: 5 },
+    cover: { bounds: [15.17, 38.77, 15.26, 38.82], ground: 'volcanic', bare_above_m: 400, source: 'approximate: descriptions and photographs of the island, not a land-cover dataset' },
+  },
 })
 const GRID = 35
 const GLO = (name) => `https://copernicus-dem-90m.s3.amazonaws.com/${name}/${name}.tif`
@@ -192,6 +199,7 @@ async function main() {
     scheme:
       'geodetic quadtree (WorldCRS84Quad): level L tiles of 180 / 2^L degrees; x = floor((lon + 180) / size); y = floor((90 - lat) / size), counted from the NORTH',
     regions: [id],
+    ...(region.cover ? { cover: region.cover } : {}),
     centre: { lon: region.lon, lat: region.lat },
     dem: {
       url: 'dem/{z}/{x}/{y}.bin',

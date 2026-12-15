@@ -109,10 +109,11 @@ export const PLACED = Object.freeze([
     // (public/terrain/stromboli, scripts/build-dem-region.mjs) at about 750 m; no OSM node in this checkout, so
     // approximate. The cave floor is 230 m under it (on 'alt': alt_m above the geoid).
     anchor: Object.freeze({ lon: 15.211, lat: 38.7937, on: 'alt', alt_m: 520, heading_deg: 0, scale: 1 }),
-    // The way in: the ground is left open over the shaft (terrain.js openings; the finest patches only).
-    // ground_alt_m: the GLO-90 ground there (736 m, level 12): the cave's light has no sun or sky under it, and
-    // the rock's collar and crater rim (scripts/fields/hearth.mjs) stop under the lowest ground round the hole.
-    opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 12, ground_alt_m: 736 }),
+    // The way in: the ground is left open over the shaft (terrain.js openings). The patches over it are refined to
+    // fine_level near the eye (cells about 9 by 7 m) and only those open, so the hole is the disc plus at most a
+    // cell (45 to 57 m), inside the rampart's outer foot (hearth.mjs RAMPART_FEET). ground_alt_m: the GLO-90 ground
+    // there (736 m, level 12): the rock stops under it, the rampart stands out of it, daylight comes in by it.
+    opening: Object.freeze({ lon: 15.211, lat: 38.7937, radius_m: 45, min_level: 16, fine_level: 16, ground_alt_m: 736 }),
     radius_m: Object.freeze({ enter: 1500, leave: 2200 }),
     look: Object.freeze({ inner_m: 40, outer_m: 260, fog: '#4a2414', strength: 0.55 }),
     // Squibb looks up when a person comes within 80 m of the floor (down the shaft); breathe: a breath of fire.

@@ -657,6 +657,8 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
   const program = Object.assign(layers, {
     groups,
     visibleGroups,
+    // level of detail by screen size (the document's lod.minPixels; field-gpu.js): smaller regions are not drawn
+    minPixels: Math.max(0, Number(doc.lod?.minPixels) || 0),
     count,
     signals,
     update(values = {}) {

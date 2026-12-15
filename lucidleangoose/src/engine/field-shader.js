@@ -240,6 +240,46 @@ fn regionDistance(info:vec4f,p:vec3f)->f32{
  }
  return select(d,-d,isUnion);
 }
+// Air before the surface (docs/squibb-chamber-20261215.md, section 2): in a cut region (info.z 2) every point
+// inside a cutter is air, because the region's distance is at least minus that cutter's (regionDistance: each cut
+// is a max, and the smooth blend only adds). So a ray that starts inside a convex cutter (an ellipsoid, or a box
+// with sharp edges) can start its march where it leaves it, and again from there while it is inside another one
+// (a chamber, then the shaft over it). Exact exits, no surface skipped: the march then finds the wall in a few steps
+// in place of creeping along it from the eye. Rounded boxes and other kinds are left to the march.
+fn airExit(info:vec4f,ro:vec3f,rd:vec3f,start:f32,limit:f32)->f32{
+ if(info.z!=2.){return start;}
+ var t=start;
+ for(var hop=0u;hop<4u;hop++){
+   let p=ro+rd*t;
+   var next=t;
+   for(var j=1u;j<u32(info.y);j++){
+     let f=fields[u32(info.x)+j];
+     let kind=f.origin.w;
+     if(kind!=0. && !(kind==3. && f.profile.x==0.)){continue;}
+     let turn=vec4f(-f.rotation.xyz,f.rotation.w);
+     let o=spin(turn,p-f.origin.xyz);
+     let d=spin(turn,rd);
+     var leave=-1.;
+     if(kind==0.){
+       let oq=o/f.dim.xyz;
+       let dq=d/f.dim.xyz;
+       let a=dot(dq,dq);
+       let b=dot(oq,dq);
+       let c=dot(oq,oq)-1.;
+       if(c<0. && a>0.){leave=(-b+sqrt(max(0.,b*b-a*c)))/a;}
+     }else if(all(abs(o)<f.dim.xyz)){
+       let inv=1./select(d,vec3f(1.e-10),abs(d)<vec3f(1.e-10));
+       let far=max((-f.dim.xyz-o)*inv,(f.dim.xyz-o)*inv);
+       leave=min(far.x,min(far.y,far.z));
+     }
+     next=max(next,t+.9995*leave);
+   }
+   if(next<=t+.0001*(1.+t)){break;}
+   t=next;
+   if(t>limit){break;}
+ }
+ return t;
+}
 fn slab(origin:vec3f,ray:vec3f,low:vec3f,high:vec3f)->vec2f {
  let inv=1./select(ray,vec3f(1.e-10),abs(ray)<vec3f(1.e-10));
  let a=(low-origin)*inv;
@@ -662,6 +702,7 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
    end=min(end,bounds.y);
  }
  ${depthBefore(profile, 'ro', 'rd')}
+ start=airExit(info,ro,rd,start,end);
  let t=traceInterval(info,ro,rd,start,end);
  ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}
@@ -742,9 +783,10 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  let ray=unit(input.ray);
  let rotated=slab(origin*block.basis,ray*block.basis,block.lower.xyz,block.upper.xyz);
  let bounds=slab(origin,ray,block.low.xyz,block.high.xyz);
- let start=max(.00001,max(rotated.x,bounds.x));
+ var start=max(.00001,max(rotated.x,bounds.x));
  var end=min(rotated.y,bounds.y);
  ${depthBefore(profile, 'origin', 'ray')}
+ start=airExit(info,origin,ray,start,end);
  let t=traceInterval(info,origin,ray,start,end);
  ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}

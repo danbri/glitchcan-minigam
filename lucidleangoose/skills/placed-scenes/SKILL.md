@@ -171,16 +171,43 @@ Owner rule: delete the old scene only when the placed one shows what it showed, 
 
 ## Caves and fire (Squibb's home)
 
-- A group with `userData.fieldLight` (a function: flame, beacon, ground line, in world units) gets the cave light:
-  env 6 in the field shader, no sun or sky under the ground line. Powers are in world units squared; `caveState`
-  (field-gpu.js) scales them into each field's own units (det^(2/3) of the inverse matrix). A dragon's actor and the
-  cave rock are in different units: do not pass metres.
-- Fires: push a function into `world.fires` while shown; field-gpu draws the first that burns with `gpu-fire.js` in
-  the dragon's frame. One a frame: the fire pass has one uniform buffer.
-- Rock for a cave under a slope: fit a ground plane (GLO-90 round the opening is planar within 1 m at 45 m, 3 m at
-  70 m) and cut the rock 6 m under it with a tilted box; a cut region takes one shape as its first operand (two
-  regions: shell and collar). Test the rock's top against the tiles all round, out to where the collar meets the
-  plane, not to the taper's end radius.
-- Cost: inside a cave the fields fill the screen, and the cost is march steps a pixel. Shrinking the rock's outer
-  bounds (the 340 m dome to a shell and a collar) saved nothing there (A/B in docs/multiverse-20261215.md 0c); cut
-  steps (a step cap, a coarser epsilon) or bake the far walls instead.
+Record with measurements: `docs/squibb-chamber-20261215.md`.
+
+- **Light.** A group with `userData.fieldLight(eye)` (flame, beacon, `opening {position, radius}`, `sun`, world
+  units) is drawn with env 6. `caveState` (field-actors.js) moves it into each field's frame: slots 20-27 flame and
+  beacon (powers times k squared, k = |det inverse|^(1/3)), 28-30 the opening's centre on the ground, 31 its radius,
+  34 the sun's azimuth, 35 the sine of its elevation. materials.js env 6 lets the sky in by the depth under the
+  opening and the distance from its axis, and the sun only where the sun ray leaves through the mouth disc. So the
+  sun does not light the chamber, and the crater bowl is lit on its sunny side. Do not bring back a flat "ground
+  line": it lit the whole cave by day.
+- **Emitters.** Lava and embers are emissive.js kinds; `caveRadiance(kind)` gives them in units of the cave's own
+  level (`CAVE_NITS`). The scene's channels (`glow`, `ember`) and the light powers take one exposure: 1 in the
+  chamber, the world's (`host.emitters.lava` over `caveRadiance('lava')`, capped at 1) outside, a log blend along the
+  shaft. Above 1 the tone curve turns the orange throat ring cream-white at night.
+- **Embers** are emitters, not lit rock: small radii (0.16 to 0.36 m) and a low `ember` gain. At 0.7 m with a gain
+  near 1 they were flat cream discs.
+- **Fires:** push a function into `world.fires` while shown; field-gpu draws the first that burns with `gpu-fire.js`
+  in the dragon's frame (one a frame). The breath shows as a warm wash over Squibb; `scripts/hearth-browser.mjs`
+  waits for `fire >= 0.4` before the shot (the `breathe` event throws a crystal first: 2.5 s is too early).
+- **Cost: the rock must be one cut region, with convex cutters.** Inside a cave every pixel is SDF, and the cost was
+  march steps a pixel (16 a pixel in the shell: a ray in air inside a cutter only learns the distance to the nearest
+  wall, which is small near the floor). `airExit` (field-shader.js, WGSL) jumps a ray straight to the exit of the
+  cutter it is in, when the region is a cut and the cutters are ellipsoids or sharp boxes: inside a cutter is air by
+  construction (the cut takes a max with each negated cutter). That took the rock from 16 to 2.1 steps a pixel. So:
+  make chambers, shafts and bays as ellipsoid or box cutters of one rock region, not as a shell and a collar, not
+  as rounded or tapered cutters (no exact exit). The WebGL2 GLSL march has no `airExit`.
+- **Bounds are not the fix** (the 340 m dome to a shell and a collar saved nothing, 0c). A baked far shell was not
+  needed after `airExit`; if it is, bake only the shaft walls beyond about 40 m from the eye and the crater seen
+  from more than about 500 m, and keep the chamber, the pool, Squibb and the near walls live.
+- **LOD by size:** a field document's `lod.minPixels` skips a region whose bounds cover fewer pixels (from the local
+  eye, `tooSmall` in field-gpu.js). The hearth uses 1.5.
+- **Crater from above.** Terrain openings only cut patches at `min_level` or finer: at Stromboli the data ends at
+  level 12 (cells about 150 m), so a 45 m opening needs forced splits (`fine_level` in the registry, `fineOver` in
+  terrain.js, within `FINE_REACH` 2.5 km). A region manifest can carry `cover` (`ground: 'volcanic'`,
+  `bare_above_m`): `coverColour` gives dark scoria above that height and ash round each opening, in place of the
+  olive of `groundColour`. Refinement siblings past the data are drawn with a grid as coarse as the data (else
+  53,000 more vertices on every frame near Stromboli). The rampart (a scoria torus) must stand at least 2 m over the tiles all round, and its
+  feet must lie between the opening's radius and the radius plus one fine cell (tests/one-earth.test.js).
+- Rock under a slope: fit a ground plane (GLO-90 round the opening is planar within 1 m at 45 m, 3 m at 70 m) and cut
+  the rock 10 m under it with a tilted box (6 m showed through at 64 m). Test the rock's top against the tiles all
+  round.

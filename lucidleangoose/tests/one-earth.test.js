@@ -143,22 +143,35 @@ test("Squibb's home of fire: Stromboli's height tiles, the opening and the cave 
   const g = ground(p.anchor.lon, p.anchor.lat)
   assert.ok(g > 700 && g < 800, 'terrace ' + g)
   assert.ok(base.highest_level_12_sample.h > 840 && base.highest_level_12_sample.h < 930)
-  // The rock stays under the ground: its collar's top is the ground plane UNDER m down (hearth.mjs SLOPE: local x
-  // north, z east), and at each distance up to the collar's radius, all round, it is under the GLO-90 ground.
-  const { GROUND, SLOPE, UNDER, COLLAR_AT_GROUND } = await import('../scripts/fields/hearth.mjs')
+  // The rock stays under the ground: its top is the ground plane UNDER m down (hearth.mjs SLOPE: local x north,
+  // z east), and at each distance up to the rock's radius at the ground, all round, it is under the GLO-90 ground.
+  const { GROUND, SLOPE, UNDER, ROCK_AT_GROUND, RAMPART, RAMPART_FEET } = await import('../scripts/fields/hearth.mjs')
   assert.equal(GROUND, p.opening.ground_alt_m - p.anchor.alt_m)
   assert.ok(Math.abs(g - p.opening.ground_alt_m) < 2, 'ground at the opening ' + g)
-  assert.ok(COLLAR_AT_GROUND > p.opening.radius_m + 5, 'the collar covers the opening')
-  for (let r = 0; r <= COLLAR_AT_GROUND + 2; r += 4) {
+  assert.ok(ROCK_AT_GROUND > RAMPART_FEET[1] + 2, 'the rock reaches past the rampart')
+  const groundAt = (north, east) => ground(p.anchor.lon + east / (111320 * Math.cos((p.anchor.lat * Math.PI) / 180)), p.anchor.lat + north / 110574)
+  const plane = (north, east) => p.anchor.alt_m + GROUND + SLOPE.x * north + SLOPE.z * east
+  for (let r = 0; r <= ROCK_AT_GROUND + 2; r += 4) {
     for (let a = 0; a < 24; a++) {
       const north = r * Math.cos((a / 24) * 2 * Math.PI),
         east = r * Math.sin((a / 24) * 2 * Math.PI)
-      const here = ground(p.anchor.lon + east / (111320 * Math.cos((p.anchor.lat * Math.PI) / 180)), p.anchor.lat + north / 110574)
-      const top = p.anchor.alt_m + GROUND - UNDER + SLOPE.x * north + SLOPE.z * east
+      const here = groundAt(north, east)
+      const top = plane(north, east) - UNDER
       assert.ok(top < here - 0.5, 'at ' + r + ' m, ' + Math.round((a / 24) * 360) + ' deg, the rock top ' + Math.round(top) + ' is not under the ground ' + Math.round(here))
     }
   }
-  assert.ok(p.opening.radius_m < 60 && p.opening.min_level >= 12)
+  // The rampart stands out of the ground all round (its crest, at its ring, over the GLO-90 ground), and its feet
+  // hold the terrain's hole: the inner foot inside the disc, the outer past the disc and one cell at fine_level
+  // (where the hole's edge can fall: terrain.js openings).
+  for (let a = 0; a < 24; a++) {
+    const north = (RAMPART.major - 3) * Math.cos((a / 24) * 2 * Math.PI),
+      east = (RAMPART.major - 3) * Math.sin((a / 24) * 2 * Math.PI)
+    const crest = plane(north, east) - RAMPART.sunk + Math.sqrt(RAMPART.minor ** 2 - 9)
+    assert.ok(crest > groundAt(north, east) + 2, 'the rampart is out of the ground at ' + Math.round((a / 24) * 360) + ' deg')
+  }
+  const cell = Math.hypot(180 / 2 ** p.opening.fine_level / 32 * 110574, (180 / 2 ** p.opening.fine_level / 32) * 111320 * Math.cos((p.anchor.lat * Math.PI) / 180))
+  assert.ok(RAMPART_FEET[0] < p.opening.radius_m && RAMPART_FEET[1] > p.opening.radius_m + cell, RAMPART_FEET + ' and a cell of ' + cell)
+  assert.ok(p.opening.radius_m < 60 && p.opening.min_level >= 12 && p.opening.fine_level >= p.opening.min_level)
   // Merged with another world base: its tiles are read from it, Stromboli's from here.
   const main = { manifest: { dem: { tiles: { 12: [1, 2] } } }, readTile: () => 'main' }
   const here = { manifest: base, readTile: () => 'stromboli' }
