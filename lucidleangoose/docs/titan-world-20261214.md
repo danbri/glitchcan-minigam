@@ -1540,9 +1540,11 @@ time of day, and the point looked at on Titan (IAU_2015:60600 latitude and longi
 **Checks.** `tests/drift-world.test.js` (6/6: `# morse:` is carried out, nothing skipped). `node
 inklet/finkapp/test/e2e-titancity-drift.mjs` has a new check: the menu goes to the shell and the status has the
 time and the Titan position. Result: 23 of 23 pass (built app, SwiftShader WebGPU); the voucher found in Per Aspera
-counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard. One earlier run failed
-3 checks in The Lamplighter (`here` stayed `market_1` for 300 s, then the next two checks failed in turn); the rerun
-of the same build passed. Cause not found; it is recorded here as a flaky step.
+counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard. Two of four runs failed
+3 checks in The Lamplighter: `here` stayed `market_1` for 300 s, then the next two checks failed in turn. Cause: the
+glide to market_3 (340 m) is frame-bound (a frame advances at most 0.2 s, `engine/player.js updateWorld`), and on
+SwiftShader with the shell and the runner a frame takes seconds; a probe of the same `titan_go_to` at load showed the
+eye still moving after 80 s. The e2e now waits up to 10 minutes for a story's first place.
 
 #### 11.13.5 The Titan URL keys, by the rule of the convergence plan section 3c
 
@@ -1569,6 +1571,29 @@ again. The haze follows the layers node at once (`world.titanHaze`, checked once
 **Check** (built app, SwiftShader WebGPU, 390 x 844, `place=aerial`): without and with `comp=L.nohaze~main@person`,
 `preset.haze` present and absent, no page errors; the distance is clear in the second.
 Deep link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=aerial&comp=L.nohaze~main@person
+
+#### 11.13.6 The street map, the camera assist, the feel panel (11.11.6 item 7)
+
+What the shared UI lacked, and what was done:
+
+- **Street map.** The shared compositor has a map: the `minimap` output, a top-down view north up with the heading
+  marker, in a panel (`comp=minimap`). It works in #titancity (capture below): the streets, the blocks and the
+  market from above. So Drift's 2D map (`map.js`) is not ported; its place is that panel. In the drift world the
+  shell's menu has **City map** (checked when shown): it opens and closes the minimap (`fink-drift.js`, the
+  compositor's `set`), as Drift's Menu > City map did. Drift's map in words (the district, each landmark's distance
+  and direction, for a screen reader) is not ported; the readout in the shell's status gives the place and the
+  position.
+  Deep link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&comp=minimap
+- **Camera assist** (`assist.js`: in free flight, the view turns up to 0.15 rad toward a landmark ahead, on a third of
+  the frame). Not ported. The shared camera has no assist, and one would act in every world: a view that turns by
+  itself is a motion question for all of them (the motion rules in the `moglob-guide` skill, WCAG 2.3.3), not Drift
+  content. It needs its own design and the owner's decision.
+- **Feel panel** (`feel.js`: haptic ticks and tones as a thumb slides over the story's choices). Not ported. It
+  belongs to the story runner's choice list (`inklet/apps/storyrunner/`), the only story engine; that is foafos
+  code, not a world's.
+
+**Check.** `node inklet/finkapp/test/e2e-titancity-drift.mjs` has a check that the menu's City map opens the minimap
+and closes it again. Capture: `img/titancity-minimap-20261215.jpg` (390 x 844, SwiftShader WebGPU, market_1).
 
 ## Files
 

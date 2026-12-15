@@ -146,6 +146,16 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
       { id: 'menu/rooms', label: 'Bars and halls', items: rooms.map((p) => row('menu/rooms/' + p.id, name(p), () => tools.call('titan_go_to', { place: p.id }), { closes: true })) },
     ]
     if (sound) items.push(row('menu/sound', 'Sound', () => sound.set(!sound.on), { checked: !!sound.on }))
+    // Drift's City map (map.js): the shared compositor's minimap, a top-down view north up (comp=minimap)
+    const comp = globalThis.lucidGoose?.compositor
+    if (comp) {
+      const mapShown = () => comp.get().outputs.some((o) => o.type === 'minimap')
+      items.push(row('menu/map', 'City map', () => {
+        if (mapShown()) return comp.set(menu.beforeMap ?? 'default')
+        menu.beforeMap = comp.get().short
+        comp.set('minimap')
+      }, { checked: mapShown() }))
+    }
     return { items, acts }
   }
   function shell() {
@@ -284,10 +294,13 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
       setInterval(sync, 500)
       setInterval(shell, 1000)
       // the city's menu as the shell's actions (Drift's host.js hostMenuPublish, hostMenuRun)
-      sdk.onAction((id) => {
+      const runAction = (id) => {
         const act = menu.acts.get(id)
-        if (act) Promise.resolve(act()).catch((e) => console.warn('fink-drift menu:', e)).finally(() => ((menu.sent = ''), setTimeout(shell, 60)))
-      })
+        if (act) return Promise.resolve(act()).catch((e) => console.warn('fink-drift menu:', e)).finally(() => ((menu.sent = ''), setTimeout(shell, 60)))
+      }
+      sdk.onAction(runAction)
+      // for the e2e: the shell's action, run as the shell runs it
+      state.runAction = runAction
       requestAnimationFrame(hotStep)
       // the registry row's autoplay: the city's sound starts without a tap in this frame (Drift's worldStart)
       const start = setInterval(() => {

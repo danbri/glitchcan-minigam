@@ -8,6 +8,8 @@
 //   node inklet/finkapp/test/e2e-titancity-drift.mjs [--dist <built Lucid Goose app>] [--shots <folder>] [--route]
 //
 // --route: serve the registry with the drift row's url set to Lucid Goose (it is, since 2026-12-15; kept for older checkouts).
+// The city's glides are frame-bound (a frame advances at most 0.2 s, engine/player.js): on SwiftShader with the shell
+// and the runner a 340 m glide can take minutes, so the first place of a story waits up to 10 minutes.
 // With no --dist it builds lucidleangoose into a temporary folder (vite). Chromium headless shell with WebGPU on
 // SwiftShader. Slow: several minutes. Docs: lucidleangoose/docs/titan-world-20261214.md section 11.12.4.
 
@@ -122,7 +124,7 @@ try {
   // ---- Per Aspera: the street, a clue found by looking, the Low Orbit, the Lantern Cellar's band, want_time ----
   {
     const S = await open('peraspera');
-    check('peraspera: # place: street_1 brings the view there and here comes back to the story', await until(async () => (await S.v('here')) === 'street_1', 300000), { here: await S.v('here'), world: await S.world() });
+    check('peraspera: # place: street_1 brings the view there and here comes back to the story', await until(async () => (await S.v('here')) === 'street_1', 600000), { here: await S.v('here'), world: await S.world() });
     check('peraspera: hour and snowing come back', ['day', 'dusk', 'night', 'snow'].includes(await S.v('hour')) && typeof (await S.v('snowing')) === 'boolean', { hour: await S.v('hour'), snowing: await S.v('snowing') });
     const w0 = await S.world();
     check('peraspera: the street scene\'s props and the voucher clue are drawn', w0.props > 0 && w0.drawn.story === w0.props && w0.hot.includes('voucher'), w0);
@@ -132,6 +134,9 @@ try {
     check('peraspera: looking at the voucher finds it: voucher true, the scene re-entered ("Go to the emigration gate")', found, { voucher: await S.v('voucher'), choices: await S.choices(), world: await S.world() });
     const wm = await S.world();
     check('peraspera: the city\'s menu goes to the shell as actions, and its readout (time, Titan position) as status', wm.menuSent > 0 && wm.status.some((i) => i.id === 'time') && wm.status.some((i) => i.id === 'at'), { menuSent: wm.menuSent, status: wm.status });
+    const mapOn = await S.city.evaluate(async () => { await window.lucidGoose.finkWorld.runAction('menu/map'); return window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
+    const mapOff = await S.city.evaluate(async () => { await window.lucidGoose.finkWorld.runAction('menu/map'); return !window.lucidGoose.compositor.get().outputs.some((o) => o.type === 'minimap'); });
+    check('peraspera: the menu\'s City map opens the shared minimap and closes it', mapOn && mapOff, { mapOn, mapOff });
     console.log('  (chime on the found voucher: ' + wm.chimes + ', sound on: ' + wm.soundOn + ')');
     await S.choose('Low Orbit');
     check('peraspera: the Low Orbit: here low_orbit_bar, its room loaded', await until(async () => (await S.v('here')) === 'low_orbit_bar' && (await S.world()).rooms.includes('low_orbit_bar'), 240000), await S.world());
@@ -157,7 +162,7 @@ try {
   // ---- The Lamplighter: the market stall, the ticket clue, the river ----
   {
     const S = await open('lamplighter');
-    check('lamplighter: # place: market_3 and here market_3', await until(async () => (await S.v('here')) === 'market_3', 300000), { here: await S.v('here'), world: await S.world() });
+    check('lamplighter: # place: market_3 and here market_3', await until(async () => (await S.v('here')) === 'market_3', 600000), { here: await S.v('here'), world: await S.world() });
     const w0 = await S.world();
     check('lamplighter: the stall scene\'s props and the ticket clue are drawn', w0.props > 0 && w0.hot.includes('ticket'), w0);
     await S.lookAt('ticket');
