@@ -146,15 +146,142 @@ export function wordPhones(word) {
   return { phones: letterToSound(w), source: 'rules' }
 }
 
-// Text -> [{ words: [{ text, phones, func, source }], end }]
-export function textToPhrases(text) {
+// Variants of a word kept from CMUdict: "word", "word(2)", "word(3)" ...
+export function wordVariants(word) {
+  const w = word.toLowerCase()
+  const out = []
+  if (!LEX || !LEX.has(w)) return out
+  out.push(LEX.get(w))
+  for (let k = 2; LEX.has(`${w}(${k})`); k++) out.push(LEX.get(`${w}(${k})`))
+  return out
+}
+
+// ---- Context rules: homographs, then weak forms of function words. ----
+// Simple word-class guesses from the neighbouring words only; no tagger.
+// The limits are listed in the geckopeach skill, "Front end".
+const wordSet = (s) => new Set(s.split(' '))
+const VOWEL_P = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)$/
+// Before a verb (base form): to, modals, do, subject pronouns, please.
+const VERB_CUE = wordSet("to will would can could shall should may might must do does did don't doesn't didn't won't can't couldn't wouldn't shouldn't i we you they please let's i'll we'll you'll they'll he'll she'll")
+// Before a noun or adjective: determiners, possessives, prepositions, be, degree words.
+const NOUN_CUE = wordSet('a an the this that these those my your his her its our their some any no every each of in on at by for with from into about without under over is was are were be been being am very so too more most quite')
+// A following object makes a verb (transitive) reading likely.
+const OBJECT_CUE = wordSet('the a an it them him her me us this that these those my your his our their')
+const BE_HAVE = wordSet("have has had having was were been be is are being am i've we've you've they've widely well")
+// Words whose noun/adjective and verb differ in stress (CMUdict has both).
+const STRESS_SHIFT = wordSet('perfect record present object content produce permit project subject conduct contract increase decrease desert refuse progress conflict export import insult rebel suspect address convert defect extract torment transport upset survey contest combat compound contrast digest escort impact insert invite perfume protest recall refund reject relay segment transfer')
+// Adjectives that take final stress, unlike the noun (content: con-TENT, "I am content").
+const ADJ_FINAL = wordSet('content')
+
+const primaryIndex = (ph) => {
+  let v = 0
+  for (const x of ph) {
+    if (!VOWEL_P.test(x.p)) continue
+    if (x.stress === 1) return v
+    v++
+  }
+  return -1
+}
+// The variant whose primary stress is first (noun) or later (verb).
+function byStress(word, wantFirst) {
+  for (const v of wordVariants(word)) {
+    const ph = parsePhones(v)
+    const i = primaryIndex(ph)
+    if (i >= 0 && (i === 0) === wantFirst) return ph
+  }
+  return null
+}
+
+// Each rule returns phones, or null to keep the dictionary's first entry.
+// ctx: { prev, next (lower case or ''), initial (first word of the phrase) }
+const HOMOGRAPH = {
+  read: ({ prev, initial }) => {
+    if (VERB_CUE.has(prev)) return 'R IY1 D'
+    if (BE_HAVE.has(prev)) return 'R EH1 D'
+    if (initial) return 'R IY1 D' // imperative: "Read verse out loud"
+    return 'R EH1 D' // narrative past, CMUdict's first
+  },
+  live: ({ prev, next }) => {
+    if (wordSet('a an the is are was were be very').has(prev)) return 'L AY1 V'
+    if (wordSet('music show broadcast wire coverage stream audience bait ammunition').has(next)) return 'L AY1 V'
+    return 'L IH1 V'
+  },
+  lead: ({ prev, next }) => {
+    if (prev === 'of' || wordSet('pipe pipes paint pencil pencils poisoning weight weights shot').has(next)) return 'L EH1 D'
+    return 'L IY1 D'
+  },
+  wind: ({ prev, next, initial }) => ((VERB_CUE.has(prev) || initial) && (OBJECT_CUE.has(next) || next === 'up') ? 'W AY1 N D' : 'W IH1 N D'),
+  tear: ({ prev, next, initial }) =>
+    VERB_CUE.has(prev) || initial || wordSet('up down apart off open into out through it them').has(next) ? 'T EH1 R' : 'T IH1 R',
+  close: ({ prev, next, initial }) => {
+    if (wordSet('to by').has(next) || wordSet('is are was were be very so too quite more most').has(prev)) return 'K L OW1 S'
+    if (VERB_CUE.has(prev) || initial || OBJECT_CUE.has(next) || wordSet('the').has(prev)) return 'K L OW1 Z'
+    return 'K L OW1 S'
+  },
+  use: ({ prev }) => (NOUN_CUE.has(prev) && !BE_HAVE.has(prev) ? 'Y UW1 S' : 'Y UW1 Z'),
+}
+
+function chooseHomograph(word, ctx) {
+  const w = word.toLowerCase()
+  if (HOMOGRAPH[w]) {
+    const r = HOMOGRAPH[w](ctx)
+    return r ? parsePhones(r) : null
+  }
+  if (STRESS_SHIFT.has(w) && wordVariants(w).length > 1) {
+    const { prev, next } = ctx
+    let verb = false
+    if (VERB_CUE.has(prev)) verb = true
+    else if (NOUN_CUE.has(prev)) verb = ADJ_FINAL.has(w) && BE_HAVE.has(prev)
+    else verb = OBJECT_CUE.has(next) && !ctx.initial
+    return byStress(w, !verb)
+  }
+  return null
+}
+
+// Weak forms of function words in running speech (Gimson; Wells, LPD). A
+// pair is [before a consonant, before a vowel]. Strong form: the last word of
+// a phrase ("what is it for"), or a word said alone.
+const WEAK = {
+  a: 'AH0', an: 'AH0 N', the: ['DH AH0', 'DH IY0'], and: ['AH0 N', 'AH0 N D'], or: 'ER0', but: 'B AH0 T', nor: 'N ER0',
+  of: 'AH0 V', to: ['T AH0', 'T UW0'], at: 'AH0 T', for: 'F ER0', from: 'F R AH0 M', as: 'AH0 Z', than: 'DH AH0 N',
+  in: 'IH0 N', on: 'AA0 N', by: 'B AY0', with: 'W IH0 DH', into: 'IH0 N T UW0',
+  is: 'IH0 Z', am: 'AH0 M', are: 'ER0', was: 'W AH0 Z', were: 'W ER0', be: 'B IY0', been: 'B IH0 N',
+  do: ['D AH0', 'D UW0'], does: 'D AH0 Z', have: 'HH AH0 V', has: 'HH AH0 Z', had: 'HH AH0 D',
+  will: 'W AH0 L', would: 'W AH0 D', can: 'K AH0 N', could: 'K AH0 D', shall: 'SH AH0 L', should: 'SH AH0 D', must: 'M AH0 S T',
+  he: 'HH IY0', she: 'SH IY0', we: 'W IY0', you: 'Y UW0', me: 'M IY0', him: 'HH IH0 M', her: 'HH ER0', them: 'DH AH0 M', us: 'AH0 S',
+  it: 'IH0 T', its: 'IH0 T S', my: 'M AY0', your: 'Y ER0', his: 'HH IH0 Z', our: 'AA0 R', their: 'DH EH0 R',
+  there: 'DH ER0', some: 'S AH0 M',
+}
+
+function applyContext(words, opts) {
+  const lw = words.map((w) => w.text.toLowerCase())
+  if (opts.homographs !== false) words.forEach((w, i) => {
+    if (w.source !== 'lexicon') return
+    const ph = chooseHomograph(lw[i], { prev: lw[i - 1] || '', next: lw[i + 1] || '', initial: i === 0 })
+    if (ph && ph.length) (w.phones = ph), (w.source = 'lexicon:context')
+  })
+  if (opts.weakForms !== false) words.forEach((w, i) => {
+    const weak = WEAK[lw[i]]
+    if (!weak || i === words.length - 1) return
+    if (wordSet('a an the').has(lw[i - 1])) return // "a can of", "the will"
+    const next = words[i + 1].phones[0]
+    const form = Array.isArray(weak) ? weak[next && VOWEL_P.test(next.p) ? 1 : 0] : weak
+    w.phones = parsePhones(form)
+    w.weak = true
+  })
+  return words
+}
+
+// Text -> [{ words: [{ text, phones, func, weak, source }], end }]
+// opts: { homographs: false, weakForms: false } turn the context rules off (A/B tests).
+export function textToPhrases(text, opts = {}) {
   const t = text.replace(/\d+/g, (d) => ' ' + numberWords(d) + ' ').replace(/[‘’]/g, "'")
   const phrases = []
   let words = []
   const tokens = t.match(/[A-Za-z']+|[.,;:!?]|\S/g) || []
   for (const tok of tokens) {
     if (/^[.,;:!?]$/.test(tok)) {
-      if (words.length) phrases.push({ words, end: tok === ';' || tok === ':' ? ',' : tok })
+      if (words.length) phrases.push({ words: applyContext(words, opts), end: tok === ';' || tok === ':' ? ',' : tok })
       words = []
       continue
     }
@@ -164,6 +291,6 @@ export function textToPhrases(text) {
     const { phones, source } = wordPhones(clean)
     if (phones.length) words.push({ text: clean, phones, func: FUNCTION_WORDS.has(clean.toLowerCase()), source })
   }
-  if (words.length) phrases.push({ words, end: '.' })
+  if (words.length) phrases.push({ words: applyContext(words, opts), end: '.' })
   return phrases
 }

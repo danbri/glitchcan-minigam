@@ -1,6 +1,8 @@
 // Front-end audit: Geckopeach's text-to-phone output (src/g2p.js) against eSpeak NG's, and front-end swap renders.
 //   node geckopeach/tools/frontend-audit.mjs <outdir>            # audit only: <outdir>/audit.json, summary on stdout
 //   node geckopeach/tools/frontend-audit.mjs <outdir> --render   # also writes the four swap conditions as WAVs
+//   ... --render --only gecko-own                                  # only the named conditions (comma list)
+//   ... --off weakForms,homographs                                 # turn g2p.js context rules off (A/B)
 //   python3 -I geckopeach/tools/frontend-score.py <outdir>       # Whisper WER per condition
 // Conditions: gecko-own (our phones, our tract), gecko-espeak (eSpeak's phones, our planner and tract),
 // espeak-own (eSpeak native), espeak-gecko (our phones spoken by eSpeak through [[...]] phoneme input).
@@ -16,6 +18,8 @@ import { renderScore } from '../src/engine.js'
 import { VOICES } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
 
+const offI = process.argv.indexOf('--off')
+const G2P = offI < 0 ? {} : Object.fromEntries(process.argv[offI + 1].split(',').map((k) => [k, false]))
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 const vowelTable = JSON.parse(readFileSync(here('../data/vowels.json'), 'utf8'))
@@ -122,8 +126,11 @@ for (const w of words.values()) {
 }
 // Sentence-level phone error rate in context (eSpeak reduces function words in context, not in isolation).
 const sent = []
+let funcTokens = 0
+let funcFull = 0
 for (const [set, list] of Object.entries(S)) for (const s of list) {
-  const ours = textToPhrases(s).flatMap((p) => p.words.flatMap((w) => w.phones))
+  for (const w of textToPhrases(s, G2P).flatMap((p) => p.words)) if (w.func) (funcTokens++, w.phones.some((x) => x.stress > 0) && funcFull++)
+  const ours = textToPhrases(s, G2P).flatMap((p) => p.words.flatMap((w) => w.phones))
   const esp = espeakPhrases(s).flatMap((p) => p.words.flatMap((w) => w.phones))
   const a = ours.map((x) => x.p), b = esp.map((x) => x.p)
   // Full vowels in function words where eSpeak has schwa (reduction missed).
@@ -136,6 +143,7 @@ const summary = {
   fromRules: all.filter((w) => w.source === 'rules').map((w) => w.word),
   segmentMismatch: all.filter((w) => w.segEdits > 0).map((w) => ({ word: w.word, ours: str(w.ours), espeak: str(w.espeak) })),
   contentStressMismatch: all.filter((w) => w.stressDiff).map((w) => w.word),
+  functionWordsWithStressedVowel: `${funcFull} of ${funcTokens}`,
   sentencePER: sent.reduce((a, s) => a + s.edits, 0) / sent.reduce((a, s) => a + s.n, 0),
 }
 writeFileSync(join(out, 'audit.json'), JSON.stringify({ summary, words: all.map((w) => ({ ...w, ours: str(w.ours), espeak: str(w.espeak) })), sentences: sent }, null, 1))
@@ -144,10 +152,14 @@ console.log(JSON.stringify(summary, null, 1))
 if (process.argv.includes('--render')) {
   const voice = VOICES.man
   const table = vowelTable.groups[voice.group]
+  const oi = process.argv.indexOf('--only')
+  const want = (c) => oi < 0 || process.argv[oi + 1].split(',').includes(c)
   const manifest = []
   for (const [set, list] of Object.entries(S)) list.forEach((s, i) => {
     const id = `${set}-${String(i).padStart(2, '0')}`
-    for (const [cond, phrases] of [['gecko-own', textToPhrases(s)], ['gecko-espeak', espeakPhrases(s)]]) {
+    for (const [cond, mk] of [['gecko-own', (t) => textToPhrases(t, G2P)], ['gecko-espeak', espeakPhrases]]) {
+      if (!want(cond)) continue
+      const phrases = mk(s)
       const audio = renderScore(plan(phrases, voice, table), voice, 48000)
       let pk = 1e-9
       for (const x of audio) pk = Math.max(pk, Math.abs(x))
@@ -156,12 +168,16 @@ if (process.argv.includes('--render')) {
       writeWav(f, audio, 48000)
       manifest.push({ cond, set, text: s, file: f })
     }
-    const f1 = join(out, `espeak-own-${id}.wav`)
-    execFileSync('espeak-ng', ['-v', 'en-us', '-w', f1, s])
-    manifest.push({ cond: 'espeak-own', set, text: s, file: f1 })
-    const f2 = join(out, `espeak-gecko-${id}.wav`)
-    execFileSync('espeak-ng', ['-v', 'en-us', '-w', f2, geckoAsEspeak(s)])
-    manifest.push({ cond: 'espeak-gecko', set, text: s, file: f2, input: geckoAsEspeak(s) })
+    if (want('espeak-own')) {
+      const f1 = join(out, `espeak-own-${id}.wav`)
+      execFileSync('espeak-ng', ['-v', 'en-us', '-w', f1, s])
+      manifest.push({ cond: 'espeak-own', set, text: s, file: f1 })
+    }
+    if (want('espeak-gecko')) {
+      const f2 = join(out, `espeak-gecko-${id}.wav`)
+      execFileSync('espeak-ng', ['-v', 'en-us', '-w', f2, geckoAsEspeak(s)])
+      manifest.push({ cond: 'espeak-gecko', set, text: s, file: f2, input: geckoAsEspeak(s) })
+    }
   })
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 1))
   console.log(manifest.length, 'files')

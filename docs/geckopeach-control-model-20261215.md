@@ -102,6 +102,73 @@ Caveats: 30 sentences, one voice, one Whisper model; the `[[...]]` input bypasse
 espeak-gecko also measures our missing reductions; my eSpeak-to-ARPAbet mapping loses the glottal stop in
 "button" and gives "zero" an extra R.
 
+### Part 1b: the three fixes, done and measured (2026-12-15, later the same day)
+
+Code: master at 5678536b (includes the vowel/pitch work 9e37108e). Changes in `geckopeach/src/g2p.js`,
+`geckopeach/tools/build-lexicon.mjs`, `geckopeach/data/cmudict.txt`; `geckopeach/src/planner.js` unchanged
+(a planner variant was tried and is worse, below).
+
+1. **Weak forms.** `WEAK` in g2p.js: 56 function words get their weak form, all vowels stress 0, when the word is
+   not the last of its phrase: a /AH0/, the /DH AH0/ before a consonant and /DH IY0/ before a vowel, and /AH0 N/
+   before a consonant and /AH0 N D/ before a vowel, to /T AH0/ (/T UW0/ before a vowel), of /AH0 V/, was /W AH0 Z/,
+   is /IH0 Z/, for /F ER0/, from /F R AH0 M/, at /AH0 T/, can /K AH0 N/, pronouns, possessives, auxiliaries.
+   Last word of a phrase, or a word alone: strong form (CMUdict's first entry). "can", "will", "must" after
+   a/an/the stay strong (nouns). The planner's existing rules then reduce them (stress 0: 0.55 of the inherent
+   duration for AH/IH, 0.65 others; function word: x0.72; vowel target 45% towards neutral). Weak schwas come
+   out at about 53 ms (man). Function-word tokens with a stressed vowel in the 30 sentences: 38 of 94 before,
+   4 of 94 after (these, us, when, out: not in `WEAK`; wh-words, demonstratives and particles are usually stressed).
+2. **Missing words.** `EXTRAS` in build-lexicon.mjs adds hayed HH EY1 D, hod HH AA1 D, hawed HH AO1 D, hoed
+   HH OW1 D. Letter-to-sound rules now serve 0 of the 203 test words.
+3. **Homographs.** build-lexicon.mjs now keeps every CMUdict pronunciation: `word(2) ...` lines, 9,042 variants
+   (the file grows from 3.29 MB to 3.58 MB; the page fetches it). `wordVariants()` reads them. Rules
+   (`HOMOGRAPH`, `STRESS_SHIFT` in g2p.js) look only at the previous and next word of the same phrase:
+   - read: after to/modals/do/please/subject pronouns R IY1 D; after have/be forms R EH1 D; first word of a
+     phrase R IY1 D (imperative); else R EH1 D. live, lead, wind, tear, close, use: similar cue lists.
+   - 47 stress-shift words (perfect, record, present, object, content, project, progress, ...): verb (later
+     stress) after to/modals/pronouns, or when an object follows (the, it, them ...) and the word is not first;
+     noun/adjective (first-syllable stress) after a determiner, possessive, preposition, be form or degree word;
+     else noun. "content" after a be form takes final stress (con-TENT).
+   - Limits: no part-of-speech tagger, no look past one word, phrases only. Fails on "put it to use" (verb
+     /z/), "I read" with no auxiliary (past chosen), "a tear" (crying chosen, never rip), noun-noun compounds
+     ("record player" works only by default), "does" (deer), "bow", "row", "bass", "wound", "minute", "Polish".
+
+Turn the rules off for A/B tests: `textToPhrases(text, { weakForms: false, homographs: false })`, or
+`frontend-audit.mjs <dir> --render --only gecko-own --off weakForms`.
+
+**A fault in the judge, found doing this.** tune.py's `Judge` keeps faster-whisper's temperature fallback
+(0.2 ... 1.0): when the greedy result fails the compression or log-probability test, it SAMPLES. The same WAV
+gave different transcripts on two runs (3 of 28 identical renders changed, up to 0.28 WER each). So the swap-test
+numbers above carry run-to-run noise as well as sentence noise. `frontend-score.py --seed 0` sets CTranslate2's
+seed before each file: same scale as tune.py, repeatable (checked: identical renders gave identical text).
+`--temp0` is repeatable too but keeps repetition loops (one sentence above 2.0 WER). All numbers below use
+`--seed 0`. tune.py itself is unchanged (a tuner was running); it should take the same seed.
+
+Whisper base.en WER, man, 30 sentences, `--seed 0` (cap1: each sentence capped at 1.0):
+
+| front end | clean, all 30 | clean TRAIN | clean HELDOUT | clean cap1 | telephone band |
+|---|---|---|---|---|---|
+| before (5678536b) | **69.8%** | 74.3% | 60.9% | 67.5% | 78.9% |
+| + missing words + homographs | 70.9% | 74.3% | 64.3% | 68.6% | 83.3% |
+| + weak forms (committed) | 72.2% | 75.8% | 65.0% | 69.4% | 88.4% |
+| weak forms, planner without the x0.72 on weak words (not kept) | 75.4% | 76.2% | 73.8% | 71.4% | |
+| eSpeak NG's phones through Geckopeach (gecko-espeak), 5678536b | 80.2% | 82.6% | 75.3% | 74.5% | 90.0% |
+
+Paired over the 30 sentences (bootstrap 95%): homographs +1.1 points (-1.7 to +5.0; only 2 sentences change:
+"Read verse" 0.50 to 0.33, better; "far short of perfect" 0.50 to 1.00, worse: with the correct adjective stress
+P ER1 F IH2 K T Whisper hears "her feet"); all three fixes +2.4 points (-2.3 to +7.0) clean.
+
+Result: the fixes are right as phonetics and do NOT lower Whisper WER with the present tract. Weak forms cost
+1.3 points clean (not significant) and 5.1 points in the telephone band. The same holds for eSpeak's phones on
+this code: they now cost 10 points (clean) and 11 (telephone) against ours, where on f494d9d6 they gained 6.4.
+eSpeak reduces more than we do. Reading: Geckopeach's reduced vowels (short, 45% towards the neutral tube) are
+less recognisable than its full vowels, so a listener model that has the right words in its language model
+gets less from them. The "6 to 8 points" of part 1 does not hold on 5678536b; with the noisy judge it may never
+have. The front end is not where the WER is; the acoustics of short and reduced vowels are a candidate target.
+
+The weak forms stay on (the planner, the bench and a later learned model should see correct phonology; a human
+listener has not been asked). Turn them off with `weakForms: false` if a listening test or a larger sentence set
+says otherwise.
+
 ## Part 2: a small model trained on ideal control codes
 
 ### What the control codes are (planner.js and engine.js at f494d9d6)
@@ -243,3 +310,5 @@ Measure the ceiling before building a model, in three steps on 10 CMU ARCTIC `bd
 
 Before any of this, take the three free front-end fixes of part 1 (function-word reduction, the 4 missing words,
 homograph variants): they cost minutes and remove a known 6 to 8 points of noise from every later measurement.
+Done the same day (part 1b): they did not lower WER (+2.4 points clean, not significant), and the judge needs a
+fixed seed (`frontend-score.py --seed 0`) before any of these comparisons mean anything.
