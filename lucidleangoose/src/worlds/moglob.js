@@ -25,6 +25,7 @@ import { createTreeLayer, treeOptions } from './moglob-trees.js'
 import { gapMesh, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { addCabs, cabOptions } from './moglob-cabs.js'
+import { seedOf } from '../engine/night-windows.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -111,6 +112,20 @@ function roadRibbons(roads, toLocal, centre, radius, yAt = () => STREET_Y) {
   // Lies on the ground: hidden from the water mirror's camera below it (gpu-mesh.js).
   mesh.userData.reflect = false
   return mesh
+}
+
+/**
+ * Lit windows at night on every material of a cell tile (all are buildings:
+ * blocks, boxes, named buildings). The shader takes floors and place from the
+ * compact boxes' instances (gpu-mesh.js buildingNight); the outlines have no
+ * per-building record in the tiles and get 3.75 m floors and an unknown use.
+ */
+export function markCellNight(scene) {
+  scene.traverse((o) => {
+    if (!o.isMesh) return
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && !m.isMeshBasicMaterial) m.userData.nightWindows = 1
+  })
+  return scene
 }
 
 export async function moglob(world, sun) {
@@ -202,7 +217,10 @@ export async function moglob(world, sun) {
     maxSSE: options.maxSSE,
     maxVertices: options.maxVertices,
     parse: (buffer) =>
-      loader.parseAsync(buffer, '').then((gltf) => (options.compact ? withCompact(gltf) : gltf.scene)),
+      loader
+        .parseAsync(buffer, '')
+        .then((gltf) => (options.compact ? withCompact(gltf) : gltf.scene))
+        .then(markCellNight),
     onChange: () => world.revision++,
     governor,
   })
@@ -237,9 +255,15 @@ export async function moglob(world, sun) {
           await terrain.ensure(...localToGeodetic(frame, [x, 0, z])).catch(() => {})
       if (gapGone) return null
       const pick = gapRows(gap, { major: gapPick === 'major' })
+      // Night windows from data: the use and floors of each row's area.js building (night-use.json).
+      const table = world.londonMap?.night
       const layer = gapMesh(
         pick.map((j) => gap.buildings[j]),
         groundAt,
+        (row) => {
+          const r = table?.at(row[2])
+          return { use: r?.use ?? 0, podium: !!r?.podium, levels: r?.levels ?? null, seed: seedOf(row[2]) }
+        },
       )
       const group = new Group()
       group.name = 'Moglob gap'
@@ -249,8 +273,8 @@ export async function moglob(world, sun) {
       // For the knowledge graph tools (kg-world.js): the drawn gap footprints and their ground.
       if (world.londonMap)
         world.londonMap.gap = pick.map((j, k) => {
-          const [h, floor, , ring] = gap.buildings[j]
-          return { key: 'london-gap:' + j, h, floor, ring, ground: layer.ground[k] }
+          const [h, floor, row, ring] = gap.buildings[j]
+          return { key: 'london-gap:' + j, h, floor, ring, ground: layer.ground[k], row }
         })
       const pool = governor.pool('gap', { kind: 'geometry' })
       pool.report({ vertices: layer.vertices, bytes: layer.bytes })

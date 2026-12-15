@@ -162,7 +162,7 @@ export function lightAt(globe, sky, point) {
 }
 
 /**
- * Night glow of place-layer models (gpu-mesh.js placeNight): 0 by day, 1 from
+ * Night glow of lit windows (gpu-mesh.js buildingNight): 0 by day, 1 from
  * 6 degrees below the horizon, rising from 3 degrees above it (lights go on
  * in the evening before the street is dark).
  */

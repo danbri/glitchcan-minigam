@@ -150,8 +150,11 @@ test('markNightWindows marks the lit materials of a hosted model, not basic or e
 test('Shaders read the slots the CPU writes', async () => {
   const fs = await import('node:fs')
   const mesh = fs.readFileSync(new URL('../src/engine/gpu-mesh.js', import.meta.url), 'utf8')
-  assert.match(mesh, /values\[75\] = kind === 0 \? \(m\.userData\?\.nightWindows \?\? 0\) : 0/)
-  assert.match(mesh, /if\(draw\.haze\.w>0\.\)\{rgb\+=placeNight\(/)
+  // The gain only at night (nightOn), the window clock in glow and haze.xyz (night-windows.js windowClock).
+  assert.match(mesh, /values\[75\] = kind === 0 && nightOn \? \(m\.userData\?\.nightWindows \?\? 0\) : 0/)
+  assert.match(mesh, /values\.set\(clock\.gpu\.subarray\(0, 3\), 76\)/)
+  assert.match(mesh, /values\.set\(clock\.gpu\.subarray\(3, 6\), 72\)/)
+  assert.match(mesh, /if\(draw\.haze\.w>0\.\)\{rgb\+=buildingNight\(i\.wall,i\.panel,/)
   // The night glow's edges in the shader are nightGlow's.
   assert.match(mesh, /let night=1\.-smoothstep\(-\.1,\.05,dot\(sun,upAt\(wp\)\)\);/)
   const lucid = fs.readFileSync(new URL('../src/engine/gpu-lucid.js', import.meta.url), 'utf8')

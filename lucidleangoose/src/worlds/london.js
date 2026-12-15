@@ -9,6 +9,7 @@ import { dressing, surface } from './londonLandscape.js'
 import { facadeMaterial, layout, schedule, roofMaterial } from './londonFacade.js'
 import { traffic } from './londonTraffic.js'
 import { marketOptions, mountLanternMarket } from './lantern-market.js'
+import { PODIUM, nightTable } from '../engine/night-windows.js'
 
 const SCALE = 0.1 // world units per metre
 const QUAY = 3.8
@@ -160,7 +161,7 @@ function waterfront(data, sky, sun, night, outerGround = true) {
   return tile
 }
 
-function towers(data, lamps, sky, sun, patrol, rooftops) {
+function towers(data, lamps, sky, sun, patrol, rooftops, night = null) {
   const panels = []
   const facades = new Batch(),
     roofs = new Batch()
@@ -176,7 +177,14 @@ function towers(data, lamps, sky, sun, patrol, rooftops) {
   ].map((s) => new THREE.Color(s))
   const beacon = new THREE.Color(0.6, 0.018, 0.012),
     gold = new THREE.Color(2, 1, 0.4)
-  for (const [height, min, floors, style, outline] of data.buildings) {
+  if (night) night.drawn = []
+  for (const [row, [height, min, mapFloors, style, outline]] of data.buildings.entries()) {
+    // The night-use table (night-windows.js): the use code in 64ths in the
+    // fraction of panel.w (gpu-facade.js ldnNightWindows), and OSM building:levels
+    // where map.json has no floor count.
+    const record = night?.map(row)
+    const floors = mapFloors || record?.levels || 0
+    const useFraction = record ? (1 + record.use + (record.podium ? PODIUM : 0)) / 64 : 0
     const points = ring(outline)
     const center = points.reduce((s, p) => s.add(p), new THREE.Vector2()).divideScalar(points.length)
     const top = QUAY + height,
@@ -199,14 +207,28 @@ function towers(data, lamps, sky, sun, patrol, rooftops) {
       continue
     }
     roofs.fill([points], top, tint.clone().multiplyScalar(0.8))
-    const { kind, levels, seed: block } = schedule(center.x, center.y, height, min, floors, style)
+    const { kind, levels, seed: block, levelsFromData } = schedule(center.x, center.y, height, min, floors, style)
+    // What the night windows draw, for features_at (night-windows.js nightFacts).
+    if (night)
+      night.drawn[row] = {
+        floors: levels,
+        floorHeight: (height - min) / levels,
+        use: record?.use ?? 0,
+        podium: !!record?.podium,
+        type: record?.type ?? null,
+        floorsFrom: levelsFromData
+          ? mapFloors
+            ? 'OSM building:levels or Wikidata P1101 (map.json, via londat area.js)'
+            : record?.levelsFrom
+          : 'typed default (3.15 m a floor for homes and blocks under 35 m, 4.05 m for towers)',
+      }
     let section = 0
     edges(points, (a, b, len) => {
       const { columns } = layout(len, kind)
       const dir = Math.atan2((b.y - a.y) / len, (a.x - b.x) / len)
       const info = (u, v) => [u, v, dir, kind]
       const wallSeed = (section++ * 41 + seed) % 101
-      for (let i = 0; i < 4; i++) panels.push(columns, levels, block, wallSeed)
+      for (let i = 0; i < 4; i++) panels.push(columns, levels, block, wallSeed + useFraction)
       facades.quad([a.x, bottom, a.y], [b.x, bottom, b.y], [b.x, top, b.y], [a.x, top, a.y], tint, [
         info(0, 0),
         info(columns, 0),
@@ -217,6 +239,20 @@ function towers(data, lamps, sky, sun, patrol, rooftops) {
       if (sun[1] < 0.2 && height > 40 && len > 36) lamps.vertex(a.x, top - 0.6, a.y, gold)
     })
   }
+  // One Canada Square's crown (the spire row) has no windows: features_at there
+  // reports the tower under it (the tallest facade row within 20 m of its centre).
+  if (night)
+    data.buildings.forEach(([h, , , style, outline], row) => {
+      if (style !== 'spire') return
+      const c = ring(outline).reduce((s, p) => s.add(p), new THREE.Vector2()).divideScalar(outline.length / 2)
+      let best = null
+      data.buildings.forEach(([h2, , , s2, o2], j) => {
+        if (s2 === 'spire' || !night.drawn[j] || (best && h2 <= data.buildings[best][0])) return
+        const d = ring(o2).reduce((s, p) => s.add(p), new THREE.Vector2()).divideScalar(o2.length / 2)
+        if (d.distanceTo(c) < 20) best = j
+      })
+      if (best != null) night.drawn[row] = night.drawn[best]
+    })
   const blocks = new THREE.Group()
   if (!rooftops) blocks.add(dressing(data))
   const geometry = facades.geometry()
@@ -286,14 +322,21 @@ export async function london(
 ) {
   const { add, animate, pin, scene } = world
   const photo = import.meta.env.BASE_URL + 'london/rgb2008.jpg'
-  const [data, landmarks, aerial, context] = await Promise.all([
+  const [data, landmarks, aerial, context, nightUse] = await Promise.all([
     loadFile('map.json'),
     loadFile('landmarks.geojson'),
     new THREE.TextureLoader().loadAsync(window.meridianResource?.(photo) ?? photo),
     loadFile('context.json'),
+    // Use and floors of each model building for the night windows (scripts/build-night-use.mjs).
+    loadFile('night-use.json').catch((error) => {
+      console.warn('Night windows without data', error)
+      return null
+    }),
   ])
-  // The footprints the world draws, for the knowledge graph (engine/kg-world.js).
-  world.londonMap = { data, context }
+  const nightUseTable = nightTable(nightUse)
+  // The footprints the world draws, for the knowledge graph (engine/kg-world.js),
+  // and the night-use table (features_at reports floors and use from it).
+  world.londonMap = { data, context, night: nightUseTable }
   aerial.flipY = false
   aerial.colorSpace = THREE.SRGBColorSpace
   aerial.userData.aerial = true
@@ -306,7 +349,7 @@ export async function london(
   const lamps = new Batch()
   const quayLights = patrol ? null : new Batch()
   layer('land', waterfront(data, scene?.background, sun, quayLights, outerGround))
-  const city = towers(data, lamps, scene?.background, sun, patrol, rooftops)
+  const city = towers(data, lamps, scene?.background, sun, patrol, rooftops, nightUseTable)
   if (patrol) city.add(crownPerch())
   city.add(lights(lamps), londonContext(context))
   if (!patrol) {

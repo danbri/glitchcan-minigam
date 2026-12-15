@@ -6,6 +6,7 @@
 // creature packets (agent-control.js); nothing here opens a connection.
 // Tool list, examples and limits: docs/webmcp-20261214.md.
 import { creditStrip, sourcesOf, visibleCredits } from './sources.js'
+import { drawnNight, nightFacts } from './night-windows.js'
 import { Frustum, Matrix4, Vector3 } from 'three'
 import { DOCKLANDS, localFrame } from './geo-frame.js'
 import { registerTools } from '../webmcp.js'
@@ -972,8 +973,10 @@ export function worldTools(host) {
     if (!P) return []
     const rows = P.items()
       .filter((r) => r.at)
-      .map(({ item: it, at, shown }) => ({
+      .map(({ item: it, group, at, shown }) => ({
         name: it.name ?? it.id,
+        // A hosted model's night windows: floors, use and their sources (place-layers-scene.js modelNight).
+        ...(group?.userData.night ? { night: nightFacts({ ...group.userData.night, floorsFrom: group.userData.night.floors_from, useFrom: group.userData.night.use_from }) } : {}),
         kind: 'place',
         layer: it.layer,
         status: it.status,
@@ -1146,6 +1149,11 @@ export function worldTools(host) {
           top_m: round(drawn.top_m),
           note: drawn.unnamed ?? (drawn.key ? 'no graph record for this drawn building' : 'unnamed'),
         }
+    }
+    // The night windows' facts of the building: floors, floor height, use and their sources (read-only).
+    if (out.building) {
+      const night = drawnNight(world(), drawn, ground)
+      if (night) out.building.night = night
     }
     const surface = G.surfaceAt(x, z)
     const nearestOf = (types, r) =>
@@ -1995,7 +2003,7 @@ export function worldTools(host) {
       name: 'features_at',
       readOnly: true,
       description:
-        'What is at a point (Moglob\'s tool): the drawn building there (name, kind, OpenStreetMap id, Wikidata id, height, levels, the drawn footprint or cell tile row), water or park, the road beside it, the ground height and the nearest named places, with the credits of the data. The point: lon and lat (WGS 84), easting and northing (British National Grid), point [x, y, z] (scene frame, crs local), or nothing for the centre of the view. Docklands and Moglob only.',
+        'What is at a point (Moglob\'s tool): the drawn building there (name, kind, OpenStreetMap id, Wikidata id, height, levels, the drawn footprint or cell tile row; building.night: the floors, floor height and use its night windows are drawn with, and the source of each, data or typed default), water or park, the road beside it, the ground height and the nearest named places, with the credits of the data. The point: lon and lat (WGS 84), easting and northing (British National Grid), point [x, y, z] (scene frame, crs local), or nothing for the centre of the view. Docklands and Moglob only.',
       inputSchema: obj({
         lon: P('number', 'Longitude, WGS 84 degrees (give with lat)', { minimum: -180, maximum: 180 }),
         lat: P('number', 'Latitude, WGS 84 degrees (give with lon)', { minimum: -90, maximum: 90 }),

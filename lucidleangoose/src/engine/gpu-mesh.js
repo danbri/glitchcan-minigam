@@ -12,6 +12,10 @@ import {
 import { classifyFacade, facadeMap, gpuFacade } from './gpu-facade.js'
 import { REVERSED_Z, depthCompare } from './depth.js'
 import { bodyUniform, rebaseMatrix, relativeViewProjection } from './floating-origin.js'
+import { windowClock } from './night-windows.js'
+
+// Sine of 8 degrees: above it at the eye and the looked-at point, no window is lit anywhere in view.
+const DAY_SIN = Math.sin((8 * Math.PI) / 180)
 
 // All passes receive distinct camera/model uniforms. Model and bone coordinates
 // remain local in VRAM, including the humpback's undeformed pigment coordinates.
@@ -75,6 +79,26 @@ struct Vary {
   o.wall=i.wall;
   o.panel=i.panel;
   o.bodyY=b;
+  // Night windows from data (kind 0 with a gain; fragment buildingNight): wall gets
+  // metres about the building's foot, panel the building's record (night-windows.js
+  // nightRecord: floors, floor height cm, (base + 100 m) dm, use code + 32 seed).
+  if(u32(draw.emissionKind.w)==0u && draw.haze.w>0.){
+    let hgt=length(i.b.xyz);
+    if(i.panel.x>0.){
+      o.wall=vec4f(i.pos.x,i.pos.y-(.1*i.panel.z-100.),i.pos.z,1.);
+    }else if(abs(hgt-1.)>1e-4 || dot(i.d.xyz,i.d.xyz)>0.){
+      // Moglob compact boxes (moglob-compact.js): a unit box per building from its
+      // foot (ground - drop_m 3) up; height and place from the instance. Floors of
+      // the cells' storey_m (3 m): the cells' heights from building:levels or
+      // Overture num_floors are floors x 3 m, so these give their floor count.
+      let H=max(hgt-3.,1.);
+      let fl=max(1.,round(H/3.));
+      o.panel=vec4f(fl,100.*H/fl,1000.,32.*floor(1024.*ldnHash(floor(i.d.xz*.5)+vec2f(.37,.71))));
+      o.wall=vec4f(i.pos.x*length(i.a.xyz),i.pos.y*hgt-3.,i.pos.z*length(i.c.xyz),1.);
+    }else{
+      o.wall=vec4f(i.pos,0.);
+    }
+  }
   return o;
 }
 
@@ -309,34 +333,98 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->vec3f {
   return draw.emissionKind.rgb+(diffuse+spec)*.3183099;
 }
 
-// Night light of place-layer models (place-layers-scene.js: draw.haze.w, the
-// gain): Moglob lights its buildings' windows after dark (londat
-// docklands/materials.js nightNew); a hosted glTF has no window data, so this
-// is a grid in model metres on the walls (storeys 3.75 m, bays 1.6 m). Each
-// run of 8 bays on a storey has its own lit share (15 to 60 %), warm to cool
-// white. Level of detail as Moglob's: where a pixel spans more than a bay the
-// storey shows its run's mean (lit floors stay bands), where it spans more
-// than a storey the wall's mean. A faint self-light keeps the form readable.
+// Lit share of a use at the world's instant (night-windows.js windowClock:
+// glow = homes, offices, hotels, shops; haze.xy = civic, industrial). Car parks
+// and hospitals are steady; unknown uses mix homes and offices by height.
+fn useShare(u:u32,H:f32)->f32{
+  let A=draw.glow;
+  switch(u){
+    case 1u:{return A.x;}
+    case 2u:{return A.y;}
+    case 3u:{return A.z;}
+    case 4u:{return draw.haze.z;}
+    case 5u:{return .85;}
+    case 6u:{return draw.haze.y;}
+    case 7u:{return draw.haze.x;}
+    case 8u:{return .62;}
+    case 9u:{return 0.;}
+    default:{return mix(A.x,A.y,smoothstep(30.,60.,H));}
+  }
+}
+
+// Night windows of a building from data (night-windows.js; docs/night-windows-data-20261215.md):
+// floor bands at the building's own floor height, lit by the share of its usage at
+// the instant. m: metres about the foot (vertex shader; m.w 0: no foot known, the
+// frame's metres), rec: the record (floors, floor height cm, base, code + 32 seed;
+// rec.x 0: none, then 3.75 m floors and an unknown usage). Offices light whole floors
+// in zones (a few rooms on dark floors: cleaners, late work), homes and hotels light
+// flats of 2 to 4 bays; the top floor of a block over 45 m and a plant floor every
+// 14 to 23 floors over 100 m stay dark; a lobby and a shop ground floor are lit.
+// Level of detail as Moglob's nightNew: where a pixel spans more than a bay a floor
+// shows its mean (lit floors stay bands), past a floor the building's mean.
 // It follows the sun at the point (sun-sky.js nightGlow): 0 by day, full from -6 degrees.
-fn placeNight(local:vec3f,base:vec3f,wp:vec3f,sun:vec3f,gain:f32)->vec3f{
-  let ln=cross(dpdy(local),dpdx(local));
-  let g=vec2f(select(local.x,local.z,abs(ln.x)>abs(ln.z)),local.y)/vec2f(1.6,3.75);
+fn buildingNight(m:vec4f,rec:vec4f,base:vec3f,wp:vec3f,sun:vec3f,gain:f32)->vec3f{
+  let ln=cross(dpdy(m.xyz),dpdx(m.xyz));
+  let has=rec.x>0.;
+  let w=u32(rec.w);
+  let usage=select(0u,w&15u,has);
+  let fh=select(3.75,max(rec.y*.01,1.),has);
+  let office=usage==2u||usage==4u||usage==6u||usage==7u;
+  let bay=select(select(2.6,1.5,office),3.6,usage==3u||usage==5u);
+  let g=vec2f(select(m.x,m.z,abs(ln.x)>abs(ln.z)),m.y)/vec2f(bay,fh);
   let fw=fwidth(g);
   let night=1.-smoothstep(-.1,.05,dot(sun,upAt(wp)));
   // By day: nothing more (after the derivatives, which need uniform control flow).
   if(night<=0.){return vec3f(0.);}
+  let sd=select(ldnHash(floor(m.xz*.02)+vec2f(1.7,3.9))*1024.,f32(w>>5u),has);
+  let N=select(1e4,rec.x,has);
+  let H=select(m.y,N*fh,has);
   let wall=1.-smoothstep(.5,.8,abs(ln.y)/max(length(ln),1e-20));
   let cell=floor(g);
   let f=fract(g);
-  let run=vec2f(floor(cell.x/8.),cell.y);
-  let share=.15+.45*ldnHash(run+vec2f(5.3,1.9));
-  let warm=mix(vec3f(1.,.62,.3),vec3f(.86,.9,1.),ldnHash(run.yx+vec2f(11.3,.7)));
-  let lit=step(1.-share,ldnHash(cell+vec2f(3.1,7.7)));
-  let row=saturate((.3-abs(f.y-.55))/max(fw.y,1e-4));
-  let pane=saturate((.38-abs(f.x-.5))/max(fw.x,1e-4))*row;
-  let bands=mix(lit*pane,share*.76*row,smoothstep(.3,.8,fw.x));
-  let mean=mix(bands,.375*.76*.6,smoothstep(.45,1.1,fw.y));
-  return night*gain*(.62*mean*warm*wall+.05*base);
+  let fl=cell.y;
+  let p=useShare(usage,H);
+  // floors with no lit rooms: above the roof, the top of a block over 45 m, plant floors over 100 m
+  let plantN=floor(ldnHash(vec2f(sd,5.9))*10.)+14.;
+  let plant=(fl>=N) || (fl<0.) || (H>45. && fl>=N-1.) || (H>100. && fl>3. && fract(fl/plantN)<.5/plantN);
+  let live=select(1.,0.,plant);
+  let lf=step(ldnHash(vec2f(fl,sd*.13)),p)*live;
+  // offices: whole floors in zones; a few rooms on a dark floor
+  let zone=floor(cell.x/(6.+floor(ldnHash(vec2f(sd,1.3))*6.)));
+  let zh=ldnHash(vec2f(zone,fl)+sd*.05);
+  let litO=(lf*step(.18,zh)+(1.-lf)*step(1.-p*.12,zh))*live;
+  // homes and hotels: flats of 2 to 4 bays, the same split on every floor; most rooms of a lit flat
+  let nF=select(floor(ldnHash(vec2f(sd,1.7))*3.)+2.,1.,usage==3u);
+  let fid=floor((cell.x+floor(ldnHash(vec2f(sd,2.3))*nF))/nF);
+  let flat=step(ldnHash(vec2f(fid,fl)+sd*.031),p);
+  let rh=ldnHash(cell+vec2f(sd*.07,7.));
+  let litH=(flat*step(.32,rh)+(1.-flat)*step(1.-p*.05,rh))*live;
+  var lit=select(litH,litO,office);
+  if(usage==5u){lit=live;}
+  // the window in its cell: offices floor-to-ceiling glass, rooms a punched window
+  let half=select(vec2f(.26,.29),vec2f(.46,.4),office||usage==5u);
+  let pane=saturate((half.x-abs(f.x-.5))/max(fw.x,1e-4))*saturate((half.y-abs(f.y-.52))/max(fw.y,1e-4));
+  let cov=4.*half.x*half.y;
+  // far: the floor's mean (lit office floors stay bands), then the building's
+  let floorMean=select(p,lf*.85+(1.-lf)*p*.12,office)*live;
+  var L=mix(lit*pane,floorMean*cov,smoothstep(.3,.8,fw.x));
+  L=mix(L,p*cov*.8,smoothstep(.45,1.1,fw.y));
+  // colour: offices 3700 to 5200 K by building, homes mostly warm (u squared), hotels warmer, car parks green-white and dim
+  let u=ldnHash(vec2f(fid,fl)+vec2f(3.1,sd*.011));
+  var tint=mix(vec3f(1.,.6,.3),vec3f(.92,.95,1.),u*u*select(1.,.55,usage==3u));
+  if(office || usage==8u){tint=mix(vec3f(1.,.86,.68),vec3f(.9,.94,1.),.45+.35*ldnHash(vec2f(sd,3.1)));}
+  if(usage==5u){tint=vec3f(.55,.66,.58);}
+  // the ground floor: a lit lobby (offices, hotels, blocks over 20 m), or a shop by the hour
+  let ground=fl==0. && has;
+  let podium=ground && (w&16u)!=0u;
+  let lobby=ground && H>20. && usage!=5u && usage!=9u && ldnHash(vec2f(sd,9.2))<select(.65,1.,office||usage==3u);
+  if(lobby){L=mix(cov,.5*cov,smoothstep(.3,.8,fw.x));tint=vec3f(1.,.86,.66);}
+  if(podium){
+    let shop=step(ldnHash(vec2f(floor(cell.x/3.),sd)),draw.haze.z*.85+.05);
+    L=mix(shop*saturate((.45-abs(f.x-.5))/max(fw.x,1e-4)),draw.haze.z*.8,smoothstep(.3,.8,fw.x));
+    tint=mix(vec3f(1.,.74,.46),vec3f(1.,.86,.68),ldnHash(vec2f(sd,4.4)));
+  }
+  return night*gain*(.62*L*tint*wall+.05*base);
 }
 
 // A clear coat (car paint, glass; vehicles.js userData.coat in draw.glow.w): the
@@ -417,7 +505,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
       let base=rgb;
       let sh=sunShadow(i.wp,n,sun);
       rgb=litMesh(base,n,v,sun,i.wp,mix(1.,sh.x,sh.y));
-      if(draw.haze.w>0.){rgb+=placeNight(i.local,base,i.wp,sun,draw.haze.w);}
+      if(draw.haze.w>0.){rgb+=buildingNight(i.wall,i.panel,base,i.wp,sun,draw.haze.w);}
       if(draw.glow.w>0.){let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w); rgb=c.rgb; alpha=mix(alpha,1.,c.w);}
     }else if(kind==28u){
       let sh=sunShadow(i.wp,n,sun);
@@ -1032,6 +1120,10 @@ export function createMeshGPU(device, format, depthFormat) {
         for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)
       } else enqueue(mesh.material)
     })
+    // Night windows: the shares of lit rooms by use at the world's instant (night-windows.js),
+    // and none at all while the eye and the looked-at point are in daylight (no cost by day).
+    const clock = windowClock(view.world)
+    const nightOn = sky?.mode === 'instant' ? Math.min(sky.sunUp, sky.targetSunUp) < DAY_SIN : !!preset.night
     // At an instant the day's light and ambient, scaled per point by the shader (litMesh).
     const ambient = sky?.ambient ?? preset.ambient ?? 1.5
     if (!hemi) {
@@ -1120,8 +1212,14 @@ export function createMeshGPU(device, format, depthFormat) {
         u.haze.value.toArray(values, 72)
         u.glow.value.toArray(values, 76)
       }
-      // Night windows of place-layer models (placeNight); the haze slot is free outside kind 21.
-      values[75] = kind === 0 ? (m.userData?.nightWindows ?? 0) : 0
+      // Night windows from data (buildingNight, gpu-facade.js ldnNightWindows): the gain and the
+      // window clock (homes, offices, hotels in glow.xyz; civic, industrial, shops in haze.xyz).
+      // These slots are free outside kinds 21 and 28; glow.w stays the clear coat.
+      if (kind <= 1) {
+        values[75] = kind === 0 && nightOn ? (m.userData?.nightWindows ?? 0) : 0
+        values.set(clock.gpu.subarray(0, 3), 76)
+        values.set(clock.gpu.subarray(3, 6), 72)
+      } else if (kind !== 21) values[75] = 0
       // Clear coat of vehicle paint and glass (coatOver); the glow slot is free outside kind 21.
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
       // Wind in trees (kind 28, the vertex stage): sway per metre squared of height.

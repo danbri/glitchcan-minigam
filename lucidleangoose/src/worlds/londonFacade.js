@@ -30,7 +30,7 @@ export function schedule(x, z, h, base, floors, style) {
   const nominal = domestic || h < 35 ? 3.15 : 4.05
   const good = floors > 0 && extent / floors >= 2.5 && extent / floors < 5.3
   const levels = good ? floors : Math.max(1, Math.round(extent / nominal))
-  return { kind, levels, seed: canada ? 721 : seed }
+  return { kind, levels, seed: canada ? 721 : seed, levelsFromData: good }
 }
 
 export function layout(length, kind) {

@@ -8,6 +8,8 @@
 // against the world clock (setClock). Same-origin files only.
 // Design: docs/time-and-place-layers-20261214.md.
 import {
+  Box3,
+  BufferAttribute,
   BufferGeometry,
   Float32BufferAttribute,
   Group,
@@ -18,6 +20,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { docklandsFrame } from './webmcp-world.js'
 import { creditLine, gate, readLayer, sameOrigin, statusLabel } from './place-layers.js'
+import { FLOOR_HEIGHT, USE, floorsOf, nightRecord, seedOf } from './night-windows.js'
 
 const QUAY = 3.8 // metres: ground of the London world's extract
 const COLOURS = {
@@ -66,16 +69,25 @@ function ribbon(points, width, colour) {
 }
 
 /**
- * Lit windows at night for a hosted model (gpu-mesh.js placeNight): every
+ * Lit windows at night for a hosted model (gpu-mesh.js buildingNight): every
  * lit (standard) material of the model gets userData.nightWindows, the
  * emission gain. Moglob lights its buildings after dark; a model with its own
  * emission keeps it and gets none added. Returns the number of materials marked.
+ * record (night-windows.js nightRecord, in the model's metres): put on every
+ * vertex of the model's meshes (attribute panel), so the floor bands are the
+ * building's; without it the shader uses 3.75 m floors and an unknown use.
  */
-export function markNightWindows(root, gain = 1) {
+export function markNightWindows(root, gain = 1, record = null) {
   const seen = new Set()
   let marked = 0
   root.traverse((o) => {
     if (!o.isMesh) return
+    if (record && !o.geometry.attributes.panel) {
+      const n = o.geometry.attributes.position.count
+      const a = new Uint16Array(4 * n)
+      for (let i = 0; i < n; i++) a.set(record, 4 * i)
+      o.geometry.setAttribute('panel', new BufferAttribute(a, 4))
+    }
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m || seen.has(m) || m.isMeshBasicMaterial || m.isShaderMaterial) continue
       seen.add(m)
@@ -85,6 +97,33 @@ export function markNightWindows(root, gain = 1) {
     }
   })
   return marked
+}
+
+/**
+ * Night facts of a hosted model: use and floors from its manifest item
+ * (use, floors: not in Moglob's manifest version 1; kept for a manifest that
+ * adds them), else a typed default: an office tower (FLOOR_HEIGHT) over the
+ * item's height (height_m, else the model's top). from says which.
+ */
+export function modelNight(it, scene) {
+  let top = it.height_m
+  if (!(top > 0) && scene) {
+    const box = new Box3().setFromObject(scene)
+    top = box.isEmpty() ? 30 : box.max.y
+  }
+  const named = it.use && USE[it.use] != null ? USE[it.use] : null
+  const use = named ?? USE.office
+  const f = floorsOf({ height: top, levels: it.floors ?? null, use })
+  return {
+    ...f,
+    height: top,
+    use,
+    base: 0,
+    podium: false,
+    seed: seedOf(it.id ?? 'model'),
+    floors_from: f.from === 'data' ? 'the model manifest (floors)' : 'typed default: ' + FLOOR_HEIGHT[use] + ' m a floor over ' + top + ' m',
+    use_from: named != null ? 'the model manifest (use)' : 'typed default (an office tower); the scheme data give no use per floor',
+  }
 }
 
 /**
@@ -148,7 +187,13 @@ export async function attachPlaceLayers(world, specs, options = {}) {
   async function loadModel(it, g, url) {
     if (!sameOrigin(url, page)) throw Error('model not on the page origin; not fetched')
     const { scene } = await loader.loadAsync(url)
-    markNightWindows(scene)
+    // The night windows' floors and use (docs/night-windows-data-20261215.md): the
+    // manifest's use and floor count where it gives them, else an office tower's
+    // typed default (4 m floors) over its height. Neither londat nor the manifest
+    // has the scheme's floor count or uses per floor for riverside-south.
+    const night = modelNight(it, scene)
+    g.userData.night = night
+    markNightWindows(scene, 1, nightRecord(night))
     g.add(scene)
     world.revision = (world.revision ?? 0) + 1
   }

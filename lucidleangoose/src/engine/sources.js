@@ -93,11 +93,20 @@ export const SOURCES = Object.freeze({
     attribution: 'Docklands model by danbri/londat (3 October 2026 export), from © OpenStreetMap contributors (ODbL 1.0) and Environment Agency data (OGL v3.0).',
     homepage: 'https://github.com/danbri/londat/blob/main/cwplans/DATA-REGISTER.md',
   },
+  'osm-building-use': {
+    name: 'OpenStreetMap building use and floors (via londat)',
+    provides:
+      'Night windows: the use of each Docklands model building (building=*, a shop or amenity in or on the outline) and its floor count (building:levels), per building',
+    licence: ODBL,
+    attribution:
+      '© OpenStreetMap contributors (ODbL 1.0): building, building:levels, shop and amenity tags, joined to the Docklands model by danbri/londat (building-keys.json, materials.json); public/london/night-use.json.',
+    homepage: 'https://github.com/danbri/londat/blob/main/cwplans/DATA-REGISTER.md',
+  },
   wikidata: {
     name: 'Wikidata',
     provides: 'Landmark facts',
     licence: { name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
-    attribution: 'Landmark facts from Wikidata (CC0), via londat.',
+    attribution: 'Landmark facts and the floor counts of a few Canary Wharf towers (P1101) from Wikidata (CC0), via londat.',
     homepage: 'https://www.wikidata.org/',
   },
   ostn15: {
@@ -175,8 +184,8 @@ export const SOURCES = Object.freeze({
 /** The base sources of each world (its id in worlds/index.js). */
 export const WORLD_SOURCES = Object.freeze({
   titan: ['lucid-goose'],
-  london: ['londat', 'osm', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],
-  moglob: ['moglob', 'osm', 'overture', 'microsoft-buildings', 'ghs-built-h', 'londat', 'ea-lidar', 'ea-aerial'],
+  london: ['londat', 'osm', 'osm-building-use', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],
+  moglob: ['moglob', 'osm', 'osm-building-use', 'overture', 'microsoft-buildings', 'ghs-built-h', 'londat', 'ea-lidar', 'ea-aerial'],
   titancity: ['drift-city', 'iau-titan'],
   arctic: ['lucid-goose'],
   rig: ['lucid-goose'],

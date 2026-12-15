@@ -17,6 +17,14 @@ context.json. The patrol follows selected road lines and open plaza space.
 With --gap-only it writes ./gap.json (ODbL 1.0): the model buildings that
 map.json and context.json leave out, drawn in #moglob only.
 
+./night-use.json (ODbL 1.0, written by ../../scripts/build-night-use.mjs):
+the use class (OpenStreetMap building=*, the parent outline's tag, and
+shop or amenity points on the outline) and the floor count (OpenStreetMap
+building:levels, or Wikidata P1101 via londat) of each building in the
+area.js model. It drives the night windows. No names, no addresses, no
+other attributes. Sources: londat cwplans/docklands/data/building-keys.json
+and materials.json (evidence bits 32 and 64 only).
+
 Aerial photography 2007-08 © Environment Agency, Open Government Licence v3.0
 The ground texture ./rgb2008.jpg is a 3 m per pixel mosaic by londat of
 40 cm colour imagery flown from 25 August 2007 to 18 October 2008.

@@ -216,8 +216,37 @@ fn ldnNightWindows(m:vec3f,tint:vec3f,face:vec4f,info:vec4f,v:vec3f) -> vec3f {
     occupancy=.048+.12*smoothstep(.47,.91,storey);
     kelvin=mix(warm,white,.14);
   }
+  // The use and the hour (night-windows.js; docs/night-windows-data-20261215.md):
+  // london.js puts the building's use code + 1 in 64ths in the fraction of
+  // info.w (0: no use in the data). The window clock is draw.glow.xyz (homes,
+  // offices, hotels) and draw.haze.xyz (civic, industrial, shops). With a use,
+  // the lit share is the use's at the instant: offices, shops, civic and
+  // industrial light whole floors (storey: the floor's hash), homes and hotels
+  // rooms. Without one, the pattern above (set at a weekday 22:00, Moglob's
+  // default clock) is scaled by its family's share now against 22:00.
+  let coded=round(fract(info.w)*64.);
+  let code=u32(max(coded,1.))-1u;
+  let usage=select(0u,code&15u,coded>0.);
+  let A=draw.glow;
+  // (the hand-set towers, Landmark Pinnacle and the round tower, keep their pattern, by the clock)
+  if(usage==0u || pinnacle || roundTower){
+    occupancy*=select(A.y/.30,A.x/.36,housing||stone||brick||roundTower||usage==1u);
+  }else if(usage==1u || usage==3u){
+    occupancy=select(A.x,A.z,usage==3u)*(.75+.5*district);
+  }else if(usage==8u){
+    occupancy=.62;
+  }else if(usage==5u){
+    occupancy=.85;
+  }else if(usage==9u){
+    occupancy=0.;
+  }else{
+    let p=select(select(select(A.y,draw.haze.z,usage==4u),draw.haze.y,usage==6u),draw.haze.x,usage==7u);
+    occupancy=select(.02+.1*p*district,.95,storey<p);
+  }
   let lobby=1.-smoothstep(.88,1.12,y);
-  occupancy=mix(occupancy,.63,select(lobby,0.,brick));
+  // a shop ground floor (OSM shop or amenity in the outline) lit by the shops' hour, else a lobby
+  let ground=select(.63,draw.haze.z*.9+.05,(code&16u)!=0u && coded>0.);
+  occupancy=mix(occupancy,ground,select(lobby,0.,brick && (code&16u)==0u));
   let occupied=smoothstep(.947,1.035,occupancy+suite);
   let curtains=.061+.939*smoothstep(.048,.29,pane);
   let clear=select(1.,.035,riser<.065 && !steel);
