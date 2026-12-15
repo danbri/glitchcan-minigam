@@ -79,6 +79,43 @@ export function lifeOf(code) {
   return { kind: code > 0 ? 'flat' : 'round', top, column: Math.round((a - top) * 64), heart: heart ? (code > 0 ? Math.round(top / 1.06) : top) : 0 }
 }
 
+// Drift's tree slot is 6.5 m (scene.wgsl TS, titan-wild.js TS); slot ids wrap every 768 * 4.
+/**
+ * Drift's city trees (scene.wgsl treeParams, the branch for cells that are not wild): the 16 slots of city cell
+ * (cx, cz), kept on the cell's edge slots (all of them in an open lot, type 5) where a hash is under 1.1 times the
+ * forest density (smoothstep 0.12 to 0.55 of forestF); not on the Assembly Hall's avenue. Broadleaf crowns:
+ * R = (2.3 to 4.0) (0.72 + 0.28 dens), trunk 2.2 + 3 h55 (0.6 + 0.4 dens). [{ x, z, R, th, s, h }] (local metres).
+ */
+export function cityTrees(gen, cx, cz, typ, out = []) {
+  const mix = (a, b, t) => a + (b - a) * t
+  for (let k = 0; k < 16; k++) {
+    const mx = k % 4,
+      mz = k >> 2
+    const inner = (mx === 1 || mx === 2) && (mz === 1 || mz === 2)
+    if (inner && typ !== 5) continue
+    const idx = cx * 4 + mx,
+      idz = cz * 4 + mz
+    const ix = gen.wrapN(idx, 768 * 4),
+      iz = gen.wrapN(idz, 768 * 4)
+    const x = (idx + 0.5 + (gen.hsh(ix, iz, 56) - 0.5) * 0.35) * 6.5,
+      z = (idz + 0.5 + (gen.hsh(ix, iz, 57) - 0.5) * 0.35) * 6.5
+    const wx = gen.wrapP(x),
+      wz = gen.wrapP(z)
+    const dens = gen.sstep(0.12, 0.55, gen.forestF(wx, wz))
+    const avenue = !!gen.REG.city && Math.abs(wx - 728) < 40 && wz > -640 && wz < -140
+    if (avenue || !(gen.hsh(ix, iz, 58) < dens * 1.1)) continue
+    out.push({
+      x,
+      z,
+      R: mix(2.3, 4.0, gen.hsh(ix, iz, 59)) * (0.72 + 0.28 * dens),
+      th: 2.2 + 3 * gen.hsh(ix, iz, 55) * (0.6 + 0.4 * dens),
+      s: mix(0.85, 1.3, gen.hsh(ix, iz, 60)),
+      h: gen.hsh(ix, iz, 53),
+    })
+  }
+  return out
+}
+
 // The parts of one lot (cx, cz) into acc { parts, signs, stalls, markets, trees, lots, giants }; returns the lot or null (wild).
 function planLot(gen, cx, cz, acc) {
   const { C, hsh } = gen
@@ -93,6 +130,9 @@ function planLot(gen, cx, cz, acc) {
   }
   const o = gen.cellAt(cx, cz)
   if (o.wild) return null
+  // Drift's city trees on the cell's slots (cityTrees: the verges, and all of an open lot), only in cells Drift marks
+  // with a tree top (scene.wgsl cellSDF: treesSDF runs where cell.treeTop > 0)
+  if (o.treeTop > 0) cityTrees(gen, cx, cz, o.typ, trees)
   const x = (cx + 0.5) * C + o.offx,
     z = (cz + 0.5) * C + o.offz
   const zone = (o.fl >> 15) & 7
@@ -177,7 +217,11 @@ function planLot(gen, cx, cz, acc) {
     part('organic', x, 0, z, 1, (h + 4.5) / 61, 1, o.s * 6.28, [0.36, 0.37, 0.37])
     if (hsh(cseed, 5, 781) < (h >= 12 * 4.2 ? 0.9 : 0.3)) parts[parts.length - 1].life = lifeCode('round', h - 1.5, cseed)
   }
-  else if (o.typ === 4) trees.push({ x, z, h: o.h, s: o.s })
+  else if (o.typ === 4) {
+    // Drift's ruin (scene.wgsl ruin(), material 8): a roofless stone shell, baked at half widths 6 m and 30 m high
+    // (titan-forms.js driftRuin), scaled to the cell's half widths times 0.7 and its height
+    part('ruin', x, 0, z, (o.wx * 0.7) / 6, o.h / 30, (o.wz * 0.7) / 6, 0, [1, 1, 1])
+  }
   else if (o.typ === 13) {
     // the corporate pyramid: stepped, glass and stone
     for (let k = 0; k < 8; k++) {
@@ -242,11 +286,16 @@ function planGiant(gen, bx, bz, acc) {
   } else if (gen.hiveHas(bx, bz) || gen.fabHas(bx, bz)) {
     part('wall', x, 0, z, 200, gen.hiveHas(bx, bz) ? 190 : gen.FAB_H, 200, 0, [0.13, 0.12, 0.11])
   } else {
-    // the megatower: a drum with bright rings
-    part('drum', x, 0, z, 52, H, 52, 0, [0.08, 0.09, 0.12])
-    for (const k of [0.35, 0.6, 0.82, 0.97]) part('ring', x, H * k, z, 58, 1.2, 58, 0, [0.4, 0.8, 1])
-    part('mast', x, H, z, 1.2, 30, 1.2, 0, [0.6, 0.55, 0.5])
-    signs.push({ kind: 'beacon', x, y: H + 30, z, face: 0, w: 3, h: 3 })
+    // the megatower: Drift's twisted crystal cluster (scene.wgsl giantSDF, baked in titan-forms.js driftGiant) and
+    // its one ring, 42 m in radius at 0.62 of the height, tilted 0.25 + 0.2 s2 (Drift turns its tilt slowly; here
+    // it stands still), only on the spire in the core
+    const bw = [gen.wrapN(bx, 96), gen.wrapN(bz, 96)]
+    const s2 = gen.hsh(bw[0], bw[1], 23)
+    part('giant', x, 0, z, 1, 1, 1, 0, [0.08, 0.09, 0.12])
+    parts[parts.length - 1].block = bw
+    part('ring', x, H * 0.62 - 1, z, 84, 2, 84, 0, [0.4, 0.8, 1])
+    parts[parts.length - 1].rx = 0.25 + 0.2 * s2
+    signs.push({ kind: 'beacon', x, y: H + 2, z, face: 0, w: 3, h: 3 })
   }
 }
 /**

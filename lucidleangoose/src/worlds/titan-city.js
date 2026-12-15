@@ -63,7 +63,8 @@ import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { globeCamera } from '../engine/globe-camera.js'
 import { globePath } from '../engine/webmcp-world.js'
-import { bakeGeometry, bakeTitanForm } from './titan-forms.js'
+import { bakeGeometry, bakeTitanForm, driftGiant, driftRuin } from './titan-forms.js'
+import { meshSDF } from '../engine/sdf-mesh.js'
 import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
 import { residents } from './titan-people.js'
@@ -96,7 +97,7 @@ export const PLANET_FROM = 1500
 const LAND_HALF = 13312
 const DEG = Math.PI / 180
 const ZONES = ['financial core', 'neon strip', 'old town', 'Chinatown', 'industrial works', 'spaceport', 'dorms', 'crystal gardens']
-const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing', 4: 'park', 5: 'open lot', 6: 'landmark', 8: 'organic tower', 9: 'works', 10: 'spaceport pad', 11: 'tower', 13: 'pyramid' }
+const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing', 4: 'ruin', 5: 'open lot', 6: 'landmark', 8: 'organic tower', 9: 'works', 10: 'spaceport pad', 11: 'tower', 13: 'pyramid' }
 
 /**
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
@@ -344,6 +345,32 @@ function facadeMaterial(name = 'Drift City facade') {
   })
 }
 
+// Drift's megatower at the spire's block, baked (titan-forms.js driftGiant; 2.3 m cells, about 0.25 s once a page).
+function giantGeometry(gen) {
+  const b = gen.DESIGN.spire.block
+  const G = driftGiant(gen.hsh, [gen.wrapN(b[0], 96), gen.wrapN(b[1], 96)])
+  const bake = meshSDF((x, y, z) => G.field(x, y, z)[0], G.box, 96, { color: () => [1, 1, 1] })
+  return bakeGeometry(bake)
+}
+
+// Drift's ruin (titan-forms.js driftRuin) baked once (24 cells: 1.6 m), coloured by Drift's material 8: stone (0.42,
+// 0.4, 0.35) under dark moss (0.06, 0.1, 0.03) on up-facing and low surfaces, broken by vnoise (key 17).
+function ruinGeometry(gen, cells) {
+  const R = driftRuin()
+  const sst = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  const bake = meshSDF((x, y, z) => R.field(x, y, z)[0], R.box, cells, {
+    occlusion: 0.6,
+    color: (p, n, occ) => {
+      const m = sst(0.35, 0.75, n[1] * 0.4 + 0.5 + (gen.vnoise(p[0] + p[2], p[1] * 0.35, 17) - 0.5) * 0.8 - p[1] * 0.01)
+      return [0.42 + (0.06 - 0.42) * m, 0.4 + (0.1 - 0.4) * m, 0.35 + (0.03 - 0.35) * m].map((c) => c * (0.55 + 0.45 * occ))
+    },
+  })
+  return bakeGeometry(bake)
+}
+
 // Unit shapes with their base at y = 0 (instances scale them in metres).
 function unitShapes() {
   const box = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0)
@@ -363,6 +390,10 @@ function unitShapes() {
   gable.setAttribute('position', new Float32BufferAttribute(tri.flatMap((i) => P[i]), 3))
   gable.computeVertexNormals()
   const wheel = new TorusGeometry(9, 0.3, 6, 40).rotateY(Math.PI / 2).translate(0, 10, 0)
+  // the lit rings: an open band (no caps) of radius 0.5 and height 1, for the round towers' rings (their caps were
+  // inside the tower) and the megatower's ring (scene.wgsl giantSDF: a torus 42 m in radius, its tube 0.7 m plus
+  // 0.0025 of the distance; here a band 2 m high), one draw for both (the Quest's 100 draws)
+  const halo = new CylinderGeometry(0.5, 0.5, 1, 48, 1, true).translate(0, 0.5, 0)
   // a tube piece: an open cylinder along +z from 0 to 1 (12 sides near, 8 in the mid band)
   const tube = new CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)
   const tubeMid = new CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)
@@ -385,7 +416,7 @@ function unitShapes() {
   const paving = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const uv = paving.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * (16 / 6))
-  return { box, cap, drum, round, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
+  return { box, cap, drum, round, dome, gable, wheel, halo, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
 }
 /** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
 function withoutFace(box, face) {
@@ -890,11 +921,18 @@ export async function titanCity(world, sun) {
     organic: bakeGeometry(bakeTitanForm('organic', 28)),
     pagoda: bakeGeometry(bakeTitanForm('pagoda')),
     stall: bakeGeometry(bakeTitanForm('teaStall', 28)),
-    tree: formGeometry(bakeForm(FORMS[0], 1)),
+    // Drift's city trees (planBlock cityTrees: up to about 600 a forested block) at level 3 (26 vertices: Drift's crown
+    // is an ellipsoid and two spheres); level 2 (105) near made the phone tier refuse 10 of the market's blocks
+    tree: formGeometry(bakeForm(FORMS[0], 3)),
     crystalMid: bakeGeometry(bakeTitanForm('crystal', 24)),
     organicMid: bakeGeometry(bakeTitanForm('organic', 20)),
     stallMid: bakeGeometry(bakeTitanForm('teaStall', 14)),
-    treeMid: formGeometry(bakeForm(FORMS[0], 2)),
+    treeMid: formGeometry(bakeForm(FORMS[0], 3)),
+    // Drift's megatower, the ringed spire in the core (one block: DESIGN.spire), baked once at 2.3 m cells
+    giant: giantGeometry(gen),
+    // the ruin (about 11 a block in the core): one bake of 631 vertices at every detailed distance (in two bands it
+    // took four more draws, over the Quest's 100; a finer bake of 2,071 made the phone tier refuse blocks)
+    ruin: ruinGeometry(gen, 24),
   }
   // The two bands of a detailed block (titan-city-stream.js): the shapes that change with distance.
   const BANDS = {
@@ -916,12 +954,14 @@ export async function titanCity(world, sun) {
     round: [S.round, facade],
     roundStone: [S.round, stoneFacade],
     dome: [S.dome, plain],
-    ring: [S.drum, stripLight],
+    ring: [S.halo, stripLight],
     strip: [S.box, stripLight],
     wheel: [S.wheel, plain],
     crystal: [forms.crystal, baked],
     organic: [forms.organic, baked],
     pagoda: [forms.pagoda, baked],
+    giant: [forms.giant, facade],
+    ruin: [forms.ruin, baked],
   }
   // vertices for the governor: the template's vertices times its instances (what the vertex stage runs)
   const vertsOf = (g) => g.attributes.position.count
@@ -959,7 +999,7 @@ export async function titanCity(world, sun) {
   }
   const writePart = (cx, cz) => (o, p, c) => {
     o.position.set(p.x - cx, p.y, p.z - cz)
-    o.rotation.set(0, p.ry, 0)
+    o.rotation.set(p.rx ?? 0, p.ry, 0)
     o.scale.set(p.sx, p.sy, p.sz)
     c.setRGB(...p.tint)
   }
@@ -970,17 +1010,18 @@ export async function titanCity(world, sun) {
     const meshes = []
     const add = adder(g, meshes)
     for (const name of BANDED) add(L[name], name === 'organic' ? organicFacade : baked, plan.parts.filter((p) => p.mesh === name), writePart(cx, cz), 'Drift ' + name)
-    // park trees (Drift's broadleaf crown, ported in nature-forms.js): level 1 near, level 2 in the mid band
+    // Drift's city trees (broadleaf crown, ported in nature-forms.js): level 3 in both bands
     add(L.tree, baked, plan.trees, (o, t, c) => {
-      const k = (t.h / 11.6) * 0.8
+      // the bake's 11.6 m stands for Drift's trunk height plus its crown (2.6 R), times its scale hash (titan-wild.js)
+      const k = ((t.th + 2.6 * t.R) / 11.6) * t.s
       o.position.set(t.x - cx, 0, t.z - cz)
-      o.rotation.set(0, t.s * 6.28, 0)
+      o.rotation.set(0, t.h * 6.28, 0)
       o.scale.set(k, k, k)
       // Drift's Titan flora (scene.wgsl material 4): dark waxy fronds in ochres, maroons and olive, varying from
       // plant to plant; the bake's green times this tint gives those tones (darker, warmer, violet in the haze)
-      const h = t.s * 6.283
+      const h = t.h * 6.283
       c.setRGB(1.25 + 0.35 * Math.sin(h), 0.62 + 0.2 * Math.sin(h + 2.1), 0.95 + 0.4 * Math.sin(h + 4.2))
-    }, 'Drift park trees')
+    }, 'Drift city trees')
     // the night markets' tea stalls (Drift's propSDF case 1, baked); the market stalls are boxes (titan-market.js)
     add(L.stall, baked, plan.stalls.filter((s) => s.kind === 'tea'), (o, s, c) => {
       o.position.set(s.x - cx, 0, s.z - cz)
@@ -1016,7 +1057,7 @@ export async function titanCity(world, sun) {
     // draw (1.8 (0.3 + W): the glazing at 0.54 of it, the lettering at 0.5)
     const ringAt = (y0, h, k, t) => (j) => ({ x: j.x, y: TUBE_Y + y0, z: j.z, r: j.r + 0.03, h, tint: t.map((v) => v * k) })
     const stations = plan.junctions.filter((j) => j.station).flatMap((j) => [ringAt(-1.8, 4.3, 0.54, [1, 0.82, 0.55])(j), ringAt(2.5, 1.5, 0.5, [0.3, 0.9, 1])(j)])
-    add(S.drum, stripLight, stations, (o, j, c) => {
+    add(S.halo, stripLight, stations, (o, j, c) => {
       o.position.set(j.x - cx, j.y, j.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.set(2 * j.r, j.h, 2 * j.r)
@@ -1463,6 +1504,46 @@ export async function titanCity(world, sun) {
   // transport bar: the engine's 0.12 put it about 100 px higher on an 844 px phone)
   const driftLens = { fov: 71.5, portraitZoom: 0, portraitLift: 0 }
   const address = (id) => ({ ...fromPlace(places.find((p) => p.id === id)), ...near, ...driftLens })
+  // Drift's orbit (src/expedition/titan.js hop and orbitCam, space 1): 1,500 km up, over the point where the sun is
+  // 40 degrees up (at most 50 degrees from the city towards the sun), heading across the sun's direction and looking
+  // down by acos(R / r) + 0.55 (limits 0.3 and 1.5 rad). Drift's sun is at infinity, so the frame's local sun
+  // direction is its direction from Titan's centre too.
+  const orbitView = () => {
+    const R = TITAN_R,
+      r = R + 1.5e6
+    const nrm = (v) => {
+      const l = Math.hypot(...v) || 1
+      return v.map((x) => x / l)
+    }
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    const d0 = [0, 1, 0],
+      sT = nrm(world.preset?.sun ?? [0, 1, 0])
+    const ang = Math.acos(Math.max(-1, Math.min(1, dot(sT, d0))))
+    let d = d0
+    if (ang > 50 * DEG) {
+      // Drift's slerp3(sT, d0, 50 deg / ang)
+      const t = (50 * DEG) / ang,
+        s = Math.sin(ang)
+      const a = Math.sin((1 - t) * ang) / s,
+        b = Math.sin(t * ang) / s
+      d = nrm(sT.map((x, i) => x * a + d0[i] * b))
+    }
+    let H = cross(d, sT.map((x, i) => x - d[i] * dot(d, sT)))
+    if (Math.hypot(...H) < 1e-4) H = cross(TITAN_POLE, d)
+    H = nrm(H)
+    const down = Math.max(0.3, Math.min(1.5, Math.acos(R / r) + 0.55))
+    const F = H.map((h, i) => h * Math.cos(down) - d[i] * Math.sin(down))
+    const C = [0, -R, 0]
+    const eye = d.map((x, i) => C[i] + x * r)
+    // the looked-at point: where the view meets the sphere
+    const oc = eye.map((x, i) => x - C[i])
+    const bq = dot(oc, F),
+      disc = bq * bq - (dot(oc, oc) - R * R)
+    const k = disc > 0 ? -bq - Math.sqrt(disc) : r
+    const target = eye.map((x, i) => x + F[i] * k)
+    return { camera: eye.map((v) => v * SCALE), target: target.map((v) => v * SCALE), orbit: true }
+  }
   const viewpoints = [
     { label: 'Night market', id: 'market_1', ...marketView(places.find((p) => p.id === 'market_1')), ...near },
     // Drift's own address of market_1: 1.7 m up across the street, 13 m from the first row
@@ -1471,6 +1552,7 @@ export async function titanCity(world, sun) {
     { label: 'Ferry Street', id: 'street_1', ...address('street_1') },
     { label: 'Rooftop', id: 'roof_1', ...address('roof_1') },
     { label: 'Aerial', id: 'aerial', camera: [-760 * SCALE, 420 * SCALE, 760 * SCALE], target: [-200 * SCALE, 20 * SCALE, 40 * SCALE], ...near },
+    { label: 'Titan orbit', id: 'orbit', ...orbitView(), ...near },
     { label: 'City edge', id: 'edge', camera: [-900 * SCALE, 260 * SCALE, -2400 * SCALE], target: [-221 * SCALE, 40 * SCALE, 48 * SCALE], ...near },
   ]
   // Drift's destinations (titan-sites.js): a view 250 m over each, built with its landscape when asked for
@@ -1689,7 +1771,7 @@ export async function titanCity(world, sun) {
     )
   }
   /** The camera and target (world units) of a found place: a view, a Drift address or a destination. */
-  const viewOf = (v) => (v.camera ? v : v.room ? roomViewOf(v) : v.note != null && v.type != null ? destView(v) : fromPlace(v))
+  const viewOf = (v) => (v.orbit ? { ...v, ...orbitView() } : v.camera ? v : v.room ? roomViewOf(v) : v.note != null && v.type != null ? destView(v) : fromPlace(v))
   // The camera of a tool call: a registry entry ({ object, target }) passed by webmcp-world.js, or the person's view.
   const camOf = (ctx) => (ctx?.camera?.object && ctx.camera.target ? ctx.camera : globalThis.player ? { object: globalThis.player.camera, target: globalThis.player.controls?.target } : null)
   function where(ctx) {
@@ -1949,7 +2031,7 @@ export async function titanCity(world, sun) {
           if (!v) throw new Error('Unknown place ' + args.place + '; use find_places.')
           const view = viewOf(v)
           // a destination is far: the globe path's long glide (9 s), as go_to lat, lon
-          glideTo(view.camera, view.target, seconds && view.destination ? 9 : seconds, camera)
+          glideTo(view.camera, view.target, seconds && (view.destination || view.orbit) ? 9 : seconds, camera)
           return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}) }
         }
         if (args.lat != null && args.lon != null) {

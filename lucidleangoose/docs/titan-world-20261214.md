@@ -1245,7 +1245,65 @@ Status of 11.6 after 11.11:
 | 9 City map, panels | Addresses on the shared map and `list_places` (11.11.5); street map, assist, feel not ported |
 | 10 Redirect, deletion | Not done: the list above |
 
+### 11.12 The rest of 11.11.6, item by item (2026-12-15)
+
+Task: the list in 11.11.6 in order, one commit an item, then the retirement of `#expedition` if parity holds.
+Reference: Drift's Lite tier on Node Dawn and lavapipe, 390 x 844 (drift-city skill, "A reference picture"). Ours:
+headless Chromium, SwiftShader WebGPU, the phone tier, 390 x 844.
+
+#### 11.12.1 The orbit view, and the framing at giant_0 and spaceport_apron (item 1)
+
+**place=orbit.** `#titancity?place=orbit` is a view now (`titan-city.js` `orbitView`): Drift's `hop` and `orbitCam`
+for its space destination 1 (`src/expedition/titan.js`): 1,500 km up, over the point where the sun is 40 degrees
+up (at most 50 degrees from the city towards the sun), heading across the sun's direction, looking down by
+acos(R / r) + 0.55 rad, so the limb is near the top of the picture. `go_to place=orbit` computes it again for the
+current sun and glides 9 s; `find_places` lists it. Drift's other space keys (saturn, rings, clouds and the moons)
+are not views: the engine's eye goes to 10,000 km, not 1.2 million km.
+
+**giant_0.** The framing differed because the content differed, not the camera (the camera code was already
+Drift's: same position, yaw, pitch and lens). Two faults in the port:
+
+- Drift's cell type 4 is a **ruin** (`scene.wgsl` `ruin()`: a roofless shell of 0.9 m walls, a ragged top, slots
+  every 5 m; material 8, stone (0.42, 0.4, 0.35) under dark moss), not a park. The port drew one big tree per type 4
+  cell. giant_0 looks at the ruin 11 m away; that is the yellow and green column in Drift's picture. Now
+  `titan-forms.js driftRuin` (Drift's SDF) is baked once (24 cells, 631 vertices; colour by Drift's material 8 rule
+  with the generator's `vnoise`) and drawn per cell, scaled to the cell (half widths 0.7 w, height h).
+- Drift's trees are its tree slots (`treeParams`, the branch for cells that are not wild: the cell's edge slots, all
+  slots of an open lot, a hash under 1.1 times the forest density, not on the Assembly Hall's avenue), drawn only in
+  cells with a tree top (`cellSDF`: `cell.treeTop > 0`). `titan-city-plan.js cityTrees` ports that; up to about 600
+  trees a forested block, so they are the nature-forms broadleaf at level 3 (26 vertices; Drift's crown is an
+  ellipsoid and two spheres).
+- The megatower is Drift's (`scene.wgsl giantSDF`, `cluster`, `prepCluster`): a twisted hexagonal crystal and six
+  leaning satellites from Drift's hashes for the spire's block, a flattened foot, one ring of 42 m radius at 0.62 of
+  the height, tilted 0.25 + 0.2 s2 (`titan-forms.js driftGiant`, baked once at 96 cells, about 0.25 s; the facade
+  rule of the towers on it). Drift turns the ring's tilt slowly; here it stands still. The ring is a band 2 m high,
+  not Drift's torus: it shares one draw with the round towers' rings and the stations' bands (an open band in place
+  of the capped drum), which keeps the test view at the Quest's 100 draws.
+
+**spaceport_apron.** The view is framed as Drift's (the dark tower in the middle, the pads in front). Still
+different: Drift's tower is near black with a violet top, ours brown; Drift's apron is the yellow pad, ours paler;
+three walkers stand in front of our eye.
+
+**Capture:** `img/titancity-vs-drift-lite-giant-apron-orbit-20261215.jpg` (left to right: giant_0 ours, Drift Lite;
+spaceport_apron ours, Drift Lite; orbit ours). Our ruin is paler than Drift's sunlit stone. The orbit view is an
+even orange: the haze aloft (11.9) hides the ground, and the limb is under the toolbar at this size; Drift's space
+view (a globe with its haze limb) is not drawn (11.9, still open).
+
+Deep links: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=orbit ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=giant_0 ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=spaceport_apron (after the owner
+rebuilds `app/`).
+
+**Cost.** The phone tier's block pool: with the first bakes (ruin 8,609 vertices, trees at level 2) the stream
+refused 10 of the market's blocks; with the bakes above it refuses none at the market and 7 at giant_0 (the
+forested core: about 600 trees a block). The draws of the test view: 100 (the limit). Not measured as an
+interleaved A/B: the ruin and the trees are content Drift has, not a switch.
+
 ## Files
+
+Item 1 (11.12.1): changed `src/worlds/titan-city.js` (`orbitView`, `giantGeometry`, `ruinGeometry`, the shared band,
+city trees at level 3), `titan-city-plan.js` (`cityTrees`, the ruin, the megatower), `titan-forms.js` (`driftGiant`,
+`driftRuin`), `tests/titan-city.test.js`; new `docs/img/titancity-vs-drift-lite-giant-apron-orbit-20261215.jpg`.
 
 Parity (11.11.6): `docs/img/titancity-vs-expedition-parity-{day,night}-20261215.jpg`.
 

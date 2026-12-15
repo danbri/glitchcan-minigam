@@ -204,3 +204,81 @@ export function bakeGeometry(bake) {
   g.computeBoundingSphere()
   return g
 }
+
+// Drift's sdCrystal (scene.wgsl): a hexagonal prism of inradius r with a pointed tip at h, cut 1 m under the ground.
+function sdCrystal(px, py, pz, r, h) {
+  const qx = Math.abs(px),
+    qz = Math.abs(pz)
+  const hr = Math.max(qx * 0.866025 + qz * 0.5, qz)
+  const k = 1.9
+  const tip = (py - h + k * hr) / Math.sqrt(1 + k * k)
+  return Math.max(Math.max(hr - r, tip), -py - 1)
+}
+// Drift's smin (scene.wgsl: the quadratic one, k * 0.25)
+const sminQ = (a, b, k) => {
+  const h = Math.max(k - Math.abs(a - b), 0) / k
+  return Math.min(a, b) - h * h * k * 0.25
+}
+/**
+ * Drift's megatower (scene.wgsl giantSDF for a plain giant block: cluster(), prepCluster(), the smoothed foot): a
+ * twisted crystal of height gh and six leaning satellite crystals, all from Drift's hashes for the block bw (the
+ * block wrapped to 0..95). hsh: titan-gen.js hsh. Returns { field(x, y, z) -> [d, 0], box, h, s1, s2 } in metres,
+ * origin at the block's centre on the ground. The advertising screens (adScreen, material 62) are not part of it.
+ */
+export function driftGiant(hsh, bw) {
+  const gh = 150 + 110 * hsh(bw[0], bw[1], 21),
+    s1 = hsh(bw[0], bw[1], 22),
+    s2 = hsh(bw[0], bw[1], 23)
+  const seed = bw[0] * 1301 + bw[1] * 7411
+  const r = 12 + 4 * s1,
+    n = 6,
+    spread = 12,
+    tilt = 0.2 + 0.14 * s2,
+    satH = gh * 0.5,
+    tw = 0.002
+  const sats = []
+  for (let i = 0; i < n; i++) {
+    const az = ((i + hsh(seed, i, 30) * 0.6) / n) * 2 * Math.PI
+    const od = spread * (0.6 + 0.4 * hsh(seed, i, 31))
+    const tl = tilt * (0.6 + 0.4 * hsh(seed, i, 32))
+    sats.push([Math.cos(az) * od, Math.sin(az) * od, Math.cos(az), Math.sin(az), Math.cos(tl), Math.sin(tl), satH * (0.55 + 0.45 * hsh(seed, i, 33)), r * (0.35 + 0.25 * hsh(seed, i, 34))])
+  }
+  const ph = seed & 7
+  const field = (x, y, z) => {
+    const a = y * tw,
+      c = Math.cos(a),
+      s = Math.sin(a)
+    const rr = r * (1 + 0.03 * Math.sin(y * 0.3 + ph))
+    let d = sdCrystal(c * x - s * z, y, s * x + c * z, rr, gh) * 0.85
+    for (const [ax, az, ca, sa, bx, by, bh, br] of sats) {
+      const q0x = x - ax,
+        q0z = z - az
+      const qx = ca * q0x + sa * q0z,
+        qz = -sa * q0x + ca * q0z
+      d = sminQ(d, sdCrystal(bx * qx - by * y, by * qx + bx * y, qz, br, bh), r * 0.5)
+    }
+    // the foot: a flattened ellipsoid 60 m across, 12 m high, smoothed in
+    d = sminQ(d, (Math.hypot(x / 30, y / 12, z / 30) - 1) * 12, 12)
+    return [d, 0]
+  }
+  const R = spread + satH * Math.sin(tilt) + r + 4
+  return { field, box: [-Math.max(R, 32), -1, -Math.max(R, 32), Math.max(R, 32), gh + 2, Math.max(R, 32)], h: gh, s1, s2 }
+}
+
+/**
+ * Drift's ruin (scene.wgsl ruin(), cell type 4): a roofless shell of 0.9 m walls with a ragged top and slots every
+ * 5 m, at half widths wx, wz (Drift's c.w * 0.7) and height h; s, v: Drift's cell hashes. Material 8 (stone with
+ * moss: titan-city.js colours the bake). Returns field(x, y, z) -> [d, 0] and the box, in metres.
+ */
+export function driftRuin({ wx = 6, wz = 6, h = 30, s = 0.5, v = 0.5 } = {}) {
+  const field = (x, y, z) => {
+    const top = h + 3 * Math.sin(x * 1.1 + s * 9) + 2.5 * Math.sin(z * 1.4 + v * 5)
+    let d = sdBox(x, y - (h * 0.5 + 2), z, wx, h * 0.5 + 2, wz)
+    d = Math.max(d, (y - top) * 0.3)
+    d = Math.max(d, -sdBox(x, y - (h * 0.5 + 4), z, wx - 0.9, h * 0.5 + 4, wz - 0.9))
+    const wy = y - 5 * Math.round(y / 5)
+    const slot = Math.max(Math.abs(wy) - 1.3, Math.min(Math.abs(x), Math.abs(z)) - 0.9)
+    return [Math.max(d, -slot), 0]
+  }
+  return { field, box: [-wx - 0.5, -0.1, -wz - 0.5, wx + 0.5, h + 6, wz + 0.5] }
+}

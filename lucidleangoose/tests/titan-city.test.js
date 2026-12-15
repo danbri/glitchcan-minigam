@@ -211,6 +211,14 @@ test('the world builds without a GPU, and its tools speak IAU_2015:60600 and tit
     world.stream.update(camera, controls, 0.016)
     assert.ok(world.titanCity.stats().snow)
     assert.ok(world.preset.haze.density > 0 && world.preset.haze.falloff > 0)
+    // Drift's orbit (place=orbit): 1,500 km up, the sun 40 degrees up (or less when it is nearer the zenith), looking
+    // down at the sphere
+    api.call('set_time', { sun_iau: sky.sun, look: 'day', instant: DEFAULT_INSTANT })
+    assert.equal(api.call('go_to', { place: 'orbit', instant: true }).going_to, 'orbit')
+    const ov = api.call('get_view')
+    assert.ok(Math.abs(ov.at.alt - 1.5e6) < 2000, String(ov.at.alt))
+    assert.ok(ov.at.view.el < -50, JSON.stringify(ov.at.view))
+    assert.ok(api.call('find_places', { query: 'orbit' }).places.some((p) => p.id === 'orbit'))
     // a look camera of the registry: go_to moves it and leaves the person's view where it is
     const look = new PerspectiveCamera(50, 1.5, 0.05, 8000)
     const entry = { id: 'look:agent', object: look, target: new Vector3() }
