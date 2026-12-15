@@ -94,7 +94,7 @@ try {
     file: __drift.TALE.file, origin: String(self.origin) }));
   const dnode = await nodeOf(page, 'drift');
   inCity.on && inCity.args?.tale === 'peraspera' && inCity.file === 'peraspera.fink.js' && inCity.origin === 'null'
-    && dnode && JSON.stringify(dnode.args) === '{"tale":"peraspera"}' && dnode.caps.join() === 'audio,vars:read,vars:write,story:steer'
+    && dnode && JSON.stringify(dnode.args) === '{"tale":"peraspera"}' && dnode.caps.join() === 'audio,vars:read,vars:write,story:steer,app:companion'
     ? pass(`story.launch drift tale=peraspera (what "# MINIGAME: drift tale=peraspera" sends) opens the city on Per Aspera, in a sandboxed frame, as a node holding audio and vars with args tale=peraspera`)
     : fail(`city: ${JSON.stringify({ inCity, dnode })}`);
 
@@ -263,7 +263,7 @@ try {
       return n && { parent: FoafOS.apps.get(n.parentId)?.surface, caps: [...n.capabilities].join(),
         yielded: !!win?.classList.contains('foafos-yielded') };
     });
-    wn && wn.parent === 'story' && wn.caps === 'audio,vars:read,vars:write,story:steer' && !wn.yielded
+    wn && wn.parent === 'story' && wn.caps === 'audio,vars:read,vars:write,story:steer,app:companion' && !wn.yielded
       ? pass('the city opens beside the story, not over it: a node under the dream session holding audio and vars, and the story window stays on screen')
       : fail(`world node: ${JSON.stringify(wn)}`);
     // on a phone the world's place is the reader's, in the window manager's toolbar: split, full or pip

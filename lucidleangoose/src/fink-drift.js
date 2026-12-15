@@ -29,7 +29,7 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
   // Drift's worldStart: the city, home (Drift hops to its home destination; #titancity opens on it)
   history.replaceState(null, '', location.pathname + location.search + '#titancity')
   const story = createDriftStory()
-  const state = { on: true, drift: true, sdk: null, story: story.state, done: [], errors: [], queue: [], sent: {}, found: [], posts: [], speech: [], here: null, sound: null }
+  const state = { on: true, drift: true, sdk: null, story: story.state, done: [], errors: [], queue: [], sent: {}, found: [], posts: [], speech: [], faces: [], opened: [], here: null, sound: null }
   const world = () => (player.world?.titanCity ? player.world : null)
   const ready = () => !!(window.ready && world())
   let busy = false
@@ -99,6 +99,13 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
     state.speech.push(it.url)
     const who = speakerOf(it.url)
     if (who) post(who, it.text)
+    // the speaker's face (Drift's heads.js comms feed): the shell's talkinghead app, opened as this world's companion
+    // (SDK openApp; drift.jsonld `companions`); it plays the clip muted for the mouth, the shell plays the sound
+    const clip = it.url.split('/').pop().replace(/\.mp3$/, '')
+    if (who && /^[a-z]+-[a-z0-9-]{1,40}$/.test(clip)) {
+      state.faces.push(clip)
+      state.sdk.openApp?.('talkinghead', { line: clip, voice: 'shell' }, lines.cur.id)
+    }
     state.sdk.speak(new URL(it.url).pathname.slice(new URL('.', document.baseURI).pathname.length), lines.cur.id)
   }
   function post(who, text) {
@@ -274,6 +281,8 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
         for (const c of story.beat(beat, meta)) apply(c)
         pump()
       })
+      // the shell's answer to openApp (a face for a line): kept for tests and the failed state
+      sdk.onOpenApp?.((r) => state.opened.push({ id: r?.id ?? null, ok: !!r?.ok, reason: r?.reason ?? null }))
       sdk.onSpeech((st) => {
         if (!st || !lines.cur || st.id !== lines.cur.id) return
         if (st.error || st.ended) nextLine()

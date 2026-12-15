@@ -10,6 +10,8 @@
   (inklet/finkapp/apps/talkinghead.jsonld), opened by a story's `# APP: talkinghead line=<clip> [mood=<mood>]`:
   line= names a clip in ../audio/cast/ (mags-3 is mags-3.mp3, and the name before the dash is the speaker), mood= is
   one of HEAD_MOODS. When the line ends it hands control back. Standalone: index.html?line=mags-3.
+  voice=shell: the sound is played by the shell (its speech service, for a world that opened this as a companion with
+  the finkgame SDK's openApp); the clip plays here muted, only to move the mouth, and a muted clip needs no tap.
   The drift-city skill, "Talking heads", has how the head is built and the rules (synthetic faces only).
 -->
 <style>
@@ -22,8 +24,8 @@
   .headFeed.closing { animation: headOut 0.35s ease-in forwards; }
   .headFeed canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(0.8) contrast(1.08); }
   .headScan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(120, 200, 255, 0.08), transparent 40%, rgba(0, 0, 0, 0.35)); mix-blend-mode: multiply; }
-  .headName { position: absolute; left: 16px; right: 16px; bottom: 34px; font: 600 1.1rem/1.2 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
-  .headCredit { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 0.75rem/1 system-ui, sans-serif; color: rgba(200, 225, 240, 0.75); }
+  .headName { position: absolute; left: 6%; right: 6%; bottom: calc(6% + 1.2em); font: 600 clamp(0.55rem, 6.5vw, 1.1rem)/1.15 system-ui, sans-serif; text-shadow: 0 1px 2px #000; }
+  .headCredit { position: absolute; left: 6%; right: 6%; bottom: 4%; font: clamp(0.4rem, 4.2vw, 0.75rem)/1.1 system-ui, sans-serif; color: rgba(200, 225, 240, 0.75); }
   .headFeed.org .headCredit { display: none; }
   .headOrg { display: none; position: absolute; inset: 30% 18%; border-radius: 50%; border: 2px solid rgba(255, 200, 120, calc(0.35 + 0.65 * var(--lvl, 0))); box-shadow: 0 0 calc(4px + 40px * var(--lvl, 0)) rgba(255, 190, 110, 0.6); }
   .headFeed.org .headOrg { display: block; }
@@ -51,11 +53,12 @@
 "use strict";
 (() => {
   const q = new URLSearchParams(location.search);
-  const line = q.get("line") || "", mood = q.get("mood") || "";
+  const line = q.get("line") || "", mood = q.get("mood") || "", muted = q.get("voice") === "shell";
   // a clip name, nothing else: speaker-number, as the files in ../audio/cast/ are named
   const clip = /^[a-z]+-[a-z0-9-]{1,40}$/.test(line) ? new URL(`../audio/cast/${line}.mp3`, location.href).href : null;
   const audio = new Audio();
   audio.preload = "auto";
+  audio.muted = muted;
   const play = document.getElementById("play");
   const sdk = window.parent !== window && typeof MinigameSDK === "function" ? new MinigameSDK() : null;
   let ended = false, held = false;
@@ -73,7 +76,7 @@
   if (sdk) {
     sdk.onPause(() => { HEADS.paused = true; if (!audio.paused) { audio.pause(); held = true; } });
     sdk.onResume(() => { HEADS.paused = false; if (held) { held = false; audio.play().catch(() => {}); } });
-    sdk.onAudio((a) => { audio.volume = Math.max(0, Math.min(1, a && a.level !== undefined ? Number(a.level) || 0 : 1)); });
+    if (!muted) sdk.onAudio((a) => { audio.volume = Math.max(0, Math.min(1, a && a.level !== undefined ? Number(a.level) || 0 : 1)); });
   }
   play.addEventListener("click", start);
   audio.addEventListener("ended", () => finish(true));

@@ -379,6 +379,27 @@ class MinigameSDK {
         this._sendMessage({ type: 'speech', action: 'play', url: String(url || ''), id: id ?? null });
     }
 
+    /**
+     * Ask the shell to open a COMPANION app beside this one: an app this
+     * app's registry row names in `companions` (Drift City's world names
+     * `talkinghead`, a face for a recorded line). The node must hold
+     * `app:companion`; the companion holds nothing this app does not, and
+     * gets only the arguments its own row declares. The shell chooses where
+     * it shows (the Activity window). The answer comes to onOpenApp.
+     * @param {string} app - the companion's app id
+     * @param {Object} [args] - key=value arguments, plain tokens
+     * @param {*} [id] - any value; the answer carries it back
+     */
+    openApp(app, args = {}, id = null) {
+        this._sendMessage({ type: 'open-app', app: String(app || ''), args: { ...args }, id });
+    }
+
+    /** The shell's answer to openApp: {id, ok, reason, instance}. */
+    onOpenApp(callback) {
+        this._callbacks.openApp = callback;
+        return this;
+    }
+
     /** Stop the line the shell plays for this app. */
     stopSpeech() {
         this._sendMessage({ type: 'speech', action: 'stop' });
@@ -578,6 +599,10 @@ class MinigameSDK {
 
             case 'speech-state':
                 if (this._callbacks.speech) this._callbacks.speech(data);
+                break;
+
+            case 'open-app-result':
+                if (this._callbacks.openApp) this._callbacks.openApp(data);
                 break;
 
             case 'action':

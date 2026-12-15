@@ -1324,6 +1324,15 @@ window.FinkMinigames = {
                     (m) => this._sendToIframe(m, inst));
                 break;
 
+            case 'open-app': {
+                // A companion app beside this guest (a face for a line): the
+                // shell checks the node's app:companion, the row's
+                // `companions`, attenuation and the arguments.
+                const res = window.FoafOS?.guestOpenApp?.(inst.id, String(data.app || ''), data.args) || { ok: false, reason: 'no-shell' };
+                this._sendToIframe({ type: 'open-app-result', id: data.id ?? null, ...res }, inst);
+                break;
+            }
+
             case 'bus-publish':
                 // Provenance is inst (routed by event.source); authority is
                 // the scoped bus (grants); denial is scopeBus's to announce.

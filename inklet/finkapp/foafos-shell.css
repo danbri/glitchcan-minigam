@@ -1364,6 +1364,9 @@ button.foafos-switch-card:hover .ttl { text-decoration: underline; }
 #foafos-activity-win .act-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: auto; }
 #foafos-activity-win .act-live { display: flex; flex-direction: column; gap: 4px; }
 #foafos-activity-win .act-live:empty::before { content: 'Nothing new.'; opacity: .6; font-size: .9em; }
+/* a companion app's frame in the live list (a face for a line: FoafOS.guestOpenApp) */
+#foafos-activity-win .act-face { flex: none; width: 108px; height: 135px; border-radius: 8px; overflow: hidden; background: #05080b; }
+#foafos-activity-win .act-face iframe { display: block; width: 100%; height: 100%; border: 0; }
 #foafos-activity-win .act-h { margin: 4px 0 0; font-size: .8em; letter-spacing: .08em; opacity: .7; }
 #foafos-activity-win .foafos-activity-item { width: 100%; }
 .foafos-activity-item:focus-visible { outline: 2px solid var(--zx-yellow, #ff0); }

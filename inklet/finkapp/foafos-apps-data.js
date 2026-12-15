@@ -224,7 +224,8 @@ export const APPS = [
       "audio",
       "vars:read",
       "vars:write",
-      "story:steer"
+      "story:steer",
+      "app:companion"
     ],
     "variables": {
       "read": [
@@ -268,6 +269,9 @@ export const APPS = [
     ],
     "opens": "storyrunner",
     "story": "/glitchcan-minigam/drift-city/foafos-entry.fink.js",
+    "companions": [
+      "talkinghead"
+    ],
     "tales": {
       "peraspera": "/glitchcan-minigam/drift-city/story/peraspera.fink.js",
       "lamplighter": "/glitchcan-minigam/drift-city/story/lamplighter.fink.js"
@@ -285,7 +289,8 @@ export const APPS = [
     "controls": "none",
     "args": [
       "line",
-      "mood"
+      "mood",
+      "voice"
     ],
     "capabilities": [
       "audio"
@@ -348,6 +353,7 @@ export const APPS = [
       "story:navigate",
       "story:observe",
       "story:steer",
+      "app:companion",
       "audio",
       "input",
       "vars:read",

@@ -22,7 +22,8 @@
     "audio",
     "vars:read",
     "vars:write",
-    "story:steer"
+    "story:steer",
+    "app:companion"
   ],
   "variables": {
     "read": [
@@ -66,6 +67,9 @@
   ],
   "opens": "storyrunner",
   "story": "/glitchcan-minigam/drift-city/foafos-entry.fink.js",
+  "companions": [
+    "talkinghead"
+  ],
   "tales": {
     "peraspera": "/glitchcan-minigam/drift-city/story/peraspera.fink.js",
     "lamplighter": "/glitchcan-minigam/drift-city/story/lamplighter.fink.js"
@@ -73,6 +77,7 @@
   "notes": [
     "Drift City on Lucid Goose (lucidleangoose/, #titancity), since 2026-12-15; before, drift-city/dist/city.html, the old engine, which stays as the reference. As a WORLD (`# WORLD: drift`, the story in the runner; the shell adds world=1) it reads the story's want_time and want_weather, and writes where you are, the hour and the snow back to it. The clues are the story's VARs named by its `# hotspot:` tags: read so a found one is not offered again, written when the city finds one, and then the city re-enters the reader's scene (story:steer). It obeys pause and the master volume (audio). Autoplay: the reader taps the story, not the city, so the city's sound must start without a tap in its own frame. The protocol: lucidleangoose/src/engine/drift-world.js and src/fink-drift.js; test: inklet/finkapp/test/e2e-titancity-drift.mjs; docs: lucidleangoose/docs/titan-world-20261214.md section 11.12.4. `# APP: drift tale=<id>` (then=wait): `tales` maps the id to a story, and the shell answers the runner with that story instead of a launch; the runner opens it as a dream (godeeper), the story opens the city beside it (its own `# WORLD: drift`), and its END brings the reader back to the calling story after the tag. An id not in `tales` is refused (unknown-tale). Lucid Goose has no ink client of its own.",
     "From the launcher it opens the story runner on the Drift hub, whose stories open the city as their world (`# WORLD: drift`): the story is foafos's, not the city's own ink client.",
-    "The clues are the VARs its stories name in `# hotspot:` tags (drift-city/story/*.fink.js); they are listed in both variables.read and variables.write. A new clue in a story needs its name in both lists, or the city cannot report finding it (the broker refuses an unlisted write)."
+    "The clues are the VARs its stories name in `# hotspot:` tags (drift-city/story/*.fink.js); they are listed in both variables.read and variables.write. A new clue in a story needs its name in both lists, or the city cannot report finding it (the broker refuses an unlisted write).",
+    "Companions (`companions`, capability `app:companion`): while a cast member's recorded line plays (`# speech:`), the world asks the shell (finkgame SDK openApp) for `talkinghead` with line=<clip> and voice=shell; the shell shows that face in the world's live item in the Activity window and the shell's speech service plays the sound. Design: lucidleangoose/docs/titan-world-20261214.md section 11.14."
   ]
 }

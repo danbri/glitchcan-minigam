@@ -1958,6 +1958,93 @@ FoafOS.activityFrame = (appId, bitmap, end) => {
   L.frames++;
 };
 
+// A COMPANION: a stage guest asks the shell to open ANOTHER app beside it
+// (SDK openApp / message `open-app`). Drift City's world shows the speaker's
+// face (the `talkinghead` app) while a recorded line plays; before this a
+// world could not open an app at all. Four checks, all the shell's:
+//   · the asker's node holds `app:companion` (conferred by the session that
+//     opened it: the root, the story runner and the asker's row must all have it);
+//   · the app is one the ASKER'S ROW names in `companions` and the root offers;
+//   · attenuation: the companion holds nothing its asker does not;
+//   · arguments: only the keys the companion's row declares (launchArgs).
+// The shell, not the asker, chooses where it goes: in the asker's live item
+// in the Activity window (owner, September 2026: faces belong in the
+// Activity window, not drawn over the world). One per asker; it closes when
+// it completes, when the asker's live item ends, or with the asker's node.
+const companions = new Map();    // asker instance id -> { nodeId, frame, appId }
+function closeCompanion(instId) {
+  const c = companions.get(instId);
+  if (!c) return;
+  companions.delete(instId);
+  if (apps.get(c.nodeId)) apps.close(c.nodeId);
+  else c.frame.closest('.act-face')?.remove();
+}
+window.addEventListener('message', (e) => {
+  if (!e.source || e.data?.type !== 'complete') return;
+  for (const [instId, c] of companions) if (e.source === c.frame.contentWindow) closeCompanion(instId);
+});
+FoafOS.guestOpenApp = (instId, appName, args) => {
+  const nodeId = gameNodes.get(instId);
+  const asker = nodeId ? apps.get(nodeId) : null;
+  const refuse = (reason, summary, extra = {}) => {
+    bus.publish('app.companion.refused', { summary, reason, instance: instId, app: appName, ...extra });
+    return { ok: false, reason, ...extra };
+  };
+  if (!asker) return refuse('no-node', `a companion asked for by ${instId} refused: it has no node`);
+  const name = String(appName || '');
+  if (!apps.can(nodeId, 'app:companion')) {
+    return refuse('no-companion-power', `${asker.label} may not open ${name}: it holds no app:companion`);
+  }
+  const target = appById(name);
+  const row = appById(asker.appId);
+  if (!target || !rootOffers(ROOT, target.id) || !(row?.companions || []).includes(target.id) || !target.url) {
+    return refuse('not-a-companion', `${asker.label} may not open ${name}: its row does not name it as a companion`);
+  }
+  const caps = target.capabilities || [];
+  const excess = caps.filter((c) => !asker.capabilities.includes(c));
+  if (excess.length) return refuse('attenuation', `${asker.label} may not grant ${excess.join(', ')} to ${target.name}`, { excess });
+  const { app: appArgs, dropped } = launchArgs(target, args);
+  if (dropped.length) {
+    bus.publish('app.launch.args.dropped', {
+      summary: `${asker.label} gave ${target.id} ${dropped.join(', ')}, which ${target.id} does not take: dropped`,
+      appId: asker.appId, game: target.id, dropped,
+    });
+  }
+  closeCompanion(instId);
+  const node = apps.spawn({ appId: target.id, parentId: nodeId, capabilities: caps, label: target.name, surface: 'window' });
+  if (node.refused) return refuse('refused', node.summary || `${target.name} refused: ${node.reason}`);
+  const wrap = document.createElement('div');
+  wrap.className = 'act-face';
+  wrap.dataset.app = target.id;
+  wrap.dataset.instance = node.id;
+  const frame = document.createElement('iframe');
+  frame.title = `${target.name}: ${asker.label}`;
+  frame.setAttribute('sandbox', FoafOS.sandboxFor(target));
+  if (caps.includes('audio')) frame.allow = 'autoplay';
+  const url = new URL(target.url, location.href);
+  for (const [k, v] of Object.entries(appArgs)) url.searchParams.set(k, v);
+  frame.src = url.href;
+  wrap.appendChild(frame);
+  // the asker's live item is where it shows: the Activity window, opened as a face opens it
+  if (!activityLive() && !FoafOS._activityClosed) FoafOS.openActivity({ compact: true });
+  const live = activityLive();
+  if (live) live.prepend(wrap);
+  else { wrap.hidden = true; document.body.appendChild(wrap); }   // closed by the reader: it runs unseen (its line still plays)
+  apps.setOnClose(node.id, () => {
+    wrap.remove();
+    if (companions.get(instId)?.nodeId === node.id) companions.delete(instId);
+    bus.publish('app.companion.closed', { summary: `${target.name} closed`, instance: node.id, app: target.id, parentId: nodeId });
+  });
+  companions.set(instId, { nodeId: node.id, frame, appId: asker.appId });
+  bus.publish('app.companion', {
+    summary: `${asker.label} opened ${target.name} (${Object.entries(appArgs).map(([k, v]) => `${k}=${v}`).join(' ')})`,
+    instance: node.id, app: target.id, parentId: nodeId, args: appArgs,
+  });
+  return { ok: true, instance: node.id };
+};
+// The asker's live item ended (SDK endLive), or the asker closed: its companion goes too.
+bus.subscribe('minigame.instance', (e) => { if (e.source === 'local' && e.data?.closed) closeCompanion(e.data.id); });
+
 // An app's own readout (spec §5.10): what the city printed along the bottom
 // of its view ("Autopilot · Neon strip · 115 m"). Published where the
 // menubar already reads app readouts, `app.<id>.status` {items}, and shown
@@ -4151,6 +4238,7 @@ function buildUI() {
       'story:launch': () => 'start stories', 'story:link': () => 'link into stories', 'story:navigate': () => 'move through a story',
       'story:observe': () => 'follow what happens in a story', 'story:steer': () => 'change where a story goes',
       'vars:read': () => 'read story values', 'vars:write': () => 'change story values',
+      'app:companion': () => 'open the apps it names beside itself (a face for a line)',
     };
     // A widget (app.run) is a sandboxed toy with nothing granted; an app's list comes from its manifest.
     const capWords = (app) => {

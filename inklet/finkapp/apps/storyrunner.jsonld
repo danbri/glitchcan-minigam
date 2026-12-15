@@ -19,6 +19,7 @@
     "story:navigate",
     "story:observe",
     "story:steer",
+    "app:companion",
     "audio",
     "input",
     "vars:read",

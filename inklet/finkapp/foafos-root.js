@@ -50,7 +50,9 @@ export const ROOTS = {
                    'pod:read', 'pod:write',
                    'story:launch', 'story:link', 'story:navigate', 'story:observe',
                    // for a world beside a story to re-enter the reader's scene (spec §5.8)
-                   'story:steer'],
+                   'story:steer',
+                   // for a world to open the apps its row names beside itself (a face for a line)
+                   'app:companion'],
     // The story plays in the story runner (inklet/apps/storyrunner).
     boot: { story: null },        // null = fall back to FinkConfig.DEFAULT_FINK_FILE
     apps: null,                   // all of them
@@ -130,7 +132,7 @@ export const ROOTS = {
     id: 'apps',
     label: 'foafos apps',
     capabilities: ['storage', 'audio', 'input', 'vars:read', 'vars:write', 'shell', 'chrome',
-                   'story:launch', 'story:link', 'story:navigate', 'story:observe', 'story:steer'],
+                   'story:launch', 'story:link', 'story:navigate', 'story:observe', 'story:steer', 'app:companion'],
     // A boot entry is an app id, or `{ id, doc }` (an instance on its own
     // document store), or `{ id, story }` (a runner on that story).
     boot: {

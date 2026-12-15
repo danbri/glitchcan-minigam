@@ -29,6 +29,8 @@ const shots = arg('shots');
 const reroute = process.argv.includes('--route');
 const MOGLOB = process.env.MOGLOB_DIR || '/home/user/moglob';
 const only = arg('only'); // peraspera or lamplighter: one story
+// --viewport 390x844: a phone's screen for the captures (default 1100x800)
+const [VW, VH] = (arg('viewport') ?? '1100x800').split('x').map(Number);
 let dist = arg('dist');
 if (!dist) {
   dist = fs.mkdtempSync(path.join(os.tmpdir(), 'titan-drift-'));
@@ -72,7 +74,7 @@ const notices = [];
 const missing = [];   // the addresses answered 404, for a 'Failed to load resource' error
 
 async function open(story) {
-  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH } });
   page.on('pageerror', (e) => errors.push(story + ' shell: ' + String(e.message).slice(0, 200)));
   await page.context().route('**/*', (r) => {
     const u = new URL(r.request().url());
@@ -101,6 +103,8 @@ async function open(story) {
   city.page().on('console', (m) => m.type() === 'error' && errors.push(story + ' city: ' + m.text().slice(0, 200)))
   // the engine's own notices (a lost WebGPU device and its recovery: engine/player.js stageLost), for the failed state
   city.page().on('console', (m) => /\[Lucid Goose\]/.test(m.text()) && notices.push(story + ': ' + m.text().slice(0, 200)));
+  // the companions a world opens (a face for a line: FoafOS.guestOpenApp), and their refusals
+  await page.evaluate(() => { window.__companions = []; FoafOS.bus.subscribe('*', (e) => /^app\.companion/.test(e.topic) && window.__companions.push({ topic: e.topic, ...e.data, frame: document.querySelector('.act-face iframe')?.getAttribute('src') ?? null })); });
   const ready = await until(() => city.evaluate(() => !!(window.ready && window.player?.world?.titanCity && window.lucidGoose?.finkWorld?.sdk)), 400000, 1000);
   check(story + ': #titancity loads and connects the SDK', ready && (await city.evaluate(() => location.hash)).startsWith('#titancity'), await city.evaluate(() => location.hash));
   const v = (name) => runner.evaluate((n) => window.__storyrunner.varOf(n), name);
@@ -114,7 +118,7 @@ async function open(story) {
     const fw = window.lucidGoose.finkWorld;
     const s = window.player.world.titanCity.stats();
     return { place: fw.story.place, scene: fw.story.scene, hot: fw.story.hot.map((h) => h.v), props: fw.story.props.length, drawn: s.props, rooms: s.rooms.loaded, look: window.player.world.titanCity.clock.look,
-      snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
+      snow: s.snow, faces: fw.faces ?? [], opened: fw.opened ?? [], here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
       menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, missed: window.player.missedFrames, pending: window.player.stage?.pending, suspended: !!window.player.suspended, immersive: !!window.player.immersive, stamp: window.player.last, stage: !!window.player.stage, recovering: !!window.player.recovering, renderer: window.player.renderer?.state, info: window.__gooseInfo ?? [], eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
   });
   // look at a clue as a reader would: turn the view toward it and hold it (Drift's 0.8 s dwell)
@@ -157,6 +161,23 @@ try {
     await S.choose('Back to Ferry Street');
     await S.choose('ask Mags');
     check('peraspera: the Cold Tap: here cold_tap; Mags\'s recorded lines go to the shell, with her name', await until(async () => { const w = await S.world(); return (await S.v('here')) === 'cold_tap' && w.speech > 0 && w.posts > 0; }, 240000), await S.world());
+    const faces = await until(async () => { const w = await S.world(); const c = await S.page.evaluate(() => window.__companions); return w.opened.some((o) => o.ok) && c.some((e) => e.topic === 'app.companion' && e.app === 'talkinghead' && /^mags-/.test(e.args?.line ?? '') && e.args?.voice === 'shell' && /drift-city\/feed\/index\.html\?line=mags-[^&]+&voice=shell/.test(e.frame ?? '')) && { w: w.opened, c }; }, 60000);
+    check('peraspera: Mags\'s face: the world opens the talkinghead app as its companion (app:companion), in the Activity window, line=mags-*, voice=shell', !!faces, faces || { world: (await S.world()).opened, bus: await S.page.evaluate(() => window.__companions) });
+    if (shots && faces) {
+      // the capture when a face is drawn (its avatar loaded), while one of her lines still plays
+      const feed = await until(async () => {
+        for (const f of S.page.frames()) {
+          if (!/drift-city\/feed\//.test(f.url())) continue;
+          const st = await f.evaluate(() => ({ av: !!window.__feed?.HEADS?.av, fail: !!window.__feed?.HEADS?.fail, t: window.__feed?.audio?.currentTime ?? 0 })).catch(() => null);
+          if (st && (st.av || st.fail)) return st;
+        }
+        return null;
+      }, 120000, 250);
+      console.log('  face frame: ' + JSON.stringify(feed));
+      await S.page.screenshot({ path: path.join(shots, 'drift-peraspera-face.jpg'), type: 'jpeg', quality: 80 });
+    }
+    const shut = await until(async () => { const c = await S.page.evaluate(() => window.__companions); const n = c.filter((e) => e.topic === 'app.companion').length; return n > 0 && c.filter((e) => e.topic === 'app.companion.closed').length >= n && !(await S.page.evaluate(() => !!document.querySelector('.act-face'))) && c; }, 120000);
+    check('peraspera: each face closes when its line ends (the talkinghead app completes)', !!shut, await S.page.evaluate(() => ({ bus: window.__companions.map((e) => e.topic + ' ' + (e.args?.line ?? e.instance)), faces: document.querySelectorAll('.act-face').length })));
     await S.choose('Thank her');
     await S.choose('Warmhouse');
     await S.choose('Ride up');

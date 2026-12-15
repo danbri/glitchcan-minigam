@@ -16,7 +16,8 @@
   "controls": "none",
   "args": [
     "line",
-    "mood"
+    "mood",
+    "voice"
   ],
   "capabilities": [
     "audio"
@@ -25,6 +26,7 @@
     "autoplay"
   ],
   "notes": [
-    "One Drift City cast member on the helmet comms feed, speaking a recorded line: `# APP: talkinghead line=mags-3 [mood=wry]`. A rigged Gaussian-splat head (LAM, synthetic faces only), mouth moved by the clip. It plays without a tap in its frame, so it needs autoplay; it hands control back when the line ends (drift-city/feed/index.html)."
+    "One Drift City cast member on the helmet comms feed, speaking a recorded line: `# APP: talkinghead line=mags-3 [mood=wry]`. A rigged Gaussian-splat head (LAM, synthetic faces only), mouth moved by the clip. It plays without a tap in its frame, so it needs autoplay; it hands control back when the line ends (drift-city/feed/index.html).",
+    "voice=shell: the sound is played elsewhere (the shell's speech service, for a world's line), so the clip plays here muted and only moves the mouth. That is how Drift City's world opens it as a companion (`companions` in drift.jsonld, SDK openApp): in the world's live item in the Activity window."
   ]
 }
