@@ -167,8 +167,9 @@ on "The birch canoe..." is 5.7 semitones (p5-p95), ours 7.0 after the change, 4.
 Record and numbers: docs/geckopeach-control-model-20261215.md, part 1 and part 1b.
 
 - `textToPhrases()` runs `applyContext()` per phrase: homograph choice first, then weak forms (the weak form of
-  "the", "and", "to", "do" depends on the next word's first phone). `opts = { homographs: false, weakForms: false }`
-  turns each off for A/B tests; `frontend-audit.mjs <dir> --render --only gecko-own --off weakForms` renders that.
+  "the", "and", "to", "do" depends on the next word's first phone). Weak forms are OFF by default since
+  2026-12-15 (they cost +5 points telephone WER): `{ weakForms: true }` turns them on, `{ homographs: false }` turns
+  the homograph rules off; `frontend-audit.mjs <dir> --render --only gecko-own --off weakForms` renders that.
 - Weak forms (`WEAK`): not on the last word of a phrase, not after a/an/the ("a can of"). Words not in `WEAK`
   (wh-words, demonstratives, not, up, out) keep CMUdict stress; the planner still gives no accent to any
   FUNCTION_WORDS word.

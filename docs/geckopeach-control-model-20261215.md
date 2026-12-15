@@ -132,7 +132,7 @@ Code: master at 5678536b (includes the vowel/pitch work 9e37108e). Changes in `g
      /z/), "I read" with no auxiliary (past chosen), "a tear" (crying chosen, never rip), noun-noun compounds
      ("record player" works only by default), "does" (deer), "bow", "row", "bass", "wound", "minute", "Polish".
 
-Turn the rules off for A/B tests: `textToPhrases(text, { weakForms: false, homographs: false })`, or
+Weak forms are off by default (9e074375); turn them on with `textToPhrases(text, { weakForms: true })`. Turn the homograph rules off with `{ homographs: false }`, or
 `frontend-audit.mjs <dir> --render --only gecko-own --off weakForms`.
 
 **A fault in the judge, found doing this.** tune.py's `Judge` keeps faster-whisper's temperature fallback
@@ -149,7 +149,7 @@ Whisper base.en WER, man, 30 sentences, `--seed 0` (cap1: each sentence capped a
 |---|---|---|---|---|---|
 | before (5678536b) | **69.8%** | 74.3% | 60.9% | 67.5% | 78.9% |
 | + missing words + homographs | 70.9% | 74.3% | 64.3% | 68.6% | 83.3% |
-| + weak forms (committed) | 72.2% | 75.8% | 65.0% | 69.4% | 88.4% |
+| + weak forms (committed, then turned off by default in 9e074375) | 72.2% | 75.8% | 65.0% | 69.4% | 88.4% |
 | weak forms, planner without the x0.72 on weak words (not kept) | 75.4% | 76.2% | 73.8% | 71.4% | |
 | eSpeak NG's phones through Geckopeach (gecko-espeak), 5678536b | 80.2% | 82.6% | 75.3% | 74.5% | 90.0% |
 
