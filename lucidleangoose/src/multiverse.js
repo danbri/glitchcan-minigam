@@ -8,6 +8,7 @@
 import { PLACED, gateOpen, placedLink } from './engine/placed-scenes.js'
 import { storyVars } from './engine/story-vars.js'
 import { TITAN_DESTINATIONS } from './worlds/titan-sites.js'
+import { SPACE_PLACES } from './worlds/titan-space.js'
 import TITAN_PLACES from './worlds/titan-places.json' with { type: 'json' }
 import { STORY_PLACES } from './engine/story-world.js'
 
@@ -37,6 +38,8 @@ export const SITES = Object.freeze({
   // Canary Wharf on Earth -1 is at 0.0195 E (longitude negated).
   'canary-wharf-1': { name: 'Canary Wharf, Earth -1', body: 'earth-1', lon: 0.0195, lat: 51.5049 },
   'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },
+  // Saturn and its moons (worlds/titan-space.js): out in space beside Titan's disc; Saturn stands over 0 N 0 E
+  'saturn-system': { name: 'Saturn system', body: 'titan', orbit: true, lon: 0, lat: 0, dx: 150, dy: 120 },
   // Drift's destinations (worlds/titan-sites.js): its landscape drawn from the destination's own anchor in #titancity
   ...Object.fromEntries(TITAN_DESTINATIONS.map((d) => ['titan-' + d.id, { name: d.name, body: 'titan', lon: d.lon, lat: d.lat }])),
 })
@@ -141,6 +144,24 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
         link: '#titancity?place=' + d.id,
         kind: 'view',
         note: d.note,
+      })
+  // Drift's space destinations (titan-space.js): the Saturn system, inside the rings, Saturn's cloud tops, seven moons
+  if (worlds.some((w) => w.id === 'titancity'))
+    for (const p of SPACE_PLACES)
+      places.push({
+        id: 'titancity@' + p.id,
+        name: p.name,
+        place: 'Saturn system',
+        body: 'titan',
+        crs: BODIES.titan.crs,
+        site: 'saturn-system',
+        site_name: SITES['saturn-system'].name,
+        lon: 0,
+        lat: 0,
+        route: 'titancity',
+        link: '#titancity?place=' + p.id,
+        kind: 'view',
+        note: p.note,
       })
   // Drift City's addresses (titan-places.json; Drift's city map and its places list): views of #titancity at the
   // city's site, each at its own point (story-world.js gives each its lon, lat on the sphere)
@@ -259,7 +280,7 @@ export function mapSites(all) {
     const site = SITES[s.id]
     const L = LAYOUT[s.body]
     if (site.orbit) {
-      Object.assign(s, { x: L.x, y: L.y - L.r - 44, lon: site.lon, lat: site.lat, orbit: true })
+      Object.assign(s, { x: L.x + (site.dx ?? 0), y: L.y - L.r - 44 + (site.dy ?? 0), lon: site.lon, lat: site.lat, orbit: true })
       continue
     }
     const c = BODIES[s.body].centre

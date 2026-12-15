@@ -29,7 +29,7 @@ export const URL_KEYS = Object.freeze([
   K('time', 'link', 'hash', '*', 'time-place.js, titan-city.js', 'ISO 8601, now, or a lighting name (day, night, dusk, snow)'),
   K('params', 'link', 'hash', '*', 'time-place.js', 'changed parameters of a Lucid scene'),
   K('vars', 'link', 'hash', '*', 'time-place.js', 'story variables (opens gated places)'),
-  K('event', 'link', 'hash', ['moglob'], 'time-place.js, placed-scenes.js', 'events of placed scenes (whale.roll, fox-fight.bout-red)'),
+  K('event', 'link', 'hash', ['moglob', 'titancity'], 'time-place.js, placed-scenes.js, titan-city.js', 'events of placed scenes (whale.roll, fox-fight.bout-red); #titancity: tour.short, tour.full, tour.grand (a tour on opening)'),
   // ---- the deep link: the state of a scene
   K('act', 'link', 'hash', ['patrol', 'london'], 'main.js', "Squibb's patrol chapter (#arctic's whale chapter: now event=whale.<id>)"),
   K('match', 'link', 'hash', ['fox', 'gull'], 'main.js', 'a matchup (#sparring: now event=fox-fight.bout-<id>)'),

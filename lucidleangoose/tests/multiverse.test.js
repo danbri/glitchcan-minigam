@@ -265,6 +265,12 @@ test('The map: sites on the discs, pocket sites on the ring, clusters and the fl
   assert.equal(ontario.places[0].link, '#titancity?place=ontario')
   assert.equal(ontario.far, true)
   assert.equal(sites.find((s) => s.id === 'titan-kraken').far, undefined)
+  // Drift's space destinations (titan-space.js): one site out beside Titan's disc, ten places, each a #titancity view
+  const saturn = sites.find((s) => s.id === 'saturn-system')
+  assert.equal(saturn.orbit, true)
+  assert.deepEqual(saturn.places.map((p) => p.id.split('@')[1]), ['saturn', 'rings', 'clouds', 'mimas', 'enceladus', 'tethys', 'dione', 'rhea', 'hyperion', 'iapetus'])
+  assert.equal(saturn.places[0].link, '#titancity?place=saturn')
+  assert.notEqual(saturn.x, sites.find((s) => s.id === 'titan-orbit').x)
   // the flight starts and ends where asked and zooms out between Earth and Titan
   const a = { x: cw.x, y: cw.y, k: 2 },
     b = { x: drift.x, y: drift.y, k: 2 }

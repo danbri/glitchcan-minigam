@@ -73,7 +73,8 @@ import { AWNING_TRANSLUCENCY, drawPaving, drawPool, MARKET_LAMPS, marketPieces }
 import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
-import { createGuide, GUIDE_LINES } from './titan-guide.js'
+import { createGuide, grandTour, GUIDE_LINES } from './titan-guide.js'
+import { createSaturnSystem, driftToScene, GRAND_TOUR, SPACE_PLACES, spacePlace, spaceView } from './titan-space.js'
 import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
 import { createWildForest } from './titan-wild.js'
 import { createTitanFliers } from './titan-fliers.js'
@@ -95,6 +96,8 @@ export const DISTRICT = Object.freeze({ centre: [-221, 48], radius: 600, tubes: 
 export const DEFAULT_INSTANT = '2026-12-17T00:00:00Z'
 /** go_to's highest eye (metres above the sphere): the whole of Titan in view. */
 export const ALT_MAX_M = 1e7
+/** Metres from Titan's centre past which the eye is among Saturn's moons (titan-space.js): 20,000 km. */
+export const SPACE_FROM = 2e7
 /** Eye height (metres above the ground) from which the planet sphere is drawn beyond the landscape. */
 export const PLANET_FROM = 1500
 /** Half the side of the city's landscape square (m, titan-terrain.js: 32 leaves of 832 m). */
@@ -122,6 +125,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     signs: true,
     far: true,
     place: q.get('place'),
+    // a story event on opening (story-world.js): tour.short, tour.full, tour.grand (Drift's landing page "Tour the Saturn system")
+    event: q.get('event'),
     wild: true,
     view: q.get('view'),
     lite: q.has('lite'),
@@ -1489,6 +1494,47 @@ export async function titanCity(world, sun) {
     return { density: sm.density / SCALE, color: sm.color }
   }
   let hazeFull = null
+  // ---- the Saturn system (titan-space.js): Drift's space destinations, at their true distances in Drift's frame ----
+  // space.on while the eye is farther than SPACE_FROM from Titan's centre: the city and the landscape are hidden, the
+  // sky is space's, the planes and the light come from the bodies (the globe camera stops at 10,000 km up).
+  const space = { on: false, sys: null, matrix: null, inv: null, sky: null, sunKey: '', up: null }
+  world.titanSpace = space
+  const spaceSky = (P) => ({ ...P, planetRadius: 0, top: [0, 0, 0], middle: [0.002, 0.002, 0.003], horizon: [0.004, 0.004, 0.005], cloud: 0, stars: 1, moons: [], haze: null })
+  function spaceFrame() {
+    if (space.matrix) return space
+    const C0 = globe.centre
+    const ax = (lon, lat) => {
+      const v = globe.point(lon, lat, 0).map((x, i) => x - C0[i])
+      const l = Math.hypot(...v)
+      return v.map((x) => x / l)
+    }
+    // Drift's frame: +X the sub-Saturn point (0 N 0 E), +Y the north pole, +Z 0 N 90 E; km
+    space.matrix = driftToScene(ax(0, 0), ax(0, 90), ax(90, 0), C0.map((v) => v * SCALE), 1000 * SCALE)
+    space.inv = space.matrix.clone().invert()
+    return space
+  }
+  /** Drift's frame (km) <-> the scene (world units): points, and directions (unit). */
+  const sceneOf = (q) => new Vector3(...q).applyMatrix4(spaceFrame().matrix).toArray()
+  const driftOf = (v) => new Vector3(...v).applyMatrix4(spaceFrame().inv).toArray()
+  const driftDir = (v) => new Vector3(...v).transformDirection(spaceFrame().inv).toArray()
+  const sceneDir = (v) => new Vector3(...v).transformDirection(spaceFrame().matrix).toArray()
+  function saturnSystem() {
+    if (space.sys) return space.sys
+    space.sys = createSaturnSystem({ lite: !!options.lite })
+    const g = space.sys.group
+    g.matrixAutoUpdate = false
+    g.matrix.copy(spaceFrame().matrix)
+    g.visible = false
+    world.add('titanSpace', g, null, 'Saturn system')
+    world.cleanup(() => space.sys?.dispose())
+    return space.sys
+  }
+  const spaceSun = () => driftDir(space.on && space.sky ? space.sky.sun : world.preset?.sun ?? [0, 1, 0])
+  /** A space destination's view (Drift's camera) in world units, for go_to and the address key place=. */
+  const spaceSceneView = (p) => {
+    const v = spaceView(p.id, spaceSun())
+    return { label: p.name, id: p.id, space: true, note: p.note, camera: sceneOf(v.eye), target: sceneOf(v.look), up: sceneDir(v.up), near: 0.001, far: 1e10 }
+  }
   function applySky({ sun: s, saturn, look }) {
     const L = LOOKS[look]
     const P = world.preset ?? {}
@@ -1537,6 +1583,11 @@ export async function titanCity(world, sun) {
     world.lighting = look
     // the emitters' exposure and level (the key stops at the horizon; the level follows the sun itself)
     world.emission = { body: 'titan', dayWhite, sunUp: s[1] }
+    // out among Saturn's moons (titan-space.js): the sky of space, not Titan's
+    if (space.on) {
+      space.sky = world.preset
+      world.preset = spaceSky(world.preset)
+    }
     world.revision++
   }
   function setInstant(iso) {
@@ -1670,7 +1721,9 @@ export async function titanCity(world, sun) {
     else if (p) start = { label: p.name, id: p.id, ...address(p.id) }
     else if (r) start = roomViewOf(r)
     else if (d) start = destView(d)
+    else if (spacePlace(want)) start = spaceSceneView(spacePlace(want))
   }
+  space.up = start.up ?? null
   for (const p of places.filter(inCity))
     world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: onSphere(p.x, p.z, p.y + 4).map((v) => v * SCALE) })
   // The blocks round the first view, all at once (later ones arrive a few a frame).
@@ -1698,7 +1751,9 @@ export async function titanCity(world, sun) {
     }
     const from = cam.position.toArray(),
       fromT = tgt.toArray()
-    trip = { from, fromT, eye, target, t: 0, T: seconds, path: globePath(globe, from, fromT, eye, target) }
+    // the globe path rises over Titan; out to Saturn's system (or back) the glide is straight
+    const far = (q) => Math.hypot(q[0] / SCALE - globe.centre[0], q[1] / SCALE - globe.centre[1], q[2] / SCALE - globe.centre[2]) > SPACE_FROM
+    trip = { from, fromT, eye, target, t: 0, T: seconds, path: far(from) || far(eye) ? null : globePath(globe, from, fromT, eye, target) }
   }
 
   // ---- the planet beyond the landscape: a sphere of Titan, seen from high up ----
@@ -1788,6 +1843,57 @@ export async function titanCity(world, sun) {
   world.titanGlobe = globeCam.state
   let eyeAt = null,
     siteCheck = 0
+  /**
+   * The eye among Saturn's moons (farther than SPACE_FROM from Titan's centre): the city, the landscape and the
+   * destinations are hidden, the Saturn system shown, the sky is space's, and the planes follow the nearest
+   * surface (the globe camera's rule is for heights over Titan). Returns true while out there.
+   */
+  function spaceStep(camera, controls) {
+    const p = camera.position
+    const r = Math.hypot(p.x / SCALE - globe.centre[0], p.y / SCALE - globe.centre[1], p.z / SCALE - globe.centre[2])
+    const out = r > SPACE_FROM
+    if (out !== space.on) {
+      space.on = out
+      const sys = saturnSystem()
+      sys.group.visible = out
+      root.visible = land.visible = !out
+      if (out) {
+        space.sky = world.preset
+        world.preset = spaceSky(world.preset)
+        controls.minPolarAngle = 0
+        controls.maxPolarAngle = Math.PI
+        // the orbit distance: hundreds of thousands of km (the view's own limit is for the city)
+        space.maxDistance = controls.maxDistance
+        controls.maxDistance = Infinity
+      } else {
+        if (space.sky) world.preset = { ...space.sky, haze: world.titanHaze !== false ? hazeFull : null }
+        space.sky = null
+        if (space.maxDistance != null) controls.maxDistance = space.maxDistance
+      }
+      world.revision++
+    }
+    if (!out) return false
+    const sys = space.sys
+    const sun = spaceSun()
+    const key = sun.map((v) => v.toFixed(4)).join(',')
+    if (key !== space.sunKey) {
+      space.sunKey = key
+      sys.light(sun)
+      world.revision++
+    }
+    const eye = driftOf([p.x, p.y, p.z])
+    // the nearest surface (km): planes from a quarter of it to far beyond Iapetus
+    space.eye = eye
+    space.km = sys.near(eye)
+    const d = space.km * 1000 * SCALE
+    camera.near = Math.max(1e-4, Math.min(0.25 * d, 1e6))
+    camera.far = 1e10
+    camera.updateProjectionMatrix()
+    // up: the rings' normal (Titan's pole), or a view's own up (the cloud tops)
+    camera.up.fromArray(space.up ?? sceneDir([0, 1, 0]))
+    eyeAt = null
+    return true
+  }
   world.stream = {
     update(camera, controls, dt) {
       if (trip && controls) {
@@ -1803,6 +1909,10 @@ export async function titanCity(world, sun) {
           controls.target.fromArray(trip.fromT).lerp(tmp.fromArray(trip.target), s)
         }
         if (u >= 1) trip = null
+      }
+      if (spaceStep(camera, controls)) {
+        if (trip) camera.lookAt(controls.target)
+        return
       }
       // Up, near and far planes and the tilt limit from the eye's altitude (globe-camera.js).
       globeCam.update(camera, controls)
@@ -1866,13 +1976,14 @@ export async function titanCity(world, sun) {
       places.find((p) => p.id === s || p.name.toLowerCase() === s) ??
       roomPlaces.find((p) => p.id === s || p.name.toLowerCase() === s) ??
       TITAN_DESTINATIONS.find((d) => d.id === s || d.name.toLowerCase() === s) ??
+      SPACE_PLACES.find((p) => p.id === s || p.name.toLowerCase() === s) ??
       places.find((p) => p.name.toLowerCase().includes(s)) ??
       TITAN_DESTINATIONS.find((d) => d.name.toLowerCase().includes(s)) ??
       null
     )
   }
   /** The camera and target (world units) of a found place: a view, a Drift address or a destination. */
-  const viewOf = (v) => (v.orbit ? { ...v, ...orbitView() } : v.camera ? v : v.room ? roomViewOf(v) : v.note != null && v.type != null ? destView(v) : fromPlace(v))
+  const viewOf = (v) => (v.orbit ? { ...v, ...orbitView() } : v.space ? spaceSceneView(v) : v.camera ? v : v.room ? roomViewOf(v) : v.note != null && v.type != null ? destView(v) : fromPlace(v))
   // The camera of a tool call: a registry entry ({ object, target }) passed by webmcp-world.js, or the person's view.
   const camOf = (ctx) => (ctx?.camera?.object && ctx.camera.target ? ctx.camera : globalThis.player ? { object: globalThis.player.camera, target: globalThis.player.controls?.target } : null)
   function where(ctx) {
@@ -1969,7 +2080,7 @@ export async function titanCity(world, sun) {
   world.driftSnowing = () => snow.mesh.visible
   world.storyEvents = {
     request(scene, event) {
-      if (scene !== 'tour' || (event !== 'short' && event !== 'full')) throw new RangeError('No event ' + scene + '.' + event)
+      if (scene !== 'tour' || !['short', 'full', 'grand'].includes(event)) throw new RangeError('No event ' + scene + '.' + event)
       guide.start(event)
       return { tour: event }
     },
@@ -1980,14 +2091,25 @@ export async function titanCity(world, sun) {
   }
   const guide = createGuide({
     rooms: true,
+    // Drift's Grand tour: Titan's destinations and the Saturn system (titan-space.js GRAND_TOUR)
+    tours: { grand: grandTour(GRAND_TOUR) },
+    note: (id) => {
+      const v = findPlace(id)
+      return v ? (v.label ?? v.name) + '. ' + (v.note ?? v.blurb ?? '') : null
+    },
     onEnd: (name) => {
       for (const cb of storyListeners) cb({ id: 'tour', event: 'done', tour: name })
     },
-    go(place) {
+    go(place, seconds = 4) {
       const v = findPlace(place)
       if (!v) return false
       const view = viewOf(v)
-      glideTo(view.camera, view.target, 4)
+      if (space.on && !view.space) {
+        const o = orbitView()
+        glideTo(o.camera, o.target, 0)
+      }
+      space.up = view.up ?? null
+      glideTo(view.camera, view.target, seconds)
       return true
     },
     say(n) {
@@ -2002,9 +2124,9 @@ export async function titanCity(world, sun) {
           doc.body.append(caption)
         }
         caption.hidden = n == null
-        caption.textContent = n == null ? '' : GUIDE_LINES[n]
+        caption.textContent = n == null ? '' : typeof n === 'object' ? n.text : GUIDE_LINES[n]
       }
-      if (n == null) voice?.pause?.()
+      if (n == null || typeof n === 'object') voice?.pause?.()
       else if (typeof Audio !== 'undefined' && doc?.baseURI) {
         voice ??= new Audio()
         voice.src = new URL('titan/audio/computer/' + String(n).padStart(2, '0') + '.mp3', doc.baseURI).href
@@ -2013,6 +2135,11 @@ export async function titanCity(world, sun) {
     },
   })
   world.animate((_, dt) => guide.tick(dt ?? 0))
+  // the address's event=tour.short|full|grand starts a tour on opening (Drift's landing page: "Tour the Saturn system")
+  {
+    const ev = /^tour\.(short|full|grand)$/.exec(options.event ?? '')
+    if (ev) guide.start(ev[1])
+  }
   world.cleanup(() => {
     guide.stop()
     caption?.remove()
@@ -2095,8 +2222,8 @@ export async function titanCity(world, sun) {
       },
       {
         name: 'start_tour',
-        description: "Start Drift City's narrated guided flight: short (seven stops over the city) or full (the city's landmarks and the signal and Life towers; its four bars wait for the rooms). Captions always; the ship's computer's voice where the page may play sound.",
-        inputSchema: { type: 'object', properties: { route: { type: 'string', enum: ['short', 'full'] } } },
+        description: "Start Drift City's narrated guided flight: short (seven stops over the city), full (the city's landmarks, the signal and Life towers, its four bars), or grand (Drift's Grand tour: Titan orbit, its seas and highlands, the Saturn system, the rings, Saturn's cloud tops, Enceladus, Iapetus, and home; each place's note as the caption). Captions always; the ship's computer's voice where the page may play sound.",
+        inputSchema: { type: 'object', properties: { route: { type: 'string', enum: ['short', 'full', 'grand'] } } },
       },
       { name: 'stop_tour', description: 'End the narrated flight; the view stays where it is.', inputSchema: { type: 'object', properties: {} } },
     ],
@@ -2159,7 +2286,11 @@ export async function titanCity(world, sun) {
         const q = String(args.query ?? '').toLowerCase()
         // Drift's scopes (worldtools.js): destinations (the default with no query), city, all
         const scope = args.scope ?? (q ? 'all' : 'destinations')
-        const dests = TITAN_DESTINATIONS.map((d) => ({ id: d.id, name: d.name, kind: 'destination', lat: d.lat, lon: d.lon, crs: TITAN_CRS, note: d.note, link: '#titancity?place=' + d.id }))
+        const dests = [
+          ...TITAN_DESTINATIONS.map((d) => ({ id: d.id, name: d.name, kind: 'destination', lat: d.lat, lon: d.lon, crs: TITAN_CRS, note: d.note, link: '#titancity?place=' + d.id })),
+          // Drift's space destinations: the Saturn system, the rings, Saturn's cloud tops, seven moons (titan-space.js)
+          ...SPACE_PLACES.map((p) => ({ id: p.id, name: p.name, kind: 'space', note: p.note, link: '#titancity?place=' + p.id })),
+        ]
         const city = [
           ...viewpoints.map((v) => ({ id: v.id, name: v.label, kind: 'view', link: '#titancity?place=' + v.id })),
           ...places.map((p) => ({ id: p.id, name: p.name, kind: inCity(p) ? 'city' : 'outside the city', link: '#titancity?place=' + p.id })),
@@ -2175,9 +2306,15 @@ export async function titanCity(world, sun) {
           const v = findPlace(args.place)
           if (!v) throw new Error('Unknown place ' + args.place + '; use find_places.')
           const view = viewOf(v)
+          // back from Saturn's system: the glide starts in Titan orbit (a straight line from Saturn could cross Titan)
+          if (space.on && !view.space && !camera) {
+            const o = orbitView()
+            glideTo(o.camera, o.target, 0)
+          }
+          space.up = view.up ?? null
           // a destination is far: the globe path's long glide (9 s), as go_to lat, lon
-          glideTo(view.camera, view.target, seconds && (view.destination || view.orbit) ? 9 : seconds, camera)
-          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}) }
+          glideTo(view.camera, view.target, seconds && (view.destination || view.orbit || view.space) ? 9 : seconds, camera)
+          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}), ...(view.space ? { space: true, note: v.note } : {}) }
         }
         if (args.lat != null && args.lon != null) {
           // Any point of Titan: inside the landscape's 26 km square the ground is Drift's; elsewhere the sphere.

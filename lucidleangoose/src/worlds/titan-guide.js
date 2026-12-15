@@ -68,6 +68,14 @@ export const GUIDE_TOURS = Object.freeze({
     ],
   },
 })
+/**
+ * Drift's Grand tour (src/expedition/titan.js TOUR; titan-space.js GRAND_TOUR): Titan's orbit, its destinations,
+ * the Saturn system and home, a 9 s glide to each; the caption is the place's note (no recording: Drift's tour
+ * showed the note as a hint). `note` stops take their text from the world (createGuide's note).
+ */
+export function grandTour(places) {
+  return { intro: null, end: null, stops: places.map((place) => ({ place, note: true, fly: 9, stay: 6 })) }
+}
 /** Seconds of a glide between stops (titan-city.js go_to). */
 export const GUIDE_FLY_S = 4
 
@@ -76,11 +84,13 @@ export const GUIDE_FLY_S = 4
  * line n (null to clear). rooms: whether the world has the bars' rooms. onEnd(name): a tour was heard to its end
  * (not called on stop()). State for the tools: { on, tour, stop, of }.
  */
-export function createGuide({ go, say, rooms = false, onEnd = null }) {
+export function createGuide({ go, say, rooms = false, onEnd = null, tours = {}, note = null }) {
   const G = { on: false, tour: null, name: '', stops: [], stop: -1, phase: '', queue: [], left: 0 }
+  // a line: a recording's number (GUIDE_LINES), or { text } (a place's note: read at about 3 words a second)
   const talk = (n) => {
+    if (n == null) return 0
     say(n)
-    return GUIDE_DUR[n] + 0.6
+    return typeof n === 'object' ? 2.5 + String(n.text).split(/\s+/).length / 3 : GUIDE_DUR[n] + 0.6
   }
   function next() {
     G.stop++
@@ -90,15 +100,16 @@ export function createGuide({ go, say, rooms = false, onEnd = null }) {
       return
     }
     const s = G.stops[G.stop]
-    if (!go(s.place)) return next()
-    G.queue = [...s.lines]
+    if (!go(s.place, s.fly ?? GUIDE_FLY_S)) return next()
+    const text = s.note ? note?.(s.place) : null
+    G.queue = text ? [{ text }] : [...(s.lines ?? [])]
     G.phase = 'fly'
-    G.left = GUIDE_FLY_S * 0.62
+    G.left = (s.fly ?? GUIDE_FLY_S) * 0.62
   }
   return {
     start(name = 'short') {
-      const tour = GUIDE_TOURS[name]
-      if (!tour) throw new RangeError('Unknown tour ' + name + '; short or full.')
+      const tour = GUIDE_TOURS[name] ?? tours[name]
+      if (!tour) throw new RangeError('Unknown tour ' + name + '; ' + [...Object.keys(GUIDE_TOURS), ...Object.keys(tours)].join(', ') + '.')
       Object.assign(G, { on: true, tour, name, stops: tour.stops.filter((s) => rooms || !s.room), stop: -1, phase: 'intro', queue: [] })
       G.left = talk(tour.intro)
     },
