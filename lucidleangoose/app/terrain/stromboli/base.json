@@ -1,0 +1,124 @@
+{
+ "v": 1,
+ "id": "world-base-stromboli",
+ "name": "Height tiles of stromboli (world-base format, heights only)",
+ "built": "2026-12-15",
+ "tool": "lucidleangoose/scripts/build-dem-region.mjs (method of danbri/londat cwplans/tools/build-world-base.mjs)",
+ "scheme": "geodetic quadtree (WorldCRS84Quad): level L tiles of 180 / 2^L degrees; x = floor((lon + 180) / size); y = floor((90 - lat) / size), counted from the NORTH",
+ "regions": [
+  "stromboli"
+ ],
+ "centre": {
+  "lon": 15.2135,
+  "lat": 38.7915
+ },
+ "dem": {
+  "url": "dem/{z}/{x}/{y}.bin",
+  "grid": 35,
+  "format": "Int16 little-endian, 35 x 35 samples, row 0 at the north; sample (i, j) at lon = w + (i - 1) (e - w) / 32, lat = n - (j - 1) (n - s) / 32; metres above the EGM2008 geoid (box mean over one sample spacing); 0 over open sea",
+  "tiles": {
+   "7": [
+    138,
+    36,
+    139,
+    36
+   ],
+   "8": [
+    277,
+    72,
+    277,
+    73,
+    278,
+    72
+   ],
+   "9": [
+    554,
+    145,
+    555,
+    145,
+    555,
+    146
+   ],
+   "10": [
+    1109,
+    291,
+    1110,
+    291
+   ],
+   "11": [
+    2220,
+    582,
+    2221,
+    582
+   ],
+   "12": [
+    4441,
+    1164,
+    4441,
+    1165,
+    4442,
+    1164,
+    4442,
+    1165
+   ]
+  },
+  "radius_km": {
+   "7": 40,
+   "8": 25,
+   "9": 15,
+   "10": 10,
+   "11": 7,
+   "12": 5
+  },
+  "credit": "Copernicus DEM GLO-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+  "credit_url": "https://registry.opendata.aws/copernicus-dem/"
+ },
+ "inputs": [
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N37_00_E014_00_DEM/Copernicus_DSM_COG_30_N37_00_E014_00_DEM.tif (overview 2, read by range)",
+   "sha256": "42399bb4538350814cad97adb2be653fadc5437ebf18fab8909cafe8362b7e87"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N38_00_E014_00_DEM/Copernicus_DSM_COG_30_N38_00_E014_00_DEM.tif (overview 2, read by range)",
+   "sha256": "1e90f5702ec96b679b774be4669fd870a7e1859bafde87ff3301e27e8ecfd881"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N37_00_E015_00_DEM/Copernicus_DSM_COG_30_N37_00_E015_00_DEM.tif (overview 2, read by range)",
+   "sha256": "608c6bafd1b0cba61ac49c286f8884876f87f3bea31a14858231ade17e05c0a1"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N38_00_E015_00_DEM/Copernicus_DSM_COG_30_N38_00_E015_00_DEM.tif",
+   "sha256": "af36704cb202983adb4576985a34ccd5bfa2023d61aa5950f1dc5fa7b253dd4d"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N38_00_E015_00_DEM/Copernicus_DSM_COG_30_N38_00_E015_00_DEM.tif (overview 2, read by range)",
+   "sha256": "5b97dbb5598cd87202a78be9676b3b73332b9e3677ef96344cf4b674a0071098"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N39_00_E015_00_DEM/Copernicus_DSM_COG_30_N39_00_E015_00_DEM.tif (overview 2, read by range)",
+   "sha256": "45fee5a77f2e4e63f0fd800325111947de6ca74674598c2f67f37848eaba40c7"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N37_00_E016_00_DEM/Copernicus_DSM_COG_30_N37_00_E016_00_DEM.tif (overview 2, read by range)",
+   "sha256": "6cfd52e46264dff00c9badbbcc102c207a8a333e4a8813ae9bcb05df2a9ec003"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N38_00_E016_00_DEM/Copernicus_DSM_COG_30_N38_00_E016_00_DEM.tif (overview 2, read by range)",
+   "sha256": "bbd235f76b2ea183d3f11e0725233f9dd1cb663566ceec47a4d18adb3f030448"
+  },
+  {
+   "url": "https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N39_00_E016_00_DEM/Copernicus_DSM_COG_30_N39_00_E016_00_DEM.tif (overview 2, read by range)",
+   "sha256": "02b11c576d1c4bdcde3d9a2fb638ebf67762971248eb18cd94ba884afca65676"
+  }
+ ],
+ "highest_level_12_sample": {
+  "h": 869,
+  "lon": 15.21194,
+  "lat": 38.78723
+ },
+ "sizes": {
+  "dem_bytes": 39200,
+  "dem_tiles": 16
+ },
+ "outputs_sha256": "85156a78a5c64954f08ef437eec46ae67bdd9df7c5bc26352dcbd62f83302e99"
+}
