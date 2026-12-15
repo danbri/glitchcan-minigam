@@ -387,6 +387,124 @@ it is not for the headset yet.
 - Bramble's lane beside Crumble (street-bramble.js, 2.5 units out) was not changed for his new size.
 - Not checked on a phone or a Quest; all captures are SwiftShader in a headless shell.
 
+## 5. Silver fox 5: a held fox drawn many metres long, and a long press that gave Crumble (2026-12-15, night)
+
+The owner played the encounter on an iPhone (Lite tier):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18&event=fox-fight.crumble
+and wrote: "Bug in silver fox 5. I couldnt select it to dig into details- it just picks Crumble". The three
+screenshots show fox 5 (silver) with a grey-blue tube many metres long from its body (the coat colour of the spine
+sweep and a foreleg), across the low view's foreground and out of the fox view's frame, at "Swat", "Bite at the
+right foot" and "Charge".
+
+### The body: a hold read as a bite at the world origin
+
+Evidence (Node, `World` + `sparring.js`, 7 pack foxes, 260 s, 60 Hz): the pose channels of every fox stay in a fox's
+range until Crumble holds one. At 190.3 s fox 1 is `held`, `caught` 1, `grabPoint` (0, 0, 0), at 16 m from the
+fox; its chest channel goes to x = 2.58 (a rest of 0.1). In the page (Lite, fast-forwarded 10 s at a time, fox 5
+followed) fox 5 is the first fox held, at 80 s; its CPU program's longest sweep then is 7.6 m, 21.4 m at 91 s,
+27.2 m at 111 s (the body frame; 4 times that drawn), and it never comes back. The same run with the fix: 0.7 m
+at most.
+
+Cause, in [src/worlds/spar-physics.js](../src/worlds/spar-physics.js) and [spar-body.js](../src/worlds/spar-body.js):
+
+- The N-animal model (`createMelee`, the encounter) sets `caught = 1` on the fox Crumble holds but never sets its
+  `grabPoint` (the duel's grapple does, `spar-grapple.js gripPose`). `sparPose` reads `grabPoint` as the point the
+  held foreleg is pinned to (`localBite`, `heldForeleg`, the chest's lean) whenever `caught` is set: the default
+  vector, the world origin (the clearing's middle), 10 to 20 m from the fox.
+- `fling()` never set `caught` back to 0 (only a slip did), so a flung fox kept the hold's pose for the rest of
+  the run: through "Swat", "Bite" and "Charge", as in the screenshots.
+- `localBite` turned a world offset into the body's frame without dividing by the body's size: a pack fox is the
+  sparring fox's field scaled 4 times, so even a right point would have been 4 times too far.
+
+Why fox 5: the run is deterministic and fox 5 is the first fox Crumble holds in the default 7-fox run in the page;
+any held fox did it (in the Node runs: fox 1 at 190 s, fox 2 of a 2-fox pack at 99 s). Not a coat variant, a
+scale left out of one part, a soft link, a channel index offset or the Lite coat budget.
+
+Fix (shared code, the model and the pose; no fox-specific branch): `hold()` sets the held foreleg's wrist as
+`grabPoint` (in front of the shoulder on the held side, at the fox's size); `fling()` sets `caught` to 0; each
+animal of the model carries `size` (`SPECIES[species].size`), and `localBite` divides by it and brings any point
+further than 0.8 m (body metres; a neck and a foreleg) in to that reach, so a stale point can bend a fox but not
+draw a limb metres long.
+
+Test: [tests/fox-pack-anatomy.test.js](../tests/fox-pack-anatomy.test.js): packs of 1 to 12 foxes, 120 s each, red
+and silver builds; every fox's pelvis, chest, neck, paws, wrists, elbows, hocks and knees stay within bounds, the
+brush's six segments stay 0.089 m, and at least one fox is held in the runs; a held fox's `grabPoint` is within a
+foreleg's reach and a flung fox is not `caught`. Before the fix: "2 foxes: fox 2 chest 11.14 m (limit 0.3)" and
+"grabPoint 6.23 m from the held fox".
+
+### The pick: the field under the finger at the end of the press won
+
+Evidence (headless, the pre-fix build, a real touch by CDP on each fox in its fox view, with the encounter run on
+0.55 s while the finger is down, as on a phone at full speed): 2 of 7 cards named the open ground behind the fox,
+none offered Anatomy. Two causes, in [src/navigation.js](../src/navigation.js) and the foxes' providers:
+
+- `holdPick` took the field under the finger when the long press completed (0.55 s after the touch began) and
+  used the field seen at the touch's start only when nothing else was there. A pack fox darts at up to 18 m/s:
+  by then the finger is on what was behind it (Crumble, who fills the frame behind the foxes in the low and fox
+  views) or on another fox that ran between. The touch's start also took a near miss within 12 px (`SLOP`)
+  before the field right under the finger, so a large character beside the finger could win.
+- The foxes had no anatomy provider, so the card had no Anatomy button, and the Anatomy panel (the toolbar's
+  button) could open only Crumble, the one provider of the encounter: "it just picks Crumble".
+
+Not the causes: the foxes' fields are in the pick's targets (`fieldTargets` lists all seven), their boxes are
+right at 4 times (`pickAt` on fox 5's body names fox 5), the pick does not prefer the largest character, Crumble's
+box does not cover them, and the follow view's subject is not left out.
+
+Fix: the touch's start takes the field right under the finger (2 px) before a near miss (12 px); at the long press,
+a different field under the finger now does not replace the one pressed (the same field gives its point now; a
+building nearer than the pressed field still wins, as before). Each fox registers an anatomy provider
+(`sparring.js`, [src/worlds/fox-anatomy.js](../src/worlds/fox-anatomy.js)): "Fox 5 · silver", its bones (spine,
+neck, skull, each leg's three segments, the brush's six) and joints (elbow, carpus, stifle, hock; limits approximate)
+from the pose channels and the field's rest points, in the body's frame (the sparring fox's metres; `extra.size` 4
+and `shoulder_m` 1.6 for a pack fox). The card: name, distance, **Follow**, **Anatomy**. Also: the card opens
+under the finger that held, and Chromium sent the lift of that finger to the button under it as a click (the
+Anatomy panel opened by itself in the check); a card button now acts only on a press that began on it, or a key.
+
+Check: `node scripts/pick-foxes-browser.mjs [--dist <built app>] [--shots <dir>]` (390 x 844, `?tier=lite`, WebGPU
+on SwiftShader): for each of the seven foxes, from the low view and from its fox view, a point of the fox that the
+pick sees in front, a real touch held there while the fight runs on 0.55 s; the touch's start must have seen that
+fox (else up to three presses); the card must read "Fox n · red|silver" with Follow and Anatomy. Result
+(2026-12-15): all passed.
+
+| fox | low view: card | fox view: card |
+|---|---|---|
+| 1 | Fox 1 · red, 30 m, Follow, Anatomy | Fox 1 · red, 11 m, Follow, Anatomy |
+| 2 | Fox 2 · silver, 22 m, Follow, Anatomy | Fox 2 · silver, 11 m, Follow, Anatomy |
+| 3 | Fox 3 · red, 31 m, Follow, Anatomy | Fox 3 · red, 11 m, Follow, Anatomy |
+| 4 | Fox 4 · red, 25 m, Follow, Anatomy | Fox 4 · red, 9 m, Follow, Anatomy |
+| 5 | Fox 5 · silver, 20 m, Follow, Anatomy | Fox 5 · silver, 9 m, Follow, Anatomy |
+| 6 | Fox 6 · red, 18 m, Follow, Anatomy | Fox 6 · red, 5 m, Follow, Anatomy |
+| 7 | Fox 7 · red, 53 m, Follow, Anatomy | Fox 7 · red, 11 m, Follow, Anatomy |
+
+Also passed: no panel opened by the lifted finger; over 90 s of the fight the longest part of any fox was a
+spine of 0.36 m (body metres; limit 0.6); no page errors. Two earlier runs of the check, before the press kept
+the touch's start (the field at the end of the press won), gave Crumble for fox 6 in the low view and fox 5 for
+fox 3 in the fox view. The check holds a touch for 3 s, not 0.55 s: running the fight on 0.55 s takes the page
+seconds here, and the start of a press is kept for 4 hold times.
+
+### Captures (390 x 844, Lite, headless Chromium, WebGPU on SwiftShader)
+
+![Fox 5 before and after, and its card](img/fox5-pole-before-after-20261215.jpg)
+
+Left: before, fox 5's view at 82 s, after Crumble held and flung it (the long pale body across the frame, as on the
+owner's phone). Middle: after, the same moment of the same run. Right: the long press on fox 5 in its view.
+
+### Still wrong
+
+- The pose's other inputs are world-metre quantities too (`speed` for the gait and the paws' catch-up speed,
+  `velocity` in `pivotStep`, `position.y` for the soft tissue): for a pack fox they are 4 times too large in the
+  body's frame. They are bounded, so they do not stretch a fox, but its gait and tissue are not scaled by
+  similarity. Not changed here.
+- In the fast-forwarded run the fox view once had fox 5's rump filling the lower half of the frame (the eye eases
+  after the fox; a 10 s jump of the fight left it 3 m behind). Not seen in the checks at the encounter's own pace;
+  the eye's distance to a fox that runs at it is not bounded.
+- The crowd's fault ("a crowd long-press shows the largest near person, not the pressed one") has another cause:
+  the crowd has one provider, and `crowdAnatomy` (src/engine/characters/body.js) chooses the near person largest
+  on the screen; the hit's fleet instance (the person pressed) is not passed to it. Not fixed here (that file is
+  being changed by the people's motion work); the way: map `hit.instance` of the near fleet to the person in that
+  slot and let the provider take it.
+- Not checked on a phone.
+
 ## What is not realistic yet
 
 - Grabs are rare: in 15 runs (1,070 s) the ape tried 2 and held none. The foxes bite his heels, which his hands

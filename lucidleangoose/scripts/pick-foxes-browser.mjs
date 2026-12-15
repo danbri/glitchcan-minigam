@@ -6,7 +6,7 @@
 // so what was behind it can be under the finger when the press completes); the card must name that fox ("Fox 5 ·
 // silver") and offer Follow and Anatomy. Also: no body part of any fox longer than a fox (the 'pole' of the
 // same report), and captures of fox 5 and its card. 390 x 844, the Lite tier, WebGPU on SwiftShader.
-//   node scripts/pick-foxes-browser.mjs [--dist <built app>] [--shots <dir>]
+//   node scripts/pick-foxes-browser.mjs [--dist <built app>] [--shots <dir>] [--views low,fox]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -112,19 +112,30 @@ const aim = (i) =>
   }, i)
 
 async function press(x, y, runFor = 0.55) {
-  await page.evaluate(() => (window.lucidGoose.navigation.holdMs = 550))
+  await page.evaluate(() => {
+    const nav = window.lucidGoose.navigation
+    // 3 s, not the phone's 0.55 s: the 0.55 s of the fight below takes the page seconds here, and the press's start
+    // is kept for 4 hold times (navigation.js holdPick)
+    nav.holdMs = 3000
+    nav.stats.pressedField = null
+  })
   await touch('touchStart', [[x, y]])
+  // the page has taken the touch's start (navigation.js pointerdown: the field under the finger then)
+  await page.waitForFunction(() => window.lucidGoose.navigation.stats.pressedField != null, null, { timeout: 10000, polling: 20 }).catch(() => null)
+  const start = await page.evaluate(() => window.lucidGoose.navigation.stats.pressedField)
   // the encounter runs on while the finger is down (headless draws at a few frames a second; a phone at 30 to 60)
   if (runFor) await run(runFor)
   await page.evaluate(() => (window.player.paused = false))
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(() => window.lucidGoose.navigation.card?.[0] && window.lucidGoose.navigation.card[0] !== '…', null, { timeout: 20000, polling: 200 }).catch(() => null)
+  const card = await page.evaluate(() => window.lucidGoose.navigation.card)
+  const shot = await page.evaluate(() => window.player.world.moglob.placed.focus().sub.sparring.shot)
   await touch('touchEnd', [])
-  await page.waitForFunction(() => window.lucidGoose.navigation.card?.[0] && window.lucidGoose.navigation.card[0] !== '…', null, { timeout: 15000, polling: 200 }).catch(() => null)
-  return page.evaluate(() => window.lucidGoose.navigation.card)
+  return { start, card, shot }
 }
 const closeCard = async () => {
   await touch('touchStart', [[20, 830]])
   await touch('touchEnd', [])
+  await page.evaluate(() => (window.lucidGoose.navigation.holdMs = 4000))
 }
 
 // The longest body part of each fox now (its skeleton, metres of the drawn animal) and its size.
@@ -142,35 +153,49 @@ const bodies = () =>
   })
 
 const results = []
+const VIEWS = (arg('views') ?? 'low,fox').split(',')
 for (const [label, mode] of [
   ['low view', 'low'],
   ['fox view', 'fox'],
-]) {
+].filter(([, m]) => VIEWS.includes(m))) {
   for (let i = 0; i < 7; i++) {
-    let at = null
-    for (let tries = 0; tries < 12; tries++) {
-      await view(mode, i)
-      await page.evaluate(() => (window.player.paused = false))
-      await page.waitForTimeout(2500)
-      await page.evaluate(() => (window.player.paused = true))
-      at = await aim(i)
-      if (at.on) break
-      // hidden (behind Crumble, another fox, off screen): the fight runs on 2 s and the eye moves with it
-      await run(2)
-    }
     const want = new RegExp('^Fox ' + (i + 1) + ' · (red|silver)$')
-    if (!at.on) {
-      check(`${label}: fox ${i + 1} on screen and in front`, false, at)
+    let at = null,
+      got = null
+    // a press counts when the touch's start saw this fox (the follow eye can move between the aim and the touch
+    // here, at a few frames a second): up to three presses, each after a fresh aim
+    for (let presses = 0; presses < 3 && !got; presses++) {
+      for (let tries = 0; tries < 12; tries++) {
+        await view(mode, i)
+        await page.evaluate(() => (window.player.paused = false))
+        await page.waitForTimeout(2500)
+        await page.evaluate(() => (window.player.paused = true))
+        at = await aim(i)
+        if (at.on) break
+        // hidden (behind Crumble, another fox, off screen): the fight runs on 2 s and the eye moves with it
+        await run(2)
+      }
+      if (!at.on) break
+      const r = await press(at.x, at.y)
+      if (shots && i === 4) await page.screenshot({ path: path.join(shots, `card-fox5-${mode}.png`) })
+      await closeCard()
+      const own = await page.evaluate((i) => {
+        const a = window.player.world.moglob.placed.focus().sub.sparring
+        return [...a.actors, ...a.extras][i].anatomy.name
+      }, i)
+      if (r.start === own) got = r
+      else console.error('     (press ' + (presses + 1) + ' on fox ' + (i + 1) + ': the touch began on ' + JSON.stringify(r.start) + '; again)')
+    }
+    if (!at.on || !got) {
+      check(`${label}: fox ${i + 1} on screen, in front and under the finger at the touch's start`, false, at)
       results.push({ label, fox: i + 1, card: null, at })
       await page.evaluate(() => (window.player.paused = false))
       continue
     }
-    const card = await press(at.x, at.y)
-    if (shots && i === 4) await page.screenshot({ path: path.join(shots, `card-fox5-${mode}.png`) })
-    await closeCard()
+    const { start, card, shot } = got
     const ok = !!card && want.test(card[0]) && card.includes('Follow') && card.includes('Anatomy')
-    check(`${label}: a long press on fox ${i + 1} names it, with Follow and Anatomy`, ok, { at, card })
-    results.push({ label, fox: i + 1, card, at })
+    check(`${label}: a long press on fox ${i + 1} names it, with Follow and Anatomy`, ok, { at, start, card, shot })
+    results.push({ label, fox: i + 1, start, card, at })
   }
 }
 // the body: over a minute and a half of the fight (Crumble holds and flings foxes in it), the longest part of each
@@ -180,6 +205,8 @@ for (let k = 0; k < 9; k++) {
   await run(10)
   for (const b of await bodies()) if (b.length > worst.length) worst = { ...b, t: (k + 1) * 10 }
 }
+// the finger that held is lifted over the card: that is not a press of its Anatomy button
+check('no panel opened by a lifted finger', !(await page.evaluate(() => window.lucidGoose.anatomy.isOpen)), null)
 check('no fox part longer than 0.6 m at the sparring fox scale over 90 s', worst.length < 0.6, worst)
 if (shots) {
   await view('fox', 4)

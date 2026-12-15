@@ -546,11 +546,11 @@ export function installNavigation(player, opts = {}) {
     const hit = pickAt(x, y)
     const fresh = held && performance.now() - held.t < 4 * holdMs
     // The character that was under the finger when the press began is the one pressed. In the 0.55 s of the press
-    // it may have run on (a pack fox darts at 18 m/s), and what was behind it is under the finger now: Crumble
-    // behind a fox (2026-12-15, "I couldnt select it ... it just picks Crumble"; the first field hit won). Another
-    // field now, further than the pressed one was: the pressed one. The same one: its point now.
-    if (hit?.kind === 'field') return fresh && !sameField(held.hit, hit) && inFront(held.hit, hit) ? held.hit : hit
-    // it walked on and nothing is under the finger but what was behind it
+    // it may have run on (a pack fox darts at 18 m/s), and another character may be under the finger now: Crumble
+    // behind it, or a fox that ran between (2026-12-15, "I couldnt select it ... it just picks Crumble"; the field
+    // under the finger at the end won). Another field now: the pressed one. The same one: its point now.
+    if (hit?.kind === 'field') return fresh && !sameField(held.hit, hit) ? held.hit : hit
+    // it walked on and nothing is under the finger but what was behind it (a building in front: not seen)
     if (fresh && inFront(held.hit, hit)) return held.hit
     const near = fieldAt(x, y, hit?.kind === 'mesh' ? hit.distance : camera.far)
     return near && inFront(near, hit) ? near : hit
@@ -585,7 +585,13 @@ export function installNavigation(player, opts = {}) {
       b.className = 'nav-card-action'
       b.textContent = a.label
       if (a.title) b.title = a.title
-      b.onclick = () => {
+      // The card opens under the finger that held: the lift of that finger is not a press of the button under it
+      // (Chromium sends it a click: the Anatomy panel opened by itself, found 2026-12-15). A button acts on a press
+      // that began on it, or on a key (a click with detail 0).
+      let armed = false
+      b.onpointerdown = () => (armed = true)
+      b.onclick = (e) => {
+        if (!armed && e.detail !== 0) return
         closeCard()
         a.run()
       }
@@ -712,6 +718,8 @@ export function installNavigation(player, opts = {}) {
         // character within the slop (Crumble behind a fox) must not win over the one pressed
         const f = p0 ? fieldAt(p0.x, p0.y, camera.far, 2) ?? fieldAt(p0.x, p0.y) : null
         pressed = f && { hit: f, t: performance.now() }
+        // test hook: what the touch's start saw (scripts/pick-foxes-browser.mjs)
+        stats.pressedField = f?.object?.name ?? ''
         holdTimer = setTimeout(() => {
           const p = ptrs.get(id)
           if (!p || ptrs.size !== 1 || g?.mode !== 'pending') return

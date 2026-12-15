@@ -254,3 +254,32 @@ Owner: "Camera position seems beyond our control so after the foxes flee it look
 - **Seven coats cost 3x.** Seven Gaussian-splat fox coats (5,644 strands each) took the scene from 5 to 15-18 ms a
   72 Hz frame in Node. In the encounter the coats use the quarter count (as Lite does): 9 ms. Profile before you
   multiply characters (`node --cpu-prof`; spar-coat.js `update` and `attach` were first).
+
+## Silver fox 5: scaled bodies, holds, and the pressed character (2026-12-15)
+
+Owner: "Bug in silver fox 5. I couldnt select it to dig into details- it just picks Crumble". Record:
+`docs/agent-physics-20261215.md` section 5.
+- **A world point into a scaled body's pose.** A pack fox is the sparring fox's field in a group scaled 4 times.
+  Every world-metre input to `sparPose` is 4 times too large in that frame. `grabPoint` was the worst: the
+  N-animal model set `caught` but never `grabPoint`, so the pose pinned the held foreleg to the default vector, the
+  world origin, 10 to 20 m away (a body and a leg drawn many metres long). Divide world offsets by the body's
+  `size`, bound a pinned point to the body's reach, and set every field the pose reads in every model that drives
+  it (the duel's grapple set it; the melee did not).
+- **Clear state on every exit.** `fling()` left `caught = 1` (only a slip cleared it): the bad pose lasted the rest
+  of the run. For a state with several exits, test that each one clears it (`tests/fox-pack-anatomy.test.js`).
+- **"Only fox 5" is a deterministic run.** Fox 5 was the first fox Crumble held in the default run; any held fox
+  did it. Before you look for a per-variant cause (coat, colour, index), log the parts of every animal over a long
+  run and see which state comes first.
+- **Find a rare state by fast-forward.** In the page, `sub.step(1/60)` 600 times between screenshots reaches 80 s of
+  the fight in a minute; the stretched fox showed at 80 s (`scripts/pick-foxes-browser.mjs` runs the fight the
+  same way).
+- **The pressed character, not the one under the finger at the end.** A long press completes 0.55 s after the touch
+  begins; a pack fox runs up to 10 m in that time, and Crumble behind it then is under the finger. Keep the field
+  under the finger at the touch's start (2 px first, then the 12 px slop) and use it when the end sees another
+  field. A check that only presses still characters does not see this: run the scene on while the finger is down.
+- **Every character the person can press needs a provider.** With no anatomy provider a fox's card had no Anatomy
+  button, and the toolbar's Anatomy button opened the only provider, Crumble. `registerAnatomy` with the body
+  group as `object` (a hit finds it up the parent chain); a skeleton from the pose channels is enough
+  (`src/worlds/fox-anatomy.js`). Give it the encounter's name ("Fox 5 · silver").
+- **A card under the finger.** The long-press card opens under the finger; Chromium sends the lift to the button
+  there as a click. A card button acts only on a press that began on it (or a key).
