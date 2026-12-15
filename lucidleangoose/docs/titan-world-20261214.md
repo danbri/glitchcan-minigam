@@ -1015,7 +1015,78 @@ average of 11 to 18: relative numbers only. Files: `bench/2026-12-15-drift6-*.{j
   of 11.8 cost nothing measurable), the station bands (no new draw: the test `titan-stream` still counts the
   draws), the WebGL2 sky (a cube map rendered once per look).
 
+
+### 11.11 Drift's content on the shared engine: items 5 to 10 of 11.6 (2026-12-15)
+
+Task: rebuild the best of Drift City as content on the shared engine, items 5 to 10 of 11.6 in order, then retire
+`#expedition` if `#titancity` shows what it shows. One commit an item.
+
+#### 11.11.1 Destinations, terrain, the wild forest, the lakes (item 5)
+
+**What it does.** `src/worlds/titan-sites.js` has Drift's twelve surface destinations (`src/expedition/titan.js`
+DESTS: Kraken, Ligeia and Punga Mare, the northern lakes, Ontario Lacus, Xanadu, Shangri-La, Belet, the Huygens
+site, Selk, Menrva, Sotra Patera) with Drift's notes, at Drift's positions (`pointNear` from the named feature, or
+Drift's latitude and longitude; Drift lists longitude west, the table has east). Drift's rule for a landscape
+(`setAnchor`): the same planet function sampled from a new anchor, and the city only at home. So a destination is a
+second Drift generator anchored there (`anchorGen`: GEO moved, `REG.city = 0`, caches cleared) drawn by a second
+terrain pyramid (`createTitanTerrain`, 26 km, the same SSE rule) in the destination's own tangent frame on the
+globe. `titan-city.js` builds the nearest destination's landscape when the eye is under 200 km up, outside the
+city's square and within 300 km of it, and frees it past 400 km or back in the city.
+
+The lakes and seas: where Drift's `terrainAt` gives a liquid level over the ground, the terrain patch has a second
+mesh for the wet triangles with Drift's liquid colour (`scene.wgsl terrainSurf`: shallow dark amber to near black
+over 14 m; teal in the desert, swamp green) and roughness 0.06. A baked mesh, every distance: the liquid is a
+surface of the terrain pyramid, not an SDF.
+
+The wild forest: `src/worlds/titan-wild.js` ports Drift's `treeParams` wild branch (the 6.5 m tree slot, the same
+hashes 53 to 62, the species by biome: broadleaf, jellyfish trees, palms at oases, glow stalks in the dunes, dead
+trees in the badlands, shrubs) and plans 208 m tiles round the eye, two a frame. Each kind is a nature-forms bake
+(level 2 inside 140 m, level 3 past it) in instanced meshes, the tint from Drift's flora colours. **Baked meshes at
+every distance, not SDF:** a field fleet per kind (as the city's people) is the next step and is not done. The
+forest grows in the city's own square too (outside the city's lots; Drift's wild cells) and in a destination's
+square. Its size follows the governor's vertex budget (`wildBudget`: 9,000 trees to 420 m on a computer, 2,400 to
+217 m on the phone and Quest tiers).
+
+**Where.** Deep links (a destination's view is 250 m over it, looking along the land):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=kraken ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=ontario ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=sotra ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=xanadu ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=shangrila , and the forest in the
+city's square at https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=glade . `list_places`
+and the multiverse map list them (`src/multiverse.js`: a site `titan-<id>` and a place `titancity@<id>` each; a site
+on the far side of the body has a lighter marker and "far side" on its card). `titan_find_places` without a query
+lists the destinations (Drift's `worldtools.js` scope), `titan_go_to` glides 9 s to one, `titan_get_view` names the
+destination.
+
+**Captures** (390 x 844, headless Chromium, SwiftShader WebGPU, the phone tier):
+`img/titancity-destinations-20261215.jpg` (Kraken Mare, Ontario Lacus, Sotra Patera, the glade) and
+`img/titancity-glade-forest-20261215.jpg` (the glade before and after, the treehouse before and after). Kraken's
+sea is a dark reflective plane to the horizon; Ontario and Sotra show the ice mountains and the forest on the
+lower slopes.
+
+**Costs.** A destination's terrain: 52 patches, 63,000 vertices, 120,000 triangles, built in 0.37 to 0.65 s
+spread over frames by the terrain's budget. The forest: plan 2 to 7 ms a tile, about 100 ms over 30 tiles spread
+two a frame. Bench `titancity-wild` (Xanadu, then Kraken, then the glade), interleaved A/B `?benchab=wild`, 48
+frames a side in blocks of 4, at 390 x 844, phone tier, software WebGPU (relative only;
+`bench/2026-12-15-ecded04f-wild.md`): with 9,000 trees the scene pass was 3.10 times slower (median); with the
+tier's 2,400, 1.38 times (median), p95 4.0 times (the frames at the glade, 825,000 vertices drawn).
+
+**Not done or not right.**
+- At the glade and the treehouse the nearest crowns (4 to 5 m from the eye; Drift's own tree slots) draw as black
+  shapes against the sky: lit from behind and with none of Drift's frond glow after dark (`scene.wgsl` material 4
+  `s.emi`, the glow stalks and tips). Drift's Compact tier in `#expedition` draws no trees there at all.
+- A shading seam on the terrain at x = 0 at Ontario and Sotra (a patch edge; also seen in the city's terrain).
+- The forest is baked meshes, not SDF (above). Kraken's waves and Drift's liquid sparkle are not ported.
+- Not seen on a real GPU or a Quest.
+
 ## Files
+
+Destinations (11.11.1): new `src/worlds/titan-sites.js`, `titan-wild.js`, `tests/titan-sites.test.js`,
+`docs/img/titancity-destinations-20261215.jpg`, `titancity-glade-forest-20261215.jpg`, `bench/2026-12-15-ecded04f-wild.*`;
+changed `titan-city.js`, `titan-terrain.js` (`liquid`, `liquidColour`), `src/engine/titan-gen.js` (exports),
+`src/multiverse.js`, `multiverse-map.js`/`.css`, `tests/multiverse.test.js`, `scripts/titancity-browser.mjs`
+(`--viewport`), `src/bench/scenarios.json` (`titancity-wild`).
 
 Sixth pass (section 11.9): changed `src/engine/gpu-facade.js` (`ldnDrift` windows and heart, `ldnDriftOrganic`, kind
 7), `src/engine/gpu-mesh.js` (kind 7, `draw.high` haze aloft), `src/engine/gpu-finish.js` (Drift's focus disc),

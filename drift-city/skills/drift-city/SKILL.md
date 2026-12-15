@@ -1610,3 +1610,21 @@ paused, or sound the reader turned off, stays so. Tested in a Node harness with 
 `?lite`, which replaces the bodies of `pedQ`, `laneQ`, `propSDF` and others with stubs (`main.js`, `stubFn`). New
 helper functions that only a stubbed function calls stay in the shader unused, which WGSL allows. Keep additions
 small, and keep them inside functions the lite list already stubs where possible.
+
+## Porting Drift to `#titancity` (lucidleangoose, December 2026)
+
+Drift's content is being rebuilt on the Lucid Goose engine (`lucidleangoose/src/worlds/titan-*.js`); the record is
+`lucidleangoose/docs/titan-world-20261214.md` section 11.11. Lessons:
+
+- **A destination is the same planet from another anchor.** Port `setAnchor` as a second generator
+  (`titan-sites.js anchorGen`: GEO moved, `REG` zeroed, `city = 0`, caches cleared), never by editing the city's
+  generator. A generator anchored far away still answers for the city's coordinates, so anything planned from it
+  (the forest) must be limited to that landscape's own 26 km square, and the city's forest to the city's square;
+  the first capture had the city's trees drawn at Kraken.
+- **Drift's DESTS longitudes are west.** East = 360 - west. Kraken is near the sub-Saturn side, Ontario on the
+  far side (no Saturn there).
+- **Drift's wild trees are dense right up to its addresses.** The glade's eye has three trees within 5 m (the same
+  slot hashes). Drift's Compact tier draws none; a port that draws them needs Drift's crown glow, or they are
+  black shapes against a back-lit sky.
+- **Trees cost on a phone.** 9,000 instanced trees made the scene pass 3.1 times slower in software WebGPU at
+  phone size; scale the count with the governor's vertex budget (`wildBudget`), not with a look flag.

@@ -560,7 +560,8 @@ export function createDriftGen() {
 
   const cellCache = new Map();
   function clearTerrainCache() { vtxCache.clear(); }
-  function resetWorldCaches() { vtxCache.clear(); cellCache.clear(); baseCache.clear(); for (let i = 0; i < cellData.length; i += 12) cellData[i] = 1e9; }
+  // (Drift's version also clears its GPU cell table, cellData, which this port does not have)
+  function resetWorldCaches() { vtxCache.clear(); cellCache.clear(); baseCache.clear(); }
   const baseCache = new Map();
   function baseAt(cx, cz) {
     const key = cx * 100003 + cz;
@@ -670,5 +671,7 @@ export function createDriftGen() {
     hsh, vnoise, sstep, wrapS, wrapN, wrapP, pvn, citySdf, cityR, cityDist, geoN, geoField, biomeW, terrainAt,
     terrSurfAt, wildTreeDens, zoneAt, hiveHas, hiveTopAt, fabHas, fabTopAt, bubbleAt, hallAt, giantHas, giantH,
     forestF, treeDens, computeBase, computeCell, cellAt, baseAt, heightAt, farInfo, walkY, walkOK,
+    // Drift's setAnchor clears these after moving GEO (src/worlds/titan-sites.js anchorGen)
+    clearTerrainCache, resetWorldCaches, oasisAt,
   }
 }

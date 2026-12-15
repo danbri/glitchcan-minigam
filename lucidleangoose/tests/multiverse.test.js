@@ -247,7 +247,18 @@ test('The map: sites on the discs, pocket sites on the ring, clusters and the fl
   // at a small zoom the Titan sites share one marker, at a large one they part
   const titanSites = sites.filter((s) => s.body === 'titan' && !s.orbit)
   assert.equal(clusterSites(titanSites, (s) => [s.x * 0.3, s.y * 0.3]).length, 1)
-  assert.equal(clusterSites(titanSites, (s) => [s.x * 6, s.y * 6]).length, 2)
+  // (Drift City, Kraken Mare and Drift's twelve destinations, titan-sites.js)
+  const parted = clusterSites(titanSites, (s) => [s.x * 6, s.y * 6])
+  assert.ok(parted.length >= 2)
+  assert.notEqual(
+    parted.find((c) => c.sites.some((s) => s.id === 'drift-city')),
+    parted.find((c) => c.sites.some((s) => s.id === 'kraken-mare')),
+  )
+  // Drift's destinations: a site each, linked to #titancity, the far side marked
+  const ontario = sites.find((s) => s.id === 'titan-ontario')
+  assert.equal(ontario.places[0].link, '#titancity?place=ontario')
+  assert.equal(ontario.far, true)
+  assert.equal(sites.find((s) => s.id === 'titan-kraken').far, undefined)
   // the flight starts and ends where asked and zooms out between Earth and Titan
   const a = { x: cw.x, y: cw.y, k: 2 },
     b = { x: drift.x, y: drift.y, k: 2 }

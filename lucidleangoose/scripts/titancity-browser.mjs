@@ -6,6 +6,7 @@
 // load (?place=<id>), captured when the block stream and the batches are still.
 //   node scripts/titancity-browser.mjs --out <dir> [--dist <built app>] [--views market_1,street_1,roof_1,aerial,edge]
 //          [--extra 'people=0&tier=quest'] [--jpeg] [--settle <s>] [--time night]  (set_time; the name gets -night)
+//          [--viewport 390x844]  (the phone size; default 960x600)
 //   node scripts/titancity-browser.mjs --route expedition --out <dir> [--extra graphics=compact]   the same views in #expedition
 //   node scripts/titancity-browser.mjs --diff <dirA> <dirB>     mean and 99th percentile pixel difference per view
 //   node scripts/titancity-browser.mjs --pair <left dir> <right dir> --out <dir> [--tag 20261215]
@@ -120,7 +121,8 @@ const suffix = look ? '-' + look : ''
 const setLook = (page) => look && page.evaluate((t) => window.lucidGoose.tools.call('set_time', { time: t }), look).catch((e) => console.error('set_time', e.message))
 const report = { chromium: browser.version(), route, views: [] }
 for (const id of views) {
-  const context = await browser.newContext({ viewport: { width: 960, height: 600 } })
+  const [vw, vh] = (arg('viewport') ?? '960x600').split('x').map(Number)
+  const context = await browser.newContext({ viewport: { width: vw, height: vh } })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e.message)))
@@ -156,7 +158,7 @@ for (const id of views) {
     await page.waitForTimeout(3000)
     const s = await page.evaluate(() => {
       const st = window.lucidGoose.world.titanCity.stats()
-      return JSON.stringify([st.blocks.made, st.blocks.detailed, st.batch?.pending ?? 0, st.terrain.built])
+      return JSON.stringify([st.blocks.made, st.blocks.detailed, st.batch?.pending ?? 0, st.terrain.built, st.site?.terrain.built ?? 0, st.site?.forest?.tiles ?? 0, st.forest?.tiles ?? 0])
     })
     same = s === last && JSON.parse(s)[2] === 0 ? same + 1 : 0
     last = s

@@ -193,7 +193,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
     const name = c.sites.length > 1 ? c.sites.map((s) => s.name).join(', ') : first.name
     const b = el('button', {
       type: 'button',
-      class: 'mv-marker' + (c.sites.includes(currentSite) ? ' current' : '') + (first.orbit ? ' orbit' : '') + ' ' + first.body,
+      class: 'mv-marker' + (c.sites.includes(currentSite) ? ' current' : '') + (first.orbit ? ' orbit' : '') + (c.sites.every((s) => s.far) ? ' far' : '') + ' ' + first.body,
       'aria-label': name + ': ' + n + (n === 1 ? ' place' : ' places') + (c.sites.includes(currentSite) ? ' (you are here)' : ''),
     })
     b.append(el('i', { 'aria-hidden': 'true' }), el('span', { text: c.sites.length > 1 ? first.name + ' +' + (c.sites.length - 1) : first.name }))
@@ -245,7 +245,7 @@ export function multiverseMap({ places, current, travel, back, thumb = () => nul
     cardWhere.textContent =
       s.body === 'pocket'
         ? 'Pocket place' + (ps[0]?.host ? ' · portal in ' + (data.places.find((p) => p.id === ps[0].host)?.name ?? ps[0].host) : ' · reached from this map')
-        : body.name + ' · ' + fmt(s.lat, 'N', 'S') + ', ' + fmt(s.lon, 'E', 'W') + ' · ' + body.crs + (s.approximate ? ' · nominal' : '')
+        : body.name + ' · ' + fmt(s.lat, 'N', 'S') + ', ' + fmt(s.lon, 'E', 'W') + ' · ' + body.crs + (s.approximate ? ' · nominal' : '') + (s.far ? ' · far side' : '')
     cardList.replaceChildren()
     let group = null
     for (const p of ps) {

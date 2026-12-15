@@ -187,6 +187,11 @@
   background: transparent;
   border: 2px solid currentColor;
 }
+/* a site on the far side of its body (seen through the disc) */
+.mv-marker.far {
+  opacity: 0.6;
+}
+
 .mv-marker b {
   font-size: 0.68rem;
   font-weight: 600;

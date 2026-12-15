@@ -7,6 +7,7 @@
 
 import { PLACED, gateOpen, placedLink } from './engine/placed-scenes.js'
 import { storyVars } from './engine/story-vars.js'
+import { TITAN_DESTINATIONS } from './worlds/titan-sites.js'
 
 export const MAP_ROUTE = 'multiverse'
 
@@ -34,6 +35,8 @@ export const SITES = Object.freeze({
   // Canary Wharf on Earth -1 is at 0.0195 E (longitude negated).
   'canary-wharf-1': { name: 'Canary Wharf, Earth -1', body: 'earth-1', lon: 0.0195, lat: 51.5049 },
   'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },
+  // Drift's destinations (worlds/titan-sites.js): its landscape drawn from the destination's own anchor in #titancity
+  ...Object.fromEntries(TITAN_DESTINATIONS.map((d) => ['titan-' + d.id, { name: d.name, body: 'titan', lon: d.lon, lat: d.lat }])),
 })
 // Views from orbit: the globe camera reaches 20,000 km over Earth (Moglob) and 10,000 km over Titan (Drift City).
 // Earth -1 (the mirrored Earth): Moglob with body=earth-1; lon, lat and heading are Earth -1's.
@@ -118,6 +121,24 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
       kind: site.body === 'earth-1' ? 'mirror' : 'view',
     })
   }
+  // Drift's destinations on Titan: views of #titancity, each at its own site (place=<id> builds its landscape).
+  if (worlds.some((w) => w.id === 'titancity'))
+    for (const d of TITAN_DESTINATIONS)
+      places.push({
+        id: 'titancity@' + d.id,
+        name: d.name,
+        place: 'Titan',
+        body: 'titan',
+        crs: BODIES.titan.crs,
+        site: 'titan-' + d.id,
+        site_name: d.name,
+        lon: d.lon,
+        lat: d.lat,
+        route: 'titancity',
+        link: '#titancity?place=' + d.id,
+        kind: 'view',
+        note: d.note,
+      })
   // Placed scenes: content at a real place in #moglob, reached by its link (a free view at the anchor).
   if (worlds.some((w) => w.id === 'moglob'))
     for (const p of PLACED) {
@@ -215,7 +236,8 @@ export function mapSites(all) {
     }
     const c = BODIES[s.body].centre
     const o = orthographic(site.lon, site.lat, c.lon, c.lat)
-    Object.assign(s, { x: L.x + o.x * L.r, y: L.y + o.y * L.r, lon: site.lon, lat: site.lat, approximate: !!site.approximate })
+    // far: on the side of the body turned away from the map (drawn faint over the disc)
+    Object.assign(s, { x: L.x + o.x * L.r, y: L.y + o.y * L.r, lon: site.lon, lat: site.lat, approximate: !!site.approximate, ...(o.front ? {} : { far: true }) })
   }
   const P = LAYOUT.pocket
   pockets.forEach((s, i) => {

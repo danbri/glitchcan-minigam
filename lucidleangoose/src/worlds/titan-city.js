@@ -73,6 +73,8 @@ import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
 import { createGuide, GUIDE_LINES } from './titan-guide.js'
+import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
+import { createWildForest } from './titan-wild.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
@@ -88,6 +90,8 @@ export const DEFAULT_INSTANT = '2026-12-17T00:00:00Z'
 export const ALT_MAX_M = 1e7
 /** Eye height (metres above the ground) from which the planet sphere is drawn beyond the landscape. */
 export const PLANET_FROM = 1500
+/** Half the side of the city's landscape square (m, titan-terrain.js: 32 leaves of 832 m). */
+const LAND_HALF = 13312
 const DEG = Math.PI / 180
 const ZONES = ['financial core', 'neon strip', 'old town', 'Chinatown', 'industrial works', 'spaceport', 'dorms', 'crystal gardens']
 const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing', 4: 'park', 5: 'open lot', 6: 'landmark', 8: 'organic tower', 9: 'works', 10: 'spaceport pad', 11: 'tower', 13: 'pyramid' }
@@ -109,6 +113,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     signs: !off('signs'),
     far: !off('far'),
     place: q.get('place'),
+    // Drift's wild forest round the city and at the destinations (titan-wild.js); ?wild=0 leaves it out
+    wild: !off('wild'),
     view: q.get('view'),
     lite: q.has('lite'),
     batch: !off('batch'),
@@ -774,6 +780,35 @@ export async function titanCity(world, sun) {
   const groundAt = (x, z) => terrain.groundAt(x, z)
   const heightAt = (x, z) => terrain.heightAt(x, z)
   world.groundAt = (x, z) => groundAt(x / SCALE, z / SCALE) * SCALE
+  // Drift's wild forest round the city (titan-wild.js: Drift's wild tree rules, baked forms round the eye)
+  const P2 = [0, 0, 0]
+  const cityForest = options.wild ? createWildForest(gen, { parent: land, place: (x, z, h) => onSphere(x, z, h, P2), tilt: tiltAt, governor }) : null
+  world.cleanup(() => cityForest?.dispose())
+  // Drift's destinations (titan-sites.js): one at a time, its landscape drawn from its own anchor, as Drift's setAnchor
+  let site = null
+  function siteFor(dest) {
+    if (site?.dest.id === dest.id) return site
+    site?.dispose()
+    site = createSiteLandscape(dest, { globe, governor, onChange: () => world.revision++, forest: options.wild })
+    land.add(site.group)
+    if (!wildBench.on) showWild()
+    world.revision++
+    return site
+  }
+  world.cleanup(() => site?.dispose())
+  // Measurement only (bench ?benchab=wild): A hides the wild forest round the city and at the destination
+  const wildBench = { on: true }
+  const showWild = () => {
+    for (const f of [cityForest, site?.forest]) if (f) for (const m of Object.values(f.meshes)) m.visible = wildBench.on
+    world.revision++
+  }
+  world.cleanup(
+    registerToggle('wild', {
+      about: "Drift's wild forest in #titancity (A: none, B: the trees round the eye, titan-wild.js)",
+      get: () => wildBench.on,
+      set: (on) => ((wildBench.on = !!on), showWild()),
+    }),
+  )
 
   // ---- buildings: shared unit shapes and materials; one item per block (far boxes or full detail) ----
   const S = unitShapes()
@@ -1419,13 +1454,20 @@ export async function titanCity(world, sun) {
     { label: 'Aerial', id: 'aerial', camera: [-760 * SCALE, 420 * SCALE, 760 * SCALE], target: [-200 * SCALE, 20 * SCALE, 40 * SCALE], ...near },
     { label: 'City edge', id: 'edge', camera: [-900 * SCALE, 260 * SCALE, -2400 * SCALE], target: [-221 * SCALE, 40 * SCALE, 48 * SCALE], ...near },
   ]
+  // Drift's destinations (titan-sites.js): a view 250 m over each, built with its landscape when asked for
+  const destView = (d) => {
+    const v = siteFor(d).view()
+    return { label: d.name, id: d.id, destination: true, camera: v.eye.map((x) => x * SCALE), target: v.target.map((x) => x * SCALE), ...near }
+  }
   let start = viewpoints[0]
   const want = options.place ?? options.view
   if (want) {
     const v = viewpoints.find((v) => v.id === want || v.label.toLowerCase() === String(want).toLowerCase())
     const p = places.find((p) => p.id === want)
+    const d = destination(want)
     if (v) start = v
     else if (p) start = { label: p.name, id: p.id, ...address(p.id) }
+    else if (d) start = destView(d)
   }
   for (const p of places.filter(inCity))
     world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: onSphere(p.x, p.z, p.y + 4).map((v) => v * SCALE) })
@@ -1540,7 +1582,8 @@ export async function titanCity(world, sun) {
   world.cleanup(unLamps)
   const globeCam = globeCamera(globe)
   world.titanGlobe = globeCam.state
-  let eyeAt = null
+  let eyeAt = null,
+    siteCheck = 0
   world.stream = {
     update(camera, controls, dt) {
       if (trip && controls) {
@@ -1570,6 +1613,28 @@ export async function titanCity(world, sun) {
       lampGridAt(l)
       terrain.update([l.x, l.h, l.z], K)
       if (terrainBatch?.update()) world.revision++
+      // the city's landscape is a 26 km square: its forest only over it (a destination has its own)
+      const inLand = Math.max(Math.abs(l.x), Math.abs(l.z)) < LAND_HALF && l.h < 2e5
+      if (cityForest?.update(inLand ? { x: l.x, z: l.z, alt: l.alt } : null)) world.revision++
+      // a destination's landscape while the eye is within 300 km of it and below 200 km (checked twice a second)
+      siteCheck -= dt || 0.016
+      if (siteCheck <= 0) {
+        siteCheck = 0.5
+        const g = globe.geodetic(pm)
+        let best = null
+        if (g.h < 2e5 && !inLand)
+          for (const d of TITAN_DESTINATIONS) {
+            const dm = titanDistanceM(g, d)
+            if (dm < 3e5 && (!best || dm < best.dm)) best = { d, dm }
+          }
+        if (best) siteFor(best.d)
+        else if (site && (inLand || titanDistanceM(g, site.dest) > 4e5)) {
+          site.dispose()
+          site = null
+          world.revision++
+        }
+      }
+      if (site) site.update(pm, K)
       if (planet) planet.visible = l.alt > PLANET_FROM
       // Titan's haze thins with height. The mesh pass draws it per pixel (preset.haze, gpu-mesh.js); the linear
       // fog below is for the WebGL path and reaches further from higher up (Drift's fogParts, exp(-y b)).
@@ -1593,10 +1658,14 @@ export async function titanCity(world, sun) {
     return (
       viewpoints.find((v) => v.id === s || v.label.toLowerCase() === s) ??
       places.find((p) => p.id === s || p.name.toLowerCase() === s) ??
+      TITAN_DESTINATIONS.find((d) => d.id === s || d.name.toLowerCase() === s) ??
       places.find((p) => p.name.toLowerCase().includes(s)) ??
+      TITAN_DESTINATIONS.find((d) => d.name.toLowerCase().includes(s)) ??
       null
     )
   }
+  /** The camera and target (world units) of a found place: a view, a Drift address or a destination. */
+  const viewOf = (v) => (v.camera ? v : v.note != null && v.type != null ? destView(v) : fromPlace(v))
   // The camera of a tool call: a registry entry ({ object, target }) passed by webmcp-world.js, or the person's view.
   const camOf = (ctx) => (ctx?.camera?.object && ctx.camera.target ? ctx.camera : globalThis.player ? { object: globalThis.player.camera, target: globalThis.player.controls?.target } : null)
   function where(ctx) {
@@ -1650,7 +1719,7 @@ export async function titanCity(world, sun) {
     go(place) {
       const v = findPlace(place)
       if (!v) return false
-      const view = v.camera ? v : fromPlace(v)
+      const view = viewOf(v)
       glideTo(view.camera, view.target, 4)
       return true
     },
@@ -1718,6 +1787,8 @@ export async function titanCity(world, sun) {
           clock: { value: clock.value, instant: clock.instant },
           arriving: !!trip,
           globe: at ? { altitude_m: at.alt, alt_max_m: ALT_MAX_M, body: 'titan' } : null,
+          // the destination whose landscape is drawn (within 300 km of it), and the eye's distance from it
+          destination: site && at ? { id: site.dest.id, name: site.dest.name, distance_km: Math.round(titanDistanceM(at, site.dest) / 100) / 10 } : null,
         }
       }
       if (name === 'describe_view') {
@@ -1757,11 +1828,15 @@ export async function titanCity(world, sun) {
       }
       if (name === 'find_places') {
         const q = String(args.query ?? '').toLowerCase()
-        const all = [
-          ...viewpoints.map((v) => ({ id: v.id, name: v.label, kind: 'view' })),
-          ...places.map((p) => ({ id: p.id, name: p.name, kind: inCity(p) ? 'city' : 'outside the city' })),
+        // Drift's scopes (worldtools.js): destinations (the default with no query), city, all
+        const scope = args.scope ?? (q ? 'all' : 'destinations')
+        const dests = TITAN_DESTINATIONS.map((d) => ({ id: d.id, name: d.name, kind: 'destination', lat: d.lat, lon: d.lon, crs: TITAN_CRS, note: d.note, link: '#titancity?place=' + d.id }))
+        const city = [
+          ...viewpoints.map((v) => ({ id: v.id, name: v.label, kind: 'view', link: '#titancity?place=' + v.id })),
+          ...places.map((p) => ({ id: p.id, name: p.name, kind: inCity(p) ? 'city' : 'outside the city', link: '#titancity?place=' + p.id })),
         ]
-        return { places: q ? all.filter((p) => p.id.includes(q) || p.name.toLowerCase().includes(q)) : all }
+        const all = scope === 'destinations' ? dests : scope === 'city' ? city : [...dests, ...city]
+        return { scope, places: q ? all.filter((p) => p.id.includes(q) || p.name.toLowerCase().includes(q)) : all }
       }
       if (name === 'go_to') {
         const seconds = args.instant ? 0 : 4
@@ -1769,9 +1844,10 @@ export async function titanCity(world, sun) {
         if (args.place != null) {
           const v = findPlace(args.place)
           if (!v) throw new Error('Unknown place ' + args.place + '; use find_places.')
-          const view = v.camera ? v : fromPlace(v)
-          glideTo(view.camera, view.target, seconds, camera)
-          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera }
+          const view = viewOf(v)
+          // a destination is far: the globe path's long glide (9 s), as go_to lat, lon
+          glideTo(view.camera, view.target, seconds && view.destination ? 9 : seconds, camera)
+          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}) }
         }
         if (args.lat != null && args.lon != null) {
           // Any point of Titan: inside the landscape's 26 km square the ground is Drift's; elsewhere the sphere.
@@ -1905,6 +1981,8 @@ export async function titanCity(world, sun) {
       batch: cityBatch ? cityBatch.stats : null,
       terrain: { ...terrain.stats },
       walking: sharedCrowd?.walkingNear(0, 0) ?? 0,
+      forest: cityForest ? { ...cityForest.stats } : null,
+      site: site ? { id: site.dest.id, terrain: { ...site.terrain.stats }, forest: site.forest ? { ...site.forest.stats } : null, eye: site.eye } : null,
       crowd: sharedCrowd ? sharedCrowd.stats() : null,
       pods: pods.length,
       snow: snow.mesh.visible,

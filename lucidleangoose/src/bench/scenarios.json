@@ -185,6 +185,17 @@
       ]
     },
     {
+      "id": "titancity-wild",
+      "route": "#titancity?place=xanadu&tier=phone",
+      "about": "Drift's destinations and the wild forest (docs/titan-world-20261214.md, section 11.11): Xanadu's forest from 250 m, Kraken Mare's shore (the liquid surface), the forest north of the city at the glade. For the switch ?benchab=wild (A: no wild trees, B: the forest).",
+      "warmup_s": 8,
+      "steps": [
+        { "wait_s": 7.5 },
+        { "go_to": { "place": "kraken", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "glade", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
       "id": "titancity-wide",
       "route": "#titancity",
       "about": "Drift City streamed by block on the globe frame (docs/titan-world-20261214.md, section 7): the night market, the harbour arm 4 km away (blocks stream in), the whole city from 3 km, then Titan from 800 km.",

@@ -93,14 +93,35 @@ export function titanGround(H, W, dry, elev, slope, out = [0, 0, 0]) {
 }
 
 /**
+ * Drift's liquid colour (scene.wgsl terrainSurf, linear RGB) into out at o: deep near-black over 14 m of depth from
+ * a brown shallow; teal in the deserts' oases, murkier in swamps. t: terrainAt [ground, water, dryness, elevation].
+ */
+export function liquidColour(gen, t, out, o = 0) {
+  const depth = t[1] - t[0]
+  const w = gen.biomeW(t[2], t[3])
+  const swampy = w.swp * w.mid
+  let deep = [0.006, 0.005, 0.004],
+    shallow = [0.09, 0.055, 0.025]
+  if (w.des > 0.3) (deep = [0.01, 0.03, 0.03]), (shallow = [0.05, 0.25, 0.22])
+  if (swampy > 0.3) (deep = [0.03, 0.022, 0.012]), (shallow = [0.1, 0.07, 0.03])
+  const k = Math.min(1, Math.max(0, depth / 14)),
+    f = k * k * (3 - 2 * k)
+  for (let i = 0; i < 3; i++) out[o + i] = shallow[i] + (deep[i] - shallow[i]) * f
+  return out
+}
+
+/**
  * gen: a Drift generator (createDriftGen()). Options: radius (m) of the
  * covered square's half side, maxSSE (px), governor (its terrain pool),
  * material, onChange.
  */
-export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4, governor = null, material = null, onChange = () => {}, budgetMs = 4 } = {}) {
+export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4, governor = null, material = null, liquid = null, onChange = () => {}, budgetMs = 4, name = 'Titan terrain' } = {}) {
   const group = new Group()
-  group.name = 'Titan terrain'
+  group.name = name
   const mat = material ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, name: 'titan terrain' })
+  // The lakes and seas: Drift's liquid surface (scene.wgsl terrainSurf: near-black glass, rough 0.004, a strong
+  // Fresnel reflection) as their own mesh over the same vertices; the ground mesh leaves those triangles out.
+  const liquidMat = liquid ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, name: 'titan liquid' })
   const nodes = new Map()
   const pool = governor?.pool('titan-terrain', { kind: 'geometry' }) ?? null
   const stats = { drawn: 0, meshes: 0, built: 0, pending: 0, vertices: 0, triangles: 0, maxLevel: 0, buildMs: 0 }
@@ -202,14 +223,27 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
         col.set(col.subarray(3 * t, 3 * t + 3), 3 * k)
       }
     })
-    const idx = []
+    const idx = [],
+      wetIdx = []
+    // a vertex under liquid (Drift: water above the ground by more than 1 cm) and its liquid colour
+    const wet = new Uint8Array(grid)
+    let lcol = null
+    for (let k = 0; k < grid; k++) {
+      const t = info[k]
+      if (t[1] > t[0] + 0.01) {
+        wet[k] = 1
+        lcol ??= new Float32Array(nv * 3)
+        liquidColour(gen, t, lcol, 3 * k)
+      }
+    }
     for (let j = 0; j < SEG; j++)
       for (let i = 0; i < SEG; i++) {
         const a = j * n1 + i,
           b = a + 1,
           d = a + n1,
           e = d + 1
-        idx.push(a, d, b, b, d, e)
+        ;(wet[a] && wet[d] && wet[b] ? wetIdx : idx).push(a, d, b)
+        ;(wet[b] && wet[d] && wet[e] ? wetIdx : idx).push(b, d, e)
       }
     const wind = [false, true, true, false]
     edges.forEach((top, side) => {
@@ -233,10 +267,26 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     mesh.position.fromArray(anchor)
     mesh.renderOrder = -3
     mesh.userData.reflect = false
+    if (wetIdx.length) {
+      // the liquid: the same positions and normals, its own colours and triangles
+      const lg = new BufferGeometry()
+      lg.setAttribute('position', g.attributes.position)
+      lg.setAttribute('normal', g.attributes.normal)
+      lg.setAttribute('color', new BufferAttribute(lcol, 3))
+      lg.setIndex(new BufferAttribute(new Uint32Array(wetIdx), 1))
+      lg.boundingSphere = g.boundingSphere
+      const lm = new Mesh(lg, liquidMat)
+      lm.name = 'Titan liquid ' + n.k
+      lm.renderOrder = -3
+      lm.userData.reflect = false
+      lm.userData.liquid = true
+      mesh.add(lm)
+    }
     n.mesh = mesh
     n.verts = nv
-    n.tris = idx.length / 3
-    n.bytes = pos.byteLength * 3 + idx.length * 4
+    n.tris = (idx.length + wetIdx.length) / 3
+    n.wet = wetIdx.length / 3
+    n.bytes = pos.byteLength * 3 + (idx.length + wetIdx.length) * 4 + (lcol ? lcol.byteLength : 0)
     n.ymin = anchor[1] - skirt
     resident += nv
     bytes += n.bytes
@@ -250,6 +300,7 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     if (!n.mesh) return
     n.mesh.removeFromParent()
     n.mesh.geometry.dispose()
+    for (const c of n.mesh.children) c.geometry?.dispose()
     n.mesh = null
     resident -= n.verts
     bytes -= n.bytes
@@ -371,6 +422,7 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     stats.meshes = [...nodes.values()].filter((n) => n.mesh).length
     stats.vertices = list.reduce((s, n) => s + n.verts, 0)
     stats.triangles = list.reduce((s, n) => s + n.tris, 0)
+    stats.liquid = list.reduce((s, n) => s + (n.wet ?? 0), 0)
     stats.maxLevel = list.reduce((m, n) => Math.max(m, n.L), 0)
     pool?.report({ bytes, vertices: resident })
     if (change) onChange()
