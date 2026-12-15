@@ -8,6 +8,8 @@
 import { PLACED, gateOpen, placedLink } from './engine/placed-scenes.js'
 import { storyVars } from './engine/story-vars.js'
 import { TITAN_DESTINATIONS } from './worlds/titan-sites.js'
+import TITAN_PLACES from './worlds/titan-places.json' with { type: 'json' }
+import { STORY_PLACES } from './engine/story-world.js'
 
 export const MAP_ROUTE = 'multiverse'
 
@@ -139,6 +141,27 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
         kind: 'view',
         note: d.note,
       })
+  // Drift City's addresses (titan-places.json; Drift's city map and its places list): views of #titancity at the
+  // city's site, each at its own point (story-world.js gives each its lon, lat on the sphere)
+  if (worlds.some((w) => w.id === 'titancity'))
+    for (const p of TITAN_PLACES) {
+      const at = STORY_PLACES.find((s) => s.id === p.id && s.body === 'titan')?.at
+      places.push({
+        id: 'titancity@' + p.id,
+        name: p.name,
+        place: 'Drift City',
+        body: 'titan',
+        crs: BODIES.titan.crs,
+        site: 'drift-city',
+        site_name: SITES['drift-city'].name,
+        lon: at.lon,
+        lat: at.lat,
+        route: 'titancity',
+        link: '#titancity?place=' + p.id,
+        kind: p.room ? 'room' : 'view',
+        note: p.blurb,
+      })
+    }
   // Placed scenes: content at a real place in #moglob, reached by its link (a free view at the anchor).
   if (worlds.some((w) => w.id === 'moglob'))
     for (const p of PLACED) {

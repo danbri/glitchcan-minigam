@@ -1182,7 +1182,30 @@ pavements' level instead). The guide's recordings play through the guide (11.9),
 `src/expedition/` is retired, `audio.js` and `venue.js` must move first (for example to `src/worlds/drift-sound/`)
 because this module reads them.
 
+#### 11.11.5 The city map, the assist and the feel panels (item 9)
+
+Drift's three panels against the shared engine's UI:
+
+- **The city map** (Drift's 2D map with its places list): the shared multiverse map and `list_places` now list
+  Drift's 54 addresses as places `titancity@<id>` at the site Drift City (kind `room` for the four rooms, else
+  `view`; Drift's blurb as the note; lon, lat on Titan from `story-world.js`), each with its link
+  `#titancity?place=<id>`. With the destinations (11.11.1) that is 67 places on Titan.
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse : the Titan disc. On a phone the
+  addresses fold into one cluster with the nearby views (the map's cluster rule; the count shows 68). The
+  `titan_find_places` tool and the "i" panel's Time and place sheet already find addresses by name. A 2D street map
+  of the city's grid is not ported; the shared map does not draw streets.
+- **The camera assist** (`src/expedition/assist.js`: a light framing of landmarks in free flight): not ported. The
+  shared camera has no such assist; adding one is a camera feature for every world, not Drift content.
+- **The feel panel** (`feel.js`: haptic ticks and tones while a thumb slides over the story's choices): not ported.
+  It belongs to the story runner's choice list (foafos), not to the world; in `#titancity` the story plays in the
+  runner (11.11.3).
+
+Checks: `tests/multiverse.test.js` (54 addresses, the four rooms, the link, the point near 58 N 42 E). In a browser
+(built app, 390 x 844): `list_places` gives 161 places, 67 on Titan; no page errors.
+
 ## Files
+
+Maps (11.11.5): changed `src/multiverse.js` (Drift's addresses), `tests/multiverse.test.js`.
 
 Sound (11.11.4): new `scripts/drift-sound.mjs`, `src/worlds/titan-sound.js`, `tests/titan-sound.test.js`; changed
 `titan-city.js`, `index.html` (`#titan-sound`), `src/scene-sound.js`, `vite.config.js`, `tests/scene-sound.test.js`.

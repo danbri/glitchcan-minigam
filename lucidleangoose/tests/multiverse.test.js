@@ -225,6 +225,12 @@ test('list_places: every world, route and Lucid artwork is a place with a link t
   for (const p of out.places) assert.equal(checkArgs(api.tools.find((t) => t.name === 'go_to').inputSchema, { link: p.link }), null)
   const titan = await api.call('list_places', { body: 'titan' })
   assert.ok(titan.places.every((p) => p.body === 'titan'))
+  // Drift's 54 addresses (Drift's city map and places list), the four rooms among them, each a #titancity view
+  const drift = titan.places.filter((p) => p.site === 'drift-city' && p.id.startsWith('titancity@'))
+  assert.equal(drift.length, 54)
+  assert.deepEqual(drift.filter((p) => p.kind === 'room').map((p) => p.id), ['titancity@cold_tap', 'titancity@low_orbit_bar', 'titancity@lantern_cellar', 'titancity@warmhouse_club'])
+  assert.equal(by['titancity@market_1'].link, '#titancity?place=market_1')
+  assert.ok(Math.abs(by['titancity@market_1'].lat - 58) < 0.05 && Math.abs(by['titancity@market_1'].lon - 42) < 0.05)
 })
 
 test('The map: sites on the discs, pocket sites on the ring, clusters and the flight', () => {
