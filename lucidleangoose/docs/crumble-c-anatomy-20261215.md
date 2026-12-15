@@ -166,6 +166,11 @@ The march steps (d − h)/2.07 (`HAIR_L`), which is the condition of `step_keeps
 [lean/March.lean](../lean/March.lean). No new Lean file: no Lean toolchain is installed in this container and its
 download host is blocked. The gradient bounds of the noise terms are hand arguments, not measured maxima.
 
+Update 2026-12-15 (exact primitives, `docs/gpu-soft-physics-20261215.md` section 7): the 26 muscle bellies are now
+capsules (round cones, exact distances) and the hair's frame may be a round or capped cone (a rotation: the
+pattern's gradient bounds do not change). L stays 2.07. The assumption "d 1-Lipschitz" holds for the exact parts;
+the 33 ellipsoids that stay (trunk, fat, head, hands and feet) are still estimates, as before.
+
 ## 4. Cost
 
 Conditions: `scripts/crumble-studio.mjs` with an `ab` job ([crumble/c/cost-ab-jobs.json](crumble/c/cost-ab-jobs.json),

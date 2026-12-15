@@ -79,7 +79,7 @@ entry point uses:
 
 | | Stack A — `PhysicsBridge` | Stack B — `PhysicsScene` |
 |---|---|---|
-| Files | `physics/physics-bridge.js` + `xpbd-gpu.js` (WGSL compute, GPU w/ CPU fallback) | `physics/physics-scene.js` (CPU only) |
+| Files | `physics/physics-bridge.js` + `xpbd-gpu.js` (`XPBDPhysicsGPU`, since 2026-12-15 a wrapper on the soft solver `SoftSolverGPU`; CPU fallback) | `physics/physics-scene.js` (CPU only) |
 | Wired via | the **renderer**: `raymarcher.js` `initPhysics` when `sceneJson.physics.enabled`; steps inside `render()` | **`index.html` directly**: instantiated & stepped in the render loop, pushing positions via `renderer.setParam` |
 | Used cleanly by | `stinkyfish/demo.html` | `index.html` |
 
@@ -183,3 +183,34 @@ smooth union of the SDF primitives the particles place. Lessons, each paid for:
 - **Lipschitz bound for hair displacement.** State it: the step is (d + h)/L,
   with L = 1 + max |∇h| (here 2.07). It is the argument of `step_keeps_sign` in
   `lean/March.lean`, not a separate proof.
+
+## Soft physics in the model, on GPU compute (December 2026)
+
+`physics.soft` in a scene document describes tissues, points, sockets, Hill muscles, tendons, shape-matching
+clusters, volume constraints and hydrostat bodies; `lucid/core/physics/soft-model.js` compiles it to one
+graph-coloured constraint table that `SoftXpbd` (goose `characters/xpbd.js`) and `SoftSolverGPU`
+(`core/physics/xpbd-gpu.js`) both step; the GPU writes solved points into the field renderer's primitive
+records with no readback. Design, costs and the inspection API: `lucidleangoose/docs/gpu-soft-physics-20261215.md`.
+Lessons, each paid for:
+
+- **Colour, do not Jacobi.** WGSL has no float atomics, and Jacobi averaging changes effective compliance, so the
+  GPU would solve a different model. Greedy colouring (kinematic points excluded) gave GPU = CPU to 3e-6 m after
+  3 frames. Dispatches per frame = substeps x (colours + 4), whatever the number of characters.
+- **Keep the WebGPU object alive in Node.** `await create([]).requestAdapter()` lets the GPU object be collected;
+  Dawn then segfaults or aborts mid-run. Hold `create([])`'s result in a global. Dawn can also crash at exit:
+  write results to a file before exiting.
+- **Low-pass a muscle's shortening velocity.** The per-substep velocity in force-velocity chattered and made the
+  CPU and GPU part within a few frames. A 20 ms filter (state slot 4) fixed it on both.
+- **Parts the GPU moves need grown bounds.** The CPU does not see GPU-solved positions, so region bounds are
+  stale. Measure each part's reach over a long walk (1.3 x max + 0.1 m) and put it in the scene as a `reach`
+  parameter times a `softReach` channel that is 1 only on the GPU path.
+- **A jet does not steer by tilting.** Biasing one side of the ring muscle made almost no torque and on the fine
+  tier the bell tumbled. Bend the jet instead (`deflect`, an uneven velum), keep the heading near home, and
+  turn round home only past half the leash; otherwise it orbits a 0.2 m circle.
+- **Opaque water hides a jellyfish.** The engine's water is opaque; a ceiling 0.3 m above the surface lets the
+  buoyant crown show. Say so in the doc.
+- **Inner parts: test before culling.** A part changes no smooth-union surface if it stays deeper than k inside
+  the rest of its region. Crumble had none (every part is a bulge); measure over a walk, do not guess.
+- **The hair frame is the first primitive's.** Turning Crumble's muscle ellipsoids into capsules changed the hair
+  on the limbs until `furFrame` also took round and capped cones. Look at a close capture after a change of kind.
+

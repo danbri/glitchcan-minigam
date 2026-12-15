@@ -68,7 +68,7 @@ export function jellySkin() {
       }
     }
   }
-  chain('t', (j) => ring('o', 1, j), 8, 0.06, 0.02)
+  chain('t', (j) => ring('o', 1, j), 8, 0.035, 0.01)
   chain('a', () => 'bell.i0', 4, 0.16, 0.05)
   return skin
 }

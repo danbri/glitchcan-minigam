@@ -36,7 +36,7 @@ const prim = (e) =>
 const skin = physics.skin
 const pick = (re) => skin.filter((e) => re.test(e.shape)).map(prim)
 const defs = {
-  Bell: smooth(0.16, ...pick(/^bell/)),
+  Bell: smooth(0.2, ...pick(/^bell/)),
   TentaclesA: smooth(0.04, ...pick(/^t[0-3]\./)),
   TentaclesB: smooth(0.04, ...pick(/^t[4-7]\./)),
   Arms: smooth(0.1, ...pick(/^a\d/)),
