@@ -8,7 +8,7 @@
 // requests answered from the build and the local londat and Moglob clones (as scripts/beauty-browser.mjs).
 //   node scripts/crowds-browser.mjs [--dist <built app>] [--before <built app>] [--plan ab|counts] [--out <dir>]
 //        [--only titan-market,patrol] [--counts 500,1000] [--wait <s>] [--frames <n>] [--viewport 960x600]
-//        [--closeup 1] (also a capture 2.4 m from the nearest person) [--prefix crowds-sdf] (capture names)
+//        [--tier quest|phone] (?tier= on every run) [--closeup 1] (also a capture 2.4 m from the nearest person) [--prefix crowds-sdf] (capture names)
 // Titan market scenes also send the eye to Ferry Street (go_to street_1, a 4 s glide) after the measure and record the longest world step
 // in the next 30 s (the district rebuilt round the eye: at once before, over frames after) and build_spread.
 // --viewport 390x844 for phone-size captures (the shot names get -phone).
@@ -94,7 +94,8 @@ for (const [scene, mode, root, extra] of runs) {
       return r.fulfill({ path: file })
     })
     const sep = scene.hash.includes('?') ? '&' : '?'
-    const url = 'https://goose.test/?offscreen&gputime=split' + scene.hash + (extra ? sep + extra : '')
+    const query = [extra, arg('tier') ? 'tier=' + arg('tier') : ''].filter(Boolean).join('&')
+    const url = 'https://goose.test/?offscreen&gputime=split' + scene.hash + (query ? sep + query : '')
     const row = { scene: scene.name, mode, url: url.replace('https://goose.test/', '') }
     try {
       await page.goto(url)
@@ -122,7 +123,7 @@ for (const [scene, mode, root, extra] of runs) {
         for (const k of ['submit', 'scene', 'fields', 'after', 'draws', 'triangles']) c[k].reset()
         const rec = window.__crowdRec
         rec.step.length = rec.people.length = 0
-        const end = performance.now() + 180000
+        const end = performance.now() + Math.max(180000, n * 12000)
         while (performance.now() < end && (c.submit.summary()?.n ?? 0) < n) {
           window.player.stillFrame = null
           await new Promise((f) => setTimeout(f, 200))

@@ -49,7 +49,7 @@ export function packFleet(out, fleet, portable = false) {
 /**
  * The view state of a fleet's draw (36 floats, field-gpu.js): the camera's, with env 5 (hard surfaces,
  * field-shader.js hardSurface) and the light: 20-22 the zenith colour, 24-26 the sun (world frame),
- * 28-30 the direct light, 31 the sky light.
+ * 28-30 the direct light, 31 the sky light, 35 the night level (light.night).
  */
 export function fleetState(out, base, light) {
   out.set(base)
@@ -60,6 +60,8 @@ export function fleetState(out, base, light) {
   out.set(light.key, 28)
   out[31] = light.ambient
   out[32] = 5
+  // control.w: the night level (0 day .. 1 night; Ctx.species in env 5)
+  out[35] = light.night ?? 0
   return out
 }
 

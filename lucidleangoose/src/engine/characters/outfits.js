@@ -33,6 +33,22 @@ export const PRESETS = Object.freeze({
   android: { parts: ['Shell'], bulk: 1 },
 })
 
+/**
+ * The finishes (materials.js names) of a kind's clothes: `upper` the body and arms, `lower` the legs. Drift's
+ * walkers wear its workwear suit (scene.wgsl case 24, part 1: quilted, seamed, dusty from the boots); people on
+ * Earth and in Drift's rooms wear cloth (propPerson's wool); the exoskeleton's rider sits in a painted frame; an
+ * android is its shell.
+ */
+const FINISHES = Object.freeze({
+  casual: { upper: 'cloth', lower: 'cloth' },
+  coat: { upper: 'cloth', lower: 'cloth' },
+  loper: { upper: 'suit', lower: 'suitLeg' },
+  glider: { upper: 'suit', lower: 'suitLeg' },
+  exo: { upper: 'suit', lower: 'fitting' },
+  android: { upper: 'shell', lower: 'shell' },
+})
+export const kindFinishes = (kind) => FINISHES[kind] ?? FINISHES.casual
+
 // ---- Drift's colours (linear albedo, as scene.wgsl writes them) ----
 
 /** Suits by a hash hs (scene.wgsl case 24, part 1): teal, off-white, rust red, ochre workwear. */
@@ -131,11 +147,12 @@ export function kindPalette(kind, base, hs, hs2) {
   const boots = [0.06, 0.055, 0.055]
   if (kind === 'loper') {
     const suit = driftSuit(hs)
-    return { ...base, skin, upper: suit, lower: suit.map((v) => v * 0.85), shoe: boots, coat: fittings, hat: CYAN, glass: [0.02, 0.024, 0.03], light: CYAN }
+    // gloves (part 2), not bare hands: a loper's only skin slot showing is its hands
+    return { ...base, skin: boots, upper: suit, lower: suit.map((v) => v * 0.85), shoe: boots, coat: fittings, hat: CYAN, glass: [0.02, 0.024, 0.03], light: CYAN }
   }
   if (kind === 'glider') {
     const cape = neon(frac(hs * 5.7)).map((v) => v * 0.6)
-    return { ...base, skin, upper: [0.07, 0.07, 0.08], lower: [0.06, 0.06, 0.07], shoe: boots, coat: fittings, hat: cape, glass: [0.32, 0.2, 0.05], light: cape }
+    return { ...base, skin: boots, upper: [0.07, 0.07, 0.08], lower: [0.06, 0.06, 0.07], shoe: boots, coat: fittings, hat: cape, glass: [0.32, 0.2, 0.05], light: cape }
   }
   if (kind === 'exo') {
     // the rider's coat: dark to warm grey, a neon one in five (part 1, kind 0); the frame painted metal (part 10)

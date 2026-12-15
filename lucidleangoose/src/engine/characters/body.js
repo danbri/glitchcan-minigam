@@ -269,13 +269,16 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
       if ((p.lod === 'near' || p.lod === 'mid') && p.lastPose >= 0 && visible(p, cull)) (p.lod === 'near' ? cand.near : cand.mid).push(p)
       p.want = p.lod === 'dot' ? 'dot' : 'far'
     }
-    cand.near.sort((a, b) => b.px - a.px)
+    // the slots go to the largest on screen; one drawn at a level now keeps it until another is 25 % larger, so
+    // two people of about the same size do not trade a slot (and restart a cross-fade) every frame
+    const held = (level) => (a, b) => b.px * (b.dl === level ? 1.25 : 1) - a.px * (a.dl === level ? 1.25 : 1)
+    cand.near.sort(held('near'))
     let keepNear = 0
     for (const p of cand.near) {
       if (keepNear < caps.near) (p.want = 'near'), keepNear++
       else cand.mid.push(p)
     }
-    cand.mid.sort((a, b) => b.px - a.px)
+    cand.mid.sort(held('mid'))
     let keepMid = 0
     for (const p of cand.mid) if (keepMid < caps.mid) (p.want = 'mid'), keepMid++
     // 2. fades, slots
@@ -407,7 +410,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const look = (s.look ??= { outfit: '', features: 0, setting: '' })
     look.outfit = p.dress.outfit
     look.features = s.features
-    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k })
+    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 

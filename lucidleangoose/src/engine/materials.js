@@ -340,7 +340,121 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.albedo (mul (mix s.albedo (mix (vec3 0.46 0.16 0.045) (vec3 0.15 0.055 0.025) (pigment (mul a 11))) rust) (sub 1 (mul 0.55 pit))))
      (set s.n (unit (add s.n (mul 0.45 rust (sub (vec3 grain (pigment (add (mul a 37) 7)) (pigment (add (mul a 29) 3))) 0.5)))))
      (set s.blend rust))
-   :shade (set rgb (mix (add (mul t.diffuse (sub 1 (mul t.fresnel 0.3))) (mul t.fresnel t.sky 0.3) (mul t.glint 0.4)) (add (mul t.diffuse 0.92) (mul t.key (pow t.nh 10) 0.025)) s.blend))))
+   :shade (set rgb (mix (add (mul t.diffuse (sub 1 (mul t.fresnel 0.3))) (mul t.fresnel t.sky 0.3) (mul t.glint 0.4)) (add (mul t.diffuse 0.92) (mul t.key (pow t.nh 10) 0.025)) s.blend)))
+  ; ---- People (characters/person-field.js), drawn as a fleet in env 5: Drift City's walkers' materials
+  ; (drift-city/src/scene.wgsl surface() case 24, parts 1-8; propPerson's 20-27), values copied, not restyled.
+  ; Patterns use the part's own frame (c.q: the frame of the region's first primitive), so they do not slide over
+  ; a person who walks; c.species is the night level (0 day .. 1 night; field-fleet.js fleetState); fine detail
+  ; fades to its mean where a pixel is larger than it (c.footprint). Emission is added after the roll-off and
+  ; scaled by the lamps' level (Light.lamp = 0.3 + 0.7 x night for people, body.js lampLevel): a finish that
+  ; copies Drift's (k0 + k1 x windows) divides by it.
+  (suit :id 22 :model hard
+   :desc "Drift's workwear suit, upper body (case 24, part 1): quilted insulation in bands, a stitched seam, wear in the weave, mottling; a soft broad sheen."
+   :surface (do
+     (let q c.q)
+     (let fine (clamp (sub 2 (mul c.footprint 110)) 0 1))
+     (var wv 0.5)
+     (when (gt fine 0) (set wv (mix 0.5 (noise3 (mul q 55)) fine)))
+     (let mo (noise3 (add (mul q 6) (vec3 3.1 7.7 1.3))))
+     (let fq (clamp (sub 1.6 (mul c.footprint 120)) 0 1))
+     (let groove (mix 0.225 (pow (abs (sin (mul c.p.y 26))) 12) fq))
+     (let quilt (sub 1 (mul 0.22 groove)))
+     (let u (add (mul q.x 3) (mul q.z 3)))
+     (let fw (max 0.002 (mul c.footprint 4.3)))
+     (let seam (mul (smoothstep (add 0.0075 fw) (sub 0.0075 fw) (abs (sub (fract u) 0.5))) (clamp (div 0.0075 fw) 0 1) (step -0.15 q.y)))
+     (var a (mul s.albedo quilt (add 0.82 (mul 0.26 wv)) (add 0.85 (mul 0.25 mo))))
+     (set a (mix a (add (mul a 0.55) (vec3 0.03)) seam))
+     (set s.albedo a)
+     (set s.n (unit (add s.n (vec3 0 (mul 0.16 fq (sin (mul c.p.y 52))) 0))))
+     (set s.blend mo))
+   :shade (set rgb (add (mul t.diffuse 0.95) (mul t.fresnel t.sky 0.12) (mul t.key (pow t.nh 12) (add 0.22 (mul 0.2 s.blend)) 0.12))))
+  (suitLeg :id 23 :model hard
+   :desc "Drift's suit on the legs (case 24, part 1): the weave and mottling, and tholin dust climbing from the boots (Drift: to 0.35 m, 0.7 m on lopers; here by the distance down the leg in the thigh's frame, c.q.y, about 0.71 m less it above the ground of a 1.7 m person)."
+   :surface (do
+     (let q c.q)
+     (let fine (clamp (sub 2 (mul c.footprint 110)) 0 1))
+     (var wv 0.5)
+     (when (gt fine 0) (set wv (mix 0.5 (noise3 (mul q 55)) fine)))
+     (let mo (noise3 (add (mul q 6) (vec3 3.1 7.7 1.3))))
+     (var a (mul s.albedo (add 0.82 (mul 0.26 wv)) (add 0.85 (mul 0.25 mo))))
+     (let high (sub 0.71 q.y))
+     (let dustH (add 0.5 (mul 0.2 mo)))
+     (set a (mix a (mul (vec3 0.32 0.2 0.1) (add 0.8 (mul 0.3 wv))) (mul (smoothstep dustH 0.05 high) 0.85)))
+     (set s.albedo a)
+     (set s.blend mo))
+   :shade (set rgb (add (mul t.diffuse 0.95) (mul t.fresnel t.sky 0.12) (mul t.key (pow t.nh 12) (add 0.22 (mul 0.2 s.blend)) 0.12))))
+  (boot :id 24 :model hard
+   :desc "Boots and gloves (case 24, part 2): scuffed rubber, caked with tholin at the soles (what faces down)."
+   :surface (do
+     (let fine (clamp (sub 2 (mul c.footprint 80)) 0 1))
+     (var sc 0.5)
+     (when (gt fine 0) (set sc (mix 0.5 (noise3 (mul c.q 40)) fine)))
+     (let cake (clamp (add (mul 0.9 (smoothstep 0.35 -0.45 c.ng.y)) (mul 0.25 (sub sc 0.5))) 0 0.9))
+     (set s.albedo (mix (mul s.albedo (add 0.8 (mul 0.5 sc))) (vec3 0.28 0.17 0.09) cake))
+     (set s.blend sc))
+   :shade (set rgb (add (mul t.diffuse 0.95) (mul t.fresnel t.sky 0.2) (mul t.key (pow t.nh (add 8 (mul 10 s.blend))) 0.5 0.1))))
+  (visor :id 25 :model hard
+   :desc "Visors and bubble helmets (case 24, part 3): black glass with the sky in it (0.3 + 0.6 Fresnel), a sharp glint, tinted by the paint (gold for gliders), the face faintly lit inside, more at night (half Drift's 0.03 + 0.18: here it is added after the tone transform; it fades to the rim as the square of n.v)."
+   :surface (do
+     (let night c.species)
+     (set s.emitColor (vec3 1 0.7 0.45))
+     ; the glow is inside the glass: full where the visor faces you, none at the rim (where the sky is)
+     (let face (clamp (dot s.n c.view) 0 1))
+     (set s.emit (div (mul (add 0.015 (mul 0.09 night)) face face) (add 0.3 (mul 0.7 night)))))
+   :shade (do
+     (let tint (div t.albedo (max 0.001 (max t.albedo.r (max t.albedo.g t.albedo.b)))))
+     (set rgb (add (mul t.albedo t.fill 0.04) (mul t.sky (add 0.3 (mul 0.6 t.fresnel)) (mix (vec3 1) tint 0.7)) (mul t.glint 1.6) (mul t.key (pow t.nh 200) 0.6)))))
+  (shell :id 26 :model hard
+   :desc "Android shells (case 24, part 7): black lacquer, brass, porcelain or chrome; hard and polished (spec 1.3, rough 0.12), the sky in it (0.2 + 0.6 Fresnel)."
+   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.5 t.fresnel))) (mul t.sky (add 0.2 (mul 0.6 t.fresnel)) (mix (vec3 1) t.albedo 0.5)) (mul t.key (pow t.nh 60) 0.4) t.glint)))
+  (mask :id 27 :model hard
+   :desc "An android's masked face (the shell, part 7) with plates: a brow line over the lit slit, seams down the cheeks, a grille at the mouth and a ridge for the nose, in the head's frame (c.q, +z the face; metres of a 0.115 m head). Lines fade where a pixel is wider than them."
+   :surface (do
+     (let q c.q)
+     (let fw (max 0.0015 c.footprint))
+     (let front (smoothstep 0.02 0.07 q.z))
+     (let brow (smoothstep (add 0.003 fw) 0 (abs (sub q.y 0.035))))
+     (let cheek (mul (smoothstep (add 0.003 fw) 0 (abs (sub (abs q.x) 0.05))) (smoothstep 0.01 -0.01 q.y) (smoothstep -0.09 -0.06 q.y)))
+     (let grilleBox (mul (smoothstep 0.034 0.028 (abs q.x)) (smoothstep -0.085 -0.08 q.y) (smoothstep -0.045 -0.05 q.y)))
+     (let grille (mul grilleBox (smoothstep 0.35 0.7 (abs (sin (mul q.y 520)))) (clamp (div 0.004 fw) 0 1)))
+     (let lines (mul front (max (max brow cheek) grille) (clamp (div 0.006 fw) 0 1)))
+     (set s.albedo (mul s.albedo (sub 1 (mul 0.6 lines))))
+     (let ridge (mul front (smoothstep 0.012 0 (abs q.x)) (smoothstep 0.03 0.0 q.y) (smoothstep -0.05 -0.03 q.y)))
+     (set s.n (unit (add s.n (mul (spin c.turn (vec3 (mul (sign q.x) 0.35 ridge) (mul 0.5 brow front) 0)) 1)))))
+   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.5 t.fresnel))) (mul t.sky (add 0.2 (mul 0.6 t.fresnel)) (mix (vec3 1) t.albedo 0.5)) (mul t.key (pow t.nh 60) 0.4) t.glint)))
+  (band :id 28 :model hard
+   :desc "Retroreflective bands (case 24, part 1: albedo 0.6, 0.62, 0.58): they flare where they face the viewer, 0.9 x pow(n.v, 4) x (0.04 + 0.35 x night), in (0.9, 0.95, 0.85)."
+   :surface (do
+     (let night c.species)
+     (let face (clamp (dot c.ng c.view) 0 1))
+     (set s.emitColor (vec3 0.9 0.95 0.85))
+     (set s.emit (div (mul 0.9 (pow face 4) (add 0.04 (mul 0.35 night))) (add 0.3 (mul 0.7 night))))))
+  (cape :id 29 :model hard
+   :desc "A glider's wing-cape (case 24, part 5): neon cloth (the paint, Drift's neon x 0.6), light through it from behind (0.45), a glow of its own (0.05 + 0.4 x night), a sheen at grazing angles."
+   :surface (do
+     (let night c.species)
+     (set s.emit (div (add 0.05 (mul 0.4 night)) (mul 0.6 (add 0.3 (mul 0.7 night)))))
+     (set s.n (unit (add s.n (mul 0.12 (sub (vec3 (noise3 (mul c.p 7)) 0.5 (noise3 (add (mul c.p 7) (vec3 5.1)))) (vec3 0.5)))))))
+   :shade (set rgb (add (mul t.diffuse 0.9) (mul t.albedo t.key (max 0 (neg t.ndl)) 0.45) (mul t.albedo (add t.key t.fill) 0.4 (pow (div (max 0 (sub t.fresnel 0.04)) 0.96) 0.6)))))
+  (fitting :id 30 :model hard
+   :desc "Packs, belts, frames and fittings (case 24, parts 4 and 10): painted metal chipped to bare (0.55, 0.56, 0.58) at random (above 0.8 of the noise: Drift's 0.72 on its value noise made blotches here), a stencil-like variation, spec 0.85-0.9."
+   :surface (do
+     (let fine (clamp (sub 2 (mul c.footprint 60)) 0 1))
+     (var bare 0)
+     (when (gt fine 0) (set bare (mul (smoothstep 0.78 0.82 (noise3 (mul c.q 30))) fine)))
+     (set s.albedo (mul (mix s.albedo (vec3 0.55 0.56 0.58) bare) (add 0.8 (mul 0.3 (noise3 (add (mul c.q 7) (vec3 2.3)))))))
+     (set s.blend bare))
+   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.4 t.fresnel))) (mul t.fresnel t.sky (add 0.5 (mul 0.4 s.blend))) (mul t.key (pow t.nh (add 18 (mul 30 s.blend))) (add 0.15 (mul 0.25 s.blend))) (mul t.glint 0.5))))
+  (cloth :id 31 :model hard
+   :desc "Wool and cotton (propPerson case 20: albedo x 0.78 + 0.34 wool noise, a tweed fleck 0.05; spec 0.06): matte with a fabric sheen at grazing angles (the key and fill along the rim)."
+   :surface (do
+     (let q c.q)
+     (let fine (clamp (sub 2 (mul c.footprint 90)) 0 1))
+     (var wool 0.5)
+     (when (gt fine 0) (set wool (mix 0.5 (noise3 (mul q 38)) fine)))
+     (let fleck (mul (step 0.93 (hash3 (floor (mul q 180)))) (clamp (sub 2 (mul c.footprint 400)) 0 1)))
+     (set s.albedo (add (mul s.albedo (add 0.78 (mul 0.34 wool))) (mul (vec3 0.05) fleck))))
+   :shade (set rgb (add (mul t.diffuse 0.97) (mul t.albedo (add t.key t.fill) 0.35 (pow (div (max 0 (sub t.fresnel 0.04)) 0.96) 0.6)) (mul t.key (pow t.nh 8) 0.012)))))
  (models
   (shadeCharacter :desc "Envs 0-4: the dragon worlds' fire and gem light (0-3) and a character under the world's sun, sky and a lantern (4)."
    :args [c Ctx s Surface L Light] :type vec3
@@ -482,8 +596,9 @@ export const LIBRARY_SOURCE = /* lisp */ `
    :args [c Ctx paint vec4 id f32 L Light] :type vec4
    :body (do
      (let s (surface id c (Surface (max paint.xyz (vec3 0)) c.ng 0.055 30 (vec3 0) 1 (vec3 0) -1 1 (vec3 1) (vec3 -1) paint.w 0 1)))
-     ; a hard surface's lamps (L.lamp: the emitter's radiance, emissive.js) are light, not paint: after the roll-off
-     (when (eq c.env 5) (return (vec4 (emitOver (tone (shadeHard c s L id)) (mul s.albedo s.emit L.lamp)) 1)))
+     ; a hard surface's lamps (L.lamp: the emitter's radiance, emissive.js) are light, not paint: after the roll-off,
+     ; in the finish's emission colour (emitColor; below 0: the albedo)
+     (when (eq c.env 5) (return (vec4 (emitOver (tone (shadeHard c s L id)) (mul (if (lt s.emitColor.x 0) s.albedo s.emitColor) s.emit L.lamp)) 1)))
      (when (eq c.env 7) (return (vec4 (tone (shadeCharacter c s L)) s.opacity)))
      (return (vec4 (mul (tone (shadeCharacter c s L)) s.opacity) s.opacity))))))
 `

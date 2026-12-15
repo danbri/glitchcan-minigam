@@ -158,6 +158,9 @@ export function fleetLight(world, sunUp) {
     key: DAY_KEY.map((d, i) => d * key + MOON_KEY[i] * (1 - key)),
     ambient: Math.max(0.1, ambient),
     zenith: top.map((c) => c * (0.12 + 0.88 * ambient)),
+    // 0 by day to 1 at night (the 'lamp' level of characters/body.js lampLevel, as a share): env 5 finishes read it
+    // as c.species (field-fleet.js fleetState), as Drift's walkers read u.windows
+    night: sunUp < -0.02 ? 1 : sunUp < 0.15 ? 0.43 : 0,
   }
 }
 

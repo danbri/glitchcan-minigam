@@ -301,10 +301,16 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
     return m
   }
   function material(spec, scope) {
-    const finish = finishIndex(spec.finish ?? 'plain')
+    // a finish is a name, or a parameter that holds a finish id (finishIndex): a crowd's person wears cloth or a
+    // suit by the same part (characters/person-field.js)
+    const named = typeof spec.finish === 'string' && finishIndex(spec.finish) >= 0
+    const pick = spec.finish != null && !named && typeof spec.finish !== 'string' ? expr(spec.finish, scope) : null
+    // (a parameter is read when the program updates: the shape takes its finish then, plain until it does)
+    const finish = pick ? 0 : finishIndex(spec.finish ?? 'plain')
     if (finish < 0) throw Error('Unknown surface finish ' + spec.finish)
     return {
       finish,
+      pick,
       tip: spec.endColor == null ? null : expr(spec.endColor, scope),
       tint: expr(spec.color ?? [0.55, 0.65, 0.77], scope),
       emit: expr(spec.emit ?? spec.emission ?? 0, scope),
@@ -328,7 +334,7 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
       p = n.params ?? {}
     if (++count > 8192) throw Error('Too many field instances')
     if (g.shapes.length >= 24) throw Error('A blended or cut region supports up to 24 primitives')
-    const { finish, tint, emit, tip } = paint ?? material({ ...p, ...n.material }, scope)
+    const { finish, pick, tint, emit, tip } = paint ?? material({ ...p, ...n.material }, scope)
     const center = new V(),
       size = new V(),
       quat = new Quaternion(),
@@ -510,10 +516,11 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
         bounds.max.addVectors(center, delta)
       }
     }
-    schedule([tint, emit, shape.endColor && tip], () => {
+    schedule([tint, emit, shape.endColor && tip, pick], () => {
       vec(color, tint())
       if (shape.endColor) vec(shape.endColor, tip())
       shape.emit = finite(emit())
+      if (pick) shape.finish = Math.max(0, Math.round(finite(pick())))
       shape.version++
       g.version++
     })

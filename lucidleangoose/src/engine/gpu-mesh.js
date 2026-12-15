@@ -552,12 +552,16 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
   let kind=u32(draw.emissionKind.w);
   var rgb=i.tint.rgb;
   var alpha=i.tint.w;
+  // the grain of a person's cross-fade: about a pixel of the mesh's own metres (derivatives in uniform flow)
+  let grain=fwidth(i.local);
   if(kind==29u && i.wall.x>0.){
     // a person's level change (characters/body.js): a dithered cross-fade by a hash of the mesh point, the same
-    // in both eyes; 1..127 the incoming share, 128..255 the outgoing level's share already gone
+    // in both eyes; 1..127 the incoming share, 128..255 the outgoing level's share already gone. Cells of about a
+    // pixel (a power of two, 2 mm at least), as the live levels (field-shader.js ditherCut)
     let out=i.wall.x>=128.;
     let share=select(i.wall.x,i.wall.x-128.,out)/127.;
-    let h=fract(sin(dot(floor(i.local*40.),vec3f(12.9898,78.233,37.719)))*43758.5453);
+    let cell=exp2(ceil(log2(max(.002,1.5*max(grain.x,max(grain.y,grain.z))))));
+    let h=fract(sin(dot(floor(i.local/cell),vec3f(12.9898,78.233,37.719)))*43758.5453);
     if(select(h>=share,h<share,out)){discard;}
   }
   if(kind>0u && kind<=20u){

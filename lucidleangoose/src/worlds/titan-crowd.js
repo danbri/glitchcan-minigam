@@ -64,8 +64,9 @@ export const ROOM_PEOPLE = Object.freeze({
     count: 16,
     benches: [],
     tables: [2.0, 4.8, 7.6].flatMap((x) => [[x, -3, 0.45], [x, 3, 0.45]]),
-    // standing before the band's stand, and at the tables
-    spots: [[9.4, -1.6], [9.5, 0], [9.6, 1.6], [8.4, -0.8], [8.5, 0.8], [3.4, -2.1], [6.2, 2.1], [3.4, 2.1], [6.2, -2.1], [5.5, 0]],
+    // standing to the sides before the band's stand (the middle is left open: from the door the band shows), and
+    // at the tables; none on the stand's apron (STAND_APRON)
+    spots: [[8.6, -2.4], [8.8, 2.4], [9.0, -3.6], [9.0, 3.6], [7.2, -1.7], [7.0, 1.8], [3.4, -2.1], [6.2, 2.1], [3.4, 2.1], [6.2, -2.1]],
     stand: [10.6, -4.6, 13.8, 4.6],
   },
   warmhouse_club: {
@@ -76,11 +77,13 @@ export const ROOM_PEOPLE = Object.freeze({
       ...[-6.5, -5.5, -4.5, -3.5, -2.5, 2.5, 3.5, 4.5, 5.5, 6.5].map((i) => [12 + 12 * Math.cos((i / 14) * 2 * Math.PI), 12 * Math.sin((i / 14) * 2 * Math.PI), 0.5]),
     ],
     // the floor round the glitterball, and before the stand
-    spots: [[10, -2], [12, 0], [14, 2], [10, 2], [14, -2], [12, -3.5], [12, 3.5], [16.5, -3], [16.5, 3], [8.5, 0], [5, -5], [5, 5]],
+    spots: [[10, -2], [12, 0], [14, 2], [10, 2], [14, -2], [12, -3.5], [12, 3.5], [15.4, -4.2], [15.4, 4.2], [8.5, 0], [5, -5], [5, 5]],
     stand: [17.6, -6.2, 30.2, 6.2],
   },
 })
 
+/** Metres in front of a band's stand that people keep clear (the stand and its apron are a static box). */
+export const STAND_APRON = 1.3
 /** The places of a room's people (ROOM_PEOPLE), in room metres. */
 export function roomPlaces(id) {
   const r = ROOM_PEOPLE[id]
@@ -93,7 +96,8 @@ export function roomPlaces(id) {
   r.benches.forEach(([x, z, face, len], i) => list.push({ id: 'bench:' + id + ':' + i, kind: 'bench', x, z, face, seat: [x, z], len }))
   r.tables.forEach(([x, z, rad], i) => list.push({ id: 'table:' + id + ':' + i, kind: 'table', x, z, circle: rad }))
   if (r.bar) list.push({ id: 'stall:' + id, kind: 'stall', ...r.bar, counter: [r.bar.box[0], 0, r.bar.box[1], r.bar.box[2], 1.1, r.bar.box[3]], lanterns: [], hue: 0.08 })
-  if (r.stand) list.push({ id: 'stand:' + id, kind: 'stand', x: (r.stand[0] + r.stand[2]) / 2, z: 0, box: r.stand })
+  // the band's stand and its apron: a box the people steer round (titan-props.js ROOM_BAND stands the band on it)
+  if (r.stand) list.push({ id: 'stand:' + id, kind: 'stand', x: (r.stand[0] + r.stand[2]) / 2, z: 0, box: [r.stand[0] - STAND_APRON, r.stand[1], r.stand[2], r.stand[3]] })
   const room = ROOM_FLOORS[id]
   return placeIndex(list, { x0: room[0], z0: -room[2], x1: room[1], z1: room[2] })
 }

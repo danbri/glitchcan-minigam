@@ -47,6 +47,36 @@ so people walk round the giant's hands and feet and under his belly). Record and
 - Kinematic bodies (cabs) drop their share of a correction; to stop a car hitting a giant, brake it
   (`contact.ahead` through the drivers' `hold` hook).
 
+## The near look (2026-12-15, `docs/drift-crowd-port-20261215.md` section 7)
+
+- **A part's finish can be a parameter of the person** (`finish: { var: 'fUpper' }`; field-program.js reads it when
+  the program updates). The crowd's slots change kind as people move between them, so the clothes' finishes are
+  channels (`fUpper`, `fLower`, from `kindFinishes` in outfits.js), not one program a kind. A parameter is undefined
+  until `program.update()` (lazy refs): read it in the schedule, never at compile time ("Expected a finite field value").
+- **Copy Drift's numbers into the material library, one finish a Drift part** (materials.js ids 22-31: suit,
+  suitLeg, boot, visor, shell, mask, band, cape, fitting, cloth). `c.q` is the frame of the region's FIRST framed
+  primitive (a taper: centre origin, +y from start to end), so a leg's frame is the thigh's: +y points DOWN the leg.
+  Height above the ground on a leg is about 0.71 m less `c.q.y` for a 1.7 m person. `c.p.y` is NOT a person's
+  height in a crowd (the crowd is one field; p is in the crowd's frame).
+- **Night for env 5 finishes is `c.species`** (field-fleet.js writes `light.night` there; vehicle-sdf.js `fleetLight`:
+  0 day, 0.43 dusk, 1 night). Hard emission is added after the tone transform and scaled by `L.lamp`
+  (lampLevel 0.3 day to 1 night), so divide a Drift emission by (0.3 + 0.7 night) to keep Drift's day:night ratio;
+  even then a visor at Drift's 0.03 + 0.18 read as an opaque peach ball: half it, and fade it to the rim (n.v squared).
+- **Drift's chip threshold (0.72 on its value noise) gives blotches with our `noise3`**: 0.8 matches the look.
+- **Check a finish with a colour test, not by squinting**: paint suit green and suitLeg red (or `c.q.y` as colour) in
+  a scratch build; at the governor's 0.45 scale and half-resolution fields a subtle finish is invisible either way.
+- **Captures of the near look need `player.scale = 1; player.resize()`** (a manual scale skips the governor and the
+  software cap) **and `&tier=desktop`** (full-resolution fields; the phone tier the headless page picks marches them at
+  half). Setting `quality.scale` does nothing: `resize()` reads `player.scale` first.
+- **The close-up of one figure**: hide everyone else (wrap `system.update`, set `p.lod = 'hidden'`), follow the head,
+  wait until the near count is 1 AND nothing fades. Teleporting a person (setting `p.x`) leaves the bodies a frame
+  behind: the figure vanished. Choose the figure of each kind nearest the first figure's open spot instead.
+- **Cross-fade speckle**: the slot cap traded near and mid each frame (body.js now keeps a slot's holder with a 1.25
+  priority), and the dither cell was 2 cm of object space (now the size of a pixel at that distance, `ditherCut(w, p,
+  eye)`, and `fwidth(i.local)` in gpu-mesh kind 29, computed before the branch for uniform control flow).
+- **Room crowds stand off the band**: the stand box reaches `STAND_APRON` (1.3 m) toward the door, and the spots
+  leave the middle open; tests/drift-crowd.test.js checks both band rooms (cellar, club) for 60 s.
+
 ## Mistakes already made (do not repeat)
 
 - Straight lines on a street grid walk through buildings. Drift City people walk the pavement lines

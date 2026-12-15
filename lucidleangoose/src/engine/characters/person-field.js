@@ -14,7 +14,8 @@
 // section 11.
 import { compileField } from '../field-program.js'
 import { bodyParams, J, JOINT_COUNT, poseInto } from './gait.js'
-import { indoorPalette, kindOf, kindPalette, kindParts, KINDS, PRESETS, shapeBody } from './outfits.js'
+import { finishId } from '../materials.js'
+import { indoorPalette, kindFinishes, kindOf, kindPalette, kindParts, KINDS, PRESETS, shapeBody } from './outfits.js'
 
 /** Parts (regions of the field), with the part code the baked mesh's vertex stage reads (1, 2 legs and 3, 4 arms
  * swing about the hips and shoulders; 5 the coat's skirt and the cape). */
@@ -43,9 +44,12 @@ export const SLOTS = Object.freeze(['skin', 'upper', 'lower', 'hair', 'shoe', 'c
 export const OUTFITS = KINDS
 
 const VECTORS = ['capAt', 'capTurn', 'pelvis', 'chest', 'neck', 'head', 'lShoulder', 'lElbow', 'lWrist', 'lHand', 'rShoulder', 'rElbow', 'rWrist', 'rHand', 'lHip', 'lKnee', 'lAnkle', 'lHeel', 'lToe', 'rHip', 'rKnee', 'rAnkle', 'rHeel', 'rToe', 'waist', 'hem', 'headTurn', 'bodyTurn', 'packAt', 'bagAt', 'boxAt', 'headR', 'packSize', 'bagSize', 'boxSize',
-  'collarAt', 'beltAt', 'lampAt', 'bandAt', 'lShin', 'rShin', 'lShinTurn', 'rShinTurn', 'droneAt', 'capeAt', 'capeTurn', 'capeSize']
+  'collarAt', 'beltAt', 'lampAt', 'bandAt', 'lShin', 'rShin', 'lShinTurn', 'rShinTurn', 'droneAt', 'capeAt', 'capeTurn', 'capeSize',
+  'pelvisAt', 'pelvisR', 'chestAt', 'chestR', 'lCalf', 'rCalf', 'calfR', 'packTurn', 'lPistonA', 'lPistonB', 'rPistonA', 'rPistonB', 'lClawA', 'lClawB', 'rClawA', 'rClawB']
 // radii (girths) of the limbs and trunk: w<Part>, apart from the joints' names; bodyS the size against 1.7 m
-const SCALARS = ['wHip', 'wChest', 'wShoulder', 'wPelvis', 'wNeck', 'wUpper', 'wElbow', 'wWrist', 'wHand', 'wThigh', 'wKnee', 'wAnkle', 'wShoe', 'wWaist', 'wHem', 'wStrap', 'wCollar', 'wBelt', 'wBand', 'wShinBand', 'wSole', 'wHead', 'bodyS']
+// fUpper, fLower: the finishes (materials.js ids) of the clothes on the body and arms and on the legs, by kind
+// (outfits.js kindFinishes): cloth on Earth and indoors, Drift's suit on Titan's streets, the shell on an android
+const SCALARS = ['wHip', 'wChest', 'wShoulder', 'wPelvis', 'wNeck', 'wUpper', 'wElbow', 'wWrist', 'wHand', 'wThigh', 'wKnee', 'wAnkle', 'wShoe', 'wWaist', 'wHem', 'wStrap', 'wCollar', 'wBelt', 'wBand', 'wShinBand', 'wSole', 'wHead', 'bodyS', 'fUpper', 'fLower']
 /** Every parameter of one person (vectors and scalars); colours are the SLOTS. */
 export const PARAMS = Object.freeze([...VECTORS, ...SCALARS, ...SLOTS])
 
@@ -76,34 +80,60 @@ const LIT = 1.6
  */
 export function personParts(level = 'near') {
   const near = level === 'near'
+  // the clothes' finishes are parameters of the person (fUpper, fLower): one part, cloth or suit by kind
+  const UP = { var: 'fUpper' },
+    LOW = { var: 'fLower' }
+  // joints blend as Drift's do (pedHuman): the leg's thigh and shin by 0.05, the arm's by 0.02, the trunk by 0.06
   const arm = (s) =>
     near
-      ? smooth(0.012, [taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'upper'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'upper'), taper(s + 'Wrist', s + 'Hand', 'wHand', scaled('wHand', 0.75), 'skin')])
-      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'upper')
+      ? smooth(0.02, [taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'upper', UP), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'upper', UP), taper(s + 'Wrist', s + 'Hand', 'wHand', scaled('wHand', 0.75), 'skin')])
+      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'upper', UP)
+  // the thigh first: its frame is the leg's (c.q in the finishes: the distance down the leg for the dust)
   const leg = (s) =>
     near
-      ? smooth(0.012, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower'), taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'lower'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe')])
-      : smooth(0.02, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'lower')])
+      ? smooth(0.04, [
+          taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower', LOW),
+          taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'lower', LOW),
+          // the calf swells below the knee (Drift: an ellipsoid 0.28 of the way down the shin, a little behind)
+          at(s + 'Calf', blob('calfR', 'lower', LOW), s + 'ShinTurn'),
+          taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe'),
+        ])
+      : smooth(0.04, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower', LOW), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'lower', LOW)])
   // the android's shell limbs (Drift pedFigure kind 1): lacquer or metal, a lit lamp at the knee
   const shellArm = (s) =>
     near
-      ? smooth(0.01, [at(s + 'Shoulder', blob([0.078, 0.078, 0.078], 'coat', 'paint'), 0), taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'coat', 'paint'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'coat', 'paint'), at(s + 'Hand', blob([0.032, 0.052, 0.042], 'coat', 'paint'))])
-      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'coat', 'paint')
+      ? smooth(0.01, [at(s + 'Shoulder', blob([0.078, 0.078, 0.078], 'coat', 'shell'), 0), taper(s + 'Shoulder', s + 'Elbow', 'wUpper', 'wElbow', 'coat', 'shell'), taper(s + 'Elbow', s + 'Wrist', 'wElbow', 'wWrist', 'coat', 'shell'), at(s + 'Hand', blob([0.032, 0.052, 0.042], 'coat', 'shell'))])
+      : taper(s + 'Shoulder', s + 'Wrist', 'wUpper', 'wWrist', 'coat', 'shell')
   const shellLeg = (s) =>
     near
-      ? union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'paint'), taper(s + 'Knee', s + 'Ankle', scaled('wKnee', 0.95), 'wAnkle', 'coat', 'paint'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'paint'), at(s + 'Knee', blob([0.06, 0.06, 0.06], 'light', 'lamp'), 0)])
-      : union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'paint'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'coat', 'paint')])
-  // the exoskeleton's legs (Drift kind 0): painted frame, a knee lamp, a toe
+      ? union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Ankle', scaled('wKnee', 0.95), 'wAnkle', 'coat', 'shell'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'shell'), at(s + 'Knee', blob([0.06, 0.06, 0.06], 'light', 'lamp'), 0)])
+      : union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'coat', 'shell')])
+  // the exoskeleton's legs (Drift kind 0): painted frame, a piston behind each leg from thigh to shin, a knee lamp,
+  // two toes splayed from the ankle
   const exoLeg = (s) =>
     near
-      ? union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'paint'), taper(s + 'Knee', s + 'Ankle', 0.05, 0.035, 'lower', 'paint'), taper(s + 'Ankle', s + 'Toe', 0.04, 0.024, 'lower', 'paint'), at(s + 'Knee', mat('light', 'lamp', { type: 'ellipsoid', params: { radii: [0.075, 0.075, 0.075] } }, LIT), 0)])
-      : union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'paint'), taper(s + 'Knee', s + 'Toe', 0.05, 0.03, 'lower', 'paint')])
+      ? union([
+          taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'fitting'),
+          taper(s + 'Knee', s + 'Ankle', 0.05, 0.035, 'lower', 'fitting'),
+          taper(s + 'PistonA', s + 'PistonB', 0.02, 0.02, 'coat', 'fitting'),
+          taper(s + 'Ankle', s + 'ClawA', 0.035, 0.022, 'lower', 'fitting'),
+          taper(s + 'Ankle', s + 'ClawB', 0.035, 0.022, 'lower', 'fitting'),
+          at(s + 'Knee', mat('light', 'lamp', { type: 'ellipsoid', params: { radii: [0.075, 0.075, 0.075] } }, LIT), 0),
+        ])
+      : union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'fitting'), taper(s + 'Knee', s + 'Toe', 0.05, 0.03, 'lower', 'fitting')])
   const parts = {
+    // the trunk as Drift builds it (pedHuman): a pelvis and a chest as ellipsoids, an abdomen between them, blended
     Torso: smooth(
-      0.045,
+      0.06,
       near
-        ? [taper('pelvis', 'chest', 'wHip', 'wChest', 'upper'), taper('lShoulder', 'rShoulder', 'wShoulder', 'wShoulder', 'upper'), taper('lHip', 'rHip', 'wPelvis', 'wPelvis', 'lower'), taper('chest', 'neck', 'wNeck', scaled('wNeck', 0.9), 'skin')]
-        : [taper('pelvis', 'chest', 'wHip', 'wChest', 'upper'), taper('lShoulder', 'rShoulder', 'wShoulder', 'wShoulder', 'upper')],
+        ? [
+            at('pelvisAt', blob('pelvisR', 'lower', LOW)),
+            taper('pelvisAt', 'chestAt', scaled('wHip', 0.78), scaled('wChest', 0.86), 'upper', UP),
+            at('chestAt', blob('chestR', 'upper', UP)),
+            taper('lShoulder', 'rShoulder', 'wShoulder', 'wShoulder', 'upper', UP),
+            taper('chest', 'neck', 'wNeck', scaled('wNeck', 0.9), 'skin'),
+          ]
+        : [taper('pelvisAt', 'chestAt', scaled('wHip', 0.9), scaled('wChest', 0.9), 'upper', UP), at('chestAt', blob('chestR', 'upper', UP))],
     ),
     Head: { type: 'transform', transform: { translate: 'head', rotate: 'headTurn' }, child: smooth(0.012, [blob(inHead([0.9, 1.12, 1]), 'skin'), blob(inHead([0.98, 0.92, 1.02]), 'hair', 'rubber', inHead([0, 0.24, -0.16]))]) },
     ArmL: arm('l'),
@@ -111,47 +141,49 @@ export function personParts(level = 'near') {
     LegL: leg('l'),
     LegR: leg('r'),
     // a long coat's skirt: from the waist to the hem (the hem a point of the secondary physics when near)
-    Skirt: taper('waist', 'hem', 'wWaist', 'wHem', 'coat'),
+    Skirt: taper('waist', 'hem', 'wWaist', 'wHem', 'coat', 'cloth'),
     // Drift's felt hat (propPerson): a brim and a crown
-    Hat: headF(union([mat('hat', 'rubber', { type: 'cylinder', params: { start: inHead([0, 0.46, -0.05]), end: inHead([0, 0.54, -0.05]), r1: scaled('wHead', 1.5) } }), blob(inHead([0.92, 0.52, 0.84]), 'hat', 'rubber', inHead([0, 0.86, -0.05]))])),
+    Hat: headF(union([mat('hat', 'cloth', { type: 'cylinder', params: { start: inHead([0, 0.46, -0.05]), end: inHead([0, 0.54, -0.05]), r1: scaled('wHead', 1.5) } }), blob(inHead([0.92, 0.52, 0.84]), 'hat', 'cloth', inHead([0, 0.86, -0.05]))])),
     // a hood: a shell open at the face (near), a cowl behind the head (mid)
     Hood: headF(
       near
-        ? { type: 'smoothSubtract', k: 0.02, children: [blob(inHead([1.22, 1.25, 1.2]), 'coat', 'rubber', inHead([0, 0.08, -0.18])), blob(inHead([0.95, 1.05, 1]), 'coat', 'rubber', inHead([0, 0, 0.62]))] }
-        : blob(inHead([1.18, 1.2, 1.05]), 'coat', 'rubber', inHead([0, 0.06, -0.3])),
+        ? { type: 'smoothSubtract', k: 0.02, children: [blob(inHead([1.22, 1.25, 1.2]), 'coat', 'cloth', inHead([0, 0.08, -0.18])), blob(inHead([0.95, 1.05, 1]), 'coat', 'cloth', inHead([0, 0, 0.62]))] }
+        : blob(inHead([1.18, 1.2, 1.05]), 'coat', 'cloth', inHead([0, 0.06, -0.3])),
     ),
     // the glider's sleek helmet and gold visor (Drift kind 3)
     Helmet: headF(blob(inHead([0.95, 1.08, 1.3]), 'upper', 'paint', inHead([0, 0.12, -0.15]))),
-    Visor: headF(blob(inHead([0.8, 0.56, 0.66]), 'glass', 'glass', inHead([0, 0.02, 0.45]))),
-    Pack: { type: 'transform', transform: { translate: 'packAt', rotate: 'bodyTurn' }, child: mat('coat', 'paint', { type: 'box', params: { size: 'packSize', round: 0.03 } }) },
+    Visor: headF(blob(inHead([0.8, 0.56, 0.66]), 'glass', 'visor', inHead([0, 0.02, 0.45]))),
+    // a pack hangs from its top strap and swings behind the stride (packTurn: Drift's 0.16 rad, later than the bob)
+    Pack: { type: 'transform', transform: { translate: 'packAt', rotate: 'packTurn' }, child: mat('coat', 'fitting', { type: 'box', params: { size: 'packSize', round: 0.04 } }) },
     Bag: { type: 'transform', transform: { translate: 'bagAt', rotate: 'bodyTurn' }, child: mat('hat', 'rubber', { type: 'box', params: { size: 'bagSize', round: 0.025 } }) },
     Box: { type: 'transform', transform: { translate: 'boxAt', rotate: 'bodyTurn' }, child: mat('card', 'rubber', { type: 'box', params: { size: 'boxSize', round: 0.008 } }) },
     // ---- the loper's suit kit (Drift kind 2) ----
-    Bubble: headF(blob(inHead([1.42, 1.42, 1.42]), 'glass', 'glass', inHead([0, 0.16, 0.1]))),
-    // a lit lamp on the chest; a retroreflective band round the chest that flares at night
-    Lamp: at('lampAt', slab([0.05, 0.022, 0.014], 'light', 'lamp', 0, 0.004, LIT)),
-    Band: at('bandAt', ring('wBand', 0.016, 'band', 'lamp', 0, 0, 0.35), 0),
-    BootL: taper('lHeel', 'lToe', 'wSole', scaled('wSole', 0.92), 'shoe'),
-    BootR: taper('rHeel', 'rToe', 'wSole', scaled('wSole', 0.92), 'shoe'),
+    Bubble: headF(blob(inHead([1.42, 1.42, 1.42]), 'glass', 'visor', inHead([0, 0.16, 0.1]))),
+    // a lit lamp on the chest; a retroreflective band round the chest that flares where it faces the eye
+    Lamp: at('lampAt', slab([0.05, 0.022, 0.014], 'light', 'lamp', 0, 0.008, LIT)),
+    Band: at('bandAt', ring('wBand', 0.016, 'band', 'band'), 0),
+    BootL: taper('lHeel', 'lToe', 'wSole', scaled('wSole', 0.92), 'shoe', 'boot'),
+    BootR: taper('rHeel', 'rToe', 'wSole', scaled('wSole', 0.92), 'shoe', 'boot'),
     // the glider's wing-cape: from the shoulders, streaming back in the hop (capeTurn)
-    Cape: at('capeAt', mat('hat', 'lamp', { type: 'box', params: { size: 'capeSize', round: 0.008 } }, 0.5), 'capeTurn'),
+    Cape: at('capeAt', mat('hat', 'cape', { type: 'box', params: { size: 'capeSize', round: 0.011 } }), 'capeTurn'),
     // a drone over a loper's shoulder: a body and a lit ring
-    Drone: at('droneAt', union([blob([0.1, 0.055, 0.1], 'coat', 'paint'), ring(0.14, 0.011, 'light', 'lamp', [0, 0.035, 0], 0, LIT)])),
+    Drone: at('droneAt', union([blob([0.1, 0.055, 0.1], 'coat', 'fitting'), ring(0.14, 0.011, 'light', 'lamp', [0, 0.035, 0], 0, LIT)])),
     // ---- the android (Drift kind 1) ----
     ShellTorso: smooth(0.05, [
-      pelvisF(blob([0.19, 0.12, 0.13], 'coat', 'paint', [0, 0.06, 0])),
-      pelvisF(mat('coat', 'paint', { type: 'taper', params: { start: [0, 0.14, 0], end: [0, 0.3, 0], r1: 0.1, r2: 0.09 } })),
-      chestF(blob([0.195, 0.165, 0.125], 'coat', 'paint', [0, -0.05, 0.005])),
-      ...(near ? [chestF(mat('coat', 'paint', { type: 'taper', params: { start: [0, 0.08, 0], end: [0, 0.22, 0], r1: 0.045, r2: 0.04 } }))] : []),
+      pelvisF(blob([0.19, 0.12, 0.13], 'coat', 'shell', [0, 0.06, 0])),
+      pelvisF(mat('coat', 'shell', { type: 'taper', params: { start: [0, 0.14, 0], end: [0, 0.3, 0], r1: 0.1, r2: 0.09 } })),
+      chestF(blob([0.195, 0.165, 0.125], 'coat', 'shell', [0, -0.05, 0.005])),
+      ...(near ? [chestF(mat('coat', 'shell', { type: 'taper', params: { start: [0, 0.08, 0], end: [0, 0.22, 0], r1: 0.045, r2: 0.04 } }))] : []),
     ]),
     ShellArmL: shellArm('l'),
     ShellArmR: shellArm('r'),
     ShellLegL: shellLeg('l'),
     ShellLegR: shellLeg('r'),
-    ShellHead: headF(near ? smooth(0.04, [blob(inHead([0.86, 1.12, 0.95]), 'coat', 'paint'), blob(inHead([0.59, 0.63, 0.77]), 'coat', 'paint', inHead([0, -0.54, 0.27]))]) : blob(inHead([0.86, 1.15, 0.97]), 'coat', 'paint', inHead([0, -0.08, 0.05]))),
+    // the masked head: skull and jaw (the head's frame is the mask finish's: plates, a grille, a nose ridge)
+    ShellHead: headF(near ? smooth(0.04, [blob(inHead([0.86, 1.12, 0.95]), 'coat', 'mask'), blob(inHead([0.59, 0.63, 0.77]), 'coat', 'mask', inHead([0, -0.54, 0.27]))]) : blob(inHead([0.86, 1.15, 0.97]), 'coat', 'mask', inHead([0, -0.08, 0.05]))),
     // the lit slit round the masked face, the crest over the skull
     Slit: headF(mat('light', 'lamp', { type: 'ellipsoid', params: { radii: inHead([0.9, 0.11, 0.99]) }, transform: { translate: inHead([0, 0.1, 0.02]) } }, LIT)),
-    Crest: headF(slab(inHead([0.07, 0.42, 0.88]), 'coat', 'paint', inHead([0, 0.86, -0.18]), 0.008)),
+    Crest: headF(slab(inHead([0.07, 0.42, 0.88]), 'coat', 'shell', inHead([0, 0.86, -0.18]), 0.008)),
     Keel: chestF(slab([0.012, 0.12, 0.025], 'light', 'lamp', [0, -0.04, 0.118], 0.006, LIT)),
     Rings: union([chestF(ring(0.052, 0.012, 'light', 'lamp', [0, 0.14, 0], 0, LIT)), pelvisF(ring(0.112, 0.014, 'light', 'lamp', [0, 0.2, 0], 0, LIT))]),
     // half the androids: a lit ring behind the head
@@ -160,21 +192,21 @@ export function personParts(level = 'near') {
     ExoLegL: exoLeg('l'),
     ExoLegR: exoLeg('r'),
     ExoFrame: union([
-      pelvisF(slab([0.21, 0.045, 0.11], 'lower', 'paint', 0, 0.025)),
-      pelvisF(mat('lower', 'paint', { type: 'taper', params: { start: [-0.23, 0.02, -0.1], end: [-0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
-      pelvisF(mat('lower', 'paint', { type: 'taper', params: { start: [0.23, 0.02, -0.1], end: [0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
+      pelvisF(slab([0.21, 0.045, 0.11], 'lower', 'fitting', 0, 0.025)),
+      pelvisF(mat('lower', 'fitting', { type: 'taper', params: { start: [-0.23, 0.02, -0.1], end: [-0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
+      pelvisF(mat('lower', 'fitting', { type: 'taper', params: { start: [0.23, 0.02, -0.1], end: [0.21, 0.66, -0.1], r1: 0.03, r2: 0.022 } })),
       pelvisF(ring(0.2, 0.02, 'light', 'lamp', [0, 0.82, 0], 0, LIT)),
     ]),
     // ---- Drift's people indoors (propPerson): a scarf, a beard ----
-    Scarf: union([at('collarAt', ring('wCollar', scaled('wCollar', 0.45), 'hat', 'rubber')), chestF(slab([0.035, 0.13, 0.012], 'hat', 'rubber', [0.05, -0.12, 0.155], 0.006))]),
+    Scarf: union([at('collarAt', ring('wCollar', scaled('wCollar', 0.45), 'hat', 'cloth')), chestF(slab([0.035, 0.13, 0.012], 'hat', 'cloth', [0.05, -0.12, 0.155], 0.006))]),
     Beard: headF(blob(inHead([0.64, 0.55, 0.64]), 'hair', 'rubber', inHead([0, -0.59, 0.33]))),
   }
   if (near) {
     parts.Strap = taper('rShoulder', 'bagAt', 'wStrap', 'wStrap', 'hat')
-    parts.Collar = at('collarAt', ring('wCollar', scaled('wCollar', 0.27), 'coat', 'paint'))
-    parts.Belt = at('beltAt', ring('wBelt', scaled('wBelt', 0.16), 'coat', 'paint'))
-    parts.ShinL = at('lShin', ring('wShinBand', 0.014, 'band', 'lamp', 0, 0, 0.35), 'lShinTurn')
-    parts.ShinR = at('rShin', ring('wShinBand', 0.014, 'band', 'lamp', 0, 0, 0.35), 'rShinTurn')
+    parts.Collar = at('collarAt', ring('wCollar', scaled('wCollar', 0.27), 'coat', 'fitting'))
+    parts.Belt = at('beltAt', ring('wBelt', scaled('wBelt', 0.16), 'coat', 'fitting'))
+    parts.ShinL = at('lShin', ring('wShinBand', 0.014, 'band', 'band'), 'lShinTurn')
+    parts.ShinR = at('rShin', ring('wShinBand', 0.014, 'band', 'band'), 'rShinTurn')
   }
   return parts
 }
@@ -310,17 +342,28 @@ function elbowOf(e, S, C, la, lb, dx, dy, dz) {
   put(e, S[0] + ux * along + (px / pl) * h, S[1] + uy * along + (py / pl) * h, S[2] + uz * along + (pz / pl) * h)
 }
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
+// the finish ids of a kind's clothes (outfits.js kindFinishes, by name), looked up once a kind
+const finishCache = new Map()
+function finishesOf(kind) {
+  let f = finishCache.get(kind)
+  if (!f) {
+    const k = kindFinishes(kind)
+    f = { upper: finishId(k.upper), lower: finishId(k.lower) }
+    finishCache.set(kind, f)
+  }
+  return f
+}
 const DEG = 180 / Math.PI
 
 /**
  * Write a person's parameters into out (an object of PARAMS: arrays reused, numbers set): joints of the world pose
  * w (Float32Array of JOINT_COUNT * 3, the system's frame), the body b (gait.js bodyParams), heading (rad), look
  * yaw, the look (personLook: its outfit is the kind), the palette and the secondary points (hem, bag) or null;
- * t (s, the crowd's clock), ground (the ground's height under the person), speed (m/s) and seed for the kinds
- * that move on their own (a glider's cape, a drone, an android's head). Used for live slots each frame and for
- * the bakes once.
+ * t (s, the crowd's clock), ground (the ground's height under the person), speed (m/s), seed and phase (the
+ * gait's, in cycles) for what moves on its own (a glider's cape and trailing legs, a pack's swing, a drone, an
+ * android's head). Used for live slots each frame and for the bakes once.
  */
-export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, carry = 0, t = 0, ground = null, speed = 0, seed = 0 }) {
+export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, carry = 0, t = 0, ground = null, speed = 0, seed = 0, phase = 0 }) {
   const H = b.H,
     Hg = b.girthH ?? H,
     wt = b.weight,
@@ -331,6 +374,23 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   for (const n of names) set3(out, n, w, J[n])
   const sh = Math.sin(heading), ch = Math.cos(heading)
   const P = out.pelvis, C = out.chest
+  const floor = ground ?? P[1] - b.leg
+  // a glider in the hop: legs trail behind (Drift kind 3: hp.trail = 0.32 x fly, the feet 0.32 m back and up),
+  // each leg turned back about its hip
+  const fly = kind === 'glider' ? clamp01((P[1] - floor - b.leg * 0.97) / 0.25) : 0
+  if (fly > 0) {
+    const a = 0.45 * fly, ca = Math.cos(a), sa = Math.sin(a)
+    for (const sd of ['l', 'r']) {
+      const Hp = out[sd + 'Hip']
+      for (const j of ['Knee', 'Ankle', 'Toe']) {
+        const X = out[sd + j]
+        const rx = X[0] - Hp[0], ry = X[1] - Hp[1], rz = X[2] - Hp[2]
+        const f = rx * sh + rz * ch
+        const f2 = f * ca + ry * sa, y2 = ry * ca - f * sa
+        put(X, X[0] + (f2 - f) * sh, Hp[1] + y2, X[2] + (f2 - f) * ch)
+      }
+    }
+  }
   // the arms of Drift's robots: an android holds its hands before it, trembling (pedFigure kind 1); a rider
   // holds the exoskeleton's grips (kind 0)
   if (kind === 'android' || kind === 'exo') {
@@ -401,10 +461,20 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
       // the exoskeleton's power pack, behind the rider on the frame
       put(V(out, 'packAt'), P[0] - sh * 0.23, P[1] + 0.34, P[2] - ch * 0.23)
       put(V(out, 'packSize'), 0.15, 0.2, 0.07)
+      put(V(out, 'packTurn'), 0, heading * DEG, 0)
     } else {
-      const back = 0.11 * Hg * bulk * (kind === 'loper' ? 0.9 : 1)
-      put(V(out, 'packAt'), C[0] - sh * back, C[1] - 0.12 * Hg, C[2] - ch * back)
+      // it hangs from its top strap (Drift: the pivot 0.17 m over the pack's middle and 0.04 m in front of it)
+      // and swings about it behind the bob, a quarter-period late: 0.16 rad x sin(2 ph - 1.9), ph the gait phase
+      // in radians; the swing turns the pack about the body's x axis (packTurn x, then the heading)
+      // (its middle 0.11 H x bulk behind the chest: clear of the back through the swing)
+      const back = 0.11 * Hg * bulk
+      const hang = 0.17 * s, aft = 0.04 * s
+      const sw = 0.16 * Math.sin(4 * Math.PI * phase - 1.9), cs = Math.cos(sw), ss = Math.sin(sw)
+      const pivot = [C[0] - sh * (back - aft), C[1] - 0.12 * Hg + hang, C[2] - ch * (back - aft)]
+      const y = -hang * cs + aft * ss, z = -hang * ss - aft * cs
+      put(V(out, 'packAt'), pivot[0] + sh * z, pivot[1] + y, pivot[2] + ch * z)
       put(V(out, 'packSize'), 0.16 * s, 0.2 * s, 0.075 * s)
+      put(V(out, 'packTurn'), sw * DEG, heading * DEG, 0)
     }
   }
   if (f & FEATURE.Bag) {
@@ -446,6 +516,34 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     const k = H / 1.7
     Object.assign(out, { wUpper: 0.048 * k, wElbow: 0.04 * k, wWrist: 0.03 * k, wThigh: 0.085 * k, wKnee: 0.058 * k, wAnkle: 0.038 * k, wShoe: 0.045 * k })
   }
+  // the trunk (Drift pedHuman): a pelvis ellipsoid a little over the hip joints, a chest ellipsoid under the
+  // shoulders, both as wide as the girths
+  put(V(out, 'pelvisAt'), P[0], P[1] + 0.08 * s, P[2])
+  put(V(out, 'pelvisR'), out.wHip * 1.05, out.wHip * 0.72, out.wHip * 0.76)
+  put(V(out, 'chestAt'), C[0] + sh * 0.01 * s, C[1] - 0.075 * s, C[2] + ch * 0.01 * s)
+  put(V(out, 'chestR'), out.wChest * 1.12, out.wChest * 0.92, out.wChest * 0.72)
+  // the shins: their turn (the calf, the shin bands) and the calf a little behind, 0.3 of the way down
+  for (const sd of ['l', 'r']) {
+    const K = out[sd + 'Knee'], A = out[sd + 'Ankle']
+    const dx = A[0] - K[0], dy = A[1] - K[1], dz = A[2] - K[2]
+    const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
+    put(V(out, sd + 'ShinTurn'), Math.acos(Math.max(-1, Math.min(1, dy / L))) * DEG, Math.atan2(dx, dz) * DEG, 0)
+    put(V(out, sd + 'Calf'), K[0] + dx * 0.3 - sh * 0.012 * s, K[1] + dy * 0.3, K[2] + dz * 0.3 - ch * 0.012 * s)
+  }
+  put(V(out, 'calfR'), out.wKnee * 0.92, out.wKnee * 1.55, out.wKnee * 0.97)
+  if (f & FEATURE.ExoLegL) {
+    // the exoskeleton's pistons, behind each leg from a fifth down the thigh to a third down the shin, and two
+    // toes splayed forward from the ankle (Drift kind 0)
+    for (const sd of ['l', 'r']) {
+      const Hp = out[sd + 'Hip'], K = out[sd + 'Knee'], A = out[sd + 'Ankle']
+      const mx = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, u[2] + (v[2] - u[2]) * k]
+      const a = mx(Hp, K, 0.2), c = mx(K, A, 0.35)
+      put(V(out, sd + 'PistonA'), a[0] - sh * 0.07, a[1], a[2] - ch * 0.07)
+      put(V(out, sd + 'PistonB'), c[0] - sh * 0.06, c[1], c[2] - ch * 0.06)
+      for (const [n, tx] of [['ClawA', -0.035], ['ClawB', 0.035]])
+        put(V(out, sd + n), A[0] + ch * tx + sh * 0.17, Math.max(floor + 0.022, A[1] - 0.05), A[2] - sh * tx + ch * 0.17)
+    }
+  }
   if (f & FEATURE.Bubble) {
     // the loper's kit (Drift kind 2): a collar ring under the bubble, a belt, the chest lamp, a band round the
     // chest and each shin that flares at night, weighted boots
@@ -462,10 +560,7 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     out.wBand = out.wChest + (out.wHip - out.wChest) * kc + 0.004 * s
     for (const sd of ['l', 'r']) {
       const K = out[sd + 'Knee'], A = out[sd + 'Ankle']
-      const dx = A[0] - K[0], dy = A[1] - K[1], dz = A[2] - K[2]
-      const L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1
-      put(V(out, sd + 'Shin'), K[0] + dx * 0.62, K[1] + dy * 0.62, K[2] + dz * 0.62)
-      put(V(out, sd + 'ShinTurn'), Math.acos(Math.max(-1, Math.min(1, dy / L))) * DEG, Math.atan2(dx, dz) * DEG, 0)
+      put(V(out, sd + 'Shin'), K[0] + (A[0] - K[0]) * 0.62, K[1] + (A[1] - K[1]) * 0.62, K[2] + (A[2] - K[2]) * 0.62)
     }
     out.wShinBand = out.wKnee + (out.wAnkle - out.wKnee) * 0.62 + 0.005 * s
     out.wSole = out.wShoe * 1.3
@@ -475,11 +570,9 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     put(V(out, 'collarAt'), N[0], N[1] - 0.02 * s, N[2])
     out.wCollar = 0.065 * s
   }
-  const floor = ground ?? P[1] - b.leg
   if (f & FEATURE.Cape) {
     // the cape hangs nearly straight at touchdown and streams out behind in the hop, at an angle set by the speed
     // through the air (Drift kind 3: 0.12 to 1.15 rad), and spreads to the wrists as the arms open
-    const fly = clamp01((P[1] - floor - b.leg * 0.97) / 0.25)
     const th = 0.12 + (1.15 - 0.12) * Math.max(fly, Math.min(1, speed / 3) * 0.6) + 0.06 * Math.sin(t * 1.7 + seed)
     const Lc = 0.95 * s
     const cd = [-sh * Math.sin(th), -Math.cos(th), -ch * Math.sin(th)]
@@ -497,6 +590,9 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     const c = palette[n] ?? [0.5, 0.5, 0.5]
     put(V(out, n), c[0], c[1], c[2])
   }
+  const fin = finishesOf(kind)
+  out.fUpper = fin.upper
+  out.fLower = fin.lower
   return out
 }
 

@@ -125,3 +125,23 @@ test("Drift's rooms have people: places inside the walls, a crowd in coats, bodi
     sys.dispose()
   }
 })
+
+test("room crowds keep off the band's stand and its apron, and leave the middle open toward the band", async () => {
+  const { STAND_APRON } = await import('../src/worlds/titan-crowd.js')
+  const { ROOM_BAND } = await import('../src/worlds/titan-props.js')
+  const KIND = { lantern_cellar: 3, warmhouse_club: 4 }
+  for (const [id, kind] of Object.entries(KIND)) {
+    const spec = ROOM_PEOPLE[id]
+    // every player of Drift's band stands on the stand
+    for (const m of ROOM_BAND[kind]) assert.ok(m[0] > spec.stand[0] && m[0] < spec.stand[2] && m[2] > spec.stand[1] && m[2] < spec.stand[3], id + ' band on the stand')
+    for (const [x] of spec.spots) assert.ok(x <= spec.stand[0] - STAND_APRON - 0.25, id + ' spot clear of the apron')
+    const sys = createCharacters({ count: spec.count, seed: 7, places: roomPlaces(id), startHour: 20, hoursPerSecond: 0, gravity: TITAN_G, start: (k, r) => spec.spots[Math.floor(r(1) * spec.spots.length)] })
+    let bad = 0
+    for (let i = 0; i < 72 * 60; i++) {
+      sys.update(1 / 72, { eye: [0, 1.6, 0], pxPerM: 800 })
+      if (i % 36) continue
+      for (const p of sys.people) if (!p.indoors && p.x > spec.stand[0] - STAND_APRON + 0.3 && p.z > spec.stand[1] && p.z < spec.stand[3]) bad++
+    }
+    assert.equal(bad, 0, id + ': people on the stand or its apron')
+  }
+})

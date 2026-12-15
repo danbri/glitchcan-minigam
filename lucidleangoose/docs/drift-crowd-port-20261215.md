@@ -151,11 +151,11 @@ https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/benc
 ## 5. What still differs from Drift
 
 - No skaters on the cable (Drift kind 4): our crowd has no cable lanes.
-- No quilted weave, seams, chest/shin texture or tholin dust gradient: a part has one colour (a palette slot).
-- Retroreflective bands: Drift flares them with pow(n.v, 4); ours glow evenly (near and mid: a fixed `emit`; far:
-  by the sun's height), so a band does not flash as a figure turns.
-- Exo: no pistons, no two-toed feet; the far bake scales the exo uniformly. Android: no face detail in the mask.
-- The pack does not swing; glider legs do not trail behind in the glide.
+- (Section 7 added the quilting, seams, weave and tholin dust at the near and mid levels; far and dot: one colour a part.)
+- Retroreflective bands: near and mid flash with pow(n.v, 4) since section 7; far and dot glow evenly (by the sun's height).
+- Exo: pistons and two-toed feet at the near level since section 7 (mid and far: not); the far bake scales the exo
+  uniformly. Android: the mask has a brow, cheek seams, a grille and a nose ridge (near and mid, section 7).
+- The pack swings and glider legs trail in the glide since section 7.
 - Room people are lit by the crowd's fleet light at the room's lamp colour, not by Drift's room light; far room
   people (rare) are lit by the sun term of the baked mesh.
 - Drift has no children; ours are lopers (a small suit).
@@ -165,6 +165,151 @@ https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/benc
 ## 6. Not verified
 
 - No real GPU, no phone, no Quest: every frame is software (SwiftShader or lavapipe). Costs are relative.
-- The close-up sheet shows each kind in the market crowd, not one figure alone.
+- The close-up sheet of this section shows each kind in the market crowd, not one figure alone (section 7 has
+  one figure alone).
 - Room crowds in Low Orbit Bar, Lantern Cellar and Warmhouse Club were checked in Node (places inside the floor,
-  people drawn), not captured.
+  people drawn); section 7 captures the cellar and the club.
+
+## 7. The near look: soft shapes, Drift's materials, no speckle (2026-12-15, second pass)
+
+The first pass (sections 2 to 4) gave the right kinds and mix, but at the near level the figures read as blocky
+mannequins: hard boxes and tubes, one flat colour a part, cross-fade speckle. This pass changes the near and mid
+levels only; the far and dot bakes are tessellated from the mid program as before.
+
+### Shape (`src/engine/characters/person-field.js`)
+
+- Smooth unions with a k for each joint: arms 0.02 m (shoulder, elbow, wrist), legs 0.04 m, torso 0.06 m, the
+  android head 0.04 m. Parts in different regions do not blend (a region is marched alone), so the torso is one
+  region: at the near level a pelvis ellipsoid, an abdomen taper (pelvis to chest, 0.78 of the hip to 0.86 of the
+  chest), a chest ellipsoid, the shoulder taper and the neck; at mid the abdomen and the chest.
+- Legs at the near level: thigh, shin, a calf ellipsoid turned with the shin, and the shoe; the thigh is first, so
+  its frame is the leg's frame for the materials.
+- Exo legs (near): thigh and shin, a piston from the thigh to the shin, two toes from the ankle (`ClawA`, `ClawB`),
+  and a knee lamp. Pack: a rounded box (0.04 m) that turns with `packTurn`.
+- Android: the masked head is a skull and a jaw in a smooth union with the `mask` finish (below).
+- Motion: the pack swings from a pivot at the top of the back (0.16 rad at twice the step rate, lagging the step);
+  in the glide the glider's legs trail 0.45 rad behind the hip.
+
+### Surface (`src/engine/materials.js`, ids 22 to 31; one s-expression each, compiled to WGSL and GLSL)
+
+Values from `drift-city/src/scene.wgsl`, case 24 (pedestrian materials, parts 1 to 10) and `propPerson` case 20:
+
+| finish | where | from Drift |
+|---|---|---|
+| `suit` | loper, glider, exo: body and arms | quilt 1 - 0.22 pow(abs(sin(26 y)), 12); weave noise at 55/m (0.82 + 0.26); mottle at 6/m (0.85 + 0.25); seam a*0.55 + 0.03 |
+| `suitLeg` | loper, glider: legs | weave and mottle; tholin dust (0.32, 0.2, 0.1) to about 0.5 + 0.2 mottle m above the ground, 0.85 at the boot |
+| `boot` | boots and gloves | scuffed rubber at 40/m, tholin cake (0.28, 0.17, 0.09) on what faces down |
+| `visor` | visors, bubbles | black glass, the sky at 0.3 + 0.6 Fresnel, glint x 1.6, gold tint from the paint; face glow (1, 0.7, 0.45) |
+| `shell` | android body | lacquer: sky at 0.2 + 0.6 Fresnel, pow(n.h, 60) x 0.4 |
+| `mask` | android head | the shell plus a brow, cheek seams, a mouth grille and a nose ridge (head frame) |
+| `band` | chest and shin bands | (0.9, 0.95, 0.85) x pow(n.v, 4) x (0.04 + 0.35 night): the band flashes where it faces the eye |
+| `cape` | glider capes | noise normal, back light 0.45, sheen; emission (0.05 + 0.4 night) |
+| `fitting` | packs, belts, frames, exo legs | painted metal chipped to (0.55, 0.56, 0.58), spec 0.85 to 0.9 |
+| `cloth` | coats, casual clothes, skirts, hats, hoods, scarves | wool noise at 38/m (x 0.78 + 0.34), fleck 0.05, grazing sheen |
+
+- The clothes' finish of a person is a parameter (`fUpper`, `fLower`; outfits.js `kindFinishes`): a slot of the
+  crowd program changes kind as people move between slots. `field-program.js` now accepts `finish: { var: ... }`.
+- Night is Drift's `u.windows`: vehicle-sdf.js `fleetLight` gives `night` (0 day, 0.43 dusk, 1 night) and
+  field-fleet.js writes it where env 5 finishes read it (`c.species`).
+- Changed from Drift's values, with the reason: the visor glow is half Drift's (0.015 + 0.09 night) and fades to the
+  rim (n.v squared): our hard emission is added after the tone transform, and at Drift's value the bubble read as an
+  opaque peach ball at night. The chips start at 0.8 of our noise, not 0.72 (ours made blotches).
+- Fine detail fades out where a pixel is wider than it (`c.footprint`), so the far side of the mid band does not
+  shimmer.
+
+### The cross-fade speckle
+
+Three causes, three fixes: (1) the slot cap (`sdfSlots`) traded people between near and mid every frame when two
+were at the same size on screen; body.js now sorts with a 1.25 priority for the present holder of a level.
+(2) The dither cell was 2 cm of object space, so a near figure showed large blocks; it is now the size of a pixel
+at that distance (field-shader.js `ditherCut(w, p, eye)`; gpu-mesh.js kind 29 by `fwidth(i.local)`, computed before
+the branch for uniform control flow). (3) Close-up captures were taken during the fade; the capture tool now waits
+until nothing fades. The dither stays only during the 0.35 s change of level.
+
+### Room crowds off the band (the Titan agent's report)
+
+After 4e3f9a48 a capture of `#titancity?place=lantern_cellar` showed room people standing in a line in front of the
+band. Cause: the cellar's standing spots were at x 8.4 to 9.6 on the centre line, between the door and the stand.
+Fix (`src/worlds/titan-crowd.js`): the stand's box (a crowd static) now reaches `STAND_APRON` (1.3 m) toward the
+door; the cellar's spots leave the middle open (pairs at z = +/-1.7 to +/-3.6); the club's two spots at x 16.5 moved
+to 15.4, z = +/-4.2. Check: tests/drift-crowd.test.js "room crowds keep off the band's stand and its apron" (every
+band player on the stand, every spot clear of the apron, 60 s of each band room with nobody on the stand or apron).
+A Node run of all four rooms for 180 s: nobody on a stand or an apron; nearest person to a band player 2.76 m
+(cellar), 8.18 m (club); The Cold Tap and Low Orbit Bar have no band.
+Capture: https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/img/drift-crowd-look-rooms-20261215.jpg
+(https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=lantern_cellar and
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=warmhouse_club).
+
+### Captures (390 x 844, headless Chromium, WebGPU on SwiftShader)
+
+- Close-ups, one figure alone (everyone else hidden), loper, glider, exo, android, day and night, eye 2.4 m off the
+  head, front three-quarter, `&tier=desktop` and `player.scale = 1` (full-resolution fields, so the surface can be
+  seen): https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/img/drift-crowd-look-closeups-20261215.jpg
+- Night market beside Drift full (Drift's panel is the committed capture of section 3: Drift did not change),
+  ours on the phone tier the headless page picks (half-resolution fields), day and night:
+  https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/img/drift-crowd-look-market_1-day-20261215.jpg
+  and https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/img/drift-crowd-look-market_1-night-20261215.jpg
+  (https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1 and
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&time=2026-12-25T00:00:00Z).
+- What I see (my own check; the owner judges): the figures are rounded, with soft joints, a pelvis, calves, a
+  waist; lopers have a quilted, mottled suit with tholin on the shins and caked boots, a black bubble with the sky
+  and a glint; by night the chest lamp, the chest and shin bands and the exo knee lamps light, the android bands and
+  halo glow, and the visor shows a faint face glow. Gliders' capes are still flat slabs of one colour. Drift full is
+  softer still (its whole frame is grainy and bloomed); its figure at the eye is much closer than any of ours.
+
+### Cost
+
+Interleaved A/B, before = 3a913144 (the commit before this work), after = this work; `#titancity?place=market_1`,
+crowd 500 and 2,000, `tier=quest` and `tier=phone`, 390 x 844, 42 frames each after 20 s, order before500,
+after500, before2000, after2000, the two tiers in parallel (`scripts/crowds-browser.mjs --plan counts --tier`).
+Software rendering: GPU ms are relative, and they move 30 to 40 % between runs of the same build. Data:
+https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/bench/drift-crowd-look-ab-20261215.json
+
+| tier | crowd | fields GPU ms, run 1 (before / after) | run 2, final (before / after) | triangles before / after (run 2) |
+|---|---|---|---|---|
+| quest | 500 | 98.6 / 136.0 | 139.2 / 140.6 | 533,980 / 532,522 |
+| quest | 2000 | 89.3 / 116.2 | 101.9 / 96.6 | 783,022 / 773,854 |
+| phone | 500 | 116.0 / 182.6 | 163.1 / 197.2 | 546,664 / 547,702 |
+| phone | 2000 | 73.8 / 95.8 | 85.5 / 90.4 | 790,486 / 780,700 |
+
+In these views the people at the eye are mid (5 to 32 people), none near. Run 1 was before the fine noise became a
+branch on the pixel's size (`when` in the finish: a mid figure no longer computes the weave, the wool, the scuffs
+or the chips). Draws (65) and the bakes (far and dot) do not change.
+
+Near people (the eye 2.4 m off the nearest person, crowd 500, 40 frames, a scratch tool on the same page timer):
+
+| tier | near / mid | fields GPU ms before | after |
+|---|---|---|---|
+| phone | 1 / 0 | 196.2 | 249.9 (+27 %) |
+| quest | 4 / 3 before, 4 / 1 after | 1,112 | 1,677 (+51 %) |
+
+So a near person costs more to march and shade than before: one more primitive in the torso and in each leg (two
+more in an exo leg), bounds grown by the smooth unions, and the finishes' per-pixel code (noise, seams, quilting)
+at the near level. The half-resolution fields stay on for Quest and phone (`fieldScale`), and the near slots stay
+4 on those tiers (`sdfSlots`). Whether 4 near people fit the Quest's frame time is not known: no Quest was used.
+First things to try if they do not: drop the calf ellipsoid and the second toe at the near level on the quest tier,
+or march the near people with the mid program beyond 4 m.
+
+CPU (Node, `node scripts/crowds-cpu.mjs --rebuild 500 2000`, two interleaved rounds, median ms a frame): before
+0.70 / 1.19 (desktop 500), 0.56 / 0.62 (quest 500), 3.31 / 2.90 (desktop 2000), 3.02 / 2.66 (quest 2000); after 0.56 /
+1.06, 0.45 / 0.61, 2.41 / 3.38, 2.59 / 2.81. No difference above the noise (the pack swing, the claws and the
+finish lookup are a few multiplications a person).
+
+### What still differs from Drift
+
+- Capes are rounded slabs with a noise normal, not cloth; no glider wing membrane.
+- The far and dot bakes keep one colour a part (no quilting, dust or band flash there).
+- The dust height is one value for lopers and gliders (0.5 + 0.2 mottle m); Drift uses 0.7 m for lopers and 0.35 m
+  for the rest. The quilting is in the crowd's y, not the person's (Drift: the band 0.95 to 1.45 m only).
+- The mask's normal ripple turns with the head's frame only, not the actor's heading.
+- On Quest and phone the fields are marched at half resolution: edges are stair-stepped at 2 px.
+- Drift's whole-frame treatment (grain, bloom, rim light at night) is the compositor's work, not the people's.
+
+### Not verified
+
+- No real GPU, Quest or phone: every frame is SwiftShader; costs are relative, and the Quest frame budget for 4
+  near people is not checked.
+- Casual and coat close-ups (Earth, rooms) were not captured one figure alone; the `cloth` finish is seen only in
+  the room capture.
+- The pack swing and the glider leg trail were checked by the frame-rule test and by eye in single frames, not in
+  motion.

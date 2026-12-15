@@ -74,10 +74,13 @@ fn spin(q:vec4f,v:vec3f)->vec3f {
 fn unit(p:vec3f)->vec3f {return p*inverseSqrt(max(1e-18,dot(p,p)));}
 // A dithered cross-fade of a region (Range lower.w; characters/body.js): w > 0 keeps the share w of the surface
 // points, w < 0 the rest after the share -w. The hash is of the point in the actor's frame, so both eyes of a
-// headset keep the same points (a screen pattern would differ between the eyes).
-fn ditherCut(w:f32,p:vec3f)->bool{
+// headset keep the same points (a screen pattern would differ between the eyes). The cells are about a pixel
+// (the footprint at p, rounded up to a power of two so both eyes round alike; 2 mm at least): a fine grain that
+// reads as a blend, not the 2 cm blocks of a fixed cell, which showed as speckle on a near person.
+fn ditherCut(w:f32,p:vec3f,eye:vec3f)->bool{
  if(w==0. || w>=2.){return false;}
- let h=fract(sin(dot(floor(p*48.),vec3f(12.9898,78.233,37.719)))*43758.5453);
+ let cell=exp2(ceil(log2(max(.002,1.5*length(p-eye)*camera.control.y))));
+ let h=fract(sin(dot(floor(p/cell),vec3f(12.9898,78.233,37.719)))*43758.5453);
  return select(h>=w,h<-w,w<0.);
 }
 // The x-ray skin (the anatomy panel, docs/anatomy-panel-20261215.md): a region whose lower.w is 2 + a base
@@ -708,7 +711,7 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  if(t<0.){discard;return Fragment();}
  let p=ro+t*rd;
  let clip=vp*vec4f(p,1);
- if(clip.z<=0. || clip.z>clip.w || ditherCut(range.lower.w,p)){discard;return Fragment();}
+ if(clip.z<=0. || clip.z>clip.w || ditherCut(range.lower.w,p,ro)){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  regionInfo=info;
  let n=unit(skin.grad);
@@ -792,7 +795,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  if(t<0.){discard;return Fragment();}
  let p=origin+ray*t;
  let clip=vp*vec4f(p,1);
- if(clip.z<=0. || clip.z>clip.w || ditherCut(block.lower.w,p)){discard;return Fragment();}
+ if(clip.z<=0. || clip.z>clip.w || ditherCut(block.lower.w,p,origin)){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  regionInfo=info;
  let normal=unit(skin.grad);

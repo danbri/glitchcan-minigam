@@ -31,8 +31,10 @@ test('finish names and ids come from the library', () => {
   assert.deepEqual(finishNames('character').slice(0, 10), [
     'plain', 'scale', 'horn', 'belly', 'wing', 'flesh', 'gem', 'fur', 'toasted', 'hair',
   ])
-  assert.deepEqual(finishNames('hard'), ['paint', 'glass', 'chrome', 'rubber', 'lamp', 'rust'])
+  // the people's finishes follow the hard surfaces' (Drift's walkers: docs/drift-crowd-port-20261215.md, section 7)
+  assert.deepEqual(finishNames('hard'), ['paint', 'glass', 'chrome', 'rubber', 'lamp', 'rust', 'suit', 'suitLeg', 'boot', 'visor', 'shell', 'mask', 'band', 'cape', 'fitting', 'cloth'])
   assert.equal(finishId('rust'), 21)
+  assert.equal(finishId('cloth'), 31)
   assert.equal(finishId('nothing'), -1)
 })
 
@@ -51,13 +53,13 @@ test('a new material takes the next free id and both shaders change', () => {
     )
     const v = materialVersion()
     assert.deepEqual(useMaterials(lib.materials), ['moss'])
-    assert.equal(finishId('moss'), 22)
+    assert.equal(finishId('moss'), 32)
     assert.ok(materialVersion() > v)
     assert.match(materialSource('wgsl'), /fn m_surface_moss\(/)
     assert.match(materialSource('glsl'), /m_surface_moss\(/)
     // the same definition again changes nothing
     const v2 = materialVersion()
-    assert.deepEqual(useMaterials({ moss: { ...lib.materials.moss, id: 22 } }), [])
+    assert.deepEqual(useMaterials({ moss: { ...lib.materials.moss, id: 32 } }), [])
     assert.equal(materialVersion(), v2)
   } finally {
     resetMaterials()
