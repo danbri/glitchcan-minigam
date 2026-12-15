@@ -24,14 +24,19 @@ export const VOICE_KNOBS = {
   visc: 1, // share of the measured 20%-to-80% formant movement (vowel-inherent spectral change) that is played
   viscAt: 0.45, // fraction of the vowel at which the articulators start towards the 80% shape
   vowelSpeed: 1, // multiplies the natural frequency of the four vowel shape modes (tongue body and jaw)
-  // Pitch (planner.js, engine.js).
-  accent: 0.8, // multiplies each voice's accent height (voice.accent, a fraction of f0)
-  accentAlign: 0.3, // accent peak, as a fraction of the stressed vowel
-  accentHold: 0.4, // after a prenuclear accent, the share of the accent height kept until the next one
-  declination: 0.2, // fall of the baseline over a phrase, as a fraction of f0
-  finalLow: 0.82, // end of a statement, times the voice's f0
+  // Pitch (planner.js, engine.js). Semitones (st) are about the voice's f0.
+  accent: 0.8, // multiplies each voice's accent height (voice.accent, a fraction of f0; 0.2 x 0.8 = 2.7 st)
+  accentAlign: 0.6, // accent peak, as a fraction of the stressed vowel (English H* peaks late)
+  accentStep: 0.88, // downstep: each accent of a phrase is this share of the one before
+  nuclear: 1.0, // extra scale on the last accent of a phrase with more than one accent
+  pitchTop: 1.0, // st: the baseline at the start of a phrase
+  declination: 2.5, // st: fall of the baseline over a phrase, at most
+  declinationRate: 1.6, // st per second: fall of the baseline in a short phrase
+  finalLow: -3, // st: end of the voicing of a statement
+  continuation: 1.2, // st above the baseline: end of a phrase before a comma
   questionRise: 1.35, // end of a question, times the voice's f0
-  f0Smooth: 0.05, // time constant (s) of the pitch movement towards each target
+  microprosody: 0.6, // st: extra pitch at the start of a vowel after a voiceless obstruent, decays in 40 ms
+  f0Smooth: 0.03, // time constant (s) of the engine's pitch movement; the planner sends targets this much early
 }
 export const VOICE_KNOB_RANGES = {
   rdScale: [0.5, 1.6],
@@ -43,10 +48,15 @@ export const VOICE_KNOB_RANGES = {
   viscAt: [0.2, 0.7],
   vowelSpeed: [0.6, 1.6],
   accent: [0, 2],
-  accentAlign: [0, 0.8],
-  accentHold: [0, 1],
-  declination: [0, 0.4],
-  finalLow: [0.65, 1],
+  accentAlign: [0.2, 0.9],
+  accentStep: [0.6, 1],
+  nuclear: [0.5, 1.3],
+  pitchTop: [0, 3],
+  declination: [0, 5],
+  declinationRate: [0.5, 4],
+  finalLow: [-6, 0],
+  continuation: [0, 3],
+  microprosody: [0, 1.5],
   questionRise: [1, 1.6],
   f0Smooth: [0.02, 0.12],
 }

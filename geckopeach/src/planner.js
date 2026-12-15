@@ -274,50 +274,88 @@ export function plan(phrases, voice, table, opts = {}) {
     if (obs) add(s.t1 + K.codaNoise, 4, { s: { fricGain: 0, abduct: 0 } })
     add(s.t1 + 0.04, 4, { a: { ...NEUTRAL, lipAp: 0.6, tipDeg: 0, bodyDeg: 0, velum: 0 } })
   }
-  // Pitch: declination per phrase, a rise-fall accent (H*) on the stressed
-  // syllable of each content word, a boundary tone. The rise starts at the
-  // syllable onset and peaks early in the vowel (V.accentAlign); after a
-  // prenuclear accent the pitch steps down only part of the way (V.accentHold),
-  // so accents make a hat, not a saw tooth; the last accent of a statement
-  // falls inside its vowel to the final low. Until 2026-12-15 each accent rose
-  // through its whole vowel and reset at the next word, and the final fall was
-  // set at the end of the last vowel, after voicing had stopped, so statements
-  // ended on a rise (owner's listening note: "odd pitch").
+  // Pitch. One continuous contour per phrase, in semitones about the voice's
+  // f0, sampled every 10 ms (so the engine's f0 lag never shows as steps, and
+  // the pitch runs on through voiceless gaps): a falling baseline
+  // (declination), a smooth rise-fall bump for each accent (H*), peak late in
+  // the stressed vowel, each accent a little lower than the one before
+  // (downstep), overlapping bumps joined by their maximum (a hat, not a saw
+  // tooth), and a final fall that runs to the end of the voicing of a
+  // statement. Microprosody: the vowel after a voiceless obstruent starts a
+  // little higher. History (geckopeach skill, "Prosody"): v1 rose through each
+  // accented vowel and reset at the next word; v2 put the peak early, jumped to
+  // it and sat on a low plateau at the end; the owner judged both unnatural.
+  const ST = (x) => Math.pow(2, x / 12)
+  const step = 0.01
   for (let p = 0; p < phrases.length; p++) {
     const ps = segs.filter((s) => s.phrase === p)
-    if (!ps.length) continue
-    const T0 = ps[0].t0
-    const T1 = ps[ps.length - 1].t1
-    const decl = (x) => base * (1 + V.declination * (0.6 - (x - T0) / Math.max(0.3, T1 - T0)))
-    add(T0 - 0.05, 0, { f0: decl(T0) })
     const vs = ps.filter((s) => s.isV)
+    if (!vs.length) continue
     const end = phrases[p].end
+    const T0 = ps[0].t0
+    // End of voicing: the last vowel and any voiced sonorants after it.
+    let lastV = vs[vs.length - 1]
+    let TV = lastV.t1
+    for (let n = lastV.next; n && n.phrase === p; n = n.next) {
+      const c = CONS[n.p]
+      if (!c || !c.voiced || !['nasal', 'approx'].includes(c.manner)) break
+      TV = n.t1
+    }
+    const span = Math.max(0.3, TV - T0)
+    // Later phrases of a sentence start a little lower.
+    const top = V.pitchTop - 0.5 * Math.min(p, 2)
+    const decl = Math.min(V.declination, V.declinationRate * span)
+    const baseLine = (x) => top - decl * Math.min(1, Math.max(0, (x - T0) / span))
     const accents = vs.filter((v) => v.stress === 1 && !v.word.func)
     const nuclear = accents[accents.length - 1]
-    // Syllable onset: the consonants before the vowel within its word.
     const onsetOf = (v) => {
       let o = v
       while (o.prev && !o.prev.isV && o.prev.word === v.word) o = o.prev
       return o.t0
     }
-    vs.forEach((v, i) => {
-      if (accents.includes(v)) {
-        const amp = (voice.accent || 0.2) * V.accent * (i === 0 ? 1.15 : 1)
-        const peakT = v.t0 + V.accentAlign * v.dur
-        const riseT = Math.max(onsetOf(v) - 0.02, peakT - 0.12)
-        add(riseT, 0, { f0: decl(riseT) * (1 + amp) })
-        if (v === nuclear && end !== '?' && end !== ',') add(peakT, 0, { f0: base * V.finalLow })
-        else add(peakT, 0, { f0: decl(peakT) * (1 + amp * V.accentHold) })
-      } else if (!nuclear || v.t0 < nuclear.t0) add(v.t0 + 0.5 * v.dur, 0, { f0: decl(v.t0) * (v.stress === 0 ? 0.97 : 1) })
+    const A = 12 * Math.log2(1 + (voice.accent || 0.2) * V.accent)
+    const bumps = accents.map((v, k) => {
+      const isNuc = v === nuclear && accents.length > 1
+      // Tonal crowding: a nuclear accent on the last vowel peaks earlier.
+      const align = v === lastV ? Math.min(V.accentAlign, 0.35) : V.accentAlign
+      const peak = v.t0 + align * v.dur
+      const rise = Math.max(onsetOf(v) - 0.03, peak - 0.22)
+      // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
+      const h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
+      return { v, peak, rise, h, fall: 0.2 }
     })
-    const last = vs[vs.length - 1]
-    if (last) {
-      // Boundary tones inside the last vowel, where voicing still carries them.
-      const bt = last.t0 + 0.45 * last.dur
-      if (end === '?') add(bt, 0, { f0: base * V.questionRise })
-      else if (end === ',') add(bt, 0, { f0: base * 1.04 })
-      else if (!nuclear) add(bt, 0, { f0: base * V.finalLow })
+    const cosStep = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * u))
+    // The phrase-final movement: from the nuclear peak (or the last vowel) to the end of voicing.
+    const nb = bumps[bumps.length - 1]
+    const finStart = nb ? nb.peak : lastV.t0
+    const finTarget = end === '?' ? 12 * Math.log2(V.questionRise) : end === ',' ? V.continuation : V.finalLow
+    const microAt = vs.filter((v) => v.prev && CONS[v.prev.p] && !CONS[v.prev.p].voiced && ['stop', 'affr', 'fric'].includes(CONS[v.prev.p].manner))
+    const bumpsAt = (x) => {
+      let acc = 0
+      for (const b of bumps) {
+        let y
+        if (x < b.peak) y = b.h * cosStep((x - b.rise) / (b.peak - b.rise))
+        else if (b === nb) y = b.h
+        else y = b.h * (1 - cosStep((x - b.peak) / b.fall))
+        acc = Math.max(acc, y)
+      }
+      return acc
     }
+    const from = baseLine(finStart) + bumpsAt(finStart)
+    const contour = (x) => {
+      let st = baseLine(x) + bumpsAt(x)
+      if (x > finStart) {
+        // Glide from the contour at the nucleus to the final target, reached
+        // at the end of voicing.
+        const u = cosStep((x - finStart) / Math.max(0.08, TV - finStart))
+        const to = end === '?' || end === ',' ? baseLine(TV) + finTarget : finTarget
+        st = from + (to - from) * u
+      }
+      for (const v of microAt) if (x >= v.t0) st += V.microprosody * Math.exp(-(x - v.t0) / 0.04)
+      return st
+    }
+    const lag = V.f0Smooth
+    for (let x = T0 - 0.05; x <= TV + 0.06; x += step) add(x - lag, 0, { f0: base * ST(contour(Math.min(x, TV))) })
   }
   const total = t + 0.1
   add(total - 0.06, 6, { s: { lung: 0, voicing: 0 } })

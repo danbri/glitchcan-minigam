@@ -113,8 +113,10 @@ section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minu
    capped at 1, no section centre fell exactly on the place, so a /d/ closure kept 0.011 cm^2 open (woman), the
    aerodynamic stop never triggered, and the near-closed tract rang at a sharp low resonance: the voiced closure
    of "had" was 7 dB LOUDER than its vowel. Fixed 2026-12-15 (articulators.js); woman h-V-d 1/12 to 5/12.
-9. Do not put the final fall of a statement at the end of the last vowel: voicing has stopped there, so it is
-   never heard and the statement ends on the accent's rise. Boundary tones go inside the last vowel.
+9. Do not put the final fall of a statement after the last vowel: voicing has stopped there, so it is
+   never heard and the statement ends on the accent's rise (v1). Do not reach the final low early either and
+   hold it (v2: a low plateau). Reach the boundary target at the end of voicing, with a smooth movement.
+10. Pitch as step targets through the engine's lag gives jumps and exponential hooks; send a sampled contour.
 
 ## Consonants (2026-12-15)
 
@@ -200,12 +202,33 @@ docs/geckopeach-20261215.md):
   speakers: the upper spectrum misleads it. PocketSphinx still sinks most h-V-d words to "head"/"hod"; the
   real-trained classifier does not, so look at the /h/ and /d/ (consonant side) for that.
 
-Prosody (owner, 2026-12-15: "odd pitch" was the one fault ticked for the man voice). The old contour rose
-through every accented vowel and reset at the next word (a saw tooth), and the statement-final fall was set
-after the last vowel ended, so "...smooth planks." ended rising. Now: rise from the syllable onset to a peak at
-`accentAlign` of the vowel, step down only part way (`accentHold`) between accents, nuclear accent falls to
-`finalLow` inside its vowel. Check with an autocorrelation pitch track of the bench sentences; eSpeak's range
-on "The birch canoe..." is 5.7 semitones (p5-p95), ours 7.0 after the change, 4.8 before (but saw-toothed).
+Prosody. Three contours so far, all judged by the owner (2026-12-15):
+- v1 (b3782b98): each accent rose through its whole stressed vowel and reset at the next word (a saw tooth);
+  the statement-final fall was set after voicing ended, so statements ended on a rise. Owner: "odd pitch".
+- v2 (9e37108e): step targets to an early peak (`accentAlign` 0.3), partial hold, the nuclear accent dropped to
+  `finalLow` 0.82 (-3.4 st) at 30% of its vowel and sat there: a low plateau of 300 ms or more. Every word started
+  high and fell (a reversed saw tooth). Range 6.2 st. Owner's blind A/B ("Well" sentence): v1 had the MORE
+  natural pitch than v2.
+- v3 (this, 2026-12-15, `plan()` in planner.js, knobs in `VOICE_KNOBS`): one continuous contour per phrase in
+  semitones, sampled every 10 ms (so the engine's first-order f0 lag never shows a step, and the pitch runs on
+  through voiceless gaps), sent `f0Smooth` early to cancel that lag. Baseline from `pitchTop` (+1 st) falling
+  `declination` (2.5 st, at most `declinationRate` 1.6 st/s); each accent a raised-cosine rise from the syllable
+  onset to a peak at `accentAlign` 0.6 of the stressed vowel (late, as English H*), then a 0.2 s fall; bumps join
+  by their maximum (a hat, not a saw tooth); downstep `accentStep` 0.88 per accent. Statement: from the nuclear
+  peak a smooth fall that reaches `finalLow` (-3 st) at the END of voicing (last vowel plus voiced sonorants), no
+  plateau; a nucleus on the last vowel peaks at 0.35 of it (tonal crowding). Comma: ends `continuation` 1.2 st
+  above the baseline. Yes/no question: no nuclear peak (L*), rise to `questionRise` at the end of voicing.
+  Microprosody: +0.6 st at the start of a vowel after a voiceless obstruent, decaying in 40 ms.
+Measured (pYIN, p5-p95 range in semitones, `tools/pitch-compare.py`, 8 TRAIN sentences, man voice; plot
+docs/geckopeach-pitch-20261215.png): real man CMU ARCTIC bdl (40 statements, Hub `MikhailT/cmu-arctic`)
+median 6.8 (most 5.3-7.9); eSpeak NG 5.4; v1 4.9; v2 6.2; v3 5.0. On birch/glue/well: eSpeak 5.7/6.6/5.7,
+v1 4.2/6.7/5.3, v2 7.1/7.5/6.7, v3 5.4/5.9/5.0. bdl's contours look like v3's shape (smooth fall, rises in
+the stressed syllable, fall to the end of voicing), with larger accents.
+Not in the planner: tract-core.js adds a slow f0 wander (a damped random walk, about 1%) and jitter; speech
+sets vibratoDepth 0. If the owner hears wander, it is there, not here.
+A/B round 2 (pitch only, same engine): `bench/ab2/pair-1..4.mp3`, key `bench/ab2/key.json` (not on a page);
+made from scratch renders with the v1 and v2 pitch blocks pasted into copies of planner.js and the knob values
+of their time (v2: accent 0.8, accentAlign 0.3, accentHold 0.4, declination 0.2, finalLow 0.82, f0Smooth 0.05).
 
 ## Front end (2026-12-15)
 

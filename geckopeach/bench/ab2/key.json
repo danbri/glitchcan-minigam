@@ -1,0 +1,34 @@
+{
+ "note": "Round 2, pitch only. Order of each pair file: clip 1, 0.6 s silence, clip 2, each loudness-normalised to -20 LUFS. All clips: man voice, the same engine (tract, source, timing) at commit of this file; only the pitch contour code differs. pitch-v1: the contour of b3782b98 (accent rising through each stressed vowel, reset at the next word). pitch-v2: the contour of 9e37108e (early peaks, partial downstep, low final plateau). pitch-v3: the new contour (smooth declination, late peaks, downstep, final fall to the end of voicing, microprosody).",
+ "date": "2026-12-15",
+ "pairs": [
+  {
+   "pair": 1,
+   "file": "pair-1.mp3",
+   "sentence": "The juice of lemons makes fine punch.",
+   "clip1": "pitch-v3",
+   "clip2": "pitch-v2"
+  },
+  {
+   "pair": 2,
+   "file": "pair-2.mp3",
+   "sentence": "Rice is often served in round bowls.",
+   "clip1": "pitch-v2",
+   "clip2": "pitch-v3"
+  },
+  {
+   "pair": 3,
+   "file": "pair-3.mp3",
+   "sentence": "These days a chicken leg is a rare dish.",
+   "clip1": "pitch-v3",
+   "clip2": "pitch-v1"
+  },
+  {
+   "pair": 4,
+   "file": "pair-4.mp3",
+   "sentence": "The hogs were fed chopped corn and garbage.",
+   "clip1": "pitch-v1",
+   "clip2": "pitch-v3"
+  }
+ ]
+}

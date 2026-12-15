@@ -251,3 +251,24 @@ knob search should tune both sets together.
 All tunable constants of this work are in `VOICE_KNOBS` / `VOICE_KNOB_RANGES` (`geckopeach/src/voices.js`), for
 black-box tuning. Not done: no person has heard the new pitch contour; F4 and the higher formants are still too
 high and too sharp (see the skill); the bench page audio was not rebuilt.
+
+## Pitch, third contour (later on 2026-12-15)
+
+Owner's blind A/B (bench pairs, "It's easy to tell the depth of a well.", man voice): the v1 engine had the MORE
+natural pitch than v2; on clarity the pairs were mixed. Earlier, on v1, "odd pitch" was the one fault ticked.
+
+| Contour | What was wrong | p5-p95 range, 8 Harvard sentences (st) |
+|---|---|---|
+| Real man, CMU ARCTIC bdl (40 statements, Hub `MikhailT/cmu-arctic`) | (reference) | median 6.8 |
+| eSpeak NG en-us | (reference) | 5.4 |
+| v1 (b3782b98) | Accent rose through the whole stressed vowel, reset at the next word (saw tooth); final fall after voicing ended, so statements ended rising | 4.9 |
+| v2 (9e37108e) | Step jumps to an early peak, every word high-then-falling; final low reached at 30% of the last stressed vowel and held as a low plateau; larger range | 6.2 |
+| v3 (now) | Continuous contour sampled every 10 ms, declination 2.5 st, late peaks (0.6 of the vowel), downstep 0.88, final fall to -3 st at the end of voicing, microprosody | 5.0 |
+
+Bench sentences birch / glue / well: eSpeak 5.7 / 6.6 / 5.7; v1 4.2 / 6.7 / 5.3; v2 7.1 / 7.5 / 6.7; v3 5.4 / 5.9 / 5.0.
+Pitch tracks (pYIN): ![v1, v2, v3 and eSpeak pitch tracks](geckopeach-pitch-20261215.png). Tool:
+`geckopeach/tools/pitch-compare.py`. Model and knobs: the geckopeach skill, "Prosody".
+
+Listening set for the owner: https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html section "A/B pairs,
+round 2" (4 pairs, pitch only, same engine; 2 against the v1 contour, 2 against v2). Key: `geckopeach/bench/ab2/key.json`.
+Not changed: the slow f0 wander and jitter in tract-core.js (another session owns that file).
