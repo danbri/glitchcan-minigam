@@ -15,7 +15,7 @@ Added 2026-12-14.
 
 The app was hosted at lucid-goose.danbri.chatgpt.site. It is now served from GitHub Pages:
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/ (for example
-https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=pier&night&clear).
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?view=pier&time=night&clear).
 
 `app/` is the committed Vite build, because the Pages workflow does not build. `vite.config.js` uses `base: './'`,
 so the build works under this path. Rebuild after a source change, from `lucidleangoose/`:

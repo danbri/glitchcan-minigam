@@ -195,7 +195,7 @@ const stat = (a) => {
 }
 const results = []
 for (const style of STYLES) {
-  const options = treeOptions('#moglob?treestyle=' + style + (arg('share') ? '&treeshare=' + arg('share') : ''))
+  const options = treeOptions('#moglob' + (arg('share') ? '?treeshare=' + arg('share') : ''), false, { style })
   const layer = createTreeLayer({ trees: placed, groundAt: (x, z) => terrain.groundAt(x, z), budget, options })
   const forest = new Group()
   forest.scale.setScalar(SCALE)

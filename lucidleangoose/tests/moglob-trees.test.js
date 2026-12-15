@@ -223,7 +223,7 @@ test('The layer reports to the shared vertex budget and stays inside its share',
   for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i))
   assert.ok(low > 29.85 && low < 40, 'far crowns stand over the ground: ' + low)
   // The instanced style draws the same far trees as instances.
-  const inst = createTreeLayer({ trees, groundAt: () => 30, budget: vertexBudget(1_000_000), options: treeOptions('#moglob?treestyle=instanced') })
+  const inst = createTreeLayer({ trees, groundAt: () => 30, budget: vertexBudget(1_000_000), options: treeOptions('#moglob', false, { style: 'instanced' }) })
   inst.update([cx - 1500, 60, cz])
   // (Chunks are taken whole by their nearest edge, trees one by one: within 10 %.)
   assert.equal(inst.stats().merged, 0)
@@ -233,8 +233,10 @@ test('The layer reports to the shared vertex budget and stays inside its share',
   inst.dispose()
   // ?trees=0 and the style options.
   assert.equal(treeOptions('#moglob?trees=0').on, false)
-  assert.equal(treeOptions('#moglob?treestyle=blob').style, 'blob')
-  assert.equal(treeOptions('#moglob?treestyle=nonsense').style, 'lod')
+  assert.equal(treeOptions('#moglob', false, { style: 'blob' }).style, 'blob')
+  assert.equal(treeOptions('#moglob', false, { style: 'nonsense' }).style, 'lod')
+  // ?treestyle was a look flag: removed on 2026-12-15 (the URL no longer picks a style)
+  assert.equal(treeOptions('#moglob?treestyle=blob').style, 'lod')
   layer.dispose()
   assert.equal(budget.report().trees, 0)
 })

@@ -127,7 +127,7 @@ test('Share hash: a time and place round-trips, and other route options stay', (
   const h2 = shareHash({ world: 'moglob', lon: 151.21, lat: -33.87, alt: 400000 }, '#moglob?tiles=/tiles/&lon=1&lat=2')
   assert.equal(h2, '#moglob?tiles=/tiles/&lon=151.21&lat=-33.87&alt=400000')
   assert.deepEqual(readShare(h2).go, { lon: 151.21, lat: -33.87, alt_m: 400000 })
-  assert.equal(shareHash({ world: 'london', time: 'night' }, '#london?night'), '#london?night&time=night')
+  assert.equal(shareHash({ world: 'london', time: 'night' }, '#london?chars=150'), '#london?chars=150&time=night')
   // a scene-frame point in a world with no geo reference
   assert.deepEqual(readShare(shareHash({ world: 'dragon', point: [1, 2.5, -3], range: 40 })).go, { point: [1, 2.5, -3], range_m: 40 })
   // a look, no position

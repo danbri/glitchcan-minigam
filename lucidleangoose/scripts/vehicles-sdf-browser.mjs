@@ -2,8 +2,9 @@
 // captures of the cab rank by day and at night, the robotaxi on Titan and the
 // Node editor with the cab's parameters on a phone-size view; and the GPU time
 // of the passes (?gputime=split: the pass before the fields, the SDF fields pass,
-// the pass after) with 1, 4 and 11 cabs parked near the eye, SDF against the old
-// triangle cab (?vehicles=mesh) and no cabs, Crumble and Bramble hidden.
+// the pass after) with 1, 4 and 11 cabs parked near the eye against no cabs,
+// Crumble and Bramble hidden. (The triangle cab, ?vehicles=mesh, was removed on
+// 2026-12-15: to compare with it, run this script on a build of e2f03735.)
 // vite build into a scratch folder (never app/), Chromium headless shell with
 // WebGPU on Dawn's SwiftShader, ?offscreen, requests answered from the build and
 // the local londat and Moglob clones (as scripts/vehicles-browser.mjs).
@@ -230,7 +231,6 @@ try {
     const cases = [['none', '#moglob?view=aerial&cabs=0']]
     for (const n of counts) {
       cases.push(['sdf ' + n, '#moglob?view=aerial&cabs=0&rank=' + n + '&cablive=' + n + ',0,0'])
-      cases.push(['mesh ' + n, '#moglob?view=aerial&cabs=0&rank=' + n + '&vehicles=mesh'])
     }
     for (const [label, route] of cases) {
       const { page, context } = await open(route)
@@ -246,7 +246,7 @@ try {
       const stats = await cabStats(page)
       report.timing.push({ label, route, isolate, passes, cabs: stats })
       console.error('timing', label, JSON.stringify(passes), JSON.stringify(stats))
-      if (label === 'sdf ' + counts[counts.length - 1] || label === 'mesh ' + counts[counts.length - 1]) await shot(page, 'timing-' + label.replace(' ', '-'))
+      if (label === 'sdf ' + counts[counts.length - 1]) await shot(page, 'timing-' + label.replace(' ', '-'))
       await context.close()
     }
   }

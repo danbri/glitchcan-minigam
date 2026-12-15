@@ -33,12 +33,14 @@ import { mergeMeshes } from '../engine/mesh-batch.js'
 export const TREE_STYLES = ['lod', 'instanced', 'blob', 'fine']
 
 /**
- * ?trees=0|1 (default 1), ?treestyle=lod|blob|fine, ?treeshare=<0..1> (share of
- * the vertex budget), ?treefar=<m> (farthest tree drawn).
+ * ?trees=0|1 (default 1), ?treeshare=<0..1> (share of the vertex budget),
+ * ?treefar=<m> (farthest tree drawn); all three for measurement. style: one of
+ * TREE_STYLES, for measurement in Node (scripts/trees-dawn.mjs), not a URL key:
+ * the app draws 'lod' (?treestyle was removed on 2026-12-15: no look flags).
  */
-export function treeOptions(hash = globalThis.location?.hash ?? '', lite = false) {
+export function treeOptions(hash = globalThis.location?.hash ?? '', lite = false, { style: asked } = {}) {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
-  const style = TREE_STYLES.includes(q.get('treestyle')) ? q.get('treestyle') : 'lod'
+  const style = TREE_STYLES.includes(asked) ? asked : 'lod'
   return {
     on: q.get('trees') !== '0' && q.get('trees') !== 'off',
     style,

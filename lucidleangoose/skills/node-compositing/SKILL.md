@@ -427,6 +427,15 @@ None of these change its code.
 10. Presets as volumes (place, time, weather; priority, weight, blend distance; override only named keys), not as
     flags on a camera. The owner removed one-off look flags on 2026-12-15 (commit "no legacy switches or one-off
     look flags").
+11. **A new URL key goes into `src/engine/url-keys.js` first** (2026-12-15). Every key the app reads is listed
+    there with its kind (`link`, `parameter`, `device`, `bench`) and the routes that read it;
+    `tests/url-keys.test.js` scans `src/` for reads (`q.get('x')`, helpers such as `get('x')` and `off('x')`,
+    `new URLSearchParams(s).has('x')`, the `(debug|fps)` regular expressions) and fails on an unlisted key, on a
+    removed key (`REMOVED_KEYS`: `vehicles`, `compact`, `treestyle`, `night`) and on a key missing from
+    docs/controls-20261215.md section 6. A look is a node of `comp=`, never a key. A measurement variant is an
+    argument the bench script passes (as `treeOptions(hash, lite, { style })` for scripts/trees-dawn.mjs) or an
+    `ab-toggles.js` switch (`?benchab=`). The redirect of a retired route (`retiredRoute`) keeps the keys that
+    `keyFor('moglob', key)` says the target reads. The first scan found 93 keys; 4 were removed.
 
 ## 7a. What the compositor v1 found (2026-12-15, measured headless, software WebGPU)
 

@@ -7,15 +7,15 @@
 // away. ?cabs=0 turns them off, ?cabs=<n> sets the number driving,
 // ?edit=cab gives the Node editor the cab (all cabs change live), ?cablive=<near>,<mid>[,<pixels>]
 // sets the live budget, ?rank=<n> parks n cabs at the rank (two lanes; for
-// measuring), ?vehicles=mesh draws the old triangle model (for comparison).
+// measuring). The triangle cab (?vehicles=mesh) was removed on 2026-12-15 (no
+// legacy switches; build e2f03735 to compare).
 // docs/vehicles-20261215.md. The rank turns over (rankCycle: a cab pulls out,
 // a new one pulls in) and Parkie 17, a civic robot (parkie.js,
 // docs/parkie-20261215.md), marshals it: waves cabs in, steps out to stop one,
 // grumbles. On Earth -1 the same unit is deranged (parkie-mind.js temper; parkies.setBody).
 import { Group, Quaternion, Vector3 } from 'three'
 import cab from '../../public/vehicles/cab.json' with { type: 'json' }
-import { CAB } from '../engine/vehicle-model.js'
-import { LOD_DISTANCES, createDrivers, createFleet, drivableNetwork, rankSlots } from '../engine/vehicles.js'
+import { LOD_DISTANCES, createDrivers, drivableNetwork, rankSlots } from '../engine/vehicles.js'
 import { LIVE_BUDGET, SMALL_BUDGET, createSdfFleet } from '../engine/vehicle-sdf.js'
 import { roadGraph } from './moglob-roads.js'
 import { addParkies } from './parkie.js'
@@ -23,7 +23,7 @@ import { addParkies } from './parkie.js'
 /** Quest and phone tiers: the near model to 20 m, the mid one to 90 m, the box to 360 m. */
 export const SMALL_LOD = Object.freeze([20, 90, 360])
 
-/** Options from the route hash: { on, count, rank, distances, budget, mesh, edit } (fewer and simpler on the quest and phone tiers). */
+/** Options from the route hash: { on, count, rank, distances, budget, edit } (fewer and simpler on the quest and phone tiers). */
 export function cabOptions(hash = globalThis.location?.hash ?? '', tier = '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const v = q.get('cabs')
@@ -35,13 +35,12 @@ export function cabOptions(hash = globalThis.location?.hash ?? '', tier = '') {
     mid: Number.isInteger(live[1]) && live[1] >= 0 ? Math.min(24, live[1]) : (small ? SMALL_BUDGET : LIVE_BUDGET).mid,
   }
   if (Number.isFinite(live[2]) && live[2] >= 0) budget.pixels = live[2]
-  const mesh = q.get('vehicles') === 'mesh'
   const edit = q.get('edit') === 'cab'
   const r = Number(q.get('rank'))
   const rank = q.has('rank') && Number.isInteger(r) && r >= 0 ? Math.min(24, r) : 3
-  if (v === '0' || v === 'off') return { on: rank > 0 && q.has('rank'), count: 0, rank: q.has('rank') ? rank : 0, distances, budget, mesh, edit }
+  if (v === '0' || v === 'off') return { on: rank > 0 && q.has('rank'), count: 0, rank: q.has('rank') ? rank : 0, distances, budget, edit }
   const n = Number(v)
-  return { on: true, count: Number.isFinite(n) && n > 0 ? Math.min(24, Math.floor(n)) : small ? 5 : 8, rank, distances, budget, mesh, edit }
+  return { on: true, count: Number.isFinite(n) && n > 0 ? Math.min(24, Math.floor(n)) : small ? 5 : 8, rank, distances, budget, edit }
 }
 
 /**
@@ -122,9 +121,7 @@ export function addCabs(world, { roads, toLocal, centre, roadY, scale, options }
   const drivers = createDrivers(net, { count: options.count, side: 'left', seed: 11, near: centre, laneShift, hold })
   const n = drivers.drivers.length
   const max = n + rank.length
-  const fleet = options.mesh
-    ? createFleet({ spec: CAB, max, name: 'Cabs', distances: options.distances })
-    : createSdfFleet({ doc: cab, world, max, name: 'Cabs', budget: options.budget, distances: options.distances })
+  const fleet = createSdfFleet({ doc: cab, world, max, name: 'Cabs', budget: options.budget, distances: options.distances })
   const root = new Group()
   root.name = 'Moglob cabs'
   root.scale.setScalar(scale)
@@ -183,8 +180,8 @@ export function addCabs(world, { roads, toLocal, centre, roadY, scale, options }
     eye.copy(camera.position).divideScalar(scale)
     // the sun under the eye (sun-sky.js globeSky); the look's night without a sky state
     const sunUp = world.sky?.sunUp ?? (world.preset?.night ? -1 : 1)
-    // the SDF fleet takes the screen (for its live budget); the triangle fleet's third argument is its distances
-    const stats = options.mesh ? fleet.update(eye, sunUp) : fleet.update(eye, sunUp, { fov: camera.fov, height: globalThis.innerHeight })
+    // the SDF fleet takes the screen (for its live budget)
+    const stats = fleet.update(eye, sunUp, { fov: camera.fov, height: globalThis.innerHeight })
     if (n) world.revision++
     return stats
   }

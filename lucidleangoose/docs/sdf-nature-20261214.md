@@ -8,7 +8,6 @@ natural beauty in urban areas", "if fast!" (target 72-90 Hz on Quest 3).
 Live only after the committed `app/` is rebuilt (this commit does not rebuild it):
 - https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial (default style, `lod`)
 - https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&trees=0 (no trees)
-- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&treestyle=blob (far proxies only)
 
 Pictures (Node Dawn on Mesa lavapipe, the engine's own mesh pass; section 5):
 [Greenwich Park from the north-west](img/moglob-trees-greenwich-aerial-20261214.jpg),
@@ -106,8 +105,9 @@ The Dreams lesson ([convergence plan, 3a](convergence-plan-20261214.md)): author
    vertices. The trees report drawn vertices (instances times bake vertices), not resident vertices: the resident
    templates are 11,599 vertices in all. Instance cap 24,000 (6,000 lite).
 
-Options (route hash): `?trees=0`, `?treestyle=lod|instanced|blob|fine`, `?treeshare=<0..1>`, `?treefar=<m>`
-(default 1,800; 1,000 lite). Styles: `lod` (default, as above), `instanced` (far proxies as instances, no merged
+Options (route hash, for measurement): `?trees=0`, `?treeshare=<0..1>`, `?treefar=<m>` (default 1,800; 1,000 lite).
+`?treestyle` was removed on 2026-12-15 (no look flags, docs/convergence-plan-20261214.md section 3c); the styles are
+now an argument of `treeOptions` for `scripts/trees-dawn.mjs` only. Styles: `lod` (default, as above), `instanced` (far proxies as instances, no merged
 chunks), `blob` (far proxy at every distance: the fewest vertices), `fine` (L0 at every distance: a ceiling).
 
 ### Not built, and why

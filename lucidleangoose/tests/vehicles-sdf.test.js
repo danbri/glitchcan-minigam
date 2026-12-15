@@ -183,7 +183,8 @@ test('SDF vehicles: route options', () => {
   assert.equal(o.on, true)
   assert.equal(o.count, 0)
   assert.equal(o.rank, 11)
-  assert.equal(cabOptions('#moglob?vehicles=mesh').mesh, true)
+  // ?vehicles=mesh (the triangle cab) was removed on 2026-12-15: no legacy switches
+  assert.equal('mesh' in cabOptions('#moglob?vehicles=mesh'), false)
   assert.equal(cabOptions('#moglob?edit=cab').edit, true)
   assert.deepEqual(cabOptions('#moglob', 'quest').budget, { near: 2, mid: 2 })
   assert.equal(cabOptions('#moglob?cabs=0').on, false)

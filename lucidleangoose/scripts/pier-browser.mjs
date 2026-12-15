@@ -172,7 +172,7 @@ try {
   }
 
   const file = process.env.PIER_SHOTS
-  await page.goto(origin + '/?offscreen' + (lite ? '&quality=lite' : '') + '#london?view=pier&night')
+  await page.goto(origin + '/?offscreen' + (lite ? '&quality=lite' : '') + '#london?view=pier&time=night')
   await page.waitForFunction(() => window.ready)
   await verify()
   async function render(label) {

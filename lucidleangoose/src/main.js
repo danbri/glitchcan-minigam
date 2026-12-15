@@ -991,7 +991,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
                   night:
                     w.id === 'london' &&
                     location.hash.split('?')[0] === '#london' &&
-                    (viewOptions.has('night') || viewOptions.get('view') === 'night'),
+                    // time=night: built at night (?night, the old switch, was removed on 2026-12-15)
+                    viewOptions.get('time') === 'night',
                   chapter: viewOptions.get('act'),
                 }),
     )
@@ -1598,7 +1599,7 @@ function districtAddress() {
   const hash =
     '#london?view=' +
     view +
-    (player.world.preset.night ? '&night' : '') +
+    (player.world.preset.night ? '&time=night' : '') +
     (player.world.splatTiles ? '&splats=' + player.world.splatTiles.kind : '')
   history.replaceState(null, '', hash)
   updateViewButton()

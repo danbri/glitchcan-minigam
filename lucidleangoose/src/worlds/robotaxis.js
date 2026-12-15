@@ -1,8 +1,8 @@
 // Robotaxis of Drift City (#titancity): the cab's sealed variant, the cab's SDF
 // scene with a canopy, sensor pods, glowing stripes and a hover skirt
 // (public/vehicles/robotaxi.json, engine/vehicle-sdf.js), waiting at the foot of
-// the tube stations. ?edit=robotaxi gives the Node editor the robotaxi;
-// ?vehicles=mesh draws the old triangle model (for comparison).
+// the tube stations. ?edit=robotaxi gives the Node editor the robotaxi. (The
+// triangle model, ?vehicles=mesh, was removed on 2026-12-15; build e2f03735.)
 // Why there: the brief (drift-city/skills/drift-city/SKILL.md) puts traffic in
 // the sealed tubes 11 m up, where Drift's pods run; a robotaxi is the last
 // stretch on the street, from a station's column to a door, sealed and heated,
@@ -14,8 +14,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { addParkies } from './parkie.js'
 import robotaxi from '../../public/vehicles/robotaxi.json' with { type: 'json' }
-import { ROBOTAXI } from '../engine/vehicle-model.js'
-import { createFleet } from '../engine/vehicles.js'
 import { SMALL_BUDGET, createSdfFleet } from '../engine/vehicle-sdf.js'
 import { declareSources } from '../engine/sources.js'
 
@@ -48,10 +46,7 @@ export function stationTaxis(plans, eye = null, max = 24) {
 export function addRobotaxis(world, ctx, { max = 24, hash = globalThis.location?.hash ?? '', tier = '' } = {}) {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const small = /quest|phone/.test(tier) || q.has('lite')
-  const fleet =
-    q.get('vehicles') === 'mesh'
-      ? createFleet({ spec: ROBOTAXI, max, name: 'Robotaxis' })
-      : createSdfFleet({ doc: robotaxi, world, max, name: 'Robotaxis', ...(small ? { budget: SMALL_BUDGET } : {}) })
+  const fleet = createSdfFleet({ doc: robotaxi, world, max, name: 'Robotaxis', ...(small ? { budget: SMALL_BUDGET } : {}) })
   ctx.root.add(fleet.root)
   if (q.get('edit') === 'robotaxi' && fleet.setDocument)
     world.character = {

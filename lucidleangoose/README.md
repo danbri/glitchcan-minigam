@@ -57,7 +57,7 @@ Touch a number and drag up to increase it or down to decrease it. Keep dragging 
 | `#drift` | [Drift Harbour](DRIFT-RENDERER.md) | Fly between the spaceport and the refinery on Titan. Select a tower, change its height and see the edit survive eviction. |
 | `#drift?trace` | District trace view | See which pixels came from marched fields, simplified distant boxes or the quay. Shuttle layers retain their own materials. |
 | `#london` | Docklands | Geometry derived from londat, projected GeoJSON pins, metre-scaled façades, reflected skyline, aircraft and river traffic |
-| `#london?view=pier&night&clear` | [Greenland Pier at night](LONDON.md) | Canary Wharf after dark. Tap to restore controls and compare with daylight |
+| `#london?view=pier&time=night&clear` | [Greenland Pier at night](LONDON.md) | Canary Wharf after dark. Tap to restore controls and compare with daylight |
 | `#gull?sexpr` | Herring gull source | Jump to wingSpan, drag its value and follow references to the shared wing definitions |
 | `#lucid/csg/chunky-parametric?sexpr` | Six quadrupeds | Compare shared parameters with one animal’s overrides |
 | `#dragon?live` | [Live model editing](LIVE-EDIT.md) | Search by XPath, edit scalar values, inspect S-expressions and connect a WebMCP client |

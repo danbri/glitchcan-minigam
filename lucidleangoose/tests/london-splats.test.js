@@ -17,7 +17,7 @@ async function read(name) {
 
 test('London building tiles stay opt-in and detail bands tolerate small changes in head position', () => {
   assert.equal(londonSplatKind('#london?splats'), 'synth')
-  assert.equal(londonSplatKind('#london?night&splats=trained'), 'trained')
+  assert.equal(londonSplatKind('#london?time=night&splats=trained'), 'trained')
   assert.equal(londonSplatKind('#london'), null)
   assert.equal(londonSplatKind('#london?splats=off'), null)
   assert.equal(londonSplatKind('#patrol?splats'), null)

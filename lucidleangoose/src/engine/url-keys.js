@@ -113,13 +113,16 @@ export const URL_KEYS = Object.freeze([
   K('haze', 'bench', 'hash', ['titancity'], 'titan-city.js', 'haze=0: no haze (a look flag: to the graph)', 'Titan agent'),
   K('snow', 'bench', 'hash', ['titancity'], 'titan-city.js', 'snow=1 (a look flag: time=snow does it)', 'Titan agent'),
   K('orbit', 'bench', 'hash', ['titancity'], 'titan-city.js', 'orbit=0: no orbit layer', 'Titan agent'),
-  // ---- one-off look flags and legacy switches (to remove, section 3c)
-  K('vehicles', 'legacy', 'hash', ['moglob'], 'moglob-cabs.js, robotaxis.js', 'vehicles=mesh: the old triangle-mesh fleets'),
-  K('compact', 'legacy', 'hash', ['moglob'], 'moglob.js', 'compact=0: buildings without the compact boxes'),
-  K('treestyle', 'look', 'hash', ['moglob'], 'moglob-trees.js', 'tree style lod, instanced, blob, fine'),
-  K('night', 'legacy', 'hash', ['london'], 'main.js', 'Docklands at night (time=night does it)'),
   K('graphics', 'device', 'hash', ['expedition'], 'expedition.js', "Drift City's graphics tier (full, lite, compact)", 'Titan agent'),
 ])
+
+/** Keys removed on 2026-12-15 (one-off look flags and legacy switches, section 3c) and what does their work now. */
+export const REMOVED_KEYS = Object.freeze({
+  vehicles: 'vehicles=mesh (moglob-cabs.js, robotaxis.js): the triangle-mesh cabs and robotaxis; the SDF fleets replaced them. To compare, build e2f03735',
+  compact: 'compact=0 (moglob.js): the cells without the compact boxes; the compact boxes are the buildings',
+  treestyle: 'treestyle=lod|instanced|blob|fine (moglob-trees.js): a look flag; the app draws lod; scripts/trees-dawn.mjs passes a style to treeOptions in Node',
+  night: 'night (#london, main.js): time=night builds Docklands at night; the page writes time=night',
+})
 
 const byKey = new Map(URL_KEYS.map((k) => [k.key, k]))
 /** The entry of a key, or null. */

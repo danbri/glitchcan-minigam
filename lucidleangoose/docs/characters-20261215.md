@@ -11,7 +11,7 @@ Jubilee Park, Canary Wharf, in the `#london` world. It does not use Crumble's me
 
 - Demo (live after the next rebuild of `app/`; this work does not rebuild it):
   https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market
-- At night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market&night
+- At night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market&time=night
 - 400 people: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=400&view=market
 - Goals from tools only (the agent brain): https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=50&view=market&charbrain=agent
 - Morning (workers go in at the tower doors): https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market&charhour=8.5

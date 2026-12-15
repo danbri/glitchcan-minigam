@@ -60,7 +60,8 @@ export const LONDON_HOLE = Object.freeze({ x0: -3000, x1: 2350, z0: -2000, z1: 2
 
 /**
  * Options from the route hash: ?tiles=<root or repo URL>&sse=<px>&budget=<vertices>
- * &dem=<world-base root URL, or 0 for no terrain>&tsse=<terrain px>&site=<lon,lat>&compact=0.
+ * &dem=<world-base root URL, or 0 for no terrain>&tsse=<terrain px>&site=<lon,lat>. (?compact=0, the cells
+ * without the compact boxes, was removed on 2026-12-15: no legacy switches.)
  * The memory governor's tier (?tier=, ?mem=; engine/governor.js) sets the defaults of sse, budget and tsse.
  */
 export function moglobOptions(hash = globalThis.location?.hash ?? '', gov = sharedGovernor()) {
@@ -75,7 +76,6 @@ export function moglobOptions(hash = globalThis.location?.hash ?? '', gov = shar
     dem: q.get('dem') === '0' || q.get('dem') === 'off' ? null : q.get('dem') || WORLD_BASE,
     terrainSSE: Number(q.get('tsse')) || 3 * f,
     site: q.get('site') ? q.get('site').split(',').map(Number) : null,
-    compact: q.get('compact') !== '0',
     trees: treeOptions(hash, lite || /quest|phone/.test(gov?.tier ?? '')),
     // ?batch=0 draws every cell tile and terrain patch on its own (docs/draw-calls-20261214.md).
     batch: q.get('batch') !== '0',
@@ -280,7 +280,7 @@ export async function moglob(world, sun) {
     parse: (buffer) =>
       loader
         .parseAsync(buffer, '')
-        .then((gltf) => (options.compact ? withCompact(gltf) : gltf.scene))
+        .then((gltf) => withCompact(gltf))
         .then(markCellNight),
     onChange: () => world.revision++,
     governor,

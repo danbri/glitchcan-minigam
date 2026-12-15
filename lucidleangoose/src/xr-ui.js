@@ -3,7 +3,7 @@ import { catalog } from './catalog.js'
 import { worlds } from './worlds/index.js'
 
 const extra = [
-  ['london?view=pier&night', 'Greenland Pier', 'Docklands at night'],
+  ['london?view=pier&time=night', 'Greenland Pier', 'Docklands at night'],
   ['patrol', 'Squibb on patrol', 'Canary Wharf'],
   ['fox', 'Red fox', 'Docklands'],
   ['gull', 'Herring gull', 'Docklands'],
