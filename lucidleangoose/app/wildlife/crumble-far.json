@@ -1,0 +1,1530 @@
+{
+  "title": "Crumble (far)",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "crumble",
+  "description": "A knuckle-walking ape giant built in layers: muscle bellies on tendons and fat on soft links, all placed every frame by a muscle-driven simulation (src/worlds/crumble-c-body.js); the skin is the smooth union, the hair a shader. Metres, +Z forward.",
+  "camera": {
+    "distance": 46,
+    "theta": 0.5,
+    "phi": 1.45,
+    "target": [
+      0,
+      9.5,
+      1
+    ]
+  },
+  "params": {
+    "coat": {
+      "type": "color3",
+      "value": [
+        0.045,
+        0.04,
+        0.037
+      ],
+      "description": "Coat"
+    },
+    "limbCoat": {
+      "type": "color3",
+      "value": [
+        0.035,
+        0.031,
+        0.029
+      ],
+      "description": "Limb coat"
+    },
+    "silver": {
+      "type": "color3",
+      "value": [
+        0.3,
+        0.29,
+        0.27
+      ],
+      "description": "Silver saddle"
+    },
+    "crown": {
+      "type": "color3",
+      "value": [
+        0.075,
+        0.042,
+        0.028
+      ],
+      "description": "Crown"
+    },
+    "skin": {
+      "type": "color3",
+      "value": [
+        0.022,
+        0.02,
+        0.021
+      ],
+      "description": "Bare skin"
+    },
+    "glowLevel": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0,
+      "max": 2.5,
+      "description": "Glow of the saddle"
+    }
+  },
+  "channels": {
+    "ribs_c": [
+      0,
+      14.9258,
+      2.139
+    ],
+    "ribs_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "loin_c": [
+      0,
+      12.312,
+      -4.38
+    ],
+    "loin_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "hump_c": [
+      0,
+      17.7444,
+      3.0475
+    ],
+    "hump_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "belly_c": [
+      0,
+      10.7873,
+      0.312
+    ],
+    "belly_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "flankL_c": [
+      4.4,
+      12.973,
+      -1.2589
+    ],
+    "flankL_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "flankR_c": [
+      -4.4,
+      12.973,
+      -1.2589
+    ],
+    "flankR_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "saddle_c": [
+      0,
+      16.7635,
+      -1.8482
+    ],
+    "saddle_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "latL_c": [
+      4.8772,
+      14.7838,
+      1.5651
+    ],
+    "latL_q": [
+      84.6762,
+      -180,
+      159.9856
+    ],
+    "latL_r": [
+      1.9341,
+      2.5934,
+      1.7407
+    ],
+    "latL_a": 0.1099,
+    "latR_c": [
+      -4.8772,
+      14.7838,
+      1.5651
+    ],
+    "latR_q": [
+      84.6762,
+      180,
+      -159.9856
+    ],
+    "latR_r": [
+      1.9341,
+      2.5934,
+      1.7407
+    ],
+    "latR_a": 0.1099,
+    "skull_c": [
+      0,
+      17.9368,
+      9.7934
+    ],
+    "skull_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "crest_c": [
+      0,
+      19.5782,
+      9.5321
+    ],
+    "crest_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "brow_c": [
+      0,
+      18.0163,
+      11.8049
+    ],
+    "brow_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "muzzle_c": [
+      0,
+      16.5045,
+      11.2247
+    ],
+    "muzzle_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "jaw_c": [
+      0,
+      15.7714,
+      10.3514
+    ],
+    "jaw_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "cheekL_c": [
+      1.6,
+      16.6308,
+      10.725
+    ],
+    "cheekL_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "cheekR_c": [
+      -1.6,
+      16.6308,
+      10.725
+    ],
+    "cheekR_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "earL_c": [
+      2.2,
+      17.8879,
+      9.7829
+    ],
+    "earL_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "earR_c": [
+      -2.2,
+      17.8879,
+      9.7829
+    ],
+    "earR_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "nekL_c": [
+      1.6239,
+      18.7555,
+      6.1524
+    ],
+    "nekL_q": [
+      89.2397,
+      180,
+      -173.3834
+    ],
+    "nekL_r": [
+      1.5466,
+      2.3953,
+      1.392
+    ],
+    "nekL_a": 0.4687,
+    "nekR_c": [
+      -1.6239,
+      18.7555,
+      6.1524
+    ],
+    "nekR_q": [
+      89.2397,
+      180,
+      173.3834
+    ],
+    "nekR_r": [
+      1.5466,
+      2.3953,
+      1.392
+    ],
+    "nekR_a": 0.4687,
+    "nose_c": [
+      0,
+      16.8812,
+      12.3284
+    ],
+    "nose_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "eyeL_c": [
+      0.72,
+      17.4399,
+      12.346
+    ],
+    "eyeL_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "eyeR_c": [
+      -0.72,
+      17.4399,
+      12.346
+    ],
+    "eyeR_q": [
+      12.1157,
+      0,
+      0
+    ],
+    "bicL_c": [
+      5.89,
+      12.2816,
+      5.7122
+    ],
+    "bicL_q": [
+      -1.0104,
+      -180,
+      177.7948
+    ],
+    "bicL_r": [
+      1.3535,
+      3.3493,
+      1.2181
+    ],
+    "bicL_a": 0,
+    "deltL_c": [
+      5.6279,
+      15.8607,
+      5.4373
+    ],
+    "deltL_q": [
+      -1.3997,
+      180,
+      160.7278
+    ],
+    "deltL_r": [
+      2.2061,
+      2.0647,
+      1.9855
+    ],
+    "deltL_a": 0.0042,
+    "armL_a": [
+      5.6,
+      16.7554,
+      4.751
+    ],
+    "armL_b": [
+      6.032,
+      9.5581,
+      4.9489
+    ],
+    "triL_c": [
+      5.9866,
+      13.0376,
+      3.8938
+    ],
+    "triL_q": [
+      4.4991,
+      180,
+      179.1053
+    ],
+    "triL_r": [
+      1.5814,
+      2.8706,
+      1.4233
+    ],
+    "triL_a": 0.126,
+    "foreL_a": [
+      6.032,
+      9.5581,
+      4.9489
+    ],
+    "foreL_b": [
+      6.032,
+      2.5949,
+      5.6658
+    ],
+    "armfatL_c": [
+      6.1876,
+      12.4628,
+      4.3099
+    ],
+    "armfatL_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "fflL_c": [
+      6.032,
+      5.6056,
+      5.9157
+    ],
+    "fflL_q": [
+      2.7965,
+      180,
+      180
+    ],
+    "fflL_r": [
+      1.3093,
+      3.3266,
+      1.1784
+    ],
+    "fflL_a": 0.0347,
+    "fexL_c": [
+      6.238,
+      5.5948,
+      4.6838
+    ],
+    "fexL_q": [
+      6.6034,
+      180,
+      -176.7248
+    ],
+    "fexL_r": [
+      1.268,
+      3.2206,
+      1.1412
+    ],
+    "fexL_a": 0.0853,
+    "handL_c": [
+      6.032,
+      1.6962,
+      5.5975
+    ],
+    "handL_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn1L_c": [
+      6.582,
+      0.7646,
+      5.777
+    ],
+    "kn1L_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn2L_c": [
+      5.932,
+      0.7515,
+      5.8762
+    ],
+    "kn2L_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn3L_c": [
+      5.332,
+      0.7646,
+      5.777
+    ],
+    "kn3L_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "hflL_c": [
+      3.7506,
+      8.984,
+      -3.8833
+    ],
+    "hflL_q": [
+      20.1579,
+      180,
+      178.5318
+    ],
+    "hflL_r": [
+      1.3072,
+      1.7954,
+      1.1765
+    ],
+    "hflL_a": 0,
+    "gluL_c": [
+      3.5101,
+      10.096,
+      -6.3416
+    ],
+    "gluL_q": [
+      26.0119,
+      180,
+      173.0926
+    ],
+    "gluL_r": [
+      1.556,
+      2.2949,
+      1.4004
+    ],
+    "gluL_a": 0.2454,
+    "thighL_a": [
+      3.6,
+      10.4097,
+      -5.3906
+    ],
+    "thighL_b": [
+      3.6,
+      5.9667,
+      -3.5741
+    ],
+    "vasL_c": [
+      3.78,
+      7.8317,
+      -3.785
+    ],
+    "vasL_q": [
+      14.4793,
+      180,
+      -175.8996
+    ],
+    "vasL_r": [
+      1.4578,
+      2.2516,
+      1.312
+    ],
+    "vasL_a": 0,
+    "hamL_c": [
+      3.6507,
+      7.5931,
+      -5.3223
+    ],
+    "hamL_q": [
+      22.9097,
+      180,
+      -178.6693
+    ],
+    "hamL_r": [
+      1.3407,
+      1.9808,
+      1.2066
+    ],
+    "hamL_a": 0.2032,
+    "shinL_a": [
+      3.6,
+      5.9667,
+      -3.5741
+    ],
+    "shinL_b": [
+      3.6,
+      1.963,
+      -5.8392
+    ],
+    "calfL_c": [
+      3.6543,
+      4.1074,
+      -5.4278
+    ],
+    "calfL_q": [
+      -29.9913,
+      180,
+      -178.7296
+    ],
+    "calfL_r": [
+      1.0865,
+      2.0748,
+      0.9778
+    ],
+    "calfL_a": 0.2272,
+    "tibL_c": [
+      3.6769,
+      3.5174,
+      -4.1879
+    ],
+    "tibL_q": [
+      -28.0592,
+      180,
+      -177.8251
+    ],
+    "tibL_r": [
+      0.703,
+      1.8182,
+      0.6327
+    ],
+    "tibL_a": 0,
+    "footL_c": [
+      3.6,
+      1.0715,
+      -5.2843
+    ],
+    "footL_q": [
+      -51.3687,
+      0,
+      0
+    ],
+    "toeL_c": [
+      4.5,
+      1.4634,
+      -5.5344
+    ],
+    "toeL_q": [
+      -51.3687,
+      0,
+      0
+    ],
+    "bicR_c": [
+      -5.89,
+      12.2816,
+      5.7122
+    ],
+    "bicR_q": [
+      -1.0104,
+      180,
+      -177.7948
+    ],
+    "bicR_r": [
+      1.3535,
+      3.3493,
+      1.2181
+    ],
+    "bicR_a": 0,
+    "deltR_c": [
+      -5.6279,
+      15.8607,
+      5.4373
+    ],
+    "deltR_q": [
+      -1.3997,
+      180,
+      -160.7278
+    ],
+    "deltR_r": [
+      2.2061,
+      2.0647,
+      1.9855
+    ],
+    "deltR_a": 0.0042,
+    "armR_a": [
+      -5.6,
+      16.7554,
+      4.751
+    ],
+    "armR_b": [
+      -6.032,
+      9.5581,
+      4.9489
+    ],
+    "triR_c": [
+      -5.9866,
+      13.0376,
+      3.8938
+    ],
+    "triR_q": [
+      4.4991,
+      180,
+      -179.1053
+    ],
+    "triR_r": [
+      1.5814,
+      2.8706,
+      1.4233
+    ],
+    "triR_a": 0.126,
+    "foreR_a": [
+      -6.032,
+      9.5581,
+      4.9489
+    ],
+    "foreR_b": [
+      -6.032,
+      2.5949,
+      5.6658
+    ],
+    "armfatR_c": [
+      -6.1876,
+      12.4628,
+      4.3099
+    ],
+    "armfatR_q": [
+      6.1763,
+      0,
+      0
+    ],
+    "fflR_c": [
+      -6.032,
+      5.6056,
+      5.9157
+    ],
+    "fflR_q": [
+      2.7965,
+      180,
+      180
+    ],
+    "fflR_r": [
+      1.3093,
+      3.3266,
+      1.1784
+    ],
+    "fflR_a": 0.0347,
+    "fexR_c": [
+      -6.238,
+      5.5948,
+      4.6838
+    ],
+    "fexR_q": [
+      6.6034,
+      180,
+      176.7248
+    ],
+    "fexR_r": [
+      1.268,
+      3.2206,
+      1.1412
+    ],
+    "fexR_a": 0.0853,
+    "handR_c": [
+      -6.032,
+      1.6962,
+      5.5975
+    ],
+    "handR_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn1R_c": [
+      -6.582,
+      0.7646,
+      5.777
+    ],
+    "kn1R_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn2R_c": [
+      -5.932,
+      0.7515,
+      5.8762
+    ],
+    "kn2R_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "kn3R_c": [
+      -5.332,
+      0.7646,
+      5.777
+    ],
+    "kn3R_q": [
+      7.5257,
+      0,
+      0
+    ],
+    "hflR_c": [
+      -3.7506,
+      8.984,
+      -3.8833
+    ],
+    "hflR_q": [
+      20.1579,
+      180,
+      -178.5318
+    ],
+    "hflR_r": [
+      1.3072,
+      1.7954,
+      1.1765
+    ],
+    "hflR_a": 0,
+    "gluR_c": [
+      -3.5101,
+      10.096,
+      -6.3416
+    ],
+    "gluR_q": [
+      26.0119,
+      180,
+      -173.0926
+    ],
+    "gluR_r": [
+      1.556,
+      2.2949,
+      1.4004
+    ],
+    "gluR_a": 0.2454,
+    "thighR_a": [
+      -3.6,
+      10.4097,
+      -5.3906
+    ],
+    "thighR_b": [
+      -3.6,
+      5.9667,
+      -3.5741
+    ],
+    "vasR_c": [
+      -3.78,
+      7.8317,
+      -3.785
+    ],
+    "vasR_q": [
+      14.4793,
+      180,
+      175.8996
+    ],
+    "vasR_r": [
+      1.4578,
+      2.2516,
+      1.312
+    ],
+    "vasR_a": 0,
+    "hamR_c": [
+      -3.6507,
+      7.5931,
+      -5.3223
+    ],
+    "hamR_q": [
+      22.9097,
+      180,
+      178.6693
+    ],
+    "hamR_r": [
+      1.3407,
+      1.9808,
+      1.2066
+    ],
+    "hamR_a": 0.2032,
+    "shinR_a": [
+      -3.6,
+      5.9667,
+      -3.5741
+    ],
+    "shinR_b": [
+      -3.6,
+      1.963,
+      -5.8392
+    ],
+    "calfR_c": [
+      -3.6543,
+      4.1074,
+      -5.4278
+    ],
+    "calfR_q": [
+      -29.9913,
+      -180,
+      178.7296
+    ],
+    "calfR_r": [
+      1.0865,
+      2.0748,
+      0.9778
+    ],
+    "calfR_a": 0.2272,
+    "tibR_c": [
+      -3.6769,
+      3.5174,
+      -4.1879
+    ],
+    "tibR_q": [
+      -28.0592,
+      -180,
+      177.8251
+    ],
+    "tibR_r": [
+      0.703,
+      1.8182,
+      0.6327
+    ],
+    "tibR_a": 0,
+    "footR_c": [
+      -3.6,
+      1.0715,
+      -5.2843
+    ],
+    "footR_q": [
+      -51.3687,
+      0,
+      0
+    ],
+    "toeR_c": [
+      -4.5,
+      1.4634,
+      -5.5344
+    ],
+    "toeR_q": [
+      -51.3687,
+      0,
+      0
+    ],
+    "glow": 0.55
+  },
+  "defs": {
+    "Trunk": {
+      "type": "smoothUnion",
+      "k": 2.4,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              5.4,
+              4.8,
+              5.8
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "ribs_c"
+            },
+            "rotate": {
+              "var": "ribs_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.8,
+              3.4,
+              4.9
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "loin_c"
+            },
+            "rotate": {
+              "var": "loin_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              4.2,
+              2.3,
+              4.2
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "hump_c"
+            },
+            "rotate": {
+              "var": "hump_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.4,
+              2,
+              4
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "belly_c"
+            },
+            "rotate": {
+              "var": "belly_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              3.1,
+              1.1,
+              3.6
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "silver"
+            },
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "glow"
+                },
+                {
+                  "var": "glowLevel"
+                }
+              ]
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "saddle_c"
+            },
+            "rotate": {
+              "var": "saddle_q"
+            }
+          }
+        }
+      ]
+    },
+    "Head": {
+      "type": "smoothUnion",
+      "k": 0.6,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              2.6,
+              2.45,
+              2.65
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "crown"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "skull_c"
+            },
+            "rotate": {
+              "var": "skull_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.95,
+              0.5,
+              0.75
+            ]
+          },
+          "material": {
+            "finish": "belly",
+            "color": {
+              "var": "skin"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "brow_c"
+            },
+            "rotate": {
+              "var": "brow_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.6,
+              1.25,
+              1.15
+            ]
+          },
+          "material": {
+            "finish": "belly",
+            "color": {
+              "var": "skin"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "muzzle_c"
+            },
+            "rotate": {
+              "var": "muzzle_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.75,
+              0.85,
+              1.55
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "jaw_c"
+            },
+            "rotate": {
+              "var": "jaw_q"
+            }
+          }
+        }
+      ]
+    },
+    "ArmL": {
+      "type": "smoothUnion",
+      "k": 1.1,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.3,
+              1.25,
+              1.05
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "handL_c"
+            },
+            "rotate": {
+              "var": "handL_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": {
+              "var": "deltL_r"
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "deltL_c"
+            },
+            "rotate": {
+              "var": "deltL_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "armL_a"
+            },
+            "end": {
+              "var": "armL_b"
+            },
+            "r1": 2.16,
+            "r2": 1.62
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "foreL_a"
+            },
+            "end": {
+              "var": "foreL_b"
+            },
+            "r1": 1.7550000000000001,
+            "r2": 1.2825
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "LegL": {
+      "type": "smoothUnion",
+      "k": 1.1,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1,
+              1.55,
+              0.6
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "footL_c"
+            },
+            "rotate": {
+              "var": "footL_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": {
+              "var": "gluL_r"
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "gluL_c"
+            },
+            "rotate": {
+              "var": "gluL_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "thighL_a"
+            },
+            "end": {
+              "var": "thighL_b"
+            },
+            "r1": 1.7550000000000001,
+            "r2": 1.2825
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "shinL_a"
+            },
+            "end": {
+              "var": "shinL_b"
+            },
+            "r1": 1.215,
+            "r2": 0.8775000000000001
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "ArmR": {
+      "type": "smoothUnion",
+      "k": 1.1,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1.3,
+              1.25,
+              1.05
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "handR_c"
+            },
+            "rotate": {
+              "var": "handR_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": {
+              "var": "deltR_r"
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "deltR_c"
+            },
+            "rotate": {
+              "var": "deltR_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "armR_a"
+            },
+            "end": {
+              "var": "armR_b"
+            },
+            "r1": 2.16,
+            "r2": 1.62
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "foreR_a"
+            },
+            "end": {
+              "var": "foreR_b"
+            },
+            "r1": 1.7550000000000001,
+            "r2": 1.2825
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "LegR": {
+      "type": "smoothUnion",
+      "k": 1.1,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": [
+              1,
+              1.55,
+              0.6
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "footR_c"
+            },
+            "rotate": {
+              "var": "footR_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "params": {
+            "radii": {
+              "var": "gluR_r"
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "gluR_c"
+            },
+            "rotate": {
+              "var": "gluR_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "thighR_a"
+            },
+            "end": {
+              "var": "thighR_b"
+            },
+            "r1": 1.7550000000000001,
+            "r2": 1.2825
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": {
+              "var": "shinR_a"
+            },
+            "end": {
+              "var": "shinR_b"
+            },
+            "r1": 1.215,
+            "r2": 0.8775000000000001
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "ref",
+        "id": "Trunk"
+      },
+      {
+        "type": "ref",
+        "id": "Head"
+      },
+      {
+        "type": "ref",
+        "id": "ArmL"
+      },
+      {
+        "type": "ref",
+        "id": "LegL"
+      },
+      {
+        "type": "ref",
+        "id": "ArmR"
+      },
+      {
+        "type": "ref",
+        "id": "LegR"
+      }
+    ]
+  }
+}
