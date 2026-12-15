@@ -22,6 +22,20 @@ export function globePlanes(alt, R, scale, base = { near: 0.5, far: 9000 }) {
   return { near: Math.max(base.near, (alt / 500) * scale), far: Math.max(base.far, far) }
 }
 
+/**
+ * The near plane (world units) close to the ground, below GLOBE_FROM: at most a
+ * quarter of the eye's clearance (metres: the least of its height above the
+ * orbit target, its altitude and its distance to the target), never more than
+ * the view's own near, never less than `least`. A view's near of 0.5 units (5 m)
+ * with the eye 2.4 m over a quay clipped the near pavement away, and the water
+ * plane under the quay showed through as a band (docs/sdf-overdraw-20261215.md,
+ * section 6). Reversed-Z float depth keeps its precision with the smaller near.
+ */
+export function groundNear(base, clearance, scale, least = 0.01) {
+  if (!(clearance > 0) || !Number.isFinite(clearance)) return base
+  return Math.min(base, Math.max(least, 0.25 * clearance * scale))
+}
+
 /** Fog distances scaled with altitude: 1 below GLOBE_FROM, alt / GLOBE_FROM above. */
 export const fogScale = (alt) => Math.max(1, alt / GLOBE_FROM)
 
@@ -81,6 +95,11 @@ export function globeCamera(globe, { fog: fogOption = null } = {}) {
       // The view's own planes: kept while this camera has not changed them (a view change resets them).
       if (!base || (camera.near !== applied?.near) || (camera.far !== applied?.far)) base = { near: camera.near, far: camera.far }
       const planes = globePlanes(alt, globe.radius, k, base)
+      if (!(alt > GLOBE_FROM)) {
+        const d = controls?.target ? camera.position.distanceTo(controls.target) / k : Infinity
+        const above = controls?.target ? alt - state.targetAlt : Infinity
+        planes.near = groundNear(base.near, Math.min(d, above > 0 ? above : d, alt > 0 ? alt : Infinity), k)
+      }
       if (planes.near !== camera.near || planes.far !== camera.far) {
         camera.near = planes.near
         camera.far = planes.far

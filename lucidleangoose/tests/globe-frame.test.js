@@ -25,7 +25,7 @@ import { globeData } from '../src/engine/gpu-ocean.js'
 import { createTerrain } from '../src/engine/terrain.js'
 import { tileBounds, worldBaseSource } from '../src/engine/terrain-dem.js'
 import { reliefSampler } from '../src/engine/world-relief.js'
-import { GLOBE_FROM, globeCamera, globePlanes } from '../src/engine/globe-camera.js'
+import { GLOBE_FROM, globeCamera, globePlanes, groundNear } from '../src/engine/globe-camera.js'
 import { globePath } from '../src/engine/webmcp-world.js'
 
 const SCALE = 0.1
@@ -394,6 +394,33 @@ test('Globe camera: near, far and fog grow with altitude; up follows the orbit t
   assert.equal(camera.near, 0.5)
   assert.equal(camera.far, 9000)
   assert.equal(fog.far, 3200)
+})
+
+test('Globe camera near the ground: the cab rank deep link keeps the near pavement (sky band fault, 2026-12-15)', () => {
+  // #moglob?lon=-0.019554&lat=51.504543&range=15&heading=37&pitch=9: the eye 2.4 m over the
+  // quay (3.98 m), 15 m from the target. The view's near of 0.5 units (5 m) clipped the pavement
+  // in the lower part of a phone screen, and the water plane under the quay showed through.
+  assert.equal(groundNear(0.5, Infinity, SCALE), 0.5)
+  assert.equal(groundNear(0.5, 2000, SCALE), 0.5)
+  assert.equal(groundNear(0.5, 0.01, SCALE), 0.01)
+  const camera = new PerspectiveCamera(70, 390 / 760, 0.5, 800)
+  const cam = globeCamera(globe)
+  const controls = { target: new Vector3(-0.24, 0.398, 4.0), _quat: null }
+  camera.position.set(-1.139, 0.6346, 5.2116)
+  const s = cam.update(camera, controls)
+  const above = (s.alt - s.targetAlt) * SCALE
+  assert.ok(above > 0.2 && above < 0.3, `${above}`)
+  assert.ok(camera.near <= 0.25 * above + 1e-9, `${camera.near}`)
+  // The lowest screen row (pitch 9 degrees down, half the vertical field below it) meets the
+  // quay beyond the near plane: view depth = height / tan(angle) along the view axis.
+  const angle = ((9 + 35) * Math.PI) / 180
+  const depth = (above / Math.sin(angle)) * Math.cos((35 * Math.PI) / 180)
+  assert.ok(depth > 2 * camera.near, `${depth} ${camera.near}`)
+  // Aerial and orbit views keep the view's own near.
+  camera.position.set(-42, 26, 52)
+  controls.target.set(0, 0.4, 0)
+  cam.update(camera, controls)
+  assert.equal(camera.near, 0.5)
 })
 
 test('go_to glide on the globe: London to Sydney over the body, ends exactly at the poses', () => {
