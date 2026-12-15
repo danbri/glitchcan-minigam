@@ -491,7 +491,7 @@ const xrUI = worldXR(player, {
     camView.frame()
     if (world.dragon) encounterUI.update()
     if (world.patrol)
-      world.objects.get('dragon').worldToLocal(world.dragon.mind.viewer.copy(player.camera.position))
+      (world.patrol.actor ?? world.objects.get('dragon')).worldToLocal(world.dragon.mind.viewer.copy(player.camera.position))
     if (world.speaker) portraitUI.update()
     if (world.whaleRun) whaleUI.frame()
     if (world.sparring) sparUI.frame()
@@ -861,6 +861,9 @@ function placedFocus(world) {
     arena.sim.grab(/fox-fight\.pick-/.test(options.get('event') ?? '') ? arena.selected : arena.sim.leader)
   }
   soundUI.set(world)
+  // the patrol at Canary Wharf (worlds/moglob-patrol.js): its controls while it has the focus
+  patrolUI(world)
+  if (world.patrol) updateViewButton()
   xrUI.refresh()
   const ids = world.controls?.list() ?? []
   $('#agent-id').replaceChildren(...ids.map((id) => new Option(avatarName(id), id)))
@@ -938,7 +941,7 @@ function navigate(fromAPI = false) {
   else
     return load(
       worlds.find(
-        (w) => w.id === (['patrol', 'fox', 'gull', 'crumble'].includes(slug) ? 'london' : slug),
+        (w) => w.id === (['fox', 'gull', 'crumble'].includes(slug) ? 'london' : slug),
       ) ?? worlds.find((w) => w.id === 'dragon'),
       null,
       null,
@@ -1027,19 +1030,15 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
             : w.customSky
               ? (world) => w.build(world, edits.get(w.id))
               : setup(w, {
-                  patrol: location.hash.split('?')[0] === '#patrol' || viewOptions.has('patrol'),
-                  graph: edits.get('dragon'),
                   focus: location.hash.slice(1).split('?')[0],
                   edits,
                   watch: viewOptions.has('watch'),
                   viewpoint: viewOptions.get('view'),
-                  match: viewOptions.get('match'),
                   night:
                     w.id === 'london' &&
                     location.hash.split('?')[0] === '#london' &&
                     // time=night: built at night (?night, the old switch, was removed on 2026-12-15)
                     viewOptions.get('time') === 'night',
-                  chapter: viewOptions.get('act'),
                 }),
     )
     if (!world) return
@@ -1096,35 +1095,24 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     agentUpdate()
     studioUI.set(world.studio)
     portraitUI.set(world.speaker)
-    encounterUI.set(world.patrol ? null : world.dragon)
+    encounterUI.set(world.dragon)
     $('#wharf-actions').hidden = w.id !== 'london'
-    $('#wharf-night').hidden = w.id !== 'london' || !!world.patrol || watching
+    $('#wharf-night').hidden = w.id !== 'london' || watching
     if (viewOptions.has('clear')) setClearView(true)
-    $('#wharf-explore').hidden = !!world.patrol
+    $('#wharf-explore').hidden = false
     document.body.classList.toggle('wharf-world', w.id === 'london')
-    document.body.classList.toggle('flying', !!world.patrol)
     document.body.classList.toggle('watching', watching)
-    $('#watch-crumble').hidden = watching || !!world.patrol
+    $('#watch-crumble').hidden = watching
     $('#watch-squibb').hidden = !giant
     $('#watch-bramble').hidden = !world.bramble
-    $('#watch-fox').hidden = !!world.patrol || !!giant || species === 'fox'
-    $('#watch-gull').hidden = !!world.patrol || !!giant || species === 'gull'
+    $('#watch-fox').hidden = !!giant || species === 'fox'
+    $('#watch-gull').hidden = !!giant || species === 'gull'
     $('#wild-cue').hidden = !watching
     $('#wild-cue span').textContent = giant ? 'Stomp' : species === 'fox' ? 'Rustle' : 'Swoop'
     if (giant) $('#wild-cue').title = 'Stomp the street'
     if (subject) $('#wild-cue').title = species === 'fox' ? 'Rustle the grass' : 'Call to the gull'
-    const toggle = $('#wharf-toggle')
-    toggle.title = world.patrol || watching ? 'Back to skyline' : 'Patrol with Squibb'
-    toggle.setAttribute('aria-label', toggle.title)
-    if (world.patrol || watching) toggle.replaceChildren(icon(Building2))
-    else {
-      const label = element('span', 'Patrol with ')
-      label.className = 'patrol-prefix'
-      toggle.replaceChildren(icon(Orbit), label, 'Squibb')
-    }
-    for (const id of ['patrol-lure', 'patrol-sound', 'flight-jump']) $('#' + id).hidden = !world.patrol
+    patrolUI(world, watching)
     soundUI.set(world)
-    if (world.patrol) updateFlight(world.patrol)
     if (w.id === 'london') updateViewButton()
     $('#nodes').title = world.character
       ? 'Edit the SDF anatomy and expressions'
@@ -1160,11 +1148,11 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     // The world's own labels (its characters' and its place). A globe world (#moglob) keeps them as its home
     // labels and shows what is under the eye (showLabels, after the world's title below); other worlds show them.
     const own = {
-      title: world.patrol ? 'Squibb' : watching ? animal : w.name,
-      place: world.patrol ? 'Patrol' : giant ? giant.label : subject ? subject.motion.label : w.place,
+      title: watching ? animal : w.name,
+      place: giant ? giant.label : subject ? subject.motion.label : w.place,
       sequence: subject
         ? 'Jubilee Park'
-        : world.patrol || giant
+        : giant
           ? 'Canary Wharf'
           : world.dragon
             ? 'Cinder Rift'
@@ -1191,7 +1179,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       $('h1').textContent = own.title
       $('#place').textContent = own.place
       $('#sequence').textContent = own.sequence
-      document.title = (world.patrol ? 'Squibb in Canary Wharf' : own.title) + ' · Lucid Goose'
+      document.title = own.title + ' · Lucid Goose'
     }
     world.drift?.attach(player.canvas)
     bindDrift(world.drift)
@@ -1199,7 +1187,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       world.drift.trace = viewOptions.has('trace')
       world.drift.editing = true
     }
-    if (w.id === 'london' && !watching && !world.patrol) updateViewButton()
+    if (w.id === 'london' && !watching) updateViewButton()
     $('#tags').replaceChildren(
       ...(details ?? [[FileBox, 'Local asset']]).map(([glyph, text]) => {
         const tag = element('span', text)
@@ -1227,7 +1215,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       linkWorld('Explore Drift City', 'expedition')
       linkWorld('Tour the Saturn system', 'expedition?tour')
     }
-    if (w.id === 'london' && !watching && !world.patrol) {
+    if (w.id === 'london' && !watching) {
       for (const [kind, label] of [
         ['synth', 'Architectural splats'],
         ['trained', 'Trained splats'],
@@ -1395,16 +1383,17 @@ player.afterFrame = (dt, p) => {
   }
   if (p.world.patrol) {
     const { mind } = p.world.dragon
-    const actor = p.world.objects.get('dragon')
+    const actor = p.world.patrol.actor ?? p.world.objects.get('dragon')
     actor.worldToLocal(mind.viewer.copy(p.camera.position))
     const f = p.world.patrol.flight
     updateFlight(p.world.patrol)
+    // riding with him, the eyebrow says what he does (else the labels under the eye stand)
     const label = f
       ? f.label + (f.y > 5 ? ' · ' + Math.round(f.y - 3.8) + ' m' : '')
       : mind.pose.state === 'Guarding'
         ? 'Patrol'
         : mind.pose.state
-    if ($('#place').textContent !== label) $('#place').textContent = label
+    if (p.world.patrol.riding && $('#place').textContent !== label) $('#place').textContent = label
   }
   studioUI.update()
   portraitUI.update()
@@ -1534,7 +1523,8 @@ $('#play').onclick = () => {
 const stops = $('#flight-stops')
 for (const { id, name, time } of acts) {
   const link = element('a', name)
-  link.href = '#patrol?act=' + id
+  // the ride on #moglob's patrol at this chapter (worlds/moglob-patrol.js; #patrol?act= redirects here)
+  link.href = '#moglob?view=squibb&event=squibb-patrol.' + id
   link.dataset.act = id
   const tag =
     time == null
@@ -1560,9 +1550,47 @@ for (const { id, name, time } of acts) {
   }
   stops.append(link)
 }
+/**
+ * The patrol's controls (#moglob at Canary Wharf, worlds/moglob-patrol.js, while the patrol has the focus): the
+ * chapters (Flight), the sound, the lure, Ride with Squibb and, while riding, the ride camera's modes. In #london
+ * the toggle opens the patrol (#patrol redirects to #moglob).
+ */
+function patrolUI(world, watching = document.body.classList.contains('watching')) {
+  const patrol = world?.patrol ?? null
+  const toggle = $('#wharf-toggle')
+  if (world?.moglob) {
+    $('#wharf-actions').hidden = !patrol
+    for (const id of ['wharf-night', 'wild-cue', 'wharf-explore']) $('#' + id).hidden = true
+    $('#patrol-view').hidden = !patrol?.riding
+  }
+  document.body.classList.toggle('flying', !!patrol?.riding)
+  for (const id of ['patrol-lure', 'patrol-sound', 'flight-jump']) $('#' + id).hidden = !patrol
+  if (patrol) {
+    toggle.title = patrol.riding ? 'Leave the ride' : 'Ride with Squibb'
+    toggle.setAttribute('aria-label', toggle.title)
+    toggle.setAttribute('aria-pressed', String(patrol.riding))
+    if (patrol.riding) toggle.replaceChildren(icon(Building2))
+    else {
+      const label = element('span', 'Ride with ')
+      label.className = 'patrol-prefix'
+      toggle.replaceChildren(icon(Orbit), label, 'Squibb')
+    }
+    updateFlight(patrol)
+    return
+  }
+  toggle.removeAttribute('aria-pressed')
+  toggle.title = watching ? 'Back to skyline' : 'Patrol with Squibb'
+  toggle.setAttribute('aria-label', toggle.title)
+  if (watching) toggle.replaceChildren(icon(Building2))
+  else {
+    const label = element('span', 'Patrol with ')
+    label.className = 'patrol-prefix'
+    toggle.replaceChildren(icon(Orbit), label, 'Squibb')
+  }
+}
 function updateFlight(patrol) {
   const f = patrol.flight
-  const current = f ? acts.findLast((a) => a.time !== null && a.time <= f.time).id : 'walk'
+  const current = f?.sortie ? 'sortie' : f ? acts.findLast((a) => a.time !== null && a.time <= f.time).id : 'walk'
   if (stops.dataset.current !== current) {
     stops.dataset.current = current
     for (const el of stops.children) el.setAttribute('aria-current', String(el.dataset.act === current))
@@ -1595,8 +1623,17 @@ $('#wild-cue').onclick = () => {
   if (player.paused) $('#play').click()
 }
 $('#wharf-toggle').onclick = () => {
-  location.hash =
-    player.world.patrol || player.world.crumble || player.world.wildlife?.subject ? 'london' : 'patrol'
+  const patrol = player.world.patrol
+  // #moglob's patrol: ride with Squibb, or leave the ride (the view stays where it is, the person's again)
+  if (patrol) {
+    patrol.riding = !patrol.riding
+    player.followHeld = false
+    patrolUI(player.world)
+    updateViewButton()
+    player.stillFrame = null
+    return
+  }
+  location.hash = player.world.crumble || player.world.wildlife?.subject ? 'london' : 'patrol'
 }
 let frameTimer, tapStart
 function setClearView(enabled) {
@@ -1704,22 +1741,23 @@ function updateViewButton() {
       $('#place').textContent = player.view.label
     }
   }
-  const label = tracker
-    ? tracker.wide
-      ? 'Close'
-      : 'Wide'
-    : patrol
-      ? patrol.mode
+  const riding = !!patrol?.riding
+  const label = riding
+    ? patrol.mode
+    : tracker
+      ? tracker.wide
+        ? 'Close'
+        : 'Wide'
       : nextDistrictView().label
-  const tip = patrol ? 'Change camera · currently ' + label : 'Switch to ' + label + ' view'
+  const tip = riding ? 'Change camera · currently ' + label : 'Switch to ' + label + ' view'
   $('#patrol-view span').textContent = label === 'Greenland Pier' ? 'Pier' : label
   $('#patrol-view').title = tip
   $('#patrol-view').setAttribute('aria-label', tip)
 }
 $('#patrol-view').onclick = () => {
   const patrol = player.world.patrol
-  if (player.trackingCamera) player.trackingCamera.toggle()
-  else if (patrol) patrol.nextView()
+  if (patrol?.riding) patrol.nextView()
+  else if (player.trackingCamera) player.trackingCamera.toggle()
   else if (player.view?.viewpoints) {
     Object.assign(player.view, nextDistrictView())
     player.home()

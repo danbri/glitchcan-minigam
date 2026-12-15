@@ -1,6 +1,5 @@
 // A compact derivative of londat/cwplans/docklands. See public/london/credits.txt.
 import { pierView, pierLights } from './greenland-pier.js'
-import { crownPerch } from './crown-perch.js'
 import { londonSplatKind, londonSplats, splatView } from './london-splats.js'
 import { londonContext } from './london-context.js'
 import { wharfDetail } from './wharf-detail.js'
@@ -161,7 +160,7 @@ function waterfront(data, sky, sun, night, outerGround = true) {
   return tile
 }
 
-function towers(data, lamps, sky, sun, patrol, rooftops, night = null) {
+function towers(data, lamps, sky, sun, rooftops, night = null) {
   const panels = []
   const facades = new Batch(),
     roofs = new Batch()
@@ -203,7 +202,7 @@ function towers(data, lamps, sky, sun, patrol, rooftops, night = null) {
           new THREE.Color(0.28 * l, 0.39 * l, 0.48 * l),
         )
       })
-      if (!patrol) lamps.vertex(center.x, top + 1, center.y, beacon)
+      lamps.vertex(center.x, top + 1, center.y, beacon)
       continue
     }
     roofs.fill([points], top, tint.clone().multiplyScalar(0.8))
@@ -315,7 +314,6 @@ async function loadFile(filename) {
 export async function london(
   world,
   sun = [0.77, 0.43, -0.67],
-  patrol = false,
   night = false,
   rooftops = false,
   { outerGround = true } = {},
@@ -347,40 +345,37 @@ export async function london(
     add(id, object)
   }
   const lamps = new Batch()
-  const quayLights = patrol ? null : new Batch()
+  const quayLights = new Batch()
   layer('land', waterfront(data, scene?.background, sun, quayLights, outerGround))
-  const city = towers(data, lamps, scene?.background, sun, patrol, rooftops, nightUseTable)
-  if (patrol) city.add(crownPerch())
+  const city = towers(data, lamps, scene?.background, sun, rooftops, nightUseTable)
   city.add(lights(lamps), londonContext(context))
-  if (!patrol) {
-    const detail = pierLights(data)
-    const waterfrontLights = lights(quayLights)
-    waterfrontLights.userData.quay = true
-    detail.add(waterfrontLights)
-    city.add(detail)
-    const day = world.preset
-    const afterDark = {
-      ...day,
-      night: true,
-      sun: [0.77, -0.34, -0.67],
-      fog: ['#303542', 130, 492],
-      deep: '#070b12',
-      light: 0.035,
-      ambient: 0.072,
-      top: [0.054, 0.064, 0.095],
-      middle: [0.128, 0.15, 0.198],
-      horizon: [0.189, 0.196, 0.224],
-    }
-    // Both looks, for worlds that blend them (sun-sky.js: Moglob at an instant).
-    world.looks = { day, night: afterDark }
-    world.setNight = (lit) => {
-      detail.visible = lit
-      world.preset = lit ? afterDark : day
-      world.scene.fog = new THREE.Fog(...world.preset.fog)
-      world.revision++
-    }
-    world.setNight(night)
+  const detail = pierLights(data)
+  const waterfrontLights = lights(quayLights)
+  waterfrontLights.userData.quay = true
+  detail.add(waterfrontLights)
+  city.add(detail)
+  const day = world.preset
+  const afterDark = {
+    ...day,
+    night: true,
+    sun: [0.77, -0.34, -0.67],
+    fog: ['#303542', 130, 492],
+    deep: '#070b12',
+    light: 0.035,
+    ambient: 0.072,
+    top: [0.054, 0.064, 0.095],
+    middle: [0.128, 0.15, 0.198],
+    horizon: [0.189, 0.196, 0.224],
   }
+  // Both looks, for worlds that blend them (sun-sky.js: Moglob at an instant).
+  world.looks = { day, night: afterDark }
+  world.setNight = (lit) => {
+    detail.visible = lit
+    world.preset = lit ? afterDark : day
+    world.scene.fog = new THREE.Fog(...world.preset.fog)
+    world.revision++
+  }
+  world.setNight(night)
   layer('buildings', city)
   layer('wharfDetail', wharfDetail(data, rooftops))
   layer('traffic', traffic(animate))
@@ -390,16 +385,16 @@ export async function london(
     { label: 'Aerial', camera: [-67, 68, -84], target: [0, 5, 1] },
     { label: 'River', camera: [-127, 11, 10], target: [0, 6, 0] },
   ].map((v) => ({ ...v, min: 4, max: 214, near: 0.08, ground: 0.4, fov: 37, portraitZoom: 28 }))
-  if (!patrol) viewpoints.push({ ...pierView(data), label: 'Greenland Pier' })
+  viewpoints.push({ ...pierView(data), label: 'Greenland Pier' })
   // The shared characters in a lantern market in Jubilee Park: ?chars=<n> (docs/characters-20261215.md)
-  const market = !patrol && !rooftops && marketOptions()
+  const market = !rooftops && marketOptions()
   if (market) viewpoints.push(mountLanternMarket(world, market).viewpoint)
-  const kind = !patrol && !rooftops && londonSplatKind(globalThis.location?.hash)
+  const kind = !rooftops && londonSplatKind(globalThis.location?.hash)
   if (kind) {
     const index = await loadFile('splats/index.json')
     world.splatTiles = await londonSplats(world, kind, SCALE, QUAY, index)
     viewpoints.push(splatView)
     return { ...splatView, viewpoints }
   }
-  return { ...viewpoints[night && !patrol ? 3 : 0], viewpoints }
+  return { ...viewpoints[night ? 3 : 0], viewpoints }
 }

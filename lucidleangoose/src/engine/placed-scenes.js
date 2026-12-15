@@ -108,6 +108,44 @@ export const PLACED = Object.freeze([
     source: 'The roosts of the Rookstorm scene (rook-flight.js) in the Docklands model frame (geo-frame.js DOCKLANDS)',
   }),
   Object.freeze({
+    id: 'squibb-patrol',
+    name: 'Squibb and Crumble on patrol',
+    place: 'Canary Wharf',
+    site: 'canary-wharf',
+    body: 'earth',
+    content: 'squibb-patrol',
+    // The normal state of Canary Wharf (worlds/moglob-patrol.js): Squibb in the air over the towers and the docks
+    // (the circuit of the old #patrol scene, sky-route.js), Crumble on the ground (his walk on the Moglob roads,
+    // moglob.js). frame 'docklands': drawn in that frame itself (sky-route.js metres); the anchor is the frame's
+    // origin, One Canada Square (geo-frame.js DOCKLANDS), for the distance, the map and the link.
+    anchor: Object.freeze({ lon: -0.019498, lat: 51.504902, on: 'ground', frame: 'docklands' }),
+    // The circuit reaches about 300 m from the tower and a sortie 400 m: shown from 3 km, kept to 4 km.
+    radius_m: Object.freeze({ enter: 3000, leave: 4000 }),
+    // Canary Wharf's own light: no tint of its own.
+    look: Object.freeze({ inner_m: 50, outer_m: 100, fog: '#9aa7b4', strength: 0 }),
+    // The circuit's chapters (#patrol's act=), and what the person or an agent can ask for: a spot (Squibb circles
+    // over something, Crumble walks to it), an alarm (both go to the point south of the tower), the lure (a breath
+    // of fire in the air, a crystal on the street) and ride (the person's view follows Squibb).
+    events: Object.freeze([
+      Object.freeze({ id: 'trees', name: 'Tree line', manual: true }),
+      Object.freeze({ id: 'leap', name: 'Pavilion leaps', manual: true }),
+      Object.freeze({ id: 'climb', name: 'Tower climb', manual: true }),
+      Object.freeze({ id: 'summit', name: 'One Canada Square', manual: true }),
+      Object.freeze({ id: 'dive', name: 'Power dive', manual: true }),
+      Object.freeze({ id: 'walk', name: 'Street patrol', manual: true }),
+      Object.freeze({ id: 'spot', name: 'Squibb spots, Crumble goes', manual: true }),
+      Object.freeze({ id: 'alarm', name: 'Alarm: both converge', manual: true }),
+      Object.freeze({ id: 'lure', name: 'Lure', manual: true }),
+      Object.freeze({ id: 'ride', name: 'Ride with Squibb', manual: true }),
+    ]),
+    // Anywhere round Canary Wharf the patrol's controls and Squibb's agent are the page's (a ride keeps the eye
+    // within about 450 m of the tower).
+    focus_m: 1500,
+    gate: null,
+    view: Object.freeze({ range: 420, heading: 200, pitch: 25 }),
+    source: 'The Docklands model frame (geo-frame.js DOCKLANDS, One Canada Square); the circuit from the London extract (sky-route.js)',
+  }),
+  Object.freeze({
     id: 'squibb-hearth',
     name: "Squibb's home of fire",
     place: 'Stromboli, under the crater terrace',
@@ -451,7 +489,8 @@ const LINK_KEYS = Object.freeze(['view', 'lon', 'lat', 'point', 'height', 'alt',
 /**
  * Old scene routes whose content is now a placed scene (owner rule: one engine, scenes are content in one world;
  * the old hash keeps working). '#arctic?act=roll' -> the whale's link with event=whale.roll;
- * '#sparring?match=red&view=silver' -> the fox fight's link with event=fox-fight.bout-red,fox-fight.pick-silver.
+ * '#sparring?match=red&view=silver' -> the fox fight's link with event=fox-fight.bout-red,fox-fight.pick-silver;
+ * '#patrol?act=dive' and '#london?patrol&act=dive' -> '#moglob?view=squibb&event=squibb-patrol.dive' (the ride).
  * Every other key of the old hash that #moglob reads (url-keys.js: sexpr, grab, live, panel, vars, time, comp,
  * tier ...) stays, as it was written (a bare flag stays bare). Keys the route used itself (act; match, view and
  * #sparring's body, the spar editor) become events or go; keys #moglob does not read go.
@@ -465,12 +504,22 @@ export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('mo
   const q = new URLSearchParams(search)
   const find = (id) => entries.find((p) => p.id === id)
   const has = (p, event) => (p.events ?? []).some((e) => e.id === event)
-  let p, events, used
+  let p,
+    events,
+    used,
+    ride = false
   if (route === 'arctic') {
     p = find('whale')
     const act = q.get('act')
     events = act && has(p, act) ? [act] : []
     used = ['act']
+  } else if (route === 'patrol' || (route === 'london' && q.has('patrol'))) {
+    // Squibb's patrol (#patrol, #london?patrol): the ride view on the patrol, the chapter (act=) as its event
+    p = find('squibb-patrol')
+    const act = q.get('act')
+    events = act && has(p, act) ? [act] : []
+    used = ['act', 'patrol']
+    ride = true
   } else if (route === 'sparring') {
     p = find('fox-fight')
     const match = q.get('match')
@@ -491,7 +540,9 @@ export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('mo
       return key && !used.includes(key) && !LINK_KEYS.includes(key) && reads(key)
     })
   const keys = [...kept, ...(list.length ? ['event=' + formatEvents(list)] : [])]
-  return placedLink(p) + (keys.length ? '&' + keys.join('&') : '')
+  // the ride follows Squibb: no framing of its own (Crumble's street camera stands aside for view=squibb)
+  const link = ride ? '#moglob?view=squibb' : placedLink(p)
+  return link + (keys.length ? '&' + keys.join('&') : '')
 }
 
 /** A route hash with its event= replaced by these events ([] removes it); other keys stay as they are. */

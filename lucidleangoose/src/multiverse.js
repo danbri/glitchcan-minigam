@@ -59,7 +59,6 @@ const WHERE = {
   moglob: { site: 'canary-wharf', note: 'The globe: street to orbit' },
   london: { site: 'canary-wharf' },
   rookstorm: { site: 'canary-wharf' },
-  patrol: { site: 'canary-wharf', name: 'Squibb on patrol', place: 'Canary Wharf' },
   crumble: { site: 'canary-wharf', name: 'Crumble', place: 'Jubilee Park' },
   fox: { site: 'canary-wharf', name: 'Red fox', place: 'Jubilee Park' },
   gull: { site: 'canary-wharf', name: 'Herring gull', place: 'Jubilee Park' },
@@ -68,15 +67,16 @@ const WHERE = {
   titan: { site: 'kraken-mare' },
   drift: { site: 'kraken-mare', note: 'Position nominal: on the shore of Kraken Mare' },
   // Pocket places: the host is the world whose portal leads there (design, not yet built in the worlds).
-  dragon: { pocket: true, host: 'patrol', place: 'Cinder Rift' },
+  dragon: { pocket: true, host: 'moglob', place: 'Cinder Rift' },
   donkey: { pocket: true, host: 'crumble' },
   rig: { pocket: true, host: null },
   frontier: { pocket: true, host: null },
   splats: { pocket: true, host: null },
   loris: { pocket: true, host: null, note: 'Slow lorises at night, on the shared tetrapod' },
 }
-// Routes that open a world under another name (main.js navigate()): listed as their own places.
-const ROUTES = ['patrol', 'crumble', 'fox', 'gull']
+// Routes that open a world under another name (main.js navigate()): listed as their own places. (#patrol is the
+// placed scene squibb-patrol of #moglob now: listed with the placed scenes.)
+const ROUTES = ['crumble', 'fox', 'gull']
 
 /**
  * Every place: { id, name, place, body, crs, site, site_name, lon, lat, approximate,

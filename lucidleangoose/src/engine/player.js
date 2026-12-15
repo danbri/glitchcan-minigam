@@ -247,7 +247,7 @@ export class Player {
     c.maxDistance = max ?? d * 2.6
     this.world.whaleRun?.follow(this.camera, c)
     this.world.patrol?.follow(this.camera, c)
-    this.trackingCamera?.follow(this.camera, c)
+    if (!this.world.patrol?.riding) this.trackingCamera?.follow(this.camera, c)
     this.camera.near = near
     this.camera.far = far
     this.projection()
@@ -262,11 +262,13 @@ export class Player {
     this.world.sparring?.quality(economy)
     const dt = this.paused ? 0 : Math.min(0.2, elapsed) * this.speed
     if (!this.paused) this.world.step(dt)
-    const follows = !this.followHeld && (this.world.whaleRun || this.world.patrol || this.trackingCamera)
+    // Riding with Squibb (#moglob's patrol, worlds/moglob-patrol.js) takes the view from Crumble's street camera.
+    const riding = this.world.patrol?.riding ?? false
+    const follows = !this.followHeld && (this.world.whaleRun || riding || this.trackingCamera)
     if (follows) {
       this.world.whaleRun?.follow(this.camera, this.controls)
       this.world.patrol?.follow(this.camera, this.controls)
-      this.trackingCamera?.follow(this.camera, this.controls)
+      if (!riding) this.trackingCamera?.follow(this.camera, this.controls)
     }
     const { target, free, ground = 0.4 } = this.view
     if (!free)

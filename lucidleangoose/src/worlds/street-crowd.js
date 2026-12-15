@@ -1,5 +1,5 @@
 // People on the pavements of a walking loop, on the shared character system (src/engine/characters/): the
-// crowd of Squibb's patrol round Jubilee Park (#patrol), of Crumble's walk (#crumble) and of the Moglob street
+// crowd of Crumble's walk (#crumble) and of the Moglob street
 // (#moglob, Crumble's loop on the road network). Homes and workplaces are doors along the loop (fictional,
 // not real addresses or tenants); spots on both pavements for a stroll; people walk along the loop's
 // pavements, keep to their left, step round the big walkers of the world (Squibb, Crumble: `movers`), watch
@@ -286,15 +286,12 @@ export function moverOf(id, r, position) {
 }
 
 /**
- * The crowd of a Canary Wharf walk on the Jubilee Park circuit (patrol-route.js): Squibb's patrol (#patrol)
- * or Crumble's walk (#crumble). The big walker is a mover; in flight (Squibb's acts in the air) it is not.
+ * The crowd of Crumble's walk (#crumble) on the Jubilee Park circuit (patrol-route.js); he is its mover.
+ * (Squibb's patrol, #patrol, had one too: it is #moglob's street crowd now, worlds/moglob-patrol.js.)
  */
-export function wharfCrowd(world, kind, { route, tier = sharedGovernor().tier } = {}) {
+export function wharfCrowd(world, { route, tier = sharedGovernor().tier } = {}) {
   const pts = route.getSpacedPoints(240).slice(0, -1).map((p) => [p.x * 10, p.z * 10])
-  const big =
-    kind === 'patrol'
-      ? moverOf('squibb', 1.8, () => (world.patrol && !world.patrol.flight ? [world.patrol.position.x * 10, world.patrol.position.z * 10] : null))
-      : moverOf('crumble', crumbleM(3), () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
+  const big = moverOf('crumble', crumbleM(3), () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
   return mountStreetCrowd(world, {
     points: pts,
     groundAt: () => 3.95,
@@ -303,7 +300,7 @@ export function wharfCrowd(world, kind, { route, tier = sharedGovernor().tier } 
       return m ? [m] : []
     },
     options: streetCrowdOptions(undefined, tier),
-    seed: kind === 'patrol' ? 31 : 37,
-    name: kind === 'patrol' ? 'Canary Wharf patrol' : 'Crumble walk',
+    seed: 37,
+    name: 'Crumble walk',
   })
 }

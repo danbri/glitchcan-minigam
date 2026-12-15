@@ -47,7 +47,7 @@ export const GEO_WORLDS = Object.freeze({
 const FLAT_ALT_MAX_M = 30000,
   FLAT_RANGE_MAX_M = 50000
 // Routes that open another world (src/main.js navigate()).
-const ALIASES = { patrol: 'london', fox: 'london', gull: 'london', crumble: 'london' }
+const ALIASES = { patrol: 'moglob', fox: 'london', gull: 'london', crumble: 'london' }
 const TITAN_CAMERA =
   'Drift City in world expedition has one camera, the person\'s view; its cameras are not in the camera registry. ' +
   'World titancity (Drift City on the engine) has them (docs/cameras-20261214.md, step 5).'

@@ -359,7 +359,20 @@ export function attachAgentControls(world, options) {
     })
   }
   registerActors(controls, world)
-  if (world.crumble) registerCue('crumble', world.crumble, 'stomp')
+  // Crumble: stomp; on the patrol at Canary Wharf (worlds/moglob-patrol.js, world.patrolCommand while the person is
+  // there) also alarm (an alarm where he is: Squibb comes to circle over him) and patrol (back to his walk)
+  if (world.crumble)
+    controls.register('crumble', {
+      cueName: 'stomp',
+      additionalCues: ['alarm', 'patrol'],
+      cue(action) {
+        const c = world.crumble
+        if (action === 'alarm') return world.patrolCommand?.alarm(c.position.x, c.position.z) ?? false
+        if (action === 'patrol') return c.release?.() ?? false
+        return c.cue()
+      },
+      sense: () => animalSignals(world, 'crumble', world.crumble),
+    })
   // Parkie units (worlds/parkie.js): cues whack, wave, block, grumble; say, emotion, gesture, look, move
   for (const unit of world.parkies?.units ?? []) controls.register(unit.id, unit.driver)
   for (const [id, { motion, species }] of Object.entries(world.wildlife?.actors ?? {}))
@@ -380,6 +393,15 @@ export function registerActors(controls, scope, { locate = null } = {}) {
   if (mind)
     offs.push(
       controls.register('squibb', {
+        // on patrol (worlds/moglob-patrol.js): breathe (fire in the air, a crystal on the street), spot (circle over
+        // something near the tower, Crumble goes to it), alarm (both go south of the tower), and the circuit's chapters
+        ...(scope.patrolCommand
+          ? {
+              cueName: 'breathe',
+              additionalCues: ['spot', 'alarm', 'trees', 'leap', 'climb', 'summit', 'dive', 'walk'],
+              cue: (action) => scope.patrolCommand.cue(action),
+            }
+          : {}),
         sense: () => dragonSignals(scope),
         look: (x, y) => mind.look(8 * x, 4 + 4 * y, 11, 0.12),
         lure: (point) => mind.launch(mind.lure.pos.clone().fromArray(point)),

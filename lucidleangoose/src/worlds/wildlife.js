@@ -198,28 +198,20 @@ export function addWildlife(world, focus, edits = new Map()) {
   const camera = subject ? tracker(subject) : null
   const threat = {}
   world.wildlife = { actors, subject, camera, flock, focus: selected }
+  // The street's giant (Crumble, #crumble) alarms the animals. (Squibb did too, in #london's patrol: that is
+  // #moglob's now, worlds/moglob-patrol.js, where there are no #london animals.)
   world.animate((t, dt) => {
-    const dragon = world.objects.get('dragon')
-    const giant =
+    const seen =
       world.crumble &&
       world.objects.get('crumble')?.visible &&
       world.character.anatomy.program.visibleGroups.length > 0
-    const seen = giant || (dragon?.visible && world.dragon?.anatomy.program.visibleGroups.length > 0)
-    if (giant) {
+    if (seen) {
       const {
         position: { x, y, z },
         alert,
         impact,
       } = world.crumble
       Object.assign(threat, { x, y, z, fire: Math.max(alert, impact) })
-    } else if (seen) {
-      const p = dragon.position
-      Object.assign(threat, {
-        x: p.x / scale,
-        y: p.y / scale,
-        z: p.z / scale,
-        fire: world.fieldView().pose.fire,
-      })
     }
     for (const creature of Object.values(actors)) creature.step(dt, seen ? threat : null)
     if (flockLayer.visible) flock.step(t, dt, seen ? threat : null)

@@ -10,7 +10,6 @@ import { addFlock } from './flock.js'
 import { frontier } from './frontier.js'
 import { buildSplats } from '../splat-studio.js'
 import { titan } from './titan.js'
-import { startPatrol } from './patrol.js'
 import { patrolRoute } from './patrol-route.js'
 import { wharfCrowd } from './street-crowd.js'
 import { london } from './london.js'
@@ -191,7 +190,7 @@ export { worlds }
 
 export function setup(
   preset,
-  { patrol = false, graph, viewpoint, watch = false, match, chapter, focus, edits, night = false } = {},
+  { viewpoint, watch = false, focus, edits, night = false } = {},
 ) {
   return async (world) => {
     // The world's id for its sources (engine/sources.js WORLD_SOURCES).
@@ -204,7 +203,7 @@ export function setup(
     if (preset.id === 'rookstorm') return preset.build(world, preset.sun, viewpoint, watch)
     const view =
       preset.id === 'london'
-        ? await preset.build(world, preset.sun, patrol, night)
+        ? await preset.build(world, preset.sun, night)
         : await preset.build(world, preset.sun, preset.id === 'drift' || preset.id === 'loris' ? viewpoint : undefined)
     if (preset.placeLayers) {
       const { defaults, extra } = placeOptions()
@@ -224,19 +223,14 @@ export function setup(
     if (world.stream && preset.flock !== false) addFlock(world)
     if (preset.water !== false) world.add('water', new Group())
     if (preset.id === 'london') {
-      const district = patrol
-        ? startPatrol(world, graph, chapter ?? 'trees')
-        : focus === 'crumble'
-          ? startCrumble(
-              world,
-              edits?.get('crumble'),
-              edits?.get('brambleStreet') ?? edits?.get('donkey'),
-            )
+      // Squibb's patrol is #moglob's now (worlds/moglob-patrol.js; #patrol redirects there)
+      const district =
+        focus === 'crumble'
+          ? startCrumble(world, edits?.get('crumble'), edits?.get('brambleStreet') ?? edits?.get('donkey'))
           : view
-      // People on the circuit's pavements (street-crowd.js): Squibb's patrol and Crumble's walk
-      if (patrol || focus === 'crumble')
-        world.streetCrowd = wharfCrowd(world, patrol ? 'patrol' : 'crumble', { route: patrolRoute })
-      return addWildlife(world, patrol ? null : focus, edits) ?? district
+      // People on the circuit's pavements (street-crowd.js) round Crumble's walk
+      if (focus === 'crumble') world.streetCrowd = wharfCrowd(world, { route: patrolRoute })
+      return addWildlife(world, focus, edits) ?? district
     }
     return view
   }

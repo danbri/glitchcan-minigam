@@ -217,7 +217,7 @@ export const shots = [
   },
 ]
 export async function rookstorm(world, sun, viewpoint, watch = false) {
-  await london(world, sun, false, true, true)
+  await london(world, sun, true, true)
   // Keep the night windows, geographic footprints and aerial imagery.
   // Water is far below and only needs the sky reflection at this altitude.
   world.preset = {

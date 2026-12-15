@@ -4,7 +4,6 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { World } from '../src/engine/world.js'
 import { foxRun, gullRun } from '../src/worlds/wharf-life.js'
 import { addWildlife } from '../src/worlds/wildlife.js'
-import { startPatrol } from '../src/worlds/patrol.js'
 import { gullPerchHeight } from '../src/worlds/gull-pose.js'
 
 function advance(actor, seconds, threat) {
@@ -45,21 +44,6 @@ test('A gull banks and loses height on cue, settles on the pavilion, then opens 
   advance(gull, 0.8)
   assert.equal(gull.label, 'Taking off')
   assert.equal(gull.channels.fold, 0)
-})
-test('Only a visible Squibb flushes the kerbside gull and alerts the street fox', () => {
-  for (const visible of [false, true]) {
-    const w = new World()
-    startPatrol(w, undefined, 'trees')
-    addWildlife(w)
-    w.show('dragon', visible)
-    advance(w, 2.2)
-    const { gullStreet, foxStreet, fox } = w.wildlife.actors
-    assert.equal(fox.motion.alert, 0)
-    assert.equal(gullStreet.motion.fold < 0.5, visible)
-    assert.equal(foxStreet.motion.alert > 0.4, visible)
-    assert.equal(w.character, w.dragon)
-    w.dispose()
-  }
 })
 test('Wildlife uses independent field instances with shared edits and preserves the orbit range', () => {
   const world = new World()

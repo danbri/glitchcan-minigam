@@ -146,8 +146,11 @@ test('character follow cameras: owned by the character, a pose only while they d
   player.world.moglob = { options: { view: 'aerial' } }
   assert.equal(personFollows(player), null)
   assert.equal(reg.get('follow:crumble').active, false)
-  player.world = { patrol: {} }
+  // #moglob's patrol (worlds/moglob-patrol.js): listed while it has the focus, active only while the person rides
+  player.world = { patrol: { riding: false } }
   player.trackingCamera = null
+  assert.equal(reg.get('follow:squibb').active, false)
+  player.world.patrol.riding = true
   assert.equal(reg.get('follow:squibb').active, true)
 })
 

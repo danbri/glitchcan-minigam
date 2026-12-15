@@ -6,8 +6,16 @@ import { AgentControls, attachAgentControls, bindXMPP } from '../src/engine/agen
 import { Speaker } from '../src/engine/speaker.js'
 import { World } from '../src/engine/world.js'
 import { addFlock } from '../src/worlds/flock.js'
-import { startPatrol } from '../src/worlds/patrol.js'
 import { addWildlife } from '../src/worlds/wildlife.js'
+import { patrolContent } from '../src/worlds/moglob-patrol.js'
+
+// Squibb's patrol in a bare world (as #moglob's placed scene builds it, worlds/moglob-patrol.js), at a chapter.
+function startPatrol(world, _graph, chapter = 'trees') {
+  const hooks = patrolContent(world, { host: world })
+  world.patrol.seek(chapter)
+  return hooks
+}
+
 
 const packet = (agent, fields) => ({ agent, seq: 0, sentAt: 1000, ttlMs: 500, ...fields })
 

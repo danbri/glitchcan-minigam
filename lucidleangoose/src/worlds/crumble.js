@@ -339,10 +339,45 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
         label: this.label,
         distance: this.distance,
         impact: this.impact,
+        goal: this.goal,
         contacts: contacts.slice(),
       }
     },
   })
+  // A goal on his route (the patrol, worlds/moglob-patrol.js): route metres, walked the shorter way round.
+  let goal = null,
+    goalLabel = 'On his way',
+    along = 1
+  const near = new Vector3()
+  /** Go along the route to the point of it nearest (x, z) (metres); label while on the way. Returns route metres to go. */
+  actor.goTo = (x, z, label = 'On his way') => {
+    let best = Infinity,
+      at = 0
+    const n = 512
+    for (let i = 0; i < n; i++) {
+      path.route.getPointAt(i / n, near)
+      const d = (near.x * 10 - x) ** 2 + (near.z * 10 - z) ** 2
+      if (d < best) {
+        best = d
+        at = i / n
+      }
+    }
+    // the same point of the lap, the shorter way round from where he is
+    const lapAt = (((at - phase(0)) % 1) + 1) % 1
+    const here = ((actor.distance % lap) + lap) % lap
+    let delta = lapAt * lap - here
+    if (delta > lap / 2) delta -= lap
+    if (delta < -lap / 2) delta += lap
+    goal = actor.distance + delta
+    goalLabel = label
+    return Math.abs(delta)
+  }
+  /** Back to his patrol (forwards along the route). */
+  actor.release = () => {
+    goal = null
+    along = 1
+  }
+  Object.defineProperty(actor, 'goal', { get: () => (goal == null ? null : { left_m: Math.abs(goal - actor.distance), label: goalLabel }), enumerable: true })
   function challenge(time) {
     if (elapsed < 1.94) return false
     elapsed = 0
@@ -371,15 +406,19 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       left -= h
       age += h
       const stop = smooth(elapsed, 0, 0.43) * (1 - smooth(elapsed, 1.94, 2.86))
-      actor.speed = crumbleWalk * (1 - stop)
+      // a goal on the route (goTo): he walks the shorter way round to it, slows over his last 12 m and stands there
+      const togo = goal == null || drive ? Infinity : goal - actor.distance
+      const arrive = togo === Infinity ? 1 : smooth(Math.abs(togo), crumbleM(0.3), crumbleM(12))
+      if (togo !== Infinity) along = togo < 0 ? -1 : 1
+      actor.speed = crumbleWalk * (1 - stop) * arrive
       const previous = Math.floor((actor.distance * 2) / crumbleStride)
-      actor.distance += actor.speed * h
+      actor.distance += actor.speed * h * along
       const step = Math.floor((actor.distance * 2) / crumbleStride)
       if (old < 1.5 && elapsed >= 1.5) {
         heavy = true
         age = 0
         hit = 1
-      } else if (step !== previous && actor.speed > 1) {
+      } else if (step !== previous && actor.speed > 0.3 * crumbleWalk) {
         heavy = false
         age = 0
         hit = step % 2 ? -1 : 1
@@ -390,7 +429,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
     actor.alert = smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
     actor.label =
-      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
+      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : goal == null ? 'Patrol' : actor.speed < 0.05 * crumbleWalk ? 'Standing guard' : goalLabel
     let look
     if (drive) {
       // another model moves him (spar-physics.js createMelee): position, heading, speed, alert and the slams
@@ -413,7 +452,12 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       const u = phase(actor.distance)
       path.route.getPointAt(u, actor.position).multiplyScalar(10)
       path.route.getTangentAt(u, heading)
-      path.route.getTangentAt(u + 11 / lap, ahead)
+      path.route.getTangentAt(u + (11 * along) / lap, ahead)
+      // walking the route backwards (to a goal behind him) he faces the other way
+      if (along < 0) {
+        heading.negate()
+        ahead.negate()
+      }
       actor.yaw = atan2(heading.x, heading.z)
       const steering = atan2(ahead.x * heading.z - ahead.z * heading.x, ahead.dot(heading))
       look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)

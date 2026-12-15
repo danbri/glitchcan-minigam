@@ -4,7 +4,6 @@ import { applyFlightPose } from './flight-pose.js'
 import { acts, sampleFlight, period } from './sky-route.js'
 import { gait } from './gait.js'
 import { patrolRoute } from './patrol-route.js'
-import { dragon } from './dragon.js'
 
 const scale = 0.1
 const length = patrolRoute.getLength()
@@ -22,6 +21,7 @@ export function makePatrol(start = 0.55) {
     const chapter = acts.find((a) => a.id === id)
     if (!chapter) return false
     breathAge = 9
+    away = null
     clock = chapter.time
     flight = clock == null ? null : sampleFlight(clock)
     reset = true
@@ -41,7 +41,37 @@ export function makePatrol(start = 0.55) {
     yaw = Math.atan2(heading.x, heading.z)
   }
   orient()
+  // A flight sample (sky-route.js sampleFlight, or a sortie) on the actor: place, attitude, gait and wing pose.
+  function fly(actor, signals, pose, t, f, distance = 0) {
+    const { x, y, z, yaw: angle, pitch, bank, gust } = f
+    position.set(x * 0.1, y * 0.1, z * 0.1)
+    yaw = angle
+    actor.position.copy(position)
+    actor.rotation.set(-pitch, yaw, bank, 'YXZ')
+    actor.scale.setScalar(scale)
+    Object.assign(signals, gait(distance, t))
+    signals.gust = gust
+    signals.fire = Math.max(signals.fire, f.fire * Math.min(1.42, (signals.intensity ?? 1) * (signals.temper ?? 1)))
+    applyFlightPose(signals, pose, f)
+  }
+  // A sortie (worlds/moglob-patrol.js: he spots something, or an alarm): out of the circuit to circle over a point,
+  // then back to where he left it. The circuit's clock waits.
+  let away = null
   function step(actor, signals, pose, lure, t, dt) {
+    if (away) {
+      away.time += dt
+      breathAge += dt
+      flight = away.sample(away.time, breathAge)
+      if (!flight) {
+        // back where he left: the circuit (or the walk) goes on from there
+        away = null
+        flight = clock == null ? null : sampleFlight(clock)
+        reset = true
+      } else {
+        fly(actor, signals, pose, t, flight)
+        return
+      }
+    }
     if (clock !== null) {
       clock = (clock + dt) % period
       flight = sampleFlight(clock)
@@ -49,21 +79,8 @@ export function makePatrol(start = 0.55) {
       const breath =
         MathUtils.smoothstep(breathAge, 0.18, 0.48) * (1 - MathUtils.smoothstep(breathAge, 1.55, 2.18))
       flight.fire = Math.max(breath, flight.fire)
-      const { x, y, z, yaw: angle, pitch, bank, gust } = flight
-      const distance = clock < 4.8 ? clock * 2.23 : 0
-      position.set(x * 0.1, y * 0.1, z * 0.1)
-      yaw = angle
-      actor.position.copy(position)
-      actor.rotation.set(-pitch, yaw, bank, 'YXZ')
-      actor.scale.setScalar(scale)
-      Object.assign(signals, gait(distance, t))
-      signals.gust = gust
-      signals.fire = Math.max(
-        signals.fire,
-        flight.fire * Math.min(1.42, (signals.intensity ?? 1) * (signals.temper ?? 1)),
-      )
-      applyFlightPose(signals, pose, flight)
-      if (gust > 0) menace(signals, gust, clock)
+      fly(actor, signals, pose, t, flight, clock < 4.8 ? clock * 2.23 : 0)
+      if (flight.gust > 0) menace(signals, flight.gust, clock)
       if (breath > 0) {
         signals.jaw = Math.max(signals.jaw, breath)
         signals.alert = Math.max(signals.alert, breath)
@@ -116,14 +133,17 @@ export function makePatrol(start = 0.55) {
   // their chosen distance and azimuth relative to the direction of travel.
   let cameraMode = 0,
     priorYaw = 0,
-    reset = true
+    reset = true,
+    riding = true
   const target = new Vector3(),
     offset = new Vector3(),
     cameraDirection = new Vector3()
   const modes = ['Street', 'Chase', 'Above']
   function follow(camera, controls) {
+    if (!riding) return
     if (flight) {
-      flyCam(camera, controls, flight, cameraMode, reset)
+      // the cinema shots are keyed to the circuit's clock: a sortie is ridden from behind
+      flyCam(camera, controls, flight, flight.sortie && cameraMode === 0 ? 1 : cameraMode, reset)
       reset = false
       return
     }
@@ -155,6 +175,31 @@ export function makePatrol(start = 0.55) {
     roar() {
       breathAge = 0
     },
+    /** Ride with Squibb (the follow camera drives the person's view) or not (the view stays the person's). */
+    get riding() {
+      return riding
+    },
+    set riding(on) {
+      if (on && !riding) reset = true
+      riding = !!on
+    },
+    /**
+     * Fly out to circle over (x, z) (metres, the Docklands frame) at `height` metres over `ground`, for `hold` s, and
+     * back. Returns false while one is under way (a second does not replace it) unless `force`.
+     */
+    sortie(x, z, { ground = 3.98, height = 70, radius = 45, hold = 16, label = 'Over the spot', force = false } = {}) {
+      if (away && !force) return false
+      const from = flight ?? { x: position.x * 10, y: position.y * 10, z: position.z * 10, yaw, air: 0, surface: 'street', floor: 3.98 }
+      const ahead = clock == null ? null : sampleFlight(clock + 0.1)
+      const v = ahead && flight ? [(ahead.x - from.x) * 10, (ahead.y - from.y) * 10, (ahead.z - from.z) * 10] : [0, 0, 0]
+      away = { time: 0, sample: sortiePath(from, v, [x, ground + height, z], { radius, hold, label, ground }), label }
+      reset = true
+      return true
+    },
+    /** The sortie under way: { label, time } or null. */
+    get away() {
+      return away && { label: away.label, time: away.time }
+    },
     get flight() {
       return flight
     },
@@ -168,7 +213,7 @@ export function makePatrol(start = 0.55) {
       return yaw
     },
     get mode() {
-      return flight && cameraMode === 0 ? 'Cinema' : modes[cameraMode]
+      return flight && cameraMode === 0 ? (flight.sortie ? 'Chase' : 'Cinema') : modes[cameraMode]
     },
     nextView() {
       cameraMode = (cameraMode + 1) % modes.length
@@ -178,26 +223,6 @@ export function makePatrol(start = 0.55) {
       cameraMode = 0
       reset = true
     },
-  }
-}
-
-// This variant is an ordinary geodata world with a separate bounded actor.
-// Keeping the graph object shared makes changes from the arena portable.
-export function startPatrol(world, graph, chapter = 'walk') {
-  const route = (world.patrol = makePatrol())
-  if (!route.seek(chapter)) route.seek('trees')
-  dragon(world, graph)
-  const p = route.position
-  return {
-    camera: [p.x, p.y + 0.43, p.z + 1.7],
-    target: [p.x, p.y + 0.38, p.z],
-    min: 0.95,
-    max: 36,
-    near: 0.016,
-    far: 520,
-    ground: 0.415,
-    fov: 53,
-    portraitZoom: 28,
   }
 }
 
@@ -221,4 +246,105 @@ function menace(s, w, t) {
   s.beat = mix(s.beat, 1 - 1.9 * stroke)
   s.foldWings = mix(s.foldWings, 0.55 + 0.18 * stroke)
   s.wingRock = mix(s.wingRock, 8 - 17 * stroke)
+}
+
+// A sortie's path in metres (the Docklands frame): out from `from` (a flight sample, or the walk's place) with its
+// velocity v0 (m/s) to a circle of `radius` round `centre`, `hold` seconds round it, and back to `from` with v0.
+// Cubic Hermite legs at about 24 m/s; yaw from the path, pitch from the climb, bank from the turn rate
+// (tan bank = v * yaw rate / g). A kinematic path like sky-route.js, not a flight model: when the flyer
+// physics of the rooftop stand (engine/characters/flyer.js) is on master, sorties are to move onto it.
+// Returns sample(t, breathAge) -> a flight sample as sampleFlight gives, or null when he is back.
+export function sortiePath(from, v0, centre, { radius = 45, hold = 16, label = 'Over the spot', ground = 3.98 } = {}) {
+  const V = 24
+  const A = [from.x, from.y, from.z]
+  const perched = !(from.air > 0.5)
+  let vA = v0.slice()
+  const toC = [centre[0] - A[0], centre[2] - A[2]]
+  const flat = Math.hypot(...toC) || 1
+  // from a perch or the street: a leap up and towards the spot
+  if (Math.hypot(...vA) < 6) vA = [(toC[0] / flat) * 10, 12, (toC[1] / flat) * 10]
+  const back = perched ? [0, 0, 0] : v0.slice()
+  const P = (th) => [centre[0] + radius * Math.sin(th), centre[1], centre[2] + radius * Math.cos(th)]
+  const T = (th) => [V * Math.cos(th), 0, -V * Math.sin(th)]
+  const w = V / radius
+  const th0 = Math.atan2(A[0] - centre[0], A[2] - centre[2]) + 0.6
+  const E = P(th0),
+    th1 = th0 + w * hold,
+    X = P(th1)
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+  const T1 = Math.max(5, (dist(A, E) / V) * 1.3),
+    T3 = Math.max(6, (dist(X, A) / V) * 1.3)
+  const total = T1 + hold + T3
+  // Hermite position and velocity over a leg of duration d at u in 0..1
+  const herm = (p0, m0, p1, m1, d, u, out, vel) => {
+    const u2 = u * u,
+      u3 = u2 * u
+    const h00 = 2 * u3 - 3 * u2 + 1,
+      h10 = u3 - 2 * u2 + u,
+      h01 = -2 * u3 + 3 * u2,
+      h11 = u3 - u2
+    const d00 = 6 * u2 - 6 * u,
+      d10 = 3 * u2 - 4 * u + 1,
+      d01 = -6 * u2 + 6 * u,
+      d11 = 3 * u2 - 2 * u
+    for (let i = 0; i < 3; i++) {
+      out[i] = h00 * p0[i] + h10 * d * m0[i] + h01 * p1[i] + h11 * d * m1[i]
+      vel[i] = (d00 * p0[i] + d10 * d * m0[i] + d01 * p1[i] + d11 * d * m1[i]) / d
+    }
+  }
+  const at = (t, p, v) => {
+    if (t < T1) herm(A, vA, E, T(th0), T1, t / T1, p, v)
+    else if (t < T1 + hold) {
+      const th = th0 + w * (t - T1)
+      p.splice(0, 3, ...P(th))
+      v.splice(0, 3, ...T(th))
+    } else herm(X, T(th1), A, back, T3, Math.min(1, (t - T1 - hold) / T3), p, v)
+  }
+  const p = [0, 0, 0],
+    v = [0, 0, 0],
+    q = [0, 0, 0],
+    u = [0, 0, 0]
+  let lastYaw = from.yaw ?? 0
+  const heading = (vel) => (Math.hypot(vel[0], vel[2]) > 1 ? Math.atan2(vel[0], vel[2]) : null)
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const smooth = MathUtils.smoothstep
+  return (t, breathAge = 9) => {
+    if (t >= total) return null
+    at(t, p, v)
+    const yaw = heading(v) ?? lastYaw
+    lastYaw = yaw
+    at(Math.min(total, t + 0.1), q, u)
+    const rate = wrap((heading(u) ?? yaw) - yaw) / 0.1
+    const speed = Math.hypot(...v)
+    // off a perch he takes 0.8 s to lift, and lands over the last 1.2 s
+    const air = perched ? smooth(t, 0, 0.8) * (1 - smooth(t, total - 1.2, total)) : 1
+    const fire = Math.max(
+      smooth(t, T1 + hold * 0.45, T1 + hold * 0.5) * (1 - smooth(t, T1 + hold * 0.62, T1 + hold * 0.7)),
+      smooth(breathAge, 0.18, 0.48) * (1 - smooth(breathAge, 1.55, 2.18)),
+    )
+    const leg = t < T1 ? 'Off to look' : t < T1 + hold ? label : 'Back to the patrol'
+    return {
+      time: 100 + t,
+      x: p[0],
+      y: p[1],
+      z: p[2],
+      air,
+      pivot: null,
+      surface: 'air',
+      floor: ground,
+      weight: 1,
+      display: 0,
+      fire,
+      gust: 0,
+      power: v[1] > 1 ? 0.95 : 0.5,
+      flap: 2 * Math.PI * (t * 0.86 + 0.09 * Math.sin(t * 2.1)),
+      crouch: perched ? Math.max(1 - smooth(t, 0, 0.45), smooth(t, total - 0.6, total)) * 0.8 : 0,
+      impact: 0,
+      label: fire > 0.05 ? 'Breathing fire' : leg,
+      yaw,
+      pitch: Math.max(-0.6, Math.min(0.6, Math.atan2(v[1], Math.hypot(v[0], v[2])))) * air,
+      bank: Math.max(-0.9, Math.min(0.9, -Math.atan((speed * rate) / 9.81))) * air,
+      sortie: true,
+    }
+  }
 }

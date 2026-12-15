@@ -3,10 +3,18 @@ import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import map from '../public/london/map.json' with { type: 'json' }
 import { World } from '../src/engine/world.js'
-import { startPatrol } from '../src/worlds/patrol.js'
 import { sampleFlight, period } from '../src/worlds/sky-route.js'
 import { flightCamera } from '../src/worlds/flight-camera.js'
 import { turnStep } from '../src/worlds/flight-pose.js'
+import { patrolContent } from '../src/worlds/moglob-patrol.js'
+
+// Squibb's patrol in a bare world (as #moglob's placed scene builds it, worlds/moglob-patrol.js), at a chapter.
+function startPatrol(world, _graph, chapter = 'trees') {
+  const hooks = patrolContent(world, { host: world })
+  world.patrol.seek(chapter)
+  return hooks
+}
+
 
 // Project each building into the same local metric coordinates as the route.
 // Conservative full-height prism for the pyramid, including its new deck.
