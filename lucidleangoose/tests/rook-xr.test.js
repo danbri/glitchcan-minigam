@@ -56,3 +56,29 @@ test('stereo eye separation, off-axis centre and projection depth survive the We
   }
   assert.ok(Math.abs(positions[0].distanceTo(positions[1]) / rig.units - 0.064) < 1e-6)
 })
+
+test("XR on a globe: the headset's horizon is the scene camera's (its up the body's normal), heading kept", () => {
+  // #titancity and #moglob: globe-camera.js sets camera.up to the ellipsoid's normal under the target
+  for (const tilt of [0, 0.12, 0.9, 2.4]) {
+    const rig = createRig()
+    const up = new Vector3(Math.sin(tilt), Math.cos(tilt), 0.3 * Math.sin(tilt)).normalize()
+    const camera = new PerspectiveCamera()
+    camera.up.copy(up)
+    camera.position.set(10, 20, 30)
+    // the target 100 ahead and 40 below, in the tangent frame of `up`
+    const level = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up)
+    const target = new Vector3(0.6, -0.4, -0.8).normalize().multiplyScalar(100).applyQuaternion(level).add(camera.position)
+    // a level head looking along the XR frame's -Z, turned 0.7 rad
+    const head = { position: new Vector3(0.1, 1.6, -0.2), orientation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.7) }
+    rig.centerScene(head, camera, target)
+    const eye = new PerspectiveCamera()
+    rig.pose(eye, head)
+    // the head's up is the scene's up: a level head sees a level horizon
+    const eyeUp = new Vector3(0, 1, 0).applyQuaternion(eye.quaternion)
+    assert.ok(eyeUp.distanceTo(up) < 1e-9, 'up ' + tilt)
+    // and it faces the target's heading (in the tangent plane)
+    const flat = (v) => v.clone().addScaledVector(up, -v.dot(up)).normalize()
+    const facing = flat(eye.getWorldDirection(new Vector3()))
+    assert.ok(facing.distanceTo(flat(target.clone().sub(camera.position))) < 1e-9, 'heading ' + tilt)
+  }
+})

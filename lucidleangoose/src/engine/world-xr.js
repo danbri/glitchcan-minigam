@@ -68,6 +68,7 @@ export async function enterWorldXR(player, ui, screenMode) {
     screenStill = false,
     nextStatus = 0,
     stickArmed = true,
+    leftArmed = true,
     blinkUntil = 0
   const xr = {
     menu,
@@ -344,11 +345,15 @@ export async function enterWorldXR(player, ui, screenMode) {
         if (!duel && !menu.open) {
           ui.action(world)?.run?.()
           screenStill = false
+          // #titancity's A is a stop of the tour, a cut in stereo: with the fixed origin, go with it behind a blink
+          if (world.titanCity?.nextStop && fixedOrigin && !screenMode) snapOrigin()
         }
         break
       case 'back':
         if (!duel && !menu.open) {
           if (world.expedition) world.expedition.next?.(true)
+          // #titancity: B is the last stop of the tour (Drift's B), then the view recentres
+          else if (world.titanCity?.nextStop) world.titanCity.nextStop({ back: true, instant: !screenMode })
           else player.home()
           reset()
           announce()
@@ -381,9 +386,36 @@ export async function enterWorldXR(player, ui, screenMode) {
     blinkUntil = clock + 150
     screenStill = false
   }
+  // The left stick moves over the ground, in every world: the shared navigation's move (navigation.js xrMove, through
+  // ui.move: rate-limited speeds, reduced motion respected, nothing while following a character). It is what Drift
+  // City's drone did with its left stick (#expedition's steer) on the shared camera. With the fixed origin in stereo:
+  // one step per flick and a blink, as the right stick's, no continuous motion.
+  function walk(dt) {
+    for (const source of session.inputSources) {
+      if (source.handedness !== 'left') continue
+      const axes = source.gamepad?.axes
+      if (!axes || !ui.move) continue
+      const x = axes[2] ?? axes[0] ?? 0,
+        y = -(axes[3] ?? axes[1] ?? 0)
+      if (fixedOrigin && !screenMode) {
+        if (Math.abs(x) < 0.3 && Math.abs(y) < 0.3) leftArmed = true
+        else if (leftArmed && (Math.abs(x) > 0.6 || Math.abs(y) > 0.6)) {
+          leftArmed = false
+          const want = Math.abs(y) >= Math.abs(x) ? { fwd: Math.sign(y), side: 0 } : { fwd: 0, side: Math.sign(x) }
+          if (ui.move(want, 0, { step: STEP_S })) snapOrigin()
+        }
+        continue
+      }
+      const dz = (v) => (Math.abs(v) > 0.23 ? v : 0)
+      if (ui.move({ fwd: dz(y), side: dz(x) }, dt)) screenStill = false
+    }
+  }
   function orbit(dt) {
     if (duel || menu.open) return
     if (world.expedition) return world.expedition.steer?.(session.inputSources)
+    walk(dt)
+    // the orbit's axis: the scene camera's up (the body's normal on a globe: #titancity, #moglob; +Y elsewhere)
+    up.copy(player.camera.up).normalize()
     for (const source of session.inputSources) {
       if (source.handedness !== 'right') continue
       const axes = source.gamepad?.axes
@@ -519,3 +551,5 @@ export async function enterWorldXR(player, ui, screenMode) {
   }
 }
 const up = new Vector3(0, 1, 0)
+// one flick of the left stick with the fixed origin: this many seconds of the move at full speed
+const STEP_S = 0.8

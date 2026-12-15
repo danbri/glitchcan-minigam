@@ -14,7 +14,10 @@ export function createRig() {
     home = new Vector3(),
     direction = new Vector3()
   const turn = new Quaternion(),
-    orientation = new Quaternion()
+    orientation = new Quaternion(),
+    level = new Quaternion(),
+    unlevel = new Quaternion(),
+    sceneUp = new Vector3()
   let units = 1
   function center(head, game) {
     units = 0.6 * game.scale
@@ -36,10 +39,14 @@ export function createRig() {
     startHeading = facing
   }
   let startHeading = 0
+  // The horizon is the scene camera's: its up is +Y in flat worlds and the body's normal on a globe (#moglob,
+  // #titancity: globe-camera.js sets camera.up), so the headset's floor lies on the ground there too. The heading is
+  // measured in that levelled frame.
   function followScene(camera, target, facing = startHeading) {
     home.copy(camera.position)
-    const heading = yaw(direction.subVectors(target, home))
-    turn.setFromAxisAngle(UP, heading - facing)
+    level.setFromUnitVectors(UP, sceneUp.copy(camera.up).normalize())
+    const heading = yaw(direction.subVectors(target, home).applyQuaternion(unlevel.copy(level).invert()))
+    turn.setFromAxisAngle(UP, heading - facing).premultiply(level)
   }
   function place(point, out) {
     return out.copy(point).sub(local).multiplyScalar(units).applyQuaternion(turn).add(home)

@@ -11,7 +11,7 @@ const extra = [
   ['crumble?view=bramble', 'Bramble in the city', 'Docklands'],
   ['rookstorm?watch', 'Watch Rookstorm', 'Canary Wharf'],
 ]
-export function worldXR(player, { rook, report, visit, route, update, mute }) {
+export function worldXR(player, { rook, report, visit, route, update, mute, move }) {
   const items = [
     ...worlds.map(({ id, name, place }) => ({ id, name, place })),
     ...extra.map(([id, name, place]) => ({ id, name, place })),
@@ -63,6 +63,8 @@ export function worldXR(player, { rook, report, visit, route, update, mute }) {
   function action(world) {
     const control = (id, label) => ({ label, run: () => document.getElementById(id)?.click() })
     if (world?.expedition) return { label: 'Next stop', run: () => world.expedition.next?.() }
+    // #titancity: the next stop of Drift's Grand tour (titan-city.js nextStop); a cut in stereo, a glide on a screen
+    if (world?.titanCity?.nextStop) return { label: 'Next stop', run: () => world.titanCity.nextStop({ instant: !!player.xr && !player.xr.screenMode }) }
     if (world?.rooks?.duel) return { label: 'Cast' }
     if (world?.rooks) return control('rook-clash', 'Clash')
     if (world?.patrol) return control('patrol-lure', 'Lure')
@@ -86,6 +88,8 @@ export function worldXR(player, { rook, report, visit, route, update, mute }) {
     report: error,
     refresh,
     fixedOrigin: () => origin.value === 'fixed',
+    // the left stick's move over the ground (navigation.js xrMove)
+    move,
     duel: rook.duel,
     current() {
       const id = location.hash.slice(1)

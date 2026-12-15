@@ -2430,7 +2430,18 @@ export async function titanCity(world, sun) {
     world.cleanup(() => sharedCrowd.dispose())
   }
 
+  // The headset's A and B (engine/world-xr.js, xr-ui.js action): the next or the last stop of Drift's Grand tour
+  // (GRAND_TOUR, as #expedition's bridge.next did). instant: a cut, not a glide (stereo: no continuous motion).
+  let grandStop = 0
+  const nextStop = ({ back = false, instant = false } = {}) => {
+    const n = GRAND_TOUR.length
+    if (back) grandStop = (grandStop + n - 2) % n
+    const place = GRAND_TOUR[grandStop++ % n]
+    grandStop %= n
+    return api.call('go_to', { place, instant })
+  }
   world.titanCity = {
+    nextStop,
     gen,
     globe,
     stream,
