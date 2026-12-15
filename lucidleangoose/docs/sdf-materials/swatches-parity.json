@@ -1,0 +1,322 @@
+{
+ "mode": "swatch",
+ "size": [
+  240,
+  240
+ ],
+ "adapter": "Chromium 1243 headless shell; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader",
+ "shots": {
+  "hair-env4": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57589,
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "belly-env4": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57592,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "gem-env4": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57598,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "plain-env4": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57599,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "paint-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57599,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "rust-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57589,
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "glass-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57594,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "chrome-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57599,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "rubber-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    57600,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "lamp-env5": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57599,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "scale-env0": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57587,
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "horn-env1": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57588,
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "wing-env0": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57591,
+    9,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "flesh-env1": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    57600,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fur-env2": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57575,
+    25,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fur-env3": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0.001,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57562,
+    38,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "toasted-env0": {
+   "pixels": 57600,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    57593,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "errors": [
+  "[.WebGL-0x72c00365e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x72c00365e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x72c00365e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x72c00365e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

@@ -95,9 +95,14 @@ Spec source read for this: https://github.com/webmachinelearning/webmcp (index.b
 
 - Meshes, glTF models, instanced meshes, the Lucid GLSL raymarch materials of `lucid.js` and `sdf.js` (the
   original WebGL shaders, still in the code): the `?fit` whale renders as on WebGPU, at full detail.
-- Field programs (`implicit.js` actors, which have no triangles: Squibb, fieldVersion 1 scenes) are baked on the CPU to a mesh (`sdf-mesh.js`, surface nets, 40 cells along the longest side, colour from
-  the nearest region, membranes thickened to 0.6 cell so wings stay sheets), once, and again on an edit at most
-  every 2 s. The pose is the pose at the bake: animation of a field is not shown.
+- Field programs (`implicit.js` actors, which have no triangles: Squibb, fieldVersion 1 scenes, the fleets: cabs
+  and Parkie) are baked on the CPU to a mesh (`sdf-mesh.js`, surface nets, 40 cells along the longest side,
+  membranes thickened to 0.6 cell so wings stay sheets), once, and again on an edit at most every 2 s. Since the
+  material change of the same day (`docs/sdf-materials-20261215.md`) the bake keeps each vertex's paint, finish
+  and local frame, and the mesh is drawn with the GLSL that the material library compiles, the same source as
+  the WGSL of `field-gpu.js`: hair, rust, paint, fur, scale and the other finishes show. Fleets draw as one
+  instanced mesh with each unit's light and wear. The pose is the pose at the bake: animation of a field is not
+  shown.
 - A hemisphere and a sun light are added when the scene has none (the WebGPU passes light the scene themselves).
 - A plain background colour (dark at night, ochre on Titan, blue-grey otherwise).
 
@@ -109,7 +114,7 @@ Spec source read for this: https://github.com/webmachinelearning/webmcp (index.b
 | `#london` | Sky, water surface and reflections (WGSL ocean), splats, night lens, facade shading of gpu-mesh (plain three.js materials instead), traffic glow. Buildings, streets and models draw. |
 | `#moglob`, `#moglob?view=aerial` | Sky and atmosphere, ocean, night windows and stars (WGSL), terrain shading; globe tiles and models draw with three.js materials. |
 | `#titancity` | Titan haze, sky and post pass (WGSL), terrain pyramid shading; city blocks and walkers draw. |
-| `#dragon` | Caldera terrain, fire and embers, the lure light (WGSL); Squibb is a static CPU bake (no motion of the body, no raymarched detail). |
+| `#dragon` | Caldera terrain, fire and embers, the lure light (WGSL); Squibb is a static CPU bake with its finishes (no motion of the body, no detail finer than the 40-cell mesh). |
 | `#expedition` | Drift City draws only with its own WebGPU passes; under WebGL2 the page opens `#titancity` (the same city on the engine) and says so in the console. The 7 `titan_*` tools are then not registered. |
 | any | XR headset output, GPU timing, the inset camera picture, splat baking and the node-editor preview (they need a WebGPU device). |
 

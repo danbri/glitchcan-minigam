@@ -1,0 +1,121 @@
+{
+ "mode": "regress",
+ "size": [
+  480,
+  480
+ ],
+ "adapter": "Chromium 1243 headless shell; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader",
+ "shots": {
+  "crumble": {
+   "pixels": 65040,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    65040,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "standard"
+   ]
+  },
+  "parkie": {
+   "pixels": 28413,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    28413,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "standard"
+   ]
+  },
+  "cab": {
+   "pixels": 72591,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    72591,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "standard"
+   ]
+  },
+  "squibb": {
+   "pixels": 34914,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    34914,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "standard"
+   ]
+  },
+  "fox": {
+   "pixels": 23941,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 0,
+   "over8": "0%",
+   "histogramLog2": [
+    23941,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "standard"
+   ]
+  }
+ },
+ "errors": []
+}

@@ -6,6 +6,7 @@ import { inflation, sweepBounds } from './field-plan.js'
 import { validateDocument } from './lucid-flow.js'
 import { createLucidState, scalarOps } from './lucid-rig.js'
 import { dependsOn, fieldSchedule } from './field-schedule.js'
+import { finishId, finishNames, useMaterials } from './materials.js'
 
 const deg = Math.PI / 180,
   up = new V(0, 1, 0)
@@ -64,34 +65,19 @@ const single = new Set([
   'sweep',
 ])
 const combine = new Set(['smoothUnion', 'subtract', 'smoothSubtract', 'intersect', 'smoothIntersect'])
-export const finishes = Object.freeze([
-  'plain',
-  'scale',
-  'horn',
-  'belly',
-  'wing',
-  'flesh',
-  'gem',
-  'fur',
-  'toasted',
-  'hair',
-])
-// Hard-surface finishes (vehicles, props) start at SURFACE_FINISH, so that new
-// character finishes can take 9 to 15 without renumbering these. They are
-// shaded with a clear coat, glass, chrome, rubber and lamps under the world's
-// sun and sky in env 5 (field-shader.js hardSurface, field-fleet.js); 'rust' is
-// weathered paint for the parking bot (docs/parkie-20261215.md).
+// Surface finishes are materials (materials.js: written once, compiled to WGSL and GLSL;
+// docs/sdf-materials-20261215.md). Character finishes have ids 0..15; hard-surface finishes (vehicles,
+// props: clear coat, glass, chrome, rubber, lamps, and 'rust', weathered paint for the parking bot,
+// docs/parkie-20261215.md) start at SURFACE_FINISH and are shaded under the world's sun and sky in env 5.
 export const SURFACE_FINISH = 16
-export const surfaceFinishes = Object.freeze(['paint', 'glass', 'chrome', 'rubber', 'lamp', 'rust'])
+/** Character finish names, in id order (the shipped library). */
+export const finishes = Object.freeze(finishNames('character'))
+/** Hard-surface finish names, in id order (the shipped library). */
+export const surfaceFinishes = Object.freeze(finishNames('hard'))
 /** Every finish name an author can use, in menu order. */
 export const allFinishes = Object.freeze([...finishes, ...surfaceFinishes])
-/** The shader's index of a finish name, or -1. */
-export function finishIndex(name) {
-  const i = finishes.indexOf(name)
-  if (i >= 0) return i
-  const j = surfaceFinishes.indexOf(name)
-  return j < 0 ? -1 : SURFACE_FINISH + j
-}
+/** The shader's index of a finish name (a model's own materials included), or -1. */
+export const finishIndex = finishId
 function region(op, shapes = []) {
   const bounds = new Box3()
   return {
@@ -207,6 +193,8 @@ export function createFieldLayers(onChange) {
 export function compileField(doc, { samples, onLayerChange } = {}) {
   validateDocument(doc)
   if (doc.fieldVersion !== 1) throw Error('Expected Lucid fieldVersion 1')
+  // A model's own materials (or edited library ones) join the library before its finishes are looked up.
+  if (doc.materials) useMaterials(doc.materials)
   const defaults = { ...createLucidState(doc).values, ...doc.channels }
   const signals = Object.assign(Object.create(null), defaults)
   const groups = [],

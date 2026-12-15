@@ -3,57 +3,17 @@
 // WebGLRenderer: meshes, glTF models, the GLSL Lucid raymarch materials (lucid.js, sdf.js) and instanced meshes.
 // What it leaves out, and why: docs/webgl2-fallback-20261215.md. Choice and status: renderer-choice.js.
 import * as T from 'three'
-import { meshSDF } from './sdf-mesh.js'
-import { sampleFieldPadded } from './field-sample.js'
+import { bakeSurface, fieldSurfaceMaterial, setFieldState } from './field-material-gl.js'
+import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
 
 // What the WebGL2 path does not draw (reported in get_view.renderer.missing and the stats line).
 export const GL_MISSING = [
   'WGSL passes: sky, ocean and planar reflections, splats, night lens, caldera terrain, fire, rook flocks, Drift cells',
-  'compute SDF fields: drawn as CPU-baked meshes (static pose, rebaked on edit)',
+  'compute SDF fields: drawn as CPU-baked meshes with their finishes (static pose, rebaked on edit)',
   'XR headset output and GPU timing',
 ]
 
-const BAKE_CELLS = 40
 const BAKE_INTERVAL_MS = 2000
-
-function groupColor(group) {
-  const c = group.shapes?.[0]?.color
-  return c && Number.isFinite(c.x) ? [c.x, c.y, c.z] : [0.62, 0.66, 0.72]
-}
-
-/** A mesh of a field program (implicit.js actors) in the actor's local frame. Exported for tests. */
-export function bakeProgram(program, cells = BAKE_CELLS) {
-  const box = new T.Box3()
-  for (const g of program.visibleGroups ?? program.groups) if (g.bounds) box.union(g.bounds)
-  if (box.isEmpty()) return null
-  const size = box.getSize(new T.Vector3())
-  box.expandByScalar(size.length() * 0.02 + 1e-3)
-  // Membranes (wings, fins) are thinner than a cell: thicken them to 0.6 cell so the bake keeps a sheet,
-  // not shards.
-  const h = Math.max(size.x, size.y, size.z) / cells
-  const thin = new Map()
-  const pad = (g) => {
-    let v = thin.get(g)
-    if (v === undefined) thin.set(g, (v = g.shapes?.some((s) => s.type === 'membrane') ? 0.6 * h : 0))
-    return v
-  }
-  const p = new T.Vector3()
-  const sdf = (x, y, z) => sampleFieldPadded(program, p.set(x, y, z), pad)[0]
-  const color = (point) => {
-    const [, g] = sampleFieldPadded(program, p.set(point[0], point[1], point[2]), pad)
-    return g ? groupColor(g) : [0.62, 0.66, 0.72]
-  }
-  const { min, max } = box
-  const bake = meshSDF(sdf, [min.x, min.y, min.z, max.x, max.y, max.z], cells, { color })
-  if (!bake.indices.length) return null
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(bake.positions, 3))
-  g.setAttribute('normal', new T.Float32BufferAttribute(bake.normals, 3))
-  g.setAttribute('color', new T.Float32BufferAttribute(bake.colors, 3))
-  g.setIndex(new T.Uint32BufferAttribute(bake.indices, 1))
-  g.computeBoundingSphere()
-  return g
-}
 
 // The canvas for WebGL2: the page canvas when it has no WebGPU context yet, otherwise a canvas laid over it
 // that takes no pointer input (the page canvas keeps its listeners, OrbitControls included).
@@ -111,37 +71,69 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
     rig.sky.userData.glFallback = rig.sun.userData.glFallback = true
     world.scene.add(rig.sky, rig.sun)
   }
-  // Field programs (implicit.js) have no triangles: bake each to a mesh child, at most every 2 s.
-  function fields(world, now) {
-    world.scene.traverse((o) => {
-      if (!o.program?.groups || o.userData.glBake === false) return
-      let b = bakes.get(o)
-      const revision = o.editRevision ?? 0
-      if (b && (b.revision === revision || now - b.at < BAKE_INTERVAL_MS)) return
-      let geometry = null
-      try {
-        geometry = bakeProgram(o.program)
-      } catch (e) {
-        o.userData.glBake = false
-        console.info('[Lucid Goose] WebGL2: could not bake field ' + (o.name || '') + ': ' + e.message)
-        return
+  // Field programs (implicit.js, field-fleet.js) have no triangles: bake each to a mesh, at most every 2 s, and
+  // draw it with the material library's GLSL (field-material-gl.js) in the light the WebGPU stage would give it
+  // (field-actors.js). A fleet draws its bake instanced, one instance a pose, as it draws in one WebGPU draw.
+  const state = new Float32Array(36),
+    actorState = new Float32Array(36),
+    eye = new T.Vector3()
+  function bakeOf(object, now) {
+    let b = bakes.get(object)
+    const revision = object.editRevision ?? 0
+    if (b && (b.revision === revision || now - b.at < BAKE_INTERVAL_MS)) return b
+    let geometry = null
+    try {
+      geometry = bakeSurface(object.program)
+    } catch (e) {
+      console.info('[Lucid Goose] WebGL2: could not bake field ' + (object.name || '') + ': ' + e.message)
+    }
+    if (!b) {
+      const material = fieldSurfaceMaterial()
+      const fleet = object.fieldFleet
+      const mesh = fleet ? new T.InstancedMesh(new T.BufferGeometry(), material, fleet.capacity) : new T.Mesh(new T.BufferGeometry(), material)
+      mesh.name = 'WebGL2 bake'
+      mesh.userData.glFallback = true
+      if (fleet) {
+        // the poses are world matrices (field-fleet.js): the instanced mesh itself stays at the origin
+        mesh.matrixAutoUpdate = false
+        mesh.matrixWorldAutoUpdate = false
+        mesh.frustumCulled = false
+        mesh.count = 0
+        mesh.geometry.setAttribute('fLight', new T.InstancedBufferAttribute(new Float32Array(4 * fleet.capacity), 4))
       }
-      if (!b) {
-        const mesh = new T.Mesh(
-          new T.BufferGeometry(),
-          new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, side: T.DoubleSide }),
-        )
-        mesh.name = 'WebGL2 bake'
-        mesh.userData.glFallback = true
-        o.add(mesh)
-        b = { mesh }
-        bakes.set(o, b)
-      }
+      object.add(mesh)
+      b = { mesh }
+      bakes.set(object, b)
+    }
+    if (geometry) {
+      if (object.fieldFleet) geometry.setAttribute('fLight', b.mesh.geometry.getAttribute('fLight'))
       b.mesh.geometry.dispose()
-      b.mesh.geometry = geometry ?? new T.BufferGeometry()
-      b.revision = revision
-      b.at = now
-    })
+      b.mesh.geometry = geometry
+    }
+    b.revision = revision
+    b.at = now
+    return b
+  }
+  function fields(world, camera, economy, height) {
+    camera.getWorldPosition(eye)
+    const view = { camera, world, scene: world.scene, eye, economy, height, preset: world.preset, time: world.time, programs: [], ...world.fieldView?.() }
+    baseFieldState(state, view, economy, height)
+    for (const [, b] of bakes) if (b.mesh.isInstancedMesh) b.mesh.count = 0
+    const now = performance.now()
+    for (const actor of fieldActors(view)) {
+      if (!actor.object) continue
+      const b = bakeOf(actor.object, now)
+      setFieldState(b.mesh.material, actorFieldState(actorState, state, actor, { world, eye, camera, height }))
+      const fleet = actor.fleet
+      if (!fleet) continue
+      const n = Math.min(fleet.count, fleet.capacity)
+      const lights = b.mesh.geometry.getAttribute('fLight')
+      for (let i = 0; i < n; i++) b.mesh.setMatrixAt(i, fleet.matrices[i])
+      lights.array.set(fleet.lights.subarray(0, 4 * n))
+      lights.needsUpdate = true
+      b.mesh.count = n
+      b.mesh.instanceMatrix.needsUpdate = true
+    }
   }
   function render(world, camera, economy = false, xrSurface = null) {
     if (xrSurface || lost) return
@@ -151,9 +143,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
       bakes.clear()
       lights(world)
     }
-    // Instanced fields (field-fleet.js) read this and draw their baked meshes instead.
     world.renderedBy = 'webgl2'
-    fields(world, performance.now())
     if (camera.coordinateSystem !== T.WebGLCoordinateSystem) {
       camera.coordinateSystem = T.WebGLCoordinateSystem
       camera.updateProjectionMatrix()
@@ -162,6 +152,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
       h = canvas.height
     if (s.canvas.width !== w || s.canvas.height !== h || renderer.getSize(new T.Vector2()).x !== w)
       renderer.setSize(w, h, false)
+    fields(world, camera, economy, h)
     const preset = world.preset
     if (!world.scene.background) {
       background.set(preset?.night ? 0x060a14 : world.titanCity || world.expedition ? 0xa77a45 : 0x2c4f63)

@@ -1,0 +1,126 @@
+{
+ "mode": "stages",
+ "size": [
+  480,
+  480
+ ],
+ "adapter": "Chromium 1243 headless shell; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader",
+ "shots": {
+  "crumble": {
+   "pixels": 63493,
+   "silhouette": 1582,
+   "meanMaxChannel": 5.101,
+   "max": 100,
+   "over8": "17.106%",
+   "histogramLog2": [
+    2968,
+    11609,
+    17046,
+    18391,
+    10643,
+    2529,
+    304,
+    3,
+    0
+   ],
+   "fieldModes": [
+    "standard",
+    "webgl2-bake"
+   ]
+  },
+  "parkie": {
+   "pixels": 25996,
+   "silhouette": 2432,
+   "meanMaxChannel": 23.718,
+   "max": 220,
+   "over8": "54.351%",
+   "histogramLog2": [
+    2542,
+    2487,
+    2459,
+    3694,
+    4237,
+    3996,
+    3859,
+    2257,
+    465
+   ],
+   "fieldModes": [
+    "standard",
+    "webgl2-bake"
+   ]
+  },
+  "cab": {
+   "pixels": 67832,
+   "silhouette": 4771,
+   "meanMaxChannel": 25.343,
+   "max": 229,
+   "over8": "39.061%",
+   "histogramLog2": [
+    15321,
+    6462,
+    8222,
+    10379,
+    6499,
+    5838,
+    5627,
+    5518,
+    3966
+   ],
+   "fieldModes": [
+    "standard",
+    "webgl2-bake"
+   ]
+  },
+  "squibb": {
+   "pixels": 32637,
+   "silhouette": 3961,
+   "meanMaxChannel": 38.963,
+   "max": 221,
+   "over8": "76.306%",
+   "histogramLog2": [
+    102,
+    776,
+    1980,
+    3939,
+    6600,
+    7993,
+    4526,
+    3911,
+    2810
+   ],
+   "fieldModes": [
+    "standard",
+    "webgl2-bake"
+   ]
+  },
+  "fox": {
+   "pixels": 21501,
+   "silhouette": 2878,
+   "meanMaxChannel": 18.405,
+   "max": 198,
+   "over8": "47.035%",
+   "histogramLog2": [
+    184,
+    1469,
+    3961,
+    4972,
+    4281,
+    3134,
+    1925,
+    1313,
+    262
+   ],
+   "fieldModes": [
+    "standard",
+    "webgl2-bake"
+   ]
+  }
+ },
+ "errors": [
+  "[.WebGL-0x924003b6a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x924003b6a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x924003b6a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x924003b6a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

@@ -172,7 +172,8 @@ const one = new Vector3(1, 1, 1),
 /**
  * A fleet of up to `max` cars of one SDF document.
  *   doc       a vehicle document (cab.json, robotaxi.json)
- *   world     the world: its sky and look for the light; world.renderedBy === 'webgl2' bakes every car
+ *   world     the world: its sky and look for the light (both stages draw live cars: the WebGL2 stage bakes
+ *             each fleet's program once and draws it instanced with the same finishes, field-material-gl.js)
  *   budget    { near, mid, pixels? }: live cars at most (LIVE_BUDGET; SMALL_BUDGET on the quest and phone tiers);
  *             pixels, if given, replaces LIVE_PIXELS.near (measurements force every car live with 0)
  *   distances LOD_DISTANCES: the beams end at distances[1], every car at distances[2]
@@ -252,7 +253,6 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
    */
   function update(eye, sunUp, view = {}) {
     const level = lampLevel(sunUp)
-    const live = world?.renderedBy !== 'webgl2'
     const light = fleetLight(world, sunUp)
     near.fieldFleet.light = mid.fieldFleet.light = wheels.fieldFleet.light = light
     lampMaterial.color.setScalar(level.lens)
@@ -282,11 +282,11 @@ export function createSdfFleet({ doc, world = null, max = 16, name = 'Vehicles',
       const px = screenPixels(height, s.d, view.fov, view.height)
       carM.compose(s.p, s.q, one)
       const lens = level.lens * s.lamps
-      if (live && px >= (budget.pixels ?? LIVE_PIXELS.near) && nN < budget.near) {
+      if (px >= (budget.pixels ?? LIVE_PIXELS.near) && nN < budget.near) {
         fN.matrices[nN].multiplyMatrices(world0, carM)
         fN.lights[4 * nN] = lens
         nN++
-      } else if (live && px >= LIVE_PIXELS.mid && nM < budget.mid) {
+      } else if (px >= LIVE_PIXELS.mid && nM < budget.mid) {
         fM.matrices[nM].multiplyMatrices(world0, carM)
         fM.lights[4 * nM] = lens
         nM++

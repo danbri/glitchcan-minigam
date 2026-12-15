@@ -91,6 +91,20 @@ function fields(obj, i, param = false) {
   })
 }
 
+// Material code (materials.js): names print bare, as the reader reads a bare word as a string.
+function code(x, i) {
+  if (typeof x === 'string' && bare(x)) return x
+  if (Array.isArray(x)) return form('', x.map((v) => code(v, i + 1)), i, '[', ']')
+  if (record(x) && typeof x.expr === 'string' && bare(x.expr) && Array.isArray(x.args) && Object.keys(x).length === 2)
+    return form(x.expr, x.args.map((v) => code(v, i + 1)), i)
+  return value(x, i)
+}
+function materialFields(m, i) {
+  return Object.entries(m).map(([k, x]) =>
+    item(k === 'description' ? 'desc' : k, ['surface', 'shade', 'body', 'args', 'model', 'type'].includes(k) ? code(x, i + 1) : value(x, i + 1)),
+  )
+}
+
 function value(x, i) {
   if (x === null) return 'nil'
   if (Object.is(x, -0)) return '-0'
@@ -187,6 +201,9 @@ export function sceneToSexpr(doc) {
         return form(name(n), fields(p, 2, true), 2)
       })
       items.push(form(k, args, 1))
+    } else if (k === 'materials' && record(v)) {
+      // A model's own surface finishes (material-ir.js, docs/sdf-materials-20261215.md): (name :id :model :surface ...)
+      items.push(form(k, Object.entries(v).map(([n, m]) => form(name(n), record(m) ? materialFields(m, 2) : [value(m, 3)], 2)), 1))
     } else if (k === 'defs' && record(v)) {
       const args = Object.entries(v).map(([id, n]) => form(name(id), [node(n, 3)], 2))
       items.push(form(k, args, 1))
@@ -204,6 +221,14 @@ export function sexprToScene(text) {
   return parseScene(text)
 }
 
+/**
+ * Read a material library (materials.js): (library (structs ...) (consts ...) (functions ...) (externs ...)
+ * (materials ...) (models ...)), each section a list of (name :key value ...) records or, for consts, (NAME value).
+ */
+export function sexprToMaterialLibrary(text) {
+  return parseScene(text, null, 'library')
+}
+
 // Map numeric literals in canonical Lucid text to the authored JSON leaves.
 // Preserve token order even when, for example, a :rotate-axis shorthand
 // becomes a record, or a node prints its child after its numeric properties.
@@ -215,7 +240,7 @@ export function sexprNumberLocations(text) {
 
 // Single-pass reader. Preserve distinctions between strings and symbols,
 // lists and vectors. Only the legacy node fallback admits raw JSON.
-function parseScene(text, tokens) {
+function parseScene(text, tokens, top = 'scene') {
   if (typeof text !== 'string' || text.length > limit)
     throw Error('Expected Lucid text of at most 2 MiB')
   let i = 0,
@@ -412,6 +437,20 @@ function parseScene(text, tokens) {
     return obj
   }
   take('(')
+  if (top === 'library') {
+    if (word() !== 'library') fail('Expected (library ...)')
+    const lib = {}
+    while (peek() !== ')') {
+      take('(')
+      const k = key()
+      if (!['structs', 'consts', 'functions', 'externs', 'materials', 'models'].includes(k)) fail('Unknown library section ' + k)
+      put(lib, k, namedEntries(k))
+      take(')')
+    }
+    take(')')
+    if (peek() !== undefined) fail('Trailing input after library')
+    return lib
+  }
   if (word() !== 'scene') fail('Expected (scene ...)')
   const doc = {}
   if (peek() === '"') doc.title = str()
@@ -423,7 +462,7 @@ function parseScene(text, tokens) {
       take('(')
       const k = key()
       if (k === 'root') put(doc, k, readNode())
-      else if (k === 'params' || k === 'defs') put(doc, k, namedEntries(k))
+      else if (k === 'params' || k === 'defs' || k === 'materials') put(doc, k, namedEntries(k))
       else if (['rig', 'physics', 'camera'].includes(k)) put(doc, k, properties())
       else fail('Unknown scene section ' + k)
       take(')')

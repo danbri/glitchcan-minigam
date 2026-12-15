@@ -2,6 +2,7 @@
 // edit the same revision of the authored model. Animation never advances it.
 import { indexSlots } from './lucid-slots.js'
 import { sceneToSexpr, sexprToScene, sexprNumberLocations } from './lucid-sexpr.js'
+import { withMaterials } from './materials.js'
 
 const decode = (name) => name.replaceAll('~1', '/').replaceAll('~0', '~')
 const parameter = /^\/params\/([^/]+)\/value(?:\/(\d+))?$/
@@ -129,7 +130,8 @@ export function createModelAPI({ read, apply, models = [], open, blocked = () =>
   }
   function doc() {
     if (!target?.document) fail(404, 'No active Lucid model. Open a model from GET /models.')
-    return (snapshot ??= target.document())
+    // a field model's s-expression carries its materials (materials.js), so an agent reads and edits them
+    return (snapshot ??= withMaterials(target.document()))
   }
   const slots = () => (index ??= indexSlots(doc()))
   const text = () => (source ??= sceneToSexpr(doc()))

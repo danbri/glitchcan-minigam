@@ -68,14 +68,13 @@ export const DAY_LIGHT = Object.freeze({ sun: [0.52, 0.72, 0.46], key: [1.25, 1.
 
 /**
  * An Object3D that draws `capacity` instances of `program`. Set fieldFleet.count, matrices[i] (each
- * instance's world matrix) and lights[4 i] (x: the lamps' level) each frame. The WebGL2 stage does not bake
- * it (userData.glBake = false): its owner draws a baked mesh there instead.
+ * instance's world matrix) and lights[4 i] (x: the lamps' level) each frame. The WebGL2 stage bakes the
+ * program once and draws the bake instanced with the same poses (gl-stage.js, field-material-gl.js).
  */
 export function fleetObject(program, capacity, name = 'Field fleet') {
   const object = new Group()
   object.name = name
   object.program = program
-  object.userData.glBake = false
   object.fieldFleet = {
     capacity,
     count: 0,

@@ -1,6 +1,6 @@
 ---
 name: node-compositing
-description: Node-based visual compositing for Lucid Goose (lucidleangoose/), and the ecosystem of AI agent skills around it, verified 2026-12-15. Covers what each community source contains (Blender nodekit, three.js TSL skills, Ponlai, ComfyUI graph JSON, Houdini), licences, names that do not exist and injection findings; primary sources (three 0.180 TSL post nodes as installed, Blender compositor sockets and passes, premultiplied alpha, linear light, tone mapping, Unreal and Unity post-process volumes); what carries over to our raw-WebGPU engine (display-referred colour, reversed-Z depth shared by meshes and SDF, splats with no depth, no motion vectors); the compositor graph (typed sockets, versioned schema, named parameters, Node linter); headless render checks and the agent loop; Quest cost rules; recipes for looks with costs; notes for the compositor work. Use it before you write or review compositor nodes, image passes (gpu-night.js, gpu-style.js), grades or looks per place, or take ideas from a community skill.
+description: Node-based visual compositing for Lucid Goose (lucidleangoose/) and the AI agent skills around it, verified 2026-12-15. Covers the community sources (Blender nodekit, three.js TSL skills, Ponlai, ComfyUI, Houdini), licences, names that do not exist, injection findings; primary sources (three 0.180 TSL post nodes, Blender compositor, premultiplied alpha, linear light, tone mapping, post-process volumes); what carries over to our raw-WebGPU engine (display-referred colour, shared reversed-Z depth, splats with no depth, no motion vectors); the compositor graph (typed sockets, versioned schema, named parameters, Node linter); headless render checks and the agent loop; Quest cost rules; recipes for looks with costs; notes for the compositor work; SDF surface finishes as one s-expression library compiled to WGSL and GLSL. Use it before you write or review compositor nodes, surface finishes, image passes (gpu-night.js, gpu-style.js), grades or looks per place, or take ideas from a community skill.
 ---
 
 # Node-based compositing for Lucid Goose
@@ -50,6 +50,7 @@ Read these before you take any idea from the ecosystem. Most community material 
    before you design a linear path for the main stage.
 8. **The WebGL2 fallback** (`gl-stage.js`) is three's `WebGLRenderer` with `ACESFilmicToneMapping`. It leaves out
    all WGSL passes (`GL_MISSING`). Image nodes are WebGPU-only unless someone writes them twice.
+   SDF surface finishes are the exception: they are written once and compiled to both (section 7c).
 9. **Existing image passes:** `gpu-night.js` (quarter-resolution highlight buffer, nine filtered taps, Drift
    grade, vignette, depth of field from the depth texture); `gpu-mesh.js` (aerial perspective texture, haze and
    smog in-scatter, sea fog, all in the main pass: no extra pass); `gpu-shadow.js` (sun shadow map). The
@@ -477,6 +478,39 @@ Code and numbers: lucidleangoose/docs/compositor-20261215.md, docs/compositor-br
   that only the new build reports before you judge a picture.
 - **No time term in dither or grain**: a fixed interleaved-gradient dither does not crawl in motion and is the
   same for both eyes. The Earth -1 band moves slowly (14 s a sweep) and is off in a headset.
+
+## 7c. Portable SDF surface materials (2026-12-15; design: docs/sdf-materials-20261215.md)
+
+The surface finishes of the field renderer (hair, rust, paint, scale, fur and the rest) are one s-expression
+library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to WGSL (`field-shader.js`) and GLSL ES
+3.0 (`field-material-gl.js`, the WebGL2 bake). Edit a finish there, never in emitted text.
+
+- **TSL is not the route for the field pass [here].** `WGSLNodeBuilder` and `GLSLNodeBuilder` do emit a named
+  `Fn` (with `setLayout`) without `WebGPURenderer`, but only from `three/src/...` paths (the bundle does not export
+  them), with a stub renderer of about 25 members found crash by crash, into three's own bind groups
+  (`@group(1)`), at +100 KB gzip. A TSL material is code, not data: an agent cannot read or edit it in the
+  s-expression. The spike is in appendix A of the design doc.
+- **Same inputs, same output.** On the same per-pixel inputs the WGSL and GLSL differ by at most 1 level in 255
+  (SwiftShader both). So a difference between the stages is geometry (the 40-cell bake), not material. Measure
+  material parity on an analytic sphere (`scripts/materials-parity.mjs --mode swatch`), not on whole stages.
+- **Prove a port by bit-identity.** `--mode regress --old <checkout>` compares the WebGPU stage of an old checkout
+  with the new one: the port of the hand WGSL was max 0 on all five subjects in both field modes. Use
+  `?offscreen&tier=quest` so the 8-bit field output is compared, not the compositor's finish.
+- **WGSL needs one type for all arguments** of `min max clamp mix step smoothstep pow`; GLSL accepts a scalar.
+  The compiler splats scalars, so write `(max 0 x)` freely.
+- **Prefix every emitted name** (`m_`): a library name such as `select`, `unit` or `noise` can shadow a host
+  function or a builtin. Reserved words of both languages are refused at compile time.
+- **three's GLSL3 `ShaderMaterial` has no `gl_FragColor`**: declare `layout(location = 0) out highp vec4 fragColor;`.
+  Set `toneMapped: false` when the library already does its own tone (`m_tone`), or three tones it twice.
+- **The host provides the externs.** `occlusion(p, n)` is two field probes on WebGPU and a per-vertex value on
+  WebGL2. A finish that needs more of the field needs a new extern on both hosts.
+- **A material edit is global and versioned.** `useMaterials` compiles both languages before it accepts a
+  change; `materialVersion()` then increases and both stages rebuild. An unchanged definition does not bump the
+  version (otherwise every PUT /source rebuilds every pipeline).
+- **The hair bound.** `furDistance` (WGSL host code) uses `m_turing`, `m_locks`, `m_HAIR_DEPTH` and
+  `m_LOCK_DEPTH` from the library. A change to those changes the Lipschitz bound noted in `field-shader.js`.
+- **GET /source is paged** (16,000 characters by default): the `(materials ...)` section is at the end of a large
+  model. Ask with `limit` up to 2^21 or page with `offset`.
 
 ## 8. Re-checking this skill
 

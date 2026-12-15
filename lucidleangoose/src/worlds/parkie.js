@@ -141,11 +141,10 @@ export function addParkies(world, ctx, units) {
       }
       const d = eye ? eye.distanceTo(P) : 0
       u.pixels = screenPixels(HEIGHT, d, camera?.fov, globalThis.innerHeight || 900)
-      const webgl2 = world.renderedBy === 'webgl2'
       const level = u.pixels >= NEAR_PIXELS ? 'near' : u.pixels >= FAR_PIXELS ? 'mid' : 'far'
       const show = d < HIDE_DISTANCE
       for (const [name, object, program] of [['near', u.nearObject, u.near], ['mid', u.midObject, u.mid]]) {
-        const on = show && !webgl2 && level === name
+        const on = show && level === name
         object.fieldFleet.count = on ? 1 : 0
         if (!on) continue
         program.update({ ...u.channels, ...pose })
@@ -154,7 +153,7 @@ export function addParkies(world, ctx, units) {
         object.fieldFleet.light = light
       }
       if (u.far) {
-        u.far.visible = show && (webgl2 || level === 'far')
+        u.far.visible = show && level === 'far'
         if (u.far.visible) u.far.matrix.copy(M)
       }
       u.world = P.clone()

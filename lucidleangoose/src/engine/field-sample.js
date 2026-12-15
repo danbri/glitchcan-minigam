@@ -162,6 +162,9 @@ function distance({ shapes, op, k }, p) {
   return d
 }
 
+/** The distance of one primitive, and of one region (a group), at a point (field-material-gl.js bakes). */
+export { primitive as primitiveDistance, distance as regionDistance }
+
 /** A negative value means solid. The ellipsoid is a distance estimator. */
 export function sampleField(program, point) {
   let d = Infinity

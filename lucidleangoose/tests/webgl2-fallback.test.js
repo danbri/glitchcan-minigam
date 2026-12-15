@@ -3,7 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRendererStatus, rendererPreference, startStage } from '../src/engine/renderer-choice.js'
-import { bakeProgram, GL_MISSING } from '../src/engine/gl-stage.js'
+import { GL_MISSING } from '../src/engine/gl-stage.js'
+import { bakeSurface } from '../src/engine/field-material-gl.js'
 import { compileField } from '../src/engine/field-program.js'
 import { worldTools } from '../src/engine/webmcp-world.js'
 
@@ -101,7 +102,7 @@ test('A field program (no triangles) bakes to a closed, coloured mesh for WebGL2
       ],
     },
   })
-  const g = bakeProgram(program, 24)
+  const g = bakeSurface(program, 24)
   assert.ok(g, 'a mesh')
   const n = g.getAttribute('position').count
   assert.ok(n > 200, 'vertices: ' + n)

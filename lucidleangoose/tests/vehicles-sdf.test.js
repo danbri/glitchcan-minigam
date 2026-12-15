@@ -95,7 +95,7 @@ test('SDF vehicles: rounded box and hard-surface finishes', () => {
   assert.equal(finishIndex('lamp'), SURFACE_FINISH + 4)
   assert.equal(finishIndex('toasted'), 8)
   for (const code of [fieldShader, portableFieldShader]) {
-    assert.match(code, /fn hardSurface/)
+    assert.match(code, /fn m_shadeHard/)
     assert.match(code, /binding\(5\) var<storage,read> fleet:Fleet/)
     assert.match(code, /m\.w|profile\.x/)
   }
@@ -132,7 +132,7 @@ test('SDF vehicles: instancing packs one pose an instance in its own frame', () 
   assert.ok(night.key[0] < 0.1 && night.ambient === 0.1)
 })
 
-test('SDF vehicles: live near, live mid, baked by screen size and budget; WebGL2 bakes all', () => {
+test('SDF vehicles: live near, live mid, baked by screen size and budget, on both stages', () => {
   const world = {}
   const fleet = createSdfFleet({ doc: cab, world, max: 12, budget: { near: 2, mid: 3 } })
   const q = new Quaternion()
@@ -156,10 +156,11 @@ test('SDF vehicles: live near, live mid, baked by screen size and budget; WebGL2
   s = fleet.update(eye, -0.4)
   assert.ok(s.beams >= 5)
   assert.ok(fleet.near.fieldFleet.lights[0] > 1.5)
+  // the WebGL2 stage draws the live fleets too (a bake of each program, instanced: field-material-gl.js)
   world.renderedBy = 'webgl2'
   s = fleet.update(eye, 0.5)
-  assert.deepEqual(s.live, [0, 0])
-  assert.equal(s.baked, 12)
+  assert.deepEqual(s.live, [2, 3])
+  assert.equal(s.baked, 7)
   // edits recompile every level and bake again
   const before = fleet.programs.near
   fleet.setDocument(withParams(cab, { wheelbase: 3.2 }))

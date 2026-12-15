@@ -7,6 +7,7 @@ import { stylePass } from './gpu-style.js'
 import { createWorldGPU } from './gpu-world.js'
 import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } from 'three'
 import { fieldShaderSource, portableFieldShaderSource } from './field-shader.js'
+import { materialVersion } from './materials.js'
 import { compileField } from './field-program.js'
 import { residentRecords } from './field-residency.js'
 import { packBounds, packPrimitive } from './field-portable.js'
@@ -16,11 +17,11 @@ import { createFireGPU } from '../worlds/gpu-fire.js'
 import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
 import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
 import { originOf } from './floating-origin.js'
-import { characterState } from './field-character.js'
+import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
 import { countDraws, tagTopology } from './draw-count.js'
 import { peekGovernor } from './governor.js'
 import { wantsXRAdapter } from './quest-xr.js'
-import { FLEET_HEADER, fleetState, packFleet, poseFloats } from './field-fleet.js'
+import { FLEET_HEADER, packFleet, poseFloats } from './field-fleet.js'
 
 const background = /* wgsl */ `
 struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
@@ -100,14 +101,17 @@ async function acquire() {
 }
 // flags.profile selects the measurement variant of the shader (per-region
 // counters, field-shader.js); the plain variant is made at start, the other
-// when first used.
+// when first used. A change of the material library (a model's own materials,
+// materials.js) makes new variants: the shader includes the compiled library.
 async function fieldPipelines(device, format, fieldMode) {
   const portable = fieldMode === 'portable'
   const variants = new Map()
   function variant(flags = {}) {
-    const key = flags.profile ? 'profile' : ''
+    const key = (flags.profile ? 'profile' : '') + ' materials ' + materialVersion()
     let v = variants.get(key)
     if (v) return v
+    // variants of an older library are no longer drawn
+    for (const k of variants.keys()) if (!k.endsWith(' materials ' + materialVersion())) variants.delete(k)
     const module = device.createShaderModule({
       code: (portable ? portableFieldShaderSource : fieldShaderSource)(!!flags.profile, /float/.test(format)),
       label: 'Lucid bounded fields · ' + fieldMode + (key ? ' · ' + key : ''),
@@ -220,8 +224,9 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   function output(flags, depthView) {
     const key = flags.profile ? 'profile' : ''
     const o = outputs.get(key)
-    if (o && o.depthView === depthView) return o
+    // a new pipeline when a model's materials changed the library (materials.js useMaterials)
     const pipe = capacity ? gpu.fieldDrawMany(flags, flipped) : gpu.fieldDraw(flipped, flags)
+    if (o && o.depthView === depthView && o.pipe === pipe) return o
     if (flags.profile && !tally) {
       tally = device.createBuffer({
         label: 'Field profile counters',
@@ -405,58 +410,6 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   }
 }
 
-// Explicit programs can be standalone effects (such as a flying lure), or
-// refer to a scene actor. The scene hierarchy owns that actor's visibility
-// and transform, including when multiple instances share the same program.
-const animalPoint = new Vector3()
-function fieldActors(view) {
-  const standalone = new Set(view.programs)
-  const actors = []
-  // A mirrored projection (Earth -1, moglob.js mirrorView: x scale negated) flips every actor's winding as a
-  // mirrored matrix does. (Not the determinant: a perspective projection's is negative unmirrored too.)
-  const pe = view.camera.projectionMatrix.elements
-  const viewFlip = pe[0] * pe[5] < 0
-  view.scene.traverse((object) => {
-    const program = object.program
-    if (!program?.groups) return
-    standalone.delete(program)
-    if (!view.camera.layers.test(object.layers)) return
-    for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return
-    // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
-    const fleet = object.fieldFleet
-    if (fleet) {
-      if (fleet.count) actors.push({ program, fleet, flipped: viewFlip })
-      return
-    }
-    object.updateWorldMatrix(true, false)
-    const matrix = object.matrixWorld
-    const species = object.lucidDocument?.meridianWorld
-    const animal =
-      species === 'fox'
-        ? 1
-        : species === 'gull'
-          ? 2
-          : species === 'brambleStreet' && view.world.bramble
-            ? 3
-            : 0
-    // Past 120 metres, use only the instanced flock. Avoid dispatching
-    // hundreds of analytic surfaces for animals a few pixels across.
-    if (
-      animal &&
-      view.world.wildlife &&
-      view.eye.distanceToSquared(object.getWorldPosition(animalPoint)) > 144
-    )
-      return
-    const det = matrix.determinant()
-    if (det !== 0) actors.push({ program, matrix, animal, flipped: det < 0 !== viewFlip })
-  })
-  for (const program of standalone) {
-    const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
-    actors.push({ program, matrix, flipped: viewFlip })
-  }
-  return actors.filter(({ program }) => (program.visibleGroups ?? program.groups).length > 0)
-}
-
 // A shared device, but independent render targets, clocks and bind groups for
 // the main player and the node preview. No CPU pixel copies on hardware GPUs.
 // onLost(info): the device was lost while this stage was in use; the owner recovers (player.js) instead of
@@ -472,9 +425,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
-  const animalState = new Float32Array(36),
-    fleetView = new Float32Array(36),
-    characterView = new Float32Array(36)
+  const actorView = new Float32Array(36)
   const state = new Float32Array(36),
     vp = new Matrix4(),
     localVP = new Matrix4(),
@@ -597,22 +548,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const patrol = view.environment === 'docklands'
     if (outdoors) scenery ??= createCalderaGPU(device, gpu.format, depthFormat, view.economy)
     if (outdoors || patrol) effects ??= createFireGPU(device, gpu.format, depthFormat)
-    state.fill(0)
-    if (outdoors || patrol) {
-      view.mouth.toArray(state, 20)
-      state[23] = view.shadow ? 0.19 + view.pose.fire * 6.2 : 0
-      view.lure.pos.toArray(state, 24)
-      state[27] = view.showLure && view.lure.visible ? 1 : 0
-      state.set(view.crystal ?? [0.04, 0.77, 1], 28)
-      state[32] = patrol ? 2 : 1
-      state[34] = world.patrol?.yaw ?? 0
-    }
-    if (world.crumble) {
-      state[32] = 2
-      state[34] = world.crumble.yaw
-    }
-    state[19] = economy ? 1 : 0
-    state[33] = Math.max(0.000045, (economy ? 0.255 : 0.115) / height)
+    baseFieldState(state, view, economy, height)
     const channel = surface ? 'headset' : 'page'
     const encoder = device.createCommandEncoder()
     const counts = countDraws(encoder)
@@ -634,7 +570,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       if (fleet) {
         // One draw for every instance: poses in each instance's frame, light in env 5 (field-fleet.js).
         fleet.view(vp, eye)
-        batches[i].encode(encoder, fleetState(fleetView, state, fleet.light), null, fleet)
+        batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height }), null, fleet)
         continue
       }
       // Evaluate rays in actor space. Project the hit through the full
@@ -647,21 +583,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         eye.toArray(state, 16)
       }
       const clip = economy || gpu.fieldMode === 'portable' ? (matrix ? localVP : vp) : null
-      if (list[i].animal) {
-        // The eye and sun are actor-local. Squibb's mouth and crystal
-        // light are also local and must never leak into unrelated fields.
-        animalState.set(state)
-        animalState.fill(0, 20, 32)
-        animalState[32] = world.sparring ? 3 : 2
-        animalState[34] = matrix ? Math.atan2(matrix.elements[8], matrix.elements[10]) : 0
-        animalState[35] = list[i].animal
-        batches[i].encode(encoder, animalState, clip)
-      } else if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
-        // A field character under the world's light (field-character.js, env 4).
-        characterView.set(state)
-        characterState(characterView, { world, actor: world.crumble, matrix, eye, camera, height })
-        batches[i].encode(encoder, characterView, clip)
-      } else batches[i].encode(encoder, state, clip)
+      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height }), clip)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish

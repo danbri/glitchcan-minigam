@@ -1,0 +1,111 @@
+// The field actors of a view and the light of each: which programs draw, with which matrix, and the 36-float
+// view state each draws with (slots 20-35: flame, beacon, accent, control; field-shader.js reads them as the
+// material library's Light, materials.js). Shared by the WebGPU stage (field-gpu.js) and the WebGL2 stage
+// (gl-stage.js, field-material-gl.js), so both stages light a field alike. docs/sdf-materials-20261215.md.
+import { Vector3 } from 'three'
+import { characterState } from './field-character.js'
+import { fleetState } from './field-fleet.js'
+
+// Explicit programs can be standalone effects (such as a flying lure), or
+// refer to a scene actor. The scene hierarchy owns that actor's visibility
+// and transform, including when multiple instances share the same program.
+const animalPoint = new Vector3()
+export function fieldActors(view) {
+  const standalone = new Set(view.programs)
+  const actors = []
+  // A mirrored projection (Earth -1, moglob.js mirrorView: x scale negated) flips every actor's winding as a
+  // mirrored matrix does. (Not the determinant: a perspective projection's is negative unmirrored too.)
+  const pe = view.camera.projectionMatrix.elements
+  const viewFlip = pe[0] * pe[5] < 0
+  view.scene.traverse((object) => {
+    const program = object.program
+    if (!program?.groups) return
+    standalone.delete(program)
+    if (!view.camera.layers.test(object.layers)) return
+    for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return
+    // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
+    const fleet = object.fieldFleet
+    if (fleet) {
+      if (fleet.count) actors.push({ program, fleet, object, flipped: viewFlip })
+      return
+    }
+    object.updateWorldMatrix(true, false)
+    const matrix = object.matrixWorld
+    const species = object.lucidDocument?.meridianWorld
+    const animal =
+      species === 'fox'
+        ? 1
+        : species === 'gull'
+          ? 2
+          : species === 'brambleStreet' && view.world.bramble
+            ? 3
+            : 0
+    // Past 120 metres, use only the instanced flock. Avoid dispatching
+    // hundreds of analytic surfaces for animals a few pixels across.
+    if (
+      animal &&
+      view.world.wildlife &&
+      view.eye.distanceToSquared(object.getWorldPosition(animalPoint)) > 144
+    )
+      return
+    const det = matrix.determinant()
+    if (det !== 0) actors.push({ program, matrix, animal, object, flipped: det < 0 !== viewFlip })
+  })
+  for (const program of standalone) {
+    const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
+    actors.push({ program, matrix, flipped: viewFlip })
+  }
+  return actors.filter(({ program }) => (program.visibleGroups ?? program.groups).length > 0)
+}
+
+/**
+ * The state every actor of a view starts from (slots 19-35): the caldera's fire, lure and crystal light or
+ * the patrol's (env 1, 2), Crumble's place (env 2), economy and the pixel footprint (slot 33). view: the
+ * stage's view (world.fieldView() merged in); height: the target's height in pixels.
+ */
+export function baseFieldState(state, view, economy, height) {
+  const world = view.world
+  const outdoors = view.environment === 'caldera'
+  const patrol = view.environment === 'docklands'
+  state.fill(0)
+  if (outdoors || patrol) {
+    view.mouth.toArray(state, 20)
+    state[23] = view.shadow ? 0.19 + view.pose.fire * 6.2 : 0
+    view.lure.pos.toArray(state, 24)
+    state[27] = view.showLure && view.lure.visible ? 1 : 0
+    state.set(view.crystal ?? [0.04, 0.77, 1], 28)
+    state[32] = patrol ? 2 : 1
+    state[34] = world.patrol?.yaw ?? 0
+  }
+  if (world.crumble) {
+    state[32] = 2
+    state[34] = world.crumble.yaw
+  }
+  state[19] = economy ? 1 : 0
+  state[33] = Math.max(0.000045, (economy ? 0.255 : 0.115) / height)
+  return state
+}
+
+/**
+ * The state one actor (an entry of fieldActors) draws with: `state` itself, or `out` filled from it. A fleet
+ * takes its light in env 5 (field-fleet.js); an animal its own frame (env 2, 3 when sparring); the character
+ * of world.crumble the world's light (env 4, field-character.js). The eye and sun are actor-local: Squibb's
+ * mouth and crystal light must never leak into unrelated fields.
+ */
+export function actorFieldState(out, state, actor, { world, eye, camera, height }) {
+  const { program, matrix, fleet, animal } = actor
+  if (fleet) return fleetState(out, state, fleet.light)
+  if (animal) {
+    out.set(state)
+    out.fill(0, 20, 32)
+    out[32] = world.sparring ? 3 : 2
+    out[34] = matrix ? Math.atan2(matrix.elements[8], matrix.elements[10]) : 0
+    out[35] = animal
+    return out
+  }
+  if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
+    out.set(state)
+    return characterState(out, { world, actor: world.crumble, matrix, eye, camera, height })
+  }
+  return state
+}

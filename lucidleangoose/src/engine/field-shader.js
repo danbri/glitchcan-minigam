@@ -1,5 +1,6 @@
 import { sceneOutputWGSL } from './scene-output.js'
 import { NEAR_Z } from './depth.js'
+import { materialSource } from './materials.js'
 
 // Both passes consume the same animated parameters and evaluate the same
 // analytic primitives, Boolean operators, pigments, depth and lighting.
@@ -178,7 +179,8 @@ fn slab(origin:vec3f,ray:vec3f,low:vec3f,high:vec3f)->vec2f {
 }
 ${depthFunctions}
 ${profile ? profileFunctions : ''}
-// Character hair (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md).
+// Character hair displacement (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md). The hair's
+// pattern functions (m_turing, m_locks, m_hairWarp) and its look are in the material library (materials.js).
 // The pattern lives in the frame of the region's first primitive, an ellipsoid
 // that follows its bone, so it moves with the limb. Turing pattern: near the
 // onset of a Turing instability the pattern is dominated by modes on the
@@ -191,85 +193,44 @@ ${profile ? profileFunctions : ''}
 // (shading only). Displacement, inward only, near the eye only:
 // h = HAIR_DEPTH*(.5-.5*T), T = clamp(1.6*mean of 6 cosines), so
 // |grad T| <= 1.6*k_c*(1+1.35) = 26.3/m, so |grad h_T| <= .035*.5*26.3 = .461;
-// with the locks below (+.6) the bound is 1 + 1.061 <= 2.07, and the step
+// the locks (value noise stretched along the bone, about .14 m across and .7 m along:
+// |grad| <= 1.5*sqrt(2*7^2+1.4^2) = 15.0/m) at LOCK_DEPTH .04 add .6;
+// with the locks the bound is 1 + 1.061 <= 2.07, and the step
 // (d+h)/2.07 cannot cross the surface (the argument of step_keeps_sign in
 // lean/March.lean with L = 2.07; an argument, not a Lean proof). Outside
-// the shell (d >= HAIR_SHELL) the plain d is a safe step.
+// the shell (d >= HAIR_SHELL) the plain d is a safe step. A change to m_turing, m_locks or
+// these depths in the material library changes this bound: check it.
 var<private> regionInfo:vec4f;
-var<private> hairGlow:f32;
-var<private> hairSpec:vec3f;
-var<private> hairDiffuse:f32;
-const HAIR_DEPTH=.035;
 const HAIR_SHELL=.12;
 const HAIR_L=2.07;
-const TURING_K=7.;
-const TURING_DIRS=array<vec3f,6>(vec3f(.894,.447,0.),vec3f(-.276,.447,.851),vec3f(-.276,.447,-.851),vec3f(.724,-.447,.526),vec3f(.724,-.447,-.526),vec3f(0.,1.,0.));
-const TURING_PHASE=array<f32,6>(.3,1.9,4.1,2.6,5.2,.8);
-fn hash3(p:vec3f)->f32{
- let q=fract(p*.1031);
- let r=q+vec3f(dot(q,q.yzx+vec3f(33.33)));
- return fract((r.x+r.y)*r.z);
-}
-fn noise3(p:vec3f)->f32{
- let i=floor(p);
- let f=fract(p);
- let u=f*f*(vec3f(3)-2.*f);
- let a=mix(mix(hash3(i),hash3(i+vec3f(1,0,0)),u.x),mix(hash3(i+vec3f(0,1,0)),hash3(i+vec3f(1,1,0)),u.x),u.y);
- let b=mix(mix(hash3(i+vec3f(0,0,1)),hash3(i+vec3f(1,0,1)),u.x),mix(hash3(i+vec3f(0,1,1)),hash3(i+vec3f(1,1,1)),u.x),u.y);
- return mix(a,b,u.z);
-}
-fn grad3(i:vec3f)->vec3f{
- let h=hash3(i)*6.2832;
- let z=hash3(i+vec3f(17.1))*2.-1.;
- let r=sqrt(max(0.,1.-z*z));
- return vec3f(r*cos(h),r*sin(h),z);
-}
-// Perlin gradient noise, about -1..1.
-fn perlin3(p:vec3f)->f32{
- let i=floor(p);
- let f=fract(p);
- let u=f*f*f*(f*(f*6.-vec3f(15.))+vec3f(10.));
- var v=array<f32,8>();
- for(var c=0u;c<8u;c++){
-  let o=vec3f(f32(c&1u),f32((c>>1u)&1u),f32((c>>2u)&1u));
-  v[c]=dot(grad3(i+o),f-o);
+// The surface finishes and their lighting, compiled from the material library (materials.js, material-ir.js;
+// docs/sdf-materials-20261215.md): the same source is compiled to GLSL for the WebGL2 stage.
+${materialSource('wgsl')}
+// The material library's extern: 1 minus the field's occlusion along n (two probes of the region's distance).
+fn m_occlusion(p:vec3f,n:vec3f)->f32{
+ var cavity=1.;
+ for(var k=0u;k<2u;k++){
+   let reach=.7+1.1*f32(k);
+   cavity-=.42*max(0.,reach-regionDistance(regionInfo,p+n*reach))/reach;
  }
- let x0=mix(v[0],v[1],u.x);let x1=mix(v[2],v[3],u.x);let x2=mix(v[4],v[5],u.x);let x3=mix(v[6],v[7],u.x);
- return 1.6*mix(mix(x0,x1,u.y),mix(x2,x3,u.y),u.z);
-}
-fn hairWarp(q:vec3f)->vec3f{
- let s=q*.3;
- return 1.*vec3f(noise3(s),noise3(s+vec3f(19.7,3.1,7.3)),noise3(s+vec3f(5.2,23.9,11.4)))-vec3f(.5);
-}
-// The Turing field T in -1..1 and its gradient (warp Jacobian left out of the gradient).
-fn turing(q:vec3f)->vec4f{
- let w=q+hairWarp(q);
- var t=0.;
- var g=vec3f(0);
- for(var i=0u;i<6u;i++){
-  let ph=TURING_K*dot(TURING_DIRS[i],w)+TURING_PHASE[i];
-  t+=cos(ph);
-  g-=sin(ph)*TURING_K*TURING_DIRS[i];
- }
- return vec4f(g/6.,t/6.)*vec4f(1.6,1.6,1.6,1.6);
+ return cavity;
 }
 fn furFrame(info:vec4f,p:vec3f)->vec3f{
  let f=fields[u32(info.x)];
  if(f.origin.w==0.){return spin(vec4f(-f.rotation.xyz,f.rotation.w),p-f.origin.xyz);}
  return p;
 }
-// Locks: value noise stretched along the bone (local y), about .14 m across
-// and .7 m along; |grad| <= 1.5*sqrt(2*7^2+1.4^2) = 15.0/m, so a depth of
-// LOCK_DEPTH = .04 adds .6 to the bound.
-const LOCK_DEPTH=.04;
-const LOCK_SCALE=vec3f(7.,1.4,7.);
-fn locks(q:vec3f)->f32{return noise3(q*LOCK_SCALE);}
+// The quaternion from the fur frame to the actor (identity unless the first primitive is an ellipsoid).
+fn furTurn(info:vec4f)->vec4f{
+ let f=fields[u32(info.x)];
+ return select(vec4f(0,0,0,1),f.rotation,f.origin.w==0.);
+}
 fn furDistance(info:vec4f,p:vec3f,fur:f32)->f32{
  let d=regionDistance(info,p);
  if(fur<=0. || d>=HAIR_SHELL){return d;}
  let q=furFrame(info,p);
- let t=clamp(turing(q).w,-1.,1.);
- return (d+fur*(HAIR_DEPTH*(.5-.5*t)+LOCK_DEPTH*(1.-locks(q))))/HAIR_L;
+ let t=clamp(m_turing(q).w,-1.,1.);
+ return (d+fur*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q))))/HAIR_L;
 }
 // Negative distance signals a miss. Return before running surface and
 // lighting code, including on implementations that demote a discard to
@@ -377,273 +338,17 @@ fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
  }
  return result;
 }
-fn cell(p:vec2f)->f32{
- let u=fract(vec3f(p.xyx)*.1031);
- let v=u+vec3f(dot(u,u.yzx+vec3f(33.33)));
- return fract((v.x+v.y)*v.z);
-}
-fn pigment(p:vec2f)->f32{
- let i=floor(p);
- let s=fract(p);
- let a=s*s*(vec2f(3)-2.*s);
- return mix(mix(cell(i),cell(i+vec2f(1,0)),a.x),mix(cell(i+vec2f(0,1)),cell(i+vec2f(1,1)),a.x),a.y);
-}
-// Env 5: hard surfaces (vehicles) under the world's sun and sky (field-fleet.js
-// fleetState): beacon.xyz the sun (world frame), accent.rgb the direct light,
-// accent.w the sky light, flame.rgb the zenith colour. Normals turn to the
-// world by pose.turn (a zero quaternion is no turn). Finishes from 16
-// (field-program.js surfaceFinishes): a clear coat over paint (Schlick's
-// Fresnel term reflects the sky, a sharp sun glint), tinted glass that mostly
-// reflects, chrome, rubber, and lamps that glow by pose.light.x.
-fn hardSurface(f:Stamp,p:vec3f,normal:vec3f,view:vec3f)->vec3f{
- let finish=i32(f.finish)-16;
- var n=spin(pose.turn,normal);
- let v=spin(pose.turn,view);
- let sun=unit(camera.beacon.xyz);
- let key=camera.accent.rgb;
- let amb=camera.accent.w;
- let zenith=camera.flame.rgb;
- let horizon=mix(zenith,vec3f(.86,.88,.9)*amb,.55);
- var albedo=max(f.paint.rgb,vec3f(0));
- // Rust (finish 21, docs/parkie-20261215.md): paint that rusts from the
- // ground up (actor metres: most below 1.3 m), in blotches and streaks that
- // run down, with dark pits that also tilt the normal. A gradient in the shader,
- // so it shows at phone size (buried colour shapes do not). pose.light.y adds
- // to it: a unit's wear (field-fleet.js lights[4 i + 1]; 0 for others).
- var rust=0.;
- if(finish==5){
-   let a=p.xy+p.z*vec2f(.63,.73);
-   let blot=.6*pigment(a*2.7)+.4*pigment(a*7.3);
-   let drip=pigment(vec2f((p.x+p.z)*13.,p.y*1.1));
-   rust=clamp(.9*smoothstep(1.4,.1,p.y)+1.7*(blot-.5)+.6*(drip-.45)+pose.light.y,0.,1.);
-   let grain=pigment(a*41.);
-   let pit=smoothstep(.68,.93,grain)*rust;
-   albedo=mix(albedo,mix(vec3f(.46,.16,.045),vec3f(.15,.055,.025),pigment(a*11.)),rust)*(1.-.55*pit);
-   n=unit(n+.45*rust*(vec3f(grain,pigment(a*37.+7.),pigment(a*29.+3.))-.5));
- }
- let r=reflect(-v,n);
- let ground=vec3f(.05,.05,.052)*amb+key*.02;
- let sky=select(mix(horizon,zenith,smoothstep(0.,.6,r.y)),ground,r.y<-.02);
- let face=clamp(dot(n,v),0.,1.);
- let fresnel=.04+.96*pow(1.-face,5.);
- let ndl=max(dot(n,sun),0.);
- let fill=mix(vec3f(.36,.34,.31),vec3f(.62,.7,.82),.5+.5*n.y)*amb;
- // the car's own shade underneath (actor metres, ground at y=0)
- let under=.45+.55*smoothstep(.05,.55,p.y);
- let diffuse=albedo*(key*ndl+fill*under);
- let hv=unit(v+sun);
- let glint=key*pow(max(dot(n,hv),0.),420.)*6.*step(0.,ndl);
- var rgb=diffuse;
- if(finish==0){rgb=diffuse*(1.-fresnel*.5)+fresnel*sky*.9+glint+key*pow(max(dot(n,hv),0.),40.)*.08;}
- else if(finish==1){rgb=albedo*fill*.35+mix(.06,1.,fresnel)*sky*(.55+.45*albedo/max(.001,max(albedo.r,max(albedo.g,albedo.b))))+glint;}
- else if(finish==2){rgb=albedo*mix(sky,horizon,.3)*mix(.75,1.,fresnel)+albedo*key*ndl*.2+glint*1.4;}
- else if(finish==3){rgb=diffuse*.9+sky*fresnel*.12+key*pow(max(dot(n,hv),0.),18.)*.03;}
- else if(finish==4){rgb=diffuse*.5+fresnel*sky*.5+glint;}
- else if(finish==5){rgb=mix(diffuse*(1.-fresnel*.3)+fresnel*sky*.3+glint*.4,diffuse*.92+key*pow(max(dot(n,hv),0.),10.)*.025,rust);}
- else{rgb+=sky*fresnel*.1+key*pow(max(dot(n,hv),0.),30.)*.05;}
- rgb+=albedo*f.paint.w*pose.light.x;
- let highlight=max(vec3f(0),rgb-vec3f(.6));
- return pow(clamp(min(rgb,vec3f(.6))+.4*(vec3f(1)-exp(-highlight*2.5)),vec3f(0),vec3f(1)),vec3f(.454545));
-}
+// A surface point to its colour: the finish and the lighting model come from the material library
+// (m_surfaceColor); this adapter only gathers what the field knows (Ctx) and the view's light (Light).
+// Env 5 (hard surfaces, field-fleet.js) shades in the world frame: normals and the view turn by pose.turn.
 fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec3f{
- if(camera.control.x==5.){return hardSurface(f,p,normal,view);}
- let finish=i32(f.finish);
- let face=clamp(dot(normal,view),0.,1.);
- let rim=pow(1.-face,3.);
  let env=camera.control.x;
- let species=camera.control.w;
- let a=loc.xy+loc.z*vec2f(.63,.73);
- var n=normal;
- var albedo=max(f.paint.xyz,vec3f(0));
- var spec=.055;
- var rough=30.;
- var scatter=vec3f(0);
- if(finish==1){
-   // Soft imbrication in the skin. A continuous, staggered set of
-   // ridges replaces the cell boundaries of individually shaded scales.
-   let wave=pigment(a*4.0);
-   let uv=a*vec2f(37.,47.)+wave*2.;
-   let scallop=sin(uv.y+1.6*cos(uv.x*.5)+.32*sin(uv.x*1.5));
-   let grain=pigment(a*43.);
-   let pore=pow(.5+.5*scallop,4.);
-   n=unit(n+vec3f(.065*sin(uv.x)*scallop,.06*scallop,.065*(grain-.5)));
-   albedo*=.57+.33*wave+.18*grain-.145*pore;
-   spec=.1+.066*wave;
-   rough=51.;
- }else if(finish==2){
-   let grain=pigment(a*vec2f(62.,14.));
-   let band=.5+.5*sin(loc.y*49.+loc.x*4.+grain*2.);
-   albedo*=.80+.053*band+.16*grain;
-   n=unit(n+vec3f(.008,band*.021,0));
-   spec=.104;
- }else if(finish==3){
-   albedo*=.9+.08*pigment(a*19.)+.04*pigment(a*51.);
- }else if(finish==4){
-   let uv=loc.xy;
-   let grain=pigment(uv*vec2f(4.3,9.));
-   let stria=uv.x*40.+sin(uv.y*4.+grain)*1.6;
-   let veins=pow(.5+.5*sin(stria+2.3*grain),10.);
-   let density=.76+grain*.33+.13*sin(stria*.36)-veins*.21;
-   albedo*=density;
-   scatter=albedo*vec3f(1.35,.7,.33)*(.24+.55*face)*(.55+.55*max(normal.z,0.));
-   spec=.018;
- }else if(finish==5){spec=.22;rough=65.;}
- else if(finish==6){spec=.88;rough=105.;}
- else if(finish==7){
-   let uv=a*select(1.,4.2,species>0.);
-   let grain=.7*pigment((uv+vec2f(sin(uv.y*11.)*.013,0))*vec2f(82.,18.))+.3*pigment(uv*113.);
-   albedo*=.89+.15*grain;
-   n=unit(n+vec3f(.07*(grain-.5),.01,0));
-   spec=.018;
- }
- var cavity=1.;
- hairGlow=1.;
- hairSpec=vec3f(0);
- hairDiffuse=-1.;
- if(finish==9){
-   // Hair: stripes of the Turing field, strands along the flow (stripe tangent
-   // turned by Perlin swirl), Kajiya-Kay highlights (a white primary shifted to
-   // the tip, a tinted secondary), grime by height and noise. Fine strands fade
-   // with distance (beacon.w, 0 at phone size); stripes and sheen stay.
-   let fur=select(0.,camera.beacon.w,env==4.);
-   let f0=fields[u32(regionInfo.x)];
-   let rotated=f0.origin.w==0.;
-   let q=furFrame(regionInfo,p);
-   let tz=turing(q);
-   let stripe=.5+.5*clamp(tz.w,-1.,1.);
-   let toWorld=select(vec4f(0,0,0,1),f0.rotation,rotated);
-   let gW=spin(toWorld,tz.xyz);
-   // the comb: down and back over the body; the stripes' tangent, turned to
-   // agree with it, bends the flow where the pattern is strong; Perlin swirls it
-   var comb=vec3f(0,-1,-.6)-n*dot(n,vec3f(0,-1,-.6));
-   if(dot(comb,comb)<1e-6){comb=cross(n,vec3f(1,0,0));}
-   comb=unit(comb);
-   var tang=cross(n,gW);
-   let strength=clamp(length(tang)/(1.6*TURING_K),0.,1.);
-   tang=unit(tang+comb*1e-4);
-   tang=select(tang,-tang,dot(tang,comb)<0.);
-   var flow=unit(mix(comb,tang,.75*strength*abs(dot(tang,comb))));
-   let swirl=.8*perlin3(q*.45);
-   flow=unit(flow*cos(swirl)+cross(n,flow)*sin(swirl));
-   let across=cross(n,flow);
-   // strands: noise stretched along the bone, in two sizes, swirled by the
-   // pattern's warp; continuous everywhere (no dependence on the flow's sign)
-   // swirl: the value-noise warp and the Turing field bend the strands sideways
-   let sw=q+1.2*hairWarp(q)+vec3f(.12*tz.w,0.,.12*tz.w);
-   let fine=noise3(sw*vec3f(18.,3.,18.)+vec3f(4.1));
-   let strand=smoothstep(.2,.8,.5*locks(sw)+.5*fine);
-   let clump=noise3(q*vec3f(2.4,.5,2.4)+vec3f(9.3));
-   // locks are 1/7 m wide: fade them where a pixel covers more than half of one
-   let footprint=length(p-camera.eye.xyz)*camera.control.y;
-   let detail=mix(.6,1.,fur)*clamp(1.-(footprint*12.-.5),0.,1.);
-   // the locks' relief (the same field as the displacement) and the strands across the flow
-   let lk=locks(q);
-   let e=.05;
-   let lg=vec3f(locks(q+vec3f(e,0,0)),locks(q+vec3f(0,e,0)),locks(q+vec3f(0,0,e)))-vec3f(lk);
-   let lockN=spin(toWorld,lg/e)*LOCK_DEPTH*1.6;
-   n=unit(n+lockN*mix(.5,1.,fur)+across*((strand-.5)*.7*detail)-gW*(HAIR_DEPTH*.12*fur));
-   // colour: stripes, clumps, grime (more on the lower limbs), grubby specks
-   let dirt=.6*noise3(p*.7+vec3f(3.1))+.4*noise3(p*2.3);
-   let low=1.-smoothstep(.5,6.,p.y);
-   let grime=clamp(.3*dirt+.6*low-.1,0.,.8);
-   albedo*=(.88+.18*stripe)*(.9+.2*clump)*mix(1.,.45+1.*strand,detail)*(.62+.55*lk);
-   // lighter, warmer tips where the strands catch the light
-   albedo=mix(albedo,albedo*vec3f(1.5,1.3,1.1),.5*strand*detail*stripe);
-   albedo=mix(albedo,vec3f(.105,.08,.055),grime*.7);
-   albedo*=1.-.35*step(.86,hash3(floor(q*7.)))*grime*detail;
-   // Kajiya-Kay with the sun (env 4 lights it; beacon.xyz the sun)
-   let L=unit(camera.beacon.xyz);
-   let H=unit(L+view);
-   let t1=unit(flow+n*.12);
-   let t2=unit(flow-n*.2);
-   let s1=pow(sqrt(max(0.,1.-dot(t1,H)*dot(t1,H))),60.);
-   let s2=pow(sqrt(max(0.,1.-dot(t2,H)*dot(t2,H))),22.);
-   let tl=dot(flow,L);
-   hairDiffuse=mix(max(dot(n,L),0.),sqrt(max(0.,1.-tl*tl))*max(0.,dot(n,L)+.25)/1.25,.6);
-   hairSpec=(vec3f(.05,.047,.043)*s1+albedo*1.1*s2)*(.6+.4*stripe)*mix(1.,.6+.8*strand,detail);
-   hairGlow=(.6+.4*smoothstep(.2,.9,stripe))*(.6+.4*strand);
-   for(var k=0u;k<2u;k++){
-     let reach=.7+1.1*f32(k);
-     cavity-=.42*max(0.,reach-regionDistance(regionInfo,p+n*reach))/reach;
-   }
-   cavity=clamp(cavity,.35,1.)*(.6+.4*smoothstep(0.,2.4,p.y))*(.92+.08*stripe);
-   spec=0.;
-   rough=12.;
- }
- // Baked sugar, with a gradual caramel edge, fine pores and a warm rim.
- if(finish==8){
-   let crust=.63*pigment(a*.72)+.25*pigment(a*2.2)+.12*pigment(a*6.1);
-   let grain=pigment(a*12.5);
-   let pore=smoothstep(.72,.96,grain);
-   let toasted=smoothstep(.46,.82,crust+.065*pore+.085*max(0.,n.y));
-   albedo*=mix(vec3f(1.,.995,.98),vec3f(.79,.292,.076),toasted);
-   albedo*=1.-.18*pore;
-   scatter=vec3f(.125,.053,.019)*(.28+rim)*(1.-toasted);
-   spec=.024+.068*toasted;
- }
- let day=select(1.,0.,env==1.);
- let yaw=camera.control.z;
- let localSun=vec3f(.77*cos(yaw)+.67*sin(yaw),.43,.77*sin(yaw)-.67*cos(yaw));
- let key=unit(select(mix(vec3f(.55,.85,.55),vec3f(-.6,.88,.67),day),localSun,env==2.));
- let sun=unit(vec3f(-.79,.45,-.57));
- let sky=mix(vec3f(.29,.19,.147),vec3f(.41,.55,.8),n.y*.5+.5);
- let warm=vec3f(1.,.445,.16);
- let diffuse=max(0.,dot(key,n));
- let bounce=max(0.,dot(sun,n));
- let occ=select(1.,.32+.68*smoothstep(.02,1.32,p.y),env==1.);
- let front=mix(vec3f(.49,.72,1.12),vec3f(1.18,1.01,.82),day);
- let base=albedo*(sky*mix(.39,.61,day)+diffuse*front+warm*bounce*2.12);
- let glint=spec*pow(max(0.,dot(unit(view+key),n)),rough);
- let border=(.011+.64*rim)*(.18+1.55*bounce);
- var rgb=occ*(base+scatter+front*glint+warm*border+vec3f(.26,.52,.95)*rim*diffuse*.33);
- if(env==2.){
-   let ambient=mix(vec3f(.26,.24,.216),vec3f(.59,.77,1.),.5+.5*n.y);
-   let foot=select(.37+.63*smoothstep(0.,select(1.2,.16,species==1.),p.y),1.,species==2.);
-   let skyGloss=vec3f(.13,.2,.29)*rim*(.4+.6*max(n.y,0.));
-   rgb=foot*(albedo*(ambient+vec3f(1.08,1.00,.83)*diffuse)+scatter*.6+skyGloss+glint);
- }
- if(env==3.){
-    // Warm backlight and cool sky fill in the clearing. Direction is
-    // transformed to each fox's own frame before shading its implicit skin.
-    let light=unit(vec3f(-.32*cos(yaw)+.85*sin(yaw),.48,-.32*sin(yaw)-.85*cos(yaw)));
-    let fill=mix(vec3f(.35,.30,.29),vec3f(.6,.68,.78),.5+.5*n.y);
-    let sunlit=max(0.,dot(n,light));
-    let edgeLight=vec3f(1.,.62,.23)*rim*(.09+.78*sunlit);
-    let sheen=.82*spec*pow(max(0.,dot(unit(view+light),n)),rough)+.54*glint;
-    let shadow=.34+.66*smoothstep(.0,.165,p.y);
-    rgb=shadow*(albedo*(fill+vec3f(.90,.67,.39)*sunlit)+edgeLight+sheen+scatter);
- }
- if(env==4.){
-   // A character under the world's sun and sky (field-character.js): beacon.xyz
-   // the sun in the actor's frame, accent.rgb the direct light, accent.w the sky
-   // light, flame a round lantern (actor frame, intensity). Wrapped diffuse with a
-   // warm band where light enters the fur, a back-lit fur halo, field AO.
-   let sunDir=unit(camera.beacon.xyz);
-   let keyLight=camera.accent.rgb;
-   let skyLight=mix(vec3f(.3,.28,.26),vec3f(.56,.66,.86),.5+.5*n.y)*camera.accent.w;
-   let ndl=dot(n,sunDir);
-   let wrapped=max(0.,(ndl+.45)/1.45);
-   let enter=vec3f(1.,.6,.4)*max(0.,wrapped-max(ndl,0.));
-   // hair: a rim tinted by the hair; bare skin (finish 3 in env 4): matte, a faint rim
-   let halo=rim*(skyLight*.55+keyLight*.9*pow(max(0.,dot(-view,sunDir)),2.))*select(select(vec3f(1.),vec3f(.25),finish==3),albedo*5.,finish==9);
-   let gloss=select(spec,.012,finish==3)*pow(max(0.,dot(unit(view+sunDir),n)),select(rough,14.,finish==3))*keyLight;
-   let toLamp=camera.flame.xyz-p;
-   let lampFall=camera.flame.w/(1.+.09*dot(toLamp,toLamp));
-   let lamp=vec3f(1.,.6,.28)*lampFall*(.25+.75*max(0.,(dot(n,unit(toLamp))+.3)/1.3));
-   let direct=select(max(ndl,0.)+.55*enter,hairDiffuse+.3*enter,hairDiffuse>=0.);
-   rgb=cavity*(albedo*(skyLight+keyLight*direct+lamp)+halo+hairSpec*keyLight)+gloss;
-   // a glow in the hair follows its stripes; elsewhere emission is uniform
-   rgb+=select(albedo,vec3f(1.,.62,.3)*.5,finish==9)*f.paint.w*hairGlow;
- }else{
- rgb+=albedo*f.paint.w;
- let toFire=camera.flame.xyz-p;
- let heat=camera.flame.w/(.2+dot(toFire,toFire));
- rgb+=vec3f(1.,.23,.026)*heat*(albedo+.12)*(.29+.71*max(0.,dot(n,unit(toFire))));
- let toGem=camera.beacon.xyz-p;
- rgb+=camera.accent.rgb*camera.beacon.w*(.018+albedo)*max(0.,dot(n,unit(toGem)))/(.16+dot(toGem,toGem));
- }
- let highlight=max(vec3f(0),rgb-vec3f(.6));
- return pow(clamp(min(rgb,vec3f(.6))+.4*(vec3f(1)-exp(-highlight*2.5)),vec3f(0),vec3f(1)),vec3f(.454545));
+ let hard=env==5.;
+ let ng=select(normal,spin(pose.turn,normal),hard);
+ let v=select(view,spin(pose.turn,view),hard);
+ let c=Ctx(p,loc,furFrame(regionInfo,p),furTurn(regionInfo),v,ng,unit(camera.beacon.xyz),
+   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env);
+ return m_surfaceColor(c,f.paint,f.finish,Light(camera.flame,camera.beacon,camera.accent,camera.control,pose.light.x));
 }
 struct Fragment {
  @location(0) color:vec4f,
