@@ -125,6 +125,9 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'find_places',
     'features_at',
     'go_to',
+    'fly_to',
+    'get_flight',
+    'gaze_flight',
     'stop_flight',
     'set_time',
     'get_story_vars',
@@ -162,6 +165,9 @@ test('every tool has a valid object schema, a description and a read-only flag',
     find_places: true,
     features_at: true,
     go_to: false,
+    fly_to: false,
+    get_flight: true,
+    gaze_flight: false,
     stop_flight: false,
     set_time: false,
     get_story_vars: true,
@@ -278,14 +284,17 @@ test('go_to glides, stops on stop_flight, and refuses bad destinations', async (
     pitch_deg: 30,
   })
   assert.equal(r.motion, 'moving')
-  assert.equal(r.duration_s, 3)
+  // 3 s asked (the default); the flight system lengthens it when 3 s would break its comfort limits
+  assert.ok(r.duration_s >= 3, String(r.duration_s))
+  assert.equal(r.flight.status, 'moving')
   const start = player.camera.position.clone()
   run(16)
   run(1500)
   assert.equal(api.motion.status, 'moving')
   const mid = player.camera.position.clone()
   assert.ok(mid.distanceTo(start) > 0)
-  run(2000)
+  assert.ok((await api.call('get_flight')).progress > 0)
+  run(r.duration_s * 1000)
   assert.equal(api.motion.status, 'arrived')
   const v = await api.call('get_view')
   assert.ok(Math.abs(v.camera.range - 400) < 0.5, String(v.camera.range))
@@ -510,7 +519,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 21)
+  assert.equal(registry.size, 24)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)

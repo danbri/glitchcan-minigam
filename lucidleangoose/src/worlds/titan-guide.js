@@ -100,11 +100,14 @@ export function createGuide({ go, say, rooms = false, onEnd = null, tours = {}, 
       return
     }
     const s = G.stops[G.stop]
-    if (!go(s.place, s.fly ?? GUIDE_FLY_S)) return next()
+    // go() may return the flight's real length (the shared flight system lengthens a flight that would break its
+    // comfort limits): the words keep to it
+    const went = go(s.place, s.fly ?? GUIDE_FLY_S)
+    if (!went) return next()
     const text = s.note ? note?.(s.place) : null
     G.queue = text ? [{ text }] : [...(s.lines ?? [])]
     G.phase = 'fly'
-    G.left = (s.fly ?? GUIDE_FLY_S) * 0.62
+    G.left = (typeof went === 'number' ? went : (s.fly ?? GUIDE_FLY_S)) * 0.62
   }
   return {
     start(name = 'short') {

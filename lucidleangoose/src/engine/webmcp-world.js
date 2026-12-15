@@ -28,8 +28,9 @@ import { BROWSER_AGENT, CREATABLE, PERSON, agentCaller, createCameraRegistry, pe
 import { readShare, shareHash, shareOf } from '../time-place.js'
 import { multiversePlaces, MAP_ROUTE } from '../multiverse.js'
 import { storyVars, parseStoryValue } from './story-vars.js'
+import { flyCamera, flightFrameOf } from './flight-run.js'
 
-export const WORLD_API_VERSION = '0.4.1'
+export const WORLD_API_VERSION = '0.5.0'
 
 // Geo-referenced worlds. Inside the engine they draw in a scene frame (x east
 // on the National Grid, y up, z south, metres from One Canada Square; see
@@ -226,67 +227,6 @@ function relative(bearing) {
   if (a > 150) return 'behind'
   const side = d > 0 ? 'right' : 'left'
   return a < 65 ? 'ahead ' + side : a < 115 ? side : 'behind ' + side
-}
-
-/**
- * A glide on a globe between two camera poses (world units: eye and target
- * from and to), as a function of k in [0, 1] -> [eye, target]. The target
- * moves along the great circle (slerp of body-centred directions) with its
- * height interpolated; the eye keeps the pose's direction in the tangent
- * frame under the target, its range interpolated in log space with a hop
- * (to 1.2 times the distance between the targets at mid-flight) so a long glide rises
- * over the body instead of cutting through it. Short glides (targets within
- * 20 km and ranges within a factor 4) return null: straight lines, as before.
- */
-export function globePath(G, eye0, target0, eye1, target1) {
-  const k = G.scale
-  const m = (p) => p.map((v) => v / k)
-  const C = G.centre
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-  const pose = (eye, target) => {
-    const t = G.tangent(m(target))
-    const d = [0, 1, 2].map((i) => eye[i] / k - target[i] / k)
-    const r = Math.hypot(...d) || 1e-9
-    const dir = [dot(d, t.east) / r, dot(d, t.north) / r, dot(d, t.up) / r]
-    const c = m(target).map((v, i) => v - C[i])
-    const cl = Math.hypot(...c)
-    return { u: c.map((v) => v / cl), alt: t.h, r, dir }
-  }
-  const a = pose(eye0, target0),
-    b = pose(eye1, target1)
-  const angle = Math.acos(Math.min(1, Math.max(-1, dot(a.u, b.u)))),
-    dist = angle * G.radius
-  if (dist < 20000 && Math.max(a.r, b.r) / Math.min(a.r, b.r) < 4) return null
-  // The hop: at mid-flight the range reaches 1.2 times the distance between the targets (when that is longer).
-  const peak = Math.max(0, Math.log(1.2 * dist) - (Math.log(a.r) + Math.log(b.r)) / 2)
-  const raw = (f) => {
-    // Slerp of the directions from the body's centre (the great circle of the Gaussian sphere).
-    let u = a.u
-    if (angle > 1e-9) {
-      const s0 = Math.sin((1 - f) * angle) / Math.sin(angle),
-        s1 = Math.sin(f * angle) / Math.sin(angle)
-      u = [0, 1, 2].map((i) => a.u[i] * s0 + b.u[i] * s1)
-    }
-    // The point in that direction, then the target height interpolated (ellipsoid heights).
-    const g = G.geodetic(u.map((v, i) => C[i] + v * G.radius))
-    const T = G.frame.toLocal(g.lon, g.lat, a.alt + (b.alt - a.alt) * f)
-    const t = G.tangentAt(g.lon, g.lat)
-    const r = Math.exp(Math.log(a.r) + (Math.log(b.r) - Math.log(a.r)) * f + peak * Math.sin(Math.PI * f))
-    let d = [0, 1, 2].map((i) => a.dir[i] + (b.dir[i] - a.dir[i]) * f)
-    const dl = Math.hypot(...d) || 1
-    d = d.map((v) => v / dl)
-    const E = [0, 1, 2].map((i) => T[i] + (t.east[i] * d[0] + t.north[i] * d[1] + t.up[i] * d[2]) * r)
-    return [E.map((v) => v * k), T.map((v) => v * k)]
-  }
-  // The great-circle point's geodetic latitude differs a little from the target's own (tens of metres):
-  // blend that difference out so the glide starts and ends exactly at the given poses.
-  const [e0, t0] = raw(0),
-    [e1, t1] = raw(1)
-  const fix = (p, q0, q1, x0, x1, f) => p.map((v, i) => v + (1 - f) * (x0[i] - q0[i]) + f * (x1[i] - q1[i]))
-  return (f) => {
-    const [e, t] = raw(f)
-    return [fix(e, e0, e1, eye0, eye1, f), fix(t, t0, t1, target0, target1, f)]
-  }
 }
 
 function result(data) {
@@ -1375,6 +1315,9 @@ export function worldTools(host) {
   // ---------- smooth camera motion (moglob-guide: gentle, stoppable)
   // Each camera has its own motion state; the person's input stops only the person's glide.
   function stopMotion(reason = 'stopped', entry = camOf()) {
+    // a flight a world drives itself (Drift City's trips) is the person's too
+    const own = entry.id === 'person' ? player()?.flight : null
+    if (own && own !== entry.motion.flight) own.stop(reason)
     const m = entry.motion
     if (m.status === 'moving') {
       m.token++
@@ -1382,59 +1325,83 @@ export function worldTools(host) {
     }
     return { camera: { id: entry.id, name: entry.name, owner: entry.owner }, motion: m.status }
   }
-  function glide(eye, target, seconds) {
+  // Every camera move goes through the shared flight system (flight.js plans the path and the gaze, flight-run.js
+  // drives the camera; docs/flight-20261215.md). seconds: 0 a jump, null the planner's own pace, else the asked
+  // length (lengthened when it would break the comfort limits). spec: style, gaze, look, via, sights,
+  // speed_m_s, clearance_m. Returns the run (or null for a jump).
+  function afterPose(entry) {
     const p = player()
+    const c = entry.controls
+    const G = globeOf()
+    // On a globe: up and tilt limits of the new target before OrbitControls clamps the pose to them.
+    // A look camera takes the local up only (its planes stay its own).
+    if (entry.id === 'person') world()?.moglob?.alignCamera?.(entry.object, c)
+    else if (G) entry.object.up.fromArray(tangentUnder(G, entry.target.toArray()).up)
+    if (c) c.update?.()
+    else cams.aim(entry)
+    p.stillFrame = null
+    // an agent's move of the person's view counts as a move of theirs (cameras.js followRig lets go)
+    if (c && entry.id === 'person') c.personMoves = (c.personMoves ?? 0) + 1
+    if (!c) host.onCameras?.()
+  }
+  function flightFrame() {
+    const w = world()
+    const graph = geo() ? graphOf() : null
+    const top = graph ? (x, z) => graph.footprints?.()?.at(x, z)?.top ?? null : null
+    return flightFrameOf(w, { unitsPerMetre: geo()?.scale ?? 1, top })
+  }
+  let lastFlight = null
+  function glide(eye, target, seconds, spec = {}) {
     const entry = camOf()
     const motion = entry.motion
-    const token = ++motion.token
-    const from = [entry.object.position.clone(), entry.target.clone()]
-    const to = [new Vector3(...eye), new Vector3(...target)]
     const c = entry.controls
-    const need = to[0].distanceTo(to[1])
-    if (c && c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
-    if (c && c.minDistance > need * 0.95) c.minDistance = need * 0.95
-    const G = globeOf()
-    const path = G ? globePath(G, from[0].toArray(), from[1].toArray(), eye, target) : null
-    const set = (u) => {
-      const k = u * u * (3 - 2 * u)
-      if (path) {
-        const [e, t] = path(k)
-        entry.object.position.fromArray(e)
-        entry.target.fromArray(t)
-      } else {
-        entry.object.position.lerpVectors(from[0], to[0], k)
-        entry.target.lerpVectors(from[1], to[1], k)
-      }
-      // On a globe: up and tilt limits of the new target before OrbitControls clamps the pose to them.
-      // A look camera takes the local up only (its planes stay its own).
-      if (entry.id === 'person') world()?.moglob?.alignCamera?.(entry.object, c)
-      else if (G) entry.object.up.fromArray(tangentUnder(G, entry.target.toArray()).up)
-      if (c) c.update?.()
-      else cams.aim(entry)
-      p.stillFrame = null
-      // an agent's move of the person's view counts as a move of theirs (cameras.js followRig lets go)
-      if (c && entry.id === 'person') c.personMoves = (c.personMoves ?? 0) + 1
-      if (!c) host.onCameras?.()
-    }
-    if (!(seconds > 0)) {
-      set(1)
+    if (seconds === 0) {
+      motion.flight?.stop?.('replaced')
+      motion.token++
+      const need = Math.hypot(...eye.map((v, i) => v - target[i]))
+      if (c && c.maxDistance < need * 1.05) c.maxDistance = need * 1.05
+      if (c && c.minDistance > need * 0.95) c.minDistance = need * 0.95
+      entry.object.position.fromArray(eye)
+      entry.target.fromArray(target)
+      afterPose(entry)
       motion.status = 'arrived'
-      return
+      return null
     }
-    motion.status = 'moving'
-    const start = now()
-    const step = () => {
-      if (token !== motion.token || world() !== startWorld) {
-        if (token === motion.token) motion.status = 'interrupted'
-        return
-      }
-      const u = Math.min(1, (now() - start) / (seconds * 1000))
-      set(u)
-      if (u < 1) frame(step)
-      else motion.status = 'arrived'
-    }
+    motion.flight?.stop?.('replaced')
     const startWorld = world()
-    frame(step)
+    const p = player()
+    const run = flyCamera(entry, { eye, target }, {
+      frame: flightFrame(),
+      now,
+      raf: frame,
+      duration_s: seconds,
+      aspect: (p?.camera?.aspect ?? 0.46),
+      after: afterPose,
+      alive: () => world() === startWorld,
+      subjects: () => flightSubjects(),
+      ...spec,
+      onEvent: (type, state) => {
+        if (type === 'end' && p?.flight === run) p.flight = null
+        const detail = { type, camera: entry.id, ...state }
+        try {
+          globalThis.dispatchEvent?.(new globalThis.CustomEvent('goose:flight', { detail }))
+        } catch {
+          /* no DOM events here (Node tests) */
+        }
+        spec.onEvent?.(type, state)
+      },
+    })
+    lastFlight = { run, camera: entry.id }
+    if (entry.id === 'person' && p) p.flight = run
+    return run
+  }
+  // Notable things the scenic gaze may glance at: the world's pins (landmarks), the world's own list
+  // (world.flightSubjects: the sun low, Saturn on Titan, tall buildings), never characters (they move).
+  function flightSubjects() {
+    const w = world()
+    const out = pins().map((x) => ({ point: x.at, name: x.name, size_m: 60 }))
+    for (const x of w?.flightSubjects?.() ?? []) out.push(x)
+    return out
   }
   const interrupt = () => stopMotion('interrupted', cams.person())
 
@@ -1472,13 +1439,80 @@ export function worldTools(host) {
     const y = w.groundAt(p[0] * G.scale, p[2] * G.scale) / G.scale
     return Number.isFinite(y) ? y - p[1] : null
   }
+  // A point named in a flight's hints (look_at, via, sights): a place name, or { place }, { lon, lat, height_m }
+  // or { point } (the call's units), as go_to's destination. -> { at (world units), name } or a refusal.
+  async function hintPoint(x, what) {
+    const g = geo()
+    const s = g ? g.scale : 1
+    const G = globeOf()
+    if (typeof x === 'string') x = { place: x }
+    if (!x || typeof x !== 'object') refuse(what + ': give a place name, { place }, { lon, lat } or { point }.')
+    if (x.place != null) {
+      const q = String(x.place).trim().toLowerCase()
+      const all = [...pins(), ...characters()]
+      const hit = all.find((t) => t.name.toLowerCase() === q || t.id === q) ?? all.find((t) => t.name.toLowerCase().includes(q))
+      if (hit?.at) return { at: hit.at.slice(), name: hit.name }
+      if (g) {
+        const KG = graphOf()
+        const mine = cam
+        const index = await KG.ready()
+        cam = mine
+        const f = index?.search(q, 1)[0]
+        if (f) return { at: graphPoint(KG, f).map((v) => v * g.scale), name: f.name }
+      }
+      refuse(what + ': unknown place ' + JSON.stringify(x.place) + ' (find_places).')
+    }
+    if (x.lon != null && x.lat != null) {
+      const mirror = G ? mirrorOf(world()?.body) : null
+      const lon = mirror ? mirror.lon(x.lon) : x.lon
+      if (G) return { at: G.point(lon, x.lat, x.height_m ?? (await groundUnder(G, lon, x.lat)) ?? 4).map((v) => v * G.scale), name: x.name ?? null }
+      if (!g) refuse(what + ': this world is not geo-referenced; give { point }.')
+      const xyz = docklandsFrame().toLocal(lon, x.lat, DOCKLANDS.origin.h)
+      return { at: [xyz[0] * s, (x.height_m ?? 4) * s, xyz[2] * s], name: x.name ?? null }
+    }
+    if (Array.isArray(x.point) && x.point.length === 3) return { at: x.point.map((v) => v * s), name: x.name ?? null }
+    refuse(what + ': give a place name, { place }, { lon, lat } or { point }.')
+  }
+  // The flight hints of go_to and fly_to (docs/flight-20261215.md): path, gaze, look_at, via, sights, speed_m_s,
+  // clearance_m -> the spec of flyCamera.
+  async function flightSpec(args) {
+    const spec = {}
+    if (args.path != null) spec.style = args.path
+    if (args.speed_m_s != null) spec.speed_m_s = args.speed_m_s
+    if (args.clearance_m != null) spec.clearance_m = args.clearance_m
+    const lookAt = args.look_at != null ? args.look_at : args.look_at_point ? { point: args.look_at_point } : null
+    spec.gaze = args.gaze ?? (lookAt ? 'look' : 'scenic')
+    if (spec.gaze === 'look') {
+      if (!lookAt) refuse('gaze "look" needs look_at (a place name) or look_at_point.')
+      spec.look = (await hintPoint(lookAt, 'look_at')).at
+    }
+    if (args.via?.length) {
+      spec.via = []
+      for (const v of args.via) spec.via.push({ point: (await hintPoint(v, 'via')).at, alt_m: typeof v === 'object' ? v.alt_m : undefined })
+    }
+    if (args.sights?.length) {
+      spec.sights = []
+      for (const v of args.sights) {
+        const p = await hintPoint(v, 'sights')
+        spec.sights.push({ point: p.at, name: p.name ?? (typeof v === 'string' ? v : v.place ?? 'sight'), hold_s: typeof v === 'object' ? v.hold_s : undefined })
+      }
+    }
+    return spec
+  }
+  // Drift City's go_to flies on the same system (titan-city.js glideTo): the hints that need no place lookup.
+  const titanFlight = (a) => {
+    const f = {}
+    for (const k of ['duration_s', 'speed_m_s', 'path', 'gaze', 'clearance_m']) if (a[k] != null) f[k] = a[k]
+    if (a.fly) f.fly = true
+    return Object.keys(f).length ? { flight: f } : {}
+  }
   async function goTo(args, setCrs = () => {}) {
     // body: which Earth a globe world shows (Earth or Earth -1, the mirrored Earth); lon, lat and heading are in it.
     if (args.body != null) {
       const w = world()
       if (!w?.setBody) refuse('This world shows one body. Moglob (world moglob) shows Earth and Earth -1.')
       w.setBody(args.body)
-      const rest = Object.keys(args).filter((k) => !['body', 'animate', 'camera', 'crs', 'duration_s'].includes(k))
+      const rest = Object.keys(args).filter((k) => !['body', 'animate', 'camera', 'crs', 'duration_s', 'fly', ...Object.keys(FLIGHT_ARGS)].includes(k))
       if (!rest.length) return { body: args.body, ...getView() }
       args = { ...args }
       delete args.body
@@ -1519,17 +1553,25 @@ export function worldTools(host) {
           lat: args.lat,
           lon: args.lon,
           instant: args.animate === false,
+          ...titanFlight(args),
           ...(args.alt_m != null ? { alt_m: args.alt_m } : {}),
         })
       }
       if (hasGrid || args.point != null)
         refuse('Drift City is on Titan: give a place, or lon and lat in IAU_2015:60600.')
       if (!args.place) refuse('In Drift City give a place (find_places in titan_find_places) or lon and lat.')
-      return tcall('go_to', { place: args.place, instant: args.animate === false })
+      return tcall('go_to', { place: args.place, instant: args.animate === false, ...titanFlight(args) })
     }
-    // A look camera draws nothing, so it jumps unless a duration is given; a drawn camera glides (3 s).
+    // A look camera draws nothing, so it jumps unless a duration is given; a drawn camera flies (go_to: 3 s at
+    // least; fly_to: the flight system's own pace unless duration_s or speed_m_s is given). In a headset the
+    // camera never flies (quest-webxr: no continuous motion the head did not make): a cut behind a blink.
+    const xr = !!player()?.immersive
     const seconds =
-      args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? (camOf().purpose === 'look' ? 0 : 3))
+      args.animate === false || reducedMotion() || xr
+        ? 0
+        : (args.duration_s ?? (camOf().purpose === 'look' && !args.fly ? 0 : args.fly ? null : 3))
+    if (xr && args.animate !== false) player()?.xr?.blink?.()
+    const spec = await flightSpec(args)
     const g = geo()
     if (args.view != null) {
       const vp = (p.view?.viewpoints ?? []).find(
@@ -1554,8 +1596,8 @@ export function worldTools(host) {
         )
       if (camOf().id !== 'person') {
         // Another camera takes the viewpoint's pose; the person's view and its settings stay as they are.
-        glide(vp.camera.slice(), vp.target.slice(), seconds)
-        return { ...getView(), viewpoint: vp.label, motion: camOf().motion.status, duration_s: seconds, opened }
+        const run = glide(vp.camera.slice(), vp.target.slice(), seconds, spec)
+        return { ...getView(), viewpoint: vp.label, motion: camOf().motion.status, duration_s: run ? round(run.plan.T, 1) : 0, ...(run ? { flight: run.state() } : {}), opened }
       }
       const eye0 = p.camera.position.clone(),
         target0 = p.controls.target.clone()
@@ -1565,9 +1607,9 @@ export function worldTools(host) {
         target = p.controls.target.toArray()
       p.camera.position.copy(eye0)
       p.controls.target.copy(target0)
-      glide(eye, target, seconds)
+      const run = glide(eye, target, seconds, spec)
       host.onChange?.()
-      return { ...getView(), viewpoint: vp.label, motion: motion.status, duration_s: seconds, opened }
+      return { ...getView(), viewpoint: vp.label, motion: motion.status, duration_s: run ? round(run.plan.T, 1) : 0, ...(run ? { flight: run.state() } : {}), opened }
     }
     // A point or a place: aim the target there and place the eye by heading,
     // pitch and range (Moglob's go_to arguments).
@@ -1681,7 +1723,7 @@ export function worldTools(host) {
         target[2] - dz * range * Math.cos(pitch),
       ]
     }
-    glide(eye, target, seconds)
+    const run = glide(eye, target, seconds, spec)
     if (camOf().id === 'person') focused = focusId ? { id: focusId, target: target.map((v) => v / s), world: world() } : null
     host.onChange?.()
     const ce = camOf()
@@ -1695,9 +1737,11 @@ export function worldTools(host) {
             ? { crs: 'EPSG:27700', easting: args.easting, northing: args.northing }
             : { crs: 'local', point: args.point }),
       motion: camOf().motion.status,
-      duration_s: seconds,
+      duration_s: run ? round(run.plan.T, 1) : 0,
       opened,
-      ...(seconds ? { note: 'Moving now; get_view reads progress, stop_flight stops it.' } : getView()),
+      ...(run
+        ? { flight: run.state(), note: 'Moving now; get_flight reads progress, gaze_flight turns the view, stop_flight stops it.' }
+        : getView()),
     }
   }
 
@@ -2300,12 +2344,12 @@ export function worldTools(host) {
   // The camera a call uses: `camera` if given, else the caller's own (the
   // person's view for the person; an agent's look camera, made at its first
   // call). Moving the person's view needs the person's grant (move_view).
-  const MOVES = new Set(['go_to', 'stop_flight'])
+  const MOVES = new Set(['go_to', 'fly_to', 'gaze_flight', 'stop_flight'])
   function resolveCamera(tool, input, caller) {
     if (!world() || !player()) return cams.person()
     if (expedition()) {
       if (input.camera != null && input.camera !== 'person') refuse(TITAN_CAMERA)
-      if (tool.name === 'go_to' && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
+      if (['go_to', 'fly_to', 'gaze_flight'].includes(tool.name) && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
         refuse(cams.mayMove(caller, cams.person()) + ' ' + TITAN_CAMERA)
       return cams.person()
     }
@@ -2336,6 +2380,27 @@ export function worldTools(host) {
   }
 
   const CAMERA = P('string', 'Camera id from list_cameras. Default: your own camera (for an agent its look camera, made at its first call; for the person their view). "person" is the person\'s view.', { minLength: 1, maxLength: 80 })
+  // The flight hints of go_to and fly_to (flight.js, docs/flight-20261215.md).
+  const HINT = obj({
+    place: P('string', 'A place, landmark or character name (find_places)', { minLength: 1, maxLength: 80 }),
+    lon: P('number', 'Longitude, WGS 84 degrees (in Moglob on the body shown)', { minimum: -180, maximum: 180 }),
+    lat: P('number', 'Latitude, WGS 84 degrees', { minimum: -90, maximum: 90 }),
+    height_m: P('number', 'Height of the point, metres (default: the ground there)', { minimum: -500, maximum: 2e9 }),
+    point: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number', minimum: -2e9, maximum: 2e9 }, description: 'A point [x, y, z] in the scene frame' },
+    name: P('string', 'A name for it in get_flight (looking_at)', { minLength: 1, maxLength: 80 }),
+    alt_m: P('number', 'via only: the eye passes this many metres over the ground there', { minimum: 1, maximum: 2e7 }),
+    hold_s: P('number', 'sights only: how long the gaze stays on it, seconds (default 3.4)', { minimum: 0.5, maximum: 30 }),
+  })
+  const FLIGHT_ARGS = {
+    path: P('string', 'The path: scenic (default: rises for a long hop, comes down gently), arc (higher), low (stays low, keeps 15 m clearance), direct (nearly straight)', { enum: ['scenic', 'arc', 'low', 'direct'] }),
+    gaze: P('string', 'Where the camera looks on the way: scenic (default: toward the goal, with short glances at notable things near the route), goal (the goal track only), fixed (the destination itself all the way), look (look_at all the way), free (the person\'s drag stays until the end)', { enum: ['scenic', 'goal', 'fixed', 'look', 'free'] }),
+    look_at: P('string', 'With gaze look (or alone): a place, landmark or character to look at on the way (find_places)', { minLength: 1, maxLength: 80 }),
+    look_at_point: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number', minimum: -2e9, maximum: 2e9 }, description: 'With gaze look (or alone): a point [x, y, z] in the scene frame to look at on the way' },
+    via: { type: 'array', maxItems: 16, items: HINT, description: 'Waypoints the path goes through (corners rounded), each a place or point, with alt_m' },
+    sights: { type: 'array', maxItems: 16, items: HINT, description: 'Things to look at on the way: the gaze turns to each (at most 20 degrees off the way) when the eye passes nearest it, for hold_s' },
+    speed_m_s: P('number', 'Cruise speed over the ground, metres a second, in place of duration_s (lengthened when it breaks the comfort limits)', { minimum: 1, maximum: 1e8 }),
+    clearance_m: P('number', 'Clearance over the ground in the middle of the route, metres (default 30; 15 for low and direct)', { minimum: 2, maximum: 5000 }),
+  }
   const tools = [
     {
       name: 'list_worlds',
@@ -2414,7 +2479,7 @@ export function worldTools(host) {
       name: 'go_to',
       readOnly: false,
       description:
-        'Move a camera (your own by default; an agent moves the person\'s view, camera "person", or opens a world only with the person\'s grant move_view). Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS 84 point (lon and lat) or a British National Grid point (easting and northing) in geo-referenced worlds, or a scene-frame point. The camera glides over duration_s seconds (default 3) and stops on any pointer or key input or stop_flight; animate false or a reduced-motion preference makes it a jump. Refused while the camera follows a character.',
+        'Move a camera (your own by default; an agent moves the person\'s view, camera "person", or opens a world only with the person\'s grant move_view). Open a world (ids from list_worlds), and/or move the camera to a named view, a place (landmark or character), a WGS 84 point (lon and lat) or a British National Grid point (easting and northing) in geo-referenced worlds, or a scene-frame point. The camera flies on the shared flight path (at least duration_s seconds, default 3; lengthened when a shorter flight would break the comfort limits: the result gives the real duration_s) with the flight hints of fly_to (path, gaze, look_at, via, sights, speed_m_s). The person may drag to look round on the way; a tap, a wheel, a key or stop_flight stops it. animate false, a reduced-motion preference or a headset makes it a jump. Refused while the camera follows a character.',
       inputSchema: obj({
         world: P('string', 'World id from list_worlds (or crumble, patrol, fox, gull)', {
           minLength: 1,
@@ -2478,6 +2543,7 @@ export function worldTools(host) {
           maximum: 60,
         }),
         animate: P('boolean', 'false for a jump'),
+        ...FLIGHT_ARGS,
         follow: P('string', 'A character id or name (list_characters) for the person\'s view to follow (it frames it first unless a destination is given), or none to stop', { minLength: 1, maxLength: 64 }),
         link: P('string', 'A deep link (get_view share_url or share_hash, list_places link): #<route>?view=&place=&lon=&lat=&point=&range=&heading=&pitch=&time=&follow=&params=. Opens the scene if needed, then places the camera (or frames the place), the time, the follow and the Lucid parameters. Goes alone.', { minLength: 1, maxLength: 2000 }),
         camera: CAMERA,
@@ -2485,9 +2551,74 @@ export function worldTools(host) {
       run: (args) => withCrs(args, (set) => goToTool(args, set)),
     },
     {
+      name: 'fly_to',
+      readOnly: false,
+      description:
+        'Fly a camera to a place, a point or a view with the shared flight system: the path is planned once with bounded acceleration and jerk, keeps clear of the ground and the buildings, rises for a long hop (globe-scale on Earth and Titan) and comes down gently; the gaze is a separate layer (default "subtly scenic": toward the goal, with short glances at notable things near the route, back on the goal before arrival). Arguments as go_to (place, lon and lat, easting and northing, point, view; range_m or alt_m, heading_deg, pitch_deg for the arrival) plus duration_s (default: the flight\'s own comfortable pace) or speed_m_s, path, gaze, look_at, via and sights. The person may drag to look round on the way and the flight goes on; a tap stops it. get_flight reads progress, gaze_flight turns the view mid-flight, stop_flight stops. Needs the grant move_view for the person\'s view.',
+      inputSchema: obj({
+        place: P('string', 'A landmark, character, building, place or road name (find_places)', { minLength: 1, maxLength: 80 }),
+        view: P('string', 'A viewpoint label from get_view', { minLength: 1, maxLength: 40 }),
+        lon: P('number', 'Longitude, WGS84 degrees', { minimum: -180, maximum: 180 }),
+        lat: P('number', 'Latitude, WGS84 degrees', { minimum: -90, maximum: 90 }),
+        easting: P('number', 'British National Grid easting, metres (EPSG:27700)', { minimum: 0, maximum: 700000 }),
+        northing: P('number', 'British National Grid northing, metres (EPSG:27700)', { minimum: 0, maximum: 1300000 }),
+        point: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number', minimum: -2.5e7, maximum: 2.5e7 }, description: 'Looked-at point [x, y, z] in the scene frame' },
+        height_m: P('number', 'Height of the looked-at point, metres (default: the ground there)', { minimum: -50, maximum: 2000 }),
+        body: P('string', 'In Moglob: earth or earth-1', { enum: ['earth', 'earth-1'] }),
+        crs: P('string', 'Coordinate system of the positions in the result (EPSG:4326, EPSG:27700, local)', { minLength: 1, maxLength: 40 }),
+        range_m: P('number', 'Arrival: eye to point, metres', { minimum: 0.5, maximum: 2.5e7 }),
+        alt_m: P('number', 'Arrival: eye height above the point, metres, when range_m is absent', { minimum: 0.5, maximum: 2e7 }),
+        heading_deg: P('number', 'Arrival: view direction, degrees clockwise from true north', { minimum: -360, maximum: 360 }),
+        pitch_deg: P('number', 'Arrival: look-down angle, degrees (5 to 89)', { minimum: 5, maximum: 89 }),
+        duration_s: P('number', 'Length of the flight, seconds (default: the flight\'s own pace; lengthened when shorter would break the comfort limits)', { minimum: 0, maximum: 600 }),
+        ...FLIGHT_ARGS,
+        camera: CAMERA,
+      }),
+      run: (args) => withCrs(args, (set) => goTo({ ...args, fly: true }, set)),
+    },
+    {
+      name: 'get_flight',
+      readOnly: true,
+      description: 'The flight of a camera now (your own, or the one given): status (moving, arrived, stopped, interrupted, replaced, idle), t_s and duration_s, progress 0 to 1, path style, gaze mode, what the gaze looks at (looking_at), whether the person is looking round, the eye\'s height, the highest point of the path, the distance over the ground.',
+      inputSchema: obj({ camera: CAMERA }),
+      run: () => {
+        const e = camOf()
+        const f = e.motion.flight ?? (lastFlight?.camera === e.id ? lastFlight.run : null)
+        return f ? { camera: e.id, ...f.state() } : { camera: e.id, status: e.motion.status === 'moving' ? 'moving' : 'idle' }
+      },
+    },
+    {
+      name: 'gaze_flight',
+      readOnly: false,
+      description: 'Turn the view of a camera in flight without changing its path: look at a place or point for hold_s seconds (then the gaze goes back on its own limits), set the gaze mode, or release (back to the flight\'s gaze). Refused when the camera is not flying.',
+      inputSchema: obj({
+        place: P('string', 'A place, landmark or character to look at', { minLength: 1, maxLength: 80 }),
+        lon: P('number', 'Longitude of a point to look at, WGS84 degrees', { minimum: -180, maximum: 180 }),
+        lat: P('number', 'Latitude, WGS84 degrees', { minimum: -90, maximum: 90 }),
+        height_m: P('number', 'Height of that point, metres', { minimum: -500, maximum: 2e9 }),
+        point: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number', minimum: -2e9, maximum: 2e9 }, description: 'A point [x, y, z] in the scene frame' },
+        hold_s: P('number', 'How long to look, seconds (default 5)', { minimum: 0.5, maximum: 60 }),
+        mode: P('string', 'Set the gaze mode instead (scenic, goal, fixed, free)', { enum: ['scenic', 'goal', 'fixed', 'free'] }),
+        release: P('boolean', 'true: back to the flight\'s own gaze now'),
+        camera: CAMERA,
+      }),
+      run: async (args) => {
+        const e = camOf()
+        const f = e.motion.flight
+        if (!f) refuse('Camera ' + e.id + ' is not flying (fly_to or go_to first; get_flight reads its state).')
+        if (args.release) f.setGaze(null)
+        else if (args.mode) f.setMode(args.mode)
+        else {
+          const p = await hintPoint(args, 'gaze_flight')
+          f.setGaze({ point: p.at }, args.hold_s ?? 5, p.name ?? args.place ?? 'agent')
+        }
+        return { camera: e.id, ...f.state() }
+      },
+    },
+    {
       name: 'stop_flight',
       readOnly: false,
-      description: 'Stop a go_to glide where the camera is now (your own camera, or the one given; anyone may stop the person\'s).',
+      description: 'Stop a flight (go_to, fly_to) where the camera is now (your own camera, or the one given; anyone may stop the person\'s).',
       inputSchema: obj({ camera: CAMERA }),
       run: () => stopMotion('stopped'),
     },
@@ -2699,7 +2830,7 @@ export function worldTools(host) {
       if (api.tools && !spec) throw new Error('Unknown tool ' + toolName + '.')
       const problem = spec?.inputSchema ? checkArgs(spec.inputSchema, args ?? {}) : null
       if (problem) throw new Refusal(problem)
-      if (['go_to', 'start_tour'].includes(name) && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
+      if (['go_to', 'fly_to', 'start_tour'].includes(name) && caller.kind !== 'person' && !cams.holds(caller, 'move_view'))
         throw new Refusal(cams.mayMove(caller, cams.person()) + ' ' + TITAN_CAMERA)
       return api.call(name, args ?? {})
     }
@@ -2728,8 +2859,8 @@ export function worldTools(host) {
   }
 
   // Manual input wins over a glide.
+  // A pointer does not: during a flight a drag looks round and a tap stops it (navigation.js).
   const canvas = host.player?.canvas
-  canvas?.addEventListener?.('pointerdown', interrupt)
   canvas?.addEventListener?.('wheel', interrupt, { passive: true })
   globalThis.addEventListener?.('keydown', interrupt)
 
@@ -2746,12 +2877,14 @@ export function worldTools(host) {
     /** Apply the share keys of a route hash to the open world, as the person (once per world and hash). */
     applyLink: (hash) => withCam(cams.person(), () => withCrs({}, () => applyLinkOnce(hash))),
     cameras: cams,
+    /** Fly the person's view to eye, target (world units) on the shared flight system (navigation.js: a double
+     *  tap). spec: duration_s, style, gaze, ... (flight-run.js flyCamera). -> the run, or null for a jump. */
+    fly: (eye, target, spec = {}) => withCam(cams.person(), () => glide(eye, target, spec.duration_s ?? null, spec)),
     PERSON,
     BROWSER_AGENT,
     motion,
     dispose() {
       stopMotion('stopped')
-      canvas?.removeEventListener?.('pointerdown', interrupt)
       canvas?.removeEventListener?.('wheel', interrupt)
       globalThis.removeEventListener?.('keydown', interrupt)
     },

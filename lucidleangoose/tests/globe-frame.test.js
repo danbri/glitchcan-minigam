@@ -26,7 +26,7 @@ import { createTerrain } from '../src/engine/terrain.js'
 import { tileBounds, worldBaseSource } from '../src/engine/terrain-dem.js'
 import { reliefSampler } from '../src/engine/world-relief.js'
 import { GLOBE_FROM, globeCamera, globePlanes, groundNear } from '../src/engine/globe-camera.js'
-import { globePath } from '../src/engine/webmcp-world.js'
+import { planFlight, globeFlightFrame } from '../src/engine/flight.js'
 
 const SCALE = 0.1
 const frame = localFrame(DOCKLANDS)
@@ -423,29 +423,24 @@ test('Globe camera near the ground: the cab rank deep link keeps the near paveme
   assert.equal(camera.near, 0.5)
 })
 
-test('go_to glide on the globe: London to Sydney over the body, ends exactly at the poses', () => {
-  const T0 = globe.point(-0.0195, 51.5049, 4).map((v) => v * SCALE)
+test('a flight on the globe (the shared flight system): London to Sydney over the body, ends exactly at the poses', () => {
+  // flight.js plans in metres; the world's units are metres times SCALE
+  const G = globeFrame(frame, { scale: 1 })
+  const T0 = G.point(-0.0195, 51.5049, 4)
   const E0 = T0.map((v, i) => v + [0, 300, 200][i])
-  const T1 = globe.point(151.2, -33.86, 4).map((v) => v * SCALE)
-  const up = globe.upAt(T1.map((v) => v / SCALE))
+  const T1 = G.point(151.2, -33.86, 4)
+  const up = G.upAt(T1)
   const E1 = T1.map((v, i) => v + up[i] * 2e4)
-  const path = globePath(globe, E0, T0, E1, T1)
-  assert.ok(path)
+  const plan = planFlight({ frame: globeFlightFrame(G), from: { eye: E0, target: T0 }, to: { eye: E1, target: T1 } })
   const close = (a, b, tol) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < tol, `${a} vs ${b}`)
-  close(path(0)[0], E0, 1e-6)
-  close(path(0)[1], T0, 1e-6)
-  close(path(1)[0], E1, 1e-6)
-  close(path(1)[1], T1, 1e-6)
+  close(plan.eyeAt(0), E0, 1e-6)
+  close(plan.eyeAt(plan.T), E1, 1e-6)
+  close(plan.centreAt(plan.T), T1, 1e-6)
   let lowest = Infinity
-  for (let k = 1; k < 100; k++) {
-    const [e, t] = path(k / 100)
-    lowest = Math.min(lowest, globe.altitude(e.map((v) => v / SCALE)))
-    assert.ok(Math.abs(globe.altitude(t.map((v) => v / SCALE)) - 4) < 100)
-  }
-  const top = globe.altitude(path(0.5)[0].map((v) => v / SCALE))
-  console.log(`# London to Sydney glide: lowest eye ${lowest.toFixed(0)} m, eye at mid-flight ${(top / 1e3).toFixed(0)} km`)
+  for (let k = 1; k < 100; k++) lowest = Math.min(lowest, G.altitude(plan.eyeAt((k / 100) * plan.T)))
+  const top = G.altitude(plan.eyeAt(plan.T / 2))
+  console.log(`# London to Sydney flight: ${plan.T.toFixed(1)} s, lowest eye ${lowest.toFixed(0)} m, eye at mid-flight ${(top / 1e3).toFixed(0)} km`)
   assert.ok(lowest > 100, `eye went down to ${lowest} m`)
-  assert.ok(top > 5e6)
-  // A short glide stays a straight line (null path).
-  assert.equal(globePath(globe, E0, T0, E0.map((v) => v + 10), T0.map((v) => v + 10)), null)
+  // high enough to see the body as a globe (the scenic style's hop: about a sixth of the way)
+  assert.ok(top > 2e6)
 })

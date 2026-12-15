@@ -62,7 +62,7 @@ import { addRobotaxis } from './robotaxis.js'
 import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { globeCamera } from '../engine/globe-camera.js'
-import { globePath } from '../engine/webmcp-world.js'
+import { flyCamera, flightFrameOf } from '../engine/flight-run.js'
 import { bakeGeometry, bakeTitanForm, driftGiant, driftRuin } from './titan-forms.js'
 import { meshSDF } from '../engine/sdf-mesh.js'
 import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
@@ -1729,31 +1729,70 @@ export async function titanCity(world, sun) {
   // The blocks round the first view, all at once (later ones arrive a few a frame).
   streamCity(start.camera.map((v) => v / SCALE), 64, start.target?.map((v) => v / SCALE))
 
-  // ---- glides for go_to: the person's camera (player.js) or a look camera of the registry ----
-  // Long glides (street to orbit, across the body) follow the globe path of webmcp-world.js.
+  // ---- flights for go_to and the guide: the person's camera (player.js) or a look camera of the registry ----
+  // The shared flight system (engine/flight.js, flight-run.js; docs/flight-20261215.md): a path over Titan that
+  // rises for a long hop and comes down gently, out to Saturn's system and back, and a gaze that glances at
+  // Saturn and the city's landmarks on the way. It steps with the world's own clock (stream.update below).
   let trip = null
-  const tmp = new Vector3()
-  function glideTo(eye, target, seconds = 4, camera = null) {
+  let tripClock = 0,
+    tripNext = null
+  const tripMotion = { status: 'idle', token: 0 }
+  // the ground of the flight frame: Drift's landscape inside its square, the sphere (0) beyond
+  const flightWorld = {
+    globe,
+    groundHeightAt(lon, lat) {
+      const xz = fromTitan(gen, lon, lat)
+      return xz && Math.max(Math.abs(xz[0]), Math.abs(xz[1])) <= LAND_HALF ? heightAt(xz[0], xz[1]) : 0
+    },
+  }
+  // Notable things the scenic gaze may glance at: Saturn (a direction, it is far), the city's landmarks.
+  world.flightSubjects = () => {
+    const out = []
+    // the sky's Saturn (applySky: local axes of the city, the scene's axes near it)
+    const sat = world.preset?.planet
+    if (sat) out.push({ dir: sat.slice(), name: 'Saturn', size: 0.25 })
+    return out
+  }
+  /** Fly to eye, target (world units) over `seconds` (null: the flight's own pace; 0: a jump). -> seconds. */
+  function glideTo(eye, target, seconds = 4, camera = null, flight = {}) {
     const player = globalThis.player
     const cam = camera?.object ?? player?.camera,
       tgt = camera?.target ?? player?.controls?.target
-    if (!cam || !tgt) return
+    if (!cam || !tgt) return 0
     const person = !camera || cam === player?.camera
-    if (!person || seconds <= 0) {
+    if (!person || seconds === 0) {
       cam.position.fromArray(eye)
       tgt.fromArray(target)
       // up: the sphere's normal under the target (the globe camera keeps it for the person's view)
       cam.up.fromArray(globe.upAt(target.map((v) => v / SCALE)))
       cam.lookAt(tgt)
       cam.updateMatrixWorld?.()
-      if (person) trip = null
-      return
+      if (person && trip) trip.stop('replaced')
+      return 0
     }
-    const from = cam.position.toArray(),
-      fromT = tgt.toArray()
-    // the globe path rises over Titan; out to Saturn's system (or back) the glide is straight
-    const far = (q) => Math.hypot(q[0] / SCALE - globe.centre[0], q[1] / SCALE - globe.centre[1], q[2] / SCALE - globe.centre[2]) > SPACE_FROM
-    trip = { from, fromT, eye, target, t: 0, T: seconds, path: far(from) || far(eye) ? null : globePath(globe, from, fromT, eye, target) }
+    if (trip) trip.stop('replaced')
+    const entry = { object: cam, target: tgt, controls: player.controls, motion: tripMotion }
+    const run = flyCamera(entry, { eye, target }, {
+      frame: flightFrameOf(flightWorld),
+      now: () => tripClock * 1000,
+      raf: (cb) => (tripNext = cb),
+      duration_s: flight.duration_s ?? seconds,
+      speed_m_s: flight.speed_m_s,
+      style: flight.path ?? 'scenic',
+      gaze: flight.gaze ?? 'scenic',
+      clearance_m: flight.clearance_m,
+      aspect: cam.aspect ?? 0.46,
+      subjects: () => [...(world.pins ?? []).filter((p) => p.layer === 'titanCity').map((p) => ({ point: p.position, name: p.title, size_m: 60 }))],
+      onEvent: (type) => {
+        if (type === 'end') {
+          if (trip === run) trip = null
+          if (player.flight === run) player.flight = null
+        }
+      },
+    })
+    trip = run
+    player.flight = run
+    return run.plan.T
   }
 
   // ---- the planet beyond the landscape: a sphere of Titan, seen from high up ----
@@ -1896,19 +1935,11 @@ export async function titanCity(world, sun) {
   }
   world.stream = {
     update(camera, controls, dt) {
-      if (trip && controls) {
-        trip.t += dt || 0.016
-        const u = Math.min(1, trip.t / trip.T),
-          s = u * u * (3 - 2 * u)
-        if (trip.path) {
-          const [e, g] = trip.path(s)
-          camera.position.fromArray(e)
-          controls.target.fromArray(g)
-        } else {
-          camera.position.fromArray(trip.from).lerp(tmp.fromArray(trip.eye), s)
-          controls.target.fromArray(trip.fromT).lerp(tmp.fromArray(trip.target), s)
-        }
-        if (u >= 1) trip = null
+      if (trip && controls && tripNext) {
+        tripClock += dt || 0.016
+        const f = tripNext
+        tripNext = null
+        f()
       }
       if (spaceStep(camera, controls)) {
         if (trip) camera.lookAt(controls.target)
@@ -1964,6 +1995,7 @@ export async function titanCity(world, sun) {
       if (snow.mesh.visible) snow.update(l, clockT, (x, z, h) => at(x, z, h), tiltAt(l.x, l.z, tq))
     },
     reset() {
+      trip?.stop('replaced')
       trip = null
     },
   }
@@ -2109,8 +2141,7 @@ export async function titanCity(world, sun) {
         glideTo(o.camera, o.target, 0)
       }
       space.up = view.up ?? null
-      glideTo(view.camera, view.target, seconds)
-      return true
+      return glideTo(view.camera, view.target, seconds) || true
     },
     say(n) {
       const doc = globalThis.document
@@ -2300,7 +2331,10 @@ export async function titanCity(world, sun) {
         return { scope, places: q ? all.filter((p) => p.id.includes(q) || p.name.toLowerCase().includes(q)) : all }
       }
       if (name === 'go_to') {
-        const seconds = args.instant ? 0 : 4
+        // webmcp-world.js passes the flight hints (args.flight: duration_s, speed_m_s, path, gaze; fly: fly_to's
+        // own pace) to the shared flight system
+        const fl = args.flight ?? {}
+        const seconds = args.instant ? 0 : fl.duration_s ?? (fl.fly ? null : 4)
         const camera = ctx.camera && ctx.camera.id !== 'person' ? ctx.camera : null
         if (args.place != null) {
           const v = findPlace(args.place)
@@ -2313,8 +2347,8 @@ export async function titanCity(world, sun) {
           }
           space.up = view.up ?? null
           // a destination is far: the globe path's long glide (9 s), as go_to lat, lon
-          glideTo(view.camera, view.target, seconds && (view.destination || view.orbit || view.space) ? 9 : seconds, camera)
-          return { going_to: v.id, name: v.label ?? v.name, instant: !seconds || !!camera, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}), ...(view.space ? { space: true, note: v.note } : {}) }
+          const T = glideTo(view.camera, view.target, seconds === 4 && (view.destination || view.orbit || view.space) ? 9 : seconds, camera, fl)
+          return { going_to: v.id, name: v.label ?? v.name, instant: !T, duration_s: Math.round((T || 0) * 10) / 10, ...(view.destination ? { destination: true, note: v.note, lat: v.lat, lon: v.lon } : {}), ...(view.space ? { space: true, note: v.note } : {}) }
         }
         if (args.lat != null && args.lon != null) {
           // Any point of Titan: inside the landscape's 26 km square the ground is Drift's; elsewhere the sphere.
@@ -2328,14 +2362,15 @@ export async function titanCity(world, sun) {
           // from the south, pitched down 39 degrees near the ground and 80 degrees from space
           const back = alt * (alt > 20000 ? 0.18 : 0.8)
           const eye = [0, 1, 2].map((i) => T[i] + t.up[i] * alt - t.north[i] * back)
-          glideTo(eye.map((v) => v * SCALE), T.map((v) => v * SCALE), seconds ? (alt > 20000 || !inLand ? 9 : 4) : 0, camera)
+          const secs = glideTo(eye.map((v) => v * SCALE), T.map((v) => v * SCALE), seconds === 4 ? (alt > 20000 || !inLand ? 9 : 4) : seconds, camera, fl)
           return {
             going_to: { lat: args.lat, lon: args.lon, crs: TITAN_CRS },
             local: xz ? { x: xz[0], z: xz[1] } : null,
             ground_m: Math.round(h * 10) / 10,
             alt_m: alt,
             landscape: inLand ? 'Drift City landscape' : 'outside the landscape square: the sphere of Titan, coloured from Drift\'s regions',
-            instant: !seconds || !!camera,
+            instant: !secs,
+            duration_s: Math.round((secs || 0) * 10) / 10,
           }
         }
         throw new Error('Give a place or lat and lon.')

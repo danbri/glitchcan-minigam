@@ -231,12 +231,13 @@ test('grants: an agent moves the person\'s view or opens a world only with move_
   await assert.rejects(a.call('set_camera', { camera: 'person', fov_deg: 30 }), /set by the page/)
   // Stopping the person's glide is always allowed.
   assert.equal((await a.call('stop_flight', { camera: 'person' })).camera.id, 'person')
-  // The person grants; the glide keeps the comfort rules (3 s default, input stops it).
+  // The person grants; the flight keeps the comfort rules (3 s at least, longer when the limits need it; input
+  // stops it).
   api.cameras.grant(a.caller.id, 'move_view')
   const r = await a.call('go_to', { camera: 'person', point: [10, 0, 10], range_m: 50 })
   assert.equal(r.camera.id, 'person')
   assert.equal(r.motion, 'moving')
-  assert.equal(r.duration_s, 3)
+  assert.ok(r.duration_s >= 3, String(r.duration_s))
   run(500)
   assert.equal((await api.call('stop_flight')).motion, 'stopped')
   api.cameras.revoke(a.caller.id)
