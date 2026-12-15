@@ -1,9 +1,15 @@
 import { Vector3 } from 'three'
 import { swing, newGrip, gripPose, recoverFall } from './spar-grapple.js'
 import { perlin } from './spar-noise.js'
+import { crumbleBody } from './crumble-c-body.js'
 
 // Metres, seconds and newtons. The controller asks for foot traction and
-// changes of posture. Only the force integrator moves either fox.
+// changes of posture. Only the force integrator moves any body.
+// One model for N bodies of any species (createMelee): the same muscles,
+// traction, compliant contact and balance, scaled by each species' size and
+// mass (SPECIES). Two foxes run the duel (the sparring bout); a giant and a
+// pack run the mob (foxes surround, take turns, bite at the limbs and flee;
+// the giant swats, grabs and stamps). docs/agent-physics-20261215.md, section 2.
 const h = 1 / 120
 const gravity = 9.81
 const { atan2, sin, cos, hypot, sqrt, min, max, exp, PI } = Math
@@ -21,9 +27,44 @@ const labels = {
   recover: 'Regroup',
 }
 
+/**
+ * Species: the constants of the body model, from each animal's size. fox: the
+ * sparring fox (0.6 m long, 0.4 m at the shoulder; red foxes weigh 5 to 8 kg,
+ * run at up to about 13 m/s and jump about 2 m). ape: Crumble (crumble-c-body.js:
+ * 19 m to the top of the back, 1.35e6 kg, stride 9.5 m). force: the ground
+ * force at full drive (N); vScale: muscle shortening speeds scale with the
+ * square root of size (Froude), so the giant's muscles are slower in body
+ * lengths but faster in metres; stride: the stride length (m); radius: the
+ * contact radius at the height foxes meet (a fox's chest; the giant's hands and
+ * feet: his belly is 6 m up); fit: the load the stance holds, in fox units.
+ * hard, reach, stiffness: the pair contact of two of the species (the fox
+ * values are the duel's, unchanged); a mixed pair takes the sum of the radii
+ * and the softer chest.
+ */
+export const SPECIES = Object.freeze({
+  fox: Object.freeze({ mass: 6, force: 96, vScale: 1, stride: 0.612, thrust: 121, radius: 0.3125, hard: 0.625, reach: 0.731, stiffness: 4650, fit: 1, height: 0.4, run: 9 }),
+  ape: Object.freeze({
+    mass: crumbleBody.trunk.mass,
+    // 1.5 m/s^2 at full drive: a 19 m animal accelerates slowly (the traction limit, 0.91 g, is far above it)
+    force: 1.5 * crumbleBody.trunk.mass,
+    vScale: Math.sqrt(19 / 0.4),
+    stride: crumbleBody.gait.stride,
+    thrust: 0,
+    radius: 1.3,
+    hard: 2.6,
+    reach: 2.8,
+    stiffness: 4650,
+    fit: crumbleBody.trunk.mass / 6,
+    height: 19,
+    run: 6,
+  }),
+})
+
 function fox(side) {
   const position = new Vector3(-side * 0.573, 0, side * 0.105)
   return {
+    species: 'fox',
+    hurt: 0,
     seed: side === 1 ? 1337 : 7919,
     challenger: side === 1,
     contactSide: -side,
@@ -101,20 +142,24 @@ function pair(muscles, positive, negative, demand, speed, stretch, tone) {
 
 function stride(a, desiredX, desiredZ, load) {
   const v = a.velocity,
-    m = a.muscles
+    m = a.muscles,
+    sp = SPECIES[a.species]
   const x = sin(a.yaw),
     z = cos(a.yaw)
-  const force = 96 * a.strength * (1 - 0.26 * a.fatigue)
+  // a hurt animal limps: less force from the injured leg
+  const force = sp.force * a.strength * (1 - 0.26 * a.fatigue) * (1 - 0.45 * a.hurt)
   // Limited recruitment and response time. A heavier body takes longer
   // to arrest, even when the target velocity changes in one tick.
   const gain = 0.86
   const dx = (desiredX - v.x) * gain,
     dz = (desiredZ - v.z) * gain
   const tone = 0.03 + 0.12 * a.brace
-  const stretch = 0.26 * sin((2 * PI * a.distance) / 0.612) + 0.34 * a.crouch
-  const fore = force * pair(m, 'forward', 'backward', dx * x + dz * z, v.x * x + v.z * z, stretch, tone)
+  const stretch = 0.26 * sin((2 * PI * a.distance) / sp.stride) + 0.34 * a.crouch
+  // gear: a gallop's spine and limb flexion gear body speed above the trot's (the duel spars at gear 1)
+  const k = sp.vScale * (a.gear ?? 1)
+  const fore = force * pair(m, 'forward', 'backward', (dx * x + dz * z) / k, (v.x * x + v.z * z) / k, stretch, tone)
   const side =
-    force * 0.8 * pair(m, 'left', 'right', (dx * z - dz * x) / 0.8, v.x * z - v.z * x, stretch, tone)
+    force * 0.8 * pair(m, 'left', 'right', (dx * z - dz * x) / 0.8 / k, (v.x * z - v.z * x) / k, stretch, tone)
   m.extensor = activate(m.extensor, load)
   a.drive = max(m.forward, m.backward, m.left, m.right, m.extensor)
   a.groundForce.set(fore * x + side * z, 0, fore * z - side * x)
@@ -137,7 +182,7 @@ function stride(a, desiredX, desiredZ, load) {
 // After liftoff the centre follows a ballistic arc, with no air steering.
 function hop(a, effort) {
   if (a.position.y > 0 || a.velocity.y > 0) return
-  const thrust = 121 * a.strength * tension(a.muscles.extensor, 0.55, a.crouch - 0.58)
+  const thrust = SPECIES[a.species].thrust * a.strength * tension(a.muscles.extensor, 0.55, a.crouch - 0.58)
   const work = thrust * (0.07 + 0.043 * a.crouch) * effort
   a.velocity.y = min(2.04, sqrt((2 * work) / a.mass))
 }
@@ -145,23 +190,45 @@ function hop(a, effort) {
 // A compliant chest and a stiff inner limit. Tangential slip and the
 // normal reaction are applied to both bodies with opposite signs.
 // The contact lasts until the spring unloads, independently of behaviour.
-function collide(a, b, x, z, gap) {
-  const dx = b.velocity.x - a.velocity.x,
-    dz = b.velocity.z - a.velocity.z
+// b may be a part of a body (the giant's hand): `limb` gives its extra velocity.
+// Forces add up over all of a body's contacts in a tick (contactForce is reset
+// at the start of each tick); a body's `contact` is its largest pressure.
+const LIMB_SPEED = 6
+// his arm, shoulder to knuckles, metres (a gorilla's arm is about 0.45 of its height)
+const ARM = 0.45 * 19
+function collide(a, b, x, z, gap, limb = null) {
+  // a limb that arrives on top of an animal (a hand coming down) pushes it out at a
+  // walking pace, not in one step: its speed and the depth it corrects are capped
+  const lv = limb ? min(1, LIMB_SPEED / max(1e-9, hypot(limb.vx, limb.vz))) : 0
+  const dx = b.velocity.x + (limb ? limb.vx * lv : 0) - a.velocity.x,
+    dz = b.velocity.z + (limb ? limb.vz * lv : 0) - a.velocity.z
   const normal = dx * x + dz * z
   const inverseMass = 1 / a.mass + 1 / b.mass
-  const reach = 0.731 + 0.043 * (a.reach + b.reach) + 0.002 * (a.mass + b.mass - 12)
-  const stiffness = 4650
+  const A = SPECIES[a.species],
+    B = SPECIES[b.species]
+  const same = A === B
+  const inner = same ? A.hard : A.radius + B.radius
+  const reach = (same ? A.reach : inner + 0.106) + 0.043 * (a.reach + b.reach) + 0.002 * (min(a.mass, 12) + min(b.mass, 12) - 12)
+  const stiffness = min(A.stiffness, B.stiffness)
   const damping = 0.78 * sqrt(stiffness / inverseMass)
   const soft = gap < reach ? stiffness * (reach - gap) - damping * normal : 0
-  const hard = ((0.625 - gap) / h - normal) / (h * inverseMass)
+  const hard = ((limb ? min(inner - gap, LIMB_SPEED * h) : inner - gap) / h - normal) / (h * inverseMass)
   const pressure = max(0, soft, hard)
   const shear = clamp((dx * z - dz * x) * 22, -0.29 * pressure, 0.29 * pressure)
-  a.contactForce.set(-pressure * x + shear * z, 0, -pressure * z - shear * x)
-  b.contactForce.copy(a.contactForce).negate()
-  a.velocity.addScaledVector(a.contactForce, h / a.mass)
-  b.velocity.addScaledVector(b.contactForce, h / b.mass)
-  a.contact = b.contact = pressure
+  const fx = -pressure * x + shear * z,
+    fz = -pressure * z - shear * x
+  a.contactForce.x += fx
+  a.contactForce.z += fz
+  b.contactForce.x -= fx
+  b.contactForce.z -= fz
+  const sa = h / a.mass,
+    sb = h / b.mass
+  a.velocity.x += fx * sa
+  a.velocity.z += fz * sa
+  b.velocity.x -= fx * sb
+  b.velocity.z -= fz * sb
+  a.contact = max(a.contact, pressure)
+  b.contact = max(b.contact, pressure)
   return pressure
 }
 
@@ -171,7 +238,7 @@ function collide(a, b, x, z, gap) {
 function respond(a, impacting) {
   const inv = 1 / a.mass
   const dv = a.contact * h * inv
-  const fit = min(a.mass * gravity, 60 * a.strength)
+  const fit = min(a.mass * gravity, 60 * a.strength * SPECIES[a.species].fit)
   const support = (0.78 + 0.41 * a.crouch - 0.32 * a.rear) * (1 - 0.25 * a.fatigue)
   const resistance = fit * max(0.34, support)
   const overload = max(0, a.contact - 0.77 * resistance)
@@ -245,8 +312,31 @@ function locatePartner(a, b) {
   a.contactWeight = ease(a.contactWeight, grab, grab > a.contactWeight ? 30 : 21)
 }
 
+/** The sparring bout: the duel of two foxes, the N = 2 case of createMelee. */
 export function createSparring() {
-  const actors = [fox(1), fox(-1)]
+  return createMelee(['fox', 'fox'])
+}
+
+/**
+ * N bodies in one model. roster: species names (SPECIES), foxes first. Two of
+ * one species: the duel (feint, pounce, grapple; the sparring bout, unchanged).
+ * Otherwise a mob round the one body of another species (mob below).
+ */
+export function createMelee(roster = ['fox', 'fox']) {
+  if (roster.length === 2 && roster[0] === roster[1] && roster[0] === 'fox') return duel([fox(1), fox(-1)])
+  return mob(roster.map((sp, i) => animal(sp, i)))
+}
+
+// A body of any species: the fox record, with the species' mass. The giant
+// stands on four limbs: no crouch, no hop, no rearing.
+function animal(species, i) {
+  const a = fox(i % 2 ? -1 : 1)
+  a.seed = 1337 + 7919 * i
+  if (species === 'fox') return a
+  return Object.assign(a, { species, mass: SPECIES[species].mass, crouch: 0, rear: 0, pawL: 0, pawR: 0, alert: 0.3, tail: 0, jaw: 0 })
+}
+
+function duel(actors) {
   const [a, b] = actors
   let grapple = null,
     release = null,
@@ -552,6 +642,10 @@ export function createSparring() {
   }
 
   function tick() {
+    for (const f of actors) {
+      f.contactForce.set(0, 0, 0)
+      f.contact = 0
+    }
     const dx = b.position.x - a.position.x,
       dz = b.position.z - a.position.z
     const gap = hypot(dx, dz),
@@ -656,4 +750,664 @@ export function createSparring() {
       a.dt = b.dt = ticks * h
     },
   }
+}
+
+// ---------------------------------------------------------------- the mob
+
+// The giant's hands and feet in his frame (+x left side, +z forward; metres),
+// as crumble-c-body.js places them: fore limbs from the shoulders at x 5.6,
+// hind limbs from the hips at x 3.6, swinging through a stride.
+const LIMBS = Object.freeze([
+  Object.freeze({ name: 'left hand', x: 5.8, z: 8, swing: 5, phase: 0.25, fore: true }),
+  Object.freeze({ name: 'right hand', x: -5.8, z: 8, swing: 5, phase: 0.75, fore: true }),
+  Object.freeze({ name: 'left foot', x: 3.8, z: -3, swing: 4, phase: 0, fore: false }),
+  Object.freeze({ name: 'right foot', x: -3.8, z: -3, swing: 4, phase: 0.5, fore: false }),
+])
+// Where a slam lands in his frame: the hand in front (the anatomy's stomp, crumble.js).
+const SLAM = Object.freeze([5.6, 10.5])
+const ring = 15 // the foxes' holding distance from his centre (m): out of a hand's reach while he walks
+
+/**
+ * A pack of foxes and a giant (Crumble). Real behaviour, and one-sided: foxes
+ * mob a threat far bigger than themselves (as they and many small animals do
+ * a dog or a badger): they surround it out of reach, take turns to dart in at
+ * a hind foot and bite, feint in front to draw its head, and run when it
+ * charges or when hurt. The giant turns slowly (0.7 rad/s at most: his trunk's
+ * inertia), charges at up to 6 m/s, slams a hand where a fox is in front of
+ * him (a 1.5 s wind-up, the anatomy's stomp), stamps at a fox by his feet, and
+ * grabs a fox that bites a hand (a constraint: it is held, then flung). A fox
+ * is far faster (9 m/s) and sees a wind-up coming, so most slams miss; a hit
+ * throws it, and injuries are limps and flight, never wounds. Foxes that are
+ * hurt leave; the rest give up after about a minute.
+ */
+function mob(actors) {
+  const foxes = actors.filter((f) => f.species === 'fox'),
+    ape = actors.find((f) => f.species !== 'fox')
+  const A = {
+    mode: 'watch',
+    age: 0,
+    target: null,
+    aim: new Vector3(),
+    side: 1,
+    grabbed: null,
+    struck: false,
+    annoyed: 0,
+    look: 0,
+    hit: 0,
+    heavy: false,
+    hitSerial: 0,
+  }
+  const limbs = LIMBS.map((l) => ({ ...l, y: 0, vx: 0, vz: 0, r: SPECIES[ape.species].radius }))
+  const events = []
+  let time = 0,
+    carry = 0,
+    turn = 0,
+    serial = 0,
+    contact = 0,
+    peakContact = 0,
+    impact = null,
+    over = false
+  const rnd = (k) => 0.5 + 0.5 * perlin(time * 0.37 + k * 1.91, 17 + k)
+  function say(kind, who, extra = {}) {
+    events.push({ id: ++serial, t: time, kind, who, ...extra })
+    while (events.length > 24) events.shift()
+  }
+  function reset() {
+    time = carry = turn = contact = peakContact = 0
+    impact = null
+    over = false
+    events.length = 0
+    Object.assign(ape, animal(ape.species, actors.indexOf(ape)), { position: new Vector3(0, 0, 0), velocity: new Vector3(), yaw: 0 })
+    Object.assign(A, { mode: 'watch', age: 0, target: null, grabbed: null, struck: false, annoyed: 0, look: 0, hit: 0 })
+    foxes.forEach((f, k) => {
+      const a = 2.3 + (k * 1.6) / max(1, foxes.length - 1)
+      Object.assign(f, fox(k % 2 ? -1 : 1), { seed: 1337 + 7919 * k, mass: f.mass, strength: f.strength })
+      f.position.set(sin(a) * 19, 0, cos(a) * 19)
+      f.yaw = atan2(-f.position.x, -f.position.z)
+      Object.assign(f, { mode: 'circle', age: 0, slot: a, hurt: 0, bites: 0, gone: false, held: 0 })
+    })
+    say('start', 'all')
+  }
+
+  // the hands and feet in the ground plane this tick, with their velocities
+  function placeLimbs() {
+    const s = sin(ape.yaw),
+      c = cos(ape.yaw)
+    const phase = ape.distance / SPECIES[ape.species].stride
+    for (const l of limbs) {
+      let x = l.x,
+        z = l.z + l.swing * sin(2 * PI * (phase + l.phase)),
+        y = 0
+      // the slamming hand goes up and comes down on the aim; the grabbing hand holds the fox up
+      const striking = (A.mode === 'slam' || A.mode === 'stamp') && l.fore === (A.mode === 'slam') && Math.sign(l.x) === A.side
+      if (striking) {
+        const lift = A.age < 1.2 ? clamp(A.age / 0.9) : clamp((1.5 - A.age) / 0.3)
+        y = 9 * lift
+        const ax = (A.aim.x - ape.position.x) * c - (A.aim.z - ape.position.z) * s,
+          az = (A.aim.x - ape.position.x) * s + (A.aim.z - ape.position.z) * c
+        const k = clamp(A.age / 1.5)
+        x += (ax - x) * k
+        z += (az - z) * k
+      }
+      if (A.mode === 'grab' && l.fore && Math.sign(l.x) === A.side) {
+        const k = clamp(A.age / 0.6)
+        const ax = (A.aim.x - ape.position.x) * c - (A.aim.z - ape.position.z) * s,
+          az = (A.aim.x - ape.position.x) * s + (A.aim.z - ape.position.z) * c
+        x += (ax - x) * k
+        z += (az - z) * k
+        y = A.grabbed ? 4 : 1.2 * (1 - k)
+      }
+      const wx = ape.position.x + x * c + z * s,
+        wz = ape.position.z - x * s + z * c
+      l.vx = (wx - (l.wx ?? wx)) / h - ape.velocity.x
+      l.vz = (wz - (l.wz ?? wz)) / h - ape.velocity.z
+      l.wx = wx
+      l.wz = wz
+      l.y = y
+    }
+  }
+  const limbAt = (l) => ({ x: l.wx, z: l.wz })
+  const dist = (f, p) => hypot(f.position.x - p.x, f.position.z - p.z)
+  // the bearing of a point from his heading, radians (+ to his left)
+  function bearing(x, z) {
+    return angle(atan2(x - ape.position.x, z - ape.position.z) - ape.yaw)
+  }
+  const active = () => foxes.filter((f) => !f.gone && f.mode !== 'leave')
+
+  function apeThink() {
+    A.age += h
+    const live = active()
+    // the target: the fox that bit last, else the nearest in front
+    let best = null,
+      score = Infinity
+    for (const f of live) {
+      const d = dist(f, ape.position) + 6 * Math.abs(bearing(f.position.x, f.position.z)) - (f === A.target ? 4 : 0) - 8 * f.recent
+      if (d < score) (score = d), (best = f)
+    }
+    if (A.mode === 'watch') {
+      A.target = best
+      if (!best) return
+      const d = dist(best, ape.position),
+        b = bearing(best.position.x, best.position.z)
+      // a fox at his feet behind: stamp at it; one in front in reach: slam; farther: charge when annoyed
+      const foot = limbs.slice(2).find((l) => dist(best, limbAt(l)) < 3.2)
+      // a fox darting in at a hand, or biting it, within his grasp: he grabs at it
+      let hand = null,
+        grabbed = null
+      // the hand on the fox's side, if the fox is biting or darting in within his arm's reach of the shoulder
+      const near = (f) => {
+        if (f.mode !== 'bite' && !(f.mode === 'dart' && dist(f, ape.position) < 9)) return null
+        const hand = limbs[bearing(f.position.x, f.position.z) > 0 ? 0 : 1]
+        const sx = ape.position.x + hand.x * cos(ape.yaw) + 4 * sin(ape.yaw),
+          sz = ape.position.z - hand.x * sin(ape.yaw) + 4 * cos(ape.yaw)
+        return dist(f, { x: sx, z: sz }) < ARM ? hand : null
+      }
+      if (foot && A.age > 0.4) begin('stamp', best, foot.x > 0 ? 1 : -1)
+      else if ((grabbed = live.find((f) => (hand = near(f)))) && A.age > 0.3 && rnd(3) > 0.35) begin('grab', grabbed, hand.x > 0 ? 1 : -1)
+      else if (Math.abs(b) < 0.45 && d < 15 && d > 6 && A.age > 0.8) begin('slam', best, b > 0 ? 1 : -1)
+      else if (Math.abs(b) < 0.35 && d > 13 && d < 28 && A.annoyed > 0.4 && A.age > 1.5) begin('charge', best, 1)
+    } else if (A.mode === 'charge') {
+      if (A.age > 2.6 || !A.target || A.target.gone || dist(A.target, ape.position) < 9) begin('recover')
+    } else if (A.mode === 'slam' || A.mode === 'stamp') {
+      // the aim follows the target until the hand starts down (1.2 s): then it is committed
+      if (A.age < (A.mode === 'stamp' ? 0.3 : 0.9) && A.target) {
+        const k = 1 - exp(-h * 3)
+        const want = A.mode === 'stamp' ? A.target.position : slamPoint(A.target)
+        A.aim.x += (want.x - A.aim.x) * k
+        A.aim.z += (want.z - A.aim.z) * k
+      }
+      const strike = A.mode === 'stamp' ? 1.0 : 1.5
+      if (!A.struck && A.age >= strike) {
+        A.struck = true
+        // the hand (2.2 m across the knuckles and the fox's reach) or the foot (1.8 m)
+        land(A.mode === 'stamp' ? 1.8 : 2.2, A.mode === 'stamp')
+      }
+      if (A.age > strike + 0.9) begin('recover')
+    } else if (A.mode === 'grab') {
+      const f = A.target
+      if (!A.grabbed && A.age >= 0.6) {
+        const hand = limbs.find((l) => l.fore && Math.sign(l.x) === A.side)
+        if (f && !f.gone && dist(f, limbAt(hand)) < 1.9 && f.position.y < 0.3) {
+          A.grabbed = f
+          f.mode = 'held'
+          f.age = 0
+          say('holds', f.index)
+        } else {
+          say('grab-miss', f?.index ?? -1)
+          begin('recover')
+        }
+      }
+      if (A.grabbed && A.age > 1.9) {
+        fling(A.grabbed)
+        begin('recover')
+      }
+    } else if (A.mode === 'recover' && A.age > 1.1) begin('watch')
+  }
+  function slamPoint(f) {
+    // lead the target a little: where it will be when the hand lands
+    const left = max(0, 1.5 - A.age)
+    return { x: f.position.x + f.velocity.x * left * 0.3, z: f.position.z + f.velocity.z * left * 0.3 }
+  }
+  function begin(mode, target = A.target, side = A.side) {
+    A.mode = mode
+    A.age = 0
+    A.target = target
+    A.side = side
+    A.struck = false
+    if (target) A.aim.set(target.position.x, 0, target.position.z)
+    if (mode !== 'recover' && mode !== 'watch') say(mode, target?.index ?? -1)
+    if (mode === 'watch' || mode === 'recover') A.grabbed = null
+  }
+  // a hand or foot comes down: every fox within reach of the point is thrown and hurt by its share of the blow
+  function land(radius, heavy) {
+    A.hit = A.side
+    A.heavy = heavy
+    A.hitSerial++
+    let hits = 0
+    for (const f of active()) {
+      const d = dist(f, A.aim)
+      if (f.position.y > 0.5 || d > radius + 2.5) continue
+      // a direct blow inside the radius, the shock and the spray of earth outside it
+      const direct = d < radius
+      const fall = direct ? 1 : clamp(1 - (d - radius) / 2.5) * 0.35
+      const nx = (f.position.x - A.aim.x) / max(d, 0.1),
+        nz = (f.position.z - A.aim.z) / max(d, 0.1)
+      const dv = (heavy ? 7 : 6) * fall
+      f.velocity.x += nx * dv
+      f.velocity.z += nz * dv
+      if (direct) f.velocity.y = 2.2 * fall
+      f.stagger = max(f.stagger, fall)
+      f.slip = max(f.slip, 0.5 * fall)
+      f.hurt = clamp(f.hurt + (direct ? 0.5 : 0.12 * fall))
+      if (direct) {
+        hits++
+        f.release = { flung: true, time: f.time, speed: dv, side: A.side }
+        f.fallSide = nx * cos(f.yaw) - nz * sin(f.yaw) > 0 ? 1 : -1
+      }
+      say(direct ? 'hit' : 'shock', f.index, { dv: Math.round(dv * 10) / 10 })
+      if (direct && (!impact || time - impact.time > 0.2)) impact = { id: ++serial, time, speed: dv, impulse: f.mass * dv, x: f.position.x }
+    }
+    if (!hits) say('miss', A.target?.index ?? -1)
+  }
+  function fling(f) {
+    const nx = sin(ape.yaw + A.side * 1.2),
+      nz = cos(ape.yaw + A.side * 1.2)
+    f.velocity.set(nx * 5, 3, nz * 5)
+    f.position.y = max(f.position.y, 0.01)
+    f.mode = 'flee'
+    f.age = 0
+    f.hurt = clamp(f.hurt + 0.3)
+    f.release = { flung: true, time: f.time, speed: 5.8, side: A.side }
+    say('fling', f.index)
+  }
+
+  // ---- the foxes
+  function foxThink(f, k) {
+    f.age += h
+    f.recent = max(0, (f.recent ?? 0) - h * 0.5)
+    const d = dist(f, ape.position)
+    const toward = (ape.velocity.x * (f.position.x - ape.position.x) + ape.velocity.z * (f.position.z - ape.position.z)) / max(d, 0.1)
+    if (f.mode === 'held') return
+    if (f.mode === 'leave') {
+      if (d > 45) f.gone = true
+      return
+    }
+    if (over) return
+    // hurt, or the last one left (a mob needs numbers): limp or trot away for good
+    if (f.hurt >= 0.45 || active().length < 2) {
+      f.mode = 'leave'
+      say('leaves', k)
+      if (turn === k) pass()
+      return
+    }
+    // a wind-up or a charge aimed near it: run, after its reaction time (0.12 to 0.3 s)
+    const react = 0.12 + 0.18 * ((f.seed % 7) / 7)
+    const threatened =
+      ((A.mode === 'slam' || A.mode === 'stamp') && A.age > react && !A.struck && dist(f, A.aim) < 5.5) ||
+      (A.mode === 'charge' && A.target === f && A.age > react) ||
+      (toward > 2 && d < 20)
+    if (threatened && f.mode !== 'flee') {
+      f.mode = 'flee'
+      f.age = 0
+      if (turn === k) pass()
+      return
+    }
+    if (f.mode === 'flee') {
+      if (f.age > 1.4 && d > ring + 3 && !threatened) {
+        f.mode = 'circle'
+        f.age = 0
+      }
+      return
+    }
+    if (f.mode === 'circle') {
+      // the one whose turn it is darts in when the giant faces away; the one in front sometimes feints
+      const behind = Math.abs(bearing(f.position.x, f.position.z)) > 1.9
+      if (turn === k && behind && f.age > 1.2 && A.mode !== 'charge') {
+        f.mode = 'dart'
+        f.age = 0
+        // the nearest hind foot; a hand when it is much nearer (a fox that came round his side)
+        const cost = (l) => dist(f, limbAt(l)) + (l.fore ? 1.5 : 0)
+        f.limb = limbs.reduce((p, l) => (cost(l) < cost(p) ? l : p), limbs[2])
+        say('dart', k)
+      } else if (turn !== k && Math.abs(bearing(f.position.x, f.position.z)) < 0.8 && f.age > 2.5 && rnd(10 + k) > 0.6) {
+        f.mode = 'feint'
+        f.age = 0
+        say('feint', k)
+      }
+    } else if (f.mode === 'dart') {
+      if (dist(f, limbAt(f.limb)) < 2.0) {
+        f.mode = 'bite'
+        f.age = 0
+        f.bites++
+        A.annoyed = min(1, A.annoyed + 0.35)
+        f.recent = 1
+        say('bite', k, { limb: f.limb.name })
+      } else if (f.age > 4) {
+        f.mode = 'circle'
+        f.age = 0
+        pass()
+      }
+    } else if (f.mode === 'bite') {
+      if (f.age > 0.35) {
+        f.mode = 'retreat'
+        f.age = 0
+        pass()
+      }
+    } else if (f.mode === 'retreat') {
+      if (d > ring || f.age > 3) {
+        f.mode = 'circle'
+        f.age = 0
+      }
+    } else if (f.mode === 'feint' && f.age > 0.9) {
+      f.mode = 'circle'
+      f.age = 0
+      A.annoyed = min(1, A.annoyed + 0.1)
+    }
+  }
+  // the turn goes to the least hurt fox still in the mob, not the one that just went
+  function pass() {
+    const live = active().filter((f) => f.index !== turn)
+    if (!live.length) return
+    live.sort((p, q) => p.hurt - q.hurt + 0.3 * (p.bites - q.bites))
+    turn = live[0].index
+  }
+
+  function foxSteer(f) {
+    const p = f.position,
+      d = dist(f, ape.position)
+    const ox = (p.x - ape.position.x) / max(d, 0.1),
+      oz = (p.z - ape.position.z) / max(d, 0.1)
+    let tx = p.x,
+      tz = p.z,
+      speed = 0
+    const run = SPECIES.fox.run
+    if (f.mode === 'circle') {
+      // hold a place on the ring, spread behind and beside him (his heading + the slot)
+      const a = ape.yaw + f.slot
+      tx = ape.position.x + sin(a) * ring
+      tz = ape.position.z + cos(a) * ring
+      speed = 3.2
+    } else if (f.mode === 'dart') {
+      tx = f.limb.wx
+      tz = f.limb.wz
+      speed = 0.85 * run
+    } else if (f.mode === 'bite') {
+      tx = f.limb.wx
+      tz = f.limb.wz
+      speed = 1.5
+    } else if (f.mode === 'retreat' || f.mode === 'flee') {
+      // away from him, and away from the slam's aim when one is coming
+      let ax = ox,
+        az = oz
+      if ((A.mode === 'slam' || A.mode === 'stamp') && !A.struck) {
+        const e = max(0.1, dist(f, A.aim))
+        ax += (2 * (p.x - A.aim.x)) / e
+        az += (2 * (p.z - A.aim.z)) / e
+      }
+      const n = hypot(ax, az) || 1
+      tx = p.x + (ax / n) * 10
+      tz = p.z + (az / n) * 10
+      speed = f.mode === 'flee' ? run : 0.7 * run
+    } else if (f.mode === 'feint') {
+      // a short rush at his face and back
+      const inward = f.age < 0.45
+      tx = p.x - ox * (inward ? 4 : -4)
+      tz = p.z - oz * (inward ? 4 : -4)
+      speed = 0.6 * run
+    } else if (f.mode === 'leave') {
+      tx = p.x + ox * 10
+      tz = p.z + oz * 10
+      speed = 0.45 * run
+    }
+    const dx = tx - p.x,
+      dz = tz - p.z,
+      n = hypot(dx, dz)
+    // a fox going for a hand or foot brakes to its surface (the limb's radius and its own chest), not into it
+    const stop = f.mode === 'dart' || f.mode === 'bite' ? f.limb.r + 0.45 : 0
+    const v = speed * clamp((n - stop) / (f.mode === 'dart' ? 2.5 : 1.5)) * (1 - 0.55 * f.hurt)
+    // a gallop when running in or away (a red fox reaches about 13 m/s); the trot's gear otherwise
+    f.gear = v > 4 ? 3.5 : 1
+    const vx = n > 1e-3 ? (dx / n) * v : 0,
+      vz = n > 1e-3 ? (dz / n) * v : 0
+    stride(f, vx, vz, f.mode === 'dart' ? 0.4 : 0)
+    // heading: along the run, or at him while holding or biting
+    const face = f.mode === 'circle' || f.mode === 'bite' || hypot(f.velocity.x, f.velocity.z) < 0.6 ? atan2(-ox, -oz) : atan2(f.velocity.x, f.velocity.z)
+    f.turnSpeed = ease(f.turnSpeed, clamp(angle(face - f.yaw) * 10, -9, 9), 14 * (1 - 0.8 * f.skid))
+    f.yaw = angle(f.yaw + f.turnSpeed * h)
+    const close = f.mode === 'bite' || f.mode === 'dart'
+    const scared = f.mode === 'flee' || f.mode === 'leave' || f.mode === 'held'
+    f.look = ease(f.look, clamp(angle(atan2(-ox, -oz) - f.yaw), -1, 1), 10)
+    f.alert = ease(f.alert, scared ? 1 : close ? 0.95 : 0.75, 10)
+    f.jaw = ease(f.jaw, f.mode === 'bite' ? 0.95 : f.mode === 'feint' ? 0.6 : scared ? 0.35 : 0.1, 18)
+    f.ears = ease(f.ears, scared ? 0.95 : close ? 0.6 : 0.3, 12)
+    f.tail = ease(f.tail, scared ? 0.15 : 0.6 - 0.4 * f.hurt, 8)
+    f.crouch = ease(f.crouch, f.mode === 'circle' ? 0.45 : f.mode === 'bite' ? 0.3 : 0.12, 10)
+    f.lean = ease(f.lean, clamp(0.093 * f.turnSpeed, -1, 1), 10)
+    // a limp: the hurt foreleg held up while it moves
+    const limp = f.hurt > 0.15 ? clamp((f.hurt - 0.15) * 4) : 0
+    f.pawL = ease(f.pawL, limp * (0.5 + 0.3 * sin(f.distance * 9)), 12)
+    f.pawR = ease(f.pawR, 0, 12)
+    f.reach = ease(f.reach, f.mode === 'bite' ? 0.8 : 0, 15)
+  }
+
+  function apeSteer() {
+    const sp = SPECIES[ape.species]
+    const t = A.target
+    let want = ape.yaw,
+      speed = 0
+    if (t && A.mode === 'watch') {
+      want = atan2(t.position.x - ape.position.x, t.position.z - ape.position.z)
+      const d = dist(t, ape.position)
+      speed = d > 16 ? 1.6 : d < 8 ? -0.6 : 0
+    } else if (t && A.mode === 'charge') {
+      want = atan2(t.position.x - ape.position.x, t.position.z - ape.position.z)
+      speed = sp.run
+    } else if (A.mode === 'slam' && t) {
+      // turn the slam's hand onto the aim
+      const sx = A.side * SLAM[0]
+      want = atan2(A.aim.x - ape.position.x, A.aim.z - ape.position.z) - atan2(sx, SLAM[1])
+      // step in or back so the hand lands on it
+      const reachOut = hypot(SLAM[0], SLAM[1])
+      speed = A.age < 1.0 ? clamp((dist(t, ape.position) - reachOut) * 0.6, -1, 2) : 0
+    } else if (A.mode === 'stamp' && t) {
+      want = ape.yaw + 0.3 * bearing(t.position.x, t.position.z)
+    }
+    // back into the glade (the wood's trunks stop a giant; a fox runs among them)
+    const r = hypot(ape.position.x, ape.position.z)
+    let vx = sin(ape.yaw) * speed,
+      vz = cos(ape.yaw) * speed
+    if (r > 20) {
+      vx -= (ape.position.x / r) * (r - 20)
+      vz -= (ape.position.z / r) * (r - 20)
+    }
+    stride(ape, vx, vz, 0)
+    // a giant's trunk turns slowly: 0.7 rad/s at most, with inertia; a slam plants him
+    const rate = A.mode === 'slam' && A.age > 1.2 ? 0 : 0.7
+    ape.turnSpeed = ease(ape.turnSpeed, clamp(angle(want - ape.yaw) * 1.5, -rate, rate), 2.5)
+    ape.yaw = angle(ape.yaw + ape.turnSpeed * h)
+    const winding = A.mode === 'slam' || A.mode === 'stamp' || A.mode === 'grab'
+    const look = t ? clamp(bearing(t.position.x, t.position.z), -0.6, 0.6) : 0
+    A.look = ease(A.look, look, 4)
+    // the anatomy's wind-up (crumble.js): alert rises over 0.26 to 0.91 s and drops as the hand comes down at 1.5 s
+    const strike = A.mode === 'stamp' ? 1.0 : 1.5
+    const s = A.age / strike
+    ape.alert =
+      A.mode === 'grab'
+        ? clamp(A.age / 0.4)
+        : winding
+          ? MathSmooth(s * 1.5, 0.26, 0.91) * (1 - MathSmooth(s * 1.5, 1.32, 1.5))
+          : ease(ape.alert, A.mode === 'charge' ? 0.5 : 0.2 + 0.4 * A.annoyed, 3)
+    A.annoyed = max(0, A.annoyed - h * 0.03)
+  }
+
+  function contacts() {
+    // fox with fox
+    for (let i = 0; i < foxes.length; i++)
+      for (let j = i + 1; j < foxes.length; j++) {
+        const a = foxes[i],
+          b = foxes[j]
+        if (a.gone || b.gone || a.mode === 'held' || b.mode === 'held') continue
+        const dx = b.position.x - a.position.x,
+          dz = b.position.z - a.position.z
+        const gap = hypot(dx, dz)
+        if (gap > 1.2 || abs(a.position.y - b.position.y) > 0.4) continue
+        contact = max(contact, collide(a, b, dx / gap, dz / gap, gap))
+      }
+    // fox with his hands and feet (his belly is 6 m up: they pass under it)
+    for (const f of foxes) {
+      if (f.gone || f.mode === 'held' || f.position.y > 1) continue
+      for (const l of limbs) {
+        if (l.y > 1) continue
+        const dx = l.wx - f.position.x,
+          dz = l.wz - f.position.z
+        const gap = hypot(dx, dz)
+        if (gap > 3) continue
+        const pressure = collide(f, ape, dx / gap, dz / gap, gap, l)
+        contact = max(contact, pressure)
+        if (pressure > 0) f.contactSide = dx * cos(f.yaw) - dz * sin(f.yaw) > 0 ? 1 : -1
+      }
+    }
+  }
+
+  function hold() {
+    // the grab is a constraint: the fox's body is pinned to the hand, 4 m up, until it is flung
+    const f = A.grabbed
+    if (!f) return
+    const hand = limbs.find((l) => l.fore && Math.sign(l.x) === A.side)
+    f.position.set(hand.wx, hand.y, hand.wz)
+    f.velocity.set(ape.velocity.x + hand.vx, 0, ape.velocity.z + hand.vz)
+    f.caught = 1
+    f.held += h
+    f.stagger = max(f.stagger, 0.6)
+    // it twists and bites the fingers: a strong one may slip out before the fling
+    if (f.held > 0.5 && rnd(20 + f.index) > 0.93 - 0.1 * f.strength) {
+      say('slips', f.index)
+      f.caught = 0
+      f.mode = 'flee'
+      f.age = 0
+      f.position.y = max(0.01, f.position.y)
+      A.grabbed = null
+      begin('recover')
+    }
+  }
+
+  function tick() {
+    time += h
+    for (const f of actors) {
+      f.contactForce.set(0, 0, 0)
+      f.contact = 0
+    }
+    contact = 0
+    A.hit = 0
+    placeLimbs()
+    foxes.forEach((f, k) => foxThink(f, k))
+    if (!over) {
+      apeThink()
+      if (time > 75 || !active().length) {
+        over = true
+        for (const f of foxes) if (!f.gone) f.mode = 'leave'
+        say('over', 'all')
+      }
+    }
+    apeSteer()
+    for (const f of foxes) if (!f.gone && f.mode !== 'held') foxSteer(f)
+    contacts()
+    hold()
+    peakContact = max(contact, peakContact * exp(-3.7 * h))
+    for (const f of actors) {
+      if (f.mode === 'held') {
+        f.time += h
+        continue
+      }
+      respond(f, false)
+      advance(f)
+      recoverFall(f, h)
+      if (f.species === 'fox' && f.release && f.position.y === 0 && f.time - f.release.time > 1.2) f.release = null
+    }
+    ape.position.y = 0
+    ape.velocity.y = 0
+  }
+
+  foxes.forEach((f, k) => (f.index = k))
+  ape.index = -1
+  reset()
+  const sim = {
+    actors,
+    foxes,
+    ape,
+    limbs,
+    events,
+    reset,
+    get label() {
+      if (over) return 'Foxes gone'
+      const m = A.mode
+      if (m === 'slam') return A.age < 0.91 ? 'Winding up' : A.age < 1.5 ? 'Arms up' : 'Slam'
+      if (m === 'stamp') return 'Stamp'
+      if (m === 'grab') return A.grabbed ? 'Holds a fox' : 'Grab'
+      if (m === 'charge') return 'Charge'
+      const biting = foxes.find((f) => f.mode === 'bite')
+      if (biting) return 'Bite at the ' + biting.limb.name
+      if (foxes.some((f) => f.mode === 'dart')) return 'Dart in'
+      if (foxes.some((f) => f.mode === 'feint')) return 'Feint'
+      return m === 'recover' ? 'Regroup' : 'Mob'
+    },
+    get phase() {
+      return over ? 'over' : A.mode
+    },
+    get round() {
+      return events.filter((e) => e.kind === 'dart').length
+    },
+    get leader() {
+      return turn
+    },
+    get contact() {
+      return contact
+    },
+    get peakContact() {
+      return peakContact
+    },
+    get impact() {
+      return impact
+    },
+    get grapple() {
+      return null
+    },
+    get release() {
+      return null
+    },
+    get over() {
+      return over
+    },
+    /** For the giant's anatomy (crumble.js drive): where he is and what his body does this frame. */
+    drive() {
+      const hit = A.hit
+      A.hit = 0
+      const forward = sin(ape.yaw) * ape.velocity.x + cos(ape.yaw) * ape.velocity.z
+      return { x: ape.position.x, z: ape.position.z, yaw: ape.yaw, speed: max(0, forward), alert: ape.alert, look: A.look, label: sim.label, hit, heavy: A.heavy }
+    },
+    /** A fox's turn now (an agent's cue), or the giant grabs (grab). */
+    cue(i = turn) {
+      if (foxes[i] && !foxes[i].gone) {
+        turn = i
+        foxes[i].age = 9
+      }
+    },
+    grab(i = turn) {
+      const f = foxes[i]
+      if (f && !f.gone) begin('grab', f, bearing(f.position.x, f.position.z) > 0 ? 1 : -1)
+    },
+    setParams(i, params) {
+      const actor = actors[i]
+      if (!actor) throw new RangeError('Unknown body')
+      for (const [key, lo, hi] of [
+        ['mass', 3, 12],
+        ['strength', 0.4, 2],
+      ]) {
+        const value = params?.[key]?.value ?? params?.[key]
+        if (Number.isFinite(value) && actor.species === 'fox') actor[key] = clamp(value, lo, hi)
+      }
+    },
+    sense() {
+      return {
+        state: sim.label,
+        giant: { mode: A.mode, annoyed: Math.round(A.annoyed * 100) / 100, speed: Math.round(hypot(ape.velocity.x, ape.velocity.z) * 100) / 100 },
+        foxes: foxes.map((f) => ({ mode: f.gone ? 'gone' : f.mode, hurt: Math.round(f.hurt * 100) / 100, bites: f.bites, distance_m: Math.round(dist(f, ape.position) * 10) / 10 })),
+        last: events.slice(-5).map((e) => e.kind + (e.who === 'all' || e.who < 0 ? '' : ' ' + e.who)),
+      }
+    },
+    step(dt) {
+      if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Expected elapsed seconds')
+      carry += min(dt, 1)
+      const ticks = Math.floor(carry / h + 1e-9)
+      carry -= ticks * h
+      for (let n = 0; n < ticks; n++) tick()
+      for (const f of actors) f.dt = ticks * h
+    },
+  }
+  return sim
+}
+const abs = Math.abs
+function MathSmooth(x, a, b) {
+  const t = clamp((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
 }
