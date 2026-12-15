@@ -151,7 +151,7 @@ await page.evaluate(() => (window.player.paused = !window.player.paused))
 // 2. list_places names both, on Earth, with their links.
 const places = await page.evaluate(() => window.lucidGoose.tools.call('list_places', {}))
 const placedRows = (places.places ?? places).filter?.((p) => p.kind === 'placed') ?? []
-check('list_places gives the ungated placed scenes on Earth', placedRows.length === 3 && placedRows.every((p) => p.body === 'earth' && p.link.startsWith('#moglob?')), placedRows.map((p) => [p.id, p.link]))
+check('list_places gives the ungated placed scenes on Earth', placedRows.length === PLACED.filter((p) => !p.gate && p.body === 'earth').length && placedRows.every((p) => p.body === 'earth' && p.link.startsWith('#moglob?')), placedRows.map((p) => [p.id, p.link]))
 
 // 3. Travel to the fox fight by its link, in the same world (no scene load).
 await page.evaluate(() => (window.__placedWorld = window.player.world))
