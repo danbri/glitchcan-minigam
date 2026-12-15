@@ -29,6 +29,8 @@
   summary { cursor: pointer; color: #8cf; padding: 0.3rem 0; }
   #heard td { font-size: 0.9rem; }
   #scores td:first-child, #scores th:first-child { position: sticky; left: 0; background: #111; }
+  #judges td:first-child { position: sticky; left: 0; background: #111; }
+  #judges th { text-align: center; }
 </style>
 </head>
 <body>
@@ -38,7 +40,7 @@
 Geckopeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
 (a formant synthesiser, the engine behind browser speech on Linux). Use headphones.
 A column marked (v1) holds the clips of the first Geckopeach engine (15 December 2026), kept so you can
-compare it with the current engine in the next column.</p>
+compare it with the current engine in the next column. <span id="livenote"></span></p>
 
 <h2>1. Type and compare live</h2>
 <div class="bar">
@@ -73,6 +75,16 @@ use them to compare engines and builds, not as a human score.</p>
 <p class="hint" id="scorenote"></p>
 <details><summary>What Whisper heard in the sentences</summary><div class="wrap" id="heard"></div></details>
 <details><summary>PocketSphinx detail and confusions</summary><pre id="asr">loading...</pre></details>
+
+<h2>4b. Several judges, several distortions</h2>
+<p class="hint">Word error rate (WER, lower is better) of 30 Harvard sentences (the tuning harness's heldout and
+heldout2 sets) from each engine, heard by recognisers of different families after five distortions: none
+(clean), telephone band 300-3400 Hz, a synthetic room (reverb, RT60 0.5 s), pink noise at 15 dB SNR, and a 10%
+slower tempo with the pitch kept. Each judge and distortion is from <code>geckopeach/harness/</code>. The row
+"Real speech" is 10 LibriSpeech utterances (CC BY 4.0, other texts) under the same distortions. "mean" is the
+mean of the five distortion columns; "dist." is the mean of the four distortions without clean.</p>
+<div class="wrap"><table id="judges"></table></div>
+<p class="hint" id="judgesnote"></p>
 
 <h2>5. A/B pairs</h2>
 <p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent.</p>
@@ -187,6 +199,30 @@ function scores() {
   }
 }
 scores()
+// Multi-judge table: newest entry of bench.judges; one column group per judge (augments, mean, distorted mean).
+function judgesTable() {
+  const t = (bench.judges || []).at(-1)
+  if (!t) { $('judgesnote').textContent = 'No multi-judge score yet.'; return }
+  const pct = (x) => (x == null ? '' : Math.round(100 * x) + '%')
+  const AN = { clean: 'clean', phone: 'phone', 'reverb:0.5': 'reverb', 'pink:15': 'pink 15 dB', 'stretch:1.1': 'stretch 1.1' }
+  const dist = t.augments.filter((a) => a !== 'clean')
+  const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
+  let h = '<tr><th rowspan="2">Engine</th>' + t.judges.map((j) => `<th colspan="${t.augments.length + 2}">${esc(j)}</th>`).join('') + '</tr><tr>' +
+    t.judges.map(() => t.augments.map((a) => `<th>${esc(AN[a] || a)}</th>`).join('') + '<th>mean</th><th>dist.</th>').join('') + '</tr>'
+  for (const e of t.engines) {
+    h += `<tr><td class="w">${esc(NAMES[e] || e)}</td>` + t.judges.map((j) => {
+      const r = (t.wer[e] || {})[j] || {}
+      const have = t.augments.filter((a) => r[a] != null)
+      return t.augments.map((a) => `<td class="n">${pct(r[a])}</td>`).join('') +
+        `<td class="n"><b>${have.length === t.augments.length ? pct(avg(have.map((a) => r[a]))) : ''}</b></td>` +
+        `<td class="n">${dist.every((a) => r[a] != null) ? pct(avg(dist.map((a) => r[a]))) : ''}</td>`
+    }).join('') + '</tr>'
+  }
+  $('judges').innerHTML = h
+  $('judgesnote').textContent = `${t.label}. ${t.note || ''}`
+}
+judgesTable()
+if (bench.live) $('livenote').textContent = `Live Geckopeach columns (no "(v1)"): ${bench.live}.`
 render()
 
 let gp = null

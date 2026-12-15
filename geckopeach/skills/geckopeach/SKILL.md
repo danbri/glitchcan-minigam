@@ -77,6 +77,12 @@ Whisper (open vocabulary, the stronger judge; added 2026-12-15):
   CHIMERA male 32% / 23 20 20 53 39%; CHIMERA female 30% / 23 31 27 54 68%; real speech 5 6 5 6 8%.
   Gecko's word misses show the pattern: open vowels heard right, onsets and codas lost (heed>wait, cat>get).
 
+Multi-judge scores, v5 (master 00d92469, 30 heldout+heldout2 sentences, judges parakeet-tdt / whisper-small /
+moonshine-base / hubert-large, augments clean, phone, reverb:0.5, pink:15, stretch:1.1; mean WER clean / distorted):
+Gecko man 32 / 40%, Gecko woman 44 / 50%, eSpeak NG en-us 16 / 24%, en-us+f3 23 / 30%, real speech 5 / 6%. Same
+ranking on every judge. Table and method: docs/geckopeach-20261215.md "Scores, v5"; on the bench, section 4b
+(`bench-build.py scores --judges <json> --live <label>`).
+
 Bench A/B: `tools/bench-build.py freeze` copied the v1 clips to `gecko-v1-man|woman` (done 2026-12-15).
 After an engine change: `node geckopeach/tools/intelligibility.mjs <dir>`, then
 `python3 -I geckopeach/tools/bench-build.py gecko <dir> --whisper <dir>/whisper.json --label "<date>, engine v2, Whisper small.en"`

@@ -16,6 +16,10 @@ Needs: node, espeak-ng, ffmpeg, a built CHIMERA CLI (MIT, github.com/jamesondh/c
   python3 -I geckopeach/tools/bench-build.py scores [--asr asr.txt] [--whisper whisper.json] [--label name]
       Only replace the machine scores in bench.json.
 
+--judges takes a multi-judge WER table (JSON: label, sha, judges, augments, engines, wer[engine][judge][augment],
+n[engine]; made by scoring every engine with several harness judges and augments) and adds it to bench.json under
+'judges' (same label: replaced). --live names the build of the live gecko-man/gecko-woman columns (shown on the page).
+
 --whisper takes the JSON of tools/whisper-score.py. Each call adds it to bench.json under its --label
 (default: the date and model), so scores of the old and new engine can stand side by side.
 <intel-dir> is the output of tools/intelligibility.mjs with the CHIMERA words added
@@ -39,7 +43,8 @@ NAMES = {'gecko-man': 'Gecko man', 'gecko-woman': 'Gecko woman', 'espeak': 'eSpe
          'chimera-male': 'CHIMERA male', 'chimera-female': 'CHIMERA female', 'librispeech': 'Real speech',
          'gecko-boy': 'Gecko boy', 'gecko-girl': 'Gecko girl',
          'gecko-formant-man': 'Gecko man, formant backend', 'gecko-hybrid-man': 'Gecko man, hybrid backend',
-         'gecko-formant-woman': 'Gecko woman, formant backend', 'gecko-hybrid-woman': 'Gecko woman, hybrid backend'}
+         'gecko-formant-woman': 'Gecko woman, formant backend', 'gecko-hybrid-woman': 'Gecko woman, hybrid backend',
+         'espeak-f3': 'eSpeak NG (en-us+f3)'}
 BACKENDS = ['formant', 'hybrid']
 
 def mp3(src, dst):
@@ -51,6 +56,7 @@ def load():
     b = json.load(open(BENCH)) if os.path.exists(BENCH) else {'engines': [], 'items': [], 'asr': ''}
     b.setdefault('names', {})
     b.setdefault('whisper', [])
+    b.setdefault('judges', [])
     return b
 
 def save(b):
@@ -120,6 +126,11 @@ def scores(b, a):
         entry = {'label': label, 'model': w['model'], 'date': w.get('date'), 'summary': w['summary'],
                  'conditions': conds, 'sentences': sent}
         b['whisper'] = [x for x in b['whisper'] if x['label'] != label] + [entry]
+    if a.judges:
+        t = json.load(open(a.judges))
+        b['judges'] = [x for x in b['judges'] if x['label'] != t['label']] + [t]
+    if a.live:
+        b['live'] = a.live
 
 def main():
     ap = argparse.ArgumentParser()
@@ -128,6 +139,7 @@ def main():
     ap.add_argument('intel', nargs='?')
     ap.add_argument('chimera', nargs='?')
     ap.add_argument('--asr'); ap.add_argument('--whisper'); ap.add_argument('--label')
+    ap.add_argument('--judges'); ap.add_argument('--live')
     ap.add_argument('--tag', default='gecko-v1')
     ap.add_argument('--rename', action='append', default=[],
                     help='old=new: file a score under another engine, e.g. gecko-man=gecko-v1-man')

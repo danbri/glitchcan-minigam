@@ -563,3 +563,60 @@ in the vowel; (2) velar constriction model: the body closure should raise F2 and
 constriction area or MIN_AREA = 0.06 cm^2 in tractFormants may hold F1 up); (5) front-vowel F2 (shape model or
 training) and the 9% overall scale, with F3 in check.mjs. Each can be tested on the formant backend against
 `rulef` (28.5%) as the target.
+
+## Scores, v5 (2026-12-15)
+
+Engine scored: master `00d92469` (the prominence commit; harness engine id `7b0e7b4d516fa720`). The next commit,
+`af2a4559`, adds only rule-based diagnostic backends; the default tube output did not change. Gecko man and woman with the default knobs (no knob file). The bench's live Gecko columns
+(https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html, section 4b) are this build, label
+"2026-12-15 v5 (00d92469)"; the v1 columns and the Whisper table stay.
+
+Method. The 30 Harvard sentences of the harness sets `heldout` (10) and `heldout2` (20) (`geckopeach/harness/sentences.py`),
+rendered through `harness/render.py` (render-batch.mjs) from a git worktree at `00d92469`; eSpeak NG 1.51 with
+`espeak-ng -v en-us` and `-v en-us+f3 -w`; real speech = LibriSpeech dev-clean utterances 0-9
+(`hf-internal-testing/librispeech_asr_dummy`, CC BY 4.0, other texts). Every clip went through the harness
+modules directly (`judges.get(name, threads=1)`, `augment.apply`, `text.normalise/edits`), not through `run`
+(that needs a knob search). Augments: `clean`, `phone` (300-3400 Hz), `reverb:0.5` (RT60 0.5 s, DRR 2.5 dB),
+`pink:15`, `stretch:1.1` (WSOLA). Noise and room are seeded per sentence index, so every engine gets the same noise
+for the same sentence. Cells: corpus WER in % (edits / reference words, no cap). "mean" = the five columns,
+"dist." = the four distortions. Time: about 35 minutes with four judge processes (1 thread each, nice 10) on the
+shared 4-core machine. Scratch scripts (not committed): prep.py, judge.py, table.py.
+
+| engine | judge | clean | phone | reverb | pink 15 | stretch 1.1 | mean | dist. |
+|---|---|---|---|---|---|---|---|---|
+| Gecko man | parakeet-tdt | 21 | 28 | 28 | 32 | 24 | 27 | 28 |
+| Gecko man | whisper-small | 31 | 38 | 43 | 45 | 32 | 38 | 40 |
+| Gecko man | moonshine-base | 35 | 47 | 48 | 44 | 40 | 43 | 45 |
+| Gecko man | hubert-large | 41 | 41 | 47 | 60 | 44 | 47 | 48 |
+| Gecko woman | parakeet-tdt | 32 | 35 | 36 | 50 | 30 | 37 | 38 |
+| Gecko woman | whisper-small | 39 | 52 | 45 | 50 | 40 | 45 | 47 |
+| Gecko woman | moonshine-base | 57 | 56 | 53 | 67 | 60 | 59 | 59 |
+| Gecko woman | hubert-large | 47 | 45 | 55 | 69 | 47 | 53 | 54 |
+| eSpeak NG en-us | parakeet-tdt | 6 | 10 | 14 | 12 | 6 | 9 | 10 |
+| eSpeak NG en-us | whisper-small | 12 | 27 | 16 | 17 | 10 | 16 | 17 |
+| eSpeak NG en-us | moonshine-base | 20 | 40 | 33 | 37 | 17 | 29 | 32 |
+| eSpeak NG en-us | hubert-large | 28 | 54 | 27 | 40 | 26 | 35 | 37 |
+| eSpeak NG en-us+f3 | parakeet-tdt | 6 | 14 | 16 | 15 | 9 | 12 | 14 |
+| eSpeak NG en-us+f3 | whisper-small | 17 | 24 | 28 | 25 | 18 | 22 | 24 |
+| eSpeak NG en-us+f3 | moonshine-base | 32 | 44 | 39 | 42 | 30 | 38 | 39 |
+| eSpeak NG en-us+f3 | hubert-large | 39 | 45 | 47 | 44 | 41 | 43 | 44 |
+| Real speech (10 clips) | parakeet-tdt | 3 | 3 | 4 | 5 | 3 | 4 | 4 |
+| Real speech (10 clips) | whisper-small | 5 | 6 | 7 | 5 | 7 | 6 | 6 |
+| Real speech (10 clips) | moonshine-base | 7 | 9 | 10 | 8 | 7 | 8 | 8 |
+| Real speech (10 clips) | hubert-large | 4 | 5 | 4 | 6 | 4 | 5 | 5 |
+
+Mean over the four judges (clean / four distortions / all 20 cells): Gecko man 32 / 40 / 38%; Gecko woman
+44 / 50 / 48%; eSpeak NG en-us 16 / 24 / 23%; eSpeak NG en-us+f3 23 / 30 / 29%; real speech 5 / 6 / 6%.
+
+Findings.
+- Every judge ranks the engines the same: real < eSpeak en-us < eSpeak f3 < Gecko man < Gecko woman. The gap from
+  Gecko man to eSpeak en-us is 15 to 19 points on every judge, clean; the woman is 6 to 13 points behind the man.
+- Parakeet is the kindest judge (Gecko man 21% clean); HuBERT (CTC, no language model) the hardest for Gecko
+  (41%). HuBERT's pink-noise column is the worst Gecko cell (60% man, 69% woman): with no LM, noise on a weak
+  segment is not repaired. HuBERT and Moonshine on eSpeak en-us under `phone` (54%, 40%) show eSpeak's own
+  weakness in the telephone band; Gecko man loses only 0 to 12 points there.
+- `stretch:1.1` barely changes any engine (0 to 5 points): tempo is not the problem.
+- The Whisper numbers here are not comparable with the earlier small.en rows (Gecko man 0.73 heldout2 clean in
+  "Prominence", `tune.py --eval`):
+  other sets (30 sentences against 20), and the harness judge normalises peak level and pads 0.25 s of silence.
+  Compare within this table only.
