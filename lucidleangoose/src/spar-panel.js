@@ -50,16 +50,7 @@ export function sparPanel(player, live, { showNodes, showCode, onSelect, audioIc
   }
   function address() {
     // The fox fight in Ken Wood (a placed scene): the matchup goes into the page's link as events.
-    if (arena.shareEvents) {
-      history.replaceState(null, '', withEvents(location.hash, arena.shareEvents()))
-      return
-    }
-    if (!location.hash.startsWith('#sparring')) return
-    const options = new URLSearchParams()
-    const current = arena.matchup()
-    if (current !== 'custom' && current !== 'stock') options.set('match', current)
-    if (arena.selected) options.set('view', 'silver')
-    history.replaceState(null, '', '#sparring' + (options.size ? '?' + options : ''))
+    if (arena.shareEvents) history.replaceState(null, '', withEvents(location.hash, arena.shareEvents()))
   }
   match.onchange = () => {
     if (!arena) return

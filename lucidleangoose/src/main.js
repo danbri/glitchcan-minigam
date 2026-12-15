@@ -158,10 +158,6 @@ const tags = {
     [Building2, 'Drift cells'],
     [Orbit, 'WGSL fields'],
   ],
-  sparring: [
-    [Atom, 'Muscles'],
-    [Cloud, 'Splat fur'],
-  ],
   frontier: [
     [Mountain, 'Streaming terrain'],
     [Orbit, 'LOD'],
@@ -181,11 +177,6 @@ const tags = {
     [Building2, 'Geodata'],
     [Waves, 'Water'],
     [Plane, 'Traffic'],
-  ],
-  arctic: [
-    [Cloud, 'Gaussian splats'],
-    [Atom, 'Physics'],
-    [Waves, 'Water'],
   ],
   rig: [
     [Orbit, 'SDF'],
@@ -1069,18 +1060,14 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     $('#perf-text').hidden = true
     timing = null
     $('h1').textContent = world.patrol ? 'Squibb' : watching ? animal : w.name
-    $('#place').textContent = world.whaleRun
-      ? world.whaleRun.label
-      : world.patrol
+    $('#place').textContent = world.patrol
         ? 'Patrol'
         : giant
           ? giant.label
           : subject
             ? subject.motion.label
             : w.place
-    $('#sequence').textContent = world.whaleRun
-      ? 'North Atlantic'
-      : subject
+    $('#sequence').textContent = subject
         ? 'Jubilee Park'
         : world.patrol || giant
           ? 'Canary Wharf'

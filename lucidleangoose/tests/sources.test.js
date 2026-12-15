@@ -18,7 +18,8 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 test('Sources: every world in worlds/index.js declares its sources', () => {
   const src = read('src/worlds/index.js')
   const ids = [...src.matchAll(/^\s*(?:\{ )?id: '([a-z]+)',/gm)].map((m) => m[1]).filter((id) => id !== 'riverside')
-  assert.ok(ids.length >= 14, 'found ' + ids.length + ' worlds')
+  // 12 since #arctic and #sparring became places in #moglob (placed scenes, 2026-12-15)
+  assert.ok(ids.length >= 12, 'found ' + ids.length + ' worlds')
   for (const id of ids) {
     assert.ok(WORLD_SOURCES[id]?.length, 'world ' + id + ' has no sources')
   }

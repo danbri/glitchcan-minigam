@@ -18,7 +18,6 @@ const titles = {
   crumble: 'Crumble',
   fox: 'Red fox',
   gull: 'Herring gull',
-  arctic: 'Whale Sound',
   rig: 'Pip',
   dragon: 'Squibb',
   donkey: 'Bramble',
@@ -513,7 +512,7 @@ try {
     assert.equal(await page.textContent('h1'), titles[slug])
     assert.equal(
       await page.isVisible('#scene-sound'),
-      ['patrol', 'arctic', 'dragon', 'donkey'].includes(slug),
+      ['patrol', 'dragon', 'donkey'].includes(slug),
       'Shared sound control on #' + slug,
     )
     assert.equal(await page.locator('button[id$="-sound"]:visible:not(#scene-sound)').count(), 0)

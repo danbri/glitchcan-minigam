@@ -258,49 +258,6 @@ fn skinColor(p:vec3f,wp:vec3f,worldN:vec3f,info:vec4f,bodyY:vec3f,sunlight:vec3f
   return rgb;
 }
 
-// Folded rock faces, snow cover and sea fog.
-fn sampleRock(uv:vec2f)->f32{ return textureSample(albedo,albedoSampler,uv/256.).x-.5; }
-fn fjordColor(rp:vec3f,N:vec3f,sun:vec3f)->vec3f{
-  var ray=rp-draw.eyeTime.xyz;
-  var d=length(ray);
-  var n=normalize(N);
-  var dir=normalize(ray);
-  // Rock patterns in absolute positions (they do not jump at a recentre).
-  let wp=rp+draw.origin.xyz;
-  let hy=heightOf(rp);
-  var uv=vec2f(wp.x+.83*wp.z,hy);
-  var basin=sampleRock(wp.xz*.06);
-  var fault=sampleRock(wp.xz*.28+hy*.12);
-  var folds=uv.y+uv.x*.16+4.*basin+1.3*fault;
-  var strata=sampleRock(vec2f(uv.x*.52,folds*2.4));
-  var cracks=sampleRock(uv*vec2f(2.8,.86)+fault*2.);
-  var dust=sampleRock(uv*6.);
-  var seams=sampleRock(vec2f(uv.x*1.8+sin(hy*.07),folds*.38));
-  var erosion=.76*fault+.52*strata+.28*cracks+.22*dust+.36*seams;
-  var height=hy+3.*erosion;
-  var lee=dot(n,sun);
-  var lit=smoothstep(-.05,.88,lee+.14*erosion);
-  var drift=smoothstep(.48,.72,n.y+.54*erosion+.24*basin+.14*smoothstep(8.,40.,height));
-  var snow=drift*smoothstep(1.,11.,height+basin*12.);
-  var dark=vec3f(.018,.035,.063);
-  var cliff=mix(dark,vec3f(.078,.12,.16),clamp(.29+n.y*.42+erosion*.67,0.,1.));
-  cliff*=.93+.63*erosion+.13*dust;
-  var ice=vec3f(.32,.48,.67)*(.59+.26*erosion+.30*n.y);
-  var rgb=mix(cliff,ice,snow);
-  var warm=vec3f(1.,.73,.48);
-  rgb+=warm*lit*(.18+.68*snow)*smoothstep(2.,36.,height);
-  // Layer of cold sea fog with warm forward scattering into the rising sun.
-  var mist=exp(-max(0.,hy)*.082);
-  var trans=exp(-d*(.0017+.0009*mist));
-  var forward=max(0.,dot(sun,dir));
-  var fog=mix(vec3f(.19,.35,.5),vec3f(.51,.66,.80),smoothstep(120.,385.,d));
-  rgb*=mix(.48,1.,smoothstep(-1.,3.,height));
-  rgb*=.65+.42*dot(n,vec3f(.86,.18,.38))+.35*n.y;
-  rgb=mix(fog,rgb,trans);
-  rgb+=warm*(.38*pow(forward,32.)+1.52*pow(forward,240.))*(1.-trans);
-  return rgb;
-}
-
 // Haze over the baked terrain mesh.
 fn mountainColor(wp:vec3f,vColor:vec3f,light:vec3f,haze:vec3f,glow:vec3f)->vec3f {
   var ray=wp-draw.eyeTime.xyz;
@@ -535,8 +492,6 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     if(kind==1u){rgb*=1.-.4*(1.-sh.x)*sh.y*smoothstep(0.,.12,dot(n,sun));}
   }else if(kind==21u){
     rgb=mountainColor(i.wp,rgb,sun,draw.haze.rgb,draw.glow.rgb);
-  }else if(kind==22u){
-    rgb=fjordColor(i.wp,n,sun);
   }else if(kind==23u){
     rgb=skinColor(i.local,i.wp,n,i.wall,i.bodyY,sun);
   }else if(kind==25u){
@@ -666,7 +621,7 @@ function kindOf(mesh, m) {
   if (m.isMeshBasicMaterial || m.isSpriteMaterial) return 24
   if (!m.isShaderMaterial) return 0
   const u = m.uniforms
-  return classifyFacade(mesh, m) || (u.pores ? 23 : u.grain ? 22 : u.haze ? 21 : u.time ? 25 : 26)
+  return classifyFacade(mesh, m) || (u.pores ? 23 : u.haze ? 21 : u.time ? 25 : 26)
 }
 
 export function createMeshGPU(device, format, depthFormat) {

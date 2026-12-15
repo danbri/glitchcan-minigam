@@ -22,7 +22,6 @@ export const BODIES = Object.freeze({
 /** Sites: one marker each on the map. lon and lat in the CRS of the body. */
 export const SITES = Object.freeze({
   'canary-wharf': { name: 'Canary Wharf', body: 'earth', lon: -0.0195, lat: 51.5049 },
-  'north-atlantic': { name: 'North Atlantic', body: 'earth', lon: -40, lat: 60, approximate: true },
   // Scenes placed in the one Earth of #moglob (engine/placed-scenes.js): no scene load, streamed in near them.
   'greenland-dock': { name: 'Greenland Dock', body: 'earth', lon: -0.03756, lat: 51.49499 },
   'hampstead-heath': { name: 'Hampstead Heath', body: 'earth', lon: -0.1645, lat: 51.5733, approximate: true },
@@ -56,7 +55,6 @@ const WHERE = {
   crumble: { site: 'canary-wharf', name: 'Crumble', place: 'Jubilee Park' },
   fox: { site: 'canary-wharf', name: 'Red fox', place: 'Jubilee Park' },
   gull: { site: 'canary-wharf', name: 'Herring gull', place: 'Jubilee Park' },
-  arctic: { site: 'north-atlantic', note: 'Position nominal: the scene has no surveyed place' },
   titancity: { site: 'drift-city' },
   expedition: { site: 'drift-city', note: 'Drift City in its own renderer (WebGPU)' },
   titan: { site: 'kraken-mare' },
@@ -67,7 +65,6 @@ const WHERE = {
   rig: { pocket: true, host: null },
   frontier: { pocket: true, host: null },
   splats: { pocket: true, host: null },
-  sparring: { pocket: true, host: null },
 }
 // Routes that open a world under another name (main.js navigate()): listed as their own places.
 const ROUTES = ['patrol', 'crumble', 'fox', 'gull']

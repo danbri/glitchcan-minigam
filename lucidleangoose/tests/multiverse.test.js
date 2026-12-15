@@ -26,7 +26,6 @@ const WORLDS = [
   { id: 'titan', name: 'Kraken Mare', place: 'Titan' },
   { id: 'dragon', name: 'Squibb', place: 'Guarding' },
   { id: 'donkey', name: 'Bramble', place: 'Curious' },
-  { id: 'arctic', name: 'Whale Sound', place: 'North Atlantic' },
 ]
 const LUCID = [
   { slug: 'csg/demo', title: 'CSG demo', category: 'CSG' },
@@ -222,7 +221,6 @@ test('list_places: every world, route and Lucid artwork is a place with a link t
   assert.equal(by.titancity.lon, 42)
   assert.equal(by.dragon.body, 'pocket')
   assert.equal(by.dragon.host, 'patrol')
-  assert.equal(by.arctic.approximate, true)
   assert.equal(by.london.current, true)
   for (const p of out.places) assert.equal(checkArgs(api.tools.find((t) => t.name === 'go_to').inputSchema, { link: p.link }), null)
   const titan = await api.call('list_places', { body: 'titan' })

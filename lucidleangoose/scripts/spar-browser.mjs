@@ -166,7 +166,9 @@ try {
       window.ready = false
       location.hash = 'sparring?' + query
     }, query)
-    await page.waitForFunction(() => window.ready)
+    // #sparring is now a redirect to the placed fox fight on Hampstead Heath
+    // (docs/multiverse-20261215.md, section 0c); the arena is lent on focus.
+    await page.waitForFunction(() => window.ready && player.world?.sparring, null, { timeout: 180000 })
     await verify()
   }
   async function draw() {
@@ -215,7 +217,7 @@ try {
   }
 
   await page.goto(origin + '/?offscreen&quality=lite#sparring')
-  await page.waitForFunction(() => window.ready, null, { timeout: 90000 })
+  await page.waitForFunction(() => window.ready && player.world?.sparring, null, { timeout: 180000 })
   const initial = await draw()
   assert.ok(await page.isHidden('#loading'))
   assert.ok(await page.isHidden('#spar-panel'))
@@ -310,7 +312,8 @@ try {
   }
   await draw()
   for (const [i, suffix] of ['', 'view=silver&'].entries()) {
-    await route(suffix + 'sexpr')
+    await route(suffix.replace(/&$/, ''))
+    await page.tap('#spar-code')
     await page.waitForSelector('#live-code')
     await page.selectOption('#live-jump', 'Parameters/mass')
     assert.equal(Number(await page.textContent('#live-code' + token)), [kg, adjusted][i])
@@ -420,9 +423,11 @@ try {
     played.some((t) => t < 0.55) && played.some((t) => t > 1.4),
     'Expected decoded short and long calls',
   )
-  await route('match=silver&view=red&grab')
+  await route('match=silver&view=red')
+  await page.tap('#spar-grab')
   assert.equal((await advance(30)).phase, 'Break free')
-  await route('match=wild&grab')
+  await route('match=wild')
+  await page.tap('#spar-grab')
   assert.equal((await advance(54)).phase, 'Thrown')
   await verify()
   console.log(

@@ -27,7 +27,7 @@ export function whalePlayer(player, report) {
   function update(events = []) {
     if (!audio || !active || player.world !== world) return
     // The whale's body (a placed whale: in its anchor group, worlds/placed.js); distances in metres.
-    const whale = run.whale ?? world.objects.get('whale')
+    const whale = run.whale
     const camera = player.camera
     whale.getWorldPosition(source).applyMatrix4(camera.matrixWorldInverse)
     const range = source.length() / (run.unitsPerMetre ?? 1)

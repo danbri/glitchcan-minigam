@@ -80,7 +80,7 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     view.reflection = reflection
     view.reflectionVP = reflectionVP
     const stamp = vp.elements.join(',')
-    const interval = software ? 5 : preset.id === 'arctic' ? 1 : 3
+    const interval = software ? 5 : 3
     if (lastVP === stamp && revision === world.revision && ++age < interval) return
     lastVP = stamp
     revision = world.revision

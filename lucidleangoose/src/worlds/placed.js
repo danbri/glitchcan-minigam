@@ -21,6 +21,7 @@ import { sparring } from './sparring.js'
 import { rookBattle } from './rookstorm.js'
 import { dragon, squibb } from './dragon.js'
 import { implicit } from '../engine/implicit.js'
+import { declareSources } from '../engine/sources.js'
 import hearthDoc from '../../public/places/stromboli-hearth.json' with { type: 'json' }
 
 /**
@@ -179,6 +180,8 @@ function whaleContent(sub, { sun, host, frameCamera, request, scale }) {
 function foxContent(sub, { host, frameCamera, ground }) {
   // The glade's floor meets the Heath's slope at its edge (spar-clearing.js lift); the ring where they fight stays flat.
   sparring(sub, host.edits ?? new Map(), null, 'wild', { backdrop: false, lift: ground })
+  // The woodland sound's recordings are credited in the world's Sources while the foxes have been here.
+  declareSources(host, ['fox-calls'])
   const arena = sub.sparring
   const camera = frameCamera(arena.camera)
   const share = () => {

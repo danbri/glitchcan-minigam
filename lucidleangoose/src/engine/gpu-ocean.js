@@ -187,7 +187,7 @@ struct View {
   sunWave: vec4f,
   deepRiver: vec4f,
   animal: vec4f,
-  ages: vec4f, // launch, impact, displaced, mirrored texture available
+  ages: vec4f, // launch, impact, unused, mirrored texture available
   size: vec4f,
   swim: vec4f, // forward XZ, waterline activity, swimming pass
   fluke: vec4f, // final kick XZ, seconds since submerging, body pitch sine
@@ -379,7 +379,7 @@ fn stars(w: vec3f) -> vec3f {
   return vec4f(sceneOutLinear(c),1.);
 }
 
-// Same displacement model used for buoyancy in worlds/breach.js.
+// Same displacement model used for buoyancy in worlds/breach.js (the whale's frame, metres).
 fn waveDistance(p: vec2f) -> vec2f {
   let chop = .23*sin(1.6*p.x+p.y)*cos(1.26*p.y)+.24*cos(.61*p.x-1.16*p.y);
   return vec2f(chop)+vec2f(length(p-vec2f(-5.,.5)),length(vec2f(max(0.,abs(p.x-2.9)-3.5),p.y+.72)));
@@ -408,13 +408,7 @@ struct WaterVertex {
   let extent = frame.size.x;
   var p: vec2f;
   var y = 0.;
-  if (frame.ages.z>0.) {
-    let q = vec2f(f32(i%125u),f32(i/125u))/62.-vec2f(1.);
-    let k = 17./.8;
-    let u = abs(q);
-    p = sign(q)*(u*k+pow(max(vec2f(0.),(u-vec2f(.8))*5.),vec2f(4.))*(extent-k));
-    y = elevation(p);
-  } else if (frame.globe.x>0.) {
+  if (frame.globe.x>0.) {
     // A curved sea: the sphere of radius globe.x tangent to y = 0 at the
     // frame origin (geo-frame.js seaSurfaceY), on a 125 x 125 grid.
     p = (vec2f(f32(i%125u),f32(i/125u))/62.-vec2f(1.))*extent;
@@ -535,11 +529,10 @@ fn whaleDir(v: vec3f) -> vec3f {
   let q = in.wp.xz*select(vec2f(.35,1.21),vec2f(1.13,.33),river)/frame.sunWave.w;
   var n = waves(q+vec2f(.88*noise(q*.16)),frame.eyeTime.w*.47);
   let ripple = .62+.38*min(1.,90.*frame.sunWave.w/dist);
-  let slope = normalize(cross(dpdx(in.wp),dpdy(in.wp)));
-  n += slope.xz*sign(slope.y)*1.42*frame.ages.z;
-  if (whale && frame.ages.z<=0.) {
+  if (whale) {
     // A placed whale on the globe's sea: the grid is far too coarse to move (tens of metres a cell), so the breach
     // rings and the swell tilt the normal only, from the same elevation (central differences, 15 cm, its frame).
+    // (The old Whale Sound scene displaced a dense grid round its origin: last in d7e645f7.)
     let e = .15;
     let g = vec2f(elevation(lp+vec2f(e,0.))-elevation(lp-vec2f(e,0.)),elevation(lp+vec2f(0.,e))-elevation(lp-vec2f(0.,e)))/(2.*e);
     let back = g.x*frame.whaleAt.zw+g.y*frame.whaleAxes.xy;
@@ -629,15 +622,11 @@ fn whaleDir(v: vec3f) -> vec3f {
 /**
  * The whale's water frame (data[144..151]): the origin of its group in world XZ, its +x and +z as world XZ
  * directions, metres per world unit and 1; zeros when no whale is in the water. group: the whale's parent
- * (a placed scene's anchor), or null for the scene frame itself.
+ * (a placed scene's anchor).
  */
 export function whaleFrame(group, data) {
-  if (group === undefined) return data.fill(0, 144, 152)
   data.fill(0, 144, 152)
-  if (!group) {
-    data.set([0, 0, 1, 0, 0, 1, 1, 1], 144)
-    return data
-  }
+  if (!group) return data
   group.updateWorldMatrix(true, false)
   const e = group.matrixWorld.elements
   const sx = Math.hypot(e[0], e[2]) || 1,
@@ -884,14 +873,14 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       const whale = ww?.whale
       const spray = ww?.spray
       const run = ww?.run
-      const shown = !!whale?.visible && ww.shown !== false
+      const shown = !!whale?.visible
       if (shown) whale.position.toArray(data, 60)
       else data[61] = -100
       data[63] = shown && spray?.visible ? 1 : 0
       const tau = clock(run?.time ?? time)
       data[64] = age(tau, -0.89)
       data[65] = age(tau, 0.605)
-      data[66] = preset.id === 'arctic' ? 1 : 0
+      data[66] = 0
       data[67] = hasMirror ? 1 : 0
       data[68] = (preset.size ?? 1300) * 0.5
       data[69] = view.economy === true ? 1 : 0
@@ -908,7 +897,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
         data[78] = run.flukeAge ?? 20
         data[79] = whale.matrix.elements[1]
       }
-      whaleFrame(shown ? (ww.group ?? null) : undefined, data)
+      whaleFrame(shown ? ww.group : null, data)
     } else {
       // Remove camera translation in double precision before packing the
       // view rays so fine stars don't shimmer as the camera pans.
@@ -931,7 +920,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       if (view.preset.water === false) return
       pass.setPipeline(waterPipe)
       pass.setBindGroup(0, setup(view, 2))
-      if (view.preset.id === 'arctic' || view.world?.globe) {
+      if (view.world?.globe) {
         pass.setIndexBuffer(grid, 'uint16')
         pass.drawIndexed(indices.length)
       } else pass.draw(6)

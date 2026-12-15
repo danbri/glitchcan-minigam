@@ -455,7 +455,7 @@ try {
   assert.equal((await held({ y: true })).screenMode, true)
   await checkView(true, 'donkey')
   if (process.env.ALL_WORLDS === '1') {
-    for (const id of ['frontier', 'splats', 'sparring', 'drift', 'rookstorm']) await select(id, 1)
+    for (const id of ['frontier', 'splats', 'drift', 'rookstorm']) await select(id, 1)
   } else await select('rookstorm', 5)
   assert.equal(await page.evaluate(() => player.world.rooks.duel.castSerial), 0, 'Menu cast a spell')
   if (process.env.TITAN === '1') {
@@ -481,7 +481,7 @@ try {
         await select(id, 1)
       await select('titan', -19)
     } else await select('titan', -10)
-    for (const id of ['london', 'arctic', 'rig', 'dragon']) await select(id, 1)
+    for (const id of ['london', 'rig', 'dragon']) await select(id, 1)
   } else await select('dragon', -6)
   await held({ x: true })
   await held()

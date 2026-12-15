@@ -150,7 +150,7 @@ try {
 
   await measure('dragon', 'portable')
   const portable = await measure('donkey', 'portable')
-  await measure('sparring', 'portable')
+  // The rival foxes are a placed scene in #moglob now (Ken Wood): bench.mjs placed-foxes measures them.
   // Bramble has a static background without shadow or coat layers. Compare
   // silhouettes rather than exact colors, since lighting and normals can differ.
   const standard = await measure('donkey', 'standard')

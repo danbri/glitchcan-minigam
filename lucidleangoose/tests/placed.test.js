@@ -225,7 +225,7 @@ test('One Earth: the water takes any placed whale (gpu-ocean.js whaleFrame)', as
   const { whaleFrame } = await import('../src/engine/gpu-ocean.js')
   const { Group } = await import('three')
   const data = new Float32Array(152)
-  whaleFrame(undefined, data)
+  whaleFrame(null, data)
   assert.equal(data[151], 0)
   // an anchor 0.1 world units a metre, turned 90 degrees about y, at (50, 2, -30)
   const g = new Group()

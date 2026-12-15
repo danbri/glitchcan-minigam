@@ -148,7 +148,7 @@ try {
     await page.setViewportSize(mobile)
     assert.equal(
       await page.isVisible('#scene-sound'),
-      ['arctic', 'dragon', 'donkey', 'sparring', 'rookstorm', 'patrol'].includes(route),
+      ['dragon', 'donkey', 'rookstorm', 'patrol'].includes(route),
       route,
     )
     assert.equal(await page.locator('button[id$="-sound"]:visible:not(#scene-sound)').count(), 0)

@@ -1,7 +1,6 @@
 import { prepareCity } from '../expedition.js'
 import { rookstorm } from './rookstorm.js'
 import { drift } from './drift.js'
-import { sparring } from './sparring.js'
 import { startCrumble } from './crumble.js'
 import { addWildlife } from './wildlife.js'
 import { donkey } from './donkey.js'
@@ -16,7 +15,6 @@ import { wharfCrowd } from './street-crowd.js'
 import { london } from './london.js'
 import { moglob } from './moglob.js'
 import { titanCity } from './titan-city.js'
-import { arctic } from './arctic.js'
 import { dragon } from './dragon.js'
 import { rig } from './rig.js'
 import { attachPlaceLayers, placeOptions } from '../engine/place-layers-scene.js'
@@ -105,22 +103,6 @@ const worlds = [
     flock: false,
   },
   {
-    id: 'arctic',
-    name: 'Whale Sound',
-    place: 'North Atlantic',
-    build: arctic,
-    sun: [0.42, 0.225, -1],
-    top: [0.045, 0.19, 0.36],
-    middle: [0.23, 0.53, 0.69],
-    horizon: [0.81, 0.89, 0.91],
-    deep: '#06314b',
-    fog: ['#91ccde', 42, 223],
-    cloud: 0.74,
-    stars: 0,
-    resolution: 416,
-    wave: 0.42,
-  },
-  {
     id: 'rig',
     name: 'Pip',
     place: 'Survey lab',
@@ -156,19 +138,6 @@ const worlds = [
     build: buildSplats,
     customSky: true,
     water: false,
-  },
-  {
-    id: 'sparring',
-    name: 'Rivals',
-    place: 'Woodland',
-    build: sparring,
-    water: false,
-    stars: 0,
-    cloud: 0.42,
-    sun: [-0.32, 0.48, -0.85],
-    top: [0.08, 0.16, 0.25],
-    middle: [0.28, 0.38, 0.5],
-    horizon: [1, 0.77, 0.5],
   },
   {
     id: 'drift',
@@ -215,13 +184,10 @@ export function setup(
     world.preset = { ...preset, surface: 0 }
     if (preset.fog) world.scene.fog = new Fog(...preset.fog)
     if (preset.id === 'rookstorm') return preset.build(world, preset.sun, viewpoint, watch)
-    if (preset.id === 'sparring') return sparring(world, edits, viewpoint, match)
     const view =
       preset.id === 'london'
         ? await preset.build(world, preset.sun, patrol, night)
-        : preset.id === 'arctic'
-          ? arctic(world, preset.sun, chapter)
-          : await preset.build(world, preset.sun, preset.id === 'drift' ? viewpoint : undefined)
+        : await preset.build(world, preset.sun, preset.id === 'drift' ? viewpoint : undefined)
     if (preset.placeLayers) {
       const { defaults, extra } = placeOptions()
       const specs = [
