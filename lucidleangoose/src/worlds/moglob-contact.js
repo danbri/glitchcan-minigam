@@ -7,6 +7,7 @@
 // Parkie (kinematic: their drivers own them; they get events and the people
 // step round them as movers). People keep their own crowd solver (crowd.js)
 // on the same static field. Docs: docs/agent-physics-20261215.md.
+import { Matrix4, Vector3 } from 'three'
 import { createContactWorld, StaticField } from '../engine/contact.js'
 import { trunkPoints } from './reactive-trees.js'
 
@@ -54,6 +55,30 @@ export function moglobStatics({
 }
 
 /**
+ * The field Crumble's route is planned on: the statics, and for each tree that reaches his body (6 m up: his belly)
+ * its crown as a circle (0.3 of the tree's height across the radius, at most 6 m; a London plane's crown spreads
+ * about 0.6 of its height). Crowns are not contact statics (they bend; reactive-trees.js shakes them): the route
+ * keeps his fur out of them where the street allows.
+ */
+export function routeField(statics) {
+  const field = new StaticField({ cell: 4 })
+  let crowns = 0
+  for (const st of statics.list) {
+    if (st.type === 'segment') field.addSegment(st.ax, st.az, st.bx, st.bz, 2 * st.r, st.id, st.kind)
+    else if (st.type === 'box') field.addBox(st.x0, st.z0, st.x1, st.z1, st.id, st.kind)
+    else {
+      field.addCircle(st.x, st.z, st.r, st.id, st.kind, st.hi)
+      if (st.kind === 'trunk' && st.hi > 6 && st.hi < 80) {
+        field.addCircle(st.x, st.z, Math.min(6, 0.3 * st.hi), st.id, 'crown', st.hi)
+        crowns++
+      }
+    }
+  }
+  field.crowns = crowns
+  return field
+}
+
+/**
  * The contact world of #moglob: steps each frame after the agents moved, with the eye (the camera, metres) for
  * the near band. sources: functions run before each step that write their bodies (cabs, Parkie). Sets world.contact.
  * Call start() once the agents are added: the step must come after their moves in the frame (world.animate order),
@@ -63,6 +88,8 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
   const contact = createContactWorld({ statics, nearRadius })
   const sources = []
   const eye = [0, 0, 0]
+  const local = new Vector3(),
+    inverse = new Matrix4()
   let cpu = 0
   contact.sources = sources
   world.contact = contact
@@ -72,10 +99,13 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
       for (const s of sources) s(dt)
       const cam = globalThis.player?.camera
       if (cam) {
+        // the eye in the agents' frame (the scene's, which the globe may move and turn), in metres
         cam.updateMatrixWorld()
-        eye[0] = cam.matrixWorld.elements[12] / scale
-        eye[1] = cam.matrixWorld.elements[13] / scale
-        eye[2] = cam.matrixWorld.elements[14] / scale
+        world.scene.updateMatrixWorld()
+        local.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inverse.copy(world.scene.matrixWorld).invert())
+        eye[0] = local.x / scale
+        eye[1] = local.y / scale
+        eye[2] = local.z / scale
       }
       if (dt > 0) contact.step(dt, { eye: cam ? eye : null })
       cpu = performance.now() - t0

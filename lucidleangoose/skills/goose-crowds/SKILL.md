@@ -30,6 +30,23 @@ SDF people, the market, the lope, the cross-fade and the spread rebuild). This f
   secondary physics + contacts. Far and dot people are a fixed cost per person; rings cannot shrink it.
   When near + mid passes `maxBand` the rings go at once to sqrt(maxBand / n) of their size.
 
+## The world's contact layer (December 2026)
+
+People share one static field with every other agent of the world (`src/engine/contact.js` `StaticField`: walls
+from building footprints, trunks, stalls, quays). Crumble, Bramble, the cabs and the Parkie are bodies in the
+contact world (`createContactWorld`); people see them as movers (`contact.movers`: only their parts below 1.75 m,
+so people walk round the giant's hands and feet and under his belly). Record and numbers:
+`docs/agent-physics-20261215.md`.
+
+- The contact step must run after every agent moved in the frame (`contact.start()` registers it last), or each
+  correction is overwritten.
+- The near band needs the eye in the agents' frame, in metres. A headless check that steps the world with the player
+  paused leaves the camera where it was: the agents walk out of the band and stop colliding. Move the eye with them.
+- A giant cannot be fixed with contact alone: plan his route on the field (`planRoute`) and choose a block he fits
+  (`walkingLoop` cost); plan with tree crowns too (`routeField`), keep crowns out of the contact (they bend).
+- Kinematic bodies (cabs) drop their share of a correction; to stop a car hitting a giant, brake it
+  (`contact.ahead` through the drivers' `hold` hook).
+
 ## Mistakes already made (do not repeat)
 
 - Straight lines on a street grid walk through buildings. Drift City people walk the pavement lines

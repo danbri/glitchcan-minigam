@@ -12,7 +12,7 @@ import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
-import { cabBlock, contactCabs, moglobStatics, mountContact } from './moglob-contact.js'
+import { cabBlock, contactCabs, moglobStatics, mountContact, routeField } from './moglob-contact.js'
 import { planRoute, SHAPES } from '../engine/contact.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
@@ -419,15 +419,17 @@ export async function moglob(world, sun) {
   // of the nearest he fits round (19 m tall, 13 m across the shoulders: some streets here are narrower), and his
   // route keeps off the walls and trunks by a lateral offset chosen once (planRoute). docs/agent-physics-20261215.md
   const statics = moglobStatics({ londonMap: world.londonMap, scene: world.scene, scale: SCALE, trees: greenTrees, centre: [centre[0], centre[2]], radius: 1300 })
+  // his route keeps his fur out of the crowns too where the street allows (routeField); the contact has trunks only
+  const plan = routeField(statics)
   const fit = (points) => {
-    const r = planRoute(points, statics, CRUMBLE_ROUTE)
+    const r = planRoute(points, plan, CRUMBLE_ROUTE)
     return r.blocked / r.samples
   }
   const loop = walkingLoop(graph, [centre[0], centre[2]], { cost: fit })
   const contact = mountContact(world, { statics, scale: SCALE })
   if (loop) {
-    loop.plan = planRoute(loop.points, statics, CRUMBLE_ROUTE)
-    world.moglob.crumbleRoute = { samples: loop.plan.samples, before: loop.plan.before, blocked: loop.plan.blocked }
+    loop.plan = planRoute(loop.points, plan, CRUMBLE_ROUTE)
+    world.moglob.crumbleRoute = { samples: loop.plan.samples, before: loop.plan.before, blocked: loop.plan.blocked, crowns: plan.crowns }
   }
   const ribbons = new Group()
   ribbons.scale.setScalar(SCALE)

@@ -93,7 +93,9 @@ export function crumbleCamera(actor, { route, phase } = wharf) {
       }
       if (reset) {
         offset
-          .set(wide ? -0.3 : 0.082, wide ? 3.65 : -0.895, look.length() * scale)
+          // at least 32 m out: on a short loop the point 33 m along the route can be round a corner and close
+          // (the camera was inside his hands, which reach 17 m ahead)
+          .set(wide ? -0.3 : 0.082, wide ? 3.65 : -0.895, Math.max(32, look.length()) * scale)
           .applyAxisAngle(up, theta)
         reset = false
       } else offset.subVectors(camera.position, controls.target).applyAxisAngle(up, theta - last)
