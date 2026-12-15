@@ -52,6 +52,8 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
     }
     if (c.kind === 'weather') return w.driftWeather(c.value === 'snow' ? true : c.value === 'clear' ? false : null)
     if (c.kind === 'props') return w.driftProps(story.state.props)
+    // `# morse:` (Drift's MORSE.override): the masts and the radio key the story's message
+    if (c.kind === 'morse') return w.driftMorse?.set(c.value)
   }
   async function pump() {
     if (busy || !ready()) return
@@ -127,6 +129,57 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
     if (was !== null && was !== here && story.state.live && story.state.scene) state.sdk.reenterScene(story.state.scene)
   }
 
+  // ---- the city's menu and readout in the shell (Drift's host.js hostMenuPublish, hostStatus): sent on a change ----
+  const menu = { acts: new Map(), sent: '', status: '' }
+  const LOOK_LABEL = { day: 'Amber day', dusk: 'Saturnshine', night: 'Moonglow night', snow: 'Methane snow' }
+  function menuTree(w) {
+    const acts = new Map()
+    const row = (id, label, act, extra = {}) => (acts.set(id, act), { id, label, ...extra })
+    const look = w.titanCity.clock.look
+    const sound = w.titanSound
+    const places = [...DRIFT_PLACES.values()].filter((p) => !p.room)
+    const rooms = [...DRIFT_PLACES.values()].filter((p) => p.room)
+    const name = (p) => String(p.name ?? p.id).slice(0, 80)
+    const items = [
+      { id: 'menu/time', label: 'Time of day', detail: LOOK_LABEL[look] ?? look, items: Object.entries(LOOK_LABEL).map(([k, l]) => row('menu/time/' + k, l, () => tools.call('titan_set_time', { time: k }), { checked: look === k })) },
+      { id: 'menu/go', label: 'Go to', items: places.slice(0, 120).map((p) => row('menu/go/' + p.id, name(p), () => tools.call('titan_go_to', { place: p.id }), { closes: true })) },
+      { id: 'menu/rooms', label: 'Bars and halls', items: rooms.map((p) => row('menu/rooms/' + p.id, name(p), () => tools.call('titan_go_to', { place: p.id }), { closes: true })) },
+    ]
+    if (sound) items.push(row('menu/sound', 'Sound', () => sound.set(!sound.on), { checked: !!sound.on }))
+    return { items, acts }
+  }
+  function shell() {
+    const w = world()
+    if (!ready() || !state.sdk?.setActions) return
+    const tree = menuTree(w)
+    menu.acts = tree.acts
+    const json = JSON.stringify(tree.items)
+    if (json !== menu.sent) {
+      menu.sent = json
+      state.sdk.setActions(tree.items)
+      state.menuSent = (state.menuSent ?? 0) + 1
+    }
+    // the readout: the place, the time of day, where the eye is on Titan (IAU_2015:60600) to about 100 m
+    tools
+      .call('titan_get_view', {})
+      .then((v) => {
+        const t = v?.target ?? v?.camera
+        const lat = t?.lat ?? t?.latitude,
+          lon = t?.lon ?? t?.longitude
+        const items = []
+        const pl = state.here ? DRIFT_PLACES.get(state.here) : null
+        if (pl) items.push({ id: 'where', value: String(pl.name ?? pl.id) })
+        items.push({ id: 'time', label: 'Time', value: LOOK_LABEL[w.titanCity.clock.look] ?? w.titanCity.clock.look })
+        if (Number.isFinite(lat) && Number.isFinite(lon)) items.push({ id: 'at', label: 'Titan', value: Math.abs(lat).toFixed(3) + '°' + (lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(lon).toFixed(3) + '°' + (lon >= 0 ? 'E' : 'W') })
+        const sj = JSON.stringify(items)
+        if (sj === menu.status) return
+        menu.status = sj
+        state.sdk.setStatus(items)
+        state.status = items
+      })
+      .catch(() => {})
+  }
+
   // ---- the clues: a glint where to look, found by looking at it (0.12 rad for 0.8 s) or a tap ----
   let glint = null
   const dwell = createDwell()
@@ -137,6 +190,8 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
     state.sent[h.v] = true
     state.sdk.setVariable(h.v, true)
     post('Drift City', 'You notice ' + r.label + '.')
+    // Drift's chime on a found clue (audio.js audioChime: four notes from 660 Hz, on the cue bus)
+    if (world()?.titanSound?.chime?.()) state.chimes = (state.chimes ?? 0) + 1
     world()?.driftProps(story.state.props)
     if (r.reenter) state.sdk.reenterScene(r.reenter)
   }
@@ -227,6 +282,12 @@ export function attachDriftWorld({ tools, player, loadSdk }) {
       sdk.onSnapshot(() => ({ v: 1, saves: {} }))
       sdk.onRestore(() => {})
       setInterval(sync, 500)
+      setInterval(shell, 1000)
+      // the city's menu as the shell's actions (Drift's host.js hostMenuPublish, hostMenuRun)
+      sdk.onAction((id) => {
+        const act = menu.acts.get(id)
+        if (act) Promise.resolve(act()).catch((e) => console.warn('fink-drift menu:', e)).finally(() => ((menu.sent = ''), setTimeout(shell, 60)))
+      })
       requestAnimationFrame(hotStep)
       // the registry row's autoplay: the city's sound starts without a tap in this frame (Drift's worldStart)
       const start = setInterval(() => {

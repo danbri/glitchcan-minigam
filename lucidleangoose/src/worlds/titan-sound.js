@@ -155,7 +155,7 @@ export function footfalls(walkers, last, hash = (a, b) => ((Math.sin(a * 12.9898
   return out
 }
 
-export function createTitanSound({ gen, ear, room, look, paused = () => false, voice = () => null, walkers = () => [], flocks = null, props = () => [] }) {
+export function createTitanSound({ gen, ear, room, look, paused = () => false, voice = () => null, walkers = () => [], flocks = null, props = () => [], morse = null }) {
   let drift = null,
     loading = null,
     enabled = false,
@@ -176,6 +176,8 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
       return { audio: voice() }
     },
     FEET: { list: [] },
+    // the city's Morse (engine/morse.js state: key, text): the radio layer's faint tone keys it with the masts
+    MORSE: morse ?? { key: 0 },
     // Drift's roomNow: the room place you have arrived at ({ room: kind }), or null
     roomNow: () => {
       const k = room()
@@ -220,6 +222,12 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
     },
     get level() {
       return level
+    },
+    /** Drift's chime on a found clue (audio.js audioChime); true if it sounded. */
+    chime() {
+      if (!drift || !enabled || !drift.AU?.ready) return false
+      drift.audioChime()
+      return true
     },
     /** Each frame: the listener, the city's sounds (twice a second), the room's music. */
     step(dt) {

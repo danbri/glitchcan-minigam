@@ -100,7 +100,8 @@ async function open(story) {
     const fw = window.lucidGoose.finkWorld;
     const s = window.player.world.titanCity.stats();
     return { place: fw.story.place, scene: fw.story.scene, hot: fw.story.hot.map((h) => h.v), props: fw.story.props.length, drawn: s.props, rooms: s.rooms.loaded, look: window.player.world.titanCity.clock.look,
-      snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)] };
+      snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
+      menuSent: fw.menuSent ?? 0, status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
   });
   // look at a clue as a reader would: turn the view toward it and hold it (Drift's 0.8 s dwell)
   async function lookAt(clue) {
@@ -129,6 +130,9 @@ try {
     await S.lookAt('voucher');
     const found = await until(async () => (await S.v('voucher')) === true && (await S.choices()).some((c) => c.includes('emigration gate')), 60000);
     check('peraspera: looking at the voucher finds it: voucher true, the scene re-entered ("Go to the emigration gate")', found, { voucher: await S.v('voucher'), choices: await S.choices(), world: await S.world() });
+    const wm = await S.world();
+    check('peraspera: the city\'s menu goes to the shell as actions, and its readout (time, Titan position) as status', wm.menuSent > 0 && wm.status.some((i) => i.id === 'time') && wm.status.some((i) => i.id === 'at'), { menuSent: wm.menuSent, status: wm.status });
+    console.log('  (chime on the found voucher: ' + wm.chimes + ', sound on: ' + wm.soundOn + ')');
     await S.choose('Low Orbit');
     check('peraspera: the Low Orbit: here low_orbit_bar, its room loaded', await until(async () => (await S.v('here')) === 'low_orbit_bar' && (await S.world()).rooms.includes('low_orbit_bar'), 240000), await S.world());
     if (shots) await S.page.screenshot({ path: path.join(shots, 'drift-peraspera-low-orbit.jpg'), type: 'jpeg', quality: 80 });

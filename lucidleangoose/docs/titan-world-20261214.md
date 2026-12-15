@@ -1505,6 +1505,44 @@ Deep link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titanc
 Not measured as an interleaved A/B: Drift content, not a switch.
 
 
+#### 11.13.4 The `drift` world: chime, Morse, the menu and readout in the shell (11.12.4, the parts not done)
+
+**Chime.** A clue found in the world plays Drift's chime (`audio.js audioChime`: four notes from 660 Hz on the cue
+bus; `titan-sound.js chime()`, from `fink-drift.js found()`). It sounds only when the city's sound is on.
+
+**Morse.** `# morse: <text>` is carried out (it was skipped): `drift-world.js` gives the command `morse`, and
+`fink-drift.js` sets the city's Morse (`world.driftMorse.set`, `src/engine/morse.js`, section 11.13.2). The masts key
+the story's message, and the radio layer of the city's sound keys it with them (Drift's `MORSE.override`, `env.MORSE`
+of `virtual:drift-sound`). An empty `# morse:` brings back the city's own messages. Per Aspera uses it
+(`drift-city/story/peraspera.fink.js`, `# morse: TENPO PINI`).
+
+**Menu and readout.** As Drift's `host.js` (`hostMenuPublish`, `hostMenuRun`, `hostStatus`), the world sends the
+shell its menu as actions (finkgame SDK `setActions`; `onAction` runs them): Time of day (day, dusk, night, snow,
+the current one checked), Go to (the places that are not rooms), Bars and halls (the rooms), Sound (checked when on).
+Once a second, only on a change. The readout goes to the shell's status (`setStatus`): the place you are at, the
+time of day, and the point looked at on Titan (IAU_2015:60600 latitude and longitude, from `titan_get_view`).
+
+**Not done, with the reasons:**
+
+- The talking heads' faces. Drift's `heads.js` draws a LAM splat head and sends live frames to the comms feed. There
+  are no still faces to send, and the finkgame SDK has no verb with which a world opens another app (the shell's
+  `talkinghead` app, `inklet/finkapp/apps/talkinghead.jsonld`). The name and the line go to the activity stream, as
+  before.
+- `# APP: drift tale=<story>`. Drift's own ink client played the story inside its page. Lucid Goose has no ink
+  client, and must not get one: the runner is the only story engine. A guest cannot open the runner (`story.link`
+  and `story.launch` are capabilities of the runner and the shell). The fix is a shell rule: the `drift` row maps
+  `tale=<id>` to the story runner on `drift-city/story/<id>.fink.js` with the world beside it (`# WORLD: drift`). With
+  `then=wait` the calling story waits for an end that the world cannot send; this needs a design. The fixture
+  `inklet/finkapp/test/e2e-app-tag.mjs` (`# APP: drift then=beside tale=peraspera`) expects the world `drift` only.
+- The host's sticks (`onSticks`): not sent. #titancity keeps its own touch controls.
+
+**Checks.** `tests/drift-world.test.js` (6/6: `# morse:` is carried out, nothing skipped). `node
+inklet/finkapp/test/e2e-titancity-drift.mjs` has a new check: the menu goes to the shell and the status has the
+time and the Titan position. Result: 23 of 23 pass (built app, SwiftShader WebGPU); the voucher found in Per Aspera
+counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard. One earlier run failed
+3 checks in The Lamplighter (`here` stayed `market_1` for 300 s, then the next two checks failed in turn); the rerun
+of the same build passed. Cause not found; it is recorded here as a flaky step.
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,

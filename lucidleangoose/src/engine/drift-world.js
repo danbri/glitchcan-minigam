@@ -5,9 +5,9 @@
 // the city. The protocol is the registry row inklet/finkapp/apps/drift.jsonld: want_time and want_weather in;
 // here, hour and snowing out; the clues of `# hotspot:` tags read (a found one is not offered again) and written
 // (then the story re-enters the reader's scene, story:steer); the tags `# scene:`, `# prop:`, `# place:`,
-// `# time:`, `# weather:`, `# hotspot:`, `# live`, `# voice:`, `# speech:`, `# fly:`, `# restart`.
-// Not carried out: `# morse:` (Drift's masts key the story's message), recorded as skipped. The runner does
-// `# FINK:` and `# LINKREL:` itself; `# title:` and `# mood:` are the runner's and the speech's.
+// `# time:`, `# weather:`, `# hotspot:`, `# live`, `# voice:`, `# speech:`, `# fly:`, `# restart`, `# morse:` (the
+// masts key the story's message, engine/morse.js). The runner does `# FINK:` and `# LINKREL:` itself; `# title:` and
+// `# mood:` are the runner's and the speech's.
 import PLACES from '../worlds/titan-places.json' with { type: 'json' }
 import { ROOM_WALLS, roomClamp } from '../worlds/titan-props.js'
 
@@ -17,7 +17,7 @@ export const DRIFT_PLACES = new Map(PLACES.map((p) => [p.id, p]))
 export const HOUR_OF_LOOK = Object.freeze({ day: 'day', dusk: 'dusk', dawn: 'dusk', night: 'night', snow: 'snow' })
 /** The variables the registry row lets the world write besides the clues. */
 export const DRIFT_OUT = Object.freeze(['here', 'hour', 'snowing'])
-const SKIP = new Set(['morse', 'FINK', 'LINKREL', 'title', 'mood', 'WORLD', 'APP'])
+const SKIP = new Set(['FINK', 'LINKREL', 'title', 'mood', 'WORLD', 'APP'])
 
 /** Split a tag into key and value as Drift does (`k: v`, a bare `k`). */
 export function tagKV(tag) {
@@ -34,7 +34,7 @@ export function tagKV(tag) {
  * and props, not voices (worldBeat). Unknown or skipped tags go to `skipped`.
  */
 export function createDriftStory() {
-  const S = { scene: null, place: null, props: [], hot: [], live: false, vars: {}, here: '', skipped: [], beats: 0, base: null }
+  const S = { scene: null, place: null, props: [], hot: [], live: false, vars: {}, here: '', skipped: [], beats: 0, base: null, morse: null }
   function beat(lines, meta = {}) {
     const replay = !!meta.replay
     if (meta.base) S.base = meta.base
@@ -84,6 +84,11 @@ export function createDriftStory() {
             propsChanged = true
           }
         } else if (k === 'fly') out.push({ kind: 'fly', id: v })
+        else if (k === 'morse') {
+          // Drift's MORSE.override: the masts and the radio key the story's message; empty brings back the city's
+          S.morse = v ? v.toUpperCase() : null
+          out.push({ kind: 'morse', value: S.morse })
+        }
         else if (k === 'speech') out.push({ kind: 'speech', src: v, text })
         else if (k === 'restart') {
           S.scene = null

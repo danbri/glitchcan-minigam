@@ -2012,6 +2012,7 @@ export async function titanCity(world, sun) {
     walkers: (x, z, r, n) => (sharedCrowd?.walkers?.(x, z, r, n) ?? []).map((w) => ({ id: w.id, x: w.x, z: w.z, phase: w.phase, kind: DRIFT_WALKER[personLook(w.person, 'titan').outfit] ?? 2 })),
     flocks: fliers.flocks,
     props: () => soundProps,
+    morse: morse.state,
   })
   const eyeFrame = () => {
     const p = globalThis.player?.camera?.position
