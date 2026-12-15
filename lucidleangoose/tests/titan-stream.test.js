@@ -110,27 +110,65 @@ test('the world: the whole city in a few merged draws, on the globe frame', asyn
   try {
     assert.equal(world.globe.body.id, 'titan')
     assert.equal(world.originOptions.vertical, true)
+    // the batches are rebuilt a few chunks a frame (mesh-batch.js time slice): let them catch up
+    const camera = new PerspectiveCamera(55, 1.6, 0.05, 8000)
+    const controls = { target: new Vector3() }
+    camera.position.fromArray(view.camera)
+    controls.target.fromArray(view.target)
+    for (let i = 0; i < 60 && (i < 3 || world.titanCity.stats().batch.pending); i++) world.stream.update(camera, controls, 0.016)
     const st = world.titanCity.stats()
     assert.ok(st.blocks.detailed >= 20, JSON.stringify(st.blocks))
-    // the merged city: one mesh per shape and material, whatever the number of blocks
-    assert.ok(st.batch.meshes <= 24 && st.batch.items === st.blocks.detailed + st.blocks.far, JSON.stringify(st.batch))
-    // every draw of the scene that the renderer sees (the source roots are hidden)
+    // the merged city: a mesh per shape and material in each chunk (4 x 4 blocks of detail, 8 x 8 of far boxes);
+    // a detailed block draws its core and one band (near or mid), and its far boxes are hidden
+    assert.equal(st.batch.pending, 0)
+    assert.ok(st.batch.items === 2 * st.blocks.detailed + st.blocks.far, JSON.stringify({ batch: st.batch, blocks: st.blocks }))
+    assert.ok(st.blocks.near >= 1 && st.blocks.near < st.blocks.detailed, JSON.stringify(st.blocks))
+    // every draw of the scene that the renderer sees (the source roots are hidden): under the Quest guide's 100
     let draws = 0
     scene.traverseVisible((o) => {
       if (o.isMesh && (o.count ?? 1) > 0) draws++
     })
-    assert.ok(draws <= 40, 'draws ' + draws)
+    assert.ok(draws <= 100, 'draws ' + draws)
     // a camera on the far side of the city brings the detail with it
-    const camera = new PerspectiveCamera(55, 1.6, 0.05, 8000)
-    const controls = { target: new Vector3() }
     camera.position.fromArray(onSphere(2500, -2600, 40).map((v) => v * SCALE))
     controls.target.fromArray(onSphere(2600, -2700, 0).map((v) => v * SCALE))
-    for (let i = 0; i < 30; i++) world.stream.update(camera, controls, 0.016)
+    for (let i = 0; i < 60; i++) world.stream.update(camera, controls, 0.016)
     const e = world.titanCity.stats()
     assert.ok(e.blocks.detailed >= 20 && Math.hypot(e.eye.x - 2500, e.eye.z + 2600) < 1, JSON.stringify(e))
-    assert.ok(e.batch.meshes <= 24)
+    assert.ok(e.batch.pending === 0 && e.batch.meshes <= 100, JSON.stringify(e.batch))
     void view
   } finally {
     world.cleanups.forEach((f) => f())
   }
+})
+
+test('levels of detail: tube spans follow the same runs with fewer pieces; walkers fade', async () => {
+  const { tubeSpans, tubeOff } = await import('../src/worlds/titan-city-plan.js')
+  const { createFader } = await import('../src/worlds/titan-city.js')
+  const S = BLOCK_LOTS * gen.C
+  const b = planBlock(gen, Math.floor(-221 / S), Math.floor(48 / S))
+  assert.ok(b.tubeRuns.length > 0)
+  // every 13 m piece lies on a run; the spans cover the runs end to end
+  const len13 = b.tubes.length * 13
+  for (const step of [26, 52]) {
+    const spans = tubeSpans(gen, b.tubeRuns, step)
+    assert.ok(spans.length < b.tubes.length / (step / 13) + 1e-9 + b.tubeRuns.length * 2, step + ': ' + spans.length)
+    const along = spans.reduce((t, p) => t + Math.abs(p.ax === 0 ? p.b[2] - p.a[2] : p.b[0] - p.a[0]), 0)
+    assert.ok(Math.abs(along - len13) < 1e-6, along + ' ' + len13)
+    for (const p of spans) {
+      const kid = p.ax === 0 ? p.k : p.k + 7777
+      const a = p.ax === 0 ? p.a[2] : p.a[0]
+      const lanes = [0, 1].map((l) => tubeOff(gen, kid, p.ax, l, a)[1])
+      assert.ok(lanes.some((y) => Math.abs(y - p.a[1]) < 1e-9), 'span ends on a lane')
+    }
+  }
+  // the fader: a new item comes in from 0, a dropped one goes out to 0 and leaves the list
+  const f = createFader()
+  f.sync([{ id: 'a' }], true)
+  assert.equal(f.list[0].w, 1)
+  f.sync([{ id: 'b' }])
+  f.step(0.5)
+  assert.deepEqual(f.list.map((e) => [e.item.id, e.w]), [['a', 0.5], ['b', 0.5]])
+  f.step(0.5)
+  assert.deepEqual(f.list.map((e) => [e.item.id, e.w]), [['b', 1]])
 })

@@ -319,7 +319,111 @@ moved by `go_to` while the person's view stays. `tests/titan-gen.test.js` (the g
 - Walkers in blocks that leave detail disappear at once (no fade); a block's 5 walkers keep to their block.
 - The WebGL fallback (the GLSL facade) and XR were not tried. The batch rebuild after a jump is a visible hitch.
 
+## 8. Levels of detail for the Quest, and a jump spread over frames (2026-12-15)
+
+The next steps of section 5 that make `#titancity` cheaper. Same route; live after the next rebuild of `app/` (not
+rebuilt by this work): https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1
+
+### 8.1 What changed
+
+- **Two bands in a detailed block** (`titan-city-stream.js`). A detailed block is now three batch items: the core
+  (buildings, lights, signs) and two bands of which one is shown: `near` within 120 m of the eye (block edge; divided
+  by the governor's SSE factor, so 60 m on the quest tier; 30 m hysteresis) and `mid` out to the detail radius.
+  The bands hold the shapes that change with distance:
+
+  | Shape | Before (indices an instance) | Near | Mid |
+  | --- | --- | --- | --- |
+  | Tube pieces | 13 m, 12 sides (72) | 26 m, 12 sides; a straight line one piece a run | 52 m, 8 sides (48) |
+  | Junction drums | 24 sides, capped (288) | 16 sides (192) | 10 sides (120) |
+  | Columns | 24 sides, capped (288) | 10 sides, open (60) | 6 sides, open (36) |
+  | Park trees | level 1 (2,526) | level 1 | level 2 (600) |
+  | Tea stalls | 28 cells (8,628) | 28 cells | 14 cells (1,920) |
+  | Organic towers | 28 cells (2,940) | 28 cells | 20 cells (1,368) |
+  | Crystal houses | 36 cells (4,740) | 36 cells | 24 cells (1,962) |
+
+  Tube spans come from the block's runs (`planBlock` `tubeRuns`, `tubeSpans`): each span is straight between two
+  points on Drift's `tubeOff`, so a 26 m span sags under 9 cm from the curve and a 52 m span under 35 cm, against a
+  tube radius of 1.7 m.
+- **Far boxes**: no bottom face (30 indices for 36), and a block's far boxes are not drawn when the height haze
+  hides even its tallest box from the eye (`farVisible`, the mesh pass's own formula; the haze must leave under
+  0.25 % of the colour). By day this hides almost nothing (a 65 m box 5 km away keeps 0.45 % at street level); at
+  dusk, at night and in snow it hides the far city from the street.
+- **Batches in chunks with a time slice** (`mesh-batch.js` `budgetMs` and `batchChunk`, no change to its core):
+  the detail batcher in chunks of 4 x 4 blocks, the far batcher in chunks of 8 x 8 blocks, 3 ms a frame. A block
+  going into detail keeps its far boxes until the detail batcher draws its core (`stream.settle`), so a chunk that
+  waits its turn leaves no hole.
+- **Terrain patches over frames** (`titan-terrain.js`, `budgetMs` 4): missing patches are built nearest first, at
+  least one an update; a patch not built yet is covered by its built children or its nearest built ancestor. The
+  terrain's error limit is also multiplied by the governor's SSE factor.
+- **Walkers and pods fade** (`createFader`): when a block gains or loses detail, its walkers and pods grow from or
+  shrink to nothing at their feet over 1.5 s, in place of popping. (A shrink, not an alpha fade: the mesh pass has
+  no per-instance opacity.)
+- `scripts/titancity-browser.mjs`: captures of the standard views (each view its own page load, captured when the
+  stream and batches are still), pixel differences of two capture folders, and side-by-side pictures with
+  `#expedition`.
+
+### 8.2 Measurements
+
+Software renderer: relative numbers only. Bench (`scripts/bench.mjs --only titancity,titancity-wide --variants
+plain`, 960 x 600 at Rendering 0.5), both builds run one after the other on this VM with nothing else running:
+`bench/2026-12-15-f453a7da-base.*` (origin/master f453a7da) and `bench/2026-12-15-f453a7da-lod.*` (this work). Only 3
+to 10 frames a run: frame times move by tens of per cent between runs; draws and vertices are the reliable columns.
+
+| Scenario | Draws (median) before / after | Vertices drawn (median) before / after | Governor vertices before / after | CPU work p95 before / after |
+| --- | --- | --- | --- | --- |
+| titancity | 20 / 52 | 1,617,111 / 1,008,987 | 656,975 / 451,625 | 373 / 152 ms |
+| titancity-wide | 4 / 18 | 663,603 / 796,179 | 497,703 / 433,271 | 665 / 447 ms |
+
+All instances of the scene before frustum culling (Node, `titanCity` with a stand-in world, indices x instances):
+
+| View | Desktop tier before / after | Quest tier before / after |
+| --- | --- | --- |
+| market_1 | 3,294,516 / 1,686,912 | 1,813,866 / 1,284,762 |
+| street_1 | 3,473,394 / 1,719,654 | 1,804,614 / 1,096,884 |
+| roof_1 | 3,473,394 / 1,757,316 | 1,804,614 / 1,227,516 |
+| aerial | 2,923,626 / 1,341,960 | 960,048 / 863,400 |
+| edge | 962,964 / 865,710 | 960,048 / 863,400 |
+
+Pixel difference (`titancity-browser.mjs --diff`, mean of |RGB| per pixel in levels of 255, and the share of pixels
+over 8 levels), this work against the base build at the standard views; two captures of the base build give the
+noise (walkers, pods and snow move between captures):
+
+| View | Base against base | This work against base |
+| --- | --- | --- |
+| market_1 | 0 / 0 % | 1.26 / 2.8 % (the pods in the tubes are at other places) |
+| street_1 | 0.13 / 0.3 % | 0.20 / 0.42 % |
+| roof_1 | 0.22 / 0.23 % | 1.57 / 7.35 % (pods; mid-band trees and tubes) |
+| aerial | 0 / 0.01 % | 0.01 / 0.03 % |
+| edge | - | 0.21 / 0.18 % |
+
+Frame cost of streaming in Node (stream, batches and terrain, one update), after a jump: the edge view (from
+street level to 260 m up) 242 ms before, 36 ms after (the terrain had built all its patches in one frame); a jump in
+the city 10 to 25 ms; the aerial view 107 ms before, 72 ms after (single large terrain patches).
+
+Reading:
+
+- Vertices drawn in the `titancity` path: 1.62 M to 1.01 M (-38 %). Still over the Quest guide (about 400 k a
+  frame); what is left is the terrain pyramid (about 360 k before culling, its distance rule, not its error, sets its
+  size) and the far boxes (about 430 k before culling). Both are the next cuts (a coarser terrain rule on the quest
+  tier; far boxes merged per block with a roof-line impostor beyond 2 km).
+- Draws: 20 to 52 (chunks cost draws: about 22 kinds a detail chunk). Under the Quest guide's 100 to 120.
+  `titancity-wide` rose from 4 to 18 for the same reason (far chunks), and its vertex median rose 20 %: not
+  explained yet (the far boxes kept while a chunk waits, during the four jumps, are one cause to check).
+- The jump hitch: the city batches now rebuild a chunk or two a frame (max 25 to 40 ms in Node for one chunk, from
+  one rebuild of the whole city); the terrain no longer builds a whole new pyramid in one frame.
+
+### 8.3 Not verified
+
+- No real GPU; nothing about a Quest 3. Frame times on SwiftShader are too noisy for a speed claim.
+- The fade was checked in Node (`createFader` test) and not looked at in a moving browser capture.
+- The haze test of far blocks was checked against the formula by hand, not by a capture at night.
+
 ## Files
+
+Levels of detail (section 8): new `scripts/titancity-browser.mjs`, `bench/2026-12-15-f453a7da-{base,lod}.*`;
+changed `titan-city.js`, `titan-city-plan.js` (`tubeRuns`, `tubeSpans`), `titan-city-stream.js` (bands, haze test,
+chunks, `settle`), `titan-terrain.js` (build budget), `tests/titan-stream.test.js`.
+
 
 Second slice (section 7): new `src/worlds/titan-city-stream.js`, `tests/titan-stream.test.js`,
 `docs/img/titancity-{whole-city,snow,globe-orbit}-20261214.jpg`, `bench/2026-12-14-d6fe5b8f-{before,after,extra}.*`;

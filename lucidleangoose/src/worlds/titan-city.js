@@ -51,7 +51,7 @@ import {
 import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { BLOCK_LOTS, farOfBlock, tubeOff } from './titan-city-plan.js'
+import { BLOCK_LOTS, farOfBlock, tubeOff, tubeSpans } from './titan-city-plan.js'
 import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { globeCamera } from '../engine/globe-camera.js'
@@ -208,10 +208,32 @@ function unitShapes() {
   gable.setAttribute('position', new Float32BufferAttribute(tri.flatMap((i) => P[i]), 3))
   gable.computeVertexNormals()
   const wheel = new TorusGeometry(9, 0.3, 6, 40).rotateY(Math.PI / 2).translate(0, 10, 0)
-  // a tube piece: an open cylinder along +z from 0 to 1
+  // a tube piece: an open cylinder along +z from 0 to 1 (12 sides near, 8 in the mid band)
   const tube = new CylinderGeometry(1, 1, 1, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)
+  const tubeMid = new CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)
   const pod = new CapsuleGeometry(0.85, 2.6, 3, 8).rotateX(Math.PI / 2)
-  return { box, cap, drum, dome, gable, wheel, tube, pod }
+  // Levels of detail (docs/titan-world-20261214.md, section 8): a far box has no bottom face (it stands on the
+  // ground; 30 indices for 36); tube junction drums with 16 and 10 sides, the columns under them open (their ends
+  // are in the ground and in the drum) with 10 and 6 sides, in place of the 24-sided capped drum (288 indices).
+  const boxOpen = withoutFace(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 3)
+  const junction = new CylinderGeometry(0.5, 0.5, 1, 16).translate(0, 0.5, 0)
+  const junctionMid = new CylinderGeometry(0.5, 0.5, 1, 10).translate(0, 0.5, 0)
+  const column = new CylinderGeometry(0.5, 0.5, 1, 10, 1, true).translate(0, 0.5, 0)
+  const columnMid = new CylinderGeometry(0.5, 0.5, 1, 6, 1, true).translate(0, 0.5, 0)
+  return { box, cap, drum, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid }
+}
+/** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
+function withoutFace(box, face) {
+  const keep = [...Array(24).keys()].filter((i) => Math.floor(i / 4) !== face)
+  const g = new BufferGeometry()
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = box.attributes[name]
+    g.setAttribute(name, new Float32BufferAttribute(keep.flatMap((i) => Array.from(a.array.slice(i * a.itemSize, (i + 1) * a.itemSize))), a.itemSize))
+  }
+  const at = new Map(keep.map((i, k) => [i, k]))
+  g.setIndex(Array.from(box.index.array).filter((i) => Math.floor(i / 4) !== face).map((i) => at.get(i)))
+  box.dispose()
+  return g
 }
 
 const lin = (hex) => new Color(hex)
@@ -310,6 +332,48 @@ export function createSnow(n = 2400) {
     mesh.instanceMatrix.needsUpdate = true
   }
   return { mesh, update }
+}
+/**
+ * Items that fade in and out: sync(items, now) sets which items are wanted (by item.id; now: at full weight at
+ * once), step(dw) moves every weight w (0..1) by dw towards 1 for wanted items and 0 for the others and drops
+ * those at 0. list: [{ item, w }] in a stable order (an item keeps its slot while it stays). Both return true when
+ * the list's members changed (the caller rewrites per-slot colours).
+ */
+export function createFader(max = Infinity) {
+  const byId = new Map()
+  let list = []
+  return {
+    get list() {
+      return list
+    },
+    sync(items, now = false) {
+      const want = new Set()
+      let changed = false
+      for (const it of items) {
+        want.add(it.id)
+        const e = byId.get(it.id)
+        if (e) (e.item = it), (e.wanted = true)
+        else if (list.length < max) {
+          const n = { item: it, w: now ? 1 : 0, wanted: true }
+          byId.set(it.id, n)
+          list.push(n)
+          changed = true
+        }
+      }
+      for (const e of list) if (!want.has(e.item.id)) e.wanted = false
+      return changed
+    },
+    step(dw) {
+      let changed = false
+      for (const e of list) e.w = Math.max(0, Math.min(1, e.w + (e.wanted ? dw : -dw)))
+      if (list.some((e) => !e.wanted && e.w <= 0)) {
+        list = list.filter((e) => e.wanted || e.w > 0)
+        for (const [id, e] of byId) if (!e.wanted && e.w <= 0) byId.delete(id)
+        changed = true
+      }
+      return changed
+    },
+  }
 }
 function instanced(geometry, material, list, write, name) {
   const mesh = new InstancedMesh(geometry, material, Math.max(1, list.length))
@@ -558,13 +622,24 @@ export async function titanCity(world, sun) {
       ? new MeshBasicMaterial({ map: drawAtlas(globalThis.document), side: DoubleSide, toneMapped: false })
       : null
   const forms = {
-    // Bake sizes chosen for the instance counts of a district (docs/titan-world-20261214.md, measurements).
+    // Bake sizes chosen for the instance counts of a district (docs/titan-world-20261214.md, measurements),
+    // and coarser bakes for the mid band (section 8): indices 4,740 / 1,962, 2,940 / 1,368, 8,628 / 1,920, 2,526 / 600.
     crystal: bakeGeometry(bakeTitanForm('crystal', 36)),
     organic: bakeGeometry(bakeTitanForm('organic', 28)),
     pagoda: bakeGeometry(bakeTitanForm('pagoda')),
     stall: bakeGeometry(bakeTitanForm('teaStall', 28)),
     tree: formGeometry(bakeForm(FORMS[0], 1)),
+    crystalMid: bakeGeometry(bakeTitanForm('crystal', 24)),
+    organicMid: bakeGeometry(bakeTitanForm('organic', 20)),
+    stallMid: bakeGeometry(bakeTitanForm('teaStall', 14)),
+    treeMid: formGeometry(bakeForm(FORMS[0], 2)),
   }
+  // The two bands of a detailed block (titan-city-stream.js): the shapes that change with distance.
+  const BANDS = {
+    near: { crystal: forms.crystal, organic: forms.organic, stall: forms.stall, tree: forms.tree, tube: S.tube, junction: S.junction, column: S.column, step: 26 },
+    mid: { crystal: forms.crystalMid, organic: forms.organicMid, stall: forms.stallMid, tree: forms.treeMid, tube: S.tubeMid, junction: S.junctionMid, column: S.columnMid, step: 52 },
+  }
+  const BANDED = new Set(['crystal', 'organic'])
   const meshOf = {
     wall: [S.box, facade],
     ledge: [S.box, plain],
@@ -587,32 +662,47 @@ export async function titanCity(world, sun) {
     zAxis = new Vector3(0, 0, 1),
     q = new Quaternion()
   // Instances of a block are written in the block's tangent frame (metres from its centre, y up); the block item
-  // stands on the sphere at its centre (the drop across a 208 m block from that plane is 2 mm).
-  function detailItem(blk, plan) {
-    const [cx, cz] = plan.centre
+  // stands on the sphere at its centre (the drop across a 208 m block from that plane is 2 mm). A block is three
+  // items: the core (buildings, lights, signs) and two bands, near and mid, of the shapes that change with distance
+  // (tubes, junctions, park trees, tea stalls, crystal houses, organic towers); the stream shows one band.
+  function blockGroup(plan, name) {
     const g = new Group()
-    g.name = 'Drift block ' + plan.key
-    stand(g, cx, cz, 0)
-    const meshes = []
-    const add = (geometry, material, list, write, name) => {
+    g.name = name + ' ' + plan.key
+    stand(g, plan.centre[0], plan.centre[1], 0)
+    return g
+  }
+  function itemOf(g, meshes, extra = null) {
+    let vertices = extra ? extra.attributes.position.count : 0,
+      bytes = extra ? extra.attributes.position.count * 32 : 0
+    for (const m of meshes) {
+      vertices += m.count * vertsOf(m.geometry)
+      bytes += m.count * 76
+    }
+    return { object: g, vertices, bytes, meshes, extra }
+  }
+  function adder(g, meshes) {
+    return (geometry, material, list, write, name) => {
       if (!list.length) return
       const m = instanced(geometry, material, list, write, name)
       meshes.push(m)
       g.add(m)
     }
-    const byMesh = {}
-    for (const p of plan.parts) (byMesh[p.mesh] ??= []).push(p)
-    for (const [name, list] of Object.entries(byMesh)) {
-      const [geometry, material] = meshOf[name]
-      add(geometry, material, list, (o, p, c) => {
-        o.position.set(p.x - cx, p.y, p.z - cz)
-        o.rotation.set(0, p.ry, 0)
-        o.scale.set(p.sx, p.sy, p.sz)
-        c.setRGB(...p.tint)
-      }, 'Drift ' + name)
-    }
-    // park trees (Drift's broadleaf crown, ported in nature-forms.js), the level 1 bake
-    add(forms.tree, baked, plan.trees, (o, t, c) => {
+  }
+  const writePart = (cx, cz) => (o, p, c) => {
+    o.position.set(p.x - cx, p.y, p.z - cz)
+    o.rotation.set(0, p.ry, 0)
+    o.scale.set(p.sx, p.sy, p.sz)
+    c.setRGB(...p.tint)
+  }
+  function bandItem(plan, band) {
+    const [cx, cz] = plan.centre
+    const L = BANDS[band]
+    const g = blockGroup(plan, 'Drift block ' + band)
+    const meshes = []
+    const add = adder(g, meshes)
+    for (const name of BANDED) add(L[name], baked, plan.parts.filter((p) => p.mesh === name), writePart(cx, cz), 'Drift ' + name)
+    // park trees (Drift's broadleaf crown, ported in nature-forms.js): level 1 near, level 2 in the mid band
+    add(L.tree, baked, plan.trees, (o, t, c) => {
       const k = (t.h / 11.6) * 0.8
       o.position.set(t.x - cx, 0, t.z - cz)
       o.rotation.set(0, t.s * 6.28, 0)
@@ -621,12 +711,48 @@ export async function titanCity(world, sun) {
       c.setRGB(0.95, 0.6, 1.3)
     }, 'Drift park trees')
     // the night markets: Drift's tea stall, baked, in rows
-    add(forms.stall, baked, plan.stalls, (o, s, c) => {
+    add(L.stall, baked, plan.stalls, (o, s, c) => {
       o.position.set(s.x - cx, 0, s.z - cz)
       o.rotation.set(0, s.ry, 0)
       o.scale.setScalar(1.6)
       c.setHSL(s.s, 0.25, 0.75)
     }, 'Drift tea stalls')
+    // the sealed traffic tubes (pieces of up to 26 m near, 52 m in the mid band; a straight line in one piece a run),
+    // their junction drums and columns
+    add(L.tube, glass, plan.tubeRuns ? tubeSpans(gen, plan.tubeRuns, L.step) : plan.tubes, (o, t, c) => {
+      a.set(t.a[0] - cx, t.a[1], t.a[2] - cz)
+      b.set(t.b[0] - cx, t.b[1], t.b[2] - cz)
+      const d = b.clone().sub(a)
+      o.position.copy(a)
+      o.quaternion.copy(q.setFromUnitVectors(zAxis, d.clone().normalize()))
+      o.scale.set(1.7, 1.7, d.length())
+      c.setRGB(1, 1, 1)
+    }, 'Drift tubes')
+    add(L.junction, metal, plan.junctions, (o, j, c) => {
+      o.position.set(j.x - cx, j.y0, j.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(2 * j.r, j.h, 2 * j.r)
+      c.set(j.station ? '#7c8c96' : '#3c4248')
+    }, 'Drift tube junctions')
+    add(L.column, metal, plan.columns, (o, k, c) => {
+      o.position.set(k.x - cx, 0, k.z - cz)
+      o.rotation.set(0, 0, 0)
+      o.scale.set(2 * k.r, k.h, 2 * k.r)
+      c.set('#2c3034')
+    }, 'Drift tube columns')
+    return itemOf(g, meshes)
+  }
+  function detailItem(blk, plan) {
+    const [cx, cz] = plan.centre
+    const g = blockGroup(plan, 'Drift block')
+    const meshes = []
+    const add = adder(g, meshes)
+    const byMesh = {}
+    for (const p of plan.parts) if (!BANDED.has(p.mesh)) (byMesh[p.mesh] ??= []).push(p)
+    for (const [name, list] of Object.entries(byMesh)) {
+      const [geometry, material] = meshOf[name]
+      add(geometry, material, list, writePart(cx, cz), 'Drift ' + name)
+    }
     // lanterns over the markets and beacons on the masts
     const lights = []
     for (const s of plan.signs)
@@ -640,28 +766,6 @@ export async function titanCity(world, sun) {
       o.scale.setScalar(l.w)
       c.copy(l.tint).multiplyScalar(2.2)
     }, 'Drift lights')
-    // the sealed traffic tubes, their junction drums and columns
-    add(S.tube, glass, plan.tubes, (o, t, c) => {
-      a.set(t.a[0] - cx, t.a[1], t.a[2] - cz)
-      b.set(t.b[0] - cx, t.b[1], t.b[2] - cz)
-      const d = b.clone().sub(a)
-      o.position.copy(a)
-      o.quaternion.copy(q.setFromUnitVectors(zAxis, d.clone().normalize()))
-      o.scale.set(1.7, 1.7, d.length())
-      c.setRGB(1, 1, 1)
-    }, 'Drift tubes')
-    add(S.drum, metal, plan.junctions, (o, j, c) => {
-      o.position.set(j.x - cx, j.y0, j.z - cz)
-      o.rotation.set(0, 0, 0)
-      o.scale.set(2 * j.r, j.h, 2 * j.r)
-      c.set(j.station ? '#7c8c96' : '#3c4248')
-    }, 'Drift tube junctions')
-    add(S.drum, metal, plan.columns, (o, k, c) => {
-      o.position.set(k.x - cx, 0, k.z - cz)
-      o.rotation.set(0, 0, 0)
-      o.scale.set(2 * k.r, k.h, 2 * k.r)
-      c.set('#2c3034')
-    }, 'Drift tube columns')
     let signGeo = null
     if (signMaterial && plan.signs.some((s) => s.kind !== 'lanterns' && s.kind !== 'beacon')) {
       signGeo = signGeometry(plan, (x, z) => heightAt(x, z)).translate(-cx, 0, -cz)
@@ -669,18 +773,13 @@ export async function titanCity(world, sun) {
       signs.name = 'Drift signs'
       g.add(signs)
     }
-    let vertices = signGeo ? signGeo.attributes.position.count : 0,
-      bytes = signGeo ? signGeo.attributes.position.count * 32 : 0
-    for (const m of meshes) {
-      vertices += m.count * vertsOf(m.geometry)
-      bytes += m.count * 76
-    }
+    const core = itemOf(g, meshes, signGeo)
+    const bands = { near: bandItem(plan, 'near'), mid: bandItem(plan, 'mid') }
     return {
-      object: g,
-      vertices,
-      bytes,
+      ...core,
+      bands,
       dispose() {
-        for (const m of meshes) m.dispose()
+        for (const it of [core, bands.near, bands.mid]) for (const m of it.meshes) m.dispose()
         signGeo?.dispose()
       },
     }
@@ -689,14 +788,19 @@ export async function titanCity(world, sun) {
     const list = options.far ? farOfBlock(gen, blk.bx, blk.bz) : []
     if (!list.length) return null
     const [cx, cz] = blk.centre
-    const m = instanced(S.box, facade, list, (o, f, c) => {
+    const m = instanced(S.boxOpen, facade, list, (o, f, c) => {
       o.position.set(f.x - cx, 0, f.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.set(2 * f.wx, Math.max(2, f.h), 2 * f.wz)
       c.setRGB(...f.tint)
     }, 'Drift skyline ' + blk.key)
     stand(m, cx, cz, 0)
-    m.userData.vertices = m.count * vertsOf(S.box)
+    m.userData.vertices = m.count * vertsOf(S.boxOpen)
+    // a batch chunk of 8 x 8 blocks (1.7 km): a block going in or out of detail rebuilds its chunk, not the skyline
+    m.userData.batchChunk = 'f' + Math.floor(blk.bx / 8) + ',' + Math.floor(blk.bz / 8)
+    // what the haze test needs: the tallest box (m) and the ground under the block (m above the sphere)
+    m.userData.top = list.reduce((t, f) => Math.max(t, f.h), 0)
+    m.userData.ground = heightAt(cx, cz)
     return m
   }
 
@@ -712,22 +816,56 @@ export async function titanCity(world, sun) {
     for (const [k, v] of g.buildings) graph.buildings.set(k, v)
     for (const [k, v] of g.people) graph.people.set(k, v)
   }
+  // Far boxes hidden by the haze (preset.haze, as the mesh pass draws it) are not drawn: the test takes the block's
+  // nearest point and its tallest box, whose line of sight has the least haze, at a few heights.
+  let hazeEye = null
+  const LN_HIDDEN = Math.log(400) // the haze leaves under 0.25 % of the box's own colour: under one step of 255
+  function farVisible(blk) {
+    const hz = world.preset?.haze
+    const m = blk.far
+    if (!hz || !hazeEye || !m) return true
+    const dens = hz.density * SCALE,
+      fall = hz.falloff * SCALE,
+      clear = hz.clear / SCALE
+    const half = (BLOCK_LOTS * gen.C) / 2
+    const dxz = Math.hypot(Math.max(0, Math.abs(hazeEye.x - blk.centre[0]) - half), Math.max(0, Math.abs(hazeEye.z - blk.centre[1]) - half))
+    const h0 = Math.max(0, hazeEye.h)
+    const e0 = Math.exp(-fall * h0)
+    for (const k of [1, 0.6, 0.3]) {
+      const ht = m.userData.ground + k * m.userData.top
+      const d = Math.max(Math.hypot(dxz, ht - h0), 1e-3)
+      const tt = Math.max(d - clear, 0) / (1 + Math.max(d - 57 * clear, 0) / (257 * clear))
+      const dh = ((ht - h0) * tt) / d
+      const od = Math.abs(fall * dh) > 1e-4 ? ((e0 - Math.exp(-fall * (h0 + dh))) * tt) / (fall * dh) : e0 * tt
+      if (dens * od < LN_HIDDEN) return true
+    }
+    return false
+  }
   const t0 = performance.now()
-  const stream = createCityStream(gen, { far: farItem, detail: detailItem }, { governor, tubes: options.tubes, onPlan, detail: options.detail ?? STREAM_DEFAULTS.detail })
+  const stream = createCityStream(gen, { far: farItem, detail: detailItem }, { governor, tubes: options.tubes, onPlan, detail: options.detail ?? STREAM_DEFAULTS.detail, farVisible })
   const planMs = performance.now() - t0
   root.add(stream.root)
-  // Merged draws (mesh-batch.js): one batch of the far boxes, one of the detail blocks; each rebuilt only when its
-  // visible set changes, so blocks coming and going near the eye do not copy the whole skyline.
-  const farBatch = options.batch ? createMeshBatcher({ source: stream.farRoot, name: 'Drift skyline' }) : null
-  const detailBatch = options.batch ? createMeshBatcher({ source: stream.detailRoot, name: 'Drift City' }) : null
+  // Merged draws (mesh-batch.js): one batcher for the far boxes, one for the detail blocks, each in chunks (8 x 8
+  // blocks far, 4 x 4 blocks of detail: the items' batchChunk) with mesh-batch.js's time slice (budgetMs), so a jump
+  // rebuilds a chunk or two a frame. The detail batcher goes first; settle() then keeps a block's far boxes drawn
+  // until its detail is in the batch.
+  const BUDGET_MS = 3
+  const farBatch = options.batch ? createMeshBatcher({ source: stream.farRoot, name: 'Drift skyline', budgetMs: BUDGET_MS }) : null
+  const detailBatch = options.batch ? createMeshBatcher({ source: stream.detailRoot, name: 'Drift City', budgetMs: BUDGET_MS }) : null
   if (farBatch) root.add(farBatch.root, detailBatch.root)
   const cityBatch = farBatch
     ? {
-        update: () => farBatch.update() | detailBatch.update(),
+        update() {
+          let change = detailBatch.update()
+          const drawn = new Set(detailBatch.members())
+          stream.settle((o) => drawn.has(o))
+          if (farBatch.update()) change = true
+          return change
+        },
         get stats() {
           const a = farBatch.stats,
             b = detailBatch.stats
-          return { meshes: a.meshes + b.meshes, items: a.items + b.items, rebuilds: a.rebuilds + b.rebuilds, bytes: a.bytes + b.bytes, maxBuildMs: { far: Math.round(a.maxBuildMs), detail: Math.round(b.maxBuildMs) } }
+          return { meshes: a.meshes + b.meshes, chunks: a.chunks + b.chunks, items: a.items + b.items, pending: a.pending + b.pending, rebuilds: a.rebuilds + b.rebuilds, bytes: a.bytes + b.bytes, maxBuildMs: { far: Math.round(a.maxBuildMs), detail: Math.round(b.maxBuildMs) } }
         },
       }
     : null
@@ -757,6 +895,12 @@ export async function titanCity(world, sun) {
   }
   let people = [],
     pods = []
+  // Walkers and pods fade in and out (they shrink to nothing at their feet over FADE_S) when their block gains or
+  // loses detail, in place of appearing and vanishing at once.
+  const FADE_S = 1.5
+  const walkerTint = new Color()
+  const crowd = createFader(WALKERS_MAX),
+    traffic = createFader(PODS_MAX)
   const C = gen.C
   // Pods: one a lane on each tube line of a block drawn in detail, at 9 to 15 m/s, along the block's side.
   function podsOf(plan) {
@@ -778,15 +922,13 @@ export async function titanCity(world, sun) {
   function detailChanged() {
     const shown = stream.shownDetail()
     people = shown.flatMap((p) => peopleOf.get(p.key) ?? []).slice(0, WALKERS_MAX)
-    pods = podMesh ? shown.flatMap(podsOf).slice(0, PODS_MAX) : []
-    if (walkers) {
+    pods = podMesh ? shown.flatMap((plan) => podsOf(plan).map((p, i) => ({ ...p, id: plan.key + ':' + i }))).slice(0, PODS_MAX) : []
+    // the first set is there at once; later changes fade
+    const first = !crowd.list.length && !traffic.list.length
+    if (walkers) crowd.sync(people, first)
+    if (podMesh && traffic.sync(pods, first)) {
       const c = new Color()
-      people.forEach((p, i) => walkers.setColorAt(i, c.setHSL(p.tint, 0.35, 0.72)))
-      if (walkers.instanceColor) walkers.instanceColor.needsUpdate = true
-    }
-    if (podMesh) {
-      const c = new Color()
-      pods.forEach((p, i) => podMesh.setColorAt(i, c.set(p.tint)))
+      traffic.list.forEach((e, i) => podMesh.setColorAt(i, c.set(e.item.tint)))
       if (podMesh.instanceColor) podMesh.instanceColor.needsUpdate = true
     }
   }
@@ -794,9 +936,11 @@ export async function titanCity(world, sun) {
   function streamCity(p, perUpdate) {
     const l = fromSphere(p)
     const alt = l.h - heightAt(l.x, l.z)
+    hazeEye = l
     let change = stream.update([l.x, l.z], alt, perUpdate ? { perUpdate } : {})
     if (change) detailChanged()
     if (cityBatch?.update()) change = true
+    else if (!cityBatch) stream.settle(() => true)
     if (change) world.revision++
     return { ...l, alt }
   }
@@ -929,36 +1073,49 @@ export async function titanCity(world, sun) {
   const o = new Object3D(),
     heading = new Quaternion(),
     up = new Vector3(0, 1, 0)
-  const standAt = (x, z, h, turn) => {
+  const standAt = (x, z, h, turn, scale = 1) => {
     o.position.fromArray(at(x, z, h))
     o.quaternion.copy(tiltAt(x, z, tq)).multiply(heading.setFromAxisAngle(up, turn))
-    o.scale.setScalar(1)
+    o.scale.setScalar(scale)
     o.updateMatrix()
     return o.matrix
   }
   world.animate((t, dt) => {
     clockT += dt ?? 0
+    const step = (dt ?? 0) / FADE_S
     if (walkers) {
+      crowd.step(step)
+      // only the walkers out walking are drawn, so their colours are written with their matrices
       let n = 0
-      for (const p of people) {
-        const w = walkerAt(p, clockT)
+      for (const e of crowd.list) {
+        const w = walkerAt(e.item, clockT)
         if (!w.walking) continue
+        const k = e.w * e.w * (3 - 2 * e.w)
         const bob = 0.04 * Math.abs(Math.sin((w.walked / 1.6) * Math.PI))
-        walkers.setMatrixAt(n++, standAt(w.x, w.z, heightAt(w.x, w.z) + bob, w.heading))
+        walkers.setColorAt(n, walkerTint.setHSL(e.item.tint, 0.35, 0.72))
+        walkers.setMatrixAt(n++, standAt(w.x, w.z, heightAt(w.x, w.z) + bob, w.heading, k))
       }
       walkers.count = n
       walkers.instanceMatrix.needsUpdate = true
+      if (walkers.instanceColor) walkers.instanceColor.needsUpdate = true
     }
     if (podMesh) {
-      pods.forEach((p, i) => {
+      if (traffic.step(step)) {
+        const c = new Color()
+        traffic.list.forEach((e, i) => podMesh.setColorAt(i, c.set(e.item.tint)))
+        if (podMesh.instanceColor) podMesh.instanceColor.needsUpdate = true
+      }
+      traffic.list.forEach((e, i) => {
+        const p = e.item
         const along = p.lo + ((((p.at + p.v * clockT) % p.span) + p.span) % p.span)
         const line = p.k * C
         const off = tubeOff(gen, p.kid, p.ax, p.lane, along)
         const y = off[1] - 0.3
-        const m = p.ax === 0 ? standAt(line + off[0], along, y, 0) : standAt(along, line + off[0], y, Math.PI / 2)
+        const k = e.w * e.w * (3 - 2 * e.w)
+        const m = p.ax === 0 ? standAt(line + off[0], along, y, 0, k) : standAt(along, line + off[0], y, Math.PI / 2, k)
         podMesh.setMatrixAt(i, m)
       })
-      podMesh.count = pods.length
+      podMesh.count = traffic.list.length
       podMesh.instanceMatrix.needsUpdate = true
     }
   })

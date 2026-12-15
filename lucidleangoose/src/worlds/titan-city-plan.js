@@ -273,14 +273,25 @@ export function planDistrict(gen, { centre = [-221, 48], radius = 600, far = 700
 /** Lots on a side of a streaming block: Drift's big block (gen.BIG = 8 lots, 208 m), so a landmark is in one block. */
 export const BLOCK_LOTS = 8
 
-/** Street pieces of one tube line `k` on axis `ax` for lot rows b0 <= b < b1 (both lanes, 13 m pieces). */
-function tubePieces(gen, ax, k, b0, b1, cityLot, out) {
+/**
+ * Street pieces of one tube line `k` on axis `ax` for lot rows b0 <= b < b1 (both lanes, 13 m pieces).
+ * runs (optional): the line's runs of consecutive lot rows with tubes, [{ ax, k, b0, b1 }], for tubeSpans.
+ */
+function tubePieces(gen, ax, k, b0, b1, cityLot, out, runs = null) {
   const C = gen.C
   const line = k * C
   const kid = ax === 0 ? k : k + 7777
+  let run = null
   for (let b = b0; b < b1; b++) {
     const [l, r] = ax === 0 ? [[k - 1, b], [k, b]] : [[b, k - 1], [b, k]]
-    if (!cityLot(...l) && !cityLot(...r)) continue
+    if (!cityLot(...l) && !cityLot(...r)) {
+      run = null
+      continue
+    }
+    if (runs) {
+      if (run) run.b1 = b + 1
+      else runs.push((run = { ax, k, b0: b, b1: b + 1 }))
+    }
     for (let lane = 0; lane < 2; lane++)
       for (let half = 0; half < 2; half++) {
         const a0 = b * C + half * 13,
@@ -312,6 +323,7 @@ export function planBlock(gen, bx, bz, { tubes = true } = {}) {
   for (let cz = c0z; cz < c0z + N; cz++) for (let cx = c0x; cx < c0x + N; cx++) planLot(gen, cx, cz, acc)
   if (acc.giants.size) planGiant(gen, bx, bz, acc)
   const tubeList = [],
+    runs = [],
     junctions = [],
     columns = []
   if (tubes) {
@@ -319,8 +331,8 @@ export function planBlock(gen, bx, bz, { tubes = true } = {}) {
       const c = gen.cellAt(cx, cz)
       return !c.wild && isCityTyp(c.typ)
     }
-    for (let k = c0x; k < c0x + N; k++) tubePieces(gen, 0, k, c0z, c0z + N, cityLot, tubeList)
-    for (let k = c0z; k < c0z + N; k++) tubePieces(gen, 1, k, c0x, c0x + N, cityLot, tubeList)
+    for (let k = c0x; k < c0x + N; k++) tubePieces(gen, 0, k, c0z, c0z + N, cityLot, tubeList, runs)
+    for (let k = c0z; k < c0z + N; k++) tubePieces(gen, 1, k, c0x, c0x + N, cityLot, tubeList, runs)
     for (let i = c0x; i < c0x + N; i++)
       for (let j = c0z; j < c0z + N; j++) {
         if (![[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].some((c) => cityLot(...c))) continue
@@ -336,6 +348,7 @@ export function planBlock(gen, bx, bz, { tubes = true } = {}) {
     centre: [(bx + 0.5) * N * C, (bz + 0.5) * N * C],
     parts: acc.parts,
     tubes: tubeList,
+    tubeRuns: runs,
     junctions,
     columns,
     signs: acc.signs,
@@ -344,6 +357,38 @@ export function planBlock(gen, bx, bz, { tubes = true } = {}) {
     lots: acc.lots,
     far: farOfBlock(gen, bx, bz),
   }
+}
+
+/**
+ * Tube pieces for a level of detail, from a block's runs (planBlock tubeRuns): both lanes of every run cut into
+ * pieces of at most `step` metres (each straight between its ends, on tubeOff), and a straight line (tubeOff
+ * constant) in one piece per run. The 13 m pieces of planBlock sag under 2 cm from Drift's curve; 26 m pieces
+ * under 9 cm, 52 m under 35 cm (curvature at most 1.7 / 41^2 per metre, the twisting lines), against a tube radius of 1.7 m.
+ * Returns [{ a, b, ax, k }] in local metres, as planBlock's tubes.
+ */
+export function tubeSpans(gen, runs, step = 26) {
+  const C = gen.C
+  const out = []
+  for (const { ax, k, b0, b1 } of runs) {
+    const line = k * C
+    const kid = ax === 0 ? k : k + 7777
+    const straight = gen.hsh(kid, ax * 13 + 5, 870) < 0.4
+    const len = (b1 - b0) * C
+    const n = straight ? 1 : Math.max(1, Math.ceil(len / step - 1e-9))
+    for (let lane = 0; lane < 2; lane++)
+      for (let i = 0; i < n; i++) {
+        const a0 = b0 * C + (i * len) / n,
+          a1 = b0 * C + ((i + 1) * len) / n
+        const p0 = tubeOff(gen, kid, ax, lane, a0),
+          p1 = tubeOff(gen, kid, ax, lane, a1)
+        out.push(
+          ax === 0
+            ? { a: [line + p0[0], p0[1], a0], b: [line + p1[0], p1[1], a1], ax, k }
+            : { a: [a0, p0[1], line + p0[0]], b: [a1, p1[1], line + p1[0]], ax, k },
+        )
+      }
+  }
+  return out
 }
 
 /** The far boxes of a block: Drift's distant table (farInfo), one box per lot of the city. */

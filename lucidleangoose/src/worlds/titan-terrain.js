@@ -97,13 +97,13 @@ export function titanGround(H, W, dry, elev, slope, out = [0, 0, 0]) {
  * covered square's half side, maxSSE (px), governor (its terrain pool),
  * material, onChange.
  */
-export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4, governor = null, material = null, onChange = () => {} } = {}) {
+export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4, governor = null, material = null, onChange = () => {}, budgetMs = 4 } = {}) {
   const group = new Group()
   group.name = 'Titan terrain'
   const mat = material ?? new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, name: 'titan terrain' })
   const nodes = new Map()
   const pool = governor?.pool('titan-terrain', { kind: 'geometry' }) ?? null
-  const stats = { drawn: 0, meshes: 0, built: 0, vertices: 0, triangles: 0, maxLevel: 0, buildMs: 0 }
+  const stats = { drawn: 0, meshes: 0, built: 0, pending: 0, vertices: 0, triangles: 0, maxLevel: 0, buildMs: 0 }
   let resident = 0,
     bytes = 0,
     disposed = false
@@ -290,13 +290,15 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
   function update(eye, K) {
     if (disposed) return []
     frameNo++
+    // the governor's tier and quality step scale the error allowed (quest: 2 x, docs/titan-world-20261214.md section 8)
+    const sseMax = maxSSE * (governor?.sseScale?.() ?? 1)
     const drawn = []
     const visit = (n) => {
       const dx = Math.max(0, Math.abs(eye[0] - n.cx) - n.size / 2),
         dz = Math.max(0, Math.abs(eye[2] - n.cz) - n.size / 2)
       const d = Math.max(1, Math.hypot(dx, dz, Math.max(0, eye[1] - 600)))
       const sse = (errorOf(n) * K) / d
-      if (n.L < maxLevel && (sse > maxSSE || d < n.size * 0.6))
+      if (n.L < maxLevel && (sse > sseMax || d < n.size * 0.6))
         for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) visit(node(n.L + 1, 2 * n.i + a, 2 * n.j + b))
       else {
         n.used = frameNo
@@ -305,22 +307,73 @@ export function createTitanTerrain(gen, { root: rootSize = LEAF * 32, maxSSE = 4
     }
     visit(node(0, 0, 0))
     let change = false
-    for (const n of drawn) if (!n.mesh) (build(n), (change = true))
-    const shown = new Set(drawn)
+    // Build the missing patches nearest first within budgetMs (at least one), so a jump spreads its patches over
+    // frames (docs/titan-world-20261214.md, section 8). A patch not built yet is covered by its built children or
+    // else by its nearest built ancestor (which then stands in for its whole subtree); with neither it is built now.
+    const t0 = performance.now()
+    const dist = (n) => Math.hypot(Math.max(0, Math.abs(eye[0] - n.cx) - n.size / 2), Math.max(0, Math.abs(eye[2] - n.cz) - n.size / 2))
+    const missing = drawn.filter((n) => !n.mesh).sort((a, b) => dist(a) - dist(b))
+    let builtNow = 0
+    for (const n of missing) {
+      if (builtNow && performance.now() - t0 >= budgetMs) break
+      build(n)
+      builtNow++
+      change = true
+    }
+    const below = (n) => {
+      if (n.mesh) return [n]
+      if (n.L >= maxLevel) return null
+      const out = []
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const c = nodes.get(n.L + 1 + '/' + (2 * n.i + a) + '/' + (2 * n.j + b))
+        const r = c ? below(c) : null
+        if (!r) return null
+        out.push(...r)
+      }
+      return out
+    }
+    const parentOf = (n) => (n.L ? nodes.get(n.L - 1 + '/' + (n.i >> 1) + '/' + (n.j >> 1)) : null)
+    let pending = 0
+    const stand = new Set()
+    const shownList = []
+    for (const n of drawn) {
+      if (n.mesh) {
+        shownList.push(n)
+        continue
+      }
+      pending++
+      const r = below(n)
+      if (r) {
+        shownList.push(...r)
+        continue
+      }
+      let a = parentOf(n)
+      while (a && !a.mesh) a = parentOf(a)
+      if (a) stand.add(a)
+      else (build(n), shownList.push(n), (change = true), pending--)
+    }
+    const under = (n) => {
+      for (let a = parentOf(n); a; a = parentOf(a)) if (stand.has(a)) return true
+      return false
+    }
+    const shown = new Set([...shownList.filter((n) => !under(n)), ...stand])
+    for (const n of shown) n.used = frameNo
+    stats.pending = pending
     for (const n of nodes.values())
       if (n.mesh) {
         const v = shown.has(n)
         if (n.mesh.visible !== v) (n.mesh.visible = v), (change = true)
         if (!v && frameNo - n.used > 240) release(n)
       }
-    stats.drawn = drawn.length
+    const list = [...shown]
+    stats.drawn = list.length
     stats.meshes = [...nodes.values()].filter((n) => n.mesh).length
-    stats.vertices = drawn.reduce((s, n) => s + n.verts, 0)
-    stats.triangles = drawn.reduce((s, n) => s + n.tris, 0)
-    stats.maxLevel = drawn.reduce((m, n) => Math.max(m, n.L), 0)
+    stats.vertices = list.reduce((s, n) => s + n.verts, 0)
+    stats.triangles = list.reduce((s, n) => s + n.tris, 0)
+    stats.maxLevel = list.reduce((m, n) => Math.max(m, n.L), 0)
     pool?.report({ bytes, vertices: resident })
     if (change) onChange()
-    return drawn
+    return list
   }
 
   /** Height (metres above the sphere) of Drift's drawn surface under local x, z. */
