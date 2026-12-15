@@ -219,18 +219,21 @@ test('tools: goals, talk, say, release; the agent brain waits for goals', () => 
   for (const k of ['id', 'name', 'role', 'age', 'needs', 'goal', 'memory', 'home', 'work', 'metres']) assert.ok(k in d, k)
 })
 
-test('level of detail and the CPU budget: rings shrink under a tiny budget; far people are one capsule', () => {
+test('level of detail and the CPU budget: rings shrink under a tiny budget; far people are one low capsule, mid ones seven', () => {
   const places = smallPlaces()
   const sys = createCharacters({ count: 40, seed: 6, places, startHour: 19, lod: { budgetMs: 0.001 } })
   for (let f = 0; f < 200; f++) sys.update(1 / 60, { eye: [0, 1.6, 2] })
   assert.ok(sys.stats.nearR < 14 && sys.stats.midR < 55)
   const bodies = createBodies(sys)
   const c = bodies.update()
-  const far = sys.people.filter((p) => p.lod === 'far').length
-  const posed = sys.people.filter((p) => p.lod === 'near' || p.lod === 'mid')
-  const extra = posed.reduce((s, p) => s + (p.coat ? 1 : 0) + (p.bag ? 2 : 0), 0)
-  assert.equal(c.limbs, far + posed.length * BONES.length + extra)
-  assert.equal(c.heads, far + posed.length * 2)
+  const far = sys.people.filter((p) => p.lod === 'far' || ((p.lod === 'near' || p.lod === 'mid') && p.lastPose < 0)).length
+  const near = sys.people.filter((p) => p.lod === 'near' && p.lastPose >= 0)
+  const mid = sys.people.filter((p) => p.lod === 'mid' && p.lastPose >= 0)
+  const extra = near.reduce((s, p) => s + (p.coat ? 1 : 0) + (p.bag ? 2 : 0), 0)
+  assert.equal(c.limbs, near.length * BONES.length + extra)
+  assert.equal(c.heads, near.length * 2)
+  assert.equal(c.lowLimbs, far + mid.length * 7)
+  assert.equal(c.lowHeads, far + mid.length)
   bodies.dispose()
 })
 

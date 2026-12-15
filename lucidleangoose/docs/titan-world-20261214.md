@@ -533,6 +533,11 @@ was 2,940).
 
 ### 9.6 The shared characters behind `?chars=v2` (2026-12-15)
 
+**Superseded the same day:** the `?chars=v2` flag, Drift's one-off walkers and the market strollers are removed; the
+shared characters are how Drift City's people work, in a district round the eye (`src/worlds/titan-crowd.js`,
+docs/characters-20261215.md section 10). The swinging string lanterns went with the flag (the strings are the
+block's own draw again). What follows is the record of the opt-in step.
+
 The hook of docs/characters-20261215.md section 8, in `titan-city.js`: with `?chars=v2` Drift's walkers are off and
 the shared characters (`src/engine/characters/`) walk the market. Places come from the 3 x 3 blocks round market_1
 (`planBlock`): homes and workplaces (`placesOf`) with a door on the lot's south pavement, and each tea stall as a

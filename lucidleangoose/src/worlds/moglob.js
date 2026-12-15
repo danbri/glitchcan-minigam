@@ -11,6 +11,7 @@ import { globeSky, lookOf } from '../engine/sun-sky.js'
 import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
+import { mountStreetCrowd, moverOf, streetCrowdOptions } from './street-crowd.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
 import { cellStreamer, tileRoot } from './moglob-cells.js'
@@ -386,6 +387,16 @@ export async function moglob(world, sun) {
   let street = null
   if (loop) {
     street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.points, roadY) })
+    // People on the loop's pavements round Crumble (street-crowd.js)
+    const crumble = moverOf('crumble', 3, () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
+    world.streetCrowd = mountStreetCrowd(world, {
+      points: loop.points,
+      groundAt: roadY,
+      movers: () => [crumble()].filter(Boolean),
+      options: streetCrowdOptions(undefined, governor.tier),
+      seed: 41,
+      name: 'Moglob street',
+    })
     // Other views keep Crumble walking but leave the camera free.
     if (options.view !== 'street' && options.view !== 'bramble') {
       const camera = world.crumble.camera

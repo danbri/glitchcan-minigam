@@ -225,20 +225,23 @@ test('the world builds without a GPU, and its tools speak IAU_2015:60600 and tit
   }
 })
 
-test('?chars=v2: the shared characters walk the night market, with lanterns at the tea stalls, and serve the tools', async () => {
+test('the people of Drift City are the shared characters round the eye: pavements, levels of detail, the tools', async () => {
   const had = Object.getOwnPropertyDescriptor(globalThis, 'location')
-  Object.defineProperty(globalThis, 'location', { value: { hash: '#titancity?chars=v2&charcount=40' }, configurable: true })
+  Object.defineProperty(globalThis, 'location', { value: { hash: '#titancity?place=market_1&crowd=600' }, configurable: true })
   const world = standIn()
   try {
     const view = await titanCity(world)
     assert.ok(world.characterSystem, 'world.characterSystem')
-    assert.equal(world.titanCity.stats().walking, 0, "Drift's walkers are off with chars=v2")
     const camera = new PerspectiveCamera(55, 1.6, 0.05, 8000)
     camera.position.fromArray(view.camera)
     globalThis.player = { camera, controls: { target: new Vector3().fromArray(view.target) } }
     for (let k = 0; k < 20; k++) for (const f of world.systems) f(k * 0.1, 0.1)
     const sys = world.characterSystem.system
-    assert.ok(sys.lanterns.length >= 24, 'two lanterns a stall: ' + sys.lanterns.length)
+    assert.equal(sys.people.length, 600)
+    const st = world.characterSystem.stats()
+    assert.equal(st.people, 600)
+    assert.ok(st.near + st.mid > 0 && st.dot > 0, 'every level in use: ' + JSON.stringify(st))
+    assert.ok(world.titanCity.stats().walking > 0)
     const near = world.characterSystem.characters(12)
     assert.ok(near.length > 0)
     // near the market, and at head height over Titan's ground there (the eye stands at 1.7 m)
@@ -248,6 +251,9 @@ test('?chars=v2: the shared characters walk the night market, with lanterns at t
       const l = fromSphere(at.clone().divideScalar(SCALE).toArray())
       assert.ok(Math.abs(l.h - world.groundAt(l.x * SCALE, l.z * SCALE) / SCALE - 1.6) < 0.6, JSON.stringify(l))
     }
+    // steer_character's packet reaches them
+    const r = world.characterSystem.steer({ id: near[0].id, say: 'Cold out.' })
+    assert.equal(r.sent.say, 'Cold out.')
   } finally {
     delete globalThis.player
     if (had) Object.defineProperty(globalThis, 'location', had)

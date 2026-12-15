@@ -1,7 +1,10 @@
 // The default body of the shared characters: every bone a tapered capsule and
 // every head a sphere, all people in two instanced draws (limbs, heads), plus
 // coat hems and bags from the secondary physics. Level of detail: near and mid
-// people get every bone; far people one capsule and a head; hidden people nothing.
+// people get every bone (14 bones, coat, bag, head and hair); mid people seven low-poly capsules (torso, arms,
+// thighs, shins) and a head from the same pose; far people one low capsule and a head; dots (the farthest seen)
+// one form of eight triangles in the person's clothes colour, bobbing with the gait phase; hidden people
+// nothing. Five draws for people at every distance: limbs, heads, low limbs, low heads, dots.
 // Other bodies (an SDF figure, a splat, a skinned mesh) can read the same world
 // poses (system.people[i].world, gait.js JOINTS). three.js; metres inside root,
 // which the world scales and places. Docs: docs/characters-20261215.md, section 5.
@@ -13,15 +16,19 @@ import {
   Matrix4,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  OctahedronGeometry,
   SphereGeometry,
   Vector3,
 } from 'three'
 import { BONES, J } from './gait.js'
 
 const PER_PERSON = BONES.length + 3 // bones, coat hem, bag strap, bag
+// a mid person: torso, two arms (shoulder to wrist), two thighs, two shins
+const MID_BONES = [[J.pelvis, J.neck, 0.09], [J.lShoulder, J.lWrist, 0.027], [J.rShoulder, J.rWrist, 0.027], [J.lHip, J.lKnee, 0.038], [J.lKnee, J.lAnkle, 0.03], [J.rHip, J.rKnee, 0.038], [J.rKnee, J.rAnkle, 0.03]]
+const MID_PARTS = MID_BONES.length
 
-/** createBodies(system, { max }) -> { root, update(), dispose(), counts } */
-export function createBodies(system, { max = system.people.length } = {}) {
+/** createBodies(system, { max, full }) -> { root, update(), dispose(), counts } */
+export function createBodies(system, { max = system.people.length, full = 200 } = {}) {
   const root = new Group()
   root.name = 'Characters'
   const limbGeo = new CapsuleGeometry(0.5, 1, 2, 7)
@@ -30,11 +37,28 @@ export function createBodies(system, { max = system.people.length } = {}) {
   const headGeo = new SphereGeometry(1, 12, 8)
   const cloth = new MeshStandardMaterial({ roughness: 0.82, metalness: 0 })
   const skin = new MeshStandardMaterial({ roughness: 0.6, metalness: 0 })
-  const limbs = new InstancedMesh(limbGeo, cloth, max * PER_PERSON + 64)
-  const heads = new InstancedMesh(headGeo, skin, max * 2 + 8)
+  // full bodies for at most `full` people (the budget's rings keep fewer near and mid); the rest draw as far forms
+  const fullCap = Math.min(max, full)
+  const limbCap = fullCap * PER_PERSON + 64
+  const limbs = new InstancedMesh(limbGeo, cloth, limbCap)
+  const heads = new InstancedMesh(headGeo, skin, fullCap * 2 + 8)
+  // the low forms of mid and far people: the same shapes with fewer triangles
+  const loLimbGeo = new CapsuleGeometry(0.5, 1, 1, 5)
+  loLimbGeo.translate(0, 1, 0)
+  const loHeadGeo = new SphereGeometry(1, 7, 5)
+  const loLimbs = new InstancedMesh(loLimbGeo, cloth, max * MID_PARTS + 64)
+  const loHeads = new InstancedMesh(loHeadGeo, skin, max + 8)
+  loLimbs.name = 'Characters · low limbs'
+  loHeads.name = 'Characters · low heads'
+  // the dot: a spindle from the feet to the head (unit height, its base at the origin)
+  const dotGeo = new OctahedronGeometry(0.5, 0)
+  dotGeo.translate(0, 0.5, 0)
+  const dotMat = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 })
+  const dots = new InstancedMesh(dotGeo, dotMat, max + 8)
   limbs.name = 'Characters · limbs'
   heads.name = 'Characters · heads'
-  for (const m of [limbs, heads]) {
+  dots.name = 'Characters · dots'
+  for (const m of [limbs, heads, loLimbs, loHeads, dots]) {
     m.frustumCulled = false
     m.count = 0
     root.add(m)
@@ -92,10 +116,13 @@ export function createBodies(system, { max = system.people.length } = {}) {
     if (colour) mesh.setColorAt(i, colour)
   }
 
-  const counts = { limbs: 0, heads: 0, people: 0 }
+  const counts = { limbs: 0, heads: 0, lowLimbs: 0, lowHeads: 0, dots: 0, people: 0 }
   function update() {
     let nl = 0,
       nh = 0,
+      ml = 0,
+      mh = 0,
+      nd = 0,
       np = 0
     const ph = system.physics
     for (const p of system.people) {
@@ -103,13 +130,30 @@ export function createBodies(system, { max = system.people.length } = {}) {
       np++
       const pc = colours[p.k]
       const H = p.body.H
-      if (p.lod === 'far') {
+      if (p.lod === 'dot') {
+        // the low form, as wide as the shoulders, bobbing twice a gait cycle when walking
+        const bob = p.speed > 0.2 ? 0.03 * H * Math.abs(Math.sin(p.phase * Math.PI * 2)) : 0
+        const w = 0.26 * H * (0.9 + 0.3 * p.body.weight)
+        sphere(dots, nd++, p.x, p.y + bob, p.z, w, H, w * 0.7, p.coat ? pc.coat : pc.top, p.heading)
+        continue
+      }
+      if (p.lod === 'far' || p.lastPose < 0) {
         // one capsule from the ground to the shoulders, and the head
-        segment(limbs, nl++, p.x, p.y, p.z, p.x, p.y + H * 0.8, p.z, H * 0.11, p.coat ? pc.coat : pc.top)
-        sphere(heads, nh++, p.x, p.y + H * 0.91, p.z, p.body.headR, p.body.headR * 1.15, p.body.headR, pc.skin)
+        segment(loLimbs, ml++, p.x, p.y, p.z, p.x, p.y + H * 0.8, p.z, H * 0.11, p.coat ? pc.coat : pc.top)
+        sphere(loHeads, mh++, p.x, p.y + H * 0.91, p.z, p.body.headR, p.body.headR * 1.15, p.body.headR, pc.skin)
         continue
       }
       const w = p.world
+      if (p.lod === 'mid' || nl + PER_PERSON > limbCap) {
+        for (let k = 0; k < MID_PARTS; k++) {
+          const [i0, i1, rr] = MID_BONES[k]
+          const r = rr * H * (k === 0 || k > 2 ? 0.9 + 0.4 * p.body.weight : 1)
+          segment(loLimbs, ml++, w[i0 * 3], w[i0 * 3 + 1], w[i0 * 3 + 2], w[i1 * 3], w[i1 * 3 + 1], w[i1 * 3 + 2], r, k === 0 ? (p.coat ? pc.coat : pc.top) : k < 3 ? pc.top : pc.legs)
+        }
+        const hr = p.body.headR
+        sphere(loHeads, mh++, w[J.head * 3], w[J.head * 3 + 1], w[J.head * 3 + 2], hr * 0.95, hr * 1.12, hr, pc.skin, p.heading + p.look.yaw)
+        continue
+      }
       for (let k = 0; k < BONES.length; k++) {
         const [i0, i1, rr] = BONES[k]
         let r = rr * H
@@ -147,7 +191,10 @@ export function createBodies(system, { max = system.people.length } = {}) {
     }
     limbs.count = nl
     heads.count = nh
-    for (const m of [limbs, heads]) {
+    loLimbs.count = ml
+    loHeads.count = mh
+    dots.count = nd
+    for (const m of [limbs, heads, loLimbs, loHeads, dots]) {
       m.instanceMatrix.needsUpdate = true
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     }
@@ -160,6 +207,9 @@ export function createBodies(system, { max = system.people.length } = {}) {
     propMesh.instanceMatrix.needsUpdate = true
     counts.limbs = nl
     counts.heads = nh
+    counts.dots = nd
+    counts.lowLimbs = ml
+    counts.lowHeads = mh
     counts.people = np
     return counts
   }
@@ -169,8 +219,8 @@ export function createBodies(system, { max = system.people.length } = {}) {
     update,
     counts,
     dispose() {
-      for (const g of [limbGeo, headGeo, glowGeo]) g.dispose()
-      for (const m of [cloth, skin, lanternMat, propMesh.material]) m.dispose()
+      for (const g of [limbGeo, headGeo, glowGeo, dotGeo, loLimbGeo, loHeadGeo]) g.dispose()
+      for (const m of [cloth, skin, lanternMat, propMesh.material, dotMat]) m.dispose()
     },
   }
 }

@@ -344,7 +344,7 @@ export function worldTools(host) {
     const q = String(id).toLowerCase()
     const person = world()?.characterSystem?.head?.(id)
     if (person) return person
-    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? world()?.titanCity?.locate?.(q) ?? null
+    return characters().find((c) => c.id === q || c.name.toLowerCase() === q)?.at ?? null
   }
   const motion = cams.personMotion
   let cam = null
@@ -712,10 +712,9 @@ export function worldTools(host) {
   }
   function characters() {
     const w = world()
-    // The shared characters (src/engine/characters/, docs/characters-20261215.md), e.g. #london?chars=150.
+    // The shared characters (src/engine/characters/, docs/characters-20261215.md): Drift City's people, the
+    // Canary Wharf and Moglob street crowds, the lantern market.
     if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w)]
-    // Drift City on the engine: the walkers near the person's view (titan-city.js), each with a home and a workplace.
-    if (w?.titanCity?.characters) return [...w.titanCity.characters(), ...controlled(w)]
     return controlled(w)
   }
   function controlled(w) {
@@ -1960,12 +1959,8 @@ export function worldTools(host) {
         gestures: GESTURES,
         actions: ACTIONS,
         goals: CHARACTER_GOALS,
-      }
-    const walkers = world()?.controls ? null : world()?.titanCity?.characters?.()
-    if (walkers)
-      return {
-        characters: inView(walkers).map((c) => (c.at ? locate(c) : c)),
-        note: 'Drift City\'s walkers near the view: fictional residents with a home and a workplace (features_at names the buildings). They do not take steering; create_camera with follows keeps one in view.',
+        // the crowd as a whole: people, levels of detail (near, mid, far, dot, hidden, indoors), CPU ms a frame
+        ...(people.stats ? { crowd: people.stats() } : {}),
       }
     if (!world()?.controls) return { characters: [], note: 'No character in this world takes steering.' }
     const chars = inView(characters()).map((c) => (c.at ? locate(c) : c))

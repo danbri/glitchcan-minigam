@@ -11,6 +11,8 @@ import { frontier } from './frontier.js'
 import { buildSplats } from '../splat-studio.js'
 import { titan } from './titan.js'
 import { startPatrol } from './patrol.js'
+import { patrolRoute } from './patrol-route.js'
+import { wharfCrowd } from './street-crowd.js'
 import { london } from './london.js'
 import { moglob } from './moglob.js'
 import { titanCity } from './titan-city.js'
@@ -246,6 +248,9 @@ export function setup(
               edits?.get('brambleStreet') ?? edits?.get('donkey'),
             )
           : view
+      // People on the circuit's pavements (street-crowd.js): Squibb's patrol and Crumble's walk
+      if (patrol || focus === 'crumble')
+        world.streetCrowd = wharfCrowd(world, patrol ? 'patrol' : 'crumble', { route: patrolRoute })
       return addWildlife(world, patrol ? null : focus, edits) ?? district
     }
     return view

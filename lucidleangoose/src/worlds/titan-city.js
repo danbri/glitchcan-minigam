@@ -60,9 +60,8 @@ import { globePath } from '../engine/webmcp-world.js'
 import { bakeGeometry, bakeTitanForm } from './titan-forms.js'
 import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
-import { PAVEMENT, placesOf, residents, walkerAt } from './titan-people.js'
-import { createCharacters, placeIndex } from '../engine/characters/system.js'
-import { createBodies } from '../engine/characters/body.js'
+import { residents } from './titan-people.js'
+import { mountTitanCrowd } from './titan-crowd.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
@@ -84,8 +83,8 @@ const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing',
 /**
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
  * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
- * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade), chars=v2 (the shared characters at the
- * night market in place of Drift's walkers; charcount=<n>), smog=0 (no street smog), dof=0 (no depth of field).
+ * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade), crowd=<n> (people round the eye, the
+ * shared characters of titan-crowd.js; default by device tier), smog=0 (no street smog), dof=0 (no depth of field).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
@@ -105,9 +104,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     snow: q.get('snow') === '1' || q.get('snow') === 'on',
     orbit: !off('orbit'),
     bloom: !off('bloom'),
-    // chars=v2: the shared characters (src/engine/characters, docs/characters-20261215.md) at the night market
-    chars: q.get('chars'),
-    charcount: Number(q.get('charcount')) || 0,
+    // people round the eye (titan-crowd.js, docs/characters-20261215.md); 0 or absent: the tier's number
+    crowd: Math.max(0, Math.min(20000, Math.round(Number(q.get('crowd')) || 0))),
     grade: !off('grade'),
     smog: !off('smog'),
     dof: !off('dof') && !q.has('lite'),
@@ -696,12 +694,6 @@ export async function titanCity(world, sun) {
   const S = unitShapes()
   // the share of neon-strip and Chinatown lots round the eye (Drift's EX.neon): the street smog's density and colour
   let neonShare = 0.5
-  // ?chars=v2: the blocks round market_1 whose market lanterns hang in the characters' XPBD pass
-  const market1 = PLACES.find((p) => p.id === 'market_1') ?? { x: -221, z: 48.4 }
-  const charBlock = (plan) =>
-    options.people && options.chars === 'v2' &&
-    Math.abs(plan.bx - Math.floor(market1.x / (BLOCK_LOTS * gen.C))) <= 1 &&
-    Math.abs(plan.bz - Math.floor(market1.z / (BLOCK_LOTS * gen.C))) <= 1
   const facade = facadeMaterial()
   const stoneFacade = facadeMaterial('Drift City stone facade')
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
@@ -856,17 +848,15 @@ export async function titanCity(world, sun) {
       const [geometry, material] = meshOf[name]
       add(geometry, material, list, writePart(cx, cz), 'Drift ' + name)
     }
-    // strings of lanterns along the markets' aisles (lanternStrings: a continuous band of light over the stalls;
-    // with ?chars=v2 the lanterns of the markets round market_1 hang in the characters' XPBD pass instead, from the
-    // same wires) and beacons on the masts
+    // strings of lanterns along the markets' aisles (lanternStrings: a continuous band of light over the stalls)
+    // and beacons on the masts
     const lights = [],
       wires = [],
       poles = []
-    const swinging = charBlock(plan)
     for (const s of plan.signs)
       if (s.kind === 'lanterns') {
         const str = lanternStrings(s)
-        if (!swinging) for (const l of str.lanterns) lights.push({ x: l.x, y: l.y, z: l.z, w: 0.2, tint: lin(l.c), lantern: true })
+        for (const l of str.lanterns) lights.push({ x: l.x, y: l.y, z: l.z, w: 0.2, tint: lin(l.c), lantern: true })
         wires.push(...str.wires)
         poles.push(...str.poles)
       } else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
@@ -935,60 +925,16 @@ export async function titanCity(world, sun) {
     return m
   }
 
-  // ---- people: each with a home and a workplace in their block, walking the pavements ----
+  // ---- the city graph: each building's residents and workers (features_at). The people who walk are the shared
+  // characters (titan-crowd.js, mounted below), not these records. ----
   const graph = { buildings: new Map(), people: new Map() }
-  const peopleOf = new Map() // block key -> residents
-  // Residents per block (208 m, 64 lots; many blocks have no homes or workplaces and so none). Each walks about a
-  // third of the time; 5 a block left one or two walkers in a street and none in view at the market (owner,
-  // 2026-12-15: "i don't see the alleged fading walkers"). Market strollers come on top (marketStrollers).
-  const charsV2 = options.people && options.chars === 'v2'
-  const perBlock = options.people && !charsV2 ? (options.lite ? 40 : 96) : 0
+  const perBlock = options.people ? (options.lite ? 40 : 96) : 0
   function onPlan(plan) {
     const seed = Math.floor(gen.hsh(plan.bx, plan.bz, 317) * 1e6)
     const people = perBlock ? residents(gen, plan.lots, perBlock, { seed, id: (k) => 'person:' + plan.key + ':' + k }) : []
     const g = cityGraph(plan, people)
     for (const [k, v] of g.buildings) graph.buildings.set(k, v)
     for (const [k, v] of g.people) graph.people.set(k, v)
-    // the market's own crowd first, so the cap on walkers keeps it
-    peopleOf.set(plan.key, perBlock ? [...marketStrollers(plan, options.lite ? 4 : 8), ...people] : people)
-  }
-  // Strollers in each night market (Drift's markets are busy; residents only walk home to work on the pavements, so
-  // none crossed the market). Each walks a loop of the aisles between the two stall rows (plan stalls come six a
-  // lot: 3 by 2, 7 m apart, rows at z -3.5 and +3.5), stopping a few seconds at the ends. Not a character system:
-  // the same timetable as a resident (titan-people.js walkerAt).
-  function marketStrollers(plan, n) {
-    const out = []
-    for (let i = 0; i + 6 <= plan.stalls.length; i += 6) {
-      const x = plan.stalls[i + 1].x,
-        z = (plan.stalls[i].z + plan.stalls[i + 3].z) / 2
-      for (let k = 0; k < n; k++) {
-        const h = (j) => gen.hsh(Math.round(x * 7) + k, Math.round(z * 7), 960 + j)
-        const lane = (h(0) - 0.5) * 2.4,
-          outer = (h(1) < 0.5 ? -1 : 1) * (6.2 + h(2))
-        const pts = [
-          [x - 11, z + lane],
-          [x + 11, z + lane],
-          [x + 11, z + outer],
-          [x - 11, z + outer],
-        ]
-        let length = 0
-        for (let j = 1; j < pts.length; j++) length += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1])
-        const pace = 0.8 + 0.4 * h(3),
-          walk = length / pace,
-          atWork = 3 + 9 * h(4),
-          atHome = 3 + 9 * h(5)
-        out.push({
-          id: 'person:' + plan.key + ':m' + i + '.' + k,
-          home: 'market',
-          work: 'market',
-          route: { pts, length },
-          pace,
-          timetable: { walk, atWork, atHome, cycle: 2 * walk + atWork + atHome, offset: h(6) * (2 * walk + atWork + atHome) },
-          tint: h(7),
-        })
-      }
-    }
-    return out
   }
   // Far boxes hidden by the haze (preset.haze, as the mesh pass draws it) are not drawn: the test takes the block's
   // nearest point and its tallest box, whose line of sight has the least haze, at a few heights.
@@ -1049,21 +995,6 @@ export async function titanCity(world, sun) {
     stream.dispose()
   })
 
-  // Walkers and pods: one instanced mesh each, written every frame for the blocks drawn in detail.
-  // the crowd is the residents of the nearest blocks in detail, up to this many (about a third out walking:
-  // 1,320 indices each, so some 70k vertices in Lite and 140k otherwise)
-  const WALKERS_MAX = options.lite ? 160 : 320
-  let walkers = null
-  if (perBlock) {
-    // a faint warm glow of their own, so a walker reads against a dark street at night (lit by the lanterns, in
-    // Drift); by day it is lost in the sunlight
-    const walkerMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0, emissive: '#3a2a1c' })
-    walkers = new InstancedMesh(bakeGeometry(bakeTitanForm('walker', 14)), walkerMaterial, WALKERS_MAX)
-    walkers.name = 'Drift walkers'
-    walkers.count = 0
-    walkers.frustumCulled = false
-    root.add(walkers)
-  }
   const PODS_MAX = 1024
   const podMesh = options.tubes ? new InstancedMesh(S.pod, plain, PODS_MAX) : null
   if (podMesh) {
@@ -1072,14 +1003,11 @@ export async function titanCity(world, sun) {
     podMesh.frustumCulled = false
     root.add(podMesh)
   }
-  let people = [],
-    pods = []
-  // Walkers and pods fade in and out (they shrink to nothing at their feet over FADE_S) when their block gains or
-  // loses detail, in place of appearing and vanishing at once.
+  let pods = []
+  // Pods fade in and out (they shrink to nothing over FADE_S) when their block gains or loses detail, in place of
+  // appearing and vanishing at once.
   const FADE_S = 1.5
-  const walkerTint = new Color()
-  const crowd = createFader(WALKERS_MAX),
-    traffic = createFader(PODS_MAX)
+  const traffic = createFader(PODS_MAX)
   const C = gen.C
   // Pods: one a lane on each tube line of a block drawn in detail, at 9 to 15 m/s, along the block's side.
   function podsOf(plan) {
@@ -1103,11 +1031,9 @@ export async function titanCity(world, sun) {
     const e = hazeEye
     const shown = stream.shownDetail()
     if (e) shown.sort((a, b) => Math.hypot(a.centre[0] - e.x, a.centre[1] - e.z) - Math.hypot(b.centre[0] - e.x, b.centre[1] - e.z))
-    people = shown.flatMap((p) => peopleOf.get(p.key) ?? []).slice(0, WALKERS_MAX)
     pods = podMesh ? shown.flatMap((plan) => podsOf(plan).map((p, i) => ({ ...p, id: plan.key + ':' + i }))).slice(0, PODS_MAX) : []
     // the first set is there at once; later changes fade
-    const first = !crowd.list.length && !traffic.list.length
-    if (walkers) crowd.sync(people, first)
+    const first = !traffic.list.length
     if (podMesh && traffic.sync(pods, first)) {
       const c = new Color()
       traffic.list.forEach((e, i) => podMesh.setColorAt(i, c.set(e.item.tint)))
@@ -1302,7 +1228,7 @@ export async function titanCity(world, sun) {
     land.add(planet)
   }
 
-  // ---- per frame: walkers, pods, snow ----
+  // ---- per frame: pods, snow ----
   let clockT = 0
   const o = new Object3D(),
     heading = new Quaternion(),
@@ -1317,22 +1243,6 @@ export async function titanCity(world, sun) {
   world.animate((t, dt) => {
     clockT += dt ?? 0
     const step = (dt ?? 0) / FADE_S
-    if (walkers) {
-      crowd.step(step)
-      // only the walkers out walking are drawn, so their colours are written with their matrices
-      let n = 0
-      for (const e of crowd.list) {
-        const w = walkerAt(e.item, clockT)
-        if (!w.walking) continue
-        const k = e.w * e.w * (3 - 2 * e.w)
-        const bob = 0.04 * Math.abs(Math.sin((w.walked / 1.6) * Math.PI))
-        walkers.setColorAt(n, walkerTint.setHSL(e.item.tint, 0.35, 0.72))
-        walkers.setMatrixAt(n++, standAt(w.x, w.z, heightAt(w.x, w.z) + bob, w.heading, k))
-      }
-      walkers.count = n
-      walkers.instanceMatrix.needsUpdate = true
-      if (walkers.instanceColor) walkers.instanceColor.needsUpdate = true
-    }
     if (podMesh) {
       if (traffic.step(step)) {
         const c = new Color()
@@ -1353,10 +1263,6 @@ export async function titanCity(world, sun) {
       podMesh.instanceMatrix.needsUpdate = true
     }
   })
-  const walkerHead = (p) => {
-    const w = walkerAt(p, clockT)
-    return onSphere(w.x, w.z, heightAt(w.x, w.z) + 1.6).map((v) => v * SCALE)
-  }
   const globeCam = globeCamera(globe)
   world.titanGlobe = globeCam.state
   let eyeAt = null
@@ -1517,10 +1423,7 @@ export async function titanCity(world, sun) {
           .sort((a, b) => a.d - b.d)
           .slice(0, 6)
           .map(({ l, d }) => ({ ...describeLot(graph.buildings.get(l.id)), distance_m: Math.round(d) }))
-        const walking = people.filter((p) => {
-          const w = walkerAt(p, clockT)
-          return w.walking && Math.hypot(w.x - tx, w.z - tz) < 150
-        }).length
+        const walking = sharedCrowd ? sharedCrowd.walkingNear(tx, tz, 150) : 0
         const sky = { night: 'at night', dusk: 'at dusk', snow: 'in falling methane snow' }[clock.look] ?? 'by day, Saturn low in the south-west'
         return {
           text: 'Drift City, ' + districtAt(tx, tz) + ', ' + sky + '; ' + walking + ' people walking within 150 m; tubes overhead at 11 m.',
@@ -1630,118 +1533,29 @@ export async function titanCity(world, sun) {
       throw new Error('Unknown tool ' + name)
     },
   }
-  // ---- ?chars=v2: the shared characters at the night market (docs/characters-20261215.md section 8) ----
-  // A local tangent frame at the market (Drift metres, y up), holding the system's bodies; places from the 3 x 3
-  // blocks round it: homes and workplaces (placesOf) with a door on the lot's south pavement, and the tea stalls
-  // (a box each, a front to the aisle, two lanterns). Across 300 m the sphere drops about 2 cm from the plane.
-  let chars = null
-  if (charsV2) {
-    const mk = places.find((p) => p.id === 'market_1')
-    const [mx, mz] = mk ? [mk.x, mk.z] : [-221, 48.4]
-    const g0 = heightAt(mx, mz)
-    const ground = (x, z) => heightAt(mx + x, mz + z) - g0
-    const S0 = BLOCK_LOTS * C,
-      bx0 = Math.floor(mx / S0),
-      bz0 = Math.floor(mz / S0)
-    const list = []
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) {
-        const pl = planBlock(gen, bx0 + i, bz0 + j, { tubes: false })
-        const { homes, works } = placesOf(pl.lots)
-        for (const [kind, ls] of [['home', homes], ['work', works]])
-          for (const l of ls) list.push({ id: kind + ':' + l.id, kind, x: l.x - mx, z: (l.cz + 1) * C - PAVEMENT - mz, door: true })
-        // the market's strings of lanterns (lanternStrings; the block draws only the wires): each lantern hangs
-        // from its wire in the XPBD pass, as one of the nearest stall's lanterns, in its own colour
-        const hang = new Map()
-        for (const sg of pl.signs)
-          if (sg.kind === 'lanterns')
-            for (const l of lanternStrings(sg).lanterns) {
-              let best = -1,
-                bd = Infinity
-              pl.stalls.forEach((st, k) => {
-                const d = Math.hypot(st.x - l.x, st.z - l.z)
-                if (d < bd) (bd = d), (best = k)
-              })
-              if (best >= 0) (hang.get(best) ?? hang.set(best, []).get(best)).push(l)
-            }
-        pl.stalls.forEach((st, k) => {
-          const x = st.x - mx,
-            z = st.z - mz,
-            fz = Math.abs(st.ry) < 1 ? 1 : -1, // row 0 faces +z, row 1 -z: both toward the aisle
-            gy = ground(x, z),
-            w = 4.1,
-            d = 2.5
-          list.push({
-            id: 'stall:' + pl.key + ':' + k,
-            kind: 'stall',
-            x,
-            z,
-            face: fz > 0 ? 0 : Math.PI,
-            width: w,
-            front: [x, z + fz * (d / 2 + 0.55)],
-            back: [x, z - fz * (d / 2 + 0.55)],
-            box: [x - w / 2, z - d / 2, x + w / 2, z + d / 2],
-            counter: [x - w / 2, gy, z - d / 2, x + w / 2, gy + 0.95, z + d / 2],
-            lanterns: [
-              ...[-1.2, 1.2].map((o) => [x + o, gy + 2.9, z + fz * (d / 2 + 0.15), 0.35]),
-              ...(hang.get(k) ?? []).map((l) => [l.x - mx, l.wire - g0, l.z - mz, STRING.drop, l.c]),
-            ],
-            hue: st.s,
-          })
-        })
-      }
-    const placeList = placeIndex(list, { x0: -1.5 * S0, z0: -1.5 * S0, x1: 1.5 * S0, z1: 1.5 * S0 })
-    if (placeList.byKind('home').length) {
-      const system = createCharacters({ count: options.charcount || (options.lite ? 60 : 120), seed: 23, places: placeList, groundAt: ground, startHour: 20, hoursPerSecond: 1 / 60 })
-      const bodies = createBodies(system)
-      const frame = new Group()
-      frame.name = 'Characters (Drift market)'
-      frame.position.fromArray(at(mx, mz, g0))
-      frame.quaternion.copy(tiltAt(mx, mz, new Quaternion()))
-      // root carries the scale (metres to world units), as for Drift's walkers
-      frame.add(bodies.root)
-      root.add(frame)
-      chars = { system, bodies, frame, look: null }
-      const v = new Vector3()
-      const local = (w) => frame.worldToLocal(v.copy(w))
-      const toWorld = (m) => frame.localToWorld(v.set(m[0], m[1], m[2])).toArray()
-      world.characterSystem = {
-        system,
-        bodies,
-        characters(n = 12) {
-          const cam = globalThis.player?.camera
-          const e = cam ? local(cam.getWorldPosition(new Vector3())) : v.set(0, 0, 0)
-          return system.list(e.x, e.z, n).map((c) => ({ ...c, at: toWorld([c.metres[0], c.metres[1] + 1.6, c.metres[2]]) }))
-        },
-        find: (id) => system.find(id),
-        steer: ({ id, ...rest }) => system.steer(id, rest),
-        head(id) {
-          const p = system.find(id)
-          return p && !p.indoors ? toWorld([p.x, p.y + p.body.H * 0.93, p.z]) : null
-        },
-      }
-      const eye = [0, 0, 0]
-      world.animate((_, dt) => {
-        if (chars.look !== clock.look) {
-          chars.look = clock.look
-          system.setHour(clock.look === 'night' ? 21 : clock.look === 'dusk' ? 19 : 13)
-        }
-        const cam = globalThis.player?.camera
-        if (cam) {
-          frame.updateWorldMatrix(true, false)
-          const e = local(cam.getWorldPosition(new Vector3()))
-          eye[0] = e.x
-          eye[1] = e.y
-          eye[2] = e.z
-        }
-        system.update(dt ?? 0, { eye: cam ? eye : null })
-        bodies.update()
-      })
-      world.cleanup(() => {
-        system.dispose()
-        bodies.dispose()
-      })
-    }
+  // ---- the people: the shared characters in a district round the eye (titan-crowd.js) ----
+  let sharedCrowd = null
+  if (options.people) {
+    const S0 = BLOCK_LOTS * C
+    sharedCrowd = mountTitanCrowd(world, {
+      gen,
+      root,
+      heightAt,
+      clock,
+      tier: governor.tier,
+      lite: options.lite,
+      count: options.crowd,
+      scale: SCALE,
+      start: [(places.find((p) => p.id === (options.place || 'market_1')) ?? { x: -221 }).x, (places.find((p) => p.id === (options.place || 'market_1')) ?? { z: 48.4 }).z],
+      // the stream's plans when the block is streamed (no second plan), else planBlock
+      planOf: (bx, bz) => {
+        const blk = stream.blockAt((bx + 0.5) * S0, (bz + 0.5) * S0)
+        return blk ? stream.planOf(blk) : null
+      },
+    })
+    world.characterSystem = sharedCrowd.facade
+    world.animate((_, dt) => sharedCrowd.update(dt))
+    world.cleanup(() => sharedCrowd.dispose())
   }
 
   world.titanCity = {
@@ -1755,36 +1569,13 @@ export async function titanCity(world, sun) {
     clock,
     setInstant,
     where,
-    /** The residents of the blocks drawn in detail now. */
-    get people() {
-      return people
-    },
-    /**
-     * Walkers near the person's view as characters for the tools (list_characters, a camera's follows):
-     * { id, name, kind, at (world units, head height), home, work }, the 12 nearest walking.
-     */
-    characters() {
-      const t = targetXZ()
-      if (!t) return []
-      return people
-        .map((p) => ({ p, w: walkerAt(p, clockT) }))
-        .filter((e) => e.w.walking)
-        .map((e) => ({ ...e, d: Math.hypot(e.w.x - t[0], e.w.z - t[1]) }))
-        .sort((a, b) => a.d - b.d)
-        .slice(0, 12)
-        .map(({ p, w }) => ({ id: p.id, name: 'walker ' + p.id.slice(7), kind: 'walker', mode: 'walking', state: w.at, intents: [], cues: [], home: p.home, work: p.work, at: walkerHead(p) }))
-    },
-    /** A walker's head (world units) by id, for a camera that follows it; null when it is indoors or not streamed. */
-    locate: (id) => {
-      const p = people.find((q) => q.id === id)
-      return p && walkerAt(p, clockT).walking ? walkerHead(p) : null
-    },
     stats: () => ({
       blocks: { ...stream.stats },
       plan_ms: Math.round(planMs),
       batch: cityBatch ? cityBatch.stats : null,
       terrain: { ...terrain.stats },
-      walking: walkers?.count ?? 0,
+      walking: sharedCrowd?.walkingNear(0, 0) ?? 0,
+      crowd: sharedCrowd ? sharedCrowd.stats() : null,
       pods: pods.length,
       snow: snow.mesh.visible,
       eye: eyeAt ? { x: Math.round(eyeAt.x), z: Math.round(eyeAt.z), alt_m: Math.round(eyeAt.alt) } : null,

@@ -200,6 +200,8 @@ the same with `&gputime=split` before the `#`.
 
 ## 8. Titan city: the hook for `?chars=v2`
 
+**Done and superseded (2026-12-15):** section 10. The flag is gone; what follows is the plan as it was.
+
 Not wired. `#titancity` is being changed by the Titan work now (levels of detail, chunked batches, fading walkers:
 e132bdd8), and its walkers stand on the globe frame of Titan (`onSphere`, `tiltAt`), streamed by block. The clean
 hook, about 25 lines in `titan-city.js`, for whoever owns it:
@@ -230,3 +232,201 @@ hook, about 25 lines in `titan-city.js`, for whoever owns it:
 - Sound (footsteps, voices) and speech bubbles: `say` is kept in the mind and reported by `list_characters`, not
   shown or spoken.
 - XR: the person capsule uses the flat camera's position; in XR the head pose is not yet the person body.
+
+## 10. Crowds and patrols in every world on the shared module (2026-12-15)
+
+Owner, 2026-12-15, verbatim: "Why are drift crowds and canary wharf patrols not ising rhe crowd physics recently
+demod?", then "I want to see thousands of chars reusing all levels of definition prodxictovely", then "crumble=old
+switch ... more and more hardcoded cruft". So the shared module is now the only code that walks people in
+`#titancity`, `#patrol`, `#crumble` and `#moglob`. There is **no old/new switch**: `?chars=v2` is gone and there is
+no `?chars=v1`. The "before" in this section is a build of commit **9e703dd7** (origin/master before this work),
+measured with the same script (`scripts/crowds-browser.mjs --before <dist>`).
+
+Lessons and mistakes: the `goose-crowds` skill (`lucidleangoose/skills/goose-crowds/SKILL.md`).
+
+### 10.1 Survey: what walked where, before (commit 9e703dd7)
+
+| World (route) | What drove the people | What it lacked |
+| --- | --- | --- |
+| `#titancity` (Drift City on the engine) | `titan-people.js` timetables (`walkerAt`: home to work by the clock, along the block's street) and the market strollers (fixed loops round the stalls) in `titan-city.js`, drawn as one baked `InstancedMesh` of up to 320 walkers with a bob; `?chars=v2` (opt-in) put the shared module on one block | collisions, avoidance, a pose (legs did not step), secondary motion, minds (no needs, no friends, no reaction), varied gait; every walker of a kind moved the same way; no LOD beyond the fader; only near blocks |
+| `#expedition` (the old Drift page in the engine) | WGSL walkers (`pedQ`) in the field shader | everything above; it is to be retired, so it is not changed |
+| `#patrol` (Squibb's patrol round Jubilee Park) | Squibb alone on `patrolRoute` (`src/patrol-route.js`); nobody else walked | people; the park and the wharf were empty |
+| `#crumble` (Crumble's walk) | Crumble alone on the same route | people |
+| `#moglob` (street view, Moglob's road loop) | Crumble and Bramble on `walkingLoop`, the cabs; `list_characters` / `steer_character` saw those two and the cabs | people on the pavements |
+| `#london?chars=N` (lantern market) | the shared module (sections 1 to 7) | nothing new; unchanged |
+| `#london` (default) | wildlife (fox, gulls, swifts) | not people; unchanged |
+| `#drift` | the Drift WGSL page | not changed by this work |
+
+### 10.2 After: the shared module everywhere
+
+- **`#titancity`**: `src/worlds/titan-crowd.js` mounts one character system on a **district** round the eye's block:
+  3 x 3 blocks, 5 x 5 when the count is over 900 (the whole near radius of detailed blocks), in a local tangent frame
+  of the sphere (`onSphere`, `tiltAt`). Homes and workplaces are the lots' doors on the pavement (`placesOf` plans;
+  mixed-use homes when a block has fewer than 4); stalls and aisle spots come from the markets; people walk the
+  pavement lines of the street grid (`pavementRoute`), not through buildings. The district is built again when the
+  eye (under 150 m) leaves the middle block, at most every 2 s; it sleeps when the eye is far away. About 200
+  people start near the eye. The world clock's look sets the hour (night 21:00, dusk 19:00, day 13:00), and the
+  minds' schedules (home, work, the market, friends) run from it. The old walkers, strollers, the walker
+  `InstancedMesh`, `?chars=v2`, `titanCity.people/characters/locate` are deleted. Residents for the city graph
+  (`cityGraph`) are kept: they are data, not walkers.
+- **`#patrol` and `#crumble`**: `src/worlds/street-crowd.js` (`wharfCrowd`) puts people on a loop of the patrol route
+  (both pavements, 4.5 m off the line; homes and workplaces are doors along it; spots to wander to). Squibb (r 1.8 m,
+  not while in flight) or Crumble (r 3 m) is a **mover**: people step aside, are pushed out of it, bump, and turn
+  to watch it within 6 to 10 m.
+- **`#moglob`**: the same street crowd on Moglob's road loop, feet on the terrain (`roadY`, the world's
+  `groundAt`), with Crumble as the mover.
+- **Tools**: `list_characters` and `steer_character` keep their names and arguments; they serve the crowd's people
+  in all these worlds (as in the lantern market), and `list_characters` adds `crowd`: the stats (people, levels,
+  rings, CPU ms, budget, draws by level).
+- **Count**: `?crowd=<n>` (0 to 20,000) in the hash query; `?crowd=0` or `?people=0` is nobody.
+
+#### Levels of definition (one definition per kind, one simulation state)
+
+| Level | What runs | Drawn as | Draw |
+| --- | --- | --- | --- |
+| near | motion, avoidance, full pose with feet on the ground, XPBD hem and bag, gaze | 14 bones + coat + bag, head and hair | limbs, heads |
+| mid | motion, avoidance, full pose (every other frame past 30 m) | 7 low-poly capsules (torso, arms, thighs, shins) and a low head | low limbs, low heads |
+| far | motion every 4th frame, no avoidance, LOD checked every 2nd frame | one low capsule and a low head | low limbs, low heads |
+| dot | motion every 16th frame, LOD checked every 4th frame, the bob from the gait phase | an 8-triangle form in the clothes colour, person-sized | dots |
+| hidden / indoors | motion as dot / nothing | nothing | none |
+
+Five draws for all the people, whatever the count. Every level reads the same person (position, heading, gait
+phase, colours, the mind); a level change does not reset anything. The rings are distances from the eye in 3D, so
+an aerial eye sees dots. The sizes and colours of each level match the next, so a change is small, but there is no
+cross-fade (10.5).
+
+#### Budget and tiers
+
+The budget acts on the **near band** (`stats.bandMs`: poses, secondary physics and contacts of near and mid
+people). Far and dot people cost a fixed amount each that the rings cannot change. `maxBand` caps near + mid; over
+it the rings shrink at once to sqrt(maxBand / n) of their size, then by 3% a frame while the band is over budget,
+and grow by 1% a frame under 60% of it.
+
+| Tier | Drift City people | street people | near / mid / far / dot rings (m) | band budget | XPBD people | max near + mid |
+| --- | --- | --- | --- | --- | --- | --- |
+| desktop | 2,000 (5 x 5 blocks) | 1,000 | 14 / 50 / 160 / 1,500 | 2.5 ms | 32 | 300 |
+| quest | 800 (5 x 5) | 500 | 10 / 35 / 120 / 900 | 1.5 ms | 16 | 80 |
+| phone, `?lite` | 500 (3 x 3) | 300 | 8 / 30 / 100 / 700 | 1.2 ms | 12 | 50 |
+
+The strict CPU figure for the whole crowd on a desktop at 2,000 people is the Node median in 10.3 (about 1 ms at a
+street eye on this loaded machine). On a Quest 3 the frame is 11.1 to 13.9 ms; the quest tier is set so the crowd
+takes under 1.5 ms of it. That is a target from the Node numbers, **not a headset measurement**.
+
+### 10.3 Measurements
+
+All in this container: 4 cores shared with other sessions (load average 5 to 30 during the runs), Chromium
+headless shell 1243 with Dawn on SwiftShader. **Relative numbers only; nothing here is a Quest 3 or phone number.**
+
+**CPU of the crowd (the steady cost).** `node scripts/crowds-cpu.mjs`, Node 22, 72 Hz steps, 30 s measured after
+10 s, load average 8 to 5. Drift City is the 5 x 5 district round the night market; "street" is a 1.2 km loop as
+Moglob's. ms a frame for the whole crowd (minds, motion, LOD, poses, XPBD, contacts); band = the near band:
+
+| World | Tier | People | Eye | median | p95 | band | near / mid / far / dot / hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Drift City | desktop | 500 | street | 0.20 | 0.54 | 0.03 | 0 / 6 / 38 / 456 / 0 |
+| Drift City | desktop | 1,000 | street | 0.57 | 0.82 | 0.09 | 0 / 17 / 73 / 910 / 0 |
+| Drift City | desktop | **2,000** | street | **1.11** | **1.63** | 0.19 | 0 / 40 / 125 / 1,832 / 0 |
+| Drift City | desktop | 2,000 | aerial | 0.96 | 1.24 | 0.10 | 0 / 0 / 0 / 1,996 / 1 |
+| Drift City | desktop | 5,000 | street | 2.79 | 4.50 | 0.52 | 5 / 103 / 348 / 4,540 / 0 |
+| Drift City | desktop | 5,000 | aerial | 2.29 | 3.53 | 0.25 | 0 / 0 / 0 / 4,992 / 4 |
+| Drift City | quest | **1,000** | street | **0.59** | 0.71 | 0.09 | 0 / 13 / 44 / 943 / 0 |
+| Drift City | quest | 2,000 | street | 1.11 | 2.02 | 0.15 | 0 / 27 / 78 / 1,892 / 0 |
+| street loop | desktop | 500 | street | 0.51 | 0.90 | 0.15 | 13 / 32 / 115 / 325 / 0 |
+| street loop | desktop | **1,000** | street | **1.18** | **1.91** | 0.34 | 23 / 81 / 212 / 653 / 0 |
+| street loop | desktop | 1,000 | aerial | 0.36 | 0.63 | 0.04 | 0 / 0 / 0 / 968 / 0 |
+| street loop | desktop | 2,000 | street | 2.74 | 3.71 | 0.79 | 40 / 197 / 416 / 1,286 / 0 |
+| street loop | desktop | 5,000 | street | 6.80 | 10.44 | 1.71 | 0 / 272 / 1,353 / 3,220 / 0 |
+| street loop | quest | **500** | street | **0.33** | 0.48 | 0.09 | 7 / 22 / 90 / 366 / 0 |
+| street loop | quest | 1,000 | street | 0.93 | 1.68 | 0.24 | 22 / 54 / 147 / 746 / 0 |
+| street loop | quest | 5,000 | street | 7.02 | 9.54 | 1.65 | 0 / 277 / 930 / 3,638 / 0 |
+
+The default counts (bold) are inside the budgets: desktop 2,000 Drift City people in 1.1 ms (p95 1.6), 1,000
+street people in 1.2 ms (p95 1.9); quest under 0.6 ms at its default counts. The full rest of the tiers is in the
+script's output. At 5,000 on the 1.2 km street loop the density is high (four people a metre of pavement): the
+band is capped (near + mid at most 300) but far people are many, and the cost is 7 ms. That is over the budget; use
+5,000 only on a desktop, in Drift City, where the people spread over 25 blocks.
+
+**In the page, before and after.** `node scripts/crowds-browser.mjs` (`--before` the build of 9e703dd7), 960 x 600,
+`?offscreen&gputime=split`, medians. "people" is the crowd's update in the frame (cold JIT, frames seconds apart;
+see section 7a: not a cost); "warm" is `characterSystem.bench(200)` in the same page after the frames (200 steps at
+1/72 s, median and p95 ms): the page's JIT warm, still on the loaded machine. GPU numbers are SwiftShader on the CPU.
+The runs drew 9 to 30 frames in 180 s, not the 30 asked for.
+
+| Scene | | frames | people (ms) | warm median / p95 (ms) | draws | triangles | scene GPU (ms) | fields GPU (ms) | people: near / mid / far / dot / hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `#titancity?place=market_1` | before | 10 | (walkers) | – | 66 | 560,767 | 15,096 | 0 | 143 walkers, 12 characters |
+| | after | 11 | 39.5 | 5.1 / 16.7 | 70 | 596,453 | 13,588 | 0 | 2,000: 10 / 125 / 302 / 1,563 / 0 |
+| `#titancity?view=aerial` | before | 14 | (walkers) | – | 33 | 351,521 | 12,137 | 0 | 169 walkers |
+| | after | 17 | 25.8 | 0.7 / 5.5 | 33 | 292,457 | 10,225 | 0 | 2,000: 0 / 0 / 0 / 1,967 / 33 |
+| `#patrol` | before | 10 | – | – | 62 | 682,868 | 10,604 | 1,853 | Squibb alone |
+| | after | 27 | 16.2 | 2.4 / 36.7 | 73 | 856,934 | 3,871 | 594 | 1,000: 8 / 82 / 472 / 438 / 0 |
+| `#moglob?view=street` | before | 10 | – | – | 98 | 1,343,758 | 11,536 | 857 | Crumble, Bramble |
+| | after | 21 | 17.1 | 2.8 / 34.3 | 122 | 1,647,841 | 5,409 | 314 | 1,000: 7 / 45 / 425 / 523 / 0 |
+| `#moglob?view=aerial` | before | 23 | – | – | 111 | 1,317,381 | 4,644 | 4 | – |
+| | after | 30 | 2.2 | 0.4 / 18.2 | 123 | 1,374,475 | 2,574 | 3 | 1,000: all hidden (the eye is about 4 km away) |
+
+What these show: the people are 4 to 5 draws more (limbs, heads, low limbs, low heads, dots) and 35,000 to 300,000
+triangles more at the default counts; the Drift City aerial has fewer triangles than before (dots in place of the
+old walker figures). The GPU times are lower in the "after" runs because the machine's load fell between the runs
+(load 30 for "before", 8 to 16 for the last "after" runs): they do not show a GPU gain. The draws in `#moglob`
+change by up to 24 between runs of the same build (the cabs and the streamed tiles), so +24 is not all people.
+
+**Counts in the page** (`--plan counts`, 8 frames each, `?crowd=<n>`): people stay 5 draws at every count.
+
+| Scene | People | people (ms) | warm median / p95 | draws | triangles | scene GPU | fields GPU | near / mid / far / dot / hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Titan market | 500 | 25.6 | 9.6 / 42.9 | 70 | 555,865 | 8,627 | 0 | 9 / 111 / 101 / 279 / 0 |
+| Titan market | 1,000 | 23.2 | 6.7 / 43.2 | 70 | 564,941 | 7,278 | 0 | 9 / 122 / 152 / 717 / 0 |
+| Titan market | 2,000 | 16.3 | 7.1 / 38.1 | 70 | 598,073 | 7,175 | 0 | 11 / 145 / 281 / 1,563 / 0 |
+| Titan market | 5,000 | 31.3 | 3.5 / 8.0 | 70 | 670,173 | 6,529 | 0 | 24 / 196 / 532 / 4,248 / 0 |
+| Titan aerial | 500 | 1.8 | 0.2 / 7.0 | 33 | 280,681 | 3,643 | 0 | 0 / 0 / 0 / 495 / 5 |
+| Titan aerial | 1,000 | 4.1 | 0.2 / 7.6 | 33 | 284,593 | 4,343 | 0 | 0 / 0 / 0 / 984 / 16 |
+| Titan aerial | 2,000 | 5.7 | 1.9 / 14.4 | 33 | 292,457 | 3,874 | 0 | 0 / 0 / 0 / 1,967 / 33 |
+| Titan aerial | 5,000 | 8.2 | 4.2 / 36.0 | 33 | 315,921 | 4,332 | 0 | 0 / 0 / 0 / 4,900 / 100 |
+| Moglob street | 500 | 9.5 | 0.5 / 16.9 | 108 | 1,454,586 | 3,227 | 184 | 19 / 25 / 202 / 254 / 0 |
+| Moglob street | 1,000 | 7.7 | 0.6 / 2.8 | 108 | 1,579,512 | 2,755 | 162 | 27 / 57 / 408 / 508 / 0 |
+| Moglob street | 2,000 | 31.9 | 5.5 / 36.8 | 110 | 1,713,748 | 3,279 | 186 | 38 / 73 / 849 / 1,040 / 0 |
+| Moglob street | 5,000 | 43.8 | 12.8 / 76.7 | 110 | 2,136,570 | 3,995 | 165 | 69 / 199 / 2,126 / 2,606 / 0 |
+
+Not measured: `#moglob?view=aerial` at each count (the default aerial eye is about 4 km from the loop, so all are
+hidden), and the interleaved A/B of 30 frames that was asked: the software renderer gave 8 to 30 frames in 180 s.
+
+Captures (960 x 600 JPEG, the same script): before (9e703dd7) and after.
+
+![Drift City night market, before: a few baked walkers](img/crowds-default-titan-market-before-20261215.jpg)
+![Drift City night market, after: 2,000 people in the district, the near ones stepping](img/crowds-default-titan-market-after-20261215.jpg)
+![Squibb's patrol, before: nobody on the wharf](img/crowds-default-patrol-before-20261215.jpg)
+![Squibb's patrol, after: people on both pavements step aside round Squibb](img/crowds-default-patrol-after-20261215.jpg)
+![Moglob street, before](img/crowds-default-moglob-street-before-20261215.jpg)
+![Moglob street, after: people round Crumble (the old Crumble: this build is from before concept C)](img/crowds-default-moglob-street-after-20261215.jpg)
+![Titan market at 5,000 people](img/crowds-thousands-titan-market-5000-20261215.jpg)
+![Moglob street at 5,000 people](img/crowds-thousands-moglob-street-5000-20261215.jpg)
+![Drift City from the air at 5,000 people: the dots are a pixel or less at this size](img/crowds-thousands-titan-aerial-5000-20261215.jpg)
+
+### 10.4 Links (live after the next rebuild of `app/`)
+
+- Drift City night market: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1
+- Drift City from the air, 5,000 people: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?view=aerial&crowd=5000
+- Squibb's patrol: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#patrol
+- Crumble's walk: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#crumble
+- Moglob street, 1,000 people: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=street&crowd=1000
+- Nobody (for a comparison of the scene alone): https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&crowd=0
+
+### 10.5 Not verified
+
+- No headset, no phone. The tier numbers are targets from the Node numbers on a loaded 4-core machine.
+- The page ran on a software renderer; the motion was not watched at a real frame rate. Gait, avoidance and the
+  mover reactions were checked in Node (tests) and in single captures.
+- No cross-fade between levels: the sizes and colours of each level match, the switch is not dithered. A pop can
+  show at the mid/far ring. LOD is by distance rings (3D), not by measured screen size.
+- Drift City's district is built again when the eye leaves the middle block: about 0.15 to 0.45 s in the headless
+  page at 2,000 people, a hitch. Not spread over frames.
+- The bodies are capsules: the engine placeholder (section 9). They are not SDF characters and do not use the
+  field renderer.
+- Titan's gravity (a seventh of Earth's) is not in the gait.
+- In the street loops a person goes from the pavement to a door in a straight line; near a park that line can
+  cross grass or a low wall.
+- `#moglob`'s default aerial eye is about 4 km from the street loop, so from there all people are hidden.
+- The after page runs used a build of this work on 9e703dd7; the work was then rebased on concept C Crumble
+  (a6e15202). The tests pass on the rebased tree; the pages were not captured again after the rebase.
+- `#expedition` keeps its WGSL walkers (it is to be retired).
