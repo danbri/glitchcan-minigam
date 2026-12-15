@@ -576,4 +576,67 @@ theorem group_skip_up (k lo margin cutoff d0 : Rat) (l : List Rat) (hk : 0 ≤ k
   simp only [inflation, Nat.add_sub_cancel]
   grind
 
+
+/-! ## Half resolution: the block stop is conservative
+
+On the Quest and phone tiers the fields march at half resolution (field-upsample.js). Each half pixel covers a
+2 x 2 block of full pixels; its march stops at the FARTHEST mesh depth of the block. Reversed Z stores nearer as
+larger, so the farthest depth is the smallest value (`lowest`, the `down` shader's `min`). Depth along a ray falls
+as `t` grows (`Falling`). Then the block's stop is at or beyond the stop of every pixel of the block
+(`block_stop_beyond`), so a field surface in front of any pixel's mesh lies inside the half-resolution march
+interval (`half_keeps_visible`). The step rule is unchanged (`s = 0.96`, `march_keeps_sign`): the half-resolution
+target only doubles the hit tolerance (the pixel footprint), which the sign argument does not use. Not modelled:
+the half pixel's ray is the block centre's ray, not each full pixel's own ray. -/
+
+/-- Depth along a ray in reversed Z: a larger `t` is farther and stores a smaller depth. -/
+def Falling (depth : Rat → Rat) : Prop := ∀ a b, a < b → depth b < depth a
+
+/-- The smallest stored depth of a block (the farthest mesh), as the `down` shader folds it. -/
+def lowest (acc : Rat) (l : List Rat) : Rat := l.foldl min acc
+
+theorem lowest_le_acc (acc : Rat) (l : List Rat) : lowest acc l ≤ acc := by
+  induction l generalizing acc with
+  | nil => simp [lowest]
+  | cons x xs ih =>
+    have := ih (min acc x)
+    simp only [lowest, List.foldl_cons] at *
+    grind
+
+theorem lowest_le (acc : Rat) (l : List Rat) : ∀ d ∈ l, lowest acc l ≤ d := by
+  induction l generalizing acc with
+  | nil => intro d hd; simp at hd
+  | cons x xs ih =>
+    intro d hd
+    rcases List.mem_cons.mp hd with h | h
+    · have := lowest_le_acc (min acc x) xs
+      simp only [lowest, List.foldl_cons] at *
+      grind
+    · have := ih (min acc x) d h
+      simp only [lowest, List.foldl_cons] at *
+      exact this
+
+/-- A smaller stored depth is met no sooner along the ray. -/
+theorem stop_order (depth : Rat → Rat) (hf : Falling depth) (a b : Rat) (h : depth a ≤ depth b) : b ≤ a := by
+  apply Classical.byContradiction
+  intro hn
+  have := hf a b (by grind)
+  grind
+
+/-- The block's stop (where the ray meets the block's stored depth) is at or beyond each pixel's stop. -/
+theorem block_stop_beyond (depth : Rat → Rat) (hf : Falling depth) (acc : Rat) (pixels : List Rat)
+    (tBlock : Rat) (hBlock : depth tBlock = lowest acc pixels)
+    (d : Rat) (hd : d ∈ pixels) (tPixel : Rat) (hPixel : depth tPixel = d) : tPixel ≤ tBlock := by
+  apply stop_order depth hf
+  have := lowest_le acc pixels d hd
+  grind
+
+/-- A field surface at `u` in front of some pixel's mesh (`u ≤` that pixel's stop) is inside the
+    half-resolution march interval: the shorter interval never cuts it away. -/
+theorem half_keeps_visible (depth : Rat → Rat) (hf : Falling depth) (acc : Rat) (pixels : List Rat)
+    (tBlock : Rat) (hBlock : depth tBlock = lowest acc pixels)
+    (d : Rat) (hd : d ∈ pixels) (tPixel : Rat) (hPixel : depth tPixel = d)
+    (u : Rat) (hu : u ≤ tPixel) : u ≤ tBlock := by
+  have := block_stop_beyond depth hf acc pixels tBlock hBlock d hd tPixel hPixel
+  grind
+
 end March

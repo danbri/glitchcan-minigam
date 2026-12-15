@@ -1,6 +1,8 @@
 // window.lucidGoose.bench: the measurement harness API. The runner loads only
 // when it is used, so a normal page pays one small module.
 // ?bench=<scenario> in the address starts a run at load. docs/bench-20261214.md.
+import { abToggle, listToggles } from '../engine/ab-toggles.js'
+
 export function benchApi(player) {
   const state = { status: 'idle', result: null, text: '', error: null }
   let runner = null
@@ -24,6 +26,15 @@ export function benchApi(player) {
     url: async (id, variant = '') => (await load()).scenarioUrl(id, variant),
     /** Run a scenario here (moves the page first when its route differs). */
     run: async (id, options) => (await load()).run(player, state, id, options),
+    /** The registered A/B switches (ab-toggles.js): name, about, on. */
+    toggles: () => listToggles(),
+    /** Set an A/B switch for scripts that compare pictures (scripts/half-field-browser.mjs); false if unknown. */
+    setToggle(name, on) {
+      const t = abToggle(name)
+      if (!t) return false
+      t.set(!!on)
+      return true
+    },
     /** The text summary and the JSON, as "Copy results" gives them. */
     report: async () => (state.result ? (await load()).resultReport(state.result) : ''),
   }

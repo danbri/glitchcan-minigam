@@ -1,0 +1,264 @@
+{
+ "chromium": "158.0.8127.88",
+ "tier": "quest",
+ "size": [
+  640,
+  400
+ ],
+ "frames": 8,
+ "results": [
+  {
+   "scene": "dragon",
+   "mode": "portable",
+   "render": [
+    640,
+    400
+   ],
+   "field_pixels": 71215,
+   "error_frame": {
+    "pixels": 256000,
+    "mae": 1.934,
+    "off24": 15044,
+    "off24_pct": 5.877,
+    "psnr_db": 29.4
+   },
+   "error_field": {
+    "pixels": 71215,
+    "mae": 6.264,
+    "off24": 14034,
+    "off24_pct": 19.707,
+    "psnr_db": 24.75
+   },
+   "a_full": {
+    "fields": {
+     "n": 8,
+     "median": 7441.515,
+     "p95": 9824.186,
+     "max": 9824.186,
+     "mean": 6813.505,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 8181.188,
+     "p95": 10896.96,
+     "max": 10896.96,
+     "mean": 7509.801,
+     "over11": 8,
+     "over14": 8
+    }
+   },
+   "b_half": {
+    "fields": {
+     "n": 8,
+     "median": 2123.872,
+     "p95": 3008.63,
+     "max": 3008.63,
+     "mean": 1852.667,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 2932.526,
+     "p95": 4134.461,
+     "max": 4134.461,
+     "mean": 2633.892,
+     "over11": 8,
+     "over14": 8
+    }
+   }
+  },
+  {
+   "scene": "donkey",
+   "mode": "portable",
+   "render": [
+    640,
+    400
+   ],
+   "field_pixels": 32640,
+   "error_frame": {
+    "pixels": 256000,
+    "mae": 0.792,
+    "off24": 5239,
+    "off24_pct": 2.046,
+    "psnr_db": 32.11
+   },
+   "error_field": {
+    "pixels": 32640,
+    "mae": 5.706,
+    "off24": 4981,
+    "off24_pct": 15.26,
+    "psnr_db": 23.89
+   },
+   "a_full": {
+    "fields": {
+     "n": 8,
+     "median": 972.939,
+     "p95": 1239.029,
+     "max": 1239.029,
+     "mean": 898.85,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 1090.38,
+     "p95": 1341.484,
+     "max": 1341.484,
+     "mean": 995.049,
+     "over11": 8,
+     "over14": 8
+    }
+   },
+   "b_half": {
+    "fields": {
+     "n": 8,
+     "median": 202.87,
+     "p95": 272.907,
+     "max": 272.907,
+     "mean": 201.24,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 294.276,
+     "p95": 450.085,
+     "max": 450.085,
+     "mean": 312.073,
+     "over11": 8,
+     "over14": 8
+    }
+   }
+  },
+  {
+   "scene": "dragon",
+   "mode": "standard",
+   "render": [
+    640,
+    400
+   ],
+   "field_pixels": 71202,
+   "error_frame": {
+    "pixels": 256000,
+    "mae": 1.943,
+    "off24": 15085,
+    "off24_pct": 5.893,
+    "psnr_db": 29.36
+   },
+   "error_field": {
+    "pixels": 71202,
+    "mae": 6.293,
+    "off24": 14078,
+    "off24_pct": 19.772,
+    "psnr_db": 24.68
+   },
+   "a_full": {
+    "fields": {
+     "n": 8,
+     "median": 8351.828,
+     "p95": 9448.514,
+     "max": 9448.514,
+     "mean": 7314.427,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 9516.574,
+     "p95": 10729.309,
+     "max": 10729.309,
+     "mean": 8240.536,
+     "over11": 8,
+     "over14": 8
+    }
+   },
+   "b_half": {
+    "fields": {
+     "n": 8,
+     "median": 2505.256,
+     "p95": 2904.573,
+     "max": 2904.573,
+     "mean": 2307.739,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 3539.865,
+     "p95": 3975.303,
+     "max": 3975.303,
+     "mean": 3225.848,
+     "over11": 8,
+     "over14": 8
+    }
+   }
+  },
+  {
+   "scene": "donkey",
+   "mode": "standard",
+   "render": [
+    640,
+    400
+   ],
+   "field_pixels": 32644,
+   "error_frame": {
+    "pixels": 256000,
+    "mae": 0.793,
+    "off24": 5209,
+    "off24_pct": 2.035,
+    "psnr_db": 32.06
+   },
+   "error_field": {
+    "pixels": 32644,
+    "mae": 5.702,
+    "off24": 4947,
+    "off24_pct": 15.154,
+    "psnr_db": 23.87
+   },
+   "a_full": {
+    "fields": {
+     "n": 8,
+     "median": 2459.885,
+     "p95": 2818.493,
+     "max": 2818.493,
+     "mean": 2434.563,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 2687.729,
+     "p95": 3111.849,
+     "max": 3111.849,
+     "mean": 2695.744,
+     "over11": 8,
+     "over14": 8
+    }
+   },
+   "b_half": {
+    "fields": {
+     "n": 8,
+     "median": 687.224,
+     "p95": 782.629,
+     "max": 782.629,
+     "mean": 657.406,
+     "over11": 8,
+     "over14": 8
+    },
+    "submit": {
+     "n": 8,
+     "median": 1034.152,
+     "p95": 1164.574,
+     "max": 1164.574,
+     "mean": 1003.12,
+     "over11": 8,
+     "over14": 8
+    }
+   }
+  }
+ ],
+ "errors": []
+}

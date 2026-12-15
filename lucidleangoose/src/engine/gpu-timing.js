@@ -218,7 +218,7 @@ export function frameTiming(device, { split = false } = {}) {
     const out = [
       'Frame timing · ' +
         (gpu
-          ? 'GPU timestamps on' + (split ? ' · passes split (?gputime=split)' : '')
+          ? 'GPU timestamps on' + (split ? ' · passes split (?gputime=split)' : api.apart ? ' · SDF fields in their own half-resolution pass' : '')
           : 'GPU timestamps not available on this adapter; CPU numbers only'),
     ]
     for (const [name, c] of channels) {
@@ -226,7 +226,7 @@ export function frameTiming(device, { split = false } = {}) {
       for (const line of [
         describe(title + ' GPU submission', c.submit.summary(), true),
         describe(title + ' GPU frame, all eyes', c.pair.summary(), true),
-        describe(title + (split ? ' GPU pass before fields' : ' GPU scene pass'), c.scene.summary()),
+        describe(title + (split || api.apart ? ' GPU pass before fields' : ' GPU scene pass'), c.scene.summary()),
         describe(title + ' GPU SDF fields pass', c.fields.summary()),
         describe(title + ' GPU after fields', c.after.summary()),
         describe(title + ' CPU encode and submit', c.encode.summary()),
@@ -270,9 +270,12 @@ export function frameTiming(device, { split = false } = {}) {
     if (warn.length) parts.push('OVER ' + warn.join(', '))
     return parts.join(' · ')
   }
-  return {
+  const api = {
     gpu,
     split: gpu && split,
+    // the stage drew the SDF fields in their own pass (half resolution, field-upsample.js): the scene line is the
+    // pass before the fields
+    apart: false,
     channel,
     begin,
     finish,
@@ -294,6 +297,7 @@ export function frameTiming(device, { split = false } = {}) {
       }
     },
   }
+  return api
 }
 
 // Read the URL once. ?gputime=off: do not request timestamps.

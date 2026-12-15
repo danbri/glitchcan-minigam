@@ -88,6 +88,16 @@
       ]
     },
     {
+      "id": "dragon-quest",
+      "route": "#dragon?tier=quest",
+      "about": "dragon with the governor's quest tier (8-bit scene target, SDF fields at half resolution): the same orbit. With --ab halffield, A marches the fields at full resolution, B at half (field-upsample.js).",
+      "warmup_s": 6,
+      "steps": [
+        { "orbit": { "turns": 1, "segments": 8, "pitch_deg": 20 }, "hold_s": 24 },
+        { "wait_s": 6 }
+      ]
+    },
+    {
       "id": "crumble",
       "route": "#crumble",
       "about": "Crumble walks in the Docklands model; the follow camera sets the path.",

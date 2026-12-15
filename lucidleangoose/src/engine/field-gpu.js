@@ -21,6 +21,7 @@ import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
 import { countDraws, tagTopology } from './draw-count.js'
 import { peekGovernor } from './governor.js'
 import { wantsXRAdapter } from './quest-xr.js'
+import { createFieldUpsample, fieldScale, halfSize } from './field-upsample.js'
 import { FLEET_HEADER, packFleet, poseFloats } from './field-fleet.js'
 
 const background = /* wgsl */ `
@@ -502,12 +503,16 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     if (onLost) onLost(info)
     else lost(Error('WebGPU device lost. Reload to resume. ' + info.message))
   })
-  let active, layers, finisher, styler
-  const bench = { finish: true, glow: true, focus: true }
+  let active, layers, finisher, styler, upsampler
+  // The fields at half resolution on the Quest and phone tiers (field-upsample.js); bench.half: the bench's A/B.
+  const tierHalf = fieldScale(sharedGovernor().stats().tier) < 1
+  const bench = { finish: true, glow: true, focus: true, half: null }
+  const halfFields = () => bench.half ?? tierHalf
   const untoggles = [
     registerToggle('finish', { about: "The compositor's finish (A: the bare tone transform, B: the look)", get: () => bench.finish, set: (on) => (bench.finish = !!on) }),
     registerToggle('glow', { about: "The finish's glow (A: none, B: as the look sets it)", get: () => bench.glow, set: (on) => (bench.glow = !!on) }),
     registerToggle('focus', { about: "The finish's depth of field (A: none, B: as the look and tier set it)", get: () => bench.focus, set: (on) => (bench.focus = !!on) }),
+    registerToggle('halffield', { about: 'The SDF fields at half resolution with a depth-aware upsample (A: full resolution, B: half)', get: halfFields, set: (on) => (bench.half = !!on) }),
   ]
   const validation = (e) => lost(e.error)
   device.addEventListener('uncapturederror', validation)
@@ -556,7 +561,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const patrol = view.environment === 'docklands'
     if (outdoors) scenery ??= createCalderaGPU(device, gpu.format, depthFormat, view.economy)
     if (outdoors || patrol) effects ??= createFireGPU(device, gpu.format, depthFormat)
-    baseFieldState(state, view, economy, height)
+    // The fields' pixel footprint follows the target they march in (half height on the Quest and phone tiers).
+    const half = halfFields()
+    const fieldHeight = half ? halfSize(width, height)[1] : height
+    baseFieldState(state, view, economy, fieldHeight)
     const channel = surface ? 'headset' : 'page'
     const encoder = device.createCommandEncoder()
     const counts = countDraws(encoder)
@@ -578,7 +586,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       if (fleet) {
         // One draw for every instance: poses in each instance's frame, light in env 5 (field-fleet.js).
         fleet.view(vp, eye)
-        batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height }), null, fleet)
+        batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }), null, fleet)
         continue
       }
       // Evaluate rays in actor space. Project the hit through the full
@@ -591,7 +599,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         eye.toArray(state, 16)
       }
       const clip = economy || gpu.fieldMode === 'portable' ? (matrix ? localVP : vp) : null
-      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height }), clip)
+      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }), clip)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish
@@ -644,6 +652,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // The scene depth test of the region fields (field-shader.js sceneStop) reads
     // the meshes' depth: end the pass before them, copy depth, go on in a new pass.
     const cut = batches.some((b) => b.count > 0 && b.instances > 0)
+    // Half resolution (field-upsample.js): the fields get their own pass at half size, so with timestamps the
+    // three passes are always timed apart (no extra cut is made for it).
+    const low = cut && half
+    const apart = split || (low && !!timed)
     let pass = scenePass(SCENE, true, !split && !cut)
     if (outdoors) {
       if (view.landscape) scenery.draw(pass, view)
@@ -652,30 +664,45 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       pass.draw(3)
     }
     let depthCopy = null
-    if (split || cut) {
+    const profiled = []
+    if (low) {
       layers?.draw(pass, view, true)
       pass.end()
-      if (cut) {
-        sceneDepth ??= device.createTexture({
-          label: 'Scene depth for the SDF fields',
-          size: [width, height],
-          format: depthFormat,
-          usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
-        })
-        sceneDepthView ??= sceneDepth.createView()
-        encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
-        depthCopy = sceneDepthView
-        if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+      upsampler ??= createFieldUpsample(device, gpu.format, depthFormat)
+      const t = upsampler.prepare(encoder, depth, width, height)
+      if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+      const fieldPass = encoder.beginRenderPass(upsampler.fieldPass(t, timed?.writes(FIELDS)))
+      layers?.drawFields(fieldPass, view)
+      for (const batch of batches) if (batch.draw(fieldPass, fieldFlags, t.meshView)) profiled.push(batch)
+      fieldPass.end()
+      pass = scenePass(apart ? AFTER : -1, false, true)
+      upsampler.composite(pass, t)
+    } else {
+      if (split || cut) {
+        layers?.draw(pass, view, true)
+        pass.end()
+        if (cut) {
+          sceneDepth ??= device.createTexture({
+            label: 'Scene depth for the SDF fields',
+            size: [width, height],
+            format: depthFormat,
+            usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+          })
+          sceneDepthView ??= sceneDepth.createView()
+          encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
+          depthCopy = sceneDepthView
+          if (fieldFlags.profile) for (const batch of batches) batch.clearTally(encoder)
+        }
+        pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
+        layers?.drawFields(pass, view)
+      } else layers?.draw(pass, view)
+      for (const batch of batches) if (batch.draw(pass, fieldFlags, depthCopy)) profiled.push(batch)
+      if (split) {
+        pass.end()
+        pass = scenePass(AFTER, false, true)
       }
-      pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
-      layers?.drawFields(pass, view)
-    } else layers?.draw(pass, view)
-    const profiled = []
-    for (const batch of batches) if (batch.draw(pass, fieldFlags, depthCopy)) profiled.push(batch)
-    if (split) {
-      pass.end()
-      pass = scenePass(AFTER, false, true)
     }
+    if (timed) timing.apart = apart
     layers?.finish(pass, view)
     if (outdoors && view.effects) effects.draw(pass, view)
     if (patrol && view.effects && (view.pose.fire > 0.001 || view.lure.visible)) {
@@ -787,6 +814,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     render,
     timing,
     fieldOptions: fieldFlags,
+    /** The SDF fields march at half resolution (field-upsample.js; the Quest and phone tiers). */
+    get halfFields() {
+      return halfFields()
+    },
     /** The last profile counters of each region batch (fieldOptions.profile). */
     fieldProfile() {
       return batches.map((b, i) => ({
@@ -815,6 +846,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       scenery?.dispose()
       effects?.dispose()
       finisher?.dispose()
+      upsampler?.dispose()
       for (const u of untoggles) u()
       styler?.release()
       timing.dispose()
