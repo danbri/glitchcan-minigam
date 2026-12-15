@@ -8,8 +8,10 @@
 //     woman's words are rendered at 0.55x pitch: at 200 Hz and above, LPC
 //     locks onto harmonics (it read the 2nd harmonic, 440 Hz, as F1 of
 //     "hood"), and this check is about the tract shape, not the pitch.
+//     The formant backend takes F1-F3 from the same areas: same bound.
 //  4. stability: every phoneme, every voice, in running text: finite, and
 //     the peak within 20 dB of the vowel RMS (catches growing waves).
+//     The same for the formant and hybrid backends (src/formant.js).
 //  5. speed: seconds of audio per second of CPU, one core.
 // Exit code 1 on any failure. The why of each check: the geckopeach skill.
 // Options (for the tuning harness, geckopeach/harness/safety.py):
@@ -96,11 +98,11 @@ if (selected('vowels')) {
 // 3. Vowels inside rendered words.
 if (selected('words')) {
   const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER' }
-  for (const voice of ['man', 'woman']) {
+  for (const [voice, backend] of [['man', 'tube'], ['woman', 'tube'], ['man', 'formant'], ['woman', 'formant']]) {
     let worst = 0
     let where = ''
     for (const [w, v] of Object.entries(words)) {
-      const r = renderText(w + '.', voice, FS, { pitch: voice === 'man' ? 1 : 0.55 })
+      const r = renderText(w + '.', voice, FS, { pitch: voice === 'man' ? 1 : 0.55, backend })
       const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
       const f = lpcFormants(r.audio, FS, { from: s.t0 + 0.35 * (s.t1 - s.t0) - 0.02, len: 0.04, count: 3 })
       const tgt = vowelTable.groups[voice][v].target
@@ -109,15 +111,17 @@ if (selected('words')) {
         if (e > worst) (worst = e), (where = `${w} F${k + 1} ${f[k]} vs ${tgt[k]}`)
       }
     }
-    check(worst < 0.12, `${voice}: vowels in rendered words, worst F1/F2 error ${(worst * 100).toFixed(1)}% (${where})`)
+    check(worst < 0.12, `${voice}${backend === 'tube' ? '' : ' (' + backend + ')'}: vowels in rendered words, worst F1/F2 error ${(worst * 100).toFixed(1)}% (${where})`)
   }
 }
 
 // 4. Stability and levels.
 if (selected('stability')) {
   const text = 'The quick brown fox jumps over the lazy dog. She sells sea shells, then he hides fifty big cats. Measure the azure hinge, judge the young thing! Why? Oil, ahoy, rhythm, vision.'
-  for (const voice of ['man', 'woman', 'boy', 'girl']) {
-    const r = renderText(text, voice, FS)
+  const runs = ['man', 'woman', 'boy', 'girl'].map((v) => [v, 'tube'])
+  for (const b of ['formant', 'hybrid']) for (const v of ['man', 'woman', 'boy', 'girl']) runs.push([v, b])
+  for (const [voice, backend] of runs) {
+    const r = renderText(text, voice, FS, { backend })
     let finite = true
     let peak = 0
     for (const x of r.audio) {
@@ -131,9 +135,10 @@ if (selected('stability')) {
       for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += r.audio[i] ** 2), c++
     }
     const crest = 20 * Math.log10(peak / Math.sqrt(e / c))
-    crests[voice] = Number.isFinite(crest) ? +crest.toFixed(2) : null
-    finites[voice] = finite
-    check(finite && crest < 20, `${voice}: stable over every phoneme, peak ${crest.toFixed(1)} dB over vowel RMS`)
+    const key = backend === 'tube' ? voice : `${voice}-${backend}`
+    crests[key] = Number.isFinite(crest) ? +crest.toFixed(2) : null
+    finites[key] = finite
+    check(finite && crest < 20, `${voice}${backend === 'tube' ? '' : ' (' + backend + ')'}: stable over every phoneme, peak ${crest.toFixed(1)} dB over vowel RMS`)
   }
 }
 

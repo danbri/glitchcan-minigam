@@ -1,5 +1,6 @@
 // Geckopeach AudioWorklet: runs the engine on the audio thread.
-// Messages in:  { type: 'voice', voice }  { type: 'play', score }  { type: 'stop' }
+// Messages in:  { type: 'voice', voice }  { type: 'backend', backend }  { type: 'play', score }  { type: 'stop' }
+//               (backend: 'tube' (default), 'formant' or 'hybrid'; see engine.js and formant.js)
 // Messages out: { type: 'state', diam, label, f0, n }  (about 30 per second)
 //               { type: 'ended' }  { type: 'load', ms }  (render time per second of audio)
 import { Engine } from './engine.js'
@@ -8,7 +9,7 @@ class GeckoPeachProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super()
     const voice = options.processorOptions.voice
-    this.engine = new Engine(sampleRate, voice, (Math.random() * 1e9) | 0)
+    this.engine = new Engine(sampleRate, voice, (Math.random() * 1e9) | 0, options.processorOptions.backend || 'tube')
     this.post = 0
     this.busy = 0
     this.rendered = 0
@@ -16,6 +17,7 @@ class GeckoPeachProcessor extends AudioWorkletProcessor {
     this.port.onmessage = (e) => {
       const m = e.data
       if (m.type === 'voice') this.engine.setVoice(m.voice, (Math.random() * 1e9) | 0)
+      else if (m.type === 'backend') this.engine.setBackend(m.backend, (Math.random() * 1e9) | 0)
       else if (m.type === 'play') this.engine.play(m.score, 0.02)
       else if (m.type === 'stop') this.engine.stop()
     }

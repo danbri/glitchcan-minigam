@@ -12,6 +12,7 @@ Usage:
         [--knobs CONS_KNOBS.fricGain,CONS_KNOBS.sHz | --knobs CONS_KNOBS]   # tune a subset (prefix match)
         [--sigma-decay 0.98] [--heldout-every 5] [--init knobs.json]
   python3 -I geckopeach/tools/tune.py --out RUN --eval [knobs.json] [--sets train,heldout,heldout2]
+        [--backend tube|formant|hybrid]   # acoustic backend of the renders (src/formant.js); default tube
 Options: --sigma-decay multiplies sigma after every generation (floor --sigma-min). --heldout-every N
 scores the current mean on the held-out list every N generations (log record 'heldout'). The mean
 candidate (unperturbed mu) is scored in every group but is not part of the advantage; best.json keeps
@@ -32,6 +33,7 @@ from scipy.io import wavfile
 from scipy.signal import resample_poly, butter, sosfilt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+BACKEND = 'tube'  # set by --backend
 
 # Sentence sets (IEEE 1969 Harvard lists; train = lists 1-2, heldout = list 3, heldout2 = lists 4-5): one copy,
 # in geckopeach/harness/sentences.py, shared with the tuning harness.
@@ -152,7 +154,8 @@ def evaluate(cands, sents, conds, voice, rend, judge, tmp, rng):
     """Mean WER per candidate over sentences x conditions, and the transcripts."""
     jobs = []
     for ci, k in enumerate(cands):  # one job per sentence, so a single candidate still uses every worker
-        jobs += [{'knobs': k, 'items': [{'text': s, 'voice': voice, 'out': os.path.join(tmp, f'c{ci}-s{si}.wav')}]}
+        jobs += [{'knobs': k, 'items': [{'text': s, 'voice': voice, 'backend': BACKEND,
+                                             'out': os.path.join(tmp, f'c{ci}-s{si}.wav')}]}
                  for si, s in enumerate(sents)]
     rend.run(jobs)
     res = []
@@ -188,7 +191,10 @@ def main():
     ap.add_argument('--heldout-every', type=int, default=0)
     ap.add_argument('--sets', default='train,heldout', help='--eval sets: train, heldout, heldout2')
     ap.add_argument('--compare', nargs=2, help='two eval.json files: paired WER difference per set')
+    ap.add_argument('--backend', default='tube', choices=['tube', 'formant', 'hybrid'])
     a = ap.parse_args()
+    global BACKEND
+    BACKEND = a.backend
     if a.compare:
         A, B = (json.load(open(f)) for f in a.compare)
         for label in A:

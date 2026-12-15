@@ -44,6 +44,7 @@ compare it with the current engine in the next column.</p>
 <div class="bar">
   <input type="text" id="text" value="The birch canoe slid on the smooth planks.">
   <select id="voice"><option value="man">Geckopeach man</option><option value="woman">Geckopeach woman</option><option value="boy">boy</option><option value="girl">girl</option></select>
+  <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
   <button id="gecko">Geckopeach</button>
   <button id="browser">Browser voice</button>
   <button id="stop">Stop</button>
@@ -194,7 +195,7 @@ $('gecko').onclick = async () => {
   if (!gp) {
     $('status').textContent = 'Starting the audio engine...'
     const { GeckoPeach } = await import('./src/geckopeach.js')
-    gp = await GeckoPeach.create({ voice: $('voice').value })
+    gp = await GeckoPeach.create({ voice: $('voice').value, backend: $('backend').value })
   }
   await gp.lexiconReady
   $('status').textContent = 'Geckopeach, live in this browser.'
@@ -202,6 +203,7 @@ $('gecko').onclick = async () => {
   await gp.play(gp.score($('text').value))
 }
 $('voice').onchange = () => gp && gp.setVoice($('voice').value)
+$('backend').onchange = () => gp && gp.setBackend($('backend').value)
 $('browser').onclick = () => {
   audio.pause(); gp && gp.stop()
   speechSynthesis.cancel()

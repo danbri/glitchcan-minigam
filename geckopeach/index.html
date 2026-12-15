@@ -44,6 +44,7 @@
   </div>
   <div class="row">
     <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>
+    <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
     <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
   </div>
@@ -72,7 +73,7 @@ let started = 0
 async function ready() {
   if (gp) return gp
   $('status').textContent = 'Starting the audio engine...'
-  gp = await GeckoPeach.create({ voice: $('voice').value })
+  gp = await GeckoPeach.create({ voice: $('voice').value, backend: $('backend').value })
   gp.onstate = (s) => (lastState = s)
   gp.lexiconReady.then((n) => ($('status').textContent = `Ready. Lexicon: ${n.toLocaleString()} words.`))
   return gp
@@ -105,6 +106,7 @@ $('stop').onclick = () => {
   speechSynthesis.cancel()
 }
 $('voice').onchange = () => gp && gp.setVoice($('voice').value)
+$('backend').onchange = () => gp && gp.setBackend($('backend').value)
 $('browser').onclick = () => {
   const u = new SpeechSynthesisUtterance($('text').value)
   u.rate = +$('rate').value

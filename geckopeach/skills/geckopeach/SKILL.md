@@ -1,6 +1,6 @@
 ---
 name: geckopeach
-description: Work on geckopeach/, the physically modelled text-to-speech and singing engine for the browser (LF glottis, Kelly-Lochbaum tract with power-normalised waves and a nasal branch, articulator dynamics, gestural planner, CMUdict front end, vowel shapes trained on Hillenbrand 1995 formants, WebGPU formant search). Covers the file map, how to run the checks (tools/check.mjs, gpu-check.mjs on Node Dawn, the PocketSphinx intelligibility test against eSpeak NG), how to retrain vowels and when you must, the faults already found (energy growth with pressure waves, double differentiation, constant lip reflection, hard lip boundary, LPC locking onto harmonics) and the stated limits. Use it before changing anything in geckopeach/src, data/vowels.json, tract lengths, reflections or the shape model, and before claiming the voice sounds better.
+description: Work on geckopeach/, the physically modelled text-to-speech and singing engine for the browser (LF glottis, Kelly-Lochbaum tract with power-normalised waves and a nasal branch, articulator dynamics, gestural planner, CMUdict front end, vowel shapes trained on Hillenbrand 1995 formants, WebGPU formant search) and its second backend, a Klatt formant synthesiser on the same score. Covers the file map, how to run the checks (tools/check.mjs, gpu-check.mjs on Node Dawn, the PocketSphinx intelligibility test against eSpeak NG), how to retrain vowels and when you must, the faults already found (energy growth with pressure waves, double differentiation, constant lip reflection, hard lip boundary, LPC locking onto harmonics) and the stated limits. Use it before changing anything in geckopeach/src, data/vowels.json, tract lengths, reflections or the shape model, and before claiming the voice sounds better.
 ---
 
 # Geckopeach
@@ -19,6 +19,8 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
 - `src/transfer.js`: closed-form frequency response of the SAME discrete tract. Training and checks use it.
 - `src/fit.js`: vowel fitting (Nelder-Mead), browser-safe. `src/gpu-fit.js`: the WGSL copy of
   shape + response + peak picking, and the random search.
+- `src/formant.js`: second acoustic backend, a Klatt cascade/parallel formant synthesiser on the same control
+  stream, and `HybridCore` (tube voice + Klatt frication). See "Backends".
 - `src/phonemes.js`, `src/planner.js`, `src/g2p.js`, `src/voices.js`, `src/engine.js`, `src/worklet.js`,
   `src/geckopeach.js` (public API).
 - `data/vowels.json` (generated), `data/hillenbrand1995-means.json` (with provenance), `data/cmudict.txt`
@@ -383,6 +385,34 @@ same values, and check.mjs proves the time-domain Tract equals the closed form (
 - Tried and not taken: radScale 0.6 (less end correction: bandwidths B3/B4 too small); a longer side branch (sideLen
   0.17-0.23: "F4" became the branch's own pole at 2.6-3.5 kHz, not anatomical); tract 3-8% longer (front/open vowels
   5-10% low on F1-F2).
+
+## Backends (2026-12-15)
+
+`engine.js` picks the acoustic core: `'tube'` (VoiceCore, default), `'formant'` (FormantCore in `src/formant.js`),
+`'hybrid'` (HybridCore). Same score, same articulators, same air model; only the sound generation differs.
+Select: `renderScore(score, voice, fs, { backend })`, `GeckoPeach.create({ backend })`, `gp.setBackend(name)`,
+worklet message `{ type: 'backend' }`, `render.mjs "Text." out.wav man formant`, `tune.py --backend`,
+the "Sound" selector on index.html and the bench.html live box, `bench-build.py backends`.
+
+- FormantCore: F1-F3 every `FORMANT_KNOBS.frameMs` from the area function by `formantsCPU` (so trained vowels
+  carry over; check.mjs holds it to the same 12% vowel bound), F4-F6 fixed, Klatt bandwidths, nasal pole-zero and
+  murmur, voice bar; parallel branch per place (`PLACES`, after Klatt 1980 Table III) with levels from the copied
+  VoiceCore air model. Levels were matched to the tube and the consonant targets ("Consonants") with
+  `FORMANT_KNOBS` gain/fric/murmur/voiceBar. If you change the air model in tract-core.js, change `Air` in
+  formant.js too (it is a copy, because tract-core.js keeps it inside VoiceCore.setControl).
+- FORMANT_KNOBS is not in render-batch.mjs's MODULES and has no ranges, so the tuner does not touch it.
+- HybridCore runs both cores block by block (tube with fricGain and burstGain 0, plus the formant parallel branch).
+
+Measured (Whisper small.en, seeded tune.py judge, clean, Harvard lists 1-5, 50 sentences, default knobs, master
+after the acoustics commits): man tube 70.2%, formant 74.7%, hybrid 75.3%, eSpeak NG 13.9%; woman tube 81.2%,
+formant 73.4%, hybrid 79.9%, eSpeak NG en-us+f3 21.5%. Paired vs tube: formant +4.5 +- 4.7 (man), -7.8 +- 5.8 (woman);
+hybrid +5.1 +- 2.7, -1.4 +- 4.4. Reading: a Klatt synthesiser on our control is as bad as the tube and 55-60 points
+behind eSpeak NG, so the control (planner timing and gestures, articulators, area model) is the bottleneck, not the
+tube acoustics; Klatt frication (hybrid) does nothing. Table, older run and next test: docs/geckopeach-20261215.md,
+"Second acoustic backend". Use the formant backend to test control changes without tube effects.
+
+Fault (do not reintroduce): formants of a CLOSED area function are meaningless (F1 2.5 kHz in a /g/ closure; the
+jump at the release rang 24 dB over the vowels). `tractFormants` holds every section open to `MIN_AREA` 0.06 cm^2.
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from

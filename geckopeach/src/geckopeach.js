@@ -2,6 +2,7 @@
 //
 //   import { GeckoPeach } from './src/geckopeach.js'
 //   const gp = await GeckoPeach.create({ voice: 'woman' })   // after a user gesture
+//   GeckoPeach.create({ backend: 'formant' })  // acoustics: 'tube' (default), 'formant' (Klatt), 'hybrid'
 //   await gp.speak('Hello there.')
 //   await gp.sing([{ lyric: 'la', midi: 67, beats: 1 }], { bpm: 100 })
 //
@@ -10,6 +11,7 @@
 import { loadLexicon, textToPhrases, wordPhones, lexiconSize } from './g2p.js'
 import { plan, planSong } from './planner.js'
 import { VOICES } from './voices.js'
+import { BACKENDS } from './formant.js'
 
 const base = new URL('../', import.meta.url)
 
@@ -19,14 +21,15 @@ export class GeckoPeach {
     await gp.init(opts)
     return gp
   }
-  async init({ context, voice = 'man', lexicon = true, destination } = {}) {
+  async init({ context, voice = 'man', lexicon = true, destination, backend = 'tube' } = {}) {
     this.ctx = context || new AudioContext({ latencyHint: 'interactive' })
     await this.ctx.audioWorklet.addModule(new URL('./worklet.js', import.meta.url))
     const vowelsP = fetch(new URL('data/vowels.json', base)).then((r) => r.json())
     const lexP = lexicon ? fetch(new URL('data/cmudict.txt', base)).then((r) => r.text()) : Promise.resolve('')
     this.vowels = await vowelsP
     this.voiceName = voice
-    this.node = new AudioWorkletNode(this.ctx, 'geckopeach', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: VOICES[voice] } })
+    this.backend = backend
+    this.node = new AudioWorkletNode(this.ctx, 'geckopeach', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: VOICES[voice], backend } })
     this.output = this.ctx.createGain()
     // Raw worklet peaks are 0.38-0.66 (2026-12-15); gain 1.2 keeps them under 0.8.
     // The compressor is a safety limiter only: hard knee, high ratio, fast attack.
@@ -61,6 +64,15 @@ export class GeckoPeach {
   setVoice(name) {
     this.voiceName = name
     this.node.port.postMessage({ type: 'voice', voice: VOICES[name] })
+  }
+  // Acoustic backend: 'tube' (the waveguide, default), 'formant' (Klatt
+  // cascade/parallel, src/formant.js) or 'hybrid'. The score is the same.
+  setBackend(name) {
+    this.backend = name
+    this.node.port.postMessage({ type: 'backend', backend: name })
+  }
+  get backends() {
+    return BACKENDS
   }
   // Text -> score, without playing. Useful for showing phones and timing.
   score(text, opts = {}) {

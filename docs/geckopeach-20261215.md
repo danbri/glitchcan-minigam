@@ -293,3 +293,79 @@ After rebasing onto pitch contour v3, and with `outGain` 3.4 (restores the vowel
 bypass the tube), Whisper base.en clean / tel: heldout2 0.788 / 0.838 -> 0.714 / 0.791, train 0.822 / 0.839 ->
 0.739 / 0.818, heldout 0.697 / 0.688 -> 0.723 / 0.663; small.en heldout2 0.810 / 0.853 -> 0.753 / 0.821. Direction
 consistent, single differences within 1-2 SE. Band levels and the classifier: the geckopeach skill, "Acoustics".
+
+## Second acoustic backend: Klatt formant synthesiser (later on 2026-12-15)
+
+Question: is the tube (the acoustics) or the planner and articulators (the control) what makes Geckopeach
+hard to understand? eSpeak NG, a formant synthesiser, is easy to understand. So `geckopeach/src/formant.js`
+adds a Klatt-style cascade/parallel formant synthesiser (Klatt 1980, JASA 67:971; Klatt and Klatt 1990,
+JASA 87:820) that takes the SAME control stream as the tube: the same score from planner.js, the same
+articulators, the same area function per control block, the same air model.
+
+- Source: the LF glottis of tract-core.js (jitter, shimmer, breathy and abducted aspiration noise), into the cascade.
+- Cascade: F1-F3 every 5 ms from the area function, with the closed-form transfer of the same discrete tube
+  (`transfer.js formantsCPU`), so vowel targets are the trained Hillenbrand shapes and transitions follow the
+  articulators. F4-F6 fixed (3300, 3850, 4900 Hz times 15.8 cm / tract length), Klatt bandwidths (70, 90, 150,
+  250, 300, 600 Hz; B1 widens near a closure). Nasal pole-zero pair opens with the velum; nasal murmur when the
+  mouth is shut and the velum open; a low-passed voice bar in closures.
+- Parallel branch: frication and release bursts, noise through per-place resonators (relative amplitudes after
+  Klatt 1980 Table III; velar bursts track F2), driven by the tube's own quasi-steady air model
+  (oral pressure, v^3 sqrt(A)), so the planner's `fricGain`, `abduct`, `burstGain` mean the same in both backends.
+- Levels matched to the tube (man): vowel RMS equal; /s/ -12 dB, /sh/ -12, /f/ -27, /th/ -26, /h/ -15, nasal
+  murmur -8 to -9, voiced closure -26 to -30 dB re the loudest frame (the skill's targets). The tube's /s/
+  measured -4 dB with a 15 kHz centroid (0-24 kHz) in the same test: louder and higher than the targets.
+- `HybridCore`: the tube for all voiced sound and glottal noise (supraglottal noise and bursts off), plus the
+  formant parallel branch for frication and bursts.
+
+Select it with `renderScore(score, voice, fs, { backend: 'formant' })`, `GeckoPeach.create({ backend: 'formant' })`
+or `gp.setBackend('hybrid')`, `node geckopeach/tools/render.mjs "Text." out.wav man formant`, `tune.py --backend`,
+and the "Sound" selector on https://danbri.github.io/glitchcan-minigam/geckopeach/ and the live box of
+https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html . The tube stays the default.
+check.mjs: the formant backend meets the same vowel bound (man worst 7.9%, woman 5.4%), and both new backends
+pass the stability check for all four voices.
+
+### Result: Whisper small.en, seeded judge, clean, Harvard lists 1-5 (50 sentences)
+
+`python3 -I geckopeach/tools/tune.py --out EV --eval --sets train,heldout,heldout2 --conds clean --model small.en
+--voice man|woman --backend tube|formant|hybrid`; eSpeak NG (`-v en-us`, woman `en-us+f3`) rendered and scored
+with the same `Judge` (scratch script). Default knobs (not `data/knobs-man.json`). Engine: master after the
+acoustics commits (4d1c62a1, e1c119ca: lip radiation load, larynx tube, piriform branch, outGain), with this backend.
+
+| WER | train (20) | heldout (10) | heldout2 (20) | all 50 | paired vs tube (50) |
+|---|---|---|---|---|---|
+| man, tube | 64.8% | 70.7% | 75.3% | 70.2% | |
+| man, formant | 68.3% | 87.0% | 75.0% | 74.7% | +4.5 +- 4.7 points |
+| man, hybrid | 70.8% | 68.4% | 83.3% | 75.3% | +5.1 +- 2.7 |
+| eSpeak NG en-us | 18.1% | 17.7% | 7.7% | 13.9% | |
+| woman, tube | 79.1% | 76.3% | 85.9% | 81.2% | |
+| woman, formant | 68.0% | 67.3% | 81.9% | 73.4% | -7.8 +- 5.8 |
+| woman, hybrid | 71.5% | 75.5% | 90.5% | 79.9% | -1.4 +- 4.4 |
+| eSpeak NG en-us+f3 | 25.1% | 19.9% | 18.6% | 21.5% | |
+
+(+- is one standard error of the paired difference over sentences. This judge keeps the seeded temperature
+fallback and has no homophone table, so eSpeak scores 18% on lists 1-2 here, 9% with whisper-score.py.)
+
+A first run on the tube BEFORE the acoustics commits (same day, an older formant.js whose closures gave a false F1,
+see below) gave: man tube 78.1, formant 69.0, hybrid 73.3%; woman tube 84.3, formant 71.0, hybrid 82.1%. The new
+acoustics took the tube down 7.9 +- 4.0 points (man); the formant backend did not follow (it uses only F1-F3).
+
+Interpretation:
+- A Klatt synthesiser on our score is no better than the tube: within 1-1.5 SE of it (man +4.5, woman -7.8 points),
+  and 55-60 points behind eSpeak NG, which is the same kind of synthesiser. So the bottleneck is the CONTROL: the
+  planner's timing and gestures, the articulator dynamics and the area-function model (the formant backend still
+  takes its F1-F3 from our articulators). The tube acoustics are not what makes the voice hard to understand.
+- Hybrid (tube voice, Klatt frication and bursts): no gain (+5.1 +- 2.7 man, -1.4 +- 4.4 woman). Frication colour is
+  not the problem either.
+- Transcripts keep the stressed content words and lose onsets and short function words in every backend
+  ("The bird can move side on its new legs", formant; "The bird can also eat that as a mole...", tube).
+- Next test that splits control further: drive the same cascade from per-phone formant targets with Klatt's
+  transition rules (consonant loci, timing from planner.js), bypassing the articulators. If that comes close to
+  eSpeak, the articulator/area model is the fault; if not, the planner's timing and source events are. A cheaper
+  first step: eSpeak NG's own phone durations and pitch (`espeak-ng -x --pho`) on our planner, formant backend.
+
+Fault found while building it: a closed tract radiates nothing, so the peak picker read nonsense formants during
+closures (F1 2.5 kHz in a /g/), and the jump at the release rang 24 dB over the vowels (girl, check.mjs crest). Now
+every section is held open to at least 0.06 cm^2 for the formant computation, so F1 falls towards its closure locus.
+
+Bench: https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html has columns "Gecko man, formant backend"
+and "Gecko man, hybrid backend" (birch, glue, well; `bench-build.py backends`).

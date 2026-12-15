@@ -1,5 +1,6 @@
 // Long-lived render worker for the tuners (tools/tune.py, geckopeach/harness/render.py).
-// Reads one JSON job per stdin line: {knobs: {"CONS_KNOBS.name": v, ...}, items: [{text, voice, out}]}
+// Reads one JSON job per stdin line: {knobs: {"CONS_KNOBS.name": v, ...}, items: [{text, voice, out, backend}]}
+// (backend: tube (default), formant or hybrid; src/formant.js)
 // Applies the knobs to the exported *_KNOBS objects of the engine modules, renders each item to a 48 kHz WAV
 // and prints one JSON line {ok, ms} per job. Method: the geckopeach skill, "Tuning".
 import { createInterface } from 'node:readline'
@@ -21,7 +22,7 @@ for await (const line of rl) {
     const job = JSON.parse(line)
     apply(job.knobs)
     for (const it of job.items) {
-      const r = renderText(it.text, it.voice || 'man', 48000)
+      const r = renderText(it.text, it.voice || 'man', 48000, { backend: it.backend || 'tube' })
       let pk = 1e-9
       for (const x of r.audio) pk = Math.max(pk, Math.abs(x))
       const a = new Float32Array(r.audio.length)

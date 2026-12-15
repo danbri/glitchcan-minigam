@@ -1,6 +1,8 @@
 {
  "engines": [
   "gecko-v1-man",
+  "gecko-formant-man",
+  "gecko-hybrid-man",
   "gecko-man",
   "gecko-v1-woman",
   "gecko-woman",
@@ -2409,6 +2411,48 @@
    "text": "Seven quick gnats sat on a sunny hat.",
    "engine": "gecko-woman",
    "src": "audio/gecko-woman/s-gnats.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "birch",
+   "text": "The birch canoe slid on the smooth planks.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-birch.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "glue",
+   "text": "Glue the sheet to the dark blue background.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-glue.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-formant-man",
+   "src": "audio/gecko-formant-man/s-well.mp3"
+  },
+  {
+   "kind": "sentence",
+   "id": "well",
+   "text": "It's easy to tell the depth of a well.",
+   "engine": "gecko-hybrid-man",
+   "src": "audio/gecko-hybrid-man/s-well.mp3"
   }
  ],
  "asr": "engine          vowels    onsets     codas    digits     all\nchimera-female      3/12      7/12      2/10      7/10     43%\nchimera-male      6/12      6/12      3/10      9/10     55%\nespeak            8/12      4/12      3/10      8/10     52%\ngecko-boy         3/12      3/12      1/10      4/10     25%\ngecko-girl        3/12      2/12      1/10      2/10     18%\ngecko-man         7/12      3/12      2/10      7/10     43%\ngecko-v1-boy         4/12      3/12      3/10      3/10     30%\ngecko-v1-girl        3/12      3/12      1/10      2/10     20%\ngecko-v1-man         2/12      5/12      2/10      4/10     30%\ngecko-v1-woman       1/12      3/12      2/10      4/10     23%\ngecko-woman       7/12      2/12      3/10      3/10     34%\nchimera-female codas cab>can cad>can calf>can cam>can cap>cad cast>cad cat>cad catch>can\nchimera-female digits five>nine four>five one>nine\nchimera-female onsets bat>that gnat>mat pat>hat rat>that vat>that\nchimera-female vowels had>head hawed>hod heard>hood heed>hayed hid>hayed hod>had hoed>had hood>hoed who'd>hoed\nchimera-male codas cab>can calf>cad cam>can cap>cad cash>catch cast>catch cat>cad\nchimera-male digits five>nine\nchimera-male onsets cat>hat gnat>mat hat>that pat>that rat>that vat>that\nchimera-male vowels had>hood hawed>hoed heed>hayed hoed>hod hood>hoed hud>hoed\nespeak codas cap>can cat>can can>calf cash>can calf>can cam>cad catch>can\nespeak digits six>two eight>nine\nespeak onsets bat>that pat>that fat>sat hat>that that>vat cat>that rat>mat vat>mat\nespeak vowels hayed>head hod>hawed hood>hoed hud>hood\ngecko-boy codas cap>can cab>can cat>can cad>can cash>cat calf>can cam>can cast>can catch>cam\ngecko-boy digits one>nine two>? three>nine four>five five>nine six>eight\ngecko-boy onsets pat>hat sat>that fat>that that>rat cat>hat rat>gnat vat>that gnat>mat chat>that\ngecko-boy vowels heed>hayed hid>head hayed>head had>head hod>had hawed>hod who'd>hood hud>had heard>head\ngecko-girl codas cap>cam cab>can cat>can cad>can cash>can calf>can cam>can cast>can catch>cat\ngecko-girl digits one>nine two>? three>nine four>nine five>nine six>nine seven>nine eight>?\ngecko-girl onsets bat>that pat>that sat>that hat>pat that>rat cat>hat rat>that vat>that gnat>mat chat>that\ngecko-girl vowels heed>head hid>hayed hayed>head had>head hod>had hawed>hod who'd>hood hud>had heard>had\ngecko-man codas cap>cad cab>cad cat>cad can>cad cash>cad calf>cam cast>can catch>cad\ngecko-man digits one>nine two>? four>five\ngecko-man onsets bat>that pat>that fat>that that>mat cat>hat rat>mat vat>that gnat>that chat>that\ngecko-man vowels heed>hayed hid>head had>head who'd>hoed hud>hod\ngecko-v1-boy codas cap>can cab>can cad>can cash>cam calf>can cast>can catch>cat\ngecko-v1-boy digits one>nine three>zero four>nine five>nine six>nine seven>nine eight>?\ngecko-v1-boy onsets bat>rat sat>that fat>mat hat>? that>rat cat>pat vat>mat gnat>mat chat>cat\ngecko-v1-boy vowels heed>head hid>head had>? hod>head hawed>hod hoed>heard hud>had heard>head\ngecko-v1-girl codas cap>can cab>can cat>cad cad>can cash>cat calf>can cam>can cast>cad catch>can\ngecko-v1-girl digits zero>eight one>nine three>zero four>nine five>nine six>eight seven>nine eight>two\ngecko-v1-girl onsets bat>that mat>gnat sat>gnat fat>gnat that>rat cat>pat vat>that gnat>mat chat>pat\ngecko-v1-girl vowels heed>head hid>hayed had>head hod>had hawed>hod hoed>had who'd>hood hud>had heard>head\ngecko-v1-man codas cap>cad cab>can cat>can cad>can cash>can calf>cad cast>cad catch>cad\ngecko-v1-man digits one>nine two>four four>five five>nine six>eight eight>?\ngecko-v1-man onsets sat>that fat>that hat>pat that>mat rat>mat vat>that gnat>that\ngecko-v1-man vowels heed>hayed hid>head hayed>head had>head hod>head hawed>hod hoed>hod hood>hod who'd>hawed hud>head\ngecko-v1-woman codas cap>cad cab>can cat>cad cad>can cash>cad calf>can cast>can catch>cad\ngecko-v1-woman digits one>nine three>nine four>five five>nine six>one eight>two\ngecko-v1-woman onsets bat>that sat>that fat>that hat>pat that>rat rat>that vat>that gnat>rat chat>pat\ngecko-v1-woman vowels heed>head hid>hayed hayed>head had>head hod>head hawed>hod hoed>had hood>head who'd>head hud>head heard>head\ngecko-woman codas cap>cam cab>cad cat>can cash>can calf>can cast>can catch>can\ngecko-woman digits one>nine two>? three>nine four>five five>nine six>eight eight>?\ngecko-woman onsets bat>that pat>cat sat>that fat>that that>mat cat>hat rat>gnat vat>mat gnat>mat chat>hat\ngecko-woman vowels heed>hayed had>head hod>had hawed>hod who'd>hoed\n",
@@ -2424,7 +2468,11 @@
   "gecko-boy": "Gecko boy",
   "gecko-girl": "Gecko girl",
   "gecko-v1-boy": "Gecko boy (v1)",
-  "gecko-v1-girl": "Gecko girl (v1)"
+  "gecko-v1-girl": "Gecko girl (v1)",
+  "gecko-formant-man": "Gecko man, formant backend",
+  "gecko-hybrid-man": "Gecko man, hybrid backend",
+  "gecko-formant-woman": "Gecko woman, formant backend",
+  "gecko-hybrid-woman": "Gecko woman, hybrid backend"
  },
  "whisper": [
   {

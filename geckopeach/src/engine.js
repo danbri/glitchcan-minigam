@@ -3,19 +3,28 @@
 // tools both run this class, so an offline render is the same sound.
 import { VoiceCore, sectionsFor } from './tract-core.js'
 import { VOICE_KNOBS } from './voices.js'
+import { FormantCore, HybridCore } from './formant.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
 
 const SMOOTH = { voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
 
 export class Engine {
-  constructor(fs, voice, seed = 7) {
+  // backend: 'tube' (default, the waveguide), 'formant' (Klatt cascade/parallel,
+  // formant.js) or 'hybrid' (tube, plus the formant parallel branch for frication and bursts).
+  constructor(fs, voice, seed = 7, backend = 'tube') {
     this.fs = fs
+    this.backend = backend
     this.setVoice(voice, seed)
+  }
+  setBackend(backend, seed = 7) {
+    this.backend = backend
+    this.setVoice(this.voice, seed)
   }
   setVoice(voice, seed = 7) {
     this.voice = voice
     this.n = sectionsFor(voice.tractCm, this.fs)
-    this.core = new VoiceCore(this.fs, this.n, seed)
+    const Core = this.backend === 'formant' ? FormantCore : this.backend === 'hybrid' ? HybridCore : VoiceCore
+    this.core = new Core(this.fs, this.n, seed)
     this.core.glottis.target.jitter = voice.jitter
     this.core.glottis.target.shimmer = voice.shimmer
     this.art = new Articulators()
@@ -91,8 +100,10 @@ export class Engine {
 }
 
 // Render a whole score offline. Returns Float32Array at fs.
-export function renderScore(score, voice, fs = 48000, seed = 7) {
-  const e = new Engine(fs, voice, seed)
+// opts: a seed (number) or { seed, backend: 'tube' | 'formant' | 'hybrid' }.
+export function renderScore(score, voice, fs = 48000, opts = 7) {
+  const o = typeof opts === 'number' ? { seed: opts } : opts || {}
+  const e = new Engine(fs, voice, o.seed ?? 7, o.backend || 'tube')
   e.play(score)
   const out = new Float32Array(Math.ceil((score.duration + 0.1) * fs))
   e.render(out)

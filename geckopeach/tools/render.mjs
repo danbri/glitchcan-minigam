@@ -1,5 +1,5 @@
 // Render text (or a song) to a WAV with the Geckopeach engine, offline.
-//   node geckopeach/tools/render.mjs "Hello world." out.wav [man|woman|boy|girl]
+//   node geckopeach/tools/render.mjs "Hello world." out.wav [man|woman|boy|girl] [tube|formant|hybrid]
 //   node geckopeach/tools/render.mjs --song out.wav [voice]     # a short test tune
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
   const voice = VOICES[voiceName]
   const score = plan(textToPhrases(text), voice, vowelTable.groups[voice.group], opts)
-  return { score, audio: renderScore(score, voice, fs) }
+  return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube' }) }
 }
 
 export const TEST_SONG = [
@@ -36,7 +36,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2)
   const fs = 48000
   const t = performance.now()
-  const r = a[0] === '--song' ? renderSong(TEST_SONG, a[2] || 'woman', fs) : renderText(a[0], a[2] || 'man', fs)
+  const r = a[0] === '--song' ? renderSong(TEST_SONG, a[2] || 'woman', fs) : renderText(a[0], a[2] || 'man', fs, { backend: a[3] || 'tube' })
   const ms = performance.now() - t
   let peak = 0
   for (const x of r.audio) peak = Math.max(peak, Math.abs(x))

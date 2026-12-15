@@ -10,6 +10,9 @@ Needs: node, espeak-ng, ffmpeg, a built CHIMERA CLI (MIT, github.com/jamesondh/c
   python3 -I geckopeach/tools/bench-build.py gecko <intel-dir> [--asr asr.txt] [--whisper whisper.json]
       Render only the current gecko-man/gecko-woman columns again (words from <intel-dir>, made by
       tools/intelligibility.mjs with the new engine; sentences rendered here). Other columns are kept.
+  python3 -I geckopeach/tools/bench-build.py backends [--voice man] [--ids birch,glue,well]
+      Render the sentences with the formant and hybrid backends (src/formant.js) as the columns
+      gecko-formant-<voice> and gecko-hybrid-<voice>; other columns are kept.
   python3 -I geckopeach/tools/bench-build.py scores [--asr asr.txt] [--whisper whisper.json] [--label name]
       Only replace the machine scores in bench.json.
 
@@ -34,7 +37,10 @@ GECKO = ['gecko-man', 'gecko-woman']
 OTHERS = ['espeak', 'chimera-male', 'chimera-female']
 NAMES = {'gecko-man': 'Gecko man', 'gecko-woman': 'Gecko woman', 'espeak': 'eSpeak NG',
          'chimera-male': 'CHIMERA male', 'chimera-female': 'CHIMERA female', 'librispeech': 'Real speech',
-         'gecko-boy': 'Gecko boy', 'gecko-girl': 'Gecko girl'}
+         'gecko-boy': 'Gecko boy', 'gecko-girl': 'Gecko girl',
+         'gecko-formant-man': 'Gecko man, formant backend', 'gecko-hybrid-man': 'Gecko man, hybrid backend',
+         'gecko-formant-woman': 'Gecko woman, formant backend', 'gecko-hybrid-woman': 'Gecko woman, hybrid backend'}
+BACKENDS = ['formant', 'hybrid']
 
 def mp3(src, dst):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -71,16 +77,19 @@ def words(intel, engines):
         items.append({'kind': 'word', 'list': m['list'], 'text': m['word'], 'engine': m['engine'], 'src': 'audio/' + rel})
     return items
 
-def sentences(engines, chimera=None):
+def sentences(engines, chimera=None, ids=None):
     items, tmp = [], tempfile.mkdtemp()
     def add(engine, sid, text, wav):
         rel = '%s/s-%s.mp3' % (engine, sid); mp3(wav, os.path.join(OUT, rel))
         items.append({'kind': 'sentence', 'id': sid, 'text': text, 'engine': engine, 'src': 'audio/' + rel})
     for sid, text in SENTENCES:
+        if ids and sid not in ids: continue
         for e in engines:
             w = os.path.join(tmp, '%s-%s.wav' % (e, sid))
             if e.startswith('gecko-'):
-                subprocess.run(['node', os.path.join(HERE, 'render.mjs'), text, w, e[len('gecko-'):]], check=True, capture_output=True)
+                parts = e.split('-')  # gecko-<voice> or gecko-<backend>-<voice>
+                args = [parts[2], parts[1]] if parts[1] in BACKENDS else [parts[1]]
+                subprocess.run(['node', os.path.join(HERE, 'render.mjs'), text, w] + args, check=True, capture_output=True)
             elif e == 'espeak':
                 subprocess.run(['espeak-ng', '-v', 'en-us', '-w', w, text], check=True)
             elif e.startswith('chimera-'):
@@ -114,7 +123,8 @@ def scores(b, a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['all', 'freeze', 'gecko', 'scores'])
+    ap.add_argument('cmd', choices=['all', 'freeze', 'gecko', 'backends', 'scores'])
+    ap.add_argument('--voice', default='man'); ap.add_argument('--ids', default='birch,glue,well')
     ap.add_argument('intel', nargs='?')
     ap.add_argument('chimera', nargs='?')
     ap.add_argument('--asr'); ap.add_argument('--whisper'); ap.add_argument('--label')
@@ -138,6 +148,12 @@ def main():
         b['items'] = [i for i in b['items'] if i['engine'] not in GECKO] + new
         for g in GECKO:
             if g not in b['engines']: b['engines'].append(g)
+    elif a.cmd == 'backends':
+        cols = ['gecko-%s-%s' % (k, a.voice) for k in BACKENDS]
+        new = sentences(cols, ids=a.ids.split(','))
+        b['items'] = [i for i in b['items'] if i['engine'] not in cols] + new
+        for c in cols:
+            if c not in b['engines']: b['engines'].append(c)
     elif a.cmd == 'all':
         keep = [i for i in b['items'] if i['engine'] not in GECKO + OTHERS]
         b['items'] = keep + words(a.intel, GECKO + OTHERS) + sentences(GECKO + OTHERS, a.chimera)
