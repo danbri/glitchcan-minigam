@@ -308,6 +308,17 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.albedo (mul (mix tinted (vec3 0.15 0.14 0.13) (mul 0.6 ash)) (add 0.75 (mul 0.4 grain)) (sub 1 (mul 0.5 pit))))
      (let tilt (vec3 grain (pigment (add (mul a 3.1) (vec2 5 2))) (pigment (add (mul a 2.9) (vec2 9 4)))))
      (set s.n (unit (add s.n (mul 0.3 (sub tilt 0.5)))))))
+  (eye :id 14 :model character
+   :desc "A nocturnal animal's eye (the slow loris): a dark wet cornea with a sharp glint and a sky rim; behind it the tapetum lucidum sends a lamp's light back towards the lamp, so the eye shines amber when the light is near the viewer. The shine's level is the paint's emission (the caller sets it from the angle between the lamp, the eye and the viewer); the disc fades towards the eye's edge (the pupil looks at the viewer)."
+   :surface (do
+     (let facing (clamp (dot c.ng c.view) 0 1))
+     (set s.albedo (mul s.albedo (add 0.55 (mul 0.45 (smoothstep 0.55 0.95 facing)))))
+     (set s.spec 0.9)
+     (set s.rough 220)
+     (set s.cavity 1)
+     (set s.rim (vec3 0.35 0.4 0.5))
+     (set s.emitColor (vec3 1 0.52 0.12))
+     (set s.glow (pow facing 6))))
   (paint :id 16 :model hard :desc "A clear coat over paint: Schlick's Fresnel reflects the sky, a sharp sun glint."
    :shade (set rgb (add (mul t.diffuse (sub 1 (mul t.fresnel 0.5))) (mul t.fresnel t.sky 0.9) t.glint (mul t.key (pow t.nh 40) 0.08))))
   (glass :id 17 :model hard :desc "Tinted glass that mostly reflects."
