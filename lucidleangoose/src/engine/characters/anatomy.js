@@ -62,19 +62,30 @@ const rotZ = (a, p, o) => {
  * body when not given (softLayer below).
  */
 export function createAnatomy(body, { soft = null } = {}) {
-  const trunk = { y: body.trunk.height, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0 }
+  // x, z: the trunk's horizontal place in the actor frame; it moves only in free mode (step's free: the ground
+  // forces move the body, as on a perch), else it stays 0 and the route moves the actor (the treadmill)
+  const trunk = { y: body.trunk.height, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0, x: 0, z: 0, vx: 0, vz: 0 }
   const M = body.trunk.mass
   // Joints: limb chains plus the head's pitch and yaw. Each joint has an angle,
   // a rate, limits and an inertia (from the distal segments, updated each step).
   const joints = []
   const limbs = body.limbs.map((spec) => {
-    const limb = { ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0], points: [] }
+    // support: the height of the hold under this limb's end (actor frame; 0: the ground the actor stands on)
+    const limb = { ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0], points: [], support: 0 }
     spec.segments.forEach((seg, k) => {
       const j = { name: spec.name + k, angle: seg.rest, rate: 0, rest: seg.rest, lo: seg.lo, hi: seg.hi, inertia: 1, torque: 0, limb, k }
       limb.joints.push(j)
       joints.push(j)
     })
     for (let k = 0; k <= spec.segments.length; k++) limb.points.push([0, 0, 0])
+    // abduction (spec.abduct { rest, lo, hi }, radians, + away from the midline): the limb's plane turns about the
+    // trunk's forward axis at the root, so a hand can reach out to the side (a swat) and a foot can push sideways
+    if (spec.abduct) {
+      const a = spec.abduct
+      limb.ab = { name: spec.name + 'a', angle: a.rest ?? 0, rate: 0, rest: a.rest ?? 0, lo: a.lo, hi: a.hi, inertia: 1, torque: 0, limb, k: -1, abduct: true }
+      limb.plane = limb.points.map(() => [0, 0, 0])
+      joints.push(limb.ab)
+    }
     return limb
   })
   const head = body.head
@@ -100,7 +111,9 @@ export function createAnatomy(body, { soft = null } = {}) {
   function trunkToActor(p, o) {
     rotX(trunk.pitch, p, o)
     rotZ(trunk.roll, o, o)
+    o[0] += trunk.x
     o[1] += trunk.y
+    o[2] += trunk.z
     return o
   }
   function trunkDir(p, o) {
@@ -111,24 +124,43 @@ export function createAnatomy(body, { soft = null } = {}) {
   // (0, -cos phi, sin phi), phi = sum of the joint angles up to k.
   function limbForward(limb) {
     let phi = 0
-    const p = limb.points[0]
+    // with abduction the chain is laid out in its own plane (limb.plane) and turned about the root (limb.points)
+    const pts = limb.plane ?? limb.points
+    const p = pts[0]
     p[0] = limb.attach[0]
     p[1] = limb.attach[1]
     p[2] = limb.attach[2]
     limb.segments.forEach((seg, k) => {
       phi += limb.joints[k].angle
-      const a = limb.points[k], b = limb.points[k + 1]
+      const a = pts[k], b = pts[k + 1]
       const splay = seg.splay ?? 0
       b[0] = a[0] + splay * seg.length
       b[1] = a[1] - cos(phi) * seg.length
       b[2] = a[2] + sin(phi) * seg.length
       limb.joints[k].phi = phi
     })
+    if (limb.ab) {
+      const th = limb.side * limb.ab.angle
+      limb.abc = cos(th)
+      limb.abs = sin(th)
+      for (let k = 0; k < pts.length; k++) abTurn(limb, pts[k], limb.points[k])
+    }
+  }
+  // a plane point turned by the abduction about the trunk's forward axis through the limb's root
+  function abTurn(limb, p, o) {
+    const r = limb.attach
+    const x = p[0] - r[0],
+      y = p[1] - r[1]
+    o[0] = r[0] + x * limb.abc - y * limb.abs
+    o[1] = r[1] + x * limb.abs + y * limb.abc
+    o[2] = p[2]
+    return o
   }
   // A frame on a limb segment: origin at its start, y along it (towards the
   // start), z forward in the sagittal plane, x lateral.
   function segmentPoint(limb, k, t, off, o) {
-    const a = limb.points[k], b = limb.points[k + 1]
+    const pts = limb.plane ?? limb.points
+    const a = pts[k], b = pts[k + 1]
     const phi = limb.joints[k].phi
     const fwd = [0, sin(phi), cos(phi)] // perpendicular to the segment, forward side
     tmp[0] = a[0] + (b[0] - a[0]) * t + off[0] * limb.side
@@ -138,6 +170,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     const len = hypot(b[1] - a[1], b[2] - a[2]) || 1
     tmp[1] += ((a[1] - b[1]) / len) * off[1]
     tmp[2] += ((a[2] - b[2]) / len) * off[1]
+    if (limb.ab) abTurn(limb, tmp, tmp)
     return trunkToActor(tmp, o)
   }
   const headFrame = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
@@ -242,6 +275,11 @@ export function createAnatomy(body, { soft = null } = {}) {
     const k = m.insertion.frame === 'trunk' ? m.origin.seg : m.insertion.seg
     const phi = limb.joints[k].phi
     const p = [d[0] * limb.side, cos(phi) * d[1] + sin(phi) * d[2], -sin(phi) * d[1] + cos(phi) * d[2]]
+    if (limb.ab) {
+      const x = p[0]
+      p[0] = x * limb.abc - p[1] * limb.abs
+      p[1] = x * limb.abs + p[1] * limb.abc
+    }
     return trunkDir(p, o)
   }
 
@@ -257,7 +295,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     limb.endV = v
     const F = [0, 0, 0]
     const c = body.contact
-    const ground = (limb.radius ?? 0.6)
+    const ground = (limb.radius ?? 0.6) + limb.support
     const pen = ground - end[1]
     // A gripping hand or foot (contact.grip > 0: a climber on a branch) holds on through its stance: the contact
     // (and its anchor) stays while the end is within gripReach above the support. The hold carries no force of its
@@ -299,6 +337,10 @@ export function createAnatomy(body, { soft = null } = {}) {
     }
     const Fr = rotX(-trunk.pitch, rotZ(-trunk.roll, Fs, [0, 0, 0]), [0, 0, 0])
     const g = rotX(-trunk.pitch, rotZ(-trunk.roll, [0, -G, 0], [0, 0, 0]), [0, 0, 0])
+    if (limb.ab) {
+      abductedLoads(limb, n, endR, Fr, g, touching ? c.c : 0)
+      return { F, at: end }
+    }
     for (let k = 0; k < n; k++) {
       const j = limb.joints[k]
       const J = limb.points[k]
@@ -323,6 +365,44 @@ export function createAnatomy(body, { soft = null } = {}) {
     }
     // reaction on the trunk (contact force at the end point, actor frame)
     return { F, at: end }
+  }
+  // The loads on an abducted limb's joints (trunk frame): each hinge turns about its own axis, the plane's -x turned
+  // by the abduction; the abduction joint about the trunk's forward axis (side z). Inertia about each axis from the
+  // distal segments (point masses at their middles plus rods), gravity and the contact force at the end.
+  const cross = (a, b, o) => {
+    o[0] = a[1] * b[2] - a[2] * b[1]
+    o[1] = a[2] * b[0] - a[0] * b[2]
+    o[2] = a[0] * b[1] - a[1] * b[0]
+    return o
+  }
+  const rc = [0, 0, 0], tq = [0, 0, 0]
+  function abductedLoads(limb, n, endR, Fr, g, cc) {
+    const axis = [-limb.abc, -limb.abs, 0]
+    const axes = [...limb.joints.map(() => axis), [0, 0, limb.side]]
+    const all = [...limb.joints, limb.ab]
+    all.forEach((j, idx) => {
+      const ax = axes[idx]
+      const J = j.abduct ? limb.attach : limb.points[j.k]
+      const from = j.abduct ? 0 : j.k
+      let I = 0,
+        Q = 0
+      for (let s = from; s < n; s++) {
+        const a = limb.points[s], b = limb.points[s + 1]
+        for (let q = 0; q < 3; q++) rc[q] = (a[q] + b[q]) / 2 - J[q]
+        const m = limb.segments[s].mass
+        const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
+        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.segments[s].length ** 2) / 12
+        cross(rc, g, tq)
+        Q += m * (tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2])
+      }
+      for (let q = 0; q < 3; q++) rc[q] = endR[q] - J[q]
+      cross(rc, Fr, tq)
+      Q += tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2]
+      const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
+      j.inertia = I + (body.armature ?? 0)
+      j.external = Q
+      j.contactDamping = cc * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along)
+    })
   }
   function jointIntegrate(j, h) {
     let tq = j.torque + (j.external ?? 0)
@@ -363,13 +443,38 @@ export function createAnatomy(body, { soft = null } = {}) {
     breath = 0,
     t = 0,
     pose = null,
-    poseWeight = 0
+    poseWeight = 0,
+    drive = null
+  // Torque to activation (drive.torque): the muscles that turn the joint the asked way share the torque by what
+  // each can give now (moment arm x peak force x force-length); a muscle never gives more than all of itself.
+  // drive.pd { name: [kp, kd] } (1/s^2, 1/s): a fast move (a swat) adds a joint-space servo toward the target angle,
+  // per substep, scaled by the joint's inertia, to the feed-forward torque: the muscles still give it
+  const capacity = new Map(),
+    wanted = new Map()
   function motor(h) {
+    if (drive) {
+      capacity.clear()
+      wanted.clear()
+      for (const j of joints) {
+        let w = drive.torque?.[j.name] ?? 0
+        const g = drive.pd?.[j.name]
+        const a = drive.angle?.[j.name]
+        if (g && a != null) w += j.inertia * (g[0] * (a - j.angle) - g[1] * j.rate)
+        if (w) wanted.set(j, w)
+      }
+      for (const m of muscles) {
+        const want = wanted.get(m.j)
+        if (!want || m.sign * want <= 0) continue
+        capacity.set(m.j, (capacity.get(m.j) ?? 0) + m.r * m.fmax * max(0.05, forceLength(m.lnorm)))
+      }
+    }
     for (const m of muscles) {
       const j = m.j
       let target = j.rest,
         burst = 0
-      if (j.limb) {
+      if (j.abduct) {
+        // an abduction joint has no gait of its own: it holds its rest unless driven
+      } else if (j.limb) {
         const c = commandAngle(j.limb, j.k, j.limb.phase)
         target = c.target
         if (m.sign * (j.limb.segments[j.k].push ?? 0) > 0 && c.stance) burst = 0.22 * level
@@ -390,6 +495,17 @@ export function createAnatomy(body, { soft = null } = {}) {
       if (held != null && poseWeight > 0) {
         target += poseWeight * (held - target)
         burst *= 1 - poseWeight
+      }
+      // a whole-body controller (drive): the target angle of each driven joint (the reflexes' set point) and a
+      // feed-forward torque turned into activations; joint angles are still never set, they follow from the forces
+      if (drive) {
+        const a = drive.angle?.[j.name]
+        if (a != null) {
+          target = a
+          burst = 0
+        }
+        const want = wanted.get(j)
+        if (want && m.sign * want > 0) burst += abs(want) / (capacity.get(j) || 1)
       }
       // Threshold length for this target angle (normalised to the optimal length).
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
@@ -420,7 +536,7 @@ export function createAnatomy(body, { soft = null } = {}) {
    * look (head yaw target, rad), pose ({ joint name: target angle }, e.g. 'foreL0', 'neck', 'yaw') held with
    * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face).
    */
-  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0 } = {}) {
+  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null } = {}) {
     if (!(dt > 0)) return
     const t0 = performance.now()
     dt = min(dt, 0.1)
@@ -432,6 +548,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       alert = al
       pose = ps
       poseWeight = pw
+      drive = dr
       look += (lk - look) * min(1, h * 3)
       breath = sin(t * 1.3)
       const target = clamp01(abs(speed) / gait.walk)
@@ -452,14 +569,37 @@ export function createAnatomy(body, { soft = null } = {}) {
       let Fy = -M * G,
         Tp = 0,
         Tr = 0
+      let Fx = 0,
+        Fz = 0
       for (const l of limbs) {
         const { F, at } = limbStep(l, h, speed)
-        const r = [at[0], at[1] - trunk.y, at[2]]
+        const r = [at[0] - trunk.x, at[1] - trunk.y, at[2] - trunk.z]
         Fy += F[1]
         // The trunk moves forward on the route (kinematic), so the ground slides
         // under the feet as on a treadmill: only the vertical forces turn the trunk.
         Tp += -r[2] * F[1]
         Tr += r[0] * F[1]
+        if (free) {
+          // free: the ground's grip is the only thing that holds the body in place, and it turns it too
+          Fx += F[0]
+          Fz += F[2]
+          Tp += r[1] * F[2]
+          Tr += -r[1] * F[0]
+        }
+      }
+      if (force) {
+        // an outside force on the trunk's centre of mass (actor frame, N): wind, a blow
+        Fx += force[0]
+        Fy += force[1]
+        Fz += force[2]
+      }
+      if (free) {
+        // (a light damping only: the legs' contacts hold the body, not the air)
+        const dh = body.trunk.freeDamping ?? 0.3
+        trunk.vx += ((Fx - dh * M * trunk.vx) / M) * h
+        trunk.vz += ((Fz - dh * M * trunk.vz) / M) * h
+        trunk.x += trunk.vx * h
+        trunk.z += trunk.vz * h
       }
       Fy -= body.trunk.damping * M * trunk.vy
       Tp -= body.trunk.angularDamping * body.trunk.inertia[0] * trunk.vp
@@ -533,6 +673,15 @@ export function createAnatomy(body, { soft = null } = {}) {
     headPoint: (p, o = [0, 0, 0]) => headPoint(p, o),
     segmentPoint: (limb, k, t, off, o = [0, 0, 0]) => segmentPoint(limbByName[limb], k, t, off, o),
     limb: (name) => limbByName[name],
+    /** Move each held contact's anchor (actor frame [x, z]) by fn(anchor) -> [x, z]: the actor frame moved or turned under a free body, the holds stay where they are in the world. */
+    remapContacts(fn) {
+      for (const l of limbs)
+        if (l.contact) {
+          const [x, z] = fn(l.contact[0], l.contact[1])
+          l.contact[0] = x
+          l.contact[1] = z
+        }
+    },
     belly: (m, o = [0, 0, 0]) => {
       if (softOn === 'cpu') return xp.get(m.belly, o)
       for (let c = 0; c < 3; c++) o[c] = m.guide[c]
@@ -566,6 +715,11 @@ export function createAnatomy(body, { soft = null } = {}) {
       })
     const head = (name, j, axis) => ({ id: name, kind: 'joint', socket: 'hinge', centre: copy(headFrame.origin), axis, angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
     joints.push(head('neck', neck, copy(headFrame.x)), head('yaw', yaw, copy(headFrame.y)))
+    for (const limb of limbs)
+      if (limb.ab) {
+        const j = limb.ab
+        joints.push({ id: j.name, kind: 'joint', socket: 'hinge', centre: trunkPoint(limb.attach, [0, 0, 0]), axis: trunkDir([0, 0, limb.side], [0, 0, 0]), angle: j.angle, rate: j.rate, rest: j.rest, lo: j.lo, hi: j.hi, torque: j.torque })
+      }
     const tendons = []
     const out = muscles.map((m) => {
       const belly = m.shape ? (softOn === 'cpu' ? xp.get(m.belly, [0, 0, 0]) : copy(m.guide)) : null

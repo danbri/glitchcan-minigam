@@ -6,6 +6,8 @@
 // whose channels and signals (crumble-c-body.js) are this file's tetrapodChannels and tetrapodSignals.
 // No DOM, no three.js. Docs: docs/slow-loris-20261215.md; skill: skills/tetrapods/SKILL.md.
 import { MATERIALS, eulerFromAxes } from './anatomy.js'
+// whole-body control (balance, grips, reaching by muscles; no keyed limb motion) for any species built here
+export { withAbduction, createWholeBody, limbIK, weightShares, supportMargin } from './whole-body.js'
 
 const { PI, hypot, cos, sin, sqrt, max, min } = Math
 const G = 9.81
