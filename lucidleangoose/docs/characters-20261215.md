@@ -428,5 +428,7 @@ Captures (960 x 600 JPEG, the same script): before (9e703dd7) and after.
   cross grass or a low wall.
 - `#moglob`'s default aerial eye is about 4 km from the street loop, so from there all people are hidden.
 - The after page runs used a build of this work on 9e703dd7; the work was then rebased on concept C Crumble
-  (a6e15202). The tests pass on the rebased tree; the pages were not captured again after the rebase.
+  (a6e15202). The tests pass on the rebased tree. A check of the rebased build (4 frames each): `#patrol` and
+  `#moglob?view=street` run with no page errors, 1,000 people each, 72 and 109 draws, the people round concept C
+  Crumble. The tables above were not measured again.
 - `#expedition` keeps its WGSL walkers (it is to be retired).
