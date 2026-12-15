@@ -409,6 +409,17 @@ export function registerActors(controls, scope, { locate = null } = {}) {
         ...(locate ? { where: () => locate('kenwoodCrumble') } : {}),
       }),
     )
+  // slow lorises (worlds/loris.js): freeze, and defend, groom, climb
+  for (const loris of scope.lorises ?? [])
+    offs.push(
+      controls.register(loris.id, {
+        cueName: 'freeze',
+        additionalCues: ['defend', 'groom', 'climb'],
+        cue: (action) => loris.cue(action),
+        sense: loris.sense,
+        ...(locate ? { where: () => locate(loris.id) } : {}),
+      }),
+    )
   return () => offs.splice(0).forEach((off) => off())
 }
 

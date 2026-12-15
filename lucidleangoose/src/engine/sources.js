@@ -190,6 +190,7 @@ export const WORLD_SOURCES = Object.freeze({
   rig: ['lucid-goose'],
   dragon: ['lucid-goose'],
   donkey: ['lucid-goose'],
+  loris: ['lucid-goose'],
   frontier: ['lucid-goose'],
   splats: ['kiel-garden', 'lam', 'lucid-goose'],
   drift: ['lucid-goose'],

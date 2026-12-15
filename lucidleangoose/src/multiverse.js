@@ -70,6 +70,7 @@ const WHERE = {
   rig: { pocket: true, host: null },
   frontier: { pocket: true, host: null },
   splats: { pocket: true, host: null },
+  loris: { pocket: true, host: null, note: 'Slow lorises at night, on the shared tetrapod' },
 }
 // Routes that open a world under another name (main.js navigate()): listed as their own places.
 const ROUTES = ['patrol', 'crumble', 'fox', 'gull']

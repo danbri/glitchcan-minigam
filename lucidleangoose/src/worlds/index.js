@@ -4,6 +4,7 @@ import { drift } from './drift.js'
 import { startCrumble } from './crumble.js'
 import { addWildlife } from './wildlife.js'
 import { donkey } from './donkey.js'
+import { loris } from './loris.js'
 import { Fog, Group } from 'three'
 import { addFlock } from './flock.js'
 import { frontier } from './frontier.js'
@@ -119,6 +120,23 @@ const worlds = [
   { id: 'dragon', name: 'Squibb', place: 'Guarding', build: dragon, water: false, customSky: true },
   { id: 'donkey', name: 'Bramble', place: 'Curious', build: donkey, water: false, customSky: true },
   {
+    // Slow lorises at night on the shared tetrapod: docs/slow-loris-20261215.md
+    id: 'loris',
+    name: 'Slow loris',
+    place: 'Night forest',
+    build: loris,
+    night: true,
+    sun: [0.35, 0.6, -0.72],
+    fog: ['#05070d', 4, 26],
+    stars: 1,
+    cloud: 0.2,
+    top: [0.004, 0.006, 0.014],
+    middle: [0.008, 0.012, 0.026],
+    horizon: [0.02, 0.026, 0.04],
+    water: false,
+    flock: false,
+  },
+  {
     id: 'frontier',
     name: 'Saffron Reach',
     place: 'Frontier',
@@ -187,7 +205,7 @@ export function setup(
     const view =
       preset.id === 'london'
         ? await preset.build(world, preset.sun, patrol, night)
-        : await preset.build(world, preset.sun, preset.id === 'drift' ? viewpoint : undefined)
+        : await preset.build(world, preset.sun, preset.id === 'drift' || preset.id === 'loris' ? viewpoint : undefined)
     if (preset.placeLayers) {
       const { defaults, extra } = placeOptions()
       const specs = [
