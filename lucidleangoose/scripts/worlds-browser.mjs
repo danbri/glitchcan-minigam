@@ -315,18 +315,19 @@ try {
       player.paused = true
       const { world } = player
       for (let i = 0; i < 30; i++) world.step(1 / 30)
-      const { signals } = world.character.anatomy.program
+      // the muscle-driven body (crumble-c-body.js): the fore hands leave the ground
+      const { sim } = world.crumble
       return {
         speed: world.crumble.speed,
         alert: world.crumble.alert,
-        foot: signals.leftFoot[1],
-        hand: signals.leftWrist[1],
+        hand: Math.max(sim.limb('foreL').end[1], sim.limb('foreR').end[1]),
+        trunk: sim.trunk.y,
         eye: player.camera.position.y,
       }
     })
     assert.ok(
-      raised.speed === 0 && raised.alert > 0.95 && raised.foot > 1 && raised.hand > 22,
-      'No wind-up',
+      raised.speed === 0 && raised.alert > 0.95 && raised.hand > 1 && raised.trunk > 11,
+      'No wind-up ' + JSON.stringify(raised),
     )
     const challenge = await draw()
     assert.notEqual(challenge.hash, first.hash, 'Stomp left the street view unchanged')
@@ -351,14 +352,10 @@ try {
       return {
         label: world.crumble.label,
         impact: world.crumble.impact,
-        foot: world.character.anatomy.program.signals.leftFoot[1],
-        crumbs: world.objects.get('crumble').getObjectByName('Crumble · toasted crumbs').count,
+        crumbs: world.objects.get('crumble').getObjectByName('Crumble · dust').count,
       }
     })
-    assert.ok(
-      strike.label === 'Stomp' && strike.impact > 0.4 && strike.foot === 0 && strike.crumbs > 20,
-      'Missing impact',
-    )
+    assert.ok(strike.label === 'Stomp' && strike.impact > 0.4 && strike.crumbs > 20, 'Missing impact')
     assert.notEqual((await draw()).hash, challenge.hash, 'Raised foot stayed on screen')
     assert.ok(
       await page.evaluate(

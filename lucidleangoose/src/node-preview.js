@@ -9,11 +9,12 @@ import { dragon, lureScene } from './worlds/dragon.js'
 import { foxRun, gullRun } from './worlds/wharf-life.js'
 import { button, div } from './node-ui-controls.js'
 import { streetPose } from './worlds/bramble-body.js'
-import { crumblePose } from './worlds/crumble-pose.js'
+import { createCrumbleC, crumbleChannels } from './worlds/crumble-c-body.js'
+// Crumble's channels come from his muscle-driven body (crumble-c-body.js).
 function crumbleRun() {
   let elapsed = 3,
-    time = 0,
-    distance = 0
+    time = 0
+  const sim = createCrumbleC({ settle: 1 })
   return {
     cue() {
       elapsed = 0
@@ -22,9 +23,9 @@ function crumbleRun() {
       elapsed += dt
       time += dt
       const speed = elapsed < 1.94 ? 0 : 3.8
-      distance += speed * dt
       const alert = Math.max(0, Math.min(1, (elapsed - 0.26) / 0.65, (1.5 - elapsed) / 0.18))
-      this.channels = crumblePose({ time, distance, speed, alert, look: 0.3 * Math.sin(0.85 * time) })
+      sim.step(dt, { speed, alert, look: 0.3 * Math.sin(0.85 * time) })
+      this.channels = crumbleChannels(sim)
     },
   }
 }

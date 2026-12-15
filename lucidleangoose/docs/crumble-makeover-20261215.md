@@ -39,6 +39,9 @@ The bottom row is concept C (the broad knuckle-walker with a glow on its back). 
 C 2/10; readings: a nipple disc, no head, a gorilla). The owner's choice overrides the concept choice of section 2;
 Rule 6 still applies to the build.
 
+**Built and shipped:** concept C as a muscle-driven SDF ape with hair, replacing the old Crumble in the worlds. See
+[crumble-c-anatomy-20261215.md](crumble-c-anatomy-20261215.md) (anatomy, hair, captures, cost against the old model).
+
 ## 1. What is wrong (plain statement)
 
 1. **Identity.** Each round removed some unwanted readings and the parliament found

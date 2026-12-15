@@ -16,11 +16,11 @@ The WebGPU facade shader groups windows into suites, varies the blinds, and acco
 
 ## Crumble on the street
 
-Choose **Crumble** from the skyline or the **Flight** menu. Open `#crumble` for street level or tap **Wide** for a view from above. This is a separate patrol from Squibb. Foxes and gulls share the scene. Select **Stomp** to stop the walk, raise both fists, lift the left foot and send crumbs across the pavement. A heavy footfall also shakes nearby trees.
+Choose **Crumble** from the skyline or the **Flight** menu. Open `#crumble` for street level or tap **Wide** for a view from above. This is a separate patrol from Squibb. Foxes and gulls share the scene. Crumble is a knuckle-walking ape giant with a glowing silver saddle of hair. Select **Stomp** to stop the walk, raise both arms and strike the pavement. A heavy footfall also shakes nearby trees.
 
-The [portable field](public/wildlife/crumble.sexpr) and [JSON](public/wildlife/crumble.json) use 18 reusable definitions, seven appearance parameters and 110 analytic shapes in 34 bounded groups. The `toasted` finish grades vanilla into caramel at the surface. The [pose driver](src/worlds/crumble-pose.js) solves asymmetric joints for one shared mirrored anatomy, and the [street controller](src/worlds/crumble.js) advances the route in metres. It schedules a challenge after 9.5 seconds and every 19 seconds thereafter. The camera, ground effects and route live outside the field. The **Motion** preview exercises the joint channels in place.
+Crumble moves by muscle contraction ([docs/crumble-c-anatomy-20261215.md](docs/crumble-c-anatomy-20261215.md)). The [anatomy](src/engine/characters/anatomy.js) simulates bones with joint limits, Hill-type muscles commanded by a central pattern generator, tendons and fat on XPBD links; the [body](src/worlds/crumble-c-body.js) lists the bones, 29 muscles and 8 fat pads. Every primitive of the [field](public/wildlife/crumble.json) (67 near, 25 [far](public/wildlife/crumble-far.json)) is placed from that body each frame. The `hair` finish draws short scrubby hair in Turing and Perlin patterns. The [street controller](src/worlds/crumble.js) advances the route in metres. It schedules a challenge after 9.5 seconds and every 19 seconds thereafter. The camera, ground effects and route live outside the field.
 
-Open `#crumble?nodes=map`, search for **Furnace**, then open its template in **Graph**. Select **Apply** to update the walking actor. Export the graph to keep a copy. To regenerate the original model run `node scripts/fields/crumble.mjs`.
+Open `#crumble?nodes=map` to edit the field graph. Select **Apply** to update the walking actor. To regenerate the model run `node scripts/fields/crumble.mjs`.
 
 Open `#crumble?senses` to inspect the current speed, position, impact and nearby actors. A local controller can request a stomp with the [agent API](AGENTS-CONTROL.md).
 

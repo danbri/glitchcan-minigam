@@ -6,7 +6,7 @@ import { crumbleCamera, startCrumble } from '../src/worlds/crumble.js'
 import { patrolRoute } from '../src/worlds/patrol-route.js'
 import map from '../public/london/map.json' with { type: 'json' }
 
-test('Crumble walks in metres, plants his feet for a stomp and reuses the edited SDF', () => {
+test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () => {
   const world = new World()
   try {
     startCrumble(world)
@@ -23,15 +23,15 @@ test('Crumble walks in metres, plants his feet for a stomp and reuses the edited
     assert.ok(!actor.cue())
     assert.equal(actor.alert, 1)
     assert.equal(actor.speed, 0)
-    assert.ok(anatomy.program.signals.leftFoot[1] > 1)
     const still = actor.position.clone()
     world.step(0.61)
     assert.ok(actor.impact > 0.4)
     assert.equal(actor.label, 'Stomp')
-    assert.equal(anatomy.program.signals.leftFoot[1], 0)
     assert.equal(actor.position.distanceTo(still), 0)
-    assert.ok(parent.getObjectByName('Crumble · toasted crumbs').count > 20)
+    assert.ok(actor.sim.trunk.y > 11, 'the body stays up through the stomp')
+    assert.ok(parent.getObjectByName('Crumble · dust').count > 20)
     assert.ok(parent.getObjectByName('Crumble · footprint').material.map.image.data.some((v) => v > 140))
+    assert.equal(actor.light.length, 4)
     const graph = world.character.getGraph()
     graph.title = 'Crumble test'
     assert.notEqual(anatomy.lucidDocument.title, graph.title)

@@ -16,9 +16,14 @@ import {
 } from 'three'
 import { implicit } from '../engine/implicit.js'
 import { patrolRoute } from './patrol-route.js'
-import { crumblePose, crumbleStride } from './crumble-pose.js'
+import { createCrumbleC, crumbleChannels, crumbleSignals, crumbleBody, crumbleCHeight } from './crumble-c-body.js'
 import { reactiveTrees } from './reactive-trees.js'
+import { screenHeight } from '../engine/field-character.js'
 import crumble from '../../public/wildlife/crumble.json' with { type: 'json' }
+import crumbleFar from '../../public/wildlife/crumble-far.json' with { type: 'json' }
+
+// Two stomps per stride of the muscle-driven walk (crumble-c-body.js).
+export const crumbleStride = crumbleBody.gait.stride
 
 const scale = 0.1
 const { sin, cos, atan2, exp, min, max, hypot } = Math
@@ -153,14 +158,15 @@ function footprints(root) {
     ground.position.copy(u).multiplyScalar(31).setY(0.038)
     rgba.fill(0)
     ellipse(0, 0, 7.5, 7.5, 53)
-    bone(s.pelvis, s.chest, 3.65)
-    bone(s.chest, s.head, 3)
+    bone(s.pelvis, s.chest, 4.6)
+    bone(s.chest, s.head, 2.8)
     for (const side of ['left', 'right']) {
       const foot = s[side + 'Foot']
-      bone(foot, s[side + 'Knee'], 1.32)
-      bone(s[side + 'Knee'], s[side + 'Hip'], 1.61)
-      bone(s[side + 'Shoulder'], s[side + 'Elbow'], 1.15)
-      bone(s[side + 'Elbow'], s[side + 'Wrist'], 1.32)
+      bone(foot, s[side + 'Knee'], 1.3)
+      bone(s[side + 'Knee'], s[side + 'Hip'], 1.7)
+      bone(s[side + 'Shoulder'], s[side + 'Elbow'], 1.7)
+      bone(s[side + 'Elbow'], s[side + 'Wrist'], 1.4)
+      bone(s[side + 'Wrist'], s[side + 'Hand'], 1.1)
       for (const dz of [-1, 0, 1]) {
         const x = foot[0],
           z = foot[2] + dz
@@ -171,25 +177,25 @@ function footprints(root) {
   }
 }
 
-// A single batch of tumbling crumbs follows ballistic arcs after each
-// impact. Keep the source planted in city coordinates as the actor moves.
+// A single batch of plaza dust and leaves follows ballistic arcs after each
+// stomp. Keep the source planted in city coordinates as the actor moves.
 function debris(root) {
   const count = 64,
     pieces = new InstancedMesh(new IcosahedronGeometry(1), new MeshBasicMaterial(), count)
   const mat = new Matrix4(),
     size = new Vector3(),
     turn = new Euler()
-  pieces.name = 'Crumble · toasted crumbs'
+  pieces.name = 'Crumble · dust'
   pieces.frustumCulled = false
   pieces.count = 0
   root.add(pieces)
-  const tones = [0xf3ce93, 0xc47536, 0xffe6c3, 0xa54820].map((c) => new Color(c))
+  const tones = [0x9a948a, 0x7d8a4e, 0xb8ad98, 0x8c6a3c].map((c) => new Color(c))
   for (let i = 0; i < count; i++) pieces.setColorAt(i, tones[i % 4])
   const anchor = new Vector3(),
     origin = new Vector3()
   return (state, s, hit) => {
     if (hit) {
-      const foot = hit === 1 ? s.leftFoot : s.rightFoot
+      const foot = hit === 1 ? s.leftHand : s.rightHand
       anchor.fromArray(foot).setY(0.1).applyAxisAngle(up, state.yaw).add(state.position)
     }
     let n = 0
@@ -216,6 +222,12 @@ function debris(root) {
   }
 }
 
+// Crumble's field has two levels of detail (scripts/fields/crumble.mjs): the
+// near level (every muscle, fat pad and the face; hair displacement in
+// close-ups) and the far level (25 primitives), chosen each frame from his
+// height on screen in pixels (field-gpu.js calls actor.level), with hysteresis.
+const FAR_BELOW = 300,
+  NEAR_ABOVE = 340
 export function startCrumble(world, doc = crumble, portrait, { route, start } = {}) {
   const path = route ? track(route, start ?? 0) : wharf
   const { lap, phase } = path
@@ -226,13 +238,21 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
   const shadow = footprints(overlay),
     dust = debris(overlay),
     trees = reactiveTrees(world.scene)
+  // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
+  // (src/engine/characters/anatomy.js); the field's channels come from it.
+  const sim = createCrumbleC({ settle: 2 })
+  const channels = {},
+    signals = {}
   let anatomy,
+    farAnatomy,
+    far = false,
     elapsed = 10,
     next = 9.5,
     age = 10,
     heavy = false
   const ahead = new Vector3(),
-    heading = new Vector3()
+    heading = new Vector3(),
+    place = new Vector3()
   const actor = (world.crumble = {
     position: new Vector3(),
     yaw: 0,
@@ -243,7 +263,27 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     age: 0,
     heavy: false,
     label: 'Patrol',
+    height: crumbleCHeight,
+    light: null,
+    fieldProgram: null,
+    far: false,
+    sim,
     cue: () => challenge(world.time),
+    // Choose the level of detail from his height on screen (hysteresis).
+    level(eye, camera, height) {
+      if (!anatomy || !farAnatomy) return
+      parent.getWorldPosition(place)
+      const pixels = screenHeight(eye, place, crumbleCHeight * scale, camera, height)
+      const want = far ? pixels < NEAR_ABOVE : pixels < FAR_BELOW
+      if (want !== far) {
+        far = want
+        ;(far ? farAnatomy : anatomy).setChannels(channels)
+      }
+      anatomy.visible = !far
+      farAnatomy.visible = far
+      actor.far = far
+      actor.fieldProgram = (far ? farAnatomy : anatomy).program
+    },
     sense() {
       return {
         position: this.position.toArray(),
@@ -264,6 +304,14 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     return true
   }
   actor.camera = crumbleCamera(actor, path)
+  function pose(look) {
+    crumbleChannels(sim, channels)
+    crumbleSignals(sim, signals)
+    // the glowing saddle lights the hair around it (a point light in the actor frame)
+    const glow = sim.trunkPoint([0, 5.2, -2.2])
+    actor.light = [glow[0], glow[1], glow[2], 0.35 * channels.glow]
+    void look
+  }
   function move(t, dt) {
     let hit = 0
     // Keep distance and phase tied to the same speed integral. Substeps
@@ -295,7 +343,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
     actor.alert = smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
     actor.label =
-      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Towering' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
+      elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
     const u = phase(actor.distance)
     path.route.getPointAt(u, actor.position).multiplyScalar(10)
     path.route.getTangentAt(u, heading)
@@ -305,14 +353,10 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     const look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)
     parent.position.copy(actor.position).multiplyScalar(scale)
     parent.rotation.y = actor.yaw
-    const signals = crumblePose({
-      time: t,
-      distance: actor.distance,
-      speed: actor.speed,
-      alert: actor.alert,
-      look,
-    })
-    anatomy.setChannels(signals)
+    if (dt > 0) sim.step(dt, { speed: actor.speed, alert: actor.alert, look: max(-0.6, min(0.6, look)) })
+    pose(look)
+    ;(far ? farAnatomy : anatomy).setChannels(channels)
+    actor.fieldProgram ??= anatomy.program
     overlay.visible =
       parent.visible && !anatomy.program.soloLayer && anatomy.program.visibleGroups.length > 0
     if (overlay.visible) {
@@ -323,20 +367,19 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
   }
   function setGraph(graph) {
     const next = implicit(graph)
-    next.setChannels(
-      crumblePose({
-        time: world.time,
-        distance: actor.distance,
-        speed: actor.speed,
-        alert: actor.alert,
-      }),
-    )
+    pose(0)
+    next.setChannels(channels)
     anatomy?.dispose()
     anatomy = next
+    anatomy.visible = !far
     parent.add(anatomy)
+    if (!far) actor.fieldProgram = anatomy.program
     move(world.time, 0)
     world.revision++
   }
+  farAnatomy = implicit(crumbleFar)
+  farAnatomy.visible = false
+  parent.add(farAnatomy)
   setGraph(doc)
   world.character = {
     getGraph: () => structuredClone(anatomy.lucidDocument),

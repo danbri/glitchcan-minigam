@@ -1,0 +1,110 @@
+{
+  "size": [
+    240,
+    300
+  ],
+  "adapter": "Dawn SwiftShader (CPU), Chromium 1243 headless shell",
+  "cost": {
+    "near": {
+      "a": {
+        "shapes": 110,
+        "wall": {
+          "median": 2350.2,
+          "p95": 3336.5,
+          "n": 32
+        },
+        "cpu": null
+      },
+      "b": {
+        "shapes": 67,
+        "wall": {
+          "median": 3498.9,
+          "p95": 4191.8,
+          "n": 32
+        },
+        "cpu": {
+          "median": 0.8,
+          "p95": 11.5,
+          "n": 32
+        }
+      },
+      "ratio": 1.49
+    },
+    "mid": {
+      "a": {
+        "shapes": 110,
+        "wall": {
+          "median": 324,
+          "p95": 452.4,
+          "n": 32
+        },
+        "cpu": null
+      },
+      "b": {
+        "shapes": 67,
+        "wall": {
+          "median": 512.5,
+          "p95": 700.3,
+          "n": 32
+        },
+        "cpu": {
+          "median": 0.7,
+          "p95": 8.3,
+          "n": 32
+        }
+      },
+      "ratio": 1.58
+    },
+    "mid-farLOD": {
+      "a": {
+        "shapes": 110,
+        "wall": {
+          "median": 373.2,
+          "p95": 564.2,
+          "n": 32
+        },
+        "cpu": null
+      },
+      "b": {
+        "shapes": 25,
+        "wall": {
+          "median": 301.4,
+          "p95": 485.4,
+          "n": 32
+        },
+        "cpu": {
+          "median": 0.5,
+          "p95": 3.2,
+          "n": 32
+        }
+      },
+      "ratio": 0.81
+    },
+    "far": {
+      "a": {
+        "shapes": 110,
+        "wall": {
+          "median": 83.1,
+          "p95": 99.7,
+          "n": 32
+        },
+        "cpu": null
+      },
+      "b": {
+        "shapes": 25,
+        "wall": {
+          "median": 62.7,
+          "p95": 100.4,
+          "n": 32
+        },
+        "cpu": {
+          "median": 0.4,
+          "p95": 1,
+          "n": 32
+        }
+      },
+      "ratio": 0.75
+    }
+  },
+  "errors": []
+}

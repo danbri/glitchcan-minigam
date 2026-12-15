@@ -74,6 +74,7 @@ export const finishes = Object.freeze([
   'gem',
   'fur',
   'toasted',
+  'hair',
 ])
 // Hard-surface finishes (vehicles, props) start at SURFACE_FINISH, so that new
 // character finishes can take 9 to 15 without renumbering these. They are

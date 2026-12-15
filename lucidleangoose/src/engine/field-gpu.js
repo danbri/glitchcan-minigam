@@ -11,6 +11,7 @@ import { createFireGPU } from '../worlds/gpu-fire.js'
 import { AFTER, FIELDS, SCENE, frameTiming, timingOptions } from './gpu-timing.js'
 import { DEPTH_CLEAR, DEPTH_FORMAT, FAR_Z, depthCompare, reverseDepth } from './depth.js'
 import { originOf } from './floating-origin.js'
+import { characterState } from './field-character.js'
 import { countDraws, tagTopology } from './draw-count.js'
 import { peekGovernor } from './governor.js'
 import { wantsXRAdapter } from './quest-xr.js'
@@ -445,7 +446,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
   const animalState = new Float32Array(36),
-    fleetView = new Float32Array(36)
+    fleetView = new Float32Array(36),
+    characterView = new Float32Array(36)
   const state = new Float32Array(36),
     vp = new Matrix4(),
     localVP = new Matrix4(),
@@ -585,6 +587,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     layers?.prepare(encoder, view)
     // The planar mirror pass (if any) is begun in prepare: the main pass is what follows.
     const mirrorTriangles = counts.triangles
+    world.crumble?.level?.(eye, camera, height)
     const list = fieldActors(view)
     while (batches.length > list.length) batches.pop().dispose()
     world.renderedBy = 'webgpu'
@@ -620,6 +623,11 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         animalState[34] = matrix ? Math.atan2(matrix.elements[8], matrix.elements[10]) : 0
         animalState[35] = list[i].animal
         batches[i].encode(encoder, animalState, clip)
+      } else if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
+        // A field character under the world's light (field-character.js, env 4).
+        characterView.set(state)
+        characterState(characterView, { world, actor: world.crumble, matrix, eye, camera, height })
+        batches[i].encode(encoder, characterView, clip)
       } else batches[i].encode(encoder, state, clip)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())

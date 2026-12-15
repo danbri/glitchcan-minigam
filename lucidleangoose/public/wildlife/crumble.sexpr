@@ -2,516 +2,535 @@
   :version "2.0"
   :fieldVersion 1
   :meridianWorld "crumble"
-  :description "A walking marshmallow furnace. Metres, +Z forward. Ref templates share anatomy while each side responds independently."
-  (camera :distance 43 :theta 0.36 :phi 1.58 :target [0 12.9 0.35])
+  :description "A knuckle-walking ape giant built in layers: muscle bellies on tendons and fat on soft links, all placed every frame by a muscle-driven simulation (src/worlds/crumble-c-body.js); the skin is the smooth union, the hair a shader. Metres, +Z forward."
+  (camera :distance 46 :theta 0.5 :phi 1.45 :target [0 9.5 1])
   (params
-    (vanilla :type color3 :value [1 0.862 0.647] :desc "Whipped marshmallow")
-    (toast :type color3 :value [0.612 0.193 0.035] :desc "Toasted edges")
-    (charcoal :type color3 :value [0.037 0.009 0.006] :desc "Charred crust")
-    (caramel :type color3 :value [1 0.337 0.01] :desc "Liquid caramel")
-    (hornSize :type scalar :value 1 :min 0.68 :max 1.5 :desc "Burnt sugar horns")
-    (stretch :type scalar :value 1 :min 0 :max 2 :desc "Melting drips")
-    (heat :type scalar :value 1 :min 0 :max 2.5 :desc "Ember intensity"))
+    (coat :type color3 :value [0.045 0.04 0.037] :desc "Coat")
+    (limbCoat :type color3 :value [0.035 0.031 0.029] :desc "Limb coat")
+    (silver :type color3 :value [0.3 0.29 0.27] :desc "Silver saddle")
+    (crown :type color3 :value [0.075 0.042 0.028] :desc "Crown")
+    (skin :type color3 :value [0.022 0.02 0.021] :desc "Bare skin")
+    (glowLevel :type scalar :value 1 :min 0 :max 2.5 :desc "Glow of the saddle"))
   :channels (map
-    :sideX 1
-    :pelvis [0 10.14 0]
-    :chest [0 15.21 0.1565964784586454]
-    :head [0 21.302168954282532 1.1565964784586453]
-    :headTurn [7.306072579814893 0 0]
-    :chestTurn [0 0 -0.7622673390832978]
-    :jaw 0.16
-    :fury 0
-    :flame 1.15
-    :melt -0.062110672073453894
-    :blink 1
-    :leftFoot [2.06 0 0.35]
-    :leftAnkle [2.06 1.62 0.02999999999999997]
-    :leftKnee [1.7850000000000001 5.886753686705548 1.9330470243755447]
-    :leftHip [1.51 10.14 0]
-    :leftShoulder [2.65 17.41 0.1565964784586454]
-    :leftElbow [2.9534469581494136 11.997533308950974 -0.8843282363380948]
-    :leftWrist [3.0501722990550713 7.5740483987028115 2.693314207679123]
-    :leftFistTurn [-38.96536702934219 6 7]
-    :leftBrow 0.13463535756926345
-    :rightFoot [-2.06 0 0.35]
-    :rightAnkle [-2.06 1.62 0.02999999999999997]
-    :rightKnee [-1.7850000000000001 5.886753686705548 1.9330470243755447]
-    :rightHip [-1.51 10.14 0]
-    :rightShoulder [-2.65 17.41 0.1565964784586454]
-    :rightElbow [-2.9534469581494136 11.997533308950974 -0.8843282363380948]
-    :rightWrist [-3.0501722990550713 7.5740483987028115 2.693314207679123]
-    :rightFistTurn [-38.96536702934219 -6 -7]
-    :rightBrow -0.13463535756926345)
+    :ribs_c [0 14.9258 2.139]
+    :ribs_q [6.1763 0 0]
+    :loin_c [0 12.312 -4.38]
+    :loin_q [6.1763 0 0]
+    :hump_c [0 17.7444 3.0475]
+    :hump_q [6.1763 0 0]
+    :belly_c [0 10.7873 0.312]
+    :belly_q [6.1763 0 0]
+    :flankL_c [4.4 12.973 -1.2589]
+    :flankL_q [6.1763 0 0]
+    :flankR_c [-4.4 12.973 -1.2589]
+    :flankR_q [6.1763 0 0]
+    :saddle_c [0 16.7635 -1.8482]
+    :saddle_q [6.1763 0 0]
+    :latL_c [4.8772 14.7838 1.5651]
+    :latL_q [84.6762 -180 159.9856]
+    :latL_r [1.9341 2.5934 1.7407]
+    :latL_a 0.1099
+    :latR_c [-4.8772 14.7838 1.5651]
+    :latR_q [84.6762 180 -159.9856]
+    :latR_r [1.9341 2.5934 1.7407]
+    :latR_a 0.1099
+    :skull_c [0 17.9368 9.7934]
+    :skull_q [12.1157 0 0]
+    :crest_c [0 19.5782 9.5321]
+    :crest_q [12.1157 0 0]
+    :brow_c [0 18.0163 11.8049]
+    :brow_q [12.1157 0 0]
+    :muzzle_c [0 16.5045 11.2247]
+    :muzzle_q [12.1157 0 0]
+    :jaw_c [0 15.7714 10.3514]
+    :jaw_q [12.1157 0 0]
+    :cheekL_c [1.6 16.6308 10.725]
+    :cheekL_q [12.1157 0 0]
+    :cheekR_c [-1.6 16.6308 10.725]
+    :cheekR_q [12.1157 0 0]
+    :earL_c [2.2 17.8879 9.7829]
+    :earL_q [12.1157 0 0]
+    :earR_c [-2.2 17.8879 9.7829]
+    :earR_q [12.1157 0 0]
+    :nekL_c [1.6239 18.7555 6.1524]
+    :nekL_q [89.2397 180 -173.3834]
+    :nekL_r [1.5466 2.3953 1.392]
+    :nekL_a 0.4687
+    :nekR_c [-1.6239 18.7555 6.1524]
+    :nekR_q [89.2397 180 173.3834]
+    :nekR_r [1.5466 2.3953 1.392]
+    :nekR_a 0.4687
+    :nose_c [0 16.8812 12.3284]
+    :nose_q [12.1157 0 0]
+    :eyeL_c [0.72 17.4399 12.346]
+    :eyeL_q [12.1157 0 0]
+    :eyeR_c [-0.72 17.4399 12.346]
+    :eyeR_q [12.1157 0 0]
+    :bicL_c [5.89 12.2816 5.7122]
+    :bicL_q [-1.0104 -180 177.7948]
+    :bicL_r [1.3535 3.3493 1.2181]
+    :bicL_a 0
+    :deltL_c [5.6279 15.8607 5.4373]
+    :deltL_q [-1.3997 180 160.7278]
+    :deltL_r [2.2061 2.0647 1.9855]
+    :deltL_a 0.0042
+    :armL_a [5.6 16.7554 4.751]
+    :armL_b [6.032 9.5581 4.9489]
+    :triL_c [5.9866 13.0376 3.8938]
+    :triL_q [4.4991 180 179.1053]
+    :triL_r [1.5814 2.8706 1.4233]
+    :triL_a 0.126
+    :foreL_a [6.032 9.5581 4.9489]
+    :foreL_b [6.032 2.5949 5.6658]
+    :armfatL_c [6.1876 12.4628 4.3099]
+    :armfatL_q [6.1763 0 0]
+    :fflL_c [6.032 5.6056 5.9157]
+    :fflL_q [2.7965 180 180]
+    :fflL_r [1.3093 3.3266 1.1784]
+    :fflL_a 0.0347
+    :fexL_c [6.238 5.5948 4.6838]
+    :fexL_q [6.6034 180 -176.7248]
+    :fexL_r [1.268 3.2206 1.1412]
+    :fexL_a 0.0853
+    :handL_c [6.032 1.6962 5.5975]
+    :handL_q [7.5257 0 0]
+    :kn1L_c [6.582 0.7646 5.777]
+    :kn1L_q [7.5257 0 0]
+    :kn2L_c [5.932 0.7515 5.8762]
+    :kn2L_q [7.5257 0 0]
+    :kn3L_c [5.332 0.7646 5.777]
+    :kn3L_q [7.5257 0 0]
+    :hflL_c [3.7506 8.984 -3.8833]
+    :hflL_q [20.1579 180 178.5318]
+    :hflL_r [1.3072 1.7954 1.1765]
+    :hflL_a 0
+    :gluL_c [3.5101 10.096 -6.3416]
+    :gluL_q [26.0119 180 173.0926]
+    :gluL_r [1.556 2.2949 1.4004]
+    :gluL_a 0.2454
+    :thighL_a [3.6 10.4097 -5.3906]
+    :thighL_b [3.6 5.9667 -3.5741]
+    :vasL_c [3.78 7.8317 -3.785]
+    :vasL_q [14.4793 180 -175.8996]
+    :vasL_r [1.4578 2.2516 1.312]
+    :vasL_a 0
+    :hamL_c [3.6507 7.5931 -5.3223]
+    :hamL_q [22.9097 180 -178.6693]
+    :hamL_r [1.3407 1.9808 1.2066]
+    :hamL_a 0.2032
+    :shinL_a [3.6 5.9667 -3.5741]
+    :shinL_b [3.6 1.963 -5.8392]
+    :calfL_c [3.6543 4.1074 -5.4278]
+    :calfL_q [-29.9913 180 -178.7296]
+    :calfL_r [1.0865 2.0748 0.9778]
+    :calfL_a 0.2272
+    :tibL_c [3.6769 3.5174 -4.1879]
+    :tibL_q [-28.0592 180 -177.8251]
+    :tibL_r [0.703 1.8182 0.6327]
+    :tibL_a 0
+    :footL_c [3.6 1.0715 -5.2843]
+    :footL_q [-51.3687 0 0]
+    :toeL_c [4.5 1.4634 -5.5344]
+    :toeL_q [-51.3687 0 0]
+    :bicR_c [-5.89 12.2816 5.7122]
+    :bicR_q [-1.0104 180 -177.7948]
+    :bicR_r [1.3535 3.3493 1.2181]
+    :bicR_a 0
+    :deltR_c [-5.6279 15.8607 5.4373]
+    :deltR_q [-1.3997 180 -160.7278]
+    :deltR_r [2.2061 2.0647 1.9855]
+    :deltR_a 0.0042
+    :armR_a [-5.6 16.7554 4.751]
+    :armR_b [-6.032 9.5581 4.9489]
+    :triR_c [-5.9866 13.0376 3.8938]
+    :triR_q [4.4991 180 -179.1053]
+    :triR_r [1.5814 2.8706 1.4233]
+    :triR_a 0.126
+    :foreR_a [-6.032 9.5581 4.9489]
+    :foreR_b [-6.032 2.5949 5.6658]
+    :armfatR_c [-6.1876 12.4628 4.3099]
+    :armfatR_q [6.1763 0 0]
+    :fflR_c [-6.032 5.6056 5.9157]
+    :fflR_q [2.7965 180 180]
+    :fflR_r [1.3093 3.3266 1.1784]
+    :fflR_a 0.0347
+    :fexR_c [-6.238 5.5948 4.6838]
+    :fexR_q [6.6034 180 176.7248]
+    :fexR_r [1.268 3.2206 1.1412]
+    :fexR_a 0.0853
+    :handR_c [-6.032 1.6962 5.5975]
+    :handR_q [7.5257 0 0]
+    :kn1R_c [-6.582 0.7646 5.777]
+    :kn1R_q [7.5257 0 0]
+    :kn2R_c [-5.932 0.7515 5.8762]
+    :kn2R_q [7.5257 0 0]
+    :kn3R_c [-5.332 0.7646 5.777]
+    :kn3R_q [7.5257 0 0]
+    :hflR_c [-3.7506 8.984 -3.8833]
+    :hflR_q [20.1579 180 -178.5318]
+    :hflR_r [1.3072 1.7954 1.1765]
+    :hflR_a 0
+    :gluR_c [-3.5101 10.096 -6.3416]
+    :gluR_q [26.0119 180 -173.0926]
+    :gluR_r [1.556 2.2949 1.4004]
+    :gluR_a 0.2454
+    :thighR_a [-3.6 10.4097 -5.3906]
+    :thighR_b [-3.6 5.9667 -3.5741]
+    :vasR_c [-3.78 7.8317 -3.785]
+    :vasR_q [14.4793 180 175.8996]
+    :vasR_r [1.4578 2.2516 1.312]
+    :vasR_a 0
+    :hamR_c [-3.6507 7.5931 -5.3223]
+    :hamR_q [22.9097 180 178.6693]
+    :hamR_r [1.3407 1.9808 1.2066]
+    :hamR_a 0.2032
+    :shinR_a [-3.6 5.9667 -3.5741]
+    :shinR_b [-3.6 1.963 -5.8392]
+    :calfR_c [-3.6543 4.1074 -5.4278]
+    :calfR_q [-29.9913 -180 178.7296]
+    :calfR_r [1.0865 2.0748 0.9778]
+    :calfR_a 0.2272
+    :tibR_c [-3.6769 3.5174 -4.1879]
+    :tibR_q [-28.0592 -180 177.8251]
+    :tibR_r [0.703 1.8182 0.6327]
+    :tibR_a 0
+    :footR_c [-3.6 1.0715 -5.2843]
+    :footR_q [-51.3687 0 0]
+    :toeR_c [-4.5 1.4634 -5.5344]
+    :toeR_q [-51.3687 0 0]
+    :glow 0.55)
   (defs
-    (Drip
-      (union
-        (sweep
-          :start [0 0.24 -0.21]
-          :control [0.072 -0.3 0.1]
-          :end [0 (mul -0.8 $length) 0.012]
-          :radii [0.32 0.115 0.154]
-          :material (map :finish "toasted" :color $vanilla :endColor [0.95 0.53 0.226]))
-        (ellipsoid
-          :radii [0.193 0.274 0.2]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0 (mul -0.81 $length) 0])))
-    (Shell
+    (Trunk
       (smoothUnion
-        :k 0.86
+        :k 2.4
         (ellipsoid
-          :radii [3.18 4.37 2.59]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 0.17 -0.36]
-          :rotate [7 0 -6])
+          :radii [5.4 4.8 5.8]
+          :material (map :finish "hair" :color $coat)
+          :translate $ribs_c
+          :rotate $ribs_q)
         (ellipsoid
-          :radii [3.58 2.54 2.78]
-          :material (map :finish "toasted" :color [1 0.94 0.795])
-          :translate [0 2 -0.26]
-          :rotate [-11 0 -7])
-        (sweep
-          :start [-2.44 2.77 -0.57]
-          :control [-0.38 4.04 -1.86]
-          :end [2.33 3.14 -0.48]
-          :radii [1.45 1.97 1.39]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $vanilla))
+          :radii [3.8 3.4 4.9]
+          :material (map :finish "hair" :color $coat)
+          :translate $loin_c
+          :rotate $loin_q)
         (ellipsoid
-          :radii [3.04 2.97 2.53]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0 -2.39 -0.36]
-          :rotate [-7 0 7])
+          :radii [4.2 2.3 4.2]
+          :material (map :finish "hair" :color $coat)
+          :translate $hump_c
+          :rotate $hump_q)
         (ellipsoid
-          :radii [2.92 2.23 2.51]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 -3.12 0.27]
-          :rotate [-12 0 -7])
+          :radii [3.4 2 4]
+          :material (map :finish "hair" :color $coat)
+          :translate $belly_c
+          :rotate $belly_q)
         (ellipsoid
-          :radii [2.67 1.37 1.93]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 -1.94 0.69]
-          :rotate [-9 0 8])))
-    (Crucible
-      (union
+          :radii [1.5 2.3 3.2]
+          :material (map :finish "hair" :color $coat)
+          :translate $flankL_c
+          :rotate $flankL_q)
         (ellipsoid
-          :radii [2.17 2.65 0.87]
-          :material (map :finish "toasted" :color [0.152 0.031 0.009])
-          :translate [0 0.18 2.13]
-          :rotate [0 0 -9])
+          :radii [1.5 2.3 3.2]
+          :material (map :finish "hair" :color $coat)
+          :translate $flankR_c
+          :rotate $flankR_q)
         (ellipsoid
-          :radii [1.84 2.29 0.76]
-          :material (map :finish "gem" :color [1 0.083 0.002] :emit (mul $flame $heat 0.86))
-          :translate [0.07 0.1 2.39]
-          :rotate [0 0 -14])
-        (smoothUnion
-          :k 0.33
-          (sweep
-            :start [0.08 -1.24 2.81]
-            :control [-1.03 0.03 2.93]
-            :end [0.31 1.93 2.82]
-            :radii [0.42 1.01 0.095]
-            :material (map :finish "gem" :color $caramel :emit (mul $flame $heat 1.5) :endColor [1 0.083 0.002]))
-          (sweep
-            :start [0.17 -1.51 2.77]
-            :control [1.28 -0.63 3.02]
-            :end [0.91 0.91 2.88]
-            :radii [0.3 0.78 0.094]
-            :material (map :finish "gem" :color [1 0.083 0.002] :emit (mul $flame $heat 0.86) :endColor $caramel)))
-        (sweep
-          :start [0.09 -0.98 3.26]
-          :control [-0.36 -0.57 3.65]
-          :end [-0.15 0.66 3.52]
-          :radii [0.26 0.49 0.041]
-          :material (map :finish "gem" :color [1 0.69 0.166] :emit (mul $flame $heat 2.4) :endColor $caramel))))
-    (Melt
-      (smoothUnion
-        :k 0.33
-        (sweep
-          :start [-2.48 2.66 1.23]
-          :control [-1.63 1.45 3.35]
-          :end [0.53 2.39 2.68]
-          :radii [1.09 0.82 0.31]
-          :material (map :finish "toasted" :color [1 0.94 0.795] :endColor $vanilla))
-        (sweep
-          :start [-0.36 2.27 2.6]
-          :control [1.63 1.29 3.01]
-          :end [2.34 2.56 1.45]
-          :radii [0.37 0.69 1.07]
-          :material (map :finish "toasted" :color $vanilla :endColor [1 0.94 0.795]))
-        (mirror
-          :axis "x"
-          (sweep
-            :start [2.06 1.81 1.98]
-            :control [2.24 0.11 2.82]
-            :end [1.07 -2.16 2.37]
-            :radii [0.76 0.39 0.59]
-            :material (map :finish "toasted" :color $vanilla :endColor $toast)))
-        (sweep
-          :start [-2.36 -0.88 1.4]
-          :control [-0.43 -3.95 3.05]
-          :end [2.44 -0.69 1.54]
-          :radii [0.61 0.86 0.62]
-          :material (map :finish "toasted" :color $vanilla :endColor [0.95 0.53 0.226]))
-        (transform
-          :translate [-1.19 1.92 2.99]
-          :scale 1.06
-          (ref "Drip" :length (add 1.78 (mul $melt $stretch))))
-        (transform
-          :translate [0.43 2.17 3.11]
-          :scale 0.93
-          (ref "Drip" :length (add 1.14 (mul $melt $stretch))))
-        (transform
-          :translate [1.58 1.78 2.74]
-          :scale 0.89
-          (ref "Drip" :length (add 1.58 (mul $melt $stretch))))
-        (transform
-          :translate [0.83 -1.95 2.56]
-          :scale 1.22
-          (ref "Drip" :length (add 1.26 (mul $melt $stretch))))))
-    (Crust
-      (smoothUnion
-        :k 0.19
-        (sweep
-          :start [-2.32 2.52 -1.64]
-          :control [0.34 3.8 -4.08]
-          :end [2.11 1.76 -2.04]
-          :radii [0.45 0.83 0.44]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor [0.152 0.031 0.009]))
-        (sweep
-          :start [1.41 2.63 -2.38]
-          :control [1.5 0.19 -3.29]
-          :end [-1.87 -1.73 -1.97]
-          :radii [0.62 0.37 0.16]
-          :material (map :finish "toasted" :color $toast :endColor $vanilla))
-        (sweep
-          :start [-0.68 2.93 -2.92]
-          :control [-1.06 0.32 -3.23]
-          :end [-1.86 0.23 -2.1]
-          :radii [0.42 0.18 0.22]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $toast))))
-    (Furnace (union (ref "Shell") (ref "Crucible") (ref "Melt") (ref "Crust")))
-    (Belly
-      (smoothUnion
-        :k 0.53
+          :radii [3.1 1.1 3.6]
+          :material (map :finish "hair" :color $silver :emit (mul $glow $glowLevel))
+          :translate $saddle_c
+          :rotate $saddle_q)
         (ellipsoid
-          :radii [2.59 2.13 2.19]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate $pelvis)
+          :radii $latL_r
+          :material (map :finish "hair" :color $coat)
+          :translate $latL_c
+          :rotate $latL_q)
         (ellipsoid
-          :radii [2.95 1.49 2.4]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate (add $pelvis [0.04 0.19 0.3])
-          :rotate [8 0 -12])
-        (sweep
-          :start (add $pelvis [-2.34 0.33 0.64])
-          :control (add $pelvis [0.74 -1.53 3.67])
-          :end (add $pelvis [2.01 0.71 1.09])
-          :radii [0.56 0.87 0.72]
-          :material (map :finish "toasted" :color $toast :endColor $vanilla))
-        (ellipsoid
-          :radii [2.99 1.41 2.69]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate (add $pelvis [0 1.24 0.21])
-          :rotate [0 0 12])
-        (sweep
-          :start (add $pelvis [0 0.06 -0.26])
-          :control (mix $pelvis $chest 0.47)
-          :end $chest
-          :radii [1.95 1.74 2.31]
-          :material (map :finish "toasted" :color $toast :endColor $vanilla))))
-    (Spire
-      (smoothUnion
-        :k 0.19
-        (sweep
-          :start [0 0 0]
-          :control $curve
-          :end $point
-          :radii [0.78 0.55 0.109]
-          :material (map :finish "toasted" :color $toast :endColor $charcoal))
-        (ellipsoid
-          :radii [0.84 0.51 0.8]
-          :material (map :finish "toasted" :color [0.152 0.031 0.009])
-          :translate [0 0.04 0])
-        (sweep
-          :start [-0.3 0.04 0.48]
-          :control [-0.29 0.62 0.46]
-          :end (add $point [-0.055 -0.23 0.1])
-          :radii [0.164 0.075 0.028]
-          :material (map :finish "toasted" :color [0.152 0.031 0.009] :endColor [1 0.083 0.002]))))
-    (Crown
-      (smoothUnion
-        :k 0.52
-        (ellipsoid
-          :radii [2.56 2.39 2.39]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 0.31 -0.28])
-        (ellipsoid
-          :radii [2.71 2.04 2.39]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0 -1.41 -0.84]
-          :rotate [-14 0 -7])
-        (ellipsoid
-          :radii [2.58 1.64 2.38]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0.08 1.33 0.05]
-          :rotate [6 0 -9])
-        (sweep
-          :start [-1.84 1.72 0.42]
-          :control [-1.26 2.62 0.77]
-          :end [1.91 1.77 0.14]
-          :radii [0.76 0.98 0.77]
-          :material (map :finish "toasted" :color $vanilla :endColor $toast))
-        (mirror
-          :axis "x"
-          (sweep
-            :start [1.96 0.36 -0.28]
-            :control [2.66 -1.15 0.77]
-            :end [1.3 -1.72 1.12]
-            :radii [0.98 0.73 0.77]
-            :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $vanilla)))))
-    (Scorch
-      (union
-        (smoothUnion
-          :k 0.08
-          (ellipsoid
-            :radii [0.86 0.25 0.71]
-            :material (map :finish "toasted" :color $toast)
-            :translate [0.84 2.39 1.13]
-            :rotate [33 10 -21])
-          (ellipsoid
-            :radii [0.43 0.19 0.47]
-            :material (map :finish "toasted" :color $charcoal)
-            :translate [1.42 2.19 1.36]
-            :rotate [39 0 -21])
-          (ellipsoid
-            :radii [0.28 0.15 0.35]
-            :material (map :finish "toasted" :color $toast)
-            :translate [0.16 2.4 1.35]
-            :rotate [37 12 0])
-          (ellipsoid
-            :radii [0.23 0.26 0.42]
-            :material (map :finish "toasted" :color $charcoal)
-            :translate [0.93 2.48 1.15]
-            :rotate [52 10 -18]))
-        (ellipsoid
-          :radii [0.29 0.48 0.4]
-          :material (map :finish "toasted" :color $toast)
-          :translate [-2.43 0.85 0.69]
-          :rotate [-11 17 20])))
-    (Socket
-      (union
-        (ellipsoid
-          :radii [1.26 0.94 0.5]
-          :material (map :finish "toasted" :color $charcoal)
-          :translate [1.13 0.17 1.98]
-          :rotate [-6 22 13])
-        (ellipsoid
-          :radii [0.75 (mul 0.484 $blink) 0.256]
-          :material (map :finish "gem" :color [1 0.083 0.002] :emit (mul $flame $heat 0.86))
-          :translate [1.16 0.16 2.32]
-          :rotate [0 23 15])
-        (ellipsoid
-          :radii [0.38 (mul 0.441 $blink) 0.191]
-          :material (map :finish "gem" :color [1 0.69 0.166] :emit (mul $flame $heat 2.4))
-          :translate [1.13 0.15 2.456]
-          :rotate [0 22 15])
-        (smoothUnion
-          :k 0.27
-          (sweep
-            :start [0.21 0.46 2.48]
-            :control [1.43 0.77 2.81]
-            :end [2.37 1.13 1.29]
-            :radii [0.33 0.65 0.56]
-            :material (map :finish "toasted" :color $toast :endColor $vanilla))
-          (sweep
-            :start [0.63 0.81 2.28]
-            :control [1.76 1.41 2.3]
-            :end [2.22 1.38 0.83]
-            :radii [0.49 0.63 0.77]
-            :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $vanilla)))
-        (sweep
-          :start [0.57 -0.47 2.13]
-          :control [1.66 -0.82 2.29]
-          :end [2.47 0.17 1.01]
-          :radii [0.21 0.27 0.45]
-          :material (map :finish "toasted" :color [0.152 0.031 0.009] :endColor [0.95 0.53 0.226]))))
-    (Jaw
-      (union
-        (ellipsoid
-          :radii [1.95 (add 0.64 (mul 0.59 $jaw)) 0.62]
-          :material (map :finish "toasted" :color $charcoal)
-          :translate [0 -1.17 1.76]
-          :rotate [9 0 0])
-        (ellipsoid
-          :radii [1.47 (add 0.23 (mul 0.37 $jaw)) 0.25]
-          :material (map :finish "gem" :color [1 0.083 0.002] :emit (mul $flame $heat 0.86))
-          :translate [0 -1.2 2.17])
-        (smoothUnion
-          :k 0.25
-          (sweep
-            :start [-1.76 -1.28 1.53]
-            :control [0 (add -1.63 (mul -1.75 $jaw)) 2.42]
-            :end [1.73 -1.27 1.63]
-            :radii [0.38 0.67 0.38]
-            :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $toast))
-          (transform
-            :translate [-0.68 -0.85 2.38]
-            :scale 0.64
-            (ref "Drip" :length (add 0.75 (mul $melt $stretch))))
-          (transform
-            :translate [1.05 -0.81 2.26]
-            :scale 0.71
-            (ref "Drip" :length (add 0.53 (mul $melt $stretch)))))))
+          :radii $latR_r
+          :material (map :finish "hair" :color $coat)
+          :translate $latR_c
+          :rotate $latR_q)))
     (Head
+      (smoothUnion
+        :k 0.6
+        (ellipsoid
+          :radii [2.6 2.45 2.65]
+          :material (map :finish "hair" :color $crown)
+          :translate $skull_c
+          :rotate $skull_q)
+        (ellipsoid
+          :radii [0.85 1.15 2.2]
+          :material (map :finish "hair" :color $crown)
+          :translate $crest_c
+          :rotate $crest_q)
+        (ellipsoid
+          :radii [1.95 0.5 0.75]
+          :material (map :finish "belly" :color $skin)
+          :translate $brow_c
+          :rotate $brow_q)
+        (ellipsoid
+          :radii [1.6 1.25 1.15]
+          :material (map :finish "belly" :color $skin)
+          :translate $muzzle_c
+          :rotate $muzzle_q)
+        (ellipsoid
+          :radii [1.75 0.85 1.55]
+          :material (map :finish "hair" :color $coat)
+          :translate $jaw_c
+          :rotate $jaw_q)
+        (ellipsoid
+          :radii [0.85 0.95 0.95]
+          :material (map :finish "hair" :color $coat)
+          :translate $cheekL_c
+          :rotate $cheekL_q)
+        (ellipsoid
+          :radii [0.85 0.95 0.95]
+          :material (map :finish "hair" :color $coat)
+          :translate $cheekR_c
+          :rotate $cheekR_q)
+        (ellipsoid
+          :radii [0.3 0.55 0.42]
+          :material (map :finish "belly" :color $skin)
+          :translate $earL_c
+          :rotate $earL_q)
+        (ellipsoid
+          :radii [0.3 0.55 0.42]
+          :material (map :finish "belly" :color $skin)
+          :translate $earR_c
+          :rotate $earR_q)
+        (ellipsoid
+          :radii $nekL_r
+          :material (map :finish "hair" :color $coat)
+          :translate $nekL_c
+          :rotate $nekL_q)
+        (ellipsoid
+          :radii $nekR_r
+          :material (map :finish "hair" :color $coat)
+          :translate $nekR_c
+          :rotate $nekR_q)))
+    (Face
       (union
-        (ref "Crown")
-        (ref "Scorch")
-        (ref "Jaw")
-        (mirror
-          :axis "x"
-          (transform :translate [0 (mix $rightBrow $leftBrow (mul 0.5 (add 1 $sideX))) 0] (ref "Socket")))
-        (mirror
-          :axis "x"
-          (transform
-            :translate [1.73 2.07 -0.42]
-            :scale (mul $hornSize (mix 0.82 1 (mul 0.5 (add 1 $sideX))))
-            (ref
-              "Spire"
-              :curve [1.02 0.7 -0.18]
-              :point (mix [1.23 1.54 -0.63] [0.87 2.14 -0.45] (mul 0.5 (add 1 $sideX))))))))
-    (Arm
+        (ellipsoid
+          :radii [0.75 0.48 0.32]
+          :material (map :finish "belly" :color $skin)
+          :translate $nose_c
+          :rotate $nose_q)
+        (ellipsoid
+          :radii [0.24 0.21 0.18]
+          :material (map :finish "gem" :color [0.05 0.026 0.012])
+          :translate $eyeL_c
+          :rotate $eyeL_q)
+        (ellipsoid
+          :radii [0.24 0.21 0.18]
+          :material (map :finish "gem" :color [0.05 0.026 0.012])
+          :translate $eyeR_c
+          :rotate $eyeR_q)))
+    (ArmL
       (smoothUnion
-        :k 0.61
-        (sweep
-          :start $rootJoint
-          :control (add (mix $rootJoint $bendJoint 0.5) [0.09 0.44 0.17])
-          :end $bendJoint
-          :radii [1.58 1.37 0.97]
-          :material (map :finish "toasted" :color $vanilla :endColor [0.95 0.53 0.226]))
-        (sweep
-          :start $bendJoint
-          :control (add (mix $bendJoint $endJoint 0.5) [0.04 0.13 0.21])
-          :end $endJoint
-          :radii [1.05 1.64 0.91]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $vanilla))
+        :k 1.1
         (ellipsoid
-          :radii [1.71 1.91 1.94]
-          :material (map :finish "toasted" :color [1 0.94 0.795])
-          :translate $rootJoint)
+          :radii $bicL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $bicL_c
+          :rotate $bicL_q)
         (ellipsoid
-          :radii [1.23 1.43 1.34]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate (add (mix $bendJoint $endJoint 0.44) [0.04 -0.14 0.09])
-          :rotate [0 0 19])
+          :radii $deltL_r
+          :material (map :finish "hair" :color $coat)
+          :translate $deltL_c
+          :rotate $deltL_q)
+        (taper :start $armL_a :end $armL_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
-          :radii [1.51 1.1 1.62]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate (add (mix $rootJoint $bendJoint 0.31) [-0.18 0.16 0.02])
-          :rotate [14 0 -20])
+          :radii $triL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $triL_c
+          :rotate $triL_q)
+        (taper :start $foreL_a :end $foreL_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
-          :radii [1.17 1.27 1.26]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate (add $rootJoint [0.31 0.96 0.47])
-          :rotate [17 17 0])))
-    (Digit
-      (sweep
-        :start [0 -0.49 0.52]
-        :control [0 -1.39 0.82]
-        :end [0 -1.5 0.1]
-        :radii [0.35 0.59 0.38]
-        :material (map :finish "toasted" :color $vanilla :endColor $toast)))
-    (Fist
+          :radii [1 1.7 0.9]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $armfatL_c
+          :rotate $armfatL_q)
+        (ellipsoid
+          :radii $fflL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $fflL_c
+          :rotate $fflL_q)
+        (ellipsoid
+          :radii $fexL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $fexL_c
+          :rotate $fexL_q)
+        (ellipsoid
+          :radii [1.3 1.25 1.05]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $handL_c
+          :rotate $handL_q)
+        (ellipsoid
+          :radii [0.42 0.42 0.5]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn1L_c
+          :rotate $kn1L_q)
+        (ellipsoid
+          :radii [0.44 0.42 0.5]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn2L_c
+          :rotate $kn2L_q)
+        (ellipsoid
+          :radii [0.4 0.4 0.46]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn3L_c
+          :rotate $kn3L_q)))
+    (LegL
       (smoothUnion
-        :k 0.23
+        :k 1.1
         (ellipsoid
-          :radii [1.19 1.17 1.18]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 -0.38 0.05])
-        (transform :translate [-0.62 0.03 0] (ref "Digit"))
-        (transform :translate [0 0 0.03] :scale 1.1 (ref "Digit"))
-        (transform :translate [0.62 0.13 -0.08] (ref "Digit"))
-        (sweep
-          :start [-0.71 -0.08 0.04]
-          :control [-1.26 -0.74 0.28]
-          :end [-0.74 -1.11 0.73]
-          :radii [0.47 0.38 0.36]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $toast))))
-    (Leg
+          :radii $hflL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $hflL_c
+          :rotate $hflL_q)
+        (ellipsoid
+          :radii $gluL_r
+          :material (map :finish "hair" :color $coat)
+          :translate $gluL_c
+          :rotate $gluL_q)
+        (taper
+          :start $thighL_a
+          :end $thighL_b
+          :r1 1.3
+          :r2 0.95
+          :material (map :finish "hair" :color $limbCoat))
+        (ellipsoid
+          :radii $vasL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $vasL_c
+          :rotate $vasL_q)
+        (ellipsoid
+          :radii $hamL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $hamL_c
+          :rotate $hamL_q)
+        (taper :start $shinL_a :end $shinL_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
+        (ellipsoid
+          :radii $calfL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $calfL_c
+          :rotate $calfL_q)
+        (ellipsoid
+          :radii $tibL_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $tibL_c
+          :rotate $tibL_q)
+        (ellipsoid
+          :radii [1 1.55 0.6]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $footL_c
+          :rotate $footL_q)
+        (ellipsoid
+          :radii [0.4 0.75 0.4]
+          :material (map :finish "belly" :color $skin)
+          :translate $toeL_c
+          :rotate $toeL_q)))
+    (ArmR
       (smoothUnion
-        :k 0.51
-        (sweep
-          :start $rootJoint
-          :control (add (mix $rootJoint $bendJoint 0.5) [0.04 0.28 -0.55])
-          :end $bendJoint
-          :radii [1.36 1.68 1.18]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226] :endColor $vanilla))
-        (sweep
-          :start $bendJoint
-          :control (add (mix $bendJoint $endJoint 0.5) [0.15 -0.36 -0.45])
-          :end $endJoint
-          :radii [1.23 1.68 1.02]
-          :material (map :finish "toasted" :color $vanilla :endColor $toast))
+        :k 1.1
         (ellipsoid
-          :radii [1.43 1.15 1.53]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate (add $bendJoint [0.09 0.47 0.07])
-          :rotate [9 2 14])
+          :radii $bicR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $bicR_c
+          :rotate $bicR_q)
         (ellipsoid
-          :radii [1.51 1.12 1.57]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate (add (mix $bendJoint $endJoint 0.38) [0.06 0.07 0.12])
-          :rotate [9 2 -18])
+          :radii $deltR_r
+          :material (map :finish "hair" :color $coat)
+          :translate $deltR_c
+          :rotate $deltR_q)
+        (taper :start $armR_a :end $armR_b :r1 1.6 :r2 1.2 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
-          :radii [1.62 1.63 1.59]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate (add (mix $rootJoint $bendJoint 0.23) [0.05 0.07 0.08])
-          :rotate [6 -13 15])))
-    (Pad
+          :radii $triR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $triR_c
+          :rotate $triR_q)
+        (taper :start $foreR_a :end $foreR_b :r1 1.3 :r2 0.95 :material (map :finish "hair" :color $limbCoat))
+        (ellipsoid
+          :radii [1 1.7 0.9]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $armfatR_c
+          :rotate $armfatR_q)
+        (ellipsoid
+          :radii $fflR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $fflR_c
+          :rotate $fflR_q)
+        (ellipsoid
+          :radii $fexR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $fexR_c
+          :rotate $fexR_q)
+        (ellipsoid
+          :radii [1.3 1.25 1.05]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $handR_c
+          :rotate $handR_q)
+        (ellipsoid
+          :radii [0.42 0.42 0.5]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn1R_c
+          :rotate $kn1R_q)
+        (ellipsoid
+          :radii [0.44 0.42 0.5]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn2R_c
+          :rotate $kn2R_q)
+        (ellipsoid
+          :radii [0.4 0.4 0.46]
+          :material (map :finish "belly" :color $skin)
+          :translate $kn3R_c
+          :rotate $kn3R_q)))
+    (LegR
       (smoothUnion
-        :k 0.23
+        :k 1.1
         (ellipsoid
-          :radii [1.43 1.14 2.11]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0 1.14 -0.11])
+          :radii $hflR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $hflR_c
+          :rotate $hflR_q)
         (ellipsoid
-          :radii [1.38 0.94 1.68]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0 1.69 -0.22])
+          :radii $gluR_r
+          :material (map :finish "hair" :color $coat)
+          :translate $gluR_c
+          :rotate $gluR_q)
+        (taper
+          :start $thighR_a
+          :end $thighR_b
+          :r1 1.3
+          :r2 0.95
+          :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
-          :radii [0.64 0.75 1.02]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [-0.76 0.79 1.42])
+          :radii $vasR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $vasR_c
+          :rotate $vasR_q)
         (ellipsoid
-          :radii [0.57 0.78 1.12]
-          :material (map :finish "toasted" :color $vanilla)
-          :translate [0.075 0.82 1.51])
+          :radii $hamR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $hamR_c
+          :rotate $hamR_q)
+        (taper :start $shinR_a :end $shinR_b :r1 0.9 :r2 0.65 :material (map :finish "hair" :color $limbCoat))
         (ellipsoid
-          :radii [0.56 0.71 0.96]
-          :material (map :finish "toasted" :color [0.95 0.53 0.226])
-          :translate [0.86 0.74 1.29]))))
-  (root
-    (union
-      (ref "Belly")
-      (transform :translate $chest :rotate $chestTurn (ref "Furnace"))
-      (transform :translate $head :rotate $headTurn (ref "Head"))
-      (mirror
-        :axis "x"
-        (union
-          (ref
-            "Arm"
-            :rootJoint (mul (mix $rightShoulder $leftShoulder (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            :bendJoint (mul (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            :endJoint (mul (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))) [$sideX 1 1]))
-          (transform
-            :translate (mul (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            :rotate (mul (mix $rightFistTurn $leftFistTurn (mul 0.5 (add 1 $sideX))) [1 $sideX $sideX])
-            (ref "Fist"))))
-      (mirror
-        :axis "x"
-        (union
-          (ref
-            "Leg"
-            :rootJoint (mul (mix $rightHip $leftHip (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            :bendJoint (mul (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            :endJoint (mul (mix $rightAnkle $leftAnkle (mul 0.5 (add 1 $sideX))) [$sideX 1 1]))
-          (transform
-            :translate (mul (mix $rightFoot $leftFoot (mul 0.5 (add 1 $sideX))) [$sideX 1 1])
-            (ref "Pad")))))))
+          :radii $calfR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $calfR_c
+          :rotate $calfR_q)
+        (ellipsoid
+          :radii $tibR_r
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $tibR_c
+          :rotate $tibR_q)
+        (ellipsoid
+          :radii [1 1.55 0.6]
+          :material (map :finish "hair" :color $limbCoat)
+          :translate $footR_c
+          :rotate $footR_q)
+        (ellipsoid
+          :radii [0.4 0.75 0.4]
+          :material (map :finish "belly" :color $skin)
+          :translate $toeR_c
+          :rotate $toeR_q))))
+  (root (union (ref "Trunk") (ref "Head") (ref "Face") (ref "ArmL") (ref "LegL") (ref "ArmR") (ref "LegR"))))

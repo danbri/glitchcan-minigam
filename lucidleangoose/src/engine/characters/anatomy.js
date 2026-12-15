@@ -1,0 +1,556 @@
+// A layered, muscle-driven anatomy for field characters: bones in reduced
+// coordinates (sagittal limb chains with joint limits, a head with pitch and yaw,
+// a trunk with height, pitch and roll held up only by ground contacts), Hill-type
+// muscles whose activations make every joint torque, a central pattern generator
+// that commands the muscles, and an XPBD layer (xpbd.js) for muscle bellies hung
+// on stiff tendons and soft fat that lags them. The output is a pose: points,
+// axes and radii for the SDF primitives of the skin (a smooth union over muscle
+// and fat). Metres, seconds, kilograms, newtons. Units of the actor's frame:
+// +Y up, +Z forward. Docs: docs/crumble-c-anatomy-20261215.md; the skill
+// lucid/skills/lucid-rigging-and-physics, section "Muscle-driven characters".
+import { Xpbd } from './xpbd.js'
+
+const { sin, cos, exp, max, min, hypot, PI, sqrt, abs, atan2 } = Math
+const clamp01 = (x) => max(0, min(1, x))
+const G = 9.81
+
+/** Materials: mass density (kg/m^3), natural frequency (Hz) of a particle on its link, damping ratio. */
+export const MATERIALS = Object.freeze({
+  bone: { density: 1900 },
+  muscle: { density: 1060, hz: 2.2, zeta: 0.55 },
+  tendon: { density: 1120, compliance: 1e-11 },
+  fat: { density: 920, hz: 0.9, zeta: 0.14 },
+})
+
+// Hill-type muscle: active force-length (Gaussian), force-velocity (hyperbola),
+// passive parallel element. Normalised fibre length l, velocity v in units of
+// vmax * optimal length (negative when shortening).
+export const forceLength = (l) => exp(-(((l - 1) / 0.45) ** 2))
+export const forceVelocity = (v) =>
+  v <= 0 ? max(0, (1 + v) / (1 - v / 0.25)) : 1.8 - 0.8 / (1 + v / 0.18)
+export const forcePassive = (l) => (l > 1 ? 3 * (l - 1) ** 2 : 0)
+export function hill(a, l, v) {
+  return a * forceLength(l) * forceVelocity(v) + forcePassive(l)
+}
+
+const rotX = (a, p, o) => {
+  const c = cos(a), s = sin(a)
+  o[0] = p[0]
+  const y = p[1] * c - p[2] * s
+  o[2] = p[1] * s + p[2] * c
+  o[1] = y
+  return o
+}
+const rotZ = (a, p, o) => {
+  const c = cos(a), s = sin(a)
+  const x = p[0] * c - p[1] * s
+  o[1] = p[0] * s + p[1] * c
+  o[0] = x
+  o[2] = p[2]
+  return o
+}
+
+/**
+ * Build a simulation from a body description (see src/worlds/crumble-c-body.js).
+ * body = { trunk:{ mass, inertia:[pitch, roll], height }, limbs:[...], head:{...},
+ *          muscles:[...], fat:[...], gait:{ stride, duty, offsets } }
+ */
+export function createAnatomy(body) {
+  const trunk = { y: body.trunk.height, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0 }
+  const M = body.trunk.mass
+  // Joints: limb chains plus the head's pitch and yaw. Each joint has an angle,
+  // a rate, limits and an inertia (from the distal segments, updated each step).
+  const joints = []
+  const limbs = body.limbs.map((spec) => {
+    const limb = { ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0], points: [] }
+    spec.segments.forEach((seg, k) => {
+      const j = { name: spec.name + k, angle: seg.rest, rate: 0, rest: seg.rest, lo: seg.lo, hi: seg.hi, inertia: 1, torque: 0, limb, k }
+      limb.joints.push(j)
+      joints.push(j)
+    })
+    for (let k = 0; k <= spec.segments.length; k++) limb.points.push([0, 0, 0])
+    return limb
+  })
+  const head = body.head
+  const neck = { name: 'neck', angle: head.pitch.rest, rate: 0, rest: head.pitch.rest, lo: head.pitch.lo, hi: head.pitch.hi, inertia: head.mass * head.length ** 2, torque: 0 }
+  const yaw = { name: 'yaw', angle: 0, rate: 0, rest: 0, lo: head.yaw.lo, hi: head.yaw.hi, inertia: head.mass * head.radius ** 2 * 0.8, torque: 0 }
+  joints.push(neck, yaw)
+  const jointByName = Object.fromEntries(joints.map((j) => [j.name, j]))
+
+  // Muscles: one joint each, a constant moment arm r and sign s; muscle-tendon
+  // length L(theta) = L0 - s r (theta - theta_rest). Fibre length = L - tendon slack.
+  const muscles = body.muscles.map((m) => {
+    const j = jointByName[m.joint]
+    const L0 = m.fibre + m.slack
+    return { ...m, j, L0, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius }
+  })
+  // CPG: one phase oscillator per limb, coupled to keep the walk's offsets.
+  const gait = body.gait
+  let level = 0 // walking amplitude 0..1, follows speed
+
+  // XPBD layer: tendon anchors (kinematic), muscle bellies and fat (dynamic).
+  const xp = new Xpbd({ capacity: 256, links: 512, gravity: -G, groundAt: () => -1e9, damping: 1 })
+  const anchors = []
+  const anchor = () => {
+    const i = xp.add(0, 0, 0, { mass: 0 })
+    anchors.push(i)
+    return i
+  }
+  const keep = new Float32Array(256).fill(1) // per-particle viscous damping rate (1/s)
+  const springLink = (i, j, mass, mat) => {
+    const omega = 2 * PI * mat.hz
+    const k = mass * omega * omega
+    return xp.link(i, j, { rest: 0, compliance: 1 / k })
+  }
+
+  // Bone frames: the trunk, each limb segment, the head. Points in a frame are
+  // turned into the actor frame by frames[name](local, out).
+  const tmp = [0, 0, 0], tmp2 = [0, 0, 0]
+  function trunkToActor(p, o) {
+    rotX(trunk.pitch, p, o)
+    rotZ(trunk.roll, o, o)
+    o[1] += trunk.y
+    return o
+  }
+  function trunkDir(p, o) {
+    rotX(trunk.pitch, p, o)
+    return rotZ(trunk.roll, o, o)
+  }
+  // Limb kinematics in the trunk frame: segment k points along
+  // (0, -cos phi, sin phi), phi = sum of the joint angles up to k.
+  function limbForward(limb) {
+    let phi = 0
+    const p = limb.points[0]
+    p[0] = limb.attach[0]
+    p[1] = limb.attach[1]
+    p[2] = limb.attach[2]
+    limb.segments.forEach((seg, k) => {
+      phi += limb.joints[k].angle
+      const a = limb.points[k], b = limb.points[k + 1]
+      const splay = seg.splay ?? 0
+      b[0] = a[0] + splay * seg.length
+      b[1] = a[1] - cos(phi) * seg.length
+      b[2] = a[2] + sin(phi) * seg.length
+      limb.joints[k].phi = phi
+    })
+  }
+  // A frame on a limb segment: origin at its start, y along it (towards the
+  // start), z forward in the sagittal plane, x lateral.
+  function segmentPoint(limb, k, t, off, o) {
+    const a = limb.points[k], b = limb.points[k + 1]
+    const phi = limb.joints[k].phi
+    const fwd = [0, sin(phi), cos(phi)] // perpendicular to the segment, forward side
+    tmp[0] = a[0] + (b[0] - a[0]) * t + off[0] * limb.side
+    tmp[1] = a[1] + (b[1] - a[1]) * t + fwd[1] * off[2]
+    tmp[2] = a[2] + (b[2] - a[2]) * t + fwd[2] * off[2]
+    // off[1] moves along the segment towards its start
+    const len = hypot(b[1] - a[1], b[2] - a[2]) || 1
+    tmp[1] += ((a[1] - b[1]) / len) * off[1]
+    tmp[2] += ((a[2] - b[2]) / len) * off[1]
+    return trunkToActor(tmp, o)
+  }
+  const headFrame = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+  function headForward() {
+    // The neck pivots at head.base (trunk frame); the head's centre lies
+    // head.length along the neck direction; yaw turns it about the neck axis.
+    const phi = neck.angle
+    const nb = head.base
+    const dir = [0, -cos(phi), sin(phi)]
+    tmp[0] = nb[0]
+    tmp[1] = nb[1] + dir[1] * head.length
+    tmp[2] = nb[2] + dir[2] * head.length
+    trunkToActor(tmp, headFrame.origin)
+    // head axes: yaw about the neck's up, then the pitch beyond rest (nose up for a larger angle)
+    const pitch = phi - head.pitch.rest
+    for (const [axis, v] of [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]]) {
+      const c = cos(yaw.angle), s = sin(yaw.angle)
+      const r = [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]
+      rotX(-pitch, r, r)
+      trunkDir(r, headFrame[axis])
+    }
+  }
+  function headPoint(local, o) {
+    const f = headFrame
+    for (let c = 0; c < 3; c++) o[c] = f.origin[c] + f.x[c] * local[0] + f.y[c] * local[1] + f.z[c] * local[2]
+    return o
+  }
+  function trunkPoint(local, o) {
+    return trunkToActor(local, o)
+  }
+  // Resolve an attachment {frame:'trunk'|'head'|limbName, seg, t, off} to actor space.
+  const limbByName = Object.fromEntries(limbs.map((l) => [l.name, l]))
+  function attachPoint(at, o) {
+    if (at.frame === 'trunk') return trunkPoint(at.p, o)
+    if (at.frame === 'head') return headPoint(at.p, o)
+    return segmentPoint(limbByName[at.frame], at.seg, at.t, at.off ?? [0, 0, 0], o)
+  }
+
+  // Muscle bellies and fat as XPBD particles.
+  function placeAll() {
+    for (const l of limbs) limbForward(l)
+    headForward()
+  }
+  placeAll()
+  for (const l of limbs) l.end = trunkToActor(l.points[l.segments.length], [0, 0, 0])
+  for (const m of muscles) {
+    if (!m.shape) continue
+    attachPoint(m.origin, m.o)
+    attachPoint(m.insertion, m.i)
+    m.oi = anchor()
+    m.ii = anchor()
+    m.gi = anchor()
+    const mass = MATERIALS.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)
+    m.mass = mass
+    const c = [(m.o[0] + m.i[0]) / 2, (m.o[1] + m.i[1]) / 2, (m.o[2] + m.i[2]) / 2]
+    m.belly = xp.add(c[0], c[1], c[2], { mass })
+    keep[m.belly] = 2 * MATERIALS.muscle.zeta * 2 * PI * MATERIALS.muscle.hz
+    // Sinew: stiff tendon links from origin and insertion to the belly; the
+    // contractile part (the belly's guide) is the muscle's own stiffness.
+    m.t1 = xp.link(m.oi, m.belly, { compliance: MATERIALS.tendon.compliance })
+    m.t2 = xp.link(m.belly, m.ii, { compliance: MATERIALS.tendon.compliance })
+    m.g = springLink(m.belly, m.gi, mass, MATERIALS.muscle)
+  }
+  const fat = body.fat.map((f) => {
+    const mass = MATERIALS.fat.density * (4 / 3) * PI * f.radii[0] * f.radii[1] * f.radii[2]
+    const at = [0, 0, 0]
+    attachPoint(f.at, at)
+    const pi = xp.add(at[0], at[1], at[2], { mass })
+    keep[pi] = 2 * MATERIALS.fat.zeta * 2 * PI * MATERIALS.fat.hz
+    const ai = anchor()
+    xp.pin(ai, at[0], at[1], at[2])
+    springLink(pi, ai, mass, MATERIALS.fat)
+    return { ...f, mass, particle: pi, anchor: ai, home: at, p: [at[0], at[1], at[2]] }
+  })
+
+  function muscleGeometry(m) {
+    attachPoint(m.origin, m.o)
+    attachPoint(m.insertion, m.i)
+    const L = hypot(m.i[0] - m.o[0], m.i[1] - m.o[1], m.i[2] - m.o[2])
+    m.span = L
+    // Volume is kept: a shorter fibre is thicker; activation stiffens and rounds it.
+    const fibre = max(0.3 * m.fibre, m.fibre * (m.lnorm ?? 1))
+    // (capped at 1.35 times the rest radius so a short belly never becomes a knob)
+    m.thick = m.radius * min(1.35, sqrt(m.fibre / fibre) * (1 + 0.18 * m.a))
+    // The guide sits on the outer side of the line, by a part of the thickness.
+    const mid = [(m.o[0] + m.i[0]) / 2, (m.o[1] + m.i[1]) / 2, (m.o[2] + m.i[2]) / 2]
+    const out = m.outward ? attachDir(m, tmp2) : [0, 0, 0]
+    const lift = 0.45 * (m.thick - m.radius) + (m.lift ?? 0)
+    for (let c = 0; c < 3; c++) m.guide[c] = mid[c] + out[c] * lift
+    xp.pin(m.oi, m.o[0], m.o[1], m.o[2])
+    xp.pin(m.ii, m.i[0], m.i[1], m.i[2])
+    xp.pin(m.gi, m.guide[0], m.guide[1], m.guide[2])
+    xp.rest[m.t1] = L / 2
+    xp.rest[m.t2] = L / 2
+  }
+  function attachDir(m, o) {
+    const d = m.outward
+    if (m.origin.frame === 'trunk' || m.origin.frame === 'head') {
+      const p = [d[0], d[1], d[2]]
+      if (m.origin.frame === 'head') {
+        for (let c = 0; c < 3; c++) o[c] = headFrame.x[c] * d[0] + headFrame.y[c] * d[1] + headFrame.z[c] * d[2]
+        return o
+      }
+      return trunkDir(p, o)
+    }
+    const limb = limbByName[m.insertion.frame === 'trunk' ? m.origin.frame : m.insertion.frame]
+    const k = m.insertion.frame === 'trunk' ? m.origin.seg : m.insertion.seg
+    const phi = limb.joints[k].phi
+    const p = [d[0] * limb.side, cos(phi) * d[1] + sin(phi) * d[2], -sin(phi) * d[1] + cos(phi) * d[2]]
+    return trunkDir(p, o)
+  }
+
+  // Joint dynamics with muscle torques, limits, damping, gravity and contacts.
+  function limbStep(limb, h, speed) {
+    limbForward(limb)
+    const n = limb.segments.length
+    // contact at the chain's end, in the actor frame
+    const endR = limb.points[n]
+    const end = trunkToActor(endR, [0, 0, 0])
+    const v = [(end[0] - limb.end[0]) / h, (end[1] - limb.end[1]) / h, (end[2] - limb.end[2]) / h]
+    limb.end = end
+    limb.endV = v
+    const F = [0, 0, 0]
+    const c = body.contact
+    const ground = (limb.radius ?? 0.6)
+    const pen = ground - end[1]
+    if (pen > 0) {
+      if (!limb.contact) limb.contact = [end[0], end[2]]
+      limb.contact[1] -= speed * h
+      F[1] = max(0, c.k * pen - c.c * v[1])
+      limb.springY = c.k * pen
+      let fz = -c.kt * (end[2] - limb.contact[1]) - c.ct * (v[2] + speed)
+      let fx = -c.kt * (end[0] - limb.contact[0]) - c.ct * v[0]
+      const lim = c.mu * F[1],
+        mag = hypot(fx, fz)
+      if (mag > lim) {
+        // slide: move the anchor so that the spring holds the friction limit
+        const s = lim / mag
+        fx *= s
+        fz *= s
+        limb.contact[0] = end[0] + fx / c.kt
+        limb.contact[1] = end[2] + fz / c.kt
+      }
+      F[0] = fx
+      F[2] = fz
+    } else limb.contact = null
+    limb.force = F
+    // The limb takes the contact's spring part explicitly and its damping
+    // implicitly (jointIntegrate), since c times the lever squared over a hand's
+    // inertia is far above 1/h. The trunk takes the whole force.
+    const touching = pen > 0
+    const Fs = touching
+      ? [-c.kt * (end[0] - limb.contact[0]), limb.springY, -c.kt * (end[2] - limb.contact[1])]
+      : [0, 0, 0]
+    if (touching) {
+      const lim = c.mu * Fs[1], mag = hypot(Fs[0], Fs[2])
+      if (mag > lim) { Fs[0] *= lim / mag; Fs[2] *= lim / mag }
+    }
+    const Fr = rotX(-trunk.pitch, rotZ(-trunk.roll, Fs, [0, 0, 0]), [0, 0, 0])
+    const g = rotX(-trunk.pitch, rotZ(-trunk.roll, [0, -G, 0], [0, 0, 0]), [0, 0, 0])
+    for (let k = 0; k < n; k++) {
+      const j = limb.joints[k]
+      const J = limb.points[k]
+      let I = 0,
+        Q = 0
+      for (let s = k; s < n; s++) {
+        const a = limb.points[s], b = limb.points[s + 1]
+        const cy = (a[1] + b[1]) / 2 - J[1],
+          cz = (a[2] + b[2]) / 2 - J[2]
+        const m = limb.segments[s].mass
+        I += m * (cy * cy + cz * cz) + (m * limb.segments[s].length ** 2) / 12
+        Q += m * (g[1] * cz - g[2] * cy)
+      }
+      const ey = endR[1] - J[1],
+        ez = endR[2] - J[2]
+      Q += Fr[1] * ez - Fr[2] * ey
+      j.inertia = I
+      j.external = Q
+      j.contactDamping = touching ? c.c * (ey * ey + ez * ez) : 0
+    }
+    // reaction on the trunk (contact force at the end point, actor frame)
+    return { F, at: end }
+  }
+  function jointIntegrate(j, h) {
+    let tq = j.torque + (j.external ?? 0)
+    const lim = body.limits
+    if (j.angle > j.hi) tq -= lim.k * j.inertia * (j.angle - j.hi) + lim.c * j.inertia * j.rate
+    if (j.angle < j.lo) tq -= lim.k * j.inertia * (j.angle - j.lo) + lim.c * j.inertia * j.rate
+    // implicit damping: joint viscosity and the contact's damper through the lever
+    const D = body.jointDamping * j.inertia + (j.contactDamping ?? 0)
+    j.rate = (j.rate + (tq / j.inertia) * h) / (1 + (D / j.inertia) * h)
+    j.angle += j.rate * h
+  }
+
+  // The motor command: CPG phase to threshold lengths (equilibrium-point
+  // control) plus a feed-forward burst for the extensors in stance and the
+  // flexors in swing. Joint angles are never set; they follow from the forces.
+  function commandAngle(limb, k, phase) {
+    const seg = limb.segments[k]
+    const D = gait.duty
+    let s, stance
+    if (phase < D) {
+      s = phase / D
+      stance = true
+    } else {
+      s = (phase - D) / (1 - D)
+      stance = false
+    }
+    const sweep = stance ? 1 - 2 * s : -1 + 2 * (s * s * (3 - 2 * s))
+    const lift = stance ? 0 : sin(PI * s)
+    const target = seg.rest + level * (seg.sweep ?? 0) * sweep + level * (seg.lift ?? 0) * lift
+    return { target, stance, lift }
+  }
+  let alert = 0,
+    look = 0,
+    breath = 0,
+    t = 0
+  function motor(h) {
+    for (const m of muscles) {
+      const j = m.j
+      let target = j.rest,
+        burst = 0
+      if (j.limb) {
+        const c = commandAngle(j.limb, j.k, j.limb.phase)
+        target = c.target
+        if (m.sign * (j.limb.segments[j.k].push ?? 0) > 0 && c.stance) burst = 0.22 * level
+        if (m.sign * (j.limb.segments[j.k].push ?? 0) < 0 && !c.stance) burst = 0.12 * level * c.lift
+        // the challenge: the fore limbs fold up (flexors fire), then fall for the stomp
+        const up = j.limb.fore ? j.limb.segments[j.k].raise : null
+        if (up != null && alert > 0) {
+          target += alert * (j.rest + up - target)
+          if (m.sign > 0) burst += 0.35 * alert
+          else burst *= 1 - alert
+        }
+      } else if (j === neck) {
+        target = j.rest + 0.06 * level * sin(2 * PI * (limbs[0].phase * 2)) - 0.25 * alert + 0.02 * breath
+      } else if (j === yaw) target = look
+      // Threshold length for this target angle (normalised to the optimal length).
+      const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
+      const stretch = m.lnorm - lambda
+      m.u = clamp01(body.tone + burst + body.reflex * stretch + body.reflexRate * m.lv)
+    }
+  }
+  function muscleForces(h) {
+    for (const j of joints) j.torque = 0
+    for (const m of muscles) {
+      const j = m.j
+      const L = m.L0 - m.sign * m.r * (j.angle - j.rest)
+      const lnorm = (L - m.slack) / m.optimal
+      const rate = (-m.sign * m.r * j.rate) / (m.vmax * m.optimal)
+      m.lnorm = lnorm
+      m.lv = rate
+      // activation dynamics, faster to rise than to fall
+      const tau = m.u > m.a ? body.activation : body.deactivation
+      m.a += ((m.u - m.a) * h) / tau
+      m.force = m.fmax * hill(m.a, lnorm, rate)
+      j.torque += m.sign * m.r * m.force
+    }
+  }
+
+  let stats = { steps: 0, ms: 0 }
+  function step(dt, { speed = 0, alert: al = 0, look: lk = 0 } = {}) {
+    if (!(dt > 0)) return
+    const t0 = performance.now()
+    dt = min(dt, 0.1)
+    const H = body.substeps
+    const n = max(1, Math.ceil(dt / H))
+    const h = dt / n
+    for (let s = 0; s < n; s++) {
+      t += h
+      alert = al
+      look += (lk - look) * min(1, h * 3)
+      breath = sin(t * 1.3)
+      const target = clamp01(abs(speed) / gait.walk)
+      level += (target - level) * min(1, h * 1.2)
+      // CPG: frequency from the speed and the stride, Kuramoto coupling to the offsets.
+      const f = (abs(speed) / gait.stride) * (level > 0.02 ? 1 : 0)
+      const ph = limbs.map((l) => l.phase)
+      limbs.forEach((l, a) => {
+        let dphi = f
+        limbs.forEach((o, b) => {
+          if (a === b) return
+          const want = l.offset - o.offset
+          dphi += (gait.coupling * sin(2 * PI * (ph[b] - ph[a] + want))) / (2 * PI)
+        })
+        l.phase = (((l.phase + dphi * h) % 1) + 1) % 1
+      })
+      // Trunk: weight, contacts, damping. No other force holds it up.
+      let Fy = -M * G,
+        Tp = 0,
+        Tr = 0
+      for (const l of limbs) {
+        const { F, at } = limbStep(l, h, speed)
+        const r = [at[0], at[1] - trunk.y, at[2]]
+        Fy += F[1]
+        // The trunk moves forward on the route (kinematic), so the ground slides
+        // under the feet as on a treadmill: only the vertical forces turn the trunk.
+        Tp += -r[2] * F[1]
+        Tr += r[0] * F[1]
+      }
+      Fy -= body.trunk.damping * M * trunk.vy
+      Tp -= body.trunk.angularDamping * body.trunk.inertia[0] * trunk.vp
+      Tr -= body.trunk.angularDamping * body.trunk.inertia[1] * trunk.vr
+      // a weak postural reflex of the back muscles toward a level trunk
+      // in the challenge the back muscles rear the front up (pitch < 0 lifts the front)
+      const rear = body.trunk.rear ?? 0
+      Tp -= body.trunk.posture * (1 + 5 * alert) * body.trunk.inertia[0] * (trunk.pitch + rear * alert)
+      Tr -= (body.trunk.rollPosture ?? body.trunk.posture) * body.trunk.inertia[1] * trunk.roll
+      trunk.vy += (Fy / M) * h
+      trunk.vp += (Tp / body.trunk.inertia[0]) * h
+      trunk.vr += (Tr / body.trunk.inertia[1]) * h
+      trunk.y += trunk.vy * h
+      trunk.pitch += trunk.vp * h
+      trunk.roll += trunk.vr * h
+      headForward()
+      neck.external = -head.mass * G * head.length * sin(neck.angle)
+      motor(h)
+      muscleForces(h)
+      for (const j of joints) jointIntegrate(j, h)
+      stats.steps++
+    }
+    // The soft layers once per frame, with XPBD substeps.
+    placeAll()
+    for (const m of muscles) if (m.shape) muscleGeometry(m)
+    for (const f of fat) {
+      attachPoint(f.at, f.home)
+      xp.pin(f.anchor, f.home[0], f.home[1], f.home[2])
+    }
+    const sub = body.softSubsteps
+    for (let s = 0; s < sub; s++) {
+      xp.step(dt / sub, 1)
+      const hh = dt / sub
+      for (let i = 0; i < xp.n; i++) {
+        if (!xp.w[i]) continue
+        const kk = exp(-keep[i] * hh)
+        const o = i * 3
+        for (let c = 0; c < 3; c++) xp.q[o + c] = xp.p[o + c] - (xp.p[o + c] - xp.q[o + c]) * kk
+      }
+    }
+    for (const f of fat) xp.get(f.particle, f.p)
+    stats.ms = performance.now() - t0
+  }
+  function settle(seconds = 4) {
+    for (let i = 0; i < seconds * 60; i++) step(1 / 60, { speed: 0 })
+  }
+
+  return {
+    body,
+    trunk,
+    limbs,
+    joints,
+    muscles,
+    fat,
+    neck,
+    yaw,
+    headFrame,
+    xp,
+    step,
+    settle,
+    get level() {
+      return level
+    },
+    get time() {
+      return t
+    },
+    stats,
+    trunkPoint: (p, o = [0, 0, 0]) => trunkPoint(p, o),
+    trunkDir: (p, o = [0, 0, 0]) => trunkDir(p, o),
+    headPoint: (p, o = [0, 0, 0]) => headPoint(p, o),
+    segmentPoint: (limb, k, t, off, o = [0, 0, 0]) => segmentPoint(limbByName[limb], k, t, off, o),
+    limb: (name) => limbByName[name],
+    belly: (m, o = [0, 0, 0]) => xp.get(m.belly, o),
+  }
+}
+
+/** Euler angles (degrees, order YXZ as the field compiler reads them) that turn +Y onto `axis`, keeping `side` near +X. */
+export function eulerFromAxes(axis, side) {
+  // Build the orthonormal frame x, y, z with y = axis.
+  const yl = hypot(axis[0], axis[1], axis[2]) || 1
+  const y = [axis[0] / yl, axis[1] / yl, axis[2] / yl]
+  let x = side ?? [1, 0, 0]
+  const d = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
+  x = [x[0] - d * y[0], x[1] - d * y[1], x[2] - d * y[2]]
+  let xl = hypot(x[0], x[1], x[2])
+  if (xl < 1e-6) {
+    x = abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]
+    const e = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]
+    x = [x[0] - e * y[0], x[1] - e * y[1], x[2] - e * y[2]]
+    xl = hypot(x[0], x[1], x[2])
+  }
+  x = [x[0] / xl, x[1] / xl, x[2] / xl]
+  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+  // R = [x y z] columns; YXZ Euler: R = Ry(a) Rx(b) Rz(c).
+  // m12 = -sin(b) -> R[1][2] = z[1]
+  const m12 = z[1]
+  const b = Math.asin(max(-1, min(1, -m12)))
+  let a, c
+  if (abs(m12) < 0.9999999) {
+    a = atan2(z[0], z[2])
+    c = atan2(x[1], y[1])
+  } else {
+    a = atan2(-x[2], x[0])
+    c = 0
+  }
+  const deg = 180 / PI
+  return [b * deg, a * deg, c * deg]
+}

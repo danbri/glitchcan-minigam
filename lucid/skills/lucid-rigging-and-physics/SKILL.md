@@ -133,3 +133,53 @@ its own `PhysicsScene` directly and is unchanged.
   `constraints` only for UI slider coupling.
 - Test in `stinkyfish/demo.html` (Stack A, isolated) to avoid the index.html
   double-physics interaction while iterating.
+
+## Muscle-driven characters (Lucid Goose, December 2026)
+
+The first one is Crumble, concept C, in `lucidleangoose/`:
+`src/engine/characters/anatomy.js` (the simulation, no renderer code),
+`src/worlds/crumble-c-body.js` (his numbers, his SDF shape lists, the channel and
+signal maps), `scripts/fields/crumble.mjs` (builds the near and far field
+documents). Record, numbers and captures: `lucidleangoose/docs/crumble-c-anatomy-20261215.md`.
+The layers: limb chains in reduced coordinates with joint limits; Hill-type
+muscles (activation from a CPG through an equilibrium-point reflex); tendons as
+stiff XPBD links (engine `characters/xpbd.js`); muscle bellies and fat pads as
+XPBD particles with their own density, stiffness and damping; the skin is the
+smooth union of the SDF primitives the particles place. Lessons, each paid for:
+
+- **Contact and joint damping must be implicit.** Explicit damping c·v at
+  1/720 s was unstable on the light hand segments (small inertia, big contact
+  stiffness). Divide by (1 + dt·c·lever²/I) instead.
+- **Treadmill pitch.** With the body held in place and the ground moving under
+  it, the friction forces pitched the trunk forward and he fell on his face.
+  Let only the vertical contact forces turn the trunk, and say so.
+- **Symmetry breaking.** A symmetric body with a lateral-sequence gait still
+  drifted into a steady roll, and one hind foot never lifted. A roll posture
+  reflex (stiffness 40 against weight × lever) fixed it; check every foot's air
+  time, not only the trunk height.
+- **Muscle forces at giant scale.** At 19 m tall the square-cube law means
+  realistic muscle stress cannot hold him up. The forces are 4–8 body weights;
+  say this in the doc, do not hide it.
+- **Volume conservation caps.** Belly thickness r·sqrt(L0/L)·(1 + 0.18a) made
+  knobs under short muscles; cap it (1.35×) and look at a walk sequence from
+  below, not only from the side.
+- **Region hard unions make knobs.** Two field regions meet with a hard union.
+  A deltoid in the trunk region sat on the arm like a knob; put a muscle in the
+  region of the limb it moves, and smooth the trunk with a larger k.
+- **Hair scale for giants.** Strand frequencies chosen for a 1 m animal read as
+  scales or hammered metal on a 19 m one. Scale the strand noise to the body
+  (7 and 18 per metre across, 1.4 and 3 along) and look at phone size.
+- **Flow sign seams.** A 2D strand pattern that uses the sign of a flow vector
+  shows seams (leopard spots, camouflage). Use continuous 3D noise stretched
+  along a comb direction that does not flip.
+- **Do not rotate the noise coordinates by the flow.** It gave wood-grain rings
+  and marble. Warp the input of the noise, do not turn its frame.
+- **Buried colour eggs.** Eyes inside a smooth union with skin vanish or read
+  as a mask. Give the face its own hard-union region and put the eyes in front
+  of the brow.
+- **The layer panel needs `defs`.** A field document without named defs shows
+  no layer rows in the world's layer controls (scripts/worlds-browser.mjs
+  checks it).
+- **Lipschitz bound for hair displacement.** State it: the step is (d + h)/L,
+  with L = 1 + max |∇h| (here 2.07). It is the argument of `step_keeps_sign` in
+  `lean/March.lean`, not a separate proof.
