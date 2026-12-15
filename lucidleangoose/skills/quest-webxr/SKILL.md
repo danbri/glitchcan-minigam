@@ -1,6 +1,6 @@
 ---
 name: quest-webxr
-description: Make Lucid Goose (lucidleangoose/) run well on a Quest in WebXR. Covers the three XR presentation paths (WebGPU eyes copied to an XRWebGLLayer from the canvas or a buffer, and the opt-in XRGPUBinding WebGPU layer, ?xrgpu=1), the URL options (?xrhz, ?xrfov, ?xrgpu, ?xr=buffer, ?xrorigin, ?gputime), the Quest numbers from Meta's IWSDK skill (draw calls, triangles per eye, textures, 72 Hz default and 90 Hz request, foveation) with sources, how to measure (X-menu line, performance report with draws and triangles per eye and Quest warnings, gpu-timing, governor, bench harness, chrome://inspect, OVR Metrics, Perfetto), the status of WebGPU in WebXR (an unstable Editor's Draft) and the plan, and starter WGSL for Adreno (cheap fog, distance fade without discard, single-pass lighting, dithered LOD fade). Marks each item measured, from docs, or untested. Use it before changing world-xr.js, rook-xr.js, rook-present.js, xr-gpu-layer.js, quest-xr.js, draw-count.js or headset shaders, or when a headset report comes in.
+description: Make Lucid Goose (lucidleangoose/) run well on a Quest in WebXR. Covers the XR presentation paths (the XRGPUBinding WebGPU layer, default where detected; the fallback that copies WebGPU eyes to an XRWebGLLayer), the SDF fields at half resolution with a depth-aware upsample on the Quest and phone tiers, the one-tap headset test (?bench=headset), URL options (?xrhz, ?xrfov, ?xr=buffer, ?gputime) and the Stereo motion setting, Meta's Quest numbers with sources, how to measure (X-menu line, performance report, gpu-timing, governor, bench and ?benchab=, OVR Metrics, Perfetto), what WebGPU allows for stereo today, and starter WGSL for Adreno. Marks each item measured, from docs, or untested. Use it before changing world-xr.js, rook-present.js, xr-gpu-layer.js, quest-xr.js, field-upsample.js, field-gpu.js or headset shaders, or when a headset report comes in.
 ---
 
 # Quest WebXR for Lucid Goose
@@ -25,9 +25,9 @@ eye images to the headset:
 
 | path | how | URL | status |
 |---|---|---|---|
-| copy, canvas | eyes rendered by WebGPU to a canvas; `rook-present.js` copies them into an `XRWebGLLayer` with `texSubImage2D` | default | [measured] on a Quest 3 by the owner, docs/quest3-vr-findings-20261214.md |
+| copy, canvas | eyes rendered by WebGPU to a canvas; `rook-present.js` copies them into an `XRWebGLLayer` with `texSubImage2D` | fallback: no binding, or the binding failed earlier in this tab | [measured] on a Quest 3 by the owner, docs/quest3-vr-findings-20261214.md |
 | copy, buffer | same, but the copy goes through a GPU readback buffer | `?xr=buffer` | [measured] in the headless tour (`BUFFER=1 node scripts/xr-tour-browser.mjs`) |
-| WebGPU layer | `XRGPUBinding` projection layer; one WGSL pass per eye writes into the layer's texture array; no WebGL, no `texSubImage2D`, no CPU copy | `?xrgpu=1` (force), `?xrgpu=auto` | [untested] on a headset; the full path ran in Chromium software WebGPU with a stand-in binding (`XRGPU=1 node scripts/xr-tour-browser.mjs`, 2026-12-14) |
+| WebGPU layer | `XRGPUBinding` projection layer; one WGSL pass per eye writes into the layer's texture array; no WebGL, no `texSubImage2D`, no CPU copy | **default where detected** (`navigator.xr`, `XRGPUBinding` and an `xrCompatible` adapter; no URL option since 2026-12-15) | [untested] on a headset; the full path ran in Chromium software WebGPU with a stand-in binding (`XRGPU=1 node scripts/xr-tour-browser.mjs`, 2026-12-14 and 2026-12-15) |
 
 Other parts:
 
@@ -44,8 +44,12 @@ Other parts:
 - Loop: `session.requestAnimationFrame`, not `window.requestAnimationFrame`. [measured]
   by reading world-xr.js, 2026-12-14. The Meta skill says the window loop freezes or
   runs at the wrong rate in XR [docs].
-- Origin: `?xrorigin=fixed` keeps the XR origin fixed in stereo
-  (docs/floating-origin-20261214.md).
+- Origin: the setting **Stereo motion: Fixed place** (Settings, VR section, `#xr-origin`, kept in
+  `localStorage['lucidgoose.xrorigin']`; it was `?xrorigin=fixed` until 2026-12-15) keeps the XR origin fixed in
+  stereo (docs/quest-profiling-20261214.md, "The fixed origin").
+- SDF fields at half resolution on the `quest` and phone tiers (`src/engine/field-upsample.js`): section 7.
+- Eye size: the longest side is at most `EYE_CAP` = 1100 px (quest-xr.js) and at most 75 % of the layer
+  viewport, on the canvas and GPU paths (the buffer path: 704 x cap / 1100). The headset test also runs 1440.
 
 ### URL options (all in `src/engine/quest-xr.js`, unit tests in `tests/quest-xr.test.js`)
 
@@ -55,16 +59,14 @@ Other parts:
 | `?xrhz=native` or `off` | no request; the browser default stays (72 Hz on Quest Browser [docs]) | |
 | `?xrfov=0..1` | `fixedFoveation` on the WebGL layer (copy paths) | 0.4 on a headset |
 | `?xrfov=off` | foveation 0 | |
-| `?xrgpu=1` | try the XRGPUBinding path even after an earlier failure in this tab | off |
-| `?xrgpu=auto` | try it if `navigator.xr` and `XRGPUBinding` exist and no failure is remembered | off |
 | `?xr=buffer` | buffer copy path | canvas copy |
 | `?gputime`, `?gputime=split` | GPU timestamps in the report (docs/quest-profiling-20261214.md) | off |
 
 The X-menu status line shows what was granted, for example
 `90 Hz of 72/90 · foveation 0.4 · path copy`. The frame-rate request is retried once
 after the first presented frame. A failure on the GPU path is kept in
-`sessionStorage['lucidgoose.xrgpu.failed']`, so `auto` uses the copy path for the rest
-of the tab.
+`sessionStorage['lucidgoose.xrgpu.failed']`, so the next session in that tab uses the copy path (a new tab
+tries the GPU path again).
 
 **Trade-off [docs + reasoning, untested]:** 90 Hz gives 11.1 ms per frame against
 13.9 ms at 72 Hz (hz-perfetto-debug, frame budget table). Our deferred model renders
@@ -210,8 +212,8 @@ Headless checks in this container:
   2026-08-12). It is **unstable**. What our code uses from it:
   - `requestSession(..., { optionalFeatures: ['webgpu'] })`; a WebGPU session cannot
     use `XRWebGLLayer` and must use `updateRenderState({ layers })`.
-  - Adapter requested with `xrCompatible: true` (field-gpu.js does this only for
-    `?xrgpu=1|auto`); otherwise `new XRGPUBinding` throws.
+  - Adapter requested with `xrCompatible: true` (field-gpu.js does this whenever `navigator.xr` and
+    `XRGPUBinding` exist, quest-xr.js `wantsXRAdapter`); otherwise `new XRGPUBinding` throws.
   - `binding.createProjectionLayer({ colorFormat, scaleFactor })` gives a texture array,
     one layer per view; `binding.getViewSubImage(layer, view)` gives `colorTexture`,
     `viewport` and `getViewDescriptor()`.
@@ -220,12 +222,12 @@ Headless checks in this container:
   Parts that may change: the feature name, `scaleFactor` and
   `nativeProjectionScaleFactor`, the format list, motion vectors and space warp,
   `enabledFeatures`, and foveation. The draft sets `fixedFoveation` to 0 at creation;
-  an open pull request adds render-target foveation to XRGPUBinding. So foveation is
-  not set on the GPU path yet.
-- Our plan: keep the GPU path off by default. The owner tries `?xrgpu=1` on the Quest.
-  If it works and the report shows lower frame time than the copy path, change the
-  default to `auto`. Any failure falls back to the copy path when the session allows
-  it (a session that granted `webgpu` cannot fall back to a WebGL layer; then the
+  an open pull request adds render-target foveation to XRGPUBinding. world-xr.js sets
+  `fixedFoveation` on the GPU layer as on the WebGL layer when the attribute exists; the
+  browser may ignore it. The status line shows the value read back.
+- Since 2026-12-15 the GPU path is the default wherever the binding is detected; `?xrgpu`
+  is deleted (owner rule: no legacy switches). Any failure falls back to the copy path when the
+  session allows it (a session that granted `webgpu` cannot fall back to a WebGL layer; then the
   session ends with an error and the failure is remembered). Code:
   `src/engine/xr-gpu-layer.js` (`openPresentation`, `createGPUPresentation`),
   `quest-xr.js` (`chooseXRPath`, `sessionUsesWebGPU`), tests in
@@ -296,6 +298,54 @@ fn lodVisible(fragCoord: vec2f, fade: f32) -> bool {
 // Use the complementary test (1-fade) on the other LOD so the two fill the pixel.
 ```
 
+## 7. Half-resolution fields, the headset test, stereo in WebGPU (2026-12-15)
+
+Full write-up and numbers: docs/quest-perf-20261215.md.
+
+**Half-resolution SDF fields [measured in software, 2026-12-15].** On the `quest`, `phone`, `phone-low` and
+`ios-phone` tiers (`field-upsample.js` `fieldScale`) the region fields march into a half-size target and one
+full-screen pass upsamples them: four samples, bilinear weights, no field under 0.5 hit weight, only hits within 5 %
+of the nearest hit's distance mixed; the full-resolution mesh depth (the attachment) cuts the field at nearer meshes.
+The half-size scene depth is the FARTHEST mesh of each 2 x 2 block (reversed Z: `min`), so no visible field surface
+is cut away (Lean `March.half_keeps_visible`). The pixel footprint (state slot 33) is the half target's. Software
+A/B, `?tier=quest`, 640 x 400, same frozen pose: fields pass 0.21-0.30 of full, submission 0.27-0.39; field-pixel
+error MAE 5.7-6.3 levels, PSNR 23.9-24.8 dB (frame 29.4-32.1 dB), the error at silhouettes and thin spikes.
+Lessons:
+- Measure the picture and the time in ONE page with the player frozen: `scripts/half-field-browser.mjs` flips the
+  bench switch `halffield` between frozen frames (`lucidGoose.bench.setToggle`). Two builds at different times
+  differ by 30-40 % from load alone.
+- A full-resolution re-march of the edge pixels (gate depth = near plane off the edges, so other rays stop before
+  their box) gave a better picture (PSNR 27.7 dB) but cost back almost all the gain (submission 0.94 of full). An
+  empty gate still cost 2.8 of 7 s: the cost is the full-resolution fragments of the overlapping region proxies,
+  not the march. A shader that writes `frag_depth` gets no early depth or stencil rejection. Removed.
+- When you test a shader that leaves a binding unused, `layout: 'auto'` drops the binding and the bind group fails
+  validation: the frame is not submitted and the canvas keeps the LAST picture. A "the character vanished" result
+  can be a stale frame. Keep every binding statically used, and check for uncaptured errors.
+- With timestamps on, the half-resolution frame times its three passes apart for free (`timing.apart`).
+
+**The one-tap headset test [ran on the stand-in session only].**
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?bench=headset#dragon (live after the owner's rebuild
+of app/). Tap **Start headset test**, put the headset on, keep still; about 80 s plus loading; it leaves VR by itself;
+tap **Copy report** and paste it. Tour (`src/bench/headset.js` `TOUR`): `dragon`, `patrol`, `london`, each at eye cap
+1100 and 1440 px, 3 s settle and 10 s measured. One line a step: scene, cap, eye size, granted Hz, XR callbacks,
+dropped callbacks, callback interval p50/p95/max, scene FPS, reprojections, GPU eye pair / submission / pass before
+fields / fields / after (median/p95), CPU encode and upload, draws and triangles per eye. Column meanings:
+docs/quest-perf-20261215.md, section 6. Hooks: `player.xrProbe` (frame, end), `xr.visitId`, `xr.setEyeCap`
+(world-xr.js), `setCap` on both presentations. Check here: `HEADSET=1 XRGPU=1 node scripts/xr-tour-browser.mjs`
+(with `SITE_ROOT` and a `CHROMIUM` wrapper that adds `--use-webgpu-adapter=swiftshader`).
+How to read a report: if `fields` is a large share of `submit`, the fields are the cost; if `before_fields` is,
+the meshes; if `dropped` is high while `eye_pair` is under the frame period, the CPU or the compositor is late,
+not our GPU work; compare the 1440 rows with the 1100 rows before raising `EYE_CAP`.
+
+**Stereo in WebGPU, what the specs allow [docs, 2026-12-15].** No multiview in WebGPU; the binding draft gives one
+texture-array layer per view, each its own render pass target. Instanced stereo into a double-wide target with the
+optional `clip-distances` feature, or both eyes in one submission, would both need per-eye copies of every per-view
+uniform buffer: per-view uniforms are written with `queue.writeBuffer`, which lands before the submission, so one
+command buffer for both eyes would draw both with the second eye's uniforms. Not done.
+
+**Owner rules met here:** no old/new switches (`?xrgpu`, `?xrorigin` deleted; the comfort option is a stored
+setting); the A/B switch `halffield` is bench-only.
+
 ## 6. What is not verified (2026-12-14)
 
 - Nothing in this skill ran on a Quest after the owner's 14 December report. Not
@@ -304,6 +354,7 @@ fn lodVisible(fragCoord: vec2f, fade: f32) -> bool {
 - The draw and triangle counts were measured only in software WebGPU.
 - The WGSL snippets compile, but no engine pipeline uses them; their cost on Adreno is not measured.
 
-Live page (after app/ is rebuilt by the owner's build, not by this work):
-https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrgpu=1#dragon
-and the copy path at 72 Hz: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrhz=72#dragon
+Live pages (after app/ is rebuilt by the owner's build, not by this work):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#dragon (the path is chosen by detection),
+72 Hz: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrhz=72#dragon, and the one-tap headset test:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?bench=headset#dragon (section 7).
