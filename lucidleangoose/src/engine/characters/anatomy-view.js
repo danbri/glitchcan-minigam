@@ -50,10 +50,6 @@ export const JOINT_COLOUR = Object.freeze({ hinge: [0.1, 0.75, 0.85], ball: [0.2
 const r3 = (v) => [+v[0].toFixed(3), +v[1].toFixed(3), +v[2].toFixed(3)]
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const len = (v) => hypot(v[0], v[1], v[2])
-const unit = (v) => {
-  const l = len(v) || 1
-  return [v[0] / l, v[1] / l, v[2] / l]
-}
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 
 /**
@@ -62,11 +58,16 @@ const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
  * Every part has id, kind, name and density (kg/m^3); kinds bone, joint, muscle, tendon, fat.
  * soft: where the soft layer (bellies, fat) is solved: on 'gpu' its points are not read back, so belly and fat
  * positions are their guides and homes and fat displacement is null.
+ * The changing values (angles, activation, force, length, belly, tendon ends, fat positions) come from the
+ * simulation's own read API, sim.inspect() (anatomy.js); the sizes, names and the axial skeleton from its body.
  */
 export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {}) {
   const T = (p) => sim.trunkPoint(p)
   const D = (p) => sim.trunkDir(p)
-  const soft = sim.softOn ?? 'cpu'
+  const live = sim.inspect()
+  const soft = live.soft ?? 'cpu'
+  const liveJoint = new Map(live.joints.map((j) => [j.id, j]))
+  const liveMuscle = new Map(live.muscles.map((m) => [m.id, m]))
   const body = sim.body
   const bones = [],
     joints = [],
@@ -81,14 +82,14 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
   for (const limb of sim.limbs) {
     let before = 0
     limb.segments.forEach((seg, k) => {
-      const j = limb.joints[k]
+      const j = liveJoint.get(limb.joints[k].name)
       const a = T(limb.points[k]),
         b = T(limb.points[k + 1])
       const flesh = sqrt(seg.mass / (MATERIALS.muscle.density * PI * seg.length))
       const r = 0.3 * flesh
       bones.push({ id: limb.name + '.' + k, kind: 'bone', name: boneName(limb, k), a: r3(a), b: r3(b), r1: +r.toFixed(3), r2: +(r * 0.8).toFixed(3), length: +seg.length.toFixed(3), mass: +(boneDensity * PI * r * r * seg.length).toFixed(1), density: boneDensity })
       joints.push({
-        id: j.name,
+        id: j.id,
         kind: 'joint',
         name: jointName(limb, k),
         socket: seg.joint ?? 'hinge',
@@ -123,60 +124,60 @@ export function readAnatomy(sim, { id = 'character', name = id, height = 2 } = {
   const head = body.head
   if (head) {
     const skull = sim.headPoint([0, 0, 0])
+    const neck = liveJoint.get('neck'),
+      yaw = liveJoint.get('yaw')
     axial('neck', 'Neck', T(chest), T(head.base), spineR, spineR * 0.9)
     axial('neck.2', 'Upper neck', T(head.base), skull, spineR * 0.9, spineR * 0.8)
     bones.push({ id: 'skull', kind: 'bone', name: 'Skull', c: r3(skull), radii: r3([head.radius * 0.62, head.radius * 0.6, head.radius * 0.7]), q: r3(eulerFromAxes(sim.headFrame.y, sim.headFrame.x)), mass: +(boneDensity * 0.15 * (4 / 3) * PI * head.radius ** 3).toFixed(1), density: boneDensity })
-    joints.push({ id: 'neck', kind: 'joint', name: 'Neck (pitch)', socket: 'hinge', at: r3(T(head.base)), axis: r3(across), plane: { u: r3(down), v: r3(ahead), offset: 0 }, reach: +(0.5 * head.length).toFixed(3), angle: +sim.neck.angle.toFixed(4), rest: sim.neck.rest, lo: sim.neck.lo, hi: sim.neck.hi, rate: +sim.neck.rate.toFixed(4), torque: +(sim.neck.torque ?? 0).toPrecision(4), density: boneDensity })
-    joints.push({ id: 'yaw', kind: 'joint', name: 'Neck (turn)', socket: 'hinge', at: r3(skull), axis: r3(D([0, 1, 0])), plane: { u: r3(ahead), v: r3(across), offset: 0 }, reach: +head.radius.toFixed(3), angle: +sim.yaw.angle.toFixed(4), rest: 0, lo: sim.yaw.lo, hi: sim.yaw.hi, rate: +sim.yaw.rate.toFixed(4), torque: +(sim.yaw.torque ?? 0).toPrecision(4), density: boneDensity })
+    joints.push({ id: 'neck', kind: 'joint', name: 'Neck (pitch)', socket: 'hinge', at: r3(T(head.base)), axis: r3(across), plane: { u: r3(down), v: r3(ahead), offset: 0 }, reach: +(0.5 * head.length).toFixed(3), angle: +neck.angle.toFixed(4), rest: neck.rest, lo: neck.lo, hi: neck.hi, rate: +neck.rate.toFixed(4), torque: +(neck.torque ?? 0).toPrecision(4), density: boneDensity })
+    joints.push({ id: 'yaw', kind: 'joint', name: 'Neck (turn)', socket: 'hinge', at: r3(skull), axis: r3(D([0, 1, 0])), plane: { u: r3(ahead), v: r3(across), offset: 0 }, reach: +head.radius.toFixed(3), angle: +yaw.angle.toFixed(4), rest: 0, lo: yaw.lo, hi: yaw.hi, rate: +yaw.rate.toFixed(4), torque: +(yaw.torque ?? 0).toPrecision(4), density: boneDensity })
   }
-  // muscles: Hill-type, one joint each; length of the muscle-tendon unit L = L0 - sign r (angle - rest)
-  const p = [0, 0, 0]
+  // muscles: Hill-type, one joint each; the length of the muscle-tendon unit is the simulation's (inspect)
   for (const m of sim.muscles) {
-    const j = m.j
-    const L = m.L0 - m.sign * m.r * (j.angle - j.rest)
+    const x = liveMuscle.get(m.name)
+    const L = x.length
     const entry = {
       id: m.name,
       kind: 'muscle',
       name: muscleName(m.name),
-      joint: j.name,
-      drawn: !!m.shape,
-      activation: +m.a.toFixed(4),
-      command: +(m.u ?? 0).toFixed(4),
-      force: +m.force.toPrecision(5),
+      joint: x.joint,
+      drawn: x.drawn,
+      activation: +x.activation.toFixed(4),
+      command: +(x.excitation ?? 0).toFixed(4),
+      force: +x.force.toPrecision(5),
       fmax: m.fmax,
-      force_share: +(m.force / m.fmax).toFixed(4),
+      force_share: +(x.force / m.fmax).toFixed(4),
       length: +L.toFixed(4),
-      rest_length: +m.L0.toFixed(4),
-      length_ratio: +(L / m.L0).toFixed(4),
-      fibre_ratio: +m.lnorm.toFixed(4),
+      rest_length: +x.rest.toFixed(4),
+      length_ratio: +(L / x.rest).toFixed(4),
+      fibre_ratio: +x.fibre.toFixed(4),
       density: MATERIALS.muscle.density,
     }
-    if (m.shape) {
-      const belly = sim.belly(m, p)
-      const dir = unit(sub(m.o, m.i)) // contraction pulls the insertion toward the origin
+    if (x.drawn) {
+      const belly = x.belly
       Object.assign(entry, {
-        origin: r3(m.o),
-        insertion: r3(m.i),
+        origin: r3(x.origin),
+        insertion: r3(x.insertion),
         belly: r3(belly),
-        direction: r3(dir),
-        span: +len(sub(m.i, m.o)).toFixed(3),
+        direction: r3(x.direction), // contraction pulls the insertion toward the origin
+        span: +(x.span ?? len(sub(x.insertion, x.origin))).toFixed(3),
         radius: m.radius,
         thick: +m.thick.toFixed(4),
         mass: +(m.mass ?? 0).toFixed(1),
       })
-      for (const [k, a, b] of [[1, m.o, belly], [2, belly, m.i]]) {
+      for (const [k, a, b] of [[1, x.origin, belly], [2, belly, x.insertion]]) {
         const length = len(sub(b, a))
         tendons.push({ id: m.name + '.t' + k, kind: 'tendon', name: entry.name + (k === 1 ? ', origin tendon' : ', insertion tendon'), muscle: m.name, a: r3(a), b: r3(b), length: +length.toFixed(4), rest_length: +(entry.span / 2).toFixed(4), tension: entry.force, tension_share: entry.force_share, density: MATERIALS.tendon.density })
       }
     }
     muscles.push(entry)
   }
-  for (const f of sim.fat) {
-    const d = soft === 'cpu' ? sub(f.p, f.home) : null
+  for (const f of live.fat) {
+    const d = soft === 'cpu' ? sub(f.position, f.home) : null // on the GPU the position is the home: no readback
     const size = (f.radii[0] + f.radii[1] + f.radii[2]) / 3
-    fat.push({ id: f.name, kind: 'fat', name: fatName(f.name), home: r3(f.home), at: r3(soft === 'cpu' ? f.p : f.home), radii: f.radii, displacement: d && r3(d), lag: d && +len(d).toFixed(4), lag_share: d && +(len(d) / size).toFixed(4), mass: +f.mass.toFixed(1), density: MATERIALS.fat.density })
+    fat.push({ id: f.id, kind: 'fat', name: fatName(f.id), home: r3(f.home), at: r3(f.position), radii: f.radii, displacement: d && r3(d), lag: d && +len(d).toFixed(4), lag_share: d && +(len(d) / size).toFixed(4), mass: +f.mass.toFixed(1), density: MATERIALS.fat.density })
   }
-  return { character: id, name, height, soft, time: +(sim.time ?? 0).toFixed(3), frame: 'actor: metres, +Y up, +Z forward', bones, joints, muscles, tendons, fat }
+  return { character: id, name, height, soft, time: +(live.time ?? sim.time ?? 0).toFixed(3), frame: 'actor: metres, +Y up, +Z forward', bones, joints, muscles, tendons, fat }
 }
 
 const SIDE = { L: 'left', R: 'right' }

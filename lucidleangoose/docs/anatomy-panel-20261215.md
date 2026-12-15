@@ -76,8 +76,13 @@ by tension / peak; fat from pale yellow to red by lag / radius; bones ivory; joi
 `src/engine/characters/anatomy-view.js` `readAnatomy(sim, …)` is the one place that reads the simulation. It returns
 plain data: bones, joints (socket, axis, plane, angle, rest, lo, hi, rate, torque), muscles (activation, command,
 force, fmax, length, rest length, origin, insertion, belly, unit direction insertion → origin), tendons (two per
-drawn muscle; tension = the muscle force, in series), fat (displacement, lag). When the soft-body agent's read API for
-per-part and per-joint state lands, only this function changes.
+drawn muscle; tension = the muscle force, in series), fat (displacement, lag). It takes the changing values
+(joint angles, rates and torques; muscle activation, excitation, force, length, rest, fibre length, origin,
+insertion, belly, direction; fat position) from the simulation's own read API `sim.inspect()` (anatomy.js, commit
+74b22260 of the soft-body work), and adds what the panel needs and inspect does not give: bone radii and masses,
+the axial skeleton (girdles, spine, neck, skull), the hinge plane for the limit sectors, peak force (fmax) and
+plain names. For a soft body of the model kind (the jellyfish) the API is `inspectSoft(model, state)` and
+`jellyfish.inspect()`, which is async on the GPU path (one readback); no provider uses it yet.
 
 Today, with the soft layer on the GPU (`sim.softOn === 'gpu'`), the CPU has no fat or belly positions (no readback):
 `fat[].lag` is null, the bellies are the guide points, and the tool says so in a `note`. The inner muscle and fat
@@ -105,6 +110,9 @@ Measured (Node, this container, loaded machine; `scripts/anatomy-browser.mjs` fo
 | on, all layers, CPU (read + 118 channels) | about 1.4 ms a frame |
 | on, muscles only, CPU | about 0.9 ms a frame |
 | sim step for comparison | about 0.4 ms |
+
+After the switch to `sim.inspect()` (a quieter machine): off 8 ns, on all layers 0.5 ms, muscles only 0.6 ms,
+sim step 0.14 ms (Node, read + channels, 118 primitives).
 
 Page measurements (`scripts/anatomy-browser.mjs`, 390 × 844, WebGPU on Dawn SwiftShader, interleaved A/B, 24
 frames an arm, medians; arm A is the plain look with the panel closed):
@@ -150,8 +158,9 @@ low resolution.
 
 - Real GPUs, phones and the Quest (all pictures are software WebGPU).
 - The WebGL2 stage: it bakes fields to meshes every 2 s and has no ghost; the inner field bakes like any other.
-- People in the crowd band, the jellyfish and Parkie register no provider yet. The jellyfish has no CPU state in GPU
-  mode; it waits for the soft-body read API.
+- People in the crowd band, the jellyfish and Parkie register no provider yet. The jellyfish now has a read API
+  (`jellyfish.inspect()`, async on the GPU path); a provider for it needs an async read and a field of its ring
+  muscles and sockets, not bones.
 - Fat lag and belly positions in GPU mode as numbers (see above); tendon ends use the guide points there.
 - The overlay projects with `player.camera`, not with a camera derived from a compositor camera node (an overhead or
   inset camera node would misplace the arrows).
