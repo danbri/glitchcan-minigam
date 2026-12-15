@@ -52,6 +52,7 @@ import { createDriftGen } from '../engine/titan-gen.js'
 import { titanSkyAt } from '../engine/titan-time.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { BLOCK_LOTS, farOfBlock, planBlock, tubeOff, tubeSpans } from './titan-city-plan.js'
+import { addRobotaxis } from './robotaxis.js'
 import { createCityStream, STREAM_DEFAULTS } from './titan-city-stream.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { globeCamera } from '../engine/globe-camera.js'
@@ -1624,6 +1625,8 @@ export async function titanCity(world, sun) {
     snow.mesh.geometry.dispose()
     planet?.geometry.dispose()
   })
+  // Robotaxis at the tube stations (robotaxis.js, docs/vehicles-20261215.md); ?tubes=0 drops them with the tubes.
+  if (options.tubes) addRobotaxis(world, { root, at, tiltAt, heightAt, shown: () => stream.shownDetail(), eye: () => eyeAt, look: () => clock.look })
   // Credits: the Sources panel (WORLD_SOURCES.titancity in engine/sources.js).
 
   return { ...start, viewpoints }

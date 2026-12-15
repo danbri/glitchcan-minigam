@@ -294,6 +294,18 @@ fn placeNight(local:vec3f,base:vec3f,wp:vec3f,sun:vec3f,gain:f32)->vec3f{
   return night*gain*(.62*mean*warm*wall+.05*base);
 }
 
+// A clear coat (car paint, glass; vehicles.js userData.coat in draw.glow.w): the
+// sky cube reflected by Fresnel's law (Schlick), and a sharp sun glint.
+fn coatOver(rgb:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,k:f32)->vec4f{
+  let nv=clamp(dot(n,v),0.,1.);
+  let f=k*(.04+.96*pow(1.-nv,5.));
+  let env=textureSampleLevel(citySky,albedoSampler,reflect(-v,n),0.).rgb;
+  var key=draw.key.rgb;
+  if(draw.bodyUp.w>.5){key*=smoothstep(-.035,.07,dot(sun,upAt(wp)));}
+  let glint=key*k*.18*pow(max(dot(n,normalize(sun+v)),0.),900.)*step(0.,dot(n,sun));
+  return vec4f(mix(rgb,env,f)+glint,f);
+}
+
 @fragment fn fs(i:Vary)->@location(0) vec4f {
   let face=cross(dpdy(i.wp),dpdx(i.wp));
   let v=normalize(draw.eyeTime.xyz-i.wp);
@@ -327,6 +339,7 @@ fn placeNight(local:vec3f,base:vec3f,wp:vec3f,sun:vec3f,gain:f32)->vec3f{
       let base=rgb;
       rgb=litMesh(base,n,v,sun,i.wp);
       if(draw.haze.w>0.){rgb+=placeNight(i.local,base,i.wp,sun,draw.haze.w);}
+      if(draw.glow.w>0.){let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w); rgb=c.rgb; alpha=mix(alpha,1.,c.w);}
     }
   }
   if(i.wp.y+draw.origin.y<draw.mask.z || alpha<draw.mask.w){discard;}
@@ -969,6 +982,8 @@ export function createMeshGPU(device, format, depthFormat) {
       }
       // Night windows of place-layer models (placeNight); the haze slot is free outside kind 21.
       values[75] = kind === 0 ? (m.userData?.nightWindows ?? 0) : 0
+      // Clear coat of vehicle paint and glass (coatOver); the glow slot is free outside kind 21.
+      values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
       const skyView = view.panorama ?? emptySky
       const ground = texture(view.world?.aerial)
       if (

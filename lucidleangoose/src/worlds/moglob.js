@@ -24,6 +24,7 @@ import { parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
 import { gapMesh, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
+import { addCabs, cabOptions } from './moglob-cabs.js'
 
 const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
@@ -323,6 +324,16 @@ export async function moglob(world, sun) {
     }
   }
 
+  // Yellow cabs on the road network and a rank by One Canada Square (moglob-cabs.js, docs/vehicles-20261215.md).
+  const cabOpts = cabOptions(undefined, governor.tier)
+  const cabs = cabOpts.on
+    ? addCabs(world, { roads, toLocal: frame.toLocal, centre: [centre[0], centre[2]], roadY, scale: SCALE, options: cabOpts })
+    : null
+  if (cabs) {
+    world.moglob.cabs = cabs
+    declareSources(world, ['goose-vehicles'])
+  }
+
   // Credits: the Sources panel (engine/sources.js, docs/sources-and-credits-20261214.md).
   // The base set is WORLD_SOURCES.moglob; terrain adds its DEM, geoid and world relief.
   if (terrain) declareSources(world, ['copernicus-glo90', 'egm96', 'etopo2022'])
@@ -374,6 +385,7 @@ export async function moglob(world, sun) {
     update(camera, controls) {
       globeCam.update(camera, controls)
       updateSky(camera, controls)
+      cabs?.view(camera)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800
       const K = height / (2 * Math.tan(fov / 2))

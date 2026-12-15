@@ -156,6 +156,13 @@ export const SOURCES = Object.freeze({
     attribution: 'Made in Lucid Goose (danbri/glitchcan-minigam).',
     homepage: 'https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose',
   },
+  'goose-vehicles': {
+    name: 'Cab and robotaxi models (Lucid Goose)',
+    provides: 'The yellow cabs in Moglob and the robotaxis of Titan, built in code',
+    licence: { name: 'Made in this project', url: null },
+    attribution: 'Cab and robotaxi models built in code in Lucid Goose (engine/vehicle-model.js): generic shapes, no maker\'s design, badge, wordmark or licence number.',
+    homepage: 'https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/vehicles-20261215.md',
+  },
   software: {
     name: 'three.js, cannon-es, Lucide and other software',
     provides: 'Rendering, physics and icons',
