@@ -70,6 +70,14 @@ fn spin(q:vec4f,v:vec3f)->vec3f {
   return v + 2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
 }
 fn unit(p:vec3f)->vec3f {return p*inverseSqrt(max(1e-18,dot(p,p)));}
+// A dithered cross-fade of a region (Range lower.w; characters/body.js): w > 0 keeps the share w of the surface
+// points, w < 0 the rest after the share -w. The hash is of the point in the actor's frame, so both eyes of a
+// headset keep the same points (a screen pattern would differ between the eyes).
+fn ditherCut(w:f32,p:vec3f)->bool{
+ if(w==0.){return false;}
+ let h=fract(sin(dot(floor(p*48.),vec3f(12.9898,78.233,37.719)))*43758.5453);
+ return select(h>=w,h<-w,w<0.);
+}
 fn sq(p:vec2f)->f32{return dot(p,p);}
 fn edgeOffset(p:vec2f,d:vec2f)->vec2f {
  return p-d*clamp(dot(p,d)/max(dot(d,d),1e-12),0.,1.);
@@ -791,7 +799,7 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  if(t<0.){discard;return Fragment();}
  let p=ro+t*rd;
  let clip=vp*vec4f(p,1);
- if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
+ if(clip.z<=0. || clip.z>clip.w || ditherCut(range.lower.w,p)){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  regionInfo=info;
  let n=unit(skin.grad);
@@ -873,7 +881,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  if(t<0.){discard;return Fragment();}
  let p=origin+ray*t;
  let clip=vp*vec4f(p,1);
- if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
+ if(clip.z<=0. || clip.z>clip.w || ditherCut(block.lower.w,p)){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  regionInfo=info;
  let normal=unit(skin.grad);

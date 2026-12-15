@@ -275,6 +275,8 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
             g.min.toArray(meta, j)
             g.max.toArray(meta, j + 4)
           }
+          // lower.w: a dithered cross-fade of the region (field-shader.js ditherCut; 0 none)
+          meta[j + 3] = g.fade ?? 0
           meta[j + 8] = g.offset
           meta[j + 9] = g.shapes.length
           meta[j + 10] = g.op === 'smoothUnion' ? 1 : g.op.endsWith('ubtract') ? 2 : 3

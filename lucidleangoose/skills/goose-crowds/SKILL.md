@@ -1,23 +1,31 @@
 ---
 name: goose-crowds
-description: Work on the people of Lucid Goose (lucidleangoose/) — the shared character module src/engine/characters/ (gait, minds, crowd, XPBD, bodies) and the crowds built on it - Drift City's district round the eye (src/worlds/titan-crowd.js, #titancity), the street loops of Squibb's patrol, Crumble's walk and the Moglob street (src/worlds/street-crowd.js), the lantern market. Levels of detail from full bodies to dots, the near-band budget and cap per device tier, ?crowd=<n>, the crowd stats in list_characters, how to measure CPU (Node, not the software-rendered page), and the mistakes made getting to thousands of people. Use when adding people to a world, changing LOD, budgets or bodies, or measuring crowd cost.
+description: Work on the people of Lucid Goose (lucidleangoose/) — the shared character module src/engine/characters/ (gait with the low-gravity lope, minds, crowd, XPBD, the one parametric SDF person and its bakes, bodies with cross-faded levels) and the crowds built on it - Drift City's district round the eye (src/worlds/titan-crowd.js, #titancity), the street loops of Squibb's patrol, Crumble's walk and the Moglob street (src/worlds/street-crowd.js), the lantern market. Levels of detail from full bodies to dots, the near-band budget and cap per device tier, ?crowd=<n>, the crowd stats in list_characters, how to measure CPU (Node, not the software-rendered page), and the mistakes made getting to thousands of people. Use when adding people to a world, changing LOD, budgets or bodies, or measuring crowd cost.
 ---
 
 # Crowds in Lucid Goose
 
-Design and numbers: `lucidleangoose/docs/characters-20261215.md` (section 10 for the crowds). This file is the
-lessons.
+Design and numbers: `lucidleangoose/docs/characters-20261215.md` (section 10 for the crowds, section 11 for the
+SDF people, the market, the lope, the cross-fade and the spread rebuild). This file is the lessons.
 
 ## Shape
 
 - One module, `src/engine/characters/`. A world gives places (`home`, `work`, `stall`, `bench`, `spot`), a
   `groundAt`, a clock, and optionally `route(x0, z0, x1, z1)` (waypoints), `start(k, r)` (spawn points) and, each
-  frame, `movers` (big bodies: Squibb, Crumble) to `system.update(dt, { eye, personBody, movers })`.
+  frame, `movers` (big bodies: Squibb, Crumble) and `pxPerM` (`body.js pxPerMetre(camera)`) to
+  `system.update(dt, { eye, personBody, movers, pxPerM })`.
+- One definition of a person: `characters/person-field.js` (a Lucid fieldVersion 1 `Person` def, parameters bound
+  to channels). Near and mid people are live SDF (one `crowdProgram` per level, a slot per person, drawn as a
+  field fleet of one: one draw each); far and dot people are meshes tessellated once a page from the mid program
+  (`tessellatePerson`) and posed in the mesh vertex stage (gpu-mesh.js kind 29). Change the look in
+  person-field.js only; the bakes follow.
 - There is no old/new switch. The owner (2026-12-15): "crumble=old switch ... more and more hardcoded cruft".
   Compare with a build of an earlier commit, never with a runtime flag. A count (`?crowd=<n>`) is fine.
-- Levels: near (full pose, feet on ground, XPBD hem and bag, avoidance), mid (full pose, 7 low capsules drawn),
-  far (one low capsule and a head, moves every 4th frame, no avoidance), dot (8-triangle form, moves every 16th
-  frame, LOD rechecked every 4th), hidden. Five people draws whatever the count.
+- Levels by height on screen in CSS pixels (`nearPx`, `midPx`, `farPx`, `dotPx`; 10 % hysteresis): near (full
+  pose, feet on ground, XPBD hem and bag, avoidance; live SDF, 28 primitives), mid (full pose; live SDF, 18), far
+  (468-triangle bake, moves every 4th frame), dot (102-triangle bake, every 16th), hidden. The live slots are
+  capped per tier (`sdfSlots`: 12 + 32 desktop, 4 + 12 Quest and phone); the rest drop a level. Four people draws
+  whatever the count. A level change cross-fades for `FADE` (0.35 s) with a dither on object-space position.
 - The budget (`lod.budgetMs`) and the cap (`lod.maxBand`) act on the near band only: `stats.bandMs` = poses +
   secondary physics + contacts. Far and dot people are a fixed cost per person; rings cannot shrink it.
   When near + mid passes `maxBand` the rings go at once to sqrt(maxBand / n) of their size.
@@ -25,7 +33,9 @@ lessons.
 ## Mistakes already made (do not repeat)
 
 - Straight lines on a street grid walk through buildings. Drift City people walk the pavement lines
-  (`pavementRoute`); street loops walk the loop's pavement on the walker's left (`loopRouteOf`).
+  (`pavementRoute`, `marketRoute`); street loops walk the loop's pavement on the walker's left (`loopRouteOf`),
+  cross to the target's side in the last 12 m and go square off the pavement to it. Doors are on the loop's outside
+  (a walking loop encloses a park or a block); Moglob passes `avoid` (its OSM greens) so no spot or door is on grass.
 - Spawning anywhere in the bounds puts people inside buildings and far from the eye: spawn on spots, most near
   the eye (`start`).
 - Drift's neon-strip blocks have two homes for hundreds of people: everyone friends with everyone and two doors.
@@ -39,5 +49,23 @@ lessons.
 - Page CPU numbers from the headless software renderer are 20 to 60 times the Node numbers (frames seconds
   apart, a cold JIT, 4 loaded cores). The steady cost is `node scripts/crowds-cpu.mjs`; the page script
   `scripts/crowds-browser.mjs` is for draws, triangles, captures and that nothing breaks.
-- Rebuilding Drift City's district (the eye left the middle block) takes about 0.5 s at 2,000 people in the
-  headless page: a hitch. Not yet spread over frames.
+- Rebuilding Drift City's district in one go stalled the page 0.15 to 0.45 s. It is now generators
+  (`districtPlaceSteps`, `characterSteps`, `dressPeople`) stepped 3 ms a frame; the old district fades out as
+  baked meshes and gives its live programs back before the new bodies borrow them. A step must be small: 150
+  people a step was 8 to 18 ms in Node; 40 people a step is under 6 ms. A first compile of the crowd programs
+  (about 50 ms near, 95 ms mid) happens once a page, at the first district.
+- Parameter names collide silently: the girths were first called `rHip`, `rKnee`, `rElbow` ..., the same names as
+  the right-side joints, so `personSignals` wrote a number over a joint and the right limbs were posed at nonsense
+  points. Girths are `w<Part>`; a test checks PARAMS has no duplicates.
+- The baked meshes carry the palette in the instance matrix's bottom row and colour (5-6-5 bits plus a byte, exact in
+  f32 up to 2^24). The instance buffer must stay float32 for this; a half-float or unorm upload would break it.
+- `canvas.height` is the render resolution, which the governor lowers (Lite): pixel levels from it put the near band
+  at 3 m on a phone. Use the CSS height (`clientHeight`).
+- A market jams in three ways, each seen in Node (`t4`-style runs: people within 30 m, the most in a 3 x 3 m cell,
+  how many walk at under 0.25 m/s): (1) every walker on the same pavement line meets the counter-flow head on: each
+  walker gets a lane (0.25 to 1.15 m to the left of its way); (2) a straight leg from the pavement to a counter goes
+  through the back of the stall row: `marketRoute` goes in by an end or a gap between stalls; (3) too many goals on
+  too few places: browse and sit goals count per place (`busy`, released by `dropGoal` too, not only by
+  `setGoal`), eat goes to the shortest queue, and an aisle has five spots, not 27. Walkers held up for a second
+  squeeze past (`squeeze` shrinks the contact radius by up to 45 %).
+- Wanderers that never stop look like a conveyor: 40 % of strolls stop 6 to 22 s at the spot.

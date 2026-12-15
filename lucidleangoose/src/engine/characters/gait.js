@@ -49,7 +49,7 @@ export function hash01(a, b = 0, c = 0) {
  * age: years; build: 0 slight .. 1 heavy; mood: -1 low .. 1 bright; hurry: 0..1.
  * Every field is plain data, so an author or an agent may override any of it.
  */
-export function bodyParams(seed, { age = 35, build, mood = 0 } = {}) {
+export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81 } = {}) {
   const r = (k) => hash01(seed, k, 7001)
   const child = age < 14
   const elder = age > 64
@@ -87,12 +87,35 @@ export function bodyParams(seed, { age = 35, build, mood = 0 } = {}) {
     hipTwist: 0.06 + 0.06 * r(10),
     asym: (r(11) - 0.5) * 0.25, // a little of one arm more than the other
     phase0: r(12),
+    // low gravity (Titan, 1.35 m/s^2): a lope, a float phase between steps (gaitShape); 0 on Earth
+    gravity,
+    lope: clamp((9.81 - gravity) / 7.5),
+    push: 0.3 + 0.16 * r(13), // vertical speed at take-off of a lope step at the preferred pace, m/s
+    stanceTime: (child ? 0.34 : 0.42) + 0.1 * r(14), // s on the ground a lope step
+    drift: [r(15) * 6.28, r(16) * 6.28], // phases of the slow variation of step and swing
   }
+}
+
+/**
+ * The gait at speed v: { Lc (m a cycle), beta (stance share of a foot), k (the lope's weight), flight (s in the
+ * air a step), apex (m, the pelvis's rise in it) }. On Earth a walk (beta > 0.5, double support); in low gravity,
+ * moving at a purpose, a lope: each step a stance of stanceTime and a ballistic flight of 2 vy / g, so the
+ * cycle is 2 (stance + flight) s long and the stance share under a half.
+ */
+export function gaitShape(b, v) {
+  const walkL = b.stride * b.leg * clamp(0.6 + 0.4 * (v / b.pace), 0.55, 1.45)
+  const walkBeta = b.stance - 0.04 * clamp(v / b.pace - 1, -1, 1)
+  const k = (b.lope ?? 0) * clamp((v / b.pace - 0.35) / 0.4)
+  if (k <= 0) return { Lc: walkL, beta: walkBeta, k: 0, flight: 0, apex: 0 }
+  const vy = b.push * clamp(v / b.pace, 0.5, 1.4)
+  const flight = (2 * vy) / b.gravity
+  const T = 2 * (b.stanceTime + flight)
+  return { Lc: mix(walkL, Math.max(walkL, v * T), k), beta: mix(walkBeta, b.stanceTime / T, k), k, flight, apex: (b.gravity * flight * flight) / 8 }
 }
 
 /** The cycle length (m, one step of each foot) at speed v (m/s). */
 export function cycleLength(b, v) {
-  return b.stride * b.leg * clamp(0.6 + 0.4 * (v / b.pace), 0.55, 1.45)
+  return gaitShape(b, v).Lc
 }
 
 function v3(out, i, x, y, z) {
@@ -127,7 +150,7 @@ function reach(out, ia, im, ic, la, lb, dx, dy, dz) {
 
 /**
  * Write the pose into out (Float32Array of JOINT_COUNT * 3, local frame).
- * s: { phase (cycles, from distance), speed (m/s), walk, sit, talk, browse (0..1 weights),
+ * s: { phase (cycles, from distance), speed (m/s), walk, sit, talk, browse, carry (0..1 weights),
  *      lookYaw, lookPitch (rad), lean (rad, sideways, into a turn), surge (rad, forward, from
  *      acceleration), stumble [x, z] (m, a push the body is recovering from), t (s, clock for breath
  *      and idle), gesture (0..1 envelope), nod (0..1), seat (m, seat height), groundL, groundR
@@ -142,8 +165,13 @@ export function poseInto(out, b, s) {
   const t = s.t ?? 0
   const v = s.speed ?? 0
   const phase = s.phase ?? 0
-  const Lc = cycleLength(b, max(v, 0.3))
-  const beta = b.stance - 0.04 * clamp(v / b.pace - 1, -1, 1)
+  const shape = gaitShape(b, max(v, 0.3))
+  const Lc = shape.Lc
+  const beta = shape.beta
+  // the lope's weight (low gravity) and a slow drift of step height and swing, different for everybody, so no two
+  // cycles are the same (two incommensurate periods of the distance walked)
+  const lk = shape.k * m
+  const drift = b.drift ? 1 + 0.14 * sin(TAU * phase * 0.37 + b.drift[0]) + 0.08 * sin(TAU * phase * 1.13 + b.drift[1]) : 1
   const breath = sin(t * (1.6 + 0.4 * hash01(b.seed, 3)) + b.phase0 * TAU)
   // idle weight shift: slow, different for everybody
   const shift = (1 - m) * (1 - sit) * 0.03 * sin(t * 0.37 + b.phase0 * 9) * (0.6 + b.weight)
@@ -168,7 +196,7 @@ export function poseInto(out, b, s) {
     } else {
       const u = (p - beta) / (1 - beta)
       z = Lc * beta * (-0.5 + quintic(u))
-      lift = 16 * u * u * (1 - u) * (1 - u) * b.lift * b.leg
+      lift = 16 * u * u * (1 - u) * (1 - u) * (b.lift * drift + 0.05 * lk) * b.leg
       roll[k] = (0.45 - 0.7 * u) * m
     }
     const width = b.hipW * 0.5 + 0.02 * b.weight
@@ -186,12 +214,19 @@ export function poseInto(out, b, s) {
   const c2 = cos(TAU * 2 * (phase + 0.06)) // lowest at double support
   const hipH = b.thigh + b.shin + b.ankle
   const standY = hipH * (0.975 - 0.02 * b.weight) + Math.min(gL, gR)
-  let walkY = standY - 0.025 * hipH * m * clamp(v / b.pace, 0.3, 1.6) - b.bounce * m * c2
+  let walkY = standY - 0.025 * hipH * m * clamp(v / b.pace, 0.3, 1.6) - b.bounce * m * c2 * (1 - lk)
   // a long stride needs a lower pelvis: the planted leg must reach both ends of the stance without stretching
   const half = 0.5 * Lc * beta * m + b.hipW * 0.5 * sin(b.hipTwist * m) + 0.25 * b.foot
   const legL = (b.thigh + b.shin) * 0.985
   const reachY = Math.min(gL, gR) + b.ankle + b.foot * 0.25 + sqrt(max(0, legL * legL - half * half))
   if (walkY > reachY) walkY = reachY - b.bounce * m * 0.5 * (1 + c2)
+  // the lope: the pelvis flies a parabola between steps (apex g T^2 / 8) and the knees give in each stance
+  if (lk > 0) {
+    let u2 = phase * 2
+    u2 -= Math.floor(u2)
+    const st = 2 * beta
+    walkY += lk * (u2 < st ? -0.035 * b.leg * sin((Math.PI * u2) / st) : 4 * shape.apex * ((u2 - st) / (1 - st)) * (1 - (u2 - st) / (1 - st)))
+  }
   const seatY = (s.seat ?? 0.46) + 0.04
   const py = mix(walkY + 0.006 * breath * (1 - m), seatY, sit)
   const px = b.sway * m * support + shift + stx
@@ -199,7 +234,7 @@ export function poseInto(out, b, s) {
   v3(out, J.pelvis, px, py, pz)
 
   // ---- torso: posture, the lean of speed and acceleration, the twist against the legs ----
-  const lean = b.posture + 0.05 * m * clamp(v / b.pace, 0, 1.6) + (s.surge ?? 0) + 0.12 * browse - 0.1 * sit + 0.04 * stz * 10
+  const lean = b.posture + 0.05 * m * clamp(v / b.pace, 0, 1.6) + 0.1 * lk + (s.surge ?? 0) + 0.12 * browse - 0.1 * sit + 0.04 * stz * 10
   const side = (s.lean ?? 0) + 0.25 * stx
   const twist = b.hipTwist * m * sin(TAU * phase)
   const tl = b.torso * (1 - 0.03 * sit)
@@ -230,11 +265,11 @@ export function poseInto(out, b, s) {
     v3(out, iS, sx, sy, sz)
     // swing opposite to the leg on the same side
     const legPhase = phase + (k === 0 ? 0 : 0.5)
-    const amp = b.armSwing * (1 + sd * b.asym) * m * clamp(0.5 + 0.6 * (v / b.pace), 0.4, 1.5)
+    const amp = b.armSwing * (1 + sd * b.asym) * m * clamp(0.5 + 0.6 * (v / b.pace), 0.4, 1.5) * (1 - 0.45 * lk) * (2 - drift)
     const swing = -amp * sin(TAU * legPhase - 0.35)
     const L = b.upperArm + b.foreArm
-    // hand target: hanging, swung, or raised for talk or browse
-    let hx = sx + sd * b.armOut * L * 0.5
+    // hand target: hanging, swung, or raised for talk or browse (a lope holds the arms out a little, for balance)
+    let hx = sx + sd * (b.armOut + 0.22 * lk) * L * 0.5
     let hy = sy - L * 0.93 * cos(swing)
     let hz = sz + L * 0.93 * sin(swing) + 0.03
     // talking: hands come up and move with the words (one side more)
@@ -248,6 +283,11 @@ export function poseInto(out, b, s) {
     hx = mix(hx, sx - sd * 0.05, br)
     hy = mix(hy, sy - 0.35 * L, br)
     hz = mix(hz, sz + 0.75 * L, br)
+    // carrying a box: both hands under it, in front of the chest (the swing nearly gone)
+    const cr = clamp(s.carry ?? 0) * (1 - sit)
+    hx = mix(hx, sx - sd * 0.07, cr)
+    hy = mix(hy, sy - 0.42 * L + 0.01 * sin(TAU * phase * 2), cr)
+    hz = mix(hz, sz + 0.5 * L, cr)
     // sitting: hands on the thighs
     hx = mix(hx, sx - sd * 0.06, sit)
     hy = mix(hy, seatY + 0.12, sit)

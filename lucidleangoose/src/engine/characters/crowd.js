@@ -123,7 +123,8 @@ export class Crowd {
               if (j <= i) continue
               const b = bodies[j]
               const ex = b.x - a.x, ez = b.z - a.z
-              const rr = a.r + b.r
+              // two people held up face to face turn their shoulders and squeeze past (squeeze 0..1, system.js)
+              const rr = (a.r + b.r) * (1 - 0.45 * Math.max(a.squeeze ?? 0, b.squeeze ?? 0))
               const d2 = ex * ex + ez * ez
               pairs++
               if (d2 >= rr * rr) continue

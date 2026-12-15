@@ -92,16 +92,35 @@ export class Mind {
     if (g && g.kind === 'talk' && g.until > t) return null
     const options = []
     const add = (score, goal) => options.push([score + 0.08 * rand(), goal])
+    // a place of a kind within 60 m when there is one (a market round the corner, not one across the district)
+    // and not full (cap: people with a goal there, the place's busy count): null when every one is
+    const pick = (list, cap = Infinity) => {
+      const open = list.filter((q) => !((q.busy ?? 0) >= cap))
+      if (!open.length) return null
+      if (self?.x == null) return open[Math.floor(rand() * open.length)]
+      const close = open.filter((q) => Math.abs(q.x - self.x) < 60 && Math.abs(q.z - self.z) < 60)
+      const from = close.length ? close : open
+      return from[Math.floor(rand() * from.length)]
+    }
     if (duty === 'home') add(2, { kind: 'home', place: this.home })
     if (duty === 'work' && this.work) add(1.6 + 0.4 * (1 - this.needs.hunger), { kind: 'work', place: this.work })
     const free = duty === 'free' || (duty === 'work' && !this.work)
     const stalls = places.byKind('stall')
     if (stalls.length) {
-      add(this.needs.hunger * 1.4 + (free ? 0.2 : -0.6), { kind: 'eat', place: stalls[Math.floor(rand() * stalls.length)].id })
-      add(free ? 0.35 + 0.5 * id.curious : -1, { kind: 'browse', place: stalls[Math.floor(rand() * stalls.length)].id })
+      // food from the stall with the shortest queue near by; none when every queue is long
+      const near = self?.x == null ? stalls : stalls.filter((q) => Math.abs(q.x - self.x) < 60 && Math.abs(q.z - self.z) < 60)
+      let food = null
+      for (const q of near.length ? near : stalls) {
+        const n = (q.queue?.length ?? 0) + rand() * 1.5
+        if (!food || n < food[0]) food = [n, q]
+      }
+      if (food && food[0] < 5) add(this.needs.hunger * 1.4 + (free ? 0.2 : -0.6) - 0.08 * food[0], { kind: 'eat', place: food[1].id })
+      const look = pick(stalls, 4)
+      if (look) add(free ? 0.5 + 0.5 * id.curious : -1, { kind: 'browse', place: look.id })
     }
     const benches = places.byKind('bench')
-    if (benches.length) add(this.needs.rest * (id.role === 'elder' ? 1.6 : 1.1) + (free ? 0 : -0.8), { kind: 'sit', place: benches[Math.floor(rand() * benches.length)].id })
+    const seat = benches.length ? pick(benches, 2) : null
+    if (seat) add(this.needs.rest * (id.role === 'elder' ? 1.6 : 1.1) + (free ? 0 : -0.8), { kind: 'sit', place: seat.id })
     if (free) add(0.3 + 0.2 * (1 - id.patient), { kind: 'wander' })
     if (id.role === 'child' && self.guardian) add(free ? 1.2 : 0.1, { kind: 'follow', with: self.guardian })
     options.sort((a, b) => b[0] - a[0])

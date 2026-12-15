@@ -1,66 +1,135 @@
-// The default body of the shared characters: every bone a tapered capsule and
-// every head a sphere, all people in two instanced draws (limbs, heads), plus
-// coat hems and bags from the secondary physics. Level of detail: near and mid
-// people get every bone (14 bones, coat, bag, head and hair); mid people seven low-poly capsules (torso, arms,
-// thighs, shins) and a head from the same pose; far people one low capsule and a head; dots (the farthest seen)
-// one form of eight triangles in the person's clothes colour, bobbing with the gait phase; hidden people
-// nothing. Five draws for people at every distance: limbs, heads, low limbs, low heads, dots.
-// Other bodies (an SDF figure, a splat, a skinned mesh) can read the same world
-// poses (system.people[i].world, gait.js JOINTS). three.js; metres inside root,
-// which the world scales and places. Docs: docs/characters-20261215.md, section 5.
+// The bodies of the shared characters: every person is the one SDF definition of person-field.js, drawn at the
+// level its height on screen asks for (system.js sets p.lod from p.px), with a dithered cross-fade when the level
+// changes. Four draws for all people, whatever the count:
+//   near   live SDF, the near program (about 22 primitives a person): one field draw for every near person
+//   mid    live SDF, the mid program (about 11 primitives): one field draw
+//   far    a mesh baked once from the mid program (each primitive tessellated, 6 sides), posed in the vertex
+//          stage from the person's gait phase (gpu-mesh.js kind 29): one instanced draw
+//   dot    the same bake at 4 sides with the torso, head, legs and coat only: one instanced draw
+// The live levels have slots (tier caps); a person over the cap is drawn at the next level down. Under WebGL2
+// (no field renderer) everyone near, mid and far is the far mesh, unposed (three.js's own shader).
+// The cross-fade: both levels drawn for FADE s, the incoming keeping a growing share of its surface points and the
+// outgoing the rest, chosen by a hash of the point in the person's frame (field-shader.js ditherCut, gpu-mesh.js
+// kind 29), so both eyes of a headset cut the same points.
+// Docs: docs/characters-20261215.md, section 11.
 import {
-  CapsuleGeometry,
+  BufferGeometry,
   Color,
+  Float32BufferAttribute,
+  Frustum,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  OctahedronGeometry,
+  Sphere,
   SphereGeometry,
-  Vector3,
+  Uint32BufferAttribute,
 } from 'three'
-import { BONES, J } from './gait.js'
+import { fleetObject } from '../field-fleet.js'
+import { fleetLight } from '../vehicle-sdf.js'
+import { crowdProgram, personLook, personPalette, personProgram, personSignals, SLOTS, tessellatePerson } from './person-field.js'
 
-const PER_PERSON = BONES.length + 3 // bones, coat hem, bag strap, bag
-// a mid person: torso, two arms (shoulder to wrist), two thighs, two shins
-const MID_BONES = [[J.pelvis, J.neck, 0.09], [J.lShoulder, J.lWrist, 0.027], [J.rShoulder, J.rWrist, 0.027], [J.lHip, J.lKnee, 0.038], [J.lKnee, J.lAnkle, 0.03], [J.rHip, J.rKnee, 0.038], [J.rKnee, J.rAnkle, 0.03]]
-const MID_PARTS = MID_BONES.length
+/** Pixels of the viewport per metre at a metre's distance, for the eye's camera (system.update's pxPerM). Pixels
+ * of the page (CSS), not of the canvas: a lowered render resolution does not change the levels. */
+export function pxPerMetre(camera = globalThis.player?.camera, height = globalThis.player?.canvas?.clientHeight) {
+  const h = height || globalThis.innerHeight || 600
+  return h / (2 * Math.tan((((camera?.fov ?? 45) * Math.PI) / 180) / 2))
+}
+/** Seconds of a level change's cross-fade. */
+export const FADE = 0.35
+/** Live SDF slots by tier: near and mid people drawn as fields at most (the rest one level down). */
+export function sdfSlots(tier = 'desktop') {
+  if (tier === 'quest') return { near: 4, mid: 12 }
+  if (/phone/.test(tier)) return { near: 4, mid: 12 }
+  return { near: 12, mid: 32 }
+}
+const LEVELS = ['near', 'mid', 'far', 'dot']
 
-/** createBodies(system, { max, full }) -> { root, update(), dispose(), counts } */
-export function createBodies(system, { max = system.people.length, full = 200 } = {}) {
+// ---- the programs and the bakes, made once a page and shared (a program is lent to one body set at a time) ----
+const pool = { near: [], mid: [] }
+function borrow(level, slots) {
+  const free = pool[level].find((c) => !c.used && c.slots.length >= slots)
+  if (free) {
+    free.used = true
+    return free
+  }
+  const c = crowdProgram(level, slots)
+  c.used = true
+  pool[level].push(c)
+  return c
+}
+let bakes = null
+function bakeMeshes() {
+  if (bakes) return bakes
+  const mid = personProgram('mid')
+  const geo = (t) => {
+    const g = new BufferGeometry()
+    g.setAttribute('position', new Float32BufferAttribute(t.position, 3))
+    g.setAttribute('normal', new Float32BufferAttribute(t.normal, 3))
+    g.setAttribute('wall', new Float32BufferAttribute(t.wall, 4))
+    g.setAttribute('panel', new Float32BufferAttribute(t.panel, 4))
+    // WebGL2 (three.js's shader): a grey by slot, tinted by the person's upper colour
+    const grey = [0.95, 0.8, 0.6, 0.35, 0.25, 0.7, 0.6, 0.1, 0.7]
+    const col = new Float32Array((t.position.length / 3) * 3)
+    for (let i = 0; i < col.length / 3; i++) col.fill(grey[t.panel[i * 4]] ?? 0.7, i * 3, i * 3 + 3)
+    g.setAttribute('color', new Float32BufferAttribute(col, 3))
+    g.setIndex(new Uint32BufferAttribute(t.index, 1))
+    g.computeBoundingSphere()
+    g.userData.triangles = t.triangles
+    return g
+  }
+  const far = tessellatePerson(mid, { sides: 6, rings: 4 })
+  const dot = tessellatePerson(mid, { sides: 3, rings: 2, keep: (p) => ['Torso', 'Head', 'LegL', 'LegR', 'Skirt', 'Helmet'].includes(p) })
+  bakes = { far: geo(far), dot: geo(dot) }
+  return bakes
+}
+
+// ---- the packing of a far or dot person's instance (gpu-mesh.js kind 29 reads it) ----
+// colours as 5-6-5 bits in the low 16 bits of a float, a byte of other data above them (exact in f32)
+const c565 = (c) => (Math.round(Math.min(1, Math.max(0, c[0])) * 31) << 11) | (Math.round(Math.min(1, Math.max(0, c[1])) * 63) << 5) | Math.round(Math.min(1, Math.max(0, c[2])) * 31)
+
+/** The look and palette of each person, in steps (a generator: yields every 100 people); createBodies keeps them. */
+export function* dressPeople(system, titan = false) {
+  for (const p of system.people) {
+    p.dress = personLook(p, titan)
+    p.palette = personPalette(p, p.dress)
+    if (p.k % 100 === 99) yield
+  }
+}
+
+/** createBodies(system, { world, tier, titan, sunUp }) -> { root, update(view), counts, dispose() } */
+export function createBodies(system, { world = null, tier = 'desktop', titan = false, sunUp = null } = {}) {
   const root = new Group()
   root.name = 'Characters'
-  const limbGeo = new CapsuleGeometry(0.5, 1, 2, 7)
-  // the capsule runs from y = -1 to 1 (two units with its caps): put its base at the origin
-  limbGeo.translate(0, 1, 0)
-  const headGeo = new SphereGeometry(1, 12, 8)
-  const cloth = new MeshStandardMaterial({ roughness: 0.82, metalness: 0 })
-  const skin = new MeshStandardMaterial({ roughness: 0.6, metalness: 0 })
-  // full bodies for at most `full` people (the budget's rings keep fewer near and mid); the rest draw as far forms
-  const fullCap = Math.min(max, full)
-  const limbCap = fullCap * PER_PERSON + 64
-  const limbs = new InstancedMesh(limbGeo, cloth, limbCap)
-  const heads = new InstancedMesh(headGeo, skin, fullCap * 2 + 8)
-  // the low forms of mid and far people: the same shapes with fewer triangles
-  const loLimbGeo = new CapsuleGeometry(0.5, 1, 1, 5)
-  loLimbGeo.translate(0, 1, 0)
-  const loHeadGeo = new SphereGeometry(1, 7, 5)
-  const loLimbs = new InstancedMesh(loLimbGeo, cloth, max * MID_PARTS + 64)
-  const loHeads = new InstancedMesh(loHeadGeo, skin, max + 8)
-  loLimbs.name = 'Characters · low limbs'
-  loHeads.name = 'Characters · low heads'
-  // the dot: a spindle from the feet to the head (unit height, its base at the origin)
-  const dotGeo = new OctahedronGeometry(0.5, 0)
-  dotGeo.translate(0, 0.5, 0)
-  const dotMat = new MeshStandardMaterial({ roughness: 0.85, metalness: 0 })
-  const dots = new InstancedMesh(dotGeo, dotMat, max + 8)
-  limbs.name = 'Characters · limbs'
-  heads.name = 'Characters · heads'
-  dots.name = 'Characters · dots'
-  for (const m of [limbs, heads, loLimbs, loHeads, dots]) {
+  const caps = sdfSlots(tier)
+  const live = { near: borrow('near', caps.near), mid: borrow('mid', caps.mid) }
+  const fleets = {}
+  for (const level of ['near', 'mid']) {
+    const c = live[level]
+    c.program.visibleGroups = []
+    const o = fleetObject(c.program, 1, 'Characters · SDF ' + level)
+    o.fieldFleet.count = 1
+    fleets[level] = o
+    root.add(o)
+  }
+  const owner = { near: new Array(live.near.slots.length).fill(null), mid: new Array(live.mid.slots.length).fill(null) }
+  const n = system.people.length
+  const { far: farGeo, dot: dotGeo } = bakeMeshes()
+  const material = new MeshStandardMaterial({ roughness: 0.85, metalness: 0, vertexColors: true })
+  // the vertex stage poses and colours it (gpu-mesh.js kind 29)
+  material.userData.crowd = true
+  const meshes = {}
+  for (const [level, g] of [['far', farGeo], ['dot', dotGeo]]) {
+    const m = new InstancedMesh(g, material, n + 8)
+    m.instanceColor = new InstancedBufferAttribute(new Float32Array((n + 8) * 4), 4)
+    m.name = 'Characters · ' + level
     m.frustumCulled = false
     m.count = 0
+    // the instance matrices carry the palette in their bottom row: no three.js picking on them
+    m.raycast = () => {}
+    meshes[level] = m
     root.add(m)
   }
   // lanterns (glowing) and props of the places, if the system has any
@@ -68,14 +137,13 @@ export function createBodies(system, { max = system.people.length, full = 200 } 
   const lanternMat = new MeshBasicMaterial({ color: '#ffb35c' })
   const lanternMesh = new InstancedMesh(glowGeo, lanternMat, Math.max(1, system.lanterns.length))
   lanternMesh.name = 'Characters · lanterns'
-  const propMesh = new InstancedMesh(headGeo, new MeshStandardMaterial({ roughness: 0.5 }), Math.max(1, system.props.length))
+  const propMesh = new InstancedMesh(glowGeo, new MeshStandardMaterial({ roughness: 0.5 }), Math.max(1, system.props.length))
   propMesh.name = 'Characters · loose things'
   for (const m of [lanternMesh, propMesh]) {
     m.frustumCulled = false
     root.add(m)
   }
   const c = new Color()
-  // lanterns of a given colour (a place's lantern list may name one): the colour per instance, brighter for the bloom
   if (system.lanterns.some((l) => l.color)) {
     lanternMat.color.set('#ffffff')
     system.lanterns.forEach((l, i) => lanternMesh.setColorAt(i, c.set(l.color ?? '#ffb35c').multiplyScalar(l.color ? 2.4 : 1)))
@@ -84,143 +152,300 @@ export function createBodies(system, { max = system.people.length, full = 200 } 
   system.props.forEach((q, i) => propMesh.setColorAt(i, c.setHSL((0.02 + 0.12 * ((i * 0.37) % 1)) % 1, 0.75, 0.45)))
   if (propMesh.instanceColor) propMesh.instanceColor.needsUpdate = true
 
+  // per person: the look, the palette and its packing, once
+  for (const p of system.people) {
+    // (a district built over frames dresses its people in steps beforehand: dressPeople)
+    p.dress ??= personLook(p, titan)
+    p.palette ??= personPalette(p, p.dress)
+    p.dl = null // the level drawn
+    p.fl = null // the level fading out
+    p.fa = 1 // the fade's progress
+    p.sdf = { near: -1, mid: -1 }
+  }
+  const frustum = new Frustum(),
+    localVP = new Matrix4(),
+    sphere = new Sphere()
   const m4 = new Matrix4()
-  const a = new Vector3(), b = new Vector3(), u = new Vector3(), x = new Vector3(), z = new Vector3()
-  const up = new Vector3(0, 1, 0)
-  const colours = system.people.map((p) => {
-    const col = (h) => new Color().setHSL(h[0], h[1], h[2])
-    return { skin: col(p.colours.skin), top: col(p.colours.top), legs: col(p.colours.legs), coat: col(p.colours.coat), hair: col(p.colours.hair) }
-  })
-  const boneColour = (k, pc, coat) => (k <= 1 || k === 12 ? (coat ? pc.coat : pc.top) : k <= 5 ? (coat && k % 2 === 0 ? pc.coat : pc.top) : k <= 9 || k === 13 ? pc.legs : pc.legs)
-
-  // a capsule from a to b with radius r (metres)
-  function segment(mesh, i, ax, ay, az, bx, by, bz, r, colour) {
-    a.set(ax, ay, az)
-    b.set(bx, by, bz)
-    u.subVectors(b, a)
-    const len = u.length()
-    if (len < 1e-5) u.set(0, 1, 0)
-    else u.divideScalar(len)
-    x.crossVectors(Math.abs(u.y) > 0.99 ? z.set(1, 0, 0) : up, u).normalize()
-    z.crossVectors(x, u)
-    // the capsule is two units long with caps; scale its length to len, its width to 2r
-    const sy = Math.max(len, 2 * r) / 2
-    m4.set(x.x * 2 * r, u.x * sy, z.x * 2 * r, ax, x.y * 2 * r, u.y * sy, z.y * 2 * r, ay, x.z * 2 * r, u.z * sy, z.z * 2 * r, az, 0, 0, 0, 1)
-    mesh.setMatrixAt(i, m4)
-    mesh.setColorAt(i, colour)
-  }
-  function sphere(mesh, i, px, py, pz, rx, ry, rz, colour, heading = 0) {
-    const s = Math.sin(heading), co = Math.cos(heading)
-    m4.set(co * rx, 0, s * rz, px, 0, ry, 0, py, -s * rx, 0, co * rz, pz, 0, 0, 0, 1)
-    mesh.setMatrixAt(i, m4)
-    if (colour) mesh.setColorAt(i, colour)
+  const counts = { near: 0, mid: 0, far: 0, dot: 0, fading: 0, people: 0, regions: 0, triangles: 0, draws: 0, sdfMs: 0 }
+  const cand = { near: [], mid: [] }
+  let lastT = null
+  // the whole set fading in (a new district, dir 1) or out (the old one, dir -1; it gives its live programs back)
+  let all = null
+  let released = false
+  function release() {
+    if (released) return
+    released = true
+    for (const l of ['near', 'mid']) {
+      live[l].used = false
+      live[l].program.visibleGroups = []
+      for (const s of live[l].slots) (s.on = false), (s.person = null)
+      fleets[l].visible = false
+      owner[l].fill(null)
+    }
+    for (const p of system.people) p.sdf.near = p.sdf.mid = -1
   }
 
-  const counts = { limbs: 0, heads: 0, lowLimbs: 0, lowHeads: 0, dots: 0, people: 0 }
-  function update() {
-    let nl = 0,
-      nh = 0,
-      ml = 0,
-      mh = 0,
-      nd = 0,
-      np = 0
-    const ph = system.physics
+  function visible(p, cull) {
+    if (!cull) return true
+    sphere.center.set(p.x, p.y + p.body.H * 0.5, p.z)
+    sphere.radius = p.body.H * 0.75
+    return frustum.intersectsSphere(sphere)
+  }
+  // give person p a slot of a live level (keeps the one it has)
+  function slotFor(level, p) {
+    if (p.sdf[level] >= 0) return p.sdf[level]
+    const own = owner[level]
+    const k = own.indexOf(null)
+    if (k < 0) return -1
+    own[k] = p
+    p.sdf[level] = k
+    return k
+  }
+  function liveSlot(level, p) {
+    if (p.dl !== level && p.fl !== level) return freeSlot(level, p)
+    if (slotFor(level, p) >= 0) return
+    if (p.dl === level) (p.dl = 'far'), (p.fa = 1), (p.fl = null)
+    else p.fl = null
+  }
+  function freeSlot(level, p) {
+    const k = p.sdf[level]
+    if (k < 0) return
+    owner[level][k] = null
+    p.sdf[level] = -1
+  }
+
+  /** view: { dt } (seconds since the last call; from the system's clock when not given). */
+  function update(view = {}) {
+    const t = system.time
+    const dt = view.dt ?? (lastT == null ? 0 : Math.max(0, t - lastT))
+    lastT = t
+    const gl = world?.renderedBy === 'webgl2'
+    // the eye's frustum in the people's frame (no culling in a headset: both eyes see more than the camera)
+    const cam = globalThis.player?.camera
+    const xr = !!globalThis.player?.renderer?.xr?.isPresenting
+    const cull = !!cam && !xr
+    root.updateWorldMatrix(true, false)
+    if (cull) {
+      cam.updateMatrixWorld()
+      localVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(root.matrixWorld)
+      frustum.setFromProjectionMatrix(localVP, cam.coordinateSystem)
+    }
+    // 1. the level each person asks for: the system's level, live levels by size within the slots
+    cand.near.length = cand.mid.length = 0
     for (const p of system.people) {
-      if (p.lod === 'hidden' || p.indoors) continue
-      np++
-      const pc = colours[p.k]
-      const H = p.body.H
-      if (p.lod === 'dot') {
-        // the low form, as wide as the shoulders, bobbing twice a gait cycle when walking
-        const bob = p.speed > 0.2 ? 0.03 * H * Math.abs(Math.sin(p.phase * Math.PI * 2)) : 0
-        const w = 0.26 * H * (0.9 + 0.3 * p.body.weight)
-        sphere(dots, nd++, p.x, p.y + bob, p.z, w, H, w * 0.7, p.coat ? pc.coat : pc.top, p.heading)
+      if (p.indoors || p.lod === 'hidden') {
+        p.want = null
         continue
       }
-      if (p.lod === 'far' || p.lastPose < 0) {
-        // one capsule from the ground to the shoulders, and the head
-        segment(loLimbs, ml++, p.x, p.y, p.z, p.x, p.y + H * 0.8, p.z, H * 0.11, p.coat ? pc.coat : pc.top)
-        sphere(loHeads, mh++, p.x, p.y + H * 0.91, p.z, p.body.headR, p.body.headR * 1.15, p.body.headR, pc.skin)
+      if (gl || released) {
+        p.want = p.lod === 'dot' ? 'dot' : 'far'
         continue
       }
-      const w = p.world
-      if (p.lod === 'mid' || nl + PER_PERSON > limbCap) {
-        for (let k = 0; k < MID_PARTS; k++) {
-          const [i0, i1, rr] = MID_BONES[k]
-          const r = rr * H * (k === 0 || k > 2 ? 0.9 + 0.4 * p.body.weight : 1)
-          segment(loLimbs, ml++, w[i0 * 3], w[i0 * 3 + 1], w[i0 * 3 + 2], w[i1 * 3], w[i1 * 3 + 1], w[i1 * 3 + 2], r, k === 0 ? (p.coat ? pc.coat : pc.top) : k < 3 ? pc.top : pc.legs)
-        }
-        const hr = p.body.headR
-        sphere(loHeads, mh++, w[J.head * 3], w[J.head * 3 + 1], w[J.head * 3 + 2], hr * 0.95, hr * 1.12, hr, pc.skin, p.heading + p.look.yaw)
-        continue
+      if ((p.lod === 'near' || p.lod === 'mid') && p.lastPose >= 0 && visible(p, cull)) (p.lod === 'near' ? cand.near : cand.mid).push(p)
+      p.want = p.lod === 'dot' ? 'dot' : 'far'
+    }
+    cand.near.sort((a, b) => b.px - a.px)
+    let keepNear = 0
+    for (const p of cand.near) {
+      if (keepNear < caps.near) (p.want = 'near'), keepNear++
+      else cand.mid.push(p)
+    }
+    cand.mid.sort((a, b) => b.px - a.px)
+    let keepMid = 0
+    for (const p of cand.mid) if (keepMid < caps.mid) (p.want = 'mid'), keepMid++
+    // 2. fades, slots
+    counts.near = counts.mid = counts.far = counts.dot = counts.fading = counts.people = 0
+    let nf = 0,
+      nd = 0
+    const ia = { far: meshes.far.instanceMatrix.array, dot: meshes.dot.instanceMatrix.array }
+    const ic = { far: meshes.far.instanceColor.array, dot: meshes.dot.instanceColor.array }
+    if (!released) for (const vis of [live.near, live.mid]) for (const s of vis.slots) s.on = false
+    if (all) all.g = Math.min(1, all.g + dt / FADE)
+    // the share of a set fading in or out (the dither codes below)
+    const whole = all ? (all.dir > 0 ? Math.max(0.002, all.g) : -Math.max(0.002, all.g)) : 0
+    for (const p of system.people) {
+      if (p.want !== p.dl) {
+        // a new level: the old one fades out (a fade under way restarts from the level drawn now)
+        p.fl = p.dl
+        p.dl = p.want
+        p.fa = p.fl && p.dl ? 0 : 1
+      } else if (p.fa < 1) p.fa = Math.min(1, p.fa + dt / FADE)
+      if (p.fa >= 1) p.fl = null
+      // a live level that cannot get a slot shows the next level down at once
+      if (!released) {
+        liveSlot('near', p)
+        liveSlot('mid', p)
       }
-      for (let k = 0; k < BONES.length; k++) {
-        const [i0, i1, rr] = BONES[k]
-        let r = rr * H
-        if (k === 0) r *= 0.9 + 0.5 * p.body.weight
-        if (k >= 6 && k <= 9) r *= 0.9 + 0.4 * p.body.weight
-        segment(limbs, nl++, w[i0 * 3], w[i0 * 3 + 1], w[i0 * 3 + 2], w[i1 * 3], w[i1 * 3 + 1], w[i1 * 3 + 2], r, boneColour(k, pc, p.coat))
-      }
-      // head and hair, turned with the look
-      const hx = w[J.head * 3], hy = w[J.head * 3 + 1], hz = w[J.head * 3 + 2]
-      const hr = p.body.headR
-      const yaw = p.heading + p.look.yaw
-      sphere(heads, nh++, hx, hy, hz, hr * 0.9, hr * 1.12, hr, pc.skin, yaw)
-      sphere(heads, nh++, hx - Math.sin(yaw) * hr * 0.18, hy + hr * 0.22, hz - Math.cos(yaw) * hr * 0.18, hr * 0.95, hr * 0.85, hr * 1.02, pc.hair, yaw)
-      // coat hem (from the secondary physics when near; hanging straight otherwise)
-      const s = p.slot >= 0 ? system.slots[p.slot] : null
-      if (p.coat) {
-        let ex, ey, ez
-        if (s && s.hem >= 0) (ex = ph.p[s.hem * 3]), (ey = ph.p[s.hem * 3 + 1]), (ez = ph.p[s.hem * 3 + 2])
-        else {
-          const back = 0.06 * H
-          ex = w[J.pelvis * 3] - Math.sin(p.heading) * back
-          ey = Math.max(w[J.lKnee * 3 + 1], w[J.chest * 3 + 1] - p.body.torso * 1.15)
-          ez = w[J.pelvis * 3 + 2] - Math.cos(p.heading) * back
-        }
-        segment(limbs, nl++, w[J.chest * 3], w[J.chest * 3 + 1], w[J.chest * 3 + 2], ex, ey, ez, 0.105 * H * (0.9 + 0.4 * p.body.weight), pc.coat)
-      }
-      if (p.bag) {
-        const sx = w[J.rShoulder * 3], sy = w[J.rShoulder * 3 + 1], sz = w[J.rShoulder * 3 + 2]
-        let bx, by, bz
-        if (s && s.bag >= 0) (bx = ph.p[s.bag * 3]), (by = ph.p[s.bag * 3 + 1]), (bz = ph.p[s.bag * 3 + 2])
-        else (bx = sx - Math.cos(p.heading) * 0.05), (by = sy - 0.42 * (H / 1.7)), (bz = sz + Math.sin(p.heading) * 0.05)
-        segment(limbs, nl++, sx, sy, sz, bx, by, bz, 0.008 * H, pc.legs)
-        segment(limbs, nl++, bx, by - 0.07, bz, bx, by + 0.12, bz, 0.075 * (H / 1.7), pc.hair)
+      // the system keeps posing people drawn live (a mid person fading to far still moves its limbs)
+      p.posed = p.sdf.near >= 0 || p.sdf.mid >= 0
+      if (!p.dl) continue
+      counts.people++
+      if (p.fl) counts.fading++
+      const a = p.fl ? p.fa : 1
+      for (let side = 0; side < 2; side++) {
+        const level = side === 0 ? p.dl : p.fl
+        if (!level || (all && side === 1)) continue
+        const code = all ? whole : p.fl ? (side === 0 ? a : -a) : 0
+        if (level === 'near' || level === 'mid') writeSlot(level, p.sdf[level], p, code)
+        else if (level === 'far') writeInstance(ia.far, ic.far, nf++, p, code, gl)
+        else writeInstance(ia.dot, ic.dot, nd++, p, code, gl)
+        counts[level]++
       }
     }
-    limbs.count = nl
-    heads.count = nh
-    loLimbs.count = ml
-    loHeads.count = mh
-    dots.count = nd
-    for (const m of [limbs, heads, loLimbs, loHeads, dots]) {
+    // 3. the live programs: the parts of the slots in use, their channels from the poses
+    const t0 = performance.now()
+    let regions = 0
+    if (all && all.g >= 1 && all.dir > 0) all = null
+    for (const level of released ? [] : ['near', 'mid']) {
+      const c = live[level]
+      const vis = c.program.visibleGroups
+      vis.length = 0
+      for (const s of c.slots) {
+        if (!s.on) continue
+        for (const e of s.groups) if (!e.feature || s.features & e.feature) vis.push(e.group)
+      }
+      // nobody live at this level now or last frame: nothing to pose (the program compares every channel)
+      const any = vis.length > 0
+      if (any || c.lastAny) c.program.update()
+      c.lastAny = any
+      for (const s of c.slots)
+        if (s.on)
+          for (const e of s.groups) {
+            if (e.group.fade !== s.fade) {
+              e.group.fade = s.fade
+              e.group.boundsVersion++
+            }
+          }
+      regions += vis.length
+      const f = fleets[level].fieldFleet
+      f.matrices[0].copy(root.matrixWorld)
+      f.light = fleetLight(world, sunUp ? sunUp() : (world?.sky?.sunUp ?? (world?.preset?.night ? -1 : 1)))
+      fleets[level].visible = vis.length > 0 && !gl
+    }
+    counts.sdfMs = performance.now() - t0
+    counts.regions = regions
+    meshes.far.count = nf
+    meshes.dot.count = nd
+    for (const m of [meshes.far, meshes.dot]) {
       m.instanceMatrix.needsUpdate = true
-      if (m.instanceColor) m.instanceColor.needsUpdate = true
+      m.instanceColor.needsUpdate = true
     }
+    counts.triangles = nf * farGeo.userData.triangles + nd * dotGeo.userData.triangles
+    counts.draws = (nf ? 1 : 0) + (nd ? 1 : 0) + (fleets.near.visible ? 1 : 0) + (fleets.mid.visible ? 1 : 0)
+    counts.regions = released ? 0 : counts.regions
     // lanterns and props
-    system.lanterns.forEach((l, i) => sphere(lanternMesh, i, ph.p[l.bob * 3], ph.p[l.bob * 3 + 1], ph.p[l.bob * 3 + 2], 0.13, 0.17, 0.13))
+    const ph = system.physics
+    system.lanterns.forEach((l, i) => {
+      m4.makeScale(0.13, 0.17, 0.13).setPosition(ph.p[l.bob * 3], ph.p[l.bob * 3 + 1], ph.p[l.bob * 3 + 2])
+      lanternMesh.setMatrixAt(i, m4)
+    })
     lanternMesh.count = system.lanterns.length
     lanternMesh.instanceMatrix.needsUpdate = true
-    system.props.forEach((q, i) => sphere(propMesh, i, ph.p[q.i * 3], ph.p[q.i * 3 + 1], ph.p[q.i * 3 + 2], q.r, q.r, q.r))
+    system.props.forEach((q, i) => {
+      m4.makeScale(q.r, q.r, q.r).setPosition(ph.p[q.i * 3], ph.p[q.i * 3 + 1], ph.p[q.i * 3 + 2])
+      propMesh.setMatrixAt(i, m4)
+    })
     propMesh.count = system.props.length
     propMesh.instanceMatrix.needsUpdate = true
-    counts.limbs = nl
-    counts.heads = nh
-    counts.dots = nd
-    counts.lowLimbs = ml
-    counts.lowHeads = mh
-    counts.people = np
     return counts
   }
+
+  // a live slot's channels from the person's pose; share: the dither code (0 none, > 0 fading in, < 0 out)
+  function writeSlot(level, k, p, share) {
+    const c = live[level]
+    const s = c.slots[k]
+    s.on = true
+    s.features = p.dress.features | (p.carry ? 64 : 0)
+    s.fade = share === 0 ? 0 : share > 0 ? Math.max(0.002, share) : Math.min(-0.002, share)
+    const sig = c.program.signals
+    // the slot's channel names, made once
+    const keys = (s.keys ??= {})
+    // the secondary points (coat hem, bag) when near and simulated
+    const sl = p.slot >= 0 ? system.slots[p.slot] : null
+    const ph = system.physics
+    const hem = sl && sl.hem >= 0 ? [ph.p[sl.hem * 3], ph.p[sl.hem * 3 + 1], ph.p[sl.hem * 3 + 2]] : null
+    const bag = sl && sl.bag >= 0 ? [ph.p[sl.bag * 3], ph.p[sl.bag * 3 + 1], ph.p[sl.bag * 3 + 2]] : null
+    // the slot's own arrays (the program snapshots values; it compares them each update)
+    const out = (s.signals ??= {})
+    if (s.person !== p) {
+      s.person = p
+      for (const key in out) delete out[key]
+    }
+    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look: { outfit: p.dress.outfit, features: s.features }, palette: p.palette, hem, bag, carry: p.carry })
+    for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
+  }
+
+  function writeInstance(a, col, i, p, share, gl) {
+    const H = p.body.H,
+      s = H / 1.7,
+      wide = s * (0.88 + 0.28 * p.body.weight) * (p.dress.outfit === 'suit' ? 1.1 : 1)
+    // far and dot people move every few frames: drawn where they are now (the step since they moved)
+    const lag = p.acc ?? 0
+    const x = p.x + (p.lod === 'far' || p.lod === 'dot' ? p.vx * lag : 0),
+      z = p.z + (p.lod === 'far' || p.lod === 'dot' ? p.vz * lag : 0)
+    const sh = Math.sin(p.heading),
+      ch = Math.cos(p.heading)
+    const o = i * 16
+    // columns: x (the person's left, scaled), y, z (forward), position; the bottom row carries the palette
+    a[o] = ch * wide
+    a[o + 1] = 0
+    a[o + 2] = -sh * wide
+    a[o + 4] = 0
+    a[o + 5] = s
+    a[o + 6] = 0
+    a[o + 8] = sh * wide * 0.95
+    a[o + 9] = 0
+    a[o + 10] = ch * wide * 0.95
+    a[o + 12] = x
+    a[o + 13] = p.y
+    a[o + 14] = z
+    const pal = p.palette
+    const k = i * 4
+    if (gl) {
+      a[o + 3] = a[o + 7] = a[o + 11] = 0
+      a[o + 15] = 1
+      col[k] = pal.upper[0] ** 0.45
+      col[k + 1] = pal.upper[1] ** 0.45
+      col[k + 2] = pal.upper[2] ** 0.45
+      col[k + 3] = 1
+      return
+    }
+    const walk = Math.min(1, p.speed / Math.max(0.3, p.body.pace))
+    const phase = (((p.phase % 1) + 1) % 1) * 255
+    // the fade byte: 0 none, 1..127 fading in (share of the surface), 128..255 fading out
+    const fade = share === 0 ? 0 : share > 0 ? Math.max(1, Math.round(share * 127)) : 128 + Math.round(-share * 127)
+    // the colours packed once a person (5-6-5 bits each), a byte added each frame
+    const c = (p.c565 ??= [c565(pal.skin), c565(pal.upper), c565(pal.lower), c565(pal.hair), c565(pal.shoe), c565(pal.coat), c565(pal.hat)])
+    col[k] = c[0] + 65536 * (phase & 255)
+    col[k + 1] = c[1] + 65536 * ((walk * 255) & 255)
+    col[k + 2] = c[2] + 65536 * ((p.dress.features | (p.carry ? 64 : 0)) & 255)
+    col[k + 3] = c[3] + 65536 * fade
+    a[o + 3] = c[4] + 65536 * (((p.body.lope ?? 0) * 255) & 255)
+    a[o + 7] = c[5]
+    a[o + 11] = c[6]
+    a[o + 15] = 0
+  }
+
   update()
   return {
     root,
     update,
     counts,
+    slots: caps,
+    programs: { near: live.near.program, mid: live.mid.program },
+    /** Fade the whole set in (dir 1) or out (dir -1: its live programs go back to the pool at once, its people
+     * fade as baked meshes) over FADE seconds. */
+    fadeAll(dir) {
+      all = { dir, g: 0 }
+      if (dir < 0) release()
+    },
     dispose() {
-      for (const g of [limbGeo, headGeo, glowGeo, dotGeo, loLimbGeo, loHeadGeo]) g.dispose()
-      for (const m of [cloth, skin, lanternMat, propMesh.material, dotMat]) m.dispose()
+      release()
+      glowGeo.dispose()
+      material.dispose()
+      lanternMat.dispose()
+      propMesh.material.dispose()
     },
   }
 }
+export { LEVELS, SLOTS }

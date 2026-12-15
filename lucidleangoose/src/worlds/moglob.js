@@ -21,7 +21,7 @@ import { createTerrain, localToGeodetic } from '../engine/terrain.js'
 import { REGION_BASES, WORLD_BASE, geoidSampler, mergeWorldBases, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { Matrix4, Vector3 } from 'three'
-import { parseGreens, placeTrees } from './moglob-greens.js'
+import { inGreen, parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
 import { GAP_MIRROR, GAP_NEAR, gapMesh, gapMinor, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
@@ -330,6 +330,7 @@ export async function moglob(world, sun) {
 
   // Evocative nature: illustrative SDF trees in OSM parks, woods and scrub,
   // on the terrain. ?trees=0 turns them off. docs/sdf-nature-20261214.md
+  let greenRings = null // the greens in metres: the street crowd keeps off their grass
   if (options.trees.on) {
     try {
       const doc = await fetch(base + 'moglob/greens.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('greens ' + r.status))))
@@ -341,8 +342,9 @@ export async function moglob(world, sun) {
           const dm = (r) => r.map((v) => Math.round(v * 10))
           doc.greens.push([doc.kinds.indexOf(g.kind), g.id, dm(ring), holes.map(dm)])
         }
+      greenRings = parseGreens(doc)
       trees = createTreeLayer({
-        trees: placeTrees(parseGreens(doc)),
+        trees: placeTrees(greenRings),
         groundAt: (x, z) => groundAt(x, z),
         budget: world.moglob.budget,
         governor: world.moglob.governor,
@@ -403,6 +405,8 @@ export async function moglob(world, sun) {
       options: streetCrowdOptions(undefined, governor.tier),
       seed: 41,
       name: 'Moglob street',
+      // no spots or doors on parks' and woods' grass (OSM greens, when loaded)
+      avoid: greenRings ? (x, z) => greenRings.some((g) => inGreen(g, x, z)) : null,
     })
     // Other views keep Crumble walking but leave the camera free.
     if (options.view !== 'street' && options.view !== 'bramble') {

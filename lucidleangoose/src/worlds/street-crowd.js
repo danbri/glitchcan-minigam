@@ -7,7 +7,7 @@
 // Docs: docs/characters-20261215.md, section 10.
 import { Group, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
-import { createBodies } from '../engine/characters/body.js'
+import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { zoneOffsetMs } from '../engine/time-systems.js'
 import { sharedGovernor } from '../engine/governor.js'
 
@@ -17,14 +17,14 @@ export function streetCrowdOptions(hash = globalThis.location?.hash ?? '', tier 
   if (q.get('people') === '0' || q.get('crowd') === '0') return null
   const n = Number(q.get('crowd'))
   const T = streetTier(tier)
-  return { ...T, count: n > 0 ? Math.min(20000, Math.round(n)) : T.count }
+  return { ...T, tier, count: n > 0 ? Math.min(20000, Math.round(n)) : T.count }
 }
 
 /** People, CPU budget and rings for a device tier (governor.js TIERS). */
 export function streetTier(tier = 'desktop') {
-  if (tier === 'quest') return { count: 500, lod: { near: 10, mid: 35, far: 120, dots: 900, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
-  if (/phone/.test(tier)) return { count: 300, lod: { near: 8, mid: 30, far: 100, dots: 700, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
-  return { count: 1000, lod: { near: 14, mid: 50, far: 160, dots: 1500, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
+  if (tier === 'quest') return { count: 500, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
+  if (/phone/.test(tier)) return { count: 300, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
+  return { count: 1000, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
 }
 
 /** A closed polyline [[x, z], ...] (metres): cumulative lengths and projection of a point on it. */
@@ -64,14 +64,23 @@ export function loopOf(points) {
     const u = (s - cum[i]) / l
     return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, i }
   }
-  return { points, cum, L, project, at }
+  // which side of the line is outside the loop: +1 its left, -1 its right (by the signed area, x east, z south)
+  let area = 0
+  for (let i = 0; i < n; i++) {
+    const a = points[i],
+      b = points[(i + 1) % n]
+    area += a[0] * b[1] - b[0] * a[1]
+  }
+  return { points, cum, L, project, at, outside: area >= 0 ? 1 : -1 }
 }
 
 /**
  * The places of a loop: spots on both pavements every `spacing` m, `side` m off the loop's line; homes and
- * workplaces as doors a little farther out, evenly along it. Pure data (no three.js).
+ * workplaces as doors a little farther out on the loop's outside (the inside of a walking loop is a park or a
+ * block, not a row of doors), evenly along it. avoid(x, z) -> true for ground with no footway (a park's grass,
+ * when the world has the data): no spot or door there. Pure data (no three.js).
  */
-export function loopPlaces(loop, { spacing = 10, side = 4.5, homes = 8, works = 5, seed = 3 } = {}) {
+export function loopPlaces(loop, { spacing = 10, side = 4.5, homes = 8, works = 5, seed = 3, avoid = null } = {}) {
   const list = []
   const off = (s, k) => {
     const p = loop.at(s)
@@ -81,14 +90,23 @@ export function loopPlaces(loop, { spacing = 10, side = 4.5, homes = 8, works = 
   let n = 0
   for (let s = 0; s < loop.L; s += spacing, n++) {
     const [x, z] = off(s, n % 2 ? side : -side)
+    if (avoid?.(x, z)) continue
     list.push({ id: 'spot:' + n, kind: 'spot', x, z })
   }
+  // a door at arc length s0 on the outside, moved along the loop off any avoided ground (kept where it was if none)
+  const door = (s0) => {
+    for (let j = 0; j < 12; j++) {
+      const at = off(s0 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 6, loop.outside * (side + 2.5))
+      if (!avoid?.(at[0], at[1])) return at
+    }
+    return off(s0, loop.outside * (side + 2.5))
+  }
   for (let k = 0; k < homes; k++) {
-    const [x, z] = off(((k + 0.25 + 0.3 * ((seed * (k + 1) * 0.618) % 1)) / homes) * loop.L, (k % 2 ? 1 : -1) * (side + 2.5))
+    const [x, z] = door(((k + 0.25 + 0.3 * ((seed * (k + 1) * 0.618) % 1)) / homes) * loop.L)
     list.push({ id: 'home:door-' + (k + 1), kind: 'home', x, z, door: true })
   }
   for (let k = 0; k < works; k++) {
-    const [x, z] = off(((k + 0.7) / works) * loop.L, (k % 2 ? -1 : 1) * (side + 2.5))
+    const [x, z] = door(((k + 0.7) / works) * loop.L)
     list.push({ id: 'work:door-' + (k + 1), kind: 'work', x, z, door: true })
   }
   let x0 = Infinity,
@@ -99,7 +117,11 @@ export function loopPlaces(loop, { spacing = 10, side = 4.5, homes = 8, works = 
   return placeIndex(list, { x0, z0, x1, z1 })
 }
 
-/** Waypoints along the loop's pavement on the walker's left, the shorter way round, then to the target. */
+/**
+ * Waypoints along the loop's pavement on the walker's left, the shorter way round, then to the target. In the
+ * last 12 m the walker keeps to the target's side (one crossing of the road, straight over it), and the last
+ * leg goes square off the pavement to the door or spot: no line across the middle of a block or a park.
+ */
 export function loopRouteOf(loop, side = 4.5) {
   return (x0, z0, x1, z1) => {
     const s0 = loop.project(x0, z0),
@@ -107,13 +129,19 @@ export function loopRouteOf(loop, side = 4.5) {
     let ds = (((s1 - s0) % loop.L) + loop.L) % loop.L
     const dir = ds <= loop.L / 2 ? 1 : -1
     if (dir < 0) ds = loop.L - ds
+    // the target's side of the loop: +1 its left, -1 its right
+    const e = loop.at(s1)
+    const tside = (x1 - e.x) * e.dz - (z1 - e.z) * e.dx >= 0 ? 1 : -1
     const out = []
     // a waypoint every 8 m along the way (the loop's corners are kept by the projection of each)
     for (let s = 8; s < ds - 4; s += 8) {
       const p = loop.at(s0 + dir * s)
-      // the walker's left: the loop's left when going with it, its right when going against it
-      out.push([p.x + dir * p.dz * side, p.z - dir * p.dx * side])
+      // the walker's left (the loop's left going with it, its right against it); the target's side at the end
+      const k = ds - s < 12 ? tside : dir
+      out.push([p.x + k * p.dz * side, p.z - k * p.dx * side])
     }
+    // the pavement square to the target, then the target
+    out.push([e.x + tside * e.dz * side, e.z - tside * e.dx * side])
     out.push([x1, z1])
     return out
   }
@@ -124,10 +152,10 @@ export function loopRouteOf(loop, side = 4.5) {
  * r, vx, vz }] in metres; scale: world units a metre (0.1). Sets world.characterSystem (the tools read it) unless
  * the world already has one (the lantern market of ?chars=<n>). Returns { system, bodies, stats() } or null.
  */
-export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street' }) {
+export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null }) {
   if (!options || !points?.length || world.characterSystem) return null
   const loop = loopOf(points)
-  const places = loopPlaces(loop, { seed })
+  const places = loopPlaces(loop, { seed, avoid })
   const system = createCharacters({
     count: options.count,
     seed,
@@ -141,7 +169,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
   const root = new Group()
   root.name = 'Characters (' + name + ')'
   root.scale.setScalar(scale)
-  const bodies = createBodies(system)
+  const bodies = createBodies(system, { world, tier: options.tier ?? 'desktop' })
   root.add(bodies.root)
   world.add('characters', root)
   const eye = [0, 0, 0]
@@ -179,7 +207,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       }
       last = [eye[0], eye[1], eye[2]]
     }
-    system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers() })
+    system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam) })
     bodies.update()
     world.revision++
     cpu = performance.now() - t0
@@ -206,7 +234,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       const ms = [], band = []
       for (let i = 0; i < n; i++) {
         const a = performance.now()
-        s.update(1 / 72, { eye: eye })
+        s.update(1 / 72, { eye: eye, pxPerM: pxPerMetre() })
         if (i < n / 3) continue
         ms.push(performance.now() - a)
         band.push(s.stats.bandMs)
@@ -227,7 +255,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
     bodies,
     stats: () => {
       const s = system.stats
-      return { people: system.people.length, cpu_ms: Math.round(cpu * 100) / 100, system_ms: Math.round(s.ms * 100) / 100, budget_ms: system.lod.budgetMs, near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, bumps: s.bumps, rings_m: [Math.round(s.nearR), Math.round(s.midR), system.lod.far, system.lod.dots], drawn: { ...bodies.counts } }
+      return { people: system.people.length, cpu_ms: Math.round(cpu * 100) / 100, system_ms: Math.round(s.ms * 100) / 100, budget_ms: system.lod.budgetMs, near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, bumps: s.bumps, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), system.lod.farPx, system.lod.dotPx], rings_m: system.rings(), drawn: { ...bodies.counts } }
     },
   }
   return out

@@ -8,6 +8,10 @@
 // requests answered from the build and the local londat and Moglob clones (as scripts/beauty-browser.mjs).
 //   node scripts/crowds-browser.mjs [--dist <built app>] [--before <built app>] [--plan ab|counts] [--out <dir>]
 //        [--only titan-market,patrol] [--counts 500,1000] [--wait <s>] [--frames <n>] [--viewport 960x600]
+//        [--closeup 1] (also a capture 2.4 m from the nearest person) [--prefix crowds-sdf] (capture names)
+// Titan market scenes also send the eye to Ferry Street (go_to street_1, a 4 s glide) after the measure and record the longest world step
+// in the next 30 s (the district rebuilt round the eye: at once before, over frames after) and build_spread.
+// --viewport 390x844 for phone-size captures (the shot names get -phone).
 // SOFTWARE RENDERER on a shared, loaded machine: relative numbers only. The frames are seconds apart, so the
 // page's CPU numbers include a cold JIT; scripts/characters-cpu.mjs is the steady cost.
 import { chromium } from 'playwright'
@@ -36,6 +40,8 @@ if (!dist) {
   execFileSync('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error'], { cwd: ROOT, stdio: 'inherit' })
 }
 const out = arg('out')
+// the captures' names start with this (crowds-sdf for the SDF people of section 11)
+const PREFIX = arg('prefix') || 'crowds'
 const WAIT = Number(arg('wait')) || 25
 const FRAMES = Number(arg('frames')) || 6
 const ONLY = arg('only')?.split(',') ?? null
@@ -108,7 +114,7 @@ for (const [scene, mode, root, extra] of runs) {
       await page.waitForTimeout(WAIT * 1000)
       const res = await page.evaluate(async (n) => {
         const c = window.player.stage.timing.channel('page')
-        for (const k of ['submit', 'scene', 'draws', 'triangles']) c[k].reset()
+        for (const k of ['submit', 'scene', 'fields', 'after', 'draws', 'triangles']) c[k].reset()
         const rec = window.__crowdRec
         rec.step.length = rec.people.length = 0
         const end = performance.now() + 180000
@@ -133,15 +139,72 @@ for (const [scene, mode, root, extra] of runs) {
           crowd: w.titanCity?.stats?.().crowd ?? w.streetCrowd?.stats?.() ?? null,
           walkers: w.titanCity?.stats?.().walking ?? null,
           characters: (await window.lucidGoose.tools.call('list_characters', {})).characters.length,
-          fields_gpu_ms: sum('fields')?.median != null ? Math.round(sum('fields').median) : null,
+          fields_gpu_ms: sum('fields')?.median != null ? Math.round(sum('fields').median * 10) / 10 : null,
+          after_gpu_ms: sum('after')?.median != null ? Math.round(sum('after').median * 10) / 10 : null,
           // the people's steady CPU with warm code in this page (300 steps at the eye; the frames above run cold)
           warm: w.characterSystem?.bench?.(300) ?? null,
         }
       }, FRAMES)
       Object.assign(row, res)
       if (out && scene.shot) {
-        const name = PLAN === 'ab' ? 'crowds-default-' + scene.shot + '-' + mode : 'crowds-thousands-' + scene.shot + '-' + mode.slice(5)
+        const name = (PLAN === 'ab' ? PREFIX + '-default-' + scene.shot + '-' + mode : PREFIX + '-thousands-' + scene.shot + '-' + mode.slice(5)) + (VW < 600 ? '-phone' : '')
         await page.screenshot({ path: path.join(out, name + '-20261215.jpg'), type: 'jpeg', quality: 72 })
+      }
+      if (out && scene.shot && arg('closeup') != null) {
+        // a close view of the nearest person out of doors: the eye 2.4 m off their head, a little above
+        const ok = await page.evaluate(async () => {
+          const w = window.lucidGoose.world
+          const c = w.characterSystem?.characters?.(1)?.[0]
+          if (!c) return false
+          const cam = window.player.camera,
+            tg = window.player.controls?.target
+          const s = 0.1 // world units a metre
+          window.__closeup = setInterval(() => {
+            const at = w.characterSystem.head(c.id)
+            if (!at) return
+            cam.position.set(at[0] + 1.7 * s, at[1] + 0.35 * s, at[2] + 1.7 * s)
+            if (tg) tg.set(at[0], at[1] - 0.5 * s, at[2])
+            cam.lookAt(at[0], at[1] - 0.5 * s, at[2])
+          }, 30)
+          // two frames drawn after the move (SwiftShader takes seconds a frame)
+          const ch = window.player.stage.timing.channel('page')
+          const n0 = ch.submit.summary()?.n ?? 0
+          const end = performance.now() + 90000
+          while (performance.now() < end && (ch.submit.summary()?.n ?? 0) < n0 + 3) {
+            window.player.stillFrame = null
+            await new Promise((f) => setTimeout(f, 150))
+          }
+          return true
+        })
+        if (ok) {
+          const name = (PLAN === 'ab' ? PREFIX + '-closeup-' + scene.shot + '-' + mode : PREFIX + '-closeup-' + scene.shot + '-' + mode.slice(5)) + (VW < 600 ? '-phone' : '')
+          await page.screenshot({ path: path.join(out, name + '-20261215.jpg'), type: 'jpeg', quality: 80 })
+          row.closeup = await page.evaluate(() => {
+            clearInterval(window.__closeup)
+            const w = window.lucidGoose.world
+            return w.titanCity?.stats?.().crowd?.drawn ?? w.streetCrowd?.stats?.().drawn ?? null
+          })
+        }
+      }
+      if (scene.name.startsWith('titan-market')) {
+        // the eye walks on 1.6 blocks (a new district round it): the longest world step in the next 30 s
+        row.rebuild = await page.evaluate(async () => {
+          const w = window.lucidGoose.world
+          const rec = window.__crowdRec
+          rec.step.length = 0
+          // another street (Ferry Street, go_to): a new district round the eye
+          const tools = window.lucidGoose.tools
+          const list = [{ id: 'street_1' }]
+          const before = w.titanCity?.stats?.().crowd?.district
+          await tools.call('go_to', { place: 'street_1' })
+          const end = performance.now() + 30000
+          while (performance.now() < end) {
+            window.player.stillFrame = null
+            await new Promise((f) => setTimeout(f, 100))
+          }
+          const c = w.titanCity?.stats?.().crowd
+          return { to: list[0]?.id ?? null, from_district: before, district: c?.district ?? null, steps: rec.step.length, worst_step_ms: Math.round(Math.max(0, ...rec.step)), builds: c?.builds ?? null, build_ms: c?.build_ms ?? null, build_spread: c?.build_spread ?? null }
+        })
       }
     } catch (e) {
       row.error = String(e.message).slice(0, 300)

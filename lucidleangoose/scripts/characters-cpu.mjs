@@ -33,6 +33,6 @@ for (const n of counts.length ? counts : [50, 150, 400])
     const f2 = (v) => v.toFixed(2).padStart(6)
     console.log(
       String(n).padEnd(6) + name.padEnd(8) + f2(q(ms, 0.5)) + '  ' + f2(q(ms, 0.95)) + '  ' + f2(ms[m - 1]) + '  ' +
-        Object.values(parts).map((v) => f2(v / m)).join(' ') + '   ' + [s.near, s.mid, s.far].map((v) => String(v).padStart(3)).join(' ') + '  ' + s.nearR.toFixed(0) + '/' + s.midR.toFixed(0),
+        Object.values(parts).map((v) => f2(v / m)).join(' ') + '   ' + [s.near, s.mid, s.far].map((v) => String(v).padStart(3)).join(' ') + '  ' + s.nearPx.toFixed(0) + '/' + s.midPx.toFixed(0) + 'px',
     )
   }

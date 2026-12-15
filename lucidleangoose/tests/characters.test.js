@@ -8,7 +8,7 @@ import { bodyParams, footSkate, poseInto, J, JOINT_COUNT, BONES } from '../src/e
 import { Xpbd } from '../src/engine/characters/xpbd.js'
 import { Crowd } from '../src/engine/characters/crowd.js'
 import { dutyAt, identity, ROLES } from '../src/engine/characters/mind.js'
-import { createCharacters, placeIndex } from '../src/engine/characters/system.js'
+import { createCharacters, LOD_DEFAULTS, placeIndex } from '../src/engine/characters/system.js'
 import { createBodies } from '../src/engine/characters/body.js'
 import { marketPlaces, marketOptions, MARKET, PARK_Y } from '../src/worlds/lantern-market.js'
 
@@ -219,21 +219,18 @@ test('tools: goals, talk, say, release; the agent brain waits for goals', () => 
   for (const k of ['id', 'name', 'role', 'age', 'needs', 'goal', 'memory', 'home', 'work', 'metres']) assert.ok(k in d, k)
 })
 
-test('level of detail and the CPU budget: rings shrink under a tiny budget; far people are one low capsule, mid ones seven', () => {
+test('level of detail and the CPU budget: the size thresholds grow under a tiny budget; every person drawn once, at most four draws', () => {
   const places = smallPlaces()
   const sys = createCharacters({ count: 40, seed: 6, places, startHour: 19, lod: { budgetMs: 0.001 } })
   for (let f = 0; f < 200; f++) sys.update(1 / 60, { eye: [0, 1.6, 2] })
-  assert.ok(sys.stats.nearR < 14 && sys.stats.midR < 55)
+  assert.ok(sys.stats.nearPx > LOD_DEFAULTS.nearPx && sys.stats.midPx > LOD_DEFAULTS.midPx, 'fewer people near and mid')
   const bodies = createBodies(sys)
   const c = bodies.update()
-  const far = sys.people.filter((p) => p.lod === 'far' || ((p.lod === 'near' || p.lod === 'mid') && p.lastPose < 0)).length
-  const near = sys.people.filter((p) => p.lod === 'near' && p.lastPose >= 0)
-  const mid = sys.people.filter((p) => p.lod === 'mid' && p.lastPose >= 0)
-  const extra = near.reduce((s, p) => s + (p.coat ? 1 : 0) + (p.bag ? 2 : 0), 0)
-  assert.equal(c.limbs, near.length * BONES.length + extra)
-  assert.equal(c.heads, near.length * 2)
-  assert.equal(c.lowLimbs, far + mid.length * 7)
-  assert.equal(c.lowHeads, far + mid.length)
+  const out = sys.people.filter((p) => !p.indoors && p.lod !== 'hidden').length
+  assert.equal(c.near + c.mid + c.far + c.dot, out, 'each person at one level (no fade under way)')
+  assert.equal(c.people, out)
+  assert.ok(c.near <= bodies.slots.near && c.mid <= bodies.slots.mid, 'the live SDF slots are capped')
+  assert.ok(c.draws <= 4)
   bodies.dispose()
 })
 

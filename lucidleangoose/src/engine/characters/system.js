@@ -15,10 +15,15 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
 const wrap = (a) => atan2(sin(a), cos(a))
 const ease = (cur, target, rate, dt) => cur + (target - cur) * (1 - exp(-rate * dt))
 
-// Rings (m from the eye, in 3D): near (full pose, feet on the ground, XPBD hem and bag, avoidance), mid (full pose),
-// far (one capsule and a head; motion every 4th frame, no avoidance), dots (a low form; motion every 16th frame),
-// hidden beyond. Minds think for everyone, a few each frame.
-export const LOD_DEFAULTS = Object.freeze({ near: 14, mid: 55, far: 220, dots: 1200, budgetMs: 2.5, secondary: 48, maxBand: 400 })
+// Levels by a person's height on screen (pixels; px = height x pxPerM / distance): near (full pose, feet on the
+// ground, XPBD hem and bag, avoidance; drawn as the live SDF) from nearPx, mid (full pose; the live SDF with fewer
+// primitives) from midPx, far (motion every 4th frame, no avoidance; the baked mesh posed by phase) from farPx,
+// dot (motion every 16th frame) from dotPx, hidden below. A level changes 10% past its threshold (hysteresis).
+// Minds think for everyone, a few each frame. pxPerM: the viewport's height over 2 tan(fov / 2) (600 px, 45 deg).
+export const LOD_DEFAULTS = Object.freeze({ nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 48, maxBand: 400 })
+export const PX_PER_M = 600 / (2 * Math.tan((22.5 * Math.PI) / 180))
+const RANK = { near: 0, mid: 1, far: 2, dot: 3, hidden: 4 }
+const LEVEL = ['near', 'mid', 'far', 'dot', 'hidden']
 export const STEER_KEYS = ['move', 'look', 'say', 'emotion', 'gesture', 'goal', 'action']
 const MOOD_OF = { neutral: 0, happy: 0.7, curious: 0.3, sad: -0.7, angry: -0.3, surprised: 0.2, thinking: -0.1, sleepy: -0.5 }
 
@@ -56,7 +61,16 @@ function palette(seed) {
  * last is the goal's own target. Without it people walk straight to their targets (an open park, a plaza).
  * start(k, r) -> [x, z] or null: where person k starts when out of doors (r(j) a hash in 0..1 for that person).
  */
-export function createCharacters({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null } = {}) {
+export function createCharacters(options) {
+  const steps = characterSteps(options)
+  let r
+  while (!(r = steps.next()).done);
+  return r.value
+}
+
+/** createCharacters in steps: a generator that yields every few hundred people and returns the system (a district
+ * built over frames, titan-crowd.js). */
+export function* characterSteps({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null, gravity = 9.81 } = {}) {
   if (!places) throw new Error('createCharacters needs places (placeIndex)')
   const L = { ...LOD_DEFAULTS, ...lod }
   const homes = places.byKind('home'), works = places.byKind('work'), stalls = places.byKind('stall'), spots = places.byKind('spot')
@@ -75,7 +89,9 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
   // ---- the people ----
   const people = []
   let stallIndex = 0
+  yield
   for (let k = 0; k < count; k++) {
+    if (k % 40 === 39) yield
     const hint = roles?.[k] ?? (stalls.length && stallIndex < stalls.length && k % 5 === 0 ? 'stallholder' : undefined)
     const ident = identity(seed, k, hint)
     const home = homes[Math.floor(hash01(seed, k, 21) * homes.length)]
@@ -83,7 +99,7 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     if (ident.role === 'stallholder') work = stalls[stallIndex++ % max(1, stalls.length)] ?? null
     else if (ident.role === 'worker' && works.length) work = works[Math.floor(hash01(seed, k, 22) * works.length)]
     const id = idPrefix + k
-    const body = bodyParams(seed * 1000 + k, { age: ident.age, mood: ident.mood })
+    const body = bodyParams(seed * 1000 + k, { age: ident.age, mood: ident.mood, gravity })
     const mind = new Mind(id, ident, { home: home.id, work: work?.id ?? null })
     // start somewhere in the market, or at home if due there
     const startHome = dutyAt(ident.role, hourAt ? hourAt(0) : startHour, ident.shift) === 'home' && hash01(seed, k, 23) < 0.7
@@ -102,6 +118,8 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       colours: palette(seed * 1000 + k),
       coat: hash01(seed, k, 26) < 0.45,
       bag: hash01(seed, k, 27) < 0.35,
+      // a box in the arms (some start with one; browsing a stall can give one; it is left at home or work)
+      carry: hash01(seed, k, 31) < 0.12 ? 0.8 + 0.4 * hash01(seed, k, 32) : 0,
       x, z, y: groundAt(x, z),
       vx: 0, vz: 0,
       speed: 0,
@@ -137,13 +155,16 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     ;(byHome.get(p.mind.home) ?? byHome.set(p.mind.home, []).get(p.mind.home)).push(p)
     if (p.mind.work) (byWork.get(p.mind.work) ?? byWork.set(p.mind.work, []).get(p.mind.work)).push(p)
   }
+  yield
   for (const p of people) {
+    if (p.k % 100 === 99) yield
     const home = byHome.get(p.mind.home)
     if (p.ident.role === 'child') p.guardian = home.find((q) => q !== p && q.ident.role !== 'child')?.id ?? null
     for (const q of home) if (q !== p) p.mind.friends.add(q.id)
     if (p.mind.work) for (const q of byWork.get(p.mind.work)) if (q !== p) p.mind.friends.add(q.id)
   }
   const byId = new Map(people.map((p) => [p.id, p]))
+  yield
 
   // ---- secondary motion slots (coat hem, bag) for near characters ----
   const slots = []
@@ -203,6 +224,17 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     if (p.pathFor !== g) {
       p.path = route(p.x, p.z, ft[0], ft[1]) ?? []
       p.pathFor = g
+      // each walker its own lane, to the left of the way it goes (people going opposite ways pass, not meet)
+      const lane = 0.25 + 0.9 * hash01(seed, p.k, 34)
+      let px = p.x, pz = p.z
+      for (let i = 0; i < p.path.length - 1; i++) {
+        const q = p.path[i]
+        const dx = q[0] - px, dz = q[1] - pz
+        const l = hypot(dx, dz) || 1
+        px = q[0]
+        pz = q[1]
+        p.path[i] = [q[0] + (dz / l) * lane, q[1] - (dx / l) * lane]
+      }
     }
     // a waypoint is passed within 1.2 m, or within one step of a coarse (far) mover
     while (p.path.length && hypot(p.path[0][0] - p.x, p.path[0][1] - p.z) < (p.reach ?? 1.2)) {
@@ -229,24 +261,60 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     const pl = places.get(g.place)
     if (!pl) return null
     if (g.kind === 'work' && pl.kind === 'stall') return pl.back
-    if ((g.kind === 'eat' || g.kind === 'browse') && pl.front) {
+    if (g.kind === 'eat' && pl.front) {
+      // a queue: two at the counter, the rest in a line along the front and past the stall's side
+      const q = (pl.queue ??= [])
+      for (let i = q.length - 1; i >= 0; i--) {
+        const o = q[i].mind.goal
+        if (q[i].indoors || !o || o.kind !== 'eat' || o.place !== pl.id) q.splice(i, 1)
+      }
+      let i = q.indexOf(p)
+      if (i < 0) i = q.push(p) - 1
+      p.qi = i
+      const w = pl.width ?? 2
+      const cx = cos(pl.face), cz = -sin(pl.face) // along the counter
+      const ox = pl.front[0] - pl.x, oz = pl.front[1] - pl.z
+      const ol = hypot(ox, oz) || 1
+      const o = i < 2 ? (i === 0 ? -0.22 : 0.22) * w : w * 0.5 + 0.55 + 0.72 * (i - 2)
+      const out = i < 2 ? 0 : 0.25
+      return [pl.front[0] + o * cx + (ox / ol) * out, pl.front[1] + o * cz + (oz / ol) * out]
+    }
+    if (g.kind === 'browse' && pl.front) {
       // a spot along the counter, different for each person
       const o = (hash01(p.k, pl.x * 10 | 0, 31) - 0.5) * (pl.width ?? 2) * 0.8
       return [pl.front[0] + o * cos(pl.face), pl.front[1] - o * sin(pl.face)]
     }
-    if (g.kind === 'sit' && pl.seat) return pl.seat
+    if (g.kind === 'sit' && pl.seat) {
+      // along the bench (len m), a place each
+      const o = pl.len ? (hash01(p.k, pl.x * 10 | 0, 33) - 0.5) * pl.len * 0.8 : 0
+      return [pl.seat[0] + o * cos(pl.face), pl.seat[1] - o * sin(pl.face)]
+    }
     return [pl.x, pl.z]
+  }
+  // browsers at a stall and sitters on a bench are counted (a stall's queue is its own)
+  const counted = (g) => (g?.place && (g.kind === 'browse' || g.kind === 'sit') ? places.get(g.place) : null)
+  // a goal over (done, given up, released): its place has one fewer
+  function dropGoal(p) {
+    const old = counted(p.mind.goal)
+    if (old) old.busy = max(0, (old.busy ?? 0) - 1)
+    p.mind.goal = null
   }
   function setGoal(p, g, t) {
     if (p.mind.goal?.kind === 'talk') {
       const q = byId.get(p.mind.goal.with)
       if (q?.mind.goal?.kind === 'talk' && q.mind.goal.with === p.id) q.mind.goal.until = t
     }
+    // how many have a goal at each place (a stall's browsers, a bench's sitters: minds choose places not full)
+    const old = counted(p.mind.goal)
+    if (old) old.busy = max(0, (old.busy ?? 0) - 1)
+    const nu = counted(g)
+    if (nu) nu.busy = (nu.busy ?? 0) + 1
     p.mind.goal = g ? { ...g, since: t } : null
     p.arrived = false
+    p.qi = -1
     if (g?.kind === 'wander' && !g.target) {
-      // spots (a street's pavements) when the world gives them: one within 60 m, else anywhere in the bounds
-      const near = spots.length ? spots.filter((s) => abs(s.x - p.x) < 60 && abs(s.z - p.z) < 60) : null
+      // spots (a street's pavements) when the world gives them: one within 40 m, else anywhere in the bounds
+      const near = spots.length ? spots.filter((s) => abs(s.x - p.x) < 40 && abs(s.z - p.z) < 40) : null
       const s = near?.length ? near[Math.floor(rand() * near.length)] : spots.length ? spots[Math.floor(rand() * spots.length)] : null
       g.target = p.mind.goal.target = s ? [s.x, s.z] : [B.x0 + (B.x1 - B.x0) * rand(), B.z0 + (B.z1 - B.z0) * rand()]
     }
@@ -266,7 +334,7 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
   let t = 0
   let lastHour = hourAt ? hourAt(0) : startHour
   let simClock = lastHour
-  const stats = { ms: 0, poseMs: 0, physicsMs: 0, crowdMs: 0, mindMs: 0, near: 0, mid: 0, far: 0, dot: 0, hidden: 0, indoors: 0, bumps: 0, particles: 0, budgetMs: L.budgetMs, nearR: L.near, midR: L.mid }
+  const stats = { ms: 0, poseMs: 0, physicsMs: 0, crowdMs: 0, mindMs: 0, near: 0, mid: 0, far: 0, dot: 0, hidden: 0, indoors: 0, bumps: 0, particles: 0, budgetMs: L.budgetMs, nearPx: L.nearPx, midPx: L.midPx, pxPerM: PX_PER_M }
   const events = [] // recent { t, kind, a, b }
   let person = null
   let movers = [] // big moving bodies of the world (a dragon, a giant): { id, x, z, r, vx, vz }
@@ -312,7 +380,8 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
 
   /** Advance everything by dt seconds. eye: [x, y, z] metres in this frame (the camera), or null. */
   /** movers: [{ id, x, z, r, vx, vz }] big bodies of the world that people step round, look at and bounce off. */
-  function update(dt, { eye = null, personBody = null, movers: moving = null } = {}) {
+  /** pxPerM: the viewport's pixels per metre at a metre's distance (PX_PER_M when not given). */
+  function update(dt, { eye = null, personBody = null, movers: moving = null, pxPerM = PX_PER_M } = {}) {
     const t0 = performance.now()
     dt = min(max(dt, 0), 0.1)
     t += dt
@@ -347,10 +416,21 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       if (!p.indoors && p.mind.needs.company > 0.55 && p.mind.goal?.kind !== 'talk' && p.mind.goal?.from !== 'agent') {
         for (const j of crowd.near(people, p.x, p.z, 5, 4, p.k)) {
           const q = people[j]
-          if (!p.mind.friends.has(q.id) || q.mind.goal?.kind === 'talk' || q.mind.goal?.from === 'agent' || q.ident.role === 'child') continue
+          if (!p.mind.friends.has(q.id) || q.mind.goal?.from === 'agent' || q.ident.role === 'child') continue
+          const qg = q.mind.goal
+          if (qg?.kind === 'talk') {
+            // join a talk under way: a group of up to five, round the one who was talking
+            if (!qg.group || qg.group.n >= 5 || !(qg.until > t + 4)) continue
+            qg.group.n++
+            setGoal(p, { kind: 'talk', with: q.id, until: qg.until, group: qg.group, from: 'rules', why: 'joined friends' }, t)
+            p.mind.remember(t, 'talked', q.id)
+            events.push({ t, kind: 'talk', a: p.id, b: q.id })
+            break
+          }
           const until = t + 8 + 18 * rand()
-          setGoal(p, { kind: 'talk', with: q.id, until, from: 'rules', why: 'met a friend' }, t)
-          setGoal(q, { kind: 'talk', with: p.id, until, from: 'rules', why: 'met a friend' }, t)
+          const group = { n: 2 }
+          setGoal(p, { kind: 'talk', with: q.id, until, group, from: 'rules', why: 'met a friend' }, t)
+          setGoal(q, { kind: 'talk', with: p.id, until, group, from: 'rules', why: 'met a friend' }, t)
           p.mind.remember(t, 'talked', q.id)
           q.mind.remember(t, 'talked', p.id)
           events.push({ t, kind: 'talk', a: p.id, b: q.id })
@@ -369,7 +449,7 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
         p.active = p.out = false
         continue
       }
-      const coarse = p.lod === 'far' || p.lod === 'hidden' || p.lod === 'dot'
+      const coarse = (p.lod === 'far' && !p.posed) || p.lod === 'hidden' || p.lod === 'dot'
       // statics (stalls, walls) hold near and mid people; farther ones are not looked at so closely
       p.out = !coarse
       p.acc = (p.acc ?? 0) + dt
@@ -390,6 +470,10 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       if (!p.active || dt <= 0 || p.ox == null) continue
       const back = ((p.x - p.ox) * sin(p.heading) + (p.z - p.oz) * cos(p.heading)) / dt
       if (back < 0) p.speed = max(0, p.speed + 0.5 * back)
+      // held up for a second while wanting to walk: squeeze past (the crowd's radius shrinks), then let go
+      const held = p.activity === 'walk' && p.speed < 0.3
+      p.heldFor = held ? (p.heldFor ?? 0) + dt : 0
+      p.squeeze = clamp((p.squeeze ?? 0) + (p.heldFor > 1 ? dt * 2 : -dt), 0, 1)
     }
     // the movers: infinite mass, as the person
     for (const m of movers)
@@ -410,8 +494,10 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     for (const ev of evs) react(ev)
     stats.crowdMs = performance.now() - tc
 
-    // ---- level of detail ----
-    let nearR = stats.nearR, midR = stats.midR
+    // ---- level of detail: by the height on screen ----
+    const nearPx = stats.nearPx, midPx = stats.midPx
+    const T = [nearPx, midPx, L.farPx, L.dotPx]
+    stats.pxPerM = pxPerM
     const ex = eye?.[0] ?? 0, ey = eye?.[1] ?? 0, ez = eye?.[2] ?? 0
     stats.near = stats.mid = stats.far = stats.dot = stats.hidden = stats.indoors = 0
     const tp = performance.now()
@@ -430,11 +516,18 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
         p.phase += (p.speed * dt) / (1.35 * p.body.H)
         continue
       }
-      const dx = p.x - ex, dz = p.z - ez, dy = eye && eye[1] != null ? p.y - ey : 0
+      const dx = p.x - ex, dz = p.z - ez, dy = eye && eye[1] != null ? p.y + 0.5 * p.body.H - ey : 0
       const d = eye ? Math.sqrt(dx * dx + dz * dz + dy * dy) : 0
-      p.lod = d < nearR ? 'near' : d < midR ? 'mid' : d < L.far ? 'far' : d < L.dots ? 'dot' : 'hidden'
+      const px = (p.px = eye ? (p.body.H * pxPerM) / max(d, 0.25) : 1e6)
+      const cur = RANK[p.lod]
+      let rank = px >= T[0] ? 0 : px >= T[1] ? 1 : px >= T[2] ? 2 : px >= T[3] ? 3 : 4
+      // hysteresis: closer needs 10% past the threshold, farther 10% under it
+      if (rank < cur && px < T[rank] * 1.1) rank = rank + 1 > cur ? cur : rank + 1
+      if (rank > cur && cur < 4 && px >= T[cur] * 0.9) rank = cur
+      p.lod = LEVEL[rank]
       stats[p.lod]++
-      if (p.lod === 'far' || p.lod === 'dot' || p.lod === 'hidden') {
+      // people drawn live (body.js sets posed) keep their pose while their level fades out
+      if ((p.lod === 'far' && !p.posed) || p.lod === 'dot' || p.lod === 'hidden') {
         // the cheap levels: the gait phase (a dot's bob) and the ground when they moved; no weights, gaze or pose
         if (p.slot >= 0) release(p)
         p.phase += (p.speed * dt) / (1.35 * p.body.H)
@@ -487,9 +580,9 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       }
       p.gesture = 0.5 + 0.5 * sin(t * 1.7 + p.noise[1])
       p.nod = p.steer?.gesture === 'nod' && p.steer.until > t ? 1 : ease(p.nod, 0, 4, dt)
-      // mid characters 30 m and more away pose every other frame
+      // mid characters under twice the mid threshold pose every other frame
       p.y = groundAt(p.x, p.z)
-      const skip = p.lod === 'mid' && d > midR * 0.6 && (p.k + frame) % 2
+      const skip = (p.lod === 'mid' || p.lod === 'far') && px < midPx * 2 && (p.k + frame) % 2
       if (!skip) {
         const tb = performance.now()
         pose(p, p.lod === 'near')
@@ -560,13 +653,14 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     // and a cap on the people in the band (posed and drawn with limbs: the triangles), L.maxBand
     const crowded = stats.near + stats.mid > L.maxBand
     if (smoothMs > L.budgetMs || crowded) {
-      // too many in the band: at once to the radius that holds about maxBand (people per area: the square root)
-      const k = crowded ? min(0.97, Math.sqrt(L.maxBand / (stats.near + stats.mid))) : 0.97
-      stats.nearR = max(4, nearR * k)
-      stats.midR = max(15, midR * k)
+      // too many in the band: at once to the size that holds about maxBand (people per area: the square root of
+      // the count is the factor of distance, so of the height on screen)
+      const k = crowded ? max(1.03, Math.sqrt((stats.near + stats.mid) / L.maxBand)) : 1.03
+      stats.nearPx = min(L.nearPx * 8, nearPx * k)
+      stats.midPx = min(L.midPx * 8, midPx * k)
     } else if (smoothMs < L.budgetMs * 0.6 && stats.near + stats.mid < L.maxBand * 0.85) {
-      stats.nearR = min(L.near, nearR * 1.01)
-      stats.midR = min(L.mid, midR * 1.01)
+      stats.nearPx = max(L.nearPx, nearPx * 0.99)
+      stats.midPx = max(L.midPx, midPx * 0.99)
     }
     stats.smoothMs = smoothMs
   }
@@ -605,28 +699,38 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
         else if (d < p.best - 0.5) (p.best = d), (p.bestAt = t)
         else if (t - p.bestAt > 8 && g.from !== 'agent') {
           p.mind.remember(t, 'gave up: ' + g.kind, g.place ?? g.with ?? null)
-          p.mind.goal = null
+          dropGoal(p)
           p.mind.next = 0
           p.bestGoal = null
         }
       } else {
-        if (!p.arrived) {
+        const queued = g.kind === 'eat' && p.qi >= 2
+        if (!p.arrived && !queued) {
           p.arrived = true
           p.arrivedAt = t
+          p.bestGoal = null
           if (g.kind === 'eat') g.until = t + 7 + 8 * rand()
           else if (g.kind === 'browse') g.until = t + 5 + 15 * rand() * (0.5 + p.ident.curious)
           else if (g.kind === 'sit') g.until = t + 20 + 40 * rand()
-          else if (g.kind === 'wander') g.until = t + 2 + 5 * rand()
+          // a stroll stops for a while: a look round, a wait (not on the move all the time)
+          else if (g.kind === 'wander') g.until = t + 2 + (rand() < 0.4 ? 6 + 16 * rand() : 4 * rand())
         }
         const pl = g.place ? places.get(g.place) : null
         if (g.kind === 'home' || (g.kind === 'work' && pl?.door)) {
           p.indoors = p.mind.indoors = true
           p.active = false
           p.activity = 'indoors'
+          p.carry = 0
           p.mind.remember(t, g.kind === 'home' ? 'went home' : 'went to work', g.place)
           return
         }
-        if (g.kind === 'talk') {
+        if (queued) {
+          // in the queue: face the counter, shuffle on when the line moves
+          p.bestGoal = null
+          const pl2 = places.get(g.place)
+          if (pl2) face = atan2(pl2.front[0] - p.x, pl2.front[1] - p.z)
+          activity = 'stand'
+        } else if (g.kind === 'talk') {
           const q = byId.get(g.with)
           if (q) face = atan2(q.x - p.x, q.z - p.z)
           activity = 'talk'
@@ -646,8 +750,14 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
             p.mind.remember(t, 'ate', g.place)
             p.mind.mood = min(1, p.mind.mood + 0.1)
           }
-          if (g.kind === 'browse') p.mind.remember(t, 'looked at the goods', g.place)
-          p.mind.goal = null
+          if (g.kind === 'browse') {
+            p.mind.remember(t, 'looked at the goods', g.place)
+            if (!p.carry && rand() < 0.3) {
+              p.carry = 0.7 + 0.5 * rand()
+              p.mind.remember(t, 'bought something', g.place)
+            }
+          }
+          dropGoal(p)
           p.mind.next = 0
         }
       }
@@ -744,6 +854,7 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
     s.sit = p.w.sit
     s.talk = p.w.talk
     s.browse = p.w.browse
+    s.carry = p.carry ? 1 : 0
     s.lookYaw = p.look.yaw
     s.lookPitch = p.look.pitch
     s.lean = p.lean
@@ -863,6 +974,10 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       return hourAt ? hourAt(t) : simClock
     },
     update,
+    /** The level thresholds as distances (m) for a person `H` m tall: near, mid, far, dot. */
+    rings(H = 1.7) {
+      return [stats.nearPx, stats.midPx, L.farPx, L.dotPx].map((px) => Math.round((H * stats.pxPerM) / px))
+    },
     find,
     describe,
     /** Characters out of doors, nearest to (x, z) first. */
@@ -881,7 +996,7 @@ export function createCharacters({ count = 100, seed = 1, places, groundAt = () 
       const dur = clamp(packet.duration_s ?? 1.5, 0.05, 5)
       if (packet.action === 'stop' || packet.action === 'wander') {
         p.steer = null
-        if (p.mind.goal?.from === 'agent') p.mind.goal = null
+        if (p.mind.goal?.from === 'agent') dropGoal(p)
         p.mind.next = 0
         return { id: p.id, released: true }
       }

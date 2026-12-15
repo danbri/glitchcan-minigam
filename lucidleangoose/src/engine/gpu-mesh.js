@@ -51,6 +51,9 @@ struct Vary {
   @location(3) tint:vec4f, @location(4) uv:vec2f, @location(5) wall:vec4f, @location(6) panel:vec4f,
   @location(7) bodyY:vec3f
 }
+// People (kind 29): a colour in the low 16 bits of an exact f32 (5-6-5), a byte above them.
+fn crowd565(x:f32)->vec3f{let v=u32(x)&65535u; return vec3f(f32(v>>11u)/31.,f32((v>>5u)&63u)/63.,f32(v&31u)/31.);}
+fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
 @vertex fn vs(i:Vertex)->Vary {
   var m=draw.model*mat4x4f(i.a,i.b,i.c,i.d);
   var pos=i.pos;
@@ -68,9 +71,47 @@ struct Vary {
     let j=vec4u(i.joints); let w=i.weights;
     m=m*(bones[j.x]*w.x+bones[j.y]*w.y+bones[j.z]*w.z+bones[j.w]*w.w);
   }
+  var nrm=i.normal;
+  var crowdTint=vec4f(0.);
+  var crowdFade=0.;
+  if(u32(draw.emissionKind.w)==29u){
+    // People drawn far (characters/body.js): a mesh baked from the person's SDF (person-field.js), posed here
+    // from the gait phase. The instance's bottom row and colour carry the palette (5-6-5 bits) and a byte each:
+    // phase, walk, feature flags, fade, lope. wall: the part's pivot and part; panel: colour slot, feature.
+    m=draw.model*mat4x4f(vec4f(i.a.xyz,0.),vec4f(i.b.xyz,0.),vec4f(i.c.xyz,0.),vec4f(i.d.xyz,1.));
+    let ic=i.instanceColor;
+    let phase=crowdByte(ic.x)/255.;
+    let walk=crowdByte(ic.y)/255.;
+    let flags=u32(crowdByte(ic.z));
+    crowdFade=crowdByte(ic.w);
+    let lope=crowdByte(i.a.w)/255.;
+    let part=u32(i.wall.w+.5);
+    let pv=i.wall.xyz;
+    let feature=u32(i.panel.y+.5);
+    if(feature!=0u && (flags&feature)==0u){pos=pv;}
+    else{
+      let s=sin(6.2831853*phase);
+      var ang=0.;
+      if(part==1u){ang=.42*walk*s;}else if(part==2u){ang=-.42*walk*s;}
+      else if(part==3u){ang=-.3*walk*s;}else if(part==4u){ang=.3*walk*s;}
+      if(ang!=0.){
+        let co=cos(ang); let sn=sin(ang); let d=pos-pv;
+        pos=pv+vec3f(d.x,d.y*co-d.z*sn,d.y*sn+d.z*co);
+        nrm=vec3f(nrm.x,nrm.y*co-nrm.z*sn,nrm.y*sn+nrm.z*co);
+      }
+      // the bob, twice a cycle; a lope (low gravity) floats once a step
+      pos.y+=walk*(.016*(1.-abs(cos(6.2831853*phase)))+lope*.06*max(0.,sin(12.566371*phase)));
+    }
+    let slot=u32(i.panel.x+.5);
+    var rgb=vec3f(.55,.4,.24);
+    if(slot==0u){rgb=crowd565(ic.x);}else if(slot==1u){rgb=crowd565(ic.y);}else if(slot==2u){rgb=crowd565(ic.z);}
+    else if(slot==3u){rgb=crowd565(ic.w);}else if(slot==4u){rgb=crowd565(i.a.w);}else if(slot==5u){rgb=crowd565(i.b.w);}
+    else if(slot==6u){rgb=crowd565(i.c.w);}else if(slot==7u){rgb=vec3f(.05,.08,.1);}
+    crowdTint=vec4f(rgb,1.);
+  }
   var o:Vary;
   let a=m[0].xyz; let b=m[1].xyz; let c=m[2].xyz;
-  o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*i.normal;
+  o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*nrm;
   o.wp=(m*vec4f(pos,1.)).xyz;
   o.pos=draw.vp*vec4f(o.wp,1.);
   o.local=i.pos;
@@ -79,6 +120,7 @@ struct Vary {
   o.wall=i.wall;
   o.panel=i.panel;
   o.bodyY=b;
+  if(u32(draw.emissionKind.w)==29u){o.tint=crowdTint;o.wall=vec4f(crowdFade,0.,0.,0.);}
   // Night windows from data (kind 0 with a gain; fragment buildingNight): wall gets
   // metres about the building's foot, panel the building's record (night-windows.js
   // nightRecord: floors, floor height cm, (base + 100 m) dm, use code + 32 seed).
@@ -476,6 +518,14 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
   let kind=u32(draw.emissionKind.w);
   var rgb=i.tint.rgb;
   var alpha=i.tint.w;
+  if(kind==29u && i.wall.x>0.){
+    // a person's level change (characters/body.js): a dithered cross-fade by a hash of the mesh point, the same
+    // in both eyes; 1..127 the incoming share, 128..255 the outgoing level's share already gone
+    let out=i.wall.x>=128.;
+    let share=select(i.wall.x,i.wall.x-128.,out)/127.;
+    let h=fract(sin(dot(floor(i.local*40.),vec3f(12.9898,78.233,37.719)))*43758.5453);
+    if(select(h>=share,h<share,out)){discard;}
+  }
   if(kind>0u && kind<=20u){
     var sh=vec2f(1.,0.);
     if(kind==1u || kind==3u){sh=sunShadow(i.wp,n,sun);}
@@ -501,7 +551,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     let texel=textureSample(albedo,albedoSampler,i.uv);
     rgb*=texel.rgb;
     alpha*=texel.w;
-    if(kind==0u){
+    if(kind==0u || kind==29u){
       let base=rgb;
       let sh=sunShadow(i.wp,n,sun);
       rgb=litMesh(base,n,v,sun,i.wp,mix(1.,sh.x,sh.y));
@@ -609,6 +659,7 @@ const identity = new Matrix4()
 const white = new Color(1, 1, 1)
 
 function kindOf(mesh, m) {
+  if (m.userData?.crowd) return 29
   if (m.userData?.nightLit) return 27
   if (m.userData?.foliage) return 28
   if (m.isMeshBasicMaterial || m.isSpriteMaterial) return 24
@@ -994,7 +1045,7 @@ export function createMeshGPU(device, format, depthFormat) {
       data[offset++] = c ? c.getX(i) : 1
       data[offset++] = c ? c.getY(i) : 1
       data[offset++] = c ? c.getZ(i) : 1
-      data[offset++] = 1
+      data[offset++] = c && c.itemSize > 3 ? c.getW(i) : 1
     }
     rec.cull = cull
     rec.sourceCount = mesh.count
@@ -1332,5 +1383,5 @@ function casts(mesh, m) {
   const kind = kindOf(mesh, m)
   // Unlit cut-outs cast (the London planes' leaf sprays); other unlit things do not.
   if (kind === 24) return m.alphaTest > 0
-  return kind === 0 || kind === 1 || kind === 2 || kind === 23 || kind === 27 || kind === 28
+  return kind === 0 || kind === 1 || kind === 2 || kind === 23 || kind === 27 || kind === 28 || kind === 29
 }

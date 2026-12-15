@@ -70,8 +70,8 @@ test('a big mover (Squibb, Crumble): people keep out of it, bump off it and watc
   assert.ok(sys.people.some((p) => p.mind.memory.some((m) => m.who === 'squibb')), 'someone saw or bumped Squibb')
 })
 
-test('levels of detail: thousands of people from full bodies to dots, five draws, the budget and a cap on the near band', () => {
-  const list = [{ id: 'home:a', kind: 'home', x: -300, z: 0, door: true }]
+test('levels of detail: thousands of people from live SDF bodies to dots, four draws, the budget and a cap on the near band', () => {
+  const list = [{ id: 'home:a', kind: 'home', x: -300, z: 0, door: true }, { id: 'spot:eye', kind: 'spot', x: 3, z: 2 }]
   for (let i = 0; i < 60; i++) list.push({ id: 'spot:' + i, kind: 'spot', x: -400 + i * 14, z: (i % 7) * 30 - 90 })
   const sys = createCharacters({ count: 2000, seed: 4, places: placeIndex(list, { x0: -400, z0: -100, x1: 440, z1: 100 }), startHour: 13, hoursPerSecond: 0 })
   const bodies = createBodies(sys)
@@ -79,9 +79,12 @@ test('levels of detail: thousands of people from full bodies to dots, five draws
   const s = sys.stats
   assert.ok(s.near + s.mid > 0 && s.far > 0 && s.dot > 0, JSON.stringify([s.near, s.mid, s.far, s.dot, s.hidden]))
   const c = bodies.update()
-  assert.equal(c.dots, s.dot)
+  assert.equal(c.dot, s.dot)
   assert.ok(c.people > 1000)
-  assert.equal(bodies.root.children.filter((m) => m.isInstancedMesh && /limbs|heads|dots/.test(m.name)).length, 5)
+  assert.ok(c.near > 0 && c.near <= bodies.slots.near, 'live SDF near people, capped: ' + c.near)
+  assert.ok(c.draws <= 4, 'people in four draws at most: ' + c.draws)
+  assert.equal(bodies.root.children.filter((m) => m.isInstancedMesh && /far|dot/.test(m.name)).length, 2)
+  assert.equal(bodies.root.children.filter((m) => m.fieldFleet).length, 2)
   assert.ok(s.near + s.mid <= 400 / 0.97 + 1, 'the band is capped (maxBand 400): ' + (s.near + s.mid))
   assert.ok(Number.isFinite(s.bandMs) && s.bandMs <= s.ms + 1e-9)
   bodies.dispose()

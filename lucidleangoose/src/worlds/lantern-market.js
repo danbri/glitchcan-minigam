@@ -9,7 +9,7 @@
 // Docs: docs/characters-20261215.md, section 6.
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
-import { createBodies } from '../engine/characters/body.js'
+import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { hash01 } from '../engine/characters/gait.js'
 import { zoneOffsetMs } from '../engine/time-systems.js'
 
@@ -170,7 +170,7 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
   root.name = 'Characters (lantern market)'
   root.scale.setScalar(scale)
   root.add(marketMeshes(places, ground))
-  const bodies = createBodies(system)
+  const bodies = createBodies(system, { world })
   root.add(bodies.root)
   world.add('characters', root)
   let clockSeen = null
@@ -207,7 +207,7 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
       }
       last = [eye[0], eye[1], eye[2]]
     }
-    system.update(dt, { eye: cam ? eye : null, personBody: person })
+    system.update(dt, { eye: cam ? eye : null, personBody: person, pxPerM: pxPerMetre(cam) })
     bodies.update()
     world.revision++
   })

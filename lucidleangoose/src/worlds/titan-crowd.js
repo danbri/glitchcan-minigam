@@ -5,18 +5,43 @@
 // along the street grid, as Drift's walkers), not through buildings. When the eye leaves the middle block
 // the district is built again round the eye's block. Everybody is fictional. Docs: docs/characters-20261215.md,
 // section 10.
-import { Group, Quaternion, Vector3 } from 'three'
-import { createCharacters, placeIndex } from '../engine/characters/system.js'
-import { createBodies } from '../engine/characters/body.js'
+import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { characterSteps, placeIndex } from '../engine/characters/system.js'
+import { createBodies, dressPeople, FADE, pxPerMetre } from '../engine/characters/body.js'
+import { PX_PER_M } from '../engine/characters/system.js'
 import { BLOCK_LOTS, planBlock } from './titan-city-plan.js'
 import { PAVEMENT, placesOf } from './titan-people.js'
 import { fromSphere, onSphere, tiltAt } from './titan-terrain.js'
 
-/** People, CPU budget (ms a frame) and level-of-detail rings for a device tier (governor.js TIERS). */
+/** Titan's surface gravity, m/s^2: the people lope (gait.js gaitShape). */
+export const TITAN_G = 1.352
+/** ms of a district's build a frame (spread over frames). */
+const STEP_MS = 3
+
+/** The benches of the markets (places of kind 'bench'): one instanced draw of dark metal seats. */
+function benchMesh(places, ground = () => 0) {
+  const list = places.byKind('bench')
+  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ color: '#3a3f46', roughness: 0.6, metalness: 0.4 }), Math.max(1, list.length * 2))
+  mesh.name = 'Characters · benches'
+  const m = new Matrix4()
+  let n = 0
+  for (const b of list) {
+    // the seat (0.45 m deep, len long, 0.42 m up) and its back behind the sitter
+    const fx = Math.sin(b.face), fz = Math.cos(b.face)
+    const rot = new Matrix4().makeRotationY(b.face)
+    const gy = ground(b.seat[0], b.seat[1])
+    mesh.setMatrixAt(n++, m.makeScale(b.len, 0.07, 0.45).premultiply(rot).setPosition(b.seat[0], gy + 0.42, b.seat[1]))
+    mesh.setMatrixAt(n++, m.makeScale(b.len, 0.42, 0.06).premultiply(rot).setPosition(b.seat[0] - fx * 0.28, gy + 0.68, b.seat[1] - fz * 0.28))
+  }
+  mesh.count = n
+  return mesh
+}
+
+/** People, CPU budget (ms a frame) and level-of-detail sizes for a device tier (governor.js TIERS). */
 export function crowdTier(tier = 'desktop', lite = false) {
-  if (tier === 'quest') return { count: 800, radius: 2, lod: { near: 10, mid: 35, far: 120, dots: 900, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
-  if (/phone/.test(tier) || lite) return { count: 500, radius: 1, lod: { near: 8, mid: 30, far: 100, dots: 700, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
-  return { count: 2000, radius: 2, lod: { near: 14, mid: 50, far: 160, dots: 1500, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
+  if (tier === 'quest') return { count: 800, radius: 2, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
+  if (/phone/.test(tier) || lite) return { count: 500, radius: 1, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
+  return { count: 2000, radius: 2, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
 }
 
 /** The pavement line nearest v (a street line k C, the pavement PAVEMENT off it on v's side). */
@@ -44,19 +69,70 @@ export function pavementRoute(C, mx = 0, mz = 0) {
   }
 }
 
+/** A market's aisle: half its length and width (m), and the ways in (x off the aisle's middle: the ends and the
+ * gaps between stalls, 7 m apart and 4.1 m wide). The rows' stalls reach 4.75 m either side of the aisle's line. */
+const AISLE = { hx: 9.4, hz: 2.2, ways: [-10.6, -3.5, 3.5, 10.6], back: 5.6, inner: 1.1 }
+const inAisle = (m, x, z) => Math.abs(x - m.ax) < AISLE.hx && Math.abs(z - m.az) < AISLE.hz
+
+/**
+ * pavementRoute, with the markets: a walker going into a market's aisle (a stall's counter, a spot in the aisle)
+ * goes round to the way in nearest the target (an end or a gap between stalls) and in; one leaving goes out by the
+ * way nearest the next target. Not through the stalls' backs.
+ */
+export function marketRoute(C, mx = 0, mz = 0, markets = []) {
+  const streets = pavementRoute(C, mx, mz)
+  const at = (x, z) => markets.find((m) => inAisle(m, x, z)) ?? null
+  // the way in or out of market m nearest x, from the side of z (outside point, inside point)
+  const way = (m, x, z) => {
+    let g = AISLE.ways[0]
+    for (const w of AISLE.ways) if (Math.abs(m.ax + w - x) < Math.abs(m.ax + g - x)) g = w
+    const s = z >= m.az ? 1 : -1
+    // the ends are open on the aisle's line; the gaps are reached from behind a row
+    const end = Math.abs(g) > 10
+    return end ? [[m.ax + g + Math.sign(g) * 1.5, m.az], [m.ax + g, m.az]] : [[m.ax + g, m.az + s * AISLE.back], [m.ax + g, m.az + s * AISLE.inner]]
+  }
+  return (x0, z0, x1, z1) => {
+    const a = at(x0, z0),
+      b = at(x1, z1)
+    if (a && a === b) return [[x1, z1]]
+    const out = []
+    let cx = x0,
+      cz = z0
+    if (a) {
+      const [o, i] = way(a, x1, z1)
+      out.push(i, o)
+      ;[cx, cz] = o
+    }
+    if (b) {
+      const [o, i] = way(b, cx, cz)
+      out.push(...streets(cx, cz, o[0], o[1]), i, [x1, z1])
+    } else out.push(...streets(cx, cz, x1, z1))
+    return out
+  }
+}
+
 /**
  * The places of the district round block (bx0, bz0), in metres from its centre (mx, mz):
  * doors (home, work) on each lot's south pavement, spots on the pavements of every built lot, the tea stalls.
  * plans(bx, bz) -> planBlock(...) (the stream's plans when it has them). ground(x, z) in the same frame.
  */
-export function titanDistrictPlaces(gen, bx0, bz0, { plans = (bx, bz) => planBlock(gen, bx, bz, { tubes: false }), ground = () => 0, radius = 1 } = {}) {
+export function titanDistrictPlaces(gen, bx0, bz0, options = {}) {
+  const steps = districtPlaceSteps(gen, bx0, bz0, options)
+  let r
+  while (!(r = steps.next()).done);
+  return r.value
+}
+/** titanDistrictPlaces in steps: a generator that yields after each block (a district built over frames). */
+export function* districtPlaceSteps(gen, bx0, bz0, { plans = (bx, bz) => planBlock(gen, bx, bz, { tubes: false }), ground = () => 0, radius = 1 } = {}) {
   const C = gen.C,
     S0 = BLOCK_LOTS * C
   const mx = (bx0 + 0.5) * S0,
     mz = (bz0 + 0.5) * S0
   const list = []
+  const markets = []
   for (let i = -radius; i <= radius; i++)
     for (let j = -radius; j <= radius; j++) {
+      yield
       const pl = plans(bx0 + i, bz0 + j)
       if (!pl) continue
       const { homes, works } = placesOf(pl.lots)
@@ -67,11 +143,25 @@ export function titanDistrictPlaces(gen, bx0, bz0, { plans = (bx, bz) => planBlo
         for (const l of ls) list.push({ id: kind + ':' + l.id, kind, x: l.x - mx, z: (l.cz + 1) * C - PAVEMENT - mz, door: true })
       for (const l of pl.lots)
         if (l.h > 0) list.push({ id: 'spot:' + l.id, kind: 'spot', x: l.x - mx, z: l.cz * C + PAVEMENT - mz })
-      // the aisles of the markets (stalls come six a lot, 3 by 2, 7 m apart): spots for a stroll among them
+      // the markets (stalls come six a lot, 3 by 2, 7 m apart, rows facing an aisle 4.5 m wide): spots over the
+      // aisle and round the rows, and benches at the aisle's ends
       for (let i = 0; i + 6 <= pl.stalls.length; i += 6) {
         const ax = pl.stalls[i + 1].x - mx,
           az = (pl.stalls[i].z + pl.stalls[i + 3].z) / 2 - mz
-        for (const o of [-9, -4.5, 0, 4.5, 9]) list.push({ id: 'spot:' + pl.key + ':aisle' + i + ':' + o, kind: 'spot', x: ax + o, z: az, aisle: true })
+        markets.push({ ax, az })
+        // (an aisle holds some 30 people walking: five spots along it, six round the rows)
+        for (let a = -2; a <= 2; a++) list.push({ id: 'spot:' + pl.key + ':aisle' + i + ':' + a, kind: 'spot', x: ax + a * 4.2, z: az + (a % 2) * 0.6, aisle: true })
+        for (let a = -1; a <= 1; a++)
+          for (const o of [-7.4, 7.4]) list.push({ id: 'spot:' + pl.key + ':round' + i + ':' + a + ':' + o, kind: 'spot', x: ax + a * 6, z: az + o, aisle: true })
+        for (const e of [-1, 1])
+          for (const sz of [-1, 1]) {
+            // two benches at each end, either side of the way in, facing along the aisle; only the back (behind
+            // the sitter) is in the walkers' way
+            const bx = ax + e * 12.2,
+              bz = az + sz * 2.6
+            const bk = bx + e * 0.3
+            list.push({ id: 'bench:' + pl.key + ':' + i + ':' + e + ':' + sz, kind: 'bench', x: bx, z: bz, face: e > 0 ? -Math.PI / 2 : Math.PI / 2, seat: [bx, bz], len: 1.8, box: [bk - 0.05, bz - 0.9, bk + 0.05, bz + 0.9] })
+          }
       }
       pl.stalls.forEach((st, k) => {
         const x = st.x - mx,
@@ -98,7 +188,7 @@ export function titanDistrictPlaces(gen, bx0, bz0, { plans = (bx, bz) => planBlo
       })
     }
   const half = (radius + 0.5) * S0
-  return { places: placeIndex(list, { x0: -half, z0: -half, x1: half, z1: half }), mx, mz, S0 }
+  return { places: placeIndex(list, { x0: -half, z0: -half, x1: half, z1: half }), mx, mz, S0, markets }
 }
 
 /**
@@ -112,24 +202,30 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
   let d = null // the district now: { bx, bz, mx, mz, g0, system, bodies, frame }
   let lastBuild = -Infinity
   let builds = 0
+  let pending = null // a district being built over frames
+  const leaving = [] // districts fading out
+  let worstStep = 0,
+    lastSpread = null
   const v = new Vector3()
   const eye = [0, 0, 0]
   let dormant = false
   const ms = { last: 0, smooth: 0 }
 
-  function build(bx, bz, near = null) {
+  // A district is built in steps over frames (createCharacters' steps, a few ms a frame) while the old one keeps
+  // walking; then the old one fades out and the new one fades in (body.js fadeAll). The first is built at once.
+  function* building(bx, bz, near) {
     const t0 = performance.now()
-    drop()
     const mx0 = (bx + 0.5) * S0,
       mz0 = (bz + 0.5) * S0
     const g0 = heightAt(mx0, mz0)
     const ground = (x, z) => heightAt(mx0 + x, mz0 + z) - g0
-    const { places, mx, mz } = titanDistrictPlaces(gen, bx, bz, { radius: (count || T.count) > 900 ? 2 : T.radius, plans: (i, j) => (planOf ? planOf(i, j) : planBlock(gen, i, j, { tubes: false })), ground })
-    if (!places.byKind('home').length) {
-      d = { bx, bz, mx, mz, g0, system: null }
-      return
-    }
-    const system = createCharacters({
+    const ps = districtPlaceSteps(gen, bx, bz, { radius: (count || T.count) > 900 ? 2 : T.radius, plans: (i, j) => (planOf ? planOf(i, j) : planBlock(gen, i, j, { tubes: false })), ground })
+    let q
+    while (!(q = ps.next()).done) yield
+    const { places, mx, mz, markets } = q.value
+    yield
+    if (!places.byKind('home').length) return { bx, bz, mx, mz, g0, system: null }
+    const steps = characterSteps({
       count: count || T.count,
       // the same people for the same district
       seed: 1 + ((((bx * 73856093) ^ (bz * 19349663)) >>> 0) % 100000),
@@ -138,33 +234,67 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       startHour: clock.look === 'night' ? 21 : clock.look === 'dusk' ? 19 : 13,
       hoursPerSecond: 1 / 60,
       lod: T.lod,
-      route: pavementRoute(gen.C, mx, mz),
+      gravity: TITAN_G,
+      route: marketRoute(gen.C, mx, mz, markets),
       // most start near the eye (a market's aisles first), the rest anywhere on the district's pavements
       start: (k, r) => {
         const e = near ? [near[0] - mx, near[1] - mz] : [0, 0]
         const spots = places.byKind('spot')
         const close = spots.filter((s) => Math.hypot(s.x - e[0], s.z - e[1]) < (s.aisle ? 90 : 70))
         // about 200 start round the eye whatever the count (a busy street, not a jam); the rest anywhere
-        if (!close.length || r(0) > Math.min(0.6, 200 / (count || T.count))) return null
+        // at most about two a spot, so the start is not a jam
+        if (!close.length || r(0) > Math.min(0.6, Math.min(200, 2 * close.length) / (count || T.count))) return null
         const s = close[Math.floor(r(1) * close.length)]
-        return [s.x + (s.aisle ? (r(2) - 0.5) * 3 : 0), s.z + (s.aisle ? (r(3) - 0.5) * 3 : 0)]
+        return [s.x + (s.aisle ? (r(2) - 0.5) * 2 : 0), s.z + (s.aisle ? (r(3) - 0.5) * 1 : 0)]
       },
     })
-    const bodies = createBodies(system)
+    let r
+    while (!(r = steps.next()).done) yield
+    const system = r.value
+    const dress = dressPeople(system, true)
+    while (!dress.next().done) yield
     const frame = new Group()
     frame.name = 'Characters (Drift City)'
     frame.position.fromArray(onSphere(mx, mz, g0))
     frame.quaternion.copy(tiltAt(mx, mz, new Quaternion()))
-    frame.add(bodies.root)
-    root.add(frame)
-    d = { bx, bz, mx, mz, g0, system, bodies, frame, look: clock.look, buildMs: performance.now() - t0 }
-    builds++
+    frame.add(benchMesh(places, ground))
+    return { bx, bz, mx, mz, g0, system, bodies: null, frame, look: clock.look, buildMs: performance.now() - t0 }
+  }
+  // the bodies are made as the district is attached, after the old district gave its live programs back (so the
+  // pooled programs are reused, not compiled again)
+  function attach(next) {
+    if (d?.system) {
+      // the old district fades out and is dropped when its fade is over
+      const old = d
+      old.bodies.fadeAll(-1)
+      leaving.push({ d: old, until: performance.now() + FADE * 1000 + 50 })
+    }
+    d = next
+    if (d.system) {
+      d.bodies = createBodies(d.system, { world, tier, titan: true, sunUp: () => (clock.look === 'night' ? -1 : clock.look === 'dusk' ? -0.05 : 1) })
+      d.frame.add(d.bodies.root)
+      root.add(d.frame)
+      if (leaving.length) d.bodies.fadeAll(1)
+      builds++
+    }
+  }
+  function build(bx, bz, near = null) {
+    const g = building(bx, bz, near)
+    let r
+    while (!(r = g.next()).done);
+    attach(r.value)
+  }
+  function dispose(x) {
+    if (!x?.system) return
+    x.frame.removeFromParent()
+    x.system.dispose()
+    x.bodies.dispose()
   }
   function drop() {
-    if (!d?.system) return
-    d.frame.removeFromParent()
-    d.system.dispose()
-    d.bodies.dispose()
+    dispose(d)
+    for (const l of leaving) dispose(l.d)
+    leaving.length = 0
+    pending = null
     d = null
   }
 
@@ -189,19 +319,45 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       }
       build(...blockOf(at), at)
     }
-    else if (el && el.h - heightAt(el.x, el.z) < 150 && now - lastBuild > 2000) {
+    else if (!pending && el && el.h - heightAt(el.x, el.z) < 150 && now - lastBuild > 2000) {
       // the eye left the middle block (with 0.15 of a block of slack): build the district round it again
       const [bx, bz] = blockOf([el.x, el.z])
       const out = Math.max(Math.abs(el.x - d.mx), Math.abs(el.z - d.mz)) > S0 * 1.15
       if ((bx !== d.bx || bz !== d.bz) && out) {
         lastBuild = now
-        build(bx, bz, [el.x, el.z])
+        pending = { gen: building(bx, bz, [el.x, el.z]), t0: now, ms: 0, frames: 0 }
       }
+    }
+    if (pending) {
+      // a few ms of the build a frame
+      const a = performance.now()
+      let r
+      do r = pending.gen.next()
+      while (!r.done && performance.now() - a < STEP_MS)
+      pending.ms += performance.now() - a
+      pending.frames++
+      worstStep = Math.max(worstStep, performance.now() - a)
+      if (r.done) {
+        lastSpread = { frames: pending.frames, ms: Math.round(pending.ms), worst_ms: Math.round(worstStep * 10) / 10 }
+        worstStep = 0
+        pending = null
+        attach(r.value)
+      }
+    }
+    for (let i = leaving.length - 1; i >= 0; i--) {
+      const l = leaving[i]
+      if (now > l.until) {
+        dispose(l.d)
+        leaving.splice(i, 1)
+        continue
+      }
+      // the old district stands still while it fades (a third of a second)
+      l.d.bodies.update({ dt: dt ?? 0 })
     }
     const s = d?.system
     if (!s) return
     // far away or high up (an aerial or orbital view): nobody can be seen; the district sleeps
-    dormant = !!el && Math.hypot(el.x - d.mx, el.z - d.mz, el.h - d.g0) > T.lod.dots + 2.5 * S0
+    dormant = !!el && Math.hypot(el.x - d.mx, el.z - d.mz, el.h - d.g0) > (1.9 * PX_PER_M) / T.lod.dotPx + 2.5 * S0
     d.frame.visible = !dormant
     if (dormant) {
       ms.last = performance.now() - t0
@@ -218,7 +374,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       eye[1] = e.y
       eye[2] = e.z
     }
-    s.update(dt ?? 0, { eye: cam ? eye : null })
+    s.update(dt ?? 0, { eye: cam ? eye : null, pxPerM: pxPerMetre(cam) })
     d.bodies.update()
     ms.last = performance.now() - t0
     ms.smooth = ms.smooth * 0.9 + ms.last * 0.1
@@ -262,7 +418,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       const ms = [], band = []
       for (let i = 0; i < n; i++) {
         const a = performance.now()
-        s.update(1 / 72, { eye: eye })
+        s.update(1 / 72, { eye: eye, pxPerM: pxPerMetre() })
         if (i < n / 3) continue
         ms.push(performance.now() - a)
         band.push(s.stats.bandMs)
@@ -295,12 +451,14 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
         district: d ? [d.bx, d.bz] : null,
         builds,
         build_ms: d?.buildMs != null ? Math.round(d.buildMs) : null,
+        // the last district built over frames: frames, ms of build in all, the longest step (ms)
+        build_spread: lastSpread,
         dormant,
         people: d?.system?.people.length ?? 0,
         cpu_ms: Math.round(ms.last * 100) / 100,
         cpu_ms_smooth: Math.round(ms.smooth * 100) / 100,
         budget_ms: T.budgetMs,
-        ...(s ? { near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, rings_m: [Math.round(s.nearR), Math.round(s.midR), T.lod.far, T.lod.dots], system_ms: Math.round(s.ms * 100) / 100 } : {}),
+        ...(s ? { near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), T.lod.farPx, T.lod.dotPx], rings_m: d.system.rings(), system_ms: Math.round(s.ms * 100) / 100 } : {}),
         drawn: d?.bodies ? { ...d.bodies.counts } : null,
       }
   }
