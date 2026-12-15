@@ -1,0 +1,169 @@
+# Camera navigation: touch, mouse, trackpad and keys (2026-12-15)
+
+Owner, verbatim: "Also think more about ux. In some ui we have had easier ways to set pivot points
+for rotation around, and two finger swipes for moving around".
+
+Goal: one set of gestures in every world of Lucid Goose, as good as a good map or 3D viewer, on a
+phone first (iOS Chrome at 390 x 844), and the same with a mouse, a trackpad and keys.
+
+## 1. Survey: how navigation worked before this change
+
+Line numbers are for commit `eefe4e24` (origin/master on 2026-12-15).
+
+### Lucid Goose (this folder)
+
+| What | Where | Notes |
+|---|---|---|
+| The person's camera input | `src/engine/player.js:3,14-23` | three.js `OrbitControls` (r180) on the canvas: one finger or left drag orbits the target, pinch or wheel dollies toward the target, **pan is off** (`enablePan = false`), damping on, `rotateSpeed 0.45`, `minPolarAngle 0.16`, `maxPolarAngle pi/2`. No pivot setting, no zoom to the cursor, no two-finger pan, no twist, no tap, no long press. |
+| Ground limit | `src/engine/player.js:156-159` (`home`), `:176-189` (`updateWorld`) | `maxPolarAngle` from the orbit target's height over `view.ground` (default 0.4): the eye cannot go below the target's horizontal plane. A view with `free: true` (Lucid artwork) may go under. |
+| Follow cameras | `src/worlds/patrol.js:124`, `src/worlds/crumble.js:67`, `src/worlds/wildlife.js:153`, `src/worlds/flight-camera.js:53` | Each frame they move `controls.target` to the character and keep the offset `camera - target`, so a drag orbits the character and survives. A pan would be undone the next frame. |
+| Who the person follows | `src/engine/cameras.js:41` (`personFollows`) | Squibb, the whale, Crumble or Bramble, the rivals, the wildlife subject, or null. |
+| Globe camera | `src/engine/globe-camera.js:51-89` | Sets `camera.up` to the ellipsoid normal under the orbit target and rebuilds OrbitControls' private `_quat`, so an orbit is the right way up anywhere on Earth or Titan; sets `maxPolarAngle` from the target's altitude (the eye never goes below the target's horizon plane). Used by `#moglob` (`src/worlds/moglob.js:352`) and Drift City (`src/worlds/titan-city.js:969`). |
+| Depth | `src/engine/depth.js` | Reversed-Z `depth32float` in every WebGPU pass. No read-back API for picking exists. |
+| Picking | `src/engine/webmcp-world.js:1038-1095` (`features_at`) | The agents' tool marches the centre ray over the knowledge-graph height grid (`kg-world.js`, `kg-occlusion.js`); it takes `point` [x, y, z] in scene metres. `src/engine/sdf.js:86` gives SDF meshes a real `raycast` (sphere tracing), so a three.js `Raycaster` hits Lucid artwork. `src/splat-studio.js:231` picks splats on click in its pick mode. |
+| Agent glides | `src/engine/webmcp-world.js:2237-2241` | A pointerdown, wheel or key stops an agent's `go_to` glide of the person's view ("manual input wins"). |
+| Page gestures | `src/touch.js` | Stops iOS page zoom: cancels `gesture*` events and multi-touch `touchstart`/`touchmove` at the window (capture). Pointer events still reach the canvas. |
+| Taps already used | `src/encounter.js:60-80` (the dragon: a tap throws the lure), `src/main.js:1370-1388` (in the clear view a tap brings the controls back), `src/splat-studio.js:231` (pick mode), `src/portrait.js:236` (the speaker looks at the pointer) | |
+| Keys | `src/main.js:1778-1812` | Left and Right arrows change the world or scene, Space plays or pauses, `r` resets the view, `l` labels, `h` the clear view, Escape closes panels. |
+| XR | `src/engine/xr-navigation.js`, `src/engine/world-xr.js` | Headset input has its own tour controls; the page loop stops while `player.immersive`. |
+| Drift City expedition | `src/expedition/main.js:461-569` | Its own page and its own input (pinch to move, joystick); `player.frame` returns early (`player.js:199`). |
+
+### Moglob (londat `docklands/`, the reference the owner remembers)
+
+`/home/user/londat/docklands/main.js` (the 3D Docklands page):
+
+- `:546-551` the gesture set: one finger or left button turns and tilts (0.006 rad a pixel); right,
+  Shift or Ctrl drag moves the view with the ground under the pointer kept under it; **two fingers
+  move, pinch about the point between the fingers, and twist**; the wheel zooms about the point under
+  the pointer (9.5 % a notch). OrbitControls stays as the holder of camera and target, its own input
+  is off (`:553`).
+- `:586-621` momentum: the release velocity from the last 80 ms of moves, decay with a 0.35 s time
+  constant, at most 3.2 s; slow parts get none; any touch stops it (`:731`); reduced motion: none
+  (`:577`).
+- `:623-650` the ground limit: the eye stays 1 m over the ground; tilt and zoom slow down near it.
+- `:684-690` picking: a march along the ray over the ground (every move), then a `Raycaster` against
+  buildings and models (once a gesture).
+- `:693-699` `repivot`: at the start of a gesture the orbit target moves along the line of sight to
+  the ground under the screen centre, so a turn pivots on what is in the middle of the screen.
+- `:701-708` zoom about a point: eye and target scale about the point, so it stays under the pointer.
+- `:710-716` pan with the range to the grabbed point, so the ground stays under the finger.
+- `:777-781` keys: arrows move 40 px, + and - zoom.
+- Pixel-art mode: two fingers up or down tilt (`:551`); in the 3D model two fingers pan.
+
+`/home/user/londat/docklands/globe/globe.js:499-560` (the globe mode): one finger drags the ground
+(Google Earth style, the grabbed point stays under the finger), right or Shift drag turns and tilts,
+two fingers pinch, twist and drag, wheel zooms to the pointer, double click zooms in there, keys:
+arrows move, + and - zoom, N north up; momentum from the last 120 ms with a 400 ms time constant.
+
+The Moglob 1.x data folders in `/home/user/moglob/` have no input code.
+
+### Other viewers in this repository
+
+- `lucid/components/lucid-orbit-controls.js:131-240`: one finger orbits, two fingers pinch zoom and
+  pan the target by a fixed scale of the distance (the ground does not stay under the fingers).
+- `trees/bristol-scene.js:2241-2300`: the strategic map: drag pans, pinch zooms the map height, tap
+  selects or orders.
+- `magpie/dbdb/splatpack.html:1498-1523`: drag spins, wheel and pinch zoom, idle drift.
+
+### What was missing in Lucid Goose
+
+No way to choose the point to turn around; no two-finger move; zoom went toward the orbit target,
+not toward the fingers or the cursor; no twist; no inertia of our own (OrbitControls' damping is by
+frame, so it is slower at low frame rates); no tap, double tap or long press; arrows changed the
+world, not the view.
+
+## 2. The new navigation
+
+Code: `src/engine/nav-math.js` (the geometry, no DOM; unit tests in `tests/navigation.test.js`) and
+`src/navigation.js` (input, picking, the pivot marker, the hint, the card, the help). Hook: one call
+in `src/main.js` (`installNavigation`). OrbitControls stays as the holder of camera, target and
+limits (other modules read `controls.target`), but its own input is disconnected.
+
+### Gestures
+
+| Input | Action |
+|---|---|
+| One finger drag / left mouse drag | Orbit around the pivot (turn and tilt). |
+| Two finger drag (any direction) | Pan: the camera moves over the ground, in the plane of the ground; the point under the fingers stays under the fingers. |
+| Pinch | Zoom toward the point between the fingers (that point stays under the fingers). |
+| Two finger twist | Turn the heading around the point between the fingers. |
+| Tap on the world | Set the pivot to the picked 3D point; a small ring shows for 0.7 s (no text). |
+| Double tap / double click | Fly gently to the point (0.8 s; a jump with reduced motion). |
+| Long press (0.55 s, still) | A small card: what is there (`features_at` in Docklands and Moglob; the object's name elsewhere). |
+| Right drag, Shift drag or Ctrl drag | Pan (as two fingers). |
+| Wheel (mouse) | Zoom to the cursor. |
+| Trackpad pinch (Ctrl + wheel in Chrome, Edge, Firefox; gesture events in Safari) | Zoom to the cursor (Safari: and twist). |
+| Trackpad two-finger scroll | Pan (as two fingers on a touch screen). |
+| Arrows or W A S D (view focused) | Move forward, back and sideways over the ground. |
+| Q / E | Turn left / right around the pivot. |
+| + / - | Zoom in / out toward the centre. |
+| Escape | Stop motion, leave the view (the arrows then change worlds again). |
+
+**Parallel two-finger vertical drags pan; they do not tilt.** Why: the owner asked for "two finger
+swipes for moving around"; one finger already tilts (vertical drag), so a second way to tilt adds
+nothing; and a tilt mode needs a classifier at the start of each two-finger gesture (Google Maps'
+"fingers side by side and moving up together"), which misreads a pan that starts vertical. Moglob's
+3D page made the same choice (`main.js:549`); only its pixel-art mode tilts with two fingers.
+
+Mouse wheel or trackpad: a `wheel` event with `ctrlKey` is a pinch; with `deltaMode` lines or pages,
+or whole notches (multiples of 100 or 120, or of 4.000244 on macOS), it is a mouse wheel; else
+(fractional or small deltas, or any `deltaX`) it is a trackpad scroll. The kind holds for one scroll
+session (until 250 ms without a wheel event).
+
+### The pivot
+
+- The pivot is a real 3D point: a ray from the eye through the pixel, against (1) the visible meshes
+  of the world (three.js `Raycaster`; SDF meshes answer with sphere tracing), and (2) the ground:
+  `world.groundAt` where the world has it (Moglob), the osculating sphere of the body in globe worlds
+  (Moglob from orbit, Drift City), else the plane `y = view.ground`. The nearer hit wins.
+- Why a CPU ray and not the depth buffer: the WebGPU depth is reversed-Z float in a texture under a
+  floating origin; a read-back is asynchronous (one or two frames late, a copy to a mapped buffer per
+  pick) and the WebGL2 fallback has another path. The ray answers in the gesture, at once, the same
+  in both back ends, and gives the object as well as the point.
+- A tapped pivot holds while it is on the screen. If it goes off the screen (after a pan or a fly),
+  the next orbit pivots on the point under the screen centre (as Moglob's `repivot`).
+- The ring shows only while you orbit (and briefly after a tap). It follows the pivot on the screen.
+- Orbit never takes the eye under the ground: the pitch is limited by OrbitControls' polar limits
+  (which the player and the globe camera set) and by a clearance over `groundAt`; the move stops at
+  the last safe fraction (bisection, as Moglob's `navGuard`).
+- On a globe (Moglob, Drift City): "up" is the ellipsoid normal under the pivot, so an orbit turns
+  around the picked point on the curved ground. A pan grabs a sphere through the grabbed point
+  (centre: the body's osculating centre) and turns the eye and target about the body's centre, so
+  from orbit a drag rotates the globe and near the ground it is the same as the plane pan.
+
+### Motion, comfort and other cameras
+
+- Inertia: the release speed of the last 80 ms; decay with a 0.35 s time constant, at most 3 s; slow
+  releases get none. Any new touch, click, wheel or key stops it. Reduced motion: no inertia, and a
+  double tap jumps (no fly).
+- Only the person's camera moves (`player.camera` and `player.controls`). Agent look cameras and
+  inset cameras in the registry (`cameras.js`) are not touched. An agent's glide of the person's
+  view stops on the first touch (existing rule, `webmcp-world.js:2237`).
+- XR: these gestures do nothing while `player.immersive` (the headset has its own input).
+- The Drift City expedition keeps its own input (`world.expedition`).
+- Following a character (`personFollows` is not null): **a drag orbits around the character**, pinch
+  and wheel zoom, twist turns; pan, tap pivot and double tap are not used, because the follow camera
+  moves the target to the character every frame and would undo them. Choice: staying with the
+  character is what the person asked for when they chose to follow; "Reset" or the view button
+  changes it.
+- Taps that already mean something keep their meaning: in the dragon scene a tap throws the lure,
+  and in the splat studio's pick mode a tap picks a splat; in the clear view a tap brings the
+  controls back and also sets the pivot.
+
+### Help
+
+- The first time on a touch screen, a 4 s animated hint (finger dots: one drags, two slide, two
+  pinch), no text, then it goes away and is not shown again (`localStorage` `lg-nav-hint`).
+- The same help, with words, in the "i" panel (Sources and credits), section "Moving around".
+- The canvas is focusable (Tab), with a label that names the keys.
+
+## 3. Tests
+
+- Unit (`tests/navigation.test.js`): pan keeps the grabbed point under the finger; zoom keeps the
+  point under the cursor and stops short of it; orbit keeps the pivot fixed and the pivot's pixel
+  fixed for a pure yaw; ground clamp; sphere pan; twist; release velocity and decay; wheel classifier.
+- Browser (`scripts/navigation-browser.mjs`): headless Chromium at 390 x 844 with touch events sent
+  by CDP `Input.dispatchTouchEvent`; each gesture is checked against the camera numbers; the pivot
+  pick is checked against the building `features_at` names; page errors fail the run.
+
+Not verifiable here: the feel on a real phone (speeds, inertia, iOS Chrome's own gesture handling).
