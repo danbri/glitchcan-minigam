@@ -50,7 +50,7 @@ export const SLOW_LORIS = Object.freeze({
     grip: 0.006,
     paint: 'coat',
     segments: [
-      { length: 0.065, radius: [0.016, 0.0125], rest: -0.25, lo: -1.5, hi: 3.1, sweep: 1, lift: 0.2, raise: 2.5, push: -1 },
+      { length: 0.065, radius: [0.02, 0.014], rest: -0.25, lo: -1.5, hi: 3.1, sweep: 1, lift: 0.2, raise: 2.5, push: -1 },
       { length: 0.062, radius: [0.0115, 0.0095], rest: 0.6, lo: -0.1, hi: 2.7, lift: 0.7, extend: -0.45, raise: 1.2, push: -1 },
       { length: 0.022, radius: [0.009, 0.009], rest: 0.85, lo: -0.2, hi: 2.0, lift: 0.4, raise: 0.2 },
     ],
@@ -63,7 +63,7 @@ export const SLOW_LORIS = Object.freeze({
     grip: 0.007,
     paint: 'coat',
     segments: [
-      { length: 0.07, radius: [0.019, 0.014], rest: 0.7, lo: -0.9, hi: 2.5, sweep: 1, lift: 0.3, push: -1 },
+      { length: 0.07, radius: [0.024, 0.016], rest: 0.7, lo: -0.9, hi: 2.5, sweep: 1, lift: 0.3, push: -1 },
       { length: 0.066, radius: [0.013, 0.0098], rest: -1.6, lo: -2.7, hi: -0.08, lift: -0.65, extend: 0.1, push: 1 },
       { length: 0.026, radius: [0.0098, 0.0098], rest: 1.95, lo: 0.7, hi: 2.7, lift: 0.2, push: -1 },
     ],
@@ -89,9 +89,9 @@ export const SLOW_LORIS = Object.freeze({
   // linear colours: a buff grey-brown coat, the dark dorsal stripe and eye rings, the pale stripe between the
   // eyes and the pale underside, grey-pink palms and digits, the eye with its tapetum (eye finish, materials.js)
   palette: {
-    coat: { color: [0.3, 0.205, 0.13], finish: 'fur', label: 'Coat' },
+    coat: { color: [0.25, 0.2, 0.155], finish: 'fur', label: 'Coat' },
     dark: { color: [0.06, 0.028, 0.014], finish: 'fur', label: 'Dorsal stripe and eye rings' },
-    pale: { color: [0.62, 0.52, 0.39], finish: 'fur', label: 'Pale stripe and underside' },
+    pale: { color: [0.56, 0.52, 0.45], finish: 'fur', label: 'Pale stripe and underside' },
     skin: { color: [0.3, 0.2, 0.165], finish: 'belly', label: 'Palms and digits' },
     nose: { color: [0.045, 0.03, 0.03], finish: 'flesh', label: 'Nose' },
     eye: { color: [0.05, 0.026, 0.012], finish: 'eye', label: 'Eyes', emit: 'shine' },
@@ -102,13 +102,13 @@ export const SLOW_LORIS = Object.freeze({
     muscles: false,
     blend: { trunk: 0.022, head: 0.009, limb: 0.011 },
     trunk: [
-      { id: 'chest', kind: 'trunk', p: [0, 0.004, 0.038], radii: [0.04, 0.039, 0.052], paint: 'coat' },
-      { id: 'loin', kind: 'trunk', p: [0, 0.001, -0.034], radii: [0.038, 0.037, 0.05], paint: 'coat' },
+      { id: 'chest', kind: 'trunk', p: [0, 0.0, 0.05], radii: [0.041, 0.038, 0.066], paint: 'coat' },
+      { id: 'loin', kind: 'trunk', p: [0, -0.002, -0.05], radii: [0.04, 0.037, 0.066], paint: 'coat' },
       { id: 'belly', kind: 'fat', paint: 'pale' },
       { id: 'rump', kind: 'fat', paint: 'coat' },
       { id: 'scruff', kind: 'trunk', p: [0, 0.016, 0.08], radii: [0.026, 0.028, 0.026], paint: 'coat' },
-      { id: 'stripe', kind: 'trunk', a: [0, 0.035, 0.088], b: [0, 0.032, -0.072], r: [0.0075, 0.0105], paint: 'dark' },
-      { id: 'tail', kind: 'trunk', a: [0, 0.012, -0.08], b: [0, -0.004, -0.1], r: [0.008, 0.0045], paint: 'coat' },
+      { id: 'stripe', kind: 'trunk', a: [0, 0.036, 0.1], b: [0, 0.033, -0.095], r: [0.0085, 0.0115], paint: 'dark' },
+      { id: 'tail', kind: 'trunk', a: [0, 0.006, -0.11], b: [0, -0.01, -0.127], r: [0.008, 0.0045], paint: 'coat' },
     ],
     head: [
       { id: 'skull', kind: 'head', p: [0, 0.002, -0.004], radii: [0.0295, 0.026, 0.028], paint: 'coat' },
@@ -117,8 +117,8 @@ export const SLOW_LORIS = Object.freeze({
       { id: 'cheekR', kind: 'fat', paint: 'coat' },
       { id: 'muzzle', kind: 'head', p: [0, -0.009, 0.021], radii: [0.0105, 0.0085, 0.0115], paint: 'pale' },
       { id: 'blaze', kind: 'head', a: [0, 0.017, 0.024], b: [0, -0.002, 0.031], r: [0.0036, 0.003], paint: 'pale' },
-      { id: 'ringL', kind: 'head', p: [0.0128, 0.004, 0.019], radii: [0.0128, 0.0138, 0.0062], paint: 'dark' },
-      { id: 'ringR', kind: 'head', p: [-0.0128, 0.004, 0.019], radii: [0.0128, 0.0138, 0.0062], paint: 'dark' },
+      { id: 'ringL', kind: 'head', p: [0.0128, 0.0045, 0.0205], radii: [0.0142, 0.0152, 0.0075], paint: 'dark' },
+      { id: 'ringR', kind: 'head', p: [-0.0128, 0.0045, 0.0205], radii: [0.0142, 0.0152, 0.0075], paint: 'dark' },
       { id: 'earL', kind: 'head', p: [0.024, 0.015, -0.006], radii: [0.0042, 0.0085, 0.0072], paint: 'dark' },
       { id: 'earR', kind: 'head', p: [-0.024, 0.015, -0.006], radii: [0.0042, 0.0085, 0.0072], paint: 'dark' },
     ],

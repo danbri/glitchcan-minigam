@@ -335,9 +335,12 @@ export function limbSkin(spec, limb, s, fore) {
 /** Every skin shape of a species: its own trunk, head and face shapes, then four limbs and the tail. */
 export function tetrapodShapes(spec) {
   const skin = spec.skin
+  // a fat pad takes its radii from the species' fat (the soft layer's particle carries its centre)
+  const fat = new Map((spec.fat ?? []).map((f) => [f.name, f]))
+  const withFat = (list) => list.map((s) => (s.kind === 'fat' && !s.radii ? { ...s, radii: fat.get(s.id).radii } : s))
   return [
-    ...skin.trunk,
-    ...skin.head,
+    ...withFat(skin.trunk),
+    ...withFat(skin.head),
     ...skin.face,
     ...sides.flatMap(([, s]) => [...limbSkin(spec, 'fore' + s, s, true), ...limbSkin(spec, 'hind' + s, s, false)]),
   ]
@@ -507,7 +510,8 @@ export function tetrapodField(spec, sim, { far = false, reach = {} } = {}) {
     params[name] = { type: 'color3', value: p.color, description: p.label }
     paint[name] = { finish: p.finish, color: v(name), ...(p.emit ? { emit: v(p.emit) } : {}) }
   }
-  const keep = (list) => list.filter((s) => (far ? spec.far.includes(s.id) : true) && !(s.near && far))
+  const byId = new Map(shapes.map((s) => [s.id, s]))
+  const keep = (list) => list.map((s) => byId.get(s.id) ?? s).filter((s) => (far ? spec.far.includes(s.id) : true) && !(s.near && far))
   const prim = (s) => tetrapodPrim(s, { paint, reach, far })
   const K = spec.skin.blend
   const defs = {
