@@ -9,6 +9,7 @@ import { bodyParams, cycleLength, hash01, J, JOINT_COUNT, poseInto } from './gai
 import { Crowd } from './crowd.js'
 import { Xpbd } from './xpbd.js'
 import { identity, Mind, dutyAt } from './mind.js'
+import { CAPE_LENGTH, capeTop } from './person-field.js'
 
 const { sin, cos, atan2, hypot, min, max, abs, exp, PI } = Math
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
@@ -25,6 +26,12 @@ export const PX_PER_M = 600 / (2 * Math.tan((22.5 * Math.PI) / 180))
 const RANK = { near: 0, mid: 1, far: 2, dot: 3, hidden: 4 }
 const LEVEL = ['near', 'mid', 'far', 'dot', 'hidden']
 export const STEER_KEYS = ['move', 'look', 'say', 'emotion', 'gesture', 'goal', 'action']
+/** How near a goal (m) is near enough when people already there hold a walker up, by the goal's kind. */
+const NEAR_ENOUGH = { talk: 1.5, wander: 1.8, browse: 1.1, wait: 1.5, sit: 0 }
+/** The cape's cloth (kg). */
+const CAPE_MASS = 0.5
+// the glider's cape (person-field.js FEATURE.Cape)
+const hasCape = (p) => !!(p.dress && p.dress.features & 2048)
 const MOOD_OF = { neutral: 0, happy: 0.7, curious: 0.3, sad: -0.7, angry: -0.3, surprised: 0.2, thinking: -0.1, sleepy: -0.5 }
 
 /** Places: [{ id, kind: 'home'|'work'|'stall'|'bench'|'spot', x, z, face, door, front: [x, z], back: [x, z], seat }]. */
@@ -70,16 +77,18 @@ export function createCharacters(options) {
 
 /** createCharacters in steps: a generator that yields every few hundred people and returns the system (a district
  * built over frames, titan-crowd.js). */
-export function* characterSteps({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null, gravity = 9.81, statics = null } = {}) {
+export function* characterSteps({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null, gravity = 9.81, air = 1.2, indoors = false, statics = null } = {}) {
   if (!places) throw new Error('createCharacters needs places (placeIndex)')
   const L = { ...LOD_DEFAULTS, ...lod }
   const homes = places.byKind('home'), works = places.byKind('work'), stalls = places.byKind('stall'), spots = places.byKind('spot')
   if (!homes.length) throw new Error('createCharacters needs at least one home place')
+  // gravity (m/s^2) and the air's density (kg/m^3: Earth 1.2, Titan 5.4) for the cloth (capes, hems, bags);
+  // indoors: a room (no lope, gait.js)
   // statics: the world's shared static field (engine/contact.js: walls, trunks, building edges), when it has one
   const crowd = new Crowd({ cell: 2, statics })
   for (const p of places.list) if (p.box) crowd.addBox(...p.box, p.id)
   for (const p of places.list) if (p.circle) crowd.addCircle(p.x, p.z, p.circle, p.id)
-  const physics = new Xpbd({ capacity: L.secondary * 4 + 512, links: L.secondary * 2 + 256, groundAt })
+  const physics = new Xpbd({ capacity: L.secondary * 7 + 512, links: L.secondary * 4 + 256, groundAt, gravity: -gravity })
   let rnd = (seed * 2654435761) >>> 0
   const rand = () => {
     rnd = (Math.imul(rnd ^ (rnd >>> 15), 2246822507) + 0x6d2b79f5) >>> 0
@@ -100,7 +109,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     if (ident.role === 'stallholder') work = stalls[stallIndex++ % max(1, stalls.length)] ?? null
     else if (ident.role === 'worker' && works.length) work = works[Math.floor(hash01(seed, k, 22) * works.length)]
     const id = idPrefix + k
-    const body = bodyParams(seed * 1000 + k, { age: ident.age, mood: ident.mood, gravity })
+    const body = bodyParams(seed * 1000 + k, { age: ident.age, mood: ident.mood, gravity, indoors })
     const mind = new Mind(id, ident, { home: home.id, work: work?.id ?? null })
     // start somewhere in the market, or at home if due there
     const startHome = dutyAt(ident.role, hourAt ? hourAt(0) : startHour, ident.shift) === 'home' && hash01(seed, k, 23) < 0.7
@@ -169,7 +178,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
 
   // ---- secondary motion slots (coat hem, bag) for near characters ----
   const slots = []
-  for (let s = 0; s < L.secondary; s++) slots.push({ owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, links: [] })
+  for (let s = 0; s < L.secondary; s++) slots.push({ owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, capeA: -1, capeM: -1, capeT: -1, links: [] })
   function claim(p) {
     const s = slots.find((x) => !x.owner)
     if (!s) return
@@ -189,14 +198,75 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       s.bag = physics.add(sh[0], sh[1] - 0.4, sh[2], { mass: 1.2, radius: 0.09, friction: 0.5 })
       s.links.push(physics.link(s.bagA, s.bag, { rest: 0.42 * (p.body.H / 1.7), compliance: 2e-5 }))
     }
+    if (hasCape(p)) {
+      // the cape: a chain of two links from the top of the back, started where its pendulum (mid level) left it
+      const top = capeTop(w, p.body, p.heading, p.dress, cv)
+      const tip = p.cape ?? capeTip(p, top, 0)
+      const Lc = CAPE_LENGTH * (p.body.H / 1.7)
+      s.capeA = physics.add(top[0], top[1], top[2], { mass: 0 })
+      s.capeM = physics.add((top[0] + tip[0]) / 2, (top[1] + tip[1]) / 2, (top[2] + tip[2]) / 2, { mass: CAPE_MASS / 2, radius: 0.03, friction: 0.3 })
+      s.capeT = physics.add(tip[0], tip[1], tip[2], { mass: CAPE_MASS / 2, radius: 0.03, friction: 0.3 })
+      s.links.push(physics.link(s.capeA, s.capeM, { rest: Lc / 2, compliance: 1e-6 }))
+      s.links.push(physics.link(s.capeM, s.capeT, { rest: Lc / 2, compliance: 1e-6 }))
+    }
   }
   function release(p) {
     const s = slots[p.slot]
     p.slot = -1
     if (!s) return
     for (const k of s.links) physics.unlink(k)
-    for (const i of [s.hemA, s.hem, s.bagA, s.bag]) if (i >= 0) physics.remove(i)
-    Object.assign(s, { owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, links: [] })
+    for (const i of [s.hemA, s.hem, s.bagA, s.bag, s.capeA, s.capeM, s.capeT]) if (i >= 0) physics.remove(i)
+    Object.assign(s, { owner: null, hemA: -1, hem: -1, bagA: -1, bag: -1, capeA: -1, capeM: -1, capeT: -1, links: [] })
+  }
+
+  // ---- the glider's cape: an XPBD chain near the eye (claim), a damped pendulum at mid level ----
+  // The air's drag a kilogram of cape (1/m): 0.5 rho Cd A / m, with Cd A 0.25 m^2 (the half of the plate that is not
+  // in the body's wake) and 0.5 kg of cloth. Moving at v, the cape trails at atan(D v^2 / g) behind the vertical:
+  // 4 degrees on Earth at 1.3 m/s, 36 on Titan at 0.85 m/s (dense air, light gravity); standing it hangs.
+  const capeDrag = (0.5 * air * 0.25) / CAPE_MASS
+  const cv = [0, 0, 0]
+  function capeTip(p, top, th) {
+    const Lc = CAPE_LENGTH * (p.body.H / 1.7)
+    return [top[0] - sin(p.heading) * Lc * sin(th), top[1] - Lc * cos(th), top[2] - cos(p.heading) * Lc * sin(th)]
+  }
+  // the cape's angle behind the vertical (rad) from its free edge
+  function capeAngle(p, top, tip) {
+    const dx = tip[0] - top[0], dy = tip[1] - top[1], dz = tip[2] - top[2]
+    return atan2(-(dx * sin(p.heading) + dz * cos(p.heading)), max(1e-3, -dy))
+  }
+  /** One frame of a cape (after the physics step): the chain's tip near, else the pendulum. */
+  function capeStep(p, dt) {
+    const top = capeTop(p.world, p.body, p.heading, p.dress, cv)
+    const s = p.slot >= 0 ? slots[p.slot] : null
+    const a = dt > 0 ? (p.speed - (p.capeV0 ?? p.speed)) / dt : 0
+    p.capeV0 = p.speed
+    if (s && s.capeT >= 0) {
+      p.capeFrame = frame
+      const o = s.capeT * 3
+      p.cape = [physics.p[o], physics.p[o + 1], physics.p[o + 2]]
+      p.capeTh = capeAngle(p, top, p.cape)
+      p.capeW = 0
+      return
+    }
+    // the pendulum: a plate of length Lc hung at its top (radius of gyration 2/3 Lc), gravity, the air's drag at the
+    // body's speed and the body's acceleration; damped (cloth and air: a quarter of critical)
+    const l = (2 / 3) * CAPE_LENGTH * (p.body.H / 1.7)
+    // a person coming into view starts with the cape at rest for its speed
+    const fresh = p.capeFrame !== frame - 1
+    p.capeFrame = frame
+    let th = fresh ? Math.atan((capeDrag * p.speed * p.speed) / gravity) : p.capeTh
+    let w = fresh ? 0 : p.capeW
+    const w0 = Math.sqrt(gravity / l)
+    const h = min(dt, 1 / 30)
+    for (let n = Math.ceil(dt / h - 1e-6); n > 0; n--) {
+      const acc = (-gravity * sin(th) + (capeDrag * p.speed * p.speed + clamp(a, -3, 3)) * cos(th)) / l - 0.5 * w0 * w - capeDrag * l * w * abs(w)
+      w += acc * h
+      th = clamp(th + w * h, -0.15, 1.25)
+      if (th <= -0.15 || th >= 1.25) w = 0
+    }
+    p.capeTh = th
+    p.capeW = w
+    p.cape = capeTip(p, top, th)
   }
 
   // ---- lanterns and props of the places (stalls) ----
@@ -228,13 +298,15 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       // each walker its own lane, to the left of the way it goes (people going opposite ways pass, not meet)
       const lane = 0.25 + 0.9 * hash01(seed, p.k, 34)
       let px = p.x, pz = p.z
+      // (a waypoint the route marks narrow, a gap between stalls: [x, z, 1], is kept to its middle)
       for (let i = 0; i < p.path.length - 1; i++) {
         const q = p.path[i]
         const dx = q[0] - px, dz = q[1] - pz
         const l = hypot(dx, dz) || 1
         px = q[0]
         pz = q[1]
-        p.path[i] = [q[0] + (dz / l) * lane, q[1] - (dx / l) * lane]
+        const ln = q[2] === 1 ? 0.15 * lane : lane
+        p.path[i] = [q[0] + (dz / l) * ln, q[1] - (dx / l) * ln]
       }
     }
     // a waypoint is passed within 1.2 m, or within one step of a coarse (far) mover
@@ -317,7 +389,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       // spots (a street's pavements) when the world gives them: one within 40 m, else anywhere in the bounds
       const near = spots.length ? spots.filter((s) => abs(s.x - p.x) < 40 && abs(s.z - p.z) < 40) : null
       const s = near?.length ? near[Math.floor(rand() * near.length)] : spots.length ? spots[Math.floor(rand() * spots.length)] : null
-      g.target = p.mind.goal.target = s ? [s.x, s.z] : [B.x0 + (B.x1 - B.x0) * rand(), B.z0 + (B.z1 - B.z0) * rand()]
+      // a point of its own near the spot (two strollers to the same spot do not aim at the same centimetre)
+      const a = rand() * 2 * PI, rr = 0.7 * Math.sqrt(rand())
+      g.target = p.mind.goal.target = s ? [s.x + rr * cos(a), s.z + rr * sin(a)] : [B.x0 + (B.x1 - B.x0) * rand(), B.z0 + (B.z1 - B.z0) * rand()]
     }
     if (p.indoors && g && g.kind !== 'home') {
       // come out of the door
@@ -588,6 +662,18 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         const tb = performance.now()
         pose(p, p.lod === 'near')
         bandMs += performance.now() - tb
+      } else if (p.lastPose >= 0) {
+        // a frame without a new pose: the last pose carried with the body (a pose left where it was made shakes the
+        // figure back and forth by a step's length at half the frame rate)
+        const W = p.world, dx = p.x - p.poseX, dy = p.y - p.poseY, dz = p.z - p.poseZ
+        for (let j = 0; j < JOINT_COUNT; j++) {
+          W[j * 3] += dx
+          W[j * 3 + 1] += dy
+          W[j * 3 + 2] += dz
+        }
+        p.poseX = p.x
+        p.poseY = p.y
+        p.poseZ = p.z
       }
       if (p.lod === 'near' && p.slot < 0) claim(p)
       if (p.lod !== 'near' && p.slot >= 0) release(p)
@@ -606,8 +692,38 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         physics.pin(s.hemA, w[J.chest * 3] - sin(p.heading) * hb, w[J.chest * 3 + 1], w[J.chest * 3 + 2] - cos(p.heading) * hb)
       }
       if (s.bagA >= 0) physics.pin(s.bagA, w[J.rShoulder * 3], w[J.rShoulder * 3 + 1], w[J.rShoulder * 3 + 2])
+      if (s.capeA >= 0) {
+        const top = capeTop(w, p.body, p.heading, p.dress, cv)
+        physics.pin(s.capeA, top[0], top[1], top[2])
+        // the air's drag (still air) and the cloth's own damping (against the body's motion) on the chain's points
+        for (const i of [s.capeM, s.capeT]) {
+          const o = i * 3, h = physics._h
+          const vx = (physics.p[o] - physics.q[o]) / h, vy = (physics.p[o + 1] - physics.q[o + 1]) / h, vz = (physics.p[o + 2] - physics.q[o + 2]) / h
+          const sp = Math.sqrt(vx * vx + vy * vy + vz * vz)
+          const k = 1 - exp(-capeDrag * sp * dt)
+          const c = 1 - exp(-1.2 * dt)
+          physics.push(i, -vx * k - (vx - p.vx) * c, -vy * k - vy * c, -vz * k - (vz - p.vz) * c)
+        }
+      }
     }
     physics.step(dt, 4)
+    // the cape keeps behind the back (the chain's points never in front of the plane of the back)
+    for (const s of slots) {
+      const p = s.owner
+      if (!p || s.capeA < 0) continue
+      const fx = sin(p.heading), fz = cos(p.heading)
+      const ao = s.capeA * 3
+      for (const i of [s.capeM, s.capeT]) {
+        const o = i * 3
+        const rel = (physics.p[o] - physics.p[ao]) * fx + (physics.p[o + 2] - physics.p[ao + 2]) * fz
+        if (rel > -0.01) {
+          physics.p[o] -= fx * (rel + 0.01)
+          physics.p[o + 2] -= fz * (rel + 0.01)
+        }
+      }
+    }
+    // the capes of near and mid people: the chain's tip or the pendulum
+    for (const p of people) if ((p.lod === 'near' || p.lod === 'mid') && hasCape(p)) capeStep(p, dt)
     // the hem keeps off the legs: no lower than the knees, not in front of the hips
     for (const s of slots) {
       const p = s.owner
@@ -670,6 +786,12 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
 
   function move(p, dt, cheap = false) {
     p.reach = max(1.2, p.speed * dt * 1.2)
+    // a talk ends at its time, whether or not the talkers ever stood where they meant to (a group pushed about by
+    // passers-by must break up, not stand pressed together)
+    if (p.mind.goal?.kind === 'talk' && p.mind.goal.until < t && p.mind.goal.from !== 'agent') {
+      dropGoal(p)
+      p.mind.next = 0
+    }
     const g = p.mind.goal
     if (g?.until != null && g.until < t && g.from === 'agent') {
       g.from = 'done'
@@ -684,7 +806,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       const dx = target[0] - p.x, dz = target[1] - p.z
       const d = hypot(dx, dz)
       const arrive = g.kind === 'follow' ? 0.6 : 0.35
-      if (d > arrive && !(p.arrived && d < 0.9)) {
+      // held up a second near the goal by people already there: near enough (stand at the edge, do not push in)
+      const nearEnough = (p.heldFor ?? 0) > 1 && d < (NEAR_ENOUGH[g.kind] ?? 0)
+      if (d > arrive && !(p.arrived && d < (p.arriveR ?? 0.9)) && !nearEnough) {
         p.arrived = false
         const n1 = sin(t * 0.21 + p.noise[0]) * 0.5 + sin(t * 0.53 + p.noise[1]) * 0.5
         const pace = p.body.pace * (1 + 0.15 * p.mind.mood) * (1 + 0.06 * n1) * (g.kind === 'home' || g.kind === 'work' ? 1.1 : g.kind === 'wander' ? 0.8 : 1)
@@ -708,6 +832,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         const queued = g.kind === 'eat' && p.qi >= 2
         if (!p.arrived && !queued) {
           p.arrived = true
+          p.arriveR = max(0.9, d + 0.3)
           p.arrivedAt = t
           p.bestGoal = null
           if (g.kind === 'eat') g.until = t + 7 + 8 * rand()
@@ -789,6 +914,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         const cross = sw * rz - cw * rx
         steer += (cross > 0 ? -1 : 1) * 0.35 * clamp(1.6 - hypot(rx, rz))
       }, p.k)
+      // held up face to face: both keep to their right and pass (each turns right, so the two go round each other)
+      if ((p.heldFor ?? 0) > 0.6) steer -= 0.7
       wantDir += clamp(steer, -0.9, 0.9)
       // a stall or bench ahead: aim for the corner of its box that is on the way to the target
       const lx = p.x + 1.4 * sin(wantDir), lz = p.z + 1.4 * cos(wantDir)
@@ -842,6 +969,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     p.ox = p.x
     p.oz = p.z
     p.activity = activity
+    // personal space by state (the crowd keeps two people standing at least space + space apart): a talk 0.9 m
+    // apart, a queue or a counter 0.66 m, a bench 0.5 m; walkers pass at the body's width
+    p.space = activity === 'walk' ? 0 : activity === 'talk' ? 0.45 : activity === 'sit' ? 0.25 : g?.kind === 'eat' || activity === 'browse' ? 0.33 : activity === 'work' ? 0.3 : 0.4
     p.face = face
     p.active = true
   }
@@ -889,6 +1019,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       W[j * 3 + 2] = p.z - lx * hx + lz * hz
     }
     p.lastPose = frame
+    p.poseX = p.x
+    p.poseY = p.y
+    p.poseZ = p.z
   }
   const poseState = {}
   const stumbleLocal = [0, 0]

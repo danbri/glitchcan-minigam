@@ -81,23 +81,39 @@ test('a seated coat lies on the thighs: the hem near the knees and never longer 
   assert.ok(d(st.hem, st.waist) <= 0.36 * b.H + 1e-6)
 })
 
-test('Titan\'s gravity: a lope with a float phase, longer strides, a higher arc', () => {
+test("Titan's gravity (owner, 2026-12-15: 'Some lope along like on moon'): a walk at the ordinary pace, a short lope only at a run or for a few, none indoors", () => {
   const earth = bodyParams(11, { age: 30 })
-  const titan = bodyParams(11, { age: 30, gravity: TITAN_G })
   const v = earth.pace
-  const e = gaitShape(earth, v), t = gaitShape(titan, v)
-  assert.equal(e.flight, 0)
-  assert.ok(t.flight > 0.25, 'airborne a quarter second or more: ' + t.flight)
-  assert.ok(t.Lc > e.Lc * 1.3, 'longer strides')
-  assert.ok(t.apex > 0.03 && t.apex < 0.4, 'a visible arc: ' + t.apex)
-  // the pelvis rises through the float (the bounding look)
+  assert.equal(gaitShape(earth, v).flight, 0)
+  assert.equal(gaitShape(earth, 2.4).flight, 0, 'no lope on Earth at a run either')
+  // the fastest walk is Froude 0.75 of the gravity: 0.95 m/s on Titan; the preferred pace under it
+  let lopers = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const t = bodyParams(seed, { age: 30, gravity: TITAN_G })
+    assert.ok(t.pace < t.walkMax, 'a pace under the fastest walk: ' + t.pace + ' ' + t.walkMax)
+    assert.ok(t.walkMax > 0.85 && t.walkMax < 1.05, 'walkMax ' + t.walkMax)
+    if (t.loper) lopers++
+    else assert.equal(gaitShape(t, t.pace).flight, 0, 'walks at its pace')
+    // at a run (1.6 x walkMax) everybody lopes, with a short float: a heavy suit, not a moon hop
+    const run = gaitShape(t, 1.6 * t.walkMax)
+    assert.ok(run.k > 0.99 && run.flight > 0.2 && run.flight < 0.5, 'float ' + run.flight)
+    assert.ok(run.apex < 0.05, 'apex ' + run.apex)
+    // indoors no lope at all
+    assert.equal(gaitShape(bodyParams(seed, { age: 30, gravity: TITAN_G, indoors: true }), 1.6 * t.walkMax).flight, 0)
+  }
+  assert.ok(lopers > 15 && lopers < 50, 'a minority lope at their pace: ' + lopers)
+  // the walk: legs nearly straight at mid-stance, a bob of a few centimetres, the pelvis about 0.52 H
+  const t = bodyParams(12, { age: 30, gravity: TITAN_G })
   const w = new Float32Array(JOINT_COUNT * 3)
   const ys = []
-  for (let i = 0; i < 20; i++) {
-    poseInto(w, titan, { walk: 1, speed: v, phase: i / 20, t: 0 })
+  for (let i = 0; i < 40; i++) {
+    poseInto(w, t, { walk: 1, speed: t.pace, phase: i / 40, t: 0 })
     ys.push(w[1])
   }
-  assert.ok(Math.max(...ys) - Math.min(...ys) > 0.03)
+  const bob = Math.max(...ys) - Math.min(...ys)
+  assert.ok(bob > 0.015 && bob < 0.06, 'bob ' + bob)
+  const mean = ys.reduce((a, b) => a + b, 0) / ys.length / t.H
+  assert.ok(mean > 0.5 && mean < 0.54, 'pelvis / H ' + mean)
 })
 
 function line(n = 300) {

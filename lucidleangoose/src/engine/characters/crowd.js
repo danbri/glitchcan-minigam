@@ -114,21 +114,27 @@ export class Crowd {
               if (j <= i) continue
               const b = bodies[j]
               const ex = b.x - a.x, ez = b.z - a.z
-              // two people held up face to face turn their shoulders and squeeze past (squeeze 0..1, system.js)
-              const rr = (a.r + b.r) * (1 - 0.45 * Math.max(a.squeeze ?? 0, b.squeeze ?? 0))
+              // two walkers held up face to face turn their shoulders and squeeze past (squeeze 0..1, system.js): a
+              // shoulder's turn, 15 % of the radii, never through each other; two people standing (talking, in a queue,
+              // at a counter) keep their personal space (space, system.js), softly
+              const walking = a.activity === 'walk' && b.activity === 'walk'
+              const body = (a.r + b.r) * (walking ? 1 - 0.15 * Math.max(a.squeeze ?? 0, b.squeeze ?? 0) : 1)
+              const room = walking ? 0 : (a.space ?? 0) + (b.space ?? 0)
+              const rr = Math.max(body, room)
               const d2 = ex * ex + ez * ez
               pairs++
               if (d2 >= rr * rr) continue
               const d = Math.sqrt(d2) || 1e-6
               const nx = d2 ? ex / d : 1, nz = d2 ? ez / d : 0
-              const pen = rr - d
+              // inside the body: all of it at once; inside the personal space only: a third an iteration (a step aside)
+              const pen = d < body ? body - d : (rr - d) * 0.35
               const wa = 1 / a.mass, wb = 1 / b.mass
               const sa = wa / (wa + wb), sb = wb / (wa + wb)
               a.x -= nx * pen * sa
               a.z -= nz * pen * sa
               b.x += nx * pen * sb
               b.z += nz * pen * sb
-              if (it === 0) {
+              if (it === 0 && d < body) {
                 const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
                 if (closing > this.bumpSpeed) events.push({ a: i, b: j, speed: closing, nx, nz })
               }

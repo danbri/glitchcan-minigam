@@ -17,6 +17,9 @@ import { bodyParams, J, JOINT_COUNT, poseInto } from './gait.js'
 import { finishId } from '../materials.js'
 import { indoorPalette, kindFinishes, kindOf, kindPalette, kindParts, KINDS, PRESETS, shapeBody } from './outfits.js'
 
+/** The crowd radius of a kind, against the person's own (system.js r). */
+const RADIUS_OF = Object.freeze({ casual: 1, coat: 1.05, loper: 1.2, glider: 1, exo: 1.3, android: 1.15 })
+
 /** Parts (regions of the field), with the part code the baked mesh's vertex stage reads (1, 2 legs and 3, 4 arms
  * swing about the hips and shoulders; 5 the coat's skirt and the cape). */
 export const PART = Object.freeze({
@@ -280,6 +283,9 @@ export function personLook(p, setting = 'earth') {
 export function dressPerson(p, setting = 'earth') {
   p.dress = personLook(p, setting)
   shapeBody(p.body, p.dress.outfit)
+  // the crowd's radius follows the kind's bulk (a pressure suit, an exoskeleton's frame, a taller shell), so two
+  // suits do not pass through each other where two coats would touch
+  if (p.r != null) p.r = (p.r0 ??= p.r) * (RADIUS_OF[p.dress.outfit] ?? 1)
   p.palette = personPalette(p, p.dress)
   return p
 }
@@ -358,12 +364,13 @@ const DEG = 180 / Math.PI
 /**
  * Write a person's parameters into out (an object of PARAMS: arrays reused, numbers set): joints of the world pose
  * w (Float32Array of JOINT_COUNT * 3, the system's frame), the body b (gait.js bodyParams), heading (rad), look
- * yaw, the look (personLook: its outfit is the kind), the palette and the secondary points (hem, bag) or null;
+ * yaw, the look (personLook: its outfit is the kind), the palette and the secondary points (hem, bag, the cape's free
+ * edge) or null;
  * t (s, the crowd's clock), ground (the ground's height under the person), speed (m/s), seed and phase (the
  * gait's, in cycles) for what moves on its own (a glider's cape and trailing legs, a pack's swing, a drone, an
  * android's head). Used for live slots each frame and for the bakes once.
  */
-export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, carry = 0, t = 0, ground = null, speed = 0, seed = 0, phase = 0 }) {
+export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, hem = null, bag = null, cape = null, carry = 0, t = 0, ground = null, speed = 0, seed = 0, phase = 0 }) {
   const H = b.H,
     Hg = b.girthH ?? H,
     wt = b.weight,
@@ -401,7 +408,8 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
       const down = kind === 'android' ? 0.33 * (H / 1.9) : 0.385 * s,
         fwd = kind === 'android' ? 0.2 * k : 0.18 * s,
         side = kind === 'android' ? -0.04 * k : 0.03 * s
-      const trem = kind === 'android' ? 0.005 * Math.sin(t * 23 + seed) : 0
+      // a faint servo hum in the hands (Drift's 0.005 m at 23 rad/s read as a shaking robot at phone size: 0.0015 m)
+      const trem = kind === 'android' ? 0.0015 * Math.sin(t * 23 + seed) : 0
       const Wr = out[sd + 'Wrist']
       put(Wr, S[0] + left * side * ch + sh * fwd, S[1] - down + trem, S[2] - left * side * sh + ch * fwd)
       elbowOf(out[sd + 'Elbow'], S, Wr, b.upperArm, b.foreArm, -sh + left * 0.3 * ch, -0.3, -ch - left * 0.3 * sh)
@@ -425,8 +433,13 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   // the parameters of features a person does not have are left as they were (their regions are not drawn), so
   // the program does not pose them again
   const f = look.features
-  // an android turns its head in small jerks (Drift: 0.35 rad steps, about a fifth of a hertz)
-  const jerk = kind === 'android' ? 0.35 * Math.floor(Math.sin(t * 0.31 + seed) * 2.5 + 0.5) : 0
+  // an android turns its head in steps (Drift: 0.35 rad steps, about a fifth of a hertz), each step a quick eased turn
+  // of about 0.15 s, not a jump from one frame to the next
+  let jerk = 0
+  if (kind === 'android') {
+    const x = Math.sin(t * 0.31 + seed) * 2.5 + 0.5, f = Math.floor(x), u = Math.min(1, (x - f) / 0.12)
+    jerk = 0.35 * (f - 1 + u * u * (3 - 2 * u))
+  }
   put(V(out, 'headTurn'), 0, ((heading + yaw + jerk) * 180) / Math.PI, 0)
   put(V(out, 'capAt'), out.head[0], out.head[1], out.head[2])
   put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
@@ -571,13 +584,19 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     out.wCollar = 0.065 * s
   }
   if (f & FEATURE.Cape) {
-    // the cape hangs nearly straight at touchdown and streams out behind in the hop, at an angle set by the speed
-    // through the air (Drift kind 3: 0.12 to 1.15 rad), and spreads to the wrists as the arms open
-    const th = 0.12 + (1.15 - 0.12) * Math.max(fly, Math.min(1, speed / 3) * 0.6) + 0.06 * Math.sin(t * 1.7 + seed)
-    const Lc = 0.95 * s
+    // the cape hangs from the top of the back (capeTop). Its free edge is a point of the cape's own physics (cape: the
+    // system's XPBD chain near the eye, a damped pendulum at mid level; system.js capeStep): gravity, the air's drag
+    // and the body's acceleration, held behind the back. Without that point (the bakes, a prop), it hangs as
+    // Drift drew it at the speed given. Owner, 2026-12-15: "oddly behaved flappy things like capes".
+    const T = capeTop(out, b, heading, look, [0, 0, 0])
+    const Lc = CAPE_LENGTH * s
+    let th = 0.12 + (1.15 - 0.12) * Math.max(fly, Math.min(1, speed / 3) * 0.6)
+    if (cape) {
+      const dx = cape[0] - T[0], dy = cape[1] - T[1], dz = cape[2] - T[2]
+      th = Math.atan2(-(dx * sh + dz * ch), Math.max(1e-3, -dy))
+    }
+    th = Math.max(0, Math.min(1.25, th))
     const cd = [-sh * Math.sin(th), -Math.cos(th), -ch * Math.sin(th)]
-    const back = out.wChest + 0.02 * s
-    const T = [C[0] - sh * back, C[1] - 0.02 * s, C[2] - ch * back]
     put(V(out, 'capeAt'), T[0] + cd[0] * Lc * 0.5, T[1] + cd[1] * Lc * 0.5, T[2] + cd[2] * Lc * 0.5)
     put(V(out, 'capeTurn'), (Math.PI / 2 + th) * DEG, heading * DEG, 0)
     put(V(out, 'capeSize'), (0.26 + 0.18 * fly) * s, 0.012, Lc * 0.5)
@@ -593,6 +612,21 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   const fin = finishesOf(kind)
   out.fUpper = fin.upper
   out.fLower = fin.lower
+  return out
+}
+
+/** The cape's length (m, for a 1.7 m person). */
+export const CAPE_LENGTH = 0.95
+/** The top of a glider's cape: behind the chest (its back surface), a little under the shoulders. w: the pose's
+ * joints, by name (out of personSignals) or as the Float32Array of joints (the system's frame); returns out. */
+export function capeTop(w, b, heading, look, out = [0, 0, 0]) {
+  const C = w.chest ?? [w[J.chest * 3], w[J.chest * 3 + 1], w[J.chest * 3 + 2]]
+  const Hg = b.girthH ?? b.H, s = Hg / 1.7
+  const bulk = PRESETS[look?.outfit]?.bulk ?? 1
+  const back = 0.08 * Hg * (0.92 + 0.35 * b.weight) * bulk + 0.02 * s
+  out[0] = C[0] - Math.sin(heading) * back
+  out[1] = C[1] - 0.02 * s
+  out[2] = C[2] - Math.cos(heading) * back
   return out
 }
 

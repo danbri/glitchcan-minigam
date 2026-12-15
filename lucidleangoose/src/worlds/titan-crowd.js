@@ -13,8 +13,10 @@ import { BLOCK_LOTS, planBlock } from './titan-city-plan.js'
 import { PAVEMENT, placesOf } from './titan-people.js'
 import { fromSphere, onSphere, tiltAt } from './titan-terrain.js'
 
-/** Titan's surface gravity, m/s^2: the people lope (gait.js gaitShape). */
+/** Titan's surface gravity, m/s^2: people walk under 0.95 m/s and lope over it, out of doors (gait.js gaitShape). */
 export const TITAN_G = 1.352
+/** The density of Titan's air at the surface, kg/m^3 (1.5 bar, 94 K): the capes trail in it (system.js capeStep). */
+export const TITAN_AIR = 5.4
 /** ms of a district's build a frame (spread over frames). */
 const STEP_MS = 3
 
@@ -138,7 +140,9 @@ export function pavementRoute(C, mx = 0, mz = 0) {
 
 /** A market's aisle: half its length and width (m), and the ways in (x off the aisle's middle: the ends and the
  * gaps between stalls, 7 m apart and 4.1 m wide). The rows' stalls reach 4.75 m either side of the aisle's line. */
-const AISLE = { hx: 9.4, hz: 2.2, ways: [-10.6, -3.5, 3.5, 10.6], back: 5.6, inner: 1.1 }
+// ways in: the aisle's two ends. (The rows' stalls stand 0.2 m apart, 2.9 m wide at a 3.1 m pitch: the 'gaps' at
+// +-3.5 m were 0.2 m slits, and walkers routed through them jammed there in clusters; 2026-12-15.)
+const AISLE = { hx: 9.4, hz: 2.2, ways: [-10.6, 10.6], back: 5.6, inner: 1.1 }
 const inAisle = (m, x, z) => Math.abs(x - m.ax) < AISLE.hx && Math.abs(z - m.az) < AISLE.hz
 
 /**
@@ -156,7 +160,8 @@ export function marketRoute(C, mx = 0, mz = 0, markets = []) {
     const s = z >= m.az ? 1 : -1
     // the ends are open on the aisle's line; the gaps are reached from behind a row
     const end = Math.abs(g) > 10
-    return end ? [[m.ax + g + Math.sign(g) * 1.5, m.az], [m.ax + g, m.az]] : [[m.ax + g, m.az + s * AISLE.back], [m.ax + g, m.az + s * AISLE.inner]]
+    // (the third entry marks a narrow point: system.js keeps a walker's lane small there)
+    return end ? [[m.ax + g + Math.sign(g) * 1.5, m.az, 1], [m.ax + g, m.az, 1]] : [[m.ax + g, m.az + s * AISLE.back, 1], [m.ax + g, m.az + s * AISLE.inner, 1]]
   }
   return (x0, z0, x1, z1) => {
     const a = at(x0, z0),
@@ -302,6 +307,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       hoursPerSecond: 1 / 60,
       lod: T.lod,
       gravity: TITAN_G,
+      air: TITAN_AIR,
       route: marketRoute(gen.C, mx, mz, markets),
       // most start near the eye (a market's aisles first), the rest anywhere on the district's pavements
       start: (k, r) => {
@@ -386,6 +392,9 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       hoursPerSecond: 0,
       lod: T.lod,
       gravity: TITAN_G,
+      air: TITAN_AIR,
+      // a room's floor: people walk, nobody lopes (gait.js)
+      indoors: true,
       // everyone starts on the floor (spots), not at the door
       start: (k, r) => {
         const s = spec.spots[Math.floor(r(1) * spec.spots.length)]
