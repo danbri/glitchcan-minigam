@@ -28,6 +28,7 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
+  DataTexture,
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
@@ -42,6 +43,7 @@ import {
   OctahedronGeometry,
   PlaneGeometry,
   Quaternion,
+  RedFormat,
   RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
@@ -68,6 +70,8 @@ import { mountTitanCrowd } from './titan-crowd.js'
 import { AWNING_TRANSLUCENCY, drawPaving, drawPool, MARKET_LAMPS, marketPieces } from './titan-market.js'
 import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
+import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
+import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
@@ -708,6 +712,17 @@ export async function titanCity(world, sun) {
   // the share of neon-strip and Chinatown lots round the eye (Drift's EX.neon): the street smog's density and colour
   let neonShare = 0.5
   const facade = facadeMaterial()
+  // Drift's Conway's Life boards in the towers' windows (life-board.js): stepped four times a second on the page, a
+  // 64 x 120 texture of colour classes the facade reads (gpu-facade.js ldnDrift, driftLife)
+  const life = createLifeBoards()
+  const lifeTexture = new DataTexture(life.texels, LIFE_TEX.width, LIFE_TEX.height, RedFormat)
+  lifeTexture.name = 'Drift Life boards'
+  driftLife.texture = lifeTexture
+  world.life = life
+  world.cleanup(() => {
+    if (driftLife.texture === lifeTexture) driftLife.texture = null
+    lifeTexture.dispose()
+  })
   const stoneFacade = facadeMaterial('Drift City stone facade')
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
   // the tube structure (Drift material 64): painted, not bare metal; a metalness of 0.6 reflected the dark
@@ -1305,6 +1320,7 @@ export async function titanCity(world, sun) {
   }
   world.animate((t, dt) => {
     clockT += dt ?? 0
+    if (life.step(dt ?? 0)) lifeTexture.needsUpdate = true
     const step = (dt ?? 0) / FADE_S
     if (podMesh) {
       if (traffic.step(step)) {
