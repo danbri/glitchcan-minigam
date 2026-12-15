@@ -98,7 +98,7 @@ export function baseFieldState(state, view, economy, height) {
 /**
  * The state one actor (an entry of fieldActors) draws with: `state` itself, or `out` filled from it. A fleet
  * takes its light in env 5 (field-fleet.js); an animal its own frame (env 2, 3 when sparring); the character
- * of world.crumble the world's light (env 4, field-character.js); a body in water the water's (env 7,
+ * of world.crumble or of an object's userData.fieldCharacter the world's light (env 4, field-character.js); a body in water the water's (env 7,
  * field-water.js). The eye and sun are actor-local: Squibb's
  * mouth and crystal light must never leak into unrelated fields.
  */
@@ -115,9 +115,12 @@ export function actorFieldState(out, state, actor, { world, eye, camera, height 
   }
   if (actor.light && matrix) return caveState(out, state, actor.light(eye), matrix)
   if (actor.water && matrix) return waterState(out, state, { world, water: actor.water, matrix })
-  if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
+  // a field character: Crumble, or any field whose object names its character (userData.fieldCharacter: the
+  // slow lorises of worlds/loris.js and their branches)
+  const character = world.crumble?.fieldProgram && program === world.crumble.fieldProgram ? world.crumble : actor.object?.userData.fieldCharacter
+  if (character) {
     out.set(state)
-    return characterState(out, { world, actor: world.crumble, matrix, eye, camera, height })
+    return characterState(out, { world, actor: character, matrix, eye, camera, height })
   }
   return state
 }

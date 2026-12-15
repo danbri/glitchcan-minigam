@@ -588,6 +588,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     // The planar mirror pass (if any) is begun in prepare: the main pass is what follows.
     const mirrorTriangles = counts.triangles
     world.crumble?.level?.(eye, camera, height)
+    for (const c of world.fieldCharacters ?? []) c.level?.(eye, camera, height)
     const list = fieldActors(view)
     while (batches.length > list.length) batches.pop().dispose()
     world.renderedBy = 'webgpu'
