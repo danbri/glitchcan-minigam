@@ -68,6 +68,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-features=Vulkan', '--autoplay-policy=no-user-gesture-required'],
 });
 const errors = [];
+const notices = [];
 
 async function open(story) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
@@ -93,7 +94,9 @@ async function open(story) {
   await runner.waitForFunction(() => window.__storyrunner?.ready?.() && window.__storyrunner.state.choices.length > 0, null, { timeout: 60000 });
   const city = await until(() => page.frames().find((f) => /lucidleangoose\/app\/index\.html/.test(f.url())), 60000, 250);
   check(story + ': the shell opens Lucid Goose with drift=1 and world=1', !!city && /drift=1/.test(city.url()) && /world=1/.test(city.url()), city?.url() ?? page.frames().map((f) => f.url()));
-  city.page().on('console', (m) => m.type() === 'error' && errors.push(story + ' city: ' + m.text().slice(0, 200)));
+  city.page().on('console', (m) => m.type() === 'error' && errors.push(story + ' city: ' + m.text().slice(0, 200)))
+  // the engine's own notices (a lost WebGPU device and its recovery: engine/player.js stageLost), for the failed state
+  city.page().on('console', (m) => /\[Lucid Goose\]/.test(m.text()) && notices.push(story + ': ' + m.text().slice(0, 200)));
   const ready = await until(() => city.evaluate(() => !!(window.ready && window.player?.world?.titanCity && window.lucidGoose?.finkWorld?.sdk)), 400000, 1000);
   check(story + ': #titancity loads and connects the SDK', ready && (await city.evaluate(() => location.hash)).startsWith('#titancity'), await city.evaluate(() => location.hash));
   const v = (name) => runner.evaluate((n) => window.__storyrunner.varOf(n), name);
@@ -108,7 +111,7 @@ async function open(story) {
     const s = window.player.world.titanCity.stats();
     return { place: fw.story.place, scene: fw.story.scene, hot: fw.story.hot.map((h) => h.v), props: fw.story.props.length, drawn: s.props, rooms: s.rooms.loaded, look: window.player.world.titanCity.clock.look,
       snow: s.snow, here: fw.here, sent: fw.sent, found: fw.found, posts: fw.posts.length, speech: fw.speech.length, errors: fw.errors, skipped: [...new Set(fw.story.skipped)],
-      menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, missed: window.player.missedFrames, pending: window.player.stage?.pending, suspended: !!window.player.suspended, immersive: !!window.player.immersive, stamp: window.player.last, eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
+      menuSent: fw.menuSent ?? 0, paused: !!window.player.paused, missed: window.player.missedFrames, pending: window.player.stage?.pending, suspended: !!window.player.suspended, immersive: !!window.player.immersive, stamp: window.player.last, stage: !!window.player.stage, recovering: !!window.player.recovering, renderer: window.player.renderer?.state, info: window.__gooseInfo ?? [], eye: window.player.world.driftEye?.(), done: fw.done.length, queue: fw.queue.length, visible: document.visibilityState, raf: (window.__rafN ??= (requestAnimationFrame(function c() { window.__rafN++; requestAnimationFrame(c); }), 0)), status: fw.status ?? [], chimes: fw.chimes ?? 0, soundOn: !!window.player.world.titanSound?.on };
   });
   // look at a clue as a reader would: turn the view toward it and hold it (Drift's 0.8 s dwell)
   async function lookAt(clue) {
@@ -185,6 +188,7 @@ try {
   failed++;
   console.log('✖ ' + (e?.stack || e));
 } finally {
+  if (notices.length) console.log('  engine notices: ' + JSON.stringify(notices.slice(0, 12)))
   await browser.close();
 }
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
