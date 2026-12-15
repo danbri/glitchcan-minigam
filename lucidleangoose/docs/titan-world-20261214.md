@@ -1631,6 +1631,25 @@ When these are done or the owner drops them, the remaining steps are: the router
 replace `inklet/finkapp/test/e2e-drift.mjs` with `e2e-titancity-drift.mjs`; and name the last commit with
 `src/expedition/` here.
 
+#### 11.13.8 Costs: interleaved A/B on the bench
+
+Two new bench switches (`src/engine/ab-toggles.js`, set in `titan-city.js`; no URL key): `frond` (A: the wild
+crowns without the frond glow) and `fliers` (A: no fliers, no flocking). `node scripts/bench.mjs --ab <switch>
+--frames 40`, SwiftShader WebGPU, 480 x 300 (Rendering 0.5): relative numbers only.
+
+| Switch | Scenario | Frames A / B | GPU scene pass, median B/A | Draws | Result file |
+| --- | --- | --- | --- | --- | --- |
+| `frond` | titancity-wild (Xanadu, Kraken, the glade) | 44 / 41 | 1.10 (1597 to 1754 ms) | 31 / 31 | `bench/2026-12-15-22c024ba-frond.md` |
+| `fliers` | titancity-wild | 44 / 42 | 0.96 (noise) | 31 / 31 | `bench/2026-12-15-1c8721b6-fliers.md` |
+| `fliers` | titancity-phone (street, roof, aerial) | 32 / 28 | no times: too few frames in the cap | 59 / 59 | `bench/2026-12-15-36c178f5-fliers-city.md` |
+
+Read: the frond glow costs about a tenth of the scene pass where the wild crowns fill the view (software; the term
+runs in the standard material's fragment stage only for the crowns). The fliers' cost was not measured: at the
+destinations no fliers are drawn (they live over the city's landscape), and the city scenario did not reach 40 frames
+a side on SwiftShader; the draw count did not change at the scenario's stops (the flocks were out of view). Measure
+it again on a real GPU, or with a scenario that looks at a flock. The night sky, the blink and Morse, the footfalls,
+the chime, the menu and the haze switch add no draw and were not measured.
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,

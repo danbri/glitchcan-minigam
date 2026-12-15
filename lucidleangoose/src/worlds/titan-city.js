@@ -869,6 +869,15 @@ export async function titanCity(world, sun) {
   const fliers = createTitanFliers((x, z) => gen.terrainAt(x, z)[0], { parent: land, place: (x, z, h) => onSphere(x, z, h, P3), tilt: tiltAt })
   world.cleanup(() => fliers.dispose())
   world.driftFliers = fliers
+  // Measurement only (bench ?benchab=fliers): A has no fliers (no draw, no flocking)
+  const fliersBench = { on: true }
+  world.cleanup(
+    registerToggle('fliers', {
+      about: "Drift's four flocks of mantas in #titancity (A: none, B: the flocks, titan-fliers.js)",
+      get: () => fliersBench.on,
+      set: (on) => ((fliersBench.on = !!on), (fliers.mesh.visible = !!on), world.revision++),
+    }),
+  )
   // Drift's destinations (titan-sites.js): one at a time, its landscape drawn from its own anchor, as Drift's setAnchor
   let site = null
   function siteFor(dest) {
@@ -892,6 +901,25 @@ export async function titanCity(world, sun) {
       about: "Drift's wild forest in #titancity (A: none, B: the trees round the eye, titan-wild.js)",
       get: () => wildBench.on,
       set: (on) => ((wildBench.on = !!on), showWild()),
+    }),
+  )
+  // Measurement only (bench ?benchab=frond): A draws the wild crowns without Drift's frond glow
+  const frondBench = { on: true }
+  world.cleanup(
+    registerToggle('frond', {
+      about: "Drift's frond glow on the wild crowns in #titancity (A: none, B: the tips and bulbs, gpu-mesh.js frondGlow)",
+      get: () => frondBench.on,
+      set: (on) => {
+        frondBench.on = !!on
+        for (const f of [cityForest, site?.forest])
+          if (f)
+            for (const m of Object.values(f.meshes)) {
+              const u = m.material.userData
+              if (!on && u.frond !== undefined) (u.frondKind = u.frond), delete u.frond
+              else if (on && u.frondKind !== undefined) u.frond = u.frondKind
+            }
+        world.revision++
+      },
     }),
   )
   world.cleanup(rooms.dispose)
@@ -1792,7 +1820,7 @@ export async function titanCity(world, sun) {
       // the city's landscape is a 26 km square: its forest only over it (a destination has its own)
       const inLand = Math.max(Math.abs(l.x), Math.abs(l.z)) < LAND_HALF && l.h < 2e5
       if (cityForest?.update(inLand ? { x: l.x, z: l.z, alt: l.alt } : null)) world.revision++
-      if (fliers.update(dt || 0.016, inLand && !rooms.kindAt(pm) ? { x: l.x, y: l.h, z: l.z, alt: l.alt } : null)) world.revision++
+      if (fliersBench.on && fliers.update(dt || 0.016, inLand && !rooms.kindAt(pm) ? { x: l.x, y: l.h, z: l.z, alt: l.alt } : null)) world.revision++
       // a destination's landscape while the eye is within 300 km of it and below 200 km (checked twice a second)
       siteCheck -= dt || 0.016
       if (siteCheck <= 0) {
