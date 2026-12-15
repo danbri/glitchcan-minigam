@@ -12,13 +12,14 @@ gives the measurements, and gives the plan to retire `src/expedition` and the en
 - Same places as `#expedition`: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=roof_1
   and https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=roof_1
 - Options: `?place=<Drift place id or view id>` (`market_1`, `street_1`, `roof_1`, `conway_corner`, `aerial`, `edge`,
-  and every id of `src/worlds/titan-places.json`), `?time=<ISO 8601>` (titan-utc), `?tubes=0`, `?people=0`,
-  `?signs=0`, `?far=0`, `?lite` (2 walkers a block in place of 5, fewer snowflakes). Since the second slice
-  (section 7): `?detail=<m>` (full-detail radius, default 450 m), `?batch=0` (no merged draws, for comparison),
-  `?haze=0`, `?snow=1`, `?orbit=0` (no planet sphere).
+  and every id of `src/worlds/titan-places.json`), `?time=<ISO 8601 or day, dusk, night, snow>` (titan-utc),
+  `?people=0`, `?crowd=<n>`, `?lite` (2 walkers a block in place of 5, fewer snowflakes); for measurement
+  `?detail=<m>` (full-detail radius, default 450 m) and `?batch=0` (no merged draws). The haze is the compositor's
+  layers node (`comp=L.nohaze~main@person`). Removed on 2026-12-15 (section 11.13.5): `?tubes=0`, `?signs=0`,
+  `?far=0`, `?wild=0`, `?orbit=0`, `?haze=0`, `?snow=1`.
 - Second slice (section 7): the whole city streamed by block on the globe frame of Titan, height haze and methane
   snow, street to orbit: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=aerial and
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?snow=1
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?time=snow
 
 ## 1. Inventory: the best of Drift, where it lives, how it maps to the engine
 
@@ -1542,6 +1543,32 @@ time and the Titan position. Result: 23 of 23 pass (built app, SwiftShader WebGP
 counted 1 chime with the sound on. Headless Chromium has no audio out, so nothing was heard. One earlier run failed
 3 checks in The Lamplighter (`here` stayed `market_1` for 300 s, then the next two checks failed in turn); the rerun
 of the same build passed. Cause not found; it is recorded here as a flaky step.
+
+#### 11.13.5 The Titan URL keys, by the rule of the convergence plan section 3c
+
+Rule (docs/convergence-plan-20261214.md section 3c): URL keys only for the deep link, parameters, device or tier,
+and measurement; no one-off look flags, no legacy switches. The keys of #titancity and of the Drift worlds:
+
+| Key | Class | Done |
+| --- | --- | --- |
+| `place`, `time`, `view` | deep link | kept |
+| `people`, `crowd` | parameter | kept |
+| `lite` | device | kept |
+| `detail`, `batch` | measurement (draw-call and streaming comparisons, docs/draw-calls-20261214.md) | kept, listed as bench |
+| `world`, `place` (page query, `fink-world.js`), `drift` | deep link of a FINK world frame | kept |
+| `haze` | look flag | removed; the compositor's layers node has `haze` (short form `L.nohaze`) |
+| `snow` | look flag, a copy of `time=snow` | removed |
+| `tubes`, `signs`, `far`, `orbit` | layer cuts; no script, test or bench scenario set them | removed; the layers are always drawn |
+| `wild` | layer cut | removed; the bench A/B switch `benchab=wild` measures the forest |
+| `graphics` | Drift's own page (`#expedition`) | goes with the retirement (section 11.13.7) |
+
+The last commit that read the removed keys: `c740c910`. `src/engine/url-keys.js` (`URL_KEYS`, `REMOVED_KEYS`) and
+the table of docs/controls-20261215.md section 6 are updated; `tests/url-keys.test.js` fails if one of them is read
+again. The haze follows the layers node at once (`world.titanHaze`, checked once a second in the smog step).
+
+**Check** (built app, SwiftShader WebGPU, 390 x 844, `place=aerial`): without and with `comp=L.nohaze~main@person`,
+`preset.haze` present and absent, no page errors; the distance is clear in the second.
+Deep link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=aerial&comp=L.nohaze~main@person
 
 ## Files
 

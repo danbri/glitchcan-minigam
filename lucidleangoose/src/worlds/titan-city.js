@@ -104,31 +104,30 @@ const ZONES = ['financial core', 'neon strip', 'old town', 'Chinatown', 'industr
 const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing', 4: 'ruin', 5: 'open lot', 6: 'landmark', 8: 'organic tower', 9: 'works', 10: 'spaceport pad', 11: 'tower', 13: 'pyramid' }
 
 /**
- * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
- * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
- * crowd=<n> (people round the eye, the shared characters of titan-crowd.js; default by device tier). The look
- * (glow, Drift's tone curve and grade, depth of field) is the compositor's finish node (looks.js, titan-*); the
- * street smog is the compositor's layers node (smog).
+ * Options from the route hash: ?time=<ISO 8601 or day|dusk|night|snow>&people=0&place=<Drift place id>&view=<label>,
+ * crowd=<n> (people round the eye, the shared characters of titan-crowd.js; default by device tier); for measurement
+ * batch=0 (one draw per block and kind, for comparison) and detail=<m> (full-detail radius). The look (glow, Drift's
+ * tone curve and grade, depth of field) is the compositor's finish node (looks.js, titan-*); the street smog and the
+ * haze are the compositor's layers node (smog, haze). The layer cuts tubes=0, signs=0, far=0, wild=0, orbit=0 and the
+ * look flags haze=0, snow=1 were removed on 2026-12-15 (docs/convergence-plan-20261214.md section 3c; the bench's
+ * A/B switches wild, rooms, market, tubeglass, lifeboards, hazealoft, stalllight measure layers; time=snow is snow).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const off = (k) => q.get(k) === '0' || q.get(k) === 'off'
   return {
     time: q.get('time') || DEFAULT_INSTANT,
-    tubes: !off('tubes'),
+    tubes: true,
     people: !off('people'),
-    signs: !off('signs'),
-    far: !off('far'),
+    signs: true,
+    far: true,
     place: q.get('place'),
-    // Drift's wild forest round the city and at the destinations (titan-wild.js); ?wild=0 leaves it out
-    wild: !off('wild'),
+    wild: true,
     view: q.get('view'),
     lite: q.has('lite'),
     batch: !off('batch'),
     detail: Number(q.get('detail')) > 0 ? Number(q.get('detail')) : null,
-    haze: !off('haze'),
-    snow: q.get('snow') === '1' || q.get('snow') === 'on',
-    orbit: !off('orbit'),
+    orbit: true,
     // people round the eye (titan-crowd.js, docs/characters-20261215.md); 0 or absent: the tier's number
     crowd: Math.max(0, Math.min(20000, Math.round(Number(q.get('crowd')) || 0))),
   }
@@ -1412,6 +1411,12 @@ export async function titanCity(world, sun) {
     // in a second, half way (Drift: dt 0.5 a second)
     neonShare = first ? neonTarget : neonShare + (neonTarget - neonShare) * 0.4
     // the compositor's layers node turns the street smog on and off (world.streetSmog)
+    // and the haze (world.titanHaze)
+    const wantHaze = world.titanHaze !== false
+    if (world.preset && hazeFull && wantHaze !== !!world.preset.haze) {
+      world.preset = { ...world.preset, haze: wantHaze ? hazeFull : null }
+      world.revision++
+    }
     const hz = world.preset?.haze
     if (hz) hz.smog = world.streetSmog === false ? null : smogFor(clock.look)
   }
@@ -1429,7 +1434,7 @@ export async function titanCity(world, sun) {
     return { ...l, alt }
   }
 
-  // ---- methane snow: one instanced mesh of flakes in a box round the eye (look 'snow', or ?snow=1) ----
+  // ---- methane snow: one instanced mesh of flakes in a box round the eye (look 'snow', or a story's weather) ----
   const snow = createSnow(options.lite ? 900 : 2400)
   snow.mesh.visible = false
   root.add(snow.mesh)
@@ -1445,7 +1450,7 @@ export async function titanCity(world, sun) {
   const clock = { time_system: 'titan-utc', value: options.time, instant: null, look: 'day' }
   // a story's weather (world.driftWeather): true, false, or null for the look's own
   const weather = { snow: null }
-  const snowOn = (look) => !!options.snow || (weather.snow ?? look === 'snow')
+  const snowOn = (look) => weather.snow ?? look === 'snow'
   // The exposure of the emitters (emissive.js): Titan's noon white is 600 cd/m² (Drift's fiction), this light's
   // white at noon (the key at full height and Drift's ambient by day) its engine value.
   const linRGB = (c, k) => (Array.isArray(c) ? new Color().setRGB(...c) : new Color(c)).multiplyScalar(k * DRIFT_LIGHT).toArray()
@@ -1455,6 +1460,7 @@ export async function titanCity(world, sun) {
     const sm = smogOf(look, neonShare, smogAt)
     return { density: sm.density / SCALE, color: sm.color }
   }
+  let hazeFull = null
   function applySky({ sun: s, saturn, look }) {
     const L = LOOKS[look]
     const P = world.preset ?? {}
@@ -1475,15 +1481,14 @@ export async function titanCity(world, sun) {
       cloud: L.cloud,
       light: L.light,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
-      haze: options.haze
-        ? {
+      // (the compositor's layers node turns it off: world.titanHaze false)
+      haze: (hazeFull = {
             density: HAZE[look] / SCALE,
             falloff: HAZE.falloff / SCALE,
             clear: HAZE.clear * SCALE,
             smog: world.streetSmog === false ? null : smogFor(look),
             high: HAZE_HIGH.map((l) => ({ density: l.density / SCALE, falloff: l.falloff / SCALE })),
-          }
-        : null,
+          }) && world.titanHaze !== false ? hazeFull : null,
     }
     snow.mesh.visible = snowOn(look)
     // the key: the sun (held at the horizon as it sets), or at night Drift's moon A, Rhea (main.js: the night's sun
@@ -1668,7 +1673,7 @@ export async function titanCity(world, sun) {
     trip = { from, fromT, eye, target, t: 0, T: seconds, path: globePath(globe, from, fromT, eye, target) }
   }
 
-  // ---- the planet beyond the landscape: a sphere of Titan, seen from high up (?orbit=0 hides it) ----
+  // ---- the planet beyond the landscape: a sphere of Titan, seen from high up ----
   const planet = options.orbit ? titanPlanet(gen, globe) : null
   if (planet) {
     planet.visible = false
@@ -2293,7 +2298,7 @@ export async function titanCity(world, sun) {
     snow.mesh.geometry.dispose()
     planet?.geometry.dispose()
   })
-  // Robotaxis at the tube stations (robotaxis.js, docs/vehicles-20261215.md); ?tubes=0 drops them with the tubes.
+  // Robotaxis at the tube stations (robotaxis.js, docs/vehicles-20261215.md).
   if (options.tubes) addRobotaxis(world, { root, at, tiltAt, heightAt, shown: () => stream.shownDetail(), eye: () => eyeAt, look: () => clock.look })
   // Credits: the Sources panel (WORLD_SOURCES.titancity in engine/sources.js).
 

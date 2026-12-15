@@ -97,23 +97,14 @@ export const URL_KEYS = Object.freeze([
   K('sse', 'bench', 'hash', ['moglob'], 'moglob.js', 'cell screen-space error, px'),
   K('tsse', 'bench', 'hash', ['moglob'], 'moglob.js', 'terrain screen-space error, px'),
   K('budget', 'bench', 'hash', ['moglob'], 'moglob.js', 'vertex budget'),
-  K('batch', 'bench', 'hash', ['moglob', 'titancity'], 'moglob.js, titan-city.js', 'batch=0: one draw per tile (comparison)'),
+  K('batch', 'bench', 'hash', ['moglob', 'titancity'], 'moglob.js, titan-city.js', 'batch=0: one draw per tile or block (comparison)'),
   K('gap', 'bench', 'hash', ['moglob'], 'moglob-gap.js', 'gap buildings: all, major or 0'),
   K('trees', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'trees=0: no SDF trees'),
   K('treeshare', 'bench', 'hash', ['moglob'], 'moglob-trees.js', "the trees' share of the vertex budget"),
   K('treefar', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'farthest tree drawn, metres'),
   K('rank', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'cabs parked at the rank (overdraw and vehicle measurements)'),
   K('cablive', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'live SDF cab budget near,mid,pixels (measurements)'),
-  K('detail', 'bench', 'hash', ['titancity'], 'titan-city.js', 'full-detail radius, metres', 'Titan agent'),
-  // ---- Titan agent's files: layer and look switches of #titancity, listed for them (section 3c: to the
-  // compositor's layers node or the bench). Not removed here.
-  K('tubes', 'bench', 'hash', ['titancity'], 'titan-city.js', 'tubes=0: no traffic tubes', 'Titan agent'),
-  K('signs', 'bench', 'hash', ['titancity'], 'titan-city.js', 'signs=0: no signs', 'Titan agent'),
-  K('far', 'bench', 'hash', ['titancity'], 'titan-city.js', 'far=0: no far city', 'Titan agent'),
-  K('wild', 'bench', 'hash', ['titancity'], 'titan-city.js', 'wild=0: no wild forest', 'Titan agent'),
-  K('haze', 'bench', 'hash', ['titancity'], 'titan-city.js', 'haze=0: no haze (a look flag: to the graph)', 'Titan agent'),
-  K('snow', 'bench', 'hash', ['titancity'], 'titan-city.js', 'snow=1 (a look flag: time=snow does it)', 'Titan agent'),
-  K('orbit', 'bench', 'hash', ['titancity'], 'titan-city.js', 'orbit=0: no orbit layer', 'Titan agent'),
+  K('detail', 'bench', 'hash', ['titancity'], 'titan-city.js', 'full-detail radius, metres (measurement)'),
   K('graphics', 'device', 'hash', ['expedition'], 'expedition.js', "Drift City's graphics tier (full, lite, compact)", 'Titan agent'),
 ])
 
@@ -123,6 +114,13 @@ export const REMOVED_KEYS = Object.freeze({
   compact: 'compact=0 (moglob.js): the cells without the compact boxes; the compact boxes are the buildings',
   treestyle: 'treestyle=lod|instanced|blob|fine (moglob-trees.js): a look flag; the app draws lod; scripts/trees-dawn.mjs passes a style to treeOptions in Node',
   night: 'night (#london, main.js): time=night builds Docklands at night; the page writes time=night',
+  haze: "haze=0 (#titancity, titan-city.js): a look flag; the compositor's layers node does it (comp=L.nohaze~main@person)",
+  snow: 'snow=1 (#titancity, titan-city.js): a look flag; time=snow is the snow look, a story weather: snow the snow',
+  tubes: 'tubes=0 (#titancity, titan-city.js): a layer cut with no user; the tubes are always drawn',
+  signs: 'signs=0 (#titancity, titan-city.js): a layer cut with no user; the signs are always drawn',
+  far: 'far=0 (#titancity, titan-city.js): a layer cut with no user; the far city is always drawn',
+  wild: 'wild=0 (#titancity, titan-city.js): a layer cut; the bench A/B switch benchab=wild measures the forest',
+  orbit: 'orbit=0 (#titancity, titan-city.js): a layer cut with no user; the planet is drawn from orbit height',
 })
 
 const byKey = new Map(URL_KEYS.map((k) => [k.key, k]))

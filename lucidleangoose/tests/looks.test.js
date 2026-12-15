@@ -87,6 +87,10 @@ test('the finish node: looks in the deep link, exposure in per cent, no lens nod
   assert.equal(l.nodes[0].clouds, false)
   assert.equal(l.nodes[0].smog, false)
   assert.equal(toShort(l), 'L.noclouds.nosmog~main@person')
+  // Titan's height haze (no ?haze=0)
+  const h = fromShort('L.nohaze~main@person')
+  assert.equal(h.nodes[0].haze, false)
+  assert.equal(toShort(h), 'L.nohaze~main@person')
 })
 
 test('the linter counts the bare transform of a float scene target', () => {

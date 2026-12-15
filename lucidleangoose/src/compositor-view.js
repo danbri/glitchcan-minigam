@@ -472,9 +472,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function applyLayers(w, now) {
     const L = current.layers
     w.shadows = L.shadows
-    // the analytic sky's cloud layer (gpu-ocean.js) and Titan's street smog (titan-city.js)
+    // the analytic sky's cloud layer (gpu-ocean.js), Titan's street smog and height haze (titan-city.js)
     w.clouds = L.clouds
     w.streetSmog = L.smog
+    // Titan's height haze (titan-city.js preset.haze; was ?haze=0)
+    w.titanHaze = L.haze !== false
     // the water's optics (looks.js WATERS: the layers node's water, or the place's), lit for the time of day: the
     // light of bodies in water (field-water.js) and the underwater fog of the finish (field-gpu.js)
     const ctx = placeTime()
