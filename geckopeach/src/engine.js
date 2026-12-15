@@ -1,0 +1,95 @@
+// Geckopeach engine: plays a gestural score (planner.js) through the
+// articulators and the DSP core. The AudioWorklet (worklet.js) and the Node
+// tools both run this class, so an offline render is the same sound.
+import { VoiceCore, sectionsFor } from './tract-core.js'
+import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
+
+const SMOOTH = { voicing: 0.008, aspiration: 0.008, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
+
+export class Engine {
+  constructor(fs, voice, seed = 7) {
+    this.fs = fs
+    this.setVoice(voice, seed)
+  }
+  setVoice(voice, seed = 7) {
+    this.voice = voice
+    this.n = sectionsFor(voice.tractCm, this.fs)
+    this.core = new VoiceCore(this.fs, this.n, seed)
+    this.core.glottis.target.jitter = voice.jitter
+    this.core.glottis.target.shimmer = voice.shimmer
+    this.art = new Articulators()
+    this.diam = new Float64Array(this.n)
+    this.areas = new Float64Array(this.n)
+    this.src = { voicing: 0, aspiration: 0, fricGain: 0, Rd: voice.Rd, lung: 0, vibratoDepth: 0 }
+    this.srcT = { ...this.src, fricFreq: 5000, fricBw: 3000, burstGain: 1, vibratoHz: 5.6 }
+    this.f0 = voice.f0
+    this.f0T = voice.f0
+    this.events = []
+    this.ei = 0
+    this.time = 0
+    this.label = ''
+    this.playing = false
+  }
+  // Start a score now (times in the score are relative to now).
+  play(score, offset = 0) {
+    const t0 = this.time + offset
+    this.events = score.events.map((e) => ({ ...e, t: e.t + t0 }))
+    this.ei = 0
+    this.endAt = t0 + score.duration
+    this.playing = true
+  }
+  stop() {
+    this.events = []
+    this.ei = 0
+    this.srcT.voicing = 0
+    this.srcT.aspiration = 0
+    this.srcT.fricGain = 0
+    this.srcT.lung = 0
+  }
+  apply(e) {
+    if (e.a) this.art.set(e.a)
+    if (e.s) Object.assign(this.srcT, e.s)
+    if (e.f0 !== undefined) this.f0T = e.f0
+    if (e.label) this.label = e.label
+  }
+  // Called once per control block by the core.
+  control() {
+    const dt = this.core.blockLen / this.fs
+    while (this.ei < this.events.length && this.events[this.ei].t <= this.time) this.apply(this.events[this.ei++])
+    this.art.step(dt)
+    for (const k in SMOOTH) this.src[k] += (this.srcT[k] - this.src[k]) * (1 - Math.exp(-dt / SMOOTH[k]))
+    this.f0 += (this.f0T - this.f0) * (1 - Math.exp(-dt / 0.045))
+    shapeDiameters(this.art.x, this.n, this.diam)
+    diametersToAreas(this.diam, this.areas)
+    const velum = Math.max(0, this.art.x[IDX.velum])
+    this.core.setControl({
+      areas: this.areas,
+      velum: velum * velum * 1.2,
+      f0: this.f0,
+      Rd: this.src.Rd,
+      voicing: Math.max(0, this.src.voicing),
+      aspiration: Math.max(0, this.src.aspiration),
+      fricGain: Math.max(0, this.src.fricGain),
+      fricFreq: this.srcT.fricFreq,
+      fricBw: this.srcT.fricBw,
+      burstGain: this.srcT.burstGain,
+      lung: Math.max(0, this.src.lung),
+      vibratoHz: this.srcT.vibratoHz,
+      vibratoDepth: this.src.vibratoDepth,
+    })
+    this.time += dt
+    if (this.playing && this.time > this.endAt && this.ei >= this.events.length) this.playing = false
+  }
+  render(out, offset = 0, count = out.length) {
+    this.core.render(out, offset, count, () => this.control())
+  }
+}
+
+// Render a whole score offline. Returns Float32Array at fs.
+export function renderScore(score, voice, fs = 48000, seed = 7) {
+  const e = new Engine(fs, voice, seed)
+  e.play(score)
+  const out = new Float32Array(Math.ceil((score.duration + 0.1) * fs))
+  e.render(out)
+  return out
+}

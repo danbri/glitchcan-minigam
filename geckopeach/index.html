@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geckopeach: a physically modelled voice</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #d9623b; --muted: #6b6b6b; --panel: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.5rem; margin: 0.5rem 0 0.25rem; }
+  p.lede { color: var(--muted); margin: 0 0 1rem; }
+  textarea { width: 100%; min-height: 5.5rem; font: inherit; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid #c9bfb2; background: var(--panel); color: inherit; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+  button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  label { display: inline-flex; gap: 0.4rem; align-items: center; }
+  select, input[type=range] { font: inherit; min-height: 2.25rem; }
+  canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; display: block; }
+  #phones { font: 0.9rem/1.4 ui-monospace, monospace; color: var(--muted); min-height: 2.8em; overflow-wrap: anywhere; }
+  #phones b { color: var(--accent); }
+  #status { font-size: 0.9rem; color: var(--muted); }
+  details { margin-top: 1rem; }
+  a { color: var(--accent); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Geckopeach</h1>
+  <p class="lede">A voice made by simulating the human vocal tract on the audio thread: a glottal pulse model, a 40 to 50 section waveguide tube with a nose, and turbulence at constrictions. No recordings. The vowel shapes are fitted to measured formants of 139 speakers.</p>
+
+  <label for="text" class="visually-hidden">Text to speak</label>
+  <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
+
+  <div class="row">
+    <button id="speak">Speak</button>
+    <button id="sing" class="secondary">Sing a tune</button>
+    <button id="stop" class="secondary">Stop</button>
+    <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
+  </div>
+  <div class="row">
+    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>
+    <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
+    <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+  </div>
+
+  <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
+  <div id="phones" aria-live="off"></div>
+  <div id="status" role="status">Press Speak. Sound starts on your first press.</div>
+
+  <details>
+    <summary>How it works</summary>
+    <p>Text goes to phones through the CMU Pronouncing Dictionary (letter-to-sound rules for other words). A planner turns phones into a gestural score: targets for the lips, tongue tip, tongue body, velum and glottis, with durations and a pitch contour. Each articulator moves to its targets as a critically damped spring, so neighbouring sounds overlap as they do in speech.</p>
+    <p>The tract is a Kelly-Lochbaum waveguide with power-normalised waves (stable while the shape moves), a nasal branch at the velum, an LF glottal pulse with jitter and shimmer, aspiration, frication noise at the narrowest point, and release bursts driven by the pressure held behind a closure.</p>
+    <p>Vowel shapes were trained so the simulated tract gives the mean F1 to F3 of Hillenbrand et al. (1995) for men, women, boys and girls. <a href="train.html">Train them again in your browser with WebGPU</a>.</p>
+    <p>Source and design notes: <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">geckopeach on GitHub</a>.</p>
+  </details>
+</main>
+<script type="module">
+import { GeckoPeach } from './src/geckopeach.js'
+
+const $ = (id) => document.getElementById(id)
+let gp = null
+let lastState = null
+let score = null
+let started = 0
+
+async function ready() {
+  if (gp) return gp
+  $('status').textContent = 'Starting the audio engine...'
+  gp = await GeckoPeach.create({ voice: $('voice').value })
+  gp.onstate = (s) => (lastState = s)
+  gp.lexiconReady.then((n) => ($('status').textContent = `Ready. Lexicon: ${n.toLocaleString()} words.`))
+  return gp
+}
+
+function showPhones(sc) {
+  $('phones').innerHTML = sc.segments.map((s, i) => `<span data-i="${i}">${s.p}</span>`).join(' ')
+}
+
+$('speak').onclick = async () => {
+  const g = await ready()
+  await g.lexiconReady
+  score = g.score($('text').value, { rate: +$('rate').value, pitch: +$('pitch').value })
+  showPhones(score)
+  started = g.ctx.currentTime
+  await g.play(score)
+}
+$('sing').onclick = async () => {
+  const g = await ready()
+  await g.lexiconReady
+  const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
+  const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
+  const shift = { man: -12, woman: 0, boy: 0, girl: 0 }[$('voice').value]
+  score = null
+  $('phones').textContent = tune.map((x) => x.lyric).join(' ')
+  await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
+}
+$('stop').onclick = () => {
+  gp && gp.stop()
+  speechSynthesis.cancel()
+}
+$('voice').onchange = () => gp && gp.setVoice($('voice').value)
+$('browser').onclick = () => {
+  const u = new SpeechSynthesisUtterance($('text').value)
+  u.rate = +$('rate').value
+  u.pitch = +$('pitch').value
+  speechSynthesis.cancel()
+  speechSynthesis.speak(u)
+}
+
+// Draw the tract: a tube from glottis (left) to lips (right), width = diameter.
+const cv = $('tract')
+const cx = cv.getContext('2d')
+function draw() {
+  requestAnimationFrame(draw)
+  const W = cv.width
+  const H = cv.height
+  cx.clearRect(0, 0, W, H)
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches
+  cx.fillStyle = dark ? '#ddd' : '#333'
+  cx.font = '22px system-ui'
+  cx.fillText('glottis', 12, H - 14)
+  cx.fillText('lips', W - 52, H - 14)
+  if (!lastState) return
+  const d = lastState.diam
+  const n = d.length
+  const mid = H * 0.58
+  const sx = (W - 40) / n
+  const sy = 42
+  cx.beginPath()
+  for (let i = 0; i < n; i++) cx.lineTo(20 + i * sx, mid - (d[i] * sy) / 2)
+  for (let i = n - 1; i >= 0; i--) cx.lineTo(20 + i * sx, mid + (d[i] * sy) / 2)
+  cx.closePath()
+  cx.fillStyle = '#d9623b'
+  cx.globalAlpha = 0.25 + 0.6 * Math.min(1, lastState.voicing)
+  cx.fill()
+  cx.globalAlpha = 1
+  cx.strokeStyle = '#d9623b'
+  cx.lineWidth = 3
+  cx.stroke()
+  // Velum port: a bar rising from the tract at the velum position.
+  const v = Math.max(0, lastState.velum)
+  const vx = 20 + Math.round(n * 0.4) * sx
+  cx.fillStyle = '#3b82f6'
+  cx.fillRect(vx - 6, mid - 2 * sy * 0.6 - 60 * v, 12, 60 * v)
+  cx.fillStyle = dark ? '#eee' : '#222'
+  cx.font = '28px system-ui'
+  cx.fillText(`${lastState.label || ''}  ${Math.round(lastState.f0)} Hz`, 20, 34)
+  if (gp && gp.load) cx.fillText(`audio thread ${(gp.load * 100).toFixed(0)}%`, W - 270, 34)
+  if (score) {
+    const t = gp.ctx.currentTime - started - 0.02
+    const i = score.segments.findIndex((s) => t >= s.t0 && t < s.t1)
+    for (const el of $('phones').querySelectorAll('b')) el.outerHTML = el.innerHTML
+    const el = $('phones').querySelector(`[data-i="${i}"]`)
+    if (el) el.innerHTML = `<b>${el.textContent}</b>`
+  }
+}
+draw()
+</script>
+</body>
+</html>

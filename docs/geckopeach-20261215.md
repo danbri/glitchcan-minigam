@@ -1,0 +1,168 @@
+# Geckopeach: a physically modelled voice for the browser (2026-12-15)
+
+Live pages:
+
+- Voice demo: https://danbri.github.io/glitchcan-minigam/geckopeach/
+- Vowel training with WebGPU: https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
+- Source: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach
+- Skill (how to work on it): https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md
+
+## Status at the start of this work
+
+The owner asked for work on "/geckopeach/, our voice engine for realtime TTS in browser". No such
+directory existed. Checked on 2026-12-15: not on master (8e5b1748), not in the trees of the 266 remote
+branches, not in any commit message, no hit in GitHub code search over the owner's repositories, and
+no other session titled for it. The owner chose "build it new". Everything below is new.
+
+The only earlier vocal-tract code in the repository is `lucidleangoose/src/worlds/dragonVoice.js`
+(132 lines: a glottal pulse and two resonators for a dragon roar). Geckopeach does not use it.
+
+## What it is
+
+Text-to-speech and singing, computed sample by sample on the audio thread from a model of the human
+vocal apparatus. No recorded speech is used. The parts, in signal order:
+
+| Part | File | Model | Source of the method |
+|---|---|---|---|
+| Text to phones | `src/g2p.js` | CMU Pronouncing Dictionary (124,920 words, first pronunciation), letter-to-sound rules for other words, numbers to words | CMUdict via npm `cmu-pronouncing-dictionary` 3.0.0 (ISC wrapper, BSD-style dictionary) |
+| Planner | `src/planner.js` | Phones to a gestural score: articulator targets with onset times, durations, pitch contour | Durations after Klatt (1979); gestural scores after Browman and Goldstein |
+| Articulators | `src/articulators.js` | 11 articulators, each a critically damped second-order system with its own stiffness | Task dynamics, Saltzman and Munhall (1989) |
+| Area function | `src/articulators.js` | Neutral tract + 4 cosine shape modes for vowels + superposed constrictions for consonants (tongue tip, tongue body, lips), fractional lip boundary | Story (2005), JASA 117:3231 |
+| Glottis | `src/tract-core.js` | LF flow-derivative pulse from Rd, jitter, shimmer, slow f0 wander, aspiration gated by the open phase, vibrato | Fant (1995) Rd parameterisation; the closed form follows Pink Trombone (Neil Thapen, MIT) |
+| Tract | `src/tract-core.js` | Kelly-Lochbaum waveguide, 2 steps per sample, power-normalised waves, nasal branch at the velum (three-port Householder junction), area-dependent lip reflection | Kelly and Lochbaum (1962); normalised ladder form (Gray and Markel) |
+| Aerodynamics | `src/tract-core.js` | Oral pressure rises behind a closure and stops voicing (not when the velum is open); release burst scaled by the held pressure; turbulence noise at the narrowest section, gated by area | Ohala (1983) aerodynamic voicing constraint; Flanagan turbulence source placement |
+| Engine | `src/engine.js` | Plays a score: event queue, articulator stepping every 32 samples, source smoothing | |
+| Audio thread | `src/worklet.js` | AudioWorkletProcessor that runs the engine | |
+| API | `src/geckopeach.js` | `GeckoPeach.create()`, `speak()`, `sing()`, `score()`, `stop()`, `setVoice()` | |
+| WebGPU | `src/gpu-fit.js` | WGSL kernel: formants of many tract shapes in parallel, for training | |
+
+Voices (`src/voices.js`): man, woman, boy, girl. Each has its own tract length (15.8, 13.6, 12.4,
+12.2 cm), its own trained vowel shapes, f0, Rd and breathiness.
+
+## Training
+
+Vowel shapes are fitted, not hand-set. `tools/train-vowels.mjs` (Node) and `train.html` (browser,
+WebGPU) find, for each speaker group and vowel, the four mode weights and two lip settings whose tract
+gives the measured mean F1, F2 and F3 of Hillenbrand, Getty, Clark and Wheeler (1995), JASA
+97:3099-3111. The measurements (1,668 tokens, 139 speakers) come from the R package phonTools, data
+`h95`, fetched from https://raw.githubusercontent.com/cran/phonTools/master/data/h95.rda; group means
+are in `geckopeach/data/hillenbrand1995-means.json`.
+
+The fit uses the closed-form frequency response of the same discrete waveguide that the synthesiser
+runs (`src/transfer.js`), so a trained shape gives the formants the engine plays. Result: all 48
+vowels within 2.2% on F1 to F3 (worst: girl AA F1). Output: `geckopeach/data/vowels.json`.
+
+Two findings from training:
+
+1. With the first tract lengths (17.5 cm for men, the textbook value), front and open vowels (IY, EY,
+   AE, EH, AA) all fell 5 to 14% low on all three formants, at every starting point. No shape change
+   can fix an error that scales all formants; the tube was too long for them. Real speakers shorten
+   the tract for these vowels (larynx raising, lip spreading), and MRI tract lengths for adult men are
+   near 16 to 17 cm. With the base length 10% shorter (15.8 cm) and lip protrusion to lengthen it for
+   rounded vowels, all vowels fit.
+2. A hard lip boundary (a section is inside the lip region or not) made F1 jump 15% when lipLen
+   changed by 1e-4 (found because rounding the stored value broke boy UH). The boundary section is now
+   blended by its covered fraction, in JavaScript and in WGSL.
+
+## WebGPU
+
+Real-time synthesis stays in the AudioWorklet on the CPU. One voice costs about 4% of one core
+(measured: 22 to 27 times real time on one core of this container). A GPU round trip per 128-sample
+audio block would add more latency than the whole tract costs.
+
+The GPU is used for search. `src/gpu-fit.js` evaluates 16,384 candidate vowel shapes at once (one
+thread per shape: build the area function, sweep 493 frequencies through the tract, pick three peaks).
+Measured 2026-12-15:
+
+- GPU against CPU reference, 512 random shapes: maximum difference 0.01 Hz.
+- Node with Dawn on Mesa lavapipe (a software GPU on the container's CPU cores): 16,384 shapes in 248
+  to 291 ms. One CPU core: 256 shapes in 53 ms, so about 3.4 s for 16,384. A real GPU is faster still;
+  not measured here (no GPU in this container).
+- Chromium with Dawn's SwiftShader adapter: `train.html` trains all 12 vowels for one group in 9.9 s
+  (5.3 s of it GPU search), same results as the Node training.
+
+Run: `GECKO_WEBGPU=<scratch>/node_modules/webgpu/index.js node geckopeach/tools/gpu-check.mjs`.
+
+## Faults found and fixed during the build
+
+| Fault | Symptom | Fix |
+|---|---|---|
+| Pressure-wave Kelly-Lochbaum junctions are not energy-preserving when areas change in time | Waves grew without bound near closures ("quick", "human": peaks of 195 against a vowel RMS near 0.1) | Power-normalised waves: each junction is a rotation, the velum junction a Householder reflection; both preserve energy for any area trajectory |
+| Oral pressure built up behind a closure while the velum was open | Voicing stopped during /m/ and /n/ | No pressure build-up when the velum port is open |
+| Output was lip pressure | Sound radiated through closed lips | Output is volume velocity at the lips and nostrils, zero when closed |
+| Output stage differentiated the LF pulse a second time | Spectrum tilted 6 dB per octave too bright | Removed; the LF pulse is already the flow derivative |
+| Lip reflection a constant -0.85 | F1 bandwidth of /u/ 405 Hz (measured human values: 40 to 100 Hz) | Lip reflection from lip area: -0.97 for a small opening to -0.85 at 6 cm^2; glottal reflection 0.9. Bandwidths now 38 to 103 Hz (F1), 49 to 99 Hz (F2) |
+| Noise and burst gains | /s/ 9 dB and /h/ 17 dB above vowels; bursts 28 dB above | Calibrated: /s/ and /sh/ 14 to 15 dB below vowels, peaks 11 to 18 dB above vowel RMS |
+
+## Checks
+
+`node geckopeach/tools/check.mjs` (3 s, no browser):
+
+```
+ok   tube closed form 558,1674,2791 vs 558,1674,2791
+ok   48 trained vowels, worst error 2.2% (girl AA F1)
+ok   man: vowels in rendered words, worst F1/F2 error 3.7% (hid F1 445 vs 429)
+ok   woman: vowels in rendered words, worst F1/F2 error 7.5% (hood F1 480 vs 519)
+ok   man: stable over every phoneme, peak 10.8 dB over vowel RMS
+ok   woman: stable over every phoneme, peak 17.7 dB over vowel RMS
+ok   boy: stable over every phoneme, peak 11.2 dB over vowel RMS
+ok   girl: stable over every phoneme, peak 10.8 dB over vowel RMS
+ok   speed: 25.7x real time on one core (3.9% of a core per voice)
+```
+
+Both pages were driven in headless Chromium: the demo loads the lexicon, speaks and sings with no
+console errors; the training page trains on WebGPU with no console errors.
+
+## Intelligibility: measured, and not yet good
+
+A closed-set word test with an automatic recogniser (PocketSphinx 5, English model, decoding
+restricted to each list; `tools/intelligibility.mjs` then `tools/asr-score.py`). eSpeak NG is the
+baseline because it is the engine behind `speechSynthesis` in Chromium and Firefox on Linux. Chance
+is 8 to 10%.
+
+| Engine | h-vowel-d (12) | onsets (12) | codas (10) | digits (10) | all |
+|---|---|---|---|---|---|
+| eSpeak NG | 8 | 4 | 3 | 8 | 52% |
+| Geckopeach man | 2 | 5 | 2 | 4 | 30% |
+| Geckopeach woman | 1 | 3 | 2 | 4 | 23% |
+| Geckopeach boy | 4 | 3 | 3 | 3 | 30% |
+| Geckopeach girl | 3 | 3 | 1 | 2 | 20% |
+
+What this shows and does not show:
+
+- The recogniser is trained on natural speech and is a weak judge of any synthetic speech; it gets
+  only 52% on eSpeak NG. Read the table as a regression measure, not as human scores.
+- The h-vowel-d gap is not vowel quality as measured by formants: the same rendered words measure
+  within 3.7% (man) of the target formants. Changing spectral tilt by pre-emphasis did not change the
+  scores. The cause is not known. No person has listened to the output yet: this container has no
+  audio output.
+- On the onset list Geckopeach (man) scores above eSpeak NG (5 against 4).
+
+## Limits, stated plainly
+
+- No listening test has been done. All judgements above are by measurement.
+- One-dimensional tube: no lateral channel for /l/, no side branches (piriform sinuses), no
+  sublingual cavity. /l/ and /r/ are approximations.
+- Frication spectra are shaped per place of articulation by a band-pass filter, not only by the
+  downstream cavity.
+- No source-tract interaction (the glottal flow does not respond to the tract load).
+- The f0 model is a declination line with accents on stressed syllables of content words and a
+  boundary tone; it has no prosodic phrasing beyond punctuation.
+- English only (American English data and dictionary).
+
+## Next steps, in order of expected effect on realism
+
+1. A listening session by the owner on the demo page, with notes per phoneme class. Then fix the
+   worst class first. A stronger recogniser (Whisper) would make the automatic test useful; its model
+   files are on huggingface.co, which this environment's network does not allow.
+2. Formant transitions: train consonant loci (F2 onset per place of articulation) against published
+   locus data, the same way the vowels were trained.
+3. Train against recordings, not only means: fit articulator trajectories to a recorded utterance by
+   analysis-by-synthesis on WebGPU (spectral distance per frame). The kernel in `gpu-fit.js` is the
+   start: it would need a time-domain or frame-wise objective.
+4. Source-tract interaction and a two-mass or body-cover vocal fold model in place of LF, for singing
+   (register changes, voice breaks).
+5. Prosody: phrase breaks from syntax, a better duration model (sum of segment factors trained on a
+   corpus).
+6. Performance: move the tract to WebAssembly SIMD if many voices must run at once (a choir); one
+   voice already costs about 4% of a core.

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geckopeach: train vowel shapes with WebGPU</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #d9623b; --muted: #6b6b6b; --panel: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; } }
+  body { margin: 0; font: 1rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+  h1 { font-size: 1.4rem; }
+  p { color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+  button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
+  button:disabled { opacity: 0.5; }
+  select { font: inherit; min-height: 2.5rem; }
+  table { border-collapse: collapse; width: 100%; font: 0.9rem ui-monospace, monospace; }
+  th, td { padding: 0.25rem 0.4rem; text-align: right; border-bottom: 1px solid #ddd3c6; }
+  th:first-child, td:first-child { text-align: left; }
+  canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; }
+  #log { font: 0.85rem ui-monospace, monospace; white-space: pre-wrap; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Train Geckopeach vowel shapes</h1>
+  <p>For each vowel, the GPU computes the formants of 16,384 random tract shapes at once, the best three start a local fit on the CPU, and the result is the shape whose simulated tract gives the measured mean F1, F2 and F3 (Hillenbrand et al. 1995). Without WebGPU the page searches on the CPU, more slowly. <a href="./">Back to the voice</a>.</p>
+  <div class="row">
+    <label>Speakers <select id="group"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>
+    <button id="train">Train</button>
+    <button id="listen" class="secondary" disabled>Say h-vowel-d words</button>
+    <button id="save" class="secondary" disabled>Download JSON</button>
+  </div>
+  <div id="log" role="status">Checking for WebGPU...</div>
+  <canvas id="plot" width="900" height="560" aria-label="Vowel chart: F2 across (high on the left), F1 down"></canvas>
+  <table id="table"><thead><tr><th>vowel</th><th>target F1/F2/F3</th><th>trained</th><th>error %</th><th>shipped</th></tr></thead><tbody></tbody></table>
+</main>
+<script type="module">
+import { getDevice, createFormantKernel, searchVowel } from './src/gpu-fit.js'
+import { fitVowel, formantsOf, BOUNDS } from './src/fit.js'
+import { sectionsFor } from './src/tract-core.js'
+import { VOICES } from './src/voices.js'
+import { GeckoPeach } from './src/geckopeach.js'
+
+const $ = (id) => document.getElementById(id)
+const FS = 48000
+const [data, shipped] = await Promise.all([fetch('data/hillenbrand1995-means.json').then((r) => r.json()), fetch('data/vowels.json').then((r) => r.json())])
+let kernel = null
+try {
+  const dev = await getDevice()
+  if (dev) kernel = await createFormantKernel(dev)
+} catch (e) {
+  console.warn(e)
+}
+$('log').textContent = kernel ? 'WebGPU ready.' : 'No WebGPU here: the search runs on the CPU (about 15 times slower).'
+
+// CPU stand-in for the GPU search, same interface.
+async function searchCPU(target, n) {
+  const best = []
+  for (let i = 0; i < 1024; i++) {
+    const p = BOUNDS.map(([a, b]) => a + (b - a) * Math.random())
+    const f = formantsOf(p, n, FS)
+    let e = 0
+    for (let k = 0; k < 3; k++) e += Math.log(f[k] / target[k]) ** 2
+    best.push({ err: e, p })
+    if (i % 128 === 0) await new Promise((r) => setTimeout(r))
+  }
+  return best.sort((a, b) => a.err - b.err).slice(0, 3)
+}
+
+let result = null
+$('train').onclick = async () => {
+  $('train').disabled = true
+  const group = $('group').value
+  const n = sectionsFor(shipped.tractCm[group], FS)
+  const rows = Object.entries(data.groups[group])
+  result = { ...shipped, groups: { [group]: {} } }
+  const tbody = $('table').tBodies[0]
+  tbody.innerHTML = ''
+  const t0 = performance.now()
+  let gpuMs = 0
+  for (const [v, row] of rows) {
+    const target = row.slice(0, 3)
+    const ts = performance.now()
+    const seeds = kernel ? await searchVowel(kernel, target, n, FS, { count: 16384, keep: 3 }) : await searchCPU(target, n)
+    gpuMs += performance.now() - ts
+    const r = fitVowel(target, n, seeds.map((s) => s.p), Math.random, 0)
+    const got = formantsOf(r.x, n, FS).map(Math.round)
+    const err = got.map((g, k) => Math.round((100 * (g - target[k])) / target[k]))
+    result.groups[group][v] = { p: r.x.map((x) => +x.toFixed(6)), target, got, errPct: err }
+    const sh = shipped.groups[group][v]
+    tbody.insertAdjacentHTML('beforeend', `<tr><td>${v}</td><td>${target.join('/')}</td><td>${got.join('/')}</td><td>${err.join('/')}</td><td>${sh.got.join('/')}</td></tr>`)
+    draw(group)
+    $('log').textContent = `${v} done. Search ${(gpuMs / 1000).toFixed(1)} s on ${kernel ? 'WebGPU' : 'CPU'}, total ${((performance.now() - t0) / 1000).toFixed(1)} s.`
+    await new Promise((r) => setTimeout(r))
+  }
+  $('train').disabled = false
+  $('listen').disabled = false
+  $('save').disabled = false
+}
+
+let gp = null
+$('listen').onclick = async () => {
+  const group = $('group').value
+  gp ||= await GeckoPeach.create({ voice: group })
+  gp.setVoice(group)
+  await gp.lexiconReady
+  if (result) gp.vowels.groups[group] = { ...gp.vowels.groups[group], ...result.groups[group] }
+  gp.speak('heed, hid, hayed, head, had, hod, hawed, hoed, hood, who\'d, hud, heard.', { rate: 0.85 })
+}
+$('save').onclick = () => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 1)], { type: 'application/json' }))
+  a.download = `geckopeach-vowels-${$('group').value}.json`
+  a.click()
+}
+
+function draw(group) {
+  const cv = $('plot')
+  const cx = cv.getContext('2d')
+  const W = cv.width
+  const H = cv.height
+  cx.clearRect(0, 0, W, H)
+  const x = (f2) => W - 40 - ((Math.log(f2) - Math.log(700)) / (Math.log(3400) - Math.log(700))) * (W - 80)
+  const y = (f1) => 30 + ((Math.log(f1) - Math.log(250)) / (Math.log(1100) - Math.log(250))) * (H - 60)
+  cx.font = '20px system-ui'
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches
+  for (const [v, row] of Object.entries(data.groups[group])) {
+    cx.fillStyle = dark ? '#ccc' : '#444'
+    cx.beginPath()
+    cx.arc(x(row[1]), y(row[0]), 6, 0, 7)
+    cx.fill()
+    cx.fillText(v, x(row[1]) + 9, y(row[0]) + 6)
+    const r = result?.groups[group]?.[v]
+    if (r) {
+      cx.strokeStyle = '#d9623b'
+      cx.lineWidth = 3
+      cx.beginPath()
+      cx.arc(x(r.got[1]), y(r.got[0]), 11, 0, 7)
+      cx.stroke()
+    }
+  }
+  cx.fillStyle = dark ? '#ccc' : '#444'
+  cx.fillText('F2 (log), high on the left', W / 2 - 110, H - 6)
+  cx.fillText('F1', 6, 24)
+}
+draw($('group').value)
+$('group').onchange = () => draw($('group').value)
+</script>
+</body>
+</html>

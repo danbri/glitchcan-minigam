@@ -1,0 +1,135 @@
+// Geckopeach articulation: an area-function model and articulator dynamics.
+//
+// Area function, after Story (2005, JASA 117:3231): a neutral tract, plus
+// weighted shape modes for vowels, plus local constrictions superposed for
+// consonants. Here the modes are cosines over the oral and pharyngeal part,
+// and the weights per vowel come from training (tools/train-vowels.mjs).
+//
+// Dynamics, after task dynamics (Saltzman & Munhall 1989): each articulator
+// moves towards its current target as a critically damped second-order system
+// with its own stiffness. Targets switch at gesture onsets; overlap and
+// coarticulation come from the dynamics, not from rules.
+
+export const MODES = 4
+
+// Position along the tract, 0 = glottis, 1 = lips.
+export const PLACE = {
+  labial: 0.985,
+  labiodental: 0.975,
+  dental: 0.93,
+  alveolar: 0.87,
+  postalveolar: 0.81,
+  palatal: 0.73,
+  velar: 0.63,
+  uvular: 0.55,
+  pharyngeal: 0.3,
+}
+
+// Articulator state vector layout.
+export const ART = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg', 'velum']
+export const IDX = Object.fromEntries(ART.map((a, i) => [a, i]))
+
+// Natural frequency (rad/s) per articulator. Lips and tongue tip are fast,
+// the tongue body and velum slower. tipPlace and bodyPlace move fast so a new
+// place is reached before the degree closes.
+export const OMEGA = {
+  q0: 32, q1: 32, q2: 32, q3: 32,
+  lipAp: 60, lipLen: 40,
+  tipPlace: 80, tipDeg: 70,
+  bodyPlace: 60, bodyDeg: 48,
+  velum: 26,
+}
+
+export const NEUTRAL = { q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, tipPlace: PLACE.alveolar, tipDeg: 0, bodyPlace: PLACE.velar, bodyDeg: 0, velum: 0 }
+
+// Neutral diameter (cm) at x: larynx tube, pharynx, oral cavity.
+function neutralDiameter(x) {
+  if (x < 0.06) return 0.9 + (x / 0.06) * 0.5
+  if (x < 0.12) return 1.4 + ((x - 0.06) / 0.06) * 0.3
+  return 1.7
+}
+
+const MODE_START = 0.08
+const MODE_END = 0.99
+
+// Raised-cosine bump of half-width w around c.
+function bump(x, c, w) {
+  const u = (x - c) / w
+  return Math.abs(u) >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * u)
+}
+
+// Fill diam (cm) from a state object or vector. Returns diam.
+export function shapeDiameters(s, n, diam = new Float64Array(n)) {
+  const get = Array.isArray(s) || ArrayBuffer.isView(s) ? (k) => s[IDX[k]] : (k) => s[k]
+  const q = [get('q0'), get('q1'), get('q2'), get('q3')]
+  const lipAp = get('lipAp')
+  const lipLen = get('lipLen')
+  const tipPlace = get('tipPlace')
+  const tipDeg = get('tipDeg')
+  const bodyPlace = get('bodyPlace')
+  const bodyDeg = get('bodyDeg')
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n
+    let d = neutralDiameter(x)
+    if (x > MODE_START && x < MODE_END) {
+      const u = (x - MODE_START) / (MODE_END - MODE_START)
+      // Taper the modes to zero at both ends so the larynx and lips stay set apart.
+      const taper = Math.min(1, 4 * u, 6 * (1 - u))
+      let m = 0
+      for (let k = 0; k < MODES; k++) m += q[k] * Math.cos((k + 1) * Math.PI * u)
+      d += m * taper
+    }
+    d = Math.max(0.08, d)
+    // Tongue body constriction (velar/palatal), wide.
+    if (bodyDeg > 0) d *= 1 - Math.min(1, bodyDeg) * bump(x, bodyPlace, 0.11)
+    // Tongue tip / blade constriction, narrow.
+    if (tipDeg > 0) d *= 1 - Math.min(1, tipDeg) * bump(x, tipPlace, 0.06)
+    // Lips: the last lipLen of the tract. A section partly inside the lip
+    // region is blended by its covered fraction, so formants change smoothly
+    // with lipLen (a hard edge made F1 jump 15% for a 1e-4 change).
+    const cover = Math.min(1, Math.max(0, (i + 1) / n - (1 - lipLen)) * n)
+    if (cover > 0) d = d * (1 - cover) + Math.min(d, Math.max(0, lipAp)) * cover
+    diam[i] = Math.max(0, d)
+  }
+  return diam
+}
+
+export function diametersToAreas(diam, areas = new Float64Array(diam.length)) {
+  for (let i = 0; i < diam.length; i++) areas[i] = diam[i] * diam[i]
+  return areas
+}
+
+// Second-order critically damped articulators.
+export class Articulators {
+  constructor() {
+    this.n = ART.length
+    this.x = Float64Array.from(ART, (a) => NEUTRAL[a])
+    this.v = new Float64Array(this.n)
+    this.target = Float64Array.from(this.x)
+    this.omega = Float64Array.from(ART, (a) => OMEGA[a])
+    this.speed = 1
+  }
+  set(targets) {
+    for (const k in targets) if (k in IDX) this.target[IDX[k]] = targets[k]
+  }
+  step(dt) {
+    // Semi-implicit Euler, sub-stepped for stability at high stiffness.
+    const sub = 2
+    const h = dt / sub
+    for (let s = 0; s < sub; s++) {
+      for (let i = 0; i < this.n; i++) {
+        const w = this.omega[i] * this.speed
+        const a = w * w * (this.target[i] - this.x[i]) - 2 * w * this.v[i]
+        this.v[i] += a * h
+        this.x[i] += this.v[i] * h
+      }
+    }
+    // Closure degree may overshoot past contact (as tissue compresses); clamp.
+    const td = IDX.tipDeg
+    const bd = IDX.bodyDeg
+    if (this.x[td] < 0) this.x[td] = 0
+    if (this.x[bd] < 0) this.x[bd] = 0
+    if (this.x[IDX.lipAp] < 0) this.x[IDX.lipAp] = 0
+    if (this.x[IDX.velum] < 0) this.x[IDX.velum] = 0
+  }
+}

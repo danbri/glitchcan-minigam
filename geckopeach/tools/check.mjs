@@ -1,0 +1,109 @@
+// Geckopeach checks, no browser needed:  node geckopeach/tools/check.mjs
+//  1. tube: a uniform 15.8 cm tube resonates at odd quarter wavelengths
+//     (closed form), and the time-domain render agrees (LPC).
+//  2. vowels: every trained vowel, every group, closed form within 3% of
+//     the Hillenbrand means (F1-F3).
+//  3. words: the vowel of each h-vowel-d word, rendered by the engine and
+//     measured by LPC, within 12% of target on F1 and F2 (man, woman). The
+//     woman's words are rendered at 0.55x pitch: at 200 Hz and above, LPC
+//     locks onto harmonics (it read the 2nd harmonic, 440 Hz, as F1 of
+//     "hood"), and this check is about the tract shape, not the pitch.
+//  4. stability: every phoneme, every voice, in running text: finite, and
+//     the peak within 20 dB of the vowel RMS (catches growing waves).
+//  5. speed: seconds of audio per second of CPU, one core.
+// Exit code 1 on any failure. The why of each check: the geckopeach skill.
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { formantsCPU } from '../src/transfer.js'
+import { sectionsFor, SOUND_SPEED } from '../src/tract-core.js'
+import { formantsOf } from '../src/fit.js'
+import { lpcFormants } from './analysis.mjs'
+import { renderText, vowelTable } from './render.mjs'
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url))
+const fails = []
+const check = (ok, msg) => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + msg)
+  if (!ok) fails.push(msg)
+}
+const FS = 48000
+
+// 1. Tube.
+{
+  const n = sectionsFor(15.8, FS)
+  const L = (n * SOUND_SPEED) / (FS * 2)
+  const want = [1, 3, 5].map((k) => (k * SOUND_SPEED) / (4 * L))
+  const got = formantsCPU(new Float64Array(n).fill(3), FS, 3)
+  check(got.every((g, i) => Math.abs(g - want[i]) < 15), `tube closed form ${got.map(Math.round)} vs ${want.map(Math.round)}`)
+}
+
+// 2. Trained vowels, closed form.
+{
+  const data = JSON.parse(readFileSync(here('../data/hillenbrand1995-means.json'), 'utf8'))
+  let worst = 0
+  let where = ''
+  for (const [g, vs] of Object.entries(data.groups)) {
+    const n = sectionsFor(vowelTable.tractCm[g], FS)
+    for (const [v, row] of Object.entries(vs)) {
+      const f = formantsOf(vowelTable.groups[g][v].p, n, FS)
+      for (let k = 0; k < 3; k++) {
+        const e = Math.abs(f[k] - row[k]) / row[k]
+        if (e > worst) (worst = e), (where = `${g} ${v} F${k + 1}`)
+      }
+    }
+  }
+  check(worst < 0.03, `48 trained vowels, worst error ${(worst * 100).toFixed(1)}% (${where})`)
+}
+
+// 3. Vowels inside rendered words.
+{
+  const words = { heed: 'IY', hid: 'IH', head: 'EH', had: 'AE', hod: 'AA', hawed: 'AO', hood: 'UH', hud: 'AH', heard: 'ER' }
+  for (const voice of ['man', 'woman']) {
+    let worst = 0
+    let where = ''
+    for (const [w, v] of Object.entries(words)) {
+      const r = renderText(w + '.', voice, FS, { pitch: voice === 'man' ? 1 : 0.55 })
+      const s = r.score.segments.find((s) => /^[AEIOU]/.test(s.p))
+      const f = lpcFormants(r.audio, FS, { from: s.t0 + 0.35 * (s.t1 - s.t0) - 0.02, len: 0.04, count: 3 })
+      const tgt = vowelTable.groups[voice][v].target
+      for (let k = 0; k < 2; k++) {
+        const e = Math.abs(f[k] - tgt[k]) / tgt[k]
+        if (e > worst) (worst = e), (where = `${w} F${k + 1} ${f[k]} vs ${tgt[k]}`)
+      }
+    }
+    check(worst < 0.12, `${voice}: vowels in rendered words, worst F1/F2 error ${(worst * 100).toFixed(1)}% (${where})`)
+  }
+}
+
+// 4. Stability and levels.
+{
+  const text = 'The quick brown fox jumps over the lazy dog. She sells sea shells, then he hides fifty big cats. Measure the azure hinge, judge the young thing! Why? Oil, ahoy, rhythm, vision.'
+  for (const voice of ['man', 'woman', 'boy', 'girl']) {
+    const r = renderText(text, voice, FS)
+    let finite = true
+    let peak = 0
+    for (const x of r.audio) {
+      if (!Number.isFinite(x)) finite = false
+      peak = Math.max(peak, Math.abs(x))
+    }
+    let e = 0
+    let c = 0
+    for (const s of r.score.segments) {
+      if (!/^[AEIOU]/.test(s.p)) continue
+      for (let i = Math.floor(s.t0 * FS); i < s.t1 * FS; i++) (e += r.audio[i] ** 2), c++
+    }
+    const crest = 20 * Math.log10(peak / Math.sqrt(e / c))
+    check(finite && crest < 20, `${voice}: stable over every phoneme, peak ${crest.toFixed(1)} dB over vowel RMS`)
+  }
+}
+
+// 5. Speed.
+{
+  const t = performance.now()
+  const r = renderText('Speed test: one core renders this sentence, and the clock says how long it took.', 'man', FS)
+  const ms = performance.now() - t
+  const x = r.audio.length / FS / (ms / 1000)
+  check(x > 4, `speed: ${x.toFixed(1)}x real time on one core (${(100 / x).toFixed(1)}% of a core per voice)`)
+}
+
+process.exit(fails.length ? 1 : 0)
