@@ -7,6 +7,7 @@ import { dragonMind, beaconGraph } from '../../src/worlds/dragonMind.js'
 import { restGait } from '../../src/worlds/gait.js'
 import { compileField } from '../../src/engine/field-program.js'
 import { sceneToSexpr, sexprToScene } from '../../src/engine/lucid-sexpr.js'
+import { squibbSpec } from '../../src/worlds/squibb-body.js'
 import assert from 'node:assert/strict'
 const pose = dragonMind().pose
 const channels = { ...restGait, sideX: 1, head: pose.head.toArray(), headTurn: [0, 0, 0], neck: pose.neck.toArray() }
@@ -51,6 +52,9 @@ const doc = {
   rig: beaconGraph.rig,
   defs,
   root: union(...parts.map((p) => p.root)),
+  // the hexapod's skeleton, Hill muscles, joints with soft limits, membrane, fat and the wing beat's controller
+  // (src/worlds/squibb-body.js squibbSpec; read by createSquibbWings; docs/squibb-anatomy-20261215.md)
+  physics: { anatomy: squibbSpec() },
 }
 const serial = JSON.parse(JSON.stringify(doc))
 const program = compileField(serial)
