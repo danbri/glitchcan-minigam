@@ -38,3 +38,32 @@ test('the places round the ear: pavements and radios in the city, a market at ma
   const high = driftAudioWorld(gen, { x: m.x, y: 900, z: m.z, alt: 900 })
   assert.equal(high.people, 0)
 })
+
+test("Drift's footfalls: a step when the gait passes one, at most four a frame, by kind", async () => {
+  const { footfalls } = await import('../src/worlds/titan-sound.js')
+  const last = new Map()
+  const list = (ph) => [0, 1, 2, 3, 2, 2].map((kind, i) => ({ id: 'p' + i, x: i, z: 0, phase: ph, kind }))
+  assert.equal(footfalls(list(0.1), last).length, 0, 'the first sight of a walker sounds nothing')
+  const steps = footfalls(list(0.6), last)
+  assert.equal(steps.length, 4, 'at most four a frame')
+  assert.deepEqual(steps.map((s) => s.kind), [0, 1, 2, 2], 'the glider (one step in two cycles) has not stepped')
+  assert.equal(steps[1].at[1], 0.6, "an android's servo at its knee")
+  assert.ok(steps.every((s) => s.gain >= 0.35 && s.gain <= 0.6))
+})
+
+test("Drift's flocks and a story's props reach the city's sound", async () => {
+  const { createFlocks } = await import('../src/worlds/titan-fliers.js')
+  const gen = createDriftGen()
+  let r = 0.3
+  const flocks = createFlocks(() => 0, { random: () => ((r = (r * 9301 + 49297) % 233280), r / 233280) })
+  for (let i = 0; i < 30; i++) flocks.step(1 / 30, { x: 0, y: 2, z: 0 })
+  assert.equal(flocks.flock.length, 96)
+  assert.ok(flocks.flock.every((b) => b.p[1] >= 22 - 1e-6 || b.v[1] > 0), 'the fliers keep over the floor or climb')
+  const props = [{ kind: 0, x: 3, z: 2, y: 0, room: null }, { kind: 1, x: 5, z: 1, y: 0, room: null }, { kind: 0, x: 1, z: 1, y: 0, room: 'cold_tap' }]
+  const W = driftAudioWorld(gen, { x: 0, y: 2, z: 0, alt: 2 }, 'night', 0, { props, flocks })
+  assert.equal(W.places.flocks.length, 4)
+  assert.ok(W.flierDist < 1e9)
+  assert.equal(W.places.persons.length, 1, 'a person in a room is not heard from the street')
+  assert.deepEqual(W.places.radios[0], [5, 1.2, 1, 0], "the stall's radio first")
+  assert.ok(Math.abs(W.story - 0.35) < 1e-9)
+})

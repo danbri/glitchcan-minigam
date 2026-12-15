@@ -76,9 +76,11 @@ import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
 import { createGuide, GUIDE_LINES } from './titan-guide.js'
 import { createSiteLandscape, destination, TITAN_DESTINATIONS, titanDistanceM } from './titan-sites.js'
 import { createWildForest } from './titan-wild.js'
+import { createTitanFliers } from './titan-fliers.js'
 import { createTitanRooms } from './titan-rooms.js'
 import { clueProp, createTitanProps, placeProp } from './titan-props.js'
-import { createTitanSound } from './titan-sound.js'
+import { DRIFT_WALKER, createTitanSound } from './titan-sound.js'
+import { personLook } from '../engine/characters/person-field.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import { createMorse } from '../engine/morse.js'
 import PLACES from './titan-places.json' with { type: 'json' }
@@ -863,6 +865,11 @@ export async function titanCity(world, sun) {
   const P2 = [0, 0, 0]
   const cityForest = options.wild ? createWildForest(gen, { parent: land, place: (x, z, h) => onSphere(x, z, h, P2), tilt: tiltAt, governor }) : null
   world.cleanup(() => cityForest?.dispose())
+  // Drift's fliers: four flocks of mantas round the eye (titan-fliers.js), heard by the city's sound
+  const P3 = [0, 0, 0]
+  const fliers = createTitanFliers((x, z) => gen.terrainAt(x, z)[0], { parent: land, place: (x, z, h) => onSphere(x, z, h, P3), tilt: tiltAt })
+  world.cleanup(() => fliers.dispose())
+  world.driftFliers = fliers
   // Drift's destinations (titan-sites.js): one at a time, its landscape drawn from its own anchor, as Drift's setAnchor
   let site = null
   function siteFor(dest) {
@@ -1780,6 +1787,7 @@ export async function titanCity(world, sun) {
       // the city's landscape is a 26 km square: its forest only over it (a destination has its own)
       const inLand = Math.max(Math.abs(l.x), Math.abs(l.z)) < LAND_HALF && l.h < 2e5
       if (cityForest?.update(inLand ? { x: l.x, z: l.z, alt: l.alt } : null)) world.revision++
+      if (fliers.update(dt || 0.016, inLand && !rooms.kindAt(pm) ? { x: l.x, y: l.h, z: l.z, alt: l.alt } : null)) world.revision++
       // a destination's landscape while the eye is within 300 km of it and below 200 km (checked twice a second)
       siteCheck -= dt || 0.016
       if (siteCheck <= 0) {
@@ -1898,8 +1906,12 @@ export async function titanCity(world, sun) {
   // A Drift story's props (drift-world.js state.props: `# prop:` values and `# hotspot:` clues at Drift's places),
   // drawn by titan-props.js with Drift's placement
   const placeById = new Map(PLACES.map((p) => [p.id, p]))
-  world.driftProps = (list) =>
-    props.set(list.map((p) => (p.hot ? clueProp(placeById.get(p.place), p.hot, gen.hsh) : placeProp(placeById.get(p.place), p.value))))
+  let soundProps = []
+  world.driftProps = (list) => {
+    const made = list.map((p) => (p.hot ? clueProp(placeById.get(p.place), p.hot, gen.hsh) : placeProp(placeById.get(p.place), p.value)))
+    soundProps = made.filter(Boolean)
+    return props.set(made)
+  }
   // The eye for a Drift story (fink-world.js drift mode): Drift's local x, z and height, the room it is in, the view
   // direction in Drift's local axes (x east, y up, z as Drift's z), and whether a glide is still on its way.
   const camDir = new Vector3(),
@@ -1988,7 +2000,19 @@ export async function titanCity(world, sun) {
     // the frame's axes are Drift's (x east, y up, z south) near the city
     return { x: l.x, y, z: l.z, alt: Math.max(0, y - ground), f: earDir.toArray(), up: cam.up.toArray() }
   }
-  const sound = createTitanSound({ gen, ear, room: () => rooms.kindAt(eyeFrame()), look: () => clock.look, paused: () => !!globalThis.player?.paused, voice: () => voice })
+  // what the sound hears of the world beyond the generator: the walkers' feet (the shared crowd), the fliers, a
+  // Drift story's props out of doors (soundProps, set by world.driftProps)
+  const sound = createTitanSound({
+    gen,
+    ear,
+    room: () => rooms.kindAt(eyeFrame()),
+    look: () => clock.look,
+    paused: () => !!globalThis.player?.paused,
+    voice: () => voice,
+    walkers: (x, z, r, n) => (sharedCrowd?.walkers?.(x, z, r, n) ?? []).map((w) => ({ id: w.id, x: w.x, z: w.z, phase: w.phase, kind: DRIFT_WALKER[personLook(w.person, 'titan').outfit] ?? 2 })),
+    flocks: fliers.flocks,
+    props: () => soundProps,
+  })
   const eyeFrame = () => {
     const p = globalThis.player?.camera?.position
     return p ? [p.x / SCALE, p.y / SCALE, p.z / SCALE] : [0, 1e9, 0]

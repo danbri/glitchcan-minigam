@@ -10,10 +10,10 @@ const clampv = (v, a, b) => Math.max(a, Math.min(b, v))
 
 /**
  * Drift's audioWorld (main.js) from the generator: the sounding places round an ear at Drift's local (x, z) and
- * height y, alt metres over the ground. look: Drift's time of day; snow 0..1. Drift's walkers' feet, flocks, the
- * story's props and the rush hour are not part of this port (their sounds come from the pavements instead).
+ * height y, alt metres over the ground. look: Drift's time of day; snow 0..1. props: a Drift story's props
+ * (titan-props.js records); flocks: the fliers (titan-fliers.js createFlocks). Drift's rush hour is not ported.
  */
-export function driftAudioWorld(gen, { x, y, z, alt }, look = 'day', snow = 0) {
+export function driftAudioWorld(gen, { x, y, z, alt }, look = 'day', snow = 0, { props = [], flocks = null } = {}) {
   const C = gen.C
   const P = { sidewalks: [], busy: [], persons: [], tubeLines: [], flocks: [], lamps: [], radios: [] }
   const W = { mode: 'surface', speed: 0, alt, people: 0, tubes: 0, flierDist: 1e9, story: 0, tod: Math.max(0, TOD.indexOf(look)), snow, places: P }
@@ -98,6 +98,29 @@ export function driftAudioWorld(gen, { x, y, z, alt }, look = 'day', snow = 0) {
   }
   W.people = Math.min(1, (city / 25) * 0.5 + (busy / 25) * 0.9)
   W.tubes = Math.min(1, city / 18)
+  // the fliers (titan-fliers.js): the flocks' centres, nearest first, and the nearest flier (Drift's flierDist)
+  if (flocks) {
+    P.flocks = flocks.centres().sort((a, b) => Math.hypot(a[0] - x, a[1] - y, a[2] - z) - Math.hypot(b[0] - x, b[1] - y, b[2] - z))
+    W.flierDist = flocks.nearest({ x, y, z })
+  }
+  // the story's scene (Drift's audioWorld): people talking, lit lamps, and the radios on the stall, in the pagoda and on
+  // the ferry; props in a room are heard there by its own sound, not here
+  let n = 0
+  for (const p of props) {
+    if (!p || p.room) continue
+    if (p.kind === 0 && Math.hypot(p.x - x, p.z - z) < 30) {
+      n++
+      P.persons.push([p.x, p.y + 1.55, p.z])
+    }
+    if (p.kind === 4 && p.param > 0.5) P.lamps.push([p.x, p.y + 3.6, p.z])
+    if (p.kind === 1) {
+      P.lamps.push([p.x, p.y + 1.3, p.z])
+      P.radios.unshift([p.x, p.y + 1.2, p.z, 0])
+    }
+    if (p.kind === 3) P.radios.unshift([p.x, p.y + 1.2, p.z, 2])
+    if (p.kind === 5) P.radios.unshift([p.x, p.y + 2, p.z, 3])
+  }
+  W.story = Math.min(1, n * 0.35)
   return W
 }
 
@@ -107,14 +130,41 @@ export function driftAudioWorld(gen, { x, y, z, alt }, look = 'day', snow = 0) {
  * 0; look(): the time of day; paused(): the page is paused; voice: the guide's Audio element (muted with the rest).
  * on(true) loads the synthesis and starts it (call it from a gesture: a browser starts audio only on one).
  */
-export function createTitanSound({ gen, ear, room, look, paused = () => false, voice = () => null }) {
+/**
+ * Drift's footfalls (main.js audioFeet): each walker near the ear sounds a step when its gait passes one (two a
+ * cycle; a cape glider one in two cycles), at most four a frame, by Drift's walker kind (0 exo: a clank, 1 android:
+ * a servo, 2 loper: boots, 3 glider: the cape). walkers: [{ id, x, z, phase, kind }] in Drift's local metres (DRIFT_WALKER
+ * maps outfits.js kinds to Drift's). last: Map id -> step.
+ * Returns the steps to sound: [{ kind, at, gain }].
+ */
+/** outfits.js kinds as Drift's walker kinds (main.js walkers: 0 exoskeleton, 1 android, 2 suited walker, 3 cape glider). */
+export const DRIFT_WALKER = Object.freeze({ exo: 0, android: 1, loper: 2, glider: 3, coat: 2, casual: 2 })
+export function footfalls(walkers, last, hash = (a, b) => ((Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1 + 1) % 1) {
+  const out = [],
+    seen = new Map()
+  for (const w of walkers) {
+    const step = w.kind === 3 ? Math.floor(w.phase / 2) : Math.floor(w.phase * 2)
+    const prev = last.get(w.id)
+    seen.set(w.id, step)
+    if (prev === undefined || step === prev || out.length >= 4) continue
+    const id = typeof w.id === 'number' ? w.id : [...String(w.id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100003
+    out.push({ kind: w.kind, at: [w.x, w.kind === 1 ? 0.6 : w.kind === 3 ? 1.2 : 0.05, w.z], gain: 0.35 + 0.25 * hash(id, step) })
+  }
+  last.clear()
+  for (const [k, v] of seen) last.set(k, v)
+  return out
+}
+
+export function createTitanSound({ gen, ear, room, look, paused = () => false, voice = () => null, walkers = () => [], flocks = null, props = () => [] }) {
   let drift = null,
     loading = null,
     enabled = false,
     acc = 0,
     w = null,
     clock = 0,
-    level = 1
+    level = 1,
+    feetT = 0
+  const feetLast = new Map()
   const timers = []
   const listeners = []
   const env = {
@@ -179,10 +229,26 @@ export function createTitanSound({ gen, ear, room, look, paused = () => false, v
       const e = ear()
       if (!e) return
       drift.audioListener([e.x, e.y, e.z], e.f, e.up)
+      // the walkers' feet (Drift's audioFeet: the list four times a second, the steps every frame); not in a room
+      feetT -= dt
+      if (feetT <= 0) {
+        feetT = 0.25
+        env.FEET.list = e.alt < 120 && !room() ? walkers(e.x, e.z, 30, 16) : []
+      }
+      for (const f of footfalls(env.FEET.list, feetLast)) {
+        if (f.kind === 0) drift.auClank(f.at, f.gain)
+        else if (f.kind === 1) drift.auServo(f.at, f.gain)
+        else if (f.kind === 2) drift.auBoots(f.at, f.gain)
+        else if (f.kind === 3) drift.auCape(f.at, f.gain)
+        else drift.auClank(f.at, f.gain * 0.4)
+      }
       acc -= dt
+      const story = props()
+      env.TALE.on = story.length > 0
+      env.TALE.props = story
       if (!w || acc <= 0) {
         acc = 0.5
-        w = driftAudioWorld(gen, e, look(), look() === 'snow' ? 1 : 0)
+        w = driftAudioWorld(gen, e, look(), look() === 'snow' ? 1 : 0, { props: story, flocks })
       }
       drift.audioStep(dt, w)
       drift.venueStep()

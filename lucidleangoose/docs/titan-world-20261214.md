@@ -1471,6 +1471,40 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=c
 **Cost.** None measurable: the sky colours are three uniforms; the blink is a few instructions for the beacon draw.
 
 
+#### 11.13.3 Sound: the walkers' feet, the flocks, a story's props (11.11.6 item 6)
+
+**Feet.** Drift's `audioFeet` (main.js): four times a second the 16 walkers nearest the ear within 30 m, then every
+frame a step sounds when a walker's gait passes one (two a cycle; a cape glider one in two cycles), at most four a
+frame, gain 0.35 + 0.25 hash. Drift's sounds by kind: an exoskeleton's clank, an android's servo at the knee,
+boots, the glider's cape (`titan-sound.js footfalls`; the kinds from the shared people, `outfits.js` through
+`personLook`, `DRIFT_WALKER`). The walkers come from the shared crowd: `titan-crowd.js` has a new read-only
+`walkers(x, z, r, n)` (Drift's local metres, gait phase). Not in a room and not over 120 m. The step list also
+feeds Drift's suit-radio phrases (`FEET.list`), as in Drift.
+
+**Flocks.** `#titancity` had no fliers, so there was nothing to hear. New `src/worlds/titan-fliers.js`: Drift's four
+flocks of 96 mantas (`stepFlock`, the same boids and numbers: the wandering goal 170 m round the eye, 45 m of
+shyness, 22 m over the ground, 5 to 13 m/s), drawn as one instanced mesh of Drift's wing plate (span 2 s, chord
+and sweep of `mantaSDF`, lift 0.42 x^2) with the wingbeat as the instance's y scale (sin of Drift's phase), pale and
+darker along the spine, light through the wings. **Baked, far:** the fliers keep 20 to 80 m up and shy from the eye;
+the travelling wave along the chord and the glowing rim are not drawn. The sound takes the flocks' centres and the
+nearest flier (Drift's `P.flocks`, `flierDist`): the shimmer and the calls. `world.driftFliers` (`startle(x, z)`, Drift's
+flurry, is there for a tap; not wired to a gesture).
+
+**Props.** A Drift story's props out of doors (`world.driftProps`) go to the sound as in Drift's `audioWorld`:
+people talking (`P.persons`, `story`), lit heat lamps, and the radios of the stall, the pagoda and the ferry. Props in
+a room are not heard from the street.
+
+**Checks.** `tests/titan-sound.test.js` (footfalls: first sight silent, four a frame, the glider later; flocks and
+props in `driftAudioWorld`), `tests/morse.test.js`. In a browser (built app, SwiftShader WebGPU, 390 x 844): the
+sound switch on, 96 fliers drawn, no page errors. Nothing was heard: headless Chromium has no audio out.
+
+**Capture:** `img/titancity-fliers-20261215.jpg` (the glade by day, the camera turned to the nearest flock).
+Deep link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=glade
+
+**Cost.** One draw (96 instances of 65 vertices); the boids about 96 x 24 neighbour checks a frame (Drift's).
+Not measured as an interleaved A/B: Drift content, not a switch.
+
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,
