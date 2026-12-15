@@ -3,7 +3,42 @@ import { NEAR_Z } from './depth.js'
 // Both passes consume the same animated parameters and evaluate the same
 // analytic primitives, Boolean operators, pigments, depth and lighting.
 const viewMembers = /* wgsl */ `vp:mat4x4f, eye:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,`
-const fieldFunctions = (portable) => /* wgsl */ `
+// Profile counters (stage.fieldOptions.profile; scripts/sdf-overdraw-browser.mjs,
+// docs/sdf-overdraw-20261215.md): per region, fragments invoked, those whose
+// ray enters the box behind the scene's depth (copied after the scene pass),
+// misses, hits, march steps and hits in front of the scene. A measurement
+// variant: the shipped pipelines are made without it.
+const profileFunctions = /* wgsl */ `
+@group(0) @binding(6) var sceneDepth:texture_depth_2d;
+@group(0) @binding(7) var<storage,read_write> tally:array<atomic<u32>>;
+var<private> marchSteps:u32;
+var<private> tallyAt:u32;
+fn sceneStop(frag:vec4f,vp:mat4x4f,ro:vec3f,rd:vec3f)->f32{
+ let s=textureLoad(sceneDepth,vec2i(frag.xy),0);
+ if(s<=0.){return 3.e38;}
+ let a=vp*vec4f(ro,1);
+ let b=vp*vec4f(rd,0);
+ // Reversed Z: depth(t)=(a.z+b.z t)/(a.w+b.w t) meets the stored depth s at t.
+ let den=b.z-s*b.w;
+ if(abs(den)<1.e-30){return 3.e38;}
+ let t=(s*a.w-a.z)/den;
+ return select(3.e38,t,t>0.);
+}
+`
+const tallyBefore = (ro, rd) => /* wgsl */ `
+ let stop=sceneStop(input.clip,vp,${ro},${rd});
+ tallyAt=id*8u;
+ atomicAdd(&tally[tallyAt],1u);
+ marchSteps=0u;
+ if(start>stop){atomicAdd(&tally[tallyAt+1u],1u);}`
+const tallyAfter = /* wgsl */ `
+ atomicAdd(&tally[tallyAt+4u],marchSteps);
+ if(t<0.){atomicAdd(&tally[tallyAt+2u],1u);}
+ else{
+   atomicAdd(&tally[tallyAt+3u],1u);
+   if(t<stop){atomicAdd(&tally[tallyAt+5u],1u);}
+ }`
+const fieldFunctions = (portable, profile = false) => /* wgsl */ `
 struct Shape {
   origin:vec4f, rotation:vec4f, dim:vec4f, paint:vec4f, profile:vec4f, tip:vec4f
 }
@@ -123,6 +158,7 @@ fn slab(origin:vec3f,ray:vec3f,low:vec3f,high:vec3f)->vec2f {
  let far=max(a,b);
  return vec2f(max(near.x,max(near.y,near.z)),min(far.x,min(far.y,far.z)));
 }
+${profile ? profileFunctions : ''}
 // Negative distance signals a miss. Return before running surface and
 // lighting code, including on implementations that demote a discard to
 // a helper invocation. Preserve each pass's existing step budget.
@@ -131,6 +167,7 @@ fn traceInterval(info:vec4f,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
  let eps=clamp(start*camera.control.y,.00021,select(.004,.009,camera.eye.w>0.));
  var t=start;
  for(var step=0u;step<${portable ? 76 : 78}u;step++){
+   ${profile ? 'marchSteps+=1u;' : ''}
    let d=abs(regionDistance(info,origin+ray*t));
    if(d<=eps){return t;}
    t+=.96*d;
@@ -389,9 +426,9 @@ struct Fragment {
 
 // The standard pass computes an oriented interval per leaf and projects
 // its exit faces. Compound bounds include the smooth union expansion.
-export const fieldShader = /* wgsl */ `
+export const fieldShaderSource = (profile = false) => /* wgsl */ `
 struct View { ${viewMembers} }
-${fieldFunctions(false)}
+${fieldFunctions(false, profile)}
 struct Box {
   frame:mat4x4f, low:vec4f, high:vec4f
 }
@@ -530,7 +567,9 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
    start=max(start,bounds.x);
    end=min(end,bounds.y);
  }
+ ${profile ? tallyBefore('ro', 'rd') : ''}
  let t=traceInterval(info,ro,rd,start,end);
+ ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}
  let p=ro+t*rd;
  let clip=vp*vec4f(p,1);
@@ -547,9 +586,9 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
 // The portable pass skips the compute-to-vertex box buffer and has no
 // dependence on triangle winding, exit-face clipping or local index arrays.
 // Only the bounds are rasterized. No surface mesh or voxel cache is involved.
-export const portableFieldShader = /* wgsl */ `
+export const portableFieldShaderSource = (profile = false) => /* wgsl */ `
 struct View { ${viewMembers} rays:mat4x4f, }
-${fieldFunctions(true)}
+${fieldFunctions(true, profile)}
 struct Tile {
  @builtin(position) clip:vec4f,
  @location(0) ray:vec3f,
@@ -608,7 +647,9 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  let rotated=slab(origin*block.basis,ray*block.basis,block.lower.xyz,block.upper.xyz);
  let bounds=slab(origin,ray,block.low.xyz,block.high.xyz);
  let start=max(.00001,max(rotated.x,bounds.x));
+ ${profile ? tallyBefore('origin', 'ray') : ''}
  let t=traceInterval(info,origin,ray,start,min(rotated.y,bounds.y));
+ ${profile ? tallyAfter : ''}
  if(t<0.){discard;return Fragment();}
  let p=origin+ray*t;
  let clip=vp*vec4f(p,1);
@@ -628,3 +669,6 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
  return Fragment(vec4f(shade(skin,p,local,facing,-ray),1),clip.z/clip.w);
 }
 `
+
+export const fieldShader = fieldShaderSource()
+export const portableFieldShader = portableFieldShaderSource()

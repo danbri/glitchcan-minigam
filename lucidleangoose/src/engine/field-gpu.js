@@ -1,7 +1,7 @@
 import { nightLens } from './gpu-night.js'
 import { createWorldGPU } from './gpu-world.js'
 import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } from 'three'
-import { fieldShader, portableFieldShader } from './field-shader.js'
+import { fieldShaderSource, portableFieldShaderSource } from './field-shader.js'
 import { compileField } from './field-program.js'
 import { residentRecords } from './field-residency.js'
 import { packBounds, packPrimitive } from './field-portable.js'
@@ -82,44 +82,60 @@ async function acquire() {
     studio,
   }
 }
+// flags.profile selects the measurement variant of the shader (per-region
+// counters, field-shader.js); the plain variant is made at start, the other
+// when first used.
 async function fieldPipelines(device, format, fieldMode) {
   const portable = fieldMode === 'portable'
-  const module = device.createShaderModule({
-    code: portable ? portableFieldShader : fieldShader,
-    label: 'Lucid bounded fields · ' + fieldMode,
-  })
-  const fieldPipeline = {
-    label: 'Lucid raymarch · ' + fieldMode,
-    layout: 'auto',
-    vertex: { module, entryPoint: portable ? 'quad' : 'proxy' },
-    fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format }] },
-    primitive: portable ? { topology: 'triangle-strip', cullMode: 'none' } : { cullMode: 'front' },
-    depthStencil: { depthWriteEnabled: true, depthCompare: depthCompare('less'), format: depthFormat },
+  const variants = new Map()
+  function variant(flags = {}) {
+    const key = flags.profile ? 'profile' : ''
+    let v = variants.get(key)
+    if (v) return v
+    const module = device.createShaderModule({
+      code: (portable ? portableFieldShaderSource : fieldShaderSource)(!!flags.profile),
+      label: 'Lucid bounded fields · ' + fieldMode + (key ? ' · ' + key : ''),
+    })
+    const base = {
+      label: 'Lucid raymarch · ' + fieldMode + (key ? ' · ' + key : ''),
+      layout: 'auto',
+      vertex: { module, entryPoint: portable ? 'quad' : 'proxy' },
+      fragment: { module, entryPoint: portable ? 'trace' : 'march', targets: [{ format }] },
+      primitive: portable ? { topology: 'triangle-strip', cullMode: 'none' } : { cullMode: 'front' },
+      depthStencil: { depthWriteEnabled: true, depthCompare: depthCompare('less'), format: depthFormat },
+    }
+    v = { module, base, draw: null, reflected: null, many: null }
+    variants.set(key, v)
+    return v
   }
+  const plain = variant()
   const [compute, draw] = await Promise.all([
     portable
       ? null
       : device.createComputePipelineAsync({
           layout: 'auto',
-          compute: { module, entryPoint: 'prepare' },
+          compute: { module: plain.module, entryPoint: 'prepare' },
         }),
-    device.createRenderPipelineAsync(fieldPipeline),
+    device.createRenderPipelineAsync(plain.base),
   ])
-  let reflected, many
-  function fieldDraw(flipped) {
-    if (portable || !flipped) return draw
-    return (reflected ??= device.createRenderPipeline({
-      ...fieldPipeline,
+  plain.draw = draw
+  function fieldDraw(flipped, flags) {
+    const v = variant(flags)
+    v.draw ??= device.createRenderPipeline(v.base)
+    if (portable || !flipped) return v.draw
+    return (v.reflected ??= device.createRenderPipeline({
+      ...v.base,
       primitive: { cullMode: 'front', frontFace: 'cw' },
     }))
   }
   // Instanced fields (field-fleet.js): the same module, entry points that read a pose per instance.
-  function fieldDrawMany() {
-    return (many ??= device.createRenderPipeline({
-      ...fieldPipeline,
-      label: fieldPipeline.label + ' · instanced',
-      vertex: { module, entryPoint: portable ? 'quadMany' : 'proxyMany' },
-      fragment: { module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format }] },
+  function fieldDrawMany(flags) {
+    const v = variant(flags)
+    return (v.many ??= device.createRenderPipeline({
+      ...v.base,
+      label: v.base.label + ' · instanced',
+      vertex: { module: v.module, entryPoint: portable ? 'quadMany' : 'proxyMany' },
+      fragment: { module: v.module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format }] },
     }))
   }
   return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
@@ -130,7 +146,6 @@ const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5 
 // capacity > 0: an instanced batch for up to `capacity` instances of the program (field-fleet.js).
 export function regionBatch(gpu, program, flipped, capacity = 0) {
   const { device, compute } = gpu
-  const draw = capacity ? gpu.fieldDrawMany() : gpu.fieldDraw(flipped)
   const portable = gpu.fieldMode === 'portable'
   const extended = portable ? new Float32Array(52) : null
   const unproject = portable ? new Matrix4() : null
@@ -176,13 +191,40 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   const poses = capacity ? new Float32Array(FLEET_HEADER + capacity * poseFloats(portable)) : null
   const lot = poses ? new Uint32Array(poses.buffer, 0, FLEET_HEADER) : null
   const fleet = poses ? make(poses.byteLength, 'Field fleet poses') : null
-  const output = bind(draw, [
-    [0, uniforms],
-    [1, shapes],
-    [2, ranges],
-    ...(portable ? [] : [[3, boxes]]),
-    ...(fleet ? [[5, fleet]] : []),
-  ])
+  // One pipeline and bind group per shader variant; the profile variant binds
+  // that frame's scene depth copy (a new view after a resize) and its counters.
+  const outputs = new Map()
+  let tally = null,
+    tallyRead = null,
+    tallyBusy = false
+  const tallyWords = program.groups.length * 8
+  function output(flags, depthView) {
+    const key = flags.profile ? 'profile' : ''
+    const o = outputs.get(key)
+    if (o && o.depthView === depthView) return o
+    const pipe = capacity ? gpu.fieldDrawMany(flags) : gpu.fieldDraw(flipped, flags)
+    if (flags.profile && !tally) {
+      tally = device.createBuffer({
+        label: 'Field profile counters',
+        size: tallyWords * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      })
+      tallyRead = device.createBuffer({ size: tallyWords * 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+    }
+    const entries = [
+      [0, uniforms],
+      [1, shapes],
+      [2, ranges],
+      ...(portable ? [] : [[3, boxes]]),
+      ...(fleet ? [[5, fleet]] : []),
+    ].map(([binding, buffer]) => ({ binding, resource: { buffer } }))
+    if (key) entries.push({ binding: 6, resource: depthView })
+    if (flags.profile) entries.push({ binding: 7, resource: { buffer: tally } })
+    const made = { pipe, group: device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries }), depthView }
+    outputs.set(key, made)
+    return made
+  }
+  const profile = { frames: 0, regions: null }
   const planes = new Frustum()
   let count = 0,
     instances = 1
@@ -282,12 +324,56 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       pass.dispatchWorkgroups(Math.ceil(end / 64) - block)
       pass.end()
     },
-    draw(pass) {
-      pass.setPipeline(draw)
-      pass.setBindGroup(0, output)
+    // flags: { profile } (stage.fieldOptions); depthView: the scene depth copy, when profiling.
+    draw(pass, flags = {}, depthView = null) {
+      const use = depthView ? flags : {}
+      const { pipe, group } = output(use, depthView)
+      pass.setPipeline(pipe)
+      pass.setBindGroup(0, group)
       if (count && instances) pass.draw(portable ? 4 : 36, count * (capacity ? instances : 1))
+      return !!use.profile && count > 0 && instances > 0
     },
+    get count() {
+      return count
+    },
+    get instances() {
+      return capacity ? instances : 1
+    },
+    // Profile counters: clear before the field pass, copy after it, read when the GPU is done.
+    clearTally(encoder) {
+      if (tally) encoder.clearBuffer(tally)
+    },
+    copyTally(encoder) {
+      if (!tally || tallyBusy) return false
+      encoder.copyBufferToBuffer(tally, 0, tallyRead, 0, tallyWords * 4)
+      return true
+    },
+    readTally() {
+      if (!tallyRead || tallyBusy) return
+      tallyBusy = true
+      const n = count
+      tallyRead
+        .mapAsync(GPUMapMode.READ)
+        .then(() => {
+          const words = new Uint32Array(tallyRead.getMappedRange().slice(0))
+          tallyRead.unmap()
+          const names = ['invoked', 'hidden', 'missed', 'hit', 'steps', 'kept']
+          const visible = program.visibleGroups ?? program.groups
+          profile.regions = []
+          for (let i = 0; i < n; i++) {
+            const r = { region: i, shapes: visible[i]?.shapes.length ?? 0, op: visible[i]?.op ?? '' }
+            names.forEach((k, j) => (r[k] = words[i * 8 + j]))
+            profile.regions.push(r)
+          }
+          profile.frames++
+        })
+        .catch(() => {})
+        .finally(() => (tallyBusy = false))
+    },
+    profile,
     dispose() {
+      tally?.destroy()
+      tallyRead?.destroy()
       fleet?.destroy()
       uniforms.destroy()
       shapes.destroy()
@@ -369,6 +455,10 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     projection = new Matrix4()
   const batches = []
   const timing = frameTiming(device, timingOptions())
+  // Measurement only, set by scripts (scripts/sdf-overdraw-browser.mjs): profile
+  // counters per field region. No URL option and no UI.
+  const fieldFlags = { profile: false }
+  let sceneDepth = null
   let depth,
     target,
     output,
@@ -381,6 +471,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     disposed = false,
     serial = 0
   function invalidate() {
+    sceneDepth?.destroy()
+    sceneDepth = null
     depth?.destroy()
     target?.destroy()
     output?.destroy()
@@ -392,7 +484,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     height = h
     const size = [width, height]
     // TEXTURE_BINDING: the lens pass reads depth for a world's depth of field (preset.lens.focus)
-    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+    // COPY_SRC: the field profile copies it (stage.fieldOptions).
+    depth = device.createTexture({ size, format: depthFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC })
     if (readback) {
       target = device.createTexture({
         size,
@@ -559,23 +652,39 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
           // No later pass samples depth. Avoid spilling the tile on mobile GPUs.
           depthStoreOp: last && !focus ? 'discard' : 'store',
         },
-        ...(timed && { timestampWrites: timed.writes(index) }),
+        ...(timed && index >= 0 && { timestampWrites: timed.writes(index) }),
       })
     }
-    let pass = scenePass(SCENE, true, !split)
+    // The profile reads the meshes' depth: end the pass before the region
+    // fields, copy depth, go on in a new pass.
+    const cut = fieldFlags.profile && batches.some((b) => b.count > 0 && b.instances > 0)
+    let pass = scenePass(SCENE, true, !split && !cut)
     if (outdoors) {
       if (view.landscape) scenery.draw(pass, view)
     } else if (!view.preset || view.preset.customSky) {
       pass.setPipeline(gpu.studio)
       pass.draw(3)
     }
-    if (split) {
+    let depthCopy = null
+    if (split || cut) {
       layers?.draw(pass, view, true)
       pass.end()
-      pass = scenePass(FIELDS, false, false)
+      if (cut) {
+        sceneDepth ??= device.createTexture({
+          label: 'Scene depth for the SDF field profile',
+          size: [width, height],
+          format: depthFormat,
+          usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+        })
+        encoder.copyTextureToTexture({ texture: depth }, { texture: sceneDepth }, [width, height])
+        depthCopy = sceneDepth.createView()
+        for (const batch of batches) batch.clearTally(encoder)
+      }
+      pass = split ? scenePass(FIELDS, false, false) : scenePass(-1, false, true)
       layers?.drawFields(pass, view)
     } else layers?.draw(pass, view)
-    for (const batch of batches) batch.draw(pass)
+    const profiled = []
+    for (const batch of batches) if (batch.draw(pass, fieldFlags, depthCopy)) profiled.push(batch)
     if (split) {
       pass.end()
       pass = scenePass(AFTER, false, true)
@@ -591,6 +700,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
       })
     }
     pass.end()
+    const tallied = profiled.filter((b) => b.copyTally(encoder))
     view.readDriftPick?.(encoder)
     if (afterDark)
       lens.resolve(encoder, outputTexture, view.preset?.grade, view.preset?.lens, focus ? { texture: depth, near: camera.near, far: camera.far, metres: view.preset.lens.metres ?? 1 } : null)
@@ -604,6 +714,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const submitted = performance.now()
     device.queue.submit([encoder.finish()])
     timing.collect(timed)
+    for (const b of tallied) b.readTally()
     const stats = timing.channel(channel)
     stats.encode.add(performance.now() - started)
     stats.draws.add(counts.draws)
@@ -659,6 +770,17 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     readback,
     render,
     timing,
+    fieldOptions: fieldFlags,
+    /** The last profile counters of each region batch (fieldOptions.profile). */
+    fieldProfile() {
+      return batches.map((b, i) => ({
+        batch: i,
+        name: b.program.name ?? null,
+        instances: b.instances,
+        regions: b.profile.regions,
+        frames: b.profile.frames,
+      }))
+    },
     get headsetBusy() {
       return pending > 0 || performance.now() < reserveUntil
     },
