@@ -11,8 +11,8 @@ import { SLOW_LORIS, LORIS_CUES, createLoris, lorisFields } from './loris-body.j
 
 const { min, max, PI } = Math
 // near and far levels by the animal's height on screen (pixels), with hysteresis
-const FAR_BELOW = 120,
-  NEAR_ABOVE = 150
+const FAR_BELOW = 200,
+  NEAR_ABOVE = 230
 const smooth = (x, a, b) => {
   const t = min(1, max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)

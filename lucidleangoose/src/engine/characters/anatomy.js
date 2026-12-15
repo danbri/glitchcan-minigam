@@ -262,7 +262,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     // A gripping hand or foot (contact.grip > 0: a climber on a branch) holds on through its stance: the contact
     // (and its anchor) stays while the end is within gripReach above the support. The hold carries no force of its
     // own: a pull, or a grip added to the friction limit, made the trunk dive (docs/slow-loris-20261215.md,
-    // section 4). It lets go when the CPG starts the swing.
+    // section 5). It lets go when the CPG starts the swing.
     const grip = c.grip ?? 0
     const holding = grip > 0 && !!limb.contact && limb.phase < gait.duty && pen > -(c.gripReach ?? 0)
     if (pen > 0 || holding) {
