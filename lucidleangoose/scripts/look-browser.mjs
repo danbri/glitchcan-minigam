@@ -50,6 +50,9 @@ const SCENES = [
   { name: 'titancity-market_1_stalls', route: '#titancity?place=market_1_stalls' },
   { name: 'titancity-market_1_stalls-night', route: '#titancity?place=market_1_stalls', time: 'night' },
   { name: 'expedition-market_1-night', route: '#expedition?place=market_1', expedition: true, clicks: ['#bTime', '#bTime'] },
+  // Conway Corner: the towers' Life boards (life-board.js) beside Drift's own
+  { name: 'titancity-conway_corner-night', route: '#titancity?place=conway_corner', time: 'night' },
+  { name: 'expedition-conway_corner-night', route: '#expedition?place=conway_corner', expedition: true, clicks: ['#bTime', '#bTime'] },
   { name: 'moglob-river-sunset', route: '#moglob?view=aerial', go: { lon: -0.026583, lat: 51.504111, range_m: 900, pitch_deg: 12, heading_deg: 60 }, time: '2026-12-14T15:45Z' },
   { name: 'moglob-cab-rank-dusk', route: '#moglob?view=aerial', go: { lon: -0.0195, lat: 51.5049, height_m: 2, range_m: 160, pitch_deg: 6, heading_deg: 250 }, time: '2026-12-14T16:05Z' },
   { name: 'moglob-greenwich-morning', route: '#moglob?view=aerial', go: { lon: -0.0005, lat: 51.4826, range_m: 700, pitch_deg: 14, heading_deg: 340 }, time: '2026-12-14T09:10Z' },

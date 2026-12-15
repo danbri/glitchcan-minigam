@@ -179,6 +179,12 @@ Owner, verbatim: "crumble=old switch ... more and more hardcoded cruft". Rules:
 - The flags that exist on 2026-12-15 (for example `?chars=v2`, `?vehicles=mesh`, `?bloom=0`, `?grade=0`, `?dof=0`,
   `?smog=0`, `?shadows=0`, `?clouds=0`, `?mirror=`, `?cablive=`, `?rank=`) are to be removed or moved into the graph
   or the bench. The agents working on 2026-12-15 do this for the code they touch; a clean-up pass follows for the rest.
+- Drift retirement, fourth pass (2026-12-15, `docs/compositor-20261215.md` section 15, `docs/titan-world-20261214.md`
+  section 11): the new market lamp light is a bench switch only (`?benchab=stalllight`, the `ab-toggles.js`
+  registry), not a URL key; the replaced hashed Life stand-in in `gpu-facade.js` and the lamp term inside the
+  material library's roll-off were deleted, not switched. `#expedition` (`src/expedition/`) is **not** retired yet:
+  its unique features are listed in `docs/titan-world-20261214.md` section 11.6. When it is retired, the router
+  redirects its hashes and places to `#titancity`, the code is deleted, and that doc names the last commit with it.
 
 ## 4. Ranked steps
 

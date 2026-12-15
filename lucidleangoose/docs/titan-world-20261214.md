@@ -154,7 +154,8 @@ second slice (section 7):
 2. Done in part (section 7): height haze in the mesh pass and the snow look. Still to do: bloom from the engine's
    compositing, Drift's neon smog at night (the second term of `fogParts`), the haze on the sky itself, the four looks
    matched side by side with `#expedition`.
-3. Facades: Drift's per-type window patterns as facade kinds, Life boards from `life.js` as a small texture.
+3. Facades: Drift's per-type window patterns as facade kinds, Life boards from `life.js` as a small texture. Life
+   boards done (section 11, `src/engine/life-board.js`); the per-type window patterns were already facade kinds 4 to 6.
 4. The harbour: move `#drift`'s harbour arm and editable heights onto the same plan (lots as data, edits in the
    world's graph), water from the engine water pass. Then `drift-cells.js`, `drift-fields.js`, `gpu-drift.js` and
    `worlds/drift.js` have no unique feature left (ask the owner before removing them).
@@ -168,8 +169,10 @@ second slice (section 7):
    cameras can follow them.
 7. Story: the 50 places as place layers, the Ink story through the foafos story runner with `# WORLD:` tags, rooms as
    baked SDF interiors, talking heads as splats, venue music and sound as engine systems, the guided flight as a
-   camera path.
-8. Tools: give `#titancity` the `titan_*` tools; then `#expedition` has no unique feature left, and the owner decides
+   camera path. Guided flight done (section 11, `src/worlds/titan-guide.js`): the full route's four bar stops wait
+   for the rooms.
+8. Tools: give `#titancity` the `titan_*` tools (done, section 11: registered through `installTitanTools` for
+   `#titancity` as for `#expedition`, with `start_tour` and `stop_tour`); then `#expedition` has no unique feature left, and the owner decides
    about `src/expedition` (proposal: keep `drift-city/` as the reference, remove the copy).
 
 ## 6. Not verified
@@ -711,6 +714,93 @@ the "Waiting for a frame" notice: a software frame there takes 40 to 160 s.
   focus there).
 - The XR path: the lens pass is not used in a headset; the depth of field is off there by code, not by a test on a
   headset.
+
+## 11. Retirement pass: the market's light, Life boards, the guided flight, the titan_* tools (2026-12-15)
+
+Task: the blockers of `docs/compositor-20261215.md` section 14.6 (done there, section 15), then this doc's section
+5 in its order, then retire `#expedition` if `#titancity` shows what it shows. **It does not yet** (11.6), so
+`src/expedition/` stays and no redirect was made.
+
+### 11.1 The market (details: compositor section 15)
+
+- `market_1_stalls`: Drift's own address view of market_1 (1.7 m up across the street, 13 m from the first row,
+  71.5 degree lens). https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls
+  beside https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1
+- The market stands on its lot's centre, as Drift's `marketSDF` (it was jittered 2.6 m off).
+- The stall lamps light the stalls, goods, awnings and people (a grid of point lamps in the mesh pass, near band
+  only); the awnings are translucent cloth lit from behind by the lamps and the sun.
+- The SDF cars' and Parkie's lamps pass 1 (the material library adds a lamp after its roll-off).
+
+### 11.2 Facades: Conway's Life boards (section 5, step 3)
+
+`src/engine/life-board.js` is Drift's `life.js` (64 × 40 flat boards and 32 × 80 round ones, Drift's patterns and
+colour classes, a step every 0.25 s) on the page; the cells go into a 64 × 120 r8 texture (`LIFE_TEX`) that
+`titan-city.js` uploads when a step happened. `gpu-facade.js` `ldnDrift` reads it (`textureLoad`, guarded by the
+texture's height so other facades are untouched) on one tower in eight (Drift's `kind > 0.875`), above 24 m, in
+the top 40 floors (1.8 m a floor), a column per 1.5 m of facade, four faces 16 columns apart, each tower at its own
+hashed offset; the cell's colour (Drift's `lifeClassCol`) lights the window panes with the window gain of the
+emitter table. The hashed stand-in it replaces was deleted. **Not the same selection as Drift, and not seen in a capture:**
+Drift puts a flat board on half of the towers 43 m or taller (15 % of the lower ones; `scene.wgsl` `lifeF`), from
+the tower's own top (`h × 1.06`) down 40 rows, plus the round Life towers (`lifeT`, `lifeColR`). The merged batch
+does not give the facade shader the tower's height, so the port puts the board at a hashed top of 96 to 126 m on
+one lot in eight; most towers are lower, and the Conway Corner capture at night
+(`img/look-conway_corner-vs-expedition-night-20261215.jpg`) shows no board where #expedition shows several. The
+Life texture runs (355 live cells of 7,680 in a browser probe). Next: carry each tower's height and Drift's
+selection into the batch (a vertex attribute), and the round towers' board. Cost: one `textureLoad` a pixel on those towers' top
+floors; 7.7 KB uploaded at most four times a second; a step measured 0.58 ms in Node on the loaded VM (load 18; 400 steps), four steps a
+second, so about 2.3 ms of page time a second. Not on WebGL2.
+
+### 11.3 The guided flight (section 5, step 7, in part)
+
+`src/worlds/titan-guide.js` carries Drift's guide (`src/expedition/guide.js`): the 20 lines and their times, the
+short route (giant_0, hall_steps, hive, fab, pagoda_3, warmhouse_below, spaceport_apron) and the full route. A stop
+glides the engine's camera to the place's view in 4 s (`glideTo`), a caption shows the line in a `role="status"`
+region (`aria-live="polite"`), and the ship's computer's recording plays where the page may play sound
+(`public/titan/audio/computer/NN.mp3`, the same files as Drift). The full route's four bar stops (cold_tap,
+lantern_cellar, low_orbit_bar, warmhouse_club) are rooms; with no rooms in `#titancity` they are skipped.
+
+### 11.4 The `titan_*` tools (section 5, step 8)
+
+The city's api has Drift's eight tools now (get_view, describe_view, find_places, go_to, features_at, set_time,
+start_tour, stop_tour; `src/expedition/worldtools.js` has the same eight), and `src/main.js` registers them through
+`installTitanTools` for `#titancity` as for `#expedition`, so an agent sees the same `titan_*` names on either
+route and on the WebGL2 fallback. One registry: the WebMCP world tools (`webmcp-world.js`) route `titan_*` to
+`world.titanCity.api` when `#expedition` is absent.
+
+### 11.5 Tests and measurements
+
+New: `tests/life-board.test.js` (seeding and four generations a second; colour classes in the texels and a gun on
+the round board; Drift's patterns), `tests/titan-market.test.js`
+(market_1 on the lot's centre, 16.6 m from the address; the lamp grid matches the drawn lamps),
+`tests/titan-guide.test.js` (every stop is a Drift place, every line has its recording's length; a tour flies stop
+to stop, says each line once and gives control back). Bench:
+`titancity-market-phone` and `titancity-market-quest` (night, the aisle, the address view), A/B `stalllight`
+(compositor section 15.7).
+
+### 11.6 What remains before `#expedition` can be retired (in order)
+
+`#titancity` does not yet show what `#expedition` shows. Left, each a unique feature of `src/expedition/`:
+
+1. **The market at the address view** (compositor 15.8): Drift's near row reads as a lit, striped, yellow band
+   (its sky ambient on the awning undersides and its bloom); ours has the same pieces with darker undersides and
+   small lamps.
+2. **Life boards where Drift has them** (11.2): the tower's height and Drift's selection in the batch; the round
+   Life towers.
+3. **Bloom and night smog matched side by side** (section 5, step 2 rest): Drift's bloom radius on the phone, the
+   neon smog term, the haze on the sky.
+4. **The space view**: Saturn, its rings and the moons as sky content; a Titan rule for the haze at altitude.
+5. **Destinations and landscape**: Ontario Lacus, Selk, Shangri-La, Sotra and their terrain files as height
+   sources on the geodetic pyramid; the wild forest; lakes as a liquid surface.
+6. **Rooms**: the story places' interiors (then the guided flight's bar stops play).
+7. **Story places**: the 50 places as place layers, the Ink story's world tags through the foafos runner
+   (`# WORLD:`), talking heads.
+8. **Sound**: venue music and the city's sound as engine systems (the guide's voice is done).
+9. **Panels**: the city map, the assist and feel panels.
+10. **Captures**: day and night side by side at phone size at the same places (market_1, conway_corner, giant_0,
+   spaceport_apron, a destination, orbit), examined, then the router redirect (`#expedition?place=X` →
+   `#titancity?place=X`) and the deletion of `src/expedition/`, with this doc naming the last commit that has it.
+   `drift-city/` stays (the owner decides about it). The `#drift` harbour (section 5, step 4) is a separate world
+   and not part of this retirement.
 
 ## Files
 

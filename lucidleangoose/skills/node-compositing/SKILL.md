@@ -527,12 +527,40 @@ library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to W
   read day; the facades now take the true sun from a separate slot.
 - **Compare like with like in framing as well as in look.** #expedition's market_1 stands 5 m from one stall row;
   #titancity's looks down the aisle. Drift's focus rule (nearest of four centre taps) then focuses far down the aisle
-  and softens the near stalls. A capture comparison that ignores the camera blames the look.
+  and softens the near stalls. A capture comparison that ignores the camera blames the look. (Corrected in 7e: the
+  reference eye is 13 m from the first row, across the street.)
 - **A quarter-size soft copy is a cheap depth of field.** Write it from the glow's taps in the same pass (a second
   render target): one bilinear tap of a 4 × 4 box is about Drift's full blur at 720 px. 4 depth and 1 colour taps
   in place of 12 and 8. Its fault: no depth test, so edges bleed by a pixel or two.
 - **Look at the content with the depth of field off** (`look-browser.mjs --comps nofocus`) before you judge the
   content; a blurred capture hides missing stripes and goods.
+
+## 7e. What the Drift retirement pass found (2026-12-15, fourth pass; design: docs/compositor-20261215.md, section 15, and docs/titan-world-20261214.md, section 11)
+
+- **Measure the reference camera from its code, then compare.** Drift's address of market_1 is 1.7 m up across
+  the street, 16.6 m from the lot's centre (`tales.js` `facing()`), with a 71.5 degree lens in portrait too. An
+  earlier note here guessed "5 m from one row"; it was 13 m. Check the place's eye, pitch and lens with a probe
+  (`window.player`) before you blame the look.
+- **The engine's portrait rule and view offset change a framing.** `fov + portrait * portraitZoom` gave 84.5
+  degrees on a phone where Drift has 71.5; a place that copies a reference sets `portraitZoom: 0`. The view offset
+  (room for the transport bar) still moves the horizon about 100 px up on a phone: say so in a comparison.
+- **Put generated content where the reference puts it.** A jittered market point moved the stalls 2.6 m from
+  Drift's; `marketSDF` stands on the lot's centre.
+- **A few local lights need no light list.** When the lights are a regular grid (stall lamps), evaluate the
+  nearest column and the two rows analytically in the mesh shader (four lamps a pixel), gated by one uniform and a
+  box test. The world fills the uniform from the nearest streamed market; nothing runs elsewhere.
+- **Drive a local light from the emitter table.** Lamp strength = the lamp emitter's radiance × r²: the light on
+  the goods then follows the lamp spheres through the day with no second curve.
+- **A lamp is added after the surface's roll-off, in linear light.** In the material library, `tone` (clamp at 1)
+  belonged to the lit surface; the lamp term inside it clipped every SDF lamp. `emitOver` decodes, adds and
+  re-encodes without a clamp; one s-expression keeps WGSL and GLSL the same.
+- **A physically small lamp at the reference's luminance lights little.** Drift's near stalls read bright from its
+  bloom and its camera, not from a large light term. Do not scale the lamp up to match a picture: that is a new
+  style. Find which part of the reference picture makes the light (bloom radius, facing, exposure).
+- **Bench steps need durations.** `scenarios.json` tests every step for `hold_s` or `wait_s`; a `set_time` step
+  without one fails the test.
+- **#expedition's time of day is a button.** Shift+T does not reach it headless and a click on `#bTime` fails as
+  "not visible"; `locator.dispatchEvent('click')` twice gives Moonglow night.
 
 ## 8. Re-checking this skill
 

@@ -639,3 +639,130 @@ market part of it, in order:
 - The WebGL2 stage (portable materials' bakes, the WebGL2 finish) does not read the emitter table: emitters there
   keep their colour. Not rendered in this pass.
 - The Quest tier on a headset; XR comfort of the phone depth of field (it is off in XR by `FINISH_TIERS`).
+
+## 15. The 14.6 blockers: Drift's address view, the stall lamps' light, HDR lamps in the material library (2026-12-15, fourth pass)
+
+Task: section 14.6 steps 1 to 4, the emitter table on the WebGL2 stage, then `docs/titan-world-20261214.md`
+section 5 (its section 11 has the facades' Life boards, the guided flight and the `titan_*` tools of this pass).
+
+### 15.1 Step 1, framing: `market_1_stalls`
+
+Drift's address view of market_1 was measured, not guessed (`src/expedition/tales.js` `facing()`, `main.js`):
+the eye is 1.7 m up **across the street**, `C/2 + 3.6` = 16.6 m from the lot's centre (13 m from the first row,
+not 1.7 m behind it as 14.6 assumed), yaw π/2, pitch 0.18, and Drift's lens is a vertical half-angle tangent of 0.72
+(71.5°) in portrait and landscape alike. Two causes made the old comparison unfair:
+
+- `#titancity`'s market stood on a **jittered** point of its lot (−223.4, 67.06); Drift's `marketSDF` stands on the
+  lot's centre. `titan-city-plan.js` now uses `(cx + 0.5)·C, (cz + 0.5)·C` (market_1 at −221, 65).
+- The engine's portrait rule (`fov + portrait·portraitZoom`) gave 84.5° on a phone. The new place
+  `market_1_stalls` (`titan-city.js` viewpoints) sets `fov: 71.5, portraitZoom: 0` and uses `fromPlace`, so it
+  opens at Drift's eye (probe: eye −221, 1.69, 48.4; pitch 0.18; fov 71.5). `market_1` keeps the aisle view for the
+  people.
+- Left: the engine's view offset (`offsetY` 0.118, room for the transport bar) puts the horizon about 100 px higher
+  on a 844 px phone than Drift's. That is a player rule for every world, not a market change; it stays.
+
+### 15.2 Step 2, the lamp light and the awnings' back light as content
+
+`titan-market.js` now gives the awnings their own material (`awningCloth`, `userData.translucent =
+AWNING_TRANSLUCENCY` 0.5) and exports the lamp grid as data (`MARKET_LAMPS`: pitch 3.1 m, two lamps a stall 0.7 m
+apart, 2.0 m up, rows at ±2.65 m, the awning at 2.3 m sloping 0.22, `LAMP_LIGHT` 1, 0.42, 0.2). In the mesh pass a
+translucent surface adds Drift's `trans` term (wrap and back light, `scene.wgsl` `lightSurf`) for the sun **and**
+the lamps under it. Content, not a flag: a material property any cloth can carry.
+
+### 15.3 Step 3, the per-stall light term in the mesh pass (`gpu-mesh.js` `lampGrid`)
+
+A grid of point lamps is evaluated per pixel for lit meshes (kind 0) and people (kind 29):
+
+- The world gives `world.lampGrid` each frame (`titan-city.js` `lampGridAt`): the nearest streamed market within
+  40 m of the eye (3 × 3 blocks round it, altitude ≤ 60 m), its centre and axes in the block's tangent frame on
+  the sphere, and the strength `world.emitters['stall-lamp'] × r²` (the emitter table, so the lamps dim by day as
+  the lamp spheres do). Absent → `strength` 0 → the shader's uniform early-out.
+- Shader: a box test round the market; the nearest column (`round(lx / pitch)`, clamped to ±half); for each of the
+  two rows, the awning cut-off (a point above the awning plane of that stall gets nothing) and two lamps, each
+  `max(cos, −t·cos) / max(d², 0.03)` (t the surface's translucency); `rgb += base · (1 − metal) · colour · k · e`.
+  Four lamps a pixel inside the market, none outside. No loop over lights, no light list, no new pass or texture.
+- 24 more floats in the draw uniform (96 → 120). Bench switch `?benchab=stalllight` (A: none; B: the grid).
+
+### 15.4 Step 4, HDR lamps in the material library (`materials.js`)
+
+The SDF cars' and Parkie's lamps stopped at 1 because `shadeHard` added `albedo · emit · L.lamp` before `tone` (knee
+0.6, clamp 1). The library now has `srgbDecode`, `srgbEncode` (no clamp) and `emitOver(display, light)`;
+`shadeHard` no longer adds the lamp, and `surfaceColor` (env 5) is `(emitOver (tone (shadeHard c s L id)) (mul
+s.albedo s.emit L.lamp))`: the lit surface rolls off as before, the lamp's radiance is added in linear light after
+it and can pass 1 into the HDR target. One s-expression, compiled to WGSL and GLSL by `material-ir.js`; the test in
+`tests/materials.test.js` checks both languages (no `.lamp` in `m_shadeHard`, `m_emitOver(m_tone(m_shadeHard(` in
+`m_surfaceColor`, no clamp in the encode). The GLSL path writes an 8-bit target, so there the lamp still clips at
+the output; that is the target, not the library.
+
+### 15.5 The WebGL2 stage reads the emitter table (`gl-stage.js`, `emissive.js`)
+
+`emitterFrame(world, key, up, down, sky, sunY)` moved from `gpu-mesh.js` to `emissive.js` (accepts Colors or
+arrays), and `gl-stage.js` calls it every frame: every 30 frames it walks the visible scene for lights and emitter
+materials (a Map from material to its authored colour), then sets each emitter material's colour to authored ×
+`table[kind]`, `toneMapped` on. So lamps, windows and signs dim by day and glow at night on WebGL2 too, through
+three's tone mapping (8-bit). The lamp grid, the Life boards and the translucency are WebGPU mesh-pass terms and are
+**not** on WebGL2 (`docs/webgl2-fallback-20261215.md`).
+
+### 15.6 Captures (phone size 390 × 844, software WebGPU, phone tier)
+
+| what | file |
+|---|---|
+| market_1_stalls vs #expedition market_1, night (titancity, expedition Moonglow night, titancity without focus) | [`img/look-market_1_stalls-vs-expedition-night-20261215.jpg`](img/look-market_1_stalls-vs-expedition-night-20261215.jpg) |
+| market_1_stalls vs #expedition market_1, day | [`img/look-market_1_stalls-vs-expedition-day-20261215.jpg`](img/look-market_1_stalls-vs-expedition-day-20261215.jpg) |
+| Conway Corner at night (titancity, depth of field off) beside #expedition's Conway Corner (the button reported Moonglow night, but the picture still has day colours: the change had not finished at the capture); no Life board shows in ours (titan-world section 11.2) | [`img/look-conway_corner-vs-expedition-night-20261215.jpg`](img/look-conway_corner-vs-expedition-night-20261215.jpg) |
+
+Reading (day and night, examined): the framing now matches (the first row at 13 m, about three stalls across the
+phone's width, the lantern strings over the lot). Still different:
+
+- Drift's near row reads as one bright band: striped awning undersides, its lamps under the aisle edge of the
+  awnings (material 23, emission `(1, 0.3, 0.1) × (0.4 + 2 W)`, about 3.1 at night) bloomed into a yellow line,
+  and the counters' glowing tops. Ours shows the same pieces, but the awning undersides are darker and the lamps
+  are small points. Drift's counters are symmetric boxes (`marketSDF`: no front or back), so facing is not the
+  cause. Drift's awning gets no lamp light either (its `lightSurf` has only the sun, the sky ambient and the
+  translucency `trans`, which is strong only when the eye looks toward the sun): the band comes from its sky
+  ambient (`skyTop × 1.1` on up-facing and a share on down-facing normals) and its bloom spread, not from local light.
+- The lamp grid's light is a small change at Drift's lamp size (0.13 m) and luminance (900 cd/m²): the right
+  physical result, and not the cause of the difference.
+- Day: our height haze draws a pale band across the towers behind the lot at 30 to 45 % of the picture height;
+  Drift's day has none there.
+- The #expedition captures are soft (its render scale) and from its software fallback at 5 to 9 FPS.
+
+### 15.7 Costs per tier
+
+Interleaved A/B (`node scripts/bench.mjs --only titancity-market-<tier> --ab stalllight --frames 16`; the
+scenarios hold night at the aisle and at the address view, the two views inside the lamp grid's box). 960 × 600 page,
+render 480 × 300, software WebGPU (SwiftShader) on a 4-core VM at load 13 to 18 from other sessions. Files:
+[`bench/2026-12-15-9637919c-stalllight-phone.md`](../bench/2026-12-15-9637919c-stalllight-phone.md),
+[`-stalllight-quest.md`](../bench/2026-12-15-9637919c-stalllight-quest.md) (the name carries a local commit
+hash from before the rebase; the build held all of this pass's code).
+**Software rendering: relative numbers, not phone or Quest numbers.**
+
+| change | tier | draws, vertices | GPU scene pass B/A (median; p95 A → B) | frame B/A (median) | reading |
+|---|---|---|---|---|---|
+| lamp grid (`stalllight`) | phone | 51 → 51; unchanged | 1.13 (12,403 → 12,887 ms, +4 %) | 1.13 | a per-pixel term over the market's pixels: about a tenth of the scene pass when the whole view is the market, in software |
+| lamp grid (`stalllight`) | quest | 51 → 51; unchanged | 1.11 (9,353 → 10,590 ms, +13 %) | 1.03 | the same; the p95 step is the address view |
+
+Taps and work a pixel (what a real GPU pays): outside the market box, one uniform test (`lampP.w`/strength 0) and
+nothing else; inside it, a box test, two rows × two lamps (four `normalize`, `dot` and divide), the awning test, and
+for translucent cloth the wrap and back terms: about 60 ALU operations, no texture taps, no extra pass or draw. The
+Life boards: one `textureLoad` on the board's pixels only (one tower in eight, 40 rows), plus a 7.7 KB upload at
+most four times a second (not benched separately: no A/B switch; the hashed stand-in it replaced had a similar
+cost). The material library change adds one decode and encode (two `pow`) per SDF pixel of a hard surface; not
+benched (it runs in the field pass, which these scenarios do not stress).
+
+**Quest-tier cost, stated:** the lamp grid adds no draw, pass or texture; it costs about a tenth of the scene pass in
+software when the view is inside a market, and nothing elsewhere. It is on for every tier. If a Quest measurement
+on the headset shows the same share, the cut is the tier's (no lamp grid on `quest`), not a look flag; the owner
+decides. The compositor linter's budgets are unchanged (the lamp grid is a term of the mesh pass, not a compositor
+pass): every preset passes on the desktop, phone, iOS phone and Quest tiers.
+
+
+### 15.8 What remains of 14.6
+
+1. Drift's near-row band: match Drift's ambient on the awning undersides (its `amb` mixes `skyTop × 1.1` by
+   `0.5 + 0.5 n.y`; the engine's hemisphere fill is weaker on down-facing cloth) and Drift's bloom spread on the
+   phone (the engine's glow is a quarter-size pass with a smaller spread). The owner judges the result.
+2. The lamp grid is measured and in, but small at Drift's lamp size. A larger `LAMP_LIGHT` would be a new style; it
+   stays Drift's value.
+3. The view offset (15.1).
+4. The day haze band over the towers behind the lot (above).

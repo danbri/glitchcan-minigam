@@ -105,6 +105,11 @@ Spec source read for this: https://github.com/webmachinelearning/webmcp (index.b
   shown.
 - A hemisphere and a sun light are added when the scene has none (the WebGPU passes light the scene themselves).
 - A plain background colour (dark at night, ochre on Titan, blue-grey otherwise).
+- Emitters (2026-12-15, `docs/compositor-20261215.md` section 15.5): `glStage` reads the same emitter table as the
+  WebGPU mesh pass (`emissive.js` `emitterFrame`, every frame; lights and emitter materials collected every 30
+  frames): an emitter material's colour is its authored colour × the table's value for its kind, tone-mapped by
+  three. Lamps, windows and signs dim by day and glow at night. Not on WebGL2: the market's lamp grid, the awnings'
+  back light (translucency) and the towers' Conway's Life boards (WebGPU mesh-pass terms).
 
 ### What each route loses under WebGL2
 
@@ -113,9 +118,9 @@ Spec source read for this: https://github.com/webmachinelearning/webmcp (index.b
 | `#lucid/ablation/whale-parametric-v3?fit` | Nothing visible: the GLSL raymarch is the same shader family. No studio sky gradient (plain colour). |
 | `#london` | Sky, water surface and reflections (WGSL ocean), splats, night lens, facade shading of gpu-mesh (plain three.js materials instead), traffic glow. Buildings, streets and models draw. |
 | `#moglob`, `#moglob?view=aerial` | Sky and atmosphere, ocean, night windows and stars (WGSL), terrain shading; globe tiles and models draw with three.js materials. |
-| `#titancity` | Titan haze, sky and post pass (WGSL), terrain pyramid shading; city blocks and walkers draw. |
+| `#titancity` | Titan haze, sky and post pass (WGSL), terrain pyramid shading, the market's lamp grid and awning back light, the towers' Life boards; city blocks, walkers and emitters (by the emitter table) draw. The `titan_*` tools are registered (the city's api). |
 | `#dragon` | Caldera terrain, fire and embers, the lure light (WGSL); Squibb is a static CPU bake with its finishes (no motion of the body, no detail finer than the 40-cell mesh). |
-| `#expedition` | Drift City draws only with its own WebGPU passes; under WebGL2 the page opens `#titancity` (the same city on the engine) and says so in the console. The 7 `titan_*` tools are then not registered. |
+| `#expedition` | Drift City draws only with its own WebGPU passes; under WebGL2 the page opens `#titancity` (the same city on the engine) and says so in the console. Since 2026-12-15 `#titancity` registers the `titan_*` tools from its own api. |
 | any | XR headset output, GPU timing, the inset camera picture, splat baking and the node-editor preview (they need a WebGPU device). |
 
 ## 5. Measurements
