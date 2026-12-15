@@ -2,13 +2,17 @@
 // coordinates (sagittal limb chains with joint limits, a head with pitch and yaw,
 // a trunk with height, pitch and roll held up only by ground contacts), Hill-type
 // muscles whose activations make every joint torque, a central pattern generator
-// that commands the muscles, and an XPBD layer (xpbd.js) for muscle bellies hung
-// on stiff tendons and soft fat that lags them. The output is a pose: points,
+// that commands the muscles, and a soft layer for muscle bellies hung on stiff
+// tendons and soft fat that lags them: a model section (physics.soft,
+// lucid/core/physics/soft-model.js) solved by SoftXpbd (xpbd.js) on the CPU or by
+// the WebGPU solver (xpbd-gpu.js, through soft-runner.js); this file sets its
+// kinematic points from the bones each frame. The output is a pose: points,
 // axes and radii for the SDF primitives of the skin (a smooth union over muscle
 // and fat). Metres, seconds, kilograms, newtons. Units of the actor's frame:
 // +Y up, +Z forward. Docs: docs/crumble-c-anatomy-20261215.md; the skill
 // lucid/skills/lucid-rigging-and-physics, section "Muscle-driven characters".
-import { Xpbd } from './xpbd.js'
+import { SoftXpbd } from './xpbd.js'
+import { compileSoft, TISSUES } from '../../../../lucid/core/physics/soft-model.js'
 
 const { sin, cos, exp, max, min, hypot, PI, sqrt, abs, atan2 } = Math
 const clamp01 = (x) => max(0, min(1, x))
@@ -16,10 +20,10 @@ const G = 9.81
 
 /** Materials: mass density (kg/m^3), natural frequency (Hz) of a particle on its link, damping ratio. */
 export const MATERIALS = Object.freeze({
-  bone: { density: 1900 },
-  muscle: { density: 1060, hz: 2.2, zeta: 0.55 },
-  tendon: { density: 1120, compliance: 1e-11 },
-  fat: { density: 920, hz: 0.9, zeta: 0.14 },
+  bone: TISSUES.bone,
+  muscle: TISSUES.muscle,
+  tendon: TISSUES.tendon,
+  fat: TISSUES.fat,
 })
 
 // Hill-type muscle: active force-length (Gaussian), force-velocity (hyperbola),
@@ -54,8 +58,10 @@ const rotZ = (a, p, o) => {
  * Build a simulation from a body description (see src/worlds/crumble-c-body.js).
  * body = { trunk:{ mass, inertia:[pitch, roll], height }, limbs:[...], head:{...},
  *          muscles:[...], fat:[...], gait:{ stride, duty, offsets } }
+ * In a scene this is physics.anatomy. soft: the soft layer's model section (physics.soft); derived from the
+ * body when not given (softLayer below).
  */
-export function createAnatomy(body) {
+export function createAnatomy(body, { soft = null } = {}) {
   const trunk = { y: body.trunk.height, vy: 0, pitch: 0, vp: 0, roll: 0, vr: 0 }
   const M = body.trunk.mass
   // Joints: limb chains plus the head's pitch and yaw. Each joint has an angle,
@@ -87,21 +93,6 @@ export function createAnatomy(body) {
   // CPG: one phase oscillator per limb, coupled to keep the walk's offsets.
   const gait = body.gait
   let level = 0 // walking amplitude 0..1, follows speed
-
-  // XPBD layer: tendon anchors (kinematic), muscle bellies and fat (dynamic).
-  const xp = new Xpbd({ capacity: 256, links: 512, gravity: -G, groundAt: () => -1e9, damping: 1 })
-  const anchors = []
-  const anchor = () => {
-    const i = xp.add(0, 0, 0, { mass: 0 })
-    anchors.push(i)
-    return i
-  }
-  const keep = new Float32Array(256).fill(1) // per-particle viscous damping rate (1/s)
-  const springLink = (i, j, mass, mat) => {
-    const omega = 2 * PI * mat.hz
-    const k = mass * omega * omega
-    return xp.link(i, j, { rest: 0, compliance: 1 / k })
-  }
 
   // Bone frames: the trunk, each limb segment, the head. Points in a frame are
   // turned into the actor frame by frames[name](local, out).
@@ -185,7 +176,7 @@ export function createAnatomy(body) {
     return segmentPoint(limbByName[at.frame], at.seg, at.t, at.off ?? [0, 0, 0], o)
   }
 
-  // Muscle bellies and fat as XPBD particles.
+  // The soft layer: muscle bellies on tendons and guide springs, fat on zero-length springs to their homes.
   function placeAll() {
     for (const l of limbs) limbForward(l)
     headForward()
@@ -196,31 +187,28 @@ export function createAnatomy(body) {
     if (!m.shape) continue
     attachPoint(m.origin, m.o)
     attachPoint(m.insertion, m.i)
-    m.oi = anchor()
-    m.ii = anchor()
-    m.gi = anchor()
-    const mass = MATERIALS.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)
-    m.mass = mass
-    const c = [(m.o[0] + m.i[0]) / 2, (m.o[1] + m.i[1]) / 2, (m.o[2] + m.i[2]) / 2]
-    m.belly = xp.add(c[0], c[1], c[2], { mass })
-    keep[m.belly] = 2 * MATERIALS.muscle.zeta * 2 * PI * MATERIALS.muscle.hz
-    // Sinew: stiff tendon links from origin and insertion to the belly; the
-    // contractile part (the belly's guide) is the muscle's own stiffness.
-    m.t1 = xp.link(m.oi, m.belly, { compliance: MATERIALS.tendon.compliance })
-    m.t2 = xp.link(m.belly, m.ii, { compliance: MATERIALS.tendon.compliance })
-    m.g = springLink(m.belly, m.gi, mass, MATERIALS.muscle)
   }
   const fat = body.fat.map((f) => {
-    const mass = MATERIALS.fat.density * (4 / 3) * PI * f.radii[0] * f.radii[1] * f.radii[2]
     const at = [0, 0, 0]
     attachPoint(f.at, at)
-    const pi = xp.add(at[0], at[1], at[2], { mass })
-    keep[pi] = 2 * MATERIALS.fat.zeta * 2 * PI * MATERIALS.fat.hz
-    const ai = anchor()
-    xp.pin(ai, at[0], at[1], at[2])
-    springLink(pi, ai, mass, MATERIALS.fat)
-    return { ...f, mass, particle: pi, anchor: ai, home: at, p: [at[0], at[1], at[2]] }
+    return { ...f, mass: MATERIALS.fat.density * (4 / 3) * PI * f.radii[0] * f.radii[1] * f.radii[2], home: at, p: [at[0], at[1], at[2]] }
   })
+  const layer = soft ?? softLayer(body, muscles, fat)
+  const model = compileSoft(layer, { tier: 'cpu' })
+  const xp = new SoftXpbd(model)
+  const ix = (id) => model.index.get(id)
+  for (const m of muscles) {
+    if (!m.shape) continue
+    m.belly = ix(m.name)
+    m.mass = 1 / model.pos[m.belly * 4 + 3]
+    m.anchors = [ix(m.name + '.origin'), ix(m.name + '.insertion'), ix(m.name + '.guide')]
+  }
+  for (const f of fat) {
+    f.particle = ix(f.name)
+    f.anchor = ix(f.name + '.home')
+  }
+  // 'cpu': the soft layer steps here; 'gpu': soft-runner.js steps it on the GPU from xp's host poses.
+  let softOn = 'cpu'
 
   function muscleGeometry(m) {
     attachPoint(m.origin, m.o)
@@ -236,11 +224,9 @@ export function createAnatomy(body) {
     const out = m.outward ? attachDir(m, tmp2) : [0, 0, 0]
     const lift = 0.45 * (m.thick - m.radius) + (m.lift ?? 0)
     for (let c = 0; c < 3; c++) m.guide[c] = mid[c] + out[c] * lift
-    xp.pin(m.oi, m.o[0], m.o[1], m.o[2])
-    xp.pin(m.ii, m.i[0], m.i[1], m.i[2])
-    xp.pin(m.gi, m.guide[0], m.guide[1], m.guide[2])
-    xp.rest[m.t1] = L / 2
-    xp.rest[m.t2] = L / 2
+    xp.setPose(m.anchors[0], m.o[0], m.o[1], m.o[2])
+    xp.setPose(m.anchors[1], m.i[0], m.i[1], m.i[2])
+    xp.setPose(m.anchors[2], m.guide[0], m.guide[1], m.guide[2])
   }
   function attachDir(m, o) {
     const d = m.outward
@@ -473,20 +459,12 @@ export function createAnatomy(body) {
     for (const m of muscles) if (m.shape) muscleGeometry(m)
     for (const f of fat) {
       attachPoint(f.at, f.home)
-      xp.pin(f.anchor, f.home[0], f.home[1], f.home[2])
+      xp.setPose(f.anchor, f.home[0], f.home[1], f.home[2])
     }
-    const sub = body.softSubsteps
-    for (let s = 0; s < sub; s++) {
-      xp.step(dt / sub, 1)
-      const hh = dt / sub
-      for (let i = 0; i < xp.n; i++) {
-        if (!xp.w[i]) continue
-        const kk = exp(-keep[i] * hh)
-        const o = i * 3
-        for (let c = 0; c < 3; c++) xp.q[o + c] = xp.p[o + c] - (xp.p[o + c] - xp.q[o + c]) * kk
-      }
-    }
-    for (const f of fat) xp.get(f.particle, f.p)
+    if (softOn === 'cpu') {
+      xp.step(dt)
+      for (const f of fat) xp.get(f.particle, f.p)
+    } else for (const f of fat) for (let c = 0; c < 3; c++) f.p[c] = f.home[c]
     stats.ms = performance.now() - t0
   }
   function settle(seconds = 4) {
@@ -504,6 +482,15 @@ export function createAnatomy(body) {
     yaw,
     headFrame,
     xp,
+    model,
+    layer,
+    /** Where the soft layer is solved: 'cpu' (here) or 'gpu' (soft-runner.js; bellies and fat read as their guides). */
+    get softOn() {
+      return softOn
+    },
+    set softOn(v) {
+      softOn = v
+    },
     step,
     settle,
     get level() {
@@ -518,7 +505,58 @@ export function createAnatomy(body) {
     headPoint: (p, o = [0, 0, 0]) => headPoint(p, o),
     segmentPoint: (limb, k, t, off, o = [0, 0, 0]) => segmentPoint(limbByName[limb], k, t, off, o),
     limb: (name) => limbByName[name],
-    belly: (m, o = [0, 0, 0]) => xp.get(m.belly, o),
+    belly: (m, o = [0, 0, 0]) => {
+      if (softOn === 'cpu') return xp.get(m.belly, o)
+      for (let c = 0; c < 3; c++) o[c] = m.guide[c]
+      return o
+    },
+  }
+}
+
+/**
+ * The soft layer of a body as a model section (physics.soft): tissues, points, constraints and skin.
+ * Per drawn muscle: kinematic origin, insertion and guide points, the belly (1060 kg/m^3 x pi r^2 x fibre x 2/3),
+ * two tendons that each span half of the origin-insertion distance, a spring from the belly to its guide.
+ * Per fat pad: the pad (920 kg/m^3 x its ellipsoid volume) on a zero-length spring to its home on the bone.
+ * Kinematic points carry `from`: the bone attachment that places them (attachPoint above).
+ */
+export function softLayer(body, muscles, fat) {
+  const r4 = (v) => v.map((x) => +x.toFixed(4))
+  const points = [],
+    constraints = [],
+    skin = []
+  for (const m of muscles) {
+    if (!m.shape) continue
+    const mid = [0, 1, 2].map((c) => (m.o[c] + m.i[c]) / 2)
+    const half = [m.name + '.origin', m.name + '.insertion', 0.5]
+    points.push(
+      { id: m.name + '.origin', at: r4(m.o), pose: true, from: m.origin },
+      { id: m.name + '.insertion', at: r4(m.i), pose: true, from: m.insertion },
+      { id: m.name + '.guide', at: r4(mid), pose: true, from: 'midpoint of the tendons, lifted out by the bulge' },
+      { id: m.name, at: r4(mid), tissue: 'muscle', mass: +(TISSUES.muscle.density * PI * m.radius ** 2 * m.fibre * (2 / 3)).toFixed(1) },
+    )
+    constraints.push(
+      { type: 'distance', a: m.name + '.origin', b: m.name, tissue: 'tendon', span: half },
+      { type: 'distance', a: m.name, b: m.name + '.insertion', tissue: 'tendon', span: half },
+      { type: 'spring', a: m.name, b: m.name + '.guide', tissue: 'muscle' },
+    )
+    skin.push({ shape: m.name, kind: 'point', point: m.name })
+  }
+  for (const f of fat) {
+    points.push(
+      { id: f.name + '.home', at: r4(f.home), pose: true, from: f.at },
+      { id: f.name, at: r4(f.home), tissue: 'fat', mass: +f.mass.toFixed(1) },
+    )
+    constraints.push({ type: 'spring', a: f.name, b: f.name + '.home', tissue: 'fat' })
+    skin.push({ shape: f.name, kind: 'point', point: f.name })
+  }
+  return {
+    tissues: { muscle: { ...TISSUES.muscle }, tendon: { ...TISSUES.tendon }, fat: { ...TISSUES.fat } },
+    medium: { gravity: [0, -G, 0] },
+    substeps: body.softSubsteps,
+    points,
+    constraints,
+    skin,
   }
 }
 

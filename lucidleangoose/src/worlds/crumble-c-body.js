@@ -23,9 +23,9 @@ function fore(side) {
     attach: [side * 5.6, 3.5, 4.4],
     radius: 0.9,
     segments: [
-      { length: 7.2, rest: 0.12, lo: -0.9, hi: 1.3, sweep: 0.22, lift: 0.08, raise: 0.75, push: -1, mass: cyl(1.7, 7.2), splay: side * 0.06 },
-      { length: 7.0, rest: 0.05, lo: -0.12, hi: 2.2, lift: 0.65, raise: 1.5, push: -1, mass: cyl(1.35, 7.0) },
-      { length: 1.8, rest: -0.25, lo: -1.2, hi: 1.0, lift: -0.25, raise: 0.4, mass: cyl(0.9, 1.8) },
+      { joint: 'hinge', length: 7.2, rest: 0.12, lo: -0.9, hi: 1.3, sweep: 0.22, lift: 0.08, raise: 0.75, push: -1, mass: cyl(1.7, 7.2), splay: side * 0.06 },
+      { joint: 'hinge', length: 7.0, rest: 0.05, lo: -0.12, hi: 2.2, lift: 0.65, raise: 1.5, push: -1, mass: cyl(1.35, 7.0) },
+      { joint: 'hinge', length: 1.8, rest: -0.25, lo: -1.2, hi: 1.0, lift: -0.25, raise: 0.4, mass: cyl(0.9, 1.8) },
     ],
   }
 }
@@ -40,9 +40,9 @@ function hind(side) {
     attach: [side * 3.6, -3.9, -5.0],
     radius: 0.8,
     segments: [
-      { length: 4.8, rest: 0.45, lo: -0.6, hi: 1.8, sweep: 0.36, lift: 0.25, push: -1, mass: cyl(1.6, 4.8) },
-      { length: 4.6, rest: -0.95, lo: -2.4, hi: -0.05, lift: -1.1, push: 1, mass: cyl(1.1, 4.6) },
-      { length: 2.2, rest: 1.35, lo: 0.6, hi: 2.0, lift: 0.2, push: -1, mass: cyl(0.8, 2.2) },
+      { joint: 'hinge', length: 4.8, rest: 0.45, lo: -0.6, hi: 1.8, sweep: 0.36, lift: 0.25, push: -1, mass: cyl(1.6, 4.8) },
+      { joint: 'hinge', length: 4.6, rest: -0.95, lo: -2.4, hi: -0.05, lift: -1.1, push: 1, mass: cyl(1.1, 4.6) },
+      { joint: 'hinge', length: 2.2, rest: 1.35, lo: 0.6, hi: 2.0, lift: 0.2, push: -1, mass: cyl(0.8, 2.2) },
     ],
   }
 }
@@ -126,9 +126,9 @@ export const crumbleBody = Object.freeze({
 
 export const crumbleCHeight = 19
 
-/** A simulated Crumble, settled on four limbs. */
-export function createCrumbleC({ settle = 3 } = {}) {
-  const sim = createAnatomy(crumbleBody)
+/** A simulated Crumble, settled on four limbs. body and soft: a scene's physics.anatomy and physics.soft. */
+export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null } = {}) {
+  const sim = createAnatomy(body, { soft })
   if (settle) sim.settle(settle)
   return sim
 }
@@ -205,15 +205,20 @@ export const allShapes = () => [
   ...sides.flatMap(([, s]) => [...limbShapes('fore' + s, s, true), ...limbShapes('hind' + s, s, false)]),
 ]
 
-/** Channels for every shape of the field from the simulation's current state. */
-export function crumbleChannels(sim, out = {}) {
+/**
+ * Channels for every shape of the field from the simulation's current state. Suffixes: _c centre, _q rotation
+ * (Euler YXZ, degrees), _r radii, _a and _b a bone's two ends, _act a muscle's activation (0..1);
+ * softReach is 1 while the GPU solves the soft layer.
+ * shapes: the scene's physics.channels.shapes (allShapes() by default).
+ */
+export function crumbleChannels(sim, out = {}, shapes = null) {
   const muscles = (sim._muscles ??= Object.fromEntries(sim.muscles.map((m) => [m.name, m])))
   const fats = (sim._fat ??= Object.fromEntries(sim.fat.map((f) => [f.name, f])))
   const X = sim.trunkDir([1, 0, 0]),
     Y = sim.trunkDir([0, 1, 0])
   const hf = sim.headFrame
   const p = [0, 0, 0]
-  for (const s of (sim._shapes ??= allShapes())) {
+  for (const s of (sim._shapes ??= shapes ?? allShapes())) {
     const id = s.id
     if (s.kind === 'muscle') {
       const m = muscles[id]
@@ -224,7 +229,7 @@ export function crumbleChannels(sim, out = {}) {
       out[id + '_q'] = eulerFromAxes(axis, X)
       // belly length: most of the span between the tendons; thickness from the volume
       out[id + '_r'] = [m.thick, 0.92 * half, m.thick * 0.9]
-      out[id + '_a'] = m.a
+      out[id + '_act'] = m.a
     } else if (s.kind === 'fat') {
       const f = fats[id]
       out[id + '_c'] = [f.p[0], f.p[1], f.p[2]]
@@ -248,6 +253,8 @@ export function crumbleChannels(sim, out = {}) {
     }
   }
   out.glow = 0.55 + 0.45 * min(1, sim.level)
+  // softReach: 1 while the GPU solves the soft layer (each part's bounds then grow by its reach), else 0
+  out.softReach = sim.softOn === 'gpu' ? 1 : 0
   return out
 }
 

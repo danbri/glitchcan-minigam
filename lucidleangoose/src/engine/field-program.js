@@ -331,7 +331,8 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
       quat = new Quaternion(),
       color = new V(),
       bounds = new Box3()
-    const shape = { type, center, size, quat, color, finish, emit: 0, bounds, layerId, version: 0 }
+    // id: the node's own id (a soft-body skin finds its primitive by it; soft-runner.js).
+    const shape = { type, center, size, quat, color, finish, emit: 0, bounds, layerId, id: n.id ?? null, version: 0 }
     if (!g.shapes.length || (g.op !== 'subtract' && g.op !== 'smoothSubtract')) layers.solid(layerId)
     g.shapes.push(shape)
     const poseInputs = [m]
@@ -463,8 +464,15 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
       shape.version++
       g.version++
     })
+    // reach (metres): grow the bounds, not the shape, for a primitive that a GPU solver moves within that
+    // distance of its pose here (soft-runner.js writes its record; the proxies must still cover it).
+    const reach = p.reach != null ? input('reach') : null
     schedule(poseInputs, () => {
       pose()
+      if (reach) {
+        const r = finite(reach())
+        if (r > 0) bounds.expandByScalar(r)
+      }
       finite(center.lengthSq() ** 0.5)
       shape.version++
       g.version++

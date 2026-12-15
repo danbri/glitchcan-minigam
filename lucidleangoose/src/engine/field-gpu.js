@@ -339,10 +339,17 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
       if (!count) return
       primitives.flush(device.queue, shapes)
       const changed = regions.flush(device.queue, ranges)
+      // A soft body solved on the GPU (characters/soft-runner.js) writes its primitives' records after the
+      // CPU's, so the ray intervals below are prepared from the solved records, for every region.
+      const skinned = program.gpuSkin?.encode(encoder, shapes, device) ?? false
+      if (skinned) {
+        first = 0
+        end = count
+      }
       // The standard shader computes local-space ray intervals independent
       // of camera, lighting and pigment. Pose changes bump boundsVersion even
       // for rotations that happen to preserve the same axis-aligned bounds.
-      if (portable || !changed) return
+      if (portable || (!changed && !skinned)) return
       const pass = encoder.beginComputePass()
       pass.setPipeline(compute)
       const block = Math.floor(first / 64)

@@ -16,6 +16,7 @@ import {
 } from 'three'
 import { implicit } from '../engine/implicit.js'
 import { patrolRoute } from './patrol-route.js'
+import { softRunner } from '../engine/characters/soft-runner.js'
 import { createCrumbleC, crumbleChannels, crumbleSignals, crumbleBody, crumbleCHeight } from './crumble-c-body.js'
 import { reactiveTrees } from './reactive-trees.js'
 import { screenHeight } from '../engine/field-character.js'
@@ -240,9 +241,13 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     trees = reactiveTrees(world.scene)
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
   // (src/engine/characters/anatomy.js); the field's channels come from it.
-  const sim = createCrumbleC({ settle: 2 })
+  // The body comes from the scene's physics section (physics.anatomy and physics.soft).
+  const sim = createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
   const channels = {},
     signals = {}
+  // The soft tissue (bellies and fat) runs on the CPU until a WebGPU field pass draws him, then on the GPU:
+  // the field's muscle and fat records come from the solver, their bounds grow by each part's reach.
+  const soft = softRunner(sim.xp, { onMode: (mode) => (sim.softOn = mode) })
   let anatomy,
     farAnatomy,
     far = false,
@@ -305,7 +310,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
   }
   actor.camera = crumbleCamera(actor, path)
   function pose(look) {
-    crumbleChannels(sim, channels)
+    crumbleChannels(sim, channels, doc.physics.channels.shapes)
     crumbleSignals(sim, signals)
     // the glowing saddle lights the hair around it (a point light in the actor frame)
     const glow = sim.trunkPoint([0, 5.2, -2.2])
@@ -354,6 +359,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     parent.position.copy(actor.position).multiplyScalar(scale)
     parent.rotation.y = actor.yaw
     if (dt > 0) sim.step(dt, { speed: actor.speed, alert: actor.alert, look: max(-0.6, min(0.6, look)) })
+    soft.advance(dt)
     pose(look)
     ;(far ? farAnatomy : anatomy).setChannels(channels)
     actor.fieldProgram ??= anatomy.program
@@ -371,6 +377,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     next.setChannels(channels)
     anatomy?.dispose()
     anatomy = next
+    soft.attach(anatomy.program)
     anatomy.visible = !far
     parent.add(anatomy)
     if (!far) actor.fieldProgram = anatomy.program
@@ -378,6 +385,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     world.revision++
   }
   farAnatomy = implicit(crumbleFar)
+  soft.attach(farAnatomy.program)
+  world.cleanup?.(() => soft.dispose())
   farAnatomy.visible = false
   parent.add(farAnatomy)
   setGraph(doc)

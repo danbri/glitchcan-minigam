@@ -10,6 +10,8 @@
 import { v, union, smooth, mat, color, scalar, ref } from './kit.mjs'
 import {
   createCrumbleC,
+  crumbleBody,
+  allShapes,
   crumbleChannels,
   trunkShapes,
   headShapes,
@@ -23,7 +25,24 @@ import assert from 'node:assert/strict'
 
 const sim = createCrumbleC({ settle: 3 })
 const rest = crumbleChannels(sim)
+rest.softReach = 0
 const fats = Object.fromEntries(sim.body.fat.map((f) => [f.name, f]))
+// Reach of each soft part (a belly from its guide, a fat pad from its home), 1.3 x the largest seen in 30 s
+// of walking, stopping and rearing, plus 0.1 m. The GPU path moves these primitives without telling the CPU,
+// so their bounds grow by reach x softReach (soft-runner.js sets softReach 1 on the GPU path, 0 on the CPU).
+const reach = {}
+{
+  const probe = createCrumbleC({ settle: 2 })
+  const p = [0, 0, 0]
+  const far = (id, a, b) => (reach[id] = Math.max(reach[id] ?? 0, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])))
+  for (let f = 0; f < 60 * 30; f++) {
+    const t = (f / 60) % 10
+    probe.step(1 / 60, { speed: t > 7 ? 0 : 3.8, alert: t > 7 && t < 8.2 ? 1 : 0 })
+    for (const m of probe.muscles) if (m.shape) far(m.name, probe.belly(m, p), m.guide)
+    for (const f of probe.fat) far(f.name, f.p, f.home)
+  }
+  for (const k in reach) reach[k] = +(1.3 * reach[k] + 0.1).toFixed(2)
+}
 
 // Hair colours (linear): a dark coat, a silver saddle that glows along the
 // hair's pattern, a reddish crown, dark bare skin on the face, hands and feet.
@@ -66,9 +85,11 @@ function prim(s, far = false) {
   }
   const radii =
     s.kind === 'muscle' ? v(id + '_r') : s.kind === 'fat' ? fats[id].radii : s.radii
+  const soft = s.kind === 'muscle' || s.kind === 'fat'
   return {
     type: 'ellipsoid',
-    params: { radii },
+    ...(soft ? { id } : {}),
+    params: soft ? { radii, reach: { expr: 'mul', args: [reach[id], v('softReach')] } } : { radii },
     material,
     transform: { translate: v(id + '_c'), rotate: v(id + '_q') },
   }
@@ -114,6 +135,18 @@ function document(far) {
         glowLevel: scalar(1, 0, 2.5, 'Glow of the saddle'),
       },
       channels,
+      // The body as a model: everything that moves the field. A reader of this section alone sees the bones
+      // and their joints, the muscles, tendons and fat with their materials, and which channel each drives.
+      physics: {
+        notes:
+          'anatomy: limb chains in reduced coordinates (each segment a hinge joint in the sagittal plane, soft limits lo/hi with stiffness limits.k and damping limits.c per unit inertia), a trunk held up by ground contacts, a head with pitch and yaw; muscles are Hill-type (fmax N, optimal fibre m, tendon slack m, vmax optimal lengths/s, moment arm r m about their joint, sign +1 when shortening raises the joint angle), origin and insertion on bones, driven by a CPG through an equilibrium-point reflex (tone, reflex, reflexRate); time constants activation/deactivation s. soft: the soft tissue on the bones (lucid/core/physics/soft-model.js): tissues with density kg/m^3, hz and zeta (spring frequency and damping ratio; damping rate 2 zeta 2 pi hz per second is the viscosity), tendons with compliance m/N; kinematic points (pose) placed from the bones each frame, dynamic points solved on the GPU or CPU. channels: which simulated part places each primitive (kinds muscle, fat, trunk, head, bone, end) and the channel suffixes.',
+        anatomy: JSON.parse(JSON.stringify(crumbleBody, (k, x) => (typeof x === 'number' ? +x.toPrecision(6) : x))),
+        soft: sim.layer,
+        channels: {
+          suffixes: { _c: 'centre (m)', _q: 'rotation, Euler YXZ (degrees)', _r: 'radii (m)', _a: 'bone end A (m)', _b: 'bone end B (m)', _act: 'muscle activation 0..1', softReach: 'bounds growth factor for GPU-moved parts' },
+          shapes: allShapes(),
+        },
+      },
       ...regions(far),
     }),
   )
