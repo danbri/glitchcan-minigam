@@ -437,3 +437,41 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=m
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1,
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25,
 and a look named in the link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&comp=main@person.finish:london-dusk:x120
+
+### 13.7 Costs per node and tier
+
+Interleaved A/B with the bench switches (`node scripts/bench.mjs --only titancity --ab finish|glow --frames 24`,
+and `--only titancity-quest --ab finish`), 960×600 page, render 480×300, software WebGPU (SwiftShader), load
+average 6 to 7 on 4 cores from other sessions. Files: [`bench/2026-12-15-b1a485bb-hdr-finish.md`](../bench/2026-12-15-b1a485bb-hdr-finish.md),
+[`-hdr-glow.md`](../bench/2026-12-15-b1a485bb-hdr-glow.md), [`-hdr-quest-finish.md`](../bench/2026-12-15-b1a485bb-hdr-quest-finish.md).
+The scene span moved by up to 18 % between arms (noise of the load), so the table uses the span after the scene
+pass (GPU submit median minus GPU scene median), which holds only the finish. **Software rendering: relative
+numbers, not phone or Quest numbers.**
+
+| A/B | tier | after-scene ms, A | after-scene ms, B | B − A | whole submit B/A |
+|---|---|---|---|---|---|
+| finish: the bare transform (A) against the titan-day look (B: glow, depth of field, contact shade, grade, vignette) | desktop | 81 | 491 | +410 | 1.08 |
+| glow: the look without glow (A) against with (B) | desktop | 292 | 389 | +97 | 1.19 (scene noise 1.18) |
+| finish on the Quest tier: 8-bit target, bare (A) against the look (B: glow, haze, grade) | quest | 231 | 62 | inside the noise | 1.12 (scene noise 1.16) |
+
+Reading, with the tap counts (what a real GPU pays scales with taps and bytes, not with these milliseconds):
+
+| node or part | taps a pixel | desktop, mac | desktop-low | iOS tablet, phones | phone-low | Quest (page) | Quest headset (xr) |
+|---|---|---|---|---|---|---|---|
+| bare transform (float target, no finish node) | 1 colour | yes | yes | yes | yes | no (8-bit, none) | float only off Quest |
+| tone curve and grade | 1 colour | yes | yes | yes | yes | yes | yes |
+| glow | quarter-size pass (1 tap) + 17 taps | yes | yes | yes | no | yes (8-bit: from 0.55) | no |
+| contact shade | 8 depth | yes | yes | no | no | no | no |
+| depth of field (looks with focus) | 12 depth + 8 colour | yes | no | no | no | no | no |
+| aerial haze | 1 depth | yes | yes | yes | no | yes | yes |
+| Earth -1 band and split | 2 colour | yes | yes | yes | no | yes | hue only |
+| float scene target | 4 B/px (`rg11b10ufloat`) or 8 B/px | yes | yes | yes | yes | no | – |
+
+The linter keeps `COSTS.finish = 1` (one full-screen pass at the tier's caps) and charges the bare transform to a
+chain with no finish on every tier but quest. The full desktop finish measured about five times the bare transform
+on the CPU rasteriser (the depth of field and contact shade taps); desktop's budget (6) holds it.
+
+**GTAO (task 4) is not done.** A port of three.js `GTAONode` needs a half-size AO target, a noise texture or a
+spatial denoise pass and view-space normals from depth: two or three more passes. The desktop finish already doubles
+the after-scene span on the software path; the port waits for a measurement on a real desktop GPU. The 8-tap contact
+shade stays.
