@@ -138,13 +138,54 @@ What this shows and does not show:
   audio output.
 - On the onset list Geckopeach (man) scores above eSpeak NG (5 against 4).
 
+## Consonants: aerodynamic noise sources (2026-12-15, later the same day)
+
+The PocketSphinx test lost codas ("cap", "cash", "cast" heard as "can"/"cad") and fricative onsets ("sat",
+"fat" heard as "that"). Measured on the renders: /s/ was 26 dB below the vowel with a centroid of 2-3 kHz
+(eSpeak NG: about -8 dB and 5.5 kHz; CHIMERA: -11 to -17 dB and 5-7.6 kHz); /f/ was 37 to 44 dB down;
+/v z dh/ were voicing only; word-initial /k/ had no audible burst; a final /t/ had a 6 ms burst and nothing after.
+
+What changed (`src/tract-core.js`, `src/phonemes.js`, consonant parts of `src/planner.js`, three control
+fields in `src/engine.js`):
+
+- An aerodynamic model: flow through the glottis and the narrowest passage in series sets the oral pressure;
+  frication goes as `P^1.5 sqrt(A)` (Stevens 1971), aspiration from an abducted glottis as `(1-P)^1.5 sqrt(Ag)`.
+  The planner sets the glottal opening (`abduct`) for voiceless consonants; release frication, aspiration and
+  VOT follow from the areas. Voicing falls as oral pressure rises (as before).
+- Noise sources: differentiated once (radiation); at the teeth for sibilants; radiated directly for a jet out of
+  the lips; source power independent of the place's corner frequency; jaw raised (front cavity capped at the
+  teeth gap) for /s z t d/; voice bar through the walls during closures.
+- Planner: closures and fricative constrictions lead the segment; the phrase starts with the first vowel's lips;
+  final obstruents keep their release noise; a vowel is 0.7 as long before a voiceless obstruent in its word
+  (Klatt 1979; this one line touches vowel timing, flagged for the vowel work).
+- All tunable constants are in `CONS_KNOBS` / `CONS_KNOB_RANGES` (`src/phonemes.js`) for a later black-box search.
+
+Levels after (man, dB re loudest frame, centroid): /s/ -11 to -15, 5.8-6.5 kHz; /sh/ -10 to -12, 4.0 kHz;
+/f/ -26, flat to 7 kHz; /h/ -9 to -15; final /t/ release -10, final /p/ release -20; /b d/ closure -25;
+/n m/ murmur -8 to -10. `check.mjs`: all 9 pass, crest 13 to 16 dB (limit 20).
+
+PocketSphinx, same 44 words (`tools/intelligibility.mjs`, `tools/asr-score.py`):
+
+| Voice | h-vowel-d | onsets | codas | digits | all, before | all, after |
+|---|---|---|---|---|---|---|
+| man | 2 to 5 | 5 to 5 | 2 to 4 | 4 to 7 | 30% | 48% |
+| woman | 1 to 5 | 3 to 2 | 2 to 4 | 4 to 6 | 23% | 39% |
+| boy | 4 to 4 | 3 to 3 | 3 to 2 | 3 to 5 | 30% | 32% |
+| girl | 3 to 3 | 3 to 4 | 1 to 3 | 2 to 4 | 20% | 32% |
+
+eSpeak NG: 52%. A second, scratch list of 58 consonant words (CV with /i u/, CVC with /i o/, VCV; not committed)
+went from 34% to 52% (man) and 28% to 36% (woman); eSpeak NG gets 22% on it, so read it as a regression check only.
+
+Still open: onsets are still heard as "that" (eSpeak NG has the same confusion, so part of it is the
+recogniser); voiced fricatives /v z dh/ are mostly voicing; the woman's codas still go to "can". The h-vowel-d
+gain came from /h/ and the final /d/, not from vowel quality.
+
 ## Limits, stated plainly
 
 - No listening test has been done. All judgements above are by measurement.
 - One-dimensional tube: no lateral channel for /l/, no side branches (piriform sinuses), no
   sublingual cavity. /l/ and /r/ are approximations.
-- Frication spectra are shaped per place of articulation by a band-pass filter, not only by the
-  downstream cavity.
+- Frication spectra are shaped by a corner frequency per place as well as by the cavity in front of the source.
 - No source-tract interaction (the glottal flow does not respond to the tract load).
 - The f0 model is a declination line with accents on stressed syllables of content words and a
   boundary tone; it has no prosodic phrasing beyond punctuation.

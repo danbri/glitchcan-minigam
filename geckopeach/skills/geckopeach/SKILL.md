@@ -62,14 +62,59 @@ section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minu
 4. The lip boundary must be fractional; a hard edge made F1 jump 15% for a 1e-4 change in lipLen.
 5. LPC on voices above about 200 Hz locks onto harmonics; measure tract shape at low pitch. Only accept
    interior LPC peaks above 200 Hz.
-6. No oral pressure build-up while the velum is open (nasals keep voicing).
+6. No oral pressure build-up while the velum is open (nasals keep voicing). The velum port counts in `Ac`.
+7. Consonant faults: see "Consonants".
+
+## Consonants (2026-12-15)
+
+Model (`src/tract-core.js` VoiceCore, `AIR`): quasi-steady flow through two orifices, glottis `Ag` and the
+narrowest supraglottal passage `Ac` (oral plus velum port). Oral pressure goes to `Ag^2/(Ag^2+Ac^2)` of lung
+pressure with a compliance time constant. Supraglottal noise goes as `P^1.5 sqrt(Ac)` (Stevens 1971: v^3 sqrt(A)),
+glottal noise as `(1-P)^1.5 sqrt(Ag)` times `abduct`. So the planner does not switch noise on and off: it sets
+`abduct` (glottal opening 0..1), `fricGain` (the place's noise efficiency) and the constriction, and frication,
+the frication after a stop release, aspiration and its end all follow. The release transient (`burst`) is kept.
+
+Tunable constants: `CONS_KNOBS` and `CONS_KNOB_RANGES` in `src/phonemes.js` (17+ knobs: gains, corner per place,
+VOT, coda noise, closure lead, teeth gap, voice bar, nasal level, vowel shortening before voiceless obstruents).
+They are read at use time, so a search can `Object.assign(CONS_KNOBS, ...)` in Node. The AudioWorklet has its
+own module instance: setting knobs on the page does not reach it. Per-phoneme gains stay in `CONS`.
+
+Measure a consonant, do not guess: render the word, take level re loudest frame, spectral centroid and share
+above 4 kHz over the middle 60% of each segment, and compare with `espeak-ng` and CHIMERA renders of the same
+word. Targets used: /s/ -10 to -15 dB, centroid 5.5-7 kHz; /sh/ -8 to -12 dB, 3.5-4.5 kHz; /f th/ -20 to -27 dB,
+flat; /h/ about -15 dB; final voiceless release audible at -10 to -20 dB; voiced closure (voice bar) about -25 dB;
+nasal murmur -8 to -10 dB (eSpeak's /n/ measured -8 to -10). Then `check.mjs` (the crest check catches loud
+bursts first) and the PocketSphinx lists.
+
+Faults found (do not reintroduce):
+1. Noise injected as a pressure source and heard as volume velocity must be differentiated once (radiation).
+   Without it /s/ had a 2-3 kHz centroid. The LF pulse is the exception: it is a derivative already.
+2. A noise source in the tiny lip section is scaled twice by the lip area: /f/ came out 44 dB below the vowel.
+   Noise of a jet out of the lips (`lips` flag: /f v/, /p b/ release) is radiated directly (`outsideGain`).
+3. A source behind the constriction is low-passed by the front cavity: /s/ fell 15 dB above 6 kHz. Sibilants
+   inject at the teeth (0.8 cm behind the lips, `teeth` flag). /s z t d/ also narrow the front cavity to the
+   teeth gap (`teethArea`, `jaw` flag): after /o/ the vowel shape left 4.5 cm^2 there and /s/ sounded like /sh/.
+   Do not give /sh/ the jaw cap: its centroid went to 7 kHz.
+4. The phrase started with lips at 0.5 cm: an initial /s/ was 16 dB weaker than a final one. Start with the
+   first vowel's lips. Before /u/, /s z/ keep at least `sLips` (else "sue" was heard as "who").
+5. Phrase-initial /b m/ were 30 ms of open-lipped vowel: closures lead the segment start (`closureLead`, 45 ms
+   phrase-initially, x1.5 for the slower tongue body). Without the lead, final /g/ closed 40 ms late.
+6. The phrase-end event turned the noise off at the final consonant's release; now a final obstruent keeps
+   release noise and aspiration for `codaNoise`.
+7. A closed tract radiated nothing, so /b d g/ closures were as silent as /p t k/: `wallGain` adds the voice bar.
+8. The noise source power must not depend on the corner frequency (`fricNorm`), or a lower corner is also quieter
+   (final /p/ at 3 kHz corner was inaudible).
+
+What did not help (PocketSphinx, man+woman, both lists): wall gain 0.04 instead of 0.1 (worse), nasal level
+(no change), stopRelease 0.6, burstGain 1, codaNoise 0.09 (all worse by 2-8 of 204 words), aspGain 1 (+3 words,
+but /h/ then 6 dB too loud; not taken). PocketSphinx noise is about 3 words of 204: do not tune to it.
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
   github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).
   Rebuild with `tools/bench-build.py` (steps in docs/geckopeach-landscape-20261215.md).
-- PocketSphinx, 2026-12-15: CHIMERA male 55%, eSpeak NG 52%, Geckopeach man 30%. Our main confusions: codas collapse
-  to "can"/"cad", fricative onsets to "that", h-V-d vowels to "head". Fix frication and 1-4 kHz energy first.
+- PocketSphinx, 2026-12-15: CHIMERA male 55%, eSpeak NG 52%, Geckopeach man 30%, then 48% after the consonant
+  work (woman 23% to 39%). Still: onsets go to "that", codas to "can"/"cad", h-V-d vowels to "head".
 - Landscape (Pink Trombone, Voice Workshop, diffTLM, CHIMERA, SPARC) and the checked Gemini claims:
   docs/geckopeach-landscape-20261215.md.
 
