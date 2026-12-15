@@ -31,6 +31,10 @@ or apes or doplhins aren't mere copies if we pull it off. Nobody told you it can
 fully realistic, a realistic ape included. A real-animal reading is not a fault and not a Rule 6 showstopper. Only a
 named fictional character owned by someone else is out.
 
+Owner, 2026-12-15, verbatim: "I did not ever even ask you to deploy parliament test method in these sessions so dont
+suddenly start acting like it is highest power." The ABCD parliament is not a gate for Lucid Goose characters. The
+owner judges the look; agents check their own captures, measure the cost and ship.
+
 The bottom row is concept C (the broad knuckle-walker with a glow on its back). The parliament had rejected it (B 30,
 C 2/10; readings: a nipple disc, no head, a gorilla). The owner's choice overrides the concept choice of section 2;
 Rule 6 still applies to the build.
