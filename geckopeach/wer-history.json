@@ -1,0 +1,537 @@
+{
+ "title": "geckopeach word error rate by engine commit",
+ "test": "30 held-out Harvard sentences (harness/sentences.py HELDOUT + HELDOUT2), clean, 48 kHz renders resampled to 16 kHz; corpus WER, harness/text.py normalisation",
+ "judges": {
+  "parakeet-tdt": "Parakeet-TDT 0.6B v2 (int8, sherpa-onnx)",
+  "whisper-small": "Whisper small.en (faster-whisper int8, beam 5, temperature 0, seeded)"
+ },
+ "tool": "geckopeach/tools/wer-history.py",
+ "commits": [
+  {
+   "sha": "b3782b98",
+   "label": "first build",
+   "time": "2026-12-15T07:34:36+00:00",
+   "subject": "geckopeach: physically modelled speech and song in the browser, vowel shapes trained on Hillenbrand 1995, WebGPU formant search"
+  },
+  {
+   "sha": "d6db8b9e",
+   "label": "consonants v1",
+   "time": "2026-12-15T08:48:33+00:00",
+   "subject": "geckopeach: consonants from an aerodynamic noise model"
+  },
+  {
+   "sha": "9e37108e",
+   "label": "vowels move",
+   "time": "2026-12-15T09:00:14+00:00",
+   "subject": "geckopeach: vowels move, brighter source, closures close, rise-fall pitch"
+  },
+  {
+   "sha": "9e074375",
+   "label": "front end",
+   "time": "2026-12-15T09:35:04+00:00",
+   "subject": "geckopeach: weak forms of function words off by default"
+  },
+  {
+   "sha": "e1c119ca",
+   "label": "tube acoustics",
+   "time": "2026-12-15T12:29:53+00:00",
+   "subject": "geckopeach: restore tube output level (outGain 3.4) against bypass sources; acoustics numbers after rebase"
+  },
+  {
+   "sha": "1775e954",
+   "label": "obstruent noise",
+   "time": "2026-12-15T13:20:45+00:00",
+   "subject": "geckopeach: fricatives, bursts and aspiration fitted per place to CMU ARCTIC bdl/slt"
+  },
+  {
+   "sha": "00d92469",
+   "label": "prominence",
+   "time": "2026-12-15T13:32:54+00:00",
+   "subject": "geckopeach: per-syllable prominence (effort via lung pressure, fold excitation and Rd), weak-vowel durations and reduction matched to CMU ARCTIC bdl"
+  },
+  {
+   "sha": "90d70148",
+   "label": "onsets",
+   "time": "2026-12-15T14:15:05+00:00",
+   "subject": "geckopeach: word onsets - velar fronting, phrase-initial constrictions, per-voice lip noise"
+  },
+  {
+   "sha": "97a2690e",
+   "label": "/h/",
+   "time": "2026-12-15T14:44:22+00:00",
+   "subject": "geckopeach: phrase-initial /h/ opens the glottis gradually (heard as a stop before)"
+  },
+  {
+   "sha": "f3923211",
+   "label": "transitions",
+   "time": "2026-12-15T14:49:38+00:00",
+   "subject": "Restore files that 17aa0ae2 reverted by mistake (lucidleangoose, geckopeach phonemes/tract-core, /h/ onset)"
+  },
+  {
+   "sha": "906026c9",
+   "label": "woman voice",
+   "time": "2026-12-15T15:35:20+00:00",
+   "subject": "geckopeach: woman voice - half the man's vowel shapes (passes the tightened vowel check), numbers on current master"
+  },
+  {
+   "sha": "4cb0e2b3",
+   "label": "vowel timing",
+   "time": "2026-12-15T16:55:53+00:00",
+   "subject": "geckopeach: connected-speech vowel durations and diphthong glide timing from CMU ARCTIC bdl"
+  },
+  {
+   "sha": "1dacc7d7",
+   "label": "vowel retrain",
+   "time": "2026-12-15T16:55:54+00:00",
+   "subject": "geckopeach: retrain woman, boy and girl vowels with a non-uniform tract, a fit prior and a 2.3 cm lip bound"
+  },
+  {
+   "sha": "d284a2ec",
+   "label": "affricates",
+   "time": "2026-12-15T17:53:38+00:00",
+   "subject": "geckopeach: classify judge errors by phone class; fix affricates heard as stops"
+  },
+  {
+   "sha": "caaaffec",
+   "label": "stressed vowels",
+   "time": "2026-12-15T20:00:40+00:00",
+   "subject": "geckopeach: stressed vowels - AA further back, AO before /r/ closer, no h-V-d /d/ rise on AA AO AH"
+  },
+  {
+   "sha": "00770818",
+   "label": "stops",
+   "time": "2026-12-15T20:17:06+00:00",
+   "subject": "geckopeach: stops by measurement (voiced closures keep voicing, steep voice bar, softer /p/); stop errors 70 > 48"
+  }
+ ],
+ "points": [
+  {
+   "commit": "b3782b98",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 64.1
+  },
+  {
+   "commit": "b3782b98",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 70.1
+  },
+  {
+   "commit": "d6db8b9e",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 54.7
+  },
+  {
+   "commit": "d6db8b9e",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 75.2
+  },
+  {
+   "commit": "9e37108e",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 61.5
+  },
+  {
+   "commit": "9e37108e",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 65.8
+  },
+  {
+   "commit": "9e074375",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 62.0
+  },
+  {
+   "commit": "9e074375",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 65.8
+  },
+  {
+   "commit": "e1c119ca",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 49.6
+  },
+  {
+   "commit": "e1c119ca",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 57.3
+  },
+  {
+   "commit": "1775e954",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 20.1
+  },
+  {
+   "commit": "1775e954",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 32.9
+  },
+  {
+   "commit": "00d92469",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 22.6
+  },
+  {
+   "commit": "00d92469",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 31.6
+  },
+  {
+   "commit": "90d70148",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 23.9
+  },
+  {
+   "commit": "90d70148",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 29.5
+  },
+  {
+   "commit": "97a2690e",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 23.9
+  },
+  {
+   "commit": "97a2690e",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 29.5
+  },
+  {
+   "commit": "f3923211",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 20.5
+  },
+  {
+   "commit": "f3923211",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 24.8
+  },
+  {
+   "commit": "906026c9",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 20.5
+  },
+  {
+   "commit": "906026c9",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 26.1
+  },
+  {
+   "commit": "4cb0e2b3",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 14.1
+  },
+  {
+   "commit": "4cb0e2b3",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 21.8
+  },
+  {
+   "commit": "1dacc7d7",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 14.1
+  },
+  {
+   "commit": "1dacc7d7",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 21.8
+  },
+  {
+   "commit": "d284a2ec",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 11.1
+  },
+  {
+   "commit": "d284a2ec",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 19.7
+  },
+  {
+   "commit": "caaaffec",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 10.3
+  },
+  {
+   "commit": "caaaffec",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 17.1
+  },
+  {
+   "commit": "00770818",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 9.0
+  },
+  {
+   "commit": "00770818",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 15.0
+  },
+  {
+   "commit": "b3782b98",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 76.9
+  },
+  {
+   "commit": "b3782b98",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 87.6
+  },
+  {
+   "commit": "d6db8b9e",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 64.1
+  },
+  {
+   "commit": "d6db8b9e",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 84.2
+  },
+  {
+   "commit": "9e37108e",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 78.6
+  },
+  {
+   "commit": "9e37108e",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 96.6
+  },
+  {
+   "commit": "9e074375",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 79.1
+  },
+  {
+   "commit": "9e074375",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 90.6
+  },
+  {
+   "commit": "e1c119ca",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 73.1
+  },
+  {
+   "commit": "e1c119ca",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 76.9
+  },
+  {
+   "commit": "1775e954",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 32.1
+  },
+  {
+   "commit": "1775e954",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 41.9
+  },
+  {
+   "commit": "00d92469",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 31.2
+  },
+  {
+   "commit": "00d92469",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 36.8
+  },
+  {
+   "commit": "90d70148",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 29.1
+  },
+  {
+   "commit": "90d70148",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 35.9
+  },
+  {
+   "commit": "97a2690e",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 29.1
+  },
+  {
+   "commit": "97a2690e",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 35.9
+  },
+  {
+   "commit": "f3923211",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 26.1
+  },
+  {
+   "commit": "f3923211",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 26.5
+  },
+  {
+   "commit": "906026c9",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 26.1
+  },
+  {
+   "commit": "906026c9",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 26.9
+  },
+  {
+   "commit": "4cb0e2b3",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 22.2
+  },
+  {
+   "commit": "4cb0e2b3",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 27.8
+  },
+  {
+   "commit": "1dacc7d7",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 22.2
+  },
+  {
+   "commit": "1dacc7d7",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 31.2
+  },
+  {
+   "commit": "d284a2ec",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 19.7
+  },
+  {
+   "commit": "d284a2ec",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 29.9
+  },
+  {
+   "commit": "caaaffec",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 23.1
+  },
+  {
+   "commit": "caaaffec",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 24.8
+  },
+  {
+   "commit": "00770818",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 19.2
+  },
+  {
+   "commit": "00770818",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 27.8
+  }
+ ],
+ "references": [
+  {
+   "name": "eSpeak NG en-us",
+   "kind": "espeak",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 5.1
+  },
+  {
+   "name": "eSpeak NG en-us+f3",
+   "kind": "espeak",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 5.6
+  },
+  {
+   "name": "real speech (LibriSpeech 10, other texts)",
+   "kind": "librispeech",
+   "voice": "mixed",
+   "judge": "parakeet-tdt",
+   "wer": 2.8
+  },
+  {
+   "name": "eSpeak NG en-us",
+   "kind": "espeak",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 12.4
+  },
+  {
+   "name": "eSpeak NG en-us+f3",
+   "kind": "espeak",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 16.7
+  },
+  {
+   "name": "real speech (LibriSpeech 10, other texts)",
+   "kind": "librispeech",
+   "voice": "mixed",
+   "judge": "whisper-small",
+   "wer": 4.7
+  }
+ ]
+}

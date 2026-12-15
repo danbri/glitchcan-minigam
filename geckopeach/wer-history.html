@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>geckopeach: word error rate by engine commit</title>
+<!-- Data: wer-history.json, written by tools/wer-history.py (new commits append there; this page does not change).
+     Record: docs/geckopeach-20261215.md, "WER history". D3 7.9.2 vendored in vendor/ (ISC, vendor/d3-LICENSE.txt). -->
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e6e6e6; --axis: #bdbdbd;
+  --series-man: #257de0; --series-woman: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2e2e2e; --axis: #555555;
+    --series-man: #338ced; --series-woman: #e76624;
+  }
+}
+html, body { margin: 0; background: var(--surface-1); }
+.viz-root { font: 0.875rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text-primary);
+  background: var(--surface-1); max-width: 72rem; margin: 0 auto; padding: 1rem; box-sizing: border-box; }
+h1 { font-size: 1.15rem; margin: 0 0 0.25rem; font-weight: 600; }
+p.sub { margin: 0 0 0.75rem; color: var(--text-secondary); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.5rem; }
+.legend button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0 0.7rem;
+  font: inherit; color: var(--text-primary); background: transparent; border: 1px solid var(--axis);
+  border-radius: 1.2rem; cursor: pointer; }
+.legend button[aria-pressed="false"] { opacity: 0.45; }
+.legend svg { width: 1.6rem; height: 0.8rem; }
+.panels { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 52rem) { .panels { grid-template-columns: 1fr 1fr; } }
+.panel h2 { font-size: 0.95rem; font-weight: 600; margin: 0 0 0.25rem; }
+.panel { position: relative; }
+.panel svg.chart { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.axis text { fill: var(--text-secondary); font-size: 11px; }
+.axis path, .axis line { stroke: var(--axis); }
+.grid line { stroke: var(--grid); }
+.grid path { display: none; }
+.ref line { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ref text { fill: var(--text-secondary); font-size: 10.5px; }
+.endlabel { fill: var(--text-primary); font-size: 11px; }
+.hair { stroke: var(--text-secondary); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 0.45rem 0.6rem; font-size: 0.8rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15); max-width: 16rem; display: none; z-index: 2; }
+.tip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .m { color: var(--text-secondary); }
+.tip i { display: inline-block; width: 0.8rem; height: 2px; vertical-align: middle; margin-right: 0.3rem; }
+details { margin-top: 1rem; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+th, td { padding: 0.2rem 0.5rem; text-align: right; border-bottom: 1px solid var(--grid); }
+th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+.notes { color: var(--text-secondary); font-size: 0.8rem; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main class="viz-root">
+  <h1>geckopeach: word error rate of the two voices, by engine commit</h1>
+  <p class="sub" id="sub">Loading wer-history.json...</p>
+  <div class="legend" role="group" aria-label="Show or hide series">
+    <button type="button" data-key="man" aria-pressed="true"><svg aria-hidden="true"><line x1="1" x2="25" y1="6" y2="6" stroke="var(--series-man)" stroke-width="2"/><circle cx="13" cy="6" r="3.5" fill="var(--series-man)"/></svg>man</button>
+    <button type="button" data-key="woman" aria-pressed="true"><svg aria-hidden="true"><line x1="1" x2="25" y1="6" y2="6" stroke="var(--series-woman)" stroke-width="2"/><circle cx="13" cy="6" r="3.5" fill="var(--series-woman)"/></svg>woman</button>
+    <button type="button" data-key="ref" aria-pressed="true"><svg aria-hidden="true"><line x1="1" x2="25" y1="6" y2="6" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="6 4"/></svg>references</button>
+  </div>
+  <div class="panels" id="panels"></div>
+  <details>
+    <summary>Table view</summary>
+    <div id="table"></div>
+  </details>
+  <p class="notes" id="notes"></p>
+</main>
+<script src="vendor/d3.v7.9.2.min.js"></script>
+<script>
+(async () => {
+  const root = document.querySelector('.viz-root')
+  const css = (n) => getComputedStyle(root).getPropertyValue(n).trim()
+  const data = await (await fetch('wer-history.json', { cache: 'no-cache' })).json()
+  const commits = data.commits
+  const shown = { man: true, woman: true, ref: true }
+  const voices = ['man', 'woman']
+  const fmtT = (s) => s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC'
+  document.getElementById('sub').textContent =
+    `Lower is better. Test: ${data.test}. Each point is one engine commit, in commit order.`
+
+  const panels = d3.select('#panels')
+  const judges = Object.keys(data.judges)
+  const yMax = d3.max([...data.points, ...data.references], (d) => d.wer)
+  const charts = judges.map((j) => {
+    const W = 560, H = 360, m = { t: 12, r: 64, b: 92, l: 40 }
+    const div = panels.append('section').attr('class', 'panel')
+    div.append('h2').text(data.judges[j])
+    const svg = div.append('svg').attr('class', 'chart').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', `Word error rate by commit, judge ${data.judges[j]}`)
+    const tip = div.append('div').attr('class', 'tip')
+    const x = d3.scalePoint().domain(commits.map((c) => c.sha)).range([m.l, W - m.r]).padding(0.3)
+    const y = d3.scaleLinear().domain([0, Math.ceil(yMax / 10) * 10]).range([H - m.b, m.t])
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''))
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%'))
+    const byS = Object.fromEntries(commits.map((c) => [c.sha, c]))
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickFormat((s) => byS[s].label))
+      .selectAll('text').attr('transform', 'rotate(-50)').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.3em')
+    // reference lines: under the data lines
+    const refs = data.references.filter((r) => r.judge === j)
+    const rg = svg.append('g').attr('class', 'ref')
+    const placed = []
+    for (const r of refs.sort((a, b) => a.wer - b.wer)) {
+      const yy = y(r.wer)
+      rg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yy).attr('y2', yy)
+      let ty = yy - 3
+      const lineYs = refs.filter((q) => q !== r).map((q) => y(q.wer))
+      while (placed.some((p) => Math.abs(p - ty) < 11) || lineYs.some((l) => Math.abs(l - (ty - 4)) < 7)) ty -= 1
+      placed.push(ty)
+      rg.append('text').attr('x', m.l + 4).attr('y', ty).attr('text-anchor', 'start')
+        .text(`${r.name} ${r.wer.toFixed(0)}%`)
+    }
+    const lines = {}
+    for (const v of voices) {
+      const pts = commits.map((c) => data.points.find((p) => p.commit === c.sha && p.voice === v && p.judge === j))
+        .filter(Boolean)
+      const g = svg.append('g')
+      g.append('path').datum(pts).attr('fill', 'none').attr('stroke', `var(--series-${v})`).attr('stroke-width', 2)
+        .attr('stroke-linejoin', 'round').attr('d', d3.line().x((d) => x(d.commit)).y((d) => y(d.wer)))
+      g.selectAll('circle').data(pts).join('circle').attr('cx', (d) => x(d.commit)).attr('cy', (d) => y(d.wer))
+        .attr('r', 4).attr('fill', `var(--series-${v})`).attr('stroke', 'var(--surface-1)').attr('stroke-width', 2)
+      const last = pts[pts.length - 1]
+      if (last) g.append('text').attr('class', 'endlabel').attr('x', x(last.commit) + 8).attr('y', y(last.wer))
+        .attr('dy', '0.35em').text(`${v} ${last.wer.toFixed(0)}%`)
+      lines[v] = g
+    }
+    const hair = svg.append('line').attr('class', 'hair').attr('y1', m.t).attr('y2', H - m.b).style('display', 'none')
+    const hit = svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b)
+      .attr('fill', 'transparent')
+    const show = (ev) => {
+      const [px] = d3.pointer(ev, svg.node())
+      const c = commits.reduce((a, b) => Math.abs(x(b.sha) - px) < Math.abs(x(a.sha) - px) ? b : a)
+      hair.style('display', null).attr('x1', x(c.sha)).attr('x2', x(c.sha))
+      tip.style('display', 'block').html('')
+      tip.append('div').append('b').text(c.label)
+      tip.append('div').attr('class', 'm').text(`${c.sha} - ${fmtT(c.time)}`)
+      for (const v of voices) {
+        if (!shown[v]) continue
+        const p = data.points.find((q) => q.commit === c.sha && q.voice === v && q.judge === j)
+        const row = tip.append('div')
+        row.append('i').style('background', `var(--series-${v})`)
+        row.append('span').text(v + ' ')
+        row.append('span').attr('class', 'v').text(p ? p.wer.toFixed(1) + '%' : 'no voice')
+      }
+      if (shown.ref) for (const r of refs) tip.append('div').attr('class', 'm').text(`${r.name.replace(/ \(.*/, '')}: ${r.wer.toFixed(1)}%`)
+      tip.append('div').attr('class', 'm').text(c.subject.replace(/^geckopeach:\s*/, '').slice(0, 60))
+      const box = svg.node().getBoundingClientRect(), k = box.width / W
+      const left = x(c.sha) * k, tw = tip.node().offsetWidth
+      tip.style('left', Math.max(0, Math.min(box.width - tw, left + (left > box.width / 2 ? -tw - 10 : 10))) + 'px')
+        .style('top', (m.t * k + 30) + 'px')
+    }
+    hit.on('pointermove', show).on('pointerdown', show)
+      .on('pointerleave', () => { hair.style('display', 'none'); tip.style('display', 'none') })
+    return { lines, rg }
+  })
+
+  for (const b of document.querySelectorAll('.legend button')) {
+    b.addEventListener('click', () => {
+      const k = b.dataset.key
+      shown[k] = !shown[k]
+      b.setAttribute('aria-pressed', String(shown[k]))
+      for (const c of charts) {
+        if (k === 'ref') c.rg.style('display', shown.ref ? null : 'none')
+        else c.lines[k].style('display', shown[k] ? null : 'none')
+      }
+    })
+  }
+
+  // table view
+  const t = d3.select('#table').append('table')
+  const cols = judges.flatMap((j) => voices.map((v) => [j, v]))
+  const hr = t.append('thead').append('tr')
+  for (const h of ['commit', 'label', 'time (UTC)']) hr.append('th').text(h)
+  for (const [j, v] of cols) hr.append('th').text(`${j} ${v}`)
+  const tb = t.append('tbody')
+  for (const c of commits) {
+    const tr = tb.append('tr')
+    tr.append('td').text(c.sha); tr.append('td').text(c.label); tr.append('td').text(fmtT(c.time))
+    for (const [j, v] of cols) {
+      const p = data.points.find((q) => q.commit === c.sha && q.voice === v && q.judge === j)
+      tr.append('td').text(p ? p.wer.toFixed(1) : '-')
+    }
+  }
+  for (const r of data.references) {
+    if (r.judge !== judges[0]) continue
+    const tr = tb.append('tr')
+    tr.append('td').text('reference'); tr.append('td').text(r.name); tr.append('td').text('')
+    for (const [j, v] of cols) {
+      const q = data.references.find((s) => s.name === r.name && s.judge === j)
+      tr.append('td').text(q && (q.voice === v || q.voice === 'mixed') ? q.wer.toFixed(1) : '')
+    }
+  }
+  document.getElementById('notes').textContent = `References: eSpeak NG on the same sentences and judges; ` +
+    `real speech is LibriSpeech dev-clean utterances 0-9 (other texts, so only a level). Tool: ${data.tool}.`
+})().catch((e) => { document.getElementById('sub').textContent = 'Could not load wer-history.json: ' + e.message })
+</script>
+</body>
+</html>

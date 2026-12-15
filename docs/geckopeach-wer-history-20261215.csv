@@ -1,0 +1,71 @@
+commit,label,time,voice,judge,wer
+b3782b98,first build,2026-12-15T07:34:36+00:00,man,parakeet-tdt,64.1
+b3782b98,first build,2026-12-15T07:34:36+00:00,woman,parakeet-tdt,70.1
+d6db8b9e,consonants v1,2026-12-15T08:48:33+00:00,man,parakeet-tdt,54.7
+d6db8b9e,consonants v1,2026-12-15T08:48:33+00:00,woman,parakeet-tdt,75.2
+9e37108e,vowels move,2026-12-15T09:00:14+00:00,man,parakeet-tdt,61.5
+9e37108e,vowels move,2026-12-15T09:00:14+00:00,woman,parakeet-tdt,65.8
+9e074375,front end,2026-12-15T09:35:04+00:00,man,parakeet-tdt,62.0
+9e074375,front end,2026-12-15T09:35:04+00:00,woman,parakeet-tdt,65.8
+e1c119ca,tube acoustics,2026-12-15T12:29:53+00:00,man,parakeet-tdt,49.6
+e1c119ca,tube acoustics,2026-12-15T12:29:53+00:00,woman,parakeet-tdt,57.3
+1775e954,obstruent noise,2026-12-15T13:20:45+00:00,man,parakeet-tdt,20.1
+1775e954,obstruent noise,2026-12-15T13:20:45+00:00,woman,parakeet-tdt,32.9
+00d92469,prominence,2026-12-15T13:32:54+00:00,man,parakeet-tdt,22.6
+00d92469,prominence,2026-12-15T13:32:54+00:00,woman,parakeet-tdt,31.6
+90d70148,onsets,2026-12-15T14:15:05+00:00,man,parakeet-tdt,23.9
+90d70148,onsets,2026-12-15T14:15:05+00:00,woman,parakeet-tdt,29.5
+97a2690e,/h/,2026-12-15T14:44:22+00:00,man,parakeet-tdt,23.9
+97a2690e,/h/,2026-12-15T14:44:22+00:00,woman,parakeet-tdt,29.5
+f3923211,transitions,2026-12-15T14:49:38+00:00,man,parakeet-tdt,20.5
+f3923211,transitions,2026-12-15T14:49:38+00:00,woman,parakeet-tdt,24.8
+906026c9,woman voice,2026-12-15T15:35:20+00:00,man,parakeet-tdt,20.5
+906026c9,woman voice,2026-12-15T15:35:20+00:00,woman,parakeet-tdt,26.1
+4cb0e2b3,vowel timing,2026-12-15T16:55:53+00:00,man,parakeet-tdt,14.1
+4cb0e2b3,vowel timing,2026-12-15T16:55:53+00:00,woman,parakeet-tdt,21.8
+1dacc7d7,vowel retrain,2026-12-15T16:55:54+00:00,man,parakeet-tdt,14.1
+1dacc7d7,vowel retrain,2026-12-15T16:55:54+00:00,woman,parakeet-tdt,21.8
+d284a2ec,affricates,2026-12-15T17:53:38+00:00,man,parakeet-tdt,11.1
+d284a2ec,affricates,2026-12-15T17:53:38+00:00,woman,parakeet-tdt,19.7
+caaaffec,stressed vowels,2026-12-15T20:00:40+00:00,man,parakeet-tdt,10.3
+caaaffec,stressed vowels,2026-12-15T20:00:40+00:00,woman,parakeet-tdt,17.1
+00770818,stops,2026-12-15T20:17:06+00:00,man,parakeet-tdt,9.0
+00770818,stops,2026-12-15T20:17:06+00:00,woman,parakeet-tdt,15.0
+espeak,eSpeak NG,,man,parakeet-tdt,5.1
+espeak,eSpeak NG,,woman,parakeet-tdt,5.6
+librispeech,"real speech (LibriSpeech 10, other texts)",,mixed,parakeet-tdt,2.8
+b3782b98,first build,2026-12-15T07:34:36+00:00,man,whisper-small,76.9
+b3782b98,first build,2026-12-15T07:34:36+00:00,woman,whisper-small,87.6
+d6db8b9e,consonants v1,2026-12-15T08:48:33+00:00,man,whisper-small,64.1
+d6db8b9e,consonants v1,2026-12-15T08:48:33+00:00,woman,whisper-small,84.2
+9e37108e,vowels move,2026-12-15T09:00:14+00:00,man,whisper-small,78.6
+9e37108e,vowels move,2026-12-15T09:00:14+00:00,woman,whisper-small,96.6
+9e074375,front end,2026-12-15T09:35:04+00:00,man,whisper-small,79.1
+9e074375,front end,2026-12-15T09:35:04+00:00,woman,whisper-small,90.6
+e1c119ca,tube acoustics,2026-12-15T12:29:53+00:00,man,whisper-small,73.1
+e1c119ca,tube acoustics,2026-12-15T12:29:53+00:00,woman,whisper-small,76.9
+1775e954,obstruent noise,2026-12-15T13:20:45+00:00,man,whisper-small,32.1
+1775e954,obstruent noise,2026-12-15T13:20:45+00:00,woman,whisper-small,41.9
+00d92469,prominence,2026-12-15T13:32:54+00:00,man,whisper-small,31.2
+00d92469,prominence,2026-12-15T13:32:54+00:00,woman,whisper-small,36.8
+90d70148,onsets,2026-12-15T14:15:05+00:00,man,whisper-small,29.1
+90d70148,onsets,2026-12-15T14:15:05+00:00,woman,whisper-small,35.9
+97a2690e,/h/,2026-12-15T14:44:22+00:00,man,whisper-small,29.1
+97a2690e,/h/,2026-12-15T14:44:22+00:00,woman,whisper-small,35.9
+f3923211,transitions,2026-12-15T14:49:38+00:00,man,whisper-small,26.1
+f3923211,transitions,2026-12-15T14:49:38+00:00,woman,whisper-small,26.5
+906026c9,woman voice,2026-12-15T15:35:20+00:00,man,whisper-small,26.1
+906026c9,woman voice,2026-12-15T15:35:20+00:00,woman,whisper-small,26.9
+4cb0e2b3,vowel timing,2026-12-15T16:55:53+00:00,man,whisper-small,22.2
+4cb0e2b3,vowel timing,2026-12-15T16:55:53+00:00,woman,whisper-small,27.8
+1dacc7d7,vowel retrain,2026-12-15T16:55:54+00:00,man,whisper-small,22.2
+1dacc7d7,vowel retrain,2026-12-15T16:55:54+00:00,woman,whisper-small,31.2
+d284a2ec,affricates,2026-12-15T17:53:38+00:00,man,whisper-small,19.7
+d284a2ec,affricates,2026-12-15T17:53:38+00:00,woman,whisper-small,29.9
+caaaffec,stressed vowels,2026-12-15T20:00:40+00:00,man,whisper-small,23.1
+caaaffec,stressed vowels,2026-12-15T20:00:40+00:00,woman,whisper-small,24.8
+00770818,stops,2026-12-15T20:17:06+00:00,man,whisper-small,19.2
+00770818,stops,2026-12-15T20:17:06+00:00,woman,whisper-small,27.8
+espeak,eSpeak NG,,man,whisper-small,12.4
+espeak,eSpeak NG,,woman,whisper-small,16.7
+librispeech,"real speech (LibriSpeech 10, other texts)",,mixed,whisper-small,4.7

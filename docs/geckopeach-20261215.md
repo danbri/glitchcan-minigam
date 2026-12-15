@@ -1143,3 +1143,51 @@ fricatives 29 (1124), glides 20 (132). Affricates were one fault (CH, JH heard a
 22 ms of weak noise; bdl 46-59 ms). New CONS_KNOBS `affrRel` 0.25, `affrDur` 1.3, `affrGain` 1.4, `affrTail` 0.02.
 Corpus WER before > after: man Whisper 22.1 > 19.8 clean, 28.2 > 25.7 tel; Parakeet 11.2 > 8.4, 20.6 > 18.1; woman
 Whisper 25.2 > 24.9, 33.1 > 30.8; Parakeet 18.6 > 15.8, 26.5 > 23.4. Boy and girl also better. Affricate errors 35 > 7.
+
+## WER history (later on 2026-12-15)
+
+Interactive chart (D3, hover for commit, time and WER; legend toggles; table view):
+https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+
+The loss of the two voices at each engine version: word error rate on ONE fixed test, each commit rendered with its
+own engine. Test: the 30 held-out Harvard sentences (`harness/sentences.py` HELDOUT + HELDOUT2), voices man and
+woman, `tools/render.mjs` `renderText()` of that commit at 48 kHz (no knobs; every commit back to the first build has
+a woman voice), resampled to 16 kHz. Judges from `harness/judges.py`: Parakeet-TDT 0.6B v2 (int8) and Whisper
+small.en (faster-whisper int8, beam 5, temperature 0, seeded, condition_on_previous_text False). Corpus WER in %
+(`harness/text.py` normalisation, same for every point). Clean audio only. eSpeak NG 1.51 (`en-us` for the man,
+`en-us+f3` for the woman) on the same sentences and judges; real speech = LibriSpeech dev-clean utterances 0-9
+(other texts, so only a level). Tool: `geckopeach/tools/wer-history.py` (header says how to run it and how to add a
+commit); data: `docs/geckopeach-wer-history-20261215.csv`, `geckopeach/wer-history.json` (the page reads it).
+
+| commit | label | time (UTC) | Parakeet man | Parakeet woman | Whisper man | Whisper woman |
+|---|---|---|---|---|---|---|
+| b3782b98 | first build | 07:34 | 64.1 | 70.1 | 76.9 | 87.6 |
+| d6db8b9e | consonants v1 | 08:48 | 54.7 | 75.2 | 64.1 | 84.2 |
+| 9e37108e | vowels move | 09:00 | 61.5 | 65.8 | 78.6 | 96.6 |
+| 9e074375 | front end | 09:35 | 62.0 | 65.8 | 79.1 | 90.6 |
+| e1c119ca | tube acoustics | 12:29 | 49.6 | 57.3 | 73.1 | 76.9 |
+| 1775e954 | obstruent noise | 13:20 | 20.1 | 32.9 | 32.1 | 41.9 |
+| 00d92469 | prominence | 13:32 | 22.6 | 31.6 | 31.2 | 36.8 |
+| 90d70148 | onsets | 14:15 | 23.9 | 29.5 | 29.1 | 35.9 |
+| 97a2690e | /h/ | 14:44 | 23.9 | 29.5 | 29.1 | 35.9 |
+| f3923211 | transitions | 14:49 | 20.5 | 24.8 | 26.1 | 26.5 |
+| 906026c9 | woman voice | 15:35 | 20.5 | 26.1 | 26.1 | 26.9 |
+| 4cb0e2b3 | vowel timing | 16:55 | 14.1 | 21.8 | 22.2 | 27.8 |
+| 1dacc7d7 | vowel retrain | 16:55 | 14.1 | 21.8 | 22.2 | 31.2 |
+| d284a2ec | affricates | 17:53 | 11.1 | 19.7 | 19.7 | 29.9 |
+| caaaffec | stressed vowels | 20:00 | 10.3 | 17.1 | 23.1 | 24.8 |
+| 00770818 | stops | 20:17 | 9.0 | 15.0 | 19.2 | 27.8 |
+| eSpeak NG | en-us / en-us+f3 | | 5.1 | 5.6 | 12.4 | 16.7 |
+| real speech | LibriSpeech 10 clips | | 2.8 | | 4.7 | |
+
+Notes:
+- The largest single step is the obstruent fit to CMU ARCTIC (1775e954): Parakeet man 50 -> 20%, Whisper 73 -> 32%.
+  The tube acoustics commit (e1c119ca) helped Parakeet (62 -> 50) more than Whisper.
+- 30 sentences (about 250 words) give a standard error of about 2-4 points per point; moves smaller than that (for
+  example Whisper man 19.7 -> 23.1 -> 19.2 over the last three commits) are noise. The two judges agree on the
+  trend; Parakeet is the kinder judge throughout.
+- Repeated values are real: 97a2690e changes only phrase-initial /h/ (4 of 60 renders differ, no transcript
+  changed); 1dacc7d7 changes only the woman (her Parakeet WER is 21.8 again by chance: 14 transcripts differ).
+- The woman stays behind the man on every commit, by 6 points (Parakeet) and 9 points (Whisper) at 00770818.
+  eSpeak NG is still 4 (Parakeet) to 7 (Whisper) points ahead of the man.
+- Time: about 40 minutes of CPU (nice 15, shared 4-core machine), most of it Whisper.
