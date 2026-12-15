@@ -71,6 +71,7 @@ import { AWNING_TRANSLUCENCY, drawPaving, drawPool, MARKET_LAMPS, marketPieces }
 import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import { createLifeBoards, LIFE_TEX } from '../engine/life-board.js'
+import { createGuide, GUIDE_LINES } from './titan-guide.js'
 import { driftLife } from '../engine/gpu-facade.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
@@ -1483,6 +1484,45 @@ export async function titanCity(world, sun) {
     if (!b) return null
     return { id: b.id, kind: b.kind, district: b.district, height_m: b.height_m, homes_of: b.homes.length, workplace_of: b.workers.length }
   }
+  // Drift's guided flights (titan-guide.js): glides to the stops' views, a caption for every line and the ship's
+  // computer's recordings (public/titan/audio/computer) where the page may play sound
+  let caption = null,
+    voice = null
+  const guide = createGuide({
+    go(place) {
+      const v = findPlace(place)
+      if (!v) return false
+      const view = v.camera ? v : fromPlace(v)
+      glideTo(view.camera, view.target, 4)
+      return true
+    },
+    say(n) {
+      const doc = globalThis.document
+      if (doc?.body?.append) {
+        if (!caption) {
+          caption = doc.createElement('div')
+          caption.className = 'titan-guide-caption'
+          caption.setAttribute('role', 'status')
+          caption.setAttribute('aria-live', 'polite')
+          Object.assign(caption.style, { position: 'fixed', left: '50%', bottom: '18%', transform: 'translateX(-50%)', maxWidth: 'min(34em, 88vw)', padding: '0.6em 0.9em', borderRadius: '0.6em', background: 'rgba(8, 10, 14, 0.72)', color: '#f4efe6', font: '500 0.95rem/1.4 system-ui, sans-serif', textAlign: 'center', pointerEvents: 'none', zIndex: 20 })
+          doc.body.append(caption)
+        }
+        caption.hidden = n == null
+        caption.textContent = n == null ? '' : GUIDE_LINES[n]
+      }
+      if (n == null) voice?.pause?.()
+      else if (typeof Audio !== 'undefined' && doc?.baseURI) {
+        voice ??= new Audio()
+        voice.src = new URL('titan/audio/computer/' + String(n).padStart(2, '0') + '.mp3', doc.baseURI).href
+        voice.play()?.catch?.(() => {})
+      }
+    },
+  })
+  world.animate((_, dt) => guide.tick(dt ?? 0))
+  world.cleanup(() => {
+    guide.stop()
+    caption?.remove()
+  })
   const api = {
     tools: [
       { name: 'get_view', readOnly: true, description: 'The camera in IAU_2015:60600 and local metres, the district under it, the look and the titan-utc clock.', inputSchema: { type: 'object', properties: {} } },
@@ -1499,6 +1539,12 @@ export async function titanCity(world, sun) {
         description: 'A lighting look (day, dusk, night) or, from the titan-utc time system, the Sun direction sun_iau in Titan body-fixed axes with its look and instant.',
         inputSchema: { type: 'object', properties: { time: { type: 'string', enum: ['day', 'dusk', 'night', 'snow'] }, sun_iau: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 }, look: { type: 'string', enum: ['day', 'dusk', 'night'] }, instant: { type: 'string' } } },
       },
+      {
+        name: 'start_tour',
+        description: "Start Drift City's narrated guided flight: short (seven stops over the city) or full (the city's landmarks and the signal and Life towers; its four bars wait for the rooms). Captions always; the ship's computer's voice where the page may play sound.",
+        inputSchema: { type: 'object', properties: { route: { type: 'string', enum: ['short', 'full'] } } },
+      },
+      { name: 'stop_tour', description: 'End the narrated flight; the view stays where it is.', inputSchema: { type: 'object', properties: {} } },
     ],
     call(name, args = {}, ctx = {}) {
       if (name === 'get_view') {
@@ -1592,6 +1638,14 @@ export async function titanCity(world, sun) {
           }
         }
         throw new Error('Give a place or lat and lon.')
+      }
+      if (name === 'start_tour') {
+        guide.start(args.route ?? 'short')
+        return { tour: guide.state }
+      }
+      if (name === 'stop_tour') {
+        guide.stop()
+        return { tour: guide.state }
       }
       if (name === 'features_at') {
         let x, z

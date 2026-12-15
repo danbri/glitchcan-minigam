@@ -968,14 +968,13 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       location.replace('#titancity')
       return
     }
-    if (world.expedition) {
-      enterCity(world, player, () => picker.click())
-      // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js)
-      const titanTools = world.expedition.api?.tools
-      if (titanTools && window.lucidGoose?.tools) {
-        const reg = installTitanTools(window.lucidGoose.tools, titanTools)
-        world.cleanup(() => reg.dispose())
-      }
+    if (world.expedition) enterCity(world, player, () => picker.click())
+    // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js): in Drift's
+    // own renderer (#expedition) and on the engine (#titancity), where the world tools' call() reaches the city's api
+    const titanTools = (world.expedition ?? world.titanCity)?.api?.tools
+    if (titanTools && window.lucidGoose?.tools) {
+      const reg = installTitanTools(window.lucidGoose.tools, titanTools)
+      world.cleanup(() => reg.dispose())
     }
     const subject = world.wildlife?.subject
     const species = subject?.species
