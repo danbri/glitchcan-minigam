@@ -165,6 +165,21 @@ Consequences:
 - Work order: performance (Quest frame budget), then how the scene looks (light, sky, water, trees, materials, characters), then ease of use. Credits go behind one small "i".
 - Target look: [owner-target-look-20261214.jpg](img/owner-target-look-20261214.jpg). Use it as a reference for light, materials, vegetation, water and character quality, not as something to copy pixel by pixel.
 
+## 3c. No legacy switches (owner, 2026-12-15)
+
+Owner, verbatim: "crumble=old switch ... more and more hardcoded cruft". Rules:
+
+- A new version replaces the old one outright. No `?x=old`, `?x=v1`, `?x=v2` or other old/new runtime switches;
+  delete the code paths that the new version replaces. Git history keeps the old code: a doc names the last commit
+  that had it, and a comparison is a build of that commit.
+- No one-off URL flag for each look or pass. Looks and passes are chosen in the compositor graph (a preset or a node
+  setting in the deep link). URL keys are kept for place and time (the deep link), for parameters such as a crowd
+  count, and for device or tier settings.
+- Measurement options are set by the bench script, not shown in the app.
+- The flags that exist on 2026-12-15 (for example `?chars=v2`, `?vehicles=mesh`, `?bloom=0`, `?grade=0`, `?dof=0`,
+  `?smog=0`, `?shadows=0`, `?clouds=0`, `?mirror=`, `?cablive=`, `?rank=`) are to be removed or moved into the graph
+  or the bench. The agents working on 2026-12-15 do this for the code they touch; a clean-up pass follows for the rest.
+
 ## 4. Ranked steps
 
 | # | Step | Size | Depends on |
