@@ -603,6 +603,32 @@ The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the
 - **Half-resolution tiers.** The upsample writes opaque colour into a target with no alpha, so gel over water is
   only right if the water is in the half-resolution pass too (it is: `drawFields` draws it first). Not captured.
 
+## 7g. What the fifth Drift pass found (2026-12-15; docs/titan-world-20261214.md, section 11.7)
+
+- **Check which tier the reference ran before you compare.** `#expedition` headless ran Drift's Compact fallback,
+  so a "lit yellow band" that two passes tried to match did not exist in Drift's real shader. Make the reference
+  with the reference's own renderer (Drift: Node Dawn, `LITE=1`; the drift-city skill) and name the tier on the
+  picture.
+- **A reference's time of day can fail to apply.** Drift's clock for the time of day does not advance during a
+  place visit; a "night" capture stayed amber. Look at the picture before you compare it.
+- **Port the ambient, not a sky colour.** The engine's hemisphere light took a sky and a ground colour; Drift's
+  ambient has fog and horizon terms for faces looking down. Down-facing cloth got a quarter of Drift's light. Write
+  the reference's formula as `up` and `down` (no 1/pi where the reference has none) and fold small directional
+  terms (moonlight) into `up`.
+- **A pale band across a view can be a transparent sheet.** Glass drawn as a pale colour at 0.2 opacity, double
+  sided and hazed, reads as fog. Drift's tube glass is near-clear with a Fresnel rim: black at opacity 0 plus a
+  coat. A coat over straight alpha must raise alpha and un-premultiply the colour, or it vanishes where alpha is 0.
+- **Per-instance data can ride in the instance colour.** A Life code (board kind, top, column) went in the fourth
+  component; the batcher had to keep four components when any part has them. Cheaper than a new vertex attribute.
+- **A batch key must include what the shader switches on.** The mesh pass picks a facade look by material name; the
+  batch key did not include the name, so two facades merged and a whole chunk took the first one's look. If a pass
+  classifies by a property, that property belongs in `materialKey`.
+- **A/B in a scenario with steps needs enough frames.** With 16 frames, blocks of 6 and three steps of different
+  cost, A and B fell on different steps: Life boards read 1.55 on the Quest tier, then 1.00 with 48 frames and
+  blocks of 4 (`--frames 40 --block 4`).
+- **Compare bloom in screen fractions at the device's render scale**, not in headless pixels: Drift's governor
+  drops to 0.36 in software, which doubles its bloom in a capture.
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

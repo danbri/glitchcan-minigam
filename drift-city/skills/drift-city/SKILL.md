@@ -34,6 +34,20 @@ about `scene.wgsl`. Three checks that do work here (September 2026):
 
 The full page in Chromium on SwiftShader did not produce one frame in ten minutes. Use Dawn for the city.
 
+**A reference picture for Lucid Goose's `#titancity` (December 2026).** `#expedition` in a headless Chromium runs
+Drift's *Compact* tier (`compact.wgsl`): `src/expedition.js` `enterCity` picks `compact` for a software adapter, a
+headset or Android, `lite` for economy and `full` otherwise. Every side-by-side picture made that way before
+2026-12-15 compares against the compact fallback, not `scene.wgsl`. `&graphics=lite` in the route asks for the real
+shader, but in Chromium on SwiftShader the first frame did not come in 15 minutes (two tries, one killed for memory).
+Use Dawn instead, with `LITE=1` (what an iPhone gets): about 2 minutes to the first frame, 0.11 s a frame after.
+The time of day changes over 5 s of the page's clock (`todT += dt / 5`), and the harness steps 1/60 s a frame, so
+`TOD=2` (Moonglow night) needs about 330 frames and no `FREEZE` (`FREEZE` stops the clock at frame 12 and the
+picture stays amber). Day: `TOD=0 FRAMES=36 FREEZE=1`. The harness needs `webgpu` and `inkjs` (`tools/story.mjs`)
+beside it: put a `node_modules` symlink in `drift-city/` to a scratch folder that has both, and remove it after.
+`convert -size 390x844 -depth 8 rgb:frame.rgb frame.jpg` makes a picture. Drift's own bloom radius is in its render
+pixels: its governor keeps 0.66 of the screen on a phone and drops to 0.36 in software, so a Chromium capture shows
+a wider bloom than a phone would (`localStorage['drift.sharp'] = '1'` keeps 0.66 or more).
+
 ## Walkers: the frame rule
 
 `pedQ` in `scene.wgsl` puts walkers on two rings round each block, one lane each way (`dir` = +1 or -1). Each
@@ -1077,8 +1091,9 @@ at once on the flat faces.
 
 How the view was found: `node drift-city/tools/life-view-search.mjs` (about
 5 minutes). It lists the Life towers of both kinds by the shader's rules
-(stepped: `hsh(cseed,5,781) < (h >= 43.2 ? 0.5 : 0.15)`; organic:
-`< (h >= 50.4 ? 0.9 : 0.3)`), then tries every corner in a 60 x 60 cell
+(stepped: `hsh(cseed,5,781) < (h >= 43.2 ? 0.5 : 0.15)`; organic, typ 8, `organicLife`:
+`< (h >= 50.4 ? 0.9 : 0.3)`; the search does not list the third kind, the round towers of typ 1 with
+0.4 <= v < 0.72, `lifeT`: `< (h >= 43.2 ? 0.85 : 0.25)`), then tries every corner in a 60 x 60 cell
 area, every 6° of heading and heights 45, 70 and 95 m. A tower counts when it
 is 40-300 m away, within 18° of the heading, and in clear sight (a line
 marched against `heightAt`, stopping 16 m short of the tower, because its own

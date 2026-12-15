@@ -1,0 +1,316 @@
+{
+ "harness": 2,
+ "note": "Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.",
+ "date": "2026-12-15T12:57:59.250Z",
+ "commit": "53249b25 (working tree has changes)",
+ "browser": "chromium_headless_shell-1243 headless 158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "warm": null,
+  "variants": [
+   ""
+  ],
+  "frames": 16,
+  "cap_s": 900,
+  "ab": "stalllight"
+ },
+ "results": [
+  {
+   "harness": 2,
+   "scenario": "titancity-market-quest",
+   "variant": "",
+   "route": "#titancity?place=market_1_stalls&tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-market-quest&benchframes=16&benchab=stalllight#titancity?place=market_1_stalls&tier=quest",
+   "started": "2026-12-15T12:55:04.983Z",
+   "duration_s": 174.004,
+   "extended_s": 151.202,
+   "frames": 18,
+   "min_frames": 16,
+   "too_few": false,
+   "missed": 10363,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 38,
+     "median": 3053.4,
+     "p95": 3350.7,
+     "max": 3655.6,
+     "mean": 3020.442,
+     "over11": 38,
+     "over14": 38
+    },
+    "work_ms": {
+     "n": 38,
+     "median": 9.6,
+     "p95": 19.3,
+     "max": 26.5,
+     "mean": 11.234,
+     "over11": 14,
+     "over14": 9
+    },
+    "gpu_submit_ms": {
+     "n": 48,
+     "median": 2960.366,
+     "p95": 3370.917,
+     "max": 3635.456,
+     "mean": 2988.342,
+     "over11": 48,
+     "over14": 48
+    },
+    "gpu_scene_ms": {
+     "n": 48,
+     "median": 2413.383,
+     "p95": 2872.302,
+     "max": 3034.705,
+     "mean": 2434.116,
+     "over11": 48,
+     "over14": 48
+    },
+    "gpu_fields_ms": {
+     "n": 58,
+     "median": 13.829,
+     "p95": 19.457,
+     "max": 1230.56,
+     "mean": 32.443,
+     "over11": 36,
+     "over14": 28
+    },
+    "gpu_after_ms": {
+     "n": 58,
+     "median": 514.892,
+     "p95": 671.544,
+     "max": 2569.274,
+     "mean": 540.415,
+     "over11": 58,
+     "over14": 58
+    },
+    "draws": {
+     "n": 38,
+     "median": 57,
+     "p95": 65,
+     "max": 65,
+     "mean": 58.763,
+     "over11": 38,
+     "over14": 38
+    },
+    "vertices": {
+     "n": 38,
+     "median": 1391313,
+     "p95": 1582269,
+     "max": 1587525,
+     "mean": 1436832.316,
+     "over11": 38,
+     "over14": 38
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 4,
+    "budget_mb": 320,
+    "peak_mb": 0,
+    "vertices": 511399,
+    "vertex_cap": 400000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 3.6,
+      "vertices": 63492
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 0.4,
+      "vertices": 447907
+     }
+    }
+   },
+   "notes": [],
+   "ab": {
+    "toggle": "stalllight",
+    "block": 6,
+    "settle": 2,
+    "a": {
+     "on": false,
+     "metrics": {
+      "frame_ms": {
+       "n": 20,
+       "median": 3062.6,
+       "p95": 3233.5,
+       "max": 3655.6,
+       "mean": 3022.4,
+       "over11": 20,
+       "over14": 20
+      },
+      "work_ms": {
+       "n": 20,
+       "median": 9.4,
+       "p95": 19.3,
+       "max": 21,
+       "mean": 10.97,
+       "over11": 7,
+       "over14": 5
+      },
+      "gpu_submit_ms": {
+       "n": 25,
+       "median": 3018.1,
+       "p95": 3541.164,
+       "max": 3635.456,
+       "mean": 2995.725,
+       "over11": 25,
+       "over14": 25
+      },
+      "gpu_scene_ms": {
+       "n": 25,
+       "median": 2416.526,
+       "p95": 2877.881,
+       "max": 3034.705,
+       "mean": 2437.095,
+       "over11": 25,
+       "over14": 25
+      },
+      "gpu_fields_ms": {
+       "n": 30,
+       "median": 14.414,
+       "p95": 20.53,
+       "max": 1230.56,
+       "mean": 52.363,
+       "over11": 19,
+       "over14": 16
+      },
+      "gpu_after_ms": {
+       "n": 30,
+       "median": 522.15,
+       "p95": 681.873,
+       "max": 2569.274,
+       "mean": 577.277,
+       "over11": 30,
+       "over14": 30
+      },
+      "draws": {
+       "n": 20,
+       "median": 57,
+       "p95": 65,
+       "max": 65,
+       "mean": 58.3,
+       "over11": 20,
+       "over14": 20
+      },
+      "vertices": {
+       "n": 20,
+       "median": 1391313,
+       "p95": 1583799,
+       "max": 1587525,
+       "mean": 1426905.9,
+       "over11": 20,
+       "over14": 20
+      }
+     }
+    },
+    "b": {
+     "on": true,
+     "metrics": {
+      "frame_ms": {
+       "n": 18,
+       "median": 3053.4,
+       "p95": 3350.7,
+       "max": 3386.8,
+       "mean": 3018.267,
+       "over11": 18,
+       "over14": 18
+      },
+      "work_ms": {
+       "n": 18,
+       "median": 10.7,
+       "p95": 15.4,
+       "max": 26.5,
+       "mean": 11.528,
+       "over11": 7,
+       "over14": 4
+      },
+      "gpu_submit_ms": {
+       "n": 23,
+       "median": 2952.799,
+       "p95": 3324.152,
+       "max": 3362.172,
+       "mean": 2980.316,
+       "over11": 23,
+       "over14": 23
+      },
+      "gpu_scene_ms": {
+       "n": 23,
+       "median": 2398.108,
+       "p95": 2829.916,
+       "max": 2872.302,
+       "mean": 2430.877,
+       "over11": 23,
+       "over14": 23
+      },
+      "gpu_fields_ms": {
+       "n": 28,
+       "median": 13.679,
+       "p95": 18.553,
+       "max": 19.457,
+       "mean": 11.099,
+       "over11": 17,
+       "over14": 12
+      },
+      "gpu_after_ms": {
+       "n": 28,
+       "median": 503.23,
+       "p95": 629.79,
+       "max": 671.544,
+       "mean": 500.919,
+       "over11": 28,
+       "over14": 28
+      },
+      "draws": {
+       "n": 18,
+       "median": 57,
+       "p95": 65,
+       "max": 65,
+       "mean": 59.278,
+       "over11": 18,
+       "over14": 18
+      },
+      "vertices": {
+       "n": 18,
+       "median": 1391313,
+       "p95": 1578417,
+       "max": 1578417,
+       "mean": 1447861.667,
+       "over11": 18,
+       "over14": 18
+      }
+     }
+    }
+   },
+   "page_errors": [],
+   "wall_s": 184.7
+  }
+ ]
+}

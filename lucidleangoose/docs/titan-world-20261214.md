@@ -783,12 +783,16 @@ to stop, says each line once and gives control back). Bench:
 
 1. **The market at the address view** (compositor 15.8): Drift's near row reads as a lit, striped, yellow band
    (its sky ambient on the awning undersides and its bloom); ours has the same pieces with darker undersides and
-   small lamps.
+   small lamps. **11.7: the band came from Drift's compact tier; Drift's Lite draws the row dark over bright lamps,
+   as ours. Drift's ambient, its lens and the clear tube glass are in.**
 2. **Life boards where Drift has them** (11.2): the tower's height and Drift's selection in the batch; the round
-   Life towers.
+   Life towers. **11.7: done for the stepped and round towers (and drums); the organic towers' screens remain.**
 3. **Bloom and night smog matched side by side** (section 5, step 2 rest): Drift's bloom radius on the phone, the
-   neon smog term, the haze on the sky.
+   neon smog term, the haze on the sky. **11.7: the bloom needs no change; the night colour and the share of lit
+   windows still differ.**
 4. **The space view**: Saturn, its rings and the moons as sky content; a Titan rule for the haze at altitude.
+   **11.7: Saturn with edge-on rings and Drift's two moons in the WebGPU sky; not in the WebGL2 sky; the haze at
+   altitude remains.**
 5. **Destinations and landscape**: Ontario Lacus, Selk, Shangri-La, Sotra and their terrain files as height
    sources on the geodetic pyramid; the wild forest; lakes as a liquid surface.
 6. **Rooms**: the story places' interiors (then the guided flight's bar stops play).
@@ -802,7 +806,119 @@ to stop, says each line once and gives control back). Bench:
    `drift-city/` stays (the owner decides about it). The `#drift` harbour (section 5, step 4) is a separate world
    and not part of this retirement.
 
+### 11.7 Fifth pass: a fair reference, Drift's ambient, Life where Drift has it, the space view (2026-12-15)
+
+**The reference was wrong until now.** `#expedition` in a headless Chromium runs Drift's *Compact* tier
+(`compact.wgsl`; `src/expedition.js` `enterCity` picks it for a software adapter), so every `#expedition` picture in
+sections 9 to 11 shows the compact fallback, not `scene.wgsl`. `&graphics=lite` asks for the real shader, but in
+Chromium on SwiftShader it gave no frame in 15 minutes. The pictures below take Drift's own Lite tier (what an iPhone
+gets) from `drift-city/tests/dawn-run.mjs` on Node Dawn and Mesa lavapipe, 390 × 844, with the night actually applied
+(Drift's time of day does not advance during a place visit, so the night is set before the hop; the drift-city skill,
+"Seeing a shader change", has the recipe). In the real Lite picture the market's near row **by night is dark awning
+cloth over bright lamps and a neon counter strip**, as `#titancity` draws it; the "lit striped yellow band" of 11.6
+item 1 came from the compact tier.
+
+Side by side (left `#titancity` at this pass, right Drift's Lite, both 390 × 844):
+
+- Market, night: `img/look-market_1_stalls-vs-drift-lite-night-20261215c.jpg`
+- Market, day: `img/look-market_1_stalls-vs-drift-lite-day-20261215c.jpg`
+- Conway Corner, night: `img/look-conway_corner-vs-drift-lite-night-20261215c.jpg`
+- Conway Corner, day: `img/look-conway_corner-vs-drift-lite-day-20261215c.jpg`
+- The space view (Saturn by day and night, Rhea): `img/titancity-space-view-20261215.jpg`
+
+Deep links: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=conway_corner ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=street_1 (the set_time tool or the
+clock panel gives the night).
+
+What changed:
+
+1. **Drift's ambient** (`titan-city.js` `DRIFT_TOD`, `driftAmbient`): the hemisphere light is now Drift's `lightSurf`
+   ambient: up = skyTop × 1.1 + the cool day fill + the two moons' light (`moonL`, folded in by their height);
+   down = fog × 0.16 + skyHor × 0.08 + the cool fill + the ground's bounce sunCol × 0.03. By day a face looking down
+   (the awning cloth) gets (0.232, 0.145, 0.071) of its albedo where the old preset gave (0.055, 0.024, 0.014). At
+   night the key is moon A (Rhea), as in Drift. The `sky`, `ground` and `amb` fields of the looks were deleted.
+2. **Drift's lens at Drift's addresses** (`driftLens`: 71.5 degrees, no portrait zoom, `portraitLift: 0` in
+   `player.js`): the engine's view offset lifted the horizon about 100 px on a phone. market_1_stalls, conway_corner,
+   street_1, roof_1 and any Drift place given with `?place=` use it; the aisle view of market_1 keeps the engine's.
+3. **Tube glass as Drift's** (`tubesFx`: near-clear, Fresnel only): the pale sheet (#c9e4f0 at 0.2, double-sided,
+   hazed) was the pale day band across the view. Now black at opacity 0 with a Fresnel coat (`userData.coat` 0.08).
+   The coat in `gpu-mesh.js` is now alpha-correct (`coatOver` composited over the straight-alpha colour), which
+   also changes vehicle glass a little at grazing angles.
+4. **Life boards on Drift's towers** (`titan-city-plan.js` `lifeCode`, `lifeOf`; `gpu-facade.js` `ldnDrift`): each
+   tower part carries a code in its instance colour's fourth component (2 + top + column/64; negative for a round
+   board; 1 none). The plan uses Drift's own seed and hash (`cseed`, `hsh(cseed,5,781)`): a flat board on stepped
+   towers (v < 0.4) in 50 % of those 43.2 m or taller and 15 % of the lower ones, from 1.06 h down 40 rows of 1.8 m;
+   a round board on the round towers (0.4 <= v < 0.72) in 85 % / 25 %, 80 rows of Drift's cell height; not in the
+   dorms. `mesh-batch.js` keeps four colour components when a part has them. The round towers are drums now
+   (`round`: a 20-sided cylinder, no bottom cap), not boxes. The one-tower-in-eight hash and its hashed top were
+   deleted. Counted on 9 × 9 blocks: flat boards on 126 of 280 tall stepped towers and 15 of 79 low ones; round
+   boards on 9 of 9 tall round towers and 28 of 123 low ones (`tests/titan-city.test.js`).
+5. **A batching fault that swapped facades** (`mesh-batch.js` `materialKey`): two shader materials with the same
+   plain properties had the same key, so Drift's modern facade and its stone facade (they differ only by name, and
+   the mesh pass picks its look by name) merged per chunk, and the first one's look won. Conway Corner showed tall
+   stone towers with arched windows and no Life; Drift shows stepped towers with Life there. The key now has a
+   shader material's name and shader lengths. With the fix the same towers carry Life boards in both pictures.
+6. **The space view** (`gpu-ocean.js` sky bake; `titan-city.js` `applySky`): Titan orbits in Saturn's ring plane, so
+   the rings are drawn edge-on (a thin line through the disc, its shadow band on the disc, the near half over it),
+   with the ring normal at Titan's north pole as seen from 58 N (`TITAN_POLE`), and the planet lit by the sun as the
+   city is. Drift's two moons (fiction: Rhea teal, Hyperion pink, `DRIFT_MOONS`) glow in the baked sky. Saturn's
+   place in the sky comes from `titanSkyAt` (titan-time.js), as before. Not in the WebGL2 sky (`nature.js`).
+
+Bloom (11.6 item 3, in part): no change. The engine's glow radius on a phone (`gpu-finish.js` `glowAt`, spread 2
+for Drift) is about 13 render pixels, 1.0 % of the height; Drift's quarter-resolution 9-tap blur is about 12.8 of its
+render pixels at a 0.66 render scale, 1.15 %. The wider bloom in the old `#expedition` pictures came from Drift's
+governor dropping to 0.36 in software.
+
+Cost: the ambient, the lens and the moons are constants (no cost; the sky is baked once a look). Life boards and
+the glass: interleaved A/B, `bench/` (below, 11.8).
+
+Still different at the same places (examined in the pictures above):
+
+- **Night colour**: Drift's night is teal-grey (fog 0.045, 0.06, 0.07); ours is lavender at the market (the neon
+  smog) and blue-grey at Conway Corner.
+- **Lit windows at night**: far more of ours are lit (the facade lights 42 % of the windows at night); Drift's
+  towers at Conway Corner show few.
+- **Organic towers' Life screens** (Drift typ 8, `organicLife`: 90 % of those 50.4 m or taller, 30 % of the others,
+  a dark screen with a pale grid round the top): the organic tower here is a baked SDF with vertex colours and no
+  facade pass; Drift's Conway Corner shows gliders on it.
+- **Signs**: the pink heart board over the market, the round drums' lit bands, the red mast lights.
+- **At the market by day**: Drift's Lite has no people between the eye and the first row at its address; ours has a
+  group 5 m away and the lantern strings of the aisle in view, and the depth of field blurs the stalls.
+
+### 11.8 Measurements of this pass
+
+Interleaved A/B (A off, B on), software WebGPU in headless Chromium, 960 × 600 at 0.5: relative numbers only.
+Files: `bench/2026-12-15-drift5-*.{json,md}`.
+
+| Scenario · switch | Samples A/B | Scene pass median A → B (ms) | B/A scene | B/A frame |
+| --- | --- | --- | --- | --- |
+| titancity-towers-quest · lifeboards (48 frames, blocks of 4) | 63/63 | 2664.6 → 2665.8 | 1.00 | 1.00 |
+| titancity-towers-phone · lifeboards (16 frames) | 25/23 | 4642.6 → 4560.2 | 0.98 | 0.97 |
+| titancity-towers-quest · tubeglass | 25/23 | 2879.8 → 2555.5 | 0.89 | 0.84 |
+| titancity-towers-phone · tubeglass | 25/23 | 3686.9 → 2488.4 | 0.68 | 0.68 |
+| titancity-market-quest · stalllight (the lamp grid) | 25/23 | 2416.5 → 2398.1 | 0.99 | 1.00 |
+
+- Life boards cost nothing measurable on the Quest tier (1.00 with 63 samples a side). A first 16-frame run gave
+  1.55: with blocks of 6 frames and three steps of different cost (night, market, street), A and B fell on
+  different steps. Give a multi-step scenario 40 frames or more and small blocks.
+- The clear tube glass is no dearer than the pale sheet (the 0.68 and 0.84 carry the same step confound; read
+  them as "not dearer").
+- **Tier decision, the lamp grid**: it stays on every tier, the Quest tier included. The earlier "about 10 % of the
+  scene pass" (compositor section 15.7) did not repeat: 0.99 on `titancity-market-quest` (night, aisle, address
+  view). Check it on a headset with `?bench=headset` before changing the tier rule.
+
 ## Files
+
+Fifth pass (section 11.7): changed `src/worlds/titan-city.js` (`DRIFT_TOD`, `DRIFT_MOONS`, `driftAmbient`,
+`driftLens`, `TITAN_POLE`, the tube glass, drums, the instance colour's Life code, A/B `lifeboards` and `tubeglass`),
+`titan-city-plan.js` (`lifeCode`, `lifeOf`, Drift's Life selection, round towers), `src/engine/gpu-facade.js`
+(`ldnDrift` boards by code), `gpu-mesh.js` (the code and the tower's centre to the facade; the coat over straight
+alpha), `gpu-ocean.js` (edge-on rings, `moonGlow`), `mesh-batch.js` (four colour components; shader materials keyed
+by name), `player.js` (`portraitLift`), `src/bench/scenarios.json` (`titancity-towers-phone`, `-quest`),
+`scripts/look-browser.mjs` (the `aim` option, the space-view scenes), `tests/titan-city.test.js`,
+`tests/mesh-batch.test.js`; new `docs/img/look-*-vs-drift-lite-*-20261215c.jpg`,
+`docs/img/titancity-space-view-20261215.jpg`, `bench/2026-12-15-drift5-*`.
 
 Closing the gaps (section 10): changed `src/engine/gpu-mesh.js` (street smog and sheen, a `smog` vec4 at the
 end of the draw uniform), `gpu-facade.js` (kind 6, `ldnDriftStone`), `gpu-night.js` (`preset.lens`, `lensGradeFocus`),
