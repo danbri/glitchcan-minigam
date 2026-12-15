@@ -1146,8 +1146,11 @@ Whisper 25.2 > 24.9, 33.1 > 30.8; Parakeet 18.6 > 15.8, 26.5 > 23.4. Boy and gir
 
 ## WER history (later on 2026-12-15)
 
-Interactive chart (D3, hover for commit, time and WER; legend toggles; table view):
-https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
+Interactive chart (D3, hover for commit, time and WER; legend toggles; table view), on the hub page
+https://danbri.github.io/glitchcan-minigam/geckopeach/#progress and alone at
+https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html (both use the one module `geckopeach/wer-chart.js`).
+A tap on a point plays that commit's clip of "The small pup gnawed a hole in the sock."; a tap on a reference line or its
+key entry plays that engine's clip of the same sentence (`geckopeach/bench/history/`, bench encoding).
 
 The loss of the two voices at each engine version: word error rate on ONE fixed test, each commit rendered with its
 own engine. Test: the 30 held-out Harvard sentences (`harness/sentences.py` HELDOUT + HELDOUT2), voices man and
@@ -1177,8 +1180,12 @@ commit); data: `docs/geckopeach-wer-history-20261215.csv`, `geckopeach/wer-histo
 | d284a2ec | affricates | 17:53 | 11.1 | 19.7 | 19.7 | 29.9 |
 | caaaffec | stressed vowels | 20:00 | 10.3 | 17.1 | 23.1 | 24.8 |
 | 00770818 | stops | 20:17 | 9.0 | 15.0 | 19.2 | 27.8 |
+| dcbfb533 | woman voice bar | 21:40 | 9.0 | 16.7 | 19.2 | 26.9 |
 | eSpeak NG | en-us / en-us+f3 | | 5.1 | 5.6 | 12.4 | 16.7 |
-| real speech | LibriSpeech 10 clips | | 2.8 | | 4.7 | |
+| CHIMERA | male / female (same 30 sentences) | | 19.7 | 25.6 | 22.2 | 22.6 |
+| formant backend | Geckopeach dcbfb533, man | | 17.9 | | 22.2 | |
+| hybrid backend | Geckopeach dcbfb533, man | | 15.0 | | 20.9 | |
+| real speech | LibriSpeech 10 clips (different sentences) | | 2.8 | | 4.7 | |
 
 Notes:
 - The largest single step is the obstruent fit to CMU ARCTIC (1775e954): Parakeet man 50 -> 20%, Whisper 73 -> 32%.
@@ -1191,3 +1198,22 @@ Notes:
 - The woman stays behind the man on every commit, by 6 points (Parakeet) and 9 points (Whisper) at 00770818.
   eSpeak NG is still 4 (Parakeet) to 7 (Whisper) points ahead of the man.
 - Time: about 40 minutes of CPU (nice 15, shared 4-core machine), most of it Whisper.
+
+### Hub page and reference engines (2026-12-15, late)
+
+Owner: "Stats should incorporate voices from [the bench] or rather the showcase demo page, i cant remember all these
+links." The voice page is now the one page to remember: https://danbri.github.io/glitchcan-minigam/geckopeach/
+- Top: the live voice, unchanged (type, Speak, voices, backends).
+- Best sentences (https://danbri.github.io/glitchcan-minigam/geckopeach/#best): the held-out sentences the current
+  engine says with 0 word errors on BOTH Parakeet-TDT and Whisper small.en. Engine dcbfb533: man 6 of 30, woman 4 of 30.
+  Clips `geckopeach/bench/showcase/*.mp3` + `showcase.json`, rebuilt by `geckopeach/tools/showcase.py --work <dir>`.
+- Progress (https://danbri.github.io/glitchcan-minigam/geckopeach/#progress): the WER chart, with the bench's other
+  engines as reference lines on the same 30 sentences and judges: eSpeak NG (en-us, en-us+f3), CHIMERA male and
+  female (rendered here with its CLI, not the bench's 5 sentences), the formant and hybrid backends (man, engine
+  dcbfb533), and real speech (LibriSpeech, different sentences: marked so in the key, tooltip and table).
+- Links to the bench, the training page, this record, the landscape doc, the skill and the source.
+Reading: on Parakeet the tube man (9.0%) is now ahead of CHIMERA male (19.7%) and both Geckopeach backends; on Whisper
+small.en the man (19.2%) is level with CHIMERA (22%) and 7 points behind eSpeak NG. The woman (16.7 / 26.9%) is ahead of
+CHIMERA female on Parakeet (25.6%) and behind it on Whisper (22.6%).
+`wer-history.py` is now incremental: rows already in the CSV are kept; only new commits and references are judged.
+

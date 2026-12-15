@@ -1,0 +1,245 @@
+// WER history chart: word error rate of the man and woman voices by engine commit, one panel per judge, with the
+// bench's other engines as reference lines. One copy, used by the hub (index.html) and wer-history.html.
+//   import { mountWerChart } from './wer-chart.js'; mountWerChart(element, { base: './' })
+// Data: wer-history.json, written by tools/wer-history.py. Styles: wer-chart.css. D3 7.9.2 vendored in vendor/
+// (ISC, vendor/d3-LICENSE.txt), loaded on first use. Notes: the geckopeach skill, "Pages".
+
+const VOICES = ['man', 'woman']
+// Reference groups: legend entry, dash pattern, short label in the plot.
+const GROUPS = {
+  espeak: { name: 'eSpeak NG', dash: '6 4', short: 'eSpeak' },
+  chimera: { name: 'CHIMERA', dash: '2 3', short: 'CHIMERA' },
+  formant: { name: 'formant backend', dash: '10 3 2 3', short: 'formant' },
+  hybrid: { name: 'hybrid backend', dash: '12 3', short: 'hybrid' },
+  real: { name: 'real speech', dash: '', short: 'real speech' },
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = src
+    s.onload = resolve
+    s.onerror = () => reject(new Error('could not load ' + src))
+    document.head.append(s)
+  })
+}
+
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
+  if (text != null) e.textContent = text
+  return e
+}
+
+const refColor = (r) => (r.voice === 'mixed' ? 'var(--text-secondary)' : `var(--series-${r.voice})`)
+const refLabel = (r) => `${GROUPS[r.kind]?.short || r.name}${r.voice === 'mixed' ? '' : ' ' + r.voice}`
+const fmtT = (s) => s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC'
+
+export async function mountWerChart(root, { base = './' } = {}) {
+  if (!window.d3) await loadScript(base + 'vendor/d3.v7.9.2.min.js')
+  const d3 = window.d3
+  const data = await (await fetch(base + 'wer-history.json', { cache: 'no-cache' })).json()
+  root.classList.add('viz-root')
+  root.textContent = ''
+  const commits = data.commits
+  const byS = Object.fromEntries(commits.map((c) => [c.sha, c]))
+  const judges = Object.keys(data.judges)
+  const kinds = [...new Set(data.references.map((r) => r.kind))].filter((k) => GROUPS[k])
+  const shown = Object.fromEntries([...VOICES, ...kinds].map((k) => [k, true]))
+
+  root.append(el('p', { class: 'sub' }, `Lower is better. Test: ${data.test}. Each point is one engine commit, in ` +
+    'commit order. Dashed lines: other engines on the same test and judges, named in the key under each panel. Tap a point, a line or a key entry to hear it.'))
+
+  // legend: series and reference groups, as toggles
+  const legend = el('div', { class: 'legend', role: 'group', 'aria-label': 'Show or hide series' })
+  const swatch = (color, dash, dot) => `<svg aria-hidden="true" viewBox="0 0 26 12"><line x1="1" x2="25" y1="6" y2="6" ` +
+    `stroke="${color}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''}/>` +
+    (dot ? `<circle cx="13" cy="6" r="3.5" fill="${color}"/>` : '') + '</svg>'
+  for (const k of [...VOICES, ...kinds]) {
+    const b = el('button', { type: 'button', 'data-key': k, 'aria-pressed': 'true' })
+    const isV = VOICES.includes(k)
+    b.innerHTML = swatch(isV ? `var(--series-${k})` : 'var(--text-secondary)', isV ? '' : GROUPS[k].dash, isV)
+    b.append(isV ? k : GROUPS[k].name + (k === 'real' ? ' (different sentences)' : ''))
+    b.addEventListener('click', () => {
+      shown[k] = !shown[k]
+      b.setAttribute('aria-pressed', String(shown[k]))
+      draw()
+    })
+    legend.append(b)
+  }
+  root.append(legend)
+
+  // player: what a tap selected
+  const player = el('div', { class: 'player' })
+  const cap = el('div', { class: 'cap' }, 'Tap a point (a commit), a dashed line or a key entry (another engine) to hear the sample sentence.')
+  const audio = el('audio', { controls: '', preload: 'none' })
+  player.append(cap, audio)
+  root.append(player)
+  const play = (src, caption) => {
+    cap.textContent = caption
+    if (!src) { audio.removeAttribute('src'); return }
+    audio.src = base + src
+    audio.play().catch(() => {})
+  }
+
+  const panels = el('div', { class: 'panels' })
+  root.append(panels)
+  const yMax = d3.max([...data.points, ...data.references], (d) => d.wer)
+
+  function drawPanel(div, j) {
+    div.textContent = ''
+    div.append(el('h3', {}, data.judges[j]))
+    const W = Math.max(300, Math.round(div.clientWidth || 360))
+    const H = W < 500 ? 300 : 340
+    const m = { t: 12, r: 70, b: 86, l: 40 }
+    const svg = d3.select(div).append('svg').attr('class', 'chart').attr('width', W).attr('height', H)
+      .attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', `Word error rate by commit, judge ${data.judges[j]}; table view below`)
+    const tip = d3.select(div).append('div').attr('class', 'tip')
+    const x = d3.scalePoint().domain(commits.map((c) => c.sha)).range([m.l, W - m.r]).padding(0.3)
+    const y = d3.scaleLinear().domain([0, Math.ceil(yMax / 10) * 10]).range([H - m.b, m.t])
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''))
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%'))
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickFormat((s) => byS[s].label))
+      .selectAll('text').attr('transform', 'rotate(-55)').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.3em')
+
+    // reference lines, under the data; named in the key under the panel (in-plot labels collided with the series)
+    const refs = data.references.filter((r) => r.judge === j && shown[r.kind] && (r.voice === 'mixed' || shown[r.voice]))
+      .sort((a, b) => a.wer - b.wer)
+    const rg = svg.append('g').attr('class', 'ref')
+    for (const r of refs) {
+      rg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(r.wer)).attr('y2', y(r.wer))
+        .attr('stroke', refColor(r)).attr('stroke-dasharray', GROUPS[r.kind]?.dash || null)
+    }
+    // commit series
+    const pts = {}
+    for (const v of VOICES) {
+      pts[v] = commits.map((c) => data.points.find((p) => p.commit === c.sha && p.voice === v && p.judge === j)).filter(Boolean)
+      if (!shown[v]) continue
+      const g = svg.append('g')
+      g.append('path').datum(pts[v]).attr('fill', 'none').attr('stroke', `var(--series-${v})`).attr('stroke-width', 2)
+        .attr('stroke-linejoin', 'round').attr('d', d3.line().x((d) => x(d.commit)).y((d) => y(d.wer)))
+      g.selectAll('circle').data(pts[v]).join('circle').attr('cx', (d) => x(d.commit)).attr('cy', (d) => y(d.wer))
+        .attr('r', 4).attr('fill', `var(--series-${v})`).attr('stroke', 'var(--surface-1)').attr('stroke-width', 2)
+      const last = pts[v][pts[v].length - 1]
+      if (last) g.append('text').attr('class', 'endlabel').attr('x', x(last.commit) + 8).attr('y', y(last.wer))
+        .attr('dy', v === 'man' ? '0.9em' : '-0.3em').text(`${v} ${last.wer.toFixed(0)}%`)
+    }
+    const hair = svg.append('line').attr('class', 'hair').attr('y1', m.t).attr('y2', H - m.b).style('display', 'none')
+    const hit = svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b)
+      .attr('fill', 'transparent').style('cursor', 'pointer')
+
+    const nearestCommit = (px) => commits.reduce((a, b) => (Math.abs(x(b.sha) - px) < Math.abs(x(a.sha) - px) ? b : a))
+    const show = (ev) => {
+      const [px] = d3.pointer(ev, svg.node())
+      const c = nearestCommit(px)
+      hair.style('display', null).attr('x1', x(c.sha)).attr('x2', x(c.sha))
+      tip.style('display', 'block').html('')
+      tip.append('div').append('b').text(c.label)
+      tip.append('div').attr('class', 'm').text(`${c.sha} - ${fmtT(c.time)}`)
+      for (const v of VOICES) {
+        if (!shown[v]) continue
+        const p = pts[v].find((q) => q.commit === c.sha)
+        const row = tip.append('div')
+        row.append('i').style('background', `var(--series-${v})`)
+        row.append('span').text(v + ' ')
+        row.append('span').attr('class', 'v').text(p ? p.wer.toFixed(1) + '%' : 'no voice')
+      }
+      tip.append('div').attr('class', 'm').text(c.subject.replace(/^geckopeach:\s*/, '').slice(0, 70))
+      const left = x(c.sha), tw = tip.node().offsetWidth
+      tip.style('left', Math.max(0, Math.min(W - tw, left + (left > W / 2 ? -tw - 10 : 10))) + 'px')
+        .style('top', (m.t + 30) + 'px')
+    }
+    // a tap plays the nearest point (commit + voice) or the nearest reference line, whichever is closer
+    const pick = (ev) => {
+      show(ev)
+      const [px, py] = d3.pointer(ev, svg.node())
+      let best = null, bd = 1e9
+      for (const v of VOICES) {
+        if (!shown[v]) continue
+        for (const p of pts[v]) {
+          const dd = Math.hypot(x(p.commit) - px, y(p.wer) - py)
+          if (dd < bd) { bd = dd; best = { p, v } }
+        }
+      }
+      let rb = null, rd = 1e9
+      for (const r of refs) { const dd = Math.abs(y(r.wer) - py); if (dd < rd) { rd = dd; rb = r } }
+      if (rb && rd < 12 && rd < bd) playRef(rb)
+      else if (best) {
+        const c = byS[best.p.commit]
+        play(c.samples?.[best.v], `Commit ${c.sha} "${c.label}", ${best.v} - ` +
+          `${data.judges[j].replace(/ \(.*/, '')} ${best.p.wer.toFixed(1)}%. "${data.sample_text}"`)
+      }
+    }
+    hit.on('pointermove', show).on('click', pick)
+      .on('pointerleave', () => { hair.style('display', 'none'); tip.style('display', 'none') })
+
+    // key: one button per reference line, lowest first; a tap plays its clip
+    const key = d3.select(div).append('ul').attr('class', 'refkey').attr('aria-label', 'Reference lines')
+    for (const r of refs) {
+      const b = key.append('li').append('button').attr('type', 'button').on('click', () => playRef(r))
+      b.html(`<svg aria-hidden="true" viewBox="0 0 26 12"><line x1="1" x2="25" y1="6" y2="6" stroke="${refColor(r)}" ` +
+        `stroke-width="2" ${GROUPS[r.kind]?.dash ? `stroke-dasharray="${GROUPS[r.kind].dash}"` : ''}/></svg>`)
+      b.append('span').text(refLabel(r) + ' ')
+      b.append('span').attr('class', 'v').text(r.wer.toFixed(1) + '%')
+      if (r.sentences === 'different') b.append('span').attr('class', 'm').text(' different sentences')
+    }
+    function playRef(r) {
+      play(r.sample, `${r.name}${r.voice === 'mixed' ? '' : ', ' + r.voice} - ${data.judges[j].replace(/ \(.*/, '')} ` +
+        `${r.wer.toFixed(1)}%${r.sentences === 'different' ? ' (different sentences)' : ''}. ` +
+        (r.sample ? `"${r.sample_text}"` : 'No sample clip.'))
+    }
+  }
+
+  const divs = judges.map((j) => {
+    const d = el('section', { class: 'panel' })
+    panels.append(d)
+    return [d, j]
+  })
+  function draw() { for (const [d, j] of divs) drawPanel(d, j) }
+  draw()
+  let lastW = panels.clientWidth
+  new ResizeObserver(() => { if (Math.abs(panels.clientWidth - lastW) > 8) { lastW = panels.clientWidth; draw() } }).observe(panels)
+
+  // table view
+  const det = el('details')
+  det.append(el('summary', {}, 'Table view'))
+  const t = d3.select(det).append('div').attr('class', 'tablewrap').append('table')
+  const cols = judges.flatMap((j) => VOICES.map((v) => [j, v]))
+  const hr = t.append('thead').append('tr')
+  for (const h of ['commit', 'label', 'time (UTC)']) hr.append('th').text(h)
+  for (const [j, v] of cols) hr.append('th').text(`${j} ${v}`)
+  const tb = t.append('tbody')
+  for (const c of commits) {
+    const tr = tb.append('tr')
+    tr.append('td').text(c.sha); tr.append('td').text(c.label); tr.append('td').text(fmtT(c.time))
+    for (const [j, v] of cols) {
+      const p = data.points.find((q) => q.commit === c.sha && q.voice === v && q.judge === j)
+      tr.append('td').text(p ? p.wer.toFixed(1) : '-')
+    }
+  }
+  const seen = new Set()
+  for (const r of data.references) {
+    if (seen.has(r.kind)) continue
+    seen.add(r.kind)
+    const tr = tb.append('tr')
+    tr.append('td').text('reference')
+    tr.append('td').text(GROUPS[r.kind]?.name || r.name)
+    tr.append('td').text(r.sentences === 'different' ? 'different sentences' : 'same sentences')
+    for (const [j, v] of cols) {
+      const q = data.references.find((s) => s.kind === r.kind && s.judge === j && (s.voice === v || s.voice === 'mixed'))
+      tr.append('td').text(q ? q.wer.toFixed(1) : '')
+    }
+  }
+  root.append(det)
+  const notes = el('p', { class: 'notes' })
+  notes.textContent = 'References: ' + kinds.map((k) => {
+    const r = data.references.find((q) => q.kind === k)
+    return `${GROUPS[k].name}: ${r.note}`
+  }).join('; ') + `. Sample sentence: "${data.sample_text}". Tool: ${data.tool}.`
+  root.append(notes)
+  return data
+}

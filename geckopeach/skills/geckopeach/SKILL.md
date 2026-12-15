@@ -637,6 +637,23 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
   engine 1470-1530 everywhere); `GESTURE_KNOBS.contactShareWeak` (closure lead share after a weak vowel, 0.6 = as
   stressed) is there for that test, but the lead is limited by the time-to-contact, not the share. EY OW unchanged.
 
+## Pages
+
+One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
+Top: the live voice (AudioContext starts on the first Speak). Then `#best` (Best sentences: `bench/showcase/`,
+`tools/showcase.py --work <dir>`; kept = 0 word errors on both Parakeet-TDT and Whisper small.en), `#progress` (the
+WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the docs, the skill).
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by the hub and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; the hub loads the chart when `#progress` nears view.
+- Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
+  `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
+  Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
+  References: eSpeak NG, CHIMERA (rendered here on the same 30 sentences), formant and hybrid backends (man; id
+  `formant-<engine sha>`, an older id drops out of the JSON), real speech (different sentences).
+- Clips: `bench/history/<sha|ref>-<voice>.mp3` (sentence SAMPLE, bench encoding), tap a point or a reference to play.
+- After an engine commit: add it to COMMITS, run wer-history.py, then showcase.py, and commit the JSON, CSV and clips.
+- Test: headless Chromium at 390x800 and 1280x900; Speak, chart, clip load, no console errors (2026-12-15: pass).
+
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
   github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).

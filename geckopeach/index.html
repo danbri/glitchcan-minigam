@@ -25,13 +25,28 @@
   #status { font-size: 0.9rem; color: var(--muted); }
   details { margin-top: 1rem; }
   a { color: var(--accent); }
+  h2 { font-size: 1.2rem; margin: 2rem 0 0.4rem; }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 1rem; font-size: 0.95rem; }
+  .sc-voices { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 40rem) { .sc-voices { grid-template-columns: 1fr 1fr; } }
+  .sc-voices h3 { font-size: 1rem; margin: 0 0 0.3rem; }
+  .sc-voices ul { list-style: none; margin: 0; padding: 0; }
+  .sc-voices li { background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.6rem; margin: 0 0 0.5rem; }
+  .sc-voices li p { margin: 0 0 0.3rem; }
+  .sc-voices audio { width: 100%; height: 2.5rem; }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  ul.links { padding-left: 1.2rem; }
+  ul.links li { margin: 0.35rem 0; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
+<link rel="stylesheet" href="wer-chart.css">
 </head>
 <body>
 <main>
   <h1>Geckopeach</h1>
   <p class="lede">A voice made by simulating the human vocal tract on the audio thread: a glottal pulse model, a 40 to 50 section waveguide tube with a nose, and turbulence at constrictions. No recordings. The vowel shapes are fitted to measured formants of 139 speakers.</p>
+
+  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
 
   <label for="text" class="visually-hidden">Text to speak</label>
   <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
@@ -60,6 +75,29 @@
     <p>Vowel shapes were trained so the simulated tract gives the mean F1 to F3 of Hillenbrand et al. (1995) for men, women, boys and girls. <a href="train.html">Train them again in your browser with WebGPU</a>.</p>
     <p>Source and design notes: <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">geckopeach on GitHub</a>.</p>
   </details>
+
+  <section id="best" aria-labelledby="best-h">
+    <h2 id="best-h">Best sentences</h2>
+    <p class="muted" id="sc-sub">Loading...</p>
+    <div class="sc-voices" id="sc"></div>
+  </section>
+
+  <section id="progress" aria-labelledby="progress-h">
+    <h2 id="progress-h">Progress: word error rate by engine commit</h2>
+    <div id="chart"><p class="muted">The chart loads when you scroll here.</p></div>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <h2 id="more-h">Bench, training, docs</h2>
+    <ul class="links">
+      <li><a href="bench.html">Listening bench</a>: the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA, blind A/B pairs, and all machine scores.</li>
+      <li><a href="train.html">Train the vowel shapes</a> in your browser with WebGPU.</li>
+      <li><a href="wer-history.html">Word error rate chart</a> on its own page (the same chart as above).</li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a> (scores, every change and its measurement).</li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">Landscape</a>: other articulatory and formant synthesisers.</li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md">Skill</a> (how to work on the engine) and <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">source</a>.</li>
+    </ul>
+  </section>
 </main>
 <script type="module">
 import { GeckoPeach } from './src/geckopeach.js'
@@ -163,6 +201,45 @@ function draw() {
   }
 }
 draw()
+
+// Best sentences: bench/showcase/showcase.json, written by tools/showcase.py.
+fetch('bench/showcase/showcase.json', { cache: 'no-cache' }).then((r) => r.json()).then((sc) => {
+  $('sc-sub').textContent = `Held-out sentences that engine ${sc.engine} says so that both speech recognisers ` +
+    `(Parakeet-TDT and Whisper small.en) write every word right. Rebuilt by ${sc.tool} on ${sc.date}.`
+  for (const v of ['man', 'woman']) {
+    const d = sc.voices[v]
+    const box = document.createElement('div')
+    const h = document.createElement('h3')
+    h.textContent = `${v}: ${d.right} of ${d.n}`
+    const ul = document.createElement('ul')
+    for (const s of d.sentences) {
+      const li = document.createElement('li')
+      const p = document.createElement('p')
+      p.textContent = s.text
+      const a = document.createElement('audio')
+      a.controls = true
+      a.preload = 'none'
+      a.src = s.src
+      a.setAttribute('aria-label', `${v}: ${s.text}`)
+      li.append(p, a)
+      ul.append(li)
+    }
+    box.append(h, ul)
+    $('sc').append(box)
+  }
+}).catch((e) => ($('sc-sub').textContent = 'Could not load the best sentences: ' + e.message))
+
+// Progress chart: wer-chart.js (shared with wer-history.html); D3 loads when the section comes near.
+const chartEl = $('chart')
+const io = new IntersectionObserver(async (es) => {
+  if (!es.some((e) => e.isIntersecting)) return
+  io.disconnect()
+  try {
+    const { mountWerChart } = await import('./wer-chart.js')
+    await mountWerChart(chartEl)
+  } catch (e) { chartEl.textContent = 'Could not load the chart: ' + e.message }
+}, { rootMargin: '600px' })
+io.observe(chartEl)
 </script>
 </body>
 </html>

@@ -69,3 +69,15 @@ caaaffec,stressed vowels,2026-12-15T20:00:40+00:00,woman,whisper-small,24.8
 espeak,eSpeak NG,,man,whisper-small,12.4
 espeak,eSpeak NG,,woman,whisper-small,16.7
 librispeech,"real speech (LibriSpeech 10, other texts)",,mixed,whisper-small,4.7
+dcbfb533,woman voice bar,2026-12-15T21:40:08+00:00,man,parakeet-tdt,9.0
+dcbfb533,woman voice bar,2026-12-15T21:40:08+00:00,woman,parakeet-tdt,16.7
+chimera,CHIMERA male,,man,parakeet-tdt,19.7
+chimera,CHIMERA female,,woman,parakeet-tdt,25.6
+formant-dcbfb533,Geckopeach formant backend,,man,parakeet-tdt,17.9
+hybrid-dcbfb533,Geckopeach hybrid backend,,man,parakeet-tdt,15.0
+dcbfb533,woman voice bar,2026-12-15T21:40:08+00:00,man,whisper-small,19.2
+dcbfb533,woman voice bar,2026-12-15T21:40:08+00:00,woman,whisper-small,26.9
+chimera,CHIMERA male,,man,whisper-small,22.2
+chimera,CHIMERA female,,woman,whisper-small,22.6
+formant-dcbfb533,Geckopeach formant backend,,man,whisper-small,22.2
+hybrid-dcbfb533,Geckopeach hybrid backend,,man,whisper-small,20.9

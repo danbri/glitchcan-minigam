@@ -5,103 +5,178 @@
   "parakeet-tdt": "Parakeet-TDT 0.6B v2 (int8, sherpa-onnx)",
   "whisper-small": "Whisper small.en (faster-whisper int8, beam 5, temperature 0, seeded)"
  },
+ "sample_text": "The small pup gnawed a hole in the sock.",
  "tool": "geckopeach/tools/wer-history.py",
  "commits": [
   {
    "sha": "b3782b98",
    "label": "first build",
    "time": "2026-12-15T07:34:36+00:00",
-   "subject": "geckopeach: physically modelled speech and song in the browser, vowel shapes trained on Hillenbrand 1995, WebGPU formant search"
+   "subject": "geckopeach: physically modelled speech and song in the browser, vowel shapes trained on Hillenbrand 1995, WebGPU formant search",
+   "samples": {
+    "man": "bench/history/b3782b98-man.mp3",
+    "woman": "bench/history/b3782b98-woman.mp3"
+   }
   },
   {
    "sha": "d6db8b9e",
    "label": "consonants v1",
    "time": "2026-12-15T08:48:33+00:00",
-   "subject": "geckopeach: consonants from an aerodynamic noise model"
+   "subject": "geckopeach: consonants from an aerodynamic noise model",
+   "samples": {
+    "man": "bench/history/d6db8b9e-man.mp3",
+    "woman": "bench/history/d6db8b9e-woman.mp3"
+   }
   },
   {
    "sha": "9e37108e",
    "label": "vowels move",
    "time": "2026-12-15T09:00:14+00:00",
-   "subject": "geckopeach: vowels move, brighter source, closures close, rise-fall pitch"
+   "subject": "geckopeach: vowels move, brighter source, closures close, rise-fall pitch",
+   "samples": {
+    "man": "bench/history/9e37108e-man.mp3",
+    "woman": "bench/history/9e37108e-woman.mp3"
+   }
   },
   {
    "sha": "9e074375",
    "label": "front end",
    "time": "2026-12-15T09:35:04+00:00",
-   "subject": "geckopeach: weak forms of function words off by default"
+   "subject": "geckopeach: weak forms of function words off by default",
+   "samples": {
+    "man": "bench/history/9e074375-man.mp3",
+    "woman": "bench/history/9e074375-woman.mp3"
+   }
   },
   {
    "sha": "e1c119ca",
    "label": "tube acoustics",
    "time": "2026-12-15T12:29:53+00:00",
-   "subject": "geckopeach: restore tube output level (outGain 3.4) against bypass sources; acoustics numbers after rebase"
+   "subject": "geckopeach: restore tube output level (outGain 3.4) against bypass sources; acoustics numbers after rebase",
+   "samples": {
+    "man": "bench/history/e1c119ca-man.mp3",
+    "woman": "bench/history/e1c119ca-woman.mp3"
+   }
   },
   {
    "sha": "1775e954",
    "label": "obstruent noise",
    "time": "2026-12-15T13:20:45+00:00",
-   "subject": "geckopeach: fricatives, bursts and aspiration fitted per place to CMU ARCTIC bdl/slt"
+   "subject": "geckopeach: fricatives, bursts and aspiration fitted per place to CMU ARCTIC bdl/slt",
+   "samples": {
+    "man": "bench/history/1775e954-man.mp3",
+    "woman": "bench/history/1775e954-woman.mp3"
+   }
   },
   {
    "sha": "00d92469",
    "label": "prominence",
    "time": "2026-12-15T13:32:54+00:00",
-   "subject": "geckopeach: per-syllable prominence (effort via lung pressure, fold excitation and Rd), weak-vowel durations and reduction matched to CMU ARCTIC bdl"
+   "subject": "geckopeach: per-syllable prominence (effort via lung pressure, fold excitation and Rd), weak-vowel durations and reduction matched to CMU ARCTIC bdl",
+   "samples": {
+    "man": "bench/history/00d92469-man.mp3",
+    "woman": "bench/history/00d92469-woman.mp3"
+   }
   },
   {
    "sha": "90d70148",
    "label": "onsets",
    "time": "2026-12-15T14:15:05+00:00",
-   "subject": "geckopeach: word onsets - velar fronting, phrase-initial constrictions, per-voice lip noise"
+   "subject": "geckopeach: word onsets - velar fronting, phrase-initial constrictions, per-voice lip noise",
+   "samples": {
+    "man": "bench/history/90d70148-man.mp3",
+    "woman": "bench/history/90d70148-woman.mp3"
+   }
   },
   {
    "sha": "97a2690e",
    "label": "/h/",
    "time": "2026-12-15T14:44:22+00:00",
-   "subject": "geckopeach: phrase-initial /h/ opens the glottis gradually (heard as a stop before)"
+   "subject": "geckopeach: phrase-initial /h/ opens the glottis gradually (heard as a stop before)",
+   "samples": {
+    "man": "bench/history/97a2690e-man.mp3",
+    "woman": "bench/history/97a2690e-woman.mp3"
+   }
   },
   {
    "sha": "f3923211",
    "label": "transitions",
    "time": "2026-12-15T14:49:38+00:00",
-   "subject": "Restore files that 17aa0ae2 reverted by mistake (lucidleangoose, geckopeach phonemes/tract-core, /h/ onset)"
+   "subject": "Restore files that 17aa0ae2 reverted by mistake (lucidleangoose, geckopeach phonemes/tract-core, /h/ onset)",
+   "samples": {
+    "man": "bench/history/f3923211-man.mp3",
+    "woman": "bench/history/f3923211-woman.mp3"
+   }
   },
   {
    "sha": "906026c9",
    "label": "woman voice",
    "time": "2026-12-15T15:35:20+00:00",
-   "subject": "geckopeach: woman voice - half the man's vowel shapes (passes the tightened vowel check), numbers on current master"
+   "subject": "geckopeach: woman voice - half the man's vowel shapes (passes the tightened vowel check), numbers on current master",
+   "samples": {
+    "man": "bench/history/906026c9-man.mp3",
+    "woman": "bench/history/906026c9-woman.mp3"
+   }
   },
   {
    "sha": "4cb0e2b3",
    "label": "vowel timing",
    "time": "2026-12-15T16:55:53+00:00",
-   "subject": "geckopeach: connected-speech vowel durations and diphthong glide timing from CMU ARCTIC bdl"
+   "subject": "geckopeach: connected-speech vowel durations and diphthong glide timing from CMU ARCTIC bdl",
+   "samples": {
+    "man": "bench/history/4cb0e2b3-man.mp3",
+    "woman": "bench/history/4cb0e2b3-woman.mp3"
+   }
   },
   {
    "sha": "1dacc7d7",
    "label": "vowel retrain",
    "time": "2026-12-15T16:55:54+00:00",
-   "subject": "geckopeach: retrain woman, boy and girl vowels with a non-uniform tract, a fit prior and a 2.3 cm lip bound"
+   "subject": "geckopeach: retrain woman, boy and girl vowels with a non-uniform tract, a fit prior and a 2.3 cm lip bound",
+   "samples": {
+    "man": "bench/history/1dacc7d7-man.mp3",
+    "woman": "bench/history/1dacc7d7-woman.mp3"
+   }
   },
   {
    "sha": "d284a2ec",
    "label": "affricates",
    "time": "2026-12-15T17:53:38+00:00",
-   "subject": "geckopeach: classify judge errors by phone class; fix affricates heard as stops"
+   "subject": "geckopeach: classify judge errors by phone class; fix affricates heard as stops",
+   "samples": {
+    "man": "bench/history/d284a2ec-man.mp3",
+    "woman": "bench/history/d284a2ec-woman.mp3"
+   }
   },
   {
    "sha": "caaaffec",
    "label": "stressed vowels",
    "time": "2026-12-15T20:00:40+00:00",
-   "subject": "geckopeach: stressed vowels - AA further back, AO before /r/ closer, no h-V-d /d/ rise on AA AO AH"
+   "subject": "geckopeach: stressed vowels - AA further back, AO before /r/ closer, no h-V-d /d/ rise on AA AO AH",
+   "samples": {
+    "man": "bench/history/caaaffec-man.mp3",
+    "woman": "bench/history/caaaffec-woman.mp3"
+   }
   },
   {
    "sha": "00770818",
    "label": "stops",
    "time": "2026-12-15T20:17:06+00:00",
-   "subject": "geckopeach: stops by measurement (voiced closures keep voicing, steep voice bar, softer /p/); stop errors 70 > 48"
+   "subject": "geckopeach: stops by measurement (voiced closures keep voicing, steep voice bar, softer /p/); stop errors 70 > 48",
+   "samples": {
+    "man": "bench/history/00770818-man.mp3",
+    "woman": "bench/history/00770818-woman.mp3"
+   }
+  },
+  {
+   "sha": "dcbfb533",
+   "label": "woman voice bar",
+   "time": "2026-12-15T21:40:08+00:00",
+   "subject": "geckopeach: woman voice bar wall 2.4, boy 1.6 - chosen by the four-judge rule (Whisper and Parakeet disagreed)",
+   "samples": {
+    "man": "bench/history/dcbfb533-man.mp3",
+    "woman": "bench/history/dcbfb533-woman.mp3"
+   }
   }
  ],
  "points": [
@@ -488,50 +563,200 @@
    "voice": "woman",
    "judge": "whisper-small",
    "wer": 27.8
+  },
+  {
+   "commit": "dcbfb533",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 9.0
+  },
+  {
+   "commit": "dcbfb533",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 16.7
+  },
+  {
+   "commit": "dcbfb533",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 19.2
+  },
+  {
+   "commit": "dcbfb533",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 26.9
   }
  ],
  "references": [
   {
+   "engine": "espeak",
    "name": "eSpeak NG en-us",
    "kind": "espeak",
    "voice": "man",
    "judge": "parakeet-tdt",
-   "wer": 5.1
+   "wer": 5.1,
+   "sentences": "same",
+   "note": "eSpeak NG 1.51, voice en-us",
+   "sample": "bench/history/espeak-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
   },
   {
+   "engine": "espeak",
    "name": "eSpeak NG en-us+f3",
    "kind": "espeak",
    "voice": "woman",
    "judge": "parakeet-tdt",
-   "wer": 5.6
+   "wer": 5.6,
+   "sentences": "same",
+   "note": "eSpeak NG 1.51, voice en-us+f3",
+   "sample": "bench/history/espeak-woman.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
   },
   {
-   "name": "real speech (LibriSpeech 10, other texts)",
-   "kind": "librispeech",
+   "engine": "librispeech",
+   "name": "real speech",
+   "kind": "real",
    "voice": "mixed",
    "judge": "parakeet-tdt",
-   "wer": 2.8
+   "wer": 2.8,
+   "sentences": "different",
+   "note": "LibriSpeech dev-clean utterances 0-9 (CC BY 4.0), other texts: a level, not the same test",
+   "sample": "bench/history/librispeech.mp3",
+   "sample_text": "Mister quilter is the apostle of the middle classes and we are glad to welcome his gospel"
   },
   {
+   "engine": "espeak",
    "name": "eSpeak NG en-us",
    "kind": "espeak",
    "voice": "man",
    "judge": "whisper-small",
-   "wer": 12.4
+   "wer": 12.4,
+   "sentences": "same",
+   "note": "eSpeak NG 1.51, voice en-us",
+   "sample": "bench/history/espeak-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
   },
   {
+   "engine": "espeak",
    "name": "eSpeak NG en-us+f3",
    "kind": "espeak",
    "voice": "woman",
    "judge": "whisper-small",
-   "wer": 16.7
+   "wer": 16.7,
+   "sentences": "same",
+   "note": "eSpeak NG 1.51, voice en-us+f3",
+   "sample": "bench/history/espeak-woman.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
   },
   {
-   "name": "real speech (LibriSpeech 10, other texts)",
-   "kind": "librispeech",
+   "engine": "librispeech",
+   "name": "real speech",
+   "kind": "real",
    "voice": "mixed",
    "judge": "whisper-small",
-   "wer": 4.7
+   "wer": 4.7,
+   "sentences": "different",
+   "note": "LibriSpeech dev-clean utterances 0-9 (CC BY 4.0), other texts: a level, not the same test",
+   "sample": "bench/history/librispeech.mp3",
+   "sample_text": "Mister quilter is the apostle of the middle classes and we are glad to welcome his gospel"
+  },
+  {
+   "engine": "chimera",
+   "name": "CHIMERA male",
+   "kind": "chimera",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 19.7,
+   "sentences": "same",
+   "note": "CHIMERA (MIT), chimera render text ... male",
+   "sample": "bench/history/chimera-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "chimera",
+   "name": "CHIMERA female",
+   "kind": "chimera",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 25.6,
+   "sentences": "same",
+   "note": "CHIMERA (MIT), chimera render text ... female",
+   "sample": "bench/history/chimera-woman.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "formant-dcbfb533",
+   "name": "Geckopeach formant backend",
+   "kind": "formant",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 17.9,
+   "sentences": "same",
+   "note": "Klatt formant backend on the same score, engine dcbfb533",
+   "sample": "bench/history/formant-dcbfb533-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "hybrid-dcbfb533",
+   "name": "Geckopeach hybrid backend",
+   "kind": "hybrid",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 15.0,
+   "sentences": "same",
+   "note": "tube voice + Klatt frication, engine dcbfb533",
+   "sample": "bench/history/hybrid-dcbfb533-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "chimera",
+   "name": "CHIMERA male",
+   "kind": "chimera",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 22.2,
+   "sentences": "same",
+   "note": "CHIMERA (MIT), chimera render text ... male",
+   "sample": "bench/history/chimera-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "chimera",
+   "name": "CHIMERA female",
+   "kind": "chimera",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 22.6,
+   "sentences": "same",
+   "note": "CHIMERA (MIT), chimera render text ... female",
+   "sample": "bench/history/chimera-woman.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "formant-dcbfb533",
+   "name": "Geckopeach formant backend",
+   "kind": "formant",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 22.2,
+   "sentences": "same",
+   "note": "Klatt formant backend on the same score, engine dcbfb533",
+   "sample": "bench/history/formant-dcbfb533-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "hybrid-dcbfb533",
+   "name": "Geckopeach hybrid backend",
+   "kind": "hybrid",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 20.9,
+   "sentences": "same",
+   "note": "tube voice + Klatt frication, engine dcbfb533",
+   "sample": "bench/history/hybrid-dcbfb533-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
   }
  ]
 }
