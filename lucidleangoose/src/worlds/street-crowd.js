@@ -149,10 +149,10 @@ export function loopRouteOf(loop, side = 4.5) {
 
 /**
  * Mount the crowd. points: the loop in metres (x east, z south); groundAt(x, z) metres; movers() -> [{ id, x, z,
- * r, vx, vz }] in metres; scale: world units a metre (0.1). Sets world.characterSystem (the tools read it) unless
+ * r, vx, vz }] in metres; scale: world units a metre (0.1); statics: the world's StaticField (engine/contact.js). Sets world.characterSystem (the tools read it) unless
  * the world already has one (the lantern market of ?chars=<n>). Returns { system, bodies, stats() } or null.
  */
-export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null }) {
+export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null, statics = null }) {
   if (!options || !points?.length || world.characterSystem) return null
   const loop = loopOf(points)
   const places = loopPlaces(loop, { seed, avoid })
@@ -165,6 +165,8 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
     hoursPerSecond: 1 / 60,
     lod: options.lod,
     route: loopRouteOf(loop),
+    // the world's static field (engine/contact.js): walls and trunks hold the people too
+    statics,
   })
   const root = new Group()
   root.name = 'Characters (' + name + ')'

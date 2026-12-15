@@ -70,12 +70,13 @@ export function createCharacters(options) {
 
 /** createCharacters in steps: a generator that yields every few hundred people and returns the system (a district
  * built over frames, titan-crowd.js). */
-export function* characterSteps({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null, gravity = 9.81 } = {}) {
+export function* characterSteps({ count = 100, seed = 1, places, groundAt = () => 0, hourAt, startHour = 19, hoursPerSecond = 1 / 60, brain = 'rules', lod = {}, roles = null, idPrefix = 'person:', route = null, start = null, gravity = 9.81, statics = null } = {}) {
   if (!places) throw new Error('createCharacters needs places (placeIndex)')
   const L = { ...LOD_DEFAULTS, ...lod }
   const homes = places.byKind('home'), works = places.byKind('work'), stalls = places.byKind('stall'), spots = places.byKind('spot')
   if (!homes.length) throw new Error('createCharacters needs at least one home place')
-  const crowd = new Crowd({ cell: 2 })
+  // statics: the world's shared static field (engine/contact.js: walls, trunks, building edges), when it has one
+  const crowd = new Crowd({ cell: 2, statics })
   for (const p of places.list) if (p.box) crowd.addBox(...p.box, p.id)
   for (const p of places.list) if (p.circle) crowd.addCircle(p.x, p.z, p.circle, p.id)
   const physics = new Xpbd({ capacity: L.secondary * 4 + 512, links: L.secondary * 2 + 256, groundAt })
@@ -792,7 +793,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       // a stall or bench ahead: aim for the corner of its box that is on the way to the target
       const lx = p.x + 1.4 * sin(wantDir), lz = p.z + 1.4 * cos(wantDir)
       for (const st of crowd.staticsNear(lx, lz)) {
-        if (st.kind !== 'box') continue
+        if (st.type !== 'box') continue
         if (lx < st.x0 - p.r || lx > st.x1 + p.r || lz < st.z0 - p.r || lz > st.z1 + p.r) continue
         const tx = target ? target[0] : lx, tz = target ? target[1] : lz
         let best = null, bd = Infinity

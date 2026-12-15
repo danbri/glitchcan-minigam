@@ -231,11 +231,19 @@ function debris(root) {
 // height on screen in pixels (field-gpu.js calls actor.level), with hysteresis.
 const FAR_BELOW = 300,
   NEAR_ABOVE = 340
-export function startCrumble(world, doc = crumble, portrait, { route, start } = {}) {
+/**
+ * Crumble in a world. route, start: the closed route he patrols (world units of 10 m) and the lap fraction where
+ * he begins. contact: the world's contact layer (engine/contact.js): he is a body in it, its corrections push him
+ * off his route (decaying back) and its contacts make him flinch and look (and shake a tree he walks into).
+ * unit: world units a metre (0.1 in the city worlds, 1 in a placed scene's metres). drive(dt) -> { x, z, yaw,
+ * speed, alert, look, label, hit, heavy }: another model moves him (the encounter of spar-physics.js), not the route.
+ * companion: Bramble walks with him (the street worlds).
+ */
+export function startCrumble(world, doc = crumble, portrait, { route, start, contact = null, unit = scale, drive = null, companion = true } = {}) {
   const path = route ? track(route, start ?? 0) : wharf
   const { lap, phase } = path
   const parent = world.add('crumble', new Group())
-  parent.scale.setScalar(scale)
+  parent.scale.setScalar(unit)
   const overlay = new Group()
   parent.add(overlay)
   const shadow = footprints(overlay),
@@ -261,7 +269,27 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     heavy = false
   const ahead = new Vector3(),
     heading = new Vector3(),
-    place = new Vector3()
+    place = new Vector3(),
+    push = new Vector3()
+  // the contact layer's view of him (compound circles from crumble-c-body.js, 1.35e6 kg), and his reactions
+  let flinch = 0,
+    flinchLook = 0,
+    shake = 0
+  const contacts = []
+  const body = contact?.add({
+    id: 'crumble',
+    kind: 'crumble',
+    onContact(ev, other, sign) {
+      // the contact point in his frame: he flinches (a short alert), looks at it, and a trunk he walks into shakes
+      const dx = ev.x - actor.position.x,
+        dz = ev.z - actor.position.z
+      flinch = Math.max(flinch, Math.min(1, 0.3 + ev.speed / 2))
+      flinchLook = Math.max(-0.6, Math.min(0.6, Math.atan2(dx * cos(actor.yaw) - dz * sin(actor.yaw), dx * sin(actor.yaw) + dz * cos(actor.yaw))))
+      if (ev.kind === 'trunk') shake = 1
+      contacts.push({ t: world.time, with: sign > 0 ? ev.b : ev.a, kind: ev.static ? ev.kind : other?.kind, speed: Math.round(ev.speed * 100) / 100 })
+      while (contacts.length > 6) contacts.shift()
+    },
+  })
   const actor = (world.crumble = {
     position: new Vector3(),
     yaw: 0,
@@ -282,7 +310,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     level(eye, camera, height) {
       if (!anatomy || !farAnatomy) return
       parent.getWorldPosition(place)
-      const pixels = screenHeight(eye, place, crumbleCHeight * scale, camera, height)
+      const pixels = screenHeight(eye, place, crumbleCHeight * unit, camera, height)
       const want = far ? pixels < NEAR_ABOVE : pixels < FAR_BELOW
       if (want !== far) {
         far = want
@@ -302,6 +330,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
         label: this.label,
         distance: this.distance,
         impact: this.impact,
+        contacts: contacts.slice(),
       }
     },
   })
@@ -353,18 +382,65 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     actor.alert = smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
     actor.label =
       elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : 'Patrol'
-    const u = phase(actor.distance)
-    path.route.getPointAt(u, actor.position).multiplyScalar(10)
-    path.route.getTangentAt(u, heading)
-    path.route.getTangentAt(u + 11 / lap, ahead)
-    actor.yaw = atan2(heading.x, heading.z)
-    const steering = atan2(ahead.x * heading.z - ahead.z * heading.x, ahead.dot(heading))
-    const look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)
-    parent.position.copy(actor.position).multiplyScalar(scale)
+    let look
+    if (drive) {
+      // another model moves him (spar-physics.js createMelee): position, heading, speed, alert and the slams
+      const d = drive(dt)
+      actor.position.set(d.x, d.y ?? 0, d.z)
+      actor.yaw = d.yaw
+      actor.speed = d.speed
+      actor.alert = d.alert
+      actor.label = d.label
+      if (d.hit) {
+        hit = d.hit
+        heavy = !!d.heavy
+        age = 0
+      }
+      actor.age = age
+      actor.heavy = heavy
+      actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
+      look = d.look ?? 0
+    } else {
+      const u = phase(actor.distance)
+      path.route.getPointAt(u, actor.position).multiplyScalar(10)
+      path.route.getTangentAt(u, heading)
+      path.route.getTangentAt(u + 11 / lap, ahead)
+      actor.yaw = atan2(heading.x, heading.z)
+      const steering = atan2(ahead.x * heading.z - ahead.z * heading.x, ahead.dot(heading))
+      look = 0.51 * steering + 0.27 * sin(t * 0.68) + 0.1 * cos(t * 1.4)
+    }
+    if (body) {
+      // last step's correction (a wall, a trunk, a body) pushes him off the route; it decays back in about 2 s
+      push.x += body.dx
+      push.z += body.dz
+      body.dx = body.dz = 0
+      push.multiplyScalar(exp(-0.5 * dt))
+      actor.position.x += push.x
+      actor.position.z += push.z
+      body.vx = dt > 0 ? (actor.position.x - body.x) / dt : 0
+      body.vz = dt > 0 ? (actor.position.z - body.z) / dt : 0
+      body.x = actor.position.x
+      body.z = actor.position.z
+      body.yaw = actor.yaw
+    }
+    flinch *= exp(-2.5 * dt)
+    shake *= exp(-1.5 * dt)
+    look += flinch * flinchLook
+    parent.position.copy(actor.position).multiplyScalar(unit)
     parent.rotation.y = actor.yaw
-    if (dt > 0) sim.step(dt, { speed: actor.speed, alert: actor.alert, look: max(-0.6, min(0.6, look)) })
+    if (dt > 0) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
     soft.advance(dt)
     pose(look)
+    if (body) {
+      // his hands and feet in the contact layer: the anatomy's limb ends (metres, his frame, +z forward)
+      const ends = ['leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+      for (let i = 0; i < 4; i++) {
+        const e = signals[ends[i]]
+        if (!e) continue
+        body.parts[3 + i][0] = e[0]
+        body.parts[3 + i][1] = e[2]
+      }
+    }
     inside?.frame()
     ;(far ? farAnatomy : anatomy).setChannels(channels)
     actor.fieldProgram ??= anatomy.program
@@ -374,7 +450,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
       shadow(actor.yaw, signals)
     }
     if (hit || overlay.visible) dust(actor, signals, hit)
-    trees?.step(dt, parent, { gust: actor.impact })
+    trees?.step(dt, parent, { gust: Math.max(actor.impact, 0.6 * shake) })
   }
   function setGraph(graph) {
     const next = implicit(graph)
@@ -424,8 +500,9 @@ export function startCrumble(world, doc = crumble, portrait, { route, start } = 
     reach,
   })
   world.animate((t, dt) => move(t, inside.clock.scale(dt)))
+  if (body) world.cleanup?.(() => contact.remove('crumble'))
   const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)
-  actor.companion = addStreetBramble(world, roadPoint, portrait)
+  if (companion) actor.companion = addStreetBramble(world, roadPoint, portrait)
   const p = parent.position
   return {
     camera: [p.x, p.y + 0.105, p.z + 3.3],

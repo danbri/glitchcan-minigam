@@ -228,3 +228,29 @@ export function reactiveTrees(scene) {
   }
   return { step }
 }
+
+/**
+ * The trunks of the registered tree batches in a scene, for the contact layer (engine/contact.js): the base of each
+ * instance in world units, [[x, z, y, height], ...] (the height: the instance's y scale, the tree's height in the
+ * batch's units, times the batch's world scale). The shrubs (crowns past the trunk count) have no trunk.
+ */
+export function trunkPoints(scene) {
+  const out = []
+  const m = new T.Matrix4(),
+    p = new T.Vector3(),
+    q = new T.Quaternion(),
+    k = new T.Vector3(),
+    w = new T.Vector3()
+  scene.traverse((mesh) => {
+    if (!crownsByTrunk.has(mesh)) return
+    mesh.updateWorldMatrix(true, false)
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m)
+      m.decompose(p, q, k)
+      p.applyMatrix4(mesh.matrixWorld)
+      w.setFromMatrixScale(mesh.matrixWorld)
+      out.push([p.x, p.z, p.y, k.y * w.y])
+    }
+  })
+  return out
+}

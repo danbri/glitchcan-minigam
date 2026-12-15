@@ -11,7 +11,9 @@ import { globeSky, lookOf } from '../engine/sun-sky.js'
 import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
-import { mountStreetCrowd, moverOf, streetCrowdOptions } from './street-crowd.js'
+import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
+import { contactCabs, moglobStatics, mountContact } from './moglob-contact.js'
+import { planRoute, SHAPES } from '../engine/contact.js'
 import { startCrumble } from './crumble.js'
 import { loopRoute } from './patrol-route.js'
 import { cellStreamer, tileRoot } from './moglob-cells.js'
@@ -37,6 +39,17 @@ const SCALE = 0.1
 export const MOGLOB_TILES = 'https://moglob.github.io/'
 // Canary Wharf, beside One Canada Square (the model origin).
 const SITE = { lon: -0.0195, lat: 51.5049 }
+// Crumble's route round the walls and trunks: his footprint over a stride (contact.js SHAPES.crumble's trunk, and the
+// ground his hands and feet sweep: measured in #moglob over 30 s of walking, hands at x 4.2 to 7.6 m either side and
+// z 0.6 to 17.4 m ahead, feet at x 1.6 to 5.7 m and z -8.0 to 3.1 m), at most 14 m off the road's centre line, half
+// a metre sideways each 3 m along (engine/contact.js planRoute)
+const SWEEP = [[6, 2, 1.4], [6.2, 8, 1.4], [6.2, 13.5, 1.4], [5.6, 17.2, 1.2], [3.8, -7.5, 1.2], [3.8, -2.5, 1.2], [3.8, 2.5, 1.2]]
+export const CRUMBLE_ROUTE = Object.freeze({
+  parts: [...SHAPES.crumble.parts.filter((p) => p[3] > 0).map(([x, z, r]) => [x, z, r]), ...SWEEP, ...SWEEP.map(([x, z, r]) => [-x, z, r])],
+  maxOffset: 14,
+  step: 3,
+  slew: 0.5,
+})
 const STREET_Y = 3.98 // metres: the London world's road surface (quay 3.8 m + 0.18 m)
 // metres: terrain water farther from the eye is left out of the mirror's portal (see waterAreas).
 const WATER_REACH = 15000
@@ -344,6 +357,7 @@ export async function moglob(world, sun) {
   // Evocative nature: illustrative SDF trees in OSM parks, woods and scrub,
   // on the terrain. ?trees=0 turns them off. docs/sdf-nature-20261214.md
   let greenRings = null // the greens in metres: the street crowd keeps off their grass
+  let greenTrees = null // the trees placed in them (metres): trunks for the contact layer
   if (options.trees.on) {
     try {
       const doc = await fetch(base + 'moglob/greens.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('greens ' + r.status))))
@@ -356,8 +370,9 @@ export async function moglob(world, sun) {
           doc.greens.push([doc.kinds.indexOf(g.kind), g.id, dm(ring), holes.map(dm)])
         }
       greenRings = parseGreens(doc)
+      greenTrees = placeTrees(greenRings)
       trees = createTreeLayer({
-        trees: placeTrees(greenRings),
+        trees: greenTrees,
         groundAt: (x, z) => groundAt(x, z),
         budget: world.moglob.budget,
         governor: world.moglob.governor,
@@ -399,7 +414,21 @@ export async function moglob(world, sun) {
   )
   const roads = files.flat()
   const graph = roadGraph(roads, frame.toLocal, { near: [centre[0], centre[2]], radius: 900 })
-  const loop = walkingLoop(graph, [centre[0], centre[2]])
+  // The contact layer (engine/contact.js, moglob-contact.js): walls from the building footprints, trunks of the
+  // plane trees and the green trees; Crumble, the people, the cabs and the Parkie in it. Crumble's block is the one
+  // of the nearest he fits round (19 m tall, 13 m across the shoulders: some streets here are narrower), and his
+  // route keeps off the walls and trunks by a lateral offset chosen once (planRoute). docs/agent-physics-20261215.md
+  const statics = moglobStatics({ londonMap: world.londonMap, scene: world.scene, scale: SCALE, trees: greenTrees, centre: [centre[0], centre[2]], radius: 1300 })
+  const fit = (points) => {
+    const r = planRoute(points, statics, CRUMBLE_ROUTE)
+    return r.blocked / r.samples
+  }
+  const loop = walkingLoop(graph, [centre[0], centre[2]], { cost: fit })
+  const contact = mountContact(world, { statics, scale: SCALE })
+  if (loop) {
+    loop.plan = planRoute(loop.points, statics, CRUMBLE_ROUTE)
+    world.moglob.crumbleRoute = { samples: loop.plan.samples, before: loop.plan.before, blocked: loop.plan.blocked }
+  }
   const ribbons = new Group()
   ribbons.scale.setScalar(SCALE)
   ribbons.add(roadRibbons(roads, frame.toLocal, [centre[0], centre[2]], 1200, roadY))
@@ -408,13 +437,14 @@ export async function moglob(world, sun) {
 
   let street = null
   if (loop) {
-    street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.points, roadY) })
-    // People on the loop's pavements round Crumble (street-crowd.js)
-    const crumble = moverOf('crumble', 3, () => (world.crumble ? [world.crumble.position.x, world.crumble.position.z] : null))
+    street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.plan.points, roadY), contact })
+    // People on the loop's pavements round Crumble (street-crowd.js), on the same static field; the bodies of the
+    // contact layer near them (Crumble's three circles, the cabs, the Parkie) are their movers
     world.streetCrowd = mountStreetCrowd(world, {
       points: loop.points,
       groundAt: roadY,
-      movers: () => [crumble()].filter(Boolean),
+      statics,
+      movers: () => contact.movers(world.crumble?.position.x ?? centre[0], world.crumble?.position.z ?? centre[2], 400),
       options: streetCrowdOptions(undefined, governor.tier),
       seed: 41,
       name: 'Moglob street',
@@ -435,8 +465,11 @@ export async function moglob(world, sun) {
     : null
   if (cabs) {
     world.moglob.cabs = cabs
+    contactCabs(contact, cabs)
     declareSources(world, ['goose-vehicles'])
   }
+  // the contact layer steps after Crumble, the people, the cabs and the Parkie have moved this frame
+  contact.start()
 
   // Credits: the Sources panel (engine/sources.js, docs/sources-and-credits-20261214.md).
   // The base set is WORLD_SOURCES.moglob; terrain adds its DEM, geoid and world relief.

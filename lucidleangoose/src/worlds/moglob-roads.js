@@ -137,15 +137,21 @@ function area(points) {
 /**
  * Find a closed walking loop near `centre` ([x, z] metres): try the edges at
  * the nearest nodes, keep simple block faces between minLength and
- * maxLength metres, and return the one whose start is nearest.
+ * maxLength metres, and return the one whose start is nearest. With `cost`
+ * (points -> number, lower is better; Infinity rejects), the first `choices`
+ * loops are scored and the cheapest is returned: a giant that does not fit a
+ * narrow street takes another block (engine/contact.js planRoute).
  */
-export function walkingLoop(nodes, centre, { minLength = 250, maxLength = 1600, tries = 40 } = {}) {
+export function walkingLoop(nodes, centre, { minLength = 250, maxLength = 1600, tries = 40, cost = null, choices = 8 } = {}) {
   const sorted = [...nodes.values()]
     .filter((n) => n.out.length)
     .sort(
       (p, q) =>
         Math.hypot(p.x - centre[0], p.z - centre[1]) - Math.hypot(q.x - centre[0], q.z - centre[1]),
     )
+  let best = null,
+    seen = 0
+  const faces = new Set()
   for (const n of sorted.slice(0, tries))
     for (const e of n.out)
       for (const turn of ['right', 'left']) {
@@ -158,7 +164,14 @@ export function walkingLoop(nodes, centre, { minLength = 250, maxLength = 1600, 
         // The outer face of a small network also closes; a block is the one
         // traversed with the face on the turning side.
         if ((turn === 'right') !== area(loop) > 0) continue
-        return { points: loop, length }
+        if (!cost) return { points: loop, length }
+        // the same block found from another of its corners
+        const face = [...keys].sort().join(';')
+        if (faces.has(face)) continue
+        faces.add(face)
+        const c = cost(loop)
+        if (c < (best?.cost ?? Infinity)) best = { points: loop, length, cost: c }
+        if (++seen >= choices) return best
       }
-  return null
+  return best
 }

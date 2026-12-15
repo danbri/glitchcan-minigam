@@ -6,39 +6,30 @@
 // reported as bumps, for the mind (memory, reactions) and the props.
 // Metres, seconds. Docs: docs/characters-20261215.md, section 3.
 
-const NONE = []
+import { StaticField } from '../contact.js'
+
+const out = {}
 
 export class Crowd {
-  constructor({ cell = 2 } = {}) {
+  /** statics: a StaticField (engine/contact.js) shared with the world's other bodies; a private one by default. */
+  constructor({ cell = 2, statics = null } = {}) {
     this.cell = cell
     this.bumpSpeed = 0.5 // closing m/s for a contact to count as a bump
-    this.statics = [] // { kind: 'box', x0, z0, x1, z1, id } | { kind: 'circle', x, z, r, id }
+    this.field = statics ?? new StaticField({ cell: 4 })
     this.pairs = 0
   }
+  get statics() {
+    return this.field.list
+  }
   addBox(x0, z0, x1, z1, id = null) {
-    this.staticCells = null
-    this.statics.push({ kind: 'box', x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1), id })
+    this.field.addBox(x0, z0, x1, z1, id)
   }
   addCircle(x, z, r, id = null) {
-    this.staticCells = null
-    this.statics.push({ kind: 'circle', x, z, r, id })
+    this.field.addCircle(x, z, r, id, 'circle')
   }
-
-  // Statics by 4 m cell, built once (stalls and walls do not move).
+  /** The statics in the 4 m cell of (x, z): stalls, benches, walls, trunks, building edges. */
   staticsNear(x, z) {
-    if (!this.staticCells) {
-      this.staticCells = new Map()
-      for (const st of this.statics) {
-        const [x0, z0, x1, z1] = st.kind === 'box' ? [st.x0, st.z0, st.x1, st.z1] : [st.x - st.r, st.z - st.r, st.x + st.r, st.z + st.r]
-        for (let ix = Math.floor((x0 - 1) / 4); ix <= Math.floor((x1 + 1) / 4); ix++)
-          for (let iz = Math.floor((z0 - 1) / 4); iz <= Math.floor((z1 + 1) / 4); iz++) {
-            const k = ix * 100003 + iz
-            if (!this.staticCells.has(k)) this.staticCells.set(k, [])
-            this.staticCells.get(k).push(st)
-          }
-      }
-    }
-    return this.staticCells.get(Math.floor(x / 4) * 100003 + Math.floor(z / 4)) ?? NONE
+    return this.field.near(x, z)
   }
 
   // A counting-sort grid over the bodies' bounds: no maps, no garbage per frame.
@@ -158,36 +149,13 @@ export class Crowd {
           }
         }
         for (const s of this.staticsNear(a.x, a.z)) {
-          let px, pz
-          if (s.kind === 'box') {
-            px = Math.max(s.x0, Math.min(a.x, s.x1))
-            pz = Math.max(s.z0, Math.min(a.z, s.z1))
-          } else {
-            const ex = a.x - s.x, ez = a.z - s.z
-            const d = Math.hypot(ex, ez) || 1e-6
-            px = s.x + (ex / d) * Math.min(d, s.r)
-            pz = s.z + (ez / d) * Math.min(d, s.r)
-          }
-          const ex = a.x - px, ez = a.z - pz
-          const d2 = ex * ex + ez * ez
-          if (d2 >= a.r * a.r) continue
-          let d = Math.sqrt(d2), nx, nz
-          if (d < 1e-6) {
-            // centre inside a box: out through the nearest side
-            const sides = [a.x - s.x0, s.x1 - a.x, a.z - s.z0, s.z1 - a.z]
-            const m = sides.indexOf(Math.min(...sides))
-            nx = m === 0 ? -1 : m === 1 ? 1 : 0
-            nz = m === 2 ? -1 : m === 3 ? 1 : 0
-            d = -sides[m]
-          } else {
-            nx = ex / d
-            nz = ez / d
-          }
-          a.x += nx * (a.r - d)
-          a.z += nz * (a.r - d)
+          const hit = StaticField.push(s, a.x, a.z, a.r, out)
+          if (!hit) continue
+          a.x += hit.nx * hit.depth
+          a.z += hit.nz * hit.depth
           if (it === 0) {
-            const closing = -(a.vx * nx + a.vz * nz)
-            if (closing > 0.35) events.push({ a: i, b: s.id ?? 'wall', speed: closing, nx: -nx, nz: -nz, static: true })
+            const closing = -(a.vx * hit.nx + a.vz * hit.nz)
+            if (closing > 0.35) events.push({ a: i, b: s.id ?? 'wall', speed: closing, nx: -hit.nx, nz: -hit.nz, static: true })
           }
         }
       }
