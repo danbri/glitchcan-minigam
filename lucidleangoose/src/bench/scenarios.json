@@ -163,6 +163,28 @@
       ]
     },
     {
+      "id": "titancity-towers-phone",
+      "route": "#titancity?place=conway_corner&tier=phone",
+      "about": "titancity at night, the governor's phone tier: Conway Corner (the towers' Life boards), Drift's address of market_1 (the traffic tubes' glass across the view), Ferry Street. For ?benchab=lifeboards and tubeglass.",
+      "warmup_s": 8,
+      "steps": [
+        { "set_time": { "time": "night" }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1_stalls", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "street_1", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "titancity-towers-quest",
+      "route": "#titancity?place=conway_corner&tier=quest",
+      "about": "titancity at night, the governor's quest tier: Conway Corner (the towers' Life boards), Drift's address of market_1 (the traffic tubes' glass across the view), Ferry Street. For ?benchab=lifeboards and tubeglass.",
+      "warmup_s": 8,
+      "steps": [
+        { "set_time": { "time": "night" }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1_stalls", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "street_1", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
       "id": "titancity-wide",
       "route": "#titancity",
       "about": "Drift City streamed by block on the globe frame (docs/titan-world-20261214.md, section 7): the night market, the harbour arm 4 km away (blocks stream in), the whole city from 3 km, then Titan from 800 km.",

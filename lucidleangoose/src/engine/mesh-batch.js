@@ -47,6 +47,9 @@ export function materialKey(m) {
     m.map?.uuid ?? '',
     m.userData?.nightLit ? 1 : 0,
     m.userData?.emitter ?? '',
+    // a shader material draws its own way, and the WebGPU mesh pass picks its look by the name (gpu-facade.js
+    // classifyFacade): two shader materials with the same plain properties are different materials
+    m.isShaderMaterial ? m.name + '|' + m.vertexShader.length + '|' + m.fragmentShader.length : '',
   ].join('|')
 }
 
@@ -175,11 +178,16 @@ export function mergeMeshes(parts) {
   return geometry
 }
 
-/** Merge instanced meshes of one template geometry into one InstancedMesh's data. */
+/**
+ * Merge instanced meshes of one template geometry into one InstancedMesh's data. Instance colours keep a fourth
+ * component when a part has one (data for the shader, for example a tower's Life board, titan-city-plan.js
+ * lifeCode); parts without it get 1 there. colourSize: 0 (no colours), 3 or 4.
+ */
 export function mergeInstances(parts) {
   const count = parts.reduce((t, { mesh }) => t + mesh.count, 0)
   const matrices = new Float32Array(count * 16)
-  const colours = parts.some(({ mesh }) => mesh.instanceColor) ? new Float32Array(count * 3).fill(1) : null
+  const size = parts.some(({ mesh }) => mesh.instanceColor?.itemSize === 4) ? 4 : 3
+  const colours = parts.some(({ mesh }) => mesh.instanceColor) ? new Float32Array(count * size).fill(1) : null
   let k = 0
   for (const { mesh, matrix } of parts) {
     const a = matrix.elements,
@@ -196,13 +204,21 @@ export function mergeInstances(parts) {
         for (let r = 0; r < 4; r++) matrices[d + 4 * c + r] = a[r] * b0 + a[4 + r] * b1 + a[8 + r] * b2 + a[12 + r] * b3
       }
       if (colours && mesh.instanceColor) {
-        colours[3 * k] = mesh.instanceColor.getX(i)
-        colours[3 * k + 1] = mesh.instanceColor.getY(i)
-        colours[3 * k + 2] = mesh.instanceColor.getZ(i)
+        colours[size * k] = mesh.instanceColor.getX(i)
+        colours[size * k + 1] = mesh.instanceColor.getY(i)
+        colours[size * k + 2] = mesh.instanceColor.getZ(i)
+        if (size === 4 && mesh.instanceColor.itemSize === 4) colours[size * k + 3] = mesh.instanceColor.getW(i)
       }
     }
   }
-  return { count, matrices, colours }
+  return { count, matrices, colours, colourSize: colours ? size : 0 }
+}
+
+// Copy n instance colours from src (stride ss) at `from` to dst (stride ds) at `to`; a fourth component the source
+// lacks stays as dst has it (filled with 1).
+function copyColours(dst, ds, src, ss, from, to, n) {
+  if (ds === ss) dst.set(src.subarray(from * ss, (from + n) * ss), to * ds)
+  else for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) dst[(to + i) * ds + j] = src[(from + i) * ss + j]
 }
 
 // A slab: one merged plain mesh of a chunk (one material). Vertices live in
@@ -551,9 +567,9 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
       const matrix = toSource(o, new Matrix4()).premultiply(toBatch)
       if (o.isInstancedMesh && mergeable(o)) {
         const k = geometrySignature(o.geometry) + '#' + materialKey(o.material)
-        const { count, matrices, colours } = mergeInstances([{ mesh: o, matrix }])
+        const { count, matrices, colours, colourSize } = mergeInstances([{ mesh: o, matrix }])
         const list = c.instanced.get(k) ?? []
-        list.push({ from: o, count, matrices, colours, sphere: instanceSphere(o.geometry, matrices, count) })
+        list.push({ from: o, count, matrices, colours, colourSize, sphere: instanceSphere(o.geometry, matrices, count) })
         c.instanced.set(k, list)
       } else if (plain(o)) {
         const k = materialKey(o.material) + '#' + o.renderOrder
@@ -627,7 +643,8 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
     mesh.position.copy(anchor)
     mesh.updateMatrix()
     mesh.matrixAutoUpdate = false
-    const inst = { mesh, cap: 0, top: 0, live: 0, free: [], entries: new Map(), coloured: false, written: 0 }
+    // colourSize: the instance colours' components (0 none, 3, or 4 with data for the shader)
+    const inst = { mesh, cap: 0, top: 0, live: 0, free: [], entries: new Map(), colourSize: 0, written: 0 }
     inst.partial = mesh.userData.partial = { base: ++slabBase, version: 0, floor: 0, log: [] }
     return inst
   }
@@ -635,13 +652,14 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
     const old = inst.mesh.instanceMatrix,
       oldC = inst.mesh.instanceColor
     const matrices = new Float32Array(cap * 16)
-    const colours = inst.coloured ? new Float32Array(cap * 3).fill(1) : null
+    const cs = inst.colourSize
+    const colours = cs ? new Float32Array(cap * cs).fill(1) : null
     if (compact) {
       let at = 0
       for (const list of inst.entries.values())
         for (const e of list) {
           matrices.set(old.array.subarray(e.start * 16, (e.start + e.count) * 16), at * 16)
-          if (colours && oldC) colours.set(oldC.array.subarray(e.start * 3, (e.start + e.count) * 3), at * 3)
+          if (colours && oldC) copyColours(colours, cs, oldC.array, oldC.itemSize, e.start, at, e.count)
           e.start = at
           at += e.count
         }
@@ -649,12 +667,12 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
       inst.free = []
     } else if (inst.cap) {
       matrices.set(old.array.subarray(0, inst.top * 16))
-      if (colours && oldC) colours.set(oldC.array.subarray(0, inst.top * 3))
+      if (colours && oldC) copyColours(colours, cs, oldC.array, oldC.itemSize, 0, 0, inst.top)
     }
     const version = Math.max(old.version, oldC?.version ?? 0) + 1
     inst.mesh.instanceMatrix = new InstancedBufferAttribute(matrices, 16)
     inst.mesh.instanceMatrix.version = version
-    inst.mesh.instanceColor = colours ? new InstancedBufferAttribute(colours, 3) : null
+    inst.mesh.instanceColor = colours ? new InstancedBufferAttribute(colours, cs) : null
     if (colours) inst.mesh.instanceColor.version = version
     inst.cap = cap
     inst.written += inst.top * INSTANCE_BYTES
@@ -671,8 +689,9 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
     }
   }
   function instAdd(inst, item, list) {
-    if (list.some((p) => p.colours) && !inst.coloured) {
-      inst.coloured = true
+    const need = list.reduce((m, p) => Math.max(m, p.colours ? (p.colourSize ?? 3) : 0), 0)
+    if (need > inst.colourSize) {
+      inst.colourSize = need
       if (inst.cap) instResize(inst, inst.cap, false)
     }
     const out = []
@@ -693,10 +712,11 @@ export function createMeshBatcher({ source, name = 'Batch', grid = Infinity, fac
         inst.top += p.count
       }
       inst.mesh.instanceMatrix.array.set(p.matrices, start * 16)
-      if (inst.coloured) {
+      const cs = inst.colourSize
+      if (cs) {
         const c = inst.mesh.instanceColor.array
-        if (p.colours) c.set(p.colours, start * 3)
-        else c.fill(1, start * 3, (start + p.count) * 3)
+        c.fill(1, start * cs, (start + p.count) * cs)
+        if (p.colours) copyColours(c, cs, p.colours, p.colourSize ?? 3, 0, start, p.count)
       }
       instLog(inst, start, p.count)
       inst.written += p.count * INSTANCE_BYTES

@@ -702,7 +702,8 @@ fn ldnTitan(wp:vec3f,n:vec3f,tint:vec3f) -> vec3f {
 // comes from draw.haze.x (the key is Saturn at night) and the lit windows' radiance from draw.haze.w (emissive.js
 // 'window', which follows Drift's window level: day .35, dusk .95, night 1.35); window kinds by lot (grid, ribbon,
 // tall narrow) after scene.wgsl's tower types; Drift's running Life boards (life-board.js, in the albedo slot:
-// driftLife) on one tower in eight, roofs with plant and vents and the odd red light (cheap: no geometry).
+// driftLife) on the towers Drift chooses (the plan's lifeCode per instance), roofs with plant and vents and the odd
+// red light (cheap: no geometry).
 // A Life cell's colour by its class, which is also its fate (scene.wgsl lifeClassCol): an empty cell born next
 // faint blue, alive with one or none amber, two green, three blue, four or more magenta.
 fn ldnDriftLife(k:i32) -> vec3f {
@@ -713,16 +714,11 @@ fn ldnDriftLife(k:i32) -> vec3f {
   if(k==4){return vec3f(.3,.75,1.);}
   return vec3f(1.,.3,.85);
 }
-// The class of a cell of the flat board (64 columns that wrap, 40 rows from the top); 0 without the boards.
-fn ldnDriftLifeK(col:i32,row:i32) -> i32 {
-  if(row<0 || row>=40 || textureDimensions(albedo).y<120u){return 0;}
-  return i32(round(textureLoad(albedo,vec2i(((col%64)+64)%64,row),0).r*5.));
-}
 // Drift's light on a facade: the key (sun, or Saturn at night) and the sky over pi; the sun's height from haze.x.
 fn ldnDriftLight(n:vec3f,sun:vec3f) -> vec3f {
   return draw.key.rgb*.3183099*max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y)+mix(draw.down.rgb,draw.up.rgb,.5+.5*n.y)*.3183099;
 }
-fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
+fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f,life:vec4f) -> vec3f {
   let m=wp*10.;
   // derivatives first: they must be taken in uniform control flow (before the roof branch)
   let u=(m.x+m.z);
@@ -765,20 +761,38 @@ fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
   c=mix(c,c*.45,win*wall);
   c+=win*on*wall*warm*(.25+1.5*ldnTitanHash(floor(m.xz)+lot))*draw.haze.w;
   c+=vec3f(.041,.014,.01)*smoothstep(.89,.92,fract(m.y*.059));
-  // Drift's flat Life board on one tower in eight (scene.wgsl lifeF): cells of a pane under a transom, 1.5 m by
-  // 1.8 m, 40 rows down from the board's top (here 24 to 54 m up plus 72 m, Drift's top of the top tier being
-  // unknown in a merged batch), each face its own run of columns (16 apart), light as Drift's (1.6 + 0.8 W) against
-  // its windows' 0.9 W, so in the window emitter's radiance (haze.w)
-  if(kind>.875 && m.y>24.){
-    let top=96.+30.*ldnTitanHash(lot+.5);
-    let fyF=(top-m.y)/1.8;
-    if(fyF>=0. && fyF<40.){
+  // Drift's Life boards, on the towers Drift puts them on (titan-city-plan.js lifeCode in life.x: 2 + the board's top
+  // in metres + the tower's column offset / 64, negative for a round board; life.yz the tower's centre, life.w a round
+  // board's row height). A flat board (scene.wgsl lifeF): cells of a pane under a transom, 1.5 m by 1.8 m, 40 rows
+  // from the top of the top tier, each face its own run of columns (16 apart). A round board (lifeT): 32 columns
+  // round the tower, 80 rows of life.w from its top (rows 40 to 119 of the texture). Light as Drift's (1.6 + 0.8 W)
+  // against its windows' 0.9 W, so in the window emitter's radiance (haze.w).
+  if(abs(life.x)>1.5 && textureDimensions(albedo).y>=120u){
+    let code=abs(life.x)-2.;
+    let top=floor(code);
+    var col=i32(round(fract(code)*64.));
+    var row=-1.;
+    var fyF=0.;
+    var gx=fract(u/1.5);
+    if(life.x>0.){
+      fyF=(top-m.y)/1.8;
       let face=select(select(2,0,n.x>0.),select(3,1,n.z>0.),abs(n.z)>abs(n.x));
-      let col=i32(floor(u/1.5))+face*16+i32(ldnTitanHash(lot*.37)*63.);
-      let lc=ldnDriftLife(ldnDriftLifeK(col,i32(floor(fyF))));
-      let gx=fract(u/1.5); let gy=fract(fyF);
+      col+=i32(floor(u/1.5))+face*16;
+      if(fyF>=0. && fyF<40.){row=floor(fyF);}
+    }else{
+      fyF=(top-m.y)/life.w;
+      let d=wp.xz-life.yz;
+      let ang=fract(atan2(d.y,d.x)/6.2831853+1.);
+      col=((i32(floor(ang*32.))%32)+32)%32;
+      gx=fract(ang*32.);
+      if(fyF>=0. && fyF<80.){row=40.+floor(fyF);}
+    }
+    if(row>=0. && wall>.5){
+      let k=i32(round(textureLoad(albedo,vec2i(select(((col%64)+64)%64,col,life.x<0.),i32(row)),0).r*5.));
+      let lc=ldnDriftLife(k);
+      let gy=fract(fyF);
       let pane=1.-max(1.-smoothstep(.02,.045,min(gx,1.-gx)),1.-smoothstep(.03,.07,min(gy,1.-gy)));
-      c=c*.25+lc*pane*wall*draw.haze.w*(1.6+.8*W)/(.9*W);
+      c=c*.25+lc*pane*draw.haze.w*(1.6+.8*W)/(.9*W);
     }
   }
   return c;
@@ -832,7 +846,7 @@ fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,p
     case 2u: {return ldnRoof(local,tint,sun,v);}
     case 3u: {return ldnQuay(local,tint,wall.xyz,v,sun,sh);}
     case 4u: {return ldnTitan(wp,n,tint);}
-    case 5u: {return ldnDrift(wp,n,tint,sun);}
+    case 5u: {return ldnDrift(wp,n,tint,sun,wall);}
     case 6u: {return ldnDriftStone(wp,n,sun);}
     default: {return tint;}
   }

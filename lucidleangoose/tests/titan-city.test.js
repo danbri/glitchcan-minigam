@@ -296,3 +296,50 @@ test("the night market's look (section 10): strings of lanterns, Drift's street 
   assert.ok(stone > 0 && sides > 0, 'stone walls ' + stone + ', of them on a market side ' + sides)
   assert.equal(BLOCK_LOTS, 8)
 })
+
+test("Life boards on the towers Drift puts them on (scene.wgsl lifeF, lifeT), round towers as drums, Drift's ambient", async () => {
+  const { lifeCode, lifeOf } = await import('../src/worlds/titan-city-plan.js')
+  const { driftAmbient, DRIFT_TOD } = await import('../src/worlds/titan-city.js')
+  // the code round-trips: kind, top in whole metres, the column offset
+  assert.deepEqual(lifeOf(lifeCode('flat', 120.4, 7919 * 3 + 104729 * -2)), { kind: 'flat', top: 120, column: (7919 * 3 + 104729 * -2) & 63 })
+  assert.deepEqual(lifeOf(lifeCode('round', 60, 45)), { kind: 'round', top: 60, column: 45 })
+  assert.equal(lifeOf(1).kind, null)
+  // Drift's shares over a 9 x 9 block area: flat boards on half the tall stepped towers and 15 % of the low ones,
+  // round boards on 85 % of the tall round towers and a quarter of the low ones; the dorms and stone have none
+  const n = { flatTall: [0, 0], flatLow: [0, 0], roundTall: [0, 0], roundLow: [0, 0] }
+  let drums = 0
+  for (let i = -4; i <= 4; i++)
+    for (let j = -4; j <= 4; j++) {
+      const pl = planBlock(gen, i, j, { tubes: false })
+      for (const l of pl.lots.filter((l) => l.typ === 1 && l.zone !== 6)) {
+        const parts = pl.parts.filter((p) => Math.abs(p.x - l.x) < 1e-9 && Math.abs(p.z - l.z) < 1e-9 && (p.mesh === 'wall' || p.mesh === 'round') && p.y < l.h)
+        if (!parts.length || parts.some((p) => p.stone)) continue
+        const life = lifeOf(parts[0].life ?? 1)
+        const tall = l.h >= 43.2
+        if (l.v < 0.4) {
+          const k = tall ? 'flatTall' : 'flatLow'
+          n[k][0]++
+          if (life.kind === 'flat') {
+            n[k][1]++
+            assert.ok(Math.abs(life.top - 1.06 * l.h) <= 0.5, 'board from the top tier')
+          }
+        } else if (l.v < 0.72) {
+          drums++
+          assert.ok(parts.every((p) => p.mesh === 'round'), 'a round tower is a drum')
+          const k = tall ? 'roundTall' : 'roundLow'
+          n[k][0]++
+          if (life.kind === 'round') n[k][1]++
+        } else assert.equal(life.kind, null)
+      }
+    }
+  const share = (k) => n[k][1] / n[k][0]
+  assert.ok(drums > 50, 'round towers ' + drums)
+  assert.ok(Math.abs(share('flatTall') - 0.5) < 0.15 && Math.abs(share('flatLow') - 0.15) < 0.1, JSON.stringify(n))
+  // few round towers are tall (9 here): a looser test for them
+  assert.ok(share('roundTall') > 0.6 && Math.abs(share('roundLow') - 0.25) < 0.1, JSON.stringify(n))
+  // Drift's ambient: by day the down-facing light (fog 0.16 + skyHor 0.08 + bounce) is near the up-facing (skyTop 1.1)
+  const day = driftAmbient(DRIFT_TOD.day)
+  assert.ok(day.down[0] > 0.2 && day.down[0] < 0.25 && day.up[0] > 0.24 && day.up[0] < 0.3, JSON.stringify(day))
+  const night = driftAmbient(DRIFT_TOD.night)
+  assert.ok(night.up[2] > night.up[0] && night.down[1] < 0.03, JSON.stringify(night))
+})

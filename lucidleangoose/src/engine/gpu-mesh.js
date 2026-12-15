@@ -124,6 +124,15 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   o.panel=i.panel;
   o.bodyY=b;
   if(u32(draw.emissionKind.w)==29u){o.tint=crowdTint;o.wall=vec4f(crowdFade,0.,0.,0.);}
+  if(u32(draw.emissionKind.w)==5u){
+    // Drift's facade (gpu-facade.js ldnDrift): the tower's Life board (titan-city-plan.js lifeCode, the instance
+    // colour's fourth component; 1 none), its centre (world x, z) and a round board's row height (metres: the
+    // rounded rectangle's perimeter over 32 columns, scene.wgsl cellHL)
+    let wx=length(a)*5.; let wz=length(c)*5.;
+    let ctr=m[3].xyz+draw.origin.xyz;
+    o.wall=vec4f(i.instanceColor.w,ctr.x,ctr.z,max(.8,(4.*(wx+wz)-1.717*.85*min(wx,wz))/32.));
+    o.tint.w=draw.tint.w;
+  }
   // Night windows from data (kind 0 with a gain; fragment buildingNight): wall gets
   // metres about the building's foot, panel the building's record (night-windows.js
   // nightRecord: floors, floor height cm, (base + 100 m) dm, use code + 32 seed).
@@ -562,7 +571,14 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
         rgb+=base*draw.key.rgb*.3183099*tr*(wrap+.8*back*(.3+.7*lit));
       }
       if(draw.haze.w>0.){rgb+=buildingNight(i.wall,i.panel,base,i.wp,sun,draw.haze.w);}
-      if(draw.glow.w>0.){let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w); rgb=c.rgb; alpha=mix(alpha,1.,c.w);}
+      if(draw.glow.w>0.){
+        // the coat over a surface that lets light through (glass, alpha < 1): its own colour keeps alpha (1 - f) of the
+        // pixel and the reflection f, so a clear sheet (alpha near 0) shows the sky by Fresnel's law and little else
+        let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w);
+        let a=mix(alpha,1.,c.w);
+        rgb=(c.rgb-rgb*(1.-c.w)*(1.-alpha))/max(a,1e-4);
+        alpha=a;
+      }
     }else if(kind==28u){
       let sh=sunShadow(i.wp,n,sun);
       rgb=foliage(rgb,i.local,n,v,sun,i.wp,mix(1.,sh.x,sh.y));

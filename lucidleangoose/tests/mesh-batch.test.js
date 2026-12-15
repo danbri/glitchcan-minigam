@@ -12,6 +12,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  ShaderMaterial,
   Object3D,
   Vector3,
 } from 'three'
@@ -161,6 +162,11 @@ test('mergeMeshes transforms normals and keeps colours', () => {
     materialKey(new MeshStandardMaterial({ color: '#123456' })),
     materialKey(new MeshStandardMaterial({ color: '#123457' })),
   )
+  // Drift City's two facades differ only by name (the mesh pass draws one with Life boards, the other in stone):
+  // merged as one, a whole chunk took the first one's look
+  const shader = (name) => new ShaderMaterial({ name, vertexShader: 'void main(){}', fragmentShader: 'void main(){}' })
+  assert.notEqual(materialKey(shader('Drift City facade')), materialKey(shader('Drift City stone facade')))
+  assert.equal(materialKey(shader('Drift City facade')), materialKey(shader('Drift City facade')))
 })
 
 // A three-level synthetic tile set: one root, four children, sixteen grandchildren.

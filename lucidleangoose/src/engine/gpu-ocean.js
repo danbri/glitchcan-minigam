@@ -22,6 +22,10 @@ ${noise}
 struct Weather {
   sunCloud: vec4f, planet: vec4f, zenithStars: vec4f,
   middle: vec4f, horizon: vec4f, halo: vec4f,
+  // the planet's ring normal (xyz) and the sun on it (as seen from here; preset.planetAxis, planetLight), and up to
+  // two glowing moons (direction, angular radius; w 0 none) with their colours (preset.moons)
+  ringAxis: vec4f, planetLight: vec4f,
+  moonA: vec4f, moonB: vec4f, moonColA: vec4f, moonColB: vec4f,
 }
 @group(0) @binding(0) var<uniform> sky: Weather;
 @group(0) @binding(3) var result: texture_storage_2d_array<rgba16float,write>;
@@ -41,8 +45,8 @@ fn fbm(p: vec2f) -> f32 {
 fn saturn(rd: vec3f, bg: vec3f) -> vec3f {
   let center = normalize(sky.planet.xyz);
   let radius = sky.planet.w;
-  let axis = normalize(vec3f(-.36,.86,.366));
-  let light = normalize(vec3f(-1.,-.28,-.32));
+  let axis = normalize(sky.ringAxis.xyz);
+  let light = normalize(sky.planetLight.xyz);
   let b = dot(rd,center);
   let d = length(b*rd-center);
   var hit = 5.;
@@ -59,6 +63,26 @@ fn saturn(rd: vec3f, bg: vec3f) -> vec3f {
     let tint = mix(vec3f(.825,.44,.265),vec3f(1.4,1.18,.85),bands);
     let surface = vec3f(.072,.112,.199)*bands+tint*(pow(l,.6)*.84+.32*rim*(.25+l));
     c = mix(bg,surface,(.47+.44*h)*smoothstep(0.,.003,radius-d));
+  }
+  if (abs(dot(center,axis)) < .03) {
+    // Seen from inside the ring plane (Titan orbits in it): the rings are a line through the disc, a texel or two
+    // wide, and their shadow a dark band across the globe on the side away from the sun (Drift City's skyExtras)
+    let tc = dot(center,rd);
+    let pc = rd*tc-center;
+    let yoff = dot(pc,axis);
+    let rr = length(pc-axis*yoff)/radius;
+    let wy = abs(yoff)/(tc*2./f32(textureDimensions(result).x));
+    var tau = 0.;
+    if (rr>1.239 && rr<2.27) { tau = select(select(.55,1.8,rr<1.951),.08,rr<1.527); if (rr>1.951 && rr<2.025) { tau = .08; } }
+    if (hit<5.) {
+      let n = (rd*hit-center)/radius;
+      c *= 1.-.6*(1.-smoothstep(.03,.09,abs(dot(n,axis)+sign(dot(light,axis))*.28)));
+    }
+    // over the disc only the near half of the line (its points nearer than the planet's centre)
+    if (hit>=5. || dot(pc,center)<0.) {
+      c = mix(c,vec3f(.9,.82,.66)*(.35+.65*smoothstep(-.2,.3,sky.sunCloud.y+.3)),(1.-exp(-tau*3.))*(1.-smoothstep(0.,1.5,wy))*.8);
+    }
+    return c;
   }
   let denom = dot(rd,axis);
   if (abs(denom) < 1e-6) { return c; }
@@ -163,6 +187,25 @@ fn skyColor(r: vec3f) -> vec3f {
   return pow(max(c,vec3f(0.)),vec3f(2.2));
 }
 
+// A moon lit from within (Drift City's two terraformed moons, skyExtras): a glow through the haze and a mottled
+// disc, linear light, added over the sky. m: direction and angular radius (w 0: none).
+fn moonGlow(rd: vec3f, m: vec4f, col: vec3f) -> vec3f {
+  if (m.w <= 0.) { return vec3f(0.); }
+  let dm = dot(rd,normalize(m.xyz));
+  if (dm < .85) { return vec3f(0.); }
+  let ang = acos(min(dm,1.));
+  var c = col*(.06*exp(-ang*10.)+.3*exp(-ang*55.))*(.55+.45*sky.zenithStars.w);
+  let px = 2./f32(textureDimensions(result).x);
+  let r = max(m.w,px);
+  if (ang < r) {
+    let e1 = normalize(cross(m.xyz,vec3f(0.,1.,0.)));
+    let q = vec2f(dot(rd,e1),dot(rd,cross(e1,normalize(m.xyz))))/r;
+    let pat = .6*noise(q*3.+vec2f(7.))+.4*noise(q*9.);
+    c += col*(1.2+1.3*pat)*(.7+.3*sqrt(1.-min(dot(q,q),1.)))*(m.w/r)*(m.w/r);
+  }
+  return c;
+}
+
 @compute @workgroup_size(8,8)
 fn bake(@builtin(global_invocation_id) id: vec3u) {
   let dims = textureDimensions(result);
@@ -173,7 +216,8 @@ fn bake(@builtin(global_invocation_id) id: vec3u) {
   let dirs = array<vec3f,6>(
     vec3f(1.,-v,-u),vec3f(-1.,-v,u),vec3f(u,1.,v),
     vec3f(u,-1.,-v),vec3f(u,-v,1.),vec3f(-u,-v,-1.));
-  textureStore(result,vec2i(id.xy),i32(id.z),vec4f(skyColor(normalize(dirs[id.z])),1.));
+  let r = normalize(dirs[id.z]);
+  textureStore(result,vec2i(id.xy),i32(id.z),vec4f(skyColor(r)+moonGlow(r,sky.moonA,sky.moonColA.xyz)+moonGlow(r,sky.moonB,sky.moonColB.xyz),1.));
 }
 `
 
@@ -756,7 +800,7 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
   function uniform(size) {
     return device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   }
-  const weather = uniform(96)
+  const weather = uniform(192)
   const data = new Float32Array(152)
   const skyBasis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
   // All three draws can be encoded before any of them execute.
@@ -813,6 +857,10 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       cloud = 1,
       stars = 1,
       skySize = 864,
+      // the engine's Saturn: its rings opened toward a viewer above them, lit from one side
+      planetAxis = [-0.36, 0.86, 0.366],
+      planetLight = [-1, -0.28, -0.32],
+      moons = [],
     } = preset
     const edge = Math.min(skySize, economy ? 384 : device.adapterInfo?.isFallbackAdapter ? 512 : 1024)
     sun.fromArray(preset.sun).normalize()
@@ -829,6 +877,12 @@ export function createOceanGPU(device, format, depthFormat = DEPTH_FORMAT) {
       preset.moonrise ? 1 : 0,
       ...halo,
       0,
+      ...planetAxis,
+      0,
+      ...planetLight,
+      0,
+      ...[0, 1].flatMap((i) => (moons[i] ? [...moons[i].dir, moons[i].r] : [0, 1, 0, 0])),
+      ...[0, 1].flatMap((i) => (moons[i] ? [...moons[i].color, 0] : [0, 0, 0, 0])),
     ]
     const key = edge + ' ' + args.join(' ')
     if (key === skyKey) return

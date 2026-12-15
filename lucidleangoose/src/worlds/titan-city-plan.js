@@ -50,6 +50,22 @@ export function marketStallKind(s) {
   return s < 0.22 ? 'tea' : STALL_KINDS[Math.floor(((s - 0.22) / 0.78) * 4) % 4]
 }
 
+/**
+ * A tower's Life board as one number for the facade (the instance colour's fourth component, gpu-facade.js
+ * ldnDrift): 1 none; a flat board (scene.wgsl lifeF) 2 + its top in metres + the tower's column offset (Drift's
+ * cseed & 63) / 64; a round board (lifeT) the same, negative. The top is whole metres (the plan's heights are).
+ */
+export function lifeCode(kind, top, cseed) {
+  const c = 2 + Math.round(top) + (cseed & 63) / 64
+  return kind === 'round' ? -c : c
+}
+/** The board of a life code: { kind: 'flat' | 'round' | null, top, column }. */
+export function lifeOf(code) {
+  if (!(Math.abs(code) > 1.5)) return { kind: null, top: 0, column: 0 }
+  const a = Math.abs(code) - 2
+  return { kind: code > 0 ? 'flat' : 'round', top: Math.floor(a), column: Math.round((a - Math.floor(a)) * 64) }
+}
+
 // The parts of one lot (cx, cz) into acc { parts, signs, stalls, markets, trees, lots, giants }; returns the lot or null (wild).
 function planLot(gen, cx, cz, acc) {
   const { C, hsh } = gen
@@ -81,6 +97,17 @@ function planLot(gen, cx, cz, acc) {
       return !n.wild && n.typ === 0 && (n.fl & 16) !== 0
     })
     const first = parts.length
+    // Drift's Life boards (scene.wgsl lifeF and lifeT, the same hash): a flat board on the faces of a stepped tower
+    // (v < 0.4) in half of those 43.2 m or taller and 15 % of the lower ones, 40 rows down from the top of its top
+    // tier (1.06 h); the round board round a round tower (0.4 <= v < 0.72) in 85 % of the tall ones and 25 % of the
+    // others, 80 rows down from its top. Not in the dorms (Drift's mega slabs). The facade reads it per instance
+    // (gpu-facade.js ldnDrift): lifeCode.
+    const wcx = gen.wrapS(cx),
+      wcz = gen.wrapS(cz)
+    const cseed = (Math.imul(wcx, 7919) + Math.imul(wcz, 104729)) | 0
+    const tall = h >= 12 * 3.6
+    const pick = hsh(cseed, 5, 781)
+    const life = zone === 6 ? null : v < 0.4 && pick < (tall ? 0.5 : 0.15) ? lifeCode('flat', 1.06 * h, cseed) : v >= 0.4 && v < 0.72 && pick < (tall ? 0.85 : 0.25) ? lifeCode('round', h, cseed) : null
     if (zone === 6) {
       // the dorms: broad slabs of capsule homes, banded
       part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
@@ -89,22 +116,24 @@ function planLot(gen, cx, cz, acc) {
       // setback: a full podium, a narrower shaft to 1.06 h
       part('wall', x, 0, z, 2 * wx, 0.62 * h, 2 * wz, 0, tint)
       part('wall', x, 0.62 * h, z, 1.5 * wx, 0.44 * h, 1.5 * wz, 0, tint)
-    } else if (v < 0.72) part('wall', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
+    } else if (v < 0.72) part('round', x, 0, z, 2 * wx, h, 2 * wz, 0, tint)
     else {
       // twisted: stacked floors turning a little each (Drift's twisted towers)
       const n = Math.max(4, Math.round(h / 9))
       for (let k = 0; k < n; k++)
         part('wall', x, (k * h) / n, z, 1.8 * wx, h / n, 1.8 * wz, (k / n) * 1.1 + v * 3, tint)
     }
-    // a low tower on a night market's side: Drift's stone in its own shape
+    // a low tower on a night market's side: Drift's stone in its own shape (no Life board there: Drift's stone
+    // towers have none)
     if (marketSide) for (let k = first; k < parts.length; k++) Object.assign(parts[k], { stone: true, tint: [0.19, 0.15, 0.11].map((c) => c * (0.8 + 0.4 * o.s)) })
+    else if (life) for (let k = first; k < parts.length; k++) parts[k].life = life
     const roofY = v < 0.4 ? 1.06 * h : h
     if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
     if (h > 80) part('mast', x, roofY, z, 0.5, 15, 0.5, 0, [0.6, 0.55, 0.5])
     if (o.fl & 2) part('wall', x, h, z, wx, 7.3, wz, 0, tint.map((c) => c * 1.3))
     // a scrolling LED strip under the crown (Drift's facadeFx, fl 4 or 256): a band 0.75 m tall, 2.6 m under the top,
     // in Drift's cyan (0.2, 0.9, 1)
-    if (o.fl & 260 && v >= 0.4 && v < 0.72) part('strip', x, h - 2.6, z, 2 * wx + 0.12, 0.75, 2 * wz + 0.12, 0, [0.2, 0.9, 1])
+    if (o.fl & 260 && v >= 0.4 && v < 0.72) part('ring', x, h - 2.6, z, 2 * wx + 0.12, 0.75, 2 * wz + 0.12, 0, [0.2, 0.9, 1])
     // skywalks to the east and south neighbours (fl 2048, 4096)
     if (o.fl & 2048) {
       const y = gen.walkY(gen.wrapS(cx), gen.wrapS(cz), 0)

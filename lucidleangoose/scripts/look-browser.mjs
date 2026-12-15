@@ -53,6 +53,18 @@ const SCENES = [
   // Conway Corner: the towers' Life boards (life-board.js) beside Drift's own
   { name: 'titancity-conway_corner-night', route: '#titancity?place=conway_corner', time: 'night' },
   { name: 'expedition-conway_corner-night', route: '#expedition?place=conway_corner', expedition: true, clicks: ['#bTime', '#bTime'] },
+  // Drift's own city shader (scene.wgsl), not the compact fallback a software adapter gets by default (expedition.js
+  // enterCity: software means 'compact'); Lite is what an iPhone gets. Drift's governor kept at 0.66 or more
+  // (localStorage drift.sharp, its View > Sharper), so its bloom is in the pixels a phone would have.
+  { name: 'expedition-lite-market_1', route: '#expedition?place=market_1&graphics=lite', expedition: true },
+  { name: 'expedition-lite-market_1-night', route: '#expedition?place=market_1&graphics=lite', expedition: true, clicks: ['#bTime', '#bTime'] },
+  { name: 'expedition-lite-conway_corner-night', route: '#expedition?place=conway_corner&graphics=lite', expedition: true, clicks: ['#bTime', '#bTime'] },
+  { name: 'titancity-conway_corner', route: '#titancity?place=conway_corner' },
+  // the space view: Saturn edge-on rings, Drift's two moons (titan-city.js applySky, gpu-ocean.js)
+  { name: 'titancity-saturn-day', route: '#titancity?place=conway_corner', aim: 'planet' },
+  { name: 'titancity-saturn-night', route: '#titancity?place=conway_corner', time: 'night', aim: 'planet' },
+  { name: 'titancity-moons-night', route: '#titancity?place=conway_corner', time: 'night', aim: 'moon0' },
+  { name: 'expedition-lite-conway_corner', route: '#expedition?place=conway_corner&graphics=lite', expedition: true },
   { name: 'moglob-river-sunset', route: '#moglob?view=aerial', go: { lon: -0.026583, lat: 51.504111, range_m: 900, pitch_deg: 12, heading_deg: 60 }, time: '2026-12-14T15:45Z' },
   { name: 'moglob-cab-rank-dusk', route: '#moglob?view=aerial', go: { lon: -0.0195, lat: 51.5049, height_m: 2, range_m: 160, pitch_deg: 6, heading_deg: 250 }, time: '2026-12-14T16:05Z' },
   { name: 'moglob-greenwich-morning', route: '#moglob?view=aerial', go: { lon: -0.0005, lat: 51.4826, range_m: 700, pitch_deg: 14, heading_deg: 340 }, time: '2026-12-14T09:10Z' },
@@ -81,6 +93,11 @@ async function open(route) {
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: '' })
     return r.fulfill({ path: file })
   })
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('drift.sharp', '1')
+    } catch {}
+  })
   await page.goto('https://goose.test/?offscreen' + route)
   return { page, context, errors }
 }
@@ -97,7 +114,7 @@ for (const sc of SCENES.filter((s) => want.includes(s.name))) {
     ctx = context
     if (sc.expedition) {
       // #expedition is Drift's own page (its renderer, not the compositor): wait for its frames.
-      await page.waitForTimeout(25000)
+      await page.waitForTimeout(Number(process.env.EXP_WAIT ?? 25) * 1000)
       await page.keyboard.press('Escape').catch(() => {})
       for (const c of sc.clicks ?? []) {
         // a control inside Drift's shadow root (Playwright's CSS locators pierce it); the controls show on any input
@@ -126,6 +143,21 @@ for (const sc of SCENES.filter((s) => want.includes(s.name))) {
               done.push(name + ': ' + String(e2?.message || e2).slice(0, 160))
             }
           }
+        // aim: turn the camera to a sky direction of the world's preset ('planet', or 'moon0', 'moon1'), keeping
+        // its distance to the target (the space view: Saturn and the moons)
+        if (sc.aim) {
+          const pl = window.player
+          const pr = pl.world.preset ?? {}
+          const dir = sc.aim === 'planet' ? pr.planet : pr.moons?.[Number(sc.aim.slice(4))]?.dir
+          if (dir) {
+            const c = pl.controls
+            const d = c.getDistance()
+            const n = Math.hypot(...dir)
+            c.target.set(...dir.map((v, i) => pl.camera.position.getComponent(i) + (v / n) * d))
+            c.update()
+            done.push('aim ' + sc.aim)
+          } else done.push('aim ' + sc.aim + ': no direction')
+        }
         return done
       }, sc)
       await page.waitForTimeout(SETTLE)

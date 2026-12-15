@@ -34,6 +34,7 @@ import {
   Float32BufferAttribute,
   Group,
   HemisphereLight,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -150,18 +151,63 @@ export const azElToLocal = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG),
 
 // ---- the sky: Drift's lighting looks, as engine presets (display-space colours) ----
 // The key light: Drift's sun colour and strength (main.js looks: sunCol 2.7, 1.75, 0.88 by day, luminance 1.89;
-// here '#ffd0a0' at 2.7 has 1.86); at night Drift's moonglow (sunCol 0.2, 0.42, 0.45, linear), here from Saturn,
-// which stands 23 degrees up in the south-west over the city all the time (Titan keeps one face to it). Drift adds
+// here '#ffd0a0' at 2.7 has 1.86); at night Drift's moonglow (sunCol 0.2, 0.42, 0.45, linear) from its moon A,
+// Rhea, 30 degrees up in the south-south-west (DRIFT_MOONS; Saturn stands 23 degrees up in the south-west). Drift adds
 // its light to an albedo with no 1/pi (scene.wgsl lightSurf); the engine's surfaces divide by pi (gpu-mesh.js
-// litMesh), so the lights are DRIFT_LIGHT (pi) times Drift's numbers. The fill (amb) is Drift's ambient over its sun.
+// litMesh), so the lights are DRIFT_LIGHT (pi) times Drift's numbers. The fill is Drift's own ambient (driftAmbient,
+// from DRIFT_TOD), not a sky and ground colour picked by eye.
 export const DRIFT_LIGHT = Math.PI
 export const LOOKS = Object.freeze({
-  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', key: '#ffd0a0', light: 2.7, sky: '#f0b27a', ground: '#4a3024', amb: 0.8, stars: 0, cloud: 0.55 },
-  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', key: '#ffd0a0', light: 1.05, sky: '#b07050', ground: '#2a1c18', amb: 0.9, stars: 0.25, cloud: 0.45 },
-  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', key: [0.2, 0.42, 0.45], light: 1, sky: '#40506a', ground: '#140f0e', amb: 2.3, stars: 0.8, cloud: 0.3, saturnshine: true },
+  day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', key: '#ffd0a0', light: 2.7, stars: 0, cloud: 0.55 },
+  dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', key: '#ffd0a0', light: 1.05, stars: 0.25, cloud: 0.45 },
+  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', key: [0.2, 0.42, 0.45], light: 1, stars: 0.8, cloud: 0.3, moonlit: true },
   // Drift's "Methane snow" look: a pale overcast, thick low haze, flakes falling (createSnow)
-  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', key: '#ffd0a0', light: 1.5, sky: '#d8b892', ground: '#4a3a2c', amb: 1.5, stars: 0, cloud: 0.8 },
+  snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', key: '#ffd0a0', light: 1.5, stars: 0, cloud: 0.8 },
 })
+// Drift's times of day (drift-city/src/main.js TOD: Amber day, Saturnshine, Moonglow night, Methane snow), linear,
+// as far as its ambient needs them.
+export const DRIFT_TOD = Object.freeze({
+  day: { skyTop: [0.22, 0.11, 0.045], skyHor: [0.82, 0.47, 0.18], fog: [0.5, 0.29, 0.11], sunCol: [2.7, 1.75, 0.88], win: 0.35, stars: 0 },
+  dusk: { skyTop: [0.1, 0.05, 0.05], skyHor: [0.42, 0.22, 0.13], fog: [0.28, 0.16, 0.1], sunCol: [1.05, 0.58, 0.27], win: 0.95, stars: 0.25 },
+  night: { skyTop: [0.008, 0.02, 0.035], skyHor: [0.05, 0.065, 0.08], fog: [0.045, 0.06, 0.07], sunCol: [0.2, 0.42, 0.45], win: 1.35, stars: 0.8 },
+  snow: { skyTop: [0.46, 0.33, 0.2], skyHor: [0.68, 0.53, 0.37], fog: [0.58, 0.45, 0.3], sunCol: [1.5, 1.15, 0.72], win: 0.4, stars: 0 },
+})
+/**
+ * Drift's two glowing moons (its fiction: drift-city/src/titan.js MOONS, Rhea in teal and Hyperion in rose, fixed
+ * on their orbits round Saturn) as seen from Drift City (58 N, 42 E), local axes x east, y up, z south: titan.js
+ * skyGeometry with the city's frame, worked out once (Saturn from the same formula is 23.1 degrees up at -133 degrees,
+ * as titan-utc has it). r: the disc's angular radius as Drift draws it (at least 0.0022). light: the colour of their
+ * light on the city (scene.wgsl lightSurf moonL). Rhea is also the key light of Drift's night (main.js: the night's
+ * sun turns to moon A).
+ */
+// Titan's north pole (Saturn's ring normal: Titan orbits in the ring plane) in the city's local frame (x east, y up,
+// z south) at Drift's latitude, 58 N
+const TITAN_POLE = [0, Math.sin((58 * Math.PI) / 180), -Math.cos((58 * Math.PI) / 180)]
+export const DRIFT_MOONS = Object.freeze([
+  { name: 'Rhea', dir: [-0.283, 0.506, 0.814], r: 0.0022, color: [0.3, 1, 0.88], light: [0.16, 0.5, 0.45] },
+  { name: 'Hyperion', dir: [0.461, 0.469, 0.753], r: 0.0022, color: [1, 0.42, 0.62], light: [0.5, 0.18, 0.3] },
+])
+/**
+ * Drift's ambient (scene.wgsl lightSurf) as the engine's hemisphere light, linear and without pi: `up` for a face
+ * looking up, `down` for one looking down (the engine mixes them by 0.5 + 0.5 n.up, as Drift mixes its amb).
+ * amb = mix(fog 0.16 + skyHor 0.08, skyTop 1.1, 0.5 + 0.5 n.y); by day a cool fill (0.05, 0.085, 0.13) dayK
+ * (0.55 + 0.45 n.y) (1 - 0.75 sha), taken in the sun for up-facing faces and in shade for down-facing ones; the
+ * ground's bounce sunCol 0.03 (0.5 - 0.5 n.y). The awning undersides of the market take most of their light from
+ * this (fog and skyHor), which a sky colour and a dark ground colour did not give them. Drift's two moons' light
+ * (moonL, two directional lights) is folded into the up colour (below).
+ */
+export function driftAmbient(t) {
+  const dayK = Math.min(1, Math.max(0, 1 - (t.win - 0.35) / 0.6))
+  const cool = [0.05, 0.085, 0.13]
+  // the moons' light, (0.08 + 0.3 stars) max(n.m, 0) each, as a hemisphere: sin(elevation) on an up face (exact),
+  // so the mean over a wall's directions (cos(elevation) / pi) comes out near the half that the engine gives a wall
+  const k = 0.08 + 0.3 * t.stars
+  const moon = (i) => DRIFT_MOONS.reduce((a, m) => a + m.light[i] * k * Math.max(m.dir[1], 0), 0)
+  return {
+    up: [0, 1, 2].map((i) => t.skyTop[i] * 1.1 + cool[i] * dayK * 0.25 + moon(i)),
+    down: [0, 1, 2].map((i) => t.fog[i] * 0.16 + t.skyHor[i] * 0.08 + cool[i] * dayK * 0.1 + t.sunCol[i] * 0.03),
+  }
+}
 // Height haze per look (Drift's main.js looks, den: extinction per metre at the ground; scene.wgsl fogParts:
 // falloff 0.012 per metre (a scale height of 83 m), clear for the first 35 m). Applied by the mesh pass (gpu-mesh.js).
 export const HAZE = Object.freeze({ day: 0.0019, dusk: 0.003, night: 0.0034, snow: 0.0042, falloff: 0.012, clear: 35 })
@@ -282,6 +328,10 @@ function unitShapes() {
   const box = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0)
   const cap = new ConeGeometry(Math.SQRT1_2, 1, 4).translate(0, 0.5, 0)
   const drum = new CylinderGeometry(0.5, 0.5, 1, 24).translate(0, 0.5, 0)
+  // a round tower: 20 sides and a top, no bottom face (it stands on the ground; 180 indices)
+  const round = new CylinderGeometry(0.5, 0.5, 1, 20).translate(0, 0.5, 0)
+  round.setIndex(Array.from(round.index.array.slice(0, round.groups[2].start)))
+  round.clearGroups()
   const dome = new SphereGeometry(0.5, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 2, 1)
   // a gable roof: ridge along x at z = 0, eaves at z = +-0.5
   const gable = new BufferGeometry()
@@ -314,7 +364,7 @@ function unitShapes() {
   const paving = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const uv = paving.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * (16 / 6))
-  return { box, cap, drum, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
+  return { box, cap, drum, round, dome, gable, wheel, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
 }
 /** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
 function withoutFace(box, face) {
@@ -474,11 +524,15 @@ function instanced(geometry, material, list, write, name) {
   mesh.name = name
   const o = new Object3D(),
     c = new Color()
+  // a tower's Life board (titan-city-plan.js lifeCode) rides in the instance colour's fourth component (1: none)
+  const four = list.some((item) => item.life != null)
+  if (four) mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(Math.max(1, list.length) * 4), 4)
   list.forEach((item, i) => {
     write(o, item, c)
     o.updateMatrix()
     mesh.setMatrixAt(i, o.matrix)
-    mesh.setColorAt(i, c)
+    if (four) mesh.instanceColor.array.set([c.r, c.g, c.b, item.life ?? 1], 4 * i)
+    else mesh.setColorAt(i, c)
   })
   mesh.count = list.length
   mesh.instanceMatrix.needsUpdate = true
@@ -758,7 +812,12 @@ export async function titanCity(world, sun) {
   awningCloth.userData.translucent = AWNING_TRANSLUCENCY
   // the market's own materials, marked for the bench switch ?benchab=market (their clones in the batches keep it)
   for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt, awningCloth]) m.userData.market = true
-  const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
+  // the tubes' glass (scene.wgsl tubesFx): clear, the sky reflected by Fresnel's law and nothing else. Drift's
+  // 0.015 + 0.2 (1 - cos)^5 of a reflection at 0.45 - 0.2 W of the sky is a coat of 0.08 on a sheet with no colour of
+  // its own (gpu-mesh.js coatOver). A pale sheet at 0.2 drew a milky band across the view behind every market.
+  const glass = new MeshStandardMaterial({ color: '#000000', transparent: true, opacity: 0, roughness: 0.05, metalness: 0, depthWrite: false, side: DoubleSide })
+  glass.userData.coat = 0.08
+  glass.userData.tubeGlass = true
   const atlas = options.signs && doc ? drawAtlas(doc) : null
   const signMaterial = atlas ? [emitter('neon', { map: atlas, side: DoubleSide }), emitter('poster', { map: atlas, side: DoubleSide })] : null
   const forms = {
@@ -789,6 +848,10 @@ export async function titanCity(world, sun) {
     cap: [S.cap, plain],
     gable: [S.gable, plain],
     drum: [S.drum, facade],
+    // Drift's round towers (scene.wgsl modern, 0.4 <= v < 0.72: a rounded rectangle with corners of 0.85 of the
+    // half width, so near a cylinder): a drum of 20 sides
+    round: [S.round, facade],
+    roundStone: [S.round, stoneFacade],
     dome: [S.dome, plain],
     ring: [S.drum, stripLight],
     strip: [S.box, stripLight],
@@ -898,7 +961,8 @@ export async function titanCity(world, sun) {
     const meshes = []
     const add = adder(g, meshes)
     const byMesh = {}
-    for (const p of plan.parts) if (!BANDED.has(p.mesh)) (byMesh[p.stone && p.mesh === 'wall' ? 'stone' : p.mesh] ??= []).push(p)
+    const stoneOf = { wall: 'stone', round: 'roundStone' }
+    for (const p of plan.parts) if (!BANDED.has(p.mesh)) (byMesh[(p.stone && stoneOf[p.mesh]) || p.mesh] ??= []).push(p)
     for (const [name, list] of Object.entries(byMesh)) {
       const [geometry, material] = meshOf[name]
       add(geometry, material, list, writePart(cx, cz), 'Drift ' + name)
@@ -1041,12 +1105,29 @@ export async function titanCity(world, sun) {
   const showMarket = () => {
     for (const r of [detailBatch?.root ?? stream.detailRoot]) r?.traverse((o) => o.material?.userData?.market && (o.visible = bench.market))
   }
+  // Measurement only: ?benchab=tubeglass (A: the old pale sheet, opacity 0.2, no coat; B: Drift's clear glass) and
+  // ?benchab=lifeboards (A: no boards, the facade skips them; B: Drift's boards), applied to the drawn clones
+  const tubeGlassAs = (on) =>
+    root.traverse((o) => {
+      const m = o.material
+      if (!m?.userData?.tubeGlass) return
+      m.opacity = on ? 0 : 0.2
+      m.color.set(on ? '#000000' : '#c9e4f0')
+      m.userData.coat = on ? 0.08 : 0
+    })
+  bench.tubeglass = true
+  bench.lifeboards = true
+  const unGlass = registerToggle('tubeglass', { about: "The traffic tubes' glass in #titancity (A: a pale sheet at 0.2, B: Drift's clear glass with the sky by Fresnel)", get: () => bench.tubeglass, set: (on) => ((bench.tubeglass = !!on), tubeGlassAs(bench.tubeglass)) })
+  const unLife = registerToggle('lifeboards', { about: "Drift's Life boards in #titancity's tower windows (A: none, B: on the towers Drift chooses)", get: () => bench.lifeboards, set: (on) => ((bench.lifeboards = !!on), (driftLife.texture = on ? lifeTexture : null)) })
+  world.cleanup(unGlass)
+  world.cleanup(unLife)
   const untoggle = registerToggle('market', { about: "Drift's market in #titancity (A: none, B: stalls, goods, lamps, pools, paving)", get: () => bench.market, set: (on) => ((bench.market = !!on), showMarket()) })
   const cityBatch = farBatch
     ? {
         update() {
           let change = detailBatch.update()
           if (!bench.market && change) showMarket()
+          if (!bench.tubeglass && change) tubeGlassAs(false)
           const drawn = new Set(detailBatch.members())
           stream.settle((o) => drawn.has(o))
           if (farBatch.update()) change = true
@@ -1163,9 +1244,10 @@ export async function titanCity(world, sun) {
   world.cleanup(() => world.scene.remove(key, fill))
   const clock = { time_system: 'titan-utc', value: options.time, instant: null, look: 'day' }
   // The exposure of the emitters (emissive.js): Titan's noon white is 600 cd/m² (Drift's fiction), this light's
-  // white at noon (the key at full height and the fill of LOOKS.day) its engine value.
+  // white at noon (the key at full height and Drift's ambient by day) its engine value.
   const linRGB = (c, k) => (Array.isArray(c) ? new Color().setRGB(...c) : new Color(c)).multiplyScalar(k * DRIFT_LIGHT).toArray()
-  const dayWhite = whiteLinear({ key: linRGB(LOOKS.day.key, LOOKS.day.light), up: linRGB(LOOKS.day.sky, LOOKS.day.amb), down: linRGB(LOOKS.day.ground, LOOKS.day.amb) })
+  const dayAmb = driftAmbient(DRIFT_TOD.day)
+  const dayWhite = whiteLinear({ key: linRGB(LOOKS.day.key, LOOKS.day.light), up: linRGB(dayAmb.up, 1), down: linRGB(dayAmb.down, 1) })
   const smogFor = (look) => {
     const sm = smogOf(look, neonShare)
     return { density: sm.density / SCALE, color: sm.color }
@@ -1178,6 +1260,12 @@ export async function titanCity(world, sun) {
       sun: s.slice(),
       planet: saturn.slice(),
       planetRadius: Math.sin(Math.atan(60268 / 1221870)),
+      // the space view (gpu-ocean.js saturn, moonGlow): Titan orbits in Saturn's ring plane, so the rings are seen
+      // edge-on, a line through the disc; their normal is Titan's north pole as seen from the city (58 N); the sun
+      // lights the planet as it lights the city. Drift's two moons (fiction, skyExtras) glow in the sky.
+      planetAxis: TITAN_POLE,
+      planetLight: s.slice(),
+      moons: DRIFT_MOONS.map(({ dir, r, color }) => ({ dir, r, color })),
       top: L.top,
       middle: L.middle,
       horizon: L.horizon,
@@ -1185,20 +1273,21 @@ export async function titanCity(world, sun) {
       stars: L.stars,
       cloud: L.cloud,
       light: L.light,
-      ambient: L.amb,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
       haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE, smog: world.streetSmog === false ? null : smogFor(look) } : null,
     }
     snow.mesh.visible = look === 'snow' || options.snow
-    // the key: the sun (held at the horizon as it sets), or Saturn at night
-    if (L.saturnshine) key.position.set(saturn[0], Math.max(saturn[1], 0.1), saturn[2]).multiplyScalar(100)
+    // the key: the sun (held at the horizon as it sets), or at night Drift's moon A, Rhea (main.js: the night's sun
+    // turns to it), in Drift's moonglow colour
+    if (L.moonlit) key.position.fromArray(DRIFT_MOONS[0].dir).multiplyScalar(100)
     else key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)
-    key.intensity = DRIFT_LIGHT * L.light * (L.saturnshine ? 1 : Math.max(0.15, Math.min(1, s[1] * 3 + 0.2)))
+    key.intensity = DRIFT_LIGHT * L.light * (L.moonlit ? 1 : Math.max(0.15, Math.min(1, s[1] * 3 + 0.2)))
     if (Array.isArray(L.key)) key.color.setRGB(...L.key)
     else key.color.set(L.key)
-    fill.color.set(L.sky)
-    fill.groundColor.set(L.ground)
-    fill.intensity = DRIFT_LIGHT * L.amb
+    const amb = driftAmbient(DRIFT_TOD[look])
+    fill.color.setRGB(...amb.up)
+    fill.groundColor.setRGB(...amb.down)
+    fill.intensity = DRIFT_LIGHT
     world.scene.fog?.color.set(L.fog)
     clock.look = look
     // the lighting name for the compositor's looks (compositor-view.js placeTime)
@@ -1251,14 +1340,18 @@ export async function titanCity(world, sun) {
     const at = onSphere(m.x + 6, m.z + 0.2, 1.5)
     return { camera: eye.map((v) => v * SCALE), target: at.map((v) => v * SCALE) }
   }
+  // Drift's camera at Drift's addresses (#expedition's views): its lens, a vertical half-angle tangent of 0.72 (main.js:
+  // 71.5 degrees), the same in portrait, and the horizon in the middle of a portrait screen (no lift for the
+  // transport bar: the engine's 0.12 put it about 100 px higher on an 844 px phone)
+  const driftLens = { fov: 71.5, portraitZoom: 0, portraitLift: 0 }
+  const address = (id) => ({ ...fromPlace(places.find((p) => p.id === id)), ...near, ...driftLens })
   const viewpoints = [
     { label: 'Night market', id: 'market_1', ...marketView(places.find((p) => p.id === 'market_1')), ...near },
-    // Drift's own address of market_1 (#expedition's view): 1.7 m up across the street, 13 m from the first row
-    // and Drift's lens (a vertical half-angle tangent of 0.72, main.js: 71.5 degrees, the same in portrait)
-    { label: 'Night market stalls', id: 'market_1_stalls', ...fromPlace(places.find((p) => p.id === 'market_1')), ...near, fov: 71.5, portraitZoom: 0 },
-    { label: 'Conway Corner', id: 'conway_corner', ...fromPlace(places.find((p) => p.id === 'conway_corner')), ...near },
-    { label: 'Ferry Street', id: 'street_1', ...fromPlace(places.find((p) => p.id === 'street_1')), ...near },
-    { label: 'Rooftop', id: 'roof_1', ...fromPlace(places.find((p) => p.id === 'roof_1')), ...near },
+    // Drift's own address of market_1: 1.7 m up across the street, 13 m from the first row
+    { label: 'Night market stalls', id: 'market_1_stalls', ...address('market_1') },
+    { label: 'Conway Corner', id: 'conway_corner', ...address('conway_corner') },
+    { label: 'Ferry Street', id: 'street_1', ...address('street_1') },
+    { label: 'Rooftop', id: 'roof_1', ...address('roof_1') },
     { label: 'Aerial', id: 'aerial', camera: [-760 * SCALE, 420 * SCALE, 760 * SCALE], target: [-200 * SCALE, 20 * SCALE, 40 * SCALE], ...near },
     { label: 'City edge', id: 'edge', camera: [-900 * SCALE, 260 * SCALE, -2400 * SCALE], target: [-221 * SCALE, 40 * SCALE, 48 * SCALE], ...near },
   ]
@@ -1268,7 +1361,7 @@ export async function titanCity(world, sun) {
     const v = viewpoints.find((v) => v.id === want || v.label.toLowerCase() === String(want).toLowerCase())
     const p = places.find((p) => p.id === want)
     if (v) start = v
-    else if (p) start = { label: p.name, id: p.id, ...fromPlace(p), ...near }
+    else if (p) start = { label: p.name, id: p.id, ...address(p.id) }
   }
   for (const p of places.filter(inCity))
     world.pin({ title: p.name, detail: p.blurb, layer: 'titanCity', position: onSphere(p.x, p.z, p.y + 4).map((v) => v * SCALE) })

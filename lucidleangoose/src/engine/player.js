@@ -90,7 +90,7 @@ export class Player {
         a,
         1,
         0,
-        this.view.lucid ? 0.052 + 0.089 * portrait : 0.12 * portrait,
+        this.view.lucid ? 0.052 + 0.089 * portrait : (this.view.portraitLift ?? 0.12) * portrait,
         a,
         1,
       )
