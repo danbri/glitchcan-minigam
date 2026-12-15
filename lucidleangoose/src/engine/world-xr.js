@@ -5,7 +5,7 @@ import { createXRMenu } from './xr-menu.js'
 import { sourcesOf, visibleCredits } from './sources.js'
 import { tourControls, xrPacing } from './xr-navigation.js'
 import { XR_DEPTH } from './depth.js'
-import { chooseXRPath, foveationChoice, frameRateChoice, xrgpuMode } from './quest-xr.js'
+import { chooseXRPath, foveationChoice, frameRateChoice } from './quest-xr.js'
 import { gpuFailure, openPresentation, rememberGPUFailure } from './xr-gpu-layer.js'
 
 export const unavailable = 'Open this page in a WebXR headset browser with WebGPU enabled.'
@@ -18,10 +18,9 @@ export async function enterWorldXR(player, ui, screenMode) {
   const starting = player.world
   player.xrError = ''
   player.xrDisplay = 'Requesting headset'
-  // ?xrgpu=1: try the WebXR/WebGPU binding (xr-gpu-layer.js); default: the
-  // WebGPU-to-WebGL copy path. Why and what is untested: skills/quest-webxr.
+  // The WebXR/WebGPU binding (xr-gpu-layer.js) where the browser has it; else the WebGPU-to-WebGL copy path.
+  // Feature detection only. Why and what is untested: skills/quest-webxr.
   const plan = chooseXRPath({
-    mode: xrgpuMode(location.search),
     hasXR: !!navigator.xr,
     hasBinding: typeof globalThis.XRGPUBinding === 'function',
     xrCompatible: !!stage.xrCompatible,
@@ -47,11 +46,11 @@ export async function enterWorldXR(player, ui, screenMode) {
   const head = new PerspectiveCamera()
   const eye = new PerspectiveCamera(),
     rig = createRig()
-  // ?xrorigin=fixed: in stereo, the XR origin stays where it is while the
-  // scene camera animates. It moves only on the right stick (one step per
-  // flick), B, a stick press (recentre) or a scene change, with a short
-  // dark blink in place of continuous motion. Default: follow the camera.
-  const fixedOrigin = new URLSearchParams(location.search).get('xrorigin') === 'fixed'
+  // The comfort setting "Stereo motion: Fixed place" (xr-ui.js, kept in this browser): in stereo, the XR origin
+  // stays where it is while the scene camera animates. It moves only on the right stick (one step per flick), B,
+  // a stick press (recentre) or a scene change, with a short dark blink in place of continuous motion.
+  // Default: follow the camera.
+  const fixedOrigin = !!ui.fixedOrigin?.()
   const timing = stage.timing
   timing?.reset('headset')
   eye.coordinateSystem = WebGPUCoordinateSystem

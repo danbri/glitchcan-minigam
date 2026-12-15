@@ -49,9 +49,9 @@ async function acquire() {
     throw Error(
       'This scene requires WebGPU. Open Lucid Goose in a WebGPU browser over HTTPS or localhost.',
     )
-  // ?xrgpu=1|auto: an XR-compatible adapter for XRGPUBinding (quest-xr.js).
+  // An XR-compatible adapter where the browser has XRGPUBinding (quest-xr.js), for the native WebGPU XR layer.
   // If the browser has none, use an ordinary adapter (the XR copy path).
-  const xrAdapter = wantsXRAdapter(location.search)
+  const xrAdapter = wantsXRAdapter()
     ? await navigator.gpu.requestAdapter({ powerPreference: 'high-performance', xrCompatible: true }).catch(() => null)
     : null
   const adapter = xrAdapter ?? (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }))

@@ -10,7 +10,6 @@ import {
   glProjection,
   sessionUsesWebGPU,
   wantsXRAdapter,
-  xrgpuMode,
 } from '../src/engine/quest-xr.js'
 import { createRig } from '../src/engine/rook-xr.js'
 
@@ -40,30 +39,23 @@ test('foveation: default 0.4 on a headset, ?xrfov clamps, off is 0', () => {
   assert.equal(foveationChoice('?xrfov=abc', true), 0.4)
 })
 
-test('?xrgpu modes and the adapter request', () => {
-  assert.equal(xrgpuMode(''), 'off')
-  assert.equal(xrgpuMode('?xrgpu=1'), 'force')
-  assert.equal(xrgpuMode('?xrgpu=force'), 'force')
-  assert.equal(xrgpuMode('?xrgpu=auto'), 'auto')
-  assert.equal(xrgpuMode('?xrgpu=0'), 'off')
+test('the adapter request follows feature detection (no URL option)', () => {
   const env = { navigator: { xr: {} }, XRGPUBinding: function () {} }
-  assert.equal(wantsXRAdapter('?xrgpu=1', env), true)
-  assert.equal(wantsXRAdapter('', env), false, 'default: no xrCompatible adapter request')
-  assert.equal(wantsXRAdapter('?xrgpu=1', { navigator: {} , XRGPUBinding: function () {} }), false)
-  assert.equal(wantsXRAdapter('?xrgpu=1', { navigator: { xr: {} } }), false)
+  assert.equal(wantsXRAdapter(env), true)
+  assert.equal(wantsXRAdapter({ navigator: {}, XRGPUBinding: function () {} }), false, 'no WebXR')
+  assert.equal(wantsXRAdapter({ navigator: { xr: {} } }), false, 'no binding')
 })
 
-test('path selection: copy unless everything is present', () => {
+test('path selection: the WebGPU layer where detected, the copy path as fallback', () => {
   const all = { hasXR: true, hasBinding: true, xrCompatible: true }
-  assert.equal(chooseXRPath({ ...all }).path, 'copy', 'default mode is off')
-  assert.equal(chooseXRPath({ ...all, mode: 'force' }).path, 'gpu')
-  assert.equal(chooseXRPath({ ...all, mode: 'auto' }).path, 'gpu')
-  assert.match(chooseXRPath({ ...all, mode: 'force', hasXR: false }).why, /navigator\.xr/)
-  assert.match(chooseXRPath({ ...all, mode: 'force', hasBinding: false }).why, /XRGPUBinding/)
-  assert.match(chooseXRPath({ ...all, mode: 'force', xrCompatible: false }).why, /xrCompatible/)
-  // An earlier failure in this tab: auto falls back, force still tries.
-  assert.equal(chooseXRPath({ ...all, mode: 'auto', failed: 'boom' }).path, 'copy')
-  assert.equal(chooseXRPath({ ...all, mode: 'force', failed: 'boom' }).path, 'gpu')
+  assert.equal(chooseXRPath({ ...all }).path, 'gpu', 'the default where the browser has it')
+  assert.match(chooseXRPath({ ...all, hasXR: false }).why, /navigator\.xr/)
+  assert.equal(chooseXRPath({ ...all, hasBinding: false }).path, 'copy')
+  assert.match(chooseXRPath({ ...all, hasBinding: false }).why, /XRGPUBinding/)
+  assert.match(chooseXRPath({ ...all, xrCompatible: false }).why, /xrCompatible/)
+  // An earlier failure in this tab: the copy path for the rest of the tab.
+  assert.equal(chooseXRPath({ ...all, failed: 'boom' }).path, 'copy')
+  assert.match(chooseXRPath({ ...all, failed: 'boom' }).why, /boom/)
 })
 
 test('session feature check', () => {

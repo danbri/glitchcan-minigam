@@ -24,6 +24,17 @@ export function worldXR(player, { rook, report, visit, route, update, mute }) {
   const button = document.querySelector('#world-xr')
   const setting = document.querySelector('#xr-mode')
   const setup = document.querySelector('#xr-setup')
+  // The comfort setting (world-xr.js fixedOrigin): kept in this browser.
+  const origin = document.querySelector('#xr-origin')
+  const ORIGIN = 'lucidgoose.xrorigin'
+  try {
+    if (localStorage.getItem(ORIGIN) === 'fixed') origin.value = 'fixed'
+  } catch {}
+  origin.onchange = () => {
+    try {
+      localStorage.setItem(ORIGIN, origin.value)
+    } catch {}
+  }
   const requested = new URLSearchParams(location.search).get('screen')
   let supported = !!navigator.xr?.requestSession
   let busy = false
@@ -74,6 +85,7 @@ export function worldXR(player, { rook, report, visit, route, update, mute }) {
     mute,
     report: error,
     refresh,
+    fixedOrigin: () => origin.value === 'fixed',
     duel: rook.duel,
     current() {
       const id = location.hash.slice(1)

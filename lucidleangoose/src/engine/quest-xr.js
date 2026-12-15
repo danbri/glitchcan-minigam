@@ -17,6 +17,13 @@ export const QUEST = {
 const params = (search) => new URLSearchParams(search ?? '')
 
 /**
+ * The longest side of a rendered eye, in pixels, on the copy and WebGPU layer paths (never more than 75 % of the
+ * layer's viewport). The headset test (src/bench/headset.js) also measures a larger cap, so that the owner's report
+ * says whether a sharper eye fits the frame budget. docs/quest-perf-20261215.md.
+ */
+export const EYE_CAP = 1100
+
+/**
  * The frame rate to request with XRSession.updateTargetFrameRate, or null.
  * ?xrhz=<n> asks for n (only if the session lists it); ?xrhz=native or off
  * leaves the browser's rate. Default: 90 Hz when the session supports it.
@@ -46,32 +53,26 @@ export function foveationChoice(search, headset) {
   return headset ? 0.4 : null
 }
 
-/** ?xrgpu=1|force|on → 'force', ?xrgpu=auto → 'auto', anything else (default) → 'off'. */
-export function xrgpuMode(search) {
-  const value = (params(search).get('xrgpu') ?? '').toLowerCase()
-  if (['1', 'on', 'force', 'true'].includes(value)) return 'force'
-  if (value === 'auto') return 'auto'
-  return 'off'
-}
-
-/** Whether to ask the WebGPU adapter for xrCompatible: true (before any session exists). */
-export function wantsXRAdapter(search, env = globalThis) {
-  return xrgpuMode(search) !== 'off' && !!env.navigator?.xr && typeof env.XRGPUBinding === 'function'
+/**
+ * Whether to ask the WebGPU adapter for xrCompatible: true (before any session exists): whenever the browser has
+ * WebXR and the WebXR/WebGPU binding. Quest Browser 156 lists WebGPU in WebXR. No URL option: feature detection.
+ */
+export function wantsXRAdapter(env = globalThis) {
+  return !!env.navigator?.xr && typeof env.XRGPUBinding === 'function'
 }
 
 /**
- * Which presentation path to try when entering the headset.
- * 'gpu': ask for the 'webgpu' session feature and use XRGPUBinding.
- * 'copy': the WebGPU-to-WebGL copy path (rook-present.js), the default.
- * `failed` is the message of an earlier failure of the GPU path in this tab.
+ * Which presentation path to try when entering the headset, by feature detection.
+ * 'gpu': ask for the 'webgpu' session feature and use XRGPUBinding (xr-gpu-layer.js), where the browser has it.
+ * 'copy': the WebGPU-to-WebGL copy path (rook-present.js), the fallback.
+ * `failed` is the message of an earlier failure of the GPU path in this tab: the copy path for the rest of the tab.
  */
-export function chooseXRPath({ mode = 'off', hasXR, hasBinding, xrCompatible, failed = '' }) {
-  if (mode === 'off') return { path: 'copy', why: 'off (default; ?xrgpu=1 to try the WebGPU layer)' }
+export function chooseXRPath({ hasXR, hasBinding, xrCompatible, failed = '' }) {
   if (!hasXR) return { path: 'copy', why: 'no navigator.xr' }
   if (!hasBinding) return { path: 'copy', why: 'no XRGPUBinding in this browser' }
   if (!xrCompatible) return { path: 'copy', why: 'the WebGPU adapter is not xrCompatible' }
-  if (failed && mode !== 'force') return { path: 'copy', why: 'the WebGPU layer failed earlier: ' + failed }
-  return { path: 'gpu', why: mode === 'force' ? 'forced (?xrgpu=1)' : 'auto' }
+  if (failed) return { path: 'copy', why: 'the WebGPU layer failed earlier in this tab: ' + failed }
+  return { path: 'gpu', why: 'XRGPUBinding detected' }
 }
 
 /**
