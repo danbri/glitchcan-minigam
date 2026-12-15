@@ -10,10 +10,11 @@ import { Quaternion, Vector3 } from 'three'
 /**
  * traffic: createTraffic; fleets: { kind: createSdfFleet } (a kind with no fleet is not drawn);
  * slots: { kind: instances } (each fleet's max); distance: metres past which no car is drawn;
- * place(car, P: Vector3, Q: Quaternion): the car's pose in the fleet's frame (default: x, y, z and yaw about +y).
+ * place(car, P: Vector3, Q: Quaternion): the car's pose in the fleet's frame (default: x, y, z and yaw about +y);
+ * eyeAt(eye, E: Vector3): the eye in the fleet's frame (default: the same numbers).
  * Returns { update(eye: [x, y, z] metres, sunUp, view) -> stats, drawn: Map(kind -> [cars]) }.
  */
-export function createTrafficView(traffic, { fleets, slots, distance = 520, place = null } = {}) {
+export function createTrafficView(traffic, { fleets, slots, distance = 520, place = null, eyeAt = null } = {}) {
   const P = new Vector3(),
     Q = new Quaternion(),
     up = new Vector3(0, 1, 0),
@@ -57,7 +58,8 @@ export function createTrafficView(traffic, { fleets, slots, distance = 520, plac
         const waiting = c.state === 'rank' || c.state === 'pause'
         fleet.place(i, P, Q, { steer: c.steer, spin: c.spin, lamps: parked ? 0.15 : waiting ? 0.45 : c.lamps, beam: !parked && !waiting })
       }
-      E.set(ex, ey, ez)
+      if (eyeAt) eyeAt(eye, E)
+      else E.set(ex, ey, ez)
       const s = fleet.update(E, sunUp, view)
       stats.fleets[kind] = { drawn: l.length, draws: s.draws, triangles: s.triangles, live: [...s.live], baked: s.baked, far: s.far ?? 0 }
       stats.drawn += l.length

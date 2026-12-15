@@ -91,7 +91,7 @@ try {
     const where = async (which) =>
       page.evaluate((w) => {
         const m = window.lucidGoose.world.moglob
-        const c = m.cabs
+        const c = m.traffic
         const p = w === 'rank' ? c.rank[1] : c.drivers.drivers[0]
         const g = m.frame.toGeodetic([p.x, 4, p.z])
         return { lon: g.lon ?? g[0], lat: g.lat ?? g[1], yaw: p.yaw }
@@ -105,7 +105,7 @@ try {
       const heading = ((r.yaw * 180) / Math.PI + 140 + 360) % 360
       await call(page, 'go_to', { lon: r.lon, lat: r.lat, range_m: 15, pitch_deg: 9, heading_deg: heading, animate: false })
       await page.waitForTimeout(WAIT * 1000)
-      const stats = await page.evaluate(() => ({ ...window.lucidGoose.world.moglob.cabs.fleet.stats, look: window.lucidGoose.world.preset.night ? 'night' : 'day', sunUp: window.lucidGoose.world.sky?.sunUp }))
+      const stats = await page.evaluate(() => ({ ...window.lucidGoose.world.moglob.traffic.fleet.stats, look: window.lucidGoose.world.preset.night ? 'night' : 'day', sunUp: window.lucidGoose.world.sky?.sunUp }))
       report.shots.push({ name, time, image: await shot(page, name), stats })
       console.error(name, JSON.stringify(stats))
     }
@@ -123,7 +123,7 @@ try {
       const heading = ((r.yaw * 180) / Math.PI + 200 + 360) % 360
       await call(page, 'go_to', { lon: r.lon, lat: r.lat, range_m: 13, pitch_deg: 7, heading_deg: heading, animate: false })
       await page.waitForTimeout(WAIT * 1000)
-      const stats = await page.evaluate(() => ({ ...window.lucidGoose.world.moglob.cabs.fleet.stats, look: window.lucidGoose.world.preset.night ? 'night' : 'day' }))
+      const stats = await page.evaluate(() => ({ ...window.lucidGoose.world.moglob.traffic.fleet.stats, look: window.lucidGoose.world.preset.night ? 'night' : 'day' }))
       report.shots.push({ name, time, image: await shot(page, name), stats })
       console.error(name, JSON.stringify(stats))
     }
@@ -132,7 +132,7 @@ try {
   }
   if (!only || only === 'timing') {
     // The same street pose at the rank, by day and at night, with and without the cabs.
-    for (const route of ['#moglob?view=aerial', '#moglob?view=aerial&cabs=0']) {
+    for (const route of ['#moglob?view=aerial', '#moglob?view=aerial&traffic=0&rank=0']) {
       const { page, context } = await open(route)
       const r = await page.evaluate(() => {
         const m = window.lucidGoose.world.moglob
@@ -145,7 +145,7 @@ try {
         await call(page, 'go_to', { lon: r.lon, lat: r.lat, range_m: 15, pitch_deg: 9, heading_deg: 40, animate: false })
         await page.waitForTimeout(8000)
         const scene = await sceneTime(page, TIME)
-        const draws = await page.evaluate(() => window.lucidGoose.world.moglob.cabs?.fleet.stats ?? null)
+        const draws = await page.evaluate(() => window.lucidGoose.world.moglob.traffic?.fleet.stats ?? null)
         report.timing.push({ route, time, scene, cabs: draws })
         console.error('timing', route, time, JSON.stringify(scene), JSON.stringify(draws))
       }

@@ -18,10 +18,12 @@ const keyOf = (x, z) => Math.round(x * 20) + ',' + Math.round(z * 20)
 
 /**
  * An empty lane graph. side: 'left' (Britain) or 'right' (Titan's Org drives on the right). speeds: m/s by class
- * (a class not listed is not drivable). Returns the graph; addChunk/removeChunk change it; listeners hear
+ * (a class not listed is not drivable). laneWidth (m), median (m from the centre line to the inner lane's edge on
+ * a two-way road: room for the columns in Drift's junctions), kerb (m from the outer lane's edge to a stopped car's
+ * centre line minus half a lane: where cars stop to park). Returns the graph; addChunk/removeChunk change it; listeners hear
  * { removed: [link ids], added: [link ids] }.
  */
-export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROAD_RANK, cell = 64 } = {}) {
+export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROAD_RANK, cell = 64, laneWidth = LANE_WIDTH, median = 0, kerb = 1.0 } = {}) {
   const nodes = new Map() // key -> node
   const links = [] // id -> link or null (removed); ids are not reused
   const chunks = new Map() // key -> { links: [ids], segs: Set<seg key>, ghosts: Map<road, count> }
@@ -191,8 +193,7 @@ export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROA
     // left of travel (x east, z south, y up) is (dz, -dx); Britain keeps left
     const lx = L.dz * sideSign,
       lz = -L.dx * sideSign
-    const w = (L.oneway ? lane + 0.5 - L.lanes / 2 : lane + 0.5) * LANE_WIDTH
-    const off = (L.oneway ? w : L.lanes * LANE_WIDTH - w) + shift
+    const off = laneOffset(id, lane) + shift
     out[0] = L.ax + L.dx * s + lx * off
     out[1] = L.az + L.dz * s + lz * off
     return out
@@ -200,7 +201,18 @@ export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROA
   /** The kerb of a link: metres from the centre line to the parking side (outside the outer lane). */
   const kerbOffset = (id) => {
     const L = links[id]
-    return (L.oneway ? L.lanes / 2 : L.lanes) * LANE_WIDTH + 1.0
+    return (L.oneway ? L.lanes / 2 : L.lanes) * laneWidth + (L.oneway ? 0 : median) + kerb
+  }
+  /** Metres from the centre line to the middle of lane `lane` (0: the kerb lane) of link id. */
+  function laneOffset(id, lane) {
+    const L = links[id]
+    const w = (L.oneway ? lane + 0.5 - L.lanes / 2 : lane + 0.5) * laneWidth
+    return L.oneway ? w : L.lanes * laneWidth - w + median
+  }
+  /** Metres from the centre line to the outer edge of the road's lanes (one side). */
+  const halfWidth = (id) => {
+    const L = links[id]
+    return (L.oneway ? L.lanes / 2 : L.lanes) * laneWidth + (L.oneway ? 0 : median)
   }
   /** The nearest link to (x, z) within maxD metres: { id, s, d } or null. filter(link) to choose. */
   function nearest(x, z, maxD = 80, filter = null) {
@@ -249,6 +261,9 @@ export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROA
     removeChunk,
     lanePoint,
     kerbOffset,
+    laneOffset,
+    halfWidth,
+    laneWidth,
     nearest,
     next,
     link: (id) => links[id] ?? null,

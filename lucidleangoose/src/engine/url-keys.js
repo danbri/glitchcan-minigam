@@ -37,7 +37,7 @@ export const URL_KEYS = Object.freeze([
   K('watch', 'link', 'hash', '*', 'main.js', 'open on the watched character'),
   K('patrol', 'link', 'hash', ['london'], 'main.js', 'open on Squibb on patrol (as #patrol)'),
   K('fit', 'link', 'hash', ['lucid'], 'main.js', 'a Lucid artwork in its fitted variant'),
-  K('edit', 'link', 'hash', '*', 'main.js, moglob-cabs.js, robotaxis.js, parkie.js', 'edit a character: cab, robotaxi, parkie; Drift edit mode'),
+  K('edit', 'link', 'hash', '*', 'main.js, moglob-traffic.js, robotaxis.js, parkie.js', 'edit a character: cab, car, robotaxi, parkie; Drift edit mode'),
   K('trace', 'link', 'hash', ['drift'], 'main.js', "Drift's edit mode with its trace"),
   // ---- the deep link: panels and the look
   K('sexpr', 'link', 'hash', '*', 'main.js', 'open Live edit on the s-expression source'),
@@ -59,14 +59,15 @@ export const URL_KEYS = Object.freeze([
   K('charbrain', 'parameter', 'hash', ['london'], 'lantern-market.js', 'charbrain=agent: an agent steers the market people'),
   K('charhour', 'parameter', 'hash', ['london'], 'lantern-market.js', "the market's starting hour"),
   K('charrate', 'parameter', 'hash', ['london'], 'lantern-market.js', "the market's clock rate"),
-  K('cabs', 'parameter', 'hash', ['moglob'], 'moglob-cabs.js', 'cabs driving (0 or off: none)'),
+  K('traffic', 'parameter', 'hash', ['moglob', 'titancity'], 'moglob-traffic.js, robotaxis.js', 'self-driving cars in the loaded roads, cabs included; robotaxis in #titancity (0 or off: none)'),
+  K('cabs', 'parameter', 'hash', ['moglob'], 'moglob-traffic.js', 'how many of the traffic cars are cabs'),
   K('splats', 'parameter', 'hash', ['london'], 'london-splats.js, main.js', 'the Docklands splat tiles: synth or trained'),
   // ---- device, tier, permission
   K('tier', 'device', 'both', '*', 'governor.js', 'the memory governor tier (quest, ios-phone, desktop ...)'),
   K('mem', 'device', 'both', '*', 'governor.js', 'memory budget in MB, or full'),
   K('tris', 'device', 'both', '*', 'governor.js', 'drawn triangles per eye, or off'),
   K('quality', 'device', 'search', '*', 'main.js', 'quality=lite'),
-  K('lite', 'device', 'hash', '*', 'moglob.js, moglob-cabs.js, robotaxis.js, titan-city.js', 'the lite variant of a world'),
+  K('lite', 'device', 'hash', '*', 'moglob.js, moglob-traffic.js, robotaxis.js, titan-city.js', 'the lite variant of a world'),
   K('renderer', 'device', 'both', '*', 'renderer-choice.js', 'webgpu or webgl2'),
   K('fields', 'device', 'search', '*', 'field-mode.js', 'portable or standard SDF fields'),
   K('xr', 'device', 'search', '*', 'world-xr.js', 'xr=buffer: the XR copy path'),
@@ -102,15 +103,15 @@ export const URL_KEYS = Object.freeze([
   K('trees', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'trees=0: no SDF trees'),
   K('treeshare', 'bench', 'hash', ['moglob'], 'moglob-trees.js', "the trees' share of the vertex budget"),
   K('treefar', 'bench', 'hash', ['moglob'], 'moglob-trees.js', 'farthest tree drawn, metres'),
-  K('rank', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'cabs parked at the rank (overdraw and vehicle measurements)'),
-  K('cablive', 'bench', 'hash', ['moglob'], 'moglob-cabs.js', 'live SDF cab budget near,mid,pixels (measurements)'),
+  K('rank', 'bench', 'hash', ['moglob'], 'moglob-traffic.js', 'rank slots, and cabs waiting there at the start (overdraw and vehicle measurements)'),
+  K('cablive', 'bench', 'hash', ['moglob'], 'moglob-traffic.js', 'live SDF car budget near,mid,pixels (measurements)'),
   K('detail', 'bench', 'hash', ['titancity'], 'titan-city.js', 'full-detail radius, metres (measurement)'),
   K('graphics', 'device', 'hash', ['expedition'], 'expedition.js', "Drift City's graphics tier (full, lite, compact)", 'Titan agent'),
 ])
 
 /** Keys removed on 2026-12-15 (one-off look flags and legacy switches, section 3c) and what does their work now. */
 export const REMOVED_KEYS = Object.freeze({
-  vehicles: 'vehicles=mesh (moglob-cabs.js, robotaxis.js): the triangle-mesh cabs and robotaxis; the SDF fleets replaced them. To compare, build e2f03735',
+  vehicles: 'vehicles=mesh (moglob-cabs.js, now moglob-traffic.js; robotaxis.js): the triangle-mesh cabs and robotaxis; the SDF fleets replaced them. To compare, build e2f03735',
   compact: 'compact=0 (moglob.js): the cells without the compact boxes; the compact boxes are the buildings',
   treestyle: 'treestyle=lod|instanced|blob|fine (moglob-trees.js): a look flag; the app draws lod; scripts/trees-dawn.mjs passes a style to treeOptions in Node',
   night: 'night (#london, main.js): time=night builds Docklands at night; the page writes time=night',

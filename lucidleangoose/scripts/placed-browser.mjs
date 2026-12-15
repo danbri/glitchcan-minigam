@@ -249,7 +249,7 @@ async function oneEarth() {
     const w = window.player.world
     const u = w.parkies?.units?.[0]
     if (!u?.world) return null
-    const p = u.world.clone().applyMatrix4(w.objects.get('moglobCabs').matrixWorld)
+    const p = u.world.clone().applyMatrix4(w.objects.get('moglobTraffic').matrixWorld)
     const g = w.globe.geodetic([p.x / 0.1, p.y / 0.1, p.z / 0.1])
     return { lon: g.lon, lat: g.lat }
   })

@@ -117,31 +117,4 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
   return contact
 }
 
-/** Keep the cabs and the rank's Parkie as kinematic bodies (moglob-cabs.js addCabs result). */
-/** A driver's stop for the bodies in its lane (Crumble, whole footprint and belly; Bramble): metres ahead, or Infinity. */
-export function cabBlock(contact) {
-  if (!contact) return null
-  return (d) => contact.ahead(d.x, d.z, d.yaw, { range: 40, half: 1.2, kinds: ['crumble', 'donkey'] })
-}
-
-export function contactCabs(contact, cabs) {
-  if (!contact || !cabs) return
-  const drivers = cabs.drivers.drivers
-  const bodies = drivers.map((d, i) => contact.add({ id: 'cab-' + i, kind: 'cab', kinematic: true }))
-  const units = cabs.parkie?.parkies.units ?? []
-  const robots = units.map((u) => contact.add({ id: u.id, kind: 'parkie', kinematic: true }))
-  const last = new Map()
-  const sync = (b, x, z, yaw, dt) => {
-    const p = last.get(b)
-    b.vx = p && dt > 0 ? (x - p[0]) / dt : 0
-    b.vz = p && dt > 0 ? (z - p[1]) / dt : 0
-    last.set(b, [x, z])
-    b.x = x
-    b.z = z
-    b.yaw = yaw
-  }
-  contact.sources.push((dt) => {
-    drivers.forEach((d, i) => sync(bodies[i], d.x, d.z, d.yaw, dt))
-    units.forEach((u, i) => sync(robots[i], u.mind.state.x, u.mind.state.z, u.mind.state.yaw, dt))
-  })
-}
+// The cars and the rank's Parkie join the contact layer as kinematic bodies in moglob-traffic.js (addTraffic).

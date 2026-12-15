@@ -1,14 +1,12 @@
 // Vehicles: the cab and robotaxi models, the fleet's levels of detail, lamps,
-// drivers on a road network, the cab rank and the robotaxi stations.
+// the robotaxi. The driving is tests/traffic.test.js.
 // docs/vehicles-20261215.md.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { Quaternion, Vector3 } from 'three'
 import { CAB, ROBOTAXI, buildVehicle, wheelCentres } from '../src/engine/vehicle-model.js'
-import { LOD_DISTANCES, ROAD_SPEED, createDrivers, createFleet, drivableNetwork, lampLevel, lodAt, rankSlots } from '../src/engine/vehicles.js'
-import { cabOptions } from '../src/worlds/moglob-cabs.js'
-import { stationTaxis } from '../src/worlds/robotaxis.js'
+import { LOD_DISTANCES, createFleet, lampLevel, lodAt } from '../src/engine/vehicles.js'
 import { SOURCES } from '../src/engine/sources.js'
 
 const finite = (g) => [...g.attributes.position.array].every(Number.isFinite) && [...g.attributes.normal.array].every(Number.isFinite)
@@ -88,92 +86,6 @@ test('Vehicles: a fleet draws one instanced mesh a part and level, wheels four a
   fleet.dispose()
 })
 
-// A 4 x 4 grid of 100 m blocks, one dead-end spur, one footpath and an island.
-function grid() {
-  const nodes = new Map()
-  const node = (x, z) => {
-    const k = x + ',' + z
-    if (!nodes.has(k)) nodes.set(k, { x, z, out: [] })
-    return nodes.get(k)
-  }
-  const link = (a, b, cls = 'residential') => {
-    a.out.push({ to: b, road: { cls } })
-    b.out.push({ to: a, road: { cls } })
-  }
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 4; j++) {
-      if (i < 3) link(node(i * 100, j * 100), node((i + 1) * 100, j * 100), j === 0 ? 'primary' : 'residential')
-      if (j < 3) link(node(i * 100, j * 100), node(i * 100, (j + 1) * 100))
-    }
-  link(node(300, 300), node(380, 380)) // dead end
-  link(node(0, 0), node(-50, -50), 'pedestrian')
-  link(node(900, 900), node(1000, 900)) // island
-  link(node(1000, 900), node(1000, 1000))
-  link(node(1000, 1000), node(900, 900))
-  return nodes
-}
-
-test('Vehicles: the drivable network drops footpaths, dead ends and islands', () => {
-  const net = drivableNetwork(grid())
-  assert.equal(net.nodes.length, 16)
-  assert.equal(net.edges.length, 2 * 24)
-  assert.ok(net.nodes.every((n) => n.edges.length >= 2))
-  assert.equal(net.nodes.filter((n) => n.junction).length, 12)
-  assert.ok(net.edges.some((e) => e.speed === ROAD_SPEED.primary))
-})
-
-test('Vehicles: drivers keep left, keep to the limit, stop at junctions and keep a gap', () => {
-  const net = drivableNetwork(grid())
-  const d = createDrivers(net, { count: 6, seed: 3, near: [150, 150] })
-  let stops = 0,
-    over = 0,
-    close = 0
-  for (let t = 0; t < 180; t += 0.05) {
-    d.step(0.05)
-    for (const [i, a] of d.drivers.entries()) {
-      if (a.stopped) stops++
-      if (a.v > net.edges[a.e].speed + 1e-6) over++
-      // on a straight part of an edge: 1.7 m to the left of the centre line
-      const E = net.edges[a.e],
-        A = net.nodes[E.a]
-      if (a.s > 8 && a.s < E.len - 8) {
-        const side = (a.x - A.x) * E.dz - (a.z - A.z) * E.dx
-        assert.ok(Math.abs(side - 1.7) < 0.05, 'left lane: ' + side)
-      }
-      for (const b of d.drivers.slice(i + 1)) if (b.e === a.e && Math.abs(b.s - a.s) < 4) close++
-    }
-  }
-  assert.equal(over, 0)
-  assert.ok(stops > 0, 'stops at junctions')
-  assert.equal(close, 0, 'gaps kept')
-  // they move: mean speed above 3 m/s
-  const p = d.pose(0)
-  assert.ok(Number.isFinite(p.x) && Number.isFinite(p.yaw) && Math.abs(p.steer) <= 0.6)
-})
-
-test('Vehicles: a rank of three by the kerb of the nearest street', () => {
-  const net = drivableNetwork(grid())
-  const slots = rankSlots(net, [150, 3], { n: 3, kerb: 2.7 })
-  assert.equal(slots.length, 3)
-  const E = net.edges[slots[0].edge]
-  assert.equal(net.nodes[E.a].z, 0)
-  assert.equal(net.nodes[E.b].z, 0)
-  for (const s of slots) assert.ok(Math.abs(Math.abs(s.z) - 2.7) < 1e-9)
-  assert.ok(Math.abs(Math.abs(slots[1].x - slots[0].x) - 6.2) < 1e-9)
-})
-
-test('Vehicles: cab options and station robotaxis', () => {
-  assert.equal(cabOptions('#moglob?cabs=0').on, false)
-  assert.equal(cabOptions('#moglob').count, 8)
-  assert.equal(cabOptions('#moglob', 'quest').count, 5)
-  assert.deepEqual(cabOptions('#moglob', 'quest').distances, [20, 90, 360])
-  assert.equal(cabOptions('#moglob?cabs=40').count, 24)
-  const plans = [{ key: 'a', junctions: [{ x: 0, z: 0, station: true }, { x: 50, z: 0, station: false }, { x: 200, z: 0, station: true }] }]
-  const t = stationTaxis(plans, [190, 0], 3)
-  assert.equal(t.length, 3)
-  assert.ok(Math.hypot(t[0].x - 200, t[0].z) < 10)
-  assert.equal(t.filter((p) => p.shuttle).length >= 1, true)
-})
 
 test('Vehicles: the source is in the registry and the renderer has the clear coat', () => {
   const s = SOURCES['goose-vehicles']

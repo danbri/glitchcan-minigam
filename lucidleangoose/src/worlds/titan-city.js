@@ -2298,8 +2298,8 @@ export async function titanCity(world, sun) {
     snow.mesh.geometry.dispose()
     planet?.geometry.dispose()
   })
-  // Robotaxis at the tube stations (robotaxis.js, docs/vehicles-20261215.md).
-  if (options.tubes) addRobotaxis(world, { root, at, tiltAt, heightAt, shown: () => stream.shownDetail(), eye: () => eyeAt, look: () => clock.look })
+  // Self-driving robotaxis on the street lines (robotaxis.js, engine/traffic/, docs/traffic-20261215.md).
+  if (options.tubes) addRobotaxis(world, { root, at, tiltAt, heightAt, shown: () => stream.shownDetail(), eye: () => eyeAt, look: () => clock.look, crowd: sharedCrowd }, { tier: governor.tier })
   // Credits: the Sources panel (WORLD_SOURCES.titancity in engine/sources.js).
 
   return { ...start, viewpoints }

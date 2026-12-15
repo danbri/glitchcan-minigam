@@ -12,7 +12,7 @@ import { WORLD_RELIEF, reliefSampler } from '../engine/world-relief.js'
 import { declareSources } from '../engine/sources.js'
 import { london } from './london.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
-import { cabBlock, contactCabs, moglobStatics, mountContact, routeField } from './moglob-contact.js'
+import { moglobStatics, mountContact, routeField } from './moglob-contact.js'
 import { planRoute, SHAPES } from '../engine/contact.js'
 import { startCrumble } from './crumble.js'
 import { crumbleM } from './crumble-c-body.js'
@@ -28,7 +28,7 @@ import { inGreen, parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
 import { GAP_MIRROR, GAP_NEAR, gapMesh, gapMinor, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
 import { createMeshBatcher } from '../engine/mesh-batch.js'
-import { addCabs, cabOptions } from './moglob-cabs.js'
+import { addTraffic, trafficOptions } from './moglob-traffic.js'
 import { seedOf } from '../engine/night-windows.js'
 import { waterRects } from '../engine/mirror-portal.js'
 import { createDip, earth1State, isEarth1Var, mirroredFor } from '../engine/earth-mirror.js'
@@ -410,21 +410,22 @@ export async function moglob(world, sun) {
     const g = groundAt(x, z)
     return terrain && g !== LONDON_HOLE.ground ? g + ROAD_LIFT : STREET_Y
   }
-  const files = await Promise.all(
-    roadKeys(site.lon, site.lat, 900).map(async (key) => {
-      const repo = roadRepo(key, index)
-      if (!repo) return []
-      // a network error (offline, a blocked host) is a missing tile, as a 404 is: the world still opens, with no
-      // street (before 2026-12-15 the rejection stopped the whole world loading)
-      const r = await fetch(options.tiles + repo + '/data/roads/' + key + '.json').catch(() => null)
-      const json = r?.ok ? await r.json().catch(() => null) : null
-      return json ? decodeRoads(json) : []
-    }),
-  )
+  // one road file (lon, lat points); the first ones are kept for the traffic's first load
+  const roadFile = async (key) => {
+    const repo = roadRepo(key, index)
+    if (!repo) return []
+    // a network error (offline, a blocked host) is a missing tile, as a 404 is: the world still opens, with no
+    // street (before 2026-12-15 the rejection stopped the whole world loading)
+    const r = await fetch(options.tiles + repo + '/data/roads/' + key + '.json').catch(() => null)
+    const json = r?.ok ? await r.json().catch(() => null) : null
+    return json ? decodeRoads(json) : []
+  }
+  const firstFiles = new Map(roadKeys(site.lon, site.lat, 900).map((key) => [key, roadFile(key)]))
+  const files = await Promise.all(firstFiles.values())
   const roads = files.flat()
   const graph = roadGraph(roads, frame.toLocal, { near: [centre[0], centre[2]], radius: 900 })
   // The contact layer (engine/contact.js, moglob-contact.js): walls from the building footprints, trunks of the
-  // plane trees and the green trees; Crumble, the people, the cabs and the Parkie in it. Crumble's block is the one
+  // plane trees and the green trees; Crumble, the people, the cars and the Parkie in it. Crumble's block is the one
   // of the nearest he fits round (12.7 m tall, 8.7 m across the shoulders: some streets here are narrower), and his
   // route keeps off the walls and trunks by a lateral offset chosen once (planRoute). docs/agent-physics-20261215.md
   const statics = moglobStatics({ londonMap: world.londonMap, scene: world.scene, scale: SCALE, trees: greenTrees, centre: [centre[0], centre[2]], radius: 1300 })
@@ -450,7 +451,7 @@ export async function moglob(world, sun) {
   if (loop) {
     street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.plan.points, roadY), contact })
     // People on the loop's pavements round Crumble (street-crowd.js), on the same static field; the bodies of the
-    // contact layer near them (Crumble's three circles, the cabs, the Parkie) are their movers
+    // contact layer near them (Crumble's three circles, the cars, the Parkie) are their movers
     world.streetCrowd = mountStreetCrowd(world, {
       points: loop.points,
       groundAt: roadY,
@@ -469,17 +470,36 @@ export async function moglob(world, sun) {
     }
   }
 
-  // Yellow cabs on the road network and a rank by One Canada Square (moglob-cabs.js, docs/vehicles-20261215.md).
-  const cabOpts = cabOptions(undefined, governor.tier)
-  const cabs = cabOpts.on
-    ? addCabs(world, { roads, toLocal: frame.toLocal, centre: [centre[0], centre[2]], roadY, scale: SCALE, options: cabOpts, block: cabBlock(contact) })
+  // Self-driving cars and cabs on the road tiles streamed round the eye, a rank by One Canada Square
+  // (moglob-traffic.js, engine/traffic/, docs/traffic-20261215.md).
+  const trafficOpts = trafficOptions(undefined, governor.tier)
+  const traffic = trafficOpts.on
+    ? await addTraffic(world, {
+        filesNear: (x, z, r) => roadKeys(...localToGeodetic(frame, [x, 0, z]).slice(0, 2), r),
+        load: async (key) => {
+          const first = firstFiles.get(key)
+          firstFiles.delete(key)
+          return (await (first ?? roadFile(key))).map((road) => ({
+            ...road,
+            points: road.points.map(([lon, lat]) => {
+              const p = frame.toLocal(lon, lat)
+              return [p[0], p[2]]
+            }),
+          }))
+        },
+        centre: [centre[0], centre[2]],
+        roadY,
+        scale: SCALE,
+        options: trafficOpts,
+        contact,
+        toLocal: frame.toLocal,
+      })
     : null
-  if (cabs) {
-    world.moglob.cabs = cabs
-    contactCabs(contact, cabs)
+  if (traffic) {
+    world.moglob.traffic = traffic
     declareSources(world, ['goose-vehicles'])
   }
-  // the contact layer steps after Crumble, the people, the cabs and the Parkie have moved this frame
+  // the contact layer steps after Crumble, the people, the cars and the Parkie have moved this frame
   contact.start()
 
   // Credits: the Sources panel (engine/sources.js, docs/sources-and-credits-20261214.md).
@@ -562,8 +582,8 @@ export async function moglob(world, sun) {
   world.veil = 0
   const dip = createDip()
   function applyBody() {
-    // The rank's Parkie is deranged on Earth -1 until it is calmed (moglob-cabs.js bodies, parkie.js setBody).
-    cabs?.parkie?.parkies.setBody(world.body === 'earth-1' && !world.earth1.calm ? 'earth-1' : 'earth')
+    // The rank's Parkie is deranged on Earth -1 until it is calmed (moglob-traffic.js bodies, parkie.js setBody).
+    traffic?.parkie?.parkies.setBody(world.body === 'earth-1' && !world.earth1.calm ? 'earth-1' : 'earth')
     // At once on the cameras seen so far (a still view may not stream again before the next frame is drawn).
     for (const c of mirrored) mirrorView(c)
     world.revision++
@@ -627,7 +647,7 @@ export async function moglob(world, sun) {
       globeCam.update(camera, controls)
       updateSky(camera, controls)
       placed.update(camera)
-      cabs?.view(camera)
+      traffic?.view(camera)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800
       const K = height / (2 * Math.tan(fov / 2))

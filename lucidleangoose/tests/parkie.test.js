@@ -1,14 +1,14 @@
-// Parkie: the civic robot's scene, skeleton, mind, the cab rank's turnover and
-// the drivers' stop point. docs/parkie-20261215.md.
+// Parkie: the civic robot's scene, skeleton, mind, and the cars' stop point (the
+// paddle across the lane). docs/parkie-20261215.md.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import parkie from '../public/characters/parkie.json' with { type: 'json' }
 import { compileField, finishIndex, SURFACE_FINISH } from '../src/engine/field-program.js'
-import { createDrivers, drivableNetwork } from '../src/engine/vehicles.js'
+import { createLaneGraph, chunkRoads } from '../src/engine/traffic/lanes.js'
+import { createTraffic } from '../src/engine/traffic/traffic.js'
 import { footSlip, parkiePose, STRIDE } from '../src/worlds/parkie-pose.js'
 import { createParkieMind } from '../src/worlds/parkie-mind.js'
 import { unitDocument } from '../src/worlds/parkie.js'
-import { rankCycle } from '../src/worlds/moglob-cabs.js'
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const joints = (p) => Object.entries(p).filter(([k, v]) => Array.isArray(v) && !/Turn$/.test(k) && v.length === 3)
@@ -95,38 +95,19 @@ test('Parkie: the mind waves cars in, blocks one, whacks its lamp, startles, and
   assert.equal(mind.state.steer, null)
 })
 
-test('Parkie: the cab rank turns over, one cab at a time, and ends parked in its slot', () => {
-  const cycle = rankCycle(3, 7)
-  const phases = new Set()
-  let moving = 0
-  for (let i = 0; i < 20 * 400; i++) {
-    const s = cycle.step(0.05)
-    moving = Math.max(moving, s.filter((c) => c.phase !== 'parked').length)
-    for (const c of s) {
-      phases.add(c.phase)
-      assert.ok(Number.isFinite(c.along) && Number.isFinite(c.out))
-    }
-  }
-  for (const p of ['parked', 'leaving', 'away', 'arriving']) assert.ok(phases.has(p), p)
-  assert.equal(moving, 1)
-})
-
-test('Parkie: a driver stops short of a stop point on its edge (hold)', () => {
-  // a square loop of 300 m sides (no dead ends)
-  const nodes = [[0, 0], [300, 0], [300, 300], [0, 300]].map(([x, z]) => ({ x, z, out: [] }))
-  for (let i = 0; i < 4; i++) {
-    const a = nodes[i],
-      b = nodes[(i + 1) % 4]
-    a.out.push({ to: b, road: { cls: 'primary' } })
-    b.out.push({ to: a, road: { cls: 'primary' } })
-  }
-  const net = drivableNetwork(nodes)
-  let stop = null
-  const d = createDrivers(net, { count: 1, seed: 2, hold: (dr) => (stop && dr.e === stop.e && dr.s < stop.s ? stop.s - dr.s : Infinity) })
-  const car = d.drivers[0]
-  for (let i = 0; i < 200; i++) d.step(0.05)
-  stop = { e: car.e, s: Math.min(net.edges[car.e].len - 1, car.s + 30) }
-  for (let i = 0; i < 400; i++) d.step(0.05)
+test('Parkie: a car stops short of a stop point on its link (the paddle across the lane)', () => {
+  const g = createLaneGraph({ side: 'left' })
+  for (const [k, r] of chunkRoads([{ cls: 'primary', name: 'Loop', points: [[0, 0], [300, 0], [300, 300], [0, 300], [0, 0]] }], 250)) g.addChunk(k, r)
+  const tr = createTraffic(g, { count: 0, tier: { near: 3000, mid: 4000, maxNear: 50, maxMid: 50 } })
+  tr.populate()
+  const L = g.links.find((l) => l && l.a.x === 0 && l.a.z === 0 && l.b.x === 300)
+  const car = tr.add(L.id, 20, 'cab')
+  tr.stops.push({ link: L.id, s: 120 })
+  for (let i = 0; i < 30 * 30; i++) tr.step(1 / 30, [100, 2, 0])
   assert.ok(car.v < 0.05, 'stopped: ' + car.v)
-  assert.ok(car.e === stop.e && stop.s - car.s > 2.5 && stop.s - car.s < 8, 'gap ' + (stop.s - car.s))
+  const gap = 120 - car.s
+  assert.ok(car.link === L.id && gap > 2.5 && gap < 8, 'gap ' + gap)
+  tr.stops.length = 0
+  for (let i = 0; i < 30 * 5; i++) tr.step(1 / 30, [100, 2, 0])
+  assert.ok(car.s > 125 || car.link !== L.id, 'on again')
 })

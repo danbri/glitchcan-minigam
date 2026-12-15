@@ -7,6 +7,7 @@ import { createLaneGraph, chunkRoads, chunksNear } from '../src/engine/traffic/l
 import { planRoute } from '../src/engine/traffic/route.js'
 import { createTraffic, idm, IDM } from '../src/engine/traffic/traffic.js'
 import { trafficOptions } from '../src/worlds/moglob-traffic.js'
+import { TITAN_STREET, robotaxiOptions, titanStations, titanStreets } from '../src/worlds/robotaxis.js'
 
 /** A grid of streets n x n nodes, `step` metres apart; the first row is a primary road. */
 function gridRoads(n = 6, step = 120) {
@@ -174,8 +175,9 @@ test('Traffic: roads that unload keep their cars as counts and give them back', 
 
 test('Traffic: cabs at a rank queue in order and the front one leaves first', () => {
   const g = grid()
-  const tr = createTraffic(g, { count: 6, taxis: 6, seed: 2, places: () => PLACES, ranks: [{ id: 'r', x: 300, z: 2, slots: 4 }], tier: ALL_NEAR })
-  tr.populate()
+  const tr = createTraffic(g, { count: 6, taxis: 6, seed: 2, places: () => PLACES, ranks: [{ id: 'r', x: 300, z: 2, slots: 4, fill: 2 }], tier: ALL_NEAR })
+  assert.equal(tr.populate(), 8, 'six cars and two waiting at the rank')
+  assert.deepEqual(tr.ranks[0].queue.map((c) => c.state), ['rank', 'rank'])
   for (const c of tr.cars) tr.steer(c.id, 'rank')
   for (let f = 0; f < 30 * 200; f++) tr.step(1 / 30, [300, 1.6, 0])
   const rank = tr.ranks[0]
@@ -189,7 +191,40 @@ test('Traffic: deep-link options', () => {
   assert.equal(d.on, true)
   assert.equal(d.count, 3000)
   assert.equal(d.cabs, 30)
-  assert.equal(trafficOptions('#moglob?traffic=0', '').on, false)
+  assert.equal(trafficOptions('#moglob?traffic=0&rank=0', '').on, false)
+  assert.equal(trafficOptions('#moglob?traffic=0&rank=11', '').rank, 11)
   assert.ok(trafficOptions('#moglob', 'phone').count < trafficOptions('#moglob', '').count)
   assert.ok(trafficOptions('#moglob?traffic=99999', '').count <= 8000)
+})
+
+test('Traffic: Drift City robotaxis on the street lines, on the right, clear of the station columns', () => {
+  // a block of 8 x 8 lots with street lines round and through it (planBlock tubeRuns), a station in the middle;
+  // the robotaxis use every other line (a junction each 52 m)
+  const runs = []
+  for (let k = 0; k <= 8; k++) runs.push({ ax: 0, k, b0: 0, b1: 8 }, { ax: 1, k, b0: 0, b1: 8 })
+  const plan = { key: '0,0', tubeRuns: runs, junctions: [{ x: 52, z: 52, station: true }, { x: 26, z: 26, station: false }] }
+  const g = createLaneGraph(TITAN_STREET)
+  g.addChunk(plan.key, titanStreets(plan))
+  assert.equal(g.stats().nodes, 25)
+  assert.deepEqual(titanStations(plan).map((s) => s.id), ['station:52,52'])
+  // on the right of travel, the car's inner side 1.5 m or more from the centre line (the station column's radius)
+  const L = g.links.find((l) => l && l.a.x === 0 && l.a.z === 0 && l.b.x === 52)
+  const p = g.lanePoint(L.id, 26, 0, [0, 0])
+  assert.ok(p[1] > 0, 'right of travel going east (z south): ' + p[1])
+  assert.ok(Math.abs(p[1]) - 0.875 >= 1.4, 'inner side ' + (Math.abs(p[1]) - 0.875))
+  assert.ok(g.kerbOffset(L.id) + 0.875 < 4, 'a stopped car stays off the buildings (about 4 m from the line)')
+  const tr = createTraffic(g, { count: 24, taxis: 24, taxi: 'robotaxi', seed: 4, places: () => titanStations(plan).concat(PLACES.map((q) => ({ ...q, x: q.x / 3, z: q.z / 3 }))), tier: ALL_NEAR })
+  tr.populate()
+  let collisions = 0
+  for (let f = 0; f < 30 * 60; f++) {
+    tr.step(1 / 30, [52, 2, 52])
+    if (f % 15) continue
+    const cs = tr.cars
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) if (Math.hypot(cs[i].x - cs[j].x, cs[i].z - cs[j].z) < 6 && overlap(cs[i], cs[j])) collisions++
+  }
+  assert.ok(tr.cars.every((c) => c.kind === 'robotaxi'))
+  assert.equal(collisions, 0)
+  assert.ok(tr.stats.trips > 5, 'trips ' + tr.stats.trips)
+  assert.equal(robotaxiOptions('#titancity?traffic=12').count, 12)
+  assert.ok(robotaxiOptions('#titancity', 'phone').count < robotaxiOptions('#titancity').count)
 })

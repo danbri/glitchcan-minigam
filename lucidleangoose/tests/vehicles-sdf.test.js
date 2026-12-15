@@ -12,7 +12,7 @@ import { sampleField } from '../src/engine/field-sample.js'
 import { FLEET_HEADER, fleetObject, fleetState, packFleet, poseFloats } from '../src/engine/field-fleet.js'
 import { fieldShader, portableFieldShader } from '../src/engine/field-shader.js'
 import { LIVE_PIXELS, createSdfFleet, fleetLight, screenPixels, selectParts, vehiclePrograms, wheelCentres } from '../src/engine/vehicle-sdf.js'
-import { cabOptions } from '../src/worlds/moglob-cabs.js'
+import { trafficOptions } from '../src/worlds/moglob-traffic.js'
 
 const bounds = (program, filter = () => true) => {
   const b = new Box3()
@@ -178,16 +178,17 @@ test('SDF vehicles: a pixel floor of 0 draws every car live (for measuring)', ()
 })
 
 test('SDF vehicles: route options', () => {
-  const o = cabOptions('#moglob?cablive=1,0&rank=11&cabs=0')
+  const o = trafficOptions('#moglob?cablive=1,0&rank=11&traffic=0')
   assert.deepEqual(o.budget, { near: 1, mid: 0 })
   assert.equal(o.on, true)
   assert.equal(o.count, 0)
   assert.equal(o.rank, 11)
   // ?vehicles=mesh (the triangle cab) was removed on 2026-12-15: no legacy switches
-  assert.equal('mesh' in cabOptions('#moglob?vehicles=mesh'), false)
-  assert.equal(cabOptions('#moglob?edit=cab').edit, true)
-  assert.deepEqual(cabOptions('#moglob', 'quest').budget, { near: 2, mid: 2 })
-  assert.equal(cabOptions('#moglob?cabs=0').on, false)
-  assert.equal(cabOptions('#moglob').rank, 3)
-  assert.deepEqual(cabOptions('#moglob?cablive=11,0,0').budget, { near: 11, mid: 0, pixels: 0 })
+  assert.equal('mesh' in trafficOptions('#moglob?vehicles=mesh'), false)
+  assert.equal(trafficOptions('#moglob?edit=cab').edit, 'cab')
+  assert.deepEqual(trafficOptions('#moglob', 'quest').budget, { near: 2, mid: 2 })
+  assert.deepEqual(trafficOptions('#moglob', 'quest').distances, [20, 90, 360])
+  assert.equal(trafficOptions('#moglob?traffic=0&rank=0').on, false)
+  assert.equal(trafficOptions('#moglob').rank, 3)
+  assert.deepEqual(trafficOptions('#moglob?cablive=11,0,0').budget, { near: 11, mid: 0, pixels: 0 })
 })

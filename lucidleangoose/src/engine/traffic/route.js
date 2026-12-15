@@ -58,14 +58,16 @@ class Heap {
  * The fastest route from link `from` (a car on it) to link `to`: [from, ..., to] (link ids) or null.
  * Options: now (s, for blocked links), uturn (allow turning back onto from's opposite link first), maxExpand
  * (a bound on the work: a route that needs more is not found), avoid (Set of link ids), turnBack (the way on
- * along `from` is blocked: the route must start with the U-turn).
+ * along `from` is blocked: the route must start with the U-turn), again (from === to and the goal is behind the
+ * car: round and back to the same link).
  * stats (optional object) gets { expanded }.
  */
-export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = false, maxExpand = 6000, avoid = null, stats = null, weight = 1.4 } = {}) {
+export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = false, again = false, maxExpand = 6000, avoid = null, stats = null, weight = 1.4 } = {}) {
   const links = graph.links
   const T = links[to]
   if (!links[from] || !T) return null
-  if (from === to && !turnBack) return [from]
+  if (from === to && !turnBack && !again) return [from]
+  const loop = from === to
   // weighted A*: the straight distance at 13 m/s (city speeds), times `weight` (routes at most that factor slower
   // than the fastest, found with far fewer expansions)
   const h = (id) => {
@@ -87,9 +89,12 @@ export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = 
     }
   }
   let expanded = 0
+  let first = true
   while (open.size) {
     const id = open.pop()
-    if (id === to) break
+    // round to the link it started on: the start itself is not the goal
+    if (id === to && !(loop && first)) break
+    first = false
     if (++expanded > maxExpand) {
       if (stats) stats.expanded = expanded
       return null
@@ -100,10 +105,10 @@ export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = 
     const nexts = graph.next(id)
     for (const n of nexts) {
       const N = links[n]
-      if (!N || (N.blockedUntil > now && n !== to) || avoid?.has(n)) continue
+      if (!N || ((N.blockedUntil > now || N.noThrough) && n !== to) || avoid?.has(n)) continue
       // the time on the next link, a junction's wait, a dead end's U-turn
       const cost = base + N.len / N.speed + (L.b.junction ? 2 : 0) + (n === L.rev ? 8 : 0)
-      if (cost < (g.get(n) ?? Infinity)) {
+      if (cost < (g.get(n) ?? Infinity) || (loop && n === to && !prev.has(to))) {
         g.set(n, cost)
         prev.set(n, id)
         open.push(cost + h(n), n)
@@ -114,9 +119,9 @@ export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = 
   if (!prev.has(to)) return null
   const path = [to]
   let c = to
-  while (c !== from) {
+  do {
     c = prev.get(c)
     path.push(c)
-  }
+  } while (c !== from)
   return path.reverse()
 }

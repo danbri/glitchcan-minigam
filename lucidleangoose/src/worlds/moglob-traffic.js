@@ -19,6 +19,7 @@ import { createRoadStream } from '../engine/traffic/road-stream.js'
 import { createTraffic } from '../engine/traffic/traffic.js'
 import { createTrafficView } from '../engine/traffic/traffic-view.js'
 import { crowdHails } from '../engine/traffic/hails.js'
+import { trafficFacade } from '../engine/traffic/tools.js'
 import { addParkies } from './parkie.js'
 
 /** Quest and phone tiers: the near model to 20 m, the mid one to 90 m, the box to 360 m. */
@@ -31,16 +32,16 @@ export const SMALL_LOD = Object.freeze([20, 90, 360])
 export function trafficOptions(hash = globalThis.location?.hash ?? '', tier = '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
   const small = /quest|phone/.test(tier) || q.has('lite')
-  const int = (k, d, max) => {
-    if (!q.has(k)) return d
-    const v = q.get(k)
+  // v: the key's value (null when absent)
+  const int = (v, d, max) => {
+    if (v == null) return d
     if (v === 'off') return 0
     const n = Math.floor(Number(v))
     return Number.isFinite(n) && n >= 0 ? Math.min(max, n) : d
   }
-  const count = int('traffic', small ? 400 : 1500, 8000)
-  const cabs = Math.min(count, int('cabs', Math.round(count * (small ? 0.2 : 0.12)), 8000))
-  const rank = int('rank', 3, 24)
+  const count = int(q.get('traffic'), small ? 400 : 1500, 8000)
+  const cabs = Math.min(count, int(q.get('cabs'), Math.round(count * (small ? 0.2 : 0.12)), 8000))
+  const rank = int(q.get('rank'), 3, 24)
   const live = q.has('cablive') ? q.get('cablive').split(',').map(Number) : []
   const budget = {
     near: Number.isInteger(live[0]) && live[0] >= 0 ? Math.min(24, live[0]) : (small ? SMALL_BUDGET : LIVE_BUDGET).near,
@@ -48,7 +49,8 @@ export function trafficOptions(hash = globalThis.location?.hash ?? '', tier = ''
   }
   if (Number.isFinite(live[2]) && live[2] >= 0) budget.pixels = live[2]
   return {
-    on: count > 0,
+    // ?traffic=0 keeps the rank's cabs (a still scene for measurements); ?traffic=0&rank=0 is none at all
+    on: count > 0 || rank > 0,
     count,
     cabs,
     rank,
@@ -86,10 +88,11 @@ export function roadPlaces(graph) {
 
 /**
  * Add the traffic. ctx: { filesNear(x, z, r), load(key) -> Promise<roads in metres>, centre: [x, z] (the site),
- * roadY(x, z), scale (world units a metre), options (trafficOptions), contact (the contact world, or null) }.
+ * roadY(x, z), scale (world units a metre), options (trafficOptions), contact (the contact world, or null),
+ * toLocal(lon, lat) -> [x, y, z] metres (the tools' lon, lat goals) }.
  * Resolves to { traffic, graph, stream, view(camera), stats() } once the first roads are in.
  */
-export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null }) {
+export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null, toLocal = null }) {
   const graph = createLaneGraph({ side: 'left' })
   const stream = createRoadStream(graph, { filesNear, load, radius: options.radius })
   await stream.update(centre[0], centre[1])
@@ -104,7 +107,7 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
     seed: 11,
     tier: options.tier,
     places: () => (crowdPlaces().length ? places.concat(crowdPlaces()) : places),
-    ranks: options.rank ? [{ id: 'rank:one-canada-square', name: 'the rank by One Canada Square', x: centre[0], z: centre[1], slots: options.rank }] : [],
+    ranks: options.rank ? [{ id: 'rank:one-canada-square', name: 'the rank by One Canada Square', x: centre[0], z: centre[1], slots: options.rank, fill: options.rank }] : [],
     obstacles: (c, range) => obstacleAhead(c, range),
     groundAt: roadY,
   })
@@ -249,62 +252,18 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
     get hails() {
       return hails
     },
+    /** The cabs waiting at the rank, front first ({ x, y, z, yaw } in metres; the measurement scripts aim at them). */
+    get rank() {
+      return traffic.ranks[0]?.queue.filter((c) => c.state === 'rank') ?? []
+    },
+    /** The cab fleet's draw stats (vehicle-sdf.js). */
+    fleet: fleets.cab,
     view: update,
+    places: () => places,
     stats: () => ({ ...traffic.stats, graph: graph.stats(), stream: { ...stream.stats }, drawn: { ...view.stats }, streamed: eyeMoved }),
   }
-  world.traffic = trafficFacade(world, out, { scale, groundY: roadY })
+  world.traffic = trafficFacade(world, out, { scale, toLocal })
   return out
-}
-
-/**
- * The tools' view of the traffic (webmcp-world.js reads world.traffic): vehicles listed with the characters,
- * located for follow=, steered by steer_character (a place, a point, the rank, stop, release), and hails for people.
- */
-export function trafficFacade(world, t, { scale, groundY, toLocal = null }) {
-  const traffic = t.traffic
-  const at = (c) => [c.x * scale, (c.y + 1.2) * scale, c.z * scale]
-  return {
-    traffic,
-    stats: t.stats,
-    characters(x, z, n = 8) {
-      return traffic.near(x / scale, z / scale, 600, n).map((c) => ({ ...traffic.describe(c), name: c.id, at: at(c) }))
-    },
-    locate(id) {
-      const c = traffic.find(String(id).toLowerCase())
-      return c ? at(c) : null
-    },
-    find: (id) => traffic.find(String(id).toLowerCase()),
-    /** steer_character for a vehicle: { goal, lon, lat, east_m, north_m, action }. */
-    steer(id, a, { places = [] } = {}) {
-      const c = traffic.find(String(id).toLowerCase())
-      if (!c) throw new Error('Unknown vehicle ' + JSON.stringify(id) + '.')
-      if (a.action === 'stop') return traffic.steer(c, 'stop')
-      if (a.action === 'wander') return traffic.steer(c, 'release')
-      if (a.lon != null || a.lat != null) {
-        if (!toLocal || a.lon == null || a.lat == null) throw new Error('Give both lon and lat.')
-        const [x, , z] = toLocal(a.lon, a.lat)
-        return traffic.steer(c, { x, z, name: a.lat.toFixed(5) + ', ' + a.lon.toFixed(5) })
-      }
-      if (a.east_m != null || a.north_m != null) return traffic.steer(c, { x: c.x + (a.east_m ?? 0), z: c.z - (a.north_m ?? 0), name: 'a point' })
-      const g = String(a.goal ?? '')
-      if (g === 'rank') return traffic.steer(c, 'rank')
-      if (g === 'wander' || g === 'home') return traffic.steer(c, 'release')
-      if (g.startsWith('place:')) {
-        const id2 = g.slice(6)
-        const p = places.find((q) => q.id === id2) ?? world.characterSystem?.system?.places?.get?.(id2)
-        if (!p) throw new Error('Unknown place ' + JSON.stringify(id2) + ' (street:<name> or a door id).')
-        return traffic.steer(c, { x: p.front?.[0] ?? p.x, z: p.front?.[1] ?? p.z, name: p.name ?? p.id })
-      }
-      throw new Error('A vehicle takes goal place:<id> or rank or wander, lon and lat, east_m and north_m, or action stop or wander.')
-    },
-    /** A person hails a cab (to place id, or their goal's place). */
-    hail(personId, placeId = null) {
-      const h = t.hails
-      if (!h) throw new Error('No crowd here to hail a cab.')
-      return h.hailFor(personId, placeId)
-    },
-    vehicleGoals: ['place:<street:name or door id>', 'rank', 'wander'],
-  }
 }
 
 /** Parkie 17 on the pavement behind the rank, facing the road: waves cabs in, steps out to stop one, grumbles. */

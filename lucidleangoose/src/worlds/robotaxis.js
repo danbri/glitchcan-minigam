@@ -1,54 +1,83 @@
-// Robotaxis of Drift City (#titancity): the cab's sealed variant, the cab's SDF
-// scene with a canopy, sensor pods, glowing stripes and a hover skirt
-// (public/vehicles/robotaxi.json, engine/vehicle-sdf.js), waiting at the foot of
-// the tube stations. ?edit=robotaxi gives the Node editor the robotaxi. (The
-// triangle model, ?vehicles=mesh, was removed on 2026-12-15; build e2f03735.)
-// Why there: the brief (drift-city/skills/drift-city/SKILL.md) puts traffic in
-// the sealed tubes 11 m up, where Drift's pods run; a robotaxi is the last
-// stretch on the street, from a station's column to a door, sealed and heated,
-// nobody outside. So each station in the blocks drawn in detail gets two: one
-// docked by the column, one gliding in and out along the street on its skirt.
-// One call from titan-city.js; docs/vehicles-20261215.md. Parkie 04, a civic
-// robot of the Org (parkie.js, docs/parkie-20261215.md), keeps the queue at the
-// first dock: a lit baton, waves the shuttle in.
+// Robotaxis of Drift City (#titancity): self-driving, on the same traffic engine
+// as Moglob's cars and cabs (engine/traffic/: lane graph, routes, car-following,
+// junctions, ranks, hails, simulation detail by distance). The streets are the
+// city's street lines under the sealed tubes (titan-city-plan.js planBlock
+// tubeRuns), added to the lane graph as the stream shows their blocks in
+// detail and removed when it drops them; the Org drives on the right. The
+// robotaxi is the cab's SDF scene with a canopy, sensor pods, glowing stripes
+// and a hover skirt (public/vehicles/robotaxi.json, engine/vehicle-sdf.js).
+// The brief (drift-city/skills/drift-city/SKILL.md) puts the city's traffic in
+// the tubes 11 m up, where Drift's pods run; a robotaxi is the last stretch on
+// the street, from a station to a door, sealed and heated, nobody else outside.
+// So every car here is a robotaxi: they cruise between the stations, answer the
+// people's hails (the shared characters, titan-crowd.js) and wait at the rank
+// by the station nearest where the city opens, where Parkie 04 of the Org
+// (parkie.js) keeps the queue. ?traffic=<n> robotaxis, ?edit=robotaxi.
+// Docs: docs/traffic-20261215.md, docs/vehicles-20261215.md.
 import { Quaternion, Vector3 } from 'three'
 import { addParkies } from './parkie.js'
 import robotaxi from '../../public/vehicles/robotaxi.json' with { type: 'json' }
 import { SMALL_BUDGET, createSdfFleet } from '../engine/vehicle-sdf.js'
 import { declareSources } from '../engine/sources.js'
+import { createLaneGraph } from '../engine/traffic/lanes.js'
+import { createTraffic } from '../engine/traffic/traffic.js'
+import { createTrafficView } from '../engine/traffic/traffic-view.js'
+import { crowdHails } from '../engine/traffic/hails.js'
+import { trafficFacade } from '../engine/traffic/tools.js'
 
-/** Robotaxi places at the stations of the shown plans: [{ x, z, yaw, shuttle, phase }], nearest `eye` first, at most `max`. */
-export function stationTaxis(plans, eye = null, max = 24) {
-  const out = []
-  for (const plan of plans)
-    for (const j of plan.junctions ?? []) {
-      if (!j.station) continue
-      // a street axis from the station's position (the same each time): along x or z
-      const h = Math.abs(Math.sin(j.x * 12.9898 + j.z * 78.233) * 43758.5453) % 1
-      const yaw = h < 0.5 ? 0 : Math.PI / 2
-      const ax = Math.sin(yaw),
-        az = Math.cos(yaw)
-      // 2.2 m to the side of the street's centre line, 7 m along from the column
-      const sx = az * 2.2,
-        sz = -ax * 2.2
-      out.push({ x: j.x + ax * 7 + sx, z: j.z + az * 7 + sz, yaw, shuttle: false, phase: h })
-      out.push({ x: j.x - ax * 7 - sx, z: j.z - az * 7 - sz, yaw: yaw + Math.PI, shuttle: true, phase: h })
+/** Drift's lot (m): the street lines are every C metres (engine/titan-gen.js). */
+export const LOT = 26
+/**
+ * Drift's streets: one lane each way 2.8 m wide, 1 m clear of the centre line (the station columns stand in the
+ * junctions, 1.5 m round: a robotaxi's inner side passes 1.5 m from the line), a stopped robotaxi 0.5 m further
+ * out (the pavement is 3.2 m from the line, the buildings about 4 m).
+ */
+export const TITAN_STREET = Object.freeze({ side: 'right', laneWidth: 2.8, median: 1.0, kerb: -0.9, speeds: Object.freeze({ street: 7 }) })
+
+/**
+ * The street lines of a planned block (planBlock tubeRuns) as roads: [{ cls: 'street', name, points: [[x, z]] }].
+ * every: the robotaxis use every n-th line (2: a junction each 52 m; with one each 26 m they lock up the grid).
+ */
+export function titanStreets(plan, C = LOT, every = 2) {
+  const roads = []
+  for (const r of plan.tubeRuns ?? []) {
+    if (((r.k % every) + every) % every) continue
+    const points = []
+    for (let b = r.b0; b <= r.b1; b++) {
+      // the cross lines it keeps are its junctions; between them, one straight piece
+      if (b !== r.b0 && b !== r.b1 && ((b % every) + every) % every) continue
+      points.push(r.ax === 0 ? [r.k * C, b * C] : [b * C, r.k * C])
     }
-  if (eye) out.sort((a, b) => Math.hypot(a.x - eye[0], a.z - eye[1]) - Math.hypot(b.x - eye[0], b.z - eye[1]))
-  return out.slice(0, max)
+    if (points.length > 1) roads.push({ cls: 'street', name: (r.ax === 0 ? 'North-south line ' : 'East-west line ') + r.k, points })
+  }
+  return roads
+}
+/** The stations of a planned block as places the robotaxis drive to. */
+export function titanStations(plan) {
+  return (plan.junctions ?? []).filter((j) => j.station).map((j) => ({ id: 'station:' + j.x + ',' + j.z, name: 'the station at ' + j.x + ', ' + j.z, x: j.x, z: j.z, kind: 'station' }))
+}
+
+/** Options from the route hash: { count, small, edit, slots }. ?traffic=<n> robotaxis (0: none). */
+export function robotaxiOptions(hash = globalThis.location?.hash ?? '', tier = '') {
+  const q = new URLSearchParams(hash.split('?')[1] ?? '')
+  const small = /quest|phone/.test(tier) || q.has('lite')
+  const raw = q.get('traffic')
+  const n = raw === 'off' ? 0 : Math.floor(Number(raw))
+  const count = raw == null || !Number.isFinite(n) || n < 0 ? (small ? 60 : 160) : Math.min(2000, n)
+  return { count, small, edit: q.get('edit') === 'robotaxi', slots: small ? 24 : 48, tier: small ? 'small' : 'desktop' }
 }
 
 /**
  * Add the robotaxis to the city. ctx: { root (the city's 0.1 group, frame metres), at(x, z, h) -> frame metres,
- * tiltAt(x, z, q), heightAt(x, z), shown() -> plans drawn in detail, eye() -> { x, z, h } or null, look() -> 'day'...}.
- * Sets world.robotaxis = { fleet, count(), first() }.
+ * tiltAt(x, z, q), heightAt(x, z), shown() -> plans drawn in detail, eye() -> { x, z, h } or null,
+ * look() -> 'day'..., crowd (titan-crowd.js mountTitanCrowd result, or null) }.
+ * Sets world.robotaxis = { fleet, traffic, graph, count(), first(), parkie() } and world.traffic (the tools).
  */
-export function addRobotaxis(world, ctx, { max = 24, hash = globalThis.location?.hash ?? '', tier = '' } = {}) {
-  const q = new URLSearchParams(hash.split('?')[1] ?? '')
-  const small = /quest|phone/.test(tier) || q.has('lite')
-  const fleet = createSdfFleet({ doc: robotaxi, world, max, name: 'Robotaxis', ...(small ? { budget: SMALL_BUDGET } : {}) })
+export function addRobotaxis(world, ctx, { hash = globalThis.location?.hash ?? '', tier = '' } = {}) {
+  const opts = robotaxiOptions(hash, tier)
+  const fleet = createSdfFleet({ doc: robotaxi, world, max: opts.slots, name: 'Robotaxis', ...(opts.small ? { budget: SMALL_BUDGET } : {}) })
   ctx.root.add(fleet.root)
-  if (q.get('edit') === 'robotaxi' && fleet.setDocument)
+  if (opts.edit && fleet.setDocument)
     world.character = {
       editKey: 'robotaxi',
       getGraph: () => structuredClone(fleet.document),
@@ -62,79 +91,185 @@ export function addRobotaxis(world, ctx, { max = 24, hash = globalThis.location?
     }
   world.cleanup(() => fleet.dispose())
   declareSources(world, ['goose-vehicles'])
-  let parkie
-  let places = [],
-    shownKey = '',
-    t = 0
+
+  const graph = createLaneGraph(TITAN_STREET)
+  const stations = new Map() // block key -> places
+  let traffic = null,
+    view = null,
+    hails = null,
+    hailSystem = null,
+    parkie
+  const k = () => ctx.root.scale.x
   const P = new Vector3(),
-    Q = new Quaternion(),
-    turn = new Quaternion(),
     up = new Vector3(0, 1, 0),
-    E = new Vector3()
+    turn = new Quaternion()
+  // a car's pose in the city's frame: on the ground under it, tilted with the planet, a small hover bob
+  const place = (c, P2, Q2) => {
+    const bob = 0.03 * Math.sin(traffic.time * 1.3 + c.n)
+    P2.fromArray(ctx.at(c.x, c.z, c.y + bob))
+    ctx.tiltAt(c.x, c.z, Q2).multiply(turn.setFromAxisAngle(up, c.yaw))
+  }
+  // the crowd's people in the traffic's frame (the crowd's district frame is offset from the city's)
+  const crowdOffset = () => {
+    const w = ctx.crowd?.walkers?.(0, 0, Infinity, 1)?.[0]
+    return w ? [w.x - w.person.x, w.z - w.person.z] : [0, 0]
+  }
+  let offset = [0, 0]
+  function obstacleAhead(c, range) {
+    const near = ctx.crowd?.walkers?.(c.x, c.z, range, 12) ?? []
+    const s = Math.sin(c.yaw),
+      kz = Math.cos(c.yaw)
+    let best = Infinity
+    for (const p of near) {
+      const dx = p.x - c.x,
+        dz = p.z - c.z
+      const along = dx * s + dz * kz,
+        side = dx * kz - dz * s
+      if (along > 0 && Math.abs(side) < 1.25) best = Math.min(best, along - 0.3)
+    }
+    return best
+  }
+  function start(eye) {
+    // the rank: the station nearest the eye when the city opens
+    let rank = null,
+      bd = Infinity
+    for (const list of stations.values())
+      for (const s of list) {
+        const d = eye ? Math.hypot(s.x - eye.x, s.z - eye.z) : 0
+        if (d < bd) (bd = d), (rank = s)
+      }
+    traffic = createTraffic(graph, {
+      count: opts.count,
+      taxis: opts.count,
+      taxi: 'robotaxi',
+      seed: 23,
+      tier: opts.tier,
+      prefix: 'titan-',
+      places: () => [...stations.values()].flat(),
+      ranks: rank ? [{ id: 'rank:' + rank.id, name: 'the rank by ' + rank.name, x: rank.x + 12, z: rank.z, slots: 3, fill: 2 }] : [],
+      obstacles: obstacleAhead,
+      groundAt: (x, z) => ctx.heightAt(x, z),
+    })
+    traffic.populate()
+    view = createTrafficView(traffic, {
+      fleets: { robotaxi: fleet },
+      slots: { robotaxi: opts.slots },
+      distance: 520,
+      place,
+      eyeAt: (e, E) => E.fromArray(ctx.at(e[0], e[2], e[1])),
+    })
+    const out = {
+      traffic,
+      graph,
+      get hails() {
+        return hails
+      },
+      places: () => [...stations.values()].flat(),
+      stats: () => ({ ...traffic.stats, graph: graph.stats(), drawn: { ...view.stats } }),
+    }
+    world.traffic = trafficFacade(world, out, {
+      scale: k(),
+      at: (c) => ctx.at(c.x, c.z, c.y + 1.2).map((v) => v * k()),
+      toTraffic: (x, z) => {
+        // world units to the city's metres: the eye's offset is small next to the street spacing
+        const e = ctx.eye()
+        const ew = e ? ctx.at(e.x, e.z, e.h).map((v) => v * k()) : [0, 0, 0]
+        return e ? [e.x + (x - ew[0]) / k(), e.z + (z - ew[2]) / k()] : [x / k(), z / k()]
+      },
+      fromCrowd: (x, z) => [x + offset[0], z + offset[1]],
+    })
+  }
+
+  let shownKey = ''
+  const eyeArr = [0, 0, 0]
   world.animate((_, dt) => {
-    t += dt ?? 0
+    // the streets of the blocks shown in detail: in and out of the lane graph
     const plans = ctx.shown() ?? []
     const key = plans.map((p) => p.key).join(',')
-    const eye = ctx.eye()
     if (key !== shownKey) {
       shownKey = key
-      places = stationTaxis(plans, eye ? [eye.x, eye.z] : null, max)
+      const want = new Set(plans.map((p) => p.key))
+      for (const c of [...graph.chunks.keys()])
+        if (!want.has(c)) {
+          graph.removeChunk(c)
+          stations.delete(c)
+        }
+      for (const p of plans)
+        if (!graph.chunks.has(p.key)) {
+          stations.set(p.key, titanStations(p))
+          graph.addChunk(p.key, titanStreets(p))
+        }
     }
-    places.forEach((p, i) => {
-      // the shuttle glides out 24 m and back (slowing at each end), every 40 s; all hover with a small bob
-      const u = p.shuttle ? 0.5 - 0.5 * Math.cos(((t / 40 + p.phase) % 1) * Math.PI * 2) : 0
-      const along = -24 * u
-      const x = p.x + Math.sin(p.yaw) * along,
-        z = p.z + Math.cos(p.yaw) * along
-      const bob = 0.03 * Math.sin(t * 1.3 + p.phase * 6.28)
-      P.fromArray(ctx.at(x, z, ctx.heightAt(x, z) + bob))
-      ctx.tiltAt(x, z, Q).multiply(turn.setFromAxisAngle(up, p.yaw))
-      fleet.place(i, P, Q, { beam: true })
-    })
-    for (let i = places.length; i < max; i++) fleet.place(i, P, Q, { hidden: true })
-    if (parkie === undefined && places.length) parkie = dockParkie(world, ctx, places)
-    if (parkie) parkie.step(dt ?? 0, t, eye)
-    if (eye) E.fromArray(ctx.at(eye.x, eye.z, eye.h))
+    const eye = ctx.eye()
+    if (!traffic && graph.stats().links) start(eye)
+    if (!traffic) return
+    if (eye) {
+      eyeArr[0] = eye.x
+      eyeArr[1] = eye.h
+      eyeArr[2] = eye.z
+    }
+    traffic.step(dt ?? 0, eye ? eyeArr : null)
+    // the people hail robotaxis (the crowd's system is rebuilt when the district moves: new hails with it)
+    const sys = world.characterSystem?.system ?? null
+    if (sys !== hailSystem) {
+      hailSystem = sys
+      offset = crowdOffset()
+      hails = sys
+        ? crowdHails(traffic, sys, {
+            rand: Math.random,
+            toTraffic: (x, z) => [x + offset[0], z + offset[1]],
+            fromTraffic: (x, z) => [x - offset[0], z - offset[1]],
+          })
+        : null
+    }
+    hails?.step(dt ?? 0)
+    if (parkie === undefined && traffic.ranks[0]?.link >= 0) parkie = dockParkie(world, ctx, traffic)
+    if (parkie) parkie.step(dt ?? 0, eye)
     const look = ctx.look()
-    fleet.update(E, look === 'night' ? -1 : look === 'dusk' ? -0.05 : 1)
-    if (places.length) world.revision++
+    view.update(eyeArr, look === 'night' ? -1 : look === 'dusk' ? -0.05 : 1, { height: globalThis.innerHeight })
+    if (traffic.cars.length) world.revision++
   })
   world.robotaxis = {
     fleet,
+    graph,
+    get traffic() {
+      return traffic
+    },
     parkie: () => parkie ?? null,
-    count: () => places.length,
-    /** A view of the first robotaxi in world units: { eye, target, x, z } (null when none is placed). */
+    count: () => traffic?.cars.length ?? 0,
+    /** A view of the robotaxi nearest the eye in world units: { eye, target, x, z } (null when none). */
     first: () => {
-      const p = places[0]
-      if (!p) return null
-      const k = ctx.root.scale.x
-      const target = ctx.at(p.x, p.z, ctx.heightAt(p.x, p.z) + 0.9).map((v) => v * k)
+      const e = ctx.eye()
+      const c = traffic && e ? traffic.near(e.x, e.z, 400, 1)[0] : traffic?.cars[0]
+      if (!c) return null
+      const target = ctx.at(c.x, c.z, c.y + 0.9).map((v) => v * k())
       // from the front quarter, 8 m out and 2 m up
-      const a = p.yaw + 0.75,
-        ex = p.x + Math.sin(a) * 8,
-        ez = p.z + Math.cos(a) * 8
-      const eye = ctx.at(ex, ez, ctx.heightAt(ex, ez) + 2).map((v) => v * k)
-      return { eye, target, x: p.x, z: p.z }
+      const a = c.yaw + 0.75,
+        ex = c.x + Math.sin(a) * 8,
+        ez = c.z + Math.cos(a) * 8
+      const eye = ctx.at(ex, ez, ctx.heightAt(ex, ez) + 2).map((v) => v * k())
+      return { eye, target, x: c.x, z: c.z }
     },
   }
   return world.robotaxis
 }
 
 /**
- * Parkie 04 at the first dock of `places`: on the pavement 3.2 m to the side of the docked robotaxi, facing the
- * street, its beat along the kerb; it waves the dock's shuttle in when it glides back (stationTaxis pairs them).
+ * Parkie 04 on the pavement by the rank, facing the street, its beat along the kerb: waves the robotaxis in as
+ * they pull up to the rank.
  */
-function dockParkie(world, ctx, places) {
-  const dock = places.find((p) => !p.shuttle)
-  if (!dock) return null
-  const shuttle = places.find((p) => p.shuttle && Math.hypot(p.x - dock.x, p.z - dock.z) < 20)
-  // the pavement side: away from the street's centre line (stationTaxis puts the docked car 2.2 m off it)
-  const nx = -Math.cos(dock.yaw),
-    nz = Math.sin(dock.yaw)
-  const hx = dock.x + nx * 3.2,
-    hz = dock.z + nz * 3.2
-  const fx = Math.sin(dock.yaw),
-    fz = Math.cos(dock.yaw)
+function dockParkie(world, ctx, traffic) {
+  const rank = traffic.ranks[0]
+  const graph = traffic.graph
+  const L = graph.links[rank.link]
+  if (!L) return null
+  const s0 = Math.max(0, rank.s - (rank.slots - 1) * 6.2),
+    s1 = Math.min(L.len, rank.s)
+  const mid = (s0 + s1) / 2
+  const [hx, hz] = traffic.kerbPoint(rank.link, mid, 1.3)
+  const [lx, lz] = graph.lanePoint(rank.link, mid, 0, [0, 0])
+  const a = traffic.kerbPoint(rank.link, Math.max(0, s0 - 3), 1.3),
+    b = traffic.kerbPoint(rank.link, Math.min(L.len, s1 + 3), 1.3)
   const up = new Vector3(0, 1, 0),
     turn = new Quaternion(),
     Q = new Quaternion(),
@@ -161,27 +296,18 @@ function dockParkie(world, ctx, places) {
         dents: 1.4,
         tool: 1,
         job: 'queue',
-        home: { x: hx, z: hz, yaw: Math.atan2(-nx, -nz) },
-        beat: [
-          [hx - fx * 5, hz - fz * 5],
-          [hx + fx * 5, hz + fz * 5],
-        ],
+        home: { x: hx, z: hz, yaw: Math.atan2(lx - hx, lz - hz) },
+        beat: [a, b],
       },
     ],
   )
   return {
     parkies,
-    step(dt, t, eye) {
-      const arrivals = []
-      if (shuttle) {
-        // the shuttle's cycle (as above): out 24 m and back every 40 s; coming back in the second half
-        const c = (t / 40 + shuttle.phase) % 1
-        const u = 0.5 - 0.5 * Math.cos(c * Math.PI * 2)
-        if (c > 0.55 && c < 0.97) {
-          const along = -24 * u
-          arrivals.push({ id: 'shuttle', x: shuttle.x + Math.sin(shuttle.yaw) * along, z: shuttle.z + Math.cos(shuttle.yaw) * along })
-        }
-      }
+    step(dt, eye) {
+      // robotaxis pulling up to the rank are the arrivals it waves in
+      const arrivals = traffic.cars
+        .filter((c) => c.rank === rank && c.state !== 'rank' && Math.hypot(c.x - hx, c.z - hz) < 40)
+        .map((c) => ({ id: c.id, x: c.x, z: c.z }))
       const people = eye && eye.h - ctx.heightAt(eye.x, eye.z) < 2.6 ? [{ x: eye.x, z: eye.z }] : []
       parkies.update(globalThis.player?.camera ?? null, () => ({ arrivals, people }), dt)
     },

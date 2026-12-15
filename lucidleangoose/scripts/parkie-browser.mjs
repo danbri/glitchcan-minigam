@@ -105,8 +105,8 @@ const aim = (page, k = 1, range = 8, turn = 0.8, up = 1.8) =>
   page.evaluate(
     ([k, range, turn, up]) => {
       const m = window.lucidGoose.world.moglob
-      const cab = m.cabs.rank[Math.min(k, m.cabs.rank.length - 1)]
-      const root = window.lucidGoose.world.objects.get('moglobCabs')
+      const cab = m.traffic.rank[Math.min(k, m.traffic.rank.length - 1)]
+      const root = window.lucidGoose.world.objects.get('moglobTraffic')
       root.updateWorldMatrix(true, false)
       const P = window.player
       const y = cab.y ?? 0
@@ -123,7 +123,7 @@ const aim = (page, k = 1, range = 8, turn = 0.8, up = 1.8) =>
   )
 const cabStats = (page) =>
   page.evaluate(() => {
-    const c = window.lucidGoose.world.moglob?.cabs
+    const c = window.lucidGoose.world.moglob?.traffic
     return c ? { ...c.fleet.stats, look: window.lucidGoose.world.preset.night ? 'night' : 'day', fields: window.player.stage?.fieldMode, by: window.lucidGoose.world.renderedBy } : null
   })
 // The characters walk in and out of view: hide them for the measurements.
@@ -139,7 +139,7 @@ const hideCharacters = (page) =>
 const isolateCabs = (page) =>
   page.evaluate(() => {
     const w = window.lucidGoose.world
-    let n = w.objects.get('moglobCabs')
+    let n = w.objects.get('moglobTraffic')
     let hidden = 0
     while (n && n.parent) {
       for (const o of n.parent.children) if (o !== n && !o.isLight && o.visible) (o.visible = false), hidden++
@@ -164,7 +164,7 @@ async function passTimes(page, seconds) {
 const rankPlace = (page) =>
   page.evaluate(() => {
     const m = window.lucidGoose.world.moglob
-    const r = m.cabs?.rank
+    const r = m.traffic?.rank
     const x = r?.length ? r.reduce((a, b) => a + b.x, 0) / r.length : -9
     const z = r?.length ? r.reduce((a, b) => a + b.z, 0) / r.length : 39.3
     const g = m.frame.toGeodetic([x, 4, z])

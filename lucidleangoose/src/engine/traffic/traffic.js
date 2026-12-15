@@ -15,7 +15,6 @@
 // No three.js, no DOM: Node tests drive it. Docs: docs/traffic-20261215.md.
 // Lessons: skills/traffic/SKILL.md.
 import { planRoute } from './route.js'
-import { LANE_WIDTH } from './lanes.js'
 
 /** Tier settings by device (metres, counts, milliseconds a frame). */
 export const TRAFFIC_TIERS = Object.freeze({
@@ -47,6 +46,9 @@ export function idm(v, v0, gap, dv, p = IDM) {
   return p.accel * (free - (star / Math.max(0.1, gap)) ** 2)
 }
 
+// a car standing at the kerb (in these states it waits; it is not in traffic)
+const KERB_STATES = new Set(['park', 'pause', 'rank', 'pickup', 'drop', 'held'])
+
 const turnOf = (L, N) => {
   // signed turn angle from L to N: + to the left (x east, z south: left of (dx, dz) is (dz, -dx))
   const cross = L.dz * N.dx - L.dx * N.dz
@@ -61,7 +63,8 @@ const turnOf = (L, N) => {
  *   taxi         the taxi kind: 'cab' or 'robotaxi'
  *   seed, tier   'desktop' or 'small' (TRAFFIC_TIERS), or an object of those fields
  *   places()     -> [{ id, name, x, z }]: real places private cars drive between (named streets, doors)
- *   ranks        [{ id, x, z, slots }]: taxi ranks (snapped to the nearest link's kerb)
+ *   ranks        [{ id, x, z, slots, fill }]: taxi ranks (snapped to the nearest link's kerb; `fill` taxis wait
+ *                there at the start, in addition to `count`)
  *   obstacles(car, range) -> metres to the nearest person or body in the car's lane ahead (near cars only)
  *   groundAt(x, z) -> metres (pose height; optional)
  * Returns { cars, step(dt, eye), hail, steer, find, stats, ... }.
@@ -140,7 +143,7 @@ export function createTraffic(graph, options = {}) {
   }
   const stops = [] // [{ link, s }]: stop points the world sets
   const stats = {
-    cars: 0, near: 0, mid: 0, far: 0, ghosts: 0, parked: 0, ranked: 0,
+    cars: 0, near: 0, mid: 0, far: 0, ghosts: 0, parked: 0, ranked: 0, ms50: 0, ms95: 0,
     ms: 0, nearMs: 0, midMs: 0, farMs: 0, planMs: 0, farDone: 0,
     plans: 0, unheld: 0, replans: 0, failedPlans: 0, uturns: 0, trips: 0, hails: 0, fares: 0, rescued: 0, maxStopped: 0,
     radii: [0, 0],
@@ -155,6 +158,7 @@ export function createTraffic(graph, options = {}) {
   }
   /** Insert a car into its lane list, the leader (largest s) first. */
   function enter(c) {
+    if (c.inLane) return
     const list = laneList(c)
     if (!list) return
     let i = list.length
@@ -343,7 +347,23 @@ export function createTraffic(graph, options = {}) {
     for (const r of ranks) if (r.link < 0) snapRank(r)
     const n = spawn(count, ids)
     density = count / Math.max(1, graph.laneMetres)
-    return n
+    // ranks with `fill`: that many taxis already waiting in their slots (more than `count`)
+    let filled = 0
+    for (const r of ranks)
+      for (let k = 0; r.link >= 0 && k < Math.min(r.fill, r.slots); k++) {
+        const c = makeCar(taxi, r.link, slotS(r, k), 0)
+        if (kerbClear(r.link)) leave(c)
+        takeKerb(c, c.s)
+        c.rank = r
+        c.job = 'rank'
+        r.queue.push(c)
+        c.state = 'rank'
+        c.side = 1
+        c.since = t
+        pose(c)
+        filled++
+      }
+    return n + filled
   }
 
   // ------------------------------------------------------------------ ranks and kerbs
@@ -356,9 +376,11 @@ export function createTraffic(graph, options = {}) {
     // the front slot ahead of the point, the queue behind it along the kerb
     r.s = Math.max(6 + (r.slots - 1) * 6.2, Math.min(L.len - 6, hit.s + ((r.slots - 1) * 6.2) / 2))
     L.rankZone = [slotS(r, r.slots - 1) - 3, r.s + 3]
+    // a rank in the lane (a narrow street): no through traffic on that link
+    if (!kerbClear(L.id)) L.noThrough = true
   }
   for (const spec of rankSpecs) {
-    const r = { id: spec.id ?? 'rank:' + ranks.length, name: spec.name ?? null, x: spec.x, z: spec.z, slots: spec.slots ?? 3, link: -1, s: 0, queue: [] }
+    const r = { id: spec.id ?? 'rank:' + ranks.length, name: spec.name ?? null, x: spec.x, z: spec.z, slots: spec.slots ?? 3, fill: spec.fill ?? 0, link: -1, s: 0, queue: [] }
     ranks.push(r)
   }
   const slotS = (r, k) => r.s - k * 6.2
@@ -452,7 +474,7 @@ export function createTraffic(graph, options = {}) {
     if (!c.dest || !links[c.dest.id]) chooseTrip(c)
     if (!c.dest) return false
     stats.plans++
-    const r = partOf(c.dest.id) !== partOf(c.link) ? null : planRoute(graph, c.link, c.dest.id, { now: t, uturn, turnBack, maxExpand: c.tier === 'far' ? 3000 : 12000 })
+    const r = partOf(c.dest.id) !== partOf(c.link) ? null : planRoute(graph, c.link, c.dest.id, { now: t, uturn, turnBack, again: c.dest.id === c.link && c.dest.s < c.s - 0.5, maxExpand: c.tier === 'far' ? 3000 : 6000 })
     c.planAt = t
     if (!r) {
       stats.failedPlans++
@@ -482,8 +504,11 @@ export function createTraffic(graph, options = {}) {
     if (c.holds && c.holds.node === links[c.link]?.b && links[c.holds.out]) return c.holds.out
     if (c.route && c.ri + 1 < c.route.length) return c.route[c.ri + 1]
     if (c.route && c.ri + 1 >= c.route.length && c.dest) return -1 // the last link: stop at the goal
-    const opts = graph.next(c.link)
+    let opts = graph.next(c.link)
     if (!opts.length) return -1
+    // not into a link closed to through traffic (a rank in the lane) while there is another way
+    const open = opts.filter((id) => !links[id]?.noThrough)
+    if (open.length) opts = open
     if (c.wander == null || c.wander.from !== c.link) c.wander = { from: c.link, to: opts[Math.floor(rnd() * opts.length)] }
     return opts.includes(c.wander.to) ? c.wander.to : opts[0]
   }
@@ -680,11 +705,10 @@ export function createTraffic(graph, options = {}) {
     out[1] = v * v * az + 2 * v * u * cz + u * u * bz
     return out
   }
-  function laneOffset(id, lane) {
-    const L = links[id]
-    const w = (L.oneway ? lane + 0.5 - L.lanes / 2 : lane + 0.5) * LANE_WIDTH
-    return L.oneway ? w : L.lanes * LANE_WIDTH - w
-  }
+  const laneOffset = graph.laneOffset
+  // a car stopped at this link's kerb is clear of the lane (a wide street), else it stays in the lane's order and
+  // the cars behind wait or turn round (Drift's narrow streets)
+  const kerbClear = (id) => graph.kerbOffset(id) - laneOffset(id, 0) >= 2.2
   const pA = [0, 0],
     pB = [0, 0],
     pC = [0, 0]
@@ -729,6 +753,12 @@ export function createTraffic(graph, options = {}) {
     const s2 = Math.max(1, r.len - c.s)
     const lane = Math.min(c.lane, r.lanes - 1)
     if (!room(r.id, lane, s2, 14, 10)) return false
+    // the loop swings the nose forward: room ahead in its own lane
+    if (c.inLane) {
+      const list = L.cars[c.lane]
+      const i = list.indexOf(c)
+      if (i > 0 && list[i - 1].s - c.s < 9.5) return false
+    }
     leave(c)
     release(c)
     graph.lanePoint(c.link, c.s, Math.min(c.lane, L.lanes - 1), pA)
@@ -790,6 +820,8 @@ export function createTraffic(graph, options = {}) {
     const lead = i > 0 ? list[i - 1] : null
     if (lead) {
       gap = lead.s - c.s - CAR_LENGTH
+      // a car standing at the kerb in the lane: stop well back (room to turn round)
+      if (KERB_STATES.has(lead.state)) gap -= 3
       dv = c.v - lead.v
       c.why = 'car'
     } else if (next >= 0 && links[next]) {
@@ -849,6 +881,8 @@ export function createTraffic(graph, options = {}) {
     if (c.v < 0.3) c.stopped += dt
     else c.stopped = 0
     if (c.why === 'obstacle' && c.stopped > 6) blocked(c)
+    // behind a car standing at the kerb in the lane (a narrow street): turn round or go another way
+    else if (c.why === 'car' && c.stopped > 8 && lead && KERB_STATES.has(lead.state)) blocked(c, true)
     else if (c.why === 'car' && c.stopped > 10 && L.blockedUntil > t) blocked(c)
     // the goal reached
     if (lastLeg && c.s >= c.dest.s - 1.2 && c.v < 0.5) return reach(c)
@@ -873,7 +907,7 @@ export function createTraffic(graph, options = {}) {
     let w = 0
     for (const id of node.out) {
       const L = links[id]
-      if (L) w = Math.max(w, (L.oneway ? L.lanes / 2 : L.lanes) * LANE_WIDTH)
+      if (L) w = Math.max(w, graph.halfWidth(id))
     }
     node.setback = w + CAR_LENGTH / 2 + 0.8
     node.setbackOf = node.out.length + node.in.length * 1000
@@ -900,14 +934,14 @@ export function createTraffic(graph, options = {}) {
     enter(c)
   }
   /** The lane ahead stays blocked: mark the road and turn back, or plan round it. */
-  function blocked(c) {
+  function blocked(c, shut = false) {
     const L = links[c.link]
     if (!(L.blockedUntil > t)) L.blockedUntil = t + 40
     if (c.uturn) return
     c.replans++
     stats.replans++
     // the way on is shut: turn back (an obstacle on this link), else round by another road
-    const ok = plan(c, true, c.why === 'obstacle') || plan(c, true)
+    const ok = plan(c, true, shut || c.why === 'obstacle') || plan(c, true)
     if (ok && c.route.length > 1 && c.route[1] === L.rev) {
       if (startUturn(c)) return
     }
@@ -936,8 +970,16 @@ export function createTraffic(graph, options = {}) {
       c.state = 'pull'
       c.next = c.agent?.cmd === 'stop' ? 'held' : c.taxi ? 'pause' : 'park'
     }
-    // a kerb place: here, or a little further on or back; none free: drive on and look again
     const L = links[c.link]
+    // a free taxi in a narrow street (a stop would shut the lane): on to the next trip without stopping
+    if (!d?.rank && !c.fare && !c.agent && c.taxi && !kerbClear(c.link)) {
+      c.state = 'drive'
+      c.dest = null
+      arrive(c)
+      wantPlan(c)
+      return
+    }
+    // a kerb place: here, or a little further on or back; none free: drive on and look again
     let s = c.s
     if (!d?.rank) {
       s = -1
@@ -983,7 +1025,7 @@ export function createTraffic(graph, options = {}) {
       c.side = Math.min(1, c.pullT / 2.5)
       c.pull = Math.sin(Math.PI * c.side)
       c.v = 0.8 * (1 - c.side)
-      if (c.side > 0.6 && c.inLane) leave(c)
+      if (c.side > 0.6 && c.inLane && kerbClear(c.link)) leave(c)
       if (c.side >= 1) {
         c.pull = 0
         c.v = 0
@@ -1115,6 +1157,7 @@ export function createTraffic(graph, options = {}) {
         else if (c.state === 'pull' && c.kerb) {
           leave(c)
           c.s = c.kerb.s
+          if (!kerbClear(c.link)) enter(c)
         }
       }
       kerbside(c, dt)
@@ -1290,8 +1333,17 @@ export function createTraffic(graph, options = {}) {
     stats.farDone = done
     stats.farMs = performance.now() - tf
     stats.ms = performance.now() - t0
+    // the median and the 95th percentile of the last 128 steps (refreshed every 32 steps)
+    ring[ringAt++ & 127] = stats.ms
+    if ((ringAt & 31) === 0) {
+      const q = ring.slice(0, Math.min(128, ringAt)).sort((x, y) => x - y)
+      stats.ms50 = q[q.length >> 1]
+      stats.ms95 = q[Math.min(q.length - 1, Math.floor(q.length * 0.95))]
+    }
     return stats
   }
+  const ring = new Float32Array(128)
+  let ringAt = 0
   // The tiers: a slice of the cars a frame (all of them every quarter second at 30 frames a second and more), so
   // no frame pays for all; the counts and the rings move when the slice wraps.
   let classCursor = 0
@@ -1374,6 +1426,8 @@ export function createTraffic(graph, options = {}) {
     }
     if (cmd === 'rank') {
       c.agent = null
+      // already there, or on its way: nothing to change
+      if (c.rank && (c.state === 'rank' || c.dest?.rank === c.rank)) return describe(c)
       c.dest = null
       if (c.state !== 'drive') pullOut(c, true)
       else plan(c)

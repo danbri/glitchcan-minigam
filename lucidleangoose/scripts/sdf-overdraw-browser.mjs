@@ -45,7 +45,7 @@ const moglob = process.env.MOGLOB_DIR || '/home/user/moglob'
 const londat = process.env.LONDAT_DIR || '/home/user/londat'
 // Distances in metres (Crumble as the makeover report: 30, 80, 250; cabs 8, 25, 80 m from the rank).
 const CASES = {
-  crumble: { route: '#moglob?view=aerial&cabs=0', ranges: { near: 30, mid: 80, far: 250 } },
+  crumble: { route: '#moglob?view=aerial&traffic=0&rank=0', ranges: { near: 30, mid: 80, far: 250 } },
   cabs: { route: '#moglob?view=aerial&rank=11&cablive=11,0,0', ranges: { near: 8, mid: 25, far: 80 } },
 }
 
@@ -99,8 +99,8 @@ const aim = (page, which, range) =>
           v.set(-0.55, 0.25, 0.8).normalize().multiplyScalar(range * 0.1)
         } else {
           const m = world.moglob
-          const cab = m.cabs.rank[1]
-          const root = world.objects.get('moglobCabs')
+          const cab = m.traffic.rank[1]
+          const root = world.objects.get('moglobTraffic')
           root.updateWorldMatrix(true, false)
           t.set(cab.x, (cab.y ?? 0) + 0.7, cab.z).applyMatrix4(root.matrixWorld)
           const e = P.camera.position.clone().set(cab.x + Math.sin(cab.yaw + 0.8) * range, (cab.y ?? 0) + 1.8, cab.z + Math.cos(cab.yaw + 0.8) * range).applyMatrix4(root.matrixWorld)

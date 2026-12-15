@@ -63,7 +63,9 @@ const EMOTIONS = ['neutral', 'happy', 'curious', 'sad', 'angry', 'surprised', 't
 const GESTURES = ['nod', 'shake', 'tilt', 'blink', 'ears', 'bounce', 'lookaway', 'wink']
 const ACTIONS = ['stop', 'wander']
 // Goals the shared characters take (src/engine/characters/system.js, goalFrom).
-const CHARACTER_GOALS = ['home', 'work', 'eat', 'browse', 'sit', 'wander', 'wait', 'talk:<id>', 'follow:<id>', 'place:<place id>', 'eat:<stall id>', 'sit:<bench id>']
+const CHARACTER_GOALS = ['home', 'work', 'eat', 'browse', 'sit', 'wander', 'wait', 'talk:<id>', 'follow:<id>', 'place:<place id>', 'eat:<stall id>', 'sit:<bench id>', 'hail', 'hail:<place id>']
+// Goals of the self-driving vehicles (engine/traffic/, world.traffic): also lon and lat, east_m and north_m, action stop
+const VEHICLE_GOALS = ['place:<street:name or door id>', 'rank', 'wander']
 const TIMES = LIGHTING
 
 const P = (type, description, extra = {}) => ({ type, description, ...extra })
@@ -345,6 +347,9 @@ export function worldTools(host) {
     const q = String(id).toLowerCase()
     const person = world()?.characterSystem?.head?.(id)
     if (person) return person
+    // a car or cab of the traffic (engine/traffic/): follow= and go_to follow track it too
+    const car = world()?.traffic?.locate?.(q)
+    if (car) return car
     return characters().find((c) => c.id.toLowerCase() === q || c.name.toLowerCase() === q)?.at ?? null
   }
   const motion = cams.personMotion
@@ -732,8 +737,14 @@ export function worldTools(host) {
     const w = world()
     // The shared characters (src/engine/characters/, docs/characters-20261215.md): Drift City's people, the
     // Canary Wharf and Moglob street crowds, the lantern market.
-    if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w)]
-    return controlled(w)
+    if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w), ...vehicles(w)]
+    return [...controlled(w), ...vehicles(w)]
+  }
+  // The self-driving cars and cabs nearest the eye (engine/traffic/, world.traffic)
+  function vehicles(w) {
+    if (!w?.traffic) return []
+    const e = camOf().object.position
+    return w.traffic.characters(e.x, e.z, 8)
   }
   function controlled(w) {
     const controls = w?.controls
@@ -2010,8 +2021,9 @@ export function worldTools(host) {
         goals: CHARACTER_GOALS,
         // the crowd as a whole: people, levels of detail (near, mid, far, dot, hidden, indoors), CPU ms a frame
         ...(people.stats ? { crowd: people.stats() } : {}),
+        ...trafficSummary(),
       }
-    if (!world()?.controls) return { characters: [], note: 'No character in this world takes steering.' }
+    if (!world()?.controls && !world()?.traffic) return { characters: [], note: 'No character in this world takes steering.' }
     const chars = inView(characters()).map((c) => (c.at ? locate(c) : c))
     return {
       characters: chars,
@@ -2019,11 +2031,42 @@ export function worldTools(host) {
       emotions: EMOTIONS,
       gestures: GESTURES,
       actions: ACTIONS,
+      ...trafficSummary(),
+    }
+  }
+  function trafficSummary() {
+    const t = world()?.traffic
+    if (!t) return {}
+    const s = t.stats()
+    return {
+      vehicle_goals: VEHICLE_GOALS,
+      vehicle_note: 'The eight vehicles nearest the eye are listed (kind vehicle). steer_character sends one: goal place:<id>, rank or wander, lon and lat, east_m and north_m, or action stop (it parks and waits) or wander. A person takes goal hail or hail:<place id> (a cab comes). go_to follow follows a vehicle.',
+      traffic: { cars: s.cars, near: s.near, mid: s.mid, far: s.far, not_loaded: s.ghosts, parked: s.parked, at_rank: s.ranked, trips: s.trips, hails: s.hails, fares: s.fares, ms: Math.round(s.ms * 100) / 100 },
     }
   }
 
   function steerCharacter(a) {
+    const traffic = world()?.traffic
+    if (traffic?.find(a.id)) {
+      const allowed = ['id', 'goal', 'lon', 'lat', 'east_m', 'north_m', 'action', 'duration_s']
+      const other = Object.keys(a).filter((k) => !allowed.includes(k) && a[k] != null)
+      if (other.length) refuse('A vehicle takes goal, lon and lat, east_m and north_m, or action, not ' + other.join(', ') + '.')
+      try {
+        return traffic.steer(a.id, a, { places: traffic.places?.() ?? [] })
+      } catch (e) {
+        refuse(e.message)
+      }
+    }
     const people = world()?.characterSystem
+    // a person hails a cab (the traffic's cabs): hail or hail:<place id>
+    if (people?.find(a.id) && typeof a.goal === 'string' && /^hail(:|$)/.test(a.goal)) {
+      if (!traffic) refuse('No cabs in this world.')
+      try {
+        return traffic.hail(a.id, a.goal.slice(5) || null)
+      } catch (e) {
+        refuse(e.message)
+      }
+    }
     if (people?.find(a.id)) {
       if (a.cue != null) refuse(a.id + ' takes no cue.')
       if (a.lon != null || a.lat != null || a.east_m != null || a.north_m != null)
@@ -2539,7 +2582,7 @@ export function worldTools(host) {
       name: 'steer_character',
       readOnly: false,
       description:
-        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple; a Parkie: whack, wave, block, grumble), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. Each character takes only some of these (list_characters).',
+        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple; a Parkie: whack, wave, block, grumble), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>, hail or hail:<place id> for a cab; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. A vehicle (a self-driving car or cab, kind vehicle) takes goal place:<id>, rank or wander, lon and lat, east_m and north_m, or action stop or wander; it keeps that goal until it gets there. Each character takes only some of these (list_characters).',
       inputSchema: obj(
         {
           id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
@@ -2554,10 +2597,10 @@ export function worldTools(host) {
           }),
           action: P('string', 'stop or wander: hand control back now', { enum: ACTIONS }),
           goal: P('string', 'A goal for a person of the shared characters: ' + CHARACTER_GOALS.join(', '), { minLength: 1, maxLength: 80 }),
-          lon: P('number', 'Not supported here (Moglob goal)'),
-          lat: P('number', 'Not supported here (Moglob goal)'),
-          east_m: P('number', 'Not supported here (Moglob goal)'),
-          north_m: P('number', 'Not supported here (Moglob goal)'),
+          lon: P('number', 'A vehicle: drive to this longitude (with lat)'),
+          lat: P('number', 'A vehicle: drive to this latitude (with lon)'),
+          east_m: P('number', 'A vehicle: drive to this many metres east of where it is'),
+          north_m: P('number', 'A vehicle: drive to this many metres north of where it is'),
           duration_s: P('number', 'How long the steering lasts, 0.05 to 5 seconds (default 1.5)', {
             minimum: 0.05,
             maximum: 5,
