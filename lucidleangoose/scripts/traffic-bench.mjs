@@ -1,7 +1,7 @@
 // CPU of the autonomous traffic (src/engine/traffic/) on the real Canary Wharf roads (Moglob's OpenStreetMap road
 // tiles, read from a local clone), in Node: the step's median and p95 at 100, 1,000 and 5,000 cars, for the
 // desktop and the small (Quest, phone) tiers, with the eye at street level by One Canada Square. Also the
-// behaviour counts after the run (trips, re-plans, U-turns, the longest stop, overlaps between near cars).
+// behaviour counts after the run (trips, re-plans, U-turns, the longest stop), and the process CPU a step.
 //   node scripts/traffic-bench.mjs [--counts 100,1000,5000] [--radius 1500] [--seconds 60]
 // Env: MOGLOB_DIR (default /home/user/moglob). Docs: docs/traffic-20261215.md, section 6.
 import { existsSync, readFileSync } from 'node:fs'
@@ -59,13 +59,18 @@ for (const tier of ['desktop', 'small'])
     const { graph, traffic, buildMs } = await world(n, tier)
     const eye = [site[0], 1.7, site[2]]
     const ms = []
+    // CPU time of the process over the measured steps (the wall clock is inflated when the machine is busy)
+    let cpu0 = null
     for (let f = 0; f < seconds * 60; f++) {
+      if (f === 121) cpu0 = process.cpuUsage()
       const a = performance.now()
       traffic.step(1 / 60, eye)
       if (f > 120) ms.push(performance.now() - a)
     }
+    const used = process.cpuUsage(cpu0)
+    const cpuMs = (used.user + used.system) / 1000 / ms.length
     ms.sort((a, b) => a - b)
     const s = traffic.stats
-    rows.push({ tier, cars: s.cars, graph: graph.stats(), build_ms: Math.round(buildMs), median_ms: +q(ms, 0.5).toFixed(3), p95_ms: +q(ms, 0.95).toFixed(3), near: s.near, mid: s.mid, far: s.far, rings_m: s.radii, trips: s.trips, replans: s.replans, uturns: s.uturns, parked: s.parked, ranked: s.ranked, max_stopped_s: Math.round(s.maxStopped), ms: { near: +s.nearMs.toFixed(3), mid: +s.midMs.toFixed(3), far: +s.farMs.toFixed(3), plan: +s.planMs.toFixed(3), farDone: s.farDone, plans: s.plans, failed: s.failedPlans }, mean_speed: +(traffic.cars.reduce((a, c) => a + c.v, 0) / traffic.cars.length).toFixed(2) })
+    rows.push({ tier, cars: s.cars, graph: graph.stats(), build_ms: Math.round(buildMs), median_ms: +q(ms, 0.5).toFixed(3), p95_ms: +q(ms, 0.95).toFixed(3), cpu_ms_per_step: +cpuMs.toFixed(3), near: s.near, mid: s.mid, far: s.far, rings_m: s.radii, trips: s.trips, replans: s.replans, uturns: s.uturns, parked: s.parked, ranked: s.ranked, max_stopped_s: Math.round(s.maxStopped), ms: { near: +s.nearMs.toFixed(3), mid: +s.midMs.toFixed(3), far: +s.farMs.toFixed(3), plan: +s.planMs.toFixed(3), farDone: s.farDone, plans: s.plans, failed: s.failedPlans }, mean_speed: +(traffic.cars.reduce((a, c) => a + c.v, 0) / traffic.cars.length).toFixed(2) })
     console.log(JSON.stringify(rows[rows.length - 1]))
   }

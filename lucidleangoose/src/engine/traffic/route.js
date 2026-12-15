@@ -103,11 +103,13 @@ export function planRoute(graph, from, to, { now = 0, uturn = false, turnBack = 
     const base = g.get(id)
     const L = links[id]
     const nexts = graph.next(id)
+    // turning back at a junction: allowed, at a price (one-way carriageways are often left no other way)
+    if (L.rev >= 0 && links[L.rev] && !nexts.includes(L.rev)) nexts.push(L.rev)
     for (const n of nexts) {
       const N = links[n]
       if (!N || ((N.blockedUntil > now || N.noThrough) && n !== to) || avoid?.has(n)) continue
       // the time on the next link, a junction's wait, a dead end's U-turn
-      const cost = base + N.len / N.speed + (L.b.junction ? 2 : 0) + (n === L.rev ? 8 : 0)
+      const cost = base + N.len / N.speed + (L.b.junction ? 2 : 0) + (n === L.rev ? (L.b.out.length > 1 ? 30 : 8) : 0)
       if (cost < (g.get(n) ?? Infinity) || (loop && n === to && !prev.has(to))) {
         g.set(n, cost)
         prev.set(n, id)

@@ -129,6 +129,7 @@ export function createLaneGraph({ side = 'left', speeds = ROAD_SPEED, rank = ROA
    */
   function addChunk(key, roads) {
     if (chunks.has(key)) return []
+    roads = dualCarriageways(roads)
     const chunk = { key, links: [], segs: [], ghosts: new Map(), laneMetres: 0 }
     chunks.set(key, chunk)
     const touched = new Set()
@@ -313,4 +314,42 @@ export function chunksNear(x, z, radius, size = 250) {
       if (Math.hypot(nx - x, nz - z) <= radius) out.push(i + ':' + j)
     }
   return out
+}
+
+const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary'])
+/**
+ * Dual carriageways in data with no oneway tags (Moglob's road tiles carry class, name and points only): two lines
+ * of a main road with the same name, running opposite ways 4 to 35 m apart, are its two carriageways, each one way
+ * along its points (OpenStreetMap draws a carriageway in its direction of travel). Without this each carriageway
+ * got lanes both ways and the cars of the two overlapped. Returns the roads (copies where changed).
+ */
+export function dualCarriageways(roads) {
+  const cand = []
+  for (let i = 0; i < roads.length; i++) {
+    const r = roads[i]
+    if (r.oneway != null || !r.name || !MAJOR.has(r.cls) || r.points.length < 2) continue
+    const a = r.points[0],
+      b = r.points[r.points.length - 1]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (len < 20) continue
+    cand.push({ i, name: r.name, dx: (b[0] - a[0]) / len, dz: (b[1] - a[1]) / len, pts: r.points })
+  }
+  if (cand.length < 2) return roads
+  const near = (p, pts) => {
+    let best = Infinity
+    for (const q of pts) best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]))
+    return best
+  }
+  const one = new Set()
+  for (let x = 0; x < cand.length; x++)
+    for (let y = x + 1; y < cand.length; y++) {
+      const A = cand[x],
+        B = cand[y]
+      if (A.name !== B.name || A.dx * B.dx + A.dz * B.dz > -0.6) continue
+      const mid = A.pts[A.pts.length >> 1]
+      const d = near(mid, B.pts)
+      if (d >= 4 && d <= 35) one.add(A.i).add(B.i)
+    }
+  if (!one.size) return roads
+  return roads.map((r, i) => (one.has(i) ? { ...r, oneway: 1 } : r))
 }

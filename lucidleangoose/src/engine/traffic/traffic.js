@@ -105,35 +105,71 @@ export function createTraffic(graph, options = {}) {
   let compOf = new Map() // node id -> part
   let compSize = []
   function components() {
+    // strongly connected parts (one-way roads: a goal must be reachable, not only joined), Tarjan without recursion
     if (!compDirty) return
     compDirty = false
     compOf = new Map()
     compSize = []
-    for (const n of graph.nodes.values()) {
-      if (compOf.has(n.id)) continue
-      const k = compSize.length
-      let size = 0
-      const stack = [n]
-      compOf.set(n.id, k)
-      while (stack.length) {
-        const m = stack.pop()
-        size++
-        for (const id of m.out) {
-          const b = links[id].b
-          if (!compOf.has(b.id)) compOf.set(b.id, k), stack.push(b)
+    const index = new Map(),
+      low = new Map(),
+      onStack = new Set(),
+      stack = []
+    let next = 0
+    for (const root of graph.nodes.values()) {
+      if (index.has(root.id)) continue
+      const work = [[root, 0]]
+      index.set(root.id, next)
+      low.set(root.id, next++)
+      stack.push(root)
+      onStack.add(root.id)
+      while (work.length) {
+        const top = work[work.length - 1]
+        const [v, i] = top
+        if (i < v.out.length) {
+          top[1]++
+          const w = links[v.out[i]]?.b
+          if (!w) continue
+          if (!index.has(w.id)) {
+            index.set(w.id, next)
+            low.set(w.id, next++)
+            stack.push(w)
+            onStack.add(w.id)
+            work.push([w, 0])
+          } else if (onStack.has(w.id)) low.set(v.id, Math.min(low.get(v.id), index.get(w.id)))
+          continue
         }
-        for (const id of m.in) {
-          const a = links[id].a
-          if (!compOf.has(a.id)) compOf.set(a.id, k), stack.push(a)
+        work.pop()
+        if (work.length) {
+          const u = work[work.length - 1][0]
+          low.set(u.id, Math.min(low.get(u.id), low.get(v.id)))
+        }
+        if (low.get(v.id) === index.get(v.id)) {
+          const k = compSize.length
+          let size = 0,
+            w
+          do {
+            w = stack.pop()
+            onStack.delete(w.id)
+            compOf.set(w.id, k)
+            size++
+          } while (w !== v)
+          compSize.push(size)
         }
       }
-      compSize.push(size)
     }
   }
-  /** The part of the network a link is in. */
+  /** The part of the network a link is in (both its ends in one strongly connected part), else -1 (a link between parts). */
   const partOf = (id) => {
     components()
-    return links[id] ? compOf.get(links[id].a.id) ?? -1 : -1
+    const L = links[id]
+    if (!L) return -1
+    const k = compOf.get(L.a.id) ?? -1
+    return k === compOf.get(L.b.id) ? k : -1
+  }
+  /** The part a car on link id drives into (its end node's). */
+  const carPart = (id) => {
+    components()
+    return links[id] ? compOf.get(links[id].b.id) ?? -1 : -1
   }
   /** Links of the bigger parts only (a lone service road is no place to start or end a trip). */
   const mainPart = (id) => {
@@ -143,7 +179,7 @@ export function createTraffic(graph, options = {}) {
   }
   const stops = [] // [{ link, s }]: stop points the world sets
   const stats = {
-    cars: 0, near: 0, mid: 0, far: 0, ghosts: 0, parked: 0, ranked: 0, ms50: 0, ms95: 0,
+    cars: 0, near: 0, mid: 0, far: 0, ghosts: 0, parked: 0, ranked: 0, ms50: 0, ms95: 0, failedApart: 0,
     ms: 0, nearMs: 0, midMs: 0, farMs: 0, planMs: 0, farDone: 0,
     plans: 0, unheld: 0, replans: 0, failedPlans: 0, uturns: 0, trips: 0, hails: 0, fares: 0, rescued: 0, maxStopped: 0,
     radii: [0, 0],
@@ -414,7 +450,7 @@ export function createTraffic(graph, options = {}) {
   }
   /** A goal on a road the car can reach (its own part of the network). */
   const reach2 = (c) => {
-    const k = partOf(c.link)
+    const k = carPart(c.link)
     return (L) => partOf(L.id) === k
   }
   /** Choose the next goal of a car with none. */
@@ -424,7 +460,7 @@ export function createTraffic(graph, options = {}) {
       let best = null,
         bd = Infinity
       for (const r of ranks) {
-        if (r.link < 0 || r.queue.length >= r.slots || partOf(r.link) !== partOf(c.link)) continue
+        if (r.link < 0 || r.queue.length >= r.slots || partOf(r.link) !== carPart(c.link)) continue
         const d = Math.hypot(r.x - c.x, r.z - c.z)
         if (d < bd) (bd = d), (best = r)
       }
@@ -454,7 +490,7 @@ export function createTraffic(graph, options = {}) {
       for (let k = 0; k < 6; k++) {
         const L = links[Math.floor(rnd() * links.length)]
         const d = L ? Math.hypot(L.ax - c.x, L.az - c.z) : 0
-        if (L && L.len > 20 && d > 150 && d < 1600 && partOf(L.id) === partOf(c.link)) {
+        if (L && L.len > 20 && d > 150 && d < 1600 && partOf(L.id) === carPart(c.link)) {
           dest = { id: L.id, s: L.len / 2, name: L.name, kerb: true }
           break
         }
@@ -474,7 +510,9 @@ export function createTraffic(graph, options = {}) {
     if (!c.dest || !links[c.dest.id]) chooseTrip(c)
     if (!c.dest) return false
     stats.plans++
-    const r = partOf(c.dest.id) !== partOf(c.link) ? null : planRoute(graph, c.link, c.dest.id, { now: t, uturn, turnBack, again: c.dest.id === c.link && c.dest.s < c.s - 0.5, maxExpand: c.tier === 'far' ? 3000 : 6000 })
+    const apart = partOf(c.dest.id) !== carPart(c.link)
+    if (apart) stats.failedApart++
+    const r = apart ? null : planRoute(graph, c.link, c.dest.id, { now: t, uturn, turnBack, again: c.dest.id === c.link && c.dest.s < c.s - 0.5, maxExpand: c.tier === 'far' ? 3000 : 6000 })
     c.planAt = t
     if (!r) {
       stats.failedPlans++
@@ -814,6 +852,7 @@ export function createTraffic(graph, options = {}) {
     let gap = Infinity,
       dv = 0
     c.why = null
+    let tailRoom = Infinity // metres the car may move before it touches the last car on the links ahead
     // the car ahead in the lane, or the last one on the next link
     const list = L.cars[c.lane]
     const i = list.indexOf(c)
@@ -825,13 +864,46 @@ export function createTraffic(graph, options = {}) {
       dv = c.v - lead.v
       c.why = 'car'
     } else if (next >= 0 && links[next]) {
-      const nl = Math.min(c.lane, links[next].lanes - 1)
-      const nlist = links[next].cars[nl]
-      const tail = nlist[nlist.length - 1]
-      if (tail && tail !== c) {
-        gap = N + tail.s - CAR_LENGTH
-        dv = c.v - tail.v
-        c.why = 'car'
+      // the last car on the links ahead (OpenStreetMap lines are cut into short pieces: look up to 60 m on)
+      let id = next,
+        lane = c.lane,
+        ahead = N,
+        k = 0
+      while (id >= 0 && links[id] && ahead < 60 && k++ < 8) {
+        const NL = links[id]
+        lane = Math.min(lane, NL.lanes - 1)
+        const nlist = NL.cars[lane]
+        const tail = nlist[nlist.length - 1]
+        if (tail && tail !== c) {
+          gap = ahead + tail.s - CAR_LENGTH
+          tailRoom = gap - 0.3
+          dv = c.v - tail.v
+          c.why = 'car'
+          break
+        }
+        ahead += NL.len
+        if (k === 1 && !tail) {
+          // a car just over the node on any way out (the one ahead that turned another way) still blocks it
+          for (const o of L.b.out) {
+            if (o === id || o === L.rev || !links[o]) continue
+            const O = links[o]
+            if (O.dx * NL.dx + O.dz * NL.dz < 0.8) continue
+            for (const list of O.cars) {
+              const t2 = list[list.length - 1]
+              if (t2 && t2 !== c && t2.s < CAR_LENGTH + 1 && N + t2.s - CAR_LENGTH < gap) {
+                gap = N + t2.s - CAR_LENGTH
+                tailRoom = gap - 0.3
+                dv = c.v - t2.v
+                c.why = 'car'
+              }
+            }
+          }
+          if (c.why === 'car') break
+        }
+        // further on: the route's next link, or the only way on
+        const r = c.route ? c.route.indexOf(id, c.ri) : -1
+        const after = r >= 0 && r + 1 < c.route.length ? c.route[r + 1] : graph.next(id)
+        id = Array.isArray(after) ? (after.length === 1 ? after[0] : -1) : after
       }
     }
     // the corner: slower for a sharper turn
@@ -851,6 +923,7 @@ export function createTraffic(graph, options = {}) {
       }
       if (d < hard) hard = d
     }
+    if (tailRoom < hard) hard = tailRoom
     const lastLeg = c.route && c.ri === c.route.length - 1 && c.dest && c.dest.id === c.link
     if (lastLeg) stopAt(c.dest.s - c.s, 'goal')
     else if (next < 0) stopAt(N - 1, 'end')
@@ -909,7 +982,19 @@ export function createTraffic(graph, options = {}) {
       const L = links[id]
       if (L) w = Math.max(w, graph.halfWidth(id))
     }
-    node.setback = w + CAR_LENGTH / 2 + 0.8
+    // roads that meet at a small angle (a slip road joining) are side by side well before the node: wait where
+    // they part (their half widths over the sine of the angle), at most 30 m back
+    let merge = 0
+    const ins = node.in.filter((id) => links[id])
+    for (let i = 0; i < ins.length; i++)
+      for (let j = i + 1; j < ins.length; j++) {
+        const A = links[ins[i]],
+          B = links[ins[j]]
+        if (A.rev === B.id) continue
+        const sin = Math.abs(A.dx * B.dz - A.dz * B.dx)
+        if (A.dx * B.dx + A.dz * B.dz > 0 && sin < 0.85) merge = Math.max(merge, Math.min(30, (graph.halfWidth(A.id) + graph.halfWidth(B.id) + 1.8) / Math.max(0.1, sin)))
+      }
+    node.setback = Math.max(w + CAR_LENGTH / 2 + 0.8, merge)
     node.setbackOf = node.out.length + node.in.length * 1000
     return node.setback
   }
@@ -1254,7 +1339,7 @@ export function createTraffic(graph, options = {}) {
         if (d < bd) (bd = d), (best = c)
       }
       if (!best) continue
-      const hit = snap(h.x, h.z, (L) => partOf(L.id) === partOf(best.link))
+      const hit = snap(h.x, h.z, (L) => partOf(L.id) === carPart(best.link))
       if (!hit) continue
       h.at = hit
       h.state = 'assigned'

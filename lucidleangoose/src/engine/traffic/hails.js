@@ -80,7 +80,7 @@ export function crowdHails(traffic, system, { every = 2, chance = 0.08, maxOpen 
   function status(id) {
     const r = rides.get(id)
     if (!r) return null
-    return { person: id, hail: r.hail.id, state: r.hail.state, cab: r.hail.cab?.id ?? null, to: r.hail.to.name }
+    return { person: id, hail: r.hail.id, state: r.hail.state, cab: r.hail.cab ?? null, to: r.hail.to.name }
   }
   /** Look for someone bound far away, now and then; drop rides whose hail lapsed. */
   function step(dt) {

@@ -1,0 +1,52 @@
+---
+name: traffic
+description: Work on the self-driving traffic of Lucid Goose (lucidleangoose/) - src/engine/traffic/ (the lane graph from road tiles, A* routes, IDM car-following, junction turns, kerbs, ranks, U-turns, hails, near/middle/far tiers and per-road counts past the loaded roads, the SDF fleets that draw them, the tools facade) and the worlds on it - #moglob's cars and cabs on Moglob's OSM road tiles (src/worlds/moglob-traffic.js) and #titancity's robotaxis on the street lines (src/worlds/robotaxis.js). ?traffic=<n>, ?cabs=<n>, ?rank=<n>. How to test behaviour in Node (overlaps, stuck cars, a pedestrian stop, a blocked lane), how to measure CPU per step, and the mistakes made (cars in junction boxes, deadlocks, kerb cars in narrow streets, plans to unreachable roads). Use when changing how cars drive, adding traffic to a world, or measuring its cost.
+---
+
+# Traffic in Lucid Goose
+
+Design, numbers, captures and deep links: `lucidleangoose/docs/traffic-20261215.md`. The owner's brief:
+"The cabs must be self driving npc cars! Our world is too big to script everything." Nothing is scripted: every
+car has a goal and plans its own way. Do not add scripted paths back, and add no legacy switch
+(docs/convergence-plan-20261214.md, section 3c).
+
+## Files
+
+| file | what |
+|---|---|
+| `src/engine/traffic/lanes.js` | `createLaneGraph({ side, speeds, laneWidth, median, kerb })`: directed links between nodes keyed by coordinates; `addChunk(key, roads)` and `removeChunk(key)` as tiles stream; a segment in two tiles is counted once |
+| `src/engine/traffic/route.js` | `planRoute`: weighted A* (weight 1.4); `uturn`, `turnBack` (the way on is shut), `again` (goal behind the car on the same link: round the block) |
+| `src/engine/traffic/traffic.js` | `createTraffic(graph, opts)`: the cars; `step(dt, eye)`, `hail`, `steer`, `add`, `stops`, `stats` |
+| `src/engine/traffic/road-stream.js` | road files round the eye into the graph (radius, keep, at most 24 files) |
+| `src/engine/traffic/traffic-view.js` | the SDF fleets (vehicle-sdf.js): nearest cars of each kind get the slots; `place` and `eyeAt` for a curved frame (Titan) |
+| `src/engine/traffic/hails.js` | crowd people (createCharacters) hail taxis: walk to the kerb, board (hidden as indoors), set down, walk on |
+| `src/engine/traffic/tools.js` | `world.traffic` for webmcp-world.js: list, locate (follow=), steer, hail |
+| `src/worlds/moglob-traffic.js` | #moglob: options, the road stream, the fleets (cab, and the cab scene with car paint), contact bodies, Parkie 17 |
+| `src/worlds/robotaxis.js` | #titancity: street lines of the shown blocks, robotaxis only, Parkie 04 |
+
+## Rules that cost a day to find
+
+- **A car never enters a junction it does not hold.** Only the first car in a lane asks; the stop line is the
+  setback (widest road's half width + half a car + 0.8 m), not the node. `stats.unheld` counts violations: keep 0.
+- **The swept path that decides conflicts must be the path that is drawn.** `movePath` samples the real corner
+  curve; a different curve gave collisions that no rule could find.
+- **A held junction is crossed the way it was granted** (`nextLink` returns `holds.out`), even after a re-plan.
+- **Plan only to goals in the car's own connected part** of the network. 581 parts within 1.5 km of Canary Wharf;
+  without the filter 70% of plans failed and burned the budget.
+- **Kerb cars in a narrow street stay in the lane order** (`kerbClear`: the stop must clear the lane by 2.2 m). On
+  Drift's 8 m streets a stopped robotaxi is still in the lane: free taxis do not stop there, a rank closes its link
+  to through traffic (`noThrough`), and a car stuck 8 s behind a stopped car turns round or goes another way.
+- **A U-turn needs 9.5 m clear ahead in its own lane**: the half loop swings the nose forward 4 m.
+- **Drift uses every other street line** (a junction each 52 m): with one each 26 m the grid locked up.
+- **Time budgets per frame are wall clock**: under a loaded machine a single A* can take 6 ms; the planner runs at
+  least one plan a frame. Measure with `process.cpuUsage` in Node, not in the software-rendered page.
+
+## Checks
+
+    node --test --experimental-test-isolation=none tests/traffic.test.js   # behaviour (overlaps, stuck, stops)
+    node scripts/traffic-bench.mjs [--counts 100,1000,5000] [--seconds 60]  # CPU a step, real roads (MOGLOB_DIR)
+    node scripts/traffic-browser.mjs [--only street,night,aerial,pickup,titan]  # captures, draws (slow)
+
+An overlap test uses oriented boxes 4.9 x 1.75 m (separating axes), every half second, all cars near
+(`tier: { near: 3000, mid: 4000, maxNear: 5000, maxMid: 9000 }`). A density above ~15 cars a lane-km jams a grid
+of 120 m blocks; that is not a bug.

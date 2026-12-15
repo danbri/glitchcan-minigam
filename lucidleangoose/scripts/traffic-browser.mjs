@@ -1,7 +1,7 @@
 // Headless captures and draw counts of the self-driving traffic (src/engine/traffic/, docs/traffic-20261215.md):
 // #moglob at street level by day and at night, from the air, a cab picking up a person (a hail through the tools'
 // facade, world.traffic.hail), and #titancity's robotaxis. 390 x 844, WebGPU on SwiftShader (slow: a few frames a
-// second, so the cars move in big steps between frames). Writes docs/img/traffic-*.jpg and prints JSON: the
+// second, so the cars move in big steps between frames; the pickup runs the world's systems ahead between frames). Writes docs/img/traffic-*.jpg and prints JSON: the
 // traffic's stats (cars by tier, trips, hails), the fleets' draws and triangles, the renderer's totals.
 //   node scripts/traffic-browser.mjs [--dist <built app>] [--only street,night,aerial,pickup,titan]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
@@ -172,8 +172,20 @@ if (only.includes('pickup')) {
   })
   report.pickup = { hail: who, states: [] }
   let seen = null
-  for (let i = 0; i < 90 && who; i++) {
-    await settle(2)
+  // software rendering gives a frame every few seconds and a frame steps the world at most 0.1 s: run the world's
+  // systems (the traffic, the crowd, the hails, Crumble) 8 s ahead between looks
+  const ahead = (seconds) =>
+    page.evaluate((n) => {
+      const w = window.player.world
+      w.__ffT = (w.__ffT ?? performance.now() / 1000) + 0
+      for (let i = 0; i < n; i++) {
+        w.__ffT += 0.1
+        for (const f of w.systems) f(w.__ffT, 0.1)
+      }
+    }, Math.round(seconds * 10))
+  for (let i = 0; i < 40 && who; i++) {
+    await ahead(8)
+    await settle(1)
     const st = await page.evaluate((id) => window.player.world.moglob.traffic.hails?.status(id), who.person)
     if (!st) break
     if (st.state !== report.pickup.states.at(-1)) report.pickup.states.push(st.state)
