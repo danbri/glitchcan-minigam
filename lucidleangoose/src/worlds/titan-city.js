@@ -65,7 +65,7 @@ import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
 import { residents } from './titan-people.js'
 import { mountTitanCrowd } from './titan-crowd.js'
-import { drawPaving, drawPool, marketPieces } from './titan-market.js'
+import { AWNING_TRANSLUCENCY, drawPaving, drawPool, MARKET_LAMPS, marketPieces } from './titan-market.js'
 import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import PLACES from './titan-places.json' with { type: 'json' }
@@ -737,8 +737,11 @@ export async function titanCity(world, sun) {
   const paving = new MeshStandardMaterial({ map: doc ? texture(drawPaving(doc), true) : null, roughness: 0.7, metalness: 0 })
   // the stalls and goods: Drift's matt wood and canvas (spec 0.04)
   const marketMatt = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
+  // the awnings' cloth: as the stalls, and lit from behind by the lamps under it (gpu-mesh.js lampGrid)
+  const awningCloth = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
+  awningCloth.userData.translucent = AWNING_TRANSLUCENCY
   // the market's own materials, marked for the bench switch ?benchab=market (their clones in the batches keep it)
-  for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt]) m.userData.market = true
+  for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt, awningCloth]) m.userData.market = true
   const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
   const atlas = options.signs && doc ? drawAtlas(doc) : null
   const signMaterial = atlas ? [emitter('neon', { map: atlas, side: DoubleSide }), emitter('poster', { map: atlas, side: DoubleSide })] : null
@@ -909,6 +912,7 @@ export async function titanCity(world, sun) {
     add(S.ball, beaconLight, beacons, piece, 'Drift beacons')
     add(S.ball, stallLamp, mk.lamps, piece, 'Drift stall lamps')
     add(S.cube, marketMatt, mk.boxes, piece, 'Drift market stalls')
+    add(S.cube, awningCloth, mk.awnings, piece, 'Drift market awnings')
     add(S.cube, counterGlow, mk.strips, piece, 'Drift counter strips')
     add(S.jar, marketMatt, mk.cylinders, piece, 'Drift market goods')
     add(S.paving, paving, mk.floors, piece, 'Drift market paving')
@@ -1233,6 +1237,9 @@ export async function titanCity(world, sun) {
   }
   const viewpoints = [
     { label: 'Night market', id: 'market_1', ...marketView(places.find((p) => p.id === 'market_1')), ...near },
+    // Drift's own address of market_1 (#expedition's view): 1.7 m up across the street, 13 m from the first row
+    // and Drift's lens (a vertical half-angle tangent of 0.72, main.js: 71.5 degrees, the same in portrait)
+    { label: 'Night market stalls', id: 'market_1_stalls', ...fromPlace(places.find((p) => p.id === 'market_1')), ...near, fov: 71.5, portraitZoom: 0 },
     { label: 'Conway Corner', id: 'conway_corner', ...fromPlace(places.find((p) => p.id === 'conway_corner')), ...near },
     { label: 'Ferry Street', id: 'street_1', ...fromPlace(places.find((p) => p.id === 'street_1')), ...near },
     { label: 'Rooftop', id: 'roof_1', ...fromPlace(places.find((p) => p.id === 'roof_1')), ...near },
@@ -1319,6 +1326,44 @@ export async function titanCity(world, sun) {
       podMesh.instanceMatrix.needsUpdate = true
     }
   })
+  // The stall lamps of the nearest streamed market as a grid of point lamps (gpu-mesh.js lampGrid): its centre and
+  // axes in frame units (the block's tangent frame on the sphere, as blockGroup stands it), the stall lamp's radiance
+  // times r^2 each frame (emissive.js, world.emitters). Within 40 m of the eye only: the near band, where the stalls
+  // are drawn. Bench switch ?benchab=stalllight (A: none, B: the lamps' light).
+  const L0 = new Vector3(),
+    LX = new Vector3(),
+    LZ = new Vector3()
+  const lampGrid = { on: true, centre: [0, 0, 0], ax: [0, 0, 0], az: [0, 0, 0], strength: 0, ...MARKET_LAMPS }
+  function lampGridAt(l) {
+    world.lampGrid = null
+    if (!lampGrid.on || !bench.market || l.alt > 60) return
+    let best = null,
+      plan = null
+    const S0 = BLOCK_LOTS * gen.C
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const blk = stream.blockAt(l.x + i * S0, l.z + j * S0)
+        const pl = blk ? stream.planOf(blk) : null
+        for (const m of pl?.markets ?? []) if (!best || Math.hypot(m.x - l.x, m.z - l.z) < Math.hypot(best.x - l.x, best.z - l.z)) (best = m), (plan = pl)
+      }
+    if (!best || Math.hypot(best.x - l.x, best.z - l.z) > 40) return
+    const [cx, cz] = plan.centre
+    tiltAt(cx, cz, tq)
+    L0.fromArray(at(cx, cz, 0)).add(LX.set(best.x - cx, 0, best.z - cz).applyQuaternion(tq)).multiplyScalar(SCALE)
+    LX.set(SCALE, 0, 0).applyQuaternion(tq)
+    LZ.set(0, 0, SCALE).applyQuaternion(tq)
+    L0.toArray(lampGrid.centre)
+    LX.toArray(lampGrid.ax)
+    LZ.toArray(lampGrid.az)
+    lampGrid.strength = (world.emitters?.['stall-lamp'] ?? 0) * MARKET_LAMPS.r * MARKET_LAMPS.r
+    world.lampGrid = lampGrid
+  }
+  const unLamps = registerToggle('stalllight', {
+    about: "The stall lamps' light on the market in #titancity (A: none, B: a grid of point lamps in the mesh pass)",
+    get: () => lampGrid.on,
+    set: (on) => (lampGrid.on = !!on),
+  })
+  world.cleanup(unLamps)
   const globeCam = globeCamera(globe)
   world.titanGlobe = globeCam.state
   let eyeAt = null
@@ -1347,6 +1392,7 @@ export async function titanCity(world, sun) {
       const pm = [p.x / SCALE, p.y / SCALE, p.z / SCALE]
       const l = streamCity(pm)
       eyeAt = l
+      lampGridAt(l)
       terrain.update([l.x, l.h, l.z], K)
       if (terrainBatch?.update()) world.revision++
       if (planet) planet.visible = l.alt > PLANET_FROM

@@ -153,3 +153,39 @@ export function emitterTable(ctx, out = {}) {
   for (const k in EMITTERS) out[k] = emitterRadiance(k, ctx)
   return out
 }
+
+/** The exposure context of the last emitterFrame (body, sunUp, white, dayWhite, nightWhite). */
+export const emitterContext = { body: 'earth', sunUp: 1, white: 1, dayWhite: 1, nightWhite: null }
+const lightRGB = { key: [0, 0, 0], up: [0, 0, 0], down: [0, 0, 0], sunUp: 1, instant: false }
+const rgbOf = (c, out) => {
+  out[0] = c.r ?? c[0]
+  out[1] = c.g ?? c[1]
+  out[2] = c.b ?? c[2]
+}
+/**
+ * The radiance of each emitter kind for a world's light now, kept on world.emitters for the other passes (the
+ * field characters' lamps, the fire's embers, the lamp grid) and the tools. Shared by the WebGPU mesh pass
+ * (gpu-mesh.js) and the WebGL2 stage (gl-stage.js). key, up, down: the light (three Colors or [r, g, b], linear);
+ * sky: a globe world's sky (sun-sky.js) or null; sunY: the key light's direction's height (unit). sunUp: the sun at
+ * the looked-at point (a globe world at an instant), else the world's own (world.emission.sunUp: Titan's key light
+ * stops at the horizon) or sunY. Titan (world.emission.dayWhite) keeps Drift's exposure; an instant world adapts down
+ * to its night light over the city floor.
+ */
+export function emitterFrame(world, key, up, down, sky, sunY) {
+  const instant = sky?.mode === 'instant'
+  rgbOf(key, lightRGB.key)
+  rgbOf(up, lightRGB.up)
+  rgbOf(down, lightRGB.down)
+  lightRGB.instant = instant
+  lightRGB.sunUp = instant ? (sky.sunUp ?? 1) : (world?.emission?.sunUp ?? sunY)
+  const ctx = emitterContext
+  ctx.body = world?.emission?.body ?? world?.body ?? 'earth'
+  ctx.sunUp = lightRGB.sunUp
+  ctx.white = whiteLinear(lightRGB)
+  ctx.dayWhite = world?.emission?.dayWhite ?? ctx.white
+  if (instant) {
+    lightRGB.sunUp = -1
+    ctx.nightWhite = whiteLinear(lightRGB)
+  } else ctx.nightWhite = world?.emission?.nightWhite ?? null
+  return emitterTable(ctx, world ? (world.emitters ??= {}) : {})
+}

@@ -30,17 +30,21 @@ const WOOD = [0.3, 0.18, 0.1] // material 21
 const POST = [0.09, 0.08, 0.07]
 const WHITE = 0.85 // the awning's white stripes (material 22)
 const LAMP = [1, 0.3, 0.1] // material 23's emission colour
+/** The colour of the stall lamps' light on what is round them (Drift's lamp pools: zoneLamp of Chinatown). */
+export const LAMP_LIGHT = Object.freeze([1, 0.42, 0.2])
+/** Drift's awning cloth lets light through (scene.wgsl material 22: trans 0.5): its share lit from behind. */
+export const AWNING_TRANSLUCENCY = 0.5
 // Drift's goods colours (facadeFx shop windows: 0.5 + 0.5 cos(2 pi ((0, 0.33, 0.67) + k)), mixed with grey)
 const goodsColour = (k) => [0, 0.33, 0.67].map((o) => 0.5 * 0.45 + 0.55 * (0.5 + 0.5 * Math.cos(6.2831 * (o + k))))
 const rainbow = (k) => [0, 0.33, 0.67].map((o) => 0.5 + 0.5 * Math.cos(6.2831 * (o + k)))
 
 /**
  * The pieces of a plan's markets in the block's tangent frame (metres from (cx, cz), y up from the block plane):
- * { boxes, spheres, cylinders, strips, lamps, lanterns, pools, floors, tea } where each item is
+ * { boxes, awnings, cylinders, strips, lamps, lanterns, pools, floors, tea } where each item is
  * { x, y, z, sx, sy, sz, ry, rx, tint } (a box or sphere centred at y, a cylinder or a floor standing on y).
  */
 export function marketPieces(plan, cx = 0, cz = 0) {
-  const out = { boxes: [], cylinders: [], strips: [], lamps: [], lanterns: [], pools: [], floors: [], tea: [] }
+  const out = { boxes: [], awnings: [], cylinders: [], strips: [], lamps: [], lanterns: [], pools: [], floors: [], tea: [] }
   const markets = plan.markets ?? []
   for (const m of markets) out.floors.push({ x: m.x - cx, y: 0.02, z: m.z - cz, sx: 24, sy: 1, sz: 16, ry: 0, rx: 0, tint: [1, 1, 1] })
   for (const st of plan.stalls) {
@@ -64,7 +68,7 @@ export function marketPieces(plan, cx = 0, cz = 0) {
     const A = STALL.awning
     const neon = NEON_LINEAR[st.colour % 6].map((v) => v * 0.7)
     const sw = A.w / A.stripes
-    for (let k = 0; k < A.stripes; k++) out.boxes.push(P(-A.w / 2 + (k + 0.5) * sw, A.y, 0, sw * 1.002, A.t, A.d * 1.02, k % 2 ? [WHITE, WHITE, WHITE] : neon, { rx: Math.atan(A.slope) }))
+    for (let k = 0; k < A.stripes; k++) out.awnings.push(P(-A.w / 2 + (k + 0.5) * sw, A.y, 0, sw * 1.002, A.t, A.d * 1.02, k % 2 ? [WHITE, WHITE, WHITE] : neon, { rx: Math.atan(A.slope) }))
     for (const sx of [-1, 1]) out.lamps.push(P(sx * STALL.lamp.x, STALL.lamp.y, STALL.lamp.z, 2 * STALL.lamp.r, 2 * STALL.lamp.r, 2 * STALL.lamp.r, LAMP))
     // goods on the counter by kind
     const top = ch
@@ -85,6 +89,27 @@ export function marketPieces(plan, cx = 0, cz = 0) {
   }
   return out
 }
+
+/**
+ * The stall lamps of a market as a grid of point lamps for the mesh pass (gpu-mesh.js lampGrid), in the market's
+ * own frame (metres from its centre, x along the rows, y up from the paving, z across the aisle): one lamp each side
+ * of a stall (x = column pitch +- side), the columns -half..half, the two rows at z = +-rowZ (the lamps under each
+ * row's front edge), the awnings over them (awningY at the stall's middle, falling by slope a metre toward the front,
+ * depth either side; the lamps inset from the front edge). r: the lamp's radius (its light is radiance x r^2 / d^2).
+ */
+export const MARKET_LAMPS = Object.freeze({
+  pitch: 3.1,
+  half: 2,
+  side: STALL.lamp.x,
+  y: STALL.lamp.y,
+  rowZ: 3.6 - STALL.lamp.z,
+  awningY: STALL.awning.y,
+  inset: STALL.lamp.z,
+  slope: STALL.awning.slope,
+  depth: STALL.awning.d / 2,
+  r: STALL.lamp.r,
+  colour: LAMP_LIGHT,
+})
 
 /** Drift's open-lot paving (3 m pavers, grout, worn stones) drawn on a canvas: 256 px for 6 m (two pavers each way). */
 export function drawPaving(doc) {

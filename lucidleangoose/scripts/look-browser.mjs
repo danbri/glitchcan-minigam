@@ -45,6 +45,11 @@ const SCENES = [
   { name: 'titancity-market_1', route: '#titancity?place=market_1' },
   { name: 'expedition-market_1', route: '#expedition?place=market_1', expedition: true },
   { name: 'titancity-market_1-night', route: '#titancity?place=market_1', time: 'night' },
+  // like with like: #titancity at Drift's own address of market_1 (the view #expedition opens at), day and night;
+  // #expedition's night is its third time of day (its Time of day button twice: Amber day, Saturnshine, Moonglow night)
+  { name: 'titancity-market_1_stalls', route: '#titancity?place=market_1_stalls' },
+  { name: 'titancity-market_1_stalls-night', route: '#titancity?place=market_1_stalls', time: 'night' },
+  { name: 'expedition-market_1-night', route: '#expedition?place=market_1', expedition: true, clicks: ['#bTime', '#bTime'] },
   { name: 'moglob-river-sunset', route: '#moglob?view=aerial', go: { lon: -0.026583, lat: 51.504111, range_m: 900, pitch_deg: 12, heading_deg: 60 }, time: '2026-12-14T15:45Z' },
   { name: 'moglob-cab-rank-dusk', route: '#moglob?view=aerial', go: { lon: -0.0195, lat: 51.5049, height_m: 2, range_m: 160, pitch_deg: 6, heading_deg: 250 }, time: '2026-12-14T16:05Z' },
   { name: 'moglob-greenwich-morning', route: '#moglob?view=aerial', go: { lon: -0.0005, lat: 51.4826, range_m: 700, pitch_deg: 14, heading_deg: 340 }, time: '2026-12-14T09:10Z' },
@@ -91,6 +96,13 @@ for (const sc of SCENES.filter((s) => want.includes(s.name))) {
       // #expedition is Drift's own page (its renderer, not the compositor): wait for its frames.
       await page.waitForTimeout(25000)
       await page.keyboard.press('Escape').catch(() => {})
+      for (const c of sc.clicks ?? []) {
+        // a control inside Drift's shadow root (Playwright's CSS locators pierce it); the controls show on any input
+        await page.mouse.move(W / 2, H / 2)
+        await page.locator(c).first().dispatchEvent('click', {}, { timeout: 20000 }).catch((e) => (row.click = String(e.message).slice(0, 200)))
+        await page.waitForTimeout(SETTLE * 2)
+      }
+      if (sc.clicks) row.time = await page.locator('#vTime').first().textContent({ timeout: 5000 }).catch(() => null)
       await page.waitForTimeout(SETTLE * 3)
     } else {
       await page.waitForFunction(() => window.ready && window.lucidGoose?.compositor && window.player?.world, null, { timeout: 400000, polling: 500 })

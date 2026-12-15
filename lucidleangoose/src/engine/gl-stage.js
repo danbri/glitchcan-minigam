@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { bakeSurface, fieldSurfaceMaterial, setFieldState } from './field-material-gl.js'
 import { actorFieldState, baseFieldState, fieldActors } from './field-actors.js'
+import { emitterFrame } from './emissive.js'
 
 // What the WebGL2 path does not draw (reported in get_view.renderer.missing and the stats line).
 export const GL_MISSING = [
@@ -70,6 +71,49 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
     rig.sun.position.set(40, 80, 30)
     rig.sky.userData.glFallback = rig.sun.userData.glFallback = true
     world.scene.add(rig.sky, rig.sun)
+  }
+  // Emitters (emissive.js; the WebGPU stage: gpu-mesh.js kind 27): an emitter material's colour times its kind's
+  // radiance this frame, from the same exposure model and the scene's own lights, through three's tone map (so a
+  // lamp over 1 rolls off with the lit surfaces, not clipped). The lights and the emitter materials are gathered
+  // every SCAN frames (a traversal), the table each frame.
+  const SCAN = 30
+  const glow = { scan: 0, lights: [], materials: new Map(), key: new T.Color(), up: new T.Color(), down: new T.Color(), c: new T.Color(), sun: new T.Vector3() }
+  function emitters(world) {
+    if (glow.scan-- <= 0) {
+      glow.scan = SCAN
+      glow.lights.length = 0
+      const seen = new Map()
+      world.scene.traverseVisible((o) => {
+        if (o.isHemisphereLight || o.isAmbientLight || o.isDirectionalLight) glow.lights.push(o)
+        const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []
+        for (const m of ms)
+          if (m.userData?.emitter && !seen.has(m)) {
+            let base = glow.materials.get(m)
+            if (!base) {
+              base = m.color.clone()
+              m.toneMapped = true
+              m.needsUpdate = true
+            }
+            seen.set(m, base)
+          }
+      })
+      glow.materials = seen
+    }
+    const { key, up, down, c, sun } = glow
+    key.set(0)
+    up.set(0)
+    down.set(0)
+    sun.set(0, 1, 0)
+    for (const l of glow.lights)
+      if (l.isDirectionalLight) {
+        key.add(c.copy(l.color).multiplyScalar(l.intensity))
+        sun.copy(l.position).sub(l.target.position).normalize()
+      } else {
+        up.add(c.copy(l.color).multiplyScalar(l.intensity))
+        down.add(c.copy(l.groundColor ?? l.color).multiplyScalar(l.intensity))
+      }
+    const table = emitterFrame(world, key, up, down, world.globe ? world.sky : null, sun.y)
+    for (const [m, base] of glow.materials) m.color.copy(base).multiplyScalar(table[m.userData.emitter] ?? 1)
   }
   // Field programs (implicit.js, field-fleet.js) have no triangles: bake each to a mesh, at most every 2 s, and
   // draw it with the material library's GLSL (field-material-gl.js) in the light the WebGPU stage would give it
@@ -142,6 +186,8 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
       rig = null
       bakes.clear()
       lights(world)
+      glow.materials.clear()
+      glow.scan = 0
     }
     world.renderedBy = 'webgl2'
     if (camera.coordinateSystem !== T.WebGLCoordinateSystem) {
@@ -152,6 +198,7 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
       h = canvas.height
     if (s.canvas.width !== w || s.canvas.height !== h || renderer.getSize(new T.Vector2()).x !== w)
       renderer.setSize(w, h, false)
+    emitters(world)
     fields(world, camera, economy, h)
     const preset = world.preset
     if (!world.scene.background) {

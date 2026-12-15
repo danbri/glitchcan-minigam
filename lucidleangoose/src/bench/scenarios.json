@@ -141,6 +141,28 @@
       ]
     },
     {
+      "id": "titancity-market-phone",
+      "route": "#titancity?place=market_1_stalls&tier=phone",
+      "about": "titancity's night market only, the governor's phone tier, at night: Drift's address of market_1 (13 m from the stalls), then the aisle view. For the market's own switches (?benchab=market, stalllight).",
+      "warmup_s": 8,
+      "steps": [
+        { "set_time": { "time": "night" }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1_stalls", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
+      "id": "titancity-market-quest",
+      "route": "#titancity?place=market_1_stalls&tier=quest",
+      "about": "titancity's night market only, the governor's quest tier, at night: Drift's address of market_1 (13 m from the stalls), then the aisle view. For the market's own switches (?benchab=market, stalllight).",
+      "warmup_s": 8,
+      "steps": [
+        { "set_time": { "time": "night" }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1", "animate": false }, "hold_s": 7.5 },
+        { "go_to": { "place": "market_1_stalls", "animate": false }, "hold_s": 7.5 }
+      ]
+    },
+    {
       "id": "titancity-wide",
       "route": "#titancity",
       "about": "Drift City streamed by block on the globe frame (docs/titan-world-20261214.md, section 7): the night market, the harbour arm 4 km away (blocks stream in), the whole city from 3 km, then Titan from 800 km.",

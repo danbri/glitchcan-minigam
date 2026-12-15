@@ -146,14 +146,17 @@ function planLot(gen, cx, cz, acc) {
     if (o.fl & 16) {
       // a night market (Drift's marketSDF): two rows of five stalls, 3.1 m apart, 3.6 m either side of the aisle,
       // each facing it, under strings of lanterns (marketStall: the kinds and their goods)
+      // on the lot's own centre, as Drift's (scene.wgsl: marketSDF of lq, the point from the cell's centre, not jittered)
       const first = stalls.length
+      const mx = (cx + 0.5) * C,
+        mz = (cz + 0.5) * C
       for (let k = 0; k < 10; k++) {
         const row = k < 5 ? -1 : 1
         const s = hsh(cx, cz, 300 + k)
-        stalls.push({ x: x + ((k % 5) - 2) * 3.1, z: z + row * 3.6, ry: row < 0 ? 0 : Math.PI, s, kind: marketStallKind(s), colour: Math.floor(hsh(cx * 11 + k, cz, 71) * 6) })
+        stalls.push({ x: mx + ((k % 5) - 2) * 3.1, z: mz + row * 3.6, ry: row < 0 ? 0 : Math.PI, s, kind: marketStallKind(s), colour: Math.floor(hsh(cx * 11 + k, cz, 71) * 6) })
       }
-      markets.push({ x, z, first, count: 10 })
-      signs.push({ kind: 'lanterns', x, y: 4.2, z, face: 0, w: 22, h: 14 })
+      markets.push({ x: mx, z: mz, first, count: 10 })
+      signs.push({ kind: 'lanterns', x: mx, y: 4.2, z: mz, face: 0, w: 22, h: 14 })
     } else if (o.fl & 8) {
       part('wheel', x, 1, z, 1, 1, 1, 0, [0.7, 0.62, 0.5])
     }

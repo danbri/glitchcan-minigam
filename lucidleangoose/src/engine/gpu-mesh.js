@@ -1,5 +1,5 @@
 import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
-import { emitterTable, whiteLinear } from './emissive.js'
+import { emitterContext, emitterFrame } from './emissive.js'
 import {
   Matrix4,
   Vector3,
@@ -27,7 +27,8 @@ struct Draw {
   eyeTime:vec4f, sunNear:vec4f, fogFar:vec4f, tint:vec4f,
   emissionKind:vec4f, params:vec4f, mask:vec4f, key:vec4f, up:vec4f, down:vec4f,
   haze:vec4f, glow:vec4f,
-  origin:vec4f, body:vec4f, bodyUp:vec4f, smog:vec4f
+  origin:vec4f, body:vec4f, bodyUp:vec4f, smog:vec4f,
+  lampC:vec4f, lampX:vec4f, lampZ:vec4f, lampP:vec4f, lampK:vec4f, lampA:vec4f
 }
 @group(0) @binding(0) var<uniform> draw:Draw;
 @group(0) @binding(1) var<storage,read> bones:array<mat4x4f>;
@@ -334,6 +335,41 @@ fn litMesh(base:vec3f,n:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->vec3f {
   return draw.emissionKind.rgb+(diffuse+spec)*.3183099;
 }
 
+// A grid of point lamps (a world's lampGrid: a market's stall lamps, titan-market.js MARKET_LAMPS): lampC the
+// grid's centre (xyz) and the lamp's radiance x r^2 (w; 0 off), lampX and lampZ its axes in frame units per metre
+// and the column pitch and row offset (w), lampP the lamp's side offset, height, the awnings' height and this
+// draw's translucency (thin cloth lit from behind), lampK the light's colour and the columns each side, lampA the
+// awning: the lamps' inset from its front edge, its slope (down toward the front) and half depth. Each pixel takes
+// the nearest column's two lamps in both rows: Lambert from a sphere of radius r (irradiance pi L r^2 cos/d^2, so
+// radiance x r^2 cos/d^2 after litMesh's 1/pi), none above a stall's awning. Returns the light on a white.
+fn lampGrid(wp:vec3f,n:vec3f)->vec3f{
+  let k=draw.lampC.w;
+  if(k<=0.){return vec3f(0.);}
+  let ax=draw.lampX.xyz; let az=draw.lampZ.xyz;
+  let s2=dot(ax,ax); let s=sqrt(s2);
+  let up=upAt(wp);
+  let d=wp-draw.lampC.xyz;
+  let lx=dot(d,ax)/s2; let lz=dot(d,az)/s2; let ly=dot(d,up)/s;
+  let pitch=draw.lampX.w; let rz=draw.lampZ.w; let half=draw.lampK.w;
+  if(abs(lx)>pitch*(half+1.) || abs(lz)>rz+5. || ly>draw.lampP.z+2.){return vec3f(0.);}
+  let col=clamp(round(lx/pitch),-half,half);
+  var e=0.;
+  for(var r=0;r<2;r++){
+    let z=select(-rz,rz,r==1);
+    // above this row's awning (its surface y = awningY - slope qz, qz from the stall's centre toward the aisle) the
+    // cloth stops the lamps' light; its top is lit through it (translucency) only
+    let qz=draw.lampA.x+(lz-z)*select(1.,-1.,z>0.);
+    if(ly>draw.lampP.z-draw.lampA.y*qz+.05 && abs(qz)<draw.lampA.z+.05 && abs(lx-col*pitch)<1.5){continue;}
+    for(var side=-1.;side<2.;side+=2.){
+      let q=vec3f(col*pitch+side*draw.lampP.x-lx,draw.lampP.y-ly,z-lz);
+      let dd=max(dot(q,q),.03);
+      let c=dot(n,normalize(ax*q.x+up*(s*q.y)+az*q.z));
+      e+=max(c,-draw.lampP.w*c)/dd;
+    }
+  }
+  return draw.lampK.rgb*(k*e);
+}
+
 // Lit share of a use at the world's instant (night-windows.js windowClock:
 // glow = homes, offices, hotels, shops; haze.xy = civic, industrial). Car parks
 // and hospitals are steady; unknown uses mix homes and offices by height.
@@ -514,7 +550,17 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     if(kind==0u || kind==29u){
       let base=rgb;
       let sh=sunShadow(i.wp,n,sun);
-      rgb=litMesh(base,n,v,sun,i.wp,mix(1.,sh.x,sh.y));
+      let lit=mix(1.,sh.x,sh.y);
+      rgb=litMesh(base,n,v,sun,i.wp,lit)+base*(1.-draw.params.y)*lampGrid(i.wp,n);
+      if(draw.lampP.w>0.){
+        // thin cloth (an awning): Drift's translucency (scene.wgsl lightSurf: wrapped light and the key seen through
+        // it, trans x key x (-v.sun)^3 x 0.8), over pi as the engine's key is pi times Drift's
+        let tr=draw.lampP.w;
+        let nl=dot(n,sun);
+        let wrap=clamp((nl+.45)/1.45,0.,1.)-max(nl,0.);
+        let back=pow(clamp(dot(-v,sun),0.,1.),3.);
+        rgb+=base*draw.key.rgb*.3183099*tr*(wrap+.8*back*(.3+.7*lit));
+      }
       if(draw.haze.w>0.){rgb+=buildingNight(i.wall,i.panel,base,i.wp,sun,draw.haze.w);}
       if(draw.glow.w>0.){let c=coatOver(rgb,n,v,sun,i.wp,draw.glow.w); rgb=c.rgb; alpha=mix(alpha,1.,c.w);}
     }else if(kind==28u){
@@ -604,32 +650,6 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
 }
 `
 
-const emitterCtx = { body: 'earth', sunUp: 1, white: 1, dayWhite: 1, nightWhite: null }
-const lightRGB = { key: [0, 0, 0], up: [0, 0, 0], down: [0, 0, 0], sunUp: 1, instant: false }
-/**
- * The radiance of each emitter kind for a world's light now, kept on world.emitters for the other passes (the
- * field characters' lamps, the fire's embers) and the tools. sunUp: the sun at the looked-at point (a globe world at
- * an instant), else the world's own (world.emission.sunUp: Titan's key light stops at the horizon) or the light's. Titan (world.emission.dayWhite) keeps Drift's
- * exposure; an instant world adapts down to its night light over the city floor.
- */
-function emitterFrame(world, key, up, down, sky, sun) {
-  const instant = sky?.mode === 'instant'
-  lightRGB.key[0] = key.r, lightRGB.key[1] = key.g, lightRGB.key[2] = key.b
-  lightRGB.up[0] = up.r, lightRGB.up[1] = up.g, lightRGB.up[2] = up.b
-  lightRGB.down[0] = down.r, lightRGB.down[1] = down.g, lightRGB.down[2] = down.b
-  lightRGB.instant = instant
-  lightRGB.sunUp = instant ? (sky.sunUp ?? 1) : (world?.emission?.sunUp ?? sun.y)
-  emitterCtx.body = world?.emission?.body ?? world?.body ?? 'earth'
-  emitterCtx.sunUp = lightRGB.sunUp
-  emitterCtx.white = whiteLinear(lightRGB)
-  emitterCtx.dayWhite = world?.emission?.dayWhite ?? emitterCtx.white
-  if (instant) {
-    lightRGB.sunUp = -1
-    emitterCtx.nightWhite = whiteLinear(lightRGB)
-  } else emitterCtx.nightWhite = world?.emission?.nightWhite ?? null
-  const table = emitterTable(emitterCtx, world ? (world.emitters ??= {}) : {})
-  return table
-}
 
 function layout(sizes, location, stepMode = 'vertex') {
   let stride = 0
@@ -1082,7 +1102,7 @@ export function createMeshGPU(device, format, depthFormat) {
     down = new Color(),
     tmp = new Color()
   const black = new Color(0)
-  const values = new Float32Array(96)
+  const values = new Float32Array(120)
   const body = new Float64Array(8)
   // Floating origin (floating-origin.js): the camera, eye and model matrices
   // reach float32 relative to view.origin, rebased in doubles. Culling and
@@ -1209,7 +1229,7 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     if (!direct) key.set(0xffd5ab).multiplyScalar(sky?.light ?? preset.light ?? 3.1)
     // The emitters' radiance this frame (emissive.js): their nits through the exposure of this light and sun.
-    const emitters = emitterFrame(view.world, key, up, down, sky, sun)
+    const emitters = emitterFrame(view.world, key, up, down, sky, sun.y)
     queue.sort(
       (a, b) =>
         Number(a.m.transparent) - Number(b.m.transparent) ||
@@ -1245,6 +1265,26 @@ export function createMeshGPU(device, format, depthFormat) {
     values[93] = smog?.color?.[1] ?? 0
     values[94] = smog?.color?.[2] ?? 0
     values[95] = smog?.density ?? 0
+    // A grid of point lamps near the eye (the world's lampGrid: a market's stall lamps; lampGrid in the shader)
+    const lamps = view.world?.lampGrid
+    if (lamps?.strength > 0) {
+      values[96] = lamps.centre[0] - origin.x
+      values[97] = lamps.centre[1] - origin.y
+      values[98] = lamps.centre[2] - origin.z
+      values[99] = lamps.strength
+      values.set(lamps.ax, 100)
+      values[103] = lamps.pitch
+      values.set(lamps.az, 104)
+      values[107] = lamps.rowZ
+      values[108] = lamps.side
+      values[109] = lamps.y
+      values[110] = lamps.awningY
+      values.set(lamps.colour, 112)
+      values[115] = lamps.half
+      values[116] = lamps.inset
+      values[117] = lamps.slope
+      values[118] = lamps.depth
+    } else values[99] = 0
     let last,
       made = 0,
       triangles = 0
@@ -1309,11 +1349,13 @@ export function createMeshGPU(device, format, depthFormat) {
         values.set(clock.gpu.subarray(3, 6), 72)
       } else if (kind >= 4 && kind <= 6) {
         // Drift's facades (gpu-facade.js ldnDrift): the sun's height and the lit windows' radiance (emissive.js)
-        values[72] = emitterCtx.sunUp
+        values[72] = emitterContext.sunUp
         values[75] = emitters.window
       } else if (kind !== 21) values[75] = 0
       // Clear coat of vehicle paint and glass (coatOver); the glow slot is free outside kind 21.
       values[79] = kind === 0 ? (m.userData?.coat ?? 0) : 0
+      // thin cloth lit from behind by the lamp grid (an awning: titan-market.js AWNING_TRANSLUCENCY)
+      values[111] = m.userData?.translucent ?? 0
       // Wind in trees (kind 28, the vertex stage): sway per metre squared of height.
       if (kind === 28) values[76] = m.userData.sway ?? 0
       const skyView = view.panorama ?? emptySky
