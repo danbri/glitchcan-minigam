@@ -306,6 +306,7 @@ export const minJerk = (s) => {
  *           hold, and the balance layer shifts the weight first
  *   crouch: 0..1 (lower the trunk), rear: radians (pitch the front up), lean: [x, z] metres (shift the trunk)
  *   look:   head yaw target (radians), neck: neck pitch target (radians, absolute) or null
+ *   surface: (x, z) -> the height a free hand or foot meets there (actor frame; a roof under a swat), or null
  * step(dt, { force }) returns the state: { com, margin, capture, support, shares, shifted }.
  */
 export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25, margin: minMargin = 0.35, shiftPeriod = 1.6 } = {}) {
@@ -315,7 +316,7 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
   // the trunk's natural height over its holds: the rest pose's (anatomy settle); crouch lowers it
   const height = stand ?? body.trunk.height
   const omega = sqrt(G / height)
-  const goals = { holds: {}, reach: {}, crouch: 0, rear: 0, lean: [0, 0], look: 0, neck: null }
+  const goals = { holds: {}, reach: {}, crouch: 0, rear: 0, lean: [0, 0], look: 0, neck: null, surface: null }
   const desired = { x: 0, y: height, z: 0, pitch: 0, roll: 0 }
   const drive = { angle: {}, torque: {}, pd: {} }
   // a reach waits on its hold while the weight shifts off it (anticipatory postural adjustment), at most `wait` s
@@ -428,21 +429,29 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
       const reach = going[l.name] ? goals.reach[l.name] : null
       const hold = goals.holds[l.name]
       let target, end = null
+      // a limb that moves through the air aims from where the trunk is (a hold's limb, from where it should be: it
+      // pushes the trunk there)
+      const actual = { x: sim.trunk.x, y: sim.trunk.y, z: sim.trunk.z, pitch: sim.trunk.pitch, roll: sim.trunk.roll }
       if (reach) {
-        target = toTrunk(desired, reach.point)
+        target = toTrunk(actual, reach.point)
         end = reach.end ?? null
       } else if (hold) {
         // the pad's centre on the hold, pressed a little into it (the contact's sink carries the weight)
-        target = toTrunk(desired, [hold[0], hold[1] + l.radius - 0.1, hold[2]])
+        target = toTrunk(l.contact ? desired : actual, [hold[0], hold[1] + l.radius - 0.1, hold[2]])
       } else target = null
+      // the height a hand or foot meets: its hold's top, or (reaching, free) the surface under it, or nothing
+      const endNow = sim.trunkPoint(l.points[l.segments.length])
+      l.support = hold && !reach ? hold[1] : goals.surface ? goals.surface(endNow[0], endNow[2]) : -1e3
       for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) delete drive.pd[j.name]
       if (target) {
         const ik = limbIK(l, target, end, { wide: !!reach })
         Object.assign(drive.angle, ik.angles)
         state.ready[l.name] = !ik.clamped
-        // a fast reach (a swat: reach.time seconds) servos its joints to the target at that pace
-        if (reach?.time) {
-          const w = (2 * PI) / (2 * reach.time)
+        // a fast reach (a swat: reach.time seconds) servos its joints to the target at that pace; so does a limb
+        // that should hold and has not got there (placing a hand: 0.6 s)
+        const pace = reach?.time ?? (hold && !l.contact ? 0.6 : 0)
+        if (pace) {
+          const w = (2 * PI) / (2 * pace)
           for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) drive.pd[j.name] = [w * w, 1.6 * w]
         }
       } else {
@@ -501,6 +510,13 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
     weight: W,
     step,
     centreOfMass,
+    /** Put each hand and foot's grip on its hold (a start on the holds, not a step there: the anchors only). */
+    plant() {
+      for (const l of limbs) {
+        const h = goals.holds[l.name]
+        if (h && l.contact) (l.contact[0] = h[0]), (l.contact[1] = h[2])
+      }
+    },
     /** Settle on the current holds (a few seconds of steps). */
     settle(seconds = 3, dt = 1 / 60) {
       for (let i = 0; i < seconds / dt; i++) step(dt)

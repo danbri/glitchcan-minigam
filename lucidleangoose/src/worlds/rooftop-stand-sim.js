@@ -1,0 +1,869 @@
+// Rooftop stand: Crumble, the giant ape, perched on the pyramid of One Canada Square; Squibb, the dragon, making
+// attack runs at him; herring gulls circling the tower. The whole scene as a simulation with no drawing (Node tests
+// and benches run it; worlds/rooftop-stand.js draws it in #moglob). Nothing here is keyed in time: every limb moves
+// by muscles toward goals (whole-body.js on anatomy.js), Squibb flies on lift, drag and the beat (flyer.js), the
+// gulls on the boids rules (flock.js); the minds choose the goals from what they perceive, predict and remember.
+// The bodies meet in a contact layer (contact.js, with heights). Frame metres: the Docklands frame (x east, z south,
+// y above ODN; One Canada Square at the origin). Design and numbers: docs/rooftop-stand-20261215.md.
+
+import { createAnatomy } from '../engine/characters/anatomy.js'
+import { withAbduction, createWholeBody, limbIK, toTrunk, hull, supportMargin } from '../engine/characters/whole-body.js'
+import { createFlyer, autopilot, stepFlyer, steer, hitFlyer, attitude, SQUIBB_WING } from '../engine/characters/flyer.js'
+import { createFlock, GULL, rng } from '../engine/flock.js'
+import { createContactWorld, StaticField } from '../engine/contact.js'
+import { crumbleBody } from './crumble-c-body.js'
+import { OCS_ROOF, roofHolds, roofDistance, roofNormal, roofHeight, toRoof } from './ocs-roof.js'
+
+const { sin, cos, atan2, hypot, max, min, abs, exp, sqrt, PI, floor } = Math
+const clamp = (x, a, b) => max(a, min(b, x))
+const wrap = (a) => atan2(sin(a), cos(a))
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const len3 = (a) => hypot(a[0], a[1], a[2])
+
+/** The places Squibb goes to when hurt (frame metres: roofs of the Docklands extract, public/london/map.json). */
+export const REFUGES = Object.freeze([
+  // the Citigroup tower, 25 Canada Square (the 199.5 m rows round 141, -63; roof 203.3 m)
+  Object.freeze({ name: '25 Canada Square', at: Object.freeze([141, 203.3, -63]) }),
+  // 8 Canada Square (the 200 m row at 108, 96; roof 203.8 m)
+  Object.freeze({ name: '8 Canada Square', at: Object.freeze([108, 203.8, 96]) }),
+])
+
+/**
+ * The wind at a height (m/s, frame axes): a power law from 10 m (exponent 0.2, open water and low roofs: about 1.9
+ * times the 10 m wind at 235 m) from a bearing (degrees the wind comes from, clockwise from north), with gusts (an
+ * Ornstein-Uhlenbeck process, 15 % turbulence intensity, 4 s), and the air rising on the windward face of the tower.
+ */
+export function createWind({ speed10 = 5, from = 240, seed = 3 } = {}, roof = OCS_ROOF) {
+  const r = rng(seed)
+  const g = [0, 0, 0]
+  const b = (from * PI) / 180
+  // the direction the air goes: from the bearing, so toward bearing + 180 (x east = sin, z south = -cos)
+  const dir = [-sin(b), 0, cos(b)]
+  const w = {
+    speed10,
+    from,
+    gust: g,
+    step(dt) {
+      for (let k = 0; k < 3; k++) {
+        const n = (r() + r() + r() - 1.5) * 2
+        g[k] += -g[k] * (dt / 4) + 0.15 * sqrt((2 * dt) / 4) * n * (k === 1 ? 0.4 : 1)
+      }
+    },
+    at(x, y, z, out = [0, 0, 0]) {
+      const u = w.speed10 * (max(y, 10) / 10) ** 0.2
+      out[0] = dir[0] * u * (1 + g[0])
+      out[1] = u * g[1] * 0.5
+      out[2] = dir[2] * u * (1 + g[2])
+      // the windward face: air forced up the tower (within 40 m of it, up to about half the wind's speed)
+      const d = roofDistance(roof, x, y, z)
+      if (d < 40 && y < roof.apex + 30) {
+        const n = roofNormal(roof, x, min(y, roof.base - 2), z)
+        const facing = -(n[0] * dir[0] + n[2] * dir[2])
+        if (facing > 0) out[1] += 0.5 * u * facing * (1 - d / 40)
+      }
+      return out
+    },
+  }
+  return w
+}
+
+// ---- Crumble on the roof -------------------------------------------------------------------------------------
+
+// Where each hand and foot would rest in his frame (+z forward), for the grip planner: the fore hands wide and in
+// front of the shoulders, the feet under the hips
+const NOMINAL = { foreL: [4.3, 4.4], foreR: [-4.3, 4.4], hindL: [2.5, -3.0], hindR: [-2.5, -3.0] }
+const ARM = 10.67
+
+function createApe(roof, { yaw = 0, hold = 19, body: base = crumbleBody, soft = null } = {}) {
+  const body = withAbduction(base)
+  const sim = createAnatomy(body, soft ? { soft } : undefined)
+  const wb = createWholeBody(sim, { shiftPeriod: 1.4 })
+  const origin = [roof.centre[0], roof.base + hold, roof.centre[1]]
+  const ape = { sim, wb, body, origin, yaw, holds: {}, plan: {}, regrip: null, swing: null, label: 'Holding on', roar: 0, scorched: 0, pain: 0 }
+  // frame <-> his frame
+  ape.toLocal = (p) => {
+    const dx = p[0] - origin[0],
+      dz = p[2] - origin[2]
+    const c = cos(ape.yaw),
+      s = sin(ape.yaw)
+    return [dx * c - dz * s, p[1] - origin[1], dx * s + dz * c]
+  }
+  ape.toFrame = (q) => {
+    const c = cos(ape.yaw),
+      s = sin(ape.yaw)
+    return [origin[0] + q[0] * c + q[2] * s, origin[1] + q[1], origin[2] - q[0] * s + q[2] * c]
+  }
+  ape.candidates = roofHolds(roof, { from: hold - 2.6, to: hold + 1.8, step: 1.1 })
+  // the roof's top under a point of his frame (a free hand or foot that comes down meets the pyramid)
+  wb.goals.surface = (x, z) => {
+    const p = ape.toFrame([x, 0, z])
+    return roofHeight(roof, p[0], p[2]) - origin[1]
+  }
+  return ape
+}
+
+// The grip planner: for each limb the roof hold nearest its nominal place (in his frame as he faces now), each hold
+// used once, no two within 1.6 m; a hold's cost is its distance from the nominal place and its height off his level.
+function planHolds(ape, only = null) {
+  const used = Object.entries(ape.holds)
+    .filter(([n]) => n !== only)
+    .map(([, h]) => h)
+  const out = {}
+  for (const name of only ? [only] : Object.keys(NOMINAL)) {
+    const [nx, nz] = NOMINAL[name]
+    let best = null,
+      cost = Infinity
+    for (const c of ape.candidates) {
+      if (used.some((u) => hypot(u.p[0] - c.p[0], u.p[2] - c.p[2]) < 1.6)) continue
+      const q = ape.toLocal(c.p)
+      const k = (q[0] - nx) ** 2 + (q[2] - nz) ** 2 + 2 * q[1] * q[1]
+      if (k < cost) (cost = k), (best = c)
+    }
+    if (best) {
+      out[name] = best
+      used.push(best)
+    }
+  }
+  return out
+}
+
+// ---- Squibb's pilot ------------------------------------------------------------------------------------------
+
+const PILOT_STATES = ['hold', 'setup', 'dive', 'break', 'extend', 'tumble', 'recover', 'flee', 'return', 'held']
+
+/**
+ * The scene. options: roof (ocs-roof.js), seed, aggression (0..1: how close Squibb presses, how soon he comes back),
+ * gulls (the flock's size), wind ({ speed10, from }), sun ([x, y, z] toward the sun: he comes out of it), body and soft
+ * (Crumble's anatomy and soft tissue: the page passes crumble.json's, which its skin is drawn on).
+ */
+export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6, gulls = 24, wind: windOptions = {}, sun = [0.5, 0.45, -0.74], body = crumbleBody, soft = null } = {}) {
+  const random = rng(seed)
+  const wind = createWind({ seed: seed + 11, ...windOptions }, roof)
+  const ape = createApe(roof, { yaw: 0, body, soft })
+  const squibb = createFlyer(SQUIBB_WING, [roof.centre[0] + 160, roof.apex + 30, roof.centre[1] + 40], [0, 0, -24])
+  const flock = createFlock({
+    count: gulls,
+    species: GULL,
+    seed: seed + 5,
+    at: [roof.centre[0] - 30, roof.apex + 8, roof.centre[1] - 30],
+    spread: 30,
+    goal: { centre: [roof.centre[0], roof.apex + 6, roof.centre[1]], radius: 48, height: 18, turn: 1 },
+    avoid: (x, y, z) => roofDistance(roof, x, y, z) - apeDistance(x, y, z),
+    avoidNormal: (x, y, z, o) => roofNormal(roof, x, y, z, o),
+    wind: (x, y, z, o) => wind.at(x, y, z, o),
+  })
+  const contact = createContactWorld({ statics: new StaticField(), nearRadius: 1e6 })
+  const scene = {
+    roof,
+    ape,
+    squibb,
+    flock,
+    wind,
+    contact,
+    aggression,
+    sun,
+    time: 0,
+    paused: false,
+    pilot: { state: 'hold', timer: 6, bearing: 0, side: 1, fire: 0, envelope: 12, judge: 0, closest: Infinity, refuge: null, runs: 0, memory: new Float32Array(8), aim: [0, 0, 0] },
+    mind: { action: 'watch', timer: 0, track: null, lead: 0.05, bearings: new Float32Array(8), swats: 0, hits: 0, grabs: 0, roars: 0, bats: 0, misses: 0, last: null },
+    scorch: [],
+    log: [],
+    events: [],
+    stats: { ape: 0, squibb: 0, flock: 0, contact: 0, minds: 0, crashes: 0, minClear: Infinity },
+  }
+  // the gulls keep off him too: his body as a sphere of 8 m round the trunk
+  function apeDistance(x, y, z) {
+    const t = ape.toFrame([ape.sim.trunk.x, ape.sim.trunk.y, ape.sim.trunk.z])
+    return max(0, 9 - hypot(x - t[0], y - t[1], z - t[2]))
+  }
+  function note(kind, data = {}) {
+    const e = { t: Math.round(scene.time * 100) / 100, kind, ...data }
+    scene.events.push(e)
+    if (scene.events.length > 40) scene.events.shift()
+    for (const f of listeners) f(e)
+  }
+  const listeners = new Set()
+
+  // --- contact bodies: Squibb (his body and wings as circles at his height), Crumble's trunk and hands, the gulls
+  const squibbBody = contact.add({ id: 'squibb', kind: 'dragon', mass: SQUIBB_WING.mass, height: 3, parts: [[0, 4.5, 1.4, -1.2, 1.2], [0, 0, 1.8, -1.4, 1.4], [0, -4.5, 1.1, -0.9, 0.9], [4.5, 0, 2.6, -0.5, 0.5], [-4.5, 0, 2.6, -0.5, 0.5]], statics: false })
+  const apeBody = contact.add({ id: 'crumble', kind: 'crumble', mass: 4e5, kinematic: true, parts: [[0, 2.0, 3.8, -3.2, 3.6], [0, -2.2, 3.4, -3.0, 3.0]], statics: false })
+  const hands = ['foreL', 'foreR'].map((name) => ({ name, body: contact.add({ id: 'hand-' + name, kind: 'hand', mass: 2e4, kinematic: true, parts: [[0, 0, 1.2, -1.2, 1.2]], statics: false }), v: [0, 0, 0], last: null }))
+  const gullBodies = []
+  for (let i = 0; i < flock.n; i++) gullBodies.push(contact.add({ id: 'gull' + i, kind: 'gull', mass: 1.1, parts: [[0, 0, 0.7, -0.3, 0.3]], statics: false }))
+
+  // --- Crumble: settle on his first holds
+  function setHolds(plan) {
+    for (const [name, h] of Object.entries(plan)) ape.holds[name] = h
+    refreshHolds()
+  }
+  // a hold is a level joint of the cladding: a hand or foot that has landed on it holds where it landed along it
+  // (its grip's anchor), at the joint's height; one still on its way aims at the planned point
+  function refreshHolds() {
+    for (const [name, h] of Object.entries(ape.holds)) {
+      const q = ape.toLocal(h.p)
+      const l = ape.sim.limb(name)
+      ape.wb.goals.holds[name] = l.contact && !ape.wb.goals.reach[name] ? [l.contact[0], q[1], l.contact[1]] : q
+    }
+  }
+  setHolds(planHolds(ape))
+  // start on his holds: the grips put on them, then a few seconds to settle his weight over them
+  ape.wb.settle(2)
+
+  // --- Crumble's mind: perception (late and noisy), a filter, prediction, utility choices, memory
+  const SEE_LATE = 0.12
+  const seen = []
+  function perceive(dt) {
+    seen.push({ t: scene.time, p: squibb.p.slice() })
+    while (seen.length > 2 && scene.time - seen[1].t > SEE_LATE) seen.shift()
+    const o = seen[0]
+    const noise = 0.4
+    const z = [o.p[0] + (random() - 0.5) * noise, o.p[1] + (random() - 0.5) * noise, o.p[2] + (random() - 0.5) * noise]
+    const m = scene.mind
+    if (!m.track) m.track = { p: z.slice(), v: [0, 0, 0], a: [0, 0, 0] }
+    const tr = m.track
+    // an alpha-beta-gamma filter (the age of the view is made up by predicting it forward)
+    const alpha = 0.5,
+      beta = 0.25,
+      gamma = 0.04
+    for (let k = 0; k < 3; k++) {
+      const pred = tr.p[k] + tr.v[k] * dt + 0.5 * tr.a[k] * dt * dt
+      const r = z[k] - pred
+      tr.p[k] = pred + alpha * r
+      tr.v[k] = tr.v[k] + tr.a[k] * dt + (beta / dt) * r
+      tr.a[k] = clamp(tr.a[k] + ((2 * gamma) / (dt * dt)) * r, -30, 30)
+      tr.a[k] *= 0.95
+    }
+    return tr
+  }
+  // where the tracked dragon will be in t seconds (the view's age added)
+  function predict(tr, t) {
+    const u = t + SEE_LATE
+    return [0, 1, 2].map((k) => tr.p[k] + tr.v[k] * u + 0.5 * tr.a[k] * u * u * 0.5)
+  }
+  const shoulderOf = (name) => {
+    const l = ape.sim.limb(name)
+    return ape.toFrame(ape.sim.trunkPoint(l.attach))
+  }
+  const handOf = (name) => ape.toFrame(ape.wb.endOf(name))
+  // the earliest moment (0.2 .. 1.4 s) a hand can be where the dragon will be: within 0.95 of the arm from the
+  // shoulder, and the hand's travel time (0.32 s plus the way at 26 m/s: Froude-scaled, docs section 3) no longer
+  // than the wait
+  function intercept(tr, name) {
+    const sh = shoulderOf(name)
+    const hand = handOf(name)
+    for (let t = 0.2; t <= 1.4; t += 0.05) {
+      const q = predict(tr, t + scene.mind.lead)
+      const d = len3(sub3(q, sh))
+      if (d > 0.95 * ARM) continue
+      // the reach must stay above the roof's faces
+      if (q[1] < roofHeight(roof, q[0], q[2]) + 1.5) continue
+      const travel = 0.32 + len3(sub3(q, hand)) / 26
+      if (travel <= t + 0.05) return { t, point: q, travel }
+    }
+    return null
+  }
+  function nearestGull(name) {
+    const sh = shoulderOf(name)
+    let best = -1,
+      bd = 0.85 * ARM
+    for (let i = 0; i < flock.n; i++) {
+      const d = hypot(flock.p[i * 3] - sh[0], flock.p[i * 3 + 1] - sh[1], flock.p[i * 3 + 2] - sh[2])
+      if (d < bd && flock.p[i * 3 + 1] > roofHeight(roof, flock.p[i * 3], flock.p[i * 3 + 2]) + 2) (bd = d), (best = i)
+    }
+    return best
+  }
+  const sector = (p) => {
+    const b = atan2(p[0] - roof.centre[0], -(p[2] - roof.centre[1]))
+    return ((floor(((b + 2 * PI) % (2 * PI)) / (PI / 4)) % 8) + 8) % 8
+  }
+
+  function swing(name, point, time, kind, gull = -1) {
+    ape.swing = { name, point, time, kind, gull, age: 0, until: time + 0.45, closest: Infinity, closestAt: 0, hit: false }
+    ape.wb.goals.reach[name] = { point: ape.toLocal(point), time, wait: 0.25 }
+    ape.label = kind === 'grab' ? 'Grabbing' : kind === 'gull' ? 'Batting a gull' : 'Swatting'
+    if (kind === 'swat') scene.mind.swats++
+    note(kind === 'gull' ? 'bat-swing' : kind, { hand: name })
+  }
+  function endSwing() {
+    const s = ape.swing
+    if (!s) return
+    if (s.kind === 'swat' && !s.hit) {
+      scene.mind.misses++
+      // learning from the miss: was the hand late (the dragon passed before the hand got there) or early
+      const late = s.closestAt > s.time
+      scene.mind.lead = clamp(scene.mind.lead + (late ? 0.03 : -0.03), -0.15, 0.3)
+      note('miss', { by_m: Math.round(s.closest * 10) / 10 })
+    }
+    delete ape.wb.goals.reach[s.name]
+    ape.swing = null
+    ape.label = 'Holding on'
+  }
+
+  function apeMind(dt) {
+    const m = scene.mind
+    const tr = perceive(dt)
+    m.timer -= dt
+    const head = ape.toFrame(ape.sim.headFrame.origin)
+    const toDragon = sub3(tr.p, head)
+    const dist = len3(toDragon)
+    const bearing = atan2(toDragon[0], toDragon[2])
+    // memory: the bearings the dives came from
+    if (scene.pilot.state === 'dive' && m.last !== scene.pilot.runs) {
+      m.last = scene.pilot.runs
+      m.bearings[sector(tr.p)] += 1
+    }
+    for (let i = 0; i < 8; i++) m.bearings[i] *= exp(-dt / 120)
+    // the swing in hand runs to its end
+    if (ape.swing) {
+      const s = ape.swing
+      s.age += dt
+      const hd = len3(sub3(handOf(s.name), squibb.p))
+      if (hd < s.closest) (s.closest = hd), (s.closestAt = s.age)
+      // a swat follows the dragon as it comes (the goal moves with the prediction until the last 0.15 s)
+      if (s.kind !== 'gull' && s.time - s.age > 0.15) {
+        const q = predict(tr, s.time - s.age + m.lead)
+        if (len3(sub3(q, shoulderOf(s.name))) < ARM) ape.wb.goals.reach[s.name].point = ape.toLocal(q)
+      }
+      if (s.age > s.until || s.hit) endSwing()
+      return
+    }
+    if (ape.regrip) return
+    // utilities of the choices this moment
+    const U = { watch: 0.2, swat: 0, grab: 0, roar: 0, brace: 0, gull: 0, regrip: 0 }
+    const plans = {}
+    const threat = scene.pilot.state === 'dive' || scene.pilot.state === 'setup' || scene.pilot.state === 'break'
+    if (squibb.stunned <= 0 && scene.pilot.state !== 'held')
+      for (const name of ['foreL', 'foreR']) {
+        const c = intercept(tr, name)
+        // he strikes at the last moment the hand can still be there: the shorter the forecast, the truer it is
+        if (!c || c.t - c.travel > 0.12) continue
+        const speed = len3(tr.v)
+        const k = c.kind = speed < 16 && m.timer < 0 ? 'grab' : 'swat'
+        const u = k === 'grab' ? 0.95 : 0.9 - 0.2 * c.t
+        if (u > U[k]) (U[k] = u), (plans[k] = { name, ...c })
+      }
+    if (scene.pilot.fire > 0 && dist < 70 && !plans.swat) U.brace = 0.7
+    if (m.roarWant > 0 && dist > 40) U.roar = 0.6
+    if (!threat && dist > 60) {
+      for (const name of ['foreL', 'foreR']) {
+        const g = nearestGull(name)
+        if (g >= 0) (U.gull = 0.35), (plans.gull = { name, gull: g })
+      }
+    }
+    let best = 'watch'
+    for (const k in U) if (U[k] > U[best]) best = k
+    m.action = best
+    if (best === 'swat' || best === 'grab') swing(plans[best].name, plans[best].point, max(0.3, plans[best].t * 0.85), best)
+    else if (best === 'gull') {
+      const i = plans.gull.gull
+      swing(plans.gull.name, [flock.p[i * 3] + flock.v[i * 3] * 0.4, flock.p[i * 3 + 1] + flock.v[i * 3 + 1] * 0.4, flock.p[i * 3 + 2] + flock.v[i * 3 + 2] * 0.4], 0.4, 'gull', i)
+    } else if (best === 'roar') {
+      m.roarWant = 0
+      ape.roar = 1.6
+      m.roars++
+      ape.label = 'Roaring'
+      flock.startle(head, 70, 1)
+      note('roar')
+    }
+    // the posture for the choice: crouch and lean away under fire, rear up to roar, look at the dragon
+    const g = ape.wb.goals
+    const brace = best === 'brace' ? 1 : 0
+    g.crouch += (0.5 * brace - g.crouch) * (1 - exp(-dt * 3))
+    const away = brace ? [-sin(bearing - ape.yaw) * 0.8, -cos(bearing - ape.yaw) * 0.8] : [0, 0]
+    g.lean[0] += (away[0] - g.lean[0]) * (1 - exp(-dt * 2))
+    g.lean[1] += (away[1] - g.lean[1]) * (1 - exp(-dt * 2))
+    if (brace) ape.label = 'Bracing'
+    else if (ape.roar <= 0 && ape.label !== 'Holding on') ape.label = 'Holding on'
+  }
+
+  // turning: his yaw toward where the dragon is (or where the dives came from), slowly, all four limbs holding;
+  // the holds stay where they are on the roof, so a turn pulls each limb off its nominal place and the planner
+  // moves it, one limb at a time, when the others hold him with a margin
+  function apeTurn(dt) {
+    const m = scene.mind
+    if (!m.track) return
+    let want
+    if (scene.pilot.state === 'hold' || scene.pilot.state === 'flee' || scene.pilot.state === 'extend') {
+      // expect the next dive from where most came from
+      let k = 0
+      for (let i = 1; i < 8; i++) if (m.bearings[i] > m.bearings[k]) k = i
+      const b = m.bearings[k] > 0.5 ? (k + 0.5) * (PI / 4) : atan2(m.track.p[0] - ape.origin[0], -(m.track.p[2] - ape.origin[2]))
+      // bearing from north -> his yaw (rotation.y: +z forward; frame +z is south)
+      want = atan2(sin(b), -cos(b))
+    } else want = atan2(m.track.p[0] - ape.origin[0], m.track.p[2] - ape.origin[2])
+    const allHold = !ape.swing && !ape.regrip && Object.keys(ape.wb.goals.reach).length === 0
+    // he turns in steps: a turn starts when the dragon is more than 50 degrees off his heading and goes on until he
+    // faces it within 10 (a body this size does not track a circling flyer: it repositions, then waits)
+    const off = wrap(want - ape.yaw)
+    if (!ape.turning && abs(off) > 0.87) (ape.turning = true), (ape.turnLeft = 0.6)
+    if (ape.turning && (abs(off) < 0.17 || ape.turnLeft <= 0)) ape.turning = false
+    // and he turns at most 35 degrees before his hands and feet are planted again on holds near their places
+    const planted = Object.entries(ape.holds).every(([n, h]) => {
+      const q = ape.toLocal(h.p)
+      return hypot(q[0] - NOMINAL[n][0], q[2] - NOMINAL[n][1]) < 1.6
+    })
+    if (!allHold || !ape.turning || (!planted && ape.turnLeft < 0.6)) return
+    ape.turnLeft -= abs(clamp(off, -0.3 * dt, 0.3 * dt))
+    const d = clamp(off, -0.3 * dt, 0.3 * dt)
+    rotateFrame(d)
+    refreshHolds()
+  }
+  function rotateFrame(d) {
+    const c = cos(d),
+      s = sin(d)
+    // world-fixed things keep their place: his trunk's place, the contact anchors (local' = R(-d) local)
+    const t = ape.sim.trunk
+    const rx = t.x * c - t.z * s,
+      rz = t.x * s + t.z * c
+    t.x = rx
+    t.z = rz
+    const vx = t.vx * c - t.vz * s,
+      vz = t.vx * s + t.vz * c
+    t.vx = vx
+    t.vz = vz
+    ape.sim.remapContacts((x, z) => [x * c - z * s, x * s + z * c])
+    const D = ape.wb.desired
+    const dx = D.x * c - D.z * s
+    D.z = D.x * s + D.z * c
+    D.x = dx
+    ape.yaw += d
+    refreshHolds()
+  }
+  // the grip planner's regrip: a limb whose hold is far from its nominal place moves to a better one
+  function apeRegrip(dt) {
+    if (ape.swing) return
+    if (ape.regrip) {
+      const r = ape.regrip
+      r.age += dt
+      const end = handOrFoot(r.name)
+      const target = ape.toLocal(r.hold.p)
+      const d = hypot(end[0] - target[0], end[2] - target[2])
+      if ((d < 1.0 && r.age > 0.35) || r.age > 2.2) {
+        ape.holds[r.name] = r.hold
+        delete ape.wb.goals.reach[r.name]
+        refreshHolds()
+        ape.regrip = null
+        note('regrip', { limb: r.name })
+      } else ape.wb.goals.reach[r.name] = { point: [target[0], target[1] + ape.sim.limb(r.name).radius + 1.2 * max(0, 1 - r.age / 0.5), target[2]], time: 0.45, wait: 1.5 }
+      return
+    }
+    // a hand or foot off its hold (it slipped, or he has just arrived) is put back on it; else the limb whose hold
+    // is farthest from its place as he faces now moves to a better one
+    for (const [name, h] of Object.entries(ape.holds)) {
+      const q = ape.toLocal(h.p),
+        e = handOrFoot(name)
+      if (hypot(q[0] - e[0], q[2] - e[2]) > 2.0) {
+        ape.regrip = { name, hold: h, age: 0 }
+        ape.label = 'Shifting grip'
+        return
+      }
+    }
+    // of the limbs far from their places, the one whose lifting leaves the most margin under him; none while the
+    // other three would not hold him with 0.5 m to spare (he waits, his weight shifting, until they would)
+    let worst = null,
+      most = 0.5
+    const com = ape.wb.state.com
+    for (const [name, h] of Object.entries(ape.holds)) {
+      const q = ape.toLocal(h.p)
+      const [nx, nz] = NOMINAL[name]
+      if (hypot(q[0] - nx, q[2] - nz) < 1.6) continue
+      const rest = Object.keys(ape.holds)
+        .filter((n) => n !== name)
+        .map((n) => [ape.wb.goals.holds[n][0], ape.wb.goals.holds[n][2]])
+      const m = supportMargin(hull(rest), [com[0], com[2]])
+      if (m > most) (most = m), (worst = name)
+    }
+    if (!worst) return
+    const plan = planHolds(ape, worst)
+    if (!plan[worst] || plan[worst] === ape.holds[worst]) return
+    ape.regrip = { name: worst, hold: plan[worst], age: 0 }
+    ape.label = 'Shifting grip'
+  }
+  const handOrFoot = (name) => ape.wb.endOf(name)
+
+  // --- Squibb's pilot: a state machine whose choices (which way in, when to break, where to flee) come from
+  // utilities and memory; the flying itself is the autopilot on the flyer's physics
+  function pilotStep(dt) {
+    const P = scene.pilot
+    P.timer -= dt
+    const head = ape.toFrame(ape.sim.headFrame.origin)
+    const air = wind.at(squibb.p[0], squibb.p[1], squibb.p[2])
+    const toHead = sub3(head, squibb.p)
+    const dist = len3(toHead)
+    let dir = [0, 0, 1],
+      speed = 26,
+      turn = 1.6
+    P.fire = 0
+    const centre = [roof.centre[0], roof.apex, roof.centre[1]]
+    const go = (s, t = 0) => {
+      if (P.state !== s) note('pilot', { state: s })
+      P.state = s
+      P.timer = t
+    }
+    if (P.state === 'dive' || P.state === 'break') P.closest = min(P.closest ?? Infinity, dist)
+    // the envelope he keeps narrows again while he is not hit (faster with aggression)
+    P.envelope = max(10, P.envelope - dt * 0.02 * (0.5 + scene.aggression))
+    switch (P.state) {
+      case 'hold': {
+        // circle 150 m out, 40 m over the apex, waiting
+        const r = sub3(squibb.p, centre)
+        const d = hypot(r[0], r[2]) || 1
+        const tang = [-r[2] / d, 0, r[0] / d]
+        dir = [tang[0] + ((150 - d) / 150) * (r[0] / d), (centre[1] + 40 - squibb.p[1]) * 0.03, tang[2] + ((150 - d) / 150) * (r[2] / d)]
+        speed = 24
+        if (P.timer <= 0) {
+          // choose the way in: out of the sun, from behind him, away from the bearings where he was hit
+          let best = 0,
+            score = -Infinity
+          for (let i = 0; i < 12; i++) {
+            const b = (i / 12) * 2 * PI
+            const from = [sin(b), 0, -cos(b)]
+            const sunU = from[0] * sun[0] + from[2] * sun[2]
+            const behind = -(sin(ape.yaw) * from[0] + cos(ape.yaw) * from[2])
+            const hurt = P.memory[floor(i / 1.5) % 8]
+            const u = 0.8 * sunU + 0.6 * behind - 1.2 * hurt + 0.3 * random()
+            if (u > score) (score = u), (best = b)
+          }
+          P.bearing = best
+          P.runs++
+          P.judge = (random() - 0.5) * 7
+          P.closest = Infinity
+          go('setup')
+        }
+        break
+      }
+      case 'setup': {
+        // to the entry point: 190 m out on the chosen bearing, 55 m over the apex
+        const e = [centre[0] + 190 * sin(P.bearing), centre[1] + 55, centre[2] - 190 * cos(P.bearing)]
+        const d = sub3(e, squibb.p)
+        dir = d
+        speed = 30
+        if (len3(d) < 40) go('dive')
+        break
+      }
+      case 'dive': {
+        // at his head, leading it a little, at the dive's speed; fire in the window
+        P.aim = head
+        dir = toHead
+        speed = 44
+        turn = 1.2
+        const ahead = toHead.map((x) => x / dist)
+        const vv = squibb.v.map((x) => x / (len3(squibb.v) || 1))
+        const angle = Math.acos(clamp(ahead[0] * vv[0] + ahead[1] * vv[1] + ahead[2] * vv[2], -1, 1))
+        if (dist < 75 && dist > P.envelope + 6 && angle < 0.35) P.fire = 1
+        // break off where the swat cannot reach: the envelope he learnt, plus the way he covers in his turn
+        const closing = max(0, (squibb.v[0] * ahead[0] + squibb.v[1] * ahead[1] + squibb.v[2] * ahead[2]))
+        // (his judgement of it is not exact: a few metres either way each run)
+        if (dist < P.envelope + P.judge + closing * (0.32 - 0.2 * scene.aggression)) {
+          // to the side away from the nearer hand
+          const left = len3(sub3(handOf('foreL'), squibb.p)),
+            right = len3(sub3(handOf('foreR'), squibb.p))
+          P.side = left < right ? -1 : 1
+          go('break', 2.4)
+        }
+        break
+      }
+      case 'break': {
+        const v = squibb.v
+        const h = hypot(v[0], v[2]) || 1
+        const side = [(-v[2] / h) * P.side, 0, (v[0] / h) * P.side]
+        dir = [side[0] + v[0] / h * 0.6, 0.55, side[2] + v[2] / h * 0.6]
+        speed = 34
+        turn = 2.2
+        if (P.timer <= 0) {
+          note('pass', { closest_m: Math.round(P.closest * 10) / 10 })
+          go('extend', 4 + 3 * random())
+        }
+        break
+      }
+      case 'extend': {
+        const r = sub3(squibb.p, centre)
+        dir = [r[0], (centre[1] + 45 - squibb.p[1]) * 0.08 * hypot(r[0], r[2]) / 60, r[2]]
+        speed = 30
+        if (P.timer <= 0 || hypot(r[0], r[2]) > 170) {
+          const pause = (1 - scene.aggression) * 10 + 1.5
+          scene.mind.roarWant = 1
+          go(scene.aggression > 0.75 ? 'hold' : 'hold', pause)
+        }
+        break
+      }
+      case 'tumble':
+        if (squibb.stunned <= 0) go('recover', 2.5)
+        break
+      case 'recover':
+        dir = [squibb.v[0], 0.5 * hypot(squibb.v[0], squibb.v[2]), squibb.v[2]]
+        speed = 26
+        if (P.timer <= 0) {
+          // flee to the refuge farther from him, rest there, come back
+          let best = REFUGES[0],
+            far = -1
+          for (const r of REFUGES) {
+            const d = hypot(r.at[0] - squibb.p[0], r.at[2] - squibb.p[2])
+            if (-d > far || far < 0) (far = -d), (best = r)
+          }
+          P.refuge = best
+          go('flee', 10 + 14 * (1 - scene.aggression))
+          note('flee', { to: best.name })
+        }
+        break
+      case 'flee': {
+        // circle over the refuge's roof, 25 m up
+        const c = [P.refuge.at[0], P.refuge.at[1] + 25, P.refuge.at[2]]
+        const r = sub3(squibb.p, c)
+        const d = hypot(r[0], r[2]) || 1
+        dir = d > 70 ? sub3(c, squibb.p) : [-r[2] / d + ((40 - d) / 40) * (r[0] / d), (c[1] - squibb.p[1]) * 0.05, r[0] / d + ((40 - d) / 40) * (r[2] / d)]
+        speed = 22
+        if (P.timer <= 0) go('hold', 2)
+        break
+      }
+      case 'held':
+        return
+    }
+    // the building: a look-ahead along the path; within the margin, the way out along the distance field
+    // (and his body: a sphere of 12 m round the trunk, his half span added; the pass is meant to go by him, not through him)
+    const trunk = ape.toFrame([ape.sim.trunk.x, ape.sim.trunk.y, ape.sim.trunk.z])
+    const clearance = (q) => min(roofDistance(roof, ...q), len3(sub3(q, trunk)) - 12)
+    let worst = Infinity,
+      n = null
+    for (let t = 0.4; t <= 3; t += 0.4) {
+      const q = [squibb.p[0] + squibb.v[0] * t, squibb.p[1] + squibb.v[1] * t, squibb.p[2] + squibb.v[2] * t]
+      const d = clearance(q) / t
+      if (d < worst) (worst = d), (n = q)
+    }
+    if (worst < 8) {
+      const nn = roofDistance(roof, ...n) < len3(sub3(n, trunk)) - 12 ? roofNormal(roof, ...n) : sub3(n, trunk).map((x) => x / (len3(sub3(n, trunk)) || 1))
+      const k = clamp((8 - worst) / 8, 0, 1)
+      const dl = len3(dir) || 1
+      dir = [dir[0] / dl + 2.5 * k * nn[0], dir[1] / dl + 2.5 * k * (nn[1] + 0.6), dir[2] / dl + 2.5 * k * nn[2]]
+      turn = max(turn, 2.4)
+    }
+    const want = steer(squibb, dir, speed, { turn, wind: air })
+    P.control = autopilot(squibb, want, air)
+  }
+
+  // --- the contact layer: write the bodies, step, read the events
+  function contactStep(dt) {
+    const att = attitude(squibb)
+    squibbBody.x = squibb.p[0]
+    squibbBody.y = squibb.p[1]
+    squibbBody.z = squibb.p[2]
+    squibbBody.yaw = att.yaw
+    squibbBody.vx = squibb.v[0]
+    squibbBody.vz = squibb.v[2]
+    const t = ape.toFrame([ape.sim.trunk.x, ape.sim.trunk.y, ape.sim.trunk.z])
+    apeBody.x = t[0]
+    apeBody.y = t[1]
+    apeBody.z = t[2]
+    apeBody.yaw = ape.yaw
+    for (const h of hands) {
+      const p = handOf(h.name)
+      if (h.last) for (let k = 0; k < 3; k++) h.v[k] = (p[k] - h.last[k]) / dt
+      h.last = p
+      h.body.x = p[0]
+      h.body.y = p[1]
+      h.body.z = p[2]
+      h.body.vx = h.v[0]
+      h.body.vz = h.v[2]
+    }
+    for (let i = 0; i < flock.n; i++) {
+      const b = gullBodies[i]
+      b.x = flock.p[i * 3]
+      b.y = flock.p[i * 3 + 1]
+      b.z = flock.p[i * 3 + 2]
+      b.vx = flock.v[i * 3]
+      b.vz = flock.v[i * 3 + 2]
+    }
+    const events = contact.step(dt)
+    // the dragon's correction (it is pushed out of a hand or his body); the gulls' too
+    squibb.p[0] = squibbBody.x
+    squibb.p[2] = squibbBody.z
+    for (let i = 0; i < flock.n; i++) {
+      flock.p[i * 3] = gullBodies[i].x
+      flock.p[i * 3 + 2] = gullBodies[i].z
+    }
+    for (const ev of events) {
+      const ids = [ev.a, ev.b]
+      const hand = hands.find((h) => ids.includes(h.body.id))
+      if (hand && ids.includes('squibb')) onSwatHit(hand, ev)
+      else if (hand) {
+        const g = ids.find((id) => typeof id === 'string' && id.startsWith('gull'))
+        if (g) onGullHit(hand, Number(g.slice(4)))
+      } else if (ids.includes('squibb') && ids.includes('crumble')) note('ram', { speed: Math.round(ev.speed * 10) / 10 })
+    }
+  }
+  function onSwatHit(hand, ev) {
+    const s = ape.swing
+    if (squibb.stunned > 0 || scene.pilot.state === 'held') return
+    if (s?.kind === 'grab') {
+      // the hand closes on him: held until he burns it
+      scene.pilot.state = 'held'
+      scene.pilot.heldBy = hand.name
+      scene.pilot.timer = 1.4 + random()
+      scene.mind.grabs++
+      s.hit = true
+      note('grab', { hand: hand.name })
+      return
+    }
+    // a blow: the hand's velocity (its mass is twenty times his: he takes it nearly whole, e = 0.3) and a spin
+    const rel = sub3(hand.v, squibb.v)
+    const dv = rel.map((x) => x * 1.3 * (2e4 / (2e4 + SQUIBB_WING.mass)))
+    const sp = len3(rel)
+    hitFlyer(squibb, dv, [(random() - 0.5) * 2 * min(8, sp * 0.4), (random() - 0.5) * min(5, sp * 0.25)], 1.0 + min(1.5, sp / 20))
+    scene.pilot.state = 'tumble'
+    scene.pilot.memory[sector(squibb.p)] += 1
+    scene.pilot.envelope = min(24, scene.pilot.envelope + 3)
+    scene.mind.hits++
+    if (s) s.hit = true
+    ape.roar = 0
+    scene.mind.roarWant = 1
+    flock.startle(squibb.p, 60, 1)
+    note('hit', { hand: hand.name, speed: Math.round(sp * 10) / 10 })
+    void ev
+  }
+  function onGullHit(hand, i) {
+    if (flock.tumble[i] > 0) return
+    const dv = hand.v.map((x) => x * 0.8)
+    flock.bat(i, dv, 1.2)
+    flock.startle([flock.p[i * 3], flock.p[i * 3 + 1], flock.p[i * 3 + 2]], 30, 0.9)
+    scene.mind.bats++
+    note('gull', { hand: hand.name })
+  }
+
+  function step(dt) {
+    if (scene.paused || !(dt > 0)) return scene
+    dt = min(dt, 1 / 20)
+    scene.time += dt
+    wind.step(dt)
+    let t0 = performance.now()
+    apeMind(dt)
+    pilotStep(dt)
+    const tMinds = performance.now() - t0
+    t0 = performance.now()
+    apeTurn(dt)
+    apeRegrip(dt)
+    if (ape.roar > 0) {
+      ape.roar -= dt
+      ape.wb.goals.rear = 0.22 * min(1, ape.roar)
+      ape.wb.goals.neck = -0.35
+      if (ape.roar <= 0) (ape.wb.goals.rear = 0), (ape.wb.goals.neck = null)
+    }
+    // head: look at the dragon (yaw relative to his heading)
+    const tr = scene.mind.track
+    if (tr) {
+      const b = atan2(tr.p[0] - ape.origin[0], tr.p[2] - ape.origin[2]) - ape.yaw
+      ape.wb.goals.look = clamp(wrap(b), -0.9, 0.9) * (scene.mind.action === 'brace' ? -0.6 : 1)
+    }
+    // wind on him (drag of a 60 m^2 profile, Cd 1): small against his weight, but it is there
+    const air = wind.at(ape.origin[0], ape.origin[1] + 9, ape.origin[2])
+    const q = 0.5 * 1.2 * 60
+    const local = [air[0] * cos(ape.yaw) - air[2] * sin(ape.yaw), 0, air[0] * sin(ape.yaw) + air[2] * cos(ape.yaw)]
+    const force = [q * local[0] * abs(local[0]), 0, q * local[2] * abs(local[2])]
+    ape.wb.step(dt, { force })
+    scene.stats.ape = performance.now() - t0
+    t0 = performance.now()
+    // Squibb: the physics, or the hand that holds him
+    if (scene.pilot.state === 'held') {
+      const P = scene.pilot
+      const hand = handOf(P.heldBy)
+      squibb.p = [hand[0], hand[1] + 1.5, hand[2]]
+      squibb.v = hands.find((h) => h.name === P.heldBy).v.slice()
+      P.fire = 1
+      ape.pain += dt
+      P.timer -= dt
+      if (P.timer <= 0) {
+        // the burn opens the hand: he is thrown out and away
+        const out = sub3(squibb.p, ape.origin)
+        const ol = hypot(out[0], out[2]) || 1
+        squibb.v = [squibb.v[0] + (12 * out[0]) / ol, squibb.v[1] + 6, squibb.v[2] + (12 * out[2]) / ol]
+        hitFlyer(squibb, [0, 0, 0], [(random() - 0.5) * 6, 2], 1.0)
+        P.state = 'tumble'
+        ape.scorched += 1
+        ape.pain = 0
+        endSwing()
+        note('release', { why: 'burnt hand' })
+      }
+    } else {
+      const air2 = wind.at(squibb.p[0], squibb.p[1], squibb.p[2])
+      stepFlyer(squibb, dt, scene.pilot.control ?? { bank: 0, cl: 0.6, power: 0.5 }, air2)
+    }
+    // the hard constraint: never inside the building (the look-ahead should keep it from ever acting)
+    const d = roofDistance(roof, ...squibb.p)
+    scene.stats.minClear = min(scene.stats.minClear, d)
+    if (d < SQUIBB_WING.radius) {
+      const n = roofNormal(roof, ...squibb.p)
+      for (let k = 0; k < 3; k++) squibb.p[k] += n[k] * (SQUIBB_WING.radius - d)
+      const vn = squibb.v[0] * n[0] + squibb.v[1] * n[1] + squibb.v[2] * n[2]
+      if (vn < 0) for (let k = 0; k < 3; k++) squibb.v[k] -= 1.3 * vn * n[k]
+      scene.stats.crashes++
+      note('graze')
+    }
+    scene.stats.squibb = performance.now() - t0
+    // fire: what the flame meets is scorched (visual only); the flame reaches 30 m along his aim
+    if (scene.pilot.fire > 0) scorch(dt)
+    t0 = performance.now()
+    const threats = [{ p: squibb.p, v: squibb.v, radius: 22, strength: 1 }]
+    if (ape.swing) threats.push({ p: handOf(ape.swing.name), v: hands.find((h) => h.name === ape.swing.name)?.v ?? [0, 0, 0], radius: 8, strength: 0.8 })
+    flock.step(dt, threats)
+    scene.stats.flock = performance.now() - t0
+    t0 = performance.now()
+    contactStep(dt)
+    scene.stats.contact = performance.now() - t0
+    scene.stats.minds = tMinds
+    return scene
+  }
+  let scorchClock = 0
+  function scorch(dt) {
+    scorchClock += dt
+    if (scorchClock < 0.25) return
+    scorchClock = 0
+    const v = squibb.v,
+      l = len3(v) || 1
+    for (let s = 4; s < 32; s += 2) {
+      const q = [squibb.p[0] + (v[0] / l) * s, squibb.p[1] + (v[1] / l) * s - 0.1 * s, squibb.p[2] + (v[2] / l) * s]
+      const head = ape.toFrame(ape.sim.headFrame.origin)
+      if (len3(sub3(q, head)) < 6) {
+        ape.scorched += 0.25
+        scene.mind.roarWant = 1
+        break
+      }
+      const h = roofHeight(roof, q[0], q[2])
+      if (q[1] < h + 0.5) {
+        scene.scorch.push({ p: [q[0], h, q[2]], t: scene.time })
+        if (scene.scorch.length > 60) scene.scorch.shift()
+        break
+      }
+    }
+  }
+
+  return Object.assign(scene, {
+    step,
+    onEvent(f) {
+      listeners.add(f)
+      return () => listeners.delete(f)
+    },
+    /** Set how hard Squibb presses (0..1). */
+    setAggression(a) {
+      scene.aggression = clamp(Number(a) || 0, 0, 1)
+    },
+    /** Start a run now (the pilot leaves its wait). */
+    attack() {
+      if (scene.pilot.state === 'hold' || scene.pilot.state === 'flee') scene.pilot.timer = 0
+      if (scene.pilot.state === 'flee') scene.pilot.state = 'hold'
+    },
+    /** What the scene is doing, for agents and the page. */
+    sense() {
+      const tr = toRoof(roof, squibb.p[0], squibb.p[2])
+      return {
+        time_s: Math.round(scene.time * 10) / 10,
+        paused: scene.paused,
+        aggression: scene.aggression,
+        crumble: { action: scene.mind.action, label: ape.label, yaw_deg: Math.round((ape.yaw * 180) / PI), margin_m: Math.round(ape.wb.state.margin * 100) / 100, holds: Object.keys(ape.wb.goals.holds).filter((n) => !ape.wb.goals.reach[n]).length, swats: scene.mind.swats, hits: scene.mind.hits, misses: scene.mind.misses, grabs: scene.mind.grabs, roars: scene.mind.roars, gulls_batted: scene.mind.bats, scorched: Math.round(ape.scorched * 10) / 10 },
+        squibb: { state: scene.pilot.state, fire: scene.pilot.fire, speed_ms: Math.round(len3(squibb.v) * 10) / 10, height_m: Math.round(squibb.p[1]), from_roof_m: Math.round(hypot(tr[0], tr[1])), envelope_m: scene.pilot.envelope, runs: scene.pilot.runs },
+        gulls: { count: flock.n, ...(({ spread, alarm }) => ({ spread_m: Math.round(spread), alarm: Math.round(alarm * 100) / 100 }))(flock.shape()) },
+        wind: { from_deg: wind.from, at_roof_ms: Math.round(hypot(...wind.at(ape.origin[0], ape.origin[1], ape.origin[2])) * 10) / 10 },
+      }
+    },
+  })
+}
+
+export { PILOT_STATES, NOMINAL, planHolds, toTrunk, limbIK }

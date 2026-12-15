@@ -409,7 +409,9 @@ export function resample(points, step = 2, closed = true) {
  * the body; its owner writes x, z, yaw, vx, vz each frame before step and reads x, z after (the correction).
  * parts: [[x, z, r], ...] in the body frame (+z forward), default from SHAPES[kind]; mass default shapeMass(kind).
  * kinematic: moved only by its owner (its share of a correction is dropped; the other body takes its own share by
- * mass), still gets events. always: full contact at any distance.
+ * mass), still gets events. always: full contact at any distance. y: the height of the body's frame (metres, default
+ * 0, the ground): its parts' lo and hi are above it, so a flying body (a dragon, a gull, a swatting hand on a roof)
+ * meets another only where their heights overlap; its owner writes y with x and z.
  */
 export function createContactWorld({
   statics = new StaticField(),
@@ -440,6 +442,7 @@ export function createContactWorld({
       // the bounding circle round the body's origin
       bound: parts.reduce((r, [x, z, pr]) => max(r, sqrt(x * x + z * z) + pr), 0),
       x: spec.x ?? 0,
+      y: spec.y ?? 0,
       z: spec.z ?? 0,
       yaw: spec.yaw ?? 0,
       vx: spec.vx ?? 0,
@@ -547,7 +550,7 @@ export function createContactWorld({
             for (let p = 0; p < a.parts.length; p++)
               for (let q = 0; q < b.parts.length; q++) {
                 // parts at different heights pass (a fox under Crumble's belly)
-                if (a.parts[p][3] >= b.parts[q][4] || b.parts[q][3] >= a.parts[p][4]) continue
+                if (a.y + a.parts[p][3] >= b.y + b.parts[q][4] || b.y + b.parts[q][3] >= a.y + a.parts[p][4]) continue
                 const dx = b.px[q] - a.px[p],
                   dz = b.pz[q] - a.pz[p]
                 const rr = a.parts[p][2] + b.parts[q][2]
@@ -610,7 +613,7 @@ export function createContactWorld({
         if (!b.statics || b.kinematic) continue
         for (let p = 0; p < b.parts.length; p++) {
           const r = b.parts[p][2],
-            lo = b.parts[p][3]
+            lo = b.y + b.parts[p][3]
           statics.around(b.px[p], b.pz[p], r + 1, (st) => {
             if (lo >= st.hi) return
             const hit = StaticField.push(st, b.px[p], b.pz[p], r, o)
