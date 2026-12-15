@@ -591,7 +591,7 @@ fn ldnQuay(m:vec3f,tint:vec3f,atlas:vec3f,v:vec3f,sun:vec3f,sh:vec2f) -> vec3f {
   var shade=textureSampleLevel(albedo,albedoSampler,uv,0.).rgb;
   if(sh.y>0.){
     let low=mix(vec3f(1.12,.8,.56),vec3f(1.),smoothstep(.05,.4,sun.y));
-    let open=vec3f(.87,.87,.91)*mix(vec3f(.5,.57,.7),low,sh.x);
+    let open=vec3f(.87,.87,.91)*mix(vec3f(.36,.42,.54),low,sh.x);
     shade=mix(shade,open,sh.y);
   }
   let p=mat2x2f(.99,-.14,.14,.99)*m.xz;

@@ -231,6 +231,10 @@ export function createShadowGPU(device, meshes, options = shadowOptions()) {
   return {
     prepare,
     stats: () => ({ ...stats, size, taps: options.taps }),
+    /** Draw the map again on the next frame. */
+    redraw() {
+      lastKey = ''
+    },
     dispose() {
       map.destroy()
       uniform.destroy()

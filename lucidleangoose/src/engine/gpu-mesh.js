@@ -520,7 +520,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     let s=dot(sun,upAt(i.wp));
     // In the sun's shadow (road ribbons over shaded ground, the inner leaves of a crown).
     let sh=sunShadow(i.wp,n,sun);
-    rgb*=1.-.42*(1.-sh.x)*sh.y*smoothstep(-.02,.05,s);
+    rgb*=1.-.5*(1.-sh.x)*sh.y*smoothstep(-.02,.05,s);
     if(draw.bodyUp.w>.5){rgb*=mix(vec3f(.026,.03,.037),vec3f(1.),smoothstep(-.21,.05,s));}
     else if(draw.up.w>.5 && s<0.){rgb*=vec3f(.026,.03,.037);}
   }
@@ -1298,7 +1298,7 @@ export function createMeshGPU(device, format, depthFormat) {
       if (last !== p) pass.setPipeline(p)
       last = p
       // Draw attribution for scripts/draw-breakdown.mjs (unset in normal use).
-      view.world?.drawLog?.(mesh, mirrored)
+      view.world?.drawLog?.(mesh, mirrored, shadowing)
       pass.setBindGroup(0, state.group)
       pass.setVertexBuffer(0, rec.vertex)
       pass.setVertexBuffer(1, instancesGPU)

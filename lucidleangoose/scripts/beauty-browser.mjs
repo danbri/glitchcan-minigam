@@ -51,15 +51,17 @@ const londat = process.env.LONDAT_DIR || '/home/user/londat'
 const PROPOSAL = { lon: -0.026583, lat: 51.504111 }
 // Points in the Docklands frame (metres east, up, south of One Canada Square).
 export const VIEWS = [
-  // Jubilee Park (OSM w183242125), a June morning, the sun about 17 degrees up in the east-north-east
-  // (in the evening the towers west of the park shade all of it).
+  // Westferry Circus garden on a June evening, the sun about 14 degrees up in the west-north-west
+  // behind the eye: long tree shadows on the grass. (Jubilee Park is in the towers' shadow
+  // all morning and evening when the sun is under about 35 degrees: checked with ?shadowdebug.)
   {
     name: 'grass',
-    time: '2026-06-21T06:15Z',
-    point: [101, 4.5, 17],
-    heading_deg: 20,
-    pitch_deg: 6,
-    range_m: 28,
+    time: '2026-06-21T18:15Z',
+    lon: -0.0274,
+    lat: 51.5057,
+    heading_deg: 70,
+    pitch_deg: 8,
+    range_m: 40,
   },
   // Cabot Square looking east to One Canada Square, sun about 30 degrees up behind the eye.
   {
@@ -85,7 +87,7 @@ export const VIEWS = [
     time: '2026-09-22T17:30Z',
     ...PROPOSAL,
     heading_deg: 262,
-    pitch_deg: 12,
+    pitch_deg: 5,
     range_m: 1100,
   },
   // Above One Canada Square's roof, looking west over the city.

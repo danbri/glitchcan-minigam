@@ -41,6 +41,7 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       shadow ??= createShadowGPU(device, meshes, shadowOptions(undefined, undefined, world.moglob?.governor?.tier))
       shadow.prepare(encoder, view)
       world.shadowStats ??= () => shadow?.stats()
+      world.shadowRedraw ??= () => shadow?.redraw()
     }
     view.drawWater = preset.water !== false && !!world.objects.get('water')?.visible
     world.mirrorStats = mirrorStats
