@@ -550,7 +550,15 @@ fn whaleDir(v: vec3f) -> vec3f {
     n = n*(1.-.72*slick.x)+.26*slick.y*drift/max(1.,length(drift));
   }
   let normal = normalize(vec3f(n.x*.26,1.,n.y*.36));
-  if (eye.y < in.wp.y) {
+  // Under the water: the eye under the sea surface below it (the curved sea's height at the eye, as the vertex
+  // shader makes it), not under this fragment, which on the curved sea can lie higher than a low eye.
+  var seaAtEye = 0.;
+  if (frame.globe.x>0.) {
+    let R = frame.globe.x;
+    let e2 = dot(eye.xz,eye.xz);
+    seaAtEye = -e2/(R+sqrt(max(0.,R*R-e2)));
+  }
+  if (eye.y < seaAtEye) {
     // The underside, from an eye under the water: Snell's window (the sky through the waves inside 48.6 degrees of
     // the vertical), total internal reflection of the dark water outside it. The finish's underwater fog then
     // takes the water between the eye and this surface (gpu-finish.js), so the window dims with depth.
