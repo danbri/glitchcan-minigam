@@ -114,7 +114,8 @@ so people walk round the giant's hands and feet and under his belly). Record and
   through the back of the stall row: `marketRoute` goes in by an end or a gap between stalls; (3) too many goals on
   too few places: browse and sit goals count per place (`busy`, released by `dropGoal` too, not only by
   `setGoal`), eat goes to the shortest queue, and an aisle has five spots, not 27. Walkers held up for a second
-  squeeze past (`squeeze` shrinks the contact radius by up to 45 %).
+  squeeze past (`squeeze` shrinks the contact radius; since 2026-12-15 by at most 15 % and only between two walkers:
+  at 45 % it made the overlapping pairs the owner saw, see "Motion faults of 2026-12-15").
 - Wanderers that never stop look like a conveyor: 40 % of strolls stop 6 to 22 s at the spot.
 - **A secondary-physics point must not set a part's shape outright.** The coat hem was a pendulum from the chest,
   held above the knees; on a bench the knees rise to the seat, so the pendulum stood out 0.6 m behind the person and
@@ -166,6 +167,53 @@ so people walk round the giant's hands and feet and under his belly). Record and
   110 px (2.5 m), else the card says "Person" with no Anatomy; the first CPU march of a field costs 10 to 60 ms of JIT
   (warmed while idle); swept curves (the jellyfish) cost 1.3 ms an evaluation, so the pick march bounds each region by
   its last distance less the way since before it evaluates it.
+
+## Motion faults of 2026-12-15 (the owner on an iPhone, Titan market, Lite)
+
+Owner, 2026-12-15: "many have oddly behaved flappy things like capes. Some get stuck in suggestive clusters. Some walk
+like overactuated robotics studies of bots looking like they pooped themselves. Some lope along like on moon."
+Record: `docs/characters-20261215.md` section 12; the map of every animated thing: `docs/animation-map-20261215.md`.
+Measure first: `node scripts/crowd-motion.mjs 120` prints a gait table per kind (knee at mid-stance and in swing,
+pelvis / H, bob, air time, float, knee jerk) and the market crowd at market_1 in the phone tier (overlapping pairs,
+pairs overlapping 5 s, held walkers, capes' angular rate and reversals). `tests/crowd-motion.test.js` is the 120 s
+check.
+
+- **The crouch came from one global pelvis clamp.** The pelvis was held under the reach of the shorter leg over the
+  whole cycle, so the knees were bent about 60 degrees at mid-stance and the pelvis was at 0.46 H. Published gait
+  (Perry and Burnfield 2010; Winter 2009): stance knee 5 to 15 degrees at mid-stance, about 60 in swing, pelvis
+  about 0.53 H, bob 4 to 5 cm. Now each planted foot limits the pelvis by its leg's reach at the knee angle of the
+  published curve for that stance phase, joined by a smooth max (`softPlus`, `softMax`); the swing ankle is lifted
+  so the knee follows the swing curve. Do not add a global clamp back.
+- **A smooth max has an offset.** softMax(0, 0) is not 0: aim the pelvis at `SOFT_ZERO` higher, or every leg is a
+  little short and the IK pulls the foot (skate).
+- **Every pose change needs the skate test** (`footSkate` in tests): a heel rock (`HEEL_ROCK`, tried and removed)
+  and the toe pivot both made the planted foot slide. The heel rises about the ball of the foot (`BALL`), and the toe
+  joint stays on the ground while the heel is up.
+- **The lope rule.** On Titan (g = 1.35 m/s^2) the old weight (9.81 - g) / 7.5 was nearly 1 for everyone at every
+  speed: a moon hop. Now: walking is the default; the Froude walk limit is sqrt(0.75 g leg) (about 0.95 m/s on
+  Titan; Kram, Domingo and Ferris 1997 saw the walk-run change at Froude about 0.5 in low gravity, 0.75 is a choice
+  for weighted boots); the pace is at most 0.88 of it; `lopeWeight(b, v)` is 0 below the limit and rises over a
+  quarter of it; 15 % of people (`LOPERS`, a seed bit) start to lope at 0.8 of the limit; the push is less (float
+  0.46 s at a run, was 0.80 s at a walk); `indoors: true` (rooms) has no lope. The far mesh gets the lope weight at
+  the person's speed, not the body's constant.
+- **Earth gravity in the people's XPBD on Titan.** The secondary physics used -9.81 in every world. `characterSteps`
+  passes the world's gravity and air density (`TITAN_AIR` 5.4 kg/m^3) now.
+- **The cape was a box whose angle came from speed**, so it flipped with every speed change. Now it is a 2-link XPBD
+  chain near the eye (pinned at `capeTop`, drag and damping pushes, kept behind the back plane) and a damped
+  pendulum at mid (body acceleration forcing, linear and quadratic damping). Drag per kg = 0.5 rho A / m: a 0.5 kg
+  cape trails 36 degrees at a walk in Titan's air and reads as a board, so the cape is 1 kg (an insulated cape).
+  The SDF still draws one flat box: it cannot bend.
+- **The mid-level skipped pose shakes.** A person posed every second frame kept last frame's joints while the root
+  moved: shift the stored joints by the root's change (`poseX/Y/Z`).
+- **Clusters had four causes.** (1) The market's stall "gaps" at +-3.5 m were 0.2 m slits; walkers routed through them
+  piled up. The aisle's ways in are its two ends now (`AISLE.ways`). (2) Squeeze at 45 % let held walkers sink into
+  each other and into standing people. (3) Talk, browse and wander goals had no "near enough": a walker pushed off
+  the goal point by others walked into them for ever. `NEAR_ENOUGH` by goal kind, after 1 s held. (4) A talk never
+  ended until both stood at their points; now it ends at its time. Personal space by state (`p.space`: talk 0.45 m a
+  person so a pair is 0.9 m apart, eat and browse 0.33, sit 0.25, others 0.4, walkers 0) is pushed softly (35 % an
+  iteration) between standing people; the body radius always holds (`RADIUS_OF` by kind: an exo is 1.3 times a
+  casual person).
+- **Measure overlap on the base radius** (`p.r0`), not on the kind's radius, or a wider kind hides its overlaps.
 
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
