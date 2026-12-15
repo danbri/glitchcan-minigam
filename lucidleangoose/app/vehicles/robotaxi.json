@@ -1,0 +1,1176 @@
+{
+  "title": "Robotaxi",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "robotaxi",
+  "description": "The cab scene for Titan: a sealed canopy (nobody rides outside at -179 C), sensor pods, glowing stripes and a hover skirt in place of wheels (a seventh of Earth gravity, air four times as dense). Same parameters, a few parts swapped.",
+  "camera": {
+    "distance": 9,
+    "theta": 0.72,
+    "phi": 1.32,
+    "target": [
+      0,
+      0.75,
+      0
+    ]
+  },
+  "params": {
+    "length": {
+      "type": "scalar",
+      "value": 5.1,
+      "min": 4.4,
+      "max": 5.8,
+      "description": "Length, bumper to bumper (m)"
+    },
+    "wheelbase": {
+      "type": "scalar",
+      "value": 2.98,
+      "min": 2.5,
+      "max": 3.3,
+      "description": "Wheelbase, axle to axle (m)"
+    },
+    "roofHeight": {
+      "type": "scalar",
+      "value": 1.66,
+      "min": 1.3,
+      "max": 1.75,
+      "description": "Roof height above the ground (m)"
+    },
+    "rideHeight": {
+      "type": "scalar",
+      "value": 0.36,
+      "min": 0.12,
+      "max": 0.4,
+      "description": "Body clearance above the ground (m)"
+    },
+    "paint": {
+      "type": "color3",
+      "value": [
+        0.79,
+        0.76,
+        0.68
+      ],
+      "description": "Paint (porcelain lacquer)"
+    },
+    "glassTint": {
+      "type": "color3",
+      "value": [
+        0.16,
+        0.27,
+        0.31
+      ],
+      "description": "Glass tint"
+    },
+    "roofSign": {
+      "type": "scalar",
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "description": "Roof light on (1) or off (0)"
+    },
+    "glow": {
+      "type": "color3",
+      "value": [
+        0.3,
+        0.95,
+        1
+      ],
+      "description": "Light of the stripes, pods and skirt"
+    }
+  },
+  "defs": {
+    "Body": {
+      "type": "smoothSubtract",
+      "k": 0.05,
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.94,
+              0.4,
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "var": "length"
+                  },
+                  0.5
+                ]
+              }
+            ],
+            "round": 0.14
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.6,
+              0
+            ]
+          },
+          "comment": "body"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.3,
+              1
+            ]
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.194,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.77
+                ]
+              }
+            ],
+            "rotate": [
+              5.36,
+              0,
+              0
+            ]
+          },
+          "comment": "hood slope"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.3,
+              0.6
+            ]
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.2175,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.43
+                ]
+              }
+            ],
+            "rotate": [
+              -7.3,
+              0,
+              0
+            ]
+          },
+          "comment": "boot slope"
+        }
+      ]
+    },
+    "Front": {
+      "type": "union",
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.42,
+              0.03,
+              0.02
+            ],
+            "round": 0.012
+          },
+          "material": {
+            "finish": "chrome",
+            "color": [
+              0.62,
+              0.64,
+              0.68
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.63,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.006
+                ]
+              }
+            ]
+          },
+          "comment": "nose panel"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.97,
+              0.075,
+              0.08
+            ],
+            "round": 0.05
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.36,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.02
+                ]
+              }
+            ]
+          },
+          "comment": "front bumper"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.26,
+              0.065,
+              0.012
+            ],
+            "round": 0.01
+          },
+          "material": {
+            "finish": "plain",
+            "color": [
+              0.72,
+              0.72,
+              0.68
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.5,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "plate"
+        }
+      ]
+    },
+    "Rear": {
+      "type": "union",
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.97,
+              0.075,
+              0.08
+            ],
+            "round": 0.05
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.38,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.02
+                ]
+              }
+            ]
+          },
+          "comment": "rear bumper"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.26,
+              0.065,
+              0.012
+            ],
+            "round": 0.01
+          },
+          "material": {
+            "finish": "plain",
+            "color": [
+              0.72,
+              0.72,
+              0.68
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.62,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "plate"
+        }
+      ]
+    },
+    "Lamps": {
+      "type": "mirror",
+      "axis": "x",
+      "child": {
+        "type": "union",
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.17,
+                0.06,
+                0.04
+              ],
+              "round": 0.025
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                1,
+                0.93,
+                0.8
+              ],
+              "emit": 1.6
+            },
+            "transform": {
+              "translate": [
+                0.64,
+                0.71,
+                {
+                  "expr": "sub",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.03
+                  ]
+                }
+              ]
+            },
+            "comment": "head lamp"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.06,
+                0.03,
+                0.035
+              ],
+              "round": 0.012
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                1,
+                0.32,
+                0.02
+              ],
+              "emit": 1.2
+            },
+            "transform": {
+              "translate": [
+                0.85,
+                0.6,
+                {
+                  "expr": "sub",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.06
+                  ]
+                }
+              ]
+            },
+            "comment": "indicator"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.17,
+                0.07,
+                0.04
+              ],
+              "round": 0.02
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                0.62,
+                0.012,
+                0.008
+              ],
+              "emit": 1.5
+            },
+            "transform": {
+              "translate": [
+                0.7,
+                0.8,
+                {
+                  "expr": "add",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "expr": "mul",
+                          "args": [
+                            {
+                              "var": "length"
+                            },
+                            0.5
+                          ]
+                        },
+                        -1
+                      ]
+                    },
+                    0.03
+                  ]
+                }
+              ]
+            },
+            "comment": "tail lamp"
+          }
+        ]
+      }
+    },
+    "Canopy": {
+      "type": "union",
+      "children": [
+        {
+          "type": "smoothUnion",
+          "k": 0.3,
+          "children": [
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.8,
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.98
+                    ]
+                  },
+                  1.9
+                ]
+              },
+              "material": {
+                "finish": "glass",
+                "color": {
+                  "var": "glassTint"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0,
+                  0.98,
+                  -0.2
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.62,
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      1.18
+                    ]
+                  },
+                  1.05
+                ]
+              },
+              "material": {
+                "finish": "glass",
+                "color": {
+                  "var": "glassTint"
+                }
+              },
+              "transform": {
+                "translate": [
+                  0,
+                  0.98,
+                  -1.55
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "taper",
+          "params": {
+            "start": [
+              0,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "var": "roofHeight"
+                  },
+                  0.03
+                ]
+              },
+              1.2
+            ],
+            "end": [
+              0,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "var": "roofHeight"
+                  },
+                  0.12
+                ]
+              },
+              -1.9
+            ],
+            "r1": 0.03,
+            "r2": 0.022
+          },
+          "material": {
+            "finish": "chrome",
+            "color": [
+              0.62,
+              0.64,
+              0.68
+            ]
+          }
+        }
+      ]
+    },
+    "Sensors": {
+      "type": "union",
+      "children": [
+        {
+          "type": "smoothUnion",
+          "k": 0.02,
+          "children": [
+            {
+              "type": "taper",
+              "params": {
+                "start": [
+                  0,
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.05
+                    ]
+                  },
+                  0.15
+                ],
+                "end": [
+                  0,
+                  {
+                    "expr": "add",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.1
+                    ]
+                  },
+                  0.15
+                ],
+                "r1": 0.045,
+                "r2": 0.035
+              },
+              "material": {
+                "finish": "rubber",
+                "color": [
+                  0.05,
+                  0.052,
+                  0.058
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.16,
+                  0.055,
+                  0.16
+                ]
+              },
+              "material": {
+                "finish": "glass",
+                "color": [
+                  0.02,
+                  0.025,
+                  0.03
+                ]
+              },
+              "transform": {
+                "translate": [
+                  0,
+                  {
+                    "expr": "add",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.14
+                    ]
+                  },
+                  0.15
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "torus",
+          "params": {
+            "major": 0.155,
+            "minor": 0.012
+          },
+          "material": {
+            "finish": "lamp",
+            "color": {
+              "var": "glow"
+            },
+            "emit": 2.2
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "var": "roofHeight"
+                  },
+                  0.14
+                ]
+              },
+              0.15
+            ]
+          }
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                0.07,
+                0.045,
+                0.1
+              ]
+            },
+            "material": {
+              "finish": "lamp",
+              "color": {
+                "var": "glow"
+              },
+              "emit": 1.6
+            },
+            "transform": {
+              "translate": [
+                0.8,
+                1.01,
+                {
+                  "expr": "sub",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.42
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                0.07,
+                0.045,
+                0.1
+              ]
+            },
+            "material": {
+              "finish": "lamp",
+              "color": {
+                "var": "glow"
+              },
+              "emit": 1.2
+            },
+            "transform": {
+              "translate": [
+                0.8,
+                1.01,
+                {
+                  "expr": "add",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "expr": "mul",
+                          "args": [
+                            {
+                              "var": "length"
+                            },
+                            0.5
+                          ]
+                        },
+                        -1
+                      ]
+                    },
+                    0.42
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Stripes": {
+      "type": "union",
+      "children": [
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "box",
+            "params": {
+              "size": [
+                0.008,
+                0.014,
+                {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.84
+                  ]
+                }
+              ],
+              "round": 0.006
+            },
+            "material": {
+              "finish": "lamp",
+              "color": {
+                "var": "glow"
+              },
+              "emit": 2.4
+            },
+            "transform": {
+              "translate": [
+                0.943,
+                0.9,
+                0
+              ]
+            },
+            "comment": "belt stripe"
+          }
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.62,
+              0.016,
+              0.012
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "lamp",
+            "color": {
+              "var": "glow"
+            },
+            "emit": 2.4
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.8,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "nose bar"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.62,
+              0.016,
+              0.012
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "lamp",
+            "color": {
+              "var": "glow"
+            },
+            "emit": 2
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.86,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "tail bar"
+        }
+      ]
+    },
+    "Skirt": {
+      "type": "union",
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.9,
+              0.06,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.22
+                ]
+              }
+            ],
+            "round": 0.05
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.15,
+              0
+            ]
+          },
+          "comment": "skirt"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.905,
+              0.008,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.2
+                ]
+              }
+            ],
+            "round": 0.006
+          },
+          "material": {
+            "finish": "lamp",
+            "color": {
+              "var": "glow"
+            },
+            "emit": 2.2
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.1,
+              0
+            ]
+          },
+          "comment": "skirt light"
+        }
+      ]
+    }
+  },
+  "root": {
+    "type": "transform",
+    "transform": {
+      "translate": [
+        0,
+        {
+          "expr": "sub",
+          "args": [
+            {
+              "var": "rideHeight"
+            },
+            0.2
+          ]
+        },
+        0
+      ]
+    },
+    "child": {
+      "type": "union",
+      "children": [
+        {
+          "type": "ref",
+          "id": "Body"
+        },
+        {
+          "type": "ref",
+          "id": "Canopy"
+        },
+        {
+          "type": "ref",
+          "id": "Front"
+        },
+        {
+          "type": "ref",
+          "id": "Rear"
+        },
+        {
+          "type": "ref",
+          "id": "Lamps"
+        },
+        {
+          "type": "ref",
+          "id": "Sensors"
+        },
+        {
+          "type": "ref",
+          "id": "Stripes"
+        },
+        {
+          "type": "ref",
+          "id": "Skirt"
+        }
+      ]
+    }
+  }
+}
