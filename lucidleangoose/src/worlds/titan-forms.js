@@ -85,16 +85,19 @@ function crystal(x, y, z) {
   return [d, 0]
 }
 
-// An organic tower (Drift typ 8): a column of smoothly joined bulbs narrowing upward, 60 m at scale 1.
+// An organic tower (Drift typ 8, scene.wgsl organic()): one smooth column that sways as it rises and narrows by a
+// third to a rounded cap, 60 m at scale 1 (Drift's c.v and c.s fixed at 0.5 and 0: one bake serves every tower).
+// An earlier bake here was a stack of six bulbs; from above it read as a dark caterpillar (owner's screenshot,
+// 2026-12-15).
 function organic(x, y, z) {
-  let d = 1e9
-  for (let k = 0; k < 6; k++) {
-    const yc = 4 + k * 10.5,
-      r = 6.2 - k * 0.72,
-      sway = Math.sin(k * 1.3) * 0.7
-    d = smin(d, len((x - sway) / r, (y - yc) / 6.4, (z - sway * 0.6) / r) * Math.min(r, 6.4) - Math.min(r, 6.4), 3.2)
-  }
-  d = smin(d, len(x, z) - 2.2 + 0.0 * y, 2.5)
+  const h = 60,
+    amp = 1.5 * clamp(y / 30, 0, 1) ** 2 * (3 - 2 * clamp(y / 30, 0, 1)),
+    qx = x - Math.sin(y * 0.045) * amp,
+    qz = z - Math.cos(y * 0.038) * amp + amp,
+    r0 = 4.5,
+    R = r0 * (1 - 0.3 * clamp(y / h, 0, 1)) * (1 + 0.07 * Math.sin(y * 0.19))
+  let d = Math.max(Math.hypot(qx, qz) - R, y - h) * 0.8
+  d = smin(d, (len(qx, (y - h) * 1.5, qz) - r0 * 0.7) / 1.5, 1.5)
   return [Math.max(d, -y, y - 61), 0]
 }
 
@@ -154,11 +157,14 @@ const PALETTES = {
       b = lin('#bfe9ff')
     return a.map((c, i) => (c + (b[i] - c) * t) * 1.15)
   },
+  // Drift material 15 is pale concrete floor bands (#ddd9cf) and dark glass ribbons (#22303a), one floor every 4.2 m.
+  // The bake's cells (1.5 to 3 m) cannot hold a 4.2 m stripe, so the bake takes their mean as seen from a distance,
+  // a little lighter at the cap where Drift's column has no ribbon.
   organic: (p) => {
-    const band = 0.5 + 0.5 * Math.sin(p[1] * 0.6)
-    const a = lin('#3f4a3c'),
-      b = lin('#8f9b6b')
-    return a.map((c, i) => c + (b[i] - c) * band * 0.6)
+    const a = lin('#ddd9cf'),
+      b = lin('#22303a'),
+      k = p[1] > 57 ? 0.15 : 0.5
+    return a.map((c, i) => c + (b[i] - c) * k)
   },
   pagoda: (p, part) => (part === 1 ? lin('#3a4c46') : lin('#8a2f26')),
   walker: (p, part) => (part === 1 ? lin('#e8c070') : part === 2 ? lin('#3a3f48') : part === 3 ? lin('#26282c') : lin('#d9d4c8')),

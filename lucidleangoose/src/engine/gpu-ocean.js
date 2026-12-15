@@ -190,7 +190,7 @@ struct View {
   size: vec4f,
   swim: vec4f, // forward XZ, waterline activity, swimming pass
   fluke: vec4f, // final kick XZ, seconds since submerging, body pitch sine
-  globe: vec4f, // sea radius (world units, 0: flat water), -, -, space (0 in the air, 1 in orbit)
+  globe: vec4f, // sea radius (world units, 0: flat water), limb scale height (share of R), limb colour (0 blue, 1 orange), space (0 in the air, 1 in orbit)
   skyX: vec4f, skyY: vec4f, skyZ: vec4f, // world direction -> the sky cube's frame at the eye (rows)
   sunSky: vec4f, // the sun (world direction), analytic sky (1) or the baked cube (0); sun-sky.js
   eyeUp: vec4f, // the up under the eye, the eye's altitude (world units)
@@ -251,10 +251,11 @@ fn limb(d: vec3f) -> vec3f {
   let b = dot(E,d);
   if (b >= 0.) { return vec3f(0.); }
   let p = sqrt(max(0.,dot(E,E)-b*b));
-  let x = (p-R)/(.012*R);
+  // scale height and colour from the body (globeData): Earth's thin blue air, Titan's broad orange haze
+  let x = (p-R)/(select(.012,frame.globe.y,frame.globe.y>0.)*R);
   if (x <= 0.) { return vec3f(0.); }
   let lit = smoothstep(-.2,.3,dot((E-d*b)/p,frame.sunSky.xyz));
-  return vec3f(.16,.36,1.)*.9*exp(-x)*lit;
+  return mix(vec3f(.16,.36,1.),vec3f(1.,.46,.12),frame.globe.z)*.9*exp(-x)*lit;
 }
 // Stars without a texture (docs/sun-sky-20261214.md, section 6): a cube-face
 // grid of 6 x 160 x 160 cells in celestial axes, a star in one cell of ten at a
@@ -537,7 +538,8 @@ fn wake(p: vec2f, n: vec2f, color: vec3f, slick: vec2f) -> vec3f {
 
 /**
  * The globe part of the sea-and-sky uniform (data[80..95]): the sea radius in
- * world units, how far the eye is into space (0 below 20 km, 1 above 150 km)
+ * world units, the limb's scale height (a share of R) and colour (0 blue, 1 orange), how far the eye is into
+ * space (Earth: 0 below 20 km, 1 above 150 km; the body's sky in crs.js BODIES)
  * and the rotation that turns the y-up sky cube to the up under the eye
  * (the smallest rotation from +y). No globe: flat water, air, identity.
  */
@@ -555,10 +557,12 @@ export function globeData(globe, eye, data, basis = [1, 0, 0, 0, 0, 1, 0, 0, 0, 
     p = [eye.x / k, eye.y / k, eye.z / k]
   const t = globe.tangent(p)
   const alt = t.h - (globe.frame.origin.h ?? 0)
-  const u = (Math.min(150e3, Math.max(20e3, alt)) - 20e3) / 130e3
+  // Where the air ends and how the limb looks come from the body (crs.js BODIES sky; Earth's when none).
+  const air = globe.body?.sky ?? { space_from_m: 20e3, space_to_m: 150e3, limb_height: 0.012, limb: 'blue' }
+  const u = (Math.min(air.space_to_m, Math.max(air.space_from_m, alt)) - air.space_from_m) / (air.space_to_m - air.space_from_m)
   data[80] = globe.radius * k
-  data[81] = 0
-  data[82] = 0
+  data[81] = air.limb_height
+  data[82] = air.limb === 'orange' ? 1 : 0
   data[83] = u * u * (3 - 2 * u)
   // R maps +y to up (Rodrigues); rows of R^T (= columns of R) take a world direction to the cube's frame.
   const [ux, uy, uz] = t.up

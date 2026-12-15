@@ -80,7 +80,8 @@ const KINDS = { 0: 'plaza', 1: 'tower', 2: 'old building', 3: 'crystal housing',
 
 /**
  * Options from the route hash: ?time=<ISO 8601>&tubes=0&people=0&signs=0&far=0&place=<Drift place id>&view=<label>,
- * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0.
+ * batch=0 (one draw per block and kind, for comparison), detail=<m> (full-detail radius), haze=0, snow=1, orbit=0,
+ * bloom=0 (no lens pass), grade=0 (bloom without Drift's colour grade).
  */
 export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
   const q = new URLSearchParams(hash.split('?')[1] ?? '')
@@ -99,6 +100,8 @@ export function titanCityOptions(hash = globalThis.location?.hash ?? '') {
     haze: !off('haze'),
     snow: q.get('snow') === '1' || q.get('snow') === 'on',
     orbit: !off('orbit'),
+    bloom: !off('bloom'),
+    grade: !off('grade'),
   }
 }
 
@@ -134,7 +137,7 @@ export const azElToLocal = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG),
 export const LOOKS = Object.freeze({
   day: { top: [0.36, 0.19, 0.085], middle: [0.78, 0.47, 0.24], horizon: [0.96, 0.7, 0.45], halo: [1, 0.78, 0.5], fog: '#b77a4c', light: 2.3, sky: '#f0b27a', ground: '#4a3024', amb: 1.35, stars: 0, cloud: 0.55 },
   dusk: { top: [0.12, 0.07, 0.06], middle: [0.42, 0.22, 0.13], horizon: [0.78, 0.42, 0.22], halo: [1, 0.6, 0.35], fog: '#6a3f2a', light: 1.1, sky: '#b07050', ground: '#2a1c18', amb: 0.9, stars: 0.25, cloud: 0.45 },
-  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#1c1714', light: 0.25, sky: '#40506a', ground: '#140f0e', amb: 0.45, stars: 0.8, cloud: 0.3 },
+  night: { top: [0.012, 0.022, 0.035], middle: [0.05, 0.06, 0.075], horizon: [0.22, 0.13, 0.09], halo: [0.6, 0.45, 0.3], fog: '#2a2233', light: 0.25, sky: '#40506a', ground: '#140f0e', amb: 0.45, stars: 0.8, cloud: 0.3 },
   // Drift's "Methane snow" look: a pale overcast, thick low haze, flakes falling (createSnow)
   snow: { top: [0.46, 0.33, 0.2], middle: [0.6, 0.45, 0.3], horizon: [0.7, 0.56, 0.4], halo: [0.85, 0.7, 0.5], fog: '#9a7a58', light: 1.5, sky: '#d8b892', ground: '#4a3a2c', amb: 1.5, stars: 0, cloud: 0.8 },
 })
@@ -162,6 +165,9 @@ export function skyAt(gen, iso) {
 // mesh pass draws it with the Titan facade (gpu-facade.js ldnTitan: lit windows by floor); this GLSL is for WebGL.
 function facadeMaterial() {
   return new ShaderMaterial({
+    // the name picks Drift's facade looks in the mesh pass (gpu-facade.js ldnDrift: windows by the sun, window
+    // kinds, Life boards, roof plant); the GLSL below is the WebGL fallback's plainer pattern
+    name: 'Drift City facade',
     fog: true,
     uniforms: UniformsUtils.clone(UniformsLib.fog),
     vertexShader: `
@@ -613,7 +619,9 @@ export async function titanCity(world, sun) {
   const S = unitShapes()
   const facade = facadeMaterial()
   const plain = new MeshStandardMaterial({ roughness: 0.8, metalness: 0.1 })
-  const metal = new MeshStandardMaterial({ roughness: 0.45, metalness: 0.6 })
+  // the tube structure (Drift material 64): painted, not bare metal; a metalness of 0.6 reflected the dark
+  // environment and made every junction a black disc from above (owner's screenshot, 2026-12-15)
+  const metal = new MeshStandardMaterial({ roughness: 0.5, metalness: 0.15 })
   const baked = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })
   const glow = new MeshBasicMaterial({ toneMapped: false })
   const glass = new MeshStandardMaterial({ color: '#c9e4f0', transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, depthWrite: false, side: DoubleSide })
@@ -707,15 +715,19 @@ export async function titanCity(world, sun) {
       o.position.set(t.x - cx, 0, t.z - cz)
       o.rotation.set(0, t.s * 6.28, 0)
       o.scale.set(k, k, k)
-      // Drift's park trees are violet in #expedition; a tint on the green bake only warms them (a Titan palette is a later step)
-      c.setRGB(0.95, 0.6, 1.3)
+      // Drift's Titan flora (scene.wgsl material 4): dark waxy fronds in ochres, maroons and olive, varying from
+      // plant to plant; the bake's green times this tint gives those tones (darker, warmer, violet in the haze)
+      const h = t.s * 6.283
+      c.setRGB(1.25 + 0.35 * Math.sin(h), 0.62 + 0.2 * Math.sin(h + 2.1), 0.95 + 0.4 * Math.sin(h + 4.2))
     }, 'Drift park trees')
     // the night markets: Drift's tea stall, baked, in rows
     add(L.stall, baked, plan.stalls, (o, s, c) => {
       o.position.set(s.x - cx, 0, s.z - cz)
       o.rotation.set(0, s.ry, 0)
-      o.scale.setScalar(1.6)
-      c.setHSL(s.s, 0.25, 0.75)
+      // Drift's own size (scene.wgsl propSDF case 1 is in metres); canopies in Drift's market reds and ambers,
+      // brighter than the bake (a tint over 1) as Drift's stalls glow under their own lamps
+      o.scale.setScalar(1.15)
+      c.setRGB(2.4 + 0.6 * s.s, 0.7 + 0.6 * s.s, 0.3)
     }, 'Drift tea stalls')
     // the sealed traffic tubes (pieces of up to 26 m near, 52 m in the mid band; a straight line in one piece a run),
     // their junction drums and columns
@@ -732,13 +744,16 @@ export async function titanCity(world, sun) {
       o.position.set(j.x - cx, j.y0, j.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.set(2 * j.r, j.h, 2 * j.r)
-      c.set(j.station ? '#7c8c96' : '#3c4248')
+      // Drift's bronze-green paint (0.16, 0.26, 0.22); a station is a glazed drum, dark glass (0.04 to 0.07) lit
+      // from inside, here lighter as the instance has no glow of its own
+      if (j.station) c.setRGB(0.12, 0.16, 0.17)
+      else c.setRGB(0.16, 0.26, 0.22)
     }, 'Drift tube junctions')
     add(L.column, metal, plan.columns, (o, k, c) => {
       o.position.set(k.x - cx, 0, k.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.set(2 * k.r, k.h, 2 * k.r)
-      c.set('#2c3034')
+      c.setRGB(0.16, 0.26, 0.22)
     }, 'Drift tube columns')
     return itemOf(g, meshes)
   }
@@ -758,13 +773,16 @@ export async function titanCity(world, sun) {
     for (const s of plan.signs)
       if (s.kind === 'lanterns')
         for (let r = 0; r < 4; r++)
-          for (let k = 0; k < 9; k++) lights.push({ x: s.x - 11 + k * 2.75, y: s.y + 0.4 * Math.sin(k * 0.7), z: s.z - 6 + r * 4, w: 0.22, tint: lin(NEON[(k + r) % NEON.length]) })
+          for (let k = 0; k < 9; k++) lights.push({ x: s.x - 11 + k * 2.75, y: s.y + 0.4 * Math.sin(k * 0.7), z: s.z - 6 + r * 4, w: 0.34, tint: lin(NEON[(k + r) % NEON.length]) })
       else if (s.kind === 'beacon') lights.push({ x: s.x, y: s.y, z: s.z, w: s.w, tint: lin('#ff4a1b') })
+    // a warm lamp under each tea stall's canopy (Drift's stalls are lit from inside)
+    for (const st of plan.stalls) lights.push({ x: st.x, y: 2.1, z: st.z, w: 0.55, tint: lin('#ffb25a') })
     add(S.box, glow, lights, (o, l, c) => {
       o.position.set(l.x - cx, l.y, l.z - cz)
       o.rotation.set(0, 0, 0)
       o.scale.setScalar(l.w)
-      c.copy(l.tint).multiplyScalar(2.2)
+      // bright enough for the lens pass to bloom them (preset.bloom), as Drift's lantern strings do
+      c.copy(l.tint).multiplyScalar(3.2)
     }, 'Drift lights')
     let signGeo = null
     if (signMaterial && plan.signs.some((s) => s.kind !== 'lanterns' && s.kind !== 'beacon')) {
@@ -807,14 +825,56 @@ export async function titanCity(world, sun) {
   // ---- people: each with a home and a workplace in their block, walking the pavements ----
   const graph = { buildings: new Map(), people: new Map() }
   const peopleOf = new Map() // block key -> residents
-  const perBlock = options.people ? (options.lite ? 2 : 5) : 0
+  // Residents per block (208 m, 64 lots; many blocks have no homes or workplaces and so none). Each walks about a
+  // third of the time; 5 a block left one or two walkers in a street and none in view at the market (owner,
+  // 2026-12-15: "i don't see the alleged fading walkers"). Market strollers come on top (marketStrollers).
+  const perBlock = options.people ? (options.lite ? 40 : 96) : 0
   function onPlan(plan) {
     const seed = Math.floor(gen.hsh(plan.bx, plan.bz, 317) * 1e6)
     const people = perBlock ? residents(gen, plan.lots, perBlock, { seed, id: (k) => 'person:' + plan.key + ':' + k }) : []
-    peopleOf.set(plan.key, people)
     const g = cityGraph(plan, people)
     for (const [k, v] of g.buildings) graph.buildings.set(k, v)
     for (const [k, v] of g.people) graph.people.set(k, v)
+    // the market's own crowd first, so the cap on walkers keeps it
+    peopleOf.set(plan.key, perBlock ? [...marketStrollers(plan, options.lite ? 4 : 8), ...people] : people)
+  }
+  // Strollers in each night market (Drift's markets are busy; residents only walk home to work on the pavements, so
+  // none crossed the market). Each walks a loop of the aisles between the two stall rows (plan stalls come six a
+  // lot: 3 by 2, 7 m apart, rows at z -3.5 and +3.5), stopping a few seconds at the ends. Not a character system:
+  // the same timetable as a resident (titan-people.js walkerAt).
+  function marketStrollers(plan, n) {
+    const out = []
+    for (let i = 0; i + 6 <= plan.stalls.length; i += 6) {
+      const x = plan.stalls[i + 1].x,
+        z = (plan.stalls[i].z + plan.stalls[i + 3].z) / 2
+      for (let k = 0; k < n; k++) {
+        const h = (j) => gen.hsh(Math.round(x * 7) + k, Math.round(z * 7), 960 + j)
+        const lane = (h(0) - 0.5) * 2.4,
+          outer = (h(1) < 0.5 ? -1 : 1) * (6.2 + h(2))
+        const pts = [
+          [x - 11, z + lane],
+          [x + 11, z + lane],
+          [x + 11, z + outer],
+          [x - 11, z + outer],
+        ]
+        let length = 0
+        for (let j = 1; j < pts.length; j++) length += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1])
+        const pace = 0.8 + 0.4 * h(3),
+          walk = length / pace,
+          atWork = 3 + 9 * h(4),
+          atHome = 3 + 9 * h(5)
+        out.push({
+          id: 'person:' + plan.key + ':m' + i + '.' + k,
+          home: 'market',
+          work: 'market',
+          route: { pts, length },
+          pace,
+          timetable: { walk, atWork, atHome, cycle: 2 * walk + atWork + atHome, offset: h(6) * (2 * walk + atWork + atHome) },
+          tint: h(7),
+        })
+      }
+    }
+    return out
   }
   // Far boxes hidden by the haze (preset.haze, as the mesh pass draws it) are not drawn: the test takes the block's
   // nearest point and its tallest box, whose line of sight has the least haze, at a few heights.
@@ -876,10 +936,15 @@ export async function titanCity(world, sun) {
   })
 
   // Walkers and pods: one instanced mesh each, written every frame for the blocks drawn in detail.
-  const WALKERS_MAX = 64 * Math.max(1, perBlock)
+  // the crowd is the residents of the nearest blocks in detail, up to this many (about a third out walking:
+  // 1,320 indices each, so some 70k vertices in Lite and 140k otherwise)
+  const WALKERS_MAX = options.lite ? 160 : 320
   let walkers = null
   if (perBlock) {
-    walkers = new InstancedMesh(bakeGeometry(bakeTitanForm('walker', 18)), baked, WALKERS_MAX)
+    // a faint warm glow of their own, so a walker reads against a dark street at night (lit by the lanterns, in
+    // Drift); by day it is lost in the sunlight
+    const walkerMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0, emissive: '#3a2a1c' })
+    walkers = new InstancedMesh(bakeGeometry(bakeTitanForm('walker', 14)), walkerMaterial, WALKERS_MAX)
     walkers.name = 'Drift walkers'
     walkers.count = 0
     walkers.frustumCulled = false
@@ -920,7 +985,10 @@ export async function titanCity(world, sun) {
     return out
   }
   function detailChanged() {
+    // nearest blocks first, so the cap keeps the crowd round the eye
+    const e = hazeEye
     const shown = stream.shownDetail()
+    if (e) shown.sort((a, b) => Math.hypot(a.centre[0] - e.x, a.centre[1] - e.z) - Math.hypot(b.centre[0] - e.x, b.centre[1] - e.z))
     people = shown.flatMap((p) => peopleOf.get(p.key) ?? []).slice(0, WALKERS_MAX)
     pods = podMesh ? shown.flatMap((plan) => podsOf(plan).map((p, i) => ({ ...p, id: plan.key + ':' + i }))).slice(0, PODS_MAX) : []
     // the first set is there at once; later changes fade
@@ -975,6 +1043,10 @@ export async function titanCity(world, sun) {
       ambient: L.amb,
       // height haze in world units (gpu-mesh.js): extinction at height 0, falloff with height, clear distance
       haze: options.haze ? { density: HAZE[look] / SCALE, falloff: HAZE.falloff / SCALE, clear: HAZE.clear * SCALE } : null,
+      // Drift's post pass, cheaply: the engine's lens pass blooms the lights, and its 'drift' grade gives the S
+      // curve, saturation, split toning and vignette of drift-city/src/post.wgsl (?bloom=0, ?grade=0 to compare)
+      bloom: options.bloom,
+      grade: options.bloom && options.grade ? 'drift' : null,
     }
     snow.mesh.visible = look === 'snow' || options.snow
     key.position.set(s[0], Math.max(s[1], 0.02), s[2]).multiplyScalar(100)

@@ -172,3 +172,17 @@ test('levels of detail: tube spans follow the same runs with fewer pieces; walke
   f.step(0.5)
   assert.deepEqual(f.list.map((e) => [e.item.id, e.w]), [['b', 1]])
 })
+
+test('the sky takes its air from the body: Titan keeps its orange haze to 150 km and has a broad orange limb', async () => {
+  const { globeData } = await import('../src/engine/gpu-ocean.js')
+  const G = titanGlobe(SCALE)
+  const data = new Float32Array(128)
+  const at = (h) => new Vector3(...G.point(42, 58, h).map((v) => v * SCALE))
+  globeData(G, at(100e3), data)
+  assert.equal(data[83], 0, 'hazy sky at 100 km')
+  assert.ok(Math.abs(data[81] - 0.08) < 1e-6 && data[82] === 1, 'orange limb, 8 % of R')
+  globeData(G, at(400e3), data)
+  assert.ok(data[83] > 0.3 && data[83] < 0.9, String(data[83]))
+  globeData(G, at(800e3), data)
+  assert.equal(data[83], 1)
+})

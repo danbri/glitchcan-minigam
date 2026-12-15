@@ -22,8 +22,7 @@ fn hot(uv:vec2f)->vec3f {
 fn spread(uv:vec2f)->vec3f {
   return textureSampleLevel(glow,linearFilter,uv,0.).rgb;
 }
-@fragment fn lens(in:Screen)->@location(0) vec4f{
-  let uv=in.uv;
+fn lensColor(uv:vec2f)->vec3f{
   let d=1./vec2f(textureDimensions(image));
   let r=d*clamp(.0055/d.y,3.5,8.);
   let a=vec2f(r.x,0.);
@@ -34,8 +33,24 @@ fn spread(uv:vec2f)->vec3f {
   let near=.5*(textureSampleLevel(image,linearFilter,uv+.52*d,0.).rgb+
                textureSampleLevel(image,linearFilter,uv-.52*d,0.).rgb);
   let base=mix(sharp,near,.215);
-  let out=base+(.31*blur+.065*sqrt(blur))*(1.-.52*base);
-  return vec4f(out,1.);
+  return base+(.31*blur+.065*sqrt(blur))*(1.-.52*base);
+}
+@fragment fn lens(in:Screen)->@location(0) vec4f{return vec4f(lensColor(in.uv),1.);}
+// Drift's colour grade (drift-city/src/post.wgsl comp, after its tone map, in display levels): a gentle S curve,
+// saturation 1.2, the "1970s paperback cover" split toning (violet-teal shadows, peach highlights, faded blacks)
+// and the vignette. For a world that sets preset.grade = 'drift' (#titancity); same lens, one more function.
+fn luma3(c:vec3f)->f32{return dot(c,vec3f(.2126,.7152,.0722));}
+@fragment fn lensGrade(in:Screen)->@location(0) vec4f{
+  var c=clamp(lensColor(in.uv),vec3f(0.),vec3f(1.));
+  c=mix(c,c*c*(3.-2.*c),.28);
+  c=max(mix(vec3f(luma3(c)),c,1.2),vec3f(0.));
+  let lum=luma3(c);
+  c=mix(c,c*vec3f(.82,.95,1.08)+vec3f(.015,.03,.045),1.-smoothstep(0.,.45,lum));
+  c=mix(c,c*vec3f(1.08,.98,.86),smoothstep(.45,1.,lum));
+  c=c*.93+vec3f(.035,.03,.045);
+  let q=in.uv;
+  c*=.74+.26*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y),.2);
+  return vec4f(clamp(c,vec3f(0.),vec3f(1.)),1.);
 }
 `
 export function nightLens(device, format) {
@@ -48,13 +63,14 @@ export function nightLens(device, format) {
     })
   }
   const select = pipeline('selectLight'),
-    lens = pipeline('lens')
+    lens = pipeline('lens'),
+    graded = pipeline('lensGrade')
   const filter = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
-  let image, glow, sources, combine
+  let image, glow, sources, combine, combineGraded
   function release() {
     image?.destroy()
     glow?.destroy()
-    image = glow = sources = combine = null
+    image = glow = sources = combine = combineGraded = null
   }
   function group(p, resources) {
     return device.createBindGroup({
@@ -85,12 +101,15 @@ export function nightLens(device, format) {
         glow = texture([Math.ceil(w / 4), Math.ceil(h / 4)])
         sources = group(select, [image.createView(), filter])
         combine = group(lens, [image.createView(), filter, glow.createView()])
+        combineGraded = group(graded, [image.createView(), filter, glow.createView()])
       }
       return image
     },
-    resolve(encoder, out) {
+    /** grade: 'drift' adds Drift's colour grade and vignette in the same pass. */
+    resolve(encoder, out, grade = null) {
       draw(encoder, select, sources, glow)
-      draw(encoder, lens, combine, out)
+      if (grade === 'drift') draw(encoder, graded, combineGraded, out)
+      else draw(encoder, lens, combine, out)
     },
     release,
   }

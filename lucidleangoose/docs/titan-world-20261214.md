@@ -418,7 +418,124 @@ Reading:
 - The fade was checked in Node (`createFader` test) and not looked at in a moving browser capture.
 - The haze test of far blocks was checked against the formula by hand, not by a capture at night.
 
+## 9. The look: Drift's night market as the target (2026-12-15)
+
+The owner's words (2026-12-15, by the coordinator), verbatim:
+
+- On #titancity: "This seems less moody arty detailed and evocative... just blocks like a procedural coty screensaver
+  demo".
+- "Original night market was a thing of beauty!
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#expedition?place=market_1 Issues with it are -perf
+  -art and content entangled with adhoc one off engine - no physics - all animations are identical loops of loops -no
+  real characters".
+- On the live build eefe4e24: "Drift - i don't see the alleged fading walkers. Does remind me of old dick tracy
+  cartoons."
+- A phone screenshot (iOS Chrome, Lite) from above: flat brown ground, a dark disc at every crossing, a dark chain of
+  spheres, plain lilac boxes.
+
+So the target is #expedition at market_1: Drift's art kept as data on the shared engine, and fast. Characters,
+physics and varied animation are another agent's work; vehicles too (a yellow cab for Canary Wharf, a robotaxi for
+#titancity, through a small hook in the titan files). This section does not start them.
+
+### 9.1 What changed
+
+- **Facades (Drift's look, in the shader).** The Drift City facade material has the name `Drift City facade`;
+  `gpu-facade.js` `classifyFacade` gives it kind 5, `ldnDrift`: windows lit by the sun's height (day 0 to 1), three
+  window kinds by lot (a 2.9 m grid, 1.6 m ribbons, tall narrow 2.2 m), a lit share of 0.22 by day to 0.42 at night,
+  warm and cyan panes, Conway's Life boards on one tower in eight (1.2 m cells, a generation every 0.6 s, Drift's
+  `lifeClassCol` colours), and roof plant on a 4 m grid with red lights at night. No geometry is added. The WebGL
+  fallback keeps its plainer GLSL pattern.
+- **Lens and grade (one pass).** `gpu-night.js` keeps one full-screen lens pass after dark; with
+  `preset.grade = 'drift'` the same pass also applies Drift's `post.wgsl` grade: an S curve (0.28), saturation 1.2,
+  the split toning (violet-teal shadows, peach highlights, lifted blacks `c*.93 + (.035,.03,.045)`) and the vignette.
+  `?bloom=0` removes the pass, `?grade=0` keeps bloom without the grade. `field-gpu.js` passes `preset.grade` (one
+  line).
+- **Market.** Tea stalls at Drift's own size (1.15, was 1.6) with red and amber canopies brighter than the bake;
+  lanterns 0.34 wide (was 0.22) and 3.2 times brighter; a warm lamp (#ffb25a) under each stall.
+- **Flora.** Park trees get Drift's Titan flora tones (material 4: ochre, maroon, olive, varied by tree).
+- **Night air.** The night fog colour is #2a2233 (Drift's night fog with its violet street smog mixed in).
+- **From above (the owner's screenshot).** The dark disc at each crossing was the tube junction drum: the material
+  had a metalness of 0.6 and reflected a dark environment. It is now painted (metalness 0.15) in Drift's
+  bronze-green (material 64); stations are dark glass. The dark chain of spheres was an organic tower: the bake was
+  six stacked bulbs in dark olive. It is now Drift's shape (`organic()` in scene.wgsl: one swaying column that narrows
+  by a third to a rounded cap) in the mean of Drift's pale concrete and dark glass bands (the bake cells, 1.5 to 3 m,
+  cannot hold the 4.2 m floor stripes).
+- **Walkers.** The fade worked, but there were 5 residents per block (2 with `?lite`), many blocks have no homes or
+  workplaces and so none, each walks about a third of the time, and residents only walk home to work on the
+  pavements: one or two walkers in a street and none in the market. Now 96 per block (40 with `?lite`), and each
+  night market has strollers (8 a market lot, 4 with `?lite`) that walk loops of the aisles between the stall rows
+  and stop a few seconds at the ends (`marketStrollers`, the same timetable as a resident; not a character system).
+  The crowd is taken from the nearest blocks first, strollers first, up to 320 (160). The walker bake is coarser
+  (14 cells, 1,320 indices; it was 18 cells, 2,244), so the crowd costs up to about 140k vertices (70k with
+  `?lite`), about a third of them drawn at one time.
+- **Titan's sky from the body.** `crs.js` `BODIES` gives each body a `sky`: Earth goes from air to black space
+  between 20 and 150 km with a thin blue limb (1.2 % of R); Titan keeps its hazy sky to 150 km, fades to space by
+  600 km, and has a broad orange limb (8 % of R, about 200 km). `gpu-ocean.js` `globeData` reads it (data[81] the
+  limb height, data[82] the limb colour), and the limb shader uses them. Earth is unchanged. The titan-utc Sun and
+  Saturn are unchanged.
+
+### 9.2 Side by side (#titancity left, #expedition right; software WebGPU, Compact tier for #expedition)
+
+![aerial](img/titancity-vs-expedition-aerial-20261215.jpg)
+![market_1](img/titancity-vs-expedition-market_1-20261215.jpg)
+![market_1 at night](img/titancity-vs-expedition-market_1-night-20261215.jpg)
+![roof_1](img/titancity-vs-expedition-roof_1-20261215.jpg)
+![street_1](img/titancity-vs-expedition-street_1-20261215.jpg)
+
+`set_time night` does not change #expedition (its two market_1 images are the same), so the right half of the night
+pair is #expedition's own warm market light. Made with
+`node scripts/titancity-browser.mjs --pair <titancity dir> <expedition dir> --out docs/img --tag 20261215`.
+
+Phone size (390 x 844, `?quality=lite` and `#titancity?...&lite`): market_1 by day, market_1 at night, above the
+market at 180 m, roof_1. Walkers out walking (`stats().walking`): market 46, at night 47, roof 36, above 52 (with
+`?lite`).
+
+![phone size, Lite](img/titancity-phone-lite-20261215.jpg)
+
+From 400 km above Titan (`go_to {"lat":40,"lon":60,"alt_m":400000}`) the sky is still the orange haze, where the
+Earth rule had black space above 150 km:
+
+![400 km](img/titancity-orbit-400km-20261215.jpg)
+
+### 9.3 What still differs from #expedition at market_1
+
+- The air: #expedition fills the street with a thick amber haze that lifts the shadows and hides the far towers; in
+  #titancity the haze is Drift's density formula but the street stays dark and clear. The colour of the near air is
+  the largest gap.
+- Depth of field: #expedition blurs the far city; #titancity has none (a second full-screen pass; not added, for the
+  Quest).
+- The lantern canopy: #expedition draws a dense, continuous band of coloured lanterns over the stalls; #titancity has
+  separate points.
+- Facades: #expedition's near facades are warm stone with lit arched windows; #titancity's are the far-box shapes
+  with the kind 5 shader.
+- Bloom: the lens pass is on after dark only; by day there is none, and in the software captures the glow is weak.
+
+### 9.4 Cost
+
+Not measured on a GPU. The `#stats` panel in the headless browser showed no GPU timestamp lines
+(`?gputime=split`) on Dawn SwiftShader, so no pass times are given. What can be said from the code: the facade
+kind 5 is per-pixel work in the existing mesh pass (no new pass, no new draw); the grade is a few more
+instructions in the existing lens pass (no new pass); the walkers are one instanced draw (some 140k vertices at the
+cap); the junction, organic and stall changes are colour and shape only (the organic bake is 2,616 indices near, it
+was 2,940).
+
+### 9.5 Not verified
+
+- No real GPU, no phone and no Quest: the look was checked in software WebGPU captures only; the WebGL fallback was
+  not captured.
+- The Titan limb and the 150 to 600 km fade were checked by the test of `globeData` and one capture at 400 km
+  looking level (orange haze, not black space). The limb band itself, seen from orbit, was not captured.
+- At market_1 the strollers are 13 to 43 m ahead of the camera, and the near stall row hides most of them at eye
+  height (1.7 m): the phone capture shows few. At night the walkers have a faint warm glow of their own
+  (emissive #3a2a1c); it was not checked against the night capture.
+- Pass costs with `?gputime=split` (above).
+- The fade of the walkers was not seen moving.
+
 ## Files
+
+The look (section 9): changed `src/engine/gpu-facade.js` (kind 5, `ldnDrift`), `gpu-night.js` (`lensGrade`),
+`field-gpu.js` (one line), `crs.js` (`sky` per body), `gpu-ocean.js` (the limb from the body), `titan-city.js`,
+`titan-forms.js` (the organic tower), `tests/titan-stream.test.js`; new `docs/img/titancity-vs-expedition-*-20261215.jpg`.
 
 Levels of detail (section 8): new `scripts/titancity-browser.mjs`, `bench/2026-12-15-f453a7da-{base,lod}.*`;
 changed `titan-city.js`, `titan-city-plan.js` (`tubeRuns`, `tubeSpans`), `titan-city-stream.js` (bands, haze test,

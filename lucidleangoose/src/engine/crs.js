@@ -109,6 +109,8 @@ export const BODIES = Object.freeze({
     a: 6378137,
     b: 6356752.314245,
     lon_positive: 'east',
+    // The sky pass (gpu-ocean.js): air to black space from 20 to 150 km; a thin blue limb (scale height 1.2 % of R).
+    sky: Object.freeze({ space_from_m: 20e3, space_to_m: 150e3, limb_height: 0.012, limb: 'blue' }),
   }),
   titan: Object.freeze({
     id: 'titan',
@@ -123,6 +125,10 @@ export const BODIES = Object.freeze({
     // IAU WGCCRE 2015 rotation model: pole RA, Dec (degrees, ICRF) and the
     // prime meridian angle W = W0 + Wdot * days since J2000 TDB.
     rotation: Object.freeze({ alpha0: 39.4827, delta0: 83.4279, W0: 186.5855, Wdot: 22.5769768 }),
+    // Titan's haze is thick and high (the main haze to about 200 km, a detached layer near 500 km): the sky pass
+    // keeps the hazy sky to 150 km and fades to space by 600 km, and the limb is a broad orange band (8 % of R,
+    // about 200 km). docs/titan-world-20261214.md section 9.
+    sky: Object.freeze({ space_from_m: 150e3, space_to_m: 600e3, limb_height: 0.08, limb: 'orange' }),
   }),
 })
 /** The body of a CRS id (canonical or alias), or null for local and unknown names. */

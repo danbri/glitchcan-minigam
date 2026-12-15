@@ -6,6 +6,7 @@ export function classifyFacade(mesh, material = mesh.material) {
   const attrs = mesh.geometry?.attributes
   if (attrs?.wall && attrs.panel && material.uniforms?.skyline) return 1
   if (material.name === 'Docklands roofs') return 2
+  if (material.name === 'Drift City facade') return 5
   if (attrs?.paving && material.uniforms?.occlusionMap) return 3
   if (mesh.isInstancedMesh && mesh.instanceColor && material.vertexShader?.includes('instanceColor'))
     return 4
@@ -637,6 +638,76 @@ fn ldnTitan(wp:vec3f,n:vec3f,tint:vec3f) -> vec3f {
   return c;
 }
 
+// Drift City (#titancity, docs/titan-world-20261214.md section 9): Drift's facade looks in the mesh pass, at
+// 0.1 world unit a metre. The window level follows the sun as Drift's looks do (main.js win: day .35, dusk .95,
+// night 1.35); window kinds by lot (grid, ribbon, tall narrow) after scene.wgsl's tower types; Life boards in
+// Drift's class colours (scene.wgsl lifeClassCol) on one tower in eight, as a pattern that changes each
+// generation (not a running Life); roofs carry plant and vents and the odd red light (cheap: no geometry).
+fn ldnDriftLife(k:f32) -> vec3f {
+  if(k<.45){return vec3f(0.);}
+  if(k<.55){return vec3f(.2,.55,1.)*.14;}
+  if(k<.72){return vec3f(1.,.5,.12);}
+  if(k<.86){return vec3f(.35,1.,.45);}
+  if(k<.95){return vec3f(.3,.75,1.);}
+  return vec3f(1.,.3,.85);
+}
+fn ldnDrift(wp:vec3f,n:vec3f,tint:vec3f,sun:vec3f) -> vec3f {
+  let m=wp*10.;
+  // derivatives first: they must be taken in uniform control flow (before the roof branch)
+  let u=(m.x+m.z);
+  let fw=fwidth(u)+1e-4;
+  let fy=fwidth(m.y)+1e-4;
+  let day=smoothstep(-.06,.22,sun.y);
+  let W=mix(1.35,.35,day);
+  let lit=max(0.,dot(n,sun))*smoothstep(-.03,.08,sun.y);
+  var c=tint*(lit+mix(.07,.3,day))+vec3f(.16,.071,.04)*lit*lit*lit;
+  let lot=floor(m.xz/26.);
+  let kind=ldnTitanHash(lot*1.37+vec2f(3.1,7.7));
+  if(n.y>.5){
+    // roof plant: units on a 4 m grid, a few red lights at night
+    let g=floor(m.xz/4.);
+    let h=ldnTitanHash(g+lot*.13);
+    let f=abs(fract(m.xz/4.)-.5);
+    let unit=step(h,.32)*step(max(f.x,f.y),.22+.12*h);
+    c*=1.-.45*unit;
+    c+=vec3f(1.,.12,.05)*step(.975,h)*step(length(f),.12)*(1.-day)*2.;
+    return c;
+  }
+  let wall=1.-abs(n.y);
+  var win=0.;
+  var x=0.;
+  var y=m.y/3.7;
+  if(kind<.45){
+    x=u/2.9;
+    win=ldnBand(y-.68,.64,fy/3.7)*ldnBand(x-.625,.75,fw/2.9);
+  }else if(kind<.72){
+    x=u/1.6;
+    win=ldnBand(y-.6,.42,fy/3.7)*ldnBand(x-.53,.94,fw/1.6);
+  }else{
+    x=u/2.2;
+    y=m.y/4.4;
+    win=ldnBand(y-.7,.6,fy/4.4)*ldnBand(x-.68,.36,fw/2.2);
+  }
+  let seed=ldnTitanHash(floor(vec2f(x*.35,y))+lot*.71);
+  let on=step(1.-(.22+.2*(1.-day)),seed);
+  let warm=mix(vec3f(1.,.457,.117),vec3f(.083,.65,.86),step(.94,seed));
+  c=mix(c,c*.45,win*wall);
+  c+=win*on*wall*warm*(.1+.59*ldnTitanHash(floor(m.xz)+lot))*(W/.6);
+  c+=vec3f(.041,.014,.01)*smoothstep(.89,.92,fract(m.y*.059));
+  // a Life board on one tower in eight: 1.2 m cells, 20 m tall, a new generation every 0.6 s
+  if(kind>.875 && m.y>24.){
+    let y0=24.+30.*ldnTitanHash(lot+.5);
+    if(m.y>y0 && m.y<y0+20.){
+      let cell=floor(vec2f(u,m.y)/1.2);
+      let gen=floor(draw.eyeTime.w/.6);
+      let k=ldnTitanHash(cell+vec2f(gen*.618,gen*.414)+lot*3.);
+      let inset=step(max(abs(fract(u/1.2)-.5),abs(fract(m.y/1.2)-.5)),.4);
+      c=c*.25+ldnDriftLife(k)*inset*wall*(.3+W)*1.2;
+    }
+  }
+  return c;
+}
+
 fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,panel:vec4f,v:vec3f,sun:vec3f) -> vec3f {
   switch(kind){
     case 1u: {
@@ -646,6 +717,7 @@ fn facade(kind:u32,wp:vec3f,local:vec3f,n:vec3f,tint:vec3f,uv:vec2f,wall:vec4f,p
     case 2u: {return ldnRoof(local,tint,sun,v);}
     case 3u: {return ldnQuay(local,tint,wall.xyz,v,sun);}
     case 4u: {return ldnTitan(wp,n,tint);}
+    case 5u: {return ldnDrift(wp,n,tint,sun);}
     default: {return tint;}
   }
 }

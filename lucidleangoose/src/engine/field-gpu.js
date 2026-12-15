@@ -524,7 +524,7 @@ export async function fieldStage(canvas, report = console.error) {
     }
     pass.end()
     view.readDriftPick?.(encoder)
-    if (afterDark) lens.resolve(encoder, outputTexture)
+    if (afterDark) lens.resolve(encoder, outputTexture, view.preset?.grade)
     const pitch = Math.ceil(width / 64) * 256
     if (readback && !surface)
       encoder.copyTextureToBuffer({ texture: target }, { buffer: output, bytesPerRow: pitch }, [
