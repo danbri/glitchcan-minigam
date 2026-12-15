@@ -2,6 +2,7 @@
 // articulators and the DSP core. The AudioWorklet (worklet.js) and the Node
 // tools both run this class, so an offline render is the same sound.
 import { VoiceCore, sectionsFor } from './tract-core.js'
+import { VOICE_KNOBS } from './voices.js'
 import { Articulators, shapeDiameters, diametersToAreas, IDX } from './articulators.js'
 
 const SMOOTH = { voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lung: 0.025, vibratoDepth: 0.15 }
@@ -59,7 +60,7 @@ export class Engine {
     while (this.ei < this.events.length && this.events[this.ei].t <= this.time) this.apply(this.events[this.ei++])
     this.art.step(dt)
     for (const k in SMOOTH) this.src[k] += (this.srcT[k] - this.src[k]) * (1 - Math.exp(-dt / SMOOTH[k]))
-    this.f0 += (this.f0T - this.f0) * (1 - Math.exp(-dt / 0.045))
+    this.f0 += (this.f0T - this.f0) * (1 - Math.exp(-dt / VOICE_KNOBS.f0Smooth))
     shapeDiameters(this.art.x, this.n, this.diam)
     diametersToAreas(this.diam, this.areas)
     const velum = Math.max(0, this.art.x[IDX.velum])

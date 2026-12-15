@@ -10,6 +10,8 @@
 // with its own stiffness. Targets switch at gesture onsets; overlap and
 // coarticulation come from the dynamics, not from rules.
 
+import { VOICE_KNOBS } from './voices.js'
+
 export const MODES = 4
 
 // Position along the tract, 0 = glottis, 1 = lips.
@@ -81,9 +83,12 @@ export function shapeDiameters(s, n, diam = new Float64Array(n)) {
     }
     d = Math.max(0.08, d)
     // Tongue body constriction (velar/palatal), wide.
-    if (bodyDeg > 0) d *= 1 - Math.min(1, bodyDeg) * bump(x, bodyPlace, 0.11)
+    // A degree above 1 widens the closed region instead of being capped at 1:
+    // with a cap, no section centre sits exactly on the place, so a closure was
+    // never complete (fault 7 in the skill).
+    if (bodyDeg > 0) d *= Math.max(0, 1 - bodyDeg * bump(x, bodyPlace, 0.11))
     // Tongue tip / blade constriction, narrow.
-    if (tipDeg > 0) d *= 1 - Math.min(1, tipDeg) * bump(x, tipPlace, 0.06)
+    if (tipDeg > 0) d *= Math.max(0, 1 - tipDeg * bump(x, tipPlace, 0.06))
     // Lips: the last lipLen of the tract. A section partly inside the lip
     // region is blended by its covered fraction, so formants change smoothly
     // with lipLen (a hard edge made F1 jump 15% for a 1e-4 change).
@@ -118,7 +123,7 @@ export class Articulators {
     const h = dt / sub
     for (let s = 0; s < sub; s++) {
       for (let i = 0; i < this.n; i++) {
-        const w = this.omega[i] * this.speed
+        const w = this.omega[i] * this.speed * (i < MODES ? VOICE_KNOBS.vowelSpeed : 1)
         const a = w * w * (this.target[i] - this.x[i]) - 2 * w * this.v[i]
         this.v[i] += a * h
         this.x[i] += this.v[i] * h

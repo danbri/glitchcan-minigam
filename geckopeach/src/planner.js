@@ -9,6 +9,7 @@
 // neighbouring gestures is not scheduled here; it follows from the timing.
 import { VOWELS, DIPHTHONGS, DUR, CONS, CONS_KNOBS as K, spectrum, constriction } from './phonemes.js'
 import { NEUTRAL } from './articulators.js'
+import { VOICE_KNOBS as V } from './voices.js'
 
 const LEAD_BODY = 0.07 // s: the tongue body heads for a vowel this early
 const LEAD_LIPS = 0.04
@@ -16,10 +17,11 @@ const LEAD_VELUM = 0.07
 const PAUSE = { ',': 0.2, '.': 0.38, '!': 0.38, '?': 0.38 }
 
 // Vowel shape targets from the trained table, with reduction towards neutral.
-export function vowelTargets(table, v, reduce = 0) {
-  if (v === 'AX') return vowelTargets(table, 'AH', Math.max(0.5, reduce))
+// key: 'p' (steady state), 'p20' or 'p80' (shape at 20% or 80% of the vowel).
+export function vowelTargets(table, v, reduce = 0, key = 'p') {
+  if (v === 'AX') return vowelTargets(table, 'AH', Math.max(0.5, reduce), key)
   const row = table[v] || table.AH
-  const p = row.p
+  const p = row[key] || row.p
   const k = 1 - reduce
   return {
     q0: p[0] * k,
@@ -35,8 +37,29 @@ const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) 
 const Q = ['q0', 'q1', 'q2', 'q3']
 const LIPS = ['lipAp', 'lipLen']
 
+// Shape between the steady state and the 80% shape: share x of the way.
+function towards(a, b, x) {
+  const o = {}
+  for (const k in a) o[k] = a[k] + (b[k] - a[k]) * x
+  return o
+}
+
+// Inherent vowel duration (s): the measured mean duration of the vowel in
+// h-V-d words (Hillenbrand 1995, data in vowels.json), with the tense/lax
+// contrast scaled about the mean of the 12 vowels. Klatt's table (DUR) for
+// vowels with no measurement (diphthongs AY AW OY, AX).
+function vowelDur(table, v) {
+  const row = table && table[v]
+  if (!row || !row.durMs) return ((DUR[v] || 150) / 1000) * (V.vowelDur / 0.69)
+  let sum = 0
+  let n = 0
+  for (const r of Object.values(table)) if (r.durMs) (sum += r.durMs), n++
+  const mean = sum / n
+  return (mean * Math.pow(row.durMs / mean, V.tenseLax) * V.vowelDur) / 1000
+}
+
 // Flatten phrases into timed segments.
-function segmentsOf(phrases, rate) {
+function segmentsOf(phrases, rate, table) {
   const segs = []
   for (let pi = 0; pi < phrases.length; pi++) {
     const ph = phrases[pi]
@@ -49,6 +72,7 @@ function segmentsOf(phrases, rate) {
       const isV = VOWELS.has(s.p)
       let d = (DUR[s.p] || 80) / 1000
       if (isV) {
+        d = vowelDur(table, s.p)
         if (s.stress === 0) d *= s.p === 'AH' || s.p === 'IH' ? 0.55 : 0.65
         else if (s.stress === 2) d *= 0.85
         if (s.word.func) d *= 0.72
@@ -77,10 +101,10 @@ export function plan(phrases, voice, table, opts = {}) {
   const rate = opts.rate || 1
   const base = voice.f0 * (opts.pitch || 1)
   const fs = voice.fricScale || 1
-  const asp = voice.aspiration
+  const asp = voice.aspiration * V.breathiness
   const ev = []
   const add = (t, pri, o) => ev.push({ t: Math.max(0, t), pri, ...o })
-  const segs = segmentsOf(phrases, rate)
+  const segs = segmentsOf(phrases, rate, table)
   let t = 0.06
   // Start with the lips set for the first vowel: from nearly closed lips
   // (0.5 cm), an initial /s/ came out 16 dB weaker than a final one.
@@ -107,7 +131,8 @@ export function plan(phrases, voice, table, opts = {}) {
     add(t0, 5, { label: s.p })
     if (s.isV) {
       const red = s.stress === 0 ? (s.word.func ? 0.45 : 0.3) : 0
-      const [a, b, g] = DIPHTHONGS[s.p] || [s.p, null, 0]
+      const traj = !DIPHTHONGS[s.p] || table[s.p]?.p80
+      const [a, b, g] = traj ? [s.p, null, 0] : DIPHTHONGS[s.p]
       const tgt = vowelTargets(table, a, red)
       // The body leads; after /h/ the tract takes the vowel during the /h/.
       let lead = LEAD_BODY
@@ -120,6 +145,12 @@ export function plan(phrases, voice, table, opts = {}) {
       if (b) {
         const end = vowelTargets(table, b, Math.max(red, 0.2))
         add(t0 + g * s.dur, 1, { a: end })
+      } else if (traj && table[s.p]?.p80 && V.visc > 0) {
+        // Vowel-inherent spectral change (Hillenbrand 1995: formants at 20%
+        // and 80% of the vowel differ, most in /eI oU/ and the lax vowels).
+        const end = towards(tgt, vowelTargets(table, s.p, red, 'p80'), V.visc)
+        add(t0 + V.viscAt * s.dur, 1, { a: pick(end, Q) })
+        add(t0 + V.viscAt * s.dur, 1, { a: pick(end, LIPS) })
       }
       add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })
       continue
@@ -243,31 +274,49 @@ export function plan(phrases, voice, table, opts = {}) {
     if (obs) add(s.t1 + K.codaNoise, 4, { s: { fricGain: 0, abduct: 0 } })
     add(s.t1 + 0.04, 4, { a: { ...NEUTRAL, lipAp: 0.6, tipDeg: 0, bodyDeg: 0, velum: 0 } })
   }
-  // Pitch: declination per phrase, accents on stressed syllables of content
-  // words, a boundary tone at the end.
+  // Pitch: declination per phrase, a rise-fall accent (H*) on the stressed
+  // syllable of each content word, a boundary tone. The rise starts at the
+  // syllable onset and peaks early in the vowel (V.accentAlign); after a
+  // prenuclear accent the pitch steps down only part of the way (V.accentHold),
+  // so accents make a hat, not a saw tooth; the last accent of a statement
+  // falls inside its vowel to the final low. Until 2026-12-15 each accent rose
+  // through its whole vowel and reset at the next word, and the final fall was
+  // set at the end of the last vowel, after voicing had stopped, so statements
+  // ended on a rise (owner's listening note: "odd pitch").
   for (let p = 0; p < phrases.length; p++) {
     const ps = segs.filter((s) => s.phrase === p)
     if (!ps.length) continue
     const T0 = ps[0].t0
     const T1 = ps[ps.length - 1].t1
-    const decl = (x) => base * (1.12 - 0.2 * ((x - T0) / Math.max(0.3, T1 - T0)))
+    const decl = (x) => base * (1 + V.declination * (0.6 - (x - T0) / Math.max(0.3, T1 - T0)))
     add(T0 - 0.05, 0, { f0: decl(T0) })
     const vs = ps.filter((s) => s.isV)
-    vs.forEach((v, i) => {
-      const accented = v.stress === 1 && !v.word.func
-      if (accented) {
-        const amp = (voice.accent || 0.2) * (i === 0 ? 1.15 : 1)
-        add(v.t0, 0, { f0: decl(v.t0) })
-        add(v.t0 + 0.35 * v.dur, 0, { f0: decl(v.t0) * (1 + amp) })
-        add(v.t1 + 0.04, 0, { f0: decl(v.t1) })
-      } else add(v.t0 + 0.5 * v.dur, 0, { f0: decl(v.t0) * (v.stress === 0 ? 0.97 : 1) })
-    })
     const end = phrases[p].end
+    const accents = vs.filter((v) => v.stress === 1 && !v.word.func)
+    const nuclear = accents[accents.length - 1]
+    // Syllable onset: the consonants before the vowel within its word.
+    const onsetOf = (v) => {
+      let o = v
+      while (o.prev && !o.prev.isV && o.prev.word === v.word) o = o.prev
+      return o.t0
+    }
+    vs.forEach((v, i) => {
+      if (accents.includes(v)) {
+        const amp = (voice.accent || 0.2) * V.accent * (i === 0 ? 1.15 : 1)
+        const peakT = v.t0 + V.accentAlign * v.dur
+        const riseT = Math.max(onsetOf(v) - 0.02, peakT - 0.12)
+        add(riseT, 0, { f0: decl(riseT) * (1 + amp) })
+        if (v === nuclear && end !== '?' && end !== ',') add(peakT, 0, { f0: base * V.finalLow })
+        else add(peakT, 0, { f0: decl(peakT) * (1 + amp * V.accentHold) })
+      } else if (!nuclear || v.t0 < nuclear.t0) add(v.t0 + 0.5 * v.dur, 0, { f0: decl(v.t0) * (v.stress === 0 ? 0.97 : 1) })
+    })
     const last = vs[vs.length - 1]
     if (last) {
-      if (end === '?') add(last.t1, 0, { f0: base * 1.45 })
-      else if (end === ',') add(last.t1, 0, { f0: base * 1.04 })
-      else add(last.t1, 0, { f0: base * 0.8 })
+      // Boundary tones inside the last vowel, where voicing still carries them.
+      const bt = last.t0 + 0.45 * last.dur
+      if (end === '?') add(bt, 0, { f0: base * V.questionRise })
+      else if (end === ',') add(bt, 0, { f0: base * 1.04 })
+      else if (!nuclear) add(bt, 0, { f0: base * V.finalLow })
     }
   }
   const total = t + 0.1

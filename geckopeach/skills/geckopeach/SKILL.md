@@ -64,6 +64,12 @@ section count rules. Then `node geckopeach/tools/train-vowels.mjs` (about 1 minu
    interior LPC peaks above 200 Hz.
 6. No oral pressure build-up while the velum is open (nasals keep voicing). The velum port counts in `Ac`.
 7. Consonant faults: see "Consonants".
+8. A constriction degree above 1 must widen the closed region (`d *= max(0, 1 - deg * bump)`). With the degree
+   capped at 1, no section centre fell exactly on the place, so a /d/ closure kept 0.011 cm^2 open (woman), the
+   aerodynamic stop never triggered, and the near-closed tract rang at a sharp low resonance: the voiced closure
+   of "had" was 7 dB LOUDER than its vowel. Fixed 2026-12-15 (articulators.js); woman h-V-d 1/12 to 5/12.
+9. Do not put the final fall of a statement at the end of the last vowel: voicing has stopped there, so it is
+   never heard and the statement ends on the accent's rise. Boundary tones go inside the last vowel.
 
 ## Consonants (2026-12-15)
 
@@ -109,6 +115,53 @@ What did not help (PocketSphinx, man+woman, both lists): wall gain 0.04 instead 
 (no change), stopRelease 0.6, burstGain 1, codaNoise 0.09 (all worse by 2-8 of 204 words), aspGain 1 (+3 words,
 but /h/ then 6 dB too loud; not taken). PocketSphinx noise is about 3 words of 204: do not tune to it.
 
+## Vowels and voice quality (2026-12-15)
+
+Tunable constants: `VOICE_KNOBS` and `VOICE_KNOB_RANGES` in `src/voices.js` (source tilt, breathiness, vowel
+durations, tense/lax contrast, vowel-inherent spectral change, vowel mode speed, accents, declination, boundary
+tones, pitch smoothing). Read at use time, for black-box search; the AudioWorklet has its own module copy.
+
+Data: `data/hillenbrand1995-trajectories.json` (built by `tools/build-trajectories.mjs` from vowdata.dat in
+h95-alldata.zip, https://github.com/santiagobarreda/hillenbrand_et_al_1995; the zip also has the 1,668 real
+recordings, 16 kHz). `train-vowels.mjs` now also fits `p20` and `p80` shapes (formants at 20% and 80% of the vowel)
+from the steady shape with a pull towards it; the planner moves from steady to `p80` at `viscAt` of the vowel.
+Vowel durations come from the measured h-V-d means (`durMs`), not Klatt's table (diphthongs AY AW OY still Klatt).
+Those words were read in isolation, so they are phrase-final: `vowelDur` 0.69 = 1/1.45 undoes the planner's own
+phrase-final lengthening. The consonant rule (0.7 before a voiceless obstruent, `CONS_KNOBS.preVoiceless`)
+applies on top; h-V-d means are all before /d/, so it is not counted twice.
+
+Measuring vowels, three ways:
+- PocketSphinx closed set (tools/asr-score.py). Real Hillenbrand speakers score only 65% (men) and 46% (women)
+  on it, so 8/12 is its ceiling. It applies cepstral mean normalisation: static spectral tilt has NO effect on
+  it (pre-emphasis, de-emphasis, amplitude envelopes: identical scores). Do not use it to judge tilt.
+- `tools/vowel-classifier.py`, trained on the real recordings (setup in its header): log-mel (24 bands to 5.5 kHz) DCT 1-12 at 15-35%, 40-60%,
+  65-85% of the voiced vowel, plus log duration; shrinkage LDA (scikit-learn); 86% on held-out real speakers.
+  It hears vowel colour, movement and length. eSpeak NG gets 5/12 on it, CHIMERA 6/12.
+- (Scratch scripts, not committed:) spectral distance to the real tokens of the same word (250 Hz bands to 5 kHz, mean removed) and band levels
+  (dB re 0-8 kHz). Real men: 0-0.5 kHz -4.5, 0.5-1 -6.5, 1-2 -17.6, 2-4 -22.5, 4-8 -34.6.
+
+What was measured and what helped (before the rebase onto the consonant work; tables after it in
+docs/geckopeach-20261215.md):
+- Source too dark: H1 above the F1 peak (real men: 8 to 16 dB below), 2-4 kHz 6 dB low. Rd lowered (man 1.0 to
+  0.65, woman 1.45 to 0.95, boy 0.85, girl 1.0) and the LF return phase halved (`returnPhase` 0.5 of Fant's Ra
+  regression). Spectral distance 8.9 to 7.2 dB (man), band levels now within about 4 dB of the real tokens.
+- Vowel-inherent spectral change: the classifier went 15 to 20 of 36 (man) with `visc` 0 to 1. The 80% points
+  include the /d/ transition, so `visc` 1 slightly double counts with our own /d/ gesture.
+- Did NOT help: lip-radiation low-pass (wider high formants; tried area-dependent and fixed, removed again),
+  longer or shorter /h/, vowel duration scale alone, tense/lax 0 or 2.
+- Still open: our F4 is 3.9-4.4 kHz (real men 3.4-3.7) because the tube is short (15.8 cm) to fit F1-F3, and
+  F4-F7 are as sharp as F1 (loss independent of frequency), so evenly spaced narrow peaks fill 3-8 kHz in every
+  vowel. A 2.5 kHz low-pass of our tokens raised PocketSphinx from 6 to 16 of 36 (man) while it lowered real
+  speakers: the upper spectrum misleads it. PocketSphinx still sinks most h-V-d words to "head"/"hod"; the
+  real-trained classifier does not, so look at the /h/ and /d/ (consonant side) for that.
+
+Prosody (owner, 2026-12-15: "odd pitch" was the one fault ticked for the man voice). The old contour rose
+through every accented vowel and reset at the next word (a saw tooth), and the statement-final fall was set
+after the last vowel ended, so "...smooth planks." ended rising. Now: rise from the syllable onset to a peak at
+`accentAlign` of the vowel, step down only part way (`accentHold`) between accents, nuclear accent falls to
+`finalLow` inside its vowel. Check with an autocorrelation pitch track of the bench sentences; eSpeak's range
+on "The birch canoe..." is 5.7 semitones (p5-p95), ours 7.0 after the change, 4.8 before (but saw-toothed).
+
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
   github.com/jamesondh/chimera-vocal-synth; `cargo build --release -p chimera-cli`, 57 s here; `chimera render text <stem> "Text." male|female`).
@@ -120,6 +173,8 @@ but /h/ then 6 dB too loud; not taken). PocketSphinx noise is about 3 words of 2
 
 ## Limits
 
-No person has listened to it yet (this container has no audio output). The automatic test puts it below
-eSpeak NG (20 to 30% against 52%), with the largest gap on h-vowel-d words although their formants measure
-within 4% of target; the cause is not known. 1D tube: /l/ and /r/ approximate. English only.
+The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
+ticked (addressed the same day, not yet re-heard). The automatic test puts it below eSpeak NG (man 39%, woman
+30%, against 52%). On h-vowel-d words the real-speaker classifier gives man 6/12, woman 8/12 (eSpeak NG 5/12),
+PocketSphinx 5/12 each (eSpeak 8/12). The vowel/source/pitch work cost the consonant lists 7 to 9 of 96 words
+on PocketSphinx (docs/geckopeach-20261215.md): tune both knob sets together. 1D tube: /l/ and /r/ approximate. English only.

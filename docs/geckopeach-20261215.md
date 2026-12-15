@@ -207,3 +207,47 @@ gain came from /h/ and the final /d/, not from vowel quality.
    corpus).
 6. Performance: move the tract to WebAssembly SIMD if many voices must run at once (a choir); one
    voice already costs about 4% of a core.
+
+## Vowels, voice quality and pitch (later on 2026-12-15)
+
+Problem: on h-vowel-d words PocketSphinx heard Geckopeach man 2/12 and woman 1/12 (eSpeak NG 8/12), although the
+steady formants were within 4% of target. Details, methods and the faults: the geckopeach skill, "Vowels and
+voice quality".
+
+New references: the Hillenbrand (1995) archive with all 1,668 recordings and the 20%/50%/80% formant data,
+https://github.com/santiagobarreda/hillenbrand_et_al_1995. On the same PocketSphinx test, the real speakers
+score 65% (men) and 46% (women). A classifier trained on those recordings (`geckopeach/tools/vowel-classifier.py`)
+gets 86-87% on held-out real speakers.
+
+What was wrong and what changed:
+
+| Fault found | Fix |
+|---|---|
+| Woman's /d/ closure left 0.011 cm^2 open (constriction degree capped at 1), no pressure stop, the voiced closure 7 dB louder than the vowel | Degree above 1 widens the closure (`articulators.js`) |
+| Source too dark: H1 above the F1 peak, 2-4 kHz 6 dB below real men | Lower Rd per voice, LF return phase halved (`VOICE_KNOBS.returnPhase` 0.5) |
+| Vowels were static (one shape per vowel) | Shapes trained for the 20% and 80% formants too; the vowel moves from steady to 80% |
+| Vowel lengths from Klatt's table (IY 155 ms against IH 135) | Measured h-V-d means per speaker group, times `vowelDur` 0.69 (= 1/1.45: the measured words are phrase-final, and the planner adds 1.45 for phrase-final) |
+| Every accent rose through its vowel and reset at the next word; the final fall of a statement came after voicing ended | Rise-fall accents with partial hold, nuclear fall inside the vowel, boundary tones inside the last vowel |
+
+Results. Measured twice: on the tree before the consonant work, and after rebasing onto it (master with the
+consonant changes, commit d6db8b9e's content), which already moved PocketSphinx h-V-d to 5/12 for both voices.
+
+| 12 words each | PocketSphinx h-V-d | PocketSphinx all 44 | real-speaker classifier h-V-d |
+|---|---|---|---|
+| eSpeak NG | 8 | 52% | 5 |
+| man: old tree / with this work | 2 / 4 | 30% / 32% | 5 / 9 |
+| woman: old tree / with this work | 1 / 5 | 23% / 30% | 5 / 9 |
+| man: consonant master / master + this work | 5 / 5 | 48% / 39% | 5 / 6 |
+| woman: consonant master / master + this work | 5 / 5 | 39% / 30% | 5 / 8 |
+
+With 3 pitches per word (more tokens, less noise), consonant master against master + this work: h-V-d on
+PocketSphinx man 14 to 17 of 36, woman 13 to 12; classifier man 15 to 18, woman 15 to 23; onsets, codas and
+digits together man 46 to 37 of 96, woman 34 to 27. So on top of the consonant work the vowels gain on the
+real-speaker judge and lose nothing on PocketSphinx, but the consonant lists LOSE 7 to 9 words of 96. Each part
+reverted alone (closure fix, source tilt, vowel movement, vowel length, pitch) won back 2 to 8 words, none all of
+it (noise is about 4): the consonant settings were tuned by PocketSphinx against the old vowels and source. The
+knob search should tune both sets together.
+
+All tunable constants of this work are in `VOICE_KNOBS` / `VOICE_KNOB_RANGES` (`geckopeach/src/voices.js`), for
+black-box tuning. Not done: no person has heard the new pitch contour; F4 and the higher formants are still too
+high and too sharp (see the skill); the bench page audio was not rebuilt.

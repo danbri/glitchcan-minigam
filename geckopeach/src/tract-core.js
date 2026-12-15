@@ -4,6 +4,7 @@
 // docs/geckopeach-20261215.md; the geckopeach skill.
 
 import { CONS_KNOBS as K } from './phonemes.js'
+import { VOICE_KNOBS } from './voices.js'
 
 export const SOUND_SPEED = 35000 // cm/s, warm humid air
 export const STEPS_PER_SAMPLE = 2 // tract steps per audio sample
@@ -60,9 +61,9 @@ export class Bandpass {
 // Liljencrants-Fant glottal flow derivative, parameterised by Rd (Fant 1995).
 // The closed form for alpha and E0 follows the Pink Trombone implementation
 // (Neil Thapen, MIT licence), which uses the same LF equations.
-export function lfShape(Rd) {
-  Rd = Math.min(2.7, Math.max(0.5, Rd))
-  const Ra = -0.01 + 0.048 * Rd
+export function lfShape(Rd, returnPhase = 1) {
+  Rd = Math.min(2.7, Math.max(0.3, Rd))
+  const Ra = Math.max(0.002, (-0.01 + 0.048 * Rd) * returnPhase)
   const Rk = 0.224 + 0.118 * Rd
   const Rg = ((Rk / 4) * (0.5 + 1.2 * Rk)) / (0.11 * Rd - Ra * (0.5 + 1.2 * Rk))
   const Ta = Ra
@@ -111,7 +112,7 @@ export class Glottis {
     const j = 1 + g.jitter * this.rng()
     this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander))
     this.periodAmp = 1 + g.shimmer * this.rng()
-    this.shape = lfShape(g.Rd)
+    this.shape = lfShape(g.Rd * VOICE_KNOBS.rdScale, VOICE_KNOBS.returnPhase)
   }
   // Returns the source sample; this.openness is the open-phase gate (0..1).
   step() {
