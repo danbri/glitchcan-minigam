@@ -8,7 +8,7 @@
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
 import { fieldStage } from './engine/field-gpu.js'
-import { finishSettings, lookFor, timeOfDay } from './engine/looks.js'
+import { finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars } from './engine/earth-mirror.js'
 import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
@@ -475,6 +475,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // the analytic sky's cloud layer (gpu-ocean.js) and Titan's street smog (titan-city.js)
     w.clouds = L.clouds
     w.streetSmog = L.smog
+    // the water's optics (looks.js WATERS: the layers node's water, or the place's), lit for the time of day: the
+    // light of bodies in water (field-water.js) and the underwater fog of the finish (field-gpu.js)
+    const ctx = placeTime()
+    w.water = waterSettings(L.water === 'auto' || !L.water ? waterFor(ctx) : L.water, ctx.time)
+    stats.water = w.water.id
     // the anatomy x-ray of the character the anatomy panel shows (src/anatomy-panel.js reads it)
     w.anatomyLook = L.skin === 'solid' && !L.anatomy ? null : { skin: L.skin, anatomy: L.anatomy }
     const faint = !!L.under

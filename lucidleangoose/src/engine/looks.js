@@ -215,3 +215,48 @@ export function finishSettings(node, lookId, tier = 'desktop') {
     glitch: L.glitch && cap.glitch > 0 ? L.glitch : L.glitch ? { ...L.glitch, chroma: 0, band: 0 } : null,
   }
 }
+
+/**
+ * Water optics, as data: the compositor's layers node names one (water: 'dock' | 'river' | 'sea'), or 'auto' to take
+ * the first of WATER_RULES that holds for the place (waterFor). visibility: metres to the Secchi-like limit (a dark
+ * object fades to 5 % of its contrast); absorb: the share of the extinction per channel (red goes first in clear
+ * water, blue in dock water heavy with plankton and silt); color: the water's own colour lit by a full day sky
+ * (linear light; scaled by the light at the place). sigma (per metre) = 3 / visibility x absorb, so exp(-sigma d) is
+ * 0.05 at the visibility. caustics: how strongly the surface focuses sunlight on what is under it (0 in turbid water).
+ * Docs: docs/gpu-soft-physics-20261215.md, section 11; docs/compositor-20261215.md.
+ */
+export const WATERS = Object.freeze({
+  // Greenland Dock: an enclosed, still basin; green-brown, about 4 m of visibility.
+  dock: Object.freeze({ label: 'Dock water', visibility: 4, absorb: [1.15, 0.85, 1], color: [0.035, 0.06, 0.045], caustics: 0.6 }),
+  // The tidal Thames: silt, under a metre.
+  river: Object.freeze({ label: 'Tidal river', visibility: 0.8, absorb: [1.05, 0.95, 1], color: [0.06, 0.065, 0.045], caustics: 0.1 }),
+  // Open coastal sea: blue-green, about 12 m.
+  sea: Object.freeze({ label: 'Coastal sea', visibility: 12, absorb: [1.45, 0.8, 0.75], color: [0.012, 0.05, 0.07], caustics: 1 }),
+})
+export const WATER_IDS = Object.freeze(['auto', ...Object.keys(WATERS)])
+/** Which water 'auto' takes: the first rule whose conditions all hold (the same conditions as LOOK_RULES). */
+export const WATER_RULES = Object.freeze([
+  // the Surrey Docks: Greenland Dock and the basins round it (South Dock, Surrey Water)
+  { water: 'dock', when: { world: ['moglob', 'london'], near: { lat: 51.4955, lon: -0.0385, km: 0.9 } } },
+  { water: 'river', when: { world: ['moglob', 'london'] } },
+  { water: 'sea', when: {} },
+])
+/** The water id for a place: { world, body, time, lat, lon, vars }. */
+export function waterFor(ctx = {}) {
+  return WATER_RULES.find((r) => holds(r.when, ctx))?.water ?? 'sea'
+}
+/**
+ * The numbers of a water for a time of day ('day' | 'morning' | 'dusk' | 'night'): { id, sigma: per metre (rgb),
+ * color: its colour in linear light at that time, caustics, light: the daylight level 0..1 }.
+ */
+export function waterSettings(id, time = 'day') {
+  const w = WATERS[id] ?? WATERS.sea
+  const light = time === 'night' ? 0.03 : time === 'dusk' ? 0.35 : 1
+  return {
+    id: WATERS[id] ? id : 'sea',
+    sigma: w.absorb.map((a) => (3 / w.visibility) * a),
+    color: w.color.map((c) => c * light),
+    caustics: w.caustics * (time === 'night' ? 0 : 1),
+    light,
+  }
+}

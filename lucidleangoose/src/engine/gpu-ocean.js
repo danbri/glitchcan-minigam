@@ -550,6 +550,20 @@ fn whaleDir(v: vec3f) -> vec3f {
     n = n*(1.-.72*slick.x)+.26*slick.y*drift/max(1.,length(drift));
   }
   let normal = normalize(vec3f(n.x*.26,1.,n.y*.36));
+  if (eye.y < in.wp.y) {
+    // The underside, from an eye under the water: Snell's window (the sky through the waves inside 48.6 degrees of
+    // the vertical), total internal reflection of the dark water outside it. The finish's underwater fog then
+    // takes the water between the eye and this surface (gpu-finish.js), so the window dims with depth.
+    let out = refract(-dir,-normal,1.33);
+    var under = frame.deepRiver.xyz*.35;
+    if (dot(out,out)>0.) {
+      var sky: vec3f;
+      if (frame.sunSky.w > .5) { sky = analyticSky(normalize(vec3f(out.x,max(out.y,.004),out.z))); }
+      else { sky = textureSampleLevel(panorama,linearSampler,out,0.).rgb; }
+      under = mix(under,sky,smoothstep(0.,.3,out.y)*.92);
+    }
+    return vec4f(sceneOutLinear(under),1.);
+  }
   let f = .26+.64*pow(1.-saturate(dot(dir,normal)),4.);
   let r = reflect(-dir,normal);
   let s = saturate(dot(r,frame.sunWave.xyz));

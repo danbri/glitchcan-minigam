@@ -303,6 +303,8 @@ function hearthContent(sub, { host, entry }) {
  * (worlds/jellyfish.js). It drifts on a 6 m leash round its anchor by its own bell pulses.
  */
 function jellyfishContent(sub) {
+  // its fields are lit as a body in water (field-water.js): the anchor sits on the water, the surface at y = 0
+  sub.scene.userData.fieldWater = { surface: 0 }
   const jelly = sub.add('jellyfish', createJellyfish())
   sub.animate((t, dt) => jelly.step(dt))
   sub.cleanup(() => jelly.disposeSoft())

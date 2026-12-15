@@ -1,7 +1,7 @@
 // The finish: the one output pass from the scene's linear light (a float target, scene-output.js) to display
 // levels. Glow from the HDR values and a soft copy of the scene (a quarter-size pass writing both; 17 filtered taps
 // of the glow and 1 of the soft copy in the output pass), contact shade and aerial haze from depth, depth of field
-// (Drift's focus and circle of confusion, blurred from the soft copy), exposure, the tone curve, the grade of the
+// (Drift's focus and circle of confusion, blurred from the soft copy), the underwater fog, exposure, the tone curve, the grade of the
 // look, the Earth -1 glitch, the vignette and a fixed dither. One full-screen pass and, with glow or focus, one pass
 // at a sixteenth of the pixels. The numbers come from looks.js finishSettings(); the compositor's finish node chooses them
 // (docs/compositor-20261215.md, section 13). On an 8-bit scene target (the Quest tier) the input is display levels:
@@ -27,6 +27,8 @@ struct F {
   glowTint: vec4f,  // glow tint, gain
   glowSel: vec4f,   // threshold (linear luminance), knee (x threshold), spread, glow on (0 or 1)
   glitch: vec4f,    // hue turn (turns), colour split (px), band (0 or 1), band period s
+  water: vec4f,     // under water: the water's colour (linear light, lit), on (0 or 1)
+  waterSigma: vec4f, // its extinction per metre (rgb)
 }
 @group(0) @binding(0) var image: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
@@ -165,7 +167,7 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
   }
   let open = isSky(px);
   var dep = 1e9;
-  if (!open && (P.fx.x > 0.0 || P.haze.w > 0.0 || P.fx.w > 0.5)) { dep = viewZ(px); }
+  if (!open && (P.fx.x > 0.0 || P.haze.w > 0.0 || P.fx.w > 0.5 || P.water.w > 0.5)) { dep = viewZ(px); }
   // depth of field (Drift's focus and circle of confusion: focus on the nearest of four taps round the middle, 3 to
   // 900 m): the scene mixed toward its soft quarter-size copy by the confusion. That copy (a 4 x 4 box, read
   // bilinear) is about Drift's full blur (8 taps over 3.2 px of a 720 px picture). One tap; no depth test, so a sharp
@@ -200,6 +202,13 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
       c = mix(c, decode(P.haze.rgb), clamp(f, 0.0, 0.6));
     }
   }
+  // under water: the light from each pixel crosses the water to the eye (Beer-Lambert per channel) and the water
+  // adds its own lit colour; the sky (no depth) is all water. The surface seen from below wrote its depth, so the
+  // sky through Snell's window takes the water up to the surface.
+  if (P.water.w > 0.5) {
+    let tw = exp(-P.waterSigma.rgb * select(dep * P.cam.z, 1e4, open));
+    c = c * tw + P.water.rgb * (1.0 - tw);
+  }
   if (P.glowSel.w > 0.5) { c += glowAt(uv) * P.glowTint.rgb * P.glowTint.w; }
   c *= P.tone.x * P.gain.rgb;
   // to display levels: the curve (a float input) or the levels as they are (an 8-bit input, already clipped)
@@ -225,7 +234,7 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
 `
 
 /** The uniform floats of a finish (finishSettings() in looks.js) for a picture and camera. */
-export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metres = 1, linearInput = true, time = 0, dpr = 1 }, out = new Float32Array(52)) {
+export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metres = 1, linearInput = true, time = 0, dpr = 1 }, out = new Float32Array(60)) {
   const split = s.split
   const fade = s.fade ?? { mul: 1, add: [0, 0, 0] }
   // An 8-bit scene target holds nothing over 1: its glow starts at 0.55 (linear) and is full at 1.
@@ -245,6 +254,8 @@ export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metre
     ...(g ? g.tint : [0, 0, 0]), g ? g.gain : 0,
     g ? g.threshold : 1, g ? g.knee : 2, g ? g.spread : 1, g ? 1 : 0,
     x ? x.hue : 0, x ? x.chroma * dpr : 0, x?.band ? 1 : 0, x ? x.period : 14,
+    ...(s.water ? s.water.color : [0, 0, 0]), s.water ? 1 : 0,
+    ...(s.water ? s.water.sigma : [0, 0, 0]), 0,
   ])
   return out
 }
@@ -276,8 +287,8 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
   const outPipes = new Map()
   const outPipe = (format) => outPipes.get(format) ?? outPipes.set(format, make('finish', format)).get(format)
   const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
-  const params = device.createBuffer({ label: 'Compositor finish', size: 208, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-  const values = new Float32Array(52)
+  const params = device.createBuffer({ label: 'Compositor finish', size: 240, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+  const values = new Float32Array(60)
   // A 1 x 1 glow and depth for a finish with no glow, or with no depth to read.
   const blank = device.createTexture({ size: [1, 1], format: glowFormat, usage: GPUTextureUsage.TEXTURE_BINDING })
   const noDepth = device.createTexture({ size: [1, 1], format: 'depth32float', usage: GPUTextureUsage.TEXTURE_BINDING })
@@ -333,7 +344,7 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
       return image
     },
     /** Whether the settings read the scene's depth (then the scene pass must store it). */
-    needsDepth: (s) => !!s && (s.ao > 0 || s.haze > 0 || s.focus),
+    needsDepth: (s) => !!s && (s.ao > 0 || s.haze > 0 || s.focus || !!s.water),
     /**
      * settings: finishSettings(); out: a texture of the display format; depth: the scene's depth32float texture
      * (TEXTURE_BINDING) or null; camera: near and far; metres: metres a world unit; dpr; time: seconds.

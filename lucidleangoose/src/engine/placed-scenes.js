@@ -130,17 +130,21 @@ export const PLACED = Object.freeze([
     site: 'greenland-dock',
     body: 'earth',
     content: 'jellyfish',
-    // 150 m east of the whale along the dock's axis (bearing 110 degrees from the whale's anchor, the OSM way
-    // 259674282 centroid): approximate, on the water. A boneless soft body that swims by its ring muscle
-    // (worlds/jellyfish.js; docs/gpu-soft-physics-20261215.md).
-    anchor: Object.freeze({ lon: -0.03553, lat: 51.49453, on: 'water', heading_deg: 110, scale: 1 }),
+    // About 105 m from the whale along the dock (bearing 73 degrees from the whale's anchor, the OSM way 259674282
+    // centroid), in the middle of the drawn water: the first spot (150 m at bearing 110) was under the London
+    // extract's quay paving (a raycast map round the whale, docs/gpu-soft-physics-20261215.md section 12). A
+    // boneless soft body that swims by its ring muscle (worlds/jellyfish.js).
+    anchor: Object.freeze({ lon: -0.03612, lat: 51.49526, on: 'water', heading_deg: 73, scale: 1 }),
     radius_m: Object.freeze({ enter: 300, leave: 450 }),
+    // The jellyfish's own focus: within 40 m it is the scene the person is in, so the whale 105 m away (focus
+    // 160 m) does not lend its run camera and take the view.
+    focus_m: 40,
     look: Object.freeze({ inner_m: 15, outer_m: 80, fog: '#8fbfcc', strength: 0.25 }),
     events: Object.freeze([]),
     gate: null,
     view: Object.freeze({ range: 12, heading: 200, pitch: 25 }),
     approximate: true,
-    source: 'Approximate: 150 m along the dock (bearing 110) from the centroid of OSM way 259674282',
+    source: 'Approximate: 105 m along the dock (bearing 73) from the centroid of OSM way 259674282, on the drawn water',
   }),
 ])
 

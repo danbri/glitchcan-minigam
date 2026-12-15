@@ -43,9 +43,10 @@ export const fogScale = (alt) => Math.max(1, alt / GLOBE_FROM)
  * options: fog (a three.js Fog, scaled in place, or a function that returns
  * the scene's fog now: a look change may replace the Fog; each new Fog's own
  * distances are its base), free (the view is free: the tilt limit is set here,
- * from altitudes, not from world y).
+ * from altitudes, not from world y), below (a function of the orbit target, world units: how many metres the eye
+ * may go under the sea surface there; over water the eye may dive, under the ground it may not).
  */
-export function globeCamera(globe, { fog: fogOption = null } = {}) {
+export function globeCamera(globe, { fog: fogOption = null, below = null } = {}) {
   const k = globe.scale
   const bases = new WeakMap()
   const fogNow = () => {
@@ -89,7 +90,8 @@ export function globeCamera(globe, { fog: fogOption = null } = {}) {
       controls.minPolarAngle = alt > GLOBE_FROM ? 0 : minPolar0
       // Tilt limit from altitudes: the eye may go down to the target's horizon plane, not under the ground.
       const d = Math.max(1e-6, camera.position.distanceTo(controls.target) / k)
-      controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(1, Math.max(-1, state.targetAlt / d))) - 0.02
+      const room = below ? below(controls.target) || 0 : 0
+      controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(1, Math.max(-1, (state.targetAlt + room) / d))) - 0.02
     }
     if (camera.isPerspectiveCamera && !camera.userData?.xr) {
       // The view's own planes: kept while this camera has not changed them (a view change resets them).

@@ -15,7 +15,7 @@
 // Each output walks upstream to one camera or drone, through camera
 // operations, then image operations, in that order.
 
-import { FINISH_TIERS, LOOKS } from './looks.js'
+import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
 
 export { FINISH_TIERS }
 export const COMPOSITOR_VERSION = 2
@@ -36,7 +36,7 @@ export const NODE_TYPES = Object.freeze({
   layers: {
     kind: 'source',
     label: 'Layers',
-    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer and the street smog (Titan) on or off; the anatomy x-ray of the character the anatomy panel shows (the followed one, else the world\'s own): its skin solid, ghost or off, and its inner layers (bones, sinew, fat, muscles, joints).',
+    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer and the street smog (Titan) on or off; the water\'s optics (dock, river, sea, or auto by place: how far one sees into it and under it, looks.js WATERS); the anatomy x-ray of the character the anatomy panel shows (the followed one, else the world\'s own): its skin solid, ghost or off, and its inner layers (bones, sinew, fat, muscles, joints).',
     inputs: 0,
     webgl2: true,
     params: {
@@ -47,6 +47,7 @@ export const NODE_TYPES = Object.freeze({
       shadows: bool(true, 'Sun shadows'),
       clouds: bool(true, 'Cloud layer of the sky'),
       smog: bool(true, 'Street smog (Titan)'),
+      water: pick(WATER_IDS, 'auto', 'Water optics: murk and colour under the surface (auto: by place)'),
       skin: pick(['solid', 'ghost', 'off'], 'solid', 'Character skin (anatomy x-ray)'),
       anatomy: text('', 'Inner layers: b bones, s sinew, f fat, m muscles, j joints'),
     },
@@ -476,7 +477,7 @@ export function presetGraph(id) {
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
 // Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
 // pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
-// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.skin:<solid|ghost|off>][.anat:<bsfmj>] item.
+// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.water:<dock|river|sea>][.skin:<solid|ghost|off>][.anat:<bsfmj>] item.
 // Example: comp=L.ghost~main@person.vz:3.pixel:3~minimap@person.top
 const OUTPUT_TYPES = ['main', 'inset', 'minimap', 'agent', 'record', 'xr']
 
@@ -494,6 +495,7 @@ export function toShort(graph) {
   if (!lay.shadows) l.push('noshadows')
   if (!lay.clouds) l.push('noclouds')
   if (!lay.smog) l.push('nosmog')
+  if (lay.water !== ld.water) l.push('water:' + lay.water)
   if (lay.skin !== ld.skin) l.push('skin:' + lay.skin)
   if (lay.anatomy) l.push('anat:' + lay.anatomy)
   if (l.length) items.push(['L', ...l].join('.'))
@@ -562,6 +564,7 @@ export function fromShort(short) {
         else if (k === 'noshadows') nodes[0].shadows = false
         else if (k === 'noclouds') nodes[0].clouds = false
         else if (k === 'nosmog') nodes[0].smog = false
+        else if (k === 'water' && WATER_IDS.includes(v)) nodes[0].water = v
         else if (k === 'skin' && ['solid', 'ghost', 'off'].includes(v)) nodes[0].skin = v
         else if (k === 'anat' && v) nodes[0].anatomy = v
         else fail('Unknown layers setting ' + st + '.')

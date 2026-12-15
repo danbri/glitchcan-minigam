@@ -60,9 +60,12 @@ test('finish settings follow the tier: no contact shade on phones (the cheap foc
   const bare = finishSettings(null, 'neutral')
   assert.equal(bare.curve, 0)
   assert.ok(!bare.glow && bare.vignette === 0 && bare.haze === 0 && !bare.split)
-  // the uniform block of the output pass: 13 vec4
+  // the uniform block of the output pass: 15 vec4 (the last two: the underwater fog, off unless s.water)
   const u = finishUniforms(desk, { width: 390, height: 844 })
-  assert.equal(u.length, 52)
+  assert.equal(u.length, 60)
+  assert.equal(u[55], 0)
+  const wet = finishUniforms({ ...desk, water: { color: [0.1, 0.2, 0.3], sigma: [1, 2, 3] } }, { width: 390, height: 844 })
+  assert.deepEqual([...wet.slice(52, 59)].map((x) => +x.toFixed(3)), [0.1, 0.2, 0.3, 1, 1, 2, 3])
   assert.equal(u[9], 3) // drift curve
   assert.ok(u.every(Number.isFinite))
   // an 8-bit scene target (Quest) has nothing over 1: its glow starts lower
@@ -110,4 +113,23 @@ test('no look flags left: bloom, grade, dof, smog, clouds are graph settings', (
   assert.doesNotMatch(src('engine/gpu-ocean.js'), /clouds=\(0\|off\)/)
   assert.ok(!fs.existsSync(new URL('../src/engine/gpu-night.js', import.meta.url)))
   assert.ok(FINISH_TIERS.quest.ao === 0 && FINISH_TIERS.xr.focus === 0)
+})
+
+test('water optics are layer data: dock, river, sea, or auto by place', async () => {
+  const { WATERS, waterFor, waterSettings } = await import('../src/engine/looks.js')
+  // a dark object fades to 5 % of its contrast at the visibility (sigma = 3 / visibility, mean over the channels)
+  for (const [id, w] of Object.entries(WATERS)) {
+    const s = waterSettings(id, 'day')
+    const mean = s.sigma.reduce((a, b) => a + b, 0) / 3
+    assert.ok(Math.abs(Math.exp(-mean * w.visibility) - 0.05) < 0.01, id)
+  }
+  assert.ok(WATERS.dock.visibility >= 1.5 && WATERS.dock.visibility <= 4, 'a few metres in the dock')
+  assert.equal(waterFor({ world: 'moglob', lat: 51.49526, lon: -0.03612 }), 'dock')
+  assert.equal(waterFor({ world: 'moglob', lat: 51.5055, lon: -0.0235 }), 'river')
+  assert.equal(waterFor({ world: 'whale' }), 'sea')
+  assert.ok(waterSettings('dock', 'night').color[1] < 0.1 * waterSettings('dock', 'day').color[1], 'dark at night')
+  const g = fromShort('L.water:river~main@person')
+  assert.equal(g.nodes[0].water, 'river')
+  assert.equal(toShort(g), 'L.water:river~main@person')
+  assert.throws(() => fromShort('L.water:lake~main@person'), /Unknown layers setting/)
 })

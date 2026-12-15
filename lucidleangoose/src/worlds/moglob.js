@@ -212,6 +212,14 @@ export async function moglob(world, sun) {
           out.push(r.map((v) => v * SCALE))
       return out
     }
+    // Whether an eye (world units) is under the water: under the sea surface (globe.seaY) and over water the
+    // world knows (the areas above), so a tunnel, a basement or the ground under the quays is not. The finish's
+    // underwater fog reads it (field-gpu.js; the optics: the compositor's layers water, looks.js WATERS).
+    world.underwater = (eye) => {
+      const x = eye.x / SCALE,
+        z = eye.z / SCALE
+      return eye.y / SCALE < globe.seaY(x, z) && inWater(eye)
+    }
   }
   if (terrain) {
     const ground = new Group()
@@ -451,7 +459,11 @@ export async function moglob(world, sun) {
     treeDir = new Vector3(),
     metres = new Matrix4().makeScale(SCALE, SCALE, SCALE)
   // The fog is read each frame: the Night look replaces it (london.js setNight).
-  const globeCam = globeCamera(globe, { fog: () => world.scene.fog })
+  // Over the water (world.waterAreas) the eye may go 8 m under the surface: the underwater view (finish fog).
+  function inWater(q) {
+    return !!world.waterAreas?.(q).some((r) => q.x >= r[0] && q.x <= r[2] && q.z >= r[1] && q.z <= r[3])
+  }
+  const globeCam = globeCamera(globe, { fog: () => world.scene.fog, below: (q) => (inWater(q) ? 8 : 0) })
   world.moglob.globe = globeCam.state
   // Tools that move the camera (webmcp-world.js go_to) set up and limits before OrbitControls applies them.
   world.moglob.alignCamera = globeCam.update

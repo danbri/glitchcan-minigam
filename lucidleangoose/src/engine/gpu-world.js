@@ -144,12 +144,15 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
     if (world.rooks) rooks?.draw(pass)
     if (!withoutFields) drawFields(pass, view)
   }
+  // The water before the fields: a field body in water (env 7, field-shader.js surfaceFragment) blends its
+  // attenuated colour over the water and moves its depth just in front of the surface. drawFields runs after the
+  // depth copy that the fields' march stops at (field-gpu.js), so the water does not stop their rays.
   function drawFields(pass, view) {
+    if (view.drawWater) ocean.water(pass, view)
     fields ??= make(createLucidGPU)
     fields.draw(pass, view.world, view)
   }
   function finish(pass, view) {
-    if (view.drawWater) ocean.water(pass, view)
     meshes?.draw(pass, view, 'transparent')
     if (view.environment !== 'studio') {
       clouds ??= make(createSplatsGPU)

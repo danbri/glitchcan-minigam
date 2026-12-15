@@ -5,6 +5,7 @@
 import { Matrix4, Vector3 } from 'three'
 import { characterState } from './field-character.js'
 import { fleetState } from './field-fleet.js'
+import { waterState } from './field-water.js'
 
 // Explicit programs can be standalone effects (such as a flying lure), or
 // refer to a scene actor. The scene hierarchy owns that actor's visibility
@@ -23,10 +24,13 @@ export function fieldActors(view) {
     standalone.delete(program)
     if (!view.camera.layers.test(object.layers)) return
     // light: a group's own light model (userData.fieldLight: a placed cave, worlds/placed.js), for every field in it.
-    let light = null
+    // water: a group whose fields are in water (userData.fieldWater: the surface's y in that group's frame).
+    let light = null,
+      water = null
     for (let parent = object; parent; parent = parent.parent) {
       if (!parent.visible) return
       light ??= parent.userData.fieldLight ?? null
+      if (!water && parent.userData.fieldWater) water = { group: parent, surface: parent.userData.fieldWater.surface ?? 0 }
     }
     // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
     const fleet = object.fieldFleet
@@ -54,7 +58,7 @@ export function fieldActors(view) {
     )
       return
     const det = matrix.determinant()
-    if (det !== 0) actors.push({ program, matrix, animal, light, object, flipped: det < 0 !== viewFlip })
+    if (det !== 0) actors.push({ program, matrix, animal, light, water, object, flipped: det < 0 !== viewFlip })
   })
   for (const program of standalone) {
     const matrix = program === view.lureProgram ? view.actor?.matrixWorld : undefined
@@ -94,7 +98,8 @@ export function baseFieldState(state, view, economy, height) {
 /**
  * The state one actor (an entry of fieldActors) draws with: `state` itself, or `out` filled from it. A fleet
  * takes its light in env 5 (field-fleet.js); an animal its own frame (env 2, 3 when sparring); the character
- * of world.crumble the world's light (env 4, field-character.js). The eye and sun are actor-local: Squibb's
+ * of world.crumble the world's light (env 4, field-character.js); a body in water the water's (env 7,
+ * field-water.js). The eye and sun are actor-local: Squibb's
  * mouth and crystal light must never leak into unrelated fields.
  */
 export function actorFieldState(out, state, actor, { world, eye, camera, height }) {
@@ -109,6 +114,7 @@ export function actorFieldState(out, state, actor, { world, eye, camera, height 
     return out
   }
   if (actor.light && matrix) return caveState(out, state, actor.light(), matrix)
+  if (actor.water && matrix) return waterState(out, state, { world, water: actor.water, matrix })
   if (world.crumble?.fieldProgram && program === world.crumble.fieldProgram) {
     out.set(state)
     return characterState(out, { world, actor: world.crumble, matrix, eye, camera, height })
