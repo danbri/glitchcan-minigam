@@ -678,16 +678,20 @@ Record and tables: docs/geckopeach-20261215.md, "Woman voice"
   with wide lips (lipAp mean 1.56 cm, man 1.31; /AA/ at the 2.80 cm bound) and larger mode weights. That also made her
   vowels 2-3 dB too bright above 1 kHz against CMU ARCTIC slt; with the man's shapes the band levels match slt within
   0.5 dB and H1-H2 / H1-A1 / H1-A3 are 5.2 / 1.1 / 24.8 dB (slt 4.6 / 0.8 / 25.7) with no source change.
-- Fix: `vowelsFor(vowelTable, voice)` (voices.js): shapes from `voice.shapes`, durations and targets from
-  `voice.group`. Every caller of the vowel table must use it (geckopeach.js and the tools do). Woman: `shapes: 'man'`,
-  `tractCm: 13.9` (38 sections at 48 kHz; 37 sections fail check.mjs on "hood" F2 in the formant backend).
+- Fix: `vowelsFor(vowelTable, voice)` (voices.js): `voice.shapeMix` of the shapes of `voice.shapes`, the rest the
+  voice's own fit; durations and targets from `voice.group`. Every caller of the vowel table must use it
+  (geckopeach.js and the tools do). Woman: `shapes: 'man', shapeMix: 0.5`, 13.6 cm. The full man's shapes fail the
+  tightened check.mjs bounds (LPC F1-F3 10%, area function 6%: /i/ F1 391 vs 437 Hz); mix 0.6 and over fail, and
+  mixing at a tract length other than the woman's fit (13.9 cm) fails.
 - Per-voice fields (engine.js): `wall` (voice bar; woman 4 matches slt closures), `fricLevel` (supraglottal noise; woman
   1.8 matches slt /s sh z t/), `lipNoise` (woman 1.1 under fricLevel, so /f/ keeps -27 dB), and for experiments
   `returnScale` (LF return phase) and `openReflection` (source-tract coupling). Man, boy and girl render byte-identical.
-- Result (50 sentences, corpus WER clean / phone): parakeet-tdt 26.0 / 32.8 -> 21.6 / 30.3 (man 18.1 / 25.2);
-  whisper-small 35.4 / 47.1 -> 28.0 / 32.8 (man 30.3 / 31.3).
+- Result on master 17aa0ae2+ (50 sentences, corpus WER clean / phone): parakeet-tdt 21.1 / 29.8 -> 20.9 / 26.5
+  (man 17.0 / 23.2); whisper-small 27.0 / 35.4 -> 25.4 / 30.8 (man 26.5 / 28.8); whisper-base (tune.py) clean / tel
+  40.9 / 46.4 -> 33.9 / 38.7. The phone band gains most. On the older master the full man's shapes gained more
+  (whisper-small phone 47.1 -> 32.8).
 - Retraining still owed (not done): non-uniform scaling per group (shorter pharynx) and a fit prior towards the man's
-  shapes with a lip bound near 2.3 cm, at 13.9 cm; then compare with `shapes: 'man'` by the same two judges. Boy and
+  shapes with a lip bound near 2.3 cm; then compare with `shapes: 'man', shapeMix: 0.5` by the same two judges. Boy and
   girl also hit the 2.80 cm lip bound in /AA/; check them the same way.
 - The judges prefer slower speech (all segments 1.2x faster: +7.6 points; 1/0.81 slower: -10): do not mistake a rate
   change for a voice fix. The engine is already slower than slt (9.4 against 13.2 phones/s).

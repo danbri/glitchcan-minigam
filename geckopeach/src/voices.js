@@ -7,10 +7,10 @@
 // (glottal reflection in the open phase); engine.js and planner.js read them.
 export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2 },
-  // woman: the man's vowel shapes (shapes) in a 13.9 cm tract (38 sections at 48 kHz), her own durations and formant
-  // targets (group). fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) and wall 4 match CMU ARCTIC slt
+  // woman: vowel shapes half-way to the man's (shapes, shapeMix), her own durations and formant targets (group).
+  // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) and wall 4 match CMU ARCTIC slt
   // (/s sh z t/ levels, voiced closures). Why: the geckopeach skill, "Woman voice".
-  woman: { group: 'woman', shapes: 'man', tractCm: 13.9, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 4, accent: 0.22 },
+  woman: { group: 'woman', shapes: 'man', shapeMix: 0.5, tractCm: 13.6, f0: 196, Rd: 0.95, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 4, accent: 0.22 },
   boy: { group: 'boy', tractCm: 12.4, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, accent: 0.2 },
   girl: { group: 'girl', tractCm: 12.2, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22 },
 }
@@ -96,21 +96,28 @@ export const VOICE_KNOB_RANGES = {
   reduceFunc: [0, 0.8],
 }
 
-// The vowel table a voice plays: shapes (area-function weights, p20/p80) from voice.shapes, durations (durMs)
+// The vowel table a voice plays: shapes (area-function weights, p20/p80) mixed towards voice.shapes, durations (durMs)
 // and formant targets from voice.group. Without voice.shapes it is the group's own table. The woman uses the man's
-// shapes in her shorter tract (geckopeach skill, "Woman voice"): her own fits at 13.6 cm reached the women's
-// formants only with wide lips and extreme modes (lipAp 2.2-2.8 cm in /a o e/), and played 4-10 points worse.
+// shapes, half of them (shapeMix 0.5; geckopeach skill, "Woman voice"): her own fits at 13.6 cm reached the women's
+// formants only with wide lips and larger modes (lipAp 2.2-2.8 cm in /a o e/), and played worse to every judge.
 const mixed = new WeakMap()
 export function vowelsFor(vowelTable, voice) {
   const own = vowelTable.groups[voice.group]
   if (!voice.shapes || voice.shapes === voice.group) return own
   let m = mixed.get(vowelTable)
   if (!m) mixed.set(vowelTable, (m = {}))
-  const key = voice.group + '/' + voice.shapes
+  const key = voice.group + '/' + voice.shapes + '/' + (voice.shapeMix ?? 1)
   if (!m[key]) {
     const src = vowelTable.groups[voice.shapes]
     m[key] = {}
-    for (const v of Object.keys(own)) m[key][v] = src[v] ? { ...src[v], durMs: own[v].durMs, target: own[v].target } : own[v]
+    // shapeMix: share of the other group's shape (1 = all of it); the rest is the voice's own fit.
+    const w = voice.shapeMix ?? 1
+    const mix = (a, b) => (a && b ? a.map((x, i) => x + w * (b[i] - x)) : a)
+    for (const v of Object.keys(own)) {
+      const o = own[v]
+      const t = src[v]
+      m[key][v] = t ? { ...o, p: mix(o.p, t.p), p20: mix(o.p20, t.p20), p80: mix(o.p80, t.p80) } : o
+    }
   }
   return m[key]
 }

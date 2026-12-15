@@ -816,7 +816,7 @@ The real-speaker vowel classifier: woman 9/12, the same woman at F0 110 Hz 11/12
 | woman, the man's shapes, her own durations, 13.6 cm | 0.384 | 0.447 |
 | woman, the man's shapes, her own durations, 13.9 cm | 0.397 | 0.428 |
 | the man's table and everything 1/0.81 slower | 0.316 | 0.419 |
-| **adopted**: man's shapes, own durations, 13.9 cm, fricLevel 1.8, lipNoise 1.1, wall 4 | **0.372** | **0.402** |
+| man's shapes, own durations, 13.9 cm, fricLevel 1.8, lipNoise 1.1, wall 4 (fails the later check bounds) | 0.372 | 0.402 |
 
 Paired SE per set is 0.02-0.07. Reading:
 - **F0 is not the cause.** The woman at the man's F0 is no better; the man at 196 Hz loses 1 point clean, 2.5 tel.
@@ -835,28 +835,39 @@ Paired SE per set is 0.02-0.07. Reading:
 
 ### Fix (voices.js, engine.js, tract-core.js)
 
-- `vowelsFor(vowelTable, voice)` in voices.js: a voice plays the shapes (`p`, `p20`, `p80`) of `voice.shapes` with the
-  durations and targets of `voice.group`. All callers (geckopeach.js, render.mjs, rule-variants.mjs, ceiling.mjs,
-  obstruents.mjs, frontend-audit.mjs) use it. The woman: `shapes: 'man'`, `tractCm: 13.9` (38 sections at 48 kHz;
-  13.6 cm is 37 sections and fails check.mjs's formant-backend bound on "hood", F2 13.9%). 13.9 cm is near the
-  typical adult female tract (about 14-14.5 cm). check.mjs: woman worst F1/F2 error 11.9% (heed F1), formant backend
-  11.2%.
-- Per-voice fields read by engine.js: `wall` (voice bar level; woman 4: /b d g/ closures -23.0 -18.4 -23.2 dB, slt
-  -18.5 -13.0 -24.6), `fricLevel` (supraglottal noise; woman 1.8: /s/ -13.3 dB (slt -12.5), /sh/ -10.0 (-11.2),
-  /z/ centroid 4.2 kHz (5.95; was 2.9 with the new shapes), /t/ burst -11.8 (-10.7)), and `lipNoise` lowered 2 to 1.1
-  so /f/ keeps its level under fricLevel. `returnScale` (LF return phase) and `openReflection` (glottal reflection in
+- `vowelsFor(vowelTable, voice)` in voices.js: a voice plays `voice.shapeMix` of the shapes (`p`, `p20`, `p80`) of
+  `voice.shapes` and the rest of its own fit, with the durations and targets of `voice.group`. All callers
+  (geckopeach.js, render.mjs, rule-variants.mjs, ceiling.mjs, obstruents.mjs, frontend-audit.mjs) use it.
+- Adopted: `shapes: 'man', shapeMix: 0.5`, tract 13.6 cm, so the lips are half-way between her fit and the man's.
+  The full man's shapes (the rows above) fail the check.mjs vowel bounds that another session tightened the same
+  day (LPC F1-F3 within 10%, area-function F1-F3 within 6%): a uniformly scaled man has /i/ F1 391 Hz against the
+  women's 437 (10.4%). Mix 0.5 at 13.6 cm: LPC 9.6% (heed F1), formant backend 7.3%, area function 4.5%; mix 0.6 and
+  over, and any mix at 13.9 cm, fail.
+- Per-voice fields read by engine.js: `wall` (voice bar level; woman 4), `fricLevel` (supraglottal noise; woman 1.8)
+  and `lipNoise` lowered 2 to 1.1 so /f/ keeps its level under fricLevel. Adopted voice against slt (before -> now,
+  slt): /b d g/ closures -32.2 -29.3 -34.9 -> -22.6 -20.9 -25.5 dB (-18.5 -13.0 -24.6); /s/ -15.2 -> -10.4 (-12.5);
+  /z/ -10.0 -> -9.8 dB, centroid 3.78 -> 5.67 kHz (-6.8, 5.95); /sh/ -11.9 -> -9.6 (-11.2); /f/ -26.7 -> -27.3
+  (-26.5); /t/ burst -13.5 -> -11.7 (-10.7). Vowel bands -2.2 -4.7 -16.6 -22.3 -29.1 dB (slt -2.4 -4.6 -16.6 -23.0
+  -30.3); H1-H2 / H1-A1 / H1-A3 5.5 / 1.3 / 24.6 dB (slt 4.6 / 0.8 / 25.7). `returnScale` (LF return phase) and `openReflection` (glottal reflection in
   the open phase) exist for experiments; no voice sets them. Man, boy and girl renders are byte-identical to before.
 
 ### Result (50 Harvard sentences, lists 1-5; corpus WER, judges' own normalising, augments `clean`, `phone`)
 
-| judge | woman before clean / phone | woman now | man (unchanged) |
-|---|---|---|---|
-| parakeet-tdt | 26.0 / 32.8 | 21.6 / 30.3 | 18.1 / 25.2 |
-| whisper-small | 35.4 / 47.1 | 28.0 / 32.8 | 30.3 / 31.3 |
-| whisper-base (tune.py, mean per sentence, clean / tel) | 41.7 / 49.4 | 37.2 / 40.2 | 39.7 / 41.6 |
+Two baselines, because master moved during this work: `9c283758` (before), and `17aa0ae2` + `f3923211` (another
+session's VC transitions, velar pinch, /r l/ and the /h/ onset; it alone took the woman from 26.0 to 21.1 on Parakeet).
+The adopted voice (mix 0.5, 13.6 cm, wall 4, fricLevel 1.8, lipNoise 1.1) is measured on the second.
 
-Paired differences now - before (per sentence, +- SE): parakeet clean -4.5 +- 2.3, phone -3.5 +- 3.0; whisper-small
-clean -7.7 +- 2.3, phone -14.9 +- 3.9. The gap to the man on Parakeet clean went from 7.9 to 3.5 points.
+| judge | woman, 9c283758 | woman, master 17aa0ae2+ | adopted woman (same master) | man (same master) |
+|---|---|---|---|---|
+| parakeet-tdt clean / phone | 26.0 / 32.8 | 21.1 / 29.8 | 20.9 / 26.5 | 17.0 / 23.2 |
+| whisper-small clean / phone | 35.4 / 47.1 | 27.0 / 35.4 | 25.4 / 30.8 | 26.5 / 28.8 |
+| whisper-base (tune.py, mean per sentence) clean / tel | 41.7 / 49.4 | 40.9 / 46.4 | 33.9 / 38.7 | |
+
+Paired differences adopted - master woman (per sentence, +- SE): parakeet clean -0.1 +- 2.6, phone -3.2 +- 2.3;
+whisper-small clean -1.7 +- 1.9, phone -4.8 +- 2.5; whisper-base clean -7.0 (sets -4.3 +- 4.6, -10.3 +- 6.8, -8.1 +- 3.5),
+tel -7.7. On the old master the full man's shapes (13.9 cm) gave parakeet clean -4.5 +- 2.3, phone -3.5 +- 3.0 and
+whisper-small clean -7.7 +- 2.3, phone -14.9 +- 3.9: part of that gain is now in master's consonant transitions, and
+half of the shape change is what the tightened vowel check allows. The man, boy and girl are unchanged.
 
 ### Vowel retraining that would be needed (not done here; vowels belong to another session)
 
@@ -866,5 +877,6 @@ clean -7.7 +- 2.3, phone -14.9 +- 3.9. The gap to the man on Parakeet clean went
    `TRACT_CM` in train-vowels.mjs set to 13.9.
 2. A prior in the fit: pull each woman shape towards the man's shape for the same vowel, and a lip-aperture bound
    near the man's (lipAp at most about 2.3 cm); boy and girl also sit at the 2.80 cm bound in /AA/.
-3. Then compare the retrained woman group with `shapes: 'man'` by the method above (both judges, 50 sentences) before
-   removing `shapes`.
+3. Then compare the retrained woman group with `shapes: 'man', shapeMix: 0.5` by the method above (both judges, 50
+   sentences) before removing `shapes`. The aim: her own formants (the check bounds) with the man's lip and mode
+   ranges.
