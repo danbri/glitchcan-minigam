@@ -399,6 +399,9 @@ game". So the placed versions became the only versions: one engine, the scenes a
   page's world (`lend()`: `whaleRun`, `sparring`, `character`, `dragon`), so the page's panels, chapter buttons,
   sound (`whale-player.js`), agent controls (`registerActors` in `agent-control.js`) and titles work on it with no
   scene load; `onFocus` tells `main.js` (`placedFocus`) to refresh them.
+- **The focused scene's camera lets go.** The whale's follow camera made `go_to` refuse ("the camera follows the
+  whale"), so the person could not be sent from the dock to Ken Wood (found by `placed-browser.mjs` after the
+  retirement). `go_to` on the person's view now releases a placed scene's follow (`followHeld`) and moves.
 - **The scene's camera in the anchor's frame.** `frameCamera(group, inner)` runs a scene's own follow camera
   (`whaleCamera(run)`, moved to `whale-run.js`; the foxes' reframing camera) in the anchor's frame: the camera and the
   orbit target go into the scene's metres, the scene's camera moves them, and they come back.

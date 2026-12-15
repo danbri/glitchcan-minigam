@@ -1597,7 +1597,13 @@ export function worldTools(host) {
       const s = g ? g.scale : 1
       target = args.point.map((v) => v * s)
     } else refuse('Give a world, a view, a place, lon and lat, or point.')
-    const f = following()
+    let f = following()
+    // A placed scene's camera (the focused whale, worlds/placed.js lend) lets the person's view go when it is sent
+    // elsewhere: the scene is a place in the world, not a scene to leave (docs/multiverse-20261215.md 0c).
+    if (f && camOf().id === 'person' && !chosenFollow() && world()?.moglob?.placed?.focus()) {
+      player().followHeld = true
+      f = null
+    }
     if (f && camOf().id !== 'person')
       refuse('Camera ' + camOf().id + ' follows ' + name(f) + '; set_camera {"camera": "' + camOf().id + '", "follows": "none"} frees it.')
     if (f && chosenFollow())

@@ -319,7 +319,7 @@ async function oneEarth() {
   await tool('go_to', { lon: 15.211, lat: 38.7937, range_m: 4000, heading_deg: 160, pitch_deg: 30, animate: false })
   await shotAs('stromboli')
   // 4 km is past the scene's leave radius (2.2 km): back to the terrace, and the scene streams in again.
-  await tool('go_to', { link: placedLink(hearth) })
+  await tool('go_to', { lon: hearth.anchor.lon, lat: hearth.anchor.lat, range_m: hearth.view.range, heading_deg: hearth.view.heading, pitch_deg: hearth.view.pitch, animate: false })
   check("Squibb's home streams in again from the terrace", await until('squibb-hearth', 'active', 180000), await stats())
   // Down the shaft: a point in the chamber, from the frame metres of the anchor.
   const inside = await page.evaluate(() => {

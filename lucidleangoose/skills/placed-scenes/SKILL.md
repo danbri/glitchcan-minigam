@@ -146,7 +146,9 @@ Owner rule: delete the old scene only when the placed one shows what it showed, 
 - **Focus lends, the page's UI stays.** Do not write scene-specific panels for placed scenes. The focused scene lends
   its handles (`lend()` with getters: `whaleRun`, `sparring`, `character`, `dragon`) and `onFocus` tells `main.js`
   (`placedFocus`) to refresh the panels, sound, agent list (`registerActors`) and titles.
-- **Cameras:** wrap a scene's follow camera with `frameCamera(group, inner)`; it works in the scene's metres.
+- **Cameras:** wrap a scene's follow camera with `frameCamera(group, inner)`; it works in the scene's metres. A
+  lent follow camera must let go: `go_to` refused while the whale's camera followed, so the person was stuck at the
+  dock. `go_to` now sets `followHeld` when the follow is a placed scene's.
 - **Coupled shaders:** a pass that read a top-level world object (`gpu-ocean.js` and `whale`) takes the object's frame
   in its uniforms instead (`whaleFrame`), so any anchor, heading and scale works.
 - **Events in links:** chapters and matchups are `manual` events; `event=` asks for them. Requested events fire
