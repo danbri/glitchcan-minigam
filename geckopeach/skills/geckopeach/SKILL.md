@@ -873,3 +873,11 @@ Findings to keep in mind before changing the tract:
 - So the engine's F1 bandwidth is right for the wrong reason; fix the lip filter and a wall loss together.
 - A planar 2D grid with height = diameter is 190-320 cents off: never use plain 2D as a reference.
 - The FDTD agrees with the 1D line + piston load within 0.4% on a uniform tube; 1 mm grid error is 0-1% low.
+
+## Woman voice bar (four-judge rule)
+
+When two judges disagree on a change, do not follow one of them: score all four harness judges (Whisper small.en,
+Parakeet-TDT, Moonshine, HuBERT), take the setting with the best mean change, and reject any setting that makes one
+judge-condition worse by more than 2 paired-bootstrap SE. Whisper liked a loud woman voice bar and Parakeet heard it as
+a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table in docs/geckopeach-errors-20261215.md,
+"Woman voice bar: four-judge tie-break").

@@ -416,3 +416,21 @@ All parts of the stop fix help Parakeet. The woman's Whisper words that changed 
 - "drug store" became "drugstore" (a scoring artefact, 2 errors).
 
 The Whisper bisection (folders Rwall, Rbar, Rexp, Rp, Wlo, Whi) was not finished, so no fix was taken. Open.
+
+## Woman voice bar: four-judge tie-break (2026-12-15)
+
+After the stop fix (00770818), Whisper small.en scored the woman worse and Parakeet scored her better. The cause is her
+voice-bar level `wall` (bisect record above). The judges pull in opposite directions, so the decision used all four
+harness judges: the setting with the best mean change, with no judge-condition worse by more than 2 SE. Woman, 50
+Harvard sentences, change in WER points against master (wall 1.6), ± paired bootstrap SE:
+
+| setting | Whisper clean/tel | Parakeet clean/tel | Moonshine clean/tel | HuBERT clean/tel | mean | rule |
+|---|---|---|---|---|---|---|
+| wall 4, new filter | −3.3±1.7 / −2.0±1.3 | +2.0±1.6 / +0.5±1.5 | −1.0±1.2 / +1.5±1.7 | −2.3±1.6 / +3.6±1.5 | −0.13 | fail (HuBERT tel) |
+| wall 2.4 (boy 1.6) | −0.5±0.3 / −3.3±1.7 | +1.5±0.9 / +0.5±1.4 | +0.8±1.1 / 0.0±1.4 | −2.8±0.9 / −0.5±1.2 | −0.54 | pass |
+| old one-pole voice bar | −5.3±2.2 / −4.6±1.4 | +4.1±2.1 / +7.6±2.8 | +2.3±1.7 / +5.9±2.6 | +4.8±1.7 / +2.0±1.6 | +2.10 | fail |
+
+Boy with wall 1.6 (previously the default): Parakeet −1.3±1.2 / −1.8±1.3, Whisper +0.5±0.5 / +0.8±1.5.
+Taken: woman `wall` 2.4, boy `wall` 1.6. The gain is small (about half a point on the four-judge mean); its value is that
+no judge now prefers the old setting by more than noise. Scorer: `scratchpad/stopbis/score4.py` (not committed; the
+same paired SE as `tools/errors/wer.py`, extended to Moonshine and HuBERT).
