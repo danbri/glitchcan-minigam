@@ -89,6 +89,7 @@ export function createTraffic(graph, options = {}) {
     obstacles = null,
     groundAt = null,
     prefix = '',
+    hailReach = HAIL_REACH,
   } = options
   let levels = options.levels ?? null
   const tier = typeof options.tier === 'object' ? { ...TRAFFIC_TIERS.desktop, ...options.tier } : TRAFFIC_TIERS[options.tier] ?? TRAFFIC_TIERS.desktop
@@ -1643,7 +1644,7 @@ export function createTraffic(graph, options = {}) {
       const s = Math.max(6, Math.min(L.len - 6, hit.s))
       // driving times to the person (a search backwards from the kerb), again each 10 s while no taxi comes
       if (!h.times || t - h.timesAt > 10) {
-        h.times = timesTo(graph, hit.id, s, { now: t, maxSeconds: HAIL_REACH })
+        h.times = timesTo(graph, hit.id, s, { now: t, maxSeconds: hailReach + 60 })
         h.timesAt = t
       }
       let best = null,
@@ -1651,7 +1652,7 @@ export function createTraffic(graph, options = {}) {
       for (const c of cars) {
         if (!c.taxi || c.fare || c.agent || c.uturn || !['drive', 'rank', 'park', 'pause'].includes(c.state)) continue
         const T0 = h.times.get(c.link)
-        if (T0 == null) continue
+        if (T0 == null || T0 > hailReach + 10) continue
         // from where the car is on its link; on the person's link already past them: round the block (not counted)
         let time = T0 - c.s / links[c.link].speed
         if (time < 0) continue
@@ -1678,9 +1679,10 @@ export function createTraffic(graph, options = {}) {
     }
   }
   /**
-   * No free taxi within HAIL_REACH of a hail: one comes into the loaded roads out of sight, on a road the search
+   * No free taxi within hailReach of a hail: one comes into the loaded roads out of sight, on a road the search
    * reached (30 s or more away, past the near ring from the eye), taken from the per-road counts of the roads that
-   * are not loaded when there are any (the number of cars stays the same), else one more.
+   * are not loaded when there are any, else a free cab out of sight and out of reach moves there (the number of
+   * cars stays the same either way).
    */
   function taxiFromCounts(h) {
     let pick = -1,
@@ -1703,11 +1705,23 @@ export function createTraffic(graph, options = {}) {
           g.taxi--
           return arrival(pick)
         }
-    return arrival(pick)
+    // no count to take: a free cab out of sight and out of reach leaves (the number of cabs stays the same; the
+    // crowd hails all the time, and one more cab a hail filled the roads)
+    let far = null,
+      fd = (nearR.r + 40) ** 2
+    for (const c of cars) {
+      if (!c.taxi || c.fare || c.agent || c.uturn || c.state === 'rank' || (h.times.get(c.link) ?? Infinity) <= hailReach) continue
+      const d = (c.x - ex) ** 2 + (c.z - ez) ** 2
+      if (d > fd) (fd = d), (far = c)
+    }
+    if (!far) return null
+    removeCar(far)
+    stats.hailMoves = (stats.hailMoves ?? 0) + 1
+    return arrival(pick, false)
   }
-  function arrival(id) {
+  function arrival(id, more = true) {
     const c = makeCar(taxi, id, links[id].len / 2, 0)
-    stats.hailSpawns = (stats.hailSpawns ?? 0) + 1
+    if (more) stats.hailSpawns = (stats.hailSpawns ?? 0) + 1
     return c
   }
 

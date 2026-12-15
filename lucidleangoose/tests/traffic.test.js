@@ -8,6 +8,8 @@ import { createSearch, planRoute } from '../src/engine/traffic/route.js'
 import { createTraffic, idm, IDM } from '../src/engine/traffic/traffic.js'
 import { belowStreet, trafficOptions } from '../src/worlds/moglob-traffic.js'
 import { tunnelIndex } from '../src/engine/traffic/tunnels.js'
+import { createTrafficView } from '../src/engine/traffic/traffic-view.js'
+import { MIN_PX, createTrafficDots, pixelsAt } from '../src/engine/traffic/traffic-dots.js'
 import { TITAN_STREET, robotaxiOptions, titanStations, titanStreets } from '../src/worlds/robotaxis.js'
 
 /** A grid of streets n x n nodes, `step` metres apart; the first row is a primary road. */
@@ -297,15 +299,21 @@ test('Traffic: a hail goes to the free taxi with the shortest driving time, not 
   assert.ok(times.has(cab.link), 'the cab is on a road the search reached')
 })
 
-test('Traffic: a hail with no free taxi in reach brings one in out of sight', () => {
+test('Traffic: a hail with no free taxi in reach: one out of sight moves there, and the number of cars stays', () => {
   const g = grid()
-  const tr = createTraffic(g, { count: 10, taxis: 0, seed: 4, places: () => PLACES, tier: { ...ALL_NEAR, near: 60 } })
+  // a reach of 5 s: no cab is that close
+  const tr = createTraffic(g, { count: 10, taxis: 3, seed: 4, places: () => PLACES, hailReach: 5, tier: { ...ALL_NEAR, near: 60 } })
   tr.populate()
-  const before = tr.stats.cars
+  const before = tr.cars.length
   const h = tr.hail({ x: 362, z: 240, to: { x: 120, z: 480, name: 'home' } })
-  for (let f = 0; f < 30 * 240 && h.state !== 'done'; f++) tr.step(1 / 30, [300, 1.6, 300])
-  assert.equal(tr.stats.hailSpawns, 1)
-  assert.ok(tr.stats.cars >= before, 'a car came in')
+  let most = before
+  for (let f = 0; f < 30 * 240 && h.state !== 'done'; f++) {
+    tr.step(1 / 30, [300, 1.6, 300])
+    most = Math.max(most, tr.cars.length)
+  }
+  assert.equal(tr.stats.hailMoves, 1)
+  assert.equal(tr.stats.hailSpawns ?? 0, 0)
+  assert.equal(most, before, 'no more cars than before')
   assert.equal(h.state, 'done', 'hail ended ' + h.state)
 })
 
@@ -382,4 +390,31 @@ test('Traffic: Drift City robotaxis on the street lines, on the right, clear of 
   assert.ok(tr.stats.trips > 5, 'trips ' + tr.stats.trips)
   assert.equal(robotaxiOptions('#titancity?traffic=12').count, 12)
   assert.ok(robotaxiOptions('#titancity', 'phone').count < robotaxiOptions('#titancity').count)
+})
+
+test('Traffic: every car the fleets do not draw is a dot of at least MIN_PX, near and from 7 km', async () => {
+  const { Matrix4, Vector3 } = await import('three')
+  const g = grid()
+  const tr = createTraffic(g, { count: 60, taxis: 12, seed: 3, places: () => PLACES, tier: ALL_NEAR })
+  tr.populate()
+  for (let f = 0; f < 30; f++) tr.step(1 / 30, [300, 1.6, 300])
+  const fleet = () => ({ place() {}, update: () => ({ draws: 1, triangles: 0, live: [0, 0], baked: 0, far: 0 }) })
+  const dots = createTrafficDots({ max: 200 })
+  const view = createTrafficView(tr, { fleets: { cab: fleet(), car: fleet() }, slots: { cab: 4, car: 8 }, distance: 200, dots })
+  const opts = { fov: 50, height: 844 }
+  let s = view.update([300, 30, 300], 1, opts)
+  assert.equal(s.drawn + s.dots, tr.cars.length, 'every car drawn once')
+  assert.ok(s.drawn <= 12 && s.dots > 0)
+  s = view.update([300 - 5000, 3000, 300 + 5000], 1, opts)
+  assert.equal(s.dots, tr.cars.length, 'from 7 km every car is a dot')
+  const M = new Matrix4(),
+    S = new Vector3(),
+    P = new Vector3()
+  for (let i = 0; i < s.dots; i++) {
+    dots.mesh.getMatrixAt(i, M)
+    S.setFromMatrixScale(M)
+    P.setFromMatrixPosition(M)
+    const d = Math.hypot(P.x - (300 - 5000), P.y - 3000, P.z - (300 + 5000))
+    assert.ok(pixelsAt(S.z, d, 50, 844) >= MIN_PX * 0.98, 'dot long enough on screen')
+  }
 })

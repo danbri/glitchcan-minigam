@@ -18,6 +18,7 @@ import { createLaneGraph } from '../engine/traffic/lanes.js'
 import { createRoadStream } from '../engine/traffic/road-stream.js'
 import { createTraffic } from '../engine/traffic/traffic.js'
 import { createTrafficView } from '../engine/traffic/traffic-view.js'
+import { createTrafficDots } from '../engine/traffic/traffic-dots.js'
 import { crowdHails } from '../engine/traffic/hails.js'
 import { trafficFacade } from '../engine/traffic/tools.js'
 import { tunnelIndex } from '../engine/traffic/tunnels.js'
@@ -156,11 +157,17 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
     car: createSdfFleet({ doc: carDocument(cab), world, max: options.slots.car, name: 'Cars', budget: options.budget, distances: options.distances }),
   }
   for (const f of Object.values(fleets)) root.add(f.root)
+  // every other car as a dot of at least a few pixels (the aerial view: streams of moving points)
+  const dots = createTrafficDots({ max: Math.ceil(options.count * 1.6) + (options.rank ?? 0) + 256 })
+  root.add(dots.mesh)
   world.add('moglobTraffic', root, null, 'Traffic')
-  world.cleanup(() => Object.values(fleets).forEach((f) => f.dispose()))
+  world.cleanup(() => {
+    Object.values(fleets).forEach((f) => f.dispose())
+    dots.dispose()
+  })
   // cars in a tunnel are drawn only when the ground is see-through (the compositor's below-ground layer,
   // ?comp=under; compositor-view.js sets world.belowGround)
-  const view = createTrafficView(traffic, { fleets, slots: options.slots, distance: options.distances[2], hidden: (c) => c.under && !world.belowGround })
+  const view = createTrafficView(traffic, { fleets, slots: options.slots, distance: options.distances[2], hidden: (c) => c.under && !world.belowGround, dots })
   // ?edit=cab or ?edit=car: the Node editor edits that scene; Apply recompiles it for every car of the kind
   const edited = options.edit ? fleets[options.edit] : null
   if (edited?.setDocument)
