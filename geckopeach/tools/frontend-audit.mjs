@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { loadLexicon, textToPhrases, wordPhones } from '../src/g2p.js'
 import { plan } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
 
 const offI = process.argv.indexOf('--off')
@@ -151,7 +151,7 @@ console.log(JSON.stringify(summary, null, 1))
 
 if (process.argv.includes('--render')) {
   const voice = VOICES.man
-  const table = vowelTable.groups[voice.group]
+  const table = vowelsFor(vowelTable, voice)
   const oi = process.argv.indexOf('--only')
   const want = (c) => oi < 0 || process.argv[oi + 1].split(',').includes(c)
   const manifest = []

@@ -15,14 +15,14 @@ import { fileURLToPath } from 'node:url'
 import { loadLexicon, textToPhrases } from '../src/g2p.js'
 import { plan } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 const vowelTable = JSON.parse(readFileSync(here('../data/vowels.json'), 'utf8'))
 const VOICE = VOICES.man
-const TABLE = vowelTable.groups[VOICE.group]
+const TABLE = vowelsFor(vowelTable, VOICE)
 const FS = 48000
 
 // The correction per segment: articulator target offsets (added to the rule target over the segment's window),

@@ -227,13 +227,14 @@ export class Glottis {
     // Targets, written by the voice every control block.
     this.target = { f0: 120, Rd: 1.2, voicing: 0, aspiration: 0, turb: 0, jitter: 0.006, shimmer: 0.04, vibratoHz: 0, vibratoDepth: 0 }
     this.vibPhase = 0
+    this.returnScale = 1 // per voice (voices.js returnScale), set by engine.js
   }
   newPeriod() {
     const g = this.target
     const j = 1 + g.jitter * this.rng()
     this.periodF0 = Math.max(30, this.f0 * j * (1 + this.wander))
     this.periodAmp = 1 + g.shimmer * this.rng()
-    this.shape = lfShape(g.Rd * VOICE_KNOBS.rdScale, VOICE_KNOBS.returnPhase)
+    this.shape = lfShape(g.Rd * VOICE_KNOBS.rdScale, VOICE_KNOBS.returnPhase * this.returnScale)
   }
   // Returns the source sample; this.openness is the open-phase gate (0..1).
   step() {
@@ -519,6 +520,8 @@ export class VoiceCore {
     this.bLpK = 1
     this.bLpHz = 0
     this.wall = 0
+    this.openReflection = GLOTTAL_REFLECTION // per voice (voices.js openReflection), set by engine.js
+    this.wallScale = 1 // per voice (voices.js wall), set by engine.js
     this.burstPrev = 0
     this.fric = { gain: 0, at: n - 2, freq: 5000, outside: false }
     this.burst = 0 // envelope
@@ -653,6 +656,10 @@ export class VoiceCore {
       const src = this.glottis.step()
       // Flow through a vibrating glottis is pulsed, and so is the noise it drives.
       const vib = Math.min(1, this.glottis.target.voicing)
+      // Source-tract coupling: in the open phase the glottis is a lower impedance, so less of the wave returning
+      // to it is reflected (per voice, voices.js openReflection; default = the closed value, no coupling).
+      if (this.openReflection !== GLOTTAL_REFLECTION)
+        tr.glottalReflection = GLOTTAL_REFLECTION - (GLOTTAL_REFLECTION - this.openReflection) * vib * (this.glottis.openness === 1 ? 1 : 0)
       // Turbulence source: white noise, low-passed once at the place's corner
       // (the eddy size sets the top of the band), high-passed at 500 Hz.
       // Injected as a pressure source and heard as volume velocity, so it is
@@ -701,7 +708,7 @@ export class VoiceCore {
       this.wall += (src - this.wall) * wallK
       // A faint floor (breath, room): closures were digital silence (-110 dB), the real speaker's -45 to -60 dB.
       this.floorLp += (this.rng() - this.floorLp) * 0.15
-      y = y * 0.5 + direct + this.wall * K.wallGain + this.floorLp * K.floor
+      y = y * 0.5 + direct + this.wall * K.wallGain * this.wallScale + this.floorLp * K.floor
       // Radiation at the lips is close to a differentiator. The LF source is
       // already the derivative of glottal flow, so the volume velocity out of
       // the lips is already the radiated pressure: no second derivative (one

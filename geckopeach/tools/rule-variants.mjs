@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { textToPhrases, loadLexicon, lexiconSize } from '../src/g2p.js'
 import { plan } from '../src/planner.js'
 import { Engine } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import { VOWELS, CONS } from '../src/phonemes.js'
 import { FormantCore } from '../src/formant.js'
 import { ruleSegments, ruleTrack, RuleCore, ScaledFormantCore } from '../src/formant-rules.js'
@@ -158,7 +158,7 @@ function runEngine(score, voice, fs, backend, makeCore, seed = 7) {
 export function renderVariant(text, voiceName = 'man', fs = 48000, variant = 'rule', opts = {}) {
   const voice = VOICES[voiceName]
   const phrases = textToPhrases(text)
-  let score = plan(phrases, voice, vowelTable.groups[voice.group], opts)
+  let score = plan(phrases, voice, vowelsFor(vowelTable, voice), opts)
   const esp = variant.endsWith('-esp')
   if (esp) score = warpScore(score, espeakDurations(score.segments, text).dur)
   if (variant === 'formant-x110') return { score, ...runEngine(score, voice, fs, 'formant', (n) => new ScaledFormantCore(fs, n, 7, 1.1)) }

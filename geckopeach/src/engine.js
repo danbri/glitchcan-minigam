@@ -27,6 +27,12 @@ export class Engine {
     this.core = new Core(this.fs, this.n, seed)
     this.core.glottis.target.jitter = voice.jitter
     this.core.glottis.target.shimmer = voice.shimmer
+    // Per-voice level of the voice bar (radiation through the walls during a closure; voices.js wall).
+    this.core.wallScale = voice.wall ?? 1
+    // Per-voice glottal reflection in the open phase (voices.js openReflection; source-tract coupling).
+    if (voice.openReflection !== undefined) this.core.openReflection = voice.openReflection
+    // Per-voice scale on the LF return phase (voices.js returnScale; larger = steeper source tilt).
+    this.core.glottis.returnScale = voice.returnScale ?? 1
     this.art = new Articulators()
     this.diam = new Float64Array(this.n)
     this.areas = new Float64Array(this.n)
@@ -82,7 +88,8 @@ export class Engine {
       voicing: Math.max(0, this.src.voicing) * Math.max(0, this.src.effort),
       aspiration: Math.max(0, this.src.aspiration),
       abduct: Math.max(0, this.src.abduct),
-      fricGain: Math.max(0, this.src.fricGain),
+      // Per-voice level of supraglottal turbulence (voices.js fricLevel; frication and the noise after a release).
+      fricGain: Math.max(0, this.src.fricGain) * (this.voice.fricLevel ?? 1),
       fricFreq: this.srcT.fricFreq,
       pkHz: this.srcT.pkHz,
       pkDb: this.srcT.pkDb,

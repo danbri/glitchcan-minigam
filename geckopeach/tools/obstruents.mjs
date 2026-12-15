@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { loadLexicon, textToPhrases } from '../src/g2p.js'
 import { plan } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import * as phon from '../src/phonemes.js'
 import * as core from '../src/tract-core.js'
 import * as voices from '../src/voices.js'
@@ -39,7 +39,7 @@ if (knobFile) {
   }
 }
 const VOICE = VOICES[voiceName]
-const TABLE = VOICE && vowelTable.groups[VOICE.group]
+const TABLE = VOICE && vowelsFor(vowelTable, VOICE)
 const FS = 48000
 const words = refDir.startsWith('words:') ? refDir.slice(6).split(',') : null
 const refs = words ? words.map((w) => ({ id: w, text: w + '.' })) : JSON.parse(readFileSync(join(refDir, 'ref.json'), 'utf8'))

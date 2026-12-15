@@ -10,7 +10,7 @@
 // tract-core.js). Nothing is pre-recorded. Design: docs/geckopeach-20261215.md.
 import { loadLexicon, textToPhrases, wordPhones, lexiconSize } from './g2p.js'
 import { plan, planSong } from './planner.js'
-import { VOICES } from './voices.js'
+import { VOICES, vowelsFor } from './voices.js'
 import { BACKENDS } from './formant.js'
 
 const base = new URL('../', import.meta.url)
@@ -77,7 +77,7 @@ export class GeckoPeach {
   // Text -> score, without playing. Useful for showing phones and timing.
   score(text, opts = {}) {
     const v = VOICES[this.voiceName]
-    return plan(textToPhrases(text), v, this.vowels.groups[v.group], opts)
+    return plan(textToPhrases(text), v, vowelsFor(this.vowels, v), opts)
   }
   play(score) {
     if (this.ctx.state !== 'running') this.ctx.resume()
@@ -90,7 +90,7 @@ export class GeckoPeach {
   }
   sing(notes, opts = {}) {
     const v = VOICES[this.voiceName]
-    return this.play(planSong(notes, v, this.vowels.groups[v.group], wordPhones, opts))
+    return this.play(planSong(notes, v, vowelsFor(this.vowels, v), wordPhones, opts))
   }
   stop() {
     this.node.port.postMessage({ type: 'stop' })

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { loadLexicon, textToPhrases, wordPhones } from '../src/g2p.js'
 import { plan, planSong } from '../src/planner.js'
 import { renderScore } from '../src/engine.js'
-import { VOICES } from '../src/voices.js'
+import { VOICES, vowelsFor } from '../src/voices.js'
 import { writeWav } from './analysis.mjs'
 import { RULE_VARIANTS, renderVariant } from './rule-variants.mjs'
 
@@ -20,7 +20,7 @@ export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
   const voice = VOICES[voiceName]
   // GECKO_WEAKFORMS=1 turns on the g2p weak forms for every render (tuners, A/B; off by default in g2p.js).
   const weakForms = opts.weakForms ?? (typeof process !== 'undefined' && process.env.GECKO_WEAKFORMS === '1')
-  const score = plan(textToPhrases(text, { weakForms }), voice, vowelTable.groups[voice.group], opts)
+  const score = plan(textToPhrases(text, { weakForms }), voice, vowelsFor(vowelTable, voice), opts)
   return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube' }) }
 }
 
@@ -33,7 +33,7 @@ export const TEST_SONG = [
 
 export function renderSong(notes, voiceName = 'woman', fs = 48000, bpm = 100) {
   const voice = VOICES[voiceName]
-  const score = planSong(notes, voice, vowelTable.groups[voice.group], wordPhones, { bpm })
+  const score = planSong(notes, voice, vowelsFor(vowelTable, voice), wordPhones, { bpm })
   return { score, audio: renderScore(score, voice, fs) }
 }
 

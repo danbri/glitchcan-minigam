@@ -665,6 +665,35 @@ the live page clips (gain 5 into a DynamicsCompressor with the default 30 dB kne
 aspiration is carved out of the vowel (9 of 40 vowels after /p t k/ under 50% voiced); /v dh z/ only 3 dB below vowels;
 all vowels equally loud. Low-pass 1 kHz: Whisper WER Gecko 113%, eSpeak NG 82%, real 12%. Judge /s/ by its 2-10 kHz share.
 
+## Woman voice (2026-12-15)
+
+Record and tables: docs/geckopeach-20261215.md, "Woman voice"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md).
+
+- The woman's gap to the man was her TRAINED VOWEL SHAPES, not F0 and not the source. One change at a time (Whisper
+  base.en, seeded, 50 sentences, clean / tel): woman 0.417 / 0.494, man 0.397 / 0.416; woman at F0 108 Hz 0.421 / 0.515;
+  man at 196 Hz 0.409 / 0.441; the man's source, Rd 1.2, return phase x2, breathiness, jitter, open-phase glottal
+  reflection: all within noise. The man's shapes in her tract: 0.384 / 0.447 (13.6 cm), 0.397 / 0.428 (13.9 cm).
+- Why: a uniformly scaled tube cannot have a woman's shorter pharynx, so her fits at 13.6 cm reach the women's formants
+  with wide lips (lipAp mean 1.56 cm, man 1.31; /AA/ at the 2.80 cm bound) and larger mode weights. That also made her
+  vowels 2-3 dB too bright above 1 kHz against CMU ARCTIC slt; with the man's shapes the band levels match slt within
+  0.5 dB and H1-H2 / H1-A1 / H1-A3 are 5.2 / 1.1 / 24.8 dB (slt 4.6 / 0.8 / 25.7) with no source change.
+- Fix: `vowelsFor(vowelTable, voice)` (voices.js): shapes from `voice.shapes`, durations and targets from
+  `voice.group`. Every caller of the vowel table must use it (geckopeach.js and the tools do). Woman: `shapes: 'man'`,
+  `tractCm: 13.9` (38 sections at 48 kHz; 37 sections fail check.mjs on "hood" F2 in the formant backend).
+- Per-voice fields (engine.js): `wall` (voice bar; woman 4 matches slt closures), `fricLevel` (supraglottal noise; woman
+  1.8 matches slt /s sh z t/), `lipNoise` (woman 1.1 under fricLevel, so /f/ keeps -27 dB), and for experiments
+  `returnScale` (LF return phase) and `openReflection` (source-tract coupling). Man, boy and girl render byte-identical.
+- Result (50 sentences, corpus WER clean / phone): parakeet-tdt 26.0 / 32.8 -> 21.6 / 30.3 (man 18.1 / 25.2);
+  whisper-small 35.4 / 47.1 -> 28.0 / 32.8 (man 30.3 / 31.3).
+- Retraining still owed (not done): non-uniform scaling per group (shorter pharynx) and a fit prior towards the man's
+  shapes with a lip bound near 2.3 cm, at 13.9 cm; then compare with `shapes: 'man'` by the same two judges. Boy and
+  girl also hit the 2.80 cm lip bound in /AA/; check them the same way.
+- The judges prefer slower speech (all segments 1.2x faster: +7.6 points; 1/0.81 slower: -10): do not mistake a rate
+  change for a voice fix. The engine is already slower than slt (9.4 against 13.2 phones/s).
+- The F0 of a voice does not under-sample its formants in the tube: the closed form is the fit; LPC on 196 Hz renders
+  shows +2.5 points of F1 error that is the LPC's own (fault 5 above).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

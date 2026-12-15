@@ -767,3 +767,104 @@ Findings.
   "Prominence", `tune.py --eval`):
   other sets (30 sentences against 20), and the harness judge normalises peak level and pads 0.25 s of silence.
   Compare within this table only.
+
+## Woman voice: why she was worse than the man, and the fix (later on 2026-12-15)
+
+Problem: in "Scores, v5" the woman was 12 points behind the man (four-judge mean WER clean 44% vs 32%). Engine at the
+start: master `9c283758` (after the word-onsets commit). References: CMU ARCTIC slt (30 sentences, the "Obstruents by
+measurement" set, Hub `MikhailT/cmu-arctic`, MIT) and Hillenbrand 1995 women. Scratch scripts (not committed): meas.py
+(F0, H1-H2, H1-A1, H1-A3, band levels, harmonic-to-noise per band, Praat Burg formants, per vowel middle),
+ltas.py (long-term spectrum of whole sentences), jit.py (Praat jitter, HNR, CPPS), hvd.mjs + lpc.py (h-V-d LPC),
+var.sh (one copy of geckopeach per variant, then `tune.py --eval`), judge2.py (render the 50 Harvard sentences,
+score with harness judges and augments `clean`, `phone`).
+
+### Measured against slt (engine woman before the fix)
+
+| measure | slt | Gecko woman | Gecko man | bdl |
+|---|---|---|---|---|
+| median F0 / p5-p95 range | 188 Hz / 5.2 st | 201 Hz / 4.7 st | 111 / 4.5 | 121 / 6.7 |
+| phones per second (pauses out) / median vowel | 13.2 / 70 ms | 9.4 / 148 ms | 10.5 / 120 | 12.0 / 70 |
+| H1-H2 / H1-A1 / H1-A3 (dB) | 4.6 / 0.8 / 25.7 | 3.6 / -2.3 / 20.0 | 2.0 / -3.0 / 21.6 | -3.7 / -7.2 / 10.7 |
+| vowel bands 0-0.5, 0.5-1, 1-2, 2-4, 4-8 kHz (dB re 0-8) | -2.4 -4.6 -16.6 -23.0 -30.3 | -3.8 -3.2 -14.5 -20.0 -27.6 | | |
+| harmonic-to-noise 2-5 kHz (dB) | 10.0 | 15.0 | 12.8 | 5.0 |
+| Praat jitter / CPPS | 1.6% / 10.1 | 0.9% / 12.3 | 1.0% / 15.7 | 2.6% / 12.5 |
+| voiced closures /b d g/ (dB re vowel) | -18.5 -13.0 -24.6 | -32.2 -29.3 -34.9 | | |
+| /s z/ level, /z/ centre of gravity | -12.5 -6.8, 5.95 kHz | -15.2 -10.0, 3.78 kHz | | |
+
+Formants are not under-sampled by the source: the closed form of the trained woman vowels is within 1% of
+Hillenbrand women; LPC (Burg) on rendered h-V-d words at 196 Hz is within 4.7% F1, 2.5% F2, 2.1% F3 (mean |error|),
+and 2.2 / 2.9 / 1.4% with the same words at F0 110 Hz: the extra F1 error is the LPC's, as with real women's voices.
+The real-speaker vowel classifier: woman 9/12, the same woman at F0 110 Hz 11/12, man 9/12.
+
+### What causes the gap: one change at a time (Whisper base.en, seeded, 50 sentences, mean per-sentence WER clean / tel)
+
+| variant | clean | tel |
+|---|---|---|
+| woman (before) | 0.417 | 0.494 |
+| man | 0.397 | 0.416 |
+| woman at F0 108 Hz | 0.421 | 0.515 |
+| man at F0 196 Hz | 0.409 | 0.441 |
+| woman with the man's source (Rd 0.65, aspiration 0.02) | 0.429 | 0.483 |
+| woman, Rd 1.2 | 0.410 | 0.501 |
+| woman, Rd 1.2 and LF return phase x2 (matches slt H1-H2, H1-A3, bands, HNR) | 0.413 | 0.519 |
+| woman, aspiration 0.14, jitter 1% | 0.408 | 0.519 |
+| woman, open-phase glottal reflection 0.6 (source-tract coupling) | 0.433 | 0.503 |
+| woman, voice bar x4 (`wall`) | 0.431 | 0.476 |
+| woman, supraglottal noise x1.4 (`fricLevel`) | 0.416 | 0.482 |
+| woman, everything 1.2x faster | 0.493 | 0.529 |
+| woman, the MAN's vowel table (shapes and durations), 13.6 cm | 0.380 | 0.454 |
+| woman, the man's shapes, her own durations, 13.6 cm | 0.384 | 0.447 |
+| woman, the man's shapes, her own durations, 13.9 cm | 0.397 | 0.428 |
+| the man's table and everything 1/0.81 slower | 0.316 | 0.419 |
+| **adopted**: man's shapes, own durations, 13.9 cm, fricLevel 1.8, lipNoise 1.1, wall 4 | **0.372** | **0.402** |
+
+Paired SE per set is 0.02-0.07. Reading:
+- **F0 is not the cause.** The woman at the man's F0 is no better; the man at 196 Hz loses 1 point clean, 2.5 tel.
+- **The source is not the cause either.** Rd, return phase, breathiness, jitter and source-tract coupling all stay
+  within noise, although Rd 1.2 with the return phase doubled matches slt's H1-H2 (4.5 dB), H1-A1 (0.5), H1-A3 (27.8)
+  and 2-5 kHz harmonic-to-noise (10.1 dB) almost exactly. Real women are breathier, but that is not what the judges miss.
+- **The cause is the woman's trained vowel shapes.** Her fits at 13.6 cm reach the women's formants with wide lips
+  and larger mode weights: lip aperture mean 1.56 cm (man 1.31) and at the training bound 2.80 cm in /AA/ (man 2.33);
+  /AO EH EY/ 2.2-2.5 cm against 1.5. A uniformly scaled tract cannot give a woman's shorter pharynx, so the fit
+  stretches the front of the tract instead. The man's shapes in her tract (formants x1.14, Hillenbrand women/men
+  1.17) cost 3-7 points less. Those wide lips also made her vowels too bright: with the man's shapes her vowel bands
+  are -2.1 -4.7 -16.5 -23.5 -30.3 dB (slt -2.4 -4.6 -16.6 -23.0 -30.3) and H1-H2 / H1-A1 / H1-A3 5.2 / 1.1 / 24.8 dB
+  (slt 4.6 / 0.8 / 25.7), with no source change.
+- Speaking rate matters to the judges (1.2x faster: +7.6 clean), and slower helps (the "0.81" row). The engine is
+  already slower than slt (9.4 against 13.2 phones/s), so this was not taken: timing belongs to the planner.
+
+### Fix (voices.js, engine.js, tract-core.js)
+
+- `vowelsFor(vowelTable, voice)` in voices.js: a voice plays the shapes (`p`, `p20`, `p80`) of `voice.shapes` with the
+  durations and targets of `voice.group`. All callers (geckopeach.js, render.mjs, rule-variants.mjs, ceiling.mjs,
+  obstruents.mjs, frontend-audit.mjs) use it. The woman: `shapes: 'man'`, `tractCm: 13.9` (38 sections at 48 kHz;
+  13.6 cm is 37 sections and fails check.mjs's formant-backend bound on "hood", F2 13.9%). 13.9 cm is near the
+  typical adult female tract (about 14-14.5 cm). check.mjs: woman worst F1/F2 error 11.9% (heed F1), formant backend
+  11.2%.
+- Per-voice fields read by engine.js: `wall` (voice bar level; woman 4: /b d g/ closures -23.0 -18.4 -23.2 dB, slt
+  -18.5 -13.0 -24.6), `fricLevel` (supraglottal noise; woman 1.8: /s/ -13.3 dB (slt -12.5), /sh/ -10.0 (-11.2),
+  /z/ centroid 4.2 kHz (5.95; was 2.9 with the new shapes), /t/ burst -11.8 (-10.7)), and `lipNoise` lowered 2 to 1.1
+  so /f/ keeps its level under fricLevel. `returnScale` (LF return phase) and `openReflection` (glottal reflection in
+  the open phase) exist for experiments; no voice sets them. Man, boy and girl renders are byte-identical to before.
+
+### Result (50 Harvard sentences, lists 1-5; corpus WER, judges' own normalising, augments `clean`, `phone`)
+
+| judge | woman before clean / phone | woman now | man (unchanged) |
+|---|---|---|---|
+| parakeet-tdt | 26.0 / 32.8 | 21.6 / 30.3 | 18.1 / 25.2 |
+| whisper-small | 35.4 / 47.1 | 28.0 / 32.8 | 30.3 / 31.3 |
+| whisper-base (tune.py, mean per sentence, clean / tel) | 41.7 / 49.4 | 37.2 / 40.2 | 39.7 / 41.6 |
+
+Paired differences now - before (per sentence, +- SE): parakeet clean -4.5 +- 2.3, phone -3.5 +- 3.0; whisper-small
+clean -7.7 +- 2.3, phone -14.9 +- 3.9. The gap to the man on Parakeet clean went from 7.9 to 3.5 points.
+
+### Vowel retraining that would be needed (not done here; vowels belong to another session)
+
+1. Non-uniform scaling for the woman (and boy, girl): a shorter pharynx relative to the oral cavity (Fant 1966 found
+   the female/male difference larger in the pharynx than in the mouth; values not checked here). In this model that means per-group `LARYNX.len`, `MODE_START`
+   and the pharynx/oral split in `shapeDiameters`, the same in gpu-fit.js's WGSL and transfer.js, and the group's
+   `TRACT_CM` in train-vowels.mjs set to 13.9.
+2. A prior in the fit: pull each woman shape towards the man's shape for the same vowel, and a lip-aperture bound
+   near the man's (lipAp at most about 2.3 cm); boy and girl also sit at the 2.80 cm bound in /AA/.
+3. Then compare the retrained woman group with `shapes: 'man'` by the method above (both judges, 50 sentences) before
+   removing `shapes`.
