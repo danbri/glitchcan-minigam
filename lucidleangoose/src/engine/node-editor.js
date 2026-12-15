@@ -1,7 +1,7 @@
 import { createLucidFlow, validateDocument } from './lucid-flow.js'
 import { createLucidState } from './lucid-rig.js'
 import { compileLucid } from './lucid-compiler.js'
-import { compileField, validateField, finishes } from './field-program.js'
+import { compileField, validateField, allFinishes } from './field-program.js'
 
 // Port names match the authored paths shown in Flow. Defaults are only written
 // on creation or edit, so opening a scene doesn't fill in absent properties.
@@ -853,7 +853,7 @@ export function createNodeEditor(document = sphereDocument()) {
         typeof value === 'string' && (node(id).op === 'mirror' ? /^[xyz]{1,3}$/ : /^[xyz]$/).test(value),
         'Invalid axis',
       )
-    else if (name === 'material.finish') check(finishes.includes(value), 'Unknown surface finish')
+    else if (name === 'material.finish') check(allFinishes.includes(value), 'Unknown surface finish')
     else if (name === 'noiseType')
       check(['noise', 'fbm', 'turbulence'].includes(value), 'Unknown noise type')
     const n = { ...node(id) }

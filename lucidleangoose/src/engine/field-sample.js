@@ -92,10 +92,12 @@ function primitive(shape, p) {
     case 'torus':
       return Math.hypot(Math.hypot(x, z) - a, y) - b
     case 'box': {
-      const u = Math.abs(x) - a,
-        v = Math.abs(y) - b,
-        w = Math.abs(z) - c
-      return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(0, Math.max(u, v, w))
+      // shape.round: the edge radius of a rounded box (field-program.js)
+      const r = shape.round ?? 0
+      const u = Math.abs(x) - a + r,
+        v = Math.abs(y) - b + r,
+        w = Math.abs(z) - c + r
+      return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(0, Math.max(u, v, w)) - r
     }
     case 'taper': {
       // Signed distance to the convex hull of the two endpoint spheres.

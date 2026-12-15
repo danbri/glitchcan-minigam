@@ -13,6 +13,15 @@ struct Range {
 @group(0) @binding(0) var<uniform> camera:View;
 @group(0) @binding(1) var<storage,read> fields:array<Shape>;
 @group(0) @binding(2) var<storage,read> regions:array<Range>;
+// Instancing (field-fleet.js): one program, many transforms in one draw. Each
+// instance has its own actor-space view (vp, eye), its rotation to the
+// world (turn, a quaternion) and its light (light.x: the lamps' level). The
+// entry points proxyMany/marchMany and quadMany/traceMany read fleet.list;
+// draw instance k is region k % lot.x of instance k / lot.x.
+struct Pose { vp:mat4x4f, eye:vec4f, turn:vec4f, light:vec4f, ${portable ? 'rays:mat4x4f,' : ''} }
+struct Fleet { lot:vec4u, list:array<Pose> }
+@group(0) @binding(5) var<storage,read> fleet:Fleet;
+var<private> pose:Pose;
 fn spin(q:vec4f,v:vec3f)->vec3f {
   return v + 2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
 }
@@ -41,8 +50,9 @@ fn sd(p:vec3f,m:vec4f,kind:i32)->f32{
    return select(-min(r.x,min(r.y,r.z)),k*(k-1.)/max(length(v/r),1e-12),k>.0000001);
  }
  if(kind==3){
-  let box=abs(p)-r;
-  return length(max(box,vec3f(0)))+min(max(box.x,max(box.y,box.z)),0.);
+  // m.w: the edge radius of a rounded box (profile.x of its record)
+  let box=abs(p)-r+vec3f(m.w);
+  return length(max(box,vec3f(0)))+min(max(box.x,max(box.y,box.z)),0.)-m.w;
  }
  return length(vec2f(length(p.xz)-r.x,p.y))-r.y;
 }
@@ -87,7 +97,7 @@ fn sampleShape(f:Shape,p:vec3f)->f32{
    let q=vec3f(dot(v,f.profile.xyz),dot(v,f.rotation.xyz),dot(v,f.tip.xyz));
    return sdPanel(q,vec4f(f.dim.xyz,f.rotation.w));
  }
- return sd(spin(vec4f(-f.rotation.xyz,f.rotation.w),v),f.dim,i32(f.origin.w));
+ return sd(spin(vec4f(-f.rotation.xyz,f.rotation.w),v),vec4f(f.dim.xyz,f.profile.x),i32(f.origin.w));
 }
 // Keep the inner ray loop scalar. A smooth union is a negated smooth
 // maximum of negated inputs. Subtraction negates only the cutters.
@@ -181,11 +191,11 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
    d=select(-min(dim.x,min(dim.y,dim.z)),k*(k-1.)/mag,k>.0000001);
    grad=h*((2.-1./max(k,1.e-7))/mag)-d*h/(mag*mag*dim*dim);
  }else if(kind==3){
-   let a=abs(q)-dim;
+   let a=abs(q)-dim+vec3f(f.profile.x);
    let outer=max(a,vec3f(0));
    let inner=max(a.x,max(a.y,a.z));
    grad=sign(q)*select(vec3f(a==vec3f(inner)),unit(outer),inner>0.);
-   d=length(outer)+min(0.,inner);
+   d=length(outer)+min(0.,inner)-f.profile.x;
  }else{
    let radial=q.xz*(1.-dim.x/max(length(q.xz),1.e-8));
    let tube=vec3f(radial.x,q.y,radial.y);
@@ -228,7 +238,48 @@ fn pigment(p:vec2f)->f32{
  let a=s*s*(vec2f(3)-2.*s);
  return mix(mix(cell(i),cell(i+vec2f(1,0)),a.x),mix(cell(i+vec2f(0,1)),cell(i+vec2f(1,1)),a.x),a.y);
 }
+// Env 5: hard surfaces (vehicles) under the world's sun and sky (field-fleet.js
+// fleetState): beacon.xyz the sun (world frame), accent.rgb the direct light,
+// accent.w the sky light, flame.rgb the zenith colour. Normals turn to the
+// world by pose.turn (a zero quaternion is no turn). Finishes from 16
+// (field-program.js surfaceFinishes): a clear coat over paint (Schlick's
+// Fresnel term reflects the sky, a sharp sun glint), tinted glass that mostly
+// reflects, chrome, rubber, and lamps that glow by pose.light.x.
+fn hardSurface(f:Stamp,p:vec3f,normal:vec3f,view:vec3f)->vec3f{
+ let finish=i32(f.finish)-16;
+ let n=spin(pose.turn,normal);
+ let v=spin(pose.turn,view);
+ let sun=unit(camera.beacon.xyz);
+ let key=camera.accent.rgb;
+ let amb=camera.accent.w;
+ let zenith=camera.flame.rgb;
+ let horizon=mix(zenith,vec3f(.86,.88,.9)*amb,.55);
+ let albedo=max(f.paint.rgb,vec3f(0));
+ let r=reflect(-v,n);
+ let ground=vec3f(.05,.05,.052)*amb+key*.02;
+ let sky=select(mix(horizon,zenith,smoothstep(0.,.6,r.y)),ground,r.y<-.02);
+ let face=clamp(dot(n,v),0.,1.);
+ let fresnel=.04+.96*pow(1.-face,5.);
+ let ndl=max(dot(n,sun),0.);
+ let fill=mix(vec3f(.36,.34,.31),vec3f(.62,.7,.82),.5+.5*n.y)*amb;
+ // the car's own shade underneath (actor metres, ground at y=0)
+ let under=.45+.55*smoothstep(.05,.55,p.y);
+ let diffuse=albedo*(key*ndl+fill*under);
+ let hv=unit(v+sun);
+ let glint=key*pow(max(dot(n,hv),0.),420.)*6.*step(0.,ndl);
+ var rgb=diffuse;
+ if(finish==0){rgb=diffuse*(1.-fresnel*.5)+fresnel*sky*.9+glint+key*pow(max(dot(n,hv),0.),40.)*.08;}
+ else if(finish==1){rgb=albedo*fill*.35+mix(.06,1.,fresnel)*sky*(.55+.45*albedo/max(.001,max(albedo.r,max(albedo.g,albedo.b))))+glint;}
+ else if(finish==2){rgb=albedo*mix(sky,horizon,.3)*mix(.75,1.,fresnel)+albedo*key*ndl*.2+glint*1.4;}
+ else if(finish==3){rgb=diffuse*.9+sky*fresnel*.12+key*pow(max(dot(n,hv),0.),18.)*.03;}
+ else if(finish==4){rgb=diffuse*.5+fresnel*sky*.5+glint;}
+ else{rgb+=sky*fresnel*.1+key*pow(max(dot(n,hv),0.),30.)*.05;}
+ rgb+=albedo*f.paint.w*pose.light.x;
+ let highlight=max(vec3f(0),rgb-vec3f(.6));
+ return pow(clamp(min(rgb,vec3f(.6))+.4*(vec3f(1)-exp(-highlight*2.5)),vec3f(0),vec3f(1)),vec3f(.454545));
+}
 fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec3f{
+ if(camera.control.x==5.){return hardSurface(f,p,normal,view);}
  let finish=i32(f.finish);
  let face=clamp(dot(normal,view),0.,1.);
  let rim=pow(1.-face,3.);
@@ -438,16 +489,31 @@ struct Raster {
 const corners=array<u32,36>(
  0,2,3,0,3,1, 4,5,7,4,7,6, 0,1,5,0,5,4,
  2,6,7,2,7,3, 0,4,6,0,6,2, 1,3,7,1,7,5);
-@vertex fn proxy(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->Raster{
+// vp, ro: the actor's view and eye (the camera's, or one fleet instance's).
+fn proxyAt(vi:u32,id:u32,slot:u32,vp:mat4x4f,ro:vec3f)->Raster{
  let b=boxes[id];
  let j=corners[vi];
  let p=mix(b.low.xyz,b.high.xyz,vec3f(f32(j&1u),f32((j>>1u)&1u),f32(j>>2u)));
- let eye=transpose(mat3x3f(b.frame[0].xyz,b.frame[1].xyz,b.frame[2].xyz))*(camera.eye.xyz-b.frame[3].xyz);
- return Raster(camera.vp*b.frame*vec4f(p,1),p,eye,id);
+ let eye=transpose(mat3x3f(b.frame[0].xyz,b.frame[1].xyz,b.frame[2].xyz))*(ro-b.frame[3].xyz);
+ return Raster(vp*b.frame*vec4f(p,1),p,eye,slot);
+}
+@vertex fn proxy(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->Raster{
+ return proxyAt(vi,id,id,camera.vp,camera.eye.xyz);
+}
+@vertex fn proxyMany(@builtin(vertex_index) vi:u32,@builtin(instance_index) k:u32)->Raster{
+ let one=fleet.list[k/fleet.lot.x];
+ return proxyAt(vi,k%fleet.lot.x,k,one.vp,one.eye.xyz);
 }
 @fragment fn march(input:Raster)->Fragment{
- let box=boxes[input.id];
- let range=regions[input.id];
+ return marchAt(input,input.id,camera.vp,camera.eye.xyz);
+}
+@fragment fn marchMany(input:Raster)->Fragment{
+ pose=fleet.list[input.id/fleet.lot.x];
+ return marchAt(input,input.id%fleet.lot.x,pose.vp,pose.eye.xyz);
+}
+fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
+ let box=boxes[id];
+ let range=regions[id];
  let info=range.info;
  let origin=input.eye;
  let ray=input.surface-origin;
@@ -456,7 +522,6 @@ const corners=array<u32,36>(
  let inv=1./select(localRay,vec3f(1.e-10),abs(localRay)<vec3f(1.e-10));
  let near=min((box.low.xyz-origin)*inv,(box.high.xyz-origin)*inv);
  var start=max(.001,max(near.x,max(near.y,near.z)));
- let ro=camera.eye.xyz;
  // Transform the ray once. A compound may project a narrower interval
  // in either frame, so clip against both before entering the loop.
  let rd=(box.frame*vec4f(localRay,0)).xyz;
@@ -468,7 +533,7 @@ const corners=array<u32,36>(
  let t=traceInterval(info,ro,rd,start,end);
  if(t<0.){discard;return Fragment();}
  let p=ro+t*rd;
- let clip=camera.vp*vec4f(p,1);
+ let clip=vp*vec4f(p,1);
  if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  let n=unit(skin.grad);
@@ -501,9 +566,10 @@ fn projected(origin:vec4f,size:vec4f)->vec4f {
  let hi=min(vec2f(1),max(b/w0,b/w1));
  return vec4f(lo,hi);
 }
-@vertex fn quad(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->Tile {
+// vp, rays: the actor's view and its ray matrix (the camera's, or one fleet instance's).
+fn quadAt(vi:u32,id:u32,slot:u32,vp:mat4x4f,rays:mat4x4f)->Tile {
  let r=regions[id];
- let m=camera.vp;
+ let m=vp;
  let origin=m*vec4f(r.basis*(.5*(r.lower.xyz+r.upper.xyz)),1);
  let extent=.5*(r.upper.xyz-r.lower.xyz);
  let size=abs(m*vec4f(r.basis[0],0))*extent.x
@@ -519,12 +585,25 @@ fn projected(origin:vec4f,size:vec4f)->vec4f {
  let hi=max(lo,min(rotated.zw,bounds.zw));
  let ndc=mix(lo,hi,vec2f(f32(vi&1u),f32(vi>>1u)));
  // Rays start on the near plane (NEAR_Z, depth.js); frag_depth sets the depth.
- return Tile(vec4f(ndc,0,1),(camera.rays*vec4f(ndc,${NEAR_Z},1)).xyz,id);
+ return Tile(vec4f(ndc,0,1),(rays*vec4f(ndc,${NEAR_Z},1)).xyz,slot);
+}
+@vertex fn quad(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->Tile {
+ return quadAt(vi,id,id,camera.vp,camera.rays);
+}
+@vertex fn quadMany(@builtin(vertex_index) vi:u32,@builtin(instance_index) k:u32)->Tile {
+ let one=fleet.list[k/fleet.lot.x];
+ return quadAt(vi,k%fleet.lot.x,k,one.vp,one.rays);
 }
 @fragment fn trace(input:Tile)->Fragment {
- let block=regions[input.id];
+ return traceAt(input,input.id,camera.vp,camera.eye.xyz);
+}
+@fragment fn traceMany(input:Tile)->Fragment {
+ pose=fleet.list[input.id/fleet.lot.x];
+ return traceAt(input,input.id%fleet.lot.x,pose.vp,pose.eye.xyz);
+}
+fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
+ let block=regions[id];
  let info=block.info;
- let origin=camera.eye.xyz;
  let ray=unit(input.ray);
  let rotated=slab(origin*block.basis,ray*block.basis,block.lower.xyz,block.upper.xyz);
  let bounds=slab(origin,ray,block.low.xyz,block.high.xyz);
@@ -532,7 +611,7 @@ fn projected(origin:vec4f,size:vec4f)->vec4f {
  let t=traceInterval(info,origin,ray,start,min(rotated.y,bounds.y));
  if(t<0.){discard;return Fragment();}
  let p=origin+ray*t;
- let clip=camera.vp*vec4f(p,1);
+ let clip=vp*vec4f(p,1);
  if(clip.z<=0. || clip.z>clip.w){discard;return Fragment();}
  let skin=surfaceAt(info,p);
  let normal=unit(skin.grad);

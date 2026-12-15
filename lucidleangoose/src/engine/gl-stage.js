@@ -151,6 +151,8 @@ export async function glStage(canvas, { report = console.error, reason = '' } = 
       bakes.clear()
       lights(world)
     }
+    // Instanced fields (field-fleet.js) read this and draw their baked meshes instead.
+    world.renderedBy = 'webgl2'
     fields(world, performance.now())
     if (camera.coordinateSystem !== T.WebGLCoordinateSystem) {
       camera.coordinateSystem = T.WebGLCoordinateSystem

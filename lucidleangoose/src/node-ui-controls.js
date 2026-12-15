@@ -1,4 +1,4 @@
-import { finishes } from './engine/field-program.js'
+import { allFinishes } from './engine/field-program.js'
 import { createElement } from 'lucide'
 import { scrubNumber } from './scalar-scrub.js'
 
@@ -85,7 +85,7 @@ export function valueEditor(node, port, commit, preview, name = node.name + ' ·
     const select = el('select')
     select.setAttribute('aria-label', name)
     const options =
-      port.name === 'material.finish' ? [...finishes] : ['x', 'y', 'z', 'xy', 'xz', 'yz', 'xyz']
+      port.name === 'material.finish' ? [...allFinishes] : ['x', 'y', 'z', 'xy', 'xz', 'yz', 'xyz']
     if (!options.includes(saved)) options.unshift(saved)
     for (const option of options) select.append(el('option', '', option))
     select.onchange = () => change(select.value)

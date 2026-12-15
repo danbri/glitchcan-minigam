@@ -1,5 +1,8 @@
-// Robotaxis of Drift City (#titancity): the cab's sealed variant
-// (engine/vehicle-model.js ROBOTAXI) waiting at the foot of the tube stations.
+// Robotaxis of Drift City (#titancity): the cab's sealed variant, the cab's SDF
+// scene with a canopy, sensor pods, glowing stripes and a hover skirt
+// (public/vehicles/robotaxi.json, engine/vehicle-sdf.js), waiting at the foot of
+// the tube stations. ?edit=robotaxi gives the Node editor the robotaxi;
+// ?vehicles=mesh draws the old triangle model (for comparison).
 // Why there: the brief (drift-city/skills/drift-city/SKILL.md) puts traffic in
 // the sealed tubes 11 m up, where Drift's pods run; a robotaxi is the last
 // stretch on the street, from a station's column to a door, sealed and heated,
@@ -7,8 +10,10 @@
 // docked by the column, one gliding in and out along the street on its skirt.
 // One call from titan-city.js; docs/vehicles-20261215.md.
 import { Quaternion, Vector3 } from 'three'
+import robotaxi from '../../public/vehicles/robotaxi.json' with { type: 'json' }
 import { ROBOTAXI } from '../engine/vehicle-model.js'
 import { createFleet } from '../engine/vehicles.js'
+import { SMALL_BUDGET, createSdfFleet } from '../engine/vehicle-sdf.js'
 import { declareSources } from '../engine/sources.js'
 
 /** Robotaxi places at the stations of the shown plans: [{ x, z, yaw, shuttle, phase }], nearest `eye` first, at most `max`. */
@@ -37,9 +42,26 @@ export function stationTaxis(plans, eye = null, max = 24) {
  * tiltAt(x, z, q), heightAt(x, z), shown() -> plans drawn in detail, eye() -> { x, z, h } or null, look() -> 'day'...}.
  * Sets world.robotaxis = { fleet, count(), first() }.
  */
-export function addRobotaxis(world, ctx, { max = 24 } = {}) {
-  const fleet = createFleet({ spec: ROBOTAXI, max, name: 'Robotaxis' })
+export function addRobotaxis(world, ctx, { max = 24, hash = globalThis.location?.hash ?? '', tier = '' } = {}) {
+  const q = new URLSearchParams(hash.split('?')[1] ?? '')
+  const small = /quest|phone/.test(tier) || q.has('lite')
+  const fleet =
+    q.get('vehicles') === 'mesh'
+      ? createFleet({ spec: ROBOTAXI, max, name: 'Robotaxis' })
+      : createSdfFleet({ doc: robotaxi, world, max, name: 'Robotaxis', ...(small ? { budget: SMALL_BUDGET } : {}) })
   ctx.root.add(fleet.root)
+  if (q.get('edit') === 'robotaxi' && fleet.setDocument)
+    world.character = {
+      editKey: 'robotaxi',
+      getGraph: () => structuredClone(fleet.document),
+      setGraph: (doc) => {
+        fleet.setDocument(doc)
+        world.revision++
+      },
+      get anatomy() {
+        return fleet.anatomy
+      },
+    }
   world.cleanup(() => fleet.dispose())
   declareSources(world, ['goose-vehicles'])
   let places = [],

@@ -75,6 +75,21 @@ export const finishes = Object.freeze([
   'fur',
   'toasted',
 ])
+// Hard-surface finishes (vehicles, props) start at SURFACE_FINISH, so that new
+// character finishes can take 9 to 15 without renumbering these. They are
+// shaded with a clear coat, glass, chrome, rubber and lamps under the world's
+// sun and sky in env 5 (field-shader.js hardSurface, field-fleet.js).
+export const SURFACE_FINISH = 16
+export const surfaceFinishes = Object.freeze(['paint', 'glass', 'chrome', 'rubber', 'lamp'])
+/** Every finish name an author can use, in menu order. */
+export const allFinishes = Object.freeze([...finishes, ...surfaceFinishes])
+/** The shader's index of a finish name, or -1. */
+export function finishIndex(name) {
+  const i = finishes.indexOf(name)
+  if (i >= 0) return i
+  const j = surfaceFinishes.indexOf(name)
+  return j < 0 ? -1 : SURFACE_FINISH + j
+}
 function region(op, shapes = []) {
   const bounds = new Box3()
   return {
@@ -101,8 +116,11 @@ function groupBounds(g) {
   // Only use the distance lower bound on strokes. In particular, the
   // ellipsoid estimator can underestimate distance outside its box.
   let strokes = true
+  // A cut (subtract, smoothSubtract: a smooth maximum, never larger than the
+  // plain one) lies inside its first operand: the cutters do not widen it.
+  const cut = g.op === 'subtract' || g.op === 'smoothSubtract'
   for (const shape of g.shapes) {
-    box.union(shape.bounds)
+    if (!cut || shape === g.shapes[0]) box.union(shape.bounds)
     if (!shape.a) strokes = false
   }
   if (g.op === 'smoothUnion') g.margin += g.k * inflation(g.shapes.length)
@@ -290,7 +308,7 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
     return m
   }
   function material(spec, scope) {
-    const finish = finishes.indexOf(spec.finish ?? 'plain')
+    const finish = finishIndex(spec.finish ?? 'plain')
     if (finish < 0) throw Error('Unknown surface finish ' + spec.finish)
     return {
       finish,
@@ -415,6 +433,8 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
             : input('radii', [1, 0.5, 0.5])
       const major = input('major', 1),
         minor = input('minor', 0.3)
+      // A box's edge radius (metres, inside its size): a rounded box.
+      const rounding = type === 'box' ? input('round', 0) : null
       const rot = new Matrix4(),
         dim = new V()
       pose = () => {
@@ -427,6 +447,7 @@ export function compileField(doc, { samples, onLayerChange } = {}) {
           vec(size, radius3()).multiply(s)
           size.set(radius(size.x), radius(size.y), radius(size.z))
           dim.copy(size)
+          if (rounding) shape.round = Math.min(Math.max(0, finite(rounding())) * Math.min(s.x, s.y, s.z), size.x, size.y, size.z)
         }
         rot.makeRotationFromQuaternion(quat)
         const r = rot.elements

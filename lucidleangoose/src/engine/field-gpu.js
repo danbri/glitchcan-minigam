@@ -14,6 +14,7 @@ import { originOf } from './floating-origin.js'
 import { countDraws, tagTopology } from './draw-count.js'
 import { peekGovernor } from './governor.js'
 import { wantsXRAdapter } from './quest-xr.js'
+import { FLEET_HEADER, fleetState, packFleet, poseFloats } from './field-fleet.js'
 
 const background = /* wgsl */ `
 struct Varying{@builtin(position) position:vec4f, @location(0) uv:vec2f}
@@ -104,7 +105,7 @@ async function fieldPipelines(device, format, fieldMode) {
         }),
     device.createRenderPipelineAsync(fieldPipeline),
   ])
-  let reflected
+  let reflected, many
   function fieldDraw(flipped) {
     if (portable || !flipped) return draw
     return (reflected ??= device.createRenderPipeline({
@@ -112,14 +113,24 @@ async function fieldPipelines(device, format, fieldMode) {
       primitive: { cullMode: 'front', frontFace: 'cw' },
     }))
   }
-  return { device, format, fieldMode, compute, fieldDraw }
+  // Instanced fields (field-fleet.js): the same module, entry points that read a pose per instance.
+  function fieldDrawMany() {
+    return (many ??= device.createRenderPipeline({
+      ...fieldPipeline,
+      label: fieldPipeline.label + ' · instanced',
+      vertex: { module, entryPoint: portable ? 'quadMany' : 'proxyMany' },
+      fragment: { module, entryPoint: portable ? 'traceMany' : 'marchMany', targets: [{ format }] },
+    }))
+  }
+  return { device, format, fieldMode, compute, fieldDraw, fieldDrawMany }
 }
 
 const kinds = { ellipsoid: 0, taper: 1, membrane: 2, box: 3, torus: 4, sweep: 5 }
 
-export function regionBatch(gpu, program, flipped) {
+// capacity > 0: an instanced batch for up to `capacity` instances of the program (field-fleet.js).
+export function regionBatch(gpu, program, flipped, capacity = 0) {
   const { device, compute } = gpu
-  const draw = gpu.fieldDraw(flipped)
+  const draw = capacity ? gpu.fieldDrawMany() : gpu.fieldDraw(flipped)
   const portable = gpu.fieldMode === 'portable'
   const extended = portable ? new Float32Array(52) : null
   const unproject = portable ? new Matrix4() : null
@@ -162,14 +173,26 @@ export function regionBatch(gpu, program, flipped) {
       [4, boxes, block * 64 * boxBytes],
     ]))
   }
-  const output = bind(draw, [[0, uniforms], [1, shapes], [2, ranges], ...(portable ? [] : [[3, boxes]])])
+  const poses = capacity ? new Float32Array(FLEET_HEADER + capacity * poseFloats(portable)) : null
+  const lot = poses ? new Uint32Array(poses.buffer, 0, FLEET_HEADER) : null
+  const fleet = poses ? make(poses.byteLength, 'Field fleet poses') : null
+  const output = bind(draw, [
+    [0, uniforms],
+    [1, shapes],
+    [2, ranges],
+    ...(portable ? [] : [[3, boxes]]),
+    ...(fleet ? [[5, fleet]] : []),
+  ])
   const planes = new Frustum()
-  let count = 0
+  let count = 0,
+    instances = 1
   return {
     program,
     flipped,
-    encode(encoder, state, clip) {
-      if (portable) {
+    capacity,
+    // many: { instances, light } of field-fleet.js, for an instanced batch.
+    encode(encoder, state, clip, many = null) {
+      if (portable && clip) {
         // Reconstruct unnormalized directions in local space with the eye
         // removed before converting to f32. Includes mirrored and scaled actors.
         extended.set(state)
@@ -179,6 +202,7 @@ export function regionBatch(gpu, program, flipped) {
           .multiply(unproject)
           .toArray(extended, 36)
       }
+      else if (portable) extended.set(state)
       device.queue.writeBuffer(uniforms, 0, extended ?? state)
       // Frustum planes in actor coordinates. Bounds include the outward
       // smooth-union margin, so a joint just inside the frame survives.
@@ -228,6 +252,8 @@ export function regionBatch(gpu, program, flipped) {
             s.center.toArray(data, i)
             s.quat.toArray(data, i + 4)
             s.size.toArray(data, i + 8)
+            // a rounded box's edge radius (field-shader.js sd, kind 3)
+            data[i + 16] = s.round ?? 0
           }
           data[i + 3] = kinds[s.type]
           data[i + 11] = s.finish
@@ -235,6 +261,12 @@ export function regionBatch(gpu, program, flipped) {
           data[i + 15] = s.emit
           if (s.type === 'sweep') (s.endColor ?? s.color).toArray(data, i + 20)
         }
+      }
+      if (many) {
+        instances = packFleet(poses, many, portable)
+        lot[0] = count
+        lot[1] = instances
+        if (count && instances) device.queue.writeBuffer(fleet, 0, poses, 0, FLEET_HEADER + instances * poseFloats(portable))
       }
       if (!count) return
       primitives.flush(device.queue, shapes)
@@ -253,9 +285,10 @@ export function regionBatch(gpu, program, flipped) {
     draw(pass) {
       pass.setPipeline(draw)
       pass.setBindGroup(0, output)
-      if (count) pass.draw(portable ? 4 : 36, count)
+      if (count && instances) pass.draw(portable ? 4 : 36, count * (capacity ? instances : 1))
     },
     dispose() {
+      fleet?.destroy()
       uniforms.destroy()
       shapes.destroy()
       ranges.destroy()
@@ -277,6 +310,12 @@ function fieldActors(view) {
     standalone.delete(program)
     if (!view.camera.layers.test(object.layers)) return
     for (let parent = object; parent; parent = parent.parent) if (!parent.visible) return
+    // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
+    const fleet = object.fieldFleet
+    if (fleet) {
+      if (fleet.count) actors.push({ program, fleet, flipped: false })
+      return
+    }
     object.updateWorldMatrix(true, false)
     const matrix = object.matrixWorld
     const species = object.lucidDocument?.meridianWorld
@@ -319,7 +358,8 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
   const context = canvas.getContext(readback ? '2d' : 'webgpu')
   if (!context) throw Error('Unable to create a WebGPU presentation surface')
   if (!readback) context.configure({ device, format, alphaMode: 'opaque' })
-  const animalState = new Float32Array(36)
+  const animalState = new Float32Array(36),
+    fleetView = new Float32Array(36)
   const state = new Float32Array(36),
     vp = new Matrix4(),
     localVP = new Matrix4(),
@@ -454,11 +494,19 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     const mirrorTriangles = counts.triangles
     const list = fieldActors(view)
     while (batches.length > list.length) batches.pop().dispose()
+    world.renderedBy = 'webgpu'
     for (let i = 0; i < list.length; i++) {
-      const { program, matrix, flipped } = list[i]
-      if (batches[i]?.program !== program || batches[i].flipped !== flipped) {
+      const { program, matrix, flipped, fleet } = list[i]
+      const capacity = fleet?.capacity ?? 0
+      if (batches[i]?.program !== program || batches[i].flipped !== flipped || batches[i].capacity !== capacity) {
         batches[i]?.dispose()
-        batches[i] = regionBatch(gpu, program, flipped)
+        batches[i] = regionBatch(gpu, program, flipped, capacity)
+      }
+      if (fleet) {
+        // One draw for every instance: poses in each instance's frame, light in env 5 (field-fleet.js).
+        fleet.view(vp, eye)
+        batches[i].encode(encoder, fleetState(fleetView, state, fleet.light), null, fleet)
+        continue
       }
       // Evaluate rays in actor space. Project the hit through the full
       // hierarchy so its depth compares directly with the other world layers.
