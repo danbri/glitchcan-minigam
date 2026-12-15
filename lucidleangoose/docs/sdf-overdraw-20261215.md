@@ -114,6 +114,10 @@ machine that is in the noise (Crumble near: no gain and no measurable loss). On 
 phones) the cut is one more store and load of the colour and depth tiles; this is **not measured on a device**.
 `?gputime=split` on the Quest shows the same cut, so its numbers there say what the cut costs.
 
+After the rebase onto the new Crumble (concept C, commit a6e15202, 6 regions), one profile frame at near (30 m),
+same script: 77,718 fragments, 16,916 (22 %) rays entering the box behind the scene (now skipped), 38,185 misses,
+22,617 hits, 399,741 steps. Its near cost is again misses inside its boxes.
+
 ## 5. Where the near cost is, and what would cut it
 
 At near range a visible character's cost is marches that miss inside overlapping boxes. What would cut it, in

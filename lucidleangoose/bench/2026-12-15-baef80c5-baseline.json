@@ -1,0 +1,1773 @@
+{
+ "harness": 2,
+ "note": "Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.",
+ "date": "2026-12-15T07:53:51.866Z",
+ "commit": "baef80c5 (the frame-count harness; engine of a868dffd, before the field depth test of 5647eb53)",
+ "browser": "chromium_headless_shell-1243 headless 158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "warm": null,
+  "variants": [
+   "",
+   "gputime=split"
+  ],
+  "frames": 30,
+  "cap_s": 900,
+  "ab": null
+ },
+ "results": [
+  {
+   "harness": 2,
+   "scenario": "moglob-street",
+   "variant": "",
+   "route": "#moglob",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-street&benchframes=30#moglob",
+   "started": "2026-12-15T06:37:18.008Z",
+   "duration_s": 201.372,
+   "extended_s": 171.07,
+   "frames": 30,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 11830,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 29,
+     "median": 6612,
+     "p95": 10307.9,
+     "max": 11998.6,
+     "mean": 6867.666,
+     "over11": 29,
+     "over14": 29
+    },
+    "work_ms": {
+     "n": 30,
+     "median": 46.6,
+     "p95": 133.2,
+     "max": 142.7,
+     "mean": 58.567,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_submit_ms": {
+     "n": 30,
+     "median": 6559.717,
+     "p95": 10195.958,
+     "max": 11839.195,
+     "mean": 6732.098,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_scene_ms": {
+     "n": 30,
+     "median": 4908.229,
+     "p95": 7510.636,
+     "max": 8915.618,
+     "mean": 5039.282,
+     "over11": 30,
+     "over14": 30
+    },
+    "draws": {
+     "n": 30,
+     "median": 108,
+     "p95": 131,
+     "max": 136,
+     "mean": 107.6,
+     "over11": 30,
+     "over14": 30
+    },
+    "vertices": {
+     "n": 30,
+     "median": 4576364,
+     "p95": 5766279,
+     "max": 5768619,
+     "mean": 4619032.467,
+     "over11": 30,
+     "over14": 30
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 65.8,
+    "budget_mb": 700,
+    "peak_mb": 65.8,
+    "vertices": 716675,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 4.5,
+      "vertices": 78144
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 37.9,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 12.2,
+      "vertices": 324901
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 19694
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 9.9,
+      "vertices": 293936
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 217.2
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-street",
+   "variant": "gputime=split",
+   "route": "#moglob",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-street&benchframes=30&gputime=split#moglob",
+   "started": "2026-12-15T06:40:58.215Z",
+   "duration_s": 307.568,
+   "extended_s": 277.259,
+   "frames": 30,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 17719,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 29,
+     "median": 10388,
+     "p95": 18293.2,
+     "max": 18755.5,
+     "mean": 10542.131,
+     "over11": 29,
+     "over14": 29
+    },
+    "work_ms": {
+     "n": 30,
+     "median": 101.2,
+     "p95": 178.9,
+     "max": 193.5,
+     "mean": 98.46,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_submit_ms": {
+     "n": 30,
+     "median": 10302.864,
+     "p95": 18155.48,
+     "max": 18630.418,
+     "mean": 10213.679,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_scene_ms": {
+     "n": 30,
+     "median": 7089.305,
+     "p95": 12394.233,
+     "max": 13131.622,
+     "mean": 7066.65,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_fields_ms": {
+     "n": 30,
+     "median": 449.561,
+     "p95": 724.219,
+     "max": 830.249,
+     "mean": 459.743,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_after_ms": {
+     "n": 30,
+     "median": 120.706,
+     "p95": 207.671,
+     "max": 208.177,
+     "mean": 126.751,
+     "over11": 30,
+     "over14": 30
+    },
+    "draws": {
+     "n": 30,
+     "median": 108,
+     "p95": 131,
+     "max": 135,
+     "mean": 107.5,
+     "over11": 30,
+     "over14": 30
+    },
+    "vertices": {
+     "n": 30,
+     "median": 4573124,
+     "p95": 5766279,
+     "max": 5768619,
+     "mean": 4631484.667,
+     "over11": 30,
+     "over14": 30
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 66.3,
+    "budget_mb": 700,
+    "peak_mb": 66.3,
+    "vertices": 716675,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 4.5,
+      "vertices": 78144
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 38.4,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 12.2,
+      "vertices": 324901
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 19694
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 9.9,
+      "vertices": 293936
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 326.8
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-aerial",
+   "variant": "",
+   "route": "#moglob?view=aerial",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-aerial&benchframes=30#moglob?view=aerial",
+   "started": "2026-12-15T06:46:41.270Z",
+   "duration_s": 360.437,
+   "extended_s": 330.122,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 19733,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 9338.3,
+     "p95": 29887.1,
+     "max": 33738.8,
+     "mean": 11538.887,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 145.6,
+     "p95": 298.7,
+     "max": 432.3,
+     "mean": 154.563,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 9048.075,
+     "p95": 23799.659,
+     "max": 33289.934,
+     "mean": 11184.392,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 6143.976,
+     "p95": 17290.198,
+     "max": 24675.283,
+     "mean": 7572.634,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 108,
+     "p95": 126,
+     "max": 136,
+     "mean": 107.5,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 3843868,
+     "p95": 8419494,
+     "max": 8463114,
+     "mean": 4930151.969,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 82.5,
+    "budget_mb": 700,
+    "peak_mb": 82.5,
+    "vertices": 852164,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 5.6,
+      "vertices": 96459
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 49.5,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 16.3,
+      "vertices": 461769
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 0
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 9.9,
+      "vertices": 293936
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 395
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-aerial",
+   "variant": "gputime=split",
+   "route": "#moglob?view=aerial",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-aerial&benchframes=30&gputime=split#moglob?view=aerial",
+   "started": "2026-12-15T06:53:22.260Z",
+   "duration_s": 393.954,
+   "extended_s": 363.624,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 21336,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 11296,
+     "p95": 20219.5,
+     "max": 25870.3,
+     "mean": 12535.077,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 174.2,
+     "p95": 471.6,
+     "max": 572.5,
+     "mean": 204.166,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 13278.337,
+     "p95": 19018.59,
+     "max": 25562.548,
+     "mean": 12371.796,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 6639.445,
+     "p95": 12144.446,
+     "max": 14029.704,
+     "mean": 7690.656,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_fields_ms": {
+     "n": 32,
+     "median": 6.361,
+     "p95": 24.67,
+     "max": 806.665,
+     "mean": 33.612,
+     "over11": 10,
+     "over14": 8
+    },
+    "gpu_after_ms": {
+     "n": 32,
+     "median": 421.76,
+     "p95": 696.719,
+     "max": 841.624,
+     "mean": 446.244,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 112,
+     "p95": 124,
+     "max": 141,
+     "mean": 107.5,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 3862095,
+     "p95": 8032035,
+     "max": 8059836,
+     "mean": 4807913.781,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 82.2,
+    "budget_mb": 700,
+    "peak_mb": 82.2,
+    "vertices": 832392,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 5.6,
+      "vertices": 96459
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 49.7,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 15.6,
+      "vertices": 441997
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 0
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 9.9,
+      "vertices": 293936
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 433.7
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-street-quest",
+   "variant": "",
+   "route": "#moglob?tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-street-quest&benchframes=30#moglob?tier=quest",
+   "started": "2026-12-15T07:00:35.881Z",
+   "duration_s": 383.835,
+   "extended_s": 353.529,
+   "frames": 30,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 20937,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 29,
+     "median": 12597.3,
+     "p95": 16284.2,
+     "max": 17880.7,
+     "mean": 12962.703,
+     "over11": 29,
+     "over14": 29
+    },
+    "work_ms": {
+     "n": 30,
+     "median": 124.7,
+     "p95": 195.7,
+     "max": 213.9,
+     "mean": 122.593,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_submit_ms": {
+     "n": 30,
+     "median": 12568.163,
+     "p95": 16199.973,
+     "max": 17671.756,
+     "mean": 12919.424,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_scene_ms": {
+     "n": 30,
+     "median": 12566.642,
+     "p95": 16199.232,
+     "max": 17314.925,
+     "mean": 12815.668,
+     "over11": 30,
+     "over14": 30
+    },
+    "draws": {
+     "n": 30,
+     "median": 62,
+     "p95": 86,
+     "max": 91,
+     "mean": 64.767,
+     "over11": 30,
+     "over14": 30
+    },
+    "vertices": {
+     "n": 30,
+     "median": 1709238,
+     "p95": 2016478,
+     "max": 2099406,
+     "mean": 1749683.767,
+     "over11": 30,
+     "over14": 30
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 49.8,
+    "budget_mb": 320,
+    "peak_mb": 49.5,
+    "vertices": 401903,
+    "vertex_cap": 400000,
+    "pressure": "high",
+    "quality": 0,
+    "evicted_items": 32,
+    "evicted_mb": 2.4,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.1,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 53724
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 33.3,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 9,
+      "vertices": 249656
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 7873
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 90650
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 423.6
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-street-quest",
+   "variant": "gputime=split",
+   "route": "#moglob?tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-street-quest&benchframes=30&gputime=split#moglob?tier=quest",
+   "started": "2026-12-15T07:07:34.946Z",
+   "duration_s": 448.322,
+   "extended_s": 417.958,
+   "frames": 30,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 23140,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 29,
+     "median": 13921.2,
+     "p95": 22655.1,
+     "max": 24130.5,
+     "mean": 15142.766,
+     "over11": 29,
+     "over14": 29
+    },
+    "work_ms": {
+     "n": 30,
+     "median": 162.3,
+     "p95": 302.1,
+     "max": 387.4,
+     "mean": 159.7,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_submit_ms": {
+     "n": 30,
+     "median": 14094.489,
+     "p95": 22378.627,
+     "max": 23679.54,
+     "mean": 14958.752,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_scene_ms": {
+     "n": 30,
+     "median": 12499.567,
+     "p95": 20834.043,
+     "max": 21851.631,
+     "mean": 13506.679,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_fields_ms": {
+     "n": 30,
+     "median": 902.786,
+     "p95": 1447.008,
+     "max": 2021.283,
+     "mean": 1010.721,
+     "over11": 30,
+     "over14": 30
+    },
+    "gpu_after_ms": {
+     "n": 30,
+     "median": 258.934,
+     "p95": 473.287,
+     "max": 2081.271,
+     "mean": 334.626,
+     "over11": 30,
+     "over14": 30
+    },
+    "draws": {
+     "n": 30,
+     "median": 62,
+     "p95": 85,
+     "max": 91,
+     "mean": 64.667,
+     "over11": 30,
+     "over14": 30
+    },
+    "vertices": {
+     "n": 30,
+     "median": 1748332,
+     "p95": 2014618,
+     "max": 2099406,
+     "mean": 1753475.667,
+     "over11": 30,
+     "over14": 30
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 49.6,
+    "budget_mb": 320,
+    "peak_mb": 49.5,
+    "vertices": 401903,
+    "vertex_cap": 400000,
+    "pressure": "high",
+    "quality": 0,
+    "evicted_items": 32,
+    "evicted_mb": 2.4,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.1,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 53724
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 33.1,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 9,
+      "vertices": 249656
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 7873
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 90650
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 483
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-aerial-quest",
+   "variant": "",
+   "route": "#moglob?tier=quest&view=aerial",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-aerial-quest&benchframes=30#moglob?tier=quest&view=aerial",
+   "started": "2026-12-15T07:15:46.174Z",
+   "duration_s": 293.35,
+   "extended_s": 262.916,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 15002,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 8287.2,
+     "p95": 14407.7,
+     "max": 14658.6,
+     "mean": 9260.674,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 132.3,
+     "p95": 318.4,
+     "max": 430,
+     "mean": 154.906,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 8462.581,
+     "p95": 14236.761,
+     "max": 14804.543,
+     "mean": 9264.526,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 8442.913,
+     "p95": 14176.733,
+     "max": 14796.362,
+     "mean": 9201.928,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 60,
+     "p95": 65,
+     "max": 85,
+     "mean": 57.281,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1529821,
+     "p95": 2520489,
+     "max": 2617758,
+     "mean": 1751476.938,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 45.2,
+    "budget_mb": 320,
+    "peak_mb": 45.2,
+    "vertices": 389952,
+    "vertex_cap": 400000,
+    "pressure": "high",
+    "quality": 0,
+    "evicted_items": 52,
+    "evicted_mb": 6.3,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 2.9,
+      "vertices": 51282
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 28.5,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 9.3,
+      "vertices": 248020
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 0
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 90650
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 335.5
+  },
+  {
+   "harness": 2,
+   "scenario": "moglob-aerial-quest",
+   "variant": "gputime=split",
+   "route": "#moglob?tier=quest&view=aerial",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=moglob-aerial-quest&benchframes=30&gputime=split#moglob?tier=quest&view=aerial",
+   "started": "2026-12-15T07:21:11.204Z",
+   "duration_s": 271.813,
+   "extended_s": 241.483,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 14400,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 8615.7,
+     "p95": 14486.8,
+     "max": 17453.5,
+     "mean": 8702.823,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 121.2,
+     "p95": 264.5,
+     "max": 357.3,
+     "mean": 140.156,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 8812.525,
+     "p95": 13172.162,
+     "max": 17371.307,
+     "mean": 8635.651,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 7944.055,
+     "p95": 12759.023,
+     "max": 16614.749,
+     "mean": 7927.043,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_fields_ms": {
+     "n": 32,
+     "median": 7.289,
+     "p95": 22.881,
+     "max": 580.614,
+     "mean": 26.912,
+     "over11": 12,
+     "over14": 7
+    },
+    "gpu_after_ms": {
+     "n": 32,
+     "median": 485.431,
+     "p95": 746.763,
+     "max": 3750.731,
+     "mean": 591.813,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 58,
+     "p95": 68,
+     "max": 84,
+     "mean": 57.438,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1529041,
+     "p95": 3213060,
+     "max": 3482928,
+     "mean": 1975744.469,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 49.4,
+    "budget_mb": 320,
+    "peak_mb": 49.4,
+    "vertices": 400627,
+    "vertex_cap": 400000,
+    "pressure": "high",
+    "quality": 0,
+    "evicted_items": 65,
+    "evicted_mb": 5.8,
+    "pools": {
+     "dem": {
+      "kind": "height",
+      "mb": 0.2,
+      "vertices": 0
+     },
+     "terrain": {
+      "kind": "geometry",
+      "mb": 2.3,
+      "vertices": 40293
+     },
+     "batches": {
+      "kind": "geometry",
+      "mb": 32.2,
+      "vertices": 0
+     },
+     "cells": {
+      "kind": "geometry",
+      "mb": 10.4,
+      "vertices": 269684
+     },
+     "cell-index": {
+      "kind": "cache",
+      "mb": 1.1,
+      "vertices": 0
+     },
+     "trees": {
+      "kind": "geometry",
+      "mb": 0,
+      "vertices": 0
+     },
+     "gap": {
+      "kind": "geometry",
+      "mb": 3.1,
+      "vertices": 90650
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "wall_s": 302.6
+  },
+  {
+   "harness": 2,
+   "scenario": "titancity",
+   "variant": "",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity&benchframes=30#titancity",
+   "started": "2026-12-15T07:26:05.005Z",
+   "duration_s": 485.3,
+   "extended_s": 454.984,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 27605,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 15368.4,
+     "p95": 21269.6,
+     "max": 21955.9,
+     "mean": 15362.271,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 67.8,
+     "p95": 168.8,
+     "max": 347.6,
+     "mean": 89.562,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 15173.943,
+     "p95": 20399.987,
+     "max": 21786.512,
+     "mean": 15223.945,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 15056.336,
+     "p95": 20317.215,
+     "max": 21594.182,
+     "mean": 15103.375,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 62,
+     "p95": 66,
+     "max": 73,
+     "mean": 55.156,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1554381,
+     "p95": 1682301,
+     "max": 1835643,
+     "mean": 1558966.313,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 5.8,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 587499,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.1,
+      "vertices": 73260
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.7,
+      "vertices": 514239
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 506.8
+  },
+  {
+   "harness": 2,
+   "scenario": "titancity",
+   "variant": "gputime=split",
+   "route": "#titancity",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity&benchframes=30&gputime=split#titancity",
+   "started": "2026-12-15T07:34:31.687Z",
+   "duration_s": 471.129,
+   "extended_s": 440.802,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 26643,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 15586.1,
+     "p95": 19580.4,
+     "max": 25805.7,
+     "mean": 14973.181,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 65.2,
+     "p95": 115.1,
+     "max": 124.2,
+     "mean": 69.609,
+     "over11": 32,
+     "over14": 31
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 15544.786,
+     "p95": 19281.929,
+     "max": 25752.231,
+     "mean": 14805.921,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 13796.785,
+     "p95": 17246.166,
+     "max": 19073.98,
+     "mean": 12689.966,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_fields_ms": {
+     "n": 32,
+     "median": 0.003,
+     "p95": 0.004,
+     "max": 0.053,
+     "mean": 0.004,
+     "over11": 0,
+     "over14": 0
+    },
+    "gpu_after_ms": {
+     "n": 32,
+     "median": 1983.956,
+     "p95": 3934.49,
+     "max": 6569.131,
+     "mean": 2010.006,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 62,
+     "p95": 66,
+     "max": 73,
+     "mean": 55.438,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1625451,
+     "p95": 1682301,
+     "max": 1857903,
+     "mean": 1569058.5,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "desktop",
+    "used_mb": 5.8,
+    "budget_mb": 700,
+    "peak_mb": 0,
+    "vertices": 587499,
+    "vertex_cap": 1500000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.1,
+      "vertices": 73260
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 1.7,
+      "vertices": 514239
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 492.1
+  },
+  {
+   "harness": 2,
+   "scenario": "titancity-quest",
+   "variant": "",
+   "route": "#titancity?tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-quest&benchframes=30#titancity?tier=quest",
+   "started": "2026-12-15T07:42:41.498Z",
+   "duration_s": 351.122,
+   "extended_s": 320.782,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 20135,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": false,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 11237.5,
+     "p95": 15013,
+     "max": 18097.6,
+     "mean": 11197.3,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 36.9,
+     "p95": 100,
+     "max": 161,
+     "mean": 44.634,
+     "over11": 30,
+     "over14": 27
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 11205.286,
+     "p95": 14901.347,
+     "max": 18143.928,
+     "mean": 11085.782,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 11183.332,
+     "p95": 14873.861,
+     "max": 18098.526,
+     "mean": 11045.986,
+     "over11": 32,
+     "over14": 32
+    },
+    "draws": {
+     "n": 32,
+     "median": 41,
+     "p95": 44,
+     "max": 44,
+     "mean": 34.688,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1105851,
+     "p95": 1266027,
+     "max": 1267347,
+     "mean": 1021787.25,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 4.5,
+    "budget_mb": 320,
+    "peak_mb": 0,
+    "vertices": 396641,
+    "vertex_cap": 400000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.2,
+      "vertices": 74481
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 0.4,
+      "vertices": 322160
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 369.1
+  },
+  {
+   "harness": 2,
+   "scenario": "titancity-quest",
+   "variant": "gputime=split",
+   "route": "#titancity?tier=quest",
+   "url": "https://goose.test/?offscreen=&benchscale=0.5&bench=titancity-quest&benchframes=30&gputime=split#titancity?tier=quest",
+   "started": "2026-12-15T07:48:54.700Z",
+   "duration_s": 296.112,
+   "extended_s": 265.81,
+   "frames": 32,
+   "min_frames": 30,
+   "too_few": false,
+   "missed": 17158,
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36",
+    "adapter": "google swiftshader",
+    "software": true,
+    "readback": true,
+    "timestamps": true,
+    "split": true,
+    "fieldMode": "standard",
+    "dpr": 1,
+    "viewport": [
+     960,
+     600
+    ],
+    "rendering": "0.5",
+    "target_hz": 60,
+    "reducedMotion": false
+   },
+   "render": {
+    "width": 480,
+    "height": 300,
+    "economy": 0
+   },
+   "metrics": {
+    "frame_ms": {
+     "n": 31,
+     "median": 7620.7,
+     "p95": 15371.8,
+     "max": 15498.4,
+     "mean": 9370.932,
+     "over11": 31,
+     "over14": 31
+    },
+    "work_ms": {
+     "n": 32,
+     "median": 37.7,
+     "p95": 89.8,
+     "max": 117.9,
+     "mean": 43.366,
+     "over11": 29,
+     "over14": 28
+    },
+    "gpu_submit_ms": {
+     "n": 32,
+     "median": 7781.646,
+     "p95": 15138.553,
+     "max": 15352.897,
+     "mean": 9348.884,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_scene_ms": {
+     "n": 32,
+     "median": 7027.172,
+     "p95": 12982.733,
+     "max": 13099.179,
+     "mean": 8328.611,
+     "over11": 32,
+     "over14": 32
+    },
+    "gpu_fields_ms": {
+     "n": 32,
+     "median": 0.002,
+     "p95": 0.003,
+     "max": 0.004,
+     "mean": 0.003,
+     "over11": 0,
+     "over14": 0
+    },
+    "gpu_after_ms": {
+     "n": 32,
+     "median": 1095.591,
+     "p95": 2230.468,
+     "max": 3286.1,
+     "mean": 986.695,
+     "over11": 26,
+     "over14": 26
+    },
+    "draws": {
+     "n": 32,
+     "median": 40,
+     "p95": 44,
+     "max": 44,
+     "mean": 34.969,
+     "over11": 32,
+     "over14": 32
+    },
+    "vertices": {
+     "n": 32,
+     "median": 1119003,
+     "p95": 1266027,
+     "max": 1267347,
+     "mean": 1019274.188,
+     "over11": 32,
+     "over14": 32
+    }
+   },
+   "governor": {
+    "tier": "quest",
+    "used_mb": 4.5,
+    "budget_mb": 320,
+    "peak_mb": 0,
+    "vertices": 396641,
+    "vertex_cap": 400000,
+    "pressure": "ok",
+    "quality": 0,
+    "evicted_items": 0,
+    "evicted_mb": 0,
+    "pools": {
+     "titan-terrain": {
+      "kind": "geometry",
+      "mb": 4.2,
+      "vertices": 74481
+     },
+     "titan-city": {
+      "kind": "geometry",
+      "mb": 0.4,
+      "vertices": 322160
+     }
+    }
+   },
+   "notes": [],
+   "page_errors": [],
+   "wall_s": 318.4
+  }
+ ]
+}
