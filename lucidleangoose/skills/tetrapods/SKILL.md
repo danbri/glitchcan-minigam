@@ -62,6 +62,36 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
 - **Vary each animal**: `individual(seed)` gives stride, duty, speed, phase, tempo and handedness; the routine's
   durations and the head's wander use them, so no two animals loop alike.
 
+## Wings: the hexapod (Squibb, `src/engine/characters/wing.js`, `src/worlds/squibb-body.js`)
+
+Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side), `view=flight-front`.
+
+- **Wings are an extra limb pair, not the fore legs.** The skin already has four legs and two wings; a bat-type
+  "forelimb = wing" plan would remove two legs the walk and the perch use. The species table carries
+  `plan: 'hexapod'`, `legs` in the tetrapod format and `wing` for wing.js. The wing's skeleton is read from the
+  skin's own expressions (WingArm, WingForearm, WingFan), so bones and skin cannot drift apart.
+- **Evaluate field expressions compiled, not interpreted.** A recursive evaluator with array zips cost 17 ms a
+  frame (most of it garbage). `compileExpr` and a cache of the fan stations (linear in the tip lag; a 0.01 grid
+  in the airfoil blend) brought one dragon to about 0.8 ms a frame at 10 dragons.
+- **Bursts alone do not make a beat on a heavy wing.** Feed-forward CPG bursts on the pectoralis and the
+  supracoracoideus gave +-11 degrees and the wing sat at its lower limit. What works: the CPG moves the stretch
+  reflexes' set point (equilibrium-point control, Feldman); bursts only add a little. Pronation leads elevation by
+  0.1 beat; the sweep needs a stiff reflex (80) and damping (6) or it swings to its limits and the wing loses
+  thrust.
+- **The frequency is set by the wing, not by the flyer.** At 1.4 Hz (flyer.js) the amplitude collapsed; 0.9 Hz at
+  full power is near Pennycuick's estimate (0.82 Hz) for this mass and span. Take power, air speed and bank from
+  the flyer (`demandOf`), not its beat.
+- **State the fiction in numbers.** Real muscle stress (0.3 MPa) does not move the wing: the model needs 30x
+  (`fiction.stress`). The body's volume gives 28 to 32 t; the flight uses 1800 kg. Mean lift is 0.6 to 0.7 of the
+  weight; the flight path stays with flyer.js.
+- **The skin's built-in incidence (about 22 degrees in the outer bays)** makes a normal-force aero model produce
+  drag of about 0.4 x lift. Use lift square to the relative air with a drag polar (blade elements on the
+  membrane's triangles).
+- **The panel's state must keep its counts.** innerFieldDoc builds the field once; bones, muscles, tendons and
+  fat must be the same lists every frame (a test checks this).
+- **Rebuild the document after a table change**: `node scripts/fields/build.mjs` writes `physics.anatomy` into
+  `public/dragon/squibb.json`; a test fails when the table and the document differ.
+
 ## Faults found
 
 - **Fat shapes with no radii draw at the default size** (a 1 m blob, and a field pass 100 times slower). The
