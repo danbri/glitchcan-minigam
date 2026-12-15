@@ -1,0 +1,647 @@
+{
+ "quest": [
+  {
+   "scene": "titan-market",
+   "mode": "before500",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=500&tier=quest",
+   "frames": 45,
+   "people_ms": 13.7,
+   "step_ms": 19.3,
+   "steps": 45,
+   "draws": 61,
+   "triangles": 420580,
+   "scene_gpu_ms": 6799,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 186,
+    "build_spread": null,
+    "dormant": false,
+    "people": 500,
+    "cpu_ms": 10.5,
+    "cpu_ms_smooth": 12.76,
+    "near": 0,
+    "mid": 15,
+    "far": 65,
+    "dot": 394,
+    "hidden": 26,
+    "indoors": 0,
+    "levels_px": [
+     147,
+     50,
+     14,
+     1
+    ],
+    "rings_m": [
+     5,
+     16,
+     56,
+     790
+    ],
+    "system_ms": 8.7,
+    "drawn": {
+     "near": 0,
+     "mid": 8,
+     "far": 72,
+     "dot": 394,
+     "fading": 0,
+     "people": 474,
+     "regions": 58,
+     "triangles": 73884,
+     "draws": 3,
+     "sdfMs": 0.30000000447034836
+    }
+   },
+   "walkers": 499,
+   "characters": 13,
+   "fields_gpu_ms": 171.6,
+   "after_gpu_ms": 1040.1,
+   "warm": {
+    "steps": 200,
+    "median_ms": 0.9,
+    "p95_ms": 64.6,
+    "band_median_ms": 0.1,
+    "near": 2,
+    "mid": 22,
+    "far": 58,
+    "dot": 393
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "crowd500",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=500&tier=quest",
+   "frames": 45,
+   "people_ms": 12.6,
+   "step_ms": 15.5,
+   "steps": 45,
+   "draws": 63,
+   "triangles": 467932,
+   "scene_gpu_ms": 5495,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 206,
+    "build_spread": null,
+    "dormant": false,
+    "people": 500,
+    "cpu_ms": 12,
+    "cpu_ms_smooth": 10.91,
+    "near": 0,
+    "mid": 15,
+    "far": 69,
+    "dot": 396,
+    "hidden": 20,
+    "indoors": 0,
+    "levels_px": [
+     146,
+     49,
+     14,
+     1
+    ],
+    "rings_m": [
+     5,
+     16,
+     56,
+     790
+    ],
+    "system_ms": 3.3,
+    "drawn": {
+     "near": 0,
+     "mid": 8,
+     "far": 76,
+     "dot": 396,
+     "fading": 0,
+     "people": 480,
+     "regions": 84,
+     "triangles": 120588,
+     "draws": 5,
+     "sdfMs": 7.799999997019768
+    },
+    "rooms": {
+     "cold_tap": {
+      "people": 9,
+      "visible": false,
+      "drawn": {
+       "near": 0,
+       "mid": 0,
+       "far": 0,
+       "dot": 0,
+       "fading": 0,
+       "people": 0,
+       "regions": 0,
+       "triangles": 0,
+       "draws": 0,
+       "sdfMs": 0.10000000149011612
+      }
+     }
+    }
+   },
+   "walkers": 497,
+   "characters": 13,
+   "fields_gpu_ms": 142.4,
+   "after_gpu_ms": 787.6,
+   "warm": {
+    "steps": 200,
+    "median_ms": 4.1,
+    "p95_ms": 32.6,
+    "band_median_ms": 0.2,
+    "near": 1,
+    "mid": 23,
+    "far": 60,
+    "dot": 396
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "before2000",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=2000&tier=quest",
+   "frames": 45,
+   "people_ms": 20.1,
+   "step_ms": 23.3,
+   "steps": 45,
+   "draws": 61,
+   "triangles": 584494,
+   "scene_gpu_ms": 5636,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 203,
+    "build_spread": null,
+    "dormant": false,
+    "people": 2000,
+    "cpu_ms": 26.4,
+    "cpu_ms_smooth": 19.48,
+    "near": 0,
+    "mid": 14,
+    "far": 112,
+    "dot": 1786,
+    "hidden": 88,
+    "indoors": 0,
+    "levels_px": [
+     145,
+     49,
+     14,
+     1
+    ],
+    "rings_m": [
+     5,
+     16,
+     56,
+     790
+    ],
+    "system_ms": 24.5,
+    "drawn": {
+     "near": 0,
+     "mid": 8,
+     "far": 118,
+     "dot": 1786,
+     "fading": 0,
+     "people": 1912,
+     "regions": 61,
+     "triangles": 237396,
+     "draws": 3,
+     "sdfMs": 0.3999999985098839
+    }
+   },
+   "walkers": 979,
+   "characters": 13,
+   "fields_gpu_ms": 127.5,
+   "after_gpu_ms": 731.4,
+   "warm": {
+    "steps": 200,
+    "median_ms": 13.2,
+    "p95_ms": 93.8,
+    "band_median_ms": 0.3,
+    "near": 0,
+    "mid": 31,
+    "far": 98,
+    "dot": 1785
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "crowd2000",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=2000&tier=quest",
+   "frames": 45,
+   "people_ms": 25.3,
+   "step_ms": 26.1,
+   "steps": 45,
+   "draws": 63,
+   "triangles": 714742,
+   "scene_gpu_ms": 6325,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 308,
+    "build_spread": null,
+    "dormant": false,
+    "people": 2000,
+    "cpu_ms": 23,
+    "cpu_ms_smooth": 26.27,
+    "near": 0,
+    "mid": 16,
+    "far": 112,
+    "dot": 1809,
+    "hidden": 63,
+    "indoors": 0,
+    "levels_px": [
+     161,
+     55,
+     14,
+     1
+    ],
+    "rings_m": [
+     5,
+     14,
+     56,
+     790
+    ],
+    "system_ms": 14.2,
+    "drawn": {
+     "near": 0,
+     "mid": 8,
+     "far": 120,
+     "dot": 1809,
+     "fading": 0,
+     "people": 1937,
+     "regions": 88,
+     "triangles": 367350,
+     "draws": 5,
+     "sdfMs": 6.199999995529652
+    },
+    "rooms": {
+     "cold_tap": {
+      "people": 9,
+      "visible": false,
+      "drawn": {
+       "near": 0,
+       "mid": 0,
+       "far": 0,
+       "dot": 0,
+       "fading": 0,
+       "people": 0,
+       "regions": 0,
+       "triangles": 0,
+       "draws": 0,
+       "sdfMs": 0.19999999552965164
+      }
+     }
+    }
+   },
+   "walkers": 1005,
+   "characters": 13,
+   "fields_gpu_ms": 129,
+   "after_gpu_ms": 789.3,
+   "warm": {
+    "steps": 200,
+    "median_ms": 6.5,
+    "p95_ms": 41.4,
+    "band_median_ms": 0.2,
+    "near": 0,
+    "mid": 38,
+    "far": 93,
+    "dot": 1806
+   },
+   "errors": []
+  }
+ ],
+ "ios-phone": [
+  {
+   "scene": "titan-market",
+   "mode": "before500",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=500&tier=ios-phone",
+   "frames": 45,
+   "people_ms": 10.9,
+   "step_ms": 14.1,
+   "steps": 45,
+   "draws": 61,
+   "triangles": 427750,
+   "scene_gpu_ms": 6628,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 63,
+    "build_spread": null,
+    "dormant": false,
+    "people": 500,
+    "cpu_ms": 11.3,
+    "cpu_ms_smooth": 15.02,
+    "near": 2,
+    "mid": 28,
+    "far": 67,
+    "dot": 403,
+    "hidden": 0,
+    "indoors": 0,
+    "levels_px": [
+     120,
+     40,
+     12,
+     1
+    ],
+    "rings_m": [
+     7,
+     20,
+     66,
+     790
+    ],
+    "system_ms": 3.2,
+    "drawn": {
+     "near": 2,
+     "mid": 10,
+     "far": 86,
+     "dot": 404,
+     "fading": 2,
+     "people": 500,
+     "regions": 97,
+     "triangles": 81456,
+     "draws": 4,
+     "sdfMs": 0.19999999552965164
+    }
+   },
+   "walkers": 500,
+   "characters": 13,
+   "fields_gpu_ms": 237.3,
+   "after_gpu_ms": 972,
+   "warm": {
+    "steps": 200,
+    "median_ms": 0.5,
+    "p95_ms": 10.6,
+    "band_median_ms": 0.1,
+    "near": 3,
+    "mid": 31,
+    "far": 68,
+    "dot": 398
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "crowd500",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=500&tier=ios-phone",
+   "frames": 45,
+   "people_ms": 16.3,
+   "step_ms": 19.1,
+   "steps": 45,
+   "draws": 63,
+   "triangles": 481312,
+   "scene_gpu_ms": 5469,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 31,
+    "build_spread": null,
+    "dormant": false,
+    "people": 500,
+    "cpu_ms": 4.3,
+    "cpu_ms_smooth": 13.99,
+    "near": 0,
+    "mid": 19,
+    "far": 84,
+    "dot": 397,
+    "hidden": 0,
+    "indoors": 0,
+    "levels_px": [
+     144,
+     48,
+     12,
+     1
+    ],
+    "rings_m": [
+     5,
+     16,
+     66,
+     790
+    ],
+    "system_ms": 1.3,
+    "drawn": {
+     "near": 0,
+     "mid": 9,
+     "far": 94,
+     "dot": 397,
+     "fading": 0,
+     "people": 500,
+     "regions": 101,
+     "triangles": 134976,
+     "draws": 5,
+     "sdfMs": 1.2999999970197678
+    },
+    "rooms": {
+     "cold_tap": {
+      "people": 9,
+      "visible": false,
+      "drawn": {
+       "near": 0,
+       "mid": 0,
+       "far": 0,
+       "dot": 0,
+       "fading": 0,
+       "people": 0,
+       "regions": 0,
+       "triangles": 0,
+       "draws": 0,
+       "sdfMs": 0.20000000298023224
+      }
+     }
+    }
+   },
+   "walkers": 500,
+   "characters": 13,
+   "fields_gpu_ms": 162.2,
+   "after_gpu_ms": 782.2,
+   "warm": {
+    "steps": 200,
+    "median_ms": 0.7,
+    "p95_ms": 49.3,
+    "band_median_ms": 0.2,
+    "near": 4,
+    "mid": 31,
+    "far": 72,
+    "dot": 393
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "before2000",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=2000&tier=ios-phone",
+   "frames": 45,
+   "people_ms": 22.7,
+   "step_ms": 27.4,
+   "steps": 45,
+   "draws": 61,
+   "triangles": 589348,
+   "scene_gpu_ms": 6272,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 270,
+    "build_spread": null,
+    "dormant": false,
+    "people": 2000,
+    "cpu_ms": 14.8,
+    "cpu_ms_smooth": 20.48,
+    "near": 0,
+    "mid": 4,
+    "far": 132,
+    "dot": 1776,
+    "hidden": 88,
+    "indoors": 0,
+    "levels_px": [
+     202,
+     67,
+     12,
+     1
+    ],
+    "rings_m": [
+     4,
+     12,
+     66,
+     790
+    ],
+    "system_ms": 9,
+    "drawn": {
+     "near": 0,
+     "mid": 3,
+     "far": 133,
+     "dot": 1777,
+     "fading": 1,
+     "people": 1912,
+     "regions": 19,
+     "triangles": 243498,
+     "draws": 3,
+     "sdfMs": 0.20000000298023224
+    }
+   },
+   "walkers": 1006,
+   "characters": 13,
+   "fields_gpu_ms": 103.8,
+   "after_gpu_ms": 761.3,
+   "warm": {
+    "steps": 200,
+    "median_ms": 6.1,
+    "p95_ms": 45.4,
+    "band_median_ms": 0.3,
+    "near": 0,
+    "mid": 46,
+    "far": 92,
+    "dot": 1776
+   },
+   "errors": []
+  },
+  {
+   "scene": "titan-market",
+   "mode": "crowd2000",
+   "url": "?offscreen&gputime=split#titancity?place=market_1&crowd=2000&tier=ios-phone",
+   "frames": 45,
+   "people_ms": 25.4,
+   "step_ms": 27.8,
+   "steps": 45,
+   "draws": 63,
+   "triangles": 724402,
+   "scene_gpu_ms": 6198,
+   "crowd": {
+    "district": [
+     -2,
+     0
+    ],
+    "builds": 1,
+    "build_ms": 172,
+    "build_spread": null,
+    "dormant": false,
+    "people": 2000,
+    "cpu_ms": 7.6,
+    "cpu_ms_smooth": 16.23,
+    "near": 0,
+    "mid": 5,
+    "far": 135,
+    "dot": 1797,
+    "hidden": 63,
+    "indoors": 0,
+    "levels_px": [
+     206,
+     69,
+     12,
+     1
+    ],
+    "rings_m": [
+     4,
+     12,
+     66,
+     790
+    ],
+    "system_ms": 3.4,
+    "drawn": {
+     "near": 0,
+     "mid": 3,
+     "far": 137,
+     "dot": 1798,
+     "fading": 1,
+     "people": 1937,
+     "regions": 29,
+     "triangles": 379218,
+     "draws": 5,
+     "sdfMs": 0.7000000029802322
+    },
+    "rooms": {
+     "cold_tap": {
+      "people": 9,
+      "visible": false,
+      "drawn": {
+       "near": 0,
+       "mid": 0,
+       "far": 0,
+       "dot": 0,
+       "fading": 0,
+       "people": 0,
+       "regions": 0,
+       "triangles": 0,
+       "draws": 0,
+       "sdfMs": 0.10000000149011612
+      }
+     }
+    }
+   },
+   "walkers": 980,
+   "characters": 13,
+   "fields_gpu_ms": 123.8,
+   "after_gpu_ms": 751.9,
+   "warm": {
+    "steps": 200,
+    "median_ms": 2.1,
+    "p95_ms": 30.5,
+    "band_median_ms": 0.2,
+    "near": 0,
+    "mid": 48,
+    "far": 96,
+    "dot": 1793
+   },
+   "errors": []
+  }
+ ],
+ "node_cpu": "== before run 1\ncount tier     frames  median   p99    max  >16ms builds  spread\n  500 desktop   4320   0.56  13.56  31.25    30      4  {\"frames\":8,\"ms\":39,\"worst_ms\":12.6}\n  500 quest     4320   0.61   9.70  36.88    14      4  {\"frames\":10,\"ms\":78,\"worst_ms\":15.2}\n 2000 desktop   4320   3.05  19.42  74.30    64      5  {\"frames\":23,\"ms\":121,\"worst_ms\":9.4}\n 2000 quest     4320   2.74   9.88  23.25    11      5  {\"frames\":26,\"ms\":105,\"worst_ms\":7.2}\n== wt run 1\ncount tier     frames  median   p99    max  >16ms builds  spread\n  500 desktop   4320   0.73  12.93  37.00    21      5  {\"frames\":16,\"ms\":80,\"worst_ms\":8.3}\n  500 quest     4320   0.72   7.30  17.48     1      4  {\"frames\":15,\"ms\":88,\"worst_ms\":16.1}\n 2000 desktop   4320   3.20  11.32  33.94    15      5  {\"frames\":28,\"ms\":109,\"worst_ms\":5.9}\n 2000 quest     4320   3.10  12.53  26.64    19      5  {\"frames\":30,\"ms\":141,\"worst_ms\":8.3}\n== before run 2\ncount tier     frames  median   p99    max  >16ms builds  spread\n  500 desktop   4320   0.52   8.82  25.89     6      4  {\"frames\":14,\"ms\":62,\"worst_ms\":8.3}\n  500 quest     4320   0.50   5.20  16.29     1      3  {\"frames\":8,\"ms\":70,\"worst_ms\":15.4}\n 2000 desktop   4320   2.89  11.57  56.30    16      5  {\"frames\":34,\"ms\":147,\"worst_ms\":7.7}\n 2000 quest     4320   2.68   8.22  59.51     1      5  {\"frames\":24,\"ms\":96,\"worst_ms\":5.7}\n== wt run 2\ncount tier     frames  median   p99    max  >16ms builds  spread\n  500 desktop   4320   0.72   9.90  31.31    10      4  {\"frames\":17,\"ms\":114,\"worst_ms\":11.3}\n  500 quest     4320   0.52   5.74  26.47     2      3  {\"frames\":12,\"ms\":82,\"worst_ms\":18.4}\n 2000 desktop   4320   3.24  13.31  48.29    30      5  {\"frames\":29,\"ms\":129,\"worst_ms\":9.7}\n 2000 quest     4320   3.23  10.13  17.93     2      5  {\"frames\":25,\"ms\":90,\"worst_ms\":10}\n"
+}
