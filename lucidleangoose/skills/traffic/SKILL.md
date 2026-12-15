@@ -19,6 +19,7 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
 | `src/engine/traffic/traffic.js` | `createTraffic(graph, opts)`: the cars; `step(dt, eye)`, `hail`, `steer`, `add`, `stops`, `stats` |
 | `src/engine/traffic/road-stream.js` | road files round the eye into the graph (radius, keep, at most 24 files) |
 | `src/engine/traffic/tunnels.js` | `tunnelIndex(under.json)`: a link whose ends and middle lie on one road tunnel line of Moglob's below-ground data gets that line's levels (`level(L)`); `belowStreet` (moglob-traffic.js) keeps only levels 2 m or more under the road |
+| `src/engine/traffic/traffic-dots.js` | the dots level: every car the SDF fleets do not draw (past their last distance, past their slots, or under `MIN_PX` = 3 px) as one instanced block of at least 3 px; paint by day, head/tail/sign lamps at night (`nightLit`, no haze at night) |
 | `src/engine/traffic/traffic-view.js` | the SDF fleets (vehicle-sdf.js): nearest cars of each kind get the slots; `place` and `eyeAt` for a curved frame (Titan) |
 | `src/engine/traffic/hails.js` | crowd people (createCharacters) hail taxis: walk to the kerb, board (hidden as indoors), set down, walk on |
 | `src/engine/traffic/tools.js` | `world.traffic` for webmcp-world.js: list, locate (follow=), steer, hail |
@@ -75,6 +76,24 @@ car has a goal and plans its own way. Do not add scripted paths back, and add no
   seeds: 4 to 26 events, mean 17.6, was 39.8; none within 90 m of the eye): pairs of two-way trunk lines a few
   metres apart (Castor Lane and the unnamed trunk beside it, Aspen Way where one piece was made one-way and the
   next tile's was not): lane geometry the tiles do not give. `dualCarriageways` works per tile.
+
+- **A car the fleets do not draw was not drawn at all.** The fleets stop at `distances[2]` (520 m) and at their
+  slots, so the default aerial view (7 km) drew 0 of 1,503 cars. Every such car goes to the dots level now.
+  `gpu-mesh.js` darkens unlit (kind 24) materials at night and its night air takes 97 % of anything past 4.7 km:
+  a lamp needs `userData.nightLit` and `material.fog = false` at night, or it vanishes. Look at a night capture,
+  not only a day one.
+- **Counts cannot be drawn.** A ghost is a number on a road whose tile unloaded: no geometry is left. From high
+  up the roads do not stream, so every car is live; the traffic covers only the loaded roads (about 1.5 km).
+- **A road tile that loads gets cars at the first density** (`graph.on`): the number of cars grows when the view
+  moves. Do not take a larger `cars` count as a leak before you look there (a wrong commit message said hails).
+- **Hails by driving time.** `timesTo` (reverse Dijkstra from the kerb) gives every road's time to the person;
+  choose the free cab with the least, within `hailReach` (150 s). With none, a cab comes from the counts out of
+  sight, else a free cab out of sight and out of reach moves: never add a car a hail (the crowd hails all the time).
+  Snap the hail to the main part: a dead-end piece keeps it open for ever. `pd = -1` as the start of a maximum of
+  negative scores chose nothing for an hour; start at `-Infinity`.
+- **`go_to follow` and far cars.** `characters()` lists the 8 cars nearest the camera; a hailed cab streets away was
+  an unknown place until `goTo` fell back to `cams.locate`. The follow pulls the view's centre onto the car; the
+  aerial view's centre is 99 px above the screen centre (a view offset), so measure from the target's projection.
 
 ## Checks
 
