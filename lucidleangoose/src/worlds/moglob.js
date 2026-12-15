@@ -363,16 +363,20 @@ export async function moglob(world, sun) {
   if (options.trees.on) {
     try {
       const doc = await fetch(base + 'moglob/greens.json').then((r) => (r.ok ? r.json() : Promise.reject(Error('greens ' + r.status))))
-      // Stand-in woods round placed scenes where no OSM greens are in the data (placed-scenes.js greens).
+      // Stand-in woods round placed scenes where no OSM greens are in the data (placed-scenes.js greens). A
+      // clearing (hole_m) is kept clear of every wood's trees, the real ones round it too: the scene's cameras
+      // stand in it (the fox encounter's low camera was inside an OSM tree's crown at Ken Wood, 2026-12-15).
+      const clear = []
       for (const p of PLACED)
         for (const g of p.greens ?? []) {
           const c = frame.toLocal(p.anchor.lon, p.anchor.lat)
           const { ring, holes } = standInRing([c[0], c[2]], g.radius_m, g.hole_m)
           const dm = (r) => r.map((v) => Math.round(v * 10))
           doc.greens.push([doc.kinds.indexOf(g.kind), g.id, dm(ring), holes.map(dm)])
+          if (g.hole_m > 0) clear.push([c[0], c[2], g.hole_m])
         }
       greenRings = parseGreens(doc)
-      greenTrees = placeTrees(greenRings)
+      greenTrees = placeTrees(greenRings, { clear })
       trees = createTreeLayer({
         trees: greenTrees,
         groundAt: (x, z) => groundAt(x, z),

@@ -89,7 +89,8 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       if (dressed) shade.update({ channels, height: actor.position.y })
       // During a layer solo or anatomical dissection, expose the actual field.
       coat.root.visible = dressed && fur.visible
-      if (coat.root.visible) coat.update(actor, channels, model.lucidState.params, program, lite)
+      // the pack's coats at a quarter of the strands (seen from 10 to 30 m; seven full coats cost 3x the scene's CPU)
+      if (coat.root.visible) coat.update(actor, channels, model.lucidState.params, program, lite || roster === 'crumble')
     }
     function update() {
       channels = sparPose(actor, model.lucidState.params)
@@ -243,8 +244,8 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   }
   // ---- the encounter's camera: a few views on the shared rig (cameras.js followRig). A view frames until the
   // person moves the camera; then it is theirs (a follow view carries their framing along with its subject).
-  const LOW = 2.2 // m: the low camera's eye over the ground, a fox's eye height
-  const INSIDE = 26 // m: eyes stay inside the wood's hole (30 m), so no tree stands between the eye and the fight
+  const LOW = 3.5 // m: the low camera's eye over the ground, a big fox's eye height and a little over
+  const INSIDE = 22 // m: eyes stay inside the wood's clearing (30 m, no tree in it: moglob.js), clear of the crowns
   const ground = (x, z) => gladeTerrain(x, z)
   const apeAt = () => {
     const p = mob.ape.position
@@ -257,6 +258,21 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   function inside(x, z, r = INSIDE) {
     const d = Math.hypot(x, z)
     return d > r ? [(x * r) / d, (z * r) / d] : [x, z]
+  }
+  // An eye up to r from (cx, cz), inside the clearing, on a bearing near `want`: the farthest eye wins, less 6 m for
+  // each radian off `want` (a clamped eye could end under him at the clearing's edge).
+  function around(cx, cz, want, r) {
+    let best = null
+    for (let k = -12; k <= 12; k++) {
+      const a = want + (k * Math.PI) / 12
+      const dx = Math.sin(a),
+        dz = Math.cos(a)
+      const b = cx * dx + cz * dz
+      const t = Math.min(r, -b + Math.sqrt(Math.max(0, b * b - cx * cx - cz * cz + INSIDE * INSIDE)))
+      const score = t - 6 * Math.abs(k * Math.PI) / 12
+      if (!best || score > best[3]) best = [cx + dx * t, cz + dz * t, a, score]
+    }
+    return best
   }
   let side = null // the low view's bearing round the ape, eased (the pack moves fast; the eye does not)
   function packMiddle(all = false) {
@@ -280,9 +296,9 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         if (side == null) side = want
         const d = Math.atan2(Math.sin(want - side), Math.cos(want - side))
         side += d * Math.min(1, 0.02)
-        const r = regroup ? 20 : 24
-        const [ex, ez] = inside(ax + Math.sin(side) * r, az + Math.cos(side) * r)
-        const ey = ground(ex, ez) + (regroup ? 4.5 : LOW)
+        const r = regroup ? 30 : 22
+        const [ex, ez] = around(ax, az, side, r)
+        const ey = ground(ex, ez) + (regroup ? 6 : LOW)
         // look at his chest: up at him from the foxes' height, the horizon and the wood's crowns in the frame
         const tx = regroup ? 0.5 * (ax + p[0]) : ax,
           tz = regroup ? 0.5 * (az + p[1]) : az
@@ -294,8 +310,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       follows: true,
       frame() {
         const [ax, ay, az] = apeAt()
-        const a = mob.ape.yaw + 2.5
-        const [ex, ez] = inside(ax + Math.sin(a) * 24, az + Math.cos(a) * 24, INSIDE + 2)
+        const [ex, ez] = around(ax, az, mob.ape.yaw + 2.5, 22)
         return { eye: [ex, ground(ex, ez) + 6, ez], target: [ax, ay + 0.4 * crumbleCHeight, az] }
       },
     },
@@ -306,12 +321,15 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
         const f = foxAt(i)
         if (!f) return null
         const [ax, ay, az] = apeAt()
-        // behind the fox, looking past it at him
-        const dx = f[0] - ax,
-          dz = f[2] - az,
+        // behind the fox, looking past it at him; a fox out by the wood (a retreat, the regroup) is seen from the
+        // clearing's side, so that no trunk stands between the eye and the fox
+        const out = Math.hypot(f[0], f[2]) > 15
+        const dx = out ? -f[0] : f[0] - ax,
+          dz = out ? -f[2] : f[2] - az,
           n = Math.hypot(dx, dz) || 1
-        const [ex, ez] = inside(f[0] + (dx / n) * 9, f[2] + (dz / n) * 9, INSIDE + 6)
-        return { eye: [ex, ground(ex, ez) + 3, ez], target: [f[0] + (ax - f[0]) * 0.3, ay + 3, f[2] + (az - f[2]) * 0.3] }
+        const [ex, ez] = around(f[0], f[2], Math.atan2(dx / n, dz / n) + (out ? 0.5 : 0), out ? 12 : 9)
+        const k = out ? 0 : 0.3
+        return { eye: [ex, ground(ex, ez) + 3, ez], target: [f[0] + (ax - f[0]) * k, out ? f[1] + 1 : ay + 3, f[2] + (az - f[2]) * k] }
       },
     },
     free: { name: 'Free' },

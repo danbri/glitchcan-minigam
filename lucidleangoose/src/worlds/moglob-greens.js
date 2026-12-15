@@ -111,8 +111,10 @@ function ringIndex(greens, size = 250) {
  * x, z (frame metres), form (index into FORMS), height (m), yaw, tone (0..1)
  * and green (index of the ring that placed it).
  *   rules   PLANTING; only     optional predicate on a ring (for one place)
+ *   clear   [[x, z, r], ...]: discs (frame metres) with no tree in them, from any ring (a placed scene's clearing,
+ *           placed-scenes.js greens hole_m: the real wood round it is cleared too, not only its stand-in)
  */
-export function placeTrees(greens, { rules = PLANTING, only = null, max = 200_000 } = {}) {
+export function placeTrees(greens, { rules = PLANTING, only = null, max = 200_000, clear = [] } = {}) {
   const kinds = Object.keys(rules)
   const rank = (g) => kinds.indexOf(g.kind)
   const near = ringIndex(greens)
@@ -136,6 +138,7 @@ export function placeTrees(greens, { rules = PLANTING, only = null, max = 200_00
         const z = (j + 0.5 + (hash2(i, j, 2 + 8 * k) - 0.5) * 0.8) * s
         if (!inGreen(g, x, z)) continue
         seen.add(key)
+        if (clear.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r)) continue
         if (hash2(i, j, 3 + 8 * k) > rule.keep) continue
         if (rule.clump) {
           const open = smooth2(x / rule.clump, z / rule.clump, 17)

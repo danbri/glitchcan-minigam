@@ -73,7 +73,7 @@ export const PLACED = Object.freeze([
         ([id, name]) => Object.freeze({ id, name, manual: true, ...(id === 'crumble' ? { param: 'foxes' } : {}) }),
       ),
     ]),
-    // 60 m: the encounter's cameras stay inside the wood's hole, 26 m from the middle (sparring.js INSIDE)
+    // 60 m: the encounter's cameras stay inside the wood's hole, 22 m from the middle (sparring.js INSIDE)
     focus_m: 60,
     gate: null,
     view: Object.freeze({ range: 7, heading: 210, pitch: 18 }),
