@@ -26,9 +26,11 @@
   border-radius: 50%;
 }
 #sources-osm {
-  position: absolute;
-  right: 8px;
-  top: calc(100% + 3px);
+  /* Under the logo, top left: clear of the controls on a phone and a desktop. */
+  position: fixed;
+  left: var(--pad);
+  top: calc(max(env(safe-area-inset-top), clamp(14px, 2.6vh, 32px)) + 50px);
+  z-index: 5;
   padding: 1px 7px;
   border-radius: 8px;
   background: #0b1524e6;

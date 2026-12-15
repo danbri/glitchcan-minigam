@@ -84,11 +84,13 @@ export function sourcesPanel({ getWorld, getCanvas, viewport }) {
   const dialog = document.querySelector('#sources-panel')
   const ul = dialog.querySelector('ul')
   const save = dialog.querySelector('#sources-save')
-  let foldTimer = 0
+  let foldTimer = 0,
+    pending = false
   const current = () => (getWorld() ? sourcesOf(getWorld()) : [])
 
   function fold() {
     clearTimeout(foldTimer)
+    pending = false
     osm.hidden = true
   }
   /** On a new world: show the minimum visible credit, then fold it into the "i". */
@@ -96,10 +98,9 @@ export function sourcesPanel({ getWorld, getCanvas, viewport }) {
     const needs = visibleCredits(current())
     clearTimeout(foldTimer)
     osm.hidden = !needs.length
-    if (needs.length) {
-      osm.replaceChildren(...needs.map((v) => link(v.url, v.text)))
-      foldTimer = setTimeout(fold, FOLD_MS)
-    }
+    // The 5 s start at the first drawn frame of the world (shown()), not while it loads.
+    pending = needs.length > 0
+    if (needs.length) osm.replaceChildren(...needs.map((v) => link(v.url, v.text)))
     if (dialog.open) renderSources(current(), ul)
   }
   for (const type of ['pointerdown', 'wheel']) viewport.addEventListener(type, fold, { passive: true })
@@ -123,5 +124,11 @@ export function sourcesPanel({ getWorld, getCanvas, viewport }) {
       setTimeout(() => URL.revokeObjectURL(a.href), 4000)
     }, 'image/png')
   })
-  return { worldChanged, list: current, fold }
+  /** Called on each drawn frame; starts the fold timer once per world. */
+  function shown() {
+    if (!pending) return
+    pending = false
+    foldTimer = setTimeout(fold, FOLD_MS)
+  }
+  return { worldChanged, shown, list: current, fold }
 }

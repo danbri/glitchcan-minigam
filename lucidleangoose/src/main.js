@@ -1125,6 +1125,7 @@ player.afterFrame = (dt, p) => {
   if (!window.ready) return
   camView.frame()
   $('#loading').hidden = true
+  sources.shown()
   if (!p.paused && !p.suspended) watch.frame(performance.now())
   encounterUI.update()
   whaleUI.frame()
