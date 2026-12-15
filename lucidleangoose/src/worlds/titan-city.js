@@ -80,6 +80,7 @@ import { createTitanRooms } from './titan-rooms.js'
 import { clueProp, createTitanProps, placeProp } from './titan-props.js'
 import { createTitanSound } from './titan-sound.js'
 import { driftLife } from '../engine/gpu-facade.js'
+import { createMorse } from '../engine/morse.js'
 import PLACES from './titan-places.json' with { type: 'json' }
 
 export const SCALE = 0.1
@@ -228,6 +229,35 @@ export const HAZE_HIGH = Object.freeze([
   Object.freeze({ density: 0.5 / 55000, falloff: 1 / 55000 }),
   Object.freeze({ density: 0.07 / 1000, falloff: 1 / 2000 }),
 ])
+/**
+ * Drift's sky gradient (scene.wgsl skyCol, linear light) at a view ray's height y (sin of its elevation): skyHor to
+ * skyTop by sqrt(y), the detached haze band just over the horizon and the fog's glow at y = 0.2.
+ */
+export function driftSkyAt(t, y) {
+  const k = Math.sqrt(Math.max(y, 0))
+  const band = 0.3 * Math.exp(-Math.abs(y - 0.07) * 28),
+    glow = 0.15 * Math.exp(-Math.abs(y - 0.2) * 12)
+  return t.skyHor.map((h, i) => h + (t.skyTop[i] - h) * k + h * band + t.fog[i] * glow)
+}
+/**
+ * The engine sky's three colours (gpu-ocean.js skyColor: horizon, middle, top; it takes them to the power 2.2, so
+ * they are display levels, not linear light) for a look: Drift's own sky (driftSkyAt) at the horizon, at 12 degrees
+ * and overhead, seen through Drift's height haze (scene.wgsl fogParts: a ray at elevation e crosses an optical depth
+ * HAZE / (0.012 sin e) and takes the fog colour by 1 - exp(-that)), then to display levels. Before this the looks'
+ * colours were Drift's linear numbers read as display levels, so the night sky was about ten times too dark (near
+ * black over Conway Corner where Drift's is teal-grey).
+ */
+export function hazedSky(look) {
+  const t = DRIFT_TOD[look]
+  const den = HAZE[look] ?? 0
+  const at = (deg) => {
+    const y = Math.sin((deg * Math.PI) / 180)
+    const c = driftSkyAt(t, y)
+    const f = 1 - Math.exp(-den / (HAZE.falloff * Math.max(y, 0.02)))
+    return c.map((v, i) => Math.pow(Math.max(0, v + (t.fog[i] - v) * f), 1 / 2.2))
+  }
+  return { horizon: at(1), middle: at(12), top: at(90) }
+}
 export const lookFor = (elevation) => (elevation > 6 ? 'day' : elevation > -6 ? 'dusk' : 'night')
 // Drift's street smog (scene.wgsl fogParts, second term): extinction 0.02 W (0.3 + neon) per metre at the ground, a
 // falloff of 0.045 per metre, up to 0.7, after the same clear 35 m; W the window level of the look (main.js win),
@@ -903,6 +933,11 @@ export async function titanCity(world, sun) {
     beaconLight = emitter('beacon'),
     counterGlow = emitter('counter'),
     stripLight = emitter('strip')
+  // the red lights on the masts blink as Drift's (scene.wgsl material 10, gpu-mesh.js kind 27 with blink); two in
+  // five key the city's Morse (engine/morse.js; a Drift story's `# morse:` sets the message: world.driftMorse)
+  const morse = createMorse()
+  beaconLight.userData.blink = true
+  world.driftMorse = morse
   const doc = globalThis.document?.createElement ? globalThis.document : null
   const texture = (canvas, repeat = false) => {
     const t = new CanvasTexture(canvas)
@@ -1427,9 +1462,7 @@ export async function titanCity(world, sun) {
       planetAxis: TITAN_POLE,
       planetLight: s.slice(),
       moons: DRIFT_MOONS.map(({ dir, r, color }) => ({ dir, r, color })),
-      top: L.top,
-      middle: L.middle,
-      horizon: L.horizon,
+      ...hazedSky(look),
       halo: L.halo,
       stars: L.stars,
       cloud: L.cloud,
@@ -1649,6 +1682,7 @@ export async function titanCity(world, sun) {
   }
   world.animate((t, dt) => {
     clockT += dt ?? 0
+    beaconLight.userData.morse = morse.key(clockT)
     if (life.step(dt ?? 0)) lifeTexture.needsUpdate = true
     const step = (dt ?? 0) / FADE_S
     if (podMesh) {

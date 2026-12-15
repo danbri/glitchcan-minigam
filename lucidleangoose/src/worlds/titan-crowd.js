@@ -573,6 +573,22 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       if (!d?.system) return 0
       return d.system.people.filter((p) => !p.indoors && p.activity === 'walk' && Math.hypot(p.x + d.mx - x, p.z + d.mz - z) < r).length
     },
+    /**
+     * The walkers nearest Drift's local (x, z) within r metres, at most n: [{ id, x, z, phase, person }] in Drift's
+     * local metres (the sound's footfalls, titan-sound.js).
+     */
+    walkers(x, z, r = 30, n = 16) {
+      if (!d?.system) return []
+      const out = []
+      for (const p of d.system.people) {
+        if (p.indoors || !(p.speed > 0.2)) continue
+        const px = p.x + d.mx,
+          pz = p.z + d.mz,
+          dist = Math.hypot(px - x, pz - z)
+        if (dist < r) out.push({ id: p.id, x: px, z: pz, phase: p.phase, person: p, dist })
+      }
+      return out.sort((a, b) => a.dist - b.dist).slice(0, n)
+    },
     stats,
     dispose: drop,
   }

@@ -183,7 +183,7 @@ function planLot(gen, cx, cz, acc) {
     const roofY = v < 0.4 ? 1.06 * h : h
     if (o.roof) part('cap', x, roofY, z, 1.6 * Math.min(wx, wz), 5 + 0.12 * h, 1.6 * Math.min(wx, wz), Math.PI / 4, tint.map((c) => c * 1.4))
     // Drift's antenna on a tower over 80 m (scene.wgsl modern: to h + 15) and its red light, the top 2 m (material 10:
-    // 1, 0.08, 0.04, a blink of 0.4 + 5 a beat; here the beacon emitter, steady)
+    // 1, 0.08, 0.04, a blink of 0.4 + 5 a beat: the beacon emitter with blink, titan-city.js)
     if (h > 80) {
       part('mast', x, roofY, z, 0.5, Math.max(2, h + 15 - roofY), 0.5, 0, [0.6, 0.55, 0.5])
       signs.push({ kind: 'beacon', x, y: Math.max(roofY + 1, h + 14), z, face: 0, w: 0.7, h: 0.7 })

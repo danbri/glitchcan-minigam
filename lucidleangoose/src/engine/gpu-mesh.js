@@ -1,5 +1,5 @@
 import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
-import { emitterContext, emitterFrame, windowLevel } from './emissive.js'
+import { EMITTERS, emitterContext, emitterFrame, windowLevel } from './emissive.js'
 import {
   Matrix4,
   Vector3,
@@ -127,6 +127,10 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   o.panel=i.panel;
   o.bodyY=b;
   if(u32(draw.emissionKind.w)==29u){o.tint=crowdTint;o.wall=vec4f(crowdFade,0.,0.,0.);}
+  if(u32(draw.emissionKind.w)==27u && draw.glow.x>0.){
+    // a blinking emitter (userData.blink: Drift's mast lights): the instance's centre, for its phase
+    o.wall=vec4f(m[3].xyz+draw.origin.xyz,1.);
+  }
   if(u32(draw.emissionKind.w)==7u){
     // Drift's organic tower (gpu-facade.js ldnDriftOrganic): the life code, its centre, metres a local unit
     let ctr=m[3].xyz+draw.origin.xyz;
@@ -581,7 +585,18 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     alpha*=texel.w;
     // An emitter (userData.emitter, emissive.js): its colour times the kind's radiance this frame (emissionKind.r,
     // linear light: over 1 where it is brighter than a sunlit white).
-    if(kind==27u){rgb*=draw.emissionKind.r;}
+    if(kind==27u){
+      rgb*=draw.emissionKind.r;
+      if(draw.glow.x>0.){
+        // Drift's mast light (scene.wgsl material 10): 0.4 + 5 b, b a short flash at 0.6 Hz on each mast's own phase,
+        // or for two masts in five the city's Morse key (glow.y); glow.x is one Drift unit of this emitter
+        let c=floor(i.wall.xz*.5);
+        let ph=fract(sin(dot(c,vec2f(12.9898,78.233)))*43758.5453);
+        var b=smoothstep(.75,.8,fract(draw.eyeTime.w*.6+ph*8.19));
+        if(fract(ph*7.31)<.4){b=draw.glow.y;}
+        rgb*=draw.glow.x*(.4+5.*b);
+      }
+    }
     if(kind==0u || kind==29u){
       let base=rgb;
       let sh=sunShadow(i.wp,n,sun);
@@ -1393,7 +1408,15 @@ export function createMeshGPU(device, format, depthFormat) {
         .multiplyScalar(m.emissiveIntensity ?? 1)
         .toArray(values, 48)
       // an emitter's radiance this frame (emissive.js); 1 for the unlit overlays marked nightLit
-      if (kind === 27) values[48] = m.userData.emitter ? (emitters[m.userData.emitter] ?? 1) : 1
+      if (kind === 27) {
+        values[48] = m.userData.emitter ? (emitters[m.userData.emitter] ?? 1) : 1
+        // a blinking emitter (Drift's mast lights): one Drift unit of it (the emitter's level is Drift's a + b W, so
+        // the radiance over a + b W), and the city's Morse key (userData.morse, a 0/1 the world sets each frame)
+        const blink = m.userData.blink
+        const e = blink && EMITTERS[m.userData.emitter]?.drift
+        values[76] = e ? 1 / (e[0] + e[1] * windowLevel(emitterContext.sunUp)) : 0
+        values[77] = m.userData.morse ?? 0
+      }
       values[51] = kind
       values[52] = m.roughness ?? 0.55
       values[53] = m.metalness ?? 0

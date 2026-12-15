@@ -1433,6 +1433,44 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=o
 materials only. Not measured as an interleaved A/B: Drift content, not a switch.
 
 
+#### 11.13.2 The night sky, the mast lights' blink, Morse (11.11.6 item 8)
+
+**The sky.** The fault was a unit, not a colour. The engine's sky shader (`gpu-ocean.js skyColor`, and `nature.js`
+for WebGL2) takes its three colours to the power 2.2: they are display levels. The Titan looks gave it Drift's
+linear numbers (night top 0.012, 0.022, 0.035), so the night sky came out about ten times too dark: near black over
+Conway Corner, where Drift's is teal-grey. Now `titan-city.js hazedSky(look)` makes the three colours from Drift's
+own sky (`driftSkyAt`, a port of `scene.wgsl skyCol`: skyHor to skyTop by sqrt(y), the detached haze band over the
+horizon, the fog's glow at y = 0.2) at the horizon, at 12 degrees and overhead, seen through Drift's height haze
+(`fogParts`: a ray at elevation e crosses HAZE / (0.012 sin e) of optical depth and takes the fog colour by
+1 - exp(-that)), then to display levels. Night: top (0.16, 0.20, 0.24), horizon (0.24, 0.28, 0.30), Drift's
+teal-grey. Day: the sky is Drift's pale amber, where it was a darker orange. All four looks follow the same rule;
+the hand-picked `top`, `middle`, `horizon` of `LOOKS` are no longer used for the sky.
+
+**Mast lights.** The red lights (the beacon emitter, `titan-city.js beaconLight`) blink as Drift's material 10:
+0.4 + 5 b Drift units, b = smoothstep(0.75, 0.8, fract(0.6 t + phase)), each light its own phase from a hash of its
+position; for two lights in five, b is the city's Morse key. In the mesh pass an emitter material with
+`userData.blink` (`gpu-mesh.js` kind 27) does this per pixel; the instance's centre comes through the vertex stage.
+One Drift unit is the emitter's radiance over Drift's a + b W (`emissive.js`), as for the facades. Different from
+Drift: every red beacon blinks (Drift: the modern towers' masts; here also the lattice towers and the megatower's
+spire, which share the one draw). WebGPU only; the WebGL2 stage shows them steady.
+
+**Morse.** New `src/engine/morse.js` (pure): Drift's `morse.js` (the three messages, 0.14 s a unit, the gaps), with
+`set(text)` for a story's `# morse:`. `titan-city.js` keys it each frame (`world.driftMorse`).
+
+**Not changed:** the heart's saturation. The finish is already Drift's chain (`looks.js` titan looks: ACES at
+1.05, the S curve, saturation 1.2) and the heart's emission is Drift's (pink x 1.6 W). What differs is the share of
+the cell that glows (ours: a pane of 0.8 x 0.7 of the cell with the rest at a quarter; Drift: its whole glazing) and
+the smog in front; not changed in this pass.
+
+**Capture:** `img/titancity-drift-sky-20261215.jpg` (the market at night before, the market at night after, the
+market by day after; 390 x 844, SwiftShader WebGPU). At Conway Corner the view shows almost no sky (our towers fill
+the top of the picture), so the market is the better test. Deep links (after the owner rebuilds `app/`):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1_stalls&time=night ,
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=conway_corner&time=night .
+
+**Cost.** None measurable: the sky colours are three uniforms; the blink is a few instructions for the beacon draw.
+
+
 ## Files
 
 Items 2 and 4 in part (11.12.2, 11.12.4): new `src/worlds/titan-props.js`, `src/engine/drift-world.js`,
