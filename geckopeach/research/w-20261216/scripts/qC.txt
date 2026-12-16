@@ -1,0 +1,4 @@
+gbase parakeet-tdt
+bgw1 parakeet-tdt
+gbase whisper-small
+bgw1 whisper-small

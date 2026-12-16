@@ -1,0 +1,5 @@
+w1w parakeet-tdt
+w1w mos
+w1w whisper-small
+w1w moonshine-base
+w1w hubert-large
