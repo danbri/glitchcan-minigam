@@ -397,7 +397,10 @@ function planRules(phrases, voice, table, opts = {}) {
       const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : preL ? ['UH', VK.preL] : null
       const shape = (key) => {
         const x = vowelTargets(table, a, red, key, true)
-        return other ? towards(x, vowelTargets(table, other[0], red, 'p', true), other[1]) : x
+        if (!other) return x
+        const y = towards(x, vowelTargets(table, other[0], red, 'p', true), other[1])
+        // preL moves the tongue body only: UH's lip rounding lowered F3 and made "help" "earths", "well" "whirl".
+        return preL ? { ...y, lipAp: x.lipAp, lipLen: x.lipLen } : y
       }
       const tgt = shape('p')
       // The body leads; after /h/ the tract takes the vowel during the /h/.
