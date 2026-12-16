@@ -2,10 +2,11 @@
 // standing, then turning, for each of several bodies. Prints the knee at mid-stance and in the swing, the planted
 // foot's slide in the world, the joints' tracking error against the planner, the trunk's pitch and roll, and the
 // cost a frame. Usage: node scripts/person-body-measure.mjs [--seconds 8] [--out file.json]
+// Use --roll to print the fast-walk comparison as CSV. Record: docs/people-roll-20261216.md.
 // Record: docs/people-body-20261216.md.
 import { writeFileSync } from 'node:fs'
 import { bodyParams, cycleLength, J, JOINTS, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
-import { createPersonBody } from '../src/engine/characters/person-body.js'
+import { createPersonBody, footLine } from '../src/engine/characters/person-body.js'
 import { shapeBody } from '../src/engine/characters/outfits.js'
 
 const arg = (k, d) => {
@@ -84,7 +85,19 @@ export function measure(b, { seconds = SECONDS, speed = null, turn = 0, solve } 
   return { H: +b.H.toFixed(2), pace: +v.toFixed(2), kneeStance: st(rec.kneeStance), kneeSwingMax: +Math.max(...rec.kneeSwing).toFixed(1), slideM: st(rec.slide), trackM: st(rec.track), pelvisYErrM: st(rec.yErr), pitchDeg: st(rec.pitch), rollDeg: st(rec.roll), toeLowM: +rec.toeLow.toFixed(3), ms: st(rec.ms), steps: pb.sim.stats.steps, worstJoint: Object.fromEntries(Object.entries(rec.worstJoint).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([j, n]) => [JOINTS[j], +n.toFixed(3)])) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--roll')) {
+  // The 42 fast walks in people-fast-walk-20261216.csv, then the same experiment with seven more walkers.
+  const first = [[3, 25], [4, 35], [8, 14], [5, 9], [11, 35], [23, 72], [10, 35]]
+  const extra = [[29, 25], [34, 35], [21, 14], [1, 9], [35, 9], [14, 72], [13, 35]]
+  console.log('seed,age,pace_multiplier,Hz,falls,assist,slip_p50_m,touchdowns,toe_slide_p95_m,heel_height_p50_m')
+  for (const [seed, age] of [...first, ...extra]) {
+    const b = bodyParams(seed, { age })
+    for (const ratio of [1.2, 1.4]) for (const hz of [60, 72, 90]) {
+      const r = measureContact(b, { speed: b.pace * ratio, seconds: 4, warm: 1, dt: 1 / hz, roll: true })
+      console.log([seed, age, ratio, hz, r.falls, r.assist, r.slipP50, r.touchdowns, r.toeP95, r.heelP50].join(','))
+    }
+  }
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const out = {}
   for (const [name, seed, opt, kind] of [['adult', 11, { age: 35 }, null], ['elder', 23, { age: 72 }, null], ['child', 5, { age: 9 }, null], ['android', 31, { age: 35 }, 'android']]) {
     const b = bodyParams(seed, opt)
@@ -105,7 +118,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
  * simulation, mean). Falls and the catch's share of the weight include warm-up. turn: rad/s. Record
  * docs/ground-contact-20261216.md, section 8.
  */
-export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5, dt = 1 / 60 } = {}) {
+export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5, dt = 1 / 60, roll = false } = {}) {
   const v = speed ?? b.pace
   const pb = createPersonBody(b, solve === undefined ? {} : { solve })
   const pose = new Float32Array(JOINT_COUNT * 3)
@@ -115,6 +128,9 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
   let x = 0, z = 0, h = 0, phase = b.phase0
   const cur = [null, null], slips = [], slipsAll = [], tds = [], fy = [], sag = []
   const wasOn = [false, false]
+  const heel = footLine(b).sole[0]
+  const heelOff = [0, -heel.length * Math.cos(heel.offset), heel.length * Math.sin(heel.offset)]
+  const toeStart = [null, null], toeSlide = [], heelHeight = []
   for (let f = 0; f < Math.round((warm + seconds) / dt); f++) {
     h += turn * dt
     x += Math.sin(h) * v * dt
@@ -132,6 +148,18 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
       let ph = phase + (k ? 0.5 : 0)
       ph -= Math.floor(ph)
       const beta = pb.body.gait.duty
+      if (roll) {
+        // The toe is the actual drawing, sampled even when contact is lost. The heel is a point on
+        // the simulated shoe. It should rise in late stance as the toes bend around the ball.
+        const u = ph / beta
+        if (u > 0.15 && u < 0.75) {
+          const [tx, , tz] = P(pose, k ? J.rToe : J.lToe)
+          const wx = x + tx * Math.cos(h) + tz * Math.sin(h), wz = z - tx * Math.sin(h) + tz * Math.cos(h)
+          if (toeStart[k]) toeSlide.push(Math.hypot(wx - toeStart[k][0], wz - toeStart[k][1]))
+          else toeStart[k] = [wx, wz]
+        } else toeStart[k] = null
+        if (u >= 0.75 && u < 0.9) heelHeight.push(pb.sim.segmentPoint(l.name, 2, 0, heelOff)[1] - 0.01)
+      }
       // a stance window from a little before the planner's touchdown to its lift-off
       const inStance = ph < beta || ph > 0.97
       if (!inStance) {
@@ -176,5 +204,9 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
     weight: +(mean(fy) / (M * 9.81)).toFixed(3),
     sag: +mean(sag).toFixed(4),
     contacts: pb.sim.contactStats != null,
+    ...(roll && {
+      toeP95: +toeSlide.sort((a, b) => a - b)[Math.floor(toeSlide.length * 0.95)].toFixed(4),
+      heelP50: +heelHeight.sort((a, b) => a - b)[Math.floor(heelHeight.length / 2)].toFixed(4),
+    }),
   }
 }

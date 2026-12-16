@@ -58,7 +58,19 @@ test('fast walks: long steps stay upright with little support from the catch', (
     const what = `seed ${seed}, ${ratio} of pace, ${hz} Hz`
     assert.equal(r.falls, 0, what)
     assert.ok(r.assist < 0.035, `${what}: catch carried ${r.assist} of weight`)
-    if (ratio === 1.2) assert.ok(r.slipP50 < 0.01, `${what}: slip ${r.slipP50} m`)
+    assert.ok(r.slipP50 < 0.01, `${what}: slip ${r.slipP50} m`)
+  }
+})
+
+test('short swings and long steps keep the toes steady while the heel rises', () => {
+  for (const [seed, age, hz] of [[5, 9, 72], [5, 9, 90], [4, 35, 60], [11, 35, 72]]) {
+    const b = bodyParams(seed, { age })
+    const r = measureContact(b, { seconds: 4, warm: 1, speed: 1.4 * b.pace, dt: 1 / hz, roll: true })
+    const what = `seed ${seed}, ${hz} Hz`
+    assert.equal(r.falls, 0, what)
+    assert.ok(r.slipP50 < 0.05, `${what}: held sole slip ${r.slipP50} m`)
+    assert.ok(r.toeP95 < 0.02, `${what}: toe slide ${r.toeP95} m`)
+    assert.ok(r.heelP50 > 0.05 * b.leg, `${what}: heel height ${r.heelP50} m`)
   }
 })
 

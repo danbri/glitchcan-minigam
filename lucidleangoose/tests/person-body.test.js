@@ -28,9 +28,9 @@ test('a near person walks on its anatomy: knees bend, planted feet hold, joints 
     const r = measure(b, { seconds: 8 })
     assert.ok(r.kneeStance.p50 >= 15 && r.kneeStance.p50 <= 20, `stance knee ${r.kneeStance.p50} (seed ${seed})`)
     assert.ok(r.kneeSwingMax > 50 && r.kneeSwingMax < 85, `knee in the swing ${r.kneeSwingMax}`)
-    // 2026-12-16: 0.3 to 1.4 cm median, 1.2 to 6.3 cm p95 (a child's quick steps lag most)
+    // With the sole support nearer the ankle, the four straight walks gave 1 to 8 mm p95.
     assert.ok(r.slideM.p50 < 0.02, `planted foot slide, median ${r.slideM.p50} m`)
-    assert.ok(r.slideM.p95 < 0.08, `planted foot slide, p95 ${r.slideM.p95} m`)
+    assert.ok(r.slideM.p95 < 0.02, `planted foot slide, p95 ${r.slideM.p95} m`)
     // (on the stance contact a foot stands where it touched down, not where the planner put it, and the trunk's height
     // is the legs': 2026-12-16 second pass, 0.05 to 0.11 m; on the kinematic trunk it was 0.04 to 0.07)
     assert.ok(r.trackM.p50 < 0.15, `joints against the planner, median of the worst ${r.trackM.p50} m`)
