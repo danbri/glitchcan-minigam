@@ -64,4 +64,66 @@ target -0.35 cm^2) to a rounded target of 0.4-0.8 cm^2 the lip area grew at abou
 20 ms before the release command, slowly. A slow labial opening is the cue of /w/ (the "/w/ release" work found the
 same cue the other way round): "books" was heard as "whoops", "broke" as "rode".
 
-(Sections 3-6 follow when the judges finish.)
+## 3. Knobs (all off by default)
+
+| knob | file | what it does |
+|---|---|---|
+| `velumShut` (0) | phonemes.js CONS_KNOBS | velum target before an obstruent that follows a nasal; negative = overshoot, so the port closes sooner (the state stops at 0) |
+| `velumShutOn` (0) | phonemes.js | which obstruents get it: 0 all, 1 stops, 2 voiced stops /b d g/ |
+| `velumShutFunc` (1) | phonemes.js | 0: not when the stop ends a function word ("and", where /d/ is elided before a consonant) |
+| `velumShutLead` (0.03) | phonemes.js | s before the nasal's end at which that shut starts (negative: after the nasal's end) |
+| `nasStopRel` (1) | phonemes.js | release noise and transient factor of a voiced stop after such a nasal |
+| `labRelAp` (0), `labRelDur` (0.015), `labRelOn` (0) | planner.js GESTURE_KNOBS | /p b/ release before a rounded vowel, /r/ or /l/: the lips first go towards labRelAp cm^2 for labRelDur s, then to the next sound's target; before /r/ the /r/ lip target waits for the release |
+
+## 4. Candidates and the four-judge rule (50 sentences)
+
+Mean of the 8 cells (4 judges x clean, telephone), WER points; "pass" = no cell worse by more than 2 SE. UTMOS22 change
+with paired SE. Tables: `<name>-vs-base-50.txt`.
+
+| name | knobs | man mean | man UTMOS22 | woman mean | woman UTMOS22 | result |
+|---|---|---|---|---|---|---|
+| V | velumShut -1.5 (all obstruents) | +0.73 | (not run) | +1.69 FAIL (Moonshine clean +2.8 ± 1.2) | (not run) | worse |
+| L | labRelAp 2, labRelDur 0.025 | +0.54 | -0.008 ± 0.004 | +0.73 | +0.006 | worse ("books" heard as "box", "booth" as "both") |
+| L15 | labRelAp 1.5, labRelDur 0.015 | -0.03 | +0.001 ± 0.004 | +0.25 | +0.004 | no gain |
+| V2 | V, voiced stops only | +0.16 | -0.013 ± 0.005 DROP | +0.92 | -0.026 ± 0.006 DROP | fail |
+| V3 | V2, not function words | **-0.51** | -0.010 ± 0.005 DROP | +0.29 | -0.021 ± 0.006 DROP | fail (UTMOS22) |
+| VL3 | V3 + L15 | -0.22 | -0.010 ± 0.006 | +0.45 | -0.015 ± 0.007 DROP | weak |
+| M1 (= S5) | V3 with velumShutLead -0.01, nasStopRel 0.3 | **-0.45** | -0.002 ± 0.004 | (UTMOS22 -0.009 ± 0.004, -2.3 SE: not judged) | | **pass**, man |
+| M2 (= S6) | V3 with nasStopRel 0.3 | -0.19 (Parakeet, Moonshine only) | -0.007 ± 0.005 | (UTMOS22 -2.9 SE) | | weaker than M1 |
+
+M1, man, per cell: Whisper -0.5 ± 0.3 / -1.0 ± 0.6, Parakeet 0.0 / -0.5 ± 0.3, Moonshine -0.5 ± 0.3 / -0.3 ± 0.3,
+HuBERT -0.3 ± 0.6 / -0.5 ± 0.4 (clean / telephone). No cell is worse.
+
+UTMOS22 screen (render + UTMOS22 only, change in SE): `screen-utmos.txt`. Shutting the port faithfully (velumShutLead
+0.03, nasStopRel 1) always cost UTMOS22 by 2-4 SE; per sentence, the loss sits on the /nd/, /nb/ words ("stunned the",
+"turned on", "bonds", "background", "swan dive"). The engine's /d/ release is 13-25 dB stronger (rise 1-8 kHz) than
+ARCTIC's; after a nasal that was masked by the open port; with the port shut it is a loud click. M1 starts the shut
+10 ms after the nasal's end (closure re nasal -0.4 dB for /d/, -1.8 for /b/, -2.6 for /g/, bdl -4 to -9) and weakens
+that release to 0.3: UTMOS22 is kept and the words are heard.
+
+## 5. 150-sentence confirmation (man, M1)
+
+(pending)
+
+## 6. Decision
+
+(pending)
+
+## 7. Voiced-stop errors (both judges: Whisper and Parakeet agree the stop is wrong), 50 sentences, man
+
+| | B | D | G | all stops |
+|---|---|---|---|---|
+| base (master) | 1 | 5 | 1 | 17 of 482 |
+| M1 | 0 | 3 | 1 | 11 of 482 |
+
+Tables: `base-man.stops.txt`, `M1-man.stops.txt`. Words that changed (Whisper, clean): "broke" (was "wrote"), "dive"
+(was "knife"), "stunned" (was "views on"); "parked truck" became "parked rock" (the /d/ of "parked" is now heard, the
+/t/ of "truck" lost).
+
+## 8. Clips (man, before = master, after = M1)
+
+| sentence | before | after |
+|---|---|---|
+| The soft cushion broke the man's fall. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-broke-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-broke-after.mp3 |
+| The swan dive was far short of perfect. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-swan-dive-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-swan-dive-after.mp3 |
+| The beauty of the view stunned the young boy. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-stunned-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-stunned-after.mp3 |
