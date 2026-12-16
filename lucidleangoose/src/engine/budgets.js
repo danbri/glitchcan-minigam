@@ -25,6 +25,7 @@ export const BUDGETS = {
     // [estimate] full-screen triangles (no vertex buffer, draw(3)) times their pass area over the view area: every
     // pixel runs that fragment shader. gpu-lucid.js draws each Lucid field mesh this way (a box test, then discard).
     screenPx: 6,
+    shadowMTexels: 1, // the sun's shadow map: 1024 x 1024 on the quest and phone tiers (gpu-shadow.js), drawn at most every frame
     fieldFragmentsPx: 1.5, // [measured] SDF proxy fragments per view pixel (overdraw of the field boxes)
     fieldStepsPx: 12, // [measured] march steps per view pixel
     shapeEvalsPx: 150, // [measured] steps x shapes of the region, per view pixel (the ALU proxy)
@@ -48,6 +49,7 @@ export const BUDGETS = {
     passes: 8,
     pixelPasses: 5,
     screenPx: 6,
+    shadowMTexels: 1,
     fieldFragmentsPx: 1.5,
     fieldStepsPx: 12,
     shapeEvalsPx: 150,
@@ -73,6 +75,7 @@ export const BUDGETS = {
     passes: 14,
     pixelPasses: 12,
     screenPx: 16,
+    shadowMTexels: 4, // 2048 x 2048
     fieldFragmentsPx: 4,
     fieldStepsPx: 60,
     shapeEvalsPx: 800,
@@ -102,6 +105,7 @@ export const GATED = {
   passes: 'passes',
   pixel_passes: 'pixelPasses',
   screen_px: 'screenPx',
+  shadow_mtexels: 'shadowMTexels',
   field_fragments_px: 'fieldFragmentsPx',
   field_steps_px: 'fieldStepsPx',
   shape_evals_px: 'shapeEvalsPx',
@@ -140,6 +144,7 @@ export function censusRow(result) {
     fullscreen_passes: m('fullscreen_passes'),
     screen_draws: m('screen_draws'),
     screen_px: r2(m('screen_px')),
+    shadow_mtexels: r2(m('shadow_mtexels')),
     depth_only_passes: m('depth_only_passes'),
     compute_passes: m('compute_passes'),
     field_batches: f?.batches ?? 0,

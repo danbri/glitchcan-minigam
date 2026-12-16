@@ -40,7 +40,9 @@ test('frameSummary counts passes, draws, triangles and pixel passes per frame', 
   assert.equal(s.triangles.median, 8001)
   assert.equal(s.depth_only_passes.median, 1)
   assert.equal(s.fullscreen_passes.median, 1)
-  assert.equal(s.pixel_passes.median, 106.86)
+  // the 1024 x 1024 shadow map is counted in texels, not as passes over the 100 x 100 view
+  assert.equal(s.pixel_passes.median, 2)
+  assert.equal(s.shadow_mtexels.median, 1)
   assert.equal(s.pass_list.length, 3)
   // two field meshes drawn as full-screen triangles in the main pass, and the finish
   assert.equal(s.screen_draws.median, 3)
@@ -59,10 +61,10 @@ test('checkCensus: over budget fails, a known ceiling holds, half fields are req
   assert.equal(row.field_steps_px, 5)
   assert.equal(row.readbacks, 0)
   let c = checkCensus({ ...result, row }, 'quest')
-  assert.deepEqual(c.fail.map((o) => o.key).sort(), ['draws', 'pixel_passes'])
+  assert.deepEqual(c.fail.map((o) => o.key).sort(), ['draws'])
   c = checkCensus({ ...result, row }, 'quest', { 's/quest': { draws: { ceiling: 220, why: 'test' }, pixel_passes: { ceiling: 200, why: 'test' } } })
   assert.equal(c.fail.length, 0)
-  assert.equal(c.over.length, 2)
+  assert.equal(c.over.length, 1)
   c = checkCensus({ ...result, row: { ...row, half_fields: false } }, 'quest', { 's/quest': { draws: { ceiling: 220, why: 't' }, pixel_passes: { ceiling: 200, why: 't' } } })
   assert.deepEqual(c.fail.map((o) => o.key), ['half_fields'])
   assert.ok(!checkCensus({ ...result, row: { ...row, half_fields: false } }, 'desktop').fail.some((o) => o.key === 'half_fields'))

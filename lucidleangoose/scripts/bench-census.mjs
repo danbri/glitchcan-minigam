@@ -361,6 +361,7 @@ export function frameSummary(frames, width, height) {
       pixelPasses = 0,
       fullscreen = 0,
       screenDraws = 0,
+      shadowTexels = 0,
       screenPx = 0,
       depthOnly = 0,
       main = null
@@ -368,7 +369,10 @@ export function frameSummary(frames, width, height) {
       draws += p.draws
       triangles += p.triangles
       indirect += p.indirect
-      pixelPasses += (p.w * p.h) / px
+      // A shadow map (depth only, square, a power of two) has a fixed size: its texels are counted apart
+      // (shadow_mtexels), not as passes over the view, whose size the census scales.
+      if (!p.colors && p.depth && p.w === p.h && (p.w & (p.w - 1)) === 0 && p.w >= 256) shadowTexels += p.w * p.h
+      else pixelPasses += (p.w * p.h) / px
       if (p.draws === 1 && p.triangles <= 2) fullscreen++
       screenDraws += p.screen ?? 0
       screenPx += (p.screenArea ?? (p.screen ?? 0) * p.w * p.h) / px
@@ -385,6 +389,7 @@ export function frameSummary(frames, width, height) {
       pixel_passes: pixelPasses,
       fullscreen_passes: fullscreen,
       screen_draws: screenDraws,
+      shadow_mtexels: shadowTexels / 1048576,
       screen_px: screenPx,
       depth_only_passes: depthOnly,
       main_draws: main?.draws ?? 0,
@@ -538,11 +543,11 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
 /** Markdown of a census file: one row per scenario and tier, then the over-budget lines. */
 export function censusMarkdown(file) {
   const head =
-    '| Scenario | Tier | Canvas | Passes | Pixel passes | Screen draws (px) | Draws (main) | Triangles (main) | Field batches / inst. | Field frag./px | Field steps/px | Shape evals/px | Upload KB | Readbacks | Gov. MB | GPU tex/buf MB | Heap MB | CPU ms* | Alloc KB* |'
+    '| Scenario | Tier | Canvas | Passes | Pixel passes | Screen draws (px) | Shadow Mtexels | Draws (main) | Triangles (main) | Field batches / inst. | Field frag./px | Field steps/px | Shape evals/px | Upload KB | Readbacks | Gov. MB | GPU tex/buf MB | Heap MB | CPU ms* | Alloc KB* |'
   const rows = file.results.map((r) => {
     if (r.error) return `| ${r.scenario} | ${r.tier} | ERROR ${r.error} |`
     const x = r.row
-    return `| ${r.scenario} | ${r.tier} | ${r.canvas.join('x')} | ${x.passes} | ${x.pixel_passes} | ${x.screen_draws ?? 0} (${x.screen_px ?? 0}) | ${x.draws} (${x.main_draws}) | ${x.triangles} (${x.main_triangles}) | ${x.field_batches} / ${x.field_instances} | ${x.field_fragments_px} | ${x.field_steps_px} | ${x.shape_evals_px} | ${x.upload_kb} | ${x.readbacks} | ${x.governor_mb} | ${x.texture_mb}/${x.buffer_mb} | ${x.heap_mb} | ${x.cpu_ms ?? '-'} | ${x.alloc_kb ?? '-'} |`
+    return `| ${r.scenario} | ${r.tier} | ${r.canvas.join('x')} | ${x.passes} | ${x.pixel_passes} | ${x.screen_draws ?? 0} (${x.screen_px ?? 0}) | ${x.shadow_mtexels ?? 0} | ${x.draws} (${x.main_draws}) | ${x.triangles} (${x.main_triangles}) | ${x.field_batches} / ${x.field_instances} | ${x.field_fragments_px} | ${x.field_steps_px} | ${x.shape_evals_px} | ${x.upload_kb} | ${x.readbacks} | ${x.governor_mb} | ${x.texture_mb}/${x.buffer_mb} | ${x.heap_mb} | ${x.cpu_ms ?? '-'} | ${x.alloc_kb ?? '-'} |`
   })
   const over = file.results.flatMap((r) => (r.check?.over ?? []).map((o) => `- ${r.scenario} [${r.tier}]: ${o.key} ${o.value} > ${o.budget}${o.known ? ' (known: ' + o.known + ')' : ''}`))
   return [
@@ -551,7 +556,7 @@ export function censusMarkdown(file) {
     '**Counts are exact and device-independent. Columns with * are software times (SwiftShader, loaded VM): relative only.**',
     '',
     head,
-    '|' + ' --- |'.repeat(19),
+    '|' + ' --- |'.repeat(20),
     ...rows,
     '',
     '## Over budget',
