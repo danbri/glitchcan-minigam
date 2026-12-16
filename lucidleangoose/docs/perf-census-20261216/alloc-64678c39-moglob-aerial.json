@@ -1,0 +1,568 @@
+{
+ "id": "moglob-aerial",
+ "runs": [
+  {
+   "kb_per_frame": 5334,
+   "upload_kb": 415.37109375,
+   "uploads": [
+    679,
+    940,
+    414,
+    417,
+    515,
+    409,
+    497,
+    439,
+    407,
+    409,
+    408,
+    415
+   ],
+   "triangles": 485943,
+   "draws": 99,
+   "files": {
+    "src/engine/characters/wing.js": 2326,
+    "src/worlds/squibb-body.js": 724,
+    "src/engine/gpu-mesh.js": 250,
+    "src/engine/field-program.js": 235,
+    "src/engine/field-gpu.js": 206,
+    "src/engine/terrain.js": 159,
+    "src/engine/characters/system.js": 153,
+    "src/engine/field-portable.js": 137,
+    "src/engine/lucid-rig.js": 132,
+    "three/build/three.core.js": 98,
+    "src/engine/mesh-batch.js": 61,
+    "src/engine/characters/body.js": 55,
+    "src/engine/terrain-dem.js": 54,
+    "src/worlds/reactive-trees.js": 52,
+    "src/compositor-view.js": 49,
+    "src/engine/characters/xpbd.js": 45,
+    "src/worlds/moglob-cells.js": 39,
+    "src/engine/gpu-splats.js": 32,
+    "src/engine/traffic/traffic.js": 29,
+    "three/examples/jsm/loaders/GLTFLoader.js": 28
+   },
+   "functions": {
+    "src/engine/characters/wing.js:263 aerodynamics": 900,
+    "src/engine/characters/wing.js:27 ": 322,
+    "src/engine/characters/wing.js:29 ": 270,
+    "src/engine/field-gpu.js:282 ": 185,
+    "src/engine/gpu-mesh.js:1212 instances": 178,
+    "src/engine/characters/wing.js:25 ": 170,
+    "src/engine/field-portable.js:105 packPrimitive": 137,
+    "src/engine/characters/wing.js:26 ": 128,
+    "src/worlds/squibb-body.js:161 e": 119,
+    "src/worlds/squibb-body.js:52 v": 116,
+    "src/engine/characters/system.js:511 update": 109,
+    "src/worlds/squibb-body.js:19 bin": 106,
+    "src/engine/characters/wing.js:40 ": 98,
+    "src/worlds/squibb-body.js:28 tri": 96,
+    "src/engine/terrain.js:737 ": 57,
+    "src/engine/field-program.js:48 ": 53,
+    "src/worlds/reactive-trees.js:139 ": 51,
+    "src/engine/characters/body.js:332 update": 47,
+    "src/worlds/squibb-body.js:52 v > map": 47,
+    "src/engine/characters/wing.js:234 p": 43,
+    "src/compositor-view.js:469 o": 42,
+    "src/engine/characters/wing.js:32 ": 42,
+    "src/engine/characters/wing.js:471 step": 41,
+    "src/engine/characters/wing.js:343 inertia": 39,
+    "src/worlds/squibb-body.js:70 v": 36,
+    "src/engine/terrain.js:395 node": 33,
+    "src/engine/characters/system.js:850 move": 33,
+    "src/engine/field-program.js:37 ": 32,
+    "src/engine/field-program.js:34 ": 31,
+    "src/engine/lucid-rig.js:31 ": 31,
+    "src/engine/lucid-rig.js:207 ": 30,
+    "src/engine/gpu-mesh.js:1441 enqueueRanges": 28,
+    "src/engine/lucid-rig.js:277 set > assign": 27,
+    "src/engine/terrain-dem.js:195 ": 27,
+    "src/engine/field-program.js:455 ": 27,
+    "src/engine/characters/xpbd.js:483 ": 26,
+    "src/engine/characters/wing.js:30 a > hypot": 25,
+    "three/build/three.core.js:3806 ": 25,
+    "src/worlds/squibb-body.js:177 ": 25,
+    "src/engine/characters/wing.js:327 nodePos": 25
+   },
+   "upload_by_buffer": {
+    "Mesh vertex · Moglob cells · blocks": 224,
+    "Lucid field parameters": 139.9,
+    "Mesh instance · Crosswalks and road paint": 54.1,
+    "Mesh uniforms": 44.5,
+    "Mesh instance · Characters · dot": 38.8,
+    "Mesh instance · Traffic · dots": 38.7,
+    "Local Boolean operations": 22.8,
+    "Mesh index · Moglob cells · blocks": 12.4
+   },
+   "upload_all_frames": {
+    "Lucid field parameters": {
+     "frames": 12,
+     "kb_per_frame": 140
+    },
+    "Mesh uniforms": {
+     "frames": 12,
+     "kb_per_frame": 44
+    },
+    "Mesh instance · Characters · dot": {
+     "frames": 12,
+     "kb_per_frame": 39
+    },
+    "Mesh instance · Traffic · dots": {
+     "frames": 12,
+     "kb_per_frame": 39
+    },
+    "Local Boolean operations": {
+     "frames": 12,
+     "kb_per_frame": 23
+    },
+    "Mesh instance · Granite paving": {
+     "frames": 4,
+     "kb_per_frame": 21
+    },
+    "Mesh vertex · Moglob cells · blocks": {
+     "frames": 1,
+     "kb_per_frame": 19
+    },
+    "Gaussian records": {
+     "frames": 12,
+     "kb_per_frame": 9
+    }
+   }
+  },
+  {
+   "kb_per_frame": 5179,
+   "upload_kb": 625.9921875,
+   "uploads": [
+    495,
+    407,
+    408,
+    417,
+    408,
+    626,
+    634,
+    626,
+    626,
+    626,
+    626,
+    626
+   ],
+   "triangles": 486480,
+   "draws": 99,
+   "files": {
+    "src/engine/characters/wing.js": 2169,
+    "src/worlds/squibb-body.js": 952,
+    "src/engine/field-program.js": 240,
+    "src/engine/field-gpu.js": 177,
+    "src/engine/terrain.js": 163,
+    "src/engine/characters/system.js": 156,
+    "src/engine/field-portable.js": 135,
+    "src/worlds/patrol-shadow.js": 129,
+    "src/engine/lucid-rig.js": 104,
+    "src/engine/traffic/route.js": 66,
+    "src/engine/characters/xpbd.js": 63,
+    "src/engine/gpu-mesh.js": 62,
+    "src/engine/terrain-dem.js": 47,
+    "src/engine/characters/body.js": 47,
+    "src/compositor-view.js": 43,
+    "src/engine/speaker.js": 39,
+    "three/build/three.core.js": 35,
+    "src/engine/traffic/traffic.js": 34,
+    "src/worlds/moglob-cells.js": 34,
+    "src/engine/mesh-batch.js": 32
+   },
+   "functions": {
+    "src/engine/characters/wing.js:263 aerodynamics": 933,
+    "src/engine/characters/wing.js:29 ": 268,
+    "src/engine/characters/wing.js:27 ": 257,
+    "src/worlds/squibb-body.js:52 v": 229,
+    "src/worlds/squibb-body.js:161 e": 172,
+    "src/engine/field-gpu.js:282 ": 155,
+    "src/engine/characters/wing.js:26 ": 137,
+    "src/engine/field-portable.js:105 packPrimitive": 135,
+    "src/worlds/squibb-body.js:73 v": 116,
+    "src/engine/characters/system.js:511 update": 111,
+    "src/worlds/squibb-body.js:19 bin": 104,
+    "src/engine/characters/wing.js:25 ": 95,
+    "src/engine/characters/wing.js:40 ": 92,
+    "src/worlds/squibb-body.js:70 v": 90,
+    "src/engine/terrain.js:737 ": 59,
+    "src/engine/field-program.js:48 ": 53,
+    "src/engine/characters/wing.js:343 inertia": 51,
+    "src/engine/characters/wing.js:32 ": 44,
+    "src/worlds/patrol-shadow.js:88 clipToRoof": 42,
+    "src/engine/characters/wing.js:471 step": 42,
+    "src/engine/characters/wing.js:234 p": 42,
+    "src/engine/characters/body.js:332 update": 40,
+    "src/compositor-view.js:469 o": 39,
+    "src/engine/terrain.js:395 node": 38,
+    "src/engine/characters/xpbd.js:483 ": 38,
+    "src/worlds/patrol-shadow.js:155 ": 36,
+    "src/engine/characters/system.js:850 move": 33,
+    "src/engine/field-program.js:37 ": 32,
+    "src/worlds/squibb-body.js:38 ": 32,
+    "src/engine/field-program.js:34 ": 31,
+    "src/engine/field-program.js:455 ": 29,
+    "src/worlds/squibb-body.js:70 ": 29,
+    "src/engine/characters/wing.js:263 aerodynamics > hypot": 28,
+    "src/engine/lucid-rig.js:277 set > assign": 28,
+    "src/engine/lucid-rig.js:207 ": 28,
+    "src/worlds/patrol-shadow.js:140 sample": 26,
+    "src/engine/traffic/route.js:182 run": 26,
+    "src/worlds/squibb-body.js:40 ": 26,
+    "src/engine/characters/wing.js:114 liftCoefficient": 25,
+    "src/engine/characters/wing.js:327 nodePos": 25
+   },
+   "upload_by_buffer": {
+    "Lucid field parameters": 139.9,
+    "Mesh uniforms": 44.5,
+    "Mesh instance · Characters · dot": 38.8,
+    "Mesh instance · Traffic · dots": 38.7,
+    "Local Boolean operations": 22.8,
+    "Gaussian records": 8.7,
+    "Mesh instance · Street and rooftop fittings": 7.4,
+    "unlabelled 608 B": 1.2
+   },
+   "upload_all_frames": {
+    "Lucid field parameters": {
+     "frames": 12,
+     "kb_per_frame": 140
+    },
+    "Mesh uniforms": {
+     "frames": 12,
+     "kb_per_frame": 46
+    },
+    "Mesh instance · Characters · dot": {
+     "frames": 12,
+     "kb_per_frame": 39
+    },
+    "Mesh instance · Traffic · dots": {
+     "frames": 12,
+     "kb_per_frame": 39
+    },
+    "Local Boolean operations": {
+     "frames": 12,
+     "kb_per_frame": 23
+    },
+    "Gaussian records": {
+     "frames": 12,
+     "kb_per_frame": 9
+    },
+    "Mesh instance shadow · Characters · dot": {
+     "frames": 1,
+     "kb_per_frame": 3
+    },
+    "unlabelled 608 B": {
+     "frames": 12,
+     "kb_per_frame": 1
+    }
+   }
+  }
+ ],
+ "errors": [],
+ "extra": {
+  "crumblePixels": 6.085346516697829,
+  "crumbleFar": true
+ },
+ "big": [
+  {
+   "name": "Street and rooftop fittings",
+   "parent": "Canary Wharf · street furniture and rooftop plant",
+   "cap": 6048,
+   "bytes": 483840,
+   "count": 6048,
+   "cull": false,
+   "v": 0,
+   "visible": true,
+   "tris": 12,
+   "v2": 0
+  },
+  {
+   "name": "Crosswalks and road paint",
+   "parent": "Canary Wharf · street furniture and rooftop plant",
+   "cap": 2311,
+   "bytes": 184880,
+   "count": 2311,
+   "cull": false,
+   "v": 0,
+   "visible": true,
+   "tris": 2,
+   "v2": 0
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2021,
+   "bytes": 161680,
+   "count": 2021,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2575,
+   "bytes": 206000,
+   "count": 2575,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2421,
+   "bytes": 193680,
+   "count": 2421,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2298,
+   "bytes": 183840,
+   "count": 2298,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2268,
+   "bytes": 181440,
+   "count": 2268,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 3233,
+   "bytes": 258640,
+   "count": 3233,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 3021,
+   "bytes": 241680,
+   "count": 3021,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 4854,
+   "bytes": 388320,
+   "count": 4854,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 3270,
+   "bytes": 261600,
+   "count": 3270,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 3047,
+   "bytes": 243760,
+   "count": 3047,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2937,
+   "bytes": 234960,
+   "count": 2937,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 2396,
+   "bytes": 191680,
+   "count": 2396,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (blocks)",
+   "parent": "",
+   "cap": 3215,
+   "bytes": 257200,
+   "count": 3215,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 2977,
+   "bytes": 238160,
+   "count": 2977,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 8944,
+   "bytes": 715520,
+   "count": 8944,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 6111,
+   "bytes": 488880,
+   "count": 6111,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 11832,
+   "bytes": 946560,
+   "count": 11832,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 3154,
+   "bytes": 252320,
+   "count": 3154,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob compact boxes (buildings)",
+   "parent": "",
+   "cap": 6486,
+   "bytes": 518880,
+   "count": 6486,
+   "cull": false,
+   "v": 1,
+   "visible": true,
+   "tris": 10,
+   "v2": 1
+  },
+  {
+   "name": "Moglob cells · Moglob compact boxes (blocks)",
+   "parent": "Moglob cells (batched)",
+   "cap": 25685,
+   "bytes": 2054800,
+   "count": 17596,
+   "cull": true,
+   "v": 15,
+   "visible": true,
+   "tris": 10,
+   "v2": 15
+  },
+  {
+   "name": "Moglob cells · Moglob compact boxes (blocks)",
+   "parent": "Moglob cells (batched)",
+   "cap": 27836,
+   "bytes": 2226880,
+   "count": 19688,
+   "cull": true,
+   "v": 14,
+   "visible": true,
+   "tris": 10,
+   "v2": 14
+  },
+  {
+   "name": "Moglob cells · Moglob compact boxes (blocks)",
+   "parent": "Moglob cells (batched)",
+   "cap": 11925,
+   "bytes": 954000,
+   "count": 8573,
+   "cull": true,
+   "v": 13,
+   "visible": true,
+   "tris": 10,
+   "v2": 13
+  },
+  {
+   "name": "Moglob cells · Moglob compact boxes (blocks)",
+   "parent": "Moglob cells (batched)",
+   "cap": 48041,
+   "bytes": 3843280,
+   "count": 43208,
+   "cull": true,
+   "v": 16,
+   "visible": true,
+   "tris": 10,
+   "v2": 16
+  }
+ ]
+}

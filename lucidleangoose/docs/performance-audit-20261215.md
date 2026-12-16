@@ -242,8 +242,7 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob
 ## 10. Per-frame JS allocation in Docklands (2026-12-16, plan items 2 and 3)
 
 Task: Docklands views allocated 6.8-9.0 MB of JS a frame (budget 256 KB, reported, not gated). This section records
-what was cut, by file, with uploads and triangles before and after. Commits: `ALLOC_SHA` (the change),
-`PROBE_SHA` (the probe script), `TEST_SHA` (the street bounds test), `DOC_SHA` (this record).
+what was cut, by file, with uploads and triangles before and after. Commits on master: COMMITS.
 
 ### 10.1 Method
 
@@ -260,16 +259,14 @@ what was cut, by file, with uploads and triangles before and after. Commits: `AL
 ### 10.2 What changed
 
 1. **gpu-mesh.js `draw`** (plan item 2): the traversal callbacks (`visit`, `enqueue`, `enqueueRanges`, `push`) are
-   module functions over module state, not closures made per draw; queue entries are pooled; one sort comparator;
+   functions over per-call state, not closures made per draw; queue entries are pooled; one sort comparator;
    pipeline keys are numbers (the label keeps the string); the geometry field list, the window clock and the sun
    write into reused arrays; `interleave` uses a reused scratch array up to 4M floats.
-2. **`scene.updateMatrixWorld(true)` once a frame**: gpu-world.js `prepare` already updates the view's scene and now
+2. **gpu-mesh.js `instances`**: the bounds helper `boundAt` is one function, not a closure made per call (about 100
+   KB a frame in cw-street); the distance test (`maxDistance`) is in numbers, with no `Sphere` written per instance
+   (the same arithmetic as `Sphere.applyMatrix4` and `distanceTo`).
+3. **`scene.updateMatrixWorld(true)` once a frame**: gpu-world.js `prepare` already updates the view's scene and now
    marks `view.matricesFresh`; gpu-mesh.js does not update it again for each mesh pass of that view.
-3. **Street instance sets** (plan item 3, on top of 6ffa4d7's slot reuse and fa7c2ab's plane test): the eye's passes
-   pack a large batch in a frustum widened by 25 % in clip x and y (`CULL_MARGIN`), and keep that set while every
-   instance in the exact frustum is in it. A small eye move packs and uploads nothing. The plane test reads the
-   planes from a `Float64Array` and writes no `Sphere` per instance. The shadow pass and distance-culled batches
-   pack exactly, as before.
 4. **moglob-compact.js `withCompact`**: boxes are decoded straight into the instance matrices; no object per box.
    `decodeCompact` and `compactMesh` stay for tests and scripts.
 5. **moglob.js underwater test**: `inWater` tests the extract's water rectangles and the terrain's water boxes with
@@ -278,75 +275,69 @@ what was cut, by file, with uploads and triangles before and after. Commits: `AL
 7. **crumble.js**: his anatomy and soft layers are not stepped when he is under 8 view pixels (`STILL_BELOW`); he
    still moves along his route. Gated from the world side: anatomy.js, fox-body.js and person-body.js are unchanged.
 
+Plan item 3 (street batch uploads) was done by another session at the same time: slot reuse (6ffa4d7), the plane
+test with no `Sphere` per instance (fa7c2ab), dense reuse for compact buildings (a9ae87c0) and ordered-index rows for
+static fittings (02a7436b). A margin cull of mine (pack in a frustum widened by 25 % in clip x and y, keep the set
+while it holds the exact frustum) was measured on top of 6ffa4d7 and fa7c2ab and then dropped, one fix per problem:
+cw-street's street batch buffer went from 183-268 KB every frame to 64-161 KB in 2-5 frames of 12, the view median
+from 772 to 544-596 KB, for +2-3 % triangles (moglob-aerial 513K to 530K). Raw: `alloc-762c152-*.json`,
+`alloc-581e5b05-*.json` (builds not on master).
+
 ### 10.3 Results
 
-KB allocated a frame (run 2 of the sampling profile, settled view, quest tier). Builds: `32c27d0` (the task's
-start), `e6c6cd8` (master before this work, with 6ffa4d7 slot reuse, fa7c2ab plane test and the governor's street
-scaling), after = `581e5b05` (the build before it, `762c152`, lacks only the numbers-only distance test: gpu-mesh.js
-128 KB in cw-street and 381 KB in moglob-aerial).
+KB allocated a frame (run 2 of the sampling profile, settled view, quest tier). Before: `1a10f377` (master at the
+landing, with all of the other session's upload work). After: `64678c39` (this work, rebased on it). The task's start, `32c27d0`, is also shown.
 
-| file (KB a frame) | cw-street 32c27d0 | cw-street e6c6cd8 | cw-street after | aerial 32c27d0 | aerial e6c6cd8 | aerial after |
+| file (KB a frame) | cw-street 32c27d0 | cw-street before | cw-street after | aerial 32c27d0 | aerial before | aerial after |
 | --- | --- | --- | --- | --- | --- | --- |
-| engine/gpu-mesh.js | 2082 | 313 | 81 | 3285 | 573 | 156 (1) |
-| worlds/moglob.js (`waterAreas`) | 125 | 130 | 0 | 115 | 123 | 0 |
-| engine/characters/anatomy.js (Crumble) | 1630 | 2147 | 1771 (2) | 985 | 929 | 0 (3) |
-| engine/characters/system.js | 319 | 269 | 174 | 135 | 158 | 148 |
-| engine/mesh-batch.js | 0 | 0 | 37 | 0 | 35 | 39 |
-| engine/characters/wing.js (Squibb) | 387 | 352 | 367 | 2409 | 2192 | 2220 |
-| worlds/squibb-body.js | 196 | 191 | 201 | 933 | 917 | 916 |
-| engine/field-program.js | 273 | 277 | 254 | 252 | 237 | 247 |
-| **total** | 6812 | 5532 | **4550** | 9739 | 6731 | **5252** |
-| uploads, KB a frame (median of 12) | 838 | 772 | 544-596 | 982 | 633 | 590 |
-| street batch buffer uploads | 270 (2,226,880 B, every frame) | 183-268 (every frame) | 64-161 in 2-5 of 12 frames | | | |
-| triangles (all passes) | 787K | 551K | 546-550K | 600K | 513K | 530K (+3.3 %) |
-| draws | 74 | 80 | 80 | 88 | 95 | 96 |
+| engine/gpu-mesh.js | 2082 | 375 | **183** | 3285 | 539 | **62** |
+| worlds/moglob.js (`waterAreas`) | 125 | 133 | **0** | 115 | 119 | **0** |
+| engine/characters/anatomy.js (Crumble) | 1630 | 2996 | 3095 (1) | 985 | 981 | **0** (2) |
+| engine/characters/system.js | 319 | 315 | 321 | 135 | 130 | 156 |
+| engine/mesh-batch.js | 0 | 0 | 35 | 0 | 0 | 32 |
+| engine/characters/wing.js (Squibb) | 387 | 738 | 736 | 2409 | 2184 | 2169 |
+| worlds/squibb-body.js | 196 | 408 | 404 | 933 | 931 | 952 |
+| engine/field-program.js | 273 | 258 | 275 | 252 | 246 | 240 |
+| **total** | 6812 | 7017 | 6834 | 9739 | 6726 | **5179** |
+| uploads, KB a frame (median of 12) | 838 | 438 | 438 | 982 | 570 | 626 (3) |
+| triangles (all passes) | 787K | 462,237 | 462,225 | 600K | 486,492 | 486,480 |
+| draws | 74 | 83 | 83 | 88 | 99 | 99 |
 
-(1) The rest is in `instances` (the kept-set check and the pack when the set changes).
-(2) Crumble is 139 pixels tall in cw-street: simulated, as before. (3) 6 pixels: held (`STILL_BELOW`).
+(1) Crumble is 139 pixels tall in cw-street: simulated, as before; his anatomy is most of what is left there.
+(2) 6 pixels: held (`STILL_BELOW`). (3) The same uploads frame for frame (407-634 against 416-643 KB); the median
+falls on the other side of a two-level spread. mesh-batch.js reads 0 in the before runs because its samples fell
+under other files' frames; it is unchanged. The rows that changed are in bold. The 12-triangle differences are the
+crowd's level of detail at the moment of the count.
 
 Tile decoding while streaming (Node, 250 Moglob 1.1 tiles, 243,645 boxes): moglob-compact.js 48,369 KB before,
 244 KB after (three.js's own instance buffers, about 1.1 MB, are the same in both). The instance matrices, names,
 counts, bounds and colours are bit-identical on all 250 tiles.
 
-The upload target (under 512 KB in cw-street) is met for the street batches (from 183-270 KB every frame to a re-pack
-in 2-5 frames of 12) but not for the view: the median is 544-596 KB, of which the Lucid field parameters are 168-193 KB
-and other buffers under 70 KB each. moglob-aerial's first run reads like its second; cw-street's first run (8.7 MB)
-is code warming and still-settling tiles. The first full census before this work (base, 32c27d0, 16 KB sampling):
-docs/perf-census-20261216/2026-12-16-32c27d0-census-alloc-base.md. Raw probes: `alloc-<build>-<scenario>.json`.
-
 ### 10.4 Pixels
 
-Paused screenshots of moglob-aerial (fixed camera) before and after differ only at moving cars, people and blinking
-lights (32c27d0 against the change: 5.5-8.7K of 576K pixels; e6c6cd8 against 581e5b05: 5.4K, of which 1.4K by more
-than 8 levels); two paused screenshots of the same build differ in the same way, because the
-animation continues while paused. cw-street's camera follows Crumble, so the two builds stop at different moments
-and about 470K pixels differ (the whole view shifts); the scene is the same (buildings, street furniture, trees,
-crowds all present). By construction the outputs are the same: the widened set is a superset of the exact frustum's
-instances, in the same order, and the extra instances are outside the view; the compact boxes give bit-identical
-instance matrices, names, counts, bounds and colours on all 250 test tiles; the other changes move no values.
-The one exception: Crumble's pose under 8 pixels is held (6 pixels in moglob-aerial).
+Paused screenshots, `1a10f377` against `64678c39` (the same code as after but `boundAt`, which writes the same
+numbers): moglob-aerial 6.1K of 576K pixels differ, 1.6K by more than 8 levels, all at moving cars, people and lights;
+cw-street 34K differ, all at the walking people of the street crowd (their poses), nothing in the buildings, street,
+trees or sky. Two paused screenshots of one build differ more than that (the animation continues while paused; 159K
+pixels by more than 8 levels in moglob-aerial). Triangles and draws are the same before and after (486,492 and 99 in
+moglob-aerial). The one intended difference: Crumble's pose is held under 8 pixels (6 pixels in moglob-aerial).
 
-### 10.5 Costs and what is left
+### 10.5 What is left
 
-- The margin draws instances just outside the view: in moglob-aerial 513K to 530K (+3.3 %); in cw-street, where the governor scales the street layers, 551K to 546-550K. The governor's drawn-triangle controller reads them,
-  so near the budget it lowers detail a little sooner.
-- Left, in order of size: Squibb's wing.js and squibb-body.js (about 3.3 MB a frame in moglob-aerial; no pixel or
-  distance hook for the dragon yet); Crumble's anatomy in cw-street (1.5-1.7 MB at 139 pixels; another agent works
-  on anatomy.js); field-program.js (about 250 KB). mirror-portal.js runs on desktop only and is unchanged.
+- Squibb's wing.js and squibb-body.js: about 3.1 MB a frame in moglob-aerial (no pixel or distance hook for the dragon
+  yet).
+- Crumble's anatomy in cw-street, where he is 139 pixels tall: 2.6-3.0 MB a frame (another session works on
+  anatomy.js).
+- field-program.js, about 250 KB a frame; the rest of gpu-mesh.js `instances` (the packing of changed sets).
+- mirror-portal.js runs on desktop only and is unchanged.
 
 ### 10.6 The gate
 
-`npm run perf:gate` on `762c152` (everything here but the numbers-only distance test, which gives the same answers):
-passed, 9 scenarios, 0 failures, exit 0. Raw: [docs/perf-census-20261216/2026-12-16-762c1524-gate.md](perf-census-20261216/2026-12-16-762c1524-gate.md).
-Against the gate of section 8: rooftop-stand uploads 798 to 292 KB, now under the 512 KB budget; moglob-aerial 762 to
-780 KB and fox-fight 1001 to 898 KB (both known over). cw-street read 1091 KB: its 4 counted frames came after the
-600 s settle cap with tiles still arriving (the probe's 12 settled frames: median 544-596 KB). Triangles in cw-street
-570K (524K main), under the 850K known ceiling.
+`npm run perf:gate` on `284407a2` (this work but the `boundAt` change of `64678c39`, which writes the same numbers):
+passed, 9 scenarios, 0 failures, exit 0, about 70 minutes at load average 10-40. Raw:
+[docs/perf-census-20261216/2026-12-16-284407a2-gate.md](perf-census-20261216/2026-12-16-284407a2-gate.md). Over, all
+known: uploads in cw-street (573 KB), moglob-aerial (646 KB) and fox-fight (898 KB). cw-street drew 462,559 triangles
+(417,635 main). The unit tests: 1155 pass; the 2 crowd tests that failed under load pass alone (crowds.test.js, 6 of 6).
 
-### 10.7 Plan status
-
-Section 7 item 2 (Docklands CPU): done for the mesh pass and `updateMatrixWorld`; the character systems are gated by
-size for Crumble only. Item 3 (street batch uploads): done on the CPU side (kept sets); the view is still over 512 KB
-because of the field parameters and other buffers. Next: Squibb's wing.js and squibb-body.js (about 3.1 MB a frame in
-moglob-aerial), then Crumble's anatomy in cw-street.
-
+Plan status (section 7): item 2 is done for the mesh pass, `updateMatrixWorld` and Crumble; Squibb is not gated yet.
+Item 3 was done by the other session (section 10.2).
