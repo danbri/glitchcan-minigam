@@ -117,6 +117,11 @@ test('the scenic gaze glances at a notable thing near the route and is back on t
   assert.equal(m.gaze.glances[0].name, 'Mont Blanc')
   assert.ok(m.gaze.w_max_deg_s <= L.W_MAX * R2D + 0.5)
   assert.ok(m.end_gaze_error_deg < 1e-6)
+  // the sun low ahead (a direction, as webmcp-world.js gives it near golden hour): glanced at too
+  const sunDir = ahead.map((x, i) => x / al + right[i] * 0.3 + B.up[i] * 0.08)
+  const sun = flyAndMeasure(plan, { mode: 'scenic', subjects: () => [{ dir: sunDir, name: 'the sun', size: 0.3 }] })
+  assert.ok(sun.gaze.glances.some((g) => g.name === 'the sun'), JSON.stringify(sun.gaze.glances))
+  assert.ok(sun.end_gaze_error_deg < 1e-6)
   // a named sight: looked at when the eye passes nearest it
   const s = flyAndMeasure(plan, { mode: 'goal', sights: [{ point: thing, name: 'Etna' }] })
   assert.deepEqual(s.gaze.glances.map((g) => g.name), ['Etna'])
@@ -133,8 +138,9 @@ test('the person drags to look during a flight: the path is unchanged, the gaze 
   assert.deepEqual(b.path, a.path)
   assert.equal(b.T, a.T)
   assert.ok(b.end_gaze_error_deg < 1e-6)
-  // the way back from the drag keeps the gaze limits
-  assert.ok(b.gaze.w_max_deg_s <= L.W_MAX * R2D * 2 + 0.5, String(b.gaze.w_max_deg_s))
+  // the way back from the drag keeps the gaze limits: each layer (the flight's gaze, the offset going back) at most
+  // W_MAX, so together at most twice (plus the turn of the basis under the view centre)
+  assert.ok(b.gaze.w_max_deg_s <= L.W_MAX * R2D * 2 + 1, String(b.gaze.w_max_deg_s))
 })
 
 test('waypoints: the path goes near each and keeps its limits', () => {
@@ -148,6 +154,15 @@ test('waypoints: the path goes near each and keeps its limits', () => {
     best = Math.min(best, Math.hypot(e[0] - 400, e[2] + 300))
   }
   assert.ok(best < 150, 'nearest pass ' + best)
+  // the look turns toward the way of travel (in the gaze only): north-east on the first leg, south-east on the
+  // second (yaw from north, -z), and back to the asked heading (north) at the ends
+  const yaw = (t) => {
+    const d = plan.lookAt(t)
+    return (Math.atan2(d[0], -d[2]) * 180) / Math.PI
+  }
+  assert.ok(yaw(0.3 * plan.T) > 25, 'first leg ' + yaw(0.3 * plan.T))
+  assert.ok(yaw(0.6 * plan.T) > 80, 'second leg ' + yaw(0.6 * plan.T))
+  assert.ok(Math.abs(yaw(plan.T)) < 1e-6)
   const m = plan.measure()
   assert.ok(m.a_rel <= L.A_REL * 1.02 && m.j_rel <= L.J_REL * 1.02, JSON.stringify(m))
 })

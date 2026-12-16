@@ -31,6 +31,7 @@ export const FLIGHT = Object.freeze({
   V_PACE: 1.5, // the default cruise ("subtly scenic"); a duration or speed given by the caller may go to V_REL
   H_FLOOR: 2, // metres: below this height the relative measure uses 2 m
   RAMP_S: 1.6, // the shortest ramp up or down
+  RAMP_FRAC: 0.15, // and a ramp is at least this share of the flight
   CLEAR_M: 30, // clearance over the ground in the middle of a route
   CLEAR_LOW_M: 15,
   BUILDING_M: 25, // clearance over a building top
@@ -40,7 +41,11 @@ export const FLIGHT = Object.freeze({
   W_MAX: (24 * Math.PI) / 180, // rad/s, angular speed (moglob-guide: about 20 degrees a second for a person)
   AL_MAX: (40 * Math.PI) / 180, // rad/s^2, angular acceleration
   CRUISE_PITCH: (-38 * Math.PI) / 180, // a hop's look in the middle: 38 degrees down (or steeper if the ends are)
-  SETTLE_S: 1.0, // and in the last SETTLE_S takes out what is left (at most 1 degree) to land exactly on it
+  PACE_K: 0.9, // the local pace keeps the path's acceleration and jerk under this share of the limits
+  PACE_W: 1, // and the look's turn under this share of the gaze's angular speed
+  LEAD_S: 1, // the goal track looks this far ahead (the view turns into a turn before the path makes it: Land and Lee 1994)
+  SETTLE_S: 1.0, // in the last SETTLE_S the gaze takes out what is left to land exactly on the goal
+  SETTLE_RES: (3 * Math.PI) / 180, // what is left for the settle at most (smootherstep over 1 s: 5.6 deg/s, 17 deg/s^2 at most)
   END_S: 1.6, // the gaze settles on the goal in the last END_S seconds (or a third of a short flight)
   GLANCE_S: 3.4, // a glance at a sight lasts this
   GLANCE_GAP_S: 4.5, // and the next starts no sooner than this after
@@ -350,24 +355,125 @@ export function planFlight({ frame, from, to, via = [], style = 'scenic', durati
   const ground_m = Gtot
   const apex = Math.max(...P.map((p) => F.split(p).h))
 
-  // ---- timing: cruise at Vc with smootherstep ramps of Tr
-  const rampOf = (T) => Math.min(T / 2, Math.max(L.RAMP_S, 0.28 * T))
+  // positions along the path: a natural cubic spline over the samples, by S. C2 (the curvature is continuous):
+  // a C1 curve (Catmull-Rom) jumps in curvature at each sample, and a jump of curvature is a spike of jerk that a
+  // longer flight cannot remove (it shrinks only as the speed squared)
+  const curve = (P) => spline(S, P)
+  const eyeCurve = curve(P),
+    centreCurve = curve(Cp)
+  const at = (s, c = eyeCurve) => c(Math.min(total, Math.max(0, s)))
+  // The look the gaze follows: from the eye to the planned view centre. Toward an end far off the ground (Saturn
+  // from Titan) it turns to the end's target as the eye climbs (from a thousandth of that height to 4 %): the centre
+  // between is empty space, and a view of it is black.
+  const endN = cN[cN.length - 1]
+  const hEnd = high(endN) ? endN.h : 0
+  // On a flight with waypoints the look turns toward the way the eye travels (in the gaze only: a turn of the
+  // planned look would swing the eye round each waypoint). The bearing of the eye's track, unwrapped and smoothed
+  // along S, is mixed in by a weight that is 0 at the ends and full from 30 % to 70 % of the way (as a long hop's turn: by e
+  // times the ranges).
+  const viaTurn = cN.length > 2 ? clamp((Math.log(Math.max(1, Dall / rMean)) - 1) / 2, 0, 1) : 0
+  let travelAt = null
+  if (viaTurn > 0) {
+    const n = 400
+    const ds = total / n
+    const tr = []
+    let prev = null
+    for (let i = 0; i <= n; i++) {
+      const sv = i * ds
+      const e = at(sv)
+      const B = F.basis(e)
+      const [ly] = yawPitch(unit(sub(at(sv, centreCurve), e)), B)
+      const v = sub(at(sv + ds), at(sv - ds))
+      const flat = sub(v, mul(B.up, dot(v, B.up)))
+      let d = len(flat) > 1e-9 ? wrap(Math.atan2(dot(flat, B.east), dot(flat, B.north)) - ly) : (prev ?? 0)
+      if (prev != null) d += 2 * Math.PI * Math.round((prev - d) / (2 * Math.PI))
+      tr.push((prev = d))
+    }
+    const grid = tr.map((_, i) => i * ds)
+    const sm = smoothAlong1(tr, grid, Math.max(0.4, total / 20))
+    travelAt = (sv) => {
+      const x = clamp(sv / ds, 0, n)
+      const i = Math.min(n - 1, Math.floor(x))
+      const f = sv / total
+      return lerp(sm[i], sm[i + 1], x - i) * viaTurn * smootherstep(f / 0.3) * smootherstep((1 - f) / 0.3)
+    }
+  }
+  const lookAtS = (s, e = at(s)) => {
+    let d = unit(sub(at(s, centreCurve), e))
+    if (travelAt) {
+      const B = F.basis(e)
+      const [ly, lp] = yawPitch(d, B)
+      d = fromYawPitch(ly + travelAt(s), lp, B)
+    }
+    if (hEnd > 0) {
+      const w = smootherstep(Math.log(hAbove(e) / (hEnd * 1e-3)) / Math.log(40))
+      if (w > 0) d = slerp(d, unit(sub(to.target, e)), w)
+    }
+    return d
+  }
+
+  // ---- timing. The pace is local: along the path (S, in scales) the cruise is V_PACE, slower where the path
+  // curves (acceleration and jerk relative to the scale) or where the look turns (the gaze's angular speed), so that
+  // one sharp part does not slow the whole flight. m(S) <= 1 is that slow-down, smoothed (eroded, then blurred);
+  // the time law runs a cruise with smootherstep ramps in P = integral of dS / m, and S(P) is a C2 spline.
+  const NG = clamp(Math.ceil(total * 40), 160, 2400)
+  const hS = total / NG
+  const Sg = [],
+    Eg = [],
+    Lg = []
+  for (let i = -2; i <= NG + 2; i++) {
+    const sv = i * hS
+    Sg.push(sv)
+    Eg.push(at(sv))
+  }
+  for (let i = 0; i <= NG; i++) Lg.push(lookAtS(i * hS, Eg[i + 2]))
+  const mRaw = []
+  for (let i = 0; i <= NG; i++) {
+    // (the stencils stay inside the path: past its ends the samples repeat the end)
+    const k = clamp(i, 2, NG - 2) + 2
+    const sc = scaleOf(Eg[k], at((k - 2) * hS, centreCurve))
+    const a2 = len(sub(add(Eg[k + 1], Eg[k - 1]), mul(Eg[k], 2))) / (hS * hS) / sc
+    const j3 = len(add(sub(Eg[k + 2], mul(Eg[k + 1], 2)), sub(mul(Eg[k - 1], 2), Eg[k - 2]))) / (2 * hS * hS * hS) / sc
+    const om = angleBetween(Lg[Math.max(0, i - 1)], Lg[Math.min(NG, i + 1)]) / ((Math.min(NG, i + 1) - Math.max(0, i - 1)) * hS)
+    let u = L.V_PACE
+    if (a2 > 1e-9) u = Math.min(u, Math.sqrt((L.PACE_K * L.A_REL) / a2))
+    if (j3 > 1e-9) u = Math.min(u, Math.cbrt((L.PACE_K * L.J_REL) / j3))
+    if (om > 1e-9) u = Math.min(u, (L.PACE_W * L.W_MAX) / om)
+    mRaw.push(clamp(u / L.V_PACE, 0.02, 1))
+  }
+  const Sgrid = mRaw.map((_, i) => i * hS)
+  // the speed changes along S within the acceleration too: d(u^2)/dS = 2 du/dt, so (m V)^2 changes at most
+  // 2 PACE_K A_REL per scale (a pass each way), then a blur for the jerk
+  const m2 = erode(mRaw, Sgrid, 0.3).map((v) => v * v)
+  const dm2 = (2 * 0.5 * L.PACE_K * L.A_REL * hS) / (L.V_PACE * L.V_PACE)
+  for (let i = 1; i <= NG; i++) m2[i] = Math.min(m2[i], m2[i - 1] + dm2)
+  for (let i = NG - 1; i >= 0; i--) m2[i] = Math.min(m2[i], m2[i + 1] + dm2)
+  const mS = smoothAlong1(m2.map(Math.sqrt), Sgrid, 0.3).map((v) => clamp(v, 0.02, 1))
+  const Pg = [0]
+  for (let i = 1; i <= NG; i++) Pg.push(Pg[i - 1] + (hS * (1 / mS[i] + 1 / mS[i - 1])) / 2)
+  const Ptot = Pg[NG]
+  const sOfP = spline(
+    Pg,
+    Sgrid.map((v) => [v, 0, 0]),
+  )
+  const rampOf = (T) => Math.min(T / 2, Math.max(L.RAMP_S, L.RAMP_FRAC * T))
   const law = (T) => {
     const Tr = rampOf(T)
-    const Vc = total / (T - Tr)
+    const Vc = Ptot / (T - Tr)
     const R = (x) => x * x * x * x * (x * (x - 3) + 2.5) // integral of smootherstep from 0 to x
-    return (t) => {
+    const p = (t) => {
       if (t <= 0) return 0
-      if (t >= T) return total
+      if (t >= T) return Ptot
       if (t < Tr) return Vc * Tr * R(t / Tr)
-      if (t > T - Tr) return total - Vc * Tr * R((T - t) / Tr)
+      if (t > T - Tr) return Ptot - Vc * Tr * R((T - t) / Tr)
       return Vc * (Tr / 2 + (t - Tr))
     }
+    return (t) => (t <= 0 ? 0 : t >= T ? total : clamp(sOfP(p(t))[0], 0, total))
   }
   // the default: the cruise at V_PACE; the analytic limits of the law: v = Vc, a = 1.875 Vc / Tr, j = 5.77 Vc / Tr^2
   const fits = (T, V) => {
     const Tr = rampOf(T)
-    const Vc = total / (T - Tr)
+    const Vc = Ptot / (T - Tr)
     return Vc <= V && (1.875 * Vc) / Tr <= L.A_REL * 0.85 && (5.774 * Vc) / (Tr * Tr) <= L.J_REL * 0.85
   }
   const shortest = (V) => {
@@ -387,14 +493,8 @@ export function planFlight({ frame, from, to, via = [], style = 'scenic', durati
   if (Number.isFinite(duration_s)) asked = duration_s
   else if (Number.isFinite(speed_m_s) && speed_m_s > 0) asked = ground_m / speed_m_s
   T = asked != null ? Math.max(asked, tMin) : Math.max(shortest(L.V_PACE), 2)
-  // positions along the path: a natural cubic spline over the samples, by S. C2 (the curvature is continuous):
-  // a C1 curve (Catmull-Rom) jumps in curvature at each sample, and a jump of curvature is a spike of jerk that a
-  // longer flight cannot remove (it shrinks only as the speed squared)
-  const curve = (P) => spline(S, P)
-  const eyeCurve = curve(P),
-    centreCurve = curve(Cp)
-  const at = (s, c = eyeCurve) => c(Math.min(total, Math.max(0, s)))
   let sOf = law(T)
+  const T0 = T
   const plan = {
     frame: F,
     style,
@@ -410,6 +510,10 @@ export function planFlight({ frame, from, to, via = [], style = 'scenic', durati
     apex_h: apex,
     raised,
     tMin,
+    get T0() {
+      return T0
+    },
+    Ptot,
     asked,
     get lengthened() {
       return asked != null && T > asked + 1e-6
@@ -417,6 +521,8 @@ export function planFlight({ frame, from, to, via = [], style = 'scenic', durati
     sigmaAt: (t) => sOf(t) / total,
     /** The view centre the path is planned round (the eye looks at it unless the gaze turns elsewhere). */
     centreAt: (t) => at(sOf(t), centreCurve),
+    /** The direction the gaze's goal track follows at t (unit): toward the view centre, or a far end. */
+    lookAt: (t) => lookAtS(sOf(t)),
     eyeAt: (t) => at(sOf(t)),
     heightAt: (p) => hAbove(p),
     /** The scale of motion at t: hypot(height above the ground, half the distance to the view centre), metres. */
@@ -444,7 +550,7 @@ export function planFlight({ frame, from, to, via = [], style = 'scenic', durati
     const w = g.stats.settle_w ?? 0
     plan.gazeCheck = { residual_deg: (res * 180) / Math.PI, settle_w_deg_s: (w * 180) / Math.PI, T }
     // on the goal within 1 degree, and turning at most 6 degrees a second, when the settle starts
-    if ((res < (1 * Math.PI) / 180 && w < (6 * Math.PI) / 180) || T >= L.T_MAX) break
+    if ((res < L.SETTLE_RES && w < (6 * Math.PI) / 180) || T >= L.T_MAX) break
     T = Math.min(L.T_MAX, T + Math.max(0.5, (1.3 * res) / L.W_MAX, (0.5 * w) / L.AL_MAX, res > 0.05 ? 0.1 * T : 0))
     sOf = law(T)
   }
@@ -530,6 +636,14 @@ function smoothAlong1(v, S, sigma) {
     S,
     sigma,
   ).map((p) => p[0])
+}
+function erode(v, S, r) {
+  return v.map((_, i) => {
+    let m = v[i]
+    for (let j = i; j >= 0 && S[i] - S[j] <= r; j--) m = Math.min(m, v[j])
+    for (let j = i; j < v.length && S[j] - S[i] <= r; j++) m = Math.min(m, v[j])
+    return m
+  })
 }
 function dilate(v, S, r) {
   return v.map((_, i) => {
@@ -673,7 +787,10 @@ export function createGaze(plan, opts = {}) {
   // the base direction: the planned view centre (it leads the eye a little: the eye trails behind it at the range)
   function goalDir(t, eye) {
     if (mode === 'fixed') return unit(sub(plan.to.target, eye))
-    return unit(sub(plan.centreAt(t), eye))
+    // the lead fades out over 2 LEAD_S before the settle (the end's goal is seen from the end's eye)
+    const Ld = L.LEAD_S || 0
+    const lead = Ld > 0 ? Ld * (1 - smootherstep((t - (T() - L.SETTLE_S - 2 * Ld)) / (2 * Ld))) : 0
+    return plan.lookAt(Math.min(T(), t + lead))
   }
   // Drift's camera assist picker (assist.js assistPick): a subject ahead, big in the view, near the heading,
   // in clear sight; the one already chosen counts 1.6 times
@@ -889,6 +1006,8 @@ export function flyAndMeasure(plan, gazeOpts = {}, { hz = 60, drag = null } = {}
     } else prevW = null
     prev = { d, dragging }
   }
+  // the last frame lands on T itself (flight-run applies the end pose once t passes T)
+  if (frames && (frames - 1) * dt < T - 1e-9) d = gaze.step(T, T - (frames - 1) * dt, plan.eyeAt(T))
   const endEye = plan.eyeAt(T)
   const endDir = unit(sub(plan.to.target, plan.to.eye))
   const R2D = 180 / Math.PI
