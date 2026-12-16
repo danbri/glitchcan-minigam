@@ -75,7 +75,12 @@ mid-stance and 60.8 degrees in swing, the pelvis at 0.517 H, a bob of 4.9 cm and
 for adults, 1.32 for elders). The published targets: stance knee 5 to 15 degrees, swing 60 to 65, pelvis about 0.53 H,
 bob 4 to 5 cm, step 0.7 to 0.8 m.
 
-One stride from the side at phone size, before (top) and after (bottom):
+One stride from the side at phone size, the same person (`person:102`, a glider) in 8 frames an eighth of a cycle
+apart, before (row 1) and after (row 2); the crop shows the legs, from about 2.6 m. Before: 0.89 m/s, the knee
+nearly straight through the cycle and short steps. After: 1.38 m/s, the knee bends in swing, the heel strikes and
+the toe pushes off, and there is a contact shadow. In frames 4 to 8 a second person (a pale suit) walks between the
+eye and the walker in both rows; the captures were not chosen again (no view shopping). Row 3 is the same at about
+9 m (the middle level), and row 4 has the Titan market and a walker, before and after.
 
 ![One stride, side view, before and after](img/market-critique-stride-20261216.jpg)
 
