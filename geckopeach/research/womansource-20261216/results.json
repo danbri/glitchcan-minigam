@@ -239,6 +239,24 @@
    "cond": "clean",
    "variant": "M",
    "wer": 19.3
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "clean",
+   "variant": "F",
+   "wer": 19.64
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "variant": "M",
+   "wer": 24.85
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "variant": "F",
+   "wer": 25.36
   }
  ],
  "diffs_vs_M": [
@@ -433,6 +451,22 @@
    "diff": -0.77,
    "se": 0.91,
    "z": -0.85
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "clean",
+   "variant": "F",
+   "diff": 0.34,
+   "se": 0.66,
+   "z": 0.52
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "variant": "F",
+   "diff": 0.51,
+   "se": 1.04,
+   "z": 0.49
   }
  ]
 }
