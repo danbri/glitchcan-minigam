@@ -282,26 +282,26 @@ what was cut, by file, with uploads and triangles before and after. Commits: `AL
 
 KB allocated a frame (run 2 of the sampling profile, settled view, quest tier). Builds: `32c27d0` (the task's
 start), `e6c6cd8` (master before this work, with 6ffa4d7 slot reuse, fa7c2ab plane test and the governor's street
-scaling), after = `581e5b05` in cw-street and `762c152` in moglob-aerial (`762c152` lacks only the numbers-only distance
-test, which took cw-street's gpu-mesh.js from 128 to 81 KB).
+scaling), after = `581e5b05` (the build before it, `762c152`, lacks only the numbers-only distance test: gpu-mesh.js
+128 KB in cw-street and 381 KB in moglob-aerial).
 
 | file (KB a frame) | cw-street 32c27d0 | cw-street e6c6cd8 | cw-street after | aerial 32c27d0 | aerial e6c6cd8 | aerial after |
 | --- | --- | --- | --- | --- | --- | --- |
-| engine/gpu-mesh.js | 2082 | 313 | 81 | 3285 | 573 | 381 (1) |
+| engine/gpu-mesh.js | 2082 | 313 | 81 | 3285 | 573 | 156 (1) |
 | worlds/moglob.js (`waterAreas`) | 125 | 130 | 0 | 115 | 123 | 0 |
 | engine/characters/anatomy.js (Crumble) | 1630 | 2147 | 1771 (2) | 985 | 929 | 0 (3) |
-| engine/characters/system.js | 319 | 269 | 174 | 135 | 158 | 155 |
-| engine/mesh-batch.js | 0 | 0 | 37 | 0 | 35 | 33 |
-| engine/characters/wing.js (Squibb) | 387 | 352 | 367 | 2409 | 2192 | 2209 |
-| worlds/squibb-body.js | 196 | 191 | 201 | 933 | 917 | 928 |
-| engine/field-program.js | 273 | 277 | 254 | 252 | 237 | 248 |
-| **total** | 6812 | 5532 | **4550** | 9739 | 6731 | **5580** |
+| engine/characters/system.js | 319 | 269 | 174 | 135 | 158 | 148 |
+| engine/mesh-batch.js | 0 | 0 | 37 | 0 | 35 | 39 |
+| engine/characters/wing.js (Squibb) | 387 | 352 | 367 | 2409 | 2192 | 2220 |
+| worlds/squibb-body.js | 196 | 191 | 201 | 933 | 917 | 916 |
+| engine/field-program.js | 273 | 277 | 254 | 252 | 237 | 247 |
+| **total** | 6812 | 5532 | **4550** | 9739 | 6731 | **5252** |
 | uploads, KB a frame (median of 12) | 838 | 772 | 544-596 | 982 | 633 | 590 |
 | street batch buffer uploads | 270 (2,226,880 B, every frame) | 183-268 (every frame) | 64-161 in 2-5 of 12 frames | | | |
 | triangles (all passes) | 787K | 551K | 546-550K | 600K | 513K | 530K (+3.3 %) |
 | draws | 74 | 80 | 80 | 88 | 95 | 96 |
 
-(1) 341 KB of it is the distance test fixed in `581e5b05` (cw-street: 128 to 81 KB); not re-measured in aerial.
+(1) The rest is in `instances` (the kept-set check and the pack when the set changes).
 (2) Crumble is 139 pixels tall in cw-street: simulated, as before. (3) 6 pixels: held (`STILL_BELOW`).
 
 Tile decoding while streaming (Node, 250 Moglob 1.1 tiles, 243,645 boxes): moglob-compact.js 48,369 KB before,
@@ -317,7 +317,8 @@ docs/perf-census-20261216/2026-12-16-32c27d0-census-alloc-base.md. Raw probes: `
 ### 10.4 Pixels
 
 Paused screenshots of moglob-aerial (fixed camera) before and after differ only at moving cars, people and blinking
-lights (5.5-8.7K of 576K pixels); two paused screenshots of the same build differ in the same way, because the
+lights (32c27d0 against the change: 5.5-8.7K of 576K pixels; e6c6cd8 against 581e5b05: 5.4K, of which 1.4K by more
+than 8 levels); two paused screenshots of the same build differ in the same way, because the
 animation continues while paused. cw-street's camera follows Crumble, so the two builds stop at different moments
 and about 470K pixels differ (the whole view shifts); the scene is the same (buildings, street furniture, trees,
 crowds all present). By construction the outputs are the same: the widened set is a superset of the exact frustum's
