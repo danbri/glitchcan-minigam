@@ -81,9 +81,9 @@ export const SLOW_LORIS = Object.freeze({
   gait: { stride: 0.14, duty: 0.8, walk: 0.03, offsets: { hindL: 0, foreL: 0.25, hindR: 0.5, foreR: 0.75 } },
   // control: Crumble's, scaled by dynamic similarity (tetrapod.js similar); only what differs is listed here
   control: {},
-  // on a branch each hand and foot grips with up to 0.6 body weights, holding within 4 mm of the bark
+  // A closed hand or foot keeps its contact within 4 mm of the bark. The grip adds no pull.
   contact: { zeta: 0.8, mu: 1.2, grip: 0.6, gripReach: 0.004 },
-  // 1/1440 s: the similarity value (1/6800 s) gives the same walk at five times the cost (measured)
+  // Time step for the penalty contacts. The solved contact permits twice the step.
   substeps: 1 / 1440,
   softSubsteps: 4,
   // linear colours: a buff grey-brown coat, the dark dorsal stripe and eye rings, the pale stripe between the
@@ -150,21 +150,25 @@ const docs = new Map()
 /** The near and far field documents of a substrate (built once: about 0.1 s in Node). */
 export function lorisFields(substrate = 'branch') {
   if (!docs.has(substrate)) {
-    const sim = createAnatomy(tetrapodBody(SLOW_LORIS, { substrate }))
+    const sim = createAnatomy(withSolve(tetrapodBody(SLOW_LORIS, { substrate }), LORIS_SOLVE))
     sim.settle(1)
     docs.set(substrate, { near: tetrapodField(SLOW_LORIS, sim), far: tetrapodField(SLOW_LORIS, sim, { far: true }) })
   }
   return docs.get(substrate)
 }
 
-/**
- * Not moved yet (2026-12-16: the solved stance measured 0.12 to 0.25 of the stride on the branch, docs/ground-contact-20261216.md).
- * The stance contact (anatomy.js body.contact.solve: a planted hand or foot holds on the branch, the limbs carry the
- * weight, the swing follows a planned path); false: the older penalty springs. Measured with
- * scripts/stance-contact.mjs loris (docs/ground-contact-20261216.md; skill whole-body, "Stance contact").
- */
-export const LORIS_SOLVE = false
-const withSolve = (body, solve) => (solve ? { ...body, contact: { ...body.contact, solve: solve === true ? {} : { ...solve, soft: solve.soft && { ...solve.soft } } } } : body)
+// Equal weight shares through the long overlapping grips. See docs/loris-grip-20261216.md.
+export const LORIS_SOLVE = Object.freeze({
+  iterations: 3, soft: { k: 5, c: 2 }, trunkDamping: 3, swing: true, press: 0,
+  reflex: 0.5, null: 0, accept: 0.7,
+})
+function withSolve(body, solve) {
+  if (solve) {
+    body.substeps = 1 / 720
+    body.contact.solve = solve === true ? {} : { ...solve, soft: solve.soft && { ...solve.soft } }
+  }
+  return body
+}
 /** A bare simulated loris (no routine), for measures: createAnatomy on the species table, settled. */
 export function lorisSim({ seed = 1, substrate = 'branch', settle = 1.5, solve = LORIS_SOLVE } = {}) {
   const sim = createAnatomy(withSolve(tetrapodBody(SLOW_LORIS, { substrate, individual: individual(seed) }), solve))

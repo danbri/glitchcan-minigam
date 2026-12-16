@@ -107,7 +107,7 @@ weight (why: the goose-crowds skill, "The near people on the body engine"; `docs
 
 `anatomy.js` has an opt-in contact solver, `body.contact.solve` (options or `true`); without it the old penalty
 springs run unchanged. The fox (`FOX_SOLVE`) and Crumble (`CRUMBLE_SOLVE`) use it by default; the people (`PERSON_SOLVE`) since the
-second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip over the stride, touchdowns a stance, sag) and
+second pass. The loris now uses `LORIS_SOLVE` with equal weight shares (see `docs/loris-grip-20261216.md`). Measure with `scripts/stance-contact.mjs` (slip over the stride, touchdowns a stance, sag) and
 `scripts/fox-slip.mjs --sim`; test `tests/ground-contact.test.js`.
 - **A foot holds only when contact, muscles and swing agree.** The constraint alone (projected Gauss-Seidel,
   friction cone, an anchor in the ground's frame) held the paw but the muscles, still chasing the CPG, pushed it out

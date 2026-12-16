@@ -160,7 +160,18 @@ const moss = { finish: 'fur', color: [0.05, 0.07, 0.035] }
 const litter = { finish: 'scoria', color: [0.05, 0.04, 0.03] }
 const taper = (id, a, b, r1, r2, material = bark) => ({ type: 'taper', id, params: { start: a, end: b, r1, r2 }, material })
 
-/** Where a branch frame puts a point at `s` metres along it, `y` above its axis (the bark's top at y = r). */
+// Upper common tangent of the two end spheres of a round cone, in the vertical plane of the branch.
+function barkLine({ start, end, r1, r2 }) {
+  const a = new Vector3().fromArray(start), b = new Vector3().fromArray(end)
+  const axis = b.clone().sub(a)
+  const slope = (r1 - r2) / axis.length()
+  axis.normalize()
+  const normal = new Vector3(0, 1, 0).addScaledVector(axis, -axis.y).normalize()
+  normal.multiplyScalar(Math.sqrt(1 - slope * slope)).addScaledVector(axis, slope)
+  return { from: a.addScaledVector(normal, r1).toArray(), to: b.addScaledVector(normal, r2).toArray() }
+}
+
+/** Orient local +z along the support, with y = 0 on its surface. */
 function branchFrame(group, { from, to }) {
   const d = new Vector3().fromArray(to).sub(new Vector3().fromArray(from))
   group.position.fromArray(from)
@@ -213,7 +224,9 @@ const VIEWS = [
 /** #loris: three slow lorises at night, two on branches and one on the ground, with a torch at the eye. */
 export function loris(world, _sun, viewpoint) {
   const root = world.add('lorises', new Group())
-  const tree = implicit(branches())
+  const doc = branches()
+  const surface = (id) => barkLine(doc.defs.Tree.children.find((child) => child.id === id).params)
+  const tree = implicit(doc)
   world.add('branches', tree)
   const lamp = { level: 0.32 }
   const torch = () => lamp.level
@@ -221,8 +234,8 @@ export function loris(world, _sun, viewpoint) {
   const treeLight = { yaw: 0, night: true, height: 3, light: [0, 1, 3, 0], far: false }
   tree.userData.fieldCharacter = treeLight
   const supports = [
-    { from: [-0.5, 1.21 + 0.022, -1.6], to: [-0.5, 1.21 + 0.022, 1.6], seed: 3, substrate: 'branch', at: 1.6, start: 'climb' },
-    { from: [0.45, 0.72 + 0.026, -1.2], to: [0.45, 1.05 + 0.02, 1.3], seed: 8, substrate: 'branch', at: 1.1, start: 'climb' },
+    { ...surface('limbA'), seed: 3, substrate: 'branch', at: 1.85, start: 'climb' },
+    { ...surface('limbB'), seed: 8, substrate: 'branch', at: 1.1, start: 'climb' },
     { from: [1.0, 0, -0.6], to: [1.0, 0, 2.0], seed: 13, substrate: 'ground', at: 0.9, start: 'climb' },
   ]
   const actors = supports.map((s, i) => {
