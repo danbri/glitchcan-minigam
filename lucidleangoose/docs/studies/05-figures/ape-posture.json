@@ -1,0 +1,5065 @@
+{
+  "postures": {
+    "neutral": null,
+    "back": {
+      "start": 1.65,
+      "duration": 0.78,
+      "back": 0.08,
+      "pitch": 0
+    },
+    "lower": {
+      "start": 1.65,
+      "duration": 0.78,
+      "back": 0.055,
+      "pitch": 0.04
+    },
+    "earlier": {
+      "start": 1.2,
+      "duration": 1.25,
+      "back": 0.055,
+      "pitch": 0.04
+    }
+  },
+  "rows": [
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15280084,
+        "z": -0.04782006,
+        "pitch": 0.01566731
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11177248
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.09968839,
+      "latePad": 0.08486427,
+      "initialPad": 0.00203879,
+      "peak": 401.72406872,
+      "minMargin": 0.05130432,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30555556,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15332263,
+        "z": -0.04292587,
+        "pitch": 0.01561408
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11223051
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.10705152,
+      "latePad": 0.09092478,
+      "initialPad": 0.00394276,
+      "peak": 405.49904169,
+      "minMargin": 0.05081291,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30277778,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15516875,
+        "z": -0.06228898,
+        "pitch": 0.01283118
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10120714
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.06688585,
+      "latePad": 0.0593517,
+      "initialPad": 0.00091128,
+      "peak": 394.30191693,
+      "minMargin": 0.05873039,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31388889,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15433743,
+        "z": -0.05021267,
+        "pitch": 0.01041426
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10719925
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.09360128,
+      "latePad": 0.08179627,
+      "initialPad": 0.00105089,
+      "peak": 396.47465976,
+      "minMargin": 0.05622757,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30555556,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1565038,
+        "z": -0.04506184,
+        "pitch": 0.01098655
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10591083
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.10097438,
+      "latePad": 0.08764992,
+      "initialPad": 0.00188125,
+      "peak": 399.36971643,
+      "minMargin": 0.05607535,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30416667,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15528835,
+        "z": -0.0597717,
+        "pitch": 0.01394637
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10089448
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.07231912,
+      "latePad": 0.06338808,
+      "initialPad": 0.00093195,
+      "peak": 394.68406457,
+      "minMargin": 0.06075901,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.3125,
+      "pass": false
+    },
+    {
+      "series": "back",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16108468,
+        "z": -0.12865987,
+        "pitch": 0.03384982
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 78,
+          "minMargin": -0.17561368
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09568951
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01502926,
+      "latePad": 0.00131558,
+      "initialPad": 0.00237187,
+      "peak": 436.62674919,
+      "minMargin": 0.08571445,
+      "effort": 0.96913921,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": false
+    },
+    {
+      "series": "back",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16755339,
+        "z": -0.12888852,
+        "pitch": 0.02567473
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 222,
+          "minMargin": -0.15164693
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08932533
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01518791,
+      "latePad": 0.00365589,
+      "initialPad": 0.00439603,
+      "peak": 430.41491579,
+      "minMargin": 0.09141535,
+      "effort": 0.95743482,
+      "releaseError": 0,
+      "landingTime": 0.33472222,
+      "pass": false
+    },
+    {
+      "series": "back",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16278335,
+        "z": -0.15745599,
+        "pitch": 0.02136735
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08459943
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01358496,
+      "latePad": 0.00001009,
+      "initialPad": 0.00472212,
+      "peak": 426.18640843,
+      "minMargin": 0.09170798,
+      "effort": 0.8678259,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "back",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16604856,
+        "z": -0.13717217,
+        "pitch": 0.02254701
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 63,
+          "minMargin": -0.1492005
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 51,
+          "minMargin": -0.14002122
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0159543,
+      "latePad": 0.00252115,
+      "initialPad": 0.00260556,
+      "peak": 434.85160981,
+      "minMargin": 0.09161087,
+      "effort": 0.94804875,
+      "releaseError": 0,
+      "landingTime": 0.33472222,
+      "pass": false
+    },
+    {
+      "series": "back",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16914719,
+        "z": -0.13496982,
+        "pitch": 0.02042499
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 68,
+          "minMargin": -0.14740228
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 59,
+          "minMargin": -0.1380876
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01588,
+      "latePad": 0.00309066,
+      "initialPad": 0.00284514,
+      "peak": 436.47065604,
+      "minMargin": 0.09138813,
+      "effort": 0.95128609,
+      "releaseError": 0,
+      "landingTime": 0.33472222,
+      "pass": false
+    },
+    {
+      "series": "back",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1623982,
+        "z": -0.15474785,
+        "pitch": 0.02295351
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08400073
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01348979,
+      "latePad": 0.00129756,
+      "initialPad": 0.00460225,
+      "peak": 427.55470909,
+      "minMargin": 0.09209579,
+      "effort": 0.88399211,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15787842,
+        "z": -0.12421904,
+        "pitch": 0.04743551
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09773918
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01483428,
+      "latePad": 0.00023943,
+      "initialPad": 0.00343832,
+      "peak": 424.87053399,
+      "minMargin": 0.08750202,
+      "effort": 0.98431543,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15846056,
+        "z": -0.12064937,
+        "pitch": 0.04828949
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0982096
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01676899,
+      "latePad": 0.00136386,
+      "initialPad": 0.00375386,
+      "peak": 417.47796874,
+      "minMargin": 0.0866423,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16153302,
+        "z": -0.14144218,
+        "pitch": 0.03414888
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08660782
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01378336,
+      "latePad": 0.00003451,
+      "initialPad": 0.00419535,
+      "peak": 428.00920633,
+      "minMargin": 0.08595516,
+      "effort": 0.91178428,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16084908,
+        "z": -0.12745466,
+        "pitch": 0.03977191
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08978067
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01428594,
+      "latePad": 0.0000262,
+      "initialPad": 0.00384609,
+      "peak": 429.72343617,
+      "minMargin": 0.09563069,
+      "effort": 0.97129068,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1629236,
+        "z": -0.12519341,
+        "pitch": 0.03979271
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08852856
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0139656,
+      "latePad": 0.00124912,
+      "initialPad": 0.00391941,
+      "peak": 430.07333913,
+      "minMargin": 0.09467992,
+      "effort": 0.98523328,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16115646,
+        "z": -0.13867269,
+        "pitch": 0.03585589
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08588096
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01374616,
+      "latePad": 0.00002549,
+      "initialPad": 0.00421786,
+      "peak": 429.0964538,
+      "minMargin": 0.08817647,
+      "effort": 0.92262289,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "earlier",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15679994,
+        "z": -0.1214139,
+        "pitch": 0.05187795
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 3,
+          "minMargin": -0.15571613
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01753989,
+      "latePad": 0.00063062,
+      "initialPad": 0.00188185,
+      "peak": 421.75820214,
+      "minMargin": 0.08827261,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": false
+    },
+    {
+      "series": "earlier",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15850792,
+        "z": -0.11481421,
+        "pitch": 0.05248832
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09828643
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.02271538,
+      "latePad": 0.01066985,
+      "initialPad": 0.00102954,
+      "peak": 414.17836549,
+      "minMargin": 0.0878549,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "earlier",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16094141,
+        "z": -0.13921233,
+        "pitch": 0.03871865
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08683775
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01518211,
+      "latePad": 0.00003033,
+      "initialPad": 0.00217481,
+      "peak": 433.05601881,
+      "minMargin": 0.08811619,
+      "effort": 0.92338637,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "earlier",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15989636,
+        "z": -0.12467936,
+        "pitch": 0.04443531
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08971616
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01577161,
+      "latePad": 0.00105288,
+      "initialPad": 0.00192486,
+      "peak": 433.22375821,
+      "minMargin": 0.09618556,
+      "effort": 0.9895554,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "earlier",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16282697,
+        "z": -0.12075232,
+        "pitch": 0.04439346
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08859695
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01757999,
+      "latePad": 0.00137768,
+      "initialPad": 0.00162681,
+      "peak": 428.20952949,
+      "minMargin": 0.09526962,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "earlier",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.27,
+        0.8,
+        0.88
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16059047,
+        "z": -0.13637114,
+        "pitch": 0.04052114
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08571017
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01522742,
+      "latePad": 0.00002143,
+      "initialPad": 0.00215367,
+      "peak": 434.11156908,
+      "minMargin": 0.09028625,
+      "effort": 0.93468147,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15636132,
+        "z": -0.04058309,
+        "pitch": 0.01347911
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11189167
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01525794,
+      "latePad": 0.00086652,
+      "initialPad": 0.00065492,
+      "peak": 445.0502485,
+      "minMargin": 0.05383949,
+      "effort": 0.97658071,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15679464,
+        "z": -0.03537672,
+        "pitch": 0.01328421
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11257756
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01525905,
+      "latePad": 0.00108718,
+      "initialPad": 0.00072535,
+      "peak": 445.41350347,
+      "minMargin": 0.05337625,
+      "effort": 0.98773621,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15639979,
+        "z": -0.05117818,
+        "pitch": 0.01366277
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10473516
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01596704,
+      "latePad": 0.00002035,
+      "initialPad": 0.00063712,
+      "peak": 442.93756068,
+      "minMargin": 0.05621994,
+      "effort": 0.93835296,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15509188,
+        "z": -0.03729573,
+        "pitch": 0.01283154
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11059438
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0154608,
+      "latePad": 0.00084926,
+      "initialPad": 0.00069373,
+      "peak": 445.16705974,
+      "minMargin": 0.05509025,
+      "effort": 0.98366114,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1607872,
+        "z": -0.03731518,
+        "pitch": 0.00840227
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10578385
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01542799,
+      "latePad": 0.00125569,
+      "initialPad": 0.00065729,
+      "peak": 443.89539678,
+      "minMargin": 0.05842308,
+      "effort": 0.97645276,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15989113,
+        "z": -0.05146378,
+        "pitch": 0.01041957
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1007961
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01622941,
+      "latePad": 0.00002362,
+      "initialPad": 0.00060647,
+      "peak": 442.28636744,
+      "minMargin": 0.06096939,
+      "effort": 0.9342433,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16113651,
+        "z": -0.11390985,
+        "pitch": 0.04699102
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09763825
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01414925,
+      "latePad": 0.00000962,
+      "initialPad": 0.00242614,
+      "peak": 446.46326931,
+      "minMargin": 0.09207798,
+      "effort": 0.86341217,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16132822,
+        "z": -0.10992483,
+        "pitch": 0.04822873
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09846947
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01270719,
+      "latePad": 0.00089715,
+      "initialPad": 0.00253745,
+      "peak": 445.07646057,
+      "minMargin": 0.09087973,
+      "effort": 0.87895598,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16047388,
+        "z": -0.12427092,
+        "pitch": 0.04404415
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09076242
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0145597,
+      "latePad": 0.01089113,
+      "initialPad": 0.00947368,
+      "peak": 438.3511473,
+      "minMargin": 0.08772069,
+      "effort": 0.91135196,
+      "releaseError": 0,
+      "landingTime": 0.2625,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15891705,
+        "z": -0.11072583,
+        "pitch": 0.04849475
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09475503
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01298362,
+      "latePad": 0.00049628,
+      "initialPad": 0.00285419,
+      "peak": 441.99927585,
+      "minMargin": 0.09394271,
+      "effort": 0.87689106,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16676014,
+        "z": -0.11367126,
+        "pitch": 0.04069306
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08846402
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01351159,
+      "latePad": 0.0015273,
+      "initialPad": 0.00249416,
+      "peak": 452.87819764,
+      "minMargin": 0.09786162,
+      "effort": 0.86366801,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.74
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16550049,
+        "z": -0.12675035,
+        "pitch": 0.03722709
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08509252
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01804046,
+      "latePad": 0.0111151,
+      "initialPad": 0.01804046,
+      "peak": 445.52941094,
+      "minMargin": 0.09283462,
+      "effort": 0.89786893,
+      "releaseError": 0,
+      "landingTime": 0.26111111,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.1576762,
+        "z": -0.05036517,
+        "pitch": 0.01648729
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11148652
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0157656,
+      "latePad": 0.00071351,
+      "initialPad": 0.00028599,
+      "peak": 446.4880055,
+      "minMargin": 0.04188052,
+      "effort": 0.65289268,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15809628,
+        "z": -0.04579901,
+        "pitch": 0.0164892
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11185472
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01532802,
+      "latePad": 0.00078501,
+      "initialPad": 0.00026165,
+      "peak": 446.58827905,
+      "minMargin": 0.04161629,
+      "effort": 0.66199076,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16112195,
+        "z": -0.06575625,
+        "pitch": 0.0132294
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09998179
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01704564,
+      "latePad": 0.00003012,
+      "initialPad": 0.0002188,
+      "peak": 442.10693109,
+      "minMargin": 0.04937609,
+      "effort": 0.61062041,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15647016,
+        "z": -0.04811813,
+        "pitch": 0.01593881
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1095417
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01567251,
+      "latePad": 0.00063488,
+      "initialPad": 0.00025064,
+      "peak": 446.31892644,
+      "minMargin": 0.04330615,
+      "effort": 0.65724841,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16245612,
+        "z": -0.04836018,
+        "pitch": 0.01136041
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10443797
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01572749,
+      "latePad": 0.00090561,
+      "initialPad": 0.00016027,
+      "peak": 444.61431476,
+      "minMargin": 0.04671443,
+      "effort": 0.65352791,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1612285,
+        "z": -0.0632198,
+        "pitch": 0.01433845
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09963277
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01707359,
+      "latePad": 0.00002959,
+      "initialPad": 0.0002185,
+      "peak": 443.19253975,
+      "minMargin": 0.05136999,
+      "effort": 0.61597615,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16231356,
+        "z": -0.1276255,
+        "pitch": 0.04780733
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09786505
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01384758,
+      "latePad": 0.0003224,
+      "initialPad": 0.00367632,
+      "peak": 443.45649391,
+      "minMargin": 0.07774203,
+      "effort": 0.54233281,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16377805,
+        "z": -0.12279406,
+        "pitch": 0.04953838
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 74,
+          "minMargin": -0.15263128
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09863821
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01370316,
+      "latePad": 0.00086326,
+      "initialPad": 0.00452626,
+      "peak": 445.67418249,
+      "minMargin": 0.07650092,
+      "effort": 0.55654909,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16724247,
+        "z": -0.14635409,
+        "pitch": 0.03271645
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08579403
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01404455,
+      "latePad": 0.0000306,
+      "initialPad": 0.00419631,
+      "peak": 440.6726133,
+      "minMargin": 0.07529621,
+      "effort": 0.49056286,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16649026,
+        "z": -0.12950506,
+        "pitch": 0.04149953
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08880637
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01448571,
+      "latePad": 0.00067485,
+      "initialPad": 0.0037043,
+      "peak": 441.06479564,
+      "minMargin": 0.08586423,
+      "effort": 0.5382176,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16861848,
+        "z": -0.13043027,
+        "pitch": 0.03791345
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08750846
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01423258,
+      "latePad": 0.00099033,
+      "initialPad": 0.00413345,
+      "peak": 442.09961878,
+      "minMargin": 0.08449037,
+      "effort": 0.53426313,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.91
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16687658,
+        "z": -0.14359532,
+        "pitch": 0.03432971
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08508013
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01411587,
+      "latePad": 0.00003282,
+      "initialPad": 0.00417945,
+      "peak": 441.5646376,
+      "minMargin": 0.07749971,
+      "effort": 0.49734828,
+      "releaseError": 0,
+      "landingTime": 0.26388889,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16192541,
+        "z": -0.05240656,
+        "pitch": 0.01725914
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11142239
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01702451,
+      "latePad": 0.00090201,
+      "initialPad": 0.00030091,
+      "peak": 452.72742289,
+      "minMargin": 0.03500182,
+      "effort": 0.67610041,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16305938,
+        "z": -0.0480774,
+        "pitch": 0.01706075
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1112308
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01660968,
+      "latePad": 0.00099774,
+      "initialPad": 0.0002808,
+      "peak": 452.485526,
+      "minMargin": 0.03466204,
+      "effort": 0.68390993,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16632837,
+        "z": -0.06823656,
+        "pitch": 0.01361033
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09922737
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01839882,
+      "latePad": 0.00007281,
+      "initialPad": 0.00023388,
+      "peak": 448.3118995,
+      "minMargin": 0.04275727,
+      "effort": 0.62569689,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16165515,
+        "z": -0.05034039,
+        "pitch": 0.01643826
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1087726
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01696108,
+      "latePad": 0.00083562,
+      "initialPad": 0.00026318,
+      "peak": 452.26293105,
+      "minMargin": 0.03634256,
+      "effort": 0.67834113,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16774529,
+        "z": -0.05068903,
+        "pitch": 0.01171333
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10351064
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01700585,
+      "latePad": 0.00119964,
+      "initialPad": 0.00016049,
+      "peak": 450.50537735,
+      "minMargin": 0.03977483,
+      "effort": 0.67377137,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16644908,
+        "z": -0.06571439,
+        "pitch": 0.01471014
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0988497
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01841347,
+      "latePad": 0.00007824,
+      "initialPad": 0.00023254,
+      "peak": 449.45402031,
+      "minMargin": 0.04447406,
+      "effort": 0.63091004,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16662352,
+        "z": -0.13044783,
+        "pitch": 0.047861
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 43,
+          "minMargin": -0.15275493
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01503481,
+      "latePad": 0.00046597,
+      "initialPad": 0.00368235,
+      "peak": 451.36239942,
+      "minMargin": 0.07090181,
+      "effort": 0.54583338,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16885615,
+        "z": -0.1262521,
+        "pitch": 0.04958714
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 133,
+          "minMargin": -0.15235695
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09818993
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01464906,
+      "latePad": 0.00116834,
+      "initialPad": 0.00468594,
+      "peak": 449.31944202,
+      "minMargin": 0.06919927,
+      "effort": 0.56019669,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.17240796,
+        "z": -0.14976551,
+        "pitch": 0.03155626
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08549326
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01528712,
+      "latePad": 0.00009387,
+      "initialPad": 0.00414723,
+      "peak": 448.13778746,
+      "minMargin": 0.06777523,
+      "effort": 0.49018839,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.17167756,
+        "z": -0.13718398,
+        "pitch": 0.03488885
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08804178
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0153993,
+      "latePad": 0.00005287,
+      "initialPad": 0.00435071,
+      "peak": 447.38636001,
+      "minMargin": 0.07744961,
+      "effort": 0.52444916,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.17390822,
+        "z": -0.13450598,
+        "pitch": 0.03601027
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08664816
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01551586,
+      "latePad": 0.00105973,
+      "initialPad": 0.00418553,
+      "peak": 447.51886982,
+      "minMargin": 0.07718643,
+      "effort": 0.53222762,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.41,
+        0.68,
+        0.95
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.17206761,
+        "z": -0.1470627,
+        "pitch": 0.03308734
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08441708
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01533379,
+      "latePad": 0.00009409,
+      "initialPad": 0.00415584,
+      "peak": 449.11335139,
+      "minMargin": 0.06997026,
+      "effort": 0.49661872,
+      "releaseError": 0,
+      "landingTime": 0.29305556,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15142181,
+        "z": -0.04546669,
+        "pitch": 0.01488525
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11161912
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.12545025,
+      "latePad": 0.10045428,
+      "initialPad": 0.0129804,
+      "peak": 430.13786874,
+      "minMargin": 0.05462202,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.28888889,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15197595,
+        "z": -0.04054586,
+        "pitch": 0.01479554
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11203645
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.13175217,
+      "latePad": 0.10536826,
+      "initialPad": 0.01477065,
+      "peak": 434.29986646,
+      "minMargin": 0.05412236,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.2875,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15342444,
+        "z": -0.05932259,
+        "pitch": 0.01189661
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10158249
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.10048407,
+      "latePad": 0.07968865,
+      "initialPad": 0.00651032,
+      "peak": 412.60979871,
+      "minMargin": 0.06182337,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29583333,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.14879386,
+        "z": -0.04230161,
+        "pitch": 0.01464719
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11098169
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.13047661,
+      "latePad": 0.10471716,
+      "initialPad": 0.01437105,
+      "peak": 435.24523018,
+      "minMargin": 0.05596173,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.2875,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15463126,
+        "z": -0.04216112,
+        "pitch": 0.01034601
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1062838
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.12667983,
+      "latePad": 0.10320393,
+      "initialPad": 0.013059,
+      "peak": 428.59980378,
+      "minMargin": 0.05924451,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.28888889,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15358999,
+        "z": -0.05675308,
+        "pitch": 0.01307259
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10124653
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.10547909,
+      "latePad": 0.08329295,
+      "initialPad": 0.0077653,
+      "peak": 416.36181521,
+      "minMargin": 0.0638752,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29583333,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15658152,
+        "z": -0.12125573,
+        "pitch": 0.04695659
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09759392
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.03442211,
+      "latePad": 0.02756736,
+      "initialPad": 0.00284298,
+      "peak": 392.54302114,
+      "minMargin": 0.09120282,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31388889,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15709628,
+        "z": -0.11737997,
+        "pitch": 0.04821781
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0980164
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04285241,
+      "latePad": 0.03732494,
+      "initialPad": 0.00290495,
+      "peak": 389.58127925,
+      "minMargin": 0.0905306,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31111111,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15970924,
+        "z": -0.13745716,
+        "pitch": 0.0350204
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08680386
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01426842,
+      "latePad": 0.0000328,
+      "initialPad": 0.00406811,
+      "peak": 420.96923725,
+      "minMargin": 0.09019242,
+      "effort": 0.98577216,
+      "releaseError": 0,
+      "landingTime": 0.32222222,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15303234,
+        "z": -0.11732725,
+        "pitch": 0.04969927
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09542001
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04314491,
+      "latePad": 0.03866757,
+      "initialPad": 0.00274727,
+      "peak": 392.51597549,
+      "minMargin": 0.09410192,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30972222,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.160968,
+        "z": -0.12085015,
+        "pitch": 0.04098573
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08903986
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.03615529,
+      "latePad": 0.03092602,
+      "initialPad": 0.00306859,
+      "peak": 394.55831658,
+      "minMargin": 0.09823712,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.3125,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.26,
+        0.77,
+        0.84
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1593483,
+        "z": -0.13464629,
+        "pitch": 0.03680327
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08608413
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01605393,
+      "latePad": 0.00050921,
+      "initialPad": 0.00391186,
+      "peak": 414.93455819,
+      "minMargin": 0.09236305,
+      "effort": 0.99847181,
+      "releaseError": 0,
+      "landingTime": 0.32222222,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15526257,
+        "z": -0.04606155,
+        "pitch": 0.01509264
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11193562
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.07488953,
+      "latePad": 0.06030227,
+      "initialPad": 0.00105099,
+      "peak": 390.41592759,
+      "minMargin": 0.05039835,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29722222,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15563005,
+        "z": -0.04113563,
+        "pitch": 0.01501892
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.112472
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.08216472,
+      "latePad": 0.06592224,
+      "initialPad": 0.00229807,
+      "peak": 393.00104183,
+      "minMargin": 0.04995231,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29444444,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15827162,
+        "z": -0.06044749,
+        "pitch": 0.0114973
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.1010423
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04400963,
+      "latePad": 0.03564029,
+      "initialPad": 0.00087112,
+      "peak": 395.84318642,
+      "minMargin": 0.05667225,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30416667,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15359679,
+        "z": -0.04321392,
+        "pitch": 0.01461733
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11052588
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.07953469,
+      "latePad": 0.06383852,
+      "initialPad": 0.00169509,
+      "peak": 393.9109415,
+      "minMargin": 0.05171132,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29583333,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15954046,
+        "z": -0.0432774,
+        "pitch": 0.01014241
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10563303
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.07455862,
+      "latePad": 0.06163514,
+      "initialPad": 0.00088092,
+      "peak": 388.47640662,
+      "minMargin": 0.05505057,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29583333,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1584159,
+        "z": -0.05781375,
+        "pitch": 0.01277701
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10066377
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04878932,
+      "latePad": 0.03945202,
+      "initialPad": 0.00088743,
+      "peak": 395.37655112,
+      "minMargin": 0.05893978,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30277778,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.160225,
+        "z": -0.12177856,
+        "pitch": 0.04726243
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09785987
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01425239,
+      "latePad": 0.0003277,
+      "initialPad": 0.00327932,
+      "peak": 432.85673759,
+      "minMargin": 0.0871045,
+      "effort": 0.9599213,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16060989,
+        "z": -0.1177461,
+        "pitch": 0.04865387
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09836909
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01423079,
+      "latePad": 0.00089695,
+      "initialPad": 0.00333779,
+      "peak": 433.62966979,
+      "minMargin": 0.08638152,
+      "effort": 0.98076518,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16455629,
+        "z": -0.13885466,
+        "pitch": 0.03420039
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08620777
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01424495,
+      "latePad": 0.00003766,
+      "initialPad": 0.00397699,
+      "peak": 431.17244797,
+      "minMargin": 0.08512399,
+      "effort": 0.88948636,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16242907,
+        "z": -0.12251411,
+        "pitch": 0.04134409
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08958274
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01289274,
+      "latePad": 0.00071829,
+      "initialPad": 0.00499403,
+      "peak": 426.86635502,
+      "minMargin": 0.09486992,
+      "effort": 0.95444856,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16583018,
+        "z": -0.12233747,
+        "pitch": 0.04004952
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08824366
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01445793,
+      "latePad": 0.00166107,
+      "initialPad": 0.00364227,
+      "peak": 433.78078069,
+      "minMargin": 0.09380716,
+      "effort": 0.96075577,
+      "releaseError": 0,
+      "landingTime": 0.31805556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.31,
+        0.75,
+        0.85
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16422144,
+        "z": -0.13604692,
+        "pitch": 0.03593899
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08547447
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01425388,
+      "latePad": 0.00003028,
+      "initialPad": 0.00397259,
+      "peak": 432.14005356,
+      "minMargin": 0.08735691,
+      "effort": 0.90002793,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15831493,
+        "z": -0.04723584,
+        "pitch": 0.01555122
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11236585
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.08942328,
+      "latePad": 0.07791186,
+      "initialPad": 0.00110996,
+      "peak": 387.57819293,
+      "minMargin": 0.04611003,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30833333,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15889634,
+        "z": -0.04252844,
+        "pitch": 0.01545109
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11271696
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.09688634,
+      "latePad": 0.08368972,
+      "initialPad": 0.0010717,
+      "peak": 386.41285542,
+      "minMargin": 0.04570172,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30555556,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15867534,
+        "z": -0.05891382,
+        "pitch": 0.01666175
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10442615
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.06048257,
+      "latePad": 0.05430437,
+      "initialPad": 0.00092841,
+      "peak": 395.48531962,
+      "minMargin": 0.05017065,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31527778,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15749848,
+        "z": -0.04474438,
+        "pitch": 0.0148655
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11027771
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.09299517,
+      "latePad": 0.08057505,
+      "initialPad": 0.00103553,
+      "peak": 388.26884948,
+      "minMargin": 0.04738739,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30694444,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16349626,
+        "z": -0.04490058,
+        "pitch": 0.01026383
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10525538
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.08790548,
+      "latePad": 0.0777752,
+      "initialPad": 0.00090514,
+      "peak": 389.80975074,
+      "minMargin": 0.05076174,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30694444,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16235596,
+        "z": -0.05947169,
+        "pitch": 0.012918
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10031042
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.05592525,
+      "latePad": 0.05206646,
+      "initialPad": 0.0008757,
+      "peak": 396.58872386,
+      "minMargin": 0.05470521,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31527778,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16326844,
+        "z": -0.12318427,
+        "pitch": 0.04766213
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09812565
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01448751,
+      "latePad": 0.00050705,
+      "initialPad": 0.00332174,
+      "peak": 437.97040064,
+      "minMargin": 0.08343,
+      "effort": 0.96571184,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16389239,
+        "z": -0.11973763,
+        "pitch": 0.04863289
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09837916
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01435805,
+      "latePad": 0.00107224,
+      "initialPad": 0.00341611,
+      "peak": 438.42285086,
+      "minMargin": 0.08268861,
+      "effort": 0.98452545,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16328089,
+        "z": -0.13504135,
+        "pitch": 0.04321965
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08624169
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01392612,
+      "latePad": 0.00005587,
+      "initialPad": 0.00380919,
+      "peak": 439.31952786,
+      "minMargin": 0.07880177,
+      "effort": 0.91261743,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1676504,
+        "z": -0.1247594,
+        "pitch": 0.04132835
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08886944
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01436388,
+      "latePad": 0.00115542,
+      "initialPad": 0.00436452,
+      "peak": 434.78147586,
+      "minMargin": 0.09112561,
+      "effort": 0.95928679,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16992586,
+        "z": -0.12480479,
+        "pitch": 0.03901505
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08765997
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01480474,
+      "latePad": 0.00191014,
+      "initialPad": 0.00385444,
+      "peak": 438.08904491,
+      "minMargin": 0.08981224,
+      "effort": 0.95906734,
+      "releaseError": 0,
+      "landingTime": 0.33333333,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.34,
+        0.8,
+        0.87
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1682313,
+        "z": -0.13820693,
+        "pitch": 0.03514788
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08496513
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01451436,
+      "latePad": 0.00005149,
+      "initialPad": 0.00420264,
+      "peak": 436.67127754,
+      "minMargin": 0.0830943,
+      "effort": 0.89895183,
+      "releaseError": 0,
+      "landingTime": 0.33194444,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15525522,
+        "z": -0.04888949,
+        "pitch": 0.01606213
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11177242
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04920674,
+      "latePad": 0.04247294,
+      "initialPad": 0.00090145,
+      "peak": 396.48391548,
+      "minMargin": 0.04748429,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31666667,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15572281,
+        "z": -0.04412068,
+        "pitch": 0.01604229
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11236292
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.05735853,
+      "latePad": 0.0492063,
+      "initialPad": 0.0008513,
+      "peak": 392.76474777,
+      "minMargin": 0.04713237,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31388889,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15829406,
+        "z": -0.06380306,
+        "pitch": 0.01298684
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10061171
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0238378,
+      "latePad": 0.01141606,
+      "initialPad": 0.00070641,
+      "peak": 417.81908221,
+      "minMargin": 0.05477916,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.325,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15357388,
+        "z": -0.04645007,
+        "pitch": 0.01563813
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11038171
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.05386267,
+      "latePad": 0.04625372,
+      "initialPad": 0.00083324,
+      "peak": 394.5912725,
+      "minMargin": 0.04891233,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31527778,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15965227,
+        "z": -0.04653804,
+        "pitch": 0.01112613
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10522006
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.05211033,
+      "latePad": 0.04420842,
+      "initialPad": 0.00068661,
+      "peak": 397.31658089,
+      "minMargin": 0.05225956,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.31527778,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15841409,
+        "z": -0.06129834,
+        "pitch": 0.01408026
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10028974
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0261486,
+      "latePad": 0.01577687,
+      "initialPad": 0.00071677,
+      "peak": 413.7479161,
+      "minMargin": 0.05665985,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32361111,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.1602251,
+        "z": -0.12555409,
+        "pitch": 0.04771413
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09795204
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01437957,
+      "latePad": 0.00031704,
+      "initialPad": 0.00333213,
+      "peak": 433.02516374,
+      "minMargin": 0.08370219,
+      "effort": 0.89392186,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16080924,
+        "z": -0.12201796,
+        "pitch": 0.04859504
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0983856
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01409966,
+      "latePad": 0.00089816,
+      "initialPad": 0.00343581,
+      "peak": 432.9719626,
+      "minMargin": 0.08301069,
+      "effort": 0.91158077,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16462439,
+        "z": -0.1434687,
+        "pitch": 0.03346333
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08619706
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01450819,
+      "latePad": 0.00004637,
+      "initialPad": 0.00415596,
+      "peak": 430.77337599,
+      "minMargin": 0.08165082,
+      "effort": 0.82236028,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16369993,
+        "z": -0.12705177,
+        "pitch": 0.04177569
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08921992
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.014426,
+      "latePad": 0.00092397,
+      "initialPad": 0.00421062,
+      "peak": 430.00919716,
+      "minMargin": 0.09210414,
+      "effort": 0.89065133,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16606719,
+        "z": -0.1274675,
+        "pitch": 0.03887569
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0880301
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01467478,
+      "latePad": 0.0015203,
+      "initialPad": 0.00391614,
+      "peak": 432.36914809,
+      "minMargin": 0.09060925,
+      "effort": 0.88856637,
+      "releaseError": 0,
+      "landingTime": 0.33055556,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.3,
+        0.79,
+        0.9
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16426461,
+        "z": -0.14073431,
+        "pitch": 0.03511014
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08546704
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0144914,
+      "latePad": 0.00003763,
+      "initialPad": 0.00416328,
+      "peak": 431.83391188,
+      "minMargin": 0.08386174,
+      "effort": 0.83209152,
+      "releaseError": 0,
+      "landingTime": 0.32916667,
+      "pass": true
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15427481,
+        "z": -0.04663808,
+        "pitch": 0.01531617
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11207637
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.13340341,
+      "latePad": 0.11435318,
+      "initialPad": 0.01043939,
+      "peak": 423.53568762,
+      "minMargin": 0.05044316,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29861111,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15466837,
+        "z": -0.04174157,
+        "pitch": 0.01525823
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.112569
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.14133476,
+      "latePad": 0.12006433,
+      "initialPad": 0.01612925,
+      "peak": 428.9258123,
+      "minMargin": 0.05001296,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29722222,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15725839,
+        "z": -0.06109175,
+        "pitch": 0.01205135
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10132934
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.10504018,
+      "latePad": 0.08980245,
+      "initialPad": 0.00309985,
+      "peak": 403.02960233,
+      "minMargin": 0.05784722,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30694444,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15236896,
+        "z": -0.04385078,
+        "pitch": 0.01490945
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.11078649
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.13845278,
+      "latePad": 0.11811709,
+      "initialPad": 0.01384571,
+      "peak": 428.68595188,
+      "minMargin": 0.05177218,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29722222,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15842013,
+        "z": -0.0438612,
+        "pitch": 0.01046407
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10593785
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.13328499,
+      "latePad": 0.11623674,
+      "initialPad": 0.01005009,
+      "peak": 420.43418017,
+      "minMargin": 0.05513247,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.29861111,
+      "pass": false
+    },
+    {
+      "series": "neutral",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.15736443,
+        "z": -0.05851244,
+        "pitch": 0.01323081
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.10098507
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.1100103,
+      "latePad": 0.09361561,
+      "initialPad": 0.00438892,
+      "peak": 406.85542871,
+      "minMargin": 0.05989589,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.30555556,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 60,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15953071,
+        "z": -0.122617,
+        "pitch": 0.04744795
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1964,
+          "bad": 0,
+          "minMargin": 0.05690047
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09806804
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.0322647,
+      "latePad": 0.02973302,
+      "initialPad": 0.00307976,
+      "peak": 395.44860058,
+      "minMargin": 0.08711715,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32638889,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 72,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.15998068,
+        "z": -0.11881729,
+        "pitch": 0.04858842
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1962,
+          "bad": 0,
+          "minMargin": 0.05603489
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.09857416
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.04539709,
+      "latePad": 0.04048891,
+      "initialPad": 0.00301101,
+      "peak": 390.21679616,
+      "minMargin": 0.08644431,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32222222,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": -1,
+      "hz": 90,
+      "point": [
+        -0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": 0.16366418,
+        "z": -0.13975883,
+        "pitch": 0.03422114
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1972,
+          "bad": 0,
+          "minMargin": 0.05045883
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08634174
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01378901,
+      "latePad": 0.00003918,
+      "initialPad": 0.00431759,
+      "peak": 429.49796433,
+      "minMargin": 0.08600989,
+      "effort": 0.97635876,
+      "releaseError": 0,
+      "landingTime": 0.33472222,
+      "pass": true
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 60,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.1618061,
+        "z": -0.12357077,
+        "pitch": 0.04138883
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05587202
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.0898641
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.02761956,
+      "latePad": 0.02636937,
+      "initialPad": 0.00470948,
+      "peak": 399.7699563,
+      "minMargin": 0.09497198,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32638889,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 72,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16503078,
+        "z": -0.1234108,
+        "pitch": 0.0399534
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1970,
+          "bad": 0,
+          "minMargin": 0.05198768
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08857414
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.03180714,
+      "latePad": 0.02926787,
+      "initialPad": 0.00350274,
+      "peak": 402.71656825,
+      "minMargin": 0.0938734,
+      "effort": 1,
+      "releaseError": 0,
+      "landingTime": 0.32638889,
+      "pass": false
+    },
+    {
+      "series": "lower",
+      "side": 1,
+      "hz": 90,
+      "point": [
+        0.29,
+        0.81,
+        0.86
+      ],
+      "mass": 35.5,
+      "transfer": {
+        "x": -0.16332366,
+        "z": -0.13697992,
+        "pitch": 0.03593378
+      },
+      "phases": {
+        "reach": {
+          "steps": 2160,
+          "free": 1975,
+          "bad": 0,
+          "minMargin": 0.05072344
+        },
+        "release": {
+          "steps": 720,
+          "free": 720,
+          "bad": 0,
+          "minMargin": 0.08561045
+        }
+      },
+      "held": true,
+      "bad": 0,
+      "limited": 0,
+      "peakPad": 0.01466871,
+      "latePad": 0.00003678,
+      "initialPad": 0.00434768,
+      "peak": 426.23003847,
+      "minMargin": 0.08817594,
+      "effort": 0.98767415,
+      "releaseError": 0,
+      "landingTime": 0.33472222,
+      "pass": true
+    }
+  ]
+}

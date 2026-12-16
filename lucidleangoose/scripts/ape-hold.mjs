@@ -3,7 +3,7 @@ import { createApeHold } from '../src/worlds/crumb-ape-hold.js'
 import { hull, supportMargin } from '../src/engine/characters/whole-body.js'
 import { apeMass } from '../src/worlds/crumb-ape-body.js'
 
-export function holdTrial(options) {
+export function holdTrial(options, observe) {
   const { hz, mass, side, point } = options
   const a = createApeHold(options)
   const { sim, parcel, wb, load } = a
@@ -14,6 +14,7 @@ export function holdTrial(options) {
   let lateN = 0, opposite = 0, forceError = 0, lateForce = 0, pitch = 0, roll = 0, shoulder = 0, wrist = 0, effort = 0
   let handImpulse = 0, external = 0, lateImpulse = 0, held = true
   let minY = Infinity, lastFy = 0, chatter = 0, drift = 0
+  if (observe) sim.solve.onContactStep = h => observe(a, 'reach', h)
   for (let i = 0; i < 3 * hz; i++) a.tick()
   const initial = [sim.trunk.x, sim.trunk.z]
   const initialPad = a.error()
@@ -23,6 +24,7 @@ export function holdTrial(options) {
   // uses a distributed centre of mass for balance but M*vy for translation.
   let prev = startVy
   sim.solve.onContactStep = h => {
+    observe?.(a, 'loaded', h)
     steps++
     const late = steps > 720 * lastHalf
     const heldNow = !parcel || parcel.state === 'held'
@@ -69,6 +71,7 @@ export function holdTrial(options) {
   const released = parcel?.velocity.slice()
   let releaseError = null, landingTime = null
   sim.solve.onContactStep = h => {
+    observe?.(a, 'release', h)
     if (parcel?.state === 'released' && releaseError === null) {
       releaseError = Math.hypot(...parcel.velocity.map((v, i) => v - released[i] + (i === 1 ? 9.81 * h : 0)))
     }

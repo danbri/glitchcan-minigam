@@ -6,7 +6,7 @@ import { fieldStage } from '../src/engine/field-gpu.js'
 import { implicit } from '../src/engine/implicit.js'
 import { createCrumbleC, crumbleChannels } from '../src/worlds/crumble-c-body.js'
 import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
-import { createApeHold } from '../src/worlds/crumb-ape-hold.js'
+import { createApeHold, highPosture } from '../src/worlds/crumb-ape-hold.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
 
 const el = id => document.getElementById(id)
@@ -87,8 +87,11 @@ export async function start(name) {
     const side = Number(el('side').value)
     if (holding) {
       const distance = el('distance').value
+      const compare = distance === 'high' && Number(el('mass').value) === 35.5 && el('expect').checked
+      el('postureControl').hidden = !compare
       const point = distance === 'high' ? [0.27 * side, 0.8, 0.88] : [0.36 * side, 0.6, Number(distance)]
       reach = createApeHold({ hz: 72, point, side, mass: Number(el('mass').value),
+        posture: compare && el('adjust').checked ? highPosture : null,
         base: structuredClone(doc.physics.anatomy), gain: el('expect').checked ? 1 : 0 })
       sim = reach.sim
       if (!weight) {
@@ -192,11 +195,22 @@ export async function start(name) {
     el('reset').onclick = reset
     task.onchange = el('side').onchange = el('correct').onchange = reset
     el('mass').onchange = el('distance').onchange = el('expect').onchange = reset
+    el('adjust').onchange = () => {
+      const at = steps
+      reset()
+      while (steps < at) tick()
+    }
     el('loaded').onclick = () => {
       reset()
       while (steps < 5.5 * 72) tick()
     }
-    const requestedTask = new URLSearchParams(location.search).get('task')
+    const params = new URLSearchParams(location.search)
+    const requestedTask = params.get('task')
+    if (requestedTask === 'hold' && params.get('posture') === 'high') {
+      el('distance').value = 'high'
+      el('adjust').checked = true
+      orbit.value = '59'
+    }
     if (requestedTask === 'reach' || requestedTask === 'hold') {
       task.value = requestedTask === 'hold' ? 'hold' : 'middle'
       reset()
