@@ -212,27 +212,30 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
     return p ? placeZone(p.lon, p.lat) : { zone: 'UTC', nominal: false }
   }
 
-  async function goTo(args) {
+  // tool: go_to (edits: a jump, animate false) or fly_to (a place, a view, a shot: the shared flight system at its
+  // own pace; a cut with reduced motion or in a headset). docs/flight-20261215.md, section 10
+  async function goTo(args, tool = 'go_to') {
     try {
-      return await call('go_to', args)
+      return await call(tool, args)
     } catch (e) {
       const free = FREE_VIEW[worldId()]
       if (!free || !/follows/.test(message(e))) throw e
       // The view follows a character: open the world's free view, then move.
       await call('go_to', free)
-      return call('go_to', args)
+      return call(tool, args)
     }
   }
-  // Wait for a go_to glide to end (get_view motion), at most 8 s.
+  const flyTo = (args) => goTo(args, 'fly_to')
+  // Wait for a flight to end (get_flight: arrived, stopped by a tap, replaced), at most 2 minutes.
   async function settle() {
-    for (let i = 0; i < 40; i++) {
-      let v
+    for (let i = 0; i < 600; i++) {
+      let f
       try {
-        v = await call('get_view')
+        f = await call('get_flight', {})
       } catch {
         return
       }
-      if (v?.motion !== 'moving') return
+      if (f?.status !== 'moving') return
       await new Promise((r) => setTimeout(r, 200))
     }
   }
@@ -418,7 +421,7 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
     views.replaceChildren(
       ...(view?.viewpoints ?? []).map((label) => {
         const b = el('button', { type: 'button', 'aria-pressed': view?.viewpoint === label ? 'true' : 'false', text: label })
-        b.onclick = () => run(() => goTo({ view: label }), label)
+        b.onclick = () => run(() => flyTo({ view: label }), label)
         return b
       }),
     )
@@ -612,7 +615,7 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
                 : p.kind === 'viewpoint'
                   ? { view: p.view }
                   : { place: p.name }
-          run(() => goTo(args), p.name)
+          run(() => (p.kind === 'world' ? goTo(args) : flyTo(args)), p.name)
         }
         return el('li', {}, b)
       }),
@@ -643,8 +646,8 @@ export function timePlacePanel({ tools, worldId, geoOf, saveView, openTools, dev
         if (!p) throw Error('The view has no position on the body yet.')
         Object.assign(args, p)
       }
-      await goTo(args)
-      // The sun and the look are of the place looked at: set the time once the glide has ended.
+      await flyTo(args)
+      // The sun and the look are of the place looked at: set the time once the flight has ended.
       await settle()
       if (s.time) {
         await readView()

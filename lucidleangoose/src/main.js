@@ -86,6 +86,7 @@ import { setup, worlds } from './worlds/index.js'
 import { sceneSound } from './scene-sound.js'
 import { sourcesPanel } from './sources-panel.js'
 import { timePlacePanel } from './time-place-panel.js'
+import { flyLink } from './time-place.js'
 import { toolsPanel } from './tools-panel.js'
 import { multiverseMap } from './multiverse-map.js'
 import { BODIES, MAP_ROUTE, SITES, multiversePlaces } from './multiverse.js'
@@ -423,6 +424,23 @@ window.lucidGoose.cameras = {
 }
 // Which renderer draws the page (webgpu, webgl2 or none) and why: docs/webgl2-fallback-20261215.md
 window.lucidGoose.renderer = { status: () => player.renderer.snapshot() }
+// "Fly here" on the long-press card: fly_to the pressed point on the shared flight system (a cut with reduced
+// motion or in a headset), framed at half the distance. Not on a character or a car (it moves on), and not in
+// Drift City (its go_to takes places and lon, lat). docs/flight-20261215.md, section 10
+function flyHere(hit) {
+  if (!hit?.point || hit.kind === 'field' || player.world?.titanCity) return []
+  const s = GEO_WORLDS[worlds[index]?.id]?.scale ?? 1
+  const point = hit.point.toArray().map((v) => v / s)
+  const range_m = Math.max(40, Math.min(3000, (hit.distance / s) * 0.5))
+  return [
+    {
+      label: 'Fly here',
+      title: 'Fly to this point',
+      run: () =>
+        window.lucidGoose.tools.call('fly_to', { point, range_m, crs: 'local' }).catch((e) => console.warn('Fly here:', e?.message ?? e)),
+    },
+  ]
+}
 // Touch, mouse, trackpad and keys for the person's camera: docs/navigation-20261215.md
 const nav = installNavigation(player, {
   unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
@@ -432,7 +450,7 @@ const nav = installNavigation(player, {
   cardActions: (hit) => {
     const f = followableOf(hit)
     const follow = f ? [{ label: 'Follow', title: 'The camera follows ' + f.name, run: f.follow }] : []
-    return [...follow, ...(anatomyUI.cardActions(hit) ?? [])]
+    return [...follow, ...flyHere(hit), ...(anatomyUI.cardActions(hit) ?? [])]
   },
   cardName: (hit) => anatomyUI.cardName(hit),
   // a tap on a fox or Crumble in the fox encounter follows it (worlds/sparring.js followable)
@@ -988,8 +1006,10 @@ let sceneHash = null
 const mapUI = multiverseMap({
   places: () => multiversePlaces(worlds, catalog, sceneRoute),
   current: () => (player.world ? sceneHash : null),
+  // a place with a position is arrived at by a flight from the world's default start (fly=1; a cut with reduced
+  // motion or in a headset): docs/flight-20261215.md, section 10
   travel: (link) => {
-    location.hash = link
+    location.hash = flyLink(link)
   },
   back: () => {
     if (player.world && sceneHash) {
