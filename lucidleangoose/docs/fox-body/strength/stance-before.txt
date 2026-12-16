@@ -1,0 +1,5 @@
+fox (solved stance) standing: trunk 0.337 m, sag 0.0001 of the leg
+fox 0.50 m/s: slip 0.075 of the stride (max 0.281), 1.15 touchdowns a stance, sag -0.0084 of the leg, 0.67 ms a frame, 26 stances
+fox 1.20 m/s: slip 0.048 of the stride (max 0.137), 1 touchdowns a stance, sag -0.0069 of the leg, 0.655 ms a frame, 60 stances
+fox 3.00 m/s: slip 0.07 of the stride (max 0.113), 1.57 touchdowns a stance, sag 0.0148 of the leg, 0.642 ms a frame, 114 stances
+fox 4.50 m/s: slip 0.102 of the stride (max 0.389), 1.36 touchdowns a stance, sag 0.1404 of the leg, 0.357 ms a frame, 135 stances
