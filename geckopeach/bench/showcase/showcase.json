@@ -1,5 +1,5 @@
 {
- "engine": "aae99bb0",
+ "engine": "1a10f377",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 12,
+   "right": 11,
    "sentences": [
     {
      "i": 5,
@@ -34,19 +34,14 @@
      "src": "bench/showcase/man-09.mp3"
     },
     {
-     "i": 14,
-     "text": "The lazy cow lay in the cool grass.",
-     "src": "bench/showcase/man-14.mp3"
+     "i": 16,
+     "text": "The rope will bind the seven books at once.",
+     "src": "bench/showcase/man-16.mp3"
     },
     {
      "i": 17,
      "text": "Hop over the fence and plunge in.",
      "src": "bench/showcase/man-17.mp3"
-    },
-    {
-     "i": 19,
-     "text": "Mesh wire keeps chicks inside.",
-     "src": "bench/showcase/man-19.mp3"
     },
     {
      "i": 23,
@@ -77,7 +72,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 9,
+   "right": 10,
    "sentences": [
     {
      "i": 4,
@@ -108,6 +103,11 @@
      "i": 23,
      "text": "The show was a flop from the very start.",
      "src": "bench/showcase/woman-23.mp3"
+    },
+    {
+     "i": 24,
+     "text": "A saw is a tool used for making boards.",
+     "src": "bench/showcase/woman-24.mp3"
     },
     {
      "i": 25,
