@@ -333,3 +333,11 @@ A person is the same table shape (`fore` = arms, `hind` = legs, three segments e
 `bipedSpec(b)` from `biped.js` BIPED and a crowd person's body; `limbMuscles` and `neckMuscles` (exported for it)
 give the muscles. `anatomy.js` `step` takes `lean` (the pitch the postural reflex holds; 0 for every tetrapod).
 Lessons: the goose-crowds skill, "The near people on the body engine".
+
+## Check the route and body clocks
+
+At 6 Hz a 0.1 s body limit used to turn 9.5 s of travel into 5.7 s of walking. Step the
+body with each interval of the route's speed integral. Present once. Compare solver
+ticks, path length and impulse with the 60 Hz run. Check the independent GPU tissue
+clock and distant pose hold separately. Trigger foot effects once under load after a
+new touchdown. A speculative contact may still carry no weight.

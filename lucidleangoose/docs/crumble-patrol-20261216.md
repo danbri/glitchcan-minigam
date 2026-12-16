@@ -85,3 +85,64 @@ node --test --test-isolation=none tests/crumble-world.test.js tests/crumble-cont
 Next trace the first loaded step after a stomp and compare the approach at 60, 72 and
 90 Hz. Record tangential speed before the solver applies the first impulse. Check the
 first 20 ms as well, so moving slide from tick one to tick two cannot count as success.
+
+## The street is higher than the road
+
+The studio floor in the [visual study](visual-studies.md#roll-the-hand-into-contact)
+is flat. In the opening stretch of `#crumble` the actor follows the road at 3.98 m.
+The hands often reach the granite footways at 4.10 m. A good fit between the solver
+and the skin can still put the hand through the street.
+
+Run these from `lucidleangoose/`.
+
+```sh
+node scripts/crumble-paving.mjs
+node scripts/crumble-paving.mjs --fine
+node scripts/crumble-paving.mjs /path/to/670d239/lucidleangoose
+```
+
+The [street probe](../scripts/crumble-paving.mjs) reconstructs the 1,470 granite panels
+in `wharfDetail`. At the end of each 60 Hz frame with positive upward hand force it finds
+a low point on the near field. It turns that point with the actor and projects it into
+each panel's local coordinates. Compare the height of the skin with the highest panel
+under that point. A negative gap means penetration. Count a miss separately. The probe
+cannot say which other surface carries the load there. It checks one point per hand,
+before hair and GPU deformation, on the default patrol without Bramble or collisions.
+It does not measure the separate Moglob route.
+
+| [First 9.5 s](studies/03-hand/rolling/paving.json) | Loaded samples | Over granite | Low / high gap, mm | Mean absolute gap, mm |
+| --- | ---: | ---: | ---: | ---: |
+| Left | 244 | 235 | −138.17 / −117.82 | 128.55 |
+| Right | 290 | 290 | −136.43 / −118.58 | 128.54 |
+
+Halving the final search spacing from 7.5 to 3.75 mm changed both means by less than
+0.01 mm and gave the same counts. The earlier patrol at 670d239 had the same problem.
+Of 538 samples, 518 fell on granite, with a worst gap of −138.20 mm.
+
+### Two trials kept out of the game
+
+For an isolated test at a8c60ae, add these two lines immediately before
+`sim.settle((120 - steps) / 60)` in `startCrumble`, then repeat both route probes at
+60 Hz. The first trial uses line one alone. For the second, use both lines and set
+`gaitInput.lean = -0.015` radians after settling, before the ramp.
+
+```js
+for (const limb of sim.limbs) if (limb.fore) limb.support = 0.12
+sim.solve.height = sim.body.trunk.height + 0.06
+```
+
+| Opening 9.5 s | Peak hand force, MN | Worst first tick, mm | Total sliding path, mm |
+| --- | ---: | ---: | ---: |
+| Current patrol | 4.112 | 0.486 | 47.427 |
+| Fixed raised support under both hands | 12.129 | 4.417 | 1,426.798 |
+| Also raise and pitch the trunk | 4.146 | 3.287 | 68.420 |
+
+In the second trial 518 of 526 samples hit the granite. Gaps ranged from −19.30 to
++0.99 mm. The raised plane extends into empty space wherever the paving ends. A constant
+offset would also change rooftop and fight poses if applied to every start.
+
+Next find the surface under the **whole pad** as it approaches a kerb. Check a seam,
+a turn, one hand on the road, and the first landing back on level ground. Derive an
+achievable trunk height and pitch from all four supports. Check impulse, load continuity
+and sliding through these transitions and the restart before changing the shadow or dust
+height. Keep the plane test for diagnosis only.

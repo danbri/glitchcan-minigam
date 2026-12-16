@@ -380,3 +380,18 @@ compares the chart with the force trace and plays to the end. Use a browser with
 Next try one strip of reflected office light, anchored to the street. Look for a break
 under the hand that closes as the pad leaves, from both heights and with a moving eye.
 Keep this separate from the force test. The released game still uses the existing paving.
+
+### Return to the street
+
+The low camera in the dusk concept suggested a reflection under a loaded hand.
+Before adding light, [check the actual surface](crumble-patrol-20261216.md#the-street-is-higher-than-the-road).
+The two studio poses still press 9 and 12 mm into their flat floor. On the opening
+patrol, the footway is 120 mm higher than the road. The near hand cuts as much as
+138 mm into the granite. Keep a frame at the worst gap (left, 112 at 60 Hz) and
+a second at the next kerb crossing. Compare the same route and times after the fix.
+
+The granite panels use the texture in `src/worlds/wharf-detail.js`. The road uses
+`ldnQuay` in `src/engine/gpu-facade.js`. A highlight added only to the road would
+miss 525 of 534 loaded samples in this test. Keep the office light fixed to the
+buildings as the camera moves. Check the break in the reflection against the force
+trace and the height of the receiving surface.

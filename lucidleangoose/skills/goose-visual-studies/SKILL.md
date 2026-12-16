@@ -52,3 +52,8 @@ frame back to its source using the media timestamp. Scrub to two known poses and
 the readout to the saved forces. A frame may miss a brief impact. Check `--substeps`.
 When the pad rolls, carry a surface point through one frame in bone coordinates. Compare
 its travel with the centre's travel, then test another pace and the distant model.
+
+Return the same measurement to a real street. Transform the loaded point with the actor,
+then test the actual mesh beneath it. Count uncovered samples. A treadmill on the road
+plane missed a 120 mm kerb in [the Crumble patrol](../../docs/crumble-patrol-20261216.md#the-street-is-higher-than-the-road).
+Use `node scripts/crumble-paving.mjs --fine` before adding a contact shadow or reflection.

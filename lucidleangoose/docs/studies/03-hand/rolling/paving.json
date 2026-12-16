@@ -1,0 +1,58 @@
+{
+  "hz": 60,
+  "seconds": 9.5,
+  "slabCount": 1470,
+  "gridM": [
+    0.12,
+    0.03,
+    0.0075
+  ],
+  "hands": [
+    {
+      "side": "L",
+      "loaded": 244,
+      "overGranite": 235,
+      "slabs": 5,
+      "meanAbsMm": 128.552,
+      "lowest": {
+        "frame": 112,
+        "slab": 1163,
+        "x": 153.602,
+        "z": 158.955,
+        "pavingY": 4.1,
+        "gapMm": -138.173
+      },
+      "highest": {
+        "frame": 192,
+        "slab": 1161,
+        "x": 152.598,
+        "z": 165.234,
+        "pavingY": 4.1,
+        "gapMm": -117.818
+      }
+    },
+    {
+      "side": "R",
+      "loaded": 290,
+      "overGranite": 290,
+      "slabs": 5,
+      "meanAbsMm": 128.536,
+      "lowest": {
+        "frame": 296,
+        "slab": 1151,
+        "x": 144.262,
+        "z": 167.408,
+        "pavingY": 4.1,
+        "gapMm": -136.434
+      },
+      "highest": {
+        "frame": 378,
+        "slab": 1150,
+        "x": 143.256,
+        "z": 173.361,
+        "pavingY": 4.1,
+        "gapMm": -118.581
+      }
+    }
+  ]
+}

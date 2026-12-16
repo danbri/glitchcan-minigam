@@ -216,3 +216,12 @@ weight with 48 mm of daylight beneath Crumble's knuckles at frame 246. See the
 - Distinguish time in contact, time under load and travel of a piece of skin. The first
   hand held contact while losing its entire load for 23.6 ms. Comparing fresh surface
   minima confuses roll and slide. Transport the previous point in the knuckle frame.
+
+### Entering a walk
+
+Prepare a moving animal at its entry speed before the first visible frame. For Crumble,
+keep the two seconds of preparation and ramp over the final three quarters of a stride.
+Test the first 20 ms of each plant, restart and an abrupt start separately. The first
+tick after a stop can get worse even when total slide falls. Run
+`node scripts/crumble-patrol-contact.mjs` and the same command with `--stress`.
+See [the patrol measurements](../../docs/crumble-patrol-20261216.md).

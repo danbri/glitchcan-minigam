@@ -350,3 +350,17 @@ frame time. Next check a fast turn on device with Squibb crossing a tower.
 CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street,moglob-aerial \
   --tiers quest --settle-cap 600 --verbose --dist app --tag rolling-contact
 ```
+
+## Patrol in stride
+
+[Build a8c60ae1](perf-census-20261216/2026-12-16-a8c60ae-gate-patrol-in-stride.json)
+passed both views in the published app files. Use the command above with
+`--tag patrol-in-stride`. Same four-frame software test at 480 × 300 after streaming.
+
+| View | Draws median / peak | Triangles per eye median / peak | Upload bytes median / peak |
+| --- | ---: | ---: | ---: |
+| Street | 82 / 110 | 457,971 / 599,624 | 421,492 / 502,132 |
+| Aerial | 98 / 141 | 486,113 / 692,427 | 416,600 / 488,856 |
+
+Neither peak exceeded 512 KiB. The upload gate uses the median. The triangle gate uses
+the peak. Check both again during a fast turn on Quest 3. Device frame time is unknown.
