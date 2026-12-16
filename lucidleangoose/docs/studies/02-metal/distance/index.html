@@ -10,7 +10,7 @@ body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.55 system-ui,
 main{max-width:1150px;width:92%;margin:auto;padding:20px 0 42px}
 a{color:var(--ink);text-underline-offset:4px;text-decoration-color:var(--hot)}
 a:hover{color:var(--hot)}
-header,footer,nav,figcaption,.set,.switch,.key{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer,nav,figcaption,.set,.switch,.key,.heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 header,footer,figcaption,nav{justify-content:space-between}
 header,footer,figcaption,.label,.key{font:600 12px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.065em}
 header,footer{padding:12px 0;border-block:1px solid var(--line)}
@@ -50,11 +50,23 @@ summary{cursor:pointer;color:var(--ink)}
 details p{max-width:60em}
 @media(max-width:780px){.intro,.data{grid-template-columns:1fr;gap:10px}.frame{height:288px}.intro p{margin:0}.graph{max-width:380px}.data{gap:25px}nav{justify-content:flex-start}.set{gap:6px}button{padding:.6rem .72rem}figcaption{font-size:11px}.detail{font-size:.74rem}header,footer{font-size:11px}.plates{gap:10px}.frame::before,.frame::after{width:6%}}
 @media(max-width:400px){button{font-size:.8rem;padding:.5rem .57rem}.frame{height:284px}.intro{margin:16px 0}}
+#neck{border-top:1px solid var(--line);padding:22px 0 32px}
+.heading{justify-content:space-between}
+#neck p{max-width:64em;color:var(--dim);margin:15px 0 7px}
+#neck .label{color:var(--hot);margin:0 0 8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,28px)}
+.portrait{position:relative;overflow:hidden;background:#11252b;height:clamp(185px,28vw,325px)}
+.portrait img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--mag,16)) translateY(14.5px);image-rendering:pixelated}
+.portrait::before,.portrait::after{content:'';position:absolute;z-index:1;top:50%;height:2px;width:25%;background:var(--ink);opacity:.9}
+.portrait::before{left:0}.portrait::after{right:0}
+#neck .note{color:var(--dim);font-size:.93rem}
+#neck:target{scroll-margin:15px}
+@media(max-width:600px){.portrait::before,.portrait::after{width:12%}}
 </style>
 <main>
 <header><a href="../">← Hard wear</a><span>Lucid Goose &nbsp; / &nbsp; Study 02B</span></header>
 <div class="intro"><h1>One <em>red</em> pack.</h1>
-<p>What changes as a worker walks away? Compare two ways to draw the same person at the same distance. Switch eyes to see how a few pixels change the outline.</p></div>
+<p>What changes as a worker walks away? Compare two ways to draw the same person at the same distance. Switch eyes to see the original outline. <a href="#neck">See what we fixed.</a></p></div>
 <nav aria-label="Compare captures">
 <div class="set"><div class="switch" role="group" aria-label="Camera distance">
 <button name="distance" value="0" aria-pressed="false">9 m</button><button name="distance" value="1" aria-pressed="true">26.5 m</button></div>
@@ -76,6 +88,18 @@ details p{max-width:60em}
 <p id="measure"></p>
 <p>Remove the pack and count the pixels that change. The map shows both sets of pixels, aligned by camera. Overlap is the share of their combined area that they have in common.</p></section>
 </div>
+<section id="neck">
+<p class="label">Back into the model &nbsp; / &nbsp; 26.5 m</p>
+<div class="heading"><h2>The helmet floats.</h2>
+<div class="switch" role="group" aria-label="Helmet comparison"><button name="eye" value="-1" aria-pressed="false">Left eye</button><button name="eye" value="1" aria-pressed="true">Right eye</button></div></div>
+<p>Look between the white marks. A full row of background separated the helmet and the suit in both eyes. In the model, the bottom of the helmet was 41 mm above the top of the chest.</p>
+<div class="pair">
+<figure><figcaption><span>Original mesh</span><small>Gap</small></figcaption><div class="portrait"><img alt="A strip of background below the helmet"></div></figure>
+<figure><figcaption><span>Revised mesh</span><small>Joined</small></figcaption><div class="portrait"><img alt="The chest now meets the helmet"></div></figure>
+</div>
+<p>We moved the tip of the chest up the neck. The same triangles now reach inside the helmet. Both eyes have a continuous outline, with the red pack still in place.</p>
+<p class="note">Each view used four draws and 808 triangles, including the studio. Compare the <a href="scan-before.json">original scan</a> with the <a href="scan-after.json">revised scan</a>. The scan checks for empty rows in this view. It cannot prove contact from every angle.</p>
+</section>
 <details><summary>How the test works</summary>
 <p>The worker stands still. Actual pixels uses one CSS pixel per captured pixel. The camera uses the two distances at which a retreating worker would change detail at the nominal Quest settings. The player can adjust those settings under load. Here the test selects each level in turn and waits for the fade to end.</p>
 <p>The two closer views draw a signed distance field (SDF) from the same bones. The far mesh uses its own standing pose. The lights follow the studio setup. Each eye is 32 mm from the centre. These are software WebGPU captures at full resolution. They do not test headset timing or comfort.</p>
@@ -85,11 +109,14 @@ details p{max-width:60em}
 <script type="module">
 const $ = selector => document.querySelector(selector)
 const labels = { near: 'Near field', mid: 'Mid field', far: 'Far mesh' }
-const figures = [...document.querySelectorAll('figure')]
+const figures = [...document.querySelectorAll('.plates figure')]
 let distance = 1, eye = 1, show = true, zoom = true, revision = 0, data
 function size() {
   const scale = zoom ? Math.max(1, Math.floor($('.frame').clientHeight / (data.setup.tests[distance].pixels * 1.14))) : 1
   document.documentElement.style.setProperty('--zoom', scale)
+  const crop = $('.portrait')
+  const mag = Math.max(1, Math.floor(Math.min(crop.clientHeight/17, crop.clientWidth/16)))
+  document.documentElement.style.setProperty('--mag', mag)
   return scale
 }
 const cache = new Map()
@@ -133,6 +160,10 @@ async function draw() {
   const pair = data.frames.filter(f=>f.pixels===px && f.eye===eye)
   const change = data.changesOfLevel.find(c=>c.from===pair[0].name)
   document.querySelectorAll('button[name]').forEach(el=>el.setAttribute('aria-pressed', Number(el.value)===(el.name==='eye'?eye:distance)))
+  const side = eye < 0 ? 'left' : 'right'
+  document.querySelectorAll('.portrait img').forEach((img,i)=>{
+    img.src='40-'+side+'-far-'+(show?'on':'off')+(i?'-joined':'')+'.png'
+  })
   $('#pack').textContent = show?'Remove pack':'Restore pack'
   $('#scale').textContent = zoom?'Actual pixels':'Enlarge'
   const urls = pair.map(f=>f.name+(show?'-on.png':'-off.png'))
@@ -157,7 +188,7 @@ function update() {
 }
 try {
   data=await (await fetch('capture.json')).json()
-  $('nav').addEventListener('click', event=>{
+  document.querySelector('main').addEventListener('click', event=>{
     const b=event.target.closest('button')
     if(!b) return
     if(b.name==='distance') distance=Number(b.value)

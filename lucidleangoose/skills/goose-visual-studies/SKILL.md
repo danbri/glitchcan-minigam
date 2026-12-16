@@ -74,3 +74,8 @@ it again. Require a match between the two copies before measuring the
 difference. Record the lighting convention. The Titan mesh lights take
 a factor of π before the shader's division by π. A still cannot test
 shimmer, motion through a fade or comfort on the device.
+
+For an apparent break in a figure, capture the same view without the actor.
+Check for complete background rows between the first and last occupied rows.
+Then measure the separation of the actual mesh parts in metres. Check both
+eyes again after the change. See [the helmet test](../../docs/visual-studies.md#a-row-of-sky-below-the-helmet).

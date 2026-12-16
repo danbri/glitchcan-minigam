@@ -245,6 +245,34 @@ the key and ambient mesh lighting. All six field views were byte-identical
 in the control. The market also has coloured fill, haze and local lamps.
 Do not adjust the game's palette on the evidence of an unscaled studio shot.
 
+### A row of sky below the helmet
+
+[Switch eyes on the before and after views](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/distance/#neck).
+The pack comparison revealed a second fault. In both far views, row 145
+(counting from zero) had no person pixels at all. The figure spanned rows
+138–180. Repeat the distance command above. After the repeat frame, hide
+the entire person, render the same stage and compare each pixel with this
+empty view. Count an occupied row if any channel differs by more than 6
+of 255 at any pixel in the row. The same test on the six views drawn by
+fields gave no missing rows.
+
+The mesh builder tessellates the simpler field. It has no separate neck.
+The top of the reference chest was at 1.4560 m. The bottom of the helmet
+was at 1.4971 m. The 41 mm gap is in the geometry. For a bare head, the
+gap was 57 mm. At 540af09 the upper tip of the chest sits halfway between
+the neck and head joints, at 1.5673 m. The unchanged top triangles now
+reach inside the head. Both mesh levels use the change. The solver, two
+live fields and character palette stay the same.
+
+[Before](studies/02-metal/distance/scan-before.json) and
+[after](studies/02-metal/distance/scan-after.json). All eight final views
+have continuous rows. The six field views have the same image hashes.
+All eight pack masks have the same area, red count, centre and luminance
+as before. Both far views used four draws and 808 triangles each including
+the studio. The torso still has 60 triangles in the far mesh and 18 in
+the smallest mesh. The zero-gap result applies to these two eyes and this
+pose. It does not test all directions, the cross-fade or movement.
+
 ## Copy this into the next study
 
 - Question, owner, status and linked source commit
