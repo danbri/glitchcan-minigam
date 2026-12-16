@@ -1,5 +1,5 @@
 {
- "engine": "b1c2e909",
+ "engine": "d6aa7cb4",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -67,7 +67,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 7,
+   "right": 6,
    "sentences": [
     {
      "i": 5,
@@ -85,14 +85,9 @@
      "src": "bench/showcase/woman-09.mp3"
     },
     {
-     "i": 19,
-     "text": "Mesh wire keeps chicks inside.",
-     "src": "bench/showcase/woman-19.mp3"
-    },
-    {
-     "i": 24,
-     "text": "A saw is a tool used for making boards.",
-     "src": "bench/showcase/woman-24.mp3"
+     "i": 17,
+     "text": "Hop over the fence and plunge in.",
+     "src": "bench/showcase/woman-17.mp3"
     },
     {
      "i": 26,

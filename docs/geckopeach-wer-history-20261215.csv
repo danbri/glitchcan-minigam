@@ -129,3 +129,11 @@ b1c2e909,/w/ release,2026-12-16T08:11:44+00:00,man,whisper-small,14.5
 b1c2e909,/w/ release,2026-12-16T08:11:44+00:00,woman,whisper-small,20.5
 formant-b1c2e909,Geckopeach formant backend,,man,whisper-small,25.6
 hybrid-b1c2e909,Geckopeach hybrid backend,,man,whisper-small,19.2
+d6aa7cb4,woman source 2,2026-12-16T08:53:00+00:00,man,parakeet-tdt,7.3
+d6aa7cb4,woman source 2,2026-12-16T08:53:00+00:00,woman,parakeet-tdt,13.2
+formant-d6aa7cb4,Geckopeach formant backend,,man,parakeet-tdt,19.7
+hybrid-d6aa7cb4,Geckopeach hybrid backend,,man,parakeet-tdt,14.1
+d6aa7cb4,woman source 2,2026-12-16T08:53:00+00:00,man,whisper-small,14.5
+d6aa7cb4,woman source 2,2026-12-16T08:53:00+00:00,woman,whisper-small,19.7
+formant-d6aa7cb4,Geckopeach formant backend,,man,whisper-small,25.6
+hybrid-d6aa7cb4,Geckopeach hybrid backend,,man,whisper-small,19.2
