@@ -31,6 +31,7 @@ export const BUDGETS = {
     textureMB: 256, // [docs] "keep total texture memory under 256 MB"
     heapMB: 400, // [estimate] the JS heap
     allocKB: 256, // [estimate] JS allocated per frame (reported, not gated: sampled)
+    planarMirror: false, // the water samples the sky cube: a mirror pass draws the scene a second time
   },
   phone: {
     label: 'phone, the page',
@@ -52,6 +53,9 @@ export const BUDGETS = {
     textureMB: 256,
     heapMB: 400,
     allocKB: 256,
+    // [measured] census 2026-12-16, cw-street: the mirror pass drew 574K triangles and 44 draws, as many as the
+    // main pass (1.18M a frame, over 750K); the quest tier never had it
+    planarMirror: false,
   },
   desktop: {
     label: 'computer with a GPU, the page',
@@ -73,8 +77,18 @@ export const BUDGETS = {
     textureMB: 1024,
     heapMB: 800,
     allocKB: 1024,
+    planarMirror: true,
   },
 }
+
+/** The budget tier of a governor tier (governor.js TIERS): headset, phones, or a computer or tablet. */
+export function budgetTier(tier) {
+  if (tier === 'quest') return 'quest'
+  if (/phone/.test(tier ?? '')) return 'phone'
+  return 'desktop'
+}
+/** The budgets of a governor tier. */
+export const budgetsOf = (tier) => BUDGETS[budgetTier(tier)]
 
 /** Row key -> budget key, for the gate. */
 export const GATED = {

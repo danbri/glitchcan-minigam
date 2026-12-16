@@ -72,3 +72,13 @@ test('systemOf groups source files into systems', () => {
   assert.equal(systemOf('node_modules/three/build/three.core.js'), 'three.js')
   assert.equal(systemOf(null), '(no source: native, GC, idle)')
 })
+
+test('budget tiers: phones and the Quest have no planar mirror, computers keep it', async () => {
+  const { budgetTier, budgetsOf } = await import('../src/engine/budgets.js')
+  assert.equal(budgetTier('quest'), 'quest')
+  for (const t of ['phone', 'phone-low', 'ios-phone']) assert.equal(budgetTier(t), 'phone')
+  for (const t of ['desktop', 'desktop-low', 'mac', 'ios-tablet', undefined]) assert.equal(budgetTier(t), 'desktop')
+  assert.equal(budgetsOf('quest').planarMirror, false)
+  assert.equal(budgetsOf('ios-phone').planarMirror, false)
+  assert.equal(budgetsOf('desktop').planarMirror, true)
+})

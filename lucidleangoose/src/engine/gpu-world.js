@@ -6,6 +6,7 @@ import { createOceanGPU } from './gpu-ocean.js'
 import { createLucidGPU } from './gpu-lucid.js'
 import { createSplatsGPU } from './gpu-splats.js'
 import { createShadowGPU, shadowOptions } from './gpu-shadow.js'
+import { budgetsOf } from './budgets.js'
 import { DEPTH_CLEAR, reverseDepth } from './depth.js'
 import { peekGovernor } from './governor.js'
 import { mirrorPortal } from './mirror-portal.js'
@@ -52,9 +53,10 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
       reflection = depth = null
       return
     }
-    // The quest tier samples the sky cube as XR's economy mode does: no planar
-    // mirror, no second mesh pass (docs/draw-calls-20261214.md, section 9).
-    if (!view.drawWater || preset.skyReflection || mirrorStats.mode === 'off' || peekGovernor()?.tier === 'quest') {
+    // The quest and phone tiers sample the sky cube as XR's economy mode does: no planar
+    // mirror, no second mesh pass (budgets.js planarMirror; docs/draw-calls-20261214.md, section 9;
+    // docs/performance-audit-20261215.md).
+    if (!view.drawWater || preset.skyReflection || mirrorStats.mode === 'off' || !budgetsOf(peekGovernor()?.tier).planarMirror) {
       mirrorStats.skipped++
       return
     }
