@@ -78,6 +78,8 @@ export const VOICE_KNOBS = {
   effortStart: 1.4,
   effortEnd: -1.4,
   effortFinal: -0.6,
+  declLung: 0.3, // share of the declination dB made by lung pressure (0.3 = effortLung)
+  declRd: 1, // Rd follows the declination dB times this (1 = as the prominence effort)
   // Durations and reduction of weak vowels (planner.js), factors on the vowel's inherent duration.
   durSecondary: 0.85, // secondary stress
   durUnstressed: 0.77, // unstressed full vowel
@@ -116,6 +118,8 @@ export const VOICE_KNOB_RANGES = {
   effortStart: [-3, 6],
   effortEnd: [-10, 3],
   effortFinal: [-6, 3],
+  declLung: [0, 1],
+  declRd: [0, 1],
   durSecondary: [0.6, 1.1],
   durUnstressed: [0.4, 1],
   durUnstressedLax: [0.35, 1],

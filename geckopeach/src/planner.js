@@ -707,16 +707,20 @@ function planRules(phrases, voice, table, opts = {}) {
     if (pros && pros.effort && pros.effort[segs.indexOf(s)] != null) E = pros.effort[segs.indexOf(s)]
     let o = s
     while (o.prev && !o.prev.isV && o.prev.word === s.word) o = o.prev
+    // dE: the declination part, split between lung pressure (share declLung) and the fold gain; Rd follows it
+    // times declRd.
+    let dE = 0
     if (V.effortStart || V.effortEnd || V.effortFinal) {
       const sp = effortSpan[s.phrase]
       const u = sp.tv > sp.t0 ? Math.min(1, Math.max(0, (o.t0 - sp.t0) / (sp.tv - sp.t0))) : 1
-      E += V.effortStart + (V.effortEnd - V.effortStart) * u + (s === sp.lastV ? V.effortFinal : 0)
+      dE = V.effortStart + (V.effortEnd - V.effortStart) * u + (s === sp.lastV ? V.effortFinal : 0)
     }
+    const dl = V.declLung
     add(o.t0 - 0.02, 0, {
       s: {
-        lung: Math.pow(10, (E * V.effortLung) / 10),
-        effort: Math.pow(10, (E * (1 - V.effortLung)) / 20),
-        Rd: voice.Rd * (1 - V.effortRd * E),
+        lung: Math.pow(10, (E * V.effortLung + dE * dl) / 10),
+        effort: Math.pow(10, (E * (1 - V.effortLung) + dE * (1 - dl)) / 20),
+        Rd: voice.Rd * (1 - V.effortRd * (E + dE * V.declRd)),
       },
     })
   }
