@@ -1228,7 +1228,7 @@ Record: docs/geckopeach-coda-d-20261216.md
 - Job queues: a wait loop `bash -c "while pgrep -f 'q.sh qa.txt' ..."` finds ITSELF (the pattern is in its own command
   line) and never ends. Wait on a PID (`while kill -0 <pid>`) or on a log line.
 
-## Prosody 2: declination against CMU ARCTIC (2026-12-16)
+## Prosody 2 and 3: declination against CMU ARCTIC (2026-12-16)
 
 Record: docs/geckopeach-prosody2-20261216.md
 (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody2-20261216.md); scripts and data
@@ -1253,6 +1253,22 @@ on engine renders; `scripts/fit.py`: render ARCTIC texts with knobs and print en
   UTMOS22.
 - The Praat tracker reads synthetic vowel onsets up to 12 Hz off the planned F0 after a consonant: micro-prosody
   measured on renders is not trustworthy; compare the planned contour.
+- Prosody 3 (2026-12-16; docs/geckopeach-prosody3-20261216.md,
+  https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody3-20261216.md; data
+  `research/prosody3-20261216/`). ADOPTED per voice in `voice.plan.VOICE_KNOBS`: woman effortStart 1.4 (onset boost,
+  no fall: UTMOS22 +0.034 ± 0.001, four-judge mean -0.12 ± 0.22), girl 1.4/-1.4 (+0.044 ± 0.003, mean -0.33 ± 0.27);
+  150 sentences, no cell worse by 2 SE. NOT adopted: man (A1/O1 with the F0 part: Whisper clean +2.2/+2.5 > 2 SE;
+  effort only: mean +0.36 ± 0.26, or Whisper tel +1.9 ± 0.7), boy (1.4/-1.4: mean +0.46 ± 0.24; onset only:
+  Parakeet tel +1.7 ± 0.8). A per-voice `plan` knob wins over the global knob: a tuner's global `effortStart` no longer
+  moves woman or girl.
+- Lesson: the WER cost of effort declination is the level fall over the phrase, not the last vowel's extra drop
+  (effortFinal 0 kept the woman's Parakeet clean loss, +1.1 ± 0.4; it is worth only 0.005-0.008 UTMOS22). An onset
+  boost with no fall below the median kept two thirds of the gain and no cost.
+- Lesson: Whisper small.en found the man's F0 cost that Parakeet, Moonshine and HuBERT did not show; it is slow (17-44
+  min per voice on 150 sentences x 2 conditions) but run it before a decision. Use `scripts/cmp5.py` there: it gives the
+  SE of the 8-cell mean, so "mean flat within noise" is a number (this work: at most +1 SE).
+- Faster weak vowels (`VOWEL_KNOBS.durUnstr`, `durFunc`, default 1; 0.8) gave no UTMOS22 (woman -0.035 with both): the
+  weak vowels are already short against the stressed ones. The rate gap is in the stressed vowels.
 
 ## Limits
 

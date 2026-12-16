@@ -50,7 +50,25 @@ vowels (prosody2 R1: 15% faster vowels, no gain either). Combinations with W wer
 
 ## 3. Four judges, 150 sentences (B1 > variant, WER %, difference ± paired-bootstrap SE; * = worse by more than 2 SE)
 
-MAN_SECTION
+### Man — NOT adopted (four variants, all fail)
+
+| judge | A1: F0 + effort 2.35/-2.35/0 | O1: F0 + effort 2.35/0/0 | Am: effort 2.35/-2.35/0 | Om: effort 2.35/0/0 |
+|---|---|---|---|---|
+| Whisper clean (15.4) | +2.2 ± 1.0 * | +2.5 ± 1.0 * | +0.3 ± 0.7 | +0.1 ± 0.7 |
+| Whisper tel (19.6) | +1.0 ± 1.0 | +0.2 ± 1.0 | +1.3 ± 0.8 | +1.9 ± 0.7 * |
+| Parakeet clean (7.9) | -0.2 ± 0.6 | +0.2 ± 0.5 | -0.2 ± 0.4 | +0.1 ± 0.6 |
+| Parakeet tel (10.9) | +0.3 ± 0.9 | +0.0 ± 0.7 | +0.3 ± 0.6 | +0.5 ± 0.6 |
+| Moonshine clean (23.7) | +1.1 ± 1.1 | +0.8 ± 1.2 | +1.4 ± 1.0 | +0.5 ± 0.9 |
+| Moonshine tel (30.5) | +0.9 ± 1.2 | -0.1 ± 1.2 | +0.2 ± 0.9 | +0.9 ± 0.9 |
+| HuBERT clean (22.9) | +0.6 ± 0.9 | -0.3 ± 0.9 | +0.8 ± 0.5 | -0.2 ± 0.5 |
+| HuBERT tel (26.4) | -0.6 ± 1.0 | -0.5 ± 1.0 | -1.2 ± 0.7 | -0.9 ± 0.7 |
+| mean | +0.66 ± 0.39 | +0.34 ± 0.34 | +0.36 ± 0.26 | +0.35 ± 0.25 |
+| UTMOS22 (3.613) | +0.114 ± 0.008 | +0.088 ± 0.008 | +0.050 ± 0.004 | +0.028 ± 0.003 |
+
+(baseline WER in brackets). "F0" = the man's prosody2 F0 part: pitchTop 3, declination 5.5, finalLow -5, accentAlign
+0.45. With it, Whisper clean loses 2.2-2.5 points; without it, the mean is worse by 1.4 SE and Om loses Whisper tel.
+Every man variant has a mean WER change of +0.34 to +0.66: on these judges the man's intelligibility pays for each
+prosody change that UTMOS22 rewards.
 
 ### Woman: O1 (effortStart 1.4, effortEnd 0, effortFinal 0) — ADOPTED
 
@@ -94,7 +112,10 @@ already failed). UTMOS22 +0.025 ± 0.001.
 
 | voice | decision | change (voice.plan.VOICE_KNOBS in `src/voices.js`) | UTMOS22 | four-judge mean |
 |---|---|---|---|---|
-RESULT_ROWS
+| man | not adopted | none | (A1 +0.114 ± 0.008) | (A1 +0.66 ± 0.39, Whisper clean +2.2 ± 1.0) |
+| woman | ADOPTED | effortStart 1.4 | +0.034 ± 0.001 | -0.12 ± 0.22 |
+| boy | not adopted | none | (A1 +0.046 ± 0.002) | (A1 +0.46 ± 0.24) |
+| girl | ADOPTED | effortStart 1.4, effortEnd -1.4 | +0.044 ± 0.003 | -0.33 ± 0.27 |
 
 Renders with the new defaults are byte-identical to the judged renders (checked on sentence 7 for all four voices).
 Global `VOICE_KNOBS.effort*` stay 0; a per-voice `plan` override wins over a global knob, so a tuner that sets
@@ -103,7 +124,12 @@ Global `VOICE_KNOBS.effort*` stay 0; a per-voice `plan` override wins over a glo
 Clips (64 kbps MP3, before = master before this work, after = the adopted setting or, for a voice not adopted, the
 variant judged; Harvard large-set sentences 7 "The young girl gave no clear response.", 120 "Steam hissed from the
 broken valve.", 44 "The play seems dull and quite stupid."):
-CLIPS
+- man 7: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-7-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-7-after.mp3 (after = A1, not adopted)
+- man 120: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-120-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-120-after.mp3 (after = A1, not adopted)
+- woman 7: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/woman-7-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/woman-7-after.mp3 (adopted)
+- woman 120: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/woman-120-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/woman-120-after.mp3 (adopted)
+- girl 44: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/girl-44-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/girl-44-after.mp3 (adopted)
+- boy 44: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/boy-44-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/boy-44-after.mp3 (after = A1, not adopted)
 
 ## 5. Lessons
 

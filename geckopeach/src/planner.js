@@ -166,8 +166,8 @@ export const VOWEL_KNOBS = {
   durTable: 1, // 0: Hillenbrand h-V-d durations times the VOICE_KNOBS dur* factors (before 2026-12-15); 1: the ARCTIC table (VOWEL_MS)
   durScale: 2, // times VOWEL_MS: bdl reads fast; 1.4 kept the old total vowel time, 1.8 and 2 were better for both judges
   durFloor: 0.04, // s: shortest table vowel before durScale (PocketSphinx cannot place a phone under 30 ms)
-  durUnstr: 1, // times the unstressed content-word vowel (VOWEL_MS column 2); skill "Prosody 3"
-  durFunc: 1, // times the function-word vowel (VOWEL_MS column 3); skill "Prosody 3"
+  durUnstr: 1, // times the unstressed content-word vowel (VOWEL_MS column 2); skill "Prosody 2 and 3"
+  durFunc: 1, // times the function-word vowel (VOWEL_MS column 3); skill "Prosody 2 and 3"
   finalLen: 1.65, // phrase-final vowel lengthening (bdl: 1.5-2.0 by vowel, median 1.7; was 1.45)
   finalLenC: 1.3, // the same for consonants after the phrase's last vowel
   schwa: 0, // reduction target: 0 = the neutral tube (F1 571 Hz, man), 1 = the mean of the IH and UW shapes (458/1559)
