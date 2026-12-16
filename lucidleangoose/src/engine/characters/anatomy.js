@@ -446,9 +446,10 @@ export function createAnatomy(body, { soft = null } = {}) {
 
   // ---- Stance contact as a constraint (body.contact.solve; docs/ground-contact-20261216.md) ----------------------
   // Opt-in. Each limb end that touches is a unilateral contact with a static friction cone, solved per substep at the
-  // velocity level by projected Gauss-Seidel over the limbs (one 3x3 block a limb). The contact impulse acts on the
-  // limb's joints (their rates, through the chain's Jacobian and each joint's inertia) and on the trunk (height,
-  // pitch and roll; also x and z in free mode), so the stance legs carry the body through their joints and muscles.
+  // velocity level by projected Gauss-Seidel over the limbs (a limb: the normal row, then the two friction rows
+  // clamped to the cone). The contact impulse acts on the limb's joints (their rates, through the chain's Jacobian
+  // and each joint's inertia) and on the trunk (height, pitch and roll; also x and z in free mode), so the stance
+  // legs carry the body through their joints and muscles.
   // A sticking end holds its anchor in the ground's frame (the anchor moves at -speed on the treadmill); past the
   // cone it slides and the anchor follows. No restitution: a landing end stops at the ground (speculative contact).
   const solveOpts = body.contact.solve
