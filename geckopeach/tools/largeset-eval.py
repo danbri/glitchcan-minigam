@@ -28,6 +28,7 @@ from harness import text  # noqa: E402
 OUT = os.path.join(ROOT, 'geckopeach', 'research', 'largeset-20261216')
 ENGINES = [('8c2faeed', 'fricatives, glides'), ('86eff23a', 'voice source'), ('cffbff89', 'tube losses'),
            ('0c86691e', 'consonants')]
+STEPS = list(zip(ENGINES, ENGINES[1:])) + [(ENGINES[0], (ENGINES[-1][0], 'net: %s -> %s' % (ENGINES[0][0], ENGINES[-1][0])))]
 VOICES = ('man', 'woman')
 
 
@@ -128,7 +129,7 @@ def report():
                     e, w = ps[sha]
                     cells.append({'judge': jn, 'cond': c, 'voice': v, 'engine': sha, 'label': label,
                                   'wer': round(float(100 * e.sum() / w.sum()), 2), 'n': len(S)})
-                for (a, la), (b, lb) in zip(ENGINES, ENGINES[1:]):
+                for (a, la), (b, lb) in STEPS:
                     if ps[a] is None or ps[b] is None: continue
                     (ea, w), (eb, _) = ps[a], ps[b]
                     d = 100 * (eb.sum() - ea.sum()) / w.sum()
@@ -142,7 +143,7 @@ def report():
     # mean change over judges x conditions per voice and step (the four-judge rule's mean)
     summ = []
     for v in VOICES:
-        for (a, _), (b, lb) in zip(ENGINES, ENGINES[1:]):
+        for (a, _), (b, lb) in STEPS:
             ds = [d for d in diffs if d['voice'] == v and d['from'] == a and d['to'] == b]
             if not ds: continue
             summ.append({'voice': v, 'change': lb, 'cells': len(ds), 'mean_diff': round(float(np.mean([d['diff'] for d in ds])), 2),
@@ -160,7 +161,7 @@ def report():
     L += ['', 'Differences between consecutive engines (points of WER, paired-bootstrap SE over sentences; z = diff / SE;',
           'sentences worse / better):', '',
           '| judge | condition | voice | change | diff | SE | z | worse / better |', '|---|---|---|---|---|---|---|---|']
-    for d in sorted(diffs, key=lambda d: (d['voice'], d['to'] != ENGINES[1][0], d['cond'] != 'clean', d['cond'], d['judge'])):
+    for d in sorted(diffs, key=lambda d: (d['voice'], [x[1][1] for x in STEPS].index(d['change']), d['cond'] != 'clean', d['cond'], d['judge'])):
         L.append('| %s | %s | %s | %s | %+.2f | %.2f | %+.1f | %d / %d |' % (d['judge'], d['cond'], d['voice'], d['change'],
                  d['diff'], d['se'], d['z'], d['worse_sent'], d['better_sent']))
     L += ['', '| voice | change | cells | mean diff | worst z | cells worse by > 2 SE | cells better by > 2 SE |',
