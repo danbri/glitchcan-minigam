@@ -13,6 +13,7 @@
 // anatomy (src/worlds/crumble-c-body.js) from rest to that time at 60 Hz and sets
 // the field's channels from it; cost frames step it on by 1/60 s each. "gpu": s in such a spec solves the
 // soft layer (muscle bellies, fat) on the GPU for the last s seconds (soft-runner.js), as the live page does.
+// A shot with "channels": { name: value } sets the document's channels (a pose computed outside the page).
 // A spec with "jelly": { "seconds", "gpu": bool } draws the jellyfish (src/worlds/jellyfish.js) after that
 // many seconds of swimming, solved on the CPU or the GPU, lifted by "lift" metres over the slab; "doc" (a path
 // from the root) draws another scene file of it (an earlier commit's, for a before/after A/B).
@@ -177,6 +178,8 @@ try {
         world.crumble.light = null
         aim(spec)
         if (spec.sim) a.setChannels(await simulate(spec.sim, a, spec.gpu))
+        // channels: a pose given as channel values (any field document: Squibb's flight pose strips)
+        if (spec.channels) a.setChannels(spec.channels)
         world.crumble.far = spec.far ? 1 : 0
         aim(spec)
         return a

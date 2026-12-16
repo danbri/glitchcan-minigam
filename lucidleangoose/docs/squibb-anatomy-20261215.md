@@ -312,3 +312,226 @@ The owner wants this later. The steps, in order:
 - The fold degree barely moves (0 to 20 degrees); a real upstroke flexes the wrist more.
 - The GPU path for the membrane (lucid/core/physics/xpbd-gpu.js) is not used; the cloth is small enough for the CPU.
 - Not tested on a real phone or Quest; all numbers here are from the container and SwiftShader.
+
+## 9. Mass from tissue densities, centre of mass and centre of lift (2026-12-16)
+
+Owner, 2026-12-16: "Squibbs wings look too far forward for their weight when flying. We should correct that when
+moving to a physically based model with apprximatable weights for different densities of bone muscle etc."
+
+Code: [src/worlds/squibb-mass.js](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/src/worlds/squibb-mass.js)
+(the table, the sampler, the centre of lift), written into the model as `physics.mass` by
+[scripts/fields/build.mjs](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/scripts/fields/build.mjs).
+Test: [tests/squibb-mass.test.js](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/tests/squibb-mass.test.js)
+(fails when the table, the skin's volumes and the document disagree). Numbers:
+[docs/bench/2026-12-16-squibb-mass.json](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/bench/2026-12-16-squibb-mass.json).
+
+### 9.1 Method
+
+- **Volumes from the SDF.** The skin's regions (the compiled field, each with its own smooth unions and cuts) are
+  sampled on a 6 cm grid at the glide pose (flight-pose.js with the air 1 and no beat, legs tucked; the wings at
+  their joints' rest). A cell inside a region counts once, for the part of that region's layer (`/Skull`,
+  `/Carapace/Neck`, `/Wings/WingArm/WingForearm`, ...). The membrane is a few millimetres thick and is not sampled:
+  its mass is its area (the wing model's cloth, 47 m² a wing) times 3 mm times its density.
+- **Tissues by part.** Each part has tissue shares (the anatomy table, `PARTS` in squibb-mass.js). The trunk is split
+  at z = -0.7 m (midway between the fore legs' shoulders and the hips): the chest carries the flight muscles on the
+  keel, the heart and the lungs; the abdomen the gut and the abdominal air sacs, as in birds.
+- **Mass, CoM, inertia.** Density times the sampled first and second moments; the inertia about the CoM in body
+  axes (x to the left wing, y up, z forward).
+
+### 9.2 Densities (kg/m³) and sources
+
+| tissue | density | source and assumption |
+|---|---|---|
+| bone (compact, legs, skull, ribs) | 1900 | mammal cortical bone 1.8 to 2.0 g/cm³ |
+| flier bone (wing bones, whole bone) | 800 | **assumption**: a pneumatised, thin-walled shaft round an air space. Bird and bat bone *material* is dense (2.0 to 2.2 g/cm³; Dumont 2010), but a hollow wing bone as a whole is 0.6 to 1.0 |
+| muscle | 1060 | Mendez and Keys 1960 |
+| fat | 900 | adipose tissue 0.90 to 0.92 |
+| skin | 1100 | dermis and epidermis 1.09 to 1.11 |
+| keratin (scales, spurs, claws, barbs) | 1300 | 1.28 to 1.32 |
+| viscera (gut with contents, liver, heart, blood) | 1050 | 1.04 to 1.06 |
+| lung (inflated) | 300 | 0.2 to 0.4 |
+| air (air sacs, sinuses, trachea) | 1.2 | air |
+| membrane (patagium) | 1100 | skin with elastin; 3 mm thick (a bat's 0.03 to 0.3 mm scaled by span to 24 m: 2.4 to 24 mm; the thin end) |
+
+### 9.3 Mass table (after the change; glide pose)
+
+The flying mass column is the tissue mass times the one fiction factor (section 9.4).
+
+| part | tissues (shares) | density | volume m³ | tissue mass t | flying mass kg | centre (x, y, z) m |
+|---|---|---|---|---|---|---|
+| Head (skull, jaws, teeth, brain, sinuses) | bone 0.22, muscle 0.3, viscera 0.2, keratin 0.08, skin 0.08, air 0.12 | 1138 | 5.65 | 6.43 | 153.3 | 0.00, 3.32, 4.76 |
+| Neck (cervical column, throat) | bone 0.12, muscle 0.58, skin 0.1, fat 0.05, viscera 0.05, air 0.1 | 1050 | 4.40 | 4.63 | 110.3 | 0.00, 2.89, 2.84 |
+| Chest (ribs, both girdles, flight muscles, heart, lungs) | bone 0.09, muscle 0.45, viscera 0.2, lung 0.12, air 0.08, fat 0.02, skin 0.04 | 956 | 20.50 | 19.60 | 467.5 | 0.00, 2.51, 0.72 |
+| Abdomen (gut, liver, abdominal air sacs) | bone 0.05, muscle 0.22, viscera 0.35, air 0.25, fat 0.08, skin 0.05 | 823 | 12.76 | 10.50 | 250.4 | 0.00, 2.32, -2.13 |
+| Fore legs and paws | bone 0.18, muscle 0.6, fat 0.06, skin 0.1, keratin 0.06 | 1220 | 5.67 | 6.92 | 165.1 | 0.00, 2.21, 0.73 |
+| Hind legs and paws | same as the fore legs | 1220 | 11.13 | 13.58 | 323.9 | 0.00, 1.99, -2.81 |
+| Tail (caudal vertebrae, muscle, fat) | bone 0.15, muscle 0.5, fat 0.25, skin 0.1 | 1150 | 5.47 | 6.29 | 150.0 | -0.16, 2.36, -5.67 |
+| Scales, spurs, claws and barbs | keratin 0.85, skin 0.15 | 1270 | 2.99 | 3.80 | 90.6 | 0.03, 3.19, -1.31 |
+| Wing arm (humerus and its muscles) | flier bone 0.4, muscle 0.4, skin 0.2 | 964 | 1.35 | 1.30 | 31.0 | 0.19, 3.38, -0.71 |
+| Wing forearm (radius, ulna, the hand's muscles) | flier bone 0.45, muscle 0.35, skin 0.2 | 951 | 0.70 | 0.67 | 15.9 | 0.00, 3.69, -0.74 |
+| Wing digits (metacarpals, phalanges, thumb) | flier bone 0.6, muscle 0.1, skin 0.3 | 916 | 1.58 | 1.45 | 34.6 | -0.01, 5.07, 0.10 |
+| Wing membrane (both wings, 94 m²) | membrane | 1100 | 0.28 | 0.31 | 7.4 | 0.00, 5.06, -2.09 |
+| **total** | | **(mean 1006)** | **75.0** | **75.5** | **1800** | **CoM -0.01, 2.56, -0.53** |
+
+The x of the wing arm and the tail are not 0: a cell where the two wings' or the tail's regions overlap goes to the
+region that claims it first. The error on the CoM's x is under 1 cm.
+
+Inertia about the CoM at 1800 kg (kg m², body axes x, y, z):
+
+    [[16170,    20,  -207],
+     [   20, 19756, -1302],
+     [ -207, -1302,  6182]]
+
+(pitch Ixx 16 170, yaw Iyy 19 756, roll Izz 6 182; the roll axis is the long one).
+
+### 9.4 The fiction that closes the mass
+
+The tissues give **75.5 t** (the skin's volume is 75 m³; section 2.4's 40 m³ was an estimate from the primitives
+without the regions' unions; the sampled figure replaces it). The game flies **1800 kg** (flyer.js). One fiction
+factor, **0.0238**, scales every density: the distribution (the CoM, the shape of the inertia) is the tissues', and
+the masses sum to 1800 kg. In words: Squibb is built of tissue 42 times lighter than real tissue. Nothing else in
+the mass is fiction.
+
+### 9.5 Centre of lift
+
+- **Quarter chord (geometry).** The membrane's planform from above (the glide pose), in strips across the span; in
+  each strip the chord is the covered length and the quarter chord is a quarter of it behind the leading edge; the
+  area-weighted mean is the wing's aerodynamic centre. Mean chord (MAC) 5.05 m, projected area 45.8 m² a wing.
+- **Centre of pressure (the beat).** The wing model's blade elements (wing.js `aerodynamics`) now keep the lift's
+  first moment (`liftZ`) and the thrust's (`thrustY`); over 8 s of beating at 22 m/s the lift's centre is
+  sum(Fy z) / sum(Fy), and the pitching moment about the CoM is liftZ - z_com L + y_com T - thrustY.
+
+### 9.6 The fault, measured (before) and after
+
+Static stability wants the CoM ahead of the aerodynamic centre (a positive static margin, a few % to about 10 % of
+the mean chord; birds and bats fly near neutral and trim with the tail and legs). At cruise the beat's lift centre
+should be at or a little behind the CoM, so the lift does not pitch the nose up.
+
+| | shoulder z | CoM z | glide quarter chord z | static margin | cruise (power 0.6) lift centre z | lift centre vs CoM | pitch moment, cruise |
+|---|---|---|---|---|---|---|---|
+| before (uniform trunk, old stroke) | 0.35 | -0.565 | -0.705 | 0.14 m = **2.8 % MAC** | **-0.348** | **0.22 m ahead** (nose up) | +7.3 kN m |
+| new table and new stroke, old shoulder | 0.35 | -0.524 | -0.705 | 0.18 m = 3.6 % MAC | -0.639 | 0.12 m behind | |
+| **after (shoulder 0.2 m back)** | **0.15** | **-0.533** | **-0.905** | **0.37 m = 7.4 % MAC** | **-0.839** | **0.31 m behind** (nose down) | -8.3 kN m |
+
+Beat lift centres at the three powers (z, m): before -0.76, -0.35, -0.37 (power 0.3, 0.6, 1); after -1.02, -0.84,
+-1.86. Before, at cruise and full power the lift acted 0.2 m ahead of the weight, and the glide margin was 2.8 % of
+the mean chord: nearly neutral. That is the owner's observation in numbers: the wings sat a little too far forward
+for the weight. The offset is small (0.2 m, 4 to 5 % of the mean chord), and the shoulder sat 0.9 m ahead of the
+CoM.
+
+### 9.7 What moved
+
+1. **The wing girdle (shoulder) 0.2 m back**, z 0.35 to 0.15: `SQUIBB_SHOULDER` in squibb-body.js, the one place;
+   wings.mjs hangs the skin's wing from it, the rig reads it from the skin, the flight girdle's keel, coracoids,
+   scapulae, furcula, the pectoralis, supracoracoideus, deltoid and latissimus origins and the furcular fat pad are
+   placed from it. The membrane's inner edge moves back with it, so the plagiopatagium meets the flank 0.2 m nearer
+   the hind leg. The fore legs, the walk and the perch do not change (the legs are not on this girdle).
+2. **Mass where fliers carry it**: the chest/abdomen split (flight muscles, heart, lungs forward; air sacs behind).
+   It moves the CoM 0.04 m forward only.
+3. **The stroke** (section 10) moved the beat's lift centre 0.2 to 1.3 m back by itself (a longer downstroke with
+   the wing swept back at the bottom).
+
+A 0.4 m move (tried first) gave a static margin of 11 % and a cruise lift centre 0.5 m behind the CoM; with the new
+stroke that is more nose-down than a flier trims, so 0.2 m was kept.
+
+### 9.8 The flyer reads the model
+
+`wingFromModel(doc.physics.mass)` (flyer.js) gives a wing with the model's mass, CoM, inertia and lift arm (the
+cruise lift centre less the CoM: -0.31 m after, +0.22 m before). With an arm, `stepFlyer` adds the lift's moment
+L x arm / Ixx to the pitch rate; the pilot's trim (the upset's decay already in flyer.js) holds the attitude where
+they balance. Steady level flight at 22 m/s: **-5.8 degrees** (nose a little down) after; the before arm gives
+**+4.1 degrees** (nose up). The flight studio uses it and turns the actor by that pitch. `SQUIBB_WING` (the rooftop
+stand and the patrol) has no arm and does not pitch; to give them the model's pitch, create their flyer with
+`wingFromModel(doc.physics.mass)` (a change for the owners of those files).
+
+### 9.9 Captures (390 × 844, headless Chromium, WebGPU on SwiftShader, Lite quality)
+
+Script: [scripts/squibb-flight-browser.mjs](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/scripts/squibb-flight-browser.mjs).
+The markers are an overlay the script draws from the model's numbers (white: CoM; orange: the glide quarter chord;
+yellow: the cruise beat's lift centre), projected with the page's camera.
+
+| before | after |
+|---|---|
+| ![side before](img/squibb-mass-side-before-20261216.jpg) | ![side after](img/squibb-mass-side-after-20261216.jpg) |
+| ![front before](img/squibb-mass-front-before-20261216.jpg) | ![front after](img/squibb-mass-front-after-20261216.jpg) |
+
+What the pictures show: the offsets are small at this scale (0.2 to 0.4 m on a 23 m span), so the three markers sit
+close together. After, the orange and yellow markers are behind (to the right of) the white CoM marker; before,
+the yellow one was ahead of it.
+
+### 9.10 What fiction remains
+
+- The tissue density factor 0.0238 (1800 kg in place of 75 t).
+- The muscle stress factor 30 (`fiction.stress`).
+- The muscle wing lifts 0.70 to 0.75 of the weight (was 0.60 to 0.67; section 10); the flight path stays with
+  flyer.js.
+- The flyer's wing area (60 m²) is not the cloth's (94 m²); the flyer was tuned on 60.
+- The legs, neck and tail are kinematic; their mass is in the table but they do not move the CoM in the beat.
+
+## 10. One stroke a beat, not two half flaps (2026-12-16)
+
+Owner, 2026-12-16: "Current squibb wing stroke is a bit hesitant fluttery loke a halfhearted two flaps instead of
+ine".
+
+Test: [tests/squibb-beat.test.js](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/tests/squibb-beat.test.js).
+
+### 10.1 The three paths, measured (8 s, after 4 to 5 s of settling; turning points with a 2 degree hysteresis)
+
+| path | where the owner sees it | before | finding |
+|---|---|---|---|
+| (a) the muscle wing (wing.js on squibb-body.js) | `#dragon?view=flight`, the rooftop stand's near views | at power 0.2: elevation -19..30 degrees (49); 7 local maxima in 4 cycles without hysteresis (at power 0.3 a second bump at the bottom: the tip rose 0.5 m and fell again while the wing rested there for a fifth of the cycle); sweep 3.5 turns a cycle, pronation 2, the tip lag (WingLag) 4 a cycle in x and 3.5 in z | **the source**: the wing tip flicks 3 to 4 times a stroke (the cloth's ripples pass straight into the skin's tip lag through a 12/s filter), the sweep and the hand flutter at 2 to 3 times the beat, and at cruise power the stroke is small and pauses at the bottom |
+| (b) the flight pose (flight-pose.js) | the patrol and the rooftop stand's far views | one peak a cycle; downstroke 46 % of the cycle; amplitude 3 + 44 x power (14 degrees at cruise power 0.25); the sail's billow (`wind`, the WingBay sag) on two free clocks (0.33 and 0.48 Hz) beside the 0.6 to 0.9 Hz beat | no double peak, but a weak, short downstroke and a sail that breathes on its own clock: a half-hearted beat |
+| (c) the ground beat (dragonMind.js) | standing in the caldera | `beat` 0.1 sin(1.8 t) plus the roar's inhale; wings folded (`airfoil` 0) | an idle flex, not a stroke; not changed |
+
+### 10.2 What changed
+
+Muscle wing (squibb-body.js species table and wing.js, shared):
+
+- `stroke.down` 0.62: the set point's phase is warped (ph + k (1 - cos 2 pi ph) / 2 pi), so the set point takes 62 %
+  of the cycle to go down and 38 % to come up.
+- Elevation amplitude [0.45, 0.8] rad by power (was [0.35, 0.7]): a full stroke at cruise power.
+- Sweep damping 30 (was 6), fold damping 8 (was 3): the sweep and the hand stop ringing.
+- `membrane.lagRate` 2/s (was a fixed 12/s): the tip lag follows the cloth's mean bend, not its ripples.
+- CPG feedback 0.6 to 0.2: less phase jitter from the measured elevation.
+- The upstroke muscle: supracoracoideus 6 % of the body a side (was 3 %), pectoralis 10 % (was 8.5 %). With 3 %, a
+  62 % downstroke left the upstroke too little time and the stroke shrank at full power. Birds' supracoracoideus is
+  1/10 to 1/2 of the pectoralis (largest in hummingbirds).
+
+Flight pose (flight-pose.js, shared): the downstroke takes 58 % of the cycle (the same warp); amplitude 14 + 36 x
+power (a full stroke at cruise); in the air the sail's billow follows the beat only (the free sway is kept on the
+ground, `wind` and the WingBay sag in wings.mjs scaled by 1 - airfoil). The beat rate stays 0.9 Hz.
+
+### 10.3 After
+
+Counts of turning points in 6 s (2 degree hysteresis on the joints, 2 cm on the tip lag), with the number of cycles
+in the same 6 s:
+
+| muscle wing, power | cycles | elevation maxima | fold | pronation | sweep | tip lag x, z | elevation range (deg) | downstroke share | lift / weight |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.2, before | 4 | 4 | 4 | 8 | 14 | 17, 14 | -19..30 | 0.53 | 0.61 |
+| 0.2, after | 4 | 4 | 4 | 7 | 10 | 6, 3 | -23..34 | 0.65 | 0.67 |
+| 0.6, after | 5 | 4 | 4 | 4 | 9 | 6, 1 | -26..43 | 0.56 | 0.66 |
+| 1, before | 5 | 5 | 5 | 5 | 10 | 21, 17 | -31..36 | 0.53 | 0.68 |
+| 1, after | 5 | 5 | 5 | 6 | 5 | 7, 0 | -28..37 | 0.56 | 0.72 |
+
+The tip lag, which flicked three to four times a stroke, now turns about once; the elevation and the fold turn once a
+cycle. Flight pose: one peak a cycle before and after; downstroke 0.46 before, 0.58 after; stroke 14 + 36 x power
+degrees each way (23 at cruise power 0.25, was 14).
+
+The pronation at the lowest power and the sweep still turn about twice a cycle by a few degrees (the air's drag peaks on both strokes); at that size it
+does not read as a flap. At full power the muscle wing cannot beat faster than about 0.9 Hz at this mass (section 4):
+the amplitude there is the same as before, not larger.
+
+Strips of one beat (390 × 844, the studio's clock paused and stepped to each eighth of the left wing's phase; the
+labels are the phase and the elevation in degrees):
+
+Muscle wing (`#dragon?view=flight`), before:
+![strip before](img/squibb-beat-strip-before-20261216.jpg)
+
+Muscle wing, after:
+![strip after](img/squibb-beat-strip-after-20261216.jpg)
+
+Flight pose (patrol and rooftop far views; the field pass alone, `scripts/crumble-studio.mjs` with the pose's
+channels at eight phases, power 0.3), before and after:
+![pose strip before](img/squibb-pose-strip-before-20261216.jpg)
+![pose strip after](img/squibb-pose-strip-after-20261216.jpg)

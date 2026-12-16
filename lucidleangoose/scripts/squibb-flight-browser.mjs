@@ -116,7 +116,7 @@ const mark = (page, label) =>
       dot(at(com[0], com[1]), '#fff', 'CoM')
       dot(at(com[0], lift), '#ff9a2e', 'lift (glide, c/4)', 14)
       if (Number.isFinite(cruise)) dot(at(com[0], cruise), '#ffe34a', 'lift (cruise beat)', 28)
-      div.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:8px;top:90px;background:#0008;padding:4px 6px;border-radius:4px">${label}</div>`)
+      div.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:8px;top:150px;background:#0008;padding:4px 6px;border-radius:4px">${label}</div>`)
       document.body.appendChild(div)
     },
     { com, lift, cruise, label },
@@ -141,7 +141,8 @@ if (steps.includes('side') || steps.includes('strip')) {
   if (steps.includes('strip')) {
     for (let k = 0; k < 8; k++) {
       info = await advance(page, { phase: k / 8 })
-      await drawn(page, 2)
+      // three frames: the adaptive quality may switch on the first (an empty frame while it rebuilds)
+      await drawn(page, 3)
       await shot(page, `strip-${tag}-${k}`, info)
     }
   }
