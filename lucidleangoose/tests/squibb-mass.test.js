@@ -71,7 +71,7 @@ test('the flyer reads the model: its mass, inertia and lift arm pitch it nose do
   assert.ok(w.liftArm < 0)
   const f = createFlyer(w, [0, 0, 0], [0, 0, 22])
   for (let i = 0; i < 600; i++) stepFlyer(f, 1 / 60, autopilot(f, steer(f, [0, 0, 1], 22)))
-  const pitch = (f.upset[1] * 180) / Math.PI
+  const pitch = ((f.upset[1] + f.trim) * 180) / Math.PI
   assert.ok(pitch < 0 && pitch > -10, 'trim pitch ' + pitch)
   assert.ok(Math.abs(f.air - 22) < 1.5)
 })

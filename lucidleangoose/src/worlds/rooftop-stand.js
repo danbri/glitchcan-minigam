@@ -85,6 +85,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
       actor.scale.setScalar(1)
       Object.assign(signals, gait(0, t))
       flight.flap = f.flap
+      flight.speed = f.air
       flight.power = min(1, f.power + 0.25 * (scene.pilot.state === 'held' ? 1 : 0))
       flight.bank = f.bank
       flight.pitch = att.pitch

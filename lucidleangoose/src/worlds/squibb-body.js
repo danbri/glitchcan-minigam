@@ -418,6 +418,43 @@ export function createSquibbWings(doc, { mass = SQUIBB_MASS } = {}) {
   }
 }
 
+const WING_CHANNELS = ['leftStroke', 'rightStroke', 'leftWingLag', 'rightWingLag', 'airfoil', 'foldWings']
+
+/**
+ * The muscle wing for a dragon that a driver flies (the patrol, the rooftop stand; dragon.js): after the driver's
+ * flight pose (flight-pose.js: legs, neck, tail, and the folded wings on the ground), step the wing model by the
+ * flight's demand and write its Stroke, WingLag, airfoil and foldWings into the skin, blended by `air` (0 on the
+ * ground: the skin's folded wings; 1 in the air: the model's; between: take-off and landing). On the ground the model
+ * is not stepped (no cost). flight: { air 0..1, power, bank, speed? (m/s) }. Returns { wings, step(dt, signals,
+ * flight) -> the trunk's heave (m, times air), ms (the last step's CPU time) }. Docs: squibb-anatomy-20261215.md 11.
+ */
+export function squibbDrivenWings(doc, opts) {
+  const wings = createSquibbWings(doc, opts)
+  const keep = {}
+  const api = {
+    wings,
+    ms: 0,
+    step(dt, signals, flight) {
+      const air = clamp(flight?.air ?? 0, 0, 1)
+      if (!(air > 0)) return 0
+      const t0 = globalThis.performance?.now() ?? 0
+      for (const k of WING_CHANNELS) keep[k] = Array.isArray(signals[k]) ? signals[k].slice() : signals[k]
+      wings.step(dt, { power: clamp(flight.power ?? 0.5, 0, 1), speed: flight.speed ?? 22, bank: flight.bank ?? 0, airborne: air }, signals)
+      wings.write(signals)
+      if (air < 1)
+        for (const k of WING_CHANNELS) {
+          const a = keep[k],
+            b = signals[k]
+          if (a == null) continue
+          signals[k] = Array.isArray(b) ? b.map((x, i) => a[i] + (x - a[i]) * air) : a + (b - a) * air
+        }
+      api.ms = (globalThis.performance?.now() ?? 0) - t0
+      return wings.sim.heave * air
+    },
+  }
+  return api
+}
+
 // ---- the anatomy panel's state -------------------------------------------------------------------------------
 
 const mirror = (p, side) => (side > 0 ? p : [-p[0], p[1], p[2]])

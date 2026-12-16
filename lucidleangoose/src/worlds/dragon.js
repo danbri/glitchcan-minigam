@@ -6,6 +6,7 @@ import { implicit } from '../engine/implicit.js'
 import { compileField } from '../engine/field-program.js'
 import { characterClock } from '../engine/characters/anatomy-xray.js'
 import { squibbFlightStudio, flightCamera, FLIGHT_VIEWS } from './squibb-flight-studio.js'
+import { squibbDrivenWings } from './squibb-body.js'
 import squibb from '../../public/dragon/squibb.json' with { type: 'json' }
 export { squibb }
 
@@ -95,6 +96,11 @@ export function dragon(world, source = squibb, view = null) {
     signals.headTurn[2] = p.roll * deg
     p.tail.forEach((q, i) => q.toArray(signals['tail' + i]))
     patrol?.step(actor, signals, p, mind.lure, t, dt)
+    // a driver's flight (the patrol, the rooftop stand): the muscle wing beats in the air over the driver's pose
+    if (driven) {
+      const heave = driven.step(dt, signals, patrol.flight)
+      if (heave) actor.position.y += heave * actor.scale.y
+    }
     studio?.step(dt, p)
     anatomy.setChannels(signals)
     shadow?.(signals, patrol?.flight)
@@ -123,6 +129,9 @@ export function dragon(world, source = squibb, view = null) {
       lureProgram.update(signals)
     }
   }
+  // every dragon a driver flies gets the muscle wing (squibb-body.js on wing.js; docs/squibb-anatomy-20261215.md 11);
+  // the caldera's dragon stands (his wings folded by the mind) and the flight studio runs its own
+  const driven = patrol ? squibbDrivenWings(initial) : null
   const studio = !patrol && FLIGHT_VIEWS.includes(view) ? squibbFlightStudio(world, { doc: initial, actor, getSkin: () => anatomy, signals }) : null
   // head on, the caldera's spires stand between the camera and the dragon: the front view is against the sky
   if (studio && view === 'flight-front' && landscape) landscape.visible = false
@@ -145,6 +154,7 @@ export function dragon(world, source = squibb, view = null) {
     },
     mouth,
     flight: studio,
+    wings: driven,
     clock,
   }
   world.fieldView = () => ({

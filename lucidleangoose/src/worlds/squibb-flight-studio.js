@@ -68,7 +68,7 @@ export function squibbFlightStudio(world, { doc, actor, getSkin, signals }) {
     wings.write(signals)
     actor.position.y = lift + wings.sim.heave
     // the pitch the lift's arm about the centre of mass gives (nose up +; three.js turns +x nose down)
-    actor.rotation.x = -flyer.upset[1]
+    actor.rotation.x = -(flyer.upset[1] + flyer.trim)
     // a new graph (an edit) makes a new skin: keep it hidden while the panel asks for that
     const skin = getSkin()
     if (hidden && skin) skin.visible = false
