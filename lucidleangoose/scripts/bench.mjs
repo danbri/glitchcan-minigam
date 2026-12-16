@@ -24,7 +24,7 @@
 // docs/performance-audit-20261215.md): device-independent counts of one fixed view a scenario
 // (the "census" list of src/bench/scenarios.json), and CPU and allocation profiles per system.
 //   node scripts/bench.mjs --census [--tiers quest,phone,desktop] [--only cw-street,loris]
-//        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600]
+//        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600] [--settle-cap <s>] [--verbose]
 //   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
 //        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
 import { chromium } from 'playwright'

@@ -515,16 +515,26 @@ export async function run(
 export async function census(player, { profile = true, frames = 4 } = {}) {
   const stage = player.stage
   const world = player.world
-  const waitFrames = async (n) => {
-    const c = stage?.timing?.channel('page')
-    const start = c?.encode.summary()?.total ?? 0
-    const end = now() + 120000
-    while ((c?.encode.summary()?.total ?? 0) < start + n && now() < end) await sleep(100)
+  // Frames drawn (player.afterFrame), not the timing summary: its count stops at its window.
+  let drawn = 0
+  const previous = player.afterFrame
+  player.afterFrame = (dt, p) => {
+    previous?.(dt, p)
+    drawn++
+  }
+  const waitFrames = async (n, until = () => true, ms = 300000) => {
+    const start = drawn
+    const end = now() + ms
+    while ((drawn < start + n || !until()) && now() < end) await sleep(100)
   }
   let field = null
   if (profile && stage?.fieldOptions) {
     stage.fieldOptions.profile = true
-    await waitFrames(frames)
+    const before = stage.fieldProfile().map((b) => b.frames)
+    // the counters are read back a frame or more later: wait for a new reading (a batch with no region on screen
+    // draws nothing and gets none), then two frames more for the others
+    await waitFrames(frames, () => stage.fieldProfile().some((b, i) => b.frames > (before[i] ?? 0)), 120000)
+    await waitFrames(2)
     const batches = stage.fieldProfile()
     stage.fieldOptions.profile = false
     let invoked = 0,
@@ -575,6 +585,7 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
     for (const o of set) if (o.visible) on++
     layers[name] = { objects: set.size, visible: on }
   }
+  player.afterFrame = previous
   const mem = performance.memory
   return {
     tier: peekGovernor()?.stats().tier ?? null,

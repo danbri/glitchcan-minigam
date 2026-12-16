@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url)
 export const INSTRUMENT = () => {
   if (!globalThis.GPUDevice) return
   const C = (window.__census = { frames: [], frame: null, keep: 0 })
-  const fresh = () => ({ passes: [], computePasses: 0, workgroups: 0, writeBuffer: 0, writeTexture: 0, writes: 0, submits: 0, readbacks: 0 })
+  const fresh = () => ({ passes: [], computePasses: 0, workgroups: 0, writeBuffer: 0, writeTexture: 0, writes: 0, submits: 0, readbacks: 0, uploads: {} })
   C.frame = fresh()
   C.next = () => {
     if (C.keep > 0) {
@@ -166,8 +166,12 @@ export const INSTRUMENT = () => {
   const wb = Q.writeBuffer
   Q.writeBuffer = function (buffer, offset, data, dataOffset = 0, sz) {
     const bpe = data?.BYTES_PER_ELEMENT ?? 1
-    C.frame.writeBuffer += sz != null ? sz * bpe : (data?.byteLength ?? 0) - dataOffset * bpe
+    const n = sz != null ? sz * bpe : (data?.byteLength ?? 0) - dataOffset * bpe
+    C.frame.writeBuffer += n
     C.frame.writes++
+    // by buffer label (unlabelled: by its size), to find who uploads
+    const key = buffer?.label || 'unlabelled ' + (buffer?.size ?? '?') + ' B'
+    C.frame.uploads[key] = (C.frame.uploads[key] ?? 0) + n
     return wb.apply(this, arguments)
   }
   const wt = Q.writeTexture
@@ -217,7 +221,7 @@ function mapper(dist) {
     ;({ SourceMapConsumer } = require('source-map-js'))
   } catch {}
   const cache = new Map()
-  return (url, line, column) => {
+  return (url, line, column, withLine = false) => {
     if (!url) return null
     let consumer = cache.get(url)
     if (consumer === undefined) {
@@ -231,7 +235,7 @@ function mapper(dist) {
     }
     if (!consumer) return new URL(url).pathname
     const o = consumer.originalPositionFor({ line: line + 1, column })
-    return o.source ? o.source.replace(/^(\.\.\/)+/, '') : new URL(url).pathname
+    return o.source ? o.source.replace(/^(\.\.\/)+/, '') + (withLine && o.line ? ':' + o.line : '') : new URL(url).pathname
   }
 }
 
@@ -257,7 +261,7 @@ function cpuBySystem(profile, map) {
     files.set(file ?? '(native)', (files.get(file ?? '(native)') ?? 0) + ms)
     systems.set(sys, (systems.get(sys) ?? 0) + ms)
     if (!special && cf.url) {
-      const fn = short(file) + ' ' + (cf.functionName || '(anonymous)')
+      const fn = short(map(cf.url, cf.lineNumber, cf.columnNumber, true))
       functions.set(fn, (functions.get(fn) ?? 0) + ms)
     }
   }
@@ -278,7 +282,7 @@ function allocBySystem(head, map) {
       const owner = cf.url ? n : parent
       if (owner?.callFrame.url) {
         const of = owner.callFrame
-        const fn = short(map(of.url, of.lineNumber, of.columnNumber)) + ' ' + (of.functionName || '(anonymous)') + (cf.url ? '' : ' > ' + (cf.functionName || 'native'))
+        const fn = short(map(of.url, of.lineNumber, of.columnNumber, true)) + (cf.url ? '' : ' > ' + (cf.functionName || 'native'))
         functions.set(fn, (functions.get(fn) ?? 0) + n.selfSize)
       }
       const sys = systemOf(cf.url ? file : null)
@@ -360,10 +364,11 @@ export function frameSummary(frames, width, height) {
       writes: f.writes,
       submits: f.submits,
       readbacks: f.readbacks,
+      uploads: f.uploads,
       list: f.passes.map((p) => `${p.label || '-'} ${p.w}x${p.h}${p.colors ? '' : ' depth'} d${p.draws} t${p.triangles}`),
     }
   })
-  const keys = Object.keys(per[0] ?? {}).filter((k) => k !== 'list')
+  const keys = Object.keys(per[0] ?? {}).filter((k) => k !== 'list' && k !== 'uploads')
   const out = {}
   for (const k of keys) {
     const v = per.map((p) => p[k])
@@ -372,6 +377,13 @@ export function frameSummary(frames, width, height) {
   // The pass list of the frame with the median draw count.
   const pick = per.length ? per.slice().sort((a, b) => a.draws - b.draws)[Math.floor((per.length - 1) / 2)] : null
   out.pass_list = pick?.list ?? []
+  // the largest uploads of that frame, KB
+  out.uploads_kb = Object.fromEntries(
+    Object.entries(pick?.uploads ?? {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([k, v]) => [k, Math.round(v / 102.4) / 10]),
+  )
   out.n = per.length
   return out
 }
@@ -420,7 +432,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
       }
     }
     log('steps done')
-    await waitFrames(page, scenario.settle_frames ?? 12, cap)
+    await waitFrames(page, scenario.settle_frames ?? 12, Number(o['settle-cap']) || cap)
     log('settled')
     const frames = await countFrames(page, Number(o.frames) || 4, cap)
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
