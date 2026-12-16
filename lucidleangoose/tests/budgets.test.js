@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { censusMarkdown, fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
+import { censusMarkdown, fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceGeometry, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -211,4 +211,60 @@ test('field trace compares row contents per buffer with byte offsets and float s
   assert.equal(calls, 5)
   C.stopFieldTrace()
   assert.equal(GPUQueue.prototype.writeBuffer, write)
+})
+
+test('slab trace associates writes with bound buffers and retains the previous base through gaps', () => {
+  class GPUQueue { writeBuffer() {} }
+  class GPURenderPassEncoder { setVertexBuffer() {} setIndexBuffer() {} }
+  const world = { drawLog() {} }, prior = world.drawLog, write = GPUQueue.prototype.writeBuffer
+  const frames = [], C = { frame: frame(1, 1), next: () => { frames.push(C.frame); C.frame = frame(1, 1) } }
+  const next = C.next, vertex = GPURenderPassEncoder.prototype.setVertexBuffer
+  runInNewContext('(' + traceGeometry + ')("blocks")', {
+    GPUQueue, GPURenderPassEncoder, window: { __census: C, player: { world } },
+  })
+  const q = new GPUQueue(), pass = new GPURenderPassEncoder(), data = new Float32Array(512)
+  const a = { label: 'Mesh vertex · blocks', size: 2240 }, b = { ...a }
+  const idx = { label: 'Mesh index · blocks', size: 400 }
+  const g = { userData: { partial: { base: 2, version: 4, floor: 0, vertexCount: 12, indexCount: 18 } } }
+  function draw(v, geometry, id) {
+    world.drawLog({ id, geometry })
+    pass.setVertexBuffer(0, v)
+    pass.setVertexBuffer(1, {})
+    pass.setIndexBuffer(idx)
+  }
+  q.writeBuffer(b, 0, data, 0, 84)
+  q.writeBuffer(a, 0, data, 0, 280)
+  q.writeBuffer(a, 1120, data, 456)
+  q.writeBuffer(idx, 0, data, 0, 18)
+  draw(a, g, 15)
+  draw(a, g, 15)
+  draw(b, { userData: { partial: { ...g.userData.partial } } }, 16)
+  C.next()
+  C.next()
+  const c = { ...a, size: 3360 }
+  Object.assign(g.userData.partial, { base: 3, version: 9, floor: 8, vertexCount: 15 })
+  q.writeBuffer(c, 0, data, 0, 420)
+  draw(c, g, 15)
+  C.next()
+  const result = C.stopGeometry()
+  const r = frameSummary(frames, 80, 80)
+  assert.equal(result.frames, 3)
+  assert.equal(result.largest.length, 3)
+  assert.equal(result.largest[0].bytes, 1680)
+  const [old, empty, updated] = r.geometry_frames
+  assert.equal(old.length, 2)
+  assert.equal(old[0].bytes, 1344 + 72)
+  assert.equal(old[0].vertex_writes, 2)
+  assert.equal(old[1].bytes, 336)
+  assert.notEqual(old[0].now.buffer, old[1].now.buffer)
+  assert.equal(empty.length, 0)
+  assert.equal(updated[0].before.buffer, old[0].now.buffer)
+  assert.equal(updated[0].before.base, 2)
+  assert.equal(updated[0].now.base, 3)
+  assert.equal(updated[0].span, 15)
+  assert.equal(updated[0].index_bytes, 0)
+  assert.equal(world.drawLog, prior)
+  assert.equal(C.next, next)
+  assert.equal(GPUQueue.prototype.writeBuffer, write)
+  assert.equal(GPURenderPassEncoder.prototype.setVertexBuffer, vertex)
 })

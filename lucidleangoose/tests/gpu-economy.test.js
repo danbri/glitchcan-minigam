@@ -33,7 +33,7 @@ function recording(t) {
   }
   const calls = []
   const writes = []
-  const textures = [], mapFlags = [], meshWrites = []
+  const textures = [], mapFlags = [], meshWrites = [], meshDraws = []
   const instances = []
   const tableWrites = []
   const noop = () => {}
@@ -42,15 +42,19 @@ function recording(t) {
       this.label = p.label
     },
     setVertexBuffer(slot, buffer, offset = 0) {
+      if (slot === 0) this.vertex = buffer
       if (slot === 1) instances.push({ buffer, offset })
     },
-    setIndexBuffer: noop,
+    setIndexBuffer(buffer) { this.index = buffer },
     setBindGroup: noop,
     end: noop,
     draw(...args) {
       calls.push([this.label, ...args])
     },
     drawIndexed(...args) {
+      if (this.vertex?.label?.endsWith(' · blocks')) meshDraws.push({
+        mirrored: !!this.mirrored, vertex: this.vertex, index: this.index, first: args[2], count: args[0],
+      })
       this.draw(...args)
     },
     dispatchWorkgroups(...args) {
@@ -61,7 +65,7 @@ function recording(t) {
     beginComputePass: () => ({ ...pass }),
     beginRenderPass() {
       calls.push(['mirror'])
-      return pass
+      return { ...pass, mirrored: true }
     },
     finish: noop,
   }
@@ -119,7 +123,7 @@ function recording(t) {
   }
   function render(economy) {
     calls.length = writes.length = instances.length = tableWrites.length = 0
-    textures.length = mapFlags.length = meshWrites.length = 0
+    textures.length = mapFlags.length = meshWrites.length = meshDraws.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -128,7 +132,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags, meshWrites }
+  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags, meshWrites, meshDraws }
 }
 test('Alpha masks use one byte per texel and keep flip Y independent of ordinary red textures', (t) => {
   const { render, water, scene, textures, mapFlags } = recording(t)
@@ -578,25 +582,26 @@ test('Compact slabs retain GPU instances across tile streaming, camera motion, a
   turn()
 })
 
-test('Streamed buildings reserve spare space but send only the used span on growth and compaction', (t) => {
-  const { render, water, scene, meshWrites } = recording(t)
-  water.visible = false
+function buildingBatch(t) {
+  const { render, view, scene, meshWrites, meshDraws } = recording(t)
+  view.world.revision = 0
   const source = new Group(), material = new MeshBasicMaterial()
   material.name = 'blocks'
   const batch = createMeshBatcher({ source, name: 'Moglob cells', grid: 32000, budgetMs: Infinity })
   t.after(() => batch.dispose())
   scene.add(source, batch.root)
 
-  function tile(vertices, indices) {
+  function tile(vertices, indices, textured = false) {
     const item = new Group(), g = new BufferGeometry()
     item.userData.batchChunk = 1
     const xyz = new Float32Array(vertices * 3)
     for (let i = 0; i < vertices; i++) {
       xyz[3 * i] = Math.cos(i * 0.33)
       xyz[3 * i + 1] = Math.sin(i * 0.33)
-      xyz[3 * i + 2] = -5 - source.children.length
+      xyz[3 * i + 2] = -5 - source.children.length % 4
     }
     g.setAttribute('position', new BufferAttribute(xyz, 3))
+    if (textured) g.setAttribute('uv', new BufferAttribute(new Float32Array(2 * vertices).fill(0.625), 2))
     g.setIndex(new BufferAttribute(Uint32Array.from({ length: indices }, (_, i) => i % vertices), 1))
     g.computeBoundingSphere()
     item.add(new Mesh(g, material))
@@ -606,8 +611,9 @@ test('Streamed buildings reserve spare space but send only the used span on grow
 
   let vertex, index
   function frame(label, vertexBytes, indexBytes) {
-    batch.update()
-    render(true)
+    const rebuilt = batch.update()
+    view.world.revision++
+    render(false)
     let vb = 0, ib = 0
     for (const w of meshWrites) {
       if (w.buffer.label.startsWith('Mesh vertex')) {
@@ -619,10 +625,20 @@ test('Streamed buildings reserve spare space but send only the used span on grow
       }
     }
     assert.deepEqual([vb, ib], [vertexBytes, indexBytes], label)
-    let checked = 0
+    if (rebuilt) assert.equal(batch.stats.written, vb + ib, label)
+    assert.deepEqual(meshDraws.map(d => d.mirrored), [true, false], label)
+    let geometry
     batch.root.traverse(m => {
       const g = m.geometry
       if (!g?.userData.partial) return
+      assert.ok(!geometry)
+      geometry = g
+      for (const d of meshDraws) {
+        assert.equal(d.vertex, vertex, label)
+        assert.equal(d.index, index, label)
+        assert.equal(d.first, 0)
+        assert.equal(d.count, g.drawRange.count)
+      }
       assert.equal(vertex.size, g.attributes.position.count * 112)
       assert.equal(index.size, g.index.array.byteLength)
       const ids = new Uint32Array(index.data.buffer, 0, g.drawRange.count)
@@ -631,11 +647,22 @@ test('Streamed buildings reserve spare space but send only the used span on grow
       for (const id of ids) {
         for (let j = 0; j < 3; j++) assert.equal(vertex.data[28 * id + j], g.attributes.position.array[3 * id + j])
       }
-      checked++
+      if (g.attributes.uv) {
+        for (const id of ids) {
+          assert.equal(vertex.data[28 * id + 10], g.attributes.uv.getX(id))
+          assert.equal(vertex.data[28 * id + 11], g.attributes.uv.getY(id))
+        }
+      }
     })
-    assert.equal(checked, 1, label)
+    assert.ok(geometry, label)
+    return { vertex, index, ...geometry.userData.partial }
   }
 
+  return { frame, tile, batch }
+}
+
+test('Streamed buildings reserve spare space but send only the used span on growth and compaction', (t) => {
+  const { frame, tile } = buildingBatch(t)
   const start = tile(18501, 42810)
   frame('cold', 2072112, 171240)
   frame('still', 0, 0)
@@ -652,4 +679,24 @@ test('Streamed buildings reserve spare space but send only the used span on grow
   frame('still after compaction', 0, 0)
   start.visible = true
   frame('return', 2398032, 197760)
+})
+
+test('A cold slab, new attribute and expired edits refill both views without sending unused capacity', (t) => {
+  const { frame, tile, batch } = buildingBatch(t)
+  tile(3, 3)
+  const cold = frame('one triangle', 336, 12)
+  assert.equal(cold.vertex.size, 1024 * 112)
+  tile(3, 3, true)
+  const textured = frame('UV added', 672, 24)
+  assert.notEqual(textured.base, cold.base)
+  assert.equal(textured.vertex, cold.vertex)
+  assert.equal(textured.index, cold.index)
+  // The batch changes while no view draws it. Its capacity stays fixed.
+  for (let i = 0; i < 257; i++) tile(3, 3)
+  batch.update()
+  const resumed = frame('after the log expired', 259 * 3 * 112, 259 * 3 * 4)
+  assert.equal(resumed.base, textured.base)
+  assert.ok(resumed.floor > textured.version)
+  assert.equal(resumed.vertex, cold.vertex)
+  frame('no more edits', 0, 0)
 })

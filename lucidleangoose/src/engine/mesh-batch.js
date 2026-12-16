@@ -244,7 +244,8 @@ function createSlab(names, material, from, anchor, label) {
     free: [], // [start, count], sorted by start
     entries: new Map(), // item -> [{ start, count, g }]
     geometry,
-    partial: { base: ++slabBase, version: 0, floor: 0, log: [], indexCount: 0 },
+    partial: { base: ++slabBase, version: 0, floor: 0, log: [], vertexCount: 0, indexCount: 0 },
+    refill: false,
     written: 0,
   }
   geometry.userData.partial = slab.partial
@@ -262,7 +263,7 @@ function createSlab(names, material, from, anchor, label) {
 }
 
 // New arrays of capacity cap (vertices); the live ranges are copied. New
-// attribute objects, so a renderer uploads the whole buffer once.
+// attribute objects require uploading all rows up to the last live vertex.
 function resizeSlab(slab, cap, compact) {
   const old = slab.geometry.attributes
   const arrays = {}
@@ -280,7 +281,7 @@ function resizeSlab(slab, cap, compact) {
   } else for (const a of slab.names) if (old[a]) arrays[a].set(old[a].array.subarray(0, Math.min(old[a].array.length, cap * SIZE[a])))
   for (const a of slab.names) slab.geometry.setAttribute(a, new BufferAttribute(arrays[a], SIZE[a]))
   slab.cap = cap
-  slab.written += cap * VERTEX_BYTES
+  slab.refill = true
   slab.partial.base = ++slabBase
   slab.partial.log = []
   slab.partial.floor = ++slab.partial.version
@@ -394,6 +395,8 @@ function slabFinish(slab) {
   slab.partial.indexCount = total
   g.setDrawRange(0, total)
   g.boundingSphere = sphere
+  if (slab.refill) slab.written = slab.top * VERTEX_BYTES
+  slab.refill = false
   slab.written += total * 4
 }
 

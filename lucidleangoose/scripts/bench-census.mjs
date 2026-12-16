@@ -385,6 +385,89 @@ export function traceFieldWrites() {
   }
 }
 
+// Match uploaded vertex and index buffers to the slab that actually draws.
+// Track the previous bind across warmup, culling, and individual frame counts.
+export function traceGeometry(match) {
+  const C = window.__census, world = window.player.world
+  const Q = GPUQueue.prototype, P = GPURenderPassEncoder.prototype
+  const write = Q.writeBuffer, vertex = P.setVertexBuffer, index = P.setIndexBuffer
+  const log = world.drawLog, next = C.next
+  const ids = new WeakMap(), previous = new WeakMap(), pending = new WeakMap()
+  let serial = 0, frame = 0, source, row
+  const largest = []
+  function id(buffer) {
+    if (!ids.has(buffer)) ids.set(buffer, ++serial)
+    return ids.get(buffer)
+  }
+  Q.writeBuffer = function (buffer, offset, data, start = 0, size) {
+    if (buffer.label?.includes(match) && /^Mesh (vertex|index) · /.test(buffer.label)) {
+      const stride = data.BYTES_PER_ELEMENT ?? 1
+      let rec = pending.get(buffer)
+      if (rec?.frame !== frame) {
+        rec = { frame, bytes: 0, writes: 0 }
+        pending.set(buffer, rec)
+      }
+      rec.bytes += size == null ? data.byteLength - start * stride : size * stride
+      rec.writes++
+    }
+    return write.apply(this, arguments)
+  }
+  world.drawLog = function (mesh, mirrored, shadow) {
+    log?.call(this, mesh, mirrored, shadow)
+    source = mesh.geometry?.userData?.partial ? mesh : null
+  }
+  P.setVertexBuffer = function (slot, buffer) {
+    if (slot === 0) {
+      row = null
+      if (source && buffer?.label?.startsWith('Mesh vertex · ') && buffer.label.includes(match)) {
+        const g = source.geometry, p = g.userData.partial
+        const before = previous.get(g)
+        const now = { buffer: id(buffer), capacity: buffer.size, base: p.base, version: p.version }
+        previous.set(g, now)
+        const v = pending.get(buffer)
+        pending.delete(buffer)
+        row = { frame, mesh: source.id, name: buffer.label.slice('Mesh vertex · '.length),
+          before: before ?? null, now, floor: p.floor, span: p.vertexCount ?? null,
+          vertex_bytes: v?.frame === frame ? v.bytes : 0, vertex_writes: v?.frame === frame ? v.writes : 0,
+          index_count: p.indexCount }
+      }
+      source = null
+    }
+    return vertex.apply(this, arguments)
+  }
+  P.setIndexBuffer = function (buffer) {
+    if (row) {
+      const i = pending.get(buffer)
+      pending.delete(buffer)
+      row.index_buffer = id(buffer)
+      row.index_capacity = buffer.size
+      row.index_bytes = i?.frame === frame ? i.bytes : 0
+      row.bytes = row.vertex_bytes + row.index_bytes
+      if (row.bytes) (C.frame.geometry ??= []).push(row)
+      row = null
+    }
+    return index.apply(this, arguments)
+  }
+  C.next = () => {
+    if (C.frame.geometry) {
+      largest.push(...C.frame.geometry)
+      largest.sort((a, b) => b.bytes - a.bytes)
+      if (largest.length > 16) largest.length = 16
+    }
+    frame++
+    next()
+  }
+  C.stopGeometry = () => {
+    world.drawLog = log
+    Q.writeBuffer = write
+    P.setVertexBuffer = vertex
+    P.setIndexBuffer = index
+    C.next = next
+    delete C.stopGeometry
+    return { match, frames: frame, largest }
+  }
+}
+
 // Optional trace for instanced geometry. A label can name several GPU buffers. Associate
 // writes with the buffer actually bound at slot 1, then read the source versions at draw.
 export function traceInstances({ match, refresh }) {
@@ -558,6 +641,7 @@ export function frameSummary(frames, width, height, samples = false) {
     const casters = frames[per.indexOf(peak)].passes.find((p) => p.casters)?.casters
     if (casters) out.peak_shadow_casters = casters
   }
+  if (frames.some(f => f.geometry)) out.geometry_frames = frames.map(f => f.geometry ?? [])
   if (frames.some(f => f.instances)) out.instance_frames = frames.map(f => f.instances ?? {})
   // The largest uploads of the median draw frame, KiB.
   out.uploads_kb = Object.fromEntries(
@@ -612,6 +696,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
       }
     }, String(o.scale ?? '0.5'))
     if (o['trace-fields']) await page.evaluate(traceFieldWrites)
+    if (o['trace-geometry']) await page.evaluate(traceGeometry, o['trace-geometry'])
     log('loaded')
     for (const step of scenario.steps ?? []) {
       try {
@@ -635,6 +720,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     log(quiet == null ? 'settled (still streaming at the cap)' : 'settled, quiet after ' + quiet + ' s')
     if (o['refresh-shadow']) result.refresh_shadow = true
     const frames = await countFrames(page, Number(o.frames) || 4, cap, !!result.refresh_shadow, o['trace-instances'])
+    if (o['trace-geometry']) result.geometry_trace = await page.evaluate(() => window.__census.stopGeometry())
     if (o['trace-fields']) await page.evaluate(() => window.__census.stopFieldTrace())
     if (result.refresh_shadow && !frames[0]?.passes.some((p) => p.label === 'Sun shadow map'))
       throw Error('No sun shadow pass on the requested frame. Check the sun and shadow layer.')

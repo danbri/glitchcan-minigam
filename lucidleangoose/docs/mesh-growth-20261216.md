@@ -5,9 +5,9 @@ This is a controlled reproduction of one possible cause of the
 The live trace grouped writes by material name and cannot identify the cause
 of that particular frame. The recordings below use a single batch.
 
-Run `node --test --test-isolation=none tests/mesh-batch.test.js tests/gpu-economy.test.js`.
+Run `node --test --test-isolation=none tests/mesh-batch.test.js tests/gpu-economy.test.js tests/budgets.test.js tests/bench.test.js`.
 The recording device checks the submitted index array and the position of
-every referenced vertex against the batch after each change. All 18 cases
+every referenced vertex against the batch after each change. All 40 cases
 passed in the trial checkout. No app files changed. No on-device timing yet.
 
 | Event | Old vertex bytes | Trial vertex bytes | Old index bytes | Trial index bytes |
@@ -29,10 +29,27 @@ the first 20,301 rows, including any internal holes. The index buffer takes
 copies all 18,501 previous vertices from the CPU. Returning after compaction
 gets no saving because the new capacity equals the used span.
 
-Before merging, check a cold first draw of a partially empty batch, expiry of
-the change log while out of view, a second draw after an attribute is added,
-mirror and main view agreement and a normal streamed aerial run with
-`--samples --frames 24`. Compare total traffic, draw count, memory and upload
-peaks. Check for extra copies on the device if retaining the old prefix.
-Keep vertex order, tile replacement and all draw ranges intact. A buffer
-resize alone does not prove that the renderer had the old data on the GPU.
+The recorder also checks the vertex and index buffers bound on each indexed
+draw in both the main and mirror passes. One triangle in a new batch sends
+336 vertex bytes and 12 index bytes. Adding texture coordinates, and drawing
+after 257 changes out of view, both restore the current values. The latter
+case has lost the first change from the 256-entry log.
+
+## Streamed aerial view
+
+[Earlier run](perf-census-20261216/2026-12-16-8d47fe8-gate-alpha-aerial.json)
+and [first trial](perf-census-20261216/2026-12-16-7ef7d92-gate-used-span.json).
+Each run counts 24 frames in Chromium with SwiftShader, the Quest preset and
+a 480 × 300 canvas after the scene settles.
+
+| Run | Draws median / max | Triangles median / max | Upload bytes median / max | Total bytes | GPU buffers MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8d47fe8 | 98 / 141 | 485,993 / 692,427 | 365,560 / 4,583,276 | 13,398,772 | 76.4 |
+| 7ef7d92 | 99 / 142 | 486,408 / 692,612 | 388,528 / 460,144 | 9,142,116 | 77.0 |
+
+Both runs pass. The second run has a higher median and did not reproduce the
+large upload. The two samples do not contain the same tile changes. Do not
+credit the entire peak difference to the patch. Trace each buffer on a new
+run with `--trace-geometry 'Moglob cells' --samples --frames 24`. Check for
+extra copies on the device if retaining the old prefix. A resize alone does
+not prove that the renderer had the old data on the GPU.

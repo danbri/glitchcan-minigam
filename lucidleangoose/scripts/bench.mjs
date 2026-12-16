@@ -28,6 +28,7 @@
 //   --refresh-shadow on a sunlit globe requests one explicit shadow refresh in the first counted frame.
 //   --samples also keeps buffer and texture bytes for each frame of a census or gate.
 //   --trace-fields counts uploaded field rows and vectors that differ from the preceding CPU write.
+//   --trace-geometry <label substring> keeps merged slab writes and the largest 16 including warmup.
 //   --trace-instances <label substring> records per-buffer [offset, size] writes in bytes and bound mesh versions for each counted frame.
 //   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
 //        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
