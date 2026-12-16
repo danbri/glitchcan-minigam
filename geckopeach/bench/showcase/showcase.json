@@ -1,5 +1,5 @@
 {
- "engine": "d6aa7cb4",
+ "engine": "7df31151",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 10,
+   "right": 11,
    "sentences": [
     {
      "i": 5,
@@ -32,6 +32,11 @@
      "i": 9,
      "text": "Read verse out loud for pleasure.",
      "src": "bench/showcase/man-09.mp3"
+    },
+    {
+     "i": 12,
+     "text": "Sickness kept him home the third week.",
+     "src": "bench/showcase/man-12.mp3"
     },
     {
      "i": 17,
@@ -67,7 +72,7 @@
   },
   "woman": {
    "n": 30,
-   "right": 6,
+   "right": 7,
    "sentences": [
     {
      "i": 5,
@@ -88,6 +93,11 @@
      "i": 17,
      "text": "Hop over the fence and plunge in.",
      "src": "bench/showcase/woman-17.mp3"
+    },
+    {
+     "i": 23,
+     "text": "The show was a flop from the very start.",
+     "src": "bench/showcase/woman-23.mp3"
     },
     {
      "i": 26,
