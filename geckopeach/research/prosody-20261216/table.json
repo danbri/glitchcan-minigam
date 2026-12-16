@@ -1,0 +1,442 @@
+[
+ {
+  "cond": "A",
+  "voice": "man",
+  "wer_clean": 20.6,
+  "d_clean": 0.0,
+  "se_clean": 0.0,
+  "wer_tel": 26.7,
+  "d_tel": 0.0,
+  "se_tel": 0.0,
+  "mos": 3.42,
+  "d_mos": 0.0,
+  "se_mos": 0.0,
+  "parakeet-tdt": [
+   9.9,
+   16.3
+  ],
+  "whisper-small": [
+   19.8,
+   27.3
+  ],
+  "moonshine-base": [
+   25.0,
+   33.7
+  ],
+  "hubert-large": [
+   27.5,
+   29.8
+  ]
+ },
+ {
+  "cond": "D",
+  "voice": "man",
+  "wer_clean": 35.1,
+  "d_clean": 14.6,
+  "se_clean": 3.5,
+  "wer_tel": 44.2,
+  "d_tel": 17.5,
+  "se_tel": 4.0,
+  "mos": 3.16,
+  "d_mos": -0.27,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   17.5,
+   32.4
+  ],
+  "whisper-small": [
+   32.2,
+   46.5
+  ],
+  "moonshine-base": [
+   41.8,
+   48.2
+  ],
+  "hubert-large": [
+   49.1,
+   49.8
+  ]
+ },
+ {
+  "cond": "DF",
+  "voice": "man",
+  "mos": 3.09,
+  "d_mos": -0.33,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   22.8,
+   35.9
+  ],
+  "moonshine-base": [
+   43.0,
+   56.9
+  ]
+ },
+ {
+  "cond": "DFE",
+  "voice": "man",
+  "wer_clean": 40.7,
+  "d_clean": 20.2,
+  "se_clean": 3.6,
+  "wer_tel": 50.3,
+  "d_tel": 23.5,
+  "se_tel": 4.4,
+  "mos": 3.15,
+  "d_mos": -0.27,
+  "se_mos": 0.05,
+  "parakeet-tdt": [
+   24.4,
+   38.4
+  ],
+  "whisper-small": [
+   35.4,
+   47.0
+  ],
+  "moonshine-base": [
+   44.2,
+   54.5
+  ],
+  "hubert-large": [
+   59.0,
+   61.2
+  ]
+ },
+ {
+  "cond": "E",
+  "voice": "man",
+  "wer_clean": 19.5,
+  "d_clean": -1.0,
+  "se_clean": 0.9,
+  "wer_tel": 23.6,
+  "d_tel": -3.1,
+  "se_tel": 1.0,
+  "mos": 3.47,
+  "d_mos": 0.05,
+  "se_mos": 0.01,
+  "parakeet-tdt": [
+   9.6,
+   16.1
+  ],
+  "whisper-small": [
+   18.8,
+   22.6
+  ],
+  "moonshine-base": [
+   23.1,
+   30.7
+  ],
+  "hubert-large": [
+   26.6,
+   25.1
+  ]
+ },
+ {
+  "cond": "F",
+  "voice": "man",
+  "wer_clean": 24.3,
+  "d_clean": 3.7,
+  "se_clean": 1.7,
+  "wer_tel": 27.5,
+  "d_tel": 0.7,
+  "se_tel": 1.5,
+  "mos": 3.41,
+  "d_mos": -0.01,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   11.4,
+   14.8
+  ],
+  "whisper-small": [
+   25.9,
+   29.3
+  ],
+  "moonshine-base": [
+   28.7,
+   33.5
+  ],
+  "hubert-large": [
+   31.1,
+   32.3
+  ]
+ },
+ {
+  "cond": "H",
+  "voice": "man",
+  "mos": 3.37,
+  "d_mos": -0.05,
+  "se_mos": 0.02,
+  "parakeet-tdt": [
+   11.1,
+   19.1
+  ],
+  "moonshine-base": [
+   32.9,
+   41.6
+  ]
+ },
+ {
+  "cond": "V",
+  "voice": "man",
+  "mos": 3.31,
+  "d_mos": -0.11,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   14.3,
+   15.9
+  ],
+  "moonshine-base": [
+   29.2,
+   40.9
+  ]
+ },
+ {
+  "cond": "VF",
+  "voice": "man",
+  "mos": 3.29,
+  "d_mos": -0.14,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   16.0,
+   21.4
+  ],
+  "moonshine-base": [
+   33.3,
+   44.1
+  ]
+ },
+ {
+  "cond": "kokoro",
+  "voice": "man",
+  "mos": 4.2,
+  "d_mos": 0.77,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   1.0,
+   2.9
+  ],
+  "moonshine-base": [
+   3.9,
+   6.4
+  ]
+ },
+ {
+  "cond": "A",
+  "voice": "woman",
+  "wer_clean": 23.6,
+  "d_clean": 0.0,
+  "se_clean": 0.0,
+  "wer_tel": 30.7,
+  "d_tel": 0.0,
+  "se_tel": 0.0,
+  "mos": 3.0,
+  "d_mos": 0.0,
+  "se_mos": 0.0,
+  "parakeet-tdt": [
+   17.9,
+   23.4
+  ],
+  "whisper-small": [
+   18.1,
+   24.8
+  ],
+  "moonshine-base": [
+   30.0,
+   39.3
+  ],
+  "hubert-large": [
+   28.2,
+   35.4
+  ]
+ },
+ {
+  "cond": "D",
+  "voice": "woman",
+  "wer_clean": 43.7,
+  "d_clean": 20.2,
+  "se_clean": 4.2,
+  "wer_tel": 54.8,
+  "d_tel": 24.1,
+  "se_tel": 3.6,
+  "mos": 2.64,
+  "d_mos": -0.36,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   33.6,
+   44.1
+  ],
+  "whisper-small": [
+   42.5,
+   61.0
+  ],
+  "moonshine-base": [
+   46.6,
+   59.4
+  ],
+  "hubert-large": [
+   52.2,
+   54.8
+  ]
+ },
+ {
+  "cond": "DF",
+  "voice": "woman",
+  "mos": 2.41,
+  "d_mos": -0.59,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   42.3,
+   51.3
+  ],
+  "moonshine-base": [
+   61.6,
+   64.2
+  ]
+ },
+ {
+  "cond": "DFE",
+  "voice": "woman",
+  "wer_clean": 52.1,
+  "d_clean": 28.5,
+  "se_clean": 3.5,
+  "wer_tel": 63.2,
+  "d_tel": 32.5,
+  "se_tel": 3.9,
+  "mos": 2.47,
+  "d_mos": -0.53,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   39.5,
+   59.1
+  ],
+  "whisper-small": [
+   53.8,
+   65.5
+  ],
+  "moonshine-base": [
+   54.1,
+   63.9
+  ],
+  "hubert-large": [
+   60.8,
+   64.3
+  ]
+ },
+ {
+  "cond": "E",
+  "voice": "woman",
+  "wer_clean": 23.6,
+  "d_clean": 0.1,
+  "se_clean": 0.8,
+  "wer_tel": 31.2,
+  "d_tel": 0.4,
+  "se_tel": 1.2,
+  "mos": 3.02,
+  "d_mos": 0.02,
+  "se_mos": 0.02,
+  "parakeet-tdt": [
+   15.1,
+   23.0
+  ],
+  "whisper-small": [
+   20.5,
+   27.4
+  ],
+  "moonshine-base": [
+   30.3,
+   37.8
+  ],
+  "hubert-large": [
+   28.8,
+   36.4
+  ]
+ },
+ {
+  "cond": "F",
+  "voice": "woman",
+  "wer_clean": 27.1,
+  "d_clean": 3.5,
+  "se_clean": 1.4,
+  "wer_tel": 33.2,
+  "d_tel": 2.4,
+  "se_tel": 2.6,
+  "mos": 2.76,
+  "d_mos": -0.24,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   15.5,
+   18.1
+  ],
+  "whisper-small": [
+   26.4,
+   36.3
+  ],
+  "moonshine-base": [
+   32.9,
+   41.5
+  ],
+  "hubert-large": [
+   33.4,
+   36.7
+  ]
+ },
+ {
+  "cond": "H",
+  "voice": "woman",
+  "mos": 2.75,
+  "d_mos": -0.26,
+  "se_mos": 0.03,
+  "parakeet-tdt": [
+   19.2,
+   22.6
+  ],
+  "moonshine-base": [
+   31.6,
+   39.3
+  ]
+ },
+ {
+  "cond": "V",
+  "voice": "woman",
+  "mos": 2.87,
+  "d_mos": -0.13,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   18.0,
+   24.6
+  ],
+  "moonshine-base": [
+   32.2,
+   42.4
+  ]
+ },
+ {
+  "cond": "VF",
+  "voice": "woman",
+  "mos": 2.61,
+  "d_mos": -0.4,
+  "se_mos": 0.04,
+  "parakeet-tdt": [
+   25.3,
+   32.4
+  ],
+  "moonshine-base": [
+   39.1,
+   43.5
+  ]
+ },
+ {
+  "cond": "kokoro",
+  "voice": "woman",
+  "mos": 4.13,
+  "d_mos": 1.12,
+  "se_mos": 0.05,
+  "parakeet-tdt": [
+   1.0,
+   3.1
+  ],
+  "moonshine-base": [
+   4.3,
+   4.7
+  ]
+ }
+]
