@@ -81,3 +81,15 @@ chimera,CHIMERA male,,man,whisper-small,22.2
 chimera,CHIMERA female,,woman,whisper-small,22.6
 formant-dcbfb533,Geckopeach formant backend,,man,whisper-small,22.2
 hybrid-dcbfb533,Geckopeach hybrid backend,,man,whisper-small,20.9
+ecb614bb,knob search,2026-12-16T00:15:46+00:00,man,parakeet-tdt,9.8
+ecb614bb,knob search,2026-12-16T00:15:46+00:00,woman,parakeet-tdt,17.5
+8c2faeed,"fricatives, glides",2026-12-16T01:32:17+00:00,man,parakeet-tdt,9.4
+8c2faeed,"fricatives, glides",2026-12-16T01:32:17+00:00,woman,parakeet-tdt,15.0
+formant-a990a3d6,Geckopeach formant backend,,man,parakeet-tdt,18.4
+hybrid-a990a3d6,Geckopeach hybrid backend,,man,parakeet-tdt,14.5
+ecb614bb,knob search,2026-12-16T00:15:46+00:00,man,whisper-small,19.7
+ecb614bb,knob search,2026-12-16T00:15:46+00:00,woman,whisper-small,17.9
+8c2faeed,"fricatives, glides",2026-12-16T01:32:17+00:00,man,whisper-small,21.4
+8c2faeed,"fricatives, glides",2026-12-16T01:32:17+00:00,woman,whisper-small,19.2
+formant-a990a3d6,Geckopeach formant backend,,man,whisper-small,22.6
+hybrid-a990a3d6,Geckopeach hybrid backend,,man,whisper-small,26.1
