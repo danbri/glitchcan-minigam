@@ -179,3 +179,10 @@ is now "loops" (was "whoops"), "stunned" now "views on" for Whisper (was right),
 - /b/ release speed before /r/ and rounded vowels is still 2-4 times slower than ARCTIC; labRelAp did not help.
   A change of the lip articulator speed itself (OMEGA.lipAp) would touch every labial.
 - Woman /g/ (3 errors) is untouched.
+
+## 10. WER history and showcase
+
+Commit 7558f788 ("velum in nasal+stop") is in `geckopeach/tools/wer-history.py`; 30 held-out sentences, one run each
+(noisier than the paired tests above), against the previous point 1a10f377: man Parakeet 7.3 -> 7.3, Whisper 14.1 ->
+13.7; woman Parakeet 10.3 -> 10.3, Whisper 14.1 -> 14.5 (one word). Showcase: man 11 of 30 sentences fully right on
+both judges, woman 9 of 30 (was 10). Chart: https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html
