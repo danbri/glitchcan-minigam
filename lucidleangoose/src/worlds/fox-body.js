@@ -112,7 +112,7 @@ const FOX_SPEC = {
 }
 
 /**
- * The gallop that sets the limb muscles' strength (docs/fox-body-20261216.md, section 11; the sources there):
+ * The gallop that sets the limb muscles' strength (docs/fox-body-20261216.md, section 8; the sources there):
  * foreShare, the fore pair's share of the body weight's impulse in a steady gallop (Walter and Carrier 2009, J Exp
  * Biol 212: 56 to 64 per cent); duty, the stance share at the top gallop (GAITS below, 4 m/s and up); reserve, the
  * named factor: a joint's peak isometric torque over its peak stance moment in that gallop.

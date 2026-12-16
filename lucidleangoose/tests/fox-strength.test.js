@@ -1,6 +1,6 @@
 // The fox's limb strength from the gallop's stance moments (fox-body.js foxStrength, GALLOP) and the legs' abduction
 // joint (withAbduction): the derivation, and the simulated paws (fox-slip.mjs --sim) and trunk that they fix.
-// Record: docs/fox-body-20261216.md, section 11. Skill: skills/tetrapods/SKILL.md, "The fox".
+// Record: docs/fox-body-20261216.md, section 8. Skill: skills/tetrapods/SKILL.md, "The fox".
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'

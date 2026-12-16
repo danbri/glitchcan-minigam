@@ -120,7 +120,7 @@ second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip
   the 2x2 tangential rows clamped to `μ λn`.
 - **Soft normal, from the pad's spring-damper.** A hard normal (Baumgarte push-out) made a standing body chaotic.
   The implicit spring-damper as compliance (`γ = 1/(h (c + h k))`, target `k pen / (c + h k)`; `soft.k`, `soft.c`)
-  is stable, but the trunk still rings without extra trunk damping (`trunkDamping`: 10 fox, 3 Crumble). Open.
+  is stable, but the trunk still rings without extra trunk damping (`trunkDamping`: 20 fox since the strength change, 3 Crumble). Open.
 - **Speculative contact stops the bounce.** A foot that will reach the ground in this substep is a contact now; it
   stops at the surface and does not go in and spring out. Touchdowns a stance: Crumble 1.0, the fox's trot 1.0 to 1.1.
 - **Never ask a holding end up** (`press: 0`): a height correction that lifts a stance foot unloads it, and an
@@ -143,7 +143,8 @@ second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip
   frame's real turn and drift (the people: the root's move and the pelvis's sway; the fox: its yaw rate), or a held
   foot is carried round with the body in a turn. A limb with no abduction joint gets only the along-body part: a
   planar leg cannot follow the sideways part, and asking it made the fox's paw skid and land again (1.11 to 1.67
-  touchdowns). The real fix for the fox is abduction on its legs.
+  touchdowns). The fox has abduction now (`RED_FOX.abduct`, strength 2 body weights): slow turning trot 0.23 to
+  0.10 of the stride (size 1); size 4 0.42 to 0.31 (still far off: 1.6 rad/s in Froude time).
 - **Sole points** (`limb.sole`: `{ length, offset, prefer }` on the last segment): the contact is on the lowest point,
   with a hysteresis; on a roll the anchor moves to the new point and the end's velocity is not updated that substep.
 - **Whole-body drive and the stance controller**: on a stance joint the drive gives no angle and no torque; with
@@ -152,4 +153,17 @@ second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip
   people use `heightV` only (`heightA` made 7 cm dips). On the fox `vmc` made the gallop's sag worse (16 to 19 %).
 - **Fox gallop sag is muscle strength** (section 9): at a stance share of 0.28 the feed-forward asks more than the
   agonists can give in 23 % of the stance samples. Trunk damping or solver settings only move it from 14 % to 6 %.
+  Since 2026-12-16 (record `docs/fox-body-20261216.md` section 8) the fox's elbow, carpus, knee and hock take their
+  strength from the gallop's sourced weight share and the skeleton's levers with a named reserve factor 2: sag at
+  4.5 m/s 14 % to 2.2 %, but simulated gallop slip stays 0.06 to 0.11 with 1.2 to 1.6 touchdowns. The rest is stance
+  control, not strength: a paw that is late to land is handed to the CPG's stance command, which lifts it again.
+- **`m.gain` (anatomy.js, optional, default 1)**: scales one muscle's tone and reflexes in its activation, so a
+  muscle made stronger keeps the reflex stiffness it was tuned with (the fox sets it from `spec.muscle.reflexAt`).
+  Without it, the stronger fox bounced at the walk and trot. Every muscle record carries the field: a field on some
+  records only made the hot loop polymorphic (anatomy time x2, +0.9 MB a frame).
+- **`withAbduction` cost on the solver**: one more joint, two muscles and one more column a leg: +0.11 ms a fox
+  (seven pack foxes 2.22 to 3.01 ms median, `docs/fox-body/strength/bench/`). Abductor strength 6 (the default) made
+  the fox's drawn slow trot bounce; 2 does not.
+- Tried and dropped (2026-12-16): a "seek" stance option (a stance end with no contact keeps reaching down along the
+  swing's last target): it removed the second touchdown in one trace but not on average.
 
