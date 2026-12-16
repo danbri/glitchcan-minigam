@@ -1009,6 +1009,28 @@ Record: docs/geckopeach-spectrum-20261216.md
   clips). Retraining reproduces vowels.json byte for byte when nothing changed: use that to check a copy.
 - The four ASR judges took 80 min for two conditions (Whisper small.en the slow one) on the shared cores.
 
+## Consonants after the plateau (2026-12-16)
+
+Record: docs/geckopeach-errors-20261215.md, "Consonants after the plateau"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md); scripts and tables
+`research/consonants-20261216/` (`run.sh`: render + 4 judges + UTMOS22 + classes; `cmp4.py`: the four-judge rule).
+- Taken: `srcFront` 0.3 (a burst or release noise goes to the first section in front of the closure at least 0.3 cm^2
+  wide; at `at + 1` it sat inside a tongue-body closure and /k/ bursts were 10-30 dB weak) and `vBurst` 2 for all
+  voices; for the man only (`voices.js` `plan`) half-voiced word-initial /b d g/ closures with a stronger release
+  (`vOnsetVoicing` 0.5, `vBurst` 4: bdl onset /b/ is 31% unvoiced with a 28 dB rise; the engine's was a murmur heard
+  as /r w/) and a dark /l/ (`lBodyDeg` 0.8 at 0.5, `lDur` 1.4, `lLead` 0.04: mid F2 970 Hz, bdl 930).
+  Man held-out: Parakeet 9.4 > 8.5, Whisper 21.4 > 16.7; four-judge mean -0.67 (man), -0.57 (woman).
+- `voices.js` `plan: {GESTURE_KNOBS, CONS_KNOBS}` overrides planner knobs for one voice during `plan()`. Use it when a
+  change passes for one voice and costs another (here UTMOS22 of the woman). Knobs read at render time in
+  tract-core.js are not covered. A knob file does not override a voice's `plan` entry.
+- Screen UTMOS22 first (render 7 s, MOS 1 min, `mscreen.sh`): it rejected half of the candidates before 20 min of judges.
+- HuBERT (no LM) went against the man on every /l/ and /b d g/ variant (within 2 SE); watch it on the next change.
+- Not taken: /w/ at bdl's formants, even with /l/ at bdl's F2, is heard as /l/ (M2 worse than M1 by 1.0); `gBurst`,
+  `vExpandEnd` (no change to the /g/ burst; the voice bar covers it). Constriction gestures of the tongue body before
+  or after a velar must wait for the velar release (`glideBodyWait`; the /l/ body waits always), or the closure opens early.
+- Faults (do not reintroduce): a source placed at `at + 1` behind a wide closure; a tongue-body gesture led into a
+  velar closure.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

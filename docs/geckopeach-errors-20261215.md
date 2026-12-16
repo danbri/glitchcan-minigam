@@ -556,3 +556,105 @@ give renders byte-identical to the E4 renders (100 clips). `lipJet` and `contact
 him" > "kept in"). The flash at fricative > obstruent boundaries (man 37% against bdl 13%) is fixed by `lipJet` and
 `contactAfterC` but those cost Whisper /s z/ codas; a narrower rule is untried. /ch/ centroid: `shLipLen` 0.14 with
 `paPkDb` -13 matches bdl and slt but was not judged alone on this master.
+
+## Consonants after the plateau: voiced stops, /l/, source position (2026-12-16)
+
+Engine before: master `9f9cc3cf` (E4 of the section above, renders byte-identical to it). Man history on the 30
+held-out sentences (Parakeet / Whisper small.en, clean): 9.0 / 19.2 (`dcbfb533`), 9.8 / 19.7 (`ecb614bb`), 9.4 / 21.4
+(`8c2faeed`). Method: the 50 Harvard sentences of `tools/errors/` rendered at 48 kHz, four judges (Whisper small.en,
+Parakeet-TDT, Moonshine base, HuBERT large) x clean and telephone, UTMOS22; corpus WER per judge-condition, paired
+bootstrap SE over sentences (2000 draws), the four-judge rule (best mean change, no cell worse than 2 SE, UTMOS22 not
+down by 2 SE). Scripts, knob files, tables and class lists:
+`geckopeach/research/consonants-20261216/` (`run.sh`, `runm.sh` man only, `cmp4.py`, `mos.py`, `mscreen.sh`).
+Recordings: CMU ARCTIC bdl and slt (the same scratch sets as "Fricatives and glides").
+
+### Causes found (measured)
+
+1. Word-initial /b d g/ had a closure as loud as a nasal murmur and no release. bdl stressed onset /b/: silent part of
+   the closure 28 ms, voice bar -15.6 dB re the vowel's 60-400 Hz band, voiced share 0.69, rise at the release 27.6 dB
+   in 15 ms; engine 3 ms, -10.3 dB, 1.00, 19.8 dB (`tools/errors/stops.py measure`, 60 ARCTIC sentences). A slow,
+   small rise into the vowel is the cue of a sonorant: "books" heard as "rooks", "works", "whips".
+2. The voiced release had no burst. The harness's `vStopExpand` 0.8 caps the oral pressure in a /b d g/ closure at
+   0.2 of lung pressure, and the transient scales with that pressure (`min(1.5, 1.4 Po)`): in "bind" the 2-8 kHz rise
+   at the release was 12 dB under the vowel's own high band. bdl /d/ bursts are -2 to -4 dB re the vowel at 2-6 kHz;
+   the engine's -9 to -14.
+3. Bursts and release noise were injected at the section next to the narrowest one (`at + 1`). Behind a wide closure
+   (the tongue body, bump half-width 0.11 of the tract) that section is still inside the constriction: a velar
+   transient came out 10-30 dB under a real one ("A cut.": -53 dB re the loudest frame at the release, -24 dB with the
+   source moved forward). ARCTIC /k/ onsets, level re vowel: bdl -16.8 (front) and -15.6 (back), engine -21.9 and
+   -20.5, with `srcFront` 0.3 -16.1 and -13.4. Coda /k/ now 8 dB over bdl (-13.2 against -21.4); /g/ hardly moved.
+4. /l/ was clear, not dark. Mid-/l/ F2: bdl 926 (V_V), 890 (coda), 966 Hz (onset); engine 1258, 1250, 1398. slt
+   1187, 1206, 1251; woman 1460, 1464, 1648. Static target (closed form) F2 1134 Hz, but the tongue modes (OMEGA 32)
+   need about 90 ms to reach 80% and the /l/ lasted 57-70 ms (bdl 80-110). A body constriction at 0.5 of the tract
+   (`lBodyDeg` 0.8) with lDur 1.4 and lLead 0.04: man 967 / 970 / 997 Hz, F3 2716-2751 (bdl 2739-2864); woman 1154 /
+   1161 / 1187.
+5. /w/ (lead 2 of the task). With /l/ at bdl's F2, /w/ moved to bdl's mid-glide F1/F2/F3 (lips 0.4 cm, lipLen 0.06,
+   body 0.45/0.7, `glideRelease` 0.3; man 791/905 Hz F2, F3 2495-2702) is still heard as /l/ ("swam", "swan", "week",
+   "wide" > "light"). First try (F3 2715-2969, higher than bdl's 2512-2645) was worse (W both-judge errors 10 > 22). The
+   judges separate this /w/ from this /l/ by more than F1-F3: open.
+
+### Knobs added (defaults that keep the old renders in brackets)
+
+`CONS_KNOBS`: `vBurst` [1] (transient and release noise of /b d g/), `vRel` [0.6], `vRelDur` [0.015],
+`vOnsetVoicing` [1] (voicing in a word-initial /b d g/ closure), `vExpandEnd` [0] (end of the cavity expansion before a
+voiced release; tried in screening only), `gBurst` [1], `srcFront` [0] (cm^2: a burst or release noise goes to the
+first section in front of the closure at least this wide), `srcFrontMax` 12. `GESTURE_KNOBS`: `lBodyDeg` [0],
+`lBodyPlace` 0.45, `lLead` [0.01], `lDur` [1], `glideBodyWait` [0] (after /k g/ the body of /l w y/ waits for the
+release; the /l/ body always waits when `lBodyDeg` > 0). Per-voice planner knobs: `voices.js` `plan:
+{GESTURE_KNOBS: {...}, CONS_KNOBS: {...}}`, set for one `plan()` call and restored (only knobs read by the planner;
+`srcFront` is read in tract-core.js at render time and stays global). A knob file applied with Object.assign is
+overridden for that voice by its `plan` entry.
+
+### Variants (B - A in WER points against base, 50 sentences; mean over 4 judges x 2 conditions)
+
+| variant | knobs | man mean | woman mean | rule | UTMOS22 man / woman |
+|---|---|---|---|---|---|
+| LW | /l/ (l3) + first /w/ | +0.95 | +2.45 | fail (HuBERT tel +5.1 man; woman 2 cells) | -0.011 / -0.032 |
+| B | vOnsetVoicing 0.5, vBurst 4 | -0.80 | +0.22 | pass; woman UTMOS fail | -0.024 ± 0.013 / -0.043 ± 0.013 |
+| L | lBodyDeg 0.8, lBodyPlace 0.5, lDur 1.4, lLead 0.04 | -0.25 | +0.10 | pass; woman UTMOS fail (-0.033 ± 0.016) | +0.001 / -0.033 |
+| LW3 | L + /w/ at bdl F1-F3, glideRelease 0.3, glideBodyWait 1 | -0.10 | +1.18 | fail (HuBERT tel +5.1 man) | -0.004 / -0.040 |
+| S | srcFront 0.3 | +0.22 | -0.29 | fail (woman Whisper tel +2.3 ± 1.1) | +0.013 ± 0.004 / +0.007 ± 0.004 |
+| B5 | srcFront 0.3, vBurst 2 | -0.03 | -0.57 | pass | +0.021 ± 0.008 / +0.016 ± 0.008 |
+| M1 (man) | B + L | -0.86 | - | pass | -0.022 ± 0.015 |
+| M2 (man) | B + LW3 | +0.16 | - | pass, worse than M1 by +1.0 | -0.028 |
+| M3 (man) | B + L + srcFront 0.3 | -0.67 | - | pass | -0.015 ± 0.015 |
+
+UTMOS22 screening only (render + MOS, no judges), mean change man / woman: vBurst 4 -0.015 / -0.032 (± 0.011-0.013);
+vOnsetVoicing 0.5 -0.010 / -0.013 (± 0.004); vBurst 2 +0.007 / +0.007; srcFront 0.6 +0.018 / +0.010; vExpandEnd 0.025
++0.008 / +0.006; /l/ without lDur -0.015 woman. So the stronger voiced release and the half-voiced closure cost the woman
+naturalness; the /l/ length does too. Measured, not judged: `vBurst` up to 12 and `gBurst` 3 did not raise the ARCTIC
+/g/ burst spectrum (the voice bar covers it); `vExpandEnd` 0.02-0.03 raised the /g/ release pressure from 0.43 to 0.71
+of lung pressure but not the burst level.
+
+### Taken (defaults now)
+
+Global: `srcFront` 0.3, `vBurst` 2 (B5). Man only (`voices.js` man `plan`): `vOnsetVoicing` 0.5, `vBurst` 4, `lBodyDeg`
+0.8, `lBodyPlace` 0.5, `lDur` 1.4, `lLead` 0.04 (with the global srcFront this is M3). The woman, boy and girl render with
+B5. Renders are byte-identical to the M3 (man) and B5 (woman) renders that were judged (100 clips). /w/ unchanged.
+
+Four judges, corpus WER %, base > taken (± paired SE of the difference):
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 18.3 > 14.8 (-3.6 ± 1.5) | 22.4 > 19.8 (-2.5 ± 1.9) | 18.3 > 19.3 (+1.0 ± 1.6) | 21.9 > 23.2 (+1.3 ± 1.0) |
+| Parakeet-TDT | 7.6 > 6.6 (-1.0 ± 0.8) | 12.0 > 9.4 (-2.5 ± 1.6) | 13.5 > 12.5 (-1.0 ± 1.8) | 17.0 > 15.0 (-2.0 ± 1.7) |
+| Moonshine base | 23.2 > 24.2 (+1.0 ± 2.6) | 30.8 > 29.5 (-1.3 ± 2.2) | 28.8 > 26.2 (-2.5 ± 1.8) | 33.8 > 33.3 (-0.5 ± 1.2) |
+| HuBERT large | 24.9 > 27.5 (+2.5 ± 1.9) | 26.2 > 28.2 (+2.0 ± 2.1) | 27.2 > 28.0 (+0.8 ± 0.9) | 29.8 > 28.2 (-1.5 ± 1.4) |
+| mean | -0.67 | | -0.57 | |
+| UTMOS22 | 3.429 > 3.414 (-0.015 ± 0.015) | | 2.995 > 3.011 (+0.016 ± 0.008) | |
+
+The 30 held-out sentences alone (the WER-history set): man Parakeet 9.4 > 8.5, Whisper 21.4 > 16.7 (clean; -4.7 ± 1.3),
+tel 13.2 > 9.8 and 24.4 > 23.5; HuBERT clean 26.1 > 29.1 (+3.0 ± 2.7), tel 26.9 > 31.2 (+4.3 ± 2.9). Woman: mean 0.00.
+HuBERT (no language model) is the one judge that moves against the man on every variant with the /l/ or /b d g/ change
+(within 2 SE each time); its changed words are spread ("cow" > "pow", "cool" > "pool" in one sentence; no single word class).
+
+Error classes (both judges, man + woman, clean + tel), base > taken: stop 44 > 33, stressed vowels 28 > 25, fric 23 >
+18, affr 10 > 9, glide 10 > 7, unstressed vowels 10 > 6, nasal 8 > 6, liquid 8 > 7; total 141 > 111. Man alone: stop
+17 > 12, fric 12 > 6, stressed vowels 11 > 8, glide 6 > 4, unstressed vowels 4 > 1, affr 4 > 3, liquid 3 > 2, nasal 2
+> 1; total 59 > 37.
+
+### Still open
+
+/w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"
+G>D stay; the velar burst does not rise above the voice bar. /k/ codas are now 8 dB over bdl. The stronger /b d g/
+release costs the woman UTMOS22 (so it is the man's only). Next largest classes: stops 33, stressed vowels 25.

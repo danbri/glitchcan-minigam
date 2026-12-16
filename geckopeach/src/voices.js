@@ -9,7 +9,14 @@
 // (rdLoud) and woman (Rd 2.3, was 0.95; openR 0.2) won UTMOS22 on 30 held-out sentences with no four-judge WER cell
 // worse by 2 SE (2026-12-16; the geckopeach skill, "Voice source"; docs/geckopeach-source-20261216.md).
 export const VOICES = {
-  man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, rdLoud: 0.4, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2 },
+  man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, rdLoud: 0.4, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2,
+    // Articulation of this voice only (planner.js plan(); skill "Consonants after the plateau"): word-initial /b d g/
+    // closures half voiced with a stronger release (CMU ARCTIC bdl), a velarised /l/ (bdl mid-/l/ F2 900-970 Hz).
+    plan: {
+      CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4 },
+      GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
+    },
+  },
   // woman: her own vowel shapes, fitted near the man's (prior, lips at most 2.3 cm; train-vowels.mjs). Until
   // 2026-12-15 she played half the man's shapes (shapes: 'man', shapeMix: 0.5; vowelsFor still supports it).
   // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) matches CMU ARCTIC slt; wall 2.4 (boy 1.6) won the
