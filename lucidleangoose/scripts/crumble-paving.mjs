@@ -1,4 +1,4 @@
-// node scripts/crumble-paving.mjs [other lucidleangoose checkout] [--fine]
+// node scripts/crumble-paving.mjs [other lucidleangoose checkout] [--fine] [--edges]
 // A street check independent of the controller's idea of where the ground is.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -25,7 +25,9 @@ const slabs = Array.from({ length: mesh.count }, (_, id) => {
   const m = mesh.matrix.clone()
   mesh.getMatrixAt(id, m)
   m.premultiply(mesh.matrixWorld)
-  return { id, y: m.elements[13], inverse: m.invert() }
+  const e = m.elements
+  const width = Math.hypot(e[0], e[2]), depth = Math.hypot(e[8], e[10])
+  return { id, y: e[13], width, depth, inverse: m.invert() }
 })
 const q = mesh.position.clone()
 function granite(x, z) {
@@ -48,6 +50,54 @@ function describe({ side, loaded, hits }) {
     lowest: example(sorted[0]), highest: example(sorted.at(-1)) }
 }
 
+// Compare the solver's round end with a finite horizontal panel. An edge
+// can lift the sphere even if the centre is outside the panel. Distances
+// in local panel coordinates must be converted back to metres first.
+function padSupport(x, z, roadY, radius) {
+  let height = 0, centre = false
+  for (const slab of slabs) {
+    if (slab.y <= roadY) continue
+    q.set(x, slab.y, z).applyMatrix4(slab.inverse)
+    const a = Math.max(0, Math.abs(q.x) - 0.5) * slab.width
+    const b = Math.max(0, Math.abs(q.z) - 0.5) * slab.depth
+    const d2 = a * a + b * b
+    if (d2 > radius * radius) continue
+    const lift = slab.y - roadY - radius + Math.sqrt(radius * radius - d2)
+    if (lift > height) {
+      height = lift
+      centre = d2 === 0
+    }
+  }
+  return { height, centre }
+}
+
+function edgeWindow(sim) {
+  return sim.limbs.map(l => ({ limb: l.name, radiusM: l.radius, loaded: 0, centre: 0, edge: 0,
+    clear: 0, firstEdge: null, firstClear: null, minEdgeMm: null, maxEdgeMm: null }))
+}
+
+function measureEdges(actor, rows, c, s, frame) {
+  for (const row of rows) {
+    const l = actor.sim.limb(row.limb)
+    if (!(l.force[1] > 0)) continue
+    row.loaded++
+    const x = actor.position.x + c * l.end[0] + s * l.end[2]
+    const z = actor.position.z - s * l.end[0] + c * l.end[2]
+    const { height, centre } = padSupport(x, z, actor.position.y, l.radius)
+    if (centre) row.centre++
+    else if (height > 0) {
+      row.edge++
+      row.firstEdge ??= frame
+      const mm = round(height * 1000)
+      row.minEdgeMm = Math.min(row.minEdgeMm ?? Infinity, mm)
+      row.maxEdgeMm = Math.max(row.maxEdgeMm ?? 0, mm)
+    } else {
+      row.clear++
+      row.firstClear ??= frame
+    }
+  }
+}
+
 const world = new World()
 try {
   startCrumble(world, doc, undefined, { companion: false })
@@ -55,10 +105,21 @@ try {
   const hands = ['L', 'R'].map(side => ({ side, loaded: 0, hits: [], limb: sim.limb('fore' + side),
     group: field.groups.find(g => g.shapes.some(s => s.id === 'kn2' + side)) }))
   const hz = 60, seconds = 9.5
-  for (let frame = 1; frame <= hz * seconds; frame++) {
+  const edges = process.argv.includes('--edges')
+  const windows = []
+  let rows = edges && edgeWindow(sim)
+  for (let frame = 1; frame <= hz * (edges ? 60 : seconds); frame++) {
     world.step(1 / hz)
-    field.update(crumbleChannels(sim, channels, doc.physics.channels.shapes))
     const c = Math.cos(actor.yaw), s = Math.sin(actor.yaw)
+    if (edges) {
+      measureEdges(actor, rows, c, s, frame)
+      if (frame === hz * seconds || frame === hz * 21 || frame === hz * 60) {
+        windows.push({ throughFrame: frame, routeM: round(actor.distance), rows })
+        rows = edgeWindow(sim)
+      }
+      continue
+    }
+    field.update(crumbleChannels(sim, channels, doc.physics.channels.shapes))
     for (const h of hands) {
       if (!(h.limb.force[1] > 0)) continue
       h.loaded++
@@ -72,8 +133,10 @@ try {
       h.hits.push({ frame, x, z, id: slab.id, y: slab.y, gapMm })
     }
   }
-  console.log(JSON.stringify({ hz, seconds, slabCount: slabs.length, gridM: grid.map(g => g[0]),
-    hands: hands.map(describe) }, null, 2))
+  const slabCount = slabs.length
+  const report = edges ? { hz, slabCount, windows }
+    : { hz, seconds, slabCount, gridM: grid.map(g => g[0]), hands: hands.map(describe) }
+  console.log(JSON.stringify(report, null, 2))
 } finally {
   world.dispose()
 }

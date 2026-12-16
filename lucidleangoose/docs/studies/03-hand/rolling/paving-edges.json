@@ -1,0 +1,168 @@
+{
+  "hz": 60,
+  "slabCount": 1470,
+  "windows": [
+    {
+      "throughFrame": 570,
+      "routeM": 29.476,
+      "rows": [
+        {
+          "limb": "hindL",
+          "radiusM": 0.533333,
+          "loaded": 355,
+          "centre": 0,
+          "edge": 0,
+          "clear": 355,
+          "firstEdge": null,
+          "firstClear": 1,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        },
+        {
+          "limb": "foreL",
+          "radiusM": 0.6,
+          "loaded": 244,
+          "centre": 235,
+          "edge": 9,
+          "clear": 0,
+          "firstEdge": 562,
+          "firstClear": null,
+          "minEdgeMm": 88.606,
+          "maxEdgeMm": 103.838
+        },
+        {
+          "limb": "hindR",
+          "radiusM": 0.533333,
+          "loaded": 380,
+          "centre": 0,
+          "edge": 0,
+          "clear": 380,
+          "firstEdge": null,
+          "firstClear": 18,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        },
+        {
+          "limb": "foreR",
+          "radiusM": 0.6,
+          "loaded": 290,
+          "centre": 290,
+          "edge": 0,
+          "clear": 0,
+          "firstEdge": null,
+          "firstClear": null,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        }
+      ]
+    },
+    {
+      "throughFrame": 1260,
+      "routeM": 58.377,
+      "rows": [
+        {
+          "limb": "hindL",
+          "radiusM": 0.533333,
+          "loaded": 517,
+          "centre": 0,
+          "edge": 0,
+          "clear": 517,
+          "firstEdge": null,
+          "firstClear": 571,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        },
+        {
+          "limb": "foreL",
+          "radiusM": 0.6,
+          "loaded": 297,
+          "centre": 166,
+          "edge": 91,
+          "clear": 40,
+          "firstEdge": 571,
+          "firstClear": 709,
+          "minEdgeMm": 28.073,
+          "maxEdgeMm": 114.044
+        },
+        {
+          "limb": "hindR",
+          "radiusM": 0.533333,
+          "loaded": 469,
+          "centre": 0,
+          "edge": 0,
+          "clear": 469,
+          "firstEdge": null,
+          "firstClear": 571,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        },
+        {
+          "limb": "foreR",
+          "radiusM": 0.6,
+          "loaded": 239,
+          "centre": 184,
+          "edge": 0,
+          "clear": 55,
+          "firstEdge": null,
+          "firstClear": 755,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        }
+      ]
+    },
+    {
+      "throughFrame": 3600,
+      "routeM": 165.823,
+      "rows": [
+        {
+          "limb": "hindL",
+          "radiusM": 0.533333,
+          "loaded": 1601,
+          "centre": 528,
+          "edge": 79,
+          "clear": 994,
+          "firstEdge": 2669,
+          "firstClear": 1261,
+          "minEdgeMm": 118.749,
+          "maxEdgeMm": 119.834
+        },
+        {
+          "limb": "foreL",
+          "radiusM": 0.6,
+          "loaded": 982,
+          "centre": 116,
+          "edge": 0,
+          "clear": 866,
+          "firstEdge": null,
+          "firstClear": 1428,
+          "minEdgeMm": null,
+          "maxEdgeMm": null
+        },
+        {
+          "limb": "hindR",
+          "radiusM": 0.533333,
+          "loaded": 1473,
+          "centre": 246,
+          "edge": 152,
+          "clear": 1075,
+          "firstEdge": 1374,
+          "firstClear": 1261,
+          "minEdgeMm": 0.009,
+          "maxEdgeMm": 120
+        },
+        {
+          "limb": "foreR",
+          "radiusM": 0.6,
+          "loaded": 996,
+          "centre": 202,
+          "edge": 14,
+          "clear": 780,
+          "firstEdge": 1980,
+          "firstClear": 1489,
+          "minEdgeMm": 97.498,
+          "maxEdgeMm": 119.942
+        }
+      ]
+    }
+  ]
+}

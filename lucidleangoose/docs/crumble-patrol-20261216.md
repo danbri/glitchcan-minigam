@@ -146,3 +146,35 @@ a turn, one hand on the road, and the first landing back on level ground. Derive
 achievable trunk height and pitch from all four supports. Check impulse, load continuity
 and sliding through these transitions and the restart before changing the shadow or dust
 height. Keep the plane test for diagnosis only.
+
+## Where a round pad leaves the edge
+
+`node scripts/crumble-paving.mjs --edges` replays one minute of the same patrol.
+The [three windows](studies/03-hand/rolling/paving-edges.json) end at frames 570,
+1,260 and 3,600. Counts start again in each window. Frame numbers run from one.
+
+Use the solver's sphere for each limb. Find the horizontal distance `d` in metres from
+its centre to the nearest point on each panel. For a sphere of radius `r` with
+`d <= r`, the extra height above the road is
+`panelY - roadY - r + sqrt(r² - d²)`. Take the largest positive value, or zero.
+This predicts the height needed to clear the granite. It does not feed back into
+the solver. The calculation excludes kerbstones, paving beds and other materials.
+
+Of 7,843 loaded samples on all four limbs, 1,967 put the centre above a raised panel,
+345 reached only an edge and 5,531 needed no lift for granite. For a cross-check we
+transformed the two triangles of each panel into metres and used the closest point
+on each triangle. Every classification agreed and every height agreed within 0.01 mm.
+
+- **Frames 562–570.** The nine missing samples in the short skin test all occur on
+  the left hand. Its 600 mm radius still reaches the edge. The calculated lift ranges
+  from 88.6 to 103.8 mm. Dropping support to road level in one step would be premature.
+- **Frames 709 and 755.** First loaded left and right hand samples respectively with
+  no lift from granite. Check the stomp and restart at these times.
+- **Frames 1,261–3,600.** The hind feet now reach the raised paving on 1,005 samples.
+  Both the hind and fore limbs need a surface query. Check the right hind foot near
+  frame 1,374, where edge contact first appears.
+
+Keep this full panel scan as a reference for tests. A live query can index nearby
+surfaces once when the district loads. Include the kerb, bedding and the road.
+The vertical lift alone gives neither the direction of the edge force nor the contact
+point for friction.
