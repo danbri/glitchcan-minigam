@@ -89,11 +89,26 @@ export function createAnatomy(body, { soft = null } = {}) {
   // Joints: limb chains plus the head's pitch and yaw. Each joint has an angle,
   // a rate, limits and an inertia (from the distal segments, updated each step).
   const joints = []
+  // One layout for hinge, abduction and head joints. Allocate the drive and solver fields with the joint.
+  // NaN denotes an absent numeric target. The motor reads the goals once per frame and reuses its scratch.
+  function joint(name, rest, limits, limb, k, abduct = false, inertia = 1) {
+    return {
+      name, angle: rest, rate: 0, rest, lo: limits.lo, hi: limits.hi, inertia, torque: 0, limb, k, abduct, phi: 0,
+      dA: NaN, dKp: NaN, dKd: 0, dT: 0, want: 0, cap: 0,
+      stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0, external: 0, contactDamping: 0,
+    }
+  }
   const limbs = body.limbs.map((spec) => {
     // support: the height of the hold under this limb's end (actor frame; 0: the ground the actor stands on)
-    const limb = { ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0], points: [], support: 0 }
+    const limb = {
+      ...spec, joints: [], phase: spec.phase, contact: null, end: [0, 0, 0], endV: [0, 0, 0], force: [0, 0, 0],
+      points: [], support: 0, ab: null, plane: null, abc: 0, abs: 0, neutral: null,
+      pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false, springY: 0, touchdowns: 0,
+      cp: null, soleIdx: undefined, cj: null, cols: null, tcols: null, lever: null, uP: null, uR: null,
+      sw: null, lam: null, target: null, Kfull: null,
+    }
     spec.segments.forEach((seg, k) => {
-      const j = { name: spec.name + k, angle: seg.rest, rate: 0, rest: seg.rest, lo: seg.lo, hi: seg.hi, inertia: 1, torque: 0, limb, k }
+      const j = joint(spec.name + k, seg.rest, seg, limb, k)
       limb.joints.push(j)
       joints.push(j)
     })
@@ -102,20 +117,16 @@ export function createAnatomy(body, { soft = null } = {}) {
     // trunk's forward axis at the root, so a hand can reach out to the side (a swat) and a foot can push sideways
     if (spec.abduct) {
       const a = spec.abduct
-      limb.ab = { name: spec.name + 'a', angle: a.rest ?? 0, rate: 0, rest: a.rest ?? 0, lo: a.lo, hi: a.hi, inertia: 1, torque: 0, limb, k: -1, abduct: true }
+      limb.ab = joint(spec.name + 'a', a.rest ?? 0, a, limb, -1, true)
       limb.plane = limb.points.map(() => [0, 0, 0])
       joints.push(limb.ab)
     }
     return limb
   })
   const head = body.head
-  const neck = { name: 'neck', angle: head.pitch.rest, rate: 0, rest: head.pitch.rest, lo: head.pitch.lo, hi: head.pitch.hi, inertia: head.mass * head.length ** 2, torque: 0 }
-  const yaw = { name: 'yaw', angle: 0, rate: 0, rest: 0, lo: head.yaw.lo, hi: head.yaw.hi, inertia: head.mass * head.radius ** 2 * 0.8, torque: 0 }
+  const neck = joint('neck', head.pitch.rest, head.pitch, null, -1, false, head.mass * head.length ** 2)
+  const yaw = joint('yaw', 0, head.yaw, null, -1, false, head.mass * head.radius ** 2 * 0.8)
   joints.push(neck, yaw)
-  // the drive's goals per joint, read once a frame (step): angle (NaN none), servo gains, torque; and the motor's
-  // scratch (the torque wanted, the agonists' capacity). Numbers on the joints, not Maps or string keys per substep:
-  // the people's motor spent a fifth of its time in them
-  for (const j of joints) Object.assign(j, { dA: NaN, dKp: NaN, dKd: 0, dT: 0, want: 0, cap: 0 })
   const jointByName = Object.fromEntries(joints.map((j) => [j.name, j]))
 
   // Muscles: one joint each, a constant moment arm r and sign s; muscle-tendon
@@ -511,9 +522,6 @@ export function createAnatomy(body, { soft = null } = {}) {
       limbForward(l)
       l.neutral = [...l.points[l.segments.length]]
     }
-    // numbers only in these fields (NaN for none: a field that holds null and numbers boxes every number it stores)
-    for (const j of joints) Object.assign(j, { stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0 })
-    for (const l of limbs) Object.assign(l, { pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false })
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
