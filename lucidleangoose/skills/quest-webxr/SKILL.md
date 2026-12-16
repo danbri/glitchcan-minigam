@@ -495,3 +495,15 @@ channels against the actual masks. For opacity alone use `AlphaFormat` with the
 mesh renderer. Ordinary red textures carry different data. Verify colour and
 depth with `CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs`.
 See [the paired shadow test](../../docs/docklands-uploads-20261216.md#one-channel-for-the-two-contact-shadows).
+
+### Streamed building geometry
+
+Use `--samples --frames 24 --trace-geometry 'Moglob cells'` with the aerial
+gate. A label can cover several vertex and index buffers. Compare the bytes
+at each binding with the batch's used rows and the buffer's capacity.
+`geometry_trace.largest` includes the settle period after setup and can
+include frames during polling. `gpu.geometry_frames` covers the measured
+frames. Count each write once. A null previous binding means first seen.
+Use [the five changes of buffer](../../docs/mesh-growth-20261216.md#five-observed-changes-of-buffer)
+to check any attempt to keep the old prefix. Keep both passes, holes,
+compaction and re-entry after an expired change log in the recording test.

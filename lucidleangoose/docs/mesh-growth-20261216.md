@@ -2,13 +2,13 @@
 
 This is a controlled reproduction of one possible cause of the
 [large aerial write](docklands-uploads-20261216.md#aerial-peak-on-frame-14).
-The live trace grouped writes by material name and cannot identify the cause
-of that particular frame. The recordings below use a single batch.
+The first trace grouped writes by material name and cannot identify the cause
+of that particular frame. The first table uses a single batch.
 
 Run `node --test --test-isolation=none tests/mesh-batch.test.js tests/gpu-economy.test.js tests/budgets.test.js tests/bench.test.js`.
 The recording device checks the submitted index array and the position of
 every referenced vertex against the batch after each change. All 40 cases
-passed in the trial checkout. No app files changed. No on-device timing yet.
+passed. The Chromium tests use SwiftShader. No headset timing yet.
 
 | Event | Old vertex bytes | Trial vertex bytes | Old index bytes | Trial index bytes |
 | --- | ---: | ---: | ---: | ---: |
@@ -53,3 +53,74 @@ credit the entire peak difference to the patch. Trace each buffer on a new
 run with `--trace-geometry 'Moglob cells' --samples --frames 24`. Check for
 extra copies on the device if retaining the old prefix. A resize alone does
 not prove that the renderer had the old data on the GPU.
+
+## Five observed changes of buffer
+
+[Trace of f9147a6](perf-census-20261216/2026-12-16-f9147a6-gate-slab-trace.json).
+Use the local six cells and the project map data.
+
+```sh
+export CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat
+node scripts/bench.mjs --gate --only moglob-aerial --tiers quest --dist app \
+  --settle-cap 600 --samples --frames 24 --trace-geometry 'Moglob cells'
+```
+
+The trace started after page setup. It ran for 54 frames. The 16 largest
+writes in `geometry_trace.largest` can come from settling, the counted
+frames or the wait for the last count. Here only 13 draws had writes.
+A missing previous binding means the first one observed. The numbers
+for meshes and buffers identify them within one run. Trace frames start
+at zero. The sample numbers in the tables below start at one.
+
+Five times a previously observed set of blocks had both a new vertex
+buffer and a different allocation of rows on the CPU. Each time the GPU
+received exactly one write of 112 bytes per row up to the last live row.
+
+| Trace frame | Mesh | Vertex buffer | Capacity B | Sent B | Unused B |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 13 | 356 | 1 → 7 | 982,128 | 850,416 | 131,712 |
+| 14 | 431 | 5 → 9 | 775,712 | 526,512 | 249,200 |
+| 16 | 431 | 9 → 12 | 1,163,568 | 1,083,600 | 79,968 |
+| 17 | 356 | 7 → 14 | 2,209,872 | 1,560,720 | 649,152 |
+| 18 | 431 | 12 → 16 | 3,927,168 | 2,937,312 | 989,856 |
+
+These five writes skipped **2,099,888 bytes** of unused space in total.
+All five occurred before the counted frames. Do not subtract the total from
+the measurements below. At frame 18 the CPU still supplied 26,226 rows.
+Before reusing any prefix on the GPU, check for moved rows, changed attributes,
+updates since the last draw, expired history and the cost of a device copy.
+
+## After settling
+
+The 24 counted frames had a median of 98 draws, 486,005 triangles and
+365,640 upload bytes. Maxima were 141, 692,415 and 597,936 respectively.
+Total uploads were 9,110,612 bytes. GPU buffers occupied 76.5 MB. There
+were no page errors. Only sample 3 exceeded 512 KiB. It was trace frame
+32, with two different buffers named `Moglob cells · blocks`.
+
+| Mesh | Vertex buffer | Rows | Vertex B | Index B |
+| ---: | ---: | ---: | ---: | ---: |
+| 942 | 22 | 732 | 81,984 | 8,640 |
+| 945 | 24 | 321 | 35,952 | 3,780 |
+
+Their sums match the 117,936 vertex bytes and 12,420 index bytes in
+`gpu.upload_frames[2].buffers`. The same two events are in
+`gpu.geometry_frames[2]` and the largest list. Count them once.
+This run confirms that two small batches can share a name in one
+frame. The source of the earlier 4.37 MiB peak remains uncertain.
+
+[Four street frames](perf-census-20261216/2026-12-16-f9147a6-gate-slab-street.json)
+used a median of 82 draws, 457,411 triangles and 340,196 bytes. Maxima were
+110, 598,896 and 417,492. Use the same command with `--only cw-street` and
+`--frames 4`. Omit the trace flag. Both views passed the unchanged
+750,000 triangle maximum and 512 KiB median upload limit. The aerial test
+used the production build in `dist`. The street test used its copy in `app`.
+The two Chromium smoke checks presented at least two frames of the rebuilt
+[Wharf](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob)
+and [Crumble](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#crumble)
+with local data. No browser errors or missing requests. Neither view measures
+frame rate on a headset.
+
+The full suite passed 1,200 tests with zero skips on f9147a6. This includes
+the eight optional WebGPU checks. With the three environment variables
+above, run `MERIDIAN_WEBGPU=1 npm test`.
