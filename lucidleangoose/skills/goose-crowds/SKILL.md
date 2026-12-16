@@ -276,6 +276,12 @@ Test: `tests/person-body.test.js`.
   damper is taken implicitly against any joint rate (`contactDamping` = c x lever^2), so on the treadmill it braked
   a stance hip with about 3 kN m s; (3) a stiff sideways grip pinned a lagging foot. The trunk is the kinematic root
   now and no limb touches the ground in the simulation. Fix those three before trying again.
+  Update 2026-12-16: `anatomy.js` has a stance contact solver (`body.contact.solve`; whole-body skill "Stance
+  contact"), which fixes (2) and (3): no implicit contact damper, a friction cone instead of a stiff grip. The fox
+  and Crumble use it. The people do NOT yet: `person-body.js` sets each joint by `drive.angle` with a servo, which
+  overrides the solver's stance set points, and the trunk is kinematic. To move them: give stance limbs to the
+  stance controller (no servo on them), make the trunk dynamic in y, pitch and roll, and give the foot two points
+  (heel and ball) for (1). Measure with `scripts/stance-contact.mjs` (add a subject) and `people-body-cpu.mjs`.
 - **At most `lod.bodies` anatomies**: the near people largest on screen (4 Quest and phone, 12 desktop; `createBodies`
   caps it at the live near slots). Made at most two a frame (0.3 to 1.6 ms each), dropped when the person leaves the
   near level. The cross-fade hides the first frames. A person who has a body keeps it until someone is 25 % larger

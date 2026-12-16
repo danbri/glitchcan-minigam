@@ -205,6 +205,14 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   its WORLD point, a swing paw arcs to a foothold half a stance ahead, each limb is posed by two-link IK from the
   simulated girdle, and the pose is undone before the next simulation step (drawing and panel only). Slip went from
   0.24 to 0.86 of the stride to under 0.005, size 1 and 4, walk to gallop; one touchdown per stance.
+- **Update 2026-12-16: the simulated paw holds now** (`anatomy.js` `body.contact.solve`, `FOX_SOLVE`; whole-body
+  skill "Stance contact"; `docs/ground-contact-20261216.md`). Simulated slip at 1.2 m/s 0.39 to 0.05, size 4 at
+  1 m/s 0.27 to 0.035, the gallop 0.83 to 0.07 to 0.12; standing sag 1.7 % to 0.01 %. `plantPaws` stays as a small
+  correction (it moves the paw 0.04 to 0.09 m at size 1, was 0.05 to 0.16). Open: the gallop has 1.3 to 1.6
+  touchdowns a stance and sags 14 % of the leg at 4.5 m/s; a walk while turning slides 0.23 to 0.41 (the anchor is
+  in the treadmill frame). `createFoxBody({ solve: false })` gives the old springs, `{ plant: false }` the simulated
+  paw. Crumble is on the solver too (`CRUMBLE_SOLVE`: slip 0.6 to 0.7 became 0.02 to 0.04, 1.0 touchdowns, sag
+  under 0.5 %). The loris is not: its branch grip is a different contact (best try 0.12 to 0.25).
 - **Measure what is drawn, in the world**: `scripts/fox-slip.mjs` takes the paw from the channels, placed as
   `sparring.js` places it (position, yaw, size), and splits cycles at mid-swing. Per-contact counting hides
   re-placements; splitting at the phase wrap merges early landings. Test: `tests/fox-feet.test.js`.
