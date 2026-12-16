@@ -1,0 +1,6 @@
+Last word of Harvard sentence 2 ('...the depth of a well.'), 4 judges x man/woman x clean/tel
+base {'rail': 8, 'well': 5, 'wel': 1, 'wal': 1, 'wale': 1}
+w1 {'rail': 10, 'well': 3, 'rell': 1, 'wal': 1, 'whale': 1}
+w2 {'rail': 8, 'well': 6, 'wal': 1, 'wale': 1}
+w4 {'rail': 8, 'well': 6, 'wal': 1, 'wale': 1}
+w5 {'rail': 8, 'well': 6, 'wal': 1, 'wale': 1}

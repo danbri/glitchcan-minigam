@@ -1,0 +1,62 @@
+{
+ "boy|whisper-small|clean": [
+  22.9,
+  23.66,
+  0.76,
+  1.07
+ ],
+ "boy|whisper-small|tel": [
+  30.79,
+  32.82,
+  2.04,
+  1.72
+ ],
+ "boy|parakeet-tdt|clean": [
+  15.52,
+  16.79,
+  1.27,
+  1.52
+ ],
+ "boy|parakeet-tdt|tel": [
+  24.43,
+  25.45,
+  1.02,
+  1.72
+ ],
+ "boy|utmos22": [
+  3.158,
+  3.206,
+  0.048,
+  0.016
+ ],
+ "girl|whisper-small|clean": [
+  25.19,
+  25.7,
+  0.51,
+  1.07
+ ],
+ "girl|whisper-small|tel": [
+  29.26,
+  31.04,
+  1.78,
+  1.13
+ ],
+ "girl|parakeet-tdt|clean": [
+  15.01,
+  15.52,
+  0.51,
+  1.24
+ ],
+ "girl|parakeet-tdt|tel": [
+  26.46,
+  26.97,
+  0.51,
+  1.52
+ ],
+ "girl|utmos22": [
+  3.109,
+  3.159,
+  0.05,
+  0.013
+ ]
+}

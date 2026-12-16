@@ -363,13 +363,12 @@ of their time (v2: accent 0.8, accentAlign 0.3, accentHold 0.4, declination 0.2,
 
 Record and numbers: docs/geckopeach-control-model-20261215.md, part 1 and part 1b.
 
-- `textToPhrases()` runs `applyContext()` per phrase: homograph choice first, then weak forms (the weak form of
-  "the", "and", "to", "do" depends on the next word's first phone). Weak forms are OFF by default since
-  2026-12-15 (they cost +5 points telephone WER): `{ weakForms: true }` turns them on, `{ homographs: false }` turns
-  the homograph rules off; `frontend-audit.mjs <dir> --render --only gecko-own --off weakForms` renders that.
-- Weak forms (`WEAK`): not on the last word of a phrase, not after a/an/the ("a can of"). Words not in `WEAK`
-  (wh-words, demonstratives, not, up, out) keep CMUdict stress; the planner still gives no accent to any
-  FUNCTION_WORDS word.
+- `textToPhrases()` runs `applyContext()` per phrase: homograph choice first, then weak forms (`WEAK_FORMS`,
+  `FRONT_KNOBS`; ON by default since 2026-12-16, see "Weak forms"). `{ weakForms: false }` or `FRONT_KNOBS.weakForms`
+  0 turns them off, `{ homographs: false }` turns the homograph rules off; `GECKO_WEAKFORMS=0|1` for the render tools;
+  `frontend-audit.mjs <dir> --render --only gecko-own --off weakForms` renders without them.
+- Words not in the weak-form table (wh-words, demonstratives, not, up, out, in, on, is, it) keep CMUdict stress; the
+  planner still gives no accent to any FUNCTION_WORDS word.
 - Homographs: rules see one word either side, inside the phrase. Limits are listed in part 1b; do not claim
   more. Add a word to `STRESS_SHIFT` only if CMUdict has both a first-stress and a later-stress variant.
 - New words that CMUdict lacks go in `EXTRAS` in build-lexicon.mjs, then rebuild (`npm i
@@ -740,7 +739,7 @@ Code: `plan()` in `src/planner.js` (the "Prominence" loop and the vowel duration
   +0.108 +- 0.050 clean and +0.073 +- 0.042 tel (worse, as found before); with the new prominence +0.008 +- 0.032 and
   +0.028 +- 0.044 (neutral; train tel -0.056). small.en heldout2 with the new prominence: clean 0.729 -> 0.705
   (-0.025 +- 0.065), tel 0.854 -> 0.763 (-0.091 +- 0.036, the one difference over 2 SE). Weak forms no longer hurt;
-  they may help in the telephone band. Still off by default (g2p.js): turn on only after a second judge agrees.
+  they may help in the telephone band. (Taken on 2026-12-16 with a sourced table and four judges: "Weak forms".)
   With them on, function vowels measure 57 ms and dispersion 0.66 Bark (real bdl 50 ms, 1.42 Bark).
 - Not done: a separate level for the nuclear accent; per-syllable f0-independent loudness of sonorant consonants;
   checking by ear (the owner's judge).
@@ -1081,6 +1080,32 @@ Record: docs/geckopeach-bandwidth-20261216.md
   move towards bdl, UTMOS22 flat).
 - Burg B2/B3 of bdl/slt stay 35-130 Hz wider than any physical loss gave; do not tune losses to those numbers.
 - check.mjs's ideal-tube test turns the walls off (they raise a uniform tube's F1 from 558 to 580 Hz).
+
+## Weak forms (2026-12-16)
+
+Record: docs/geckopeach-errors-20261215.md, "Weak forms of function words"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md); scripts and tables
+`research/weak-20261216/` (`fwerr.py`: each judge's errors per function word, A against B; `meas.py` + `ann.mjs`:
+duration, level and F1/F2 of function-word vowels in render.py dirs).
+
+- Code: `WEAK_FORMS.en` and `FRONT_KNOBS` in `src/g2p.js`. The table is data per language (forms, conditions by name,
+  nounAfter, coord); a new language adds a table, not code. Source: Roach 2009 ch. 12 (list and strong-form rules),
+  vowels as Cruttenden 2014 10.6.3 and Wells LPD. Strong form: last word of a phrase, a word in capitals, after
+  a/an/the, before and/or, a failed condition (that = conjunction, there = existential, have/do = auxiliary), and
+  `weakOff` 'to and her for were are your' (measured). Taken: man +0.10, woman -0.95 (four judges), no cell worse by
+  2 SE, UTMOS22 +0.02 to +0.05 in all four voices (> 2 SE); boy/girl Whisper+Parakeet +1.3 / +0.8 (n.s.).
+- Lesson: a correct phone string can still be rendered wrong. The planner's vowel reduction moves an unstressed ER to
+  the schwa shape, so weak "her/for/were" lost the r-colour (F3 1740 > 2390 Hz) and the judges lost them (0 > 14 of
+  80). Measure the vowel the planner makes from a new phone (F1-F3 in context), not only the phone. `VOWEL_KNOBS.erReduce`
+  (0 = keep r-colour) exists; alone it was flat and cost the man 0.005 UTMOS22, so it stays at 1.
+- Lesson: judge per word, not only per corpus. The sentence WER hid that one entry ("to": weak T AH0 lost or heard as
+  "the"/"as", 0 > 7 of 28 Parakeet) carried most of the cost; `fwerr.py` showed it in one run.
+- The old table (no source per entry; on AA0 N, by AY0, my AY0) was worse by 2 SE on Parakeet man: do not bring back
+  words with no weak form in the source.
+- The man gains nothing in WER from weak forms; the gain is phonetic ("was" F1 701 > 542 Hz, bdl about 410) and in
+  UTMOS22. Durations did not change: `VOWEL_MS`'s function-word column already made them short.
+- "well" > "rail" (sentence 2) is not a function-word error (8 of 16 before and after): /w/ F2 1063-1160 Hz against
+  bdl 910. Open.
 
 ## Limits
 
