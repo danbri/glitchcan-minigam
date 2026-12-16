@@ -5,6 +5,7 @@
 // frames and stepped by exactly 3/8 s, so a slow software frame does not change what the strip shows. Also the
 // per-frame costs the scene reports (CPU: minds, Crumble's body, Squibb, flock, contact) and the page's frame time.
 //   node scripts/rooftop-stand-browser.mjs [--dist <built app>] [--out <dir>] [--only phone|desktop]
+//     [--steps wide,costs,dive,swat,perch,gulls,golden] (default: all) [--frames 8]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -37,6 +38,8 @@ fs.mkdirSync(out, { recursive: true })
 const moglob = process.env.MOGLOB_DIR || '/home/user/moglob'
 const londat = process.env.LONDAT_DIR || '/home/user/londat'
 const stand = PLACED.find((p) => p.id === 'rooftop-stand')
+const steps = new Set((arg('steps') || 'wide,costs,dive,swat,perch,gulls,golden').split(','))
+const FRAMES = +(arg('frames') || 8)
 
 const browser = await chromium.launch({
   executablePath: findChromium(),
@@ -92,7 +95,7 @@ for (const [tier, size] of Object.entries(sizes)) {
        return S.scene.sense()`,
       seconds,
     )
-  async function strip(name, until, camera, frames = 8, span = 3) {
+  async function strip(name, until, camera, frames = FRAMES, span = 3) {
     await scene('S.control({ camera: a }); S.scene.paused = true', camera)
     // a view change glides over page frames (dt is capped at 0.05 s a frame): let it arrive
     await drawn(8)
@@ -113,11 +116,14 @@ for (const [tier, size] of Object.entries(sizes)) {
 
   // 1. by day: the wide shot, then the strips (13:00 local in December: the sun 15 degrees up, in the south)
   await open('2026-12-15T13:00')
-  await scene('S.control({ camera: "wide" })')
-  await shot('wide-day')
+  if (steps.has('wide')) {
+    await scene('S.control({ camera: "wide" })')
+    await drawn(8)
+    await shot('wide-day')
+  }
   // the scene's own per-step costs (ms, CPU) on 6 drawn frames, and the page's frame time: software WebGPU on a
   // shared CPU, so relative numbers only
-  {
+  if (steps.has('costs')) {
     const acc = { minds: 0, ape: 0, squibb: 0, flock: 0, contact: 0 }
     const t0 = Date.now()
     for (let k = 0; k < 6; k++) {
@@ -129,16 +135,24 @@ for (const [tier, size] of Object.entries(sizes)) {
     R.costs = { ...acc, frame_s: (Date.now() - t0) / 6000 }
     console.log(tier, 'costs', JSON.stringify(R.costs))
   }
-  await strip('dive-fire', 'x.p === "dive" && x.d < 95', 'chase')
-  await strip('swat', 'x.swing === "swat"', 'crumble')
-  await strip('gulls', 'x.alarm > 0.25', 'wide')
+  if (steps.has('dive')) await strip('dive-fire', 'x.p === "dive" && x.fire > 0', 'chase')
+  if (steps.has('swat')) await strip('swat', 'x.swing === "swat"', 'crumble')
+  if (steps.has('perch')) {
+    await scene('S.control({ camera: "crumble" })')
+    await drawn(8)
+    await shot('perch')
+  }
+  if (steps.has('gulls')) await strip('gulls', 'x.alarm > 0.25', 'wide')
   // 2. golden hour: 15:15 local (the sun about 3 degrees up, south-west)
-  await open('2026-12-15T15:15')
-  await scene('S.control({ camera: "wide" })')
-  await shot('wide-golden')
-  await scene('S.control({ camera: "low" })')
-  await drawn(8)
-  await shot('low-golden')
+  if (steps.has('golden')) {
+    await open('2026-12-15T15:15')
+    await scene('S.control({ camera: "wide" })')
+    await drawn(8)
+    await shot('wide-golden')
+    await scene('S.control({ camera: "low" })')
+    await drawn(8)
+    await shot('low-golden')
+  }
   R.errors = errors.slice(0, 20)
   await context.close()
 }
