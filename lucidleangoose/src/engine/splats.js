@@ -262,6 +262,76 @@ export function createSplats(input, { opacity = 1, toneMapped = false } = {}) {
       rows[p + 15] = data[i + 13]
     }
     box.expandByScalar(3 * radius).getBoundingSphere(geometry.boundingSphere)
+    // one range, the whole cloud (setRange widens the one range it finds, so a pending full upload is never cut)
+    records.clearUpdateRanges()
+    records.addUpdateRange(0, count * 16)
+    records.needsUpdate = true
+    dirty = true
+    return mesh
+  }
+  /**
+   * Rewrite `count` Gaussians from index `first` (input: the full 14-float array, as setData takes) and upload only
+   * them: texture.updateRanges for WebGL, read by gpu-splats.js for WebGPU. The bounds grow to hold the range (a
+   * full-length range recomputes them). Used by moving fur (spar-coat.js) that changes a part of its records a frame.
+   */
+  mesh.setRange = (input, first, n) => {
+    const data = unpack(input)
+    if (data.length !== count * FLOATS_PER_SPLAT) throw new RangeError('Splat count changed, create a new mesh')
+    if (first <= 0 && n >= count) return mesh.setData(data)
+    if (!(n > 0)) return mesh
+    const box = geometry.boundingBox
+    let radius = 0
+    for (let s = first, i = first * 14, p = first * 16; s < first + n; s++, i += 14, p += 16) {
+      const x = data[i],
+        y = data[i + 1],
+        z = data[i + 2]
+      const a = data[i + 7],
+        b = data[i + 8],
+        c = data[i + 9]
+      if (a < 0 || b < 0 || c < 0) throw new RangeError('Negative splat deviation')
+      if (!Number.isFinite(x + y + z + (a + b + c) + (data[i + 3] + data[i + 4] + data[i + 5] + data[i + 6]) + (data[i + 10] + data[i + 11] + data[i + 12] + data[i + 13])))
+        throw new TypeError('Non-finite splat field')
+      radius = Math.max(radius, a, b, c)
+      if (x - 3 * radius < box.min.x) box.min.x = x - 3 * radius
+      if (y - 3 * radius < box.min.y) box.min.y = y - 3 * radius
+      if (z - 3 * radius < box.min.z) box.min.z = z - 3 * radius
+      if (x + 3 * radius > box.max.x) box.max.x = x + 3 * radius
+      if (y + 3 * radius > box.max.y) box.max.y = y + 3 * radius
+      if (z + 3 * radius > box.max.z) box.max.z = z + 3 * radius
+      rows[p] = x
+      rows[p + 1] = y
+      rows[p + 2] = z
+      rows[p + 4] = data[i + 3]
+      rows[p + 5] = data[i + 4]
+      rows[p + 6] = data[i + 5]
+      rows[p + 7] = data[i + 6]
+      rows[p + 8] = a
+      rows[p + 9] = b
+      rows[p + 10] = c
+      rows[p + 12] = data[i + 10]
+      rows[p + 13] = data[i + 11]
+      rows[p + 14] = data[i + 12]
+      rows[p + 15] = data[i + 13]
+    }
+    box.getBoundingSphere(geometry.boundingSphere)
+    // pending ranges in floats (16 a Gaussian), not yet uploaded (the renderer empties updateRanges when it uploads
+    // them: WebGLTextures, gpu-splats.js); a range next to or over the last one widens it; past 64 ranges, one span
+    const R = records.updateRanges
+    const start = first * 16,
+      end = (first + n) * 16
+    const last = R[R.length - 1]
+    if (last && start <= last.start + last.count && end >= last.start) {
+      const e = Math.max(end, last.start + last.count)
+      last.start = Math.min(start, last.start)
+      last.count = e - last.start
+    } else if (R.length >= 64) {
+      let lo = start,
+        hi = end
+      for (const r of R) (lo = Math.min(lo, r.start)), (hi = Math.max(hi, r.start + r.count))
+      R.length = 1
+      R[0].start = lo
+      R[0].count = hi - lo
+    } else records.addUpdateRange(start, end - start)
     records.needsUpdate = true
     dirty = true
     return mesh
