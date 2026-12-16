@@ -206,7 +206,27 @@ bit-identical.
 8. **Desktop mirror interval**: do not let crowd and traffic revisions defeat the mirror's reuse (desktop only; a
    looks change to agree with the owner).
 
-## 8. Running it
+## 8. The gate run of 2026-12-16 (build 0c4c90e4, quiet counts)
+
+`npm run perf:gate` passed: 9 scenarios at the quest tier, 0 failures, about 30 minutes at load average 8. Raw:
+[docs/perf-census-20261216/2026-12-16-0c4c90e4-gate.md](perf-census-20261216/2026-12-16-0c4c90e4-gate.md).
+
+| scenario | draws (main) | triangles (main) | field steps/px | upload KB | GPU tex/buf MB | heap MB | over (all known) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cw-street | 74 (55) | 783K (738K) | 1.05 | 855 | 70.9 / 72.7 | 184 | triangles, uploads |
+| moglob-aerial | 88 (66) | 600K (557K) | 0 | 762 | 71.2 / 76.9 | 200 | uploads |
+| fox-fight | 76 (53) | 414K (348K) | 0.04 | 1001 | 72.3 / 67.8 | 155 | uploads |
+| crumble-close | 50 (27) | 477K (472K) | 0.71 | 364 | 67 / 29 | 47 | - |
+| titan-market-day | 70 (55) | 631K (611K) | 0.08 | 166 | 18.5 / 20.8 | 75 | - |
+| titan-market-night | 71 (55) | 632K (611K) | 0.08 | 168 | 18.5 / 20.8 | 75 | - |
+| titan-room | 79 (65) | 473K (466K) | 1.6 | 154 | 18.3 / 22.5 | 76 | - |
+| loris | 9 (4) | 317 | 4.67 | 9 | 14.3 / 0.8 | 19 | - |
+| rooftop-stand | 78 (64) | 618K (574K) | 0.03 | 798 | 70.9 / 61.5 | 168 | uploads |
+
+Every view: 6 passes, 3.56 pixel passes, 5 full-screen draws (3.31 view areas), half-resolution fields on. Titan's
+market drew 631K: over the governor's 600K, which Titan's stream does not read (plan item 4).
+
+## 9. Running it
 
 ```
 cd lucidleangoose
