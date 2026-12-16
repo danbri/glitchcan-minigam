@@ -500,17 +500,25 @@ function planRules(phrases, voice, table, opts = {}) {
       // and then aspiration. Turbulence follows from areas and pressure in
       // tract-core.js; fricGain is the place's noise efficiency.
       const wordInit = !s.prev || s.prev.word !== s.word
+      // Word-final stop not followed by a vowel: glottalised (voiceless) or with the cavity expanded (voiced), so
+      // little pressure is held behind the closure (CONS_KNOBS.codaGlottal; skill: "Word-final stops").
+      // Not before a fricative or affricate in the same phrase: that needs the pressure (bdl /t s/ is released).
+      const nxF = s.next && !s.next.isV && s.next.phrase === s.phrase && ['fric', 'affr'].includes(CONS[s.next.p]?.manner)
+      const codaC = c.manner === 'stop' && !c.flap && !nxF && (!s.next || s.next.word !== s.word) && !(s.next && s.next.isV && s.next.phrase === s.phrase)
+      const atEnd = !s.next || s.next.phrase !== s.phrase || !!s.end
+      const gcl = codaC && !c.voiced ? (atEnd ? K.codaGlottalEnd : K.codaGlottal) : 0
       add(t0, 2, {
         s: {
           voicing: c.voiced ? (c.manner === 'stop' && wordInit && !c.flap ? K.vOnsetVoicing : 1) : 0,
           aspiration: 0,
-          abduct: c.voiced ? 0 : 1,
+          abduct: c.voiced || gcl > 0 ? 0 : 1,
+          ...(gcl > 0 ? { gclose: gcl } : {}),
           fricGain: c.flap ? 0 : relG,
           ...spec,
           burstGain: c.flap ? 0 : c.burst * lipN * pG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
-          expand: c.manner === 'stop' && c.voiced && !c.flap ? K.vStopExpand : 0,
+          expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
         },
       })
       let rel = t1
@@ -525,7 +533,11 @@ function planRules(phrases, voice, table, opts = {}) {
       add(tr, 2, { a: off(g) })
       // The cavity cannot expand for ever: vExpandEnd before the release the oral pressure rises again, so voicing
       // weakens and the release has a burst (0: expansion to the release, the old behaviour).
-      add(c.voiced && K.vExpandEnd > 0 ? Math.max(t0, tr - K.vExpandEnd) : tr, 2, { s: { expand: 0 } })
+      // A glottalised or expanded final stop keeps the cap until the closure has opened (codaHold after the
+      // release command; the articulators take 10-25 ms): released at the command, the pressure refilled first.
+      const capEnd = codaC && (gcl > 0 || (c.voiced && K.codaExpand > 0)) ? tr + K.codaHold : tr
+      add(c.voiced && K.vExpandEnd > 0 ? Math.max(t0, tr - K.vExpandEnd) : capEnd, 2, { s: { expand: 0 } })
+      if (gcl > 0) add(capEnd, 2, { s: { gclose: 0 } })
       if (c.manner === 'affr') add(t1, 2, { s: { fricGain: 0 } })
       if (c.manner === 'affr' && s.next && s.next.isV && K.affrTail > 0) {
         // As a fricative before a vowel: the noise runs on into the vowel's onset.
@@ -680,7 +692,9 @@ function planRules(phrases, voice, table, opts = {}) {
     // A final obstruent keeps its release noise and aspiration for a while.
     const obs = !s.isV && ['stop', 'affr', 'fric'].includes(CONS[s.p]?.manner)
     const unvoiced = obs && !CONS[s.p].voiced
-    add(s.t1, 4, { s: { voicing: 0, aspiration: 0, ...(obs ? { abduct: unvoiced ? K.codaAbduct : K.codaAbduct / 2 } : { fricGain: 0, abduct: 0 }) } })
+    // A glottalised final stop (codaGlottalEnd) opens the glottis less after it.
+    const gEnd = CONS[s.p]?.manner === 'stop' && unvoiced ? K.codaGlottalEnd : 0
+    add(s.t1, 4, { s: { voicing: 0, aspiration: 0, ...(obs ? { abduct: (unvoiced ? K.codaAbduct : K.codaAbduct / 2) * (1 - gEnd) } : { fricGain: 0, abduct: 0 }) } })
     if (obs) add(s.t1 + K.codaNoise, 4, { s: { fricGain: 0, abduct: 0 } })
     add(s.t1 + 0.04, 4, { a: { ...NEUTRAL, lipAp: 0.6, tipDeg: 0, bodyDeg: 0, velum: 0 } })
   }

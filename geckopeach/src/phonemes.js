@@ -50,6 +50,17 @@ export const CONS_KNOBS = {
   vot: 0.047, // s, voice onset time of an aspirated stop (harness run man-judgement16, 2026-12-16; was 0.065)
   codaNoise: 0.025, // (harness run man-judgement16, 2026-12-16; was 0.05) s of release noise and aspiration after a final obstruent
   codaAbduct: 0.6, // glottal opening at a final voiceless release (0..1)
+  // Word-final stops not followed by a vowel (CMU ARCTIC bdl/slt: before a pause /t d/ mostly unreleased, released
+  // ones 7-12 dB under the engine's, the excess at 2-8 kHz). codaGlottal (before a consonant) and codaGlottalEnd
+  // (before a pause): a voiceless final stop is glottalised; the glottis closes with the oral closure, so the oral
+  // pressure behind it reaches only (1 - value) of lung pressure, and the burst and the release noise follow from that
+  // pressure. codaExpand: the cavity expansion (as vStopExpand) of a final /b d g/ there. 0 = the old stops. Skill:
+  // "Word-final stops".
+  codaGlottal: 0,
+  codaGlottalEnd: 0,
+  codaExpand: 0,
+  velumBurst: 1, // 1: a velum opening during an oral closure sets off an oral release transient (the old rule); 0: not
+  codaHold: 0.03, // s: those caps end this long after the release command (the closure has opened by then)
   fricLead: 0.03, // s: a fricative's constriction forms this long before its noise
   teethArea: 0.6, // cm^2, gap at the incisors in front of a sibilant or /t d/
   sLips: 0.9, // cm, least lip opening during /s z/
@@ -155,6 +166,11 @@ export const CONS_KNOB_RANGES = {
   vot: [0.03, 0.1],
   codaNoise: [0.015, 0.12],
   codaAbduct: [0.1, 1],
+  codaGlottal: [0, 1],
+  codaGlottalEnd: [0, 1],
+  codaExpand: [0, 1],
+  codaHold: [0, 0.06],
+  velumBurst: [0, 1],
   fricLead: [0, 0.05],
   teethArea: [0.15, 2],
   sLips: [0.4, 1.6],

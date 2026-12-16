@@ -902,13 +902,16 @@ export class VoiceCore {
     const Ac = Math.max(0, m) + Math.max(0, c.velum)
     // In a voiced stop closure the speaker enlarges the cavity (larynx lowering, cheeks, tongue root), so the oral
     // pressure stays under lung pressure and voicing goes on: c.expand caps it (skill: "Stops").
-    const pss = Math.min(lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac)), lung * (1 - (c.expand || 0)))
+    const pss = Math.min(lung * ((Ag * Ag) / (Ag * Ag + Ac * Ac)), lung * (1 - Math.max(c.expand || 0, c.gclose || 0)))
     const Po = this.oralPressure
     // Filling is limited by the glottal flow (slower through a voicing
     // glottis); venting by the opening, which is fast once it is wide.
     const tau = pss > Po ? K.fillTau / Math.sqrt(Ag) : Math.min(0.03, 0.0006 / (Ac + 0.004))
     this.oralPressure = pss + (Po - pss) * Math.exp(-dt / tau)
-    const closed = m < 0.002 && c.velum < 0.05
+    // velumBurst 0: only the ORAL closure counts. With the velum in it (1, the old rule), a velum opening during an
+    // oral closure (/d n/ in "closed now", /t n/) set off an oral release transient at the tongue tip with the
+    // pressure held behind it: 4-8 kHz 20-35 dB over CMU ARCTIC bdl (skill: "Word-final stops").
+    const closed = m < 0.002 && (K.velumBurst ? c.velum < 0.05 : true)
     // Release transient: the pressure held behind a closure is let go.
     if (!closed && this.wasClosed && Po > 0.05) {
       this.burst = Math.min(1.5, Po * 1.4) * (c.burstGain ?? 1)
