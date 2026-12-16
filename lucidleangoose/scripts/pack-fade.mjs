@@ -5,12 +5,15 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export async function measureFade(page, record, out) {
+  // A 7 × 4 sheet of full-resolution crops, one for each sampled eye.
+  const film = process.argv.includes('--film') ? { width: 96, height: 152, columns: 7, rows: 4 } : null
   const hz = 72
   record.setup.hz = hz
   for (const { pixels, levels } of record.setup.tests) for (const eye of [-1, 1]) {
     for (const [from, to] of [levels, [...levels].reverse()]) {
+      if (film && !(from === 'mid' && to === 'near')) continue
       const name = Math.round(pixels) + '-' + (eye < 0 ? 'left' : 'right') + '-' + from + '-' + to
-      const frames = await page.evaluate(async ({ pixels, eye, from, to, hz, threshold }) => {
+      const frames = await page.evaluate(async ({ pixels, eye, from, to, hz, threshold, film, size }) => {
         const images = window.packSequence = []
         const render = (level, dt) => window.packFrame({ pixels, eye, level, pack: true, dt })
         await render('hidden')
@@ -40,9 +43,32 @@ export async function measureFade(page, record, out) {
         let reverted = 0
         for (let i = 0; i < first.length; i += 4)
           if (differs(first, start, i) && !differs(second, start, i)) reverted++
+        let sheet = null
+        if (film) {
+          const { width, height, columns, rows } = film
+          if (trace.length !== rows * columns) throw Error('Unexpected frame count')
+          const tile = document.createElement('canvas')
+          tile.width = width * columns
+          tile.height = height * rows
+          const ctx = tile.getContext('2d')
+          for (let j = 0; j < trace.length; j++) {
+            const pixels = images[j + 1]
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', pixels))
+            trace[j].rgba = Array.from(digest, v => v.toString(16).padStart(2, '0')).join('')
+            const x = (size[0] - width) / 2, y = (size[1] - height) / 2
+            ctx.putImageData(new ImageData(pixels, ...size),
+              j % columns * width - x, Math.floor(j / columns) * height - y, x, y, width, height)
+          }
+          sheet = tile.toDataURL()
+        }
         window.packSequence = null
-        return { reverted, trace }
-      }, { pixels, eye, from, to, hz, threshold: record.setup.threshold })
+        return { reverted, trace, sheet }
+      }, { pixels, eye, from, to, hz, threshold: record.setup.threshold, film, size: record.shot.sizePx })
+      if (film) {
+        await writeFile(join(out, name + '.png'), Buffer.from(frames.sheet.split(',')[1], 'base64'))
+        record.setup.film = film
+      }
+      delete frames.sheet
       record.frames.push({ name, pixels, eye, from, to, ...frames })
       console.log(name, 'start', frames.trace[1].changed, 'reverted', frames.reverted,
         'peak missing', Math.max(...frames.trace.map(f => f.missing)), 'of', frames.trace[0].common)
