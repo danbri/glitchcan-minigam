@@ -164,6 +164,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
   // screen, one at a time; nothing is read while the panel and the look are off.
   const anatomy = world ? crowdAnatomy(world, system, root) : null
   const caps = sdfSlots(tier)
+  // the people on the shared body engine (system.js nearBody) are at most those drawn near and live
+  if (system.lod) system.lod.bodies = Math.min(system.lod.bodies ?? caps.near, caps.near)
   const live = { near: borrow('near', caps.near), mid: borrow('mid', caps.mid) }
   const fleets = {}
   for (const level of ['near', 'mid']) {
@@ -522,7 +524,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const look = (s.look ??= { outfit: '', features: 0, setting: '' })
     look.outfit = p.dress.outfit
     look.features = s.features
-    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.look.yaw, look, palette: p.palette, hem, bag, cape: p.cape ?? null, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
+    personSignals(out, p.world, p.body, { heading: p.heading, yaw: p.nearBody ? p.headYaw : p.look.yaw, look, palette: p.palette, hem, bag, cape: p.cape ?? null, carry: p.carry, t: system.time, ground: p.y, speed: p.speed, seed: p.k, phase: p.phase })
     for (const key in out) sig[(keys[key] ??= 'p' + k + '_' + key)] = out[key]
   }
 

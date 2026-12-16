@@ -114,9 +114,9 @@ export const ROOM_FLOORS = Object.freeze({ cold_tap: [-1.8, 9.3, 3.5], low_orbit
 
 /** People, CPU budget (ms a frame) and level-of-detail sizes for a device tier (governor.js TIERS). */
 export function crowdTier(tier = 'desktop', lite = false) {
-  if (tier === 'quest') return { count: 800, radius: 2, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
-  if (/phone/.test(tier) || lite) return { count: 500, radius: 1, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
-  return { count: 2000, radius: 2, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
+  if (tier === 'quest') return { count: 800, radius: 2, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 4 } }
+  if (/phone/.test(tier) || lite) return { count: 500, radius: 1, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50, bodies: 4 } }
+  return { count: 2000, radius: 2, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 12 } }
 }
 
 /** The pavement line nearest v (a street line k C, the pavement PAVEMENT off it on v's side). */
@@ -624,7 +624,7 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
         cpu_ms: Math.round(ms.last * 100) / 100,
         cpu_ms_smooth: Math.round(ms.smooth * 100) / 100,
         budget_ms: T.budgetMs,
-        ...(s ? { near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), T.lod.farPx, T.lod.dotPx], rings_m: d.system.rings(), system_ms: Math.round(s.ms * 100) / 100 } : {}),
+        ...(s ? { near: s.near, bodies: s.bodies, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), T.lod.farPx, T.lod.dotPx], rings_m: d.system.rings(), system_ms: Math.round(s.ms * 100) / 100 } : {}),
         drawn: d?.bodies ? { ...d.bodies.counts } : null,
         rooms: Object.fromEntries([...inRooms].map(([id, rc]) => [id, { people: rc.system.people.length, visible: rc.group.visible, drawn: { ...rc.bodies.counts } }])),
       }
