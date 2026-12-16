@@ -273,5 +273,16 @@
       "warmup_s": 20,
       "steps": [{ "wait_s": 30 }]
     }
+  ],
+  "census_about": "Census scenarios (scripts/bench.mjs --census, --gate): one fixed view each, counted at a tier (?tier=) with the Rendering option fixed. Counts (draws, triangles, passes, field fragments and march steps, uploads, governor bytes) are device-independent; the CPU and allocation profiles are software times, relative only. settle_frames: frames drawn after the steps before counting. gate: in the quest-tier gate (npm run perf:gate). Budgets: src/engine/budgets.js.",
+  "census": [
+    {"id": "cw-street", "route": "#moglob", "about": "Canary Wharf at street level: the follow camera on Crumble's road loop, with the street crowd and the traffic", "steps": [], "settle_frames": 16, "gate": true},
+    {"id": "moglob-aerial", "route": "#moglob?view=aerial", "about": "#moglob aerial: One Canada Square from the east, 700 m, pitch 30", "steps": [{"go_to": {"lon": -0.0195, "lat": 51.5049, "heading_deg": 270, "pitch_deg": 30, "range_m": 700, "animate": false}}], "settle_frames": 16, "gate": true},
+    {"id": "fox-fight", "route": "#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18", "about": "The Ken Wood fox fight (placed scene), 7 m", "steps": [], "settle_frames": 16, "gate": true},
+    {"id": "crumble-close", "route": "#crumble", "about": "Crumble close: the follow camera on Crumble's walk in the Docklands model", "steps": [], "settle_frames": 12, "gate": true},
+    {"id": "titan-market-day", "route": "#titancity?place=market_1_stalls", "about": "Drift City (Titan) market stalls, day", "steps": [{"set_time": {"time": "day"}}], "settle_frames": 12, "gate": true},
+    {"id": "titan-market-night", "route": "#titancity?place=market_1_stalls", "about": "Drift City (Titan) market stalls, night", "steps": [{"set_time": {"time": "night"}}], "settle_frames": 12, "gate": true},
+    {"id": "titan-room", "route": "#titancity?place=cold_tap", "about": "A Titan room: the Cold Tap", "steps": [], "settle_frames": 12, "gate": true},
+    {"id": "loris", "route": "#loris", "about": "Slow lorises at night (#loris)", "steps": [], "settle_frames": 12, "gate": true}
   ]
 }

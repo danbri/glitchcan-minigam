@@ -19,12 +19,21 @@
 // --variants plain unless given; --variants tier=quest,gputime=split: one query a variant, comma between), --block <n> (A/B frames per block). Env: CHROMIUM, MOGLOB_DIR (default
 // /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 // Docs: docs/bench-20261214.md.
+//
+// The census and the gate (scripts/bench-census.mjs, budgets in src/engine/budgets.js,
+// docs/performance-audit-20261215.md): device-independent counts of one fixed view a scenario
+// (the "census" list of src/bench/scenarios.json), and CPU and allocation profiles per system.
+//   node scripts/bench.mjs --census [--tiers quest,phone,desktop] [--only cw-street,loris]
+//        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600]
+//   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
+//        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { censusOne, censusMarkdown } from './bench-census.mjs'
 import { abTable, compareMarkdown, compareResults, markdownTable, summaryText } from '../src/bench/stats.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -37,7 +46,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (!a.startsWith('--')) out._.push(a)
-    else if (['--samples', '--no-build', '--compare', '--table'].includes(a)) out[a.slice(2)] = true
+    else if (['--samples', '--no-build', '--compare', '--table', '--census', '--gate', '--no-profile', '--verbose'].includes(a)) out[a.slice(2)] = true
     else out[a.slice(2)] = argv[++i]
   }
   return out
@@ -129,6 +138,63 @@ async function runOne(browser, dist, scenario, variant, o) {
   result.wall_s = Math.round((Date.now() - t0) / 100) / 10
   await context.close()
   return result
+}
+
+function build(o) {
+  if (o.dist) return o.dist
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'lucid-goose-bench-'))
+  console.log('Building into ' + dist)
+  // Source maps for the census's CPU and allocation profiles (files, not the minified chunks).
+  const extra = o.census || o.gate ? ['--sourcemap'] : []
+  execFileSync('npx', ['vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error', ...extra], { cwd: ROOT, stdio: 'inherit' })
+  return dist
+}
+
+function launch() {
+  return chromium.launch({
+    executablePath: findChromium(),
+    args: ['--enable-unsafe-webgpu', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-features=Vulkan', '--enable-precise-memory-info'],
+  })
+}
+
+// The census (--census) and the gate (--gate): counts per scenario and tier against src/engine/budgets.js.
+async function census(o) {
+  const gate = !!o.gate
+  const only = o.only ? o.only.split(',') : null
+  const list = (catalogue.census ?? []).filter((s) => (only ? only.includes(s.id) : !gate || s.gate))
+  if (!list.length) throw Error('No census scenario matches --only ' + o.only)
+  const tiers = (o.tiers ?? (gate ? 'quest' : 'quest,phone,desktop')).split(',')
+  const dist = build(o)
+  const browser = await launch()
+  const version = browser.version()
+  const results = []
+  const commit = git('rev-parse', '--short', 'HEAD')
+  const file = { kind: gate ? 'gate' : 'census', date: new Date().toISOString(), commit, browser: version, options: { viewport: o.viewport || '960x600', scale: o.scale ?? '0.5', frames: Number(o.frames) || 4, tiers }, results }
+  const outDir = path.resolve(ROOT, o.out || 'bench')
+  fs.mkdirSync(outDir, { recursive: true })
+  const name = new Date().toISOString().slice(0, 10) + '-' + (commit || 'nocommit') + '-' + file.kind + (o.tag ? '-' + o.tag : '')
+  // written after every run, so a long census can be read while it goes on
+  const write = () => {
+    fs.writeFileSync(path.join(outDir, name + '.json'), JSON.stringify(file, null, 1) + '\n')
+    fs.writeFileSync(path.join(outDir, name + '.md'), censusMarkdown(file))
+  }
+  try {
+    for (const s of list)
+      for (const tier of tiers) {
+        process.stdout.write(s.id + ' [' + tier + '] ... ')
+        const r = await censusOne(browser, dist, serve, s, tier, { ...o, profile: !gate && !o['no-profile'] })
+        results.push(r)
+        write()
+        console.log(r.error ? 'ERROR ' + r.error : 'ok, ' + r.wall_s + ' s' + (r.check.over.length ? ' · over: ' + r.check.over.map((x) => x.key + (x.fail ? '' : ' (known)')).join(', ') : ''))
+      }
+  } finally {
+    await browser.close()
+  }
+  console.log('Wrote ' + path.relative(ROOT, path.join(outDir, name + '.json')) + ' and .md')
+  const failed = results.filter((r) => r.error || r.check.fail.length)
+  for (const r of failed)
+    console.log('FAIL ' + r.scenario + ' [' + r.tier + ']: ' + (r.error ?? r.check.fail.map((x) => x.key + ' ' + x.value + ' > ' + (x.ceiling ?? x.budget)).join(', ')))
+  return failed.length ? 1 : 0
 }
 
 async function bench(o) {
@@ -289,7 +355,7 @@ try {
     const f = o._[0]
     fs.writeFileSync(f.replace(/\.json$/, '') + '.md', markdown(JSON.parse(fs.readFileSync(f, 'utf8'))))
     console.log('Wrote ' + f.replace(/\.json$/, '') + '.md')
-  } else process.exitCode = o.compare ? compare(o) : await bench(o)
+  } else process.exitCode = o.compare ? compare(o) : o.census || o.gate ? await census(o) : await bench(o)
 } catch (e) {
   console.error(e.message || e)
   process.exitCode = 3

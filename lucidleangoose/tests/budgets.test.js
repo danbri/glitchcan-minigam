@@ -1,0 +1,74 @@
+// The frame budgets (src/engine/budgets.js) and the census check the gate uses (scripts/bench.mjs --gate).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
+import { TIERS } from '../src/engine/governor.js'
+import { QUEST } from '../src/engine/quest-xr.js'
+import { frameSummary, systemOf } from '../scripts/bench-census.mjs'
+
+test('the quest budgets are Meta numbers and the governor reads them', () => {
+  assert.equal(BUDGETS.quest.draws, QUEST.draws)
+  assert.equal(BUDGETS.quest.triangles, QUEST.trianglesPerEye)
+  assert.equal(BUDGETS.quest.textureMB, QUEST.textureMB)
+  assert.equal(TIERS.quest.triangles, BUDGETS.quest.governorTriangles)
+  assert.equal(TIERS.quest.total, BUDGETS.quest.governorMB)
+  assert.ok(BUDGETS.quest.governorTriangles < BUDGETS.quest.triangles)
+  for (const tier of ['quest', 'phone', 'desktop']) for (const k of Object.values(GATED)) assert.ok(Number.isFinite(BUDGETS[tier][k]), tier + ' ' + k)
+})
+
+const frame = (draws, triangles) => ({
+  passes: [
+    { label: 'shadow', w: 1024, h: 1024, colors: 0, depth: true, draws: 10, triangles: 1000, indirect: 0 },
+    { label: '', w: 100, h: 100, colors: 1, depth: true, draws, triangles, indirect: 0 },
+    { label: 'finish', w: 100, h: 100, colors: 1, depth: false, draws: 1, triangles: 1, indirect: 0 },
+  ],
+  computePasses: 0,
+  workgroups: 0,
+  writeBuffer: 2048,
+  writeTexture: 0,
+  writes: 3,
+  submits: 1,
+  readbacks: 1,
+})
+
+test('frameSummary counts passes, draws, triangles and pixel passes per frame', () => {
+  const s = frameSummary([frame(20, 5000), frame(30, 9000), frame(25, 7000)], 100, 100)
+  assert.equal(s.n, 3)
+  assert.equal(s.passes.median, 3)
+  assert.equal(s.draws.median, 36)
+  assert.equal(s.main_draws.max, 30)
+  assert.equal(s.triangles.median, 8001)
+  assert.equal(s.depth_only_passes.median, 1)
+  assert.equal(s.fullscreen_passes.median, 1)
+  assert.equal(s.pixel_passes.median, 106.86)
+  assert.equal(s.pass_list.length, 3)
+})
+
+test('checkCensus: over budget fails, a known ceiling holds, half fields are required on quest', () => {
+  const result = {
+    scenario: 's',
+    canvas: [100, 100],
+    gpu: frameSummary([frame(200, 5000)], 100, 100),
+    page: { field: { batches: 1, instances: 1, invoked: 10000, steps: 50000, shape_evals: 500000 }, half_fields: true, governor: { used_mb: 10 }, heap_mb: 50 },
+  }
+  const row = censusRow(result)
+  assert.equal(row.draws, 211)
+  assert.equal(row.field_steps_px, 5)
+  assert.equal(row.readbacks, 0)
+  let c = checkCensus({ ...result, row }, 'quest')
+  assert.deepEqual(c.fail.map((o) => o.key).sort(), ['draws', 'pixel_passes'])
+  c = checkCensus({ ...result, row }, 'quest', { 's/quest': { draws: { ceiling: 220, why: 'test' }, pixel_passes: { ceiling: 200, why: 'test' } } })
+  assert.equal(c.fail.length, 0)
+  assert.equal(c.over.length, 2)
+  c = checkCensus({ ...result, row: { ...row, half_fields: false } }, 'quest', { 's/quest': { draws: { ceiling: 220, why: 't' }, pixel_passes: { ceiling: 200, why: 't' } } })
+  assert.deepEqual(c.fail.map((o) => o.key), ['half_fields'])
+  assert.ok(!checkCensus({ ...result, row: { ...row, half_fields: false } }, 'desktop').fail.some((o) => o.key === 'half_fields'))
+})
+
+test('systemOf groups source files into systems', () => {
+  assert.equal(systemOf('src/engine/traffic/traffic.js'), 'traffic')
+  assert.equal(systemOf('src/engine/characters/crowd.js'), 'crowd and people')
+  assert.equal(systemOf('src/engine/characters/mind.js'), 'minds')
+  assert.equal(systemOf('node_modules/three/build/three.core.js'), 'three.js')
+  assert.equal(systemOf(null), '(no source: native, GC, idle)')
+})

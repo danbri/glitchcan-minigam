@@ -6,6 +6,8 @@
 // pools together when a budget is near. Nothing on screen is freed.
 // Design, tier numbers and their sources: docs/governor-20261214.md.
 
+import { BUDGETS } from './budgets.js'
+
 const MB = 1048576
 /** Eviction starts above HIGH x budget and frees idle items down to LOW x budget (Moglob's values). */
 export const HIGH = 0.85
@@ -41,7 +43,8 @@ export const TIERS = {
   phone: { label: 'phone', total: 300, vertices: 400_000, sse: 2, fetch: 4 },
   'phone-low': { label: 'phone with 2 GB or less', total: 180, vertices: 250_000, sse: 2, fetch: 3 },
   // triangles: Meta's guide is under 750K per eye (quest-webxr skill, section 2); 600K leaves room for p95.
-  quest: { label: 'Quest 3 browser', total: 320, vertices: 400_000, sse: 2, fetch: 4, triangles: 600_000 },
+  // The frame budgets of the tier are in budgets.js (the bench's census and gate read the same file).
+  quest: { label: 'Quest 3 browser', total: BUDGETS.quest.governorMB, vertices: 400_000, sse: 2, fetch: 4, triangles: BUDGETS.quest.governorTriangles },
 }
 
 /** Budgets of a tier in bytes, per kind and in total. */

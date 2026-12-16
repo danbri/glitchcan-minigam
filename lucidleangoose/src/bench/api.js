@@ -35,6 +35,8 @@ export function benchApi(player) {
       t.set(!!on)
       return true
     },
+    /** Device-independent counts of the current frame state (scripts/bench.mjs --census and --gate). */
+    census: async (options) => (await load()).census(player, options),
     /** The text summary and the JSON, as "Copy results" gives them. */
     report: async () => (state.result ? (await load()).resultReport(state.result) : ''),
   }

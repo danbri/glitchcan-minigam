@@ -33,7 +33,9 @@
     "test:worlds": "node scripts/worlds-browser.mjs",
     "test:mobile": "node scripts/mobile-browser.mjs",
     "test:webgpu": "node scripts/lucid-gpu-browser.mjs",
-    "test:dragon": "node scripts/dragon-browser.mjs"
+    "test:dragon": "node scripts/dragon-browser.mjs",
+    "perf:census": "node scripts/bench.mjs --census --verbose",
+    "perf:gate": "node scripts/bench.mjs --gate --verbose"
   },
   "type": "module",
   "dependencies": {

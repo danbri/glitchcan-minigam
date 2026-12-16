@@ -502,3 +502,96 @@ export async function run(
   showResult(result)
   return result
 }
+
+/**
+ * Device-independent counts of this page's current frame state, for the census
+ * and the performance gate (scripts/bench.mjs --census / --gate, src/engine/budgets.js).
+ * GPU pass and draw counts come from the bench script's instrumentation
+ * (window.__census, installed before the page loads); this adds what only the
+ * page knows: the governor's memory, the SDF field batches, the world's systems and
+ * layers, the JS heap. With `profile`, one frame of field march counters
+ * (stage.fieldOptions.profile) is read: fragments, steps and shape evaluations per region.
+ */
+export async function census(player, { profile = true, frames = 4 } = {}) {
+  const stage = player.stage
+  const world = player.world
+  const waitFrames = async (n) => {
+    const c = stage?.timing?.channel('page')
+    const start = c?.encode.summary()?.total ?? 0
+    const end = now() + 120000
+    while ((c?.encode.summary()?.total ?? 0) < start + n && now() < end) await sleep(100)
+  }
+  let field = null
+  if (profile && stage?.fieldOptions) {
+    stage.fieldOptions.profile = true
+    await waitFrames(frames)
+    const batches = stage.fieldProfile()
+    stage.fieldOptions.profile = false
+    let invoked = 0,
+      hidden = 0,
+      missed = 0,
+      hit = 0,
+      steps = 0,
+      evals = 0,
+      regions = 0
+    for (const b of batches)
+      for (const r of b.regions ?? []) {
+        regions++
+        invoked += r.invoked
+        hidden += r.hidden
+        missed += r.missed
+        hit += r.hit
+        steps += r.steps
+        evals += r.steps * Math.max(1, r.shapes)
+      }
+    field = {
+      batches: batches.length,
+      instances: batches.reduce((t, b) => t + (b.instances ?? 0), 0),
+      programs: batches.map((b) => ({ name: b.name, instances: b.instances, regions: b.regions?.length ?? 0, steps: (b.regions ?? []).reduce((t, r) => t + r.steps, 0) })),
+      regions,
+      invoked,
+      hidden,
+      missed,
+      hit,
+      steps,
+      shape_evals: evals,
+    }
+  }
+  // Layers: objects hidden but still in the scene, and the visible mesh count.
+  let meshes = 0,
+    visibleMeshes = 0,
+    instanced = 0
+  world?.scene?.traverse((o) => {
+    if (!o.isMesh && !o.isPoints && !o.isLine) return
+    meshes++
+    let v = true
+    for (let p = o; p; p = p.parent) if (!p.visible) v = false
+    if (v) visibleMeshes++
+    if (o.isInstancedMesh) instanced += o.count ?? 0
+  })
+  const layers = {}
+  for (const [name, set] of world?.layers ?? []) {
+    let on = 0
+    for (const o of set) if (o.visible) on++
+    layers[name] = { objects: set.size, visible: on }
+  }
+  const mem = performance.memory
+  return {
+    tier: peekGovernor()?.stats().tier ?? null,
+    canvas: [player.outputCanvas?.width ?? 0, player.outputCanvas?.height ?? 0],
+    economy: !!player.economy,
+    half_fields: !!stage?.halfFields,
+    field_mode: stage?.fieldMode ?? null,
+    field,
+    field_characters: world?.fieldCharacters?.length ?? 0,
+    systems: world?.systems?.length ?? 0,
+    physics_bodies: world?.physics?.bodies?.length ?? world?.physics?.world?.bodies?.length ?? null,
+    meshes,
+    visible_meshes: visibleMeshes,
+    instances: instanced,
+    layers,
+    governor: governorSummary(peekGovernor()?.stats?.()),
+    drawn: peekGovernor()?.stats?.().drawn ?? null,
+    heap_mb: mem ? Math.round((mem.usedJSHeapSize / 1048576) * 10) / 10 : null,
+  }
+}
