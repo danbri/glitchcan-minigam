@@ -148,6 +148,11 @@ code before the change gave them the same enabled toolbar button.
 | `#lucid/nature/sunflower` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 10 scene submissions, gpu, exit closed | 8 |
 | `#nodes` | no: button covered by ne-side | .ne-vr | yes, 8 scene submissions, gpu, exit closed | 4 |
 
+Since 2026-12-16 (docs/multiverse-20261215.md section 0h) the wizard battle and Squibb's home of fire are on Earth -1;
+their rows in the table above were measured on Earth 1, before the move. Their links now:
+`#moglob?view=aerial&lon=0.020109&lat=51.502598&height=157.8&body=earth-1&range=80&heading=10&pitch=8&vars=ready_for_wizards:true`
+and `#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=200&pitch=35`.
+
 Totals: 41 routes. Before the change, 3 had no VR control a person could reach (the map, the gallery and the node
 studio: the toolbar button was under the page), and a desktop browser with WebXR but no headset showed no button
 and no reason. After: 41 of 41 routes entered VR, rendered XR frames, took a

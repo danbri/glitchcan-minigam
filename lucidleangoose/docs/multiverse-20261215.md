@@ -830,11 +830,15 @@ Built: the app's address with no route (no hash, or `#`) now opens `ENTRY_ROUTE`
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.019606&lat=51.504641&range=15&heading=345&pitch=10
 Every other route stays.
 
-### What lives on which Earth
+### What lives on which Earth (accepted by the owner, 2026-12-16)
+
+**Accepted on 2026-12-16.** Owner, verbatim, asked to accept this placement: "Which earth- sure". Applied the same
+day; see "Applied (2026-12-16)" after the table.
 
 Earth 1: realism, real data, traffic, crowds, the testbed. Earth -1: the glitchiverse. Both draw the same data
-(Earth -1 mirrors it on load), so the streets, traffic and crowds are on both. A placed scene has one body (`body`
-in src/engine/placed-scenes.js). Nothing was moved: the owner decides. "Proposed" is a recommendation only.
+(Earth -1 mirrors it on load), so the streets, traffic and crowds are on both. A placed scene has a body (`body`
+in src/engine/placed-scenes.js), or several (`bodies`). The column "Now" was the state before the owner accepted;
+"Proposed" is now the state.
 
 | Scene or event | Place | Now | Proposed | Why |
 |---|---|---|---|---|
@@ -850,6 +854,56 @@ in src/engine/placed-scenes.js). Nothing was moved: the owner decides. "Proposed
 | The glitch look (60 s after a crossing) | everywhere | Earth -1 | Earth -1 | the crossing's signature |
 | Traffic, cab rank cycle, street crowds, buildings, terrain, trees, water | the streamed world | both (Earth -1 mirrored) | both | the data is one; Earth -1 is the same data in a mirror |
 | One Earth story knots (the rank, the other rank, the plate, the machine, the low note, the roofs) | Canary Wharf | both | both | the story crosses between them |
+
+#### Applied (2026-12-16)
+
+| Placed scene | Earth now | Link (live after a release of `app/`) |
+|---|---|---|
+| Humpback whale | Earth 1 (no change) | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.03756&lat=51.49499&range=40&heading=200&pitch=10 |
+| Jellyfish | Earth 1 (no change) | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.03612&lat=51.49526&range=12&heading=200&pitch=25 |
+| Fox fight | Earth 1 (no change) | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18 |
+| Wizard battle | Earth -1 | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.020109&lat=51.502598&height=157.8&body=earth-1&range=80&heading=10&pitch=8&vars=ready_for_wizards:true |
+| Rooftop stand | Earth -1 | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true |
+| Squibb's home of fire | Earth -1 | https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=200&pitch=35 |
+| Squibb and Crumble on patrol | both | Earth 1: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.019498&lat=51.504902&range=420&heading=200&pitch=25 ; Earth -1: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019498&lat=51.504902&body=earth-1&range=420&heading=160&pitch=25 |
+
+- The patrol: the table above recommends "Earth -1, or both" and keeps a copy on Earth 1 while #moglob's character
+  testbed needs it, so the option taken is **both** (`bodies: ['earth', 'earth-1']`). Its link and its retired
+  routes (`#patrol`, `#london?patrol` to `#moglob?view=squibb`) stay on Earth 1. When the testbed no longer needs it,
+  remove `'earth'` from `bodies` and set `body: 'earth-1'`.
+- The loader (src/worlds/placed.js `update`) gives a scene that is not on `world.body` the distance Infinity, so it
+  never loads there and a crossing frees it. Before this, the loader did not read `body` at all: every scene showed
+  on both Earths.
+- Links on Earth -1 (`placedLink(p, { body })`): lon and heading in Earth -1's terms (lon negated, heading
+  360 - h) and `body=earth-1`. A scene drawn in the Docklands frame (`anchor.point`: the wizards, the rooftop) goes as
+  lon, lat and `height=` on Earth -1: a `point=` is in Earth's frame, and the mirror draws that point 2.7 km away
+  at Canary Wharf.
+- go_to on mirrored Earth -1 with no `height`: the ground was read at Earth's lon (15.211 W, the Atlantic, so the
+  target was at sea level, 730 m under the crater terrace). `groundUnder` (src/engine/webmcp-world.js) now reads the
+  height data at the longitude negated while the mirror is on. Measured: the hearth's link frames the terrace at
+  732.9 m.
+- The gateway rules: a link with `body=earth-1` counts as a crossing (`setBody` sets `world.earth1Since`), so the
+  glitch runs for a minute after the link opens and then stops. Measured headless: glitch 1 at 8 s, 0 at 78 s.
+- The map (#multiverse, `list_places`): a row on each body of the scene. New site `stromboli-1` (15.211 W on Earth
+  -1); the patrol's Earth -1 row is `placed/squibb-patrol@earth-1`.
+- The One Earth story (story/one-earth.fink.js): the hearth knot and the wizards knot cross to Earth -1 first
+  (`# goose.body: earth-1`); the `ready` knot is on the mirrored rank (Parkie, calmed, points at Bank East: "Only on
+  this side of the mirror"); "Go back through to Earth" is offered at the mirrored rank at all times. STORY_PLACES
+  (story-world.js) take the scene's body and lon. `npm run fink:check`: clean.
+- Links fixed in worklog.html and the docs: the rooftop stand (worklog.html, docs/rooftop-stand-20261215.md,
+  docs/patrol-moglob-20261215.md), the wizard battle and the hearth (this file), the chamber
+  (docs/squibb-chamber-20261215.md), Stromboli on Earth -1 (docs/flight-20261215.md: it was at 15.213 E, the mirror of
+  the Atlantic). Not changed: the 6 km views of Stromboli on Earth 1 (flights to the island, outside the scene's
+  radius) and the measured table of docs/xr-everywhere-20261215.md (a record of a run; a note there gives the new links).
+
+Not done:
+
+- The terrain opening over the hearth (`opening`, moglob.js `openings`) is in the shared height data, so Earth 1's
+  Stromboli still has the open shaft on the crater terrace, with no cave under it. To fix: the terrain must take the
+  openings by body and rebuild the patches over them on a crossing (terrain.js).
+- At the wizards' link the title says "Squibb and Crumble on patrol": the patrol (focus 1,500 m) has the focus, as it
+  had on Earth 1 before the move.
+- Not checked in a headset or on a phone.
 
 So, to the owner's question: yes, put the fantasy (dragons, wizards, the deranged robot) on Earth -1, and keep
 Earth 1 for real data, real animals and the testbed. Two costs: the One Earth story ends on Earth 1 with the

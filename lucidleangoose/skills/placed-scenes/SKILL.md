@@ -92,6 +92,29 @@ Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
   put the camera at the mirrored spot (Earth 15.2 W, in the Atlantic) and the scene never loaded: the browser
   check showed the hearth 2,612 km away and the camera 1,834 km from London.
 
+## Which Earth a scene is on (section 0h, accepted by the owner 2026-12-16: "Which earth- sure")
+
+- Earth 1: the whale, the jellyfish, the fox fight. Earth -1: the wizard battle, the rooftop stand, Squibb's home of
+  fire. Both: the patrol (`bodies: ['earth', 'earth-1']`; its link and `#patrol` stay on Earth 1, the testbed).
+- Anchors stay in Earth's data frame for every body. `placedAt(p, body)` gives the body's own lon (Earth -1: negated);
+  `placedOn(p, body)` says if a scene is on a body; `placedBodies(p)` lists them.
+- **The loader must read the body.** Until 2026-12-16 `placed.js` `update` measured distances in data space and
+  ignored `body`, so every scene showed on both Earths (Earth -1 draws the same data). Now a scene not on
+  `world.body` gets the distance Infinity: it never loads there and a crossing frees it.
+- **An Earth -1 link cannot use `point=`.** A frame point is Earth's frame; on mirrored Earth -1 go_to puts the
+  target at that point in the reflected scene, the mirror image of a place 2.7 km away at Canary Wharf.
+  `placedLink(p, { body: 'earth-1' })` gives lon (negated), lat and `height=` (the roof), the heading as 360 - h,
+  and `body=earth-1`. To convert an old `point=` link: `globeFrame(localFrame(DOCKLANDS)).geodetic(point)` and
+  `.altitude(point)`.
+- **The ground under an Earth -1 point is read at Earth's lon.** `groundUnder` (webmcp-world.js) read the height
+  tile at the lon it was given; on Earth -1 at Stromboli that is the Atlantic, so the target was 730 m under the
+  terrace. It now negates the lon while `world.mirror.on`.
+- A link with `body=earth-1` starts the minute of glitch (`setBody` sets `earth1Since`), as a crossing does.
+- The map (`multiversePlaces`) lists a row per body; an Earth -1 row takes the site `<site>-1` (`canary-wharf-1`,
+  `stromboli-1`) and the id `placed/<id>@earth-1` when it is not the scene's own body.
+- Not solved: the terrain `openings` are shared data, so Squibb's shaft is open on Earth 1's Stromboli too, with no
+  cave under it. Body-dependent openings need terrain.js to rebuild those patches on a crossing.
+
 ## Traps (each one cost a run)
 
 - **Underground on arrival.** `go_to` used to put the target at 4 m: right in the Docklands, 108 m under Hampstead.
