@@ -94,7 +94,7 @@ export function createAnatomy(body, { soft = null } = {}) {
   function joint(name, rest, limits, limb, k, abduct = false, inertia = 1) {
     return {
       name, angle: rest, rate: 0, rest, lo: limits.lo, hi: limits.hi, inertia, torque: 0, limb, k, abduct, phi: 0,
-      mass: NaN, length: NaN, splay: NaN,
+      mass: NaN, length: NaN, splay: NaN, armature: limits.armature ?? 0,
       dA: NaN, dKp: NaN, dKd: 0, dT: 0, want: 0, cap: 0,
       stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0, external: 0, contactDamping: 0,
     }
@@ -446,8 +446,8 @@ export function createAnatomy(body, { soft = null } = {}) {
         ez = endR[2] - J[2]
       Q += Fr[1] * ez - Fr[2] * ey
       // armature (kg m^2, body.armature): a small added inertia that keeps the fast modes of a small animal's
-      // distal joints inside the substep's stable range (0 for Crumble)
-      j.inertia = I + (body.armature ?? 0)
+      // distal joints inside the substep's stable range. A segment can add its own at its proximal hinge.
+      j.inertia = I + (body.armature ?? 0) + j.armature
       j.external = Q
       j.contactDamping = touching ? c.c * (ey * ey + ez * ez) : 0
     }
@@ -488,7 +488,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       cross(rc, Fr, tq)
       Q += tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2]
       const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
-      j.inertia = I + (body.armature ?? 0)
+      j.inertia = I + (body.armature ?? 0) + j.armature
       j.external = Q
       j.contactDamping = cc * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along)
     }
@@ -568,7 +568,7 @@ export function createAnatomy(body, { soft = null } = {}) {
         cross(rc, g, tq)
         Q += m * (tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2])
       }
-      j.inertia = I + (body.armature ?? 0)
+      j.inertia = I + (body.armature ?? 0) + j.armature
       j.external = Q
       j.contactDamping = 0
       for (let q = 0; q < 3; q++) rTmp[q] = endR[q] - J[q]
@@ -835,9 +835,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       const pen = l.pen
       // the normal row: the pad's own spring and damper (c.k, c.c) solved implicitly (a soft constraint: its
       // compliance gamma on the diagonal), or a hard one (o.soft false) with a Baumgarte push-out
-      // A yielding pad stays compliant at first touch. While there is a gap
+      // A yielding pad or a sole with soft.approach stays compliant at first touch. While there is a gap
       // the target still permits closing it in this step, with no pull.
-      if (o.soft !== false && (pen > 0 || l.padTravel > 0)) {
+      if (o.soft !== false && (pen > 0 || l.padTravel > 0 || o.soft?.approach)) {
         const kk = c.k * (o.soft?.k ?? 1), cd = c.c * (o.soft?.c ?? 1)
         l.gamma = 1 / (h * (cd + h * kk))
         tg[1] = pen > 0 ? (kk * pen) / (cd + h * kk) : pen / h

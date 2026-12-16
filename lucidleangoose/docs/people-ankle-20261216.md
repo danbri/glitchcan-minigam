@@ -54,3 +54,65 @@ the original definition of touchdown.
 * Treating the muscle force versus speed curve as a damper, using the
   slope from zero to the current speed and leaving the contact impulse
   unchanged, failed six tests. Median slip at 1.4× pace reached 134 mm.
+
+## Foot rotation and recovery
+
+[Same 84 tracks](people-ankle-after-20261216.csv) · [36 new tracks](people-ankle-turns-20261216.csv)
+
+The third segment goes halfway to the toe. The former inertia used
+that half-length as the whole rod. For the ankle only, use the inertia
+of a rod twice as long at the same mass. The increase is mL² where L
+is the old length. This is an approximation. It leaves the other joints,
+contact geometry, foot weight, strength and solver step count unchanged.
+The sole now applies its compliance on approach as well as after touching.
+A positive gap still has to close before it can give an upward impulse.
+
+With a stable ankle the child put the middle of its foot down. At
+preferred pace its knee stayed too bent. While loaded, the leg now
+reaches a little further if the trunk falls short of its goal. The extra
+distance equals the shortfall up to 2% of leg length. It fades out by
+70% of stance. The muscles do the work. The separate catch still starts
+at 4%. In the original preferred-pace test with a stop, the four median
+stance knees were 15.8°, 18.0°, 18.2° and 16.9°. Toe p95 was 15, 6, 10
+and 2 mm, in adult, elder, child and android order.
+
+| Measure on the 84 straight tracks | Before | After |
+| --- | ---: | ---: |
+| Falls | 0 | 0 |
+| Rapid reversals | 46,344 | 0 |
+| Peak absolute ankle rate | 437 rad/s | 68.3 rad/s |
+| Worst median sole slip | 47 mm | 6.6 mm |
+| Worst toe p95 | 62 mm | 14.8 mm |
+| Deepest sole point | 46.9 mm | 30 mm |
+| Longest time below 2% support in four seconds | 206.8 ms | 44.4 ms |
+| Median of single-foot peak loads | 3.88 BW | 4.16 BW |
+| Median sliding time summed across feet | 99.4 ms | 126.0 ms |
+
+BW means body weight. Sole slip improved in 58 of 84 runs. Toe p95 rose
+by more than 1 mm in 30. Adult 34 at 1.4× pace and 60 Hz went from 47
+to 2.8 mm median slip. At 72 Hz the same person went from 1.4 to 6.6 mm.
+At 90 Hz the adult still had 1.22 contact entries per stance. Child 5
+at 90 Hz went from 1.67 to 1.00 entries and from 36.6 to 1.3 mm slip.
+
+### Twelve more walkers
+
+The extra set uses seeds 42–98, ages 9–80, 1.4× pace, both turn signs
+at 0.6 rad/s and 72 Hz, and straight paths at 90 Hz. These cases were
+selected after designing the change. To repeat, use two lucidleangoose
+directories with dependencies. BASE is 7c4c2fe and the second is this tree.
+
+```
+node scripts/person-body-turns.mjs BASE .
+node --test --test-isolation=none tests/{person-body,people-stance,anatomy-providers,fox-feet}.test.js
+```
+
+No falls. Every new walk had one contact entry per stance. Rapid reversals
+fell from 17,291 to zero. Peak ankle rate and deepest sole point fell on
+all 36 runs. Worst median sole slip fell from 138.2 to 11.1 mm.
+
+**Still open.** Peak force rose on 28 of 36 tracks, with a median of
+4.60 BW against 3.66 before. The highest peak fell from 8.84 to 6.15 BW.
+Median sliding time rose from 117 to 154 ms. Check seed 76 at both turn
+signs and seed 94 at +0.6 rad/s. Inspect the impulse over the whole
+transfer of weight. A force spike over one substep and a sustained push
+have different effects on the rest of the body.

@@ -101,3 +101,18 @@ test('no falls: varied walkers, speeds and turns stay on their feet; the catch c
   assert.equal(falls, 0, 'falls')
   assert.ok(assist / n < 0.03, `the catch carried ${(assist / n).toFixed(4)} of the weight`)
 })
+
+test('fast landings keep the ankle stable between display frames', () => {
+  for (const [seed, age, hz] of [[34, 35, 60], [5, 9, 90]]) {
+    const b = bodyParams(seed, { age })
+    const run = { seconds: 4, warm: 1, speed: b.pace * 1.4, dt: 1 / hz, roll: true }
+    const { loads, ...r } = measureContact(b, { ...run, loads: true })
+    assert.deepEqual(r, measureContact(b, run), 'observing the solver must preserve the walk')
+    assert.equal(r.falls, 0)
+    assert.equal(loads.reversals, 0)
+    assert.ok(loads.peakRate > 0 && loads.peakRate < 80, `seed ${seed}, ankle ${loads.peakRate} rad/s`)
+    assert.ok(loads.peakLoad > 1 && loads.peakLoad < 8, `seed ${seed}, peak load ${loads.peakLoad} BW`)
+    assert.ok(r.slipP50 < 0.01 && r.toeP95 < 0.02, `seed ${seed}, slip ${r.slipP50}, toe ${r.toeP95}`)
+    if (seed === 5) assert.equal(r.touchdowns, 1)
+  }
+})

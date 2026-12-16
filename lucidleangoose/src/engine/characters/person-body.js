@@ -60,7 +60,7 @@ const CATCH_W = 10
 // soft: the sole's spring 4 times stiffer than the body's contact (W / SINK): 3 mm under the full weight. vmc, omega:
 // the legs carry a spring on the trunk's height (12 rad/s) toward the planner's pelvis height, its rate fed forward
 // (accFF 0: the planner's acceleration, differenced per frame, made the trunk dip 7 cm).
-export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 4, c: 2 }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true, vmc: true, omega: 12 })
+export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 4, c: 2, approach: true }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true, vmc: true, omega: 12 })
 
 /**
  * The foot as the anatomy's third leg segment: a line from the ankle joint to a reference point half way to
@@ -155,6 +155,13 @@ export function bipedBody(b, { solve = PERSON_SOLVE } = {}) {
       segments: L.segments.map((s) => ({ joint: 'hinge', length: s.length, rest: s.rest, lo: s.lo, hi: s.hi, sweep: 0, lift: 0, mass: cyl(s.radius[0] * 0.8, s.length) })),
     }
   })
+  // The reference segment ends halfway to the toe. Give the ankle the rotational inertia of
+  // twice that length at the same mass. The extra I = m (2L)^2/3 - m L^2/3 applies only here.
+  for (const l of limbs) {
+    if (l.fore) continue
+    const foot = l.segments[2]
+    foot.armature = foot.mass * foot.length ** 2
+  }
   // arm muscles at the arm's strength (limbMuscles reads spec.muscle.force for the limb it builds)
   const armSpec = { ...spec, muscle: { ...spec.muscle, force: BIPED.muscle.arm } }
   const base = [0, t.torso + t.neck, 0]
@@ -437,7 +444,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
           // loading and out before the knee starts to fold for toe-off (gait.js bend). Keep the foot angle.
           const u = l.phase / sh.beta
           const load = clamp(u / 0.15, 0, 1) * clamp((0.7 - u) / 0.15, 0, 1)
-          e[1] += (tr.y - py) * load
+          // When the trunk sags, extend a little further to recover the stance knee.
+          // Limit the extra reach to half the sag that would start the outside catch.
+          const recovery = clamp(py - tr.y, 0, 0.5 * CATCH * b.leg)
+          e[1] += (tr.y - py - recovery) * load
         }
       }
       chainIK(l, e[0], e[1], e[2], end, l.fore ? 1 : -1, q)
