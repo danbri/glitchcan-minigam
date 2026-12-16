@@ -645,9 +645,11 @@ function planRules(phrases, voice, table, opts = {}) {
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
       // fricative leaks through the nose (/nsh/ in "ten shook" had half the pressure and loud aspiration).
       const obsNext = s.next && ['stop', 'fric', 'affr'].includes(CONS[s.next.p]?.manner)
-      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - K.velumLead : t1 + 0.03, 2, { a: { velum: obsNext ? K.velumShut : 0 } })
+      const nc = obsNext && CONS[s.next.p]
+      const shut = nc && K.velumShut < 0 && (K.velumShutOn === 0 || (nc.manner === 'stop' && (K.velumShutOn === 1 || nc.voiced))) ? K.velumShut : 0
+      if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - K.velumLead : t1 + 0.03, 2, { a: { velum: shut } })
       // A negative target overshoots (the state stops at 0); back to 0 in the obstruent, or the next nasal opens late.
-      if (obsNext && K.velumShut < 0) add(t1 + 0.03, 2, { a: { velum: 0 } })
+      if (shut < 0) add(t1 + 0.03, 2, { a: { velum: 0 } })
       continue
     }
     if (c.manner === 'approx') {

@@ -154,9 +154,10 @@ export const CONS_KNOBS = {
   // OMEGA.velum 26 the port was still 0.07-0.36 cm^2 open in the closure, and /b d g/ after a nasal were as loud as the
   // nasal in 0.06-2 kHz (CMU ARCTIC bdl 4-9 dB, slt 2-5 dB under it): "bonds" heard as "bons". Skill: "Coda /d/".
   velumShut: 0,
+  velumShutOn: 0, // which obstruents get velumShut: 0 all, 1 stops, 2 voiced stops /b d g/
 }
 export const CONS_KNOB_RANGES = {
-  velumShut: [-3, 0],
+  velumShut: [-3, 0], velumShutOn: [0, 2],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],
   aspGain: [0.1, 2],
