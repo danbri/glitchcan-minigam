@@ -449,7 +449,7 @@ export function plan(phrases, voice, table, opts = {}) {
           abduct: c.voiced ? 0 : 1,
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * (c.voiced && c.manner === 'stop' ? K.vBurst : 1),
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? K.vStopExpand : 0,
@@ -465,7 +465,9 @@ export function plan(phrases, voice, table, opts = {}) {
         add(rel, 2, { s: { fricGain: c.gain * K.affrGain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
       add(tr, 2, { a: off(g) })
-      add(tr, 2, { s: { expand: 0 } })
+      // The cavity cannot expand for ever: vExpandEnd before the release the oral pressure rises again, so voicing
+      // weakens and the release has a burst (0: expansion to the release, the old behaviour).
+      add(c.voiced && K.vExpandEnd > 0 ? Math.max(t0, tr - K.vExpandEnd) : tr, 2, { s: { expand: 0 } })
       if (c.manner === 'affr') add(t1, 2, { s: { fricGain: 0 } })
       if (c.manner === 'affr' && s.next && s.next.isV && K.affrTail > 0) {
         // As a fricative before a vowel: the noise runs on into the vowel's onset.
@@ -479,7 +481,7 @@ export function plan(phrases, voice, table, opts = {}) {
           add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
           add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
-          add(t1, 3, { s: { fricGain: relG * K.vRel * (c.manner === 'stop' ? K.vBurst : 1), abduct: 0 } })
+          add(t1, 3, { s: { fricGain: relG * K.vRel * (c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1), abduct: 0 } })
           add(t1 + K.vRelDur, 3, { s: { fricGain: 0 } })
         }
       }
