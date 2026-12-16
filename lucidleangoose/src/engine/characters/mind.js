@@ -8,6 +8,10 @@
 import { hash01 } from './gait.js'
 
 export const ROLES = ['stallholder', 'worker', 'resident', 'elder', 'child']
+/** Browse slots along a counter, this far apart (m): shoulder to shoulder with a little room. */
+export const BROWSE_GAP = 0.9
+/** The browse slots of a stall: as many as fit 0.9 m apart along 0.9 of its width, at least one. */
+export const browseSlots = (pl) => Math.max(1, Math.floor(((pl.width ?? 2) * 0.9) / BROWSE_GAP) + 1)
 export const GOALS = ['home', 'work', 'eat', 'browse', 'sit', 'talk', 'wander', 'follow', 'go', 'wait']
 export const MEMORY = 8
 
@@ -95,7 +99,7 @@ export class Mind {
     // a place of a kind within 60 m when there is one (a market round the corner, not one across the district)
     // and not full (cap: people with a goal there, the place's busy count): null when every one is
     const pick = (list, cap = Infinity) => {
-      const open = list.filter((q) => !((q.busy ?? 0) >= cap))
+      const open = list.filter((q) => !((q.busy ?? 0) >= (typeof cap === 'function' ? cap(q) : cap)))
       if (!open.length) return null
       if (self?.x == null) return open[Math.floor(rand() * open.length)]
       const close = open.filter((q) => Math.abs(q.x - self.x) < 60 && Math.abs(q.z - self.z) < 60)
@@ -115,7 +119,8 @@ export class Mind {
         if (!food || n < food[0]) food = [n, q]
       }
       if (food && food[0] < 5) add(this.needs.hunger * 1.4 + (free ? 0.2 : -0.6) - 0.08 * food[0], { kind: 'eat', place: food[1].id })
-      const look = pick(stalls, 4)
+      // browsers at a stall: one a slot along its counter
+      const look = pick(stalls, browseSlots)
       if (look) add(free ? 0.5 + 0.5 * id.curious : -1, { kind: 'browse', place: look.id })
     }
     const benches = places.byKind('bench')

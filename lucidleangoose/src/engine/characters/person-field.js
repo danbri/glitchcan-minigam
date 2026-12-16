@@ -101,7 +101,9 @@ export function personParts(level = 'near') {
           at(s + 'Calf', blob('calfR', 'lower', LOW), s + 'ShinTurn'),
           taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe'),
         ])
-      : smooth(0.04, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower', LOW), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'lower', LOW)])
+      : // the shin to the ankle and a foot of its own: a shin straight to the toe leaned 22 degrees forward and read
+        // as a knee bent backwards (digitigrade) at phone size, and the far bake (from this level) kept that look
+        smooth(0.04, [taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'lower', LOW), taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'lower', LOW), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'shoe')])
   // the android's shell limbs (Drift pedFigure kind 1): lacquer or metal, a lit lamp at the knee
   const shellArm = (s) =>
     near
@@ -110,7 +112,7 @@ export function personParts(level = 'near') {
   const shellLeg = (s) =>
     near
       ? union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Ankle', scaled('wKnee', 0.95), 'wAnkle', 'coat', 'shell'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'shell'), at(s + 'Knee', blob([0.06, 0.06, 0.06], 'light', 'lamp'), 0)])
-      : union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Toe', 'wKnee', 'wShoe', 'coat', 'shell')])
+      : union([taper(s + 'Hip', s + 'Knee', 'wThigh', 'wKnee', 'coat', 'shell'), taper(s + 'Knee', s + 'Ankle', 'wKnee', 'wAnkle', 'coat', 'shell'), taper(s + 'Heel', s + 'Toe', 'wShoe', scaled('wShoe', 0.85), 'coat', 'shell')])
   // the exoskeleton's legs (Drift kind 0): painted frame, a piston behind each leg from thigh to shin, a knee lamp,
   // two toes splayed from the ankle
   const exoLeg = (s) =>
@@ -123,7 +125,7 @@ export function personParts(level = 'near') {
           taper(s + 'Ankle', s + 'ClawB', 0.035, 0.022, 'lower', 'fitting'),
           at(s + 'Knee', mat('light', 'lamp', { type: 'ellipsoid', params: { radii: [0.075, 0.075, 0.075] } }, LIT), 0),
         ])
-      : union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'fitting'), taper(s + 'Knee', s + 'Toe', 0.05, 0.03, 'lower', 'fitting')])
+      : union([taper(s + 'Hip', s + 'Knee', 0.07, 0.05, 'lower', 'fitting'), taper(s + 'Knee', s + 'Ankle', 0.05, 0.035, 'lower', 'fitting'), taper(s + 'Heel', s + 'Toe', 0.035, 0.022, 'lower', 'fitting')])
   const parts = {
     // the trunk as Drift builds it (pedHuman): a pelvis and a chest as ellipsoids, an abdomen between them, blended
     Torso: smooth(
@@ -170,7 +172,8 @@ export function personParts(level = 'near') {
     // the glider's wing-cape: from the shoulders, streaming back in the hop (capeTurn)
     Cape: at('capeAt', mat('hat', 'cape', { type: 'box', params: { size: 'capeSize', round: 0.011 } }), 'capeTurn'),
     // a drone over a loper's shoulder: a body and a lit ring
-    Drone: at('droneAt', union([blob([0.1, 0.055, 0.1], 'coat', 'fitting'), ring(0.14, 0.011, 'light', 'lamp', [0, 0.035, 0], 0, LIT)])),
+    // a dark drone with a small lamp under it (a tan disc with a lit rim read as a plate floating over the head)
+    Drone: at('droneAt', union([blob([0.08, 0.04, 0.08], 'lower', 'fitting'), mat('light', 'lamp', { type: 'ellipsoid', params: { radii: [0.03, 0.02, 0.03] }, transform: { translate: [0, -0.035, 0] } }, LIT)])),
     // ---- the android (Drift kind 1) ----
     ShellTorso: smooth(0.05, [
       pelvisF(blob([0.19, 0.12, 0.13], 'coat', 'shell', [0, 0.06, 0])),
@@ -184,13 +187,14 @@ export function personParts(level = 'near') {
     ShellLegR: shellLeg('r'),
     // the masked head: skull and jaw (the head's frame is the mask finish's: plates, a grille, a nose ridge)
     ShellHead: headF(near ? smooth(0.04, [blob(inHead([0.86, 1.12, 0.95]), 'coat', 'mask'), blob(inHead([0.59, 0.63, 0.77]), 'coat', 'mask', inHead([0, -0.54, 0.27]))]) : blob(inHead([0.86, 1.15, 0.97]), 'coat', 'mask', inHead([0, -0.08, 0.05]))),
-    // the lit slit round the masked face, the crest over the skull
-    Slit: headF(mat('light', 'lamp', { type: 'ellipsoid', params: { radii: inHead([0.9, 0.11, 0.99]) }, transform: { translate: inHead([0, 0.1, 0.02]) } }, LIT)),
+    // the lit visor bar across the front of the masked face only (a slit all round the head lit the back as well,
+    // and from behind with the halo it read as a face: docs/market-critique-20261216.md, B2), the crest over the skull
+    Slit: headF(mat('light', 'lamp', { type: 'ellipsoid', params: { radii: inHead([0.78, 0.11, 0.6]) }, transform: { translate: inHead([0, 0.1, 0.5]) } }, LIT)),
     Crest: headF(slab(inHead([0.07, 0.42, 0.88]), 'coat', 'shell', inHead([0, 0.86, -0.18]), 0.008)),
     Keel: chestF(slab([0.012, 0.12, 0.025], 'light', 'lamp', [0, -0.04, 0.118], 0.006, LIT)),
     Rings: union([chestF(ring(0.052, 0.012, 'light', 'lamp', [0, 0.14, 0], 0, LIT)), pelvisF(ring(0.112, 0.014, 'light', 'lamp', [0, 0.2, 0], 0, LIT))]),
-    // half the androids: a lit ring behind the head
-    Halo: headF(ring(scaled('wHead', 2.1), 0.012, 'light', 'lamp', inHead([0, 0, -1.13]), [90, 0, 0], LIT)),
+    // half the androids: a dark ring behind the head (unlit: a lit one read as a face from behind)
+    Halo: headF(ring(scaled('wHead', 2.1), 0.012, 'lower', 'fitting', inHead([0, 0, -1.13]), [90, 0, 0])),
     // ---- the exoskeleton (Drift kind 0) ----
     ExoLegL: exoLeg('l'),
     ExoLegR: exoLeg('r'),
@@ -360,12 +364,15 @@ function finishesOf(kind) {
   return f
 }
 const DEG = 180 / Math.PI
+/** The head's yaw against the body (rad): at most 55 degrees standing, 30 walking. */
+export const HEAD_YAW = 0.96
+export const HEAD_YAW_WALK = 0.52
 
 /**
  * Write a person's parameters into out (an object of PARAMS: arrays reused, numbers set): joints of the world pose
  * w (Float32Array of JOINT_COUNT * 3, the system's frame), the body b (gait.js bodyParams), heading (rad), look
- * yaw, the look (personLook: its outfit is the kind), the palette and the secondary points (hem, bag, the cape's free
- * edge) or null;
+ * yaw, the look (personLook: its outfit is the kind), the palette and the secondary motion (hem: the coat hem's swing
+ * [forward, side] in metres; bag, the cape's free edge: points) or null;
  * t (s, the crowd's clock), ground (the ground's height under the person), speed (m/s), seed and phase (the
  * gait's, in cycles) for what moves on its own (a glider's cape and trailing legs, a pack's swing, a drone, an
  * android's head). Used for live slots each frame and for the bakes once.
@@ -440,28 +447,41 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     const x = Math.sin(t * 0.31 + seed) * 2.5 + 0.5, f = Math.floor(x), u = Math.min(1, (x - f) / 0.12)
     jerk = 0.35 * (f - 1 + u * u * (3 - 2 * u))
   }
-  put(V(out, 'headTurn'), 0, ((heading + yaw + jerk) * 180) / Math.PI, 0)
+  // the head's yaw against the body: at most 55 degrees standing and 30 walking (a person looks where they go). Up to
+  // 130 degrees (a look of 69 and an android's step of 60) turned heads to the back over the shoulder, and a walker
+  // read as walking backwards (docs/market-critique-20261216.md, section 2)
+  const lim = HEAD_YAW - (HEAD_YAW - HEAD_YAW_WALK) * clamp01(speed / 0.8)
+  const rel = Math.max(-lim, Math.min(lim, yaw + jerk))
+  put(V(out, 'headTurn'), 0, ((heading + rel) * 180) / Math.PI, 0)
   put(V(out, 'capAt'), out.head[0], out.head[1], out.head[2])
   put(V(out, 'capTurn'), 0, out.headTurn[1], 0)
   put(V(out, 'bodyTurn'), 0, (heading * 180) / Math.PI, 0)
   out.bodyS = kind === 'android' ? H / 1.7 : s
   let seated = false
   if (f & FEATURE.Skirt) {
-    // the waist: a little above the pelvis; the hem hangs to the knees unless the secondary physics gives one
+    // the waist: a little above the pelvis
     put(V(out, 'waist'), P[0] + (C[0] - P[0]) * 0.25, P[1] + (C[1] - P[1]) * 0.25, P[2] + (C[2] - P[2]) * 0.25)
     const W = out.waist, lk = out.lKnee, rk = out.rKnee
-    // seated (the knees near the seat's height): the coat lies on the thighs; standing it hangs to the knees. The
-    // secondary physics only swings the hem about that point (at most 0.12 H to the side, no higher or lower)
+    // seated (the knees near the seat's height): the coat lies on the thighs. Standing it hangs straight down from
+    // the waist, centred over the legs (half the knees' mean offset from the pelvis), and the swing (hem: [forward,
+    // side] in metres, the system's damped hem, system.js hemStep) moves it at most 0.12 H. The hem was held 0.05 H
+    // behind the pelvis and pushed back by the physics, so every coat leaned back about 24 degrees walking and at
+    // rest (docs/market-critique-20261216.md)
     seated = P[1] - Math.min(lk[1], rk[1]) < 0.2 * H
     let x, y, z
     if (seated) (x = (lk[0] + rk[0]) / 2), (y = (lk[1] + rk[1]) / 2), (z = (lk[2] + rk[2]) / 2)
-    else (x = P[0] - sh * 0.05 * H), (y = Math.max(Math.min(lk[1], rk[1]) + 0.02 * H, P[1] - 0.3 * H)), (z = P[2] - ch * 0.05 * H)
-    if (hem && !seated) {
-      const sx = hem[0] - x, sz = hem[2] - z
-      const sw = Math.sqrt(sx * sx + sz * sz), lim = 0.12 * H
-      const q = sw > lim ? lim / sw : 1
-      x += sx * q
-      z += sz * q
+    else {
+      x = W[0] + 0.5 * ((lk[0] + rk[0]) / 2 - P[0])
+      z = W[2] + 0.5 * ((lk[2] + rk[2]) / 2 - P[2])
+      y = Math.max(Math.min(lk[1], rk[1]) + 0.02 * H, P[1] - 0.3 * H)
+      if (hem) {
+        let fw = hem[0], sd = hem[1]
+        const sw = Math.sqrt(fw * fw + sd * sd), lim = 0.12 * H
+        if (sw > lim) (fw *= lim / sw), (sd *= lim / sw)
+        // forward (sin h, cos h), the left (cos h, -sin h)
+        x += sh * fw + ch * sd
+        z += ch * fw - sh * sd
+      }
     }
     // never longer than the coat
     const dx = x - W[0], dy = y - W[1], dz = z - W[2]
@@ -497,10 +517,15 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
     put(V(out, 'bagSize'), 0.12 * s, 0.1 * s, 0.045 * s)
   }
   if (f & FEATURE.Box) {
-    // a carried box between the hands, in front of the chest
-    const lw = out.lWrist, rw = out.rWrist
-    put(V(out, 'boxAt'), (lw[0] + rw[0]) / 2 + sh * 0.06 * s, (lw[1] + rw[1]) / 2 + 0.06 * s, (lw[2] + rw[2]) / 2 + ch * 0.06 * s)
-    put(V(out, 'boxSize'), 0.17 * s * (carry || 1), 0.13 * s * (carry || 1), 0.15 * s * (carry || 1))
+    // a carried box resting on the hands (the gait's under-grip): its bottom on the palms, its middle over the hands,
+    // bobbing a little after the steps (two a cycle, a quarter of a step late). It sat between the wrists before and
+    // the forearms went into its sides (docs/market-critique-20261216.md)
+    const lw = out.lWrist, rw = out.rWrist, lh = out.lHand, rh = out.rHand
+    const k = carry || 1
+    const hy = 0.13 * s * k
+    const lag = 0.008 * s * Math.sin(4 * Math.PI * phase - 2.2)
+    put(V(out, 'boxAt'), (lw[0] + rw[0] + lh[0] + rh[0]) / 4, Math.max(lh[1], rh[1], lw[1], rw[1]) + hy + 0.022 * s + lag, (lw[2] + rw[2] + lh[2] + rh[2]) / 4)
+    put(V(out, 'boxSize'), 0.17 * s * k, hy, 0.15 * s * k)
   }
   const hr = b.headR
   put(V(out, 'headR'), hr, hr, hr)
@@ -509,11 +534,13 @@ export function personSignals(out, w, b, { heading = 0, yaw = 0, look, palette, 
   const lb = bulk ** 0.75 // legs: Drift's suits are puffy at the legs too
   out.wHip = 0.074 * Hg * g * bulk
   out.wChest = 0.08 * Hg * (0.92 + 0.35 * wt) * bulk
-  out.wShoulder = 0.048 * Hg * (0.9 + 0.3 * wt) * bulk
+  // the bar between the shoulders no thicker than the upper arm: its round ends are the shoulders' outline
+  out.wShoulder = 0.031 * Hg * (0.9 + 0.3 * wt) * bulk
   out.wPelvis = 0.06 * Hg * g
   out.wNeck = 0.03 * Hg
   out.wUpper = 0.03 * Hg * (0.9 + 0.4 * wt) * bulk
-  out.wElbow = 0.025 * Hg * (0.9 + 0.3 * wt) * bulk
+  // the upper arm tapers to the elbow (0.03 to 0.021 H)
+  out.wElbow = 0.021 * Hg * (0.9 + 0.3 * wt) * bulk
   out.wWrist = 0.02 * Hg * bulk
   out.wHand = (kind === 'loper' ? 0.026 : 0.022) * Hg
   out.wThigh = 0.046 * Hg * g * lb
@@ -638,7 +665,7 @@ export function standSignals() {
   if (standCache) return standCache
   const b = bodyParams(7, { age: 35, build: 0.45 })
   b.H = 1.7
-  Object.assign(b, { leg: 0.53 * 1.7, thigh: 0.245 * 1.7, shin: 0.246 * 1.7, ankle: 0.039 * 1.7, foot: 0.13 * 1.7, hipW: 0.19 * 1.7 * 0.55, shoulderW: 0.255 * 1.7, torso: 0.29 * 1.7, neck: 0.06 * 1.7, headR: 0.065 * 1.7, upperArm: 0.172 * 1.7, foreArm: 0.157 * 1.7 })
+  Object.assign(b, { leg: 0.53 * 1.7, thigh: 0.245 * 1.7, shin: 0.246 * 1.7, ankle: 0.039 * 1.7, foot: 0.13 * 1.7, hipW: 0.19 * 1.7 * 0.55, shoulderW: 0.215 * 1.7, torso: 0.29 * 1.7, neck: 0.06 * 1.7, headR: 0.065 * 1.7, upperArm: 0.172 * 1.7, foreArm: 0.157 * 1.7 })
   const w = new Float32Array(JOINT_COUNT * 3)
   poseInto(w, b, { walk: 0, t: 0, speed: 0 })
   const look = { outfit: 'casual', features: ALL_FEATURES }
@@ -677,7 +704,8 @@ export const slotOfColour = (c) => Math.max(0, Math.min(SLOTS.length - 1, Math.r
 /**
  * Tessellate the primitives of a person program (personProgram at the standing pose) into one mesh: tapers as
  * `sides`-sided frusta with flat caps, ellipsoids as spheres of `sides` x `rings`, boxes as boxes. Returns
- * { position, normal, wall (pivot xyz, part), panel (slot, feature, 0, 0), index, triangles }. The pivot of a leg
+ * { position, normal, wall (pivot xyz, part), panel (slot, feature, knee height and depth of a leg or 0, 0), index,
+ * triangles }. The pivot of a leg
  * is its hip, of an arm its shoulder (the vertex stage swings the part about it); others their part's centre.
  * keep(part) chooses parts (the dot keeps few).
  */
@@ -695,6 +723,8 @@ export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => t
     const code = PART[part] ?? 0,
       feature = FEATURE[part] ?? 0,
       pv = pivotOf(part)
+    // a leg's knee (height and depth at the standing pose): the vertex stage bends the shin about it (panel z, w)
+    const knee = code === 1 ? stand.lKnee : code === 2 ? stand.rKnee : null
     for (const s of shapes) {
       const slot = slotOfColour(s.color)
       const base = pos.length / 3
@@ -703,7 +733,7 @@ export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => t
         const l = Math.hypot(nx, ny, nz) || 1
         nor.push(nx / l, ny / l, nz / l)
         wall.push(pv[0], pv[1], pv[2], code)
-        panel.push(slot, feature, 0, 0)
+        panel.push(slot, feature, knee ? knee[1] : 0, knee ? knee[2] : 0)
       }
       if (s.type === 'taper') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides)
       else if (s.type === 'cone') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides, 0)

@@ -96,6 +96,15 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     if(feature!=0u && (flags&feature)==0u){pos=pv;}
     else{
       let s=sin(6.2831853*phase);
+      // the knee (panel z, w: its height and depth in the bake): the shin bends back about it, about 9 degrees
+      // in stance and 60 early in the swing; without it the far legs swung as stilts (owner: "knees look locked")
+      if((part==1u || part==2u) && i.panel.z>0.){
+        let sw=sin(6.2831853*(phase-select(.25,.75,part==2u)));
+        let flex=walk*(.15+.9*pow(max(0.,sw),1.5))*smoothstep(i.panel.z+.03,i.panel.z-.03,pos.y);
+        let co=cos(flex); let sn=sin(flex); let d=pos-vec3f(pos.x,i.panel.z,i.panel.w);
+        pos=vec3f(pos.x,i.panel.z+d.y*co-d.z*sn,i.panel.w+d.y*sn+d.z*co);
+        nrm=vec3f(nrm.x,nrm.y*co-nrm.z*sn,nrm.y*sn+nrm.z*co);
+      }
       var ang=0.;
       if(part==1u){ang=.42*walk*s;}else if(part==2u){ang=-.42*walk*s;}
       else if(part==3u){ang=-.3*walk*s;}else if(part==4u){ang=.3*walk*s;}
