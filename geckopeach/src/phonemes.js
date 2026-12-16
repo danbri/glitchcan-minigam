@@ -155,9 +155,10 @@ export const CONS_KNOBS = {
   // nasal in 0.06-2 kHz (CMU ARCTIC bdl 4-9 dB, slt 2-5 dB under it): "bonds" heard as "bons". Skill: "Coda /d/".
   velumShut: 0,
   velumShutOn: 0, // which obstruents get velumShut: 0 all, 1 stops, 2 voiced stops /b d g/
+  velumShutLead: 0.03, // s before the nasal's end at which that shut starts (velumLead for the others)
 }
 export const CONS_KNOB_RANGES = {
-  velumShut: [-3, 0], velumShutOn: [0, 2],
+  velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],
   aspGain: [0.1, 2],
