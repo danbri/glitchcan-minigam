@@ -389,51 +389,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       // distal joints inside the substep's stable range (0 for Crumble)
       j.inertia = I + (body.armature ?? 0)
       j.external = Q
-      // with contact.stick the stick constraint holds the end's motion along the ground, and the damper resists only
-      // its motion into the ground: the full damper pinned every joint rate, so a stance foot moved with the body
-      j.contactDamping = !touching ? 0 : c.stick ? (v[1] < 0 ? c.c * ez * ez : 0) : c.c * (ey * ey + ez * ez)
+      j.contactDamping = touching ? c.c * (ey * ey + ez * ez) : 0
     }
     // the reaction on the trunk is limb.force at limb.end (actor frame)
-    // gait.plan (opt-in): the species' foot planner gives this limb's set points (an array by segment) or null
-    limb.plant = gait.plan ? gait.plan(limb, touching) : null
-  }
-  // contact.stick (opt-in): a foot on the ground does not slide. After the joints move, a velocity constraint on the
-  // sagittal chain (inertia-weighted, 2 x 2) sets the end's speed along the ground to the ground's (less what the
-  // trunk's pitch rate gives it; plus a pull back to the anchor) and keeps its vertical speed. The impulse is limited
-  // by friction (contact.mu x the normal force); a joint at a limit does not take part. Skill: tetrapods, "The fox".
-  const stV = [0, 0, 0], stR = [0, 0, 0]
-  function stick(limb, h, speed) {
-    const c = body.contact, n = limb.segments.length, e = limb.points[n]
-    let vz = 0, a = 0, b = 0, d = 0
-    for (let k = 0; k < n; k++) {
-      const j = limb.joints[k], J = limb.points[k]
-      if (!(j.angle > j.lo && j.angle < j.hi)) continue
-      // the end's velocity per unit rate of joint k (trunk frame): d(y, z)/d(angle) = (ez, -ey)
-      const jy = e[2] - J[2], jz = J[1] - e[1]
-      vz += jz * j.rate
-      a += (jy * jy) / j.inertia
-      b += (jy * jz) / j.inertia
-      d += (jz * jz) / j.inertia
-    }
-    stV[2] = -speed + ((limb.contact[1] - limb.end[2]) * 0.2) / h - trunk.vp * (limb.end[1] - trunk.y)
-    rotX(-trunk.pitch, rotZ(-trunk.roll, stV, stR), stR)
-    const dz = stR[2] - vz, det = a * d - b * b
-    if (!(det > 1e-18)) return
-    // the impulse at the end (N s, trunk frame) that changes the end's vz by dz and its vy by 0
-    let ly = (-b * dz) / det, lz = (a * dz) / det
-    const lim = c.mu * max(0, limb.springY ?? 0) * h
-    if (abs(lz) > lim) {
-      const s = lim / abs(lz)
-      ly *= s
-      lz *= s
-    }
-    for (let k = 0; k < n; k++) {
-      const j = limb.joints[k], J = limb.points[k]
-      if (!(j.angle > j.lo && j.angle < j.hi)) continue
-      const dw = ((e[2] - J[2]) * ly + (J[1] - e[1]) * lz) / j.inertia
-      j.rate += dw
-      j.angle += dw * h
-    }
   }
   // The loads on an abducted limb's joints (trunk frame): each hinge turns about its own axis, the plane's -x turned
   // by the abduction; the abduction joint about the trunk's forward axis (side z). Inertia about each axis from the
@@ -553,8 +511,6 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (j.limb) {
         const c = commandAngle(j.limb, j.k, j.limb.phase)
         target = c.target
-        // gait.plan: the set points from the species' foot planner, by the walk's level
-        if (j.limb.plant) target += level * (j.limb.plant[j.k] - target)
         if (m.sign * (j.limb.segments[j.k].push ?? 0) > 0 && c.stance) burst = 0.22 * level
         if (m.sign * (j.limb.segments[j.k].push ?? 0) < 0 && !c.stance) burst = 0.12 * level * c.lift
         // the challenge: the fore limbs fold up (flexors fire), then fall for the stomp
@@ -704,7 +660,6 @@ export function createAnatomy(body, { soft = null } = {}) {
       motor(h)
       muscleForces(h)
       for (const j of joints) jointIntegrate(j, h)
-      if (body.contact.stick) for (const l of limbs) if (l.contact && !l.ab) stick(l, h, speed)
       stats.steps++
     }
     // The soft layers once per frame, with XPBD substeps.
