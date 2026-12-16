@@ -5,9 +5,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { Ray, Vector3 } from 'three'
 import { compileField } from '../src/engine/field-program.js'
 import { intersectField, primitiveDistance } from '../src/engine/field-sample.js'
+import { createArmLift } from '../src/engine/characters/arm-lift.js'
+import { minJerk } from '../src/engine/characters/whole-body.js'
+import { greeting } from './fields/greeting.mjs'
+import { sitters } from './fields/sitters.mjs'
 
 const [view = 'surface', file = '/tmp/greeting.png', height = '1100'] = process.argv.slice(2)
-const H = Number(height), W = Math.round(H * 1.48), N = W * H
+const motion = view === 'lift'
+const H = Number(height), W = Math.round(H * (motion ? 2.7 : 1.48)), N = W * H
 const { max, min, exp, sin, cos, abs, floor, round, hypot, PI } = Math
 const clamp = x => max(0, min(1, x))
 const smooth = v => clamp(v) ** 2 * (3 - 2 * clamp(v))
@@ -58,7 +63,11 @@ function draw({ model, keep, u, v, w, h, x, y, z, scale, yaw = 0, pitch = 0, fad
       const d = primitiveDistance(shape, hit.point)
       if (d < best) { best = d; paint = shape.color }
     }
-    pigment[k] = paint.x > 0.8 && paint.z < 0.2 ? -0.5 : paint.x < 0.12 ? 1 : paint.y > 0.54 ? 0 : paint.x < 0.39 ? 0.68 : paint.y < 0.2 ? 0.56 : 0.31
+    // Keep the ochre dissection wash. Separate lip, lid and skin values
+    // in the umber range, where a single ink value erased small marks.
+    const umber = clamp(1.34 - 0.68 * paint.x - 3.5 * paint.y)
+    pigment[k] = paint.x > 0.8 && paint.z < 0.2 ? -0.5 : paint.x < 0.12 ? 1 : paint.y > 0.54 ? 0
+      : paint.x < 0.39 ? umber : paint.y < 0.2 ? 0.56 : 0.31
     opacity[k] = fade ? smooth(min(i, width - i, j, high - j) / (H * 0.038)) : 1
   }
   const centreX = round(u * W - width / 2), centreY = round(v * H - high / 2)
@@ -80,6 +89,9 @@ function draw({ model, keep, u, v, w, h, x, y, z, scale, yaw = 0, pitch = 0, fad
     const val = light[k], shade = clamp(0.49 - val * 0.48 + shadow * 0.46)
     const tone = max(0, pigment[k])
     const scale = 1000 / H
+    // Keep the paper fixed as the silhouette changes. Hash screen
+    // position so the edge of the hand cannot reseed the entire page.
+    if (motion) seed = Math.imul(p ^ (p >>> 9), 0x9e3779b1) >>> 0
     const tooth = random()
     const drift = sin(r * 0.049) * 0.74 + sin(c * 0.08) * 0.28 + (tooth - 0.5) * 0.87
     const hatch = max(0, sin((c * 0.81 + r * 1.33) * scale + drift + facing[k] * 2.4)) ** 4
@@ -92,8 +104,34 @@ function draw({ model, keep, u, v, w, h, x, y, z, scale, yaw = 0, pitch = 0, fad
   }
 }
 
-const model = load(view), m = H * 0.45
-if (process.argv.includes('--back')) {
+const model = motion || view === 'proportions' ? null : load(view), m = H * 0.45
+if (view === 'proportions') {
+  const layer = process.argv[5] ?? 'surface'
+  const scale = 0.46
+  for (const y of [0, 0.5, 1, 1.5, 1.9])
+    rule(0, H * (0.95 - scale * y), W, 0, y === 0 ? 0.65 : 0.1)
+  for (const [i, adult] of sitters.entries()) {
+    const u = (i + 0.5) / sitters.length
+    const height = H * (0.95 - scale * adult.height)
+    rule((u - 0.084) * W, height, W * 0.168, 0, 0.28)
+    rule(u * W, height - H * 0.02, 0, H * 0.95 - height, 0.065)
+    const field = compileField(greeting(layer, [adult]))
+    draw({ model: field, u, v: 0.5, w: 0.25, h: 0.98, x: 0, y: 0.45 / scale,
+      z: 0, scale, yaw: [-24, 14, -12, 22][i] })
+  }
+} else if (motion) {
+  const t = Number(process.argv[5]) / 48
+  if (!(t >= 0 && t <= 1)) throw Error('Choose a frame from 0 through 48')
+  for (const i of [1, 2]) rule(W * i / 3, 0, 0, H, 0.21)
+  for (const [i, name] of ['skeleton', 'muscle', 'surface'].entries()) {
+    const doc = JSON.parse(readFileSync('docs/studies/05-figures/' + name + '.json', 'utf8'))
+    const moving = compileField(doc)
+    moving.update(createArmLift(doc.armLift).pose(minJerk(t)))
+    draw({ model: moving, keep: /Salute_/, u: (i + 0.5) / 3, v: 0.5, w: 1 / 3, h: 0.99,
+      x: -0.482, y: 1.31, z: 0.04, scale: 0.825, yaw: 164, pitch: 4, fade: true })
+  }
+  seed = 8012
+} else if (process.argv.includes('--back')) {
   draw({ model, keep: /Salute_/, u: 0.5, v: 0.5, w: 0.98, h: 0.97,
     x: -0.325, y: 1.39, z: -0.031, scale: 1.925, yaw: 164, pitch: 5, fade: true })
 } else {

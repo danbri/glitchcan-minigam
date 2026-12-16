@@ -1,0 +1,42 @@
+{
+  "actor": "Salute",
+  "side": "right",
+  "samples": 49,
+  "bladeSurfaceSamples": 1402,
+  "armSurfaceSamples": 5376,
+  "nominal": {
+    "ribToBladeMm": {
+      "min": 5.0294,
+      "minAtLift": 0
+    },
+    "bladeToSkinMm": {
+      "min": 10.429,
+      "minAtLift": 0
+    },
+    "armToSkinMm": {
+      "min": 2.9593,
+      "minAtLift": 1
+    },
+    "armElevationDeg": {
+      "min": 14.8207,
+      "minAtLift": 0,
+      "max": 61.5333,
+      "maxAtLift": 1
+    },
+    "elbowFlexionDeg": {
+      "min": 15,
+      "minAtLift": 0,
+      "max": 110.7674,
+      "maxAtLift": 1
+    }
+  },
+  "rejected": {
+    "collarForwardDeg": 12,
+    "lift": 0,
+    "ribToBladeMm": -5.7969,
+    "bladeToSkinMm": 10.4959,
+    "armToSkinMm": 7.6271,
+    "armElevationDeg": 14.8207,
+    "elbowFlexionDeg": 15
+  }
+}

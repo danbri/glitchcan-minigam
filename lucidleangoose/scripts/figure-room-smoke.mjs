@@ -17,7 +17,7 @@ page.on('pageerror', e => errors.push(String(e)))
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 await page.route('**/*', route => {
   const path = new URL(route.request().url()).pathname
-  if (!/^\/[a-z-]+\.(html|png|jpg|js|json)$/.test(path)) return route.abort()
+  if (!/^\/[a-z-]+\.(html|png|jpg|js|json|mp4)$/.test(path)) return route.abort()
   return route.fulfill({ path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)) })
 })
 async function open(query) {
@@ -52,7 +52,31 @@ async function plates(width) {
   await page.locator('#range').press('End')
   assert.equal(await page.textContent('output[for="range"]'), '100%')
   assert.equal(await page.textContent('#backNumber'), '0%')
-  console.log('Shoulder and full plate controls', width)
+  await page.click('a[href="#proportions"]')
+  for (const layer of ['skeleton', 'muscle', 'fat', 'surface']) {
+    const button = page.locator('[data-group="' + layer + '"]')
+    await button.click()
+    assert.equal(await button.getAttribute('aria-pressed'), 'true')
+    const file = layer === 'surface' ? 'proportions.png' : 'proportions-' + layer + '.png'
+    assert.equal(await page.getAttribute('#groupFull', 'href'), file)
+    assert.equal(await page.getAttribute('#groupPlate', 'src'), file)
+    await page.locator('#groupPlate').evaluate(img => img.decode())
+  }
+  assert.equal(await page.inputValue('#range'), '100')
+  assert.equal(await page.getAttribute('[data-layer="fat"]', 'aria-pressed'), 'true')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  if (process.argv.includes('--capture-plates')) {
+    await page.locator('#proportions').screenshot({ path: '/tmp/lucid-proportions-' + width + '.png' })
+  }
+  await page.click('a[href="#lift"]')
+  const video = page.locator('#lift video')
+  const duration = await video.evaluate(async v => {
+    await v.play()
+    v.pause()
+    return v.duration
+  })
+  assert.ok(Math.abs(duration - 112 / 24) < 0.01)
+  console.log('Shoulder, full plate, proportions and motion', width)
 }
 try {
   if (compare) {

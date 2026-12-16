@@ -24,6 +24,12 @@ older sizing and material notes.
   Golden Record or Pioneer plaque. Simplified genital anatomy is fine.
   Give fat, muscle, tendons and joints particular attention. Compare the
   [four layers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#fat).
+* **Human variety.** Give the woman her own anatomy. Dan found both
+  figures awkward. Make room for people of many heights, states of health
+  and kinds of beauty. See the [revised pair](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#surface)
+  and [four more adults](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#proportions).
+  Keep appearance, strength, mobility and physiological state independent.
+  Age, expression, movement under load and a wider range of builds remain open.
 * **Research.** Review physical models for games, effects, XR and
   telepresence, including bones, joints, muscle, fat, skin and internal
   sensations. Choose abstractions that work across characters. See the

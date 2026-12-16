@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Ray, Vector3 } from 'three'
 import { adults, greeting, landmarks } from '../scripts/fields/greeting.mjs'
+import { sitters } from '../scripts/fields/sitters.mjs'
 import { bipedLengths } from '../src/engine/characters/biped.js'
 import { compileField } from '../src/engine/field-program.js'
 import { intersectField, primitiveDistance, sampleField } from '../src/engine/field-sample.js'
@@ -100,10 +101,10 @@ test('both shoulder blades lie inside the surface, including their hidden sides'
   }
 })
 
-test('the outer field covers the shoulder girdle and upper ribs from front and back', () => {
-  const skeleton = compileField(greeting('skeleton'))
-  const skin = compileField(greeting('surface'))
-  for (const adult of adults) for (const side of [-1, 1]) {
+for (const adult of [...adults, ...sitters]) test(adult.name + ' covers the shoulder girdle and upper ribs from front and back', () => {
+  const skeleton = compileField(greeting('skeleton', [adult]))
+  const skin = compileField(greeting('surface', [adult]))
+  for (const side of [-1, 1]) {
     const [x, y] = landmarks(adult).neck
     const ray = new Ray(new Vector3(), new Vector3(0, 0, -side))
     let hits = 0
