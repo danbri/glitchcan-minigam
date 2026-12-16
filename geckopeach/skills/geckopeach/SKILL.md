@@ -1167,6 +1167,35 @@ Record: docs/geckopeach-errors-20261215.md, "Word-final stops and /l/"
   burst; "hogs" ("odds", "hards") did not change with any coda knob.
 - velumBurst is read in tract-core.js and formant.js at render time: no per-voice `plan` override.
 
+## Voiced stops 2 (2026-12-16)
+
+Record: docs/geckopeach-stops2-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-stops2-20261216.md); data, scripts, clips
+`research/stops2-20261216/`. Nothing adopted: no candidate passed the four-judge rule.
+
+    python3 -I geckopeach/research/stops2-20261216/cref.py <bdl.parquet> <dir> --n 150   # ARCTIC refs (fix HERE first)
+    geckopeach/research/stops2-20261216/arc.sh <name> man|woman <knobs.json>           # engine renders of the same texts
+    python3 -I geckopeach/tools/errors/stops.py measure <repo> <bdl> <eng>; stops.py bars ...; gon.py G <bdl> <eng>
+
+- The woman's /b d g/ voice bar is 9-11 dB over slt (60-400 Hz re the vowel: -1 to 0 dB, slt -9 to -12), and it hides
+  her releases (54-68% of stressed onsets show one; slt 100%). `wall` 1.0 puts it on slt and raises UTMOS22 0.03-0.04
+  (3-4 SE), but Whisper and Moonshine lose 1.5-2 points on clean speech (> 2 SE). The judges use the loud bar as a
+  voicing cue. Do not lower it again without a listening test or a new judge set; it is the third time (wall 1.6 lost
+  the tie-break on 2026-12-15).
+- `gBurst` puts /g/ bursts on the recordings (woman 2: 3-8 kHz 5-8 dB under slt before; man 0.5: 5-16 dB over bdl
+  before) but neither lowers the four-judge mean (woman +0.35, man +0.13 on 50 sentences). Matching burst levels is not
+  enough for /g/.
+- "glue" > "blew" is not a burst level. The /l/ tip closes during the velar closure, so the release excites the short
+  cavity between the two constrictions (G+L 3-4 kHz +5 dB re the vowel, bdl -25; no 1-2 kHz energy). New knobs
+  `GESTURE_KNOBS.velarTipL`, `velarTipF` (the tip of a following /l/ or tip fricative waits for the velar release; -1
+  = off) made it worse ("hogs" > "hards", "odds"); kept off.
+- `lVelarGap` 0.04 (man) fixed "Glue" in one probe but not at 0.03 or 0.05, and on 150 sentences it was level or
+  slightly worse. A word fixed in one probe at one knob value is chance; screen a range.
+- Voiced-stop errors that both judges make (50 sentences, clean + tel) stayed at 14 (woman) and 7 (man) in every
+  variant. The rest are coda /d/ (deletion, D>N) and /b/ in onset clusters; work there next.
+- A probe of 6 sentences x 11 knob sets with one judge (`research/coda-20261216/mini.py`) costs 3 minutes; use it
+  before the 50-sentence screen.
+
 ## Prosody 2: declination against CMU ARCTIC (2026-12-16)
 
 Record: docs/geckopeach-prosody2-20261216.md

@@ -52,7 +52,58 @@ variant.
 
 ## 3. The full rule
 
-RULE_PLACEHOLDER
+Rule (owner): adopt only if, on the 150 held-out sentences and on the usual 50, the four-judge WER mean improves,
+no judge-condition cell is worse by more than 2 paired-bootstrap SE, and UTMOS22 does not fall by more than 2 SE.
+The 150-sentence check was run only for a candidate that passed on the 50 sentences (ml4); the others already failed.
+WER change in points (candidate - master) +- paired-bootstrap SE; 2000 draws over sentences.
+
+Woman (master: woman wall 2.4, gBurst 1):
+
+| cell | wg2: wall 1.0 + gBurst 2, 50 | g2: gBurst 2, 50 |
+|---|---|---|
+| Whisper small.en clean | +1.53 +- 0.69 (2.2 SE, FAIL) | +0.00 +- 0.00 |
+| Whisper small.en tel | +2.29 +- 1.67 | -0.25 +- 0.26 |
+| Parakeet-TDT clean | -0.25 +- 0.83 | +0.76 +- 0.55 |
+| Parakeet-TDT tel | +0.76 +- 1.57 | +0.76 +- 0.74 |
+| Moonshine base clean | +1.78 +- 0.79 (2.3 SE, FAIL) | +0.51 +- 0.35 |
+| Moonshine base tel | +2.29 +- 1.57 | +0.51 +- 1.17 |
+| HuBERT large clean | +1.02 +- 0.95 | +0.51 +- 0.35 |
+| HuBERT large tel | +1.27 +- 1.03 | +0.00 +- 0.35 |
+| mean of 8 cells | +1.34 (worse) | +0.35 (worse) |
+| UTMOS22 | +0.040 +- 0.010 | -0.000 +- 0.005 |
+| decision | not taken | not taken |
+
+Man (master: lVelarGap 0.02, gBurst 1):
+
+| cell | mgb: gBurst 0.5, 50 | ml4: lVelarGap 0.04, 50 | ml4: lVelarGap 0.04, 150 |
+|---|---|---|---|
+| Whisper small.en clean | +0.00 +- 0.86 | +0.00 +- 0.00 | +0.09 +- 0.09 |
+| Whisper small.en tel | +0.51 +- 0.79 | +0.00 +- 0.00 | +0.00 +- 0.21 |
+| Parakeet-TDT clean | -0.25 +- 0.25 | -0.25 +- 0.26 | +0.09 +- 0.08 |
+| Parakeet-TDT tel | +0.00 +- 0.00 | +0.00 +- 0.00 | +0.60 +- 0.33 (1.8 SE) |
+| Moonshine base clean | +0.25 +- 1.07 | +0.51 +- 0.91 | +0.09 +- 0.19 |
+| Moonshine base tel | +0.76 +- 0.75 | -0.51 +- 0.80 | +0.09 +- 0.26 |
+| HuBERT large clean | +0.00 +- 0.50 | -0.25 +- 0.43 | +0.00 +- 0.42 |
+| HuBERT large tel | -0.25 +- 0.44 | +0.00 +- 0.37 | +0.26 +- 0.28 |
+| mean of 8 cells | +0.13 (worse) | -0.06 | +0.15 (worse) |
+| UTMOS22 (50) | -0.001 +- 0.002 | -0.002 +- 0.002 | not run |
+| decision | not taken | | not taken (150 mean worse) |
+
+Master corpus WER (50 sentences, clean / tel): woman Whisper 14.8 / 19.6, Parakeet 10.2 / 14.2, Moonshine 22.6 / 29.5,
+HuBERT 20.9 / 24.7, UTMOS22 3.530; man Whisper 13.7 / 17.8, Parakeet 6.1 / 7.9, Moonshine 19.6 / 26.2, HuBERT 23.9 /
+27.5, UTMOS22 3.605. Man, 150 sentences: Whisper 15.4 / 19.6, Parakeet 7.9 / 10.9, Moonshine 23.7 / 30.5, HuBERT
+22.9 / 26.4.
+
+Decision: no change for either voice. The engine defaults are those of master. The new knobs `velarTipL`, `velarTipF`
+are off (-1), so renders are unchanged.
+
+Clips (64 kbps; "before" is master):
+- woman "Glue the sheet...": https://danbri.github.io/glitchcan-minigam/geckopeach/research/stops2-20261216/clips/woman-glue-before.mp3
+  and .../woman-glue-wall1.mp3 (wall 1.0)
+- woman "The hogs were fed...": .../woman-hogs-before.mp3 and .../woman-hogs-gburst2.mp3
+- woman "The girl at the booth...": .../woman-girl-before.mp3 and .../woman-girl-wall1-gburst2.mp3
+- man "Glue the sheet...": .../man-glue-before.mp3 and .../man-glue-gburst05.mp3
+- man "The hogs were fed...": .../man-hogs-before.mp3 and .../man-hogs-gburst05.mp3
 
 ## 4. Error counts, voiced stops (both judges, Whisper small.en and Parakeet, clean + tel, 50 sentences)
 
