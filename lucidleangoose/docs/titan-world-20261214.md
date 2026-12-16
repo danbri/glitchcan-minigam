@@ -1757,6 +1757,8 @@ refused (`unknown-tale`). `then=beside` is unchanged (the world only). Test: `e2
 
 #### 11.14.6 Parity again: not at parity, so no retirement
 
+Later the same day, section 11.15 did item 6 (the host's sticks, the XR branches) and replaced `e2e-drift.mjs`.
+
 Of 11.13.7: 1 (Saturn system), 2 (faces), 3 (tales) and 7 (rush) are done above; 4 (camera assist) and 5 (feel panel)
 are the owner's decisions. Still not done, so `#expedition` is NOT retired (no redirect, `src/expedition/` kept,
 `e2e-drift.mjs` kept, the `graphics` key kept):
@@ -1768,6 +1770,197 @@ are the owner's decisions. Still not done, so `#expedition` is NOT retired (no r
 - `e2e-drift.mjs` still tests Drift's own page (`drift-city/dist/city.html`) and `story.launch drift tale=peraspera`
   as a game launch; with 11.14.5 that request now opens the tale as a story. It must be rewritten or replaced by
   `e2e-titancity-drift.mjs` at retirement.
+
+### 11.15 Parity item 6 and the e2e done; the retirement prepared, not done (2026-12-15)
+
+Parity status after this section (the items of 11.13.7):
+
+| Item | Status |
+| --- | --- |
+| 1 Saturn system, 2 faces, 3 tales, 7 rush | done (11.14) |
+| 4 camera assist | owner decision: yes, in every world. Replaced by the shared flight system (docs/flight-20261215.md), which another agent builds; not ported here |
+| 5 feel panel | open owner decision |
+| 6 host sticks and the XR branches | done (11.15.1, 11.15.2) |
+| 8 a real GPU and a Quest | not done: no capture of either world on real hardware |
+| `e2e-drift.mjs` | replaced by `e2e-titancity-shell.mjs` (11.15.3) |
+
+While item 5 is open, `#expedition` stays: no redirect, `src/expedition/` kept. 11.15.4 is the retirement, ready to
+do in one commit set.
+
+#### 11.15.1 The host's sticks, in the shared navigation (11.14.6 item 6, first half)
+
+`#expedition` took the foafos host's two sticks (`onSticks`: the shell's on-screen sticks and a gamepad's) to steer
+Drift's drone; `#titancity` did not, and `navigation.js` had only stepwise keys. Now every world has continuous
+movement from the host's sticks, a gamepad the page reads itself (outside foafos) and held keys:
+`src/engine/nav-drive.js` and `navigation.js` (`setSticks`); `fink-drift.js` and `fink-world.js` register
+`sdk.onSticks`. Layout, speeds and the comfort rules (acceleration limits, reduced motion, no motion in XR from
+this path): docs/navigation-20261215.md section 2, "Sticks, gamepads and held keys".
+
+Layout: left stick forward, back and sideways over the ground; right stick turn, and in or out. Drift's page had
+left: climb and slide, right: go (its cruise speed) and turn. The shared camera has no cruise speed; the headset's
+right stick already turned and went in, so the flat layout follows the headset's.
+
+Checks: `tests/nav-drive.test.js` (9: layout, dead zone, rate limits, reduced motion, ground axes, the globe move,
+a fake foafos host through the real finkgame SDK); `scripts/navigation-browser.mjs` (58 of 58 on `#titancity`,
+`#london`, `#fox` and desktop `#london`); `inklet/finkapp/test/e2e-titancity-shell.mjs` (the shell's on-screen
+sticks and a gamepad on the shell move `#titancity`).
+
+#### 11.15.2 XR: the `#expedition` branches against `#titancity` (11.14.6 item 6, second half)
+
+| `#expedition` branch (`world-xr.js`, `xr-ui.js`) | What it did | `#titancity` now |
+| --- | --- | --- |
+| `steer(inputSources)` in `orbit()` | both controllers' sticks steered the drone | right stick: turn and in/out (shared, as before; its axis is now the scene camera's up, the body's normal); left stick: forward, back and sideways over the ground, for every world (`navigation.xrMove`, rate-limited, reduced motion respected; fixed origin: one step a flick behind the blink) |
+| `steer([])` in `detach()` | released the drone's sticks | not needed: the left stick's drive is read each frame and stops when it is 0 |
+| `enterVR()` in `attach()` | left Drift's opening gate or intro and started its tour | not ported: `#titancity` has no gate or intro; starting a tour on entry would move the person without asking (comfort) |
+| screen mode forced; no Y (Stereo/Screen) in the toast; `mode` refused | Drift's page drew one view only | not needed: `#titancity` draws through the shared stage, in stereo and on the virtual screen; Y switches as in every world |
+| A: `Next stop` (`xr-ui.js action`) | the next stop of Drift's Grand tour (`TOUR`) | A: `Next stop`, `world.titanCity.nextStop()` over `GRAND_TOUR` (titan-space.js, the same 16 stops, `home` is `market_1`); a cut in stereo (no glide), a 9 s glide on the virtual screen; with the fixed origin, the blink |
+| B: `next(true)` | the last stop | B: the last stop of the Grand tour (a cut in stereo), then the view recentres |
+| `frame()`, `waiting()` | Drift's own renderer in the XR loop | not needed: the shared stage |
+| (none) | | the XR rig's horizon is the scene camera's up (`rook-xr.js` `followScene`): in `#titancity` and `#moglob` the headset's floor lies on the ground under the view; it was +Y, a tilt that grows with the distance from the frame's origin (6.7 degrees 300 km out, any angle in the Saturn system). Flat worlds unchanged. `tests/rook-xr.test.js` |
+
+Check headless (stand-in headset, `TITANCITY=1 node scripts/xr-tour-browser.mjs`, with and without
+`XRORIGIN=fixed`), 2026-12-15, Chromium 1243, SwiftShader WebGPU, built app:
+
+| Run | Result | A (next stop) | B (back) | left stick | the rig's up |
+| --- | --- | --- | --- | --- | --- |
+| `XRGPU=1` (the Quest's default path, stand-in binding) | passed | target moved 81,003 m | back to the first stop's target (0 m) | 11,442 m in 24 frames | 0.177, 0.947, 0.269 (the body's normal, not +Y) |
+| `XRGPU=1 XRORIGIN=fixed` | passed | 81,003 m, a blink | 0 m | 66,765 m in steps behind the blink | 0.137, 0.951, 0.279 |
+| `BUFFER=1` (the copy path) | passed | 81,003 m | 0 m | 11,442 m | 0.177, 0.947, 0.269 |
+
+The left stick's distance is large because the speed is a share of the distance to the centre point (0.55 of it a
+second; `nav-drive.js groundSpeed`), and the tour's stops are seen from tens of kilometres: on the headset, check
+that this feels right, or give XR a lower share.
+
+The run with neither `XRGPU` nor `BUFFER` fails before `#titancity`, at the first world (`#dragon`): SwiftShader
+loses the WebGPU device on entering ("A valid external Instance reference no longer exists") and the session ends.
+The same happens without `TITANCITY=1`, so it is not from this work; it is a fault of the software adapter on that
+path and is not checked further here. The script needed three changes to run at all (commit with this section):
+`--use-webgpu-adapter=swiftshader` (Chromium 1243 gives no adapter without it); `idle()` waits for a stage that is
+being replaced (`player.stageLost` sets it to null); and the menu distances are read from the menu, because the
+world list changed (`#arctic`, `#sparring` retired, new worlds) and the fixed `select('rookstorm', 4)` went to
+another world.
+
+Not checkable without a headset: how the left stick's continuous move feels in stereo (vection; the "Fixed place"
+setting gives steps instead), the turn about the globe's normal on a real horizon, A's cut and the blink on a Quest,
+frame rate and comfort at 72 or 90 Hz, real Touch controllers' axes (the stand-in sets `axes[2]`, `axes[3]`).
+
+#### 11.15.3 The e2e: `e2e-drift.mjs` replaced by `e2e-titancity-shell.mjs`
+
+`inklet/finkapp/test/e2e-drift.mjs` opened Drift's own page (`drift-city/dist/city.html`): the `drift` row's url is
+Lucid Goose since 11.12.4, so its step 2 waited for a frame that never opens. Its checks, on `#titancity`, are
+`inklet/finkapp/test/e2e-titancity-shell.mjs` (one 390 x 844 touch page): the row's argument filter;
+`story.launch drift tale=` answers with the tale's story; the world beside Per Aspera as a node under the story
+holding audio, vars, story:steer, app:companion; the Task Manager row; pause and resume; the master volume; the
+snapshot contract; split, full and pip; a refused re-entry; variables both ways; the menu as the shell's actions
+(Time of day › night runs, a forged id does not); the readout as the shell's status; the on-screen sticks and a
+gamepad moving the view; closing and reopening the world; the kept world restored. Not carried over: Drift's own
+story player in the city (`taleOpen`, its saves, its snapshot of saves): `#titancity` has no ink client (the runner
+is the only story engine); the pick, pause rings, map overlay labels, a person's home, the radial menu (Drift-page
+UI; `#titancity` has the shared long-press card and the minimap, checked in `navigation-browser.mjs` and
+`e2e-titancity-drift.mjs`); the talking head's WebGPU pose pass (the `talkinghead` app, `drift-city/feed/`, is not
+retired: `e2e-titancity-drift.mjs` opens it as a companion). `e2e-drift.mjs` itself is deleted in the retirement
+commit set (11.15.4), not before.
+
+The test found one fault: the shell hid its pad over `#titancity` after the conformance grace period
+(`fink-minigames.js` `_probeConformance`), because the world declared `sticks` but not `controls`; Drift's
+`host.js` answered both. `fink-drift.js` and `fink-world.js` now answer `onControls` (commit eb53087b).
+
+Counts (headless Chromium 1243, SwiftShader WebGPU, built app, one run at a time, 2026-12-15):
+`e2e-titancity-shell.mjs` **5 of 5** passed (23 checks each). `e2e-titancity-drift.mjs` after the muted-feed change:
+**4 of 5** (25 checks each); the fifth failed only on Chromium's console notice "Blocked autofocusing on a <button>
+element in a cross-origin subframe" from the Lamplighter city, a browser notice and not a page fault; the test now
+ignores it, as `e2e-titancity-shell.mjs` does. Before the change it was 9 of 10.
+
+#### 11.15.4 The retirement: prepared, not done
+
+Owner decisions: the camera assist is **replaced by the shared flight system** (docs/flight-20261215.md; another
+agent builds it; not ported here). The feel panel (`feel.js`) is still open. So `src/expedition/` and the
+`#expedition` redirect are not pushed. When the owner decides the feel panel (drop it, or move it to the story
+runner's choice list), the retirement is one commit set, in this order:
+
+1. **The redirect.** In `src/engine/placed-scenes.js` `retiredRoute` (the one place old routes are mapped; main.js
+   `navigate` calls it), a branch for `expedition`, with a test in `tests/placed.test.js`:
+
+   ```js
+   if (route === 'expedition') {
+     const out = []
+     for (const item of search.split('&').filter(Boolean)) {
+       const [k, v = ''] = item.split('=')
+       const key = decodeURIComponent(k)
+       if (key === 'graphics') continue                          // Drift's tier: the shared tiers replace it
+       if (key === 'place') { if (v !== 'home') out.push(item); continue }  // home: #titancity opens there
+       if (key === 'tour') { out.push('event=tour.' + (['short', 'full'].includes(v) ? v : 'grand')); continue }
+       out.push(item)                                            // every other key, as it was
+     }
+     return '#titancity' + (out.length ? '?' + out.join('&') : '')
+   }
+   ```
+
+   The map, `#expedition?<keys>` to `#titancity?<keys>`:
+
+   | `#expedition` | `#titancity` |
+   | --- | --- |
+   | `place=<one of Drift's 54 places>` (`places.json`) | `place=<the same id>` (all 54 are #titancity places, `titan-places.json`) |
+   | `place=kraken`, `ligeia`, `punga`, `lakes`, `ontario`, `xanadu`, `shangrila`, `belet`, `huygens`, `selk`, `menrva`, `sotra` | the same (`titan-sites.js` `TITAN_DESTINATIONS`) |
+   | `place=saturn`, `rings`, `clouds`, `mimas`, `enceladus`, `tethys`, `dione`, `rhea`, `hyperion`, `iapetus` | the same (`titan-space.js`) |
+   | `place=orbit` | `place=orbit` (the viewpoint "Titan orbit") |
+   | `place=home` | no `place` (the city's opening view) |
+   | `tour`, `tour=grand` | `event=tour.grand` |
+   | `tour=short`, `tour=full` | `event=tour.short`, `event=tour.full` |
+   | `graphics=full,lite,compact` | dropped (a device key of Drift's page) |
+   | any other key (`time`, `view`, `event`, `people`, `lite`, ...) | kept, as written |
+
+   Checked by script (`node` over `src/expedition/places.json`, `titan.js` `DESTS`, `titan-places.json`,
+   `TITAN_DESTINATIONS`, `SPACE_PLACES`): every Drift place and destination id is a #titancity id but `home`
+   and `orbit` (orbit is a viewpoint of titan-city.js, not in those lists).
+
+2. **Remove the world.** `src/worlds/index.js`: the `expedition` row and the `prepareCity` import. Then the
+   `#expedition` branches, each a `world.expedition` test:
+   `src/main.js` (the `enterCity` import; lines with `player.world?.expedition` in pause, resume, the titan tools,
+   the device check, `enterCity`, the loading screen, the keys guard; `linkWorld('Explore Drift City',
+   'expedition')` becomes `'titancity'`), `src/engine/player.js` (`onStageReplaced`, the `expedition.frame`
+   path), `src/engine/world-xr.js` (the eight branches of the table in 11.15.2), `src/xr-ui.js` (the screen
+   rule and the `Next stop` row), `src/engine/webmcp-world.js` (`titan()` and `expedition()`: only
+   `titanCity.api`), `src/navigation.js` (`!w.expedition` in `active()` and `xrMove`), `src/engine/gl-stage.js`
+   (the background colour), `src/engine/url-keys.js` (the `graphics` key: to `REMOVED_KEYS` with "the
+   `#expedition` page's tier; `#titancity` uses the shared tiers"), `src/multiverse.js` and
+   `src/engine/sources.js` (Drift's addresses and credits that name `#expedition`; keep the credits, point
+   them at `#titancity`).
+
+3. **Delete these files** (the list as of commit eb53087b):
+   - `src/expedition/` (37 entries: `assist.js`, `common.wgsl`, `compact.wgsl`, `design/`, `feel.js`, `gen/`,
+     `geo_home.json`, `geo_ontario.json`, `geo_selk.json`, `geo_shangrila.json`, `geo_sotra.json`, `goose.css`,
+     `goose.js`, `guide.js`, `head.html`, `heads.js`, `host.js`, `life.js`, `main.js`, `map.js`, `morse.js`,
+     `phys.wgsl`, `pick.js`, `places.json`, `post.wgsl`, `pyramid-plan.js`, `pyramid.js`, `rooms/`,
+     `rooms-off.wgsl`, `rooms.wgsl`, `scene.wgsl`, `space.wgsl`, `tables.js`, `tales.js`, `titan.js`, `world.js`,
+     `worldtools.js`)
+   - `src/expedition.js`, `scripts/expedition.mjs` (and its `titanPlugin` in `vite.config.js`),
+     `scripts/expedition-browser.mjs` (`npm run test:expedition` in `package.json`)
+   - `tests/expedition.test.js`, `tests/compact-city.test.js` (Drift's compact renderer),
+     `tests/drift-origin.test.js` (reads `src/expedition/world.js`), `tests/pyramid-gpu.test.js`
+   - `inklet/finkapp/test/e2e-drift.mjs` (replaced by `e2e-titancity-shell.mjs`, 11.15.3)
+
+4. **Keep, with a change** (they read files that go):
+   - `tests/render-plan.test.js` imports `src/expedition/pyramid.js`: move `pyramid.js` (and `pyramid-plan.js` if it
+     needs it) to `src/engine/` if the test is still wanted, else delete the test with the pyramid.
+   - `tests/titan-continuity.test.js` reads `src/expedition/places.json`: read `src/worlds/titan-places.json` (a copy).
+   - `scripts/titan-media.mjs` `castScript()` builds `public/titan/feed/cast.js` from `src/expedition/heads.js`:
+     commit the generated `cast.js` as the source (or move `heads.js` to `drift-city/feed/`) before deleting.
+   - `scripts/offline.mjs` (`titan/expedition.js` in the offline bundle), `scripts/shell-browser.mjs`
+     (`route === 'expedition'`), `scripts/look-browser.mjs` (`sc.expedition` scenes),
+     `scripts/xr-tour-browser.mjs` (`TITAN=1` and the `ALL_WORLDS` lists: use `titancity`; `TITANCITY=1` is the
+     check), `package.json` `test:titan-xr` (to `TITANCITY=1`), `src/bench/scenarios.json` (scenarios with
+     `#expedition`), `tests/webmcp-world.test.js` (the two stub tests with `world.expedition`),
+     `tests/depth.test.js` (`src/expedition.js` in its file list), `tests/url-keys.test.js` (the `expedition` folder
+     skip), `tests/titan-city.test.js` (the assertion that `world.expedition` is unset can stay).
+   - Comments that cite `src/expedition/...` as the origin of a port (`titan-city.js`, `titan-rooms.js`,
+     `titan-space.js`, `drift-sound/`, `fink-drift.js` and others): name the last commit that had the folder.
+
+5. **Then** `npm run build`, `node --test --experimental-test-isolation=none tests/*.test.js`,
+   `e2e-titancity-shell.mjs`, `e2e-titancity-drift.mjs`, `e2e-app-tag.mjs`, `TITANCITY=1 node
+   scripts/xr-tour-browser.mjs`, the mandatory FINK test (TOC, Episodes, Hampstead, choice labels, no console
+   errors); and write here the last commit with `src/expedition/`.
+
 
 ## Files
 
