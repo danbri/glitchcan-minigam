@@ -215,6 +215,37 @@ check.
   casual person).
 - **Measure overlap on the base radius** (`p.r0`), not on the kind's radius, or a wider kind hides its overlaps.
 
+## Two outside critiques of the markets (2026-12-16)
+
+Record: `docs/market-critique-20261216.md` (claims, verdicts, numbers, costs). Measure with
+`scripts/market-critique.mjs` (London), `scripts/market-critique-titan.mjs` (Titan), and see the drawn figure with
+`scripts/stride-strip-browser.mjs` (one stride from the side, phone size; `--side 9` for the middle level).
+
+- **An outside critique of a video sees real faults but often names the wrong cause.** Of 18 claims, 3 were wrong or not found (no elbow
+  bend: it was bent 42 degrees; stride too long: it was too short; a green pill: not there). Measure each claim
+  before changing code, and measure the drawn figure, not only the gait numbers.
+- **Check every level for the same fault.** The gait table said "knee 10 degrees at mid-stance, 60 in swing", and
+  the owner still saw locked knees: the far bake had no knee (a stick swinging from the hip) and the mid shin ran
+  from the knee to the toe (22 degrees forward: a knee bent backwards). The near level was right.
+- **People walk with Earth gravity** (`PEOPLE_G`), owner: "pretend earthlike for now". `TITAN_G` with the Froude walk
+  limit capped the pace at 0.84 m/s with short steps and made people lope. The world's gravity is for the world.
+- **A head turned more than about 60 degrees from the body reads as a body walking backwards.** The look target
+  turned heads to 129 degrees. Clamp the head's yaw (`HEAD_YAW` 55 degrees standing, `HEAD_YAW_WALK` 30 walking)
+  in the pose and in the field.
+- **Lit parts at the back of a head read as a face.** The android's slit went round the head and the halo was lit.
+  Put lit parts at the front only.
+- **"Overactuated" is a jerk problem.** The yaw rate went to its full value in one frame (p99 10,513 deg/s^2), and
+  the carry pose switched in one frame (33 cm wrist jump). Give a rate a lag (0.12 s) and blend a pose (0.5 s).
+- **Turn about the planted foot** (`pivotOnFoot`), not the body's centre: the centre carried the planted foot 7 cm
+  a turn (p95 15 cm).
+- **A coat's hem is a pendulum in the body frame**, not an XPBD particle pushed behind the hips: the particle was
+  clamped back and the skirt tilted back 11 to 24 degrees even at rest.
+- **Coarse people need statics too.** Far people move every 4th frame and were not pushed out of stalls, so they
+  walked through counters. When they are pushed out, their bumps must not shake lanterns or knock goods: that kept
+  520 particles awake (53 before) and doubled the physics time.
+- **The LOD budget is CPU time**, so the number of near people in a Node measurement falls on a loaded machine. Compare
+  runs made at the same load, or count samples.
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and
