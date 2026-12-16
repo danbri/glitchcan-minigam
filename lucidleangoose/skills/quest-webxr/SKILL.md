@@ -430,3 +430,10 @@ with `--refresh-shadow`. Read `gpu.peak_triangle_pass_list` and `gpu.peak_shadow
 The median-draw frame can have no sun pass. A sector count from the scene cannot replace submitted ranges.
 Check the peak as well as the median and keep a run with the ordinary refresh schedule. The upload labels
 can aggregate several buffers. Check queue calls as well as bytes on a moving camera.
+
+Use `--trace-instances 'compact boxes'` to compare actual buffers on successive frames. Check
+`gpu.instance_frames` for source counts, matrix versions and byte ranges, including empty writes.
+The [Docklands run](../../docs/docklands-uploads-20261216.md#reuse-slots-in-the-full-street) has an
+example. Reordering can help opaque, interchangeable instances, at the cost of more queue calls.
+Keep blend order, distinct material groups and a test for tile removal and replacement. Use
+`MOGLOB_DIR` and `LONDAT_DIR` for real road and terrain tests. Check for skips in the result.

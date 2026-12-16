@@ -123,3 +123,33 @@ writes on every frame, averaging **343,490 bytes combined** in 18 calls over the
 a median of 953,056 bytes. The gate's quiet check means that streaming has settled. The eye still follows
 a person. A change in visibility near the start of the packed list can move every subsequent matrix.
 This is the reason to test stable slots for compact blocks. Preserve order for blended geometry.
+
+## Reuse slots in the full street
+
+The [slot run](perf-census-20261216/2026-12-16-a9ae87c-census-slot-trace.json) at a9ae87c used
+the same command with `--tag slot-trace` and the app staged from that revision. Stream quiet after
+140 seconds. Both runs had all six cells and no page errors. The [grid replay](upload-range-20261216.md#second-experiment--reuse-slots-for-interchangeable-opaque-boxes)
+explains the algorithm, checks and tradeoffs.
+
+| Measure over eight frames | Source order | Reuse opaque slots |
+| --- | ---: | ---: |
+| Compact building bytes, mean per frame | 343,490 | 53,280 |
+| Compact building writes, total | 18 | 22 |
+| All upload bytes, median | 953,056 | 673,200 |
+| All upload bytes, maximum | 1,094,424 | 836,904 |
+| All writes, median | 117 | 120 |
+| Triangles per eye, median | 548,486 | 546,374 |
+| Triangles per eye, maximum | 679,729 | 676,637 |
+| Draws, median | 84 | 84 |
+
+The compact buffers received 84% fewer bytes on average. The median upload for the whole street fell
+29% to **657 KiB**, still about **145 KiB above 512 KiB**. The first source group changed size
+between runs (18,211 and 17,596). The second had 19,688 entries in both. The camera follows a moving
+actor. The replay is the control for exact equality of visible sets. Do not infer frame time from bytes.
+
+On the frame at the median draw count the largest remaining labels are `Lucid field parameters`
+at 193 KiB and `Street and rooftop fittings` at 112 KiB. First measure how many field regions and
+parameter rows actually changed. Keep the 4,640-byte moving person in the [studio test](visual-studies.md#motion-check)
+as a control. Trace the fittings separately before allowing any change in their order. Keep the upload
+exception in the gate until the median passes without it. Test a fast turn on hardware to price the
+additional queue calls.

@@ -178,3 +178,8 @@ For the exact 199 far and 70 dot people on the last peak sun map, the old bake w
 the full change between two runs to one cause. The upload target is still missed. Check the
 [trace by buffer](docklands-uploads-20261216.md), then repeat the test while turning. No timings
 on a Quest 3 are available from this run.
+
+The next [compact buffer check](docklands-uploads-20261216.md#reuse-slots-in-the-full-street)
+at a9ae87c repeated the street with the forced refresh. It measured 546,374 median triangles per eye,
+676,637 at peak, 84 median draws and 657 KiB median uploads. The triangle result held. The upload
+target is still open.
