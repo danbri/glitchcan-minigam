@@ -831,3 +831,117 @@ nor on master: it belonged to the `9f9cc3cf` engine, or it was one cell of about
 it on the shipped engine, so no boy override was made. On master the boy's Parakeet tel cell is +1.8 ± 1.2 with the
 shipped pair (1.5 SE; each knob alone +2.0 and +2.3, so the two are not additive), and the man and woman were not
 changed. `srcFront` is read in tract-core.js at render time, so a voices.js `plan` entry cannot undo it for one voice.
+
+## Weak forms of function words (2026-12-16)
+
+Engine before: master `828ef3af` (weak forms off). Same method as "/w/ against /l/": the 50 Harvard sentences at
+48 kHz, four judges (Whisper small.en, Parakeet-TDT, Moonshine base, HuBERT large) x clean and telephone, UTMOS22,
+paired bootstrap SE over sentences, the four-judge rule (`cmp4.py`); boy and girl with Whisper and Parakeet. Scripts,
+knob files, tables and word lists: `geckopeach/research/weak-20261216/`
+(https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/weak-20261216).
+
+### What the front end did
+
+- CMUdict's first entry is the strong (citation) form: "was" W AA1 Z, "of" AH1 V, "to" T UW1, "for" F AO1 R, "at"
+  AE1 T, "them" DH EH1 M. The planner already treats every FUNCTION_WORDS word as unaccented, quieter (`promFunc`) and
+  short (`VOWEL_MS` function column), but with stress 1 it does not reduce the vowel (`reduceFuncStressed` 0). So "was"
+  had an open AA: F1 701 Hz in the man's renders (woman 827; real bdl about 410).
+- A weak-form switch existed (`WEAK` in g2p.js, `{ weakForms: true }`), OFF since 2026-12-15: it cost +5 points of
+  telephone WER then (skill, "Front end"), and after the prominence work it was neutral on Whisper alone. Its table
+  had no source per entry and included words with no weak form (on AA0 N, by AY0, my AY0, in, it, is, will, would).
+  That old table, on the current engine: Parakeet man +1.8 ± 0.9 clean, +3.6 ± 1.4 tel (both worse by more than 2 SE),
+  woman +2.5, +3.1 (`wold-vs-base.txt`).
+
+### The table and its source
+
+`WEAK_FORMS.en` in `src/g2p.js` (per language: a table and named conditions; the rule code reads only the fields).
+Source: P. Roach, English Phonetics and Phonology, 4th ed. (2009), ch. 12, the list of words with weak forms and the
+rules for strong forms; vowels as in Cruttenden, Gimson's Pronunciation of English, 8th ed. (2014), 10.6.3, and Wells,
+Longman Pronunciation Dictionary, 3rd ed. (2008). In CMUdict (General American) symbols:
+
+| words | weak form |
+|---|---|
+| a, an, the | AH0; AH0 N; DH AH0 (DH IY0 before a vowel) |
+| and, but, that, than | AH0 N (AH0 N D before a vowel); B AH0 T; DH AH0 T; DH AH0 N |
+| his, her, your, him, them, us | HH IH0 Z; HH ER0; Y ER0; HH IH0 M; DH AH0 M; AH0 S |
+| at, for, from, of, to, as | AH0 T; F ER0; F R AH0 M; AH0 V; T AH0 (T UW0 before a vowel); AH0 Z |
+| some, there | S AH0 M; DH ER0 |
+| can, could, have, has, had | K AH0 N; K AH0 D; HH AH0 V; HH AH0 Z; HH AH0 D |
+| shall, should, must, do, does | SH AH0 L; SH AH0 D; M AH0 S (M AH0 S T before a vowel); D AH0 (D UW0); D AH0 Z |
+| am, are, was, were | AH0 M; ER0; W AH0 Z; W ER0 |
+
+Left out on purpose: he she we you me (Roach's weak forms only shorten /i: u:/; the planner would centralise them, and
+bdl does not); h is kept (Roach drops it only inside a phrase, and not always).
+
+### The context rule
+
+A table word takes its weak form unless:
+1. it is the last word of its phrase (stranded preposition "what was it for", phrase-final auxiliary "yes it was");
+2. it is written in capitals ("it WAS"): contrastive stress;
+3. it follows a/an/the ("a can of") or comes before and/or ("to and from");
+4. its condition fails (Roach): "that" only as a conjunction or relative (a subject follows), "there" only existential
+   (a form of be or a modal follows), "some" not before "of"/"one"/"more"/"other" and not phrase-initial, have/has/had
+   only before a past participle or a few adverbs, do/does only before a subject pronoun or "not";
+5. it is in `FRONT_KNOBS.weakOff` (measured exclusions, below).
+
+### Variants (B - A in WER points against `828ef3af`, 50 sentences; mean over 4 judges x 2 conditions)
+
+| variant | weakOff | man | woman | UTMOS22 man / woman |
+|---|---|---|---|---|
+| w1 | (none) | +1.24, FAIL (Moonshine tel +6.1 ± 2.2) | +1.30, FAIL (Parakeet tel +3.1 ± 1.4) | +0.016 ± 0.010 / +0.036 ± 0.016 |
+| w2 | to | +0.64, FAIL (Moonshine tel +5.1 ± 2.0) | +0.00 | +0.014 ± 0.009 / +0.039 ± 0.016 |
+| w3 | to and | +0.67, FAIL (Moonshine tel +4.1 ± 1.7) | +0.03 | +0.018 ± 0.007 / +0.045 ± 0.014 |
+| **w4 (taken)** | to and her for were are your | +0.10, pass | -0.95, pass | +0.019 ± 0.007 / +0.043 ± 0.014 |
+| w5 | to and + `VOWEL_KNOBS.erReduce` 0 | +0.25, pass | -0.95, pass | +0.016 ± 0.007 / +0.046 ± 0.014 |
+| er0 | weak forms off, `erReduce` 0 | -0.32, pass | -0.10, pass | -0.005 ± 0.003 (drop > 2 SE) / +0.000 ± 0.003 |
+
+Why each exclusion (`w1-funcwords.txt`, `w2-funcwords.txt`, `w4-funcwords.txt`: each judge's errors on each table word):
+- "to": weak T AH0 was lost or heard as "the"/"as" ("sheet to the dark" > "sheet as a dark", "helps to pass" > "helps
+  the pass"): Parakeet 0 > 7 errors of 28, Whisper 2 > 7 (w1). With "to" strong (T UW1, still unaccented and short; w2), all four
+  judges 2 > 1 of 112.
+- "and": the source's weak form before a consonant is AH0 N, which drops the /d/ that CMUdict's AH0 N D keeps.
+- her, for, were (and are, your): the planner's reduction (`reduceFunc` 0.6 towards the schwa shape) takes the r-colour
+  out of a reduced ER: F3 of "her/were/for" 1722-1756 Hz strong, 2315-2399 weak (man; woman 1994-2015 > 2677-2744).
+  So the weak forms came out non-rhotic ([hə], [fə], [wə]) in a General American voice; errors 0 > 14 of 80 (all
+  judges). `erReduce` 0 keeps the r-colour (w5) but was not better than leaving them strong (w4), and alone (er0) it
+  lowers the man's UTMOS22 a little. The knob stays at 1 (unchanged).
+
+### Result: w4 against `828ef3af`
+
+Corpus WER %, 50 sentences, base > taken (± paired SE of the difference):
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 13.7 > 13.7 (0.0 ± 0.5) | 17.8 > 18.6 (+0.8 ± 0.8) | 18.8 > 17.0 (-1.8 ± 0.9) | 22.9 > 22.4 (-0.5 ± 1.1) |
+| Parakeet-TDT | 5.6 > 5.6 (0.0 ± 0.4) | 8.1 > 8.4 (+0.3 ± 1.0) | 10.9 > 9.9 (-1.0 ± 0.7) | 15.3 > 15.8 (+0.5 ± 0.8) |
+| Moonshine base | 19.8 > 19.1 (-0.8 ± 0.9) | 25.4 > 27.0 (+1.5 ± 1.0) | 22.4 > 19.1 (-3.3 ± 2.1) | 30.3 > 30.3 (0.0 ± 1.4) |
+| HuBERT large | 24.2 > 23.2 (-1.0 ± 1.1) | 27.5 > 27.5 (0.0 ± 1.1) | 23.9 > 21.9 (-2.0 ± 1.1) | 27.0 > 27.5 (+0.5 ± 0.8) |
+| mean, rule | +0.10, pass | | -0.95, pass | |
+| UTMOS22 | 3.575 > 3.594 (+0.019 ± 0.007) | | 3.446 > 3.489 (+0.043 ± 0.014) | |
+
+30 held-out sentences: man -0.37, woman -1.01 (no cell worse by 2 SE); UTMOS22 +0.016 ± 0.007, +0.037 ± 0.018.
+Boy and girl (Whisper, Parakeet; `w4-vs-base-boygirl.txt`): boy +0.8 ± 1.1, +2.0 ± 1.7, +1.3 ± 1.5, +1.0 ± 1.7 (mean
++1.27), girl +0.5 ± 1.1, +1.8 ± 1.1, +0.5 ± 1.2, +0.5 ± 1.5 (mean +0.83), no cell worse by 2 SE; UTMOS22 boy 3.158 >
+3.206 (+0.048 ± 0.016), girl 3.109 > 3.159 (+0.050 ± 0.013).
+
+Decision: taken, on the mean over man and woman (-0.43; held-out -0.69), no judge-condition cell of any voice worse by
+2 SE, and UTMOS22 higher by more than 2 SE for all four voices. The man alone is flat (+0.10), and the children lose
+about 1 point on Whisper and Parakeet (not significant); weak forms are taken for the phonetics and the naturalness
+score, not for WER. To undo: `FRONT_KNOBS.weakForms` 0 (g2p.js), which renders byte for byte as before.
+
+Measured effect on the vowels (`fw-vowels.txt`, Praat Burg at 40-60% of the vowel): "was" F1 701 > 542 Hz (man), 827 >
+625 (woman); "of" F2 1190 > 1531 (man). Weak vowels are 0.5-1.5 dB quieter than the strong ones. Durations do not change:
+the planner's function-word duration column (bdl medians) already had them short.
+
+Error classes (both judges, man + woman, clean + tel), base > taken: stops 37 > 38, stressed vowels 20 > 17, fric 11 >
+13, nasal 7 > 8, liquid 9 > 8, affr 7 > 4, unstressed vowels 2 > 2, glide 0 > 0; total 93 > 90. (classes.py takes the
+reference phones from CMUdict, so a function word counts as a stressed vowel there.) Table words over all four judges x
+2 voices x 2 conditions: "was" 8 > 3 errors of 96, "us" 17 > 14, "the" 15 > 21 and "a" 83 > 88 (mostly a sentence-
+initial "A" heard as "The"; the phones of "a" and "the" did not change, so this is context).
+
+### The open "well" > "rail" error
+
+Not caused by function words. Sentence 2 ("...the depth of a well."): "rail" 8 of 16 before and after (w4), `well-sentence2.txt`.
+"well" is phrase-final; its /w/ has F2 1063-1160 Hz at its minimum (man; woman 1203-1246), against bdl's /w/ F2 910,
+and F3 2400 Hz (no /r/ F3 dip). The high /w/ F2 (the trained UW tongue body, see "/w/ against /l/") is the likely cue;
+w5 of that section (bdl's /w/ F1-F3) turned "well" into "whale", not "rail". Open.

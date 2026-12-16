@@ -1,3 +1,4 @@
+# Function-word vowels (meas.py): base = weak forms off, w1 = all weak forms; "was" and "of" are weak in w4 too, so their w1 rows hold for w4.
 == base man
 the    n=64 AH0 weak=0 dur   80 lev  -2.0 F1  578 F2  1527
 a      n=15 AH0 weak=0 dur   80 lev  -2.0 F1  579 F2  1547

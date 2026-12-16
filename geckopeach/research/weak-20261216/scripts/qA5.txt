@@ -1,0 +1,3 @@
+bgw4 parakeet-tdt
+bgw5 parakeet-tdt
+bgw4 whisper-small
