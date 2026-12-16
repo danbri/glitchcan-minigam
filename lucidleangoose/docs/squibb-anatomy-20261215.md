@@ -262,6 +262,28 @@ What the pictures show:
 4. **Then the legs.** The legs are in the tetrapod format; take-off and landing need them simulated
    (tetrapodBody with whole-body.js) so that the leap and the wing's first strokes are one movement.
 
+### 7.1 What the move of the normal #dragon and the patrol onto the muscle model needs
+
+The owner wants this later. The steps, in order:
+
+1. **One wing controller for every flight.** `createSquibbWings` runs now only in `squibb-flight-studio.js`. Move
+   the step and the write into `dragon.js` `move()` for any flight: in the patrol the demand comes from the
+   patrol's flyer (since 2026-12-16 the patrol flies on flyer.js, `src/worlds/patrol.js`), in the studio from the
+   test flyer. `applyFlightPose` keeps the legs, neck and tail; the wing model then overwrites `Stroke`,
+   `WingLag` and `airfoil` as the studio does.
+2. **Ground and take-off.** On the ground the skin folds the wings by `foldWings` and `airfoil` = 0; the model has
+   no folded state yet. Needed: a fold posture (fold up to 1.6 rad, elevation low, sweep back) that the reflexes
+   hold when `airborne` is 0, and a blend over about 1 s at take-off and landing (`demand.airborne` 0 to 1).
+3. **The beat frequency.** The flyer beats at 1.4 Hz at full power; the wing can beat at 0.9 Hz. Change
+   `SQUIBB_WING.beat` (flyer.js, the rooftop stand's file) to 0.9, or the skin's beat and the flyer's thrust
+   ripple are out of phase.
+4. **Level of detail.** The full model (1.8 ms a frame here, about 5 to 9 ms on a phone) only for the near dragon;
+   the set point (`setPoint` in wing.js, no dynamics) for a far one and for placed scenes.
+5. **Tests.** The patrol tests (`tests/patrol.test.js`) and the dragon tests check the skin's channels; add a check
+   that the wing's channels stay finite and within the joint limits during a whole patrol loop.
+6. **The anatomy panel in the patrol.** Register the provider in `dragon()` for every flight, not only the studio;
+   the panel's clock must then not pause the patrol route (use `clock: false`, as crowd people do).
+
 ## 8. What remains
 
 - Better timing between pronation and elevation (a stronger pronator, or the pronation's set point from the
