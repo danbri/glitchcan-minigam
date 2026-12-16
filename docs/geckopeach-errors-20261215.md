@@ -929,6 +929,10 @@ Decision: taken, on the mean over man and woman (-0.43; held-out -0.69), no judg
 about 1 point on Whisper and Parakeet (not significant); weak forms are taken for the phonetics and the naturalness
 score, not for WER. To undo: `FRONT_KNOBS.weakForms` 0 (g2p.js), which renders byte for byte as before.
 
+The woman voice source changed on master while this ran (`d6aa7cb4`: Rd 1.3, openR 0.5). Re-checked on that engine
+(Parakeet and Moonshine, `w4-vs-base-woman-d6aa7cb4.txt`): woman -0.5 ± 1.0, +0.3 ± 1.0, -0.8 ± 0.7, -0.5 ± 1.1 (mean
+-0.38), UTMOS22 3.473 > 3.514 (+0.041 ± 0.016). Same direction.
+
 Measured effect on the vowels (`fw-vowels.txt`, Praat Burg at 40-60% of the vowel): "was" F1 701 > 542 Hz (man), 827 >
 625 (woman); "of" F2 1190 > 1531 (man). Weak vowels are 0.5-1.5 dB quieter than the strong ones. Durations do not change:
 the planner's function-word duration column (bdl medians) already had them short.
