@@ -5,6 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { stanceSlip } from '../scripts/fox-slip.mjs'
+import { foxLanding } from '../scripts/fox-landing.mjs'
 
 for (const size of [1, 4])
   test(`size ${size}: a paw in stance stays planted (walk, trot, gallop)`, () => {
@@ -40,3 +41,16 @@ for (const size of [1, 4]) {
     }
   })
 }
+
+test('pack fox repeat height entries and solver load are measured separately', () => {
+  const r = foxLanding({ seed: 3, turn: -0.8, simSpeed: 4.5, plant: false })
+  assert.equal(r.worldSpeedMS, 9)
+  const right = r.repeats.find(event => event.paw === 'rightForePaw')
+  assert.ok(right)
+  assert.deepEqual(right.entries.map(entry => entry.frame), [121, 123])
+  const [, first, between, second] = right.supportFrames
+  assert.ok(first.substeps.concat(between.substeps).every(step => !step.contact && step.normalForceN === 0))
+  const loaded = second.substeps.find(step => step.normalImpulseNs > 0)
+  assert.equal(loaded?.substep, 9)
+  assert.ok(loaded.contact && loaded.normalForceN > 0)
+})

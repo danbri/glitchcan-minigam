@@ -19,8 +19,8 @@ const PAWS = [
   ['rightForePaw', 'ForePaw', -1],
 ]
 
-// One fox's paws: call track(f, counting) after each step; result(stride) gives the numbers.
-function pawTracker(fb, actor) {
+// Track one fox's paws after each step and report repeated entries when a cycle closes.
+function pawTracker(fb, actor, onRepeat) {
   const limbs = fb.sim.limbs
   const paw = limbs.map((l) => PAWS.find((p) => p[2] === l.side && p[1] === (l.fore ? 'ForePaw' : 'HindPaw')))
   const cyc = limbs.map(() => null)
@@ -36,18 +36,19 @@ function pawTracker(fb, actor) {
     if (c && c.counting && c.n >= 2) intervals.push({ slip: Math.hypot(c.x1 - c.x0, c.z1 - c.z0), stride: c.stride })
     iv[i] = null
   }
-  const close = (i) => {
+  const close = (i, frame) => {
     const c = cyc[i]
     if (c && c.counting && c.n >= 2) {
       slips.push(Math.hypot(c.x1 - c.x0, c.z1 - c.z0))
       touches.push(c.touch)
+      if (onRepeat && c.touch > 1) onRepeat({ paw: paw[i][0], limb: i, entries: c.entries, closed: frame })
     }
     cyc[i] = null
   }
   const last = limbs.map((l) => l.phase)
   let touching = 0,
     frames = 0
-  function track(counting) {
+  function track(counting, frame) {
     const size = actor.size ?? 1
     const ch = fb.channels(PARAMS)
     const mid = (1 + fb.body.gait.duty) / 2
@@ -61,7 +62,7 @@ function pawTracker(fb, actor) {
       })
     limbs.forEach((l, i) => {
       // a cycle runs from the middle of one swing to the middle of the next: it holds one stance
-      if ((l.phase - mid + 1) % 1 < (last[i] - mid + 1) % 1 - 0.5) close(i)
+      if ((l.phase - mid + 1) % 1 < (last[i] - mid + 1) % 1 - 0.5) close(i, frame)
       last[i] = l.phase
       const [key, rest, side] = paw[i]
       const o = ch[key]
@@ -82,7 +83,10 @@ function pawTracker(fb, actor) {
       c.z0 = Math.min(c.z0, z)
       c.z1 = Math.max(c.z1, z)
       c.n++
-      if (!c.down) c.touch++
+      if (!c.down) {
+        c.touch++
+        if (onRepeat) (c.entries ??= []).push({ frame, channelY: o[1] })
+      }
       c.down = true
       const d = (iv[i] ??= { x0: x, x1: x, z0: z, z1: z, n: 0, counting, stride: fb.body.gait.stride * size })
       d.x0 = Math.min(d.x0, x)
@@ -98,18 +102,20 @@ function pawTracker(fb, actor) {
 const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN)
 const p95 = (a) => (a.length ? [...a].sort((p, q) => p - q)[Math.floor(0.95 * (a.length - 1))] : 0)
 
-export function stanceSlip({ size = 1, simSpeed, seconds = 6, seed = 3, warm = 2, dt = 1 / 60, turn = 0, opts = {} } = {}) {
+export function stanceSlip({ size = 1, simSpeed, seconds = 6, seed = 3, warm = 2, dt = 1 / 60, turn = 0, opts = {}, observe } = {}) {
   const speed = simSpeed * Math.sqrt(size)
   const actor = { position: new Vector3(), velocity: new Vector3(), speed, size, yaw: 0, look: 0 }
   const fb = createFoxBody(actor, { seed, ...opts })
-  const t = pawTracker(fb, actor)
+  const t = pawTracker(fb, actor, observe?.repeat)
+  const afterStep = observe?.setup?.(fb)
   const total = Math.round((warm + seconds) / dt)
   for (let f = 0; f < total; f++) {
     actor.yaw += turn * dt
     actor.position.x += speed * Math.sin(actor.yaw) * dt
     actor.position.z += speed * Math.cos(actor.yaw) * dt
     fb.step(dt)
-    t.track(f * dt >= warm)
+    afterStep?.(f)
+    t.track(f * dt >= warm, f)
   }
   const stride = fb.body.gait.stride * size
   return {

@@ -257,7 +257,9 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   under 0.5 %). The loris now holds on the same solver (see “Loris grip” above).
 - **Measure what is drawn, in the world**: `scripts/fox-slip.mjs` takes the paw from the channels, placed as
   `sparring.js` places it (position, yaw, size), and splits cycles at mid-swing. Per-contact counting hides
-  re-placements; splitting at the phase wrap merges early landings. Test: `tests/fox-feet.test.js`.
+  re-placements. Splitting at the phase wrap merges early landings. Run `tests/fox-feet.test.js`.
+  To check a repeated entry into the 5 mm height band, use [the solver trace](../../docs/fox-landing-20261216.md).
+  Confirm the normal impulse before counting another load on the paw.
 - **Froude scale is not the cause, but it doubles turn effects**: a pack fox's stance lasts sqrt(size) longer in
   world time, so a turn moves the frame twice as far under a planted paw (0.8 rad/s at 1 m/s: 0.27 of the stride).
 - **The gallop stride comes from the stride frequency** (about 3.5 Hz for 6 kg, Heglund and Taylor 1988), not from
