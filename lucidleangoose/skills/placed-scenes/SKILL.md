@@ -199,6 +199,10 @@ achievements".
   presented one frame in 100 s (`player.missedFrames` climbed by 60 a second while `stage.busy`). A screenshot "at
   70 s" showed the frame drawn at 40 s, still glitched, and looked like a timer bug. Count `stage.render` calls and
   wait for the next one after the time you want (gate-probe `gate2.mjs` pattern in the 0h captures).
+- **To tap Parkie in a headless check, aim at the drawn unit**: the near fleet's matrix
+  (`u.nearObject.fieldFleet.matrices[0]`, root times the unit's matrix). `u.frame` (the anatomy frame) follows the
+  unit only while the anatomy panel places it, so by default it is at the root's origin; a tap aimed at it missed
+  Parkie by 166 px (2026-12-16).
 - **The gateway** (Parkie 17, `world.cross`, the gate `parkie_gate`, the plate that sets `earth1_righted`): the parkie
   skill and section 0h. A crossing and a righting share one dip (`createDip` keys: `'body'`, `'state'`).
 
