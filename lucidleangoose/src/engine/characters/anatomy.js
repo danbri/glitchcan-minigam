@@ -1050,7 +1050,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     // the lift: up to H by `peak` of the swing (sin), down again by its end (cos): early, so the end clears first
     const a = o.peak
     // (an end whose clock waits for the ground reaches down: o.touch.down of the span per second of waiting)
-    const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a)))) - (o.touch ? o.touch.down * stanceSpan * limb.wait : 0)
+    const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a)))) - (o.touch ? (o.touch.down ?? 0) * stanceSpan * limb.wait : 0)
     // actor frame to the trunk's (trunkToActor inverted)
     let ax = x - trunk.x, ay = y - trunk.y, az = z - trunk.z
     const cr = cos(-trunk.roll), sr = sin(-trunk.roll)
@@ -1090,7 +1090,7 @@ export function createAnatomy(body, { soft = null } = {}) {
         // (at most `wait` s) and keeps reaching for the ground, so it is not handed to the stance command in the air
         const D = gait.duty
         if (l.phase >= D && l.contact && (l.phase - D) / (1 - D) > tr.at) (l.phase = 0), (l.wait = 0)
-        else if (l.phase < D && !l.contact && l.last >= D && l.wait < tr.wait) (l.phase = l.last), (l.wait += h)
+        else if (l.phase < D && !l.contact && l.last >= D && l.wait < (tr.wait ?? 0)) (l.phase = l.last), (l.wait += h)
         else if (l.contact || l.phase < D) l.wait = 0
         l.last = l.phase
       }
@@ -1352,7 +1352,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     },
     stats,
     /** The stance solver's options as used (body.contact.solve with its defaults; null on springs): a driver may change
-     * height, heightV, heightA between frames. */
+     * height, heightV, heightA, liftMatch and swingClear between frames. */
     get solve() {
       return solveOpts
     },

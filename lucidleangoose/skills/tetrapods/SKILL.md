@@ -223,6 +223,12 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
     sag at 4.5 m/s 14 % to 2.2 %; gallop slip still 0.06 to 0.11 with 1.2 to 1.6 touchdowns. Cost +0.11 ms a fox
     (the abduction joints). What is left is stance control (late landing handed to the CPG's stance command, which
     lifts the paw again; lift-off scuff), not strength. A "seek" stance option did not help on average; removed.
+- **Stance control (2026-12-16, fourth pass, record section 9)**: `FOX_SOLVE` has `touch`, a swing servo, swing
+  reflex and damping from a search over seeds (whole-body skill, "The gait clock and the swing"); the gallop's lift-off
+  is in the gait table (`lift`). The drawn paws: a stance can start before the drawn arc ends, so `plantPaws` sets the
+  paw down where its arc is (`st.cx`, `st.cz`); a set-down at the foothold or at the simulated contact is a sideways
+  jump, and a foothold held early slides (it is recomputed from the moving body each frame). Six-seed means: slip
+  0.102 to 0.088, swing ringing gone; gallop at 3 and 6 m/s and the size-4 slow turn not better; sag 2 to 3.4 %.
 - **Froude time for size**: the pack fox (size 4) steps its body with dt / sqrt(size) and speed / sqrt(size): the
   body is simulated at size 1 and drawn at size 4. One body costs 0.14 to 0.21 ms a frame in Node (encounter, duel).
 - **Feet that stay on the ground: plant the DRAWN paws, not the simulated ones** (record section 7). The engine's

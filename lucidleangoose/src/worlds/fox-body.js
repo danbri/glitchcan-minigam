@@ -155,19 +155,30 @@ export const RED_FOX = Object.freeze({ ...FOX_SPEC, muscle: { ...FOX_SPEC.muscle
 
 // The stance contact (anatomy.js body.contact.solve: a planted paw holds in the world, the stance legs carry the
 // weight through their joints and muscles, the swing follows a planned path); false: the older penalty springs.
-// Values measured with scripts/fox-slip.mjs --sim (docs/ground-contact-20261216.md; skill whole-body, "Stance contact")
-export const FOX_SOLVE = Object.freeze({ iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 20, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
+// Values measured with scripts/fox-slip.mjs --sim (docs/ground-contact-20261216.md; skill whole-body, "Stance contact");
+// the gait clock from touchdown (touch), the swing's servo, damping and path from a search that also counted the
+// swing's ringing, over three seeds, checked on three others (docs/fox-body-20261216.md section 9)
+export const FOX_SOLVE = Object.freeze({
+  iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 21, reflex: 0.79, null: 0.3, swing: true, profile: 1, press: 0,
+  touch: { at: 0.83 }, swingServo: 4.3, swingReflex: 0.62, swingDamping: 4.1, lead: 0.05, peak: 0.56, lift: 0.35, swingReach: 0.31,
+})
 
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
 // limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
 // its stride frequency near 3.3 to 3.6 Hz (Heglund and Taylor 1988, J Exp Biol 138: about 3.5 Hz for a 6 kg
 // galloper) and lengthens its stride with speed: 0.8 m at 2.6 m/s, 1.1 m at 4 m/s. foxPose's 1.34 m at 3 m/s
 // (2.2 Hz) asked a stance of 0.47 m, past the reach of a rigid-backed fox's legs (docs/fox-body-20261216.md, 7).
+// lift (the swing's lift-off, anatomy.js solve options): liftMatch, the share of the ground's speed the paw keeps as it
+// lifts, and swingClear, the share of the swing it moves with the ground first. A walking or trotting paw can follow
+// the ground back; a galloping paw is at the end of its reach at lift-off and must go up and forward at once
+// (docs/fox-body-20261216.md section 9).
+const WALK_LIFT = { liftMatch: 1, swingClear: 0.12 },
+  GALLOP_LIFT = { liftMatch: 0.4, swingClear: 0.02 }
 const GAITS = [
-  { at: 0, offsets: [0, 0.25, 0.5, 0.75], duty: 0.65, stride: 0.42 },
-  { at: 0.7, offsets: [0, 0.5, 0.5, 0], duty: 0.5, stride: 0.612 },
-  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.32, stride: 0.8 },
-  { at: 4, offsets: [0, 0.55, 0.1, 0.65], duty: 0.28, stride: 1.1 },
+  { at: 0, offsets: [0, 0.25, 0.5, 0.75], duty: 0.65, stride: 0.42, lift: WALK_LIFT },
+  { at: 0.7, offsets: [0, 0.5, 0.5, 0], duty: 0.5, stride: 0.612, lift: WALK_LIFT },
+  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.32, stride: 0.8, lift: GALLOP_LIFT },
+  { at: 4, offsets: [0, 0.55, 0.1, 0.65], duty: 0.28, stride: 1.1, lift: GALLOP_LIFT },
 ]
 // Held poses (joint name: angle, rad), mixed in by weight: the crouch before a lunge, the stretch of a pounce in the
 // air, the curl of a flung body. Fore and hind of both sides.
@@ -210,7 +221,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         per = m.joint.startsWith('fore') ? spec.muscle.fore : m.joint.startsWith('hind') ? spec.muscle.hind : null
       m.gain = per && k >= 0 && k < 3 && per[k] > at[k] ? at[k] / per[k] : 1
     }
-  if (contactSolve) body.contact.solve = contactSolve === true ? { ...FOX_SOLVE } : { ...contactSolve, soft: contactSolve.soft && { ...contactSolve.soft } }
+  if (contactSolve) body.contact.solve = contactSolve === true ? { ...FOX_SOLVE } : { ...contactSolve, soft: contactSolve.soft && { ...contactSolve.soft }, touch: contactSolve.touch && { ...contactSolve.touch } }
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
   const limbs = sim.limbs
@@ -252,6 +263,9 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     const g = body.gait
     g.duty = a.duty + (b.duty - a.duty) * u
     g.stride = (a.stride + (b.stride - a.stride) * u) * ind.stride
+    const so = sim.solve
+    if (so)
+      for (const k of ['liftMatch', 'swingClear']) so[k] = a.lift[k] + (b.lift[k] - a.lift[k]) * u
     limbs.forEach((l, i) => {
       // the offset's change takes the short way round the cycle
       let d = b.offsets[i] - a.offsets[i]
@@ -440,14 +454,17 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
           e = u * u * (3 - 2 * u)
         toWorld(l.attach[0], nf.z + (level < 0.1 ? 0 : S / 4), W)
         if (u >= 1) (st.step = -1), (st.on = true), (st.x = W[0]), (st.z = W[1])
-        toActor(st.sx + (W[0] - st.sx) * e, st.sz + (W[1] - st.sz) * e, W)
+        st.cx = st.sx + (W[0] - st.sx) * e
+        st.cz = st.sz + (W[1] - st.sz) * e
+        toActor(st.cx, st.cz, W)
         ax = W[0]
         az = W[1]
         ay = ground + 0.03 * sin(PI * u)
       } else if (stance) {
         if (!st.on) {
-          // set down where the swing's arc ends (its foothold), or where the paw is when the gait stops
-          if (st.sx === st.sx && st.swing) (st.x = st.fx), (st.z = st.fz)
+          // set down where the swing's arc is now (the gait clock starts a stance at the simulated touchdown, before the
+          // arc's end: FOX_SOLVE.touch; a set-down elsewhere is a sideways jump), or where the paw is when the gait stops
+          if (st.sx === st.sx && st.swing) (st.x = st.cx), (st.z = st.cz)
           else toWorld(l.end[0], l.end[2], W), (st.x = W[0]), (st.z = W[1])
           st.on = true
           st.swing = false
@@ -471,7 +488,9 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         toWorld(l.attach[0], nf.z + S / 2, W)
         st.fx = W[0]
         st.fz = W[1]
-        toActor(st.sx + (W[0] - st.sx) * e, st.sz + (W[1] - st.sz) * e, W)
+        st.cx = st.sx + (W[0] - st.sx) * e
+        st.cz = st.sz + (W[1] - st.sz) * e
+        toActor(st.cx, st.cz, W)
         ax = W[0]
         az = W[1]
         ay = ground + level * lift * sin(PI * u)

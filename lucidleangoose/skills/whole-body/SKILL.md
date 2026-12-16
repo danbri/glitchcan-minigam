@@ -167,3 +167,21 @@ second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip
 - Tried and dropped (2026-12-16): a "seek" stance option (a stance end with no contact keeps reaching down along the
   swing's last target): it removed the second touchdown in one trace but not on average.
 
+- **The gait clock and the swing (2026-12-16, fourth pass; `docs/fox-body-20261216.md` section 9).** Opt-in options:
+  `touch: { at, wait, down }` (a swing end that lands after `at` of its swing starts its stance; the clock follows the
+  ground), `swingServo` (Hz: gravity load plus a joint servo in the swing, through the muscles), `swingReflex` (a
+  swinging limb on planned set points took the STANCE reflex scale before: its muscles lagged the plan 0.27 rad),
+  `liftMatch` (the ground's speed kept at lift-off). Lessons:
+  - **Count the swing's ringing, not only the slip.** Reversals of the swing end's height (3 mm hysteresis): master's
+    fox had 12 a cycle at the slow trot; the slip measure did not see it, and an 11 Hz swing servo that halved the
+    gallop slip made it 18. `swingDamping` (4.1) ends it.
+  - **A plan the leg cannot reach is a scuff.** Following the ground backwards at lift-off (`swingClear`) asked a
+    galloping paw 9 cm past its reach; it dragged. The lift-off belongs to the gait: the fox's gait table writes
+    `liftMatch` and `swingClear` into `sim.solve` (trot 1 / 0.12, gallop 0.4 / 0.02).
+  - **The contact system is chaotic: compare six seeds or more.** A third-digit rounding moved a three-seed score from
+    0.074 to 0.099. Random search scores are selection bias until re-run on more seeds (`docs/fox-body/stance/`).
+  - **Sample the measure faster than the event.** At 60 Hz the slip tracker missed short lift-off scuffs that 120 to
+    240 Hz saw.
+  - Do not switch branches in a checkout while a background run loads files from it: a search ran on the old
+    `anatomy.js` for minutes after a `git checkout`.
+
