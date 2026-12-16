@@ -1115,6 +1115,36 @@ duration, level and F1/F2 of function-word vowels in render.py dirs).
 - "well" > "rail" (sentence 2) is not a function-word error (8 of 16 before and after): /w/ F2 1063-1160 Hz against
   bdl 910. Open.
 
+## Word-final stops (2026-12-16)
+
+Record: docs/geckopeach-errors-20261215.md, "Word-final stops and /l/"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md); tools and tables
+`research/coda-20261216/` (README there).
+
+    python3 -I geckopeach/research/coda-20261216/coda.py measure <dir>...   # each word-final stop: context, closure, release, bands re vowel
+    python3 -I geckopeach/research/coda-20261216/vtrack.py EH L 5000 <dir>...  # F1-F3 at 20/50/80 % of EH before /l/
+
+- Taken (four judges, 50 sentences: man -0.13, woman -0.32; held-out -0.32 / -0.21; UTMOS22 level):
+  `CONS_KNOBS.velumBurst` 0 (the release transient follows the ORAL closure only; the old rule fired it when the velum
+  opened during /d t/ before /n m/: 4-8 kHz 20-35 dB over bdl), `GESTURE_KNOBS.lVelarGap` 0.02 (after /k g/ the dark /l/
+  body starts 20 ms later; it took the velar's body during the closure and "glue" released 40-60 ms late with no
+  burst), `VOWEL_KNOBS.preL` 0.5 (IH EH AE before /l/ in the word half way to UH, tongue body only: "well" EH F2 was
+  1751 Hz, bdl's EY; "rail" 9 of 16 > 2).
+- Measured, NOT taken: phrase-final /t d k/ are 15-25 dB over ARCTIC (bdl releases final /t/ before a pause 0 %, /k/
+  50 %; the engine 100 %). The knobs `codaGlottalEnd`, `codaGlottal` (glottal closure caps the oral pressure behind a
+  voiceless coda), `codaExpand` (cavity expansion of a final /b d g/) and `codaLabial` reach ARCTIC's levels (T before
+  a pause -26 dB, bdl's released slt -26) but cost the judges: g4 man +0.89, g5 (end only, 0.6) man +0.25; HuBERT
+  hears "tank" as "tang", "start" as "star". The judges want the burst a careful talker gives. They stay 0.
+- Lesson: matching the recordings is not the goal by itself. ARCTIC's weak final stops are recognised by listeners
+  through context and glottalisation cues the 1D model and the ASR judges do not share; measure, then let the four
+  judges decide.
+- Lesson: a vowel's shape before /l/ matters more than the /l/. Retract the BODY only: with UH's lips too, F3 fell
+  150-250 Hz and the judges heard ER ("help" > "earths", "well" > "whirl"). Even body-only, "well" is now often
+  "world"/"werl" (8 of 16); engine EH is 160 ms against 60-90 ms in ARCTIC (durations unchanged here).
+- The woman's "glue" ("Move", "Blue") is her /g/ voice bar at the vowel level (slt -13.5 dB at 0-0.5 kHz), not the
+  burst; "hogs" ("odds", "hards") did not change with any coda knob.
+- velumBurst is read in tract-core.js and formant.js at render time: no per-voice `plan` override.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
