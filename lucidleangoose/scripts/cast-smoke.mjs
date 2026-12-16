@@ -20,6 +20,8 @@ try {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('https://lucid.test/ape-bones.html')
     await page.click('#reference')
+    assert.equal(await page.locator('#support tbody tr').count(), 4)
+    assert.equal(await page.locator('#support tbody tr:last-child td:last-child').textContent(), '46.4%')
     assert.equal(await page.textContent('#rise'), '24.5 cm')
     assert.equal(await page.textContent('#index-value'), '116.00')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

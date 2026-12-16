@@ -50,6 +50,12 @@
     .reading { display: block }
     output { display: block; margin-bottom: .12rem; font: normal 1.65rem/1.05 Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums }
     .sources { color: var(--muted); font: .87rem/1.5 system-ui, sans-serif }
+    #support { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem }
+    #support p { max-width: 68ch }
+    table { border-collapse: collapse; margin-bottom: 1rem; width: min(100%, 43rem); font: .92rem/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+    th,td { padding: .55rem .35rem; text-align: right; border-bottom: 1px solid var(--line) }
+    :is(th,td):first-child { text-align: left }
+    tbody tr:last-child { background: #e1ebe0; color: #124e4a }
     @media (max-width: 720px) {
       main { padding-top: .85rem }
       nav { font-size: .73rem }
@@ -101,6 +107,22 @@
         <p class="sources"><a href="https://en.wikipedia.org/wiki/Intermembral_index#Primate_species">Primate comparison table citing Fleagle</a> · <a href="https://doi.org/10.1007/s10329-026-01300-0">Further anatomical reference</a></p>
       </section>
     </div>
+    <section id="support">
+      <h2>What happens under gravity?</h2>
+      <p>The slider holds the pose still. In a separate test we let each body settle for three seconds. We measured the share of the total upward ground force carried by both hands during the next second.</p>
+      <table>
+        <thead><tr><th>Standing trial</th><th>Index</th><th>Hand share</th></tr></thead>
+        <tbody>
+          <tr><td>Current Crumb</td><td>151.06</td><td>46.3%</td></tr>
+          <tr><td>Shorter arms</td><td>116</td><td>0%</td></tr>
+          <tr><td>Shorter arms and longer legs</td><td>116</td><td>0%</td></tr>
+          <tr><td>Also lower shoulders and raise hips</td><td>116</td><td>46.4%</td></tr>
+        </tbody>
+      </table>
+      <p>The last two trials keep the combined length of the four long links constant. Moving the shoulders down 11.4 cm and the hips up 11.4 cm restored support. Both hands took weight at every step of the standing measurement.</p>
+      <p>We then tried five treadmill speeds and 18 reaches on this last body. The worst reach error in the final half-second was 1.91 mm. The smallest late balance margin fell from 101 mm to 90 mm. The studio still shows the original body.</p>
+      <p class="sources"><a href="ape-fit.json">All 78 trials</a> · <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#support-after-the-change">Method and limits</a></p>
+    </section>
   </main>
   <script type="module">
     const range = document.querySelector('#index')

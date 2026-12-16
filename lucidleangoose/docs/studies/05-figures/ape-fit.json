@@ -1,0 +1,1134 @@
+{
+  "geometry": [
+    {
+      "mode": "current",
+      "upper": 0.538105,
+      "forearm": 0.523158,
+      "thigh": 0.358737,
+      "shin": 0.343789,
+      "index": 151.06383,
+      "shoulderY": 0.261579,
+      "hipY": -0.291474
+    },
+    {
+      "mode": "arms",
+      "upper": 0.413204,
+      "forearm": 0.401726,
+      "thigh": 0.358737,
+      "shin": 0.343789,
+      "index": 116,
+      "shoulderY": 0.261579,
+      "hipY": -0.291474
+    },
+    {
+      "mode": "share",
+      "upper": 0.480281,
+      "forearm": 0.46694,
+      "thigh": 0.416972,
+      "shin": 0.399598,
+      "index": 116,
+      "shoulderY": 0.261579,
+      "hipY": -0.291474
+    },
+    {
+      "mode": "roots",
+      "upper": 0.480281,
+      "forearm": 0.46694,
+      "thigh": 0.416972,
+      "shin": 0.399598,
+      "index": 116,
+      "shoulderY": 0.147536,
+      "hipY": -0.177431
+    }
+  ],
+  "support": [
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 60,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1612.333102,
+      "handShare": 0.463014,
+      "meanBW": 0.999916,
+      "peakBW": 1.000074,
+      "minY": 0.98926
+    },
+    {
+      "mode": "arms",
+      "speed": 0,
+      "hz": 60,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1,
+      "peakBW": 1,
+      "minY": 0.983513
+    },
+    {
+      "mode": "share",
+      "speed": 0,
+      "hz": 60,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1.000135,
+      "peakBW": 1.00022,
+      "minY": 1.023421
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 60,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1615.71851,
+      "handShare": 0.463962,
+      "meanBW": 0.999967,
+      "peakBW": 0.999968,
+      "minY": 0.988721
+    },
+    {
+      "mode": "current",
+      "speed": 1,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2530,
+      "bothHands": 0,
+      "meanHandN": 1261.711531,
+      "handShare": 0.36133,
+      "meanBW": 1.002671,
+      "peakBW": 1.779481,
+      "minY": 0.984171
+    },
+    {
+      "mode": "roots",
+      "speed": 1,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2556,
+      "bothHands": 6,
+      "meanHandN": 1315.899072,
+      "handShare": 0.376432,
+      "meanBW": 1.003781,
+      "peakBW": 1.822466,
+      "minY": 0.984208
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2514,
+      "bothHands": 0,
+      "meanHandN": 1231.230894,
+      "handShare": 0.354589,
+      "meanBW": 0.997049,
+      "peakBW": 2.065945,
+      "minY": 0.982597
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2525,
+      "bothHands": 0,
+      "meanHandN": 1218.753893,
+      "handShare": 0.350413,
+      "meanBW": 0.998707,
+      "peakBW": 1.961842,
+      "minY": 0.984516
+    },
+    {
+      "mode": "current",
+      "speed": 2,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2201,
+      "bothHands": 0,
+      "meanHandN": 1291.075645,
+      "handShare": 0.369122,
+      "meanBW": 1.004348,
+      "peakBW": 4.418804,
+      "minY": 0.969939
+    },
+    {
+      "mode": "roots",
+      "speed": 2,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 2202,
+      "bothHands": 0,
+      "meanHandN": 1090.433913,
+      "handShare": 0.312212,
+      "meanBW": 1.002889,
+      "peakBW": 2.805214,
+      "minY": 0.986285
+    },
+    {
+      "mode": "current",
+      "speed": 2.4,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 1726,
+      "bothHands": 0,
+      "meanHandN": 912.117476,
+      "handShare": 0.262843,
+      "meanBW": 0.996452,
+      "peakBW": 3.355983,
+      "minY": 0.982491
+    },
+    {
+      "mode": "roots",
+      "speed": 2.4,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 1899,
+      "bothHands": 0,
+      "meanHandN": 940.137189,
+      "handShare": 0.270209,
+      "meanBW": 0.999068,
+      "peakBW": 3.113473,
+      "minY": 0.983662
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 1194,
+      "bothHands": 0,
+      "meanHandN": 961.233276,
+      "handShare": 0.275364,
+      "meanBW": 1.002362,
+      "peakBW": 2.479694,
+      "minY": 0.984176
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 60,
+      "samples": 2880,
+      "handsLoaded": 1356,
+      "bothHands": 0,
+      "meanHandN": 969.272305,
+      "handShare": 0.27681,
+      "meanBW": 1.005464,
+      "peakBW": 3.687488,
+      "minY": 0.982005
+    },
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 72,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1612.333102,
+      "handShare": 0.463014,
+      "meanBW": 0.999916,
+      "peakBW": 1.000074,
+      "minY": 0.98926
+    },
+    {
+      "mode": "arms",
+      "speed": 0,
+      "hz": 72,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1,
+      "peakBW": 1,
+      "minY": 0.983513
+    },
+    {
+      "mode": "share",
+      "speed": 0,
+      "hz": 72,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1.000135,
+      "peakBW": 1.00022,
+      "minY": 1.023421
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 72,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1615.71851,
+      "handShare": 0.463962,
+      "meanBW": 0.999967,
+      "peakBW": 0.999968,
+      "minY": 0.988721
+    },
+    {
+      "mode": "current",
+      "speed": 1,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2530,
+      "bothHands": 0,
+      "meanHandN": 1261.711531,
+      "handShare": 0.36133,
+      "meanBW": 1.002671,
+      "peakBW": 1.779481,
+      "minY": 0.984171
+    },
+    {
+      "mode": "roots",
+      "speed": 1,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2556,
+      "bothHands": 6,
+      "meanHandN": 1315.899072,
+      "handShare": 0.376432,
+      "meanBW": 1.003781,
+      "peakBW": 1.822466,
+      "minY": 0.984208
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2514,
+      "bothHands": 0,
+      "meanHandN": 1231.230894,
+      "handShare": 0.354589,
+      "meanBW": 0.997049,
+      "peakBW": 2.065945,
+      "minY": 0.982597
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2525,
+      "bothHands": 0,
+      "meanHandN": 1218.753893,
+      "handShare": 0.350413,
+      "meanBW": 0.998707,
+      "peakBW": 1.961842,
+      "minY": 0.984516
+    },
+    {
+      "mode": "current",
+      "speed": 2,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2278,
+      "bothHands": 0,
+      "meanHandN": 1515.122079,
+      "handShare": 0.437134,
+      "meanBW": 0.995258,
+      "peakBW": 4.682943,
+      "minY": 0.967755
+    },
+    {
+      "mode": "roots",
+      "speed": 2,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 2204,
+      "bothHands": 0,
+      "meanHandN": 1090.018303,
+      "handShare": 0.312074,
+      "meanBW": 1.002949,
+      "peakBW": 2.793017,
+      "minY": 0.986285
+    },
+    {
+      "mode": "current",
+      "speed": 2.4,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 1726,
+      "bothHands": 0,
+      "meanHandN": 912.117478,
+      "handShare": 0.262843,
+      "meanBW": 0.996452,
+      "peakBW": 3.355983,
+      "minY": 0.982491
+    },
+    {
+      "mode": "roots",
+      "speed": 2.4,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 1905,
+      "bothHands": 0,
+      "meanHandN": 938.981458,
+      "handShare": 0.268636,
+      "meanBW": 1.003682,
+      "peakBW": 3.196648,
+      "minY": 0.98312
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 1221,
+      "bothHands": 0,
+      "meanHandN": 971.136157,
+      "handShare": 0.279414,
+      "meanBW": 0.99801,
+      "peakBW": 4.204359,
+      "minY": 0.983707
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 72,
+      "samples": 2880,
+      "handsLoaded": 1378,
+      "bothHands": 0,
+      "meanHandN": 957.513446,
+      "handShare": 0.273604,
+      "meanBW": 1.004905,
+      "peakBW": 3.745956,
+      "minY": 0.982051
+    },
+    {
+      "mode": "current",
+      "speed": 0,
+      "hz": 90,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1612.333102,
+      "handShare": 0.463014,
+      "meanBW": 0.999916,
+      "peakBW": 1.000074,
+      "minY": 0.98926
+    },
+    {
+      "mode": "arms",
+      "speed": 0,
+      "hz": 90,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1,
+      "peakBW": 1,
+      "minY": 0.983513
+    },
+    {
+      "mode": "share",
+      "speed": 0,
+      "hz": 90,
+      "samples": 720,
+      "handsLoaded": 0,
+      "bothHands": 0,
+      "meanHandN": 0,
+      "handShare": 0,
+      "meanBW": 1.000135,
+      "peakBW": 1.00022,
+      "minY": 1.023421
+    },
+    {
+      "mode": "roots",
+      "speed": 0,
+      "hz": 90,
+      "samples": 720,
+      "handsLoaded": 720,
+      "bothHands": 720,
+      "meanHandN": 1615.71851,
+      "handShare": 0.463962,
+      "meanBW": 0.999967,
+      "peakBW": 0.999968,
+      "minY": 0.988721
+    },
+    {
+      "mode": "current",
+      "speed": 1,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2530,
+      "bothHands": 0,
+      "meanHandN": 1261.711531,
+      "handShare": 0.36133,
+      "meanBW": 1.002671,
+      "peakBW": 1.779481,
+      "minY": 0.984171
+    },
+    {
+      "mode": "roots",
+      "speed": 1,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2556,
+      "bothHands": 6,
+      "meanHandN": 1315.899072,
+      "handShare": 0.376432,
+      "meanBW": 1.003781,
+      "peakBW": 1.822466,
+      "minY": 0.984208
+    },
+    {
+      "mode": "current",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2514,
+      "bothHands": 0,
+      "meanHandN": 1231.230894,
+      "handShare": 0.354589,
+      "meanBW": 0.997049,
+      "peakBW": 2.065945,
+      "minY": 0.982597
+    },
+    {
+      "mode": "roots",
+      "speed": 1.5,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2525,
+      "bothHands": 0,
+      "meanHandN": 1218.753893,
+      "handShare": 0.350413,
+      "meanBW": 0.998707,
+      "peakBW": 1.961842,
+      "minY": 0.984516
+    },
+    {
+      "mode": "current",
+      "speed": 2,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2201,
+      "bothHands": 0,
+      "meanHandN": 1291.075645,
+      "handShare": 0.369122,
+      "meanBW": 1.004348,
+      "peakBW": 4.418804,
+      "minY": 0.969939
+    },
+    {
+      "mode": "roots",
+      "speed": 2,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 2202,
+      "bothHands": 0,
+      "meanHandN": 1090.433913,
+      "handShare": 0.312212,
+      "meanBW": 1.002889,
+      "peakBW": 2.805214,
+      "minY": 0.986285
+    },
+    {
+      "mode": "current",
+      "speed": 2.4,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 1726,
+      "bothHands": 0,
+      "meanHandN": 912.117476,
+      "handShare": 0.262843,
+      "meanBW": 0.996452,
+      "peakBW": 3.355983,
+      "minY": 0.982491
+    },
+    {
+      "mode": "roots",
+      "speed": 2.4,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 1899,
+      "bothHands": 0,
+      "meanHandN": 940.137189,
+      "handShare": 0.270209,
+      "meanBW": 0.999068,
+      "peakBW": 3.113473,
+      "minY": 0.983662
+    },
+    {
+      "mode": "current",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 1194,
+      "bothHands": 0,
+      "meanHandN": 961.233276,
+      "handShare": 0.275364,
+      "meanBW": 1.002362,
+      "peakBW": 2.479694,
+      "minY": 0.984176
+    },
+    {
+      "mode": "roots",
+      "speed": 3.1,
+      "hz": 90,
+      "samples": 2880,
+      "handsLoaded": 1356,
+      "bothHands": 0,
+      "meanHandN": 969.272305,
+      "handShare": 0.27681,
+      "meanBW": 1.005464,
+      "peakBW": 3.687488,
+      "minY": 0.982005
+    }
+  ],
+  "reaches": [
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.26892,
+      "maxGap": 0.001876,
+      "lateMargin": 0.114342,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.26892,
+      "maxGap": 0.000404,
+      "lateMargin": 0.114347,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.26892,
+      "maxGap": 0.002192,
+      "lateMargin": 0.114159,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.308562,
+      "maxGap": 0.001359,
+      "lateMargin": 0.092963,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.308562,
+      "maxGap": 0.000659,
+      "lateMargin": 0.095663,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.308562,
+      "maxGap": 0.001476,
+      "lateMargin": 0.09252,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286983,
+      "maxGap": 0.001684,
+      "lateMargin": 0.111827,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286983,
+      "maxGap": 0.000296,
+      "lateMargin": 0.11155,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 60,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286983,
+      "maxGap": 0.002355,
+      "lateMargin": 0.107685,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.311356,
+      "maxGap": 0.001311,
+      "lateMargin": 0.090924,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.311356,
+      "maxGap": 0.000637,
+      "lateMargin": 0.090776,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 60,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.311356,
+      "maxGap": 0.001427,
+      "lateMargin": 0.090495,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286993,
+      "maxGap": 0.001563,
+      "lateMargin": 0.115298,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286993,
+      "maxGap": 0.000442,
+      "lateMargin": 0.115286,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.286993,
+      "maxGap": 0.002164,
+      "lateMargin": 0.114555,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.291817,
+      "maxGap": 0.001502,
+      "lateMargin": 0.100571,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.291817,
+      "maxGap": 0.000695,
+      "lateMargin": 0.100442,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.291817,
+      "maxGap": 0.001639,
+      "lateMargin": 0.100137,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.300595,
+      "maxGap": 0.001624,
+      "lateMargin": 0.106989,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.300595,
+      "maxGap": 0.000544,
+      "lateMargin": 0.106726,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 72,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.300595,
+      "maxGap": 0.002256,
+      "lateMargin": 0.106433,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.293942,
+      "maxGap": 0.001484,
+      "lateMargin": 0.098893,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.293942,
+      "maxGap": 0.000685,
+      "lateMargin": 0.098757,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 72,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.293942,
+      "maxGap": 0.001597,
+      "lateMargin": 0.095421,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.280722,
+      "maxGap": 0.001413,
+      "lateMargin": 0.105839,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.280722,
+      "maxGap": 0.000457,
+      "lateMargin": 0.105634,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.280722,
+      "maxGap": 0.001916,
+      "lateMargin": 0.10187,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        -0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.276521,
+      "maxGap": 0.001907,
+      "lateMargin": 0.100449,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        -0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.276521,
+      "maxGap": 0.000611,
+      "lateMargin": 0.100379,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        -0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.276521,
+      "maxGap": 0.001821,
+      "lateMargin": 0.099549,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.289731,
+      "maxGap": 0.001429,
+      "lateMargin": 0.10132,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.289731,
+      "maxGap": 0.000471,
+      "lateMargin": 0.10104,
+      "bad": 0
+    },
+    {
+      "mode": "current",
+      "hz": 90,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.289731,
+      "maxGap": 0.001944,
+      "lateMargin": 0.10085,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        0.36,
+        0.6,
+        0.8
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.281894,
+      "maxGap": 0.0017,
+      "lateMargin": 0.099175,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        0.44,
+        0.35,
+        0.69
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.281894,
+      "maxGap": 0.000569,
+      "lateMargin": 0.099083,
+      "bad": 0
+    },
+    {
+      "mode": "roots",
+      "hz": 90,
+      "point": [
+        0.29,
+        0.82,
+        0.94
+      ],
+      "lostMs": 0,
+      "lateLostMs": 0,
+      "peakBW": 1.281894,
+      "maxGap": 0.001633,
+      "lateMargin": 0.098182,
+      "bad": 0
+    }
+  ]
+}

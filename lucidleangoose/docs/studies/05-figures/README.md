@@ -67,6 +67,55 @@ describe a CT and dissection study with anatomical axes and knuckle-walking
 motion. We have their abstract. Their individual bone measurements remain
 to be checked. This comparison leaves both rigs unchanged.
 
+### Support after the change
+
+[Compare the standing loads](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html#support)
+· [Results](ape-fit.json) · [Experiment](../../../scripts/ape-fit.mjs)
+
+Hold mass, gait rules, muscle parameters, contact settings and control
+fixed. Use a fresh body for each trial. Leave the studio and the street
+game alone. In modes three and four the sum of the arm and leg lengths
+stays fixed. Divide it in the ratio 1.16 to 1. Preserve the ratio within
+each chain. In the last mode move each attachment vertically by the
+change in the length of its chain. That move preserves its straight
+downward reach. Gravity determines whether a bent limb carries weight.
+
+| Trial | Arm | Leg | Shoulder y | Hip y | Standing hand share |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current | 1,061 mm | 703 mm | 262 mm | −291 mm | 46.3% |
+| Arms only | 815 mm | 703 mm | 262 mm | −291 mm | 0% |
+| Split the change | 947 mm | 817 mm | 262 mm | −291 mm | 0% |
+| Also move attachments | 947 mm | 817 mm | 148 mm | −177 mm | 46.4% |
+
+Attachment heights are relative to the trunk. For each of 60, 72 and
+90 Hz, settle for three seconds and measure the next 720 contact solves.
+Hand share is the vertical impulse at both hands divided by that at all
+four limbs. Both hands were loaded for every sample in the first and
+last rows. Neither hand took weight in either middle row.
+
+Compare the first and last rows at 1, 1.5, 2, 2.4 and 3.1 m/s. Allow
+three seconds at speed, then observe four seconds. Across 15 trials per
+body the lowest trunk height was 0.968 and 0.982 m respectively. The
+largest upward ground reaction was 4.68 and 3.75 times body weight.
+This maximum hides individual increases. At 1 m/s and 72 Hz the peak
+rose from 1.78 to 1.82 times body weight.
+
+Run the same three reach targets with each hand at the three control
+rates. The largest error over the final half-second fell from 2.36 to
+1.91 mm. The smallest late support margin fell from 101 to 90 mm.
+The probe found no loss of support in those 36 trials. The targets and
+controller come from the [reach study](#reaching-with-three-supports).
+
+This is a mechanical candidate. The ribs, shoulder blades, pelvis,
+muscle paths, inertias and external shape still need a joint fit.
+Test visible hand contact, turns, braking and a loaded hold before
+choosing a default. A good solve cannot validate gorilla anatomy.
+
+```sh
+node scripts/ape-fit.mjs > docs/studies/05-figures/ape-fit.json
+node --test --test-isolation=none tests/ape-bones.test.js tests/ape-reach.test.js
+```
+
 ### What changed
 
 The [new body](../../../src/worlds/crumb-ape-body.js) and
