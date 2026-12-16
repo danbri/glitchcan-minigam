@@ -333,3 +333,20 @@ The one exception: Crumble's pose under 8 pixels is held (6 pixels in moglob-aer
 - Left, in order of size: Squibb's wing.js and squibb-body.js (about 3.3 MB a frame in moglob-aerial; no pixel or
   distance hook for the dragon yet); Crumble's anatomy in cw-street (1.5-1.7 MB at 139 pixels; another agent works
   on anatomy.js); field-program.js (about 250 KB). mirror-portal.js runs on desktop only and is unchanged.
+
+### 10.6 The gate
+
+`npm run perf:gate` on `762c152` (everything here but the numbers-only distance test, which gives the same answers):
+passed, 9 scenarios, 0 failures, exit 0. Raw: [docs/perf-census-20261216/2026-12-16-762c1524-gate.md](perf-census-20261216/2026-12-16-762c1524-gate.md).
+Against the gate of section 8: rooftop-stand uploads 798 to 292 KB, now under the 512 KB budget; moglob-aerial 762 to
+780 KB and fox-fight 1001 to 898 KB (both known over). cw-street read 1091 KB: its 4 counted frames came after the
+600 s settle cap with tiles still arriving (the probe's 12 settled frames: median 544-596 KB). Triangles in cw-street
+570K (524K main), under the 850K known ceiling.
+
+### 10.7 Plan status
+
+Section 7 item 2 (Docklands CPU): done for the mesh pass and `updateMatrixWorld`; the character systems are gated by
+size for Crumble only. Item 3 (street batch uploads): done on the CPU side (kept sets); the view is still over 512 KB
+because of the field parameters and other buffers. Next: Squibb's wing.js and squibb-body.js (about 3.1 MB a frame in
+moglob-aerial), then Crumble's anatomy in cw-street.
+
