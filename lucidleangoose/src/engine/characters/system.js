@@ -1068,7 +1068,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
   // the body's root moved so that the planted feet (their mean, by contact) keep their place in a turn from heading
   // h0 to h1; the pose's local frame is the last one (p.pose)
   function pivotOnFoot(p, h0, h1) {
-    const L = p.pose
+    // (the planner's feet, not the near body's: a body's foot held on the ground turned the root about itself, and the
+    // root's move moved the held foot again; a walker stalled at 0.07 m/s, tests/characters.test.js "tools")
+    const L = p.nearBody ? p.planFeet ?? p.pose : p.pose
     const beta = gaitShape(p.body, max(p.speed, 0.3)).beta
     let fx = 0, fz = 0, n = 0
     for (let k = 0; k < 2; k++) {
@@ -1175,6 +1177,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     u.heading = p.heading
     u.groundL = s.groundL
     u.groundR = s.groundR
+    const pf = (p.planFeet ??= new Float32Array(JOINT_COUNT * 3))
+    for (const j of [J.lAnkle, J.rAnkle]) for (let q = 0; q < 3; q++) pf[j * 3 + q] = p.pose[j * 3 + q]
     p.headYaw = p.nearBody.update(p.pose, u)
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
