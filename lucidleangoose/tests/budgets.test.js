@@ -1,10 +1,11 @@
 // The frame budgets (src/engine/budgets.js) and the census check the gate uses (scripts/bench.mjs --gate).
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { frameSummary, systemOf } from '../scripts/bench-census.mjs'
+import { frameSummary, systemOf, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -106,4 +107,39 @@ test('Canary Wharf street has no exception to the Quest triangle budget', () => 
   const street = (triangles) => checkCensus({ scenario: 'cw-street', row: { triangles } }, 'quest')
   assert.equal(street(750000).fail.length, 0)
   assert.deepEqual(street(750001).fail.map((o) => o.key), ['triangles'])
+})
+
+test('instance trace distinguishes buffers with one label and keeps version and byte offsets on the bound mesh', () => {
+  class GPUQueue { writeBuffer() {} }
+  class GPURenderPassEncoder { setVertexBuffer() {} }
+  const world = { drawLog() {} }, prior = world.drawLog, write = GPUQueue.prototype.writeBuffer
+  const C = { frame: frame(1, 1), keep: 2 }
+  runInNewContext('(' + traceInstances + ')({match:"boxes",refresh:true})', {
+    GPUQueue, GPURenderPassEncoder, window: { __census: C, player: { world } },
+  })
+  const a = { label: 'Mesh instance · boxes', size: 400 }, b = { ...a }
+  const q = new GPUQueue(), pass = new GPURenderPassEncoder(), data = new Float32Array(80)
+  q.writeBuffer(a, 80, data, 20, 40)
+  q.writeBuffer(b, 0, data, 20)
+  q.writeBuffer({ label: 'Mesh instance · traffic' }, 0, data)
+  const draw = () => {
+    world.drawLog({ id: 17, name: 'tower', isInstancedMesh: true, count: 5, instanceMatrix: { version: 9 } }, false, true)
+    pass.setVertexBuffer(0, {})
+    pass.setVertexBuffer(1, a)
+  }
+  draw()
+  const first = C.frame
+  C.frame = frame(1, 1)
+  draw()
+  const [f, repeat] = JSON.parse(JSON.stringify(frameSummary([first, C.frame], 100, 100).instance_frames))
+  assert.deepEqual(Object.keys(f), ['1', '2'])
+  assert.deepEqual(f[1].writes, [[80, 160]])
+  assert.deepEqual(f[2].writes, [[0, 240]])
+  assert.equal(f[1].mesh, 17)
+  assert.equal(f[1].matrix_version, 9)
+  assert.deepEqual(repeat[1], { ...f[1], writes: [] })
+  assert.equal(C.caster, 'tower')
+  C.stopTrace()
+  assert.equal(world.drawLog, prior)
+  assert.equal(GPUQueue.prototype.writeBuffer, write)
 })

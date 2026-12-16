@@ -26,6 +26,7 @@
 //   node scripts/bench.mjs --census [--tiers quest,phone,desktop] [--only cw-street,loris]
 //        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600] [--settle-cap <s>] [--verbose]
 //   --refresh-shadow on a sunlit globe requests one explicit shadow refresh in the first counted frame.
+//   --trace-instances <label substring> records per-buffer [offset, size] writes in bytes and bound mesh versions for each counted frame.
 //   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
 //        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
 import { chromium } from 'playwright'

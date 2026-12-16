@@ -335,15 +335,63 @@ const top = (m, k = 12, scale = 1) =>
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Optional trace for instanced geometry. A label can name several GPU buffers. Associate
+// writes with the buffer actually bound at slot 1, then read the source versions at draw.
+export function traceInstances({ match, refresh }) {
+  const C = window.__census, ids = new WeakMap()
+  let next = 0
+  const entry = buffer => {
+    if (!C.keep || !buffer?.label?.startsWith('Mesh instance') || !buffer.label.includes(match)) return
+    if (!ids.has(buffer)) ids.set(buffer, ++next)
+    const id = ids.get(buffer)
+    const trace = C.frame.instances ??= {}
+    return trace[id] ??= { label: buffer.label, capacity_bytes: buffer.size, writes: [] }
+  }
+  const Q = GPUQueue.prototype, write = Q.writeBuffer
+  if (match) Q.writeBuffer = function (buffer, offset, data, start = 0, size) {
+    const item = entry(buffer)
+    if (item) {
+      const stride = data.BYTES_PER_ELEMENT ?? 1
+      item.writes.push([offset, size == null ? data.byteLength - start * stride : size * stride])
+    }
+    return write.apply(this, arguments)
+  }
+  const world = window.player.world, log = world.drawLog
+  let source
+  world.drawLog = function (mesh, mirrored, shadow) {
+    log?.call(this, mesh, mirrored, shadow)
+    if (refresh && shadow) C.caster = mesh.name || mesh.material?.name || mesh.parent?.name || 'unnamed mesh'
+    source = mesh.isInstancedMesh ? mesh : null
+  }
+  const P = GPURenderPassEncoder.prototype, bind = P.setVertexBuffer
+  if (match) P.setVertexBuffer = function (slot, buffer) {
+    if (slot === 1) {
+      const item = entry(buffer)
+      if (item && source) {
+        item.mesh = source.id
+        item.source_count = source.count
+        item.matrix_version = source.instanceMatrix.version
+        item.colour_version = source.instanceColor?.version ?? null
+      }
+      source = null
+    }
+    return bind.apply(this, arguments)
+  }
+  C.stopTrace = () => {
+    world.drawLog = log
+    P.setVertexBuffer = bind
+    Q.writeBuffer = write
+    delete C.stopTrace
+  }
+}
+
 // Count `n` frames (window.__census), at most `cap` seconds.
-async function countFrames(page, n, cap, refresh = false) {
+async function countFrames(page, n, cap, refresh = false, match = null) {
+  if (refresh || match) await page.evaluate(traceInstances, { match, refresh })
   await page.evaluate(({ n, refresh }) => {
     if (refresh) {
       const world = window.player.world
       if (!world.shadowRedraw) throw new Error('No sun shadow map to refresh')
-      world.drawLog ??= (mesh, mirrored, shadow) => {
-        if (shadow) window.__census.caster = mesh.name || mesh.material?.name || mesh.parent?.name || 'unnamed mesh'
-      }
       world.shadowRedraw()
     }
     window.__census.frames = []
@@ -355,7 +403,10 @@ async function countFrames(page, n, cap, refresh = false) {
     if (got >= n) break
     await sleep(500)
   }
-  return page.evaluate(() => window.__census.frames)
+  return page.evaluate(() => {
+    window.__census.stopTrace?.()
+    return window.__census.frames
+  })
 }
 
 async function waitFrames(page, n, cap) {
@@ -457,7 +508,8 @@ export function frameSummary(frames, width, height) {
     const casters = frames[per.indexOf(peak)].passes.find((p) => p.casters)?.casters
     if (casters) out.peak_shadow_casters = casters
   }
-  // the largest uploads of that frame, KB
+  if (frames.some(f => f.instances)) out.instance_frames = frames.map(f => f.instances ?? {})
+  // The largest uploads of the median draw frame, KiB.
   out.uploads_kb = Object.fromEntries(
     Object.entries(pick?.uploads ?? {})
       .sort((a, b) => b[1] - a[1])
@@ -524,7 +576,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     result.quiet_s = quiet
     log(quiet == null ? 'settled (still streaming at the cap)' : 'settled, quiet after ' + quiet + ' s')
     if (o['refresh-shadow']) result.refresh_shadow = true
-    const frames = await countFrames(page, Number(o.frames) || 4, cap, !!result.refresh_shadow)
+    const frames = await countFrames(page, Number(o.frames) || 4, cap, !!result.refresh_shadow, o['trace-instances'])
     if (result.refresh_shadow && !frames[0]?.passes.some((p) => p.label === 'Sun shadow map'))
       throw Error('No sun shadow pass on the requested frame. Check the sun and shadow layer.')
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
