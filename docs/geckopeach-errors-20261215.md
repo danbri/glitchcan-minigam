@@ -533,3 +533,26 @@ Whisper -1.5, +0.8, +1.0, +1.5 +- 1.3 (woman tel worse on both judges).
 
 Glide and fricative errors (both judges): base W 9, Y 0; fric 21 (Z coda 5, HH onset 5, V coda 3). E4: W 10, Y 0;
 fric 23 (Z coda 7, HH 6). E6: W 8; fric 21 (F onset 4). On this master the harness knobs already took /y/ to 0 errors.
+
+### Result (taken: E4 as defaults in `src/planner.js` GESTURE_KNOBS; corpus WER %, on master `7937b9e1`)
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Parakeet-TDT | 7.6 > 7.6 (+0.0 +- 1.0) | 13.7 > 12.0 (-1.8 +- 1.0) | 15.3 > 13.5 (-1.8 +- 1.5) | 19.8 > 17.0 (-2.8 +- 1.6) |
+| Whisper small.en | 16.8 > 18.3 (+1.5 +- 1.4) | 22.6 > 22.4 (-0.3 +- 1.8) | 17.3 > 18.3 (+1.0 +- 1.7) | 22.9 > 21.9 (-1.0 +- 0.9) |
+
+| judge | boy clean | boy tel | girl clean | girl tel |
+|---|---|---|---|---|
+| Parakeet-TDT | 16.3 > 16.0 (-0.3 +- 1.6) | 28.5 > 26.7 (-1.8 +- 1.3) | 17.8 > 17.6 (-0.3 +- 1.1) | 31.6 > 32.8 (+1.3 +- 1.3) |
+| Whisper small.en | 22.4 > 21.6 (-0.8 +- 0.8) | 33.6 > 33.6 (+0.0 +- 1.6) | 25.4 > 27.2 (+1.8 +- 2.0) | 42.2 > 39.2 (-3.1 +- 2.1) |
+
+Classes (both judges, man and woman) base > taken: stop 51 > 44, stressed vowels 32 > 28, fric 21 > 23, unstressed
+vowels 11 > 10, affr 11 > 10, glide 9 > 10 (all /w/), nasal 8 > 8, liquid 11 > 8; total 154 > 141. The new defaults
+give renders byte-identical to the E4 renders (100 clips). `lipJet` and `contactAfterC` stay at 0 (E6 above).
+
+### Still open
+
+/w/ heard as /l/ (W 10): needs /l/ F2 lowered towards bdl's 905 Hz first. /z/ codas (7) and /h/ onsets (6, "kept
+him" > "kept in"). The flash at fricative > obstruent boundaries (man 37% against bdl 13%) is fixed by `lipJet` and
+`contactAfterC` but those cost Whisper /s z/ codas; a narrower rule is untried. /ch/ centroid: `shLipLen` 0.14 with
+`paPkDb` -13 matches bdl and slt but was not judged alone on this master.
