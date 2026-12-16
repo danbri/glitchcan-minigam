@@ -2,8 +2,10 @@
 // Both hands, the near and far fields, and the impulse delivered during a plant.
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { observeSteps } from './observe-steps.mjs'
 import { Vector3, Quaternion } from 'three'
 import { regionDistance } from '../src/engine/field-sample.js'
+export { observeSteps }
 
 export const grid = process.argv.includes('--fine')
   ? [[0.06, 20], [0.015, 4], [0.00375, 4]]
@@ -35,19 +37,6 @@ export function surface(group, limb) {
     else hi = y
   }
   return { x, z, gap: (lo + hi) / 2 }
-}
-
-// The solver increments the counter after each impulse solve. Splitting step()
-// into smaller calls would also change the control and soft tissue clocks.
-export function observeSteps(sim, observe) {
-  let steps = sim.stats.steps
-  Object.defineProperty(sim.stats, 'steps', {
-    get() { return steps },
-    set(value) {
-      steps = value
-      observe()
-    },
-  })
 }
 
 function range(values) {

@@ -354,3 +354,5 @@ Keep a fixed set of shared variants. Check the full group when adding a new kind
 `node --test --test-isolation=none tests/{crowd-sdf,drift-crowd,crowds}.test.js` and repeat the
 [street census](../../docs/street-budget-20261216.md#count-the-peak-casters). For foot control, compare
 [sole contact, heel and toe](../../docs/people-roll-20261216.md) separately at three frame rates.
+Add `--loads` to `node scripts/person-body-measure.mjs --roll` for [ankle rate, sole depth and force](../../docs/people-ankle-20261216.md).
+Check the substeps before treating a second contact candidate as a second impact.

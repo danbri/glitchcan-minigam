@@ -3,7 +3,9 @@
 // foot's slide in the world, the joints' tracking error against the planner, the trunk's pitch and roll, and the
 // cost a frame. Usage: node scripts/person-body-measure.mjs [--seconds 8] [--out file.json]
 // Use --roll to print the fast-walk comparison as CSV. Record: docs/people-roll-20261216.md.
+// Add --loads for ankle and support measurements at each solver substep.
 // Record: docs/people-body-20261216.md.
+import { observeSteps } from './observe-steps.mjs'
 import { writeFileSync } from 'node:fs'
 import { bodyParams, cycleLength, J, JOINTS, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { createPersonBody, footLine } from '../src/engine/characters/person-body.js'
@@ -89,12 +91,13 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   // The 42 fast walks in people-fast-walk-20261216.csv, then the same experiment with seven more walkers.
   const first = [[3, 25], [4, 35], [8, 14], [5, 9], [11, 35], [23, 72], [10, 35]]
   const extra = [[29, 25], [34, 35], [21, 14], [1, 9], [35, 9], [14, 72], [13, 35]]
-  console.log('seed,age,pace_multiplier,Hz,falls,assist,slip_p50_m,touchdowns,toe_slide_p95_m,heel_height_p50_m')
+  const loads = process.argv.includes('--loads')
+  console.log('seed,age,pace_multiplier,Hz,falls,assist,slip_p50_m,touchdowns,toe_slide_p95_m,heel_height_p50_m' + (loads ? ',peak_ankle_rad_s,reversals,peak_foot_bw,both_light_ms,sliding_ms,peak_sink_m' : ''))
   for (const [seed, age] of [...first, ...extra]) {
     const b = bodyParams(seed, { age })
     for (const ratio of [1.2, 1.4]) for (const hz of [60, 72, 90]) {
-      const r = measureContact(b, { speed: b.pace * ratio, seconds: 4, warm: 1, dt: 1 / hz, roll: true })
-      console.log([seed, age, ratio, hz, r.falls, r.assist, r.slipP50, r.touchdowns, r.toeP95, r.heelP50].join(','))
+      const r = measureContact(b, { speed: b.pace * ratio, seconds: 4, warm: 1, dt: 1 / hz, roll: true, loads })
+      console.log([seed, age, ratio, hz, r.falls, r.assist, r.slipP50, r.touchdowns, r.toeP95, r.heelP50, ...(loads ? Object.values(r.loads) : [])].join(','))
     }
   }
 } else if (import.meta.url === `file://${process.argv[1]}`) {
@@ -118,7 +121,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
  * simulation, mean). Falls and the catch's share of the weight include warm-up. turn: rad/s. Record
  * docs/ground-contact-20261216.md, section 8.
  */
-export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5, dt = 1 / 60, roll = false } = {}) {
+export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5, dt = 1 / 60, roll = false, loads = false, trace = null } = {}) {
   const v = speed ?? b.pace
   const pb = createPersonBody(b, solve === undefined ? {} : { solve })
   const pose = new Float32Array(JOINT_COUNT * 3)
@@ -128,6 +131,27 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
   let x = 0, z = 0, h = 0, phase = b.phase0
   const cur = [null, null], slips = [], slipsAll = [], tds = [], fy = [], sag = []
   const wasOn = [false, false]
+  // Observe the same trajectory, including the short intervals between display frames.
+  // A candidate may be several millimetres above the ground and carry no load.
+  let frame, tick, peakRate = 0, reversals = 0, peakLoad = 0, light = 0, sliding = 0, sink = 0
+  const lastRate = [0, 0], ticks = Math.ceil(Math.min(dt, 0.1) / pb.body.substeps)
+  if (loads || trace) observeSteps(pb.sim, () => {
+    tick++
+    if (frame * dt < warm) return
+    let total = 0
+    for (let k = 0; k < 2; k++) {
+      const l = legs[k], rate = l.joints[2].rate, load = l.contact ? l.force[1] / (M * 9.81) : 0
+      peakRate = Math.max(peakRate, Math.abs(rate))
+      if (Math.abs(rate) > 50 && Math.abs(lastRate[k]) > 50 && rate * lastRate[k] < 0) reversals++
+      lastRate[k] = rate
+      peakLoad = Math.max(peakLoad, load)
+      total += load
+      if (l.sliding && load > 0.02) sliding++
+      sink = Math.max(sink, l.pen)
+      if (trace) trace(frame, tick, l, load)
+    }
+    if (total < 0.02) light++
+  })
   const heel = footLine(b).sole[0]
   const heelOff = [0, -heel.length * Math.cos(heel.offset), heel.length * Math.sin(heel.offset)]
   const toeStart = [null, null], toeSlide = [], heelHeight = []
@@ -138,7 +162,10 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
     phase += (v * dt) / cycleLength(b, v)
     poseInto(pose, b, { phase, speed: v, walk: 1, t: f * dt })
     const py = pose[J.pelvis * 3 + 1], ox = pose[J.pelvis * 3], oz = pose[J.pelvis * 3 + 2]
+    frame = f
+    tick = 0
     pb.update(pose, { dt, x, z, heading: h, phase, speed: v })
+    if ((loads || trace) && tick !== ticks) throw Error(`Expected ${ticks} substeps, observed ${tick} at frame ${f}`)
     if (f * dt < warm) continue
     sag.push(py - pb.sim.trunk.y)
     let F = 0
@@ -204,6 +231,11 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
     weight: +(mean(fy) / (M * 9.81)).toFixed(3),
     sag: +mean(sag).toFixed(4),
     contacts: pb.sim.contactStats != null,
+    ...(loads && { loads: {
+      peakRate: +peakRate.toFixed(1), reversals, peakLoad: +peakLoad.toFixed(3),
+      lightMs: +(light * dt * 1000 / ticks).toFixed(1), slidingMs: +(sliding * dt * 1000 / ticks).toFixed(1),
+      sink: +sink.toFixed(4),
+    } }),
     ...(roll && {
       toeP95: +toeSlide.sort((a, b) => a - b)[Math.floor(toeSlide.length * 0.95)].toFixed(4),
       heelP50: +heelHeight.sort((a, b) => a - b)[Math.floor(heelHeight.length / 2)].toFixed(4),
