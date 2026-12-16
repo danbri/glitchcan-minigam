@@ -115,6 +115,18 @@
    "wer": 28.1
   },
   {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "variant": "M",
+   "wer": 31.0
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "variant": "F",
+   "wer": 32.19
+  },
+  {
    "judge": "moonshine-base",
    "cond": "clean",
    "variant": "M",
@@ -185,6 +197,48 @@
    "cond": "clean",
    "variant": "B86",
    "wer": 28.01
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "tel",
+   "variant": "M",
+   "wer": 34.84
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "tel",
+   "variant": "F",
+   "wer": 33.9
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "variant": "M",
+   "wer": 13.49
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "variant": "F",
+   "wer": 12.38
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "variant": "M",
+   "wer": 18.45
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "variant": "F",
+   "wer": 17.68
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "clean",
+   "variant": "M",
+   "wer": 19.3
   }
  ],
  "diffs_vs_M": [
@@ -269,6 +323,14 @@
    "z": -1.31
   },
   {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "variant": "F",
+   "diff": 1.2,
+   "se": 0.72,
+   "z": 1.66
+  },
+  {
    "judge": "moonshine-base",
    "cond": "clean",
    "variant": "P",
@@ -347,6 +409,30 @@
    "diff": -4.18,
    "se": 1.2,
    "z": -3.5
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "tel",
+   "variant": "F",
+   "diff": -0.94,
+   "se": 1.23,
+   "z": -0.76
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "variant": "F",
+   "diff": -1.11,
+   "se": 0.66,
+   "z": -1.68
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "variant": "F",
+   "diff": -0.77,
+   "se": 0.91,
+   "z": -0.85
   }
  ]
 }
