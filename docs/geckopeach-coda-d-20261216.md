@@ -96,7 +96,7 @@ HuBERT -0.3 ± 0.6 / -0.5 ± 0.4 (clean / telephone). No cell is worse.
 
 UTMOS22 screen (render + UTMOS22 only, change in SE): `screen-utmos.txt`. Shutting the port faithfully (velumShutLead
 0.03, nasStopRel 1) always cost UTMOS22 by 2-4 SE; per sentence, the loss sits on the /nd/, /nb/ words ("stunned the",
-"turned on", "bonds", "background", "swan dive"). The engine's /d/ release is 13-25 dB stronger (rise 1-8 kHz) than
+"turned on", "bonds", "background", "swan dive"). The engine's /d/ release is 13-27 dB stronger (rise 1-8 kHz) than
 ARCTIC's; after a nasal that was masked by the open port; with the port shut it is a loud click. M1 starts the shut
 10 ms after the nasal's end (closure re nasal -0.4 dB for /d/, -1.8 for /b/, -2.6 for /g/, bdl -4 to -9) and weakens
 that release to 0.3: UTMOS22 is kept and the words are heard.

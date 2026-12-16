@@ -1196,6 +1196,31 @@ Record: docs/geckopeach-stops2-20261216.md
 - A probe of 6 sentences x 11 knob sets with one judge (`research/coda-20261216/mini.py`) costs 3 minutes; use it
   before the 50-sentence screen.
 
+## Coda /d/ and /b/ after a nasal (2026-12-16)
+
+Record: docs/geckopeach-coda-d-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-coda-d-20261216.md); data, scripts, clips
+`research/coda-d-20261216/` (`meas.py nd|bon`: the same measures on CMU ARCTIC and on renders).
+- Look at the failing words before you name the class. The "/b/ in clusters" and "coda /d/" errors were mostly stops
+  AFTER A NASAL: "broke" (n_b) heard as "rode", "books" as "whoops", "bonds" as "bons", "stunned" as "stun the",
+  "swan dive" as "one knife".
+- Cause, measured: the velum closed towards 0 at `velumLead` before the nasal's end, at OMEGA.velum 26 rad/s
+  (critically damped), so the port was still 0.07-0.36 cm^2 in the stop closure. The closure of /b d g/ after a nasal
+  was as loud as the nasal (0.06-2 kHz: engine 0 dB, bdl -4 to -9, slt -2 to -5). A stop with an open port is a nasal.
+- Knobs (CONS_KNOBS, off by default): `velumShut` (negative overshoot target: the port shuts sooner), `velumShutOn`
+  (2: /b d g/ only), `velumShutFunc` (0: not in function words; "and" before a consonant must stay /n/), `velumShutLead`,
+  `nasStopRel` (release factor of /b d g/ after the nasal). GESTURE_KNOBS `labRelAp/labRelDur/labRelOn`: /b/ release
+  before /r/ or a rounded vowel opens fast first (engine /br/ 38 ms to the vowel's level, bdl 15).
+- Lesson: a faithful shut (ARCTIC closure levels) lowers WER but costs UTMOS22 2-4 SE in both voices. The engine's /d/
+  release is 13-27 dB stronger than ARCTIC's; the open port masked it; shut, it is a loud click. Start the shut 10 ms
+  after the nasal's end and weaken that release (`nasStopRel` 0.3): man WER -0.45 with UTMOS22 unchanged (M1).
+- Lesson: shutting the port for ALL obstruents after a nasal (V) made "and" a full /nd/ and "plunge" odd: +0.7/+1.7.
+- Lesson: a short open lip target (labRelAp 2 for 25 ms) opened rounded vowels: "books" > "box", "booth" > "both".
+  1.5 for 15 ms is neutral. Release speed alone does not fix the /nb/ words; the port does.
+- Woman: every port variant cost UTMOS22 more than 2 SE or raised WER (her 50-sentence WER was worse in V, V2, V3, VL3).
+- Screen with UTMOS22 first (render + UTMOS22, about 4 minutes for both voices), then the slow judges: 17 of 22
+  variants stopped there.
+
 ## Prosody 2: declination against CMU ARCTIC (2026-12-16)
 
 Record: docs/geckopeach-prosody2-20261216.md
