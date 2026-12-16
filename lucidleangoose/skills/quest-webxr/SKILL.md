@@ -438,6 +438,14 @@ example. Reordering can help opaque, interchangeable instances, at the cost of m
 Keep blend order, distinct material groups and a test for tile removal and replacement. Use
 `MOGLOB_DIR` and `LONDAT_DIR` for real road and terrain tests. Check for skips in the result.
 
+When a moving camera changes the visible prefix, check equal-depth surfaces before changing
+draw order. For large static sets with distinct tints, `mesh.userData.staticInstances` keeps the
+source rows and streams ordered indices. Price the full table on first use and the vertex fetch
+on device. Run `node scripts/check-instance-rows.mjs` for both colour and shadow depth.
+For SDFs, add `--trace-fields` to a census and use `node scripts/bench.mjs --table FILE.json`
+to see each buffer's first, changed and identical rows. The comparison is between CPU writes.
+A GPU solver can change the stored value. See the [street trace](../../docs/docklands-uploads-20261216.md#ordered-fittings-and-sparse-poses).
+
 ## Crowd instances culled per view · 16 December 2026
 
 - The far and dot people (`src/engine/characters/body.js`) had `frustumCulled = false` and no instance cull, so

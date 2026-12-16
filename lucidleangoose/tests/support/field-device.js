@@ -97,10 +97,10 @@ export function fieldDevice(program, fieldMode, flipped = false) {
     buffers,
     traffic,
     rest,
-    render({ state, clip }) {
+    render({ state, clip }, perRegion = true) {
       Object.assign(traffic, counters)
       rest.bytes = rest.writes = 0
-      batch.encode(encoder, state, clip)
+      batch.encode(encoder, state, clip, null, 0, perRegion)
       batch.draw(pass)
       return traffic
     },

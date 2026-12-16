@@ -137,6 +137,28 @@ test('Large sparse poses keep the eleven largest gaps and still send dense edits
   assert.deepEqual(mirror, pool.data)
 })
 
+test('Full quality skips absent actors, keeps partial actors whole and catches up on the returning eye', (t) => {
+  const p = compileField(document)
+  const d = device(t, p, 'standard')
+  assert.equal(d.render(away, false).writes, 0)
+  assert.equal(d.render(close, false).count, 3)
+  assert.equal(d.traffic.shapes, 384)
+  p.update({ lift: 0.35 })
+  p.setLayerVisible('/Sweep', false)
+  assert.equal(d.render(away, false).count, 0)
+  assert.equal(d.traffic.writes, 0)
+  assert.equal(d.rest.writes, 0)
+  assert.equal(d.render(right, false).count, 3)
+  assert.equal(d.buffers.shapes[1], Math.fround(0.35))
+  assert.equal(d.buffers.shapes[24 + 3], 3)
+  assert.equal(d.render(away, false).draws, 0)
+  assert.equal(d.render(all, false).writes, 1)
+  let solves = 0
+  p.gpuSkin = { encode() { solves++; return true } }
+  assert.equal(d.render(away, false).dispatches, 1)
+  assert.equal(solves, 1)
+})
+
 test('Standard interval preparation binds only workgroups spanning a sparse edit', (t) => {
   const p = compileField({
     fieldVersion: 1,

@@ -1,0 +1,67 @@
+// Find frames where a loaded hand and its near field disagree on the paving.
+// Run with node scripts/crumble-plant.mjs [--json] [--fine]. Metres, newtons and 60 Hz.
+// The CPU smooth union includes the knuckles but excludes shader hair relief.
+import { Vector3 } from 'three'
+import doc from '../public/wildlife/crumble.json' with { type: 'json' }
+import { compileField } from '../src/engine/field-program.js'
+import { regionDistance } from '../src/engine/field-sample.js'
+import { createCrumbleC, crumbleChannels, crumbleWalk } from '../src/worlds/crumble-c-body.js'
+
+const grid = process.argv.includes('--fine')
+  ? [[0.06, 20], [0.015, 4], [0.00375, 4]]
+  : [[0.12, 10], [0.03, 4], [0.0075, 4]]
+
+// Find the strongest contact on a patch of flat ground, then the zero crossing
+// on that vertical. A signed distance estimate alone is not a vertical gap.
+function surface(group, limb) {
+  const p = new Vector3()
+  let x = limb.end[0], z = limb.end[2], best = Infinity
+  const height = limb.support
+  for (const [spacing, half] of grid) {
+    const a = x, b = z
+    for (let i = -half; i <= half; i++) for (let j = -half; j <= half; j++) {
+      const d = regionDistance(group, p.set(a + i * spacing, height, b + j * spacing))
+      if (d < best) {
+        best = d
+        x = p.x
+        z = p.z
+      }
+    }
+  }
+  const at = y => regionDistance(group, p.set(x, height + y, z))
+  let lo = -1, hi = 1
+  if (!(at(lo) > 0 && at(hi) < 0)) throw Error('Expected a hand surface inside the vertical search interval')
+  for (let i = 0; i < 16; i++) {
+    const y = (lo + hi) / 2
+    if (at(y) > 0) lo = y
+    else hi = y
+  }
+  return { x, z, gap: (lo + hi) / 2 }
+}
+
+const sim = createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
+const field = compileField(doc)
+const group = field.groups.find(g => g.shapes.some(s => s.id === 'kn1L'))
+const hand = sim.limb('foreL')
+if (!group || !hand) throw Error('Expected a left knuckle group and foreL limb')
+const channels = {}
+const samples = []
+for (let frame = 1; frame <= 330; frame++) {
+  sim.step(1 / 60, { speed: crumbleWalk })
+  if (frame < 180 || !(hand.force[1] > 0)) continue
+  field.update(crumbleChannels(sim, channels, doc.physics.channels.shapes))
+  const { x, z, gap } = surface(group, hand)
+  samples.push({
+    frame, loadN: Math.round(hand.force[1]),
+    supportMm: Math.round(1000 * (hand.end[1] - hand.radius - hand.support)),
+    surfaceMm: Math.round(1000 * gap),
+    xMm: Math.round(1000 * x), zMm: Math.round(1000 * (z + crumbleWalk * frame / 60)),
+  })
+}
+if (!samples.length) throw Error('No loaded foreL samples')
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ hz: 60, speedMps: crumbleWalk, settleSeconds: 2, grid, samples }, null, 2))
+} else {
+  console.log(samples.length, 'loaded frames. Positive heights are above the paving.')
+  console.table(samples.filter((sample, i) => !i || i === samples.length - 1 || sample.frame % 6 === 0))
+}

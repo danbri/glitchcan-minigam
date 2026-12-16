@@ -555,7 +555,10 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
     const before = stage.fieldProfile().map((b) => b.frames)
     // the counters are read back a frame or more later: wait for a new reading (a batch with no region on screen
     // draws nothing and gets none), then two frames more for the others
-    await waitFrames(frames, () => stage.fieldProfile().some((b, i) => b.frames > (before[i] ?? 0)), 120000)
+    await waitFrames(frames, () => {
+      const current = stage.fieldProfile()
+      return !current.some(b => b.active) || current.some((b, i) => b.frames > (before[i] ?? 0))
+    }, 120000)
     await waitFrames(2)
     const batches = stage.fieldProfile()
     stage.fieldOptions.profile = false
@@ -579,7 +582,10 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
     field = {
       batches: batches.length,
       instances: batches.reduce((t, b) => t + (b.instances ?? 0), 0),
-      programs: batches.map((b) => ({ name: b.name, instances: b.instances, regions: b.regions?.length ?? 0, steps: (b.regions ?? []).reduce((t, r) => t + r.steps, 0) })),
+      programs: batches.map((b) => ({
+        name: b.name, primitives: b.primitives, instances: b.instances, active: b.active,
+        regions: b.regions?.length ?? 0, steps: (b.regions ?? []).reduce((t, r) => t + r.steps, 0),
+      })),
       regions,
       invoked,
       hidden,

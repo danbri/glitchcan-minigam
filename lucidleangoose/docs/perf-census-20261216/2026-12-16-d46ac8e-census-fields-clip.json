@@ -1,0 +1,1075 @@
+{
+ "kind": "census",
+ "date": "2026-12-16T15:42:41.287Z",
+ "commit": "d46ac8e",
+ "browser": "156.0.8078.79",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 8,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "cw-street",
+   "tier": "quest",
+   "route": "#moglob",
+   "quiet_s": 127,
+   "refresh_shadow": true,
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 7,
+     "max": 7
+    },
+    "workgroups": {
+     "median": 35,
+     "max": 35
+    },
+    "draws": {
+     "median": 82,
+     "max": 111
+    },
+    "triangles": {
+     "median": 553053,
+     "max": 695048
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "shadow_mtexels": {
+     "median": 0,
+     "max": 1
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 65,
+     "max": 66
+    },
+    "main_triangles": {
+     "median": 513623,
+     "max": 514575
+    },
+    "upload_bytes": {
+     "median": 388848,
+     "max": 535332
+    },
+    "writes": {
+     "median": 123,
+     "max": 169
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d65 t513445 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t32264",
+     "- 480x300 d10 t6867 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_triangle_pass_list": [
+     "Sun shadow map 1024x1024 depth d28 t141521",
+     "- 480x300 d66 t514575 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t32096",
+     "- 480x300 d10 t6853 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_shadow_casters": {
+     "London planes · leaf sprays": {
+      "draws": 2,
+      "triangles": 180
+     },
+     "London planes · trunks and boughs": {
+      "draws": 2,
+      "triangles": 480
+     },
+     "Docklands roofs": {
+      "draws": 3,
+      "triangles": 767
+     },
+     "Docklands façades": {
+      "draws": 3,
+      "triangles": 3072
+     },
+     "Street and rooftop fittings": {
+      "draws": 1,
+      "triangles": 1860
+     },
+     "Posts and cooling fans": {
+      "draws": 1,
+      "triangles": 432
+     },
+     "Crosswalks and road paint": {
+      "draws": 1,
+      "triangles": 964
+     },
+     "Granite paving": {
+      "draws": 1,
+      "triangles": 180
+     },
+     "Trees · broad-a · L0": {
+      "draws": 1,
+      "triangles": 4932
+     },
+     "Trees · broad-a · L1": {
+      "draws": 1,
+      "triangles": 2526
+     },
+     "Trees · broad-a · L2": {
+      "draws": 1,
+      "triangles": 1200
+     },
+     "Trees · broad-b · L1": {
+      "draws": 1,
+      "triangles": 1436
+     },
+     "Trees · broad-b · L2": {
+      "draws": 1,
+      "triangles": 1104
+     },
+     "Trees · wood-a · L2": {
+      "draws": 1,
+      "triangles": 252
+     },
+     "Trees · conifer · L2": {
+      "draws": 1,
+      "triangles": 80
+     },
+     "Trees · broad-b · L3": {
+      "draws": 1,
+      "triangles": 144
+     },
+     "Trees · far chunks (merged)": {
+      "draws": 1,
+      "triangles": 2928
+     },
+     "Characters · far": {
+      "draws": 1,
+      "triangles": 103056
+     },
+     "Characters · dot": {
+      "draws": 1,
+      "triangles": 5814
+     },
+     "Cabs · baked farBody": {
+      "draws": 1,
+      "triangles": 6240
+     },
+     "Cabs · baked farLamps": {
+      "draws": 1,
+      "triangles": 3848
+     },
+     "Docklands model gap (not in the cells or the London extract)": {
+      "draws": 1,
+      "triangles": 26
+     }
+    },
+    "instance_frames": [
+     {
+      "1": {
+       "label": "Mesh instance shadow · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         148,
+         408
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      },
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         704,
+         5732
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         1564,
+         4908
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "1": {
+       "label": "Mesh instance shadow · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         28,
+         592
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      },
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         700,
+         5788
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         1564,
+         4944
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         1588,
+         1208
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         1592,
+         4924
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         676,
+         928
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     },
+     {
+      "2": {
+       "label": "Mesh instance · Street and rooftop fittings",
+       "capacity_bytes": 24192,
+       "writes": [
+        [
+         672,
+         5832
+        ]
+       ],
+       "mesh": 26,
+       "source_count": 6048,
+       "matrix_version": 0,
+       "colour_version": 0
+      }
+     }
+    ],
+    "uploads_kb": {
+     "Mesh uniforms": 36,
+     "Mesh instance · Traffic · dots": 31.8,
+     "Lucid field parameters": 29.8,
+     "Mesh instance · Characters · dot": 20.4,
+     "Mesh instance · Posts and cooling fans": 19.1,
+     "Mesh instance · Characters · contact shadows": 19,
+     "Mesh instance · Characters · far": 18,
+     "Gaussian records": 8.7
+    },
+    "field_records": [
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        23,
+        4,
+        1,
+        10,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 198,
+       "first": 0,
+       "changed": 155,
+       "vectors": [
+        154,
+        121,
+        73,
+        0,
+        74,
+        73
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        23,
+        4,
+        1,
+        10,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        54,
+        0,
+        63,
+        54
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 176,
+       "first": 0,
+       "changed": 149,
+       "vectors": [
+        149,
+        110,
+        71,
+        13,
+        67,
+        67
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        24,
+        4,
+        1,
+        11,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 155,
+       "first": 1,
+       "changed": 133,
+       "vectors": [
+        133,
+        124,
+        89,
+        12,
+        86,
+        86
+       ]
+      },
+      "8": {
+       "stride": 8,
+       "capacity": 720,
+       "writes": 1,
+       "rows": 1,
+       "first": 0,
+       "changed": 1,
+       "vectors": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        24,
+        4,
+        1,
+        11,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 197,
+       "first": 5,
+       "changed": 152,
+       "vectors": [
+        151,
+        121,
+        82,
+        26,
+        75,
+        74
+       ]
+      },
+      "8": {
+       "stride": 8,
+       "capacity": 720,
+       "writes": 1,
+       "rows": 2,
+       "first": 0,
+       "changed": 2,
+       "vectors": [
+        2,
+        2
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        24,
+        4,
+        1,
+        11,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 160,
+       "first": 0,
+       "changed": 144,
+       "vectors": [
+        144,
+        118,
+        80,
+        12,
+        78,
+        77
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        24,
+        4,
+        1,
+        11,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 180,
+       "first": 0,
+       "changed": 152,
+       "vectors": [
+        151,
+        126,
+        85,
+        15,
+        81,
+        78
+       ]
+      },
+      "8": {
+       "stride": 8,
+       "capacity": 720,
+       "writes": 1,
+       "rows": 7,
+       "first": 0,
+       "changed": 3,
+       "vectors": [
+        3,
+        3
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        23,
+        4,
+        1,
+        10,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        54,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 188,
+       "first": 0,
+       "changed": 160,
+       "vectors": [
+        160,
+        135,
+        88,
+        0,
+        89,
+        88
+       ]
+      }
+     },
+     {
+      "1": {
+       "stride": 24,
+       "capacity": 25,
+       "writes": 1,
+       "rows": 25,
+       "first": 0,
+       "changed": 25,
+       "vectors": [
+        25,
+        23,
+        4,
+        1,
+        10,
+        4
+       ]
+      },
+      "5": {
+       "stride": 24,
+       "capacity": 364,
+       "writes": 4,
+       "rows": 113,
+       "first": 0,
+       "changed": 93,
+       "vectors": [
+        93,
+        92,
+        55,
+        0,
+        63,
+        55
+       ]
+      },
+      "7": {
+       "stride": 24,
+       "capacity": 720,
+       "writes": 12,
+       "rows": 180,
+       "first": 0,
+       "changed": 152,
+       "vectors": [
+        151,
+        117,
+        71,
+        0,
+        71,
+        71
+       ]
+      }
+     }
+    ],
+    "n": 8
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 5,
+     "instances": 5,
+     "programs": [
+      {
+       "name": "Crumble (far)",
+       "primitives": 25,
+       "instances": 1,
+       "active": 6,
+       "regions": 6,
+       "steps": 100857
+      },
+      {
+       "name": "Bramble",
+       "primitives": 207,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      },
+      {
+       "name": "People · near",
+       "primitives": 364,
+       "instances": 1,
+       "active": 33,
+       "regions": 33,
+       "steps": 34947
+      },
+      {
+       "name": "People · mid",
+       "primitives": 720,
+       "instances": 1,
+       "active": 91,
+       "regions": 91,
+       "steps": 19163
+      },
+      {
+       "name": "Squibb",
+       "primitives": 1285,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      }
+     ],
+     "regions": 130,
+     "invoked": 28695,
+     "hidden": 488,
+     "missed": 18478,
+     "hit": 9729,
+     "steps": 154967,
+     "shape_evals": 610901
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 548,
+    "visible_meshes": 158,
+    "instances": 191141,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 17912
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 163887
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 143746
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1266
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 98203
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 811468
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 14602
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 5018
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1282
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 134094
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 29668
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1692
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 4474
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 118583
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 40.4,
+     "budget_mb": 320,
+     "peak_mb": 40.4,
+     "vertices": 376121,
+     "vertex_cap": 400000,
+     "pressure": "high",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.1,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.4,
+       "vertices": 75702
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 24.1,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 7.6,
+       "vertices": 202255
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 7514
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 553373,
+     "peak": 606122,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 195.3
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 74.4,
+    "textures": 29,
+    "buffers": 404
+   },
+   "page_errors": [],
+   "wall_s": 315.6,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 82,
+    "main_draws": 65,
+    "triangles": 553053,
+    "main_triangles": 513623,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "shadow_mtexels": 0,
+    "depth_only_passes": 1,
+    "compute_passes": 7,
+    "field_batches": 5,
+    "field_instances": 5,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.2,
+    "field_steps_px": 1.08,
+    "shape_evals_px": 4.24,
+    "upload_kb": 380,
+    "readbacks": 1,
+    "governor_mb": 40.4,
+    "heap_mb": 195.3,
+    "texture_mb": 70.9,
+    "buffer_mb": 74.4,
+    "half_fields": true,
+    "cpu_ms": null,
+    "alloc_kb": null
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  }
+ ]
+}

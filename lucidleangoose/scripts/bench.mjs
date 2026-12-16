@@ -287,6 +287,7 @@ async function bench(o) {
 
 // The markdown table and text summaries of one results file.
 export function markdown(file) {
+  if (file.kind === 'census' || file.kind === 'gate') return censusMarkdown(file)
   const { results } = file
   const date = String(file.date ?? '').slice(0, 10)
   const ok = results.filter((r) => !r.error)

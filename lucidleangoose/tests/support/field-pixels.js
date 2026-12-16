@@ -68,9 +68,9 @@ async function renderPairs(doc) {
   const actor = new Group()
   const makeWorld = () => ({ scene: new Scene().add(actor), character: true })
   let world = makeWorld()
-  async function image(stage, program) {
+  async function image(stage, program, economy = true) {
     actor.program = program
-    stage.render(world, camera, true, surface)
+    stage.render(world, camera, economy, surface)
     const cmd = device.createCommandEncoder()
     cmd.copyTextureToBuffer({ texture }, { buffer: output, bytesPerRow: width * 4 }, [width, height])
     device.queue.submit([cmd.finish()])
@@ -120,6 +120,22 @@ async function renderPairs(doc) {
     if (previous && cached.some((value, index) => value !== previous[index])) different++
     for (let i = 0; i < cached.length; i++) if (cached[i] !== fresh[i]) mismatches++
     previous = cached
+  }
+  // Full quality keeps every region of a partly visible actor, skips all
+  // work when looking away, and must catch up edits on the first frame back.
+  if (warm.fieldMode === 'standard') {
+    camera.position.z = 2
+    await image(warm, p, false)
+    if (warm.fieldProfile()[0].active !== p.visibleGroups.length) throw Error('Clipped partial actor')
+    camera.rotation.y = Math.PI
+    p.update({ lift: 0.05 })
+    await image(warm, p, false)
+    if (warm.fieldProfile()[0].active) throw Error('Queued absent actor')
+    camera.rotation.y = 0
+    camera.position.z = 9
+    const cached = await image(warm, p, false)
+    const fresh = await image(cold, compileField({ ...doc, channels: structuredClone(p.signals) }), false)
+    for (let i = 0; i < cached.length; i++) if (cached[i] !== fresh[i]) mismatches++
   }
   output.destroy()
   texture.destroy()

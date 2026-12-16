@@ -194,3 +194,41 @@ ffmpeg -framerate 24 -i /tmp/goose-turn/turn-%03d.png -frames:v 72 -an -c:v libx
 - Model or engine change, second use and alternate angle
 - Checks, cost before and after, visual faults and device coverage
 - Decision, build link and first command for the next contributor
+
+## Study 03 · A hand on the paving · measurement before capture
+
+Dan's dusk street still gives us scale from the commuters and light from the offices behind
+Crumble. Start with the strip of light under his knuckles. As the hand takes the weight, how
+much of that strip should remain? Look along the pavement as well as over a commuter's shoulder.
+A broad shadow or long hair could disguise an error at one angle.
+
+The [starting trace](studies/03-hand/before.json) uses the near Crumble document from
+8a76f97. Run `node scripts/crumble-plant.mjs` for an overview or add `--json` for the full
+record. The sim settles for two seconds, then walks straight at `crumbleWalk` on flat ground
+at 60 Hz. The first walk step is frame 1. Use the same clock for the studio, including when
+an offline render is slow. The left hand carries a positive vertical force on 55 sampled
+frames between frames 180 and 330. Frame 252 interrupts the load for one sample. Check
+the substeps before calling it a second landing.
+
+| Walk frame | Force on hand, N | Bottom of contact sphere, mm | Sampled field surface, mm |
+| ---: | ---: | ---: | ---: |
+| 239 | 2,902,641 | −6 | +45 |
+| 246 | 1,684,993 | −38 | +48 |
+| 254 | 899,217 | −14 | −5 |
+| 277 | 2,007,681 | −41 | −90 |
+
+Positive height is air above the paving. Negative height is penetration. The script finds
+the lowest distance estimate on a 2.4 m square patch of ground under the hand, refines the
+sample twice, then bisects the vertical through it for the smooth union's zero crossing.
+The sign changes over one plant. Fourteen loaded samples had a positive surface height.
+Two runs gave identical JSON. Halving the grid spacing with `--fine` gave the same heights
+to the nearest millimetre in all 55 samples. The sampled point can move between knuckles.
+Its path is not a measure of slip of a fixed piece of skin.
+
+This is a CPU diagnostic with the near model. The GPU's soft tissue, hair relief, far model
+and a real rendered street view still need checking. **No concept or rendered comparison yet.**
+Capture the loaded poses at 246 and 277 and the release from two fixed cameras. Keep the
+pavement joint and the passing person fixed when asking for a lighting or compression proposal.
+Test whether a contact patch derived from the hand's orientation can close the gap under load
+without shortening the arm, moving the shoulder or dragging the knuckles in swing.
+Check the result against the opposite hand, then try the same measurement on the loris's branch.
