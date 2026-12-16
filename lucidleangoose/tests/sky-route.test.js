@@ -121,7 +121,8 @@ test('Chapter changes keep the SDF alive, support manual breath and preserve the
     startPatrol(w, undefined, 'summit')
     const a = w.character.anatomy
     w.step(0.12)
-    assert.equal(a.program.signals.airfoil, 1)
+    // in the air the muscle wing writes airfoil from its fold (squibb-body.js; 1 at no fold)
+    assert.ok(a.program.signals.airfoil > 0.9, 'airfoil ' + a.program.signals.airfoil)
     const time = w.patrol.flight.time
     w.step(0)
     assert.equal(time, w.patrol.flight.time)

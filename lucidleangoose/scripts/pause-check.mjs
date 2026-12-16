@@ -50,6 +50,8 @@ console.log('after', JSON.stringify(await q()))
 const a = await page.screenshot({ path: path.join(out, 'a.png') })
 await page.waitForTimeout(Number(process.env.GAP ?? 2000))
 const s2 = await state()
+s2.placed = await page.evaluate(() => { const pl = window.player.world.moglob?.placed; return pl ? [...pl.states.records.values()].filter((r) => /rooftop|patrol/.test(r.id)).map((r) => r.id + ':' + r.state + ':' + Math.round(r.distance) + ':' + r.loads + ':' + JSON.stringify(r.armed)) : null })
+s2.dragon = await page.evaluate(() => { const w = window.player.world; const d = w.dragon; return d ? { wings: !!d.wings, wingTime: d.wings?.wings.sim.time ?? d.flight?.wings.sim.time ?? null } : null })
 if (process.env.PAUSE === 'stand') s2.stand = await page.evaluate(() => { const pl = window.player.world.moglob.placed; return pl.controls('rooftop-stand')?.now })
 const b = await page.screenshot({ path: path.join(out, 'b.png') })
 const diff = await page.evaluate(async ([a, b]) => {
