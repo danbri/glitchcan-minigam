@@ -81,11 +81,11 @@ export const GESTURE_KNOBS = {
   contactAfterC: 0, // a stop or nasal after a fricative leads by this times its time-to-contact (0: closureLead only)
   glideRelease: 0, // the glide's lips and body are released this share of the glide before its end
   glideVowelLead: 0.4, // the next vowel's tongue body starts this share of the glide before its end (as /l r/)
-  // /w/ release before a vowel (CMU ARCTIC bdl/slt; docs/geckopeach-errors-20261215.md, "/w/ against /l/"): 0 = one
-  // step at the glide end (the old /w/: level and F1 held, then a jump, the cue of an /l/ release). > 0: the lips and
-  // body open in 10 ms steps over wRamp s, starting wRelease of the glide before its end.
-  wRamp: 0,
-  wRelease: 0,
+  // /w/ release before a vowel (CMU ARCTIC bdl/slt; skill: "/w/ release"): the lips and body open in 10 ms steps over
+  // wRamp s, starting wRelease of the glide before its end. wRamp 0 = the old /w/ (one step at the glide end: level
+  // and F1 held, then a jump, heard as /l/ or /m/: wire > liar, was > must). Was 0, 0 until 2026-12-16.
+  wRamp: 0.07,
+  wRelease: 0.5,
 }
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
