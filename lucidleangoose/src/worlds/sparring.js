@@ -93,7 +93,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       // During a layer solo or anatomical dissection, expose the actual field.
       coat.root.visible = dressed && fur.visible
       // the pack's coats at a quarter of the strands (seen from 10 to 30 m; seven full coats cost 3x the scene's CPU)
-      if (coat.root.visible) coat.update(actor, channels, model.lucidState.params, program, lite || roster === 'crumble')
+      if (coat.root.visible) coat.update(actor, channels, model.lucidState.params, program, lite || roster === 'crumble', roster === 'crumble' ? 4 : 1)
     }
     function update() {
       channels = sparPose(actor, model.lucidState.params)

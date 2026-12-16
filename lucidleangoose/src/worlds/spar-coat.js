@@ -1,6 +1,6 @@
 // A follicle belongs to a particular occurrence of a Lucid primitive, even
 // when the same template is mirrored and each side has a different pose.
-import { Group, Vector3, Quaternion } from 'three'
+import { Group, Vector3 } from 'three'
 import { createSplats, FLOATS_PER_SPLAT } from '../engine/splats.js'
 import { finishes } from '../engine/field-program.js'
 import { sampleField } from '../engine/field-sample.js'
@@ -101,8 +101,6 @@ export function sparCoat(index) {
   const u = new Vector3(),
     v = new Vector3(),
     axis = new Vector3()
-  const rotation = new Quaternion(),
-    color = new Vector3()
   const sun = new Vector3(),
     visible = new Set()
   let attached, patches, mesh, rows
@@ -184,26 +182,225 @@ export function sparCoat(index) {
     }
   }
 
+  // ---- the per-frame pass: no objects (every vector a slot of W), and only the patches whose inputs moved
+  // (dirty ranges: splats.js setRange, gpu-splats.js uploads them alone). docs/fox-body-20261216.md, section 4.
+  // W: p 0-2, n 3-5, tangent 6-8, v 9-11, u 12-14, axis 15-17, colour 18-20
+  const W = new Float64Array(21)
+  // Follicles packed once per binding (F_* offsets of one follicle's record in a patch's Float64Array).
+  const FX = 0,
+    FY = 1,
+    FT = 2,
+    FGUARD = 3,
+    FSIDE = 4,
+    FRISE = 5,
+    FLEN = 6,
+    FWIDTH = 7,
+    FTONE = 8,
+    FALPHA = 9,
+    FOFF = 10,
+    FN = 11
+  function pack(patches) {
+    for (const patch of patches) {
+      const f = patch.follicles
+      const a = (patch.packed = new Float64Array(f.length * FN))
+      for (let k = 0; k < f.length; k++) {
+        const o = k * FN,
+          r = f[k]
+        a[o + FX] = r.x
+        a[o + FY] = r.y
+        a[o + FT] = r.t
+        a[o + FGUARD] = r.guard ? 1 : 0
+        a[o + FSIDE] = r.side
+        a[o + FRISE] = r.rise
+        a[o + FLEN] = r.length
+        a[o + FWIDTH] = r.width
+        a[o + FTONE] = r.tone
+        a[o + FALPHA] = r.alpha
+        a[o + FOFF] = r.offset ?? 0
+      }
+      // what the patch was last written from: shape (SIG_SHAPE values) and the coat's inputs (SIG_COAT); NaN: never
+      patch.sig = new Float64Array(SIG).fill(NaN)
+      const sh = patch.shape
+      patch.extent = sh.type === 'ellipsoid' ? max(sh.size.x, sh.size.y, sh.size.z) : sh.a.distanceTo(sh.c) + sh.size.y
+    }
+  }
+  // the follicle's root, normal, comb (tangent) and side vector into W (attach above, without objects)
+  function attachW(shape, part, lay, a, o) {
+    const t = a[o + FT],
+      s = 1 - t,
+      fx = a[o + FX],
+      fy = a[o + FY]
+    const size = shape.size
+    if (shape.type === 'ellipsoid') {
+      const r = sqrt(4 * t * s)
+      const px = fx * r,
+        py = fy * r,
+        pz = 2 * t - 1
+      rot(shape.quat, px / size.x, py / size.y, pz / size.z, 3)
+      norm(3)
+      rot(shape.quat, px * size.x, py * size.y, pz * size.z, 0)
+      W[0] += shape.center.x
+      W[1] += shape.center.y
+      W[2] += shape.center.z
+      rot(shape.quat, 0, -0.31, -1, 6)
+      crossW(3, 6, 9)
+      return
+    }
+    const A = shape.a,
+      B = shape.b,
+      C = shape.c
+    const ss = s * s,
+      ts = 2 * t * s,
+      tt = t * t
+    W[0] = A.x * ss + B.x * ts + C.x * tt
+    W[1] = A.y * ss + B.y * ts + C.y * tt
+    W[2] = A.z * ss + B.z * ts + C.z * tt
+    W[6] = (B.x - A.x) * s + (C.x - B.x) * t
+    W[7] = (B.y - A.y) * s + (C.y - B.y) * t
+    W[8] = (B.z - A.z) * s + (C.z - B.z) * t
+    const speed = sqrt(W[6] * W[6] + W[7] * W[7] + W[8] * W[8])
+    if (speed < 1e-7) (W[6] = 0), (W[7] = 0), (W[8] = 1)
+    else (W[6] /= speed), (W[7] /= speed), (W[8] /= speed)
+    // v = tangent x reference (Y for the cheeks, else X); if parallel, tangent x Z
+    if (part === 'Mask') (W[9] = -W[8]), (W[10] = 0), (W[11] = W[6])
+    else (W[9] = 0), (W[10] = W[8]), (W[11] = -W[7])
+    if (W[9] * W[9] + W[10] * W[10] + W[11] * W[11] < 1e-8) (W[9] = W[7]), (W[10] = -W[6]), (W[11] = 0)
+    norm(9)
+    crossW(9, 6, 12)
+    const slope = max(-0.95, min(0.95, (s * (size.y - size.x) + t * (size.z - size.y)) / max(speed, 1e-7)))
+    const k = sqrt(1 - slope * slope)
+    for (let i = 0; i < 3; i++) W[3 + i] = (W[12 + i] * fx + W[9 + i] * fy) * k - W[6 + i] * slope
+    const radius = ss * size.x + ts * size.y + tt * size.z
+    W[0] += W[3] * radius
+    W[1] += W[4] * radius
+    W[2] += W[5] * radius
+    if (lay) (W[6] *= lay), (W[7] *= lay), (W[8] *= lay)
+    else (W[6] = 0), (W[7] = -0.52), (W[8] = -1)
+  }
+  function rot(q, x, y, z, o) {
+    // v + 2 q.xyz x (q.xyz x v + w v)
+    const qx = q.x,
+      qy = q.y,
+      qz = q.z,
+      qw = q.w
+    const tx = qy * z - qz * y + qw * x,
+      ty = qz * x - qx * z + qw * y,
+      tz = qx * y - qy * x + qw * z
+    W[o] = x + 2 * (qy * tz - qz * ty)
+    W[o + 1] = y + 2 * (qz * tx - qx * tz)
+    W[o + 2] = z + 2 * (qx * ty - qy * tx)
+  }
+  function norm(o) {
+    const l = sqrt(W[o] * W[o] + W[o + 1] * W[o + 1] + W[o + 2] * W[o + 2]) || 1
+    W[o] /= l
+    W[o + 1] /= l
+    W[o + 2] /= l
+  }
+  function crossW(a, b, o) {
+    const x = W[a + 1] * W[b + 2] - W[a + 2] * W[b + 1],
+      y = W[a + 2] * W[b] - W[a] * W[b + 2],
+      z = W[a] * W[b + 1] - W[a + 1] * W[b]
+    W[o] = x
+    W[o + 1] = y
+    W[o + 2] = z
+  }
+  // one Gaussian at W's root along W's axis: the quaternion turning +Z onto the axis (Quaternion.setFromUnitVectors)
   function strand(j, width, span, tone, alpha) {
-    p.toArray(rows, j)
-    rotation.setFromUnitVectors(Z, axis).toArray(rows, j + 3)
+    rows[j] = W[0]
+    rows[j + 1] = W[1]
+    rows[j + 2] = W[2]
+    const ax = W[15],
+      ay = W[16],
+      az = W[17]
+    let qx, qy, qz, qw
+    const r = az + 1
+    if (r < 1e-8) (qx = 0), (qy = -1), (qz = 0), (qw = 0)
+    else (qx = -ay), (qy = ax), (qz = 0), (qw = r)
+    const l = sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1
+    rows[j + 3] = qx / l
+    rows[j + 4] = qy / l
+    rows[j + 5] = qz / l
+    rows[j + 6] = qw / l
     rows[j + 7] = rows[j + 8] = width
     rows[j + 9] = span
-    rows[j + 10] = min(1, color.x * tone)
-    rows[j + 11] = min(1, color.y * tone)
-    rows[j + 12] = min(1, color.z * tone)
+    rows[j + 10] = min(1, W[18] * tone)
+    rows[j + 11] = min(1, W[19] * tone)
+    rows[j + 12] = min(1, W[20] * tone)
     rows[j + 13] = alpha
     return j + FLOATS_PER_SPLAT
   }
 
-  function update(actor, channels, params, program, lite) {
+  // A patch is rewritten when its shape or the coat's inputs moved past these tolerances (body metres, unit
+  // quaternions, linear colour, and the inputs' own units); otherwise its splats keep last frame's values and are
+  // not uploaded. 0.5 mm at the sparring fox's size: 2 mm on a pack fox seen from 10 to 30 m.
+  const SIG_SHAPE = 26,
+    SIG = SIG_SHAPE + 10
+  const TOL = new Float64Array(SIG)
+  TOL.fill(5e-4, 0, 15) // a, b, c, size, centre
+  TOL.fill(2e-3, 15, 19) // quat
+  TOL.fill(4e-3, 19, 26) // colour, end colour and its flag
+  // the coat's inputs: sun (sin, cos yaw), hackles, brace, lateral, vertical, wake, wind, length, visible
+  TOL.set([0.01, 0.01, 0.02, 0.01, 0.03, 0.02, 0.02, 0.01, 0, 0], SIG_SHAPE)
+  const now = new Float64Array(SIG)
+  function vec(v, o) {
+    now[o] = v.x
+    now[o + 1] = v.y
+    now[o + 2] = v.z
+  }
+  function moved(patch, coat, scale) {
+    const shape = patch.shape
+    if (shape.type === 'ellipsoid') {
+      vec(shape.center, 0)
+      now[3] = now[4] = now[5] = now[6] = now[7] = now[8] = 0
+    } else {
+      vec(shape.a, 0)
+      vec(shape.b, 3)
+      vec(shape.c, 6)
+    }
+    vec(shape.size, 9)
+    if (shape.center) vec(shape.center, 12)
+    const q = shape.quat
+    if (q) (now[15] = q.x), (now[16] = q.y), (now[17] = q.z), (now[18] = q.w)
+    vec(shape.color, 19)
+    if (shape.endColor) vec(shape.endColor, 22)
+    now[25] = shape.endColor ? 1 : 0
+    now.set(coat, SIG_SHAPE)
+    const sig = patch.sig
+    // a short sweep turns its hairs more for the same move of its ends: its tolerance is a share of its size
+    const own = 0.04 * patch.extent
+    let change = false
+    for (let i = 0; i < SIG; i++) {
+      const d = Math.abs(now[i] - sig[i])
+      const tol = i < 15 ? min(TOL[i] * scale, own) : i < 19 ? TOL[i] * scale : TOL[i]
+      if (!(d <= tol)) {
+        change = true
+        break
+      }
+    }
+    if (change) sig.set(now)
+    return change
+  }
+
+  const coatIn = new Float64Array(10)
+  let uploaded = 0,
+    frame = 0
+  /**
+   * Comb and shade the coat on the posed field. lite: a quarter of the strands (the encounter's distant pack).
+   * tolerance: the factor on the rewrite tolerances (1: 0.5 mm in the body's frame; a pack fox seen from 10 to 30 m
+   * takes 4). Only the patches whose shape or inputs moved past them are rewritten and uploaded (uploaded, bytes).
+   */
+  function update(actor, channels, params, program, lite, tolerance = 1) {
     if (attached !== program) {
       patches = bind(program, 19853 + index, surface)
+      pack(patches)
       attached = program
     }
     const stride = lite ? 3 : 1
-    const count = patches.reduce((n, patch) => n + patch.count, 0) / (lite ? 4 : 1)
+    let count = 0
+    for (const patch of patches) count += patch.count
+    count /= lite ? 4 : 1
     const length = min(2, max(0, params.furLength ?? 1))
+    uploaded = 0
     root.visible = length > 0 && count > 0 && program.visibleGroups.length > 0
     if (!root.visible) {
       if (mesh) mesh.visible = false
@@ -215,6 +412,7 @@ export function sparCoat(index) {
       mesh = createSplats(rows)
       mesh.name = root.name
       root.add(mesh)
+      for (const patch of patches) patch.sig.fill(NaN)
     }
     mesh.visible = true
     visible.clear()
@@ -233,15 +431,42 @@ export function sparCoat(index) {
     // A breeze across the glade combs both coats in the same world direction.
     // Decompose in the local frame so the brushes do not sway in unison.
     const wind = perlin((actor.time ?? 0) * 0.63, 116) * 0.25
-    let j = 0
+    coatIn[0] = sy
+    coatIn[1] = cy
+    coatIn[2] = hackles
+    coatIn[3] = brace
+    coatIn[4] = lateral
+    coatIn[5] = vertical
+    coatIn[6] = wake
+    coatIn[7] = wind
+    coatIn[8] = length
+    // a distant coat (tolerance > 1) combs its body, head and brush patches every other frame, half of them each
+    // frame; the legs move fastest under the coat and are combed every frame
+    frame++
+    let j = 0,
+      first = -1,
+      last = -1,
+      slow = 0
     for (const patch of patches) {
-      const { shape, follicles, part } = patch
-      if (!visible.has(shape)) {
-        const end = j + (patch.count / (lite ? 4 : 1)) * FLOATS_PER_SPLAT
+      const { shape, part, lay } = patch
+      const end = j + (patch.count / (lite ? 4 : 1)) * FLOATS_PER_SPLAT
+      coatIn[9] = visible.has(shape) ? 1 : 0
+      const leg = part === 'Foreleg' || part === 'Hindleg'
+      const turn = tolerance > 1 && !leg && (slow++ + frame) % 2 === 1 && patch.sig[0] === patch.sig[0]
+      if (turn || !moved(patch, coatIn, tolerance)) {
+        if (first >= 0) flush(first, last)
+        first = -1
+        j = end
+        continue
+      }
+      if (first < 0) first = j
+      last = end
+      if (!coatIn[9]) {
         rows.fill(0, j, end)
         j = end
         continue
       }
+      const a = patch.packed
       const contact = part === 'Collar' || part === 'Mask' || part === 'Foreleg'
       const compression = contact ? 0.75 * brace : 0
       const brush = part === 'Brush'
@@ -254,52 +479,89 @@ export function sparCoat(index) {
       const growth = (length * (1 + resistance)) / (1 + resistance * length)
       const softness = clamp((patch.length - 0.009) * 37)
       const droop = (0.045 + 0.25 * clamp(length - 1)) * softness
-      for (let k = 0; k < follicles.length; k += stride) {
-        const f = follicles[k]
-        attach(patch, f)
-        const lift = raise * clamp(n.y + 0.1)
-        axis.copy(tangent).addScaledVector(v, f.side)
-        axis.x += (wind * cy - 0.12 * lateral) * softness
-        axis.y -= vertical * softness + 0.38 * droop
-        axis.z += (wind * sy - bend) * softness
-        axis.addScaledVector(n, -axis.dot(n))
-        const align = clamp((tangent.lengthSq() - tangent.dot(n) ** 2) * 4)
-        const rise = (f.rise + lift) * (1 - compression)
-        axis.normalize().addScaledVector(n, rise).normalize()
-        const span = growth * f.length * (0.65 + 0.35 * align) * (1 - 0.4 * compression)
-        const width = min(f.width * 1.21, span * 0.051) * (lite ? 1.42 : 1)
-        const loft = (mantle ? 0.0028 : 0.001) + (f.offset ?? 0)
-        p.addScaledVector(n, loft)
-        color.copy(shape.color)
-        if (shape.endColor) color.lerp(shape.endColor, f.t)
-        const direct = max(0, n.dot(sun)),
-          sky = 0.5 + 0.5 * n.y
+      const c0 = shape.color,
+        c1 = shape.endColor
+      for (let k = 0, o = 0; k < patch.follicles.length; k += stride, o = k * FN) {
+        attachW(shape, part, lay, a, o)
+        const lift = raise * clamp(W[4] + 0.1)
+        // axis = tangent + side v; wind, lateral slip, vertical, droop, bend; then off the normal and lifted by rise
+        const side = a[o + FSIDE]
+        let ax = W[6] + W[9] * side,
+          ay = W[7] + W[10] * side,
+          az = W[8] + W[11] * side
+        ax += (wind * cy - 0.12 * lateral) * softness
+        ay -= vertical * softness + 0.38 * droop
+        az += (wind * sy - bend) * softness
+        const nx = W[3],
+          ny = W[4],
+          nz = W[5]
+        let d = ax * nx + ay * ny + az * nz
+        ax -= nx * d
+        ay -= ny * d
+        az -= nz * d
+        const tn = W[6] * nx + W[7] * ny + W[8] * nz
+        const align = clamp((W[6] * W[6] + W[7] * W[7] + W[8] * W[8] - tn * tn) * 4)
+        const rise = (a[o + FRISE] + lift) * (1 - compression)
+        let l = sqrt(ax * ax + ay * ay + az * az) || 1
+        ax = ax / l + nx * rise
+        ay = ay / l + ny * rise
+        az = az / l + nz * rise
+        l = sqrt(ax * ax + ay * ay + az * az) || 1
+        W[15] = ax / l
+        W[16] = ay / l
+        W[17] = az / l
+        const span = growth * a[o + FLEN] * (0.65 + 0.35 * align) * (1 - 0.4 * compression)
+        const width = min(a[o + FWIDTH] * 1.21, span * 0.051) * (lite ? 1.42 : 1)
+        const loft = (mantle ? 0.0028 : 0.001) + a[o + FOFF]
+        W[0] += nx * loft
+        W[1] += ny * loft
+        W[2] += nz * loft
+        const t = a[o + FT]
+        let r = c0.x,
+          g = c0.y,
+          b = c0.z
+        if (c1) (r += (c1.x - r) * t), (g += (c1.y - g) * t), (b += (c1.z - b) * t)
+        const direct = max(0, nx * sun.x + ny * sun.y + nz * sun.z),
+          sky = 0.5 + 0.5 * ny
         const halo = 0.062 * direct * sky
-        color.set(
-          sqrt(max(0, color.x * (0.35 + 0.25 * sky + 0.9 * direct) + halo)),
-          sqrt(max(0, color.y * (0.3 + 0.38 * sky + 0.67 * direct) + 0.58 * halo)),
-          sqrt(max(0, color.z * (0.29 + 0.49 * sky + 0.39 * direct) + 0.25 * halo)),
-        )
-        const tone = f.tone * (0.62 + 0.38 * clamp(p.y * 6))
-        const alpha = f.alpha * min(1, length * 3) * (1.08 + 0.23 * clamp(length - 1))
-        if (f.guard) {
+        W[18] = sqrt(max(0, r * (0.35 + 0.25 * sky + 0.9 * direct) + halo))
+        W[19] = sqrt(max(0, g * (0.3 + 0.38 * sky + 0.67 * direct) + 0.58 * halo))
+        W[20] = sqrt(max(0, b * (0.29 + 0.49 * sky + 0.39 * direct) + 0.25 * halo))
+        const tone = a[o + FTONE] * (0.62 + 0.38 * clamp(W[1] * 6))
+        const alpha = a[o + FALPHA] * min(1, length * 3) * (1.08 + 0.23 * clamp(length - 1))
+        if (a[o + FGUARD]) {
           // The root lifts clear of the coat. The distal half lies flatter
           // and tapers, with a touch of gravity and a soft sunlit tip.
-          p.addScaledVector(axis, 0.23 * span)
+          for (let i = 0; i < 3; i++) W[i] += W[15 + i] * 0.23 * span
           j = strand(j, width, 0.159 * span, tone * 0.96, alpha)
-          p.addScaledVector(axis, 0.21 * span)
-          axis.addScaledVector(n, -0.77 * rise)
-          axis.y -= droop + 0.09
-          axis.normalize()
-          p.addScaledVector(axis, 0.21 * span)
+          for (let i = 0; i < 3; i++) W[i] += W[15 + i] * 0.21 * span
+          W[15] -= nx * 0.77 * rise
+          W[16] -= ny * 0.77 * rise + droop + 0.09
+          W[17] -= nz * 0.77 * rise
+          norm(15)
+          for (let i = 0; i < 3; i++) W[i] += W[15 + i] * 0.21 * span
           j = strand(j, width * 0.59, 0.142 * span, tone * 1.035, alpha * 0.68)
         } else {
-          p.addScaledVector(axis, 0.36 * span)
+          for (let i = 0; i < 3; i++) W[i] += W[15 + i] * 0.36 * span
           j = strand(j, width, 0.238 * span, tone, alpha)
         }
       }
+      j = end
     }
-    mesh.setData(rows)
+    if (first >= 0) flush(first, last)
   }
-  return { root, update, dispose }
+  // one run of rewritten patches (float offsets in rows) to the splat mesh's pending upload
+  function flush(first, last) {
+    mesh.setRange(rows, first / FLOATS_PER_SPLAT, (last - first) / FLOATS_PER_SPLAT)
+    uploaded += ((last - first) / FLOATS_PER_SPLAT) * 64
+  }
+  return {
+    root,
+    update,
+    dispose,
+    /** Bytes of fur records changed (and so uploaded) by the last update. */
+    get uploaded() {
+      return uploaded
+    },
+  }
 }

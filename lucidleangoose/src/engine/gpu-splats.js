@@ -427,8 +427,19 @@ export function createSplatsGPU(device, format, depthFormat) {
       const slots = tex ? lodSlots(count) : 0
       let lod = !changed && prev.lod
       if (changed) {
-        upload(rows, start, count)
-        owners.fill(c, start, start + count + slots)
+        // a cloud that rewrote part of its records (splats.js setRange) uploads that range alone
+        const ranges = tex?.updateRanges
+        if (prev && prev.texture === tex && prev.start === start && ranges?.length) {
+          for (const r of ranges) {
+            const first = Math.floor(r.start / 16),
+              last = Math.min(count, Math.ceil((r.start + r.count) / 16))
+            if (last > first) upload(rows.subarray(first * 16), start + first, last - first)
+          }
+        } else {
+          upload(rows, start, count)
+          owners.fill(c, start, start + count + slots)
+        }
+        tex?.clearUpdateRanges?.()
       }
       if (slots) {
         // Wait for three consecutive draws with identical geometry. A
