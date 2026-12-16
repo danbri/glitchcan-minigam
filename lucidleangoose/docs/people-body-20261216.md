@@ -103,6 +103,11 @@ Live pages (after the next Pages build):
 
 ## What is not done
 
+- **Update, second pass (2026-12-16): the legs carry the weight now.** The near people stand and walk on the
+  anatomy's stance contact: the trunk is the simulation's in height, pitch and roll, the feet hold (slip median
+  2.8 mm), one touchdown a stance, 2 bodies at Quest and phone, 6 on desktop. Record, numbers, CPU and what is still
+  wrong (some stance knees, fast walks): `docs/ground-contact-20261216.md`, section 8. The paragraph below is the
+  first pass.
 - **The legs do not carry the weight.** The trunk is the kinematic root (the planner's pelvis height and pitch) and
   no limb touches the ground in the simulation. A weight-bearing biped on `anatomy.js` sank 8 to 34 cm: one contact
   point a limb at its end, the contact damper taken against any joint rate (it braked the stance hip), and a stiff

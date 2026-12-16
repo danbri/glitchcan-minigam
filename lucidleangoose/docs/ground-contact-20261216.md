@@ -6,7 +6,8 @@ legs did not carry the weight. The fox's simulated paw slid 0.24 to 0.83 of the 
 bounced (1.1 to 1.7 a stance); the people's trunk is a kinematic root (`docs/people-body-20261216.md`).
 
 This pass adds an opt-in stance contact to `anatomy.js` (`body.contact.solve`). The fox and Crumble use it by
-default now. The loris and the people do not (section 5).
+default now. The loris does not (section 5). The people do since the second pass (section 8); turns (section 7) and
+the fox's gallop (section 9) are in the second pass too.
 
 ## 1. Method
 
@@ -172,16 +173,16 @@ lower.
 - **The loris is not moved.** Its grip on a branch (`withGrip`, the substrate) is a different contact, and the
   solver with Crumble's settings gives 0.12 to 0.25 of the stride. It needs its own settings and a contact that
   knows the branch's normal.
-- **The people are not moved.** `person-body.js` drives each joint with `whole-body` `drive.angle` and a servo
+- **The people are not moved.** (Done in the second pass: section 8.) `person-body.js` drives each joint with `whole-body` `drive.angle` and a servo
   (`drive.pd`), which overrides the stance controller's set points, and its trunk is kinematic. To move them: let the
   stance controller set `drive.angle` for stance limbs (or turn the servo off for them), make the trunk dynamic in y,
   pitch and roll, and give the foot two contact points (heel and ball) or a contact patch. The three faults in the
   goose-crowds skill ("A weight-bearing biped") are what the solver fixes: one point at the toe (still true), the
   implicit damper on the hip (gone with the solver), a stiff sideways grip (the cone replaces it).
-- **The fox's gallop** still has 1.3 to 1.6 touchdowns a stance and slip 0.07 to 0.12, and at 4.5 m/s the trunk sags
+- **The fox's gallop** (second pass: cause measured, section 9) still has 1.3 to 1.6 touchdowns a stance and slip 0.07 to 0.12, and at 4.5 m/s the trunk sags
   14 % of the leg: the support share of a gallop is low and the feed-forward does not hold the trunk through the
   flight phases.
-- **Turning at a walk still slides** (0.23 to 0.41): the anchor is in the treadmill frame, which does not turn.
+- **Turning at a walk still slides** (0.23 to 0.41; second pass: section 7): the anchor is in the treadmill frame, which does not turn.
 - **Whole-body's support polygon is not used.** The stance controller is in `anatomy.js` and keeps the trunk over
   the feet with its own `Δx`; it does not read `whole-body.js`'s polygon or margin. A climber's body
   (`whole-body.js`, free mode) on the solver has not been tried.
@@ -204,3 +205,167 @@ do not exist there) and passes now:
 - the fox's simulated paw: slip < 0.1, touchdowns < 1.6, sag < 3 % at 1.2 m/s, and also at 3 m/s;
 - Crumble: slip < 0.05 (worst < 0.1), touchdowns ≤ 1.05, sag < 2 % walking and standing;
 - the friction cone: 0.2 W holds (< 0.012 m), 2 W slides (> 1 m).
+
+## 7. Second pass: the ground turns under a turning body
+
+The anatomy's frame is the actor's (a treadmill): the ground moved at `-speed` along z only. In a turn the anchor
+of a held foot stayed in that frame, so a held foot was carried round with the body. Now `step()` takes the frame's
+motion over the ground: `turn` (rad/s about +Y), `drift` ([vx, vz], m/s) and `pivot` ([x, z], the turn's axis in the
+actor frame). The ground's velocity at an actor point (x, z) is
+
+    v = (-vx - turn (z - pz),  -speed - vz + turn (x - px))
+
+and both the anchor (it moves with the ground each substep) and the contact's tangential target use it, in the
+solver and in the spring contact (`groundVel` in `anatomy.js`). With no `turn` and no `drift` nothing changes: the
+fox and Crumble straight-line numbers are the same to the last digit (`stance-2/fox-stance-after.txt`,
+`stance-2/crumble-stance-after.txt`). The loris passes neither, so it is not changed.
+
+Users: `fox-body.js` passes its yaw rate (`input.turn`, 0 when airborne; pivot at the trunk's middle);
+`person-body.js` passes the root's turn and move and the pelvis's sway (section 8).
+
+**A limb with no abduction joint takes only the along-body part of the turn.** The fox's legs are planar hinges.
+With the whole turn its anchor asked the paw to move sideways, which no joint can do: the paw skidded and landed
+again (size 1 trot at 0.5 m/s: 0.23 to 0.29 slip, 1.11 to 1.67 touchdowns). Now a limb without `ab` gets
+`gVel[0] = -vx` (no turn part); a limb with abduction (the people) gets all of it.
+
+Fox, simulated paw, turning at 0.8 rad/s (`fox-slip.mjs --sim --turn 0.8`; `ground-contact/fox-sim-turn-before.txt`,
+`stance-2/fox-sim-turn-after.txt`), slip of the stride / touchdowns a stance:
+
+| | before | after |
+|---|---|---|
+| size 1, 0.5 m/s trot | 0.23 / 1.11 | 0.234 / 1.28 |
+| size 1, 1.2 m/s trot | 0.102 / 1.02 | 0.103 / 1.00 |
+| size 1, 3 m/s gallop | 0.071 / 1.55 | 0.066 / 1.52 |
+| size 1, 4.5 m/s gallop | 0.101 / 1.34 | 0.087 / 1.33 |
+| size 4, 1 m/s trot | 0.407 / 1.00 | 0.419 / 1.38 |
+| size 4, 2.4 m/s trot | 0.187 / 1.15 | 0.183 / 1.15 |
+| size 4, 6 m/s gallop | 0.093 / 1.52 | 0.085 / 1.50 |
+| size 4, 9 m/s gallop | 0.121 / 1.45 | 0.115 / 1.45 |
+
+So the fox's slow turning trot is **not** fixed: what is left is the sideways part. A paw 0.2 m from the turn's
+axis at 0.8 rad/s moves 0.16 m/s sideways; over a 0.5 s stance that is 0.08 m, 0.15 of a 0.55 m stride. A planar
+leg cannot follow it. Fix: abduction on the fox's legs (`withAbduction`, as the people have), with `fox-body.js`'s
+own `forward`/`reachPaw` (planar now) taught the abduction. The people, who have abduction, hold their feet in a
+turn (section 8: turning on the spot, feet move 0.0 mm).
+
+## 8. Second pass: the near people on the stance contact
+
+`person-body.js` now puts each near person on the solver (`PERSON_SOLVE`: 3 iterations, soft normal k 4 c 2, trunk
+damping 1, null-space pull 1, height control `vmc` with omega 12, no swing planner (the gait planner places the
+feet), servo on). What changed:
+
+- **The trunk is the simulation's** in height, pitch and roll when the person stands or walks (`sit` < 0.05). The
+  planner's pelvis height is the height goal, and its rate is fed forward to the height control (`heightV`). Seated,
+  the trunk is the planner's again (kinematic).
+- **Stance joints belong to the stance controller.** In `anatomy.js` a joint in stance takes no `drive.angle` or
+  `drive.torque`; with `solve.servo` the drive's servo aims at the stance set point; the null-space goal is the
+  drive's angle (the planner's), not the CPG's.
+- **A rolling sole** (`limb.sole`: heel, a middle point preferred by 5 mm, ball). The contact is on the lowest point
+  (with a hysteresis of 0.3 % of the leg); the anchor moves to the new point on a roll. One point at the ankle or toe
+  pierced the ground 4 to 10 cm or tipped the foot onto the ball early.
+- **The gait clock is the planner's**: stride and stance share from `gaitShape`, the legs' phases from the planner's
+  phase. Standing (speed < 0.1 or walk < 0.5) both legs are put in the middle of their stance; a leg left in swing by
+  a stopped clock carried nothing and the body fell 18 cm. A standing leg with no contact reaches down 3 % of the
+  leg (`REACH`): a foot 7 mm over the ground under a rolled pelvis never touched.
+- **The frame's motion** from the root's move and turn and the pelvis's sway (section 7).
+- **Rate feed-forward on the servo** (`RATE_FF` 0.5 of the servo's damping times the set point's rate): a swing
+  foot lagged 3 to 6 cm and landed early.
+- **The catch**: past 4 % of the leg under the planner's height an outside spring takes part of the weight (its
+  share is counted, `assist`); past 10 % the body is set back on the planner's pose (`falls`). Without the catch 13
+  to 22 of 28 walkers fell in 8 s.
+- **The crowd pivots on the planner's feet** (`system.js` `pivotOnFoot`, `p.planFeet`), not the body's: a held
+  foot turned the root about itself, the root's move moved the held foot again, and a walker stalled at 0.07 m/s
+  (`tests/characters.test.js`, "tools", failed until this).
+- **Bodies**: Quest 4 to 2, phone 4 to 2, desktop 12 to 6 (`titan-crowd.js`, `street-crowd.js`), for the cost below.
+
+Numbers (Node; `scripts/person-body-measure.mjs`, `measureContact` in the same file; files in
+`ground-contact/people-cpu/`):
+
+| | master (kinematic trunk) | stance contact |
+|---|---|---|
+| legs carry the weight (vertical ground force over body weight) | 0 (no contact) | 1.00 (0.99 to 1.00) |
+| held-foot slip to 0.9 of the stance, median of 14 walkers | no contact | 2.8 mm (p90 3.2 cm) |
+| touchdowns a stance, median (p90) | no contact | 1.0 (1.23) |
+| pelvis against the planner, median | 0 (set) | -1.4 cm to +1.2 cm |
+| drawn planted-foot slide p50 / p95, adult | 0.5 / 2.0 cm | 0.3 / 0.8 cm |
+| drawn slide p50 / p95, child | 1.2 / 7.5 cm | 0.1 / 0.8 cm |
+| drawn slide p95 turning, adult / elder / child | 5.0 / 5.1 / 7.7 cm | 1.5 / 2.0 / 0.9 cm |
+| turning on the spot, a held foot in the world | carried round | 0.0 mm |
+| knee in stance p50, adult / elder / child / android (deg) | 15.5 / 18.6 / 19.5 / 15.4 | 16.4 / 26.4 / 12.0 / 22.6 |
+| knee in swing max (deg) | 60.8 / 60.5 / 73 / - | 61.4 / 62.6 / 69.6 / 68.4 |
+| joints against the planner, median of the worst | 3.7 to 6.5 cm | 7.4 to 15.4 cm |
+| falls, 7 walkers x 5 s, 0.8 to 1.2 of their pace | - | 0 |
+| the catch's share of the weight, mean (worst walker) | - | 2.2 % (12.8 %, seed 4 at 1.2 of pace) |
+| ms a body, Node, 60 Hz measure | 0.13 to 0.17 | 0.33 to 0.57 |
+
+**Knees: not all in the 15 to 20 degree band.** The adult's stance knee is 16.4; the elder's is 26.4, the child's
+12.0 and the android's 22.6. The pelvis height follows the planner (median within 1.2 cm), so the knee is set by
+where the held foot is against the hip (the touchdown point and the sole's roll), not by the planner's knee angle.
+Swing knees stay in their band (61 to 70).
+
+**Fast walks**: at 1.2 to 1.4 of a person's pace the catch carries up to 12.8 % of the weight, and one walker
+(seed 3, 1.4 of pace) fell 1 to 2 times in 5 s. The crowd walks at up to about 1.3 of the pace (`system.js`: mood,
+noise, going home). Falls are caught and the body is set back on the planner's pose, so it is not seen as a fall,
+but it is not yet right.
+
+CPU (`scripts/people-body-cpu.mjs --seconds 40`, titan market_1, 72 Hz, the crowd update median / p95, ms):
+
+| | master, 3 runs | 4 bodies | 3 bodies | 2 bodies | final defaults |
+|---|---|---|---|---|---|
+| Quest | 4.88 to 5.06 / 5.7 to 6.9 (4 bodies, 0.64 to 0.69 ms) | 5.86 / 8.6 (1.48 ms) | 5.68 / 10.0 (1.25 ms) | 5.32 / 8.2 (0.85 ms) | 5.13 / 7.4 (2 bodies, 0.80 ms) |
+| phone | 3.87 to 4.36 (4 bodies, 0.63 to 0.78 ms) | 4.70 (1.34 ms) | 4.38 (1.08 ms) | 4.19 (0.78 ms) | 2 bodies (as the 2-body column) |
+| desktop | 10.2 to 10.7 (12 bodies, 1.9 to 2.1 ms) | 13.1 (12 bodies, 4.29 ms) | | | 10.88 (6 bodies, 2.26 ms) |
+
+One body on the solver costs 0.37 to 0.40 ms against 0.16 to 0.17 ms kinematic (2.3 times). With 2 bodies at
+Quest the crowd update is 5.13 ms median against 4.88 to 5.06 ms on master with 4 kinematic bodies in this VM: the
+same cost to within the run-to-run spread, with half as many near anatomies. Fewer substeps were tried and do not
+work: at 400 or 300 Hz a child's light foot rang and fell. The stand-in in this VM measured master at 4.88 to 5.06
+ms, not the 4.74 ms in the task: the VM's load varies, so compare columns of the same run only.
+
+Pictures (headless Chromium, `npm run build` served from the worktree, 900 x 600 at device scale 2, 35 s after
+load; no page errors):
+
+![Titan market, people standing and walking on the stance contact](img/people-stance-titancity-market-20261216.jpg)
+
+![London market, 150 people](img/people-stance-london-market-20261216.jpg)
+
+Live pages (after the next Pages build):
+- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone
+- https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market
+
+## 9. Second pass: the fox's gallop, the measured limit and its cause
+
+Targets: slip < 0.05, 1.0 touchdown a stance, sag < 2 % of the leg at 4.5 m/s. Measured now (unchanged from the
+first pass): slip 0.102, 1.36 touchdowns, sag 14.0 %. Probe (`stance-2/fox-gallop-probe.txt`, a scratch harness
+on `measureStance`):
+
+- **Cause of the sag: the muscles are too weak for a gallop's stance share.** At 4.5 m/s the stance share is 0.28.
+  The feed-forward torque a stance joint asks is more than all its agonists can give in 23 % of the stance samples
+  (p90 1.62 times the capacity); at 1.2 m/s 1.5 %, at 3 m/s 7 %. With every fox muscle's peak force times 1.5 the sag
+  is 4.2 % and the slip 0.053; times 2, sag 3.6 %, slip 0.059.
+- **Trunk damping** 20 (now 10) gives slip 0.040, 1.05 touchdowns, sag 6.1 %; 30 gives 0.039, 1.10, 8.2 %. The
+  height control (`vmc`) makes it worse (sag 16 to 19 %). Stiffer normal (k 40), more iterations (6) and reflex 1
+  each help a little (sag 8 to 11 %).
+- **Best combination tried**: muscles times 2, trunk damping 20, 5 iterations: at 4.5 m/s slip 0.043, 1.13
+  touchdowns, sag 2.4 %; at 3 m/s slip 0.045, 1.18, sag 0.5 %. Near the targets but not at them: the paw still
+  bounces once in about eight stances.
+
+Not committed as a default: doubling the fox's muscle strength changes every other fox motion (the pounce, the
+duel, the standing sag) and needs its own check against the species table (`tetrapods` skill), and the bounce is not
+gone. Next: the strength of the fox's limb muscles from a source (peak ground force of a galloping canid, about 2
+to 3 body weights a leg) instead of a guess, then the touchdown bounce (the swing planner's landing velocity).
+
+## 10. Second pass: tests and what is still not done
+
+`tests/people-stance.test.js` (3 tests, about 6 s; fails on master: no `measureContact`, no contacts):
+walking (3 people, straight and turning at 0.6 rad/s): slip median < 12 mm, touchdowns <= 1.1, legs carry 0.95 to
+1.05 of the weight, pelvis within 3 cm; turning on the spot: a held foot moves < 1 cm in the world; 7 walkers x 5 s:
+no falls, the catch's mean share < 3 %. `tests/person-body.test.js`: the tracking bound 0.08 to 0.15 m (the
+joints follow the held feet, not the planner, in stance). Full suite: see the commit message.
+
+Not done:
+- The fox's slow turning trot (section 7: needs abduction) and the gallop (section 9: muscle strength, bounce).
+- Stance knees of the elder, child and android outside 15 to 20 degrees (section 8).
+- Fast walks lean on the catch (section 8).
+- Task 4: the stance controller does not read `whole-body.js`'s support polygon; trunk damping is still needed
+  (fox 10, Crumble 3, people 1).

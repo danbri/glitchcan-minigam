@@ -282,7 +282,23 @@ Test: `tests/person-body.test.js`.
   overrides the solver's stance set points, and the trunk is kinematic. To move them: give stance limbs to the
   stance controller (no servo on them), make the trunk dynamic in y, pitch and roll, and give the foot two points
   (heel and ball) for (1). Measure with `scripts/stance-contact.mjs` (add a subject) and `people-body-cpu.mjs`.
-- **At most `lod.bodies` anatomies**: the near people largest on screen (4 Quest and phone, 12 desktop; `createBodies`
+  Update, second pass (2026-12-16): the people ARE on the stance contact now (`PERSON_SOLVE`; record
+  `docs/ground-contact-20261216.md` section 8; test `tests/people-stance.test.js`). Lessons:
+  - Stance joints must belong to the stance controller: a servo or `drive.angle` on a stance joint fights the
+    contact. `anatomy.js` skips the drive on stance joints; `solve.servo` aims the servo at the stance set point.
+  - Put the legs on the planner's clock (stride, stance share, phase). Standing: both legs mid-stance, else a leg left
+    in swing carries nothing and the body falls 18 cm. A standing foot with no contact must reach down (`REACH`).
+  - The foot needs a rolling sole (heel, a preferred middle, ball): one point pierced or tipped the foot.
+  - Feed the set point's rate to the servo (`RATE_FF` 0.5): a lagging swing foot lands early and touches twice.
+  - Keep the catch (an outside spring past 4 % of the leg, counted as `assist`): without it 13 to 22 of 28 walkers
+    fell in 8 s. Fast walks (1.2 to 1.4 of the pace) still lean on it (up to 13 %).
+  - Never let crowd logic read the body's feet as if they were the planner's: `pivotOnFoot` turned the root about a
+    held foot, which moved the foot again, and a walker stalled (0.07 m/s). It reads `p.planFeet` now.
+  - Do not lower the substep (1/600 s): at 400 or 300 Hz a child fell.
+  - Cost 0.37 to 0.40 ms a body (2.3 times the kinematic body): 2 bodies at Quest keep the crowd update at master's
+    cost (5.13 ms against 4.88 to 5.06 ms in the same VM).
+- **At most `lod.bodies` anatomies**: the near people largest on screen (2 Quest and phone, 6 desktop since the second
+  pass; before: 4 Quest and phone, 12 desktop; `createBodies`
   caps it at the live near slots). Made at most two a frame (0.3 to 1.6 ms each), dropped when the person leaves the
   near level. The cross-fade hides the first frames. A person who has a body keeps it until someone is 25 % larger
   on screen (without that, two walkers of nearly the same size swapped bodies; measured churn now 0.2 to 0.5 bodies a

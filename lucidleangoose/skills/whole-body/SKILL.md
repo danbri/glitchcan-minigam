@@ -106,8 +106,8 @@ weight (why: the goose-crowds skill, "The near people on the body engine"; `docs
 ## Stance contact (2026-12-16; `docs/ground-contact-20261216.md`)
 
 `anatomy.js` has an opt-in contact solver, `body.contact.solve` (options or `true`); without it the old penalty
-springs run unchanged. The fox (`FOX_SOLVE`) and Crumble (`CRUMBLE_SOLVE`) use it by default; the loris and the
-people do not. Measure with `scripts/stance-contact.mjs` (slip over the stride, touchdowns a stance, sag) and
+springs run unchanged. The fox (`FOX_SOLVE`) and Crumble (`CRUMBLE_SOLVE`) use it by default; the people (`PERSON_SOLVE`) since the
+second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip over the stride, touchdowns a stance, sag) and
 `scripts/fox-slip.mjs --sim`; test `tests/ground-contact.test.js`.
 - **A foot holds only when contact, muscles and swing agree.** The constraint alone (projected Gauss-Seidel,
   friction cone, an anchor in the ground's frame) held the paw but the muscles, still chasing the CPG, pushed it out
@@ -138,4 +138,18 @@ people do not. Measure with `scripts/stance-contact.mjs` (slip over the stride, 
 - **Cost**: about 1.7 to 2 times the springs (fox 0.17 to 0.37 ms, Crumble 0.17 to 0.28 ms a frame in Node; 7 pack
   foxes 1.17 to 1.94 ms). 3 iterations are enough for the fox and Crumble.
 - **Not yet built on this file's support polygon**: the stance controller keeps the trunk over the feet itself.
+- **The ground's motion under the frame (second pass, section 7).** `step(dt, { ..., turn, drift, pivot })`: the
+  anchor and the tangential target move with `v = (-vx - turn (z - pz), -speed - vz + turn (x - px))`. Pass the
+  frame's real turn and drift (the people: the root's move and the pelvis's sway; the fox: its yaw rate), or a held
+  foot is carried round with the body in a turn. A limb with no abduction joint gets only the along-body part: a
+  planar leg cannot follow the sideways part, and asking it made the fox's paw skid and land again (1.11 to 1.67
+  touchdowns). The real fix for the fox is abduction on its legs.
+- **Sole points** (`limb.sole`: `{ length, offset, prefer }` on the last segment): the contact is on the lowest point,
+  with a hysteresis; on a roll the anchor moves to the new point and the end's velocity is not updated that substep.
+- **Whole-body drive and the stance controller**: on a stance joint the drive gives no angle and no torque; with
+  `solve.servo` its servo aims at the stance set point; the null-space goal is the drive's angle (the planner's).
+- **Height control (`vmc`) with the goal's motion**: `heightV` (and `heightA`) feed the goal's rate forward; the
+  people use `heightV` only (`heightA` made 7 cm dips). On the fox `vmc` made the gallop's sag worse (16 to 19 %).
+- **Fox gallop sag is muscle strength** (section 9): at a stance share of 0.28 the feed-forward asks more than the
+  agonists can give in 23 % of the stance samples. Trunk damping or solver settings only move it from 14 % to 6 %.
 
