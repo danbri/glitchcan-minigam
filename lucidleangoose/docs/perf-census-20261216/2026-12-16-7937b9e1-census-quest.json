@@ -1,0 +1,1288 @@
+{
+ "kind": "census",
+ "date": "2026-12-16T00:26:44.380Z",
+ "commit": "7937b9e1",
+ "browser": "158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 4,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "cw-street",
+   "tier": "quest",
+   "route": "#moglob",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 7,
+     "max": 7
+    },
+    "workgroups": {
+     "median": 36,
+     "max": 36
+    },
+    "draws": {
+     "median": 66,
+     "max": 90
+    },
+    "triangles": {
+     "median": 690165,
+     "max": 900624
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 10.84
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 48,
+     "max": 52
+    },
+    "main_triangles": {
+     "median": 650869,
+     "max": 661473
+    },
+    "upload_bytes": {
+     "median": 1290584,
+     "max": 4438688
+    },
+    "writes": {
+     "median": 105,
+     "max": 153
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d49 t650869",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1",
+     "Lucid fields, half resolution 240x150 d4 t32888",
+     "- 480x300 d10 t6405",
+     "Compositor finish · quarter 120x75 d1 t1",
+     "Compositor finish 480x300 d1 t1"
+    ],
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 0,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 0,
+       "steps": 0
+      },
+      {
+       "name": "People · mid",
+       "instances": 1,
+       "regions": 0,
+       "steps": 0
+      }
+     ],
+     "regions": 0,
+     "invoked": 0,
+     "hidden": 0,
+     "missed": 0,
+     "hit": 0,
+     "steps": 0,
+     "shape_evals": 0
+    },
+    "field_characters": 0,
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 275,
+    "visible_meshes": 110,
+    "instances": 22657,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 17.3,
+     "budget_mb": 320,
+     "peak_mb": 17.3,
+     "vertices": 196046,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.1,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.4,
+       "vertices": 75702
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 8.2,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 0.4,
+       "vertices": 16576
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 13118
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.4641000000000006,
+     "budget": 600000,
+     "last": 701005,
+     "peak": 701005,
+     "steps": 4,
+     "up": 4,
+     "down": 0
+    },
+    "heap_mb": 124.8
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 54,
+    "textures": 28,
+    "buffers": 338
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 41666,
+    "systems": {
+     "(idle)": 22047.84,
+     "(program)": 12854.57,
+     "(no source: native, GC, idle)": 5050.28,
+     "(garbage collector)": 513.18,
+     "world and player": 139.5,
+     "three.js": 132.69,
+     "streaming and tiles": 55.76,
+     "characters": 41.97,
+     "mesh layers (gpu-world)": 33.96,
+     "field upload": 16.14,
+     "crowd and people": 15.14,
+     "other": 15.11,
+     "traffic": 9.5,
+     "physics": 7.44,
+     "compositor and looks": 4.56,
+     "contact": 1.56
+    },
+    "files": {
+     "(idle)": 22047.84,
+     "(program)": 12854.57,
+     "(native)": 5050.28,
+     "(garbage collector)": 513.18,
+     "three/build/three.core.js": 87.39,
+     "src/main.js": 81.43,
+     "src/engine/player.js": 58.07,
+     "three/examples/jsm/loaders/GLTFLoader.js": 45.3,
+     "src/worlds/moglob-compact.js": 26.38,
+     "src/engine/characters/system.js": 23.49,
+     "src/engine/gpu-mesh.js": 17.24,
+     "src/worlds/crumble.js": 12.84,
+     "src/worlds/moglob-cells.js": 12.2,
+     "src/engine/mesh-batch.js": 9.69,
+     "src/worlds/moglob-trees.js": 8.66
+    },
+    "functions": {
+     "src/engine/player.js n": 43.52,
+     "src/main.js (anonymous)": 42.55,
+     "three/examples/jsm/loaders/GLTFLoader.js parse": 36.87,
+     "src/main.js qE": 32.85,
+     "three/build/three.core.js toArray": 15.71,
+     "three/build/three.core.js computeBoundingSphere": 15.44,
+     "src/engine/characters/system.js he": 13.88,
+     "src/engine/player.js frame": 11.63,
+     "src/worlds/moglob-cells.js l": 11.3,
+     "three/build/three.core.js i": 9.94,
+     "src/worlds/crumble.js J": 9.85,
+     "src/worlds/moglob-compact.js wme": 8.43,
+     "three/build/three.core.js updateMatrixWorld": 7.24,
+     "src/worlds/moglob-compact.js Mme": 7,
+     "src/engine/gpu-mesh.js me": 6.78
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 6799.4,
+    "systems": {
+     "mesh layers (gpu-world)": 1768.87,
+     "streaming and tiles": 1599.81,
+     "characters": 1116.8,
+     "(no source: native, GC, idle)": 839.25,
+     "crowd and people": 364.3,
+     "three.js": 353.26,
+     "other": 260.81,
+     "traffic": 196.11,
+     "field upload": 192.09,
+     "world and player": 40.03,
+     "minds": 28.02,
+     "compositor and looks": 24.02,
+     "physics": 8.01,
+     "contact": 8
+    },
+    "files": {
+     "src/engine/gpu-mesh.js": 1244.48,
+     "src/worlds/moglob-compact.js": 1172.37,
+     "src/engine/characters/anatomy.js": 560.52,
+     "src/engine/characters/system.js": 472.23,
+     "src/engine/mesh-batch.js": 456.33,
+     "(native next)": 256.19,
+     "three/build/three.core.js": 236.44,
+     "src/engine/characters/gait.js": 220.08,
+     "src/worlds/moglob-trees.js": 190.61,
+     "src/engine/terrain.js": 160.75,
+     "three/examples/jsm/loaders/GLTFLoader.js": 116.83,
+     "src/engine/field-program.js": 104.06,
+     "src/worlds/moglob.js": 96.67,
+     "src/engine/characters/body.js": 84.14,
+     "src/engine/traffic/traffic.js": 80.04
+    },
+    "functions": {
+     "src/worlds/moglob-compact.js wme": 996.31,
+     "src/engine/gpu-mesh.js oe": 644.24,
+     "src/engine/gpu-mesh.js L": 564.21,
+     "src/engine/mesh-batch.js cG": 412.17,
+     "src/engine/characters/system.js he": 228.09,
+     "src/engine/characters/gait.js Z3": 196.07,
+     "src/engine/characters/anatomy.js I": 172.23,
+     "src/engine/characters/anatomy.js (anonymous)": 164.06,
+     "src/worlds/moglob-compact.js (anonymous)": 148.05,
+     "src/engine/characters/system.js Z": 128.08,
+     "src/engine/terrain.js waterBoxes": 64.69,
+     "src/worlds/moglob-trees.js j": 64.38,
+     "src/engine/characters/anatomy.js Se": 64.06,
+     "src/worlds/moglob-trees.js H > next": 64.04,
+     "src/engine/characters/anatomy.js w": 56.09
+    },
+    "heap_delta_mb": 13.7
+   },
+   "page_errors": [],
+   "wall_s": 894.8,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 66,
+    "main_draws": 48,
+    "triangles": 690165,
+    "main_triangles": 650869,
+    "fullscreen_passes": 3,
+    "depth_only_passes": 1,
+    "compute_passes": 7,
+    "field_batches": 3,
+    "field_instances": 3,
+    "field_fragments_px": 0,
+    "field_steps_px": 0,
+    "shape_evals_px": 0,
+    "upload_kb": 1260,
+    "readbacks": 1,
+    "governor_mb": 17.3,
+    "heap_mb": 124.8,
+    "texture_mb": 70.9,
+    "buffer_mb": 54,
+    "half_fields": true,
+    "cpu_ms": 473.33,
+    "alloc_kb": 6799.4
+   },
+   "check": {
+    "over": [
+     {
+      "key": "upload_kb",
+      "value": 1260,
+      "budget": 512,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     }
+    ],
+    "fail": [
+     {
+      "key": "upload_kb",
+      "value": 1260,
+      "budget": 512,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "moglob-aerial",
+   "tier": "quest",
+   "route": "#moglob?view=aerial",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 6,
+     "max": 6
+    },
+    "workgroups": {
+     "median": 34,
+     "max": 34
+    },
+    "draws": {
+     "median": 72,
+     "max": 72
+    },
+    "triangles": {
+     "median": 584557,
+     "max": 584977
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 52,
+     "max": 52
+    },
+    "main_triangles": {
+     "median": 546145,
+     "max": 546565
+    },
+    "upload_bytes": {
+     "median": 349784,
+     "max": 746016
+    },
+    "writes": {
+     "median": 88,
+     "max": 99
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d52 t546245",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1",
+     "Lucid fields, half resolution 240x150 d3 t31868",
+     "- 480x300 d14 t6541",
+     "Compositor finish · quarter 120x75 d1 t1",
+     "Compositor finish 480x300 d1 t1"
+    ],
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 2,
+     "instances": 2,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 6,
+       "steps": 183
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 87,
+       "steps": 0
+      }
+     ],
+     "regions": 93,
+     "invoked": 33,
+     "hidden": 0,
+     "missed": 24,
+     "hit": 9,
+     "steps": 183,
+     "shape_evals": 795
+    },
+    "field_characters": 0,
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 330,
+    "visible_meshes": 119,
+    "instances": 52745,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 21,
+     "budget_mb": 320,
+     "peak_mb": 20,
+     "vertices": 217361,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.2,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.5,
+       "vertices": 78144
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 10.4,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 1.7,
+       "vertices": 44813
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 3754
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1,
+     "budget": 600000,
+     "last": 586650,
+     "peak": 586650,
+     "steps": 0,
+     "up": 0,
+     "down": 0
+    },
+    "heap_mb": 140.9
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 51.3,
+    "textures": 28,
+    "buffers": 333
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 33176.8,
+    "systems": {
+     "(idle)": 15361.34,
+     "(program)": 11154.68,
+     "(no source: native, GC, idle)": 3511.95,
+     "(garbage collector)": 1468.43,
+     "three.js": 193.05,
+     "world and player": 173.17,
+     "mesh layers (gpu-world)": 136.37,
+     "streaming and tiles": 40.74,
+     "characters": 39.39,
+     "traffic": 22.5,
+     "field upload": 21.25,
+     "crowd and people": 11.47,
+     "compositor and looks": 11.22,
+     "other": 8.62,
+     "physics": 3.5,
+     "contact": 0.4,
+     "minds": 0.06
+    },
+    "files": {
+     "(idle)": 15361.34,
+     "(program)": 11154.68,
+     "(native)": 3511.95,
+     "(garbage collector)": 1468.43,
+     "three/build/three.core.js": 129.18,
+     "src/main.js": 125.55,
+     "src/engine/mesh-batch.js": 78.05,
+     "three/examples/jsm/loaders/GLTFLoader.js": 63.87,
+     "src/engine/gpu-mesh.js": 49.65,
+     "src/engine/player.js": 43.81,
+     "src/engine/characters/anatomy.js": 24.37,
+     "src/engine/traffic/traffic.js": 20.39,
+     "src/worlds/moglob-compact.js": 16.63,
+     "src/engine/characters/system.js": 13.76,
+     "src/engine/terrain.js": 13.46
+    },
+    "functions": {
+     "src/main.js (anonymous)": 89.4,
+     "src/engine/player.js n": 42.76,
+     "src/engine/gpu-mesh.js L": 37.08,
+     "src/main.js qE": 35.88,
+     "three/examples/jsm/loaders/GLTFLoader.js (anonymous)": 29.45,
+     "three/build/three.core.js traverseVisible": 25.85,
+     "three/build/three.core.js updateMatrixWorld": 23.46,
+     "src/engine/mesh-batch.js t1e": 23.38,
+     "src/engine/traffic/traffic.js Ge": 18.17,
+     "three/build/three.core.js getW": 13.24,
+     "src/engine/mesh-batch.js sE": 12.98,
+     "three/build/three.core.js setFromEuler": 11.9,
+     "three/examples/jsm/loaders/GLTFLoader.js parse": 11.68,
+     "src/worlds/moglob-compact.js Mme": 11.57,
+     "three/examples/jsm/loaders/GLTFLoader.js _invokeAll": 11.37
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 8688.1,
+    "systems": {
+     "streaming and tiles": 2840.05,
+     "mesh layers (gpu-world)": 2340.99,
+     "three.js": 1081.03,
+     "characters": 924.92,
+     "(no source: native, GC, idle)": 695.82,
+     "other": 333.03,
+     "traffic": 184.08,
+     "field upload": 112.06,
+     "crowd and people": 88.07,
+     "world and player": 60.06,
+     "compositor and looks": 24.02,
+     "contact": 4
+    },
+    "files": {
+     "src/worlds/moglob-compact.js": 2567.32,
+     "src/engine/gpu-mesh.js": 2220.86,
+     "three/build/three.core.js": 972.56,
+     "src/engine/characters/anatomy.js": 724.64,
+     "(native next)": 172.13,
+     "src/engine/characters/system.js": 152.25,
+     "src/engine/traffic/route.js": 140.05,
+     "src/engine/terrain.js": 124.62,
+     "src/worlds/moglob.js": 108.77,
+     "three/examples/jsm/loaders/GLTFLoader.js": 108.46,
+     "src/engine/mesh-batch.js": 76.09,
+     "src/engine/speaker.js": 76.03,
+     "src/engine/field-program.js": 64.03,
+     "(native map)": 60.06,
+     "(native values)": 60.05
+    },
+    "functions": {
+     "src/worlds/moglob-compact.js wme": 2255.2,
+     "src/engine/gpu-mesh.js oe": 1136.42,
+     "src/engine/gpu-mesh.js L": 1028.38,
+     "three/build/three.core.js fromBufferAttribute": 644.24,
+     "src/engine/characters/anatomy.js I": 188.14,
+     "src/worlds/moglob-compact.js c": 152.06,
+     "src/worlds/moglob-compact.js (anonymous)": 148.05,
+     "src/engine/characters/anatomy.js (anonymous)": 124.05,
+     "src/engine/characters/system.js he": 100.05,
+     "src/engine/characters/anatomy.js w": 84.28,
+     "src/worlds/moglob.js Ibe.t.waterAreas": 80.76,
+     "src/engine/terrain.js waterBoxes": 68.49,
+     "three/build/three.core.js fromArray": 68.02,
+     "src/engine/traffic/route.js D1e": 68.02,
+     "src/engine/characters/anatomy.js vg": 64.03
+    },
+    "heap_delta_mb": 25.5
+   },
+   "page_errors": [],
+   "wall_s": 844.8,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 72,
+    "main_draws": 52,
+    "triangles": 584557,
+    "main_triangles": 546145,
+    "fullscreen_passes": 3,
+    "depth_only_passes": 1,
+    "compute_passes": 6,
+    "field_batches": 2,
+    "field_instances": 2,
+    "field_fragments_px": 0,
+    "field_steps_px": 0,
+    "shape_evals_px": 0.01,
+    "upload_kb": 342,
+    "readbacks": 1,
+    "governor_mb": 21,
+    "heap_mb": 140.9,
+    "texture_mb": 70.9,
+    "buffer_mb": 51.3,
+    "half_fields": true,
+    "cpu_ms": 661.74,
+    "alloc_kb": 8688.1
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "fox-fight",
+   "tier": "quest",
+   "route": "#moglob?view=aerial&lon=-0.1645&lat=51.5733&range=7&heading=210&pitch=18",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 7,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 8,
+     "max": 8
+    },
+    "workgroups": {
+     "median": 36,
+     "max": 36
+    },
+    "draws": {
+     "median": 76,
+     "max": 76
+    },
+    "triangles": {
+     "median": 486728,
+     "max": 486878
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 10.84,
+     "max": 10.84
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "depth_only_passes": {
+     "median": 2,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 40,
+     "max": 40
+    },
+    "main_triangles": {
+     "median": 345961,
+     "max": 346111
+    },
+    "upload_bytes": {
+     "median": 989888,
+     "max": 1126960
+    },
+    "writes": {
+     "median": 112,
+     "max": 120
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "Sun shadow map 1024x1024 depth d13 t74473",
+     "- 480x300 d40 t345961",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1",
+     "Lucid fields, half resolution 240x150 d5 t32900",
+     "- 480x300 d15 t33391",
+     "Compositor finish · quarter 120x75 d1 t1",
+     "Compositor finish 480x300 d1 t1"
+    ],
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 4,
+     "instances": 4,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 6,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 87,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 43,
+       "steps": 3348
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 43,
+       "steps": 2751
+      }
+     ],
+     "regions": 179,
+     "invoked": 2083,
+     "hidden": 490,
+     "missed": 782,
+     "hit": 811,
+     "steps": 6099,
+     "shape_evals": 49271
+    },
+    "field_characters": 0,
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 340,
+    "visible_meshes": 135,
+    "instances": 29796,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 20,
+     "budget_mb": 320,
+     "peak_mb": 19.8,
+     "vertices": 202107,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.2,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 3.6,
+       "vertices": 62271
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 7.4,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 0.4,
+       "vertices": 17204
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 31982
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 4.1,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1,
+     "budget": 600000,
+     "last": 412955,
+     "peak": 483832,
+     "steps": 0,
+     "up": 0,
+     "down": 0
+    },
+    "heap_mb": 152.1
+   },
+   "gpu_memory": {
+    "texture_mb": 72.3,
+    "buffer_mb": 63.8,
+    "textures": 31,
+    "buffers": 392
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 32317.8,
+    "systems": {
+     "(idle)": 21937.74,
+     "(program)": 6353.41,
+     "(no source: native, GC, idle)": 3088.84,
+     "(garbage collector)": 131.59,
+     "three.js": 95.58,
+     "world and player": 85.75,
+     "characters": 72.77,
+     "crowd and people": 22.66,
+     "mesh layers (gpu-world)": 20.5,
+     "other": 20.4,
+     "streaming and tiles": 16.4,
+     "field upload": 13.51,
+     "traffic": 5.34,
+     "physics": 4.56,
+     "compositor and looks": 2.04,
+     "minds": 0.28
+    },
+    "files": {
+     "(idle)": 21937.74,
+     "(program)": 6353.41,
+     "(native)": 3088.84,
+     "(garbage collector)": 131.59,
+     "three/build/three.core.js": 75.72,
+     "src/main.js": 65.97,
+     "src/worlds/spar-coat.js": 24.35,
+     "src/engine/characters/body.js": 21.24,
+     "three/examples/jsm/loaders/GLTFLoader.js": 19.86,
+     "src/engine/characters/system.js": 18.02,
+     "src/engine/player.js": 14.52,
+     "src/worlds/sparring.js": 13.76,
+     "src/engine/gpu-splats.js": 10.68,
+     "src/engine/field-gpu.js": 8.94,
+     "src/worlds/moglob-trees.js": 7.74
+    },
+    "functions": {
+     "src/main.js (anonymous)": 46.71,
+     "src/engine/characters/body.js I": 21.24,
+     "three/build/three.core.js toArray": 15.89,
+     "src/worlds/spar-coat.js v": 15.87,
+     "src/engine/characters/system.js he": 15.82,
+     "src/worlds/sparring.js Z": 13.76,
+     "src/main.js ft": 10.23,
+     "three/build/three.core.js traverse": 9.81,
+     "three/examples/jsm/loaders/GLTFLoader.js _invokeOne": 9.63,
+     "three/build/three.core.js updateMatrixWorld": 9.31,
+     "src/engine/player.js n": 9.16,
+     "src/main.js qE": 9.03,
+     "src/engine/field-gpu.js (anonymous)": 8.87,
+     "src/worlds/spar-coat.js m": 8.49,
+     "src/engine/gpu-splats.js R": 7.59
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 9011.3,
+    "systems": {
+     "characters": 4094.04,
+     "streaming and tiles": 1288.3,
+     "mesh layers (gpu-world)": 1264.65,
+     "(no source: native, GC, idle)": 834.54,
+     "three.js": 408.73,
+     "other": 388.58,
+     "field upload": 252.13,
+     "physics": 232.09,
+     "crowd and people": 112.11,
+     "traffic": 52.03,
+     "world and player": 48.06,
+     "compositor and looks": 24.02,
+     "minds": 12.01
+    },
+    "files": {
+     "src/worlds/spar-coat.js": 3109.14,
+     "src/engine/gpu-splats.js": 732.27,
+     "src/engine/characters/anatomy.js": 592.57,
+     "src/worlds/moglob-trees.js": 572.46,
+     "src/engine/gpu-mesh.js": 468.24,
+     "three/build/three.core.js": 368.46,
+     "src/engine/terrain.js": 339.28,
+     "src/engine/terrain-dem.js": 292.23,
+     "(native next)": 284.18,
+     "src/worlds/spar-physics.js": 224.09,
+     "src/engine/characters/system.js": 188.11,
+     "src/engine/field-program.js": 144.08,
+     "src/engine/geo-frame.js": 120.27,
+     "src/worlds/moglob.js": 80.13,
+     "src/engine/field-gpu.js": 80.04
+    },
+    "functions": {
+     "src/worlds/spar-coat.js v": 2536.93,
+     "src/engine/gpu-splats.js R": 716.26,
+     "src/worlds/spar-coat.js x": 436.16,
+     "src/worlds/moglob-trees.js $": 356.19,
+     "src/engine/gpu-mesh.js L": 272.1,
+     "src/engine/terrain-dem.js deepest": 240.19,
+     "src/engine/characters/anatomy.js I": 152.16,
+     "src/worlds/spar-coat.js Gl": 136.05,
+     "src/engine/characters/system.js he": 120.06,
+     "src/worlds/moglob-trees.js $ > next": 120.06,
+     "src/engine/gpu-mesh.js oe": 116.04,
+     "src/engine/characters/anatomy.js w": 84.2,
+     "src/engine/terrain.js de": 84.1,
+     "src/engine/characters/anatomy.js Se": 80.06,
+     "src/engine/field-gpu.js encode": 76.04
+    },
+    "heap_delta_mb": -1.5
+   },
+   "page_errors": [],
+   "wall_s": 844.2,
+   "row": {
+    "passes": 7,
+    "pixel_passes": 10.84,
+    "draws": 76,
+    "main_draws": 40,
+    "triangles": 486728,
+    "main_triangles": 345961,
+    "fullscreen_passes": 3,
+    "depth_only_passes": 2,
+    "compute_passes": 8,
+    "field_batches": 4,
+    "field_instances": 4,
+    "field_fragments_px": 0.01,
+    "field_steps_px": 0.04,
+    "shape_evals_px": 0.34,
+    "upload_kb": 967,
+    "readbacks": 1,
+    "governor_mb": 20,
+    "heap_mb": 152.1,
+    "texture_mb": 72.3,
+    "buffer_mb": 63.8,
+    "half_fields": true,
+    "cpu_ms": 359.79,
+    "alloc_kb": 9011.3
+   },
+   "check": {
+    "over": [
+     {
+      "key": "pixel_passes",
+      "value": 10.84,
+      "budget": 5,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     },
+     {
+      "key": "upload_kb",
+      "value": 967,
+      "budget": 512,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     }
+    ],
+    "fail": [
+     {
+      "key": "pixel_passes",
+      "value": 10.84,
+      "budget": 5,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     },
+     {
+      "key": "upload_kb",
+      "value": 967,
+      "budget": 512,
+      "known": null,
+      "ceiling": null,
+      "fail": true
+     }
+    ]
+   }
+  }
+ ]
+}
