@@ -63,8 +63,8 @@ const CATCH_W = 10
 export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 4, c: 2 }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true, vmc: true, omega: 12 })
 
 /**
- * The foot as the anatomy's third leg segment: a line from the ankle joint to the middle of the sole (half way to
- * the ball, where the ground's push on a flat foot acts: the anatomy has one contact point a limb, at its end). The
+ * The foot as the anatomy's third leg segment: a line from the ankle joint to a reference point half way to
+ * the toe. The contact solver can apply the ground force at any of three points on the sole. The
  * toe gait.js draws (0.85 of the foot ahead of the ankle, 1 cm above the sole) is on the same rigid foot, `toe.offset`
  * further round. A contact at the toe put the whole body weight 0.19 m ahead of the ankle: the ankle's muscles
  * could not hold it and the person sank. Returns { length, rest, toe: { length, offset } } (rad, the anatomy's
@@ -76,11 +76,9 @@ export function footLine(b) {
     mz = 0.5 * tz
   const rest = atan2(mz, dy)
   const at = (z) => ({ length: hypot(z, dy), offset: atan2(z, dy) - rest })
-  // the sole's contact points (anatomy.js limb.sole): the heel (a fifth of the foot behind the ankle), the middle (the
-  // end: preferred while the foot is flat) and the ball (gait.js BALL, 0.62 of the foot ahead of it), 1 cm above the
-  // sole as the end is. On the heel and the ball alone a flat foot stood on its heel, tipped onto its ball and the
-  // ankle rose 3 cm early in the stance (the knee 31 degrees at mid-stance)
-  return { length: hypot(mz, dy), rest, toe: at(tz), sole: [at(-0.2 * b.foot), { ...at(mz), prefer: 0.005 }, at(0.62 * b.foot)] }
+  // The heel, preferred flat support and ball lie 1 cm above the sole. Move the flat support
+  // closer to the ankle than the reference point so the foot stays level during loading.
+  return { length: hypot(mz, dy), rest, toe: at(tz), sole: [at(-0.2 * b.foot), { ...at(0.12 * b.foot), prefer: 0.005 }, at(0.62 * b.foot)] }
 }
 
 /**
@@ -264,7 +262,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
   const limbs = body.limbs.map((l) => sim.limb(l.name))
   const names = limbs.map((l) => [l.name + '0', l.name + '1', l.name + '2', l.name + 'a'])
   const legs = limbs.filter((l) => !l.fore)
-  const toe = footLine(b).toe
+  const foot = footLine(b), toe = foot.toe
+  const offset = (p) => [0, -p.length * cos(p.offset), p.length * sin(p.offset)]
+  const toeOff = offset(toe), ballOff = offset(foot.sole[2])
+  const toeLength = hypot(toeOff[1] - ballOff[1], toeOff[2] - ballOff[2])
   const angle = {},
     pd = {}
   for (const j of sim.joints) pd[j.name] = SERVO
@@ -366,6 +367,9 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       const p0 = s.phase - Math.floor(s.phase)
       for (const l of limbs) l.phase = (p0 + l.offset) % 1
     }
+    // Keep the foot clear late in a short swing. A slow step leaves enough time for the knee to track the planner.
+    const swingTime = sh.Lc * (1 - sh.beta) / max(abs(s.speed ?? 0), 0.1)
+    const clearance = walking && standing ? clamp((0.32 - swingTime) / 0.06, 0, 1) * 0.06 * b.leg : 0
     // a fall (the trunk more than a tenth of the leg under the planner's height): the body is caught and set back on
     // the planner's pose (counted in falls). The stance contact is not yet sure for every body and gait
     if (standing && !fresh && py - tr.y > 0.1 * b.leg) {
@@ -424,6 +428,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
         // the foot's line (ankle to toe) as an angle in the limb's plane, less the toe's offset: the sole's segment
         const t = toTrunk(tr, at(iTip, 0) - ox, at(iTip, 1), at(iTip, 2) - oz, tmpQ)
         end = atan2(t[2] - e[2], -(t[1] - e[1])) - toe.offset
+        if (clearance > 0 && l.phase > sh.beta) {
+          const u = (l.phase - sh.beta) / (1 - sh.beta)
+          e[1] += clearance * clamp((u - 0.4) / 0.25, 0, 1) * clamp((1 - u) / 0.15, 0, 1)
+        }
         if (standing && walking && l.contact) {
           // In the loaded part of stance, ask for extension from the planned trunk height. Ramp in during
           // loading and out before the knee starts to fold for toe-off (gait.js bend). Keep the foot angle.
@@ -494,17 +502,18 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       const o = OUT[l.name]
       for (let k = 0; k < 3; k++) put(o[k], sim.trunkPoint(l.points[k], tmpQ))
       if (o[3] < 0) continue
-      // the toe on the rigid foot: the sole's segment turned on by the toe's offset (in the limb's plane)
-      const a = l.points[2], m = l.points[3]
-      const dy = m[1] - a[1], dz = m[2] - a[2], k = toe.length / (hypot(dy, dz) || 1)
-      const c = cos(toe.offset), sn = sin(toe.offset)
-      tmpP[0] = m[0]
-      tmpP[1] = a[1] + k * (dy * c + dz * sn)
-      tmpP[2] = a[2] + k * (dz * c - dy * sn)
-      put(o[3], sim.trunkPoint(tmpP, tmpQ))
-      // the toes bend at the ball (the foot is rigid only to it): a toe never below the ground, as the planner's
+      // Bend the toes at the ball as the heel rises. The toe keeps its horizontal reach once flat.
+      const tip = sim.segmentPoint(l.name, 2, 0, toeOff, tmpP)
       const g = (l.support > -50 ? l.support : 0) + 0.01
-      if (pose[o[3] * 3 + 1] < g) pose[o[3] * 3 + 1] = g
+      if (tip[1] < g) {
+        const ball = sim.segmentPoint(l.name, 2, 0, ballOff, tmpQ)
+        const dx = tip[0] - ball[0], dz = tip[2] - ball[2], dy = max(0, ball[1] - g)
+        const k = sqrt(max(0, toeLength ** 2 - dy ** 2)) / (hypot(dx, dz) || 1)
+        tip[0] = ball[0] + k * dx
+        tip[1] = g
+        tip[2] = ball[2] + k * dz
+      }
+      put(o[3], tip)
     }
     return sim.yaw.angle
   }
