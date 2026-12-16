@@ -165,6 +165,24 @@ restart (same build). `#expedition` needed the check to wait for the city's rend
 as `xr-tour-browser.mjs` does.
 
 
+## 4b. The one-tap headset test after the change
+
+`HEADSET=1 XRGPU=1 CHROMIUM=/opt/pw-browsers/chromium SITE_ROOT=<dist> node scripts/xr-tour-browser.mjs`, 2026-12-16
+01:23 UTC, load average about 70 on 4 cores. The test ran all six steps, left VR by itself and wrote its report
+(`path gpu (XRGPUBinding detected)`, 90 Hz of 72/90, half-resolution fields on the quest tier):
+
+    1 dragon 1100 168x168 90 8 0 13.9/13.9,13.9 1 3 | 1432/1503 705/768 134/150 549/619 24.2/28.0 | 9.5/21.6 - | 6 16k
+    2 dragon 1440 168x168 90 5 0 13.9/13.9,13.9 1 0 | 1566/1665 756/813 140/164 593/648 29.2/33.9 | 14.1/31.0 - | 6 16k
+    3 patrol 1100 168x168 90 0 0 -/-,- 0 0 | - - - - - | - - | - -
+    4 patrol 1440 168x168 90 0 0 -/-,- 0 0 | 8456/8456 4694/4694 4692/4692 - - | 158/158 - | 31 468k
+    5 london 1100 168x168 90 0 0 -/-,- 0 0 | - 7071/7071 7071/7071 - - | - - | - -
+    6 london 1440 168x168 90 0 0 -/-,- 0 0 | 10239/10239 5289/5289 5289/5289 - - | 39.8/39.8 - | 46 390k
+
+The script then failed only on its "no page errors" assertion: five `Failed to load resource: net::ERR_FAILED`
+lines, files the local stand-in site does not have (other hosts' data). The `patrol` and `london` steps got 0 or 1
+scene frames in their 10 s at this load, so their numbers mean nothing; not compared with a master build at the same
+time (docs/bench-20261214.md, section 7: compare only builds run together). On a Quest: not run.
+
 ## 5. On the Quest (not tried)
 
 Live after the owner's rebuild of `app/`:
