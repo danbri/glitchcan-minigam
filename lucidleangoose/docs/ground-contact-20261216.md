@@ -148,7 +148,24 @@ Headless Chromium, WebGPU on SwiftShader, 390 x 844 at device scale 2 (software 
 `scripts/fox-body-browser.mjs` (the duel and the encounter) and `scripts/ground-contact-browser.mjs` (new, #crumble
 from the side, with the anatomy layers).
 
-IMAGES
+Each pair: master (the spring contact) on the left, this pass on the right. The two runs do not show the same
+moment of the fight (the sparring script runs on page time before the capture starts), so compare stance and
+footing, not poses.
+
+![The duel, before and after](img/ground-contact-duel-before-after-20261216.jpg)
+
+![The duel with the anatomy panel on the red fox, before and after](img/ground-contact-duel-anatomy-before-after-20261216.jpg)
+
+![Crumble from the side, before and after](img/ground-contact-crumble-before-after-20261216.jpg)
+
+![Crumble's bones, muscles and joints, before and after](img/ground-contact-crumble-anatomy-before-after-20261216.jpg)
+
+![The encounter from the low view, after](img/ground-contact-encounter-low-after-20261216.jpg)
+
+The pictures show no new fault (feet on the ground, no body in the ground, no page errors). They cannot show slip:
+the numbers in section 2 do. In the duel the foxes crouch for most of the bout; their trunk is 0.245 m on the solver
+and 0.262 m on the springs (Node, 20 s, nominal standing height 0.337 m), so the solver lets the crouch go 1.7 cm
+lower.
 
 ## 5. What is not done
 

@@ -114,7 +114,7 @@ people do not. Measure with `scripts/stance-contact.mjs` (slip over the stride, 
   of the cone. Three parts were needed: the contact as a constraint; stance set points from damped least squares in
   the trunk frame (the end stays where it is, the trunk height and pitch are corrected, a null-space pull to the CPG
   angles); and a swing path that lands the foot at ground speed (a Hermite with the ground's velocity at both ends).
-  Each alone gave 0.15 to 0.45 of the stride, as the eight removed fox fixes did.
+  Leave out one and the foot slides again (the eight removed fox fixes in the tetrapods skill each did one part).
 - **Solve the normal first, then friction.** A 3x3 block solve per contact dropped all three impulses when its
   normal came out negative: a foot 4 cm in the ground got no force and the body sank. Scalar normal (`λn ≥ 0`), then
   the 2x2 tangential rows clamped to `μ λn`.
