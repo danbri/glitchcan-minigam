@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group, Vector3 } from 'three'
+import { AlphaFormat, Group, Vector3 } from 'three'
 import { patrolShadow } from '../src/worlds/patrol-shadow.js'
 import data from '../public/london/map.json' with { type: 'json' }
 
@@ -14,6 +14,8 @@ function fixture() {
   const update = patrolShadow(actor)
   const mesh = actor.children.find((c) => c.isMesh)
   const map = mesh.material.map
+  assert.equal(map.format, AlphaFormat)
+  assert.equal(map.image.data.byteLength, 308 * 182)
   function place(x, y, z, surface = 'street', floor = 3.98) {
     actor.position.set(x, y, z).multiplyScalar(0.1)
     actor.rotation.set(0.23, 0.71, -0.39)
@@ -25,7 +27,7 @@ function fixture() {
     const point = new Vector3()
     let n = 0
     for (let i = 0; i < width * height; i++) {
-      const opacity = data[4 * i + 3]
+      const opacity = data[i]
       if (!opacity) continue
       const u = ((i % width) + 0.5) / width,
         v = (Math.floor(i / width) + 0.5) / height

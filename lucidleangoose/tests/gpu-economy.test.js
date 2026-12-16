@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  AlphaFormat,
   BoxGeometry,
+  DataTexture,
+  RedFormat,
   Frustum,
   Sphere,
   InstancedMesh,
@@ -25,6 +28,7 @@ function recording(t) {
   }
   const calls = []
   const writes = []
+  const textures = [], mapFlags = []
   const instances = []
   const tableWrites = []
   const noop = () => {}
@@ -61,9 +65,12 @@ function recording(t) {
     limits: { maxStorageBufferBindingSize: 1 << 26 },
     queue: {
       submit: noop,
-      writeTexture: noop,
+      writeTexture({ texture }, data, layout) {
+        textures.push([texture.format, data.byteLength, layout.bytesPerRow])
+      },
       writeBuffer(buffer, offset, data, from = 0, count = data.length) {
         writes.push({ size: buffer.size, offset, from, count })
+        if (buffer.label === 'Mesh uniforms') mapFlags.push(data[57])
         if (buffer.label?.startsWith('Mesh rows')) tableWrites.push(buffer)
         if (data instanceof Uint32Array) new Uint32Array(buffer.data.buffer).set(data.subarray(from, from + count), offset / 4)
         if (data instanceof Float32Array) buffer.data.set(data.subarray(from, from + count), offset / 4)
@@ -72,7 +79,8 @@ function recording(t) {
     createCommandEncoder: () => encoder,
     createRenderPipeline: pipeline,
     createComputePipeline: pipeline,
-    createTexture: ({ size: [width, height] }) => ({
+    createTexture: ({ size: [width, height], format }) => ({
+      format,
       width,
       height,
       createView: () => ({}),
@@ -105,6 +113,7 @@ function recording(t) {
   }
   function render(economy) {
     calls.length = writes.length = instances.length = tableWrites.length = 0
+    textures.length = mapFlags.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -113,8 +122,31 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes, instances, tableWrites }
+  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags }
 }
+test('Alpha masks use one byte per texel and keep flip Y independent of ordinary red textures', (t) => {
+  const { render, water, scene, textures, mapFlags } = recording(t)
+  water.visible = false
+  render(true) // Allow the shared ocean texture to initialise before measuring the masks.
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial({ transparent: true }), 1)
+  mesh.position.z = -4
+  scene.add(mesh)
+  for (const [format, width, height, flag] of [[AlphaFormat, 308, 182, 2], [AlphaFormat, 320, 88, 2], [RedFormat, 4, 2, 0]]) {
+    const map = new DataTexture(new Uint8Array(width * height), width, height, format)
+    mesh.material.map = map
+    for (const flip of [false, true]) {
+      map.flipY = flip
+      map.needsUpdate = true
+      render(true)
+      assert.deepEqual(textures.filter(t => t[0] === 'r8unorm'), [['r8unorm', width * height, width]])
+      assert.deepEqual(mapFlags, [flag + Number(flip)])
+    }
+    render(true)
+    assert.equal(textures.length, 0)
+    map.dispose()
+  }
+})
+
 test('Economy retains sky and water, drops the mirror and restores it on a quality change', (t) => {
   const { render, water, view } = recording(t)
   assert.ok(render(false).some(([label]) => label === 'mirror'))

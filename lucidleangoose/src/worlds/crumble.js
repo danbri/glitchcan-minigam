@@ -3,6 +3,7 @@ import {
   Group,
   Vector3,
   MathUtils,
+  AlphaFormat,
   DataTexture,
   LinearFilter,
   Mesh,
@@ -114,8 +115,8 @@ export function crumbleCamera(actor, { route, phase } = wharf) {
 function footprints(root) {
   const w = 320,
     h = 88,
-    rgba = new Uint8Array(w * h * 4)
-  const map = new DataTexture(rgba, w, h)
+    coverage = new Uint8Array(w * h)
+  const map = new DataTexture(coverage, w, h, AlphaFormat)
   map.magFilter = map.minFilter = LinearFilter
   const ground = new Mesh(
     new PlaneGeometry(80, 22),
@@ -139,10 +140,10 @@ function footprints(root) {
     for (let j = max(0, Math.floor(y - ry)); j < y1; j++) {
       const a = 1 - ((j + 0.5 - y) / ry) ** 2
       for (let i = x0; i < x1; i++) {
-        const k = (j * w + i) * 4 + 3
-        if (rgba[k] >= opacity) continue
+        const k = j * w + i
+        if (coverage[k] >= opacity) continue
         const t = min(1, 1.9 * (a - ((i + 0.5 - x) / rx) ** 2))
-        if (t > 0) rgba[k] = max(rgba[k], opacity * t * t * (3 - 2 * t))
+        if (t > 0) coverage[k] = max(coverage[k], opacity * t * t * (3 - 2 * t))
       }
     }
   }
@@ -163,7 +164,7 @@ function footprints(root) {
     v.crossVectors(up, u)
     ground.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, up))
     ground.position.copy(u).multiplyScalar(31).setY(0.038)
-    rgba.fill(0)
+    coverage.fill(0)
     ellipse(0, 0, 7.5, 7.5, 53)
     bone(s.pelvis, s.chest, 4.6)
     bone(s.chest, s.head, 2.8)

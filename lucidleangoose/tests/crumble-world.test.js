@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { AlphaFormat, PerspectiveCamera, Vector3 } from 'three'
 import { World } from '../src/engine/world.js'
 import { stepSurface } from '../src/engine/step-surface.js'
 import { attachAgentControls } from '../src/engine/agent-control.js'
@@ -84,7 +84,10 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     const dust = parent.getObjectByName('Crumble · dust')
     assert.equal(dust.count, 0, 'both hands are still in the air at the challenge cue')
     assert.equal(actor.landing.impact, 0)
-    assert.ok(parent.getObjectByName('Crumble · footprint').material.map.image.data.some((v) => v > 140))
+    const footprint = parent.getObjectByName('Crumble · footprint').material.map
+    assert.equal(footprint.format, AlphaFormat)
+    assert.equal(footprint.image.data.byteLength, 320 * 88)
+    assert.ok(footprint.image.data.some((v) => v > 140))
     assert.equal(actor.light.length, 4)
     const graph = world.character.getGraph()
     graph.title = 'Crumble test'

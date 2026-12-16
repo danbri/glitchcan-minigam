@@ -1,4 +1,5 @@
 import {
+  AlphaFormat,
   DataTexture,
   LinearFilter,
   MathUtils,
@@ -63,8 +64,8 @@ const receivers = {
 const ascending = (a, b) => a - b
 
 export function patrolShadow(actor) {
-  const rgba = new Uint8Array(width * height * 4)
-  const map = new DataTexture(rgba, width, height)
+  const coverage = new Uint8Array(width * height)
+  const map = new DataTexture(coverage, width, height, AlphaFormat)
   map.magFilter = map.minFilter = LinearFilter
   const ground = new Mesh(
     new PlaneGeometry(width / density, height / density),
@@ -106,10 +107,10 @@ export function patrolShadow(actor) {
       if (cuts.length > 1) cuts.sort(ascending)
       let start = row * width
       for (let i = 0; i < cuts.length; i += 2) {
-        rgba.fill(0, 4 * start, 4 * (row * width + pixel(Math.ceil(cuts[i]))))
+        coverage.fill(0, start, row * width + pixel(Math.ceil(cuts[i])))
         start = row * width + pixel(Math.floor(cuts[i + 1]))
       }
-      rgba.fill(0, 4 * start, 4 * (row + 1) * width)
+      coverage.fill(0, start, (row + 1) * width)
     }
   }
 
@@ -128,12 +129,12 @@ export function patrolShadow(actor) {
     const peak = Math.floor(alpha)
     for (let row = low; row <= high; row++) {
       const y = (row - cy) / ry
-      let index = 4 * (row * width + left) + 3
-      for (let col = left; col <= right; col++, index += 4) {
-        if (rgba[index] >= peak) continue
+      let index = row * width + left
+      for (let col = left; col <= right; col++, index++) {
+        if (coverage[index] >= peak) continue
         const x = (col - cx) / rx
         const k = Math.min(1, (1 - y * y - x * x) * falloff)
-        if (k > 0) rgba[index] = Math.max(rgba[index], alpha * k * k * (3 - 2 * k))
+        if (k > 0) coverage[index] = Math.max(coverage[index], alpha * k * k * (3 - 2 * k))
       }
     }
   }
@@ -184,7 +185,7 @@ export function patrolShadow(actor) {
       .multiplyScalar(width / (2 * density) - origin / density + elevation * slope)
       .addScaledVector(normal, (receiver ? 0.015 : 0.025) - elevation)
 
-    rgba.fill(0)
+    coverage.fill(0)
     // Read the evaluated field, including the current gait, head tracking
     // and tail dynamics. A hidden layer contributes no contact or cast.
     for (const group of program.visibleGroups) {

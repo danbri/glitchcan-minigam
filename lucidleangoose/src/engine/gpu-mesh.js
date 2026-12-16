@@ -8,6 +8,7 @@ import {
   Sphere,
   WebGPUCoordinateSystem,
   AdditiveBlending,
+  AlphaFormat,
   RepeatWrapping,
   SRGBColorSpace,
 } from 'three'
@@ -145,7 +146,7 @@ fn surface(i:Vertex, row:Instance, model:mat4x4f)->Vary {
   o.pos=draw.vp*vec4f(o.wp,1.);
   o.local=i.pos;
   o.tint=draw.tint*row.instanceColor*select(vec4f(1.),i.color,draw.mask.x>0.);
-  o.uv=vec2f(i.uv.x,select(i.uv.y,1.-i.uv.y,draw.mask.y>0.));
+  o.uv=vec2f(i.uv.x,select(i.uv.y,1.-i.uv.y,(u32(draw.mask.y)&1u)!=0u));
   o.wall=i.wall;
   o.panel=i.panel;
   o.bodyY=b;
@@ -561,9 +562,16 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
   return rgb;
 }
 
+// AlphaFormat is backed by r8unorm. Reconstruct the same black texel for
+// visible surfaces and the shadow pass, keeping ordinary red maps unchanged.
+fn sampleAlbedo(uv:vec2f)->vec4f {
+  let t=textureSample(albedo,albedoSampler,uv);
+  return select(t,vec4f(0.,0.,0.,t.r),draw.mask.y>=2.);
+}
+
 // Alpha-tested casters (leaf sprays): the cut-out, no colour.
 @fragment fn casterCut(i:Vary) {
-  let a=textureSample(albedo,albedoSampler,i.uv).w*i.tint.w;
+  let a=sampleAlbedo(i.uv).w*i.tint.w;
   if(a<draw.mask.w){discard;}
 }
 
@@ -607,7 +615,7 @@ fn foliage(base:vec3f,local:vec3f,n0:vec3f,v:vec3f,sun:vec3f,wp:vec3f,lit:f32)->
     rgb=vec3f(.001,.002,.004);
     alpha=.94*(1.-smoothstep(.045,.49,length(i.uv-.5)));
   }else{
-    let texel=textureSample(albedo,albedoSampler,i.uv);
+    let texel=sampleAlbedo(i.uv);
     rgb*=texel.rgb;
     alpha*=texel.w;
     // An emitter (userData.emitter, emissive.js): its colour times the kind's radiance this frame (emissionKind.r,
@@ -1669,7 +1677,7 @@ export function createMeshGPU(device, format, depthFormat) {
       values[54] = mesh.isSkinnedMesh ? 1 : 0
       values[55] = m.fog ? 1 : 0
       values[56] = m.vertexColors ? 1 : 0
-      values[57] = !customMap && map?.flipY ? 1 : 0
+      values[57] = (!customMap && map?.flipY ? 1 : 0) + (map?.format === AlphaFormat ? 2 : 0)
       values[59] = m.alphaTest || 0
       if (kind === 21) {
         u.haze.value.toArray(values, 72)
