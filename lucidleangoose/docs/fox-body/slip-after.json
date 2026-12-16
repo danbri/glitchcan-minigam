@@ -12,7 +12,7 @@
   "touchdowns": 1,
   "duty": 0.55,
   "trunkY": 0.318,
-  "gap": 0.058,
+  "gap": 0.054,
   "gap95": 0.165
  },
  {
@@ -76,8 +76,8 @@
   "touchdowns": 1,
   "duty": 0.55,
   "trunkY": 0.308,
-  "gap": 0.225,
-  "gap95": 0.616
+  "gap": 0.207,
+  "gap95": 0.614
  },
  {
   "size": 4,
@@ -93,7 +93,7 @@
   "duty": 0.49,
   "trunkY": 0.317,
   "gap": 0.294,
-  "gap95": 0.554
+  "gap95": 0.552
  },
  {
   "size": 4,
@@ -109,7 +109,7 @@
   "duty": 0.34,
   "trunkY": 0.314,
   "gap": 0.474,
-  "gap95": 0.905
+  "gap95": 0.904
  },
  {
   "size": 4,
@@ -126,5 +126,23 @@
   "trunkY": 0.309,
   "gap": 0.604,
   "gap95": 1.229
+ },
+ {
+  "duel": true,
+  "foxes": 2,
+  "stances": 125,
+  "slipMetres": 0.289,
+  "slipP95": 0.803,
+  "slip": 0.616,
+  "slipRatioP95": 1.711
+ },
+ {
+  "duel": false,
+  "foxes": 7,
+  "stances": 679,
+  "slipMetres": 1.066,
+  "slipP95": 2.578,
+  "slip": 0.411,
+  "slipRatioP95": 1.039
  }
 ]

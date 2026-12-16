@@ -7,13 +7,13 @@
   "gait": "trot",
   "stride": 0.547,
   "stances": 18,
-  "slip": 0.034,
-  "slipMax": 0.046,
+  "slip": 0.02,
+  "slipMax": 0.04,
   "touchdowns": 1,
   "duty": 0.55,
   "trunkY": 0.318,
-  "gap": 0.061,
-  "gap95": 0.169
+  "gap": 0.062,
+  "gap95": 0.171
  },
  {
   "size": 1,
@@ -71,13 +71,13 @@
   "gait": "trot",
   "stride": 2.186,
   "stances": 8,
-  "slip": 0.091,
-  "slipMax": 0.118,
+  "slip": 0.074,
+  "slipMax": 0.079,
   "touchdowns": 1,
   "duty": 0.55,
   "trunkY": 0.308,
-  "gap": 0.263,
-  "gap95": 0.636
+  "gap": 0.274,
+  "gap95": 0.634
  },
  {
   "size": 4,
@@ -92,8 +92,8 @@
   "touchdowns": 1,
   "duty": 0.49,
   "trunkY": 0.317,
-  "gap": 0.305,
-  "gap95": 0.573
+  "gap": 0.307,
+  "gap95": 0.578
  },
  {
   "size": 4,
@@ -108,8 +108,8 @@
   "touchdowns": 1,
   "duty": 0.34,
   "trunkY": 0.314,
-  "gap": 0.476,
-  "gap95": 0.901
+  "gap": 0.477,
+  "gap95": 0.9
  },
  {
   "size": 4,
