@@ -1,0 +1,469 @@
+{
+ "note": "Measurements for docs/market-critique-20261216.md. London: scripts/market-critique.mjs 90; Titan: scripts/market-critique-titan.mjs 60. Node, shared loaded machine; the LOD budget is CPU time, so sample counts vary with load.",
+ "london_before_run1": {
+  "seconds": 90,
+  "people": 150,
+  "elbow": {
+   "samples": 45383,
+   "p5": 32.2,
+   "median": 42,
+   "p95": 50.2,
+   "rangePerCycle": 17.9
+  },
+  "skirtTilt": {
+   "walk": {
+    "n": 24311,
+    "median": -24.1,
+    "p5": -31.7,
+    "p95": -11.1
+   },
+   "stand": {
+    "n": 9808,
+    "median": -23.2,
+    "p5": -31.1,
+    "p95": -10.3
+   },
+   "turn": {
+    "n": 10123,
+    "median": -24.5,
+    "p5": -31.3,
+    "p95": -11
+   },
+   "stopped": {
+    "n": 6558,
+    "median": -27.4,
+    "p5": -31.4,
+    "p95": -11.1
+   }
+  },
+  "hemInNeighbourPct": 1.8,
+  "carriers": {
+   "handsInBoxPct": 94.9,
+   "minGap": 0.4,
+   "boxesMeetPctOfSamples": 8.8
+  },
+  "browse": {
+   "pairs": 0,
+   "minGap": null,
+   "p10": null,
+   "median": null
+  },
+  "standingOverlapPairs": 0,
+  "footSlideCm": {
+   "straight": {
+    "n": 1794,
+    "median": 0.2,
+    "p95": 10.2
+   },
+   "turn": {
+    "n": 129,
+    "median": 7.2,
+    "p95": 21.2
+   }
+  },
+  "goods": {
+   "total": 162,
+   "offCounterMean": 67.6,
+   "offCounterMax": 82,
+   "over3mMax": 29,
+   "atEnd": 66
+  },
+  "cpuMs": {
+   "median": 5.571,
+   "p95": 24.616
+  }
+ },
+ "london_before_run2": {
+  "seconds": 90,
+  "people": 150,
+  "elbow": {
+   "samples": 35978,
+   "p5": 32.2,
+   "median": 42,
+   "p95": 50.2,
+   "rangePerCycle": 17.9
+  },
+  "skirtTilt": {
+   "walk": {
+    "n": 21202,
+    "median": -11,
+    "p5": -13.5,
+    "p95": -10.4
+   },
+   "stand": {
+    "n": 7272,
+    "median": -10.1,
+    "p5": -11.7,
+    "p95": -9.7
+   },
+   "turn": {
+    "n": 7479,
+    "median": -10.9,
+    "p5": -11.9,
+    "p95": -9.6
+   },
+   "stopped": {
+    "n": 6437,
+    "median": -11.1,
+    "p5": -13.6,
+    "p95": -9.7
+   }
+  },
+  "hemInNeighbourPct": 0,
+  "carriers": {
+   "handsInBoxPct": 95.2,
+   "minGap": 0.4,
+   "boxesMeetPctOfSamples": 1.6
+  },
+  "browse": {
+   "pairs": 18,
+   "minGap": 0.7,
+   "p10": 0.7,
+   "median": 0.7
+  },
+  "standingOverlapPairs": 0,
+  "footSlideCm": {
+   "straight": {
+    "n": 1403,
+    "median": 0.2,
+    "p95": 6.9
+   },
+   "turn": {
+    "n": 69,
+    "median": 7.3,
+    "p95": 15
+   }
+  },
+  "goods": {
+   "total": 162,
+   "offCounterMean": 69.6,
+   "offCounterMax": 79,
+   "over3mMax": 27,
+   "atEnd": 66
+  },
+  "cpuMs": {
+   "median": 4.691,
+   "p95": 22.674
+  }
+ },
+ "london_after_run1": {
+  "seconds": 90,
+  "people": 150,
+  "elbow": {
+   "samples": 17893,
+   "p5": 13.5,
+   "median": 24.4,
+   "p95": 30.3,
+   "rangePerCycle": 17.9
+  },
+  "skirtTilt": {
+   "walk": {
+    "n": 9283,
+    "median": -2.1,
+    "p5": -5.8,
+    "p95": 0.1
+   },
+   "stand": {
+    "n": 0,
+    "median": null,
+    "p5": null,
+    "p95": null
+   },
+   "turn": {
+    "n": 1251,
+    "median": 1.8,
+    "p5": -9.4,
+    "p95": 13.7
+   },
+   "stopped": {
+    "n": 633,
+    "median": -1.4,
+    "p5": -18.4,
+    "p95": 4
+   }
+  },
+  "hemInNeighbourPct": 0,
+  "carriers": {
+   "handsInBoxPct": 0,
+   "minGap": 0.9,
+   "boxesMeetPctOfSamples": 0
+  },
+  "browse": {
+   "pairs": 0,
+   "minGap": null,
+   "p10": null,
+   "median": null
+  },
+  "standingOverlapPairs": 0,
+  "footSlideCm": {
+   "straight": {
+    "n": 709,
+    "median": 0.1,
+    "p95": 4.9
+   },
+   "turn": {
+    "n": 19,
+    "median": 3.6,
+    "p95": 563
+   }
+  },
+  "goods": {
+   "total": 162,
+   "offCounterMean": 0,
+   "offCounterMax": 0,
+   "over3mMax": 0,
+   "atEnd": 0
+  },
+  "cpuMs": {
+   "median": 7.283,
+   "p95": 24.098
+  }
+ },
+ "london_after_run2": {
+  "seconds": 90,
+  "people": 150,
+  "elbow": {
+   "samples": 39060,
+   "p5": 12.7,
+   "median": 24.6,
+   "p95": 31,
+   "rangePerCycle": 19.4
+  },
+  "skirtTilt": {
+   "walk": {
+    "n": 21632,
+    "median": -1.9,
+    "p5": -5.4,
+    "p95": 0.3
+   },
+   "stand": {
+    "n": 9065,
+    "median": -0.5,
+    "p5": -0.6,
+    "p95": 1.1
+   },
+   "turn": {
+    "n": 7030,
+    "median": 1.7,
+    "p5": -3.7,
+    "p95": 7.6
+   },
+   "stopped": {
+    "n": 8943,
+    "median": 0.2,
+    "p5": -6.9,
+    "p95": 3.3
+   }
+  },
+  "hemInNeighbourPct": 0,
+  "carriers": {
+   "handsInBoxPct": 0,
+   "minGap": 0.7,
+   "boxesMeetPctOfSamples": 1.1
+  },
+  "browse": {
+   "pairs": 229,
+   "minGap": 0.8,
+   "p10": 0.8,
+   "median": 0.9
+  },
+  "standingOverlapPairs": 0,
+  "footSlideCm": {
+   "straight": {
+    "n": 1421,
+    "median": 0.1,
+    "p95": 4.7
+   },
+   "turn": {
+    "n": 47,
+    "median": 2.8,
+    "p95": 8.3
+   }
+  },
+  "goods": {
+   "total": 162,
+   "offCounterMean": 0,
+   "offCounterMax": 0,
+   "over3mMax": 0,
+   "atEnd": 0
+  },
+  "cpuMs": {
+   "median": 5.203,
+   "p95": 21.422
+  }
+ },
+ "london_after_final": {
+  "seconds": 90,
+  "people": 150,
+  "elbow": {
+   "samples": 23667,
+   "p5": 12.7,
+   "median": 24.3,
+   "p95": 30.7,
+   "rangePerCycle": 18.6
+  },
+  "skirtTilt": {
+   "walk": {
+    "n": 15501,
+    "median": -1.9,
+    "p5": -5.1,
+    "p95": 0.1
+   },
+   "stand": {
+    "n": 838,
+    "median": -0.3,
+    "p5": -0.5,
+    "p95": 0.5
+   },
+   "turn": {
+    "n": 2496,
+    "median": 1.3,
+    "p5": -5.1,
+    "p95": 11.9
+   },
+   "stopped": {
+    "n": 1928,
+    "median": 0.1,
+    "p5": -16.4,
+    "p95": 4.3
+   }
+  },
+  "hemInNeighbourPct": 0,
+  "carriers": {
+   "handsInBoxPct": 0,
+   "minGap": 1.1,
+   "boxesMeetPctOfSamples": 0
+  },
+  "browse": {
+   "pairs": 0,
+   "minGap": null,
+   "p10": null,
+   "median": null
+  },
+  "standingOverlapPairs": 0,
+  "footSlideCm": {
+   "straight": {
+    "n": 856,
+    "median": 0.1,
+    "p95": 4.8
+   },
+   "turn": {
+    "n": 15,
+    "median": 2.5,
+    "p95": 7.7
+   }
+  },
+  "goods": {
+   "total": 162,
+   "offCounterMean": 0,
+   "offCounterMax": 0,
+   "over3mMax": 0,
+   "atEnd": 0
+  },
+  "cpuMs": {
+   "median": 7.682,
+   "p95": 27.118
+  }
+ },
+ "titan_before": {
+  "seconds": 60,
+  "kindsSeen": {
+   "loper": 22,
+   "glider": 6,
+   "android": 5,
+   "exo": 11
+  },
+  "headYawDeg": {
+   "walkP50": 4.8,
+   "walkP95": 63.4,
+   "walkMax": 111.4,
+   "standP95": 66.1,
+   "standMax": 128.9,
+   "over55Pct": 7.9
+  },
+  "headingRateDegS": {
+   "p50": 1.6,
+   "p95": 166.7,
+   "max": 465
+  },
+  "headingAccelDegS2": {
+   "p95": 109.8,
+   "p99": 10513.1,
+   "max": 33591.7
+  },
+  "carrySwitchCm": {
+   "n": 2,
+   "max": 33.3
+  }
+ },
+ "titan_after": {
+  "seconds": 60,
+  "kindsSeen": {
+   "loper": 23,
+   "glider": 7,
+   "android": 5,
+   "exo": 10
+  },
+  "headYawDeg": {
+   "walkP50": 5.6,
+   "walkP95": 33.8,
+   "walkMax": 45.5,
+   "standP95": 53.4,
+   "standMax": 55,
+   "over55Pct": 1.6
+  },
+  "headingRateDegS": {
+   "p50": 2.2,
+   "p95": 112.1,
+   "max": 183.2
+  },
+  "headingAccelDegS2": {
+   "p95": 814.4,
+   "p99": 1532,
+   "max": 9757.7
+  },
+  "carrySwitchCm": {
+   "n": 1,
+   "max": 2.7
+  }
+ },
+ "titan_after_final": {
+  "seconds": 60,
+  "kindsSeen": {
+   "loper": 23,
+   "glider": 6,
+   "android": 4,
+   "exo": 10
+  },
+  "headYawDeg": {
+   "walkP50": 5.3,
+   "walkP95": 30.4,
+   "walkMax": 45.5,
+   "standP95": 55,
+   "standMax": 55,
+   "over55Pct": 2
+  },
+  "headingRateDegS": {
+   "p50": 2,
+   "p95": 111.8,
+   "max": 550
+  },
+  "headingAccelDegS2": {
+   "p95": 705.5,
+   "p99": 1367.5,
+   "max": 22001.6
+  },
+  "carrySwitchCm": {
+   "n": 2,
+   "max": 2.4
+  }
+ },
+ "characters_cpu_150": {
+  "before": [
+   "count eye      median   p95     max     minds  crowd  pose   physics  near mid far  rings(m)\n150   market    0.41   19.32   69.05    0.29   0.34   1.04   0.42     0  21 129  110/36px\n150   street    4.47   21.27   70.01    0.23   1.00   2.57   0.79    10  91  49  130/43px\n"
+  ],
+  "after": [
+   "count eye      median   p95     max     minds  crowd  pose   physics  near mid far  rings(m)\n150   market    0.65   23.41   64.09    0.28   0.47   1.04   1.17     0  19 131  110/36px\n150   street    5.29   21.38   65.11    0.16   0.94   2.68   0.81    20  91  39  131/43px\n"
+  ]
+ }
+}
