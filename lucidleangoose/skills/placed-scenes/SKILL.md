@@ -228,6 +228,21 @@ achievements".
   Parkie by 166 px (2026-12-16).
 - **The gateway** (Parkie 17, `world.cross`, the gate `parkie_gate`, the plate that sets `earth1_righted`): the parkie
   skill and section 0h. A crossing and a righting share one dip (`createDip` keys: `'body'`, `'state'`).
+- **Kept between visits** (2026-12-16; owner: "Achievements-yes. We should store state in lws pods via foafos.").
+  The list is `GOOSE_KEEPS` (story-world.js) = the goose row's `variables.keep`
+  (inklet/finkapp/apps/goose.jsonld); story-world.test.js fails if they differ. A new achievement or gate that should
+  survive a reload goes on BOTH lists (and on the row's read and write lists, or the shell will not keep it). Places
+  and the body (`goose_here`, `goose_body`) are not kept on purpose: a visit starts where its link says.
+  - In foafos the page keeps NOTHING: the shell (FoafKeep, packages/foafos/src/keep.mjs) writes
+    `apps/goose/kept-state.jsonld` to the person's pod, else its own store, and sets the values back in the story
+    (`world.var`) and the world when the story opens the world again. The page is an opaque origin there; any
+    `localStorage` call in world mode throws.
+  - On its own (top-level) the page keeps them in localStorage (`src/engine/kept-vars.js`, key
+    `lucidgoose.kept-state`, the same kept-state document), restores them at boot before any world loads, and shows
+    a chip (`src/kept-ui.js`) once something is kept. Clear also removes the kept variables from the page.
+  - A headless check of state that needs a world (`set_story_var` refuses "No world is open yet"): wait for
+    `window.lucidGoose.world`, not only for `window.lucidGoose.tools` (scripts/kept-browser.mjs).
+  - Design and tests: docs/pod-achievements-20261216.md.
 
 ## Retiring a separate scene into a place (done for `#arctic`, `#sparring`)
 
