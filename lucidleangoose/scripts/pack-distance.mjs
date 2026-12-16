@@ -49,7 +49,7 @@ export async function comparePack(page, record, out) {
       fieldMode: stage.fieldMode, halfFields: stage.halfFields,
       back: back.toArray(), targetM: target.toArray(), sun: sun.toArray(),
       tests: [{ pixels: nearPx * 0.9, levels: ['near', 'mid'] }, { pixels: midPx * 0.9, levels: ['mid', 'far'] }] }
-    window.packFrame = async ({ pixels, eye, level, pack }) => {
+    window.packFrame = async ({ pixels, eye, level, pack, dt }) => {
       const distance = p.body.H * focus / pixels
       camera.position.copy(target).addScaledVector(back, distance)
       camera.lookAt(target)
@@ -58,10 +58,10 @@ export async function comparePack(page, record, out) {
       p.px = pixels
       p.lod = level
       p.dress.features = pack ? features : features & ~FEATURE.Pack
-      crowd.update({ dt: 0 })
-      const counts = crowd.update({ dt: FADE })
+      if (dt == null) crowd.update({ dt: 0 })
+      const counts = crowd.update({ dt: dt ?? FADE })
       for (const child of crowd.root.children) if (child.fieldFleet) child.fieldFleet.lights[0] = spec.light.lamp
-      if (level === 'hidden' ? counts.people !== 0 : counts.people !== 1 || counts[level] !== 1 || counts.fading) throw Error(JSON.stringify(counts))
+      if (level === 'hidden' ? counts.people !== 0 : counts.people !== 1 || p.dl !== level || (dt == null && (counts[level] !== 1 || counts.fading))) throw Error(JSON.stringify(counts))
       const ch = stage.timing.channel('page')
       ch.draws.reset()
       ch.triangles.reset()
@@ -72,12 +72,20 @@ export async function comparePack(page, record, out) {
         await new Promise(resolve => setTimeout(resolve, 5))
       }
       if (fault) throw fault
+      if (window.packSequence) {
+        window.packSequence.push(canvas.getContext('2d').getImageData(0, 0, width, height).data)
+        return { progress: p.fa, fading: counts.fading, draws: ch.draws.summary().max, triangles: ch.triangles.summary().max }
+      }
       return { image: canvas.toDataURL(), distance, eyeM: camera.position.toArray(), draws: ch.draws.summary().max,
         triangles: ch.triangles.summary().max, regions: counts.regions }
     }
     return shot
   }, { spec: record.shot, ipd, meshScale })
   record.setup = { ...setup, threshold }
+  if (process.argv.includes('--fade')) {
+    const { measureFade } = await import('./pack-fade.mjs')
+    return measureFade(page, record, out)
+  }
   record.changesOfLevel = []
   const points = {}
   for (const { pixels, levels } of setup.tests) for (const eye of [-1, 1]) for (const level of levels) {
