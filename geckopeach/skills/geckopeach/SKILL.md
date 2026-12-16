@@ -1256,7 +1256,7 @@ on engine renders; `scripts/fit.py`: render ARCTIC texts with knobs and print en
 - Prosody 3 (2026-12-16; docs/geckopeach-prosody3-20261216.md,
   https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody3-20261216.md; data
   `research/prosody3-20261216/`). ADOPTED per voice in `voice.plan.VOICE_KNOBS`: woman effortStart 1.4 (onset boost,
-  no fall: UTMOS22 +0.034 ± 0.001, four-judge mean -0.12 ± 0.22), girl 1.4/-1.4 (+0.044 ± 0.003, mean -0.33 ± 0.27);
+  no fall: UTMOS22 +0.033 ± 0.001, four-judge mean -0.16 ± 0.20 on the coda-d base), girl 1.4/-1.4 (+0.044 ± 0.003, mean -0.33 ± 0.27);
   150 sentences, no cell worse by 2 SE. NOT adopted: man (A1/O1 with the F0 part: Whisper clean +2.2/+2.5 > 2 SE;
   effort only: mean +0.36 ± 0.26, or Whisper tel +1.9 ± 0.7), boy (1.4/-1.4: mean +0.46 ± 0.24; onset only:
   Parakeet tel +1.7 ± 0.8). A per-voice `plan` knob wins over the global knob: a tuner's global `effortStart` no longer

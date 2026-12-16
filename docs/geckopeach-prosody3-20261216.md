@@ -79,7 +79,19 @@ prosody change that UTMOS22 rewards.
 | Moonshine base | 27.2 > 27.3 (+0.2 ± 0.7) | 33.5 > 34.7 (+1.2 ± 0.8) |
 | HuBERT large | 23.1 > 23.3 (+0.3 ± 0.2) | 29.5 > 28.6 (-0.9 ± 0.5) |
 
-Mean -0.12 ± 0.22; no cell worse by 2 SE; UTMOS22 3.526 > 3.559 (+0.034 ± 0.001). A1 for the woman (slt fit with
+Mean -0.12 ± 0.22; no cell worse by 2 SE; UTMOS22 3.526 > 3.559 (+0.034 ± 0.001).
+
+Judged again after master took the woman's coda-d change (velum shut in /b d g/ after a nasal, 7558f788): B2 = that
+master, O2 = B2 with effortStart 1.4 (`runs/B2`, `runs/O2`, `O2-vs-B2-woman-4judges.txt`):
+
+| judge | clean | tel |
+|---|---|---|
+| Whisper small.en | 17.7 > 17.8 (+0.2 ± 0.2) | 23.7 > 23.0 (-0.8 ± 0.6) |
+| Parakeet-TDT | 10.7 > 10.9 (+0.3 ± 0.4) | 18.4 > 17.0 (-1.5 ± 0.7) |
+| Moonshine base | 27.3 > 27.7 (+0.3 ± 0.8) | 33.9 > 34.8 (+0.9 ± 0.8) |
+| HuBERT large | 22.8 > 23.0 (+0.2 ± 0.2) | 29.1 > 28.3 (-0.9 ± 0.5) |
+
+Mean -0.16 ± 0.20; no cell worse by 2 SE; UTMOS22 3.531 > 3.563 (+0.033 ± 0.001). A1 for the woman (slt fit with
 the final fall, 1.4/-1.4/0) failed: Parakeet clean +1.1 ± 0.4 (the same cell N1 lost in prosody2: so the cost is the
 level fall over the phrase, not the extra drop on the last vowel).
 
@@ -113,15 +125,17 @@ already failed). UTMOS22 +0.025 ± 0.001.
 | voice | decision | change (voice.plan.VOICE_KNOBS in `src/voices.js`) | UTMOS22 | four-judge mean |
 |---|---|---|---|---|
 | man | not adopted | none | (A1 +0.114 ± 0.008) | (A1 +0.66 ± 0.39, Whisper clean +2.2 ± 1.0) |
-| woman | ADOPTED | effortStart 1.4 | +0.034 ± 0.001 | -0.12 ± 0.22 |
+| woman | ADOPTED | effortStart 1.4 | +0.033 ± 0.001 (coda-d base) | -0.16 ± 0.20 (coda-d base) |
 | boy | not adopted | none | (A1 +0.046 ± 0.002) | (A1 +0.46 ± 0.24) |
 | girl | ADOPTED | effortStart 1.4, effortEnd -1.4 | +0.044 ± 0.003 | -0.33 ± 0.27 |
 
-Renders with the new defaults are byte-identical to the judged renders (checked on sentence 7 for all four voices).
+Renders with the new defaults were byte-identical to the judged renders (checked on sentence 7 for all four voices,
+before the coda-d rebase; the woman was then judged again on the new base, above). The girl's voice did not change in
+that rebase.
 Global `VOICE_KNOBS.effort*` stay 0; a per-voice `plan` override wins over a global knob, so a tuner that sets
 `VOICE_KNOBS.effortStart` no longer moves the woman or the girl.
 
-Clips (64 kbps MP3, before = master before this work, after = the adopted setting or, for a voice not adopted, the
+Clips (64 kbps MP3, rendered on master 213d5048 with the coda-d change; before = that master, after = the adopted setting or, for a voice not adopted, the
 variant judged; Harvard large-set sentences 7 "The young girl gave no clear response.", 120 "Steam hissed from the
 broken valve.", 44 "The play seems dull and quite stupid."):
 - man 7: https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-7-before.mp3 and https://danbri.github.io/glitchcan-minigam/geckopeach/research/prosody3-20261216/clips/man-7-after.mp3 (after = A1, not adopted)
