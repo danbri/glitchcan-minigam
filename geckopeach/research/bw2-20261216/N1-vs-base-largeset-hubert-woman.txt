@@ -1,0 +1,1 @@
+woman HuBERT, 150 large-set sentences (base -> noseViscous 1): clean 23.2 -> 23.1 (-0.2 ± 0.3), tel 30.3 -> 29.5 (-0.9 ± 0.4)

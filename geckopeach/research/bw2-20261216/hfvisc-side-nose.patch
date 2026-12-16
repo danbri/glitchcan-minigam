@@ -1,0 +1,309 @@
+diff --git a/geckopeach/src/tract-core.js b/geckopeach/src/tract-core.js
+index 64fc80f2..a1abc540 100644
+--- a/geckopeach/src/tract-core.js
++++ b/geckopeach/src/tract-core.js
+@@ -71,7 +71,45 @@ export const ACOUSTIC = {
+   wallRes: 1000, // dyn s/cm^3
+   wallEvery: 3, // junctions
+   wallMinA: 1, // cm^2: the wall perimeter is at least that of this area (a closure still has walls)
++  // Frequency-rising boundary-layer loss, distributed (2026-12-16, bandwidth work 2; the geckopeach skill, "Bandwidths
++  // 2"). Viscous and thermal losses grow as sqrt(f) and as perimeter / area, so B2 and B3 widen more than B1, most in
++  // narrow sections. `viscous` above is flat in frequency. This adds the rise: every hfViscEvery-th section passes its
++  // waves through a first-order high shelf in w = z^2 (1 at DC, 1 - d far above hfViscHz), d = 1 - exp(-hfVisc
++  // hfViscEvery dx / r) for that section's radius r. Minimum phase and small, so it adds almost no delay; transfer.js and
++  // the WGSL include it exactly. 0 = off.
++  hfVisc: 0,
++  hfViscHz: 2000,
++  hfViscEvery: 3,
++  // Boundary-layer loss in the piriform branch (2026-12-16, bandwidth work 2): 1 = each fossa (area sideArea / 2)
++  // loses as a tract section of that area (sectionLoss), as the main tract does; 0 = flat `loss` only (before).
++  sideViscous: 0,
++  // Boundary-layer loss in the nose (2026-12-16, bandwidth work 2): each nasal section loses as sectionLoss of its area
++  // times noseViscous more viscous loss (the nasal passages have far more wall per area than a round tube). 0 = flat
++  // `loss` only (before). The closed form (velum closed) does not see the nose.
++  noseViscous: 0,
+ }
++
++// Sections that carry the distributed high-frequency loss (ACOUSTIC.hfVisc), and its shelf for a section of area A:
++// H(w) = k (1 - p/w) / (1 - q/w), H(1) = 1, H(-1) = 1 - d (as glottalShelf). Returns [k, p, q].
++export function hfSections(n) {
++  if (!ACOUSTIC.hfVisc) return []
++  const out = []
++  for (let i = 1; i < n; i += ACOUSTIC.hfViscEvery) out.push(i)
++  return out
++}
++export function hfShelf(A, fs, out = new Float64Array(3)) {
++  const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
++  const d = 1 - Math.exp((-ACOUSTIC.hfVisc * ACOUSTIC.hfViscEvery * sectionLength(fs)) / r)
++  const q = Math.exp((-2 * Math.PI * ACOUSTIC.hfViscHz) / fs)
++  const a = ((1 - d) * (1 + q)) / (1 - q)
++  const p = (a - 1) / (a + 1)
++  out[0] = (1 - q) / (1 - p)
++  out[1] = p
++  out[2] = q
++  return out
++}
++// Per-step loss in the piriform branch.
++export const sideLoss = (fs) => (ACOUSTIC.sideViscous ? sectionLoss(ACOUSTIC.sideArea / 2, fs) : ACOUSTIC.loss)
+ export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
+ 
+ // Wall ports (ACOUSTIC.wall) of an n-section tract: junction indices (not the velum or side-branch junctions).
+@@ -559,6 +597,7 @@ export class Tract {
+       const d = x < 0.5 ? 0.4 + 1.6 * 2 * x : 0.5 + 1.5 * 2 * (1 - x)
+       this.NA[i] = Math.min(1.9, d) ** 2
+     }
++    this.NG = new Float64Array(this.nn).fill(this.loss) // per-section loss in the nose (ACOUSTIC.noseViscous)
+     this.setNoseJunctions()
+     this.velumArea = 0
+     this.lipOut = 0
+@@ -593,6 +632,19 @@ export class Tract {
+     this.shX = new Float64Array(2) // input and output two steps back, by step parity
+     this.shY = new Float64Array(2)
+     this.shPar = 0
++    // Distributed high-frequency boundary loss (ACOUSTIC.hfVisc): shelves on sections hs, interpolated p and k.
++    this.hs = Int32Array.from(hfSections(n))
++    const nh = this.hs.length
++    this.hq = Math.exp((-2 * Math.PI * ACOUSTIC.hfViscHz) / fs)
++    this.hp = new Float64Array(nh)
++    this.hk = new Float64Array(nh).fill(1)
++    this.hpOld = new Float64Array(nh)
++    this.hpNew = new Float64Array(nh)
++    this.hX = new Float64Array(4 * nh) // [R, L] x parity: input two steps back
++    this.hY = new Float64Array(4 * nh) // output two steps back
++    this.hPar = 0
++    this.hC = new Float64Array(3)
++    this.sideG = sideLoss(fs)
+   }
+   subglottalSetup(len, n) {
+     const m = 2 * Math.max(1, Math.round(len * n))
+@@ -603,7 +655,14 @@ export class Tract {
+       this.subG = this.loss ** m // the trachea's wall loss over a round trip (flat loss per step)
+     }
+   }
++  noseLoss(A) {
++    const v = ACOUSTIC.noseViscous
++    if (!v) return this.loss
++    const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
++    return this.loss * Math.exp((-ACOUSTIC.viscous * v * sectionLength(this.fs)) / r)
++  }
+   setNoseJunctions() {
++    for (let i = 1; i < this.nn; i++) this.NG[i] = this.noseLoss(this.NA[i])
+     for (let i = 1; i < this.nn; i++) {
+       const a = this.NA[i - 1]
+       const b = this.NA[i]
+@@ -640,6 +699,10 @@ export class Tract {
+       this.wS1New[j] = this.sA[i - 1]
+       this.wS2New[j] = this.sA[i]
+     }
++    for (let j = 0; j < this.hs.length; j++) {
++      this.hpOld[j] = this.hp[j]
++      this.hpNew[j] = hfShelf(this.A[this.hs[j]], this.fs, this.hC)[1]
++    }
+     this.lipReflection = lipReflectionFor(this.A[this.n - 1])
+     if (this.radiation) lipFilter(this.A[this.n - 1], this.fs, this.lipF)
+     this.velumArea = Math.max(0, velumArea)
+@@ -648,6 +711,7 @@ export class Tract {
+     const b = this.NA[1]
+     this.nk[1] = (a - b) / (a + b)
+     this.nt[1] = Math.sqrt(Math.max(0, 1 - this.nk[1] ** 2))
++    this.NG[0] = this.noseLoss(Math.max(a, 0.05))
+   }
+   // Linear steps between two points on the unit circle stay inside it, so
+   // the interpolated junction is passive too.
+@@ -657,6 +721,11 @@ export class Tract {
+       this.t[i] = this.tOld[i] + (this.tNew[i] - this.tOld[i]) * f
+     }
+     if (this.perSection) for (let i = 0; i < this.n; i++) this.gs[i] = this.gOld[i] + (this.gNew[i] - this.gOld[i]) * f
++    for (let j = 0; j < this.hs.length; j++) {
++      const p = this.hpOld[j] + (this.hpNew[j] - this.hpOld[j]) * f
++      this.hp[j] = p
++      this.hk[j] = (1 - this.hq) / (1 - p)
++    }
+     for (let j = 0; j < this.wj.length; j++) {
+       this.wAw[j] = this.wAwOld[j] + (this.wAwNew[j] - this.wAwOld[j]) * f
+       this.wS1[j] = this.wS1Old[j] + (this.wS1New[j] - this.wS1Old[j]) * f
+@@ -754,7 +823,7 @@ export class Tract {
+       oR[p] = s2 * pj - L[p]
+       oL[p] = s1 * pj - R[p - 1]
+       sIn = ss * pj - SL[0]
+-      const g0 = this.loss
++      const g0 = this.sideG
+       const end = SR[ns - 1]
+       for (let j = ns - 1; j > 0; j--) SR[j] = SR[j - 1] * g0
+       SR[0] = sIn * g0
+@@ -778,6 +847,30 @@ export class Tract {
+         R[i] = oR[i] * g
+         L[i] = oL[i + 1] * g
+       }
++    // Distributed high-frequency loss: y = k (x - p x2) + q y2 on R and L of each listed section (x2, y2 two steps back).
++    const nh = this.hs.length
++    if (nh) {
++      const q = this.hq
++      const o = (this.hPar ^= 1) * 2 * nh
++      const hX = this.hX
++      const hY = this.hY
++      for (let j = 0; j < nh; j++) {
++        const i = this.hs[j]
++        const k = this.hk[j]
++        const p = this.hp[j]
++        const m = o + 2 * j
++        let x = R[i]
++        let y = k * (x - p * hX[m]) + q * hY[m]
++        hX[m] = x
++        hY[m] = y
++        R[i] = y
++        x = L[i]
++        y = k * (x - p * hX[m + 1]) + q * hY[m + 1]
++        hX[m + 1] = x
++        hY[m + 1] = y
++        L[i] = y
++      }
++    }
+     // Radiated volume velocity, U = A (p+ - p-) / rho c with p- = r p+ at the
+     // opening, here sqrt(A) times the normalised wave; zero when the lips close.
+     if (this.radiation) {
+@@ -805,9 +898,10 @@ export class Tract {
+       nR[i] = nt[i] * a - nk[i] * b
+       nL[i] = nk[i] * a + nt[i] * b
+     }
++    const NG = this.NG
+     for (let i = 0; i < nn; i++) {
+-      NR[i] = nR[i] * g
+-      NL[i] = nL[i + 1] * g
++      NR[i] = nR[i] * NG[i]
++      NL[i] = nL[i + 1] * NG[i]
+     }
+     this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
+     return (this.lipOut + this.noseOut) * ACOUSTIC.outGain
+diff --git a/geckopeach/src/transfer.js b/geckopeach/src/transfer.js
+index c8564e6b..7647a0db 100644
+--- a/geckopeach/src/transfer.js
++++ b/geckopeach/src/transfer.js
+@@ -12,7 +12,7 @@
+ // (volume velocity at the lips, as tract-core.js radiates).
+ // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
+ 
+-import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
++import { hfSections, hfShelf, sideLoss, wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+ 
+ // lipReflection null: from the lip area, as tract-core.js does (the radiation
+ // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
+@@ -30,7 +30,33 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
+   const g = o.loss ?? ACOUSTIC.loss
+   // Per-section loss (ACOUSTIC.viscous): gi(i) for section i, as Tract runs it.
+   const per = o.loss == null && ACOUSTIC.viscous > 0
+-  const gi = per ? (i) => sectionLoss(areas[i], fs) : () => g
++  const gi0 = per ? (i) => sectionLoss(areas[i], fs) : () => g
++  // Distributed high-frequency loss (ACOUSTIC.hfVisc): section i's loss is gi0(i) H_i(w), complex. gim(i) its imaginary part.
++  const hfs = o.loss == null ? hfSections(n) : []
++  let gi = gi0
++  let gim = () => 0
++  if (hfs.length) {
++    const re = new Float64Array(n)
++    const im = new Float64Array(n)
++    const wr = Math.cos(2 * th)
++    const wi = Math.sin(2 * th)
++    for (let i = 0; i < n; i++) re[i] = gi0(i)
++    for (const i of hfs) {
++      const [k, p, q] = hfShelf(areas[i], fs, shC)
++      // k (1 - p/w) / (1 - q/w), 1/w = wr - j wi
++      const nr = 1 - p * wr
++      const ni = p * wi
++      const dr = 1 - q * wr
++      const di = q * wi
++      const dd = dr * dr + di * di
++      const hr = (k * (nr * dr + ni * di)) / dd
++      const hi = (k * (ni * dr - nr * di)) / dd
++      im[i] = re[i] * hi
++      re[i] *= hr
++    }
++    gi = (i) => re[i]
++    gim = (i) => im[i]
++  }
+   // Lip reflection rl (complex): constant, or the radiation filter at z.
+   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
+   let rli = 0
+@@ -54,7 +80,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
+   let Gi0 = 0
+   if (sa0 > 0) {
+     const m2 = 2 * sideSections(n)
+-    const mag = g ** m2
++    const mag = (o.loss == null ? sideLoss(fs) : g) ** m2
+     Gr0 = mag * Math.cos(m2 * th)
+     Gi0 = -mag * Math.sin(m2 * th)
+   }
+@@ -81,15 +107,24 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
+   let Rr = 1
+   let Ri = 0
+   // L[n-1] = g/z * rl
+-  let Lr = gi(n - 1) * (zr * rlr + zi * rli)
+-  let Li = gi(n - 1) * (zr * rli - zi * rlr)
++  // L[n-1] = g/z * rl (g complex: gi + j gim)
++  let ar = gi(n - 1)
++  let ai = gim(n - 1)
++  let xr = zr * rlr + zi * rli
++  let xi = zr * rli - zi * rlr
++  let Lr = ar * xr - ai * xi
++  let Li = ar * xi + ai * xr
+   for (let i = n - 1; i >= 1; i--) {
+     const a = areas[i - 1]
+     const b = areas[i]
+     // zR/g: the junction's output into section i
+-    const gc = gi(i)
+-    const zRr = (zr * Rr - zi * Ri) / gc
+-    const zRi = (zr * Ri + zi * Rr) / gc
++    ar = gi(i)
++    ai = gim(i)
++    const dg = ar * ar + ai * ai
++    xr = zr * Rr - zi * Ri
++    xi = zr * Ri + zi * Rr
++    const zRr = (xr * ar + xi * ai) / dg
++    const zRi = (xi * ar - xr * ai) / dg
+     let pr, pi, tr, ti
+     const isWall = wset && wset.has(i)
+     if (i === sp || isWall) {
+@@ -120,16 +155,18 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
+       tr = k * pr + (1 - k) * Lr
+       ti = k * pi + (1 - k) * Li
+     }
+-    const gp = gi(i - 1)
+-    Lr = gp * (zr * tr + zi * ti)
+-    Li = gp * (zr * ti - zi * tr)
++    ar = gi(i - 1)
++    ai = gim(i - 1)
++    xr = zr * tr + zi * ti
++    xi = zr * ti - zi * tr
++    Lr = ar * xr - ai * xi
++    Li = ar * xi + ai * xr
+     Rr = pr
+     Ri = pi
+   }
+-  const g0 = gi(0)
+   // Glottal-end high shelf (ACOUSTIC.hfLoss): rg H(w) L[0], H = k (1 - p/w) / (1 - q/w), w = z^2.
+   let gr = o.glottalReflection
+-  let gim = 0
++  let gmi = 0
+   if (glottalShelf(fs, shC)) {
+     const [k, p, q] = shC
+     const wr = Math.cos(2 * th) // 1/w = cos 2th - j sin 2th (w = z^2, as the lip filter)
+@@ -140,10 +177,17 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
+     const di = q * wi
+     const dd = dr * dr + di * di
+     gr = (o.glottalReflection * k * (nr * dr + ni * di)) / dd
+-    gim = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
++    gmi = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
+   }
+-  const Sr = (zr * Rr - zi * Ri) / g0 - (gr * Lr - gim * Li)
+-  const Si = (zr * Ri + zi * Rr) / g0 - (gr * Li + gim * Lr)
++  ar = gi(0)
++  ai = gim(0)
++  const d0 = ar * ar + ai * ai
++  xr = zr * Rr - zi * Ri
++  xi = zr * Ri + zi * Rr
++  const z0r = (xr * ar + xi * ai) / d0
++  const z0i = (xi * ar - xr * ai) / d0
++  const Sr = z0r - (gr * Lr - gmi * Li)
++  const Si = z0i - (gr * Li + gmi * Lr)
+   return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
+ }
+ 

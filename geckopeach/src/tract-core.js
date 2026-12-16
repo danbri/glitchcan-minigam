@@ -71,6 +71,12 @@ export const ACOUSTIC = {
   wallRes: 1000, // dyn s/cm^3
   wallEvery: 3, // junctions
   wallMinA: 1, // cm^2: the wall perimeter is at least that of this area (a closure still has walls)
+  // Boundary-layer loss in the nose (2026-12-16, bandwidth work 2; the geckopeach skill, "Nasal losses"). Until then the
+  // nasal branch (and the piriform branch) had the flat `loss` only, so a nasal murmur or a nasalised vowel rang with
+  // narrow resonances while the oral tract lost viscous / r per cm. Each nasal section now loses as the oral sections
+  // do: loss times exp(-viscous noseViscous dx / r), r from its area (the velum port included). 0 = flat only (before).
+  // The closed form (velum closed) does not see the nose, so the vowels need no retraining.
+  noseViscous: 1,
 }
 export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
 
@@ -559,6 +565,7 @@ export class Tract {
       const d = x < 0.5 ? 0.4 + 1.6 * 2 * x : 0.5 + 1.5 * 2 * (1 - x)
       this.NA[i] = Math.min(1.9, d) ** 2
     }
+    this.NG = new Float64Array(this.nn).fill(this.loss) // per-section loss in the nose (ACOUSTIC.noseViscous)
     this.setNoseJunctions()
     this.velumArea = 0
     this.lipOut = 0
@@ -603,7 +610,14 @@ export class Tract {
       this.subG = this.loss ** m // the trachea's wall loss over a round trip (flat loss per step)
     }
   }
+  noseLoss(A) {
+    const v = ACOUSTIC.noseViscous
+    if (!v) return this.loss
+    const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
+    return this.loss * Math.exp((-ACOUSTIC.viscous * v * sectionLength(this.fs)) / r)
+  }
   setNoseJunctions() {
+    for (let i = 1; i < this.nn; i++) this.NG[i] = this.noseLoss(this.NA[i])
     for (let i = 1; i < this.nn; i++) {
       const a = this.NA[i - 1]
       const b = this.NA[i]
@@ -648,6 +662,7 @@ export class Tract {
     const b = this.NA[1]
     this.nk[1] = (a - b) / (a + b)
     this.nt[1] = Math.sqrt(Math.max(0, 1 - this.nk[1] ** 2))
+    this.NG[0] = this.noseLoss(Math.max(a, 0.05)) // velum port: area floor 0.05 cm^2 (as screened)
   }
   // Linear steps between two points on the unit circle stay inside it, so
   // the interpolated junction is passive too.
@@ -805,9 +820,10 @@ export class Tract {
       nR[i] = nt[i] * a - nk[i] * b
       nL[i] = nk[i] * a + nt[i] * b
     }
+    const NG = this.NG
     for (let i = 0; i < nn; i++) {
-      NR[i] = nR[i] * g
-      NL[i] = nL[i + 1] * g
+      NR[i] = nR[i] * NG[i]
+      NL[i] = nL[i + 1] * NG[i]
     }
     this.noseOut = NR[nn - 1] * (1 - this.noseReflection) * Math.sqrt(this.NA[nn - 1]) * 0.33 * K.nasalGain
     return (this.lipOut + this.noseOut) * ACOUSTIC.outGain

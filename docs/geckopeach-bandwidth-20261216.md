@@ -130,3 +130,119 @@ Scratch tools in `geckopeach/research/bandwidth-20261216/tools/` (paths point at
     python3 -I tools/dns.py <ab> B2 W07          # DNSMOS SIG / OVRL, paired
 
 UTMOS22 screen files: `research/bandwidth-20261216/scores-utmos22-*.json` (conditions as named in NOTES.md).
+
+## Bandwidths, part 2: where the B2/B3 damping goes, and the nasal losses (2026-12-16, later)
+
+Question: after the walls, B1 is near real speech but B2/B3 stay narrower than CMU ARCTIC bdl/slt. Find the physical
+cause and fix it physically. Data, tools, scores: https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/bw2-20261216
+
+### Result
+
+Adopted: **boundary-layer loss in the nasal branch**, `ACOUSTIC.noseViscous` 1 (`src/tract-core.js`). Until now the
+nose (and the piriform branch) had only the flat `loss` per step, while every oral section also lost `viscous / r` per
+cm. Now each nasal section loses as an oral section of the same area does. The closed form and the trained vowels have
+the velum closed, so transfer.js, the WGSL and vowels.json do not change (time domain against closed form still 0.0000
+dB). Not adopted: every loss that widens the oral B2/B3 (below); UTMOS22 fell with each one.
+
+50 Harvard sentences (harness TRAIN + HELDOUT + HELDOUT2), master 6865662c against noseViscous 1, 16 kHz, paired
+bootstrap SE over sentences (2000 draws):
+
+| voice | UTMOS22 (d +- SE) | DNSMOS SIG d | DNSMOS OVRL d | held-out 30: UTMOS22 d |
+|---|---|---|---|---|
+| man | 3.596 -> 3.605 (+0.009 +- 0.002) | +0.001 +- 0.001 | +0.001 +- 0.001 | +0.008 +- 0.003 |
+| woman | 3.515 -> 3.530 (+0.014 +- 0.004) | +0.001 +- 0.001 | +0.002 +- 0.001 | +0.012 +- 0.005 |
+
+Four judges, WER % before -> after (d +- SE), 50 sentences; no cell is worse by 2 SE. Mean of the 8 cells: man -0.19,
+woman -0.57.
+
+| voice | cond | Whisper small.en | Parakeet-TDT | Moonshine base | HuBERT large |
+|---|---|---|---|---|---|
+| man | clean | 14.5 -> 14.2 (-0.3 +- 0.8) | 5.6 -> 4.8 (-0.8 +- 0.7) | 19.1 -> 20.1 (+1.0 +- 1.1) | 24.2 -> 23.9 (-0.3 +- 0.7) |
+| man | tel | 18.3 -> 18.6 (+0.3 +- 0.5) | 8.7 -> 8.1 (-0.5 +- 0.6) | 26.7 -> 26.0 (-0.8 +- 1.1) | 27.7 -> 27.5 (-0.3 +- 0.4) |
+| woman | clean | 16.5 -> 15.0 (-1.5 +- 1.1) | 10.4 -> 9.9 (-0.5 +- 0.6) | 22.1 -> 22.4 (+0.3 +- 0.8) | 22.1 -> 20.9 (-1.3 +- 0.8) |
+| woman | tel | 21.4 -> 20.6 (-0.8 +- 1.1) | 15.0 -> 14.8 (-0.3 +- 1.4) | 30.5 -> 29.3 (-1.3 +- 1.1) | 24.2 -> 24.9 (+0.8 +- 0.6) |
+
+Held-out 30 only (`N1-vs-base-heldout.txt`): man mean -0.11, woman -0.91; one cell, woman HuBERT tel, +1.7 +- 0.8
+(2.1 SE). On the 150 unused large-set sentences (research/largeset-20261216/sentences.json) that cell is -0.9 +- 0.4
+(clean -0.2 +- 0.3): the 30-sentence flag was noise.
+
+Boy and girl (Whisper small.en and Parakeet-TDT, 50 sentences, WER d +- SE; UTMOS22): no cell worse by 2 SE.
+
+| voice | UTMOS22 (d +- SE) | Whisper clean / tel | Parakeet clean / tel | mean |
+|---|---|---|---|---|
+| boy | 3.211 -> 3.231 (+0.021 +- 0.004) | 24.2 -> 22.6 (-1.5 +- 0.8) / 31.6 -> 32.8 (+1.3 +- 0.7) | 15.5 -> 15.8 (+0.3 +- 0.8) / 25.7 -> 26.7 (+1.0 +- 1.0) | +0.25 |
+| girl | 3.170 -> 3.192 (+0.022 +- 0.005) | 23.4 -> 23.9 (+0.5 +- 0.9) / 32.8 -> 34.4 (+1.5 +- 1.8) | 15.8 -> 16.0 (+0.3 +- 0.4) / 27.0 -> 25.4 (-1.5 +- 1.8) | +0.19 |
+
+The boy's Whisper tel cell (+1.3 +- 0.7, 1.9 SE) is the closest to the limit; watch it on the next change.
+
+Nasal murmurs (/m n ng/, middle 60 %, Burg, 60 ARCTIC sentences, `tools/nas.py`), B1 / B2 / B3 Hz: bdl 110 / 390 / 282,
+man 181 / 277 / 185 -> 216 / 327 / 168; slt 164 / 488 / 185, woman 183 / 263 / 195 -> 226 / 317 / 192. B2 moves towards
+the recordings; B1 was already wider than real and widens more. The murmur level falls by 0.3 dB (median frame, "No,
+many men and women mean it."). noseViscous 0.5 / 1 / 2 / 3: UTMOS22 man +0.006 / +0.009 / +0.010 / +0.006, woman +0.009 /
++0.014 / +0.018 / +0.017 (a plateau; 1 is the oral-tract law, with no extra factor).
+
+check.mjs: 22 checks pass. Cost: no change within the noise of a loaded machine (check.mjs back to back, 4 shared cores
+at load 6-10: master 15.7-17.8 %, this 15.4-16.9 % of a core per voice); the nose loop multiplies by a per-section
+array instead of a constant.
+
+### The B2/B3 gap is not missing tract loss
+
+Closed-form -3 dB bandwidths of the trained vowels (`tools/budget.mjs`; medians over the 12 vowels) against the
+published values at the SAME formant frequencies: Fant 1972 (STL-QPSR 13(2-3):28-52, the closed-glottis formulas
+B1 = 15 (500/F1)^2 + 20 (F1/500)^0.5 + 5 (F1/500)^2, B2 = 22 + 16 (F1/500)^2 + 12000/(F3-F2),
+B3 = 25 (F1/500)^2 + 4 (F2/500)^2 + 10 F3/(F4-F3)) and Hawks and Miller 1995 (JASA 97:1343, regression on Fujimura and
+Lindqvist's sweep-tone data, F0 scaling S):
+
+| | B1 | B2 | B3 |
+|---|---|---|---|
+| man, engine closed form | 88 | 103 | 132 |
+| man, Fant 1972 | 41 | 56 | 103 |
+| man, Hawks and Miller 1995 | 36 | 42 | 87 |
+| woman, engine closed form | 86 | 115 | 153 |
+| woman, Fant 1972 | 41 | 66 | 137 |
+| woman, Hawks and Miller 1995 | 46 | 57 | 143 |
+
+So the engine's B2/B3 are already as wide as or wider than the published closed-tract values; only Burg on running
+speech (bdl 71 / 152 / 234, slt 117 / 215 / 314; engine renders 74 / 114 / 218 and 77 / 114 / 169, same tool, 80
+sentences) is wider. Share of each loss in the closed form (B with all losses minus B without it; man, medians, Hz,
+B1 / B2 / B3): flat loss 28 / 31 / 30, section viscous 41 / 46 / 37, walls 8 / 1 / -1, piriform branch -2 / -9 / -2,
+lip radiation -1 / 12 / 53, glottal end 4 / 10 / 3. Radiation already rises with frequency (it is a baffled piston,
+Re z = (ka)^2 / 2) and gives most of B3. The engine's `viscous` 0.003 / r is flat in frequency; Kirchhoff's smooth-tube
+value (viscous plus thermal) is 9.2e-4 sqrt(f / 1 kHz) / r, so the engine already loses 3 times the smooth-tube value at
+1 kHz and the same at 10 kHz.
+
+Candidates tested as engine changes (closed form exact in each: `tools/eq.mjs` spread 0.0000 dB; vowels retrained;
+UTMOS22 d against a retrained, otherwise unchanged copy, 50 sentences):
+
+| change | closed-form B1/B2/B3 man | Burg B2/B3 man, woman | UTMOS22 man | UTMOS22 woman |
+|---|---|---|---|---|
+| piriform branch with section loss (`sideViscous`) | 96 / 111 / 136 | | -0.022 +- 0.006 | -0.001 +- 0.005 |
+| sqrt(f)-like loss, distributed: viscous 0.002 + shelf 0.004 per cm / r at 2 kHz, every 3rd section (+ sideViscous) | 82 / 114 / 152 | 124 / 227, 126 / 189 | -0.024 +- 0.007 | -0.031 +- 0.009 |
+| the same, shelf 0.006 | 84 / 125 / 160 | | -0.049 +- 0.009 | -0.048 +- 0.011 |
+| the same without sideViscous | | 117 / 220, 121 / 186 | -0.006 +- 0.006 | -0.021 +- 0.008 |
+| shelf 0.003 added to viscous 0.003 | | | -0.033 +- 0.007 | -0.000 +- 0.010 |
+| less loss: viscous 0.002 | 76 / 89 / 120 | | +0.019 +- 0.006 | -0.027 +- 0.005 |
+
+Every loss that widens B2/B3 lowered UTMOS22 for at least one voice, in proportion to the widening; the narrower tract
+raised it for the man and lowered it for the woman. The added losses take 0.5-0.9 dB from 2-8 kHz (long-term spectrum,
+`tools/ltas.py`): with the source unchanged, wider upper formants are also weaker ones. The open-phase glottal
+reflection (a source knob, measured only: man `SOURCE_KNOBS.openR` 0.5 / 0.2) moves the man's Burg B2/B3 to 117 / 219
+and 120 / 223, not to bdl's 152 / 234.
+
+So the remaining Burg gap is not a missing steady loss in the tube: the tube is at or above the published closed-tract
+values, and the physical losses that would widen B2/B3 further (sqrt(f) boundary layer with a perimeter factor, the
+piriform fossae) are rated less natural. What the steady model lacks is damping that changes within each glottal
+cycle and between cycles (open-phase coupling to the trachea and a lossy glottis, irregular closure, aspiration noise in
+the formant valleys); Burg reads that as wide, variable bandwidths (bdl SD of log B2 0.29, engine 0.14). That is in the
+source, which this work did not change.
+
+The distributed shelf (`ACOUSTIC.hfVisc`, a first-order high shelf in w = z^2 on every third section, with the exact
+complex closed form in transfer.js) and `sideViscous` are not in the engine; the code is kept as
+`research/bw2-20261216/hfvisc-side-nose.patch` (the WGSL part was not written).
+
+### Method notes
+
+- Retraining an unchanged engine does not reproduce data/vowels.json any more (the woman's shapes differ; UTMOS22
+  woman -0.030 +- 0.015 from retraining alone). Compare a retrained variant with a retrained control, not with master.
+- Screens: render 50 sentences (7-30 s), UTMOS22 + DNSMOS 4 min. Judges one at a time, niced: about 80 min for four
+  judges on two directories.
