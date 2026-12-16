@@ -289,3 +289,57 @@ test('the first frame of a crowd fade draws only the previous level, including a
   }
   bodies.dispose()
 })
+
+test('reversing a partly visible person keeps both dither masks and the district hands back its actual level', () => {
+  const sys = line(1), p = sys.people[0]
+  p.indoors = false
+  p.lastPose = 0
+  p.lod = 'near'
+  const bodies = createBodies(sys)
+  const change = (lod, dt) => {
+    p.lod = lod
+    bodies.update({ dt })
+  }
+  const masks = () => ['near', 'mid'].map(level => bodies.programs[level].visibleGroups[0].fade)
+  change('mid', 0)
+  change('mid', FADE / 4)
+  assert.deepEqual(masks(), [-0.25, 0.25])
+  change('near', 0)
+  assert.deepEqual(masks(), [-0.25, 0.25])
+  change('near', FADE / 8)
+  assert.deepEqual(masks(), [-0.125, 0.125])
+  change('mid', 0)
+  assert.deepEqual(masks(), [-0.125, 0.125])
+  change('mid', FADE)
+  bodies.fadeAll(1)
+  change('near', FADE)
+  assert.equal(p.fl, null)
+  change('far', 1 / 72)
+  assert.equal(p.fl, 'near')
+  assert.equal(bodies.counts.near, 1)
+  assert.equal(bodies.counts.mid, 0)
+  bodies.dispose()
+})
+
+test('skipping a level before it appears gives a needed live slot to a waiting person', () => {
+  const sys = line(33)
+  for (const [i, p] of sys.people.entries()) {
+    p.indoors = false
+    p.lastPose = 0
+    p.px = 100
+    p.lod = i < 32 ? 'mid' : 'far'
+  }
+  const bodies = createBodies(sys)
+  const [first] = sys.people, last = sys.people.at(-1)
+  assert.equal(bodies.counts.mid, bodies.slots.mid)
+  first.lod = 'far'
+  bodies.update({ dt: 1 / 72 })
+  first.lod = 'dot'
+  last.lod = 'mid'
+  sys.people.reverse() // the waiting person is now first
+  bodies.update({ dt: 1 / 72 })
+  assert.ok(last.sdf.mid >= 0)
+  assert.equal(first.sdf.mid, -1)
+  assert.equal(first.dl, 'dot')
+  bodies.dispose()
+})
