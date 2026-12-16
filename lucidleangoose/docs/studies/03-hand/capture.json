@@ -1,0 +1,109 @@
+{
+  "study": "03-hand",
+  "revision": "03ebe205e31b8460f0381fc508af2c54e573956c",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "sizePx": [
+    512,
+    640
+  ],
+  "frames": [
+    {
+      "name": "paving-246",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 12000,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.721016730853972
+      ],
+      "sha256": "c6e9fd4879ca2f158115f15fd518c8b0f8ffafcc430fc4e232152941d5254587"
+    },
+    {
+      "name": "street-246",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 528,
+      "eyeM": [
+        12.930836277198269,
+        1.628204885070672,
+        34.5934965192565
+      ],
+      "targetM": [
+        0.5,
+        6.7,
+        14.7
+      ],
+      "positionM": [
+        0,
+        0,
+        12.721016730853972
+      ],
+      "sha256": "5f26391b14e17188e9c521275f0f9222ad70ce9f9440455a987ebe27817fb650"
+    },
+    {
+      "name": "paving-277",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.324071684742075
+      ],
+      "sha256": "92a88b1e32f19b9b383c63686efd8f749453c3db2d8be6fd53037902f96c8efb"
+    },
+    {
+      "name": "street-277",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 528,
+      "eyeM": [
+        12.930836277198269,
+        1.628204885070672,
+        34.5934965192565
+      ],
+      "targetM": [
+        0.5,
+        6.7,
+        14.7
+      ],
+      "positionM": [
+        0,
+        0,
+        14.324071684742075
+      ],
+      "sha256": "d2861f59c90eaf107c05f1b817e773068572d107c5246361408971dafbaf0e61"
+    }
+  ],
+  "errors": []
+}

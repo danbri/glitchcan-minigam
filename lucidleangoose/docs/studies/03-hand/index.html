@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A hand on the paving · Lucid Goose study 03</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f6efe2;--paper:#101b27;--muted:#b5c4d2;--line:#364456;--gold:#ffbf79;--ice:#a5d6eb}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1190px;width:92%;margin:auto;padding:1rem 0 2rem}
+header,footer,nav,figcaption,.choices,.readout{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header,footer{padding:.6rem 0 1.1rem}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line);padding-top:1em;font-size:.9rem}
+a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:.26em}
+a:hover{color:var(--gold)}
+nav{gap:1.1rem}
+small,.key,.index{font:600 .75rem/1.5 system-ui;letter-spacing:.13em;text-transform:uppercase}
+small,.index,em{color:var(--gold)}
+.layout{display:grid;grid-template-columns:1.12fr 1fr;grid-template-areas:"plate lead" "plate sample";gap:1.6rem clamp(1.6rem,4vw,4rem);margin:2rem 0;align-items:center}
+h1,h2{font:normal clamp(3.8rem,6.6vw,5.8rem)/.96 Georgia,serif;letter-spacing:-.055em;margin:.16em 0 .24em}
+h2{font-size:clamp(1.65rem,2.8vw,2.3rem);letter-spacing:-.038em;margin:.55em 0}
+.lead{grid-area:lead;align-self:end}
+p{margin:.45em 0;color:var(--muted);max-width:36em}
+.lead p{font-size:clamp(1rem,1.55vw,1.18rem);color:var(--ink)}
+figure{margin:0}
+.plate{grid-area:plate}
+.slide{--split:6%;position:relative;aspect-ratio:4/5;overflow:hidden;background:#203145;isolation:isolate}
+.slide img,.slide input{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0}
+.slide input{cursor:ew-resize;opacity:0;z-index:3;touch-action:pan-y}
+.slide:focus-within{outline:3px solid var(--gold);outline-offset:4px}
+.slide .source{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.divider{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent var(--split),#fff7e8d9 var(--split) calc(var(--split) + 2px),transparent calc(var(--split) + 2px))}
+.divider[hidden]{display:none}
+.divider span{position:absolute;top:49%;left:clamp(22px,var(--split),calc(100% - 22px));transform:translate(-50%,-50%);color:var(--paper);background:var(--ink);display:grid;place-items:center;border-radius:50%;width:42px;height:42px;font-size:1.3rem;box-shadow:0 1px 9px #0005}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:99px;min-height:44px;padding:.45rem 1rem;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+figcaption{padding-top:.9rem;color:var(--muted);font-size:.9rem}
+figcaption button{color:var(--ink);padding:.4rem .8rem}
+.sample{grid-area:sample;border-top:1px solid var(--line);align-self:start}
+.choices{justify-content:start;gap:.5rem}
+.choices button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#101b27}
+.crop{display:block;position:relative;margin:1rem 0 .6rem;background:#16222e}
+.crop img{width:100%;aspect-ratio:2.75/1;object-fit:cover;object-position:50% 68%;display:block}
+.crop span{position:absolute;top:9px;right:9px;border:1px solid #ffffff60;color:white;background:#0e172088;padding:.16rem .55rem;border-radius:99px}
+.readout{margin:.25em 0;font-variant-numeric:tabular-nums;gap:.25rem}
+.readout strong{color:var(--ice);font-size:1.22rem;font-weight:550}
+.readout span{color:var(--muted)}
+.note{font-size:.91rem}
+section{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;border-top:1px solid var(--line);padding:1.2rem 0 2rem}
+@media(max-width:850px){
+main{max-width:600px}
+.layout,section{grid-template-columns:1fr;gap:1.45rem}
+.layout{grid-template-areas:"lead" "plate" "sample";margin:1.7rem 0}
+h1{font-size:clamp(3.1rem,11.8vw,4.6rem)}
+h1 br{display:none}
+header,footer{font-size:.88rem}
+figcaption{font-size:.82rem;gap:.22rem}
+figcaption button{padding:.4rem .55rem}
+.readout{font-size:.92rem}
+}
+@media(max-width:380px){figcaption .hint{display:none}}
+</style>
+<main>
+<header><span class="index">Lucid Goose &nbsp; / &nbsp; Study 03</span><a href="../../../app/#moglob">Walk Canary Wharf <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a></header>
+<div class="layout">
+<div class="lead">
+<small>Canary Wharf &nbsp; · &nbsp; Crumble</small>
+<h1>A hand on <br>the <em>paving</em></h1>
+<p>Where does the weight land? Follow the amber reflection across the wet stone. It breaks at the hand carrying Crumble past the offices.</p>
+</div>
+<figure class="plate">
+<div class="slide">
+<img src="proposal.png" alt="Generated dusk proposal. Crumble towers over commuters outside a glass office building. An amber streak on wet paving stops under the nearer hand.">
+<img class="source" src="street-277.jpg" alt="The same pose rendered by Lucid Goose with a dark blue background and a bare studio floor.">
+<div class="divider" aria-hidden="true"><span>↔</span></div>
+<input id="wipe" type="range" min="0" max="100" value="6" aria-label="Proportion of studio render visible">
+</div>
+<figcaption>
+<button data-show="100">Engine render</button><span class="hint">Drag to compare</span><button data-show="0">Generated still</button>
+</figcaption>
+</figure>
+<div class="sample">
+<h2>The view from 8 cm</h2>
+<div class="choices" role="group" aria-label="Compare loaded poses">
+<button data-frame="246" aria-pressed="false">Frame 246</button>
+<button data-frame="277" aria-pressed="true">Frame 277</button>
+</div>
+<a class="crop" href="paving-277.jpg" aria-label="Open the full pavement camera frame"><img id="paving" src="paving-277.jpg" alt="Broad flat contact between the hand and paving"><span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<div class="readout" aria-live="polite"><strong>90 mm below paving</strong><span>2.01 MN upward force</span></div>
+<p class="note">Both poses carry weight, just over half a second apart. The low camera shows the engine render. The heights come from the hand model before the shader adds fur.</p>
+</div>
+</div>
+<section>
+<div><small>What the camera caught</small><h2>A sliver of light</h2>
+<p>At frame 246 the contact sphere already presses into the paving, but the model leaves a gap. By frame 277 the slab cuts a flat edge across the knuckle. A fixed sphere misses how the hand rolls.</p></div>
+<div><small>What to try in the engine</small><h2>Let the hand roll</h2>
+<p>Test a contact patch that follows the wrist angle. Check both views before adding a shadow. The wet granite, commuters and blue-hour offices are ideas from the generated still.</p></div>
+</section>
+<footer><nav><a href="../02-metal/">← Hard wear</a><a href="street-246.jpg">Earlier pose</a><a href="proposal.png">Full still</a></nav>
+<nav><a href="prompt.txt">Prompt</a><a href="capture.json">Camera and cost</a><a href="before.json">Contact data</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#study-03--a-hand-on-the-paving">Method</a></nav></footer>
+</main>
+<script>
+const wipe = document.querySelector('#wipe')
+function compare() {
+  wipe.parentElement.style.setProperty('--split', wipe.value + '%')
+  wipe.parentElement.querySelector('.divider').hidden = [0,100].includes(wipe.valueAsNumber)
+  wipe.setAttribute('aria-valuetext', wipe.value + '% engine render')
+}
+wipe.addEventListener('input', compare)
+for (const button of document.querySelectorAll('[data-show]')) button.onclick = () => {
+  wipe.value = button.dataset.show
+  compare()
+}
+compare()
+const image = document.querySelector('#paving')
+const poses = {
+  246: ['48 mm above paving', '1.68 MN upward force', 'Thin gap visible beneath the rounded hand'],
+  277: ['90 mm below paving', '2.01 MN upward force', 'Broad flat contact between the hand and paving'],
+}
+for (const button of document.querySelectorAll('[data-frame]')) button.onclick = () => {
+  const id = button.dataset.frame
+  for (const b of document.querySelectorAll('[data-frame]')) b.setAttribute('aria-pressed', String(button === b))
+  image.parentElement.href = image.src = 'paving-' + id + '.jpg'
+  const [height, force, alt] = poses[id]
+  image.alt = alt
+  document.querySelector('.readout strong').textContent = height
+  document.querySelector('.readout span').textContent = force
+}
+</script>
+</html>

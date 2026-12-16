@@ -5,6 +5,7 @@ Keep the source, the proposal and the result together. The viewer must be able t
 
 [Study 01 · Under canvas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/01-canvas/)
 · [Study 02 · Hard wear](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
+· [Study 03 · A hand on the paving](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/)
 · [London](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market)
 · [Titan](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
 
@@ -195,7 +196,7 @@ ffmpeg -framerate 24 -i /tmp/goose-turn/turn-%03d.png -frames:v 72 -an -c:v libx
 - Checks, cost before and after, visual faults and device coverage
 - Decision, build link and first command for the next contributor
 
-## Study 03 · A hand on the paving · measurement before capture
+## Study 03 · A hand on the paving
 
 Dan's dusk street still gives us scale from the commuters and light from the offices behind
 Crumble. Start with the strip of light under his knuckles. As the hand takes the weight, how
@@ -225,10 +226,34 @@ Two runs gave identical JSON. Halving the grid spacing with `--fine` gave the sa
 to the nearest millimetre in all 55 samples. The sampled point can move between knuckles.
 Its path is not a measure of slip of a fixed piece of skin.
 
-This is a CPU diagnostic with the near model. The GPU's soft tissue, hair relief, far model
-and a real rendered street view still need checking. **No concept or rendered comparison yet.**
-Capture the loaded poses at 246 and 277 and the release from two fixed cameras. Keep the
-pavement joint and the passing person fixed when asking for a lighting or compression proposal.
-Test whether a contact patch derived from the hand's orientation can close the gap under load
-without shortening the arm, moving the shoulder or dragging the knuckles in swing.
-Check the result against the opposite hand, then try the same measurement on the loris's branch.
+[Drag between the engine and the generated still](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/).
+The studio replays the same walk. It adds the distance travelled on the treadmill to the root,
+so the cameras and slab stay fixed while Crumble walks past. The first 21 m view cropped the
+brow and the low shot clipped the hand. The [revised cameras](studies/03-hand/shot.json)
+are 24 m from the street target at a height of 1.63 m and 5.9 m from the knuckle target at
+a height of 8 cm. The low view shows a gap at [246](studies/03-hand/paving-246.jpg) and
+a flat cut at [277](studies/03-hand/paving-277.jpg). The table measures the CPU field before
+shader hair relief. Check soft tissue, distant geometry and a moving street view separately.
+
+```sh
+node scripts/crumble-plant.mjs --studio > /tmp/crumble-jobs.json
+CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs /tmp/crumble-jobs.json --out /tmp/crumble-shots
+```
+
+The [capture record](studies/03-hand/capture.json) includes image hashes, eye and actor
+positions at 03ebe20. Each 512 × 640 frame used four draws and 278 triangles including the
+studio floor. Uploads were 12,000 bytes on the first frame, 528 bytes for each change of
+angle and 7,392 bytes when the pose changed and the view returned to the low camera.
+These counts exclude the city. The field's ray marching cost needs GPU timing.
+
+OpenAI ImageGen used [street frame 277](studies/03-hand/street-277.jpg) and
+[this prompt](studies/03-hand/prompt.txt) for the [dusk proposal](studies/03-hand/proposal.png).
+It imagined the commuters, offices, fur lighting and wet granite. The useful cue is the amber
+reflection interrupted by dark contact at the knuckles. The game loads none of this artwork.
+The fixed sphere still disagrees with the visible hand.
+
+First test a contact patch that follows the hand's orientation. Aim to close the gap and
+reduce penetration throughout the loaded interval without moving the shoulder, shortening the
+arm or dragging the hand in swing. Check force and release at the original times. Repeat on
+the other hand, then try the measurement on a loris holding a branch. Once contact holds,
+test whether a moving highlight disappears beneath the loaded patch and returns on release.

@@ -38,3 +38,9 @@ For a material, add the finish to the swatches in `scripts/materials-parity.mjs`
 cannot tell you whether a scratch floats over a moving part. Rotate the actual shape in a test and
 compare the part coordinates. Move the camera and then the light separately. See the
 [metal study](../../docs/visual-studies.md#study-02--hard-wear) and `scripts/metal-study.mjs`.
+
+For a loaded limb, measure the gap and force independently of the picture before asking
+for art. Fix a low camera to the ground. If the simulation runs on a treadmill, add the
+distance travelled to the actor's root in the replay. Capture the same times even if a
+change moves the landing. The [hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving)
+uses `node scripts/crumble-plant.mjs --studio` to turn two measured poses into four shots.
