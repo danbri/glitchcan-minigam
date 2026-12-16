@@ -86,9 +86,10 @@ const pose = { fieldVersion: 1, root: { type: 'union', children: probes.map(([ro
 
 // Link directly against the production field functions. Reuse real shape
 // packing and the standard compute prepass, changing only the entry point.
-async function sampleGPU({ shader, shapes, regions, points, standard }) {
+async function sampleGPU({ shader, shapes, regions, rests, points, standard }) {
   const adapter = await navigator.gpu.requestAdapter()
   const device = await adapter.requestDevice()
+  device.pushErrorScope('validation')
   const module = device.createShaderModule({
     code:
       shader +
@@ -153,6 +154,7 @@ async function sampleGPU({ shader, shapes, regions, points, standard }) {
     [
       [5, input(points)],
       [6, out],
+      [8, input(rests)],
     ],
     count,
   )
@@ -161,7 +163,9 @@ async function sampleGPU({ shader, shapes, regions, points, standard }) {
   await read.mapAsync(GPUMapMode.READ)
   const values = [...new Float32Array(read.getMappedRange())]
   read.unmap()
+  const error = await device.popErrorScope()
   device.destroy()
+  if (error) throw new Error(error.message)
   return values
 }
 
@@ -230,6 +234,7 @@ test(
         shader,
         standard,
         shapes: [...batch.buffers.shapes],
+        rests: [...batch.rest.data],
         regions: [...batch.buffers.regions],
         points: probes.flatMap(([, p]) => [...p, 0]),
       })
