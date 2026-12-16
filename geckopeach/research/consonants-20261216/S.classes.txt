@@ -1,0 +1,184 @@
+voices ['man', 'woman'] conds ['clean', 'tel']
+whisper-small {'word substitution': 325, 'phone insertions': 96, 'ref words': 1572}
+parakeet-tdt {'phone insertions': 54, 'ref words': 1572, 'word substitution': 188, 'word deletion': 1}
+
+By phone class
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| stop | 964 | 116 | 79 | 51 | 5.3 |
+| vowel-stressed | 1196 | 113 | 65 | 32 | 2.7 |
+| fric | 1124 | 87 | 37 | 20 | 1.8 |
+| liquid | 488 | 49 | 18 | 11 | 2.3 |
+| vowel-unstressed | 576 | 35 | 16 | 10 | 1.7 |
+| affr | 64 | 18 | 11 | 9 | 14.1 |
+| glide | 124 | 26 | 11 | 8 | 6.5 |
+| nasal | 420 | 24 | 14 | 6 | 1.4 |
+
+Consonants by class and syllable position
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| stop coda | 484 | 77 | 52 | 32 | 6.6 |
+| stop onset | 480 | 39 | 27 | 19 | 4.0 |
+| fric coda | 404 | 42 | 27 | 12 | 3.0 |
+| liquid coda | 232 | 40 | 13 | 10 | 4.3 |
+| fric onset | 720 | 45 | 10 | 8 | 1.1 |
+| affr coda | 40 | 15 | 10 | 8 | 20.0 |
+| glide onset | 124 | 26 | 11 | 8 | 6.5 |
+| nasal coda | 320 | 22 | 11 | 5 | 1.6 |
+| nasal onset | 100 | 2 | 3 | 1 | 1.0 |
+| liquid onset | 256 | 9 | 5 | 1 | 0.4 |
+| affr onset | 24 | 3 | 1 | 1 | 4.2 |
+
+Consonants by position and stress
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| coda stressed | 1272 | 176 | 104 | 60 | 4.7 |
+| onset stressed | 1268 | 121 | 54 | 38 | 3.0 |
+| coda unstressed | 208 | 20 | 9 | 7 | 3.4 |
+| onset unstressed | 436 | 3 | 3 | 0 | 0.0 |
+
+By class and word position
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| stop word-final | 392 | 61 | 38 | 26 | 6.6 |
+| stop word-initial | 348 | 34 | 20 | 17 | 4.9 |
+| fric word-final | 328 | 39 | 25 | 12 | 3.7 |
+| liquid word-medial | 264 | 39 | 16 | 11 | 4.2 |
+| fric word-initial | 660 | 45 | 10 | 8 | 1.2 |
+| affr word-final | 40 | 15 | 10 | 8 | 20.0 |
+| stop word-medial | 224 | 21 | 21 | 8 | 3.6 |
+| glide word-initial | 92 | 22 | 9 | 8 | 8.7 |
+| nasal word-final | 200 | 19 | 9 | 5 | 2.5 |
+| affr word-initial | 16 | 3 | 1 | 1 | 6.2 |
+| nasal word-initial | 52 | 2 | 2 | 1 | 1.9 |
+| nasal word-medial | 168 | 3 | 3 | 0 | 0.0 |
+| fric word-medial | 136 | 3 | 2 | 0 | 0.0 |
+| liquid word-final | 112 | 8 | 1 | 0 | 0.0 |
+| liquid word-initial | 112 | 2 | 1 | 0 | 0.0 |
+| glide word-medial | 32 | 4 | 2 | 0 | 0.0 |
+| affr word-medial | 8 | 0 | 0 | 0 | 0.0 |
+
+By word type
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| content | 3728 | 373 | 215 | 120 | 3.2 |
+| function | 1228 | 95 | 36 | 27 | 2.2 |
+
+By phone
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| D | 212 | 37 | 20 | 15 | 7.1 |
+| K | 184 | 22 | 22 | 11 | 6.0 |
+| AA | 144 | 29 | 14 | 9 | 6.2 |
+| T | 288 | 22 | 11 | 8 | 2.8 |
+| W | 96 | 26 | 10 | 8 | 8.3 |
+| IH | 208 | 18 | 10 | 7 | 3.4 |
+| G | 48 | 14 | 8 | 7 | 14.6 |
+| B | 96 | 8 | 7 | 6 | 6.2 |
+| L | 220 | 18 | 11 | 6 | 2.7 |
+| Z | 148 | 24 | 16 | 6 | 4.1 |
+| AH | 512 | 34 | 16 | 5 | 1.0 |
+| CH | 32 | 13 | 5 | 5 | 15.6 |
+| R | 268 | 31 | 7 | 5 | 1.9 |
+| HH | 64 | 21 | 6 | 5 | 7.8 |
+| UH | 32 | 9 | 6 | 5 | 15.6 |
+| N | 264 | 17 | 11 | 4 | 1.5 |
+| P | 136 | 13 | 11 | 4 | 2.9 |
+| V | 92 | 6 | 4 | 4 | 4.3 |
+| JH | 32 | 5 | 6 | 4 | 12.5 |
+| UW | 116 | 6 | 5 | 3 | 2.6 |
+| S | 320 | 27 | 4 | 3 | 0.9 |
+| EH | 136 | 10 | 8 | 3 | 2.2 |
+| AO | 92 | 17 | 3 | 3 | 3.3 |
+| M | 104 | 6 | 2 | 2 | 1.9 |
+| IY | 100 | 8 | 4 | 2 | 2.0 |
+| OW | 88 | 4 | 6 | 2 | 2.3 |
+| ER | 96 | 4 | 1 | 1 | 1.0 |
+| AE | 84 | 3 | 3 | 1 | 1.2 |
+| SH | 56 | 2 | 2 | 1 | 1.8 |
+| AY | 48 | 3 | 2 | 1 | 2.1 |
+| F | 136 | 5 | 3 | 1 | 0.7 |
+| DH | 272 | 2 | 2 | 0 | 0.0 |
+| NG | 52 | 1 | 1 | 0 | 0.0 |
+| AW | 28 | 0 | 0 | 0 | 0.0 |
+| TH | 32 | 0 | 0 | 0 | 0.0 |
+| EY | 76 | 2 | 2 | 0 | 0.0 |
+| OY | 12 | 1 | 1 | 0 | 0.0 |
+| Y | 28 | 0 | 1 | 0 | 0.0 |
+| ZH | 4 | 0 | 0 | 0 | 0.0 |
+
+By voice and condition
+| class | phones | whisper err | parakeet err | both | both % of class |
+|---|---|---|---|---|---|
+| woman tel | 1239 | 142 | 90 | 55 | 4.4 |
+| woman clean | 1239 | 117 | 63 | 39 | 3.1 |
+| man tel | 1239 | 111 | 57 | 32 | 2.6 |
+| man clean | 1239 | 98 | 41 | 21 | 1.7 |
+
+Confusion type (both judges)
+| type | n |
+|---|---|
+| vowel | 39 |
+| deletion | 26 |
+| place | 20 |
+| sub (types differ) | 16 |
+| del/sub mixed | 13 |
+| manner | 12 |
+| voicing | 9 |
+| place+manner | 7 |
+| place+manner+voicing | 3 |
+| manner+voicing | 1 |
+| place+voicing | 1 |
+
+Class x type (both, top 25)
+| class | type | n |
+|---|---|---|
+| vowel-stressed | vowel | 32 |
+| stop | place | 16 |
+| stop | deletion | 12 |
+| liquid | deletion | 9 |
+| vowel-unstressed | vowel | 7 |
+| stop | manner | 7 |
+| fric | voicing | 7 |
+| stop | sub (types differ) | 7 |
+| stop | del/sub mixed | 6 |
+| fric | sub (types differ) | 5 |
+| affr | place+manner | 4 |
+| fric | deletion | 4 |
+| nasal | place | 4 |
+| glide | place+manner | 3 |
+| glide | manner | 3 |
+| affr | place+manner+voicing | 3 |
+| fric | del/sub mixed | 3 |
+| glide | sub (types differ) | 2 |
+| vowel-unstressed | del/sub mixed | 2 |
+| nasal | manner | 2 |
+| stop | voicing | 2 |
+| liquid | del/sub mixed | 1 |
+| affr | sub (types differ) | 1 |
+| fric | manner+voicing | 1 |
+| vowel-unstressed | deletion | 1 |
+
+Top substitutions (both)
+| ref | heard (whisper) | n |
+|---|---|---|
+| AA | AH | 6 |
+| K | T | 5 |
+| D | N | 5 |
+| G | B | 4 |
+| V | F | 4 |
+| CH | Z | 4 |
+| AH | AE | 4 |
+| P | T | 4 |
+| B | W | 3 |
+| W | L | 3 |
+| W | M | 3 |
+| Z | S | 3 |
+| UW | AO | 3 |
+| G | D | 3 |
+| IH | AH | 2 |
+| AA | AE | 2 |
+| OW | AO | 2 |
+| IY | EY | 2 |
+| S | N | 2 |
+| EH | EY | 2 |
