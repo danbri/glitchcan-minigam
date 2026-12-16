@@ -3,6 +3,7 @@
 // No running physiology. Volumes are sculptural approximations to resting tissue.
 import { Euler, Quaternion, Vector3 } from 'three'
 import { bipedLengths } from '../../src/engine/characters/biped.js'
+import { createArmLift } from '../../src/engine/characters/arm-lift.js'
 import { egg, bone, mat, smooth, union, ref, xf, web } from './kit.mjs'
 
 const plus = (p, q) => p.map((v, i) => v + q[i])
@@ -75,7 +76,33 @@ function spindle(p, q, w, d, paint) {
   return egg(lerp(p, q, 0.5), [w, h, d], paint, [r.x, r.y, r.z].map(x => x * 180 / Math.PI))
 }
 
-function figure(spec, view, defs) {
+// A rigid attachment can share one transform with a whole group. A
+// muscle which crosses a joint needs its two ends on different frames.
+// Emit those bindings once when exporting the field.
+function bindArm(motion) {
+  function on(space, part) {
+    return motion ? xf(part, space + 'Shift', space + 'Turn') : part
+  }
+  function pin(key, space, at) {
+    if (!motion || !space) return at
+    motion.pins[key] = { frame: space, at }
+    return key
+  }
+  function span(key, from, to, a, b, w, d, paint) {
+    const part = spindle(a, b, w, d, paint)
+    if (!motion) return part
+    motion.spans[key] = {
+      a: pin(key + 'A', from, a), b: pin(key + 'B', to, b),
+      rotate: part.transform?.rotate ?? [0, 0, 0],
+    }
+    part.transform = { translate: key + 'Mid', rotate: key + 'Turn' }
+    part.params.radii[1] = key + 'Half'
+    return part
+  }
+  return { on, pin, span }
+}
+
+function figure(spec, view, defs, motion) {
   const { name, height, x, raised } = spec
   const { root, neck, limbs } = landmarks(spec)
   const [cx, cy] = neck, [px, py] = root
@@ -84,10 +111,11 @@ function figure(spec, view, defs) {
   const body = bare ? clay : red, bonePaint = bare ? clay : ivory, tendon = bare ? clay : cord
   const vol = raised ? 1 : 0.895
   const names = []
-  function region(label, amount, shapes) {
+  function region(label, amount, shapes, space) {
     if (!shapes.length) return
     const id = name + '_' + label
-    defs[id] = smooth(amount, ...shapes)
+    const part = smooth(amount, ...shapes)
+    defs[id] = space ? xf(part, space + 'Shift', space + 'Turn') : part
     names.push(ref(id))
   }
   const skull = [cx, 0.934, 0.012]
@@ -144,7 +172,7 @@ function figure(spec, view, defs) {
       return egg([px * (1 - t) + cx * t, py + 0.024 + t * 0.306, z],
         [0.02 - t * 0.009, 0.007, 0.015], ivory)
     }))
-    for (const { s, hip, scapula } of limbs) {
+    for (const { s, hip, scapula, up } of limbs) {
       const { upper, lower, ridge, edge, socket, acromion } = scapula
       region('Scapula' + (s > 0 ? 'L' : 'R'), 0.003, [
         web(upper, ridge, edge, 0.002, ivory),
@@ -154,8 +182,9 @@ function figure(spec, view, defs) {
         bone(ridge, edge, 0.002, 0.005, ivory),
         bone(edge, acromion, 0.005, 0.004, ivory),
         egg(socket, [0.003, 0.01, 0.007], ivory, [0, -s * 20, 0]),
-      ])
-      bones.push(bone([cx, cy - 0.014, 0.044], acromion, 0.005, 0.005, ivory))
+      ], up && motion && 'blade')
+      const clavicle = bone([cx, cy - 0.014, 0.044], acromion, 0.005, 0.005, ivory)
+      bones.push(up && motion ? xf(clavicle, 'collarShift', 'collarTurn') : clavicle)
       bones.push(egg(plus(hip, [0, 0.024, -0.02]), [0.033, 0.046, 0.018], ivory, [-17, 0, -s * 25]))
       bones.push(bone(hip, [px, py - 0.014, 0.023], 0.014, 0.01, ivory))
       // Round the posterior corner in front of the scapula. Seven pairs
@@ -197,6 +226,9 @@ function figure(spec, view, defs) {
   }
   for (const { s, shoulder, hip, elbow, wrist, ankle, knee, up, free, scapula } of limbs) {
     const side = s > 0 ? 'L' : 'R'
+    const { on, pin, span } = bindArm(up && motion)
+    const sternum = [cx, cy - 0.014, 0.044]
+    if (up && motion) motion.joints = { sternum, acromion: scapula.acromion, shoulder, elbow, wrist }
     const limb = (p, q, t, x = 0, z = 0) => plus(lerp(p, q, t), [x * s, 0, z])
     const thigh = (t, x, z) => limb(hip, knee, t, x, z)
     const shin = (t, x, z) => limb(knee, ankle, t, x, z)
@@ -216,39 +248,39 @@ function figure(spec, view, defs) {
     const fore = (t, x, z) => limb(elbow, wrist, t, x, z)
     const armParts = [], legParts = [], adipose = []
     if (!bare) {
-      armParts.push(bone(shoulder, elbow, 0.013, 0.01, ivory))
+      armParts.push(on('arm', bone(shoulder, elbow, 0.013, 0.01, ivory)))
       legParts.push(bone(hip, thigh(0.065, 0.018), 0.015, 0.013, ivory), bone(thigh(0.065, 0.018), knee, 0.013, 0.014, ivory))
       for (const r of [-1, 1]) {
-        armParts.push(bone(fore(0, r * 0.0065), fore(1, r * 0.009), 0.006, 0.005, ivory))
+        armParts.push(on('fore', bone(fore(0, r * 0.0065), fore(1, r * 0.009), 0.006, 0.005, ivory)))
         legParts.push(bone(shin(0, r * 0.01), shin(1, r * 0.012), r < 0 ? 0.013 : 0.007, r < 0 ? 0.009 : 0.005, ivory))
         legParts.push(egg(thigh(1, r * 0.011), [0.014, 0.015, 0.019], ivory))
       }
     }
     if (!skeleton) {
       torso.push(spindle(face(s * 0.033, -0.019, -0.008), [cx + s * 0.008, cy - 0.024, 0.041], 0.009, 0.009, body))
-      torso.push(spindle(plus(shoulder, [-s * 0.007, -0.012, 0.023]), [cx + s * 0.008, cy - 0.065, 0.052], 0.032 * vol, 0.018, body))
-      torso.push(bone([cx, cy - 0.014, 0.044], scapula.acromion, 0.006, 0.008, bonePaint))
+      torso.push(span('pec', 'arm', null, plus(shoulder, [-s * 0.007, -0.012, 0.023]), [cx + s * 0.008, cy - 0.065, 0.052], 0.032 * vol, 0.018, body))
+      torso.push(on('collar', bone(sternum, scapula.acromion, 0.006, 0.008, bonePaint)))
       // The cuff spans the blade and narrows towards its humeral
       // insertion. The trapezius flows from the spine to the acromion.
       const { upper, lower, ridge, edge, socket, acromion } = scapula
       const insertion = plus(shoulder, [s * 0.009, -0.004, -0.011])
       const spine = [cx, cy - 0.087, -0.054]
       back.push(
-        web(ridge, lower, edge, 0.007, body),
-        web(lower, edge, socket, 0.01, body),
-        web(upper, ridge, edge, 0.008, body),
-        spindle(lerp(ridge, lower, 0.46), insertion, 0.021, 0.014, body),
-        bone(edge, insertion, 0.01, 0.005, tendon),
-        spindle(plus(neck, [s * 0.009, 0.047, -0.02]), shoulder, 0.017, 0.031, body),
-        web(spine, ridge, edge, 0.009, body),
-        bone(edge, acromion, 0.014, 0.009, body),
+        on('blade', web(ridge, lower, edge, 0.007, body)),
+        on('blade', web(lower, edge, socket, 0.01, body)),
+        on('blade', web(upper, ridge, edge, 0.008, body)),
+        span('cuff', 'blade', 'arm', lerp(ridge, lower, 0.46), insertion, 0.021, 0.014, body),
+        bone(pin('bladeEdge', 'blade', edge), pin('insertion', 'arm', insertion), 0.01, 0.005, tendon),
+        span('upperTrap', null, 'blade', plus(neck, [s * 0.009, 0.047, -0.02]), shoulder, 0.017, 0.031, body),
+        web(spine, pin('ridge', 'blade', ridge), pin('bladeEdge', 'blade', edge), 0.009, body),
+        on('blade', bone(edge, acromion, 0.014, 0.009, body)),
         spindle(plus(neck, [s * 0.014, 0.051, -0.035]), [px + s * 0.015, py - 0.013, -0.041], 0.018, 0.02, body),
-        spindle(plus(spine, [0, -0.075, 0.011]), arm(0.14, 0, -0.016), 0.029, 0.017, body),
+        span('lat', null, 'arm', plus(spine, [0, -0.075, 0.011]), arm(0.14, 0, -0.016), 0.029, 0.017, body),
         spindle([cx + s * 0.03, cy - 0.016, -0.034], [px + s * 0.052, py + 0.043, -0.029], 0.041, 0.028, body),
       )
       pelvis.push(egg(plus(hip, [-s * 0.012, -0.009, -0.034]), [0.05, 0.063, 0.04], body, [7, 0, s * 12]))
       torso.push(spindle([cx + s * 0.069, cy - 0.062, -0.011], [px + s * 0.055, py + 0.022, 0], 0.018, 0.035, body))
-      torso.push(spindle(plus(shoulder, [-s * 0.049, 0.005, 0]), arm(0.098), 0.023, 0.029, body))
+      torso.push(span('cap', 'blade', 'arm', plus(shoulder, [-s * 0.049, 0.005, 0]), arm(0.098), 0.023, 0.029, body))
       for (let i = 0; i < 4; i++) {
         const y = py + 0.049 + i * 0.037
         const pad = egg([px + s * 0.022, y, 0.039 + 0.009 * i / 3], [0.023, 0.027, 0.014], body)
@@ -256,7 +288,7 @@ function figure(spec, view, defs) {
       }
       if (pads) {
         adipose.push(egg(face(s * 0.021, -0.019, 0.027), [0.015, 0.016, 0.016], fat))
-        adipose.push(spindle(arm(0.19, 0, -0.025 * vol), arm(0.85, 0, -0.019 * vol), 0.017, 0.008, fat))
+        adipose.push(on('arm', spindle(arm(0.19, 0, -0.025 * vol), arm(0.85, 0, -0.019 * vol), 0.017, 0.008, fat)))
         adipose.push(egg(plus(hip, [-s * 0.012, -0.009, -0.05]), [0.045, 0.057, 0.026], fat, [7, 0, s * 12]))
         adipose.push(egg([px + s * 0.038, py + 0.065, 0.027], [0.029, 0.059, 0.022], fat))
         adipose.push(spindle(thigh(-0.22, 0.01), thigh(0.77, 0.006), raised ? 0.042 : 0.048, raised ? 0.044 : 0.052, fat))
@@ -278,16 +310,19 @@ function figure(spec, view, defs) {
         pelvis.push(egg(plus(hip, [s * 0.012, -0.009, -0.01]), [0.044, 0.063, 0.05], fat))
       }
       // Deltoid, elbow flexors and extensors. The origin moves on the clavicle.
-      armParts.push(spindle(arm(-0.16, -0.002), arm(0.38, 0.003), 0.034 * vol, 0.037 * vol, body))
-      armParts.push(spindle(lerp(edge, acromion, 0.2), arm(0.38, 0, -0.004), 0.016 * vol, 0.018 * vol, body))
-      armParts.push(spindle(arm(0.06, 0, 0.008), arm(0.94, 0, 0.013), 0.022 * vol, 0.019 * vol, body))
-      armParts.push(spindle(arm(0.06, 0, -0.012), arm(1.04, 0, -0.007), 0.025 * vol, 0.019 * vol, bare ? clay : deep))
-      armParts.push(bone(arm(0.76, 0, 0.014), fore(0.11, -0.002, 0.008), 0.008, 0.005, tendon))
-      armParts.push(bone(arm(0.81), fore(0.18), 0.017 * vol, 0.018 * vol, body))
-      armParts.push(spindle(fore(-0.08), fore(0.78, 0.003), 0.023 * vol, 0.024 * vol, body))
-      armParts.push(bone(fore(0.27), wrist, 0.018 * vol, 0.013 * vol, body))
+      armParts.push(span('deltoid', 'collar', 'arm', arm(-0.16, -0.002), arm(0.38, 0.003), 0.034 * vol, 0.037 * vol, body))
+      armParts.push(span('rearDelt', 'blade', 'arm', lerp(edge, acromion, 0.2), arm(0.38, 0, -0.004), 0.016 * vol, 0.018 * vol, body))
+      armParts.push(on('arm', spindle(arm(0.06, 0, 0.008), arm(0.94, 0, 0.013), 0.022 * vol, 0.019 * vol, body)))
+      armParts.push(on('arm', spindle(arm(0.06, 0, -0.012), arm(1.04, 0, -0.007), 0.025 * vol, 0.019 * vol, bare ? clay : deep)))
+      armParts.push(bone(pin('flexor', 'arm', arm(0.76, 0, 0.014)), pin('radius', 'fore', fore(0.11, -0.002, 0.008)), 0.008, 0.005, tendon))
+      armParts.push(bone(pin('distal', 'arm', arm(0.81)), pin('proximal', 'fore', fore(0.18)), 0.017 * vol, 0.018 * vol, body))
+      armParts.push(on('fore', spindle(fore(-0.08), fore(0.78, 0.003), 0.023 * vol, 0.024 * vol, body)))
+      armParts.push(on('fore', bone(fore(0.27), wrist, 0.018 * vol, 0.013 * vol, body)))
       for (const r of [-1, 1]) {
-        armParts.push(bone(fore(0.47, r * 0.007, 0.011), fore(1, r * 0.006, 0.01), 0.004, 0.0023, tendon))
+        // Widen the wrist across the ends of radius and ulna without
+        // also thickening it from palm to back.
+        armParts.push(on('fore', bone(fore(0.73, r * 0.008), fore(1, r * 0.009), 0.009 * vol, 0.0075 * vol, body)))
+        armParts.push(on('fore', bone(fore(0.47, r * 0.007, 0.011), fore(1, r * 0.006, 0.01), 0.004, 0.0023, tendon)))
       }
       // The rectus femoris crosses the hip. Vastus medialis ends lower.
       legParts.push(spindle(thigh(-0.26), thigh(0.96, 0, 0.004), 0.04, 0.045, body))
@@ -346,8 +381,8 @@ function figure(spec, view, defs) {
         bone(hand(i * 0.003, -0.006, 0.013), fan, 0.0015, 0.00135, cord),
         bone(fan, hand(i * 0.011, 0.05, 0.006), 0.00135, 0.0012, cord),
       ]
-    }))
-    region('Palm' + side, 0.0027, palm)
+    }), up && motion && 'fore')
+    region('Palm' + side, 0.0027, palm, up && motion && 'fore')
     const foot = [], A = ankle
     foot.push(egg(heel, [0.017, 0.016, 0.021], bonePaint))
     foot.push(bone(heel, A, 0.014, 0.013, bonePaint))
@@ -387,6 +422,11 @@ function figure(spec, view, defs) {
 
 export function greeting(view = 'surface') {
   if (!['skeleton', 'muscle', 'fat', 'surface'].includes(view)) throw Error('Unknown dissection')
-  const defs = {}, root = union(...adults.map(spec => figure(spec, view, defs)))
-  return { version: '2.0', fieldVersion: 1, title: 'The greeting · ' + view, defs, root }
+  const armLift = {
+    angles: { lower: 50, flexion: 15, blade: 15, drop: 4, forward: 8, tilt: 6 },
+    pins: {}, spans: {},
+  }
+  const defs = {}, root = union(...adults.map(spec => figure(spec, view, defs, armLift)))
+  const { channels } = createArmLift(armLift)
+  return { version: '2.0', fieldVersion: 1, title: 'The greeting · ' + view, armLift, channels, defs, root }
 }

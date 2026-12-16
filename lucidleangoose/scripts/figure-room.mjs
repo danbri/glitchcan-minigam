@@ -1,13 +1,15 @@
 // Bundle on demand for the static Pages study. Shares the app's SDF renderer
 // and anatomy solver. No second shader or motion format in the study.
 // node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
-import { PerspectiveCamera, Scene } from 'three'
+import { PerspectiveCamera, Scene, Vector3 } from 'three'
 import { fieldStage } from '../src/engine/field-gpu.js'
 import { implicit } from '../src/engine/implicit.js'
 import { createCrumbleC, crumbleChannels } from '../src/worlds/crumble-c-body.js'
 import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
 import { createApeHold, highPosture } from '../src/worlds/crumb-ape-hold.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
+import { createArmLift } from '../src/engine/characters/arm-lift.js'
+import { minJerk } from '../src/engine/characters/whole-body.js'
 
 const el = id => document.getElementById(id)
 const canvas = el('display')
@@ -117,6 +119,30 @@ export async function start(name) {
   }
   let target = Number(el('target').value), velocity = 0, playing = false
   let last = 0, available = 0, dirty = true, steps = 0, statusTick = -1
+  const lift = el('lift'), armPlay = el('armPlay'), palm = new Vector3()
+  let rig, lowFlexion, palmBounds, phase = 1, direction = -1, travel = 1, armPaused = false
+  function bindArm(field) {
+    rig = createArmLift(field.armLift)
+    lowFlexion = field.armLift.angles.flexion
+    palmBounds = actor.program.groups.find(g => g.shapes[0].layerId === '/Salute_PalmR').bounds
+  }
+  function armLabel() {
+    armPlay.textContent = playing ? 'Pause' : armPaused ? 'Resume' : direction < 0 ? 'Lower arm' : 'Raise arm'
+  }
+  function poseArm() {
+    actor.setChannels(rig.pose(travel))
+    palmBounds.getCenter(palm)
+    const centre = targets[1]
+    centre[0] = palm.x
+    centre[1] = palm.y
+    centre[2] = palm.z
+    const { elbow, shoulder } = rig.outputs
+    const elevation = Math.acos((shoulder.y - elbow.y) / shoulder.distanceTo(elbow)) * 180 / Math.PI
+    const flexion = lowFlexion + (rig.flexion - lowFlexion) * travel
+    const readout = 'Lift ' + elevation.toFixed(1) + '° · Elbow ' + flexion.toFixed(1) + '°'
+    el('armReadout').textContent = readout
+    lift.setAttribute('aria-valuetext', readout)
+  }
   function pause(value) {
     playing = !value
     play.textContent = playing ? 'Pause' : 'Play'
@@ -124,6 +150,19 @@ export async function start(name) {
     dirty = true
   }
   function tick() {
+    if (!ape) {
+      phase = Math.max(0, Math.min(1, phase + direction / 144))
+      travel = minJerk(phase)
+      lift.value = String(Math.round(1000 * travel))
+      steps++
+      dirty = true
+      if (phase < 1e-8 || phase > 1 - 1e-8) {
+        playing = false
+        direction *= -1
+        armLabel()
+      }
+      return
+    }
     if (reach) {
       if (steps < duration) {
         reach.tick()
@@ -141,6 +180,7 @@ export async function start(name) {
     dirty = true
   }
   function draw() {
+    if (rig) poseArm()
     const az = Number(orbit.value) * Math.PI / 180, elv = Number(tilt.value) * Math.PI / 180
     const [x, y, z, d] = targets[target]
     camera.position.set(x + d * Math.sin(az) * Math.cos(elv), y + d * Math.sin(elv), z + d * Math.cos(az) * Math.cos(elv))
@@ -164,7 +204,7 @@ export async function start(name) {
             Math.round(p.forceN) + ' N grip   ·   ' + loaded + ' supports   ·   ' + measured
         }
         if (reach && steps === duration) play.textContent = 'Replay'
-      } else state.textContent = 'Static pose   ·   ' + actor.program.count + ' shapes'
+      } else state.textContent = 'Guided motion   ·   ' + actor.program.count + ' shapes'
     }
     dirty = false
   }
@@ -173,7 +213,7 @@ export async function start(name) {
     try {
       if (!document.hidden && !stage.pending) {
         if (playing && last) {
-          available += Math.min(0.1, (now - last) * 0.001) * (el('slow').checked ? 0.25 : 1)
+          available += Math.min(0.1, (now - last) * 0.001) * (el(ape ? 'slow' : 'armSlow').checked ? 0.25 : 1)
           while (playing && available >= 1 / 72) { tick(); available -= 1 / 72 }
         }
         last = now
@@ -217,6 +257,30 @@ export async function start(name) {
       reset()
     }
     speed.oninput = () => { el('request').textContent = Number(speed.value).toFixed(1) + ' m/s' }
+  } else {
+    bindArm(doc)
+    armPlay.onclick = () => {
+      playing = !playing
+      armPaused = !playing
+      available = last = 0
+      armLabel()
+    }
+    lift.oninput = () => {
+      playing = armPaused = false
+      travel = Number(lift.value) / 1000
+      // The slider is linear in pose. Invert the timing curve only on
+      // manual input so playback resumes without a jump.
+      let lo = 0, hi = 1
+      for (let i = 0; i < 20; i++) {
+        const mid = (lo + hi) / 2
+        if (minJerk(mid) < travel) lo = mid
+        else hi = mid
+      }
+      phase = (lo + hi) / 2
+      direction = travel >= 0.5 ? -1 : 1
+      armLabel()
+      dirty = true
+    }
   }
   document.addEventListener('visibilitychange', () => { last = 0 })
   let drag
@@ -238,11 +302,20 @@ export async function start(name) {
   el('controls').disabled = false
   requestAnimationFrame(frame)
   if (!ape) return async function setLayer(id) {
-    const next = implicit(await loadField(id))
+    if (playing) {
+      playing = false
+      armPaused = true
+      armLabel()
+    }
+    const nextDoc = await loadField(id)
+    const next = implicit(nextDoc)
     scene.remove(actor)
     actor = next
     world.crumble.fieldProgram = actor.program
     scene.add(actor)
+    bindArm(nextDoc)
+    statusTick = -1
+    canvas.setAttribute('aria-busy', 'true')
     dirty = true
   }
 }
