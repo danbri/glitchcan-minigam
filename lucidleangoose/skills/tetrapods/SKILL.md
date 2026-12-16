@@ -44,8 +44,8 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
 - **Scale Crumble's constants, never copy them.** Posture, roll posture, damping, joint limits, activation
   times and the substep are tuned for a 13.8 m limb. On a 0.15 m limb they launch the trunk or tip it over.
   `similar()` gives times x sqrt(lambda), rates x 1/sqrt(lambda), stiffness per inertia x 1/lambda.
-- **The substep need not follow similarity.** For the loris 1/1440 s gives the same walk as the Froude value
-  1/6800 s at a fifth of the cost (about 0.2 to 0.4 ms a frame in Node).
+- **The substep need not follow similarity.** The loris uses 1/1440 s with the old springs and 1/720 s
+  with the solved contact. Check 60, 72 and 90 Hz frame intervals when changing the step.
 - **Solve the first joint's sweep from stride x duty** (tetrapodBody does): a hand-set sweep made the feet slide
   on the treadmill. The walk matches the ground only at full amplitude: keep `gait.walk` at or below the slowest
   speed used.
@@ -57,8 +57,10 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
 - **Late touchdown**: a foot swung on an arc rises about R(1 - cos theta) at the ends of the arc; when that is more
   than the contact sink (W/k), the limb lifts early. `seg.extend` (a squared sweep term) keeps it down.
   `gait.land` did not help.
-- **Speed limit**: with fore `extend` -0.45 the loris collapses above about 0.07 m/s; the climb is capped near
-  0.06 m/s (`SLOW_LORIS.speed` 0.05 times the animal's 0.8 to 1.2). Slower species are easier.
+- **Loris grip** (2026-12-16, `docs/loris-grip-20261216.md`): share the load equally through the long overlap.
+  Accept early contact in the final 30% of swing, with half reflex gain and no null-space pull. Keep the support
+  tangent to the drawn branch. A flat support left the first animal 8.5 mm high. The climb still peaks near
+  0.06 m/s. Run `node scripts/stance-contact.mjs loris` to stress the grip through 0.15 m/s.
 - **A lower, more flexed stance** lowered the loris 1.5 cm and cost 5 % of its three-limb time. Change the skin
   (longer trunk shapes, fuller upper limbs) before the skeleton.
 - **Vary each animal**: `individual(seed)` gives stride, duty, speed, phase, tempo and handedness; the routine's
@@ -122,7 +124,12 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
   driver): after the driver's flight pose, step the model by the demand and write Stroke, WingLag, airfoil and
   foldWings blended by `air`; not stepped on the ground. Give the model the cruise air speed during take-off, not
   22 x air: the posture's incidence grows as the air slows and the pronation went 9.7 degrees past its limit. Cost:
-  1.8 ms a frame a dragon (Node, this container). Record: docs section 11.3.
+  1.8 ms a frame a dragon before the distance change (Node, this container). Record in docs section 11.3.
+- **Keep the 120 Hz muscle rate at distance.** At 60 Hz the wing hitched in a dive. Reduce soft substeps
+  from four to two only in distant cruise. Convert the stored Verlet displacement when the substep duration
+  changes. Use world distance divided by actor world scale, including the parent stage. Test the beat at
+  60, 72 and 90 Hz with `tests/squibb-beat.test.js`. Run `node scripts/squibb-lod-bench.mjs` to compare
+  costs. See `docs/squibb-anatomy-20261215.md` section 12.
 
 
 - **Goals, not curves, for reaching and balance.** A tetrapod body with `withAbduction(body)` (whole-body.js, re-exported
@@ -242,7 +249,7 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   touchdowns a stance and sags 14 % of the leg at 4.5 m/s; a walk while turning slides 0.23 to 0.41 (the anchor is
   in the treadmill frame). `createFoxBody({ solve: false })` gives the old springs, `{ plant: false }` the simulated
   paw. Crumble is on the solver too (`CRUMBLE_SOLVE`: slip 0.6 to 0.7 became 0.02 to 0.04, 1.0 touchdowns, sag
-  under 0.5 %). The loris is not: its branch grip is a different contact (best try 0.12 to 0.25).
+  under 0.5 %). The loris now holds on the same solver (see “Loris grip” above).
 - **Measure what is drawn, in the world**: `scripts/fox-slip.mjs` takes the paw from the channels, placed as
   `sparring.js` places it (position, yaw, size), and splits cycles at mid-swing. Per-contact counting hides
   re-placements; splitting at the phase wrap merges early landings. Test: `tests/fox-feet.test.js`.

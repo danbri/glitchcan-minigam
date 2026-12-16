@@ -254,6 +254,9 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     return pts
   }
 
+  // Panel corners are shared. Recompute each station once per wing and substep in the current shoulder frame.
+  const panelVertices = new Array(model.n)
+  const panelIds = [...new Set(tris.flat())]
   // aerodynamics on the membrane's triangles: the panel's normal force from the air relative to it (free stream
   // from the flight speed, minus the panel's own velocity from the joint rates); torques about the shoulder;
   // each triangle's force shared over its three corners (free nodes take it as an impulse in the soft solver)
@@ -270,11 +273,11 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     if (wantForces) w.forces.fill(0)
     // a free node rides between its two digits, displaced by the membrane's billow of the last frame (kept in the
     // wing's own frame), so the panels turn with the bones inside a frame
-    const pos = (i) => (isFree.has(i) ? nodePos(w, i) : anchorPos(w, i))
+    for (const i of panelIds) panelVertices[i] = isFree.has(i) ? nodePos(w, i) : anchorPos(w, i)
     for (const t of tris) {
-      const a = pos(t[0]),
-        b = pos(t[1]),
-        c = pos(t[2])
+      const a = panelVertices[t[0]],
+        b = panelVertices[t[1]],
+        c = panelVertices[t[2]]
       const cr = cross3(sub3(b, a), sub3(c, a))
       const area2 = len3(cr)
       if (area2 < 1e-9) continue

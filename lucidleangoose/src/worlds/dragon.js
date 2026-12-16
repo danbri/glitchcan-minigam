@@ -56,7 +56,9 @@ export function dragon(world, source = squibb, view = null) {
   const shadow = patrol && patrol.ground !== false ? patrolShadow(actor) : null
   const trees = patrol && patrol.ground !== false ? reactiveTrees(world.scene) : null
   const posed = { head: new Vector3(), aim: new Vector3() }
-  const mouth = new Vector3(),
+  const eye = new Vector3(),
+    centre = new Vector3(),
+    mouth = new Vector3(),
     turn = new Euler(),
     deg = 180 / Math.PI
   let anatomy, lureProgram
@@ -98,7 +100,16 @@ export function dragon(world, source = squibb, view = null) {
     patrol?.step(actor, signals, p, mind.lure, t, dt)
     // a driver's flight (the patrol, the rooftop stand): the muscle wing beats in the air over the driver's pose
     if (driven) {
-      const heave = driven.step(dt, signals, patrol.flight)
+      let distance = 0
+      const camera = globalThis.player?.camera
+      if (camera?.getWorldPosition && patrol.flight?.air > 0 && dt > 0) {
+        actor.getWorldPosition(centre)
+        camera.getWorldPosition(eye)
+        // Patrol and rooftop scenes use different scales and can each have a transformed parent.
+        const scale = actor.matrixWorld.getMaxScaleOnAxis()
+        if (scale > 0) distance = eye.distanceTo(centre) / scale
+      }
+      const heave = driven.step(dt, signals, patrol.flight, distance)
       if (heave) actor.position.y += heave * actor.scale.y
     }
     studio?.step(dt, p)

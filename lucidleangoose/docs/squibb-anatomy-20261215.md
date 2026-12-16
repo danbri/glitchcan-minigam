@@ -730,3 +730,53 @@ The beat: the model is unchanged, so `tests/squibb-beat.test.js` "no hitch in ei
   the flyer's `flap`; the wing beats on its own CPG phase (both about 0.9 Hz at full power).
 - **The anatomy panel in the patrol and the rooftop stand** (section 7.1, step 6): not registered there yet.
 - **Level of detail by distance** (11.3): not built; there is one flying Squibb in each view.
+
+## 12. Wing cost and distance, 2026-12-16
+
+The patrol and rooftop drivers now use two levels for the membrane, muscle bellies and fat.
+The default is four soft substeps. Beyond 240 model metres (about ten wing spans), a dragon
+in full flight below 25 m/s uses two. Full detail resumes at 192 m, 27 m/s, or when landing
+starts. These thresholds are engineering choices. The two bands prevent repeated switching.
+The camera and actor positions are in world space. Divide by the actor's world scale to
+account for the patrol and the rooftop frame. Without a camera the driver uses full detail.
+The flight studio stays at full detail.
+
+Both levels keep the 120 Hz joint substep target, muscle forces, aerodynamic panels, beat
+clock, control loop and contacts. On a change of level the solver rescales each free node's
+stored displacement by the ratio of the two substep durations. Pause holds the current level.
+The flight path still comes from the driver. A small change in the membrane can change the
+wing angles and the visual heave. The level change does not reduce the SDF drawing cost.
+
+Every panel that shares a corner now reads its position from the same calculation in each
+aerodynamic substep. The driver saves the folded channels only during take-off and landing.
+The near channels matched commit 6865662 on all 1,200 benchmark frames.
+
+### Measurement
+
+Run `node scripts/squibb-lod-bench.mjs` with an optional previous Lucid Goose directory.
+Node 24.22.3, one dragon, power 0.6, 22 m/s, bank zero. The order of cases rotates each frame.
+Each case ran for 120 warm-up frames and 480 measured frames. Times are process CPU ms for
+both wings and the channel write, measured with `process.cpuUsage()`. This measures the Node
+simulation only. Quest frame times still need a headset.
+
+| Input Hz | Before median / p90 | Near median / p90 | Far median / p90 | Max near to far elevation difference |
+| --- | --- | --- | --- | --- |
+| 72 | 1.853 / 3.693 | 1.625 / 2.595 | 1.433 / 2.706 | 1.225° |
+| 90 | 1.997 / 2.995 | 1.695 / 2.580 | 1.564 / 2.272 | 0.877° |
+
+The far median fell 23% at 72 Hz and 22% at 90 Hz against the original. At 72 Hz the far
+90th percentile was slightly higher than the new near result. Treat small differences with care.
+
+### Beat checks
+
+The proposed 60 Hz joint target and two soft substeps gave 61 extra speed peaks in 11 half
+strokes at 32 m/s, and a downstroke share of 0.44 at full power. The 120 Hz joint target
+with only one soft substep gave two extra peaks at low power. Two soft substeps at 120 Hz
+passed the cruise checks but gave one extra peak in ten half strokes at 32 m/s. Fast flight
+therefore keeps four soft substeps. These trials used the 60 Hz sampling of
+`tests/squibb-beat.test.js`.
+
+The added distant cruise checks at 60, 72 and 90 Hz found no extra speed peaks.
+`tests/squibb-lod.test.js` covers scale, hysteresis, pause, time, force and the return to full
+detail in a dive. The existing anatomy, beat and 69 s patrol tests also passed. The legs and
+the ground fold still use the existing pose channels.

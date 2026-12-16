@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createSquibbWings } from '../src/worlds/squibb-body.js'
+import { createSquibbWings, squibbDrivenWings } from '../src/worlds/squibb-body.js'
 import { applyFlightPose } from '../src/worlds/flight-pose.js'
 import { dragonMind } from '../src/worlds/dragonMind.js'
 
@@ -155,5 +155,23 @@ for (const [power, speed] of [
       0,
       `${extra} extra speed peaks in ${halves} half-strokes (degrees a second, hysteresis 3)`,
     )
+  })
+}
+
+for (const hz of [60, 72, 90]) {
+  test(`the distant cruise wing has no hitch at ${hz} Hz`, () => {
+    const driven = squibbDrivenWings(doc)
+    const d = { power: 0.6, speed: 22, bank: 0, air: 1 }
+    const signals = {}
+    const w = driven.wings.sim.wings[0]
+    const speeds = []
+    for (let i = 0; i < 13 * hz; i++) {
+      const prior = w.q.elev
+      driven.step(1 / hz, signals, d, 300)
+      if (i >= 5 * hz) speeds.push(((w.q.elev - prior) * hz * 180) / Math.PI)
+    }
+    const { extra, halves } = extraSpeedPeaks(speeds)
+    assert.ok(halves >= 8)
+    assert.equal(extra, 0, `${extra} extra speed peaks in ${halves} half-strokes`)
   })
 }

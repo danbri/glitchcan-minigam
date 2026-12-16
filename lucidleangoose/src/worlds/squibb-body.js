@@ -426,19 +426,43 @@ const WING_CHANNELS = ['leftStroke', 'rightStroke', 'leftWingLag', 'rightWingLag
  * flight's demand and write its Stroke, WingLag, airfoil and foldWings into the skin, blended by `air` (0 on the
  * ground: the skin's folded wings; 1 in the air: the model's; between: take-off and landing). On the ground the model
  * is not stepped (no cost). flight: { air 0..1, power, bank, speed? (m/s) }. Returns { wings, step(dt, signals,
- * flight) -> the trunk's heave (m, times air), ms (the last step's CPU time) }. Docs: squibb-anatomy-20261215.md 11.
+ * flight, distance in model metres) -> the trunk's heave (m, times air), ms (the last step's CPU time) }. Docs: squibb-anatomy-20261215.md 11.
  */
 export function squibbDrivenWings(doc, opts) {
   const wings = createSquibbWings(doc, opts)
   const keep = {}
+  const { model, xp } = wings.sim
+  const full = model.substeps
+  const distant = Math.min(full, 2)
+  let previousStep = 0
+  function detail(dt, distance, speed, air) {
+    // At cruise, reduce the soft layer beyond ten wing spans and restore it inside eight.
+    // The muscle integrator, flight controls and beat clock keep their full rate.
+    const far = model.substeps < full
+    const cruise = air === 1 && speed < (far ? 27 : 25)
+    const count = cruise && distance > (far ? 192 : 240) ? distant : full
+    const h = Math.min(dt, 1 / 20) / count
+    if (count !== model.substeps && previousStep > 0) {
+      // Verlet stores velocity as a displacement per substep. Preserve it as the interval changes.
+      const scale = h / previousStep
+      const { P, Q } = xp
+      for (let i = 0; i < P.length; i += 4) {
+        if (!P[i + 3]) continue
+        for (let j = i; j < i + 3; j++) Q[j] = P[j] - (P[j] - Q[j]) * scale
+      }
+    }
+    model.substeps = count
+    previousStep = h
+  }
   const api = {
     wings,
     ms: 0,
-    step(dt, signals, flight) {
+    step(dt, signals, flight, distance = 0) {
       const air = clamp(flight?.air ?? 0, 0, 1)
       if (!(air > 0)) return 0
       const t0 = globalThis.performance?.now() ?? 0
-      for (const k of WING_CHANNELS) keep[k] = Array.isArray(signals[k]) ? signals[k].slice() : signals[k]
+      if (dt > 0) detail(dt, distance, flight.speed ?? 22, air)
+      if (air < 1) for (const k of WING_CHANNELS) keep[k] = signals[k]
       wings.step(dt, { power: clamp(flight.power ?? 0.5, 0, 1), speed: flight.speed ?? 22, bank: flight.bank ?? 0, airborne: air }, signals)
       wings.write(signals)
       if (air < 1)
