@@ -1,6 +1,7 @@
 // A compact derivative of londat/cwplans/docklands. See public/london/credits.txt.
 import { pierView, pierLights } from './greenland-pier.js'
 import { londonSplatKind, londonSplats, splatView } from './london-splats.js'
+import { boundDistrictRanges, districtRanges } from './district-ranges.js'
 import { londonContext } from './london-context.js'
 import { wharfDetail } from './wharf-detail.js'
 import * as THREE from 'three'
@@ -160,7 +161,11 @@ function waterfront(data, sky, sun, night, outerGround = true) {
   return tile
 }
 
-function towers(data, lamps, sky, sun, rooftops, night = null) {
+// Keep each building whole in both the eye and light frusta. The wall and window
+// attributes stay in map order. Only the index lists follow the spatial grid.
+export function towerGeometry(data, sun, ranged, lamps = new Batch(), night = null) {
+  const wallCells = ranged && districtRanges(125)
+  const roofCells = ranged && districtRanges(125)
   const panels = []
   const facades = new Batch(),
     roofs = new Batch()
@@ -186,6 +191,10 @@ function towers(data, lamps, sky, sun, rooftops, night = null) {
     const useFraction = record ? (1 + record.use + (record.podium ? PODIUM : 0)) / 64 : 0
     const points = ring(outline)
     const center = points.reduce((s, p) => s.add(p), new THREE.Vector2()).divideScalar(points.length)
+    if (ranged) {
+      roofs.indices = roofCells.indicesAt(center.x, center.y, false)
+      if (style !== 'spire') facades.indices = wallCells.indicesAt(center.x, center.y, false)
+    }
     const top = QUAY + height,
       bottom = QUAY + min - 0.1
     const seed = Math.abs(Math.floor(center.x * 43 + center.y * 197))
@@ -252,13 +261,24 @@ function towers(data, lamps, sky, sun, rooftops, night = null) {
       })
       if (best != null) night.drawn[row] = night.drawn[best]
     })
+  const walls = facades.geometry(), tops = roofs.geometry()
+  walls.setAttribute('panel', new THREE.Float32BufferAttribute(panels, 4))
+  if (ranged) {
+    wallCells.finish(walls, 3)
+    roofCells.finish(tops, 3)
+    boundDistrictRanges(walls)
+    boundDistrictRanges(tops)
+  }
+  return { walls, tops }
+}
+
+function towers(data, lamps, sky, sun, rooftops, night, ranged) {
   const blocks = new THREE.Group()
   if (!rooftops) blocks.add(dressing(data))
-  const geometry = facades.geometry()
-  geometry.setAttribute('panel', new THREE.Float32BufferAttribute(panels, 4))
+  const { walls, tops } = towerGeometry(data, sun, ranged, lamps, night)
   blocks.add(
-    new THREE.Mesh(roofs.geometry(), roofMaterial(sun, data)),
-    new THREE.Mesh(geometry, facadeMaterial(data, sky, sun)),
+    new THREE.Mesh(tops, roofMaterial(sun, data)),
+    new THREE.Mesh(walls, facadeMaterial(data, sky, sun)),
   )
   return blocks
 }
@@ -347,7 +367,7 @@ export async function london(
   const lamps = new Batch()
   const quayLights = new Batch()
   layer('land', waterfront(data, scene?.background, sun, quayLights, outerGround))
-  const city = towers(data, lamps, scene?.background, sun, rooftops, nightUseTable)
+  const city = towers(data, lamps, scene?.background, sun, rooftops, nightUseTable, !!drawScale)
   const reach = (metres) => drawScale && (() => {
     const f = drawScale()
     return f > 1 ? (metres * SCALE) / f : Infinity

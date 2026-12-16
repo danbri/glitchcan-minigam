@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
+import { towerGeometry } from '../src/worlds/london.js'
 import { londonContext } from '../src/worlds/london-context.js'
 import { gapMesh, gapMinor } from '../src/worlds/moglob-gap.js'
 import { mountStreetCrowd, streetCrowdOptions } from '../src/worlds/street-crowd.js'
@@ -22,6 +23,26 @@ function checkRanges(g) {
   }
   assert.equal(next, g.index.count)
 }
+
+test('The district grid keeps every tower face, its winding and all window attributes', () => {
+  const sun = [0.77, 0.43, -0.67]
+  const original = towerGeometry(map, sun, false)
+  const ranged = towerGeometry(map, sun, true)
+  function triangles(g) {
+    const ids = []
+    for (let i = 0; i < g.index.count; i += 3) ids.push(g.index.array.subarray(i, i + 3).join(','))
+    return ids.sort()
+  }
+  for (const part of ['walls', 'tops']) {
+    const g = ranged[part], old = original[part]
+    checkRanges(g)
+    assert.ok(g.userData.ranges.length > 1)
+    assert.ok(g.userData.ranges.every(r => !r.minor))
+    assert.deepEqual(triangles(g), triangles(old))
+    for (const [name, attr] of Object.entries(old.attributes))
+      assert.deepEqual(g.attributes[name].array, attr.array)
+  }
+})
 
 test('Outer London keeps all its triangles in bounded ranges, with the skyline first', () => {
   const plain = londonContext(context).geometry
