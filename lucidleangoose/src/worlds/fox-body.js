@@ -107,11 +107,15 @@ export const RED_FOX = Object.freeze({
 })
 
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
-// limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m) and gallop (1.34 m).
+// limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
+// its stride frequency near 3.3 to 3.6 Hz (Heglund and Taylor 1988, J Exp Biol 138: about 3.5 Hz for a 6 kg
+// galloper) and lengthens its stride with speed: 0.8 m at 2.6 m/s, 1.1 m at 4 m/s. foxPose's 1.34 m at 3 m/s
+// (2.2 Hz) asked a stance of 0.47 m, past the reach of a rigid-backed fox's legs (docs/fox-body-20261216.md, 7).
 const GAITS = [
   { at: 0, offsets: [0, 0.25, 0.5, 0.75], duty: 0.65, stride: 0.42 },
   { at: 0.7, offsets: [0, 0.5, 0.5, 0], duty: 0.5, stride: 0.612 },
-  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.35, stride: 1.34 },
+  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.32, stride: 0.8 },
+  { at: 4, offsets: [0, 0.55, 0.1, 0.65], duty: 0.28, stride: 1.1 },
 ]
 // Held poses (joint name: angle, rad), mixed in by weight: the crouch before a lunge, the stretch of a pounce in the
 // air, the curl of a flung body. Fore and hind of both sides.
@@ -134,22 +138,18 @@ const POSES = {
 export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } = {}) {
   const ind = individual(seed)
   const body = tetrapodBody(spec, { individual: ind })
-  body.contact.stick = process.env.STICK !== '0'
-  body.contact.stickAll = process.env.ALL === '1'
-  body.contact.stickHold = process.env.HOLD === '1'
-  if (process.env.MU) body.contact.mu = +process.env.MU
-  if (process.env.SMU) body.contact.stickMu = +process.env.SMU
-  if (process.env.GRIP) (body.contact.grip = 1), (body.contact.gripReach = +process.env.GRIP)
+  // the stick constraint and a damper only into the ground (anatomy.js contact.stick); the swing's foot planner below
+  body.contact.stick = true
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
   const limbs = sim.limbs
   const chainOf = limbs.map((l) => hypot(l.points[0][1] - l.points[3][1], l.points[0][2] - l.points[3][2]))
   const restOf = Object.fromEntries(sim.joints.map((j) => [j.name, j.rest]))
-  // ---- the foot planner (anatomy.js gait.plan): where each paw should be, as joint set points ----------------
-  // stance: on its contact's anchor (which moves with the ground), or on the ground where the plan puts it until it
-  // lands; swing: from where it lifted to the next foothold half a stance ahead of its neutral place, over an arc.
-  // The plan is read in a level trunk at its standing height, so the legs also hold the trunk up and level.
-  const LEAD = +(process.env.LEAD ?? 0.06), SLEAD = +(process.env.SLEAD ?? 0.06), LIFTP = +(process.env.LIFTP ?? 1), PRESS = +(process.env.PRESS ?? 0.004), FRAME = +(process.env.FRAME ?? 1), PLANST = +(process.env.PLANST ?? 1)
+  // ---- the swing's foot planner (anatomy.js gait.plan) -----------------------------------------------------------
+  // In the swing each limb's set points come from where its paw should be: from where it lifted to the next foothold
+  // half a stance ahead of its neutral place, over an arc, a little ahead in the cycle (the muscles lag their set
+  // points). The stance keeps the gait's own set points; the stick constraint holds the paw on the ground.
+  const SWING_LEAD = 0.06
   const neutral = limbs.map((l) => {
     let phi = 0,
       z = l.attach[2]
@@ -157,67 +157,42 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } 
       phi += l.joints[k].rest
       z += sin(phi) * sg.length
     })
-    return { z, phi2: phi, lift: null, swing: false }
+    return { z, phi2: phi, lift: 0, swing: false }
   })
-  sim.trunk.height0 = body.trunk.height
-  function planFoot(limb, touching) {
+  const ikOut = limbs.map(() => [0, 0, 0])
+  function planFoot(limb) {
     const i = limbs.indexOf(limb),
       nf = neutral[i]
     const g = body.gait,
       D = g.duty
-    const S = g.stride * D
-    // a little ahead in the cycle: the muscles' set points lead the paw by about their lag
-    const ph = (limb.phase + LEAD) % 1
-    const ground = (limb.radius ?? 0) + limb.support - body.trunk.height
-    let ty, tz
     if (limb.phase < D) {
       nf.swing = false
-      if (PLANST === 0) return null
-      if (touching && limb.contact) {
-        // the anchor in the trunk's own frame (as it is now): the set points hold the paw where it is planted
-        const T = sim.trunk
-        const ay = ground + T.height0 - T.y - PRESS,
-          az = limb.contact[1] - T.z
-        const cp = cos(-T.pitch),
-          sp = sin(-T.pitch)
-        ty = ay * cp - az * sp
-        tz = ay * sp + az * cp
-        if (FRAME === 0) (ty = ground - PRESS), (tz = az)
-      } else {
-        tz = nf.z + S / 2 - (S * min(ph, D)) / D
-        ty = ground - PRESS
-      }
-    } else {
-      if (!nf.swing) (nf.swing = true), (nf.lift = limb.end[2] - sim.trunk.z)
-      const ps = (limb.phase + SLEAD) % 1
-      const u = clamp(ps < D ? 1 : (ps - D) / (1 - D))
-      const w = u * u * (3 - 2 * u)
-      tz = nf.lift + (nf.z + S / 2 - nf.lift) * w
-      ty = ground + (0.02 + min(0.08, 0.2 * S)) * sin(PI * u) ** LIFTP
+      return null
     }
-    return ik(limb, ty, tz, nf.phi2)
-  }
-  const ikOut = limbs.map(() => [0, 0, 0])
-  function ik(limb, ty, tz, phi2) {
+    if (!nf.swing) (nf.swing = true), (nf.lift = limb.end[2] - sim.trunk.z)
+    const S = g.stride * D
+    const ps = (limb.phase + SWING_LEAD) % 1
+    const u = clamp(ps < D ? 1 : (ps - D) / (1 - D))
+    const w = u * u * (3 - 2 * u)
+    const tz = nf.lift + (nf.z + S / 2 - nf.lift) * w
+    const ty = (limb.radius ?? 0) + limb.support - body.trunk.height + (0.02 + min(0.08, 0.2 * S)) * sin(PI * u)
+    // two links to the wrist (hock) above the paw, the paw segment at its rest angle to the vertical
     const s = limb.segments,
       J = limb.joints,
       r = limb.attach,
-      out = ikOut[limbs.indexOf(limb)]
-    const wy = ty + cos(phi2) * s[2].length - r[1],
-      wz = tz - sin(phi2) * s[2].length - r[2]
+      out = ikOut[i]
+    const wy = ty + cos(nf.phi2) * s[2].length - r[1],
+      wz = tz - sin(nf.phi2) * s[2].length - r[2]
     const L0 = s[0].length,
       L1 = s[1].length
     const d = max(Math.abs(L0 - L1) + 1e-4, min(0.999 * (L0 + L1), hypot(wy, wz)))
     const sg = J[1].rest >= 0 ? 1 : -1
-    const phiW = atan2(wz, -wy)
-    const al = acos(clamp((L0 * L0 + d * d - L1 * L1) / (2 * L0 * d), -1, 1))
-    const be = PI - acos(clamp((L0 * L0 + L1 * L1 - d * d) / (2 * L0 * L1), -1, 1))
-    out[0] = clamp(phiW - sg * al, J[0].lo, J[0].hi)
-    out[1] = clamp(sg * be, J[1].lo, J[1].hi)
-    out[2] = clamp(phi2 - out[0] - out[1], J[2].lo, J[2].hi)
+    out[0] = clamp(atan2(wz, -wy) - sg * acos(clamp((L0 * L0 + d * d - L1 * L1) / (2 * L0 * d), -1, 1)), J[0].lo, J[0].hi)
+    out[1] = clamp(sg * (PI - acos(clamp((L0 * L0 + L1 * L1 - d * d) / (2 * L0 * L1), -1, 1))), J[1].lo, J[1].hi)
+    out[2] = clamp(nf.phi2 - out[0] - out[1], J[2].lo, J[2].hi)
     return out
   }
-  if (process.env.PLANT !== '0') body.gait.plan = planFoot
+  body.gait.plan = planFoot
   const pose = {}
   const keys = [...Object.keys(POSES.crouch), 'neck', 'yaw']
   const input = { speed: 0, alert: 0, look: 0, pose, poseWeight: 0, force: [0, 0, 0] }
@@ -227,7 +202,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } 
   let gaitMix = -1
   // the gait's offsets, duty, stride and the first joints' sweep, by the speed (m/s of the sparring fox)
   function setGait(v) {
-    const x = clamp(v, 0, 4)
+    const x = clamp(v, 0, GAITS[GAITS.length - 1].at)
     if (Math.abs(x - gaitMix) < 0.02) return
     gaitMix = x
     let a = GAITS[0],
@@ -350,10 +325,202 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } 
     for (const l of limbs) l.support = airborne ? -1 : 0
     input.speed = airborne ? (paddle || 0) : speed
   }
+  // ---- planted paws (what is drawn) -------------------------------------------------------------------------------
+  // The drawn paws follow the gait's own clock (each limb's CPG phase and duty) on the world's ground: in stance a paw
+  // stays at the world point where it was set down, while the actor's frame moves, turns and scales under it
+  // (spar-physics.js moves the actor; a pack fox is drawn `size` times larger and runs in Froude time); in the swing
+  // it goes on an arc from where it lifted to its next foothold, half a stance ahead of its neutral place. Each limb is
+  // turned to reach its paw from the simulated girdle: two links in the limb's plane, the paw segment's angle to the
+  // vertical kept or changed by the least that reaches (out of reach, the paw slides by the least that reaches). This
+  // is a pose for the drawing and the anatomy panel: it is put back before the next step, so the dynamics stay the
+  // simulation's (its paws still move in stance: the gait's lag, bounces). A limb the fight takes (reach, held, the
+  // air) is drawn as simulated, with SETTLE seconds of blend each way. scripts/fox-slip.mjs; skill tetrapods, "The fox".
+  const SETTLE = 0.08
+  const plant = limbs.map(() => ({ on: false, x: 0, z: 0, lx: 0, lz: 0, w: 0, posed: false, angle: [0, 0, 0], end: [0, 0, 0] }))
+  const T = [0, 0, 0]
+  function unpose() {
+    for (let i = 0; i < limbs.length; i++) {
+      const st = plant[i]
+      if (!st.posed) continue
+      const l = limbs[i]
+      for (let k = 0; k < 3; k++) (l.joints[k].angle = st.angle[k]), (l.end[k] = st.end[k])
+      forward(l)
+      st.posed = false
+    }
+  }
+  function plantPaws(h) {
+    const a = actor,
+      size = a.size ?? 1
+    const g = body.gait,
+      D = g.duty
+    const S = g.stride * D
+    const level = sim.level
+    const cy = cos(a.yaw ?? 0),
+      sy = sin(a.yaw ?? 0)
+    // actor frame (the sparring fox's metres; z of the anatomy) <-> world (x, z)
+    const toWorld = (x, z, o) => {
+      const lx = size * x,
+        lz = size * (z + MID_Z)
+      o[0] = a.position.x + cy * lx + sy * lz
+      o[1] = a.position.z - sy * lx + cy * lz
+      return o
+    }
+    const W = [0, 0]
+    for (let i = 0; i < limbs.length; i++) {
+      const l = limbs[i],
+        st = plant[i],
+        nf = neutral[i]
+      const taken = goals.airborne || (l.fore && (goals.reach > 0.05 || goals.held > 0.02))
+      // the weight of the planted drawing against the simulated limb
+      st.w = clamp(st.w + (taken ? -h : h) / SETTLE)
+      if (!(st.w > 0)) {
+        st.on = false
+        continue
+      }
+      const ground = (l.radius ?? 0) + l.support
+      const stance = l.phase < D || level < 0.1
+      let ax, ay, az
+      if (stance) {
+        if (!st.on) {
+          // set down: at the end of the swing's arc, or where the paw is now when the gait stops
+          const p = st.lx || st.lz ? [st.lx, st.lz] : [l.end[0], l.end[2]]
+          if (!(st.lx || st.lz)) toWorld(p[0], p[1], W), (p[0] = W[0]), (p[1] = W[1])
+          st.x = p[0]
+          st.z = p[1]
+          st.on = true
+        }
+        const dx = st.x - a.position.x,
+          dz = st.z - a.position.z
+        ax = (cy * dx - sy * dz) / size
+        az = (sy * dx + cy * dz) / size - MID_Z
+        ay = ground
+      } else {
+        if (st.on) {
+          // lift: the swing starts from the held point
+          st.on = false
+          st.sx = st.x
+          st.sz = st.z
+        }
+        const u = clamp((l.phase - D) / (1 - D))
+        const e = u * u * (3 - 2 * u)
+        // the next foothold (actor frame, then world): the neutral paw half a stance ahead
+        toWorld(l.end[0], nf.z + S / 2, W)
+        const fx = (st.sx ?? W[0]) + (W[0] - (st.sx ?? W[0])) * e,
+          fz = (st.sz ?? W[1]) + (W[1] - (st.sz ?? W[1])) * e
+        st.lx = W[0]
+        st.lz = W[1]
+        const dx = fx - a.position.x,
+          dz = fz - a.position.z
+        ax = (cy * dx - sy * dz) / size
+        az = (sy * dx + cy * dz) / size - MID_Z
+        ay = ground + level * (0.02 + min(0.08, 0.2 * S)) * sin(PI * u)
+      }
+      if (!stance) (st.lx = st.lx), (st.lz = st.lz)
+      else (st.lx = 0), (st.lz = 0)
+      // blended with the simulated paw while the fight hands the limb over
+      if (st.w < 1) {
+        ax = l.end[0] + (ax - l.end[0]) * st.w
+        ay = l.end[1] + (ay - l.end[1]) * st.w
+        az = l.end[2] + (az - l.end[2]) * st.w
+      }
+      for (let k = 0; k < 3; k++) (st.angle[k] = l.joints[k].angle), (st.end[k] = l.end[k])
+      const phi2 = st.angle[0] + st.angle[1] + st.angle[2]
+      toTrunk(ax, ay, az, T)
+      if (!reachPaw(l, T[1], T[2])) {
+        // out of reach: toward the simulated paw by the least that reaches (bisection); a planted paw slides there
+        let lo = 0,
+          hi = 1
+        for (let n = 0; n < 8; n++) {
+          const w = (lo + hi) / 2
+          toTrunk(ax + (l.end[0] - ax) * w, ay + (l.end[1] - ay) * w, az + (l.end[2] - az) * w, T)
+          if (solve(l, T[1], T[2], phi2)) hi = w
+          else lo = w
+        }
+        ax += (l.end[0] - ax) * hi
+        ay += (l.end[1] - ay) * hi
+        az += (l.end[2] - az) * hi
+        toTrunk(ax, ay, az, T)
+        if (hi >= 1 || !reachPaw(l, T[1], T[2])) continue
+        if (st.on) toWorld(ax, az, W), (st.x = W[0]), (st.z = W[1])
+      }
+      st.posed = true
+      forward(l)
+      // across: the limb leans out or in so that the paw is at the point's x too (the sagittal joints cannot); the
+      // lean grows along the limb from the girdle
+      for (let k = 1; k <= 3; k++) l.points[k][0] = l.attach[0] + ((T[0] - l.attach[0]) * k) / 3
+      sim.trunkPoint(l.points[3], l.end)
+      // the panel's muscles on this limb follow the drawn bones
+      for (const m of musclesOf[i]) {
+        if (m.origin.frame === l.name) sim.segmentPoint(l.name, m.origin.seg, m.origin.t, m.origin.off, m.o)
+        if (m.insertion.frame === l.name) sim.segmentPoint(l.name, m.insertion.seg, m.insertion.t, m.insertion.off, m.i)
+      }
+    }
+  }
+  const musclesOf = limbs.map((l) => sim.muscles.filter((m) => m.shape && (m.origin?.frame === l.name || m.insertion?.frame === l.name)))
+  // actor frame to the trunk's frame (anatomy.js trunkToActor inverted: translate, unroll, unpitch)
+  function toTrunk(x, y, z, o) {
+    const t = sim.trunk
+    x -= t.x
+    y -= t.y
+    z -= t.z
+    const cr = cos(-t.roll),
+      sr = sin(-t.roll)
+    const x1 = x * cr - y * sr,
+      y1 = x * sr + y * cr
+    const cp = cos(-t.pitch),
+      sp = sin(-t.pitch)
+    o[0] = x1
+    o[1] = y1 * cp - z * sp
+    o[2] = y1 * sp + z * cp
+    return o
+  }
+  // the limb's points from its joint angles (anatomy.js limbForward: no splay, no abduction)
+  function forward(l) {
+    let phi = 0
+    for (let k = 0; k < 3; k++) {
+      phi += l.joints[k].angle
+      const p = l.points[k],
+        q = l.points[k + 1]
+      q[0] = p[0]
+      q[1] = p[1] - cos(phi) * l.segments[k].length
+      q[2] = p[2] + sin(phi) * l.segments[k].length
+      l.joints[k].phi = phi
+    }
+  }
+  // the joint angles that put the limb's end at (y, z) of the trunk frame. The paw segment keeps its angle to the
+  // vertical if it can; else the nearest angle (steps of 0.1 rad, up to 1.5) for which the two upper links reach and
+  // every joint is inside its limits. False (and no change) when none does.
+  const IK = [0, 0, 0]
+  function solve(l, y, z, phi2) {
+    const s = l.segments,
+      J = l.joints,
+      r = l.attach
+    const wy = y + cos(phi2) * s[2].length - r[1],
+      wz = z - sin(phi2) * s[2].length - r[2]
+    const L0 = s[0].length,
+      L1 = s[1].length
+    const d = hypot(wy, wz)
+    if (d > 0.999 * (L0 + L1) || d < Math.abs(L0 - L1) + 1e-4) return false
+    const sg = J[1].rest >= 0 ? 1 : -1
+    IK[0] = atan2(wz, -wy) - sg * acos(clamp((L0 * L0 + d * d - L1 * L1) / (2 * L0 * d), -1, 1))
+    IK[1] = sg * (PI - acos(clamp((L0 * L0 + L1 * L1 - d * d) / (2 * L0 * L1), -1, 1)))
+    IK[2] = phi2 - IK[0] - IK[1]
+    for (let k = 0; k < 3; k++) if (IK[k] < J[k].lo - 1e-3 || IK[k] > J[k].hi + 1e-3) return false
+    return true
+  }
+  function reachPaw(l, y, z) {
+    const J = l.joints
+    const phi2 = J[0].angle + J[1].angle + J[2].angle
+    let ok = false
+    for (let n = 0; n <= 30 && !ok; n++) ok = solve(l, y, z, phi2 + (n & 1 ? 1 : -1) * Math.ceil(n / 2) * 0.1)
+    if (ok) for (let k = 0; k < 3; k++) J[k].angle = IK[k]
+    return ok
+  }
   return {
     sim,
     body,
     goals,
+    plant,
     get actor() {
       return actor
     },
@@ -364,8 +531,10 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } 
     step(dt) {
       if (!(dt > 0)) return
       const k = sqrt(actor.size ?? 1)
+      unpose()
       goalsFrom(actor, k)
       sim.step(min(0.05, dt) / k, input)
+      plantPaws(min(0.05, dt) / k)
     },
     /** The drawn field's channels: sparPose for the face, ears, jaw, brush and coat; the limbs and spine from the bones. */
     channels(params) {
