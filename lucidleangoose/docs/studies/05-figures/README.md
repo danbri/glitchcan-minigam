@@ -108,12 +108,40 @@ controller come from the [reach study](#reaching-with-three-supports).
 
 This is a mechanical candidate. The ribs, shoulder blades, pelvis,
 muscle paths, inertias and external shape still need a joint fit.
-Test visible hand contact, turns, braking and a loaded hold before
-choosing a default. A good solve cannot validate gorilla anatomy.
+Test visible hand contact, turns and braking. A good solve cannot
+validate gorilla anatomy.
 
 ```sh
 node scripts/ape-fit.mjs > docs/studies/05-figures/ape-fit.json
 node --test --test-isolation=none tests/ape-bones.test.js tests/ape-reach.test.js
+```
+
+### Why the new fit is still experimental
+
+[Loaded trials](ape-fit-hold.json) · [Rebuild](../../../scripts/ape-fit-hold.mjs)
+· [Existing posture control](#holding-high)
+
+Repeat the high hold at x = ±0.27, y = 0.80, z = 0.88 m. Keep the test
+mass at 35.5 kg. Try both hands at 60, 72 and 90 Hz. Use the existing
+approach, three-second hold and release checks without changing thresholds.
+
+| Body | Posture | Passes | Worst error during hold | Least margin during hold |
+| --- | --- | ---: | ---: | ---: |
+| Current | Neutral | 0/6 | 107.1 mm | 50.8 mm |
+| Current | Adjusted | 6/6 | 16.8 mm | 86.0 mm |
+| Revised attachments | Neutral | 3/6 | 44.0 mm | 51.1 mm |
+| Revised attachments | Adjusted | 4/6 | 14.2 mm | −219.1 mm |
+
+The last row kept the hand within 15 mm, yet failed on **both sides at
+90 Hz**. On the right we counted 52 bad support samples on approach and
+51 on release. On the left the counts were 90 on approach, 26 while
+holding and 23 on release. The mass stayed in the grip. The negative
+margin is a value for the current support polygon, not a measurement of
+how far the body moved. Inspect which supports leave the polygon at the
+first failing step. Keep the working rig in the studio.
+
+```sh
+node scripts/ape-fit-hold.mjs > docs/studies/05-figures/ape-fit-hold.json
 ```
 
 ### What changed
