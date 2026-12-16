@@ -1,0 +1,1806 @@
+{
+ "kind": "census",
+ "date": "2026-12-16T01:19:30.390Z",
+ "commit": "1536a624",
+ "browser": "158.0.8127.88",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 4,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "crumble-close",
+   "tier": "quest",
+   "route": "#crumble",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 11,
+     "max": 12
+    },
+    "workgroups": {
+     "median": 40,
+     "max": 41
+    },
+    "draws": {
+     "median": 48,
+     "max": 49
+    },
+    "triangles": {
+     "median": 456198,
+     "max": 457154
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 25,
+     "max": 26
+    },
+    "main_triangles": {
+     "median": 451020,
+     "max": 451976
+    },
+    "upload_bytes": {
+     "median": 385832,
+     "max": 434040
+    },
+    "writes": {
+     "median": 77,
+     "max": 87
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d25 t451020 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d8 t3806",
+     "- 480x300 d12 t1369 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 103.5,
+     "unlabelled 40640 B": 38.6,
+     "unlabelled 38720 B": 37.8,
+     "unlabelled 5600 B": 27.3,
+     "unlabelled 512 B": 17,
+     "Local Boolean operations": 14.4,
+     "unlabelled 9920 B": 9.7,
+     "Gaussian records": 8.7
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 8,
+     "instances": 8,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 6,
+       "steps": 83509
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 87,
+       "steps": 0
+      },
+      {
+       "name": "People · near",
+       "instances": 1,
+       "regions": 28,
+       "steps": 35241
+      },
+      {
+       "name": "People · mid",
+       "instances": 1,
+       "regions": 89,
+       "steps": 14886
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 36,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 32,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 36,
+       "steps": 1495
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 32,
+       "steps": 518
+      }
+     ],
+     "regions": 346,
+     "invoked": 30414,
+     "hidden": 3817,
+     "missed": 16652,
+     "hit": 9945,
+     "steps": 135649,
+     "shape_evals": 535767
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 10,
+    "physics_bodies": 0,
+    "meshes": 72,
+    "visible_meshes": 68,
+    "instances": 26215,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1
+     },
+     "fox": {
+      "objects": 1,
+      "visible": 1
+     },
+     "gull": {
+      "objects": 1,
+      "visible": 1
+     },
+     "foxStreet": {
+      "objects": 1,
+      "visible": 1
+     },
+     "gullStreet": {
+      "objects": 1,
+      "visible": 1
+     },
+     "wharfBirds": {
+      "objects": 1,
+      "visible": 1
+     },
+     "meadow": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 0,
+     "budget_mb": 320,
+     "peak_mb": 0,
+     "vertices": 0,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {}
+    },
+    "drawn": {
+     "scale": 1,
+     "budget": 600000,
+     "last": 461388,
+     "peak": 461388,
+     "steps": 0,
+     "up": 0,
+     "down": 0
+    },
+    "heap_mb": 43.4
+   },
+   "gpu_memory": {
+    "texture_mb": 67,
+    "buffer_mb": 28.9,
+    "textures": 28,
+    "buffers": 210
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 14874.5,
+    "systems": {
+     "(idle)": 12378.96,
+     "(program)": 1236.79,
+     "(no source: native, GC, idle)": 455.78,
+     "(garbage collector)": 113.3,
+     "three.js": 28.8,
+     "world and player": 26.45,
+     "field upload": 16.64,
+     "other": 15.74,
+     "characters": 12.8,
+     "crowd and people": 4.95,
+     "mesh layers (gpu-world)": 1.9,
+     "compositor and looks": 0.72,
+     "minds": 0.19,
+     "physics": 0.03
+    },
+    "files": {
+     "(idle)": 12378.96,
+     "(program)": 1236.79,
+     "(native)": 455.78,
+     "(garbage collector)": 113.3,
+     "three/build/three.core.js": 28.42,
+     "src/engine/player.js": 16.57,
+     "src/playback-watch.js": 11.59,
+     "src/main.js": 9.88,
+     "src/engine/field-program.js": 7.3,
+     "src/engine/field-schedule.js": 5.53,
+     "src/engine/characters/anatomy.js": 3.96,
+     "src/engine/field-gpu.js": 3.72,
+     "src/worlds/street-bramble.js": 3.6,
+     "src/engine/characters/system.js": 3.44,
+     "src/worlds/fox-pose.js": 3.08
+    },
+    "functions": {
+     "three/build/three.core.js:5515": 19.09,
+     "src/engine/player.js:38": 14.22,
+     "src/playback-watch.js:21": 11.59,
+     "src/main.js:2000": 9.47,
+     "src/engine/field-schedule.js:71": 5.53,
+     "src/worlds/street-bramble.js:69": 3.6,
+     "src/engine/field-program.js:104": 3.39,
+     "src/worlds/fox-pose.js:31": 3.08,
+     "src/engine/characters/anatomy.js:116": 2.65,
+     "src/engine/player.js:333": 2.35,
+     "src/engine/field-gpu.js:280": 2.3,
+     "src/engine/characters/body.js:417": 2.11,
+     "src/engine/characters/system.js:460": 2.07,
+     "three/build/three.core.js:10340": 1.8,
+     "three/build/three.core.js:14220": 1.67
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 1710.6,
+    "systems": {
+     "characters": 572.28,
+     "field upload": 300.13,
+     "(no source: native, GC, idle)": 245.72,
+     "crowd and people": 236.19,
+     "other": 160.08,
+     "three.js": 96.09,
+     "mesh layers (gpu-world)": 76.06,
+     "compositor and looks": 16.02,
+     "minds": 4.01,
+     "world and player": 4
+    },
+    "files": {
+     "src/engine/characters/anatomy.js": 288.13,
+     "src/engine/characters/system.js": 192.1,
+     "src/engine/field-gpu.js": 136.05,
+     "src/worlds/street-crowd.js": 132.06,
+     "src/engine/field-program.js": 116.06,
+     "three/build/three.core.js": 96.09,
+     "src/worlds/reactive-trees.js": 80.03,
+     "src/engine/gpu-mesh.js": 60.05,
+     "(native next)": 56.04,
+     "src/engine/characters/body.js": 48.07,
+     "src/engine/field-schedule.js": 48.02,
+     "(native hypot)": 48.02,
+     "src/engine/lucid-rig.js": 36.03,
+     "src/engine/characters/person-field.js": 36.02,
+     "src/engine/characters/gait.js": 32.05
+    },
+    "functions": {
+     "src/engine/field-gpu.js:280": 136.05,
+     "src/engine/characters/system.js:460": 132.05,
+     "src/worlds/street-crowd.js:42": 112.04,
+     "src/worlds/reactive-trees.js:139": 72.03,
+     "src/engine/characters/anatomy.js:488": 68.02,
+     "src/engine/characters/body.js:243": 48.07,
+     "src/engine/characters/system.js:788": 48.04,
+     "src/engine/field-schedule.js:71": 48.02,
+     "src/engine/characters/anatomy.js:308": 44.02,
+     "src/worlds/street-crowd.js:42 > hypot": 40.01,
+     "src/engine/lucid-rig.js:31": 36.03,
+     "three/build/three.core.js:12018": 36.02,
+     "src/engine/field-program.js:48": 32.02,
+     "src/engine/characters/anatomy.js:45": 32.02,
+     "src/engine/characters/person-field.js:373": 32.01
+    },
+    "heap_delta_mb": 1.8
+   },
+   "page_errors": [],
+   "wall_s": 554.7,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 48,
+    "main_draws": 25,
+    "triangles": 456198,
+    "main_triangles": 451020,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "depth_only_passes": 1,
+    "compute_passes": 11,
+    "field_batches": 8,
+    "field_instances": 8,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.21,
+    "field_steps_px": 0.94,
+    "shape_evals_px": 3.72,
+    "upload_kb": 377,
+    "readbacks": 1,
+    "governor_mb": 0,
+    "heap_mb": 43.4,
+    "texture_mb": 67,
+    "buffer_mb": 28.9,
+    "half_fields": true,
+    "cpu_ms": 108.22,
+    "alloc_kb": 1710.6
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "titan-market-day",
+   "tier": "quest",
+   "route": "#titancity?place=market_1_stalls",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "workgroups": {
+     "median": 2,
+     "max": 2
+    },
+    "draws": {
+     "median": 69,
+     "max": 69
+    },
+    "triangles": {
+     "median": 598707,
+     "max": 599595
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 55,
+     "max": 55
+    },
+    "main_triangles": {
+     "median": 578631,
+     "max": 579519
+    },
+    "upload_bytes": {
+     "median": 159904,
+     "max": 167952
+    },
+    "writes": {
+     "median": 84,
+     "max": 84
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d55 t578631 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d3 t3000",
+     "- 480x300 d8 t17073 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 35.3,
+     "unlabelled 38560 B": 31.3,
+     "unlabelled 512 B": 30.5,
+     "unlabelled 26720 B": 24.1,
+     "unlabelled 81920 B": 16.7,
+     "unlabelled 7680 B": 7.5,
+     "Local Boolean operations": 5.9,
+     "unlabelled 1920 B": 3.4
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 72,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 26,
+       "steps": 0
+      },
+      {
+       "name": "People · mid",
+       "instances": 1,
+       "regions": 126,
+       "steps": 9796
+      }
+     ],
+     "regions": 224,
+     "invoked": 2886,
+     "hidden": 23,
+     "missed": 1142,
+     "hit": 1721,
+     "steps": 9796,
+     "shape_evals": 16324
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 6,
+    "physics_bodies": 0,
+    "meshes": 703,
+    "visible_meshes": 107,
+    "instances": 56458,
+    "layers": {
+     "Titan landscape": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Drift City (engine)": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 5,
+     "budget_mb": 320,
+     "peak_mb": 0,
+     "vertices": 695294,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "titan-terrain": {
+       "kind": "geometry",
+       "mb": 4,
+       "vertices": 63492
+      },
+      "titan-wild": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "titan-city": {
+       "kind": "geometry",
+       "mb": 1,
+       "vertices": 631802
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 603499,
+     "peak": 603499,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 74.4
+   },
+   "gpu_memory": {
+    "texture_mb": 18.5,
+    "buffer_mb": 20.7,
+    "textures": 20,
+    "buffers": 284
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 13218.8,
+    "systems": {
+     "(idle)": 12049.8,
+     "(program)": 513.43,
+     "(no source: native, GC, idle)": 159.06,
+     "(garbage collector)": 83.41,
+     "three.js": 14.95,
+     "world and player": 11.44,
+     "crowd and people": 5.78,
+     "traffic": 3.15,
+     "characters": 3.12,
+     "field upload": 2.9,
+     "titan city": 2.45,
+     "mesh layers (gpu-world)": 1.41,
+     "minds": 1.03,
+     "compositor and looks": 0.75,
+     "flock": 0.43,
+     "streaming and tiles": 0.25
+    },
+    "files": {
+     "(idle)": 12049.8,
+     "(program)": 513.43,
+     "(native)": 159.06,
+     "(garbage collector)": 83.41,
+     "three/build/three.core.js": 14.95,
+     "src/main.js": 9.66,
+     "src/worlds/titan-crowd.js": 3.55,
+     "src/engine/characters/system.js": 2.72,
+     "src/engine/traffic/traffic.js": 2.58,
+     "src/engine/field-gpu.js": 1.96,
+     "src/engine/player.js": 1.69,
+     "src/engine/characters/crowd.js": 1.66,
+     "src/engine/titan-gen.js": 1.2,
+     "src/engine/characters/mind.js": 0.95,
+     "src/engine/gpu-mesh.js": 0.91
+    },
+    "functions": {
+     "three/build/three.core.js:26484": 6.34,
+     "src/worlds/titan-crowd.js:444": 3.32,
+     "src/main.js:2000": 3.11,
+     "three/build/three.core.js:18137": 3.09,
+     "src/main.js:636": 3.05,
+     "three/build/three.core.js:12785": 2.47,
+     "src/main.js:1840": 2.42,
+     "src/engine/field-gpu.js:823": 1.96,
+     "src/engine/player.js:38": 1.69,
+     "src/engine/characters/crowd.js:98": 1.66,
+     "src/engine/characters/system.js:460": 1.49,
+     "src/engine/traffic/traffic.js:1731": 1.34,
+     "src/engine/titan-gen.js:124": 1.13,
+     "src/main.js:1952": 1.08,
+     "src/engine/characters/system.js:16": 1.07
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 2041.9,
+    "systems": {
+     "(no source: native, GC, idle)": 364.73,
+     "characters": 324.14,
+     "titan city": 280.3,
+     "flock": 264.17,
+     "crowd and people": 212.18,
+     "field upload": 204.1,
+     "minds": 116.08,
+     "traffic": 104.05,
+     "mesh layers (gpu-world)": 88.08,
+     "other": 40.02,
+     "streaming and tiles": 16.02,
+     "three.js": 12.01,
+     "world and player": 8.01,
+     "compositor and looks": 4.01,
+     "physics": 4
+    },
+    "files": {
+     "src/engine/characters/system.js": 272.12,
+     "src/worlds/titan-fliers.js": 264.17,
+     "src/engine/titan-gen.js": 204.25,
+     "src/engine/field-program.js": 128.07,
+     "src/engine/characters/mind.js": 104.07,
+     "src/engine/characters/body.js": 96.09,
+     "src/engine/traffic/traffic.js": 76.03,
+     "(native hypot)": 72.03,
+     "src/worlds/titan-crowd.js": 60.07,
+     "src/engine/characters/gait.js": 56.02,
+     "src/engine/gpu-mesh.js": 52.05,
+     "src/worlds/titan-city.js": 52.03,
+     "src/engine/characters/person-field.js": 52.02,
+     "(native map)": 44.05,
+     "src/engine/field-gpu.js": 44.02
+    },
+    "functions": {
+     "src/worlds/titan-fliers.js:39": 240.15,
+     "src/engine/characters/system.js:460": 120.06,
+     "src/engine/characters/body.js:243": 88.09,
+     "src/engine/characters/mind.js:86": 88.06,
+     "src/engine/titan-gen.js:138": 84.07,
+     "src/engine/characters/system.js:788": 80.03,
+     "src/engine/titan-gen.js:121": 52.12,
+     "src/engine/field-program.js:104": 52.04,
+     "src/engine/titan-gen.js:174": 48.06,
+     "src/engine/field-gpu.js:280": 44.02,
+     "src/engine/characters/gait.js:206": 40.01,
+     "src/engine/characters/person-field.js:373": 36.02,
+     "src/worlds/titan-city.js:1273": 32.02,
+     "src/engine/field-program.js:18": 32.01,
+     "src/worlds/titan-crowd.js:593": 28.03
+    },
+    "heap_delta_mb": -1.5
+   },
+   "page_errors": [],
+   "wall_s": 471.3,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 69,
+    "main_draws": 55,
+    "triangles": 598707,
+    "main_triangles": 578631,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "depth_only_passes": 1,
+    "compute_passes": 3,
+    "field_batches": 3,
+    "field_instances": 3,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.02,
+    "field_steps_px": 0.07,
+    "shape_evals_px": 0.11,
+    "upload_kb": 156,
+    "readbacks": 1,
+    "governor_mb": 5,
+    "heap_mb": 74.4,
+    "texture_mb": 18.5,
+    "buffer_mb": 20.7,
+    "half_fields": true,
+    "cpu_ms": 47.66,
+    "alloc_kb": 2041.9
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "titan-market-night",
+   "tier": "quest",
+   "route": "#titancity?place=market_1_stalls",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "workgroups": {
+     "median": 2,
+     "max": 2
+    },
+    "draws": {
+     "median": 70,
+     "max": 70
+    },
+    "triangles": {
+     "median": 599149,
+     "max": 600037
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 55,
+     "max": 55
+    },
+    "main_triangles": {
+     "median": 578631,
+     "max": 579519
+    },
+    "upload_bytes": {
+     "median": 161824,
+     "max": 169504
+    },
+    "writes": {
+     "median": 85,
+     "max": 86
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d55 t578631 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d3 t3000",
+     "- 480x300 d9 t17515 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 35.3,
+     "unlabelled 38560 B": 31.3,
+     "unlabelled 512 B": 31,
+     "unlabelled 26720 B": 24.1,
+     "unlabelled 81920 B": 16.7,
+     "unlabelled 7680 B": 7.5,
+     "Local Boolean operations": 5.9,
+     "unlabelled 1920 B": 4.5
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 72,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 26,
+       "steps": 0
+      },
+      {
+       "name": "People · mid",
+       "instances": 1,
+       "regions": 126,
+       "steps": 9798
+      }
+     ],
+     "regions": 224,
+     "invoked": 2895,
+     "hidden": 21,
+     "missed": 1152,
+     "hit": 1722,
+     "steps": 9798,
+     "shape_evals": 16321
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 6,
+    "physics_bodies": 0,
+    "meshes": 700,
+    "visible_meshes": 104,
+    "instances": 54554,
+    "layers": {
+     "Titan landscape": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Drift City (engine)": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 5,
+     "budget_mb": 320,
+     "peak_mb": 0,
+     "vertices": 656954,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "titan-terrain": {
+       "kind": "geometry",
+       "mb": 4,
+       "vertices": 63492
+      },
+      "titan-wild": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "titan-city": {
+       "kind": "geometry",
+       "mb": 1,
+       "vertices": 593462
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.2100000000000002,
+     "budget": 600000,
+     "last": 603941,
+     "peak": 603941,
+     "steps": 2,
+     "up": 2,
+     "down": 0
+    },
+    "heap_mb": 73.5
+   },
+   "gpu_memory": {
+    "texture_mb": 18.5,
+    "buffer_mb": 20.7,
+    "textures": 20,
+    "buffers": 288
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 24686,
+    "systems": {
+     "(idle)": 21816.89,
+     "(program)": 1500.49,
+     "(no source: native, GC, idle)": 657.84,
+     "(garbage collector)": 172.25,
+     "three.js": 23.09,
+     "world and player": 20.89,
+     "crowd and people": 15.69,
+     "field upload": 14.12,
+     "characters": 9.82,
+     "traffic": 5.39,
+     "titan city": 5.38,
+     "mesh layers (gpu-world)": 3.17,
+     "minds": 2.15,
+     "flock": 0.82,
+     "other": 0.54,
+     "physics": 0.21,
+     "compositor and looks": 0.08,
+     "streaming and tiles": 0.08
+    },
+    "files": {
+     "(idle)": 21816.89,
+     "(program)": 1500.49,
+     "(native)": 657.84,
+     "(garbage collector)": 172.25,
+     "three/build/three.core.js": 23.01,
+     "src/engine/player.js": 16.32,
+     "src/engine/characters/body.js": 11.8,
+     "src/engine/field-program.js": 9.46,
+     "src/engine/characters/system.js": 8.61,
+     "src/main.js": 4.57,
+     "src/engine/field-schedule.js": 4.5,
+     "src/worlds/titan-city.js": 4.38,
+     "src/engine/traffic/traffic.js": 2.42,
+     "src/engine/traffic/lanes.js": 2.21,
+     "src/engine/characters/mind.js": 2.07
+    },
+    "functions": {
+     "src/engine/player.js:38": 15.1,
+     "three/build/three.core.js:4777": 8,
+     "src/engine/characters/body.js:417": 6.57,
+     "src/engine/field-program.js:534": 5.86,
+     "three/build/three.core.js:12302": 4.63,
+     "src/engine/field-schedule.js:71": 4.5,
+     "src/worlds/titan-city.js:602": 3.43,
+     "three/build/three.core.js:3702": 3.26,
+     "three/build/three.core.js:14280": 3.07,
+     "src/engine/characters/system.js:391": 2.9,
+     "src/engine/characters/body.js:388": 2.84,
+     "src/engine/field-program.js:37": 2.79,
+     "src/engine/characters/body.js:243": 2.39,
+     "src/main.js:2000": 2.21,
+     "src/engine/traffic/lanes.js:246": 2.21
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 3046.5,
+    "systems": {
+     "flock": 684.26,
+     "(no source: native, GC, idle)": 677.14,
+     "characters": 532.23,
+     "titan city": 272.3,
+     "crowd and people": 272.2,
+     "field upload": 168.08,
+     "mesh layers (gpu-world)": 112.1,
+     "traffic": 92.05,
+     "minds": 92.05,
+     "streaming and tiles": 68.04,
+     "three.js": 24.01,
+     "other": 24.01,
+     "world and player": 16.02,
+     "physics": 8,
+     "compositor and looks": 4.01
+    },
+    "files": {
+     "src/worlds/titan-fliers.js": 684.26,
+     "src/engine/characters/system.js": 464.2,
+     "(native next)": 260.17,
+     "src/engine/titan-gen.js": 172.23,
+     "src/engine/characters/body.js": 124.08,
+     "src/engine/field-program.js": 108.06,
+     "src/worlds/titan-crowd.js": 84.1,
+     "src/engine/characters/mind.js": 84.04,
+     "(native abs)": 80.03,
+     "src/worlds/titan-city.js": 72.05,
+     "(native hypot)": 72.03,
+     "src/worlds/titan-terrain.js": 68.04,
+     "src/engine/mesh-batch.js": 60.04,
+     "src/engine/traffic/traffic.js": 60.04,
+     "src/engine/characters/person-field.js": 60.02
+    },
+    "functions": {
+     "src/worlds/titan-fliers.js:39": 660.25,
+     "src/engine/characters/system.js:391": 196.07,
+     "src/worlds/titan-fliers.js:39 > next": 172.1,
+     "src/engine/characters/body.js:243": 120.08,
+     "src/engine/characters/system.js:460": 88.05,
+     "src/engine/characters/system.js:788": 84.03,
+     "src/engine/titan-gen.js:138": 68.06,
+     "src/engine/titan-gen.js:121": 56.12,
+     "src/engine/characters/system.js:391 > abs": 56.02,
+     "src/engine/field-gpu.js:823 > subarray": 48.09,
+     "src/worlds/titan-crowd.js:593": 44.03,
+     "src/engine/characters/mind.js:86": 44.02,
+     "src/engine/characters/gait.js:206": 44.02,
+     "src/engine/characters/person-field.js:373": 40.01,
+     "src/engine/titan-gen.js:174": 36.04
+    },
+    "heap_delta_mb": -1.1
+   },
+   "page_errors": [],
+   "wall_s": 635.1,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 70,
+    "main_draws": 55,
+    "triangles": 599149,
+    "main_triangles": 578631,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "depth_only_passes": 1,
+    "compute_passes": 3,
+    "field_batches": 3,
+    "field_instances": 3,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.02,
+    "field_steps_px": 0.07,
+    "shape_evals_px": 0.11,
+    "upload_kb": 158,
+    "readbacks": 1,
+    "governor_mb": 5,
+    "heap_mb": 73.5,
+    "texture_mb": 18.5,
+    "buffer_mb": 20.7,
+    "half_fields": true,
+    "cpu_ms": 101.43,
+    "alloc_kb": 3046.5
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "titan-room",
+   "tier": "quest",
+   "route": "#titancity?place=cold_tap",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 4,
+     "max": 4
+    },
+    "workgroups": {
+     "median": 2,
+     "max": 2
+    },
+    "draws": {
+     "median": 77,
+     "max": 77
+    },
+    "triangles": {
+     "median": 445229,
+     "max": 445229
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 65,
+     "max": 65
+    },
+    "main_triangles": {
+     "median": 438281,
+     "max": 438281
+    },
+    "upload_bytes": {
+     "median": 152400,
+     "max": 160080
+    },
+    "writes": {
+     "median": 95,
+     "max": 96
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d65 t438281 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d3 t1968",
+     "- 480x300 d6 t4977 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "unlabelled 38640 B": 36.9,
+     "unlabelled 512 B": 34.5,
+     "Lucid field parameters": 28.1,
+     "unlabelled 26640 B": 25.4,
+     "unlabelled 81920 B": 14.4,
+     "Local Boolean operations": 4.3,
+     "unlabelled 1920 B": 3.8,
+     "unlabelled 608 B": 0.6
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 3,
+     "instances": 3,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 72,
+       "steps": 100641
+      },
+      {
+       "name": "People · near",
+       "instances": 1,
+       "regions": 44,
+       "steps": 115814
+      },
+      {
+       "name": "People · mid",
+       "instances": 1,
+       "regions": 48,
+       "steps": 23390
+      }
+     ],
+     "regions": 164,
+     "invoked": 109587,
+     "hidden": 0,
+     "missed": 21018,
+     "hit": 88569,
+     "steps": 239845,
+     "shape_evals": 535310
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 6,
+    "physics_bodies": 0,
+    "meshes": 691,
+    "visible_meshes": 117,
+    "instances": 56370,
+    "layers": {
+     "Titan landscape": {
+      "objects": 1,
+      "visible": 1
+     },
+     "Drift City (engine)": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 5,
+     "budget_mb": 320,
+     "peak_mb": 0,
+     "vertices": 669689,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "titan-terrain": {
+       "kind": "geometry",
+       "mb": 4,
+       "vertices": 63492
+      },
+      "titan-wild": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "titan-city": {
+       "kind": "geometry",
+       "mb": 1,
+       "vertices": 606197
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1,
+     "budget": 600000,
+     "last": 445229,
+     "peak": 446741,
+     "steps": 0,
+     "up": 0,
+     "down": 0
+    },
+    "heap_mb": 73
+   },
+   "gpu_memory": {
+    "texture_mb": 18.3,
+    "buffer_mb": 22.4,
+    "textures": 18,
+    "buffers": 310
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 14953.3,
+    "systems": {
+     "(idle)": 13311.78,
+     "(program)": 857.15,
+     "(no source: native, GC, idle)": 321.97,
+     "(garbage collector)": 67.39,
+     "world and player": 23.47,
+     "traffic": 9.91,
+     "field upload": 7.01,
+     "mesh layers (gpu-world)": 6.45,
+     "other": 6.27,
+     "crowd and people": 5.96,
+     "characters": 5.18,
+     "three.js": 4.87,
+     "minds": 2.42,
+     "titan city": 1.22,
+     "streaming and tiles": 0.58
+    },
+    "files": {
+     "(idle)": 13311.78,
+     "(program)": 857.15,
+     "(native)": 321.97,
+     "(garbage collector)": 67.39,
+     "src/engine/player.js": 16.54,
+     "src/engine/traffic/traffic.js": 9.91,
+     "src/main.js": 6.87,
+     "src/engine/field-gpu.js": 5.54,
+     "src/worlds/titan-crowd.js": 5.44,
+     "src/engine/gpu-mesh.js": 5.44,
+     "src/engine/field-rest.js": 5.29,
+     "src/engine/characters/system.js": 5.03,
+     "three/build/three.core.js": 4.87,
+     "src/worlds/parkie-mind.js": 1.42,
+     "src/engine/characters/mind.js": 1
+    },
+    "functions": {
+     "src/engine/player.js:38": 16.33,
+     "src/main.js:2000": 6.58,
+     "src/worlds/titan-crowd.js:444": 5.41,
+     "src/engine/traffic/traffic.js:741": 5.3,
+     "src/engine/field-rest.js:27": 5.29,
+     "src/engine/field-gpu.js:823": 4.46,
+     "src/engine/traffic/traffic.js:805": 3.93,
+     "src/engine/gpu-mesh.js:1197": 3.93,
+     "three/build/three.core.js:5515": 3.22,
+     "src/engine/characters/system.js:292": 2.76,
+     "src/worlds/parkie-mind.js:135": 1.42,
+     "src/engine/characters/system.js:460": 1.39,
+     "src/engine/gpu-mesh.js:1016": 1.19,
+     "src/engine/field-gpu.js:872": 1.01,
+     "src/engine/characters/mind.js:86": 1
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 1413.6,
+    "systems": {
+     "(no source: native, GC, idle)": 332.62,
+     "characters": 280.35,
+     "crowd and people": 228.18,
+     "field upload": 156.09,
+     "mesh layers (gpu-world)": 116.15,
+     "titan city": 96.09,
+     "traffic": 68.04,
+     "minds": 64.03,
+     "other": 24.02,
+     "streaming and tiles": 20.05,
+     "three.js": 12.01,
+     "physics": 12.01,
+     "world and player": 4.01
+    },
+    "files": {
+     "src/engine/characters/system.js": 236.32,
+     "(native next)": 136.09,
+     "src/engine/characters/body.js": 120.11,
+     "src/engine/field-program.js": 112.07,
+     "src/worlds/titan-crowd.js": 84.05,
+     "src/worlds/titan-city.js": 64.07,
+     "src/engine/mesh-batch.js": 64.06,
+     "src/engine/characters/mind.js": 64.03,
+     "src/engine/gpu-mesh.js": 48.06,
+     "src/engine/traffic/traffic.js": 48.03,
+     "src/engine/characters/person-field.js": 28.01,
+     "(native push)": 24.18,
+     "(native subarray)": 24.04,
+     "src/worlds/titan-terrain.js": 20.05,
+     "(native hypot)": 20.01
+    },
+    "functions": {
+     "src/engine/characters/system.js:460": 160.08,
+     "src/engine/characters/body.js:243": 100.06,
+     "src/worlds/titan-crowd.js:593": 72.04,
+     "src/engine/field-program.js:104": 64.04,
+     "src/engine/characters/mind.js:86": 52.02,
+     "src/engine/characters/system.js:460 > next": 36.02,
+     "src/worlds/titan-city.js:1828": 32.01,
+     "src/worlds/titan-city.js:1273": 28.05,
+     "src/engine/mesh-batch.js:910": 28.04,
+     "src/engine/characters/mind.js:86 > next": 28.02,
+     "src/engine/gpu-mesh.js:1214": 24.04,
+     "src/engine/field-gpu.js:823 > subarray": 24.04,
+     "src/engine/characters/person-field.js:373": 24.01,
+     "src/engine/mesh-batch.js:908": 20.01,
+     "src/engine/mesh-batch.js:486": 16.01
+    },
+    "heap_delta_mb": -0.9
+   },
+   "page_errors": [],
+   "wall_s": 463.5,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 77,
+    "main_draws": 65,
+    "triangles": 445229,
+    "main_triangles": 438281,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "depth_only_passes": 1,
+    "compute_passes": 4,
+    "field_batches": 3,
+    "field_instances": 3,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.76,
+    "field_steps_px": 1.67,
+    "shape_evals_px": 3.72,
+    "upload_kb": 149,
+    "readbacks": 1,
+    "governor_mb": 5,
+    "heap_mb": 73,
+    "texture_mb": 18.3,
+    "buffer_mb": 22.4,
+    "half_fields": true,
+    "cpu_ms": 73.34,
+    "alloc_kb": 1413.6
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  },
+  {
+   "scenario": "loris",
+   "tier": "quest",
+   "route": "#loris",
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 6
+    },
+    "compute_passes": {
+     "median": 5,
+     "max": 5
+    },
+    "workgroups": {
+     "median": 3,
+     "max": 3
+    },
+    "draws": {
+     "median": 9,
+     "max": 9
+    },
+    "triangles": {
+     "median": 317,
+     "max": 317
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 1
+    },
+    "main_draws": {
+     "median": 4,
+     "max": 4
+    },
+    "main_triangles": {
+     "median": 312,
+     "max": 312
+    },
+    "upload_bytes": {
+     "median": 8912,
+     "max": 8912
+    },
+    "writes": {
+     "median": 12,
+     "max": 12
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d1 t1 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t312",
+     "- 480x300 d1 t1 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Lucid field parameters": 6.2,
+     "Local Boolean operations": 1.1,
+     "unlabelled 608 B": 0.6,
+     "Field actor camera": 0.6,
+     "Compositor finish": 0.2
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 4,
+     "instances": 4,
+     "programs": [
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 8,
+       "steps": 34179
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 8,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 8,
+       "steps": 0
+      },
+      {
+       "name": null,
+       "instances": 1,
+       "regions": 2,
+       "steps": 636942
+      }
+     ],
+     "regions": 26,
+     "invoked": 76879,
+     "hidden": 0,
+     "missed": 70226,
+     "hit": 6653,
+     "steps": 671121,
+     "shape_evals": 5084591
+    },
+    "field_characters": 4,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 4,
+    "physics_bodies": 0,
+    "meshes": 0,
+    "visible_meshes": 0,
+    "instances": 0,
+    "layers": {
+     "lorises": {
+      "objects": 1,
+      "visible": 1
+     },
+     "branches": {
+      "objects": 1,
+      "visible": 1
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 0,
+     "budget_mb": 320,
+     "peak_mb": 0,
+     "vertices": 0,
+     "vertex_cap": 400000,
+     "pressure": "ok",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {}
+    },
+    "drawn": {
+     "scale": 1,
+     "budget": 600000,
+     "last": 317,
+     "peak": 317,
+     "steps": 0,
+     "up": 0,
+     "down": 0
+    },
+    "heap_mb": 18.4
+   },
+   "gpu_memory": {
+    "texture_mb": 14.3,
+    "buffer_mb": 0.8,
+    "textures": 15,
+    "buffers": 50
+   },
+   "cpu": {
+    "note": "software, relative only: ms of main-thread self time per frame",
+    "frames": 4,
+    "wall_ms_per_frame": 2355,
+    "systems": {
+     "(idle)": 1988.63,
+     "(program)": 125.55,
+     "(no source: native, GC, idle)": 27.39,
+     "characters": 17.27,
+     "world and player": 6.55,
+     "(garbage collector)": 5.57,
+     "physics": 4.32,
+     "field upload": 2.94,
+     "mesh layers (gpu-world)": 0.38,
+     "three.js": 0.27,
+     "other": 0.08,
+     "crowd and people": 0.08
+    },
+    "files": {
+     "(idle)": 1988.63,
+     "(program)": 125.55,
+     "(native)": 27.39,
+     "src/engine/characters/anatomy.js": 14.15,
+     "(garbage collector)": 5.57,
+     "src/main.js": 4.63,
+     "cannon-es/dist/cannon-es.js": 3.32,
+     "src/engine/field-gpu.js": 2.42,
+     "src/engine/characters/tetrapod.js": 1.94,
+     "src/engine/player.js": 1.59,
+     "src/worlds/loris-body.js": 1.18,
+     "src/engine/physics.js": 1.01,
+     "src/engine/field-program.js": 0.31,
+     "three/build/three.core.js": 0.27,
+     "src/engine/governor.js": 0.24
+    },
+    "functions": {
+     "src/engine/characters/anatomy.js:308": 6.08,
+     "cannon-es/dist/cannon-es.js:12508": 3.32,
+     "src/engine/characters/tetrapod.js:359": 1.94,
+     "src/main.js:636": 1.9,
+     "src/engine/characters/anatomy.js:53": 1.65,
+     "src/engine/characters/anatomy.js:130": 1.62,
+     "src/engine/player.js:38": 1.59,
+     "src/engine/characters/anatomy.js:184": 1.55,
+     "src/engine/field-gpu.js:549": 1.48,
+     "src/main.js:1952": 1.4,
+     "src/engine/characters/anatomy.js:488": 1.39,
+     "src/main.js:2000": 1.32,
+     "src/worlds/loris-body.js:244": 1.18,
+     "src/engine/physics.js:147": 1.01,
+     "src/engine/field-gpu.js:823": 0.94
+    }
+   },
+   "alloc": {
+    "note": "sampled allocations (16 KB interval, collected objects included): KB per frame",
+    "frames": 4,
+    "kb_per_frame": 1516.8,
+    "systems": {
+     "characters": 1288.56,
+     "(no source: native, GC, idle)": 92.14,
+     "three.js": 52.03,
+     "crowd and people": 48.04,
+     "field upload": 24.01,
+     "world and player": 4,
+     "other": 4,
+     "physics": 4
+    },
+    "files": {
+     "src/engine/characters/anatomy.js": 1248.53,
+     "three/build/three.core.js": 52.03,
+     "src/engine/characters/xpbd.js": 48.04,
+     "src/engine/characters/tetrapod.js": 32.03,
+     "(native hypot)": 28.01,
+     "(native subarray)": 20.04,
+     "src/engine/field-program.js": 20.01,
+     "(native values)": 12.01,
+     "(native (V8 API))": 8.05,
+     "src/engine/field-character.js": 8,
+     "(native push)": 4.02,
+     "(native isTypedArray)": 4,
+     "(native next)": 4,
+     "(native entries)": 4,
+     "src/engine/floating-origin.js": 4
+    },
+    "functions": {
+     "src/engine/characters/anatomy.js:308": 472.17,
+     "src/engine/characters/anatomy.js:488": 284.1,
+     "src/engine/characters/anatomy.js:574": 204.12,
+     "src/engine/characters/anatomy.js:436": 120.04,
+     "src/engine/characters/anatomy.js:184": 76.03,
+     "src/engine/characters/anatomy.js:130": 52.02,
+     "three/build/three.core.js:12018": 48.02,
+     "src/engine/characters/xpbd.js:483": 40.03,
+     "src/engine/characters/tetrapod.js:359": 28.03,
+     "src/engine/characters/anatomy.js:308 > hypot": 24.01,
+     "src/engine/field-gpu.js:823 > subarray": 20.04,
+     "src/engine/characters/anatomy.js:851": 16.02,
+     "src/engine/field-program.js:18": 12.01,
+     "src/engine/field-character.js:23": 8,
+     "src/engine/characters/anatomy.js:256": 8
+    },
+    "heap_delta_mb": -3.1
+   },
+   "page_errors": [],
+   "wall_s": 89.3,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 9,
+    "main_draws": 4,
+    "triangles": 317,
+    "main_triangles": 312,
+    "fullscreen_passes": 5,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "depth_only_passes": 1,
+    "compute_passes": 5,
+    "field_batches": 4,
+    "field_instances": 4,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.53,
+    "field_steps_px": 4.66,
+    "shape_evals_px": 35.31,
+    "upload_kb": 9,
+    "readbacks": 1,
+    "governor_mb": 0,
+    "heap_mb": 18.4,
+    "texture_mb": 14.3,
+    "buffer_mb": 0.8,
+    "half_fields": true,
+    "cpu_ms": 31.89,
+    "alloc_kb": 1516.8
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  }
+ ]
+}

@@ -86,7 +86,7 @@ allocation columns are software samples over 4 frames (relative only).
 | titan-market-night | 6 | 3.56 | 70 (55) | 599K (579K) | 3, 0.02, 0.07, 0.11 | 158 | 18.5 / 21 | 74 | 101 | 3047 |
 | titan-room (`cold_tap`) | 6 | 3.56 | 77 (65) | 445K (438K) | 3, 0.76, 1.67, 3.7 | 149 | 18.3 / 22 | 73 | 73 | 1414 |
 | rooftop-stand (patrol doc link) | 6 | 3.56 | 71 (57) | 613K (569K) | 3, 0.01, 0.04, 0.38 | **1014** | 70.9 / 60 | 159 | - | - |
-| loris (`#loris`) | LORIS_Q |
+| loris (`#loris`, 4 lorises) | 6 | 3.56 | 9 (4) | 317 (312) | 4, 0.53, 4.66, 35.3 | 9 | 14.3 / 0.8 | 18 | 32 | 1517 |
 
 Every view: 1 compute-only frame of 3-11 compute passes (fleets, field residency), 1 readback (`?offscreen` only;
 a device has none), half-resolution fields on, 5 full-screen draws (sky, depth-to-half, compositor) for 3.31 view
@@ -157,7 +157,7 @@ and 4.66 in `#loris` at the phone tier, against a budget of 12.
 
 | commit | change | before | after |
 | --- | --- | --- | --- |
-| 7937b9e1 | anatomy step allocates no arrays per substep (anatomy.js; minimal, owned by the tetrapod and whole-body work) | `#loris` 293 KB a step in Node; 2.06 MB of the 2.4 MB a frame in the page | 184 KB a step; LORIS_ALLOC; trajectories bit-identical (SHA-256 of 600 steps unchanged) |
+| 7937b9e1 | anatomy step allocates no arrays per substep (anatomy.js; minimal, owned by the tetrapod and whole-body work) | `#loris` 293 KB a step in Node; 2.06 MB of the 2.4 MB a frame in the page | 184 KB a step; in the page (quest) 2403 -> 1517 KB a frame, characters 2096 -> 1289 KB; trajectories bit-identical (SHA-256 of 600 steps unchanged) |
 | 29125097 | no planar water mirror on the phone tiers (`budgets.js` `planarMirror`, as the Quest already had) | phone cw-street 7 passes, 108 draws, 1.18M triangles | PHONE_MIRROR |
 | 3407b7bc, 2129deeb, 03359626, later | the census and the gate, `budgets.js` read by the governor and the bench | no budgets file, no gate | section 1 and 2 |
 
