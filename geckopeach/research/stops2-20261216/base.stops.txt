@@ -1,0 +1,66 @@
+
+By stop (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| D | 212 | 21 | 16 | 11 | 5.2 |
+| K | 184 | 27 | 15 | 8 | 4.3 |
+| B | 96 | 8 | 6 | 6 | 6.2 |
+| P | 136 | 14 | 14 | 6 | 4.4 |
+| T | 288 | 22 | 12 | 5 | 1.7 |
+| G | 48 | 11 | 6 | 4 | 8.3 |
+
+By position and cluster (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| coda cluster | 292 | 33 | 26 | 14 | 4.8 |
+| onset cluster | 152 | 20 | 21 | 11 | 7.2 |
+| onset single | 328 | 24 | 10 | 9 | 2.7 |
+| coda single | 192 | 26 | 12 | 6 | 3.1 |
+
+By position in the word (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| onset-initial | 348 | 35 | 24 | 16 | 4.6 |
+| coda-final | 392 | 47 | 29 | 16 | 4.1 |
+| coda-medial | 92 | 12 | 9 | 4 | 4.3 |
+| onset-medial | 132 | 9 | 7 | 4 | 3.0 |
+
+Stop and position (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| D coda | 172 | 17 | 12 | 7 | 4.1 |
+| B onset | 96 | 8 | 6 | 6 | 6.2 |
+| K coda | 92 | 17 | 12 | 6 | 6.5 |
+| P onset | 80 | 9 | 11 | 5 | 6.2 |
+| T coda | 152 | 18 | 10 | 5 | 3.3 |
+| D onset | 40 | 4 | 4 | 4 | 10.0 |
+| G onset | 36 | 9 | 5 | 3 | 8.3 |
+| K onset | 92 | 10 | 3 | 2 | 2.2 |
+| P coda | 56 | 5 | 3 | 1 | 1.8 |
+| G coda | 12 | 2 | 1 | 1 | 8.3 |
+| T onset | 136 | 4 | 2 | 0 | 0.0 |
+
+Position and stress (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| onset stressed | 372 | 39 | 31 | 20 | 5.4 |
+| coda stressed | 424 | 51 | 31 | 14 | 3.3 |
+| coda unstressed function | 32 | 4 | 4 | 4 | 12.5 |
+| coda unstressed | 12 | 4 | 3 | 2 | 16.7 |
+| onset unstressed | 76 | 4 | 0 | 0 | 0.0 |
+| onset stressed function | 32 | 1 | 0 | 0 | 0.0 |
+| coda stressed function | 16 | 0 | 0 | 0 | 0.0 |
+
+Voice and condition (both 40 of 964)
+| group | n | whisper | parakeet | both | % |
+|---|---|---|---|---|---|
+| woman tel | 241 | 28 | 23 | 13 | 5.4 |
+| man tel | 241 | 26 | 19 | 12 | 5.0 |
+| woman clean | 241 | 28 | 17 | 10 | 4.1 |
+| man clean | 241 | 21 | 10 | 5 | 2.1 |
+
+Confusion type: place 11, deletion 9, del/sub mixed 7, manner 7, sub (types differ) 4, voicing 1, place+voicing 1
+Stop, position, type: P onset place 5, T coda del/sub mixed 4, D onset manner 4, D coda deletion 4, G onset place 2, K coda deletion 2, B onset sub (types differ) 2, K onset del/sub mixed 2, B onset deletion 2, B onset manner 2, K coda voicing 1, D coda sub (types differ) 1, K coda sub (types differ) 1, K coda place 1, G onset del/sub mixed 1, G coda place 1, T coda deletion 1, K coda place+voicing 1, P coda place 1, D coda manner 1
+Heard as (whisper-small): P>T 5, D>N 4, K>P 3, G>B 2, T>ER 2, B>W 2, P>K 1, T>P 1, D>L 1, T>D 1, K>G 1, B>L 1, D>B 1, K>T 1, G>D 1, K>D 1, D>G 1, B>P 1
+Heard as (parakeet-tdt): P>T 6, D>L 4, G>B 3, D>N 2, K>D 2, B>W 2, K>G 1, B>HH 1, K>P 1, G>D 1, B>M 1, D>B 1
+Words: dive /D/ onset manner 4, and /D/ coda deletion 4, parked /T/ coda del/sub mixed 3, punch /P/ onset place 2, spring /P/ onset place 2, glue /G/ onset place 2, parked /K/ coda deletion 2, clear /K/ onset del/sub mixed 2, broke /B/ onset deletion 2, books /B/ onset manner 2, colt /T/ coda del/sub mixed 1, week /K/ coda voicing 1, books /B/ onset sub (types differ) 1, crooked /D/ coda sub (types differ) 1, spot /P/ onset place 1, broke /K/ coda sub (types differ) 1, books /K/ coda place 1, glue /G/ onset del/sub mixed 1, hogs /G/ coda place 1, chopped /T/ coda deletion 1, broke /K/ coda place+voicing 1, ship /P/ coda place 1, crooked /D/ coda manner 1, oiled /D/ coda place 1, rosebush /B/ onset sub (types differ) 1
