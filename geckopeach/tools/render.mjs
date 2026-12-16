@@ -18,8 +18,9 @@ export function renderText(text, voiceName = 'man', fs = 48000, opts = {}) {
   // Synthesis-by-rule diagnostic variants (tools/rule-variants.mjs): rule, rulef, rule-esp, formant-esp, tube-esp.
   if (RULE_VARIANTS.includes(opts.backend)) return renderVariant(text, voiceName, fs, opts.backend, opts)
   const voice = VOICES[voiceName]
-  // GECKO_WEAKFORMS=1 turns on the g2p weak forms for every render (tuners, A/B; off by default in g2p.js).
-  const weakForms = opts.weakForms ?? (typeof process !== 'undefined' && process.env.GECKO_WEAKFORMS === '1')
+  // GECKO_WEAKFORMS=1 or 0 turns the g2p weak forms on or off for every render (A/B); unset: FRONT_KNOBS.weakForms.
+  const env = typeof process !== 'undefined' ? process.env.GECKO_WEAKFORMS : undefined
+  const weakForms = opts.weakForms ?? (env === undefined || env === '' ? undefined : env === '1')
   const score = plan(textToPhrases(text, { weakForms }), voice, vowelsFor(vowelTable, voice), opts)
   return { score, audio: renderScore(score, voice, fs, { backend: opts.backend || 'tube' }) }
 }

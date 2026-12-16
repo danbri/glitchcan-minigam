@@ -238,19 +238,80 @@ function chooseHomograph(word, ctx) {
   return null
 }
 
-// Weak forms of function words in running speech (Gimson; Wells, LPD). A
-// pair is [before a consonant, before a vowel]. Strong form: the last word of
-// a phrase ("what is it for"), or a word said alone.
-const WEAK = {
-  a: 'AH0', an: 'AH0 N', the: ['DH AH0', 'DH IY0'], and: ['AH0 N', 'AH0 N D'], or: 'ER0', but: 'B AH0 T', nor: 'N ER0',
-  of: 'AH0 V', to: ['T AH0', 'T UW0'], at: 'AH0 T', for: 'F ER0', from: 'F R AH0 M', as: 'AH0 Z', than: 'DH AH0 N',
-  in: 'IH0 N', on: 'AA0 N', by: 'B AY0', with: 'W IH0 DH', into: 'IH0 N T UW0',
-  is: 'IH0 Z', am: 'AH0 M', are: 'ER0', was: 'W AH0 Z', were: 'W ER0', be: 'B IY0', been: 'B IH0 N',
-  do: ['D AH0', 'D UW0'], does: 'D AH0 Z', have: 'HH AH0 V', has: 'HH AH0 Z', had: 'HH AH0 D',
-  will: 'W AH0 L', would: 'W AH0 D', can: 'K AH0 N', could: 'K AH0 D', shall: 'SH AH0 L', should: 'SH AH0 D', must: 'M AH0 S T',
-  he: 'HH IY0', she: 'SH IY0', we: 'W IY0', you: 'Y UW0', me: 'M IY0', him: 'HH IH0 M', her: 'HH ER0', them: 'DH AH0 M', us: 'AH0 S',
-  it: 'IH0 T', its: 'IH0 T S', my: 'M AY0', your: 'Y ER0', his: 'HH IH0 Z', our: 'AA0 R', their: 'DH EH0 R',
-  there: 'DH ER0', some: 'S AH0 M',
+// ---- Weak forms (per language). ----
+// A function word that is unstressed in context takes its weak form: a reduced vowel (schwa, or /I/), and the
+// planner then also makes it short, quiet and unaccented (stress 0 + FUNCTION_WORDS). The table is data per
+// language; the context rule in applyContext() reads only its fields, so another language adds a table, not code.
+// Fields: forms {word: phones | [before a consonant, before a vowel]}; when {word: condition name}, a word with a
+// condition is weak only when it holds; nounAfter: after these words the word is a noun ("a can of"), strong;
+// coord: before these words the word is coordinated ("to and from"), strong. Every language: the last word of a
+// phrase (stranded preposition, "what was it for"; phrase-final auxiliary, "yes it was") and a word written in
+// capitals (contrastive stress: "it WAS") keep the strong (dictionary) form.
+// Record and measurements: the geckopeach skill, "Weak forms"; docs/geckopeach-errors-20261215.md, "Weak forms".
+export const FRONT_KNOBS = {
+  weakForms: 0, // 1: use WEAK_FORMS in running speech (textToPhrases opts.weakForms overrides)
+  lang: 'en',
+}
+const VOWEL_START = (ph) => !!ph && VOWEL_P.test(ph.p)
+export const WEAK_FORMS = {
+  en: {
+    // Source: P. Roach, English Phonetics and Phonology, 4th ed. (CUP 2009), ch. 12 "Weak forms": the list of
+    // words with weak forms and the rules for strong forms (phrase-final, contrastive, coordinated, cited). The
+    // weak vowels agree with A. Cruttenden, Gimson's Pronunciation of English, 8th ed. (2014), 10.6.3, and with
+    // J. C. Wells, Longman Pronunciation Dictionary, 3rd ed. (2008), entries of these words. Written in CMUdict
+    // (General American) symbols: schwa AH0, r-coloured schwa ER0, /I/ IH0. h is kept (Roach: h is dropped
+    // only inside a phrase and not always; kept here for intelligibility).
+    // Left out on purpose: he, she, we, you, me (Roach: weak forms only shorten /i: u:/; the planner would
+    // centralise them and CMU ARCTIC bdl does not, skill "Prominence"); words that have no weak form in Roach's
+    // list (in, on, is, it, will, would, by, with, my, its, their, be, been).
+    forms: {
+      a: 'AH0', an: 'AH0 N', the: ['DH AH0', 'DH IY0'], and: ['AH0 N', 'AH0 N D'], but: 'B AH0 T',
+      that: 'DH AH0 T', than: 'DH AH0 N',
+      his: 'HH IH0 Z', her: 'HH ER0', your: 'Y ER0', him: 'HH IH0 M', them: 'DH AH0 M', us: 'AH0 S',
+      at: 'AH0 T', for: 'F ER0', from: 'F R AH0 M', of: 'AH0 V', to: ['T AH0', 'T UW0'], as: 'AH0 Z',
+      some: 'S AH0 M', there: 'DH ER0',
+      can: 'K AH0 N', could: 'K AH0 D', have: 'HH AH0 V', has: 'HH AH0 Z', had: 'HH AH0 D',
+      shall: 'SH AH0 L', should: 'SH AH0 D', must: ['M AH0 S', 'M AH0 S T'], do: ['D AH0', 'D UW0'], does: 'D AH0 Z',
+      am: 'AH0 M', are: 'ER0', was: 'W AH0 Z', were: 'W ER0',
+    },
+    // Roach: "that" is weak as a conjunction or relative, never as a demonstrative; "there" only as existential
+    // "there"; "some" as a quantity before a noun, not "some of" or "some (= certain)"; have/has/had and do/does
+    // only as auxiliaries.
+    when: {
+      that: 'clause', there: 'existential', some: 'quantity',
+      have: 'perfect', has: 'perfect', had: 'perfect', do: 'question', does: 'question',
+    },
+    nounAfter: 'a an the',
+    coord: 'and or',
+    conditions: {
+      // "said that the", "so that he": a subject follows.
+      clause: ({ i, next }) => i > 0 && wordSet('the a an he she it they we i you there his her my our their this these those some no').has(next),
+      existential: ({ next }) => wordSet('is are was were will would can could may might must should has have had seems seem be').has(next),
+      quantity: ({ i, next }) => i > 0 && !wordSet('of one more other others').has(next),
+      // A past participle follows (or an adverb before it): "has been", "had gone", "have just".
+      perfect: ({ next }) => /(ed|en|wn|ne)$/.test(next) || wordSet('been got made said come become run put had left lost found heard kept told sent brought bought thought taught caught sold built held won read cut set let hit not never just already always also ever').has(next),
+      question: ({ next }) => wordSet('i you we they he she not').has(next),
+    },
+  },
+}
+
+// The weak forms of one phrase. words: [{text, phones, ...}]; marks a changed word w.weak = true.
+function applyWeakForms(words, lang) {
+  const T = WEAK_FORMS[lang]
+  if (!T) return
+  const lw = words.map((w) => w.text.toLowerCase())
+  const nounAfter = wordSet(T.nounAfter || ''), coord = wordSet(T.coord || '')
+  words.forEach((w, i) => {
+    const weak = T.forms[lw[i]]
+    if (!weak || i === words.length - 1) return // last word of the phrase: strong
+    if (w.text.length > 1 && w.text === w.text.toUpperCase()) return // written in capitals: contrastive, strong
+    if (nounAfter.has(lw[i - 1]) || coord.has(lw[i + 1])) return
+    const cond = T.when && T.when[lw[i]]
+    if (cond && !T.conditions[cond]({ i, prev: lw[i - 1] || '', next: lw[i + 1] })) return
+    const form = Array.isArray(weak) ? weak[VOWEL_START(words[i + 1].phones[0]) ? 1 : 0] : weak
+    w.phones = parsePhones(form)
+    w.weak = true
+  })
 }
 
 function applyContext(words, opts) {
@@ -260,20 +321,14 @@ function applyContext(words, opts) {
     const ph = chooseHomograph(lw[i], { prev: lw[i - 1] || '', next: lw[i + 1] || '', initial: i === 0 })
     if (ph && ph.length) (w.phones = ph), (w.source = 'lexicon:context')
   })
-  if (opts.weakForms === true) words.forEach((w, i) => {
-    const weak = WEAK[lw[i]]
-    if (!weak || i === words.length - 1) return
-    if (wordSet('a an the').has(lw[i - 1])) return // "a can of", "the will"
-    const next = words[i + 1].phones[0]
-    const form = Array.isArray(weak) ? weak[next && VOWEL_P.test(next.p) ? 1 : 0] : weak
-    w.phones = parsePhones(form)
-    w.weak = true
-  })
+  const weak = opts.weakForms ?? FRONT_KNOBS.weakForms > 0
+  if (weak) applyWeakForms(words, opts.lang || FRONT_KNOBS.lang)
   return words
 }
 
 // Text -> [{ words: [{ text, phones, func, weak, source }], end }]
-// opts: { homographs: false } turns the homograph rules off; { weakForms: true } turns weak forms on (off by default: +5 points telephone WER, 2026-12-15).
+// opts: { homographs: false } turns the homograph rules off; { weakForms: true|false } overrides FRONT_KNOBS.weakForms;
+// { lang } picks the WEAK_FORMS table (default FRONT_KNOBS.lang).
 export function textToPhrases(text, opts = {}) {
   const t = text.replace(/\d+/g, (d) => ' ' + numberWords(d) + ' ').replace(/[‘’]/g, "'")
   const phrases = []
