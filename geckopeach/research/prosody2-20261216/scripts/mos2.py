@@ -11,8 +11,9 @@ X = {v: [sf.read(os.path.join(d, f'{v}-{i:02d}.flac'), dtype='float32')[0] for i
 if not os.path.exists(os.path.join(d, 'mos.json')):
     json.dump({v: [float(u.score(x)) for x in X[v]] for v in X}, open(os.path.join(d, 'mos.json'), 'w'))
 if not os.path.exists(os.path.join(d, 'dnsmos.json')):
-    D = {v: {} for v in X}
-    for k in ['sig', 'bak', 'ovrl', 'p808']:
-        p = mos.get('dnsmos-' + k, threads=2)
-        for v in X: D[v][k] = [float(p.score(x)) for x in X[v]]
+    p = mos.get('dnsmos-sig', threads=2)
+    D = {}
+    for v in X:
+        r = [p.scores(x) for x in X[v]]
+        D[v] = {k: [float(q['dnsmos-' + k]) for q in r] for k in ['sig', 'bak', 'ovrl', 'p808']}
     json.dump(D, open(os.path.join(d, 'dnsmos.json'), 'w'))

@@ -50,6 +50,7 @@ export const VOICE_KNOBS = {
   accent: 1.37, // multiplies each voice's accent height (voice.accent, a fraction of f0; 0.2 x 1.37 = 4.2 st) (harness run man-judgement16, 2026-12-16; was 0.8)
   accentAlign: 0.6, // accent peak, as a fraction of the stressed vowel (English H* peaks late)
   accentStep: 1, // (harness run man-judgement16, 2026-12-16; was 0.88) downstep: each accent of a phrase is this share of the one before
+  accentFall: 0.2, // s: fall time of an accent's bump after its peak (not the last accent of a phrase)
   nuclear: 1.0, // extra scale on the last accent of a phrase with more than one accent
   pitchTop: 1.0, // st: the baseline at the start of a phrase
   declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most
@@ -69,6 +70,11 @@ export const VOICE_KNOBS = {
   promFunc: -1.8, // dB: any syllable of a function word (FUNCTION_WORDS in g2p.js)
   effortLung: 0.3, // share of the effort change (in dB) made by lung pressure; 0 = vocal-fold gain only
   effortRd: 0.1, // Rd rises by this fraction per dB below accented effort (laxer voice, steeper tilt)
+  // Effort declination over a phrase (planner.js; skill "Prosody 2"): dB added at the first syllable, at the last
+  // vowel (linear between, by time), and extra dB on the last vowel. 0, 0, 0 = no declination.
+  effortStart: 0,
+  effortEnd: 0,
+  effortFinal: 0,
   // Durations and reduction of weak vowels (planner.js), factors on the vowel's inherent duration.
   durSecondary: 0.85, // secondary stress
   durUnstressed: 0.77, // unstressed full vowel
@@ -89,6 +95,7 @@ export const VOICE_KNOB_RANGES = {
   accent: [0, 2],
   accentAlign: [0.2, 0.9],
   accentStep: [0.6, 1],
+  accentFall: [0.1, 0.6],
   nuclear: [0.5, 1.3],
   pitchTop: [0, 3],
   declination: [0, 5],
@@ -103,6 +110,9 @@ export const VOICE_KNOB_RANGES = {
   promFunc: [-10, 0],
   effortLung: [0, 1],
   effortRd: [0, 0.2],
+  effortStart: [-3, 6],
+  effortEnd: [-10, 3],
+  effortFinal: [-6, 3],
   durSecondary: [0.6, 1.1],
   durUnstressed: [0.4, 1],
   durUnstressedLax: [0.35, 1],
