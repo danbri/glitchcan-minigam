@@ -1,0 +1,4 @@
+crumble (solved stance) standing: trunk 8.82 m, sag -0.0022 of the leg
+crumble 1.55 m/s: slip 0.026 of the stride (max 0.038), 1 touchdowns a stance, sag -0.0017 of the leg, 0.281 ms a frame, 5 stances
+crumble 3.10 m/s: slip 0.037 of the stride (max 0.081), 1 touchdowns a stance, sag -0.0023 of the leg, 0.284 ms a frame, 13 stances
+crumble 4.65 m/s: slip 0.023 of the stride (max 0.062), 1 touchdowns a stance, sag -0.0044 of the leg, 0.286 ms a frame, 21 stances

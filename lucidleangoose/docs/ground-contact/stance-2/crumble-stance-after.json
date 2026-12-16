@@ -1,0 +1,48 @@
+[
+ {
+  "subject": "crumble",
+  "contacts": "solved",
+  "standing": true,
+  "trunkY": 8.82,
+  "sag": -0.0022
+ },
+ {
+  "subject": "crumble",
+  "contacts": "solved",
+  "speed": 1.5513435037626795,
+  "stride": 6.333,
+  "stances": 5,
+  "slip": 0.026,
+  "slipMax": 0.038,
+  "touchdowns": 1,
+  "trunkY": 8.8155,
+  "sag": -0.0017,
+  "msPerFrame": 0.281
+ },
+ {
+  "subject": "crumble",
+  "contacts": "solved",
+  "speed": 3.102687007525359,
+  "stride": 6.333,
+  "stances": 13,
+  "slip": 0.037,
+  "slipMax": 0.081,
+  "touchdowns": 1,
+  "trunkY": 8.8207,
+  "sag": -0.0023,
+  "msPerFrame": 0.284
+ },
+ {
+  "subject": "crumble",
+  "contacts": "solved",
+  "speed": 4.654030511288038,
+  "stride": 6.333,
+  "stances": 21,
+  "slip": 0.023,
+  "slipMax": 0.062,
+  "touchdowns": 1,
+  "trunkY": 8.8404,
+  "sag": -0.0044,
+  "msPerFrame": 0.286
+ }
+]

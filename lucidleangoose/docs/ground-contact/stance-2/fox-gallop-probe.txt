@@ -1,0 +1,16 @@
+# fox gallop probe 2026-12-16 (scratch harness: createFoxBody seed 3, measureStance of scripts/stance-contact.mjs; FOX_SOLVE plus the option shown; muscle fmax scaled at run time)
+1.2 stance joint samples 2367 saturated share 0.015 ff/cap p50 0.16 p90 0.53
+3 stance joint samples 1284 saturated share 0.073 ff/cap p50 0.28 p90 0.87
+4.5 stance joint samples 1260 saturated share 0.231 ff/cap p50 0.43 p90 1.62
+{} 4.5 slip 0.102 td 1.36 sag 0.1404 trunkY 0.2793 hTarget 0.3370 duty 0.28
+{"vmc":true} 4.5 slip 0.106 td 1.23 sag 0.1901 trunkY 0.2589 hTarget 0.3370 duty 0.28
+{"soft":{"k":40,"c":4}} 4.5 slip 0.08 td 1.32 sag 0.0787 trunkY 0.3047 hTarget 0.3370 duty 0.28
+{"iterations":6} 4.5 slip 0.084 td 1.3 sag 0.0843 trunkY 0.3024 hTarget 0.3370 duty 0.28
+{"reflex":1} 4.5 slip 0.088 td 1.38 sag 0.1109 trunkY 0.2914 hTarget 0.3370 duty 0.28
+{"trunkDamping":20} 4.5 slip 0.04 td 1.05 sag 0.0614 trunkY 0.3118 hTarget 0.3370 duty 0.28
+{"trunkDamping":30} 4.5 slip 0.039 td 1.1 sag 0.0823 trunkY 0.3032 hTarget 0.3370 duty 0.28
+{} strength x 1 muscles 29 4.5 slip 0.102 td 1.36 sag 0.1404
+{} strength x 1.5 muscles 29 4.5 slip 0.053 td 1.17 sag 0.0417
+{} strength x 2 muscles 29 4.5 slip 0.059 td 1.16 sag 0.0359
+{"trunkDamping":20,"iterations":5} strength x 2 muscles 29 3 slip 0.045 td 1.18 sag 0.0054
+{"trunkDamping":20,"iterations":5} strength x 2 muscles 29 4.5 slip 0.043 td 1.13 sag 0.0236

@@ -315,8 +315,10 @@ export function createAnatomy(body, { soft = null } = {}) {
   // with the frame slid 0.23 to 0.41 of the stride in a walk with a turn (docs/ground-contact-20261216.md, section 7).
   let gTurn = 0, gDx = 0, gDz = 0, gPx = 0, gPz = 0
   const gVel = [0, 0]
-  function groundVel(x, z, speed) {
-    gVel[0] = -gDx - gTurn * (z - gPz)
+  function groundVel(x, z, speed, lateral = true) {
+    // (a limb with no abduction joint cannot follow the turn's sideways part: its anchor takes only the part along
+    // the body; else the contact asks the impossible and the foot skids and lands again, fox trot 0.23 -> 0.29)
+    gVel[0] = -gDx - (lateral ? gTurn * (z - gPz) : 0)
     gVel[1] = -speed - gDz + gTurn * (x - gPx)
     return gVel
   }
@@ -684,7 +686,7 @@ export function createAnatomy(body, { soft = null } = {}) {
         limb.contact[0] = end[0]
         limb.contact[1] = end[2]
       }
-      const gv = groundVel(limb.contact[0], limb.contact[1], speed)
+      const gv = groundVel(limb.contact[0], limb.contact[1], speed, !!limb.ab)
       limb.contact[0] += gv[0] * h
       limb.contact[1] += gv[1] * h
     } else limb.contact = null
@@ -791,7 +793,7 @@ export function createAnatomy(body, { soft = null } = {}) {
         tg[1] = pen > 0 ? (o.beta * max(0, pen - o.slop)) / h : pen / h
       }
       ;(l.Kfull ??= new Float64Array(9)).set(Kt)
-      const gv = groundVel(l.end[0], l.end[2], speed)
+      const gv = groundVel(l.end[0], l.end[2], speed, !!l.ab)
       tg[0] = gv[0] + (o.beta * (l.contact[0] - l.end[0])) / h
       tg[2] = gv[1] + (o.beta * (l.contact[1] - l.end[2])) / h
     }
