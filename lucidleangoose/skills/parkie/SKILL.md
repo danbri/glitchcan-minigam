@@ -86,6 +86,12 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
   `GATE_LINES` and a two-tone beep (`parkies.beep('down' | 'up')`, WebAudio, made on the first gesture). The tool
   `cross_gateway` and the story tag reach the same call. With no story the gate is open; while a story runs it is
   shut until the story sets `parkie_gate` (`gateOpen`), and the story's own crossing (`by: 'story'`) always passes.
+- **Behind the gateway since 2026-12-16** (section 0h, accepted by the owner: "Which earth- sure"): the wizard
+  battle, the rooftop stand and Squibb's home of fire are on Earth -1 only; the patrol is on both. A deep link with
+  `body=earth-1` skips the card and the gate (as before) but counts as a crossing: `setBody` starts the minute of
+  glitch. In the One Earth story, the calmed Earth -1 unit 17 (the `ready` knot, at the mirrored rank) is the one
+  that points at Bank East; the story crosses with `# goose.body: earth-1` before Stromboli and the wizards.
+  Placement rules and the links: the placed-scenes skill, "Which Earth a scene is on".
 - **A long press must not also count as a tap.** onUp ignores a press longer than 450 ms, or the card opened twice
   (once from the tap bubble, once from the navigation's long press). Measure the press with the events' own
   `timeStamp`, not `performance.now()` in the handlers: in a slow frame the up handler ran seconds after the down,
