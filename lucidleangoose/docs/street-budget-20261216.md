@@ -47,15 +47,16 @@ node --test --test-isolation=none tests/{district-detail,moglob-gap,governor,nig
 npm run perf:gate -- --only cw-street --settle-cap 500
 ```
 
-All 75 tests passed, including the real street loop and the check against londat area.js, the bounds after a ground
-change and restoration of the crowd threshold after pressure ends.
+All 75 tests passed. They include the real street loop, a check against londat area.js, a check
+of the bounds after a ground change, and restoration of the crowd threshold after pressure ends.
 
 ## Matched street runs
 
 The [changed run](perf-census-20261216/2026-12-16-6ffa4d7-census-after.json) used the same local
 tiles and the same two missing peripheral indexes. The JSON commit field records HEAD at build
-time, 6ffa4d7. The build included the working street changes committed as a1324ff. It also
-included character work in progress. The camera follows a moving character, so counts can vary.
+time, 6ffa4d7. The build included the working street changes committed as ff8e812.
+The source maps matched 349 of 351 bundled source files at ff8e812. The other two, anatomy.js and
+fox-body.js, had work in progress on fox gait. The camera follows a moving character, so counts can vary.
 
 | Four settled frames, Quest tier | Before | After |
 |---|---:|---:|
@@ -70,3 +71,16 @@ included character work in progress. The camera follows a moving character, so c
 The median fell by 27%. The gate now rejects 750,001 triangles. The upload exception remains.
 The per-layer table counts full visible meshes before the GPU pass selects instances and index
 ranges. Its building totals remain unchanged. The pass counters measure submitted geometry.
+
+## Gate with all six cells
+
+The [complete street run](perf-census-20261216/2026-12-16-a1324ff-gate-complete.json)
+used the same built files as the changed run above. The recorded commit is the local revision of
+ff8e812 before the rebase. All six map cells were present. The page reported no errors. The
+stream settled after 123 seconds. I checked the row again after removal of the triangle exception.
+
+The Quest street gate passed at **573,170 median triangles**, 524,966 in the main pass, and 81 draws.
+Uploads were 945 KiB, still above 512 KiB. The gate checks medians. One peak reached **757,882**
+triangles, 7,882 over the target. The main pass peaked at 530,964. A 1,024 × 1,024 shadow pass
+also ran during these four frames. The report stores a pass list only for a frame at the median
+draw count. Capture the peak frame's pass list before attributing the full increase to shadows.
