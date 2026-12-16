@@ -9,7 +9,7 @@
 */.venv/
 
 # Node modules
-node_modules/
+node_modules
 
 # OS files
 .DS_Store
