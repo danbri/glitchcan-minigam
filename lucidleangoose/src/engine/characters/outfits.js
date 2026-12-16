@@ -134,7 +134,7 @@ export function shapeBody(b, kind) {
   return b
 }
 function scaleLengths(b, k) {
-  for (const n of ['H', 'leg', 'thigh', 'shin', 'ankle', 'foot', 'hipW', 'shoulderW', 'torso', 'neck', 'headR', 'upperArm', 'foreArm']) b[n] *= k
+  for (const n of ['H', 'leg', 'thigh', 'shin', 'ankle', 'foot', 'hipW', 'shoulderW', 'torso', 'neck', 'headR', 'upperArm', 'foreArm', 'hand']) b[n] *= k
 }
 
 /**
