@@ -237,6 +237,15 @@ export const SOURCE_KNOBS = {
   hfNoise: 0, // aperiodic voice component: high-passed noise at this level re the pulse, in the open phase (flow-gated)
   hfHz: 2000, // corner of the second-order high-pass on hfNoise
   hfFloor: 0.2, // share of hfNoise in the closed phase
+  // Subglottal coupling (2026-12-16, bandwidth work; the geckopeach skill, "Bandwidths"): when the glottal reflection
+  // falls below GLOTTAL_REFLECTION (open phase with openR, abducted glottis), the energy it no longer reflects goes
+  // into a trachea (a uniform lossy tube, quarter-wave resonances near 470, 1400, 2300 Hz for the man) and part of it
+  // comes back. 0 = off (the lost energy is absorbed, as before). The closed phase is unchanged, so transfer.js and
+  // the trained vowels are unchanged.
+  subglottal: 0, // share of the transmission sqrt(GLOTTAL_REFLECTION^2 - r^2) into the trachea (0..1)
+  subLen: 1.19, // trachea length, times the tract length (man 18.8 cm: Sg2 = 3c / 4 len = 1.4 kHz)
+  subR: -0.6, // reflection at the lung end (bronchi widen: pressure release, lossy), once per round trip
+  subSrc: 0, // the glottal flow also drives the trachea (opposite sign), as a share of its drive into the tract
 }
 export const SOURCE_KNOB_RANGES = {
   rdF0: [0, 1.5],
@@ -254,6 +263,10 @@ export const SOURCE_KNOB_RANGES = {
   hfNoise: [0, 1],
   hfHz: [500, 5000],
   hfFloor: [0, 1],
+  subglottal: [0, 1],
+  subLen: [0.8, 1.5],
+  subR: [-0.95, 0],
+  subSrc: [0, 1],
 }
 const SK = SOURCE_KNOBS
 const DRIFT_HZ = [0.2, 0.8, 3]
@@ -490,6 +503,21 @@ export class Tract {
     this.velumArea = 0
     this.lipOut = 0
     this.noseOut = 0
+    // Trachea (SOURCE_KNOBS.subglottal): a ring of the waves sent down, returned 2 x subN steps later.
+    this.subT = 0 // transmission into the trachea, set per sample by VoiceCore (0 = no coupling)
+    this.subSrc = 0 // source share driven into the trachea
+    this.subN = 0
+    this.subBuf = null
+    this.subPos = 0
+  }
+  subglottalSetup(len, n) {
+    const m = 2 * Math.max(1, Math.round(len * n))
+    if (m !== this.subN) {
+      this.subN = m
+      this.subBuf = new Float64Array(m)
+      this.subPos = 0
+      this.subG = this.loss ** m // the trachea's wall loss over a round trip (flat loss per step)
+    }
   }
   setNoseJunctions() {
     for (let i = 1; i < this.nn; i++) {
@@ -547,7 +575,15 @@ export class Tract {
     const oL = this.outL
     const k = this.k
     const t = this.t
-    oR[0] = L[0] * this.glottalReflection + glottal * this.sA[0]
+    if (this.subT > 0 || this.subN) {
+      // Glottis as a two-port between tract and trachea: [[r, t], [t, -r]], r^2 + t^2 <= GLOTTAL_REFLECTION^2.
+      const st = this.subT
+      const i = this.subPos
+      const up = this.subBuf[i] * SK.subR * this.subG
+      this.subBuf[i] = st * L[0] - this.glottalReflection * up - glottal * this.sA[0] * this.subSrc
+      this.subPos = i + 1 === this.subN ? 0 : i + 1
+      oR[0] = L[0] * this.glottalReflection + st * up + glottal * this.sA[0]
+    } else oR[0] = L[0] * this.glottalReflection + glottal * this.sA[0]
     oL[n] = this.radiation ? this.lipY : R[n - 1] * this.lipReflection
     for (let i = 1; i < n; i++) {
       const a = R[i - 1]
@@ -863,6 +899,12 @@ export class VoiceCore {
       else if ((this.openR ?? SK.openR) < GLOTTAL_REFLECTION)
         // Source-tract interaction: the reflection falls with the flow through the glottis (smooth, not on/off).
         tr.glottalReflection = this.closedReflection - (this.closedReflection - (this.openR ?? SK.openR)) * vib * this.glottis.flow
+      if (SK.subglottal > 0) {
+        const r = tr.glottalReflection
+        tr.subT = SK.subglottal * Math.sqrt(Math.max(0, GLOTTAL_REFLECTION * GLOTTAL_REFLECTION - r * r))
+        tr.subSrc = SK.subSrc
+        if (!tr.subN) tr.subglottalSetup(SK.subLen, this.n)
+      }
       // Turbulence source: white noise, low-passed once at the place's corner
       // (the eddy size sets the top of the band), high-passed at 500 Hz.
       // Injected as a pressure source and heard as volume velocity, so it is
