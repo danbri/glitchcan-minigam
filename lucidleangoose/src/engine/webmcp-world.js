@@ -2743,7 +2743,7 @@ export function worldTools(host) {
       name: 'get_story_vars',
       readOnly: true,
       description:
-        'The story variables of the page (the state a FINK story shares with the world): name and value (a boolean, number or text). Gated places read them: the wizard battle at Canary Wharf shows only while ready_for_wizards is true. Kept across scene changes for the life of the page.',
+        'The story variables of the page (the state a FINK story shares with the world): name and value (a boolean, number or text). Gated places read them: the wizard battle at Canary Wharf shows only while ready_for_wizards is true. Kept across scene changes; the achievements and gates (story-world.js GOOSE_KEEPS) are also kept between visits: in this browser when the page is opened on its own, by the foafos shell (pod or its store) in a world frame (docs/pod-achievements-20261216.md).',
       inputSchema: obj({}),
       run: () => ({ vars: storyVars.all() }),
     },

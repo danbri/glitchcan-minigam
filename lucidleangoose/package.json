@@ -13,6 +13,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:shell": "node scripts/shell-browser.mjs",
+    "test:kept": "node scripts/kept-browser.mjs",
     "test:fields": "node scripts/quest-fields-browser.mjs",
     "test:rook-keys": "node scripts/rook-keys-browser.mjs",
     "test:rook-screen": "SCREEN=1 node scripts/rook-xr-browser.mjs",
