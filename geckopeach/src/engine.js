@@ -36,6 +36,12 @@ export class Engine {
     // The voice's own f0 (SOURCE_KNOBS rdF0 and creak are relative to it) and its creak at low phrase ends (voices.js).
     this.core.glottis.baseF0 = voice.f0
     this.core.glottis.creak = voice.creak ?? 0
+    // Per-voice source-tract interaction (voices.js openR: glottal reflection at the flow peak; SOURCE_KNOBS.openR).
+    if (voice.openR !== undefined) {
+      const tube = this.core.tube || this.core
+      tube.openR = voice.openR
+      this.core.glottis.needFlow = voice.openR < 0.9
+    }
     // Non-uniform tract scaling (voices.js pharynx; articulators.js tractWarp). Absent: the uniform tract.
     this.geom = voice.pharynx && voice.pharynx !== 1 ? { pharynx: voice.pharynx } : null
     this.art = new Articulators()
