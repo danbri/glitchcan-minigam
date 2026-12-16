@@ -9,7 +9,7 @@
 //   STEREO=1 ...                                                       start VR in stereo (default: the headset's screen view)
 //   INVENTORY=1 ...                                                    record only: no assertions (the "before" table)
 //   CHROMIUM=<path>                                                    the browser (default: /opt/pw-browsers/chromium)
-// Two more checks run at the end unless ONLY is set: no navigator.xr (button hidden, reason in the "i" panel) and
+// Two more checks run at the end unless ONLY is set (NOXR=1 runs them with ONLY): no navigator.xr (button hidden, reason in the "i" panel) and
 // navigator.xr with no immersive-vr (button shown, disabled, reason in its title).
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -310,12 +310,15 @@ async function loaded(page, hash) {
 async function button(page) {
   return page.evaluate(() => {
     const found = []
-    for (const b of document.querySelectorAll('#world-xr, [data-vr], #rook-xr')) {
+    // #expedition's own bar (shadow DOM; its VR button clicks #world-xr, expedition.js bridge.vr)
+    const city = document.querySelector('#titan-city')?.shadowRoot?.querySelector('#vr')
+    for (const b of [...document.querySelectorAll('#world-xr, [data-vr], #rook-xr'), ...(city ? [city] : [])]) {
       const r = b.getBoundingClientRect()
       const shown = !b.hidden && r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden'
-      const hit = shown ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null
+      const root = b.getRootNode()
+      const hit = shown ? (root.elementFromPoint ? root : document).elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null
       found.push({
-        selector: b.id ? '#' + b.id : '.' + b.className,
+        selector: b === city ? '#titan-city #vr' : b.id ? '#' + b.id : '.' + b.className,
         exists: true,
         hidden: !shown,
         disabled: b.disabled,
@@ -450,7 +453,7 @@ try {
         ` (${row.seconds}s)`,
     )
   }
-  if (!only) {
+  if (!only || process.env.NOXR === '1') {
     for (const mode of ['none', 'unsupported']) {
       const r = await noXR(mode)
       rows.push(r)
@@ -466,7 +469,7 @@ const passed = routes.filter((r) => r.entered && r.exit?.closed && !r.failure &&
 console.log(`${passed.length} of ${routes.length} routes entered VR, rendered XR frames and left without errors`)
 if (!inventory) {
   assert.equal(passed.length, routes.length, 'Every route enters VR: ' + routes.filter((r) => !passed.includes(r)).map((r) => r.id).join(', '))
-  if (!only) {
+  if (!only || process.env.NOXR === '1') {
     const none = rows.find((r) => r.mode === 'none')
     assert.ok(none.button.hidden, 'No navigator.xr: the VR button is hidden')
     assert.match(none.info, /VR/, 'No navigator.xr: the reason is in the "i" panel')
