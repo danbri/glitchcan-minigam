@@ -81,6 +81,49 @@ test('both extensor attachments meet each patella without a step along its front
   }
 })
 
+test('a pad separates each calcaneus from the sole and the Achilles stays attached', () => {
+  const [bone, muscle, fat, surface] = ['skeleton', 'muscle', 'fat', 'surface'].map(v => compileField(greeting(v)))
+  for (const adult of adults) for (const { ankle, s, free } of landmarks(adult).limbs) {
+    const label = adult.name + ' side ' + s
+    const origin = worldPoint(adult, ankle)
+    origin.z -= 0.013 * adult.height
+    origin.x -= 0.013 * 0.13 * s * adult.height
+    origin.y = -0.1
+    const ray = new Ray(origin, new Vector3(0, 1, 0))
+    const [calcaneus, exposed, pad, sole] = [bone, muscle, fat, surface].map(field => intersectField(field, ray))
+    const gap = calcaneus.distance - pad.distance
+    assert.ok(Math.abs(gap - (free ? 0.0187 : 0.010)) < 0.0005, label + ' bone to pad ' + gap)
+    assert.ok(Math.abs(exposed.distance - calcaneus.distance) < 0.0005, label + ' exposed heel')
+    assert.ok(Math.abs(sole.distance - pad.distance) < 0.0005, label + ' surface follows pad')
+    assert.ok(free ? sole.point.y > 0.015 : Math.abs(sole.point.y) < 0.0005, label + ' stance')
+    // Last taper of the calf. Its terminal landmark must enter the same
+    // calcaneus, including the lifted heel with its extra rotation.
+    const leg = '/' + adult.name + '_Leg' + (s > 0 ? 'L' : 'R')
+    const cord = muscle.groups.flatMap(g => g.shapes)
+      .find(p => p.layerId === leg && p.type === 'taper' && p.b.y < ankle[1] * adult.height && p.b.z < origin.z)
+    const heel = calcaneus.group.shapes.find(p => p.type === 'ellipsoid' && Math.abs(primitiveDistance(p, calcaneus.point)) < 0.001)
+    assert.ok(cord && heel && primitiveDistance(heel, cord.b) <= 0, label + ' tendon insertion')
+  }
+})
+
+test('the ball of the foot and the twenty toe bases have depth below the bone', () => {
+  const [bone, fat, surface] = ['skeleton', 'fat', 'surface'].map(v => compileField(greeting(v)))
+  for (const adult of adults) for (const { ankle, s, free } of landmarks(adult).limbs) {
+    for (let i = -1; i < 5; i++) {
+      const z = i < 0 ? 0.064 : 0.075 - i * 0.002
+      const x = i < 0 ? 0 : -0.021 + i * 0.0103
+      const origin = worldPoint(adult, [ankle[0] + s * (x + z * 0.13), -0.1, ankle[2] + z])
+      const ray = new Ray(origin, new Vector3(0, 1, 0))
+      const [base, pad, sole] = [bone, fat, surface].map(field => intersectField(field, ray))
+      const label = adult.name + ' side ' + s + ' ray ' + i
+      assert.ok(base.distance - pad.distance > 0.004, label + ' soft layer')
+      assert.ok(Math.abs(pad.distance - sole.distance) < 0.0005, label + ' sole')
+      assert.ok(sole.point.y > -0.0005, label + ' above ground')
+      if (!free || i === 0) assert.ok(sole.point.y < 0.0005, label + ' supporting forefoot')
+    }
+  }
+})
+
 for (const view of views) {
   test(`${view} field has adult-scale bounds and a raised free heel`, () => {
     const field = compileField(greeting(view))
@@ -104,7 +147,8 @@ for (const view of views) {
         const heel = intersectField(field, new Ray(origin, new Vector3(0, 1, 0)))
         const label = `${adult.name} side ${limb.s}`
         assert.ok(heel, `${label} heel is present`)
-        assert.ok(limb.free ? heel.point.y > 0.012 : Math.abs(heel.point.y) < 0.008, `${label} heel height`)
+        const bareBone = view === 'skeleton' || view === 'muscle'
+        assert.ok(limb.free ? heel.point.y > 0.012 : Math.abs(heel.point.y - (bareBone ? 0.010 : 0)) < 0.002, `${label} heel height`)
       }
     }
   })

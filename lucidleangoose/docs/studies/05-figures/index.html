@@ -34,6 +34,14 @@ figcaption{display:grid;grid-template-columns:2fr 1fr;gap:1.4rem;border-top:1px 
 p{margin:0}
 #detail{font-size:1.18rem;max-width:60ch}
 .aside{font:.9rem/1.5 system-ui,sans-serif;color:#624e40}
+#heels{margin:1.75rem 0 2.2rem;border-top:1px solid var(--line);scroll-margin-top:1rem}
+#heels h2{font:normal clamp(1.9rem,3.6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.2rem 0 .6rem}
+#heels p{max-width:66ch;margin-bottom:1rem}
+.sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:1.2rem;margin-bottom:1rem}
+.sections img{position:static;height:auto;background:#efd7af;aspect-ratio:3/2}
+.sections h3{display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;font:normal 1.15rem/1.4 Georgia,serif;margin:.45rem 0}
+.sections h3 span{font:600 1rem system-ui,sans-serif;color:var(--accent)}
+.sections a{display:block}
 footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 @media(max-width:680px){figcaption{grid-template-columns:1fr;gap:.6rem}nav{font-size:.7rem}button{padding:.35rem .46rem}.controls{font-size:.76rem}header p{font-size:.98rem}.layers{width:100%}.row{font-size:.74rem}#detail{font-size:1.05rem}main{padding-top:.85rem}}
 </style>
@@ -63,9 +71,25 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <output for="range">0%</output></div>
 <figcaption>
 <p id="detail" aria-live="polite">Trace the tilt of each shoulder against the pelvis. At right, the free knee comes forward and the opposite leg carries the pose.</p>
-<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Choose a layer to keep the same angle.</p>
+<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Or <a href="#heels">compare the heels in section</a>.</p>
 </figcaption>
 </figure>
+<section id="heels">
+<h2>What carries the heel?</h2>
+<p>The woman rests on her left heel and lifts her right. Follow the ivory heel bone down to the ochre pad. The short vertical line beside each heel measures the pad from bone to sole. Both drawings use the same scale.</p>
+<div class="sections">
+<div>
+<h3>Left · supporting <span>10.0 mm</span></h3>
+<a href="heel-planted.png"><img src="heel-planted.png" width="960" height="640" alt="Section of the left heel. A broad ochre pad rests on the ground below the heel bone."></a>
+</div>
+<div>
+<h3>Right · lifted <span>18.8 mm</span></h3>
+<a href="heel-raised.png"><img src="heel-raised.png" width="960" height="640" alt="Section of the lifted heel. The pad is thicker and narrower, with an 18 mm gap to the ground."></a>
+</div>
+</div>
+<p>The Achilles tendon runs down the back of the calf, just above the heel. Look for fine stripes where it joins the bone. In the raised foot, the pad rounds out below the bone. Its lowest point here is 18 mm above the floor.</p>
+<p class="aside">These are slices through the two posed models. We chose the amount of compression from <a href="https://doi.org/10.1097/00003086-199403000-00026">a radiograph study</a>. The model does not yet calculate it from a force. <a href="studio.html?view=fat&amp;focus=foot">Turn the supporting foot in 3D ↗</a></p>
+</section>
 <footer>
 <a href="surface.json" id="field" download>Download surface field</a>
 <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md">Models and method</a>
@@ -92,6 +116,7 @@ function split() {
 }
 function select() {
   const key = location.hash.slice(1)
+  if (key === 'heels') return
   const layer = Object.hasOwn(names, key) ? key : 'surface'
   const under = { surface: 'skeleton', fat: 'muscle', muscle: 'skeleton', skeleton: 'surface' }[layer]
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.layer === layer))

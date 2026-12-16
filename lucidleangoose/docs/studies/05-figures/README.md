@@ -367,13 +367,58 @@ distribution have yet to be solved. The feet, wrist and shoulder still
 show some hard joins. Compare with the muscle-driven people before using
 these shapes in the street. The [geometry tests](../../../tests/greeting.test.js)
 check both sides, bone lengths, floor clearance, four distinct fingers
-and finite bounds. The right heel on the second adult clears the ground
-by about 27 mm. A heel position cannot prove a support force.
+and finite bounds. A heel position cannot prove a support force.
+
+### What carries the heel?
+
+[See the sections together](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#heels)
+or [turn the supporting foot](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=fat&focus=foot).
+The two feet belong to the same 1.68 m adult. Each section follows the
+axis of the foot, from the back of the heel towards the toes. The line
+across the page is ground level. The bracket measures the vertical gap
+between the bottom of the calcaneus and the outer pad on one ray.
+
+An upward ray at the heel centre originally found only 0.68 to 0.98 mm
+of soft tissue below the bone. It nearly touched the ground. The new
+heel raises the calcaneus and the Achilles insertion together. The pad
+spreads in both horizontal directions in stance. The product of its
+three radii stays constant for a given stature, so the ellipsoid keeps
+its volume before blending. The top stays fixed relative to the bone.
+
+[The Heel-Pad Compressibility](https://doi.org/10.1097/00003086-199403000-00026)
+reports loaded and unloaded lateral radiographs for 400 people. The
+indexed abstract gives 18.70 ± 2.46 mm unloaded and a compressibility
+index of 0.53 ± 0.09. For these two poses we chose 18.7 mm lifted and
+10 mm planted, roughly the product of the two means. These are modelling
+targets. The samples have different poses and no measured forces.
+Measurement method matters. An [ultrasound study](https://doi.org/10.1259/bjr.71.851.10434909)
+on 15 volunteers found a substantial difference between protocols.
+
+The [section renderer](../../../scripts/heel-sections.mjs) samples the
+exported fields at four pixels per millimetre. It draws muscle in red,
+fat in ochre, the tendon with parallel stripes and bone in ivory.
+The knee and ankle fields are still simplified. The cuts show overlaps
+in a fixed drawing order. They do not resolve separate tarsal bones.
+
+| Heel on the second figure | Bone above ground | Sole above ground | Gap |
+| --- | ---: | ---: | ---: |
+| Left, supporting | 9.97 mm | −0.02 mm | 9.99 mm |
+| Right, lifted | 36.79 mm | 18.04 mm | 18.76 mm |
+
+Values use the rounded exports. Subtract before rounding. The slight
+negative height is within the 0.5 mm contact tolerance. The first
+sections also showed that toe bones reached the floor and the blended
+ball of the foot sank up to 1.5 mm below it. The new toes have smaller
+bones and individual plantar pads. In the tests all 20 toe bases and
+four balls have more than 4 mm between the bone and pad on the sampled
+rays. Each big toe touches the ground within tolerance. Recheck these
+points with a moving foot before using the depth to drive a contact.
 
 Rebuild from lucidleangoose with Node 24 and the project dependencies.
 
 ```sh
 node scripts/figure-studies.mjs
+node scripts/heel-sections.mjs
 node --test --test-isolation=none tests/greeting.test.js
 CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 for view in skeleton muscle fat surface
