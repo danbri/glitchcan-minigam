@@ -1186,7 +1186,12 @@ export function createMeshGPU(device, format, depthFormat) {
     // The shadow pass culls instances to the light's box always (trees cull and pick levels for the eye only).
     const maxDistance = view.shadowCaster ? Infinity : (mesh.userData.maxDistance?.() ?? Infinity)
     const largeBatch = (view.economy === true || mesh.userData.cullInstances === true) && mesh.count >= 128
-    const cull = view.shadowCaster ? mesh.count >= 16 : mesh.frustumCulled && (maxDistance < Infinity || largeBatch)
+    // cullInstances 'always': instances culled though the mesh is not (its bounds move: the crowd's far and dot levels).
+    const cull = view.shadowCaster
+      ? mesh.count >= 16
+      : mesh.userData.cullInstances === 'always'
+        ? mesh.count >= 16
+        : mesh.frustumCulled && (maxDistance < Infinity || largeBatch)
     if (cull) localVP.multiplyMatrices(view.cullVP ?? view.vp, mesh.matrixWorld)
     const indexed = cull && mesh.userData.staticInstances === true && !mesh.isSkinnedMesh &&
       !mesh.userData.partial && m.count * 80 <= device.limits.maxStorageBufferBindingSize

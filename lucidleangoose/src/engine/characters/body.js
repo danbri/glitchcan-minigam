@@ -206,6 +206,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
       m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 4), 4)
       m.name = 'Characters · ' + level + (g === 'robot' ? ' · robots' : '')
       m.frustumCulled = false
+      // the renderer culls the instances to each view (gpu-mesh.js): people behind the eye draw no triangles
+      m.userData.cullInstances = 'always'
       m.count = 0
       // the instance matrices carry the palette in their bottom row: no three.js picking on them
       m.raycast = () => {}

@@ -20,9 +20,9 @@ import { Group } from 'three'
 import { BLOCK_LOTS, cityBlocks, planBlock } from './titan-city-plan.js'
 
 export const STREAM_DEFAULTS = Object.freeze({
-  detail: 450, // metres from the eye to a block's edge for full detail (divided by the governor's SSE factor)
+  detail: 450, // metres from the eye to a block's edge for full detail (divided by the governor's SSE and drawn factors)
   hysteresis: 90, // metres more before a detailed block goes back to its far boxes
-  near: 120, // metres from the eye to a block's edge for the near band (divided by the governor's SSE factor)
+  near: 120, // metres from the eye to a block's edge for the near band (divided by the governor's SSE and drawn factors)
   nearHysteresis: 30, // metres more before a block goes from the near band to the mid band
   chunk: 4, // blocks on a side of a batch chunk of detail items
   perUpdate: 3, // detail items made in one update at most (about 3 ms each in Node)
@@ -121,7 +121,8 @@ export function createCityStream(gen, build, options = {}) {
   function update(eye, alt = 0, { perUpdate = o.perUpdate } = {}) {
     if (disposed) return false
     frameNo++
-    const sse = governor?.sseScale?.() ?? 1
+    // the tier's and quality step's error, times the drawn-triangle controller's (as terrain.js and moglob-cells.js)
+    const sse = (governor?.sseScale?.() ?? 1) * (governor?.drawScale?.() ?? 1)
     const D = o.detail / sse,
       N = o.near / sse
     stats.detailRadius = D
