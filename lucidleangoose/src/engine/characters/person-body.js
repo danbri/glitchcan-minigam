@@ -10,7 +10,7 @@
 // Record: docs/people-body-20261216.md; skill goose-crowds, "The near people on the body engine".
 import { createAnatomy } from './anatomy.js'
 import { BIPED, HEAD_YAW, HEAD_YAW_WALK } from './biped.js'
-import { J } from './gait.js'
+import { gaitShape, J } from './gait.js'
 import { limbMuscles, neckMuscles, similar } from './tetrapod.js'
 import { withAbduction } from './whole-body.js'
 
@@ -45,6 +45,13 @@ const SINK = 0.012
 const KT = 0.05
 /** Joint viscosity (1/s, times the joint's inertia). */
 const JOINT_DAMPING = 3
+/**
+ * The stance contact (anatomy.js body.contact.solve; docs/ground-contact-20261216.md, section 8): the feet are
+ * unilateral contacts with a friction cone, the trunk is carried by the stance legs in height, pitch and roll, and a
+ * stance leg's set points come from the stance controller (null-space pull to the planner's angles), not the drive.
+ * The swing stays the planner's (drive.angle and the servo). Exported so a test or a measure can change it.
+ */
+export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 1, c: 1 }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true })
 
 /**
  * The foot as the anatomy's third leg segment: a line from the ankle joint to the middle of the sole (half way to
@@ -59,7 +66,10 @@ export function footLine(b) {
     tz = 0.85 * b.foot,
     mz = 0.5 * tz
   const rest = atan2(mz, dy)
-  return { length: hypot(mz, dy), rest, toe: { length: hypot(tz, dy), offset: atan2(tz, dy) - rest } }
+  const at = (z) => ({ length: hypot(z, dy), offset: atan2(z, dy) - rest })
+  // the sole's contact points (anatomy.js limb.sole): the heel (a fifth of the foot behind the ankle) and the ball
+  // (gait.js BALL, 0.62 of the foot ahead of it), 1 cm above the sole as the end is
+  return { length: hypot(mz, dy), rest, toe: at(tz), sole: [at(-0.2 * b.foot), at(0.62 * b.foot)] }
 }
 
 /**
@@ -112,7 +122,7 @@ export function bipedSpec(b) {
 const cyl = (r, l) => 1060 * PI * r * r * l
 
 /** The anatomy body (anatomy.js createAnatomy's input) of a person of body b: the biped on the shared engine. */
-export function bipedBody(b) {
+export function bipedBody(b, { solve = PERSON_SOLVE } = {}) {
   const spec = bipedSpec(b)
   const M = spec.mass,
     W = M * G
@@ -121,9 +131,11 @@ export function bipedBody(b) {
   const C = similar(spec)
   const t = spec.trunk
   const inertia = M * (0.08 * b.H * b.H)
+  const sole = footLine(b).sole
   const limbs = LIMBS.map(([name, side, fore]) => {
     const L = fore ? spec.fore : spec.hind
     return {
+      ...(fore || !solve ? {} : { sole }),
       name,
       side,
       fore,
@@ -166,7 +178,7 @@ export function bipedBody(b) {
     // the sole's grip: soft sideways (a twentieth of the vertical stiffness). The planner sets each planted foot down
     // where it stays; the joints hold it there. A grip as stiff as the support pinned a lagging foot to the ground
     // and the leg could not lift it (docs/people-body-20261216.md)
-    contact: { k, c, kt: k * KT, ct: c * KT, mu: 1 },
+    contact: { k, c, kt: k * KT, ct: c * KT, mu: 1, ...(solve ? { solve: { ...solve, soft: solve.soft && { ...solve.soft } } } : {}) },
     limits: C.limits,
     // a person's joints are lightly damped (Crumble's 7/s scaled to 28/s here took 15 N m to swing an arm: the
     // shoulder saturated and the hand lagged 12 cm); the servo's own damping holds the set point
@@ -222,15 +234,20 @@ export function chainIK(limb, x, y, z, end, bend, out) {
 /**
  * One person's near body. update(pose, s) is called each frame the person is near, after gait.js poseInto wrote the
  * planner's pose into `pose` (local frame: +X left, +Y up from the ground under the root, +Z forward). s: { dt,
- * lookYaw, lookPitch (rad), speed (m/s) }. It overwrites `pose` with what the bones did, and returns the head's yaw
- * against the body (rad, within the joint's limit).
+ * lookYaw, lookPitch (rad), speed (m/s), phase (the planner's), x, z, heading (the root in the world: how the local
+ * frame moved since the last frame), groundL, groundR (the ground under each foot, m), sit (0..1) }. It overwrites
+ * `pose` with what the bones did, and returns the head's yaw against the body (rad, within the joint's limit).
+ * With the stance contact (opts.solve, default PERSON_SOLVE) a walking or standing person stands on its feet: the
+ * trunk's height, pitch and roll are the simulation's, carried by the stance legs; a seated person (s.sit) is
+ * carried by the seat (the planner's trunk, as without the contact).
  */
-export function createPersonBody(b) {
-  const body = bipedBody(b)
+export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
+  const body = bipedBody(b, { solve })
   const sim = createAnatomy(body)
   sim.softOn = 'gpu' // no soft layer (no shaped muscles, no fat): skip its step
   const limbs = body.limbs.map((l) => sim.limb(l.name))
   const names = limbs.map((l) => [l.name + '0', l.name + '1', l.name + '2', l.name + 'a'])
+  const legs = limbs.filter((l) => !l.fore)
   const toe = footLine(b).toe
   const angle = {},
     pd = {}
@@ -242,9 +259,13 @@ export function createPersonBody(b) {
   const q = [0, 0, 0, 0]
   const torso = b.torso,
     neckL = b.neck
-  // the trunk's weight is carried (the root is kinematic): no fall within a frame
+  // a seated (or contact-free) person's weight is carried by the root (kinematic): no fall within a frame
   const hold = [0, body.trunk.mass * G, 0]
+  const drift = [0, 0],
+    pivot = [0, 0]
+  const input = { speed: 0, look: 0, drive, lean: 0, force: null, turn: 0, drift, pivot }
   let started = false
+  let last = null // the root's last world place and heading, and the sway offset
   const tmpP = [0, 0, 0],
     tmpQ = [0, 0, 0]
 
@@ -269,20 +290,79 @@ export function createPersonBody(b) {
     const at = (j, k) => pose[j * 3 + k]
     const fresh = !started
     started = true
-    // the trunk follows the planner (the root is kinematic, as the actor frame of every anatomy is): its height and
-    // the lean of its chest, held level side to side. The limbs below it are the simulation's
     const py = at(J.pelvis, 1)
     const lean = atan2(at(J.chest, 2) - oz, at(J.chest, 1) - py)
     const tr = sim.trunk
-    tr.vy = fresh ? 0 : (py - tr.y) / s.dt
-    tr.vp = fresh ? 0 : (lean - tr.pitch) / s.dt
-    tr.y = py
-    tr.pitch = lean
-    tr.roll = tr.vr = 0
-    // no limb touches the ground in the simulation: the planner sets each planted foot down where it stays, and the
-    // joints hold it there (a weight-bearing contact under an upright trunk sank 8 to 34 cm: docs/people-body-20261216.md)
-    for (const l of limbs) l.support = -100
-    // the limbs' set points by inverse kinematics, in the trunk's frame
+    const sit = s.sit ?? 0
+    // on the feet: the contact solver is on, nobody sits, the step is not a jump of the root (a teleport)
+    const standing = !!solve && sit < 0.05
+    // how the local frame moved over the ground since the last frame (the route, a turn about the root, a push of the
+    // crowd, the pelvis's sway): the ground's velocity under the simulation's frame (the pelvis's, without its sway)
+    let vx = 0,
+      vz = s.speed ?? 0,
+      w = 0
+    if (last && s.x != null && s.dt > 0) {
+      const dx = s.x - last.x,
+        dz = s.z - last.z
+      const dh = atan2(sin(s.heading - last.h), cos(s.heading - last.h))
+      const hm = last.h + dh / 2,
+        ch = cos(hm),
+        sh = sin(hm)
+      vx = (ch * dx - sh * dz) / s.dt
+      vz = (sh * dx + ch * dz) / s.dt
+      w = dh / s.dt
+      // a jump (more than 1 m or half a turn in a frame): no ground motion, the feet are set down again
+      if (hypot(dx, dz) > 1 || abs(dh) > 1.5) (vx = 0), (vz = 0), (w = 0), (started = false)
+    }
+    if (last && s.dt > 0) {
+      vx += (ox - last.ox) / s.dt
+      vz += (oz - last.oz) / s.dt
+    }
+    last ??= { x: 0, z: 0, h: 0, ox: 0, oz: 0 }
+    last.x = s.x ?? 0
+    last.z = s.z ?? 0
+    last.h = s.heading ?? 0
+    last.ox = ox
+    last.oz = oz
+    // the anatomy's frame is the pelvis's (x, z of the sway taken out): the turn's axis is the root, at -sway
+    input.speed = vz
+    drift[0] = vx
+    drift[1] = 0
+    input.turn = w
+    pivot[0] = -ox
+    pivot[1] = -oz
+    // the gait clock: the anatomy's legs in the planner's phase, its stride and stance share
+    const sh = gaitShape(b, max(abs(s.speed ?? 0), 0.3))
+    body.gait.stride = sh.Lc
+    body.gait.duty = sh.beta
+    if (abs(s.speed ?? 0) < 0.1 || (s.walk ?? 1) < 0.5) {
+      // standing (or stopping: the planner sets both feet down): both legs in the middle of their stance, so each foot
+      // on the ground carries its share (a leg left in its swing by a stopped clock carried nothing: the body fell 18 cm)
+      for (const l of limbs) l.phase = 0.5 * sh.beta
+    } else if (s.phase != null) {
+      const p0 = s.phase - Math.floor(s.phase)
+      for (const l of limbs) l.phase = (p0 + l.offset) % 1
+    }
+    if (standing && !fresh) {
+      // the trunk is the simulation's: carried by the stance legs (height, pitch, roll); the planner's height and
+      // lean are the stance controller's goals
+      body.trunk.height = py
+      for (let i = 0; i < legs.length; i++) legs[i].support = i === 0 ? s.groundL ?? 0 : s.groundR ?? 0
+      input.force = null
+    } else {
+      // the trunk follows the planner (the root is kinematic): seated, before the first step, or with no contact
+      tr.vy = fresh ? 0 : (py - tr.y) / s.dt
+      tr.vp = fresh ? 0 : (lean - tr.pitch) / s.dt
+      tr.y = py
+      tr.pitch = lean
+      tr.roll = tr.vr = 0
+      body.trunk.height = py
+      for (const l of legs) (l.support = -100), (l.contact = null)
+      input.force = hold
+    }
+    for (const l of limbs) if (l.fore) l.support = -100
+    // the limbs' set points by inverse kinematics, in the trunk's frame (the simulation's: a swing foot goes where the
+    // planner puts it over the ground, whatever the trunk's height)
     for (let i = 0; i < 4; i++) {
       const l = limbs[i]
       const [, , iEnd, iTip] = OUT[l.name]
@@ -318,7 +398,8 @@ export function createPersonBody(b) {
     }
     // feed-forward (whole-body.js style, torques the muscles give): each joint takes the load it carried last substep
     // (gravity on the limb below it) and the joint's own viscosity at the rate its set point moves, so the servo only
-    // corrects errors. Without the second a stance hip lagged 0.12 rad (the foot slid 10 cm)
+    // corrects errors. Without the second a stance hip lagged 0.12 rad (the foot slid 10 cm). (A stance joint takes
+    // none of it: anatomy.js gives it the stance controller's set point and its share of the weight.)
     const D = body.jointDamping
     for (const j of sim.joints) {
       const a = angle[j.name]
@@ -329,7 +410,9 @@ export function createPersonBody(b) {
       // (and the inertia at the set point's acceleration, at most 60 rad/s^2: a swing starts and stops on time)
       torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * (D * rate + clamp(acc, -60, 60))
     }
-    sim.step(s.dt, { speed: 0, look: yaw, drive, lean, force: hold })
+    input.look = yaw
+    input.lean = lean
+    sim.step(s.dt, input)
     // what the bones did, back into the pose (local frame: add the sway offset)
     const put = (j, p) => {
       pose[j * 3] = p[0] + ox

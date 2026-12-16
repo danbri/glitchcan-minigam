@@ -305,6 +305,17 @@ export function createAnatomy(body, { soft = null } = {}) {
     loadTmp = [0, 0, 0],
     loadFr = [0, 0, 0],
     loadG = [0, 0, 0]
+  // The ground's velocity at an actor-frame point (x, z): the actor frame moves forward at `speed` (the treadmill),
+  // besides at `drift` [vx, vz], and turns at `turn` rad/s about +Y through `pivot` [x, z] (step's options). A world
+  // point then moves in the actor frame at (-vx - w (z - pz), -speed - vz + w (x - px)). An anchor that does not turn
+  // with the frame slid 0.23 to 0.41 of the stride in a walk with a turn (docs/ground-contact-20261216.md, section 7).
+  let gTurn = 0, gDx = 0, gDz = 0, gPx = 0, gPz = 0
+  const gVel = [0, 0]
+  function groundVel(x, z, speed) {
+    gVel[0] = -gDx - gTurn * (z - gPz)
+    gVel[1] = -speed - gDz + gTurn * (x - gPx)
+    return gVel
+  }
   function limbStep(limb, h, speed) {
     limbForward(limb)
     const n = limb.segments.length
@@ -331,11 +342,13 @@ export function createAnatomy(body, { soft = null } = {}) {
     const holding = grip > 0 && !!limb.contact && limb.phase < gait.duty && pen > -(c.gripReach ?? 0)
     if (pen > 0 || holding) {
       if (!limb.contact) limb.contact = [end[0], end[2]]
-      limb.contact[1] -= speed * h
+      const gv = groundVel(limb.contact[0], limb.contact[1], speed)
+      limb.contact[0] += gv[0] * h
+      limb.contact[1] += gv[1] * h
       F[1] = max(0, c.k * pen - c.c * v[1])
       limb.springY = max(0, c.k * pen)
-      let fz = -c.kt * (end[2] - limb.contact[1]) - c.ct * (v[2] + speed)
-      let fx = -c.kt * (end[0] - limb.contact[0]) - c.ct * v[0]
+      let fz = -c.kt * (end[2] - limb.contact[1]) - c.ct * (v[2] - gv[1])
+      let fx = -c.kt * (end[0] - limb.contact[0]) - c.ct * (v[0] - gv[0])
       const lim = c.mu * max(0, F[1]),
         mag = hypot(fx, fz)
       if (mag > lim) {
@@ -569,7 +582,9 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (let q = 0; q < 3; q++) stE[q] = stDx[q]
     for (let k = 0; k < nj; k++) {
       const j = list[k]
-      const c = j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
+      // the goal angle: a whole-body controller's (drive.angle: the people's planner) or the CPG's
+      const da = drive?.angle?.[j.name]
+      const c = da != null ? da : j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
       // the angle the joint will have when the muscles have answered (o.predict seconds of its rate ahead)
       const base = j.angle + (o.predict ?? 0) * j.rate
       const d = base - j.angle + (share > 0 || o.swingNull == null ? o.null ?? 1 : o.swingNull) * (c - base)
@@ -593,16 +608,58 @@ export function createAnatomy(body, { soft = null } = {}) {
       j.ff = (share * (c[0] * g[0] + c[1] * g[1] + c[2] * g[2])) / G
     }
   }
+  // A sole (limb.sole: points on the last segment, each { length, offset }: from the segment's root joint, at
+  // `length` along the segment's direction turned by `offset` in the limb's plane): the contact point is the lowest of
+  // them, a heel and a ball for a person's foot, so the foot rolls from heel to ball through its stance. A point holds
+  // until another is lower by 0.3 % of the limb span; the anchor moves to the new point where it is (rolling, not
+  // slip). Without a sole the contact is the segment's end.
+  const solePt = [0, 0, 0]
+  function solePoint(limb, i, o) {
+    const n = limb.segments.length
+    const pts = limb.plane ?? limb.points
+    const a = pts[n - 1], s = limb.sole[i]
+    const phi = limb.joints[n - 1].phi + s.offset
+    solePt[0] = a[0]
+    solePt[1] = a[1] - cos(phi) * s.length
+    solePt[2] = a[2] + sin(phi) * s.length
+    if (limb.ab) return abTurn(limb, solePt, o)
+    o[0] = solePt[0]
+    o[1] = solePt[1]
+    o[2] = solePt[2]
+    return o
+  }
+  const soleA = [0, 0, 0]
   function limbStepSolved(limb, h, speed) {
     limbForward(limb)
     const n = limb.segments.length
-    const endR = limb.points[n]
+    let endR = limb.points[n]
+    let rolled = false
+    if (limb.sole) {
+      // the lowest sole point (actor frame), kept while it is within the hysteresis of the lowest
+      const cp = (limb.cp ??= [0, 0, 0])
+      let best = limb.soleIdx ?? 0, bestY = Infinity, curY = Infinity
+      for (let i = 0; i < limb.sole.length; i++) {
+        solePoint(limb, i, rTmp)
+        trunkToActor(rTmp, soleA)
+        if (i === (limb.soleIdx ?? 0)) curY = soleA[1]
+        if (soleA[1] < bestY) (bestY = soleA[1]), (best = i)
+      }
+      if (best !== (limb.soleIdx ?? 0) && curY - bestY < 0.003 * stanceSpan) best = limb.soleIdx ?? 0
+      rolled = limb.soleIdx != null && best !== limb.soleIdx
+      limb.soleIdx = best
+      solePoint(limb, best, cp)
+      endR = cp
+    }
     trunkToActor(endR, endNew)
     const end = limb.end
     const v = (limb.endV ??= [0, 0, 0])
     for (let q = 0; q < 3; q++) {
-      v[q] = (endNew[q] - end[q]) / h
+      if (!rolled) v[q] = (endNew[q] - end[q]) / h
       end[q] = endNew[q]
+    }
+    if (rolled && limb.contact) {
+      limb.contact[0] = end[0]
+      limb.contact[1] = end[2]
     }
     const c = body.contact
     const ground = (limb.radius ?? 0.6) + limb.support
@@ -620,7 +677,9 @@ export function createAnatomy(body, { soft = null } = {}) {
         limb.contact[0] = end[0]
         limb.contact[1] = end[2]
       }
-      limb.contact[1] -= speed * h
+      const gv = groundVel(limb.contact[0], limb.contact[1], speed)
+      limb.contact[0] += gv[0] * h
+      limb.contact[1] += gv[1] * h
     } else limb.contact = null
     limb.sliding = false
     const g = rotX(-trunk.pitch, rotZ(-trunk.roll, DOWN_G, loadTmp), loadG)
@@ -725,8 +784,9 @@ export function createAnatomy(body, { soft = null } = {}) {
         tg[1] = pen > 0 ? (o.beta * max(0, pen - o.slop)) / h : pen / h
       }
       ;(l.Kfull ??= new Float64Array(9)).set(Kt)
-      tg[0] = (o.beta * (l.contact[0] - l.end[0])) / h
-      tg[2] = -speed + (o.beta * (l.contact[1] - l.end[2])) / h
+      const gv = groundVel(l.end[0], l.end[2], speed)
+      tg[0] = gv[0] + (o.beta * (l.contact[0] - l.end[0])) / h
+      tg[2] = gv[1] + (o.beta * (l.contact[1] - l.end[2])) / h
     }
     solveStats.contacts = nc
     if (!nc) return
@@ -852,9 +912,12 @@ export function createAnatomy(body, { soft = null } = {}) {
       capacity.clear()
       wanted.clear()
       for (const j of joints) {
-        let w = drive.torque?.[j.name] ?? 0
-        const g = drive.pd?.[j.name]
-        const a = drive.angle?.[j.name]
+        // a holding joint (the stance controller's set point) takes no torque or angle from the drive; with o.servo its
+        // servo aims at the stance set point
+        const st = solveOpts && j.stance === j.stance
+        let w = st ? 0 : drive.torque?.[j.name] ?? 0
+        const g = st && !solveOpts.servo ? null : drive.pd?.[j.name]
+        const a = st ? j.stance : drive.angle?.[j.name]
         if (g && a != null) w += j.inertia * (g[0] * (a - j.angle) - g[1] * j.rate)
         if (w) wanted.set(j, w)
       }
@@ -911,7 +974,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       // a whole-body controller (drive): the target angle of each driven joint (the reflexes' set point) and a
       // feed-forward torque turned into activations; joint angles are still never set, they follow from the forces
       if (drive) {
-        const a = drive.angle?.[j.name]
+        const a = solveOpts && j.stance === j.stance ? null : drive.angle?.[j.name]
         if (a != null) {
           target = a
           burst = 0
@@ -1029,7 +1092,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     }
     for (const l of limbs) {
       if (l.stanceOn) {
-        stanceTargets(l, l.points[l.segments.length], (W * l.share) / holding, lean)
+        stanceTargets(l, l.cp ?? l.points[l.segments.length], (W * l.share) / holding, lean)
         for (const j of l.cj) j.held = j.stance
         l.sw = null
       } else if (solveOpts.swing && level >= 0.1 && l.phase >= gait.duty) {
@@ -1094,10 +1157,17 @@ export function createAnatomy(body, { soft = null } = {}) {
    * One frame. speed (m/s along +Z: the ground moves under the feet), alert 0..1 (rear and raise the fore limbs),
    * look (head yaw target, rad), pose ({ joint name: target angle }, e.g. 'foreL0', 'neck', 'yaw') held with
    * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face). lean (rad): the
-   * pitch the postural reflex holds the trunk at (0 level; a person's forward lean, person-body.js).
+   * pitch the postural reflex holds the trunk at (0 level; a person's forward lean, person-body.js). turn (rad/s
+   * about +Y), drift ([vx, vz] m/s) and pivot ([x, z], the turn's axis): how the actor frame moves over the ground
+   * besides `speed`, so a held foot stays on its world point while the frame turns or sways under it.
    */
-  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0 } = {}) {
+  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
     if (!(dt > 0)) return
+    gTurn = turn || 0
+    gDx = drift ? drift[0] : 0
+    gDz = drift ? drift[1] : 0
+    gPx = pivot ? pivot[0] : 0
+    gPz = pivot ? pivot[1] : 0
     const t0 = performance.now()
     dt = min(dt, 0.1)
     const H = body.substeps
