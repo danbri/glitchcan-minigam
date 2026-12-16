@@ -26,3 +26,13 @@ runs/M2 parakeet-tdt
 runs/M2 hubert-large
 runs/M2 moonshine-base
 runs/M2 whisper-small
+runs/B0 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/none.json man,woman
+runs/B0 parakeet-tdt
+runs/MVC parakeet-tdt
+runs/MVC hubert-large
+runs/MVC moonshine-base
+runs/MVC whisper-small
+runs/MLV parakeet-tdt
+runs/MLV hubert-large
+runs/MLV moonshine-base
+runs/MLV whisper-small
