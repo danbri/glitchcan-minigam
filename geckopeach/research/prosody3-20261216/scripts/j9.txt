@@ -1,0 +1,4 @@
+O2 parakeet-tdt
+O2 moonshine-base
+O2 hubert-large
+O2 whisper-small
