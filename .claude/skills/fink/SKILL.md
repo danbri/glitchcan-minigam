@@ -1680,6 +1680,43 @@ Storage reached over HTTPS or, for a pod at home, over XEP-0332 through an XMPP 
   inside the Pod Notes frame). Both pod e2e tests: `cd packages/foafos/pod && npm install`, then
   `RELAY=prosody` or `RELAY=factoidal FACTOIDAL_BIN=…`.
 
+## Kept state: a story's achievements between visits (December 2026)
+
+Owner, 2026-12-16, verbatim: "Achievements-yes. We should store state in lws pods via foafos."
+`packages/foafos/src/keep.mjs` (`FoafKeep`, `FoafOS.keep`), format `packages/foafos/src/kept-state.mjs`, SHACL shapes
+`packages/foafos/vocab/kept-state.ttl`. Design and test record: `docs/pod-achievements-20261216.md`.
+
+- **The SHELL keeps, the game never touches storage.** A world's row lists `variables.keep` (a subset of its read AND
+  write lists). FoafKeep listens where the shell already sees the values: `story.world` op `vars` (story -> world) and
+  `FoafOS.worldWrite` (world -> story). When the stage registers the world node, the shell reads the newer copy and
+  sets each value in the story with the existing `world.var` event, so the runner and its sandbox code did not change.
+- **Order of places:** the shared pod (`apps/<appId>/kept-state.jsonld`, `FoafPods.invoke` under the world NODE's own
+  `pod:read` + `pod:write`, checked with `apps.can` each call), else this browser (FoafStore, the shell's
+  `FoafOS.snapshotNs` under the key `kept:<appId>`: no new shell-side owner, so no new `syncBrokerGrants` exemption),
+  else memory. The reason is named and drawn under the story (`.foafos-keep`, with Show and Clear). Never send the
+  place or the pod label to the app.
+- **The built-in pod is not a place to keep achievements unless sealed.** A new shell chooses pod `browser`
+  (carriage `builtin`) for apps, and it lasts one visit without a passphrase (`pods.get(id).kept === 'run'`). Writing
+  there "works" and is lost at reload: FoafKeep routes past it (`pod-not-kept`) and says so.
+- **Attenuation again:** giving the goose world `pod:read`/`pod:write` needed the same two on the storyrunner row
+  (held only to confer, like `story:steer`), or `story.world` open is refused with `attenuation`.
+- **The runner sends the story's starting values when the world opens.** Take notes only after the restore has
+  landed (`keeper.arm` after 1.5 s), or the defaults overwrite what was kept.
+- **A world stub in an e2e must declare the `world` contract** (`sdk.onStoryBeat(...)`): until then
+  `FinkMinigames.sendToInstance` queues every `variable-changed` (`inst.worldQueue`) and the stub sees nothing.
+- **A pod in a browser test:** answer `http://127.0.0.1:8787/` in `context.route` with the real engine
+  (`openLwsStorage({ insecureNoAuth: true, cors: [origin], allowOrigins: [origin] })`, `storage.step`). Without
+  `allowOrigins` the engine answers 403 to every browser PUT (it guards writes by Origin), and FoafKeep falls back to
+  this browser, which a test that only checks "the value came back" would not notice. Check where it came from
+  (`status().loaded`). `inklet/finkapp/test/e2e-keep.mjs`.
+- **e2e tests that derive the repo name from the folder** (`e2e-vars`, `e2e-storyrunner`: `?story=/<folder>/...`)
+  fail in a worktree whose folder is not `glitchcan-minigam`. Put the worktree at `<anything>/glitchcan-minigam`.
+- Not kept: the story's private VARs and its reading position (private VARs never leave the box; a position would
+  be a new brokered runner verb).
+- Tests: `packages/foafos/test/kept-state.test.js` (format; Factoidal `parse` + `shaclValidate`),
+  `packages/foafos/test/keep.test.js` (fakes, and the real FoafPods over the real Factoidal LWS engine),
+  `inklet/finkapp/test/e2e-keep.mjs` (19: this browser, Show, Clear, a real-engine pod, reloads).
+
 ## Chat: the bus room over XMPP (November 2026)
 
 `packages/foafos/src/chat.mjs` (`FoafChat`), `FoafOS.chat`, the **Chat** panel (`openChat`, office

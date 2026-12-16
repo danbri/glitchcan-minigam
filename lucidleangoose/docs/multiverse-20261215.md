@@ -813,6 +813,9 @@ geography with the longitude negated, at every scale.
   (Ireland lies east of Britain); read Parkie's plate at the cab rank to set it right.
 - Achievements do not persist across sessions: the story-vars store (src/engine/story-vars.js) is an in-memory Map
   with no storage. The task said to persist them only if the store persists, so nothing was added.
+  **Superseded 2026-12-16** (owner: "Achievements-yes. We should store state in lws pods via foafos."): they are now
+  kept between visits, by the foafos shell in the person's LWS pod (else its own store) and, on the page opened on its
+  own, in localStorage. See [docs/pod-achievements-20261216.md](../../docs/pod-achievements-20261216.md).
 
 ### The entry point: #moglob at street level by the cab rank, Parkie 17 in view
 
@@ -892,7 +895,8 @@ keyed dip.
 - The indicator sits under the top toolbar's right end and over the "Waiting for a frame" notice at 390 px.
 - The beep was not heard (no audio headless). The reduced-motion path was checked in Node only.
 - The cross_gateway tool and the story tag were checked in Node only (tests), not in the browser run.
-- Achievements are not kept across sessions (the story-vars store has no storage).
+- Achievements are not kept across sessions (the story-vars store has no storage). Done 2026-12-16:
+  [docs/pod-achievements-20261216.md](../../docs/pod-achievements-20261216.md).
 - Not tried in a headset.
 
 ## 1. Deep links into any scene
