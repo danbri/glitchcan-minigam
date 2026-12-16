@@ -42,7 +42,11 @@ export const VOICES = {
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
   boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2 },
-  girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22 },
+  girl: { group: 'girl', tractCm: 12.2, pharynx: 0.906, f0: 238, Rd: 1.0, aspiration: 0.07, jitter: 0.006, shimmer: 0.04, fricScale: 1.27, accent: 0.22,
+    // Prosody 3 (2026-12-16): effort declination as slt (+1.4 dB at the first syllable to -1.4 dB at the last vowel),
+    // with no extra drop on the last vowel. UTMOS22 +0.044 +- 0.003, four-judge mean -0.33 +- 0.27 on 150 sentences,
+    // no cell worse by 2 SE.
+    plan: { VOICE_KNOBS: { effortStart: 1.4, effortEnd: -1.4 } } },
 }
 
 // Tunable constants of the voice source, the vowels and the prosody, in one
