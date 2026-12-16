@@ -43,6 +43,19 @@ export const ACOUSTIC = {
   // that bypass the tube (lip-jet noise, bursts at the lips, the voice bar).
   outGain: 3.4,
   loss: 0.998, // per step, frequency independent (walls, viscosity); sets B1 and B2
+  // Boundary-layer (viscous and thermal) loss that depends on the section: attenuation per cm alpha = viscous / r
+  // (r = sqrt(A / pi), cm), so narrow sections (larynx tube, constrictions) lose more than wide ones. Physical
+  // value near 1.5 kHz: about 1.1e-3 (Fant 1970; Flanagan 1972, 3.2). 0 = off (flat loss only).
+  viscous: 0,
+  viscousMinR: 0.05, // cm: r floor, so a closed section does not divide by zero
+}
+
+// Per-step loss of a section of area A (cm^2) at the audio rate fs: ACOUSTIC.loss times exp(-alpha dx).
+export function sectionLoss(A, fs) {
+  const g = ACOUSTIC.loss
+  if (!ACOUSTIC.viscous) return g
+  const r = Math.max(ACOUSTIC.viscousMinR, Math.sqrt(Math.max(0, A) / Math.PI))
+  return g * Math.exp((-ACOUSTIC.viscous * sectionLength(fs)) / r)
 }
 
 // First-order lip reflection filter (b0, b1, a1) for a lip area A (cm^2) at the
@@ -439,6 +452,11 @@ export class Tract {
     this.lipReflection = lipReflectionFor(2)
     this.noseReflection = -0.9
     this.loss = opts.loss ?? ACOUSTIC.loss // per step, frequency independent
+    // Per-section loss (ACOUSTIC.viscous), interpolated over each block like k and t.
+    this.gs = new Float64Array(n).fill(this.loss)
+    this.gOld = new Float64Array(n).fill(this.loss)
+    this.gNew = new Float64Array(n).fill(this.loss)
+    this.perSection = !opts.loss && ACOUSTIC.viscous > 0
     // Lip radiation filter (ACOUSTIC.radiation): coefficients and state.
     this.radiation = ACOUSTIC.radiation
     this.lipF = new Float64Array(3)
@@ -489,6 +507,10 @@ export class Tract {
       this.A[i] = Math.max(0, A[i])
       this.sA[i] = Math.sqrt(this.A[i])
     }
+    if (this.perSection) {
+      this.gOld.set(this.gs)
+      for (let i = 0; i < this.n; i++) this.gNew[i] = sectionLoss(this.A[i], this.fs)
+    }
     for (let i = 1; i < this.n; i++) {
       const a = this.A[i - 1]
       const b = this.A[i]
@@ -512,6 +534,7 @@ export class Tract {
       this.k[i] = this.kOld[i] + (this.kNew[i] - this.kOld[i]) * f
       this.t[i] = this.tOld[i] + (this.tNew[i] - this.tOld[i]) * f
     }
+    if (this.perSection) for (let i = 0; i < this.n; i++) this.gs[i] = this.gOld[i] + (this.gNew[i] - this.gOld[i]) * f
   }
   // One step. glottal: source injected at the glottis.
   // noise: dipole pressure source at the start of section noiseAt.
@@ -574,10 +597,17 @@ export class Tract {
       oL[noiseAt] -= s
     }
     const g = this.loss
-    for (let i = 0; i < n; i++) {
-      R[i] = oR[i] * g
-      L[i] = oL[i + 1] * g
-    }
+    if (this.perSection) {
+      const gs = this.gs
+      for (let i = 0; i < n; i++) {
+        R[i] = oR[i] * gs[i]
+        L[i] = oL[i + 1] * gs[i]
+      }
+    } else
+      for (let i = 0; i < n; i++) {
+        R[i] = oR[i] * g
+        L[i] = oL[i + 1] * g
+      }
     // Radiated volume velocity, U = A (p+ - p-) / rho c with p- = r p+ at the
     // opening, here sqrt(A) times the normalised wave; zero when the lips close.
     if (this.radiation) {

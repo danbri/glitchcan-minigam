@@ -12,7 +12,7 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+import { sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
@@ -27,6 +27,9 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   const zr = Math.cos(th)
   const zi = Math.sin(th)
   const g = o.loss ?? ACOUSTIC.loss
+  // Per-section loss (ACOUSTIC.viscous): gi(i) for section i, as Tract runs it.
+  const per = o.loss == null && ACOUSTIC.viscous > 0
+  const gi = per ? (i) => sectionLoss(areas[i], fs) : () => g
   // Lip reflection rl (complex): constant, or the radiation filter at z.
   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
   let rli = 0
@@ -57,14 +60,15 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   let Rr = 1
   let Ri = 0
   // L[n-1] = g/z * rl
-  let Lr = g * (zr * rlr + zi * rli)
-  let Li = g * (zr * rli - zi * rlr)
+  let Lr = gi(n - 1) * (zr * rlr + zi * rli)
+  let Li = gi(n - 1) * (zr * rli - zi * rlr)
   for (let i = n - 1; i >= 1; i--) {
     const a = areas[i - 1]
     const b = areas[i]
     // zR/g: the junction's output into section i
-    const zRr = (zr * Rr - zi * Ri) / g
-    const zRi = (zr * Ri + zi * Rr) / g
+    const gc = gi(i)
+    const zRr = (zr * Rr - zi * Ri) / gc
+    const zRi = (zr * Ri + zi * Rr) / gc
     let pr, pi, tr, ti
     if (i === sp) {
       // Three-port: pj = oR + L; side in = pj G / (1 + G);
@@ -90,13 +94,15 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
       tr = k * pr + (1 - k) * Lr
       ti = k * pi + (1 - k) * Li
     }
-    Lr = g * (zr * tr + zi * ti)
-    Li = g * (zr * ti - zi * tr)
+    const gp = gi(i - 1)
+    Lr = gp * (zr * tr + zi * ti)
+    Li = gp * (zr * ti - zi * tr)
     Rr = pr
     Ri = pi
   }
-  const Sr = (zr * Rr - zi * Ri) / g - o.glottalReflection * Lr
-  const Si = (zr * Ri + zi * Rr) / g - o.glottalReflection * Li
+  const g0 = gi(0)
+  const Sr = (zr * Rr - zi * Ri) / g0 - o.glottalReflection * Lr
+  const Si = (zr * Ri + zi * Rr) / g0 - o.glottalReflection * Li
   return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
 }
 
