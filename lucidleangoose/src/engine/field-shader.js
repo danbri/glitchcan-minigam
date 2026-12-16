@@ -559,14 +559,16 @@ fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
 // A surface point to its colour: the finish and the lighting model come from the material library
 // (m_surfaceColor); this adapter only gathers what the field knows (Ctx) and the view's light (Light).
 // Env 5 (hard surfaces, field-fleet.js) shades in the world frame: normals and the view turn by pose.turn.
-fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec4f{
+// t is the hit distance along this actor's unit ray. A fleet stores its eyes
+// in individual poses. The shared camera.eye.xyz may belong to another actor.
+fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f,t:f32)->vec4f{
  let env=camera.control.x;
  let hard=env==5.;
  let ng=select(normal,spin(pose.turn,normal),hard);
  let v=select(view,spin(pose.turn,view),hard);
  let fr=skinFrame;
  let c=Ctx(p,loc,fr.q,fr.turn,v,ng,unit(camera.beacon.xyz),
-   select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env,f.along,fr.rest,fr.bend);
+   select(0.,camera.beacon.w,env==4.),t*camera.control.y,camera.control.w,pose.light.y,env,f.along,fr.rest,fr.bend);
  return m_surfaceColor(c,f.paint,f.finish,Light(camera.flame,camera.beacon,camera.accent,camera.control,pose.light.x));
 }
 // The fragment of a surface: the material's premultiplied colour (field pipelines blend one, one minus source
@@ -777,7 +779,7 @@ fn marchAt(input:Raster,id:u32,vp:mat4x4f,ro:vec3f)->Fragment{
  let eye=-rd;
  let nor=select(-n,n,dot(n,eye)>0.);
  if(ghostCut(range.lower.w,nor,eye,input.clip.xy)){discard;return Fragment();}
- let shaded=shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye);
+ let shaded=shade(skin,p,select(p,origin+localRay*t,info.y==1.),nor,eye,t);
  return surfaceFragment(vec4f(ghostTint(range.lower.w,shaded.rgb,nor,eye),shaded.a),p,ro,rd,t,vp);
 }
 `
@@ -869,7 +871,7 @@ fn traceAt(input:Tile,id:u32,vp:mat4x4f,origin:vec3f)->Fragment {
      local=vec3f(dot(delta,f.profile.xyz),dot(delta,f.rotation.xyz),dot(delta,f.tip.xyz));
    }
  }
- let shaded=shade(skin,p,local,facing,-ray);
+ let shaded=shade(skin,p,local,facing,-ray,t);
  return surfaceFragment(vec4f(ghostTint(block.lower.w,shaded.rgb,facing,-ray),shaded.a),p,origin,ray,t,vp);
 }
 `

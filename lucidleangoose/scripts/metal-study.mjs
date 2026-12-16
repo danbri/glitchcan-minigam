@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --lamp | --phone | --distance [--oblique] [--quest-pipeline] [--raw-light | --pan | --fade [--film] [--check]]]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --lamp | --phone | --footprint [--portable] | --distance [--oblique] [--quest-pipeline] [--raw-light | --pan | --fade [--film] [--check]]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -11,7 +11,14 @@ const shot = JSON.parse(await readFile(new URL('docs/studies/02-metal/shot.json'
 const out = process.argv[2]
 const distance = process.argv.includes('--distance')
 if (process.argv.includes('--fade') && !distance) throw Error('Use --distance --fade')
-if (['--distance', '--turntable', '--lamp', '--phone'].filter(f => process.argv.includes(f)).length > 1) throw Error('Choose one study')
+if (['--distance', '--turntable', '--lamp', '--phone', '--footprint'].filter(f => process.argv.includes(f)).length > 1) throw Error('Choose one study')
+if (process.argv.includes('--footprint')) {
+  shot.sizePx = [200, 200]
+  shot.probe = process.argv.includes('--portable') ? 'portable' : 'standard'
+  shot.subjects.pack.targetM = [0, 1.16, -0.275]
+  shot.subjects.pack.eyeM = [0, 1.16, -0.715]
+  shot.subjects.pack.turnM = [0, 1.16, -3.17]
+}
 if (process.argv.includes('--phone')) {
   shot.sizePx = [432, 540]
   shot.tier = 'phone'
@@ -55,7 +62,7 @@ try {
   })
   const questPipeline = process.argv.includes('--quest-pipeline')
   if (questPipeline && !distance) throw Error('Use --distance --quest-pipeline')
-  await page.goto('https://studio.test/?offscreen' + (questPipeline ? '&tier=quest&fields=portable' : shot.tier ? '&tier=' + shot.tier : ''))
+  await page.goto('https://studio.test/?offscreen' + (questPipeline ? '&tier=quest&fields=portable' : shot.probe ? '&fields=' + shot.probe : shot.tier ? '&tier=' + shot.tier : ''))
   if (distance) {
     const { comparePack } = await import('./pack-distance.mjs')
     await comparePack(page, record, out)
@@ -67,6 +74,16 @@ try {
 async function captureStudy(page, record) {
   await page.evaluate(async (spec) => {
     const { Scene, PerspectiveCamera, Vector3 } = await import('three')
+    if (spec.probe) {
+      // The same point on the pack seen at two distances. At 200 rows the
+      // 0.6 mm threshold separates hits closer and farther than 1.04 m.
+      const { useMaterials } = await import('/src/engine/materials.js')
+      const op = (expr, ...args) => ({ expr, args })
+      useMaterials({ fitting: {
+        surface: op('set', 's.albedo', op('if', op('lt', 'c.footprint', 0.0006), op('vec3', 0, 1, 0), op('vec3', 1, 0, 0))),
+        shade: op('set', 'rgb', 's.albedo'),
+      } })
+    }
     const { fieldStage } = await import('/src/engine/field-gpu.js')
     const { fleetObject } = await import('/src/engine/field-fleet.js')
     const { crowdProgram, dressPerson, personSignals } = await import('/src/engine/characters/person-field.js')
@@ -145,7 +162,14 @@ async function captureStudy(page, record) {
         await new Promise((r) => setTimeout(r, 5))
       }
       if (error) throw error
+      let centre
+      if (spec.probe) {
+        const ctx = document.createElement('canvas').getContext('2d')
+        ctx.drawImage(canvas, -width / 2, -height / 2)
+        centre = [...ctx.getImageData(0, 0, 1, 1).data]
+      }
       return {
+        centre,
         url: canvas.toDataURL(), fieldMode: stage.fieldMode, regions: actor.program.visibleGroups.length,
         fieldPx: stage.halfFields ? [Math.ceil(width / 2), Math.ceil(height / 2)] : [width, height],
         ...(spec.lampSweep && { sun }),
@@ -154,7 +178,7 @@ async function captureStudy(page, record) {
     }
   }, shot)
   const motion = shot.turntable ?? shot.lampSweep
-  const jobs = motion
+  const jobs = shot.probe ? ['key', 'turn'].map(angle => ({ name: 'pack', angle })) : motion
     ? Array.from({ length: motion.frames + 1 }, (_, frame) => ({ name: motion.subject, angle: 'key', frame }))
     : Object.keys(shot.subjects).flatMap(name => ['key', 'turn', 'rake'].map(angle => ({ name, angle })))
   for (const { name, angle, frame } of jobs) {
@@ -165,6 +189,11 @@ async function captureStudy(page, record) {
     record.frames.push({ view, ...info, sha256: createHash('sha256').update(png).digest('hex') })
     await writeFile(join(out, 'capture.json'), JSON.stringify(record, null, 2) + '\n')
     console.log(view, info)
+    if (shot.probe) {
+      const [red, green] = info.centre
+      const correct = angle === 'key' ? green > red + 100 : red > green + 100
+      if (!correct || info.fieldMode !== shot.probe) throw Error('Wrong fleet footprint or field mode in ' + view)
+    }
     if (frame === motion?.frames && frame != null && record.frames[0].sha256 !== record.frames.at(-1).sha256) throw Error('Loop did not close on its original frame')
   }
 }
