@@ -186,6 +186,65 @@ CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs /tmp/goose-turn --turnta
 ffmpeg -framerate 24 -i /tmp/goose-turn/turn-%03d.png -frames:v 72 -an -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p -movflags +faststart /tmp/goose-turn/turn.mp4
 ```
 
+### The pack at two distances
+
+[Open the paired views](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/distance/).
+The question came from the red pack on the market worker in the fourth
+reference. If the red mark helps a viewer follow a worker, does it stay
+in the same place as the crowd renderer changes level?
+
+At c02e9fe run these commands from `lucidleangoose`. The control repeats
+the incorrect light conversion of the first attempt.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/metal-study.mjs /tmp/pack --distance
+node scripts/metal-study.mjs /tmp/pack-control --distance --raw-light
+node --test --test-isolation=none tests/pack-distance.test.js
+```
+
+Use the [capture](studies/02-metal/distance/capture.json) and
+[unscaled control](studies/02-metal/distance/unscaled.json). File names round
+39.6 to 40. The camera looks at half body height along the studio viewing
+direction. The eyes are parallel, 64 mm apart. At a 29° vertical field of
+view on a 256 × 320 canvas, a body of height 1.696 m at 8.970 and 26.502 m
+gives 117 and 39.6 projected pixels. These are 90% of the Quest crowd
+thresholds for a person moving away. The normal change starts just below
+each value. Scale, available slots and CPU load can move the change. Force
+both endpoints in `createBodies` and finish the 0.35 s fade between levels.
+Keep both eyes at the same level. This uses the game's field and instanced
+mesh paths with the studio lights and full resolution in Chromium. The
+two fields share the idle bones. The mesh uses its own standing bake.
+
+Render with pack, without pack, then with pack again. The two copies match
+by SHA-256 in every view. All 16 images also matched an independent run.
+Changing only the pack flag identifies pixels where an sRGB channel differs
+by more than 6 of 255. Overlap is the intersection divided by the union.
+Positions use pixel centres. Y is mean relative luminance on the changed
+pixels after sRGB decoding, with weights 0.2126, 0.7152 and 0.0722.
+
+| Distance and eye | Level | Pixels A → B | Overlap | Shift x, y in px | Y A → B |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9 m left | Near → mid | 685 → 689 | 99.4% | +0.01, +0.07 | 0.166 → 0.166 |
+| 9 m right | Near → mid | 681 → 688 | 99.0% | −0.02, +0.13 | 0.169 → 0.168 |
+| 26.5 m left | Mid → far | 79 → 89 | 86.7% | −0.59, −0.11 | 0.163 → 0.199 |
+| 26.5 m right | Mid → far | 78 → 84 | 76.1% | −1.12, +0.10 | 0.175 → 0.196 |
+
+All the pack pixels in the distant views have a red channel more than 24
+steps above both green and blue. The colour remains a useful cue here.
+The simpler field keeps the outline. The mesh has a different pose and
+sharp corners. Check the head and collar in the enlarged views as well.
+Measure the gap and pack motion over a stride before adding more material
+detail. This still test does not measure shimmer, fade quality or comfort
+on a headset.
+
+**A lighting trap.** Sending the same intensity to the mesh and field made
+the far pack much darker (Y 0.064 left and 0.063 right). The mesh shader
+divides by π. Apply the same π conversion as Titan's `DRIFT_LIGHT` to both
+the key and ambient mesh lighting. All six field views were byte-identical
+in the control. The market also has coloured fill, haze and local lamps.
+Do not adjust the game's palette on the evidence of an unscaled studio shot.
+
 ## Copy this into the next study
 
 - Question, owner, status and linked source commit

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One red pack · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#fbf1dd;--paper:#0a1b22;--dim:#b3c9ca;--line:#365059;--hot:#ff8165;--cool:#68d4cd}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:1150px;width:92%;margin:auto;padding:20px 0 42px}
+a{color:var(--ink);text-underline-offset:4px;text-decoration-color:var(--hot)}
+a:hover{color:var(--hot)}
+header,footer,nav,figcaption,.set,.switch,.key{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer,figcaption,nav{justify-content:space-between}
+header,footer,figcaption,.label,.key{font:600 12px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.065em}
+header,footer{padding:12px 0;border-block:1px solid var(--line)}
+.intro,.plates,.data{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.4vw,32px)}
+.intro{align-items:center;margin:clamp(21px,3vw,40px) 0}
+h1,h2{margin:0;font:normal clamp(3rem,7.3vw,6.2rem)/.97 Georgia,serif;letter-spacing:-.05em}
+h2{font-size:clamp(2.1rem,3.5vw,3.25rem);letter-spacing:-.04em}
+em,.label{color:var(--hot)}
+p{margin:.5em 0;max-width:35em}
+.intro p{font-size:clamp(1rem,1.6vw,1.15rem);max-width:30em}
+nav{padding:.75rem 0;border-block:1px solid var(--line)}
+.switch{gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+button{font:600 .9rem/1.2 system-ui,sans-serif;min-height:44px;padding:.7rem .9rem;border:0;background:transparent;color:var(--dim);cursor:pointer}
+button:hover{color:white;background:#21404b}
+button:focus-visible{outline:3px solid white;outline-offset:-4px}
+button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#pack,#scale{border:1px solid var(--line);border-radius:4px}
+figure{margin:0;min-width:0}
+figcaption{padding:14px 0 10px}
+small,.data p,.detail{color:var(--dim)}
+.frame{position:relative;overflow:hidden;height:clamp(285px,43vh,426px);background:#102733}
+.frame img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--zoom,1));image-rendering:pixelated}
+.frame::before,.frame::after{content:"";position:absolute;width:9%;top:50%;height:1px;background:#fffe;z-index:1}
+.frame::before{left:0}
+.frame::after{right:0}
+.detail{font:normal .85rem/1.5 ui-monospace,monospace;padding:10px 0;border-bottom:1px solid var(--line)}
+.data{align-items:center;margin:26px 0 30px}
+.graph{display:grid;grid-template-columns:minmax(100px,1fr) 1fr;gap:20px;align-items:center}
+canvas{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;background:#102833}
+.key{align-items:flex-start;flex-direction:column}
+.key span::before{content:"";display:inline-block;width:.82em;height:.82em;margin-right:8px;background:var(--dot)}
+#readout{font:normal clamp(2.6rem,5.2vw,4rem)/1 Georgia,serif;letter-spacing:-.045em}
+#status{font-size:.9rem;margin:12px 0 0}
+#measure{min-height:1.6em}
+details{border-top:1px solid var(--line);padding:14px 0 24px;color:var(--dim)}
+summary{cursor:pointer;color:var(--ink)}
+details p{max-width:60em}
+@media(max-width:780px){.intro,.data{grid-template-columns:1fr;gap:10px}.frame{height:288px}.intro p{margin:0}.graph{max-width:380px}.data{gap:25px}nav{justify-content:flex-start}.set{gap:6px}button{padding:.6rem .72rem}figcaption{font-size:11px}.detail{font-size:.74rem}header,footer{font-size:11px}.plates{gap:10px}.frame::before,.frame::after{width:6%}}
+@media(max-width:400px){button{font-size:.8rem;padding:.5rem .57rem}.frame{height:284px}.intro{margin:16px 0}}
+</style>
+<main>
+<header><a href="../">← Hard wear</a><span>Lucid Goose &nbsp; / &nbsp; Study 02B</span></header>
+<div class="intro"><h1>One <em>red</em> pack.</h1>
+<p>What changes as a worker walks away? Compare two ways to draw the same person at the same distance. Switch eyes to see how a few pixels change the outline.</p></div>
+<nav aria-label="Compare captures">
+<div class="set"><div class="switch" role="group" aria-label="Camera distance">
+<button name="distance" value="0" aria-pressed="false">9 m</button><button name="distance" value="1" aria-pressed="true">26.5 m</button></div>
+<div class="switch" role="group" aria-label="Eye"><button name="eye" value="-1" aria-pressed="false">Left eye</button><button name="eye" value="1" aria-pressed="true">Right eye</button></div></div>
+<div class="set"><button id="pack">Remove pack</button><button id="scale">Actual pixels</button></div>
+</nav>
+<div class="plates">
+<figure><figcaption><span id="first">Mid field</span><small>A</small></figcaption>
+<div class="frame"><img width="256" height="320" alt="Worker at the higher level of detail"></div><div class="detail"></div></figure>
+<figure><figcaption><span id="second">Far mesh</span><small>B</small></figcaption>
+<div class="frame"><img width="256" height="320" alt="Worker at the lower level of detail"></div><div class="detail"></div></figure>
+</div>
+<p id="status" aria-live="polite">Loading the measured views…</p>
+<div class="data">
+<div class="graph"><canvas id="graph" role="img" aria-label="Map of the pixels changed by the pack in each view"></canvas>
+<div class="key"><div id="readout"></div><div>Overlap</div>
+<span style="--dot:var(--ink)">Both</span><span style="--dot:var(--hot)">A only</span><span style="--dot:var(--cool)">B only</span></div></div>
+<section><p class="label">The pack footprint</p><h2 id="heading">A pixel matters.</h2>
+<p id="measure"></p>
+<p>Remove the pack and count the pixels that change. The map shows both sets of pixels, aligned by camera. Overlap is the share of their combined area that they have in common.</p></section>
+</div>
+<details><summary>How the test works</summary>
+<p>The worker stands still. Actual pixels uses one CSS pixel per captured pixel. The camera uses the two distances at which a retreating worker would change detail at the nominal Quest settings. The player can adjust those settings under load. Here the test selects each level in turn and waits for the fade to end.</p>
+<p>The two closer views draw a signed distance field (SDF) from the same bones. The far mesh uses its own standing pose. The lights follow the studio setup. Each eye is 32 mm from the centre. These are software WebGPU captures at full resolution. They do not test headset timing or comfort.</p>
+<p>The test draws each pack twice with a control frame in between. The two copies match exactly. A pixel belongs to the footprint if any of its red, green or blue values changes by more than 6 out of 255 in the control. Y is mean relative luminance on that footprint, after decoding sRGB. The map and the numbers always compare the two pack footprints.</p></details>
+<footer><a href="../">The metal study</a><a href="capture.json">Capture data</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#the-pack-at-two-distances">Method and code</a></footer>
+</main>
+<script type="module">
+const $ = selector => document.querySelector(selector)
+const labels = { near: 'Near field', mid: 'Mid field', far: 'Far mesh' }
+const figures = [...document.querySelectorAll('figure')]
+let distance = 1, eye = 1, show = true, zoom = true, revision = 0, data
+function size() {
+  const scale = zoom ? Math.max(1, Math.floor($('.frame').clientHeight / (data.setup.tests[distance].pixels * 1.14))) : 1
+  document.documentElement.style.setProperty('--zoom', scale)
+  return scale
+}
+const cache = new Map()
+function pixels(url) {
+  if (!cache.has(url)) cache.set(url, (async () => {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const ctx = Object.assign(document.createElement('canvas'), {width: img.width, height: img.height}).getContext('2d')
+    ctx.drawImage(img,0,0)
+    return ctx.getImageData(0,0,img.width,img.height).data
+  })())
+  return cache.get(url)
+}
+async function mask(frame) {
+  const [on,off] = await Promise.all(['on','off'].map(k => pixels(frame.name+'-'+k+'.png')))
+  const set = new Set()
+  for (let i=0; i<on.length; i+=4)
+    if (Math.max(Math.abs(on[i]-off[i]),Math.abs(on[i+1]-off[i+1]),Math.abs(on[i+2]-off[i+2])) > data.setup.threshold) set.add(i/4)
+  return set
+}
+function plot(a,b) {
+  const union = [...new Set([...a,...b])]
+  const cols = union.map(i=>i%data.setup.width), rows = union.map(i=>Math.floor(i/data.setup.width))
+  const x = Math.min(...cols), y = Math.min(...rows), w = Math.max(...cols)-x+1, h = Math.max(...rows)-y+1
+  const n = Math.max(w,h)+4, graph = $('#graph')
+  graph.width = graph.height = n
+  const ctx = graph.getContext('2d')
+  union.forEach((p,i)=>{
+    ctx.fillStyle = a.has(p) && b.has(p) ? '#fbf1dd' : a.has(p) ? '#ff8165' : '#68d4cd'
+    ctx.fillRect(cols[i]-x+Math.floor((n-w)/2),rows[i]-y+Math.floor((n-h)/2),1,1)
+  })
+}
+function status() {
+  const scale = size(), px = data.setup.tests[distance].pixels
+  $('#status').textContent = (eye<0?'Left':'Right')+' eye · '+px+' px tall · '+scale+'× view · '+(show?'Pack on':'Control without pack')
+}
+async function draw() {
+  const token = ++revision
+  const px = data.setup.tests[distance].pixels
+  const pair = data.frames.filter(f=>f.pixels===px && f.eye===eye)
+  const change = data.changesOfLevel.find(c=>c.from===pair[0].name)
+  document.querySelectorAll('button[name]').forEach(el=>el.setAttribute('aria-pressed', Number(el.value)===(el.name==='eye'?eye:distance)))
+  $('#pack').textContent = show?'Remove pack':'Restore pack'
+  $('#scale').textContent = zoom?'Actual pixels':'Enlarge'
+  const urls = pair.map(f=>f.name+(show?'-on.png':'-off.png'))
+  const [a,b] = await Promise.all(pair.map(mask))
+  if (token!==revision) return
+  pair.forEach((f,i)=>{
+    const fig=figures[i], img=fig.querySelector('img')
+    fig.querySelector('figcaption span').textContent = labels[f.level]
+    fig.querySelector('.detail').textContent = f.mask.area+' pack pixels · Y '+f.mask.yMean.toFixed(3)
+    img.alt = labels[f.level]+', '+(eye<0?'left':'right')+' eye, '+(show?'red pack':'pack removed')
+    img.src=urls[i]
+  })
+  plot(a,b)
+  $('#readout').textContent=(100*change.iou).toFixed(1)+'%'
+  $('#heading').textContent=distance?'A pixel matters.':'A close match.'
+  const shift=Math.hypot(change.dx,change.dy).toFixed(2)
+  $('#measure').textContent='The centre moves '+shift+' pixels. '+change.intersection+' pixels remain in both views. '+(distance?'The far mesh keeps the red but changes the edges.':'The simpler field keeps nearly the same outline.')
+  status()
+}
+function update() {
+  draw().catch(e=>{ $('#status').textContent='Could not load the comparison. Reload to try again.'; console.error(e) })
+}
+try {
+  data=await (await fetch('capture.json')).json()
+  $('nav').addEventListener('click', event=>{
+    const b=event.target.closest('button')
+    if(!b) return
+    if(b.name==='distance') distance=Number(b.value)
+    if(b.name==='eye') eye=Number(b.value)
+    if(b.id==='pack') show=!show
+    if(b.id==='scale') zoom=!zoom
+    update()
+  })
+  new ResizeObserver(status).observe($('.frame'))
+  update()
+} catch(e) { $('#status').textContent='The capture record did not load.'; console.error(e) }
+</script>
+</html>

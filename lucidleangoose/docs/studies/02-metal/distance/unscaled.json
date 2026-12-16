@@ -1,0 +1,393 @@
+{
+  "revision": "c02e9fe843520af03babb23d8cd84af8ca1d6a80",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "02-metal",
+    "sizePx": [
+      256,
+      320
+    ],
+    "seed": 7,
+    "time": 1.25,
+    "phase": 0.16,
+    "verticalFovDeg": 29,
+    "light": {
+      "key": [
+        1.7,
+        1.35,
+        1.05
+      ],
+      "ambient": 0.62,
+      "zenith": [
+        0.16,
+        0.39,
+        0.78
+      ],
+      "night": 0,
+      "lamp": 0.42
+    },
+    "subjects": {
+      "pack": {
+        "person": 7,
+        "kind": "loper",
+        "coatRGB": [
+          0.62,
+          0.038,
+          0.017
+        ],
+        "targetM": [
+          0,
+          1.31,
+          -0.09
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          -0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          -0.18
+        ],
+        "eyeM": [
+          0.65,
+          1.66,
+          -1.97
+        ],
+        "turnM": [
+          -1.36,
+          1.19,
+          -1.57
+        ]
+      },
+      "shell": {
+        "person": 2,
+        "kind": "android",
+        "targetM": [
+          0,
+          1.54,
+          0.04
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          0.18
+        ],
+        "eyeM": [
+          0.93,
+          1.6,
+          1.79
+        ],
+        "turnM": [
+          -1.51,
+          1.3,
+          1.32
+        ]
+      }
+    }
+  },
+  "frames": [
+    {
+      "name": "117-left-near",
+      "eye": -1,
+      "pixels": 117,
+      "level": "near",
+      "distance": 8.97003231196878,
+      "eyeM": [
+        2.916993668929497,
+        2.402583835302105,
+        -8.338913586815917
+      ],
+      "draws": 4,
+      "triangles": 184,
+      "regions": 15,
+      "hashes": [
+        "861864e8b8046a610cbcd804c5d3768bcf9cef3cc30a3ee51e0aed9fd71fa6a2",
+        "c036629d9e41fb5b1dbbf42088afd97611751a6180b0aafb6d2bec310770b8a3",
+        "861864e8b8046a610cbcd804c5d3768bcf9cef3cc30a3ee51e0aed9fd71fa6a2"
+      ],
+      "mask": {
+        "area": 685,
+        "red": 684,
+        "cx": 134.0664,
+        "cy": 139.2007,
+        "yMean": 0.1656
+      }
+    },
+    {
+      "name": "117-left-mid",
+      "eye": -1,
+      "pixels": 117,
+      "level": "mid",
+      "distance": 8.97003231196878,
+      "eyeM": [
+        2.916993668929497,
+        2.402583835302105,
+        -8.338913586815917
+      ],
+      "draws": 4,
+      "triangles": 136,
+      "regions": 11,
+      "hashes": [
+        "4b92fbc280319d79fd59b4ce9e6eb993518b0064bfd8304fcbd7f0e0100fb789",
+        "5fbb18d4fb7646476719663ee0607450782cec8df5d45d7f44e62f69179bbb87",
+        "4b92fbc280319d79fd59b4ce9e6eb993518b0064bfd8304fcbd7f0e0100fb789"
+      ],
+      "mask": {
+        "area": 689,
+        "red": 688,
+        "cx": 134.0747,
+        "cy": 139.2721,
+        "yMean": 0.1655
+      }
+    },
+    {
+      "name": "117-right-near",
+      "eye": 1,
+      "pixels": 117,
+      "level": "near",
+      "distance": 8.97003231196878,
+      "eyeM": [
+        2.8565069139569865,
+        2.402583835302105,
+        -8.359826560609605
+      ],
+      "draws": 4,
+      "triangles": 184,
+      "regions": 15,
+      "hashes": [
+        "4f00757ca19adbdb5da9e00074f2c8fca7be53a6048539e0b931cc66c826ae21",
+        "2f730007db7318b760957031305b7fffab66e5e1c647d21555c2890bc5243a2b",
+        "4f00757ca19adbdb5da9e00074f2c8fca7be53a6048539e0b931cc66c826ae21"
+      ],
+      "mask": {
+        "area": 681,
+        "red": 680,
+        "cx": 129.986,
+        "cy": 139.1211,
+        "yMean": 0.1686
+      }
+    },
+    {
+      "name": "117-right-mid",
+      "eye": 1,
+      "pixels": 117,
+      "level": "mid",
+      "distance": 8.97003231196878,
+      "eyeM": [
+        2.8565069139569865,
+        2.402583835302105,
+        -8.359826560609605
+      ],
+      "draws": 4,
+      "triangles": 136,
+      "regions": 11,
+      "hashes": [
+        "b89625905d7078685fdba651de1bc5a7abafd1bc7870cf2990067a0c042e328b",
+        "3f6271e77146c1bd88e182b18fce79196c4d36564143c8c52e5256463b75f2bf",
+        "b89625905d7078685fdba651de1bc5a7abafd1bc7870cf2990067a0c042e328b"
+      ],
+      "mask": {
+        "area": 688,
+        "red": 687,
+        "cx": 129.9695,
+        "cy": 139.2529,
+        "yMean": 0.168
+      }
+    },
+    {
+      "name": "40-left-mid",
+      "eye": -1,
+      "pixels": 39.6,
+      "level": "mid",
+      "distance": 26.50236819445321,
+      "eyeM": [
+        8.559278329477651,
+        5.440737114058802,
+        -24.65813691270904
+      ],
+      "draws": 4,
+      "triangles": 136,
+      "regions": 11,
+      "hashes": [
+        "da169113660961bb7b771854a3b066e58ca11d217abd23c21c7a6e1ccf916aa3",
+        "33f1eeff51d87d8605a04eb0089e4e6779a97282403f65a2d3861f479054ec19",
+        "da169113660961bb7b771854a3b066e58ca11d217abd23c21c7a6e1ccf916aa3"
+      ],
+      "mask": {
+        "area": 79,
+        "red": 79,
+        "cx": 130.0443,
+        "cy": 153.057,
+        "yMean": 0.1631
+      }
+    },
+    {
+      "name": "40-left-far",
+      "eye": -1,
+      "pixels": 39.6,
+      "level": "far",
+      "distance": 26.50236819445321,
+      "eyeM": [
+        8.559278329477651,
+        5.440737114058802,
+        -24.65813691270904
+      ],
+      "draws": 4,
+      "triangles": 808,
+      "regions": 0,
+      "hashes": [
+        "1c032b66f797d8a4dfa8d5a60f54ed29c03b25071a31dc79291ea16cad2442eb",
+        "550eb9e81a392011d9ed49db05bb525ccf03207c0ee2ac130af5d0f6e7564796",
+        "1c032b66f797d8a4dfa8d5a60f54ed29c03b25071a31dc79291ea16cad2442eb"
+      ],
+      "mask": {
+        "area": 89,
+        "red": 89,
+        "cx": 129.4551,
+        "cy": 152.9494,
+        "yMean": 0.0636
+      }
+    },
+    {
+      "name": "40-right-mid",
+      "eye": 1,
+      "pixels": 39.6,
+      "level": "mid",
+      "distance": 26.50236819445321,
+      "eyeM": [
+        8.49879157450514,
+        5.440737114058802,
+        -24.679049886502725
+      ],
+      "draws": 4,
+      "triangles": 136,
+      "regions": 11,
+      "hashes": [
+        "a6c2cfdd777c526dd9e4412cbb7b5f3565842643fd759917e44c1c93bacbb226",
+        "fcfceff6e079b00d4586dcc8e222224cfcd1f03af4ead49cd9ffaa4d70503cb1",
+        "a6c2cfdd777c526dd9e4412cbb7b5f3565842643fd759917e44c1c93bacbb226"
+      ],
+      "mask": {
+        "area": 78,
+        "red": 78,
+        "cx": 128.9103,
+        "cy": 153,
+        "yMean": 0.1748
+      }
+    },
+    {
+      "name": "40-right-far",
+      "eye": 1,
+      "pixels": 39.6,
+      "level": "far",
+      "distance": 26.50236819445321,
+      "eyeM": [
+        8.49879157450514,
+        5.440737114058802,
+        -24.679049886502725
+      ],
+      "draws": 4,
+      "triangles": 808,
+      "regions": 0,
+      "hashes": [
+        "0423bdd6f4d7a4a2add98f51760f235248c79d09a84f16ea7d16bd19d79f9cbc",
+        "e53f161b398e69de9869500a698cdcb3488ccf24792286e1595556337113e23d",
+        "0423bdd6f4d7a4a2add98f51760f235248c79d09a84f16ea7d16bd19d79f9cbc"
+      ],
+      "mask": {
+        "area": 84,
+        "red": 84,
+        "cx": 127.7857,
+        "cy": 153.0952,
+        "yMean": 0.0626
+      }
+    }
+  ],
+  "setup": {
+    "width": 256,
+    "height": 320,
+    "tier": "quest",
+    "ipd": 0.064,
+    "focus": 618.6740951837982,
+    "heightM": 1.696359664434567,
+    "nearPx": 130,
+    "midPx": 44,
+    "meshScale": 1,
+    "fieldMode": "standard",
+    "halfFields": false,
+    "back": [
+      0.3218216156915544,
+      0.17328856229545228,
+      -0.9308071346155726
+    ],
+    "targetM": [
+      0,
+      0.8481798322172835,
+      0
+    ],
+    "sun": [
+      -0.7814078022083396,
+      0.4207580473429521,
+      -0.46083024232799513
+    ],
+    "tests": [
+      {
+        "pixels": 117,
+        "levels": [
+          "near",
+          "mid"
+        ]
+      },
+      {
+        "pixels": 39.6,
+        "levels": [
+          "mid",
+          "far"
+        ]
+      }
+    ],
+    "threshold": 6
+  },
+  "changesOfLevel": [
+    {
+      "from": "117-left-near",
+      "to": "117-left-mid",
+      "intersection": 685,
+      "iou": 0.9942,
+      "dx": 0.0083,
+      "dy": 0.0714
+    },
+    {
+      "from": "117-right-near",
+      "to": "117-right-mid",
+      "intersection": 681,
+      "iou": 0.9898,
+      "dx": -0.0165,
+      "dy": 0.1318
+    },
+    {
+      "from": "40-left-mid",
+      "to": "40-left-far",
+      "intersection": 78,
+      "iou": 0.8667,
+      "dx": -0.5892,
+      "dy": -0.1076
+    },
+    {
+      "from": "40-right-mid",
+      "to": "40-right-far",
+      "intersection": 70,
+      "iou": 0.7609,
+      "dx": -1.1246,
+      "dy": 0.0952
+    }
+  ]
+}

@@ -63,3 +63,14 @@ poses match before offering a switch between effects. Check the first frame
 with positive load, the frame before and the release. Compare the recorded
 effect centres with the receiving surface. Keep time units and rounding in the
 record. See [the stomp replay](../../docs/visual-studies.md#give-an-effect-a-time-as-well-as-a-place).
+
+### Compare a feature in two eyes
+
+Use [the pack study](../../docs/visual-studies.md#the-pack-at-two-distances)
+as a worked example. Call the production crowd renderer, select the same
+level for both eyes and compare both levels at one distance. Record the
+actual field resolution. Capture with the feature, without it, then with
+it again. Require a match between the two copies before measuring the
+difference. Record the lighting convention. The Titan mesh lights take
+a factor of π before the shader's division by π. A still cannot test
+shimmer, motion through a fade or comfort on the device.
