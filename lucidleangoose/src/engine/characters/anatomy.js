@@ -534,6 +534,12 @@ export function createAnatomy(body, { soft = null } = {}) {
     stDx[0] = ex - endR[0]
     stDx[1] = ey * cp - ez * sp - endR[1]
     stDx[2] = ey * sp + ez * cp - endR[2]
+    if (level < 0.1 && o.hold !== false) {
+      // standing: the trunk is also held over its feet: each end is asked back to its neutral place along and across
+      // the body (a virtual spring on the trunk's horizontal place, through the legs; the ground holds the ends)
+      stDx[0] = limb.neutral[0] - endR[0]
+      stDx[2] = limb.neutral[2] - endR[2]
+    }
     const cap = o.reach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
     if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
     if (o.vmc) stDx[0] = stDx[1] = stDx[2] = 0

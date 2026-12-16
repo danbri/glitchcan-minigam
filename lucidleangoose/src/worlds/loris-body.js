@@ -158,12 +158,27 @@ export function lorisFields(substrate = 'branch') {
 }
 
 /**
+ * Not moved yet (2026-12-16: the solved stance measured 0.12 to 0.25 of the stride on the branch, docs/ground-contact-20261216.md).
+ * The stance contact (anatomy.js body.contact.solve: a planted hand or foot holds on the branch, the limbs carry the
+ * weight, the swing follows a planned path); false: the older penalty springs. Measured with
+ * scripts/stance-contact.mjs loris (docs/ground-contact-20261216.md; skill whole-body, "Stance contact").
+ */
+export const LORIS_SOLVE = false
+const withSolve = (body, solve) => (solve ? { ...body, contact: { ...body.contact, solve: solve === true ? {} : { ...solve, soft: solve.soft && { ...solve.soft } } } } : body)
+/** A bare simulated loris (no routine), for measures: createAnatomy on the species table, settled. */
+export function lorisSim({ seed = 1, substrate = 'branch', settle = 1.5, solve = LORIS_SOLVE } = {}) {
+  const sim = createAnatomy(withSolve(tetrapodBody(SLOW_LORIS, { substrate, individual: individual(seed) }), solve))
+  if (settle) sim.settle(settle)
+  return sim
+}
+
+/**
  * One slow loris: its own body (per-animal stride, duty, speed, phase, tempo and handedness from seed), its
  * routine, and step(dt) that turns the behaviour into the anatomy's inputs. substrate: 'branch' or 'ground'.
  */
-export function createLoris({ seed = 1, substrate = 'branch', settle = 1.5, start = null } = {}) {
+export function createLoris({ seed = 1, substrate = 'branch', settle = 1.5, start = null, solve = LORIS_SOLVE } = {}) {
   const ind = individual(seed)
-  const body = tetrapodBody(SLOW_LORIS, { substrate, individual: ind })
+  const body = withSolve(tetrapodBody(SLOW_LORIS, { substrate, individual: ind }), solve)
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
   const routine = createRoutine(SLOW_LORIS.behaviour, ind, start)
