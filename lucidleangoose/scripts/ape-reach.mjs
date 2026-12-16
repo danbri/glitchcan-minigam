@@ -5,8 +5,8 @@ import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
 
 // Keep the ground contact solve. Compare which controller sets the joint
 // targets on supporting limbs. A third arm adjusts for residual task error.
-export function reachTrial({ hz, mode, point, side, inclusive, pace = 0.44, lean, releaseLean, limit }) {
-  const reach = createApeReach({ hz, mode, side, point, inclusive, lean, releaseLean, limit })
+export function reachTrial({ hz, mode, point, side, base, inclusive, pace = 0.44, lean, releaseLean, limit }) {
+  const reach = createApeReach({ hz, mode, side, point, base, inclusive, lean, releaseLean, limit })
   const { sim, wb, name, pad, weight: W } = reach
   wb.goals.reach[name].time = pace
   const support = observeSupport(reach)
