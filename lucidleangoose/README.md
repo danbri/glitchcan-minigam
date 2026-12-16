@@ -1,6 +1,19 @@
 # Lucid Goose
 
-A browser-based 3D framework with twelve interactive worlds, a [node editor](NODES.md) and a [gallery of 72 Lucid examples](LUCID.md). One scene graph holds polygon models, signed distance fields, Gaussian splats and custom Three.js objects. One clock drives clips, procedural animation, rigid bodies and constraints. The viewer, gallery and live editor preview all use native WebGPU. Use HTTPS or localhost. A separate WebGPU module can render and sample portable SDF graphs inside an existing WebGPU engine.
+Lucid Goose is a **system of graphics**. Several apps put it to work. Moglob
+(the g is silent) explores the Earth. Drift tells stories on Titan. Games
+test what characters can see, carry, touch and do together.
+
+The system brings together signed distance fields, polygon models, Gaussian
+splats, compositing, animation and physics. The design also covers avatars,
+green screen, realtime communication, collaboration, XR, mobile devices and
+content that can move between apps. The [sprint record](docs/sprint-20261216.md)
+distinguishes what works now from the work ahead.
+
+The [node editor](NODES.md), [gallery of 72 Lucid examples](LUCID.md)
+and viewer use native WebGPU. Use HTTPS or localhost. One clock drives clips,
+procedural animation, rigid bodies and constraints. A separate WebGPU module
+can render and sample portable SDF graphs in another WebGPU engine.
 
 ## New in version 28
 

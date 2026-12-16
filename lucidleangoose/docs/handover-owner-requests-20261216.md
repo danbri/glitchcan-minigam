@@ -11,6 +11,30 @@ transcript. Each request was checked against the records in `lucidleangoose/docs
 Status words: **done** (in a record and on master), **part** (some of it done; the rest is below), **open** (not
 started), **owner** (waits for an answer from the owner).
 
+## Wednesday evening additions
+
+These updates follow the original review period. They take precedence over
+older sizing and material notes.
+
+* **Start with the figures.** Migrate Crumb, the ape called Crumble in code,
+  to very large human scale with credible great ape anatomy and movement.
+  Make two human models from the Voyager reference in the manner of
+  a painterly Renaissance anatomy study. Keep the models usable between apps.
+* **Movement and play.** The ape needs to shift weight, turn, accelerate
+  and avoid a yellow taxi. Pick up foxes, parking bots and loose car parts.
+  Carry, juggle, release and throw them in encounters with swooping dragons
+  and gulls. Keep contact, balance, mass and flight continuous. The previous
+  two-thirds size in the original register describes the earlier build.
+* **Metal.** Replace large round patches of flaking paint with fine crossing
+  wire-wool marks. Deeper cuts reveal a different colour under the finish.
+  Keep the gritty, used surfaces of Alien and Blade Runner as art references.
+  Check the moving light and small screen before accepting the change.
+* **Words.** Lucid Goose is a “system of graphics”. Moglob (silent g),
+  Moglow and games ground it in uses. Keep “more globe” and “mobile globe”
+  in the naming notes. Dan's proposed billing is “Lucid Goose presents
+  Glich Canary and the halfbaked API”. Preserve this proposed spelling.
+  Existing links, asset names and API identifiers stay stable.
+
 ## 1. Every request, with its status
 
 | Time (UTC) | Request (short; owner's words in quotes) | Status | Record |
