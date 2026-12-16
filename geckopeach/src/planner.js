@@ -22,7 +22,9 @@ function nextUses(s) {
   const n = s.next
   const c = n && !n.isV && CONS[n.p]
   if (!c || c.manner === 'aspirate') return []
-  if (c.manner === 'approx') return c.lateral ? (GK.lBodyDeg > 0 ? [...TIP, ...BODY] : TIP) : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
+  // A velar before a dark /l/ releases its body itself when lVelarGap > 0 (the /l/ body follows; see the /l/ branch).
+  const velarHere = ['velar', 'palatal'].includes(CONS[s.p]?.place)
+  if (c.manner === 'approx') return c.lateral ? (GK.lBodyDeg > 0 && !(velarHere && GK.lVelarGap > 0) ? [...TIP, ...BODY] : TIP) : c.rhotic ? [...TIP, ...LIPK] : [...LIPK, ...BODY]
   const keys = Object.keys(constriction(c, 1).on)
   if (c.manner === 'affr' || (c.manner === 'fric' && (c.place === 'postalveolar' || c.teeth))) keys.push(...LIPK)
   return keys
@@ -62,6 +64,10 @@ export const GESTURE_KNOBS = {
   lBodyPlace: 0.45,
   lLead: 0.01, // lead of the /l/ gesture when no vowel precedes (s)
   lDur: 1, // /l/ duration factor
+  // After /k g/ the dark /l/ body waited for the release but took the velar's body over at once (keys kept out of
+  // the release): the closure slid to the /l/ place and opened slowly, 40-60 ms late with no burst ("glue" heard
+  // as "blue"). lVelarGap s > 0: the velar releases its body first, the /l/ body gesture starts this much later.
+  lVelarGap: 0,
   glideBodyWait: 0, // 1: after /k g/ the body part of a /w y/ gesture starts at the release (the lips still lead)
   rTip: 0.73, // /r/: bunched tongue constriction place and degree, with lip rounding (F3 near 1500 Hz, man)
   rDeg: 0.7,
@@ -91,7 +97,7 @@ export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8],
-  lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lLead: [0, 0.08], lDur: [0.7, 2],
+  lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
 const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
@@ -612,7 +618,7 @@ function planRules(phrases, voice, table, opts = {}) {
         const bodyBusy = s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
         if (bodyBusy && GK.lBodyDeg > 0) {
           add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg } })
-          add(t0, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
+          add(t0 + GK.lVelarGap, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         } else add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
       } else if (c.rhotic) {
