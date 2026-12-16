@@ -653,8 +653,13 @@ Error classes (both judges, man + woman, clean + tel), base > taken: stop 44 > 3
 17 > 12, fric 12 > 6, stressed vowels 11 > 8, glide 6 > 4, unstressed vowels 4 > 1, affr 4 > 3, liquid 3 > 2, nasal 2
 > 1; total 59 > 37.
 
+Boy and girl (they take the global part, B5), Parakeet and Whisper only, old defaults > taken (± SE): Parakeet boy
+16.0 > 16.3 (+0.3 ± 2.0) clean, 26.7 > 25.7 (-1.0 ± 1.6) tel, girl 17.6 > 16.0 (-1.5 ± 1.4), 32.8 > 32.3 (-0.5 ± 1.8);
+Whisper boy 21.6 > 25.2 (+3.6 ± 1.4) clean, 33.6 > 33.6 tel, girl 27.2 > 23.4 (-3.8 ± 2.4), 39.2 > 39.9 (+0.8 ± 2.0).
+The boy's Whisper clean cell is worse by 2.6 SE (not traced; Moonshine and HuBERT not run for the children).
+
 ### Still open
 
 /w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"
 G>D stay; the velar burst does not rise above the voice bar. /k/ codas are now 8 dB over bdl. The stronger /b d g/
-release costs the woman UTMOS22 (so it is the man's only). Next largest classes: stops 33, stressed vowels 25.
+release costs the woman UTMOS22 (so it is the man's only). Boy Whisper clean +3.6 ± 1.4 with B5. Next largest classes: stops 33, stressed vowels 25.
