@@ -512,7 +512,8 @@ function planRules(phrases, voice, table, opts = {}) {
       const nxF = s.next && !s.next.isV && s.next.phrase === s.phrase && ['fric', 'affr'].includes(CONS[s.next.p]?.manner)
       const codaC = c.manner === 'stop' && !c.flap && !nxF && (!s.next || s.next.word !== s.word) && !(s.next && s.next.isV && s.next.phrase === s.phrase)
       const atEnd = !s.next || s.next.phrase !== s.phrase || !!s.end
-      const gcl = codaC && !c.voiced ? (atEnd ? K.codaGlottalEnd : K.codaGlottal) : 0
+      // codaLabial scales it for /p/ (CMU ARCTIC bdl final /p/ releases are already 8-12 dB over the engine.s: pGain).
+      const gcl = codaC && !c.voiced ? (atEnd ? K.codaGlottalEnd : K.codaGlottal) * (c.place === 'labial' ? K.codaLabial : 1) : 0
       add(t0, 2, {
         s: {
           voicing: c.voiced ? (c.manner === 'stop' && wordInit && !c.flap ? K.vOnsetVoicing : 1) : 0,

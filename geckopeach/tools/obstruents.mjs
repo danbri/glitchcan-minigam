@@ -26,7 +26,7 @@ loadLexicon(readFileSync(here('../data/cmudict.txt'), 'utf8'))
 const vowelTable = JSON.parse(readFileSync(here('../data/vowels.json'), 'utf8'))
 const [refDir, outDir, voiceName = 'man', knobFile] = process.argv.slice(2)
 const tables = {}
-for (const mod of [phon, core, voices]) for (const [k, v] of Object.entries(mod)) if (/_KNOBS$/.test(k)) tables[k] = v
+for (const mod of [phon, core, voices, await import('../src/planner.js')]) for (const [k, v] of Object.entries(mod)) if (/_KNOBS$/.test(k)) tables[k] = v
 if (knobFile) {
   for (const [name, val] of Object.entries(JSON.parse(readFileSync(knobFile, 'utf8')))) {
     const [t, key, sub] = name.split('.')
