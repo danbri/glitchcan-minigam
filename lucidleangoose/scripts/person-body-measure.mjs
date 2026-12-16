@@ -22,9 +22,9 @@ const ang = (a, b, c) => {
 }
 const P = (pose, j) => [pose[j * 3], pose[j * 3 + 1], pose[j * 3 + 2]]
 
-export function measure(b, { seconds = SECONDS, speed = null, turn = 0 } = {}) {
+export function measure(b, { seconds = SECONDS, speed = null, turn = 0, solve } = {}) {
   const v = speed ?? b.pace
-  const pb = createPersonBody(b)
+  const pb = createPersonBody(b, solve === undefined ? {} : { solve })
   const pose = new Float32Array(JOINT_COUNT * 3), plan = new Float32Array(JOINT_COUNT * 3)
   let x = 0, z = 0, h = 0, phase = b.phase0
   const dt = 1 / 60
@@ -33,9 +33,10 @@ export function measure(b, { seconds = SECONDS, speed = null, turn = 0 } = {}) {
   const beta = 0.6
   const n = Math.round(seconds * 60)
   for (let f = 0; f < n; f++) {
-    // walking, then a stop eased over half a second (the system eases its state weights the same way)
+    // walking, then a stop eased over half a second (the system eases its state weights the same way, and the speed
+    // with them: a root that kept its speed while the feet stood still dragged a held foot 20 cm back)
     const walk = Math.min(1, Math.max(0, (n * 0.75 - f) / 30))
-    const sp = walk ? v : 0
+    const sp = v * walk
     h += turn * dt * walk
     x += Math.sin(h) * sp * dt
     z += Math.cos(h) * sp * dt
@@ -44,7 +45,7 @@ export function measure(b, { seconds = SECONDS, speed = null, turn = 0 } = {}) {
     poseInto(pose, b, s)
     plan.set(pose)
     const t0 = performance.now()
-    if (!process.env.PLAN_ONLY) pb.update(pose, { dt, x, z, heading: h, groundL: 0, groundR: 0, sit: 0, lookYaw: s.lookYaw, lookPitch: 0, speed: sp })
+    if (!process.env.PLAN_ONLY) pb.update(pose, { dt, x, z, heading: h, phase, groundL: 0, groundR: 0, sit: 0, lookYaw: s.lookYaw, lookPitch: 0, speed: sp })
     const ms = performance.now() - t0
     if (f < 60) continue
     rec.ms.push(ms)

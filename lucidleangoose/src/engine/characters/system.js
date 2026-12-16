@@ -1161,7 +1161,21 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.nearBody = createPersonBody(p.body)
     }
     const s = poseState
-    p.headYaw = p.nearBody.update(p.pose, { dt: frameDt, speed: p.speed, lookYaw: s.lookYaw, lookPitch: s.lookPitch })
+    // (the root's place and heading: how the local frame moved over the ground; the planner's clock and ground)
+    const u = (p.bodyInput ??= { dt: 0, speed: 0, lookYaw: 0, lookPitch: 0, phase: 0, walk: 0, sit: 0, x: 0, z: 0, heading: 0, groundL: 0, groundR: 0 })
+    u.dt = frameDt
+    u.speed = p.speed
+    u.lookYaw = s.lookYaw
+    u.lookPitch = s.lookPitch
+    u.phase = p.phase
+    u.walk = p.w.walk
+    u.sit = p.w.sit
+    u.x = p.x
+    u.z = p.z
+    u.heading = p.heading
+    u.groundL = s.groundL
+    u.groundR = s.groundR
+    p.headYaw = p.nearBody.update(p.pose, u)
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
     for (let j = 0; j < JOINT_COUNT; j++) {

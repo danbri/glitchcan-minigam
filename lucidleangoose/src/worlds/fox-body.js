@@ -162,7 +162,10 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   })
   const pose = {}
   const keys = [...Object.keys(POSES.crouch), 'neck', 'yaw']
-  const input = { speed: 0, alert: 0, look: 0, pose, poseWeight: 0, force: [0, 0, 0] }
+  // turn: the actor's yaw rate in the body's time, about the actor's place (the anatomy's z = -MID_Z), so a held paw
+  // turns with the ground under the frame (docs/ground-contact-20261216.md, section 7)
+  const input = { speed: 0, alert: 0, look: 0, pose, poseWeight: 0, force: [0, 0, 0], turn: 0, pivot: [0, -MID_Z] }
+  let lastYaw = NaN
   const goals = { gait: 'trot', speed: 0, crouch: 0, stretch: 0, curl: 0, rear: 0, reach: 0, held: 0, airborne: false, limp: 0, bite: 0 }
   const tone0 = body.tone,
     reflex0 = body.reflex
@@ -537,6 +540,11 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
       const k = sqrt(actor.size ?? 1)
       unpose()
       goalsFrom(actor, k)
+      const yawNow = actor.yaw ?? 0
+      const dy = yawNow === yawNow && lastYaw === lastYaw ? Math.atan2(sin(yawNow - lastYaw), cos(yawNow - lastYaw)) : 0
+      lastYaw = yawNow
+      // (a turn faster than 6 rad/s is a snap of the fight's script, not a walk: the paws are not carried round)
+      input.turn = goals.airborne ? 0 : clamp((dy / dt) * k, -6, 6)
       sim.step(min(0.05, dt) / k, input)
       if (planted) plantPaws(min(0.05, dt) / k)
     },
