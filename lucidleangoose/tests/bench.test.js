@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { benchArgs } from '../scripts/bench-options.mjs'
 import {
   compareMarkdown,
   compareResults,
@@ -219,4 +220,12 @@ test('interleaved A/B: text and table with n and the ratio of the medians', () =
   assert.equal(table.length, 3)
   assert.match(table[2], /\| moglob-street · fieldpre \| gpu_fields_ms \| 40\.0 \| 50\.0 \| 3 \| 20\.0 \| 30\.0 \| 3 \| 0\.50 \|/)
   assert.equal(abTable([result('london', [1])]), '')
+})
+
+test('the anatomy counter takes no value and preserves tags, labels and file arguments', () => {
+  assert.deepEqual(benchArgs(['--census', '--trace-anatomy', '--tag', 'walk', '--trace-geometry', 'Moglob cells']), {
+    _: [], census: true, 'trace-anatomy': true, tag: 'walk', 'trace-geometry': 'Moglob cells',
+  })
+  assert.equal(benchArgs(['--samples', '--trace-anatomy'])['trace-anatomy'], true)
+  assert.deepEqual(benchArgs(['--compare', 'old.json', 'new.json']), { _: ['old.json', 'new.json'], compare: true })
 })
