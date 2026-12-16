@@ -287,16 +287,6 @@
     "man": "bench/history/1a10f377-man.mp3",
     "woman": "bench/history/1a10f377-woman.mp3"
    }
-  },
-  {
-   "sha": "1a10f377",
-   "label": "nose losses",
-   "time": "2026-12-16T15:47:43+00:00",
-   "subject": "geckopeach: boundary-layer loss in the nasal branch (noseViscous 1); B2/B3 gap measured, wider-B2/B3 losses rejected",
-   "samples": {
-    "man": "bench/history/1a10f377-man.mp3",
-    "woman": "bench/history/1a10f377-woman.mp3"
-   }
   }
  ],
  "points": [
@@ -959,30 +949,6 @@
    "voice": "woman",
    "judge": "parakeet-tdt",
    "wer": 10.3
-  },
-  {
-   "commit": "1a10f377",
-   "voice": "man",
-   "judge": "parakeet-tdt",
-   "wer": 7.3
-  },
-  {
-   "commit": "1a10f377",
-   "voice": "woman",
-   "judge": "parakeet-tdt",
-   "wer": 10.3
-  },
-  {
-   "commit": "1a10f377",
-   "voice": "man",
-   "judge": "whisper-small",
-   "wer": 14.1
-  },
-  {
-   "commit": "1a10f377",
-   "voice": "woman",
-   "judge": "whisper-small",
-   "wer": 14.1
   },
   {
    "commit": "1a10f377",

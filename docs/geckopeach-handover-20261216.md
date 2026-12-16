@@ -1,0 +1,171 @@
+# Geckopeach: handover, 2026-12-16
+
+This document gives the complete state of the Geckopeach project on 2026-12-16 at about 17:15 UTC. It is for the next
+person or session that continues the work. Read it first, then the skill:
+https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md
+
+## 1. What Geckopeach is
+
+Geckopeach is a physically modelled text-to-speech and singing engine that runs in real time in the browser. It does
+not use samples or a neural audio model. The owner's goal: "physically based quality realtime speech".
+
+- Voice source: Liljencrants-Fant (LF) glottal pulse, with per-voice settings (Rd, open quotient, jitter, shimmer).
+- Tract: Kelly-Lochbaum waveguide with power-normalised waves, a nasal branch, piriform sinuses, a larynx tube, lip
+  radiation, yielding walls, and boundary-layer (viscous) losses in the oral tract and, since 1a10f377, in the nose.
+- Control: articulator dynamics and a gestural planner (src/planner.js). Vowel shapes are trained on Hillenbrand 1995
+  formants (data/vowels.json).
+- Front end: CMUdict lexicon, letter-to-sound fallback, weak forms of function words (Roach 2009), stress and phrasing.
+- Second backend: a Klatt-type formant synthesiser on the same planner ("formant"), plus a "hybrid" backend.
+- WebGPU: a differentiable formant search (src/gpu-fit.js). The closed form in src/transfer.js and the WGSL copy in
+  gpu-fit.js must stay in step with src/tract-core.js.
+- Cost: about 11 to 16 % of one CPU core per voice (check.mjs measures it).
+- Voices: man, woman, boy, girl (src/voices.js).
+
+## 2. Live pages
+
+| page | URL |
+|---|---|
+| Hub (live voice, best sentences, progress chart, links) | https://danbri.github.io/glitchcan-minigam/geckopeach/ |
+| Word error rate chart (D3, one point per adopted change) | https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html |
+| Listening bench (Geckopeach against CHIMERA, eSpeak NG and others) | https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html |
+| Training page (WebGPU vowel fit) | https://danbri.github.io/glitchcan-minigam/geckopeach/train.html |
+
+The hub has sections #prosody, #source, #spectrum and #bandwidth.
+
+## 3. How a change is judged
+
+The owner chose machine judges in place of listening tests (2026-12-15: a person's A/B answers were too slow and too
+noisy).
+
+- Recognisers (four, with different designs, so that the work does not fit one recogniser's habits):
+  Whisper small.en, Parakeet-TDT 0.6B v2, Moonshine base, HuBERT large.
+- Conditions: clean, and telephone band. The harness also has room echo, pink, brown and rain noise, and small tempo
+  and pitch changes.
+- Naturalness: UTMOS22 (primary) and DNSMOS.
+- Sentences: Harvard sentences. 50 for the usual test (20 for tuning, 30 held out), and 150 unused sentences for the
+  large-set check (geckopeach/tools/largeset-eval.py).
+- **The four-judge rule.** Adopt a change only if the four-judge mean WER improves and no judge-condition cell is worse
+  by more than 2 paired-bootstrap SE. For naturalness work, UTMOS22 must also rise by more than 2 SE. Decide per voice.
+  Confirm on the 150-sentence set: several 50-sentence effects were noise.
+- The crest-factor safety check (under 19 dB) rejects candidates that win by distortion. It exists because an early
+  tuner found a "reward hack".
+
+Tools: geckopeach/tools/ (check.mjs, largeset-eval.py, wer-history.py, showcase.py, naturalness.py, the error-class
+tools in tools/errors) and the harness, geckopeach/harness/ (runs a knob search with no AI in the loop; shards over
+machines; Docker file; GitHub Actions template in harness/ci that the owner must copy into .github/workflows/).
+Harness guide: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/harness/README.md
+
+## 4. Results so far
+
+Word error rate, %, on the 30 held-out Harvard sentences, clean, one run per point (from
+docs/geckopeach-wer-history-20261215.csv). One run is noisier than the paired tests in the records.
+
+| commit | change | man Parakeet | man Whisper | woman Parakeet | woman Whisper |
+|---|---|---|---|---|---|
+| b3782b98 | first build | 64.1 | 76.9 | 70.1 | 87.6 |
+| e1c119ca | tube acoustics | 49.6 | 73.1 | 57.3 | 76.9 |
+| 1775e954 | obstruent noise | 20.1 | 32.1 | 32.9 | 41.9 |
+| f3923211 | transitions | 20.5 | 26.1 | 24.8 | 26.5 |
+| 4cb0e2b3 | vowel timing | 14.1 | 22.2 | 21.8 | 27.8 |
+| d284a2ec | affricates | 11.1 | 19.7 | 19.7 | 29.9 |
+| ecb614bb | knob search | 9.8 | 19.7 | 17.5 | 17.9 |
+| 4b91b2a5 | consonants 2 | 7.7 | 16.2 | 13.2 | 20.9 |
+| b1c2e909 | /w/ release | 7.3 | 14.5 | 11.5 | 20.5 |
+| 1884bd2f | weak forms | 6.8 | 14.1 | 12.8 | 16.7 |
+| aae99bb0 | coda, /l/ | 4.7 | 15.4 | 13.2 | 14.5 |
+| 1a10f377 | nose losses | 7.3 | 14.1 | 10.3 | 14.1 |
+| (reference) | eSpeak NG | 5.1 | 12.4 | 5.6 | 16.7 |
+| (reference) | CHIMERA | 19.7 | 22.2 | 25.6 | 22.6 |
+
+- The man voice is near eSpeak NG on Parakeet. The woman voice is better than eSpeak NG on Whisper.
+- Showcase: man 11 of 30 and woman 10 of 30 sentences are fully right on both judges (6 and 5 at the start of
+  2026-12-16).
+- Naturalness, UTMOS22: man about 3.60, woman about 3.53. Kokoro is 4.2; real speech is about 4.35.
+- The owner's view (2026-12-15): "comprehensible but computery".
+
+## 5. What was adopted, and what was rejected (records)
+
+All records are in docs/ and geckopeach/research/. Main ones:
+
+| topic | record |
+|---|---|
+| Research landscape (Pink Trombone, CHIMERA, Voice Workshop, diffTLM, SPARC) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md |
+| Engine design | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md |
+| Comprehension work and ceiling test | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-comprehension-20261215.md |
+| Error classes | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md |
+| Voice source | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source-20261216.md |
+| Spectrum | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-spectrum-20261216.md |
+| Bandwidths and nose losses | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md |
+| Prosody 2 (measured gaps against CMU ARCTIC) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody2-20261216.md |
+| Reference model (more physical, offline teacher) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-reference-model-20261215.md |
+| Control model | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-control-model-20261215.md |
+| Text-to-control design (language-neutral core, expressive layer later) | https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md |
+
+Changes on 2026-12-16 (in order):
+
+- /w/ release (b1c2e909): adopted. "must" for "was" 17 to 0.
+- Woman source (d6aa7cb4): woman Rd 1.3, openR 0.5. Adopted on the 150-sentence set.
+- Weak forms (c58cfedd, 1884bd2f): adopted. UTMOS22 rose in all four voices. Undo with FRONT_KNOBS.weakForms = 0.
+- Coda and /l/ (aae99bb0): adopted. "well" heard as "rail" 9 to 2.
+- Prosody 2 (0ceedc19): NOT adopted. Candidate N1 raised UTMOS22 in all voices (man +0.135) but failed the four-judge
+  rule on the 150-sentence set. Its knobs are on master with defaults that keep the old renders byte-identical.
+- Bandwidths (1a10f377): tube losses that widen B2 and B3 lowered UTMOS22 and were rejected; their code is kept as a
+  patch in geckopeach/research/bw2-20261216/. The nose boundary-layer loss (ACOUSTIC.noseViscous 1) was adopted.
+
+## 6. Work running at handover
+
+| work | branch with saved work | state at 17:00 UTC |
+|---|---|---|
+| Prosody 3: keep N1's naturalness gain without the WER loss (effortFinal 0, onset-only effort, shorter unstressed vowels; per-voice decisions on the 150-sentence set) | wip/geckopeach-prosody3 | rebased on 1a10f377; screens done; judging |
+| Voiced stops: woman /g/ voice bar 9 to 11 dB louder than CMU ARCTIC slt; "glue", "hogs" | wip/geckopeach-stops2 | woman candidate gBurst 2 + wall 1.0 is being judged; gBurst 2 fixes woman "hogs" |
+
+If a session ends before these finish, the saved work is on the branches. Continue from them, judge on the
+150-sentence set, and apply the four-judge rule.
+
+## 7. Open leads, in order of value
+
+1. Finish prosody 3 and voiced stops (above).
+2. The vowel before /l/ is 160 ms in the engine against 60 to 90 ms in CMU ARCTIC.
+3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
+   A 15 % faster vowel rate alone did not help UTMOS22.
+4. Voice source: the remaining bandwidth gap to real speech seems to come from the source (open-phase coupling,
+   cycle-to-cycle variation, aspiration), not from tube losses.
+5. Man voice 3 to 4 kHz tract geometry: kept for a human listening test.
+6. Learned control (the larger step): fit the engine to real recordings (CMU ARCTIC) or to a neural teacher (Kokoro,
+   Apache-2.0) frame by frame with the GPU fit, then train a small text-to-control model. The ceiling test showed:
+   with a real speaker's timing and the best mouth shape per sound, WER is 47 % against 4 % for the recording, so rules
+   alone will stop before neural quality. diffTLM (tube driven by shapes fitted to real audio) reaches 5.3 % WER, so
+   the tube is not the main limit for intelligibility.
+
+## 8. Limits to expect
+
+From the 2026-12-15 analysis (owner asked "What are the ceilings we should fear hitting?"):
+
+- Measurement limit (now): recognisers score intelligibility only; with 50 sentences the noise is 2 to 4 points.
+  Use the 150-sentence set and UTMOS22.
+- Prosody limit: rule-based timing and pitch give the "computery" sound.
+- Source limit: a fixed LF pulse shape; no fold-tract interaction.
+- Tube limit: a 1D tube has no cross modes above about 4 to 5 kHz.
+- One-speaker limit: most fits use one male speaker (bdl).
+- Real-time limit: far away; the engine uses about 12 to 16 % of one core.
+
+## 9. Rules for the next session
+
+- Read CLAUDE.md. Report in ASD-STE100 Simplified Technical English and give full URLs.
+- Commit to master after `git pull --rebase`. Work in progress goes to `wip/<topic>` and is pushed every 20 to 30
+  minutes. CPU-costly results go into the repository.
+- Lessons go into the skill, not code comments.
+- After an adopted engine change: run check.mjs, add the commit to COMMITS in geckopeach/tools/wer-history.py, run
+  wer-history.py and showcase.py in a separate worktree, check that the CSV has no lost rows, commit, push, and send
+  the owner new samples. Add each commit once only: a duplicate entry writes duplicate rows to the CSV and the JSON.
+- The machine has 4 cores. Run one judge process per agent at a time, with `nice`.
+- Keep the bench page and the hub working on a phone.
+
+## 10. Housekeeping the owner must do
+
+- The proxy refuses branch deletion from the container. These `wip/` branches still exist; their work is on master
+  and they can be deleted: wip/geckopeach-bandwidth, -bw2, -coda, -consonants, -fricatives, -largeset, -prosody,
+  -prosody2, -source, -spectrum, -w, -weak, -womansource. Keep wip/geckopeach-prosody3 and wip/geckopeach-stops2
+  until their work lands.
+- To run the tuner in GitHub Actions, copy geckopeach/harness/ci/geckopeach-tune.yml.template into
+  .github/workflows/ (the app cannot add workflow files).
