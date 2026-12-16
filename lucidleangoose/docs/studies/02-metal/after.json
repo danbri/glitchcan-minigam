@@ -1,0 +1,152 @@
+{
+  "revision": "325afd54b81a5279c08eeb4ebbb45a7db7f999ff",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "02-metal",
+    "sizePx": [
+      864,
+      1080
+    ],
+    "seed": 7,
+    "time": 1.25,
+    "phase": 0.16,
+    "verticalFovDeg": 29,
+    "light": {
+      "key": [
+        1.7,
+        1.35,
+        1.05
+      ],
+      "ambient": 0.62,
+      "zenith": [
+        0.16,
+        0.39,
+        0.78
+      ],
+      "night": 0,
+      "lamp": 0.42
+    },
+    "subjects": {
+      "pack": {
+        "person": 7,
+        "kind": "loper",
+        "coatRGB": [
+          0.62,
+          0.038,
+          0.017
+        ],
+        "targetM": [
+          0,
+          1.31,
+          -0.09
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          -0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          -0.18
+        ],
+        "eyeM": [
+          0.65,
+          1.66,
+          -1.97
+        ],
+        "turnM": [
+          -1.36,
+          1.19,
+          -1.57
+        ]
+      },
+      "shell": {
+        "person": 2,
+        "kind": "android",
+        "targetM": [
+          0,
+          1.54,
+          0.04
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          0.18
+        ],
+        "eyeM": [
+          0.93,
+          1.6,
+          1.79
+        ],
+        "turnM": [
+          -1.51,
+          1.3,
+          1.32
+        ]
+      }
+    }
+  },
+  "frames": [
+    {
+      "view": "pack",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 7552,
+      "sha256": "d2dacf1bf94d280372c87682059a05d99c3426506efc9febc53139b30b4ef4c1"
+    },
+    {
+      "view": "pack-turn",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 752,
+      "sha256": "a3faaae4f156711327913aa02dd63307d670301ea3117ee7bd38f0b961e79e58"
+    },
+    {
+      "view": "pack-rake",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 752,
+      "sha256": "765012f194beb14d11cd4d09d18a4bf5a09582c8b178b69e1aaac1bb8c3f2377"
+    },
+    {
+      "view": "shell",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 7072,
+      "sha256": "880f323b08763499c0a728f6834e4a0ca104803bef5289ab8bb2caefbadebceb"
+    },
+    {
+      "view": "shell-turn",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 752,
+      "sha256": "fa0407a8b8ac63f569595575d0dd2b43cdbb24bf44f091af265427440fd41d00"
+    },
+    {
+      "view": "shell-rake",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 752,
+      "sha256": "38fa06137093c286fb5e302557ea41277747b0992152282d3af434dbae9abf28"
+    }
+  ]
+}

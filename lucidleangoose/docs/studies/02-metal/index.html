@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hard wear · Lucid Goose study 02</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f8f2e5;--muted:#b1c7c8;--rule:#385158;--ember:#ff795c}
+body{margin:0;background:#091c23;color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{width:min(92%,1150px);margin:auto;padding:1.3rem 0 3rem}
+header,footer,.switches,figcaption,.modes,nav{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+header,footer{padding:.9rem 0;border-block:1px solid var(--rule)}
+header,footer,figcaption,small,button,.tag,.guide{font:600 .77rem/1.45 ui-monospace,monospace;letter-spacing:.055em;text-transform:uppercase}
+a{color:var(--ink);text-underline-offset:.25rem;text-decoration-color:var(--ember)}
+a:hover,small,em{color:var(--ember)}
+.intro,.plates,.notes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.4vw,2rem)}
+.intro{align-items:center;margin:clamp(1.4rem,3.5vw,3rem) 0}
+h1,h2{font:normal clamp(4.3rem,9vw,7.7rem)/.98 Georgia,serif;letter-spacing:-.065em;margin:0}
+h2{font-size:clamp(2.1rem,4vw,3.25rem);margin:.7rem 0 1rem;letter-spacing:-.04em}
+p{margin:.5rem 0;max-width:34em}
+.intro p{font-size:clamp(1.05rem,1.6vw,1.2rem);max-width:27em}
+figure{margin:0;min-width:0}
+figcaption{padding:.7rem 0;color:var(--muted);border-bottom:1px solid var(--rule);margin-bottom:.85rem}
+figcaption span{color:var(--ink)}
+.frame,.art{position:relative;display:block;overflow:hidden;aspect-ratio:4/5;background:#122e36}
+img{display:block;width:100%;height:auto}
+.frame{--cut:48%;cursor:ew-resize;touch-action:pan-y}
+.frame img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+.frame:after,.grip{pointer-events:none;position:absolute;left:var(--cut);background:var(--ink)}
+.frame:after{content:"";top:0;bottom:0;width:1px;box-shadow:0 0 4px #0006}
+.grip{z-index:1;top:55%;transform:translate(-50%,-50%);border-radius:50%;font:700 20px/40px system-ui,sans-serif;text-align:center;width:40px;color:#0a242b}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit;z-index:2}
+.frame:focus-within,:focus-visible{outline:3px solid var(--ember);outline-offset:3px}
+.switches{padding:1rem 0;gap:.9rem;border-bottom:1px solid var(--rule)}
+button{font-size:.74rem;border:1px solid #5a747c;padding:0 .9rem;min-height:44px;cursor:pointer;background:transparent;color:var(--ink);border-radius:2px}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:#091c23;border-color:var(--ink)}
+.guide{display:flex;align-items:center;justify-content:space-between;margin-top:.7rem;gap:.45rem;color:var(--muted)}
+.guide button{border:0;min-height:44px;padding:0 .25rem;text-decoration:underline;text-decoration-color:var(--ember);text-underline-offset:4px}
+.tag{position:absolute;top:1rem;left:1rem;background:#071820cb;padding:.4rem .6rem;color:var(--ink)}
+.art .tag{left:auto;right:1rem}
+.art+p,#reading{color:var(--muted);font-size:.97rem;margin:1.15rem 0}
+.notes{margin:2.5rem 0;padding-top:1.6rem;border-top:1px solid var(--rule)}
+.notes p{color:var(--muted)}
+footer{gap:1.1rem}
+@media(max-width:760px){
+ .intro,.notes,.plates{grid-template-columns:1fr}
+ .intro{gap:.6rem}.intro p{margin-bottom:0}
+ .plates{gap:1.3rem}.notes{gap:2rem;margin-top:1rem}
+ header,footer,figcaption,.guide,.guide button,small{font-size:.69rem}
+ .modes{flex:1 0 100%;gap:.4rem}.modes button{flex:1;padding:0 .4rem}
+ .switches{gap:.5rem}.intro{margin-bottom:.8rem}
+}
+</style>
+<main>
+<header><a href="../../../worklog.html">Lucid Goose</a><span>Field study 02 &nbsp; / &nbsp; 16 Dec 2026</span></header>
+<section class="intro">
+<h1>Hard <em>wear</em></h1>
+<p>A red pack at the Titan market. How much paint has to come off before it looks like someone carries it to work every day?</p>
+</section>
+<div class="switches">
+<div role="group" aria-label="Subject" class="modes" id="object">
+<button data-key="pack" aria-pressed="true">Red pack</button>
+<button data-key="shell" aria-pressed="false">Android</button>
+</div>
+<div role="group" aria-label="Camera and light" class="modes" id="light">
+<button data-key="" aria-pressed="true">Studio</button>
+<button data-key="-turn" aria-pressed="false">Turn</button>
+<button data-key="-rake" aria-pressed="false">Side light</button>
+</div>
+</div>
+<div class="plates">
+<figure>
+<figcaption><span id="caption">01 / Red pack</span>Real-time engine</figcaption>
+<label class="frame">
+<img id="before" src="before-pack.webp" alt="Original red pack with broad pale chips">
+<img id="after" src="after-pack.webp" alt="Revised red pack with narrow scratches">
+<span class="grip" aria-hidden="true">↔</span>
+<input id="split" type="range" min="0" max="100" value="48" aria-label="Amount of the original render on the left">
+</label>
+<div class="guide"><button id="original">Before</button><span>Drag to compare</span><button id="revised">After</button></div>
+<p aria-live="polite" id="reading">Look at the red panel and the collar. Small chips and short lines take the place of the broad white patches.</p>
+</figure>
+<figure>
+<figcaption><span>02 / Art direction</span>Generated still</figcaption>
+<a class="art" href="concept.jpg"><img src="concept.jpg" alt="Generated concept of a Titan worker with a scuffed enamel pack, blue mirror helmet and linen suit"><span class="tag">View full still ↗</span></a>
+<p>OpenAI generated this proposal from the original pack render. The seams, fasteners and woven suit are suggestions. Only the wear went back into the material.</p>
+</figure>
+</div>
+<section class="notes">
+<div><small>01 / What moved</small><h2>The scratch stays put.</h2>
+<p>Turn the camera. A scratch should follow the pack. The highlight should move across it. We fixed the pattern to the part’s own axes and faded the marks as they became too small to draw. The <a href="draft.webp">first pass</a> left too many bright lines.</p></div>
+<div><small>02 / What it costs</small><h2>Three draws per view.</h2>
+<p>The two characters share one rule for scratches. Both still need three draws and 752 bytes of buffer writes per warm studio frame. The extra shading needs a timing check on a headset.</p>
+<p><a href="shot.json">Camera and lights</a> · <a href="before.json">Before</a> · <a href="after.json">After</a></p></div>
+</section>
+<footer><a href="../01-canvas/">← Study 01 / Under canvas</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#study-02--hard-wear">Method and tests</a><a href="../../../app/#titancity?place=market_1&amp;tier=phone">Titan market ↗</a></footer>
+</main>
+<script>
+const find = id => document.getElementById(id)
+const split = find('split')
+function compare(value) {
+  split.value = value
+  split.parentElement.style.setProperty('--cut', value+'%')
+  split.setAttribute('aria-valuetext', value+'% before, '+(100-value)+'% after')
+  split.parentElement.querySelector('.grip').hidden = value == 0 || value == 100
+}
+split.oninput = () => compare(split.value)
+find('original').onclick = () => compare(100)
+find('revised').onclick = () => compare(0)
+compare(split.value)
+const notes = {
+  pack: [find('reading').textContent, 'On the far side the marks follow the case around its curved edge. Check the belt too.', 'The camera is fixed. The light now skims across the narrow scratches on the panel.'],
+  shell: ['The same scratches scatter the bright reflection on the android’s polished shell. Check the shoulders.', 'This angle exposed a gap between the wrist and the hand. The new hand joins the wrist with a taper.', 'Look along the bright edge of the shoulder. On polished metal the change is much subtler than on red paint.']
+}
+for (const group of document.querySelectorAll('.modes')) group.onclick = event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  for (const b of group.children) b.setAttribute('aria-pressed', b === button)
+  const pick = id => find(id).querySelector('[aria-pressed=true]')
+  const subject = pick('object'), light = pick('light')
+  const key = subject.dataset.key, view = key + light.dataset.key
+  for (const kind of ['before','after']) {
+    find(kind).src = kind+'-'+view+'.webp'
+    find(kind).alt = [subject.textContent,light.textContent,kind].join(', ')
+  }
+  find('caption').textContent = '01 / '+subject.textContent
+  find('reading').textContent = notes[key][[...find('light').children].indexOf(light)]
+}
+</script>
+</html>

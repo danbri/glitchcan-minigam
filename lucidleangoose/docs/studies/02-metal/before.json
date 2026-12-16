@@ -1,0 +1,152 @@
+{
+  "revision": "e5b0167b806e517263629e1c28c6f113843f3bfe",
+  "changes": "M lucidleangoose/src/worlds/london.js\n M lucidleangoose/src/worlds/squibb-body.js",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "02-metal",
+    "sizePx": [
+      864,
+      1080
+    ],
+    "seed": 7,
+    "time": 1.25,
+    "phase": 0.16,
+    "verticalFovDeg": 29,
+    "light": {
+      "key": [
+        1.7,
+        1.35,
+        1.05
+      ],
+      "ambient": 0.62,
+      "zenith": [
+        0.16,
+        0.39,
+        0.78
+      ],
+      "night": 0,
+      "lamp": 0.42
+    },
+    "subjects": {
+      "pack": {
+        "person": 7,
+        "kind": "loper",
+        "coatRGB": [
+          0.62,
+          0.038,
+          0.017
+        ],
+        "targetM": [
+          0,
+          1.31,
+          -0.09
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          -0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          -0.18
+        ],
+        "eyeM": [
+          0.65,
+          1.66,
+          -1.97
+        ],
+        "turnM": [
+          -1.36,
+          1.19,
+          -1.57
+        ]
+      },
+      "shell": {
+        "person": 2,
+        "kind": "android",
+        "targetM": [
+          0,
+          1.54,
+          0.04
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          0.18
+        ],
+        "eyeM": [
+          0.93,
+          1.6,
+          1.79
+        ],
+        "turnM": [
+          -1.51,
+          1.3,
+          1.32
+        ]
+      }
+    }
+  },
+  "frames": [
+    {
+      "view": "pack",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 7552,
+      "sha256": "e535821a78464a82670d83bd1a25126df0a3a03e2d60506a6b6fdfa3e21c3311"
+    },
+    {
+      "view": "pack-turn",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 752,
+      "sha256": "e1bc8291c460da556b0920cf3ece53777f47fd8eb6707cfced43463cb65498ed"
+    },
+    {
+      "view": "pack-rake",
+      "fieldMode": "standard",
+      "regions": 15,
+      "draws": 3,
+      "triangles": 182,
+      "uploadBytes": 752,
+      "sha256": "aa174b3c825d66cb59ed94ea5cddc8eb60f5c218b588d36e2fc6c47a499ff153"
+    },
+    {
+      "view": "shell",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 7072,
+      "sha256": "5d9bdaaca9531503c0cfa88beb0022ec8a6831fd807ff07e5d713b31fbe53427"
+    },
+    {
+      "view": "shell-turn",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 752,
+      "sha256": "81e966bb8d1efa04a8c4a8f7dfec62a4872bfa660e19e4d87f355ecb7ff0812a"
+    },
+    {
+      "view": "shell-rake",
+      "fieldMode": "standard",
+      "regions": 17,
+      "draws": 3,
+      "triangles": 206,
+      "uploadBytes": 752,
+      "sha256": "d522320d28903ad81d37822cee2c69ab61dfc8685305e0630bfe062902aa1045"
+    }
+  ]
+}

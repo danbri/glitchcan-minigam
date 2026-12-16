@@ -4,6 +4,7 @@ A human artist, programmer or agent can start with a frame and finish with a cha
 Keep the source, the proposal and the result together. The viewer must be able to tell which one runs.
 
 [Study 01 · Under canvas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/01-canvas/)
+· [Study 02 · Hard wear](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
 · [London](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market)
 · [Titan](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
 
@@ -104,6 +105,67 @@ The user-supplied stills inform the questions above. The generated proposal here
 - Next, record a three-second gust. Mark the tied corners, windward edge and free hem. Test a delayed response on
   the free edge with fixed anchors on both rows, under both gravity settings. Measure maximum anchor drift in mm,
   clearance to the lamps and uploads per frame. Reject motion that only works from the original camera.
+
+## Study 02 · Hard wear
+
+[Drag between the renders](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
+· [Camera and lights](studies/02-metal/shot.json)
+· [Original](studies/02-metal/before.json)
+· [Revised](studies/02-metal/after.json)
+· [Shader check](studies/02-metal/parity.json)
+
+**Can a used pack still look red?** The market workers in the supplied reference carry coloured packs.
+Bare metal shows at a few points. The original engine covered the flat face in large, round pale patches.
+Try fine scratches and small chips. Keep the silhouette, let the highlights move and make the marks follow
+the part when it turns. Check that the same rule works on the android's polished shell.
+
+| Original field | Generated proposal | Revised field |
+| --- | --- | --- |
+| ![Pale chips](studies/02-metal/before-pack.webp) | ![Art proposal](studies/02-metal/concept.jpg) | ![Scuffed enamel](studies/02-metal/after-pack.webp) |
+
+Codex used OpenAI image generation with only the original pack capture. Direction, in brief, was to keep
+the tight rear view, 4:5 frame, blue-green studio, helmet, ivory suit and red collar of one Titan market
+worker. Show sparse broken scratches a few centimetres long, dark primer, bare metal at edges, two seams
+and recessed fasteners. The generator also changed the suit weave, light and visor. Only the scale and
+direction of wear guided this change. The concept image stays outside the game. Edge wear, seams, fasteners,
+cloth and a more plausible reflected horizon are open. No private reference frames are in this directory.
+
+**What went back.** In `materials.js`, the same function modulates the exposed metal on fittings and the
+reflection on the shell. It uses metres in each part's frame. Scratches fade out at a 4 mm pixel footprint,
+chips at 8 mm. The [first pass](studies/02-metal/draft.webp) had bright parallel lines. A rotation test also
+showed that a box or torus could move through the pattern. The WebGPU and CPU bake paths now use the
+part frame for both. The [other angle](studies/02-metal/before-shell-turn.webp) showed a separate gap at
+the wrist. [One taper](studies/02-metal/after-shell-turn.webp) joins hand and wrist at the same primitive count.
+The hands still lack fingers.
+
+**Check the result.** In the pack view measure the rectangle from (390,565), 195 × 290 pixels. Count
+8-bit pixels with green and blue at least 140 and absolute red minus green difference under 55.
+These are pale pixels in this light. They do not measure the area of exposed metal in the model.
+Of 56,550 pixels, 4,509 qualified before, 1,107 in the first pass and 48 in the revision. The longest
+horizontal run fell from 54 to 22 to 1 pixel. Keep the alternate angle and side light for judging the finish.
+The camera and light buttons change the engine images. The concept stays fixed.
+
+- In Chromium 156 with SwiftShader, each pack frame has 15 field regions and 182 triangles. The android has
+  17 regions and 206 triangles. These counts include the proxy geometry and studio. Both have three draws,
+  unchanged. First-frame buffer writes were 7,552 and 7,072 bytes respectively. Subsequent frames used 752
+  bytes each. Extra shader work still needs a headset timing check. The 480 × 480 WebGPU and WebGL2
+  sphere swatches differ by at most one 8-bit channel step for either finish. That checks the materials alone.
+- The [studio](../scripts/metal-study.mjs) uses the standard field path, seed 7, time 1.25 s and pose phase
+  0.16. It overrides the pack colour for comparison. Use the [market](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
+  to check the game. The camera, palette and lighting there differ.
+- Capture records preserve the original local commit identifiers. After rebase the original is 63813c2
+  (two unrelated world files were in progress), first pass 28d01a1 and result 66048c7. The wrist fix is
+  c40758e. Hashes in the records cover source PNG files. The page serves lossless WebP copies.
+- Next, record a turn on a moving body at a fixed time step. Track one scratch across the collar and one on
+  the case. Check for shimmer at the distance where the close field becomes a mesh, then compare both eyes.
+
+Run in the appropriate checkout of lucidleangoose. Use a separate output directory per revision.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs /tmp/goose-metal
+CHROMIUM=/usr/bin/chromium node scripts/materials-parity.mjs --out /tmp/goose-finishes
+node --test --test-isolation=none tests/{android-wrist,hair-frame,materials}.test.js
+```
 
 ## Copy this into the next study
 
