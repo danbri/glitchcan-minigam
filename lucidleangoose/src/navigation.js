@@ -74,6 +74,8 @@ export function installNavigation(player, opts = {}) {
   const tapFollow = opts.tapFollow ?? (() => false)
   // the name of a picked character (the anatomy panel's provider name), or null
   const cardName = opts.cardName ?? (() => null)
+  // more lines on the long-press card for what was hit: [{ text, mirror }] (the gateway Parkie's plate, gateway-ui.js)
+  const cardLines = opts.cardLines ?? (() => [])
   // the person took the camera with a stick or a held key: an agent's glide stops (main.js: stop_flight)
   const interrupt = opts.interrupt ?? (() => {})
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -569,6 +571,12 @@ export function installNavigation(player, opts = {}) {
     const hit = holdPick(x, y)
     if (!hit) return
     showRing(hit.point, true)
+    openCard(x, y)
+    const lines = await describe(hit)
+    if (card.hidden) return
+    fillCard([...lines, ...(cardLines(hit) ?? [])], cardActions(hit))
+  }
+  function openCard(x, y) {
     const r = canvas.getBoundingClientRect()
     card.style.left = clamp(r.left + x - 110, 8, innerWidth - 228) + 'px'
     card.style.top = clamp(r.top + y - 96, 8, innerHeight - 120) + 'px'
@@ -576,10 +584,20 @@ export function installNavigation(player, opts = {}) {
     card.hidden = false
     clearTimeout(card.timer)
     card.timer = setTimeout(closeCard, 8000)
-    const lines = await describe(hit)
-    if (card.hidden) return
-    card.replaceChildren(...lines.map((t, i) => line(t, i ? 'nav-card-sub' : 'nav-card-main')))
-    for (const a of cardActions(hit) ?? []) {
+  }
+  // lines: strings or { text, plate, mirror, label } (plate: a unit plate; mirror: drawn reflected, as a mirror shows
+  // it; label: what a screen reader says); actions: [{ label, title, run }]
+  function fillCard(lines, actions) {
+    card.replaceChildren(
+      ...lines.map((t, i) => {
+        const p = line(typeof t === 'string' ? t : t.text, i ? 'nav-card-sub' : 'nav-card-main')
+        if (t?.plate) p.classList.add('nav-card-plate')
+        if (t?.mirror) p.classList.add('nav-card-mirror')
+        if (t?.label) p.setAttribute('aria-label', t.label)
+        return p
+      }),
+    )
+    for (const a of actions ?? []) {
       const b = document.createElement('button')
       b.type = 'button'
       b.className = 'nav-card-action'
@@ -744,7 +762,7 @@ export function installNavigation(player, opts = {}) {
       g.moved = true
       const mx = first ? p.x - p.x0 : dx,
         my = first ? p.y - p.y0 : dy
-      // the world follows the finger: a drag to the right turns the view left (and the other way in a mirror)
+      // the world follows the finger: a drag to the right turns the view left
       player.flight?.look(-mx * NAV.ROT, my * NAV.ROT)
       return
     }
@@ -1167,6 +1185,11 @@ export function installNavigation(player, opts = {}) {
     },
     get card() {
       return card.hidden ? null : [...card.children].map((c) => c.textContent)
+    },
+    /** Show the card at canvas point (x, y) with these lines and actions (a tap on the gateway Parkie). */
+    showCard(x, y, lines, actions = []) {
+      openCard(x, y)
+      fillCard(lines, actions)
     },
     /** Call when a world is ready: the first-time hint on a touch screen. */
     ready() {

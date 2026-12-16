@@ -69,6 +69,20 @@
   font: inherit;
   font-size: 0.8rem;
 }
+.nav-card .nav-card-plate {
+  display: inline-block;
+  margin: 0.3rem 0 0.1rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  background: #efe6cf;
+  color: #20262c;
+  font: 700 1.15rem/1.2 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+/* as a mirror shows it: the gateway Parkie's plate on an unrighted Earth -1 (gateway-ui.js) */
+.nav-card .nav-card-mirror {
+  transform: scaleX(-1);
+}
 /* The hint: three small cells, finger dots that drag, slide and pinch. No text. */
 .nav-hint {
   position: fixed;

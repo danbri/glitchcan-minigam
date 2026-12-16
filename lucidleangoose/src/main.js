@@ -17,6 +17,8 @@ import { compositorPanel } from './compositor-panel.js'
 import { compositorTools } from './compositor-tools.js'
 import { anatomyPanel } from './anatomy-panel.js'
 import { installNavigation } from './navigation.js'
+import { installGateway } from './gateway-ui.js'
+import { ENTRY_ROUTE } from './engine/gateway.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
 import { enterCity } from './expedition.js'
@@ -423,6 +425,10 @@ window.lucidGoose.cameras = {
 }
 // Which renderer draws the page (webgpu, webgl2 or none) and why: docs/webgl2-fallback-20261215.md
 window.lucidGoose.renderer = { status: () => player.renderer.snapshot() }
+// The gateway between Earth and Earth -1 (Parkie 17's card, the mirrored plate, the indicator):
+// docs/multiverse-20261215.md section 0h
+const gateway = installGateway({ player, nav: () => nav })
+window.lucidGoose.gateway = gateway
 // Touch, mouse, trackpad and keys for the person's camera: docs/navigation-20261215.md
 const nav = installNavigation(player, {
   unitsPerMetre: () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1,
@@ -432,9 +438,10 @@ const nav = installNavigation(player, {
   cardActions: (hit) => {
     const f = followableOf(hit)
     const follow = f ? [{ label: 'Follow', title: 'The camera follows ' + f.name, run: f.follow }] : []
-    return [...follow, ...(anatomyUI.cardActions(hit) ?? [])]
+    return [...follow, ...gateway.cardActions(hit), ...(anatomyUI.cardActions(hit) ?? [])]
   },
   cardName: (hit) => anatomyUI.cardName(hit),
+  cardLines: (hit) => gateway.cardLines(hit),
   // a tap on a fox or Crumble in the fox encounter follows it (worlds/sparring.js followable)
   tapFollow: (hit) => {
     const f = followableOf(hit)
@@ -939,6 +946,9 @@ function showLabels(world, force = false) {
 }
 function navigate(fromAPI = false) {
   closeScenes()
+  // The entry point (docs/multiverse-20261215.md section 0h): an address with no route opens Moglob at street
+  // level by the cab rank at One Canada Square, Parkie 17 (the gateway to Earth -1) in view. Every route stays.
+  if (location.hash === '' || location.hash === '#') history.replaceState(null, '', location.pathname + location.search + ENTRY_ROUTE)
   // Scenes that are now places in one world (docs/multiverse-20261215.md, section 0c): the old hash opens the place.
   const moved = retiredRoute(location.hash)
   if (moved) history.replaceState(null, '', moved)

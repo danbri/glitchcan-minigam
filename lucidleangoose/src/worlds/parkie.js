@@ -199,9 +199,12 @@ export function addParkies(world, ctx, units) {
     if (lastCamera && u.matrix) placeBubble()
   }
   let down = null
-  const onDown = (e) => (down = e.target?.tagName === 'CANVAS' ? [e.clientX, e.clientY] : null)
+  const onDown = (e) => (down = e.target?.tagName === 'CANVAS' ? [e.clientX, e.clientY, e.timeStamp] : null)
   const onUp = (e) => {
     if (!down || !lastCamera || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return
+    // a long press is the navigation card's (navigation.js hold), not a tap. The events' own times: a busy frame
+    // between the two handlers must not turn a tap into a long press.
+    if (e.timeStamp - down[2] > 450) return
     let best = null,
       bestD = 48
     for (const u of live) {
@@ -218,7 +221,34 @@ export function addParkies(world, ctx, units) {
         }
       }
     }
-    if (best) say(best, best.mind.say())
+    if (!best) return
+    // a world may answer the tap with a card (the gateway, gateway-ui.js); else the unit says a line
+    if (world.parkies.onTap?.(best, e.clientX, e.clientY)) return
+    say(best, best.mind.say())
+  }
+  // A short two-tone beep (the gateway's crossing): quiet square tones, only once the page may play sound.
+  let audio = null
+  function beep(dir = 'up') {
+    try {
+      audio ??= new AudioContext()
+      if (audio.state !== 'running') audio.resume?.()
+      const t0 = audio.currentTime + 0.02
+      const [a, b] = dir === 'down' ? [880, 440] : [440, 880]
+      for (const [f, t] of [[a, t0], [b, t0 + 0.12]]) {
+        const o = audio.createOscillator()
+        const g = audio.createGain()
+        o.type = 'square'
+        o.frequency.value = f
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.05, t + 0.01)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1)
+        o.connect(g).connect(audio.destination)
+        o.start(t)
+        o.stop(t + 0.11)
+      }
+    } catch {
+      /* no audio here (Node, or no AudioContext) */
+    }
   }
   if (globalThis.addEventListener) {
     addEventListener('pointerdown', onDown)
@@ -271,6 +301,7 @@ export function addParkies(world, ctx, units) {
   function dispose() {
     globalThis.removeEventListener?.('pointerup', onUp)
     globalThis.removeEventListener?.('pointerdown', onDown)
+    audio?.close?.()
     bubble?.remove()
     bubble = null
     for (const u of live) {
@@ -339,6 +370,9 @@ export function addParkies(world, ctx, units) {
     update,
     dispose,
     say,
+    beep,
+    /** (unit, x, y) -> true when the tap opened something (the gateway card); set by the page. */
+    onTap: null,
     setDocument,
     setBody,
     get document() {

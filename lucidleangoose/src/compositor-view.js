@@ -8,8 +8,8 @@
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
 import { fieldStage } from './engine/field-gpu.js'
-import { finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
-import { earth1Vars } from './engine/earth-mirror.js'
+import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
+import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
 import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
 import { sharedGovernor } from './engine/governor.js'
@@ -218,6 +218,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       drones: [...drones.values()].map((d) => ({ id: d.id, vehicle: d.drone.vehicle, ride: d.ride, path: d.drone.path })),
       main_camera_derived: stats.mainDerived,
       look: stats.look,
+      // the Earth -1 glitch now, 0..1 (60 s after a crossing it is 0: earth-mirror.js glitchStrength)
+      glitch: stats.glitch ?? 0,
       place_time: stats.context,
       scene_target: player.stage?.scene ? { hdr: player.stage.scene.hdr, format: player.stage.scene.format, bytes_per_pixel: player.stage.scene.bytes } : null,
       tier: sharedGovernor().stats().tier,
@@ -401,10 +403,25 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   // The finish for this tier and world: the look (the node's, or the place and time's) and the tier's caps.
   function finishFor(f, tier) {
     const ctx = placeTime()
-    const look = f.look === 'auto' ? lookFor(ctx) : f.look
+    let look = f.look === 'auto' ? lookFor(ctx) : f.look
+    // The Earth -1 glitch runs for a minute after a crossing, then eases out into the place's own look
+    // (earth-mirror.js glitchStrength; docs/multiverse-20261215.md section 0h). Reduced motion: a short tint only.
+    let out
+    if (f.look === 'auto' && look === 'earth-1-glitch') {
+      const w = player.world
+      const still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const since = w?.earth1Since != null ? (performance.now() - w.earth1Since) / 1000 : null
+      const k = glitchStrength(since, { reduced: still })
+      const clean = lookFor({ ...ctx, vars: { ...ctx.vars, earth1_clear: true } })
+      stats.glitch = k
+      out = blendFinish(finishSettings(f, look, tier), finishSettings(f, clean, tier), k, { still })
+      if (k <= 0) look = clean
+    } else {
+      stats.glitch = 0
+      out = finishSettings(f, look, tier)
+    }
     stats.look = look
     stats.context = ctx
-    const out = finishSettings(f, look, tier)
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     return veil > 0 ? { ...out, exposure: out.exposure * (1 - veil) } : out

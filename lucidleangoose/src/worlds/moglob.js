@@ -32,6 +32,7 @@ import { addTraffic, trafficOptions } from './moglob-traffic.js'
 import { seedOf } from '../engine/night-windows.js'
 import { waterRects } from '../engine/mirror-portal.js'
 import { applyAffine, bodyMirror, createDip, earth1State, isEarth1Var, mirroredFor } from '../engine/earth-mirror.js'
+import { GATE_LINES, gateOpen, isGatewayUnit, otherBody } from '../engine/gateway.js'
 import { storyVars } from '../engine/story-vars.js'
 import { attachPlaced } from './placed.js'
 import { PLACED, standInRing } from '../engine/placed-scenes.js'
@@ -636,11 +637,42 @@ export async function moglob(world, sun) {
     applyMirror()
     world.revision++
   }
+  // The time of the last crossing to Earth -1 (performance.now() ms): the glitch runs for a minute after it
+  // (earth-mirror.js glitchStrength, compositor-view.js finishFor). A link or go_to that opens Earth -1 counts.
+  world.earth1Since = null
   world.setBody = (id) => {
     if (id !== 'earth' && id !== 'earth-1') throw Error('Unknown body ' + JSON.stringify(id) + ': earth or earth-1')
+    if (id === 'earth-1' && world.body !== 'earth-1') world.earth1Since = performance.now()
     world.body = id
     world.earth1 = earth1State(vars)
     applyBody()
+  }
+  // The gateway (engine/gateway.js; docs/multiverse-20261215.md section 0h): Parkie 17 at the rank lets the person
+  // through to the other Earth. The crossing is the dip (a fade to dark, the body changed at the darkest point, the
+  // camera reflected with the geography: no flight, nothing seen turning; safe in a headset) and a Parkie line.
+  // by: 'card' and 'tool' need the gate open (open with no story; while a story runs, once it sets parkie_gate);
+  // 'story' is the story's own crossing. Resolves with the body when the change is applied.
+  world.gateway = {
+    open: () => gateOpen({ vars }),
+    unit: () => traffic?.parkie?.parkies.units.find(isGatewayUnit) ?? null,
+  }
+  world.cross = (to = otherBody(world.body), { by = 'tool' } = {}) => {
+    if (to !== 'earth' && to !== 'earth-1') return Promise.reject(Error('Unknown body ' + JSON.stringify(to) + ': earth or earth-1'))
+    if (by !== 'story' && !world.gateway.open()) return Promise.reject(Error('The gate is shut: the story has not opened it yet (story variable parkie_gate).'))
+    if (to === world.body && !dip.running) return Promise.resolve(to)
+    return new Promise((done) => {
+      dip.start(() => {
+        world.setBody(to)
+        const u = world.gateway.unit()
+        const lines = GATE_LINES[to]
+        if (u && traffic?.parkie) {
+          traffic.parkie.parkies.say(u, lines[Math.floor(Math.random() * lines.length)])
+          traffic.parkie.parkies.beep?.(to === 'earth-1' ? 'down' : 'up')
+        }
+        done(to)
+      }, 'body')
+      world.revision++
+    })
   }
   const unwatchEarth1 = vars.on?.((name) => {
     if (!isEarth1Var(name)) return

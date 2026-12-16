@@ -19,14 +19,14 @@ struct F {
   tone: vec4f,      // exposure, curve (0 neutral, 1 aces, 2 agx, 3 drift), S curve, saturation
   gain: vec4f,      // white balance (linear), time s
   shadowMul: vec4f, // split toning: shadows multiply, amount
-  shadowAdd: vec4f, // shadows add
-  highMul: vec4f,   // highlights multiply
+  shadowAdd: vec4f, // shadows add; w: a second curve (the Earth -1 glitch easing out, looks.js blendFinish)
+  highMul: vec4f,   // highlights multiply; w: how much of the second curve
   fade: vec4f,      // faded blacks: add rgb, multiply
   haze: vec4f,      // haze colour (display), strength
   fx: vec4f,        // contact shade, its radius (px), vignette, depth of field (0 or 1)
   glowTint: vec4f,  // glow tint, gain
   glowSel: vec4f,   // threshold (linear luminance), knee (x threshold), spread, glow on (0 or 1)
-  glitch: vec4f,    // hue turn (turns), colour split (px), band (0 or 1), band period s
+  glitch: vec4f,    // hue turn (turns), colour split (px), band (0 off .. 1 full), band period s
   water: vec4f,     // under water: the water's colour (linear light, lit), on (0 or 1)
   waterSigma: vec4f, // its extinction per metre (rgb)
 }
@@ -126,9 +126,13 @@ fn agxCurve(c0: vec3f) -> vec3f {
   c = pow(max(vec3f(0.0), c), vec3f(2.2));
   return clamp(fromRec2020 * c, vec3f(0.0), vec3f(1.0));
 }
-// Linear light to display levels with the look's curve.
+// Linear light to display levels with the look's curve (and a second curve mixed in while a look eases out).
 fn toneMap(c: vec3f) -> vec3f {
-  let k = i32(P.tone.y + 0.5);
+  let d = curveOf(c, i32(P.tone.y + 0.5));
+  if (P.highMul.w > 0.0) { return mix(d, curveOf(c, i32(P.shadowAdd.w + 0.5)), P.highMul.w); }
+  return d;
+}
+fn curveOf(c: vec3f, k: i32) -> vec3f {
   if (k == 1) { return encode(acesCurve(c)); }
   if (k == 2) { return encode(agxCurve(c)); }
   // Drift City: ACES of 1.05 x, then a 2.2 gamma (post.wgsl comp)
@@ -154,10 +158,10 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
   var uv = in.uv;
   let px = vec2i(in.pos.xy);
   // Earth -1: one band slides down the view, a few pixels sideways (smooth, no flicker; the same frame for both eyes)
-  if (P.glitch.z > 0.5) {
+  if (P.glitch.z > 0.0) {
     let y = fract(P.gain.w / max(P.glitch.w, 1.0));
     let band = smoothstep(0.0, 0.02, uv.y - y) * (1.0 - smoothstep(0.03, 0.05, uv.y - y));
-    uv.x += band * 6.0 * P.res.z;
+    uv.x += band * 6.0 * P.glitch.z * P.res.z;
   }
   var c = sceneAt(uv);
   if (P.glitch.y > 0.0) {
@@ -258,14 +262,14 @@ export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metre
     s.exposure, s.curve, s.scurve, s.sat,
     ...s.gain, time,
     ...(split ? split.shadowMul : [1, 1, 1]), split ? split.amount : 0,
-    ...(split ? split.shadowAdd : [0, 0, 0]), 0,
-    ...(split ? split.highMul : [1, 1, 1]), 0,
+    ...(split ? split.shadowAdd : [0, 0, 0]), s.curve2 ?? s.curve,
+    ...(split ? split.highMul : [1, 1, 1]), s.curveMix ?? 0,
     ...fade.add, fade.mul,
     ...s.hazeColor, s.haze,
     s.ao, 6 * dpr, s.vignette, s.focus ? 1 : 0,
     ...(g ? g.tint : [0, 0, 0]), g ? g.gain : 0,
     g ? g.threshold : 1, g ? g.knee : 2, g ? g.spread : 1, g ? 1 : 0,
-    x ? x.hue : 0, x ? x.chroma * dpr : 0, x?.band ? 1 : 0, x ? x.period : 14,
+    x ? x.hue : 0, x ? x.chroma * dpr : 0, x ? Math.max(0, Math.min(1, Number(x.band) || 0)) : 0, x ? x.period : 14,
     ...(s.water ? s.water.color : [0, 0, 0]), s.water ? 1 : 0,
     ...(s.water ? s.water.sigma : [0, 0, 0]), 0,
   ])

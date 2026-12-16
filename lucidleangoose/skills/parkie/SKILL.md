@@ -24,7 +24,8 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
 | `src/worlds/parkie-pose.js` | pure skeleton and pose: joints in metres, turns in Euler XYZ degrees (three.js order) |
 | `src/worlds/parkie-mind.js` | pure behaviour: `step(dt, { arrivals, passing, people })`, `pose(t)`, `steer(cmd, s)`, `say()` |
 | `src/worlds/parkie.js` | world glue: one field fleet of one per unit (near, mid), a baked far stand-in, tap bubble, drivers for agent-control, `?edit=parkie` |
-| `src/worlds/moglob-cabs.js` | `rankCycle` (the rank turns over) and `rankParkie` (unit 17) |
+| `src/worlds/moglob-traffic.js` | `rankParkie` (unit 17, the gateway; its Earth -1 variant). `moglob-cabs.js` and `rankCycle` no longer exist (checked 2026-12-16) |
+| `src/engine/gateway.js`, `src/gateway-ui.js` | the gateway between Earth and Earth -1: the card, the gate, the plate, the "mirrored" indicator |
 | `src/worlds/robotaxis.js` | `dockParkie` (unit 04, Titan, lit baton, waves the shuttle in) |
 | `src/engine/field-shader.js` `hardSurface` | finish 21 'rust'; `pose.light.y` is the unit's wear |
 | `src/engine/vehicles.js` `createDrivers({ hold })` | a stop point ahead of a driver (the blocking paddle) |
@@ -51,7 +52,7 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
 - Steering ids: `parkie-17` (Moglob), `parkie-04` (Titan). Cues: whack, wave, block, grumble. In `#titancity`
   list_characters gives no position for it (the walkers' list comes first; `at` is null): not fixed.
 - **One unit, two bodies: per-body parameters, not a second model** (2026-12-15). A unit may carry
-  `bodies: { 'earth-1': { wear, dents, tool, temper } }` (`moglob-cabs.js`: the rank unit). `world.parkies.setBody(id)`
+  `bodies: { 'earth-1': { wear, dents, tool, temper } }` (`moglob-traffic.js` `rankParkie`: the rank unit). `world.parkies.setBody(id)`
   (called by Moglob's `world.setBody`) compiles and bakes the variant once (156 ms in Node, then 0.03 ms a switch),
   swaps the programs and far geometry, sets the wear in `lights`, and calls `mind.setTemper`. `sense()` reports
   `body` and `temper`. A link without `body=` is on Earth (share links omit `body=earth`; `applyShare`
@@ -77,3 +78,19 @@ bot?"; then "Parkie is a brand of ageing metallic robots used by cityorg for civ
   fails the test: widen the limit only if the pose is right.
 - **The unit's clock.** `update` steps each unit by `u.anatomy.clock.scale(dt)`, so the panel's pause, step and
   slow motion act on that unit only. Skin off (`skinHidden`) also hides the far stand-in.
+- **Unit 17 is the gateway between the Earths** (2026-12-16; docs/multiverse-20261215.md section 0h). A unit with an
+  Earth -1 variant (`isGatewayUnit`) is the gate. A tap (parkie.js `world.parkies.onTap`, set by gateway-ui.js) or
+  a long press (navigation.js `cardLines`/`cardActions`) opens its card: "Cross to Earth -1" or "Cross back to
+  Earth 1", and on an unrighted Earth -1 "Read the plate" (the plate is drawn as a mirror image). The crossing is
+  `world.cross(to, { by })` in moglob.js: the dip (key `'body'`), the body change at the darkest point, a line from
+  `GATE_LINES` and a two-tone beep (`parkies.beep('down' | 'up')`, WebAudio, made on the first gesture). The tool
+  `cross_gateway` and the story tag reach the same call. With no story the gate is open; while a story runs it is
+  shut until the story sets `parkie_gate` (`gateOpen`), and the story's own crossing (`by: 'story'`) always passes.
+- **A long press must not also count as a tap.** onUp ignores a press longer than 450 ms, or the card opened twice
+  (once from the tap bubble, once from the navigation's long press). Measure the press with the events' own
+  `timeStamp`, not `performance.now()` in the handlers: in a slow frame the up handler ran seconds after the down,
+  and every tap counted as a long press (headless, 2026-12-16).
+- **The entry view looks at Parkie 17** (`ENTRY_ROUTE`, gateway.js; the story place 'cab-rank' is the same link):
+  target 0.019606 W 51.504641 N (the unit, from `list_characters`), range 15 m, heading 345. The old cab-rank view
+  (heading 300, range 9) had the unit off screen to the right. Earth -1's rank view is the mirror: lon negated,
+  heading 360 - h.
