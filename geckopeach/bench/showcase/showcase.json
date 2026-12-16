@@ -1,5 +1,5 @@
 {
- "engine": "4b91b2a5",
+ "engine": "8ef5cd56",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 10,
+   "right": 8,
    "sentences": [
     {
      "i": 5,
@@ -34,14 +34,14 @@
      "src": "bench/showcase/man-09.mp3"
     },
     {
-     "i": 15,
-     "text": "Lift the square stone over the fence.",
-     "src": "bench/showcase/man-15.mp3"
-    },
-    {
      "i": 17,
      "text": "Hop over the fence and plunge in.",
      "src": "bench/showcase/man-17.mp3"
+    },
+    {
+     "i": 24,
+     "text": "A saw is a tool used for making boards.",
+     "src": "bench/showcase/man-24.mp3"
     },
     {
      "i": 25,
@@ -52,23 +52,18 @@
      "i": 26,
      "text": "March the soldiers past the next hill.",
      "src": "bench/showcase/man-26.mp3"
-    },
-    {
-     "i": 27,
-     "text": "A cup of sugar makes sweet fudge.",
-     "src": "bench/showcase/man-27.mp3"
-    },
-    {
-     "i": 29,
-     "text": "Both lost their lives in the raging storm.",
-     "src": "bench/showcase/man-29.mp3"
     }
    ]
   },
   "woman": {
    "n": 30,
-   "right": 5,
+   "right": 6,
    "sentences": [
+    {
+     "i": 5,
+     "text": "Two blue fish swam in the tank.",
+     "src": "bench/showcase/woman-05.mp3"
+    },
     {
      "i": 6,
      "text": "Her purse was full of useless trash.",
@@ -80,9 +75,9 @@
      "src": "bench/showcase/woman-09.mp3"
     },
     {
-     "i": 25,
-     "text": "The wagon moved on well oiled wheels.",
-     "src": "bench/showcase/woman-25.mp3"
+     "i": 24,
+     "text": "A saw is a tool used for making boards.",
+     "src": "bench/showcase/woman-24.mp3"
     },
     {
      "i": 26,

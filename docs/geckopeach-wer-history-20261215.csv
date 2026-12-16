@@ -113,3 +113,11 @@ cffbff89,tube losses,2026-12-16T04:33:39+00:00,woman,whisper-small,22.6
 4b91b2a5,consonants 2,2026-12-16T05:01:01+00:00,woman,whisper-small,20.9
 formant-4b91b2a5,Geckopeach formant backend,,man,whisper-small,23.5
 hybrid-4b91b2a5,Geckopeach hybrid backend,,man,whisper-small,17.9
+8ef5cd56,yielding walls,2026-12-16T06:37:06+00:00,man,parakeet-tdt,8.5
+8ef5cd56,yielding walls,2026-12-16T06:37:06+00:00,woman,parakeet-tdt,13.7
+formant-8ef5cd56,Geckopeach formant backend,,man,parakeet-tdt,19.2
+hybrid-8ef5cd56,Geckopeach hybrid backend,,man,parakeet-tdt,16.2
+8ef5cd56,yielding walls,2026-12-16T06:37:06+00:00,man,whisper-small,15.8
+8ef5cd56,yielding walls,2026-12-16T06:37:06+00:00,woman,whisper-small,21.4
+formant-8ef5cd56,Geckopeach formant backend,,man,whisper-small,24.4
+hybrid-8ef5cd56,Geckopeach hybrid backend,,man,whisper-small,23.1
