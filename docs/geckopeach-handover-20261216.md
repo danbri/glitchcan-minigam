@@ -116,7 +116,7 @@ Changes on 2026-12-16 (in order):
 
 | work | branch with saved work | state at 17:20 UTC |
 |---|---|---|
-| Prosody 3: keep N1's naturalness gain without the WER loss (effortFinal 0, onset-only effort, shorter unstressed vowels; per-voice decisions on the 150-sentence set) | wip/geckopeach-prosody3 | rebased on 1a10f377. A1 (effortFinal 0) against baseline on 150 sentences: woman Parakeet clean is again worse, +1.1 ± 0.4 points. Still judging O1 (onset-only effort) and the vowel durations |
+| Prosody 3: FINISHED 22:50 UTC. ADOPTED for woman (effortStart 1.4: effort only at the phrase onset; 150 sentences on the coda-d base: mean -0.16, UTMOS22 +0.033) and girl (effort 1.4/-1.4, no final drop: mean -0.33, UTMOS22 +0.044). NOT adopted for man (the F0 part costs Whisper clean 2.2-2.5 points; effort alone fails the mean) or boy. Faster weak vowels (durUnstr, durFunc 0.8) gave no gain. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody3-20261216.md | wip/geckopeach-prosody3 (owner must delete) | a per-voice plan knob overrides the global knob, so a tuner of global VOICE_KNOBS no longer moves woman or girl |
 | Voiced stops 2: FINISHED 17:55 UTC, no change adopted. Woman wall 1.0 + gBurst 2 and gBurst 2 failed; man gBurst 0.5 failed; man lVelarGap 0.04 passed on 50 sentences but failed on 150. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-stops2-20261216.md | wip/geckopeach-stops2 (owner must delete) | the remaining voiced-stop errors are mostly coda /d/ (deleted, or heard as N) and /b/ in onset clusters, not /g/ |
 | Coda /d/ after a nasal: FINISHED 21:30 UTC, ADOPTED for man (M1, 55526350) and woman (W1, 7558f788): the velum shuts during /b d g/ after a nasal, and the stop release is weaker (x0.3). 150 sentences: man mean -0.07, woman -0.13, UTMOS22 unchanged. Voiced-stop errors (50 sentences, both judges): man 7 -> 4, woman 14 -> 9. Chart point 5551512a. Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-coda-d-20261216.md | wip/geckopeach-coda-d (owner must delete) | next: /d/ release 13-27 dB stronger than ARCTIC in every context; /b/ release before /r/ and rounded vowels 2-4 times slower |
 
@@ -125,7 +125,7 @@ If a session ends before these finish, the saved work is on the branches. Contin
 
 ## 7. Open leads, in order of value
 
-1. Finish prosody 3 (above). Then the stop releases: the /d/ release is 13 to 27 dB stronger than CMU ARCTIC in every context, and the /b/ release before /r/ and rounded vowels is 2 to 4 times slower (coda-d record).
+1. the stop releases: the /d/ release is 13 to 27 dB stronger than CMU ARCTIC in every context, and the /b/ release before /r/ and rounded vowels is 2 to 4 times slower (coda-d record).
 2. The vowel before /l/ is 160 ms in the engine against 60 to 90 ms in CMU ARCTIC.
 3. Speech rate: 3.5 syllables/s against 4.6 to 4.9 in real speech; the engine's vowels are twice as long as bdl's.
    A 15 % faster vowel rate alone did not help UTMOS22.
