@@ -45,6 +45,11 @@ button[aria-pressed=true]{background:var(--ink);color:#091c23;border-color:var(-
 .motion{align-items:center}
 .motion video{width:100%;height:auto;display:block;background:#122e36}
 .motion a{display:inline-block;padding:.5rem 0}
+.baseline{display:flex;align-items:center;gap:.5rem;margin-top:.9rem;flex-wrap:wrap}
+.baseline small{color:var(--muted)}
+#lamp{scroll-margin-top:1rem}
+#lamp video{aspect-ratio:4/3}
+@media(max-width:460px){.baseline small{flex-basis:100%}.modes button{letter-spacing:.025em}}
 footer{gap:1.1rem}
 @media(max-width:760px){
  .intro,.notes,.plates{grid-template-columns:1fr}
@@ -72,17 +77,23 @@ footer{gap:1.1rem}
 <button data-key="-rake" aria-pressed="false">Side light</button>
 </div>
 </div>
+<div class="baseline"><small>Compare wire wool with</small>
+<div class="modes" id="base" role="group" aria-label="Comparison on the left">
+<button data-key="after" aria-pressed="true">Earlier lines</button>
+<button data-key="before" aria-pressed="false">Chips</button>
+<button data-key="phone" aria-pressed="false">Phone tier</button>
+</div></div>
 <div class="plates">
 <figure>
 <figcaption><span id="caption">01 / Red pack</span>Real-time engine</figcaption>
 <label class="frame">
-<img id="before" src="before-pack.webp" alt="Original red pack with broad pale chips">
-<img id="after" src="after-pack.webp" alt="Revised red pack with narrow scratches">
+<img id="before" src="after-pack.webp" alt="Previous red pack with long pale lines">
+<img id="after" src="wire-pack.webp" alt="Red pack with fine wire wool marks and blue-green undercoat">
 <span class="grip" aria-hidden="true">↔</span>
-<input id="split" type="range" min="0" max="100" value="48" aria-label="Amount of the original render on the left">
+<input id="split" type="range" min="0" max="100" value="48" aria-label="Width of comparison on the left">
 </label>
-<div class="guide"><button id="original">Before</button><span>Drag to compare</span><button id="revised">After</button></div>
-<p aria-live="polite" id="reading">Look at the red panel and the collar. Small chips and short lines take the place of the broad white patches.</p>
+<div class="guide"><button id="original">Earlier lines</button><span>Drag to compare</span><button id="revised">Wire wool</button></div>
+<p aria-live="polite" id="reading">Look just below the top lip. Wisps cross the red lacquer. The deeper cuts show a thin line of blue-green primer.</p>
 </figure>
 <figure>
 <figcaption><span>02 / Art direction</span>Generated still</figcaption>
@@ -90,18 +101,30 @@ footer{gap:1.1rem}
 <p>OpenAI generated this proposal from the original pack render. The seams, fasteners and woven suit are suggestions. Only the wear went back into the material.</p>
 </figure>
 </div>
+<section class="notes motion" id="lamp">
+<div>
+<small>Close view &nbsp; / &nbsp; 02 seconds</small>
+<h2>Move the light.</h2>
+<p>Watch the bright spot slide over the case. Fine strands dull the reflection. A few cuts run through the primer to bare metal. The worker and camera stay still.</p>
+<p><a href="lamp.mp4">Open the close view</a> · <a href="lamp.json">Light and frames</a> · <a href="wire-pack.webp">Full-size pack</a></p>
+</div>
+<video controls playsinline loop muted preload="none" poster="lamp.webp" width="480" height="360" aria-label="Close view of a light crossing scratches on red enamel">
+<source src="lamp.mp4" type="video/mp4">
+<a href="lamp.mp4">Play the moving light</a>
+</video>
+</section>
 <section class="notes">
 <div><small>01 / What moved</small><h2>The scratch stays put.</h2>
-<p>Turn the camera. A scratch should follow the pack. The highlight should move across it. We fixed the pattern to the part’s own axes and faded the marks as they became too small to draw. The <a href="draft.webp">first pass</a> left too many bright lines.</p></div>
+<p>Turn the camera. A scratch should follow the pack. The highlight should move across it. We fixed the pattern to the part’s own axes and faded the marks as they became too small to draw. The <a href="draft.webp">first pass</a> left too many bright lines. Another <a href="grid.webp">crossed them in a grid</a>.</p></div>
 <div><small>02 / What it costs</small><h2>Three draws per view.</h2>
-<p>The two characters share one rule for scratches. Both use three draws and 752 bytes of buffer writes when only the camera or light moves. The extra shading needs a timing check on a headset.</p>
-<p><a href="shot.json">Camera and lights</a> · <a href="before.json">Before</a> · <a href="after.json">After</a></p></div>
+<p>Both characters use three draws in the full-size studio and 752 bytes of buffer writes when only the camera or light moves. The phone tier draws a 216 × 270 field, then scales it up to 432 × 540 in two extra draws. Timings on a headset remain open.</p>
+<p><a href="shot.json">Camera and lights</a> · <a href="before.json">Before</a> · <a href="after.json">Earlier lines</a> · <a href="wire.json">Wire wool</a> · <a href="phone.json">Phone tier</a> · <a href="wire-check.json">Pixel counts</a></p></div>
 </section>
 <section class="notes motion">
 <div>
-<small>Motion check &nbsp; / &nbsp; 03 seconds</small>
+<small>Earlier lines &nbsp; / &nbsp; 03 seconds</small>
 <h2>Follow one scratch.</h2>
-<p>Play the turn and follow a diagonal line on the red case. Watch the bright spot cross the collar. The light and camera stay still as the figure turns 64 degrees and returns.</p>
+<p>In the previous finish, follow a diagonal line on the red case. Watch the bright spot cross the collar. The light and camera stay still as the figure turns 64 degrees and returns.</p>
 <p>The engine draws each frame from the 3D body. A moving pose writes 4,640 bytes to buffers here. That cost was hidden in the still comparison.</p>
 <p><a href="turn.mp4">Open the clip</a> · <a href="turn.json">Frame record</a></p>
 </div>
@@ -123,7 +146,7 @@ const split = find('split')
 function compare(value) {
   split.value = value
   split.parentElement.style.setProperty('--cut', value+'%')
-  split.setAttribute('aria-valuetext', value+'% before, '+(100-value)+'% after')
+  split.setAttribute('aria-valuetext', value+'% '+find('original').textContent+', '+(100-value)+'% wire wool')
   split.parentElement.querySelector('.grip').hidden = value == 0 || value == 100
 }
 split.oninput = () => compare(split.value)
@@ -132,7 +155,7 @@ find('revised').onclick = () => compare(0)
 compare(split.value)
 const notes = {
   pack: [find('reading').textContent, 'On the far side the marks follow the case around its curved edge. Check the belt too.', 'The camera is fixed. The light now skims across the narrow scratches on the panel.'],
-  shell: ['The same scratches scatter the bright reflection on the android’s polished shell. Check the shoulders.', 'This angle exposed a gap between the wrist and the hand. The new hand joins the wrist with a taper.', 'Look along the bright edge of the shoulder. On polished metal the change is much subtler than on red paint.']
+  shell: ['The same scratches scatter the bright reflection on the android’s polished shell. Check the shoulders.', 'The shoulder turns away from the light here. Compare the curved scratches with the straight marks on the earlier finish.', 'Look along the bright edge of the shoulder. On polished metal the change is much subtler than on red paint.']
 }
 for (const group of document.querySelectorAll('.modes')) group.onclick = event => {
   const button = event.target.closest('button')
@@ -141,12 +164,17 @@ for (const group of document.querySelectorAll('.modes')) group.onclick = event =
   const pick = id => find(id).querySelector('[aria-pressed=true]')
   const subject = pick('object'), light = pick('light')
   const key = subject.dataset.key, view = key + light.dataset.key
-  for (const kind of ['before','after']) {
-    find(kind).src = kind+'-'+view+'.webp'
-    find(kind).alt = [subject.textContent,light.textContent,kind].join(', ')
+  const base = pick('base')
+  find('original').textContent = base.textContent
+  for (const [id,kind,label] of [['before',base.dataset.key,base.textContent],['after','wire','Wire wool']]) {
+    find(id).src = kind+'-'+view+'.webp'
+    find(id).alt = [subject.textContent,light.textContent,label].join(', ')
   }
+  compare(group.id === 'base' ? 48 : split.value)
   find('caption').textContent = '01 / '+subject.textContent
-  find('reading').textContent = notes[key][[...find('light').children].indexOf(light)]
+  find('reading').textContent = base.dataset.key === 'phone'
+    ? 'At left, the same new finish drawn at phone resolution. The finest strands merge into the paint. This is a software render.'
+    : notes[key][[...find('light').children].indexOf(light)]
 }
 </script>
 </html>

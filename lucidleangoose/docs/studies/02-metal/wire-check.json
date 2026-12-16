@@ -1,0 +1,42 @@
+{
+  "crop": {
+    "x": 390,
+    "y": 565,
+    "width": 195,
+    "height": 290
+  },
+  "pale": {
+    "before": {
+      "pixels": 4509,
+      "longestRow": 54,
+      "solid3x3": 3778
+    },
+    "after": {
+      "pixels": 48,
+      "longestRow": 1,
+      "solid3x3": 0
+    },
+    "wire": {
+      "pixels": 3,
+      "longestRow": 1,
+      "solid3x3": 0
+    }
+  },
+  "cool": {
+    "key": {
+      "pixels": 947,
+      "longestRow": 8,
+      "solid3x3": 0
+    },
+    "rake": {
+      "pixels": 891,
+      "longestRow": 7,
+      "solid3x3": 0
+    },
+    "both": {
+      "pixels": 890,
+      "longestRow": 7,
+      "solid3x3": 0
+    }
+  }
+}

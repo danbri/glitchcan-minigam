@@ -1,0 +1,394 @@
+{
+ "mode": "swatch",
+ "size": [
+  480,
+  480
+ ],
+ "adapter": "Chromium 156.0.8078.79; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader",
+ "shots": {
+  "hair-env4": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 2,
+   "over8": "0%",
+   "histogramLog2": [
+    230326,
+    73,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "belly-env4": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230387,
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "gem-env4": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230394,
+    6,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "plain-env4": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230397,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "paint-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230393,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "rust-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230348,
+    52,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "glass-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230389,
+    11,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "chrome-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230398,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "shell-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230396,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fitting-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230384,
+    16,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "shell-close": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230397,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fitting-close": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230387,
+    13,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "rubber-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230399,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "lamp-env5": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230398,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "scale-env0": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230349,
+    51,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "horn-env1": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230377,
+    23,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "wing-env0": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230390,
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "flesh-env1": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230395,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fur-env2": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0.001,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230266,
+    134,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "fur-env3": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230313,
+    87,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "toasted-env0": {
+   "pixels": 230400,
+   "silhouette": 0,
+   "meanMaxChannel": 0,
+   "max": 1,
+   "over8": "0%",
+   "histogramLog2": [
+    230376,
+    24,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "errors": [
+  "[.WebGL-0x35c4001f1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x35c4001f1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x35c4001f1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x35c4001f1400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}
