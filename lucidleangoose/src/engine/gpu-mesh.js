@@ -1,4 +1,3 @@
-import { crowdCoverage } from './crowd-coverage.js'
 import { isHdrFormat, sceneOutputWGSL } from './scene-output.js'
 import { EMITTERS, emitterContext, emitterFrame, windowLevel } from './emissive.js'
 import {
@@ -24,7 +23,6 @@ const DAY_SIN = Math.sin((8 * Math.PI) / 180)
 // All passes receive distinct camera/model uniforms. Model and bone coordinates
 // remain local in VRAM, including the humpback's undeformed pigment coordinates.
 const source = /* wgsl */ `
-${crowdCoverage}
 struct Draw {
   vp:mat4x4f, model:mat4x4f,
   eyeTime:vec4f, sunNear:vec4f, fogFar:vec4f, tint:vec4f,
@@ -152,17 +150,7 @@ fn surface(i:Vertex, row:Instance, model:mat4x4f)->Vary {
   o.wall=i.wall;
   o.panel=i.panel;
   o.bodyY=b;
-  if(u32(draw.emissionKind.w)==29u){
-    o.tint=crowdTint;
-    o.wall=vec4f(crowdFade,0.,0.,0.);
-    if(crowdFade>0.){
-      // Use the posed point and the eye in the same crowd frame as the fields.
-      let x=draw.model[0].xyz; let y=draw.model[1].xyz; let z=draw.model[2].xyz;
-      let eye=((draw.eyeTime.xyz-draw.model[3].xyz)*mat3x3f(x,y,z))/vec3f(dot(x,x),dot(y,y),dot(z,z));
-      o.wall=vec4f(crowdFade,eye);
-      o.local=mat3x3f(row.a.xyz,row.b.xyz,row.c.xyz)*pos+row.d.xyz;
-    }
-  }
+  if(u32(draw.emissionKind.w)==29u){o.tint=crowdTint;o.wall=vec4f(crowdFade,0.,0.,0.);}
   if(u32(draw.emissionKind.w)==27u && draw.glow.x>0.){
     // a blinking emitter (userData.blink: Drift's mast lights): the instance's centre, for its phase
     o.wall=vec4f(m[3].xyz+draw.origin.xyz,1.);
@@ -595,10 +583,16 @@ fn sampleAlbedo(uv:vec2f)->vec4f {
   let kind=u32(draw.emissionKind.w);
   var rgb=i.tint.rgb;
   var alpha=i.tint.w;
+  // the grain of a person's cross-fade: about a pixel of the mesh's own metres (derivatives in uniform flow)
+  let grain=fwidth(i.local);
   if(kind==29u && i.wall.x>0.){
+    // a person's level change (characters/body.js): a dithered cross-fade by a hash of the mesh point, the same
+    // in both eyes; 1..127 the incoming share, 128..255 the outgoing level's share already gone. Cells of about a
+    // pixel (a power of two, 2 mm at least), as the live levels (field-shader.js ditherCut)
     let out=i.wall.x>=128.;
     let share=select(i.wall.x,i.wall.x-128.,out)/127.;
-    let h=crowdSample(i.local,i.wall.yzw);
+    let cell=exp2(ceil(log2(max(.002,1.5*max(grain.x,max(grain.y,grain.z))))));
+    let h=fract(sin(dot(floor(i.local/cell),vec3f(12.9898,78.233,37.719)))*43758.5453);
     if(select(h>=share,h<share,out)){discard;}
   }
   if(kind>0u && kind<=20u){
