@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto'
 
 export async function comparePack(page, record, out) {
   const ipd = 0.064, threshold = 6, meshScale = process.argv.includes('--raw-light') ? 1 : Math.PI
-  const setup = await page.evaluate(async ({ spec, ipd, meshScale }) => {
+  const oblique = process.argv.includes('--oblique')
+  const setup = await page.evaluate(async ({ spec, ipd, meshScale, oblique }) => {
     const { Scene, PerspectiveCamera, Vector3, DirectionalLight, AmbientLight } = await import('three')
     const { fieldStage } = await import('/src/engine/field-gpu.js')
     const { dressPerson, FEATURE } = await import('/src/engine/characters/person-field.js')
@@ -31,7 +32,17 @@ export async function comparePack(page, record, out) {
     poseInto(bones, p.body, { t: spec.time, phase: spec.phase, walk: 0, speed: 0 })
     Object.assign(p, { x: 0, y: 0, z: 0, vx: 0, vz: 0, world: bones, lastPose: 0, slot: -1,
       indoors: false, speed: 0, heading: 0, phase: spec.phase, lod: 'near' })
-    const sun = new Vector3().fromArray(model.key).normalize()
+    // Cross the centre line, shift the worker well away from the
+    // origin, and light the suit from the other side.
+    if (oblique) {
+      p.x = 153.602
+      p.z = 158.955
+      for (let i = 0; i < bones.length; i += 3) {
+        bones[i] += p.x
+        bones[i + 2] += p.z
+      }
+    }
+    const sun = new Vector3().fromArray(oblique ? model.rake : model.key).normalize()
     const light = { ...spec.light, sun: sun.toArray() }
     const crowd = createBodies({ people: [p], time: spec.time, lanterns: [], props: [] },
       { tier, setting: 'titan', light: () => light })
@@ -42,8 +53,8 @@ export async function comparePack(page, record, out) {
     direct.position.copy(sun)
     scene.add(crowd.root, direct, new AmbientLight(0xffffff, light.ambient * meshScale))
     const camera = new PerspectiveCamera(spec.verticalFovDeg, width / height, 0.02, 100)
-    const target = new Vector3(0, p.body.H / 2, 0)
-    const back = new Vector3().fromArray(model.eyeM).sub(new Vector3().fromArray(model.targetM)).normalize()
+    const target = new Vector3(p.x, p.body.H / 2, p.z)
+    const back = new Vector3().fromArray(oblique ? model.turnM : model.eyeM).sub(new Vector3().fromArray(model.targetM)).normalize()
     const focus = pxPerMetre(camera, height)
     const shot = { width, height, tier, ipd, focus, heightM: p.body.H, nearPx, midPx, meshScale,
       fieldMode: stage.fieldMode, halfFields: stage.halfFields,
@@ -80,7 +91,7 @@ export async function comparePack(page, record, out) {
         triangles: ch.triangles.summary().max, regions: counts.regions }
     }
     return shot
-  }, { spec: record.shot, ipd, meshScale })
+  }, { spec: record.shot, ipd, meshScale, oblique })
   record.setup = { ...setup, threshold }
   if (process.argv.includes('--fade')) {
     const { measureFade } = await import('./pack-fade.mjs')
