@@ -5,7 +5,7 @@
 // frames and stepped by exactly 3/8 s, so a slow software frame does not change what the strip shows. Also the
 // per-frame costs the scene reports (CPU: minds, Crumble's body, Squibb, flock, contact) and the page's frame time.
 //   node scripts/rooftop-stand-browser.mjs [--dist <built app>] [--out <dir>] [--only phone|desktop]
-//     [--steps wide,costs,dive,swat,perch,gulls,golden] (default: all) [--frames 8]
+//     [--steps wide,costs,dive,swat,perch,roar,gulls,golden] (default: all) [--frames 8]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -120,6 +120,9 @@ for (const [tier, size] of Object.entries(sizes)) {
     await scene('S.control({ camera: "wide" })')
     await drawn(8)
     await shot('wide-day')
+    // the gulls' size on screen (wharf-flock.js gullMeshes sight): smallest true span in pixels, birds drawn larger
+    R.gullDraw = await scene('return { ...S.lend.rooftop.gulls.stats }')
+    console.log(tier, 'gulls', JSON.stringify(R.gullDraw))
   }
   // the scene's own per-step costs (ms, CPU) on 6 drawn frames, and the page's frame time: software WebGPU on a
   // shared CPU, so relative numbers only
@@ -142,6 +145,7 @@ for (const [tier, size] of Object.entries(sizes)) {
     await drawn(8)
     await shot('perch')
   }
+  if (steps.has('roar')) await strip('roar', 'x.s.crumble.label === "Roaring"', 'crumble', 3, 0.75)
   if (steps.has('gulls')) await strip('gulls', 'x.alarm > 0.25', 'wide')
   // 2. golden hour: 15:15 local (the sun about 3 degrees up, south-west)
   if (steps.has('golden')) {

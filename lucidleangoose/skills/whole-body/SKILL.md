@@ -60,7 +60,28 @@ Record, numbers, captures and what failed: `docs/rooftop-stand-20261215.md`. The
   the reach) until the swing ends.
 - A held flyer pushed out of the roof by the hard constraint is not a crash: count crashes only in flight.
 
+- A reach to the edge of the arm's range comes out as a straight, locked arm (IK puts the elbow at 0 to 10 degrees
+  at 0.99 of the arm): it reads as a log. Give the reach a shape as goals: `reach.bend` (least elbow flexion: the
+  IK's limit moves in) and `reach.wrist` (the wrist joint's target in place of the hand's absolute attitude). A
+  strike that winds up (elbow 1.1 rad, wrist back 0.55) and opens to elbow 0.55 / wrist +0.35 at the planned moment
+  (minimum-jerk in age / time) measured 25 to 40 degrees of elbow and 20 of wrist at full reach, for 0.95 of the
+  arm's length. `reach.whip` sets the servo pace from shoulder to wrist (proximal-to-distal).
+- A perch on a steep face (One Canada Square's pyramid leans 53 degrees): holds far down the face put the feet out
+  of the hind limbs' reach (7.7 m), the contacts landed 2 to 3 m off their holds, and the regrip loop ran 20 times a
+  minute. A level body on level holds round its own height, its frame offset from the apex (and orbiting it as he
+  turns), is stable: trunk 2 m under the apex and 4 m off its axis, all four holding 91 % of the time. Measure
+  `all four holding` and regrips per minute before you change a perch.
+- A creature that must be batted must come near: a flock's avoid margin grows with speed (4 + 0.8 x speed: 19 m at
+  19 m/s), so a 9 m sphere round the body kept gulls 17 m from a hand. Mobbing passes (`flock.seek`, a tight margin,
+  no shying from threats during the pass) bring them to 5 m of the head; a hand that starts on a hold still moved
+  only 2 m in 0.85 s toward a gull, so bats stay rare.
+- The fire pass in gpu-fire.js reads `shadow` as "the jet is drawn" (`power = shadow ? pose.fire : 0`): a placed
+  scene that passed `shadow: false` (meaning no ground shadow) drew no flame at all. Use `ground: false` for no
+  ground glow.
+
 ## Measuring
 
 `node --test --experimental-test-isolation=none tests/rooftop-stand.test.js` (about a minute: two 120 s scenes).
+`node scripts/rooftop-stand-measure.mjs [--runs 10] [--out f.json]`: grazes, swats, hits, the arm at full reach,
+the perch, the gulls' nearest approach to a hand, cost per step (results in `docs/rooftop/`).
 Browser: `node scripts/rooftop-stand-browser.mjs` (captures and per-part costs; software WebGPU: relative only).
