@@ -12,7 +12,7 @@
 // fitting a voice to a recording, and rendering many voices offline.
 
 import { BOUNDS, W } from './fit.js'
-import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections } from './tract-core.js'
+import { GLOTTAL_REFLECTION, LIP, ACOUSTIC, SOUND_SPEED, sideJunction, sideSections, wallJunctions, RHO_C } from './tract-core.js'
 import { LARYNX, PHARYNX_U } from './articulators.js'
 export { BOUNDS }
 
@@ -47,6 +47,16 @@ const SIDE_M2: f32 = ${2 * sideSections(n)};
 const VISC: f32 = ${ACOUSTIC.viscous || 0};
 const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
 const HF_D: f32 = ${ACOUSTIC.hfLoss || 0};
+// Wall ports (tract-core.js wallJunctions, wallPortArea, wallFilter).
+const WALL: f32 = ${ACOUSTIC.wall || 0};
+const WALL_EVERY: u32 = ${ACOUSTIC.wallEvery || 3}u;
+const WALL_SKIP1: u32 = ${Math.round(n * 0.4)}u;
+const WALL_SKIP2: u32 = ${ACOUSTIC.sideArea > 0 ? sideJunction(n) : 100000}u;
+const WALL_MIN_A: f32 = ${ACOUSTIC.wallMinA ?? 1};
+const WALL_K: f32 = ${((ACOUSTIC.wall || 0) * RHO_C * (ACOUSTIC.wallEvery || 3) * SOUND_SPEED) / (2 * (ACOUSTIC.wallRes || 1000))};
+const WALL_MASS: f32 = ${ACOUSTIC.wallMass ?? 1.5};
+const WALL_RES: f32 = ${ACOUSTIC.wallRes ?? 1000};
+fn isWall(i: u32) -> bool { return WALL > 0.0 && i % WALL_EVERY == 0u && i != WALL_SKIP1 && i != WALL_SKIP2; }
 const HF_HZ: f32 = ${ACOUSTIC.hfLossHz || 2000};
 ${warpWgsl(geom)}
 
@@ -118,7 +128,19 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       rli = (ni * dr - nr * di) / dd;
     }
     let gm = pow(g, SIDE_M2);
-    let Gr = gm * cos(SIDE_M2 * th); let Gi = -gm * sin(SIDE_M2 * th);
+    let Gr0 = gm * cos(SIDE_M2 * th); let Gi0 = -gm * sin(SIDE_M2 * th);
+    // Wall port reflection W = G(w) / w, G = (b0 + b1/w) / (1 + a1/w), c = fs mass / res.
+    var Wr = 0.0; var Wi = 0.0;
+    if (WALL > 0.0) {
+      let cw = P.fs * WALL_MASS / WALL_RES;
+      let b0 = cw / (1.0 + cw); let b1 = -cw / (1.0 + cw); let a1 = (1.0 - cw) / (1.0 + cw);
+      let w2r = cos(2.0 * th); let w2i = sin(2.0 * th);
+      let nr = b0 + b1 * w2r; let ni = -b1 * w2i;
+      let dr = 1.0 + a1 * w2r; let di = -a1 * w2i;
+      let dd = dr * dr + di * di;
+      let gr = (nr * dr + ni * di) / dd; let gi2 = (ni * dr - nr * di) / dd;
+      Wr = gr * w2r + gi2 * w2i; Wi = gi2 * w2r - gr * w2i;
+    }
     var Rr = 1.0; var Ri = 0.0;
     let gl = gsec(A[n - 1u], g);
     var Lr = gl * (zr * rlr + zi * rli); var Li = gl * (zr * rli - zi * rlr);
@@ -128,15 +150,21 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       let zRr = (zr * Rr - zi * Ri) / gc;
       let zRi = (zr * Ri + zi * Rr) / gc;
       var pr: f32; var pi: f32; var tr: f32; var ti: f32;
-      if (SIDE_A > 0.0 && i == SIDE_AT) {
+      let wall = isWall(i);
+      if ((SIDE_A > 0.0 && i == SIDE_AT) || wall) {
+        var Gr = Gr0; var Gi = Gi0; var SA = SIDE_A;
+        if (wall) {
+          Gr = Wr; Gi = Wi;
+          SA = WALL_K * 2.0 * sqrt(PI * max(WALL_MIN_A, (a + bb) / 2.0)) / P.fs;
+        }
         let jr = zRr + Lr; let ji = zRi + Li;
         let er = 1.0 + Gr; let ei = Gi;
         let ee = er * er + ei * ei;
         let qr = (Gr * er + Gi * ei) / ee; let qi = (Gi * er - Gr * ei) / ee;
         let sr = jr * qr - ji * qi; let si = jr * qi + ji * qr;
-        let h = (a + bb + SIDE_A) / 2.0;
-        pr = (h * jr - bb * Lr - SIDE_A * sr) / a;
-        pi = (h * ji - bb * Li - SIDE_A * si) / a;
+        let h = (a + bb + SA) / 2.0;
+        pr = (h * jr - bb * Lr - SA * sr) / a;
+        pi = (h * ji - bb * Li - SA * si) / a;
         tr = jr - pr; ti = ji - pi;
       } else {
         let k = (a - bb) / (a + bb);

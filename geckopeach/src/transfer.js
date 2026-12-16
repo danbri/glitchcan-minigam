@@ -12,7 +12,7 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
@@ -48,15 +48,35 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     rli = (ni * dr - nr * di) / dd
   }
   // Side branch reflection seen from its junction: G = (g/z)^(2m), closed end.
-  const sa = ACOUSTIC.sideArea
-  const sp = sa > 0 ? sideJunction(n) : -1
-  let Gr = 0
-  let Gi = 0
-  if (sa > 0) {
+  const sa0 = ACOUSTIC.sideArea
+  const sp = sa0 > 0 ? sideJunction(n) : -1
+  let Gr0 = 0
+  let Gi0 = 0
+  if (sa0 > 0) {
     const m2 = 2 * sideSections(n)
     const mag = g ** m2
-    Gr = mag * Math.cos(m2 * th)
-    Gi = -mag * Math.sin(m2 * th)
+    Gr0 = mag * Math.cos(m2 * th)
+    Gi0 = -mag * Math.sin(m2 * th)
+  }
+  // Wall ports (ACOUSTIC.wall): reflection seen from the junction W = G(w) / w, w = z^2 (one sample delay).
+  const wj = wallJunctions(n)
+  const wset = wj.length ? new Set(wj) : null
+  let Wr = 0
+  let Wi = 0
+  if (wset) {
+    const [b0, b1, a1] = wallFilter(fs)
+    const wr = Math.cos(2 * th)
+    const wi = Math.sin(2 * th)
+    // G = (b0 + b1/w) / (1 + a1/w), then times 1/w
+    const nr = b0 + b1 * wr
+    const ni = -b1 * wi
+    const dr = 1 + a1 * wr
+    const di = -a1 * wi
+    const dd = dr * dr + di * di
+    const gr = (nr * dr + ni * di) / dd
+    const gi2 = (ni * dr - nr * di) / dd
+    Wr = gr * wr + gi2 * wi
+    Wi = gi2 * wr - gr * wi
   }
   let Rr = 1
   let Ri = 0
@@ -71,9 +91,14 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     const zRr = (zr * Rr - zi * Ri) / gc
     const zRi = (zr * Ri + zi * Rr) / gc
     let pr, pi, tr, ti
-    if (i === sp) {
+    const isWall = wset && wset.has(i)
+    if (i === sp || isWall) {
       // Three-port: pj = oR + L; side in = pj G / (1 + G);
       // a R[i-1] = pj (a + b + sa) / 2 - b L - sa sideIn; oL = pj - R[i-1].
+      // The same for a wall port (port area wallPortArea, reflection W).
+      const Gr = isWall ? Wr : Gr0
+      const Gi = isWall ? Wi : Gi0
+      const sa = isWall ? wallPortArea(a, b, fs) : sa0
       const jr = zRr + Lr
       const ji = zRi + Li
       const er = 1 + Gr
