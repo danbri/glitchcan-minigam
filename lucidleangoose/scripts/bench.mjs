@@ -27,6 +27,7 @@
 //        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600] [--settle-cap <s>] [--verbose]
 //   --refresh-shadow on a sunlit globe requests one explicit shadow refresh in the first counted frame.
 //   --samples also keeps buffer and texture bytes for each frame of a census or gate.
+//   --trace-anatomy keeps street walker and Crumble solver counts per frame for the GPU, CPU and heap samples.
 //   --trace-fields counts uploaded field rows and vectors that differ from the preceding CPU write.
 //   --trace-geometry <label substring> keeps merged slab writes per sample and the 16 largest across the trace.
 //   Tracing starts after page setup. The largest include settling, counted frames and any polling tail.

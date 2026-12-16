@@ -507,3 +507,17 @@ frames. Count each write once. A null previous binding means first seen.
 Use [the five changes of buffer](../../docs/mesh-growth-20261216.md#five-observed-changes-of-buffer)
 to check any attempt to keep the old prefix. Keep both passes, holes,
 compaction and re-entry after an expired change log in the recording test.
+
+### Count the walkers behind the allocation profile
+
+Use `--trace-anatomy` in a street census with profiling on. Inspect
+`anatomy_frames` in `gpu`, `cpu` and `alloc` separately. The three sets of
+frames are consecutive samples at different times. The field count and
+world physics list do not count the people running the anatomy solver.
+`assigned` counts walkers with a solver. `active` counts those whose step
+counter advanced since the previous presented frame. `steps` sums their
+ticks. `unseen` counts new, returning or reset solvers with no comparable
+previous counter. A zero here is important for comparing steady walks.
+`crumble_steps` tracks the patrol separately. Null denotes no comparison.
+The probe does not include every animal or roof actor. Leave it off for
+normal gates. Its extra scan of the people list has a small CPU cost.
