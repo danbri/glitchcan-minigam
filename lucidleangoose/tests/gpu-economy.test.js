@@ -149,6 +149,32 @@ test('Economy culls individual instances in local space and restores the whole b
   assert.equal(visible(true), 256)
 })
 
+test('A moving crowd culls per eye even when the batch has no stable bounding sphere', t => {
+  const { render, water, camera, scene, instances } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 32)
+  mesh.frustumCulled = false
+  mesh.userData.cullInstances = 'always'
+  for (let i = 0; i < 32; i++) {
+    const m = new Matrix4().makeTranslation(i / 10, 0, i < 10 ? -10 : 10)
+    m.elements[3] = 0x123456 + i // the crowd's spare matrix row carries its palette
+    mesh.setMatrixAt(i, m)
+  }
+  scene.add(mesh)
+  const visible = () => render(false).find(([, vertices]) => vertices === 36)?.[2]
+  assert.equal(visible(), 10)
+  camera.rotation.y = Math.PI
+  assert.equal(visible(), 22)
+  assert.equal(instances[0].buffer.data[3], 0x123456 + 10)
+  mesh.setMatrixAt(0, new Matrix4().makeTranslation(0, 0, 10))
+  mesh.instanceMatrix.needsUpdate = true
+  assert.equal(visible(), 23)
+  camera.rotation.y = 0
+  assert.equal(visible(), 9)
+  mesh.userData.cullInstances = false
+  assert.equal(visible(), 32)
+})
+
 test('A street batch reuses only matching instance slots as the eye moves and tiles change', (t) => {
   const { render, water, camera, scene, writes } = recording(t)
   water.visible = false

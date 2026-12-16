@@ -86,6 +86,14 @@ test('the block stream: full detail near the eye, far boxes elsewhere, refused w
   assert.ok(n >= 20 && n <= 60, JSON.stringify(s.stats))
   assert.equal(s.stats.detailed + s.stats.far, s.blocks.filter((b) => b.far).length)
   for (const b of s.blocks.filter((b) => b.shown === 'detail')) assert.ok(b.dist < s.stats.detailRadius + 1)
+  // A smaller triangle allowance narrows both bands, even at the same eye.
+  const detail = s.stats.detailRadius, near = s.stats.nearRadius
+  const original = governor.drawScale
+  governor.drawScale = () => 2
+  s.update([-221, 48], 2)
+  assert.equal(s.stats.detailRadius, detail / 2)
+  assert.equal(s.stats.nearRadius, near / 2)
+  governor.drawScale = original
   // 2 km up: no detail, all far
   s.update([-221, 48], 2000)
   assert.equal(s.stats.detailed, 0)
