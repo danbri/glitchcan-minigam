@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--raw-light]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -9,6 +9,9 @@ import { join } from 'node:path'
 const root = new URL('../', import.meta.url)
 const shot = JSON.parse(await readFile(new URL('docs/studies/02-metal/shot.json', root)))
 const out = process.argv[2]
+const distance = process.argv.includes('--distance')
+if (distance && process.argv.includes('--turntable')) throw Error('Choose one study')
+if (distance) shot.sizePx = [256, 320]
 if (process.argv.includes('--turntable')) {
   shot.sizePx = [576, 720]
   shot.turntable = { subject: 'pack', fps: 24, frames: 72, yawDeg: -64 }
@@ -23,7 +26,7 @@ const browser = await chromium.launch({
 try {
   const record = {
     revision: git('rev-parse', 'HEAD'),
-    changes: git('status', '--porcelain', '--', 'src', 'scripts/metal-study.mjs', 'docs/studies/02-metal/shot.json'),
+    changes: git('status', '--porcelain', '--', 'src', 'scripts/metal-study.mjs', 'scripts/pack-distance.mjs', 'docs/studies/02-metal/shot.json'),
     browser: browser.version(), shot, frames: [],
   }
   const page = await browser.newPage()
@@ -40,6 +43,15 @@ try {
     return r.fulfill({ contentType: 'application/javascript', body: await readFile(file) })
   })
   await page.goto('https://studio.test/?offscreen')
+  if (distance) {
+    const { comparePack } = await import('./pack-distance.mjs')
+    await comparePack(page, record, out)
+  } else await captureStudy(page, record)
+} finally {
+  await browser.close()
+}
+
+async function captureStudy(page, record) {
   await page.evaluate(async (spec) => {
     const { Scene, PerspectiveCamera, Vector3 } = await import('three')
     const { fieldStage } = await import('/src/engine/field-gpu.js')
@@ -134,6 +146,4 @@ try {
     console.log(view, info)
     if (frame === shot.turntable?.frames && frame != null && record.frames[0].sha256 !== record.frames.at(-1).sha256) throw Error('Turn did not close on its original frame')
   }
-} finally {
-  await browser.close()
 }
