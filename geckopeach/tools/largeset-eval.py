@@ -127,7 +127,7 @@ def report():
                     if ps[sha] is None: continue
                     e, w = ps[sha]
                     cells.append({'judge': jn, 'cond': c, 'voice': v, 'engine': sha, 'label': label,
-                                  'wer': round(100 * e.sum() / w.sum(), 2), 'n': len(S)})
+                                  'wer': round(float(100 * e.sum() / w.sum()), 2), 'n': len(S)})
                 for (a, la), (b, lb) in zip(ENGINES, ENGINES[1:]):
                     if ps[a] is None or ps[b] is None: continue
                     (ea, w), (eb, _) = ps[a], ps[b]
@@ -135,7 +135,7 @@ def report():
                     bd = 100 * (eb[B].sum(1) - ea[B].sum(1)) / w[B].sum(1)
                     se = float(bd.std(ddof=1))
                     diffs.append({'judge': jn, 'cond': c, 'voice': v, 'from': a, 'to': b, 'change': lb,
-                                  'diff': round(d, 2), 'se': round(se, 2), 'z': round(d / se, 2) if se else 0.0,
+                                  'diff': round(float(d), 2), 'se': round(se, 2), 'z': round(float(d / se), 2) if se else 0.0,
                                   'worse_sent': int((eb > ea).sum()), 'better_sent': int((eb < ea).sum())})
     res = {'sentences': 'sentences.json (Harvard lists 4, 7-20; %d sentences)' % len(S), 'engines': ENGINES,
            'bootstrap': '2000 sentence resamples, seed 0, corpus-WER difference', 'cells': cells, 'diffs': diffs}
