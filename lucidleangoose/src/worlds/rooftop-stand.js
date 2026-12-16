@@ -99,9 +99,11 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
   const dragonScope = inStage({ patrol: driver })
   dragon(dragonScope, squibbDoc)
   const dragonActor = dragonScope.objects.get('dragon')
+  // gpu-fire.js reads `shadow` as 'the jet is drawn' (power = shadow ? fire : 0); with false here no flame was ever
+  // drawn (the 2026-12-15 dive strips). ground: false - no ground glow under a flyer 200 m up.
   const fire = () => {
     const v = dragonScope.fieldView()
-    return { actor: dragonActor, pose: v.pose, mouth: v.mouth, lure: v.lure, crystal: v.crystal, shadow: false, showLure: false, world: { emitters: host.emitters ?? { ember: 1 } } }
+    return { actor: dragonActor, pose: v.pose, mouth: v.mouth, lure: v.lure, crystal: v.crystal, shadow: true, ground: false, showLure: false, world: { emitters: host.emitters ?? { ember: 1 } } }
   }
 
   // ---- the gulls

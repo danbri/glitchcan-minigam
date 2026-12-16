@@ -297,7 +297,7 @@ export function createFireGPU(device, format, depthFormat) {
     heat = 0
   function draw(
     pass,
-    { vp, eye, time, pose, mouth, lure, crystal, economy = false, shadow = true, showLure = true, world = null },
+    { vp, eye, time, pose, mouth, lure, crystal, economy = false, shadow = true, showLure = true, world = null, ground = true },
   ) {
     const power = shadow ? pose.fire : 0
     start.lerpVectors(pose.head, mouth, 0.58)
@@ -315,7 +315,8 @@ export function createFireGPU(device, format, depthFormat) {
     up.crossVectors(axis, right)
     heat = time < last ? 0 : heat * Math.exp((last - time) * 1.05)
     last = time
-    if (power > 0.1 && end.y < 0.88) {
+    // the glow where the jet meets the ground under the dragon (y 0.135 in his frame): not for a flyer over a roof
+    if (ground && power > 0.1 && end.y < 0.88) {
       spot.set(end.x, 0.135, end.z)
       heat = Math.max(heat, power * 0.97)
     }
