@@ -169,9 +169,10 @@ export const CONS_KNOBS = {
   // Aspirated /p t k/: the glottis starts to adduct at votAbduct of the VOT (-1: at relFric, the old rule). bdl/slt keep
   // the 1-8 kHz level near the vowel's for the whole VOT; the engine's fell 10-15 dB from 12 ms on.
   votAbduct: -1,
+  votCR: 0, // VOT factor of a voiceless stop before /r l w y/ + vowel (0: no VOT there, the old rule)
 }
 export const CONS_KNOB_RANGES = {
-  tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2],
+  tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2], votCR: [0, 2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],
