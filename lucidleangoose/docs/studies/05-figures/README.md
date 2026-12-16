@@ -1,4 +1,4 @@
-# Three figures on the ground
+# Figures on the ground
 
 [Open the four anatomical plates](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/).
 The two original adult figures use the crowd's biped lengths. The drawings
@@ -373,6 +373,44 @@ is separate. Principal muscle shapes follow the bones, and narrower
 paths indicate tendons. Selected fat volumes change the contour over
 the muscle layer. The outer study blends a subset of these volumes.
 
+### More than one build
+
+[Compare the pair](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#surface)
+with [four more adults at one scale](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#proportions).
+Switch between bones, muscle, fat and surface. Look at the interval between
+the last rib and the hip. Compare it with the space between the arm and
+the waist. The drawings keep each person's camera and stance fixed.
+
+![Four adults at a common scale](proportions.png)
+
+[Bones](proportions-skeleton.png) · [Muscle](proportions-muscle.png) · [Fat](proportions-fat.png)
+
+Dan wanted the woman to have her own anatomy and both figures to have
+more character. We had tied too much of the shape to the raised hand.
+The woman's shoulder joints now span 19.8% of stature and the hip joints
+span 11.7%. For the man the spans are 21.89% and 11.1%. The chest narrows
+independently of the pelvis. An oblique attachment joins each breast to
+the upper chest. The fuller part lies lower, with a small difference
+between the two sides. The flank blends into the outer thigh. We set
+the direction of the head and the weight shift separately.
+
+The [four further studies](../../../scripts/fields/sitters.mjs) use the
+same limb rules. Heights are 1.55, 1.64, 1.79 and 1.91 m before posing.
+Change the shoulder width, hip spacing, rib cage, waist, abdomen, breast,
+seat, thigh and calf at the source. The [head](../../../scripts/fields/portrait.mjs)
+carries its own jaw, brow, nose and hair. Rays from the front locate
+the eyes, lips and surface marks on each sculpt before export.
+These are artist's choices for six individuals. Health, capacity and
+effort need their own evidence. No shape parameter rates beauty or health.
+
+The first narrow chest let the sternum through. Increasing chest depth
+to 6.45% of stature covered it. The first calf control changed a thigh
+muscle. It now acts on the two heads of the calf. Turning a relaxed
+hand also stretched its length axis by 7.6%. We now construct three
+perpendicular unit axes at the wrist. The [shape tests](../../../tests/figure-shape.test.js)
+check these controls, arm and leg lengths, and the ends of the radius
+and ulna under the skin of the four wrists in the original pair.
+
 ### Follow a joint through the layers
 
 Open the [bent knee](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=knee),
@@ -451,18 +489,50 @@ above them and the last two pairs have free ends.
 | --- | ---: | ---: |
 | Man, raised right | 1,402 | 16.3 mm |
 | Man, left | 1,512 | 4.4 mm |
-| Woman, right | 1,264 | 11.9 mm |
-| Woman, left | 1,264 | 8.7 mm |
+| Woman, right | 1,236 | 14.0 mm |
+| Woman, left | 1,236 | 10.9 mm |
 
 The [tests](../../../tests/greeting.test.js) isolate one blade at a time.
-Cast from six directions on a 6 mm grid. At all 5,442 hits the surface
-field value is below −0.001 m. The same check passed for 3,868 skeletal
-hits across the chest from front and back. For the clearance column,
+Cast from six directions on a 6 mm grid. At all 5,386 hits the surface
+field value is below −0.001 m. The same check passed for 3,802 skeletal
+hits across the two chests from front and back, and another 7,732 hits
+on the four other adults. For the clearance column,
 sample each rib centreline at intervals up to 1 mm and subtract the larger
 end radius from the field value for the whole blade. Require more than
 2 mm at each sample. These are checks on two posed approximations.
-Field values near a blend can differ from exact distance. There is no
-dynamic joint, cartilage contact or measured scapular motion here.
+Field values near a blend can differ from exact distance.
+
+### The arm in motion
+
+[Watch the three layers rise together](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#lift)
+or [move the arm in 3D](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=back).
+The [rig](../../../src/engine/characters/arm-lift.js) turns the collarbone about
+its joint with the sternum. The blade tracks its outer end. The shoulder
+socket moves with the blade. The upper arm turns about its long axis so
+the bent elbow faces forwards at the bottom. Muscle attachments travel
+with their own bones. We redraw each crossing muscle between its two ends.
+
+[Ludewig and colleagues](https://pmc.ncbi.nlm.nih.gov/articles/PMC2657311/)
+measured 12 adults using sensors on bone pins. Across three planes of
+elevation the scapula averaged 39° of upward rotation and 21° of posterior
+tilt. We used these directions for a shorter gesture. From the low pose
+to the greeting we chose 15° of upward rotation, 6° of tilt, 4° of
+clavicle elevation and 8° of retraction. The trunk stays still.
+
+The [measurement script](../../../scripts/arm-lift.mjs) samples 49 equally
+spaced settings. In the [results](arm-lift.json), arm elevation runs from
+14.8° to 61.5° and elbow flexion from 15° to 110.8°. The smallest sampled
+rib clearance is 5.03 mm. At each setting we also test 1,402 points on the
+right blade and 5,376 on the arm bones. The smallest inward field values
+in magnitude are 10.43 mm and 2.96 mm respectively. Advancing the
+collarbone by 12° as we lowered the arm gave −5.80 mm of rib clearance
+at the bottom. We rejected that motion.
+
+The [film](lift.mp4) samples the same path with a smooth start and stop,
+then reverses it. It uses 49 fresh field renders and holds at each end.
+It runs for 4.67 s at 24 frames per second. Only the man's right arm
+moves. This is prescribed joint motion. We have yet to solve for muscle
+forces, cartilage contact, soft tissue lag or balance during a reach.
 
 ### What carries the heel?
 
@@ -514,8 +584,13 @@ Rebuild from lucidleangoose with Node 24 and the project dependencies.
 ```sh
 node scripts/figure-studies.mjs
 node scripts/heel-sections.mjs
-node --test --test-isolation=none tests/greeting.test.js
-CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
+node scripts/arm-lift.mjs > docs/studies/05-figures/arm-lift.json
+node --test --test-isolation=none tests/greeting.test.js tests/figure-shape.test.js tests/arm-lift.test.js
+node scripts/figure-chalk.mjs proportions docs/studies/05-figures/proportions.png 1000
+for view in skeleton muscle fat
+do
+  node scripts/figure-chalk.mjs proportions "docs/studies/05-figures/proportions-$view.png" 1000 "$view"
+done
 for view in skeleton muscle fat surface
 do
   node scripts/figure-chalk.mjs "$view" "docs/studies/05-figures/$view.png" 1080
@@ -524,6 +599,10 @@ for view in skeleton muscle surface
 do
   node scripts/figure-chalk.mjs "$view" "docs/studies/05-figures/back-$view.png" 648 --back
 done
+# Requires FFmpeg with libx264 and ffprobe.
+bash scripts/figure-lift.sh
+node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
+CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/shots.json --out /tmp/greeting
 ```
 

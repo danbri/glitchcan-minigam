@@ -34,12 +34,15 @@ figcaption{display:grid;grid-template-columns:2fr 1fr;gap:1.4rem;border-top:1px 
 p{margin:0}
 #detail{font-size:1.18rem;max-width:60ch}
 .aside{font:.9rem/1.5 system-ui,sans-serif;color:#624e40}
-#shoulders,#heels{margin:1.75rem 0 2.2rem;border-top:1px solid var(--line);scroll-margin-top:1rem}
-#shoulders h2,#heels h2{font:normal clamp(1.9rem,3.6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.2rem 0 .6rem}
+section{margin:1.75rem 0 2.2rem;border-top:1px solid var(--line);scroll-margin-top:1rem}
+section h2{font:normal clamp(1.9rem,3.6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.2rem 0 .6rem}
 #backPage{aspect-ratio:959/648}
 #backOverlay{clip-path:inset(0 52% 0 0)}
 #backRule{left:48%}
-#shoulders p,#heels p{max-width:66ch;margin-bottom:1rem}
+section p{max-width:66ch;margin-bottom:1rem}
+#proportions img,video{display:block;width:100%;position:static;height:auto;background:#efd7af}
+.scale{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;text-align:center;font:500 clamp(.73rem,1.5vw,1rem)/1.6 system-ui,sans-serif;padding:.6rem 0 1rem}
+.scale span+span{border-left:1px solid var(--line)}
 .sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:1.2rem;margin-bottom:1rem}
 .sections img{position:static;height:auto;background:#efd7af;aspect-ratio:3/2}
 .sections h3{display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;font:normal 1.15rem/1.4 Georgia,serif;margin:.45rem 0}
@@ -60,8 +63,8 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <button data-layer="fat" aria-pressed="false">Fat pads</button>
 <button data-layer="surface" aria-pressed="true">Surface</button>
 </div>
-<a id="studio" href="studio.html?view=surface">Inspect in 3D ↗</a>
-<a id="full" href="surface.png">Full-size drawing ↗</a>
+<a id="studio" href="studio.html?view=surface">Inspect in 3D</a>
+<a id="full" href="surface.png">Full-size drawing</a>
 </div>
 <figure>
 <div id="page">
@@ -74,9 +77,32 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <output for="range">0%</output></div>
 <figcaption>
 <p id="detail" aria-live="polite">Trace the tilt of each shoulder against the pelvis. At right, the free knee comes forward and the opposite leg carries the pose.</p>
-<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Or compare the <a href="#shoulders">shoulder blades</a> and <a href="#heels">heels</a>.</p>
+<p class="aside">Turn the <a id="palm" href="studio.html?view=surface&amp;focus=palm">palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">foot</a> in 3D. Compare <a href="#proportions">four more adults</a>, watch the <a href="#lift">arm rise</a> or study the <a href="#shoulders">shoulder blades</a> and <a href="#heels">heels</a>.</p>
 </figcaption>
 </figure>
+<section id="proportions">
+<h2>Four more adults</h2>
+<p>Follow the line from the ribs to the pelvis. Compare the breadth of the shoulders in B and C, then the way the weight falls on one leg in A and D. The four figures stand on the same ground line.</p>
+<div class="controls">
+<div class="layers" role="group" aria-label="Anatomical layer of the four adults">
+<button data-group="skeleton" aria-pressed="false">Bones</button>
+<button data-group="muscle" aria-pressed="false">Muscle &amp; tendon</button>
+<button data-group="fat" aria-pressed="false">Fat pads</button>
+<button data-group="surface" aria-pressed="true">Surface</button>
+</div>
+<a id="groupFull" href="proportions.png">Full-size drawing</a>
+</div>
+<a id="groupLink" href="proportions.png"><img id="groupPlate" src="proportions.png" width="1480" height="1000" loading="lazy" alt="Surface of four adult figures in chalk, from shortest to tallest. A has a full waist and thighs, B broad shoulders and calves, C a slight frame and D long limbs and a turned head."></a>
+<div class="scale"><span>A · 1.55 m</span><span>B · 1.64 m</span><span>C · 1.79 m</span><span>D · 1.91 m</span></div>
+<p class="aside">Each figure uses the same rules for limb lengths. We set the width of the rib cage and pelvis separately from muscle bulk, breast volume and the soft tissue of the waist, seat and thighs. The heights give standing stature before each person shifts their weight.</p>
+</section>
+<section id="lift">
+<h2>One arm in motion</h2>
+<p>As the hand rises, the lower tip of the right shoulder blade swings away from the spine. Watch the collarbone turn and the elbow bend. The man faces away from us.</p>
+<video controls playsinline loop muted preload="none" width="1080" height="400" poster="lift.png" src="lift.mp4" aria-label="Back view of an arm rising and lowering, shown in three layers side by side"><a href="lift.mp4">Play the arm study</a></video>
+<div class="scale"><span>Bones</span><span>Muscle &amp; tendon</span><span>Surface</span></div>
+<p class="aside">We drew each layer from the same 49 poses. The joints follow a path we set by hand. <a href="studio.html?view=muscle&amp;focus=back">Move the arm in 3D</a> · <a href="arm-lift.json">Measurements</a></p>
+</section>
 <section id="shoulders">
 <h2>The raised shoulder</h2>
 <p>Look at the man from behind. His right arm is raised. Trace the ridge of each shoulder blade out to the collarbone. The lower tip on the right lies farther from the spine.</p>
@@ -95,7 +121,7 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <div class="row"><label for="backRange" id="backLabel">Reveal bones</label>
 <input type="range" min="0" max="100" value="48" id="backRange" aria-describedby="backDetail">
 <output id="backNumber" for="backRange">48%</output></div>
-<p id="backDetail" class="aside">Move the line across the raised shoulder, then switch to muscle. The deltoid wraps over the top of the arm. The trapezius runs down from the neck and out towards the ridge of the blade. These drawings show one pose.</p>
+<p id="backDetail" class="aside">Move the line across the raised shoulder, then switch to muscle. The deltoid wraps over the top of the arm. The trapezius runs down from the neck and out towards the ridge of the blade. <a href="#lift">Watch the blade turn.</a></p>
 </section>
 <section id="heels">
 <h2>What carries the heel?</h2>
@@ -111,7 +137,7 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 </div>
 </div>
 <p>The Achilles tendon runs down the back of the calf, just above the heel. Look for fine stripes where it joins the bone. In the raised foot, the pad rounds out below the bone. Its lowest point here is 18 mm above the floor.</p>
-<p class="aside">These are slices through the two posed models. We chose the amount of compression from <a href="https://doi.org/10.1097/00003086-199403000-00026">a radiograph study</a>. The model does not yet calculate it from a force. <a href="studio.html?view=fat&amp;focus=foot">Turn the supporting foot in 3D ↗</a></p>
+<p class="aside">These are slices through the two posed models. We chose the amount of compression from <a href="https://doi.org/10.1097/00003086-199403000-00026">a radiograph study</a>. The model does not yet calculate it from a force. <a href="studio.html?view=fat&amp;focus=foot">Turn the supporting foot in 3D</a></p>
 </section>
 <footer>
 <a href="surface.json" id="field" download>Download surface field</a>
@@ -129,6 +155,16 @@ const caption = {
 }
 const names = { surface: 'surface', fat: 'fat pads', muscle: 'muscle', skeleton: 'bones' }
 const buttons = [...document.querySelectorAll('[data-layer]')]
+const groupButtons = [...document.querySelectorAll('[data-group]')]
+const groupAlt = el('groupPlate').alt
+for (const button of groupButtons) button.addEventListener('click', () => {
+  const layer = button.dataset.group
+  const file = layer === 'surface' ? 'proportions.png' : 'proportions-' + layer + '.png'
+  for (const b of groupButtons) b.setAttribute('aria-pressed', String(b === button))
+  el('groupPlate').alt = layer === 'surface' ? groupAlt :
+    'Four adult figures from shortest to tallest, showing ' + names[layer] + ' at the same scale.'
+  el('groupPlate').src = el('groupLink').href = el('groupFull').href = file
+})
 const range = el('range')
 function reveal(slider, image, rule) {
   const amount = Number(slider.value)
@@ -151,7 +187,7 @@ for (const b of backs) b.addEventListener('click', () => {
 })
 function select() {
   const key = location.hash.slice(1)
-  if (key === 'heels' || key === 'shoulders') return
+  if (['heels', 'shoulders', 'lift', 'proportions'].includes(key)) return
   const layer = Object.hasOwn(names, key) ? key : 'surface'
   const under = { surface: 'skeleton', fat: 'muscle', muscle: 'skeleton', skeleton: 'surface' }[layer]
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.layer === layer))
