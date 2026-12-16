@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { World } from '../src/engine/world.js'
+import { stepSurface } from '../src/engine/step-surface.js'
+import { attachAgentControls } from '../src/engine/agent-control.js'
+import { wharfDetail } from '../src/worlds/wharf-detail.js'
 import { crumbleCamera, startCrumble } from '../src/worlds/crumble.js'
 import { patrolRoute } from '../src/worlds/patrol-route.js'
 import map from '../public/london/map.json' with { type: 'json' }
@@ -78,7 +81,9 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     assert.equal(actor.label, 'Stomp')
     assert.equal(actor.position.distanceTo(still), 0)
     assert.ok(actor.sim.trunk.y > 11 * CRUMBLE_SIZE, 'the body stays up through the stomp')
-    assert.ok(parent.getObjectByName('Crumble · dust').count > 20)
+    const dust = parent.getObjectByName('Crumble · dust')
+    assert.equal(dust.count, 0, 'both hands are still in the air at the challenge cue')
+    assert.equal(actor.landing.impact, 0)
     assert.ok(parent.getObjectByName('Crumble · footprint').material.map.image.data.some((v) => v > 140))
     assert.equal(actor.light.length, 4)
     const graph = world.character.getGraph()
@@ -88,6 +93,11 @@ test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () 
     assert.equal(anatomy.parent, null)
     assert.equal(world.character.anatomy.lucidDocument.title, graph.title)
     assert.equal(actor.position.distanceTo(still), 0)
+    for (let frame = 0; frame < 90 && !dust.count; frame++) world.step(1 / 60)
+    assert.equal(dust.count, 64)
+    assert.equal(actor.landing.impact, 1)
+    assert.equal(actor.landing.heavy, true)
+    assert.ok(actor.sim.limb(actor.landing.hand).force[1] > 0)
     world.step(2)
     assert.ok(actor.speed > crumbleWalk - 0.1 && actor.position.distanceTo(still) > 2 * CRUMBLE_SIZE)
     const sensed = actor.sense()
@@ -160,4 +170,76 @@ test('Both Crumble tracking shots stay clear of mapped buildings around Jubilee 
   }
   rig.home()
   assert.equal(rig.wide, false)
+})
+
+test('The street reports the ground under each pad and throws dust at the height of each fragment', () => {
+  const world = new World()
+  try {
+    const surface = stepSurface()
+    world.footways = surface
+    wharfDetail(map, false, null, surface)
+    startCrumble(world, undefined, undefined, { companion: false })
+    const a = world.crumble, controls = attachAgentControls(world)
+    const dust = world.objects.get('crumble').getObjectByName('Crumble · dust')
+    world.step(1 / 60)
+    const snapshot = controls.sense('crumble').signals
+    assert.ok(Math.abs(snapshot.footing.foreL.rise_m - 0.12) < 1e-6)
+    assert.equal(snapshot.footing.foreL.support_m, 0)
+    assert.equal(snapshot.footing.hindR.rise_m, 0)
+    assert.equal(snapshot.footing.foreL.load_n, a.sim.limb('foreL').force[1])
+    snapshot.footing.foreL.load_n = -1
+    assert.ok(a.footing().foreL.load_n >= 0)
+    for (let i = 0; i < 100 && dust.count === 0; i++) world.step(1 / 60)
+    assert.equal(dust.count, 15)
+    const hand = a.sim.limb(a.landing.hand)
+    assert.ok(hand.force[1] > 0)
+    const heights = new Set()
+    for (let i = 0; i < dust.count; i++) {
+      const p = new Vector3().fromArray(dust.instanceMatrix.array, 16 * i + 12)
+      p.applyAxisAngle(new Vector3(0, 1, 0), a.yaw).add(a.position)
+      const y = surface.heightAt(p.x, p.z, 0, a.position.y)
+      assert.ok(Math.abs(p.y - y - 0.08) < 1e-6)
+      heights.add(y.toFixed(3))
+    }
+    assert.ok(heights.size > 1, 'the same throw crosses a kerb')
+    const landing = controls.sense('crumble').signals.landing
+    assert.equal(landing.hand, a.landing.hand)
+    assert.equal(landing.impact, 0.24)
+    const saved = dust.instanceMatrix.array.slice()
+    world.step(0)
+    assert.deepEqual(dust.instanceMatrix.array, saved)
+    a.pixels = 7
+    world.step(1 / 60)
+    assert.equal(controls.sense('crumble').signals.footing, null)
+  } finally {
+    world.dispose()
+  }
+})
+
+test('At six updates a second, the first three stomps land left, left, right and match the 60 Hz throws', () => {
+  function run(hz) {
+    const world = new World()
+    const events = []
+    try {
+      startCrumble(world, undefined, undefined, { companion: false })
+      const a = world.crumble
+      const dust = world.objects.get('crumble').getObjectByName('Crumble · dust')
+      let active = false
+      for (let i = 1; i <= hz * 50; i++) {
+        world.step(1 / hz)
+        if (a.landing.heavy && !active) {
+          assert.ok(a.landing.impact > 0.4 && a.sim.limb(a.landing.hand).force[1] > 0)
+          assert.equal(dust.count, 64)
+          events.push([Math.round(60 * (i / hz - a.landing.age)), a.landing.hand])
+        }
+        active = a.landing.heavy
+      }
+      return events
+    } finally {
+      world.dispose()
+    }
+  }
+  const normal = run(60)
+  assert.deepEqual(normal.map(e => e[1]), ['foreL', 'foreL', 'foreR'])
+  assert.deepEqual(run(6), normal)
 })

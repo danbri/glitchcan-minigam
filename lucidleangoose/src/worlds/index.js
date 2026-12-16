@@ -203,7 +203,7 @@ export function setup(
     if (preset.id === 'rookstorm') return preset.build(world, preset.sun, viewpoint, watch)
     const view =
       preset.id === 'london'
-        ? await preset.build(world, preset.sun, night)
+        ? await preset.build(world, preset.sun, night, false, { footways: focus === 'crumble' })
         : await preset.build(world, preset.sun, preset.id === 'drift' || preset.id === 'loris' ? viewpoint : undefined)
     if (preset.placeLayers) {
       const { defaults, extra } = placeOptions()

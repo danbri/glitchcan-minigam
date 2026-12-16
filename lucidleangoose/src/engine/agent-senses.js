@@ -85,7 +85,18 @@ export function animalSignals(world, id, motion) {
     state: motion.label,
     alert: motion.alert,
     ...(id === 'crumble'
-      ? { distance: motion.distance, impact: motion.impact, heavy: motion.heavy }
+      ? {
+          distance: motion.distance,
+          impact: motion.impact,
+          heavy: motion.heavy,
+          landing: motion.landing && {
+            age: motion.landing.age,
+            impact: motion.landing.impact,
+            hand: motion.landing.hand,
+            heavy: motion.landing.heavy,
+          },
+          footing: motion.footing?.(),
+        }
       : {}),
     ...(motion.speed != null ? { speed: motion.speed } : {}),
     ...(motion.fold != null ? { fold: motion.fold, bank: motion.bank } : {}),

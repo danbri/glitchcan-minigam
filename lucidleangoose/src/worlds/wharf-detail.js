@@ -140,7 +140,7 @@ function granite() {
 
 // Local +X follows a kerb or parapet. Each family uses a single instanced
 // draw, with fixed per-instance tint and a full local-to-district matrix.
-function batches(root, data, rooftops, maxDistance) {
+function batches(root, data, rooftops, maxDistance, paving) {
   const lit = new T.MeshStandardMaterial({ roughness: 0.72 })
   const light = new T.MeshBasicMaterial()
   const solid = new T.BoxGeometry()
@@ -172,10 +172,11 @@ function batches(root, data, rooftops, maxDistance) {
       v = -sin(yaw)
     const point = (s, d) => [x + s * u - d * v, z + s * v + d * u]
     const place =
-      (rows) =>
+      (rows, walkable = false) =>
       (s, h, d, w, height, depth, tint, turn = 0) => {
         const [px, pz] = point(s, d)
         rows.push([px, y + h, pz, w, height, depth, tint, yaw + turn])
+        if (walkable) paving?.add(px, y + h + (rows === boxes ? height / 2 : 0), pz, w, depth, yaw + turn)
       }
     return {
       point,
@@ -187,7 +188,8 @@ function batches(root, data, rooftops, maxDistance) {
       globe: place(globes),
       board: place(panels),
       paint: place(paint),
-      pave: place(slabs),
+      bed: place(boxes, true),
+      pave: place(slabs, true),
     }
   }
   function build() {
@@ -320,11 +322,11 @@ function streets(data, buildings, frame) {
   // A low slate bed keeps the pearl paving flush with the street surface.
   for (const edge of clear) {
     if (edge.x > 0 || edge.z > 169 || edge.z < 47) continue
-    const { box, pave } = frame(edge.x, quay, edge.z, edge.yaw)
+    const { bed, pave } = frame(edge.x, quay, edge.z, edge.yaw)
     const l = edge.length
-    box(l / 2, 0.073, 0, l + 0.14, 0.162, 5.96, 0x586575)
+    bed(l / 2, 0.073, 0, l + 0.14, 0.162, 5.96, 0x586575)
     for (const side of [-1, 1]) {
-      box(l / 2, 0.157, side * 2.85, l + 0.06, 0.042, 0.22, 0xb99b69)
+      bed(l / 2, 0.157, side * 2.85, l + 0.06, 0.042, 0.22, 0xb99b69)
       pave(l / 2, 0.179, side * 1.37, l - 0.021, 1, 2.691, 0xe4dfcf)
     }
   }
@@ -358,9 +360,9 @@ function streets(data, buildings, frame) {
       // Flush footway, pale granite kerb and recessed gutter. The ground
       // shader already supplies the lane divider and continuous edge line.
       const mid = length / 2
-      box(mid, -0.075, side * 4.21, run, 0.369, 2.36, 0x858587)
-      box(mid, -0.038, side * 3.072, run, 0.31, 0.188, stone)
-      box(mid, -0.05, side * 2.92, run, 0.112, 0.118, 0x34323b)
+      site.bed(mid, -0.075, side * 4.21, run, 0.369, 2.36, 0x858587)
+      site.bed(mid, -0.038, side * 3.072, run, 0.31, 0.188, stone)
+      site.bed(mid, -0.05, side * 2.92, run, 0.112, 0.118, 0x34323b)
       if (core) {
         const sections = Math.max(1, Math.round(run / 4.18))
         const pitch = run / sections
@@ -419,10 +421,10 @@ function streets(data, buildings, frame) {
   }
 }
 
-export function wharfDetail(data, rooftops = false, maxDistance = null) {
+export function wharfDetail(data, rooftops = false, maxDistance = null, paving = null) {
   const root = new T.Group()
   root.name = 'Canary Wharf · street furniture and rooftop plant'
-  const { frame, build } = batches(root, data, rooftops, maxDistance)
+  const { frame, build } = batches(root, data, rooftops, maxDistance, paving)
   const buildings = data.buildings.map(([h, min, , style, path]) => ({
     h,
     min,

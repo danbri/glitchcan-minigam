@@ -73,7 +73,8 @@ export function crumbleCamera(actor, { route, phase } = wharf) {
       reset = true
     },
     follow(camera, controls) {
-      const { position, distance, impact, age } = actor
+      const { position, distance } = actor
+      const { impact, age } = actor.landing ?? actor
       route
         .getPointAt(phase(distance + crumbleM(wide ? 22 : 33)), look)
         .multiplyScalar(10)
@@ -185,7 +186,7 @@ function footprints(root) {
 
 // A single batch of plaza dust and leaves follows ballistic arcs after each
 // stomp. Keep the source planted in city coordinates as the actor moves.
-function debris(root) {
+function debris(root, footways) {
   const count = 64,
     pieces = new InstancedMesh(new IcosahedronGeometry(1), new MeshBasicMaterial(), count)
   const mat = new Matrix4(),
@@ -199,18 +200,36 @@ function debris(root) {
   for (let i = 0; i < count; i++) pieces.setColorAt(i, tones[i % 4])
   const anchor = new Vector3(),
     origin = new Vector3()
-  return (state, s, hit) => {
-    if (hit) {
-      const foot = hit === 1 ? s.leftHand : s.rightHand
-      anchor.fromArray(foot).setY(0.1).applyAxisAngle(up, state.yaw).add(state.position)
-    }
-    let n = 0
-    const t = state.age
-    if (t < 1.8) {
-      origin.subVectors(anchor, state.position).applyAxisAngle(up, -state.yaw)
-      const big = state.heavy
+  const heights = new Float32Array(count)
+  let start = -10, yaw = 0, big = false, limb = null
+  function launch(time, position, heading, hand, heavy) {
+    start = time
+    yaw = heading
+    big = heavy
+    limb = hand.name
+    anchor.fromArray(hand.end).setY(0).applyAxisAngle(up, yaw).add(position)
+    // Sample the launch ring once. Each fragment keeps its own launch
+    // height and direction in the street as the actor walks and turns.
+    if (footways) {
+      const radius = crumbleM(1.6)
       for (let i = 0; i < (big ? count : 15); i++) {
-        const a = 2.39996 * i,
+        const a = 2.39996 * i + yaw
+        const x = anchor.x + sin(a) * radius, z = anchor.z + cos(a) * radius
+        heights[i] = footways.heightAt(x, z, 0, anchor.y) - anchor.y
+      }
+    }
+  }
+  function draw(time, state) {
+    let n = 0
+    const t = time - start
+    state.landing.age = t
+    state.landing.hand = limb
+    state.landing.heavy = big
+    state.landing.impact = t < 1.8 ? (big ? 1 : 0.24) * exp(-t * 5.1) : 0
+    if (t < 1.8 && root.visible) {
+      origin.subVectors(anchor, state.position).applyAxisAngle(up, -state.yaw)
+      for (let i = 0; i < (big ? count : 15); i++) {
+        const a = 2.39996 * i + yaw - state.yaw,
           f = ((i * 37) % 67) / 67
         // the throw speed scales with the square root of his size (the same arc, scaled)
         const y = t * ((big ? 4.5 : 1.7) * Math.sqrt(CRUMBLE_SIZE) * (1 + 0.87 * f) - 4.905 * t)
@@ -220,13 +239,14 @@ function debris(root) {
         mat.makeRotationFromEuler(turn.set(a + 6 * t, 11 * t - a, i + 3 * t))
         mat
           .scale(size.set(r, r * 0.7, r * 1.42))
-          .setPosition(origin.x + sin(a) * radius, y + 0.08, origin.z + cos(a) * radius)
+          .setPosition(origin.x + sin(a) * radius, origin.y + heights[i] + y + 0.08, origin.z + cos(a) * radius)
         pieces.setMatrixAt(n++, mat)
       }
     }
     pieces.count = n
     if (n) pieces.instanceMatrix.needsUpdate = true
   }
+  return { launch, draw }
 }
 
 // Crumble's field has two levels of detail (scripts/fields/crumble.mjs): the
@@ -260,7 +280,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   shade.scale.setScalar(CRUMBLE_SIZE)
   overlay.add(shade)
   const shadow = footprints(shade),
-    dust = debris(overlay),
+    dust = debris(overlay, world.footways),
     trees = reactiveTrees(world.scene)
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
   // (src/engine/characters/anatomy.js); the field's channels come from it.
@@ -322,6 +342,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     distance: 0,
     alert: 0,
     impact: 0,
+    landing: { impact: 0, age: 10, hand: null, heavy: false },
     age: 0,
     heavy: false,
     label: 'Patrol',
@@ -347,8 +368,22 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       actor.far = far
       actor.fieldProgram = (far ? farAnatomy : anatomy).program
     },
+    footing() {
+      if (!world.footways || this.away || this.pixels < STILL_BELOW || drive || control) return null
+      const c = cos(this.yaw), s = sin(this.yaw), p = this.position
+      const pads = {}
+      for (const limb of sim.limbs) {
+        const x = p.x + c * limb.end[0] + s * limb.end[2]
+        const z = p.z - s * limb.end[0] + c * limb.end[2]
+        const rise = world.footways.heightAt(x, z, limb.radius, p.y) - p.y
+        pads[limb.name] = { rise_m: rise, support_m: limb.support, load_n: limb.force[1] }
+      }
+      return pads
+    },
     sense() {
       return {
+        landing: { ...this.landing },
+        footing: this.footing(),
         position: this.position.toArray(),
         yaw: this.yaw,
         speed: this.speed,
@@ -364,7 +399,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   // A goal on his route (the patrol, worlds/moglob-patrol.js): route metres, walked the shorter way round.
   let goal = null,
     goalLabel = 'On his way',
-    along = 1
+    along = 1,
+    awaitingStomp = false
   const near = new Vector3()
   /** Go along the route to the point of it nearest (x, z) (metres); label while on the way. Returns route metres to go. */
   actor.goTo = (x, z, label = 'On his way') => {
@@ -398,6 +434,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   function challenge(time) {
     if (elapsed < 1.94) return false
     elapsed = 0
+    awaitingStomp = false
     next = time + 19
     actor.label = 'Winding up'
     return true
@@ -414,25 +451,37 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   const raiseArms = () => smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
   const leftHand = sim.limb('foreL'), rightHand = sim.limb('foreR')
   let leftPlant = leftHand.touchdowns, rightPlant = rightHand.touchdowns
-  function advanceBody(dt, alert, reaction, look) {
+  const strike = new Vector3(), direction = new Vector3()
+  function advanceBody(dt, alert, reaction, look, time, intermediate = false) {
     gaitInput.speed = actor.speed
     gaitInput.alert = max(alert, 0.45 * reaction)
     gaitInput.look = max(-0.6, min(0.6, look))
     sim.step(dt, gaitInput)
-    if (drive) return 0
+    if (drive) return
     // Speculative contact can precede load. Fire once, even if a held pad unloads briefly.
     const left = leftHand.touchdowns !== leftPlant && leftHand.force[1] > 0
     const right = rightHand.touchdowns !== rightPlant && rightHand.force[1] > 0
     if (left) leftPlant = leftHand.touchdowns
     if (right) rightPlant = rightHand.touchdowns
-    if (!(left || right) || actor.speed <= 0.3 * crumbleWalk || elapsed < 2.45) return 0
-    heavy = false
-    age = 0
-    return left ? 1 : -1
+    if (!(left || right)) return
+    const stomp = awaitingStomp
+    if (!stomp) {
+      if (actor.speed <= 0.3 * crumbleWalk || elapsed < 2.45) return
+      heavy = false
+      age = 0
+    }
+    awaitingStomp = false
+    const hand = left && (!right || leftHand.force[1] >= rightHand.force[1]) ? leftHand : rightHand
+    if (intermediate) {
+      const u = phase(actor.distance)
+      path.route.getPointAt(u, strike).multiplyScalar(10).add(push)
+      path.route.getTangentAt(u, direction)
+      dust.launch(time, strike, atan2(along * direction.x, along * direction.z), hand, stomp)
+    } else dust.launch(time, actor.position, actor.yaw, hand, stomp)
   }
   function move(t, dt) {
     const still = actor.pixels < STILL_BELOW
-    let hit = 0, lastStep = dt
+    let drivenHit = 0, lastStep = dt
     // Keep distance and phase tied to the same speed integral. Substeps
     // preserve impacts even if the browser can only present a few frames.
     for (let left = dt; left > 1e-10;) {
@@ -449,16 +498,19 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       if (togo !== Infinity) along = togo < 0 ? -1 : 1
       actor.speed = crumbleWalk * (1 - stop) * arrive
       actor.distance += actor.speed * h * along
+      if (!control && !drive && old < 1.5 && elapsed >= 1.5) {
+        // Preserve the challenge cue for agents and Bramble. The visible
+        // impact waits for the first hand that carries weight on landing.
+        heavy = true
+        age = 0
+        awaitingStomp = !still
+      }
+      if (still) awaitingStomp = false
       if (!control && !drive && !still) {
         // Use every route interval, including the changing speed during a stomp.
         // The final interval gets the new steering direction below.
         lastStep = h
-        if (left > 1e-10) hit = advanceBody(h, raiseArms(), flinch * exp(-2.5 * (dt - left)), gaitInput.look) || hit
-      }
-      if (!control && !drive && old < 1.5 && elapsed >= 1.5) {
-        heavy = true
-        age = 0
-        hit = 1
+        if (left > 1e-10) advanceBody(h, raiseArms(), flinch * exp(-2.5 * (dt - left)), gaitInput.look, t - left, true)
       }
     }
     actor.alert = raiseArms()
@@ -473,7 +525,6 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       actor.alert = d.alert ?? 0
       actor.label = d.label ?? actor.label
       // no stomps from the walk's clock: his hands and feet hold a roof
-      hit = 0
       look = 0
     } else if (drive) {
       // another model moves him (spar-physics.js createMelee): position, heading, speed, alert and the slams
@@ -484,7 +535,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       actor.alert = d.alert
       actor.label = d.label
       if (d.hit) {
-        hit = d.hit
+        drivenHit = d.hit
         heavy = !!d.heavy
         age = 0
       }
@@ -522,7 +573,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     look += flinch * flinchLook
     parent.position.copy(actor.position).multiplyScalar(unit)
     parent.rotation.y = actor.yaw
-    if (dt > 0 && !control && !still) hit = advanceBody(lastStep, actor.alert, flinch, look) || hit
+    if (dt > 0 && !control && !still) advanceBody(lastStep, actor.alert, flinch, look, t)
     actor.age = age
     actor.heavy = heavy
     actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
@@ -547,8 +598,9 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       for (const k in signals) authored[k] = signals[k].map((v) => v / CRUMBLE_SIZE)
       shadow(actor.yaw, authored)
     }
-    if (hit || overlay.visible) dust(actor, signals, hit)
-    trees?.step(dt, parent, { gust: Math.max(actor.impact, 0.6 * shake) })
+    if (drivenHit) dust.launch(t, actor.position, actor.yaw, drivenHit === 1 ? leftHand : rightHand, heavy)
+    dust.draw(t, actor)
+    trees?.step(dt, parent, { gust: Math.max(actor.landing.impact, 0.6 * shake) })
   }
   function setGraph(graph) {
     const next = implicit(graph)

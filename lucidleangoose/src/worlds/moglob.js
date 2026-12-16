@@ -212,7 +212,7 @@ export async function moglob(world, sun) {
   // The Docklands model draws every building inside the model box; the cells
   // leave those out (londat build-cell-tiles.mjs --exclude docklands).
   const drawScale = governor.budgets.triangles < Infinity ? governor.drawScale : null
-  const view = await london(world, sun, false, false, { outerGround: !terrain, drawScale })
+  const view = await london(world, sun, false, false, { outerGround: !terrain, drawScale, footways: true })
   // Where the water shows, for the planar mirror's portal (engine/mirror-portal.js;
   // docs/draw-calls-20261214.md, section 9): the London extract's water (its
   // hole in the terrain, less its land) and where the plane passes over the

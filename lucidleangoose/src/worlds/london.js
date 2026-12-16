@@ -3,6 +3,7 @@ import { pierView, pierLights } from './greenland-pier.js'
 import { londonSplatKind, londonSplats, splatView } from './london-splats.js'
 import { boundDistrictRanges, districtRanges } from './district-ranges.js'
 import { londonContext } from './london-context.js'
+import { stepSurface } from '../engine/step-surface.js'
 import { wharfDetail } from './wharf-detail.js'
 import * as THREE from 'three'
 import { dressing, surface } from './londonLandscape.js'
@@ -336,7 +337,7 @@ export async function london(
   sun = [0.77, 0.43, -0.67],
   night = false,
   rooftops = false,
-  { outerGround = true, drawScale = null } = {},
+  { outerGround = true, drawScale = null, footways = false } = {},
 ) {
   const { add, animate, pin, scene } = world
   const photo = import.meta.env.BASE_URL + 'london/rgb2008.jpg'
@@ -401,7 +402,8 @@ export async function london(
   }
   world.setNight(night)
   layer('buildings', city)
-  layer('wharfDetail', wharfDetail(data, rooftops, reach(1100)))
+  if (footways && !rooftops) world.footways = stepSurface()
+  layer('wharfDetail', wharfDetail(data, rooftops, reach(1100), world.footways))
   layer('traffic', traffic(animate))
   for (const label of londonPins(data.geo, landmarks)) pin({ ...label, layer: 'buildings' })
   const viewpoints = [
