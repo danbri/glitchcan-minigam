@@ -289,7 +289,8 @@ function fan(defs) {
         hollow: [0.327, 0.462, 0.394, 0.341][i],
         sag: plus(
           -0.192,
-          plus(times(0.092, v('wind')), times(0.064, op('sin', plus(i * 1.23, times(3.04, v('time')))))),
+          // the free ripple on its own clock only on the ground: in the air the billow follows the beat (wind)
+          plus(times(0.092, v('wind')), times(times(0.064, op('sub', 1, v('airfoil'))), op('sin', plus(i * 1.23, times(3.04, v('time')))))),
         ),
       }),
     )

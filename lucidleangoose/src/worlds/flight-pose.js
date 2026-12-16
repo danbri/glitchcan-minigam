@@ -7,6 +7,7 @@ const { sin, cos, max, min, hypot } = Math
 const radians = Math.PI / 180
 const mix = (a, b, w) => a + (b - a) * w
 const clamp = (x, a, b) => min(b, max(a, x))
+const DOWN_WARP = (Math.PI - 0.58 * 2 * Math.PI) / (1 - Math.cos(0.58 * 2 * Math.PI))
 const smooth = (a, b, x) => {
   const u = clamp((x - a) / (b - a), 0, 1)
   return u * u * (3 - 2 * u)
@@ -75,7 +76,8 @@ export function applyFlightPose(s, pose, flight) {
   blend('airfoil', lift)
   blend('foldWings', 1 - open)
   blend('spread', clamp(0.57 + 0.44 * display + 0.2 * open + 0.08 * sin(2 * t), 0, 1))
-  blend('wind', 0.48 * sin(t * 2.05) - 0.94 * surge * load)
+  // in the air the sail's billow follows the beat alone (a free sway on its own clock read as a second, weaker flap)
+  blend('wind', (1 - lift) * 0.48 * sin(t * 2.05) - 0.94 * surge * max(load, 0.3 * lift))
   blend('beat', 0.15 * breath + 0.65 * display + 0.42 * beat * power)
   blend('wingRock', 2 * sin(t * 1.7))
   for (const sign of [1, -1]) {
@@ -84,11 +86,13 @@ export function applyFlightPose(s, pose, flight) {
     // Rotate from the shoulder. A short, fast power stroke loads each
     // membrane, then the outer digits spill air on recovery. A bank adds
     // differential incidence and a slight timing offset to each wing.
-    const phase =
-      flap - 0.145 * sin(2 * flap) + 0.085 * sin(flap) + sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
+    // One committed stroke a beat: the downstroke (phase 0 to pi) takes 58 % of the cycle, the upstroke is quicker
+    // (birds and bats: 55 to 60 % down); flap + k (1 - cos flap) with k = (pi - 0.58 2pi) / (1 - cos(0.58 2pi))
+    const phase = flap + DOWN_WARP * (1 - cos(flap)) + sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
     const velocity = sin(phase)
     const recovery = max(0, -velocity)
-    const amplitude = 3 + 44 * power
+    // a full stroke even at cruise power (at 3 + 44 x power a cruise beat was a 14 degree twitch)
+    const amplitude = 14 + 36 * power
     // Shorten the lower half of the stroke while the soles still skim a
     // landing. Changing the amplitude avoids snapping at a hard stop.
     const drop = min(amplitude, 9 + 36 * smooth(0.6, 1, air))
