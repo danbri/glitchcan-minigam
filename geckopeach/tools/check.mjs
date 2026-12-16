@@ -50,7 +50,7 @@ const check = (ok, msg) => {
 }
 const FS = 48000
 
-// 1. Tube. A lossless-ended uniform tube (radiation filter and side branch off)
+// 1. Tube. A lossless-ended uniform tube (radiation filter, side branch and walls off)
 //    resonates at odd quarter wavelengths; then, with every acoustic term on,
 //    the time-domain Tract's impulse response must equal the closed form.
 if (selected('tube')) {
@@ -58,7 +58,7 @@ if (selected('tube')) {
   const L = (n * SOUND_SPEED) / (FS * 2)
   const want = [1, 3, 5].map((k) => (k * SOUND_SPEED) / (4 * L))
   const keep = { ...ACOUSTIC }
-  Object.assign(ACOUSTIC, { radiation: 0, sideArea: 0 })
+  Object.assign(ACOUSTIC, { radiation: 0, sideArea: 0, wall: 0, hfLoss: 0 }) // yielding walls raise a uniform tube's F1 (558 to 580 Hz)
   const got = formantsCPU(new Float64Array(n).fill(3), FS, 3)
   Object.assign(ACOUSTIC, keep)
   check(got.every((g, i) => Math.abs(g - want[i]) < 15), `tube closed form ${got.map(Math.round)} vs ${want.map(Math.round)}`)

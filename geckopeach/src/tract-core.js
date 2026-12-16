@@ -65,7 +65,7 @@ export const ACOUSTIC = {
   // instead of 0, so near a closure F1 is damped instead of ringing low. Lumped every wallEvery junctions as a third
   // port (as the piriform branch), its load a first-order filter in w = z^2 with a delay of one audio sample.
   // wall: scale on the port admittance; 0 = off (rigid walls, as before).
-  wall: 0,
+  wall: 0.7,
   wallMass: 1.5, // g/cm^2
   wallRes: 1000, // dyn s/cm^3
   wallEvery: 3, // junctions
@@ -585,6 +585,8 @@ export class Tract {
     this.wS2Old = new Float64Array(nw)
     this.wS1New = new Float64Array(nw)
     this.wS2New = new Float64Array(nw)
+    this.wSw = new Float64Array(nw) // sqrt of the port area, per sample
+    this.wInv = new Float64Array(nw) // 2 / (sum of the three port areas), per sample
     // Glottal-end high shelf (ACOUSTIC.hfLoss): coefficients and state.
     this.shelf = glottalShelf(fs)
     this.shX = new Float64Array(2) // input and output two steps back, by step parity
@@ -658,6 +660,8 @@ export class Tract {
       this.wAw[j] = this.wAwOld[j] + (this.wAwNew[j] - this.wAwOld[j]) * f
       this.wS1[j] = this.wS1Old[j] + (this.wS1New[j] - this.wS1Old[j]) * f
       this.wS2[j] = this.wS2Old[j] + (this.wS2New[j] - this.wS2Old[j]) * f
+      this.wSw[j] = Math.sqrt(this.wAw[j])
+      this.wInv[j] = 2 / (this.wS1[j] * this.wS1[j] + this.wS2[j] * this.wS2[j] + this.wAw[j])
     }
   }
   // One step. glottal: source injected at the glottis.
@@ -704,13 +708,12 @@ export class Tract {
         const i = this.wj[j]
         const s1 = this.wS1[j]
         const s2 = this.wS2[j]
-        const aw = this.wAw[j]
-        const sw = Math.sqrt(aw)
+        const sw = this.wSw[j]
         const a = R[i - 1]
         const b = L[i]
         const m = q * nw + j
         const w = this.wIn[m]
-        const pj = (2 * (s1 * a + s2 * b + sw * w)) / (s1 * s1 + s2 * s2 + aw)
+        const pj = (s1 * a + s2 * b + sw * w) * this.wInv[j]
         oR[i] = s2 * pj - b
         oL[i] = s1 * pj - a
         const x = sw * pj - w
