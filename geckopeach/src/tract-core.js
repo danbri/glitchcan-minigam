@@ -662,7 +662,7 @@ export class Tract {
     const b = this.NA[1]
     this.nk[1] = (a - b) / (a + b)
     this.nt[1] = Math.sqrt(Math.max(0, 1 - this.nk[1] ** 2))
-    this.NG[0] = this.noseLoss(a)
+    this.NG[0] = this.noseLoss(Math.max(a, 0.05)) // velum port: area floor 0.05 cm^2 (as screened)
   }
   // Linear steps between two points on the unit circle stay inside it, so
   // the interpolated junction is passive too.
