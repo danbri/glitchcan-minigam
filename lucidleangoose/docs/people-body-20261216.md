@@ -71,10 +71,12 @@ Crowd cost, Node, ms a frame for the whole crowd update (`docs/people-body/cpu-*
   (`bodies` in the tier tables of `titan-crowd.js` and `street-crowd.js`); 2 bodies at Quest would halve the cost.
 - Census, Quest tier, build after (counts are exact): cw-street and titan-market-day are inside every budget except
   the two known overruns of cw-street (triangles 784957 > 750000, upload 880 KB > 512 KB; both listed as known in
-  `budgets.js` and the same before). The census's CPU column is software time (SwiftShader), relative only: see the
-  profiled pair below.
-
-CENSUS_PROFILE
+  `budgets.js`; the people do not add triangles or uploads). `docs/people-body/census-quest-after-20261216.md`.
+- Census with a CPU profile, titan-market-day at Quest, the build before and the build after: counts identical, no
+  budget over; profiled main-thread JS (software, SwiftShader, loaded container: relative only) 25.5 ms before and
+  21.8 ms after, so no rise shows above the noise. `docs/people-body/census-titan-market-before-20261216.md`,
+  `docs/people-body/census-titan-market-after-20261216.md`. The census camera of this scenario is not close to the
+  walkers, so it has few near people; the Node numbers above are the measure of the body cost.
 
 ## Before and after
 
