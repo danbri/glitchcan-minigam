@@ -17,7 +17,9 @@ export const VOICES = {
       CONS_KNOBS: { vOnsetVoicing: 0.5, vBurst: 4 },
       GESTURE_KNOBS: { lBodyDeg: 0.8, lBodyPlace: 0.5, lDur: 1.4, lLead: 0.04 },
       // Effort declination fitted to CMU ARCTIC bdl (first vowel +1.9 dB, last -4.1 dB re the median; skill "Prosody 2").
-      VOICE_KNOBS: { effortStart: 2.35, effortEnd: -2.35, effortFinal: -2.75 },
+      // Prosody 2 (skill "Prosody 2", 2026-12-16): his F0 declination as bdl's (5.4 st per phrase first to last), the
+      // accent peak earlier in the vowel, and his effort declination fitted to bdl (first vowel +1.9 dB, last -4.1 dB).
+      VOICE_KNOBS: { pitchTop: 3, declination: 5.5, finalLow: -5, accentAlign: 0.45, effortStart: 2.35, effortEnd: -2.35, effortFinal: -2.75 },
     },
   },
   // woman: her own vowel shapes, fitted near the man's (prior, lips at most 2.3 cm; train-vowels.mjs). Until
@@ -50,14 +52,14 @@ export const VOICE_KNOBS = {
   vowelSpeed: 1.38, // (harness run man-judgement16, 2026-12-16; was 1) multiplies the natural frequency of the four vowel shape modes (tongue body and jaw)
   // Pitch (planner.js, engine.js). Semitones (st) are about the voice's f0.
   accent: 1.37, // multiplies each voice's accent height (voice.accent, a fraction of f0; 0.2 x 1.37 = 4.2 st) (harness run man-judgement16, 2026-12-16; was 0.8)
-  accentAlign: 0.45, // accent peak, as a fraction of the stressed vowel (was 0.6; CMU ARCTIC bdl/slt peak early in the vowel; UTMOS22 man +0.04, skill "Prosody 2")
+  accentAlign: 0.6, // accent peak, as a fraction of the stressed vowel (man: 0.45 in VOICES.man.plan; skill "Prosody 2")
   accentStep: 1, // (harness run man-judgement16, 2026-12-16; was 0.88) downstep: each accent of a phrase is this share of the one before
   accentFall: 0.2, // s: fall time of an accent's bump after its peak (not the last accent of a phrase)
   nuclear: 1.0, // extra scale on the last accent of a phrase with more than one accent
-  pitchTop: 3, // st: the baseline at the start of a phrase (was 1; skill "Prosody 2")
-  declination: 5.5, // st: fall of the baseline over a phrase, at most (was 2.1; bdl falls 5.4 st first-to-last per phrase; skill "Prosody 2")
+  pitchTop: 1.0, // st: the baseline at the start of a phrase (man: 3, VOICES.man.plan)
+  declination: 2.1, // (harness run man-judgement16, 2026-12-16; was 2.5) st: fall of the baseline over a phrase, at most (man: 5.5)
   declinationRate: 1.6, // st per second: fall of the baseline in a short phrase
-  finalLow: -5, // st: end of the voicing of a statement (was -3; skill "Prosody 2")
+  finalLow: -3, // st: end of the voicing of a statement (man: -5)
   continuation: 1.2, // st above the baseline: end of a phrase before a comma
   questionRise: 1.35, // end of a question, times the voice's f0
   microprosody: 0.73, // (harness run man-judgement16, 2026-12-16; was 0.6) st: extra pitch at the start of a vowel after a voiceless obstruent, decays in 40 ms
@@ -78,8 +80,8 @@ export const VOICE_KNOBS = {
   effortStart: 1.4,
   effortEnd: -1.4,
   effortFinal: -0.6,
-  declLung: 0.3, // share of the declination dB made by lung pressure (0.3 = effortLung)
-  declRd: 1, // Rd follows the declination dB times this (1 = as the prominence effort)
+  declLung: 0, // share of the declination dB made by lung pressure (0.3 = as effortLung: UTMOS22 lower, skill "Prosody 2")
+  declRd: 0, // Rd follows the declination dB times this (1 = as the prominence effort: UTMOS22 lower)
   // Durations and reduction of weak vowels (planner.js), factors on the vowel's inherent duration.
   durSecondary: 0.85, // secondary stress
   durUnstressed: 0.77, // unstressed full vowel
