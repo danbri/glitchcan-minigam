@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--raw-light | --fade [--film] [--check]]]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--oblique] [--raw-light | --pan | --fade [--film] [--check]]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -27,7 +27,7 @@ const browser = await chromium.launch({
 try {
   const record = {
     revision: git('rev-parse', 'HEAD'),
-    changes: git('status', '--porcelain', '--', 'src', 'scripts/metal-study.mjs', 'scripts/pack-distance.mjs', 'scripts/pack-fade.mjs', 'docs/studies/02-metal/shot.json'),
+    changes: git('status', '--porcelain', '--', 'src', 'scripts/metal-study.mjs', 'scripts/pack-distance.mjs', 'scripts/pack-fade.mjs', 'scripts/pack-motion.mjs', 'docs/studies/02-metal/shot.json'),
     browser: browser.version(), shot, frames: [],
   }
   const page = await browser.newPage()

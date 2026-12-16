@@ -60,19 +60,25 @@ export async function comparePack(page, record, out) {
       fieldMode: stage.fieldMode, halfFields: stage.halfFields,
       back: back.toArray(), targetM: target.toArray(), sun: sun.toArray(),
       tests: [{ pixels: nearPx * 0.9, levels: ['near', 'mid'] }, { pixels: midPx * 0.9, levels: ['mid', 'far'] }] }
-    window.packFrame = async ({ pixels, eye, level, pack, dt }) => {
+    window.packFrame = async ({ pixels, eye, level, pack, dt, start, register }) => {
       const distance = p.body.H * focus / pixels
       camera.position.copy(target).addScaledVector(back, distance)
       camera.lookAt(target)
       camera.translateX(eye * ipd / 2)
+      if (register) camera.setViewOffset(width, height, -eye * ipd * focus / (2 * distance), 0, width, height)
       camera.updateMatrixWorld()
       p.px = pixels
+      if (start) {
+        p.lod = start
+        crowd.update({ dt: 0 })
+        crowd.update({ dt: FADE })
+      }
       p.lod = level
       p.dress.features = pack ? features : features & ~FEATURE.Pack
       if (dt == null) crowd.update({ dt: 0 })
-      const counts = crowd.update({ dt: dt ?? FADE })
+      const counts = crowd.update({ dt: start ? FADE / 2 : (dt ?? FADE) })
       for (const child of crowd.root.children) if (child.fieldFleet) child.fieldFleet.lights[0] = spec.light.lamp
-      if (level === 'hidden' ? counts.people !== 0 : counts.people !== 1 || p.dl !== level || (dt == null && (counts[level] !== 1 || counts.fading))) throw Error(JSON.stringify(counts))
+      if (level === 'hidden' ? counts.people !== 0 : counts.people !== 1 || p.dl !== level || (!start && dt == null && (counts[level] !== 1 || counts.fading))) throw Error(JSON.stringify(counts))
       const ch = stage.timing.channel('page')
       ch.draws.reset()
       ch.triangles.reset()
@@ -93,6 +99,10 @@ export async function comparePack(page, record, out) {
     return shot
   }, { spec: record.shot, ipd, meshScale, oblique })
   record.setup = { ...setup, threshold }
+  if (process.argv.includes('--pan')) {
+    const { measureMotion } = await import('./pack-motion.mjs')
+    return measureMotion(page, record, out)
+  }
   if (process.argv.includes('--fade')) {
     const { measureFade } = await import('./pack-fade.mjs')
     return measureFade(page, record, out)
