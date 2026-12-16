@@ -1,0 +1,11 @@
+runs/L parakeet-tdt
+runs/L whisper-small
+runs/L moonshine-base
+runs/L hubert-large
+runs/L mos
+runs/L15 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/l15.json
+runs/L15 parakeet-tdt
+runs/L15 whisper-small
+runs/L15 moonshine-base
+runs/L15 hubert-large
+runs/L15 mos

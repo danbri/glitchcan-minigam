@@ -1,0 +1,15 @@
+runs/base render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/none.json
+runs/V render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/v15.json
+runs/L render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/l2d.json
+runs/VL render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/vl.json
+runs/base parakeet-tdt
+runs/V parakeet-tdt
+runs/V whisper-small
+runs/V moonshine-base
+runs/V hubert-large
+runs/V2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/v2.json
+runs/V2 parakeet-tdt
+runs/V2 whisper-small
+runs/V2 moonshine-base
+runs/V2 hubert-large
+runs/V2 mos
