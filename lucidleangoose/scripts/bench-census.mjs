@@ -123,6 +123,8 @@ export const INSTRUMENT = () => {
       topology: null,
       bufferless: false,
       screen: 0,
+      screenArea: 0,
+      scissor: null,
     }
     C.frame.passes.push(r)
     rec.set(pass, r)
@@ -144,6 +146,12 @@ export const INSTRUMENT = () => {
     }
     return sp.call(this, p)
   }
+  const ssr = P.setScissorRect
+  P.setScissorRect = function (x, y, w, h) {
+    const r = rec.get(this)
+    if (r) r.scissor = x === 0 && y === 0 && w === r.w && h === r.h ? null : [w, h]
+    return ssr.call(this, x, y, w, h)
+  }
   for (const name of ['draw', 'drawIndexed']) {
     const f = P[name]
     P[name] = function (v, n = 1, ...rest) {
@@ -152,7 +160,10 @@ export const INSTRUMENT = () => {
         r.draws++
         r.triangles += tri(r.topology, v, n ?? 1)
         // a full-screen triangle: every pixel of the pass runs the fragment shader once
-        if (name === 'draw' && v === 3 && (n ?? 1) === 1 && r.bufferless) r.screen++
+        if (name === 'draw' && v === 3 && (n ?? 1) === 1 && r.bufferless) {
+          r.screen++
+          r.screenArea += r.scissor ? r.scissor[0] * r.scissor[1] : r.w * r.h
+        }
       }
       return f.call(this, v, n, ...rest)
     }
@@ -360,7 +371,7 @@ export function frameSummary(frames, width, height) {
       pixelPasses += (p.w * p.h) / px
       if (p.draws === 1 && p.triangles <= 2) fullscreen++
       screenDraws += p.screen ?? 0
-      screenPx += ((p.screen ?? 0) * p.w * p.h) / px
+      screenPx += (p.screenArea ?? (p.screen ?? 0) * p.w * p.h) / px
       if (!p.colors && p.depth) depthOnly++
       if (!main || p.draws > main.draws) main = p
     }
@@ -425,7 +436,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
   const result = { scenario: scenario.id, tier, route: scenario.route }
   const log = (m) => o.verbose && console.log('  ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s ' + m)
   try {
-    await page.goto(url)
+    await page.goto(url, { timeout: 300_000 }) // a loaded machine can take minutes to load the page
     await page.waitForFunction(() => window.ready && window.player?.world && window.lucidGoose?.bench && window.__census, null, { timeout: cap * 1000, polling: 1000 })
     await page.evaluate((scale) => {
       const s = document.getElementById('resolution')

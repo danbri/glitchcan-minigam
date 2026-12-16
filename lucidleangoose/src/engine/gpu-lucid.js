@@ -349,11 +349,70 @@ function program(mesh) {
   return { code: code + '\nfn lucidMap(p:vec3f)->vec4f{return field(p).wxyz;}' }
 }
 
+// The cover of a field's box (state: clip at 0, lower at 64, upper at 68, the box in the mesh's space) in a
+// width x height target: 0 outside the view (all eight corners beyond one side plane, or behind the eye),
+// 2 in front of the eye (rect: x, y, w, h of its screen rectangle, 2 pixels of margin), 1 otherwise (the
+// box crosses the eye plane: the whole target). Without a size, 1 unless outside.
+const corner = new Float64Array(32)
+export function boxCover(state, width, height, rect) {
+  let left = 0,
+    right = 0,
+    below = 0,
+    above = 0,
+    behind = 0
+  for (let i = 0; i < 8; i++) {
+    const x = state[i & 1 ? 68 : 64],
+      y = state[i & 2 ? 69 : 65],
+      z = state[i & 4 ? 70 : 66]
+    const cx = state[0] * x + state[4] * y + state[8] * z + state[12]
+    const cy = state[1] * x + state[5] * y + state[9] * z + state[13]
+    const cw = state[3] * x + state[7] * y + state[11] * z + state[15]
+    corner[i * 4] = cx
+    corner[i * 4 + 1] = cy
+    corner[i * 4 + 3] = cw
+    if (cx < -cw) left++
+    if (cx > cw) right++
+    if (cy < -cw) below++
+    if (cy > cw) above++
+    if (cw <= 0) behind++
+  }
+  if (left === 8 || right === 8 || below === 8 || above === 8 || behind === 8) return 0
+  if (behind || !(width > 0 && height > 0)) return 1
+  let x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity
+  for (let i = 0; i < 8; i++) {
+    const w = corner[i * 4 + 3]
+    const nx = corner[i * 4] / w,
+      ny = corner[i * 4 + 1] / w
+    if (nx < x0) x0 = nx
+    if (nx > x1) x1 = nx
+    if (ny < y0) y0 = ny
+    if (ny > y1) y1 = ny
+  }
+  if (!(Number.isFinite(x0) && Number.isFinite(x1) && Number.isFinite(y0) && Number.isFinite(y1))) return 1
+  // NDC y up, framebuffer y down
+  const px0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * width) - 2)
+  const px1 = Math.min(width, Math.ceil((x1 * 0.5 + 0.5) * width) + 2)
+  const py0 = Math.max(0, Math.floor((0.5 - y1 * 0.5) * height) - 2)
+  const py1 = Math.min(height, Math.ceil((0.5 - y0 * 0.5) * height) + 2)
+  if (px1 <= px0 || py1 <= py0) return 0
+  rect[0] = px0
+  rect[1] = py0
+  rect[2] = px1 - px0
+  rect[3] = py1 - py0
+  return 2
+}
+
 export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
   const entries = new Map()
   const place = new Vector3()
   const clip = new Matrix4()
   const inv = new Matrix4()
+  const rect = [0, 0, 0, 0]
+  // drawn: fields drawn; culled: box outside the view; scissored: drawn inside the box's screen rectangle
+  const stats = { drawn: 0, culled: 0, scissored: 0 }
   const makeBuffer = (data) =>
     device.createBuffer({
       label: 'Lucid live state',
@@ -387,7 +446,7 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
     return {
       field: mesh.lucidField,
       dispose,
-      draw(pass, vp, fog, light) {
+      draw(pass, vp, fog, light, width, height) {
         mesh.updateWorldMatrix(true, false)
         const model = mesh.matrixWorld
         clip.multiplyMatrices(vp, model).toArray(state)
@@ -433,11 +492,24 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
         state[83] = fog?.density ?? 0
         state[84] = fog?.near ?? 0
         state[85] = fog?.far ?? 0
+        // The fragment shader discards every ray that misses the field's box: a box outside the view is not
+        // drawn, and a box in front of the eye is drawn in its screen rectangle only. Same image, fewer fragments.
+        const cover = boxCover(state, width, height, rect)
+        if (cover === 0) {
+          stats.culled++
+          return
+        }
         device.queue.writeBuffer(viewBuffer, 0, state)
         if (params) device.queue.writeBuffer(params, 0, data)
         pass.setPipeline(pipe)
         pass.setBindGroup(0, group)
+        if (cover === 2) pass.setScissorRect(rect[0], rect[1], rect[2], rect[3])
         pass.draw(3)
+        if (cover === 2) {
+          pass.setScissorRect(0, 0, width, height)
+          stats.scissored++
+        }
+        stats.drawn++
       },
     }
   }
@@ -453,9 +525,10 @@ export function createLucidGPU(device, format, depthFormat = DEPTH_FORMAT) {
           entries.set(mesh, entry)
         }
         const light = world.globe ? lightAt(world.globe, world.sky, place.setFromMatrixPosition(mesh.matrixWorld)) : null
-        entry.draw(pass, view.vp, world.scene.fog, light)
+        entry.draw(pass, view.vp, world.scene.fog, light, view.width, view.height)
       })
     },
+    stats,
     dispose() {
       for (const entry of entries.values()) entry.dispose()
     },
