@@ -12,11 +12,11 @@ Owner direction: performance first, then beauty; SDF first; no switches for old 
 
 Links (live after a release of `app/`):
 
-- The chamber: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10&time=2026-12-15T12:00Z
-- The chamber at night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10&time=2026-12-15T23:00Z
-- The breath: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10&event=squibb-hearth.breathe
-- The crater from above, night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211&lat=38.7937&range=260&heading=210&pitch=35&time=2026-12-15T23:00Z
-- The crater from above, day: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211&lat=38.7937&range=150&heading=210&pitch=70&time=2026-12-15T12:00Z
+- The chamber: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211035&lat=38.793664&height=521.38&body=earth-1&range=14&heading=150&pitch=10&time=2026-12-15T12:00Z
+- The chamber at night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211035&lat=38.793664&height=521.38&body=earth-1&range=14&heading=150&pitch=10&time=2026-12-15T23:00Z
+- The breath: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211035&lat=38.793664&height=521.38&body=earth-1&range=14&heading=150&pitch=10&event=squibb-hearth.breathe
+- The crater from above, night: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=150&pitch=35&time=2026-12-15T23:00Z
+- The crater from above, day: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=150&heading=150&pitch=70&time=2026-12-15T12:00Z
 
 ## 1. Where the time went (field profile)
 

@@ -28,7 +28,7 @@ Live: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view
   rooftop stand has its own Squibb and Crumble on the roof of One Canada Square. It is the placed record
   `rooftop-stand` (commit e86c9816), gated on the story variable `rooftop_stand`, so the patrol is the normal state and
   the stand shows only when asked for, for example
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.28&range=95&heading=225&pitch=8&vars=rooftop_stand:true
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true
 
 ## Flight
 

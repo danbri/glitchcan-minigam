@@ -16,7 +16,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PLACED, placedLink } from '../src/engine/placed-scenes.js'
+import { PLACED, placedAt, placedBodies, placedLink } from '../src/engine/placed-scenes.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const arg = (n) => {
@@ -151,7 +151,8 @@ await page.evaluate(() => (window.player.paused = !window.player.paused))
 // 2. list_places names both, on Earth, with their links.
 const places = await page.evaluate(() => window.lucidGoose.tools.call('list_places', {}))
 const placedRows = (places.places ?? places).filter?.((p) => p.kind === 'placed') ?? []
-check('list_places gives the ungated placed scenes on Earth', placedRows.length === PLACED.filter((p) => !p.gate && p.body === 'earth').length && placedRows.every((p) => p.body === 'earth' && p.link.startsWith('#moglob?')), placedRows.map((p) => [p.id, p.link]))
+// a row on each body of each ungated scene (section 0h: the patrol on both Earths, Squibb's home on Earth -1)
+check('list_places gives the ungated placed scenes on their Earth', placedRows.length === PLACED.filter((p) => !p.gate).reduce((n, p) => n + placedBodies(p).length, 0) && placedRows.every((p) => p.link.startsWith('#moglob?') && /body=earth-1/.test(p.link) === (p.body === 'earth-1')), placedRows.map((p) => [p.id, p.body, p.link]))
 
 // 3. Travel to the fox fight by its link, in the same world (no scene load).
 await page.evaluate(() => (window.__placedWorld = window.player.world))
@@ -314,12 +315,13 @@ async function oneEarth() {
   const view8 = await tool('get_view', {})
   // The ground there from the GLO-90 tiles (the crater terrace, about 735 m), not the ETOPO relief or a reading along the
   // leaning frame y (653 m, before world.groundHeightAt).
-  check('Stromboli stands on its GLO-90 tiles (not the ETOPO relief)', view8.target && view8.target.lon > 15.2 && view8.target.lon < 15.22 && view8.target.height_m > 690, { target: view8.target })
+  check('Stromboli stands on its GLO-90 tiles (not the ETOPO relief)', view8.target && Math.abs(view8.target.lon) > 15.2 && Math.abs(view8.target.lon) < 15.22 && view8.target.height_m > 690, { target: view8.target })
   // From 4 km: the island on its tiles (a view of the terrace close up is one flat colour: no ground image there).
-  await tool('go_to', { lon: 15.211, lat: 38.7937, range_m: 4000, heading_deg: 160, pitch_deg: 30, animate: false })
+  // (on Earth -1 since section 0h: Earth -1's lon, placedAt)
+  await tool('go_to', { ...placedAt(hearth), range_m: 4000, heading_deg: 160, pitch_deg: 30, animate: false })
   await shotAs('stromboli')
   // 4 km is past the scene's leave radius (2.2 km): back to the terrace, and the scene streams in again.
-  await tool('go_to', { lon: hearth.anchor.lon, lat: hearth.anchor.lat, range_m: hearth.view.range, heading_deg: hearth.view.heading, pitch_deg: hearth.view.pitch, animate: false })
+  await tool('go_to', { ...placedAt(hearth), range_m: hearth.view.range, heading_deg: (360 - hearth.view.heading) % 360, pitch_deg: hearth.view.pitch, animate: false })
   check("Squibb's home streams in again from the terrace", await until('squibb-hearth', 'active', 180000), await stats())
   // Down the shaft: a point in the chamber, from the frame metres of the anchor.
   const inside = await page.evaluate(() => {

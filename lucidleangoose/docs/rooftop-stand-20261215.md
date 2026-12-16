@@ -14,15 +14,15 @@ Open it. The stand is gated on the story variable `rooftop_stand` (true): Canary
 FINK story, `set_story_var` or a link asks for it (`vars=rooftop_stand:true`, which also starts the attacks).
 
 - The stand, wide shot from 25 Canada Square:
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.27&range=95&heading=225&pitch=8&vars=rooftop_stand:true
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true
 - Squibb at his most aggressive, chase camera, 40 gulls:
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.27&range=95&heading=225&pitch=8&vars=rooftop_stand:true&shot=chase&aggression=0.9&gulls=40
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true&shot=chase&aggression=0.9&gulls=40
 - Low shot up at Crumble from the tier roof, at golden hour:
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.27&range=95&heading=225&pitch=8&vars=rooftop_stand:true&shot=low&time=2026-12-15T15:15
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true&shot=low&time=2026-12-15T15:15
 - A new attack run at once, camera on Crumble:
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.27&range=95&heading=225&pitch=8&vars=rooftop_stand:true&event=rooftop-stand.attack&shot=crumble
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true&event=rooftop-stand.attack&shot=crumble
 - The phone tier (14 gulls), as the captures:
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.27&range=95&heading=225&pitch=8&vars=rooftop_stand:true&tier=ios-phone
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true&tier=ios-phone
 
 ## 1. Answer first: no keyed limb motion
 

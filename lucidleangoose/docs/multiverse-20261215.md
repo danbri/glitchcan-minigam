@@ -260,7 +260,7 @@ Second slice of section 0a. Three more places are built; `#arctic` and `#sparrin
      `variables.read`; the guest adapter (finkgame SDK) takes `variable-changed` and calls `storyVars.set(name,
      value)`. The story's ink sets the VAR when the person is ready (for example after the Rookstorm chapter); the
      world needs no other change, because the gates already listen to the store.
-- Link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8&vars=ready_for_wizards:true
+- Link: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.020109&lat=51.502598&height=157.8&body=earth-1&range=80&heading=10&pitch=8&vars=ready_for_wizards:true
 - Known limit: `get_view`'s `share_url` gives lon and lat, so reopening it frames the street under the roofs, not
   the roofs; the registry link (`point=`) frames the roofs.
 
@@ -327,9 +327,9 @@ What is built:
 - **Squibb:** the `#dragon` builder runs unchanged in the sub-world (`dragon(sub, squibb)`, no copy), resting by the
   pool; the event `wake` (within 80 m, again after 300 s) makes it look up at the person.
 - Links: from above
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211&lat=38.7937&range=260&heading=160&pitch=35
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=200&pitch=35
   and in the chamber
-  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1341292.4,-264329.2,1228331.7&range=14&heading=210&pitch=10
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211035&lat=38.793664&height=521.38&body=earth-1&range=14&heading=150&pitch=10
 
 **Fixed on the way: placed scenes that waited for ever.** In a long session (the whole browser check: Greenland
 Dock, Ken Wood, Canary Wharf, then Stromboli) the fox fight and Squibb's home stayed `deferred`: the streamed tiles
@@ -501,7 +501,7 @@ Browser check (scratch probe on the build of 1fc37886): the scene active at Stro
 Squibb (`character`, `dragon`) and one fire; the event `breathe` gave `Breathing fire`, fire 1.0; no page errors. The
 chamber link's `share_url` keeps the depth (`height=522.3`, the target's height in metres, 2 m over the chamber floor; written because the target is more
 than 15 m off the ground reading, so the link reopens the chamber, not the terrace):
-https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=15.211035&lat=38.793664&height=522.3&range=14&heading=221&pitch=5&time=day
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-15.211035&lat=38.793664&height=522.3&body=earth-1&range=14&heading=139&pitch=5&time=day
 (the bench link with `point=` works too). Seen at phone size: the rock is a warm dark brown with no daylight, Squibb
 is lit from its mouth and the pool. Faults seen: the 9 embers read as flat pale cream discs (their emission
 saturates the finish; tone them down), and the two views from above (260 m and 150 m, pitch 70) are one olive
