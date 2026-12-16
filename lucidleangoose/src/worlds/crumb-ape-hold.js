@@ -4,9 +4,13 @@ import { createSegmentLoad } from '../engine/characters/segment-load.js'
 import { createPointGrip } from '../engine/characters/point-grip.js'
 import { createApeReach } from './crumb-ape-reach.js'
 
-export function createApeHold({ hz, side, point, mass, base, mode = 'feedback', maxForce, method,
+// A posture to try on a heavy, high reach. Keep the unloaded reach as
+// the control. Neither the grip nor the muscles gain strength.
+export const highPosture = Object.freeze({ start: 1.65, duration: 0.78, back: 0.055, pitch: 0.04 })
+
+export function createApeHold({ hz, side, point, mass, base, mode = 'feedback', maxForce, method, posture,
   gain = 1, period = 0.44, damping }) {
-  const reach = createApeReach({ hz, side, point, base, mode })
+  const reach = createApeReach({ hz, side, point, base, mode, posture })
   const parcel = mass ? createPointGrip({ mass, target: point, maxForce, method }) : null
   const load = createSegmentLoad(reach.sim, reach.grip, parcel?.step)
   reach.sim.solve.loads = [load]

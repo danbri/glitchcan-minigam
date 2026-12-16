@@ -20,6 +20,14 @@ older sizing and material notes.
   to very large human scale with credible great ape anatomy and movement.
   Make two human models from the Voyager reference in the manner of
   a painterly Renaissance anatomy study. Keep the models usable between apps.
+  Dan clarified that the figures are two unclothed adults from the Voyager
+  Golden Record or Pioneer plaque. Simplified genital anatomy is fine.
+  Give fat, muscle, tendons and joints particular attention. Compare the
+  [four layers](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#fat).
+* **Research.** Review physical models for games, effects, XR and
+  telepresence, including bones, joints, muscle, fat, skin and internal
+  sensations. Choose abstractions that work across characters. See the
+  [review and source notes](physical-characters-20261216.md).
 * **Movement and play.** The ape needs to shift weight, turn, accelerate
   and avoid a yellow taxi. Pick up foxes, parking bots and loose car parts.
   Carry, juggle, release and throw them in encounters with swooping dragons

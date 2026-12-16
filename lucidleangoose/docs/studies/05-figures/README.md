@@ -259,8 +259,53 @@ velocity and checks that opening preserves it.
 At three fresh positions with the heaviest parcel, 12 of 18 passed.
 All six **High** trials at [±0.27, 0.80, 0.88] m held the weight but
 missed the target by 59–91 mm in the final half second. The elbow
-flexor reached full activation. Check a change of posture or two-hand
-support before raising muscle strength. Keep the heavy case visible.
+flexor reached full activation. Use these failures as the control below.
+
+### Holding high
+
+[Try the high hold in 3D](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?task=hold&posture=high).
+Select **Start 3D**, then **Skip to hold**. Switch **Shift back and lower
+the shoulders** off and on. Each change replays the simulation to the
+same instant. Watch the angle at the elbow and the height of the weight.
+
+| Neutral · 87 mm from target | Adjusted · 1 mm from target |
+| --- | --- |
+| ![Neutral posture, the weight hangs low](high-neutral.jpg) | ![The shoulders move back and the weight rises](high-shift.jpg) |
+
+Both images show the left hand at 5.50 s, 72 Hz, with the same camera
+and a 35.5 kg test weight. Distances are from the pad to the target in
+three dimensions. The handle still uses a single compliant contact on
+the folded hand. This test does not demonstrate a grasp.
+
+Change the balance target 55 mm towards the heels and request 0.04 rad
+of forward pitch. Start at 1.65 s and blend over 0.78 s. The trunk can
+move freely. Both runs use the same muscle strength, damping and grip.
+An arm muscle can still reach full activation.
+
+| High target · both hands at 60, 72 and 90 Hz | Passed | Worst error over 3 s | Worst error in final 0.5 s | Least loaded margin |
+| --- | ---: | ---: | ---: | ---: |
+| Neutral | 0/6 | 107.05 mm | 90.92 mm | 50.81 mm |
+| 80 mm back alone | 2/6 | 15.95 mm | 3.66 mm | 85.71 mm |
+| 55 mm back with pitch | 6/6 | 16.77 mm | 1.36 mm | 85.96 mm |
+| Same move starting at 1.20 s over 1.25 s | 5/6 | 22.72 mm | 10.67 mm | 87.85 mm |
+
+The 80 mm move looks best by peak error alone. It fails the support
+check during approach or after release in four runs. The earlier move
+also fails that check after release in one run. Measure all 5,040
+contact steps over seven seconds. Once the reaching hand is free,
+check for three loaded supports and a positive balance margin. Require
+the hand to be free after 2.5 s. At 3 s start the loaded checks above,
+including distance at transfer. At 6 s release the weight. Check its
+velocity against free fall on the first free step, then check it lands
+within a second.
+
+[All 120 trials](ape-posture.json) include two targets held out of
+tuning. At [±0.30, 0.79, 0.90] m the shift took the pass count from
+1/6 to 6/6. At [±0.29, 0.81, 0.86] m it went from 0/6 to 2/6. The
+worst adjusted miss there was 45.4 mm. At the original far target it
+cost one good approach. Offer this comparison only for the heavy,
+anticipated High hold. Test feedback from elbow effort and ground
+support before using it elsewhere.
 
 ### Repeat
 
@@ -272,11 +317,13 @@ node scripts/ape-bench.mjs > docs/studies/05-figures/ape-gait.json
 node scripts/ape-reach.mjs > docs/studies/05-figures/ape-reach.json
 node scripts/ape-support.mjs > docs/studies/05-figures/ape-support.json
 node scripts/ape-hold.mjs > docs/studies/05-figures/ape-hold.json
+node scripts/ape-posture.mjs > docs/studies/05-figures/ape-posture.json
 node --test --test-isolation=none tests/segment-load.test.js tests/ape-hold.test.js
 node --test --test-isolation=none tests/ape-reach.test.js tests/crumb-ape.test.js tests/effort.test.js tests/greeting.test.js
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/ape-shots.json --out /tmp/ape
 node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
 CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs --capture-hold
+CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs --capture-posture
 CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 ```
 

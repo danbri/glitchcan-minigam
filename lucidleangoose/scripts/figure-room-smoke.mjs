@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { writeFileSync } from 'node:fs'
 
-const capture = process.argv.includes('--capture-hold')
+const compare = process.argv.includes('--capture-posture')
+const capture = compare || process.argv.includes('--capture-hold')
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
@@ -28,7 +29,21 @@ async function open(query) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
 try {
-  if (capture) {
+  if (compare) {
+    await open('task=hold&posture=high')
+    for (const adjusted of [true, false]) {
+      if (adjusted) await page.click('#loaded')
+      else await page.uncheck('#adjust')
+      await page.waitForSelector('#display:not([aria-busy])', { timeout: 90000 })
+      const status = await page.textContent('#status')
+      assert.match(status, /5\.50 s.*held.*3 supports/)
+      assert.equal(Number(status.match(/(\d+) mm to target/)[1]) < 3, adjusted)
+      const file = adjusted ? 'high-shift.jpg' : 'high-neutral.jpg'
+      const data = await page.locator('#display').evaluate(c => c.toDataURL('image/jpeg', 0.95))
+      writeFileSync('docs/studies/05-figures/' + file, Buffer.from(data.split(',')[1], 'base64'))
+      console.log(file, status)
+    }
+  } else if (capture) {
     await open('view=ape')
     await page.selectOption('#task', 'hold')
     await page.click('#loaded')
@@ -100,13 +115,29 @@ try {
     assert.match(high, /held/)
     assert.ok(Number(high.match(/(\d+) mm to target/)[1]) > 25)
     console.log(high)
+    await page.check('#adjust')
+    await page.waitForSelector('#display:not([aria-busy])')
+    const adjusted = await page.textContent('#status')
+    console.log('adjusted', adjusted)
+    assert.match(adjusted, /5\.50 s.*held.*3 supports/)
+    assert.ok(Number(adjusted.match(/(\d+) mm to target/)[1]) < 3)
+    await page.uncheck('#adjust')
+    await page.waitForSelector('#display:not([aria-busy])')
+    assert.equal(await page.textContent('#status'), high)
     await page.selectOption('#distance', '0.74')
+    assert(await page.isHidden('#postureControl'))
     await page.selectOption('#side', '-1')
     await page.selectOption('#mass', '17.75')
     await page.click('#loaded')
     await page.waitForSelector('#display:not([aria-busy])')
     assert.match(await page.textContent('#status'), /5\.50 s.*held.*17\d N grip/)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await open('task=hold&posture=high')
+    assert.equal(await page.inputValue('#distance'), 'high')
+    assert(await page.isChecked('#adjust'))
+    await page.click('#loaded')
+    await page.waitForSelector('#display:not([aria-busy])')
+    assert.equal(await page.textContent('#status'), adjusted)
   }
   assert.deepEqual(errors, [])
 } finally {

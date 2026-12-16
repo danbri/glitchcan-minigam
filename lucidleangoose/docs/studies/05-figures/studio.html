@@ -79,7 +79,11 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <select id="distance" aria-label="Target position"><option value="0.74">Near</option><option value="0.91" selected>Far</option><option value="high">High</option></select></div>
 <div class="row"><label><input type="checkbox" id="expect" checked> Anticipate weight</label>
 <button id="loaded">Skip to hold</button></div>
-<p class="caption">The weight passes to Crumb at 3 s. He releases it at 6 s. The grip acts at one point on his folded hand. Try High to see how far the hand falls short under load.</p>
+<div id="postureControl" hidden>
+<label><input type="checkbox" id="adjust"> Shift back and lower the shoulders</label>
+<p class="caption">Switch posture at any frame. The solver replays to the same instant. Compare the hand error at 5.5 s.</p>
+</div>
+<p class="caption">The weight passes to Crumb at 3 s. He releases it at 6 s. The grip acts at one point on his folded hand. Choose High, 35.5 kg and Anticipate weight to compare postures.</p>
 </div>
 </div>
 <div id="pace">
@@ -116,6 +120,16 @@ if (ape && params.get('task') === 'hold') {
   byId('caption').textContent = 'Studio capture · 35.5 kg in the left hand'
   byId('still').src = 'hold.jpg'
   byId('still').alt = 'Crumb holds an orange test weight with three limbs on the ground'
+  if (params.get('posture') === 'high') {
+    byId('intro').textContent = 'Start 3D and skip to the hold. Switch the shoulder adjustment off and on. Watch the orange weight and the distance from the hand to the target.'
+    byId('still').src = 'high-shift.jpg'
+    byId('still').alt = 'Crumb shifts back to hold an orange weight high in his left hand'
+    byId('caption').textContent = 'High hold · 5.50 s · 1 mm to target · '
+    const neutral = document.createElement('a')
+    neutral.href = 'high-neutral.jpg'
+    neutral.textContent = 'Compare neutral posture (87 mm)'
+    byId('caption').append(neutral)
+  }
 }
 const layer = byId('layer'), camera = byId('target')
 const focus = ['pair', 'palm', 'foot', 'knee']

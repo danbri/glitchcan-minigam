@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createPointGrip } from '../src/engine/characters/point-grip.js'
 import { holdTrial } from '../scripts/ape-hold.mjs'
+import { postureTrial } from '../scripts/ape-posture.mjs'
+import { highPosture } from '../src/worlds/crumb-ape-hold.js'
 
 const target = [0.36, 0.6, 0.91]
 const h = 1 / 720
@@ -84,4 +86,42 @@ test('the published hold sweep covers both hands, control rates, distances and e
       assert.equal(r.releaseError, r.mass ? 0 : null)
     }
   }
+})
+
+test('the high reach keeps three supports through transfer and release with the smaller shift', () => {
+  const target = { point: [0.27, 0.8, 0.88], hz: 72, side: 1, mass: 35.5 }
+  const folded = postureTrial(target)
+  const back = postureTrial({ ...target, posture: { ...highPosture, back: 0.08, pitch: 0 } })
+  const lower = postureTrial({ ...target, posture: highPosture })
+  assert.ok(folded.held && !folded.pass && folded.latePad > 0.05)
+  assert.ok(back.held && back.bad === 0 && back.peakPad < 0.025)
+  assert.ok(!back.pass && back.phases.reach.bad > 0 && back.phases.release.bad > 0)
+  assert.ok(lower.pass && lower.latePad < 0.003)
+  assert.ok(lower.transfer.z < folded.transfer.z - 0.04)
+  assert.ok(lower.transfer.pitch > folded.transfer.pitch)
+  assert.ok(lower.peak < 500 && !lower.limited)
+})
+
+test('the stance comparison preserves both the useful adjustment and its limits', () => {
+  const file = new URL('../docs/studies/05-figures/ape-posture.json', import.meta.url)
+  const { postures, rows } = JSON.parse(readFileSync(file))
+  assert.deepEqual(postures.lower, highPosture)
+  assert.equal(rows.length, 120)
+  const high = rows.filter(r => r.point[1] === 0.8 && r.point[2] === 0.88)
+  for (const hz of [60, 72, 90]) for (const side of [-1, 1]) {
+    const group = high.filter(r => r.side === side && r.hz === hz)
+    assert.equal(group.length, 4)
+    const adjusted = group.find(r => r.series === 'lower')
+    assert.ok(adjusted.pass && adjusted.peakPad < 0.025 && adjusted.latePad < 0.002)
+    assert.ok(adjusted.minMargin > 0.08 && adjusted.releaseError === 0)
+    assert.equal(adjusted.phases.reach.steps, 2160)
+    assert.equal(adjusted.phases.release.steps, 720)
+    for (const phase of Object.values(adjusted.phases)) {
+      assert.ok(phase.free > 0 && phase.bad === 0 && phase.minMargin > 0)
+    }
+    assert.ok(!group.find(r => r.series === 'neutral').pass)
+  }
+  const far = rows.filter(r => r.point[2] === 0.91)
+  assert.ok(far.some(r => r.series === 'lower' && r.phases.reach.bad > 0))
+  assert.ok(far.filter(r => r.series === 'neutral').every(r => r.pass))
 })
