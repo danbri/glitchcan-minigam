@@ -97,6 +97,10 @@ export function createAnatomy(body, { soft = null } = {}) {
   const neck = { name: 'neck', angle: head.pitch.rest, rate: 0, rest: head.pitch.rest, lo: head.pitch.lo, hi: head.pitch.hi, inertia: head.mass * head.length ** 2, torque: 0 }
   const yaw = { name: 'yaw', angle: 0, rate: 0, rest: 0, lo: head.yaw.lo, hi: head.yaw.hi, inertia: head.mass * head.radius ** 2 * 0.8, torque: 0 }
   joints.push(neck, yaw)
+  // the drive's goals per joint, read once a frame (step): angle (NaN none), servo gains, torque; and the motor's
+  // scratch (the torque wanted, the agonists' capacity). Numbers on the joints, not Maps or string keys per substep:
+  // the people's motor spent a fifth of its time in them
+  for (const j of joints) Object.assign(j, { dA: NaN, dKp: NaN, dKd: 0, dT: 0, want: 0, cap: 0 })
   const jointByName = Object.fromEntries(joints.map((j) => [j.name, j]))
 
   // Muscles: one joint each, a constant moment arm r and sign s; muscle-tendon
@@ -583,8 +587,8 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (let k = 0; k < nj; k++) {
       const j = list[k]
       // the goal angle: a whole-body controller's (drive.angle: the people's planner) or the CPG's
-      const da = drive?.angle?.[j.name]
-      const c = da != null ? da : j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
+      const da = drive ? j.dA : NaN
+      const c = da === da ? da : j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
       // the angle the joint will have when the muscles have answered (o.predict seconds of its rate ahead)
       const base = j.angle + (o.predict ?? 0) * j.rate
       const d = base - j.angle + (share > 0 || o.swingNull == null ? o.null ?? 1 : o.swingNull) * (c - base)
@@ -900,8 +904,6 @@ export function createAnatomy(body, { soft = null } = {}) {
   // each can give now (moment arm x peak force x force-length); a muscle never gives more than all of itself.
   // drive.pd { name: [kp, kd] } (1/s^2, 1/s): a fast move (a swat) adds a joint-space servo toward the target angle,
   // per substep, scaled by the joint's inertia, to the feed-forward torque: the muscles still give it
-  const capacity = new Map(),
-    wanted = new Map()
   function motor(h) {
     if (solveOpts) {
       for (const j of joints) (j.ffCap = 0), (j.ffCapN = 0)
@@ -912,22 +914,21 @@ export function createAnatomy(body, { soft = null } = {}) {
       }
     }
     if (drive) {
-      capacity.clear()
-      wanted.clear()
       for (const j of joints) {
         // a holding joint (the stance controller's set point) takes no torque or angle from the drive; with o.servo its
         // servo aims at the stance set point
         const st = solveOpts && j.stance === j.stance
-        let w = st ? 0 : drive.torque?.[j.name] ?? 0
-        const g = st && !solveOpts.servo ? null : drive.pd?.[j.name]
-        const a = st ? j.stance : drive.angle?.[j.name]
-        if (g && a != null) w += j.inertia * (g[0] * (a - j.angle) - g[1] * j.rate)
-        if (w) wanted.set(j, w)
+        let w = st ? 0 : j.dT
+        const kp = st && !solveOpts.servo ? NaN : j.dKp
+        const a = st ? j.stance : j.dA
+        if (kp === kp && a === a) w += j.inertia * (kp * (a - j.angle) - j.dKd * j.rate)
+        j.want = w
+        j.cap = 0
       }
       for (const m of muscles) {
-        const want = wanted.get(m.j)
+        const want = m.j.want
         if (!want || m.sign * want <= 0) continue
-        capacity.set(m.j, (capacity.get(m.j) ?? 0) + m.r * m.fmax * max(0.05, forceLength(m.lnorm)))
+        m.j.cap += m.r * m.fmax * max(0.05, forceLength(m.lnorm))
       }
     }
     for (const m of muscles) {
@@ -977,13 +978,13 @@ export function createAnatomy(body, { soft = null } = {}) {
       // a whole-body controller (drive): the target angle of each driven joint (the reflexes' set point) and a
       // feed-forward torque turned into activations; joint angles are still never set, they follow from the forces
       if (drive) {
-        const a = solveOpts && j.stance === j.stance ? null : drive.angle?.[j.name]
-        if (a != null) {
+        const a = solveOpts && j.stance === j.stance ? NaN : j.dA
+        if (a === a) {
           target = a
           burst = 0
         }
-        const want = wanted.get(j)
-        if (want && m.sign * want > 0) burst += abs(want) / (capacity.get(j) || 1)
+        const want = j.want
+        if (want && m.sign * want > 0) burst += abs(want) / (j.cap || 1)
       }
       // Threshold length for this target angle (normalised to the optimal length).
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
@@ -1168,6 +1169,14 @@ export function createAnatomy(body, { soft = null } = {}) {
    */
   function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
     if (!(dt > 0)) return
+    if (dr)
+      for (const j of joints) {
+        const a = dr.angle?.[j.name], g = dr.pd?.[j.name]
+        j.dA = a != null ? a : NaN
+        j.dKp = g ? g[0] : NaN
+        j.dKd = g ? g[1] : 0
+        j.dT = dr.torque?.[j.name] ?? 0
+      }
     gTurn = turn || 0
     gDx = drift ? drift[0] : 0
     gDz = drift ? drift[1] : 0

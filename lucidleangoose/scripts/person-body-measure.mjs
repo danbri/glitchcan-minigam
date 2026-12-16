@@ -96,3 +96,83 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const f = arg('out', null)
   if (f) writeFileSync(f, JSON.stringify({ date: new Date().toISOString(), seconds: SECONDS, results: out }, null, 1) + '\n')
 }
+
+/**
+ * The stance contact of a walking person (person-body.js on anatomy.js body.contact.solve): per stance of each foot
+ * (the planner's clock: phase within the stance share), the world extent of the simulated contact point while it is
+ * held (slip, m), the touchdowns in it (the contact made again after a break), the legs' mean vertical ground force
+ * over the body weight (1: the legs carry the body), the pelvis height against the planner's (sag, m: planner minus
+ * simulation, mean). turn: rad/s. Record docs/ground-contact-20261216.md, section 8.
+ */
+export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5 } = {}) {
+  const v = speed ?? b.pace
+  const pb = createPersonBody(b, solve === undefined ? {} : { solve })
+  const pose = new Float32Array(JOINT_COUNT * 3)
+  const legs = ['hindL', 'hindR'].map((n) => pb.sim.limb(n))
+  // (the anatomy carries the body's mass on its trunk; the limbs' own weight loads their joints, not the ground)
+  const M = pb.body.trunk.mass
+  let x = 0, z = 0, h = 0, phase = b.phase0
+  const dt = 1 / 60
+  const cur = [null, null], slips = [], slipsAll = [], tds = [], fy = [], sag = []
+  const wasOn = [false, false]
+  for (let f = 0; f < Math.round((warm + seconds) / dt); f++) {
+    h += turn * dt
+    x += Math.sin(h) * v * dt
+    z += Math.cos(h) * v * dt
+    phase += (v * dt) / cycleLength(b, v)
+    poseInto(pose, b, { phase, speed: v, walk: 1, t: f * dt })
+    const py = pose[J.pelvis * 3 + 1], ox = pose[J.pelvis * 3], oz = pose[J.pelvis * 3 + 2]
+    pb.update(pose, { dt, x, z, heading: h, phase, speed: v })
+    if (f * dt < warm) continue
+    sag.push(py - pb.sim.trunk.y)
+    let F = 0
+    for (let k = 0; k < 2; k++) {
+      const l = legs[k]
+      F += l.contact ? l.force[1] : 0
+      let ph = phase + (k ? 0.5 : 0)
+      ph -= Math.floor(ph)
+      const beta = pb.body.gait.duty
+      // a stance window from a little before the planner's touchdown to its lift-off
+      const inStance = ph < beta || ph > 0.97
+      if (!inStance) {
+        const ext = (pts) => Math.max(0, ...Object.values(pts).map((e) => Math.hypot(e.x1 - e.x0, e.z1 - e.z0)))
+        if (cur[k] && cur[k].n > 1) (slips.push(ext(cur[k].pts)), slipsAll.push(ext(cur[k].all)), tds.push(cur[k].td))
+        cur[k] = null
+        wasOn[k] = false
+        continue
+      }
+      if (!l.contact) {
+        wasOn[k] = false
+        continue
+      }
+      const lx = l.end[0] + ox, lz = l.end[2] + oz
+      const wx = x + lx * Math.cos(h) + lz * Math.sin(h), wz = z - lx * Math.sin(h) + lz * Math.cos(h)
+      const c = (cur[k] ??= { pts: {}, all: {}, n: 0, td: 0 })
+      // (the foot rolls heel, middle, ball: each sole point's own world extent while it holds; the worst counts.
+      // pts: to 0.9 of the stance; all: to its end, with the pre-swing, where the planner lets the foot go)
+      for (const set of ph > 0.97 || ph < 0.9 * beta ? [c.pts, c.all] : [c.all]) {
+        const e = (set[l.soleIdx ?? 0] ??= { x0: wx, x1: wx, z0: wz, z1: wz })
+        e.x0 = Math.min(e.x0, wx)
+        e.x1 = Math.max(e.x1, wx)
+        e.z0 = Math.min(e.z0, wz)
+        e.z1 = Math.max(e.z1, wz)
+      }
+      c.n++
+      if (!wasOn[k]) c.td++
+      wasOn[k] = true
+    }
+    fy.push(F)
+  }
+  const mean = (a) => a.reduce((s, q) => s + q, 0) / a.length
+  const sorted = [...slips].sort((p, q) => p - q), all = [...slipsAll].sort((p, q) => p - q)
+  return {
+    stances: slips.length,
+    slipP50: +sorted[Math.floor(sorted.length / 2)].toFixed(4),
+    slipMax: +sorted[sorted.length - 1].toFixed(4),
+    preSwingP50: +all[Math.floor(all.length / 2)].toFixed(4),
+    touchdowns: +mean(tds).toFixed(2),
+    weight: +(mean(fy) / (M * 9.81)).toFixed(3),
+    sag: +mean(sag).toFixed(4),
+    contacts: pb.sim.contactStats != null,
+  }
+}

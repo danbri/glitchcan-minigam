@@ -1,0 +1,37 @@
+{
+ "date": "2026-12-16T06:07:50.688Z",
+ "seconds": 40,
+ "node": "v22.23.5",
+ "rows": {
+  "quest": {
+   "median": 5.062,
+   "p95": 6.86,
+   "band": 0.615,
+   "bodiesMs": 0.693,
+   "near": 12.42,
+   "bodies": 4,
+   "madePerS": 0.275,
+   "msABody": 0.173
+  },
+  "phone": {
+   "median": 4.013,
+   "p95": 5.775,
+   "band": 0.424,
+   "bodiesMs": 0.677,
+   "near": 10.108,
+   "bodies": 4,
+   "madePerS": 0.325,
+   "msABody": 0.169
+  },
+  "desktop": {
+   "median": 10.695,
+   "p95": 17.55,
+   "band": 1.136,
+   "bodiesMs": 2.136,
+   "near": 18.914,
+   "bodies": 11.927,
+   "madePerS": 0.575,
+   "msABody": 0.179
+  }
+ }
+}
