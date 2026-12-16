@@ -22,6 +22,9 @@ export const VOICES = {
       // Prosody 2 candidate N1 (skill "Prosody 2", 2026-12-16), NOT adopted: UTMOS22 +0.135 but the four-judge rule
       // failed on 150 sentences. To try it: VOICE_KNOBS: { pitchTop: 3, declination: 5.5, finalLow: -5, accentAlign: 0.45,
       // effortStart: 2.35, effortEnd: -2.35, effortFinal: -2.75 }
+      // Prosody 3 (2026-12-16): four man variants judged on 150 sentences, none adopted: with the F0 part, Whisper
+      // clean +2.2 to +2.5 (> 2 SE); effort only (2.35/-2.35/0 or 2.35/0/0), mean WER +0.35 (1.4 SE) or Whisper tel +1.9.
+      // docs/geckopeach-prosody3-20261216.md.
     },
   },
   // woman: her own vowel shapes, fitted near the man's (prior, lips at most 2.3 cm; train-vowels.mjs). Until
@@ -32,7 +35,7 @@ export const VOICES = {
   woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 1.3, openR: 0.5, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 2.4, accent: 0.22,
     // /b d g/ after a nasal (skill "Coda /d/ and /b/ after a nasal", 2026-12-16): as the man, the shut starts 20 ms after
     // the nasal's end (10 ms cost her UTMOS22). 150 sentences: WER -0.13, UTMOS22 +0.005.
-    // Prosody 3 (2026-12-16; skill "Prosody 2/3"): effort at the phrase onset only, +1.4 dB at the first syllable falling
+    // Prosody 3 (2026-12-16; skill "Prosody 2 and 3"): effort at the phrase onset only, +1.4 dB at the first syllable falling
     // to 0 at the last vowel (slt's onset, no final drop). UTMOS22 +0.034 +- 0.001, four-judge mean -0.12 +- 0.22 on 150
     // sentences, no cell worse by 2 SE. The slt fit with the final drop (1.4/-1.4) cost Parakeet clean +1.1 +- 0.4.
     plan: {
@@ -92,7 +95,7 @@ export const VOICE_KNOBS = {
   // Effort declination over a phrase (planner.js; skill "Prosody 2"): dB added at the first syllable, at the last
   // vowel (linear between, by time), and extra dB on the last vowel. 0, 0, 0 = no declination.
   // Off (0, 0, 0). Fitted to CMU ARCTIC slt: 1.4, -1.4, -0.6 (first vowel +1.5 dB, last -2.1 dB re the median); bdl:
-  // 2.35, -2.35, -2.75. Not adopted (four-judge rule, 2026-12-16).
+  // 2.35, -2.35, -2.75. Global 0; per voice since prosody 3 (2026-12-16): woman 1.4/0/0, girl 1.4/-1.4/0 in their `plan`.
   effortStart: 0,
   effortEnd: 0,
   effortFinal: 0,

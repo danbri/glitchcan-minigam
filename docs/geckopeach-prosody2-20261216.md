@@ -185,6 +185,13 @@ last word's level (`effortFinal` 0, a smaller `effortEnd`) and test the man's F0
 without the effort declination; both need the 150-sentence set, as this run showed.
 
 
+## Prosody 3 (follow-up, same day)
+
+The next step of section 5 was done on the 150-sentence set with all four judges:
+docs/geckopeach-prosody3-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody3-20261216.md). Adopted: woman onset-only
+effort (1.4/0/0), girl effort declination 1.4/-1.4/0. Not adopted: man (every variant), boy.
+
 ## 6. Not done / open
 
 - Rate and the vowel/consonant balance are the largest timing gap (engine 3.5 syllables/s, bdl 4.6). The ASR judges
