@@ -1,0 +1,25 @@
+C1m: {"VOICE_KNOBS.effortStart":2.35,"VOICE_KNOBS.effortEnd":-2.35,"VOICE_KNOBS.effortFinal":-2.75,"VOICE_KNOBS.pitchTop":3,"VOICE_KNOBS.declination":5.5,"VOICE_KNOBS.finalLow":-5,"VOICE_KNOBS.accentA
+                                               bdl     man	                                               slt   woman
+rate syl/s (no pauses)                        4.56    3.54	rate syl/s (no pauses)                        4.87    3.57
+f0 slope st/s (phrase)                       -1.89   -1.61	f0 slope st/s (phrase)                       -1.41   -1.57
+f0 range st (p5-p95, phrase)                  7.32    8.14	f0 range st (p5-p95, phrase)                  5.10    8.18
+f0 sd st (phrase)                             2.40    2.40	f0 sd st (phrase)                             1.67    2.45
+f0 first-last st (phrase)                     5.40    6.17	f0 first-last st (phrase)                     3.38    6.09
+f0 phrase first re median st                  1.89    1.30	f0 phrase first re median st                  1.65    1.20
+f0 phrase last re median st                  -3.68   -4.32	f0 phrase last re median st                  -1.63   -4.23
+f0 accent step st (peak k+1 - k)             -0.80   -0.87	f0 accent step st (peak k+1 - k)             -0.66   -0.88
+accent peak re phrase median st               1.32    2.78	accent peak re phrase median st               1.16    2.93
+unaccented V mean re phrase median st        -0.18   -0.95	unaccented V mean re phrase median st         0.39   -1.08
+accent peak time / V dur (nonfinal)           0.19    0.45	accent peak time / V dur (nonfinal)           0.15    0.45
+micro onset-mid st after vless obs            0.33    0.82	micro onset-mid st after vless obs            0.82    0.11
+micro onset-mid st after voiced obs           0.15    0.79	micro onset-mid st after voiced obs           0.19    0.35
+micro offset-mid st before voiced obs        -0.10   -0.62	micro offset-mid st before voiced obs        -0.12   -0.50
+micro offset-mid st before sonorant          -0.04   -0.42	micro offset-mid st before sonorant          -0.05   -0.36
+level slope dB/s (phrase)                    -2.34   -1.59	level slope dB/s (phrase)                    -2.18   -1.06
+final V level re utt median dB               -4.14   -3.56	final V level re utt median dB               -2.13   -1.70
+first V level re utt median dB                1.91    1.83	first V level re utt median dB                1.52    0.90
+C phrase-final (after last V) ms            120.00   93.60	C phrase-final (after last V) ms            150.00   91.00
+C son final ms                              120.00   78.00	C son final ms                              170.00   78.00
+C fric final ms                             170.00  127.90	C fric final ms                             180.00  127.90
+V dur str final ms                          190.00  396.00	V dur str final ms                          180.00  396.00
+V dur uns final ms                           80.00  132.00	V dur uns final ms                           90.00  132.00
