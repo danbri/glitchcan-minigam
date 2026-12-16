@@ -167,7 +167,7 @@ export function limbMuscles(spec, limb, side, root, W, vmax = 3) {
 }
 
 /** The neck's muscles: two dorsal (drawn), a deep flexor and two rotators (not drawn). */
-function neckMuscles(spec, base, W, vmax = 3) {
+export function neckMuscles(spec, base, W, vmax = 3) {
   const h = spec.head
   const f = spec.muscle.neck * W
   const r = h.radius
