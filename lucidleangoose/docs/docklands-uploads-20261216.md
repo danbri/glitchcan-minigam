@@ -96,3 +96,30 @@ for 2,621.1 KiB (48%), with 1,396.5 KiB in `chainLoads`. The earlier integrated 
 with 4,173.7 KiB in anatomy. The samples vary with actors, camera and garbage collection. Use the linked
 fixed-body runs to compare code changes. The 19,000-instance replay saved 11% of written bytes with more
 queue calls. The current street still exceeds the upload budget.
+
+## Trace the compact buildings
+
+[Eight frames by buffer](perf-census-20261216/2026-12-16-24d5587-census-compact-trace.json)
+used the unmodified app built at 4aecedd7. The benchmark at 24d5587 attaches a short-lived hook to
+WebGPU and the mesh draw log. Use the same six map cells and environment as the
+[street test](street-budget-20261216.md#keep-the-shadows-and-drop-unused-outfit-geometry).
+
+```sh
+node scripts/bench.mjs --census --only cw-street --tiers quest --settle-cap 500 --verbose --frames 8 --refresh-shadow --dist app --no-profile --trace-instances 'compact boxes' --tag compact-trace
+```
+
+Read `gpu.instance_frames` in frame order. The keys identify GPU buffers within one run. Each pair
+in `writes` gives the destination byte offset and byte length. Divide by 80 to get the first instance
+and count. An empty list means drawn without a write. A source matrix version can change on a tile
+update. Check it on each frame before assuming the camera caused a write.
+
+| Buffer | Source mesh in this run | Source count | Matrix version | Bytes of GPU capacity | Second frame write |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 381 | 18,211 | 16 | 2,054,800 | 805 records from slot 27 |
+| 2 | 481 | 19,688 | 14 | 2,226,880 | 3,562 records from slot 0 |
+
+Neither source version changed over eight frames. Neither had per-instance colours. Both buffers received
+writes on every frame, averaging **343,490 bytes combined** in 18 calls over the run. The full frame had
+a median of 953,056 bytes. The gate's quiet check means that streaming has settled. The eye still follows
+a person. A change in visibility near the start of the packed list can move every subsequent matrix.
+This is the reason to test stable slots for compact blocks. Preserve order for blended geometry.
