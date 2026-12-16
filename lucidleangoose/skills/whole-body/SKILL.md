@@ -102,3 +102,40 @@ Browser: `node scripts/rooftop-stand-browser.mjs` (captures and per-part costs; 
 IK set points within the joint limits (`chainIK`, the `limbIK` seed without the refinement: exact, no allocation),
 `drive.angle` with a joint servo `drive.pd`, and feed-forward torques. The trunk is kinematic and no limb bears
 weight (why: the goose-crowds skill, "The near people on the body engine"; `docs/people-body-20261216.md`).
+
+## Stance contact (2026-12-16; `docs/ground-contact-20261216.md`)
+
+`anatomy.js` has an opt-in contact solver, `body.contact.solve` (options or `true`); without it the old penalty
+springs run unchanged. The fox (`FOX_SOLVE`) and Crumble (`CRUMBLE_SOLVE`) use it by default; the loris and the
+people do not. Measure with `scripts/stance-contact.mjs` (slip over the stride, touchdowns a stance, sag) and
+`scripts/fox-slip.mjs --sim`; test `tests/ground-contact.test.js`.
+- **A foot holds only when contact, muscles and swing agree.** The constraint alone (projected Gauss-Seidel,
+  friction cone, an anchor in the ground's frame) held the paw but the muscles, still chasing the CPG, pushed it out
+  of the cone. Three parts were needed: the contact as a constraint; stance set points from damped least squares in
+  the trunk frame (the end stays where it is, the trunk height and pitch are corrected, a null-space pull to the CPG
+  angles); and a swing path that lands the foot at ground speed (a Hermite with the ground's velocity at both ends).
+  Each alone gave 0.15 to 0.45 of the stride, as the eight removed fox fixes did.
+- **Solve the normal first, then friction.** A 3x3 block solve per contact dropped all three impulses when its
+  normal came out negative: a foot 4 cm in the ground got no force and the body sank. Scalar normal (`λn ≥ 0`), then
+  the 2x2 tangential rows clamped to `μ λn`.
+- **Soft normal, from the pad's spring-damper.** A hard normal (Baumgarte push-out) made a standing body chaotic.
+  The implicit spring-damper as compliance (`γ = 1/(h (c + h k))`, target `k pen / (c + h k)`; `soft.k`, `soft.c`)
+  is stable, but the trunk still rings without extra trunk damping (`trunkDamping`: 10 fox, 3 Crumble). Open.
+- **Speculative contact stops the bounce.** A foot that will reach the ground in this substep is a contact now; it
+  stops at the surface and does not go in and spring out. Touchdowns a stance: Crumble 1.0, the fox's trot 1.0 to 1.1.
+- **Never ask a holding end up** (`press: 0`): a height correction that lifts a stance foot unloads it, and an
+  unloaded late-stance foot drags. Weight share `sin(π phase / D)^profile`, divided by the support share of the cycle.
+- **Standing needs a horizontal hold.** With the gait level under 0.1 the stance targets also hold each end at its
+  neutral place; without it a free standing body drifted under a small push.
+- **No null in number fields.** `j.stance = null` then numbers boxed every store (allocation 560 to 800 KB a frame);
+  NaN is the "none" value, tested with `x === x`. And `undefined === undefined` is true: guard the stance branch with
+  `solveOpts` too, or the spring path reads a stance target that does not exist.
+- **Name clash**: in `createFoxBody` an inner `function solve` was hoisted over a `solve` option, so the option did
+  nothing. The option is `contactSolve` inside.
+- Kept off (each measured no better or worse): `release` (end the stance when the load goes; it helped the simulated
+  paw but broke the drawn paw's clock), `blend`, `clear`/`retract` (CPG level), `vmc`, `vertical`, `predict`,
+  `swingNull`, `legDamping`, `accept`.
+- **Cost**: about 1.7 to 2 times the springs (fox 0.17 to 0.37 ms, Crumble 0.17 to 0.28 ms a frame in Node; 7 pack
+  foxes 1.17 to 1.94 ms). 3 iterations are enough for the fox and Crumble.
+- **Not yet built on this file's support polygon**: the stance controller keeps the trunk over the feet itself.
+
