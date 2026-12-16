@@ -27,8 +27,13 @@ SDF people, the market, the lope, the cross-fade and the spread rebuild). This f
   capped per tier (`sdfSlots`: 12 + 32 desktop, 4 + 12 Quest and phone); the rest drop a level. Four people draws
   whatever the count. A level change cross-fades for `FADE` (0.35 s) with a dither on object-space position.
 - The budget (`lod.budgetMs`) and the cap (`lod.maxBand`) act on the near band only: `stats.bandMs` = poses +
-  secondary physics + contacts. Far and dot people are a fixed cost per person; rings cannot shrink it.
+  secondary physics + contacts. Changing those rings leaves the far and dot meshes outside the CPU controller.
   When near + mid passes `maxBand` the rings go at once to sqrt(maxBand / n) of their size.
+- In Moglob, the drawn triangle budget changes the **far to dot** threshold before `system.update`.
+  Use the initial `farPx` times `drawScale()`, limited to the initial `midPx`. Multiplying the last threshold
+  each frame would narrow the band even at constant pressure. The near and middle CPU controller keeps its own
+  thresholds. Check the total after the fades and map streams settle with `npm run perf:gate -- --only cw-street`.
+  The census layer counts are upper bounds. Use the WebGPU pass totals to check the budget.
 
 ## The world's contact layer (December 2026)
 

@@ -140,7 +140,7 @@ function granite() {
 
 // Local +X follows a kerb or parapet. Each family uses a single instanced
 // draw, with fixed per-instance tint and a full local-to-district matrix.
-function batches(root, data, rooftops) {
+function batches(root, data, rooftops, maxDistance) {
   const lit = new T.MeshStandardMaterial({ roughness: 0.72 })
   const light = new T.MeshBasicMaterial()
   const solid = new T.BoxGeometry()
@@ -199,6 +199,7 @@ function batches(root, data, rooftops) {
       if (!rows.length) continue
       const mesh = new T.InstancedMesh(geometry, material, rows.length)
       mesh.name = name
+      if (maxDistance) mesh.userData.maxDistance = maxDistance
       // Flat on the ground or a roof: from the water mirror's camera, below, the
       // surface under it hides it, so the reflection pass skips it (gpu-mesh.js).
       if (geometry === ground) mesh.userData.reflect = false
@@ -417,10 +418,10 @@ function streets(data, buildings, frame) {
   }
 }
 
-export function wharfDetail(data, rooftops = false) {
+export function wharfDetail(data, rooftops = false, maxDistance = null) {
   const root = new T.Group()
   root.name = 'Canary Wharf · street furniture and rooftop plant'
-  const { frame, build } = batches(root, data, rooftops)
+  const { frame, build } = batches(root, data, rooftops, maxDistance)
   const buildings = data.buildings.map(([h, min, , style, path]) => ({
     h,
     min,

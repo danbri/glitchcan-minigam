@@ -153,7 +153,7 @@ export function loopRouteOf(loop, side = 4.5) {
  * r, vx, vz }] in metres; scale: world units a metre (0.1); statics: the world's StaticField (engine/contact.js). Sets world.characterSystem (the tools read it) unless
  * the world already has one (the lantern market of ?chars=<n>). Returns { system, bodies, stats() } or null.
  */
-export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null, statics = null }) {
+export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null, statics = null, drawScale = null }) {
   if (!options || !points?.length || world.characterSystem) return null
   const loop = loopOf(points)
   const places = loopPlaces(loop, { seed, avoid })
@@ -170,6 +170,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
     statics,
   })
   const root = new Group()
+  const { farPx, midPx } = system.lod
   root.name = 'Characters (' + name + ')'
   root.scale.setScalar(scale)
   const bodies = createBodies(system, { world, tier: options.tier ?? 'desktop' })
@@ -212,6 +213,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       }
       last = [eye[0], eye[1], eye[2]]
     }
+    if (drawScale) system.lod.farPx = Math.min(farPx * drawScale(), midPx)
     system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam) })
     bodies.update()
     world.revision++

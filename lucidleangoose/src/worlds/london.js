@@ -316,7 +316,7 @@ export async function london(
   sun = [0.77, 0.43, -0.67],
   night = false,
   rooftops = false,
-  { outerGround = true } = {},
+  { outerGround = true, drawScale = null } = {},
 ) {
   const { add, animate, pin, scene } = world
   const photo = import.meta.env.BASE_URL + 'london/rgb2008.jpg'
@@ -348,7 +348,11 @@ export async function london(
   const quayLights = new Batch()
   layer('land', waterfront(data, scene?.background, sun, quayLights, outerGround))
   const city = towers(data, lamps, scene?.background, sun, rooftops, nightUseTable)
-  city.add(lights(lamps), londonContext(context))
+  const reach = (metres) => drawScale && (() => {
+    const f = drawScale()
+    return f > 1 ? (metres * SCALE) / f : Infinity
+  })
+  city.add(lights(lamps), londonContext(context, reach(4000)))
   const detail = pierLights(data)
   const waterfrontLights = lights(quayLights)
   waterfrontLights.userData.quay = true
@@ -377,7 +381,7 @@ export async function london(
   }
   world.setNight(night)
   layer('buildings', city)
-  layer('wharfDetail', wharfDetail(data, rooftops))
+  layer('wharfDetail', wharfDetail(data, rooftops, reach(1100)))
   layer('traffic', traffic(animate))
   for (const label of londonPins(data.geo, landmarks)) pin({ ...label, layer: 'buildings' })
   const viewpoints = [

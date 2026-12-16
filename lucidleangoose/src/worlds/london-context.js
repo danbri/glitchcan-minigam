@@ -7,15 +7,17 @@ import {
   ShapeUtils,
   Vector2,
 } from 'three'
+import { boundDistrictRanges, districtRanges, minorBlock } from './district-ranges.js'
 
-// A single, fogged draw for the outer district. As in london.js the batch is
+// A single fogged mesh for the outer district. As in london.js the batch is
 // built in metres, with north along -Z. The city applies the scale once.
-export function londonContext({ buildings }) {
+export function londonContext({ buildings }, minorDistance = null) {
   const corners = buildings.reduce((n, [, , ring]) => n + ring.length / 2, 0)
   // Each corner contributes one roof vertex and an independently shaded wall.
   const positions = new Float32Array(corners * 5 * 3)
   const colors = new Uint8Array(positions.length)
-  const indices = []
+  const batches = minorDistance && districtRanges()
+  const all = []
   const masonry = [0x78685f, 0x776b64, 0x78635c, 0x6b6869, 0x646876, 0x6b727b, 0x727174].map(
     (hex) => new Color(hex),
   )
@@ -36,6 +38,9 @@ export function londonContext({ buildings }) {
     const points = []
     for (let i = 0; i < ring.length; i += 2) points.push(new Vector2(ring[i] / 10, ring[i + 1] / 10))
     if (!ShapeUtils.isClockWise(points)) points.reverse()
+    const indices = batches
+      ? batches.indicesAt(points[0].x, points[0].y, minorBlock(height, ring))
+      : all
     const seed = (Math.imul(ring[0], 73856093) ^ Math.imul(ring[1], 19349663)) >>> 0
     const wall = masonry[height > 33 ? 4 + (seed % 3) : seed % masonry.length]
     roof
@@ -69,7 +74,11 @@ export function londonContext({ buildings }) {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(positions, 3))
   geometry.setAttribute('color', new BufferAttribute(colors, 3, true))
-  geometry.setIndex(indices)
+  if (batches) {
+    batches.finish(geometry, 5)
+    boundDistrictRanges(geometry)
+    geometry.userData.minorDistance = minorDistance
+  } else geometry.setIndex(all)
   const mesh = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }))
   mesh.name = 'Outer Docklands'
   return mesh

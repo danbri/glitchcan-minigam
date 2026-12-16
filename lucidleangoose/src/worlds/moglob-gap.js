@@ -10,12 +10,12 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  Sphere,
   Mesh,
   MeshStandardMaterial,
   ShapeUtils,
   Vector2,
 } from 'three'
+import { boundDistrictRanges, districtRanges, minorBlock, ringArea } from './district-ranges.js'
 import { floorsOf, nightRecord } from '../engine/night-windows.js'
 
 // Index ranges per square of GAP_CHUNK metres: the renderer draws only the
@@ -59,23 +59,15 @@ export function gapRows(gap, { major = false } = {}) {
  * `major` (whose rows are already 12 m or 300 m² and over).
  */
 export function gapMinor(mode) {
-  const [h0, a0] = mode === 'major' ? [30, 2000] : [12, 300]
-  return ([h, , , ring]) => h < h0 && Math.abs(ringArea(ring)) / 100 < a0
+  if (mode === 'major') return ([h, , , ring]) => minorBlock(h, ring)
+  return ([h, , , ring]) => h < 12 && Math.abs(ringArea(ring)) / 100 < 300
 }
 /** Metres within which the minor buildings stay at error factor 1; divided by the factor above it. */
 export const GAP_NEAR = 2500
 /** Metres within which the planar water mirror draws the minor buildings (gpu-mesh.js, mirrored view). */
 export const GAP_MIRROR = 1000
 
-/** Signed area of a decimetre ring (dm²). */
-export function ringArea(ring) {
-  let a = 0
-  for (let i = 0, n = ring.length; i < n; i += 2) {
-    const j = (i + 2) % n
-    a += ring[i] * ring[j + 1] - ring[j] * ring[i + 1]
-  }
-  return a / 2
-}
+export { ringArea }
 
 /**
  * One mesh of extruded footprints. Two vertices a corner (roof edge, foot):
@@ -98,7 +90,7 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
   for (const r of rows) corners += r[3].length / 2
   const positions = new Float32Array(corners * 2 * 3)
   // Indices per chunk square, joined in a serpentine order below.
-  const buckets = new Map()
+  const batches = districtRanges(GAP_CHUNK)
   // Per building: first vertex, corner count, height, min height, sample points for the ground.
   const B = []
   let v = 0
@@ -126,12 +118,7 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
       z0 = Math.min(z0, p.y)
       z1 = Math.max(z1, p.y)
     }
-    const cell = [Math.floor(cx / GAP_CHUNK), Math.floor(cz / GAP_CHUNK)]
-    const ck = cell.join(':') + (small ? ':minor' : '')
-    if (!buckets.has(ck)) buckets.set(ck, { cell, minor: small, indices: [], buildings: [] })
-    const bucket = buckets.get(ck)
-    bucket.buildings.push(B.length)
-    const indices = bucket.indices
+    const indices = batches.indicesAt(cx, cz, small)
     // Roof on the top ring (the London context's winding), walls from top to foot.
     for (const [a, b, c] of ShapeUtils.triangulateShape(points, [])) indices.push(v + a, v + c, v + b)
     for (let i = 0; i < n; i++) {
@@ -145,25 +132,6 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
     B.push({ v, n, h, floor, samples: [cx, cz, x0, z0, x0, z1, x1, z0, x1, z1] })
     v += 2 * n
   }
-  // Rows of squares along x, every other row backwards: neighbours in view are
-  // mostly neighbours in the index, so the drawn ranges join into few runs.
-  // The minor buildings of every square after all the others, in the same order.
-  const order = [...buckets.values()].sort(
-    (a, b) =>
-      a.minor - b.minor || a.cell[1] - b.cell[1] || (a.cell[1] & 1 ? b.cell[0] - a.cell[0] : a.cell[0] - b.cell[0]),
-  )
-  const indices = []
-  const ranges = []
-  for (const b of order) {
-    ranges.push({
-      start: indices.length,
-      count: b.indices.length,
-      sphere: new Sphere(),
-      buildings: b.buildings,
-      minor: b.minor,
-    })
-    for (const i of b.indices) indices.push(i)
-  }
   const geometry = new BufferGeometry()
   const position = new BufferAttribute(positions, 3)
   geometry.setAttribute('position', position)
@@ -171,9 +139,7 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
   const facts = night ? rows.map((r) => night(r)) : null
   const panel = facts ? new BufferAttribute(new Uint16Array(v * 4), 4) : null
   if (panel) geometry.setAttribute('panel', panel)
-  geometry.setIndex(corners * 2 > 65535 ? new BufferAttribute(Uint32Array.from(indices), 1) : indices)
-  geometry.userData.ranges = ranges
-  geometry.userData.maxRuns = GAP_RUNS
+  const ranges = batches.finish(geometry, GAP_RUNS)
 
   const centre = new Float64Array(rows.length)
   function reground(ground) {
@@ -200,31 +166,7 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
     }
     position.needsUpdate = true
     if (panel) panel.needsUpdate = true
-    // Each range's sphere: around the box of its buildings' corners.
-    for (const r of ranges) {
-      let x0 = Infinity,
-        y0 = Infinity,
-        z0 = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity,
-        z1 = -Infinity
-      for (const k of r.buildings) {
-        const b = B[k]
-        for (let i = b.v; i < b.v + 2 * b.n; i++) {
-          const x = positions[3 * i],
-            y = positions[3 * i + 1],
-            z = positions[3 * i + 2]
-          if (x < x0) x0 = x
-          if (x > x1) x1 = x
-          if (y < y0) y0 = y
-          if (y > y1) y1 = y
-          if (z < z0) z0 = z
-          if (z > z1) z1 = z
-        }
-      }
-      r.sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-      r.sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2
-    }
+    boundDistrictRanges(geometry)
     geometry.computeBoundingSphere()
     geometry.computeBoundingBox()
   }
@@ -237,7 +179,7 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
   mesh.name = 'Docklands model gap (not in the cells or the London extract)'
   // Lit windows at night (gpu-mesh.js buildingNight), from the records when given.
   mesh.material.userData.nightWindows = 1
-  const triangles = indices.length / 3
+  const triangles = geometry.index.count / 3
   return {
     mesh,
     reground,
@@ -245,8 +187,8 @@ export function gapMesh(rows, groundAt, night = null, { minor = null } = {}) {
     buildings: rows.length,
     vertices: corners * 2,
     triangles,
-    bytes: positions.byteLength + indices.length * 4 + (panel ? panel.array.byteLength : 0),
-    ranges: ranges.length,
+    bytes: positions.byteLength + geometry.index.count * 4 + (panel ? panel.array.byteLength : 0),
+    ranges,
   }
 }
 

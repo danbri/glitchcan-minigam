@@ -15,7 +15,7 @@ const cellsKg = JSON.parse(
   readFileSync(new URL('../public/kg/moglob-cells.jsonld', import.meta.url), 'utf8'),
 )
 const frame = localFrame(DOCKLANDS)
-const AREA = '/home/user/londat/cwplans/docklands/data/area.js'
+const AREA = (process.env.LONDAT_DIR || '/home/user/londat') + '/cwplans/docklands/data/area.js'
 const B = DOCKLANDS.box
 
 // Even-odd point in a decimetre ring.
