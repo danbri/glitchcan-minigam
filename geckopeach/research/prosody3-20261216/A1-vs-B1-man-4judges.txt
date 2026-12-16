@@ -1,0 +1,9 @@
+== man  mean +0.66 ± 0.39 (8 cells)  cells FAIL  UTMOS22 3.613 -> 3.726 (+0.114 ± 0.008)
+  whisper- clean  15.4 ->  17.6   +2.2 ± 1.0  WORSE>2SE
+  whisper- tel    19.6 ->  20.7   +1.0 ± 1.0
+  parakeet clean   7.9 ->   7.7   -0.2 ± 0.6
+  parakeet tel    10.9 ->  11.2   +0.3 ± 0.9
+  moonshin clean  23.7 ->  24.9   +1.1 ± 1.1
+  moonshin tel    30.5 ->  31.3   +0.9 ± 1.2
+  hubert-l clean  22.9 ->  23.5   +0.6 ± 0.9
+  hubert-l tel    26.4 ->  25.8   -0.6 ± 1.0
