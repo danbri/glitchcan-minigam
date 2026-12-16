@@ -1,0 +1,10 @@
+w3 parakeet-tdt
+w3 moonshine-base
+w3 mos
+w3 hubert-large
+w3 whisper-small
+w4 parakeet-tdt
+w4 moonshine-base
+w4 mos
+w4 hubert-large
+w4 whisper-small
