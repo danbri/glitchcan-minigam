@@ -610,7 +610,8 @@ export function createAnatomy(body, { soft = null } = {}) {
   }
   // A sole (limb.sole: points on the last segment, each { length, offset }: from the segment's root joint, at
   // `length` along the segment's direction turned by `offset` in the limb's plane): the contact point is the lowest of
-  // them, a heel and a ball for a person's foot, so the foot rolls from heel to ball through its stance. A point holds
+  // them (less its `prefer`), a heel, the middle and the ball for a person's foot, so the foot rolls from heel to
+  // ball through its stance. A point holds
   // until another is lower by 0.3 % of the limb span; the anchor moves to the new point where it is (rolling, not
   // slip). Without a sole the contact is the segment's end.
   const solePt = [0, 0, 0]
@@ -641,8 +642,10 @@ export function createAnatomy(body, { soft = null } = {}) {
       for (let i = 0; i < limb.sole.length; i++) {
         solePoint(limb, i, rTmp)
         trunkToActor(rTmp, soleA)
-        if (i === (limb.soleIdx ?? 0)) curY = soleA[1]
-        if (soleA[1] < bestY) (bestY = soleA[1]), (best = i)
+        // (a point's `prefer` (m) counts it that much lower: a flat foot stands on its middle)
+        const y = soleA[1] - (limb.sole[i].prefer ?? 0)
+        if (i === (limb.soleIdx ?? 0)) curY = y
+        if (y < bestY) (bestY = y), (best = i)
       }
       if (best !== (limb.soleIdx ?? 0) && curY - bestY < 0.003 * stanceSpan) best = limb.soleIdx ?? 0
       rolled = limb.soleIdx != null && best !== limb.soleIdx
@@ -1088,7 +1091,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       // the virtual spring and damper on the trunk's height, carried by the holding legs (a push, never a pull)
       const w = solveOpts.omega ?? 2.5 * sqrt(G / stanceSpan)
       const h0 = solveOpts.height ?? body.trunk.height
-      W = max(0, W + M * w * w * (h0 - trunk.y) - 2 * (solveOpts.zeta ?? 1) * M * w * trunk.vy)
+      // (heightV, heightA: the height goal's rate and acceleration, a planner's bob, fed forward)
+      const v0 = solveOpts.heightV ?? 0, a0 = solveOpts.heightA ?? 0
+      W = max(0, W + M * a0 + M * w * w * (h0 - trunk.y) + 2 * (solveOpts.zeta ?? 1) * M * w * (v0 - trunk.vy))
     }
     for (const l of limbs) {
       if (l.stanceOn) {
@@ -1309,6 +1314,11 @@ export function createAnatomy(body, { soft = null } = {}) {
       return t
     },
     stats,
+    /** The stance solver's options as used (body.contact.solve with its defaults; null on springs): a driver may change
+     * height, heightV, heightA between frames. */
+    get solve() {
+      return solveOpts
+    },
     /** The stance solver's last substep (body.contact.solve): { contacts, sliding }; null when the contacts are springs. */
     get contactStats() {
       return solveOpts ? solveStats : null

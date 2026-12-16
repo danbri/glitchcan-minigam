@@ -51,7 +51,10 @@ const JOINT_DAMPING = 3
  * stance leg's set points come from the stance controller (null-space pull to the planner's angles), not the drive.
  * The swing stays the planner's (drive.angle and the servo). Exported so a test or a measure can change it.
  */
-export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 1, c: 1 }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true })
+// soft: the sole's spring 4 times stiffer than the body's contact (W / SINK): 3 mm under the full weight. vmc, omega:
+// the legs carry a spring on the trunk's height (12 rad/s) toward the planner's pelvis height, its rate fed forward
+// (accFF 0: the planner's acceleration, differenced per frame, made the trunk dip 7 cm).
+export const PERSON_SOLVE = Object.freeze({ iterations: 3, soft: { k: 4, c: 2 }, trunkDamping: 1, null: 1, swing: false, profile: 1, press: 0, hold: false, servo: true, vmc: true, omega: 12 })
 
 /**
  * The foot as the anatomy's third leg segment: a line from the ankle joint to the middle of the sole (half way to
@@ -67,9 +70,11 @@ export function footLine(b) {
     mz = 0.5 * tz
   const rest = atan2(mz, dy)
   const at = (z) => ({ length: hypot(z, dy), offset: atan2(z, dy) - rest })
-  // the sole's contact points (anatomy.js limb.sole): the heel (a fifth of the foot behind the ankle) and the ball
-  // (gait.js BALL, 0.62 of the foot ahead of it), 1 cm above the sole as the end is
-  return { length: hypot(mz, dy), rest, toe: at(tz), sole: [at(-0.2 * b.foot), at(0.62 * b.foot)] }
+  // the sole's contact points (anatomy.js limb.sole): the heel (a fifth of the foot behind the ankle), the middle (the
+  // end: preferred while the foot is flat) and the ball (gait.js BALL, 0.62 of the foot ahead of it), 1 cm above the
+  // sole as the end is. On the heel and the ball alone a flat foot stood on its heel, tipped onto its ball and the
+  // ankle rose 3 cm early in the stance (the knee 31 degrees at mid-stance)
+  return { length: hypot(mz, dy), rest, toe: at(tz), sole: [at(-0.2 * b.foot), { ...at(mz), prefer: 0.005 }, at(0.62 * b.foot)] }
 }
 
 /**
@@ -266,6 +271,8 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
   const input = { speed: 0, look: 0, drive, lean: 0, force: null, turn: 0, drift, pivot }
   let started = false
   let last = null // the root's last world place and heading, and the sway offset
+  let lastY = 0,
+    lastVy = 0 // the planner's pelvis height and its rate, last frame
   const tmpP = [0, 0, 0],
     tmpQ = [0, 0, 0]
 
@@ -347,6 +354,12 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       // the trunk is the simulation's: carried by the stance legs (height, pitch, roll); the planner's height and
       // lean are the stance controller's goals
       body.trunk.height = py
+      // the planner's bob, fed forward to the legs' height control (anatomy.js vmc)
+      const so = sim.solve
+      const vy = (py - lastY) / s.dt
+      so.heightA = (so.accFF ?? 0) * clamp((vy - lastVy) / s.dt, -15, 15)
+      so.heightV = (so.velFF ?? 1) * vy
+      lastVy = vy
       for (let i = 0; i < legs.length; i++) legs[i].support = i === 0 ? s.groundL ?? 0 : s.groundR ?? 0
       input.force = null
     } else {
@@ -360,6 +373,8 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       for (const l of legs) (l.support = -100), (l.contact = null)
       input.force = hold
     }
+    if (!(standing && !fresh)) lastVy = 0
+    lastY = py
     for (const l of limbs) if (l.fore) l.support = -100
     // the limbs' set points by inverse kinematics, in the trunk's frame (the simulation's: a swing foot goes where the
     // planner puts it over the ground, whatever the trunk's height)
@@ -408,7 +423,9 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       prev[j.name] = a
       prevRate[j.name] = rate
       // (and the inertia at the set point's acceleration, at most 60 rad/s^2: a swing starts and stops on time)
-      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * (D * rate + clamp(acc, -60, 60))
+      // (and the servo's damping at the set point's rate: the servo damps the error's rate, not the joint's, so a
+      // swinging foot does not lag its path by 2 zeta / omega, 3 to 6 cm, and touch down early and behind)
+      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * ((D + SERVO[1]) * rate + clamp(acc, -60, 60))
     }
     input.look = yaw
     input.lean = lean
@@ -440,6 +457,9 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       tmpP[1] = a[1] + k * (dy * c + dz * sn)
       tmpP[2] = a[2] + k * (dz * c - dy * sn)
       put(o[3], sim.trunkPoint(tmpP, tmpQ))
+      // the toes bend at the ball (the foot is rigid only to it): a toe never below the ground, as the planner's
+      const g = (l.support > -50 ? l.support : 0) + 0.01
+      if (pose[o[3] * 3 + 1] < g) pose[o[3] * 3 + 1] = g
     }
     return sim.yaw.angle
   }
