@@ -122,7 +122,14 @@ export const GATED = {
  * without hiding the debt; remove an entry when the scenario is under budget.
  * { '<scenario>/<tier>': { <row key>: { ceiling, why } } }
  */
-export const KNOWN_OVER = {}
+export const KNOWN_OVER = {
+  // census 2026-12-16 (docs/performance-audit-20261215.md, section 4): merged street batches re-pack and re-upload
+  // their visible instances whenever the eye moves (gpu-mesh.js instances, cullInstances), 1260-1976 KB a frame.
+  'cw-street/quest': { upload_kb: { ceiling: 2600, why: 'instance re-upload of culled street batches on each eye move' } },
+  'rooftop-stand/quest': { upload_kb: { ceiling: 1500, why: 'instance re-upload of culled street batches; 1014 KB' } },
+  // the fox coats: about 8,000 fur Gaussians each rebuilt and uploaded every frame (spar-coat.js, gpu-splats.js); 967 KB
+  'fox-fight/quest': { upload_kb: { ceiling: 1400, why: 'animated fur Gaussians re-uploaded every frame' } },
+}
 
 const r2 = (x) => Math.round(x * 100) / 100
 
