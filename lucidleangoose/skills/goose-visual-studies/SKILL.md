@@ -44,3 +44,11 @@ for art. Fix a low camera to the ground. If the simulation runs on a treadmill, 
 distance travelled to the actor's root in the replay. Capture the same times even if a
 change moves the landing. The [hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving)
 uses `node scripts/crumble-plant.mjs --studio` to turn two measured poses into four shots.
+
+For motion use `node scripts/crumble-plant.mjs --motion` and the
+[studio and encoding commands](../../docs/visual-studies.md#replay-the-landing).
+The film renders every simulation pose at 60 Hz and plays at 24 fps. Map the displayed
+frame back to its source using the media timestamp. Scrub to two known poses and compare
+the readout to the saved forces. A frame may miss a brief impact. Check `--substeps`.
+When the pad rolls, carry a surface point through one frame in bone coordinates. Compare
+its travel with the centre's travel, then test another pace and the distant model.

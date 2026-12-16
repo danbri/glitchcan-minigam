@@ -1,0 +1,2317 @@
+{
+  "study": "03-hand",
+  "revision": "5e4ffbf4609a337cb93658c28f9d102b4d3d085d",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "sizePx": [
+    384,
+    216
+  ],
+  "frames": [
+    {
+      "name": "paving-216",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 12000,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.169673227091293
+      ],
+      "sha256": "d8cb1107862eb14445f8174a610342d0666b368cd150b787a77cd19b7b47da97"
+    },
+    {
+      "name": "paving-217",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.221384677216715
+      ],
+      "sha256": "4846480522f2401fbc288e214db18c4655a58afaa4c6b9c876162a51b0e76a6e"
+    },
+    {
+      "name": "paving-218",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.273096127342138
+      ],
+      "sha256": "07ff8f1c2942a8959554b5e48b97bd36f0ee1af8ae18f9c0d9d560b1320abe89"
+    },
+    {
+      "name": "paving-219",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.32480757746756
+      ],
+      "sha256": "5d086f8c94cf5cb8229dba7813b09dc3a8c2afaf352401ccacc6554c136372fb"
+    },
+    {
+      "name": "paving-220",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.376519027592984
+      ],
+      "sha256": "f3910f9a203bbfaef48254e3d6c5bb7db8c763641b706b47d6fbfc2a3d6df874"
+    },
+    {
+      "name": "paving-221",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.428230477718406
+      ],
+      "sha256": "c853cd37bfc0529aa40f5976f2c9ecb221110d2dce2bfddf250c58262f5b93ac"
+    },
+    {
+      "name": "paving-222",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.479941927843829
+      ],
+      "sha256": "dd3570c8697b6c4a6e74962dfcad49ab3ece2652d5d3bf75d74a046687a53761"
+    },
+    {
+      "name": "paving-223",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.531653377969251
+      ],
+      "sha256": "721e2bc8dd6a7f230ac6c017641e90be8c181e40d144aea6c2920b3e92b046b1"
+    },
+    {
+      "name": "paving-224",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.583364828094675
+      ],
+      "sha256": "438417d079264a6c6ea3551950f0d47b8470eeeb77dd58464a7c6d2b819b5058"
+    },
+    {
+      "name": "paving-225",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.635076278220096
+      ],
+      "sha256": "1ba38bdf56cd01842c3a0119e373b7fbd4b3aaabaa2e885a11c303d73a9c3381"
+    },
+    {
+      "name": "paving-226",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.686787728345518
+      ],
+      "sha256": "5b69924a8d073d709a0efb95d27c7487f534dae33e000b26ad3439e5e998a19c"
+    },
+    {
+      "name": "paving-227",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.73849917847094
+      ],
+      "sha256": "c741282372fcbd787ca0d30d051ae16328a5ca3803756034bf21f9ba14f5f84f"
+    },
+    {
+      "name": "paving-228",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.790210628596364
+      ],
+      "sha256": "84d1170d53e3ab60c5fefec29891b1fd2741e5f457377a05515c8cfd0b1e5114"
+    },
+    {
+      "name": "paving-229",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.841922078721787
+      ],
+      "sha256": "4e0c791ef035106b4f2b38bfe7ec852e6ec149d41b3fe27f34bdac0ba9161e14"
+    },
+    {
+      "name": "paving-230",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.893633528847209
+      ],
+      "sha256": "6bf3b778b33704473fe9a3e50eb8a2a2bc8f1c61441b18c00a345406accd2b87"
+    },
+    {
+      "name": "paving-231",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.945344978972631
+      ],
+      "sha256": "1bc761b06fa72d45ab26795726b99f5d40998ca4c0b593b2d2c905c5d9e1110e"
+    },
+    {
+      "name": "paving-232",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        11.997056429098054
+      ],
+      "sha256": "a6fec0c05b991f1cccfddb70682bfbf3326b645cb0204df3c78dbb9aaf83e760"
+    },
+    {
+      "name": "paving-233",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.048767879223478
+      ],
+      "sha256": "3cce2b7ea412879f7b184109acd064dabe7f47d9cab8e95e1dcc6f1e3e819a1c"
+    },
+    {
+      "name": "paving-234",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.1004793293489
+      ],
+      "sha256": "aab44658ec2e0947c09f69ca1534f37c2cf9a246b25debc12182dec74eeba381"
+    },
+    {
+      "name": "paving-235",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.152190779474322
+      ],
+      "sha256": "ee97ca4547c75e66943560322f144f4c683f5b3309311e5ef9a009d5eaaf77e0"
+    },
+    {
+      "name": "paving-236",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.203902229599745
+      ],
+      "sha256": "af87559cf8d7b11770f59a475575bebe6847107dccd8d5e4c92d70530b91ef0b"
+    },
+    {
+      "name": "paving-237",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.255613679725169
+      ],
+      "sha256": "b5a7e654d8fadf28a469bda3dee7f1f740b6709f9c45b89c7a0d27246184b2f6"
+    },
+    {
+      "name": "paving-238",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.307325129850591
+      ],
+      "sha256": "b651108a5db83120d4dd50852159754c2b4305c66a3fd5f105cdf025993eae7c"
+    },
+    {
+      "name": "paving-239",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.359036579976014
+      ],
+      "sha256": "78fb1975a8429ac47a4bcdde144e38662b37adf1e53a839ccbaaa979c67b34ab"
+    },
+    {
+      "name": "paving-240",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.410748030101436
+      ],
+      "sha256": "c6f13b7afd4f84a96ede15a8a18f727528bc577e59c55b922cdbf3ab978dc205"
+    },
+    {
+      "name": "paving-241",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.46245948022686
+      ],
+      "sha256": "3e70404fff65706f20731a7b62320b4b1876a097f24701554144d51b72c27fd5"
+    },
+    {
+      "name": "paving-242",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.514170930352282
+      ],
+      "sha256": "a42d544c960076e005eb8947ec6a36375f5885c6bd3a26a8fc41e1d9117f60a9"
+    },
+    {
+      "name": "paving-243",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.565882380477705
+      ],
+      "sha256": "e59c702215ea00930e3a1f65546f9abc70eaeaaa3f2f69e926555427dfe88eda"
+    },
+    {
+      "name": "paving-244",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.617593830603125
+      ],
+      "sha256": "fbe0cfabeeecc76977eeb2b65f4c308c2df079df3e6913f5d36d771645dd1bec"
+    },
+    {
+      "name": "paving-245",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.669305280728548
+      ],
+      "sha256": "57f84d09c951eeae966414ed7725713a08dab9885db82e0150bc5429766889a6"
+    },
+    {
+      "name": "paving-246",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.721016730853972
+      ],
+      "sha256": "4ddbc247963428b0cb57dffc8e93a73aa24f6496f6870d77bf58b8b8de4339a3"
+    },
+    {
+      "name": "paving-247",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.772728180979394
+      ],
+      "sha256": "27063cccaf3ea55a673f99cbe3e60a01fcdd56c172ff136ffc8d6fb72f07d6a7"
+    },
+    {
+      "name": "paving-248",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.824439631104816
+      ],
+      "sha256": "2be7a18d86feb362a08cb42c74831400bd3bb7189127c6d6525ab1b6e705ce5c"
+    },
+    {
+      "name": "paving-249",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.876151081230239
+      ],
+      "sha256": "3eb990ff4b4b046e76e2c018c3bdef5cf751919782c5adc5d2fba2622d0b2068"
+    },
+    {
+      "name": "paving-250",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.927862531355663
+      ],
+      "sha256": "03c722645ae4d844e32d5d4a3386e6c67c4847037ebb3beb5855f1a43688d2ea"
+    },
+    {
+      "name": "paving-251",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        12.979573981481085
+      ],
+      "sha256": "be6097c9df9bdf5e9e0ddafedf9c8ecc316be8c4142e3bf1cf538d41ecf578e5"
+    },
+    {
+      "name": "paving-252",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.031285431606507
+      ],
+      "sha256": "7243448ecd1cc62927d322f3396cba6c84a27b25d7eb34a6e52cb7604e304aac"
+    },
+    {
+      "name": "paving-253",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.08299688173193
+      ],
+      "sha256": "3e328f4b591e7279871d6a7cc2a8b42e4a6220e8edf79d7f0d0c475d35c812fe"
+    },
+    {
+      "name": "paving-254",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.134708331857354
+      ],
+      "sha256": "d173c7552cb0125379c1549db6cb56a335d0dee8219384789915ab9f6f55dc51"
+    },
+    {
+      "name": "paving-255",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.186419781982776
+      ],
+      "sha256": "13be0b4f1da92318636ee6db053a94c5128f1cd6ce4aab07d94a09b076c621a3"
+    },
+    {
+      "name": "paving-256",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.238131232108199
+      ],
+      "sha256": "c27fae1ec58140243eb605e82874720e0e524c4da47ff9ad3f14fb6148a7e7d5"
+    },
+    {
+      "name": "paving-257",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.28984268223362
+      ],
+      "sha256": "75d96ce91c80a6286d3743257dc5cbf2e971f51514c05e417347f640534ec823"
+    },
+    {
+      "name": "paving-258",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.341554132359043
+      ],
+      "sha256": "e06eacba531db454ea843b6323154634bdb1757160762996f2adfa22b8bc64a6"
+    },
+    {
+      "name": "paving-259",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.393265582484467
+      ],
+      "sha256": "ddba6a3817bdf05a6df462ef40717bba5648f79c217a289e9703fa36e1479960"
+    },
+    {
+      "name": "paving-260",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.44497703260989
+      ],
+      "sha256": "1885ae1dc8958c25dc49cc130780fa165f5dbfc1d8d26d92450ea25a5bf313c4"
+    },
+    {
+      "name": "paving-261",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.496688482735312
+      ],
+      "sha256": "726a580c7ccf00145aa2b79e1da44473b9fb30b07c240d71fd674dacbd6b11d6"
+    },
+    {
+      "name": "paving-262",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.548399932860734
+      ],
+      "sha256": "16f47f308f4417c8638363ea6edd09d5a3023a22842c923bcbe2f19e20cdb729"
+    },
+    {
+      "name": "paving-263",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.600111382986158
+      ],
+      "sha256": "11dbfda1dd541f57c9675d47ff91969089d13b602e789016e143442c4032ab50"
+    },
+    {
+      "name": "paving-264",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.651822833111579
+      ],
+      "sha256": "8c3ee4a9a397458678de29e625e971f2bbcaa42159bd9d253c6280aa901b28dc"
+    },
+    {
+      "name": "paving-265",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.703534283237001
+      ],
+      "sha256": "9f8b8b14bc3035240f311e3f78930c30feaeb15decaeaa9dd71f44cd36555dac"
+    },
+    {
+      "name": "paving-266",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.755245733362424
+      ],
+      "sha256": "7d1d1a08428660c894ab63712302c5a7ee230a09d776c8721604aa6482b30d49"
+    },
+    {
+      "name": "paving-267",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.806957183487848
+      ],
+      "sha256": "187ae3aca2a812522eaad32aed096075479ae086a28975a2a355ce26028b86b6"
+    },
+    {
+      "name": "paving-268",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.85866863361327
+      ],
+      "sha256": "4b27c54bff7c1e42f035ab5751057786ac57958ff884fc708847ab7940e07b9c"
+    },
+    {
+      "name": "paving-269",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.910380083738692
+      ],
+      "sha256": "15606493d05cbe8eba0f243ae52024418c11bd26e71b192af10f362e61ac873c"
+    },
+    {
+      "name": "paving-270",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        13.962091533864115
+      ],
+      "sha256": "c975cba0b3292be1df5e580b486be1cff4977bfaa406ea07c4eb8e448944201e"
+    },
+    {
+      "name": "paving-271",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.013802983989537
+      ],
+      "sha256": "35ad049bb99452603869cb8e12ede8f87de44704a379d3866c0d768538ff5686"
+    },
+    {
+      "name": "paving-272",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.065514434114961
+      ],
+      "sha256": "7a91e22f16c4fdaa83c06524fd1a05e4b532ab4c3266e8af30cb47708861f192"
+    },
+    {
+      "name": "paving-273",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.117225884240383
+      ],
+      "sha256": "28fb0e577a4bfce4ed9059733490fbb2d5eff30c8c3f226143da4107f70ce04a"
+    },
+    {
+      "name": "paving-274",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.168937334365806
+      ],
+      "sha256": "76992fa00f3de23891d2492c0d490137d0e9cfed7ee4589acdd4ca9a067b1bd8"
+    },
+    {
+      "name": "paving-275",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.220648784491228
+      ],
+      "sha256": "d2a355e730a9084dc7ab0017e6df147e3fc5f6221bb8e67d876606c206729a38"
+    },
+    {
+      "name": "paving-276",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.272360234616652
+      ],
+      "sha256": "fbc1589e7236f31cbc0845cfe49bfd49301d7c886e1e51fd0ff8a1e6d705cf64"
+    },
+    {
+      "name": "paving-277",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.324071684742075
+      ],
+      "sha256": "2f447ba177becd25ca863d18e40e71e2a3cd04dbc1a330cf3a051f71e3196c07"
+    },
+    {
+      "name": "paving-278",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.375783134867497
+      ],
+      "sha256": "4112dd518d2246f875ce0ead0ca20bd7076cfd8b69205695a759dcf374f77e12"
+    },
+    {
+      "name": "paving-279",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.42749458499292
+      ],
+      "sha256": "25561e48731bc7478b76f31f2c74d0413bc27fa249c07400a3e97dbcc1030bcf"
+    },
+    {
+      "name": "paving-280",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.479206035118343
+      ],
+      "sha256": "cddc9a5219430fd86bf690045b7e6284fc1bb554b9897ce7bc3c0a8b047494fd"
+    },
+    {
+      "name": "paving-281",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.530917485243766
+      ],
+      "sha256": "e91c1460bcc65e7ece24a6ef7fbeb82c7bbb67896967abe6ca0ad3e1ac139957"
+    },
+    {
+      "name": "paving-282",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.582628935369188
+      ],
+      "sha256": "669e35de90d2428d558d474300156a454f4e878646e746d6b61fb8ee29c8344b"
+    },
+    {
+      "name": "paving-283",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.634340385494609
+      ],
+      "sha256": "043246d7896a8d5b4c0285aa7ca0bdd78c199b2d369dd4cd9c75d56c50e1d71c"
+    },
+    {
+      "name": "paving-284",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.686051835620031
+      ],
+      "sha256": "087e6893f07e450fb55c32f521a668aa35af9685503287e89c26a7b899c1e27c"
+    },
+    {
+      "name": "paving-285",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.737763285745455
+      ],
+      "sha256": "eb1559f5c41db5399f5c6bba5f2e1f0e616a7c7249ed0d9bd91e50be750727bf"
+    },
+    {
+      "name": "paving-286",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.789474735870877
+      ],
+      "sha256": "c50f85a10d04a9b59cce826a2568b19f6fd292d5717f361e8abe4f9794b14afd"
+    },
+    {
+      "name": "paving-287",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.8411861859963
+      ],
+      "sha256": "5ce1f2ea685ecbdaacde45058b4fc03b9eeda01e4354fe756ee46220cc7c503c"
+    },
+    {
+      "name": "paving-288",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.892897636121722
+      ],
+      "sha256": "afd207d52f943beffc6c1cb7ce4eebcbcda2e6ea6f8194b72d958575e3ad950b"
+    },
+    {
+      "name": "paving-289",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.944609086247146
+      ],
+      "sha256": "227104e4e0732f532023f5c7ee2e4bfd76c53177dd4e536221853e411b0d090f"
+    },
+    {
+      "name": "paving-290",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        14.996320536372568
+      ],
+      "sha256": "4a3dd9261535e0fb71245f831cc0a14e494641650ef112c225da5a92d39ce3f4"
+    },
+    {
+      "name": "paving-291",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.04803198649799
+      ],
+      "sha256": "20a2094db9de26e53d816c21c38a5c74e65130e0d97f26937803708926f71d8c"
+    },
+    {
+      "name": "paving-292",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.099743436623413
+      ],
+      "sha256": "cbfe50649d14bba161a8ec6ccbada9e5d427011e5653e42e5402132061fbf8fe"
+    },
+    {
+      "name": "paving-293",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.151454886748837
+      ],
+      "sha256": "c755aaff01c1a6eed8a6b5c08a84f92cf2f9768548b32fb161480e4c019d6eac"
+    },
+    {
+      "name": "paving-294",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.20316633687426
+      ],
+      "sha256": "52742aa3052a34460fb8e893abfa2284c66476218aa57868bd68a246ea3d3048"
+    },
+    {
+      "name": "paving-295",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.254877786999682
+      ],
+      "sha256": "ded5a12e44bb3b7d4124e4f2f3d2ff2aed6326850abc233f1bc415e84d6613dd"
+    },
+    {
+      "name": "paving-296",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.306589237125104
+      ],
+      "sha256": "6387eb739c731c407152bfc0dab2b719645f96649a0ad31af4f64ba4497aade3"
+    },
+    {
+      "name": "paving-297",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.358300687250527
+      ],
+      "sha256": "0963ec823565c676da6dca747626c608d19fb03e4529916471d10d82ba0259b7"
+    },
+    {
+      "name": "paving-298",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.41001213737595
+      ],
+      "sha256": "94c195a597a428e5d6ce60e35d215d8d73d30dc74f60028e269aff0d3d97eb08"
+    },
+    {
+      "name": "paving-299",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.461723587501373
+      ],
+      "sha256": "38091d15bbd23ec24b61b3eb07eee4fdaa3be265099ca8411b61ab6995c80b5c"
+    },
+    {
+      "name": "paving-300",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.513435037626795
+      ],
+      "sha256": "016223c3f4e88138514c5525f2ee87709c2518124b9d5b19238faf7afca3010e"
+    },
+    {
+      "name": "paving-301",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.565146487752218
+      ],
+      "sha256": "84c94222cd9c21b2f48b72710b6aba60163ff065aafad4eb3c8e450c92fdae24"
+    },
+    {
+      "name": "paving-302",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.616857937877642
+      ],
+      "sha256": "8d3fd854ba2cf8962830586464df14a585c7fdb5e2f99de269ec9a8f786d19d3"
+    },
+    {
+      "name": "paving-303",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.668569388003062
+      ],
+      "sha256": "0c5b7c060f494574e5ba7aa04911400a9e638aa7705610c0713260fedfa2f3b6"
+    },
+    {
+      "name": "paving-304",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.720280838128485
+      ],
+      "sha256": "0373290fc2d67f01864d06bb5ba1611ace0a57cfa67fe4747453e634f0aca7d7"
+    },
+    {
+      "name": "paving-305",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.771992288253907
+      ],
+      "sha256": "7774f9f2996ef8c3eea296f9862d3d1b1c985fe9ab6c3aceafb2a689f57ff99f"
+    },
+    {
+      "name": "paving-306",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.823703738379331
+      ],
+      "sha256": "605002152686698c1210a0b82374e10c0893d843887bae8ba808f81d2a8608f6"
+    },
+    {
+      "name": "paving-307",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.875415188504753
+      ],
+      "sha256": "1ae70d6bed14466a5b60635f8af630833c18c398cddc1ef2476771d20c59a97e"
+    },
+    {
+      "name": "paving-308",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.927126638630176
+      ],
+      "sha256": "38d33b18ed4c5244f1dc0e7c5fa147059c6f32143a4fd9f3dd4a64dd63621dd9"
+    },
+    {
+      "name": "paving-309",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        15.978838088755598
+      ],
+      "sha256": "b3345bd3cd56406214eafc79c159bdd5f306770358f5fbd8bf3a341205fe5fd5"
+    },
+    {
+      "name": "paving-310",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        16.030549538881022
+      ],
+      "sha256": "0bb615e135bd64af0146e983282f1558ca9e05d0a9afbd1b07b23d39f1ff6205"
+    },
+    {
+      "name": "paving-311",
+      "fieldMode": "standard",
+      "regions": 9,
+      "draws": 4,
+      "triangles": 278,
+      "uploadBytes": 7392,
+      "eyeM": [
+        9.125268129145574,
+        0.08065312054033352,
+        20.095563320866955
+      ],
+      "targetM": [
+        3.924,
+        0.41,
+        17.33
+      ],
+      "positionM": [
+        0,
+        0,
+        16.082260989006446
+      ],
+      "sha256": "e8694fdd8ef78a271a3ab35e3cd25f33c20c0b9ed9bbd4d5032c133ab9bb3236"
+    }
+  ],
+  "errors": []
+}

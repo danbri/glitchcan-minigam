@@ -48,6 +48,17 @@ figcaption button{color:var(--ink);padding:.4rem .8rem}
 .readout strong{color:var(--ice);font-size:1.22rem;font-weight:550}
 .readout span{color:var(--muted)}
 .note{font-size:.91rem}
+.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem}
+.controls button{font-size:.92rem;padding:.4rem .72rem}
+.status{display:flex;justify-content:space-between;align-items:baseline;gap:.55rem;flex-wrap:wrap}
+.status a{font-size:.9rem}
+.sequence{align-items:center}
+video{width:100%;height:auto;aspect-ratio:16/9;background:#203145;display:block}
+#track{display:block;width:100%;overflow:visible;margin:1rem 0 .5rem}
+#chart[hidden]{display:none}
+#chart{margin-top:1rem}
+#chart .readout{font-size:.9rem}
+#chart output{color:var(--gold);font-variant-numeric:tabular-nums}
 section{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;border-top:1px solid var(--line);padding:1.2rem 0 2rem}
 @media(max-width:850px){
 main{max-width:600px}
@@ -78,28 +89,52 @@ figcaption button{padding:.4rem .55rem}
 <input id="wipe" type="range" min="0" max="100" value="6" aria-label="Proportion of studio render visible">
 </div>
 <figcaption>
-<button data-show="100">Engine render</button><span class="hint">Drag to compare</span><button data-show="0">Generated still</button>
+<button data-show="100">Source render</button><span class="hint">Drag to compare</span><button data-show="0">Generated still</button>
 </figcaption>
 </figure>
 <div class="sample">
-<h2>The view from 8 cm</h2>
+<div class="status"><h2>The view from 8 cm</h2><a id="street" href="rolling/street-277.jpg">Street view</a></div>
+<div class="controls">
+<div class="choices" role="group" aria-label="Contact model">
+<button data-pad="before" aria-pressed="false">Original</button>
+<button data-pad="after" aria-pressed="true">Rolling pad</button>
+</div>
 <div class="choices" role="group" aria-label="Compare loaded poses">
 <button data-frame="246" aria-pressed="false">Frame 246</button>
 <button data-frame="277" aria-pressed="true">Frame 277</button>
+</div></div>
+<a class="crop" href="rolling/paving-277.jpg" aria-label="Open the full pavement camera frame"><img id="paving" src="rolling/paving-277.jpg" alt="Low angle on the rounded hand resting against the paving"><span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
+<div class="readout" aria-live="polite"><strong>12 mm below paving</strong><span>1.61 MN upward force</span></div>
+<p class="note">Switch models at the same instant in the walk. Both low views come from the engine. The heights measure the surface before the shader adds fur.</p>
 </div>
-<a class="crop" href="paving-277.jpg" aria-label="Open the full pavement camera frame"><img id="paving" src="paving-277.jpg" alt="Broad flat contact between the hand and paving"><span aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
-<div class="readout" aria-live="polite"><strong>90 mm below paving</strong><span>2.01 MN upward force</span></div>
-<p class="note">Both poses carry weight, just over half a second apart. The low camera shows the engine render. The heights come from the hand model before the shader adds fur.</p>
+</div>
+<section class="sequence" id="motion">
+<div>
+<small>Engine replay &nbsp; · &nbsp; 0.4× speed</small>
+<h2>Watch the weight shift</h2>
+<p>Watch the nearer hand drop into view and roll over the knuckles. The camera stays still. The line follows the upward force on that hand, sampled 60 times a second.</p>
+<div id="chart" hidden>
+<svg id="track" viewBox="0 0 480 76" role="img" aria-label="Upward force on the left hand over 96 frames">
+<path d="M0 74H480" fill="none" stroke="#658097"/>
+<path id="area" fill="#a5d6eb" fill-opacity=".11"/>
+<path id="force" fill="none" stroke="#a5d6eb" stroke-width="2" stroke-linejoin="round"/>
+<path id="cursor" d="M0 0V76" stroke="#ffbf79" stroke-width="2"/>
+<circle id="marker" cx="0" cy="74" r="4" fill="#ffbf79"/>
+</svg>
+<div class="readout"><span>Left hand · <output id="instant">Frame 216</output></span><output id="newtons">0.00 MN</output></div>
 </div>
 </div>
-<section>
-<div><small>What the camera caught</small><h2>A sliver of light</h2>
-<p>At frame 246 the contact sphere already presses into the paving, but the model leaves a gap. By frame 277 the slab cuts a flat edge across the knuckle. A fixed sphere misses how the hand rolls.</p></div>
-<div><small>What to try in the engine</small><h2>Let the hand roll</h2>
-<p>Test a contact patch that follows the wrist angle. Check both views before adding a shadow. The wet granite, commuters and blue-hour offices are ideas from the generated still.</p></div>
+<figure><video id="film" playsinline muted controls preload="metadata" poster="rolling/poster.jpg" src="rolling/plant.mp4" aria-label="Slow-motion studio replay of Crumble's left hand landing, rolling and lifting"></video>
+<figcaption><span>Frames 216–311 &nbsp; · &nbsp; 4 s</span><a href="rolling/plant.mp4">Open film</a></figcaption></figure>
 </section>
-<footer><nav><a href="../02-metal/">← Hard wear</a><a href="street-246.jpg">Earlier pose</a><a href="proposal.png">Full still</a></nav>
-<nav><a href="prompt.txt">Prompt</a><a href="capture.json">Camera and cost</a><a href="before.json">Contact data</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#study-03--a-hand-on-the-paving">Method</a></nav></footer>
+<section>
+<div><small>Original model</small><h2>A sliver of light</h2>
+<p>At frame 246, the hand carried weight with 48 mm of air beneath it. Half a second later the paving cut 90 mm into the knuckles. The original studio view above inspired the generated still, including its wet granite, commuters and blue-hour offices.</p></div>
+<div><small>In the game</small><h2>Let the hand roll</h2>
+<p>The support now turns with the wrist. The knuckles compress and friction acts where the pad meets the ground. The same two frames show 9 and 12 mm of penetration. A moving reflection that follows contact is still an idea to test.</p></div>
+</section>
+<footer><nav><a href="../02-metal/">← Hard wear</a><a href="street-246.jpg">First walk</a><a href="proposal.png">Full still</a><a href="prompt.txt">Prompt</a></nav>
+<nav><a href="capture.json">Source camera</a><a href="rolling/capture.json">New camera record</a><a href="before.json">Original data</a><a href="rolling/after.json">New data</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#study-03--a-hand-on-the-paving">Method</a></nav></footer>
 </main>
 <script>
 const wipe = document.querySelector('#wipe')
@@ -115,18 +150,62 @@ for (const button of document.querySelectorAll('[data-show]')) button.onclick = 
 }
 compare()
 const image = document.querySelector('#paving')
+let model = 'after', frame = '277'
 const poses = {
-  246: ['48 mm above paving', '1.68 MN upward force', 'Thin gap visible beneath the rounded hand'],
-  277: ['90 mm below paving', '2.01 MN upward force', 'Broad flat contact between the hand and paving'],
+  before: {
+    246: ['48 mm above paving', '1.68 MN upward force', 'Thin gap visible beneath the rounded hand'],
+    277: ['90 mm below paving', '2.01 MN upward force', 'Broad flat contact between the hand and paving'],
+  },
+  after: {
+    246: ['9 mm below paving', '2.04 MN upward force', 'The lower edge of the rounded knuckles just touches the paving'],
+    277: ['12 mm below paving', '1.61 MN upward force', 'Low angle on the rounded hand resting against the paving'],
+  },
 }
-for (const button of document.querySelectorAll('[data-frame]')) button.onclick = () => {
-  const id = button.dataset.frame
-  for (const b of document.querySelectorAll('[data-frame]')) b.setAttribute('aria-pressed', String(button === b))
-  image.parentElement.href = image.src = 'paving-' + id + '.jpg'
-  const [height, force, alt] = poses[id]
+const choices = document.querySelectorAll('[data-frame],[data-pad]')
+for (const button of choices) button.onclick = () => {
+  frame = button.dataset.frame ?? frame
+  model = button.dataset.pad ?? model
+  for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.frame === frame || b.dataset.pad === model))
+  const path = model === 'after' ? 'rolling/' : ''
+  image.parentElement.href = image.src = path + 'paving-' + frame + '.jpg'
+  document.querySelector('#street').href = path + 'street-' + frame + '.jpg'
+  const [height, force, alt] = poses[model][frame]
   image.alt = alt
   document.querySelector('.readout strong').textContent = height
   document.querySelector('.readout span').textContent = force
 }
+
+const film = document.querySelector('#film')
+async function chart() {
+  const { samples } = await (await fetch('rolling/after.json')).json()
+  const readings = new Map(samples.map(s => [s.frame, s.loadN / 1e6]))
+  const values = Array.from({length:96}, (_, i) => readings.get(i + 216) ?? 0)
+  const top = Math.ceil(Math.max(...values))
+  const x = i => 480 * i / 95, y = i => 74 - 70 * values[i] / top
+  const line = values.map((v,i) => (i ? 'L' : 'M') + x(i) + ' ' + y(i)).join('')
+  document.querySelector('#area').setAttribute('d', line + 'V74H0Z')
+  document.querySelector('#force').setAttribute('d', line)
+  const cursor = document.querySelector('#cursor'), marker = document.querySelector('#marker')
+  const instant = document.querySelector('#instant'), newtons = document.querySelector('#newtons')
+  function draw(time) {
+    const i = Math.max(0, Math.min(95, Math.floor(time * 24 + .0001)))
+    cursor.setAttribute('transform', 'translate(' + x(i) + ' 0)')
+    marker.setAttribute('cx', x(i))
+    marker.setAttribute('cy', y(i))
+    instant.value = 'Frame ' + (216 + i)
+    newtons.value = values[i].toFixed(2) + ' MN'
+  }
+  if (film.requestVideoFrameCallback) {
+    const onFrame = (_, info) => {
+      draw(info.mediaTime)
+      film.requestVideoFrameCallback(onFrame)
+    }
+    film.requestVideoFrameCallback(onFrame)
+  } else film.addEventListener('timeupdate', () => draw(film.currentTime))
+  film.addEventListener('seeked', () => draw(film.currentTime))
+  draw(film.currentTime)
+  document.querySelector('#chart').hidden = false
+}
+chart().catch(() => { document.querySelector('#chart').hidden = true })
 </script>
 </html>

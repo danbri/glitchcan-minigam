@@ -1,5 +1,5 @@
 // Find frames where a loaded hand and its near field disagree on the paving.
-// Run with node scripts/crumble-plant.mjs [--json | --studio | --substeps] [--fine]. Metres, newtons and 60 Hz.
+// Run with node scripts/crumble-plant.mjs [--json | --studio | --motion | --substeps] [--fine]. Metres, newtons and 60 Hz.
 // The CPU smooth union includes the knuckles but excludes shader hair relief.
 import { grid, surface, observeSteps } from './crumble-contact.mjs'
 import doc from '../public/wildlife/crumble.json' with { type: 'json' }
@@ -14,7 +14,16 @@ const hand = sim.limb('foreL')
 if (!group || !hand) throw Error('Expected a left knuckle group and foreL limb')
 const channels = {}
 const samples = []
-const studio = process.argv.includes('--studio')
+const motion = process.argv.includes('--motion')
+const studio = motion || process.argv.includes('--studio')
+const sizePx = motion ? [384, 216] : shot.sizePx
+const cameras = motion ? { paving: { ...shot.cameras.paving } } : shot.cameras
+if (motion) {
+  // Preserve the horizontal field of view as the low camera changes aspect.
+  const scale = (shot.sizePx[0] / shot.sizePx[1]) * (sizePx[1] / sizePx[0])
+  cameras.paving.fov = Math.atan(scale * Math.tan(cameras.paving.fov * Math.PI / 360)) * 360 / Math.PI
+}
+const frames = motion ? Array.from({ length: 96 }, (_, i) => 216 + i) : shot.frames
 const shots = []
 const trace = process.argv.includes('--substeps')
 const transitions = []
@@ -35,9 +44,9 @@ for (frame = 1; frame <= 330; frame++) {
   // Hold the camera and the slab fixed in world space. Translate the root
   // by the treadmill distance, including on a future run with no force.
   if (studio) {
-    if (shot.frames.includes(frame)) {
+    if (frames.includes(frame)) {
       const pose = crumbleChannels(sim, {}, doc.physics.channels.shapes)
-      for (const [name, camera] of Object.entries(shot.cameras)) shots.push({
+      for (const [name, camera] of Object.entries(cameras)) shots.push({
         ...camera, name: name + '-' + frame, doc: 'public/wildlife/crumble.json',
         position: [0, 0, frame * crumbleWalk / 60], height: crumbleCHeight, channels: structuredClone(pose),
         night: shot.night, sunYaw: shot.sunYaw, time: frame / 60,
@@ -56,8 +65,8 @@ for (frame = 1; frame <= 330; frame++) {
   })
 }
 if (studio) {
-  if (shots.length !== shot.frames.length * Object.keys(shot.cameras).length) throw Error('Missing study frame')
-  console.log(JSON.stringify({ study: shot.study, sizePx: shot.sizePx, shots }))
+  if (shots.length !== frames.length * Object.keys(cameras).length) throw Error('Missing study frame')
+  console.log(JSON.stringify({ study: shot.study, sizePx, shots }))
 } else if (trace) {
   console.log(JSON.stringify({ hz: 60, ticksPerFrame: tick, transitions, samples }, null, 2))
 } else if (!samples.length) throw Error('No loaded foreL samples')

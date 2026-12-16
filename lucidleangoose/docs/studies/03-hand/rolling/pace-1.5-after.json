@@ -1,0 +1,171 @@
+{
+  "hz": 60,
+  "ticksPerFrame": 12,
+  "settleSeconds": 2,
+  "speedMps": 4.654030511288038,
+  "frameRange": [
+    180,
+    500
+  ],
+  "hands": [
+    {
+      "side": "L",
+      "loaded": 148,
+      "near": {
+        "minMm": -13,
+        "maxMm": -1,
+        "meanAbsMm": 7.12
+      },
+      "far": {
+        "minMm": -13,
+        "maxMm": 0,
+        "meanAbsMm": 6.71
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 143,
+        "median": 0.58,
+        "p95": 3.62
+      }
+    },
+    {
+      "side": "R",
+      "loaded": 154,
+      "near": {
+        "minMm": -13,
+        "maxMm": 0,
+        "meanAbsMm": 7.1
+      },
+      "far": {
+        "minMm": -12,
+        "maxMm": 1,
+        "meanAbsMm": 6.73
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 150,
+        "median": 0.59,
+        "p95": 6.12
+      }
+    }
+  ],
+  "plants": [
+    {
+      "side": "R",
+      "start": [
+        202,
+        3
+      ],
+      "steps": 492,
+      "sliding": 22,
+      "loadIntervals": 1,
+      "peakN": 7850979,
+      "first20msNs": 106063,
+      "totalNs": 883055,
+      "release": [
+        243,
+        3
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        242,
+        9
+      ],
+      "steps": 496,
+      "sliding": 24,
+      "loadIntervals": 1,
+      "peakN": 8056837,
+      "first20msNs": 103402,
+      "totalNs": 876138,
+      "release": [
+        284,
+        1
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        283,
+        6
+      ],
+      "steps": 497,
+      "sliding": 26,
+      "loadIntervals": 1,
+      "peakN": 8094949,
+      "first20msNs": 111165,
+      "totalNs": 880901,
+      "release": [
+        324,
+        11
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        324,
+        5
+      ],
+      "steps": 495,
+      "sliding": 29,
+      "loadIntervals": 1,
+      "peakN": 8071260,
+      "first20msNs": 109785,
+      "totalNs": 882147,
+      "release": [
+        365,
+        8
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        365,
+        3
+      ],
+      "steps": 495,
+      "sliding": 30,
+      "loadIntervals": 1,
+      "peakN": 7947024,
+      "first20msNs": 112401,
+      "totalNs": 884463,
+      "release": [
+        406,
+        6
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        406,
+        1
+      ],
+      "steps": 495,
+      "sliding": 29,
+      "loadIntervals": 1,
+      "peakN": 7766821,
+      "first20msNs": 112071,
+      "totalNs": 883965,
+      "release": [
+        447,
+        4
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        446,
+        11
+      ],
+      "steps": 495,
+      "sliding": 33,
+      "loadIntervals": 1,
+      "peakN": 7967944,
+      "first20msNs": 111511,
+      "totalNs": 884091,
+      "release": [
+        488,
+        2
+      ]
+    }
+  ]
+}

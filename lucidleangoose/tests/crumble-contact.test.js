@@ -24,6 +24,21 @@ test('Crumble rolls through loaded knuckle contact at both field resolutions', a
   }
 })
 
+test('the hand rolls without dragging at half and fast pace', async () => {
+  for (const [pace, limit] of [[0.5, 2], [1.5, 8]]) {
+    const { hands, plants, speedMps } = await audit(undefined, pace)
+    assert.equal(speedMps, pace * crumbleWalk)
+    for (const h of hands) {
+      const label = pace + '× ' + h.side
+      assert.ok(h.knuckleTravelMmPerFrame.count > 100, label)
+      assert.ok(h.knuckleTravelMmPerFrame.p95 < limit, label)
+      assert.ok(h.near.meanAbsMm < 12 && h.far.meanAbsMm < 12, label)
+      assert.ok(plants.some(p => p.side === h.side), label)
+    }
+    for (const p of plants) assert.equal(p.loadIntervals, 1)
+  }
+})
+
 test('a pad follows its support and releases without moving the bones', () => {
   const sim = createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
   const l = sim.limb('foreL')

@@ -1,0 +1,79 @@
+{
+  "seconds": 26,
+  "settle": 2,
+  "walkMps": 3.102687007525359,
+  "rows": [
+    {
+      "hz": 60,
+      "pace": 0.5,
+      "stances": 23,
+      "touchdowns": 1,
+      "slip": 0.035,
+      "slipMax": 0.069
+    },
+    {
+      "hz": 60,
+      "pace": 1,
+      "stances": 48,
+      "touchdowns": 1,
+      "slip": 0.028,
+      "slipMax": 0.052
+    },
+    {
+      "hz": 60,
+      "pace": 1.5,
+      "stances": 73,
+      "touchdowns": 1,
+      "slip": 0.042,
+      "slipMax": 0.073
+    },
+    {
+      "hz": 72,
+      "pace": 0.5,
+      "stances": 23,
+      "touchdowns": 1,
+      "slip": 0.036,
+      "slipMax": 0.065
+    },
+    {
+      "hz": 72,
+      "pace": 1,
+      "stances": 48,
+      "touchdowns": 1,
+      "slip": 0.029,
+      "slipMax": 0.052
+    },
+    {
+      "hz": 72,
+      "pace": 1.5,
+      "stances": 73,
+      "touchdowns": 1,
+      "slip": 0.043,
+      "slipMax": 0.073
+    },
+    {
+      "hz": 90,
+      "pace": 0.5,
+      "stances": 23,
+      "touchdowns": 1,
+      "slip": 0.036,
+      "slipMax": 0.066
+    },
+    {
+      "hz": 90,
+      "pace": 1,
+      "stances": 48,
+      "touchdowns": 1,
+      "slip": 0.029,
+      "slipMax": 0.052
+    },
+    {
+      "hz": 90,
+      "pace": 1.5,
+      "stances": 73,
+      "touchdowns": 1,
+      "slip": 0.043,
+      "slipMax": 0.073
+    }
+  ]
+}

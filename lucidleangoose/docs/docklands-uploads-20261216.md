@@ -326,3 +326,27 @@ CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street,moglob
 After this run we removed the aerial allowance too. The budget tests replay both saved rows
 and check that a 513 KiB upload fails either view. All 19 bench and budget checks passed.
 The rooftop and fox studies still have upload exceptions. No other scenarios changed here.
+
+## Rolling hand and Docklands release
+
+At 16:59 GMT the [two-view gate](perf-census-20261216/2026-12-16-4b1377c-gate-rolling-contact.json)
+passed on the [published app](https://github.com/danbri/glitchcan-minigam/commit/6505a4542a8a32d71c4e1c1c96b87d3b66eaa1b4)
+from 4b1377c7. This includes both the [rolling hand](visual-studies.md#roll-the-hand-into-contact)
+and the [allocation work](performance-audit-20261215.md). When the projected body is under
+eight pixels tall Crumble keeps his pose while travelling. Check both views after an edit to
+that rule. The street normally animates him and the aerial view can hold him.
+
+| View | Draws median / peak | Triangles per eye median / peak | Upload bytes median / peak |
+| --- | ---: | ---: | ---: |
+| Street | 82 / 110 | 456,209 / 597,908 | 420,292 / 500,404 |
+| Aerial | 99 / 141 | 486,163 / 692,415 | 418,312 / 506,936 |
+
+Both views use the standard peak triangle budget of 750,000 and median upload budget
+of 512 KiB. These are four frames each after streaming settled, Chromium 156 and SwiftShader
+at 480 × 300. Peaks depend on pose, visibility and shadow refresh. The gate gives no Quest
+frame time. Next check a fast turn on device with Squibb crossing a tower.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street,moglob-aerial \
+  --tiers quest --settle-cap 600 --verbose --dist app --tag rolling-contact
+```

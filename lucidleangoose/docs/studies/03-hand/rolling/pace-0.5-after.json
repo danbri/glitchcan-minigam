@@ -1,0 +1,86 @@
+{
+  "hz": 60,
+  "ticksPerFrame": 12,
+  "settleSeconds": 2,
+  "speedMps": 1.5513435037626795,
+  "frameRange": [
+    180,
+    500
+  ],
+  "hands": [
+    {
+      "side": "L",
+      "loaded": 174,
+      "near": {
+        "minMm": -8,
+        "maxMm": 2,
+        "meanAbsMm": 5.45
+      },
+      "far": {
+        "minMm": -8,
+        "maxMm": 3,
+        "meanAbsMm": 5.56
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 172,
+        "median": 0.16,
+        "p95": 0.7
+      }
+    },
+    {
+      "side": "R",
+      "loaded": 168,
+      "near": {
+        "minMm": -15,
+        "maxMm": 3,
+        "meanAbsMm": 8.79
+      },
+      "far": {
+        "minMm": -16,
+        "maxMm": 4,
+        "meanAbsMm": 8.83
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 166,
+        "median": 0.28,
+        "p95": 0.78
+      }
+    }
+  ],
+  "plants": [
+    {
+      "side": "L",
+      "start": [
+        212,
+        8
+      ],
+      "steps": 1621,
+      "sliding": 2,
+      "loadIntervals": 1,
+      "peakN": 2373969,
+      "first20msNs": 29947,
+      "totalNs": 3612158,
+      "release": [
+        347,
+        9
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        336,
+        11
+      ],
+      "steps": 1608,
+      "sliding": 50,
+      "loadIntervals": 1,
+      "peakN": 2584363,
+      "first20msNs": 19061,
+      "totalNs": 3421979,
+      "release": [
+        470,
+        11
+      ]
+    }
+  ]
+}

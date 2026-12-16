@@ -57,6 +57,11 @@ Muscle-driven body: `docs/crumble-c-anatomy-20261215.md`. Anatomy panel: `docs/a
 - **Late touchdown**: a foot swung on an arc rises about R(1 - cos theta) at the ends of the arc; when that is more
   than the contact sink (W/k), the limb lifts early. `seg.extend` (a squared sweep term) keeps it down.
   `gait.land` did not help.
+- **Crumble's rolling hands.** One offset sole follows the wrist. Place the friction point
+  at the tangent and mark the three compressible knuckles with `pad: true`. Regenerate with
+  `node scripts/fields/crumble.mjs`. Compare the near union with the far ellipsoid in
+  `node scripts/crumble-contact.mjs` before judging the silhouette. See the
+  [rolling pad](../whole-body/SKILL.md#rolling-on-a-yielding-pad) and [film](../../docs/studies/03-hand/rolling/plant.mp4).
 - **Loris grip** (2026-12-16, `docs/loris-grip-20261216.md`): share the load equally through the long overlap.
   Accept early contact in the final 30% of swing, with half reflex gain and no null-space pull. Keep the support
   tangent to the drawn branch. A flat support left the first animal 8.5 mm high. The climb still peaks near

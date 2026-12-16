@@ -196,8 +196,23 @@ second pass. The loris now uses `LORIS_SOLVE` with equal weight shares (see `doc
 - Tried and not merged (branch `wip/fox-stance`, 38f7c6d, deleted): a touchdown phase reset, a swing joint servo
   and a reflex scale for each phase. Worse slip than §9 in 9 of 10 cases.
 
-Check the surface under a planted limb as well as its simulated end. A fixed contact sphere
-can be carrying weight while a rotating hand shows daylight under its knuckles. Use
-`node scripts/crumble-plant.mjs` to compare force, support and the near SDF zero crossing
-on a flat base. See the [hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving).
-Track a fixed material point separately for slip. A moving pressure point can be a roll.
+### Rolling on a yielding pad
+
+Check the visible surface under a planted limb and the forces on it. A fixed sphere carried
+weight with 48 mm of daylight beneath Crumble's knuckles at frame 246. See the
+[hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving) and run
+`node scripts/crumble-contact.mjs` to compare both hands, both levels of detail and the
+720 Hz landing impulse. Use `--pace=0.5`, `--pace=1.5` and `--gaits` to stress the same asset.
+
+- One offset `sole` gives the rotating centre in both swing and stance. Fit it to loaded
+  poses over a range of angles. Scale all lengths with the animal, keeping the angle.
+- Positive `padTravel` enables the yielding approach. Include rotation at the compressed
+  tangent in the contact velocity, joint Jacobian and trunk lever arm. A centre can move
+  while skin holds. Moving the centre alone increased apparent slip on both hands.
+- Mark only the deformable end shapes with `pad: true`. The display can take up the
+  penetration up to the travel limit. Leave the joints where the solver put them.
+- Preserve the ordinary approach for rigid contacts. A global change raised one adult's
+  median travel from 23 to 181 mm. Check all 84 rows of `node scripts/person-body-measure.mjs --roll`.
+- Distinguish time in contact, time under load and travel of a piece of skin. The first
+  hand held contact while losing its entire load for 23.6 ms. Comparing fresh surface
+  minima confuses roll and slide. Transport the previous point in the knuckle frame.

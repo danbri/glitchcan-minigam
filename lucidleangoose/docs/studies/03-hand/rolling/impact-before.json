@@ -1,0 +1,120 @@
+{
+  "hz": 60,
+  "ticksPerFrame": 12,
+  "settleSeconds": 2,
+  "speedMps": 3.102687007525359,
+  "frameRange": [
+    180,
+    500
+  ],
+  "hands": [
+    {
+      "side": "L",
+      "loaded": 126,
+      "near": {
+        "minMm": -92,
+        "maxMm": 50,
+        "meanAbsMm": 58.27
+      },
+      "far": {
+        "minMm": 272,
+        "maxMm": 354,
+        "meanAbsMm": 302.42
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 120,
+        "median": 5.04,
+        "p95": 23.65
+      }
+    },
+    {
+      "side": "R",
+      "loaded": 163,
+      "near": {
+        "minMm": -93,
+        "maxMm": 50,
+        "meanAbsMm": 62.62
+      },
+      "far": {
+        "minMm": 270,
+        "maxMm": 357,
+        "meanAbsMm": 297.18
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 157,
+        "median": 3.46,
+        "p95": 21.03
+      }
+    }
+  ],
+  "plants": [
+    {
+      "side": "L",
+      "start": [
+        239,
+        5
+      ],
+      "steps": 707,
+      "sliding": 13,
+      "loadIntervals": 2,
+      "peakN": 44500991,
+      "first20msNs": 112577,
+      "totalNs": 1567999,
+      "release": [
+        298,
+        4
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        300,
+        9
+      ],
+      "steps": 706,
+      "sliding": 11,
+      "loadIntervals": 2,
+      "peakN": 66989853,
+      "first20msNs": 136218,
+      "totalNs": 1585039,
+      "release": [
+        359,
+        7
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        362,
+        2
+      ],
+      "steps": 704,
+      "sliding": 11,
+      "loadIntervals": 2,
+      "peakN": 70183289,
+      "first20msNs": 137855,
+      "totalNs": 1575490,
+      "release": [
+        420,
+        10
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        423,
+        6
+      ],
+      "steps": 703,
+      "sliding": 14,
+      "loadIntervals": 2,
+      "peakN": 36395709,
+      "first20msNs": 113403,
+      "totalNs": 1562867,
+      "release": [
+        482,
+        1
+      ]
+    }
+  ]
+}

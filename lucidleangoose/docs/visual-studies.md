@@ -203,9 +203,11 @@ Crumble. Start with the strip of light under his knuckles. As the hand takes the
 much of that strip should remain? Look along the pavement as well as over a commuter's shoulder.
 A broad shadow or long hair could disguise an error at one angle.
 
+### Original walk
+
 The [starting trace](studies/03-hand/before.json) uses the near Crumble document from
-8a76f97. Run `node scripts/crumble-plant.mjs` for an overview or add `--json` for the full
-record. The sim settles for two seconds, then walks straight at `crumbleWalk` on flat ground
+8a76f97. To reproduce it, use a checkout at d2a2622, the last revision before changing the hand.
+Run `node scripts/crumble-plant.mjs` for an overview or add `--json` for the full record. The sim settles for two seconds, then walks straight at `crumbleWalk` on flat ground
 at 60 Hz. The first walk step is frame 1. Use the same clock for the studio, including when
 an offline render is slow. The left hand carries a positive vertical force on 55 sampled
 frames between frames 180 and 330. Frame 252 interrupts the load for one sample.
@@ -258,10 +260,113 @@ OpenAI ImageGen used [street frame 277](studies/03-hand/street-277.jpg) and
 [this prompt](studies/03-hand/prompt.txt) for the [dusk proposal](studies/03-hand/proposal.png).
 It imagined the commuters, offices, fur lighting and wet granite. The useful cue is the amber
 reflection interrupted by dark contact at the knuckles. The game loads none of this artwork.
-The fixed sphere still disagrees with the visible hand.
 
-First test a contact patch that follows the hand's orientation. Aim to close the gap and
-reduce penetration throughout the loaded interval without moving the shoulder, shortening the
-arm or dragging the hand in swing. Check force and release at the original times. Repeat on
-the other hand, then try the measurement on a loris holding a branch. Once contact holds,
-test whether a moving highlight disappears beneath the loaded patch and returns on release.
+### Roll the hand into contact
+
+[Walk with Crumble](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#crumble)
+or [scrub through the landing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/#motion).
+The amber streak in the proposal needs a convincing interruption. Fixing that edge meant
+matching the point that carries the weight to the shape people can see.
+
+In 8b041da the centre of the 0.60 m support sphere moves with the wrist. Fit the difference
+between the end of the hand and the sampled surface, less the radius, to a cosine and a sine
+of hand pitch over loaded poses of both hands. Their coefficients were −0.050 and 0.240 m,
+with a 1.64 mm RMS residual. The centre lies 5 cm up and 24 cm forward from the old endpoint
+in the hand frame. Scale these dimensions with the animal. A single offset sole supplies the
+same target in swing and stance. Friction acts at the tangent on the paving. The three soft
+knuckles yield by up to 10 cm without moving the bones. The distant hand uses one reshaped
+ellipsoid. Counts hold at 67 shapes in nine regions near and 25 in six far.
+
+[Original measurements](studies/03-hand/rolling/impact-before.json) and
+[rolling pad](studies/03-hand/rolling/impact-after.json) cover frames 180–500 at the
+same walk speed. Heights use every loaded frame. Each pair below is left / right.
+
+| Measure | Original | Rolling pad |
+| --- | ---: | ---: |
+| Near mean absolute height error, mm | 58.27 / 62.62 | 8.29 / 7.76 |
+| Far mean absolute height error, mm | 302.42 / 297.18 | 8.39 / 7.70 |
+| Median knuckle travel, mm per frame | 5.04 / 3.46 | 0.45 / 0.38 |
+| 95th percentile travel, mm per frame | 23.65 / 21.03 | 0.85 / 1.01 |
+
+The largest remaining gap is 3 mm near and 5 mm far. The deepest cuts are 18 and 20 mm.
+The [left hand trace](studies/03-hand/rolling/after.json) gives −9 mm and 2,036,429 N at
+246 and −12 mm and 1,609,079 N at 277. The finer grid agreed to the nearest millimetre on
+all 60 loaded frames. For travel, carry the previous frame's lowest point forward with the
+middle knuckle for one frame, including the treadmill displacement. This approximates skin
+motion in the smooth blend. A sequence of fresh minima would count rolling as sliding.
+
+At 720 Hz the first left hand contact now begins at frame 236 step 10, carries load through
+296 step 8 and releases at 299 step 9. The zero at 252 has gone. Peak force went from
+44.50 to 3.13 MN, the first 20 ms impulse from 112,577 to 52,211 N·s and the whole plant
+from 1,567,999 to 1,697,355 N·s. Each of five complete plants has one loaded interval and
+peaks between 3.13 and 4.39 MN. The original four each had two intervals and peaked at
+36.40–70.18 MN. A right plant now starts inside the window at 183. These are simulation
+measurements for this body and gait. They do not establish a biological target.
+
+### Try to break the change
+
+Use a second checkout at d2a2622 with dependencies installed to reproduce the baseline.
+Run the same probes with its path after the script name. Omit the path for today's body.
+
+```sh
+node scripts/crumble-contact.mjs /path/to/d2a2622/lucidleangoose
+node scripts/crumble-contact.mjs
+node scripts/crumble-contact.mjs --pace=0.5
+node scripts/crumble-contact.mjs --pace=1.5
+node scripts/crumble-contact.mjs --gaits
+node scripts/crumble-plant.mjs --substeps
+node --test --test-isolation=none tests/crumble-contact.test.js
+```
+
+The [original](studies/03-hand/rolling/gaits-before.json) and
+[new](studies/03-hand/rolling/gaits.json) 26 s trials at 60, 72 and 90 Hz all give one
+touchdown per stance. At 60 Hz, mean centre travel across limbs as a percentage of stride
+fell from 3.9 to 2.8 at normal speed but rose from 2.3 to 3.5 at half speed and 2.1 to 4.2
+at 1.5×. The centre travels as the hand rolls. The independent check on the surface matters.
+
+| Pace | 95th percentile knuckle travel in mm per frame, left / right at 60 Hz | Evidence |
+| --- | --- | --- |
+| Half | 10.20 / 16.18 → 0.70 / 0.78 | [Before](studies/03-hand/rolling/pace-0.5-before.json) · [After](studies/03-hand/rolling/pace-0.5-after.json) |
+| Fast | 21.14 / 21.58 → 3.62 / 6.12 | [Before](studies/03-hand/rolling/pace-1.5-before.json) · [After](studies/03-hand/rolling/pace-1.5-after.json) |
+
+There is residual slide. At half speed the solver marks 50 of 1,608 steps as sliding in
+the right plant starting at frame 336. Check pressure and velocity around that release
+and on a turn before using this contact on a curved branch.
+
+Three useful failures shaped the decision.
+
+- Moving the sphere alone left the 95th percentiles at 26.32 / 23.90 mm. Apply the
+  impulse at the surface and include angular velocity there.
+- Applying soft contact on approach to every body hurt one fast walker. Seed 29, age 25,
+  1.2× pace at 60 Hz went from 23.3 to 181.2 mm median travel. Restrict this behaviour
+  to a limb with positive `padTravel`. The 84 rows of `node scripts/person-body-measure.mjs --roll`
+  then matched the original again.
+- With a three-second settle, a straight lift over 12% of swing left a worst stance at
+  35.5% of stride in one trial. Crumble uses 10%, zero lead and `swingNull` 0.8.
+  Keep the two-second and three-second starts in the tests.
+
+### Replay the landing
+
+[The four new views](studies/03-hand/rolling/capture.json) cost the same draws, triangles
+and uploads as the original studio. The [film](studies/03-hand/rolling/plant.mp4) replays
+96 consecutive engine poses, walk frames 216–311, at 24 fps for 0.4× speed. It keeps the
+8 cm camera and its horizontal field of view. The [frame record](studies/03-hand/rolling/motion.json)
+contains positions and hashes of the original JPEGs before video compression. Revision
+5e4ffbf packages the same model as 8b041da. The chart uses the final force sample of each
+60 Hz frame. Use the substep probe to see shorter peaks.
+
+```sh
+node scripts/crumble-plant.mjs --motion > /tmp/hand-motion.json
+CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs /tmp/hand-motion.json --out /tmp/hand-frames
+ffmpeg -framerate 24 -start_number 216 -i /tmp/hand-frames/paving-%d.jpg -frames:v 96 -an -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart /tmp/plant.mp4
+CHROMIUM=/usr/bin/chromium node scripts/crumble-study-browser.mjs /tmp/hand-frames
+```
+
+The last command verifies the archived hashes if the original JPEGs are available. Omit
+the directory after a fresh capture on a different GPU or browser. The check still
+verifies all eight saved stills, switches the two models at both frames, seeks the film,
+compares the chart with the force trace and plays to the end. Use a browser with H.264.
+
+Next try one strip of reflected office light, anchored to the street. Look for a break
+under the hand that closes as the pad leaves, from both heights and with a moving eye.
+Keep this separate from the force test. The released game still uses the existing paving.

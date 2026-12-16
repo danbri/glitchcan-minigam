@@ -1,0 +1,137 @@
+{
+  "hz": 60,
+  "ticksPerFrame": 12,
+  "settleSeconds": 2,
+  "speedMps": 3.102687007525359,
+  "frameRange": [
+    180,
+    500
+  ],
+  "hands": [
+    {
+      "side": "L",
+      "loaded": 130,
+      "near": {
+        "minMm": -18,
+        "maxMm": 3,
+        "meanAbsMm": 8.29
+      },
+      "far": {
+        "minMm": -20,
+        "maxMm": 5,
+        "meanAbsMm": 8.39
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 127,
+        "median": 0.45,
+        "p95": 0.85
+      }
+    },
+    {
+      "side": "R",
+      "loaded": 162,
+      "near": {
+        "minMm": -16,
+        "maxMm": 1,
+        "meanAbsMm": 7.76
+      },
+      "far": {
+        "minMm": -17,
+        "maxMm": 2,
+        "meanAbsMm": 7.7
+      },
+      "knuckleTravelMmPerFrame": {
+        "count": 159,
+        "median": 0.38,
+        "p95": 1.01
+      }
+    }
+  ],
+  "plants": [
+    {
+      "side": "R",
+      "start": [
+        183,
+        1
+      ],
+      "steps": 666,
+      "sliding": 34,
+      "loadIntervals": 1,
+      "peakN": 4385380,
+      "first20msNs": 69685,
+      "totalNs": 1310003,
+      "release": [
+        238,
+        7
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        236,
+        10
+      ],
+      "steps": 755,
+      "sliding": 9,
+      "loadIntervals": 1,
+      "peakN": 3126561,
+      "first20msNs": 52211,
+      "totalNs": 1697355,
+      "release": [
+        299,
+        9
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        302,
+        10
+      ],
+      "steps": 699,
+      "sliding": 0,
+      "loadIntervals": 1,
+      "peakN": 3714019,
+      "first20msNs": 56975,
+      "totalNs": 1428674,
+      "release": [
+        361,
+        1
+      ]
+    },
+    {
+      "side": "L",
+      "start": [
+        363,
+        12
+      ],
+      "steps": 697,
+      "sliding": 2,
+      "loadIntervals": 1,
+      "peakN": 3336166,
+      "first20msNs": 57403,
+      "totalNs": 1453494,
+      "release": [
+        422,
+        1
+      ]
+    },
+    {
+      "side": "R",
+      "start": [
+        425,
+        4
+      ],
+      "steps": 696,
+      "sliding": 2,
+      "loadIntervals": 1,
+      "peakN": 3690110,
+      "first20msNs": 61854,
+      "totalNs": 1452122,
+      "release": [
+        483,
+        4
+      ]
+    }
+  ]
+}
