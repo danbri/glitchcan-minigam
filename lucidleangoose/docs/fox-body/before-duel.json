@@ -1,0 +1,36 @@
+{
+ "roster": "duel (2 foxes, size 1)",
+ "mode": "legacy (sparPose)",
+ "frames": 600,
+ "ms_per_frame": {
+  "physics_all": {
+   "median": 0.056,
+   "p95": 0.087
+  },
+  "anatomy_all": {
+   "median": 0,
+   "p95": 0.001
+  },
+  "pose_all": {
+   "median": 0.145,
+   "p95": 0.209
+  },
+  "field_all": {
+   "median": 0.302,
+   "p95": 0.403
+  },
+  "coat_all": {
+   "median": 2.692,
+   "p95": 6.59
+  }
+ },
+ "ms_per_fox": 1.57,
+ "alloc_KB_per_frame": {
+  "median": 2101.102,
+  "p95": 2883.844
+ },
+ "upload_KB_per_frame": {
+  "median": 736,
+  "p95": 736
+ }
+}
