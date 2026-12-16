@@ -360,6 +360,8 @@ async function runRoute([id, hash, what]) {
   try {
     await loaded(page, hash)
     row.loadError = (await page.isVisible('#error')) ? (await page.textContent('#error')).slice(0, 160) : ''
+    // #expedition: the city's own renderer starts after window.ready (as xr-tour-browser.mjs waits for it)
+    if (hash === 'expedition') await page.waitForFunction(() => window.lucidGoose?.titan?.status === 'running', null, { timeout: 300000 })
     row.button = await button(page)
     if (!row.button.usable) {
       row.entered = false

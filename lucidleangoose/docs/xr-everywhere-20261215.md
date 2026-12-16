@@ -97,8 +97,7 @@ The copy path (XRWebGLLayer) cannot run in this container's browser: in Chromium
 context and the WebGPU device are lost together at the first XR frame, on master before this change too
 (`scripts/xr-tour-browser.mjs` fails the same way). The check uses the WebGPU layer path by default.
 
-Result of the stereo run (`STEREO=1`, WebGPU layer path, 2026-12-16; the container restarted during the run, and
-the rows after `#multiverse` were run again; see section 4a). "scene submissions" counts `stage.render` calls into
+Result of the stereo run (`STEREO=1`, WebGPU layer path, 2026-12-16; the container restarted during the run; see section 4a). "scene submissions" counts `stage.render` calls into
 the headset surface; the eye images are 120 px (a stand-in layer of 160 px, 75 %). The before column: the special
 views were run on a build of master before the change (`INVENTORY=1`); the five first worlds were run on master
 too; the other worlds were not run on master (the load average of 20-70 made one route take 1-4 minutes), and the
@@ -141,11 +140,29 @@ code before the change gave them the same enabled toolbar button.
 | `#titancity?place=orbit` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 8 scene submissions, gpu, exit closed | 26 |
 | `#titancity?place=saturn` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 12 scene submissions, gpu, exit closed | 21 |
 | `#titancity?place=rings` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 12 scene submissions, gpu, exit closed | 46 |
-| `#expedition` | not run | #world-xr | no: button hidden | 3 |
+| `#expedition` | not run | `#titan-city #vr` (the shell's own bar; it clicks #world-xr) | yes, 1 city frame on the screen view (the city draws its own surface), exit closed; after the city reports running | 37 |
 | `#multiverse` | no: button covered by [object SVGAnimatedString] | .mv-vr | yes, 12 scene submissions, gpu, exit closed | 182 |
 | `#lucid` | no: button covered by BUTTON | .lucid-vr | yes, 12 scene submissions, gpu, exit closed (smoke run) | 368 |
 
-PENDING_ROWS
+| `#lucid/ablation/whale-parametric-v3` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 12 scene submissions, gpu, exit closed | 15 |
+| `#lucid/nature/sunflower` | not run; by the code: the toolbar button, enabled | #world-xr | yes, 10 scene submissions, gpu, exit closed | 8 |
+| `#nodes` | no: button covered by ne-side | .ne-vr | yes, 8 scene submissions, gpu, exit closed | 4 |
+
+Totals: 41 routes. Before the change, 3 had no VR control a person could reach (the map, the gallery and the node
+studio: the toolbar button was under the page), and a desktop browser with WebXR but no headset showed no button
+and no reason. After: 41 of 41 routes entered VR, rendered XR frames, took a
+right-stick flick and a left-stick push, and left with the session closed and no page errors.
+
+No headset, two pages (`NOXR=1`): with no `navigator.xr` the button is hidden and the "i" panel says "This browser has
+no WebXR (navigator.xr) ..."; with `navigator.xr` and no immersive-vr the button is shown, disabled, with the title
+"VR not available: This browser has WebXR but reports no immersive-vr headset ...".
+
+### 4a. The run and the restart
+
+The container restarted at about 00:20 UTC on 2026-12-16, during the stereo run, after 37 rows; the gallery row came
+from the smoke run before it, and the last four routes and the two no-headset pages were run again after the
+restart (same build). `#expedition` needed the check to wait for the city's renderer (`lucidGoose.titan.status`),
+as `xr-tour-browser.mjs` does.
 
 
 ## 5. On the Quest (not tried)
