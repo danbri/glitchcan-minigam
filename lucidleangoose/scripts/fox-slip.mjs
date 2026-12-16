@@ -98,10 +98,10 @@ function pawTracker(fb, actor) {
 const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN)
 const p95 = (a) => (a.length ? [...a].sort((p, q) => p - q)[Math.floor(0.95 * (a.length - 1))] : 0)
 
-export function stanceSlip({ size = 1, simSpeed, seconds = 6, seed = 3, warm = 2, dt = 1 / 60, turn = 0 } = {}) {
+export function stanceSlip({ size = 1, simSpeed, seconds = 6, seed = 3, warm = 2, dt = 1 / 60, turn = 0, opts = {} } = {}) {
   const speed = simSpeed * Math.sqrt(size)
   const actor = { position: new Vector3(), velocity: new Vector3(), speed, size, yaw: 0, look: 0 }
-  const fb = createFoxBody(actor, { seed })
+  const fb = createFoxBody(actor, { seed, ...opts })
   const t = pawTracker(fb, actor)
   const total = Math.round((warm + seconds) / dt)
   for (let f = 0; f < total; f++) {

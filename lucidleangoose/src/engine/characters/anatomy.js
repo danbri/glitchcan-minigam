@@ -444,6 +444,302 @@ export function createAnatomy(body, { soft = null } = {}) {
     j.angle += j.rate * h
   }
 
+  // ---- Stance contact as a constraint (body.contact.solve; docs/ground-contact-20261216.md) ----------------------
+  // Opt-in. Each limb end that touches is a unilateral contact with a static friction cone, solved per substep at the
+  // velocity level by projected Gauss-Seidel over the limbs (one 3x3 block a limb). The contact impulse acts on the
+  // limb's joints (their rates, through the chain's Jacobian and each joint's inertia) and on the trunk (height,
+  // pitch and roll; also x and z in free mode), so the stance legs carry the body through their joints and muscles.
+  // A sticking end holds its anchor in the ground's frame (the anchor moves at -speed on the treadmill); past the
+  // cone it slides and the anchor follows. No restitution: a landing end stops at the ground (speculative contact).
+  const solveOpts = body.contact.solve
+    ? (() => {
+        const span = limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.length, 0), 0) / max(1, limbs.length)
+        return { iterations: 6, beta: 0.2, slop: 0.002 * span, gap: 0.01 * span, ...(body.contact.solve === true ? {} : body.contact.solve) }
+      })()
+    : null
+  const AXIS_HINGE = Object.freeze([-1, 0, 0])
+  const stanceSpan = limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.length, 0), 0) / max(1, limbs.length)
+  if (solveOpts) {
+    solveOpts.reach ??= 0.06
+    solveOpts.damping ??= 0.02
+    solveOpts.stance ??= true
+    solveOpts.clear ??= 0
+    solveOpts.retract ??= 0
+  }
+  const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
+  // inertia, gravity torque and the actor-frame Jacobian column of each joint of a limb (contact forces excluded)
+  function chainLoads(limb, n, endR, g) {
+    const list = (limb.cj ??= limb.ab ? [...limb.joints, limb.ab] : limb.joints)
+    limb.cols ??= list.map(() => [0, 0, 0])
+    if (limb.ab) {
+      abAxis[0] = -limb.abc
+      abAxis[1] = -limb.abs
+      abAxis[2] = 0
+      abSide[0] = abSide[1] = 0
+      abSide[2] = limb.side
+    }
+    for (let idx = 0; idx < list.length; idx++) {
+      const j = list[idx]
+      const ax = j.abduct ? abSide : limb.ab ? abAxis : AXIS_HINGE
+      const J = j.abduct ? limb.attach : limb.points[j.k]
+      const from = j.abduct ? 0 : j.k
+      let I = 0,
+        Q = 0
+      for (let s = from; s < n; s++) {
+        const a = limb.points[s], b = limb.points[s + 1]
+        for (let q = 0; q < 3; q++) rc[q] = (a[q] + b[q]) / 2 - J[q]
+        const m = limb.segments[s].mass
+        const along = rc[0] * ax[0] + rc[1] * ax[1] + rc[2] * ax[2]
+        I += m * (rc[0] ** 2 + rc[1] ** 2 + rc[2] ** 2 - along * along) + (m * limb.segments[s].length ** 2) / 12
+        cross(rc, g, tq)
+        Q += m * (tq[0] * ax[0] + tq[1] * ax[1] + tq[2] * ax[2])
+      }
+      j.inertia = I + (body.armature ?? 0)
+      j.external = Q
+      j.contactDamping = 0
+      for (let q = 0; q < 3; q++) rTmp[q] = endR[q] - J[q]
+      const tc = (limb.tcols ??= list.map(() => [0, 0, 0]))[idx]
+      cross(ax, rTmp, tc)
+      trunkDir(tc, limb.cols[idx])
+    }
+  }
+  // The stance controller of a limb that holds (contact and CPG stance, or a body that stands): the muscles' set points
+  // come from the ground, not from the CPG's sweep. In the trunk's frame the end is asked to be where the ground point
+  // under it would be if the trunk stood at its height and pitch (a virtual spring on the trunk, Pratt 2001, through
+  // the reflexes' stiffness); the remaining freedom of the chain goes to the CPG's angles (damped least squares with
+  // a null-space term); and a feed-forward torque -J^T f carries this limb's share of the weight (f up, M g over the
+  // limbs that hold). Joint angles are never set: the muscles give the torque.
+  const JJ = new Float64Array(9), JJi = new Float64Array(9), stDx = [0, 0, 0], stE = [0, 0, 0], stF = [0, 0, 0]
+  function stanceTargets(limb, endR, share, lean) {
+    const o = solveOpts, list = limb.cj, tc = limb.tcols, nj = list.length
+    // where the end should be in the trunk frame: the ground point under it, seen from the trunk at (height, pitch)
+    const ex = limb.end[0] - trunk.x, ey = limb.end[1] - (o.height ?? body.trunk.height), ez = limb.end[2] - trunk.z
+    const pd = lean - (body.trunk.rear ?? 0) * alert
+    const cp = cos(-pd), sp = sin(-pd)
+    stDx[0] = ex - endR[0]
+    stDx[1] = ey * cp - ez * sp - endR[1]
+    stDx[2] = ey * sp + ez * cp - endR[2]
+    const cap = o.reach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
+    if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
+    // the CPG's angles for the null space: e = dx - J (theta_c - theta)
+    for (let q = 0; q < 3; q++) stE[q] = stDx[q]
+    for (let k = 0; k < nj; k++) {
+      const j = list[k]
+      const c = j.abduct ? j.rest : commandAngle(limb, j.k, limb.phase).target
+      j.cpg = c
+      const d = c - j.angle
+      for (let q = 0; q < 3; q++) stE[q] -= tc[k][q] * d
+    }
+    // J J^T + lambda^2 I (trunk frame), inverted
+    JJ.fill(0)
+    for (let k = 0; k < nj; k++) for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) JJ[p * 3 + q] += tc[k][p] * tc[k][q]
+    const dmp = (o.damping * stanceSpan) ** 2
+    JJ[0] += dmp
+    JJ[4] += dmp
+    JJ[8] += dmp
+    invert3(JJ, JJi)
+    for (let p = 0; p < 3; p++) stF[p] = JJi[p * 3] * stE[0] + JJi[p * 3 + 1] * stE[1] + JJi[p * 3 + 2] * stE[2]
+    // the share of the weight, up in the actor frame, as a force on the end in the trunk frame
+    const g = loadG
+    for (let k = 0; k < nj; k++) {
+      const j = list[k], c = tc[k]
+      j.stance = j.cpg + c[0] * stF[0] + c[1] * stF[1] + c[2] * stF[2]
+      j.ff = (share * (c[0] * g[0] + c[1] * g[1] + c[2] * g[2])) / G
+    }
+  }
+  function limbStepSolved(limb, h, speed) {
+    limbForward(limb)
+    const n = limb.segments.length
+    const endR = limb.points[n]
+    trunkToActor(endR, endNew)
+    const end = limb.end
+    const v = (limb.endV ??= [0, 0, 0])
+    for (let q = 0; q < 3; q++) {
+      v[q] = (endNew[q] - end[q]) / h
+      end[q] = endNew[q]
+    }
+    const c = body.contact
+    const ground = (limb.radius ?? 0.6) + limb.support
+    const pen = ground - end[1]
+    limb.pen = pen
+    const grip = c.grip ?? 0
+    const holding = grip > 0 && !!limb.contact && limb.phase < gait.duty && pen > -(c.gripReach ?? 0)
+    // a candidate: touching, held, still within the gap of a kept contact, or about to land within this substep
+    const cand = pen > 0 || holding || (!!limb.contact && pen > -solveOpts.gap) || (v[1] < 0 && pen > v[1] * h * 1.5)
+    if (cand) {
+      if (!limb.contact) {
+        limb.contact = [end[0], end[2]]
+        limb.touchdowns = (limb.touchdowns ?? 0) + 1
+      } else if (limb.sliding) {
+        limb.contact[0] = end[0]
+        limb.contact[1] = end[2]
+      }
+      limb.contact[1] -= speed * h
+    } else limb.contact = null
+    limb.sliding = false
+    const g = rotX(-trunk.pitch, rotZ(-trunk.roll, DOWN_G, loadTmp), loadG)
+    chainLoads(limb, n, endR, g)
+    // the trunk's lever to the end (actor frame) and the end's rates per unit pitch and roll rate
+    const r = (limb.lever ??= [0, 0, 0])
+    r[0] = end[0] - trunk.x
+    r[1] = end[1] - trunk.y
+    r[2] = end[2] - trunk.z
+    const u = (limb.uP ??= [0, 0, 0]), w = (limb.uR ??= [0, 0, 0])
+    colAx[0] = cos(trunk.roll)
+    colAx[1] = sin(trunk.roll)
+    colAx[2] = 0
+    cross(colAx, r, u)
+    colAx[0] = 0
+    colAx[1] = 0
+    colAx[2] = 1
+    cross(colAx, r, w)
+  }
+  const Kt = new Float64Array(9)
+  function invert3(m, o) {
+    const a = m[0], b = m[1], cc = m[2], d = m[3], e = m[4], f = m[5], gg = m[6], hh = m[7], i = m[8]
+    const A = e * i - f * hh, B = -(d * i - f * gg), C = d * hh - e * gg
+    const det = a * A + b * B + cc * C
+    const k = abs(det) > 1e-30 ? 1 / det : 0
+    o[0] = A * k
+    o[1] = -(b * i - cc * hh) * k
+    o[2] = (b * f - cc * e) * k
+    o[3] = B * k
+    o[4] = (a * i - cc * gg) * k
+    o[5] = -(a * f - cc * d) * k
+    o[6] = C * k
+    o[7] = -(a * hh - b * gg) * k
+    o[8] = (a * e - b * d) * k
+    return o
+  }
+  const vEnd = [0, 0, 0], dv = [0, 0, 0], dl = [0, 0, 0], lamNew = [0, 0, 0]
+  function endVelocity(limb, free, o) {
+    const u = limb.uP, w = limb.uR
+    o[0] = u[0] * trunk.vp + w[0] * trunk.vr + (free ? trunk.vx : 0)
+    o[1] = u[1] * trunk.vp + w[1] * trunk.vr + trunk.vy
+    o[2] = u[2] * trunk.vp + w[2] * trunk.vr + (free ? trunk.vz : 0)
+    const list = limb.cj
+    for (let k = 0; k < list.length; k++) {
+      const cl = limb.cols[k], rt = list[k].rate
+      o[0] += cl[0] * rt
+      o[1] += cl[1] * rt
+      o[2] += cl[2] * rt
+    }
+    return o
+  }
+  function applyImpulse(limb, d, free) {
+    const list = limb.cj
+    for (let k = 0; k < list.length; k++) {
+      const cl = limb.cols[k], j = list[k]
+      j.rate += (cl[0] * d[0] + cl[1] * d[1] + cl[2] * d[2]) / j.inertia
+    }
+    trunk.vy += d[1] / M
+    if (free) {
+      trunk.vx += d[0] / M
+      trunk.vz += d[2] / M
+    }
+    const u = limb.uP, w = limb.uR
+    trunk.vp += (u[0] * d[0] + u[1] * d[1] + u[2] * d[2]) / body.trunk.inertia[0]
+    trunk.vr += (w[0] * d[0] + w[1] * d[1] + w[2] * d[2]) / body.trunk.inertia[1]
+  }
+  const solveStats = { contacts: 0, sliding: 0 }
+  function contactSolve(h, speed, free) {
+    const o = solveOpts, c = body.contact
+    const Ip = body.trunk.inertia[0], Ir = body.trunk.inertia[1]
+    let nc = 0
+    for (const l of limbs) {
+      const F = (l.force ??= [0, 0, 0])
+      F[0] = F[1] = F[2] = 0
+      if (!l.contact) continue
+      nc++
+      const lam = (l.lam ??= [0, 0, 0])
+      lam[0] = lam[1] = lam[2] = 0
+      // K = J M^-1 J^T over the chain's joints and the trunk
+      Kt.fill(0)
+      const add = (a, s) => {
+        for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) Kt[p * 3 + q] += a[p] * a[q] * s
+      }
+      for (let k = 0; k < l.cj.length; k++) add(l.cols[k], 1 / l.cj[k].inertia)
+      add(l.uP, 1 / Ip)
+      add(l.uR, 1 / Ir)
+      Kt[4] += 1 / M
+      if (free) {
+        Kt[0] += 1 / M
+        Kt[8] += 1 / M
+      }
+      const tg = (l.target ??= [0, 0, 0])
+      const pen = l.pen
+      // the normal row: the pad's own spring and damper (c.k, c.c) solved implicitly (a soft constraint: its
+      // compliance gamma on the diagonal), or a hard one (o.soft false) with a Baumgarte push-out
+      if (o.soft !== false && pen > 0) {
+        const kk = c.k * (o.soft?.k ?? 1), cd = c.c * (o.soft?.c ?? 1)
+        l.gamma = 1 / (h * (cd + h * kk))
+        tg[1] = (kk * pen) / (cd + h * kk)
+      } else {
+        l.gamma = 0
+        tg[1] = pen > 0 ? (o.beta * max(0, pen - o.slop)) / h : pen / h
+      }
+      ;(l.Kfull ??= new Float64Array(9)).set(Kt)
+      tg[0] = (o.beta * (l.contact[0] - l.end[0])) / h
+      tg[2] = -speed + (o.beta * (l.contact[1] - l.end[2])) / h
+    }
+    solveStats.contacts = nc
+    if (!nc) return
+    for (let it = 0; it < o.iterations; it++) {
+      for (const l of limbs) {
+        if (!l.contact) continue
+        // the normal row first (scalar, lambda_n >= 0), then the two tangential rows inside the friction cone
+        const tg = l.target, Kf = l.Kfull, lam = l.lam
+        endVelocity(l, free, vEnd)
+        let ln = lam[1] + (tg[1] - vEnd[1] - l.gamma * lam[1]) / (Kf[4] + l.gamma)
+        if (!(ln > 0)) ln = 0
+        dl[0] = dl[2] = 0
+        dl[1] = ln - lam[1]
+        if (dl[1]) applyImpulse(l, dl, free)
+        lam[1] = ln
+        endVelocity(l, free, vEnd)
+        const ex = tg[0] - vEnd[0], ez = tg[2] - vEnd[2]
+        const a = Kf[0], b = Kf[2], d = Kf[8], det = a * d - b * b
+        let lx = lam[0], lz = lam[2]
+        if (abs(det) > 1e-30) {
+          lx += (d * ex - b * ez) / det
+          lz += (a * ez - b * ex) / det
+        }
+        const lim = c.mu * ln, mag = hypot(lx, lz)
+        l.sliding = false
+        if (mag > lim) {
+          const k = mag > 0 ? lim / mag : 0
+          lx *= k
+          lz *= k
+          l.sliding = ln > 0
+        }
+        dl[0] = lx - lam[0]
+        dl[1] = 0
+        dl[2] = lz - lam[2]
+        applyImpulse(l, dl, free)
+        lam[0] = lx
+        lam[2] = lz
+      }
+    }
+    let sl = 0
+    for (const l of limbs) {
+      if (!l.contact) continue
+      const F = l.force
+      F[0] = l.lam[0] / h
+      F[1] = l.lam[1] / h
+      F[2] = l.lam[2] / h
+      if (l.sliding) sl++
+    }
+    solveStats.sliding = sl
+  }
+  function jointRate(j, h) {
+    let tq = j.torque + (j.external ?? 0)
+    const lim = body.limits
+    if (j.angle > j.hi) tq -= lim.k * j.inertia * (j.angle - j.hi) + lim.c * j.inertia * j.rate
+    if (j.angle < j.lo) tq -= lim.k * j.inertia * (j.angle - j.lo) + lim.c * j.inertia * j.rate
+    const D = body.jointDamping * j.inertia + (j.contactDamping ?? 0)
+    j.rate = (j.rate + (tq / j.inertia) * h) / (1 + (D / j.inertia) * h)
+  }
+
   // The motor command: CPG phase to threshold lengths (equilibrium-point
   // control) plus a feed-forward burst for the extensors in stance and the
   // flexors in swing. Joint angles are never set; they follow from the forces.
@@ -460,7 +756,19 @@ export function createAnatomy(body, { soft = null } = {}) {
       s = (phase - D) / (1 - D)
       stance = false
     }
-    const sweep = stance ? 1 - 2 * s : -1 + 2 * (s * s * (3 - 2 * s))
+    let sweep = stance ? 1 - 2 * s : -1 + 2 * (s * s * (3 - 2 * s))
+    if (!stance && solveOpts?.retract) {
+      // with the stance solved (body.contact.solve): the foot leaves the ground before it swings forward (the first
+      // `clear` of the swing), goes past its foothold and comes back onto it at the ground's speed (swing-leg
+      // retraction: the last `retract` of the swing), so it neither scuffs at lift-off nor skids at touchdown
+      const c = solveOpts.clear, r = solveOpts.retract
+      const over = (2 * (1 - D) * r) / D
+      if (s < c) sweep = -1
+      else if (s < 1 - r) {
+        const u = (s - c) / (1 - r - c)
+        sweep = -1 + (2 + over) * (u * u * (3 - 2 * u))
+      } else sweep = 1 + (over * (1 - s)) / r
+    }
     // gait.land (default 1): the share of the swing in which the foot is lifted and set down again, so a slow
     // climber's foot is back on the support before its stance begins
     const lift = stance ? 0 : sin(PI * min(1, s / (gait.land ?? 1)))
@@ -486,6 +794,14 @@ export function createAnatomy(body, { soft = null } = {}) {
   const capacity = new Map(),
     wanted = new Map()
   function motor(h) {
+    if (solveOpts) {
+      for (const j of joints) (j.ffCap = 0), (j.ffCapN = 0)
+      for (const m of muscles) {
+        const j = m.j
+        if (j.stance == null) continue
+        if (m.sign * j.ff > 0) j.ffCap += m.r * m.fmax * max(0.05, forceLength(m.lnorm))
+      }
+    }
     if (drive) {
       capacity.clear()
       wanted.clear()
@@ -506,7 +822,11 @@ export function createAnatomy(body, { soft = null } = {}) {
       const j = m.j
       let target = j.rest,
         burst = 0
-      if (j.abduct) {
+      if (j.stance != null) {
+        // a holding limb (the stance controller above): its set point and the feed-forward of its share of the weight
+        target = j.stance
+        if (m.sign * j.ff > 0) burst = abs(j.ff) / (j.ffCap || 1)
+      } else if (j.abduct) {
         // an abduction joint has no gait of its own: it holds its rest unless driven
       } else if (j.limb) {
         const c = commandAngle(j.limb, j.k, j.limb.phase)
@@ -564,6 +884,61 @@ export function createAnatomy(body, { soft = null } = {}) {
     }
   }
 
+  // one substep with the contacts solved as constraints (body.contact.solve): velocities from the forces, then the
+  // contact impulses, then the positions (semi-implicit Euler)
+  function solvedSubstep(h, speed, free, force, lean) {
+    let holding = 0
+    for (const l of limbs) {
+      limbStepSolved(l, h, speed)
+      l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1)
+      if (l.stanceOn) holding++
+    }
+    const W = max(0, M * G - (force ? force[1] : 0))
+    for (const l of limbs) {
+      if (l.stanceOn) stanceTargets(l, l.points[l.segments.length], W / holding, lean)
+      else for (const j of l.cj) j.stance = null
+    }
+    let Fy = -M * G,
+      Fx = 0,
+      Fz = 0,
+      Tp = 0,
+      Tr = 0
+    if (force) {
+      Fx += force[0]
+      Fy += force[1]
+      Fz += force[2]
+    }
+    const xd = solveOpts.trunkDamping ?? 1
+    Fy -= xd * body.trunk.damping * M * trunk.vy
+    Tp -= xd * body.trunk.angularDamping * body.trunk.inertia[0] * trunk.vp
+    Tr -= xd * body.trunk.angularDamping * body.trunk.inertia[1] * trunk.vr
+    const rear = body.trunk.rear ?? 0
+    Tp -= body.trunk.posture * (1 + 5 * alert) * body.trunk.inertia[0] * (trunk.pitch + rear * alert - lean)
+    Tr -= (body.trunk.rollPosture ?? body.trunk.posture) * body.trunk.inertia[1] * trunk.roll
+    if (free) {
+      const dh = body.trunk.freeDamping ?? 0.3
+      trunk.vx += ((Fx - dh * M * trunk.vx) / M) * h
+      trunk.vz += ((Fz - dh * M * trunk.vz) / M) * h
+    }
+    trunk.vy += (Fy / M) * h
+    trunk.vp += (Tp / body.trunk.inertia[0]) * h
+    trunk.vr += (Tr / body.trunk.inertia[1]) * h
+    headForward()
+    neck.external = -head.mass * G * head.length * sin(neck.angle)
+    motor(h)
+    muscleForces(h)
+    for (const j of joints) jointRate(j, h)
+    contactSolve(h, speed, free)
+    if (free) {
+      trunk.x += trunk.vx * h
+      trunk.z += trunk.vz * h
+    }
+    trunk.y += trunk.vy * h
+    trunk.pitch += trunk.vp * h
+    trunk.roll += trunk.vr * h
+    for (const j of joints) j.angle += j.rate * h
+  }
+
   let stats = { steps: 0, ms: 0 }
   const phases = new Float64Array(limbs.length)
   /**
@@ -601,6 +976,11 @@ export function createAnatomy(body, { soft = null } = {}) {
           dphi += (gait.coupling * sin(2 * PI * (phases[b] - phases[a] + want))) / (2 * PI)
         }
         l.phase = (((l.phase + dphi * h) % 1) + 1) % 1
+      }
+      if (solveOpts) {
+        solvedSubstep(h, speed, free, force, lean)
+        stats.steps++
+        continue
       }
       // Trunk: weight, contacts, damping. No other force holds it up.
       let Fy = -M * G,
@@ -709,6 +1089,10 @@ export function createAnatomy(body, { soft = null } = {}) {
       return t
     },
     stats,
+    /** The stance solver's last substep (body.contact.solve): { contacts, sliding }; null when the contacts are springs. */
+    get contactStats() {
+      return solveOpts ? solveStats : null
+    },
     trunkPoint: (p, o = [0, 0, 0]) => trunkPoint(p, o),
     trunkDir: (p, o = [0, 0, 0]) => trunkDir(p, o),
     headPoint: (p, o = [0, 0, 0]) => headPoint(p, o),
