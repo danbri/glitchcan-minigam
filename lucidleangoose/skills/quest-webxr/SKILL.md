@@ -1,6 +1,6 @@
 ---
 name: quest-webxr
-description: Make Lucid Goose (lucidleangoose/) run well on a Quest in WebXR. Covers the XR presentation paths (the XRGPUBinding WebGPU layer, default where detected; the fallback that copies WebGPU eyes to an XRWebGLLayer), the SDF fields at half resolution with a depth-aware upsample on the Quest and phone tiers, the one-tap headset test (?bench=headset), URL options (?xrhz, ?xrfov, ?xr=buffer, ?gputime) and the Stereo motion setting, Meta's Quest numbers with sources, how to measure (X-menu line, performance report, gpu-timing, governor, bench and ?benchab=, OVR Metrics, Perfetto), what WebGPU allows for stereo today, and starter WGSL for Adreno. Marks each item measured, from docs, or untested. Use it before changing world-xr.js, rook-present.js, xr-gpu-layer.js, quest-xr.js, field-upsample.js, field-gpu.js or headset shaders, or when a headset report comes in.
+description: Make Lucid Goose (lucidleangoose/) run well on a Quest in WebXR. Covers the XR presentation paths (the XRGPUBinding WebGPU layer, default where detected; the fallback that copies WebGPU eyes to an XRWebGLLayer), the SDF fields at half resolution with a depth-aware upsample on the Quest and phone tiers, the one-tap headset test (?bench=headset), URL options (?xrhz, ?xrfov, ?xr=buffer, ?gputime) and the Stereo motion setting, Meta's Quest numbers with sources, how to measure (X-menu line, performance report, gpu-timing, governor, bench and ?benchab=, OVR Metrics, Perfetto), what WebGPU allows for stereo today, and starter WGSL for Adreno. Also the frame budgets per tier (budgets.js), the frame census and the perf gate (npm run perf:census, perf:gate). Marks each item measured, from docs, or untested. Use it before changing world-xr.js, rook-present.js, xr-gpu-layer.js, quest-xr.js, field-upsample.js, field-gpu.js or headset shaders, or when a headset report comes in.
 ---
 
 # Quest WebXR for Lucid Goose
@@ -369,6 +369,38 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   path: in the container's Chromium 1243 the copy path's WebGL context and WebGPU device are lost together at the
   first XR frame (so `xr-tour-browser.mjs` fails too); `COPY=1` runs it anyway. Load averages of 20-40 here made
   one route take 1-4 minutes.
+
+## 9. Budgets, the frame census and the gate (2026-12-16)
+
+- **One budgets file:** `src/engine/budgets.js` (quest per eye, phone, desktop). The governor's quest memory total
+  and drawn-triangle budget come from it, `gpu-world.js` reads `planarMirror`, and the bench checks it. Change a
+  budget there, never in a second place. Known excesses go in `KNOWN_OVER` with a ceiling and a reason: the gate
+  lets them stay but not grow.
+- **The census:** `npm run perf:census` (`scripts/bench.mjs --census`, helper `scripts/bench-census.mjs`) counts
+  every pass, draw, triangle, full-screen draw, upload, readback and live GPU byte through an init script that wraps
+  the WebGPU prototypes, plus the field march counters from `lucidGoose.bench.census()`, plus CDP CPU and heap
+  sampling mapped through source maps to systems. **Counts are exact and the same on a Quest; times are software
+  and relative only.** `npm run perf:gate` runs the gate scenarios at the quest tier and exits 1 on a regression.
+  Record: docs/performance-audit-20261215.md; raw results docs/perf-census-20261216/.
+- **Read the counts, not the frame rate.** On 2026-12-16 every quest view was under 120 draws, 750K triangles, 8
+  passes and 12 field steps per pixel. What was over: uploads (street batches re-pack their visible instances on
+  every eye move, 1.3-2.0 MB a frame; the fox fur 1 MB) and JS allocation (7-9 MB a frame in Docklands).
+- **A second camera is a second scene.** The phone tiers drew the planar water mirror: +44 draws and +574K
+  triangles, 1.18M a frame in a street view. Now `planarMirror` is false on the quest and phone tiers. Before adding
+  any pass that draws the meshes again (mirror, shadow cascade, probe), count it with the census.
+- **Shadow maps are fixed-size:** count them in texels (`shadow_mtexels`, 1 M at quest), not as passes over the
+  view; at the census's small view a 1024 x 1024 map looked like 7 view passes.
+- **Full-screen field meshes:** `gpu-lucid.js` draws each visible Lucid field mesh as a full-screen triangle at full
+  resolution (box test, then discard). The census counts them (`screen_draws`, `screen_px`, budget 6 view areas).
+  No census view had one; a view with Titan shuttles in sight would.
+- **The field profile covers the region batches only** (`stage.fieldProfile()`); fields drawn by gpu-lucid.js are
+  not in it. Field counters read 0 until a profile frame is read back: the runner waits for a new reading.
+- **The governor's drawn-triangle scale is read only by terrain.js and moglob-cells.js.** Titan's stream uses
+  `sseScale` only; Titan does not answer the triangle budget (599K today).
+- **Allocations in hot loops show up as GC.** The anatomy's per-substep arrays were 2 MB of 2.4 MB a frame in
+  `#loris`; scratch objects removed them with bit-identical trajectories (hash 600 steps before and after).
+- **This VM:** load averages of 30-80 from other sessions' browsers make one census scenario take 5-25 minutes and
+  page loads pass 30 s (the census waits 300 s). Commit each result table when it lands.
 
 ## 6. What is not verified (2026-12-14)
 
