@@ -2914,7 +2914,7 @@
         :axis "x"
         (transform
           :translate (add
-            [1.07 (add 3.1 (mul 0.061 $breath)) 0.35]
+            [1.07 (add 3.1 (mul 0.061 $breath)) -0.05]
             (mix $rightShoulder $leftShoulder (add 0.5 (mul 0.5 $sideX))))
           :rotate (mix
             [(mul 2.36 $beat) (mul 2.8 $wind) (mul 2.1 $spread)]
@@ -2937,6 +2937,7 @@
       :height 4.6
       :wing (map
         :bodyMass 1800
+        :shoulder [1.07 3.1 -0.05]
         :joints (map
           :elev (map :rest 0.05 :lo -1.0122909661567112 :hi 1.0821041362364843)
           :sweep (map :rest 0 :lo -0.4886921905584123 :hi 0.4188790204786391)
@@ -2958,7 +2959,7 @@
             :optimal 1.9
             :slack 0.34199999999999997
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.22 1.35 0.75])
+            :origin (map :frame "trunk" :p [0.22 1.35 0.35])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.3 :off [0.05 -0.2 0.12])
             :radius 0.36
             :pattern (map :on 0.9 :off 0.36 :gain 0.3 :tone 0.04)
@@ -2972,11 +2973,11 @@
             :optimal 1.2
             :slack 0.216
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.16 1.3 1.1])
+            :origin (map :frame "trunk" :p [0.16 1.3 0.7])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.07 :off [0 0.18 0.05])
             :radius 0.2
             :pattern (map :on 0.42 :off 0.82 :gain 0.4 :tone 0.03)
-            :via (map :frame "trunk" :p [0.72 3.3 0.6]))
+            :via (map :frame "trunk" :p [0.72 3.3 0.2]))
           (map
             :name "delt"
             :label "Deltoid"
@@ -2986,7 +2987,7 @@
             :optimal 0.9
             :slack 0.162
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.55 3.7 0.1])
+            :origin (map :frame "trunk" :p [0.55 3.7 -0.3])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.22 :off [0 0.12 0.12])
             :radius 0.16
             :pattern (map :on 0 :off 0.4 :gain 0 :tone 0.06))
@@ -2999,7 +3000,7 @@
             :optimal 1
             :slack 0.18
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.45 3.55 -1.25])
+            :origin (map :frame "trunk" :p [0.45 3.55 -1.65])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.26 :off [0 0.1 -0.12])
             :radius 0.16
             :pattern (map :on 0.5 :off 0.92 :gain 0 :tone 0.06))
@@ -3120,7 +3121,7 @@
         :tissueRate 1.784
         :fiction (map :stress 30))
       :fat [
-        (map :name "furcula" :at [0.35 1.55 1.85] :radii [0.32 0.26 0.3])
+        (map :name "furcula" :at [0.35 1.55 1.45] :radii [0.32 0.26 0.3])
         (map :name "flank" :at [1.05 2.15 -0.9] :radii [0.3 0.42 0.6])
         (map :name "tailfat" :at [0.32 2 -2.95] :radii [0.3 0.3 0.5])]
       :legs (map
@@ -3131,4 +3132,170 @@
         :hind [
           (map :name "femur" :length 1.58 :radius [0.42 0.3] :lo -1.2 :hi 1.4)
           (map :name "tibia and fibula" :length 1.96 :radius [0.3 0.2] :lo -0.2 :hi 2.4)
-          (map :name "pes" :length 1.01 :radius [0.2 0.18] :lo -1.4 :hi 0.6)]))))
+          (map :name "pes" :length 1.01 :radius [0.2 0.18] :lo -1.4 :hi 0.6)]))
+    :mass (map
+      :note "Tissue densities (kg/m^3) times part volumes sampled on the skin's SDF regions (cell 0.06 m) at the glide pose; the membrane by area. One fiction factor scales every density to the flying mass. Body axes: x left wing, y up, z forward (head). src/worlds/squibb-mass.js; docs/squibb-anatomy-20261215.md section 9."
+      :tissues (map
+        :bone 1900
+        :flierBone 800
+        :muscle 1060
+        :fat 900
+        :skin 1100
+        :keratin 1300
+        :viscera 1050
+        :lung 300
+        :air 1.2
+        :membrane 1100)
+      :membraneThickness 0.003
+      :cell 0.06
+      :tissueMass 75583
+      :fiction 0.02381
+      :mass 1800
+      :com [-0.0083 2.5638 -0.5422]
+      :inertia [[16153 19 -207] [19 19754 -1270] [-207 -1270 6199]]
+      :parts [
+        (map
+          :name "scales"
+          :label "Scales, spurs, claws and barbs"
+          :tissue (map :keratin 0.85 :skin 0.15)
+          :density 1270
+          :volume 2.9907
+          :mass 3798.2
+          :com [0.029 3.1899 -1.313]
+          :flightMass 90.45)
+        (map
+          :name "membrane"
+          :label "Wing membrane (patagium)"
+          :tissue (map :membrane 1)
+          :density 1100
+          :volume 0.2834
+          :mass 311.8
+          :com [0 5.0558 -2.2933]
+          :area 94.47
+          :thickness 0.003
+          :flightMass 7.43)
+        (map
+          :name "wingDigits"
+          :label "Wing digits (metacarpals, phalanges, thumb)"
+          :tissue (map :flierBone 0.6 :muscle 0.1 :skin 0.3)
+          :density 916
+          :volume 1.5945
+          :mass 1460.6
+          :com [0 5.0724 -0.1086]
+          :flightMass 34.78)
+        (map
+          :name "wingForearm"
+          :label "Wing forearm (radius, ulna and the hand's muscles)"
+          :tissue (map :flierBone 0.45 :muscle 0.35 :skin 0.2)
+          :density 951
+          :volume 0.6877
+          :mass 654
+          :com [0 3.7061 -0.8895]
+          :flightMass 15.57)
+        (map
+          :name "head"
+          :label "Head (skull, jaws, teeth, brain, sinuses)"
+          :tissue (map :bone 0.22 :muscle 0.3 :viscera 0.2 :keratin 0.08 :skin 0.08 :air 0.12)
+          :density 1138.1
+          :volume 5.648
+          :mass 6428.2
+          :com [0.0004 3.3205 4.7608]
+          :flightMass 153.09)
+        (map
+          :name "neck"
+          :label "Neck (cervical column, throat)"
+          :tissue (map :bone 0.12 :muscle 0.58 :skin 0.1 :fat 0.05 :viscera 0.05 :air 0.1)
+          :density 1050.4
+          :volume 4.4034
+          :mass 4625.4
+          :com [0 2.8885 2.8361]
+          :flightMass 110.15)
+        (map
+          :name "chest"
+          :label "Chest (ribs, both girdles, flight muscles, heart, lungs)"
+          :tissue (map :bone 0.09 :muscle 0.45 :viscera 0.2 :lung 0.12 :air 0.08 :fat 0.02 :skin 0.04)
+          :density 956.1
+          :volume 20.5044
+          :mass 19604.2
+          :com [0 2.5137 0.7198]
+          :flightMass 466.87)
+        (map
+          :name "abdomen"
+          :label "Abdomen (gut, liver, abdominal air sacs)"
+          :tissue (map :bone 0.05 :muscle 0.22 :viscera 0.35 :air 0.25 :fat 0.08 :skin 0.05)
+          :density 823
+          :volume 12.7585
+          :mass 10500.2
+          :com [-0.0007 2.3229 -2.1287]
+          :flightMass 250.06)
+        (map
+          :name "forelegs"
+          :label "Fore legs and paws"
+          :tissue (map :bone 0.18 :muscle 0.6 :fat 0.06 :skin 0.1 :keratin 0.06)
+          :density 1220
+          :volume 5.6739
+          :mass 6922.1
+          :com [-0.0027 2.2126 0.7298]
+          :flightMass 164.85)
+        (map
+          :name "hindlegs"
+          :label "Hind legs and paws"
+          :tissue (map :bone 0.18 :muscle 0.6 :fat 0.06 :skin 0.1 :keratin 0.06)
+          :density 1220
+          :volume 11.1322
+          :mass 13581.3
+          :com [0.0035 1.9866 -2.813]
+          :flightMass 323.44)
+        (map
+          :name "tail"
+          :label "Tail (caudal vertebrae, muscle, fat)"
+          :tissue (map :bone 0.15 :muscle 0.5 :fat 0.25 :skin 0.1)
+          :density 1150
+          :volume 5.4708
+          :mass 6291.5
+          :com [-0.1609 2.3595 -5.6669]
+          :flightMass 149.83)
+        (map
+          :name "wingArm"
+          :label "Wing arm (humerus and its muscles)"
+          :tissue (map :flierBone 0.4 :muscle 0.4 :skin 0.2)
+          :density 964
+          :volume 1.4582
+          :mass 1405.7
+          :com [0.1797 3.3709 -0.8654]
+          :flightMass 33.48)]
+      :shoulder [1.07 3.1 -0.05]
+      :lift (map
+        :quarterChord -1.105
+        :mac 5.054
+        :planform 45.83
+        :margin 0.562
+        :marginMac 0.111
+        :beat [
+          (map
+            :power 0.3
+            :speed 22
+            :z -1.162
+            :lift 0.618
+            :thrust -0.15
+            :pitch -4740
+            :quarterChord -0.978
+            :mac 4.709)
+          (map
+            :power 0.6
+            :speed 22
+            :z -0.748
+            :lift 0.595
+            :thrust -0.027
+            :pitch 2828
+            :quarterChord -1.175
+            :mac 4.481)
+          (map
+            :power 1
+            :speed 22
+            :z -0.754
+            :lift 0.67
+            :thrust 0.157
+            :pitch -6176
+            :quarterChord -1.233
+            :mac 4.425)]))))

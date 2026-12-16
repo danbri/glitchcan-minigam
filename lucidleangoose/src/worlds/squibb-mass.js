@@ -41,7 +41,12 @@ export const PARTS = Object.freeze([
   { name: 'scales', label: 'Scales, spurs, claws and barbs', match: ['/Carapace/Neck/NeckFan', '/Carapace/Mantle/DorsalSpur', '/Carapace/Mantle/RibScales', '/Carapace/Foreleg/ShoulderGuard', '/Carapace/Foreleg/DorsalSpur', '/Carapace/Hindleg/ShoulderGuard', '/Carapace/Hindleg/DorsalSpur', '/Carapace/Tail/TailBlade', '/Carapace/Tail/Stinger', '/Wings/WingArm/WingBarb', '/Wings/WingArm/WingForearm/WingBarb', '/Wings/WingArm/WingForearm/WingFan/WingBarb', '/Wings/WingArm/WingForearm/WingFan/WingDigit/WingClaw'], tissue: { keratin: 0.85, skin: 0.15 } },
   { name: 'head', label: 'Head (skull, jaws, teeth, brain, sinuses)', match: ['/Skull'], tissue: { bone: 0.22, muscle: 0.3, viscera: 0.2, keratin: 0.08, skin: 0.08, air: 0.12 } },
   { name: 'neck', label: 'Neck (cervical column, throat)', match: ['/Carapace/Neck'], tissue: { bone: 0.12, muscle: 0.58, skin: 0.1, fat: 0.05, viscera: 0.05, air: 0.1 } },
-  { name: 'trunk', label: 'Trunk (ribs, both girdles, flight and body muscles, viscera, lungs and air sacs)', match: ['/Carapace/Thorax', '/Carapace/Mantle'], tissue: { bone: 0.07, muscle: 0.33, viscera: 0.27, lung: 0.08, air: 0.15, fat: 0.05, skin: 0.05 } },
+  // the trunk in two: the chest ahead of the plane midway between the fore legs' shoulders (z 0.81) and the hips
+  // (z -2.24) carries both girdles' muscles (the flight muscles on the keel), the heart and the lungs; the abdomen
+  // behind it the gut and the abdominal air sacs (birds: the pectoral mass on the sternum, the largest air sacs
+  // behind the lungs)
+  { name: 'chest', label: 'Chest (ribs, both girdles, flight muscles, heart, lungs)', match: ['/Carapace/Thorax', '/Carapace/Mantle'], split: { z: -0.7, part: 'abdomen' }, tissue: { bone: 0.09, muscle: 0.45, viscera: 0.2, lung: 0.12, air: 0.08, fat: 0.02, skin: 0.04 } },
+  { name: 'abdomen', label: 'Abdomen (gut, liver, abdominal air sacs)', match: [], tissue: { bone: 0.05, muscle: 0.22, viscera: 0.35, air: 0.25, fat: 0.08, skin: 0.05 } },
   { name: 'forelegs', label: 'Fore legs and paws', match: ['/Carapace/Foreleg'], tissue: { bone: 0.18, muscle: 0.6, fat: 0.06, skin: 0.1, keratin: 0.06 } },
   { name: 'hindlegs', label: 'Hind legs and paws', match: ['/Carapace/Hindleg'], tissue: { bone: 0.18, muscle: 0.6, fat: 0.06, skin: 0.1, keratin: 0.06 } },
   { name: 'tail', label: 'Tail (caudal vertebrae, muscle, fat)', match: ['/Carapace/Tail'], tissue: { bone: 0.15, muscle: 0.5, fat: 0.25, skin: 0.1 } },
@@ -96,7 +101,10 @@ export function sampleParts(program, h = 0.06) {
   for (const g of program.visibleGroups ?? program.groups) {
     const rule = partOf(g.shapes[0].layerId)
     if (!rule || rule.areal) continue
-    const acc = (parts[rule.name] ??= { volume: 0, first: [0, 0, 0], second: [0, 0, 0, 0, 0, 0] })
+    const part = (name) => (parts[name] ??= { volume: 0, first: [0, 0, 0], second: [0, 0, 0, 0, 0, 0] })
+    const front = part(rule.name),
+      back = rule.split ? part(rule.split.part) : front,
+      cut = rule.split?.z ?? -Infinity
     const i0 = floor(g.min.x / h),
       i1 = ceil(g.max.x / h),
       j0 = floor(g.min.y / h),
@@ -113,6 +121,7 @@ export function sampleParts(program, h = 0.06) {
           if (seen.has(key)) continue
           if (regionDistance(g, p) >= 0) continue
           seen.add(key)
+          const acc = p.z < cut ? back : front
           acc.volume += v
           acc.first[0] += v * p.x
           acc.first[1] += v * p.y

@@ -238,6 +238,13 @@ export function squibbWingRig(doc) {
  * reason it is fiction: the body's volume (about 40 m^3) at a flier's density (0.7 to 0.8 t/m^3) is 28 to 32 t. */
 export const SQUIBB_MASS = 1800
 
+/** The wing's shoulder (the second girdle's glenoid) in the body (metres; z forward). The skin's wing hangs from
+ * it (scripts/fields/wings.mjs) and the flight girdle's bones and muscle origins are placed from it. Moved 0.4 m
+ * back from z 0.35 on 2026-12-16 so the centre of mass sits ahead of the wing's centre of lift (docs section 9). */
+export const SQUIBB_SHOULDER = Object.freeze([1.07, 3.1, -0.05])
+/** A point of the flight girdle given by its fore-aft offset from the shoulder (dz) */
+const girdle = (x, y, dz, shoulder = SQUIBB_SHOULDER) => [x, y, +(shoulder[2] + dz).toFixed(3)]
+
 /**
  * Squibb's species table. legs: the tetrapod format (tetrapod.js tetrapodBody), lengths measured on the skin's
  * Foreleg and Hindleg (scripts/fields/body.mjs). wing: the muscle-driven wing (wing.js createWings), the
@@ -274,10 +281,10 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
   // the CPG phase: 0 at the top of the stroke, 0.5 at the bottom. Bursts after the timing of bird and bat flight
   // muscles (Dial 1992; Hedrick 2004; Cheney 2015): the pectoralis fires from the late upstroke into the downstroke.
   const muscles = [
-    m('pect', 'Pectoralis', { elev: -0.42, pron: 0.02 }, 0.085, 1.9, T([0.22, 1.35, 0.75]), Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]), 0.36, { on: 0.9, off: 0.36, gain: 0.3, tone: 0.04 }, { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } }),
-    m('supra', 'Supracoracoideus', { elev: 0.3, pron: -0.05 }, 0.03, 1.2, T([0.16, 1.3, 1.1]), Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]), 0.2, { on: 0.42, off: 0.82, gain: 0.4, tone: 0.03 }, { via: T([0.72, 3.3, 0.6]) }),
-    m('delt', 'Deltoid', { sweep: 0.3, elev: 0.1 }, 0.03, 0.9, T([0.55, 3.7, 0.1]), Wg('shoulder', 'elbow', 0.22, [0, 0.12, 0.12]), 0.16, { on: 0.0, off: 0.4, gain: 0, tone: 0.06 }),
-    m('lat', 'Latissimus dorsi', { sweep: -0.3, elev: 0.05 }, 0.03, 1.0, T([0.45, 3.55, -1.25]), Wg('shoulder', 'elbow', 0.26, [0, 0.1, -0.12]), 0.16, { on: 0.5, off: 0.92, gain: 0, tone: 0.06 }),
+    m('pect', 'Pectoralis', { elev: -0.42, pron: 0.02 }, 0.085, 1.9, T(girdle(0.22, 1.35, 0.4)), Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]), 0.36, { on: 0.9, off: 0.36, gain: 0.3, tone: 0.04 }, { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } }),
+    m('supra', 'Supracoracoideus', { elev: 0.3, pron: -0.05 }, 0.03, 1.2, T(girdle(0.16, 1.3, 0.75)), Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]), 0.2, { on: 0.42, off: 0.82, gain: 0.4, tone: 0.03 }, { via: T(girdle(0.72, 3.3, 0.25)) }),
+    m('delt', 'Deltoid', { sweep: 0.3, elev: 0.1 }, 0.03, 0.9, T(girdle(0.55, 3.7, -0.25)), Wg('shoulder', 'elbow', 0.22, [0, 0.12, 0.12]), 0.16, { on: 0.0, off: 0.4, gain: 0, tone: 0.06 }),
+    m('lat', 'Latissimus dorsi', { sweep: -0.3, elev: 0.05 }, 0.03, 1.0, T(girdle(0.45, 3.55, -1.6)), Wg('shoulder', 'elbow', 0.26, [0, 0.1, -0.12]), 0.16, { on: 0.5, off: 0.92, gain: 0, tone: 0.06 }),
     m('pron', 'Pronator', { pron: 0.2 }, 0.008, 0.55, Wg('elbow', 'shoulder', 0.12, [0, -0.08, 0.05]), Wg('elbow', 'wrist', 0.22, [0, -0.06, 0.04]), 0.09, { on: 0.92, off: 0.4, gain: 0, tone: 0.05 }),
     m('supin', 'Supinator', { pron: -0.24 }, 0.012, 0.55, Wg('elbow', 'shoulder', 0.12, [0, 0.08, -0.05]), Wg('elbow', 'wrist', 0.22, [0, 0.06, -0.04]), 0.09, { on: 0.42, off: 0.86, gain: 0, tone: 0.05 }),
     m('bic', 'Biceps', { fold: 0.16 }, 0.004, 0.8, Wg('shoulder', 'elbow', 0.12, [0, -0.1, 0.1]), Wg('elbow', 'wrist', 0.1, [0, -0.06, 0.08]), 0.11, { on: 0.55, off: 0.82, gain: 0.5, tone: 0.05 }),
@@ -297,6 +304,8 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
     // the wing: a bat-like hand on a three-axis shoulder; the skin's own skeleton
     wing: {
       bodyMass: M,
+      // the shoulder (the skin's wing root): the girdle's points above are placed from it
+      shoulder: [...SQUIBB_SHOULDER],
       joints: {
         elev: { rest: 0.05, lo: -58 * D, hi: 62 * D },
         sweep: { rest: 0, lo: -28 * D, hi: 24 * D },
@@ -332,7 +341,7 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
     // fat: the furcular pad in front of the keel (birds store flight fuel there), flank pads, the tail's base
     // (lizards store fat in the tail); left halves (the right ones are mirrored)
     fat: [
-      { name: 'furcula', at: [0.35, 1.55, 1.85], radii: [0.32, 0.26, 0.3] },
+      { name: 'furcula', at: girdle(0.35, 1.55, 1.5), radii: [0.32, 0.26, 0.3] },
       { name: 'flank', at: [1.05, 2.15, -0.9], radii: [0.3, 0.42, 0.6] },
       { name: 'tailfat', at: [0.32, 2.0, -2.95], radii: [0.3, 0.3, 0.5] },
     ],
@@ -426,15 +435,17 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
     pelvis = add([0, 2.19, -2.06], signals.pelvisShift ?? [0, 0, 0])
   // the trunk's skeleton: spine, keel, coracoids (the wing's girdle braced on the keel), scapulae, furcula
   bones.push(boneOf('spine', 'Spine (thoracic and lumbar)', up(add(pelvis, [0, 0.55, 0])), up(add(chest, [0, 0.75, 0])), 0.2, 0.18))
-  bones.push(boneOf('keel', 'Sternum and keel', up([0, 1.25, 1.75]), up([0, 1.35, -0.55]), 0.14, 0.1))
+  const sh = spec.wing.shoulder ?? SQUIBB_SHOULDER
+  const gp = (x, y, dz) => up(girdle(x, y, dz, sh))
+  bones.push(boneOf('keel', 'Sternum and keel', gp(0, 1.25, 1.4), gp(0, 1.35, -0.9), 0.14, 0.1))
   for (const side of [1, -1]) {
     const s = side > 0 ? 'L' : 'R'
     const w = sim.wings[side > 0 ? 0 : 1]
     const S = mirror(w.stations.shoulder, side)
-    bones.push(boneOf('coracoid' + s, (side > 0 ? 'Left' : 'Right') + ' coracoid', up(S), up([side * 0.22, 1.4, 1.05]), 0.12, 0.1))
-    bones.push(boneOf('scapula' + s, (side > 0 ? 'Left' : 'Right') + ' scapula', up(S), up([side * 0.55, 3.55, -0.9]), 0.1, 0.07))
+    bones.push(boneOf('coracoid' + s, (side > 0 ? 'Left' : 'Right') + ' coracoid', up(S), gp(side * 0.22, 1.4, 0.7), 0.12, 0.1))
+    bones.push(boneOf('scapula' + s, (side > 0 ? 'Left' : 'Right') + ' scapula', up(S), gp(side * 0.55, 3.55, -1.25), 0.1, 0.07))
   }
-  bones.push(boneOf('furcula', 'Furcula (clavicles)', up([0.62, 2.9, 0.9]), up([-0.62, 2.9, 0.9]), 0.07, 0.07))
+  bones.push(boneOf('furcula', 'Furcula (clavicles)', gp(0.62, 2.9, 0.55), gp(-0.62, 2.9, 0.55), 0.07, 0.07))
   // the wings
   const names = ['Digit II', 'Digit III', 'Digit IV', 'Digit V', 'Inner edge (forearm and flank)']
   for (const w of sim.wings) {

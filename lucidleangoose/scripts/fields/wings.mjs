@@ -7,8 +7,12 @@ const plus = (a, b) => op('add', a, b)
 const times = (a, b) => op('mul', a, b)
 const blend = (a, b, t) => op('mix', a, b, t)
 const vec = (a, b, t = 1) => a.map((x, i) => +(x + t * b[i]).toFixed(4))
-const shoulder = [1.07, 3.1, 0.35]
-const local = (p) => vec(p, shoulder, -1)
+import { SQUIBB_SHOULDER } from '../../src/worlds/squibb-body.js'
+// the wing hangs from the second girdle's shoulder (moved back 0.4 m on 2026-12-16: docs/squibb-anatomy-20261215.md
+// section 9); its points below are authored about the old shoulder (z 0.35) and carried with it
+const AUTHORED = [1.07, 3.1, 0.35]
+const shoulder = [...SQUIBB_SHOULDER]
+const local = (p) => vec(p, AUTHORED, -1)
 const wrist = local([3.52, 7.17, 0.05])
 const elbow = local([2.41, 4.2, -1.38])
 const rays = [

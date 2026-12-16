@@ -8,6 +8,7 @@ import { restGait } from '../../src/worlds/gait.js'
 import { compileField } from '../../src/engine/field-program.js'
 import { sceneToSexpr, sexprToScene } from '../../src/engine/lucid-sexpr.js'
 import { squibbSpec } from '../../src/worlds/squibb-body.js'
+import { squibbMass } from '../../src/worlds/squibb-mass.js'
 import assert from 'node:assert/strict'
 const pose = dragonMind().pose
 const channels = { ...restGait, sideX: 1, head: pose.head.toArray(), headTurn: [0, 0, 0], neck: pose.neck.toArray() }
@@ -57,6 +58,10 @@ const doc = {
   physics: { anatomy: squibbSpec() },
 }
 const serial = JSON.parse(JSON.stringify(doc))
+// the mass from the tissues (densities x the skin's part volumes), the centre of mass, the inertia and the centre
+// of lift (src/worlds/squibb-mass.js; docs/squibb-anatomy-20261215.md section 9); a test compares it with the table
+serial.physics.mass = JSON.parse(JSON.stringify(squibbMass(serial)))
+console.log('mass', serial.physics.mass.tissueMass, 'kg of tissue; com', serial.physics.mass.com, 'lift', serial.physics.mass.lift)
 const program = compileField(serial)
 const counts = {}
 for (const g of program.groups) for (const s of g.shapes) counts[s.type] = (counts[s.type] ?? 0) + 1
