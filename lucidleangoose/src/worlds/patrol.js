@@ -4,7 +4,9 @@ import { applyFlightPose } from './flight-pose.js'
 import { acts, sampleFlight, period } from './sky-route.js'
 import { gait } from './gait.js'
 import { patrolRoute } from './patrol-route.js'
-import { createFlyer, steer, autopilot, stepFlyer, attitude, SQUIBB_WING } from '../engine/characters/flyer.js'
+import { createFlyer, steer, autopilot, stepFlyer, attitude } from '../engine/characters/flyer.js'
+// the sorties fly on Squibb's wing from his model (it pitches by the lift's arm); the keyed circuit gets its trim
+import { SQUIBB_FLYER as SQUIBB_WING, SQUIBB_TRIM } from './squibb-wing.js'
 
 const scale = 0.1
 const length = patrolRoute.getLength()
@@ -44,7 +46,10 @@ export function makePatrol(start = 0.55) {
   orient()
   // A flight sample (sky-route.js sampleFlight, or a sortie) on the actor: place, attitude, gait and wing pose.
   function fly(actor, signals, pose, t, f, distance = 0) {
-    const { x, y, z, yaw: angle, pitch, bank, gust } = f
+    const { x, y, z, yaw: angle, bank, gust } = f
+    // the keyed circuit (sky-route.js) pitches with its path only: add the trim the model's lift arm gives in the air
+    // (a sortie is flown on the flyer, whose attitude has it already)
+    const pitch = f.pitch + (f.sortie ? 0 : SQUIBB_TRIM * (f.air ?? 0))
     position.set(x * 0.1, y * 0.1, z * 0.1)
     yaw = angle
     actor.position.copy(position)

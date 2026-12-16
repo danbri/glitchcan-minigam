@@ -1,0 +1,426 @@
+{
+ "when": "2026-12-16T03:48:28.826Z",
+ "summary": {
+  "runs": 10,
+  "seconds": 120,
+  "runs_with_grazes": 0,
+  "grazes": 0,
+  "min_clear_m": [
+   4.5,
+   8.5
+  ],
+  "swats": 26,
+  "hits": 5,
+  "grabs": 0,
+  "gulls_batted": 0,
+  "min_holds": 0,
+  "gull_nearest_hand_m": 2.4,
+  "reach_median": {
+   "ext": 0.95,
+   "elbow_deg": 29,
+   "wrist_deg": 20
+  },
+  "perch_median": {
+   "trunk_over_apex_m": -2.1,
+   "trunk_from_axis_m": 4.2
+  },
+  "ms_per_step": [
+   0.73,
+   1.15
+  ]
+ },
+ "runs": [
+  {
+   "run": 1,
+   "aggression": 0.3,
+   "attack_runs": 4,
+   "swats": 2,
+   "hits": 0,
+   "grabs": 0,
+   "misses": 2,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 8.4,
+   "min_holds": 2,
+   "gull_nearest_hand_m": 7.8,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 25,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 30,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.4
+   },
+   "ms_per_step": 1.15,
+   "wall_s": 8.4
+  },
+  {
+   "run": 2,
+   "aggression": 0.6,
+   "attack_runs": 4,
+   "swats": 3,
+   "hits": 0,
+   "grabs": 0,
+   "misses": 3,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 7.7,
+   "min_holds": 1,
+   "gull_nearest_hand_m": 10.4,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.92,
+     "elbow_deg": 40,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 25,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.2
+   },
+   "ms_per_step": 0.99,
+   "wall_s": 7.2
+  },
+  {
+   "run": 3,
+   "aggression": 0.9,
+   "attack_runs": 4,
+   "swats": 3,
+   "hits": 1,
+   "grabs": 0,
+   "misses": 2,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 6.9,
+   "min_holds": 2,
+   "gull_nearest_hand_m": 12.5,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.91,
+     "elbow_deg": 43,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.94,
+     "elbow_deg": 35,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.1
+   },
+   "ms_per_step": 0.85,
+   "wall_s": 6.2
+  },
+  {
+   "run": 4,
+   "aggression": 0.3,
+   "attack_runs": 3,
+   "swats": 1,
+   "hits": 1,
+   "grabs": 0,
+   "misses": 1,
+   "gulls_batted": 0,
+   "roars": 2,
+   "grazes": 0,
+   "min_clear_m": 4.5,
+   "min_holds": 0,
+   "gull_nearest_hand_m": 2.4,
+   "reach": [
+    {
+     "kind": "grab",
+     "ext": 0.95,
+     "elbow_deg": 26,
+     "wrist_deg": 28
+    },
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 29,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -1.9,
+    "trunk_from_axis_m": 6.2
+   },
+   "ms_per_step": 0.79,
+   "wall_s": 5.8
+  },
+  {
+   "run": 5,
+   "aggression": 0.6,
+   "attack_runs": 4,
+   "swats": 4,
+   "hits": 0,
+   "grabs": 0,
+   "misses": 4,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 4.8,
+   "min_holds": 2,
+   "gull_nearest_hand_m": 10.4,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.91,
+     "elbow_deg": 51,
+     "wrist_deg": -1
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.93,
+     "elbow_deg": 39,
+     "wrist_deg": 17
+    },
+    {
+     "kind": "swat",
+     "ext": 0.94,
+     "elbow_deg": 33,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.2
+   },
+   "ms_per_step": 0.77,
+   "wall_s": 5.6
+  },
+  {
+   "run": 6,
+   "aggression": 0.9,
+   "attack_runs": 4,
+   "swats": 2,
+   "hits": 1,
+   "grabs": 0,
+   "misses": 1,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 8.1,
+   "min_holds": 1,
+   "gull_nearest_hand_m": 8.3,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 29,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.3
+   },
+   "ms_per_step": 0.77,
+   "wall_s": 5.6
+  },
+  {
+   "run": 7,
+   "aggression": 0.3,
+   "attack_runs": 4,
+   "swats": 1,
+   "hits": 0,
+   "grabs": 0,
+   "misses": 1,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 8.5,
+   "min_holds": 2,
+   "gull_nearest_hand_m": 7.5,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 29,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.2
+   },
+   "ms_per_step": 0.78,
+   "wall_s": 5.7
+  },
+  {
+   "run": 8,
+   "aggression": 0.6,
+   "attack_runs": 3,
+   "swats": 3,
+   "hits": 1,
+   "grabs": 0,
+   "misses": 2,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 8.5,
+   "min_holds": 1,
+   "gull_nearest_hand_m": 8.4,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.91,
+     "elbow_deg": 45,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 29,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.1
+   },
+   "ms_per_step": 0.92,
+   "wall_s": 6.7
+  },
+  {
+   "run": 9,
+   "aggression": 0.9,
+   "attack_runs": 3,
+   "swats": 4,
+   "hits": 1,
+   "grabs": 0,
+   "misses": 3,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 6.9,
+   "min_holds": 1,
+   "gull_nearest_hand_m": 4.9,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.96,
+     "elbow_deg": 28,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.97,
+     "elbow_deg": 24,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 30,
+     "wrist_deg": 20
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 4.2
+   },
+   "ms_per_step": 0.83,
+   "wall_s": 6
+  },
+  {
+   "run": 10,
+   "aggression": 0.3,
+   "attack_runs": 4,
+   "swats": 3,
+   "hits": 0,
+   "grabs": 0,
+   "misses": 3,
+   "gulls_batted": 0,
+   "roars": 3,
+   "grazes": 0,
+   "min_clear_m": 7.6,
+   "min_holds": 2,
+   "gull_nearest_hand_m": 12.3,
+   "reach": [
+    {
+     "kind": "swat",
+     "ext": 0.92,
+     "elbow_deg": 40,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.95,
+     "elbow_deg": 32,
+     "wrist_deg": 20
+    },
+    {
+     "kind": "swat",
+     "ext": 0.94,
+     "elbow_deg": 36,
+     "wrist_deg": 17
+    }
+   ],
+   "perch": {
+    "trunk_over_apex_m": -2.1,
+    "trunk_from_axis_m": 3.9
+   },
+   "ms_per_step": 0.73,
+   "wall_s": 5.3
+  }
+ ]
+}

@@ -24,12 +24,22 @@ export const SQUIBB_WING = Object.freeze({ mass: 1800, area: 60, clMax: 1.6, cd0
  * A flyer's wing from a model's mass section (a field document's physics.mass, written by scripts/fields/build.mjs
  * from src/worlds/squibb-mass.js): its mass, centre of mass (com, body metres, z forward), inertia (kg m^2 about the
  * com, body axes) and the lift's arm (the cruise beat's centre of lift less the com's z: negative, behind the com,
- * a nose-down moment). A wing with an arm pitches (stepFlyer); one without (SQUIBB_WING) does not.
+ * a nose-down moment). A wing with an arm pitches (stepFlyer: f.trim; attitude); one without (SQUIBB_WING) does not.
  */
 export function wingFromModel(mass, base = SQUIBB_WING) {
   if (!mass?.com || !mass?.inertia) return base
   const cruise = mass.lift?.beat?.find((b) => b.power === 0.6)?.z ?? mass.lift?.quarterChord
   return Object.freeze({ ...base, mass: mass.mass, com: mass.com.slice(), inertia: mass.inertia.map((r) => r.slice()), liftArm: cruise == null ? 0 : +(cruise - mass.com[2]).toFixed(3) })
+}
+
+/**
+ * The steady pitch (rad, nose up +) that the lift's moment about the centre of mass trims a wing from a model to, at a
+ * lift of `lift` newtons (default the weight: level flight): the moment L x arm / Ixx against the air's pitch damping
+ * (1.1/s) and the pilot's trim (3/s), as the upset of a blow decays. 0 for a wing without an arm (SQUIBB_WING).
+ */
+export function trimPitch(wing, lift = wing.mass * G) {
+  if (!wing.liftArm || !wing.inertia) return 0
+  return (lift * wing.liftArm) / wing.inertia[0][0] / (1.1 * 3)
 }
 
 /** A flyer at p (frame metres), moving at v (m/s), wings level. */
@@ -45,6 +55,8 @@ export function createFlyer(wing = SQUIBB_WING, p = [0, 0, 0], v = [0, 0, 20]) {
     // the spin of a hit (roll, pitch rates, rad/s) and the angles it has turned the body through
     spin: [0, 0],
     upset: [0, 0],
+    // the pitch the lift's arm trims the body to (rad; a wing from a model, wingFromModel), followed with a lag
+    trim: 0,
     stunned: 0,
     // this step's forces (newtons) and the air speed, for the pose and the tests
     lift: 0,
@@ -144,8 +156,12 @@ export function stepFlyer(f, dt, control, wind = [0, 0, 0]) {
     const brake = c.brake ?? 0
     // the spin of a hit, damped by the air on the wings (roll damping is strong, pitch less)
     // the lift's moment about the centre of mass (a wing from a model: wingFromModel): a lift centre behind the com
-    // pitches the nose down, ahead of it up; the pilot's trim (the upset's decay below) holds the attitude it settles at
-    if (w.liftArm && w.inertia) f.spin[1] += ((f.lift * w.liftArm) / w.inertia[0][0]) * h
+    // pitches the nose down, ahead of it up, by the lift (in a 3 g pull-out three times the level trim). The pilot
+    // flies at that attitude (the wing's CL is its own there), so it turns the body, not the path: the path is the
+    // flyer's lift as before. Fed into the spin as an upset it cost the lift of a dive's pull-out and sent Squibb
+    // into the ground in the rooftop stand's runs (docs/squibb-anatomy-20261215.md 11.2). While stunned no pilot
+    // trims: it eases back to 0 with the upset.
+    if (w.liftArm && w.inertia) f.trim += ((stun ? 0 : trimPitch(w, f.lift)) - f.trim) * (1 - exp(-h * (stun ? 0.8 : 3)))
     f.upset[0] += f.spin[0] * h
     f.upset[1] += f.spin[1] * h
     f.spin[0] *= exp(-h * 1.6)
@@ -205,7 +221,7 @@ export function attitude(f, out = { yaw: 0, pitch: 0, roll: 0 }) {
   const sp = hypot(f.v[0], f.v[2])
   out.yaw = atan2(f.v[0], f.v[2])
   const gamma = atan2(f.v[1], max(sp, 1e-6))
-  out.pitch = gamma + f.alpha * cos(f.bank) + f.upset[1]
+  out.pitch = gamma + f.alpha * cos(f.bank) + f.upset[1] + (f.trim ?? 0)
   out.roll = f.bank + f.upset[0]
   return out
 }

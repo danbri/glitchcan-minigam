@@ -8,7 +8,9 @@
 
 import { createAnatomy } from '../engine/characters/anatomy.js'
 import { withAbduction, createWholeBody, limbIK, toTrunk, hull, supportMargin, minJerk } from '../engine/characters/whole-body.js'
-import { createFlyer, autopilot, stepFlyer, steer, hitFlyer, attitude, SQUIBB_WING } from '../engine/characters/flyer.js'
+import { createFlyer, autopilot, stepFlyer, steer, hitFlyer, attitude } from '../engine/characters/flyer.js'
+// Squibb's wing from his model (mass, centre of mass, inertia, the lift's arm): his body pitches by the model
+import { SQUIBB_FLYER as SQUIBB_WING } from './squibb-wing.js'
 import { createFlock, GULL, rng } from '../engine/flock.js'
 import { createContactWorld, StaticField } from '../engine/contact.js'
 import { crumbleBody } from './crumble-c-body.js'
