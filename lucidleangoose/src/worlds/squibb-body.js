@@ -5,7 +5,18 @@
 // tendons, membrane fibres, fat). No DOM, no three.js. Docs: docs/squibb-anatomy-20261215.md.
 import { createWings, eulerYXZ, mulM, demandOf } from '../engine/characters/wing.js'
 import { similar } from '../engine/characters/tetrapod.js'
-import { boneOf, hingeOf, rigState, sub, unit, lerp3, len, cross, add, scale } from '../engine/characters/anatomy-rig.js'
+import {
+  boneOf,
+  hingeOf,
+  rigState,
+  sub,
+  unit,
+  lerp3,
+  len,
+  cross,
+  add,
+  scale,
+} from '../engine/characters/anatomy-rig.js'
 import { heat } from '../engine/characters/anatomy-view.js'
 
 const { PI, sin, cos, max, min, hypot, sqrt, atan2 } = Math
@@ -111,13 +122,27 @@ function find(node, test) {
  */
 export function squibbWingRig(doc) {
   const wings = doc.defs.Wings.child.transform
-  const elbowNode = find(doc.defs.WingArm, (n) => n.type === 'transform' && Array.isArray(n.transform?.translate) && n.transform.translate.join() === '1.34,1.1,-1.73' && n.child?.child?.id === 'WingForearm')
+  const elbowNode = find(
+    doc.defs.WingArm,
+    (n) =>
+      n.type === 'transform' &&
+      Array.isArray(n.transform?.translate) &&
+      n.transform.translate.join() === '1.34,1.1,-1.73' &&
+      n.child?.child?.id === 'WingForearm',
+  )
   const forearm = elbowNode.child.child
   const fan = find(doc.defs.WingForearm, (n) => n.type === 'ref' && n.id === 'WingFan')
-  const rays = [0, 1, 2, 3, 4].map((r) => [1, 2, 3, 4, 5, 6, 7].map((j) => fan.params['ray' + r + '_' + j]))
+  const rays = [0, 1, 2, 3, 4].map((r) =>
+    [1, 2, 3, 4, 5, 6, 7].map((j) => fan.params['ray' + r + '_' + j]),
+  )
   const param = (k) => doc.params[k]?.value
   // the wing's shoulder (the second girdle) as the skin places it (scripts/fields/wings.mjs, SQUIBB_SHOULDER)
-  const SH = evalExpr(wings.translate, { breath: 0, sideX: 1, leftShoulder: [0, 0, 0], rightShoulder: [0, 0, 0] })
+  const SH = evalExpr(wings.translate, {
+    breath: 0,
+    sideX: 1,
+    leftShoulder: [0, 0, 0],
+    rightShoulder: [0, 0, 0],
+  })
   const ELBOW = [1.34, 1.1, -1.73],
     WRIST = [2.45, 4.07, -0.3],
     THUMB = [2.45 + 0.05, 4.07 + 0.55, -0.3 + 0.12]
@@ -153,11 +178,17 @@ export function squibbWingRig(doc) {
   const fanCache = new Map()
   const STEP = 0.01
   function fanAt(side, fv, airfoil) {
-    const key = side + ':' + airfoil.toFixed(3) + ':' + (+fv.spread).toFixed(4) + ':' + (+fv.foldWings).toFixed(4)
+    const key =
+      side + ':' + airfoil.toFixed(3) + ':' + (+fv.spread).toFixed(4) + ':' + (+fv.foldWings).toFixed(4)
     let c = fanCache.get(key)
     if (!c) {
       if (fanCache.size > 256) fanCache.clear()
-      const g = { ...fv, airfoil, arcSin: sin(1.6227105694452968 * airfoil), arcBend: 1 - cos(1.6227105694452968 * airfoil) }
+      const g = {
+        ...fv,
+        airfoil,
+        arcSin: sin(1.6227105694452968 * airfoil),
+        arcBend: 1 - cos(1.6227105694452968 * airfoil),
+      }
       const at = (lag) => rays.map((ray) => ray.map((e) => evalExpr(e, { ...g, tipLag: lag })))
       const base = at([0, 0, 0])
       const unit = at([1, 1, 1])
@@ -182,23 +213,39 @@ export function squibbWingRig(doc) {
           out[k] = base + gain * L[k]
         }
         return out
-      })
+      }),
     )
   }
   function place(side, q, lag, signals = {}, shared = null) {
     const s = side > 0 ? 'left' : 'right'
     const { airfoil, target } = channels(side, q, shared)
-    const base = { breath: 0, beat: 0, wind: 0, spread: 0.6, foldWings: 0, wingRock: 0, time: 0, ...signals }
+    const base = {
+      breath: 0,
+      beat: 0,
+      wind: 0,
+      spread: 0.6,
+      foldWings: 0,
+      wingRock: 0,
+      time: 0,
+      ...signals,
+    }
     const v = vars(base, side, airfoil, lag)
     // the rotation the skin applies: mix(rest, Stroke, airfoil); Stroke is chosen so the mix is the target
     const restRot = evalExpr(wings.rotate.args[0], v)
-    const stroke = target.map((t, i) => (airfoil > 1e-3 ? (t - (1 - airfoil) * restRot[i]) / airfoil : t))
-    const shoulder = [SH[0], SH[1] + 0.061 * v.breath, SH[2]].map((x, i) => x + (v[s + 'Shoulder']?.[i] ?? 0))
+    const stroke = target.map((t, i) =>
+      airfoil > 1e-3 ? (t - (1 - airfoil) * restRot[i]) / airfoil : t,
+    )
+    const shoulder = [SH[0], SH[1] + 0.061 * v.breath, SH[2]].map(
+      (x, i) => x + (v[s + 'Shoulder']?.[i] ?? 0),
+    )
     const k = v.wingSpan
     const R = eulerYXZ(target[0] * D, target[1] * D, target[2] * D)
     const turn = evalExpr(elbowNode.transform.rotate, v)
     const E = eulerYXZ(turn[0] * D, turn[1] * D, turn[2] * D)
-    const fv = { ...v, ...Object.fromEntries(Object.entries(forearm.params).map(([key, e]) => [key, evalExpr(e, v)])) }
+    const fv = {
+      ...v,
+      ...Object.fromEntries(Object.entries(forearm.params).map(([key, e]) => [key, evalExpr(e, v)])),
+    }
     const hand = (p) => {
       const d = [p[0] - ELBOW[0], p[1] - ELBOW[1], p[2] - ELBOW[2]]
       const r = mulM(E, d)
@@ -209,15 +256,28 @@ export function squibbWingRig(doc) {
       points: { shoulder: [0, 0, 0], elbow: ELBOW.map((x) => k * x), wrist, thumb: hand(THUMB) },
       rays: fanStations(side, fv).map((ray) => [wrist, ...ray.map(hand)]),
     }
-    return { S: shoulder, R, local, euler: { rx: target[0] * D, ry: target[1] * D, rz: target[2] * D }, stroke, airfoil }
+    return {
+      S: shoulder,
+      R,
+      local,
+      euler: { rx: target[0] * D, ry: target[1] * D, rz: target[2] * D },
+      stroke,
+      airfoil,
+    }
   }
   /** The shoulder's place and turn only (the stations' local positions change slowly: once a frame is enough). */
   function frame(side, q, signals = {}) {
     const s = side > 0 ? 'left' : 'right'
     const target = [NEUTRAL[0] + q.pron / D, NEUTRAL[1] - q.sweep / D, NEUTRAL[2] + q.elev / D]
     const breath = signals.breath ?? 0
-    const S = [SH[0], SH[1] + 0.061 * breath, SH[2]].map((x, i) => x + (signals[s + 'Shoulder']?.[i] ?? 0))
-    return { S, R: eulerYXZ(target[0] * D, target[1] * D, target[2] * D), euler: { rx: target[0] * D, ry: target[1] * D, rz: target[2] * D } }
+    const S = [SH[0], SH[1] + 0.061 * breath, SH[2]].map(
+      (x, i) => x + (signals[s + 'Shoulder']?.[i] ?? 0),
+    )
+    return {
+      S,
+      R: eulerYXZ(target[0] * D, target[1] * D, target[2] * D),
+      euler: { rx: target[0] * D, ry: target[1] * D, rz: target[2] * D },
+    }
   }
   return {
     shoulder: SH,
@@ -227,7 +287,9 @@ export function squibbWingRig(doc) {
     foldToAirfoil,
     rest: () => {
       const p = place(1, { elev: 0, sweep: 0, pron: 0, fold: 0.05 }, [0, 0, 0], {})
-      return p.local.rays.map((ray) => ray.map((x) => [p.S[0] + mulM(p.R, x)[0], p.S[1] + mulM(p.R, x)[1], p.S[2] + mulM(p.R, x)[2]]))
+      return p.local.rays.map((ray) =>
+        ray.map((x) => [p.S[0] + mulM(p.R, x)[0], p.S[1] + mulM(p.R, x)[1], p.S[2] + mulM(p.R, x)[2]]),
+      )
     },
   }
 }
@@ -258,7 +320,10 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
   const sigma = 3e5 // Pa, vertebrate skeletal muscle (0.2 to 0.3 MPa)
   const fmaxOf = (share, fibre) => (sigma * share * M) / (1060 * fibre)
   // Froude similarity from Crumble's tuned constants (tetrapod.js REFERENCE) by the leg length (about 3.1 m)
-  const C = similar({ fore: { segments: [{ length: 1.46 }, { length: 2.1 }, { length: 0.56 }] }, hind: { segments: [{ length: 1.58 }, { length: 1.96 }, { length: 1.01 }] } })
+  const C = similar({
+    fore: { segments: [{ length: 1.46 }, { length: 2.1 }, { length: 0.56 }] },
+    hind: { segments: [{ length: 1.58 }, { length: 1.96 }, { length: 1.01 }] },
+  })
   const T = (p) => ({ frame: 'trunk', p })
   const Wg = (station, toward = null, t = 0, off = null) => ({ frame: 'wing', station, toward, t, off })
   // muscle: name, arms { joint: metres (+: shortening raises that joint's angle) }, share of body mass, fibre, slack
@@ -283,18 +348,131 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
   // pectoralis 10 % of the body a side (birds 15 to 25 % for both), supracoracoideus 6 % (birds 1/10 to 1/2 of the
   // pectoralis, hummingbirds the most): at 3 % the upstroke could not lift the wing at 0.9 Hz with a 62 % downstroke
   const muscles = [
-    m('pect', 'Pectoralis', { elev: -0.42, pron: 0.02 }, 0.1, 1.9, T(girdle(0.22, 1.35, 0.4)), Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]), 0.36, { on: 0.9, off: 0.36, gain: 0.3, tone: 0.04 }, { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } }),
-    m('supra', 'Supracoracoideus', { elev: 0.3, pron: -0.05 }, 0.06, 1.2, T(girdle(0.16, 1.3, 0.75)), Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]), 0.2, { on: 0.42, off: 0.82, gain: 0.4, tone: 0.03 }, { via: T(girdle(0.72, 3.3, 0.25)) }),
-    m('delt', 'Deltoid', { sweep: 0.3, elev: 0.1 }, 0.03, 0.9, T(girdle(0.55, 3.7, -0.25)), Wg('shoulder', 'elbow', 0.22, [0, 0.12, 0.12]), 0.16, { on: 0.0, off: 0.4, gain: 0, tone: 0.06 }),
-    m('lat', 'Latissimus dorsi', { sweep: -0.3, elev: 0.05 }, 0.03, 1.0, T(girdle(0.45, 3.55, -1.6)), Wg('shoulder', 'elbow', 0.26, [0, 0.1, -0.12]), 0.16, { on: 0.5, off: 0.92, gain: 0, tone: 0.06 }),
-    m('pron', 'Pronator', { pron: 0.2 }, 0.008, 0.55, Wg('elbow', 'shoulder', 0.12, [0, -0.08, 0.05]), Wg('elbow', 'wrist', 0.22, [0, -0.06, 0.04]), 0.09, { on: 0.92, off: 0.4, gain: 0, tone: 0.05 }),
-    m('supin', 'Supinator', { pron: -0.24 }, 0.012, 0.55, Wg('elbow', 'shoulder', 0.12, [0, 0.08, -0.05]), Wg('elbow', 'wrist', 0.22, [0, 0.06, -0.04]), 0.09, { on: 0.42, off: 0.86, gain: 0, tone: 0.05 }),
-    m('bic', 'Biceps', { fold: 0.16 }, 0.004, 0.8, Wg('shoulder', 'elbow', 0.12, [0, -0.1, 0.1]), Wg('elbow', 'wrist', 0.1, [0, -0.06, 0.08]), 0.11, { on: 0.55, off: 0.82, gain: 0.5, tone: 0.05 }),
-    m('tri', 'Triceps', { fold: -0.18 }, 0.006, 0.9, Wg('shoulder', 'elbow', 0.1, [0, 0.1, -0.1]), Wg('elbow', 'wrist', 0.02, [0, 0.05, -0.08]), 0.13, { on: 0.84, off: 0.5, gain: 0.55, tone: 0.06, hold: 0.1 }),
-    m('ecr', 'Extensor carpi radialis', { fold: -0.11 }, 0.002, 0.7, Wg('elbow', 'shoulder', 0.08, [0, 0.07, 0.07]), Wg('wrist', 'elbow', 0.04, [0, 0.03, 0.05]), 0.07, { on: 0.86, off: 0.45, gain: 0.5, tone: 0.06 }),
-    m('fcu', 'Flexor carpi ulnaris', { fold: 0.09 }, 0.002, 0.7, Wg('elbow', 'shoulder', 0.08, [0, -0.07, -0.07]), Wg('wrist', 'elbow', 0.04, [0, -0.03, -0.05]), 0.07, { on: 0.55, off: 0.8, gain: 0.45, tone: 0.04 }),
+    m(
+      'pect',
+      'Pectoralis',
+      { elev: -0.42, pron: 0.02 },
+      0.1,
+      1.9,
+      T(girdle(0.22, 1.35, 0.4)),
+      Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]),
+      0.36,
+      { on: 0.791, off: 0.428, gain: 0.761, ramp: 0.165, tone: 0.04 },
+      { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } },
+    ),
+    m(
+      'supra',
+      'Supracoracoideus',
+      { elev: 0.3, pron: -0.05 },
+      0.06,
+      1.2,
+      T(girdle(0.16, 1.3, 0.75)),
+      Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]),
+      0.2,
+      { on: 0.586, off: 0.88, gain: 0.744, ramp: 0.177, tone: 0.03 },
+      { via: T(girdle(0.72, 3.3, 0.25)) },
+    ),
+    m(
+      'delt',
+      'Deltoid',
+      { sweep: 0.3, elev: 0.1 },
+      0.03,
+      0.9,
+      T(girdle(0.55, 3.7, -0.25)),
+      Wg('shoulder', 'elbow', 0.22, [0, 0.12, 0.12]),
+      0.16,
+      { on: 0.0, off: 0.4, gain: 0, tone: 0.06 },
+    ),
+    m(
+      'lat',
+      'Latissimus dorsi',
+      { sweep: -0.3, elev: 0.05 },
+      0.03,
+      1.0,
+      T(girdle(0.45, 3.55, -1.6)),
+      Wg('shoulder', 'elbow', 0.26, [0, 0.1, -0.12]),
+      0.16,
+      { on: 0.5, off: 0.92, gain: 0, tone: 0.06 },
+    ),
+    m(
+      'pron',
+      'Pronator',
+      { pron: 0.2 },
+      0.008,
+      0.55,
+      Wg('elbow', 'shoulder', 0.12, [0, -0.08, 0.05]),
+      Wg('elbow', 'wrist', 0.22, [0, -0.06, 0.04]),
+      0.09,
+      { on: 0.92, off: 0.4, gain: 0, tone: 0.05 },
+    ),
+    m(
+      'supin',
+      'Supinator',
+      { pron: -0.24 },
+      0.012,
+      0.55,
+      Wg('elbow', 'shoulder', 0.12, [0, 0.08, -0.05]),
+      Wg('elbow', 'wrist', 0.22, [0, 0.06, -0.04]),
+      0.09,
+      { on: 0.42, off: 0.86, gain: 0, tone: 0.05 },
+    ),
+    m(
+      'bic',
+      'Biceps',
+      { fold: 0.16 },
+      0.004,
+      0.8,
+      Wg('shoulder', 'elbow', 0.12, [0, -0.1, 0.1]),
+      Wg('elbow', 'wrist', 0.1, [0, -0.06, 0.08]),
+      0.11,
+      { on: 0.55, off: 0.82, gain: 0.5, tone: 0.05 },
+    ),
+    m(
+      'tri',
+      'Triceps',
+      { fold: -0.18 },
+      0.006,
+      0.9,
+      Wg('shoulder', 'elbow', 0.1, [0, 0.1, -0.1]),
+      Wg('elbow', 'wrist', 0.02, [0, 0.05, -0.08]),
+      0.13,
+      { on: 0.84, off: 0.5, gain: 0.55, tone: 0.06, hold: 0.1 },
+    ),
+    m(
+      'ecr',
+      'Extensor carpi radialis',
+      { fold: -0.11 },
+      0.002,
+      0.7,
+      Wg('elbow', 'shoulder', 0.08, [0, 0.07, 0.07]),
+      Wg('wrist', 'elbow', 0.04, [0, 0.03, 0.05]),
+      0.07,
+      { on: 0.86, off: 0.45, gain: 0.5, tone: 0.06 },
+    ),
+    m(
+      'fcu',
+      'Flexor carpi ulnaris',
+      { fold: 0.09 },
+      0.002,
+      0.7,
+      Wg('elbow', 'shoulder', 0.08, [0, -0.07, -0.07]),
+      Wg('wrist', 'elbow', 0.04, [0, -0.03, -0.05]),
+      0.07,
+      { on: 0.55, off: 0.8, gain: 0.45, tone: 0.04 },
+    ),
     // the bat's membrane tensors: small muscles in the plagiopatagium that make the sail taut on the downstroke
-    m('plagio', 'Plagiopatagiales', {}, 0.0006, 0.6, Wg('elbow', 'wrist', 0.6, [0, 0, -0.9]), Wg('wrist', 'elbow', 0.15, [0, -0.2, -1.5]), 0.05, { on: 0.95, off: 0.4, gain: 0.9, tone: 0.1 }, { tensor: true }),
+    m(
+      'plagio',
+      'Plagiopatagiales',
+      {},
+      0.0006,
+      0.6,
+      Wg('elbow', 'wrist', 0.6, [0, 0, -0.9]),
+      Wg('wrist', 'elbow', 0.15, [0, -0.2, -1.5]),
+      0.05,
+      { on: 0.95, off: 0.4, gain: 0.9, tone: 0.1 },
+      { tensor: true },
+    ),
   ]
   return {
     id: 'squibb',
@@ -319,8 +497,8 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
       damping: { default: 1.2, fold: 8, sweep: 30 },
       // stretch reflex gains (activation per unit of normalised fibre length past the threshold) by joint, and
       // the rate terms; the posture they hold: elevation, sweep, pronation (and its rise as the air slows), fold
-      reflex: { elev: 12, sweep: 80, pron: 30, fold: 6 },
-      reflexRate: { elev: 0.3, sweep: 5, pron: 1.5, fold: 1 },
+      reflex: { elev: 5.93, sweep: 80, pron: 30, fold: 6 },
+      reflexRate: { elev: 0.39, sweep: 5, pron: 1.5, fold: 1 },
       posture: { elev: 0, sweep: 0.02, pron: 0.1, incidence: 0.12, speed: 22, fold: 0.05 },
       // the set point the pattern generator moves (radians at power 0 and 1)
       // down: the downstroke's share of the cycle (wing.js warps the set point's phase); the larger amplitude at low
@@ -329,8 +507,26 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
       muscles,
       // masses on the wing's bones (kg): bone and the forearm's own muscles; the membrane's nodes carry the rest
       masses: { arm: 0.045 * M, forearm: 0.02 * M, digits: 0.012 * M },
-      membrane: { areal: 0.9, pretension: 0.985, tensor: 0.03, lagGain: 0.9, lagMax: 0.7, lagRate: 2, tissue: { density: 1100, compliance: 1.2e-4, damping: 6 } },
-      aero: { rho: 1.2, cd0: 0.03, k: 0.045, slope: 2 * PI, camber: 0.08, clMax: 1.6, stall: 0.3, stallDrag: 1.2, cmax: 1.8 },
+      membrane: {
+        areal: 0.9,
+        pretension: 0.985,
+        tensor: 0.03,
+        lagGain: 0.9,
+        lagMax: 0.7,
+        lagRate: 2,
+        tissue: { density: 1100, compliance: 1.2e-4, damping: 6 },
+      },
+      aero: {
+        rho: 1.2,
+        cd0: 0.03,
+        k: 0.045,
+        slope: 2 * PI,
+        camber: 0.08,
+        clMax: 1.6,
+        stall: 0.3,
+        stallDrag: 1.2,
+        cmax: 1.8,
+      },
       // the beat: 0.9 Hz at full power, 0.5 at none. The rooftop flyer beats at 1.4 Hz; these muscles cannot swing
       // a wing this heavy that fast (the amplitude collapses), which is Pennycuick's point: his estimate for 1.8 t on a
       // 17 m span is 0.82 Hz; Froude scaling of a large flying fox (3.3 Hz on 1.5 m) gives 0.98 Hz
@@ -367,7 +563,12 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
 }
 
 /** The joint names of the panel and their plain names. */
-const JOINT_NAMES = { elev: 'shoulder, elevation', sweep: 'shoulder, sweep', pron: 'shoulder, pronation', fold: 'elbow and wrist (fold)' }
+const JOINT_NAMES = {
+  elev: 'shoulder, elevation',
+  sweep: 'shoulder, sweep',
+  pron: 'shoulder, pronation',
+  fold: 'elbow and wrist (fold)',
+}
 
 /**
  * Squibb's wings as a simulation on his skin's rig. doc: the field document (public/dragon/squibb.json).
@@ -375,7 +576,10 @@ const JOINT_NAMES = { elev: 'shoulder, elevation', sweep: 'shoulder, sweep', pro
  */
 export function createSquibbWings(doc, { mass = SQUIBB_MASS } = {}) {
   // the document's physics section (scripts/fields/build.mjs writes squibbSpec there); an edited mass rebuilds it
-  const spec = doc.physics?.anatomy && mass === SQUIBB_MASS ? structuredClone(doc.physics.anatomy) : squibbSpec({ mass })
+  const spec =
+    doc.physics?.anatomy && mass === SQUIBB_MASS
+      ? structuredClone(doc.physics.anatomy)
+      : squibbSpec({ mass })
   const rig = squibbWingRig(doc)
   const shared = { fold: spec.wing.joints.fold.rest }
   const geometry = {
@@ -438,7 +642,16 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
   const chest = add([0, 2.39, 0.4], signals.chestShift ?? [0, 0, 0]),
     pelvis = add([0, 2.19, -2.06], signals.pelvisShift ?? [0, 0, 0])
   // the trunk's skeleton: spine, keel, coracoids (the wing's girdle braced on the keel), scapulae, furcula
-  bones.push(boneOf('spine', 'Spine (thoracic and lumbar)', up(add(pelvis, [0, 0.55, 0])), up(add(chest, [0, 0.75, 0])), 0.2, 0.18))
+  bones.push(
+    boneOf(
+      'spine',
+      'Spine (thoracic and lumbar)',
+      up(add(pelvis, [0, 0.55, 0])),
+      up(add(chest, [0, 0.75, 0])),
+      0.2,
+      0.18,
+    ),
+  )
   const sh = spec.wing.shoulder ?? SQUIBB_SHOULDER
   const gp = (x, y, dz) => up(girdle(x, y, dz, sh))
   bones.push(boneOf('keel', 'Sternum and keel', gp(0, 1.25, 1.4), gp(0, 1.35, -0.9), 0.14, 0.1))
@@ -446,10 +659,30 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
     const s = side > 0 ? 'L' : 'R'
     const w = sim.wings[side > 0 ? 0 : 1]
     const S = mirror(w.stations.shoulder, side)
-    bones.push(boneOf('coracoid' + s, (side > 0 ? 'Left' : 'Right') + ' coracoid', up(S), gp(side * 0.22, 1.4, 0.7), 0.12, 0.1))
-    bones.push(boneOf('scapula' + s, (side > 0 ? 'Left' : 'Right') + ' scapula', up(S), gp(side * 0.55, 3.55, -1.25), 0.1, 0.07))
+    bones.push(
+      boneOf(
+        'coracoid' + s,
+        (side > 0 ? 'Left' : 'Right') + ' coracoid',
+        up(S),
+        gp(side * 0.22, 1.4, 0.7),
+        0.12,
+        0.1,
+      ),
+    )
+    bones.push(
+      boneOf(
+        'scapula' + s,
+        (side > 0 ? 'Left' : 'Right') + ' scapula',
+        up(S),
+        gp(side * 0.55, 3.55, -1.25),
+        0.1,
+        0.07,
+      ),
+    )
   }
-  bones.push(boneOf('furcula', 'Furcula (clavicles)', gp(0.62, 2.9, 0.55), gp(-0.62, 2.9, 0.55), 0.07, 0.07))
+  bones.push(
+    boneOf('furcula', 'Furcula (clavicles)', gp(0.62, 2.9, 0.55), gp(-0.62, 2.9, 0.55), 0.07, 0.07),
+  )
   // the wings
   const names = ['Digit II', 'Digit III', 'Digit IV', 'Digit V', 'Inner edge (forearm and flank)']
   for (const w of sim.wings) {
@@ -461,8 +694,12 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
     bones.push(boneOf('humerus' + S, word + ' humerus', st.shoulder, st.elbow, 0.2, 0.15))
     // radius and ulna side by side along the forearm
     const across = scale(unit(cross(sub(st.wrist, st.elbow), [0, 0, 1])), 0.07)
-    bones.push(boneOf('radius' + S, word + ' radius', add(st.elbow, across), add(st.wrist, across), 0.09, 0.08))
-    bones.push(boneOf('ulna' + S, word + ' ulna', sub(st.elbow, across), sub(st.wrist, across), 0.08, 0.06))
+    bones.push(
+      boneOf('radius' + S, word + ' radius', add(st.elbow, across), add(st.wrist, across), 0.09, 0.08),
+    )
+    bones.push(
+      boneOf('ulna' + S, word + ' ulna', sub(st.elbow, across), sub(st.wrist, across), 0.08, 0.06),
+    )
     bones.push(boneOf('thumb' + S, word + ' thumb (digit I)', st.wrist, st.thumb, 0.08, 0.05))
     for (let r = 0; r < 4; r++) {
       const ray = rays[r]
@@ -473,7 +710,18 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
         [3, 5],
         [5, 7],
       ]
-      segs.forEach(([a, b], i) => bones.push(boneOf('d' + (r + 2) + '.' + i + S, word + ' ' + names[r].toLowerCase() + (i === 0 ? ', metacarpal' : ', phalanx ' + i), ray[a], ray[b], 0.07 * (1 - 0.18 * i), 0.06 * (1 - 0.2 * i))))
+      segs.forEach(([a, b], i) =>
+        bones.push(
+          boneOf(
+            'd' + (r + 2) + '.' + i + S,
+            word + ' ' + names[r].toLowerCase() + (i === 0 ? ', metacarpal' : ', phalanx ' + i),
+            ray[a],
+            ray[b],
+            0.07 * (1 - 0.18 * i),
+            0.06 * (1 - 0.2 * i),
+          ),
+        ),
+      )
     }
     const reach = 0.9
     const jointAt = (j, at) => {
@@ -481,12 +729,31 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
       const axis = mirror(j === 'fold' ? w.axes.fold : w.axes[j], side)
       const parent = j === 'fold' ? sub(st.elbow, st.shoulder) : [side, 0, 0]
       const child = j === 'fold' ? sub(st.wrist, st.elbow) : sub(st.elbow, st.shoulder)
-      const out = hingeOf({ id: j + S, name: word + ' ' + JOINT_NAMES[j], at, parent, child, axis, lo: lim.lo / D, hi: lim.hi / D, rest: lim.rest / D, reach, socket: j === 'fold' ? 'hinge' : 'ball', rate: w.w[j], torque: w.torque[j] })
+      const out = hingeOf({
+        id: j + S,
+        name: word + ' ' + JOINT_NAMES[j],
+        at,
+        parent,
+        child,
+        axis,
+        lo: lim.lo / D,
+        hi: lim.hi / D,
+        rest: lim.rest / D,
+        reach,
+        socket: j === 'fold' ? 'hinge' : 'ball',
+        rate: w.w[j],
+        torque: w.torque[j],
+      })
       // the readout's angle is the joint's own coordinate (the hinge plane gives the needle's direction)
       out.angle = +w.q[j].toFixed(4)
       return out
     }
-    joints.push(jointAt('elev', st.shoulder), jointAt('sweep', st.shoulder), jointAt('pron', st.shoulder), jointAt('fold', st.elbow))
+    joints.push(
+      jointAt('elev', st.shoulder),
+      jointAt('sweep', st.shoulder),
+      jointAt('pron', st.shoulder),
+      jointAt('fold', st.elbow),
+    )
     // muscles: Hill state; drawn from origin to insertion (the supracoracoideus over its pulley)
     const kk = side > 0 ? 0 : 1
     for (const s of w.muscles) {
@@ -502,7 +769,10 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
         id,
         kind: 'muscle',
         name: word + ' ' + mu.label.toLowerCase(),
-        joint: Object.keys(mu.arms).map((j) => j + S).join(' ') || 'membrane',
+        joint:
+          Object.keys(mu.arms)
+            .map((j) => j + S)
+            .join(' ') || 'membrane',
         drawn: true,
         activation: +s.a.toFixed(4),
         command: +s.u.toFixed(4),
@@ -525,7 +795,20 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
         pattern: mu.pattern,
       })
       const share = s.force / (mu.fmax * (spec.wing.fiction?.stress ?? 1))
-      const t = (k, a, b, label) => tendons.push({ id: id + '.t' + k, kind: 'tendon', name: word + ' ' + mu.label.toLowerCase() + ', ' + label, muscle: id, a: r4(a), b: r4(b), length: +len(sub(b, a)).toFixed(4), rest_length: +(span / 2).toFixed(4), tension: +s.force.toPrecision(5), tension_share: +share.toFixed(4), density: 1120 })
+      const t = (k, a, b, label) =>
+        tendons.push({
+          id: id + '.t' + k,
+          kind: 'tendon',
+          name: word + ' ' + mu.label.toLowerCase() + ', ' + label,
+          muscle: id,
+          a: r4(a),
+          b: r4(b),
+          length: +len(sub(b, a)).toFixed(4),
+          rest_length: +(span / 2).toFixed(4),
+          tension: +s.force.toPrecision(5),
+          tension_share: +share.toFixed(4),
+          density: 1120,
+        })
       t(1, o, belly, 'origin tendon')
       t(2, belly, end, via ? 'tendon to the pulley' : 'insertion tendon')
       if (via) t(3, via, ins, 'tendon over the pulley (triosseal canal) to the humerus')
@@ -536,10 +819,24 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
       row.forEach((i, j) => {
         const a = j === 0 ? rays[b][0] : P(row[j - 1])
         const c = P(i)
-        const rest = len(sub(lerp3(rays[b][j], rays[b + 1][j], 0.5), lerp3(rays[b][j + 1], rays[b + 1][j + 1], 0.5)))
+        const rest = len(
+          sub(lerp3(rays[b][j], rays[b + 1][j], 0.5), lerp3(rays[b][j + 1], rays[b + 1][j + 1], 0.5)),
+        )
         const L = len(sub(c, a))
         const strain = L / max(1e-6, rest * spec.wing.membrane.pretension) - 1
-        tendons.push({ id: 'pat' + b + '.' + j + S, kind: 'tendon', name: word + ' wing membrane, bay ' + (b + 1) + ', fibre ' + (j + 1), muscle: null, a: r4(a), b: r4(c), length: +L.toFixed(4), rest_length: +rest.toFixed(4), tension: +(max(0, strain) / spec.wing.membrane.tissue.compliance * 1e-3).toPrecision(4), tension_share: +clamp(strain * 25, 0, 1).toFixed(4), density: 1100 })
+        tendons.push({
+          id: 'pat' + b + '.' + j + S,
+          kind: 'tendon',
+          name: word + ' wing membrane, bay ' + (b + 1) + ', fibre ' + (j + 1),
+          muscle: null,
+          a: r4(a),
+          b: r4(c),
+          length: +L.toFixed(4),
+          rest_length: +rest.toFixed(4),
+          tension: +((max(0, strain) / spec.wing.membrane.tissue.compliance) * 1e-3).toPrecision(4),
+          tension_share: +clamp(strain * 25, 0, 1).toFixed(4),
+          density: 1100,
+        })
       })
     })
     for (const f of sim.fat) {
@@ -547,7 +844,22 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
       const home = up(mirror(f.home, side))
       const d = sub(p, home)
       const size = (f.radii[0] + f.radii[1] + f.radii[2]) / 3
-      fat.push({ id: f.name + S, kind: 'fat', name: word + ' ' + ({ furcula: 'furcular fat', flank: 'flank fat', tailfat: 'tail-base fat' }[f.name] ?? f.name), home: r4(home), at: r4(p), radii: f.radii, displacement: r4(d), lag: +len(d).toFixed(4), lag_share: +(len(d) / size).toFixed(4), mass: +f.mass.toFixed(1), density: 920 })
+      fat.push({
+        id: f.name + S,
+        kind: 'fat',
+        name:
+          word +
+          ' ' +
+          ({ furcula: 'furcular fat', flank: 'flank fat', tailfat: 'tail-base fat' }[f.name] ?? f.name),
+        home: r4(home),
+        at: r4(p),
+        radii: f.radii,
+        displacement: r4(d),
+        lag: +len(d).toFixed(4),
+        lag_share: +(len(d) / size).toFixed(4),
+        mass: +f.mass.toFixed(1),
+        density: 920,
+      })
     }
   }
   // legs, neck and tail from the skin's pose (kinematic)
@@ -575,7 +887,7 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
       wing_area_m2: +(sim.area(0) + sim.area(1)).toFixed(1),
       fiction_stress: spec.wing.fiction?.stress ?? 1,
     },
-    note: 'Wings: muscle-driven (wing.js). Legs, spine, neck and tail: the skin\'s pose (not simulated yet).',
+    note: "Wings: muscle-driven (wing.js). Legs, spine, neck and tail: the skin's pose (not simulated yet).",
   })
 }
 
@@ -595,32 +907,123 @@ function legs(s, bones, joints, up) {
       ho = P([1.961, 0.958, -3.273], 'Hock'),
       hp = P([1.643, 0.12, -2.389], 'HindPaw')
     const chain = (id, label, pts, names, radii, limits) => {
-      pts.slice(1).forEach((b, i) => bones.push(boneOf(id + i + S, word + ' ' + names[i], pts[i], b, radii[i][0], radii[i][1])))
+      pts
+        .slice(1)
+        .forEach((b, i) =>
+          bones.push(boneOf(id + i + S, word + ' ' + names[i], pts[i], b, radii[i][0], radii[i][1])),
+        )
       for (let i = 1; i < pts.length - 1; i++) {
         const [lo, hi] = limits[i - 1]
-        joints.push(hingeOf({ id: id + 'j' + i + S, name: word + ' ' + label[i - 1], at: pts[i], parent: sub(pts[i], pts[i - 1]), child: sub(pts[i + 1], pts[i]), axis: [1, 0, 0], lo, hi, reach: 0.6, socket: 'hinge' }))
+        joints.push(
+          hingeOf({
+            id: id + 'j' + i + S,
+            name: word + ' ' + label[i - 1],
+            at: pts[i],
+            parent: sub(pts[i], pts[i - 1]),
+            child: sub(pts[i + 1], pts[i]),
+            axis: [1, 0, 0],
+            lo,
+            hi,
+            reach: 0.6,
+            socket: 'hinge',
+          }),
+        )
       }
     }
-    chain('fore', ['elbow', 'wrist'], [sh, el, wr, fp], ['fore humerus', 'fore radius and ulna', 'fore manus'], [[0.2, 0.16], [0.16, 0.12], [0.12, 0.1]], [[-150, 10], [-60, 80]])
-    chain('hind', ['knee', 'ankle'], [hip, kn, ho, hp], ['femur', 'tibia and fibula', 'pes'], [[0.24, 0.18], [0.18, 0.12], [0.12, 0.1]], [[-10, 150], [-80, 40]])
+    chain(
+      'fore',
+      ['elbow', 'wrist'],
+      [sh, el, wr, fp],
+      ['fore humerus', 'fore radius and ulna', 'fore manus'],
+      [
+        [0.2, 0.16],
+        [0.16, 0.12],
+        [0.12, 0.1],
+      ],
+      [
+        [-150, 10],
+        [-60, 80],
+      ],
+    )
+    chain(
+      'hind',
+      ['knee', 'ankle'],
+      [hip, kn, ho, hp],
+      ['femur', 'tibia and fibula', 'pes'],
+      [
+        [0.24, 0.18],
+        [0.18, 0.12],
+        [0.12, 0.1],
+      ],
+      [
+        [-10, 150],
+        [-80, 40],
+      ],
+    )
   }
   bones.push(boneOf('pelvis', 'Pelvis', up([1.25, 2.62, -2.24]), up([-1.25, 2.62, -2.24]), 0.16, 0.16))
-  bones.push(boneOf('pectoral', 'Shoulder girdle (fore legs)', up([1.19, 3.0, 0.81]), up([-1.19, 3.0, 0.81]), 0.12, 0.12))
+  bones.push(
+    boneOf(
+      'pectoral',
+      'Shoulder girdle (fore legs)',
+      up([1.19, 3.0, 0.81]),
+      up([-1.19, 3.0, 0.81]),
+      0.12,
+      0.12,
+    ),
+  )
 }
 
 function axial(s, bones, joints, up, chest) {
   const neck = s.neck ?? [0, 4, 3.65],
     head = s.head ?? [0, 4, 4.12]
   const base = add(chest, [0, 1.1, 1.3])
-  bones.push(boneOf('neck0', 'Cervical vertebrae, lower', up(add(chest, [0, 0.75, 0])), up(base), 0.17, 0.15))
+  bones.push(
+    boneOf('neck0', 'Cervical vertebrae, lower', up(add(chest, [0, 0.75, 0])), up(base), 0.17, 0.15),
+  )
   bones.push(boneOf('neck1', 'Cervical vertebrae, upper', up(base), up(neck), 0.15, 0.12))
   bones.push(boneOf('skull', 'Skull', up(neck), up(add(head, sub(head, neck))), 0.3, 0.18))
-  joints.push(hingeOf({ id: 'neckj', name: 'Neck', at: up(base), parent: sub(base, chest), child: sub(neck, base), lo: -70, hi: 70, reach: 0.5, socket: 'ball' }))
+  joints.push(
+    hingeOf({
+      id: 'neckj',
+      name: 'Neck',
+      at: up(base),
+      parent: sub(base, chest),
+      child: sub(neck, base),
+      lo: -70,
+      hi: 70,
+      reach: 0.5,
+      socket: 'ball',
+    }),
+  )
   // the tail: the skin's fourteen links, an intervertebral joint between each pair
   const tail = []
   for (let i = 0; i < 14; i++) if (s['tail' + i]) tail.push(up(s['tail' + i]))
-  for (let i = 0; i + 1 < tail.length; i++) bones.push(boneOf('caudal' + i, 'Caudal vertebrae ' + (i + 1), tail[i], tail[i + 1], 0.16 * (1 - i / 16), 0.15 * (1 - (i + 1) / 16)))
-  for (let i = 1; i + 1 < tail.length; i++) joints.push(hingeOf({ id: 'tailj' + i, name: 'Tail joint ' + i, at: tail[i], parent: sub(tail[i], tail[i - 1]), child: sub(tail[i + 1], tail[i]), lo: -25, hi: 25, reach: 0.3, socket: 'ball' }))
+  for (let i = 0; i + 1 < tail.length; i++)
+    bones.push(
+      boneOf(
+        'caudal' + i,
+        'Caudal vertebrae ' + (i + 1),
+        tail[i],
+        tail[i + 1],
+        0.16 * (1 - i / 16),
+        0.15 * (1 - (i + 1) / 16),
+      ),
+    )
+  for (let i = 1; i + 1 < tail.length; i++)
+    joints.push(
+      hingeOf({
+        id: 'tailj' + i,
+        name: 'Tail joint ' + i,
+        at: tail[i],
+        parent: sub(tail[i], tail[i - 1]),
+        child: sub(tail[i + 1], tail[i]),
+        lo: -25,
+        hi: 25,
+        reach: 0.3,
+        socket: 'ball',
+      }),
+    )
 }
 
 export { heat }

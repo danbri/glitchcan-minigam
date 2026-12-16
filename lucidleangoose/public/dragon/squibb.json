@@ -20321,13 +20321,13 @@
           "sweep": 30
         },
         "reflex": {
-          "elev": 12,
+          "elev": 5.93,
           "sweep": 80,
           "pron": 30,
           "fold": 6
         },
         "reflexRate": {
-          "elev": 0.3,
+          "elev": 0.39,
           "sweep": 5,
           "pron": 1.5,
           "fold": 1
@@ -20388,9 +20388,10 @@
             },
             "radius": 0.36,
             "pattern": {
-              "on": 0.9,
-              "off": 0.36,
-              "gain": 0.3,
+              "on": 0.791,
+              "off": 0.428,
+              "gain": 0.761,
+              "ramp": 0.165,
               "tone": 0.04
             },
             "outward": {
@@ -20435,9 +20436,10 @@
             },
             "radius": 0.2,
             "pattern": {
-              "on": 0.42,
-              "off": 0.82,
-              "gain": 0.4,
+              "on": 0.586,
+              "off": 0.88,
+              "gain": 0.744,
+              "ramp": 0.177,
               "tone": 0.03
             },
             "via": {
@@ -21259,32 +21261,32 @@
           {
             "power": 0.3,
             "speed": 22,
-            "z": -1.021,
-            "lift": 0.75,
-            "thrust": -0.007,
-            "pitch": -4402,
-            "quarterChord": -0.944,
-            "mac": 4.574
+            "z": -1.043,
+            "lift": 0.732,
+            "thrust": -0.08,
+            "pitch": -4592,
+            "quarterChord": -0.825,
+            "mac": 4.645
           },
           {
             "power": 0.6,
             "speed": 22,
-            "z": -0.839,
-            "lift": 0.747,
-            "thrust": 0.087,
-            "pitch": -8265,
-            "quarterChord": -1.016,
-            "mac": 4.432
+            "z": -0.981,
+            "lift": 0.63,
+            "thrust": 0.051,
+            "pitch": -3066,
+            "quarterChord": -0.988,
+            "mac": 4.469
           },
           {
             "power": 1,
             "speed": 22,
-            "z": -1.856,
-            "lift": 0.701,
-            "thrust": 0.137,
-            "pitch": -21384,
-            "quarterChord": -1.431,
-            "mac": 4.415
+            "z": -1.187,
+            "lift": 0.665,
+            "thrust": 0.012,
+            "pitch": -2368,
+            "quarterChord": -1.024,
+            "mac": 4.567
           }
         ]
       }

@@ -2,12 +2,12 @@
 // Flight drives the same live SDF instance and leaves the sensor simulation
 // intact. The caller can use the final head and jaw to aim the fire emitter.
 import { hinge } from './gait.js'
+import { strokeWarp } from '../engine/characters/wing.js'
 
 const { sin, cos, max, min, hypot } = Math
 const radians = Math.PI / 180
 const mix = (a, b, w) => a + (b - a) * w
 const clamp = (x, a, b) => min(b, max(a, x))
-const DOWN_WARP = (Math.PI - 0.58 * 2 * Math.PI) / (1 - Math.cos(0.58 * 2 * Math.PI))
 const smooth = (a, b, x) => {
   const u = clamp((x - a) / (b - a), 0, 1)
   return u * u * (3 - 2 * u)
@@ -87,8 +87,10 @@ export function applyFlightPose(s, pose, flight) {
     // membrane, then the outer digits spill air on recovery. A bank adds
     // differential incidence and a slight timing offset to each wing.
     // One committed stroke a beat: the downstroke (phase 0 to pi) takes 58 % of the cycle, the upstroke is quicker
-    // (birds and bats: 55 to 60 % down); flap + k (1 - cos flap) with k = (pi - 0.58 2pi) / (1 - cos(0.58 2pi))
-    const phase = flap + DOWN_WARP * (1 - cos(flap)) + sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
+    // (birds and bats: 55 to 60 % down); each half at a constant rate (strokeWarp), with no mid-stroke slowdown
+    const phase =
+      2 * Math.PI * strokeWarp(flap / (2 * Math.PI), 0.58) +
+      sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
     const velocity = sin(phase)
     const recovery = max(0, -velocity)
     // a full stroke even at cruise power (at 3 + 44 x power a cruise beat was a 14 degree twitch)

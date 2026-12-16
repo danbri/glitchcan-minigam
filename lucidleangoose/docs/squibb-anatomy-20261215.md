@@ -557,3 +557,54 @@ up in the last quarter.
 Not done: a "mass" layer in the anatomy panel (the CoM and part masses as a panel layer). It needs a new layer
 letter in the shared panel, compositor and URL code (anatomy-view.js, compositor.js 'bsfmj'); the markers here are
 an overlay drawn by the capture script.
+
+### 10.5 The downstroke hitch (owner, 2026-12-16: "Wing downbeat still ... stutters")
+
+The owner saw the muscle wing (`#dragon?view=flight`, build a2bd8ce1) still hesitate in the downstroke. The test in
+10.1 counted turning points of the elevation with a 2 degree hysteresis, so it did not see a hitch that slows the
+wing without reversing it. The new measure: in each half-stroke the wing's speed must rise once and fall once; a
+second speed peak (hysteresis 3 degrees a second) is a hitch.
+
+Three causes, found in this order:
+
+1. **The phase warp.** The 62 % downstroke came from a cosine warp, `ph + k (1 - cos 2 pi ph) / 2 pi`. With k < 0 its
+   rate is lowest at a quarter cycle, the middle of the downstroke, where the wing should be fastest: the set point
+   itself had two speed peaks in the downstroke. Now `strokeWarp` (wing.js) runs each half at its own constant rate.
+   The speed is still continuous, because it is zero at both turns. `flight-pose.js` (the patrol and the rooftop
+   stand) uses the same function. Its strokes had no hitch before or after the change.
+2. **The supracoracoideus burst was still timed for a 50 % downstroke.** It started at 0.42 of the cycle, but the
+   bottom is now at 0.62. It braked the wing before the bottom, the wing bounced up about 3 degrees and hung there
+   for about 10 frames. At low power this is the "two half flaps" again. A search (below) moved its start to 0.586 in
+   every run.
+3. **The pectoralis was late, and the stretch reflex too strong.** As the downstroke starts, the air's resisting
+   torque rises from 0 to about 140 kN m in 10 frames. The pectoralis came mainly from the stretch reflex on the set
+   point error, so it reached full drive too late, and the wing held at about 70 degrees a second for 0.1 s. A
+   stronger, earlier feed-forward burst and a softer reflex (elev 12 to 5.9) remove the hesitation; with the reflex
+   at 12, the loop and the activation lag also gave extra peaks at some powers.
+
+Hand changes to one value at a time did not converge: the loop is sensitive. `scripts/squibb-beat-search.mjs`
+searched 10 values (the burst on, off, gain and ramp of both muscles; the elevation reflex and its rate). The score
+was taken over six conditions (power 0.25, 0.6 and 1 at 22 m/s; 0.6 at 12 and 32 m/s; 0.4 at 18 m/s), with
+penalties for hitches, strokes per cycle, tip-lag flicks, joints past their limits, a full-power stroke under 60
+degrees, lift and the cruise lift centre.
+
+| | pectoralis on, off, gain, ramp | supracoracoideus on, off, gain, ramp | reflex elev, rate |
+|---|---|---|---|
+| before | 0.9, 0.36, 0.3, 0.08 | 0.42, 0.82, 0.4, 0.08 | 12, 0.3 |
+| after | 0.791, 0.428, 0.761, 0.165 | 0.586, 0.88, 0.744, 0.177 | 5.93, 0.39 |
+
+Results (`docs/bench/2026-12-16-squibb-hitch.json`; 4 s settle, 7 s measured):
+
+- Extra speed peaks over the six conditions: 43 before (8, 5, 0, 10, 12, 8), 0 after.
+- Elevation span: 55 to 79 degrees after; it was 62 to 74 before. At full power it falls from 66 to 56 degrees.
+- Lift per weight: 0.45 to 0.82 after; it was 0.41 to 0.90 before. At cruise it falls from 0.69 to 0.61.
+- Cruise centre of lift: -0.98 m after (the CoM is at -0.53 m); it was -0.74 m before. The flyer's lift arm goes
+  from -0.31 m to -0.45 m, so the trim is 8.4 degrees nose down (it was 5.8).
+- At full power the downstroke now takes 46 % of the cycle, because the stronger pectoralis drives it faster. The
+  test bar at full power is 45 %; at cruise and below it stays at more than 50 %.
+
+The new test, `tests/squibb-beat.test.js` "no hitch in either half-stroke", fails on build a2bd8ce1 at power
+0.25, at 0.6 and at 0.6 at 32 m/s, and passes now.
+
+Open: the trim pitch is larger than before (8.4 against 5.8 degrees). The next step is to give the search a target
+for the lift centre, or to move the girdle again (section 9).

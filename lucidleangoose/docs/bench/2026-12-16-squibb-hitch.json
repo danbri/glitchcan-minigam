@@ -1,0 +1,195 @@
+{
+ "date": "2026-12-16",
+ "what": "Squibb muscle wing hitch: per condition (power, speed m/s): cycles, complete down/up strokes, extra speed peaks in half-strokes (hysteresis 3 deg/s), tip-lag maxima, frames past a joint limit, cruise lift centre z (m), elevation span (deg), lift per weight. 4 s settle, 7 s measured.",
+ "tool": "scripts/squibb-beat-search.mjs",
+ "before_live_build_a2bd8ce1": {
+  "score": 122.6,
+  "det": [
+   {
+    "power": 0.25,
+    "speed": 22,
+    "cyc": 4,
+    "nd": 5,
+    "nu": 5,
+    "ex": 8,
+    "lagMax": 5,
+    "pronBad": 0,
+    "zc": -0.95,
+    "lift": 0.73,
+    "span": 62
+   },
+   {
+    "power": 0.6,
+    "speed": 22,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 4,
+    "ex": 5,
+    "lagMax": 6,
+    "pronBad": 0,
+    "zc": -0.74,
+    "lift": 0.69,
+    "span": 69
+   },
+   {
+    "power": 1,
+    "speed": 22,
+    "cyc": 6,
+    "nd": 6,
+    "nu": 6,
+    "ex": 0,
+    "lagMax": 7,
+    "pronBad": 0,
+    "zc": -1.88,
+    "lift": 0.71,
+    "span": 66
+   },
+   {
+    "power": 0.6,
+    "speed": 12,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 4,
+    "ex": 10,
+    "lagMax": 4,
+    "pronBad": 0,
+    "zc": -1.22,
+    "lift": 0.41,
+    "span": 72
+   },
+   {
+    "power": 0.6,
+    "speed": 32,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 4,
+    "ex": 12,
+    "lagMax": 4,
+    "pronBad": 0,
+    "zc": -0.79,
+    "lift": 0.9,
+    "span": 74
+   },
+   {
+    "power": 0.4,
+    "speed": 18,
+    "cyc": 5,
+    "nd": 4,
+    "nu": 5,
+    "ex": 8,
+    "lagMax": 5,
+    "pronBad": 0,
+    "zc": -1.11,
+    "lift": 0.6,
+    "span": 67
+   }
+  ],
+  "p": {
+   "pOn": 0.9,
+   "pOff": 0.36,
+   "pGain": 0.3,
+   "pRamp": 0.08,
+   "sOn": 0.42,
+   "sOff": 0.82,
+   "sGain": 0.4,
+   "sRamp": 0.08,
+   "rfx": 12,
+   "rate": 0.3
+  }
+ },
+ "after": {
+  "score": 41.09,
+  "det": [
+   {
+    "power": 0.25,
+    "speed": 22,
+    "cyc": 4,
+    "nd": 3,
+    "nu": 4,
+    "ex": 0,
+    "lagMax": 4,
+    "pronBad": 0,
+    "zc": -1.12,
+    "lift": 0.78,
+    "span": 55
+   },
+   {
+    "power": 0.6,
+    "speed": 22,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 5,
+    "ex": 0,
+    "lagMax": 7,
+    "pronBad": 0,
+    "zc": -0.98,
+    "lift": 0.61,
+    "span": 72
+   },
+   {
+    "power": 1,
+    "speed": 22,
+    "cyc": 6,
+    "nd": 6,
+    "nu": 6,
+    "ex": 0,
+    "lagMax": 5,
+    "pronBad": 8,
+    "zc": -1.22,
+    "lift": 0.66,
+    "span": 56
+   },
+   {
+    "power": 0.6,
+    "speed": 12,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 5,
+    "ex": 0,
+    "lagMax": 4,
+    "pronBad": 0,
+    "zc": -1.34,
+    "lift": 0.45,
+    "span": 65
+   },
+   {
+    "power": 0.6,
+    "speed": 32,
+    "cyc": 6,
+    "nd": 5,
+    "nu": 4,
+    "ex": 0,
+    "lagMax": 8,
+    "pronBad": 0,
+    "zc": -1.14,
+    "lift": 0.82,
+    "span": 79
+   },
+   {
+    "power": 0.4,
+    "speed": 18,
+    "cyc": 5,
+    "nd": 4,
+    "nu": 4,
+    "ex": 0,
+    "lagMax": 4,
+    "pronBad": 0,
+    "zc": -0.83,
+    "lift": 0.56,
+    "span": 58
+   }
+  ],
+  "p": {
+   "pOn": 0.791,
+   "pOff": 0.428,
+   "pGain": 0.761,
+   "pRamp": 0.165,
+   "sOn": 0.586,
+   "sOff": 0.88,
+   "sGain": 0.744,
+   "sRamp": 0.177,
+   "rfx": 5.93,
+   "rate": 0.39
+  }
+ }
+}

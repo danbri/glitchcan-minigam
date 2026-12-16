@@ -120,6 +120,18 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
   activations through anatomy.js. Crumble on One Canada Square runs on it (the `whole-body` skill,
   `docs/rooftop-stand-20261215.md`). Use it before writing a timed limb curve.
 
+
+**The beat's hitch (2026-12-16).** A turning-point count does not see a hitch: a wing can slow and then speed up again
+in one half-stroke without reversing. To measure it, count the speed peaks in each half-stroke (there must be one).
+Three causes found on Squibb:
+- A cosine phase warp slows the middle of the longer half. Use `strokeWarp` (constant rate in each half).
+- If you change the downstroke share, move the muscle bursts with it. The upstroke muscle's burst must start near
+  the new bottom.
+- An equilibrium-point reflex alone is late against the air's load at the start of the downstroke. Use a
+  feed-forward burst, and keep the reflex soft.
+The closed loop does not respond in a regular way to one-value changes. Use `scripts/squibb-beat-search.mjs`.
+Record: `docs/squibb-anatomy-20261215.md` section 10.5.
+
 ## Surface patterns fixed to the body (hair, rust, suits)
 
 Record: `docs/sdf-materials-20261215.md` section 8. Code: `src/engine/field-rest.js`, `field-shader.js`
