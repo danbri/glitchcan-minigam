@@ -858,10 +858,10 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return record
   }
-  function buffer(rec, usage, data) {
-    const result = device.createBuffer({ size: data.byteLength, usage: usage | GPUBufferUsage.COPY_DST })
+  function buffer(rec, usage, data, label, start = 0, end = data.length) {
+    const result = device.createBuffer({ label, size: data.byteLength, usage: usage | GPUBufferUsage.COPY_DST })
     rec.objects.add(result)
-    device.queue.writeBuffer(result, 0, data)
+    if (end > start) device.queue.writeBuffer(result, start * data.BYTES_PER_ELEMENT, data, start, end - start)
     return result
   }
   const shared = cache(identity)
@@ -962,7 +962,7 @@ export function createMeshGPU(device, format, depthFormat) {
     return rec.view
   }
 
-  function upload(rec, key, usage, data) {
+  function upload(rec, key, usage, data, mesh, pass = '', start = 0, end = data.length) {
     let gpu = rec[key]
     if (gpu && gpu.size === data.byteLength) device.queue.writeBuffer(gpu, 0, data)
     else {
@@ -970,7 +970,8 @@ export function createMeshGPU(device, format, depthFormat) {
         rec.objects.delete(gpu)
         gpu.destroy()
       }
-      rec[key] = buffer(rec, usage, data)
+      const name = mesh.name || mesh.parent?.name || mesh.geometry?.name || mesh.geometry?.type || mesh.type
+      rec[key] = buffer(rec, usage, data, 'Mesh ' + key + pass + ' · ' + name, start, end)
     }
     return rec[key]
   }
@@ -1009,7 +1010,7 @@ export function createMeshGPU(device, format, depthFormat) {
     return data
   }
 
-  function geometry(g) {
+  function geometry(g, mesh) {
     const rec = cache(g)
     const a = g.attributes
     const fields = [
@@ -1041,7 +1042,7 @@ export function createMeshGPU(device, format, depthFormat) {
         rec.partialVersion = partial.version
       }
     } else if (!rec.vertex || partial || fields.some((f, i) => rec.fields[i] !== f || rec.version[i] !== version[i])) {
-      upload(rec, 'vertex', GPUBufferUsage.VERTEX, interleave(fields, a, 0, a.position.count))
+      upload(rec, 'vertex', GPUBufferUsage.VERTEX, interleave(fields, a, 0, a.position.count), mesh)
       rec.fields = fields
       rec.version = version
       rec.partialBase = partial?.base
@@ -1051,7 +1052,7 @@ export function createMeshGPU(device, format, depthFormat) {
       // A batch's index has spare capacity past its draw range: send the drawn part.
       if (partial && g.index === rec.indices && rec.index?.size === g.index.array.byteLength) {
         if (partial.indexCount) device.queue.writeBuffer(rec.index, 0, g.index.array, 0, partial.indexCount)
-      } else upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array))
+      } else upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array), mesh)
       rec.indices = g.index
       rec.indexVersion = g.index.version
     }
@@ -1060,7 +1061,7 @@ export function createMeshGPU(device, format, depthFormat) {
 
   // A street batch spans the district, so testing its aggregate sphere
   // alone submits every tree, bollard and blade of grass in close-ups.
-  // Keep a single draw and compact its visible prefix in the original order.
+  // Keep a single draw and pack visible instances in the original order.
   const localVP = new Matrix4(),
     localFrustum = new Frustum(),
     bound = new Sphere()
@@ -1074,6 +1075,23 @@ export function createMeshGPU(device, format, depthFormat) {
       if (n.x * x + n.y * y + n.z * z + plane.constant < -radius) return false
     }
     return true
+  }
+  // One scratch list shared by consecutive draws and passes. Any spare capacity can
+  // go either side of the visible run. Keep the longest unchanged run in place.
+  let visibleIds = new Uint32Array(0)
+  function packedStart(rec, n, spare) {
+    if (!rec.instance) return Math.floor(spare / 2) * 20
+    let start = 0, best = 0, length = 0, last = -1
+    for (let j = 0; j < n; j++) {
+      const candidate = rec.slot[visibleIds[j]] - 1 - j * 20
+      length = candidate === last ? length + 1 : 1
+      last = candidate
+      if (length > best && candidate >= 0 && candidate <= spare * 20) {
+        start = candidate
+        best = length
+      }
+    }
+    return start
   }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
@@ -1105,7 +1123,6 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
     const data = rec.data
-    let offset = 0
     // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
     const count = Math.min(mesh.count, m.count)
     // Avoid unpacking thousands of static transforms on each camera move.
@@ -1151,9 +1168,11 @@ export function createMeshGPU(device, format, depthFormat) {
     // slot[i] stores the previous packed offset + 1. Zero means hidden or changed.
     // Merged batches log colour changes with their matrices. Other colour edits invalidate the whole batch.
     if (cull && !sameColor && (!partial || sameMatrix)) rec.slot.fill(0)
-    let first = data.length, end = 0
-    for (let i = 0; i < count; i++) {
-      if (cull) {
+    let n = count, start = 0
+    if (cull) {
+      if (visibleIds.length < count) visibleIds = new Uint32Array(count)
+      n = 0
+      for (let i = 0; i < count; i++) {
         const k = i * 4
         if (rebuild) boundAt(i)
         let visible = inView(rec.bounds, k)
@@ -1163,10 +1182,17 @@ export function createMeshGPU(device, format, depthFormat) {
           bound.applyMatrix4(mesh.matrixWorld)
           visible = bound.center.distanceTo(view.eye) <= maxDistance + bound.radius
         }
-        if (!visible) {
-          rec.slot[i] = 0
-          continue
-        }
+        if (visible) visibleIds[n++] = i
+        else rec.slot[i] = 0
+      }
+      if (!rebuild || !rec.instance) start = packedStart(rec, n, m.count - n)
+    }
+    let offset = start, first = data.length, end = 0
+    // At most two writes. Skip the largest clean gap if it saves at least 4 KiB.
+    let gapStart = 0, gapEnd = 0
+    for (let j = 0; j < n; j++) {
+      const i = cull ? visibleIds[j] : j
+      if (cull) {
         if (rec.slot[i] === offset + 1) {
           offset += 20
           continue
@@ -1174,6 +1200,10 @@ export function createMeshGPU(device, format, depthFormat) {
         rec.slot[i] = offset + 1
       }
       if (offset < first) first = offset
+      else if (offset - end > gapEnd - gapStart) {
+        gapStart = end
+        gapEnd = offset
+      }
       end = offset + 20
       for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
       data[offset++] = c ? c.getX(i) : 1
@@ -1183,14 +1213,19 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     rec.cull = cull
     rec.sourceCount = mesh.count
-    rec.visibleCount = offset / 20
+    rec.visibleCount = n
+    rec.instanceStart = start * 4
     rec.matrix = m
     rec.color = c
     rec.matrixVersion = m.version
     rec.colorVersion = c?.version
     // Avoid reallocating the vertex buffer when the camera moves.
     if (!rec.instance || rec.instance.size !== data.byteLength)
-      return upload(rec, 'instance', GPUBufferUsage.VERTEX, data)
+      return upload(rec, 'instance', GPUBufferUsage.VERTEX, data, mesh, view.shadowCaster ? ' shadow' : view.mirrored ? ' mirror' : '', first, end)
+    if (gapEnd - gapStart >= 1024) {
+      device.queue.writeBuffer(rec.instance, first * 4, data, first, gapStart - first)
+      first = gapEnd
+    }
     if (end > first) device.queue.writeBuffer(rec.instance, first * 4, data, first, end - first)
     return rec.instance
   }
@@ -1207,7 +1242,7 @@ export function createMeshGPU(device, format, depthFormat) {
         .premultiply(mesh.bindMatrixInverse)
         .multiply(mesh.bindMatrix)
         .toArray(data, i)
-    return upload(rec, 'bones', GPUBufferUsage.STORAGE, data)
+    return upload(rec, 'bones', GPUBufferUsage.STORAGE, data, mesh)
   }
   const frustum = new Frustum()
   const rangeSphere = new Sphere()
@@ -1424,7 +1459,7 @@ export function createMeshGPU(device, format, depthFormat) {
       triangles = 0
     if (!shadowing) pass.setBindGroup(1, view.shadowGroup ?? noShadow)
     for (const { mesh, m, g, first, count } of queue) {
-      const rec = geometry(g)
+      const rec = geometry(g, mesh)
       // Instanced tiles share source geometry but retire their own batches.
       const owner = mesh.isInstancedMesh ? cache(mesh) : rec
       // The mirror pass keeps its own instance buffer: culled instances
@@ -1519,7 +1554,7 @@ export function createMeshGPU(device, format, depthFormat) {
         state.skyView !== skyView ||
         state.ground !== ground
       ) {
-        const uniform = state?.uniform ?? buffer(owner, GPUBufferUsage.UNIFORM, values)
+        const uniform = state?.uniform ?? buffer(owner, GPUBufferUsage.UNIFORM, values, 'Mesh uniforms')
         if (state) device.queue.writeBuffer(uniform, 0, values)
         const sampler = wrap[map?.wrapS === RepeatWrapping ? 1 : 0]
         const group = device.createBindGroup({
@@ -1543,7 +1578,7 @@ export function createMeshGPU(device, format, depthFormat) {
       view.world?.drawLog?.(mesh, mirrored, shadowing)
       pass.setBindGroup(0, state.group)
       pass.setVertexBuffer(0, rec.vertex)
-      pass.setVertexBuffer(1, instancesGPU)
+      pass.setVertexBuffer(1, instancesGPU, obj.instanceStart ?? 0)
       if (g.index) {
         pass.setIndexBuffer(rec.index, 'uint32')
         pass.drawIndexed(count, n, first)

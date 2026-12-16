@@ -25,12 +25,15 @@ function recording(t) {
   }
   const calls = []
   const writes = []
+  const instances = []
   const noop = () => {}
   const pass = {
     setPipeline(p) {
       this.label = p.label
     },
-    setVertexBuffer: noop,
+    setVertexBuffer(slot, buffer, offset = 0) {
+      if (slot === 1) instances.push({ buffer, offset })
+    },
     setIndexBuffer: noop,
     setBindGroup: noop,
     end: noop,
@@ -60,6 +63,7 @@ function recording(t) {
       writeTexture: noop,
       writeBuffer(buffer, offset, data, from = 0, count = data.length) {
         writes.push({ size: buffer.size, offset, from, count })
+        if (data instanceof Float32Array) buffer.data.set(data.subarray(from, from + count), offset / 4)
       },
     },
     createCommandEncoder: () => encoder,
@@ -71,7 +75,7 @@ function recording(t) {
       createView: () => ({}),
       destroy: noop,
     }),
-    createBuffer: ({ size }) => ({ size, destroy: noop }),
+    createBuffer: ({ size, label }) => ({ size, label, data: new Float32Array(size / 4), destroy: noop }),
     createSampler: noop,
     createBindGroup: noop,
     createBindGroupLayout: noop,
@@ -97,7 +101,7 @@ function recording(t) {
     preset: { surface: 0, sun: [1, 1, 1], river: true },
   }
   function render(economy) {
-    calls.length = writes.length = 0
+    calls.length = writes.length = instances.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -106,7 +110,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes }
+  return { render, water, camera, scene, view, writes, instances }
 }
 test('Economy retains sky and water, drops the mirror and restores it on a quality change', (t) => {
   const { render, water, view } = recording(t)
@@ -181,6 +185,56 @@ test('A street batch reuses only matching instance slots as the eye moves and ti
   assert.equal(batch()[0].count, 128 * 20)
 })
 
+test('Inserting or hiding a leading instance preserves the suffix and distant edits skip the clean gap', (t) => {
+  const { render, water, scene, writes, instances } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
+  mesh.name = 'Fittings'
+  mesh.userData.cullInstances = true
+  const log = mesh.userData.partial = { base: 1, version: 0, floor: 0, log: [] }
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(256 * 4), 4)
+  scene.add(mesh)
+  const place = (i, z) => mesh.setMatrixAt(i, new Matrix4().makeTranslation(i / 10, 0, z))
+  for (let i = 0; i < mesh.count; i++) {
+    place(i, i >= 1 && i <= 128 ? -40 : 40)
+    mesh.instanceColor.setXYZW(i, i, 2 * i, i + 1, 1)
+  }
+  function edit(i, z) {
+    place(i, z)
+    mesh.instanceColor.setW(i, 0.25)
+    mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true
+    log.log.push({ v: ++log.version, start: i, count: 1 })
+  }
+  function check(first, last, lengths) {
+    const draws = render(false).filter(([, vertices]) => vertices === 36)
+    assert.equal(draws.length, 1)
+    assert.equal(draws[0][2], last - first + 1)
+    assert.equal(instances.length, 1)
+    const { buffer, offset } = instances[0]
+    assert.equal(buffer.label, 'Mesh instance · Fittings')
+    const gpu = buffer.data.subarray(offset / 4, offset / 4 + draws[0][2] * 20)
+    const expected = []
+    for (let i = first; i <= last; i++)
+      expected.push(...mesh.instanceMatrix.array.subarray(i * 16, i * 16 + 16),
+        ...mesh.instanceColor.array.subarray(i * 4, i * 4 + 4))
+    assert.deepEqual(gpu, Float32Array.from(expected))
+    assert.deepEqual(writes.filter(w => w.size === buffer.size).map(w => w.count * 4), lengths)
+  }
+  check(1, 128, [128 * 80])
+  edit(0, -40)
+  check(0, 128, [80])
+  edit(0, 40)
+  check(1, 128, [])
+  edit(1, -44)
+  edit(128, -42)
+  check(1, 128, [80, 80])
+  mesh.frustumCulled = false
+  check(0, 255, [256 * 80])
+  mesh.frustumCulled = true
+  check(1, 128, [128 * 80])
+  check(1, 128, [])
+})
+
 test('A changed street detail distance takes effect with a fixed camera and a scaled batch', (t) => {
   const { render, water, scene } = recording(t)
   water.visible = false
@@ -200,7 +254,7 @@ test('A changed street detail distance takes effect with a fixed camera and a sc
 })
 
 test('Packed street bounds agree with Three across camera turns, freed slots and scaled transforms', (t) => {
-  const { render, water, camera, scene, view } = recording(t)
+  const { render, water, camera, scene, view, instances } = recording(t)
   water.visible = false
   const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
   mesh.userData.cullInstances = true
@@ -223,5 +277,12 @@ test('Packed street bounds agree with Three across camera turns, freed slots and
     const frustum = new Frustum().setFromProjectionMatrix(view.vp, WebGPUCoordinateSystem)
     const expected = spheres.filter((s) => s.radius > 0 && frustum.intersectsSphere(s)).length
     assert.equal(n, expected)
+    const { buffer, offset } = instances[0]
+    let at = offset / 4
+    for (const [j, s] of spheres.entries()) {
+      if (!(s.radius > 0) || !frustum.intersectsSphere(s)) continue
+      assert.deepEqual(buffer.data.subarray(at, at + 16), mesh.instanceMatrix.array.subarray(j * 16, j * 16 + 16))
+      at += 20
+    }
   }
 })
