@@ -954,6 +954,34 @@ Record: docs/geckopeach-errors-20261215.md, "Fricatives and glides"
 - Lesson: re-judge on the current master. The harness knobs of ecb614bb (closureLead 0.04 among them) took the
   fricatives (both judges) from 34 to 21 and /y/ to 0 before this change was in.
 
+## Voice source (2026-12-16)
+
+Record: docs/geckopeach-source-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source-20261216.md); data
+`research/source-20261216/`. Knobs: `SOURCE_KNOBS` in tract-core.js (all off by default = old source byte for byte)
+and per-voice source fields `rdLoud`, `openR`, `creak` in voices.js (engine.js passes them to the glottis).
+
+    node geckopeach/tools/source-ab.mjs <work> <cond> '{"VOICES.woman.Rd":2.3,"SOURCE_KNOBS.drift":10}'
+    nice -n 10 python3 -I geckopeach/tools/prosody-score.py score <work> --judges utmos22 --conds <cond>   # 30 s
+    python3 -I geckopeach/tools/prosody-score.py table <work> --cells        # four-judge cells, d +- SE each
+
+- Adopted: woman Rd 0.95 -> 2.3 plus `openR` 0.2 (glottal reflection falls with the flow pulse: source-tract
+  interaction), UTMOS22 +0.21 +- 0.02; man `rdLoud` 0.4 (Rd x voicing^-0.4: louder is tenser, onsets/offsets laxer),
+  +0.07 +- 0.01. No four-judge cell worse by 2 SE; DNSMOS SIG +0.02 / +0.04. Cost 7.5 -> 7.8% of a core.
+- Man rdLoud 0.7 had the same UTMOS but Parakeet tel +2.7 +- 1.3 (2.1 SE): judge the WER cells, not the mean.
+- No effect or worse on UTMOS22: Rd from F0 (`rdF0`), breathy onsets (`rdOnset`), flow-pulsed breath noise
+  (`aspPulse`), more breathiness, 1/f drift, jitter, creak, a darker return phase (woman -0.14), and above all extra
+  aperiodic noise (`hfNoise` 0.15: -0.07 / -0.10; 1.0: -0.67 / -1.10).
+- UTMOS22 ignores the average spectrum: an EQ onto bdl/slt's long-term spectrum moved it -0.04 / -0.03. The engine's
+  WORLD aperiodicity is already within 1-3 dB of bdl/slt. WORLD resynthesis of bdl: a fully periodic source costs
+  0.25, smoothed F0 micro-variation 0.04. So the remaining gap to Kokoro (about 0.9) is not in the glottal source;
+  look at spectral dynamics (formant transitions, bandwidths over time, the man's 3-4 kHz, 11 dB under bdl).
+- Keep UTMOS screens and the slow judges apart: at most two judge processes on the shared 4 cores; whisper-small is
+  the slow one (10 to 20 min per condition of 60 clips).
+- Fault in the method (do not repeat): another session's engine change landed in the shared checkout mid-run, and
+  half of the first screens compared new renders against an old baseline. Render the baseline again, and `cmp` it,
+  whenever HEAD may have moved.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
