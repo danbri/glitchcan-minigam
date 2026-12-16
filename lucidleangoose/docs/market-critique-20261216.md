@@ -79,8 +79,10 @@ One stride from the side at phone size, the same person (`person:102`, a glider)
 apart, before (row 1) and after (row 2); the crop shows the legs, from about 2.6 m. Before: 0.89 m/s, the knee
 nearly straight through the cycle and short steps. After: 1.38 m/s, the knee bends in swing, the heel strikes and
 the toe pushes off, and there is a contact shadow. In frames 4 to 8 a second person (a pale suit) walks between the
-eye and the walker in both rows; the captures were not chosen again (no view shopping). Row 3 is the same at about
-9 m (the middle level), and row 4 has the Titan market and a walker, before and after.
+eye and the walker in both rows; the captures were not chosen again (no view shopping). Row 3 has the Titan market and a
+walker at phone size, before and after. A strip of the middle level (`--side 9`) was made too, but at 9 m the
+walker is small in the crop and a stall comes between from frame 4, so it is not in the image; its first frames
+show the mid knee bending in swing after the fix. A better mid capture needs a camera that keeps clear sight.
 
 ![One stride, side view, before and after](img/market-critique-stride-20261216.jpg)
 
@@ -184,4 +186,5 @@ The measured numbers of every run are in `docs/market-critique-20261216-results.
 - **Stall slots ≥ 0.85 m** hold for browsers. Workers behind the counter and a queue have their own spacing.
 - **Wrist lag** (claim 1) is not added: the hand follows the forearm.
 - **The Quest** was not measured on a headset.
+- **The mid-level stride strip** did not frame the walker (see 2.1).
 - **S2** was not found.
