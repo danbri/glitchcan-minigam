@@ -346,6 +346,28 @@ async function waitFrames(page, n, cap) {
   await countFrames(page, n, cap)
 }
 
+// Streaming settles when the live GPU buffers stop changing (no tile created or freed) and the drawn triangles of a
+// frame stop moving (the governor's controller has converged): three samples in a row within 2%, two frames apart.
+// Returns the seconds waited, or null at the cap.
+export async function waitQuiet(page, cap) {
+  const t0 = Date.now()
+  let last = null,
+    still = 0
+  while (Date.now() - t0 < cap * 1000) {
+    const f = await countFrames(page, 2, Math.max(1, cap - (Date.now() - t0) / 1000))
+    const tris = f.length ? f[f.length - 1].passes.reduce((t, p) => t + p.triangles, 0) : 0
+    const mem = await page.evaluate(() => ({ ...window.__census.memory }))
+    const now = { buffers: mem.buffers, bytes: mem.buffer + mem.texture, tris }
+    const near = (a, b) => Math.abs(a - b) <= 0.02 * Math.max(a, b, 1)
+    if (last && now.buffers === last.buffers && near(now.bytes, last.bytes) && near(now.tris, last.tris)) still++
+    else still = 0
+    last = now
+    if (still >= 2) return Math.round((Date.now() - t0) / 1000)
+    await sleep(3000)
+  }
+  return null
+}
+
 const median = (a) => {
   const s = [...a].sort((x, y) => x - y)
   return s.length ? s[Math.floor((s.length - 1) / 2)] : 0
@@ -474,7 +496,9 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     }
     log('steps done')
     await waitFrames(page, scenario.settle_frames ?? 12, Number(o['settle-cap']) || cap)
-    log('settled')
+    const quiet = await waitQuiet(page, Number(o['settle-cap']) || cap)
+    result.quiet_s = quiet
+    log(quiet == null ? 'settled (still streaming at the cap)' : 'settled, quiet after ' + quiet + ' s')
     const frames = await countFrames(page, Number(o.frames) || 4, cap)
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
     result.canvas = canvas
