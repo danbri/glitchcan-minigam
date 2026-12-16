@@ -63,7 +63,7 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <output for="range">0%</output></div>
 <figcaption>
 <p id="detail" aria-live="polite">Trace the tilt of each shoulder against the pelvis. At right, the free knee comes forward and the opposite leg carries the pose.</p>
-<p class="aside">The margins show the raised palm, bent knee and planted foot from new angles. Each is a second view into the same three-dimensional field.</p>
+<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Choose a layer to keep the same angle.</p>
 </figcaption>
 </figure>
 <footer>
@@ -77,7 +77,7 @@ const el = id => document.getElementById(id)
 const caption = {
   surface: el('detail').textContent,
   fat: 'Ochre marks selected pads over the muscle study. Follow the change at the outer thigh, the inner knee, the heel and the little-finger edge of the palm.',
-  muscle: 'Compare the narrow wrist tendons with the forearm above. At the knee, the quadriceps narrows towards the patella. The heel cord runs behind the ankle.',
+  muscle: 'The quadriceps tendon meets the top of the kneecap. Follow the shorter patellar ligament from its lower edge to the shin. Compare these with the heel cord and the finger tendons.',
   skeleton: 'Look for the two bones of the forearm and the angle of the femur. The joint centres stay in place across all four drawings. The ribs and skull are simplified.',
 }
 const names = { surface: 'surface', fat: 'fat pads', muscle: 'muscle', skeleton: 'bones' }
@@ -99,6 +99,7 @@ function select() {
   el('overlay').src = under + '.png'
   el('detail').textContent = caption[layer]
   el('studio').href = 'studio.html?view=' + layer
+  for (const id of ['palm', 'knee', 'foot']) el(id).href = el('studio').href + '&focus=' + id
   el('field').href = layer + '.json'
   el('field').textContent = 'Download ' + names[layer] + ' field'
   el('under').textContent = 'Reveal ' + names[under]

@@ -4,7 +4,7 @@ import { Box3, Ray, Vector3 } from 'three'
 import { adults, greeting, landmarks } from '../scripts/fields/greeting.mjs'
 import { bipedLengths } from '../src/engine/characters/biped.js'
 import { compileField } from '../src/engine/field-program.js'
-import { intersectField, sampleField } from '../src/engine/field-sample.js'
+import { intersectField, primitiveDistance, sampleField } from '../src/engine/field-sample.js'
 
 const views = ['surface', 'fat', 'muscle', 'skeleton']
 const worldPoint = (adult, point) => new Vector3(...point).multiplyScalar(adult.height).add(new Vector3(adult.x, 0, 0))
@@ -45,6 +45,39 @@ test('the right hand greets and the rest figure shifts onto the left foot', () =
       const ankleRise = limb.ankle[1] - bipedLengths(1, adult.build).ankle
       assert.ok(free ? ankleRise > 0.005 : Math.abs(ankleRise) < 0.005, `${adult.name} side ${limb.s} ankle height`)
     }
+  }
+})
+
+test('both extensor attachments meet each patella without a step along its front', () => {
+  const muscle = compileField(greeting('muscle'))
+  const skeleton = compileField(greeting('skeleton'))
+  for (const adult of adults) for (const { knee, s } of landmarks(adult).limbs) {
+    const origin = worldPoint(adult, knee)
+    const label = adult.name + ' side ' + s
+    const runs = []
+    let last = null
+    for (let mm = 50; mm >= -50; mm--) {
+      const ray = new Ray(origin.clone().add(new Vector3(0, mm / 1000, 0.25)), new Vector3(0, 0, -1))
+      const hit = intersectField(muscle, ray)
+      assert.ok(hit, label)
+      if (last !== null) assert.ok(Math.abs(hit.distance - last) < 0.003, label + ' at ' + mm + ' mm')
+      last = hit.distance
+      // Same nearest primitive used by the chalk plate. The patella is
+      // an ellipsoid and the two tendinous structures are tapered strokes.
+      let best = Infinity, shape
+      for (const part of hit.group.shapes) {
+        const d = primitiveDistance(part, hit.point)
+        if (d < best) { best = d; shape = part }
+      }
+      if (!runs.length || runs.at(-1) !== shape) runs.push(shape)
+      if (mm === 0) {
+        const bone = intersectField(skeleton, ray)
+        assert.ok(bone && Math.abs(bone.distance - hit.distance) < 0.001, label + ' patella registration')
+      }
+    }
+    assert.equal(runs.length, 3, label)
+    assert.equal(runs[1].type, 'ellipsoid')
+    assert.ok(runs[0].a && runs[2].a && runs[0].color.equals(runs[2].color), label)
   }
 })
 

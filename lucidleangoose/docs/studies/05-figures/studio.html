@@ -62,6 +62,7 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <button type="button" id="start">Start 3D</button>
 <p id="status" role="status">WebGPU required for live motion</p>
 <fieldset id="controls" disabled>
+<div class="row" id="anatomy" hidden><label for="layer">Layer</label><select id="layer"></select></div>
 <div class="row"><label for="target">Camera</label>
 <select id="target"><option>Whole body</option><option>Face</option><option>Knuckles</option></select></div>
 <label for="orbit">Turn</label><input id="orbit" type="range" min="-180" max="180" value="31">
@@ -98,25 +99,50 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <script type="module">
 const byId = id => document.getElementById(id)
 const names = { ape: 'Crumb', skeleton: 'Bones', muscle: 'Muscle and tendon', fat: 'Fat pads', surface: 'Surface' }
-const requested = new URLSearchParams(location.search).get('view')
-const name = Object.hasOwn(names, requested) ? requested : 'ape'
+const params = new URLSearchParams(location.search)
+const requested = params.get('view')
+let name = Object.hasOwn(names, requested) ? requested : 'ape'
 const ape = name === 'ape'
 const start = byId('start')
-if (!ape) {
+const layer = byId('layer'), camera = byId('target')
+const focus = ['pair', 'palm', 'foot', 'knee']
+function describe(id) {
+  name = id
+  layer.value = name
   byId('title').textContent = names[name]
   document.title = names[name] + ' · The greeting'
   byId('still').src = name + '.png'
   byId('still').alt = 'Two standing adult figures · ' + names[name]
-  byId('intro').textContent = 'Inspect both adult figures in the field renderer. Turn them to see the depth of the raised hand or the lift of the free heel.'
-  byId('caption').textContent = 'Chalk plate · one pose from four angles'
-  byId('note').textContent = 'The figures use the shared biped lengths. Their joints are posed for this study.'
-  byId('target').options[1].textContent = 'Raised palm'
-  byId('target').options[2].textContent = 'Planted foot'
-  byId('orbit').value = '0'
-  byId('movement').hidden = true
   byId('download').href = name + '.json'
+}
+function pointCamera() {
+  byId('orbit').value = [0, 33, 73, 48][camera.selectedIndex]
+  byId('tilt').value = [3, -5, 13, 4][camera.selectedIndex]
+  byId('note').textContent = [
+    'The shoulder line tilts against the pelvis. Both adults use the shared biped lengths.',
+    'Follow the four flexor paths as they fan out from the wrist towards the fingers.',
+    'Turn towards the back of the ankle. The Achilles tendon narrows, then widens at the heel bone.',
+    'Find the kneecap. The quadriceps tendon meets its upper edge. The patellar ligament runs from the lower edge to the shin.'
+  ][camera.selectedIndex]
+}
+function linkView() {
+  const query = '?view=' + name + '&focus=' + focus[camera.selectedIndex]
+  history.replaceState(null, '', query)
+}
+if (!ape) {
+  byId('intro').textContent = 'Choose a close-up and turn the model. Change the layer to compare the same joint from the same angle.'
+  byId('caption').textContent = 'Chalk plate · one pose from four angles'
+  byId('anatomy').hidden = false
+  camera.options[1].textContent = 'Raised palm'
+  camera.options[2].textContent = 'Planted foot'
+  camera.add(new Option('Bent knee'))
+  camera.selectedIndex = Math.max(0, focus.indexOf(params.get('focus')))
+  pointCamera()
+  camera.addEventListener('change', () => { pointCamera(); linkView() })
+  byId('movement').hidden = true
   byId('gallery').replaceChildren()
   for (const id of ['skeleton','muscle','fat','surface']) {
+    layer.add(new Option(names[id], id))
     const a = document.createElement('a'), img = new Image()
     img.src = id + '.png'
     img.alt = names[id] + ' study'
@@ -124,6 +150,7 @@ if (!ape) {
     a.append(img, names[id] + ' ↗')
     byId('gallery').append(a)
   }
+  describe(name)
 }
 for (const [i, opt] of [...byId('target').options].entries()) opt.value = i
 if (!navigator.gpu) {
@@ -137,7 +164,20 @@ start.onclick = async () => {
   byId('status').textContent = 'Loading field and shaders…'
   try {
     const room = await import('./room.js')
-    await room.start(name)
+    const setLayer = await room.start(name)
+    if (setLayer) layer.onchange = async () => {
+      const id = layer.value
+      layer.disabled = true
+      byId('status').textContent = 'Loading ' + names[id].toLowerCase() + '…'
+      try {
+        await setLayer(id)
+        describe(id)
+        linkView()
+      } catch (e) {
+        layer.value = name
+        byId('status').textContent = 'Could not load that layer. Try again.'
+      } finally { layer.disabled = false }
+    }
     start.hidden = true
     if (!byId('display').hidden) byId('caption').textContent = 'Live field · drag to turn'
   } catch (e) {

@@ -1,0 +1,76 @@
+// Run from lucidleangoose. The small raster tests the interface and field
+// changes on software WebGPU. It gives no frame-time or device qualification.
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
+})
+const page = await browser.newPage({ viewport: { width: 390, height: 830 } })
+const errors = []
+page.on('pageerror', e => errors.push(String(e)))
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+await page.route('**/*', route => {
+  const path = new URL(route.request().url()).pathname
+  if (!/^\/[a-z-]+\.(html|png|jpg|js|json)$/.test(path)) return route.abort()
+  return route.fulfill({ path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)) })
+})
+async function open(query) {
+  await page.goto('https://lucid.test/studio.html?' + query + '&offscreen')
+  await page.evaluate(() => { const canvas = document.querySelector('canvas'); canvas.width = canvas.height = 144 })
+  await page.click('#start')
+  await page.waitForSelector('#display:visible', { timeout: 45000 })
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('·'))
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+try {
+  await open('view=muscle&focus=knee')
+  assert.equal(await page.inputValue('#target'), '3')
+  await page.waitForSelector('#display:not([aria-busy])')
+  await page.locator('#orbit').press('ArrowRight')
+  const angle = await page.inputValue('#orbit')
+  const pictures = new Set()
+  for (const name of ['muscle', 'skeleton', 'fat', 'surface']) {
+    await page.selectOption('#layer', name)
+    await page.waitForFunction(name => {
+      const layer = document.querySelector('#layer')
+      return !layer.disabled && document.querySelector('#download').href.endsWith('/' + name + '.json') &&
+        document.querySelector('#status').textContent.includes('shapes')
+    }, name)
+    assert.equal(await page.inputValue('#orbit'), angle)
+    assert.equal(await page.inputValue('#target'), '3')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    // A submitted frame can still have the preceding layer on screen.
+    await page.waitForFunction(() => {
+      if (document.querySelector('canvas').hasAttribute('aria-busy')) return false
+      const ctx = document.querySelector('canvas').getContext('2d')
+      return ctx && ctx.getImageData(72, 72, 1, 1).data[3] === 255
+    })
+    const shot = await page.locator('#display').screenshot()
+    pictures.add(shot.toString('base64'))
+    console.log(name, await page.textContent('#status'))
+  }
+  assert.equal(pictures.size, 4)
+  for (const [id, angle] of [['1', '33'], ['2', '73'], ['0', '0']]) {
+    await page.selectOption('#target', id)
+    assert.equal(await page.inputValue('#orbit'), angle)
+  }
+
+  await page.setViewportSize({ width: 1100, height: 1000 })
+  await open('task=reach')
+  assert.equal(await page.inputValue('#task'), 'middle')
+  await page.click('#play')
+  await page.waitForFunction(() => document.querySelector('#play').textContent === 'Replay', null, { timeout: 120000 })
+  const status = await page.textContent('#status')
+  assert.match(status, /3\.00 s.*3 loaded limbs/)
+  assert.ok(parseInt(status.split('·')[1]) <= 25)
+  console.log(status)
+  await page.selectOption('#task', 'walk')
+  await page.click('#step')
+  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('0.01 s'))
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}
