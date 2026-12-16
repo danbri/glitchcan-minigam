@@ -249,9 +249,13 @@ function chooseHomograph(word, ctx) {
 // capitals (contrastive stress: "it WAS") keep the strong (dictionary) form.
 // Record and measurements: the geckopeach skill, "Weak forms"; docs/geckopeach-errors-20261215.md, "Weak forms".
 export const FRONT_KNOBS = {
-  weakForms: 0, // 1: use WEAK_FORMS in running speech (textToPhrases opts.weakForms overrides)
+  weakForms: 1, // 1: use WEAK_FORMS in running speech (textToPhrases opts.weakForms overrides); on since 2026-12-16
   lang: 'en',
-  weakOff: '', // words (space separated) that keep the strong form everywhere (A/B of single table entries)
+  // Table words that keep the strong form everywhere (measured, 2026-12-16; docs/geckopeach-errors-20261215.md,
+  // "Weak forms"): "to" (weak T AH0 was lost or heard as "the"/"as": 7 of 28 Parakeet errors), "and" (the source's
+  // weak form before a consonant drops /d/), the r-coloured forms her for were are your (the planner's reduction
+  // takes the r-colour out of a reduced ER: F3 1740 -> 2390 Hz, man; VOWEL_KNOBS.erReduce, open).
+  weakOff: 'to and her for were are your',
 }
 const VOWEL_START = (ph) => !!ph && VOWEL_P.test(ph.p)
 export const WEAK_FORMS = {
