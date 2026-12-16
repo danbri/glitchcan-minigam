@@ -1,0 +1,9 @@
+== woman  mean -0.10  pass  UTMOS22 3.530 -> 3.527 (-0.003 ± 0.003)
+  whisper- clean  14.8 ->  15.0   +0.3 ± 0.6
+  whisper- tel    19.6 ->  19.8   +0.3 ± 1.4
+  parakeet clean  10.2 ->   9.9   -0.3 ± 0.2
+  parakeet tel    14.2 ->  13.5   -0.8 ± 0.6
+  moonshin clean  22.6 ->  22.9   +0.3 ± 0.8
+  moonshin tel    29.5 ->  29.8   +0.3 ± 1.1
+  hubert-l clean  20.9 ->  21.1   +0.3 ± 0.2
+  hubert-l tel    24.7 ->  23.7   -1.0 ± 0.8
