@@ -125,6 +125,13 @@ export const CONS_KNOBS = {
   sibExp: 1, // /s z/ source peak (alvPk) scales as fricScale^sibExp (voices.js fricScale: woman 1.15)
   fGain: 1, vGain: 1, sGain: 1, zGain: 1, // gain factors of /f v s z/ (times CONS gain)
   alvStopPk: 3800, // peak of the /t d/ release noise (was alvPk, shared with /s z/)
+  // Voiced stop release and word-initial closure (CMU ARCTIC bdl; skill: "Consonants after the plateau"): transient
+  // and release-noise factor of /b d g/, the release noise level and length, and the voicing of a word-initial
+  // /b d g/ closure (1: as in the vowel).
+  vBurst: 1,
+  vRel: 0.6,
+  vRelDur: 0.015,
+  vOnsetVoicing: 1,
   vStopExpand: 0.8, // (harness run man-judgement16, 2026-12-16; was 0.6) voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
 }
 export const CONS_KNOB_RANGES = {
@@ -196,6 +203,7 @@ export const CONS_KNOB_RANGES = {
   alvStopPkDb: [-12, 18],
   alvStopLp: [2000, 20000],
   velFrontPk: [1500, 6000], velFrontPkDb: [-12, 18], velFrontLp: [1500, 20000],
+  vBurst: [0.5, 4], vRel: [0, 2], vRelDur: [0.005, 0.04], vOnsetVoicing: [0, 1],
 }
 const K = CONS_KNOBS
 // Turbulence source corner (Hz) per place, for a man's tract; voices scale it.
