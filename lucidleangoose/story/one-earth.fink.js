@@ -2,6 +2,8 @@ oooOO`
 // One Earth: a first story that ties Lucid Goose's places together. Greenland Dock (the whale), Ken Wood (the fox
 // fight), the cab rank at Canary Wharf (Parkie 17), Earth -1 (east and west flipped, the deranged Parkie), three
 // Earth -1 achievements in steps, and at the end the gate to the wizard battle. Stromboli and Squibb are a side trip.
+// Since 2026-12-16 (docs/multiverse-20261215.md section 0h, owner: "Which earth- sure") the wizard battle and
+// Squibb's home of fire are on Earth -1: the story crosses there (# goose.body: earth-1) before it goes to them.
 // Owner, 2026-12-15: "a mirrored glitchiverse earth-1 where east and west are flipped and canary wharf has a
 // derranged parkingbot and fink games ultimately tie it together ... wizard battle is also canary wharf for those
 // ready to see it"; "Re reversed glitchy earth-1 in games we'll want to allow user to flip it back via achievements".
@@ -104,16 +106,17 @@ It hums a low note, and the lamp holds steady.
 -> rank
 
 === squibb_ask ===
-"Green dragon," Parkie says. "Flies patrol over the towers every night. Goes home south to a volcano. Stromboli. Leaves scorch on my kerb."
+"Green dragon," Parkie says. "Flies patrol over the towers every night. Goes home south to a volcano. Stromboli, the one on the other side of the mirror. Leaves scorch on my kerb."
 + [Follow the dragon south to Stromboli] -> hearth
 + [Stay at the rank] -> rank
 
 === hearth ===
 # scene: hearth
+# goose.body: earth-1
 # goose.place: stromboli
 {
 - hearth == 1:
-    You stand on the crater terrace of Stromboli, off the north coast of Sicily. Every few minutes the summit vents above you throw red rock into the air with a bang. At your feet a shaft goes down into the ash, and hot air comes up out of it.
+    You follow the scorch marks between two cabs, and the light goes out and comes back. You stand on the crater terrace of Stromboli on the far side of the mirror, off the north coast of Sicily. Every few minutes the summit vents above you throw red rock into the air with a bang. At your feet a shaft goes down into the ash, and hot air comes up out of it.
 - else:
     You are on Stromboli's crater terrace, beside the shaft.
 }
@@ -159,8 +162,8 @@ Parkie 17 is here too, brown with rust, three new dents in its hood. Its beacon 
 + {earth1_righted and not earth1_clear and squibb_coal} [Hold up Squibb's ember where the air tears] -> burn
 + {earth1_clear and not earth1_calm and parkie_tip} [Hum Parkie a low note, the one Parkie 17 hums at home] -> hum
 + {earth1_clear and not earth1_calm and not shouted} [Tell Parkie to calm down] -> shout
-+ {earth1_calm} [Go back through to Earth] -> ready
-+ {not earth1_calm} [Go back through to Earth] -> rank
++ {earth1_calm} [Ask Parkie what it is pointing at] -> ready
++ [Go back through to Earth] -> rank
 
 === plate ===
 ~ read_plate = true
@@ -201,15 +204,16 @@ You hum the note Parkie hummed to its lamp, low and steady. Parkie stops with th
 -> minus
 
 === ready ===
-# goose.body: earth
-# goose.place: cab-rank
+# goose.body: earth-1
+# goose.place: cab-rank-1
 ~ ready_for_wizards = true
-You step back between the cabs onto the rank at home. Parkie 17 looks at you and at the rust on your sleeve.
-"You went," it says. "You came back." It points its paddle up at the roof of Bank East. "Something up there. Two of them. Ice and fire. Not everyone sees it. You will."
+Parkie 17 looks at you and at the rust on your sleeve.
+"You read my plate. You hummed my note," it says. It points its paddle up at the roof of Bank East. "Something up there. Two of them. Ice and fire. Only on this side of the mirror. Not everyone sees it. You will."
 + [Go up to the roof of Bank East] -> wizards
 
 === wizards ===
 # scene: wizards
+# goose.body: earth-1
 # goose.place: wizard-battle
 {wizards == 1: You come out on the roof of Bank East. Two wizards face each other across the roofs: Frost in blue, Ember in red. Rooks circle over both of them in two black flocks.}
 {saw_clash: Frost and Ember cast at the same moment. Ice and fire meet over the gap between the towers, and the rooks scatter.}
@@ -223,6 +227,6 @@ You crouch behind a vent housing. Frost raises a hand, and Ember answers.
 -> wizards
 
 === finish ===
-The whale is in Greenland Dock, the foxes are in Ken Wood, and Parkie 17 is at its rank on both sides of the mirror. The wizards duel on over Bank East. You know where to find them all now.
+The whale is in Greenland Dock, the foxes are in Ken Wood, and Parkie 17 is at its rank on both sides of the mirror. On the far side of the mirror the wizards duel on over Bank East. You know where to find them all now.
 -> END
 `;
