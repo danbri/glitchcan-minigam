@@ -236,3 +236,13 @@ Use `node scripts/crumble-patrol-contact.mjs --stops` to count ticks when a sing
 foot carries the body. At the second stop Crumble had 3 mm of rear slide and
 spent 1.68 s on one foot. Check the end of swing when travel stops. The phase
 can freeze while the gait level still calls for swing.
+
+### Check a stop away from the usual phase
+
+For Crumble, run `node scripts/crumble-patrol-contact.mjs --stops` and
+`node scripts/crumble-cues.mjs` after changing the last step or arm lift.
+The latter covers eight starting phases, a second request at 1.95 s and
+a return from a pose held below eight pixels. Compare load after each
+restart. Check both rear forces while the hands are up. A contact candidate
+can carry zero load. Check the phase at frame 105 before accepting a change
+that passes all three scheduled stops. See [the rejected swing change](../../docs/crumble-patrol-20261216.md#a-challenge-at-any-point-in-a-stride).
