@@ -3,24 +3,18 @@
 // the near level (full pose; system.js), one person at a time: the provider follows the near person largest on
 // screen. People have no simulated muscles: the panel shows bones and joints. Pure: no DOM.
 import { BONES, J, JOINTS } from './gait.js'
+import { panelLimits } from './biped.js'
 import { boneOf, cross, hingeOf, jointRates, rigState, sub } from './anatomy-rig.js'
 
 /**
- * Joint limits (degrees) of the people, from the usual ranges of motion of adults, with the signs of hingeOf's
+ * Joint limits (degrees) of the people (biped.js BIPED.ranges, the one table), from the usual ranges of motion of adults, with the signs of hingeOf's
  * axes in the person's frame (+X their left): hip and shoulder about +X, negative forward; knee positive as it
  * bends; ankle the foot's angle to the shin (about -90 standing, plantar flexion more negative); elbow in its own
  * plane of bend; neck about +X, positive as the head nods forward. Walk, sit, talk and browse poses stay inside
  * (sampled: hip -94..26, knee 16..100, ankle -140..-65, shoulder -39..67 (the swing back of a brisk walk), elbow
  * 5..118, neck -13..7; tests/anatomy-providers.test.js checks it).
  */
-export const PERSON_LIMITS = Object.freeze({
-  hip: [-125, 30],
-  knee: [-5, 150],
-  ankle: [-150, -55],
-  shoulder: [-180, 70],
-  elbow: [0, 150],
-  neck: [-60, 70],
-})
+export const PERSON_LIMITS = Object.freeze(panelLimits())
 const NAMES = { pelvis: 'Pelvis', chest: 'Chest', neck: 'Neck', head: 'Head', Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Toe: 'toe' }
 const jointName = (n) => (n.length > 1 && (n[0] === 'l' || n[0] === 'r') && n[1] === n[1].toUpperCase() ? (n[0] === 'l' ? 'Left ' : 'Right ') + NAMES[n.slice(1)] : NAMES[n] ?? n)
 const BONE_NAMES = ['Spine', 'Neck', 'Left upper arm', 'Left forearm', 'Right upper arm', 'Right forearm', 'Left thigh', 'Left shin', 'Right thigh', 'Right shin', 'Left foot', 'Right foot', 'Shoulder girdle', 'Pelvis']

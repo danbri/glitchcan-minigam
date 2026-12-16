@@ -14,6 +14,7 @@
 // section 11.
 import { compileField } from '../field-program.js'
 import { bodyParams, J, JOINT_COUNT, poseInto } from './gait.js'
+import { HEAD_YAW, HEAD_YAW_WALK } from './biped.js'
 import { finishId } from '../materials.js'
 import { indoorPalette, kindFinishes, kindOf, kindPalette, kindParts, KINDS, PRESETS, shapeBody } from './outfits.js'
 
@@ -364,9 +365,8 @@ function finishesOf(kind) {
   return f
 }
 const DEG = 180 / Math.PI
-/** The head's yaw against the body (rad): at most 55 degrees standing, 30 walking. */
-export const HEAD_YAW = 0.96
-export const HEAD_YAW_WALK = 0.52
+/** The head's yaw against the body (rad): at most 55 degrees standing, 30 walking (biped.js BIPED.headYaw). */
+export { HEAD_YAW, HEAD_YAW_WALK }
 
 /**
  * Write a person's parameters into out (an object of PARAMS: arrays reused, numbers set): joints of the world pose

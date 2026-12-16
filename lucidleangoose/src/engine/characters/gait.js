@@ -5,7 +5,8 @@
 // "Planted feet"). Per-character parameters (bodyParams) change stride, cadence,
 // weight, posture, arm swing and bounce; state weights (walk, sit, talk, browse)
 // blend continuously, so a change of state never pops.
-// Design and limits: docs/characters-20261215.md, section 2.
+// Design and limits: docs/characters-20261215.md, section 2. The skeleton's proportions: biped.js.
+import { bipedLengths } from './biped.js'
 
 export const JOINTS = [
   'pelvis', 'chest', 'neck', 'head',
@@ -69,7 +70,8 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, in
   const elder = age > 64
   const H = child ? 1.05 + 0.03 * (age - 6) + 0.08 * r(1) : 1.52 + 0.36 * r(1) - (elder ? 0.04 : 0)
   const weight = build ?? clamp(0.15 + 0.7 * r(2) + (elder ? 0.1 : 0))
-  const leg = 0.53 * H
+  const lengths = bipedLengths(H, weight)
+  const leg = lengths.leg
   // the fastest walk the gravity allows (Froude number v^2 / (g leg) at most WALK_FR): 2.6 m/s on Earth, 0.95 m/s on
   // Titan. Above it a person lopes (low gravity) or runs; on Titan the preferred pace is held under it
   const walkMax = sqrt(WALK_FR * gravity * leg)
@@ -79,20 +81,9 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, in
     age,
     H,
     weight,
-    leg,
-    thigh: 0.245 * H,
-    shin: 0.246 * H,
-    ankle: 0.039 * H,
-    foot: 0.13 * H,
-    hipW: (0.17 + 0.05 * weight) * H * 0.55,
-    // between the shoulder joints: with the upper arms' girth outside them the shoulders are about 0.27 H across
-    // (bideltoid breadth); 0.24 H between the joints and a 8 cm shoulder bar made 0.6 m, football pads
-    shoulderW: (0.2 + 0.03 * weight) * H,
-    torso: 0.29 * H,
-    neck: 0.06 * H,
-    headR: 0.065 * H * (child ? 1.25 : 1),
-    upperArm: 0.172 * H,
-    foreArm: 0.157 * H,
+    // the skeleton: one table for every level (biped.js BIPED; person-body.js builds the near level's anatomy on it)
+    ...lengths,
+    headR: lengths.headR * (child ? 1.25 : 1),
     // gait character
     pace: min(pace0, PACE_FR * walkMax * (0.92 + 0.16 * r(3))), // preferred m/s
     // cycle length at the preferred pace, in leg lengths: 1.5 gives a step of 0.7 m at 1.3 m/s for a 1.7 m adult
