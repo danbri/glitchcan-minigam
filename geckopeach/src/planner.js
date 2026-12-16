@@ -30,6 +30,13 @@ function nextUses(s) {
   return keys
 }
 const FRIC_GAIN = { F: 'fGain', V: 'vGain', S: 'sGain', Z: 'zGain' }
+// Release command time of a /k g/ stop just before segment s (null if s.prev is not one): the tip of a following /l s z/
+// waits for it (GESTURE_KNOBS.velarTipL, velarTipF).
+function velarRelease(s) {
+  const p = s.prev
+  const c = p && !p.isV && p.phrase === s.phrase && CONS[p.p]
+  return c && c.manner === 'stop' && ['velar', 'palatal'].includes(c.place) ? p.t1 - (p.vot || 0) : null
+}
 const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 // Velar fronting (coarticulation): /k g ng/ next to a front vowel close further forward, so the release excites
 // a shorter front cavity. CMU ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz (b24 dominant), before back
@@ -71,6 +78,12 @@ export const GESTURE_KNOBS = {
   // as "blue"). lVelarGap s > 0: the velar releases its body first, the /l/ body gesture starts this much later.
   lVelarGap: 0.02, // 2026-12-16 (with velumBurst 0, preL 0.5; skill "Word-final stops")
   glideBodyWait: 0, // 1: after /k g/ the body part of a /w y/ gesture starts at the release (the lips still lead)
+  // After a /k g/ stop a following /l/ (velarTipL) or tongue-tip fricative /s z/ (velarTipF) raised its tip during the
+  // velar closure, so the velar burst went into the short cavity between the closure and the tip (a 3-4 kHz peak, no
+  // compact 1-2 kHz velar burst; CMU ARCTIC bdl G+L, final /g z/; "glue" heard as "blue", "hogs" as "odds"). The tip
+  // gesture starts no earlier than the velar release command plus this (s; -1: off, the old timing). Skill: "Voiced stops 2".
+  velarTipL: -1,
+  velarTipF: -1,
   rTip: 0.73, // /r/: bunched tongue constriction place and degree, with lip rounding (F3 near 1500 Hz, man)
   rDeg: 0.7,
   rLipAp: 0.6,
@@ -99,7 +112,7 @@ export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
   wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8],
-  lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], lLead: [0, 0.08], lDur: [0.7, 2],
+  lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
 const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
@@ -595,7 +608,8 @@ function planRules(phrases, voice, table, opts = {}) {
       const om = c.place === 'labiodental' ? OMEGA.lipAp : OMEGA.tipDeg
       const reach = pv ? Math.min(GK.contact * (c.place === 'labiodental' ? GK.contactLips : GK.contactTip) * reachTime(om, GK.fricReach), shareOf(pv) * pv.dur) : 0
       const fLead = Math.max(phraseInit ? K.initLead : 0, c.place === 'dental' ? K.dentalLead : K.fricLead, reach)
-      add(t0 - fLead, 2, { a: { ...g.on, ...extra, velum: 0 } })
+      const vrF = isTip && GK.velarTipF > -1 ? velarRelease(s) : null
+      add(vrF === null ? t0 - fLead : Math.max(t0 - fLead, vrF + GK.velarTipF), 2, { a: { ...g.on, ...extra, velum: 0 } })
       add(t0 - (phraseInit ? 0 : Math.min(0.02, K.fricLead)), 2, { s: { abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       add(t0, 2, { s: { voicing: c.voiced ? K.vFricVoicing : 0, aspiration: 0, fricGain: gain, ...spec } })
       const offT = off(g)
@@ -631,7 +645,8 @@ function planRules(phrases, voice, table, opts = {}) {
         // After a velar (/gl kl/) the body is still in the closure: its /l/ position waits for the release.
         const bodyBusy = s.prev && !s.prev.isV && ['velar', 'palatal'].includes(CONS[s.prev.p]?.place)
         if (bodyBusy && GK.lBodyDeg > 0) {
-          add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg } })
+          const vrL = GK.velarTipL > -1 ? velarRelease(s) : null
+          add(vrL === null ? t0 - aLead(GK.lLead) : Math.max(t0 - aLead(GK.lLead), vrL + GK.velarTipL), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg } })
           add(t0 + GK.lVelarGap, 2, { a: { ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         } else add(t0 - aLead(GK.lLead), 2, { a: { tipPlace: 0.87, tipDeg: GK.lDeg, ...lb, ...pick(vowelTargets(table, 'AO', GK.lReduce), Q) } })
         add(t1, 2, { a: rel(GK.lBodyDeg > 0 ? { tipDeg: 0, bodyDeg: 0 } : { tipDeg: 0 }) })
