@@ -134,11 +134,90 @@ const POSES = {
 export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } = {}) {
   const ind = individual(seed)
   const body = tetrapodBody(spec, { individual: ind })
+  body.contact.stick = process.env.STICK !== '0'
+  body.contact.stickAll = process.env.ALL === '1'
+  body.contact.stickHold = process.env.HOLD === '1'
+  if (process.env.MU) body.contact.mu = +process.env.MU
+  if (process.env.SMU) body.contact.stickMu = +process.env.SMU
+  if (process.env.GRIP) (body.contact.grip = 1), (body.contact.gripReach = +process.env.GRIP)
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
   const limbs = sim.limbs
   const chainOf = limbs.map((l) => hypot(l.points[0][1] - l.points[3][1], l.points[0][2] - l.points[3][2]))
   const restOf = Object.fromEntries(sim.joints.map((j) => [j.name, j.rest]))
+  // ---- the foot planner (anatomy.js gait.plan): where each paw should be, as joint set points ----------------
+  // stance: on its contact's anchor (which moves with the ground), or on the ground where the plan puts it until it
+  // lands; swing: from where it lifted to the next foothold half a stance ahead of its neutral place, over an arc.
+  // The plan is read in a level trunk at its standing height, so the legs also hold the trunk up and level.
+  const LEAD = +(process.env.LEAD ?? 0.06), SLEAD = +(process.env.SLEAD ?? 0.06), LIFTP = +(process.env.LIFTP ?? 1), PRESS = +(process.env.PRESS ?? 0.004), FRAME = +(process.env.FRAME ?? 1), PLANST = +(process.env.PLANST ?? 1)
+  const neutral = limbs.map((l) => {
+    let phi = 0,
+      z = l.attach[2]
+    l.segments.forEach((sg, k) => {
+      phi += l.joints[k].rest
+      z += sin(phi) * sg.length
+    })
+    return { z, phi2: phi, lift: null, swing: false }
+  })
+  sim.trunk.height0 = body.trunk.height
+  function planFoot(limb, touching) {
+    const i = limbs.indexOf(limb),
+      nf = neutral[i]
+    const g = body.gait,
+      D = g.duty
+    const S = g.stride * D
+    // a little ahead in the cycle: the muscles' set points lead the paw by about their lag
+    const ph = (limb.phase + LEAD) % 1
+    const ground = (limb.radius ?? 0) + limb.support - body.trunk.height
+    let ty, tz
+    if (limb.phase < D) {
+      nf.swing = false
+      if (PLANST === 0) return null
+      if (touching && limb.contact) {
+        // the anchor in the trunk's own frame (as it is now): the set points hold the paw where it is planted
+        const T = sim.trunk
+        const ay = ground + T.height0 - T.y - PRESS,
+          az = limb.contact[1] - T.z
+        const cp = cos(-T.pitch),
+          sp = sin(-T.pitch)
+        ty = ay * cp - az * sp
+        tz = ay * sp + az * cp
+        if (FRAME === 0) (ty = ground - PRESS), (tz = az)
+      } else {
+        tz = nf.z + S / 2 - (S * min(ph, D)) / D
+        ty = ground - PRESS
+      }
+    } else {
+      if (!nf.swing) (nf.swing = true), (nf.lift = limb.end[2] - sim.trunk.z)
+      const ps = (limb.phase + SLEAD) % 1
+      const u = clamp(ps < D ? 1 : (ps - D) / (1 - D))
+      const w = u * u * (3 - 2 * u)
+      tz = nf.lift + (nf.z + S / 2 - nf.lift) * w
+      ty = ground + (0.02 + min(0.08, 0.2 * S)) * sin(PI * u) ** LIFTP
+    }
+    return ik(limb, ty, tz, nf.phi2)
+  }
+  const ikOut = limbs.map(() => [0, 0, 0])
+  function ik(limb, ty, tz, phi2) {
+    const s = limb.segments,
+      J = limb.joints,
+      r = limb.attach,
+      out = ikOut[limbs.indexOf(limb)]
+    const wy = ty + cos(phi2) * s[2].length - r[1],
+      wz = tz - sin(phi2) * s[2].length - r[2]
+    const L0 = s[0].length,
+      L1 = s[1].length
+    const d = max(Math.abs(L0 - L1) + 1e-4, min(0.999 * (L0 + L1), hypot(wy, wz)))
+    const sg = J[1].rest >= 0 ? 1 : -1
+    const phiW = atan2(wz, -wy)
+    const al = acos(clamp((L0 * L0 + d * d - L1 * L1) / (2 * L0 * d), -1, 1))
+    const be = PI - acos(clamp((L0 * L0 + L1 * L1 - d * d) / (2 * L0 * L1), -1, 1))
+    out[0] = clamp(phiW - sg * al, J[0].lo, J[0].hi)
+    out[1] = clamp(sg * be, J[1].lo, J[1].hi)
+    out[2] = clamp(phi2 - out[0] - out[1], J[2].lo, J[2].hi)
+    return out
+  }
+  if (process.env.PLANT !== '0') body.gait.plan = planFoot
   const pose = {}
   const keys = [...Object.keys(POSES.crouch), 'neck', 'yaw']
   const input = { speed: 0, alert: 0, look: 0, pose, poseWeight: 0, force: [0, 0, 0] }
