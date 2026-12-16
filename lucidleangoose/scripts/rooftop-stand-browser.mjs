@@ -94,6 +94,8 @@ for (const [tier, size] of Object.entries(sizes)) {
     )
   async function strip(name, until, camera, frames = 8, span = 3) {
     await scene('S.control({ camera: a }); S.scene.paused = true', camera)
+    // a view change glides over page frames (dt is capped at 0.05 s a frame): let it arrive
+    await drawn(8)
     // run (paused for the page, stepped here) until the moment the strip starts
     let state = null
     for (let i = 0; i < 400; i++) {
@@ -135,6 +137,7 @@ for (const [tier, size] of Object.entries(sizes)) {
   await scene('S.control({ camera: "wide" })')
   await shot('wide-golden')
   await scene('S.control({ camera: "low" })')
+  await drawn(8)
   await shot('low-golden')
   R.errors = errors.slice(0, 20)
   await context.close()
