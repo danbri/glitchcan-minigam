@@ -238,3 +238,65 @@ node scripts/bench.mjs --census --dist <build> --no-profile --settle-cap 240 --o
 A loaded machine makes it slow (5-25 minutes a scenario at load average 30-80); counts do not change with load,
 times do. Results here: docs/perf-census-20261216/. Live page (after the owner's build of app/):
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob
+
+## 10. Per-frame JS allocation in Docklands (2026-12-16, plan items 2 and 3)
+
+Task: Docklands views allocated 6.8-9.0 MB of JS a frame (budget 256 KB, reported, not gated). This section records
+what was cut, by file, with uploads and triangles before and after. Commits: `ALLOC_SHA` (the change),
+`PROBE_SHA` (the probe script), `TEST_SHA` (the street bounds test), `DOC_SHA` (this record).
+
+### 10.1 Method
+
+- `scripts/alloc-probe.mjs <dist> <census scenario> <out prefix>`: the census scenario at the quest tier, wait for
+  quiet streaming, then a CDP sampling heap profile (2 KB interval) over 12 frames, twice, mapped through the build's
+  source maps to files and functions; the census's upload counter per buffer; a paused screenshot. Build with
+  `npx vite build --sourcemap --outDir <dist>` (without `--sourcemap` every sample maps to `index-*.js`). The first
+  run reads high (code still warming); the tables give run 2. Raw results: `docs/perf-census-20261216/alloc-*.json`.
+- Allocation bytes do not change with machine load; times do. Character systems (anatomy, wing) change from run to
+  run with the pose, so compare the files that were changed.
+- Tile decoding (moglob-compact.js) allocates only while tiles stream, so the settled probe does not see it. It was
+  measured in Node on 250 real Moglob 1.1 tiles (243,645 boxes) with GLTFLoader and a sampling profile at 512 B.
+
+### 10.2 What changed
+
+1. **gpu-mesh.js `draw`** (plan item 2): the traversal callbacks (`visit`, `enqueue`, `enqueueRanges`, `push`) are
+   module functions over module state, not closures made per draw; queue entries are pooled; one sort comparator;
+   pipeline keys are numbers (the label keeps the string); the geometry field list, the window clock and the sun
+   write into reused arrays; `interleave` uses a reused scratch array up to 4M floats.
+2. **`scene.updateMatrixWorld(true)` once a frame**: gpu-world.js `prepare` already updates the view's scene and now
+   marks `view.matricesFresh`; gpu-mesh.js does not update it again for each mesh pass of that view.
+3. **Street instance sets** (plan item 3, on top of 6ffa4d7's slot reuse and fa7c2ab's plane test): the eye's passes
+   pack a large batch in a frustum widened by 25 % in clip x and y (`CULL_MARGIN`), and keep that set while every
+   instance in the exact frustum is in it. A small eye move packs and uploads nothing. The plane test reads the
+   planes from a `Float64Array` and writes no `Sphere` per instance. The shadow pass and distance-culled batches
+   pack exactly, as before.
+4. **moglob-compact.js `withCompact`**: boxes are decoded straight into the instance matrices; no object per box.
+   `decodeCompact` and `compactMesh` stay for tests and scripts.
+5. **moglob.js underwater test**: `inWater` tests the extract's water rectangles and the terrain's water boxes with
+   no arrays when the desktop mirror is off (`waterAreas` stays for the mirror).
+6. **floating-origin.js `rebaseMatrix`**: no array per call.
+7. **crumble.js**: his anatomy and soft layers are not stepped when he is under 8 view pixels (`STILL_BELOW`); he
+   still moves along his route. Gated from the world side: anatomy.js, fox-body.js and person-body.js are unchanged.
+
+### 10.3 Results
+
+RESULTS_TABLE
+
+### 10.4 Pixels
+
+Paused screenshots of moglob-aerial (fixed camera) before and after differ only at moving cars, people and blinking
+lights (5.5-8.7K of 576K pixels); two paused screenshots of the same build differ in the same way, because the
+animation continues while paused. cw-street's camera follows Crumble, so the two builds stop at different moments
+and about 470K pixels differ (the whole view shifts); the scene is the same (buildings, street furniture, trees,
+crowds all present). By construction the outputs are the same: the widened set is a superset of the exact frustum's
+instances, in the same order, and the extra instances are outside the view; the compact boxes give bit-identical
+instance matrices, names, counts, bounds and colours on all 250 test tiles; the other changes move no values.
+The one exception: Crumble's pose under 8 pixels is held (6 pixels in moglob-aerial).
+
+### 10.5 Costs and what is left
+
+- The margin draws instances just outside the view: TRI_NOTE. The governor's drawn-triangle controller reads them,
+  so near the budget it lowers detail a little sooner.
+- Left, in order of size: Squibb's wing.js and squibb-body.js (about 3.3 MB a frame in moglob-aerial; no pixel or
+  distance hook for the dragon yet); Crumble's anatomy in cw-street (1.5-1.7 MB at 139 pixels; another agent works
+  on anatomy.js); field-program.js (about 250 KB). mirror-portal.js runs on desktop only and is unchanged.
