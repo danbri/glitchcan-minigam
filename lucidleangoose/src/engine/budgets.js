@@ -127,7 +127,13 @@ export const GATED = {
 export const KNOWN_OVER = {
   // census 2026-12-16 (docs/performance-audit-20261215.md, section 4): merged street batches re-pack and re-upload
   // their visible instances whenever the eye moves (gpu-mesh.js instances, cullInstances), 1260-1976 KB a frame.
-  'cw-street/quest': { upload_kb: { ceiling: 2600, why: 'instance re-upload of culled street batches on each eye move' } },
+  'cw-street/quest': {
+    upload_kb: { ceiling: 2600, why: 'instance re-upload of culled street batches on each eye move' },
+    // fully streamed (census waits until quiet): 786K drawn with the governor's drawn scale at its limit (6); the
+    // layers it does not scale are in view with up to 234K (characters), 164K (buildings), 144K (wharfDetail), 119K (gap)
+    triangles: { ceiling: 850_000, why: 'street view: layers outside the drawn controller (characters, buildings, wharf detail)' },
+  },
+  'moglob-aerial/quest': { upload_kb: { ceiling: 1100, why: 'instance re-upload of culled street batches; 762 KB fully streamed' } },
   'rooftop-stand/quest': { upload_kb: { ceiling: 1500, why: 'instance re-upload of culled street batches; 1014 KB' } },
   // the fox coats: about 8,000 fur Gaussians each rebuilt and uploaded every frame (spar-coat.js, gpu-splats.js); 967 KB
   'fox-fight/quest': { upload_kb: { ceiling: 1400, why: 'animated fur Gaussians re-uploaded every frame' } },
