@@ -776,6 +776,7 @@ renders byte for byte. Renders with the new defaults are byte-identical to the j
 |---|---|---|---|---|
 | w1 (taken) | wRamp 0.07, wRelease 0.5 | -0.92, pass | -1.40, pass | +0.002 ± 0.004 / +0.005 ± 0.006 |
 | w2 | w1 + wLipAp 0.25, wLipLen 0.16 (deeper dip) | +0.38 (Whisper, Parakeet only) | - | +0.004 ± 0.004 |
+| w6 | wRamp 0.1, wRelease 0.6 (slower, earlier) | +0.19 (Whisper, Parakeet); against w1 +0.64 | - | -0.001 ± 0.003 |
 | w5 | w1 + bdl's F1-F3 (wLipAp 0.35, wLipLen 0.10, wBodyPlace 0.53, wBodyDeg 0.7; static 336/865/2626 Hz) | -0.38 (Whisper, Parakeet); against w1 +0.06 | - | +0.006 ± 0.004 |
 
 With the ramp, /w/ at bdl's formants (w5) is no longer heard as /l/ ("wire" right for Whisper and Parakeet, clean and tel; "well" > "whale", not "rail"), the opposite of
