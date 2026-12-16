@@ -69,7 +69,7 @@ export const GESTURE_KNOBS = {
   // After /k g/ the dark /l/ body waited for the release but took the velar's body over at once (keys kept out of
   // the release): the closure slid to the /l/ place and opened slowly, 40-60 ms late with no burst ("glue" heard
   // as "blue"). lVelarGap s > 0: the velar releases its body first, the /l/ body gesture starts this much later.
-  lVelarGap: 0,
+  lVelarGap: 0.02, // 2026-12-16 (with velumBurst 0, preL 0.5; skill "Word-final stops")
   glideBodyWait: 0, // 1: after /k g/ the body part of a /w y/ gesture starts at the release (the lips still lead)
   rTip: 0.73, // /r/: bunched tongue constriction place and degree, with lip rounding (F3 near 1500 Hz, man)
   rDeg: 0.7,
@@ -151,7 +151,7 @@ export const VOWEL_KNOBS = {
   glideRamp: 0.7, // 0: the end shape is one step at the glide start; else a ramp that reaches it at this share of the vowel
   viscOpen: 0, // times VOICE_KNOBS.visc for AA AO AH: their h-V-d 80% shape holds the /d/ transition (F2 +150 to +310 Hz)
   aaBack: 0.3, // stressed AA moves this share towards the AO shape (connected-speech AA: bdl F2 1180, slt 1480; h-V-d 1309)
-  preL: 0, // IH EH AE before /l/ in the same word move this share towards the UH shape (dark /l/ body); 0 = the old vowels
+  preL: 0.5, // IH EH AE before /l/ in the same word move this share towards the UH shape (tongue body only); 0 = the old vowels
   aoR: 1, // AO before /r/ ("boards", "four") moves this share towards the OW shape (bdl 477/775 Hz, slt 546/1065)
   // Vowel-to-vowel coarticulation (Ohman 1966; 2026-12-16 bandwidth work, the geckopeach skill, "Bandwidths"): the
   // tongue body is slow and heads for the next vowel of the phrase during this vowel, across the consonants between.
