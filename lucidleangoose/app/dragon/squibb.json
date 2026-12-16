@@ -14120,7 +14120,21 @@
                     {
                       "expr": "mul",
                       "args": [
-                        0.064,
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.064,
+                            {
+                              "expr": "sub",
+                              "args": [
+                                1,
+                                {
+                                  "var": "airfoil"
+                                }
+                              ]
+                            }
+                          ]
+                        },
                         {
                           "expr": "sin",
                           "args": [
@@ -14244,7 +14258,21 @@
                     {
                       "expr": "mul",
                       "args": [
-                        0.064,
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.064,
+                            {
+                              "expr": "sub",
+                              "args": [
+                                1,
+                                {
+                                  "var": "airfoil"
+                                }
+                              ]
+                            }
+                          ]
+                        },
                         {
                           "expr": "sin",
                           "args": [
@@ -14368,7 +14396,21 @@
                     {
                       "expr": "mul",
                       "args": [
-                        0.064,
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.064,
+                            {
+                              "expr": "sub",
+                              "args": [
+                                1,
+                                {
+                                  "var": "airfoil"
+                                }
+                              ]
+                            }
+                          ]
+                        },
                         {
                           "expr": "sin",
                           "args": [
@@ -14492,7 +14534,21 @@
                     {
                       "expr": "mul",
                       "args": [
-                        0.064,
+                        {
+                          "expr": "mul",
+                          "args": [
+                            0.064,
+                            {
+                              "expr": "sub",
+                              "args": [
+                                1,
+                                {
+                                  "var": "airfoil"
+                                }
+                              ]
+                            }
+                          ]
+                        },
                         {
                           "expr": "sin",
                           "args": [
@@ -20037,7 +20093,7 @@
                     }
                   ]
                 },
-                0.35
+                0.15
               ],
               {
                 "expr": "mix",
@@ -20228,6 +20284,11 @@
       "height": 4.6,
       "wing": {
         "bodyMass": 1800,
+        "shoulder": [
+          1.07,
+          3.1,
+          0.15
+        ],
         "joints": {
           "elev": {
             "rest": 0.05,
@@ -20256,8 +20317,8 @@
         },
         "damping": {
           "default": 1.2,
-          "fold": 3,
-          "sweep": 6
+          "fold": 8,
+          "sweep": 30
         },
         "reflex": {
           "elev": 12,
@@ -20281,8 +20342,8 @@
         },
         "stroke": {
           "elev": [
-            0.35,
-            0.7
+            0.45,
+            0.8
           ],
           "pron": [
             0.25,
@@ -20290,7 +20351,8 @@
           ],
           "lead": 0.1,
           "sweep": 0,
-          "fold": 0.25
+          "fold": 0.25,
+          "down": 0.62
         },
         "muscles": [
           {
@@ -20300,8 +20362,8 @@
               "elev": -0.42,
               "pron": 0.02
             },
-            "share": 0.085,
-            "fmax": 22790,
+            "share": 0.1,
+            "fmax": 26812,
             "optimal": 1.9,
             "slack": 0.34199999999999997,
             "vmax": 5.3526179605069775,
@@ -20310,7 +20372,7 @@
               "p": [
                 0.22,
                 1.35,
-                0.75
+                0.55
               ]
             },
             "insertion": {
@@ -20347,8 +20409,8 @@
               "elev": 0.3,
               "pron": -0.05
             },
-            "share": 0.03,
-            "fmax": 12736,
+            "share": 0.06,
+            "fmax": 25472,
             "optimal": 1.2,
             "slack": 0.216,
             "vmax": 5.3526179605069775,
@@ -20357,7 +20419,7 @@
               "p": [
                 0.16,
                 1.3,
-                1.1
+                0.9
               ]
             },
             "insertion": {
@@ -20383,7 +20445,7 @@
               "p": [
                 0.72,
                 3.3,
-                0.6
+                0.4
               ]
             }
           },
@@ -20404,7 +20466,7 @@
               "p": [
                 0.55,
                 3.7,
-                0.1
+                -0.1
               ]
             },
             "insertion": {
@@ -20443,7 +20505,7 @@
               "p": [
                 0.45,
                 3.55,
-                -1.25
+                -1.45
               ]
             },
             "insertion": {
@@ -20764,6 +20826,7 @@
           "tensor": 0.03,
           "lagGain": 0.9,
           "lagMax": 0.7,
+          "lagRate": 2,
           "tissue": {
             "density": 1100,
             "compliance": 0.00012,
@@ -20784,7 +20847,7 @@
         "cpg": {
           "beat": 0.9,
           "coupling": 6,
-          "feedback": 0.6
+          "feedback": 0.2
         },
         "activation": [
           0.06725680828637028,
@@ -20803,7 +20866,7 @@
           "at": [
             0.35,
             1.55,
-            1.85
+            1.65
           ],
           "radii": [
             0.32,
@@ -20901,6 +20964,327 @@
             ],
             "lo": -1.4,
             "hi": 0.6
+          }
+        ]
+      }
+    },
+    "mass": {
+      "note": "Tissue densities (kg/m^3) times part volumes sampled on the skin's SDF regions (cell 0.06 m) at the glide pose; the membrane by area. One fiction factor scales every density to the flying mass. Body axes: x left wing, y up, z forward (head). src/worlds/squibb-mass.js; docs/squibb-anatomy-20261215.md section 9.",
+      "tissues": {
+        "bone": 1900,
+        "flierBone": 800,
+        "muscle": 1060,
+        "fat": 900,
+        "skin": 1100,
+        "keratin": 1300,
+        "viscera": 1050,
+        "lung": 300,
+        "air": 1.2,
+        "membrane": 1100
+      },
+      "membraneThickness": 0.003,
+      "cell": 0.06,
+      "tissueMass": 75483,
+      "fiction": 0.02385,
+      "mass": 1800,
+      "com": [
+        -0.0085,
+        2.5626,
+        -0.5328
+      ],
+      "inertia": [
+        [
+          16170,
+          20,
+          -207
+        ],
+        [
+          20,
+          19756,
+          -1302
+        ],
+        [
+          -207,
+          -1302,
+          6182
+        ]
+      ],
+      "parts": [
+        {
+          "name": "scales",
+          "label": "Scales, spurs, claws and barbs",
+          "tissue": {
+            "keratin": 0.85,
+            "skin": 0.15
+          },
+          "density": 1270,
+          "volume": 2.992,
+          "mass": 3799.9,
+          "com": [
+            0.0306,
+            3.1891,
+            -1.3089
+          ],
+          "flightMass": 90.61
+        },
+        {
+          "name": "membrane",
+          "label": "Wing membrane (patagium)",
+          "tissue": {
+            "membrane": 1
+          },
+          "density": 1100,
+          "volume": 0.2834,
+          "mass": 311.8,
+          "com": [
+            0,
+            5.0552,
+            -2.0938
+          ],
+          "area": 94.47,
+          "thickness": 0.003,
+          "flightMass": 7.44
+        },
+        {
+          "name": "wingDigits",
+          "label": "Wing digits (metacarpals, phalanges, thumb)",
+          "tissue": {
+            "flierBone": 0.6,
+            "muscle": 0.1,
+            "skin": 0.3
+          },
+          "density": 916,
+          "volume": 1.5846,
+          "mass": 1451.5,
+          "com": [
+            -0.0127,
+            5.0742,
+            0.0988
+          ],
+          "flightMass": 34.61
+        },
+        {
+          "name": "wingForearm",
+          "label": "Wing forearm (radius, ulna and the hand's muscles)",
+          "tissue": {
+            "flierBone": 0.45,
+            "muscle": 0.35,
+            "skin": 0.2
+          },
+          "density": 951,
+          "volume": 0.6994,
+          "mass": 665.1,
+          "com": [
+            0.0017,
+            3.6914,
+            -0.7368
+          ],
+          "flightMass": 15.86
+        },
+        {
+          "name": "head",
+          "label": "Head (skull, jaws, teeth, brain, sinuses)",
+          "tissue": {
+            "bone": 0.22,
+            "muscle": 0.3,
+            "viscera": 0.2,
+            "keratin": 0.08,
+            "skin": 0.08,
+            "air": 0.12
+          },
+          "density": 1138.1,
+          "volume": 5.648,
+          "mass": 6428.2,
+          "com": [
+            0.0004,
+            3.3205,
+            4.7608
+          ],
+          "flightMass": 153.29
+        },
+        {
+          "name": "neck",
+          "label": "Neck (cervical column, throat)",
+          "tissue": {
+            "bone": 0.12,
+            "muscle": 0.58,
+            "skin": 0.1,
+            "fat": 0.05,
+            "viscera": 0.05,
+            "air": 0.1
+          },
+          "density": 1050.4,
+          "volume": 4.4034,
+          "mass": 4625.4,
+          "com": [
+            0,
+            2.8885,
+            2.8361
+          ],
+          "flightMass": 110.3
+        },
+        {
+          "name": "chest",
+          "label": "Chest (ribs, both girdles, flight muscles, heart, lungs)",
+          "tissue": {
+            "bone": 0.09,
+            "muscle": 0.45,
+            "viscera": 0.2,
+            "lung": 0.12,
+            "air": 0.08,
+            "fat": 0.02,
+            "skin": 0.04
+          },
+          "density": 956.1,
+          "volume": 20.5044,
+          "mass": 19604.2,
+          "com": [
+            0,
+            2.5137,
+            0.7198
+          ],
+          "flightMass": 467.49
+        },
+        {
+          "name": "abdomen",
+          "label": "Abdomen (gut, liver, abdominal air sacs)",
+          "tissue": {
+            "bone": 0.05,
+            "muscle": 0.22,
+            "viscera": 0.35,
+            "air": 0.25,
+            "fat": 0.08,
+            "skin": 0.05
+          },
+          "density": 823,
+          "volume": 12.7585,
+          "mass": 10500.2,
+          "com": [
+            -0.0007,
+            2.3229,
+            -2.1287
+          ],
+          "flightMass": 250.39
+        },
+        {
+          "name": "forelegs",
+          "label": "Fore legs and paws",
+          "tissue": {
+            "bone": 0.18,
+            "muscle": 0.6,
+            "fat": 0.06,
+            "skin": 0.1,
+            "keratin": 0.06
+          },
+          "density": 1220,
+          "volume": 5.6739,
+          "mass": 6922.1,
+          "com": [
+            -0.0027,
+            2.2126,
+            0.7298
+          ],
+          "flightMass": 165.07
+        },
+        {
+          "name": "hindlegs",
+          "label": "Hind legs and paws",
+          "tissue": {
+            "bone": 0.18,
+            "muscle": 0.6,
+            "fat": 0.06,
+            "skin": 0.1,
+            "keratin": 0.06
+          },
+          "density": 1220,
+          "volume": 11.1322,
+          "mass": 13581.3,
+          "com": [
+            0.0035,
+            1.9866,
+            -2.813
+          ],
+          "flightMass": 323.87
+        },
+        {
+          "name": "tail",
+          "label": "Tail (caudal vertebrae, muscle, fat)",
+          "tissue": {
+            "bone": 0.15,
+            "muscle": 0.5,
+            "fat": 0.25,
+            "skin": 0.1
+          },
+          "density": 1150,
+          "volume": 5.4708,
+          "mass": 6291.5,
+          "com": [
+            -0.1609,
+            2.3595,
+            -5.6669
+          ],
+          "flightMass": 150.03
+        },
+        {
+          "name": "wingArm",
+          "label": "Wing arm (humerus and its muscles)",
+          "tissue": {
+            "flierBone": 0.4,
+            "muscle": 0.4,
+            "skin": 0.2
+          },
+          "density": 964,
+          "volume": 1.3502,
+          "mass": 1301.6,
+          "com": [
+            0.1872,
+            3.3798,
+            -0.7086
+          ],
+          "flightMass": 31.04
+        }
+      ],
+      "shoulder": [
+        1.07,
+        3.1,
+        0.15
+      ],
+      "lift": {
+        "quarterChord": -0.905,
+        "mac": 5.053,
+        "planform": 45.84,
+        "margin": 0.372,
+        "marginMac": 0.074,
+        "beat": [
+          {
+            "power": 0.3,
+            "speed": 22,
+            "z": -1.021,
+            "lift": 0.75,
+            "thrust": -0.007,
+            "pitch": -4402,
+            "quarterChord": -0.944,
+            "mac": 4.574
+          },
+          {
+            "power": 0.6,
+            "speed": 22,
+            "z": -0.839,
+            "lift": 0.747,
+            "thrust": 0.087,
+            "pitch": -8265,
+            "quarterChord": -1.016,
+            "mac": 4.432
+          },
+          {
+            "power": 1,
+            "speed": 22,
+            "z": -1.856,
+            "lift": 0.701,
+            "thrust": 0.137,
+            "pitch": -21384,
+            "quarterChord": -1.431,
+            "mac": 4.415
           }
         ]
       }
