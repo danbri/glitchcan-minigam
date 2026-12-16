@@ -1,5 +1,5 @@
 {
- "engine": "8ef5cd56",
+ "engine": "b1c2e909",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,7 +11,7 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 8,
+   "right": 10,
    "sentences": [
     {
      "i": 5,
@@ -39,6 +39,11 @@
      "src": "bench/showcase/man-17.mp3"
     },
     {
+     "i": 23,
+     "text": "The show was a flop from the very start.",
+     "src": "bench/showcase/man-23.mp3"
+    },
+    {
      "i": 24,
      "text": "A saw is a tool used for making boards.",
      "src": "bench/showcase/man-24.mp3"
@@ -52,12 +57,17 @@
      "i": 26,
      "text": "March the soldiers past the next hill.",
      "src": "bench/showcase/man-26.mp3"
+    },
+    {
+     "i": 27,
+     "text": "A cup of sugar makes sweet fudge.",
+     "src": "bench/showcase/man-27.mp3"
     }
    ]
   },
   "woman": {
    "n": 30,
-   "right": 6,
+   "right": 7,
    "sentences": [
     {
      "i": 5,
@@ -73,6 +83,11 @@
      "i": 9,
      "text": "Read verse out loud for pleasure.",
      "src": "bench/showcase/woman-09.mp3"
+    },
+    {
+     "i": 19,
+     "text": "Mesh wire keeps chicks inside.",
+     "src": "bench/showcase/woman-19.mp3"
     },
     {
      "i": 24,
