@@ -839,7 +839,18 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       g.from = 'done'
       p.mind.next = 0
     }
-    const target = targetOf(p, g)
+    let target = targetOf(p, g)
+    // a talker pushed closer than 0.8 m to the partner steps back: half the way to the talk distance (0.95 m), as
+    // the partner steps back the other half. Being "arrived" or "near enough" held a pair 0.5 m apart for the whole
+    // talk, and far (coarse) people have no personal space in the crowd's solve (tests/crowd-motion.test.js)
+    const tg = g?.kind === 'talk' ? byId.get(g.with) : null
+    const gap = tg && !tg.indoors ? hypot(p.x - tg.x, p.z - tg.z) : 9
+    const tooClose = gap < 0.8
+    if (tooClose) {
+      const ux = gap > 1e-3 ? (p.x - tg.x) / gap : sin(p.heading + PI), uz = gap > 1e-3 ? (p.z - tg.z) / gap : cos(p.heading + PI)
+      const back = (0.95 - gap) / 2 + 0.36
+      target = [p.x + ux * back, p.z + uz * back]
+    }
     let want = 0,
       wantDir = p.heading,
       face = null
@@ -850,7 +861,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       const arrive = g.kind === 'follow' ? 0.6 : 0.35
       // held up a second near the goal by people already there: near enough (stand at the edge, do not push in)
       const nearEnough = (p.heldFor ?? 0) > 1 && d < (NEAR_ENOUGH[g.kind] ?? 0)
-      if (d > arrive && !(p.arrived && d < (p.arriveR ?? 0.9)) && !nearEnough) {
+      if (tooClose || (d > arrive && !(p.arrived && d < (p.arriveR ?? 0.9)) && !nearEnough)) {
         p.arrived = false
         const n1 = sin(t * 0.21 + p.noise[0]) * 0.5 + sin(t * 0.53 + p.noise[1]) * 0.5
         const pace = p.body.pace * (1 + 0.15 * p.mind.mood) * (1 + 0.06 * n1) * (g.kind === 'home' || g.kind === 'work' ? 1.1 : g.kind === 'wander' ? 0.8 : 1)
