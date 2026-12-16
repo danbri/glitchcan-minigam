@@ -93,12 +93,93 @@
    "n": 150
   },
   {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 13.49,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 13.07,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 12.64,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 12.04,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 19.73,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 18.02,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 17.25,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 18.02,
+   "n": 150
+  },
+  {
    "judge": "whisper-small",
    "cond": "clean",
    "voice": "man",
    "engine": "8c2faeed",
    "label": "fricatives, glides",
    "wer": 18.62,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 21.52,
    "n": 150
   }
  ],
@@ -180,14 +261,92 @@
    "z": 0.39,
    "worse_sent": 16,
    "better_sent": 13
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": -0.43,
+   "se": 0.93,
+   "z": -0.46,
+   "worse_sent": 26,
+   "better_sent": 22
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -0.43,
+   "se": 0.76,
+   "z": -0.56,
+   "worse_sent": 20,
+   "better_sent": 23
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "man",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": -0.6,
+   "se": 1.11,
+   "z": -0.54,
+   "worse_sent": 26,
+   "better_sent": 27
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": -1.71,
+   "se": 0.94,
+   "z": -1.81,
+   "worse_sent": 14,
+   "better_sent": 31
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -0.77,
+   "se": 0.7,
+   "z": -1.1,
+   "worse_sent": 17,
+   "better_sent": 20
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": 0.77,
+   "se": 0.78,
+   "z": 0.99,
+   "worse_sent": 23,
+   "better_sent": 12
   }
  ],
  "summary": [
   {
    "voice": "man",
    "change": "voice source",
-   "cells": 1,
-   "mean_diff": 0.09,
+   "cells": 2,
+   "mean_diff": -0.17,
    "worst_z": 0.13,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -195,26 +354,26 @@
   {
    "voice": "man",
    "change": "tube losses",
-   "cells": 1,
-   "mean_diff": -0.68,
-   "worst_z": -1.24,
+   "cells": 2,
+   "mean_diff": -0.56,
+   "worst_z": -0.56,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
   },
   {
    "voice": "man",
    "change": "consonants",
-   "cells": 1,
-   "mean_diff": -0.85,
-   "worst_z": -1.16,
+   "cells": 2,
+   "mean_diff": -0.72,
+   "worst_z": -0.54,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
   },
   {
    "voice": "woman",
    "change": "voice source",
-   "cells": 1,
-   "mean_diff": 0.68,
+   "cells": 2,
+   "mean_diff": -0.51,
    "worst_z": 0.85,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -222,8 +381,8 @@
   {
    "voice": "woman",
    "change": "tube losses",
-   "cells": 1,
-   "mean_diff": -0.6,
+   "cells": 2,
+   "mean_diff": -0.69,
    "worst_z": -0.86,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -231,9 +390,9 @@
   {
    "voice": "woman",
    "change": "consonants",
-   "cells": 1,
-   "mean_diff": 0.26,
-   "worst_z": 0.39,
+   "cells": 2,
+   "mean_diff": 0.52,
+   "worst_z": 0.99,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
   }
