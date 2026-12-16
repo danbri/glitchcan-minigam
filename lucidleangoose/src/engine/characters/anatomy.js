@@ -865,6 +865,13 @@ export function createAnatomy(body, { soft = null } = {}) {
         // a holding limb (the stance controller above): its set point and the feed-forward of its share of the weight
         target = j.stance
         if (m.sign * j.ff > 0) burst = abs(j.ff) / (j.ffCap || 1)
+        // the challenge lifts a holding fore limb as it lifts a swinging one (below)
+        const up = j.limb?.fore && !j.abduct ? j.limb.segments[j.k].raise : null
+        if (up != null && alert > 0) {
+          target += alert * (j.rest + up - target)
+          burst *= 1 - alert
+          if (m.sign > 0) burst += 0.35 * alert
+        }
       } else if (j.abduct) {
         // an abduction joint has no gait of its own: it holds its rest unless driven
       } else if (j.limb) {

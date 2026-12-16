@@ -205,8 +205,16 @@ export const crumbleWalk = 3.8 * Math.sqrt(CRUMBLE_SIZE)
 /** A length as first authored at 19 m, in metres now (for code that places things by his size). */
 export const crumbleM = (x) => (Array.isArray(x) ? x.map((v) => v * CRUMBLE_SIZE) : x * CRUMBLE_SIZE)
 
+/**
+ * The stance contact (anatomy.js body.contact.solve: a planted hand or foot holds, the limbs carry his weight);
+ * the swing follows a planned path; false: the older penalty springs. Measured with scripts/stance-contact.mjs crumble
+ * (docs/ground-contact-20261216.md; skill whole-body, "Stance contact").
+ */
+export const CRUMBLE_SOLVE = Object.freeze({ iterations: 3, soft: { k: 5, c: 2 }, trunkDamping: 3, null: 0.3, swing: true, profile: 1, press: 0 })
+
 /** A simulated Crumble, settled on four limbs. body and soft: a scene's physics.anatomy and physics.soft. */
-export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null } = {}) {
+export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null, solve = CRUMBLE_SOLVE } = {}) {
+  if (solve) body = { ...body, contact: { ...body.contact, solve: solve === true ? {} : { ...solve, soft: solve.soft && { ...solve.soft } } } }
   const sim = createAnatomy(body, { soft })
   if (settle) sim.settle(settle)
   return sim
