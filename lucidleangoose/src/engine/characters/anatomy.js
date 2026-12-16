@@ -569,9 +569,10 @@ export function createAnatomy(body, { soft = null } = {}) {
   /**
    * One frame. speed (m/s along +Z: the ground moves under the feet), alert 0..1 (rear and raise the fore limbs),
    * look (head yaw target, rad), pose ({ joint name: target angle }, e.g. 'foreL0', 'neck', 'yaw') held with
-   * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face).
+   * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face). lean (rad): the
+   * pitch the postural reflex holds the trunk at (0 level; a person's forward lean, person-body.js).
    */
-  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null } = {}) {
+  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0 } = {}) {
     if (!(dt > 0)) return
     const t0 = performance.now()
     dt = min(dt, 0.1)
@@ -647,7 +648,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       // a weak postural reflex of the back muscles toward a level trunk
       // in the challenge the back muscles rear the front up (pitch < 0 lifts the front)
       const rear = body.trunk.rear ?? 0
-      Tp -= body.trunk.posture * (1 + 5 * alert) * body.trunk.inertia[0] * (trunk.pitch + rear * alert)
+      Tp -= body.trunk.posture * (1 + 5 * alert) * body.trunk.inertia[0] * (trunk.pitch + rear * alert - lean)
       Tr -= (body.trunk.rollPosture ?? body.trunk.posture) * body.trunk.inertia[1] * trunk.roll
       trunk.vy += (Fy / M) * h
       trunk.vp += (Tp / body.trunk.inertia[0]) * h

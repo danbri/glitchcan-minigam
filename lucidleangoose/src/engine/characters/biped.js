@@ -57,7 +57,7 @@ export const BIPED = Object.freeze({
   // body mass (kg) = bmi x H^2, bmi from build w: 20 + 8 w
   bmi: Object.freeze({ base: 20, per: 8 }),
   // peak muscle force per joint (body weights): hip, knee, ankle; shoulder, elbow, wrist; the neck
-  muscle: Object.freeze({ leg: Object.freeze([4, 4, 3]), arm: Object.freeze([0.8, 0.7, 0.3]), neck: 0.25 }),
+  muscle: Object.freeze({ leg: Object.freeze([5, 6, 8]), arm: Object.freeze([1.5, 1, 0.4]), neck: 0.25 }),
 })
 
 const R = Math.PI / 180
