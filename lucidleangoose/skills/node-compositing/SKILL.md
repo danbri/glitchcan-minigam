@@ -525,6 +525,12 @@ library, `src/engine/materials.js`, compiled by `src/engine/material-ir.js` to W
   `c.q` (the same in the first primitive's rest frame) and `c.bend` (rest pose to now, for a direction such as the
   comb) are the same on both hosts: `skinFrame` in WGSL and the per-vertex `hairFrameAt` in the WebGL2 bake.
   Why and how: the `tetrapods` skill, "Surface patterns fixed to the body".
+- **Check the distance on an instance.** In a WebGPU fleet the shared camera block can still hold
+  another actor's eye. Both marches already have the hit distance `t` on the current actor’s unit
+  ray. Use it for the finish footprint. In the WebGL2 bake the vertex shader supplies `vEye`.
+  Run `scripts/metal-study.mjs /tmp/probe --footprint` and repeat with `--portable`. The same
+  point should be green near the lens and red far away. A swatch at a 5 mm footprint can agree
+  perfectly across languages while skipping the entire abrasion function. Include close samples.
 - **GET /source is paged** (16,000 characters by default): the `(materials ...)` section is at the end of a large
   model. Ask with `limit` up to 2^21 or page with `offset`.
 

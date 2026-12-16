@@ -112,7 +112,8 @@ The user-supplied stills inform the questions above. The generated proposal here
 [Drag between the renders](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
 · [Camera and lights](studies/02-metal/shot.json)
 · [Original](studies/02-metal/before.json)
-· [Revised](studies/02-metal/after.json)
+· [Earlier lines](studies/02-metal/after.json)
+· [New wire-wool finish](#wire-wool-under-a-moving-light)
 · [Shader check](studies/02-metal/parity.json)
 
 **Can a used pack still look red?** The market workers in the supplied reference carry coloured packs.
@@ -131,7 +132,7 @@ and recessed fasteners. The generator also changed the suit weave, light and vis
 direction of wear guided this change. The concept image stays outside the game. Edge wear, seams, fasteners,
 cloth and a more plausible reflected horizon are open. No private reference frames are in this directory.
 
-**What went back.** In `materials.js`, the same function modulates the exposed metal on fittings and the
+**First change.** In `materials.js`, the same function modulates the exposed metal on fittings and the
 reflection on the shell. It uses metres in each part's frame. Scratches fade out at a 4 mm pixel footprint,
 chips at 8 mm. The [first pass](studies/02-metal/draft.webp) had bright parallel lines. A rotation test also
 showed that a box or torus could move through the pattern. The WebGPU and CPU bake paths now use the
@@ -166,6 +167,83 @@ Run in the appropriate checkout of lucidleangoose. Use a separate output directo
 CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs /tmp/goose-metal
 CHROMIUM=/usr/bin/chromium node scripts/materials-parity.mjs --out /tmp/goose-finishes
 node --test --test-isolation=none tests/{android-wrist,hair-frame,materials}.test.js
+```
+
+### Wire wool under a moving light
+
+[Compare finishes](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/)
+· [Move the light](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/#lamp)
+· [Full frames](studies/02-metal/wire.json)
+· [Small screen](studies/02-metal/phone.json)
+· [Swatches](studies/02-metal/wire-parity.json)
+· [Pixel counts](studies/02-metal/wire-check.json)
+
+Dan saw flaking paint. The desired mark is a scratch through one colour to another.
+Keep the generator's proposal, the same camera, gait phase, seed, lights and red pack.
+Change the finish. Test it on a second part, under a moving key and at phone resolution.
+
+| First crossing strokes, rejected | New field | Light from the right |
+| --- | --- | --- |
+| ![The grid](studies/02-metal/grid.webp) | ![Wire wool](studies/02-metal/wire-pack.webp) | ![Side light](studies/02-metal/wire-pack-rake.webp) |
+
+**Material.** The [first crossing strokes](studies/02-metal/grid.webp) formed a regular lattice.
+Shorter strokes looked stamped. A third direction left too many bright dashes. The current
+[material](../src/engine/materials.js) uses two sets with different orientations, lengths and
+spacing. Each stroke bends, tapers and changes pressure. A strand affects the lacquer colour
+and broadens its highlight. Where a cut goes deeper, the colour changes to blue-green primer.
+A few short sections reach bright metal. The polished android uses the same coverage to scatter
+the glint, without the primer. No textures, new geometry, lights or render passes are needed in play.
+
+The two sets use part coordinates in millimetres. As the estimated sample footprint grows, a
+group of wires approaches its average coverage, then fades. At a 2 mm shader footprint, both
+sets are skipped. This footprint is a quality setting scaled by range and field height. It is an
+approximation to the true pixel width. The phone comparison renders at 432 × 540 with a
+216 × 270 field, then upsamples. The scuff remains while individual strands merge. A small
+screen also makes some curves look like repeated dashes. The next change should try wear tied
+to the shape of a rim or a handle and observe a moving small screen.
+
+**Why a close view mattered.** A dolly towards a fixed worker originally *lost* the strands.
+In a fleet the camera uniform could hold zero or the previous actor’s local eye. Both field
+paths now pass the hit distance of the current unit ray into the material. To isolate this,
+the [studio script](../scripts/metal-study.mjs) temporarily colours the fitting green below a
+0.6 mm shader footprint and red above. At 200 rows that puts the boundary at about 1.04 m.
+The old standard path gave red at the close camera. With source `9016a84`, both standard and
+portable paths returned centre RGB (9, 234, 9) near and (234, 9, 9) far. Neither the test
+colour nor its threshold enters the app.
+
+**Independent checks.** The old 3 m swatch sphere starts 10 m from its eye. A 5 mm footprint
+skipped all scratches. Keep those swatches and add two with a 12 cm part radius and about
+0.5 mm footprints. On the new and original shell and fitting samples, WebGPU and WebGL2
+agree within one channel step in 255 on Chromium 156 SwiftShader. This tests the two
+implementations of the material, not the different geometry used by each renderer.
+
+In the same 56,550-pixel rectangle as above, the original had 4,509 pale pixels, the earlier
+lines had 48 and the wire finish has 3. The longest pale run is one pixel. Relative to the
+earlier lines, 890 pixels lost at least 12 red levels and gained at least 12 green or blue
+levels at the **same locations under both lights**. No complete 3 × 3 patch met that rule.
+This detects a narrow colour change. It cannot measure the true depth of a cut. Run
+[the test](../scripts/metal-check.mjs) on the published lossless WebP files or on fresh PNGs.
+
+**Studio cost.** At full size, three draws per view, 182 triangles for the pack or 206 for
+the android. Moving just the key writes 752 bytes to buffers per frame. The phone tier uses
+five draws including the half-resolution passes. No physical phone or headset was measured.
+The [48-frame loop](studies/02-metal/lamp.mp4) holds the camera and pose while the sun
+direction changes. [Frame 48](studies/02-metal/lamp.json) repeats the opening frame as a
+check and stays out of the film. The older turn below still shows the earlier lines.
+
+Reproduce from `lucidleangoose/` with Chromium, Node and FFmpeg. Use the same output paths
+only for the corresponding captures.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/metal-study.mjs /tmp/wire
+node scripts/metal-study.mjs /tmp/wire-phone --phone
+node scripts/metal-study.mjs /tmp/wire-close --footprint
+node scripts/metal-study.mjs /tmp/wire-portable --footprint --portable
+node scripts/metal-study.mjs /tmp/wire-lamp --lamp
+node scripts/metal-check.mjs /tmp/wire
+node scripts/materials-parity.mjs --out /tmp/wire-swatches
+ffmpeg -framerate 24 -i /tmp/wire-lamp/lamp-%03d.png -frames:v 48 -c:v libx264 -crf 14 -pix_fmt yuv420p -movflags +faststart /tmp/lamp.mp4
 ```
 
 ### Motion check
