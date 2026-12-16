@@ -26,7 +26,9 @@ canvas:active{cursor:grabbing}
 button,select{border:1px solid #718685;font:inherit;font-size:.92rem;border-radius:3px;padding:.48rem .75rem;background:#1a282b;color:inherit;cursor:pointer;min-height:42px}
 button:enabled:hover,select:enabled:hover{border-color:var(--light)}
 :focus-visible{outline:3px solid var(--light);outline-offset:3px}
-#start,#play{background:var(--light);color:#12251e;border:0}
+#start,#play,#armPlay{background:var(--light);color:#12251e;border:0}
+#armLift{padding:.3rem 0 .55rem;border-block:1px solid var(--line)}
+#armReadout{font-size:.86rem;font-variant-numeric:tabular-nums}
 fieldset{padding:0;border:0;margin:0;min-width:0}
 fieldset:disabled{opacity:.56}
 #controls{margin-top:.55rem}
@@ -63,6 +65,11 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <p id="status" role="status">WebGPU required for live motion</p>
 <fieldset id="controls" disabled>
 <div class="row" id="anatomy" hidden><label for="layer">Layer</label><select id="layer"></select></div>
+<div id="armLift" hidden>
+<div class="row"><label for="lift">Right arm</label><button id="armPlay" type="button">Lower arm</button></div>
+<input type="range" id="lift" min="0" max="1000" step="1" value="1000" aria-describedby="armReadout">
+<div class="row"><output id="armReadout" for="lift"></output><label><input type="checkbox" id="armSlow"> ¼ speed</label></div>
+</div>
 <div class="row"><label for="target">Camera</label>
 <select id="target"><option>Whole body</option><option>Face</option><option>Knuckles</option></select></div>
 <label for="orbit">Turn</label><input id="orbit" type="range" min="-180" max="180" value="31">
@@ -158,9 +165,10 @@ function linkView() {
   history.replaceState(null, '', query)
 }
 if (!ape) {
-  byId('intro').textContent = 'Choose a close-up and turn the model. Change the layer to compare the same joint from the same angle.'
+  byId('intro').textContent = 'Lower the arm or drag the slider. Change layer to inspect the same instant. The joints follow a set path.'
   byId('caption').textContent = 'Chalk plate · one pose from four angles'
   byId('anatomy').hidden = false
+  byId('armLift').hidden = false
   camera.options[1].textContent = 'Raised palm'
   camera.options[2].textContent = 'Planted foot'
   camera.add(new Option('Bent knee'))

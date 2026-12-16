@@ -117,6 +117,43 @@ try {
         assert.equal(await page.inputValue('#tilt'), '5')
       }
     }
+    const lift = page.locator('#lift')
+    const armReadout = page.locator('#armReadout')
+    const frontTilt = await page.inputValue('#tilt')
+    async function settledArmPose(previous) {
+      await page.waitForFunction(previous => {
+        const readout = document.querySelector('#armReadout').textContent
+        return readout && readout !== previous && !document.querySelector('#display').hasAttribute('aria-busy')
+      }, previous)
+      const readout = await armReadout.textContent()
+      assert.equal(await lift.getAttribute('aria-valuetext'), readout)
+      return readout
+    }
+    const initial = await armReadout.textContent()
+    await lift.press('Home')
+    assert.equal(await lift.inputValue(), '0')
+    const low = await settledArmPose(initial)
+    await lift.press('End')
+    assert.equal(await lift.inputValue(), '1000')
+    const raised = await settledArmPose(low)
+    await lift.fill('500')
+    const middle = await settledArmPose(raised)
+    const elevation = readout => Number(readout.match(/^Lift ([\d.]+)°/)[1])
+    assert.ok(elevation(low) < elevation(middle) && elevation(middle) < elevation(raised))
+    await page.selectOption('#layer', 'muscle')
+    await page.waitForFunction(() => !document.querySelector('#layer').disabled &&
+      document.querySelector('#download').href.endsWith('/muscle.json') &&
+      !document.querySelector('#display').hasAttribute('aria-busy'))
+    assert.equal(await lift.inputValue(), '500')
+    assert.equal(await armReadout.textContent(), middle)
+    assert.equal(await page.inputValue('#target'), '0')
+    assert.equal(await page.inputValue('#orbit'), '0')
+    assert.equal(await page.inputValue('#tilt'), frontTilt)
+    await page.selectOption('#target', '1')
+    await lift.fill('250')
+    const palmPose = await settledArmPose(middle)
+    assert.ok(elevation(low) < elevation(palmPose) && elevation(palmPose) < elevation(middle))
+    assert.equal(await page.inputValue('#target'), '1')
 
     await page.setViewportSize({ width: 1100, height: 1000 })
     await open('task=reach')
