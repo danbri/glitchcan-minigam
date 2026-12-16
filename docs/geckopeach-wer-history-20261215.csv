@@ -93,3 +93,11 @@ ecb614bb,knob search,2026-12-16T00:15:46+00:00,woman,whisper-small,17.9
 8c2faeed,"fricatives, glides",2026-12-16T01:32:17+00:00,woman,whisper-small,19.2
 formant-a990a3d6,Geckopeach formant backend,,man,whisper-small,22.6
 hybrid-a990a3d6,Geckopeach hybrid backend,,man,whisper-small,26.1
+86eff23a,voice source,2026-12-16T02:28:30+00:00,man,parakeet-tdt,11.1
+86eff23a,voice source,2026-12-16T02:28:30+00:00,woman,parakeet-tdt,12.8
+formant-86eff23a,Geckopeach formant backend,,man,parakeet-tdt,17.9
+hybrid-86eff23a,Geckopeach hybrid backend,,man,parakeet-tdt,16.2
+86eff23a,voice source,2026-12-16T02:28:30+00:00,man,whisper-small,21.8
+86eff23a,voice source,2026-12-16T02:28:30+00:00,woman,whisper-small,22.6
+formant-86eff23a,Geckopeach formant backend,,man,whisper-small,22.2
+hybrid-86eff23a,Geckopeach hybrid backend,,man,whisper-small,23.9
