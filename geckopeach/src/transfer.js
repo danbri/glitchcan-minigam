@@ -57,14 +57,6 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     gi = (i) => re[i]
     gim = (i) => im[i]
   }
-  // complex helpers: c (x / g), g (x) for section i
-  const divG = (i, xr, xi) => {
-    const a = gi(i)
-    const b = gim(i)
-    const d = a * a + b * b
-    return [(xr * a + xi * b) / d, (xi * a - xr * b) / d]
-  }
-  const mulG = (i, xr, xi) => [gi(i) * xr - gim(i) * xi, gi(i) * xi + gim(i) * xr]
   // Lip reflection rl (complex): constant, or the radiation filter at z.
   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
   let rli = 0
@@ -115,12 +107,24 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   let Rr = 1
   let Ri = 0
   // L[n-1] = g/z * rl
-  let [Lr, Li] = mulG(n - 1, zr * rlr + zi * rli, zr * rli - zi * rlr)
+  // L[n-1] = g/z * rl (g complex: gi + j gim)
+  let ar = gi(n - 1)
+  let ai = gim(n - 1)
+  let xr = zr * rlr + zi * rli
+  let xi = zr * rli - zi * rlr
+  let Lr = ar * xr - ai * xi
+  let Li = ar * xi + ai * xr
   for (let i = n - 1; i >= 1; i--) {
     const a = areas[i - 1]
     const b = areas[i]
     // zR/g: the junction's output into section i
-    const [zRr, zRi] = divG(i, zr * Rr - zi * Ri, zr * Ri + zi * Rr)
+    ar = gi(i)
+    ai = gim(i)
+    const dg = ar * ar + ai * ai
+    xr = zr * Rr - zi * Ri
+    xi = zr * Ri + zi * Rr
+    const zRr = (xr * ar + xi * ai) / dg
+    const zRi = (xi * ar - xr * ai) / dg
     let pr, pi, tr, ti
     const isWall = wset && wset.has(i)
     if (i === sp || isWall) {
@@ -151,7 +155,12 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
       tr = k * pr + (1 - k) * Lr
       ti = k * pi + (1 - k) * Li
     }
-    ;[Lr, Li] = mulG(i - 1, zr * tr + zi * ti, zr * ti - zi * tr)
+    ar = gi(i - 1)
+    ai = gim(i - 1)
+    xr = zr * tr + zi * ti
+    xi = zr * ti - zi * tr
+    Lr = ar * xr - ai * xi
+    Li = ar * xi + ai * xr
     Rr = pr
     Ri = pi
   }
@@ -170,7 +179,13 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     gr = (o.glottalReflection * k * (nr * dr + ni * di)) / dd
     gmi = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
   }
-  const [z0r, z0i] = divG(0, zr * Rr - zi * Ri, zr * Ri + zi * Rr)
+  ar = gi(0)
+  ai = gim(0)
+  const d0 = ar * ar + ai * ai
+  xr = zr * Rr - zi * Ri
+  xi = zr * Ri + zi * Rr
+  const z0r = (xr * ar + xi * ai) / d0
+  const z0i = (xi * ar - xr * ai) / d0
   const Sr = z0r - (gr * Lr - gmi * Li)
   const Si = z0i - (gr * Li + gmi * Lr)
   return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
