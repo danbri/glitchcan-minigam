@@ -166,7 +166,14 @@ Held-out 30 only (`N1-vs-base-heldout.txt`): man mean -0.11, woman -0.91; one ce
 (2.1 SE). On the 150 unused large-set sentences (research/largeset-20261216/sentences.json) that cell is -0.9 +- 0.4
 (clean -0.2 +- 0.3): the 30-sentence flag was noise.
 
-BOYGIRL_TABLE
+Boy and girl (Whisper small.en and Parakeet-TDT, 50 sentences, WER d +- SE; UTMOS22): no cell worse by 2 SE.
+
+| voice | UTMOS22 (d +- SE) | Whisper clean / tel | Parakeet clean / tel | mean |
+|---|---|---|---|---|
+| boy | 3.211 -> 3.231 (+0.021 +- 0.004) | 24.2 -> 22.6 (-1.5 +- 0.8) / 31.6 -> 32.8 (+1.3 +- 0.7) | 15.5 -> 15.8 (+0.3 +- 0.8) / 25.7 -> 26.7 (+1.0 +- 1.0) | +0.25 |
+| girl | 3.170 -> 3.192 (+0.022 +- 0.005) | 23.4 -> 23.9 (+0.5 +- 0.9) / 32.8 -> 34.4 (+1.5 +- 1.8) | 15.8 -> 16.0 (+0.3 +- 0.4) / 27.0 -> 25.4 (-1.5 +- 1.8) | +0.19 |
+
+The boy's Whisper tel cell (+1.3 +- 0.7, 1.9 SE) is the closest to the limit; watch it on the next change.
 
 Nasal murmurs (/m n ng/, middle 60 %, Burg, 60 ARCTIC sentences, `tools/nas.py`), B1 / B2 / B3 Hz: bdl 110 / 390 / 282,
 man 181 / 277 / 185 -> 216 / 327 / 168; slt 164 / 488 / 185, woman 183 / 263 / 195 -> 226 / 317 / 192. B2 moves towards
