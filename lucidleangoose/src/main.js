@@ -448,6 +448,8 @@ const nav = installNavigation(player, {
   },
 })
 window.lucidGoose.navigation = nav
+// Drift's camera assist on every world (player.js assistView): metres for its distances
+player.assistScale = () => GEO_WORLDS[worlds[index]?.id]?.scale ?? 1
 // Measurement harness, ?bench=<scenario>: docs/bench-20261214.md
 window.lucidGoose.bench = benchApi(player)
 // Time and place sheet (clock button) and the Tools panel (long press on it, or ?dev): docs/controls-20261215.md

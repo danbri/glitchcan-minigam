@@ -4,6 +4,7 @@ import { createRendererStatus, rendererPreference, startStage } from './renderer
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { World } from './world.js'
+import { createAssist } from './flight.js'
 
 import { Resolution } from './resolution.js'
 export { Resolution }
@@ -283,7 +284,51 @@ export class Player {
     const moved = this.controls.update(Math.min(0.2, elapsed))
     this.world.drift?.update(this.camera, this.controls, dt)
     this.world.stream?.update(this.camera, this.controls, dt)
+    if (follows) this.assistView(elapsed)
     return moved
+  }
+  // Drift's camera assist on the shared engine (flight.js createAssist; docs/flight-20261215.md): while the view
+  // follows something that moves (a character walking, the patrol drone, the whale), the VIEW turns a little toward
+  // something worth framing ahead (a landmark pin, the world's flight subjects), never the eye. At most 0.15 rad
+  // of yaw and 0.12 of pitch, eased; a third while the person steers; off with reduced motion, in a headset and
+  // during a flight (the flight's gaze does it there).
+  assistView(elapsed) {
+    const reduce = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const on = !reduce && !this.immersive && !this.flight && !this.paused && this.assistOn !== false
+    if (!on && !this.assist) return
+    this.assist ??= createAssist({ aspect: this.camera.aspect || 0.46 })
+    const s = this.assistScale?.() ?? 1
+    const c = this.camera
+    const up = c.up.clone().normalize()
+    const look = this.controls.target.clone().sub(c.position)
+    const fwd = look.clone().addScaledVector(up, -look.dot(up))
+    if (fwd.lengthSq() < 1e-12) return
+    fwd.normalize()
+    const right = new T.Vector3().crossVectors(fwd, up).normalize()
+    const north = up.clone().cross(right).normalize()
+    const B = { up: up.toArray(), east: right.toArray(), north: north.toArray() }
+    const eye = c.position.toArray().map((v) => v / s)
+    const subjects = []
+    const v = new T.Vector3()
+    for (const pin of this.world.pins ?? []) {
+      if (String(pin.layer ?? '').startsWith('place:') || !pin.position) continue
+      v.fromArray(pin.position)
+      if (pin.object?.isObject3D) pin.object.localToWorld(v)
+      subjects.push({ point: v.toArray().map((x) => x / s), name: pin.title, h: 60, r: 20 })
+    }
+    for (const x of this.world.flightSubjects?.() ?? []) if (x.point) subjects.push({ point: x.point.map((y) => y / s), name: x.name, h: x.size_m ?? 60, r: 20 })
+    // the person steered within 1.5 s (navigation.js counts their moves on the controls)
+    const moves = this.controls.personMoves ?? 0
+    if (moves !== this.assistMoves) (this.assistMoves = moves), (this.assistSteerAt = performance.now())
+    const steering = performance.now() - (this.assistSteerAt ?? -1e9) < 1500
+    const pitch = Math.asin(Math.max(-1, Math.min(1, look.clone().normalize().dot(up))))
+    const a = this.assist.step({ eye, forward: fwd.toArray(), B, subjects, steering, on, dt: Math.min(0.2, elapsed), pitch })
+    this.assistState = a
+    if (Math.abs(a.yaw) < 1e-5 && Math.abs(a.pitch) < 1e-5) return
+    // a turn of the view only: yaw about the local up, then pitch about the camera's own right (no roll)
+    c.rotateOnWorldAxis(up, -a.yaw)
+    c.rotateX(a.pitch)
+    c.updateMatrixWorld()
   }
   frame = (ms) => {
     if (!this.world || this.suspended || this.immersive || (this.quality.headset && document.hidden))
