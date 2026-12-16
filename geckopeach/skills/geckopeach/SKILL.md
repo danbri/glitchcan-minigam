@@ -544,7 +544,7 @@ same values, and check.mjs proves the time-domain Tract equals the closed form (
   JASA 120:2228: the laryngeal cavity makes F4). VoiceCore's narrowest-section search starts above it.
 - Piriform side branch: one closed tube, 0.6 cm^2, 13% of the tract long, joined at 14%; Householder junction as at the
   velum. Antiresonance near 4.5 kHz (man).
-- Loss per step 0.9995 to 0.998 (walls and viscosity, flat). With radiation alone B1 fell to 22-30 Hz. A loss that
+- Loss per step 0.9995 to 0.998 (walls and viscosity, flat; since 2026-12-16 0.999 plus the per-section `viscous` loss, see "Spectrum and losses"). With radiation alone B1 fell to 22-30 Hz. A loss that
   rises with frequency inside the waveguide needs a filter per section; any causal low-pass adds delay in proportion
   to its loss (a one-pole with enough loss at 4 kHz lengthened the tube 5-10%), so it was not built: radiation
   supplies the rise.
@@ -981,6 +981,33 @@ and per-voice source fields `rdLoud`, `openR`, `creak` in voices.js (engine.js p
 - Fault in the method (do not repeat): another session's engine change landed in the shared checkout mid-run, and
   half of the first screens compared new renders against an old baseline. Render the baseline again, and `cmp` it,
   whenever HEAD may have moved.
+
+## Spectrum and losses (2026-12-16)
+
+Record: docs/geckopeach-spectrum-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-spectrum-20261216.md); data and scratch tools
+`research/spectrum-20261216/`.
+
+- Adopted: per-section boundary-layer loss, `ACOUSTIC.viscous` 0.003 (alpha = viscous / r per cm; narrow sections lose
+  more), with the flat `loss` 0.999 (was 0.998 alone). `sectionLoss()` in tract-core.js; transfer.js and the WGSL
+  (`gsec` in gpu-fit.js) use it, so the closed form stays exact (spread 0.0000 dB) and training sees it. UTMOS22
+  +0.09 +- 0.02 man, +0.13 +- 0.01 woman; four-judge cells within 2 SE; DNSMOS unchanged. A plateau: viscous
+  0.002-0.004 with loss 0.9985-0.9995 all gave +0.06 to +0.10 / +0.11 to +0.13. Over 0.004 at loss 0.998 it falls fast
+  (0.006: man -0.22). A larger flat loss alone did nothing (0.997) or harm (0.996).
+- The man's 3-4 kHz deficit (18 dB at 3-3.5 kHz under bdl) is the tube geometry, not the source: the larynx tube (13%,
+  2.05 cm) rings at 4.5-4.9 kHz, the strongest peak above F3 in every vowel; the piriform branch puts a zero at 4.0 kHz;
+  the F3-F4 valley is 15-20 dB deep. bdl has one hump at 3.1-3.5 kHz. The woman's 4-6 kHz excess (7-9 dB over slt) is
+  the same larynx resonance at about 5.3 kHz. A 17% larynx tube moves the man's to 3.33 kHz, but UTMOS22 rated every
+  geometry fix the same or worse (-0.04 to -0.11 with a shorter piriform branch). Static spectrum is not what UTMOS22
+  hears; keep this for a listening test.
+- Bandwidths (Burg, stressed vowels): engine B2/B3 narrower and steadier than bdl/slt (man 105/188 Hz against 150/231;
+  SD of log B2 over the vowel 0.17 against 0.29). But WORLD envelope edits show UTMOS22 does not reward wider peaks
+  (frequency smoothing lowers every voice, real ones too) nor temporal smoothing or sharpening. Do not widen bandwidths
+  by a fixed rule expecting naturalness.
+- Not taken (UTMOS22 under 2 SE): vowelSpeed 0.8/1.0/2.0, visc 1.5, viscAt 0.2, man openR 0.2.
+- Fast loop: copy src/data/tools, sed a constant, `train-vowels.mjs` (1.6 min), `source-ab.mjs`, UTMOS22 (20 s for 60
+  clips). Retraining reproduces vowels.json byte for byte when nothing changed: use that to check a copy.
+- The four ASR judges took 80 min for two conditions (Whisper small.en the slow one) on the shared cores.
 
 ## Limits
 
