@@ -7,7 +7,7 @@
 // y above ODN; One Canada Square at the origin). Design and numbers: docs/rooftop-stand-20261215.md.
 
 import { createAnatomy } from '../engine/characters/anatomy.js'
-import { withAbduction, createWholeBody, limbIK, toTrunk, hull, supportMargin } from '../engine/characters/whole-body.js'
+import { withAbduction, createWholeBody, limbIK, toTrunk, hull, supportMargin, minJerk } from '../engine/characters/whole-body.js'
 import { createFlyer, autopilot, stepFlyer, steer, hitFlyer, attitude, SQUIBB_WING } from '../engine/characters/flyer.js'
 import { createFlock, GULL, rng } from '../engine/flock.js'
 import { createContactWorld, StaticField } from '../engine/contact.js'
@@ -69,16 +69,25 @@ export function createWind({ speed10 = 5, from = 240, seed = 3 } = {}, roof = OC
 
 // ---- Crumble on the roof -------------------------------------------------------------------------------------
 
-// Where each hand and foot would rest in his frame (+z forward), for the grip planner: the fore hands wide and in
-// front of the shoulders, the feet under the hips
+// He crouches on one face of the pyramid, PERCH metres behind the apex in plan, facing over it: his hands on the
+// cladding lines of the two faces either side of the apex (the tip between his arms, in front of his chest), his
+// feet on the lines of the face behind him. His frame's origin orbits the apex as he turns (rotateFrame), so he is
+// always behind the apex from where he looks. Measured (docs section 14): PERCH 4.5, holds about 15.5 m over the
+// pyramid's foot and a trunk 7 m over them put the trunk 2 m under the apex and 4 m off its axis with all four limbs
+// holding 91 % of the time; with the hands on the apex itself and the feet far down the face, the hind limbs (7.7 m)
+// could not reach and he regripped 20 times a minute.
+const PERCH = 4.5
+// Where each hand and foot would rest in his frame (+z forward, the apex at [0, PERCH]), for the grip planner
 const NOMINAL = { foreL: [4.3, 4.4], foreR: [-4.3, 4.4], hindL: [2.5, -3.0], hindR: [-2.5, -3.0] }
+// his trunk's height over the mean of his holds, crouched (the body's standing height is 8.8 m)
+const CLING = 7
 const ARM = 10.67
 
-function createApe(roof, { yaw = 0, hold = 19, body: base = crumbleBody, soft = null } = {}) {
+function createApe(roof, { yaw = 0, hold = 15.5, body: base = crumbleBody, soft = null } = {}) {
   const body = withAbduction(base)
   const sim = createAnatomy(body, soft ? { soft } : undefined)
-  const wb = createWholeBody(sim, { shiftPeriod: 1.4 })
-  const origin = [roof.centre[0], roof.base + hold, roof.centre[1]]
+  const wb = createWholeBody(sim, { shiftPeriod: 1.4, stand: CLING })
+  const origin = [roof.centre[0] - PERCH * sin(yaw), roof.base + hold, roof.centre[1] - PERCH * cos(yaw)]
   const ape = { sim, wb, body, origin, yaw, holds: {}, plan: {}, regrip: null, swing: null, label: 'Holding on', roar: 0, scorched: 0, pain: 0 }
   // frame <-> his frame
   ape.toLocal = (p) => {
@@ -93,7 +102,8 @@ function createApe(roof, { yaw = 0, hold = 19, body: base = crumbleBody, soft = 
       s = sin(ape.yaw)
     return [origin[0] + q[0] * c + q[2] * s, origin[1] + q[1], origin[2] - q[0] * s + q[2] * c]
   }
-  ape.candidates = roofHolds(roof, { from: hold - 2.6, to: hold + 1.8, step: 1.1 })
+  // the cladding's level lines round his level (`hold` m over the pyramid's foot)
+  ape.candidates = roofHolds(roof, { from: hold - 3.6, to: hold + 2.8, step: 1.1 })
   // the roof's top under a point of his frame (a free hand or foot that comes down meets the pyramid)
   wb.goals.surface = (x, z) => {
     const p = ape.toFrame([x, 0, z])
@@ -285,10 +295,21 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     // a guard held by the other hand is let go (that hand goes back to its hold)
     if (ape.swing?.kind === 'ready' && ape.swing.name !== name) delete ape.wb.goals.reach[ape.swing.name]
     ape.swing = { name, point, time, kind, gull, age: 0, until: time + 0.45, closest: Infinity, closestAt: 0, hit: false }
-    ape.wb.goals.reach[name] = { point: ape.toLocal(point), time, wait: 0.25 }
+    ape.wb.goals.reach[name] = { point: ape.toLocal(point), time, wait: 0.25, whip: kind === 'ready' ? 0 : 1, ...armShape(kind, 0) }
     ape.label = kind === 'grab' ? 'Grabbing' : kind === 'gull' ? 'Batting a gull' : kind === 'ready' ? 'On guard' : 'Swatting'
     if (kind === 'swat') scene.mind.swats++
     if (kind !== 'ready') note(kind === 'gull' ? 'bat-swing' : kind, { hand: name })
+  }
+  // the arm's shape as a goal of the strike (whole-body reach.bend, reach.wrist): never a locked, straight arm. A
+  // guard is held bent (elbow 1.0 rad, the wrist a little back); a swat or a gull bat winds up (elbow 1.1 rad, wrist
+  // cocked back 0.55 rad) and opens toward the planned moment of contact (s = age / time) to a strike with the elbow
+  // still bent 0.55 rad and the wrist snapped forward 0.35 rad; a grab reaches with the hand open, then closes.
+  // The servos and muscles do the moving; only the goal's shape changes (docs/rooftop-stand-20261215.md, section 14)
+  function armShape(kind, s) {
+    if (kind === 'ready') return { bend: 1.0, wrist: -0.3 }
+    const k = minJerk(s)
+    if (kind === 'grab') return { bend: 0.9 - 0.4 * k, wrist: -0.4 + 0.9 * k }
+    return { bend: 1.1 - 0.55 * k, wrist: -0.55 + 0.9 * k }
   }
   function endSwing() {
     const s = ape.swing
@@ -346,9 +367,10 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
         const sh = shoulderOf(s.name)
         const r = sub3(q, sh)
         const l = len3(r)
-        const at = l < ARM ? q : [sh[0] + (r[0] * ARM) / l, sh[1] + (r[1] * ARM) / l, sh[2] + (r[2] * ARM) / l]
+        const at = l < 0.95 * ARM ? q : r.map((x, k) => sh[k] + (x * 0.95 * ARM) / l)
         ape.wb.goals.reach[s.name].point = ape.toLocal(at)
       }
+      Object.assign(ape.wb.goals.reach[s.name], armShape(s.kind, s.age / s.time))
       if (s.age > s.until || s.hit) endSwing()
       return
     }
@@ -427,10 +449,10 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
       // expect the next dive from where most came from
       let k = 0
       for (let i = 1; i < 8; i++) if (m.bearings[i] > m.bearings[k]) k = i
-      const b = m.bearings[k] > 0.5 ? (k + 0.5) * (PI / 4) : atan2(m.track.p[0] - ape.origin[0], -(m.track.p[2] - ape.origin[2]))
+      const b = m.bearings[k] > 0.5 ? (k + 0.5) * (PI / 4) : atan2(m.track.p[0] - roof.centre[0], -(m.track.p[2] - roof.centre[1]))
       // bearing from north -> his yaw (rotation.y: +z forward; frame +z is south)
       want = atan2(sin(b), -cos(b))
-    } else want = atan2(m.track.p[0] - ape.origin[0], m.track.p[2] - ape.origin[2])
+    } else want = atan2(m.track.p[0] - roof.centre[0], m.track.p[2] - roof.centre[1])
     const allHold = !ape.swing && !ape.regrip && Object.keys(ape.wb.goals.reach).length === 0
     // he turns in steps: a turn starts when the dragon is more than 50 degrees off his heading and goes on until he
     // faces it within 10 (a body this size does not track a circling flyer: it repositions, then waits)
@@ -448,25 +470,38 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     rotateFrame(d)
     refreshHolds()
   }
+  // the frame turns by d about the apex's vertical (he stays behind the apex as he faces round): world-fixed things
+  // keep their place - his trunk's place and velocity, the contact anchors, the trunk's wanted place
   function rotateFrame(d) {
-    const c = cos(d),
-      s = sin(d)
-    // world-fixed things keep their place: his trunk's place, the contact anchors (local' = R(-d) local)
+    const oldO = ape.origin.slice(),
+      oldYaw = ape.yaw
+    const world = (x, z) => {
+      const c = cos(oldYaw),
+        s = sin(oldYaw)
+      return [oldO[0] + x * c + z * s, oldO[2] - x * s + z * c]
+    }
+    ape.yaw += d
+    ape.origin[0] = roof.centre[0] - PERCH * sin(ape.yaw)
+    ape.origin[2] = roof.centre[1] - PERCH * cos(ape.yaw)
+    const c = cos(ape.yaw),
+      s = sin(ape.yaw)
+    const local = (X, Z) => {
+      const dx = X - ape.origin[0],
+        dz = Z - ape.origin[2]
+      return [dx * c - dz * s, dx * s + dz * c]
+    }
+    const remap = (x, z) => local(...world(x, z))
     const t = ape.sim.trunk
-    const rx = t.x * c - t.z * s,
-      rz = t.x * s + t.z * c
-    t.x = rx
-    t.z = rz
-    const vx = t.vx * c - t.vz * s,
-      vz = t.vx * s + t.vz * c
+    ;[t.x, t.z] = remap(t.x, t.z)
+    const cd = cos(d),
+      sd = sin(d)
+    const vx = t.vx * cd - t.vz * sd,
+      vz = t.vx * sd + t.vz * cd
     t.vx = vx
     t.vz = vz
-    ape.sim.remapContacts((x, z) => [x * c - z * s, x * s + z * c])
+    ape.sim.remapContacts(remap)
     const D = ape.wb.desired
-    const dx = D.x * c - D.z * s
-    D.z = D.x * s + D.z * c
-    D.x = dx
-    ape.yaw += d
+    ;[D.x, D.z] = remap(D.x, D.z)
     refreshHolds()
   }
   // the grip planner's regrip: a limb whose hold is far from its nominal place moves to a better one

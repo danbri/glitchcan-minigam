@@ -112,9 +112,12 @@ export function limbFK(limb, angles, out = [0, 0, 0]) {
  * target, both ways round; two-segment law of cosines to the wrist), refined by damped least squares (Wampler 1986)
  * within the joint limits, with the end's attitude (phi of the last segment) as a weak second task. target: trunk
  * frame. end: the last segment's absolute angle (the hand's or foot's attitude), or null for its rest.
+ * opts: wide (try raised-arm seeds), bend (the least flexion of the middle joint, rad: an elbow that is never locked
+ * straight; the joint's own limits still hold), wrist (a target angle of the last joint, in place of `end`: a cocked
+ * or snapped wrist relative to the forearm).
  * Returns { angles: { name: rad }, error (m), reach (0..1 of the chain), clamped (error over 0.25 m) }.
  */
-export function limbIK(limb, target, end = null, { wide = true } = {}) {
+export function limbIK(limb, target, end = null, { wide = true, bend = null, wrist = null } = {}) {
   const r = limb.attach
   const dx = target[0] - r[0],
     dy = target[1] - r[1],
@@ -125,8 +128,12 @@ export function limbIK(limb, target, end = null, { wide = true } = {}) {
   const rest = segs.reduce((s, g) => s + g.rest, 0)
   const phi3 = end ?? rest
   const names = [...segs.map((_, k) => limb.name + k), ...(spec ? [limb.name + 'a'] : [])]
-  const lo = [...segs.map((s) => s.lo), ...(spec ? [spec.lo] : [])],
-    hi = [...segs.map((s) => s.hi), ...(spec ? [spec.hi] : [])]
+  // a bent elbow: the middle joint's limit on the side of straight moves in by `bend` (toward its flexion)
+  const flex = segs[1].hi + segs[1].lo > 0 ? 1 : -1
+  const segLo = segs.map((s, k) => (k === 1 && bend != null && flex > 0 ? min(s.hi - 0.05, max(s.lo, bend)) : s.lo)),
+    segHi = segs.map((s, k) => (k === 1 && bend != null && flex < 0 ? max(s.lo + 0.05, min(s.hi, -bend)) : s.hi))
+  const lo = [...segLo, ...(spec ? [spec.lo] : [])],
+    hi = [...segHi, ...(spec ? [spec.hi] : [])]
   function seed(th) {
     const out = {}
     const a = spec ? clamp(limb.side * th, spec.lo, spec.hi) : 0
@@ -142,7 +149,7 @@ export function limbIK(limb, target, end = null, { wide = true } = {}) {
     const bend = segs[1].hi + segs[1].lo > 0 ? 1 : -1
     const p1 = phiW - bend * alpha,
       t2 = bend * beta
-    ;[p1, t2, phi3 - p1 - t2].forEach((v, k) => (out[limb.name + k] = clamp(v, segs[k].lo, segs[k].hi)))
+    ;[p1, t2, wrist ?? phi3 - p1 - t2].forEach((v, k) => (out[limb.name + k] = clamp(v, segLo[k], segHi[k])))
     return out
   }
   const e = [0, 0, 0]
@@ -158,7 +165,7 @@ export function limbIK(limb, target, end = null, { wide = true } = {}) {
     if (dy > -0.3 * (L1 + L2) && wide) for (const a of [-0.9, -0.4, 0.2, 0.7, 1.2]) seeds.push(seed(limb.side * a))
   }
   // damped least squares on position (3 rows) and the end's attitude (1 row, weight w)
-  const w = end == null ? 0.15 : 0.6
+  const w = end == null && wrist == null ? 0.15 : 0.6
   const p = [0, 0, 0], d = [0, 0, 0]
   let best = null,
     bestErr = Infinity
@@ -172,7 +179,7 @@ export function limbIK(limb, target, end = null, { wide = true } = {}) {
   function refine(q) {
   for (let it = 0; it < 12; it++) {
     limbFK(limb, q, p)
-    const res = [target[0] - p[0], target[1] - p[1], target[2] - p[2], w * (phi3 - (q[names[0]] + q[names[1]] + q[names[2]]))]
+    const res = [target[0] - p[0], target[1] - p[1], target[2] - p[2], w * (wrist != null ? wrist - q[names[2]] : phi3 - (q[names[0]] + q[names[1]] + q[names[2]]))]
     if (hypot(res[0], res[1], res[2]) < 0.02 && abs(res[3]) < 0.02) break
     // Jacobian by finite differences
     const J = names.map((n) => {
@@ -180,7 +187,7 @@ export function limbIK(limb, target, end = null, { wide = true } = {}) {
       q[n] = v + 1e-4
       limbFK(limb, q, d)
       q[n] = v
-      const k = n.endsWith('a') ? 0 : w
+      const k = n.endsWith('a') ? 0 : wrist != null ? (n === names[2] ? w : 0) : w
       return [(d[0] - p[0]) / 1e-4, (d[1] - p[1]) / 1e-4, (d[2] - p[2]) / 1e-4, k]
     })
     // (J J^T + l^2 I) y = res ; dq = J^T y
@@ -302,8 +309,9 @@ export const minJerk = (s) => {
  * Each frame: set goals, then step(dt). Goals (actor frame, metres):
  *   holds:  { limbName: [x, y, z] } where a limb holds (y: the top of the hold); a limb with no hold and no reach
  *           folds to its rest pose
- *   reach:  { limbName: { point: [x, y, z], end?: phi } } a limb that reaches (a swat, a grab): it lets go of its
- *           hold, and the balance layer shifts the weight first
+ *   reach:  { limbName: { point: [x, y, z], end?: phi, time?, wait?, bend?, wrist?, whip? } } a limb that reaches (a
+ *           swat, a grab): it lets go of its hold, and the balance layer shifts the weight first. bend: the least
+ *           elbow (knee) flexion, rad; wrist: the last joint's target, rad; whip 0..1: proximal-to-distal servo pace
  *   crouch: 0..1 (lower the trunk), rear: radians (pitch the front up), lean: [x, z] metres (shift the trunk)
  *   look:   head yaw target (radians), neck: neck pitch target (radians, absolute) or null
  *   surface: (x, z) -> the height a free hand or foot meets there (actor frame; a roof under a swat), or null
@@ -444,15 +452,22 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
       l.support = hold && !reach ? hold[1] : goals.surface ? goals.surface(endNow[0], endNow[2]) : -1e3
       for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) delete drive.pd[j.name]
       if (target) {
-        const ik = limbIK(l, target, end, { wide: !!reach })
+        const ik = limbIK(l, target, end, { wide: !!reach, bend: reach?.bend ?? null, wrist: reach?.wrist ?? null })
         Object.assign(drive.angle, ik.angles)
         state.ready[l.name] = !ik.clamped
         // a fast reach (a swat: reach.time seconds) servos its joints to the target at that pace; so does a limb
         // that should hold and has not got there (placing a hand: 0.6 s)
         const pace = reach?.time ?? (hold && !l.contact ? 0.6 : 0)
         if (pace) {
-          const w = (2 * PI) / (2 * pace)
-          for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) drive.pd[j.name] = [w * w, 1.6 * w]
+          // a reach (not a placing) leads with the shoulder and lets the distal joints follow later and faster at
+          // the end (proximal-to-distal sequencing, the whip of a throw or a strike): the root's servo is stiffer
+          // than the elbow's, the elbow's than the wrist's (reach.whip 0..1, 0 = one pace for all)
+          const whip = reach ? (reach.whip ?? 0) : 0
+          for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) {
+            const k = j.k < 0 ? 0 : j.k
+            const w = (2 * PI) / (2 * pace * (1 + whip * (0.35 * k - 0.3)))
+            drive.pd[j.name] = [w * w, 1.6 * w]
+          }
         }
       } else {
         for (const [k2, s] of l.segments.entries()) drive.angle[l.name + k2] = s.rest

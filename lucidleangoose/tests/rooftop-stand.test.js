@@ -104,17 +104,20 @@ for (const seed of [1, 4]) {
       minClear = Infinity
     for (let i = 0; i < 60 * 120; i++) {
       scene.step(1 / 60)
-      const t = scene.ape.sim.trunk
-      minY = Math.min(minY, t.y)
-      maxY = Math.max(maxY, t.y)
-      maxXZ = Math.max(maxXZ, Math.hypot(t.x, t.z))
+      const a = scene.ape
+      const t = a.toFrame([a.sim.trunk.x, a.sim.trunk.y, a.sim.trunk.z])
+      // the trunk against the apex (frame metres): height over it, distance from its axis
+      minY = Math.min(minY, t[1] - OCS_ROOF.apex)
+      maxY = Math.max(maxY, t[1] - OCS_ROOF.apex)
+      maxXZ = Math.max(maxXZ, Math.hypot(t[0] - OCS_ROOF.centre[0], t[2] - OCS_ROOF.centre[1]))
       noHold = scene.ape.sim.limbs.some((l) => l.contact) ? 0 : noHold + 1 / 60
       longestNoHold = Math.max(longestNoHold, noHold)
       minClear = Math.min(minClear, roofDistance(OCS_ROOF, ...scene.squibb.p))
     }
-    // balance: his trunk stays at its height over the holds and over the apex, never long with no hold
-    assert.ok(minY > 7.5 && maxY < 11, 'trunk height ' + minY + '..' + maxY)
-    assert.ok(maxXZ < 8, 'trunk over the holds: ' + maxXZ)
+    // balance: crouched on a face behind the apex - his trunk between 5 m under and 2 m over the apex, within 10 m
+    // of its axis (he sits 4.5 m behind it; a swing or a regrip moves him), never long with no hold
+    assert.ok(minY > -5 && maxY < 2, 'trunk height over the apex ' + minY + '..' + maxY)
+    assert.ok(maxXZ < 10, 'trunk near the apex: ' + maxXZ)
     assert.ok(longestNoHold < 0.5, 'never off the roof: ' + longestNoHold)
     // Squibb: never inside the building (the hard constraint is the last guard; the look-ahead keeps him off)
     assert.ok(minClear > 0, 'never inside: ' + minClear)
