@@ -234,7 +234,10 @@ function debris(root) {
 // close-ups) and the far level (25 primitives), chosen each frame from his
 // height on screen in pixels (field-gpu.js calls actor.level), with hysteresis.
 const FAR_BELOW = 300,
-  NEAR_ABOVE = 340
+  NEAR_ABOVE = 340,
+  // Below this height on screen (view pixels, the last frame drawn) his anatomy and soft layers are not stepped: his
+  // limbs stop, he still moves along his route (docs/performance-audit-20261215.md, section 10).
+  STILL_BELOW = 8
 /**
  * Crumble in a world. route, start: the closed route he patrols (world units of 10 m) and the lap fraction where
  * he begins. contact: the world's contact layer (engine/contact.js): he is a body in it, its corrections push him
@@ -322,6 +325,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       if (!anatomy || !farAnatomy) return
       parent.getWorldPosition(place)
       const pixels = screenHeight(eye, place, crumbleCHeight * unit, camera, height)
+      actor.pixels = pixels
       const want = far ? pixels < NEAR_ABOVE : pixels < FAR_BELOW
       if (want !== far) {
         far = want
@@ -493,8 +497,9 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     look += flinch * flinchLook
     parent.position.copy(actor.position).multiplyScalar(unit)
     parent.rotation.y = actor.yaw
-    if (dt > 0 && !control) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
-    soft.advance(dt)
+    const still = actor.pixels < STILL_BELOW
+    if (dt > 0 && !control && !still) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
+    if (!still) soft.advance(dt)
     pose(look)
     if (body) {
       // his hands and feet in the contact layer: the anatomy's limb ends (metres, his frame, +z forward)

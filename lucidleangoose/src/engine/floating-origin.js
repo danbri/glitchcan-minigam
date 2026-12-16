@@ -72,12 +72,14 @@ export function relativeViewProjection(vp, origin, out = new Matrix4()) {
 export function rebaseMatrix(m, origin, out = new Matrix4()) {
   const e = m.elements,
     o = out.elements
-  const t = [origin.x, origin.y, origin.z]
+  const tx = origin.x,
+    ty = origin.y,
+    tz = origin.z
   for (let c = 0; c < 16; c += 4) {
     const w = e[c + 3]
-    o[c] = e[c] - t[0] * w
-    o[c + 1] = e[c + 1] - t[1] * w
-    o[c + 2] = e[c + 2] - t[2] * w
+    o[c] = e[c] - tx * w
+    o[c + 1] = e[c + 1] - ty * w
+    o[c + 2] = e[c + 2] - tz * w
     o[c + 3] = w
   }
   return out

@@ -221,8 +221,18 @@ export async function moglob(world, sun) {
   // shows only what the near water's portal keeps. Without terrain the plane
   // shows past the outer ground: no portal.
   const land = world.londonMap?.data?.land
+  // inWater below without the arrays of waterAreas (the same test, read each frame); null without terrain or land.
+  let waterAt = null
   if (terrain && land) {
     const extract = waterRects(land.flat().map((r) => r.map((v) => v / 10)), LONDON_HOLE, 20, 1).map((r) => r.map((v) => v * SCALE))
+    waterAt = (q) => {
+      const x = q.x,
+        z = q.z
+      for (const r of extract) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true
+      for (const r of terrain.waterBoxes())
+        if (x >= r[0] * SCALE && x <= r[2] * SCALE && z >= r[1] * SCALE && z <= r[3] * SCALE) return true
+      return false
+    }
     world.waterAreas = (eye) => {
       const out = [...extract]
       const x = eye.x / SCALE,
@@ -534,6 +544,7 @@ export async function moglob(world, sun) {
   // The fog is read each frame: the Night look replaces it (london.js setNight).
   // Over the water (world.waterAreas) the eye may go 8 m under the surface: the underwater view (finish fog).
   function inWater(q) {
+    if (waterAt && !world.mirror?.on) return waterAt(q)
     return !!world.waterAreas?.(q).some((r) => q.x >= r[0] && q.x <= r[2] && q.z >= r[1] && q.z <= r[3])
   }
   const globeCam = globeCamera(globe, { fog: () => world.scene.fog, below: (q) => (inWater(q) ? 8 : 0) })

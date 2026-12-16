@@ -29,7 +29,9 @@ export function createWorldGPU({ device, format, software }, depthFormat) {
   function prepare(encoder, view) {
     const { preset, world, camera, vp, width, height } = view
     world.rooks?.prepare(camera, view.economy, height)
+    // Once a frame: every mesh pass of this view (shadow, mirror, opaque, transparent; gpu-mesh.js) reads these.
     view.scene.updateMatrixWorld(true)
+    view.matricesFresh = true
     view.reflection = view.reflectionVP = null
     view.drawWater = false
     if (!preset || preset.customSky) return

@@ -828,8 +828,10 @@ export function createMeshGPU(device, format, depthFormat) {
   }
   function pipeline(m, indexed) {
     const mode = m.blending === AdditiveBlending ? 'add' : m.transparent ? 'alpha' : 'solid'
-    const key = mode + m.depthWrite + m.depthTest + (indexed ? ' rows' : '')
-    if (!pipelines.has(key)) {
+    // a number, not a string: no string is made per draw
+    const id = (indexed ? 16 : 0) + (mode === 'add' ? 8 : mode === 'alpha' ? 4 : 0) + (m.depthWrite ? 2 : 0) + (m.depthTest ? 1 : 0)
+    if (!pipelines.has(id)) {
+      const key = mode + m.depthWrite + m.depthTest + (indexed ? ' rows' : '')
       const blend =
         mode === 'solid'
           ? undefined
@@ -841,7 +843,7 @@ export function createMeshGPU(device, format, depthFormat) {
               alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
             }
       pipelines.set(
-        key,
+        id,
         device.createRenderPipeline({
           label: 'Meridian • ' + key,
           layout: pipelineLayout,
@@ -856,7 +858,7 @@ export function createMeshGPU(device, format, depthFormat) {
         }),
       )
     }
-    return pipelines.get(key)
+    return pipelines.get(id)
   }
 
   // Geometry disposal is important for streamed tiles. On removal, drop
@@ -997,9 +999,17 @@ export function createMeshGPU(device, format, depthFormat) {
   // Interleave once at upload. Three's accessors support normalized and
   // interleaved glTF input as well as plain Float32 BufferAttributes.
   // Vertices start .. start + count of the fields into data (from 0).
+  // Into one reused scratch array up to 4M floats (writeBuffer copies at once); the result is a view of it.
+  let scratch = new Float32Array(0)
   function interleave(fields, a, start, count) {
     const stride = buffers[0].arrayStride / 4
-    const data = new Float32Array(count * stride)
+    const n = count * stride
+    let data
+    if (n > 1 << 22) data = new Float32Array(n)
+    else {
+      if (scratch.length < n) scratch = new Float32Array(Math.min(1 << 22, Math.max(n, scratch.length * 1.5)) | 0)
+      data = scratch.subarray(0, n).fill(0)
+    }
     let offset = 0
     for (let j = 0; j < fields.length; j++) {
       const f = fields[j]
@@ -1028,30 +1038,34 @@ export function createMeshGPU(device, format, depthFormat) {
     return data
   }
 
+  // The drawn attributes of a geometry, in the vertex layout's order (into a reused array).
+  const FIELDS = [null, null, null, null, null, null, null, null]
+  function fieldsOf(a) {
+    FIELDS[0] = a.position
+    FIELDS[1] = a.normal
+    FIELDS[2] = a.color
+    FIELDS[3] = a.uv
+    FIELDS[4] = a.wall ?? a.paving ?? a.trait
+    FIELDS[5] = a.panel
+    FIELDS[6] = a.skinIndex
+    FIELDS[7] = a.skinWeight
+    return FIELDS
+  }
+  const versionOf = (f) => f?.data?.version ?? f?.version
+  // The record holds these attributes at these versions.
+  function holds(rec, fields) {
+    if (!rec.fields) return false
+    for (let i = 0; i < 8; i++) if (rec.fields[i] !== fields[i] || rec.version[i] !== versionOf(fields[i])) return false
+    return true
+  }
   function geometry(g, mesh) {
     const rec = cache(g)
     const a = g.attributes
-    const fields = [
-      a.position,
-      a.normal,
-      a.color,
-      a.uv,
-      a.wall ?? a.paving ?? a.trait,
-      a.panel,
-      a.skinIndex,
-      a.skinWeight,
-    ]
-    const version = fields.map((f) => f?.data?.version ?? f?.version)
+    const fields = fieldsOf(a)
     // Merged batches (mesh-batch.js) log the vertex ranges they wrote: send
     // only those when this buffer already holds the rest.
     const partial = g.userData.partial
-    if (
-      partial &&
-      rec.vertex &&
-      rec.partialBase === partial.base &&
-      rec.partialVersion >= partial.floor &&
-      fields.every((f, i) => rec.fields[i] === f && rec.version[i] === version[i])
-    ) {
+    if (partial && rec.vertex && rec.partialBase === partial.base && rec.partialVersion >= partial.floor && holds(rec, fields)) {
       if (rec.partialVersion !== partial.version) {
         const stride = buffers[0].arrayStride
         for (const e of partial.log)
@@ -1059,10 +1073,10 @@ export function createMeshGPU(device, format, depthFormat) {
             device.queue.writeBuffer(rec.vertex, e.start * stride, interleave(fields, a, e.start, e.count))
         rec.partialVersion = partial.version
       }
-    } else if (!rec.vertex || partial || fields.some((f, i) => rec.fields[i] !== f || rec.version[i] !== version[i])) {
+    } else if (!rec.vertex || partial || !holds(rec, fields)) {
       upload(rec, 'vertex', GPUBufferUsage.VERTEX, interleave(fields, a, 0, a.position.count), mesh)
-      rec.fields = fields
-      rec.version = version
+      rec.fields = fields.slice()
+      rec.version = fields.map(versionOf)
       rec.partialBase = partial?.base
       rec.partialVersion = partial?.version
     }
@@ -1081,8 +1095,7 @@ export function createMeshGPU(device, format, depthFormat) {
   // alone submits every tree, bollard and blade of grass in close-ups.
   // A batch keeps a single draw. Preserve source order unless its geometry permits reordering.
   const localVP = new Matrix4(),
-    localFrustum = new Frustum(),
-    bound = new Sphere()
+    localFrustum = new Frustum()
   // Frustum.intersectsSphere on the packed bounds, with no writes to a Sphere per instance.
   function inView(bounds, k) {
     const x = bounds[k], y = bounds[k + 1], z = bounds[k + 2], radius = bounds[k + 3]
@@ -1274,16 +1287,26 @@ export function createMeshGPU(device, format, depthFormat) {
     if (cull && !sameColor && (!partial || sameMatrix)) rec.slot.fill(0)
     // At most two writes. Skip the largest clean gap if it saves at least 4 KiB.
     let first = data.length, end = 0, gapStart = 0, gapEnd = 0
+    const mw = mesh.matrixWorld.elements,
+      ex = view.eye?.x ?? 0,
+      ey = view.eye?.y ?? 0,
+      ez = view.eye?.z ?? 0,
+      worldScale = maxDistance < Infinity ? mesh.matrixWorld.getMaxScaleOnAxis() : 1
     for (let i = 0; i < count; i++) {
       if (cull) {
         const k = i * 4
         if (rebuild) boundAt(i)
         let visible = inView(rec.bounds, k)
         if (visible && maxDistance < Infinity) {
-          bound.center.fromArray(rec.bounds, k)
-          bound.radius = rec.bounds[k + 3]
-          bound.applyMatrix4(mesh.matrixWorld)
-          visible = bound.center.distanceTo(view.eye) <= maxDistance + bound.radius
+          // Sphere.applyMatrix4 and Vector3.distanceTo in numbers: a Sphere written per instance allocates.
+          const b = rec.bounds,
+            x = b[k],
+            y = b[k + 1],
+            z = b[k + 2],
+            dx = mw[0] * x + mw[4] * y + mw[8] * z + mw[12] - ex,
+            dy = mw[1] * x + mw[5] * y + mw[9] * z + mw[13] - ey,
+            dz = mw[2] * x + mw[6] * y + mw[10] * z + mw[14] - ez
+          visible = Math.sqrt(dx * dx + dy * dy + dz * dz) <= maxDistance + b[k + 3] * worldScale
         }
         if (!visible) {
           rec.slot[i] = 0
@@ -1368,110 +1391,157 @@ export function createMeshGPU(device, format, depthFormat) {
     model = new Matrix4()
   // phase: 'opaque', 'transparent', or 'shadow' (the casters of the sun's
   // shadow map, view.vp the light's; gpu-shadow.js). Returns { draws, triangles }.
+  // The draw queue of one call: pooled entries (no objects per draw), filled by visit() from the scene.
+  const queue = [],
+    pool = []
+  let queued = 0
+  // Per-call state of visit(), enqueue() and enqueueRanges(): set at the top of draw().
+  let qView = null,
+    qPhase = undefined,
+    qShadowing = false,
+    qCamera = null,
+    qWater = null,
+    qMesh = null,
+    qG = null,
+    qDistance = 0,
+    qHemi = false,
+    qDirect = false
+  function push(mesh, m, g, first, count, distance) {
+    const e = (pool[queued] ??= { mesh: null, m: null, g: null, first: 0, count: 0, distance: 0 })
+    e.mesh = mesh
+    e.m = m
+    e.g = g
+    e.first = first
+    e.count = count
+    e.distance = distance
+    queue[queued++] = e
+  }
+  function enqueue(m, group) {
+    const g = qG
+    if (!m?.visible || (qPhase && (qPhase === 'transparent') !== m.transparent)) return
+    if (qShadowing && !casts(qMesh, m)) return
+    if (!group && g.userData.ranges && g.index) return enqueueRanges(m)
+    const range = g.drawRange
+    const first = Math.max(range.start, group?.start ?? 0)
+    const end = Math.min(
+      range.start + range.count,
+      group ? group.start + group.count : Infinity,
+      g.index?.count ?? g.attributes.position.count,
+    )
+    if (end > first) push(qMesh, m, g, first, end - first, qDistance)
+  }
+  // Index ranges with bounds (moglob-gap.js): only those in view, joined
+  // into at most RUNS draws (the smallest gaps between runs are drawn too).
+  // Ranges marked `minor` (moglob-gap.js: the smaller buildings of a square)
+  // only within g.userData.minorDistance(mirrored) world units of the eye.
+  const runStart = [],
+    runEnd = []
+  function enqueueRanges(m) {
+    const g = qG,
+      mesh = qMesh,
+      view = qView
+    let runs = 0
+    const near = g.userData.minorDistance?.(!!view.mirrored) ?? Infinity
+    for (const r of g.userData.ranges) {
+      if (!r.count) continue
+      rangeSphere.copy(r.sphere).applyMatrix4(mesh.matrixWorld)
+      if (mesh.frustumCulled && !frustum.intersectsSphere(rangeSphere)) continue
+      if (view.portal && mesh.frustumCulled && !view.portal.visible(rangeSphere)) continue
+      if (r.minor && near < Infinity && rangeSphere.center.distanceTo(view.eye) - rangeSphere.radius > near) continue
+      if (runs && runEnd[runs - 1] === r.start) runEnd[runs - 1] = r.start + r.count
+      else {
+        runStart[runs] = r.start
+        runEnd[runs++] = r.start + r.count
+      }
+    }
+    // The planar mirror (flat page only) takes one run: a little more vertex work, fewer draws.
+    const most = view.mirrored ? 1 : (g.userData.maxRuns ?? RUNS)
+    while (runs > most) {
+      let best = 1
+      for (let i = 2; i < runs; i++)
+        if (runStart[i] - runEnd[i - 1] < runStart[best] - runEnd[best - 1]) best = i
+      runEnd[best - 1] = runEnd[best]
+      for (let i = best; i + 1 < runs; i++) {
+        runStart[i] = runStart[i + 1]
+        runEnd[i] = runEnd[i + 1]
+      }
+      runs--
+    }
+    for (let i = 0; i < runs; i++) push(mesh, m, g, runStart[i], runEnd[i] - runStart[i], qDistance)
+  }
+  function visit(mesh) {
+    if (mesh.isHemisphereLight || mesh.isAmbientLight) {
+      qHemi = true
+      up.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
+      down.add(tmp.copy(mesh.groundColor ?? mesh.color).multiplyScalar(mesh.intensity))
+      return
+    }
+    if (mesh.isDirectionalLight) {
+      qDirect = true
+      sun.copy(mesh.position).sub(mesh.target.position).normalize()
+      key.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
+      return
+    }
+    if (
+      (!mesh.isMesh && !mesh.isSprite) ||
+      mesh === qWater ||
+      mesh.isReflector ||
+      mesh.splatCount != null ||
+      mesh.distanceLocal ||
+      mesh.toGraph ||
+      mesh.lucidState ||
+      mesh.program ||
+      mesh.lucidDocument ||
+      (mesh.material?.isShaderMaterial && !mesh.material.depthTest && !mesh.material.depthWrite)
+    )
+      return
+    const g = mesh.geometry
+    if (!g?.attributes?.position?.count || mesh.count === 0 || (qCamera?.layers && !mesh.layers.test(qCamera.layers)))
+      return
+    if (qShadowing && (mesh.isSprite || !castsFrom(mesh))) return
+    if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh)) return
+    const view = qView
+    // The mirror pass: only what the visible water can show (mirror-portal.js).
+    if (view.portal && mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !view.portal.visible(worldSphere(mesh)))
+      return
+    // Flat ground layers cannot show in a planar water reflection (seen from below the ground).
+    if (view.mirrored && mesh.userData.reflect === false) return
+    qMesh = mesh
+    qG = g
+    qDistance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(view.eye)
+    if (Array.isArray(mesh.material)) {
+      for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)
+    } else enqueue(mesh.material)
+  }
+  // phase: 'opaque', 'transparent', or 'shadow' (the casters of the sun's
+  // shadow map, view.vp the light's; gpu-shadow.js). Returns { draws, triangles }.
   function draw(pass, view, phase) {
     const { scene, preset = {}, vp, eye, camera, mirrored } = view
     const shadowing = phase === 'shadow'
-    scene.updateMatrixWorld(true)
+    // gpu-world.js prepare updates the world matrices once a frame (view.matricesFresh).
+    if (!view.matricesFresh) scene.updateMatrixWorld(true)
     // cullVP: the mirror pass's frustum cut down to the water in view (gpu-world.js, mirror-portal.js).
     frustum.setFromProjectionMatrix(view.cullVP ?? vp, WebGPUCoordinateSystem)
-    const queue = []
-    const water = view.world?.objects?.get('water')
     const fog = scene.fog
-    let hemi = false,
-      direct = false
     // A globe world's sun follows the instant or the up under the eye (sun-sky.js).
     const sky = view.world?.globe ? view.world.sky : null
-    sun.fromArray(sky?.sun ?? preset.sun ?? [1, 1, 1]).normalize()
+    if (sky?.sun) sun.fromArray(sky.sun).normalize()
+    else if (preset.sun) sun.fromArray(preset.sun).normalize()
+    else sun.set(1, 1, 1).normalize()
     key.set(0)
     up.set(0)
     down.set(0)
-    scene.traverseVisible((mesh) => {
-      if (mesh.isHemisphereLight || mesh.isAmbientLight) {
-        hemi = true
-        up.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
-        down.add(tmp.copy(mesh.groundColor ?? mesh.color).multiplyScalar(mesh.intensity))
-        return
-      }
-      if (mesh.isDirectionalLight) {
-        direct = true
-        sun.copy(mesh.position).sub(mesh.target.position).normalize()
-        key.add(tmp.copy(mesh.color).multiplyScalar(mesh.intensity))
-        return
-      }
-      if (
-        (!mesh.isMesh && !mesh.isSprite) ||
-        mesh === water ||
-        mesh.isReflector ||
-        mesh.splatCount != null ||
-        mesh.distanceLocal ||
-        mesh.toGraph ||
-        mesh.lucidState ||
-        mesh.program ||
-        mesh.lucidDocument ||
-        (mesh.material?.isShaderMaterial && !mesh.material.depthTest && !mesh.material.depthWrite)
-      )
-        return
-      const g = mesh.geometry
-      if (
-        !g?.attributes?.position?.count ||
-        mesh.count === 0 ||
-        (camera?.layers && !mesh.layers.test(camera.layers))
-      )
-        return
-      if (shadowing && (mesh.isSprite || !castsFrom(mesh))) return
-      if (mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !frustum.intersectsObject(mesh))
-        return
-      // The mirror pass: only what the visible water can show (mirror-portal.js).
-      if (view.portal && mesh.frustumCulled && !mesh.isSprite && !mesh.isSkinnedMesh && !view.portal.visible(worldSphere(mesh)))
-        return
-      // Flat ground layers cannot show in a planar water reflection (seen from below the ground).
-      if (view.mirrored && mesh.userData.reflect === false) return
-      const distance = center.setFromMatrixPosition(mesh.matrixWorld).distanceToSquared(eye)
-      function enqueue(m, group) {
-        if (!m?.visible || (phase && (phase === 'transparent') !== m.transparent)) return
-        if (shadowing && !casts(mesh, m)) return
-        if (!group && g.userData.ranges && g.index) return enqueueRanges(m)
-        const range = g.drawRange
-        const first = Math.max(range.start, group?.start ?? 0)
-        const end = Math.min(
-          range.start + range.count,
-          group ? group.start + group.count : Infinity,
-          g.index?.count ?? g.attributes.position.count,
-        )
-        if (end > first) queue.push({ mesh, m, g, first, count: end - first, distance })
-      }
-      // Index ranges with bounds (moglob-gap.js): only those in view, joined
-      // into at most RUNS draws (the smallest gaps between runs are drawn too).
-      // Ranges marked `minor` (moglob-gap.js: the smaller buildings of a square)
-      // only within g.userData.minorDistance(mirrored) world units of the eye.
-      function enqueueRanges(m) {
-        const runs = []
-        const near = g.userData.minorDistance?.(!!view.mirrored) ?? Infinity
-        for (const r of g.userData.ranges) {
-          if (!r.count) continue
-          rangeSphere.copy(r.sphere).applyMatrix4(mesh.matrixWorld)
-          if (mesh.frustumCulled && !frustum.intersectsSphere(rangeSphere)) continue
-          if (view.portal && mesh.frustumCulled && !view.portal.visible(rangeSphere)) continue
-          if (r.minor && near < Infinity && rangeSphere.center.distanceTo(eye) - rangeSphere.radius > near) continue
-          const last = runs[runs.length - 1]
-          if (last && last[1] === r.start) last[1] = r.start + r.count
-          else runs.push([r.start, r.start + r.count])
-        }
-        // The planar mirror (flat page only) takes one run: a little more vertex work, fewer draws.
-        const most = view.mirrored ? 1 : (g.userData.maxRuns ?? RUNS)
-        while (runs.length > most) {
-          let best = 1
-          for (let i = 2; i < runs.length; i++)
-            if (runs[i][0] - runs[i - 1][1] < runs[best][0] - runs[best - 1][1]) best = i
-          runs[best - 1][1] = runs[best][1]
-          runs.splice(best, 1)
-        }
-        for (const [first, end] of runs) queue.push({ mesh, m, g, first, count: end - first, distance })
-      }
-      if (Array.isArray(mesh.material)) {
-        for (const group of g.groups) enqueue(mesh.material[group.materialIndex], group)
-      } else enqueue(mesh.material)
-    })
+    queued = 0
+    qView = view
+    qPhase = phase
+    qShadowing = shadowing
+    qCamera = camera
+    qWater = view.world?.objects?.get('water')
+    qHemi = qDirect = false
+    scene.traverseVisible(visit)
+    const hemi = qHemi,
+      direct = qDirect
+    queue.length = queued
     // Night windows: the shares of lit rooms by use at the world's instant (night-windows.js),
     // and none at all while the eye and the looked-at point are in daylight (no cost by day).
     const clock = windowClock(view.world)
@@ -1485,12 +1555,7 @@ export function createMeshGPU(device, format, depthFormat) {
     if (!direct) key.set(0xffd5ab).multiplyScalar(sky?.light ?? preset.light ?? 3.1)
     // The emitters' radiance this frame (emissive.js): their nits through the exposure of this light and sun.
     const emitters = emitterFrame(view.world, key, up, down, sky, sun.y)
-    queue.sort(
-      (a, b) =>
-        Number(a.m.transparent) - Number(b.m.transparent) ||
-        a.mesh.renderOrder - b.mesh.renderOrder ||
-        (a.m.transparent ? b.distance - a.distance : a.m.id - b.m.id),
-    )
+    queue.sort(drawOrder)
     const origin = view.origin ?? noOrigin
     relativeViewProjection(vp, origin, relativeVP).toArray(values)
     relativeEye.subVectors(eye, origin).toArray(values, 32)
@@ -1614,8 +1679,13 @@ export function createMeshGPU(device, format, depthFormat) {
       if (kind <= 1) {
         // the gain puts a lit pane (0.62 L in buildingNight) at the window emitter's radiance (emissive.js)
         values[75] = kind === 0 && nightOn ? ((m.userData?.nightWindows ?? 0) * emitters.window) / 0.62 : 0
-        values.set(clock.gpu.subarray(0, 3), 76)
-        values.set(clock.gpu.subarray(3, 6), 72)
+        const w = clock.gpu
+        values[76] = w[0]
+        values[77] = w[1]
+        values[78] = w[2]
+        values[72] = w[3]
+        values[73] = w[4]
+        values[74] = w[5]
       } else if (kind >= 4 && kind <= 7) {
         // Drift's facades (gpu-facade.js ldnDrift): the sun's height and the lit windows' radiance (emissive.js)
         values[72] = emitterContext.sunUp
@@ -1678,6 +1748,8 @@ export function createMeshGPU(device, format, depthFormat) {
       made++
       triangles += (count / 3) * n
     }
+    // Let the pooled entries go of the meshes (streamed tiles are freed).
+    for (let i = 0; i < queued; i++) queue[i].mesh = queue[i].m = queue[i].g = null
     return { draws: made, triangles }
   }
   function dispose() {
@@ -1688,6 +1760,15 @@ export function createMeshGPU(device, format, depthFormat) {
 }
 
 // A mesh casts unless it or a parent says castShadow false in userData (terrain, ground layers).
+// Opaque before transparent, then render order; opaque by material, transparent back to front.
+function drawOrder(a, b) {
+  return (
+    Number(a.m.transparent) - Number(b.m.transparent) ||
+    a.mesh.renderOrder - b.mesh.renderOrder ||
+    (a.m.transparent ? b.distance - a.distance : a.m.id - b.m.id)
+  )
+}
+
 function castsFrom(mesh) {
   for (let o = mesh; o; o = o.parent) if (o.userData.castShadow === false) return false
   return true
