@@ -21,8 +21,14 @@ Code: [`src/engine/flight.js`](../../src/engine/flight.js) (plan, gaze, measure,
 3. **Limits are relative to the scale of motion**, hypot(height over the ground, half the range), not to metres:
    the same numbers fit 500 m and 1.2 million km. Speed 2.2, acceleration 2.0, jerk 12 per s^n; gaze 24 deg/s,
    40 deg/s^2. Measured at 60 Hz by finite differences (what a person sees), not from the analytic law.
-4. **A duration asked is a minimum.** The plan lengthens it until the measured maxima fit and the gaze is on the
-   goal (1 degree, 6 deg/s) when the last second starts. Results report the real `duration_s` and `lengthened`.
+4. **A duration asked is a minimum.** The plan lengthens it until the measured maxima fit and the gaze is near the
+   goal (3 degrees, 6 deg/s) when the last second starts. Results report the real `duration_s` and `lengthened`.
+   Anything that waits for a flight waits for `get_flight` status not `moving` (or the `goose:flight` end event),
+   never for `duration_s` (the bench's `flightEnd`, the Time and place sheet's `settle`).
+7. **The pace is local.** Cruise at `V_PACE`, slower only where the path curves or the look turns (the slow-down
+   m(S) in `planFlight`). Do not slow the whole flight for one sharp part: that was the old cause of long flights.
+8. **A person starts a flight without the console**: `fly=1` in a link (`flyLink` in time-place.js), the multiverse
+   map's Go, the Time and place sheet (views, search results, shots: `fly_to`), the long-press card's "Fly here".
 5. **Reduced motion and headsets cut** (headset: behind `xr.blink`). Never rotate the user's head in XR.
 6. **A tap stops, a drag looks.** The world tools no longer stop on pointerdown; navigation.js decides.
 
@@ -56,7 +62,44 @@ Code: [`src/engine/flight.js`](../../src/engine/flight.js) (plan, gaze, measure,
 - Browser strips on SwiftShader: the page draws two frames a second, so a 13 s flight was over after two
   screenshots. The capture pauses the flight (`run.pause`) at each frame's progress.
 
-## Not done (see the doc, section 9)
+## Mistakes and findings of the second pass (2026-12-16), and what fixed each
 
-Sun and water as scenic subjects; Moglob's cell tiles as a clearance source; a link that starts a flight; shorter
-default durations if the owner finds 12 to 14 s for 500 m too slow.
+- Flights were long because one sharp part set the pace of the whole flight: the measured maxima lengthened the
+  time law uniformly (Stromboli: a 1.79 acceleration peak where the heading turns at 100 km made all 25.9 s slow;
+  Saturn: an 88 deg/s swing of the goal in the last seconds made it 52 s). A local pace (a slow-down m(S) from the
+  path's curvature, jerk and the look's turn, eroded, slope-limited in m^2 by the acceleration, blurred; the time
+  law runs in P = integral dS / m and S(P) is a C2 spline) gave 11.4 / 18.4 / 20.7 / 29.1 s for the four test
+  flights (were 12.2 / 25.9 / 21.7 / 52.0). The limits are unchanged.
+- The pace's second differences at the path's ends read the clamped samples past the end (a fake huge curvature):
+  the flight crept for 4 s. Keep every stencil inside the path.
+- A slow-down that changes fast is a tangential acceleration: (m V)^2 may change at most 2 a per unit S.
+- Ramps of 28 % of the flight wasted time once the cruise was local: 15 %.
+- The settle check of 1 degree was stricter than needed: the residual is mostly parallax (the goal from the eye a
+  second before the end), and a smootherstep over 1 s of 3 degrees is 5.6 deg/s and 17 deg/s^2. 3 degrees.
+- The gaze lead (1 s, the look of the plan 1 s ahead; Land and Lee 1994: drivers look into a bend before they
+  steer) does not shorten a flight; it makes the view turn into a turn. It fades out before the settle, or the end's
+  parallax shows as a residual.
+- A U-turn of the view (the street flight) is bound by 180 degrees at 24 deg/s: about 7.5 s plus the ramps. Neither
+  a flatter turn profile nor a later hop turn helped (tried: 11.3 to 14 s). Only a faster gaze limit would, and that
+  needs a published source.
+- `flyAndMeasure`'s last frame did not land on T: the end error was a few 1e-6 degrees by chance. It steps at T now.
+- Waypoints: a turn of the planned look swings the eye round each waypoint (the eye is the centre less the look
+  times the range). Turn the look toward the eye's track in the gaze only (`lookAt`), never in the path.
+- Saturn: the view centre between Titan and Saturn is empty space (black frames at 72 % and 86 %). Toward an end far
+  off the ground the look turns to the end's target as the eye climbs (from 1/1000 of that height to 4 %).
+- `get_flight` after a Drift City trip reported the last flight of another world (the Stromboli flight's 3842 m at
+  the end of the Titan strip: the page had not reloaded, only its hash changed). The last flight is per world now
+  (`world.lastFlight`).
+- Captures on SwiftShader: one slow frame jumped a flight from 50 % to 100 % (a frame of several seconds is a big dt).
+  The capture runs the flight's clock at a tenth (`run.rate = 0.1`, flight-run.js) and pauses at each frame; the
+  flight is the same, slower on the wall clock.
+- A check of a `fly=1` link read `get_flight` as soon as the world object existed and saw `idle`: Moglob applies the
+  link only when the world reports loaded (first tiles in, 45 s on SwiftShader). Wait for `get_flight` to leave
+  `idle`, then for `arrived`. The same check of `open()` must wait for a NEW world after a hash change, or it reads
+  the world before.
+- Drift City's go_to ignored reduced motion and the headset (only `animate: false` made a cut). It cuts now.
+
+## Not done (see the doc, sections 9 and 10)
+
+Moglob's cell tiles as a clearance source; water as named features from the knowledge graph (the water sights are
+six fixed points round Canary Wharf); a share button that makes a flying link of the view.
