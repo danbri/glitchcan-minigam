@@ -519,7 +519,10 @@ function planRules(phrases, voice, table, opts = {}) {
     // A voiced stop after a nasal whose velum shut early (velumShut): release noise and transient x nasStopRel (CMU ARCTIC
     // /d/ after a nasal: 1-8 kHz release rise 28-32 dB bdl, 16-22 slt; the engine's 47-58).
     const nasRel = c.manner === 'stop' && c.voiced && s.prev && CONS[s.prev.p]?.manner === 'nasal' && velumShutFor(s) < 0 ? K.nasStopRel : 1
-    const relG = c.release * K.stopRelease * lipN * pG * nasRel
+    // Release noise and transient by place (tGain, dGain, tdCoda, kGain, bGain; skill: "Stop releases"): 1 = old.
+    const coda0 = c.manner === 'stop' && (!s.next || s.next.word !== s.word) && !(s.next && s.next.isV && s.next.phrase === s.phrase)
+    const plG = c.manner !== 'stop' || c.flap ? 1 : c.place === 'alveolar' ? (c.voiced ? K.dGain : K.tGain) * (coda0 ? K.tdCoda : 1) : s.p === 'K' ? K.kGain : s.p === 'B' ? K.bGain : 1
+    const relG = c.release * K.stopRelease * lipN * pG * nasRel * plG
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -567,7 +570,7 @@ function planRules(phrases, voice, table, opts = {}) {
           ...(gcl > 0 ? { gclose: gcl } : {}),
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * plG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
@@ -609,7 +612,10 @@ function planRules(phrases, voice, table, opts = {}) {
         if (!c.voiced) {
           const vot = s.vot || 0
           add(tr, 3, { s: { voicing: 0, aspiration: 0, abduct: 1, fricGain: relG } })
-          add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
+          if (K.votAbduct >= 0) {
+            add(tr + vot * K.relFric, 3, { s: { fricGain: 0 } })
+            add(tr + vot * K.votAbduct, 3, { s: { abduct: 0 } })
+          } else add(tr + vot * K.relFric, 3, { s: { abduct: 0, fricGain: 0 } })
           add(t1, 3, { s: { voicing: 1, aspiration: asp } })
         } else {
           add(t1, 3, { s: { fricGain: relG * K.vRel * (c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1), abduct: 0 } })
