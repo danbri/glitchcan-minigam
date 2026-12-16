@@ -23,6 +23,21 @@ const DOWN_G = Object.freeze([0, -G, 0])
 const UNIT = Object.freeze([Object.freeze([1, 0, 0]), Object.freeze([0, 1, 0]), Object.freeze([0, 0, 1])])
 const AXES = ['x', 'y', 'z']
 
+/** Neutral foot at mid-stance, seen from touchdown. Integrate forward speed along the turning arc about the pivot. */
+export function foothold(x, z, travel, angle, px, pz, out) {
+  if (abs(angle) < 1e-6) {
+    out[0] = x
+    out[1] = z + travel
+  } else {
+    // Bound the forecast as speed approaches zero during a pivot.
+    angle = max(-PI / 4, min(PI / 4, angle))
+    const c = cos(angle), s = sin(angle), radius = travel / angle
+    out[0] = px + c * (x - px) + s * (z - pz) + radius * (1 - c)
+    out[1] = pz - s * (x - px) + c * (z - pz) + radius * s
+  }
+  return out
+}
+
 /** Materials: mass density (kg/m^3), natural frequency (Hz) of a particle on its link, damping ratio. */
 export const MATERIALS = Object.freeze({
   bone: TISSUES.bone,
@@ -1030,7 +1045,10 @@ export function createAnatomy(body, { soft = null } = {}) {
     const S = gait.stride * D
     const T = (1 - D) * gait.stride // ground travel over the swing (m), the end velocity in units of u
     const v0 = -T * Math.sign(speed || 0)
-    const z0 = sw.z, z1 = trunk.z + limb.neutral[2] + (S / 2) * Math.sign(speed || 0)
+    const travel = (S / 2) * Math.sign(speed || 0)
+    const angle = limb.ab && speed ? gTurn * travel / speed : 0
+    foothold(trunk.x + limb.neutral[0], trunk.z + limb.neutral[2], travel, angle, gPx, gPz, swTarget)
+    const z0 = sw.z, z1 = swTarget[1]
     // the first `swingClear` of the swing lifts the end straight up off the ground (it moves with the ground), then a
     // cubic Hermite to the foothold with the ground's velocity at both ends
     const c = o.swingClear
@@ -1041,7 +1059,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       z = (2 * w3 - 3 * w2 + 1) * p0 + (w3 - 2 * w2 + w) * m + (-2 * w3 + 3 * w2) * z1 + (w3 - w2) * m
     }
     const u2 = u * u
-    const x = sw.x + (trunk.x + limb.neutral[0] - sw.x) * (u2 * (3 - 2 * u))
+    const x = sw.x + (swTarget[0] - sw.x) * (u2 * (3 - 2 * u))
     const H = max(o.liftMin * stanceSpan, min(o.liftMax * stanceSpan, o.lift * S))
     // the lift: up to H by `peak` of the swing (sin), down again by its end (cos): early, so the end clears first
     const a = o.peak
@@ -1058,7 +1076,11 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (let q = 0; q < 3; q++) stDx[q] = swTarget[q] - endR[q]
     const cap = o.swingReach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
     if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
-    chainTargets(limb, 0)
+    // Unload the extensors and flex the leg at lift-off. A negative load asks for an upward pull through the
+    // same muscle moment arms. It applies no external force to the foot.
+    const since = u0 * T / max(abs(speed), 0.01)
+    const pulse = o.liftForce && o.liftTime && since < o.liftTime ? (1 - since / o.liftTime) * o.liftForce : 0
+    chainTargets(limb, -pulse * M * G)
   }
   // the share of the gait cycle in which at least one limb is in its stance (union of [offset, offset + duty) mod 1)
   const cover = new Uint8Array(100)
@@ -1109,6 +1131,10 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (solveOpts.swing && level >= 0.1 && l.phase >= gait.duty) {
         if (!l.sw) l.sw = { x: l.end[0], z: l.end[2] }
         swingTargets(l, speed)
+      } else if (solveOpts.landing && level >= 0.1 && l.phase < gait.duty && W > 0) {
+        // The gait clock reached stance before the foot did. Keep extending to the surface with the stance
+        // controller. The limb contributes no weight share until it actually touches.
+        stanceTargets(l, l.cp ?? l.points[l.segments.length], solveOpts.landing * M * G, lean)
       } else for (const j of l.cj) j.stance = NaN
       // a free limb's joints: extra viscosity (o.swingDamping times the joint damping), against the reflex loop's
       // ringing in the swing

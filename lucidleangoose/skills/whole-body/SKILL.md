@@ -167,3 +167,13 @@ second pass; the loris does not. Measure with `scripts/stance-contact.mjs` (slip
 - Tried and dropped (2026-12-16): a "seek" stance option (a stance end with no contact keeps reaching down along the
   swing's last target): it removed the second touchdown in one trace but not on average.
 
+
+### Stance handover and turns (fox, docs/fox-body-20261216.md §9)
+
+- A foot can touch in late swing, or remain above ground when the clock enters stance. Use `accept` for the
+  first and `landing` (extension command in body weights) for the second. Never include an airborne limb in
+  the weight sum. `liftForce` in body weights decays over `liftTime` seconds through the chain at lift-off.
+  These are muscle requests. Check flight, standing and the friction cone when changing them.
+- Predict the mid-stance foot on the turning arc with `foothold` in both simulation and drawing. Limit stance
+  duration to the reach across the turn. Mirror the entire rest-plus-offset before world placement. A misplaced
+  mirror can look correct on a straight track. Test both turn signs.

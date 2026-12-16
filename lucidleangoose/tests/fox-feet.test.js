@@ -17,3 +17,26 @@ for (const size of [1, 4])
       assert.ok(r.touchdowns < 1.2, what)
     }
   })
+
+for (const size of [1, 4]) {
+  test(`size ${size}: simulated paws clear the ground and land once at both gallops`, () => {
+    for (const simSpeed of [3, 4.5]) {
+      const r = stanceSlip({ size, simSpeed, seconds: 4, opts: { plant: false } })
+      const what = JSON.stringify(r)
+      assert.ok(r.stances >= 24, what)
+      assert.ok(r.duty > 0.2 && r.duty < 0.45, what)
+      assert.ok(r.slip < 0.05 && r.touchdowns <= 1.05, what)
+    }
+  })
+
+  test(`size ${size}: simulated and drawn paws hold on a tight curve in either direction`, () => {
+    for (const turn of [-0.8, 0.8]) {
+      for (const plant of [false, true]) {
+        const r = stanceSlip({ size, simSpeed: 0.5, turn, seconds: 4, opts: { plant } })
+        const what = JSON.stringify({ plant, ...r })
+        assert.ok(r.stances >= 6, what)
+        assert.ok(r.slip < 0.05 && r.touchdowns <= 1.1, what)
+      }
+    }
+  })
+}

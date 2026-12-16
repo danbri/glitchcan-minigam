@@ -65,7 +65,7 @@ function pawTracker(fb, actor) {
       last[i] = l.phase
       const [key, rest, side] = paw[i]
       const o = ch[key]
-      const lx = size * side * (o[0] + FOX_REST[rest][0] * side),
+      const lx = size * side * (o[0] + FOX_REST[rest][0]),
         lz = size * (o[2] + FOX_REST[rest][2])
       // touching: the drawn pad within 5 mm (x size) of the ground under the actor
       if (o[1] > 0.005 || fb.goals.airborne) {

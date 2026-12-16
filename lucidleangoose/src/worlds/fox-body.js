@@ -9,7 +9,7 @@
 // forward speed). Metres of the sparring fox (0.4 m at the shoulder, 6 kg); a pack fox (size 4) runs the same
 // body in its own time (Froude: dt / sqrt(size), speed / sqrt(size)) and is drawn 4 times larger.
 // Docs: docs/fox-body-20261216.md; skills: skills/tetrapods/SKILL.md (the fox), skills/whole-body/SKILL.md.
-import { createAnatomy } from '../engine/characters/anatomy.js'
+import { createAnatomy, foothold } from '../engine/characters/anatomy.js'
 import { tetrapodBody, individual, withAbduction } from '../engine/characters/tetrapod.js'
 import { readAnatomy } from '../engine/characters/anatomy-view.js'
 import { sparPose } from './spar-body.js'
@@ -156,7 +156,10 @@ export const RED_FOX = Object.freeze({ ...FOX_SPEC, muscle: { ...FOX_SPEC.muscle
 // The stance contact (anatomy.js body.contact.solve: a planted paw holds in the world, the stance legs carry the
 // weight through their joints and muscles, the swing follows a planned path); false: the older penalty springs.
 // Values measured with scripts/fox-slip.mjs --sim (docs/ground-contact-20261216.md; skill whole-body, "Stance contact")
-export const FOX_SOLVE = Object.freeze({ iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 20, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
+export const FOX_SOLVE = Object.freeze({
+  iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 20, reflex: 0.35, null: 0.3, profile: 1, press: 0,
+  swing: true, lead: 0, accept: 0.7, landing: 0.5, liftTime: 0.03, liftForce: 0.6,
+})
 
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
 // limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
@@ -236,7 +239,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   const goals = { gait: 'trot', speed: 0, crouch: 0, stretch: 0, curl: 0, rear: 0, reach: 0, held: 0, airborne: false, limp: 0, bite: 0 }
   const tone0 = body.tone,
     reflex0 = body.reflex
-  let gaitMix = -1
+  let gaitMix = -1, straightStride = 0
   // the gait's offsets, duty, stride and the first joints' sweep, by the speed (m/s of the sparring fox)
   function setGait(v) {
     const x = clamp(v, 0, GAITS[GAITS.length - 1].at)
@@ -251,13 +254,12 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     u = u * u * (3 - 2 * u)
     const g = body.gait
     g.duty = a.duty + (b.duty - a.duty) * u
-    g.stride = (a.stride + (b.stride - a.stride) * u) * ind.stride
+    straightStride = (a.stride + (b.stride - a.stride) * u) * ind.stride
     limbs.forEach((l, i) => {
       // the offset's change takes the short way round the cycle
       let d = b.offsets[i] - a.offsets[i]
       d -= Math.round(d)
       l.offset = a.offsets[i] + d * u
-      l.segments[0].sweep = (g.stride * g.duty) / (2 * chainOf[i])
     })
     goals.gait = x < 0.35 ? 'walk' : x < 2 ? 'trot' : 'gallop'
   }
@@ -468,7 +470,10 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         const u = clamp((l.phase - D) / (1 - D)),
           e = u * u * (3 - 2 * u)
         // the next foothold: the neutral paw half a stance ahead (actor frame now, in the world)
-        toWorld(l.attach[0], nf.z + S / 2, W)
+        const travel = Math.sign(input.speed) * S / 2
+        const angle = input.speed ? input.turn * travel / input.speed : 0
+        foothold(l.attach[0], nf.z, travel, angle, 0, -MID_Z, W)
+        toWorld(W[0], W[1], W)
         st.fx = W[0]
         st.fz = W[1]
         toActor(st.sx + (W[0] - st.sx) * e, st.sz + (W[1] - st.sz) * e, W)
@@ -646,6 +651,15 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
       lastYaw = yawNow
       // (a turn faster than 6 rad/s is a snap of the fight's script, not a walk: the paws are not carried round)
       input.turn = goals.airborne ? 0 : clamp((dy / dt) * k, -6, 6)
+      const g = body.gait
+      // Shorten a turning step to at most half a radian per stance, within twice the straight cadence.
+      const stride = input.turn && input.speed
+        ? clamp(0.5 * Math.abs(input.speed / input.turn) / g.duty, straightStride / 2, straightStride)
+        : straightStride
+      if (g.stride !== stride) {
+        g.stride = stride
+        for (let i = 0; i < limbs.length; i++) limbs[i].segments[0].sweep = stride * g.duty / (2 * chainOf[i])
+      }
       sim.step(min(0.05, dt) / k, input)
       if (planted) plantPaws(min(0.05, dt) / k)
     },
