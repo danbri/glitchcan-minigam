@@ -1,3 +1,4 @@
+import { crowdCoverage } from './crowd-coverage.js'
 import { sceneOutputWGSL } from './scene-output.js'
 import { NEAR_Z } from './depth.js'
 import { materialSource } from './materials.js'
@@ -74,15 +75,11 @@ fn spin(q:vec4f,v:vec3f)->vec3f {
   return v + 2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
 }
 fn unit(p:vec3f)->vec3f {return p*inverseSqrt(max(1e-18,dot(p,p)));}
-// A dithered cross-fade of a region (Range lower.w; characters/body.js): w > 0 keeps the share w of the surface
-// points, w < 0 the rest after the share -w. The hash is of the point in the actor's frame, so both eyes of a
-// headset keep the same points (a screen pattern would differ between the eyes). The cells are about a pixel
-// (the footprint at p, rounded up to a power of two so both eyes round alike; 2 mm at least): a fine grain that
-// reads as a blend, not the 2 cm blocks of a fixed cell, which showed as speckle on a near person.
+${crowdCoverage}
+// Positive codes keep the low share. Negative codes keep the rest.
 fn ditherCut(w:f32,p:vec3f,eye:vec3f)->bool{
  if(w==0. || w>=2.){return false;}
- let cell=exp2(ceil(log2(max(.002,1.5*length(p-eye)*camera.control.y))));
- let h=fract(sin(dot(floor(p/cell),vec3f(12.9898,78.233,37.719)))*43758.5453);
+ let h=crowdSample(p,eye);
  return select(h>=w,h<-w,w<0.);
 }
 // The x-ray skin (the anatomy panel, docs/anatomy-panel-20261215.md): a region whose lower.w is 2 + a base
