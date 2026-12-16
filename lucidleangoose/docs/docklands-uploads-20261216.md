@@ -43,3 +43,23 @@ A separate Node exercise with two 19,000-instance batches and a moving eye took 
 frustum change and 1.09 ms after (300 frames after 150 warmup frames, recording device, shared host).
 The host load changed during these runs. Treat the times as a local check only. The scene allocation
 saving from the plane test has not been measured.
+
+## In the street view
+
+[Isolated upload run](perf-census-20261216/2026-12-16-6865662-census-slots.json). The bench stamped its
+checkout at 6865662. The only source change in that checkout was the instance upload code of 6ffa4d7.
+It predates the packed plane test and district governor changes. Run with local map and terrain files,
+`node scripts/bench.mjs --census --only cw-street --tiers quest --settle-cap 240`.
+
+| Quest tier in Chromium, four frames | Baseline | Changed instance slots |
+| --- | ---: | ---: |
+| Triangles, median | 783,157 | 783,261 |
+| Uploaded bytes, median | 884,624 | 869,808 |
+| Uploaded bytes, maximum | 1,084,064 | 2,894,004 |
+| Sampled allocation in instances, KiB/frame | 2,041 | 2,117 |
+
+The second run reached the time cap before the bench confirmed quiet streaming. Both runs reported two
+missing resources (HTTP 404). There is no evidence yet for a material whole-frame saving in this view.
+Uploads still exceed 512 KiB. The largest instance write in the representative frame still covered 265 KiB.
+Next, measure how many meshes change their source versions each frame and where the first differing slot
+falls. A change near the front can force almost a full write even with this cache.
