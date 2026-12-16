@@ -84,3 +84,27 @@ Uploads were 945 KiB, still above 512 KiB. The gate checks medians. One peak rea
 triangles, 7,882 over the target. The main pass peaked at 530,964. A 1,024 × 1,024 shadow pass
 also ran during these four frames. The report stores a pass list only for a frame at the median
 draw count. Capture the peak frame's pass list before attributing the full increase to shadows.
+
+## Integrated release check
+
+[Eight frames and the allocation profile](perf-census-20261216/2026-12-16-ab56f91-census-integrated.json)
+at ab56f91 include the full source behind fafb90e5, the tightened gate and a pass list for the peak frame.
+The source map build used all six cells, Chromium 156 and SwiftShader. The stream passed the quiet check after
+107 seconds. There were no page errors. Repeat with the same environment variables as above.
+
+```
+node scripts/bench.mjs --census --only cw-street --tiers quest --settle-cap 500 --verbose --frames 8 --tag integrated
+```
+
+| Quest tier | Median | Maximum |
+| --- | ---: | ---: |
+| All triangles per eye | 567,944 | 761,222 |
+| Main pass triangles | 523,358 | 530,964 |
+| Upload bytes | 966,232 | 1,085,264 |
+
+The peak frame had **570,332** triangles outside the shadow pass. The 1,024 × 1,024 sun shadow map added
+**190,890** triangles in 24 draws. That frame exceeded the target by 11,222 triangles. The median gate
+passed with 81 draws and the existing upload exception. Its result cannot guarantee a peak or headset rate.
+Check which distant casters contribute to the sun map. Reducing map resolution alone cannot remove triangles.
+Compare the same low sun, stationary camera and a turning camera before changing shadow coverage. Check the
+periphery and contact shadows in both eyes. See [allocation and upload costs](docklands-uploads-20261216.md).

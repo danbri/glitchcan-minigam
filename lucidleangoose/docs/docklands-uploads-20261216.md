@@ -63,3 +63,19 @@ missing resources (HTTP 404). There is no evidence yet for a material whole-fram
 Uploads still exceed 512 KiB. The largest instance write in the representative frame still covered 265 KiB.
 Next, measure how many meshes change their source versions each frame and where the first differing slot
 falls. A change near the front can force almost a full write even with this cache.
+
+## Integrated release with six cells
+
+[The profile at ab56f91](perf-census-20261216/2026-12-16-ab56f91-census-integrated.json)
+uses the [street command](street-budget-20261216.md#integrated-release-check). The eight measured frames
+had a median upload of 944 KiB against 512 KiB. The frame at the median draw count includes an unlabelled
+272.2 KiB upload, 198.1 KiB of field parameters and an unlabelled 173.5 KiB upload. Label the buffers before
+assigning them to a scene or assuming a cause.
+
+The separate four-frame allocation sample was 6,941.5 KiB per frame. Of this, 4,173.7 KiB (60%) came from
+`characters/anatomy.js`. The largest functions were `chainLoads` (1,492.55), `motor` (1,248.48) and
+`solvedSubstep` (440.27), all in KiB per frame. `gpu-mesh.js` accounted for 164.09. These samples include
+collected objects. They identify functions, with no attribution to individual expressions. Two different map
+fixtures and actor states preclude a direct saving estimate from the earlier run. Start with a fixed actor and
+compare allocations, pose, force and contact traces before and after changing the inner loops. Check the same
+scenario again with all six cells present.

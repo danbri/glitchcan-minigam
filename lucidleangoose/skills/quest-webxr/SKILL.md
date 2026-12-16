@@ -382,11 +382,13 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   sampling mapped through source maps to systems. **Counts are exact and the same on a Quest; times are software
   and relative only.** `npm run perf:gate` runs the gate scenarios at the quest tier and exits 1 on a regression.
   Record: docs/performance-audit-20261215.md; raw results docs/perf-census-20261216/.
-- **Read the counts, not the frame rate.** On 2026-12-16 every quest view was under 120 draws, 8 passes and 12 field
-  steps per pixel, and all but one under 750K triangles: the fully streamed Docklands street view drew 786K with the
-  governor's drawn scale at its limit (the characters, buildings, wharf detail and gap layers do not scale). Count
-  after streaming is quiet: mid-stream the same view counted 690K. Also over: uploads (street batches re-pack their visible instances on
-  every eye move, 1.3-2.0 MB a frame; the fox fur 1 MB) and JS allocation (7-9 MB a frame in Docklands).
+- **Street census** (2026-12-16, docs/street-budget-20261216.md). Wait for the stream to settle and check
+  all six cell indexes. The baseline drew 783K triangles. The governor now scales the street layers.
+  In the integrated run the median was 568K. One frame reached 761K with 191K in the sun shadow map.
+  The gate uses medians. Inspect `gpu.peak_triangle_pass_list` for passes in the most expensive frame by
+  triangle count. `gpu.pass_list` and `gpu.uploads_kb` describe the frame at the median draw count.
+  Never add separate maxima. The median upload was 944 KiB and the allocation profile sampled 6.8 MiB
+  per frame, 60% in anatomy. For headset timing, test on the device.
 - **Street instances** (2026-12-16, docs/docklands-uploads-20261216.md). Test the exact frustum of each eye.
   Reuse packed data only for an unchanged source at the same offset. A turn can keep the count and replace every
   instance. Check each changed tile against the batch log and invalidate the whole cache after log rollover.
