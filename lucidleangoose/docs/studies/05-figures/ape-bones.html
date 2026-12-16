@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crumb’s limb proportions · Lucid Goose</title>
+  <style>
+    * { box-sizing: border-box }
+    :root {
+      color-scheme: light;
+      --paper: #faf5eb;
+      --ink: #35261e;
+      --muted: #624e40;
+      --line: #cbbca8;
+      --accent: #8b391e;
+      --arm: #a33722;
+      --leg: #146963;
+    }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 Georgia, serif }
+    main { width: min(94%, 1140px); margin: auto; padding: 1.3rem 0 2.8rem }
+    a { color: var(--accent); text-underline-offset: .2em }
+    nav, .legend, .readings, label, button { font: 500 .86rem/1.4 system-ui, sans-serif }
+    nav { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .11em }
+    nav a { color: inherit }
+    header { padding: 1.35rem 0 1.25rem }
+    h1 { margin: 0; font: normal clamp(2.25rem, 5.5vw, 4.6rem)/1 Georgia, serif; letter-spacing: -.05em }
+    header p { margin: .55rem 0 0; color: var(--muted); font-style: italic; font-size: 1.1rem }
+    .study { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); gap: clamp(1rem, 3.2vw, 2.65rem); align-items: start }
+    figure { margin: 0 }
+    .plate { position: relative; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 2px 4px #4522001c }
+    img { display: block; width: 100%; height: auto }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+    .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .65rem; color: var(--muted) }
+    .legend span { display: inline-flex; align-items: center; gap: .38rem }
+    .legend span::before { content: ''; width: 1.1rem; border-top: 3px solid }
+    .legend .arm::before { border-color: var(--arm) }
+    .legend .leg::before { border-color: var(--leg) }
+    .legend .axis::before { border-top-style: dashed }
+    h2 { margin: 0 0 .5rem; font: normal clamp(1.65rem, 3.2vw, 2.35rem)/1.12 Georgia, serif; letter-spacing: -.035em }
+    p { margin: 0 0 .85rem }
+    .controls { border-block: 1px solid var(--line); margin: 1.15rem 0; padding: .9rem 0 }
+    input[type=range] { display: block; width: 100%; min-height: 38px; margin: .15rem 0 .45rem; accent-color: var(--accent) }
+    .presets { display: flex; flex-wrap: wrap; gap: .4rem }
+    button { min-height: 42px; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 2px; color: inherit; background: transparent; cursor: pointer }
+    button:hover:enabled { border-color: var(--accent) }
+    button[aria-pressed=true] { color: #fff6e6; background: var(--ink); border-color: var(--ink) }
+    button:disabled { cursor: default }
+    :focus-visible { outline: 3px solid #995024; outline-offset: 3px }
+    .readings { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin: .9rem 0 0; color: var(--muted) }
+    .reading { display: block }
+    output { display: block; margin-bottom: .12rem; font: normal 1.65rem/1.05 Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums }
+    .sources { color: var(--muted); font: .87rem/1.5 system-ui, sans-serif }
+    @media (max-width: 720px) {
+      main { padding-top: .85rem }
+      nav { font-size: .73rem }
+      .study { grid-template-columns: 1fr }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Study navigation">
+      <a href="./index.html">Figure studies</a>
+      <a href="./studio.html?view=ape">View Crumb in 3D</a>
+    </nav>
+    <header>
+      <h1>Crumb’s limb proportions</h1>
+      <p>A side view of Crumb’s right arm and leg</p>
+    </header>
+    <div class="study">
+      <figure>
+        <div class="plate">
+          <img src="./ape-bones.png" width="900" height="800" alt="Crumb seen from the right, facing to the right with bent knees and knuckles near the ground.">
+          <canvas id="overlay" width="900" height="800" aria-hidden="true"></canvas>
+        </div>
+        <figcaption class="legend">
+          <span class="arm">Arm and hand</span>
+          <span class="leg">Leg and foot</span>
+          <span class="axis">Spine axis</span>
+        </figcaption>
+      </figure>
+      <section aria-labelledby="study-heading">
+        <h2 id="study-heading">Shorten the arm</h2>
+        <p>Crumb’s arm segments total 1.06 m and the leg segments 0.70 m. That gives an index of 151.06. A published comparison gives 116 for the western gorilla.</p>
+        <div class="controls">
+          <label for="index">Intermembral index</label>
+          <input id="index" type="range" min="110" max="151.06382978723403" value="151.06382978723403" step="any" aria-describedby="pose" disabled>
+          <div class="presets">
+            <button id="current" type="button" aria-pressed="true" disabled>Crumb’s current index</button>
+            <button id="reference" type="button" aria-pressed="false" disabled>Test 116</button>
+          </div>
+          <div class="readings">
+            <label class="reading"><output id="index-value" for="index">151.06</output>Selected index</label>
+            <label class="reading"><output id="rise" for="index">0.0 cm</output>Theoretical knuckle rise</label>
+          </div>
+          <p id="error" role="status" hidden>The joint overlay could not load.</p>
+          <noscript><p>Enable JavaScript to move the joint overlay.</p></noscript>
+        </div>
+        <p id="pose">At 116, the knuckles would rise about 24.5 cm. The calculation keeps the silhouette and joint angles fixed. The dashed arm shows Crumb’s original reach.</p>
+        <p>The index is arm length divided by leg length, multiplied by 100. The model uses shoulder to elbow to wrist and hip to knee to ankle as rough proxies for long-bone lengths. The hand and foot are outside the calculation.</p>
+        <p class="sources"><a href="https://en.wikipedia.org/wiki/Intermembral_index#Primate_species">Primate comparison table citing Fleagle</a> · <a href="https://doi.org/10.1007/s10329-026-01300-0">Further anatomical reference</a></p>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    const range = document.querySelector('#index')
+    const current = document.querySelector('#current')
+    const reference = document.querySelector('#reference')
+    const indexValue = document.querySelector('#index-value')
+    const riseValue = document.querySelector('#rise')
+    const canvas = document.querySelector('#overlay')
+    const context = canvas.getContext('2d')
+    const colours = getComputedStyle(document.documentElement)
+    const armInk = colours.getPropertyValue('--arm').trim()
+    const legInk = colours.getPropertyValue('--leg').trim()
+    const chalk = '#fff6e6'
+
+    function line(points, ink, width, dash = []) {
+      context.beginPath()
+      context.setLineDash(dash)
+      context.moveTo(...points[0])
+      for (const point of points.slice(1)) context.lineTo(...point)
+      context.lineWidth = width
+      context.strokeStyle = ink
+      context.stroke()
+    }
+
+    function chain(points, ink) {
+      const longBones = points.slice(0, 3)
+      const end = points.slice(2)
+      line(longBones, chalk, 8)
+      line(end, chalk, 5)
+      line(longBones, ink, 5)
+      line(end, ink, 2.5)
+      points.forEach(([x, y], index) => {
+        context.beginPath()
+        context.arc(x, y, index === 3 ? 3.5 : 5.5, 0, 2 * Math.PI)
+        context.fillStyle = chalk
+        context.fill()
+        context.lineWidth = 2.5
+        context.strokeStyle = ink
+        context.stroke()
+      })
+    }
+
+    async function load() {
+      const response = await fetch('./ape-bones.json')
+      if (!response.ok) throw new Error('Missing joint measurements')
+      const { camera, lengths, reference: gorilla, arm, leg } = await response.json()
+      const project = ([, y, z]) => [camera.originX + z * camera.px, camera.floor - y * camera.px]
+      const originalArm = arm.map(project)
+      const projectedLeg = leg.map(project)
+      const [shoulder, elbow, wrist, hand] = arm
+
+      canvas.width = camera.w
+      canvas.height = camera.h
+      context.lineCap = 'round'
+      context.lineJoin = 'round'
+      range.max = lengths.index
+
+      function draw() {
+        const index = range.valueAsNumber
+        const scale = index / lengths.index
+        const shorten = point => point.map((coordinate, axis) => shoulder[axis] + (coordinate - shoulder[axis]) * scale)
+        const adjustedWrist = shorten(wrist)
+        const adjustedHand = hand.map((coordinate, axis) => coordinate + adjustedWrist[axis] - wrist[axis])
+        const adjustedArm = [shoulder, shorten(elbow), adjustedWrist, adjustedHand].map(project)
+        const rise = (shoulder[1] - wrist[1]) * (1 - scale) * 100
+        const atCurrent = index === lengths.index
+
+        context.clearRect(0, 0, camera.w, camera.h)
+        line([projectedLeg[0], originalArm[0]], '#fff6e69c', 3, [8, 9])
+        if (!atCurrent) line(originalArm, '#fff6e6b8', 3.5, [7, 8])
+        chain(projectedLeg, legInk)
+        chain(adjustedArm, armInk)
+
+        indexValue.value = index.toFixed(2)
+        riseValue.value = rise.toFixed(1) + ' cm'
+        current.setAttribute('aria-pressed', atCurrent)
+        reference.setAttribute('aria-pressed', index === gorilla)
+      }
+
+      function select(index) {
+        range.value = index
+        draw()
+      }
+
+      range.addEventListener('input', draw)
+      current.addEventListener('click', () => select(lengths.index))
+      reference.addEventListener('click', () => select(gorilla))
+      select(lengths.index)
+      range.disabled = current.disabled = reference.disabled = false
+    }
+
+    load().catch(() => { document.querySelector('#error').hidden = false })
+  </script>
+</body>
+</html>

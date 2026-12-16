@@ -25,6 +25,48 @@ Display rate and simulated time can differ. Still frames are available
 without WebGPU. The [two adults](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=surface)
 use the same viewer and renderer.
 
+### Are Crumb's bones plausible for a gorilla?
+
+[Move the arm over the side view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
+· [Measurements](ape-bones.json) · [Rebuild](../../../scripts/ape-bones.mjs)
+
+Crumb has high shoulders, a short neck, a bent knee and a nearly straight
+arm in support. Those are useful features of a knuckle walker. The arm
+is disproportionately long even for a gorilla. We inherited that relation
+from the giant. It survived the change of scale.
+
+| Chain | Proximal link | Distal link | Sum |
+| --- | ---: | ---: | ---: |
+| Shoulder to wrist | 538 mm | 523 mm | 1,061 mm |
+| Hip to ankle | 359 mm | 344 mm | 703 mm |
+
+The intermembral index is 100 times the sum of humerus and radius lengths
+divided by the sum of femur and tibia lengths. Our links between joints
+give a proxy of 151.06. The
+[comparison table](https://en.wikipedia.org/wiki/Intermembral_index#Primate_species)
+gives 116 for *Gorilla gorilla*, citing
+[Fleagle](https://doi.org/10.1002/9781119179313.wbprim0189).
+We checked the secondary table. The proxy and the bone measurements
+use different endpoints. The difference is large enough to investigate.
+
+After three seconds settling under gravity, the right shoulder is at
+1.251 m and the wrist at 0.196 m. Leave the trunk, legs, angles and
+hand fixed relative to their parents. Multiply each arm link by
+116 / 151.06. The wrist and its knuckles rise 245 mm. This is a geometric
+test in a frozen pose. A fresh gravity solve would move the rest of the
+animal. The slider leaves the existing silhouette in place for comparison.
+
+The walking rig fixes the shoulder centres to one trunk. The reach adds
+abduction. The shoulder blades have no independent motion and the forearm
+cannot turn the palm. A bar represents the pelvis. Four visible knuckles
+share a hand segment and one rounded support. These limits matter when
+Crumb reaches, catches or turns. First fit shoulder and hip positions
+and all four link lengths together. Then check the wrist angle, ground
+load and reach under gravity. [Ito et al.](https://doi.org/10.1007/s10329-026-01300-0)
+describe a CT and dissection study with anatomical axes and knuckle-walking
+motion. We have their abstract. Their individual bone measurements remain
+to be checked. This comparison leaves both rigs unchanged.
+
 ### What changed
 
 The [new body](../../../src/worlds/crumb-ape-body.js) and
