@@ -1220,6 +1220,8 @@ Record: docs/geckopeach-coda-d-20261216.md
 - Woman: every port variant cost UTMOS22 more than 2 SE or raised WER (her 50-sentence WER was worse in V, V2, V3, VL3).
 - Screen with UTMOS22 first (render + UTMOS22, about 4 minutes for both voices), then the slow judges: 17 of 22
   variants stopped there.
+- Job queues: a wait loop `bash -c "while pgrep -f 'q.sh qa.txt' ..."` finds ITSELF (the pattern is in its own command
+  line) and never ends. Wait on a PID (`while kill -0 <pid>`) or on a log line.
 
 ## Prosody 2: declination against CMU ARCTIC (2026-12-16)
 
