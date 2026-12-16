@@ -1042,7 +1042,8 @@ Record: docs/geckopeach-bandwidth-20261216.md
 - Adopted: yielding walls, `ACOUSTIC.wall` 0.7 (mass 1.5 g/cm^2, resistance 1000 dyn s/cm^3, a third port every
   `wallEvery` 3 junctions; `wallJunctions`, `wallPortArea`, `wallFilter` in tract-core.js; transfer.js and the WGSL include
   it). B1 of closed vowels widens (man IY 82 -> 100 Hz), a lip closure has a 186 Hz resonance (B 140 Hz) instead of none.
-  UTMOS22 woman +0.06 +- 0.02, man +0.00; RESULT_LINE. Vowels retrained. Wall 1 cost the man 0.03, wall 2 0.26.
+  With `outGain` 3.4 -> 3.85 (restores the vowel level the walls took): UTMOS22 woman +0.08 +- 0.02, man +0.01 +- 0.02;
+  four-judge cells within 2 SE; DNSMOS within 0.02. Vowels retrained. Wall 1 cost the man 0.03, wall 2 0.26.
 - Walls (and any tube loss) lower the vowels against the sources that bypass the tube (bursts, lip noise, voice bar):
   -1.8 / -1.5 dB at wall 1. Measure the vowel level after a loss change (`tools/lev.mjs`).
 - Every frequency-dependent element in the waveguide (lip filter, wall load, glottal shelf) is a filter in w = z^2 with

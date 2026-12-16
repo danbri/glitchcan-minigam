@@ -38,8 +38,8 @@
   ul.links { padding-left: 1.2rem; }
   ul.links li { margin: 0.35rem 0; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  #prosody table, #source table, #spectrum table { border-collapse: collapse; font-size: 0.85rem; display: block; overflow-x: auto; }
-  #prosody th, #prosody td, #source th, #source td, #spectrum th, #spectrum td { border-bottom: 1px solid #8884; padding: 0.25em 0.5em; text-align: left; }
+  #prosody table, #source table, #spectrum table, #bandwidth table { border-collapse: collapse; font-size: 0.85rem; display: block; overflow-x: auto; }
+  #prosody th, #prosody td, #source th, #source td, #spectrum th, #spectrum td, #bandwidth th, #bandwidth td { border-bottom: 1px solid #8884; padding: 0.25em 0.5em; text-align: left; }
 </style>
 <link rel="stylesheet" href="wer-chart.css">
 </head>
@@ -48,7 +48,7 @@
   <h1>Geckopeach</h1>
   <p class="lede">A voice made by simulating the human vocal tract on the audio thread: a glottal pulse model, a 40 to 50 section waveguide tube with a nose, and turbulence at constrictions. No recordings. The vowel shapes are fitted to measured formants of 139 speakers.</p>
 
-  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#prosody">Prosody from a neural teacher</a><a href="#source">Voice source</a><a href="#spectrum">Tube losses</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
+  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#prosody">Prosody from a neural teacher</a><a href="#source">Voice source</a><a href="#spectrum">Tube losses</a><a href="#bandwidth">Soft walls</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
 
   <label for="text" class="visually-hidden">Text to speak</label>
   <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
@@ -206,6 +206,44 @@
     <p>Measured, not changed: the man's voice is 13 to 18 dB weaker than a real male speaker at 3 to 4 kHz. The cause is the tube's shape (the larynx tube rings at 4.6 kHz instead of near 3.3 kHz, and the piriform branch puts a dip at 4 kHz). Moving that resonance to 3.3 kHz matched the spectrum better but did not raise the naturalness score, so it is kept for a listening test. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-spectrum-20261216.md">docs/geckopeach-spectrum-20261216.md</a>.</p>
   </section>
 
+
+  <section id="bandwidth" aria-labelledby="bandwidth-h">
+    <h2 id="bandwidth-h">Soft walls and formant bandwidths</h2>
+    <p>Experiment, 2026-12-16: in real speech the resonances (formants) are wider and change more through a syllable than in Geckopeach. Four physical causes were built into the engine and tested: damping by the open glottis, coupling to the windpipe below it, a loss that grows with frequency, and soft tract walls that move with the sound pressure. Kept: the soft walls. They damp the lowest resonance most when the tract is nearly closed, at the start and end of each syllable, and a closed mouth now resonates near 185 Hz as a real one does. The vowel shapes were refitted and the output level was set back to where the vowels were. Tongue movement towards the next vowel was also tried: the formant tracks came closer to a real speaker's, but the naturalness score did not change. Each pair: before, then after.</p>
+    <div class="sc-voices">
+      <div>
+        <h3>Man</h3>
+        <ul>
+          <li><p>"It snowed, rained, and hailed the same morning."</p>
+            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/man-s08-before.mp3"></audio>
+            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/man-s08-after.mp3"></audio></li>
+          <li><p>"The wide road shimmered in the hot sun."</p>
+            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/man-s13-before.mp3"></audio>
+            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/man-s13-after.mp3"></audio></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Woman</h3>
+        <ul>
+          <li><p>"The fish twisted and turned on the bent hook."</p>
+            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/woman-s01-before.mp3"></audio>
+            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/woman-s01-after.mp3"></audio></li>
+          <li><p>"The frosty air passed through the coat."</p>
+            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/woman-s20-before.mp3"></audio>
+            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/woman-s20-after.mp3"></audio></li>
+        </ul>
+      </div>
+    </div>
+    <p>Result (30 held-out Harvard sentences; UTMOS22 naturalness, 1 to 5; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; difference with a paired bootstrap SE). No judge and condition got worse by more than 2 SE.</p>
+    <table>
+      <thead><tr><th>Voice</th><th>UTMOS22 before / after</th><th>Difference</th><th>WER clean before / after</th><th>WER tel before / after</th></tr></thead>
+      <tbody>
+        <tr><td>Man</td><td>3.56 / 3.57</td><td>+0.01 &plusmn; 0.02</td><td>19.5% / 19.4% (&minus;0.1 &plusmn; 1.1)</td><td>23.5% / 21.9% (&minus;1.5 &plusmn; 1.3)</td></tr>
+        <tr><td>Woman</td><td>3.36 / 3.44</td><td>+0.08 &plusmn; 0.02</td><td>22.8% / 23.1% (+0.3 &plusmn; 1.3)</td><td>27.0% / 26.0% (&minus;1.0 &plusmn; 1.5)</td></tr>
+      </tbody>
+    </table>
+    <p>Not kept (no gain): more glottal damping for the man, the windpipe coupling, the frequency-rising loss, and the movement towards the next vowel. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md">docs/geckopeach-bandwidth-20261216.md</a>.</p>
+  </section>
 
   <section id="progress" aria-labelledby="progress-h">
     <h2 id="progress-h">Progress: word error rate by engine commit</h2>

@@ -64,7 +64,8 @@ export const ACOUSTIC = {
   // when F1 is low (B1 wall share about B_w (F_w / F1)^2) and sets a closed tract's lowest resonance near 180-200 Hz
   // instead of 0, so near a closure F1 is damped instead of ringing low. Lumped every wallEvery junctions as a third
   // port (as the piriform branch), its load a first-order filter in w = z^2 with a delay of one audio sample.
-  // wall: scale on the port admittance; 0 = off (rigid walls, as before).
+  // wall: scale on the port admittance; 0 = off (rigid walls, as before 2026-12-16). 0.7 (with outGain 3.85) raised UTMOS22
+  // for the woman by 0.08 +- 0.02, man +0.01; docs/geckopeach-bandwidth-20261216.md.
   wall: 0.7,
   wallMass: 1.5, // g/cm^2
   wallRes: 1000, // dyn s/cm^3

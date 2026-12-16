@@ -10,13 +10,33 @@ Data and scratch tools: https://github.com/danbri/glitchcan-minigam/tree/master/
 
 ## Result
 
-Adopted: **yielding walls**, `ACOUSTIC.wall` 0.7 (`src/tract-core.js`), vowels retrained. Baseline: master 0c86691e (the
+Adopted: **yielding walls**, `ACOUSTIC.wall` 0.7 (`src/tract-core.js`), vowels retrained, and `outGain` 3.85 (below). Baseline: master 0c86691e (the
 consonant work merged on top of the spectrum work). 30 held-out Harvard sentences (harness HELDOUT + HELDOUT2), man and
 woman, 48 kHz. UTMOS22 is the primary judge, DNSMOS the guard; WER is the mean of four judges (Parakeet-TDT, Whisper
 small.en, Moonshine base, HuBERT large), clean and telephone band. Differences are paired over sentences, bootstrap SE
 (2000 draws).
 
-RESULT_TABLE
+Adopted together with the walls: `ACOUSTIC.outGain` 3.4 -> 3.85. The walls take energy from the tube's output but not
+from the sources that bypass it (bursts at the lips, lip-jet noise, the voice bar), so at wall 0.7 the vowels fell about
+1.1 dB against them; 3.85 puts the loud-frame vowel level back within 0.2 dB of master (`tools/lev.mjs`), the same
+calibration that set 3.4 (skill, "Acoustics").
+
+| voice | UTMOS22 before / after (d +- SE) | DNSMOS SIG d / OVRL d | WER clean before / after (d +- SE) | WER tel before / after (d +- SE) |
+|---|---|---|---|---|
+| man | 3.56 / 3.57 (+0.01 +- 0.02) | +0.02 +- 0.01 / +0.01 +- 0.01 | 19.5 / 19.4% (-0.1 +- 1.1) | 23.5 / 21.9% (-1.5 +- 1.3) |
+| woman | 3.36 / 3.44 (+0.08 +- 0.02) | -0.01 +- 0.01 / -0.02 +- 0.01 | 22.8 / 23.1% (+0.3 +- 1.3) | 27.0 / 26.0% (-1.0 +- 1.5) |
+
+Four-judge rule, each judge x condition (WER points, after minus before, +- SE); no cell is worse by more than 2 SE:
+
+| voice | Parakeet clean / tel | Whisper clean / tel | Moonshine clean / tel | HuBERT clean / tel |
+|---|---|---|---|---|
+| man | +0.7 +- 2.1 / -1.2 +- 2.0 | +0.1 +- 2.7 / -2.5 +- 1.9 | +0.7 +- 1.8 / +0.0 +- 2.8 | -1.8 +- 2.7 / -2.5 +- 2.9 |
+| woman | +0.2 +- 2.1 / +0.1 +- 2.9 | +0.9 +- 3.4 / +2.2 +- 3.1 | +0.9 +- 3.3 / -3.2 +- 3.8 | -1.0 +- 1.1 / -3.3 +- 2.2 |
+
+So the woman's naturalness rises by 4 SE and the man's does not change; intelligibility does not change for either.
+Without the outGain step (walls 0.7 alone): UTMOS22 man +0.00 +- 0.01, woman +0.06 +- 0.02, every four-judge cell also
+within 2 SE; DNSMOS OVRL woman -0.03 +- 0.01. Walls 1 with the same level step: man -0.02 +- 0.02, woman +0.09 +- 0.02.
+Gap to Kokoro (UTMOS22 4.20 / 4.13): the woman closes 10% of it.
 
 check.mjs: 22 checks pass. gpu-check.mjs on Node Dawn (lavapipe) with the walls and the high shelf on: GPU against CPU
 over 512 random shapes, max |dF| 0.06 Hz; warped tract 0.04 Hz. Cost: about 1.5 to 2 points of a core more per voice
@@ -65,7 +85,8 @@ Burg bandwidths (Praat, 5 formants to 5000 Hz man and 5500 Hz woman, 20-80% of s
    +0.00 +- 0.01, woman +0.05 +- 0.02; 0.7 +0.00 +- 0.01, +0.06 +- 0.02; 1 -0.03 +- 0.02, +0.06 +- 0.02; 2 -0.26 +- 0.03,
    -0.04 +- 0.02. The walls take energy from the tube's output but not from the sources that bypass it (bursts at the
    lips, lip-jet noise, the voice bar): loud-frame level -1.8 / -1.5 dB at wall 1, -3.1 / -2.4 dB at wall 2 (man / woman,
-   `tools/lev.mjs`), which shifts the vowel-consonant balance; at 0.7 the shift is about 1 dB and outGain was not changed.
+   `tools/lev.mjs`), which shifts the vowel-consonant balance; outGain 3.85 restores it at 0.7 (+0.01 / +0.02 UTMOS22 more).
+   Heavier walls (mass 2.5, wall 1): man +0.02 +- 0.02, woman +0.07 +- 0.02 (not judged further).
 5. **Radiation** and **nasal coupling**: not changed. Radiation is already area-dependent (Flanagan piston load). The
    velum opens 70 ms before a nasal; anticipatory nasalisation is a consonant-timing knob (`velumLead`, consonant work).
 
