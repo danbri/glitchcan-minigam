@@ -1,0 +1,8 @@
+{"b": {},
+ "w": {"CONS_KNOBS.wallGain": 0.10417},
+ "wg2": {"CONS_KNOBS.wallGain": 0.10417, "CONS_KNOBS.gBurst": 2},
+ "wg3": {"CONS_KNOBS.wallGain": 0.10417, "CONS_KNOBS.gBurst": 3},
+ "wg2l4": {"CONS_KNOBS.wallGain": 0.10417, "CONS_KNOBS.gBurst": 2, "GESTURE_KNOBS.lVelarGap": 0.04},
+ "g2": {"CONS_KNOBS.gBurst": 2},
+ "wvb": {"CONS_KNOBS.wallGain": 0.10417, "CONS_KNOBS.vBurst": 4}
+}
