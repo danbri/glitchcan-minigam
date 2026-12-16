@@ -14,9 +14,11 @@ const clamp = (x, a, b) => max(a, min(b, x))
  * thrust (newtons at full power: the beat's mean push), flapSpeed (m/s: the air the beat moves over the wing
  * when the body is slow, so a flyer can climb out of a stall by flapping hard), beat (Hz at full power), roll (rad/s
  * at most), rho (air density, kg/m^3; 1.2 at 235 m in winter).
- * Squibb: 1,800 kg, 60 m^2 (a 17 m span), CL max 1.6: he stalls at about 17 m/s, cruises at 25, dives to 55.
+ * Squibb: 1,800 kg, 60 m^2 (a 17 m span), CL max 1.6: he stalls at about 17 m/s, cruises at 25, dives to 55. Beat
+ * 0.9 Hz at full power: the muscle wing's (squibb-body.js; Pennycuick gives 0.82 Hz for this size; at 1.4 Hz the
+ * muscle stroke collapses: docs/squibb-anatomy-20261215.md, section 7.1).
  */
-export const SQUIBB_WING = Object.freeze({ mass: 1800, area: 60, clMax: 1.6, cd0: 0.035, k: 0.06, thrust: 0.45 * 1800 * G, flapSpeed: 9, beat: 1.4, roll: 2.4, rho: 1.2, radius: 2.2 })
+export const SQUIBB_WING = Object.freeze({ mass: 1800, area: 60, clMax: 1.6, cd0: 0.035, k: 0.06, thrust: 0.45 * 1800 * G, flapSpeed: 9, beat: 0.9, roll: 2.4, rho: 1.2, radius: 2.2 })
 
 /** A flyer at p (frame metres), moving at v (m/s), wings level. */
 export function createFlyer(wing = SQUIBB_WING, p = [0, 0, 0], v = [0, 0, 20]) {

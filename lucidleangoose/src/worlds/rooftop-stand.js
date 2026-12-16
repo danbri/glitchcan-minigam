@@ -10,6 +10,7 @@ import { createRooftopStand, REFUGES } from './rooftop-stand-sim.js'
 import { startCrumble } from './crumble.js'
 import { dragon, squibb as squibbDoc } from './dragon.js'
 import { applyFlightPose } from './flight-pose.js'
+import { createSquibbWings } from './squibb-body.js'
 import { gait } from './gait.js'
 import { gullMeshes } from './wharf-flock.js'
 import { attitude } from '../engine/characters/flyer.js'
@@ -70,10 +71,18 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
   // ---- Squibb: the dragon's field and mind (eyes, jaw, breath), posed from his flight
   const flight = { weight: 1, air: 1, flap: 0, power: 0.5, crouch: 0, display: 0, bank: 0, pitch: 0, time: 0, fire: 0, label: '' }
   const att = { yaw: 0, pitch: 0, roll: 0 }
+  // the wings beat by muscles (squibb-body.js on wing.js: Hill flight muscles, a CPG with a moving set point) on the
+  // demand of his flyer (power, air speed, bank) when the camera is near him (chase, Crumble, low: about 1.8 ms a
+  // frame in Node); in the wide shot (he is a few pixels) the flight pose's parametric beat at the flyer's phase
+  const wings = createSquibbWings(squibbDoc)
+  let rig = null
+  const nearView = () => rig?.view !== 'wide'
+  // the wings follow the scene's own clock (a paused scene stepped by a script moves them too), in 1/60 s steps
+  let wingTime = null
   const driver = {
     ground: false,
     flight,
-    step(actor, signals, pose, lure, t) {
+    step(actor, signals, pose, lure, t, dt = 0) {
       const f = scene.squibb
       attitude(f, att)
       actor.position.set(f.p[0], f.p[1], f.p[2])
@@ -89,7 +98,17 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
       // a hurt dragon's wings flail (the upset spins him; the display spreads them)
       flight.display = min(1, Math.abs(f.upset[0]) * 0.5)
       signals.fire = max(signals.fire ?? 0, flight.fire)
+      const muscled = nearView() && scene.pilot.state !== 'held' && scene.pilot.state !== 'tumble'
+      if (wingTime === null || !muscled) wingTime = scene.time
+      for (let n = 0; muscled && scene.time - wingTime > 1e-6 && n < 30; n++) {
+        const h = min(1 / 60, scene.time - wingTime)
+        wings.step(h, f, signals)
+        wingTime += h
+      }
+      wingTime = scene.time
+      if (muscled) flight.flap = 2 * PI * wings.sim.wings[0].phase
       applyFlightPose(signals, pose, flight)
+      if (muscled) wings.write(signals)
       if (flight.fire > 0) {
         signals.jaw = max(signals.jaw, 1)
         signals.alert = 1
@@ -194,7 +213,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
     },
     free: { name: 'Free', follows: false, frame: () => null },
   }
-  const rig = followRig({
+  rig = followRig({
     views,
     start: 'wide',
     time: () => scene.time,
