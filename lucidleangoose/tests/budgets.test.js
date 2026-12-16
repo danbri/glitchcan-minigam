@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { frameSummary, systemOf, traceInstances } from '../scripts/bench-census.mjs'
+import { frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -141,5 +141,34 @@ test('instance trace distinguishes buffers with one label and keeps version and 
   assert.equal(C.caster, 'tower')
   C.stopTrace()
   assert.equal(world.drawLog, prior)
+  assert.equal(GPUQueue.prototype.writeBuffer, write)
+})
+
+test('field trace compares row contents per buffer with byte offsets and float source slices', () => {
+  let calls = 0
+  class GPUQueue { writeBuffer() { calls++ } }
+  const C = { frame: frame(1, 1) }
+  const write = GPUQueue.prototype.writeBuffer
+  runInNewContext('(' + traceFieldWrites + ')()', { GPUQueue, window: { __census: C } })
+  const q = new GPUQueue(), buffer = { label: 'Lucid field parameters', size: 96 * 5 }
+  const data = new Float32Array(100).subarray(4)
+  q.writeBuffer(buffer, 96, data, 24, 72)
+  const first = C.frame
+  C.frame = frame(1, 1)
+  data[24] = -0
+  data[28] = 4
+  data[95] = 1
+  q.writeBuffer(buffer, 96, data, 24)
+  q.writeBuffer({ ...buffer }, 96, data, 24)
+  q.writeBuffer({ label: 'Field rest frames', size: 32 }, 0, data, 0, 8)
+  q.writeBuffer({ label: 'Other' }, 0, data)
+  const [a, b] = JSON.parse(JSON.stringify(frameSummary([first, C.frame], 100, 100).field_records))
+  assert.equal(a[1].first, 3)
+  assert.equal(b[1].changed, 2)
+  assert.deepEqual(b[1].vectors, [1, 1, 0, 0, 0, 1])
+  assert.equal(b[2].first, 3)
+  assert.equal(b[3].stride, 8)
+  assert.equal(calls, 5)
+  C.stopFieldTrace()
   assert.equal(GPUQueue.prototype.writeBuffer, write)
 })

@@ -335,6 +335,56 @@ const top = (m, k = 12, scale = 1) =>
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Count differences against the last CPU write at this GPU address. Does not read
+// back the GPU or infer what a subsequent skinning pass wrote to storage.
+export function traceFieldWrites() {
+  const C = window.__census, Q = GPUQueue.prototype, prior = Q.writeBuffer
+  const copies = new WeakMap()
+  let id = 0
+  Q.writeBuffer = function (buffer, offset, data, start = 0, size) {
+    const stride = buffer.label === 'Lucid field parameters' ? 24 : buffer.label === 'Field rest frames' ? 8 : 0
+    if (stride) {
+      const bytes = data.BYTES_PER_ELEMENT ?? 1
+      const length = size == null ? data.byteLength - start * bytes : size * bytes
+      if (length % (4 * stride) || offset % (4 * stride)) throw Error('Partial field record')
+      const src = new Uint32Array(data.buffer ?? data, (data.byteOffset ?? 0) + start * bytes, length / 4)
+      if (!copies.has(buffer)) copies.set(buffer, {
+        id: ++id, words: new Uint32Array(buffer.size / 4), known: new Uint8Array(buffer.size / (4 * stride)),
+      })
+      const dst = copies.get(buffer)
+      const frames = C.frame.field_records ??= {}
+      const row = frames[dst.id] ??= {
+        stride, capacity: dst.known.length, writes: 0, rows: 0, first: 0, changed: 0, vectors: Array(stride / 4).fill(0),
+      }
+      row.writes++
+      row.rows += src.length / stride
+      for (let i = 0; i < src.length; i += stride) {
+        const at = offset / 4 + i, r = at / stride
+        if (!dst.known[r]) {
+          dst.known[r] = 1
+          row.first++
+        } else {
+          let changed = false
+          for (let j = 0; j < stride; j += 4) {
+            for (let k = j; k < j + 4; k++) if (src[i + k] !== dst.words[at + k]) {
+              row.vectors[j / 4]++
+              changed = true
+              break
+            }
+          }
+          if (changed) row.changed++
+        }
+      }
+      dst.words.set(src, offset / 4)
+    }
+    return prior.apply(this, arguments)
+  }
+  C.stopFieldTrace = () => {
+    Q.writeBuffer = prior
+    delete C.stopFieldTrace
+  }
+}
+
 // Optional trace for instanced geometry. A label can name several GPU buffers. Associate
 // writes with the buffer actually bound at slot 1, then read the source versions at draw.
 export function traceInstances({ match, refresh }) {
@@ -516,6 +566,7 @@ export function frameSummary(frames, width, height) {
       .slice(0, 8)
       .map(([k, v]) => [k, Math.round(v / 102.4) / 10]),
   )
+  if (frames.some(f => f.field_records)) out.field_records = frames.map(f => f.field_records ?? {})
   out.n = per.length
   return out
 }
@@ -554,6 +605,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
         window.__census.next()
       }
     }, String(o.scale ?? '0.5'))
+    if (o['trace-fields']) await page.evaluate(traceFieldWrites)
     log('loaded')
     for (const step of scenario.steps ?? []) {
       try {
@@ -577,6 +629,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     log(quiet == null ? 'settled (still streaming at the cap)' : 'settled, quiet after ' + quiet + ' s')
     if (o['refresh-shadow']) result.refresh_shadow = true
     const frames = await countFrames(page, Number(o.frames) || 4, cap, !!result.refresh_shadow, o['trace-instances'])
+    if (o['trace-fields']) await page.evaluate(() => window.__census.stopFieldTrace())
     if (result.refresh_shadow && !frames[0]?.passes.some((p) => p.label === 'Sun shadow map'))
       throw Error('No sun shadow pass on the requested frame. Check the sun and shadow layer.')
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
