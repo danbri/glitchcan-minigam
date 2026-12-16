@@ -78,6 +78,10 @@ Record, numbers, captures and what failed: `docs/rooftop-stand-20261215.md`. The
 - The fire pass in gpu-fire.js reads `shadow` as "the jet is drawn" (`power = shadow ? pose.fire : 0`): a placed
   scene that passed `shadow: false` (meaning no ground shadow) drew no flame at all. Use `ground: false` for no
   ground glow.
+- Goals do not always need whole-body.js: the fox (`src/worlds/fox-body.js`) sends its fight moves straight to
+  anatomy.js as `pose`, `look`, `alert`, `force`, `body.tone` and per-limb `support`. Use whole-body.js when the trunk
+  is free and limbs hold places; use the anatomy's inputs when the body is on the treadmill under another layer that
+  decides where it is (the fight's point masses). See the tetrapods skill, "The fox".
 
 ## Measuring
 
