@@ -35,6 +35,8 @@ const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 // a shorter front cavity. CMU ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz (b24 dominant), before back
 // vowels at 1.6-2.3 kHz; without it the engine's "cat" burst peaked at 1.9 kHz like its /p/ and was heard as "pet".
 const FRONT = new Set(['IY', 'IH', 'EY', 'EH', 'AE', 'Y'])
+// Vowels that take part of the dark /l/ body before it (VOWEL_KNOBS.preL); bdl IY before /l/ is hardly retracted.
+const PRE_L = new Set(['IH', 'EH', 'AE'])
 const frontVelar = (c, s) => {
   if (c.place !== 'velar') return false
   const v = s.next && (s.next.isV || s.next.p === 'Y') ? s.next : s.prev && s.prev.isV ? s.prev : null
@@ -149,6 +151,7 @@ export const VOWEL_KNOBS = {
   glideRamp: 0.7, // 0: the end shape is one step at the glide start; else a ramp that reaches it at this share of the vowel
   viscOpen: 0, // times VOICE_KNOBS.visc for AA AO AH: their h-V-d 80% shape holds the /d/ transition (F2 +150 to +310 Hz)
   aaBack: 0.3, // stressed AA moves this share towards the AO shape (connected-speech AA: bdl F2 1180, slt 1480; h-V-d 1309)
+  preL: 0, // IH EH AE before /l/ in the same word move this share towards the UH shape (dark /l/ body); 0 = the old vowels
   aoR: 1, // AO before /r/ ("boards", "four") moves this share towards the OW shape (bdl 477/775 Hz, slt 546/1065)
   // Vowel-to-vowel coarticulation (Ohman 1966; 2026-12-16 bandwidth work, the geckopeach skill, "Bandwidths"): the
   // tongue body is slow and heads for the next vowel of the phrase during this vowel, across the consonants between.
@@ -161,7 +164,7 @@ export const VOWEL_KNOBS = {
 }
 export const VOWEL_KNOB_RANGES = {
   durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
-  glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1],
+  glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
 const VK = VOWEL_KNOBS
@@ -387,7 +390,11 @@ function planRules(phrases, voice, table, opts = {}) {
       const [a, b] = traj ? [s.p, null] : DIPHTHONGS[s.p]
       const g = { AY: VK.glideAY, AW: VK.glideAW, OY: VK.glideOY }[s.p] ?? DIPHTHONGS[s.p]?.[2]
       // Allophones measured in connected speech (bdl, slt): AA further back than in h-V-d words, AO before /r/ closer.
-      const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : null
+      // preL: a vowel before /l/ in its word takes part of the dark /l/'s tongue body (towards UH; AO raised F1 by 60-150 Hz) for its
+      // whole length (bdl EH before /l/ F2 1458/1421/1341 Hz at 20/50/80%, elsewhere 1630; the engine had 1751 both
+      // ways, slt's EY before /l/: "well" heard as "rail", "whale"; skill: "Word-final stops").
+      const preL = VK.preL > 0 && s.next?.p === 'L' && s.next.word === s.word && PRE_L.has(a)
+      const other = a === 'AA' && VK.aaBack > 0 ? ['AO', VK.aaBack] : a === 'AO' && s.next?.p === 'R' && VK.aoR > 0 ? ['OW', VK.aoR] : preL ? ['UH', VK.preL] : null
       const shape = (key) => {
         const x = vowelTargets(table, a, red, key, true)
         return other ? towards(x, vowelTargets(table, other[0], red, 'p', true), other[1]) : x

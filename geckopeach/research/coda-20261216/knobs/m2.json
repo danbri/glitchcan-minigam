@@ -1,0 +1,5 @@
+{"base": {},
+ "pl5": {"VOWEL_KNOBS.preL":0.5},
+ "plw5": {"VOWEL_KNOBS.preL":0.5,"GESTURE_KNOBS.wLipAp":0.35,"GESTURE_KNOBS.wLipLen":0.1,"GESTURE_KNOBS.wBodyPlace":0.53,"GESTURE_KNOBS.wBodyDeg":0.7},
+ "g4": {"CONS_KNOBS.codaGlottal":0.6,"CONS_KNOBS.codaGlottalEnd":0.9,"CONS_KNOBS.codaExpand":0.95,"CONS_KNOBS.velumBurst":0,"CONS_KNOBS.codaLabial":0,"GESTURE_KNOBS.lVelarGap":0.02}
+}
