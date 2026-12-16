@@ -61,16 +61,17 @@ export const GESTURE_KNOBS = {
   rDeg: 0.7,
   rLipAp: 0.6,
   rLipLen: 0.13,
-  // Glides /w y/ (CMU ARCTIC bdl and slt, mid-glide F1/F2; skill: "Glides"): lip aperture and length, tongue body place
-  // and degree; the lead of the gesture when no vowel precedes; the duration factor.
+  // Glides /w y/ (CMU ARCTIC bdl and slt, mid-glide F1/F2; skill: "Fricatives and glides"): lip aperture and length,
+  // tongue body place and degree; the lead of the gesture when no vowel precedes; the duration factor.
+  // /y/: was 0.73, 0.4 (F1 man 396 Hz, bdl 287); length was 53-57 ms (bdl 70-90). /w/ is kept: at bdl's F2 it is heard as /l/.
   wLipAp: 0.35,
   wLipLen: 0.13,
   wBodyPlace: 0.63,
   wBodyDeg: 0.35,
-  yBodyPlace: 0.73,
-  yBodyDeg: 0.4,
-  glideLead: 0.02,
-  glideDur: 1,
+  yBodyPlace: 0.76,
+  yBodyDeg: 0.65,
+  glideLead: 0.04,
+  glideDur: 1.3,
   contactAfterC: 0, // a stop or nasal after a fricative leads by this times its time-to-contact (0: closureLead only)
   glideRelease: 0, // the glide's lips and body are released this share of the glide before its end
   glideVowelLead: 0.4, // the next vowel's tongue body starts this share of the glide before its end (as /l r/)
