@@ -924,6 +924,36 @@ Result on 30 held-out sentences (design note `docs/geckopeach-text-to-control-20
 - Judging cost: Whisper small.en is the slow judge (about 10 clips a minute at nice 10 with two processes); `score`
   names its file after judges and conditions, so a rerun with other `--conds` starts a new file (rename to resume).
 
+## Fricatives and glides (2026-12-16)
+
+Record: docs/geckopeach-errors-20261215.md, "Fricatives and glides"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md).
+
+- `tools/errors/classes.py` fault (fixed): CMUdict `u's Y UW1 Z` was loaded as "us", so every "us" was a /y/ error.
+  Exact entries load first now. Earlier glide counts (20) and fricative counts (32) carry this fault.
+- Taken: /y/ closer and longer, `yBodyDeg` 0.65, `yBodyPlace` 0.76, `glideLead` 0.04, `glideDur` 1.3 (GESTURE_KNOBS;
+  bdl mid-/y/ F1 287 Hz, the engine was 396; slt 370, the woman 486; glides were 53-57 ms, bdl 70-90).
+- /w/: bdl's mid-glide F2 is about 900 Hz, the engine's about 1300. At bdl's value /w/ is heard as /l/ everywhere
+  (W errors 10 > 37): the engine's /l/ F2 is about 1370 (bdl 905). Move /l/ first, then /w/.
+- Flash at a fricative > obstruent boundary (the tract opens between them; 1-3.4 kHz over 10 dB re the next
+  consonant): man 37% of boundaries, woman 34%; bdl 13%, slt 7%. Two causes, two knobs, kept at 0 (old behaviour):
+  1. `contactAfterC` (GESTURE_KNOBS): a stop or nasal after a fricative of another articulator leads by this times its
+     time to contact. Without it the /k/ closure came 10-20 ms after the /z/ release ("breeze came" > "bridge").
+     On all consonants (same articulator too) it made /s t/ into /t/ ("fast") and liquids 7 > 19.
+  2. `lipJet` (CONS_KNOBS, tract-core.js): the /f v/ jet is taken at the lips (two orifices in series) and radiated
+     outside. Without it, the /f/ noise in a /z f/ transition was injected at the tongue tip with the outside gain,
+     20 dB over the steady /f/ ("maze failed" > "make").
+  Both at 1: flash man 8%, woman 8%; judged on master 7937b9e1 (E6) Parakeet better (sum -6.4 points), Whisper worse
+  on /s z/ codas ("was", "makes"; sum +3.0) and woman tel worse than E4 on both judges. Not taken; try again with a
+  narrower rule (only before /f v/ and velars).
+- Spectral fits measured, judged, not taken (knobs at old values): /f/ source (`fCornerHz fPk fPkDb fLp`; man /f/
+  +5 to +11 dB at 1-5.5 kHz re bdl), `fGain vGain sGain zGain`, `sibExp` (woman /s z/ +6 to +13 dB at 1-5 kHz; also
+  voices.js `fricLevel`), `shLipLen` 0.14 with `paPkDb` -13 (puts /ch/ centroid on bdl's 3.9-4.2 kHz; the 600 Hz gap is
+  closed by these two knobs, not judged better), `hDur` 1.3 (/h/ 53 ms against bdl 70). `alvStopPk` splits the /t d/
+  release peak from /s z/ `alvPk`.
+- Lesson: re-judge on the current master. The harness knobs of ecb614bb (closureLead 0.04 among them) took the
+  fricatives (both judges) from 34 to 21 and /y/ to 0 before this change was in.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
