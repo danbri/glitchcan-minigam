@@ -861,6 +861,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       const arrive = g.kind === 'follow' ? 0.6 : 0.35
       // held up a second near the goal by people already there: near enough (stand at the edge, do not push in)
       const nearEnough = (p.heldFor ?? 0) > 1 && d < (NEAR_ENOUGH[g.kind] ?? 0)
+      // a talker who stopped "near enough" (held up by others) tries again after 2 s: the partner's point moves with
+      // the partner, and two talkers who both stopped short stood 2.3 m apart for the whole talk (crowd-motion test)
+      if (p.arrived && g.kind === 'talk' && d > 0.6 && t - (p.arrivedAt ?? t) > 2) p.arrived = false
       if (tooClose || (d > arrive && !(p.arrived && d < (p.arriveR ?? 0.9)) && !nearEnough)) {
         p.arrived = false
         const n1 = sin(t * 0.21 + p.noise[0]) * 0.5 + sin(t * 0.53 + p.noise[1]) * 0.5
