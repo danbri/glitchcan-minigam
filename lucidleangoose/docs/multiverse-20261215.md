@@ -150,7 +150,7 @@ and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below gro
   Earth -1 (0.0195 E), and `list_places {body: "earth-1"}`.
 - **The glitch look.** A look of the compositor's finish node (`earth-1-glitch` in `src/engine/looks.js`
   `LOOK_RULES`, by the compositor work, docs/compositor-20261215.md section 13): the rule takes the body, so no flag
-  and no `comp=` key. Since section 0d it holds until the story variable `earth1_clear` is earned.
+  and no `comp=` key. Since section 0d the story variable `earth1_clear` ends it; since section 0h it also ends by itself 60 s after each crossing.
 - **The mirror, the look and the Parkie follow story state** (section 0d): the achievements `earth1_righted`,
   `earth1_clear`, `earth1_calm`.
 - **Not yet:** the British National Grid output (`crs: EPSG:27700`) is Earth's; labels drawn as text in the scene
@@ -567,7 +567,7 @@ back is three steps, each its own story variable in the page's store (`src/engin
 | Variable | When true | Where it acts |
 | --- | --- | --- |
 | `earth1_righted` | Earth -1's geography is Earth's again (no reflection: it looks like Earth 1) | `moglob.js` `world.mirror` (`mirroredFor`) |
-| `earth1_clear` | the glitch look is gone | `looks.js` `LOOK_RULES` (`unless: 'earth1_clear'`) |
+| `earth1_clear` | the glitch look is gone at once (without it, the glitch ends 60 s after each crossing: section 0h) | `looks.js` `LOOK_RULES` (`unless: 'earth1_clear'`) |
 | `earth1_calm` | the cab rank's Parkie is the cranky unit, not the deranged one | `moglob.js` `applyBody` (parkie `setBody`) |
 
 - **Where achievements live.** Now: story variables (`earth-mirror.js` `EARTH1_STEPS`), set by `set_story_var`, by a
@@ -755,6 +755,113 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#sparring?grab&vie
 Checks: tests/placed.test.js (retired routes: every key of `URL_KEYS` is kept exactly when #moglob reads it and the
 link does not set it) and `node scripts/redirects-browser.mjs` (7 checks, all passed on 2026-12-15: the hash keeps
 `sexpr` and `grab`, Live edit opens, the silver fox is picked and `grab` runs once at the focus).
+
+## 0h. The gateway, a glitch that ends, the plate that rights the map, the entry point (2026-12-16)
+
+Owner, 2026-12-15, verbatim: "Should we put all our weird shit in Earth 2? Which scene is the ultimate entry point?
+There was an ageing robot gateway to twin earth ... glitchy (it should only glitch for a minute after transit to
+avoid annoyance). Also did you manage to make the east-is-west map flip? It is very confusing so we need narrative
+way to flip it back..."
+
+The east-is-west flip itself was redone first (section 0, "Correction, 2026-12-16"): Earth -1 is now Earth's
+geography with the longitude negated, at every scale.
+
+### The glitch runs for a minute after each crossing
+
+- `glitchStrength(t)` (src/engine/earth-mirror.js, `GLITCH_TIMES`): 1 for 50 s after the crossing, then a smooth
+  ease to 0 over the next 10 s. After 60 s the view is clean, with or without `earth1_clear`.
+- `world.earth1Since` (src/worlds/moglob.js `setBody`) is the time of the last change of body to Earth -1. A crossing,
+  a link with `body=earth-1` and `go_to` all count. Each crossing starts the minute again.
+- `compositor-view.js` `finishFor` mixes the glitch look with the place's own look (`blendFinish`, looks.js) by the
+  strength. The finish pass mixes the two tone curves (`curve2`, `curveMix` in gpu-finish.js), so the ease has no
+  step. `stats.glitch` gives the strength now.
+- `earth1_clear` still ends the glitch at once (`LOOK_RULES` `unless: 'earth1_clear'`): the story's way.
+- Reduced motion (`prefers-reduced-motion: reduce`): no chroma split and no tearing bands; only the hue tint, held 2 s
+  and eased out over 4 s.
+- There is no look flag and no switch.
+- Tests: tests/gateway.test.js (the hold, the ease, the end, reduced motion, the mix).
+
+### Parkie 17 is the gateway, in the world
+
+- Earth 1: Parkie 17, the rank marshal at the cab rank by One Canada Square (moglob-traffic.js `rankParkie`).
+  Earth -1: the same unit, deranged, at the mirrored rank. A unit with an Earth -1 variant is a gateway
+  (`isGatewayUnit`, src/engine/gateway.js).
+- A tap on the unit (parkie.js `world.parkies.onTap`) or a long press (the navigation card, navigation.js
+  `cardLines` and `cardActions`) opens its card: "Cross to Earth -1" on Earth 1, "Cross back to Earth 1" on Earth -1
+  (src/gateway-ui.js; the card's lines and actions: `gatewayCard`).
+- The crossing is `world.cross(to, { by })` (moglob.js): the dip (a fade to dark; at the darkest point the body
+  changes and the camera is reflected with the geography, so the person stays at the rank), a Parkie line
+  (`GATE_LINES`, for example "Mind the mirror. Queue on the right.") and a two-tone beep. No flight and no visible
+  turn, so it is safe in a headset.
+- The same crossing from a tool: `cross_gateway { to }` (webmcp-world.js). From a story: the One Earth story's
+  `# goose.body:` tag (fink-world.js calls `world.cross(..., { by: 'story' })`).
+- The gate: with no story it is open. While a story runs (fink-world.js sets `gateState.story`) it is shut until the
+  story sets `parkie_gate` (`gateOpen`). The card then shows "Gate shut. Not yet, the story says." The One Earth
+  story sets `parkie_gate = true` at the start of `=== other_rank ===`. The story's own crossing always passes.
+  `parkie_gate` is in the goose app row (inklet/finkapp/apps/goose.jsonld, read and write) and in story-world.js
+  `GOOSE_READS`.
+
+### The plate rights the map; the indicator says why it feels wrong
+
+- On an unrighted Earth -1 the card shows the unit plate as a mirror shows it (the digits 17 drawn reflected,
+  `.nav-card-mirror`) and a "Read the plate" action. Reading it sets `earth1_righted`: the world dips and the
+  geography goes back to Earth's. The deranged unit says "Seventeen. Seventeen is me." and one line explains:
+  "The plate reads 17 the right way round: you were seeing Earth -1 in a mirror. East is east again."
+- The One Earth story keeps its own route to the same variable.
+- While Earth -1 is not righted, a small "Mirrored" button sits at the top left: a compass rose with E and W
+  swapped and the letters reflected. A tap explains: the compass is true, but the land is swapped east for west
+  (Ireland lies east of Britain); read Parkie's plate at the cab rank to set it right.
+- Achievements do not persist across sessions: the story-vars store (src/engine/story-vars.js) is an in-memory Map
+  with no storage. The task said to persist them only if the store persists, so nothing was added.
+
+### The entry point: #moglob at street level by the cab rank, Parkie 17 in view
+
+The candidates were the FINK shell with the One Earth story, `#moglob` at the cab rank, and the `#multiverse` map.
+Recommendation: **#moglob at street level by the cab rank, with Parkie 17 in view.**
+
+- It shows the work at once: real London data, traffic, crowds and the ageing robot, with no story to load first.
+- The gateway is one tap away, so the second Earth is found in the world, not in a menu.
+- The FINK shell is the platform. The One Earth story is the guided way in, and it opens the same place (its first
+  knot is at the cab rank, story-world.js `STORY_PLACES` 'cab-rank'). The shell stays the entry for stories.
+- The `#multiverse` map is an index of places. It is good as a second step, not as the first view.
+
+Built: the app's address with no route (no hash, or `#`) now opens `ENTRY_ROUTE` (src/engine/gateway.js; main.js
+`navigate`): https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/ goes to
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=-0.019606&lat=51.504641&range=15&heading=345&pitch=10
+Every other route stays.
+
+### What lives on which Earth
+
+Earth 1: realism, real data, traffic, crowds, the testbed. Earth -1: the glitchiverse. Both draw the same data
+(Earth -1 mirrors it on load), so the streets, traffic and crowds are on both. A placed scene has one body (`body`
+in src/engine/placed-scenes.js). Nothing was moved: the owner decides. "Proposed" is a recommendation only.
+
+| Scene or event | Place | Now | Proposed | Why |
+|---|---|---|---|---|
+| Humpback whale (breach, breath, flukes, roll, pass, dive) | Greenland Dock | Earth 1 | Earth 1 | real dock, real animal; a stray whale in London has happened |
+| Jellyfish | Greenland Dock | Earth 1 | Earth 1 | real animal, quiet |
+| Fox fight (bouts, picks, Crumble) | Ken Wood, Hampstead Heath | Earth 1 | Earth 1 | real animals in a real wood |
+| Wizard battle, Rookstorm (clash; gate `ready_for_wizards`) | Bank East roofs, Canary Wharf | Earth 1 | Earth -1 | magic is the clearest "weird" content; the One Earth story would end with it after the crossing back, so the story's last knot must change too |
+| Squibb and Crumble on patrol (trees, leaps, climb, summit, dive, walk, spot, alarm, lure, ride) | Canary Wharf | Earth 1 | Earth -1, or both | a dragon on patrol is not realism; but it is the main #moglob character test now, so keep a copy on Earth 1 until the testbed needs it no more |
+| Rooftop stand (stand, attack, pause, wide, chase, low, crumble; gate `rooftop_stand`) | One Canada Square | Earth 1 | Earth -1 | a dragon fight on the tower roof |
+| Squibb's home of fire (wake, breathe) | Stromboli | Earth 1 | Earth -1 | a dragon's lair in a volcano; it suits the mirrored world |
+| Parkie 17, rank marshal (cranky) | cab rank, One Canada Square | Earth 1 | Earth 1 | the gateway on the real side |
+| Parkie 17, deranged | mirrored cab rank | Earth -1 | Earth -1 | the gateway back |
+| The glitch look (60 s after a crossing) | everywhere | Earth -1 | Earth -1 | the crossing's signature |
+| Traffic, cab rank cycle, street crowds, buildings, terrain, trees, water | the streamed world | both (Earth -1 mirrored) | both | the data is one; Earth -1 is the same data in a mirror |
+| One Earth story knots (the rank, the other rank, the plate, the machine, the low note, the roofs) | Canary Wharf | both | both | the story crosses between them |
+
+So, to the owner's question: yes, put the fantasy (dragons, wizards, the deranged robot) on Earth -1, and keep
+Earth 1 for real data, real animals and the testbed. Two costs: the One Earth story ends on Earth 1 with the
+wizards, and Squibb's patrol is the current character testbed in #moglob.
+
+### Captures (Chromium headless shell, WebGPU on SwiftShader, 390 x 844)
+
+CAPTURES
+
+### Not done, not verified
+
+NOTDONE
 
 ## 1. Deep links into any scene
 

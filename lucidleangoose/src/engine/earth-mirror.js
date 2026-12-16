@@ -31,11 +31,29 @@ export function earth1Vars(state) {
 export const mirroredFor = (body, state) => body === 'earth-1' && !state?.righted
 
 /**
+ * The glitch after a crossing (owner, 2026-12-15: "it should only glitch for a minute after transit to avoid
+ * annoyance"): full for hold_s seconds after the person comes to Earth -1, then eased out over fade_s, then 0 (a
+ * clean view, earth1_clear or not). Reduced motion: a short tint only (the caller drops the band and the colour
+ * split): 6 s, eased over the last 4. t: seconds since the crossing (null: no crossing seen: 0).
+ */
+export const GLITCH_TIMES = Object.freeze({ hold_s: 50, fade_s: 10, reduced_hold_s: 2, reduced_fade_s: 4 })
+export function glitchStrength(t, { reduced = false } = {}) {
+  if (t == null || Number.isNaN(t)) return 0
+  const hold = reduced ? GLITCH_TIMES.reduced_hold_s : GLITCH_TIMES.hold_s
+  const fade = reduced ? GLITCH_TIMES.reduced_fade_s : GLITCH_TIMES.fade_s
+  if (t <= hold) return 1
+  if (t >= hold + fade) return 0
+  const u = (t - hold) / fade
+  return 1 - u * u * (3 - 2 * u)
+}
+
+/**
  * The dip that masks a change: the view fades to dark over the first part, the change is applied once at the
  * darkest point, then the view fades back. step(dt) returns the veil (0 clear .. 1 dark), which the finish pass
  * multiplies into its exposure (compositor-view.js). A change asked for during a dip is applied at its darkest
  * point if that is still to come, else by one more dip. Reduced motion: the same dip (a fade has no motion and the
- * flip is never shown), so it is not shortened to a cut.
+ * flip is never shown), so it is not shortened to a cut. key: changes of one kind (the default 'state': the
+ * Earth -1 achievements; 'body': a crossing) replace each other, the later wins; changes of other kinds all run.
  */
 export function createDip({ duration_s = 0.9 } = {}) {
   let t = null
@@ -46,14 +64,17 @@ export function createDip({ duration_s = 0.9 } = {}) {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)))
     return u * u * (3 - 2 * u)
   }
+  const run = (m) => {
+    for (const f of m.values()) f()
+  }
   return {
     /** Start a dip (or join the one running) that calls apply() once at its darkest point. */
-    start(apply) {
+    start(apply, key = 'state') {
       if (t == null) {
         t = 0
-        pending = apply
-      } else if (pending) pending = apply
-      else again = apply
+        pending = new Map([[key, apply]])
+      } else if (pending) pending.set(key, apply)
+      else (again ??= new Map()).set(key, apply)
     },
     get running() {
       return t != null
@@ -64,16 +85,17 @@ export function createDip({ duration_s = 0.9 } = {}) {
       t += Math.max(0, dt)
       const u = t / d
       if (u >= 0.5 && pending) {
-        const f = pending
+        const m = pending
         pending = null
-        f()
+        run(m)
       }
       if (u >= 1) {
         t = null
         if (again) {
-          const f = again
+          const m = again
           again = null
-          this.start(f)
+          t = 0
+          pending = m
         }
         return 0
       }

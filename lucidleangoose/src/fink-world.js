@@ -6,6 +6,7 @@
 // Outside a foafos frame (no parent, or no world=1) it does nothing.
 
 import { storyVars } from './engine/story-vars.js'
+import { gateState } from './engine/gateway.js'
 import { attachDriftWorld } from './fink-drift.js'
 import { EVENT_VARS, GOOSE_READS, GOOSE_WRITES, STORY_PLACES, beatCommands, beatScene, createStoryLink, placeAt, storyPlace } from './engine/story-world.js'
 
@@ -37,6 +38,8 @@ export function attachFinkWorld({ tools, player, sticks = null }) {
   if (window.parent === window || q.get('world') !== '1') return null
   // the `drift` world (inklet/finkapp/apps/drift.jsonld url ?drift=1): Drift City's protocol on #titancity
   if (q.get('drift') === '1') return attachDriftWorld({ tools, player, loadSdk, sticks })
+  // a story drives the world: the gateway at the rank stays shut until the story opens it (engine/gateway.js)
+  gateState.story = true
   const start = storyPlace(q.get('place') ?? '') ?? STORY_PLACES[0]
   history.replaceState(null, '', location.pathname + location.search + start.link)
 
@@ -61,6 +64,8 @@ export function attachFinkWorld({ tools, player, sticks = null }) {
     if (c.kind === 'body') {
       if (c.id === 'titan') return player.world?.titanCity ? 'on titan already' : tools.call('go_to', { link: '#titancity' })
       if (player.world?.body === c.id) return 'on ' + c.id + ' already'
+      // Moglob: the gateway's crossing (the dip and Parkie's line; engine/gateway.js), the story's own
+      if (player.world?.cross) return player.world.cross(c.id, { by: 'story' })
       return tools.call('go_to', { body: c.id })
     }
     if (c.kind === 'event') return events().request(c.scene, c.event)

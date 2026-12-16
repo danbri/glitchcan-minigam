@@ -30,6 +30,9 @@ VAR ready_for_wizards = false
 VAR earth1_righted = false
 VAR earth1_clear = false
 VAR earth1_calm = false
+// the gateway at the rank (lucidleangoose/src/engine/gateway.js): shut while this story runs, until Parkie tells you
+// about the other rank; then tapping Parkie in the world offers the crossing too
+VAR parkie_gate = false
 // the story's own
 VAR met_parkie = false
 VAR parkie_tip = false
@@ -131,6 +134,7 @@ You hold out your hand. Squibb looks at it, and at you, and pushes one ember acr
 -> hearth
 
 === other_rank ===
+~ parkie_gate = true
 Parkie's eye bars narrow. "There is no other rank," it says. "There is a rank on the other side of the mirror, where east is west. Unit 17 there has not been oiled in forty years. Do not go there."
 + [Go through anyway] -> cross
 + [Stay on this side] -> rank

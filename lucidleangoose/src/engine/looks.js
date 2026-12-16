@@ -216,6 +216,49 @@ export function finishSettings(node, lookId, tier = 'desktop') {
   }
 }
 
+const mixN = (x, y, t) => y + (x - y) * t
+const mixV = (x, y, t) => x.map((v, i) => mixN(v, y[i], t))
+const NO_SPLIT = { shadowMul: [1, 1, 1], shadowAdd: [0, 0, 0], highMul: [1, 1, 1], amount: 0 }
+const NO_FADE = { mul: 1, add: [0, 0, 0] }
+/**
+ * Two finishes mixed: a with weight t, b with 1 - t (the Earth -1 glitch easing out into the place's own look,
+ * earth-mirror.js glitchStrength). Numbers and colours mix; the tone curves mix in the pass (curve: b's,
+ * curve2: a's, curveMix: t); the glitch's hue turn, colour split and band scale with t. t >= 1: a; t <= 0: b.
+ * still: no band and no colour split (reduced motion: a tint only).
+ */
+export function blendFinish(a, b, t, { still = false } = {}) {
+  const calm = (s) => (still && s.glitch ? { ...s, glitch: { ...s.glitch, chroma: 0, band: 0 } } : s)
+  if (t >= 1) return calm(a)
+  if (t <= 0) return b
+  const sa = a.split ?? NO_SPLIT,
+    sb = b.split ?? NO_SPLIT
+  const fa = a.fade ?? NO_FADE,
+    fb = b.fade ?? NO_FADE
+  const ga = a.glow,
+    gb = b.glow
+  const glow = ga || gb ? { threshold: mixN((ga ?? gb).threshold, (gb ?? ga).threshold, t), knee: mixN((ga ?? gb).knee, (gb ?? ga).knee, t), gain: mixN(ga?.gain ?? 0, gb?.gain ?? 0, t), tint: mixV((ga ?? gb).tint, (gb ?? ga).tint, t), spread: mixN((ga ?? gb).spread, (gb ?? ga).spread, t) } : null
+  const x = a.glitch
+  return {
+    ...b,
+    look: b.look,
+    curve: b.curve,
+    curve2: a.curve,
+    curveMix: a.curve === b.curve ? 0 : t,
+    exposure: mixN(a.exposure, b.exposure, t),
+    gain: mixV(a.gain, b.gain, t),
+    scurve: mixN(a.scurve, b.scurve, t),
+    sat: mixN(a.sat, b.sat, t),
+    split: a.split || b.split ? { shadowMul: mixV(sa.shadowMul, sb.shadowMul, t), shadowAdd: mixV(sa.shadowAdd, sb.shadowAdd, t), highMul: mixV(sa.highMul, sb.highMul, t), amount: mixN(sa.amount, sb.amount, t) } : null,
+    fade: a.fade || b.fade ? { mul: mixN(fa.mul, fb.mul, t), add: mixV(fa.add, fb.add, t) } : null,
+    haze: mixN(a.haze, b.haze, t),
+    hazeColor: mixV(a.hazeColor, b.hazeColor, t),
+    ao: mixN(a.ao, b.ao, t),
+    glow,
+    vignette: mixN(a.vignette, b.vignette, t),
+    glitch: x ? { ...x, hue: x.hue * t, chroma: still ? 0 : x.chroma * t, band: still ? 0 : (x.band ?? 0) * t } : null,
+  }
+}
+
 /**
  * Water optics, as data: the compositor's layers node names one (water: 'dock' | 'river' | 'sea'), or 'auto' to take
  * the first of WATER_RULES that holds for the place (waterFor). visibility: metres to the Secchi-like limit (a dark

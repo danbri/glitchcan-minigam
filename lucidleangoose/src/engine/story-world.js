@@ -44,7 +44,7 @@ export const STORY_PLACES = Object.freeze(
       body: 'earth',
       at: { lon: -0.01965, lat: 51.504534 },
       near_m: 120,
-      link: '#moglob?view=aerial&lon=-0.01965&lat=51.504534&range=9&heading=300&pitch=14',
+      link: '#moglob?view=aerial&lon=-0.019606&lat=51.504641&range=15&heading=345&pitch=10',
     },
     {
       id: 'cab-rank-1',
@@ -52,7 +52,7 @@ export const STORY_PLACES = Object.freeze(
       body: 'earth-1',
       at: { lon: 0.01965, lat: 51.504534 },
       near_m: 120,
-      link: '#moglob?view=aerial&body=earth-1&lon=0.01965&lat=51.504534&range=9&heading=60&pitch=14',
+      link: '#moglob?view=aerial&body=earth-1&lon=0.019606&lat=51.504641&range=15&heading=15&pitch=10',
     },
     { id: 'wizard-battle', name: 'The roofs of Bank East', body: 'earth', at: placed('wizard-battle').anchor, near_m: 260, link: link('wizard-battle') },
     { id: 'stromboli', name: "Stromboli, Squibb's home of fire", body: 'earth', at: placed('squibb-hearth').anchor, near_m: 600, link: link('squibb-hearth') },
@@ -244,6 +244,6 @@ export function createStoryLink({ reads, writes, store, send }) {
 }
 
 /** The variables the story sends here (the registry row's variables.read; tests check that the two agree). */
-export const GOOSE_READS = Object.freeze(['ready_for_wizards', 'earth1_righted', 'earth1_clear', 'earth1_calm', 'saw_breach', 'saw_bout', 'saw_clash', 'woke_squibb', 'took_tour'])
+export const GOOSE_READS = Object.freeze(['ready_for_wizards', 'earth1_righted', 'earth1_clear', 'earth1_calm', 'parkie_gate', 'saw_breach', 'saw_bout', 'saw_clash', 'woke_squibb', 'took_tour'])
 /** The variables this world may write to the story (the row's variables.write): arrival, events seen, achievements. */
 export const GOOSE_WRITES = Object.freeze(['goose_here', 'goose_body', ...GOOSE_READS])

@@ -2775,6 +2775,25 @@ export function worldTools(host) {
       },
     },
     {
+      name: 'cross_gateway',
+      readOnly: false,
+      description:
+        "Cross between Earth and Earth -1 (the mirrored Earth: east and west swapped) through the gateway, Parkie 17 at the cab rank by One Canada Square: the person's view fades to dark, the other Earth is there when it fades back (no camera motion; the same spot, mirrored), and Parkie says a line. Moglob only. The gate is open when no story runs; while a FINK story runs it is shut until the story sets parkie_gate. The glitch of Earth -1 shows for about a minute after each crossing. Tapping Parkie and its card's Cross button do the same; the One Earth story's # goose.body: tag does too.",
+      inputSchema: obj({
+        to: P('string', 'earth or earth-1 (default: the other one)', { enum: ['earth', 'earth-1'] }),
+      }),
+      async run({ to } = {}) {
+        const w = world()
+        if (!w?.cross) refuse('The gateway is in Moglob (world moglob): open it first (go_to with world moglob).')
+        try {
+          const body = await w.cross(to ?? (w.body === 'earth-1' ? 'earth' : 'earth-1'), { by: 'tool' })
+          return { body, ...getView() }
+        } catch (e) {
+          refuse(String(e?.message || e))
+        }
+      },
+    },
+    {
       name: 'list_layers',
       readOnly: true,
       description:

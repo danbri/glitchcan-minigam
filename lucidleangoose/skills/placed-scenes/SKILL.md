@@ -183,13 +183,24 @@ achievements".
   `set_story_var`, `vars=` and later a FINK verb. Earth -1 stays Earth -1 (places, coordinates, links).
 - The world applies `world.earth1`, not the store: a change on Earth -1 is applied once at the darkest point of a
   0.9 s dip (`createDip`, `world.veil` times the finish's exposure). Anything that must follow the state (the
-  mirror, the look, the Parkie, picking) reads `world.earth1` or the camera's `mirrored`, never the store directly,
-  or it flips before the screen is dark.
+  mirror, the look, the Parkie, picking) reads `world.earth1` or `world.mirror.on`, never the store directly, or it
+  flips before the screen is dark.
 - **Slow frames.** The dip steps with real time capped at 0.3 s a frame. The first cap (0.1 s) made a dip last 20 s
   in SwiftShader (2 s frames), and the browser check read the old state: wait for `world.earth1` to change, do not
   sleep a fixed time.
-- A headset is not mirrored (the eyes' own projections): mirroring stereo means swapping the eyes too. Treat a
-  headset as righted.
+- A headset shows the mirror: the reflection is in the scene, not in a projection, so both eyes see it with no eye
+  swap (not tried on a headset yet).
+- **The glitch ends by itself** (2026-12-16, multiverse doc section 0h): `glitchStrength(t)` (earth-mirror.js) is 1
+  for 50 s after `world.earth1Since` (set by `setBody` on each change to Earth -1), eases to 0 by 60 s;
+  `compositor-view.js` `finishFor` mixes the glitch with the place's own look (`blendFinish`, two tone curves mixed
+  in gpu-finish.js). `earth1_clear` still ends it at once. Reduced motion: tint only, 2 s plus a 4 s ease.
+  `compositor.get().glitch` gives the strength now.
+- **Headless checks of anything timed: wait for drawn frames, not for the clock.** Under load the software GPU
+  presented one frame in 100 s (`player.missedFrames` climbed by 60 a second while `stage.busy`). A screenshot "at
+  70 s" showed the frame drawn at 40 s, still glitched, and looked like a timer bug. Count `stage.render` calls and
+  wait for the next one after the time you want (gate-probe `gate2.mjs` pattern in the 0h captures).
+- **The gateway** (Parkie 17, `world.cross`, the gate `parkie_gate`, the plate that sets `earth1_righted`): the parkie
+  skill and section 0h. A crossing and a righting share one dip (`createDip` keys: `'body'`, `'state'`).
 
 ## Retiring a separate scene into a place (done for `#arctic`, `#sparring`)
 

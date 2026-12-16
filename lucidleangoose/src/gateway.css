@@ -1,0 +1,59 @@
+/* The gateway (gateway-ui.js): the "mirrored" indicator on an unrighted Earth -1 and its one-line notes. */
+.gate-mirrored {
+  position: fixed;
+  z-index: 5;
+  right: 0.6rem;
+  top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.2rem 0.6rem 0.2rem 0.3rem;
+  border: 1px solid #c9a6ff66;
+  border-radius: 999px;
+  color: #f3eaff;
+  background: rgb(30 18 44 / 0.78);
+  font: 600 0.76rem/1 system-ui, sans-serif;
+  backdrop-filter: blur(6px);
+}
+.gate-mirrored[hidden] {
+  display: none;
+}
+.gate-rose {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #f3eaff55;
+}
+.gate-rose b {
+  position: absolute;
+  font-size: 0.62rem;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.gate-rose .n { left: 50%; top: 18%; }
+.gate-rose .s { left: 50%; top: 84%; }
+/* E on the left, W on the right, and the letters themselves reflected: as a mirror shows a compass */
+.gate-rose .w { left: 17%; top: 51%; color: #ffd27a; transform: translate(-50%, -50%) scaleX(-1); }
+.gate-rose .e { left: 83%; top: 51%; color: #ffd27a; transform: translate(-50%, -50%) scaleX(-1); }
+.gate-rose .n, .gate-rose .s { transform: translate(-50%, -50%) scaleX(-1); }
+.gate-note {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+  width: min(92vw, 360px);
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  transform: translateX(-50%);
+  border-radius: 0.6rem;
+  color: #f3f5f7;
+  background: rgb(18 22 28 / 0.88);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+.gate-note[hidden] {
+  display: none;
+}
