@@ -197,3 +197,12 @@ sources. The counts explain why the fall in total bytes cannot be credited
 to the segment change. Use the matched Chromium workloads above for the
 decision. To claim savings in the street, first replay the same walking,
 flight and contact states for the same number of solver steps.
+
+**Replay note.** Use the current `scripts/bench.mjs` with its
+`scripts/bench-options.mjs` for the command above. At 804d776 and
+95b2a58 the parser took the next option as the value of
+`--trace-anatomy`. Those two runs had a trailing `--tag` and a name.
+This enabled counting but omitted the file suffix. Both saved records
+contain the full 8 + 4 + 4 counters. When using the original parser on
+those checkouts put `--trace-anatomy 1` at the end instead. The corrected
+parser takes the flag alone and preserves subsequent options.

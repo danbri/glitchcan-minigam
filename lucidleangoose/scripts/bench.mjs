@@ -35,6 +35,7 @@
 //   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
 //        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
 import { chromium } from 'playwright'
+import { benchArgs } from './bench-options.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -47,17 +48,6 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/bench/scenarios.json'), 'utf8'))
 export const SOFTWARE_NOTE =
   'Software renderer (SwiftShader WebGPU in headless Chromium): relative numbers only. They compare commits on this machine; they say nothing about the speed on a Quest 3 or any real GPU.'
-
-function args(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (!a.startsWith('--')) out._.push(a)
-    else if (['--samples', '--no-build', '--compare', '--table', '--census', '--gate', '--no-profile', '--verbose', '--refresh-shadow', '--trace-fields'].includes(a)) out[a.slice(2)] = true
-    else out[a.slice(2)] = argv[++i]
-  }
-  return out
-}
 
 function findChromium() {
   if (process.env.CHROMIUM) return process.env.CHROMIUM
@@ -356,7 +346,7 @@ function compare(o) {
   return c.regressions.length ? 1 : 0
 }
 
-const o = args(process.argv.slice(2))
+const o = benchArgs(process.argv.slice(2))
 try {
   if (o.table) {
     // Rewrite the .md of a results file (for example pasted headset results).
