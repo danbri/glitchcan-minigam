@@ -213,11 +213,15 @@ export const SOURCE_KNOBS = {
   onsetMs: 60,
   aspPulse: 0, // 1 = breath noise follows the glottal flow pulse (rises to Tp, falls to Te); 0 = an on/off open-phase gate
   aspFloor: 0.3, // share of breath noise in the closed phase
-  openR: 0.9, // glottal reflection at the peak of the flow (source-tract interaction); 0.9 = none. A voice's openReflection wins
+  openR: 0.9, // glottal reflection at the peak of the flow (source-tract interaction); 0.9 = none. A voice's openR field wins
+  // (and its older on/off openReflection wins over both)
   drift: 0, // cents (RMS) of slow 1/f-like f0 drift (three bands at 0.2, 0.8, 3 Hz); 0 = the old damped random walk
   jitterLow: 0, // extra jitter at low voicing (soft syllables, offsets): jitter x (1 + jitterLow (1 - voicing))
   creakF0: 0.84, // creak starts below this share of the voice's f0 (only voices with a creak field)
   rdMin: 0.3,
+  hfNoise: 0, // aperiodic voice component: high-passed noise at this level re the pulse, in the open phase (flow-gated)
+  hfHz: 2000, // corner of the second-order high-pass on hfNoise
+  hfFloor: 0.2, // share of hfNoise in the closed phase
 }
 export const SOURCE_KNOB_RANGES = {
   rdF0: [0, 1.5],
@@ -231,6 +235,9 @@ export const SOURCE_KNOB_RANGES = {
   jitterLow: [0, 3],
   creakF0: [0.7, 0.95],
   rdMin: [0.3, 0.6],
+  hfNoise: [0, 1],
+  hfHz: [500, 5000],
+  hfFloor: [0, 1],
 }
 const SK = SOURCE_KNOBS
 const DRIFT_HZ = [0.2, 0.8, 3]
@@ -264,7 +271,9 @@ export class Glottis {
     this.drifts = [0, 0, 0]
     this.vSlow = 0
     this.odd = 0
-    this.flow = 0 // flow-pulse gate, 0..1 (aspPulse, openR)
+    this.flow = 0 // flow-pulse gate, 0..1 (aspPulse, openR, hfNoise)
+    this.hfHp = new Highpass2()
+    this.hfKey = 0
   }
   newPeriod() {
     const g = this.target
@@ -324,7 +333,7 @@ export class Glottis {
     const sh = this.shape
     const v = lfValue(sh, this.t) * this.periodAmp * g.voicing
     this.openness = this.t < sh.Te ? 1 : 0.25
-    if (SK.aspPulse || SK.openR < GLOTTAL_REFLECTION) {
+    if (SK.aspPulse || SK.hfNoise || this.needFlow || SK.openR < GLOTTAL_REFLECTION) {
       // Glottal flow pulse, approximately: rises to its peak at Tp, falls to closure at Te.
       const t = this.t
       const Tp = sh.Tp || Math.PI / sh.omega
@@ -346,7 +355,51 @@ export class Glottis {
       const gate = 1 - SK.aspPulse * vv + SK.aspPulse * vv * (SK.aspFloor + (1 - SK.aspFloor) * this.flow)
       asp = (n * g.aspiration * gate * 1.2 + nt * g.turb * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4))) * 0.6
     } else asp = (n * g.aspiration + nt * g.turb) * (0.3 + 0.7 * this.openness * Math.min(1, g.voicing + 0.4)) * 0.6
+    if (SK.hfNoise) {
+      // Aperiodic component of voicing (real voices are noisy above 2-3 kHz; WORLD resynthesis of CMU ARCTIC bdl with
+      // the aperiodicity removed lost 0.25 UTMOS22): high-passed noise riding on the flow pulse, scaled with voicing.
+      if (this.hfKey !== SK.hfHz) {
+        this.hfKey = SK.hfHz
+        this.hfHp.set(SK.hfHz, this.fs)
+      }
+      const hn = this.hfHp.run(this.rng())
+      asp += hn * SK.hfNoise * g.voicing * this.periodAmp * (SK.hfFloor + (1 - SK.hfFloor) * this.flow)
+    }
     return v + asp
+  }
+}
+
+// Second-order high-pass (RBJ cookbook biquad, Q 0.707), for the aperiodic voice component.
+export class Highpass2 {
+  constructor() {
+    this.b0 = 1
+    this.b1 = 0
+    this.b2 = 0
+    this.a1 = 0
+    this.a2 = 0
+    this.x1 = 0
+    this.x2 = 0
+    this.y1 = 0
+    this.y2 = 0
+  }
+  set(f0, fs) {
+    const w = (2 * Math.PI * Math.min(f0, fs * 0.45)) / fs
+    const al = Math.sin(w) / (2 * Math.SQRT1_2)
+    const c = Math.cos(w)
+    const a0 = 1 + al
+    this.b0 = (1 + c) / 2 / a0
+    this.b1 = -(1 + c) / a0
+    this.b2 = this.b0
+    this.a1 = (-2 * c) / a0
+    this.a2 = (1 - al) / a0
+  }
+  run(x) {
+    const y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2
+    this.x2 = this.x1
+    this.x1 = x
+    this.y2 = this.y1
+    this.y1 = y
+    return y
   }
 }
 
@@ -766,9 +819,9 @@ export class VoiceCore {
       // to it is reflected (per voice, voices.js openReflection; default = the closed value, no coupling).
       if (this.openReflection !== GLOTTAL_REFLECTION)
         tr.glottalReflection = GLOTTAL_REFLECTION - (GLOTTAL_REFLECTION - this.openReflection) * vib * (this.glottis.openness === 1 ? 1 : 0)
-      else if (SK.openR < GLOTTAL_REFLECTION)
+      else if ((this.openR ?? SK.openR) < GLOTTAL_REFLECTION)
         // Source-tract interaction: the reflection falls with the flow through the glottis (smooth, not on/off).
-        tr.glottalReflection = this.closedReflection - (this.closedReflection - SK.openR) * vib * this.glottis.flow
+        tr.glottalReflection = this.closedReflection - (this.closedReflection - (this.openR ?? SK.openR)) * vib * this.glottis.flow
       // Turbulence source: white noise, low-passed once at the place's corner
       // (the eddy size sets the top of the band), high-passed at 500 Hz.
       // Injected as a pressure source and heard as volume velocity, so it is
