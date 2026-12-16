@@ -11,6 +11,9 @@ import { eyeLabels, retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
 import { attachFinkWorld } from './fink-world.js'
+import { keepStoryVars, keptMode } from './engine/kept-vars.js'
+import { storyVars } from './engine/story-vars.js'
+import { installKeptUI } from './kept-ui.js'
 import { cameraView } from './camera-view.js'
 import { compositorView } from './compositor-view.js'
 import { compositorPanel } from './compositor-panel.js'
@@ -389,6 +392,18 @@ window.lucidGoose.tools = installWorldTools({
 // navigate(): it puts the story's place in the address.
 // the host's sticks (foafos input service) drive the shared navigation, installed below
 window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
+// Achievements kept between visits (docs/pod-achievements-20261216.md): opened on its own, in this browser's
+// localStorage; in a foafos world frame, by the shell (pod or its own store), so the page keeps nothing itself.
+{
+  let storage = null
+  try {
+    storage = window.localStorage
+  } catch {}
+  const mode = keptMode({ top: window.parent === window, world: !!window.lucidGoose.finkWorld, storage })
+  window.lucidGoose.kept = keepStoryVars({ vars: storyVars, storage, mode })
+  window.lucidGoose.keptUI = installKeptUI(window.lucidGoose.kept)
+  addEventListener('pagehide', () => window.lucidGoose.kept.flush())
+}
 // Cameras of agents, stories and installations: markers (?cammarkers=1) and one inset. docs/cameras-20261214.md
 const cameras = window.lucidGoose.tools.cameras
 Object.assign(cameras.markers, markerOption(location.search, location.hash))

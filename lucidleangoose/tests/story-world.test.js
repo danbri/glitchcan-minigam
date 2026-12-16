@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStoryVars } from '../src/engine/story-vars.js'
-import { EVENT_VARS, GOOSE_READS, GOOSE_WRITES, STORY_PLACES, beatCommands, beatScene, createStoryLink, distanceM, placeAt, storyPlace } from '../src/engine/story-world.js'
+import { EVENT_VARS, GOOSE_KEEPS, GOOSE_READS, GOOSE_WRITES, STORY_PLACES, beatCommands, beatScene, createStoryLink, distanceM, placeAt, storyPlace } from '../src/engine/story-world.js'
 import { PLACED } from '../src/engine/placed-scenes.js'
 
 test('beat tags become commands; other tags and bad values are left out', () => {
@@ -93,8 +93,10 @@ test('the registry row lists what the adapter reads and writes', () => {
   const row = JSON.parse(fs.readFileSync(file, 'utf8'))
   assert.deepEqual(row.variables.read, [...GOOSE_READS])
   assert.deepEqual(row.variables.write, [...GOOSE_WRITES])
+  assert.deepEqual(row.variables.keep, [...GOOSE_KEEPS])
+  for (const n of GOOSE_KEEPS) assert.ok(GOOSE_READS.includes(n) && GOOSE_WRITES.includes(n), n)
   assert.deepEqual(row.args, ['place'])
-  for (const c of ['vars:read', 'vars:write', 'story:steer']) assert.ok(row.capabilities.includes(c), c)
+  for (const c of ['vars:read', 'vars:write', 'story:steer', 'pod:read', 'pod:write']) assert.ok(row.capabilities.includes(c), c)
 })
 
 test('Drift City: its places and destinations are story places; goose and Drift tags drive #titancity', () => {

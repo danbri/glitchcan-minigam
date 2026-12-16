@@ -248,3 +248,9 @@ export function createStoryLink({ reads, writes, store, send }) {
 export const GOOSE_READS = Object.freeze(['ready_for_wizards', 'earth1_righted', 'earth1_clear', 'earth1_calm', 'parkie_gate', 'saw_breach', 'saw_bout', 'saw_clash', 'woke_squibb', 'took_tour'])
 /** The variables this world may write to the story (the row's variables.write): arrival, events seen, achievements. */
 export const GOOSE_WRITES = Object.freeze(['goose_here', 'goose_body', ...GOOSE_READS])
+/**
+ * The achievements and gates kept between visits (the row's variables.keep): in foafos the shell keeps them (pod,
+ * else its browser store); opened on its own the page keeps them in localStorage (engine/kept-vars.js). Not the
+ * place or the body: a visit starts where its link says. docs/pod-achievements-20261216.md.
+ */
+export const GOOSE_KEEPS = Object.freeze([...GOOSE_READS])

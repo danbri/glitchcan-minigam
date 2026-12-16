@@ -1,0 +1,61 @@
+/* The "progress kept" chip and its panel (kept-ui.js). */
+.kept-chip {
+  position: fixed;
+  z-index: 5;
+  left: 0.6rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4.6rem);
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #9fd8ff66;
+  border-radius: 999px;
+  color: #eaf6ff;
+  background: rgb(16 26 36 / 0.8);
+  font: 600 0.72rem/1 system-ui, sans-serif;
+  backdrop-filter: blur(6px);
+}
+.kept-chip[data-mode='memory'] {
+  border-color: #ffb36b99;
+  color: #ffe2c4;
+}
+.kept-chip[hidden],
+.kept-panel[hidden],
+.kept-doc[hidden] {
+  display: none;
+}
+.kept-panel {
+  position: fixed;
+  z-index: 6;
+  left: 0.6rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 7.2rem);
+  width: min(92vw, 360px);
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  color: #f3f5f7;
+  background: rgb(18 22 28 / 0.92);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+.kept-panel p {
+  margin: 0 0 0.4rem;
+}
+.kept-what {
+  opacity: 0.8;
+}
+.kept-buttons button {
+  margin-right: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid #ffffff44;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.kept-doc {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+}
