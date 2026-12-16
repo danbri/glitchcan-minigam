@@ -1,6 +1,7 @@
 // The near people on the shared body engine: a person's anatomy (anatomy.js: bones in reduced coordinates, joints
-// with the biped's limits, Hill muscles, a trunk held up only by the ground's contacts and the postural reflex),
-// built from biped.js BIPED and a person's gait.js bodyParams. Goals in, muscle activations out: the gait planner
+// with the biped's limits, Hill muscles with activation dynamics and reflexes), built from biped.js BIPED and a
+// person's gait.js bodyParams. The trunk is the kinematic root (it follows the planner's pelvis and lean); the limbs
+// below it are simulated; no limb bears weight on the ground (not done: docs/people-body-20261216.md, section 5). Goals in, muscle activations out: the gait planner
 // (gait.js poseInto) says where each foot is set down and lifted, where the hands go (swing, talk, browse, a crate)
 // and where the head looks; this file turns those goals into joint set points by inverse kinematics within the
 // joint limits (the anatomy.js layout: abduction at the root, a three-segment chain in its plane), the muscles
@@ -31,12 +32,14 @@ const OUT = {
   foreL: [J.lShoulder, J.lElbow, J.lWrist, -1],
   foreR: [J.rShoulder, J.rElbow, J.rWrist, -1],
 }
-/** The joint servo of every driven joint (1/s^2, 1/s): a 3.5 Hz, nearly critically damped tracking of the set point. */
+/** The joint servo of every driven joint (1/s^2, 1/s): 9 Hz, nearly critically damped. At 3.5 Hz a planted foot slid
+ * 1.7 cm (median) and 3.7 cm (p95) a step; at 9 Hz 0.6 and 2.1 cm (scripts/person-body-measure.mjs). */
 const SERVO = [(2 * PI * 9) ** 2, 2 * 0.9 * 2 * PI * 9]
-/** The person's anatomy substep (s). The Froude value from Crumble's 1/720 s is 1/3000 s; 1/600 s is stable with the
- * biped's contact and limit stiffness (tests/person-body.test.js) at a fifth of the cost. */
+/** The person's anatomy substep (s). The Froude value from Crumble's 1/720 s is 1/3000 s; 1/600 s tracks as well at a
+ * fifth of the cost; 1/400 s let a child's hand ring (a foot slid 6 cm median, 19 cm p95). */
 const SUBSTEP = 1 / 600
-/** The sole's sink under full body weight (m): the contact's stiffness is W / SINK. */
+/** The sole's sink under full body weight (m): the contact's stiffness is W / SINK (the body's contact parameters;
+ * unused while no limb touches the ground). */
 const SINK = 0.012
 /** The sole's sideways grip as a share of its vertical stiffness. */
 const KT = 0.05
@@ -219,7 +222,6 @@ export function chainIK(limb, x, y, z, end, bend, out) {
 /**
  * One person's near body. update(pose, s) is called each frame the person is near, after gait.js poseInto wrote the
  * planner's pose into `pose` (local frame: +X left, +Y up from the ground under the root, +Z forward). s: { dt,
- * x, z, heading (the root in the world), groundL, groundR (the ground under each foot, local), sit (0..1), seat (m),
  * lookYaw, lookPitch (rad), speed (m/s) }. It overwrites `pose` with what the bones did, and returns the head's yaw
  * against the body (rad, within the joint's limit).
  */

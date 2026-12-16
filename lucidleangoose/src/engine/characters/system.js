@@ -514,6 +514,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     t += dt
     frameDt = dt
     bodiesMade = 0
+    stats.bodyMs = 0
     if (!hourAt) simClock = (simClock + dt * hoursPerSecond) % 24
     const hour = hourAt ? hourAt(t) : simClock
     let simDt = (hour - lastHour + 24) % 24
@@ -1153,6 +1154,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.nearBody = createPersonBody(p.body)
     }
     const s = poseState
+    const tb = performance.now()
     p.headYaw = p.nearBody.update(p.pose, { dt: frameDt, speed: p.speed, lookYaw: s.lookYaw, lookPitch: s.lookPitch })
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
@@ -1162,6 +1164,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       W[j * 3 + 1] = p.y + ly
       W[j * 3 + 2] = p.z - lx * hx + lz * hz
     }
+    stats.bodyMs += performance.now() - tb
   }
 
   // ---- the tools ----
