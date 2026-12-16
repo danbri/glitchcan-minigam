@@ -1,0 +1,59 @@
+{
+ "gallop": {
+  "foreShare": 0.6,
+  "duty": 0.28,
+  "reserve": 2
+ },
+ "fore": [
+  16,
+  27.67,
+  13.6
+ ],
+ "hind": [
+  16,
+  23.75,
+  16.19
+ ],
+ "table": [
+  {
+   "joint": "Elbow",
+   "peakN": 125.8,
+   "lever": 0.087,
+   "momentNm": 10.94,
+   "armMm": 11.2,
+   "extensorN": 1954,
+   "bodyWeights": 27.67,
+   "before": 12
+  },
+  {
+   "joint": "Wrist",
+   "peakN": 125.8,
+   "lever": 0.021,
+   "momentNm": 2.64,
+   "armMm": 5.5,
+   "extensorN": 961,
+   "bodyWeights": 13.6,
+   "before": 8
+  },
+  {
+   "joint": "Knee",
+   "peakN": 83.9,
+   "lever": 0.128,
+   "momentNm": 10.74,
+   "armMm": 12.8,
+   "extensorN": 1677,
+   "bodyWeights": 23.75,
+   "before": 12
+  },
+  {
+   "joint": "Hock",
+   "peakN": 83.9,
+   "lever": 0.045,
+   "momentNm": 3.77,
+   "armMm": 6.6,
+   "extensorN": 1144,
+   "bodyWeights": 16.19,
+   "before": 8
+  }
+ ]
+}
