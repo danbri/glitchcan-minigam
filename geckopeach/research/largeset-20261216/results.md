@@ -4,11 +4,15 @@ Corpus WER in %. Engines: 8c2faeed (fricatives, glides), 86eff23a (voice source)
 
 | judge | condition | voice | fricatives, glides | voice source | tube losses | consonants |
 |---|---|---|---|---|---|---|
+| moonshine-base | clean | man | 25.8 | 24.9 | 23.2 | 24.7 |
 | parakeet-tdt | clean | man | 9.7 | 9.7 | 9.1 | 8.2 |
-| whisper-small | clean | man | 18.6 | - | - | - |
+| whisper-small | clean | man | 18.6 | 19.4 | - | - |
+| moonshine-base | clean | woman | 28.7 | 32.2 | 30.1 | 28.0 |
 | parakeet-tdt | clean | woman | 12.7 | 13.4 | 12.8 | 13.1 |
-| whisper-small | clean | woman | 21.5 | - | - | - |
+| whisper-small | clean | woman | 21.5 | 21.6 | - | - |
+| moonshine-base | tel | man | 30.2 | 31.0 | 30.0 | 29.5 |
 | parakeet-tdt | tel | man | 13.5 | 13.1 | 12.6 | 12.0 |
+| moonshine-base | tel | woman | 37.3 | 36.6 | 35.5 | 36.8 |
 | parakeet-tdt | tel | woman | 19.7 | 18.0 | 17.2 | 18.0 |
 
 Differences between consecutive engines (points of WER, paired-bootstrap SE over sentences; z = diff / SE;
@@ -16,24 +20,38 @@ sentences worse / better):
 
 | judge | condition | voice | change | diff | SE | z | worse / better |
 |---|---|---|---|---|---|---|---|
+| moonshine-base | clean | man | voice source | -0.94 | 1.14 | -0.8 | 20 / 20 |
 | parakeet-tdt | clean | man | voice source | +0.09 | 0.66 | +0.1 | 16 / 14 |
+| whisper-small | clean | man | voice source | +0.77 | 0.84 | +0.9 | 19 / 13 |
+| moonshine-base | tel | man | voice source | +0.77 | 1.23 | +0.6 | 27 / 27 |
 | parakeet-tdt | tel | man | voice source | -0.43 | 0.93 | -0.5 | 26 / 22 |
+| moonshine-base | clean | man | tube losses | -1.62 | 1.18 | -1.4 | 16 / 30 |
+| moonshine-base | clean | man | consonants | +1.45 | 1.41 | +1.0 | 35 / 27 |
 | parakeet-tdt | clean | man | tube losses | -0.68 | 0.55 | -1.2 | 10 / 17 |
 | parakeet-tdt | clean | man | consonants | -0.85 | 0.74 | -1.2 | 17 / 25 |
+| moonshine-base | tel | man | tube losses | -1.02 | 1.31 | -0.8 | 25 / 32 |
+| moonshine-base | tel | man | consonants | -0.51 | 1.43 | -0.4 | 38 / 42 |
 | parakeet-tdt | tel | man | tube losses | -0.43 | 0.76 | -0.6 | 20 / 23 |
 | parakeet-tdt | tel | man | consonants | -0.60 | 1.11 | -0.5 | 26 / 27 |
+| moonshine-base | clean | woman | voice source | +3.50 | 1.28 | +2.7 | 35 / 20 |
 | parakeet-tdt | clean | woman | voice source | +0.68 | 0.81 | +0.8 | 16 / 13 |
+| whisper-small | clean | woman | voice source | +0.09 | 1.05 | +0.1 | 21 / 20 |
+| moonshine-base | tel | woman | voice source | -0.68 | 1.29 | -0.5 | 24 / 33 |
 | parakeet-tdt | tel | woman | voice source | -1.71 | 0.94 | -1.8 | 14 / 31 |
+| moonshine-base | clean | woman | tube losses | -2.05 | 1.13 | -1.8 | 16 / 28 |
+| moonshine-base | clean | woman | consonants | -2.13 | 1.27 | -1.7 | 20 / 29 |
 | parakeet-tdt | clean | woman | tube losses | -0.60 | 0.69 | -0.9 | 13 / 22 |
 | parakeet-tdt | clean | woman | consonants | +0.26 | 0.67 | +0.4 | 16 / 13 |
+| moonshine-base | tel | woman | tube losses | -1.11 | 1.23 | -0.9 | 24 / 30 |
+| moonshine-base | tel | woman | consonants | +1.28 | 1.34 | +0.9 | 24 / 26 |
 | parakeet-tdt | tel | woman | tube losses | -0.77 | 0.70 | -1.1 | 17 / 20 |
 | parakeet-tdt | tel | woman | consonants | +0.77 | 0.78 | +1.0 | 23 / 12 |
 
 | voice | change | cells | mean diff | worst z | cells worse by > 2 SE | cells better by > 2 SE |
 |---|---|---|---|---|---|---|
-| man | voice source | 2 | -0.17 | +0.1 | 0 | 0 |
-| man | tube losses | 2 | -0.56 | -0.6 | 0 | 0 |
-| man | consonants | 2 | -0.72 | -0.5 | 0 | 0 |
-| woman | voice source | 2 | -0.51 | +0.8 | 0 | 0 |
-| woman | tube losses | 2 | -0.69 | -0.9 | 0 | 0 |
-| woman | consonants | 2 | +0.52 | +1.0 | 0 | 0 |
+| man | voice source | 5 | +0.05 | +0.9 | 0 | 0 |
+| man | tube losses | 4 | -0.94 | -0.6 | 0 | 0 |
+| man | consonants | 4 | -0.13 | +1.0 | 0 | 0 |
+| woman | voice source | 5 | +0.38 | +2.7 | 1 | 0 |
+| woman | tube losses | 4 | -1.13 | -0.9 | 0 | 0 |
+| woman | consonants | 4 | +0.05 | +1.0 | 0 | 0 |
