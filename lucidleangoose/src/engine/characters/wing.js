@@ -418,7 +418,14 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     const air = demand.airborne ?? 1
     // the set point leads the phase by the limb's lag (the wing is heavy; a muscle-driven joint follows its
     // threshold about a quarter beat late), so that the wing itself - not its command - is at the top at phase 0
-    const ph = w.phase + (st.ahead ?? 0)
+    let ph = w.phase + (st.ahead ?? 0)
+    // the downstroke's share of the cycle (st.down, 0.5 for a sine): the phase is warped, ph + k (1 - cos 2 pi ph) /
+    // 2 pi, with k chosen so the bottom (warped 0.5) comes at ph = down; one peak and one trough, a slower, stronger
+    // downstroke and a quicker upstroke (birds and bats: 55 to 60 % down; docs/squibb-anatomy-20261215.md 10)
+    if (st.down && st.down !== 0.5) {
+      const k = ((0.5 - st.down) * TAU) / (1 - Math.cos(TAU * st.down))
+      ph += (k * (1 - Math.cos(TAU * ph))) / TAU
+    }
     const c = Math.cos(TAU * ph),
       s = Math.sin(TAU * ph)
     const A = (st.elev[0] + (st.elev[1] - st.elev[0]) * power) * air
@@ -560,7 +567,9 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       d = scl3(d, 1 / count)
       const local = mulMT(w.place.R, d)
       const target = local.map((x) => clamp(spec.membrane.lagGain * x, -spec.membrane.lagMax, spec.membrane.lagMax))
-      for (let c = 0; c < 3; c++) w.lag[c] += (target[c] - w.lag[c]) * (1 - exp(-dt * 12))
+      // the skin's tip lag follows the cloth through a low pass (lagRate, 1/s): faster, it carries the cloth's own
+      // ripples (two or three a beat) and the tip flicks twice a stroke
+      for (let c = 0; c < 3; c++) w.lag[c] += (target[c] - w.lag[c]) * (1 - exp(-dt * (spec.membrane.lagRate ?? 12)))
     }
   }
 

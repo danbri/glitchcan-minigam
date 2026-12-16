@@ -2914,7 +2914,7 @@
         :axis "x"
         (transform
           :translate (add
-            [1.07 (add 3.1 (mul 0.061 $breath)) -0.05]
+            [1.07 (add 3.1 (mul 0.061 $breath)) 0.15]
             (mix $rightShoulder $leftShoulder (add 0.5 (mul 0.5 $sideX))))
           :rotate (mix
             [(mul 2.36 $beat) (mul 2.8 $wind) (mul 2.1 $spread)]
@@ -2937,29 +2937,29 @@
       :height 4.6
       :wing (map
         :bodyMass 1800
-        :shoulder [1.07 3.1 -0.05]
+        :shoulder [1.07 3.1 0.15]
         :joints (map
           :elev (map :rest 0.05 :lo -1.0122909661567112 :hi 1.0821041362364843)
           :sweep (map :rest 0 :lo -0.4886921905584123 :hi 0.4188790204786391)
           :pron (map :rest 0.25 :lo -0.3141592653589793 :hi 0.8377580409572782)
           :fold (map :rest 0.05 :lo 0 :hi 1.6))
         :limits (map :k 400 :c 30)
-        :damping (map :default 1.2 :fold 3 :sweep 6)
+        :damping (map :default 1.2 :fold 8 :sweep 30)
         :reflex (map :elev 12 :sweep 80 :pron 30 :fold 6)
         :reflexRate (map :elev 0.3 :sweep 5 :pron 1.5 :fold 1)
         :posture (map :elev 0 :sweep 0.02 :pron 0.1 :incidence 0.12 :speed 22 :fold 0.05)
-        :stroke (map :elev [0.35 0.7] :pron [0.25 0.35] :lead 0.1 :sweep 0 :fold 0.25)
+        :stroke (map :elev [0.45 0.8] :pron [0.25 0.35] :lead 0.1 :sweep 0 :fold 0.25 :down 0.62)
         :muscles [
           (map
             :name "pect"
             :label "Pectoralis"
             :arms (map :elev -0.42 :pron 0.02)
-            :share 0.085
-            :fmax 22790
+            :share 0.1
+            :fmax 26812
             :optimal 1.9
             :slack 0.34199999999999997
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.22 1.35 0.35])
+            :origin (map :frame "trunk" :p [0.22 1.35 0.55])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.3 :off [0.05 -0.2 0.12])
             :radius 0.36
             :pattern (map :on 0.9 :off 0.36 :gain 0.3 :tone 0.04)
@@ -2968,16 +2968,16 @@
             :name "supra"
             :label "Supracoracoideus"
             :arms (map :elev 0.3 :pron -0.05)
-            :share 0.03
-            :fmax 12736
+            :share 0.06
+            :fmax 25472
             :optimal 1.2
             :slack 0.216
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.16 1.3 0.7])
+            :origin (map :frame "trunk" :p [0.16 1.3 0.9])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.07 :off [0 0.18 0.05])
             :radius 0.2
             :pattern (map :on 0.42 :off 0.82 :gain 0.4 :tone 0.03)
-            :via (map :frame "trunk" :p [0.72 3.3 0.2]))
+            :via (map :frame "trunk" :p [0.72 3.3 0.4]))
           (map
             :name "delt"
             :label "Deltoid"
@@ -2987,7 +2987,7 @@
             :optimal 0.9
             :slack 0.162
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.55 3.7 -0.3])
+            :origin (map :frame "trunk" :p [0.55 3.7 -0.1])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.22 :off [0 0.12 0.12])
             :radius 0.16
             :pattern (map :on 0 :off 0.4 :gain 0 :tone 0.06))
@@ -3000,7 +3000,7 @@
             :optimal 1
             :slack 0.18
             :vmax 5.3526179605069775
-            :origin (map :frame "trunk" :p [0.45 3.55 -1.65])
+            :origin (map :frame "trunk" :p [0.45 3.55 -1.45])
             :insertion (map :frame "wing" :station "shoulder" :toward "elbow" :t 0.26 :off [0 0.1 -0.12])
             :radius 0.16
             :pattern (map :on 0.5 :off 0.92 :gain 0 :tone 0.06))
@@ -3103,6 +3103,7 @@
           :tensor 0.03
           :lagGain 0.9
           :lagMax 0.7
+          :lagRate 2
           :tissue (map :density 1100 :compliance 0.00012 :damping 6))
         :aero (map
           :rho 1.2
@@ -3114,14 +3115,14 @@
           :stall 0.3
           :stallDrag 1.2
           :cmax 1.8)
-        :cpg (map :beat 0.9 :coupling 6 :feedback 0.6)
+        :cpg (map :beat 0.9 :coupling 6 :feedback 0.2)
         :activation [0.06725680828637028 0.15693255266819733]
         :substeps 120
         :softSubsteps 4
         :tissueRate 1.784
         :fiction (map :stress 30))
       :fat [
-        (map :name "furcula" :at [0.35 1.55 1.45] :radii [0.32 0.26 0.3])
+        (map :name "furcula" :at [0.35 1.55 1.65] :radii [0.32 0.26 0.3])
         (map :name "flank" :at [1.05 2.15 -0.9] :radii [0.3 0.42 0.6])
         (map :name "tailfat" :at [0.32 2 -2.95] :radii [0.3 0.3 0.5])]
       :legs (map
@@ -3148,21 +3149,21 @@
         :membrane 1100)
       :membraneThickness 0.003
       :cell 0.06
-      :tissueMass 75583
-      :fiction 0.02381
+      :tissueMass 75482
+      :fiction 0.02385
       :mass 1800
-      :com [-0.0083 2.5638 -0.5422]
-      :inertia [[16153 19 -207] [19 19754 -1270] [-207 -1270 6199]]
+      :com [-0.0084 2.5626 -0.5329]
+      :inertia [[16171 19 -208] [19 19759 -1301] [-208 -1301 6186]]
       :parts [
         (map
           :name "scales"
           :label "Scales, spurs, claws and barbs"
           :tissue (map :keratin 0.85 :skin 0.15)
           :density 1270
-          :volume 2.9907
-          :mass 3798.2
-          :com [0.029 3.1899 -1.313]
-          :flightMass 90.45)
+          :volume 2.992
+          :mass 3799.9
+          :com [0.029 3.1892 -1.3094]
+          :flightMass 90.62)
         (map
           :name "membrane"
           :label "Wing membrane (patagium)"
@@ -3170,28 +3171,28 @@
           :density 1100
           :volume 0.2834
           :mass 311.8
-          :com [0 5.0558 -2.2933]
+          :com [0 5.0558 -2.0933]
           :area 94.47
           :thickness 0.003
-          :flightMass 7.43)
+          :flightMass 7.44)
         (map
           :name "wingDigits"
           :label "Wing digits (metacarpals, phalanges, thumb)"
           :tissue (map :flierBone 0.6 :muscle 0.1 :skin 0.3)
           :density 916
-          :volume 1.5945
-          :mass 1460.6
-          :com [0 5.0724 -0.1086]
-          :flightMass 34.78)
+          :volume 1.585
+          :mass 1451.9
+          :com [0 5.0756 0.0954]
+          :flightMass 34.62)
         (map
           :name "wingForearm"
           :label "Wing forearm (radius, ulna and the hand's muscles)"
           :tissue (map :flierBone 0.45 :muscle 0.35 :skin 0.2)
           :density 951
-          :volume 0.6877
-          :mass 654
-          :com [0 3.7061 -0.8895]
-          :flightMass 15.57)
+          :volume 0.699
+          :mass 664.7
+          :com [0 3.6926 -0.734]
+          :flightMass 15.85)
         (map
           :name "head"
           :label "Head (skull, jaws, teeth, brain, sinuses)"
@@ -3200,7 +3201,7 @@
           :volume 5.648
           :mass 6428.2
           :com [0.0004 3.3205 4.7608]
-          :flightMass 153.09)
+          :flightMass 153.29)
         (map
           :name "neck"
           :label "Neck (cervical column, throat)"
@@ -3209,7 +3210,7 @@
           :volume 4.4034
           :mass 4625.4
           :com [0 2.8885 2.8361]
-          :flightMass 110.15)
+          :flightMass 110.3)
         (map
           :name "chest"
           :label "Chest (ribs, both girdles, flight muscles, heart, lungs)"
@@ -3218,7 +3219,7 @@
           :volume 20.5044
           :mass 19604.2
           :com [0 2.5137 0.7198]
-          :flightMass 466.87)
+          :flightMass 467.5)
         (map
           :name "abdomen"
           :label "Abdomen (gut, liver, abdominal air sacs)"
@@ -3227,7 +3228,7 @@
           :volume 12.7585
           :mass 10500.2
           :com [-0.0007 2.3229 -2.1287]
-          :flightMass 250.06)
+          :flightMass 250.4)
         (map
           :name "forelegs"
           :label "Fore legs and paws"
@@ -3236,7 +3237,7 @@
           :volume 5.6739
           :mass 6922.1
           :com [-0.0027 2.2126 0.7298]
-          :flightMass 164.85)
+          :flightMass 165.07)
         (map
           :name "hindlegs"
           :label "Hind legs and paws"
@@ -3245,7 +3246,7 @@
           :volume 11.1322
           :mass 13581.3
           :com [0.0035 1.9866 -2.813]
-          :flightMass 323.44)
+          :flightMass 323.87)
         (map
           :name "tail"
           :label "Tail (caudal vertebrae, muscle, fat)"
@@ -3254,48 +3255,48 @@
           :volume 5.4708
           :mass 6291.5
           :com [-0.1609 2.3595 -5.6669]
-          :flightMass 149.83)
+          :flightMass 150.03)
         (map
           :name "wingArm"
           :label "Wing arm (humerus and its muscles)"
           :tissue (map :flierBone 0.4 :muscle 0.4 :skin 0.2)
           :density 964
-          :volume 1.4582
-          :mass 1405.7
-          :com [0.1797 3.3709 -0.8654]
-          :flightMass 33.48)]
-      :shoulder [1.07 3.1 -0.05]
+          :volume 1.3489
+          :mass 1300.4
+          :com [0.1874 3.3793 -0.709]
+          :flightMass 31.01)]
+      :shoulder [1.07 3.1 0.15]
       :lift (map
-        :quarterChord -1.105
+        :quarterChord -0.905
         :mac 5.054
         :planform 45.83
-        :margin 0.562
-        :marginMac 0.111
+        :margin 0.372
+        :marginMac 0.074
         :beat [
           (map
             :power 0.3
             :speed 22
-            :z -1.162
-            :lift 0.618
-            :thrust -0.15
-            :pitch -4740
-            :quarterChord -0.978
-            :mac 4.709)
+            :z -1.021
+            :lift 0.75
+            :thrust -0.007
+            :pitch -4401
+            :quarterChord -0.944
+            :mac 4.574)
           (map
             :power 0.6
             :speed 22
-            :z -0.748
-            :lift 0.595
-            :thrust -0.027
-            :pitch 2828
-            :quarterChord -1.175
-            :mac 4.481)
+            :z -0.839
+            :lift 0.747
+            :thrust 0.087
+            :pitch -8263
+            :quarterChord -1.016
+            :mac 4.432)
           (map
             :power 1
             :speed 22
-            :z -0.754
-            :lift 0.67
-            :thrust 0.157
-            :pitch -6176
-            :quarterChord -1.233
-            :mac 4.425)]))))
+            :z -1.856
+            :lift 0.701
+            :thrust 0.137
+            :pitch -21383
+            :quarterChord -1.431
+            :mac 4.415)]))))

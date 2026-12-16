@@ -239,9 +239,9 @@ export function squibbWingRig(doc) {
 export const SQUIBB_MASS = 1800
 
 /** The wing's shoulder (the second girdle's glenoid) in the body (metres; z forward). The skin's wing hangs from
- * it (scripts/fields/wings.mjs) and the flight girdle's bones and muscle origins are placed from it. Moved 0.4 m
+ * it (scripts/fields/wings.mjs) and the flight girdle's bones and muscle origins are placed from it. Moved 0.2 m
  * back from z 0.35 on 2026-12-16 so the centre of mass sits ahead of the wing's centre of lift (docs section 9). */
-export const SQUIBB_SHOULDER = Object.freeze([1.07, 3.1, -0.05])
+export const SQUIBB_SHOULDER = Object.freeze([1.07, 3.1, 0.15])
 /** A point of the flight girdle given by its fore-aft offset from the shoulder (dz) */
 const girdle = (x, y, dz, shoulder = SQUIBB_SHOULDER) => [x, y, +(shoulder[2] + dz).toFixed(3)]
 
@@ -280,9 +280,11 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
   })
   // the CPG phase: 0 at the top of the stroke, 0.5 at the bottom. Bursts after the timing of bird and bat flight
   // muscles (Dial 1992; Hedrick 2004; Cheney 2015): the pectoralis fires from the late upstroke into the downstroke.
+  // pectoralis 10 % of the body a side (birds 15 to 25 % for both), supracoracoideus 6 % (birds 1/10 to 1/2 of the
+  // pectoralis, hummingbirds the most): at 3 % the upstroke could not lift the wing at 0.9 Hz with a 62 % downstroke
   const muscles = [
-    m('pect', 'Pectoralis', { elev: -0.42, pron: 0.02 }, 0.085, 1.9, T(girdle(0.22, 1.35, 0.4)), Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]), 0.36, { on: 0.9, off: 0.36, gain: 0.3, tone: 0.04 }, { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } }),
-    m('supra', 'Supracoracoideus', { elev: 0.3, pron: -0.05 }, 0.03, 1.2, T(girdle(0.16, 1.3, 0.75)), Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]), 0.2, { on: 0.42, off: 0.82, gain: 0.4, tone: 0.03 }, { via: T(girdle(0.72, 3.3, 0.25)) }),
+    m('pect', 'Pectoralis', { elev: -0.42, pron: 0.02 }, 0.1, 1.9, T(girdle(0.22, 1.35, 0.4)), Wg('shoulder', 'elbow', 0.3, [0.05, -0.2, 0.12]), 0.36, { on: 0.9, off: 0.36, gain: 0.3, tone: 0.04 }, { outward: { frame: 'trunk', v: [0.3, -0.5, 0.2] } }),
+    m('supra', 'Supracoracoideus', { elev: 0.3, pron: -0.05 }, 0.06, 1.2, T(girdle(0.16, 1.3, 0.75)), Wg('shoulder', 'elbow', 0.07, [0.0, 0.18, 0.05]), 0.2, { on: 0.42, off: 0.82, gain: 0.4, tone: 0.03 }, { via: T(girdle(0.72, 3.3, 0.25)) }),
     m('delt', 'Deltoid', { sweep: 0.3, elev: 0.1 }, 0.03, 0.9, T(girdle(0.55, 3.7, -0.25)), Wg('shoulder', 'elbow', 0.22, [0, 0.12, 0.12]), 0.16, { on: 0.0, off: 0.4, gain: 0, tone: 0.06 }),
     m('lat', 'Latissimus dorsi', { sweep: -0.3, elev: 0.05 }, 0.03, 1.0, T(girdle(0.45, 3.55, -1.6)), Wg('shoulder', 'elbow', 0.26, [0, 0.1, -0.12]), 0.16, { on: 0.5, off: 0.92, gain: 0, tone: 0.06 }),
     m('pron', 'Pronator', { pron: 0.2 }, 0.008, 0.55, Wg('elbow', 'shoulder', 0.12, [0, -0.08, 0.05]), Wg('elbow', 'wrist', 0.22, [0, -0.06, 0.04]), 0.09, { on: 0.92, off: 0.4, gain: 0, tone: 0.05 }),
@@ -314,23 +316,25 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
       },
       // soft limits per unit inertia (1/s^2, 1/s) and joint damping (1/s)
       limits: { k: 400, c: 30 },
-      damping: { default: 1.2, fold: 3, sweep: 6 },
+      damping: { default: 1.2, fold: 8, sweep: 30 },
       // stretch reflex gains (activation per unit of normalised fibre length past the threshold) by joint, and
       // the rate terms; the posture they hold: elevation, sweep, pronation (and its rise as the air slows), fold
       reflex: { elev: 12, sweep: 80, pron: 30, fold: 6 },
       reflexRate: { elev: 0.3, sweep: 5, pron: 1.5, fold: 1 },
       posture: { elev: 0, sweep: 0.02, pron: 0.1, incidence: 0.12, speed: 22, fold: 0.05 },
       // the set point the pattern generator moves (radians at power 0 and 1)
-      stroke: { elev: [0.35, 0.7], pron: [0.25, 0.35], lead: 0.1, sweep: 0, fold: 0.25 },
+      // down: the downstroke's share of the cycle (wing.js warps the set point's phase); the larger amplitude at low
+      // power and the heavier sweep and fold damping make one committed stroke a beat (docs section 10)
+      stroke: { elev: [0.45, 0.8], pron: [0.25, 0.35], lead: 0.1, sweep: 0, fold: 0.25, down: 0.62 },
       muscles,
       // masses on the wing's bones (kg): bone and the forearm's own muscles; the membrane's nodes carry the rest
       masses: { arm: 0.045 * M, forearm: 0.02 * M, digits: 0.012 * M },
-      membrane: { areal: 0.9, pretension: 0.985, tensor: 0.03, lagGain: 0.9, lagMax: 0.7, tissue: { density: 1100, compliance: 1.2e-4, damping: 6 } },
+      membrane: { areal: 0.9, pretension: 0.985, tensor: 0.03, lagGain: 0.9, lagMax: 0.7, lagRate: 2, tissue: { density: 1100, compliance: 1.2e-4, damping: 6 } },
       aero: { rho: 1.2, cd0: 0.03, k: 0.045, slope: 2 * PI, camber: 0.08, clMax: 1.6, stall: 0.3, stallDrag: 1.2, cmax: 1.8 },
       // the beat: 0.9 Hz at full power, 0.5 at none. The rooftop flyer beats at 1.4 Hz; these muscles cannot swing
       // a wing this heavy that fast (the amplitude collapses), which is Pennycuick's point: his estimate for 1.8 t on a
       // 17 m span is 0.82 Hz; Froude scaling of a large flying fox (3.3 Hz on 1.5 m) gives 0.98 Hz
-      cpg: { beat: 0.9, coupling: 6, feedback: 0.6 },
+      cpg: { beat: 0.9, coupling: 6, feedback: 0.2 },
       activation: [C.activation * 2, C.deactivation * 2],
       substeps: 120,
       softSubsteps: 4,

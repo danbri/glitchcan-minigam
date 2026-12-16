@@ -8,7 +8,7 @@ const times = (a, b) => op('mul', a, b)
 const blend = (a, b, t) => op('mix', a, b, t)
 const vec = (a, b, t = 1) => a.map((x, i) => +(x + t * b[i]).toFixed(4))
 import { SQUIBB_SHOULDER } from '../../src/worlds/squibb-body.js'
-// the wing hangs from the second girdle's shoulder (moved back 0.4 m on 2026-12-16: docs/squibb-anatomy-20261215.md
+// the wing hangs from the second girdle's shoulder (moved back 0.2 m on 2026-12-16: docs/squibb-anatomy-20261215.md
 // section 9); its points below are authored about the old shoulder (z 0.35) and carried with it
 const AUTHORED = [1.07, 3.1, 0.35]
 const shoulder = [...SQUIBB_SHOULDER]
