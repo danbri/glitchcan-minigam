@@ -26,39 +26,19 @@ export const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const scl3 = (a, s) => [a[0] * s, a[1] * s, a[2] * s]
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross3 = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-]
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const len3 = (a) => hypot(a[0], a[1], a[2])
 const unit3 = (a) => scl3(a, 1 / (len3(a) || 1))
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 /** The 3x3 matrix (row major) of Euler angles in radians, order YXZ: Ry * Rx * Rz (three.js). */
 export function eulerYXZ(x, y, z) {
-  const a = cos(x),
-    b = sin(x),
-    c = cos(y),
-    d = sin(y),
-    e = cos(z),
-    f = sin(z)
-  const ce = c * e,
-    cf = c * f,
-    de = d * e,
-    df = d * f
+  const a = cos(x), b = sin(x), c = cos(y), d = sin(y), e = cos(z), f = sin(z)
+  const ce = c * e, cf = c * f, de = d * e, df = d * f
   return [ce + df * b, de * b - cf, a * d, a * f, a * e, -b, cf * b - de, df + ce * b, a * c]
 }
-export const mulM = (m, p) => [
-  m[0] * p[0] + m[1] * p[1] + m[2] * p[2],
-  m[3] * p[0] + m[4] * p[1] + m[5] * p[2],
-  m[6] * p[0] + m[7] * p[1] + m[8] * p[2],
-]
-const mulMT = (m, p) => [
-  m[0] * p[0] + m[3] * p[1] + m[6] * p[2],
-  m[1] * p[0] + m[4] * p[1] + m[7] * p[2],
-  m[2] * p[0] + m[5] * p[1] + m[8] * p[2],
-]
+export const mulM = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[3] * p[0] + m[4] * p[1] + m[5] * p[2], m[6] * p[0] + m[7] * p[1] + m[8] * p[2]]
+const mulMT = (m, p) => [m[0] * p[0] + m[3] * p[1] + m[6] * p[2], m[1] * p[0] + m[4] * p[1] + m[7] * p[2], m[2] * p[0] + m[5] * p[1] + m[8] * p[2]]
 
 /** A smooth window on the phase circle: 1 inside [on, off) (wrapping), with ramps of `ramp` (fractions of a cycle). */
 export function burst(phase, on, off, ramp = 0.06) {
@@ -87,18 +67,7 @@ export function membraneLayer(rays, { prefix = 'pat', areal = 0.8, pretension = 
     constraints = [],
     triangles = []
   const anchors = rays.map((ray, r) => ray.map((p, j) => prefix + '.r' + r + '.' + j))
-  rays.forEach((ray, r) =>
-    ray.forEach((p, j) =>
-      j === 0 && r > 0
-        ? null
-        : points.push({
-            id: anchors[r][j],
-            at: p.map((x) => +x.toFixed(4)),
-            pose: true,
-            from: 'digit ' + r + ' station ' + j,
-          }),
-    ),
-  )
+  rays.forEach((ray, r) => ray.forEach((p, j) => (j === 0 && r > 0 ? null : points.push({ id: anchors[r][j], at: p.map((x) => +x.toFixed(4)), pose: true, from: 'digit ' + r + ' station ' + j }))))
   // every ray starts at the wrist: one shared point
   for (let r = 1; r < rays.length; r++) anchors[r][0] = anchors[0][0]
   const nodes = []
@@ -108,14 +77,7 @@ export function membraneLayer(rays, { prefix = 'pat', areal = 0.8, pretension = 
     const n = /\.b(\d+)\.(\d+)$/.exec(id)
     return lerp3(rays[+n[1]][+n[2]], rays[+n[1] + 1][+n[2]], 0.5)
   }
-  const link = (a, b, tension = pretension) =>
-    constraints.push({
-      type: 'distance',
-      a,
-      b,
-      tissue: 'patagium',
-      rest: +(tension * len3(sub3(at(a), at(b)))).toFixed(4),
-    })
+  const link = (a, b, tension = pretension) => constraints.push({ type: 'distance', a, b, tissue: 'patagium', rest: +(tension * len3(sub3(at(a), at(b)))).toFixed(4) })
   for (let b = 0; b + 1 < rays.length; b++) {
     const row = []
     const A = anchors[b],
@@ -125,12 +87,7 @@ export function membraneLayer(rays, { prefix = 'pat', areal = 0.8, pretension = 
       // the node's mass: the membrane's share around it (a quarter of the two quads it touches, both sides)
       const w = len3(sub3(rays[b][j], rays[b + 1][j]))
       const h = len3(sub3(rays[b][j], rays[b][j - 1])) + len3(sub3(rays[b + 1][j], rays[b + 1][j - 1]))
-      points.push({
-        id,
-        at: at(id).map((x) => +x.toFixed(4)),
-        tissue: 'patagium',
-        mass: +max(0.05, areal * 0.5 * w * h * 0.5).toFixed(3),
-      })
+      points.push({ id, at: at(id).map((x) => +x.toFixed(4)), tissue: 'patagium', mass: +max(0.05, areal * 0.5 * w * h * 0.5).toFixed(3) })
       row.push(id)
       link(id, A[j])
       link(id, B[j])
@@ -139,12 +96,7 @@ export function membraneLayer(rays, { prefix = 'pat', areal = 0.8, pretension = 
         // shear: across the quad to the level before
         link(id, A[j - 1])
         link(id, B[j - 1])
-        triangles.push(
-          [A[j - 1], A[j], id],
-          [A[j - 1], id, row[j - 2]],
-          [row[j - 2], id, B[j]],
-          [row[j - 2], B[j], B[j - 1]],
-        )
+        triangles.push([A[j - 1], A[j], id], [A[j - 1], id, row[j - 2]], [row[j - 2], id, B[j]], [row[j - 2], B[j], B[j - 1]])
       } else {
         link(id, A[0])
         triangles.push([A[0], A[1], id], [A[0], id, B[1]])
@@ -159,10 +111,7 @@ export function membraneLayer(rays, { prefix = 'pat', areal = 0.8, pretension = 
  * Lift coefficient of a cambered membrane: a slope of 2 pi from the zero-lift angle (camber), capped at clMax past
  * the stall and falling to flat-plate values beyond it (aero { slope, camber, clMax, stall }).
  */
-export function liftCoefficient(
-  alpha,
-  { slope = 2 * PI, camber = 0.08, clMax = 1.6, stall = 0.3 } = {},
-) {
+export function liftCoefficient(alpha, { slope = 2 * PI, camber = 0.08, clMax = 1.6, stall = 0.3 } = {}) {
   const a = alpha + camber
   const lin = slope * a
   if (abs(alpha) <= stall) return clamp(lin, -clMax, clMax)
@@ -204,22 +153,13 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       i = pointOf(m.via ?? m.insertion, restPlace, bodyAt)
     return { ...m, o, i, shape: m.radius > 0, fibre: m.optimal, slack: m.slack }
   })
-  const fats = fat.map((f) => ({
-    ...f,
-    home: f.at.slice(),
-    mass: 920 * (4 / 3) * PI * f.radii[0] * f.radii[1] * f.radii[2],
-  }))
-  const layer = softLayer(
-    { tissueRate: spec.tissueRate ?? 1, softSubsteps: spec.softSubsteps ?? 6 },
-    muscles,
-    fats,
-  )
+  const fats = fat.map((f) => ({ ...f, home: f.at.slice(), mass: 920 * (4 / 3) * PI * f.radii[0] * f.radii[1] * f.radii[2] }))
+  const layer = softLayer({ tissueRate: spec.tissueRate ?? 1, softSubsteps: spec.softSubsteps ?? 6 }, muscles, fats)
   const mem = membraneLayer(rest, { areal: spec.membrane.areal, pretension: spec.membrane.pretension })
   layer.tissues.patagium = { ...spec.membrane.tissue }
   layer.points.push(...mem.points)
   layer.constraints.push(...mem.constraints)
-  layer.notes =
-    "Both wings in the left wing's frame (instance 0 left, 1 right mirrored in x). Muscle bellies on tendons, fat pads on soft links, the patagium as links of the patagium tissue between the digit stations (kinematic) and free nodes."
+  layer.notes = 'Both wings in the left wing\'s frame (instance 0 left, 1 right mirrored in x). Muscle bellies on tendons, fat pads on soft links, the patagium as links of the patagium tissue between the digit stations (kinematic) and free nodes.'
   const model = compileSoft(layer, { tier: 'cpu' })
   const xp = new SoftXpbd(model, { instances: 2 })
   const ix = (id) => model.index.get(id)
@@ -239,11 +179,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
   // the membrane links whose rest the tensor muscles shorten (all of them, by the tensor's activation)
   const linkRest = []
   for (let c = 0; c < model.count; c++)
-    if (
-      model.conU[c * 24] === 0 &&
-      (isFree.has(model.conU[c * 24 + 1]) || isFree.has(model.conU[c * 24 + 2]))
-    )
-      linkRest.push([c, model.conF[c * 24 + 8]])
+    if (model.conU[c * 24] === 0 && (isFree.has(model.conU[c * 24 + 1]) || isFree.has(model.conU[c * 24 + 2]))) linkRest.push([c, model.conF[c * 24 + 8]])
 
   const J = WING_JOINTS
   // each muscle's reflex gain: its main joint's (the joint of its largest arm)
@@ -263,16 +199,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     lift: 0,
     thrust: 0,
     drag: 0,
-    muscles: muscles.map((m) => ({
-      m,
-      a: m.pattern?.tone ?? 0.03,
-      u: 0,
-      l: 1,
-      v: 0,
-      force: 0,
-      length: 0,
-      rest: 0,
-    })),
+    muscles: muscles.map((m) => ({ m, a: m.pattern?.tone ?? 0.03, u: 0, l: 1, v: 0, force: 0, length: 0, rest: 0 })),
     place: null,
     stations: null,
     forces: new Float64Array(model.n * 3),
@@ -323,8 +250,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       [lerp3(st.elbow, st.wrist, 0.45), spec.masses.forearm],
     ]
     const perRay = spec.masses.digits / (w.rays.length - 1)
-    for (let r = 0; r + 1 < w.rays.length; r++)
-      pts.push([lerp3(w.rays[r][0], w.rays[r][w.rays[r].length - 1], 0.45), perRay])
+    for (let r = 0; r + 1 < w.rays.length; r++) pts.push([lerp3(w.rays[r][0], w.rays[r][w.rays[r].length - 1], 0.45), perRay])
     return pts
   }
 
@@ -335,10 +261,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     const { rho, cd0, slope, cmax } = spec.aero
     const air = [0, 0, -(demand.speed ?? 0)]
     const S = w.stations.shoulder
-    const omega = add3(
-      add3(scl3(w.axes.elev, w.w.elev), scl3(w.axes.sweep, w.w.sweep)),
-      scl3(w.axes.pron, w.w.pron),
-    )
+    const omega = add3(add3(scl3(w.axes.elev, w.w.elev), scl3(w.axes.sweep, w.w.sweep)), scl3(w.axes.pron, w.w.pron))
     const M = [0, 0, 0]
     let lift = 0,
       thrust = 0,
@@ -411,9 +334,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
   const anchorName = new Map()
   const nodeName = new Map()
   memNode.forEach((row, b) => row.forEach((i, j) => nodeName.set(i, [b, j + 1])))
-  memAnchor.forEach((row, r) =>
-    row.forEach((i, j) => (anchorName.has(i) ? null : anchorName.set(i, [r, j]))),
-  )
+  memAnchor.forEach((row, r) => row.forEach((i, j) => (anchorName.has(i) ? null : anchorName.set(i, [r, j]))))
 
   // inertia about each axis from the point masses (the membrane's nodes included)
   function inertia(w) {
@@ -425,11 +346,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       const origin = j === 'fold' ? w.stations.elbow : S
       let I = 0
       for (const [p, m] of pts) {
-        if (
-          j === 'fold' &&
-          dot3(sub3(p, w.stations.wrist), sub3(w.stations.wrist, w.stations.elbow)) < -1
-        )
-          continue
+        if (j === 'fold' && dot3(sub3(p, w.stations.wrist), sub3(w.stations.wrist, w.stations.elbow)) < -1) continue
         const r = sub3(p, origin)
         const along = dot3(r, ax)
         I += m * max(0, dot3(r, r) - along * along)
@@ -482,10 +399,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       if (pat.hold) u += pat.hold * air
       const lam = (mtLength(s.m, target) - s.m.slack) / s.m.optimal
       const main = s.m.main
-      if (main)
-        u +=
-          spec.reflex[main] * max(0, s.l - lam) +
-          (spec.reflexRate?.[main] ?? 0) * max(0, s.v) * (s.l > lam ? 1 : 0)
+      if (main) u += spec.reflex[main] * max(0, s.l - lam) + (spec.reflexRate?.[main] ?? 0) * max(0, s.v) * (s.l > lam ? 1 : 0)
       s.u = clamp(u, 0, 1)
       s.a += ((s.u - s.a) * h) / (s.u > s.a ? rise : fall)
     }
@@ -495,11 +409,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
   function posture(demand) {
     const p = spec.posture
     const V = max(4, demand.speed ?? 0)
-    const pron = clamp(
-      p.pron + p.incidence * (1 - (p.speed * p.speed) / (V * V)),
-      spec.joints.pron.lo,
-      spec.joints.pron.hi,
-    )
+    const pron = clamp(p.pron + p.incidence * (1 - (p.speed * p.speed) / (V * V)), spec.joints.pron.lo, spec.joints.pron.hi)
     return { elev: p.elev, sweep: p.sweep, pron, fold: p.fold }
   }
   // the moving set point (the equilibrium-point view of rhythmic movement, Feldman 1986; Latash 2010): the pattern
@@ -616,15 +526,10 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
         xp.setPose(m.anchors[2], g[0], g[1] + heave, g[2], kk)
       }
       for (const f of fats) xp.setPose(f.anchor, f.home[0], f.home[1] + heave, f.home[2], kk)
-      memAnchor.forEach((row, r) =>
-        row.forEach((i, j) =>
-          j === 0 && r > 0 ? null : xp.setPose(i, w.rays[r][j][0], w.rays[r][j][1], w.rays[r][j][2], kk),
-        ),
-      )
+      memAnchor.forEach((row, r) => row.forEach((i, j) => (j === 0 && r > 0 ? null : xp.setPose(i, w.rays[r][j][0], w.rays[r][j][1], w.rays[r][j][2], kk))))
       // the tensor muscles (plagiopatagiales) shorten the membrane's links: a tauter, flatter sail
       const tensor = w.muscles.filter((s) => s.m.tensor).reduce((a, s) => max(a, s.a), 0)
-      if (kk === 0)
-        for (const [c, r0] of linkRest) model.conF[c * 24 + 8] = r0 * (1 - spec.membrane.tensor * tensor)
+      if (kk === 0) for (const [c, r0] of linkRest) model.conF[c * 24 + 8] = r0 * (1 - spec.membrane.tensor * tensor)
     }
     // the air's load on the free nodes: an impulse over the frame (the solver's velocity is P - Q)
     const S = model.substeps,
@@ -644,10 +549,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       for (const i of isFree) {
         const [b, j] = nodeName.get(i)
         const mid = lerp3(w.rays[b][j], w.rays[b + 1][j], 0.5)
-        w.billow.set(
-          i,
-          mulMT(w.place.R, sub3([xp.P[o4 + i * 4], xp.P[o4 + i * 4 + 1], xp.P[o4 + i * 4 + 2]], mid)),
-        )
+        w.billow.set(i, mulMT(w.place.R, sub3([xp.P[o4 + i * 4], xp.P[o4 + i * 4 + 1], xp.P[o4 + i * 4 + 2]], mid)))
       }
     }
     // the hand's digits bend under the membrane's load (bats' distal phalanges are soft): the trailing nodes'
@@ -666,13 +568,10 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       }
       d = scl3(d, 1 / count)
       const local = mulMT(w.place.R, d)
-      const target = local.map((x) =>
-        clamp(spec.membrane.lagGain * x, -spec.membrane.lagMax, spec.membrane.lagMax),
-      )
+      const target = local.map((x) => clamp(spec.membrane.lagGain * x, -spec.membrane.lagMax, spec.membrane.lagMax))
       // the skin's tip lag follows the cloth through a low pass (lagRate, 1/s): faster, it carries the cloth's own
       // ripples (two or three a beat) and the tip flicks twice a stroke
-      for (let c = 0; c < 3; c++)
-        w.lag[c] += (target[c] - w.lag[c]) * (1 - exp(-dt * (spec.membrane.lagRate ?? 12)))
+      for (let c = 0; c < 3; c++) w.lag[c] += (target[c] - w.lag[c]) * (1 - exp(-dt * (spec.membrane.lagRate ?? 12)))
     }
   }
 
@@ -722,12 +621,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       for (const j of J) w.w[j] = rates?.[j] ?? 0
       placeWing(w, {}, true)
       aerodynamics(w, demand, false)
-      const out = {
-        lift: w.lift,
-        thrust: w.thrust,
-        torque: { ...w.aero },
-        gravity: Object.fromEntries(J.map((j) => [j, dot3(gravityTorque(w), w.axes[j])])),
-      }
+      const out = { lift: w.lift, thrust: w.thrust, torque: { ...w.aero }, gravity: Object.fromEntries(J.map((j) => [j, dot3(gravityTorque(w), w.axes[j])])) }
       Object.assign(w.q, keep.q)
       Object.assign(w.w, keep.w)
       placeWing(w, {}, true)
@@ -742,8 +636,7 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       let A = 0
       const w = wings[kk]
       const pos = (i) => (isFree.has(i) ? nodePos(w, i) : anchorPos(w, i))
-      for (const t of tris)
-        A += 0.5 * len3(cross3(sub3(pos(t[1]), pos(t[0])), sub3(pos(t[2]), pos(t[0]))))
+      for (const t of tris) A += 0.5 * len3(cross3(sub3(pos(t[1]), pos(t[0])), sub3(pos(t[2]), pos(t[0]))))
       return A
     },
   }

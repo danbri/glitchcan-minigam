@@ -87,10 +87,7 @@ test('the flight pose: one stroke a cycle, 58 % down, a full stroke at cruise po
     let down = 0
     for (let i = 1; i < z.length; i++) if (z[i] < z[i - 1]) down++
     assert.ok(Math.abs(down / (z.length - 1) - 0.58) < 0.05, 'downstroke share ' + down / (z.length - 1))
-    assert.ok(
-      Math.max(...z) - Math.min(...z) > (power < 0.5 ? 35 : 60),
-      'stroke ' + (Math.max(...z) - Math.min(...z)),
-    )
+    assert.ok(Math.max(...z) - Math.min(...z) > (power < 0.5 ? 35 : 60), 'stroke ' + (Math.max(...z) - Math.min(...z)))
   }
 })
 

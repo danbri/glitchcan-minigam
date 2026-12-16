@@ -88,9 +88,7 @@ export function applyFlightPose(s, pose, flight) {
     // differential incidence and a slight timing offset to each wing.
     // One committed stroke a beat: the downstroke (phase 0 to pi) takes 58 % of the cycle, the upstroke is quicker
     // (birds and bats: 55 to 60 % down); each half at a constant rate (strokeWarp), with no mid-stroke slowdown
-    const phase =
-      2 * Math.PI * strokeWarp(flap / (2 * Math.PI), 0.58) +
-      sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
+    const phase = 2 * Math.PI * strokeWarp(flap / (2 * Math.PI), 0.58) + sign * (0.048 * sin(t * 1.54) - 0.074 * bank)
     const velocity = sin(phase)
     const recovery = max(0, -velocity)
     // a full stroke even at cruise power (at 3 + 44 x power a cruise beat was a 14 degree twitch)
