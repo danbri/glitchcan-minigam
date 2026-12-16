@@ -1,0 +1,5 @@
+fox (spring contacts) standing: trunk 0.33 m, sag 0.0171 of the leg
+fox 0.50 m/s: slip 0.232 of the stride (max 0.285), 1 touchdowns a stance, sag 0.0539 of the leg, 0.166 ms a frame, 26 stances
+fox 1.20 m/s: slip 0.399 of the stride (max 0.982), 1.27 touchdowns a stance, sag 0.033 of the leg, 0.171 ms a frame, 60 stances
+fox 3.00 m/s: slip 0.831 of the stride (max 1.033), 1.14 touchdowns a stance, sag 0.0679 of the leg, 0.163 ms a frame, 113 stances
+fox 4.50 m/s: slip 0.797 of the stride (max 0.954), 1.18 touchdowns a stance, sag 0.0721 of the leg, 0.166 ms a frame, 134 stances

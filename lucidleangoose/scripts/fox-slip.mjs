@@ -136,11 +136,11 @@ export function stanceSlip({ size = 1, simSpeed, seconds = 6, seed = 3, warm = 2
  * end): its horizontal extent, in metres and over the stride (the gait's stride at the time x size). A paw that
  * touches while the fight slides the whole fox (a skid, a shove) moves with it: that is in the number.
  */
-export async function fightSlip({ duel = true, seconds = 20, warm = 2 } = {}) {
+export async function fightSlip({ duel = true, seconds = 20, warm = 2, opts = {} } = {}) {
   const { createMelee, createSparring, packRoster } = await import('../src/worlds/spar-physics.js')
   const sim = duel ? createSparring() : createMelee(packRoster(7))
   const foxes = duel ? sim.actors : sim.foxes
-  const bodies = foxes.map((f, i) => createFoxBody(f, { seed: i + 1 }))
+  const bodies = foxes.map((f, i) => createFoxBody(f, { seed: i + 1, ...opts }))
   const trackers = bodies.map((b, i) => pawTracker(b, foxes[i]))
   for (let f = 0; f < (warm + seconds) * 60; f++) {
     sim.step(1 / 60)
@@ -176,7 +176,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   if (process.argv.includes('--fight'))
     for (const duel of [true, false]) {
-      const r = await fightSlip({ duel })
+      const r = await fightSlip({ duel, opts })
       rows.push(r)
       console.log(`${duel ? 'duel' : 'encounter'} (${r.foxes} foxes, 20 s): slip ${r.slip} of the stride (p95 ${r.slipRatioP95}), ${r.slipMetres} m per touch (p95 ${r.slipP95}), ${r.stances} touches`)
     }
