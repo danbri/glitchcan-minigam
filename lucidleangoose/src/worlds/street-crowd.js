@@ -198,6 +198,8 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
     let person = null
     if (cam) {
       cam.getWorldPosition(v)
+      // on a mirrored Earth -1 the eye is on screen, the crowd in data space (moglob.js world.mirror)
+      world.mirror?.toData(v)
       eye[0] = v.x / scale
       eye[1] = v.y / scale
       eye[2] = v.z / scale

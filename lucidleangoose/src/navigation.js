@@ -426,7 +426,7 @@ export function installNavigation(player, opts = {}) {
     return a
   }
   function twist(P, a) {
-    twistAbout(pose(), P, upAt(P), camera.userData.mirrored ? -a : a)
+    twistAbout(pose(), P, upAt(P), a)
     commit()
     stats.twists++
   }
@@ -745,7 +745,7 @@ export function installNavigation(player, opts = {}) {
       const mx = first ? p.x - p.x0 : dx,
         my = first ? p.y - p.y0 : dy
       // the world follows the finger: a drag to the right turns the view left (and the other way in a mirror)
-      player.flight?.look(-mx * NAV.ROT * (camera.userData.mirrored ? -1 : 1), my * NAV.ROT)
+      player.flight?.look(-mx * NAV.ROT, my * NAV.ROT)
       return
     }
     if (g.mode === 'pending') {
@@ -769,9 +769,7 @@ export function installNavigation(player, opts = {}) {
   })
   function move(p, dx, dy) {
     if (g.mode === 'orbit') {
-      // A mirrored view (Earth -1 in Moglob) shows the turn the other way round: turn the other way, so the
-      // world follows the finger.
-      const yaw = -dx * NAV.ROT * (camera.userData.mirrored ? -1 : 1),
+      const yaw = -dx * NAV.ROT,
         pitch = dy * NAV.ROT
       const applied = orbit(g.P, yaw, pitch)
       sample({ yaw, pitch: applied })

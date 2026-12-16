@@ -655,8 +655,9 @@ export function worldTools(host) {
     const fid = focusNow(target)
     if (fid) view.focus = fid
     if (G) view.globe = { altitude_m: round(altitude), alt_max_m: geo().alt_max_m, body: w.body ?? G.body.id }
-    // Earth -1 (the mirrored Earth): the person sees the data through a mirror; lon and heading are reported in it.
-    const mirror = G ? mirrorOf(w.body) : null
+    // Earth -1: drawn mirrored (moglob.js world.mirror) its lon and heading are the frame's own; righted, it shows
+    // Earth's geography, and its lon and heading are still Earth -1's (Earth's negated).
+    const mirror = G ? lonMirror(w) : null
     if (mirror) {
       view.camera.heading_deg = round(mirror.heading(heading))
       for (const p of [view.eye, view.target]) if (p?.lon != null) p.lon = round(mirror.lon(p.lon), 6)
@@ -1201,8 +1202,11 @@ export function worldTools(host) {
       ;[x, , z] = args.point
       how = 'local'
     } else {
-      // the centre of the view: march the view ray over the height grid
-      const { eye, target } = pose()
+      // the centre of the view: march the view ray over the height grid (in data space on a mirrored Earth -1)
+      const toData = (p) => world()?.mirror?.toDataMetres(p) ?? p
+      const { eye: eyeOn, target: targetOn } = pose()
+      const eye = toData(eyeOn),
+        target = toData(targetOn)
       const d = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
       const L = Math.hypot(...d)
       const grid = G.grid(eye, 6000)
@@ -1221,6 +1225,8 @@ export function worldTools(host) {
       if (x == null) return { text: 'Only sky at the centre of the view.', sky: true }
       how = 'centre of the view'
     }
+    // a point on a mirrored Earth -1 (moglob.js world.mirror) is looked up where its data is
+    if (how !== 'centre of the view' && world()?.mirror?.on) [x, , z] = world().mirror.toDataMetres([x, 0, z])
     const dist = Math.hypot(x, z)
     if (dist > g.radius_m)
       refuse('That point is ' + Math.round(dist / 1000) + ' km from Canary Wharf; this world reaches ' + g.radius_m / 1000 + ' km.')
@@ -1463,7 +1469,7 @@ export function worldTools(host) {
       refuse(what + ': unknown place ' + JSON.stringify(x.place) + ' (find_places).')
     }
     if (x.lon != null && x.lat != null) {
-      const mirror = G ? mirrorOf(world()?.body) : null
+      const mirror = G ? lonMirror(world()) : null
       const lon = mirror ? mirror.lon(x.lon) : x.lon
       if (G) return { at: G.point(lon, x.lat, x.height_m ?? (await groundUnder(G, lon, x.lat)) ?? 4).map((v) => v * G.scale), name: x.name ?? null }
       if (!g) refuse(what + ': this world is not geo-referenced; give { point }.')
@@ -1506,6 +1512,11 @@ export function worldTools(host) {
     if (a.fly) f.fly = true
     return Object.keys(f).length ? { flight: f } : {}
   }
+  // Earth -1 righted (earth-mirror.js earth1_righted) shows Earth's geography unmirrored: its lon and heading are
+  // Earth's negated. Mirrored, the frame's lon is Earth -1's: no conversion.
+  function lonMirror(w) {
+    return w?.body && w.mirror && !w.mirror.on ? mirrorOf(w.body) : null
+  }
   async function goTo(args, setCrs = () => {}) {
     // body: which Earth a globe world shows (Earth or Earth -1, the mirrored Earth); lon, lat and heading are in it.
     if (args.body != null) {
@@ -1518,7 +1529,7 @@ export function worldTools(host) {
       delete args.body
     }
     const asked = args
-    const mirror = globeOf() ? mirrorOf(world()?.body) : null
+    const mirror = globeOf() ? lonMirror(world()) : null
     if (mirror && args.lon != null) args = { ...args, lon: mirror.lon(args.lon) }
     if (mirror && args.heading_deg != null) args = { ...args, heading_deg: mirror.heading(args.heading_deg) }
     const hasGrid = args.easting != null || args.northing != null
@@ -1732,7 +1743,7 @@ export function worldTools(host) {
       destination:
         label ??
         (args.lon != null
-          ? { crs: 'EPSG:4326', lon: asked.lon, lat: args.lat, ...(mirror ? { body: world().body } : {}) }
+          ? { crs: 'EPSG:4326', lon: asked.lon, lat: args.lat, ...(world()?.body === 'earth-1' ? { body: 'earth-1' } : {}) }
           : hasGrid
             ? { crs: 'EPSG:27700', easting: args.easting, northing: args.northing }
             : { crs: 'local', point: args.point }),

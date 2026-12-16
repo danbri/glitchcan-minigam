@@ -26,6 +26,27 @@ What this means for the design (it replaces the "pocket place on a ring" idea of
   - The wizard battle: at Canary Wharf, shown only to those ready to see it (gated by story progress).
 - Earth 1 (realism) and Earth -1, a mirrored "glitchiverse" Earth: east and west flipped (longitude negated), glitchy,
   with a deranged Parkie at Canary Wharf. Both are bodies in the named-CRS registry; a link names which Earth.
+
+**Correction, 2026-12-16: the geography is mirrored, not the view.** Owner, verbatim: "The flip is not what i had in
+mind. Simply rotating the scene if i put O2 on rhs of the isle of dogs, zoom out, i get familiar uk. By contrast
+imagine a simple threejs scene with a mercator ie equirectangular projected texture. Now imagine flipping that
+texture east-west so flying 'east' first ireland then you see atlantic, and when you fly over Mediterranean the Italy
+boot looks backwards etc etc."
+
+What was wrong: the first build mirrored the person's camera projection (`mirrorView`). The compositor draws the main
+view with its own copy of the camera (`cameraFor` in `src/compositor-view.js`: a new `PerspectiveCamera`, whose
+`updateProjectionMatrix` is the plain one), so the mirror was lost whenever the main output had a finish: the camera
+stood at the mirrored spot but the picture was Earth's, which reads as a turned map and a familiar UK when zoomed out.
+A headless capture of the old build at 1,500 km over Britain on `body=earth-1` was the same picture as Earth's.
+
+Now (built 2026-12-16): Earth -1 is Earth's geography with the longitude negated, for every layer, at every scale.
+The whole Moglob scene is drawn through one reflection in the plane of the prime meridian (`bodyMirror` in
+`src/engine/earth-mirror.js`; the scene's matrix, `world.mirror` in `src/worlds/moglob.js`): terrain, height tiles,
+building cells, roads, trees, traffic, crowds, Parkie, Crumble and the placed scenes. Buildings are real mirror
+buildings (their geometry is reflected, and fields whose winding turns over take the reflected pipeline). The data is
+not copied: it is streamed as on Earth and reflected when drawn. The camera, the controls, the compass and the sun
+are not mirrored: flying east from London on Earth -1 reaches Ireland and then the Atlantic, Italy's boot points the
+other way, and zoomed out the UK is not the familiar one. Details and captures: section 0d.
 - FINK stories tie the places and both Earths together (the story runner, `# APP:` and the story-game-sync skill): a
   story unlocks events, gates the wizard battle, and moves the person between Earth 1 and Earth -1.
 - The map of section 2 stays as an index of these places, not as a list of separate scenes.
@@ -119,17 +140,12 @@ and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below gro
 
 - **The body.** `BODIES['earth-1']` in `src/engine/crs.js`: Earth's ellipsoid, `mirror_of: 'earth'`. `mirrorOf(body)`
   maps its lon to Earth's (`-lon`) and a heading (`360 - h`).
-- **Data mirrored on load, not copied.** A mirror image of Earth seen from (lon, lat, heading h) is Earth -1 seen from
-  (-lon, lat, 360 - h): a reflection in the plane of the view equals the reflection in the prime meridian's plane
-  followed by a rotation, so the two views are the same picture. So `#moglob` shows Earth -1 by negating the x row of
-  the camera's projection (`world.setBody`, `mirrorView` in `src/worlds/moglob.js`): the same cells, terrain, trees,
-  roads and placed scenes, streamed from the same data with no second copy and no rebuild. Picking stays right
-  (three.js unprojects through the mirrored inverse). Mesh passes draw both faces, and the field renderer takes
-  mirrored matrices, so nothing is drawn inside out.
+- **Data mirrored, not copied.** First built as a mirrored camera projection (`mirrorView`); replaced on 2026-12-16
+  by a reflection of the whole scene (`world.mirror`, sections 0 and 0d), because the compositor's own copy of the
+  camera dropped the mirror and the camera, controls and compass had to be patched to turn the other way.
 - **Speaking the body.** `go_to` takes `body` (`earth`, `earth-1`); lon, lat and heading are in that body. `get_view`
   reports `globe.body`, lon and heading in it, and its `share_url` carries `body=earth-1`. `body` is a share key
-  (`SHARE_KEYS`, `readShare`, `shareHash`). A one-finger orbit and a twist turn the other way while the view is
-  mirrored, so the world follows the finger.
+  (`SHARE_KEYS`, `readShare`, `shareHash`).
 - **On the map.** An Earth -1 disc beside Earth (its own colours, a dashed mirror line), the site Canary Wharf,
   Earth -1 (0.0195 E), and `list_places {body: "earth-1"}`.
 - **The glitch look.** A look of the compositor's finish node (`earth-1-glitch` in `src/engine/looks.js`
@@ -137,10 +153,9 @@ and go; Vesuvius has been quiet since 1944 and its crater is closed. **Below gro
   and no `comp=` key. Since section 0d it holds until the story variable `earth1_clear` is earned.
 - **The mirror, the look and the Parkie follow story state** (section 0d): the achievements `earth1_righted`,
   `earth1_clear`, `earth1_calm`.
-- **Not yet:** in XR the eyes take the headset's own projections, so a headset shows Earth -1 the right way round
-  (as if `earth1_righted`; section 0d); the sun's position in its sky is Earth's mirrored (it rises in the west there:
-  intended); the British National Grid output (`crs: EPSG:27700`) is Earth's; labels drawn as text in the scene read
-  backwards (the HTML labels do not).
+- **Not yet:** the British National Grid output (`crs: EPSG:27700`) is Earth's; labels drawn as text in the scene
+  read backwards (the HTML labels do not). Since 2026-12-16 the sun is not mirrored (it rises in the east) and a
+  headset shows the mirror too (section 0d).
 
 ### FINK ties them together (design; the sandbox and the runner do not change)
 
@@ -551,7 +566,7 @@ back is three steps, each its own story variable in the page's store (`src/engin
 
 | Variable | When true | Where it acts |
 | --- | --- | --- |
-| `earth1_righted` | east and west the right way round: the view is not mirrored | `moglob.js` `mirrorView` (`mirroredFor`) |
+| `earth1_righted` | Earth -1's geography is Earth's again (no reflection: it looks like Earth 1) | `moglob.js` `world.mirror` (`mirroredFor`) |
 | `earth1_clear` | the glitch look is gone | `looks.js` `LOOK_RULES` (`unless: 'earth1_clear'`) |
 | `earth1_calm` | the cab rank's Parkie is the cranky unit, not the deranged one | `moglob.js` `applyBody` (parkie `setBody`) |
 
@@ -564,16 +579,30 @@ back is three steps, each its own story variable in the page's store (`src/engin
   exposure times 1 - `world.veil`, `compositor-view.js`), the new state is applied once at the darkest point
   (`world.earth1`), and the view fades back, 0.9 s in all. The mirror is never seen turning, so there is no
   vestibular jolt; reduced motion keeps the same dip (a fade has no motion; it is not cut to a flip). On Earth, at a
-  body change or at load, the state is applied at once (the view is new). Picking, orbit and twist direction follow
-  at once: they read the camera's `mirrored` flag, which the applied state sets; the HTML labels follow the
-  projection. The compositor's look follows `world.earth1` (`placeTime` gives `vars` to `lookFor`).
+  body change or at load, the state is applied at once (the view is new). The compositor's look follows
+  `world.earth1` (`placeTime` gives `vars` to `lookFor`).
+- **How the mirror is drawn (2026-12-16, replaces the mirrored projection; section 0).** `bodyMirror(frame, scale)`
+  (`src/engine/earth-mirror.js`) is the reflection in the plane of the prime meridian in the Docklands frame:
+  R = F diag(1, -1, 1) F^-1 (F the frame's ECEF-to-local matrix), its own inverse, determinant -1. While Earth -1 is
+  not righted it is the matrix of Moglob's scene (`world.mirror` in `src/worlds/moglob.js`), so every layer is drawn
+  reflected and anything that reads a world matrix (picking, the HTML labels, the anatomy panel, the Parkie bubble)
+  is right with no change. The data and the simulations stay in Earth's frame ("data space"); the parts that read
+  the eye there get the reflected eye: the cell and terrain streamers, the trees, the placed scenes and the traffic
+  get a data camera (R times the camera); the street crowd maps the eye (`world.mirror.toData`); `world.groundAt`,
+  `world.waterAreas` and `world.underwater` take points on screen; Crumble's follow camera runs in data space;
+  `features_at` looks its point up in data space. A field fleet takes its winding from its own world matrix
+  (`field-actors.js`), so a reflected fleet is not drawn inside out. The mesh shader (`gpu-mesh.js`) multiplies its
+  normals by the sign of the model matrix's determinant: without it the reflected normals point inward and the lit
+  globe is flat grey. When the mirror turns on or off (a crossing, or
+  `earth1_righted` at the darkest point of the dip) the person's camera is reflected with it, so they stay at the
+  same place. Coordinates: mirrored, Earth -1's lon and heading are the frame's own (no conversion); righted, the
+  geography is Earth's and `get_view` and `go_to` convert (lon negated, heading 360 - h), so a place keeps its
+  Earth -1 coordinates in both states. Orbit and twist no longer turn the other way (navigation.js).
 - **How a link shows it.** `get_view`'s `share_url` carries the story variables (`vars=earth1_righted:true,...`)
   with `body=earth-1`, so a link opens the righted Earth -1. Example:
   https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&body=earth-1&lon=0.0195&lat=51.5049&range=900&heading=110&pitch=25&vars=earth1_righted:true
-- **XR.** The headset's eyes use their own projections, which `mirrorView` does not touch: in a headset Earth -1 is
-  shown the right way round whatever the state (and the finish's xr settings have no glitch band). Mirroring a
-  headset is not cheap: negating each eye's projection swaps the stereo depth unless the eyes are swapped too, and
-  it turns head motion the wrong way. A headset should show the righted state; documented, not built.
+- **XR.** With the mirror in the scene's matrix a headset shows Earth -1 mirrored too, with correct stereo and head
+  motion (nothing in the eyes' projections changes). Not tried in a headset.
 - **Tests.** `tests/earth-mirror.test.js` (the steps, the mirror rule, the dip: applied once at the darkest point,
   joined or queued, and the look rule). In the browser (`scripts/placed-browser.mjs`, part one-earth): the three
   variables right the mirror, clear the look and calm the Parkie behind a dip; removing them puts all three back.

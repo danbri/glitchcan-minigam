@@ -115,7 +115,7 @@ try {
     const w = window.player.world;
     const placed = Object.fromEntries((w.moglob?.placed?.stats() ?? []).map((s) => [s.id, s.state]));
     const cam = window.player.camera;
-    return { body: w.body, earth1: { ...w.earth1 }, mirrored: !!cam?.userData?.mirrored, placed,
+    return { body: w.body, earth1: { ...w.earth1 }, mirrored: !!w.mirror?.on, placed,
       fw: (({ here, scene, beats, events, errors }) => ({ here, scene, beats, events, errors }))(window.lucidGoose.finkWorld) };
   });
   const storeVar = (name) => goose.evaluate((n) => window.lucidGoose.tools.call('get_story_vars', {}).then((r) => r.vars[n]), name);

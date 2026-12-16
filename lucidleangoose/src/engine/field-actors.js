@@ -14,8 +14,8 @@ const animalPoint = new Vector3()
 export function fieldActors(view) {
   const standalone = new Set(view.programs)
   const actors = []
-  // A mirrored projection (Earth -1, moglob.js mirrorView: x scale negated) flips every actor's winding as a
-  // mirrored matrix does. (Not the determinant: a perspective projection's is negative unmirrored too.)
+  // A mirrored projection (a reflected view's projection with x negated) flips every actor's winding as a mirrored
+  // matrix does. (Not the determinant: a perspective projection's is negative unmirrored too.)
   const pe = view.camera.projectionMatrix.elements
   const viewFlip = pe[0] * pe[5] < 0
   view.scene.traverse((object) => {
@@ -35,7 +35,9 @@ export function fieldActors(view) {
     // Many instances of one program in one draw (field-fleet.js): the poses carry the transforms.
     const fleet = object.fieldFleet
     if (fleet) {
-      if (fleet.count) actors.push({ program, fleet, object, flipped: viewFlip })
+      // a fleet's poses carry its parents' transform (a mirrored scene: Earth -1, moglob.js world.mirror)
+      object.updateWorldMatrix(true, false)
+      if (fleet.count) actors.push({ program, fleet, object, flipped: object.matrixWorld.determinant() < 0 !== viewFlip })
       return
     }
     object.updateWorldMatrix(true, false)

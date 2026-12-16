@@ -341,7 +341,8 @@ function rankParkie(world, { root, traffic, rank, roadY, scale }) {
     view(camera, dt) {
       eye.copy(camera.position).divideScalar(scale)
       parkies.update(
-        camera,
+        // the unit's own eye and bubble read the camera on screen (the data camera carries it on a mirrored Earth -1)
+        camera.userData?.real ?? camera,
         (u) => {
           const st = u.mind.state
           const sp = along(st.x, st.z)

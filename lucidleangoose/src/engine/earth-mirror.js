@@ -81,3 +81,35 @@ export function createDip({ duration_s = 0.9 } = {}) {
     },
   }
 }
+
+/**
+ * Earth -1's geography is Earth's with the longitude negated (owner, 2026-12-15: "imagine flipping that texture
+ * east-west so flying 'east' first ireland then you see atlantic, and when you fly over Mediterranean the Italy boot
+ * looks backwards"). The reflection in the plane of the prime meridian (body-fixed y negated), in a local frame
+ * (geo-frame.js localFrame): R = F diag(1, -1, 1) F^-1, F the frame's ECEF -> local matrix. scale: world units a
+ * metre (Moglob 0.1): the translation is scaled. Column-major 16 numbers (Matrix4.fromArray); R is its own
+ * inverse. Every layer of Moglob is drawn through it while Earth -1 is not righted (moglob.js world.mirror): the
+ * data is not copied, and the camera, the controls, the compass and the sun are not mirrored.
+ */
+export function bodyMirror(frame, scale = 1) {
+  const F = frame.matrix() // column-major ECEF -> local
+  const at = (m, r, c) => m[c * 4 + r]
+  // F^-1 for a rigid-plus-scale 3 x 3: the inverse of the 3 x 3 part, then the translation.
+  const a = [0, 1, 2].map((r) => [0, 1, 2].map((c) => at(F, r, c)))
+  const det = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+  const inv = [
+    [(a[1][1] * a[2][2] - a[1][2] * a[2][1]) / det, (a[0][2] * a[2][1] - a[0][1] * a[2][2]) / det, (a[0][1] * a[1][2] - a[0][2] * a[1][1]) / det],
+    [(a[1][2] * a[2][0] - a[1][0] * a[2][2]) / det, (a[0][0] * a[2][2] - a[0][2] * a[2][0]) / det, (a[0][2] * a[1][0] - a[0][0] * a[1][2]) / det],
+    [(a[1][0] * a[2][1] - a[1][1] * a[2][0]) / det, (a[0][1] * a[2][0] - a[0][0] * a[2][1]) / det, (a[0][0] * a[1][1] - a[0][1] * a[1][0]) / det],
+  ]
+  const t = [at(F, 0, 3), at(F, 1, 3), at(F, 2, 3)]
+  // L = A D A^-1 (3 x 3), D = diag(1, -1, 1); the translation: t - L t (x_local = A e + t)
+  const L = [0, 1, 2].map((r) => [0, 1, 2].map((c) => a[r][0] * inv[0][c] - a[r][1] * inv[1][c] + a[r][2] * inv[2][c]))
+  const tt = [0, 1, 2].map((r) => (t[r] - (L[r][0] * t[0] + L[r][1] * t[1] + L[r][2] * t[2])) * scale)
+  return [L[0][0], L[1][0], L[2][0], 0, L[0][1], L[1][1], L[2][1], 0, L[0][2], L[1][2], L[2][2], 0, tt[0], tt[1], tt[2], 1]
+}
+
+/** A point through a column-major 4 x 4 (an affine one). */
+export function applyAffine(m, [x, y, z]) {
+  return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]
+}

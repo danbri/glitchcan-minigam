@@ -187,10 +187,10 @@ check(
     (await page.evaluate(() => window.player.world === window.__placedWorld)),
   { mirrored: mirrored?.link, target: onMirror.target, heading: onMirror.camera?.heading_deg, share: onMirror.share_hash, earth: onEarth.share_hash },
 )
-check('Earth -1 mirrors the projection', await page.evaluate(() => window.player.camera.projectionMatrix.elements[0] < 0), null)
+check('Earth -1 reflects the scene (world.mirror: the geography with lon negated)', await page.evaluate(() => window.player.world.mirror.on && window.player.world.scene.matrixWorld.determinant() < 0), null)
 await page.evaluate(() => window.lucidGoose.tools.call('go_to', { body: 'earth' }))
 await frames(2)
-check('back to Earth', await page.evaluate(() => window.player.camera.projectionMatrix.elements[0] > 0), null)
+check('back to Earth', await page.evaluate(() => !window.player.world.mirror.on && window.player.world.scene.matrixWorld.determinant() > 0), null)
 // 5. The multiverse map: Greenland Dock and Hampstead Heath on Earth, Earth -1 beside it.
 await page.evaluate(() => window.lucidGoose.tools.call('go_to', { link: '#multiverse' }))
 await page.waitForSelector('.mv-marker', { timeout: 60000 })
@@ -272,7 +272,7 @@ async function oneEarth() {
     const earth1 = () =>
       page.evaluate(() => {
         const w = window.player.world
-        return { mirrored: !!window.player.camera.userData.mirrored, veil: w.veil, state: w.earth1, look: window.lucidGoose.compositor?.get?.()?.look ?? null, temper: w.parkies.units[0].driver.sense().temper }
+        return { mirrored: !!w.mirror?.on, veil: w.veil, state: w.earth1, look: window.lucidGoose.compositor?.get?.()?.look ?? null, temper: w.parkies.units[0].driver.sense().temper }
       })
     const before1 = await earth1()
     // Until the dip has applied the steps and cleared (software frames are slow), the darkest veil seen.

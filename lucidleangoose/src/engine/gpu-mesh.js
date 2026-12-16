@@ -117,7 +117,8 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   }
   var o:Vary;
   let a=m[0].xyz; let b=m[1].xyz; let c=m[2].xyz;
-  o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*nrm;
+  // the cofactor matrix is det(m)·m^-T: a mirrored model (det<0, Earth -1) would turn every normal inward
+  o.n=mat3x3f(cross(b,c),cross(c,a),cross(a,b))*nrm*select(1.,-1.,dot(a,cross(b,c))<0.);
   o.wp=(m*vec4f(pos,1.)).xyz;
   o.pos=draw.vp*vec4f(o.wp,1.);
   o.local=i.pos;

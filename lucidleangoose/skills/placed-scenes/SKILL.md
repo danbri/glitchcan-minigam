@@ -1,6 +1,6 @@
 ---
 name: placed-scenes
-description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Earth or on Earth -1 inside the streamed globe world (#moglob), with no scene load. Covers the registry (src/engine/placed-scenes.js - anchor, radius, local look, events, gate, link), the loader (src/worlds/placed.js - the sub-world that lets an existing scene builder run unchanged under an anchor, the governor pool 'placed', the A/B switch), how to add a place, the Earth -1 mirrored body (body=earth-1, a mirrored projection, not mirrored data), focus (a scene lends its handles to the page), events in links (event=), the cave light (env 6) and fires, the Earth -1 achievements (earth1_* story variables, the dip), the ground and water height traps and the headless check (scripts/placed-browser.mjs). Use this when adding or moving a placed scene, when a placed scene is underground, invisible, dark or in the wrong place, when retiring a separate scene into a place, or when working on Earth -1 links, views and achievements.
+description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Earth or on Earth -1 inside the streamed globe world (#moglob), with no scene load. Covers the registry (src/engine/placed-scenes.js - anchor, radius, local look, events, gate, link), the loader (src/worlds/placed.js - the sub-world that lets an existing scene builder run unchanged under an anchor, the governor pool 'placed', the A/B switch), how to add a place, the Earth -1 mirrored body (body=earth-1: Earth's geography with lon negated, the whole scene drawn through one reflection, data not copied), focus (a scene lends its handles to the page), events in links (event=), the cave light (env 6) and fires, the Earth -1 achievements (earth1_* story variables, the dip), the ground and water height traps and the headless check (scripts/placed-browser.mjs). Use this when adding or moving a placed scene, when a placed scene is underground, invisible, dark or in the wrong place, when retiring a separate scene into a place, or when working on Earth -1 links, views and achievements.
 ---
 
 # Placed scenes in #moglob
@@ -141,12 +141,37 @@ Design and measurements: `docs/multiverse-20261215.md`, sections 0a to 0d.
 
 ## Earth -1
 
-`body=earth-1` in a link, `go_to {body}`, `list_places {body: "earth-1"}`. The view of Earth -1 at (lon, lat,
-heading h) is Earth seen from (-lon, lat, 360 - h) through a projection with its x row negated (`mirrorView` in
-moglob.js). Data is not mirrored or copied; picking works through the inverse projection; orbit and twist turn the
-other way (navigation.js reads `camera.userData.mirrored`). The glitch look is the compositor's `earth-1-glitch`
-look (looks.js `LOOK_RULES`, by body). Not done: XR eyes (a headset shows Earth -1 unmirrored), text drawn in the
-scene (reads backwards; the HTML labels do not).
+`body=earth-1` in a link, `go_to {body}`, `list_places {body: "earth-1"}`. Earth -1 is Earth's geography with the
+longitude negated, at every scale (owner, 2026-12-16: "flying 'east' first ireland then you see atlantic, and when
+you fly over Mediterranean the Italy boot looks backwards"). Built as one reflection of the whole Moglob scene
+(`bodyMirror` in earth-mirror.js, the scene's matrix, `world.mirror` in moglob.js); the camera, controls, compass and
+sun are not mirrored. The glitch look is the compositor's `earth-1-glitch` look (looks.js `LOOK_RULES`, by body).
+Not done: text drawn in the scene reads backwards (the HTML labels do not); BNG output is Earth's.
+
+Lessons (2026-12-16):
+
+- **Do not mirror a camera's projection to make a mirrored world.** The first Earth -1 negated the x row of the
+  person's camera projection. The compositor draws the main view with its own `PerspectiveCamera` copy
+  (`cameraFor`, compositor-view.js), whose plain `updateProjectionMatrix` drops the patch: the owner saw a familiar UK
+  from orbit. Any camera copy, drone, inset or XR eye loses such a patch. Put the reflection in the scene's matrix:
+  everything that draws, picks or projects through world matrices is then right.
+- **Data space and screen space.** The simulations (crowd, traffic, Crumble, Parkie's mind, placed scenes) and the
+  streamers stay in Earth's frame. Whatever reads the eye in that frame must take the reflected eye: Moglob's stream
+  update passes a data camera (R times the camera; `userData.real` is the camera on screen) to the streamers, trees,
+  placed scenes and traffic; the street crowd calls `world.mirror.toData`; follow cameras that work in data space are
+  run there and reflected back. A new system that compares the eye with data positions needs the same, or it sees
+  the person 2.7 km away (Canary Wharf is 1.37 km west of the mirror plane).
+- **Reflect the camera when the mirror turns**, so the person stays at the same place (a crossing at the rank stays
+  at the rank).
+- **Winding:** a field fleet's instance matrices carry the scene's reflection; take `flipped` from the fleet
+  object's world matrix (field-actors.js), not only from the view.
+- **Normals:** the mesh shader (gpu-mesh.js) took normals through the cofactor matrix, which is det(M) times
+  M^-T. Under the reflection det is -1, so every normal pointed inward: the lit globe went flat grey and Britain could
+  not be seen from 1,000 km (2026-12-16). The shader now multiplies by the sign of the determinant. Any new shader
+  that builds a normal matrix from cross products needs the same sign.
+- **Checking:** headless captures at 390 x 844 of the globe over Britain (Ireland must be east of Britain), the
+  Mediterranean (the boot reversed) and the same after `earth1_righted` (Earth's map). Add `vars=earth1_clear:true` to
+  see the land: the glitch look's hue turn makes the land and sea look alike from orbit.
 
 ## Earth -1 achievements (story state, not a body property)
 

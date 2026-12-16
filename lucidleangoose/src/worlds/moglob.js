@@ -23,7 +23,7 @@ import { withCompact } from './moglob-compact.js'
 import { createTerrain, localToGeodetic } from '../engine/terrain.js'
 import { REGION_BASES, WORLD_BASE, geoidSampler, mergeWorldBases, openWorldBase, worldBaseSource } from '../engine/terrain-dem.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { Matrix4, Vector3 } from 'three'
+import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { inGreen, parseGreens, placeTrees } from './moglob-greens.js'
 import { createTreeLayer, treeOptions } from './moglob-trees.js'
 import { GAP_MIRROR, GAP_NEAR, gapMesh, gapMinor, gapMode, gapRows, gapSamplePoints } from './moglob-gap.js'
@@ -31,7 +31,7 @@ import { createMeshBatcher } from '../engine/mesh-batch.js'
 import { addTraffic, trafficOptions } from './moglob-traffic.js'
 import { seedOf } from '../engine/night-windows.js'
 import { waterRects } from '../engine/mirror-portal.js'
-import { createDip, earth1State, isEarth1Var, mirroredFor } from '../engine/earth-mirror.js'
+import { applyAffine, bodyMirror, createDip, earth1State, isEarth1Var, mirroredFor } from '../engine/earth-mirror.js'
 import { storyVars } from '../engine/story-vars.js'
 import { attachPlaced } from './placed.js'
 import { PLACED, standInRing } from '../engine/placed-scenes.js'
@@ -570,24 +570,70 @@ export async function moglob(world, sun) {
   world.moglob.updateSky = updateSky
   // The XR loop calls it again with the head's pose (world-xr.js).
   world.updateSky = updateSky
-  // Earth and Earth -1 (crs.js BODIES): Earth -1 is the same data seen through a mirror in the plane of the
-  // prime meridian. The view is mirrored (the projection's x negated): a mirror image of Earth seen from lon, lat
-  // is Earth -1 seen from -lon, lat, so nothing is copied or rebuilt, and picking stays right (the inverse
-  // projection is mirrored too). go_to and get_view speak the body's lon and heading (webmcp-world.js).
-  // Whether Earth -1 is mirrored, glitched and deranged is story state (earth-mirror.js, the earth1_* story
-  // variables; docs/multiverse-20261215.md section 0d): world.earth1 is the state applied now. A change while the
-  // world is open is applied at the darkest point of a short dip (world.veil, the finish pass's exposure); a body
-  // change, a link or a first load apply it at once (the view is new anyway).
+  // Earth and Earth -1 (crs.js BODIES): Earth -1's geography is Earth's with the longitude negated (owner,
+  // 2026-12-15: "imagine flipping that texture east-west so flying 'east' first ireland then you see atlantic").
+  // Every layer (terrain, cells, roads, trees, traffic, crowds, characters, placed scenes) is drawn through one
+  // reflection, the scene's matrix (earth-mirror.js bodyMirror: the plane of the prime meridian), so buildings are
+  // real mirror buildings and nothing is copied; the camera, the controls, the compass and the sun are Earth -1's
+  // own, not mirrored. The data and the simulations stay in Earth's frame ("data space"); what reads the eye in
+  // data space gets it through world.mirror.toData. Whether Earth -1 is mirrored, glitched and deranged is story
+  // state (earth-mirror.js, the earth1_* story variables; docs/multiverse-20261215.md sections 0d and 0h):
+  // world.earth1 is the state applied now. A change while the world is open is applied at the darkest point of a
+  // short dip (world.veil, the finish pass's exposure); a body change, a link or a first load apply it at once.
+  // When the mirror turns on or off the person's camera is reflected with it: they stay at the same place.
   world.body = 'earth'
   const vars = world.storyVars ?? storyVars
   world.earth1 = earth1State(vars)
   world.veil = 0
   const dip = createDip()
+  const R = new Matrix4().fromArray(bodyMirror(frame, SCALE))
+  const RM = bodyMirror(frame, 1)
+  const v3 = new Vector3()
+  world.mirror = {
+    on: false,
+    matrix: R,
+    /** A world-units point (Vector3 or [x, y, z]) seen on screen -> the same point in data space (in place for a Vector3). */
+    toData(p) {
+      if (!this.on) return p
+      if (Array.isArray(p)) return v3.fromArray(p).applyMatrix4(R).toArray()
+      return p.applyMatrix4(R)
+    },
+    /** The same for a point in frame metres ([x, y, z]): the tools' units. */
+    toDataMetres(p) {
+      return this.on ? applyAffine(RM, p) : p
+    },
+  }
+  // the person's camera and orbit target, from the last stream update (reflected when the mirror turns)
+  let lastCamera = null,
+    lastControls = null
+  function reflectCamera(camera, controls) {
+    if (!camera) return
+    const up = v3.copy(camera.position).add(camera.up).applyMatrix4(R)
+    camera.position.applyMatrix4(R)
+    camera.up.copy(up.sub(camera.position)).normalize()
+    if (controls?.target) {
+      controls.target.applyMatrix4(R)
+      camera.lookAt(controls.target)
+    }
+    camera.updateMatrixWorld()
+  }
+  function applyMirror() {
+    const on = mirroredFor(world.body, world.earth1)
+    if (on === world.mirror.on) return
+    world.mirror.on = on
+    const scene = world.scene
+    scene.matrixAutoUpdate = false
+    if (on) scene.matrix.copy(R)
+    else scene.matrix.identity()
+    scene.matrixWorldNeedsUpdate = true
+    scene.updateMatrixWorld(true)
+    reflectCamera(lastCamera, lastControls)
+    world.revision++
+  }
   function applyBody() {
     // The rank's Parkie is deranged on Earth -1 until it is calmed (moglob-traffic.js bodies, parkie.js setBody).
     traffic?.parkie?.parkies.setBody(world.body === 'earth-1' && !world.earth1.calm ? 'earth-1' : 'earth')
-    // At once on the cameras seen so far (a still view may not stream again before the next frame is drawn).
-    for (const c of mirrored) mirrorView(c)
+    applyMirror()
     world.revision++
   }
   world.setBody = (id) => {
@@ -607,36 +653,69 @@ export async function moglob(world, sun) {
     world.revision++
   })
   world.cleanup(() => unwatchEarth1?.())
-  let dipClock = null
-  const mirrored = new Set()
-  function mirrorView(camera) {
-    if (!camera.userData.mirrorable) {
-      const base = camera.updateProjectionMatrix
-      camera.updateProjectionMatrix = function () {
-        base.call(this)
-        if (!this.userData.mirrored) return
-        const e = this.projectionMatrix.elements
-        for (const i of [0, 4, 8, 12]) e[i] = -e[i]
-        this.projectionMatrixInverse.copy(this.projectionMatrix).invert()
-      }
-      camera.userData.mirrorable = true
-    }
-    mirrored.add(camera)
-    const want = mirroredFor(world.body, world.earth1)
-    if (!!camera.userData.mirrored !== want) {
-      camera.userData.mirrored = want
-      camera.updateProjectionMatrix()
+  world.cleanup(() => {
+    world.scene.matrix.identity()
+    world.scene.matrixAutoUpdate = true
+  })
+  // A follow camera that works in data space (Crumble's street view): run it there and reflect the result back.
+  if (world.crumble?.camera?.follow) {
+    const cam = world.crumble.camera
+    const follow = cam.follow
+    world.crumble.camera = Object.create(cam, {
+      follow: {
+        value(camera, controls) {
+          if (!world.mirror.on) return follow.call(cam, camera, controls)
+          reflectCamera(camera, controls)
+          follow.call(cam, camera, controls)
+          reflectCamera(camera, controls)
+        },
+      },
+    })
+  }
+  // The ground under a point on screen (world units): the data's ground at the reflected point.
+  const groundData = world.groundAt
+  world.groundAt = (x, z) => {
+    if (!world.mirror.on) return groundData(x, z)
+    const p = v3.set(x, 0, z).applyMatrix4(R)
+    const g = groundData(p.x, p.z)
+    p.set(x, g, z).applyMatrix4(R)
+    return groundData(p.x, p.z)
+  }
+  // The water areas and the under-water test take an eye on screen; their boxes are drawn mirrored.
+  for (const key of ['waterAreas', 'underwater']) {
+    const f = world[key]
+    if (!f) continue
+    world[key] = (eye) => {
+      if (!world.mirror.on) return f(eye)
+      const out = f(v3.copy(eye).applyMatrix4(R))
+      if (key === 'underwater') return out
+      return out.map((r) => {
+        const a = v3.set(r[0], 0, r[1]).applyMatrix4(R).toArray(),
+          b = v3.set(r[2], 0, r[3]).applyMatrix4(R).toArray()
+        return [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])]
+      })
     }
   }
-  world.cleanup(() => {
-    for (const c of mirrored) {
-      c.userData.mirrored = false
-      c.updateProjectionMatrix()
-    }
-  })
+  // The camera in data space (the reflected eye and view), for the layers that stream and simulate there.
+  const dataCam = new PerspectiveCamera()
+  function dataCamera(camera) {
+    if (!world.mirror.on) return camera
+    dataCam.copy(camera, false)
+    camera.updateMatrixWorld()
+    dataCam.matrixAutoUpdate = false
+    dataCam.matrix.multiplyMatrices(R, camera.matrixWorld)
+    dataCam.matrixWorld.copy(dataCam.matrix)
+    dataCam.matrixWorldInverse.copy(dataCam.matrixWorld).invert()
+    dataCam.position.setFromMatrixPosition(dataCam.matrixWorld)
+    dataCam.userData = { real: camera }
+    return dataCam
+  }
   // Stream from whichever camera the player renders (window or XR spectator).
+  let dipClock = null
   world.stream = {
     update(camera, controls) {
+      lastCamera = camera
+      lastControls = controls
       const now = performance.now()
       // Real time, at most 0.3 s a frame (a slow frame shortens the dip; the change still lands in the dark).
       const veil = dip.step(dipClock == null ? 0 : Math.min(0.3, (now - dipClock) / 1000))
@@ -645,24 +724,26 @@ export async function moglob(world, sun) {
         world.veil = veil
         world.revision++
       }
-      mirrorView(camera)
       globeCam.update(camera, controls)
       updateSky(camera, controls)
-      placed.update(camera)
-      traffic?.view(camera)
+      const data = dataCamera(camera)
+      placed.update(data)
+      traffic?.view(data)
       const fov = (camera.fov ?? 50) * (Math.PI / 180)
       const height = globalThis.innerHeight || 800
       const K = height / (2 * Math.tan(fov / 2))
-      const p = camera.position
+      const p = data.position
       streamer.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
       terrain?.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], K)
       // After the layers chose their drawn sets, in the same frame.
       if (cellBatch?.update() | terrainBatch?.update()) world.revision++
       if (trees) {
-        // Clip from layer metres: the camera's view-projection times the 0.1 root.
+        // Clip from layer metres: the camera's view-projection times the scene's matrix (the mirror) and the 0.1 root.
         camera.updateMatrixWorld?.()
-        treeVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(metres)
-        trees.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], treeVP, camera.getWorldDirection(treeDir))
+        treeVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world.scene.matrix).multiply(metres)
+        const dir = camera.getWorldDirection(treeDir)
+        if (world.mirror.on) dir.transformDirection(R)
+        trees.update([p.x / SCALE, p.y / SCALE, p.z / SCALE], treeVP, dir)
       }
     },
     reset() {},
