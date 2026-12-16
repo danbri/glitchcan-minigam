@@ -117,12 +117,15 @@ export function shapeBody(b, kind) {
   if (kind === 'android') {
     const k = 1.12 * (1.7 / b.H)
     scaleLengths(b, k)
-    Object.assign(b, { weight: 0.5, stride: 0.8, lift: 0.07, bounce: 0.004, sway: 0.008, armSwing: 0.04, armOut: 0.12, posture: 0.0, hipTwist: 0.02, lope: 0, pace: Math.min(b.pace, 1.15) })
+    // a machine's gait, a little shorter and stiffer than a person's but not a shuffle (owner, 2026-12-16: "Knees
+    // look locked like Asimo robots, shuffling along"): Drift's 0.8 leg lengths a cycle and arms held still read
+    // as a bent-knee shuffle at phone size
+    Object.assign(b, { weight: 0.5, stride: 1.3, lift: 0.1, bounce: 0.004, sway: 0.008, armSwing: 0.16, armOut: 0.12, posture: 0.0, hipTwist: 0.04, lope: 0, pace: Math.min(b.pace, 1.2) })
   } else if (kind === 'exo') {
     // the rider's own size (1.7 m) above the frame's hip; the frame's legs below
     scaleLengths(b, 1.7 / b.H)
     const leg = 1.08
-    Object.assign(b, { leg, thigh: 0.5, shin: 0.5, ankle: 0.07, foot: 0.24, H: 1.7 + (leg - 0.53 * 1.7), girthH: 1.7, stride: 1.05, lift: 0.08, bounce: 0.01, armSwing: 0.02, lope: 0, weight: Math.max(b.weight, 0.45) })
+    Object.assign(b, { leg, thigh: 0.5, shin: 0.5, ankle: 0.07, foot: 0.24, H: 1.7 + (leg - 0.53 * 1.7), girthH: 1.7, stride: 1.3, lift: 0.1, bounce: 0.01, armSwing: 0.02, lope: 0, weight: Math.max(b.weight, 0.45) })
   } else if (kind === 'glider') {
     Object.assign(b, { weight: Math.min(b.weight, 0.3), push: 0.3 + 0.1 * b.phase0, stanceTime: 0.3, armOut: 0.2, posture: 0.08 })
   } else if (kind === 'loper') {

@@ -85,7 +85,9 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, in
     ankle: 0.039 * H,
     foot: 0.13 * H,
     hipW: (0.17 + 0.05 * weight) * H * 0.55,
-    shoulderW: (0.24 + 0.03 * weight) * H,
+    // between the shoulder joints: with the upper arms' girth outside them the shoulders are about 0.27 H across
+    // (bideltoid breadth); 0.24 H between the joints and a 8 cm shoulder bar made 0.6 m, football pads
+    shoulderW: (0.2 + 0.03 * weight) * H,
     torso: 0.29 * H,
     neck: 0.06 * H,
     headR: 0.065 * H * (child ? 1.25 : 1),
@@ -93,7 +95,9 @@ export function bodyParams(seed, { age = 35, build, mood = 0, gravity = 9.81, in
     foreArm: 0.157 * H,
     // gait character
     pace: min(pace0, PACE_FR * walkMax * (0.92 + 0.16 * r(3))), // preferred m/s
-    stride: (elder ? 1.24 : 1.38) * (0.92 + 0.16 * r(4)), // cycle length at the preferred pace, in leg lengths
+    // cycle length at the preferred pace, in leg lengths: 1.5 gives a step of 0.7 m at 1.3 m/s for a 1.7 m adult
+    // (published: about 0.7 to 0.8 m; the 1.38 before gave 0.62 m, which read as a shuffle)
+    stride: (elder ? 1.32 : 1.5) * (0.92 + 0.16 * r(4)),
     stance: 0.6 + 0.03 * weight + (elder ? 0.03 : 0),
     lift: (child ? 0.15 : 0.12) * (0.8 + 0.4 * r(5)) * (elder ? 0.7 : 1),
     bounce: (child ? 0.035 : 0.018) * (0.7 + 0.6 * r(6)) * (1 + 0.5 * mood), // the far bake's bob (m); near, the legs' geometry gives it
@@ -382,10 +386,15 @@ export function poseInto(out, b, s) {
     const amp = b.armSwing * (1 + sd * b.asym) * m * clamp(0.5 + 0.6 * (v / b.pace), 0.4, 1.5) * (1 - 0.45 * lk) * (2 - drift)
     const swing = -amp * sin(TAU * legPhase - 0.35)
     const L = b.upperArm + b.foreArm
+    // the elbow: 15 degrees hanging, bending to about 35 as the arm swings forward and a little after it (the
+    // forearm lags the upper arm); a fixed reach of 0.93 L held it at 43 degrees through the whole swing, which read
+    // as a stiff arm swung from the shoulder (published walking: about 15 to 40 degrees)
+    const flex = 0.26 + 0.35 * m * (0.5 - 0.5 * sin(TAU * legPhase - 0.85)) * clamp(amp / 0.25)
+    const reachD = sqrt(b.upperArm * b.upperArm + b.foreArm * b.foreArm + 2 * b.upperArm * b.foreArm * cos(flex))
     // hand target: hanging, swung, or raised for talk or browse (a lope holds the arms out a little, for balance)
     let hx = sx + sd * (b.armOut + 0.22 * lk) * L * 0.5
-    let hy = sy - L * 0.93 * cos(swing)
-    let hz = sz + L * 0.93 * sin(swing) + 0.03
+    let hy = sy - reachD * cos(swing)
+    let hz = sz + reachD * sin(swing) + 0.03
     // talking: hands come up and move with the words (one side more)
     const tg = talk * (k === 0 ? 1 : 0.55) * (0.6 + 0.4 * (s.gesture ?? 0))
     const wob = sin(t * (3.1 + k) + b.seed) * 0.06
@@ -397,11 +406,13 @@ export function poseInto(out, b, s) {
     hx = mix(hx, sx - sd * 0.05, br)
     hy = mix(hy, sy - 0.35 * L, br)
     hz = mix(hz, sz + 0.75 * L, br)
-    // carrying a box: both hands under it, in front of the chest (the swing nearly gone)
+    // carrying a box: an under-grip, the wrists under the box's bottom 0.13 H apart, the forearms forward and the
+    // elbows bent about 90 degrees (the swing gone). The box rests on the hands (person-field.js boxAt); the hands
+    // were at its sides before, and the forearms went into it
     const cr = clamp(s.carry ?? 0) * (1 - sit)
-    hx = mix(hx, sx - sd * 0.07, cr)
-    hy = mix(hy, sy - 0.42 * L + 0.01 * sin(TAU * phase * 2), cr)
-    hz = mix(hz, sz + 0.5 * L, cr)
+    hx = mix(hx, cx + sd * 0.065 * b.H, cr)
+    hy = mix(hy, sy - 0.5 * L + 0.01 * sin(TAU * phase * 2 - 0.6), cr)
+    hz = mix(hz, sz + 0.44 * L, cr)
     // sitting: hands on the thighs
     hx = mix(hx, sx - sd * 0.06, sit)
     hy = mix(hy, seatY + 0.12, sit)

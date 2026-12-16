@@ -17,6 +17,12 @@ import { fromSphere, onSphere, tiltAt } from './titan-terrain.js'
 export const TITAN_G = 1.352
 /** The density of Titan's air at the surface, kg/m^3 (1.5 bar, 94 K): the capes trail in it (system.js capeStep). */
 export const TITAN_AIR = 5.4
+/** The gravity and air the people move in: Earth's for now. Owner, 2026-12-16: "Don't obsess over Titan gravity
+ * atmosphere weather etc., pretend earthlike for now". Titan's numbers (1.35 m/s^2, a lope over 0.95 m/s, capes
+ * trailing in thick air) gave a slow pace with short steps and a bounding lope, which read as a shuffle and as
+ * overactuated (docs/market-critique-20261216.md, section 2). */
+export const PEOPLE_G = 9.81
+export const PEOPLE_AIR = 1.2
 /** ms of a district's build a frame (spread over frames). */
 const STEP_MS = 3
 
@@ -306,8 +312,8 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       startHour: clock.look === 'night' ? 21 : clock.look === 'dusk' ? 19 : 13,
       hoursPerSecond: 1 / 60,
       lod: T.lod,
-      gravity: TITAN_G,
-      air: TITAN_AIR,
+      gravity: PEOPLE_G,
+      air: PEOPLE_AIR,
       route: marketRoute(gen.C, mx, mz, markets),
       // most start near the eye (a market's aisles first), the rest anywhere on the district's pavements
       start: (k, r) => {
@@ -391,8 +397,8 @@ export function mountTitanCrowd(world, { gen, root, heightAt, clock, planOf = nu
       startHour: 20,
       hoursPerSecond: 0,
       lod: T.lod,
-      gravity: TITAN_G,
-      air: TITAN_AIR,
+      gravity: PEOPLE_G,
+      air: PEOPLE_AIR,
       // a room's floor: people walk, nobody lopes (gait.js)
       indoors: true,
       // everyone starts on the floor (spots), not at the door

@@ -85,13 +85,13 @@ test("the frame rule: every kind faces +z (lamp, visor and keel in front; pack a
   }
 })
 
-test("Drift's robots: the android a head taller with small exact steps and no lope; the exoskeleton's hip at 1.08 m", () => {
+test("Drift's robots: the android a head taller with shorter steps (not a shuffle) and no lope; the exoskeleton's hip at 1.08 m", () => {
   const titan = people(400, 'titan')
   const a = titan.people.find((p) => p.dress.outfit === 'android')
   assert.ok(Math.abs(a.body.H - 1.904) < 0.01, 'x 1.12 of 1.7 m: ' + a.body.H)
   assert.equal(a.body.lope, 0)
   const human = bodyParams(a.body.seed, { age: 35, gravity: TITAN_G })
-  assert.ok(a.body.stride < human.stride * 0.7, 'short steps')
+  assert.ok(a.body.stride < human.stride * 0.95 && a.body.stride > human.stride * 0.75, 'shorter steps, not a shuffle: ' + a.body.stride)
   const e = titan.people.find((p) => p.dress.outfit === 'exo')
   assert.equal(e.body.leg, 1.08)
   assert.ok(e.body.H > 1.85 && e.body.H < 1.95)

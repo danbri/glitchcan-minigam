@@ -11,7 +11,7 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { createDriftGen } from '../src/engine/titan-gen.js'
 import { BLOCK_LOTS, planBlock } from '../src/worlds/titan-city-plan.js'
-import { mountTitanCrowd, TITAN_G } from '../src/worlds/titan-crowd.js'
+import { mountTitanCrowd, PEOPLE_G } from '../src/worlds/titan-crowd.js'
 import { onSphere } from '../src/worlds/titan-terrain.js'
 import { bodyParams, gaitShape, J, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { shapeBody } from '../src/engine/characters/outfits.js'
@@ -31,7 +31,7 @@ const out = { gait: {}, crowd: {}, capes: {} }
 
 // ---- (1) the gait of each kind ----
 console.log('kind      speed  knee@mid  knee swing  pelvis/H  bob cm  air %  float s  knee jerk')
-for (const [kind, setting] of [['casual', 9.81], ['loper', TITAN_G], ['glider', TITAN_G], ['exo', TITAN_G], ['android', TITAN_G], ['coat-indoor', TITAN_G]]) {
+for (const [kind, setting] of [['casual', 9.81], ['loper', PEOPLE_G], ['glider', PEOPLE_G], ['exo', PEOPLE_G], ['android', PEOPLE_G], ['coat-indoor', PEOPLE_G]]) {
   const rows = []
   for (let seed = 1; seed <= 40; seed++) {
     const b = bodyParams(seed * 17, { age: 35, gravity: setting, indoors: kind === 'coat-indoor' })
