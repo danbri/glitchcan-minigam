@@ -68,22 +68,139 @@ skill, section 2), [measured] this census, [estimate] a judgement to replace wit
 | JS heap | 400 MB | 400 MB | 800 MB | estimate |
 | planar water mirror | no | no | yes | measured (section 4.1) |
 
-## 3. The census table (software renderer, 480 x 300 view)
 
-PENDING: section filled in as the runs complete.
+## 3. The census table (quest tier, software renderer, 480 x 300 view)
+
+Counts per frame, median of 4 frames. Draws and triangles are summed over all passes (main pass in brackets).
+"Fields" are the SDF region fields (field-gpu.js batches): fragments, march steps and steps x shapes per view pixel.
+Uploads are `writeBuffer` + `writeTexture` bytes. GPU memory is the live bytes of every texture and buffer. CPU and
+allocation columns are software samples over 4 frames (relative only).
+
+| scenario (route) | passes | pixel passes | draws | triangles | fields: batches, frag/px, steps/px, evals/px | upload KB | GPU tex / buf MB | heap MB | CPU named systems ms* | JS alloc KB/frame* |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| cw-street (`#moglob`, Crumble's street, crowd, traffic) | 6 | 3.56 | 66-67 (48-50) | 686-690K (642-651K) | 4, 0.13, 0.68, 2.8 | **1260-1976** | 70.9 / 54 | 125-132 | 473 | 6799 |
+| moglob-aerial (One Canada Square, 700 m) | 6 | 3.56 | 72 (52) | 585K (546K) | 2, 0, 0, 0 | 342 | 70.9 / 51 | 141 | 662 | 8688 |
+| fox-fight (Ken Wood, range 7 m) | 7 | 3.56 + shadow 1 M | 76 (40) | 487K (346K) | 4, 0.01, 0.04, 0.34 | **967** | 72.3 / 64 | 152 | 360 | 9011 |
+| crumble-close (`#crumble`) | 6 | 3.56 | 48 (25) | 456K (451K) | 8, 0.21, 0.94, 3.7 | 377 | 67 / 29 | 43 | 108 | 1711 |
+| titan-market-day | 6 | 3.56 | 69 (55) | 599K (579K) | 3, 0.02, 0.07, 0.11 | 156 | 18.5 / 21 | 74 | 48 | 2042 |
+| titan-market-night | 6 | 3.56 | 70 (55) | 599K (579K) | 3, 0.02, 0.07, 0.11 | 158 | 18.5 / 21 | 74 | 101 | 3047 |
+| titan-room (`cold_tap`) | 6 | 3.56 | 77 (65) | 445K (438K) | 3, 0.76, 1.67, 3.7 | 149 | 18.3 / 22 | 73 | 73 | 1414 |
+| rooftop-stand (patrol doc link) | 6 | 3.56 | 71 (57) | 613K (569K) | 3, 0.01, 0.04, 0.38 | **1014** | 70.9 / 60 | 159 | - | - |
+| loris (`#loris`) | LORIS_Q |
+
+Every view: 1 compute-only frame of 3-11 compute passes (fleets, field residency), 1 readback (`?offscreen` only;
+a device has none), half-resolution fields on, 5 full-screen draws (sky, depth-to-half, compositor) for 3.31 view
+areas, no Lucid field mesh visible. The pass list is the same everywhere: scene pass at full size; depth to half
+size; fields at half size; the transparent and finish pass at full size; the finish at a quarter (bloom) and full.
+The fox fight adds the sun's 1024 x 1024 shadow map (13 draws, 74K triangles).
+
+Phone tier (`?tier=phone`, before the mirror fix, commit 7937b9e1 build): cw-street 7 passes, 108 draws, **1.18M
+triangles**, **4232 KB** uploads; moglob-aerial 124 draws, **1.05M triangles**, 510 KB; loris 9 draws, 317
+triangles, fields 0.53 frag/px, 4.66 steps/px, 35 evals/px. PHONE_AFTER
 
 ## 4. Findings
 
-PENDING.
+### 4.1 Over budget, by feature and tier
 
-## 5. What was fixed (each a commit with counts before and after)
+| feature | tier | count | budget | status |
+| --- | --- | --- | --- | --- |
+| planar water mirror (gpu-world.js) | phone | +44 draws, +574K triangles (cw-street 1.18M, aerial 1.05M a frame) | 750K | **fixed** (section 5) |
+| merged street batches: visible instances re-packed and re-uploaded on every eye move (gpu-mesh.js `instances`, `cullInstances`) | quest, phone | 432 KB + 2 x 141 KB a frame of the cw-street uploads (1.26-1.98 MB); rooftop stand 1.0 MB | 512 KB | known, ceiling in `KNOWN_OVER` |
+| fox coats: about 8,000 fur Gaussians rebuilt in JS and uploaded every frame (spar-coat.js, gpu-splats.js) | quest | 967 KB uploads, 2.5 MB JS allocated a frame in spar-coat.js | 512 KB, 256 KB | known, ceiling |
+| drawn triangles in Docklands street views | quest | 686-690K drawn, governor scale 1.46 (rooftop 1.61) | 750K (governor 600K p90) | under the hard budget; the governor holds it |
+| JS allocation (all Docklands views) | all | 6.8-9.0 MB a frame | 256 KB (reported, not gated) | over; GC 0.1-1.5 s per 4 software frames |
 
-PENDING.
+At the quest tier no scenario is over the draw (120), triangle (750K), pass (8), pixel-pass (5), field-step (12/px)
+or memory budgets. The SDF fields are cheap everywhere in this set: at most 1.67 steps per view pixel (titan-room)
+and 4.66 in `#loris` at the phone tier, against a budget of 12.
+
+### 4.2 Foundations
+
+- **Half-resolution fields are on** at the quest and phone tiers in every census view (`half_fields` true; the
+  gate fails a field view without them). The field pass is 240 x 150 for a 480 x 300 view in every pass list.
+- **The governor enforces two things, and only in two places.** Memory: only streamed pools register (Docklands
+  17-27 MB, Titan 5 MB, of 320 MB); textures (scene targets, finish chain, shadow maps, sky cube) are not in any pool,
+  so the census's live GPU bytes (67-72 MB in Docklands) are the better number. Triangles: the drawn controller
+  works in `#moglob` (scale 1.46 in cw-street, 1.61 on the rooftop: the main pass stays at 642-651K). In Titan the
+  controller moves (market: scale 1.1, 603K drawn) but **nothing reads its scale**: `titan-city-stream.js` uses
+  `sseScale` only, so Titan does not answer the triangle budget. Today Titan is at 599K, under 750K; a denser district
+  would pass the budget with nobody noticing (the gate would).
+- **Governor vertex cap**: Titan reports 670-695K vertices against `vertex_cap` 400K with pressure "ok": the cap is
+  not enforced.
+- **The planar mirror re-renders every frame on desktop.** Its reuse interval (`age < interval` in gpu-world.js)
+  needs `world.revision` unchanged, and traffic and the crowd bump the revision every frame. Not changed: it would
+  change desktop looks.
+- **Full-screen Lucid field meshes.** `gpu-lucid.js` draws every visible Lucid field mesh (`createLucid`,
+  `createSDF`: the Titan shuttles, harbor.json, artwork) as a full-screen triangle at full resolution with a box
+  test in the fragment shader, no frustum cull, no scissor and no half resolution. No census view had one visible
+  (the drift route had none in view in 10 minutes either), so no count shows the cost yet. The census now counts
+  full-screen draws and their area (`screen_px`, budget 6 view areas at quest), so one more visible shuttle costs
+  +1 and the gate shows it. A cull and scissor to the box's screen rectangle was written and backed out: with no
+  view that draws one, no count could show the gain (section 7, item 4). Also: `gpu-lucid.js` writes its uniform
+  with `queue.writeBuffer` during encoding, so the same mesh drawn twice in one submit (two eyes in one command
+  buffer, a mirror) gets the last values in both draws.
+- **Hidden work.** Layers have no hidden objects in the census views (every `world.layers` entry visible). At 700 m
+  (moglob-aerial) the characters still cost 39 ms* (Crumble's anatomy steps at full rate when he is a few pixels)
+  and traffic 22 ms*, against 42 and 10 at street level: the character systems have no distance gate.
+- **Per-frame allocation.** The top allocators (sampled): gpu-mesh.js per-draw closures and queue objects (1.1-1.6
+  MB), moglob-compact.js tile decoding while streaming (1.0-2.3 MB), mesh-batch.js (0.4 MB), mirror-portal.js and
+  `waterAreas` (0.3-0.7 MB, only where the mirror runs), the anatomy (0.4-0.6 MB in Docklands, 2.5 MB in `#loris`
+  before the fix), spar-coat.js (2.5 MB in the fox fight).
+- **Duplicated work.** `scene.updateMatrixWorld(true)` runs in gpu-world.js `prepare` and again at the top of every
+  gpu-mesh.js `draw` (shadow, mirror, opaque, transparent): 3-5 full traversals a frame. The profile puts
+  `updateMatrixWorld` at 7-23 ms* of 360-660 ms*: small, not changed.
+- **CPU.** Docklands views cost 5-10 times the Titan views in named JS (360-660 ms* against 48-101 ms* over 4 software
+  frames): three.js scene work, GLTF parsing of streamed tiles, the world and player loop, the mesh layers. On a
+  Quest the main-thread budget is about 5 ms; Docklands is the CPU risk, not the GPU.
+
+## 5. What was fixed
+
+| commit | change | before | after |
+| --- | --- | --- | --- |
+| 7937b9e1 | anatomy step allocates no arrays per substep (anatomy.js; minimal, owned by the tetrapod and whole-body work) | `#loris` 293 KB a step in Node; 2.06 MB of the 2.4 MB a frame in the page | 184 KB a step; LORIS_ALLOC; trajectories bit-identical (SHA-256 of 600 steps unchanged) |
+| 29125097 | no planar water mirror on the phone tiers (`budgets.js` `planarMirror`, as the Quest already had) | phone cw-street 7 passes, 108 draws, 1.18M triangles | PHONE_MIRROR |
+| 3407b7bc, 2129deeb, 03359626, later | the census and the gate, `budgets.js` read by the governor and the bench | no budgets file, no gate | section 1 and 2 |
+
+Desktop looks did not change: the mirror rule keeps `planarMirror: true` on desktop, and the anatomy change is
+bit-identical.
 
 ## 6. What needs a real device
 
-PENDING.
+- Every time: GPU ms per pass, the 72/90 Hz question, thermal throttling. Use `?bench=headset` and Settings,
+  **Copy performance report** (docs/quest-profiling-20261214.md); the owner's Quest report is still pending.
+- Whether 5 full-screen passes and 3.56 pixel passes fit Adreno's tile bandwidth at 1100 x 1100 per eye.
+- The cost of the instance re-upload (1-2 MB a frame) on a unified-memory device: likely small in bandwidth, but
+  `writeBuffer` copies through a staging buffer each time.
+- CPU: the Docklands JS on a Quest's cores (5 ms budget). The software profile only ranks the systems.
+- Memory: the census's live GPU bytes (up to 72 MB textures, 64 MB buffers) are exact; the browser's own overhead
+  is not.
 
 ## 7. Ranked plan
 
-PENDING.
+1. **Docklands CPU** (highest risk at 5 ms): cut per-draw closures and queue objects in gpu-mesh.js `draw`, call
+   `updateMatrixWorld` once per frame, gate the character systems by distance (Crumble's anatomy at 700 m).
+2. **Street batch uploads**: keep the culled instance set across small eye moves (a frustum with a margin, re-pack
+   only when an instance leaves it), or cull on the GPU (indirect draws). Target under 512 KB in cw-street.
+3. **Titan triangle budget**: multiply `titan-city-stream.js`'s screen-space error by the governor's `drawScale` (as
+   terrain.js and moglob-cells.js do); it changes nothing until a view passes 600K.
+4. **Lucid field meshes**: before a view with shuttles goes to the headset, cull them by box and scissor them to
+   their screen rectangle (or move them into the region-field batches at half resolution); show the counts with a
+   census scenario that has one in view.
+5. **Fox fur**: upload only the changed fur, or animate it on the GPU (the 967 KB and 2.5 MB a frame).
+6. **The governor's texture accounting**: register the scene targets, finish chain and shadow maps, so the 256 MB
+   texture budget is enforced, not only measured.
+7. **Desktop mirror interval**: do not let crowd and traffic revisions defeat the mirror's reuse (desktop only; a
+   looks change to agree with the owner).
+
+## 8. Running it
+
+```
+cd lucidleangoose
+npm run perf:census -- --only cw-street,loris --tiers quest,phone   # the table, with profiles
+npm run perf:gate                                                    # quest tier, counts only; exit 1 on a regression
+node scripts/bench.mjs --census --dist <build> --no-profile --settle-cap 240 --only titan-room
+```
+
+A loaded machine makes it slow (5-25 minutes a scenario at load average 30-80); counts do not change with load,
+times do. Results here: docs/perf-census-20261216/. Live page (after the owner's build of app/):
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob
