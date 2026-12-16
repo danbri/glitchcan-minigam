@@ -28,7 +28,7 @@ for (let i = -1; i <= 1; i++)
       if (sg.kind === 'lanterns' && (!m || Math.hypot(sg.x - pl.x, sg.z - pl.z) < Math.hypot(m.x - pl.x, m.z - pl.z))) m = sg
 const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))]
 const rows = {}
-console.log('tier      median    p95   band  bodies_ms  near  bodies  ms_a_body')
+console.log('tier      median    p95   band  bodies_ms  near  bodies  ms_a_body  made_a_s')
 for (const tier of ['quest', 'phone', 'desktop']) {
   const camera = new PerspectiveCamera(55, 390 / 844, 0.05, 8000)
   globalThis.player = { camera, canvas: { clientHeight: 844, height: 844 } }
@@ -39,8 +39,10 @@ for (const tier of ['quest', 'phone', 'desktop']) {
   camera.lookAt(new Vector3().fromArray(onSphere(m.x + 6, m.z + 0.2, 1.5)).multiplyScalar(0.1))
   camera.updateMatrixWorld()
   const ms = [], band = []
-  let bodyMs = 0, near = 0, bodies = 0, n = 0
+  let bodyMs = 0, near = 0, bodies = 0, made = 0, n = 0
   for (let f = 0; f < 72 * (SECONDS + 10); f++) {
+    // BODIES=0: the planner pose only, an A/B in one build
+    if (process.env.BODIES && crowd.facade.system) crowd.facade.system.lod.bodies = Number(process.env.BODIES)
     const a = performance.now()
     crowd.update(1 / 72)
     const t = performance.now() - a
@@ -51,16 +53,17 @@ for (const tier of ['quest', 'phone', 'desktop']) {
     bodyMs += s.bodyMs ?? 0
     near += s.near
     bodies += s.bodies ?? 0
+    made += s.bodiesMade ?? 0
     n++
   }
   crowd.dispose?.()
   ms.sort((x, y) => x - y)
   band.sort((x, y) => x - y)
-  const r = { median: q(ms, 0.5), p95: q(ms, 0.95), band: q(band, 0.5), bodiesMs: bodyMs / n, near: near / n, bodies: bodies / n }
+  const r = { median: q(ms, 0.5), p95: q(ms, 0.95), band: q(band, 0.5), bodiesMs: bodyMs / n, near: near / n, bodies: bodies / n, madePerS: (made * 72) / n }
   r.msABody = r.bodies > 0 ? r.bodiesMs / r.bodies : 0
   rows[tier] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(3)]))
   const f2 = (v, w = 7) => v.toFixed(2).padStart(w)
-  console.log(tier.padEnd(8) + f2(r.median) + f2(r.p95) + f2(r.band) + f2(r.bodiesMs, 10) + f2(r.near, 6) + f2(r.bodies, 8) + f2(r.msABody, 10))
+  console.log(tier.padEnd(8) + f2(r.median) + f2(r.p95) + f2(r.band) + f2(r.bodiesMs, 10) + f2(r.near, 6) + f2(r.bodies, 8) + f2(r.msABody, 10) + f2(r.madePerS, 10))
 }
 const f = arg('out', null)
 if (f) writeFileSync(f, JSON.stringify({ date: new Date().toISOString(), seconds: SECONDS, node: process.version, rows }, null, 1) + '\n')
