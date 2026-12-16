@@ -246,6 +246,42 @@ Record: `docs/market-critique-20261216.md` (claims, verdicts, numbers, costs). M
 - **The LOD budget is CPU time**, so the number of near people in a Node measurement falls on a loaded machine. Compare
   runs made at the same load, or count samples.
 
+## The near people on the body engine (2026-12-16)
+
+Owner: "Shared body engine:yes!!!". Record and numbers: `docs/people-body-20261216.md`. Files:
+`src/engine/characters/biped.js` (the one table: lengths as fractions of H, widths by build, joint ranges in
+anatomical degrees, head turn, girths, muscle strength), `person-body.js` (the near person on `anatomy.js`),
+`system.js` `nearBody`. Measure: `node scripts/person-body-measure.mjs` (knees, planted-foot slide, tracking, ms a
+body), `node scripts/people-body-cpu.mjs` (the market crowd at three tiers: near people, bodies, ms a body).
+Test: `tests/person-body.test.js`.
+
+- **One table, every level.** `gait.js bodyParams` spreads `bipedLengths(H, w)`; the mid program and the far and dot
+  bakes are posed by gait.js, so they have the same skeleton as the near anatomy. `PERSON_LIMITS` (the panel) and
+  `HEAD_YAW` (the field) come from `biped.js`. Change a proportion or a range there, never in a world.
+- **The planner gives goals, the anatomy moves the limbs.** `poseInto` still plans (footfalls on the ground, the
+  swing path, hands for swing, talk, browse and the crate, the look); `person-body.js` turns each limb's goal into
+  joint set points (`chainIK`: abduction from the side offset, two bones by the law of cosines, the foot or hand
+  segment from the goal's attitude, every joint clamped to its limit), and the muscles track them (`drive.angle`, a
+  9 Hz joint servo `drive.pd`, feed-forward `drive.torque`). The pose drawn is what the bones did. Minds, crowd
+  steering, talk and carry are unchanged.
+- **Feed-forward is what makes the muscles keep up.** Without it a stance hip lagged 0.12 rad and the foot slid
+  10 cm. Give each joint the load it carried last substep (`-j.external`) plus its viscosity and inertia at the
+  set point's rate and acceleration (clamped to 60 rad/s^2).
+- **Do not scale Crumble's joint damping to a person.** Similarity gives 28/s; an arm swing then needs 15 N m, the
+  shoulder saturates and the hand lags 12 cm. `JOINT_DAMPING` 3/s; the servo damps.
+- **Substep 1/600 s.** The Froude value is 1/3000 s; 1/400 s let a child's light hand ring (a foot slid 19 cm p95).
+- **A weight-bearing biped on `anatomy.js` did not work in this pass.** With the trunk held only by contacts the
+  person sank 8 to 34 cm: (1) the contact is one point a limb, at its end: at the toe the whole weight sat 0.19 m
+  ahead of the ankle (the ankle saturated; the middle of the sole is the third segment now); (2) the contact's
+  damper is taken implicitly against any joint rate (`contactDamping` = c x lever^2), so on the treadmill it braked
+  a stance hip with about 3 kN m s; (3) a stiff sideways grip pinned a lagging foot. The trunk is the kinematic root
+  now and no limb touches the ground in the simulation. Fix those three before trying again.
+- **At most `lod.bodies` anatomies**: the near people largest on screen (4 Quest and phone, 12 desktop; `createBodies`
+  caps it at the live near slots). Made at most two a frame (0.3 to 1.6 ms each), dropped when the person leaves the
+  near level. The cross-fade hides the first frames.
+- **The head turn is a joint now**: the neck's yaw joint has the biped's limit (55 degrees standing, 30 walking) and
+  the field draws `p.headYaw` (the joint's angle) for people with a body.
+
 ## Resizing a character (Crumble at 2/3, the 4x pack foxes, 2026-12-15)
 
 - Resize one default, the body definition, never a per-world scale. `similar(body, L)` (crumble-c-body.js) and

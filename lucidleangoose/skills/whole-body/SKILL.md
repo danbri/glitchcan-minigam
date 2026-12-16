@@ -95,3 +95,10 @@ Record, numbers, captures and what failed: `docs/rooftop-stand-20261215.md`. The
 `node scripts/rooftop-stand-measure.mjs [--runs 10] [--out f.json]`: grazes, swats, hits, the arm at full reach,
 the perch, the gulls' nearest approach to a hand, cost per step (results in `docs/rooftop/`).
 Browser: `node scripts/rooftop-stand-browser.mjs` (captures and per-part costs; software WebGPU: relative only).
+
+## People (bipeds) on the same machinery (2026-12-16)
+
+`src/engine/characters/person-body.js` drives a person's anatomy with this file's pattern without its balance layer:
+IK set points within the joint limits (`chainIK`, the `limbIK` seed without the refinement: exact, no allocation),
+`drive.angle` with a joint servo `drive.pd`, and feed-forward torques. The trunk is kinematic and no limb bears
+weight (why: the goose-crowds skill, "The near people on the body engine"; `docs/people-body-20261216.md`).
