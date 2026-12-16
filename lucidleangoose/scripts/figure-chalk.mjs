@@ -93,22 +93,27 @@ function draw({ model, keep, u, v, w, h, x, y, z, scale, yaw = 0, pitch = 0, fad
 }
 
 const model = load(view), m = H * 0.45
-for (const y of [0, 0.85, 0.94, 1.38, 1.68, 1.82])
-  rule(W * 0.225, H * 0.91 - y * m, W * 0.55, random() - 0.5, y ? 0.09 : 0.37)
-for (const x of [-0.33, 0.34]) rule(W / 2 + (x + 0.124) * m, H * 0.032, -0.8, H * 0.918, 0.089)
-for (const x of [-0.465, -0.195, 0.235, 0.399]) {
-  for (let i = 0; i < 28; i++) {
-    const l = (0.05 + random() * 0.36) * m
-    rule(W / 2 + (x + 0.124) * m - 0.4 * l, H * 0.91 + (random() - 0.5) * 6, l, -random() * 4, 0.063)
+if (process.argv.includes('--back')) {
+  draw({ model, keep: /Salute_/, u: 0.5, v: 0.5, w: 0.98, h: 0.97,
+    x: -0.325, y: 1.39, z: -0.031, scale: 1.925, yaw: 164, pitch: 5, fade: true })
+} else {
+  for (const y of [0, 0.85, 0.94, 1.38, 1.68, 1.82])
+    rule(W * 0.225, H * 0.91 - y * m, W * 0.55, random() - 0.5, y ? 0.09 : 0.37)
+  for (const x of [-0.33, 0.34]) rule(W / 2 + (x + 0.124) * m, H * 0.032, -0.8, H * 0.918, 0.089)
+  for (const x of [-0.465, -0.195, 0.235, 0.399]) {
+    for (let i = 0; i < 28; i++) {
+      const l = (0.05 + random() * 0.36) * m
+      rule(W / 2 + (x + 0.124) * m - 0.4 * l, H * 0.91 + (random() - 0.5) * 6, l, -random() * 4, 0.063)
+    }
   }
+  draw({ model, u: 0.5, v: 0.5, w: 0.56, h: 0.93, x: -0.124, y: 0.91, z: 0, scale: 0.45 })
+  draw({ model, keep: /Salute_(ArmR|PalmR|FlexorsR)/, u: 0.13, v: 0.44, w: 0.209, h: 0.52,
+    x: -0.809, y: 1.631, z: 0.15, scale: 1.3, yaw: 33, pitch: -5, fade: true })
+  draw({ model, keep: /Rest_(LegL|FootL)/, u: 0.851, v: 0.714, w: 0.252, h: 0.357,
+    x: 0.405, y: 0.115, z: 0.031, scale: 1.1, yaw: 73, pitch: 13, fade: true })
+  draw({ model, keep: /Rest_(LegR|FatR)/, u: 0.837, v: 0.31, w: 0.202, h: 0.356,
+    x: 0.245, y: 0.5, z: 0.19, scale: 1.0, yaw: 48, pitch: 4, fade: true })
 }
-draw({ model, u: 0.5, v: 0.5, w: 0.56, h: 0.93, x: -0.124, y: 0.91, z: 0, scale: 0.45 })
-draw({ model, keep: /Salute_(ArmR|PalmR|FlexorsR)/, u: 0.13, v: 0.44, w: 0.209, h: 0.52,
-  x: -0.809, y: 1.631, z: 0.15, scale: 1.3, yaw: 33, pitch: -5, fade: true })
-draw({ model, keep: /Rest_(LegL|FootL)/, u: 0.851, v: 0.714, w: 0.252, h: 0.357,
-  x: 0.405, y: 0.115, z: 0.031, scale: 1.1, yaw: 73, pitch: 13, fade: true })
-draw({ model, keep: /Rest_(LegR|FatR)/, u: 0.837, v: 0.31, w: 0.202, h: 0.356,
-  x: 0.245, y: 0.5, z: 0.19, scale: 1.0, yaw: 48, pitch: 4, fade: true })
 
 // A deterministic warm laid paper, dark chalk, red earth and the high lights.
 const rgb = Buffer.alloc(H * (3 * W + 1))

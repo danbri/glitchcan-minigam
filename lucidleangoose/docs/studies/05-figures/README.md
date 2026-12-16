@@ -416,6 +416,54 @@ these shapes in the street. The [geometry tests](../../../tests/greeting.test.js
 check both sides, bone lengths, floor clearance, four distinct fingers
 and finite bounds. A heel position cannot prove a support force.
 
+### The raised shoulder
+
+[Compare the back in chalk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#shoulders)
+or [turn the shoulder in 3D](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=back).
+Follow the bony ridge to the acromion at the outer end of the collarbone.
+The pose with the raised arm puts the lower tip of the scapula farther
+from the spine. All three drawings use the same camera.
+
+| [Bone](back-skeleton.png) | [Muscle and tendon](back-muscle.png) | [Surface](back-surface.png) |
+| --- | --- | --- |
+| ![Two scapulae seen from behind](back-skeleton.png) | ![The muscles of the upper back](back-muscle.png) | ![The right shoulder raised](back-surface.png) |
+
+At df8cd27 the shoulder blades were ovals. Cast from behind, over a
+rectangle centred on the neck horizontally and extending from 0.5% of
+stature above the neck to 16% below it. Use a half width of 11.5% and
+a grid step of 0.5% of stature. Of 1,983 skeletal hits, 272 gave a
+surface field value above +0.002 m. All 272 came from the blades.
+The skin did not cover the bone.
+
+The revised bone uses three thin triangular fields, a lateral border,
+a ridge, an acromion and a socket. The collarbone now meets the acromion.
+The first muscle pass gave the back two sharp triangular patches. Blend
+the cuff and trapezius into the same rib cage as the front of the chest.
+The posterior deltoid crosses from the back of the blade to the upper arm.
+
+That fixed the outside and left an intersection inside. The back
+corners of the upper ribs crossed the blades. Moving those corners
+forwards and inwards gave the following sampled clearances. The model
+now has 12 rib pairs. Seven reach the sternum, three join the margin
+above them and the last two pairs have free ends.
+
+| Arm | Blade surface samples | Least rib clearance |
+| --- | ---: | ---: |
+| Man, raised right | 1,402 | 16.3 mm |
+| Man, left | 1,512 | 4.4 mm |
+| Woman, right | 1,264 | 11.9 mm |
+| Woman, left | 1,264 | 8.7 mm |
+
+The [tests](../../../tests/greeting.test.js) isolate one blade at a time.
+Cast from six directions on a 6 mm grid. At all 5,442 hits the surface
+field value is below −0.001 m. The same check passed for 3,868 skeletal
+hits across the chest from front and back. For the clearance column,
+sample each rib centreline at intervals up to 1 mm and subtract the larger
+end radius from the field value for the whole blade. Require more than
+2 mm at each sample. These are checks on two posed approximations.
+Field values near a blend can differ from exact distance. There is no
+dynamic joint, cartilage contact or measured scapular motion here.
+
 ### What carries the heel?
 
 [See the sections together](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#heels)
@@ -471,6 +519,10 @@ CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 for view in skeleton muscle fat surface
 do
   node scripts/figure-chalk.mjs "$view" "docs/studies/05-figures/$view.png" 1080
+done
+for view in skeleton muscle surface
+do
+  node scripts/figure-chalk.mjs "$view" "docs/studies/05-figures/back-$view.png" 648 --back
 done
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/shots.json --out /tmp/greeting
 ```

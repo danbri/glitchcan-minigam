@@ -58,7 +58,8 @@ export async function start(name) {
   const camera = new PerspectiveCamera(28, 1, 0.035, 80)
   const stage = await fieldStage(canvas, fault, { onLost: fault })
   const targets = ape ? [[0, 0.74, 0.07, 4.25], [0, 1.23, 0.56, 1.45], [0.36, 0.19, 0.43, 1.55]] :
-    [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14], [0.245, 0.493, 0.191, 0.66]]
+    [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14], [0.245, 0.493, 0.191, 0.66],
+      [-0.325, 1.39, -0.031, 1.35]]
   const orbit = el('orbit'), tilt = el('tilt'), speed = el('speed'), play = el('play')
   const channels = {}
   let reach, marker, weight, duration

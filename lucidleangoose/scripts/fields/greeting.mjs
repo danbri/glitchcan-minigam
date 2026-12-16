@@ -3,7 +3,7 @@
 // No running physiology. Volumes are sculptural approximations to resting tissue.
 import { Euler, Quaternion, Vector3 } from 'three'
 import { bipedLengths } from '../../src/engine/characters/biped.js'
-import { egg, bone, mat, smooth, union, ref, xf } from './kit.mjs'
+import { egg, bone, mat, smooth, union, ref, xf, web } from './kit.mjs'
 
 const plus = (p, q) => p.map((v, i) => v + q[i])
 const mul = (p, t) => p.map(v => v * t)
@@ -48,7 +48,18 @@ export function landmarks({ build, raised }) {
     const shoulder = plus(neck, [s * L.shoulderW / 2, -0.006 - s * (raised ? 0.011 : 0.007), 0])
     const elbow = along(shoulder, up ? [-0.85, -0.47, 0.17] : [s * 0.148, -1, -0.095], L.upperArm)
     const wrist = along(elbow, up ? [-0.05, 1, 0.34] : [s * 0.061, -1, 0.31], L.foreArm)
-    return { s, up, free, hip, ankle, knee, shoulder, elbow, wrist }
+    // Relative to the glenohumeral joint, the inferior angle swings out
+    // as the arm rises. The medial border sits behind the upper ribs.
+    const blade = (x, y, z) => [neck[0] + s * x, shoulder[1] + y, z]
+    const scapula = {
+      upper: blade(up ? 0.022 : 0.025, up ? -0.019 : -0.008, -0.054),
+      lower: blade(up ? 0.055 : 0.036, -0.078, -0.054),
+      ridge: blade(up ? 0.03 : 0.027, up ? -0.033 : -0.024, -0.061),
+      edge: blade(0.078, -0.016, -0.039),
+      socket: plus(shoulder, [-s * 0.013, 0, -0.004]),
+      acromion: plus(shoulder, [-s * 0.002, 0.015, -0.003]),
+    }
+    return { s, up, free, hip, ankle, knee, shoulder, elbow, wrist, scapula }
   })
   return { root, neck, limbs }
 }
@@ -119,7 +130,7 @@ function figure(spec, view, defs) {
     }
     region('Hair', 0.003, hair)
   }
-  const torso = [], abdominal = [], pelvis = []
+  const torso = [], back = [], abdominal = [], pelvis = []
   const fat = bare ? clay : padPaint
   const rib = [cx, cy - 0.063, -0.004]
   if (!bare) {
@@ -133,32 +144,58 @@ function figure(spec, view, defs) {
       return egg([px * (1 - t) + cx * t, py + 0.024 + t * 0.306, z],
         [0.02 - t * 0.009, 0.007, 0.015], ivory)
     }))
-    for (const { s, shoulder, hip } of limbs) {
-      bones.push(bone([cx, cy - 0.014, 0.044], shoulder, 0.005, 0.007, ivory))
+    for (const { s, hip, scapula } of limbs) {
+      const { upper, lower, ridge, edge, socket, acromion } = scapula
+      region('Scapula' + (s > 0 ? 'L' : 'R'), 0.003, [
+        web(upper, ridge, edge, 0.002, ivory),
+        web(ridge, lower, edge, 0.002, ivory),
+        web(lower, edge, socket, 0.002, ivory),
+        bone(lower, socket, 0.002, 0.005, ivory),
+        bone(ridge, edge, 0.002, 0.005, ivory),
+        bone(edge, acromion, 0.005, 0.004, ivory),
+        egg(socket, [0.003, 0.01, 0.007], ivory, [0, -s * 20, 0]),
+      ])
+      bones.push(bone([cx, cy - 0.014, 0.044], acromion, 0.005, 0.005, ivory))
       bones.push(egg(plus(hip, [0, 0.024, -0.02]), [0.033, 0.046, 0.018], ivory, [-17, 0, -s * 25]))
       bones.push(bone(hip, [px, py - 0.014, 0.023], 0.014, 0.01, ivory))
-      bones.push(egg(plus(shoulder, [-s * 0.05, -0.032, -0.051]), [0.03, 0.044, 0.008], ivory, [0, -s * 28, -s * 30]))
-      for (let i = 0; i < 10; i++) {
+      // Round the posterior corner in front of the scapula. Seven pairs
+      // reach the sternum. Three join the costal margin. The last two
+      // end short of the front. Keep groups of four complete ribs.
+      const side = s > 0 ? 'L' : 'R'
+      let ribs = [], margin
+      for (let i = 0; i < 12; i++) {
         const t = i / 9, w = (0.047 + Math.sin(Math.PI * t * 0.85) * 0.033) * vol
-        const y = cy - 0.012 - 0.118 * t, z = 0.05 - Math.max(0, i - 6) * 0.012
-        const a = [cx, y, -0.051], b = [cx + s * w, y - 0.015, -0.008]
-        const c = [cx + s * 0.032, y - 0.024, z - 0.004]
-        bones.push(bone(a, [cx + s * w * 0.72, y - 0.006, -0.048], 0.0037, 0.0034, ivory),
-          bone([cx + s * w * 0.72, y - 0.006, -0.048], b, 0.0034, 0.0034, ivory),
-          bone(b, [cx + s * w * 0.76, y - 0.023, z * 0.76], 0.0034, 0.0034, ivory),
-          bone([cx + s * w * 0.76, y - 0.023, z * 0.76], c, 0.0034, 0.003, ivory))
-        if (i < 7) bones.push(bone(c, [cx, cy - 0.024 - i * 0.012, 0.05], 0.003, 0.003, ivory))
+        const y = cy - 0.012 - 0.118 * t, z = 0.05 - Math.max(0, i - 5) * 0.011
+        const a = [cx, y, -0.051], corner = [cx + s * w * 0.58, y - 0.006, -0.033]
+        const b = [cx + s * w, y - 0.015, i === 11 ? -0.022 : -0.008]
+        ribs.push(bone(a, corner, 0.0037, 0.0034, ivory), bone(corner, b, 0.0034, 0.0034, ivory))
+        if (i < 10) {
+          const bend = [cx + s * w * 0.76, y - 0.023, z * 0.76]
+          const c = [cx + s * 0.032, y - 0.024, z - 0.004]
+          const end = i < 7 ? [cx, cy - 0.024 - i * 0.012, 0.05] : margin
+          ribs.push(bone(b, bend, 0.0034, 0.0034, ivory), bone(bend, c, 0.0034, 0.003, ivory),
+            bone(c, end, 0.003, 0.003, ivory))
+          margin = c
+        }
+        if (i % 4 === 3) {
+          region('Ribs' + side + (i - 2), 0.002, ribs)
+          ribs = []
+        }
       }
     }
-    for (let i = 0; i < bones.length; i += 21) region('Axial' + i, 0.002, bones.slice(i, i + 21))
+    region('Axial', 0.002, bones)
   }
   if (!skeleton) {
-    torso.push(egg(rib, [raised ? 0.094 : 0.08, 0.101, 0.064], body, [-8, 0, 0]))
+    const chest = egg(rib, [raised ? 0.096 : 0.08, 0.102, raised ? 0.069 : 0.064], body, [-8, 0, 0])
+    torso.push(chest)
+    // Blend the back over the same rib cage. Keep each region within
+    // the field compiler's limit of 24 primitives.
+    back.push(chest)
     torso.push(spindle([px, py - 0.03, 0], [cx, cy - 0.054, 0.004], raised ? 0.066 : 0.059, 0.052, body))
     pelvis.push(egg([px, py + 0.003, 0], [raised ? 0.084 : 0.09, 0.057, 0.055], body, [5, 0, raised ? -1 : 8]))
-    torso.push(bone(plus(neck, [0, -0.012, -0.011]), face(0, -0.024, -0.004), 0.038 * vol, 0.03 * vol, body))
+    back.push(bone(plus(neck, [0, -0.012, -0.011]), face(0, -0.024, -0.004), 0.038 * vol, 0.03 * vol, body))
   }
-  for (const { s, shoulder, hip, elbow, wrist, ankle, knee, up, free } of limbs) {
+  for (const { s, shoulder, hip, elbow, wrist, ankle, knee, up, free, scapula } of limbs) {
     const side = s > 0 ? 'L' : 'R'
     const limb = (p, q, t, x = 0, z = 0) => plus(lerp(p, q, t), [x * s, 0, z])
     const thigh = (t, x, z) => limb(hip, knee, t, x, z)
@@ -189,10 +226,26 @@ function figure(spec, view, defs) {
     }
     if (!skeleton) {
       torso.push(spindle(face(s * 0.033, -0.019, -0.008), [cx + s * 0.008, cy - 0.024, 0.041], 0.009, 0.009, body))
-      torso.push(spindle(plus(neck, [s * 0.012, 0.042, -0.02]), shoulder, 0.019, 0.033, body))
-      torso.push(spindle([cx + s * 0.03, cy - 0.016, -0.034], [px + s * 0.052, py + 0.043, -0.029], 0.041, 0.028, body))
       torso.push(spindle(plus(shoulder, [-s * 0.007, -0.012, 0.023]), [cx + s * 0.008, cy - 0.065, 0.052], 0.032 * vol, 0.018, body))
-      torso.push(bone([cx + s * 0.008, cy - 0.02, 0.046], plus(shoulder, [0, 0.004, 0.014]), 0.005, 0.008, bonePaint))
+      torso.push(bone([cx, cy - 0.014, 0.044], scapula.acromion, 0.006, 0.008, bonePaint))
+      // The cuff spans the blade and narrows towards its humeral
+      // insertion. The trapezius flows from the spine to the acromion.
+      const { upper, lower, ridge, edge, socket, acromion } = scapula
+      const insertion = plus(shoulder, [s * 0.009, -0.004, -0.011])
+      const spine = [cx, cy - 0.087, -0.054]
+      back.push(
+        web(ridge, lower, edge, 0.007, body),
+        web(lower, edge, socket, 0.01, body),
+        web(upper, ridge, edge, 0.008, body),
+        spindle(lerp(ridge, lower, 0.46), insertion, 0.021, 0.014, body),
+        bone(edge, insertion, 0.01, 0.005, tendon),
+        spindle(plus(neck, [s * 0.009, 0.047, -0.02]), shoulder, 0.017, 0.031, body),
+        web(spine, ridge, edge, 0.009, body),
+        bone(edge, acromion, 0.014, 0.009, body),
+        spindle(plus(neck, [s * 0.014, 0.051, -0.035]), [px + s * 0.015, py - 0.013, -0.041], 0.018, 0.02, body),
+        spindle(plus(spine, [0, -0.075, 0.011]), arm(0.14, 0, -0.016), 0.029, 0.017, body),
+        spindle([cx + s * 0.03, cy - 0.016, -0.034], [px + s * 0.052, py + 0.043, -0.029], 0.041, 0.028, body),
+      )
       pelvis.push(egg(plus(hip, [-s * 0.012, -0.009, -0.034]), [0.05, 0.063, 0.04], body, [7, 0, s * 12]))
       torso.push(spindle([cx + s * 0.069, cy - 0.062, -0.011], [px + s * 0.055, py + 0.022, 0], 0.018, 0.035, body))
       torso.push(spindle(plus(shoulder, [-s * 0.049, 0.005, 0]), arm(0.098), 0.023, 0.029, body))
@@ -226,6 +279,7 @@ function figure(spec, view, defs) {
       }
       // Deltoid, elbow flexors and extensors. The origin moves on the clavicle.
       armParts.push(spindle(arm(-0.16, -0.002), arm(0.38, 0.003), 0.034 * vol, 0.037 * vol, body))
+      armParts.push(spindle(lerp(edge, acromion, 0.2), arm(0.38, 0, -0.004), 0.016 * vol, 0.018 * vol, body))
       armParts.push(spindle(arm(0.06, 0, 0.008), arm(0.94, 0, 0.013), 0.022 * vol, 0.019 * vol, body))
       armParts.push(spindle(arm(0.06, 0, -0.012), arm(1.04, 0, -0.007), 0.025 * vol, 0.019 * vol, bare ? clay : deep))
       armParts.push(bone(arm(0.76, 0, 0.014), fore(0.11, -0.002, 0.008), 0.008, 0.005, tendon))
@@ -325,6 +379,7 @@ function figure(spec, view, defs) {
   // and hip pads together in their own region.
   if (bare) torso.push(pelvis.shift())
   region('Pelvis', bare ? 0.017 : 0.006, pelvis)
+  region('Back', bare ? 0.014 : 0.005, back)
   region('Torso', bare ? 0.019 : 0.006, torso)
   region('Abdominal', 0.004, abdominal)
   return xf(union(...names), [x, 0, 0], null, height)
