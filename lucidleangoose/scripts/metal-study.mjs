@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory>
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -9,6 +9,10 @@ import { join } from 'node:path'
 const root = new URL('../', import.meta.url)
 const shot = JSON.parse(await readFile(new URL('docs/studies/02-metal/shot.json', root)))
 const out = process.argv[2]
+if (process.argv.includes('--turntable')) {
+  shot.sizePx = [576, 720]
+  shot.turntable = { subject: 'pack', fps: 24, frames: 72, yawDeg: -64 }
+}
 if (!out) throw Error('Give an output directory')
 await mkdir(out, { recursive: true })
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
@@ -78,10 +82,24 @@ try {
       actor.fieldFleet.lights[0] = spec.light.lamp
       const scene = new Scene()
       scene.add(actor)
-      subjects[name] = { actor, scene, model }
+      subjects[name] = { actor, scene, model, p, pose, bones, program }
     }
-    window.capture = async ({ name, angle }) => {
-      const { scene, actor, model } = subjects[name]
+    window.capture = async ({ name, angle, frame }) => {
+      const { scene, actor, model, p, pose, bones, program } = subjects[name]
+      if (frame != null) {
+        // Rotate the skeleton and recompute the field transforms. The camera, lights and pose clock stay fixed.
+        const { frames, yawDeg } = spec.turntable
+        const heading = yawDeg * Math.PI / 180 * (1 - Math.cos(2 * Math.PI * frame / frames)) / 2
+        const rotated = bones.slice()
+        const sh = Math.sin(heading), ch = Math.cos(heading)
+        for (let j = 0; j < bones.length; j += 3) {
+          rotated[j] = ch * bones[j] + sh * bones[j + 2]
+          rotated[j + 2] = ch * bones[j + 2] - sh * bones[j]
+        }
+        const params = personSignals({}, rotated, p.body, { ...pose, seed: p.k, ground: 0, look: p.dress, palette: p.palette, heading })
+        for (const [key, value] of Object.entries(params)) program.signals['p0_' + key] = value
+        program.update()
+      }
       camera.position.fromArray(angle === 'turn' ? model.turnM : model.eyeM)
       camera.lookAt(...model.targetM)
       const sun = new Vector3().fromArray(angle === 'rake' ? model.rake : model.key).normalize().toArray()
@@ -103,14 +121,18 @@ try {
       }
     }
   }, shot)
-  for (const name of Object.keys(shot.subjects)) for (const angle of ['key', 'turn', 'rake']) {
-    const view = angle === 'key' ? name : name + '-' + angle
-    const { url, ...info } = await page.evaluate((args) => window.capture(args), { name, angle })
+  const jobs = shot.turntable
+    ? Array.from({ length: shot.turntable.frames + 1 }, (_, frame) => ({ name: shot.turntable.subject, angle: 'key', frame }))
+    : Object.keys(shot.subjects).flatMap(name => ['key', 'turn', 'rake'].map(angle => ({ name, angle })))
+  for (const { name, angle, frame } of jobs) {
+    const view = frame != null ? 'turn-' + String(frame).padStart(3, '0') : angle === 'key' ? name : name + '-' + angle
+    const { url, ...info } = await page.evaluate((args) => window.capture(args), { name, angle, frame })
     const png = Buffer.from(url.split(',')[1], 'base64')
     await writeFile(join(out, view + '.png'), png)
     record.frames.push({ view, ...info, sha256: createHash('sha256').update(png).digest('hex') })
     await writeFile(join(out, 'capture.json'), JSON.stringify(record, null, 2) + '\n')
     console.log(view, info)
+    if (frame === shot.turntable?.frames && frame != null && record.frames[0].sha256 !== record.frames.at(-1).sha256) throw Error('Turn did not close on its original frame')
   }
 } finally {
   await browser.close()
