@@ -137,3 +137,44 @@ and window attributes. In this sample, four extra shadow draws cut 23,388 tower 
 of the scene grew. The peak was still **15,903 triangles over budget**. The far and dot people account
 for 80% of the revised sun pass. Removing their shadows would change the scene. Check the triangles the
 outfit flags already collapse in the vertex shader, for both the eye and the sun.
+
+## Keep the shadows and drop unused outfit geometry
+
+The full mesh costs 804 triangles for each far person and 150 per dot. A street crowd uses none
+of its pressure suits, helmets, capes or drones. The vertex stage moved those parts to a point after
+we had already submitted the triangles. At 4aecedd the ordinary street wardrobe has its own shared
+bake from the same mid field. It costs **456 triangles far and 114 per dot**. An additional feature
+outside that wardrobe brings back the complete group. Robots have their own mesh. The change adds
+no draw, texture or runtime option. It applies to both eyes and to the sun.
+
+The new test in `tests/crowd-sdf.test.js` compares the ordered positions, normals, pivots, colour
+slots, feature bits and knee data on all retained triangles for the sampled outfits. It also checks
+a mixed crowd and reuse across districts. It failed against the old mesh count and passed with the
+new bake. The WebGL2 fallback uses a simpler material. It can now omit unused suit geometry too.
+Check the silhouettes at the screen edge on a real device.
+
+[Eight frames at 4aecedd](perf-census-20261216/2026-12-16-4aecedd-census-street-clothes.json)
+settled with all six cells, 182 seconds in the quiet check and no page errors. Run from lucidleangoose
+with the same three environment variables as above.
+
+```sh
+node --test --test-isolation=none tests/{crowd-sdf,drift-crowd,crowds}.test.js
+node scripts/bench.mjs --census --only cw-street --tiers quest --settle-cap 500 --verbose --frames 8 --refresh-shadow --no-profile --tag street-clothes
+```
+
+| Quest per eye | Before street bake | With street bake |
+| --- | ---: | ---: |
+| Median triangles | 587,227 | 547,342 |
+| Peak triangles | 765,903 | 678,181 |
+| Median draws | 85 | 84 |
+| Peak draws | 113 | 113 |
+| Sun map on peak | 178,306 | 131,375 |
+| Far and dot on peak sun map | 142,428 | 98,724 |
+| Median upload, KiB | 901 | 951 |
+
+The new peak is **71,819 below 750,000**. The camera and governor select different counts over time.
+For the exact 199 far and 70 dot people on the last peak sun map, the old bake would have cost
+170,496 triangles instead of 98,724, a difference of 71,772 for that pass alone. Do not attribute
+the full change between two runs to one cause. The upload target is still missed. Check the
+[trace by buffer](docklands-uploads-20261216.md), then repeat the test while turning. No timings
+on a Quest 3 are available from this run.
