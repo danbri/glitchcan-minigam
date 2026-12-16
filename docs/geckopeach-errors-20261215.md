@@ -508,3 +508,14 @@ E4 classes (both judges): stop 50, stressed vowels 34, fric 28, unstressed vowel
 
 Master moved to `ecb614bb` during this work (16 man knobs tuned by the harness, among them `closureLead` 0.02 > 0.04,
 which `contactAfterC` competes with). The final choice is judged again on that master (next section).
+
+### On master `7937b9e1` (with `ecb614bb`'s harness knobs; B - A against that master)
+
+| variant | P man clean | P man tel | P woman clean | P woman tel | W man clean | W man tel | W woman clean | W woman tel |
+|---|---|---|---|---|---|---|---|---|
+| base | 7.6 | 13.7 | 15.3 | 19.8 | 16.8 | 22.6 | 17.3 | 22.9 |
+| E6: lipJet 1, contactAfterC 1 (other articulator), /y/ and glide length | -1.0 +- 0.9 | -1.5 +- 1.3 | -3.1 +- 1.7 | -0.8 +- 1.3 | +0.0 +- 1.6 | +0.5 +- 2.4 | +2.0 +- 2.0 | +0.5 +- 1.2 |
+
+Classes (both judges) base > E6: stop 51 > 43, stressed vowels 32 > 29, fric 21 > 21, unstressed vowels 11 > 8, affr
+11 > 10, liquid 11 > 10, glide 9 > 8, nasal 8 > 7; total 154 > 136. Whisper's own fricative errors 68 > 86.
+The harness knobs alone took the fricatives (both) from 34 to 21.
