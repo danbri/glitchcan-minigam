@@ -1,0 +1,424 @@
+{
+  "revision": "bbecb02d3bcb135fa1a7729e14470d46a7fd741f",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "02-metal",
+    "sizePx": [
+      256,
+      320
+    ],
+    "seed": 7,
+    "time": 1.25,
+    "phase": 0.16,
+    "verticalFovDeg": 29,
+    "light": {
+      "key": [
+        1.7,
+        1.35,
+        1.05
+      ],
+      "ambient": 0.62,
+      "zenith": [
+        0.16,
+        0.39,
+        0.78
+      ],
+      "night": 0,
+      "lamp": 0.42
+    },
+    "subjects": {
+      "pack": {
+        "person": 7,
+        "kind": "loper",
+        "coatRGB": [
+          0.62,
+          0.038,
+          0.017
+        ],
+        "targetM": [
+          0,
+          1.31,
+          -0.09
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          -0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          -0.18
+        ],
+        "eyeM": [
+          0.65,
+          1.66,
+          -1.97
+        ],
+        "turnM": [
+          -1.36,
+          1.19,
+          -1.57
+        ]
+      },
+      "shell": {
+        "person": 2,
+        "kind": "android",
+        "targetM": [
+          0,
+          1.54,
+          0.04
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          0.18
+        ],
+        "eyeM": [
+          0.93,
+          1.6,
+          1.79
+        ],
+        "turnM": [
+          -1.51,
+          1.3,
+          1.32
+        ]
+      }
+    }
+  },
+  "frames": [
+    {
+      "pixels": 117,
+      "from": "near",
+      "to": "mid",
+      "adjacentPairs": {
+        "changed": 326,
+        "stable": 23469
+      },
+      "frames": [
+        {
+          "step": 0,
+          "eye": -1,
+          "common": 2948,
+          "missing": 59,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316
+        },
+        {
+          "step": 1,
+          "eye": -0.75,
+          "common": 2949,
+          "missing": 11,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2936,
+            "changed": 58
+          }
+        },
+        {
+          "step": 2,
+          "eye": -0.5,
+          "common": 2945,
+          "missing": 7,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2940,
+            "changed": 17
+          }
+        },
+        {
+          "step": 3,
+          "eye": -0.25,
+          "common": 2945,
+          "missing": 23,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2939,
+            "changed": 26
+          }
+        },
+        {
+          "step": 4,
+          "eye": 0,
+          "common": 2943,
+          "missing": 22,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2932,
+            "changed": 44
+          }
+        },
+        {
+          "step": 5,
+          "eye": 0.25,
+          "common": 2943,
+          "missing": 13,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2931,
+            "changed": 39
+          }
+        },
+        {
+          "step": 6,
+          "eye": 0.5,
+          "common": 2941,
+          "missing": 49,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2930,
+            "changed": 48
+          }
+        },
+        {
+          "step": 7,
+          "eye": 0.75,
+          "common": 2941,
+          "missing": 5,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2929,
+            "changed": 57
+          }
+        },
+        {
+          "step": 8,
+          "eye": 1,
+          "common": 2937,
+          "missing": 29,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "adjacent": {
+            "stable": 2932,
+            "changed": 37
+          }
+        }
+      ],
+      "outerPair": {
+        "stable": 2828,
+        "changed": 98
+      }
+    },
+    {
+      "pixels": 39.6,
+      "from": "mid",
+      "to": "far",
+      "adjacentPairs": {
+        "changed": 31,
+        "stable": 2373
+      },
+      "frames": [
+        {
+          "step": 0,
+          "eye": -1,
+          "common": 296,
+          "missing": 3,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940
+        },
+        {
+          "step": 1,
+          "eye": -0.75,
+          "common": 296,
+          "missing": 3,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 295,
+            "changed": 0
+          }
+        },
+        {
+          "step": 2,
+          "eye": -0.5,
+          "common": 297,
+          "missing": 4,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 296,
+            "changed": 1
+          }
+        },
+        {
+          "step": 3,
+          "eye": -0.25,
+          "common": 297,
+          "missing": 4,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 1
+          }
+        },
+        {
+          "step": 4,
+          "eye": 0,
+          "common": 297,
+          "missing": 5,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 2
+          }
+        },
+        {
+          "step": 5,
+          "eye": 0.25,
+          "common": 297,
+          "missing": 4,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 5
+          }
+        },
+        {
+          "step": 6,
+          "eye": 0.5,
+          "common": 297,
+          "missing": 2,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 6
+          }
+        },
+        {
+          "step": 7,
+          "eye": 0.75,
+          "common": 297,
+          "missing": 3,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 4
+          }
+        },
+        {
+          "step": 8,
+          "eye": 1,
+          "common": 297,
+          "missing": 3,
+          "progress": 0.5,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 940,
+          "adjacent": {
+            "stable": 297,
+            "changed": 12
+          }
+        }
+      ],
+      "outerPair": {
+        "stable": 293,
+        "changed": 17
+      }
+    }
+  ],
+  "setup": {
+    "width": 256,
+    "height": 320,
+    "tier": "quest",
+    "ipd": 0.064,
+    "focus": 618.6740951837982,
+    "heightM": 1.696359664434567,
+    "nearPx": 130,
+    "midPx": 44,
+    "meshScale": 3.141592653589793,
+    "fieldMode": "standard",
+    "halfFields": false,
+    "back": [
+      -0.6754226365496597,
+      -0.0595961149896759,
+      -0.7350187515393355
+    ],
+    "targetM": [
+      153.602,
+      0.8481798322172835,
+      158.955
+    ],
+    "sun": [
+      0.9621517411096336,
+      0.20255826128623866,
+      -0.1823024351576148
+    ],
+    "tests": [
+      {
+        "pixels": 117,
+        "levels": [
+          "near",
+          "mid"
+        ]
+      },
+      {
+        "pixels": 39.6,
+        "levels": [
+          "mid",
+          "far"
+        ]
+      }
+    ],
+    "threshold": 6,
+    "pan": {
+      "steps": 8,
+      "jump": 24,
+      "stepM": 0.008,
+      "fraction": 0.5,
+      "parallel": true
+    }
+  }
+}
