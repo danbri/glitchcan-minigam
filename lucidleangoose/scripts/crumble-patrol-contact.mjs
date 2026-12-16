@@ -1,5 +1,6 @@
 // node scripts/crumble-patrol-contact.mjs [other lucidleangoose directory]
 // Use --minute to follow all four limbs through three stops at 6/60/72/90 Hz.
+// --stops splits the same minute and identifies single-foot support while both hands are unloaded.
 // Use --stress for abrupt treadmill starts. The patrol normally tops out at 1x.
 // Track motion at the solver's tangent in the actor frame. The external route
 // rotation and corrections from nearby bodies are separate sources of motion.
@@ -88,10 +89,13 @@ function pairMeter(sim, input, hz, pair, minute) {
 
 // Each rate in the probe is a divisor of 720. Verify the step size against
 // the actual simulation clock so a clamp cannot masquerade as a slow walk.
-function meter(sim, input, hz, minute = false) {
+function meter(sim, input, hz, minute = false, stops = false) {
   const fore = pairMeter(sim, input, hz, 'fore', minute)
   const hind = minute ? pairMeter(sim, input, hz, 'hind', true) : null
   const ticksPerSecond = 720
+  const limbs = stops && ['foreL', 'foreR', 'hindL', 'hindR'].map(name => sim.limb(name))
+  const loaded = l => l.contact && l.force[1] > 0
+  let single
   let time = sim.time
   observeSteps(sim, () => {
     const dt = sim.time - time
@@ -99,28 +103,37 @@ function meter(sim, input, hz, minute = false) {
     if (Math.abs(dt * ticksPerSecond - 1) > 1e-6) throw Error('Unexpected integration step at ' + hz + ' Hz')
     fore.tick(dt)
     hind?.tick(dt)
+    if (stops && !loaded(limbs[0]) && !loaded(limbs[1])) {
+      const left = loaded(limbs[2]), right = loaded(limbs[3])
+      if (left && !right) single.L++
+      if (right && !left) single.R++
+    }
   })
   return (from, to, step) => {
+    if (stops) single = { L: 0, R: 0 }
     fore.start(from, to)
     hind?.start(from, to)
     for (let frame = Math.round(from * hz); frame < Math.round(to * hz); frame++) step(1 / hz)
     if (!hind) return fore.finish()
     const hands = fore.finish(), feet = hind.finish()
     if (hands.ticks !== Math.round((to - from) * ticksPerSecond)) throw Error('Patrol missed body time')
+    if (stops) feet.soleSupportTicks = single
     return { hz, from, to, fore: hands, hind: feet }
   }
 }
 
-export async function patrol(hz, root = here, minute = false) {
+export async function patrol(hz, root = here, minute = false, stops = false) {
+  if (stops) minute = true
   const { World } = await import(new URL('src/engine/world.js', root))
   const { startCrumble } = await import(new URL('src/worlds/crumble.js', root))
   const world = new World()
   try {
     startCrumble(world, undefined, undefined, { companion: false })
     const actor = world.crumble
-    const sample = meter(actor.sim, actor, hz, minute)
+    const sample = meter(actor.sim, actor, hz, minute, stops)
     const windows = [], intervals = [[0, 9.5], [9.5, 12.5], [12.5, 21]]
-    if (minute) intervals.push([21, 60])
+    if (stops) intervals.push([21, 28.5], [28.5, 31.5], [31.5, 47.5], [47.5, 50.5], [50.5, 60])
+    else if (minute) intervals.push([21, 60])
     const dust = minute && world.objects.get('crumble').getObjectByName('Crumble · dust')
     const left = actor.sim.limb('foreL'), right = actor.sim.limb('foreR')
     let frame = 0, cue = 0, firstLoad = null, lastCount = 0, lastHeavy = false
@@ -164,8 +177,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const other = process.argv.slice(2).find(a => !a.startsWith('--'))
   const source = other ? pathToFileURL(resolve(other) + '/') : here
   const rows = []
-  if (process.argv.includes('--minute')) {
-    for (const hz of [6, 60, 72, 90]) rows.push(...await patrol(hz, source, true))
+  const stops = process.argv.includes('--stops')
+  if (stops || process.argv.includes('--minute')) {
+    for (const hz of [6, 60, 72, 90]) rows.push(...await patrol(hz, source, true, stops))
   } else if (process.argv.includes('--stress')) {
     for (const pace of [1, 1.5]) for (const hz of [60, 72, 90]) rows.push(await stress(hz, pace, source))
   } else for (const hz of [6, 30, 60, 72, 90]) rows.push(...await patrol(hz, source))

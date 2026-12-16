@@ -137,13 +137,12 @@ test('Moglob hosted model manifest v1: status, geometry, same-origin model, time
   )
 })
 
+const proposals = (process.env.LONDAT_DIR || '/home/user/londat') + '/docklands/model-layers/proposals.json'
 test(
   'the real riverside-south manifest from londat, when a checkout is beside this one',
-  { skip: !fs.existsSync('/home/user/londat/docklands/model-layers/proposals.json') },
+  { skip: !fs.existsSync(proposals) },
   () => {
-    const json = JSON.parse(
-      fs.readFileSync('/home/user/londat/docklands/model-layers/proposals.json', 'utf8'),
-    )
+    const json = JSON.parse(fs.readFileSync(proposals, 'utf8'))
     const layer = readLayer('moglob-models-v1', JSON.stringify(json), MANIFEST_URL, {
       id: 'riverside-south',
     })

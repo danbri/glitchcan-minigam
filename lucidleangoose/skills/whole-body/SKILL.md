@@ -231,3 +231,8 @@ Measure both ends of a four-limbed body through a stop. Run
 the longest loaded rear slide, the force on restart and each loss of load within
 one contact. Reducing a single pair's slide can move the problem to the other end.
 Check 60, 72 and 90 Hz. A kerb response that helped at 60 Hz failed badly at 90 Hz.
+
+Use `node scripts/crumble-patrol-contact.mjs --stops` to count ticks when a single
+foot carries the body. At the second stop Crumble had 3 mm of rear slide and
+spent 1.68 s on one foot. Check the end of swing when travel stops. The phase
+can freeze while the gait level still calls for swing.

@@ -288,3 +288,47 @@ Next shift the load before the right foot reaches its limit. Allow a deliberate
 step if needed. Keep all three hand arrivals, the first 20 ms of each landing
 and the restart in the test. Repeat at 60, 72 and 90 Hz before trying the kerb
 again. Check the direction of the reaction at an edge as well as its height.
+
+## One foot carries the second stomp
+
+Run `node scripts/crumble-patrol-contact.mjs --stops`. It splits the minute
+into three stops and the walks between them. In each window, `soleSupportTicks`
+counts how often one hind foot has positive normal force while the other three
+limbs do not. The values are totals at 720 Hz. They need not be contiguous.
+
+[Released patrol](studies/03-hand/rolling/stops.json), 60 Hz, with the same
+533 mm and 600 mm foot and hand radii used by the body.
+
+| Stop, seconds | Ticks with both hands unloaded | Left foot alone | Right foot alone | Rear slide, mm | Hand slide, mm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9.5–12.5 | 1,306 | 23 | 0 | 5,301 | 104 |
+| 28.5–31.5 | 1,213 | 1,213 | 0 | 3 | 550 |
+| 47.5–50.5 | 1,100 | 0 | 0 | 2,495 | 69 |
+
+During the second stop, **every tick without hand support falls on the left
+foot alone**. The same holds at 72 and 90 Hz (1,211 and 1,206 ticks). At 30 s
+in the 60 Hz walk the right foot is 0.74 m above the road. Its gait phase is
+about 0.86, past the 0.64 duty fraction. When travel stops the gait phase also
+stops. The gait level decays more slowly and still calls for swing. A small
+sliding distance here can hide a missing support.
+
+### A failed change to load sharing
+
+[Trial data](studies/03-hand/rolling/stops-trial.json). Keep the road plane.
+For each patrol interval let s = 1 − smoothstep(0, 1, speed / walkSpeed).
+For each holding hind leg in `solvedSubstep`, before summing the weight shares,
+move its share halfway towards one, scaled by s. In `stanceTargets`, after
+the press limit, rotate the position correction to the actor frame. Multiply
+both horizontal components by 1 − 0.7s and rotate back before the chain solve.
+Keep the vertical correction, muscle control and friction unchanged.
+
+At 60 Hz the first stop's rear slide fell to 219 mm. First load moved from
+frame 709 to 736. On the second stop the right hand landed first, replacing
+the left. At the next walk (31.5–47.5 s), the peak hand force reached 10.94 MN
+and the load broke 45 times. The same interval reached 10.64 MN and 70 breaks
+at 72 Hz and 9.42 MN and 20 breaks at 90 Hz. Keep the trial out.
+
+Test a controlled end to the swing before the hands rise. Start with the second
+stop. Check the position of the trunk over the grounded foot and the moment when
+the other foot can carry load. Then check the first and third stops for sliding.
+Retain the entire walk after each stop in the comparison.

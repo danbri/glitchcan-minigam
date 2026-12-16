@@ -1,0 +1,1757 @@
+{
+  "solverHz": 720,
+  "rows": [
+    {
+      "hz": 6,
+      "from": 0,
+      "to": 9.5,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 503,
+        "touchdowns": 9,
+        "peakN": 4111998,
+        "impulseNs": 14376105,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.486,
+        "worstSide": "R",
+        "worstTick": 3054,
+        "earlyMaxMm": 0.486,
+        "slideMm": 47.427,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 17.986,
+          "R": 29.441
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3654768,
+        "impulseNs": 22863948,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.95,
+        "worstSide": "R",
+        "worstTick": 4623,
+        "earlyMaxMm": 12.029,
+        "slideMm": 95.527,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 52.634,
+          "R": 42.893
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 226,
+          "R": 277
+        }
+      },
+      "stomps": [],
+      "routeM": 29.476
+    },
+    {
+      "hz": 6,
+      "from": 9.5,
+      "to": 12.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1631,
+        "touchdowns": 1,
+        "peakN": 2656042,
+        "impulseNs": 938052,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.258,
+        "worstSide": "L",
+        "worstTick": 1990,
+        "earlyMaxMm": 0.258,
+        "slideMm": 98.814,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 98.814,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 0,
+        "peakN": 3468580,
+        "impulseNs": 10820849,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 219.16,
+        "loadInterruptions": 1,
+        "interruptedTicks": 9,
+        "sideMm": {
+          "L": 4.389,
+          "R": 214.771
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 357,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 67,
+          "firstLoad": 74,
+          "burst": 74,
+          "handN": [
+            1088260,
+            0
+          ]
+        }
+      ],
+      "routeM": 32.004
+    },
+    {
+      "hz": 6,
+      "from": 12.5,
+      "to": 21,
+      "fore": {
+        "ticks": 6120,
+        "unloadedTicks": 532,
+        "touchdowns": 9,
+        "peakN": 4553313,
+        "impulseNs": 12305886,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 5.948,
+        "worstSide": "R",
+        "worstTick": 5927,
+        "earlyMaxMm": 5.948,
+        "slideMm": 15.515,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 1.438,
+          "R": 14.077
+        },
+        "bodySeconds": 8.5
+      },
+      "hind": {
+        "ticks": 6120,
+        "unloadedTicks": 0,
+        "touchdowns": 9,
+        "peakN": 3958343,
+        "impulseNs": 21045968,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.921,
+        "worstSide": "R",
+        "worstTick": 6014,
+        "earlyMaxMm": 11.986,
+        "slideMm": 78.326,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 37.592,
+          "R": 40.735
+        },
+        "bodySeconds": 8.5,
+        "soleSupportTicks": {
+          "L": 326,
+          "R": 206
+        }
+      },
+      "stomps": [],
+      "routeM": 58.377
+    },
+    {
+      "hz": 6,
+      "from": 21,
+      "to": 28.5,
+      "fore": {
+        "ticks": 5400,
+        "unloadedTicks": 533,
+        "touchdowns": 7,
+        "peakN": 3733822,
+        "impulseNs": 10650242,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.495,
+        "worstSide": "L",
+        "worstTick": 4951,
+        "earlyMaxMm": 6.495,
+        "slideMm": 13.844,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 11.982,
+          "R": 1.862
+        },
+        "bodySeconds": 7.5
+      },
+      "hind": {
+        "ticks": 5400,
+        "unloadedTicks": 0,
+        "touchdowns": 7,
+        "peakN": 3674912,
+        "impulseNs": 18630242,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.066,
+        "worstSide": "L",
+        "worstTick": 2099,
+        "earlyMaxMm": 12.17,
+        "slideMm": 77.771,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 45.465,
+          "R": 32.306
+        },
+        "bodySeconds": 7.5,
+        "soleSupportTicks": {
+          "L": 229,
+          "R": 304
+        }
+      },
+      "stomps": [],
+      "routeM": 81.647
+    },
+    {
+      "hz": 6,
+      "from": 28.5,
+      "to": 31.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1361,
+        "touchdowns": 1,
+        "peakN": 4276004,
+        "impulseNs": 1897059,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 509.184,
+        "loadInterruptions": 4,
+        "interruptedTicks": 4,
+        "sideMm": {
+          "L": 509.184,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 4452953,
+        "impulseNs": 9900488,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 0.858,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0.858,
+          "R": 0
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 1361,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 181,
+          "firstLoad": 187,
+          "burst": 187,
+          "handN": [
+            0,
+            2298956
+          ]
+        }
+      ],
+      "routeM": 84.176
+    },
+    {
+      "hz": 6,
+      "from": 31.5,
+      "to": 47.5,
+      "fore": {
+        "ticks": 11520,
+        "unloadedTicks": 955,
+        "touchdowns": 17,
+        "peakN": 10940736,
+        "impulseNs": 24842202,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.878,
+        "worstSide": "L",
+        "worstTick": 480,
+        "earlyMaxMm": 6.878,
+        "slideMm": 922.932,
+        "loadInterruptions": 45,
+        "interruptedTicks": 529,
+        "sideMm": {
+          "L": 648.518,
+          "R": 274.414
+        },
+        "bodySeconds": 16
+      },
+      "hind": {
+        "ticks": 11520,
+        "unloadedTicks": 0,
+        "touchdowns": 15,
+        "peakN": 3689665,
+        "impulseNs": 38076106,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.585,
+        "worstSide": "R",
+        "worstTick": 1252,
+        "earlyMaxMm": 14.003,
+        "slideMm": 150.494,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 77.496,
+          "R": 72.997
+        },
+        "bodySeconds": 16,
+        "soleSupportTicks": {
+          "L": 431,
+          "R": 524
+        }
+      },
+      "stomps": [],
+      "routeM": 133.819
+    },
+    {
+      "hz": 6,
+      "from": 47.5,
+      "to": 50.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1559,
+        "touchdowns": 1,
+        "peakN": 2575107,
+        "impulseNs": 995010,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.101,
+        "worstSide": "R",
+        "worstTick": 1936,
+        "earlyMaxMm": 0.101,
+        "slideMm": 66.939,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0,
+          "R": 66.939
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 3172308,
+        "impulseNs": 10715994,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.979,
+        "worstSide": "R",
+        "worstTick": 24,
+        "earlyMaxMm": 9.965,
+        "slideMm": 48.159,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 7.662,
+          "R": 40.497
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 0,
+          "R": 188
+        }
+      },
+      "stomps": [
+        {
+          "cue": 295,
+          "firstLoad": 302,
+          "burst": 302,
+          "handN": [
+            0,
+            936941
+          ]
+        }
+      ],
+      "routeM": 136.348
+    },
+    {
+      "hz": 6,
+      "from": 50.5,
+      "to": 60,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 617,
+        "touchdowns": 10,
+        "peakN": 5142294,
+        "impulseNs": 13845424,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 1.176,
+        "worstSide": "L",
+        "worstTick": 3021,
+        "earlyMaxMm": 1.176,
+        "slideMm": 6.419,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 2.337,
+          "R": 4.082
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3625635,
+        "impulseNs": 23506093,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.086,
+        "worstSide": "L",
+        "worstTick": 4581,
+        "earlyMaxMm": 12.035,
+        "slideMm": 95.643,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 44.665,
+          "R": 50.978
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 272,
+          "R": 345
+        }
+      },
+      "stomps": [],
+      "routeM": 165.823
+    },
+    {
+      "hz": 60,
+      "from": 0,
+      "to": 9.5,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 503,
+        "touchdowns": 9,
+        "peakN": 4111998,
+        "impulseNs": 14376105,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.486,
+        "worstSide": "R",
+        "worstTick": 3054,
+        "earlyMaxMm": 0.486,
+        "slideMm": 47.427,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 17.986,
+          "R": 29.441
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3654768,
+        "impulseNs": 22863948,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.95,
+        "worstSide": "R",
+        "worstTick": 4623,
+        "earlyMaxMm": 12.029,
+        "slideMm": 95.527,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 52.634,
+          "R": 42.893
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 226,
+          "R": 277
+        }
+      },
+      "stomps": [],
+      "routeM": 29.476
+    },
+    {
+      "hz": 60,
+      "from": 9.5,
+      "to": 12.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1631,
+        "touchdowns": 1,
+        "peakN": 2656042,
+        "impulseNs": 938052,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.258,
+        "worstSide": "L",
+        "worstTick": 1990,
+        "earlyMaxMm": 0.258,
+        "slideMm": 98.814,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 98.814,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 0,
+        "peakN": 3468580,
+        "impulseNs": 10820849,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 219.16,
+        "loadInterruptions": 1,
+        "interruptedTicks": 9,
+        "sideMm": {
+          "L": 4.389,
+          "R": 214.771
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 357,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 661,
+          "firstLoad": 736,
+          "burst": 736,
+          "handN": [
+            1419622,
+            0
+          ]
+        }
+      ],
+      "routeM": 32.004
+    },
+    {
+      "hz": 60,
+      "from": 12.5,
+      "to": 21,
+      "fore": {
+        "ticks": 6120,
+        "unloadedTicks": 532,
+        "touchdowns": 9,
+        "peakN": 4553313,
+        "impulseNs": 12305886,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 5.948,
+        "worstSide": "R",
+        "worstTick": 5927,
+        "earlyMaxMm": 5.948,
+        "slideMm": 15.515,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 1.438,
+          "R": 14.077
+        },
+        "bodySeconds": 8.5
+      },
+      "hind": {
+        "ticks": 6120,
+        "unloadedTicks": 0,
+        "touchdowns": 9,
+        "peakN": 3958343,
+        "impulseNs": 21045968,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.921,
+        "worstSide": "R",
+        "worstTick": 6014,
+        "earlyMaxMm": 11.986,
+        "slideMm": 78.326,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 37.592,
+          "R": 40.735
+        },
+        "bodySeconds": 8.5,
+        "soleSupportTicks": {
+          "L": 326,
+          "R": 206
+        }
+      },
+      "stomps": [],
+      "routeM": 58.377
+    },
+    {
+      "hz": 60,
+      "from": 21,
+      "to": 28.5,
+      "fore": {
+        "ticks": 5400,
+        "unloadedTicks": 533,
+        "touchdowns": 7,
+        "peakN": 3733822,
+        "impulseNs": 10650242,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.495,
+        "worstSide": "L",
+        "worstTick": 4951,
+        "earlyMaxMm": 6.495,
+        "slideMm": 13.844,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 11.982,
+          "R": 1.862
+        },
+        "bodySeconds": 7.5
+      },
+      "hind": {
+        "ticks": 5400,
+        "unloadedTicks": 0,
+        "touchdowns": 7,
+        "peakN": 3674912,
+        "impulseNs": 18630242,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.066,
+        "worstSide": "L",
+        "worstTick": 2099,
+        "earlyMaxMm": 12.17,
+        "slideMm": 77.771,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 45.465,
+          "R": 32.306
+        },
+        "bodySeconds": 7.5,
+        "soleSupportTicks": {
+          "L": 229,
+          "R": 304
+        }
+      },
+      "stomps": [],
+      "routeM": 81.647
+    },
+    {
+      "hz": 60,
+      "from": 28.5,
+      "to": 31.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1361,
+        "touchdowns": 1,
+        "peakN": 4276004,
+        "impulseNs": 1897059,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 509.184,
+        "loadInterruptions": 4,
+        "interruptedTicks": 4,
+        "sideMm": {
+          "L": 509.184,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 4452953,
+        "impulseNs": 9900488,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 0.858,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0.858,
+          "R": 0
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 1361,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 1801,
+          "firstLoad": 1864,
+          "burst": 1864,
+          "handN": [
+            0,
+            3440912
+          ]
+        }
+      ],
+      "routeM": 84.176
+    },
+    {
+      "hz": 60,
+      "from": 31.5,
+      "to": 47.5,
+      "fore": {
+        "ticks": 11520,
+        "unloadedTicks": 955,
+        "touchdowns": 17,
+        "peakN": 10940736,
+        "impulseNs": 24842202,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.878,
+        "worstSide": "L",
+        "worstTick": 480,
+        "earlyMaxMm": 6.878,
+        "slideMm": 922.932,
+        "loadInterruptions": 45,
+        "interruptedTicks": 529,
+        "sideMm": {
+          "L": 648.518,
+          "R": 274.414
+        },
+        "bodySeconds": 16
+      },
+      "hind": {
+        "ticks": 11520,
+        "unloadedTicks": 0,
+        "touchdowns": 15,
+        "peakN": 3689665,
+        "impulseNs": 38076106,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.585,
+        "worstSide": "R",
+        "worstTick": 1252,
+        "earlyMaxMm": 14.003,
+        "slideMm": 150.494,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 77.496,
+          "R": 72.997
+        },
+        "bodySeconds": 16,
+        "soleSupportTicks": {
+          "L": 431,
+          "R": 524
+        }
+      },
+      "stomps": [],
+      "routeM": 133.819
+    },
+    {
+      "hz": 60,
+      "from": 47.5,
+      "to": 50.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1559,
+        "touchdowns": 1,
+        "peakN": 2575107,
+        "impulseNs": 995010,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.101,
+        "worstSide": "R",
+        "worstTick": 1936,
+        "earlyMaxMm": 0.101,
+        "slideMm": 66.939,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0,
+          "R": 66.939
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 3172308,
+        "impulseNs": 10715994,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.979,
+        "worstSide": "R",
+        "worstTick": 24,
+        "earlyMaxMm": 9.965,
+        "slideMm": 48.159,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 7.662,
+          "R": 40.497
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 0,
+          "R": 188
+        }
+      },
+      "stomps": [
+        {
+          "cue": 2941,
+          "firstLoad": 3012,
+          "burst": 3012,
+          "handN": [
+            0,
+            1500111
+          ]
+        }
+      ],
+      "routeM": 136.348
+    },
+    {
+      "hz": 60,
+      "from": 50.5,
+      "to": 60,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 617,
+        "touchdowns": 10,
+        "peakN": 5142294,
+        "impulseNs": 13845424,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 1.176,
+        "worstSide": "L",
+        "worstTick": 3021,
+        "earlyMaxMm": 1.176,
+        "slideMm": 6.419,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 2.337,
+          "R": 4.082
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3625635,
+        "impulseNs": 23506093,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.086,
+        "worstSide": "L",
+        "worstTick": 4581,
+        "earlyMaxMm": 12.035,
+        "slideMm": 95.643,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 44.665,
+          "R": 50.978
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 272,
+          "R": 345
+        }
+      },
+      "stomps": [],
+      "routeM": 165.823
+    },
+    {
+      "hz": 72,
+      "from": 0,
+      "to": 9.5,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 503,
+        "touchdowns": 9,
+        "peakN": 4111998,
+        "impulseNs": 14376105,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.486,
+        "worstSide": "R",
+        "worstTick": 3054,
+        "earlyMaxMm": 0.486,
+        "slideMm": 47.427,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 17.986,
+          "R": 29.441
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3654768,
+        "impulseNs": 22863948,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.95,
+        "worstSide": "R",
+        "worstTick": 4623,
+        "earlyMaxMm": 12.029,
+        "slideMm": 95.527,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 52.634,
+          "R": 42.893
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 226,
+          "R": 277
+        }
+      },
+      "stomps": [],
+      "routeM": 29.476
+    },
+    {
+      "hz": 72,
+      "from": 9.5,
+      "to": 12.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1633,
+        "touchdowns": 1,
+        "peakN": 2656792,
+        "impulseNs": 937903,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 121.068,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 121.068,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 0,
+        "peakN": 3467376,
+        "impulseNs": 10824184,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 222.252,
+        "loadInterruptions": 1,
+        "interruptedTicks": 7,
+        "sideMm": {
+          "L": 4.153,
+          "R": 218.099
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 362,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 793,
+          "firstLoad": 884,
+          "burst": 884,
+          "handN": [
+            1331324,
+            0
+          ]
+        }
+      ],
+      "routeM": 32.004
+    },
+    {
+      "hz": 72,
+      "from": 12.5,
+      "to": 21,
+      "fore": {
+        "ticks": 6120,
+        "unloadedTicks": 537,
+        "touchdowns": 9,
+        "peakN": 4464034,
+        "impulseNs": 12307262,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 7.636,
+        "worstSide": "R",
+        "worstTick": 4457,
+        "earlyMaxMm": 7.636,
+        "slideMm": 22.486,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 8.713,
+          "R": 13.772
+        },
+        "bodySeconds": 8.5
+      },
+      "hind": {
+        "ticks": 6120,
+        "unloadedTicks": 0,
+        "touchdowns": 9,
+        "peakN": 3550209,
+        "impulseNs": 21041385,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.05,
+        "worstSide": "L",
+        "worstTick": 3810,
+        "earlyMaxMm": 11.97,
+        "slideMm": 78.419,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 37.66,
+          "R": 40.759
+        },
+        "bodySeconds": 8.5,
+        "soleSupportTicks": {
+          "L": 334,
+          "R": 203
+        }
+      },
+      "stomps": [],
+      "routeM": 58.377
+    },
+    {
+      "hz": 72,
+      "from": 21,
+      "to": 28.5,
+      "fore": {
+        "ticks": 5400,
+        "unloadedTicks": 533,
+        "touchdowns": 7,
+        "peakN": 3724885,
+        "impulseNs": 10650255,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.894,
+        "worstSide": "L",
+        "worstTick": 4951,
+        "earlyMaxMm": 6.894,
+        "slideMm": 14.164,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 13.42,
+          "R": 0.744
+        },
+        "bodySeconds": 7.5
+      },
+      "hind": {
+        "ticks": 5400,
+        "unloadedTicks": 0,
+        "touchdowns": 7,
+        "peakN": 3674980,
+        "impulseNs": 18630261,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.065,
+        "worstSide": "L",
+        "worstTick": 2099,
+        "earlyMaxMm": 12.172,
+        "slideMm": 77.799,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 45.513,
+          "R": 32.287
+        },
+        "bodySeconds": 7.5,
+        "soleSupportTicks": {
+          "L": 229,
+          "R": 304
+        }
+      },
+      "stomps": [],
+      "routeM": 81.647
+    },
+    {
+      "hz": 72,
+      "from": 28.5,
+      "to": 31.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1360,
+        "touchdowns": 1,
+        "peakN": 4222886,
+        "impulseNs": 1895471,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 557,
+        "loadInterruptions": 4,
+        "interruptedTicks": 4,
+        "sideMm": {
+          "L": 557,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 4451934,
+        "impulseNs": 9904266,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.809,
+        "worstSide": "R",
+        "worstTick": 1937,
+        "earlyMaxMm": 1.417,
+        "slideMm": 2.481,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 1.064,
+          "R": 1.417
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 1360,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 2161,
+          "firstLoad": 2236,
+          "burst": 2236,
+          "handN": [
+            0,
+            2671912
+          ]
+        }
+      ],
+      "routeM": 84.176
+    },
+    {
+      "hz": 72,
+      "from": 31.5,
+      "to": 47.5,
+      "fore": {
+        "ticks": 11520,
+        "unloadedTicks": 806,
+        "touchdowns": 17,
+        "peakN": 10644495,
+        "impulseNs": 26781435,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 1.027,
+        "worstSide": "L",
+        "worstTick": 10719,
+        "earlyMaxMm": 1.027,
+        "slideMm": 3771.195,
+        "loadInterruptions": 70,
+        "interruptedTicks": 1299,
+        "sideMm": {
+          "L": 1768.987,
+          "R": 2002.208
+        },
+        "bodySeconds": 16
+      },
+      "hind": {
+        "ticks": 11520,
+        "unloadedTicks": 0,
+        "touchdowns": 15,
+        "peakN": 4676270,
+        "impulseNs": 36028885,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.581,
+        "worstSide": "R",
+        "worstTick": 1252,
+        "earlyMaxMm": 16.272,
+        "slideMm": 123.324,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 70.756,
+          "R": 52.568
+        },
+        "bodySeconds": 16,
+        "soleSupportTicks": {
+          "L": 364,
+          "R": 442
+        }
+      },
+      "stomps": [],
+      "routeM": 133.819
+    },
+    {
+      "hz": 72,
+      "from": 47.5,
+      "to": 50.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1447,
+        "touchdowns": 1,
+        "peakN": 3816505,
+        "impulseNs": 1566404,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 351.954,
+        "loadInterruptions": 3,
+        "interruptedTicks": 3,
+        "sideMm": {
+          "L": 0,
+          "R": 351.954
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 4515925,
+        "impulseNs": 10246574,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 4.633,
+        "slideMm": 141.694,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 3.78,
+          "R": 137.914
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 0,
+          "R": 167
+        }
+      },
+      "stomps": [
+        {
+          "cue": 3529,
+          "firstLoad": 3612,
+          "burst": 3612,
+          "handN": [
+            0,
+            1777496
+          ]
+        }
+      ],
+      "routeM": 136.348
+    },
+    {
+      "hz": 72,
+      "from": 50.5,
+      "to": 60,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 611,
+        "touchdowns": 10,
+        "peakN": 5033984,
+        "impulseNs": 13875748,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 4.263,
+        "worstSide": "L",
+        "worstTick": 98,
+        "earlyMaxMm": 4.263,
+        "slideMm": 17.26,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 5.961,
+          "R": 11.299
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3480048,
+        "impulseNs": 23479416,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.088,
+        "worstSide": "L",
+        "worstTick": 4581,
+        "earlyMaxMm": 12.04,
+        "slideMm": 97.56,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 45.534,
+          "R": 52.025
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 271,
+          "R": 340
+        }
+      },
+      "stomps": [],
+      "routeM": 165.823
+    },
+    {
+      "hz": 90,
+      "from": 0,
+      "to": 9.5,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 503,
+        "touchdowns": 9,
+        "peakN": 4111998,
+        "impulseNs": 14376105,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.486,
+        "worstSide": "R",
+        "worstTick": 3054,
+        "earlyMaxMm": 0.486,
+        "slideMm": 47.427,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 17.986,
+          "R": 29.441
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 3654768,
+        "impulseNs": 22863948,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.95,
+        "worstSide": "R",
+        "worstTick": 4623,
+        "earlyMaxMm": 12.029,
+        "slideMm": 95.527,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 52.634,
+          "R": 42.893
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 226,
+          "R": 277
+        }
+      },
+      "stomps": [],
+      "routeM": 29.476
+    },
+    {
+      "hz": 90,
+      "from": 9.5,
+      "to": 12.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1635,
+        "touchdowns": 1,
+        "peakN": 2661278,
+        "impulseNs": 937685,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 1.228,
+        "worstSide": "L",
+        "worstTick": 1997,
+        "earlyMaxMm": 1.228,
+        "slideMm": 116.816,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 116.816,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 0,
+        "peakN": 3466212,
+        "impulseNs": 10828062,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 220.28,
+        "loadInterruptions": 1,
+        "interruptedTicks": 6,
+        "sideMm": {
+          "L": 3.614,
+          "R": 216.667
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 368,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 991,
+          "firstLoad": 1105,
+          "burst": 1105,
+          "handN": [
+            1401393,
+            0
+          ]
+        }
+      ],
+      "routeM": 32.004
+    },
+    {
+      "hz": 90,
+      "from": 12.5,
+      "to": 21,
+      "fore": {
+        "ticks": 6120,
+        "unloadedTicks": 536,
+        "touchdowns": 9,
+        "peakN": 4677341,
+        "impulseNs": 12323540,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 5.742,
+        "worstSide": "R",
+        "worstTick": 5927,
+        "earlyMaxMm": 5.742,
+        "slideMm": 8.358,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0.634,
+          "R": 7.725
+        },
+        "bodySeconds": 8.5
+      },
+      "hind": {
+        "ticks": 6120,
+        "unloadedTicks": 0,
+        "touchdowns": 9,
+        "peakN": 3604574,
+        "impulseNs": 21021459,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.046,
+        "worstSide": "L",
+        "worstTick": 3810,
+        "earlyMaxMm": 11.978,
+        "slideMm": 78.078,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 38.237,
+          "R": 39.841
+        },
+        "bodySeconds": 8.5,
+        "soleSupportTicks": {
+          "L": 337,
+          "R": 199
+        }
+      },
+      "stomps": [],
+      "routeM": 58.377
+    },
+    {
+      "hz": 90,
+      "from": 21,
+      "to": 28.5,
+      "fore": {
+        "ticks": 5400,
+        "unloadedTicks": 533,
+        "touchdowns": 7,
+        "peakN": 3721489,
+        "impulseNs": 10650257,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 6.826,
+        "worstSide": "L",
+        "worstTick": 4951,
+        "earlyMaxMm": 6.826,
+        "slideMm": 14.085,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 12.898,
+          "R": 1.187
+        },
+        "bodySeconds": 7.5
+      },
+      "hind": {
+        "ticks": 5400,
+        "unloadedTicks": 0,
+        "touchdowns": 7,
+        "peakN": 3674956,
+        "impulseNs": 18630245,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.065,
+        "worstSide": "L",
+        "worstTick": 2099,
+        "earlyMaxMm": 12.171,
+        "slideMm": 77.786,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 45.491,
+          "R": 32.295
+        },
+        "bodySeconds": 7.5,
+        "soleSupportTicks": {
+          "L": 229,
+          "R": 304
+        }
+      },
+      "stomps": [],
+      "routeM": 81.647
+    },
+    {
+      "hz": 90,
+      "from": 28.5,
+      "to": 31.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1360,
+        "touchdowns": 1,
+        "peakN": 4128191,
+        "impulseNs": 1896520,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 529.791,
+        "loadInterruptions": 5,
+        "interruptedTicks": 5,
+        "sideMm": {
+          "L": 529.791,
+          "R": 0
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 4450062,
+        "impulseNs": 9902177,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 0.806,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0.806,
+          "R": 0
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 1360,
+          "R": 0
+        }
+      },
+      "stomps": [
+        {
+          "cue": 2701,
+          "firstLoad": 2795,
+          "burst": 2795,
+          "handN": [
+            0,
+            622216
+          ]
+        }
+      ],
+      "routeM": 84.176
+    },
+    {
+      "hz": 90,
+      "from": 31.5,
+      "to": 47.5,
+      "fore": {
+        "ticks": 11520,
+        "unloadedTicks": 1007,
+        "touchdowns": 17,
+        "peakN": 9416666,
+        "impulseNs": 23581489,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 7.678,
+        "worstSide": "L",
+        "worstTick": 6312,
+        "earlyMaxMm": 7.678,
+        "slideMm": 562.017,
+        "loadInterruptions": 20,
+        "interruptedTicks": 69,
+        "sideMm": {
+          "L": 245.525,
+          "R": 316.492
+        },
+        "bodySeconds": 16
+      },
+      "hind": {
+        "ticks": 11520,
+        "unloadedTicks": 0,
+        "touchdowns": 15,
+        "peakN": 3728583,
+        "impulseNs": 39335646,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.984,
+        "worstSide": "L",
+        "worstTick": 10809,
+        "earlyMaxMm": 15.139,
+        "slideMm": 154.188,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 74.418,
+          "R": 79.77
+        },
+        "bodySeconds": 16,
+        "soleSupportTicks": {
+          "L": 385,
+          "R": 622
+        }
+      },
+      "stomps": [],
+      "routeM": 133.819
+    },
+    {
+      "hz": 90,
+      "from": 47.5,
+      "to": 50.5,
+      "fore": {
+        "ticks": 2160,
+        "unloadedTicks": 1560,
+        "touchdowns": 1,
+        "peakN": 2584033,
+        "impulseNs": 998021,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0,
+        "worstSide": null,
+        "worstTick": null,
+        "earlyMaxMm": 0,
+        "slideMm": 70.216,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 0,
+          "R": 70.216
+        },
+        "bodySeconds": 3
+      },
+      "hind": {
+        "ticks": 2160,
+        "unloadedTicks": 0,
+        "touchdowns": 1,
+        "peakN": 3172225,
+        "impulseNs": 10715787,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 2.982,
+        "worstSide": "R",
+        "worstTick": 24,
+        "earlyMaxMm": 10.058,
+        "slideMm": 49.721,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 10.568,
+          "R": 39.153
+        },
+        "bodySeconds": 3,
+        "soleSupportTicks": {
+          "L": 0,
+          "R": 194
+        }
+      },
+      "stomps": [
+        {
+          "cue": 4411,
+          "firstLoad": 4518,
+          "burst": 4518,
+          "handN": [
+            0,
+            1548222
+          ]
+        }
+      ],
+      "routeM": 136.348
+    },
+    {
+      "hz": 90,
+      "from": 50.5,
+      "to": 60,
+      "fore": {
+        "ticks": 6840,
+        "unloadedTicks": 617,
+        "touchdowns": 10,
+        "peakN": 4884250,
+        "impulseNs": 13839036,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 0.955,
+        "worstSide": "L",
+        "worstTick": 3021,
+        "earlyMaxMm": 0.955,
+        "slideMm": 6.137,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 2.167,
+          "R": 3.97
+        },
+        "bodySeconds": 9.5
+      },
+      "hind": {
+        "ticks": 6840,
+        "unloadedTicks": 0,
+        "touchdowns": 10,
+        "peakN": 4351006,
+        "impulseNs": 23509691,
+        "firstAbove8mm": 0,
+        "firstMaxMm": 3.085,
+        "worstSide": "L",
+        "worstTick": 4581,
+        "earlyMaxMm": 12.039,
+        "slideMm": 92.67,
+        "loadInterruptions": 0,
+        "interruptedTicks": 0,
+        "sideMm": {
+          "L": 41.8,
+          "R": 50.87
+        },
+        "bodySeconds": 9.5,
+        "soleSupportTicks": {
+          "L": 272,
+          "R": 345
+        }
+      },
+      "stomps": [],
+      "routeM": 165.823
+    }
+  ]
+}

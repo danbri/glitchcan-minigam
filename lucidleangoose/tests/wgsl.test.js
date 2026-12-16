@@ -58,6 +58,7 @@ test(
       })
       const files = [
         '/src/engine/wgsl.js',
+        '/src/engine/depth.js',
         '/src/engine/sdf-graph.js',
         '/node_modules/three/build/three.module.js',
         '/node_modules/three/build/three.core.js',

@@ -396,3 +396,89 @@ would save 252,648 bytes in a frame with both. Test this with the same gate, inc
 frames with both masks. A four-frame sample can miss Squibb completely. The first
 run's 951,016-byte peak has no individual write record and may have other causes.
 No headset measurements were made.
+
+## One channel for the two contact shadows
+
+Crumble and Squibb rasterise the same ovals and clip the same receiver outlines.
+The old maps held three zero bytes and one opacity byte at each sample.
+Both now use Three's `AlphaFormat`. The mesh renderer sends an `r8unorm` texture.
+It reconstructs black with the sampled opacity in the colour and cut-out passes.
+The format travels in the second bit of the texture flags. The first bit still
+flips the vertical coordinate. Ordinary red textures keep the old interpretation.
+
+| Mask in one frame | Size | RGBA bytes | Opacity bytes | Saved bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Crumble | 320 × 88 | 112,640 | 28,160 | 84,480 |
+| Squibb | 308 × 182 | 224,224 | 56,056 | 168,168 |
+| Both | | 336,864 | 84,216 | 252,648 |
+
+The combined saving is 75% of these two writes. The total for a frame also
+depends on pose, camera, shadow refreshes and streaming. Neither the texel
+spacing nor the number of updates has changed.
+
+### Check the samples and the rendered result
+
+Use the game source at 8d47fe8 and an older checkout with dependencies at 982137f.
+
+```sh
+node scripts/check-shadow-masks.mjs /path/to/982137f/lucidleangoose
+node --test --test-isolation=none tests/gpu-economy.test.js tests/patrol-shadow.test.js tests/crumble-world.test.js
+CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs
+CHROMIUM=/usr/bin/chromium node scripts/check-instance-rows.mjs
+```
+
+The first check compares every opacity value in nine Crumble frames and eight
+Squibb poses, including a bank and both sides of three roof clips. All 701,888
+texels agreed. All the old colour channels were zero. The pavilion edge alone
+removed 30,697 covered samples. The recording device also checks the bytes
+per row, vertical flip and reuse of an unchanged texture.
+
+For the shader check, render an asymmetric 17 × 13 test map with linear filtering
+on a 64 × 64 target. Compare RGBA and alpha after blending, then compare depth
+with a 0.5 cut-out threshold. Repeat with the vertical flip and check it changes
+the image. All 16,384 pixel comparisons agreed on Chromium with SwiftShader.
+The independent instance test also matched colour and depth from two angles.
+
+### Both views after the change
+
+Same 480 × 300 software census with the Quest tier. Use the commands above with
+`--samples --only moglob-aerial --frames 24 --tag alpha-aerial` and
+`--samples --only cw-street --frames 4 --tag alpha-street`. The gate used
+the files built from 8d47fe8, published in 31bfe43. Both checks passed.
+These are draw and upload counts. Quest 3 frame times are still unknown.
+
+| View | Draws median / peak | Triangles per eye median / peak | Upload bytes median / peak |
+| --- | ---: | ---: | ---: |
+| [Street](perf-census-20261216/2026-12-16-8d47fe8-gate-alpha-street.json) | 82 / 110 | 457,171 / 598,664 | 334,516 / 415,796 |
+| [Aerial](perf-census-20261216/2026-12-16-8d47fe8-gate-alpha-aerial.json) | 98 / 141 | 485,993 / 692,427 | 365,560 / 4,583,276 |
+
+### Aerial peak on frame 14
+
+The 24-frame aerial sample contains nine frames with both masks. Their median
+is 388,448 bytes. The old run's most frequent value with both was 641,096.
+The difference in these two values is exactly the 252,648 mask bytes saved.
+The number of frames showing each actor varied, so the change in the whole
+sample's median cannot be attributed entirely to the masks.
+
+Frames 2, 3 and 14 still exceeded 512 KiB. On frame 14 the texture count fell to
+28,160 bytes and the total reached 4,583,276 bytes (4.37 MiB). The four largest
+building writes explain 91% of the total.
+
+| Moglob cell geometry | Vertex bytes | Index bytes |
+| --- | ---: | ---: |
+| Blocks | 3,253,712 | 258,456 |
+| Named buildings | 612,864 | 53,868 |
+
+The label can cover several buffers. The two vertex totals correspond to
+29,051 and 5,472 vertices at 112 bytes per vertex. An early blocks write was
+114,688 bytes. A growth or compaction in `mesh-batch.js` changes the attributes
+and the partial base. The fallback in `gpu-mesh.js` interleaves full capacity.
+A newly seen mesh or expired change log can also cause a full write. These
+frame totals alone cannot identify the cause.
+
+Next capture buffer identity, capacity, active span, old and new partial base,
+log floor and version for these two labels. Reproduce with a fixed set of
+tile additions and removals. Check first draw, growth, a hole, compaction,
+the mirror and a return after culling. Preserve index order and test cold
+and warm buffers before estimating a saving. Keep the 512 KiB median and
+750,000 peak triangles per eye gates. Review individual upload peaks too.

@@ -485,3 +485,13 @@ A GPU solver can change the stored value. See the [street trace](../../docs/dock
 - The gate fails on master 7ba4c43 without this change: moglob-aerial uploads 1,111 KB over the 1,100 KB
   `KNOWN_OVER` ceiling (street batch buffers, 2 MB and 480 KB writes). Records: `docs/perf-census-20261216/`
   (`2026-12-16-7ba4c436-gate.md`, `2026-12-16-b45c4324-aerial-gate.md`, `2026-12-16-48ad14d8-gate.md`).
+
+### Find short runs of large texture writes
+
+Use `--samples --frames 24` with the aerial gate. Inspect
+`gpu.upload_frames[].texture_bytes` as well as the buffer labels. A four-frame
+sample can miss a flying actor's shadow. Check the dimensions and the number of
+channels against the actual masks. For opacity alone use `AlphaFormat` with the
+mesh renderer. Ordinary red textures carry different data. Verify colour and
+depth with `CHROMIUM=/usr/bin/chromium node scripts/check-alpha-format.mjs`.
+See [the paired shadow test](../../docs/docklands-uploads-20261216.md#one-channel-for-the-two-contact-shadows).
