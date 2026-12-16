@@ -522,6 +522,18 @@ The pronation at the lowest power and the sweep still turn about twice a cycle b
 does not read as a flap. At full power the muscle wing cannot beat faster than about 0.9 Hz at this mass (section 4):
 the amplitude there is the same as before, not larger.
 
+### 10.4 The lift gap and the x30 fiction (task 5)
+
+- **Timing (kept).** The 62 % downstroke, the larger amplitude at low power and the stronger supracoracoideus raised
+  the muscle wing's mean lift from 0.60-0.68 to 0.67-0.72 of the weight (8 s runs, 22 m/s). The gap to the
+  prescribed beat's 1.17 remains.
+- **An elastic store (tried, not kept).** A spring on the elevation about its rest (the furcula and the
+  supracoracoideus tendon as one store), tuned to 0.5 to 0.9 Hz per unit inertia. At stress x30: lift 0.70 to 0.74
+  (a gain of about 0.03, inside the run-to-run spread) and the tip lag flicked twice a cycle again at full power. At
+  stress x20: without the spring the full-power stroke fell to 48 degrees (-8..40), with it 54 (-18..36), against
+  65 at x30. At x15 with a 0.9 Hz spring: 44 degrees, lift 0.63. So the spring recovers about a third of what a
+  lower stress loses; it does not let the fiction fall below about x30 for this mass at 0.9 Hz. Not kept.
+
 Strips of one beat (390 × 844, the studio's clock paused and stepped to each eighth of the left wing's phase; the
 labels are the phase and the elevation in degrees):
 
