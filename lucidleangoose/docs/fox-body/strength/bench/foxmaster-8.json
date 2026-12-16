@@ -1,0 +1,36 @@
+{
+ "roster": "encounter (7 pack foxes, size 4, and Crumble's contact body)",
+ "mode": "anatomy, solved stance contacts",
+ "frames": 600,
+ "ms_per_frame": {
+  "physics_all": {
+   "median": 0.25,
+   "p95": 0.406
+  },
+  "anatomy_all": {
+   "median": 2.709,
+   "p95": 4.018
+  },
+  "pose_all": {
+   "median": 0.673,
+   "p95": 0.999
+  },
+  "field_all": {
+   "median": 1.436,
+   "p95": 2.107
+  },
+  "coat_all": {
+   "median": 1.546,
+   "p95": 2.281
+  }
+ },
+ "ms_per_fox": 0.909,
+ "alloc_KB_per_frame": {
+  "median": 1886.133,
+  "p95": 2237.617
+ },
+ "upload_KB_per_frame": {
+  "median": 322.875,
+  "p95": 357.438
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "roster": "duel (2 foxes, size 1)",
+ "mode": "anatomy, solved stance contacts",
+ "frames": 600,
+ "ms_per_frame": {
+  "physics_all": {
+   "median": 0.06,
+   "p95": 0.104
+  },
+  "anatomy_all": {
+   "median": 0.889,
+   "p95": 1.457
+  },
+  "pose_all": {
+   "median": 0.175,
+   "p95": 0.308
+  },
+  "field_all": {
+   "median": 0.322,
+   "p95": 0.501
+  },
+  "coat_all": {
+   "median": 1.745,
+   "p95": 2.898
+  }
+ },
+ "ms_per_fox": 1.565,
+ "alloc_KB_per_frame": {
+  "median": 779.711,
+  "p95": 882.773
+ },
+ "upload_KB_per_frame": {
+  "median": 705.5,
+  "p95": 705.5
+ }
+}

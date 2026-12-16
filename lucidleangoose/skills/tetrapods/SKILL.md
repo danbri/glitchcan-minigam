@@ -183,7 +183,7 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   and paw points of `fox.json` into segment lengths and rest angles. Then the simulated limb at rest draws exactly
   the field's limb, and the channels are offsets from the same rest points (`writeLimbs`).
 - **A canid trunk sags under its own weight with Froude-scaled constants.** Working values for a 0.37 m trunk:
-  muscle force [16, 12, 8], `control.reflex` 40, `trunk.posture` 800, `trunk.rollPosture` 5000. With less the trunk
+  muscle force [16, 12, 8] (now the shoulder and hip only; next items), `control.reflex` 40, `trunk.posture` 800, `trunk.rollPosture` 5000. With less the trunk
   drops to the ground when the fox moves.
 - **Digitigrade hind limb**: rest about 0.75, -1.79, 1.42 rad (hip, stifle, hock); limits [-0.7, 2.0],
   [-2.7, -0.2], [0.2, 2.7]. The hock must not reach 0 or the limb locks straight and the pelvis bounces.
@@ -194,13 +194,35 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   `alert`; a limp fox has low `body.tone` and `body.reflex`; in the air (leap, held, thrown) the trunk gets an upward
   force M x g and `limb.support` -1, and a held fox paddles (speed 1.2).
 - **Turning and gallop on the stance contact (2026-12-16, `docs/ground-contact-20261216.md` sections 7 and 9).**
-  `fox-body.js` passes its yaw rate as `turn` (pivot at the trunk's middle). The fox's legs have no abduction, so the
-  anatomy gives them only the along-body part of the ground's turn; the sideways part still slides (slow turning
-  trot 0.23 of the stride; about 0.08 m a stance at 0.8 rad/s). To fix it the fox needs `withAbduction` and a
-  `forward`/`reachPaw` that know the abduction. The gallop's sag (14 % at 4.5 m/s) is muscle strength: at a stance
-  share of 0.28 the stance joints ask more than their muscles give in 23 % of the samples; muscles times 2 with
-  trunk damping 20 and 5 iterations gives slip 0.043, 1.13 touchdowns, sag 2.4 % (not made default: it changes every
-  other fox motion; take the strength from a source first).
+  `fox-body.js` passes its yaw rate as `turn` (pivot at the trunk's middle). Without abduction the anatomy gives the
+  legs only the along-body part of the ground's turn and the sideways part slides (slow turning trot 0.23 of the
+  stride). The gallop's sag (14 % at 4.5 m/s) was muscle strength: the carpus and hock asked more than their capacity
+  in 38 to 62 % of the stance samples. Both are changed now (next item).
+- **Limb strength from a source, and abduction (2026-12-16, record `docs/fox-body-20261216.md` section 8).**
+  - No per-muscle PCSA table could be read here (Williams et al. 2008 greyhound, Shahar and Milgram 2001: the full
+    texts are on hosts the proxy refuses; PubMed Central has no full text for them). Do not invent PCSA values. What
+    the record does instead (`foxStrength`, `GALLOP`): the fore pair carries 0.6 of the weight (Walter and Carrier
+    2009), the gait's duty gives the peak force of one limb (half sine), the skeleton's rest pose gives each joint's
+    lever to the paw, and a NAMED reserve factor `GALLOP.reserve` = 2 (peak isometric torque / peak stance moment)
+    gives the extensor force. Result `RED_FOX.muscle.fore` [16, 27.7, 13.6], `.hind` [16, 23.8, 16.2] body weights
+    (was [16, 12, 8]). The shoulder and hip keep 16 (not sourced; they never saturate). When a PCSA table becomes
+    readable, replace the reserve by PCSA x 0.3 MPa x moment arm.
+  - `tetrapod.js` reads `spec.muscle.fore` / `.hind` (optional, per limb pair) before `spec.muscle.force`.
+  - **A stronger muscle is a stiffer reflex loop**: tone and the stretch reflexes are activation, so doubling `fmax`
+    doubles the reflex force and the walk and trot bounced. `spec.muscle.reflexAt` (the strength the reflexes were
+    tuned at) sets `m.gain` = reflexAt / strength on tone and reflexes (`anatomy.js`); feed-forward keeps the full
+    strength.
+  - **Set a new muscle field on EVERY muscle record, never on some**: `m.gain` on only the strengthened muscles made
+    the anatomy loop polymorphic and doubled its time (+0.9 MB a frame). `anatomy.js` gives each record `gain: 1`.
+  - **Abduction** (`withAbduction`, `RED_FOX.abduct`: -0.3 to 0.5 rad, abductor and adductor strength 2 body
+    weights; Pampas fox myology says the fore limb favours sagittal motion). With strength 6 (the default) the drawn
+    slow trot bounced (1.17 to 1.25 touchdowns). `forward` lays the chain out in `l.plane` and turns it by the
+    abduction; the drawn IK (`reachPaw`) works in the simulated abducted plane and leans across it (LEAN 0.06 m).
+    Turning the plane through the drawn paw (exact IK) asked for more reach than a stance has.
+  - Result (simulated paws): slow trot 0.06 to 0.033 of the stride, 1.0 touchdown; slow turning trot 0.23 to 0.10;
+    sag at 4.5 m/s 14 % to 2.2 %; gallop slip still 0.06 to 0.11 with 1.2 to 1.6 touchdowns. Cost +0.11 ms a fox
+    (the abduction joints). What is left is stance control (late landing handed to the CPG's stance command, which
+    lifts the paw again; lift-off scuff), not strength. A "seek" stance option did not help on average; removed.
 - **Froude time for size**: the pack fox (size 4) steps its body with dt / sqrt(size) and speed / sqrt(size): the
   body is simulated at size 1 and drawn at size 4. One body costs 0.14 to 0.21 ms a frame in Node (encounter, duel).
 - **Feet that stay on the ground: plant the DRAWN paws, not the simulated ones** (record section 7). The engine's
