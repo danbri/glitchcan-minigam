@@ -5,6 +5,7 @@ import { PerspectiveCamera, Scene } from 'three'
 import { fieldStage } from '../src/engine/field-gpu.js'
 import { implicit } from '../src/engine/implicit.js'
 import { createCrumbleC, crumbleChannels } from '../src/worlds/crumble-c-body.js'
+import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
 
 const el = id => document.getElementById(id)
@@ -37,6 +38,36 @@ export async function start(name) {
     [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14]]
   const orbit = el('orbit'), tilt = el('tilt'), speed = el('speed'), play = el('play')
   const channels = {}
+  let reach, marker
+  const task = el('task')
+  function reset() {
+    pause(true)
+    velocity = steps = available = 0
+    statusTick = -1
+    const isReach = task.value !== 'walk'
+    el('pace').hidden = isReach
+    el('aim').hidden = !isReach
+    if (marker) marker.visible = isReach
+    if (!isReach) {
+      reach = null
+      sim = anatomy()
+      targets[2] = [0.36, 0.19, 0.43, 1.55]
+      return
+    }
+    const side = Number(el('side').value)
+    const point = { low: [0.44, 0.35, 0.69], middle: [0.36, 0.6, 0.8], high: [0.29, 0.82, 0.94] }[task.value]
+    point[0] *= side
+    if (!marker) {
+      marker = implicit({ title: 'Target', version: '2.0', fieldVersion: 1,
+        root: { type: 'sphere', params: { r: 0.025 }, material: { color: [0.94, 0.27, 0.02], emit: 0.55 } } })
+      scene.add(marker)
+    }
+    marker.position.fromArray(point)
+    targets[2] = [...point, 1.55]
+    reach = createApeReach({ hz: 72, mode: el('correct').checked ? 'feedback' : 'whole',
+      side, point, base: structuredClone(doc.physics.anatomy) })
+    sim = reach.sim
+  }
   let target = 0, velocity = 0, playing = false
   let last = 0, available = 0, dirty = true, steps = 0, statusTick = -1
   function pause(value) {
@@ -46,6 +77,15 @@ export async function start(name) {
     dirty = true
   }
   function tick() {
+    if (reach) {
+      if (steps < 216) {
+        reach.tick()
+        steps++
+        dirty = true
+      }
+      if (steps === 216) pause(true)
+      return
+    }
     const delta = 2 / 72
     velocity += Math.max(-delta, Math.min(delta, Number(speed.value) - velocity))
     apePace(sim.body.gait, velocity)
@@ -65,8 +105,12 @@ export async function start(name) {
     stage.render(world, camera)
     if (!playing || steps - statusTick >= 6) {
       statusTick = steps
-      state.textContent = ape ? (steps / 72).toFixed(2) + ' s   ·   ' + velocity.toFixed(2) + ' m/s   ·   ' +
-        sim.limbs.filter(l => l.contact && l.force[1] > 0).length + ' loaded limbs' : 'Static pose   ·   ' + actor.program.count + ' shapes'
+      if (ape) {
+        const measured = reach ? Math.round(reach.error() * 1000) + ' mm to target' : velocity.toFixed(2) + ' m/s'
+        const loaded = sim.limbs.filter(l => l.contact && l.force[1] > 0.01 * sim.body.trunk.mass * 9.81).length
+        state.textContent = (steps / 72).toFixed(2) + ' s   ·   ' + measured + '   ·   ' + loaded + ' loaded limbs'
+        if (reach && steps === 216) play.textContent = 'Replay'
+      } else state.textContent = 'Static pose   ·   ' + actor.program.count + ' shapes'
     }
     dirty = false
   }
@@ -76,7 +120,7 @@ export async function start(name) {
       if (!document.hidden && !stage.pending) {
         if (playing && last) {
           available += Math.min(0.1, (now - last) * 0.001) * (el('slow').checked ? 0.25 : 1)
-          while (available >= 1 / 72) { tick(); available -= 1 / 72 }
+          while (playing && available >= 1 / 72) { tick(); available -= 1 / 72 }
         }
         last = now
         if (dirty) draw()
@@ -87,13 +131,14 @@ export async function start(name) {
   for (const input of [orbit, tilt]) input.oninput = () => { dirty = true }
   el('target').onchange = e => { target = Number(e.target.value); dirty = true }
   if (ape) {
-    play.onclick = () => pause(playing)
-    el('step').onclick = () => { pause(true); tick() }
-    el('reset').onclick = () => {
-      pause(true)
-      sim = anatomy()
-      velocity = steps = available = 0
-      statusTick = -1
+    const replay = () => { if (reach && steps === 216) reset() }
+    play.onclick = () => { replay(); pause(playing) }
+    el('step').onclick = () => { replay(); pause(true); tick() }
+    el('reset').onclick = reset
+    task.onchange = el('side').onchange = el('correct').onchange = reset
+    if (new URLSearchParams(location.search).get('task') === 'reach') {
+      task.value = 'middle'
+      reset()
     }
     speed.oninput = () => { el('request').textContent = Number(speed.value).toFixed(1) + ' m/s' }
   }

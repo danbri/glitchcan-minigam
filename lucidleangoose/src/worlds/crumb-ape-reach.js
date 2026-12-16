@@ -1,0 +1,39 @@
+// Reach with a free trunk. The scene can ask the arm to go to a point.
+// The contact solver and muscles still decide where the limb actually goes.
+import { createWholeBody, withAbduction } from '../engine/characters/whole-body.js'
+import { createCrumbleC, CRUMBLE_SOLVE } from './crumble-c-body.js'
+import { streetApeBody } from './crumb-ape-body.js'
+
+export function createApeReach({ hz, mode = 'feedback', side, point, base = streetApeBody() }) {
+  const body = withAbduction(base)
+  const sim = createCrumbleC({ body, settle: 0, solve: { ...CRUMBLE_SOLVE, stance: mode === 'stance' } })
+  const wb = createWholeBody(sim, { stand: 0.88, shift: 0.6, settle: 0.16, margin: 0.04, shiftPeriod: 0.55 })
+  wb.goals.surface = () => 0
+  for (const l of sim.limbs) wb.goals.holds[l.name] = [l.side * (l.fore ? 0.366 : 0.221), 0, l.fore ? 0.45 : -0.26]
+  wb.settle(3, 1 / hz)
+  const name = side > 0 ? 'foreL' : 'foreR'
+  const command = wb.goals.reach[name] = { point: point.slice(), time: 0.44, wait: 0.9 }
+  const weight = 9.81 * body.trunk.mass
+  const hand = sim.limb(name)
+  const offset = [0, 0.006, 0.027]
+  const pad = sim.segmentPoint(name, 2, 1, offset)
+  const loaded = l => !!l.contact && l.force[1] > 0.01 * weight
+  const error = () => Math.hypot(pad[0] - point[0], pad[1] - point[1], pad[2] - point[2])
+  let reachTime = 0
+  function tick() {
+    const state = wb.step(1 / hz)
+    // Centre between the two middle folded fingers. This point differs from
+    // the distal segment endpoint in the controller's inverse kinematics.
+    sim.segmentPoint(name, 2, 1, offset, pad)
+    if (!loaded(hand) && state.going[name]) reachTime += 1 / hz
+    if (mode === 'feedback' && !loaded(hand) && reachTime > 0.65) {
+      // Integrate shortfall into the next target. Limit the correction to
+      // 10 cm per axis. Keep all joint, force and activation limits intact.
+      for (let k = 0; k < 3; k++) {
+        const bias = command.point[k] - point[k] + 3 * (point[k] - pad[k]) / hz
+        command.point[k] = point[k] + Math.max(-0.1, Math.min(0.1, bias))
+      }
+    }
+  }
+  return { sim, wb, tick, pad, error, name, weight, loaded }
+}

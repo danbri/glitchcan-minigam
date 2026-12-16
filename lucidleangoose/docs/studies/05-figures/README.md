@@ -17,7 +17,8 @@ below record the starting ideas on 16 December 2026.
 | --- | --- | --- | --- |
 | ![Stance](ape.jpg) | ![Side](profile.jpg) | ![Stride](stride.jpg) | ![Face](face.jpg) |
 
-Choose **Start 3D**, then **Play**. Drag to orbit. Try the knuckle
+Choose **Start 3D**, then **Play**. Select a treadmill or one of three
+reaches under **Motion**. Drag to orbit. Try the knuckle
 camera and quarter speed. Step takes one 72 Hz control tick, with ten
 contact solves. Reset restores stance. Change pace to zero to see braking.
 Display rate and simulated time can differ. Still frames are available
@@ -101,6 +102,46 @@ time under 2% weight was 77.8 ms. Check for repeated impacts. Turning the
 ground velocity is a treadmill test. A free-body street dodge and carrying
 loads are still to come. This study gives no hardware frame-rate claim.
 
+### Reaching with three supports
+
+[Try the middle reach](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?task=reach)
+· [54 trials](ape-reach.json) · [Controller](../../../src/worlds/crumb-ape-reach.js)
+· [Measurement](../../../scripts/ape-reach.mjs)
+
+Use **Start 3D** and **Play**. Watch the shift across the shoulders.
+Turn off **Correct aim** and replay. The orange marker has a radius of
+25 mm. The readout measures the distance from a point between the folded
+middle fingers to its centre. The hand remains closed. The marker carries
+no weight and exerts no force.
+
+Stand for 3 seconds, then reach for 3 seconds with the trunk free.
+Use both hands in turn and three heights (350, 600 and 820 mm) at 60,
+72 and 90 Hz with 720 Hz contact. At each control update count a limb
+as loaded when in contact with upward force over 1% of support weight.
+Form the hull of those ends and measure the projected centre of mass
+against it. To pass, the pad must stay inside the marker throughout the
+last half second, with the other three limbs loaded and positive margin.
+
+| Who sets the joint targets | Passes | Median of largest final half-second errors |
+| --- | ---: | ---: |
+| Walking stance overrides the supporting joints | 0/18 | 103.2 mm |
+| Whole-body control | 6/18 | 60.3 mm |
+| Whole-body control with pad feedback | 18/18 | 1.65 mm |
+
+All three keep the ground solver. After 0.65 s of unloaded reach the
+third integrates the measured position error at 3/s, limiting the offset
+to 100 mm per axis. It adjusts the next aim. The arm still works through
+its muscles. This tests position feedback. The [internal effort study](../../physical-characters-20261216.md)
+asks a different question.
+
+Four corrected reaches at 90 Hz briefly had negative margin during the
+lift. That alone cannot tell us whether the body will fall. Examine the
+support impulses between control updates. The whole-body controller also
+adds 143.42 kg of limb mass and 19 kg of head mass to 355 kg when computing
+balance, while the ground solver supports 355 kg in total. Resolve the two
+conventions before using the result to size a payload. A working grasp
+still needs an opening thumb, a contact patch and a load path into the arm.
+
 ### Repeat
 
 From lucidleangoose with Node 24 and the project dependencies installed.
@@ -108,7 +149,8 @@ From lucidleangoose with Node 24 and the project dependencies installed.
 ```sh
 node scripts/fields/crumb-ape.mjs
 node scripts/ape-bench.mjs > docs/studies/05-figures/ape-gait.json
-node --test --test-isolation=none tests/crumb-ape.test.js tests/effort.test.js tests/greeting.test.js
+node scripts/ape-reach.mjs > docs/studies/05-figures/ape-reach.json
+node --test --test-isolation=none tests/ape-reach.test.js tests/crumb-ape.test.js tests/effort.test.js tests/greeting.test.js
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/ape-shots.json --out /tmp/ape
 node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
 ```
