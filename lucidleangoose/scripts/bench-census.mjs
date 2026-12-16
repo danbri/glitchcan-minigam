@@ -491,7 +491,7 @@ const median = (a) => {
 }
 
 // Per-frame GPU counts: passes (each with size, draws, triangles), the totals, and the main pass.
-export function frameSummary(frames, width, height) {
+export function frameSummary(frames, width, height, samples = false) {
   const per = frames.map((f) => {
     const px = width * height || 1
     let draws = 0,
@@ -566,6 +566,12 @@ export function frameSummary(frames, width, height) {
       .slice(0, 8)
       .map(([k, v]) => [k, Math.round(v / 102.4) / 10]),
   )
+  // The median draw frame can omit the writes that set the upload budget.
+  // Keep exact bytes in frame order, separating texture data from buffer labels.
+  if (samples) out.upload_frames = frames.map((f, i) => ({
+    draws: per[i].draws, triangles: per[i].triangles, bytes: per[i].upload_bytes,
+    texture_bytes: f.writeTexture, buffers: f.uploads ?? {},
+  }))
   if (frames.some(f => f.field_records)) out.field_records = frames.map(f => f.field_records ?? {})
   out.n = per.length
   return out
@@ -634,7 +640,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
       throw Error('No sun shadow pass on the requested frame. Check the sun and shadow layer.')
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
     result.canvas = canvas
-    result.gpu = frameSummary(frames, canvas[0], canvas[1])
+    result.gpu = frameSummary(frames, canvas[0], canvas[1], o.samples)
     log('counted ' + frames.length + ' frames')
     result.page = await page.evaluate(() => window.lucidGoose.bench.census({ profile: true, frames: 3 }))
     // GPU objects never destroyed (left to the garbage collector) stay in these sums: an upper bound.

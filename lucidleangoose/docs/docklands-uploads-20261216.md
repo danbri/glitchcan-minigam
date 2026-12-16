@@ -364,3 +364,35 @@ passed both views in the published app files. Use the command above with
 
 Neither peak exceeded 512 KiB. The upload gate uses the median. The triangle gate uses
 the peak. Check both again during a fast turn on Quest 3. Device frame time is unknown.
+
+## Street impacts and aerial uploads
+
+[Build ab5309ce, four frames](perf-census-20261216/2026-12-16-ab5309c-gate-stomp-load.json)
+passed both triangle checks. The aerial upload gate **failed**. Use the previous gate
+command with `--tag stomp-load`. The
+[24-frame run](perf-census-20261216/2026-12-16-982137f-gate-stomp-aerial.json)
+uses the same app files on the release commit. It also failed.
+
+| Quest tier, 480 × 300 | Draws median / peak | Triangles per eye median / peak | Upload bytes median / peak |
+| --- | ---: | ---: | ---: |
+| Street | 82 / 110 | 457,577 / 598,748 | 430,064 / 497,268 |
+| Aerial | 97 / 98 | 485,647 / 485,751 | 661,956 / 951,016 |
+| Aerial, 24 frames | 99 / 142 | 486,408 / 692,600 | 641,096 / 712,712 |
+
+The buffer list in `uploads_kb` describes the frame at the median draw count.
+It misses texture writes. Add `--samples` to keep the byte counts for every frame.
+The budget and its lower median are unchanged.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only moglob-aerial \
+  --tiers quest --settle-cap 600 --verbose --dist app --samples --frames 24 --tag stomp-aerial
+```
+
+The first seven frames use 112,640 texture bytes apiece. From frame eight all 17
+remaining frames use 336,864. The increase is exactly the size of Squibb's 308 × 182
+contact shadow in RGBA. Crumble's 320 × 88 footprint accounts for the first 112,640.
+The masks use only alpha. Keeping the same grid and uploading one byte per texel
+would save 252,648 bytes in a frame with both. Test this with the same gate, including
+frames with both masks. A four-frame sample can miss Squibb completely. The first
+run's 951,016-byte peak has no individual write record and may have other causes.
+No headset measurements were made.

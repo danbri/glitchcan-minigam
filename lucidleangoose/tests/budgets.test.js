@@ -65,6 +65,22 @@ test('frameSummary keeps the passes from the highest triangle frame, even with f
   assert.deepEqual(frameSummary([], 100, 100).peak_triangle_pass_list, [])
 })
 
+test('sampled uploads stay in frame order when draw and upload medians differ', () => {
+  const frames = [frame(25, 2000), frame(30, 4000), frame(15, 3000)]
+  for (const [i, f] of frames.entries()) {
+    f.writeTexture = i * 512
+    f.uploads = { ['batch' + i]: f.writeBuffer }
+  }
+  const plain = frameSummary(frames, 100, 100)
+  const { upload_frames, ...rest } = frameSummary(frames, 100, 100, true)
+  assert.deepEqual(rest, plain)
+  assert.deepEqual(plain.uploads_kb, { batch0: 2 })
+  assert.equal(plain.upload_bytes.median, 2560)
+  assert.deepEqual(upload_frames.map(f => f.bytes), [2048, 2560, 3072])
+  assert.deepEqual(upload_frames[1], { draws: 41, triangles: 5001, bytes: 2560, texture_bytes: 512, buffers: { batch1: 2048 } })
+  assert.deepEqual(frameSummary([], 100, 100, true).upload_frames, [])
+})
+
 test('checkCensus: over budget fails, a known ceiling holds, half fields are required on quest', () => {
   const result = {
     scenario: 's',

@@ -395,3 +395,35 @@ The granite panels use the texture in `src/worlds/wharf-detail.js`. The road use
 miss 525 of 534 loaded samples in this test. Keep the office light fixed to the
 buildings as the camera moves. Check the break in the reflection against the force
 trace and the height of the receiving surface.
+
+### Give an effect a time as well as a place
+
+[The missing 0.8 seconds](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/stomp.html)
+returns to the same question as the dusk still. Which hand carries the weight?
+Switch between the old cue and the new load while stopped on frame 661. Jump
+to first load and step back one frame. In the side view watch the rear feet
+as the hands fall. The [patrol notes](crumble-patrol-20261216.md#the-missing-08-seconds)
+give the measured forces, the new agent signals and the failed attempts to keep
+the feet still.
+
+To reproduce, use this study's scripts with the game at ab5309c and a second
+checkout of fedf2b7, both with dependencies installed. From `lucidleangoose/` run
+
+```sh
+node scripts/crumble-stomp.mjs /path/to/fedf2b7/lucidleangoose > /tmp/stomp.json
+cmp /tmp/stomp.json docs/studies/03-hand/rolling/stomp.json
+CHROMIUM=/usr/bin/chromium node scripts/crumble-study-browser.mjs
+```
+
+The recorder steps two patrols at 60 Hz. It checks that joint positions, pad
+heights and forces agree at the stored precision, and that each dust burst
+starts at its intended event. The 163 frames use the street axes at frame 594
+throughout. The diagram joins joint centres and projects the actual particle
+centres. Positions are rounded to centimetres, upward force to kN. The chart
+shows pad height above the road. The earlier close-up uses a flat studio floor
+and a different time origin.
+
+For the next motion study, keep three frames around the change in contact.
+Show the moment before, the first positive force and the release. Record the
+surface under each effect and test whether the camera and the body can move
+independently of a mark left on the ground.

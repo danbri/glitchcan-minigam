@@ -341,3 +341,9 @@ body with each interval of the route's speed integral. Present once. Compare sol
 ticks, path length and impulse with the 60 Hz run. Check the independent GPU tissue
 clock and distant pose hold separately. Trigger foot effects once under load after a
 new touchdown. A speculative contact may still carry no weight.
+
+Keep the intention to strike separate from the actual load. On the street,
+`signals.heavy` gives Crumble's cue and `signals.landing` gives the impact.
+`signals.footing` separates the measured step under each round pad from the
+support used by the body. A raised surface can sit under an airborne hand.
+Check the load before using that reading. See [the first stomp](../../docs/crumble-patrol-20261216.md#the-missing-08-seconds).

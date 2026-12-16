@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The missing 0.8 seconds · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#101b27;--text:#f6efe2;--hint:#bacbd6;--edge:#374757;--left:#ffba70;--right:#8cd5e8}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(92%,1200px);margin:auto}
+header,footer,.row,.picks,.transport,.tabs{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+header,footer,.row,.transport{justify-content:space-between}
+header,footer{padding:1.3rem 0;font-size:.9rem}
+header{border-bottom:1px solid var(--edge)}
+footer{border-top:1px solid var(--edge);margin-bottom:1rem}
+a{color:inherit;text-decoration-color:var(--left);text-underline-offset:.25em}
+a:hover{color:var(--left)}
+small{color:var(--left);font-size:.73rem;letter-spacing:.15em;text-transform:uppercase;font-weight:650}
+article{margin:2.1rem 0;display:grid;grid-template-columns:1.26fr 1fr;grid-template-areas:"drawing intro" "drawing lab";gap:1rem clamp(1.6rem,4vw,3.6rem);align-items:center}
+h1{font:normal clamp(2.8rem,5.2vw,4.65rem)/1 Georgia,serif;letter-spacing:-.05em;margin:.2em 0 .26em;text-wrap:balance}
+p{color:var(--hint);margin:.5rem 0;max-width:40em}
+.intro{grid-area:intro;align-self:end}
+figure{grid-area:drawing;margin:0;min-width:0}
+canvas{display:block;width:100%;aspect-ratio:1;border:1px solid var(--edge);background:#101d2c}
+figcaption,.explain{font-size:.88rem;color:var(--hint);padding-top:.55rem}
+.lab{grid-area:lab;align-self:start;min-width:0}
+button{font:inherit;font-size:.93rem;min-height:44px;color:var(--text);background:none;border:1px solid #526475;border-radius:2rem;padding:.45rem .95rem;cursor:pointer}
+button:hover{border-color:var(--left)}
+button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--paper)}
+:focus-visible{outline:3px solid var(--right);outline-offset:3px}
+.tabs{margin:.25rem 0 .9rem}
+.tabs button{flex:1;min-width:max-content}
+.l{color:var(--left)}
+.r{color:var(--right)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{font-variant-numeric:tabular-nums;text-align:right;padding:.32rem 0;border-bottom:1px solid var(--edge)}
+th:first-child{text-align:left}
+th{font-weight:500}
+thead th{color:var(--hint);font-size:.8rem}
+svg{display:block;width:100%;margin:1.1rem 0 0;overflow:visible}
+input{width:100%;accent-color:var(--left);cursor:ew-resize;margin:-.3rem 0 0;min-height:36px}
+output{font-variant-numeric:tabular-nums}
+#play{min-width:6rem;color:var(--paper);background:var(--right);border-color:var(--right);font-weight:600}
+.picks{margin-top:.7rem}
+#status{font-size:.94rem}
+#time{color:var(--hint);font-size:.9rem}
+#warning{color:var(--left)}
+@media(max-width:860px){
+article{grid-template-columns:100%;grid-template-areas:"intro" "drawing" "lab";max-width:610px;margin:1.3rem auto}
+h1{font-size:clamp(2.7rem,8vw,4rem)}
+header,footer{font-size:.82rem;padding:.9rem 0}
+}
+@media(max-width:410px){button{padding:.4rem .65rem;font-size:.87rem} .tabs{gap:.35rem}small{letter-spacing:.095em}.transport{gap:.3rem}#time{font-size:.8rem}}
+</style>
+<main>
+<header><a href="./">← A hand on the paving</a><small>Lucid Goose  /  Study 03</small></header>
+<article>
+<div class="intro">
+<small>Canary Wharf &nbsp; · &nbsp; Motion study</small>
+<h1>The missing 0.8 seconds</h1>
+<p>When Crumble raises his arms, watch the street below. The old dust burst followed the cue. The new one waits for a hand to take his weight.</p>
+</div>
+<figure>
+<canvas width="1300" height="1300" id="rig" role="img" aria-label="Recorded joint positions in street coordinates, with paths for both hands and particles from the selected dust burst"></canvas>
+<figcaption class="row"><span>Fixed view · 1 m grid</span><button id="angle" type="button">View from the side</button></figcaption>
+</figure>
+<div class="lab">
+<div class="tabs" role="group" aria-label="Dust trigger">
+<button data-mode="cue" aria-pressed="true">Old · cue</button>
+<button data-mode="load" aria-pressed="false">New · load</button>
+</div>
+<table aria-label="Hand measurements">
+<thead><tr><th>Hand</th><th>Above road</th><th>Upward force</th></tr></thead>
+<tbody><tr class="l"><th>Left</th><td id="lh"></td><td id="lf"></td></tr>
+<tr class="r"><th>Right</th><td id="rh"></td><td id="rf"></td></tr></tbody>
+</table>
+<svg id="chart" viewBox="0 0 460 107" role="img" aria-label="Height of the two hands over time. The first load is 48 frames after the cue.">
+<path d="M0 104H460 M0 64H460 M0 24H460" stroke="#384d5e" stroke-width="1"/>
+<path id="markers" stroke="#b5c4d2" stroke-dasharray="3 4" fill="none"/>
+<g fill="#c4d3dd" font-size="13" font-family="system-ui" text-anchor="middle"><text id="cue" y="12">Cue</text><text id="load" y="12">First load</text></g>
+<path id="right" fill="none" stroke="var(--right)" stroke-width="2.4"/>
+<path id="left" fill="none" stroke="var(--left)" stroke-width="2.4"/>
+<path id="cursor" d="M0 17V105" stroke="#fff5df" stroke-width="2"/>
+</svg>
+<input id="scrub" type="range" min="594" max="756" step="1" value="661" aria-label="Patrol frame">
+<div class="transport"><button id="play">Play 0.4×</button><output id="time"></output></div>
+<div class="picks"><button id="jumpCue">Jump to cue</button><button id="jumpLoad">Jump to first load</button></div>
+<p id="status"></p>
+<p id="warning" hidden>The recording could not load. Check the data link below.</p>
+</div>
+</article>
+<footer>
+<p>Both runs use the same movement at 60 Hz. This diagram shows joint and particle centres. Heights use the bottom of each rounded pad and the road as zero. Granite can sit 12 cm higher.</p>
+<div class="picks"><a href="rolling/stomp.json">Recorded frames</a><a href="https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#crumble">Walk with Crumble</a></div>
+</footer>
+</main>
+<script type="module">
+const el = id => document.getElementById(id)
+const canvas = el('rig'), g = canvas.getContext('2d'), scrub = el('scrub')
+const left = '#ffba70', right = '#8cd5e8'
+const line = (a,b,color,w=1) => {
+  g.beginPath()
+  g.moveTo(a[0],a[1])
+  g.lineTo(b[0],b[1])
+  g.strokeStyle=color
+  g.lineWidth=w
+  g.stroke()
+}
+const dot = (p,r,c) => {
+  g.fillStyle=c
+  g.beginPath()
+  g.arc(p[0],p[1],r,0,Math.PI*2)
+  g.fill()
+}
+let side=false,mode='cue',playing=false,epoch=0,raf=0
+function draw(d,i) {
+  const {xyz} = d.frames[i]
+  const theta=side ? 0 : .67, tilt=side ? 0 : .2
+  const c=Math.cos(theta),s=Math.sin(theta)
+  function project(x,y,z) {
+    const depth=s*(z-270)+c*x
+    return [316+.267*(c*(z-270)-s*x),536-.267*(Math.cos(tilt)*y-Math.sin(tilt)*depth),depth]
+  }
+  const point=(v,j)=>project(v[3*j],v[3*j+1],v[3*j+2])
+  const joints=d.joints.map((name,k)=>point(xyz,k))
+  g.setTransform(2,0,0,2,0,0)
+  g.lineCap='round'
+  const bg=g.createLinearGradient(0,0,0,650)
+  bg.addColorStop(0,'#1b3046')
+  bg.addColorStop(1,'#0b1623')
+  g.fillStyle=bg
+  g.fillRect(0,0,650,650)
+  for (let z=-1200;z<1800;z+=100) line(project(-1200,0,z),project(1200,0,z),'#294256',.9)
+  for (let x=-1200;x<1300;x+=100) line(project(x,0,-1400),project(x,0,2000),'#294256',.9)
+  g.font='13px system-ui'
+  g.fillStyle='#8ea7b9'
+  for(let m=0;m<=16;m+=4) {
+    const y=project(0,m*100,270)[1]
+    line([58,y],[618,y],m===0?'#618096':'#91aac124')
+    g.fillText(m+' m',16,y+4)
+  }
+  // The two thin curves follow the recorded centres through the whole motion.
+  for(const [id,color] of [[18,right],[10,left]]) {
+    g.beginPath()
+    for(const row of d.frames) {
+      const p=point(row.xyz,id)
+      g.lineTo(p[0],p[1])
+    }
+    g.strokeStyle=color+'58'
+    g.lineWidth=1.6
+    g.stroke()
+  }
+  function bone(a,b,width,ink) {
+    const p=joints[a], q=joints[b]
+    line(p,q,'#0b1727',width+4)
+    line(p,q,ink,width)
+    line(p,q,'#e8eff7aa',1.25)
+    for(const j of [p,q]){dot(j,5,'#0e1c2b');dot(j,2.2,ink)}
+  }
+  function limbs(k,color) {
+    bone(0,k,18,'#657d94')
+    bone(k,k+1,31,'#778b9f')
+    bone(k+1,k+2,23,'#93a6b3')
+    bone(k+2,k+3,17,'#a2b6c2')
+    dot(joints[k+3],14,'#97adbb')
+    bone(1,k+4,24,'#768b9e')
+    bone(k+4,k+5,32,color)
+    bone(k+5,k+6,23,color)
+    bone(k+6,k+7,16,color)
+    dot(joints[k+7],17,'#0b1727')
+    dot(joints[k+7],14.8,color)
+    dot(joints[k+7],5,'#192a3d')
+    dot(joints[k+7],2.4,'#f6efe2')
+  }
+  limbs(11,right)
+  bone(0,1,78,'#516b81')
+  bone(1,2,34,'#97abba')
+  dot(joints[2],32,'#162434')
+  dot(joints[2],29,'#e9e1d1')
+  dot([joints[2][0]+14,joints[2][1]-1],4,'#243648')
+  limbs(3,left)
+  const p=d.particles[mode][i]
+  for(let j=0;j<p.length/3;j++) {
+    const centre=point(p,j)
+    dot(centre,5.2,'#ffbd6b27')
+    dot(centre,2.35,'#ffdb9d')
+  }
+  g.font='600 14px system-ui'
+  g.fillStyle='#ebe7da'
+  g.fillText('CRUMBLE   /   '+String(i+d.first).padStart(4,'0'),23,32)
+  g.textAlign='right'
+  g.fillStyle='#ffce8a'
+  g.fillText(p.length/3+' fragments',627,32)
+  g.textAlign='left'
+  g.fillStyle='#bbccd9'
+  g.font='14px system-ui'
+  g.fillText('●  Dust at '+(mode==='load'?'first load':'the cue'),24,625)
+}
+function setup(d) {
+  const x=n=>460*(n-d.first)/(d.last-d.first)
+  for(const [id,k] of [['left',0],['right',1]]) {
+    el(id).setAttribute('d',d.frames.map((f,i)=>(i?'L':'M')+x(i+d.first)+' '+(104-f.pads[k]*.05)).join(' '))
+  }
+  el('cue').setAttribute('x',x(d.cue))
+  el('load').setAttribute('x',x(d.loadFrame))
+  el('markers').setAttribute('d','M'+x(d.cue)+' 17V105M'+x(d.loadFrame)+' 17V105')
+  function render(n) {
+    scrub.value=n
+    const i=n-d.first, f=d.frames[i]
+    draw(d,i)
+    el('cursor').setAttribute('transform','translate('+x(n)+' 0)')
+    el('time').textContent='Frame '+n+' · '+(n/d.hz).toFixed(3)+' s'
+    scrub.setAttribute('aria-valuetext',el('time').textContent)
+    for(const [key,k] of [['l',0],['r',1]]) {
+      el(key+'h').textContent=(f.pads[k]/100).toFixed(2)+' m'
+      el(key+'f').textContent=(f.force[k]/1000).toFixed(2)+' MN'
+    }
+    const dt=n-(mode==='load'?d.loadFrame:d.cue)
+    el('status').textContent=(dt<0?'Dust in '+(-dt/d.hz).toFixed(2)+' s':dt===0?'Dust starts now':'Dust started '+(dt/d.hz).toFixed(2)+' s ago')+
+      ' · '+(f.force[0]||f.force[1]?'Hand under load':'Both hands unloaded')
+  }
+  function stop() {
+    cancelAnimationFrame(raf)
+    playing=false
+    el('play').textContent='Play 0.4×'
+  }
+  function tick(t) {
+    const n=Math.min(d.last,Math.floor((t-epoch)*.024)+d.first)
+    render(Math.max(n,scrub.valueAsNumber))
+    if(n===d.last)stop()
+    else raf=requestAnimationFrame(tick)
+  }
+  el('play').onclick=()=>{
+    if(playing)return stop()
+    if(scrub.valueAsNumber===d.last)render(d.first)
+    playing=true
+    el('play').textContent='Pause'
+    epoch=performance.now()-(scrub.valueAsNumber-d.first)/.024
+    raf=requestAnimationFrame(tick)
+  }
+  scrub.oninput=()=>{stop();render(scrub.valueAsNumber)}
+  el('jumpCue').onclick=()=>{stop();render(d.cue)}
+  el('jumpLoad').onclick=()=>{stop();render(d.loadFrame)}
+  el('angle').onclick=()=>{
+    side=!side
+    el('angle').textContent=side?'View at an angle':'View from the side'
+    render(scrub.valueAsNumber)
+  }
+  const modes=document.querySelectorAll('[data-mode]')
+  for(const b of modes)b.onclick=()=>{
+    mode=b.dataset.mode
+    for(const a of modes)a.setAttribute('aria-pressed',a===b)
+    render(scrub.valueAsNumber)
+  }
+  render(scrub.valueAsNumber)
+}
+fetch('rolling/stomp.json').then(r=>r.json()).then(setup).catch(e=>{
+  el('warning').hidden=false
+  console.error(e)
+})
+</script>
+</html>

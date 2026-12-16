@@ -178,3 +178,113 @@ Keep this full panel scan as a reference for tests. A live query can index nearb
 surfaces once when the district loads. Include the kerb, bedding and the road.
 The vertical lift alone gives neither the direction of the edge force nor the contact
 point for friction.
+
+## The missing 0.8 seconds
+
+[Replay the first stomp](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/03-hand/stomp.html).
+At 60 Hz the old cue fires on frame 661. The bottoms of the two pads are 11.95 and
+14.06 m above the road. Both forces are zero. The left hand takes 1.77 MN on frame
+709. The difference is 48 frames. Keep the cue for the challenge and for Bramble.
+The street dust, camera jolt and gust in the trees now follow the loaded landing.
+
+The delay varies. A fixed timer of 0.8 s would be late for the next two stomps.
+
+| Patrol at 60 Hz | Cue frame | First load and new burst | Hand | Upward force on that frame |
+| --- | ---: | ---: | --- | ---: |
+| First | 661 | 709 | Left | 1.77 MN |
+| Second | 1,801 | 1,844 | Left | 3.18 MN |
+| Third | 2,941 | 2,973 | Right | 2.66 MN |
+
+[One minute of measurements](studies/03-hand/rolling/minute.json) records the first
+sample with positive hand force and the burst separately. Both occur on the same
+presented frame for all three stops at 6, 60, 72 and 90 Hz. A 6 Hz presentation
+can include ten route intervals. The burst can already have aged by the time it
+appears. These are simulated rates. The route is the default patrol with the
+companion disabled and no nearby bodies pushing him.
+
+### What the agent can feel
+
+In an active street scene inspect `world.controls.sense('crumble').signals`.
+`heavy` and `impact` retain the scripted cue. `landing` gives the last landing's
+hand, age in seconds, heavy flag and decaying impact. Use the age and impact to
+tell whether it is still active. The hand starts out null. A new touchdown can
+precede the first positive force. A brief loss of force within a held contact
+must not fire a second burst.
+
+`footing` gives `rise_m`, `support_m` and `load_n` for each of `foreL`, `foreR`,
+`hindL` and `hindR`. The first is the lift a round pad needs over the road.
+The second is the plane the solver actually uses, currently zero on patrol.
+The third is the upward force. A high reading for rise can occur while a hand
+is in the air. Footing is null without a street grid, for a driven pose, or
+when the actor is away or too small to step.
+
+In `#crumble` and `#moglob`, the district builder enters the top faces of slabs,
+kerbs, beds, gutters and plazas into an 8 m grid in district metres. The street
+and actor share that frame before display scaling. Use the route's ground height
+as the floor. The grid contains 2,751 rectangles in this extract. It omits paint,
+roofs, bridges and terrain outside the district. Each particle samples its launch
+height once. The ring stays in street coordinates as Crumble turns. Fragments
+follow free arcs and can still cross a step later in flight.
+
+The live checks at the start of the two routes differ. On the default patrol,
+both hands need 120 mm and the feet need zero. At the sampled Moglob start the
+left hind foot alone needs 120 mm. The minute test covers the default route.
+The near hand can still penetrate the granite by 138 mm. Moving the physics
+plane up under each limb without changing the way he balances made things worse.
+
+### The hind feet during a stop
+
+Run from a checkout with dependencies installed.
+
+```sh
+node scripts/crumble-patrol-contact.mjs --minute
+node --test --test-isolation=none tests/step-surface.test.js tests/crumble-world.test.js
+```
+
+At 60 Hz, the 720 Hz solver reports the following. Slide sums the lengths of
+the two tangential paths during sliding contact relative to the moving ground
+in the body frame. It excludes external steering and corrections. An individual
+point on the skin can travel a different distance. An interruption is a run of
+zero or negative force between two positive loads during one unbroken contact.
+It counts in the window in which the load returns.
+
+| Time, seconds | Hand slide, mm | Rear slide, mm | New contacts, hand / rear | Peak hand load, MN |
+| --- | ---: | ---: | ---: | ---: |
+| 0–9.5 | 47.43 | 95.53 | 9 / 10 | 4.11 |
+| 9.5–12.5 | 103.82 | 5,301.13 | 1 / 0 | 2.46 |
+| 12.5–21 | 17.67 | 81.83 | 9 / 9 | 5.06 |
+| 21–60 | 697.16 | 2,881.84 | 37 / 34 | 4.54 |
+
+In the stop the right foot accounts for 4,305 mm, the left for 996 mm. There
+is no new hind touchdown. The trunk pitches and the feet move even when the
+stride phase holds. At 72 and 90 Hz the pair accumulate 5,355 and 5,401 mm.
+Watch the right foot from 10.8 to 11.5 s in the side view of the replay.
+
+### Trials kept out of the game
+
+The first three trials set support under each pad from its previous position.
+For front and rear lifts f and h the trunk target was 8.8 + (f + h) / 2 metres
+and the pitch adjustment was (h − f) / 8. The first trial used the mean of each
+pair. The second used its higher pad with a 60 ms exponential response. The
+third sampled every solver tick with a 49 ms response and an 8.8 m pitch arm.
+All numbers below cover a minute. Only the flat reference ships.
+
+| Trial | Hz | Peak hand load, MN | Hand slide, mm | Hand load interruptions |
+| --- | ---: | ---: | ---: | ---: |
+| Flat reference | 60 | 5.06 | 866 | 4 |
+| Flat reference | 90 | 4.89 | 839 | 5 |
+| Pair means | 60 | 10.18 | 2,229 | 36 |
+| Higher pad, 60 ms | 60 | 6.39 | 629 | 2 |
+| Higher pad, 60 ms | 90 | 11.32 | 4,157 | 96 |
+| Higher pad each tick | 60 | 10.55 | 7,042 | 137 |
+
+A separate flat-ground trial eased the hind stance controller's tangential
+correction to zero with walking speed, leaving the vertical correction alone.
+The first stop dropped to 0.056 mm of rear slide. It also lost the new hand
+touchdown in that window. On restart the rear slide grew from 82 to 724 mm
+and the minute's peak hand load rose to 9.14 MN. Discarded.
+
+Next shift the load before the right foot reaches its limit. Allow a deliberate
+step if needed. Keep all three hand arrivals, the first 20 ms of each landing
+and the restart in the test. Repeat at 60, 72 and 90 Hz before trying the kerb
+again. Check the direction of the reaction at an edge as well as its height.

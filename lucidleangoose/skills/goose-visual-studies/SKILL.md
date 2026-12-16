@@ -57,3 +57,9 @@ Return the same measurement to a real street. Transform the loaded point with th
 then test the actual mesh beneath it. Count uncovered samples. A treadmill on the road
 plane missed a 120 mm kerb in [the Crumble patrol](../../docs/crumble-patrol-20261216.md#the-street-is-higher-than-the-road).
 Use `node scripts/crumble-paving.mjs --fine` before adding a contact shadow or reflection.
+
+For an effect tied to motion, save two runs in one fixed street frame. Prove the
+poses match before offering a switch between effects. Check the first frame
+with positive load, the frame before and the release. Compare the recorded
+effect centres with the receiving surface. Keep time units and rounding in the
+record. See [the stomp replay](../../docs/visual-studies.md#give-an-effect-a-time-as-well-as-a-place).

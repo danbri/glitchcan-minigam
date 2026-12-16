@@ -225,3 +225,9 @@ Test the first 20 ms of each plant, restart and an abrupt start separately. The 
 tick after a stop can get worse even when total slide falls. Run
 `node scripts/crumble-patrol-contact.mjs` and the same command with `--stress`.
 See [the patrol measurements](../../docs/crumble-patrol-20261216.md).
+
+Measure both ends of a four-limbed body through a stop. Run
+`node scripts/crumble-patrol-contact.mjs --minute`. Compare when the hands arrive,
+the longest loaded rear slide, the force on restart and each loss of load within
+one contact. Reducing a single pair's slide can move the problem to the other end.
+Check 60, 72 and 90 Hz. A kerb response that helped at 60 Hz failed badly at 90 Hz.

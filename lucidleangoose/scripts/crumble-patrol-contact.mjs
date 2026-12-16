@@ -1,4 +1,5 @@
 // node scripts/crumble-patrol-contact.mjs [other lucidleangoose directory]
+// Use --minute to follow all four limbs through three stops at 6/60/72/90 Hz.
 // Use --stress for abrupt treadmill starts. The patrol normally tops out at 1x.
 // Track motion at the solver's tangent in the actor frame. The external route
 // rotation and corrections from nearby bodies are separate sources of motion.
@@ -9,27 +10,34 @@ import { observeSteps, surfaceSpeed } from './crumble-contact.mjs'
 const here = new URL('../', import.meta.url)
 const round = x => +x.toFixed(3)
 
-// Each rate in the probe is a divisor of 720. Verify the step size against
-// the actual simulation clock so a clamp cannot masquerade as a slow walk.
-function meter(sim, input, hz) {
-  const hands = ['L', 'R'].map(side => {
-    const limb = sim.limb('fore' + side)
-    return { limb, side, held: !!limb.contact, elapsed: Infinity, early: 0 }
+// A gap counts only if the same continuous contact carries load again.
+function pairMeter(sim, input, hz, pair, minute) {
+  const limbs = ['L', 'R'].map(side => {
+    const limb = sim.limb(pair + side)
+    return { limb, side, held: !!limb.contact, elapsed: Infinity, early: 0, loaded: limb.contact && limb.force[1] > 0, gap: 0 }
   })
-  const ticksPerSecond = 720
-  let time = sim.time, row
-  observeSteps(sim, () => {
-    const dt = sim.time - time
-    time = sim.time
-    if (Math.abs(dt * ticksPerSecond - 1) > 1e-6) throw Error('Unexpected integration step at ' + hz + ' Hz')
+  const worst = minute ? 'worstSide' : 'worstHand'
+  let row
+  function tick(dt) {
     let supported = false
-    for (const h of hands) {
+    for (const h of limbs) {
       const l = h.limb
       const first = l.contact && !h.held
       h.held = !!l.contact
-      if (!l.contact) continue
+      if (!l.contact) {
+        h.loaded = false
+        h.gap = 0
+        continue
+      }
       const force = l.force[1]
-      if (force > 0) supported = true
+      if (force > 0) {
+        supported = h.loaded = true
+        if (minute && h.gap) {
+          row.loadInterruptions++
+          row.interruptedTicks += h.gap
+          h.gap = 0
+        }
+      } else if (minute && h.loaded) h.gap++
       row.peakN = Math.max(row.peakN, force)
       row.impulseNs += force * dt
       if (first) {
@@ -40,11 +48,12 @@ function meter(sim, input, hz) {
         const mmPerSecond = 1000 * surfaceSpeed(l, sim.trunk, input.speed)
         const mm = mmPerSecond * dt
         row.slideMm += mm
+        if (minute) row.sideMm[h.side] += mm
         if (first) {
           if (mm > 8) row.firstAbove8mm++
           if (mm > row.firstMaxMm) {
             row.firstMaxMm = mm
-            row.worstHand = h.side
+            row[worst] = h.side
             row.worstTick = row.ticks + 1
           }
         }
@@ -57,30 +66,83 @@ function meter(sim, input, hz) {
     }
     if (!supported) row.unloadedTicks++
     row.ticks++
-  })
-  return (from, to, step) => {
-    row = { hz, from, to, ticks: 0, unloadedTicks: 0, touchdowns: 0, peakN: 0, impulseNs: 0,
-      firstAbove8mm: 0, firstMaxMm: 0, worstHand: null, worstTick: null, earlyMaxMm: 0, slideMm: 0 }
-    for (let frame = Math.round(from * hz); frame < Math.round(to * hz); frame++) step(1 / hz)
-    row.bodySeconds = round(row.ticks / ticksPerSecond)
+  }
+  function start(from, to) {
+    row = { ...(!minute && { hz, from, to }), ticks: 0, unloadedTicks: 0, touchdowns: 0, peakN: 0, impulseNs: 0,
+      firstAbove8mm: 0, firstMaxMm: 0, [worst]: null, worstTick: null, earlyMaxMm: 0, slideMm: 0 }
+    if (minute) Object.assign(row, { loadInterruptions: 0, interruptedTicks: 0, sideMm: { L: 0, R: 0 } })
+  }
+  function finish() {
+    row.bodySeconds = round(row.ticks / 720)
+    if (minute) {
+      row.sideMm.L = round(row.sideMm.L)
+      row.sideMm.R = round(row.sideMm.R)
+    }
     row.peakN = Math.round(row.peakN)
     row.impulseNs = Math.round(row.impulseNs)
     for (const k of ['firstMaxMm', 'earlyMaxMm', 'slideMm']) row[k] = round(row[k])
     return row
   }
+  return { start, tick, finish }
 }
 
-export async function patrol(hz, root = here) {
+// Each rate in the probe is a divisor of 720. Verify the step size against
+// the actual simulation clock so a clamp cannot masquerade as a slow walk.
+function meter(sim, input, hz, minute = false) {
+  const fore = pairMeter(sim, input, hz, 'fore', minute)
+  const hind = minute ? pairMeter(sim, input, hz, 'hind', true) : null
+  const ticksPerSecond = 720
+  let time = sim.time
+  observeSteps(sim, () => {
+    const dt = sim.time - time
+    time = sim.time
+    if (Math.abs(dt * ticksPerSecond - 1) > 1e-6) throw Error('Unexpected integration step at ' + hz + ' Hz')
+    fore.tick(dt)
+    hind?.tick(dt)
+  })
+  return (from, to, step) => {
+    fore.start(from, to)
+    hind?.start(from, to)
+    for (let frame = Math.round(from * hz); frame < Math.round(to * hz); frame++) step(1 / hz)
+    if (!hind) return fore.finish()
+    const hands = fore.finish(), feet = hind.finish()
+    if (hands.ticks !== Math.round((to - from) * ticksPerSecond)) throw Error('Patrol missed body time')
+    return { hz, from, to, fore: hands, hind: feet }
+  }
+}
+
+export async function patrol(hz, root = here, minute = false) {
   const { World } = await import(new URL('src/engine/world.js', root))
   const { startCrumble } = await import(new URL('src/worlds/crumble.js', root))
   const world = new World()
   try {
     startCrumble(world, undefined, undefined, { companion: false })
     const actor = world.crumble
-    const sample = meter(actor.sim, actor, hz)
-    const windows = []
-    for (const [start, end] of [[0, 9.5], [9.5, 12.5], [12.5, 21]]) {
-      const row = sample(start, end, dt => world.step(dt))
+    const sample = meter(actor.sim, actor, hz, minute)
+    const windows = [], intervals = [[0, 9.5], [9.5, 12.5], [12.5, 21]]
+    if (minute) intervals.push([21, 60])
+    const dust = minute && world.objects.get('crumble').getObjectByName('Crumble · dust')
+    const left = actor.sim.limb('foreL'), right = actor.sim.limb('foreR')
+    let frame = 0, cue = 0, firstLoad = null, lastCount = 0, lastHeavy = false
+    for (const [start, end] of intervals) {
+      const stomps = []
+      const row = sample(start, end, dt => {
+        world.step(dt)
+        if (!minute) return
+        frame++
+        if (actor.heavy && !lastHeavy) {
+          cue = frame
+          firstLoad = null
+        }
+        if (cue && (left.force[1] > 0 || right.force[1] > 0)) firstLoad ??= frame
+        // Ordinary landings start at 15 fragments. A stomp starts at 64.
+        if (dust.count > 20 && lastCount <= 20) {
+          stomps.push({ cue, firstLoad, burst: frame, handN: [Math.round(left.force[1]), Math.round(right.force[1])] })
+        }
+        lastHeavy = actor.heavy
+        lastCount = dust.count
+      })
+      if (minute) row.stomps = stomps
       windows.push({ ...row, routeM: round(actor.distance) })
     }
     return windows
@@ -102,7 +164,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const other = process.argv.slice(2).find(a => !a.startsWith('--'))
   const source = other ? pathToFileURL(resolve(other) + '/') : here
   const rows = []
-  if (process.argv.includes('--stress')) {
+  if (process.argv.includes('--minute')) {
+    for (const hz of [6, 60, 72, 90]) rows.push(...await patrol(hz, source, true))
+  } else if (process.argv.includes('--stress')) {
     for (const pace of [1, 1.5]) for (const hz of [60, 72, 90]) rows.push(await stress(hz, pace, source))
   } else for (const hz of [6, 30, 60, 72, 90]) rows.push(...await patrol(hz, source))
   console.log(JSON.stringify({ solverHz: 720, rows }, null, 2))
