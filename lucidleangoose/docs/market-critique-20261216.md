@@ -114,8 +114,8 @@ One stride from the side at phone size, before (top) and after (bottom):
 | S2 | A green pill in mid-air near the centre tower | NOT CHECKABLE | No character or prop matches. The rounded green shapes in the captures are the city's buildings | None |
 | S3 | People walk through a dark bench or counter | PARTLY | Far people (moved every 4th frame, the "coarse" level) were not pushed out of stalls and walls: in 60 s of the London test 59 to 71 people were inside a counter at some time. The Titan benches are solid only at the back (so a sitter can sit), so walkers cross the seat | Coarse people are pushed out of stalls and walls on the frames they move (they shake no lanterns and knock off no goods). The benches are not changed |
 
-Before and after at the Titan market, phone size: see the captures in the London image file's second row
-(`docs/img/market-critique-london-20261216.jpg` holds London; the stride strip holds Titan).
+The Titan captures at phone size (the market and a walker, before and after) are the last row of
+`docs/img/market-critique-stride-20261216.jpg`, under the stride strips.
 
 ## 3. Costs
 
@@ -144,7 +144,30 @@ cheaper than the XPBD hem it replaces: no particle, no link, no pin).
 
 ## 4. Commits
 
-COMMITS
+- [1d1fadd1](https://github.com/danbri/glitchcan-minigam/commit/1d1fadd1): Earth gravity for the people's gait, step length, android and exo stride, the elbow, the under-grip carry.
+- [0e92945f](https://github.com/danbri/glitchcan-minigam/commit/0e92945f): knees at the mid and far levels, head yaw clamp, android visor and halo, drone, hem pendulum, yaw-rate
+  lag, pivot on the planted foot, step-turn, carry blend and radius, browse slots, knocks, coarse people out of stalls.
+- [5798c02e](https://github.com/danbri/glitchcan-minigam/commit/5798c02e): contact shadows, lantern cords, lit lanterns and light pools, goods on the counters, paved lanes.
+- [f6e221d3](https://github.com/danbri/glitchcan-minigam/commit/f6e221d3): the measurement and capture scripts.
+- [e67ca91b](https://github.com/danbri/glitchcan-minigam/commit/e67ca91b): the lessons in the goose-crowds skill.
+- [f199e0b9](https://github.com/danbri/glitchcan-minigam/commit/f199e0b9): talkers pushed closer than 0.8 m step back.
+
+The measured numbers of every run are in `docs/market-critique-20261216-results.json`.
+
+### Two crowd tests that failed on master
+
+- `tests/crowd-motion.test.js`, "talk partners closer than 0.75 m" (5 against 0). Cause: a talker that had arrived
+  (or was "near enough") never moved again, so a pair pushed together by others stayed about 0.5 m apart for the
+  whole talk; and far (coarse) people have no personal space in the crowd's solve. The near and mid sets depend on
+  the LOD budget, which is CPU time, so the test failed only on a loaded machine (the base code had a closest pair
+  at 0.78 m in a quiet run). Fix (f199e0b9): a talker closer than 0.8 m to the partner walks back half the gap.
+  Closest talk pair after: 0.89 m at three budget scales (time scaled by 0.3, 1 and 2.5); talk pairs over 1.6 m
+  apart 3 to 7 %.
+- `tests/characters.test.js`, the lantern market, `person:... inside stall:...`. Cause: far people move every 4th
+  frame and were not pushed out of stalls and walls (only near and mid were), so they walked through counters: in
+  60 s, 59 people were inside a counter at some time in the base code. The test checked only the last frame, so it
+  failed by chance. Fix (0e92945f): coarse people are pushed out on the frames they move. Now 0 people inside a
+  counter at any frame, at three budget scales.
 
 ## 5. What remains
 
