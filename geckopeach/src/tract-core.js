@@ -58,6 +58,41 @@ export const ACOUSTIC = {
   // 0 = off.
   hfLoss: 0,
   hfLossHz: 2000,
+  // Yielding walls (2026-12-16, bandwidth work; the geckopeach skill, "Bandwidths"). The soft tissue of the tract
+  // walls moves with the pressure: a mass-resistance load per unit wall area (Ishizaka, French and Flanagan 1975, JASA
+  // 58:1324: relaxed cheek about 1.5-2 g/cm^2, 800-1600 dyn s/cm^3). It raises F1 of closed vowels, widens B1 most
+  // when F1 is low (B1 wall share about B_w (F_w / F1)^2) and sets a closed tract's lowest resonance near 180-200 Hz
+  // instead of 0, so near a closure F1 is damped instead of ringing low. Lumped every wallEvery junctions as a third
+  // port (as the piriform branch), its load a first-order filter in w = z^2 with a delay of one audio sample.
+  // wall: scale on the port admittance; 0 = off (rigid walls, as before).
+  wall: 0,
+  wallMass: 1.5, // g/cm^2
+  wallRes: 1000, // dyn s/cm^3
+  wallEvery: 3, // junctions
+  wallMinA: 1, // cm^2: the wall perimeter is at least that of this area (a closure still has walls)
+}
+export const RHO_C = 1.14e-3 * SOUND_SPEED // g/(cm^2 s): characteristic impedance of air times area
+
+// Wall ports (ACOUSTIC.wall) of an n-section tract: junction indices (not the velum or side-branch junctions).
+export function wallJunctions(n) {
+  if (!ACOUSTIC.wall) return []
+  const out = []
+  const v = Math.round(n * 0.4)
+  const sp = ACOUSTIC.sideArea > 0 ? sideJunction(n) : -1
+  for (let i = ACOUSTIC.wallEvery; i < n; i += ACOUSTIC.wallEvery) if (i !== v && i !== sp) out.push(i)
+  return out
+}
+// Port admittance (an area, cm^2) of the wall lumped at a junction between sections of areas a and b.
+export function wallPortArea(a, b, fs) {
+  const A = Math.max(ACOUSTIC.wallMinA, (a + b) / 2)
+  const perim = 2 * Math.sqrt(Math.PI * A)
+  return (ACOUSTIC.wall * RHO_C * perim * ACOUSTIC.wallEvery * sectionLength(fs)) / ACOUSTIC.wallRes
+}
+// Wall load reflection G(w) = c (1 - 1/w) / ((1 + c) + (1 - c)/w), c = fs tau, tau = mass / resistance (bilinear,
+// at the audio rate): 0 at DC (the port resistance matches the wall's), +1 (rigid) at high frequency.
+export function wallFilter(fs) {
+  const c = (fs * ACOUSTIC.wallMass) / ACOUSTIC.wallRes
+  return [c / (1 + c), -c / (1 + c), (1 - c) / (1 + c)] // y = b0 x + b1 x1 - a1 y1
 }
 
 // High-shelf loss at the glottal end (ACOUSTIC.hfLoss): H(w) = k (1 - p/w) / (1 - q/w), w = z^2 (one audio sample,
@@ -533,6 +568,23 @@ export class Tract {
     this.subN = 0
     this.subBuf = null
     this.subPos = 0
+    // Wall ports (ACOUSTIC.wall).
+    this.wj = Int32Array.from(wallJunctions(n))
+    const nw = this.wj.length
+    this.wAw = new Float64Array(nw)
+    this.wAwOld = new Float64Array(nw)
+    this.wAwNew = new Float64Array(nw)
+    this.wIn = new Float64Array(2 * nw) // wave from the wall into the junction, by step parity
+    this.wX = new Float64Array(2 * nw) // filter input and output two steps back, by parity
+    this.wY = new Float64Array(2 * nw)
+    this.wF = wallFilter(fs)
+    this.wPar = 0
+    this.wS1 = new Float64Array(nw)
+    this.wS2 = new Float64Array(nw)
+    this.wS1Old = new Float64Array(nw)
+    this.wS2Old = new Float64Array(nw)
+    this.wS1New = new Float64Array(nw)
+    this.wS2New = new Float64Array(nw)
     // Glottal-end high shelf (ACOUSTIC.hfLoss): coefficients and state.
     this.shelf = glottalShelf(fs)
     this.shX = new Float64Array(2) // input and output two steps back, by step parity
@@ -576,6 +628,15 @@ export class Tract {
       this.kNew[i] = k
       this.tNew[i] = Math.sqrt(Math.max(0, 1 - k * k))
     }
+    for (let j = 0; j < this.wj.length; j++) {
+      const i = this.wj[j]
+      this.wAwOld[j] = this.wAw[j]
+      this.wS1Old[j] = this.wS1[j]
+      this.wS2Old[j] = this.wS2[j]
+      this.wAwNew[j] = wallPortArea(this.A[i - 1], this.A[i], this.fs)
+      this.wS1New[j] = this.sA[i - 1]
+      this.wS2New[j] = this.sA[i]
+    }
     this.lipReflection = lipReflectionFor(this.A[this.n - 1])
     if (this.radiation) lipFilter(this.A[this.n - 1], this.fs, this.lipF)
     this.velumArea = Math.max(0, velumArea)
@@ -593,6 +654,11 @@ export class Tract {
       this.t[i] = this.tOld[i] + (this.tNew[i] - this.tOld[i]) * f
     }
     if (this.perSection) for (let i = 0; i < this.n; i++) this.gs[i] = this.gOld[i] + (this.gNew[i] - this.gOld[i]) * f
+    for (let j = 0; j < this.wj.length; j++) {
+      this.wAw[j] = this.wAwOld[j] + (this.wAwNew[j] - this.wAwOld[j]) * f
+      this.wS1[j] = this.wS1Old[j] + (this.wS1New[j] - this.wS1Old[j]) * f
+      this.wS2[j] = this.wS2Old[j] + (this.wS2New[j] - this.wS2Old[j]) * f
+    }
   }
   // One step. glottal: source injected at the glottis.
   // noise: dipole pressure source at the start of section noiseAt.
@@ -628,6 +694,31 @@ export class Tract {
       const b = L[i]
       oR[i] = t[i] * a - k[i] * b
       oL[i] = k[i] * a + t[i] * b
+    }
+    // Wall ports: three-port junctions (Householder, as the velum), the wall load a filter in w with one sample delay.
+    const nw = this.wj.length
+    if (nw) {
+      const q = (this.wPar ^= 1)
+      const [b0, b1, a1] = this.wF
+      for (let j = 0; j < nw; j++) {
+        const i = this.wj[j]
+        const s1 = this.wS1[j]
+        const s2 = this.wS2[j]
+        const aw = this.wAw[j]
+        const sw = Math.sqrt(aw)
+        const a = R[i - 1]
+        const b = L[i]
+        const m = q * nw + j
+        const w = this.wIn[m]
+        const pj = (2 * (s1 * a + s2 * b + sw * w)) / (s1 * s1 + s2 * s2 + aw)
+        oR[i] = s2 * pj - b
+        oL[i] = s1 * pj - a
+        const x = sw * pj - w
+        const y = b0 * x + b1 * this.wX[m] - a1 * this.wY[m]
+        this.wX[m] = x
+        this.wY[m] = y
+        this.wIn[m] = y // returns two steps later (same parity)
+      }
     }
     // Velum: three-port junction between oral v-1 | oral v and nose 0.
     const v = this.velumAt
