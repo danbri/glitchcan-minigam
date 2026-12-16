@@ -1,0 +1,2 @@
+/meas/c40n/m B1-3 [ 70. 116. 197.]  logBW sd [0.2  0.13 0.18]  F2 speed 3.24 Hz/ms  dMel(lo,mid,hi) [2.35 3.07 2.94] n=679
+/meas/c40n/w B1-3 [ 88. 140. 165.]  logBW sd [0.28 0.15 0.16]  F2 speed 3.47 Hz/ms  dMel(lo,mid,hi) [2.27 2.83 2.89] n=679
