@@ -51,6 +51,17 @@ test('turning on the spot: a standing person turns about its feet, which stay on
   assert.ok(worst < 0.01, `feet moved ${worst.toFixed(4)} m in the world while the body turned 0.75 rad`)
 })
 
+test('fast walks: long steps stay upright with little support from the catch', () => {
+  for (const [seed, age, ratio, hz] of [[4, 35, 1.2, 60], [3, 25, 1.4, 60], [11, 35, 1.4, 72], [8, 14, 1.4, 90]]) {
+    const b = bodyParams(seed, { age })
+    const r = measureContact(b, { seconds: 4, warm: 1, speed: ratio * b.pace, dt: 1 / hz })
+    const what = `seed ${seed}, ${ratio} of pace, ${hz} Hz`
+    assert.equal(r.falls, 0, what)
+    assert.ok(r.assist < 0.035, `${what}: catch carried ${r.assist} of weight`)
+    if (ratio === 1.2) assert.ok(r.slipP50 < 0.01, `${what}: slip ${r.slipP50} m`)
+  }
+})
+
 test('no falls: varied walkers, speeds and turns stay on their feet; the catch carries little', () => {
   const ages = [9, 14, 25, 35, 50, 72, 80]
   let falls = 0, assist = 0, n = 0

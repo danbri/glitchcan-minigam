@@ -1,7 +1,7 @@
 // The near people on the shared body engine: a person's anatomy (anatomy.js: bones in reduced coordinates, joints
 // with the biped's limits, Hill muscles with activation dynamics and reflexes), built from biped.js BIPED and a
-// person's gait.js bodyParams. The trunk is the kinematic root (it follows the planner's pelvis and lean); the limbs
-// below it are simulated; no limb bears weight on the ground (not done: docs/people-body-20261216.md, section 5). Goals in, muscle activations out: the gait planner
+// person's gait.js bodyParams. Stance legs carry the trunk in height, pitch and roll. The planner supplies the
+// route, the turn and the opposing twists of the pelvis and shoulder girdle. Goals in, muscle activations out: the gait planner
 // (gait.js poseInto) says where each foot is set down and lifted, where the hands go (swing, talk, browse, a crate)
 // and where the head looks; this file turns those goals into joint set points by inverse kinematics within the
 // joint limits (the anatomy.js layout: abduction at the root, a three-segment chain in its plane), the muscles
@@ -38,8 +38,7 @@ const SERVO = [(2 * PI * 9) ** 2, 2 * 0.9 * 2 * PI * 9]
 /** The person's anatomy substep (s). The Froude value from Crumble's 1/720 s is 1/3000 s; 1/600 s tracks as well at a
  * fifth of the cost; 1/400 s let a child's hand ring (a foot slid 6 cm median, 19 cm p95). */
 const SUBSTEP = 1 / 600
-/** The sole's sink under full body weight (m): the contact's stiffness is W / SINK (the body's contact parameters;
- * unused while no limb touches the ground). */
+/** The sole's sink under full body weight (m) before PERSON_SOLVE.soft scales the stiffness W / SINK. */
 const SINK = 0.012
 /** The sole's sideways grip as a share of its vertical stiffness. */
 const KT = 0.05
@@ -207,6 +206,11 @@ export function bipedBody(b, { solve = PERSON_SOLVE } = {}) {
   }
   const out = withAbduction(body, { fore: spec.fore.abduct, hind: spec.hind.abduct, strength: 2, overhead: spec.fore.segments[0].hi, reach: 1 })
   out.muscles = out.muscles.map(flat)
+  // The hip and knee have extra force in reserve for a long step. Keep the reflex stiffness at its walking value.
+  for (const m of out.muscles) {
+    const k = m.joint.startsWith('hind') ? Number(m.joint.slice(-1)) : -1
+    m.gain = k >= 0 && k < 3 ? BIPED.muscle.reflexAt[k] / BIPED.muscle.leg[k] : 1
+  }
   return out
 }
 
@@ -403,10 +407,13 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     if (!(standing && !fresh)) lastVy = 0
     lastY = py
     for (const l of limbs) if (l.fore) l.support = -100
-    // the limbs' set points by inverse kinematics, in the trunk's frame (the simulation's: a swing foot goes where the
-    // planner puts it over the ground, whatever the trunk's height)
+    // Use the two axes from the planner in the trunk frame. The contact solver still owns the planted feet.
+    const hx = (at(J.lHip, 0) - at(J.rHip, 0)) * 0.5, hz = (at(J.lHip, 2) - at(J.rHip, 2)) * 0.5
+    const sx = (at(J.lShoulder, 0) - at(J.rShoulder, 0)) * 0.5, sz = (at(J.lShoulder, 2) - at(J.rShoulder, 2)) * 0.5
     for (let i = 0; i < 4; i++) {
       const l = limbs[i]
+      l.attach[0] = l.side * (l.fore ? sx : hx)
+      l.attach[2] = l.side * (l.fore ? sz : hz)
       const [, , iEnd, iTip] = OUT[l.name]
       // a standing leg with no contact reaches REACH (of the leg) down: a foot left 7 mm over the ground by a rolled
       // pelvis never touched and carried nothing (in the walk the swing sets the foot down; reaching there made it slide)
@@ -417,6 +424,13 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
         // the foot's line (ankle to toe) as an angle in the limb's plane, less the toe's offset: the sole's segment
         const t = toTrunk(tr, at(iTip, 0) - ox, at(iTip, 1), at(iTip, 2) - oz, tmpQ)
         end = atan2(t[2] - e[2], -(t[1] - e[1])) - toe.offset
+        if (standing && walking && l.contact) {
+          // In the loaded part of stance, ask for extension from the planned trunk height. Ramp in during
+          // loading and out before the knee starts to fold for toe-off (gait.js bend). Keep the foot angle.
+          const u = l.phase / sh.beta
+          const load = clamp(u / 0.15, 0, 1) * clamp((0.7 - u) / 0.15, 0, 1)
+          e[1] += (tr.y - py) * load
+        }
       }
       chainIK(l, e[0], e[1], e[2], end, l.fore ? 1 : -1, q)
       const n = names[i]
@@ -446,6 +460,7 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     // corrects errors. Without the second a stance hip lagged 0.12 rad (the foot slid 10 cm). (A stance joint takes
     // none of it: anatomy.js gives it the stance controller's set point and its share of the weight.)
     const D = body.jointDamping
+    const legRate = RATE_FF + clamp((s.speed ?? 0) / b.pace - 1, 0, 1 - RATE_FF)
     for (const j of sim.joints) {
       const a = angle[j.name]
       const rate = fresh || prev[j.name] == null ? 0 : (a - prev[j.name]) / s.dt
@@ -453,10 +468,9 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       prev[j.name] = a
       prevRate[j.name] = rate
       // (and the inertia at the set point's acceleration, at most 60 rad/s^2: a swing starts and stops on time)
-      // (and half the servo's damping at the set point's rate: the servo damps the joint's rate, so a swinging foot
-      // lagged its path by 2 zeta / omega, 3 to 6 cm, and touched down early and behind. All of it: 13 of 14 walkers
-      // held; half: the same with the elders' knees 26 degrees at mid-stance, not 28 (RATE_FF))
-      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * ((D + RATE_FF * SERVO[1]) * rate + clamp(acc, -60, 60))
+      // A brisk swing has less time to reach the next foothold. Feed more of its target velocity to the servo.
+      const ff = j.limb && !j.limb.fore ? legRate : RATE_FF
+      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * ((D + ff * SERVO[1]) * rate + clamp(acc, -60, 60))
     }
     input.look = yaw
     input.lean = lean

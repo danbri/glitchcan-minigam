@@ -7,6 +7,7 @@ import { BIPED, bipedLengths, HEAD_YAW, panelLimits } from '../src/engine/charac
 import { bodyParams, J, JOINT_COUNT, poseInto } from '../src/engine/characters/gait.js'
 import { PERSON_LIMITS } from '../src/engine/characters/person-anatomy.js'
 import { createPersonBody } from '../src/engine/characters/person-body.js'
+import { shapeBody } from '../src/engine/characters/outfits.js'
 import { measure } from '../scripts/person-body-measure.mjs'
 
 test('one biped table: the gait (every level and its bakes) and the panel read the same lengths and limits', () => {
@@ -21,10 +22,11 @@ test('one biped table: the gait (every level and its bakes) and the panel read t
 })
 
 test('a near person walks on its anatomy: knees bend, planted feet hold, joints stay in their limits', () => {
-  for (const [seed, age] of [[11, 35], [23, 72], [5, 9]]) {
-    const r = measure(bodyParams(seed, { age }), { seconds: 5 })
-    // published walking: about 5 to 20 degrees at mid-stance, about 60 in the swing (not locked like a robot's)
-    assert.ok(r.kneeStance.p50 > 8 && r.kneeStance.p50 < 28, `knee at mid-stance ${r.kneeStance.p50} (age ${age})`)
+  for (const [seed, age, kind] of [[11, 35], [23, 72], [5, 9], [31, 35, 'android']]) {
+    const b = bodyParams(seed, { age })
+    if (kind) shapeBody(b, kind)
+    const r = measure(b, { seconds: 8 })
+    assert.ok(r.kneeStance.p50 >= 15 && r.kneeStance.p50 <= 20, `stance knee ${r.kneeStance.p50} (seed ${seed})`)
     assert.ok(r.kneeSwingMax > 50 && r.kneeSwingMax < 85, `knee in the swing ${r.kneeSwingMax}`)
     // 2026-12-16: 0.3 to 1.4 cm median, 1.2 to 6.3 cm p95 (a child's quick steps lag most)
     assert.ok(r.slideM.p50 < 0.02, `planted foot slide, median ${r.slideM.p50} m`)
@@ -53,7 +55,7 @@ test('every state on the anatomy: limits hold, the head turns at most the joint 
       phase += ((st.speed ?? 0) / 60) / 1.4
       const s = { phase, t: f / 60, ...st }
       poseInto(pose, b, s)
-      const yaw = pb.update(pose, { dt: 1 / 60, speed: st.speed ?? 0, lookYaw: st.lookYaw ?? 0, lookPitch: 0 })
+      const yaw = pb.update(pose, { ...s, dt: 1 / 60, speed: st.speed ?? 0, lookYaw: st.lookYaw ?? 0, lookPitch: 0 })
       assert.ok(pose.every(Number.isFinite), 'finite pose')
       assert.ok(Math.abs(yaw) <= HEAD_YAW + 0.02, 'head yaw ' + yaw)
       // (the neck turns to the walking limit within about half a second of a change of state)
@@ -66,6 +68,20 @@ test('every state on the anatomy: limits hold, the head turns at most the joint 
         assert.ok(pose[J.lToe * 3 + 1] < 0.05, 'seated foot on the ground ' + pose[J.lToe * 3 + 1])
       }
     }
+})
+
+test('the shoulders turn against the hips in both halves of the step', () => {
+  const b = bodyParams(11, { age: 35 })
+  const pb = createPersonBody(b)
+  const pose = new Float32Array(JOINT_COUNT * 3)
+  for (const phase of [0.25, 0.75]) {
+    const s = { phase, speed: b.pace, walk: 1, dt: 1 / 60 }
+    poseInto(pose, b, s)
+    pb.update(pose, s)
+    const side = phase === 0.25 ? 1 : -1
+    assert.ok(side * (pose[3 * J.rHip + 2] - pose[3 * J.lHip + 2]) > 0.05 * b.hipW)
+    assert.ok(side * (pose[3 * J.lShoulder + 2] - pose[3 * J.rShoulder + 2]) > 0.03 * b.shoulderW)
+  }
 })
 
 test('cost: a near body is well under a millisecond a frame (Node)', () => {

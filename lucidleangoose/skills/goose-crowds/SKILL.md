@@ -332,3 +332,14 @@ Test: `tests/person-body.test.js`.
   `CRUMBLE_SIZE`, with their signals divided by it. Do not scale twice.
 - A test that hard-codes a height (11 m, 3.8 m/s) breaks quietly in meaning even when it passes. Write thresholds as
   `x * L` and `v * sqrt(L)`.
+
+## Loaded stance and fast walks (2026-12-16)
+
+- For the near anatomy, use the planner's height in the leg's inverse kinematics during loaded stance.
+  Ease back to the actual trunk before toe-off. Using planned height all the way to lift-off increased
+  slip. Keep the planned foot angle in both cases. Give the faster swing more velocity feed-forward.
+- Move the hip and shoulder attachments with the planner's two transverse axes before solving contact.
+  Turning the finished pose would move the planted feet.
+- Check both the catch and slip. In 42 fast walks, mean catch share fell from 2.88% to 0.31% but at
+  1.4 times pace the median of the slip medians went from 34 to 42 mm. See
+  `docs/people-fast-walk-20261216.md`. Pass the same phase and sit weight to the body and the planner.

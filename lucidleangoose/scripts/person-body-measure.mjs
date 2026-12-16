@@ -102,9 +102,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
  * (the planner's clock: phase within the stance share), the world extent of the simulated contact point while it is
  * held (slip, m), the touchdowns in it (the contact made again after a break), the legs' mean vertical ground force
  * over the body weight (1: the legs carry the body), the pelvis height against the planner's (sag, m: planner minus
- * simulation, mean). turn: rad/s. Record docs/ground-contact-20261216.md, section 8.
+ * simulation, mean). Falls and the catch's share of the weight include warm-up. turn: rad/s. Record
+ * docs/ground-contact-20261216.md, section 8.
  */
-export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5 } = {}) {
+export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, warm = 1.5, dt = 1 / 60 } = {}) {
   const v = speed ?? b.pace
   const pb = createPersonBody(b, solve === undefined ? {} : { solve })
   const pose = new Float32Array(JOINT_COUNT * 3)
@@ -112,7 +113,6 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
   // (the anatomy carries the body's mass on its trunk; the limbs' own weight loads their joints, not the ground)
   const M = pb.body.trunk.mass
   let x = 0, z = 0, h = 0, phase = b.phase0
-  const dt = 1 / 60
   const cur = [null, null], slips = [], slipsAll = [], tds = [], fy = [], sag = []
   const wasOn = [false, false]
   for (let f = 0; f < Math.round((warm + seconds) / dt); f++) {
@@ -167,6 +167,8 @@ export function measureContact(b, { seconds = 6, speed = null, turn = 0, solve, 
   const sorted = [...slips].sort((p, q) => p - q), all = [...slipsAll].sort((p, q) => p - q)
   return {
     stances: slips.length,
+    falls: pb.falls,
+    assist: +pb.assist.toFixed(5),
     slipP50: +sorted[Math.floor(sorted.length / 2)].toFixed(4),
     slipMax: +sorted[sorted.length - 1].toFixed(4),
     preSwingP50: +all[Math.floor(all.length / 2)].toFixed(4),
