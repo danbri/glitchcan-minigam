@@ -21,11 +21,15 @@ function fault(error) {
   console.error(error)
 }
 
-export async function start(name) {
+async function loadField(name) {
   const response = await fetch(name + '.json')
   if (!response.ok) throw Error('Field asset unavailable')
-  const doc = await response.json()
-  const actor = implicit(doc)
+  return response.json()
+}
+
+export async function start(name) {
+  const doc = await loadField(name)
+  let actor = implicit(doc)
   const scene = new Scene()
   scene.add(actor)
   const ape = name === 'ape'
@@ -35,7 +39,7 @@ export async function start(name) {
   const camera = new PerspectiveCamera(28, 1, 0.035, 80)
   const stage = await fieldStage(canvas, fault, { onLost: fault })
   const targets = ape ? [[0, 0.74, 0.07, 4.25], [0, 1.23, 0.56, 1.45], [0.36, 0.19, 0.43, 1.55]] :
-    [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14]]
+    [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14], [0.245, 0.493, 0.191, 0.66]]
   const orbit = el('orbit'), tilt = el('tilt'), speed = el('speed'), play = el('play')
   const channels = {}
   let reach, marker
@@ -68,7 +72,7 @@ export async function start(name) {
       side, point, base: structuredClone(doc.physics.anatomy) })
     sim = reach.sim
   }
-  let target = 0, velocity = 0, playing = false
+  let target = Number(el('target').value), velocity = 0, playing = false
   let last = 0, available = 0, dirty = true, steps = 0, statusTick = -1
   function pause(value) {
     playing = !value
@@ -102,6 +106,7 @@ export async function start(name) {
       actor.setChannels(crumbleChannels(sim, channels, doc.physics.channels.shapes))
       world.time = steps / 72
     }
+    if (!ape) canvas.setAttribute('aria-busy', 'true')
     stage.render(world, camera)
     if (!playing || steps - statusTick >= 6) {
       statusTick = steps
@@ -124,6 +129,7 @@ export async function start(name) {
         }
         last = now
         if (dirty) draw()
+        else if (!ape && canvas.hasAttribute('aria-busy')) canvas.removeAttribute('aria-busy')
       }
       requestAnimationFrame(frame)
     } catch (error) { fault(error) }
@@ -161,4 +167,12 @@ export async function start(name) {
   canvas.hidden = false
   el('controls').disabled = false
   requestAnimationFrame(frame)
+  if (!ape) return async function setLayer(id) {
+    const next = implicit(await loadField(id))
+    scene.remove(actor)
+    actor = next
+    world.crumble.fieldProgram = actor.program
+    scene.add(actor)
+    dirty = true
+  }
 }

@@ -235,6 +235,32 @@ is separate. Principal muscle shapes follow the bones, and narrower
 paths indicate tendons. Selected fat volumes change the contour over
 the muscle layer. The outer study blends a subset of these volumes.
 
+### Follow a joint through the layers
+
+Open the [bent knee](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=knee),
+[palm](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=palm)
+or [heel](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=fat&focus=foot).
+Choose **Start 3D**. Drag to turn and change **Layer** to compare the
+same view. The drawings above work without WebGPU.
+
+In the first study a straight band passed behind the kneecap. With the
+right knee bent, this left a visible step. The quadriceps tendon now
+meets the upper pole of the patella. A shorter patellar ligament joins
+the lower pole to the tibia. Each layer uses the same patella. Cast 101
+parallel rays from the front in 1 mm steps over the central 100 mm of
+each knee. In the muscle field the largest depth change between adjacent
+hits fell from 12.55 to 0.65 mm on the bent knee. Each trace now crosses
+the two attachments in order, with the kneecap between. The regression
+test also checks that the patella lines up with the bone study within
+1 mm at the central ray. This tests surface continuity and registration.
+It cannot validate tracking as the joint flexes.
+
+The heel cord narrows above the ankle, then widens again at its insertion.
+The attachment follows the heel when the foot lifts. In the palm the
+four flexors fan out. The enlargements include the finger tendons and
+the pad on the inside of the knee. The soft layer over the chest follows
+the pectoral plane and the waist blends into the pelvis.
+
 The [chalk renderer](../../../scripts/figure-chalk.mjs) casts orthographic rays
 against the same field program that the studio compiles. Surface normals,
 depth changes and the nearest material determine highlights, chalk marks
@@ -258,6 +284,7 @@ Rebuild from lucidleangoose with Node 24 and the project dependencies.
 ```sh
 node scripts/figure-studies.mjs
 node --test --test-isolation=none tests/greeting.test.js
+CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 for view in skeleton muscle fat surface
 do
   node scripts/figure-chalk.mjs "$view" "docs/studies/05-figures/$view.png" 1080

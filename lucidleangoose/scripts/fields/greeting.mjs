@@ -81,10 +81,11 @@ function figure(spec, view, defs) {
   }
   const skull = [cx, 0.934, 0.012]
   const face = (u, v, w) => plus(skull, [u, v, w])
+  const jaw = raised ? 1 : 0.88
   const head = [
     egg(face(0, 0.009, -0.005), [0.042, 0.054, 0.052], bonePaint),
-    egg(face(0, -0.022, 0.011), [0.034, 0.036, 0.038], bonePaint),
-    egg(face(0, -0.046, 0.024), [0.024, 0.014, 0.023], bonePaint),
+    egg(face(0, -0.022, 0.011), [0.034 * jaw, 0.036, 0.038], bonePaint),
+    egg(face(0, -0.046, 0.024), [0.022 * jaw, 0.014, 0.023], bonePaint),
     bone(face(0, 0.008, 0.046), face(0, -0.017, 0.057), 0.005, 0.006, bonePaint),
   ]
   const features = []
@@ -162,6 +163,15 @@ function figure(spec, view, defs) {
     const limb = (p, q, t, x = 0, z = 0) => plus(lerp(p, q, t), [x * s, 0, z])
     const thigh = (t, x, z) => limb(hip, knee, t, x, z)
     const shin = (t, x, z) => limb(knee, ankle, t, x, z)
+    // The same patella in every dissection. Keep its extensor attachments
+    // on the two poles even where the shin turns back under a flexed knee.
+    const patella = plus(knee, [0, 0, 0.025])
+    const upperPole = plus(patella, [0, 0.011, -0.001])
+    const lowerPole = plus(patella, [0, -0.011, -0.001])
+    // Rotate the rear of the foot with the lifted heel. The tendon insertion
+    // and the calcaneus must follow the same slope and toe-out as the sole.
+    const f = (x, y, z) => [ankle[0] + s * (x + z * 0.13), y + (free ? Math.max(0, (0.071 - z) * 0.19) : 0), ankle[2] + z]
+    const heel = f(0, 0.016, -0.013), ball = f(0, 0.011, 0.064)
     const arm = (t, x, z) => limb(shoulder, elbow, t, x, z)
     const fore = (t, x, z) => limb(elbow, wrist, t, x, z)
     const armParts = [], legParts = [], adipose = []
@@ -200,12 +210,15 @@ function figure(spec, view, defs) {
         else {
           region('Cheek' + side, 0.003, adipose.slice(0, 1))
           armParts.push(adipose[1])
-          pelvis.push(adipose[2], adipose[3])
+          pelvis.push(adipose[2])
+          torso.push(adipose[3])
           legParts.push(...adipose.slice(4))
         }
       }
       if (pads && !raised) {
-        torso.push(egg([cx + s * 0.039, cy - 0.077, 0.046], [0.036, 0.037, 0.03], fat, [0, s * 27, -s * 21]))
+        // Spread the pad across the pectoral plane, tapering toward the axilla.
+        torso.push(spindle([cx + s * 0.073, cy - 0.037, 0.028], [cx + s * 0.022, cy - 0.106, 0.06], 0.03, 0.021, fat))
+        torso.push(egg([cx + s * 0.042, cy - 0.09, 0.05], [0.036, 0.029, 0.026], fat, [-12, s * 20, -s * 16]))
         pelvis.push(egg(plus(hip, [s * 0.012, -0.009, -0.01]), [0.044, 0.063, 0.05], fat))
       }
       // Deltoid, elbow flexors and extensors. The origin moves on the clavicle.
@@ -225,16 +238,21 @@ function figure(spec, view, defs) {
       legParts.push(spindle(thigh(-0.19, 0.019), thigh(0.89, 0.012, 0.01), 0.024, 0.03, body))
       legParts.push(spindle(thigh(0.46, -0.015, 0.01), thigh(0.988, -0.013, 0.015), 0.019, 0.023, body))
       legParts.push(spindle(thigh(-0.18, -0.003, -0.026), thigh(0.92, 0, -0.012), 0.032, 0.026, bare ? clay : deep))
-      legParts.push(bone(thigh(0.84, 0, 0.024), shin(0.12, 0, 0.021), 0.012, 0.006, tendon))
+      legParts.push(bone(thigh(0.84, 0, 0.024), upperPole, 0.012, 0.007, tendon))
+      legParts.push(bone(lowerPole, shin(0.12, 0, 0.021), 0.0065, 0.006, tendon))
       legParts.push(bone(thigh(0.85), shin(0.13), 0.022, 0.022, body))
       legParts.push(bone(shin(0.09), ankle, 0.022, 0.015, body))
       for (const r of [-1, 1]) {
         legParts.push(spindle(shin(0.015, r * 0.011, -0.006), shin(r < 0 ? 0.68 : 0.57, r * 0.007, -0.024), 0.021, 0.025, body))
       }
       legParts.push(spindle(shin(0.1, 0.014, 0.004), shin(0.82, 0.005, 0.005), 0.012, 0.014, body))
-      legParts.push(bone(shin(0.47, 0, -0.022), plus(ankle, [0, -0.019, -0.023]), 0.012, 0.006, tendon))
+      // The broad junction of calf and tendon narrows above the heel,
+      // then widens again against the back of the heel bone.
+      const achilles = shin(0.89, 0, -0.021)
+      legParts.push(bone(shin(0.47, 0, -0.027), achilles, 0.011, 0.004, tendon))
+      legParts.push(bone(achilles, f(0, 0.021, -0.029), 0.004, 0.006, tendon))
     }
-    legParts.push(egg(shin(0.002, 0, skeleton ? 0.02 : 0.025), [0.012, 0.015, 0.006], bonePaint))
+    legParts.push(egg(patella, [0.012, 0.015, 0.006], bonePaint))
     for (const r of [-1, 1]) legParts.push(egg(shin(r === 1 ? 1.02 : 0.98, r * 0.013), [0.006, 0.009, 0.009], bonePaint))
     region('Arm' + side, bare ? 0.013 : 0.003, armParts)
     region('Leg' + side, bare ? 0.011 : 0.003, legParts)
@@ -265,16 +283,20 @@ function figure(spec, view, defs) {
     palm.push(bone(hand(0.009, 0.014, 0.003), thumb, skeleton ? 0.004 : 0.008, skeleton ? 0.003 : 0.006, bonePaint))
     palm.push(bone(thumb, hand(up ? 0.042 : 0.03, 0.055, 0.014), skeleton ? 0.003 : 0.006, skeleton ? 0.002 : 0.005, bonePaint))
     if (pads) palm.push(spindle(hand(-0.009, 0.002, 0.004), hand(-0.014, 0.05, 0.005), 0.007, 0.009, fat))
-    if (!skeleton && !bare) region('Flexors' + side, 0.001, [-1.5, -0.5, 0.5, 1.5].map(i =>
-      bone(hand(i * 0.003, -0.006, 0.013), hand(i * 0.011, 0.05, 0.007), 0.0015, 0.0014, cord)))
+    if (!skeleton && !bare) region('Flexors' + side, 0.001, [-1.5, -0.5, 0.5, 1.5].flatMap(i => {
+      const fan = hand(i * 0.0075, 0.026, 0.012 - Math.abs(i) * 0.001)
+      return [
+        bone(hand(i * 0.003, -0.006, 0.013), fan, 0.0015, 0.00135, cord),
+        bone(fan, hand(i * 0.011, 0.05, 0.006), 0.00135, 0.0012, cord),
+      ]
+    }))
     region('Palm' + side, 0.0027, palm)
     const foot = [], A = ankle
-    const f = (x, y, z) => [A[0] + s * (x + z * 0.13), y + (free ? Math.max(0, (0.071 - z) * 0.19) : 0), A[2] + z]
-    const heel = f(0, 0.016, -0.013), ball = f(0, 0.011, 0.064)
     foot.push(egg(heel, [0.017, 0.016, 0.021], bonePaint))
     foot.push(bone(heel, A, 0.014, 0.013, bonePaint))
     if (!skeleton) {
       foot.push(bone(A, ball, 0.016, 0.011, body))
+      foot.push(spindle(f(-0.006, 0.027, 0.001), f(-0.005, 0.015, 0.068), 0.016, 0.011, body))
       foot.push(egg(ball, [0.027, 0.011, 0.022], body, [0, s * 7.4, 0]))
     }
     for (let i = 0; i < 5; i++) {
@@ -289,6 +311,9 @@ function figure(spec, view, defs) {
     }
     region('Foot' + side, 0.002, foot)
   }
+  // Blend the waist with the pelvic volume. Keep the paired gluteal
+  // and hip pads together in their own region.
+  if (bare) torso.push(pelvis.shift())
   region('Pelvis', bare ? 0.017 : 0.006, pelvis)
   region('Torso', bare ? 0.019 : 0.006, torso)
   region('Abdominal', 0.004, abdominal)

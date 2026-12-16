@@ -103,12 +103,12 @@ for (const x of [-0.465, -0.195, 0.235, 0.399]) {
   }
 }
 draw({ model, u: 0.5, v: 0.5, w: 0.56, h: 0.93, x: -0.124, y: 0.91, z: 0, scale: 0.45 })
-draw({ model, keep: /Salute_(ArmR|PalmR)/, u: 0.13, v: 0.44, w: 0.209, h: 0.52,
+draw({ model, keep: /Salute_(ArmR|PalmR|FlexorsR)/, u: 0.13, v: 0.44, w: 0.209, h: 0.52,
   x: -0.809, y: 1.631, z: 0.15, scale: 1.3, yaw: 33, pitch: -5, fade: true })
 draw({ model, keep: /Rest_(LegL|FootL)/, u: 0.851, v: 0.714, w: 0.252, h: 0.357,
   x: 0.405, y: 0.115, z: 0.031, scale: 1.1, yaw: 73, pitch: 13, fade: true })
-draw({ model, keep: /Rest_LegR/, u: 0.837, v: 0.31, w: 0.202, h: 0.356,
-  x: 0.24, y: 0.5, z: 0.19, scale: 1.0, yaw: -59, pitch: 4, fade: true })
+draw({ model, keep: /Rest_(LegR|FatR)/, u: 0.837, v: 0.31, w: 0.202, h: 0.356,
+  x: 0.245, y: 0.5, z: 0.19, scale: 1.0, yaw: 48, pitch: 4, fade: true })
 
 // A deterministic warm laid paper, dark chalk, red earth and the high lights.
 const rgb = Buffer.alloc(H * (3 * W + 1))
