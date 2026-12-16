@@ -594,7 +594,25 @@ export class VoiceCore {
     g.turb = K.aspGain * abduct * vg * Math.sqrt(Ag / 0.3)
     // Supraglottal turbulence at the constriction exit: v^3 sqrt(A).
     const wideGate = m < AIR.wide ? 1 - m / AIR.wide : 0
-    const jet = m > 1e-4 ? P ** 1.5 * Math.sqrt(m / AIR.ref) * wideGate : 0
+    let jet = m > 1e-4 ? P ** 1.5 * Math.sqrt(m / AIR.ref) * wideGate : 0
+    // A lip jet (/f v/, /p b/ release) is made at the lips only: its pressure drop is the share left by any narrower
+    // constriction behind them (two orifices in series), and it is radiated outside. With the narrowest area taken
+    // anywhere, the /f/ noise was injected at the tongue tip in a /z f/ transition, 20 dB over the steady /f/ in
+    // 1-3.4 kHz ("maze failed" heard as "make"). K.lipJet blends old (0) and new (1). Skill: "Fricatives and glides".
+    let lipOut = false
+    if (c.lips && K.lipJet > 0) {
+      const k = Math.max(1, Math.round(1 / sectionLength(this.fs)))
+      let a1 = 1e9
+      let a2 = 1e9
+      for (let i = start; i < this.n - k; i++) a1 = Math.min(a1, c.areas[i])
+      for (let i = this.n - k; i < this.n; i++) a2 = Math.min(a2, c.areas[i])
+      a1 = Math.max(0, a1) + Math.max(0, c.velum)
+      const share = a1 * a1 + a2 * a2 > 0 ? (a1 * a1) / (a1 * a1 + a2 * a2) : 0
+      const gate2 = a2 < AIR.wide ? 1 - a2 / AIR.wide : 0
+      const jl = a2 > 1e-4 ? (P * share) ** 1.5 * Math.sqrt(a2 / AIR.ref) * gate2 : 0
+      jet = jet * (1 - K.lipJet) + jl * K.lipJet
+      lipOut = true
+    }
     this.fric.gain = c.fricGain * jet
     // Sibilants: the jet strikes the lower incisors, about 0.8 cm behind the
     // lip opening, and most noise is made there (obstacle source, Shadle 1985).
@@ -603,7 +621,7 @@ export class VoiceCore {
     // A jet out of the lips (/f/, /v/, /p/ release) makes its noise outside the
     // tract and radiates directly; injected into the tiny lip section it came
     // out 30 dB too weak (scaled twice by the lip area).
-    this.fric.outside = !!c.lips && m < 0.35
+    this.fric.outside = !!c.lips && (lipOut || m < 0.35)
     if (c.fricFreq !== this.fric.freq) {
       this.fric.freq = c.fricFreq
       this.fricLpK = 1 - Math.exp((-2 * Math.PI * Math.min(c.fricFreq, this.fs * 0.45)) / this.fs)

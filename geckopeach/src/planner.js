@@ -27,6 +27,7 @@ function nextUses(s) {
   if (c.manner === 'affr' || (c.manner === 'fric' && (c.place === 'postalveolar' || c.teeth))) keys.push(...LIPK)
   return keys
 }
+const FRIC_GAIN = { F: 'fGain', V: 'vGain', S: 'sGain', Z: 'zGain' }
 const VOT_PLACE = { labial: 0.7, alveolar: 1, velar: 1.1 }
 // Velar fronting (coarticulation): /k g ng/ next to a front vowel close further forward, so the release excites
 // a shorter front cavity. CMU ARCTIC /k/ bursts before /i I e E ae/ peak at 3.0-3.2 kHz (b24 dominant), before back
@@ -60,10 +61,24 @@ export const GESTURE_KNOBS = {
   rDeg: 0.7,
   rLipAp: 0.6,
   rLipLen: 0.13,
+  // Glides /w y/ (CMU ARCTIC bdl and slt, mid-glide F1/F2; skill: "Glides"): lip aperture and length, tongue body place
+  // and degree; the lead of the gesture when no vowel precedes; the duration factor.
+  wLipAp: 0.35,
+  wLipLen: 0.13,
+  wBodyPlace: 0.63,
+  wBodyDeg: 0.35,
+  yBodyPlace: 0.73,
+  yBodyDeg: 0.4,
+  glideLead: 0.02,
+  glideDur: 1,
+  contactAfterC: 0, // a stop or nasal after a fricative leads by this times its time-to-contact (0: closureLead only)
+  glideRelease: 0, // the glide's lips and body are released this share of the glide before its end
+  glideVowelLead: 0.4, // the next vowel's tongue body starts this share of the glide before its end (as /l r/)
 }
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
+  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.55, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5],
 }
 const GK = GESTURE_KNOBS
 const shareOf = (v) => (v.stress === 0 || v.word.func ? GK.contactShareWeak : GK.contactShare)
@@ -224,6 +239,8 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (i > lastV && lastV >= 0) d *= 1.3
         if (CONS[s.p]?.manner === 'fric') d *= K.fricDur
         if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
+        if (CONS[s.p]?.glide) d *= GK.glideDur
+        if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
         // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
@@ -327,7 +344,7 @@ export function plan(phrases, voice, table, opts = {}) {
       // The body leads; after /h/ the tract takes the vowel during the /h/.
       let lead = LEAD_BODY
       if (s.prev && s.prev.p === 'HH') lead = s.prev.dur + (!s.prev.prev || s.prev.prev.phrase !== s.prev.phrase ? K.hLead : 0)
-      else if (s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx') lead = Math.min(lead, s.prev.dur * 0.4)
+      else if (s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'approx') lead = Math.min(lead, s.prev.dur * (CONS[s.prev.p].glide ? GK.glideVowelLead : 0.4))
       // After a back-vowel velar the body holds its raised shape to the release (velarShape), or the pinch is gone.
       else if (s.prev && CONS[s.prev.p]?.place === 'velar' && !FRONT.has(s.p) && GK.velarRelax > 0) lead = 0.01
       add(t0 - lead, 1, { a: pick(tgt, Q) })
@@ -373,7 +390,9 @@ export function plan(phrases, voice, table, opts = {}) {
     const spec = spectrum(c.place, fs)
     // /t d/ release noise has its own peak gain: through the /s/ peak (+12 dB at 3.8 kHz) it was 8-12 dB over CMU
     // ARCTIC bdl at 2.5-7 kHz (skill: "Stops").
-    if (c.manner === 'stop' && c.place === 'alveolar') Object.assign(spec, { pkDb: K.alvStopPkDb, lpHz: K.alvStopLp * fs })
+    if (s.p === 'F') Object.assign(spec, { fricFreq: K.fCornerHz * fs, pkHz: K.fPk * fs, pkDb: K.fPkDb, lpHz: K.fLp * fs })
+    if ((s.p === 'S' || s.p === 'Z') && K.sibExp !== 1) spec.pkHz = K.alvPk * Math.pow(fs, K.sibExp)
+    if (c.manner === 'stop' && c.place === 'alveolar') Object.assign(spec, { pkHz: K.alvStopPk * fs, pkDb: K.alvStopPkDb, lpHz: K.alvStopLp * fs })
     // /k g/ next to a front vowel: the burst peaks higher (bdl 2.5-3 kHz) than next to a back vowel (skill: "Stops").
     if (c.manner === 'stop' && frontVelar(c, s)) Object.assign(spec, { pkHz: K.velFrontPk * fs, pkDb: K.velFrontPkDb, lpHz: K.velFrontLp * fs })
     // Noise of a jet out of the lips (/f v/, /p b/ release) per voice (voices.js lipNoise): the woman's /f p v/ were
@@ -394,7 +413,16 @@ export function plan(phrases, voice, table, opts = {}) {
     // segment start. With closureLead 0.02 s alone it came 10-30 ms inside the silent closure.
     const pv = s.prev && s.prev.isV && s.prev.phrase === s.phrase ? s.prev : null
     const lipFrom = pv ? vowelTargets(table, DIPHTHONGS[pv.p]?.[1] || pv.p).lipAp : 1.4
-    const leadFor = (g) => (phraseInit ? K.initLead : Math.max(K.closureLead * (body ? 1.5 : 1), pv ? Math.min(GK.contact * contactTime(g, lipFrom), shareOf(pv) * pv.dur) : 0))
+    // After a fricative made by another articulator (the same one is kept by nextUses): contactAfterC times the time-to-contact, within contactShare of that consonant,
+    // so the closure is made before the consonant's own constriction is released. With closureLead alone the tract
+    // opened for 10-20 ms between /z/ and /k/ ("breeze came": a voiced palatal flash, heard as "bridge").
+    const ARTIC = { labial: 'lips', labiodental: 'lips', dental: 'tip', alveolar: 'tip', postalveolar: 'tip', palatal: 'body', velar: 'body' }
+    const pcC = s.prev && CONS[s.prev.p]
+    const pc = !pv && pcC && s.prev.phrase === s.phrase && pcC.manner === 'fric' && ARTIC[pcC.place] !== ARTIC[c.place] ? s.prev : null
+    const leadFor = (g) =>
+      phraseInit
+        ? K.initLead
+        : Math.max(K.closureLead * (body ? 1.5 : 1), pv ? Math.min(GK.contact * contactTime(g, lipFrom), shareOf(pv) * pv.dur) : pc && GK.contactAfterC > 0 ? Math.min(GK.contactAfterC * contactTime(g, lipFrom), GK.contactShare * pc.dur) : 0)
     const initLead = phraseInit ? K.initLead : K.closureLead * (body ? 1.5 : 1)
     const voicedNext = s.next && (s.next.isV || (CONS[s.next.p] && CONS[s.next.p].voiced))
     if (c.manner === 'stop' || c.manner === 'affr') {
@@ -423,7 +451,7 @@ export function plan(phrases, voice, table, opts = {}) {
       if (c.manner === 'affr') {
         rel = t0 + s.dur * K.affrRel
         const f = constriction(c, K.affrDeg)
-        add(rel, 2, { a: { ...f.on, lipAp: 0.9, lipLen: 0.1 } })
+        add(rel, 2, { a: { ...f.on, lipAp: 0.9, lipLen: K.shLipLen } })
         add(rel, 2, { s: { fricGain: c.gain * K.affrGain, voicing: c.voiced ? K.vFricVoicing : 0, abduct: c.voiced ? K.vFricAbduct : K.fricAbduct } })
       }
       add(tr, 2, { a: off(g) })
@@ -453,9 +481,9 @@ export function plan(phrases, voice, table, opts = {}) {
       // Lips: /sh zh/ protrude; /s z/ keep at least a medium opening even before
       // /u/, or the teeth source radiates through a 0.3 cm^2 hole and /su/
       // turned into /hu/ (lips anticipating /u/ fully).
-      const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: 0.1 } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
+      const extra = c.place === 'postalveolar' ? { lipAp: 0.9, lipLen: K.shLipLen } : c.teeth ? { lipAp: Math.max(relLips.lipAp, K.sLips) } : {}
       // The constriction is formed when the noise starts, not 30 ms later.
-      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN
+      const gain = c.gain * (c.teeth ? 1 : K.nonSibGain) * lipN * (FRIC_GAIN[s.p] ? K[FRIC_GAIN[s.p]] : 1)
       // /th dh/: the tongue tip needs about 48 ms to reach a constriction (OMEGA.tipDeg); with the plain lead
       // /dh/ stayed at 0.07 cm^2 (finding 4 of the comprehension audit).
       // Phrase-initial: the constriction is made in the silence before the air flows. With the plain lead the
@@ -506,9 +534,9 @@ export function plan(phrases, voice, table, opts = {}) {
         add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
       } else {
         const tgt = vowelTargets(table, c.glide)
-        const extra = c.place === 'labial' ? { lipAp: 0.35, lipLen: 0.13, bodyPlace: 0.63, bodyDeg: 0.35 } : { bodyPlace: 0.73, bodyDeg: 0.4 }
-        add(t0 - aLead(0.02), 2, { a: { ...tgt, ...extra } })
-        add(t1, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
+        const extra = c.place === 'labial' ? { lipAp: GK.wLipAp, lipLen: GK.wLipLen, bodyPlace: GK.wBodyPlace, bodyDeg: GK.wBodyDeg } : { bodyPlace: GK.yBodyPlace, bodyDeg: GK.yBodyDeg }
+        add(t0 - aLead(GK.glideLead), 2, { a: { ...tgt, ...extra } })
+        add(t1 - GK.glideRelease * s.dur, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
       }
       continue
     }

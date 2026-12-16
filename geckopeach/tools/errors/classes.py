@@ -10,9 +10,14 @@ sys.path.insert(0, os.path.join(repo, 'geckopeach'))
 from harness.text import normalise
 
 LEX = {}
+# An exact entry wins over one whose apostrophe was dropped ("u's" Y UW1 Z came before "us" AH1 S and was taken).
 for line in open(os.path.join(repo, 'geckopeach/data/cmudict.txt')):
     p = line.split()
-    if p and '(' not in p[0]:
+    if p and '(' not in p[0] and "'" not in p[0]:
+        LEX.setdefault(p[0], p[1:])
+for line in open(os.path.join(repo, 'geckopeach/data/cmudict.txt')):
+    p = line.split()
+    if p and '(' not in p[0] and "'" in p[0]:
         LEX.setdefault(p[0].replace("'", ''), p[1:])
 
 M = json.load(open(os.path.join(d, 'manifest.json')))
