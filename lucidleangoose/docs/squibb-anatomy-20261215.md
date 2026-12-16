@@ -547,3 +547,13 @@ Flight pose (patrol and rooftop far views; the field pass alone, `scripts/crumbl
 channels at eight phases, power 0.3), before and after:
 ![pose strip before](img/squibb-pose-strip-before-20261216.jpg)
 ![pose strip after](img/squibb-pose-strip-after-20261216.jpg)
+
+The field pass alone draws the thin sails in pieces at this distance (the page thickens membranes to its cells; this
+script does not); the bones show the stroke. After, the wing goes lower (frames 4/8 and 5/8 below the belly) and
+the bottom comes later in the cycle; the root sits 0.2 m further back. The muscle strip: before, the bottom is at
+phase 0.5 to 0.62 and the wing is back up by 0.75; after, the wing goes down through 0.75 (-22 degrees) and comes
+up in the last quarter.
+
+Not done: a "mass" layer in the anatomy panel (the CoM and part masses as a panel layer). It needs a new layer
+letter in the shared panel, compositor and URL code (anatomy-view.js, compositor.js 'bsfmj'); the markers here are
+an overlay drawn by the capture script.
