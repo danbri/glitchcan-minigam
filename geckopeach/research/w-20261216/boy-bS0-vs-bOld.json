@@ -1,0 +1,26 @@
+{
+ "boy|whisper-small|clean": [
+  24.43,
+  24.17,
+  -0.25,
+  0.86
+ ],
+ "boy|whisper-small|tel": [
+  32.06,
+  31.81,
+  -0.25,
+  1.18
+ ],
+ "boy|parakeet-tdt|clean": [
+  15.27,
+  14.25,
+  -1.02,
+  0.8
+ ],
+ "boy|parakeet-tdt|tel": [
+  24.17,
+  26.21,
+  2.04,
+  1.35
+ ]
+}
