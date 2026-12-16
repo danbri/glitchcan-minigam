@@ -105,7 +105,7 @@ The mind (`apeMind`), each step:
 ## 4. Squibb: flight (flyer.js) and pilot
 
 Flight model (point mass with attitude): mass 1800 kg, wing area 60 m2, CL max 1.6, CD0 0.035, induced drag k 0.06,
-thrust 0.45 of his weight at full power, beat 1.4 Hz, roll rate 2.4 rad/s, air 1.2 kg/m3. Dynamic pressure counts the
+thrust 0.45 of his weight at full power, beat 0.9 Hz (1.4 Hz until 2026-12-16, section 14), roll rate 2.4 rad/s, air 1.2 kg/m3. Dynamic pressure counts the
 air from the beat (`(power x flapSpeed)^2`), so he can climb slowly; lift is tilted by the bank angle about the
 airpath, so he turns by banking; stall speed 17.5 m/s level; tightest turn (lift limited at 4 g) 33 m at 30 m/s, 42 m at 40 m/s.
 The autopilot turns a wanted acceleration into bank, CL and power; `steer()` separates the turn from the speed (a
