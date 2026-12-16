@@ -35,6 +35,7 @@ export function fieldDevice(program, fieldMode, flipped = false) {
     count: 0,
   }
   const traffic = { ...counters }
+  const rest = { data: null, bytes: 0, writes: 0 }
   const device = {
     createBuffer({ size, label }) {
       const key = {
@@ -45,8 +46,8 @@ export function fieldDevice(program, fieldMode, flipped = false) {
       }[label]
       // the rest frames (field-rest.js) are the compile's rest pose, not a record of the pose now: kept apart
       if (label === 'Field rest frames') {
-        const data = new Float32Array(size / 4)
-        return { key: null, data, destroy: noop }
+        rest.data = new Float32Array(size / 4)
+        return { key: null, data: rest.data, destroy: noop }
       }
       buffers[key] = new Float32Array(size / 4)
       return {
@@ -59,7 +60,11 @@ export function fieldDevice(program, fieldMode, flipped = false) {
     createBindGroup: ({ entries }) => entries,
     queue: {
       writeBuffer({ key, data: own }, offset, data, start = 0, n = data.length - start) {
-        if (own) return own.set(data.subarray(start, start + n), offset / 4)
+        if (own) {
+          rest.bytes += n * 4
+          rest.writes++
+          return own.set(data.subarray(start, start + n), offset / 4)
+        }
         buffers[key].set(data.subarray(start, start + n), offset / 4)
         traffic[key] += n * 4
         traffic.writes++
@@ -91,8 +96,10 @@ export function fieldDevice(program, fieldMode, flipped = false) {
   return {
     buffers,
     traffic,
+    rest,
     render({ state, clip }) {
       Object.assign(traffic, counters)
+      rest.bytes = rest.writes = 0
       batch.encode(encoder, state, clip)
       batch.draw(pass)
       return traffic

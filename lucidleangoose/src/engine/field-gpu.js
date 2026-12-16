@@ -9,7 +9,7 @@ import { Frustum, Matrix4, PerspectiveCamera, Vector3, WebGPUCoordinateSystem } 
 import { fieldShaderSource, portableFieldShaderSource } from './field-shader.js'
 import { materialVersion } from './materials.js'
 import { compileField } from './field-program.js'
-import { residentRecords } from './field-residency.js'
+import { dirtySpans, residentRecords } from './field-residency.js'
 import { packBounds, packPrimitive } from './field-portable.js'
 import { chooseFields, fieldPreference } from './field-mode.js'
 import { createCalderaGPU } from '../worlds/gpu-caldera.js'
@@ -191,7 +191,9 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   const stride = portable ? 32 : 12
-  const primitives = residentRecords(program.count, 24)
+  // A sparse actor can alternate a few moving groups with large hidden
+  // layers. Allow up to twelve spans on large primitive tables only.
+  const primitives = residentRecords(program.count, 24, program.count >= 256 ? 12 : 4)
   const regions = residentRecords(program.groups.length, stride)
   const data = primitives.data,
     meta = regions.data
@@ -204,7 +206,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   const restData = new Float32Array(program.count * 8)
   const rests = make(restData.byteLength, 'Field rest frames')
   const restOf = new Array(program.count)
-  let restDirty = false
+  const restWrites = dirtySpans(restData, 8)
   const ranges = make(meta.byteLength, 'Local Boolean operations')
   const boxBytes = 96
   const boxes = portable ? null : make(program.groups.length * boxBytes, 'Computed ray intervals')
@@ -278,18 +280,6 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
     // pixels: the field target's pixels a radian (level of detail by screen size: program.minPixels, the scene
     // document's lod.minPixels; a region whose bounds' diameter projects under it is not drawn)
     encode(encoder, state, clip, many = null, pixels = 0) {
-      if (portable && clip) {
-        // Reconstruct unnormalized directions in local space with the eye
-        // removed before converting to f32. Includes mirrored and scaled actors.
-        extended.set(state)
-        unproject.copy(clip).invert()
-        rays
-          .makeTranslation(-state[16], -state[17], -state[18])
-          .multiply(unproject)
-          .toArray(extended, 36)
-      }
-      else if (portable) extended.set(state)
-      device.queue.writeBuffer(uniforms, 0, extended ?? state)
       // Frustum planes in actor coordinates. Bounds include the outward
       // smooth-union margin, so a joint just inside the frame survives.
       if (clip) planes.setFromProjectionMatrix(clip, WebGPUCoordinateSystem)
@@ -332,7 +322,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
           if (s.rest && restOf[slot] !== s) {
             restOf[slot] = s
             restData.set(s.rest, slot * 8)
-            restDirty = true
+            restWrites.mark(slot * 8)
           }
           if (!primitives.needsPack(slot++, s, s.version)) continue
           if (s.type === 'taper' || s.type === 'cone' || s.type === 'membrane' || s.type === 'bell') {
@@ -364,11 +354,20 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
         if (count && instances) device.queue.writeBuffer(fleet, 0, poses, 0, FLEET_HEADER + instances * poseFloats(portable))
       }
       if (!count) return
-      primitives.flush(device.queue, shapes)
-      if (restDirty) {
-        device.queue.writeBuffer(rests, 0, restData)
-        restDirty = false
+      if (portable && clip) {
+        // Reconstruct unnormalized directions in local space with the eye
+        // removed before converting to f32. Includes mirrored and scaled actors.
+        extended.set(state)
+        unproject.copy(clip).invert()
+        rays
+          .makeTranslation(-state[16], -state[17], -state[18])
+          .multiply(unproject)
+          .toArray(extended, 36)
       }
+      else if (portable) extended.set(state)
+      device.queue.writeBuffer(uniforms, 0, extended ?? state)
+      primitives.flush(device.queue, shapes)
+      restWrites.flush(device.queue, rests)
       const changed = regions.flush(device.queue, ranges)
       // A soft body solved on the GPU (characters/soft-runner.js) writes its primitives' records after the
       // CPU's, so the ray intervals below are prepared from the solved records, for every region.

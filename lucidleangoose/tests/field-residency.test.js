@@ -114,6 +114,29 @@ test('Sparse upload merging keeps the full mirror coherent in at most four write
   }
 })
 
+test('Large sparse poses keep the eleven largest gaps and still send dense edits in one write', () => {
+  const pool = residentRecords(720, 24, 12)
+  const mirror = new Float32Array(pool.data.length)
+  const writes = []
+  const queue = { writeBuffer(_, offset, data, start, length) {
+    mirror.set(data.subarray(start, start + length), offset / 4)
+    writes.push(length / 24)
+  } }
+  function edit(i, step) {
+    assert.ok(pool.needsPack(i, i + 1, step))
+    pool.data[i * 24] = step
+  }
+  for (const i of [0, 10, 60, 110, 160, 210, 260, 310, 360, 410, 460, 510, 560, 580]) edit(i, 1)
+  pool.flush(queue, null)
+  assert.deepEqual(writes, [11, ...Array(10).fill(1), 21])
+  assert.deepEqual(mirror, pool.data)
+  writes.length = 0
+  for (let i = 0; i < 720; i++) edit(i, 2)
+  pool.flush(queue, null)
+  assert.deepEqual(writes, [720])
+  assert.deepEqual(mirror, pool.data)
+})
+
 test('Standard interval preparation binds only workgroups spanning a sparse edit', (t) => {
   const p = compileField({
     fieldVersion: 1,
@@ -177,18 +200,25 @@ for (const mode of ['portable', 'standard']) {
       const p = compileField(document)
       const d = device(t, p, mode)
       assert.equal(d.render(close).count, 1)
+      assert.equal(d.rest.bytes, 2 * 32)
+      assert.equal(d.rest.writes, 1)
       assert.equal(d.buffers.regions[8], 1)
       assert.equal(d.traffic.shapes, 2 * 96)
       assert.equal(d.render(all).count, 3)
       assert.equal(d.buffers.regions[2 * stride + 8], 3)
+      const original = d.rest.data.slice()
       assert.equal(d.render(away).draws, 0)
+      assert.equal(d.traffic.writes, 0)
       assert.equal(d.render(close).shapes, 0)
       p.update({ lift: 0.25 })
       assert.equal(d.render(close).writes, 1)
       assert.equal(d.render(all).shapes, 96)
       assert.equal(d.buffers.shapes[1], 0.25)
+      assert.equal(d.rest.bytes, 0)
       p.setLayerVisible('/Sweep', false)
       d.render(all)
+      assert.equal(d.rest.bytes, 32)
+      assert.deepEqual(d.rest.data.slice(8, 16), original.slice(16, 24))
       assert.equal(d.buffers.regions[stride + 9], 1)
       assert.equal(d.buffers.shapes[24 + 3], 3) // Box replacing sweep
       assert.equal(d.buffers.shapes[24 + 20], 0) // Tip no longer present
@@ -201,6 +231,8 @@ for (const mode of ['portable', 'standard']) {
       p.setLayerVisible('/Sweep', true)
       p.setLayerSolo(null)
       d.render(all)
+      assert.equal(d.rest.bytes, 32)
+      assert.deepEqual(d.rest.data, original)
       const fresh = device(t, compileField({ ...document, channels: structuredClone(p.signals) }), mode)
       fresh.render(all)
       assert.deepEqual(d.buffers, fresh.buffers)
