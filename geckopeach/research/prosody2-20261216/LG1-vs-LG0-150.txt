@@ -1,0 +1,18 @@
+== man  mean +0.74  FAIL  UTMOS22 missing
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean   8.2 ->   8.5   +0.3 ± 0.5
+  parakeet tel    10.8 ->  10.7   -0.2 ± 0.7
+  moonshin clean  23.7 ->  24.3   +0.6 ± 1.3
+  moonshin tel    30.1 ->  32.5   +2.5 ± 1.1  WORSE>2SE
+  hubert-l clean  22.9 ->  24.3   +1.5 ± 1.0
+  hubert-l tel    26.3 ->  26.0   -0.3 ± 1.1
+== woman  mean -0.13  FAIL  UTMOS22 missing
+  whisper- clean missing
+  whisper- tel   missing
+  parakeet clean  12.1 ->  13.4   +1.3 ± 0.6  WORSE>2SE
+  parakeet tel    17.9 ->  17.8   -0.2 ± 0.7
+  moonshin clean  28.0 ->  27.8   -0.2 ± 0.7
+  moonshin tel    35.1 ->  35.4   +0.3 ± 1.0
+  hubert-l clean  23.2 ->  23.5   +0.3 ± 0.4
+  hubert-l tel    30.3 ->  28.1   -2.2 ± 0.5

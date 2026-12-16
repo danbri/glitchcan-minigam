@@ -1,0 +1,10 @@
+== boy  mean +0.83  FAIL  UTMOS22 3.211 -> 3.258 (+0.048 ± 0.005)
+  whisper- clean  24.2 ->  24.4   +0.3 ± 0.8
+  whisper- tel    31.6 ->  33.8   +2.3 ± 1.1  WORSE>2SE
+  parakeet clean  15.5 ->  16.3   +0.8 ± 1.1
+  parakeet tel    25.7 ->  25.7   +0.0 ± 1.6
+== girl  mean +0.45  pass  UTMOS22 3.170 -> 3.226 (+0.056 ± 0.005)
+  whisper- clean  23.4 ->  24.4   +1.0 ± 0.9
+  whisper- tel    32.8 ->  32.1   -0.8 ± 1.6
+  parakeet clean  15.8 ->  15.8   +0.0 ± 0.6
+  parakeet tel    27.0 ->  28.5   +1.5 ± 1.5
