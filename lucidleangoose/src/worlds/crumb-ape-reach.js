@@ -21,6 +21,7 @@ export function createApeReach({ hz, mode = 'feedback', side, point, base = stre
   const weight = 9.81 * body.trunk.mass
   const hand = sim.limb(name)
   const offset = [0, 0.006, 0.027]
+  const grip = { limb: name, segment: 2, t: 1, offset }
   const pad = sim.segmentPoint(name, 2, 1, offset)
   const loaded = l => !!l.contact && l.force[1] > 0.01 * weight
   const error = () => Math.hypot(pad[0] - point[0], pad[1] - point[1], pad[2] - point[2])
@@ -43,5 +44,5 @@ export function createApeReach({ hz, mode = 'feedback', side, point, base = stre
       }
     }
   }
-  return { sim, wb, tick, pad, error, name, weight, loaded }
+  return { sim, wb, tick, pad, grip, error, name, weight, loaded }
 }
