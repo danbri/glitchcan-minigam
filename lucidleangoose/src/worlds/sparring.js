@@ -6,11 +6,10 @@ import { createMelee, createSparring, packRoster, PACK, SPECIES } from './spar-p
 import { startCrumble } from './crumble.js'
 import { crumbleCHeight } from './crumble-c-body.js'
 import { followRig } from '../engine/cameras.js'
-import { sparDocument, sparPose } from './spar-body.js'
+import { sparDocument } from './spar-body.js'
 import { sparCoat } from './spar-coat.js'
 import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
-import { rateMemo } from '../engine/characters/anatomy-rig.js'
-import { foxAnatomy } from './fox-anatomy.js'
+import { createFoxBody } from './fox-body.js'
 
 // The bodies live in metres in one contact solver (spar-physics.js). Each owns its field
 // program, material anchors and model revision, so tuning one is independent.
@@ -60,6 +59,8 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   function animal(i) {
     let actor = actorOf(i)
     const id = foxId(i)
+    // its body: the shared tetrapod's anatomy, moved by goals from the fight's state (fox-body.js)
+    const body = createFoxBody(actor, { seed: i + 1 })
     const parent = world.add(id, new Group())
     const coat = sparCoat(i % 3 === 1 ? 1 : 0)
     const fur = world.add(id + 'Coat', new Group(), id, 'guardHairs')
@@ -95,8 +96,10 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       // the pack's coats at a quarter of the strands (seen from 10 to 30 m; seven full coats cost 3x the scene's CPU)
       if (coat.root.visible) coat.update(actor, channels, model.lucidState.params, program, lite || roster === 'crumble', roster === 'crumble' ? 4 : 1)
     }
-    function update() {
-      channels = sparPose(actor, model.lucidState.params)
+    // dt: the frame's time (the anatomy steps); 0 when only the field is redrawn (an edit, a rebind)
+    function update(dt = 0) {
+      if (dt) body.step(dt)
+      channels = body.channels(model.lucidState.params)
       model.setChannels(channels)
       align()
       inside.frame()
@@ -130,7 +133,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       }
       const next = implicit({ ...doc, meridianWorld: 'fox', sparringActor: i === 1 ? 'silver' : 'red' })
       const params = next.lucidState.params
-      const pose = sparPose(actor, params)
+      const pose = body.channels(params)
       next.setChannels(pose)
       setParams(i, params)
       model?.dispose()
@@ -145,14 +148,12 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
     // a pack fox's group is scaled 4 times, so the panel's parts are drawn at its size). A hit on the fox finds
     // this provider up its parent chain (anatomy-panel.js providerOf).
     const label = 'Fox ' + (i + 1) + ' · ' + (i % 3 === 1 ? 'silver' : 'red')
-    const memo = rateMemo()
     const inside = registerAnatomy(world, {
       id,
       name: label,
       height: 0.4,
       object: parent,
-      read: () =>
-        foxAnatomy(channels, { id, name: label, size: SPECIES[actor.species]?.size ?? 1, time: actor.time ?? clock, memo, mass: actor.mass }),
+      read: () => body.anatomy({ id, name: label, size: SPECIES[actor.species]?.size ?? 1 }),
       skins: () => [model?.program],
       hideSkin: (on) => {
         if (model) model.visible = !on
@@ -177,7 +178,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       update,
       // the body this fox draws in the current roster (the third and later foxes show only in the encounter)
       bind() {
-        actor = actorOf(i)
+        actor = body.actor = actorOf(i)
         parent.visible = roster === 'crumble' ? i < mob.foxes.length : i < 2
         if (!parent.visible) shade.root.visible = coat.root.visible = false
         else update()
@@ -186,6 +187,10 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
       getGraph: () => structuredClone(model.lucidDocument),
       get anatomy() {
         return model
+      },
+      /** Its simulated body (fox-body.js: sim, goals). */
+      get body() {
+        return body
       },
       get channels() {
         return channels
@@ -220,6 +225,8 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
           fatigue: actor.fatigue,
           impulse: sim.impact?.impulse ?? 0,
           tissue: channels.tissue,
+          // the anatomy's goals now (fox-body.js): gait, speed, crouch, stretch, curl, rear, reach, held, bite, limp
+          goals: { ...body.goals },
           opponent: roster === 'crumble' ? 'crumble' : i ? 'redFox' : 'silverFox',
           ...(roster === 'crumble' ? { mode: actor.mode, hurt: actor.hurt, bites: actor.bites } : {}),
         }
@@ -605,7 +612,7 @@ export function sparring(world, edits, viewpoint, match, { backdrop = true, lift
   world.animate((_, dt) => {
     clock += dt
     sim.step(dt)
-    for (const fox of all) if (fox.parent.visible) fox.update()
+    for (const fox of all) if (fox.parent.visible) fox.update(dt)
     if (roster === 'crumble') return
     const [a, b] = sim.actors
     reframe(dt, a.position, b.position)
