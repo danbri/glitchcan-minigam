@@ -1,0 +1,6 @@
+runs150/wbase render /home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/none.json woman
+runs150/wbase whisper-small
+runs150/wbase parakeet-tdt
+runs150/wbase moonshine-base
+runs150/wbase hubert-large
+runs150/wbase mos

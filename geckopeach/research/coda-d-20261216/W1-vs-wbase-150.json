@@ -1,0 +1,56 @@
+{
+ "woman|whisper-small|clean": [
+  18.36,
+  17.68,
+  -0.68,
+  0.49
+ ],
+ "woman|whisper-small|tel": [
+  23.65,
+  23.74,
+  0.09,
+  0.47
+ ],
+ "woman|parakeet-tdt|clean": [
+  11.36,
+  10.67,
+  -0.68,
+  0.43
+ ],
+ "woman|parakeet-tdt|tel": [
+  18.19,
+  18.45,
+  0.26,
+  0.35
+ ],
+ "woman|moonshine-base|clean": [
+  27.16,
+  27.33,
+  0.17,
+  0.52
+ ],
+ "woman|moonshine-base|tel": [
+  33.48,
+  33.9,
+  0.43,
+  0.81
+ ],
+ "woman|hubert-large|clean": [
+  23.06,
+  22.8,
+  -0.26,
+  0.19
+ ],
+ "woman|hubert-large|tel": [
+  29.46,
+  29.12,
+  -0.34,
+  0.4
+ ],
+ "woman|utmos22": [
+  3.526,
+  3.531,
+  0.005,
+  0.003
+ ]
+}

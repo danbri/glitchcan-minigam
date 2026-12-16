@@ -1220,7 +1220,9 @@ Record: docs/geckopeach-coda-d-20261216.md
 - Lesson: shutting the port for ALL obstruents after a nasal (V) made "and" a full /nd/ and "plunge" odd: +0.7/+1.7.
 - Lesson: a short open lip target (labRelAp 2 for 25 ms) opened rounded vowels: "books" > "box", "booth" > "both".
   1.5 for 15 ms is neutral. Release speed alone does not fix the /nb/ words; the port does.
-- Woman: every port variant cost UTMOS22 more than 2 SE or raised WER (her 50-sentence WER was worse in V, V2, V3, VL3).
+- Woman: the man's M1 cost her UTMOS22 2.3 SE; with the shut 20 ms after the nasal (`velumShutLead` -0.02, W1) it
+  passed: 50 sentences -0.10, 150 sentences -0.13, UTMOS22 +0.005. ADOPTED (voices.js woman `plan`). Both-judge stop
+  errors 23 -> 14; B/D/G 5/6/3 -> 2/4/3. Her 150-sentence base had no Whisper transcripts: `runs150/wbase` has them.
 - Screen with UTMOS22 first (render + UTMOS22, about 4 minutes for both voices), then the slow judges: 17 of 22
   variants stopped there.
 - Job queues: a wait loop `bash -c "while pgrep -f 'q.sh qa.txt' ..."` finds ITSELF (the pattern is in its own command

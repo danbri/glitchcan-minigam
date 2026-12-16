@@ -16,10 +16,12 @@ skill, "Coda /d/ and /b/ after a nasal".
 | knobs/*.json | the variants |
 | qa.txt, qb.txt | the job lists of the two queues |
 | runs/<variant>/ | 50-sentence transcripts (four judges), manifest, UTMOS22 (mos.json) |
-| runs150/<variant>/ | 150-sentence transcripts |
+| runs150/<variant>/ | 150-sentence transcripts (runs150/wbase: the woman base, all four judges, rendered from master here) |
 | *-vs-base-50.txt, *-vs-base-150.txt | the four-judge rule (`research/prosody2-20261216/cmp4.py`) |
 | *.stops.txt | stop error classes, both judges (`tools/errors/classes.py`, `stops.py classes`) |
-| clips/*.mp3 | before/after pairs, 64 kbps |
+| clips/*.mp3 | before/after pairs, 64 kbps (man: master vs M1; woman: master vs W1) |
+
+Adopted: M1 (knobs/S5.json) for the man, W1 (knobs/W1.json) for the woman, in voices.js `plan.CONS_KNOBS`.
 
 runs/base: master; its transcripts are those of research/stops2-20261216/runs/base (the Parakeet transcripts of a fresh
 render were byte-identical). runs150/base: man from research/stops2-20261216/runs150/L-mbase, woman Parakeet, Moonshine

@@ -1,0 +1,3 @@
+runs150/M1 parakeet-tdt
+runs150/M1 moonshine-base
+runs150/M1 mos

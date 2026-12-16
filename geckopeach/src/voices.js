@@ -29,7 +29,10 @@ export const VOICES = {
   // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) matches CMU ARCTIC slt; wall 2.4 (boy 1.6) won the
   // four-judge tie-break between slt's 1.6 and the old 4 (skill "Stops", "Woman voice bar").
   // (/s sh z t/ levels, voiced closures; wall was 4 with the one-pole voice bar, skill "Stops"). Why: the geckopeach skill, "Woman voice" and "Vowel geometry".
-  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 1.3, openR: 0.5, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 2.4, accent: 0.22 },
+  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 1.3, openR: 0.5, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 2.4, accent: 0.22,
+    // /b d g/ after a nasal (skill "Coda /d/ and /b/ after a nasal", 2026-12-16): as the man, the shut starts 20 ms after
+    // the nasal's end (10 ms cost her UTMOS22). 150 sentences: WER -0.13, UTMOS22 +0.005.
+    plan: { CONS_KNOBS: { velumShut: -1.5, velumShutOn: 2, velumShutFunc: 0, velumShutLead: -0.02, nasStopRel: 0.3 } } },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
   boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2 },

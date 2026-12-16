@@ -89,6 +89,7 @@ with paired SE. Tables: `<name>-vs-base-50.txt`.
 | V3 | V2, not function words | **-0.51** | -0.010 ± 0.005 DROP | +0.29 | -0.021 ± 0.006 DROP | fail (UTMOS22) |
 | VL3 | V3 + L15 | -0.22 | -0.010 ± 0.006 | +0.45 | -0.015 ± 0.007 DROP | weak |
 | M1 (= S5) | V3 with velumShutLead -0.01, nasStopRel 0.3 | **-0.45** | -0.002 ± 0.004 | (UTMOS22 -0.009 ± 0.004, -2.3 SE: not judged) | | **pass**, man |
+| W1 | V3 with velumShutLead -0.02, nasStopRel 0.3 | | | **-0.10** | -0.003 ± 0.003 | **pass**, woman |
 | M2 (= S6) | V3 with nasStopRel 0.3 | -0.19 (Parakeet, Moonshine only) | -0.007 ± 0.005 | (UTMOS22 -2.9 SE) | | weaker than M1 |
 
 M1, man, per cell: Whisper -0.5 ± 0.3 / -1.0 ± 0.6, Parakeet 0.0 / -0.5 ± 0.3, Moonshine -0.5 ± 0.3 / -0.3 ± 0.3,
@@ -122,23 +123,59 @@ reason and because no measure got worse.
   velumShutLead -0.01, nasStopRel 0.3`). Global defaults stay off. A render with the new voices.js is byte-identical
   to the M1 render.
 - `labRelAp` (the /b/ release before /r/ and rounded vowels): not adopted (L worse, L15 neutral).
-- Woman: no candidate so far; W1 (velumShutLead -0.02) is on the 150-sentence set now (section 6.1 follows).
+- Woman: W1 ADOPTED in `voices.js` woman `plan.CONS_KNOBS` (`velumShut -1.5, velumShutOn 2, velumShutFunc 0,
+  velumShutLead -0.02, nasStopRel 0.3`): the man's M1 with the shut 20 ms (not 10 ms) after the nasal's end. Her
+  M1 (= S5) cost UTMOS22 2.3 SE; W1 cost 1.0 SE in the screen. A render with the new voices.js is byte-identical to the
+  W1 render.
 
-## 7. Voiced-stop errors (both judges: Whisper and Parakeet agree the stop is wrong), 50 sentences, man
+### 6.1 Woman, W1
 
-| | B | D | G | all stops |
-|---|---|---|---|---|
-| base (master) | 1 | 5 | 1 | 17 of 482 |
-| M1 | 0 | 3 | 1 | 11 of 482 |
+50 sentences (`W1-vs-base-50.txt`): mean -0.10, pass, UTMOS22 3.530 -> 3.527 (-0.003 ± 0.003).
 
-Tables: `base-man.stops.txt`, `M1-man.stops.txt`. Words that changed (Whisper, clean): "broke" (was "wrote"), "dive"
+150 sentences (`W1-vs-wbase-150.txt`; base `runs150/wbase` rendered and judged here from master, because the woman
+Whisper transcripts of the 150-sentence base were missing):
+
+| judge | clean | telephone |
+|---|---|---|
+| Whisper small.en | 18.4 -> 17.7 (-0.7 ± 0.5) | 23.7 -> 23.7 (+0.1 ± 0.5) |
+| Parakeet-TDT | 11.4 -> 10.7 (-0.7 ± 0.4) | 18.2 -> 18.4 (+0.3 ± 0.4) |
+| Moonshine base | 27.2 -> 27.3 (+0.2 ± 0.5) | 33.5 -> 33.9 (+0.4 ± 0.8) |
+| HuBERT large | 23.1 -> 22.8 (-0.3 ± 0.2) | 29.5 -> 29.1 (-0.3 ± 0.4) |
+
+Mean -0.13, no cell worse by 2 SE, UTMOS22 3.526 -> 3.531 (+0.005 ± 0.003): pass.
+
+## 7. Voiced-stop errors (both judges: Whisper and Parakeet agree the stop is wrong), 50 sentences
+
+| voice | | B | D | G | all stops |
+|---|---|---|---|---|---|
+| man | base (master) | 1 | 5 | 1 | 17 of 482 |
+| man | M1 | 0 | 3 | 1 | 11 of 482 |
+| woman | base (master) | 5 | 6 | 3 | 23 of 482 |
+| woman | W1 | 2 | 4 | 3 | 14 of 482 |
+
+/g/ is unchanged (its errors are not after nasals; see the stops2 record). Tables: `base-man.stops.txt`,
+`M1-man.stops.txt`, `base-woman.stops.txt`, `W1-woman.stops.txt`. Man words that changed (Whisper, clean): "broke" (was "wrote"), "dive"
 (was "knife"), "stunned" (was "views on"); "parked truck" became "parked rock" (the /d/ of "parked" is now heard, the
 /t/ of "truck" lost).
 
-## 8. Clips (man, before = master, after = M1)
+## 8. Clips (before = master, after = M1 for the man, W1 for the woman)
 
 | sentence | before | after |
 |---|---|---|
 | The soft cushion broke the man's fall. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-broke-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-broke-after.mp3 |
 | The swan dive was far short of perfect. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-swan-dive-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-swan-dive-after.mp3 |
 | The beauty of the view stunned the young boy. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-stunned-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/man-stunned-after.mp3 |
+| woman: The soft cushion broke the man's fall. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/woman-broke-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/woman-broke-after.mp3 |
+| woman: The swan dive was far short of perfect. | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/woman-swan-dive-before.mp3 | https://danbri.github.io/glitchcan-minigam/geckopeach/research/coda-d-20261216/clips/woman-swan-dive-after.mp3 |
+
+Woman words that changed (50 sentences, clean): "broke" (Parakeet; was "rode"), "dive" (Whisper; was "knife"); "books"
+is now "loops" (was "whoops"), "stunned" now "views on" for Whisper (was right), "parked" now right, "truck" now "rock".
+
+## 9. Next
+
+- The engine's /d/ release is 13-27 dB stronger than ARCTIC in every context. With it, a faithful port shut costs
+  UTMOS22; weakening all /d/ releases may be the next step (judge with the four-judge rule; earlier work found the
+  judges like the loud release).
+- /b/ release speed before /r/ and rounded vowels is still 2-4 times slower than ARCTIC; labRelAp did not help.
+  A change of the lip articulator speed itself (OMEGA.lipAp) would touch every labial.
+- Woman /g/ (3 errors) is untouched.

@@ -1,0 +1,3 @@
+runs150/M1 render /home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S5.json man
+runs150/M1 whisper-small
+runs150/M1 hubert-large
