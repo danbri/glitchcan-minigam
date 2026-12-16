@@ -36,6 +36,8 @@ export class Engine {
     // The voice's own f0 (SOURCE_KNOBS rdF0 and creak are relative to it) and its creak at low phrase ends (voices.js).
     this.core.glottis.baseF0 = voice.f0
     this.core.glottis.creak = voice.creak ?? 0
+    // Per-voice Rd change with loudness (voices.js rdLoud; else SOURCE_KNOBS.rdLoud).
+    this.core.glottis.rdLoud = voice.rdLoud
     // Per-voice source-tract interaction (voices.js openR: glottal reflection at the flow peak; SOURCE_KNOBS.openR).
     if (voice.openR !== undefined) {
       const tube = this.core.tube || this.core

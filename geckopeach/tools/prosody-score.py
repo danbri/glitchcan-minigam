@@ -7,7 +7,8 @@
 `score` adds per-clip WERs (augments clean and tel; augment seed = sentence index) and UTMOS22 (clean) to
 <workdir>/scores.json (resumable; run several processes with different --judges: each writes its own
 scores-<judges>.json, and `table` reads them all). `table` prints, per condition and voice, the judge-mean WER clean
-and tel, each judge, UTMOS22, and the paired difference to --base with a bootstrap SE over sentences (2000 draws).
+and tel, each judge, UTMOS22, and the paired difference to --base with a bootstrap SE over sentences (2000 draws); --cells adds each judge x
+condition difference (the four-judge rule: reject a change that makes one cell worse by more than 2 SE).
 Method and results: the geckopeach skill, "Prosody from a teacher"; docs/geckopeach-text-to-control-20261215.md, s. 9.
 """
 import argparse
@@ -118,6 +119,18 @@ def table(a):
                 if c is not None and t is not None:
                     row[j] = [round(100 * c.mean(), 1), round(100 * t.mean(), 1)]
             print('%-5s %-6s | %s| %s' % (cond, voice, '| '.join(cells), '  '.join(per)))
+            if a.cells and cond != a.base:
+                # Four-judge rule: every judge x condition, paired difference to --base and its bootstrap SE.
+                cl = []
+                for j in JUDGES:
+                    for aug in AUGS:
+                        x, b = vec(cond, voice, j, aug, 'wer'), vec(a.base, voice, j, aug, 'wer')
+                        if x is None or b is None:
+                            continue
+                        d, se = diff(x, b)
+                        row.setdefault('cells', {})[j + '|' + aug] = [round(100 * d, 1), round(100 * se, 1)]
+                        cl.append('%s/%s %+.1f+-%.1f%s' % (j.split('-')[0][:5], aug, 100 * d, 100 * se, ' WORSE>2SE' if d > 2 * se and d > 0 else ''))
+                print('      cells: ' + '  '.join(cl))
             out.append(row)
     if a.json:
         json.dump(out, open(a.json, 'w'), indent=1)
@@ -132,6 +145,7 @@ def main():
     ap.add_argument('--conds', help='only these condition directories (comma list)')
     ap.add_argument('--base', default='A')
     ap.add_argument('--json')
+    ap.add_argument('--cells', action='store_true', help='print each judge x condition difference to --base (four-judge rule)')
     a = ap.parse_args()
     score(a) if a.cmd == 'score' else table(a)
 

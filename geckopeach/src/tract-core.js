@@ -208,7 +208,8 @@ export function lfValue(sh, t) {
 // its OFF value gives the old source byte for byte. Read at use time, like the other *_KNOBS tables.
 export const SOURCE_KNOBS = {
   rdF0: 0, // Rd x (f0 / voice f0)^-rdF0: a higher pitch is tenser, a phrase-final low is laxer (Fant's Rd model)
-  rdLoud: 0, // Rd x voicing^-rdLoud: a louder syllable is tenser, so more high-frequency energy
+  rdLoud: 0, // Rd x voicing^-rdLoud: a louder syllable is tenser, so more high-frequency energy (a voice's rdLoud wins)
+  loudFloor: 0.2, // rdLoud: voicing below this counts as this (caps the laxing at onsets and offsets)
   rdOnset: 0, // Rd x (1 + rdOnset) at a voicing onset, decaying over onsetMs (breathy onsets)
   onsetMs: 60,
   aspPulse: 0, // 1 = breath noise follows the glottal flow pulse (rises to Tp, falls to Te); 0 = an on/off open-phase gate
@@ -226,6 +227,7 @@ export const SOURCE_KNOBS = {
 export const SOURCE_KNOB_RANGES = {
   rdF0: [0, 1.5],
   rdLoud: [0, 1],
+  loudFloor: [0.1, 1],
   rdOnset: [0, 1.5],
   onsetMs: [20, 150],
   aspPulse: [0, 1],
@@ -284,7 +286,8 @@ export class Glottis {
     let amul = 1
     const f0rel = this.baseF0 > 0 ? this.f0 / this.baseF0 : 1
     if (SK.rdF0 && this.baseF0 > 0) Rd *= Math.pow(f0rel, -SK.rdF0)
-    if (SK.rdLoud) Rd *= Math.pow(Math.min(2, Math.max(0.2, g.voicing)), -SK.rdLoud)
+    const rdLoud = this.rdLoud ?? SK.rdLoud
+    if (rdLoud) Rd *= Math.pow(Math.min(2, Math.max(SK.loudFloor, g.voicing)), -rdLoud)
     if (SK.rdOnset && g.voicing > 0.05) Rd *= 1 + SK.rdOnset * Math.max(0, 1 - this.vSlow / g.voicing)
     if (this.creak > 0 && this.baseF0 > 0 && f0rel < SK.creakF0) {
       // Creak (vocal fry) at a low phrase end: alternate long/short, strong/weak periods (diplophonia), a pressed
