@@ -144,7 +144,8 @@ export function limbMuscles(spec, limb, side, root, W, vmax = 3) {
   const L = fore ? spec.fore : spec.hind
   const names = fore ? FORE_MUSCLES : HIND_MUSCLES
   const s = side > 0 ? 'L' : 'R'
-  const force = spec.muscle.force.map((f) => f * W) // per joint: shoulder or hip, elbow or knee, wrist or ankle
+  // per joint: shoulder or hip, elbow or knee, wrist or ankle; spec.muscle.fore / .hind (optional) set a limb pair's own
+  const force = ((fore ? spec.muscle.fore : spec.muscle.hind) ?? spec.muscle.force).map((f) => f * W)
   const out = []
   L.segments.forEach((seg, k) => {
     const rs = seg.radius[0]

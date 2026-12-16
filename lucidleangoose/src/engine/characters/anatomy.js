@@ -992,7 +992,10 @@ export function createAnatomy(body, { soft = null } = {}) {
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
       const st = solveOpts && j.stance === j.stance
-      m.u = clamp01(body.tone + burst + body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
+      // m.gain (optional, default 1): this muscle's tone and reflexes in activation, so that a stronger muscle can keep
+      // the stiffness its reflex loop was tuned with (its feed-forward still uses all of its strength)
+      const g = m.gain ?? 1
+      m.u = clamp01(g * body.tone + burst + g * body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + g * body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
     }
   }
   function muscleForces(h) {

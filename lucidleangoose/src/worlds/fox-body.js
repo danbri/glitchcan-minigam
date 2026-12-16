@@ -10,7 +10,7 @@
 // body in its own time (Froude: dt / sqrt(size), speed / sqrt(size)) and is drawn 4 times larger.
 // Docs: docs/fox-body-20261216.md; skills: skills/tetrapods/SKILL.md (the fox), skills/whole-body/SKILL.md.
 import { createAnatomy } from '../engine/characters/anatomy.js'
-import { tetrapodBody, individual } from '../engine/characters/tetrapod.js'
+import { tetrapodBody, individual, withAbduction } from '../engine/characters/tetrapod.js'
 import { readAnatomy } from '../engine/characters/anatomy-view.js'
 import { sparPose } from './spar-body.js'
 
@@ -60,7 +60,7 @@ const FORE = chain(['Shoulder', 'Elbow', 'Wrist', 'ForePaw']),
  * segment; the first joint's from straight down): Fischer and Lilje 2011, "Dogs in Motion", the trot's ranges, and
  * wider for the fight (a protracted shoulder to reach, a folded carpus).
  */
-export const RED_FOX = Object.freeze({
+const FOX_SPEC = {
   id: 'fox',
   name: 'Red fox',
   description:
@@ -88,10 +88,15 @@ export const RED_FOX = Object.freeze({
     ],
   },
   head: { radius: 0.045, neck: 0.17, pitch: { rest: 2.0, lo: 1.2, hi: 2.7 }, yaw: { lo: -1.3, hi: 1.3 } },
-  // peak forces in body weights per joint (shoulder or hip, elbow or knee, carpus or hock). The fiction in numbers:
-  // the generated moment arms are 0.4 to 0.8 of a segment's radius (a few millimetres), so a trot that keeps the
-  // trunk within 3 cm of its height needs 16, 12 and 8 (6 and fewer: the trunk sinks to the ground; measured)
-  muscle: { force: [16, 12, 8], neck: 0.5 },
+  // peak forces in body weights per joint (shoulder or hip, elbow or knee, carpus or hock). The generated moment arms
+  // are 0.4 to 0.8 of a segment's radius (a few millimetres), so the forces are large: a joint's peak torque is what
+  // counts. The shoulder and hip keep 16 (not sourced; never above 0.8 of their capacity in a gallop, measured); the
+  // elbow, knee, carpus and hock of each pair are set from the gallop's stance moments (foxStrength below, GALLOP)
+  muscle: { force: [16, 12, 8], neck: 0.5, reflexAt: [16, 12, 8] },
+  // the legs' abduction joint (withAbduction; + away from the midline, rad): a canid's limbs swing near the sagittal
+  // plane (de Souza Junior et al. 2018: the Pampas fox's fore limb muscles favour sagittal motion over abduction), so
+  // a small range; strength in body weights per abductor or adductor (moment arm 0.1 of the leg)
+  abduct: { fore: { rest: 0, lo: -0.3, hi: 0.5 }, hind: { rest: 0, lo: -0.3, hi: 0.5 }, strength: 6 },
   fat: [{ name: 'belly', at: { frame: 'trunk', p: [0, -0.045, 0.0] }, radii: [0.045, 0.035, 0.09] }],
   // the trot (diagonal pairs); speed() below moves the offsets, duty and stride to the walk and the gallop
   gait: { stride: 0.612, duty: 0.55, walk: 0.3, offsets: { hindL: 0, foreR: 0, hindR: 0.5, foreL: 0.5 } },
@@ -104,12 +109,54 @@ export const RED_FOX = Object.freeze({
   substeps: 1 / 1200,
   softSubsteps: 2,
   height: 0.4,
-})
+}
+
+/**
+ * The gallop that sets the limb muscles' strength (docs/fox-body-20261216.md, section 11; the sources there):
+ * foreShare, the fore pair's share of the body weight's impulse in a steady gallop (Walter and Carrier 2009, J Exp
+ * Biol 212: 56 to 64 per cent); duty, the stance share at the top gallop (GAITS below, 4 m/s and up); reserve, the
+ * named factor: a joint's peak isometric torque over its peak stance moment in that gallop.
+ */
+export const GALLOP = Object.freeze({ foreShare: 0.6, duty: 0.28, reserve: 2 })
+
+/**
+ * Peak forces (body weights, spec.muscle.fore / .hind) of the elbow or knee and the carpus or hock, from the stance
+ * moments of the gallop: each limb of a pair carries half the pair's share of the weight's impulse in its stance, as a
+ * half sine (peak pi/2 of the mean), the force vertical at the paw; the moment about a joint is that force times the
+ * joint's distance along the body from the paw in the rest pose (FOX_REST: the drawn fox's skeleton). The extensor's
+ * peak force is reserve x moment / its moment arm (the generated one); the flexor keeps its ratio (1 : 1.2). The
+ * first joint keeps spec.muscle.force[0]: its moments come from the fore-aft forces, which no source here gives.
+ * Returns { fore, hind, table } (table: the derivation, per joint).
+ */
+export function foxStrength(spec = FOX_SPEC, { foreShare, duty, reserve } = GALLOP) {
+  const body = tetrapodBody(spec)
+  const M = body.trunk.mass + body.limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.mass, 0), 0) + body.head.mass
+  const W = spec.mass * 9.81
+  const out = { fore: [...spec.muscle.force], hind: [...spec.muscle.force], table: [] }
+  for (const [pair, names, share] of [
+    ['fore', ['Shoulder', 'Elbow', 'Wrist', 'ForePaw'], foreShare],
+    ['hind', ['Hip', 'Knee', 'Hock', 'HindPaw'], 1 - foreShare],
+  ]) {
+    const peak = (PI / 2) * (share / 2 / duty) * M * 9.81
+    for (let k = 1; k < 3; k++) {
+      const lever = Math.abs(FOX_REST[names[k]][2] - FOX_REST[names[3]][2])
+      const ext = body.muscles.find((m) => m.joint === pair + 'L' + k && m.sign < 0)
+      const moment = peak * lever
+      const fmax = (reserve * moment) / ext.r
+      out[pair][k] = +(fmax / (1.2 * W)).toFixed(2)
+      out.table.push({ joint: names[k], peakN: +peak.toFixed(1), lever: +lever.toFixed(3), momentNm: +moment.toFixed(2), armMm: +(ext.r * 1000).toFixed(1), extensorN: +fmax.toFixed(0), bodyWeights: out[pair][k], before: spec.muscle.force[k] })
+    }
+  }
+  return out
+}
+
+const STRENGTH = foxStrength()
+export const RED_FOX = Object.freeze({ ...FOX_SPEC, muscle: { ...FOX_SPEC.muscle, fore: STRENGTH.fore, hind: STRENGTH.hind } })
 
 // The stance contact (anatomy.js body.contact.solve: a planted paw holds in the world, the stance legs carry the
 // weight through their joints and muscles, the swing follows a planned path); false: the older penalty springs.
 // Values measured with scripts/fox-slip.mjs --sim (docs/ground-contact-20261216.md; skill whole-body, "Stance contact")
-export const FOX_SOLVE = Object.freeze({ iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 10, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
+export const FOX_SOLVE = Object.freeze({ iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 20, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
 
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
 // limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
@@ -135,6 +182,15 @@ const POSES = {
   curl: both({ 'fore#0': 0.4, 'fore#1': 1.9, 'fore#2': -1.6, 'hind#0': 1.5, 'hind#1': -2.3, 'hind#2': 2.2 }),
 }
 
+// The legs' abduction joint (whole-body.js withAbduction; spec.abduct { fore, hind, strength }): the limb's plane
+// turns about the trunk's forward axis, so a held paw can follow the sideways part of a turn. The fore limb's first
+// joint keeps its own upper limit (overhead) and the shoulder muscles their fibres (reach 1): a fox does not climb.
+function abducted(body, spec) {
+  const a = spec.abduct
+  if (!a) return body
+  return withAbduction(body, { fore: a.fore, hind: a.hind, strength: a.strength, overhead: spec.fore.segments[0].hi, reach: 1 })
+}
+
 /**
  * The fox body of one fight actor (spar-physics.js). seed: per-animal timing. Returns { sim, actor, step(dt),
  * channels(params): the drawn field's channels from the bones (and the face, ears, jaw, brush and coat from
@@ -142,7 +198,16 @@ const POSES = {
  */
 export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, solve: contactSolve = FOX_SOLVE, plant: planted = true } = {}) {
   const ind = individual(seed)
-  const body = tetrapodBody(spec, { individual: ind })
+  const body = abducted(tetrapodBody(spec, { individual: ind }), spec)
+  // spec.muscle.reflexAt (per joint, body weights): the strength the reflexes were tuned at; a muscle made stronger
+  // than it keeps that reflex stiffness (anatomy.js m.gain), so the sourced strength adds capacity, not ringing
+  const at = spec.muscle.reflexAt
+  if (at)
+    for (const m of body.muscles) {
+      const k = +m.joint.slice(-1),
+        per = m.joint.startsWith('fore') ? spec.muscle.fore : m.joint.startsWith('hind') ? spec.muscle.hind : null
+      if (per && k >= 0 && k < 3 && per[k] > at[k]) m.gain = at[k] / per[k]
+    }
   if (contactSolve) body.contact.solve = contactSolve === true ? { ...FOX_SOLVE } : { ...contactSolve, soft: contactSolve.soft && { ...contactSolve.soft } }
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
@@ -311,7 +376,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   const SETTLE = 0.08,
     STEP = 0.2,
     FAR = 0.07
-  const plant = limbs.map(() => ({ on: false, step: -1, x: 0, z: 0, sx: 0, sz: 0, w: 0, posed: false, angle: [0, 0, 0], end: [0, 0, 0] }))
+  const plant = limbs.map(() => ({ on: false, step: -1, x: 0, z: 0, sx: 0, sz: 0, w: 0, posed: false, angle: [0, 0, 0], end: [0, 0, 0], ab: 0 }))
   const T = [0, 0, 0],
     W = [0, 0]
   function unpose() {
@@ -320,6 +385,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
       if (!st.posed) continue
       const l = limbs[i]
       for (let k = 0; k < 3; k++) (l.joints[k].angle = st.angle[k]), (l.end[k] = st.end[k])
+      if (l.ab) l.ab.angle = st.ab
       forward(l)
       st.posed = false
     }
@@ -416,6 +482,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         az = l.end[2] + (az - l.end[2]) * st.w
       }
       for (let k = 0; k < 3; k++) (st.angle[k] = l.joints[k].angle), (st.end[k] = l.end[k])
+      if (l.ab) st.ab = l.ab.angle
       const planted = st.on && st.step < 0
       // a planted paw of a fox that is not walking steps when it is far from under its girdle or out of reach (in the
       // gait it slides instead, so that the gait's rhythm stays)
@@ -443,9 +510,9 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
       }
       st.posed = true
       forward(l)
-      // across: the limb leans out or in so that the paw is at the point's x too (the sagittal joints cannot); the
-      // lean grows along the limb from the girdle
-      for (let k = 1; k <= 3; k++) l.points[k][0] = l.attach[0] + ((T[0] - l.attach[0]) * k) / 3
+      // across: a limb with no abduction joint leans out or in so that the paw is at the point's x too (the sagittal
+      // joints cannot); the lean grows along the limb from the girdle. An abducted limb's plane already goes through it.
+      if (!l.ab) for (let k = 1; k <= 3; k++) l.points[k][0] = l.attach[0] + ((T[0] - l.attach[0]) * k) / 3
       sim.trunkPoint(l.points[3], l.end)
       // the panel's muscles on this limb follow the drawn bones
       for (const m of musclesOf[i]) {
@@ -477,17 +544,34 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     o[2] = y1 * sp + z * cp
     return o
   }
-  // the limb's points from its joint angles (anatomy.js limbForward: no splay, no abduction)
+  // the limb's points from its joint angles (anatomy.js limbForward: no splay; with abduction the chain is laid out in
+  // its plane, l.plane, and turned about the root by the abduction angle into l.points)
   function forward(l) {
     let phi = 0
+    const pts = l.plane ?? l.points
     for (let k = 0; k < 3; k++) {
       phi += l.joints[k].angle
-      const p = l.points[k],
-        q = l.points[k + 1]
+      const p = pts[k],
+        q = pts[k + 1]
       q[0] = p[0]
       q[1] = p[1] - cos(phi) * l.segments[k].length
       q[2] = p[2] + sin(phi) * l.segments[k].length
       l.joints[k].phi = phi
+    }
+    if (l.ab) {
+      const th = l.side * l.ab.angle,
+        c = cos(th),
+        s = sin(th),
+        r = l.attach
+      l.abc = c
+      l.abs = s
+      for (let k = 0; k < 4; k++) {
+        const x = pts[k][0] - r[0],
+          y = pts[k][1] - r[1]
+        l.points[k][0] = r[0] + x * c - y * s
+        l.points[k][1] = r[1] + x * s + y * c
+        l.points[k][2] = pts[k][2]
+      }
     }
   }
   // the joint angles that put the limb's end at a point: in the limb's plane the paw segment keeps its angle to the
@@ -512,15 +596,31 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     return true
   }
   // (x, y, z) of the actor frame; the limb's lean across is at most LEAN at the paw. test: only try, change nothing.
+  // An abducted limb turns its plane through the point (inside the abduction's limits) and solves in that plane.
   const LEAN = 0.06
   function reachPaw(l, x, y, z, test = false) {
     toTrunk(x, y, z, T)
-    if (Math.abs(T[0] - l.attach[0]) > LEAN) return false
+    const r = l.attach
+    let py = T[1],
+      th = 0
+    if (l.ab) {
+      const dx = T[0] - r[0],
+        dy = T[1] - r[1]
+      // the plane's angle (side-signed: + away from the midline) that holds the point, then the point in that plane
+      th = l.side * clamp(l.side * atan2(dx, -dy), l.ab.lo, l.ab.hi)
+      const c = cos(th),
+        s = sin(th)
+      if (Math.abs(dx * c + dy * s) > 1e-3) return false
+      py = r[1] - dx * s + dy * c
+    } else if (Math.abs(T[0] - r[0]) > LEAN) return false
     const J = l.joints
     const phi2 = J[0].angle + J[1].angle + J[2].angle
     let ok = false
-    for (let n = 0; n <= 30 && !ok; n++) ok = solve(l, T[1], T[2], phi2 + (n & 1 ? 1 : -1) * Math.ceil(n / 2) * 0.1)
-    if (ok && !test) for (let k = 0; k < 3; k++) J[k].angle = IK[k]
+    for (let n = 0; n <= 30 && !ok; n++) ok = solve(l, py, T[2], phi2 + (n & 1 ? 1 : -1) * Math.ceil(n / 2) * 0.1)
+    if (ok && !test) {
+      for (let k = 0; k < 3; k++) J[k].angle = IK[k]
+      if (l.ab) l.ab.angle = l.side * th
+    }
     return ok
   }
   return {
