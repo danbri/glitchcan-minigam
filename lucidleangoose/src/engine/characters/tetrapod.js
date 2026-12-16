@@ -413,6 +413,7 @@ export function tetrapodChannels(sim, out = {}, shapes) {
     } else if (s.kind === 'end') {
       const limb = sim.limb(s.limb)
       out[id + '_c'] = sim.segmentPoint(s.limb, s.seg, s.t, s.off)
+      if (s.pad && limb.padTravel > 0 && limb.pen > 0) out[id + '_c'][1] += Math.min(limb.pen, limb.padTravel)
       const a = sim.trunkPoint(limb.points[s.seg]),
         b = sim.trunkPoint(limb.points[s.seg + 1])
       out[id + '_q'] = eulerFromAxes([a[0] - b[0], a[1] - b[1], a[2] - b[2]], X)
@@ -453,10 +454,11 @@ export function tetrapodSignals(sim, out = {}, { pelvis, chest }) {
   ]) {
     out[side + 'Hip'] = P('hind' + s, 0)
     out[side + 'Knee'] = P('hind' + s, 1)
-    // feet and hands at their soles (the chain ends at the pad's centre)
-    const sole = (limb) => {
-      const p = P(limb, 3)
-      p[1] = Math.max(0, p[1] - sim.limb(limb).radius)
+    // A rolling sole can put the support away from the last joint.
+    const sole = (name) => {
+      const limb = sim.limb(name)
+      const p = limb.cp ? limb.end.slice() : P(name, 3)
+      p[1] = Math.max(0, p[1] - limb.radius)
       return p
     }
     out[side + 'Foot'] = sole('hind' + s)

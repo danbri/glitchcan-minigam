@@ -21,6 +21,9 @@ const W = M * 9.81
 
 function fore(side) {
   const name = side > 0 ? 'foreL' : 'foreR'
+  // Measured centre of the rounded knuckles in the hand frame, relative
+  // to the wrist. Roll it with the hand through the shared sole solver.
+  const hand = 1.8, down = hand - 0.075, forward = 0.36
   return {
     name,
     side,
@@ -29,10 +32,12 @@ function fore(side) {
     phase: side > 0 ? 0.25 : 0.75,
     attach: [side * 5.6, 3.5, 4.4],
     radius: 0.9,
+    sole: [{ length: Math.hypot(down, forward), offset: Math.atan2(forward, down) }],
+    padTravel: 0.15,
     segments: [
       { joint: 'hinge', length: 7.2, rest: 0.12, lo: -0.9, hi: 1.3, sweep: 0.22, lift: 0.08, raise: 0.75, push: -1, mass: cyl(1.7, 7.2), splay: side * 0.06 },
       { joint: 'hinge', length: 7.0, rest: 0.05, lo: -0.12, hi: 2.2, lift: 0.65, raise: 1.5, push: -1, mass: cyl(1.35, 7.0) },
-      { joint: 'hinge', length: 1.8, rest: -0.25, lo: -1.2, hi: 1.0, lift: -0.25, raise: 0.4, mass: cyl(0.9, 1.8) },
+      { joint: 'hinge', length: hand, rest: -0.25, lo: -1.2, hi: 1.0, lift: -0.25, raise: 0.4, mass: cyl(0.9, hand) },
     ],
   }
 }
@@ -159,6 +164,8 @@ export function similar(b, L) {
       ...l,
       attach: len(l.attach),
       radius: l.radius * L,
+      ...(l.sole ? { sole: l.sole.map((p) => ({ ...p, length: p.length * L, ...(p.prefer != null ? { prefer: p.prefer * L } : {}) })) } : {}),
+      ...(l.padTravel != null ? { padTravel: l.padTravel * L } : {}),
       segments: l.segments.map((g) => ({ ...g, length: g.length * L, mass: g.mass * L ** 3 })),
     })),
     muscles: b.muscles.map((m) => ({
@@ -210,7 +217,10 @@ export const crumbleM = (x) => (Array.isArray(x) ? x.map((v) => v * CRUMBLE_SIZE
  * the swing follows a planned path; false: the older penalty springs. Measured with scripts/stance-contact.mjs crumble
  * (docs/ground-contact-20261216.md; skill whole-body, "Stance contact").
  */
-export const CRUMBLE_SOLVE = Object.freeze({ iterations: 3, soft: { k: 5, c: 2 }, trunkDamping: 3, null: 0.3, swing: true, profile: 1, press: 0 })
+export const CRUMBLE_SOLVE = Object.freeze({
+  iterations: 3, soft: { k: 5, c: 2 }, trunkDamping: 3, null: 0.3, profile: 1, press: 0,
+  swing: true, lead: 0, swingClear: 0.1, swingNull: 0.8,
+})
 
 /** A simulated Crumble, settled on four limbs. body and soft: a scene's physics.anatomy and physics.soft. */
 export function createCrumbleC({ settle = 3, body = crumbleBody, soft = null, solve = CRUMBLE_SOLVE } = {}) {
@@ -274,9 +284,9 @@ const limbShapesAuthored = (limb, s, fore) =>
         { id: 'ffl' + s, kind: 'muscle' },
         { id: 'fex' + s, kind: 'muscle' },
         { id: 'hand' + s, kind: 'end', limb, seg: 2, t: 0.5, off: [0, 0, 0.05], radii: [1.3, 1.25, 1.05] },
-        { id: 'kn1' + s, kind: 'end', limb, seg: 2, t: 1, off: [0.55, 0, 0.35], radii: [0.42, 0.42, 0.5] },
-        { id: 'kn2' + s, kind: 'end', limb, seg: 2, t: 1, off: [-0.1, 0, 0.45], radii: [0.44, 0.42, 0.5] },
-        { id: 'kn3' + s, kind: 'end', limb, seg: 2, t: 1, off: [-0.7, 0, 0.35], radii: [0.4, 0.4, 0.46] },
+        { id: 'kn1' + s, kind: 'end', pad: true, limb, seg: 2, t: 1, off: [0.55, 0, 0.35], radii: [0.42, 0.42, 0.5] },
+        { id: 'kn2' + s, kind: 'end', pad: true, limb, seg: 2, t: 1, off: [-0.1, 0, 0.45], radii: [0.44, 0.42, 0.5] },
+        { id: 'kn3' + s, kind: 'end', pad: true, limb, seg: 2, t: 1, off: [-0.7, 0, 0.35], radii: [0.4, 0.4, 0.46] },
       ]
     : [
         { id: 'hfl' + s, kind: 'muscle' },

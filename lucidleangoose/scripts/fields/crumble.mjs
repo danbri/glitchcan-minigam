@@ -7,7 +7,7 @@
 // crumble-far.json (far: fewer primitives, no muscle detail).
 //   node scripts/fields/crumble.mjs
 // Docs: docs/crumble-c-anatomy-20261215.md.
-import { v, union, smooth, mat, color, scalar, ref } from './kit.mjs'
+import { v, op, union, smooth, mat, color, scalar, ref } from './kit.mjs'
 import {
   createCrumbleC,
   crumbleBody,
@@ -92,6 +92,11 @@ function prim(s, far = false) {
     // a capsule on the line of action (exact distance; the belly thickens from the radius channel)
     return { type: 'taper', id, params: { start: v(id + '_a'), end: v(id + '_b'), r1: v(id + '_r'), r2: v(id + '_r'), reach: grow }, material }
   const radii = s.kind === 'fat' ? fats[id].radii : s.radii
+  // One ellipsoid spans the palm and the loaded knuckles at distance.
+  if (far && id.startsWith('hand')) {
+    const centre = op('mix', v(id + '_c'), v('kn2' + id.at(-1) + '_c'), 0.7)
+    return { type: 'ellipsoid', id, params: { radii: crumbleM([1.3, 1.09, 1.08]) }, material, transform: { translate: centre, rotate: v(id + '_q') } }
+  }
   const soft = s.kind === 'fat'
   return {
     type: 'ellipsoid',

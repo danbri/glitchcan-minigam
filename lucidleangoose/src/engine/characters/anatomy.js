@@ -504,6 +504,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       })()
     : null
   const AXIS_HINGE = Object.freeze([-1, 0, 0])
+  const solePt = [0, 0, 0]
   const stanceSpan = limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.length, 0), 0) / max(1, limbs.length)
   if (solveOpts) {
     solveOpts.reach ??= 0.06
@@ -520,13 +521,13 @@ export function createAnatomy(body, { soft = null } = {}) {
     // each limb's neutral end (trunk frame, the rest angles): the swing's foothold is half a stance ahead of it
     for (const l of limbs) {
       limbForward(l)
-      l.neutral = [...l.points[l.segments.length]]
+      l.neutral = l.sole?.length === 1 ? solePoint(l, 0, [0, 0, 0]) : [...l.points[l.segments.length]]
     }
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
   // inertia, gravity torque and the actor-frame Jacobian column of each joint of a limb (contact forces excluded)
-  function chainLoads(limb, n, endR, g) {
+  function chainLoads(limb, n, endR, g, padHeight) {
     const list = (limb.cj ??= limb.ab ? [...limb.joints, limb.ab] : limb.joints)
     limb.cols ??= list.map(() => [0, 0, 0])
     if (limb.ab) {
@@ -559,6 +560,13 @@ export function createAnatomy(body, { soft = null } = {}) {
       const tc = (limb.tcols ??= list.map(() => [0, 0, 0]))[idx]
       cross(ax, rTmp, tc)
       trunkDir(tc, limb.cols[idx])
+      // Aim the limb at the pad centre, but solve friction at the skin.
+      // The extra velocity column is axis × (0, -padHeight, 0).
+      if (padHeight) {
+        trunkDir(ax, colAx)
+        limb.cols[idx][0] += padHeight * colAx[2]
+        limb.cols[idx][2] -= padHeight * colAx[0]
+      }
     }
   }
   // The stance controller of a limb that holds (contact and CPG stance, or a body that stands): the muscles' set points
@@ -643,7 +651,6 @@ export function createAnatomy(body, { soft = null } = {}) {
   // ball through its stance. A point holds
   // until another is lower by 0.3 % of the limb span; the anchor moves to the new point where it is (rolling, not
   // slip). Without a sole the contact is the segment's end.
-  const solePt = [0, 0, 0]
   function solePoint(limb, i, o) {
     const n = limb.segments.length
     const pts = limb.plane ?? limb.points
@@ -700,26 +707,32 @@ export function createAnatomy(body, { soft = null } = {}) {
     const grip = c.grip ?? 0
     const holding = grip > 0 && !!limb.contact && limb.phase < gait.duty && pen > -(c.gripReach ?? 0)
     // a candidate: touching, held, still within the gap of a kept contact, or about to land within this substep
+    const padded = limb.padTravel > 0
     const cand = pen > 0 || holding || (!!limb.contact && pen > -solveOpts.gap) || (v[1] < 0 && pen > v[1] * h * 1.5)
     if (cand) {
       if (!limb.contact) {
         limb.contact = [end[0], end[2]]
         limb.touchdowns = (limb.touchdowns ?? 0) + 1
-      } else if (limb.sliding) {
+      } else if (limb.sliding || padded) {
         limb.contact[0] = end[0]
         limb.contact[1] = end[2]
       }
-      const gv = groundVel(limb.contact[0], limb.contact[1], speed, !!limb.ab)
-      limb.contact[0] += gv[0] * h
-      limb.contact[1] += gv[1] * h
+      // A round pad brings new skin into contact as it rolls. The friction
+      // rows match its velocity to the ground without pinning the centre.
+      if (!padded) {
+        const gv = groundVel(limb.contact[0], limb.contact[1], speed, !!limb.ab)
+        limb.contact[0] += gv[0] * h
+        limb.contact[1] += gv[1] * h
+      }
     } else limb.contact = null
     limb.sliding = false
     const g = rotX(-trunk.pitch, rotZ(-trunk.roll, DOWN_G, loadTmp), loadG)
-    chainLoads(limb, n, endR, g)
+    const padHeight = padded && cand ? max(0, min(limb.radius ?? 0.6, end[1] - limb.support)) : 0
+    chainLoads(limb, n, endR, g, padHeight)
     // the trunk's lever to the end (actor frame) and the end's rates per unit pitch and roll rate
     const r = (limb.lever ??= [0, 0, 0])
     r[0] = end[0] - trunk.x
-    r[1] = end[1] - trunk.y
+    r[1] = end[1] - trunk.y - padHeight
     r[2] = end[2] - trunk.z
     const u = (limb.uP ??= [0, 0, 0]), w = (limb.uR ??= [0, 0, 0])
     colAx[0] = cos(trunk.roll)
@@ -807,10 +820,12 @@ export function createAnatomy(body, { soft = null } = {}) {
       const pen = l.pen
       // the normal row: the pad's own spring and damper (c.k, c.c) solved implicitly (a soft constraint: its
       // compliance gamma on the diagonal), or a hard one (o.soft false) with a Baumgarte push-out
-      if (o.soft !== false && pen > 0) {
+      // A yielding pad stays compliant at first touch. While there is a gap
+      // the target still permits closing it in this step, with no pull.
+      if (o.soft !== false && (pen > 0 || l.padTravel > 0)) {
         const kk = c.k * (o.soft?.k ?? 1), cd = c.c * (o.soft?.c ?? 1)
         l.gamma = 1 / (h * (cd + h * kk))
-        tg[1] = (kk * pen) / (cd + h * kk)
+        tg[1] = pen > 0 ? (kk * pen) / (cd + h * kk) : pen / h
       } else {
         l.gamma = 0
         tg[1] = pen > 0 ? (o.beta * max(0, pen - o.slop)) / h : pen / h
@@ -1080,7 +1095,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     swTarget[0] = x1
     swTarget[1] = y1 * cp - az * sp
     swTarget[2] = y1 * sp + az * cp
-    const endR = limb.points[limb.segments.length]
+    const endR = limb.sole?.length === 1 ? limb.cp : limb.points[limb.segments.length]
     for (let q = 0; q < 3; q++) stDx[q] = swTarget[q] - endR[q]
     const cap = o.swingReach * stanceSpan, m = hypot(stDx[0], stDx[1], stDx[2])
     if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
