@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import { createSquibbWings } from '../src/worlds/squibb-body.js'
 const doc = JSON.parse(fs.readFileSync(new URL('../public/dragon/squibb.json', import.meta.url)))
-const sub = +(process.argv[2] ?? 240), soft = +(process.argv[3] ?? 6)
+const sub = +(process.argv[2] ?? 120), soft = +(process.argv[3] ?? 4)
 for (const N of [1, 10]) {
   const sqs = Array.from({length:N}, () => { const sq = createSquibbWings(doc); sq.spec.wing.substeps = sub; sq.sim.model.substeps = soft; return sq })
   for (let f=0; f<120; f++) for (const sq of sqs) sq.step(1/60, {power:0.6,speed:22,bank:0,airborne:1}, {})
