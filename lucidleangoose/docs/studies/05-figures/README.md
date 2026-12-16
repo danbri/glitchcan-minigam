@@ -3,6 +3,8 @@
 Two proposals for models, made with OpenAI ImageGen on 16 December 2026.
 The paintings are for comparison with the fields. They do not run in the game.
 
+[Scale, internal feedback and the physical character study](../../physical-characters-20261216.md)
+
 ## Crumb
 
 ![Crumb, knuckles and palm](crumb.png)
@@ -22,9 +24,10 @@ Check from the side and below as well as this view.
 
 ![Two adult figures in a painted study of balance](greeting.png)
 
-[Prompt](greeting.txt). Original work from a verbal brief. The working
-interpretation of “two humans from Voyager” is the space-message motif.
-The open hand recalls the Pioneer plaque. This is a new pair, with no
+[Prompt](greeting.txt). Original work from a verbal brief. Dan confirmed the adult
+space-message figures. The open hand recalls the [Pioneer plaque](https://science.nasa.gov/resource/pioneer-plaque/).
+The [Voyager Golden Record](https://science.nasa.gov/mission/voyager/golden-record-contents/images/)
+includes a sequence of anatomy images. This is a new pair, with no
 claim that a particular Voyager photograph shows these poses. The
 Voyager 07 asset in the app is a survey ship.
 

@@ -251,3 +251,13 @@ a return from a pose held below eight pixels. Compare load after each
 restart. Check both rear forces while the hands are up. A contact candidate
 can carry zero load. Check the phase at frame 105 before accepting a change
 that passes all three scheduled stops. See [the rejected swing change](../../docs/crumble-patrol-20261216.md#a-challenge-at-any-point-in-a-stride).
+
+## Changing scale or adding effort
+
+Run `node scripts/crumb-scale.mjs` and `node scripts/crumb-effort.mjs` from
+lucidleangoose. Compare the worst stance with the mean. The stance proxy
+measures the spread of near-ground samples. For a load, also inspect solver
+impulses and relative pad velocity. Check the nominal support mass against
+the baked field, encounter and street collision mass. Test the policy with
+the effort observation hidden and visible under the same request. Log peak
+load and recovery as well as speed. See [the experiments and sources](../../docs/physical-characters-20261216.md).
