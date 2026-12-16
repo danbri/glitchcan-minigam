@@ -87,3 +87,9 @@ Add `--film` to export the two views of the collar appearing. Verify a reversal,
 a pause, a district change and a full set of live slots. A still on either
 side of the [first frame](../../docs/visual-studies.md#one-frame-too-soon)
 missed the fault. Keep missing coverage during the blend as a separate count.
+
+Hold the blend at half share for a [moving-camera check](../../docs/studies/02-metal/distance/gaps/README.md).
+Use `--distance --pan`, then add `--oblique`. Repeat both with `--quest-pipeline`.
+The field tier alone sets the crowd caps. The last option also verifies
+that the stage uses portable fields at half resolution. Report the actual
+pipeline. A software camera sweep cannot establish headset comfort.

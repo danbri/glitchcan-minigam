@@ -339,6 +339,14 @@ can hash different points along one camera ray. Test this with an offset
 light and a moving camera before changing the shader. Keep a shared position
 in both eyes and measure the extra cost of a second surface.
 
+### The camera moves
+
+[Moving-camera test and data](studies/02-metal/distance/gaps/README.md).
+One proposed shader filled more gaps on all 16 fixed replays. A small
+head movement exposed more abrupt changes with portable fields at half
+resolution. We kept the measurement and removed that shader. Check
+each level alone, then the blend halfway through a switch.
+
 ## Copy this into the next study
 
 - Question, owner, status and linked source commit

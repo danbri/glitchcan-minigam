@@ -40,3 +40,34 @@ test('the motion check detects every original flash and accepts both corrected e
     }
   }
 })
+
+test('the moving-camera comparison keeps the actor, cameras, field pipeline and control populations fixed', () => {
+  const base = '../docs/studies/02-metal/distance/gaps/'
+  const run = tag => JSON.parse(readFileSync(new URL(base + tag + '.json', import.meta.url)))
+  for (const pipeline of ['pan', 'half']) for (const view of ['default', 'oblique']) {
+    const control = run(pipeline + '-original-' + view)
+    const trial = run(pipeline + '-plane-' + view)
+    assert.equal(control.setup.halfFields, pipeline === 'half')
+    assert.equal(control.setup.fieldMode, pipeline === 'half' ? 'portable' : 'standard')
+    assert.deepEqual(control.shot, trial.shot)
+    assert.deepEqual(control.setup, trial.setup)
+    assert.equal(control.frames.length, 2)
+    for (const [i, a] of control.frames.entries()) {
+      const b = trial.frames[i]
+      assert.equal(a.pixels, b.pixels)
+      assert.equal(a.outerPair.stable, b.outerPair.stable)
+      for (const r of [a, b]) {
+        assert.equal(r.frames.length, 9)
+        for (const [j, f] of r.frames.entries()) {
+          assert.equal(f.eye, j / 4 - 1)
+          assert.equal(f.progress, 0.5)
+          assert.equal(f.common, a.frames[j].common)
+          assert.equal(f.adjacent?.stable, a.frames[j].adjacent?.stable)
+          assert.ok(f.common && f.missing <= f.common)
+        }
+        for (const k of ['stable', 'changed'])
+          assert.equal(r.adjacentPairs[k], r.frames.slice(1).reduce((s, f) => s + f.adjacent[k], 0))
+      }
+    }
+  }
+})
