@@ -171,6 +171,15 @@ export const VOWEL_KNOBS = {
   durFunc: 1, // times the function-word vowel (VOWEL_MS column 3); skill "Prosody 2 and 3"
   finalLen: 1.65, // phrase-final vowel lengthening (bdl: 1.5-2.0 by vowel, median 1.7; was 1.45)
   finalLenC: 1.3, // the same for consonants after the phrase's last vowel
+  // Stressed vowel before a sonorant coda in its word (Klatt 1979 rule 9: before a nasal 0.85; Peterson and Lehiste
+  // 1960). VOWEL_MS medians mix all contexts; CMU ARCTIC bdl/slt (150 sentences, same aligner on both sides) give
+  // vowel/table ratios before /l/ 0.75/0.83, /r/ 0.74/0.73, nasal 0.85/0.94 of the ratio before an obstruent.
+  // 1 = off. Record: docs/geckopeach-duration-20261216.md; the geckopeach skill, "Vowel durations".
+  preLDur: 1,
+  preRDur: 1,
+  preNasDur: 1,
+  sonShift: 0, // share of the time taken from that vowel that goes to the sonorant coda (bdl's coda /l/ and nasals are longer)
+  durTense: 1, // times a stressed tense vowel or diphthong (IY EY AE AA AO OW UW ER AY AW OY; lax IH EH UH AH keep theirs)
   schwa: 0, // reduction target: 0 = the neutral tube (F1 571 Hz, man), 1 = the mean of the IH and UW shapes (458/1559)
   reduceSchwa: 0, // an unstressed AH (CMUdict's schwa) moves at least this share towards the reduction target
   reduceFuncStressed: 0, // a function word with dictionary stress 1 or 2 is reduced this much (bdl reduces it)
@@ -194,11 +203,12 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], durUnstr: [0.5, 1.2], durFunc: [0.5, 1.2], finalLen: [1.2, 2], finalLenC: [1, 2.5], preLDur: [0.5, 1], preRDur: [0.5, 1], preNasDur: [0.5, 1], sonShift: [0, 1], durTense: [0.6, 1], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
 const VK = VOWEL_KNOBS
+const TENSE = new Set(['IY', 'EY', 'AE', 'AA', 'AO', 'OW', 'UW', 'ER', 'AY', 'AW', 'OY'])
 const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
 // Median vowel durations (ms) in CMU ARCTIC bdl, not phrase-final: [stressed content word, unstressed content word,
 // function word]. null: too few tokens (under 6); the planner then takes the stressed value times the class median
@@ -297,6 +307,15 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.word.func) d *= V.durFunc
         if (VK.durTable > 0) d = Math.exp((1 - VK.durTable) * Math.log(d) + VK.durTable * Math.log(tableDur(s.p, s.stress, s.word.func)))
         if (i === lastV) d *= VK.finalLen
+        if (s.stress > 0 && !s.word.func) {
+          if (TENSE.has(s.p)) d *= VK.durTense
+          const nx = all[i + 1]
+          const f = !nx || nx.wi !== s.wi ? 1 : nx.p === 'L' ? VK.preLDur : nx.p === 'R' ? VK.preRDur : CONS[nx.p]?.manner === 'nasal' ? VK.preNasDur : 1
+          if (f !== 1) {
+            nx.sonGive = d * (1 - f) * VK.sonShift
+            d *= f
+          }
+        }
         // Consonant cue: a vowel is shorter before a voiceless obstruent in its
         // syllable (Klatt 1979; 'cap' vs 'cab'). Owned by the consonant work.
         const nc = all[i + 1] && CONS[all[i + 1].p]
@@ -314,6 +333,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
         if (s.p === 'L') d *= GK.lDur
         if (s.p === 'HH') d *= K.hDur
         if (s.p === 'DH') d = Math.max(d, K.dhMin)
+        if (s.sonGive) d += s.sonGive // time from the vowel before (VOWEL_KNOBS.sonShift)
         // VOT goes on the time line: an onset voiceless stop gets its aspiration added to its own duration,
         // and the release moves that much earlier. Taken out of the vowel, a 65 ms VOT left "canoe" 8% voiced
         // (docs/geckopeach-comprehension-20261215.md, finding 3). Aligners count aspiration in the stop too.
