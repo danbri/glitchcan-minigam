@@ -519,3 +519,9 @@ which `contactAfterC` competes with). The final choice is judged again on that m
 Classes (both judges) base > E6: stop 51 > 43, stressed vowels 32 > 29, fric 21 > 21, unstressed vowels 11 > 8, affr
 11 > 10, liquid 11 > 10, glide 9 > 8, nasal 8 > 7; total 154 > 136. Whisper's own fricative errors 68 > 86.
 The harness knobs alone took the fricatives (both) from 34 to 21.
+
+Boy and girl, E6 against that master (B - A +- SE): Parakeet boy -0.5 +- 1.6 clean, +0.8 +- 1.5 tel, girl +0.5 +- 1.2,
+-2.3 +- 1.5; Whisper boy +0.3 +- 1.2, +0.3 +- 1.7, girl +0.8 +- 1.9, -2.3 +- 2.2. No change beyond noise.
+
+Whisper's added fricative misses with E6 are /s z/ codas (woman Z 8 > 13, S 6 > 11; man Z 6 > 10) spread over words
+("was" 5 > 10, "makes", "helps", "pass"), and man onset /f/ 2 > 5 (fudge, faced, failed).
