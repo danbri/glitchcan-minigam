@@ -113,7 +113,7 @@ test('the duel and the encounter: the bones drive the field, in bounds, paws on 
     assert.ok(gaits.size >= 2, [...gaits].join())
     // the anatomy panel: the simulation's own parts (not an adapter)
     const s = bodies[0].anatomy({ id: 'redFox', name: 'Fox 1', size: duel ? 1 : 4 })
-    assert.equal(s.muscles.length, 4 * 6 + 5, 'six muscles a limb and five of the neck')
+    assert.equal(s.muscles.length, 4 * 8 + 5, 'eight muscles a limb (six on the hinges, an abductor and an adductor) and five of the neck')
     assert.ok(s.bones.some((b) => b.name === 'Left upper arm') && s.bones.some((b) => b.id === 'skull'))
     assert.ok(s.joints.every((j) => j.angle >= j.lo - 0.3 && j.angle <= j.hi + 0.3), 'joints near their limits')
     assert.ok(s.muscles.some((m) => m.activation > 0.1), 'muscles work')
