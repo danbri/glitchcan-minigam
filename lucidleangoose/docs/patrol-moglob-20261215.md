@@ -25,9 +25,10 @@ Live: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view
 - **Lure.** The lure button and `event=squibb-patrol.lure`: in flight, Squibb breathes fire; on the perch, he launches.
 - **Yield to the rooftop stand.** While a placed scene whose id starts with `rooftop` is active or loading, or while
   anything is in the Set `world.patrolYield`, the patrol hides its Squibb and Crumble and drops Crumble's goal. The
-  rooftop stand has its own Squibb and Crumble on the roof of One Canada Square. On 2026-12-15 the rooftop stand is
-  not yet a placed record, so it must either register with an id `rooftop...` or add a key to `world.patrolYield`
-  when its event starts (and delete the key when it ends).
+  rooftop stand has its own Squibb and Crumble on the roof of One Canada Square. It is the placed record
+  `rooftop-stand` (commit e86c9816), gated on the story variable `rooftop_stand`, so the patrol is the normal state and
+  the stand shows only when asked for, for example
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&point=1.38,238.8,-3.28&range=95&heading=225&pitch=8&vars=rooftop_stand:true
 
 ## Flight
 
@@ -131,6 +132,11 @@ for presented frames (on this VM a frame took about 25 s under load). Pictures:
 
 - The ride (`view=squibb`, the climb chapter): `docs/img/patrol-moglob-ride-20261215.jpg`
 - The lure in flight, fire: `docs/img/patrol-moglob-lure-20261215.jpg`
+- The alarm, Squibb circles over the street between the towers: `docs/img/patrol-moglob-overhead-20261215.jpg`.
+  The script puts the eye 1.7 m above the plaza at the alarm point, but the picture is from about 30 to 50 m up:
+  the camera did not stay at street level (cause not found).
+- Crumble on the street during the alarm, the crowd round him: `docs/img/patrol-moglob-crumble-20261215.jpg`. The
+  contact layer had a car near him (`bramble`), but no car is in the frame, and a walker stands near the lens.
 
 ## What is still wrong
 
@@ -139,4 +145,5 @@ for presented frames (on this VM a frame took about 25 s under load). Pictures:
 - The beacon lamp at the top of One Canada Square is near Squibb's perch.
 - Squibb's lighting in the Moglob default environment is darker than in `#london`.
 - Near Canary Wharf the patrol labels replace Crumble's home labels.
-- The rooftop stand is not a placed record yet; the yield works only through an id `rooftop...` or `world.patrolYield`.
+- The overhead and Crumble pictures miss what was asked: no street-level eye, no car in frame (see Captures).
+- The yield to the rooftop stand is tested only in Node (`rooftopRunning`); no browser capture shows the hand-over.
