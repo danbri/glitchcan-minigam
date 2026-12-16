@@ -296,7 +296,7 @@ Test: `tests/person-body.test.js`.
     held foot, which moved the foot again, and a walker stalled (0.07 m/s). It reads `p.planFeet` now.
   - Do not lower the substep (1/600 s): at 400 or 300 Hz a child fell.
   - Cost 0.37 to 0.40 ms a body (2.3 times the kinematic body): 2 bodies at Quest keep the crowd update at master's
-    cost (5.13 ms against 4.88 to 5.06 ms in the same VM).
+    cost (4.96 ms against 4.88 to 5.06 ms in the same VM; `people-body-cpu.mjs`).
 - **At most `lod.bodies` anatomies**: the near people largest on screen (2 Quest and phone, 6 desktop since the second
   pass; before: 4 Quest and phone, 12 desktop; `createBodies`
   caps it at the live near slots). Made at most two a frame (0.3 to 1.6 ms each), dropped when the person leaves the

@@ -312,13 +312,14 @@ CPU (`scripts/people-body-cpu.mjs --seconds 40`, titan market_1, 72 Hz, the crow
 
 | | master, 3 runs | 4 bodies | 3 bodies | 2 bodies | final defaults |
 |---|---|---|---|---|---|
-| Quest | 4.88 to 5.06 / 5.7 to 6.9 (4 bodies, 0.64 to 0.69 ms) | 5.86 / 8.6 (1.48 ms) | 5.68 / 10.0 (1.25 ms) | 5.32 / 8.2 (0.85 ms) | 5.13 / 7.4 (2 bodies, 0.80 ms) |
-| phone | 3.87 to 4.36 (4 bodies, 0.63 to 0.78 ms) | 4.70 (1.34 ms) | 4.38 (1.08 ms) | 4.19 (0.78 ms) | 2 bodies (as the 2-body column) |
-| desktop | 10.2 to 10.7 (12 bodies, 1.9 to 2.1 ms) | 13.1 (12 bodies, 4.29 ms) | | | 10.88 (6 bodies, 2.26 ms) |
+| Quest | 4.88 to 5.06 / 5.7 to 6.9 (4 bodies, 0.64 to 0.69 ms) | 5.86 / 8.6 (1.48 ms) | 5.68 / 10.0 (1.25 ms) | 5.32 / 8.2 (0.85 ms) | 4.96 / 6.2 (2 bodies, 0.75 ms) |
+| phone | 3.87 to 4.36 (4 bodies, 0.63 to 0.78 ms) | 4.70 (1.34 ms) | 4.38 (1.08 ms) | 4.19 (0.78 ms) | 4.06 / 5.1 (2 bodies, 0.75 ms) |
+| desktop | 10.2 to 10.7 (12 bodies, 1.9 to 2.1 ms) | 13.1 (12 bodies, 4.29 ms) | | | 10.48 / 12.1 (6 bodies, 2.14 ms) |
 
-One body on the solver costs 0.37 to 0.40 ms against 0.16 to 0.17 ms kinematic (2.3 times). With 2 bodies at
-Quest the crowd update is 5.13 ms median against 4.88 to 5.06 ms on master with 4 kinematic bodies in this VM: the
-same cost to within the run-to-run spread, with half as many near anatomies. Fewer substeps were tried and do not
+One body on the solver costs 0.36 to 0.40 ms against 0.16 to 0.17 ms kinematic (2.3 times). With the final
+defaults (`people-cpu/stance-final-2.json`) the crowd update is 4.96 ms median at Quest, 4.06 at phone and 10.48 on
+desktop, against 4.88 to 5.06, 3.87 to 4.36 and 10.2 to 10.7 ms on master in this VM: the same cost to within the
+run-to-run spread, with half as many near anatomies. (`stance-final.json` is an earlier run with 4 phone bodies.) Fewer substeps were tried and do not
 work: at 400 or 300 Hz a child's light foot rang and fell. The stand-in in this VM measured master at 4.88 to 5.06
 ms, not the 4.74 ms in the task: the VM's load varies, so compare columns of the same run only.
 
