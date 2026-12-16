@@ -50,8 +50,12 @@ test('Wizard battle: placed at Canary Wharf in the Docklands frame, behind ready
   assert.equal(gateOpen(p, {}), false)
   assert.equal(gateOpen(p, { ready_for_wizards: true }), true)
   assert.equal(gateOpen(p, new Map([['ready_for_wizards', false]])), false)
-  assert.equal(placedLink(p), '#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8')
-  assert.equal(placedLink(p, { gate: true }), '#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8&vars=ready_for_wizards:true')
+  // On Earth -1 (section 0h, accepted 2026-12-16): lon and heading are Earth -1's, the roof height as height=.
+  assert.equal(p.body, 'earth-1')
+  assert.equal(placedLink(p), '#moglob?view=aerial&lon=0.020109&lat=51.502598&height=157.8&body=earth-1&range=80&heading=10&pitch=8')
+  assert.equal(placedLink(p, { gate: true }), '#moglob?view=aerial&lon=0.020109&lat=51.502598&height=157.8&body=earth-1&range=80&heading=10&pitch=8&vars=ready_for_wizards:true')
+  // Earth's link of the same anchor stays the frame point.
+  assert.equal(placedLink(p, { body: 'earth' }), '#moglob?view=aerial&point=-35.45,157.8,257.35&range=80&heading=350&pitch=8')
   // The state machine holds it back until the gate opens, and frees it when the gate shuts.
   const m = placedStates([p])
   const near = new Map([['wizard-battle', 50]])
@@ -74,7 +78,9 @@ test('Wizard battle: the map lists it only for those ready to see it', () => {
   storyVars.set('ready_for_wizards', true)
   const row = multiversePlaces(worlds).places.find((r) => r.id === 'placed/wizard-battle')
   assert.equal(row.gate, 'ready_for_wizards')
-  assert.equal(row.site, 'canary-wharf')
+  assert.equal(row.site, 'canary-wharf-1')
+  assert.equal(row.body, 'earth-1')
+  assert.equal(row.lon, 0.020109)
   storyVars.clear()
 })
 

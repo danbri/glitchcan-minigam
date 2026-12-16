@@ -6,7 +6,7 @@
 // pool, the local ambience blend and the event hooks.
 // Design: docs/multiverse-20261215.md, section 0a.
 import { Color, Group, Matrix4, Vector3 } from 'three'
-import { PLACED, placedStates, solarHour } from '../engine/placed-scenes.js'
+import { PLACED, placedOn, placedStates, solarHour } from '../engine/placed-scenes.js'
 import { geometryBytes } from '../engine/governor.js'
 import { registerToggle } from '../engine/ab-toggles.js'
 import { storyVars } from '../engine/story-vars.js'
@@ -491,6 +491,7 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     return [x, anchorY(p, x, z), z]
   }
   for (const p of entries) anchors.set(p.id, anchorAt(p))
+  const byId = new Map(entries.map((p) => [p.id, p]))
   const sizes = new Map()
   const pool = governor?.pool('placed', {
     kind: 'geometry',
@@ -646,7 +647,10 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
   function update(camera) {
     lastCamera = camera
     eye.copy(camera.position).multiplyScalar(1 / scale)
-    for (const [id, a] of anchors) distances.set(id, Math.hypot(eye.x - a[0], eye.y - a[1], eye.z - a[2]))
+    // A scene on another body (Earth or Earth -1, placed-scenes.js body, bodies) is infinitely far: it frees.
+    const body = world.body ?? 'earth'
+    for (const [id, a] of anchors)
+      distances.set(id, placedOn(byId.get(id), body) ? Math.hypot(eye.x - a[0], eye.y - a[1], eye.z - a[2]) : Infinity)
     const now = world.sunInstant ?? Date.now()
     const actions = states.update(distances, {
       // The page's story variables (story-vars.js: set_story_var, vars= in a link, a FINK story through fink-world.js).

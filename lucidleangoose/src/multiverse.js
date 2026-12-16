@@ -5,7 +5,7 @@
 // #multiverse) and the world tools' list_places read this list. Design:
 // docs/multiverse-20261215.md.
 
-import { PLACED, gateOpen, placedLink } from './engine/placed-scenes.js'
+import { PLACED, gateOpen, placedAt, placedBodies, placedLink } from './engine/placed-scenes.js'
 import { storyVars } from './engine/story-vars.js'
 import { TITAN_DESTINATIONS } from './worlds/titan-sites.js'
 import { SPACE_PLACES } from './worlds/titan-space.js'
@@ -37,12 +37,16 @@ export const SITES = Object.freeze({
   'earth-orbit': { name: 'Earth from orbit', body: 'earth', orbit: true, lon: -0.0195, lat: 51.5049 },
   // Canary Wharf on Earth -1 is at 0.0195 E (longitude negated).
   'canary-wharf-1': { name: 'Canary Wharf, Earth -1', body: 'earth-1', lon: 0.0195, lat: 51.5049 },
+  // Squibb's home of fire is on Earth -1 (section 0h): Stromboli at 15.211 W there.
+  'stromboli-1': { name: 'Stromboli, Earth -1', body: 'earth-1', lon: -15.211, lat: 38.7937, approximate: true },
   'titan-orbit': { name: 'Titan from orbit', body: 'titan', orbit: true, lon: 42, lat: 58 },
   // Saturn and its moons (worlds/titan-space.js): out in space beside Titan's disc; Saturn stands over 0 N 0 E
   'saturn-system': { name: 'Saturn system', body: 'titan', orbit: true, lon: 0, lat: 0, dx: 150, dy: 120 },
   // Drift's destinations (worlds/titan-sites.js): its landscape drawn from the destination's own anchor in #titancity
   ...Object.fromEntries(TITAN_DESTINATIONS.map((d) => ['titan-' + d.id, { name: d.name, body: 'titan', lon: d.lon, lat: d.lat }])),
 })
+/** The site of a place on the other Earth: Earth -1's sites are Earth's with "-1" (canary-wharf-1, stromboli-1). */
+const siteOn = (site, body) => (body === 'earth-1' ? (site.endsWith('-1') ? site : site + '-1') : site.replace(/-1$/, ''))
 // Views from orbit: the globe camera reaches 20,000 km over Earth (Moglob) and 10,000 km over Titan (Drift City).
 // Earth -1 (the mirrored Earth): Moglob with body=earth-1; lon, lat and heading are Earth -1's.
 const MIRRORED = [
@@ -189,28 +193,32 @@ export function multiversePlaces(worlds = [], lucid = [], lucidLink = (e) => '#l
     for (const p of PLACED) {
       // A gated place is listed only for those ready to see it (its story variable holds).
       if (!gateOpen(p, vars)) continue
-      const site = SITES[p.site]
-      places.push({
-        id: 'placed/' + p.id,
-        name: p.name,
-        place: p.place,
-        body: site.body,
-        crs: BODIES[site.body].crs,
-        site: p.site,
-        site_name: site.name,
-        lon: p.anchor.lon,
-        lat: p.anchor.lat,
-        ...(p.approximate ? { approximate: true } : {}),
-        route: 'moglob',
-        link: placedLink(p),
-        kind: 'placed',
-        ...(p.gate ? { gate: p.gate.var } : {}),
-        // the events a person or an agent asks for (a fox matchup, Crumble and the fox pack): each with its link
-        ...(p.events.some((e) => e.manual)
-          ? { events: p.events.filter((e) => e.manual).map((e) => ({ id: e.id, name: e.name, link: placedLink(p) + '&event=' + p.id + '.' + e.id })) }
-          : {}),
-        note: 'Placed in #moglob, streamed in within ' + p.radius_m.enter + ' m' + (p.gate ? ', while ' + p.gate.var + ' holds' : '') + '; ' + p.source,
-      })
+      // One row on each body the scene is on (section 0h: the patrol is on both Earths); the scene's own body first.
+      for (const body of placedBodies(p)) {
+        const id = body === p.body ? p.site : siteOn(p.site, body)
+        const site = SITES[id]
+        const link = placedLink(p, { body })
+        places.push({
+          id: 'placed/' + p.id + (body === p.body ? '' : '@' + body),
+          name: p.name,
+          place: p.place,
+          body: site.body,
+          crs: BODIES[site.body].crs,
+          site: id,
+          site_name: site.name,
+          ...placedAt(p, body),
+          ...(p.approximate ? { approximate: true } : {}),
+          route: 'moglob',
+          link,
+          kind: 'placed',
+          ...(p.gate ? { gate: p.gate.var } : {}),
+          // the events a person or an agent asks for (a fox matchup, Crumble and the fox pack): each with its link
+          ...(p.events.some((e) => e.manual)
+            ? { events: p.events.filter((e) => e.manual).map((e) => ({ id: e.id, name: e.name, link: link + '&event=' + p.id + '.' + e.id })) }
+            : {}),
+          note: 'Placed in #moglob' + (body === 'earth-1' ? ' on Earth -1' : '') + ', streamed in within ' + p.radius_m.enter + ' m' + (p.gate ? ', while ' + p.gate.var + ' holds' : '') + '; ' + p.source,
+        })
+      }
     }
   for (const e of lucid) {
     const link = lucidLink(e)

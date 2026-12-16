@@ -1471,6 +1471,8 @@ export function worldTools(host) {
     const w = world()
     const terrain = w?.moglob?.terrain
     if (!terrain || !w.groundAt) return null
+    // Mirrored Earth -1: the height data is Earth's, at the longitude negated (the scene's reflection draws it here).
+    if (w.mirror?.on) lon = -lon
     // A refused fetch (several in flight) is tried again: without the tile the ground reads as the geoid.
     for (let k = 0; k < 3; k++)
       if (await terrain.ensure(lon, lat).then(() => true, () => false)) break

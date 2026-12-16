@@ -20,7 +20,7 @@
 // Nothing here is a privileged path: the shell checks vars:read, vars:write and story:steer on the world's node,
 // and the broker checks every name against the row's lists.
 
-import { PLACED, placedLink } from './placed-scenes.js'
+import { PLACED, placedAt, placedLink } from './placed-scenes.js'
 import { VAR_NAME, storyValue } from './story-vars.js'
 import TITAN_PLACES from '../worlds/titan-places.json' with { type: 'json' }
 import { TITAN_DESTINATIONS } from '../worlds/titan-sites.js'
@@ -54,8 +54,9 @@ export const STORY_PLACES = Object.freeze(
       near_m: 120,
       link: '#moglob?view=aerial&body=earth-1&lon=0.019606&lat=51.504641&range=15&heading=15&pitch=10',
     },
-    { id: 'wizard-battle', name: 'The roofs of Bank East', body: 'earth', at: placed('wizard-battle').anchor, near_m: 260, link: link('wizard-battle') },
-    { id: 'stromboli', name: "Stromboli, Squibb's home of fire", body: 'earth', at: placed('squibb-hearth').anchor, near_m: 600, link: link('squibb-hearth') },
+    // On Earth -1 (docs/multiverse-20261215.md section 0h): the body and lon of the placed scene's own body.
+    { id: 'wizard-battle', name: 'The roofs of Bank East, Earth -1', body: placed('wizard-battle').body, at: placedAt(placed('wizard-battle')), near_m: 260, link: link('wizard-battle') },
+    { id: 'stromboli', name: "Stromboli, Squibb's home of fire, Earth -1", body: placed('squibb-hearth').body, at: placedAt(placed('squibb-hearth')), near_m: 600, link: link('squibb-hearth') },
     ...titanStoryPlaces(),
   ].map((p) => Object.freeze(p)),
 )

@@ -2,7 +2,7 @@
 // gate, event triggers, ambience weight and the activation state machine, with no browser.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LABEL_REACH_MAX, PLACED, eventDue, eyeLabels, gateOpen, lookWeight, placedLabels, placedLink, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
+import { LABEL_REACH_MAX, PLACED, eventDue, eyeLabels, gateOpen, lookWeight, placedAt, placedBodies, placedLabels, placedLink, placedOn, placedStates, solarHour, standInRing, surfaceDistance } from '../src/engine/placed-scenes.js'
 import { readFileSync } from 'node:fs'
 import { SITES, multiversePlaces } from '../src/multiverse.js'
 
@@ -30,16 +30,29 @@ test('Placed scenes: links are free #moglob views at the anchor', () => {
   assert.match(placedLink(byId('fox-fight')), /^#moglob\?view=aerial&lon=-0\.1645&lat=51\.5733&range=7&/)
 })
 
-test('Placed scenes: the map and list_places give them as places on Earth', () => {
+test('Placed scenes: the map and list_places give them as places on their Earth', () => {
   const all = multiversePlaces([{ id: 'moglob', name: 'Moglob', place: 'London' }])
   const rows = all.places.filter((p) => p.kind === 'placed')
-  // The wizard battle is gated (tests/one-earth.test.js): not listed while ready_for_wizards does not hold.
-  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight', 'placed/squibb-patrol', 'placed/squibb-hearth', 'placed/jellyfish'])
+  // The wizard battle and the rooftop stand are gated (tests/one-earth.test.js): not listed while their variables do
+  // not hold. The patrol is on both Earths: a row on each.
+  assert.deepEqual(rows.map((p) => p.id), ['placed/whale', 'placed/fox-fight', 'placed/squibb-patrol', 'placed/squibb-patrol@earth-1', 'placed/squibb-hearth', 'placed/jellyfish'])
+  const bodies = Object.fromEntries(rows.map((r) => [r.id, r.body]))
+  assert.deepEqual(bodies, { 'placed/whale': 'earth', 'placed/fox-fight': 'earth', 'placed/squibb-patrol': 'earth', 'placed/squibb-patrol@earth-1': 'earth-1', 'placed/squibb-hearth': 'earth-1', 'placed/jellyfish': 'earth' })
   for (const r of rows) {
-    assert.equal(r.body, 'earth')
     assert.equal(r.crs, 'EPSG:4326')
     assert.equal(r.route, 'moglob')
+    // a row on Earth -1 is at Earth -1's lon, on an Earth -1 site, and its link names the body
+    assert.equal(SITES[r.site].body, r.body, r.id)
+    assert.equal(r.link.includes('body=earth-1'), r.body === 'earth-1', r.id)
+    if (r.body === 'earth-1') assert.ok(r.lon * byId(r.id.replace(/^placed\/|@.*$/g, '')).anchor.lon < 0, r.id)
   }
+  const hearth = rows.find((r) => r.id === 'placed/squibb-hearth')
+  assert.equal(hearth.site, 'stromboli-1')
+  assert.equal(hearth.link, '#moglob?view=aerial&lon=-15.211&lat=38.7937&body=earth-1&range=260&heading=200&pitch=35')
+  assert.equal(hearth.events.find((e) => e.id === 'breathe').link, hearth.link + '&event=squibb-hearth.breathe')
+  // the patrol's Earth row keeps its link (the #moglob testbed); its Earth -1 row is the same view in the mirror
+  assert.equal(rows.find((r) => r.id === 'placed/squibb-patrol').link, '#moglob?view=aerial&lon=-0.019498&lat=51.504902&range=420&heading=200&pitch=25')
+  assert.equal(rows.find((r) => r.id === 'placed/squibb-patrol@earth-1').link, '#moglob?view=aerial&lon=0.019498&lat=51.504902&body=earth-1&range=420&heading=160&pitch=25')
   assert.equal(rows[0].site, 'greenland-dock')
   assert.equal(rows[1].site, 'hampstead-heath')
   assert.equal(rows[1].approximate, true)
@@ -272,20 +285,22 @@ test('One Earth: the water takes any placed whale (gpu-ocean.js whaleFrame)', as
 // eyeLabels gives the labels from what is under the eye only; main.js showLabels is their one writer in #moglob.
 test('Labels under the eye: every placed scene shows its own name and place, not the street character or the last scene', () => {
   const home = { labels: { title: 'Crumble', sequence: 'Canary Wharf', place: 'Patrol' }, lon: -0.0195, lat: 51.5049, body: 'earth', radius_m: 1500, up_m: 150 }
-  const ctx = { body: 'earth', bodyName: 'Earth', world: 'Moglob', home, sites: Object.values(SITES) }
   for (const p of PLACED) {
+    // each scene on its own body (Earth -1: lon negated, its own sites)
+    const ctx = { body: p.body, bodyName: p.body === 'earth-1' ? 'Earth -1' : 'Earth', world: 'Moglob', home, sites: Object.values(SITES) }
+    const at = placedAt(p)
     const focus = { id: p.id, name: p.name, place: p.place }
-    for (const l of [placedLabels(focus, home.labels), eyeLabels({ ...ctx, focus, eye: { lon: p.anchor.lon, lat: p.anchor.lat, h: 50 } })]) {
+    for (const l of [placedLabels(focus, home.labels), eyeLabels({ ...ctx, focus, eye: { ...at, h: 50 } })]) {
       assert.equal(l.title, p.name, p.id)
       assert.equal(l.sequence, p.place, p.id)
       // no label is carried over from the scene before (the whale's 'Breach') or from the world
       assert.equal(l.place, '', p.id)
     }
     // Near the scene but not in it (no focus): the site under the eye, never the street's labels.
-    const near = eyeLabels({ ...ctx, eye: { lon: p.anchor.lon, lat: p.anchor.lat, h: 3000 } })
+    const near = eyeLabels({ ...ctx, eye: { ...at, h: 3000 } })
     assert.notEqual(near.title, 'Crumble', p.id)
     assert.equal(near.place, '', p.id)
-    if (p.site !== 'canary-wharf') assert.equal(near.title, SITES[p.site].name, p.id)
+    if (!p.site.startsWith('canary-wharf')) assert.equal(near.title, SITES[p.site].name, p.id)
   }
   assert.equal(placedLabels(null, home.labels), home.labels)
 })
@@ -334,4 +349,31 @@ test('main.js: one writer of the labels in a globe world (showLabels), fed by ey
   const button = main.slice(main.indexOf('function updateViewButton('), main.indexOf("$('#patrol-view').onclick"))
   assert.match(button, /labelHome\.labels\.title = avatarName\(active\)/)
   assert.match(button, /Object\.assign\(player\.world\.labelHome\.labels/)
+})
+
+test('Section 0h (accepted 2026-12-16): which Earth each placed scene is on, and the loader frees it on the other', () => {
+  const on = Object.fromEntries(PLACED.map((p) => [p.id, placedBodies(p)]))
+  assert.deepEqual(on, {
+    whale: ['earth'],
+    'fox-fight': ['earth'],
+    'wizard-battle': ['earth-1'],
+    'squibb-patrol': ['earth', 'earth-1'],
+    'rooftop-stand': ['earth-1'],
+    'squibb-hearth': ['earth-1'],
+    jellyfish: ['earth'],
+  })
+  assert.equal(placedOn(byId('whale'), 'earth-1'), false)
+  assert.equal(placedOn(byId('squibb-hearth'), 'earth'), false)
+  assert.equal(placedOn(byId('squibb-patrol'), 'earth-1'), true)
+  // worlds/placed.js gives a scene on another body the distance Infinity: it never loads there, and frees on a crossing.
+  const s = placedStates([byId('squibb-hearth')])
+  assert.deepEqual(s.update(new Map([['squibb-hearth', Infinity]])), [])
+  assert.deepEqual(s.update(new Map([['squibb-hearth', 100]])), [{ type: 'load', id: 'squibb-hearth' }])
+  s.loaded('squibb-hearth')
+  assert.deepEqual(s.update(new Map([['squibb-hearth', Infinity]])), [{ type: 'free', id: 'squibb-hearth' }])
+  // The rooftop stand's link on Earth -1: the apex as lon, lat, height (a point= would frame Earth's frame point,
+  // which Earth -1's mirror draws 2.7 km away); the heading mirrored.
+  assert.equal(placedLink(byId('rooftop-stand'), { gate: true }), '#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true')
+  assert.deepEqual(placedAt(byId('squibb-hearth')), { lon: -15.211, lat: 38.7937 })
+  assert.deepEqual(placedAt(byId('whale')), { lon: byId('whale').anchor.lon, lat: byId('whale').anchor.lat })
 })

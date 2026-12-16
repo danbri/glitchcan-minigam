@@ -87,8 +87,10 @@ export const PLACED = Object.freeze([
     id: 'wizard-battle',
     name: 'Wizard battle (Rookstorm)',
     place: 'Bank East roofs, Canary Wharf',
-    site: 'canary-wharf',
-    body: 'earth',
+    site: 'canary-wharf-1',
+    // Earth -1 (docs/multiverse-20261215.md section 0h, accepted by the owner 2026-12-16): the anchor is in Earth's
+    // data frame, as every anchor; Earth -1 shows it at the longitude negated.
+    body: 'earth-1',
     content: 'wizard-battle',
     // Frost and Ember on the two roofs of Bank East (rook-flight.js roosts, roof 15.68 world units = 156.8 m above
     // ODN in the Docklands frame). frame 'docklands': the content is drawn in that frame itself, so the anchor
@@ -112,7 +114,9 @@ export const PLACED = Object.freeze([
     name: 'Squibb and Crumble on patrol',
     place: 'Canary Wharf',
     site: 'canary-wharf',
+    // On both Earths (section 0h): the link's body is Earth's (the #moglob character testbed); Earth -1 has it too.
     body: 'earth',
+    bodies: Object.freeze(['earth', 'earth-1']),
     content: 'squibb-patrol',
     // The normal state of Canary Wharf (worlds/moglob-patrol.js): Squibb in the air over the towers and the docks
     // (the circuit of the old #patrol scene, sky-route.js), Crumble on the ground (his walk on the Moglob roads,
@@ -149,8 +153,8 @@ export const PLACED = Object.freeze([
     id: 'rooftop-stand',
     name: 'Rooftop stand',
     place: 'One Canada Square, Canary Wharf',
-    site: 'canary-wharf',
-    body: 'earth',
+    site: 'canary-wharf-1',
+    body: 'earth-1',
     content: 'rooftop-stand',
     // Crumble on the pyramid of One Canada Square, Squibb's attack runs, the gulls (worlds/rooftop-stand.js). The
     // pyramid's apex (238.8 m above ODN) over its centre (frame x 1.375, z -3.275 m) from the 'spire' row of the
@@ -178,8 +182,8 @@ export const PLACED = Object.freeze([
     id: 'squibb-hearth',
     name: "Squibb's home of fire",
     place: 'Stromboli, under the crater terrace',
-    site: 'stromboli',
-    body: 'earth',
+    site: 'stromboli-1',
+    body: 'earth-1',
     content: 'squibb-hearth',
     // The crater terrace of Stromboli, north-west of the summit: a point of the GLO-90 tiles built here
     // (public/terrain/stromboli, scripts/build-dem-region.mjs) at about 750 m; no OSM node in this checkout, so
@@ -286,15 +290,33 @@ export function eyeLabels({ focus = null, eye = null, body = 'earth', bodyName =
   return best ? { title: best.name, sequence: bodyName, place: '' } : none
 }
 
-/** The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to). */
-export function placedLink(p, { gate = false } = {}) {
+/** The bodies a placed scene is on: bodies (a scene on both Earths), else [body]. */
+export const placedBodies = (p) => p.bodies ?? [p.body ?? 'earth']
+/** Is the scene on this body? The loader (worlds/placed.js) gives a scene on another body the distance Infinity. */
+export const placedOn = (p, body = 'earth') => placedBodies(p).includes(body)
+/** A longitude (or a heading) of Earth as Earth -1 gives it: Earth -1 is Earth with the longitude negated. */
+const onBody = (body, lon) => (body === 'earth-1' ? -lon : lon)
+const headingOn = (body, h) => (body === 'earth-1' ? (360 - h) % 360 : h)
+/** The anchor's lon, lat in the body's own CRS (Earth -1: lon negated). The registry's anchors are Earth's. */
+export const placedAt = (p, body = p.body ?? 'earth') => ({ lon: onBody(body, p.anchor.lon), lat: p.anchor.lat })
+
+/**
+ * The link of a placed scene: #moglob in a free view at the anchor (a followed street view refuses go_to), on the
+ * scene's body (body: another of its bodies). On Earth -1 the link gives lon and heading in Earth -1's terms and
+ * names the body; a frame point (point=, the Docklands frame of Earth) would frame the mirrored place, 2.7 km off
+ * at Canary Wharf, so it goes as lon, lat and height.
+ */
+export function placedLink(p, { gate = false, body = p.body ?? 'earth' } = {}) {
   const r = (v, n) => String(Math.round(v * 10 ** n) / 10 ** n)
+  const mirror = body === 'earth-1'
   // A scene in the Docklands frame up on a roof: the frame point (metres), so the view frames the roof, not the street.
-  const keys = p.anchor.point
-    ? ['view=aerial', 'point=' + p.anchor.point.map((v) => r(v, 2)).join(',')]
-    : ['view=aerial', 'lon=' + r(p.anchor.lon, 6), 'lat=' + r(p.anchor.lat, 6)]
-  if (p.body && p.body !== 'earth') keys.push('body=' + p.body)
-  if (p.view) keys.push('range=' + r(p.view.range, 1), 'heading=' + r(p.view.heading, 1), 'pitch=' + r(p.view.pitch, 1))
+  const keys =
+    p.anchor.point && !mirror
+      ? ['view=aerial', 'point=' + p.anchor.point.map((v) => r(v, 2)).join(',')]
+      : ['view=aerial', 'lon=' + r(onBody(body, p.anchor.lon), 6), 'lat=' + r(p.anchor.lat, 6)]
+  if (mirror && p.anchor.point) keys.push('height=' + r(p.anchor.point[1], 2))
+  if (body !== 'earth') keys.push('body=' + body)
+  if (p.view) keys.push('range=' + r(p.view.range, 1), 'heading=' + r(headingOn(body, p.view.heading), 1), 'pitch=' + r(p.view.pitch, 1))
   // gate: the link opens the scene's gate (vars=<name>:true), for a person who is ready (a story's link, a test).
   if (gate && p.gate) keys.push('vars=' + p.gate.var + ':' + ('equals' in p.gate ? p.gate.equals : true))
   return '#moglob?' + keys.join('&')
