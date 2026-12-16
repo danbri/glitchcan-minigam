@@ -158,8 +158,20 @@ export const CONS_KNOBS = {
   velumShutFunc: 1, // 0: not when the stop ends a function word ("and": /d/ is elided before a consonant, Roach 2009 ch. 14)
   velumShutLead: 0.03, // s before the nasal's end at which that shut starts (velumLead for the others)
   nasStopRel: 1, // release noise and transient factor of a voiced stop after such a nasal
+  // Stop releases by place (CMU ARCTIC bdl/slt, research/release-20261216/rel.py; skill: "Stop releases"). In the 3 ms
+  // at the release the engine's 1-8 kHz level was over the recordings (re the vowel): man /d/ +24-26 dB, /t/ +10-21,
+  // /b/ +12-15, /k/ +8; woman /t d/ +5-9, but /p b/ 9-13 dB UNDER slt. Release noise and transient factors (1: old):
+  tGain: 1, // /t/ (as pGain for /p/)
+  dGain: 1, // /d/
+  tdCoda: 1, // /t d/ extra factor when word-final and not before a vowel (bdl/slt codas -11 dB, onsets -9..+5)
+  kGain: 1, // /k/
+  bGain: 1, // /b/ (vBurst covers /b d g/ together)
+  // Aspirated /p t k/: the glottis starts to adduct at votAbduct of the VOT (-1: at relFric, the old rule). bdl/slt keep
+  // the 1-8 kHz level near the vowel's for the whole VOT; the engine's fell 10-15 dB from 12 ms on.
+  votAbduct: -1,
 }
 export const CONS_KNOB_RANGES = {
+  tGain: [0.05, 2], dGain: [0.02, 2], tdCoda: [0.05, 2], kGain: [0.1, 2], bGain: [0.1, 4], votAbduct: [-1, 1.2],
   velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],
