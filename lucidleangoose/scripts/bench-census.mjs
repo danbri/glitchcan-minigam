@@ -433,6 +433,10 @@ export function frameSummary(frames, width, height) {
   // The pass list of the frame with the median draw count.
   const pick = per.length ? per.slice().sort((a, b) => a.draws - b.draws)[Math.floor((per.length - 1) / 2)] : null
   out.pass_list = pick?.list ?? []
+  // The peak can include a periodic pass absent from the median frame. Keep its
+  // actual pass list so we never combine maxima from different frames.
+  const peak = per.find((p) => p.triangles === out.triangles.max)
+  out.peak_triangle_pass_list = peak?.list ?? []
   // the largest uploads of that frame, KB
   out.uploads_kb = Object.fromEntries(
     Object.entries(pick?.uploads ?? {})

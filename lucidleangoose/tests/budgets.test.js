@@ -50,6 +50,17 @@ test('frameSummary counts passes, draws, triangles and pixel passes per frame', 
   assert.equal(s.screen_px.median, 3)
 })
 
+test('frameSummary keeps the passes from the highest triangle frame, even with fewer draws', () => {
+  const refresh = frame(15, 4000)
+  refresh.passes[0].triangles = 8000
+  const s = frameSummary([frame(25, 7000), refresh, frame(30, 9000)], 100, 100)
+  assert.equal(s.triangles.max, 12001)
+  assert.match(s.pass_list[1], /d25 t7000/)
+  assert.match(s.peak_triangle_pass_list[0], /shadow .*t8000/)
+  assert.match(s.peak_triangle_pass_list[1], /d15 t4000/)
+  assert.deepEqual(frameSummary([], 100, 100).peak_triangle_pass_list, [])
+})
+
 test('checkCensus: over budget fails, a known ceiling holds, half fields are required on quest', () => {
   const result = {
     scenario: 's',
