@@ -61,7 +61,7 @@ export async function comparePack(page, record, out) {
       crowd.update({ dt: 0 })
       const counts = crowd.update({ dt: FADE })
       for (const child of crowd.root.children) if (child.fieldFleet) child.fieldFleet.lights[0] = spec.light.lamp
-      if (counts.people !== 1 || counts[level] !== 1 || counts.fading) throw Error(JSON.stringify(counts))
+      if (level === 'hidden' ? counts.people !== 0 : counts.people !== 1 || counts[level] !== 1 || counts.fading) throw Error(JSON.stringify(counts))
       const ch = stage.timing.channel('page')
       ch.draws.reset()
       ch.triangles.reset()
@@ -95,8 +95,9 @@ export async function comparePack(page, record, out) {
     }
     if (hashes[0] !== hashes[2]) throw Error('Unstable repeated render at ' + name)
     if (hashes[0] === hashes[1]) throw Error('Missing pack at ' + name)
-    const changed = await page.evaluate(async ({ pair, threshold }) => {
-      const [on, off] = await Promise.all(pair.map(async url => {
+    const empty = await page.evaluate(a => window.packFrame(a), { pixels, eye, level: 'hidden', pack: true })
+    const { changed, rows } = await page.evaluate(async ({ pair, threshold, background }) => {
+      const [on, off, blank] = await Promise.all([...pair, background].map(async url => {
         const img = new Image()
         img.src = url
         await img.decode()
@@ -104,13 +105,16 @@ export async function comparePack(page, record, out) {
         context.drawImage(img, 0, 0)
         return context.getImageData(0, 0, img.width, img.height).data
       }))
-      const pixels = []
+      const pixels = [], rows = []
       for (let i = 0; i < on.length; i += 4) {
+        if (Math.max(Math.abs(on[i] - blank[i]), Math.abs(on[i + 1] - blank[i + 1]), Math.abs(on[i + 2] - blank[i + 2])) > threshold)
+          rows.push(i / 4)
         if (Math.max(Math.abs(on[i] - off[i]), Math.abs(on[i + 1] - off[i + 1]), Math.abs(on[i + 2] - off[i + 2])) > threshold)
           pixels.push([i / 4, on[i], on[i + 1], on[i + 2]])
       }
-      return pixels
-    }, { pair, threshold })
+      return { changed: pixels, rows }
+    }, { pair, threshold, background: empty.image })
+    record.frames.at(-1).silhouette = silhouette(rows, setup.width)
     const mask = measurePack(changed, setup.width)
     record.frames.at(-1).mask = mask
     points[name] = changed.map(p => p[0])
@@ -118,7 +122,7 @@ export async function comparePack(page, record, out) {
       const from = record.frames.at(-2)
       record.changesOfLevel.push({ from: from.name, to: name, ...compareMasks(from.mask, mask, points[from.name], points[name]) })
     }
-    console.log(name, mask.area, mask.yMean, mask.cx, mask.cy)
+    console.log(name, mask.area, mask.yMean, record.frames.at(-1).silhouette.gaps)
     await writeFile(join(out, 'capture.json'), JSON.stringify(record, null, 2) + '\n')
   }
 }
@@ -149,4 +153,15 @@ export function compareMasks(a, b, before, after) {
   const intersection = after.filter(i => mask.has(i)).length
   return { intersection, iou: round(intersection / (before.length + after.length - intersection)),
     dx: round(b.cx - a.cx), dy: round(b.cy - a.cy) }
+}
+
+// Compare with an empty stage, including any contact shadow under this person.
+// An empty scan line inside a figure shows a break. A continuous set of rows
+// alone cannot prove that two surfaces touch in 3D.
+export function silhouette(indices, width) {
+  if (!indices.length) throw Error('Empty silhouette')
+  const occupied = new Set(indices.map(i => Math.floor(i / width)))
+  const first = Math.min(...occupied), last = Math.max(...occupied), gaps = []
+  for (let y = first; y <= last; y++) if (!occupied.has(y)) gaps.push(y)
+  return { first, last, gaps }
 }
