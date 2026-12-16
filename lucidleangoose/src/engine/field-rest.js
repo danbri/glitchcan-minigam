@@ -71,17 +71,20 @@ function primFrame(s, p, r, turn) {
   return turn.copy(ri).multiply(rr.invert())
 }
 
+/** The frame mixes over this share of a smooth union's join (fewer parts to carry per pixel in the shader). */
+export const FRAME_K = 0.25
+
 const r0 = new Quaternion(),
   r0i = new Quaternion()
 /**
- * The hair's frame at p in group g (the WebGL2 twin of field-shader.js hairFrame): rest (Vector3), q (Vector3),
+ * The hair's frame at p in group g (the WebGL2 twin of field-shader.js skinFrame, mixed in surfaceAt): rest (Vector3), q (Vector3),
  * turn (Quaternion), as above; bend (Quaternion, optional) from the rest pose to now.
  */
 export function hairFrameAt(g, p, q, turn, rest = pi, bend = null) {
   const shapes = g.shapes
   primFrame(shapes[0], p, rest, turn)
   if (g.op === 'smoothUnion' && shapes.length > 1) {
-    const k = g.k
+    const k = g.k * FRAME_K
     let d = 0,
       have = false
     for (let j = 0; j < shapes.length; j++) {

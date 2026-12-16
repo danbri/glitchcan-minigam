@@ -297,7 +297,7 @@ ${depthFunctions}
 ${profile ? profileFunctions : ''}
 // Character hair displacement (env 4, finish 9 'hair'; docs/crumble-c-anatomy-20261215.md). The hair's
 // pattern functions (m_turing, m_locks, m_hairWarp) and its look are in the material library (materials.js).
-// The pattern lives in the rest frame of the region's first primitive (hairFrame: each part's point carried
+// The pattern lives in the rest frame of the region's first primitive (skinFrame: each part's point carried
 // back to the rest pose), so it moves with the skin of every limb segment. Turing pattern: near the
 // onset of a Turing instability the pattern is dominated by modes on the
 // critical wavenumber k_c (amplitude equations), so a sum of plane waves with
@@ -350,7 +350,7 @@ fn qmul(a:vec4f,b:vec4f)->vec4f{return vec4f(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.x
 // The pattern's frame at p (docs/sdf-materials-20261215.md section 8; field-rest.js, the WebGL2 twin). Each
 // rigid part carries p back to the rest pose (the document's channels): r = Rr (conj(R) (p - o)) + or, R and o
 // its frame now, Rr and or at rest (rests: or and a carrier flag, Rr); turn R conj(Rr) from the rest pose to now.
-// A smooth union mixes the parts' with their join weight (surfaceAt's); soft parts (flag 0: muscle bellies, fat)
+// A smooth union mixes the parts' with a quarter of their join (FRAME_K, in surfaceAt's loop); soft parts (flag 0: muscle bellies, fat)
 // lag their bones and do not carry the frame. rest: r (the actor's rest pose); q: r in the rest frame of the
 // region's first primitive (a one-primitive region: its own frame, as before); turn: from q's frame to now;
 // bend: from the rest pose to now (a direction fixed to the body).
@@ -364,44 +364,40 @@ fn primFrame(slot:u32,p:vec3f)->Frame{
  let bend=qmul(R,vec4f(-Rr.xyz,Rr.w));
  return Frame(spin(Rr,spin(vec4f(-R.xyz,R.w),p-o))+rests[2u*slot].xyz,vec3f(0),bend,bend);
 }
-fn hairFrame(info:vec4f,p:vec3f)->Frame{
- let first=u32(info.x);
- var fr=primFrame(first,p);
- if(info.y>1. && info.z==1.){
-   let k=info.w;
-   var a=0.;
-   var have=false;
-   for(var j=0u;j<u32(info.y);j++){
-     if(rests[2u*(first+j)].w<.5){continue;}
-     let b=sampleShape(fields[first+j],p);
-     if(!have){fr=primFrame(first+j,p);a=b;have=true;continue;}
-     let delta=a-b;
-     let w=select(select(0.,1.,delta>0.),clamp(.5+.5*delta/max(k,1.e-12),0.,1.),k>0.);
-     if(w>0.){
-       let o=primFrame(first+j,p);
-       fr.rest=mix(fr.rest,o.rest,w);
-       fr.turn=mix(fr.turn,select(o.turn,-o.turn,dot(fr.turn,o.turn)<0.),w);
-     }
-     let h=max(0.,k-abs(delta));
-     a=min(a,b)-.25*h*h/max(1.e-12,k);
-   }
-   fr.turn=normalize(fr.turn);
+// One part's turn in the smooth-union mix of the frame: a running smooth minimum a over the carriers (the join
+// weight of surfaceAt); returns the new a. fr holds the mix so far.
+fn mixFrame(fr:ptr<function,Frame>,a:f32,b:f32,slot:u32,p:vec3f,k:f32)->f32{
+ let delta=a-b;
+ let w=select(select(0.,1.,delta>0.),clamp(.5+.5*delta/max(k,1.e-12),0.,1.),k>0.);
+ if(w>0.){
+   let o=primFrame(slot,p);
+   (*fr).rest=mix((*fr).rest,o.rest,w);
+   (*fr).turn=mix((*fr).turn,select(o.turn,-o.turn,dot((*fr).turn,o.turn)<0.),w);
  }
+ let h=max(0.,k-abs(delta));
+ return min(a,b)-.25*h*h/max(1.e-12,k);
+}
+// From the mixed rest point and turn to q (the first primitive's rest frame), turn and bend.
+fn finishFrame(first:u32,f:Frame)->Frame{
+ var fr=f;
+ fr.turn=normalize(fr.turn);
  let R0=rests[2u*first+1u];
  fr.q=spin(vec4f(-R0.xyz,R0.w),fr.rest-rests[2u*first].xyz);
  fr.bend=fr.turn;
  fr.turn=qmul(fr.turn,R0);
  return fr;
 }
-fn furDistance(info:vec4f,p:vec3f,fur:f32)->f32{
- let d=regionDistance(info,p);
- // the body's height scales the pattern (the hair finish's k = 12.7 m / height): depth x 1/k, frequency x k, so the
- // slope and the bound HAIR_L do not change
- let size=select(1.,camera.control.w/12.7,camera.control.w>0.);
- if(fur<=0. || d>=HAIR_SHELL*size){return d;}
- let q=hairFrame(info,p).q/size;
- let t=clamp(m_turing(q).w,-1.,1.);
- return (d+fur*size*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q))))/HAIR_L;
+// The pattern's frame at the shaded point, mixed in surfaceAt's loop from the distances it has already (no second
+// pass over the parts; field-rest.js hairFrameAt is the WebGL2 twin); shade reads it.
+var<private> skinFrame:Frame;
+// The frame mixes over a quarter of the geometric join (field-rest.js FRAME_K): fewer parts to carry per pixel.
+const FRAME_K=.25;
+// The hair's relief at q (the point in the pattern's frame): the distance d made deeper by the pattern, divided by
+// the bound. The body's height scales the pattern (the hair finish's k = 12.7 m / height): depth x 1/k, frequency
+// x k, so the slope and the bound HAIR_L do not change.
+fn hairRelief(d:f32,q:vec3f,fur:f32,size:f32)->f32{
+ let t=clamp(m_turing(q/size).w,-1.,1.);
+ return (d+fur*size*(m_HAIR_DEPTH*(.5-.5*t)+m_LOCK_DEPTH*(1.-m_locks(q/size))))/HAIR_L;
 }
 // Negative distance signals a miss. Return before running surface and
 // lighting code, including on implementations that demote a discard to
@@ -411,9 +407,20 @@ fn traceInterval(info:vec4f,origin:vec3f,ray:vec3f,start:f32,limit:f32)->f32{
  let eps=clamp(start*camera.control.y,.00021,select(.004,.009,camera.eye.w>0.));
  var t=start;
  let fur=select(0.,camera.beacon.w,camera.control.x==4.);
+ let size=select(1.,camera.control.w/12.7,camera.control.w>0.);
+ let first=u32(info.x);
+ let R0=rests[2u*first+1u];
  for(var step=0u;step<${portable ? 76 : 78}u;step++){
    ${profile ? 'marchSteps+=1u;' : ''}
-   let d=abs(furDistance(info,origin+ray*t,fur));
+   let p=origin+ray*t;
+   var d=regionDistance(info,p);
+   // The relief's pattern point: the first part's own rest frame (one primitive, no mix; a rotation, so the bound
+   // HAIR_L holds). The mixed frame of the shading (skinFrame) cost 14% of the fields pass here (SwiftShader,
+   // docs/sdf-materials-20261215.md section 8); the relief only moves the hit point by a few millimetres to 7 cm.
+   if(fur>0. && d<HAIR_SHELL*size){
+     d=hairRelief(d,spin(vec4f(-R0.xyz,R0.w),primFrame(first,p).rest-rests[2u*first].xyz),fur,size);
+   }
+   d=abs(d);
    if(d<=eps){return t;}
    t+=.96*d;
    if(t>limit+.001){break;}
@@ -519,8 +526,16 @@ fn stamp(f:Shape,p:vec3f)->Stamp {
 fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
  let first=u32(info.x);
  var result=Stamp();
+ var fr=primFrame(first,p);
+ var fa=0.;
+ var have=false;
+ let mixing=info.y>1. && info.z==1.;
  for(var j=0u;j<u32(info.y);j++){
    let other=stamp(fields[first+j],p);
+   if(mixing && rests[2u*(first+j)].w>=.5){
+     if(!have){fr=primFrame(first+j,p);fa=other.distance;have=true;}
+     else{fa=mixFrame(&fr,fa,other.distance,first+j,p,FRAME_K*info.w);}
+   }
    if(j==0u){result=other;continue;}
    let isUnion=info.z==1.;
    let a=result.distance;
@@ -538,6 +553,7 @@ fn surfaceAt(info:vec4f,p:vec3f)->Stamp {
    let blend=.25*h*h/max(1.e-12,k);
    result.distance=select(max(a,b)+blend,min(a,b)-blend,isUnion);
  }
+ skinFrame=finishFrame(first,fr);
  return result;
 }
 // A surface point to its colour: the finish and the lighting model come from the material library
@@ -548,7 +564,7 @@ fn shade(f:Stamp,p:vec3f,loc:vec3f,normal:vec3f,view:vec3f)->vec4f{
  let hard=env==5.;
  let ng=select(normal,spin(pose.turn,normal),hard);
  let v=select(view,spin(pose.turn,view),hard);
- let fr=hairFrame(regionInfo,p);
+ let fr=skinFrame;
  let c=Ctx(p,loc,fr.q,fr.turn,v,ng,unit(camera.beacon.xyz),
    select(0.,camera.beacon.w,env==4.),length(p-camera.eye.xyz)*camera.control.y,camera.control.w,pose.light.y,env,f.along,fr.rest,fr.bend);
  return m_surfaceColor(c,f.paint,f.finish,Light(camera.flame,camera.beacon,camera.accent,camera.control,pose.light.x));

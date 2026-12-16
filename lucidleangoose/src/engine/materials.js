@@ -39,7 +39,7 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (Light :fields [flame vec4 beacon vec4 accent vec4 control vec4 lamp f32])
   (HardTerms :fields [albedo vec3 diffuse vec3 fresnel f32 sky vec3 horizon vec3 glint vec3 key vec3 nh f32 ndl f32 fill vec3]))
  (consts
-  ; Hair (docs/crumble-c-anatomy-20261215.md): inward displacement depth (also the field shader's furDistance),
+  ; Hair (docs/crumble-c-anatomy-20261215.md): inward displacement depth (also the field shader's hairRelief),
   ; the Turing wavenumber k_c (scripts/fields/turing-kc.mjs), its six fixed directions and phases, the locks.
   (HAIR_DEPTH 0.035)
   (TURING_K 7)
