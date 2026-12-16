@@ -221,7 +221,8 @@ export class Player {
     this.onPlaybackChange?.()
   }
   get trackingCamera() {
-    return this.world.sparring?.camera ?? this.world.crumble?.camera ?? this.world.wildlife?.camera
+    // a placed scene's own camera (the rooftop stand: worlds/placed.js lend sceneCamera) first
+    return this.world.sceneCamera ?? this.world.sparring?.camera ?? this.world.crumble?.camera ?? this.world.wildlife?.camera
   }
   home() {
     // A two-finger slide lets go of the character (src/navigation.js); home takes it again.

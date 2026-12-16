@@ -50,8 +50,9 @@ export function dragon(world, source = squibb, view = null) {
     actor = world.add('dragon', new Group())
   const effects = world.add('embers', new Group()),
     beacon = world.add('beacon', new Group())
-  const shadow = patrol && patrolShadow(actor)
-  const trees = patrol && reactiveTrees(world.scene)
+  // a flight driver of another scene (the rooftop stand: patrol.ground false) flies over no landing deck or trees
+  const shadow = patrol && patrol.ground !== false ? patrolShadow(actor) : null
+  const trees = patrol && patrol.ground !== false ? reactiveTrees(world.scene) : null
   const posed = { head: new Vector3(), aim: new Vector3() }
   const mouth = new Vector3(),
     turn = new Euler(),

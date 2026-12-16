@@ -24,6 +24,7 @@ import { dragon, squibb } from './dragon.js'
 import { implicit } from '../engine/implicit.js'
 import { createJellyfish } from './jellyfish.js'
 import { patrolContent } from './moglob-patrol.js'
+import { rooftopStand, standOptions } from './rooftop-stand.js'
 import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import { declareSources } from '../engine/sources.js'
 import { caveRadiance } from '../engine/emissive.js'
@@ -391,6 +392,20 @@ function jellyfishContent(sub) {
 }
 
 /**
+ * The rooftop stand on One Canada Square (worlds/rooftop-stand.js): Crumble on the pyramid, Squibb's attack runs,
+ * the gulls; options from the link (aggression, gulls, shot) and the governor's tier.
+ */
+function standContent(sub, { host, scale, frameCamera, tier = '' }) {
+  const o = standOptions()
+  return rooftopStand(sub, { host, scale, frameCamera }, {
+    aggression: o.aggression ?? 0.6,
+    gulls: o.gulls,
+    shot: o.shot,
+    tier: /phone/.test(tier) ? 'phone' : /quest/.test(tier) ? 'quest' : 'desktop',
+  })
+}
+
+/**
  * A scene's own follow camera ({ home, follow(camera, controls) }, in the content's metres, y up) run in the
  * page's frame: the camera and the orbit target go into the anchor's frame, the scene's camera moves them there,
  * and they come back. Orbit, zoom and the person's grip on the controls stay as they are.
@@ -447,7 +462,7 @@ function lend(host, handles) {
   }
 }
 
-export const CONTENT = Object.freeze({ whale: whaleContent, 'fox-fight': foxContent, 'wizard-battle': wizardContent, 'squibb-hearth': hearthContent, jellyfish: jellyfishContent, 'squibb-patrol': patrolContent })
+export const CONTENT = Object.freeze({ whale: whaleContent, 'fox-fight': foxContent, 'wizard-battle': wizardContent, 'squibb-hearth': hearthContent, jellyfish: jellyfishContent, 'squibb-patrol': patrolContent, 'rooftop-stand': standContent })
 
 /**
  * Attach the placed scenes to a globe world (#moglob). options: globe (geo-frame.js
@@ -499,9 +514,9 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     reserve: () => states.stats().reduce((n, r) => n + (r.state === 'away' || r.state === 'kept' ? 0 : (VERTS[byId.get(r.id)?.content] ?? 5e5)), 0),
   })
   // A scene's typical vertices (measured: whale 170,000, fox fight 724,000; the field scenes draw proxies only).
-  const VERTS = { whale: 2e5, 'fox-fight': 8e5, 'wizard-battle': 4e5, 'squibb-hearth': 1e5, jellyfish: 2e4, 'squibb-patrol': 5e4 }
+  const VERTS = { whale: 2e5, 'fox-fight': 8e5, 'wizard-battle': 4e5, 'squibb-hearth': 1e5, jellyfish: 2e4, 'squibb-patrol': 5e4, 'rooftop-stand': 1e5 }
   // A scene's typical size, before it is built (bytes): measured once loaded, kept for the next room() test.
-  const ESTIMATE = { whale: 6e6, 'fox-fight': 12e6, 'wizard-battle': 6e6, 'squibb-hearth': 4e6, jellyfish: 2e6, 'squibb-patrol': 3e6 }
+  const ESTIMATE = { whale: 6e6, 'fox-fight': 12e6, 'wizard-battle': 6e6, 'squibb-hearth': 4e6, jellyfish: 2e6, 'squibb-patrol': 3e6, 'rooftop-stand': 4e6 }
   const report = () => pool?.report({ bytes: [...sizes.values()].reduce((a, b) => a + b, 0) })
 
   /** The content's axes at its anchor (frame directions): +x at heading_deg, up the ellipsoid normal, +z. */
@@ -571,6 +586,8 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
           request: (event) => states.request(id, event),
           ground: p.anchor.on === 'ground' ? (x, z) => groundLocal(p, x, z) : null,
           entry: p,
+          // the memory governor's device tier (desktop, ios-phone, quest ...): a scene's level of detail
+          tier: governor?.tier ?? 'desktop',
         }) ?? {}
       root.add(group)
       sizes.set(id, geometryBytes(group))
@@ -762,6 +779,16 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
       for (const e of fired.slice()) fn(e)
       eventListeners.add(fn)
       return () => eventListeners.delete(fn)
+    },
+    /** A shown scene's own controls ({ name: about }) and state, or null (the rooftop stand: webmcp control_scene). */
+    controls(id) {
+      const inst = instances.get(id)
+      return inst?.hooks.controls ? { controls: inst.hooks.controls, now: inst.hooks.sense?.() ?? null } : null
+    },
+    /** Set a scene's controls (its hooks.control); null when it is not loaded. */
+    control(id, args) {
+      const inst = instances.get(id)
+      return inst?.hooks.control ? inst.hooks.control(args) : null
     },
     /** The focused scene's state as events (a fox matchup), for get_view's share_url. */
     shareEvents: () => (focused?.hooks.share?.() ?? []).map((event) => ({ id: focused.p.id, event })),

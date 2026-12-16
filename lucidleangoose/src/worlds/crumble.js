@@ -241,9 +241,11 @@ const FAR_BELOW = 300,
  * off his route (decaying back) and its contacts make him flinch and look (and shake a tree he walks into).
  * unit: world units a metre (0.1 in the city worlds, 1 in a placed scene's metres). drive(dt) -> { x, z, yaw,
  * speed, alert, look, label, hit, heavy }: another model moves him (the encounter of spar-physics.js), not the route.
- * companion: Bramble walks with him (the street worlds).
+ * companion: Bramble walks with him (the street worlds). control: { sim, step(dt) -> { x, y, z, yaw, alert, label } }: a
+ * controller that steps his body itself (the rooftop stand's whole-body control, worlds/rooftop-stand-sim.js): his
+ * anatomy is its sim, and this file only draws it. actor.away: he is elsewhere (that scene): not drawn, not stepped.
  */
-export function startCrumble(world, doc = crumble, portrait, { route, start, contact = null, unit = scale, drive = null, companion = true } = {}) {
+export function startCrumble(world, doc = crumble, portrait, { route, start, contact = null, unit = scale, drive = null, companion = true, control = null } = {}) {
   const path = route ? track(route, start ?? 0) : wharf
   const { lap, phase } = path
   const parent = world.add('crumble', new Group())
@@ -260,7 +262,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
   // (src/engine/characters/anatomy.js); the field's channels come from it.
   // The body comes from the scene's physics section (physics.anatomy and physics.soft).
-  const sim = createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
+  const sim = control?.sim ?? createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
   const channels = {},
     signals = {},
     authored = {}
@@ -431,7 +433,17 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     actor.label =
       elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : goal == null ? 'Patrol' : actor.speed < 0.05 * crumbleWalk ? 'Standing guard' : goalLabel
     let look
-    if (drive) {
+    if (control) {
+      const d = control.step(dt)
+      actor.position.set(d.x, d.y ?? 0, d.z)
+      actor.yaw = d.yaw
+      actor.speed = 0
+      actor.alert = d.alert ?? 0
+      actor.label = d.label ?? actor.label
+      // no stomps from the walk's clock: his hands and feet hold a roof
+      hit = 0
+      look = 0
+    } else if (drive) {
       // another model moves him (spar-physics.js createMelee): position, heading, speed, alert and the slams
       const d = drive(dt)
       actor.position.set(d.x, d.y ?? 0, d.z)
@@ -481,7 +493,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     look += flinch * flinchLook
     parent.position.copy(actor.position).multiplyScalar(unit)
     parent.rotation.y = actor.yaw
-    if (dt > 0) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
+    if (dt > 0 && !control) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
     soft.advance(dt)
     pose(look)
     if (body) {
@@ -553,7 +565,16 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     soft,
     reach,
   })
-  world.animate((t, dt) => move(t, inside.clock.scale(dt)))
+  let wasAway = false
+  world.animate((t, dt) => {
+    // away (he is on the roof of One Canada Square, the rooftop stand): not drawn and not stepped here
+    if (!!actor.away !== wasAway) {
+      wasAway = !!actor.away
+      parent.visible = !wasAway
+      world.revision++
+    }
+    if (!actor.away) move(t, inside.clock.scale(dt))
+  })
   if (body) world.cleanup?.(() => contact.remove('crumble'))
   const roadPoint = (metres, out) => path.route.getPointAt(phase(metres), out).multiplyScalar(10)
   if (companion) actor.companion = addStreetBramble(world, roadPoint, portrait, { contact })

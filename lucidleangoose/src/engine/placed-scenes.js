@@ -146,6 +146,35 @@ export const PLACED = Object.freeze([
     source: 'The Docklands model frame (geo-frame.js DOCKLANDS, One Canada Square); the circuit from the London extract (sky-route.js)',
   }),
   Object.freeze({
+    id: 'rooftop-stand',
+    name: 'Rooftop stand',
+    place: 'One Canada Square, Canary Wharf',
+    site: 'canary-wharf',
+    body: 'earth',
+    content: 'rooftop-stand',
+    // Crumble on the pyramid of One Canada Square, Squibb's attack runs, the gulls (worlds/rooftop-stand.js). The
+    // pyramid's apex (238.8 m above ODN) over its centre (frame x 1.375, z -3.275 m) from the 'spire' row of the
+    // Docklands extract (public/london/map.json; worlds/ocs-roof.js); lon, lat from the frame (geo-frame.js
+    // DOCKLANDS toGeodetic). frame 'docklands': the content is drawn in that frame itself.
+    anchor: Object.freeze({ lon: -0.019477, lat: 51.504931, on: 238.8, frame: 'docklands', point: Object.freeze([1.375, 238.8, -3.275]) }),
+    radius_m: Object.freeze({ enter: 1200, leave: 1600 }),
+    look: Object.freeze({ inner_m: 60, outer_m: 400, fog: '#a9b8c6', strength: 0.15 }),
+    // stand (also with a story variable: rooftop_stand true, set by a FINK story, set_story_var or vars= in a link)
+    // starts the attacks now; the cameras are events too (a link's event=rooftop-stand.chase)
+    events: Object.freeze([
+      Object.freeze({ id: 'stand', name: 'Rooftop stand', var: Object.freeze({ var: 'rooftop_stand' }) }),
+      ...[['attack', 'Squibb attacks now'], ['pause', 'Pause'], ['wide', 'Wide shot'], ['chase', 'Chase Squibb'], ['low', 'Low shot from the tier'], ['crumble', 'On Crumble']].map(([id, name]) => Object.freeze({ id, name, manual: true })),
+    ]),
+    // 260 m: the wide shot's eye is on 25 Canada Square, 155 m from the apex; the scene keeps the focus there
+    focus_m: 260,
+    // Canary Wharf's normal state is the patrol (squibb-patrol), which stands aside while this scene is shown
+    // (moglob-patrol.js rooftopRunning); so the stand shows only once asked for: a FINK story, set_story_var,
+    // or a link's vars=rooftop_stand:true (placedLink adds it)
+    gate: Object.freeze({ var: 'rooftop_stand', equals: true }),
+    view: Object.freeze({ range: 95, heading: 225, pitch: 8 }),
+    source: "One Canada Square's 'spire' and tier rows in public/london/map.json (the Docklands extract), Docklands frame",
+  }),
+  Object.freeze({
     id: 'squibb-hearth',
     name: "Squibb's home of fire",
     place: 'Stromboli, under the crater terrace',

@@ -151,6 +151,9 @@ function characterCameras(player) {
     for (const v of rig.views()) out.push({ id: 'follow:fight-' + v.id, name: 'Fox fight: ' + v.name, character: 'fight-' + v.id, active: player.trackingCamera === w.sparring.camera && !player.followHeld && rig.view === v.id })
   else if (w.sparring?.camera) add('rivals', 'Sparring camera')
   if (w.wildlife?.camera) add('wildlife', (w.wildlife.subject?.species ?? 'Wildlife') + ' camera')
+  // a placed scene's views (the rooftop stand: wide, chase, low, crumble, free; worlds/rooftop-stand.js)
+  const sceneRig = w.sceneCamera?.rig
+  if (sceneRig) for (const v of sceneRig.views()) out.push({ id: 'follow:scene-' + v.id, name: 'Scene: ' + v.name, character: 'scene-' + v.id, active: player.trackingCamera === w.sceneCamera && !player.followHeld && sceneRig.view === v.id })
   return out
 }
 

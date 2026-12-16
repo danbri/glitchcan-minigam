@@ -222,15 +222,15 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     if (!m.track) m.track = { p: z.slice(), v: [0, 0, 0], a: [0, 0, 0] }
     const tr = m.track
     // an alpha-beta-gamma filter (the age of the view is made up by predicting it forward)
-    const alpha = 0.5,
-      beta = 0.25,
-      gamma = 0.04
+    const alpha = 0.35,
+      beta = 0.05,
+      gamma = 0.002
     for (let k = 0; k < 3; k++) {
       const pred = tr.p[k] + tr.v[k] * dt + 0.5 * tr.a[k] * dt * dt
       const r = z[k] - pred
       tr.p[k] = pred + alpha * r
       tr.v[k] = tr.v[k] + tr.a[k] * dt + (beta / dt) * r
-      tr.a[k] = clamp(tr.a[k] + ((2 * gamma) / (dt * dt)) * r, -30, 30)
+      tr.a[k] = clamp(tr.a[k] + ((2 * gamma) / (dt * dt)) * r, -15, 15)
       tr.a[k] *= 0.95
     }
     return tr
@@ -252,9 +252,13 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     const sh = shoulderOf(name)
     const hand = handOf(name)
     for (let t = 0.2; t <= 1.4; t += 0.05) {
-      const q = predict(tr, t + scene.mind.lead)
-      const d = len3(sub3(q, sh))
-      if (d > 0.95 * ARM) continue
+      const p = predict(tr, t + scene.mind.lead)
+      const r = sub3(p, sh)
+      const d = len3(r)
+      // the hand meets him if he passes within the arm plus the hand's and his body's radii (1.2 + 1.8 m): the
+      // goal is the point of the reach nearest to him
+      if (d > ARM + 3) continue
+      const q = d < 0.95 * ARM ? p : r.map((x, k) => sh[k] + (x * 0.95 * ARM) / d)
       // the reach must stay above the roof's faces
       if (q[1] < roofHeight(roof, q[0], q[2]) + 1.5) continue
       const travel = 0.32 + len3(sub3(q, hand)) / 26
@@ -278,11 +282,13 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
   }
 
   function swing(name, point, time, kind, gull = -1) {
+    // a guard held by the other hand is let go (that hand goes back to its hold)
+    if (ape.swing?.kind === 'ready' && ape.swing.name !== name) delete ape.wb.goals.reach[ape.swing.name]
     ape.swing = { name, point, time, kind, gull, age: 0, until: time + 0.45, closest: Infinity, closestAt: 0, hit: false }
     ape.wb.goals.reach[name] = { point: ape.toLocal(point), time, wait: 0.25 }
-    ape.label = kind === 'grab' ? 'Grabbing' : kind === 'gull' ? 'Batting a gull' : 'Swatting'
+    ape.label = kind === 'grab' ? 'Grabbing' : kind === 'gull' ? 'Batting a gull' : kind === 'ready' ? 'On guard' : 'Swatting'
     if (kind === 'swat') scene.mind.swats++
-    note(kind === 'gull' ? 'bat-swing' : kind, { hand: name })
+    if (kind !== 'ready') note(kind === 'gull' ? 'bat-swing' : kind, { hand: name })
   }
   function endSwing() {
     const s = ape.swing
@@ -313,23 +319,42 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
       m.bearings[sector(tr.p)] += 1
     }
     for (let i = 0; i < 8; i++) m.bearings[i] *= exp(-dt / 120)
+    // on guard: one hand off its hold, up between him and the diving dragon (0.7 of the arm towards where the dragon
+    // will be in 0.6 s), so that the strike that follows is short; held while the dive lasts, and the choice of
+    // a strike is made again each moment (a swat or grab replaces the guard)
+    if (ape.swing?.kind === 'ready') {
+      const s = ape.swing
+      s.age += dt
+      if (scene.pilot.state !== 'dive' || dist > 120 || squibb.stunned > 0) endSwing()
+      else {
+        const sh = shoulderOf(s.name)
+        const r = sub3(predict(tr, 0.6), sh)
+        const l = len3(r) || 1
+        ape.wb.goals.reach[s.name].point = ape.toLocal(r.map((x, k) => sh[k] + (x * 0.7 * ARM) / l))
+      }
+    }
     // the swing in hand runs to its end
-    if (ape.swing) {
+    if (ape.swing && ape.swing.kind !== 'ready') {
       const s = ape.swing
       s.age += dt
       const hd = len3(sub3(handOf(s.name), squibb.p))
       if (hd < s.closest) (s.closest = hd), (s.closestAt = s.age)
-      // a swat follows the dragon as it comes (the goal moves with the prediction until the last 0.15 s)
-      if (s.kind !== 'gull' && s.time - s.age > 0.15) {
-        const q = predict(tr, s.time - s.age + m.lead)
-        if (len3(sub3(q, shoulderOf(s.name))) < ARM) ape.wb.goals.reach[s.name].point = ape.toLocal(q)
+      // a swat follows the dragon as it comes, and past the planned moment it sweeps after him: the goal is his
+      // predicted place, or the point of the arm's reach nearest to it when he is out of reach (no keyed path)
+      if (s.kind !== 'gull') {
+        const q = predict(tr, max(0.08, s.time - s.age + m.lead))
+        const sh = shoulderOf(s.name)
+        const r = sub3(q, sh)
+        const l = len3(r)
+        const at = l < ARM ? q : [sh[0] + (r[0] * ARM) / l, sh[1] + (r[1] * ARM) / l, sh[2] + (r[2] * ARM) / l]
+        ape.wb.goals.reach[s.name].point = ape.toLocal(at)
       }
       if (s.age > s.until || s.hit) endSwing()
       return
     }
     if (ape.regrip) return
     // utilities of the choices this moment
-    const U = { watch: 0.2, swat: 0, grab: 0, roar: 0, brace: 0, gull: 0, regrip: 0 }
+    const U = { watch: 0.2, swat: 0, grab: 0, roar: 0, brace: 0, gull: 0, regrip: 0, ready: 0 }
     const plans = {}
     const threat = scene.pilot.state === 'dive' || scene.pilot.state === 'setup' || scene.pilot.state === 'break'
     if (squibb.stunned <= 0 && scene.pilot.state !== 'held')
@@ -343,6 +368,12 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
         if (u > U[k]) (U[k] = u), (plans[k] = { name, ...c })
       }
     if (scene.pilot.fire > 0 && dist < 70 && !plans.swat) U.brace = 0.7
+    // the guard: during a dive, the hand on the dragon's side (kept while it is up)
+    if (scene.pilot.state === 'dive' && dist < 110 && dist > 20 && squibb.stunned <= 0) {
+      const q = predict(tr, 0.6)
+      const name = ape.swing?.kind === 'ready' ? ape.swing.name : len3(sub3(q, shoulderOf('foreL'))) < len3(sub3(q, shoulderOf('foreR'))) ? 'foreL' : 'foreR'
+      ;(U.ready = 0.75), (plans.ready = { name })
+    }
     if (m.roarWant > 0 && dist > 40) U.roar = 0.6
     if (!threat && dist > 60) {
       for (const name of ['foreL', 'foreR']) {
@@ -353,6 +384,15 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     let best = 'watch'
     for (const k in U) if (U[k] > U[best]) best = k
     m.action = best
+    if (best === 'ready') {
+      if (ape.swing?.kind !== 'ready') {
+        const sh = shoulderOf(plans.ready.name)
+        const r = sub3(predict(tr, 0.6), sh)
+        const l = len3(r) || 1
+        swing(plans.ready.name, r.map((x, k) => sh[k] + (x * 0.7 * ARM) / l), 0.7, 'ready')
+        ape.wb.goals.reach[plans.ready.name].wait = 0.6
+      }
+    } else if (ape.swing?.kind === 'ready' && best !== 'swat' && best !== 'grab') endSwing()
     if (best === 'swat' || best === 'grab') swing(plans[best].name, plans[best].point, max(0.3, plans[best].t * 0.85), best)
     else if (best === 'gull') {
       const i = plans.gull.gull
@@ -367,7 +407,7 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
     }
     // the posture for the choice: crouch and lean away under fire, rear up to roar, look at the dragon
     const g = ape.wb.goals
-    const brace = best === 'brace' ? 1 : 0
+    const brace = best === 'brace' || (best === 'ready' && scene.pilot.fire > 0 && dist < 70) ? 1 : 0
     g.crouch += (0.5 * brace - g.crouch) * (1 - exp(-dt * 3))
     const away = brace ? [-sin(bearing - ape.yaw) * 0.8, -cos(bearing - ape.yaw) * 0.8] : [0, 0]
     g.lean[0] += (away[0] - g.lean[0]) * (1 - exp(-dt * 2))
@@ -526,7 +566,8 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
           }
           P.bearing = best
           P.runs++
-          P.judge = (random() - 0.5) * 7
+          // a few metres either way; now and then (more often when he is bold) he presses in too close: target fixation
+          P.judge = (random() - 0.5) * 7 - (random() < 0.3 * scene.aggression ? 4 + 4 * random() : 0)
           P.closest = Infinity
           go('setup')
         }
@@ -594,7 +635,7 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
         dir = [squibb.v[0], 0.5 * hypot(squibb.v[0], squibb.v[2]), squibb.v[2]]
         speed = 26
         if (P.timer <= 0) {
-          // flee to the refuge farther from him, rest there, come back
+          // flee to the refuge nearer to him, rest there, come back
           let best = REFUGES[0],
             far = -1
           for (const r of REFUGES) {
@@ -794,8 +835,11 @@ export function createRooftopStand({ roof = OCS_ROOF, seed = 1, aggression = 0.6
       for (let k = 0; k < 3; k++) squibb.p[k] += n[k] * (SQUIBB_WING.radius - d)
       const vn = squibb.v[0] * n[0] + squibb.v[1] * n[1] + squibb.v[2] * n[2]
       if (vn < 0) for (let k = 0; k < 3; k++) squibb.v[k] -= 1.3 * vn * n[k]
-      scene.stats.crashes++
-      note('graze')
+      // a held dragon is pushed clear of the roof by the hand that holds him: not a crash
+      if (scene.pilot.state !== 'held') {
+        scene.stats.crashes++
+        note('graze')
+      }
     }
     scene.stats.squibb = performance.now() - t0
     // fire: what the flame meets is scorched (visual only); the flame reaches 30 m along his aim

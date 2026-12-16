@@ -117,6 +117,59 @@ const sites = [
   [9, 125, 339, 9, 9, 12, 20, 8, 1, 0],
 ]
 
+/**
+ * The instanced plumage of n gulls (body, two shoulder panels, two hands): set pose (an Object3D: position, rotation
+ * 'YXZ' pitch yaw bank, scale the span), then set(i, beat, effort, phase, sway) for bird i; commit() once a frame.
+ * Shared by the district's thermals (wharfFlock) and the rooftop stand's flock (rooftop-stand.js, engine/flock.js).
+ */
+export function gullMeshes(parent, n, label = 'Herring gulls') {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.95 })
+  function batch(g, name) {
+    const m = new T.InstancedMesh(g, mat, n)
+    m.name = label + ' · ' + name
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    m.frustumCulled = false
+    parent.add(m)
+    return m
+  }
+  const { body, arms, hands } = plumage()
+  const bodies = batch(body, 'body')
+  const inner = arms.map((g, i) => batch(g, 'shoulder ' + i))
+  const outer = hands.map((g, i) => batch(g, 'primaries ' + i))
+  const meshes = [bodies, ...inner, ...outer]
+  const pose = new T.Object3D(),
+    wing = new T.Matrix4(),
+    hand = new T.Matrix4()
+  return {
+    pose,
+    meshes,
+    set(i, beat, effort, phase, sway = 1) {
+      pose.updateMatrix()
+      bodies.setMatrixAt(i, pose.matrix)
+      // Sweep up from the shoulder and let the wingtips follow later on
+      // each stroke. In the glide the two panels hold a shallow gull bend.
+      for (let j = 0; j < 2; j++) {
+        const side = j === 0 ? 1 : -1
+        const flex = 0.21 + 0.63 * beat + side * 0.04 * sway
+        wing
+          .makeRotationZ(flex * side)
+          .setPosition(side * 0.042, 0.019, 0)
+          .premultiply(pose.matrix)
+        inner[j].setMatrixAt(i, wing)
+        const lag = 0.27 * effort * sin(phase - 1.41)
+        hand
+          .makeRotationZ(side * (lag - 0.23))
+          .setPosition(side * 0.363, 0, 0)
+          .premultiply(wing)
+        outer[j].setMatrixAt(i, hand)
+      }
+    },
+    commit() {
+      for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true
+    },
+  }
+}
+
 export function wharfFlock(parent) {
   const rng = random(3551)
   const birds = []
@@ -144,24 +197,9 @@ export function wharfFlock(parent) {
     }
   }
 
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.95 })
   const n = birds.length
-  function batch(g, name) {
-    const m = new T.InstancedMesh(g, mat, n)
-    m.name = 'Herring gulls · ' + name
-    m.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    m.frustumCulled = false
-    parent.add(m)
-    return m
-  }
-  const { body, arms, hands } = plumage()
-  const bodies = batch(body, 'body')
-  const inner = arms.map((g, i) => batch(g, 'shoulder ' + i))
-  const outer = hands.map((g, i) => batch(g, 'primaries ' + i))
-  const meshes = [bodies, ...inner, ...outer]
-  const pose = new T.Object3D(),
-    wing = new T.Matrix4(),
-    hand = new T.Matrix4()
+  const draw = gullMeshes(parent, n)
+  const pose = draw.pose
 
   function step(t, dt, threat) {
     const h = Math.min(0.5, Math.max(0, dt))
@@ -208,27 +246,9 @@ export function wharfFlock(parent) {
       const bank = atan2(speed * rate, 9.81)
       pose.rotation.set(pitch, yaw, bank, 'YXZ')
       pose.scale.setScalar(b.span)
-      pose.updateMatrix()
-      bodies.setMatrixAt(i, pose.matrix)
-      // Sweep up from the shoulder and let the wingtips follow later on
-      // each stroke. In the glide the two panels hold a shallow gull bend.
-      for (let j = 0; j < 2; j++) {
-        const side = j === 0 ? 1 : -1
-        const flex = 0.21 + 0.63 * beat + side * 0.04 * cos(drift)
-        wing
-          .makeRotationZ(flex * side)
-          .setPosition(side * 0.042, 0.019, 0)
-          .premultiply(pose.matrix)
-        inner[j].setMatrixAt(i, wing)
-        const lag = 0.27 * effort * sin(phase - 1.41)
-        hand
-          .makeRotationZ(side * (lag - 0.23))
-          .setPosition(side * 0.363, 0, 0)
-          .premultiply(wing)
-        outer[j].setMatrixAt(i, hand)
-      }
+      draw.set(i, beat, effort, phase, cos(drift))
     }
-    for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true
+    draw.commit()
   }
   step(0, 0, null)
   return { count: n, step }

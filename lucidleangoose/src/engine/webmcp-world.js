@@ -2647,6 +2647,36 @@ export function worldTools(host) {
       run: setTime,
     },
     {
+      name: 'control_scene',
+      readOnly: false,
+      description:
+        'Control a placed scene that has controls of its own (the rooftop stand on One Canada Square: scene rooftop-stand). With only scene, it lists the controls and the scene\'s state (read it first). start true: Squibb attacks now (false pauses); paused; aggression 0..1 (how close Squibb presses, how soon he comes back); camera (wide, chase, low, crumble, free: the person keeps the camera after they move it); time (as set_time). The scene must be loaded: go_to its link (list_places) or come within 1.2 km.',
+      inputSchema: obj(
+        {
+          scene: P('string', 'The placed scene id (rooftop-stand)', { minLength: 1, maxLength: 64 }),
+          start: P('boolean', 'true: the attacks start now; false: pause'),
+          paused: P('boolean', 'Pause or resume the scene'),
+          aggression: P('number', 'How hard Squibb presses, 0..1', { minimum: 0, maximum: 1 }),
+          gulls: P('number', 'The flock size (applies when the scene is built again)', { minimum: 4, maximum: 60 }),
+          camera: P('string', 'The scene camera view', { enum: ['wide', 'chase', 'low', 'crumble', 'free'] }),
+          time: P('string', 'An ISO 8601 time or now (the world clock, as set_time)', { minLength: 1, maxLength: 64 }),
+        },
+        ['scene'],
+      ),
+      run(args) {
+        const placed = world()?.moglob?.placed
+        if (!placed) refuse('This world has no placed scenes (#moglob has them).')
+        const listed = placed.controls(args.scene)
+        if (!listed) refuse('Scene ' + args.scene + ' is not loaded or has no controls. go_to its link (list_places) first.')
+        const { scene, time, ...rest } = args
+        const out = {}
+        if (time != null) out.time = setTime({ time })
+        if (Object.keys(rest).length) Object.assign(out, placed.control(scene, rest))
+        else Object.assign(out, listed)
+        return out
+      },
+    },
+    {
       name: 'get_story_vars',
       readOnly: true,
       description:

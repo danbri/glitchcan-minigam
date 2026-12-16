@@ -92,6 +92,11 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
 - **Rebuild the document after a table change**: `node scripts/fields/build.mjs` writes `physics.anatomy` into
   `public/dragon/squibb.json`; a test fails when the table and the document differ.
 
+- **Goals, not curves, for reaching and balance.** A tetrapod body with `withAbduction(body)` (whole-body.js, re-exported
+  here) can reach, swat, grab and perch: `createWholeBody(sim)` takes holds, reaches and a trunk goal and gives muscle
+  activations through anatomy.js. Crumble on One Canada Square runs on it (the `whole-body` skill,
+  `docs/rooftop-stand-20261215.md`). Use it before writing a timed limb curve.
+
 ## Faults found
 
 - **Fat shapes with no radii draw at the default size** (a 1 m blob, and a field pass 100 times slower). The

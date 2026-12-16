@@ -283,3 +283,22 @@ Owner: "Bug in silver fox 5. I couldnt select it to dig into details- it just pi
   (`src/worlds/fox-anatomy.js`). Give it the encounter's name ("Fox 5 · silver").
 - **A card under the finger.** The long-press card opens under the finger; Chromium sends the lift to the button
   there as a click. A card button acts only on a press that began on it (or a key).
+
+## A placed scene with its own simulation (the rooftop stand, 2026-12-15)
+
+`rooftop-stand` (One Canada Square's pyramid, 238.8 m apex): Crumble perched, Squibb making attack runs, gulls.
+Record: `docs/rooftop-stand-20261215.md`; controllers: the `whole-body` skill.
+- **Split the sim from the drawing.** `worlds/rooftop-stand-sim.js` has no three.js and runs in Node tests at 1.2 to
+  2.5 ms a 60 Hz step; `worlds/rooftop-stand.js` draws it (Crumble's field skin through `startCrumble`'s `control`
+  option, Squibb through `dragon()` with a patrol driver `{ ground: false, flight, step }`, gulls instanced). The
+  placed loader gives `tier` (`governor.tier`): the flock is 14, 20 or 30 birds.
+- **A driver that is not on the ground.** `dragon()` built its patrol shadow and reactive trees from any patrol; with
+  `ground: false` it builds neither. `x && y && f()` gives `false`, not `null`: the call `shadow?.()` then throws
+  ("shadow is not a function") and the whole place reads `failed` with no message in the page. Use `x ? f() : null`.
+- **Controls through the loader.** Hooks `controls()` and `control(args)`; `attachPlaced` exposes them, and the
+  WebMCP tool `control_scene` calls them (start, pause, aggression, gulls note, camera, time of day).
+- **Deep-link keys**: `aggression`, `gulls`, `shot` (url-keys.js). The scene reads them through `q.get('key')`
+  (the url-keys test finds readers only in that form).
+- **Headless frames are slow.** At 390 x 844 on software WebGPU the page drew one frame in 15 to 30 s on a shared CPU.
+  Wait for drawn frames (`lucidGoose.timing.channel('page').encode.summary().total`), not for a time, before a
+  screenshot; pause the scene and step it by fixed seconds between frames of a strip.
