@@ -195,12 +195,29 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   force M x g and `limb.support` -1, and a held fox paddles (speed 1.2).
 - **Froude time for size**: the pack fox (size 4) steps its body with dt / sqrt(size) and speed / sqrt(size): the
   body is simulated at size 1 and drawn at size 4. One body costs 0.14 to 0.21 ms a frame in Node (encounter, duel).
-- **Open fault: the feet skate at speed.** Stance slip (foot travel against the ground over stride) is 0.47 at
-  0.5 m/s and 0.97 at 6 m/s. The reflex controller lags the gait by 0.2 to 0.3 of a cycle, and the implicit contact
-  damping pulls the joint rate toward 0, not toward the ground's speed. These did not help (all reverted): reflex,
-  joint damping and reflex rate changes; bigger lift; a PD servo with phase lead; `stanceDamping` 0.05 to 0.3 in
-  anatomy.js; friction 2.5 and 5. The next try: damp the stance joint rate toward the rate that keeps the foot
-  still on the moving ground.
+- **Feet that stay on the ground: plant the DRAWN paws, not the simulated ones** (record section 7). The engine's
+  stance paw skates: the implicit contact damper (`c * (ey^2 + ez^2)` in `jointIntegrate`) pulls every joint rate of a
+  stance limb toward 0, the muscles lag the CPG by 0.2 to 0.3 of a cycle and push past friction, and the paw bounces.
+  Crumble skates too; the loris grip and `whole-body.js` `plant()` do not hold a paw still. Physics tries all failed
+  (0.15 to 0.45 of the stride at best): a stance velocity constraint, a damper toward the ground's rate, stance IK,
+  a swing planner, CPG phase lead, the grip hold, one-sided damping, friction 2.5 to 5; IK angles written back into
+  the simulation sink the trunk. What works (`fox-body.js` `plantPaws`): on the CPG's own clock, a stance paw keeps
+  its WORLD point, a swing paw arcs to a foothold half a stance ahead, each limb is posed by two-link IK from the
+  simulated girdle, and the pose is undone before the next simulation step (drawing and panel only). Slip went from
+  0.24 to 0.86 of the stride to under 0.005, size 1 and 4, walk to gallop; one touchdown per stance.
+- **Measure what is drawn, in the world**: `scripts/fox-slip.mjs` takes the paw from the channels, placed as
+  `sparring.js` places it (position, yaw, size), and splits cycles at mid-swing. Per-contact counting hides
+  re-placements; splitting at the phase wrap merges early landings. Test: `tests/fox-feet.test.js`.
+- **Froude scale is not the cause, but it doubles turn effects**: a pack fox's stance lasts sqrt(size) longer in
+  world time, so a turn moves the frame twice as far under a planted paw (0.8 rad/s at 1 m/s: 0.27 of the stride).
+- **The gallop stride comes from the stride frequency** (about 3.5 Hz for 6 kg, Heglund and Taylor 1988), not from
+  `foxPose`: its 1.34 m at 3 m/s asked for a 0.47 m stance, past the limb's reach.
+- **Open: the fight still slides** (duel 0.29 m per touch, before 0.37; encounter 1.07 m, before 2.53). The gait
+  clock comes from forward speed times (1 - skid): a fox shoved back or circling crouched moves fast with a still
+  clock, and its paws go out of reach. Releasing the paws on a crouch or skid made it worse. Next: a clock from the
+  actor's ground velocity in all directions.
+- **Jacobian sign** (angle positive forward): d(end y)/d(theta) = (end z - joint z), d(end z)/d(theta) =
+  -(end y - joint y). The first stance constraints had both inverted.
 
 ## Fur that moves with the body (`src/worlds/spar-coat.js`)
 
