@@ -20,8 +20,8 @@ const frame = localFrame(DOCKLANDS)
 const geoidBytes = readFileSync(new URL('../public/terrain/geoid-egm96-1deg.bin', import.meta.url))
 const geoid = geoidSampler(geoidBytes)
 const K = 800 / (2 * Math.tan((22.5 * Math.PI) / 180))
-const DEM = '/home/user/londat/cwplans/docklands/data/world-base'
-const TILES = '/home/user/moglob'
+const DEM = (process.env.LONDAT_DIR || '/home/user/londat') + '/cwplans/docklands/data/world-base'
+const TILES = process.env.MOGLOB_DIR || '/home/user/moglob'
 
 // A synthetic world base: a hill of 60 m at (0.05 E, 51.52 N) on a plain at 5 m, levels 7-12 near London.
 function hill(lon, lat) {
