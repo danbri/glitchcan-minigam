@@ -858,10 +858,10 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return record
   }
-  function buffer(rec, usage, data, label, start = 0, end = data.length) {
+  function buffer(rec, usage, data, label, count = data.length) {
     const result = device.createBuffer({ label, size: data.byteLength, usage: usage | GPUBufferUsage.COPY_DST })
     rec.objects.add(result)
-    if (end > start) device.queue.writeBuffer(result, start * data.BYTES_PER_ELEMENT, data, start, end - start)
+    if (count) device.queue.writeBuffer(result, 0, data, 0, count)
     return result
   }
   const shared = cache(identity)
@@ -962,16 +962,16 @@ export function createMeshGPU(device, format, depthFormat) {
     return rec.view
   }
 
-  function upload(rec, key, usage, data, mesh, pass = '', start = 0, end = data.length) {
+  function upload(rec, key, usage, data, mesh, pass = '', count = data.length) {
     let gpu = rec[key]
-    if (gpu && gpu.size === data.byteLength) device.queue.writeBuffer(gpu, 0, data)
+    if (gpu && gpu.size === data.byteLength) device.queue.writeBuffer(gpu, 0, data, 0, count)
     else {
       if (gpu) {
         rec.objects.delete(gpu)
         gpu.destroy()
       }
       const name = mesh.name || mesh.parent?.name || mesh.geometry?.name || mesh.geometry?.type || mesh.type
-      rec[key] = buffer(rec, usage, data, 'Mesh ' + key + pass + ' · ' + name, start, end)
+      rec[key] = buffer(rec, usage, data, 'Mesh ' + key + pass + ' · ' + name, count)
     }
     return rec[key]
   }
@@ -1076,23 +1076,6 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return true
   }
-  // One scratch list shared by consecutive draws and passes. Any spare capacity can
-  // go either side of the visible run. Keep the longest unchanged run in place.
-  let visibleIds = new Uint32Array(0)
-  function packedStart(rec, n, spare) {
-    if (!rec.instance) return Math.floor(spare / 2) * 20
-    let start = 0, best = 0, length = 0, last = -1
-    for (let j = 0; j < n; j++) {
-      const candidate = rec.slot[visibleIds[j]] - 1 - j * 20
-      length = candidate === last ? length + 1 : 1
-      last = candidate
-      if (length > best && candidate >= 0 && candidate <= spare * 20) {
-        start = candidate
-        best = length
-      }
-    }
-    return start
-  }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
@@ -1123,6 +1106,7 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
     const data = rec.data
+    let offset = 0
     // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
     const count = Math.min(mesh.count, m.count)
     // Avoid unpacking thousands of static transforms on each camera move.
@@ -1168,11 +1152,10 @@ export function createMeshGPU(device, format, depthFormat) {
     // slot[i] stores the previous packed offset + 1. Zero means hidden or changed.
     // Merged batches log colour changes with their matrices. Other colour edits invalidate the whole batch.
     if (cull && !sameColor && (!partial || sameMatrix)) rec.slot.fill(0)
-    let n = count, start = 0
-    if (cull) {
-      if (visibleIds.length < count) visibleIds = new Uint32Array(count)
-      n = 0
-      for (let i = 0; i < count; i++) {
+    // At most two writes. Skip the largest clean gap if it saves at least 4 KiB.
+    let first = data.length, end = 0, gapStart = 0, gapEnd = 0
+    for (let i = 0; i < count; i++) {
+      if (cull) {
         const k = i * 4
         if (rebuild) boundAt(i)
         let visible = inView(rec.bounds, k)
@@ -1182,17 +1165,10 @@ export function createMeshGPU(device, format, depthFormat) {
           bound.applyMatrix4(mesh.matrixWorld)
           visible = bound.center.distanceTo(view.eye) <= maxDistance + bound.radius
         }
-        if (visible) visibleIds[n++] = i
-        else rec.slot[i] = 0
-      }
-      if (!rebuild || !rec.instance) start = packedStart(rec, n, m.count - n)
-    }
-    let offset = start, first = data.length, end = 0
-    // At most two writes. Skip the largest clean gap if it saves at least 4 KiB.
-    let gapStart = 0, gapEnd = 0
-    for (let j = 0; j < n; j++) {
-      const i = cull ? visibleIds[j] : j
-      if (cull) {
+        if (!visible) {
+          rec.slot[i] = 0
+          continue
+        }
         if (rec.slot[i] === offset + 1) {
           offset += 20
           continue
@@ -1213,15 +1189,14 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     rec.cull = cull
     rec.sourceCount = mesh.count
-    rec.visibleCount = n
-    rec.instanceStart = start * 4
+    rec.visibleCount = offset / 20
     rec.matrix = m
     rec.color = c
     rec.matrixVersion = m.version
     rec.colorVersion = c?.version
     // Avoid reallocating the vertex buffer when the camera moves.
     if (!rec.instance || rec.instance.size !== data.byteLength)
-      return upload(rec, 'instance', GPUBufferUsage.VERTEX, data, mesh, view.shadowCaster ? ' shadow' : view.mirrored ? ' mirror' : '', first, end)
+      return upload(rec, 'instance', GPUBufferUsage.VERTEX, data, mesh, view.shadowCaster ? ' shadow' : view.mirrored ? ' mirror' : '', offset)
     if (gapEnd - gapStart >= 1024) {
       device.queue.writeBuffer(rec.instance, first * 4, data, first, gapStart - first)
       first = gapEnd
@@ -1578,7 +1553,7 @@ export function createMeshGPU(device, format, depthFormat) {
       view.world?.drawLog?.(mesh, mirrored, shadowing)
       pass.setBindGroup(0, state.group)
       pass.setVertexBuffer(0, rec.vertex)
-      pass.setVertexBuffer(1, instancesGPU, obj.instanceStart ?? 0)
+      pass.setVertexBuffer(1, instancesGPU)
       if (g.index) {
         pass.setIndexBuffer(rec.index, 'uint32')
         pass.drawIndexed(count, n, first)

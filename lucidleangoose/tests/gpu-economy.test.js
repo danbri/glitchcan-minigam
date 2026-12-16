@@ -185,7 +185,7 @@ test('A street batch reuses only matching instance slots as the eye moves and ti
   assert.equal(batch()[0].count, 128 * 20)
 })
 
-test('Inserting or hiding a leading instance preserves the suffix and distant edits skip the clean gap', (t) => {
+test('A new batch uploads only its visible prefix, shifted slots stay in order and distant edits skip the clean gap', (t) => {
   const { render, water, scene, writes, instances } = recording(t)
   water.visible = false
   const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
@@ -222,9 +222,9 @@ test('Inserting or hiding a leading instance preserves the suffix and distant ed
   }
   check(1, 128, [128 * 80])
   edit(0, -40)
-  check(0, 128, [80])
+  check(0, 128, [129 * 80])
   edit(0, 40)
-  check(1, 128, [])
+  check(1, 128, [128 * 80])
   edit(1, -44)
   edit(128, -42)
   check(1, 128, [80, 80])
