@@ -336,7 +336,7 @@ Seen in the captures and the runs:
 - Camera changes glide over page frames (dt capped at 0.05 s a frame); with one frame in 20 s headless, the first
   frames after a change, and the low golden shot, were taken mid-glide (the low shot shows the whole tower from a
   neighbour, not from the tier roof). The script now waits 8 frames after a change.
-- At golden hour a light vertical band of haze crosses the left half of the tower (the sun's side); it may be the
+- (Section 14 fixed the flame, the arm, the perch, the gull size and the grazes; see there.) At golden hour a light vertical band of haze crosses the left half of the tower (the sun's side); it may be the
   scene's local look (fog strength 0.15) or the sky's sun glow, not checked.
 - In the runs: the hard constraint pushed Squibb out of the roof 1 or 2 times in 5 of 10 runs (a dive that ends low
   over the tier edge); no gull was batted (they keep 9 m or more from his hands); grabs are rare; Crumble's turns
@@ -344,3 +344,88 @@ Seen in the captures and the runs:
 - A roar has no jaw: the label and the flock's startle show it, the face does not.
 - The stand and the patrol share Canary Wharf: the patrol stands aside while the stand is shown (gate
   `rooftop_stand`), so they are never seen together.
+
+## 14. Second pass (2026-12-16): the faults of section 13, measured before and after
+
+The same 10 Node runs before and after (`scripts/rooftop-stand-measure.mjs`: 120 s each, seed r, aggression 0.3, 0.6,
+0.9 in turn, 24 gulls, Crumble's body from crumble.json). Raw numbers: `docs/rooftop/measure-before-20261216.json`,
+`docs/rooftop/measure-after-20261216.json`.
+
+| | before | after |
+|---|---|---|
+| runs in which the hard constraint acted (a graze) | 7 of 10 (12 grazes) | 0 of 10 |
+| Squibb's closest distance to the building | 1.7 to 15.8 m | 4.5 to 8.5 m |
+| elbow flexion at full reach in a swat (median) | 8 degrees (0 to 27) | 29 degrees (25 to 40) |
+| wrist at full reach (median) | -21 degrees | +20 degrees (snapped forward) |
+| hand from shoulder at full reach (of the arm) | 0.99 | 0.95 |
+| trunk over the apex / from the apex's axis | +2.9 m / 0.4 m (belly over the tip) | -2.1 m / 4.0 to 4.4 m (on a face) |
+| swats, hits | 22, 8 | 26, 5 |
+| grabs, gulls batted | 0, 0 | 0, 0 |
+| nearest gull to a hand | 16.9 m | 2.4 m |
+| Node cost a step (the whole scene, a loaded machine) | 2.6 to 5.4 ms | 2.7 to 4.8 ms |
+
+1. **No flame.** Cause: gpu-fire.js computes `power = shadow ? pose.fire : 0`, and the stand passed `shadow: false`
+   (meant as "no ground shadow"), so the jet was never drawn. Fix: `shadow: true` and a new `ground: false` (no
+   ground glow under a flyer 200 m up). The phone dive strip now shows the flame at his mouth (frames 1 and 2).
+2. **The arm as a log.** whole-body.js reaches take `bend` (the least elbow flexion: the IK limit moves in),
+   `wrist` (the wrist joint's target) and `whip` (servo pace from shoulder to wrist). A swat winds up (elbow 1.1 rad,
+   wrist back 0.55) and opens to elbow 0.55 / wrist +0.35 at the planned moment of contact (minimum jerk in age over
+   time); the guard is held at elbow 1.0. Only the goal's shape changes; servos and Hill muscles move the joints.
+   The cost: the bent arm reaches 0.95 of its length, and hits fell from 8 in 22 swats to 5 in 26 (one of several
+   changes in this pass; not separated).
+3. **The perch.** He crouches on one face 4.5 m behind the apex, his frame orbiting the apex as he turns
+   (`rotateFrame`), holds on the cladding lines round 15.5 m over the pyramid's foot, trunk 7 m over them (`CLING`):
+   the trunk is 2 m under the apex and 4 m off its axis, the tip between his arms. All four limbs hold 91 % of the
+   time (the old perch: 86 %). Tried first and dropped: the hands on the apex itself and the feet far down the face
+   (the 53-degree face puts the feet out of the hind limbs' 7.7 m; contacts landed 2 to 3 m off their holds and he
+   regripped 20 times a minute, all four holding 7 to 44 % of the time).
+4. **Gulls below a pixel.** The rooftop gulls were drawn at 0.78 m span (the plumage's size at scale 1); now 1.4 m
+   (a herring gull). The shared draw (wharf-flock.js `gullMeshes`, also the district's thermals) has `sight(camera,
+   pixels)`: a bird under 12 px across is drawn larger, up to 6 times. Measured in the phone wide shot: the smallest
+   true span 3.5 px, all 14 birds drawn at 12 px; the flock reads as specks over the apex.
+5. **Grazes.** None in the 10 runs after. Cause of the change: mostly the perch (the dive aims at his head, now 2 m
+   lower and 4 m out on a face, so the break comes farther from the pyramid's edge); the look-ahead is unchanged.
+   A stronger look-ahead (11 m in place of 8) was tried and dropped: it kept Squibb out so long that a 120 s test
+   run at aggression 0.9 had one strike.
+6. **Wing beat.** `SQUIBB_WING.beat` is 0.9 Hz (the muscle wing's; Pennycuick gives 0.82 Hz for this size), for the
+   stand and the patrol. The muscle wing (squibb-body.js) was wired into the stand's near views and then taken out
+   again (commit 085e019a): Squibb's mass model and wing placement have a new owner. The wings are posed by
+   `applyFlightPose` at the flyer's phase.
+7. **The rest.**
+   - Roar: the jaw opens 0.6 rad (tetrapod.js: the `jaw` head shape turns about a hinge at its back by `sim.jaw`,
+     eased over 0.12 s). There are no jaw muscles: this is the body's one set angle.
+   - Gulls mob him: now and then, while Squibb is away, a calm gull makes a pass 3 m over his head (`flock.seek`, a
+     tight avoid margin, no shying from threats during the pass). His bat is an interception (where the gull will be
+     in 0.2 to 0.9 s, at a time the hand can be there) and tracks the gull. Gulls now come to 2.4 m of a hand, but
+     none was batted: a hand that starts on a hold moved about 2 m in 0.85 s toward a gull (the bird is gone).
+   - Grabs: still none in these runs (a grab needs Squibb under 16 m/s within reach). Not changed.
+   - The haze band at golden hour: not investigated in this pass.
+
+Phone captures (390 x 844, `tier=ios-phone`, software WebGPU), build of b09b65e4:
+
+- Dive with fire (chase camera, 6 frames over 3 s): the flame at his mouth in frames 1 and 2; Crumble low on the
+  pyramid's face, the apex beside him:
+  ![dive](img/rooftop-stand-phone-dive-20261216.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-phone-dive-20261216.jpg
+- A swat (camera on Crumble): the striking arm goes up toward Squibb as he passes; at this size and from this
+  camera (behind him) the elbow's bend is hard to read; the Node numbers above are the evidence for it:
+  ![swat](img/rooftop-stand-phone-swat-20261216.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-phone-swat-20261216.jpg
+- The perch, then a roar (camera on Crumble): crouched on the face, hands on the cladding. The camera is behind him,
+  so the open jaw cannot be seen here (not proven on screen):
+  ![perch and roar](img/rooftop-stand-phone-perch-roar-20261216.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-phone-perch-roar-20261216.jpg
+- The gulls scattering (wide, from 25 Canada Square): specks round the apex, then spread out:
+  ![gulls](img/rooftop-stand-phone-gulls-20261216.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-phone-gulls-20261216.jpg
+- Wide by day, wide at golden hour, low at golden hour: the flock reads in both wide shots; the light band of haze on
+  the sun's side of the tower at golden hour is still there:
+  ![stills](img/rooftop-stand-phone-stills-20261216.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-phone-stills-20261216.jpg
+
+The capture report (positions, states, gull sizes, no page errors): `docs/rooftop/capture-phone-20261216.json`.
+Before images: the 20261215 files of section 10.
+
+Still open after this pass: hits per swat fell (5 in 26); no grabs; no gull batted; the roar's jaw not seen on
+screen; the golden-hour haze band; the camera on Crumble looks from behind him (his face and the bent elbow are
+hard to see from it).

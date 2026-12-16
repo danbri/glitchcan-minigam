@@ -1,0 +1,975 @@
+{
+  "phone": {
+    "load_s": 9.833,
+    "gullDraw": {
+      "boosted": 14,
+      "minPixels": 3.5470544176284577
+    },
+    "dive-fire": {
+      "start": {
+        "s": {
+          "time_s": 12.2,
+          "paused": true,
+          "aggression": 0.6,
+          "crumble": {
+            "action": "ready",
+            "label": "Holding on",
+            "yaw_deg": 1,
+            "margin_m": -0.26,
+            "holds": 3,
+            "swats": 0,
+            "hits": 0,
+            "misses": 0,
+            "grabs": 0,
+            "roars": 0,
+            "gulls_batted": 0,
+            "scorched": 0
+          },
+          "squibb": {
+            "state": "dive",
+            "fire": 1,
+            "speed_ms": 34.5,
+            "height_m": 266,
+            "from_roof_m": 66,
+            "envelope_m": 11.731600000000192,
+            "runs": 1
+          },
+          "gulls": {
+            "count": 14,
+            "spread_m": 13,
+            "alarm": 0
+          },
+          "wind": {
+            "from_deg": 240,
+            "at_roof_ms": 8.7
+          }
+        },
+        "p": "dive",
+        "d": 72.35660009706297,
+        "fire": 1,
+        "swing": "ready",
+        "alarm": 0
+      },
+      "f0": {
+        "time_s": 12.7,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "ready",
+          "label": "Bracing",
+          "yaw_deg": 1,
+          "margin_m": 0.19,
+          "holds": 3,
+          "swats": 0,
+          "hits": 0,
+          "misses": 0,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "dive",
+          "fire": 1,
+          "speed_ms": 35.2,
+          "height_m": 264,
+          "from_roof_m": 49,
+          "envelope_m": 11.7206000000002,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 13,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9.2
+        }
+      },
+      "f1": {
+        "time_s": 13.2,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "ready",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 0.26,
+          "holds": 3,
+          "swats": 0,
+          "hits": 0,
+          "misses": 0,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "dive",
+          "fire": 0,
+          "speed_ms": 35.4,
+          "height_m": 260,
+          "from_roof_m": 33,
+          "envelope_m": 11.709600000000208,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 12,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9.5
+        }
+      },
+      "f2": {
+        "time_s": 13.7,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 0.13,
+          "holds": 3,
+          "swats": 1,
+          "hits": 0,
+          "misses": 0,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "dive",
+          "fire": 0,
+          "speed_ms": 35.2,
+          "height_m": 254,
+          "from_roof_m": 17,
+          "envelope_m": 11.698600000000216,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 12,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.8
+        }
+      },
+      "f3": {
+        "time_s": 14.2,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 0.28,
+          "holds": 3,
+          "swats": 1,
+          "hits": 0,
+          "misses": 0,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 34.5,
+          "height_m": 248,
+          "from_roof_m": 5,
+          "envelope_m": 11.687600000000224,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 11,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9
+        }
+      },
+      "f4": {
+        "time_s": 14.7,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Shifting grip",
+          "yaw_deg": 1,
+          "margin_m": 0.56,
+          "holds": 3,
+          "swats": 1,
+          "hits": 0,
+          "misses": 1,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 32,
+          "height_m": 247,
+          "from_roof_m": 16,
+          "envelope_m": 11.676600000000231,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 11,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.9
+        }
+      },
+      "f5": {
+        "time_s": 15.2,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Shifting grip",
+          "yaw_deg": 1,
+          "margin_m": 0.55,
+          "holds": 3,
+          "swats": 1,
+          "hits": 0,
+          "misses": 1,
+          "grabs": 0,
+          "roars": 0,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 32.2,
+          "height_m": 255,
+          "from_roof_m": 28,
+          "envelope_m": 11.66560000000024,
+          "runs": 1
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 10,
+          "alarm": 0
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 10.5
+        }
+      },
+      "wall_s": 69.094
+    },
+    "swat": {
+      "start": {
+        "s": {
+          "time_s": 47.5,
+          "paused": true,
+          "aggression": 0.6,
+          "crumble": {
+            "action": "swat",
+            "label": "Holding on",
+            "yaw_deg": 0,
+            "margin_m": -0.38,
+            "holds": 3,
+            "swats": 2,
+            "hits": 0,
+            "misses": 1,
+            "grabs": 0,
+            "roars": 1,
+            "gulls_batted": 0,
+            "scorched": 0
+          },
+          "squibb": {
+            "state": "dive",
+            "fire": 0,
+            "speed_ms": 37.7,
+            "height_m": 261,
+            "from_roof_m": 32,
+            "envelope_m": 10.955000000000748,
+            "runs": 2
+          },
+          "gulls": {
+            "count": 14,
+            "spread_m": 13,
+            "alarm": 0.01
+          },
+          "wind": {
+            "from_deg": 240,
+            "at_roof_ms": 7.6
+          }
+        },
+        "p": "dive",
+        "d": 39.16438693148857,
+        "fire": 0,
+        "swing": "swat",
+        "alarm": 0.0109829471080697
+      },
+      "f0": {
+        "time_s": 48,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Holding on",
+          "yaw_deg": 0,
+          "margin_m": -0.32,
+          "holds": 3,
+          "swats": 2,
+          "hits": 0,
+          "misses": 1,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "dive",
+          "fire": 0,
+          "speed_ms": 37.2,
+          "height_m": 253,
+          "from_roof_m": 14,
+          "envelope_m": 10.942900000000757,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 14,
+          "alarm": 0.15
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.4
+        }
+      },
+      "f1": {
+        "time_s": 48.6,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "swat",
+          "label": "Shifting grip",
+          "yaw_deg": 0,
+          "margin_m": -0.35,
+          "holds": 3,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 33.5,
+          "height_m": 246,
+          "from_roof_m": 6,
+          "envelope_m": 10.930800000000765,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 15,
+          "alarm": 0.23
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9.1
+        }
+      },
+      "f2": {
+        "time_s": 49.1,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 0,
+          "margin_m": 2.33,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 32.7,
+          "height_m": 249,
+          "from_roof_m": 21,
+          "envelope_m": 10.918700000000774,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 16,
+          "alarm": 0.26
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.6
+        }
+      },
+      "f3": {
+        "time_s": 49.7,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 0,
+          "margin_m": 2.37,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 32.7,
+          "height_m": 258,
+          "from_roof_m": 36,
+          "envelope_m": 10.906600000000783,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 17,
+          "alarm": 0.25
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 10.3
+        }
+      },
+      "f4": {
+        "time_s": 50.2,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 0,
+          "margin_m": 2.1,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "break",
+          "fire": 0,
+          "speed_ms": 38.3,
+          "height_m": 268,
+          "from_roof_m": 47,
+          "envelope_m": 10.894500000000791,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 18,
+          "alarm": 0.22
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9.7
+        }
+      },
+      "f5": {
+        "time_s": 50.8,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 0,
+          "margin_m": 2.27,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 1,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "extend",
+          "fire": 0,
+          "speed_ms": 37,
+          "height_m": 279,
+          "from_roof_m": 53,
+          "envelope_m": 10.8824000000008,
+          "runs": 2
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 19,
+          "alarm": 0.2
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 10.2
+        }
+      },
+      "wall_s": 96.454
+    },
+    "roar": {
+      "start": {
+        "s": {
+          "time_s": 56.1,
+          "paused": true,
+          "aggression": 0.6,
+          "crumble": {
+            "action": "watch",
+            "label": "Roaring",
+            "yaw_deg": 0,
+            "margin_m": 2.64,
+            "holds": 4,
+            "swats": 2,
+            "hits": 0,
+            "misses": 2,
+            "grabs": 0,
+            "roars": 2,
+            "gulls_batted": 0,
+            "scorched": 0
+          },
+          "squibb": {
+            "state": "hold",
+            "fire": 0,
+            "speed_ms": 33.8,
+            "height_m": 329,
+            "from_roof_m": 160,
+            "envelope_m": 10.765800000000883,
+            "runs": 2
+          },
+          "gulls": {
+            "count": 14,
+            "spread_m": 17,
+            "alarm": 0.1
+          },
+          "wind": {
+            "from_deg": 240,
+            "at_roof_ms": 10.6
+          }
+        },
+        "p": "hold",
+        "d": 182.31133408754204,
+        "fire": 0,
+        "swing": null,
+        "alarm": 0.09911818296781608
+      },
+      "f0": {
+        "time_s": 56.4,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Shifting grip",
+          "yaw_deg": 0,
+          "margin_m": 1.41,
+          "holds": 3,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 2,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 34.4,
+          "height_m": 328,
+          "from_roof_m": 170,
+          "envelope_m": 10.759200000000888,
+          "runs": 3
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 17,
+          "alarm": 0.09
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 11.2
+        }
+      },
+      "f1": {
+        "time_s": 56.7,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Shifting grip",
+          "yaw_deg": 0,
+          "margin_m": 2.84,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 2,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 36.4,
+          "height_m": 327,
+          "from_roof_m": 180,
+          "envelope_m": 10.752600000000893,
+          "runs": 3
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 17,
+          "alarm": 0.09
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 11.3
+        }
+      },
+      "f2": {
+        "time_s": 57,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Shifting grip",
+          "yaw_deg": 0,
+          "margin_m": 2.7,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 2,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 39,
+          "height_m": 326,
+          "from_roof_m": 190,
+          "envelope_m": 10.746000000000898,
+          "runs": 3
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 17,
+          "alarm": 0.08
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 11
+        }
+      },
+      "wall_s": 34.333
+    },
+    "gulls": {
+      "start": {
+        "s": {
+          "time_s": 80.6,
+          "paused": true,
+          "aggression": 0.6,
+          "crumble": {
+            "action": "watch",
+            "label": "Roaring",
+            "yaw_deg": 1,
+            "margin_m": 2.26,
+            "holds": 4,
+            "swats": 2,
+            "hits": 0,
+            "misses": 2,
+            "grabs": 0,
+            "roars": 3,
+            "gulls_batted": 0,
+            "scorched": 0
+          },
+          "squibb": {
+            "state": "setup",
+            "fire": 0,
+            "speed_ms": 30.7,
+            "height_m": 329,
+            "from_roof_m": 126,
+            "envelope_m": 10.226800000001269,
+            "runs": 4
+          },
+          "gulls": {
+            "count": 14,
+            "spread_m": 17,
+            "alarm": 0.61
+          },
+          "wind": {
+            "from_deg": 240,
+            "at_roof_ms": 9.2
+          }
+        },
+        "p": "setup",
+        "d": 154.80906602163972,
+        "fire": 0,
+        "swing": null,
+        "alarm": 0.6149128420012338
+      },
+      "f0": {
+        "time_s": 81.1,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Roaring",
+          "yaw_deg": 1,
+          "margin_m": 2.65,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 33.1,
+          "height_m": 327,
+          "from_roof_m": 141,
+          "envelope_m": 10.215800000001277,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 18,
+          "alarm": 0.54
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 9.3
+        }
+      },
+      "f1": {
+        "time_s": 81.6,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Shifting grip",
+          "yaw_deg": 1,
+          "margin_m": 0.39,
+          "holds": 3,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 37,
+          "height_m": 324,
+          "from_roof_m": 156,
+          "envelope_m": 10.204800000001285,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 19,
+          "alarm": 0.48
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.7
+        }
+      },
+      "f2": {
+        "time_s": 82.1,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 2.94,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 37.5,
+          "height_m": 320,
+          "from_roof_m": 168,
+          "envelope_m": 10.193800000001293,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 20,
+          "alarm": 0.42
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 7.9
+        }
+      },
+      "f3": {
+        "time_s": 82.6,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 2.96,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 36.4,
+          "height_m": 315,
+          "from_roof_m": 176,
+          "envelope_m": 10.1828000000013,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 20,
+          "alarm": 0.37
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8.6
+        }
+      },
+      "f4": {
+        "time_s": 83.1,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 3.19,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 33.9,
+          "height_m": 311,
+          "from_roof_m": 180,
+          "envelope_m": 10.171800000001308,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 21,
+          "alarm": 0.33
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 7.4
+        }
+      },
+      "f5": {
+        "time_s": 83.6,
+        "paused": true,
+        "aggression": 0.6,
+        "crumble": {
+          "action": "watch",
+          "label": "Holding on",
+          "yaw_deg": 1,
+          "margin_m": 3.25,
+          "holds": 4,
+          "swats": 2,
+          "hits": 0,
+          "misses": 2,
+          "grabs": 0,
+          "roars": 3,
+          "gulls_batted": 0,
+          "scorched": 0
+        },
+        "squibb": {
+          "state": "setup",
+          "fire": 0,
+          "speed_ms": 32.2,
+          "height_m": 309,
+          "from_roof_m": 180,
+          "envelope_m": 10.160800000001316,
+          "runs": 4
+        },
+        "gulls": {
+          "count": 14,
+          "spread_m": 21,
+          "alarm": 0.29
+        },
+        "wind": {
+          "from_deg": 240,
+          "at_roof_ms": 8
+        }
+      },
+      "wall_s": 53.826
+    },
+    "errors": []
+  }
+}
