@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One frame too soon · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#0a1b22;--ink:#fbf1dd;--dim:#b3c9ca;--rule:#365059;--warm:#ff8769;--cool:#68d4cd}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:1090px;width:92%;margin:auto;padding:20px 0 42px}
+header,footer,figure,.row,nav,figcaption,.keys{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+figure{display:block;margin:0;min-width:0}
+header,footer,figcaption,.k,.keys,output{font:600 12px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em}
+header,footer{padding:12px 0;border-block:1px solid var(--rule)}
+a{color:var(--ink);text-decoration-color:var(--warm);text-underline-offset:4px}
+a:hover,em,.old{color:var(--warm)}
+.new{color:var(--cool)}
+.intro,.lab,.views{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.6vw,36px);align-items:center}
+.intro{grid-template-columns:1.2fr 1fr;margin:clamp(18px,3vw,32px) 0}
+h1,h2{font:normal clamp(3.1rem,7vw,6rem)/.95 Georgia,serif;letter-spacing:-.05em;margin:0}
+h2{font-size:clamp(2rem,3.5vw,3rem)}
+p{margin:.65em 0;max-width:35em}
+nav{padding:12px 0;border-block:1px solid var(--rule)}
+button{font:600 .92rem/1.2 system-ui,sans-serif;min-height:44px;background:none;color:var(--dim);border:1px solid var(--rule);padding:.65em .9em;cursor:pointer;border-radius:4px}
+button:hover{background:#244850;color:white}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:disabled{opacity:.45;cursor:auto}
+.group{display:flex;gap:5px}
+#play{min-width:9rem}
+.lab{grid-template-columns:1.16fr 1fr;padding:25px 0}
+.views{gap:12px}
+figcaption{margin-bottom:9px}
+.tile{background:#102733;overflow:hidden;position:relative;aspect-ratio:96/152}
+.tile img{position:absolute;width:700%;height:400%;image-rendering:pixelated}
+.cost{font:normal .85rem/1.4 ui-monospace,monospace;color:var(--dim);padding-top:10px}
+#plot{display:block;width:100%;height:150px;margin:12px 0 0;cursor:pointer}
+.keys{justify-content:start;gap:15px;color:var(--dim)}
+input{display:block;width:100%;margin:0;height:38px;accent-color:var(--ink);cursor:ew-resize}
+.tick{color:var(--dim);font-size:.84rem}
+#reading{margin:18px 0;padding:12px 0;border-block:1px solid var(--rule);font-variant-numeric:tabular-nums}
+#reading b{font:normal 2.3rem/1 Georgia,serif}
+#note{min-height:6em;color:var(--dim)}
+@media(max-width:780px){
+  .intro,.lab{grid-template-columns:1fr;gap:10px}
+  .views{max-width:460px;width:100%;margin:auto}
+  .lab{padding:17px 0}
+  .intro p{margin:0}
+  #plot{height:96px}
+  #note{min-height:auto}
+}
+@media(max-width:470px){
+  button{font-size:.82rem;padding:.55em .7em}
+  nav{gap:8px}
+  .group{width:100%}
+  .group button{flex:1}
+  #play{min-width:8rem}
+  .cost{font-size:.73rem}
+  .views{width:96%}
+  #reading b{font-size:1.8rem}
+  .lab{gap:16px}
+  header,footer,figcaption,.k,.keys,output{font-size:11px}
+}
+</style>
+<main>
+<header><a href="../">Lucid Goose · One red pack</a><span>02C / Motion study</span></header>
+<section class="intro">
+<h1>One frame<br><em>too soon</em></h1>
+<p>Watch the red collar and the white bands around the boots. They flashed on, vanished and slowly came back as the crowd renderer added detail. Both cameras and the walker stay still throughout this test.</p>
+</section>
+<nav aria-label="Film controls">
+<div class="group"><button id="play" disabled>Play at 6 fps</button><button id="prev" aria-label="Previous frame">←</button><button id="next" aria-label="Next frame">→</button></div>
+<div class="group"><button id="start">First switch</button><button id="middle">Midpoint</button></div>
+<div class="group" aria-label="Eye"><button id="left" aria-pressed="false">Left eye</button><button id="right" aria-pressed="true">Right eye</button></div>
+</nav>
+<section class="lab">
+<div class="views">
+<figure><figcaption><span class="old">Original</span><span id="oldCount"></span></figcaption><div class="tile"><img id="old" alt="Original suit and pack viewed from behind"></div><div id="oldCost" class="cost"></div></figure>
+<figure><figcaption><span class="new">Revised</span><span id="newCount"></span></figcaption><div class="tile"><img id="new" alt="Revised transition on the same suit"></div><div id="newCost" class="cost"></div></figure>
+</div>
+<div>
+<div class="row"><span class="k">Pixels changed since last frame</span><output id="time" for="scrub"></output></div>
+<svg id="plot" role="img" aria-label="Changed pixels on each frame. The large initial spike disappears after the fix." viewBox="0 0 560 175" preserveAspectRatio="none"></svg>
+<input type="range" min="-1" max="26" value="0" id="scrub" aria-label="Simulation frame">
+<div class="row tick"><span>Before switch</span><span>Fully detailed</span></div>
+<div id="reading" class="row"><div><span class="k">Frame</span> <b id="frame">0</b></div><div><b id="delta" class="old"></b> → <b id="now" class="new"></b> px</div></div>
+<h2 id="headline">Loading frames…</h2>
+<p id="note"></p>
+<div class="keys">9 m · 64 mm between eyes · 72 Hz simulation</div>
+</div>
+</section>
+<footer><a href="../#neck">The helmet gap</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#one-frame-too-soon">Method and limits</a><a href="../../../../../worklog.html">Worklog</a></footer>
+</main>
+<script type="module" src="viewer.js"></script>
+</html>

@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--raw-light | --fade]]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--raw-light | --fade [--film] [--check]]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'

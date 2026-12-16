@@ -273,6 +273,72 @@ the studio. The torso still has 60 triangles in the far mesh and 18 in
 the smallest mesh. The zero-gap result applies to these two eyes and this
 pose. It does not test all directions, the cross-fade or movement.
 
+### One frame too soon
+
+[Play the first switch at one twelfth speed](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/02-metal/distance/fade/).
+The red collar and the white boot bands flash on, disappear and return.
+The pack in Dan's Titan market reference gave us a way to notice this.
+The two stills at either end of a change of detail miss the problem.
+
+The studio uses the same standing worker, light and two cameras as the
+distance test. Hold the pose and the camera still. Take the settled frame,
+request the other level, then advance by 1/72 s until the 0.35 s fade ends.
+The requested sizes are 117 and 39.6 pixels. Select the levels explicitly
+to test both directions at the same distance. A live camera also has
+hysteresis. Use 64 mm between the eyes. Each run renders 28 frames per
+transition including the control. Timing here is the simulation clock on
+software WebGPU. No headset capture or inference about comfort.
+
+| From and to | Changed pixels on frame 0, left / right | Back to original on frame 1, left / right | Original → revised studio triangles on frame 0 |
+| --- | ---: | ---: | ---: |
+| Near → mid | 96 / 106 | 90 / 101 | 316 → 184 |
+| Mid → near | 640 / 658 | 603 / 624 | 316 → 136 |
+| Mid → far | 39 / 34 | 36 / 29 | 940 → 136 |
+| Far → mid | 321 / 332 | 294 / 304 | 940 → 808 |
+
+Those pixel counts are for [929625e](studies/02-metal/distance/fade/before.json).
+An RGB channel must change by more than six byte values to count.
+At [2a2434c](studies/02-metal/distance/fade/after.json) all eight counts
+on frame 0 fell to **zero**. Each studio shot went from five draws to four
+on that frame. The shared city batch can still be in use by another walker.
+The [original film](studies/02-metal/distance/fade/film-before.json) and
+[revised film](studies/02-metal/distance/fade/film-after.json) include hashes
+of all 256 × 320 RGBA frames for mid → near. Only frame 0 differed in
+either eye. The viewer uses 96 × 152 crops of those frames.
+
+The fields and the baked mesh interpret a zero fade code as fully visible.
+At the switch the incoming share was zero. Both models were drawn in full.
+Keep the live slot, but wait for a positive share before submitting it.
+On reversal, keep each surface on the same side of the hash threshold.
+The whole district uses its own fade, so it must hand back the level that
+actually appeared. When a fast turn skips a level, free a contested live
+slot before assigning it. The first fix failed the reversal and saturation
+tests. The revised version passes both, including a waiter first in the list.
+
+From `lucidleangoose/` with Chromium and Playwright installed, run
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+node scripts/metal-study.mjs /tmp/goose-fade --distance --fade --check
+node scripts/metal-study.mjs /tmp/goose-film --distance --fade --film --check
+node --test --test-isolation=none tests/{crowd-sdf,pack-distance}.test.js
+```
+
+For the original, use a separate checkout of 929625e and copy only
+`scripts/pack-fade.mjs` from 1fbc821 for the film export. Omit `--check`
+to record failures. The first trial at 0254268 and the later 2a2434c
+gave identical uninterrupted traces. The two film sheets from 1fbc821
+and 2a2434c matched byte for byte.
+
+**Still visible.** At the midpoint, gaps can reveal the background.
+For each eye, take the pixels that differ from an empty view at *both*
+ends. Count how many match the empty view at any one intermediate step.
+The worst far → mid sample in the right eye lost 44 of 315 such pixels.
+The first-frame fix left this peak unchanged. The live surface and its bake
+can hash different points along one camera ray. Test this with an offset
+light and a moving camera before changing the shader. Keep a shared position
+in both eyes and measure the extra cost of a second surface.
+
 ## Copy this into the next study
 
 - Question, owner, status and linked source commit

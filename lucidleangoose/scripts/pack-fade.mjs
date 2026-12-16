@@ -73,6 +73,17 @@ export async function measureFade(page, record, out) {
       console.log(name, 'start', frames.trace[1].changed, 'reverted', frames.reverted,
         'peak missing', Math.max(...frames.trace.map(f => f.missing)), 'of', frames.trace[0].common)
       await writeFile(join(out, 'fade.json'), JSON.stringify(record, null, 2) + '\n')
+      if (process.argv.includes('--check')) checkStart(record.frames.at(-1))
     }
   }
+}
+
+// The control has the old level settled. A fixed actor must keep it
+// unchanged until the incoming share is positive.
+export function checkStart({ name, trace }) {
+  const [control, start, next] = trace
+  if (control.fading || !start.fading || start.progress !== 0 || !(next.progress > 0) ||
+      trace.at(-1).fading || trace.at(-1).progress !== 1) throw Error(name + ' missing fade')
+  if (start.changed || !start.common || start.draws !== control.draws || start.triangles !== control.triangles ||
+      (control.rgba && start.rgba !== control.rgba)) throw Error(name + ' changed at zero share')
 }

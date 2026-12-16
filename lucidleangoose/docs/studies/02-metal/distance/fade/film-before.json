@@ -1,0 +1,898 @@
+{
+  "revision": "929625e6e7ea22715f9bdd4db1944eaae1d2143e",
+  "changes": "M lucidleangoose/scripts/pack-fade.mjs",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "02-metal",
+    "sizePx": [
+      256,
+      320
+    ],
+    "seed": 7,
+    "time": 1.25,
+    "phase": 0.16,
+    "verticalFovDeg": 29,
+    "light": {
+      "key": [
+        1.7,
+        1.35,
+        1.05
+      ],
+      "ambient": 0.62,
+      "zenith": [
+        0.16,
+        0.39,
+        0.78
+      ],
+      "night": 0,
+      "lamp": 0.42
+    },
+    "subjects": {
+      "pack": {
+        "person": 7,
+        "kind": "loper",
+        "coatRGB": [
+          0.62,
+          0.038,
+          0.017
+        ],
+        "targetM": [
+          0,
+          1.31,
+          -0.09
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          -0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          -0.18
+        ],
+        "eyeM": [
+          0.65,
+          1.66,
+          -1.97
+        ],
+        "turnM": [
+          -1.36,
+          1.19,
+          -1.57
+        ]
+      },
+      "shell": {
+        "person": 2,
+        "kind": "android",
+        "targetM": [
+          0,
+          1.54,
+          0.04
+        ],
+        "key": [
+          -0.78,
+          0.42,
+          0.46
+        ],
+        "rake": [
+          0.95,
+          0.2,
+          0.18
+        ],
+        "eyeM": [
+          0.93,
+          1.6,
+          1.79
+        ],
+        "turnM": [
+          -1.51,
+          1.3,
+          1.32
+        ]
+      }
+    }
+  },
+  "frames": [
+    {
+      "name": "117-left-mid-near",
+      "pixels": 117,
+      "eye": -1,
+      "from": "mid",
+      "to": "near",
+      "reverted": 603,
+      "trace": [
+        {
+          "frame": -1,
+          "progress": 1,
+          "fading": 0,
+          "draws": 4,
+          "triangles": 136,
+          "changed": 0,
+          "fromStart": 0,
+          "fromEnd": 736,
+          "common": 3175,
+          "missing": 0,
+          "rgba": "01f7b0ad0801923a7639aafb3f9b7fe762ceb803c7fbd0d2cb088184e122bdb0"
+        },
+        {
+          "frame": 0,
+          "progress": 0,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 640,
+          "fromStart": 640,
+          "fromEnd": 96,
+          "common": 3175,
+          "missing": 0,
+          "rgba": "434cec0f0d3352a298d3d569c53b24736a9d8bb7a7f4a814baa013e722332726"
+        },
+        {
+          "frame": 1,
+          "progress": 0.03968253968253968,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 627,
+          "fromStart": 55,
+          "fromEnd": 717,
+          "common": 3175,
+          "missing": 15,
+          "rgba": "08ba2fc3a2da955eef9e5e5349f54a55438a8ab486c30b79cab903d7e9abb0b6"
+        },
+        {
+          "frame": 2,
+          "progress": 0.07936507936507936,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 62,
+          "fromStart": 117,
+          "fromEnd": 698,
+          "common": 3175,
+          "missing": 40,
+          "rgba": "775e53442df1e120cd4fd26e48b6b02486dd5440ceed8684807b09d589159994"
+        },
+        {
+          "frame": 3,
+          "progress": 0.11904761904761904,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 51,
+          "fromStart": 167,
+          "fromEnd": 686,
+          "common": 3175,
+          "missing": 59,
+          "rgba": "da6f692b50d48a10e781420267c3334e396e3b070fe56f07e9e0935c2afd977c"
+        },
+        {
+          "frame": 4,
+          "progress": 0.15873015873015872,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 47,
+          "fromStart": 209,
+          "fromEnd": 670,
+          "common": 3175,
+          "missing": 75,
+          "rgba": "43c0eb453bc1ea9fdf089c5f8fd602537bb1371743bcf2c87a446551e2d1e549"
+        },
+        {
+          "frame": 5,
+          "progress": 0.1984126984126984,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 40,
+          "fromStart": 240,
+          "fromEnd": 661,
+          "common": 3175,
+          "missing": 83,
+          "rgba": "730f907c3f65ab48155d62c7b7779b2d77cf8a6826bfa5be8420bf0335f7e7cb"
+        },
+        {
+          "frame": 6,
+          "progress": 0.23809523809523808,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 47,
+          "fromStart": 283,
+          "fromEnd": 650,
+          "common": 3175,
+          "missing": 93,
+          "rgba": "4bf50548e1b9c4baaf018e4d9665e0e831658bf762242dabc8d6cae3b8ec81aa"
+        },
+        {
+          "frame": 7,
+          "progress": 0.2777777777777778,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 68,
+          "fromStart": 338,
+          "fromEnd": 627,
+          "common": 3175,
+          "missing": 108,
+          "rgba": "57170ed49d41c90dc110372252b9f5b704b0ecb963829b7dface0f864f7d022c"
+        },
+        {
+          "frame": 8,
+          "progress": 0.31746031746031744,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 66,
+          "fromStart": 392,
+          "fromEnd": 604,
+          "common": 3175,
+          "missing": 121,
+          "rgba": "5d9761a1d74135e6bc91ad06f5648f0382b64f7951d0916d40592cdacb2c86cb"
+        },
+        {
+          "frame": 9,
+          "progress": 0.3571428571428571,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 50,
+          "fromStart": 413,
+          "fromEnd": 579,
+          "common": 3175,
+          "missing": 115,
+          "rgba": "374c4d3322db0c1cc6a68ccddcd81009f871749ceb0f9280f6016e0a3f9a1b7d"
+        },
+        {
+          "frame": 10,
+          "progress": 0.39682539682539675,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 54,
+          "fromStart": 455,
+          "fromEnd": 559,
+          "common": 3175,
+          "missing": 127,
+          "rgba": "0b50157eaa0d9589c7cca0c3a0f978094eddcb4f15b49213be6e95d426d35cda"
+        },
+        {
+          "frame": 11,
+          "progress": 0.4365079365079364,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 62,
+          "fromStart": 493,
+          "fromEnd": 537,
+          "common": 3175,
+          "missing": 134,
+          "rgba": "64a372543af97a5d100bce98c67eef346dfa7658ad7e90237bb1c116dbb3058f"
+        },
+        {
+          "frame": 12,
+          "progress": 0.47619047619047605,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 53,
+          "fromStart": 525,
+          "fromEnd": 508,
+          "common": 3175,
+          "missing": 138,
+          "rgba": "af1348a48b02e22cb303bc2acea4365b8d2ada40edca21febd4b2bd3cf4a5bdf"
+        },
+        {
+          "frame": 13,
+          "progress": 0.5158730158730157,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 61,
+          "fromStart": 563,
+          "fromEnd": 476,
+          "common": 3175,
+          "missing": 141,
+          "rgba": "38a99394f30708675b568e6399d741093ee5acb878d7041464d3fb2c5a9a5735"
+        },
+        {
+          "frame": 14,
+          "progress": 0.5555555555555554,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 50,
+          "fromStart": 591,
+          "fromEnd": 450,
+          "common": 3175,
+          "missing": 144,
+          "rgba": "bce50325c9b8fb450975ca68cc298e672e96953953827a0dc682fb407ac327c0"
+        },
+        {
+          "frame": 15,
+          "progress": 0.595238095238095,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 58,
+          "fromStart": 613,
+          "fromEnd": 404,
+          "common": 3175,
+          "missing": 131,
+          "rgba": "a62a327fc89aca29909fbd1806843227b60fdf67ddb1df0069ca696bc545eb98"
+        },
+        {
+          "frame": 16,
+          "progress": 0.6349206349206347,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 51,
+          "fromStart": 638,
+          "fromEnd": 368,
+          "common": 3175,
+          "missing": 131,
+          "rgba": "67302b62dce3fdb8aef1470b773c4803ec1697fde37e68da4de41a582b1c82ce"
+        },
+        {
+          "frame": 17,
+          "progress": 0.6746031746031743,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 39,
+          "fromStart": 662,
+          "fromEnd": 342,
+          "common": 3175,
+          "missing": 133,
+          "rgba": "18f131660e5af2a97bb397663414868e5ea407495369ff92e72e7c7a2d34dc5a"
+        },
+        {
+          "frame": 18,
+          "progress": 0.714285714285714,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 47,
+          "fromStart": 677,
+          "fromEnd": 306,
+          "common": 3175,
+          "missing": 123,
+          "rgba": "4917dcb4e98d694c1b0f73b49d2c48772b84f96cec6d9d5dc1458f781cb71132"
+        },
+        {
+          "frame": 19,
+          "progress": 0.7539682539682536,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 65,
+          "fromStart": 703,
+          "fromEnd": 252,
+          "common": 3175,
+          "missing": 110,
+          "rgba": "60f4dcee7d0806acfa239fd636cf267f74121fb5df4dac7bdd25b60843e81df7"
+        },
+        {
+          "frame": 20,
+          "progress": 0.7936507936507933,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 51,
+          "fromStart": 712,
+          "fromEnd": 210,
+          "common": 3175,
+          "missing": 90,
+          "rgba": "85350b48c780235650be251c806b4315de42383bad170c95fe56654f269344dc"
+        },
+        {
+          "frame": 21,
+          "progress": 0.8333333333333329,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 45,
+          "fromStart": 716,
+          "fromEnd": 174,
+          "common": 3175,
+          "missing": 72,
+          "rgba": "05f482e1b6928dc5f3da432e7d35187f49064ca6daae136516ab41ae832aece0"
+        },
+        {
+          "frame": 22,
+          "progress": 0.8730158730158726,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 40,
+          "fromStart": 732,
+          "fromEnd": 137,
+          "common": 3175,
+          "missing": 61,
+          "rgba": "a038b148086f032eee23893a037ad5991139682c5458c5026626824ecd68ff43"
+        },
+        {
+          "frame": 23,
+          "progress": 0.9126984126984122,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 47,
+          "fromStart": 734,
+          "fromEnd": 100,
+          "common": 3175,
+          "missing": 45,
+          "rgba": "e120a4c9a570bff1d2871ef8165068bf219f36f2aea0cfd500d3e5a050bab017"
+        },
+        {
+          "frame": 24,
+          "progress": 0.9523809523809519,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 50,
+          "fromStart": 733,
+          "fromEnd": 52,
+          "common": 3175,
+          "missing": 22,
+          "rgba": "c51ee62f6c0d5d716a6091721bbef6a1a35b142c091f6e20c970f5af462771a8"
+        },
+        {
+          "frame": 25,
+          "progress": 0.9920634920634915,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 42,
+          "fromStart": 734,
+          "fromEnd": 10,
+          "common": 3175,
+          "missing": 3,
+          "rgba": "4437e0abcf56bc1befdeb46464a3e0dff5024f27092b673f1a34d0f2fade0801"
+        },
+        {
+          "frame": 26,
+          "progress": 1,
+          "fading": 0,
+          "draws": 4,
+          "triangles": 184,
+          "changed": 10,
+          "fromStart": 736,
+          "fromEnd": 0,
+          "common": 3175,
+          "missing": 0,
+          "rgba": "26b93b990f582f8e498244c744bf6b3b462e05457aa1122c3e106bba6f312633"
+        }
+      ]
+    },
+    {
+      "name": "117-right-mid-near",
+      "pixels": 117,
+      "eye": 1,
+      "from": "mid",
+      "to": "near",
+      "reverted": 624,
+      "trace": [
+        {
+          "frame": -1,
+          "progress": 1,
+          "fading": 0,
+          "draws": 4,
+          "triangles": 136,
+          "changed": 0,
+          "fromStart": 0,
+          "fromEnd": 764,
+          "common": 3163,
+          "missing": 0,
+          "rgba": "d15056980215c5f98b8a56fea3caac51ef04cea3e54f91d7b552328c88da2171"
+        },
+        {
+          "frame": 0,
+          "progress": 0,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 658,
+          "fromStart": 658,
+          "fromEnd": 106,
+          "common": 3163,
+          "missing": 0,
+          "rgba": "d91952ecb1a275a4429c191dab0e0ec597754357c9aa8fb838ff41af736cf927"
+        },
+        {
+          "frame": 1,
+          "progress": 0.03968253968253968,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 651,
+          "fromStart": 52,
+          "fromEnd": 753,
+          "common": 3163,
+          "missing": 17,
+          "rgba": "4e103b3ebd260453af275c5006d74217ca82a2e950590f1ba1c5bb0c37b55d53"
+        },
+        {
+          "frame": 2,
+          "progress": 0.07936507936507936,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 60,
+          "fromStart": 110,
+          "fromEnd": 736,
+          "common": 3163,
+          "missing": 34,
+          "rgba": "3c2a62547a2df2c349cd36bcd6bc8e75614ea8350e35259c314836fe708b01ed"
+        },
+        {
+          "frame": 3,
+          "progress": 0.11904761904761904,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 57,
+          "fromStart": 167,
+          "fromEnd": 722,
+          "common": 3163,
+          "missing": 57,
+          "rgba": "e009acd7a2bc651d6be1abfbddcfaa0e6d9d5beb4cea0bef194f57c4faa2b9a0"
+        },
+        {
+          "frame": 4,
+          "progress": 0.15873015873015872,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 60,
+          "fromStart": 222,
+          "fromEnd": 712,
+          "common": 3163,
+          "missing": 77,
+          "rgba": "ab8f54d9e6b8f6d236556f302d8c1076e81a1fcf0dc7c557b5581facebd7f4b4"
+        },
+        {
+          "frame": 5,
+          "progress": 0.1984126984126984,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 49,
+          "fromStart": 264,
+          "fromEnd": 705,
+          "common": 3163,
+          "missing": 94,
+          "rgba": "63d32ec32cb303afb8f7499460cd116e4cab4e5998bc84d8ff1b96893af55fac"
+        },
+        {
+          "frame": 6,
+          "progress": 0.23809523809523808,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 62,
+          "fromStart": 314,
+          "fromEnd": 681,
+          "common": 3163,
+          "missing": 106,
+          "rgba": "72bf4dd03619b534ce7ed44da3353c37fdba8a2ad8d8e4d5d01d5036bba63fb4"
+        },
+        {
+          "frame": 7,
+          "progress": 0.2777777777777778,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 66,
+          "fromStart": 372,
+          "fromEnd": 675,
+          "common": 3163,
+          "missing": 135,
+          "rgba": "d7bf3d48f48b78446cbffe74834f0358cba1f5f26bcb8993680c4671c136e431"
+        },
+        {
+          "frame": 8,
+          "progress": 0.31746031746031744,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 65,
+          "fromStart": 418,
+          "fromEnd": 652,
+          "common": 3163,
+          "missing": 146,
+          "rgba": "27cd072ff7e12b4b569bec046b75a10180764aa2ca2f5b6d97e35bee4f85c8a6"
+        },
+        {
+          "frame": 9,
+          "progress": 0.3571428571428571,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 46,
+          "fromStart": 453,
+          "fromEnd": 634,
+          "common": 3163,
+          "missing": 157,
+          "rgba": "74eca5e90d5cf32e5104011600056ef00913ebf066eac17e5fcf5ad2e46b9018"
+        },
+        {
+          "frame": 10,
+          "progress": 0.39682539682539675,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 57,
+          "fromStart": 489,
+          "fromEnd": 603,
+          "common": 3163,
+          "missing": 157,
+          "rgba": "73c85222bb0c0c9b2b792f8604e5cdb0590800555a17dc785c2229390a1a5bfb"
+        },
+        {
+          "frame": 11,
+          "progress": 0.4365079365079364,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 57,
+          "fromStart": 522,
+          "fromEnd": 566,
+          "common": 3163,
+          "missing": 153,
+          "rgba": "9972cb7e3555f8d501e798655fc0b7e8b442ee4a3a64faa8fe22329a58aeeabd"
+        },
+        {
+          "frame": 12,
+          "progress": 0.47619047619047605,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 63,
+          "fromStart": 567,
+          "fromEnd": 528,
+          "common": 3163,
+          "missing": 159,
+          "rgba": "34e77bbe1599d6b60b437c458a3a26141b4bf85001f55365384f09fb82f7203d"
+        },
+        {
+          "frame": 13,
+          "progress": 0.5158730158730157,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 47,
+          "fromStart": 597,
+          "fromEnd": 512,
+          "common": 3163,
+          "missing": 165,
+          "rgba": "a5411381dd1140bab5ff9598be1eea5102c536d6a72a63638d864ff9a7ba2cd5"
+        },
+        {
+          "frame": 14,
+          "progress": 0.5555555555555554,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 48,
+          "fromStart": 618,
+          "fromEnd": 484,
+          "common": 3163,
+          "missing": 161,
+          "rgba": "e1229e2cd99290393be05c0eaf502b8d00667b6b8c6514bf5e31ef36c84d3e9b"
+        },
+        {
+          "frame": 15,
+          "progress": 0.595238095238095,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 57,
+          "fromStart": 639,
+          "fromEnd": 445,
+          "common": 3163,
+          "missing": 154,
+          "rgba": "30909192f811ba1d9768f3086a42d9e18fb2dce322d9a70b0f0924b3396bf61c"
+        },
+        {
+          "frame": 16,
+          "progress": 0.6349206349206347,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 68,
+          "fromStart": 677,
+          "fromEnd": 402,
+          "common": 3163,
+          "missing": 149,
+          "rgba": "83d92c89a4570d2b69b09f1f65c0df619b3f40c86fbf7d5488cc4707a39ca869"
+        },
+        {
+          "frame": 17,
+          "progress": 0.6746031746031743,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 43,
+          "fromStart": 694,
+          "fromEnd": 370,
+          "common": 3163,
+          "missing": 143,
+          "rgba": "1c3e1e9e4d8a2214c6fdd1e59dc5df5b2ff91aa54b55b588b46f2a7424cf0fb8"
+        },
+        {
+          "frame": 18,
+          "progress": 0.714285714285714,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 62,
+          "fromStart": 720,
+          "fromEnd": 335,
+          "common": 3163,
+          "missing": 138,
+          "rgba": "1720573cec09c1cea231531de00285e206cacc54482223202b502f444c7322e2"
+        },
+        {
+          "frame": 19,
+          "progress": 0.7539682539682536,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 71,
+          "fromStart": 738,
+          "fromEnd": 278,
+          "common": 3163,
+          "missing": 121,
+          "rgba": "33e1f191280355b69c75f1772da5947ca2a233e93519fc11f33808a0ca86dc6a"
+        },
+        {
+          "frame": 20,
+          "progress": 0.7936507936507933,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 55,
+          "fromStart": 746,
+          "fromEnd": 233,
+          "common": 3163,
+          "missing": 105,
+          "rgba": "02a8e6f1635c7ae4e3768df93098ba2c5aa9106afa985bc6a8c51e48c98185de"
+        },
+        {
+          "frame": 21,
+          "progress": 0.8333333333333329,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 56,
+          "fromStart": 758,
+          "fromEnd": 186,
+          "common": 3163,
+          "missing": 87,
+          "rgba": "0ff715115944afbd3a58a7fc48600d902f6d3ce2b05654a2c6889009ff4fad46"
+        },
+        {
+          "frame": 22,
+          "progress": 0.8730158730158726,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 43,
+          "fromStart": 770,
+          "fromEnd": 150,
+          "common": 3163,
+          "missing": 74,
+          "rgba": "5aa3b3ed30d02db5fd15037d17f2e021f11cb3ce3a65ae0a4decfe5c7d35bcaf"
+        },
+        {
+          "frame": 23,
+          "progress": 0.9126984126984122,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 48,
+          "fromStart": 765,
+          "fromEnd": 103,
+          "common": 3163,
+          "missing": 51,
+          "rgba": "bf791d92ad8ed18d058b7b4fb79047d7ff8cffe3a26ac9fb96dba2e5f1e58cc6"
+        },
+        {
+          "frame": 24,
+          "progress": 0.9523809523809519,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 53,
+          "fromStart": 765,
+          "fromEnd": 52,
+          "common": 3163,
+          "missing": 27,
+          "rgba": "e0a3ed32b6cc96f50fca21176fd84f9a06890d22e0b8b2e8971d7d8e915aa05e"
+        },
+        {
+          "frame": 25,
+          "progress": 0.9920634920634915,
+          "fading": 1,
+          "draws": 5,
+          "triangles": 316,
+          "changed": 39,
+          "fromStart": 762,
+          "fromEnd": 13,
+          "common": 3163,
+          "missing": 5,
+          "rgba": "8f504f3da3bdf70b2b1f84deed5967d4db2375ccb7350185363ff7eef0d63d9f"
+        },
+        {
+          "frame": 26,
+          "progress": 1,
+          "fading": 0,
+          "draws": 4,
+          "triangles": 184,
+          "changed": 13,
+          "fromStart": 764,
+          "fromEnd": 0,
+          "common": 3163,
+          "missing": 0,
+          "rgba": "27371085f81de69e0f473c87794b45c4dfbf994f0134af38b41b38ac698e97b7"
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "width": 256,
+    "height": 320,
+    "tier": "quest",
+    "ipd": 0.064,
+    "focus": 618.6740951837982,
+    "heightM": 1.696359664434567,
+    "nearPx": 130,
+    "midPx": 44,
+    "meshScale": 3.141592653589793,
+    "fieldMode": "standard",
+    "halfFields": false,
+    "back": [
+      0.3218216156915544,
+      0.17328856229545228,
+      -0.9308071346155726
+    ],
+    "targetM": [
+      0,
+      0.8481798322172835,
+      0
+    ],
+    "sun": [
+      -0.7814078022083396,
+      0.4207580473429521,
+      -0.46083024232799513
+    ],
+    "tests": [
+      {
+        "pixels": 117,
+        "levels": [
+          "near",
+          "mid"
+        ]
+      },
+      {
+        "pixels": 39.6,
+        "levels": [
+          "mid",
+          "far"
+        ]
+      }
+    ],
+    "threshold": 6,
+    "hz": 72,
+    "film": {
+      "width": 96,
+      "height": 152,
+      "columns": 7,
+      "rows": 4
+    }
+  }
+}
