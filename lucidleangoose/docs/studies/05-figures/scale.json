@@ -1,0 +1,214 @@
+[
+  {
+    "backHeightM": 12.66667,
+    "massKg": 400000,
+    "shoulderToKnuckleM": 10.66667,
+    "stand": {
+      "trunkY": 8.8343,
+      "sag": -0.0037
+    },
+    "tracks": [
+      {
+        "speed": 3.10269,
+        "stride": 6.333,
+        "stances": 13,
+        "slip": 0.029,
+        "slipMax": 0.059,
+        "touchdowns": 1,
+        "trunkY": 8.8216,
+        "sag": -0.0023,
+        "cyclesPerSecond": 0.4899,
+        "unsupportedMs": 0,
+        "meanLoadBW": 1.0057,
+        "peakLoadBW": 2.23182
+      },
+      {
+        "speed": 4.65403,
+        "stride": 6.333,
+        "stances": 21,
+        "slip": 0.043,
+        "slipMax": 0.073,
+        "touchdowns": 1,
+        "trunkY": 8.8277,
+        "sag": -0.003,
+        "cyclesPerSecond": 0.73485,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99642,
+        "peakLoadBW": 2.92745
+      },
+      {
+        "speed": 3.10269,
+        "stride": 6.333,
+        "stances": 13,
+        "slip": 0.029,
+        "slipMax": 0.059,
+        "touchdowns": 1,
+        "trunkY": 8.8216,
+        "sag": -0.0023,
+        "cyclesPerSecond": 0.4899,
+        "unsupportedMs": 0,
+        "meanLoadBW": 1.0057,
+        "peakLoadBW": 2.23182
+      }
+    ]
+  },
+  {
+    "backHeightM": 2.7,
+    "massKg": 3874.04141,
+    "shoulderToKnuckleM": 2.27368,
+    "stand": {
+      "trunkY": 1.881,
+      "sag": -0.0027
+    },
+    "tracks": [
+      {
+        "speed": 1.43248,
+        "stride": 1.35,
+        "stances": 31,
+        "slip": 0.037,
+        "slipMax": 0.263,
+        "touchdowns": 1.03,
+        "trunkY": 1.8808,
+        "sag": -0.0025,
+        "cyclesPerSecond": 1.0611,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99919,
+        "peakLoadBW": 3.47172
+      },
+      {
+        "speed": 2.14872,
+        "stride": 1.35,
+        "stances": 48,
+        "slip": 0.04,
+        "slipMax": 0.078,
+        "touchdowns": 1,
+        "trunkY": 1.8811,
+        "sag": -0.0027,
+        "cyclesPerSecond": 1.59164,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99913,
+        "peakLoadBW": 2.85561
+      },
+      {
+        "speed": 3.10269,
+        "stride": 1.35,
+        "stances": 71,
+        "slip": 0.058,
+        "slipMax": 0.222,
+        "touchdowns": 1,
+        "trunkY": 1.8908,
+        "sag": -0.0076,
+        "cyclesPerSecond": 2.29829,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99622,
+        "peakLoadBW": 3.80198
+      }
+    ]
+  },
+  {
+    "backHeightM": 2.1,
+    "massKg": 1822.76571,
+    "shoulderToKnuckleM": 1.76842,
+    "stand": {
+      "trunkY": 1.4614,
+      "sag": -0.0016
+    },
+    "tracks": [
+      {
+        "speed": 1.26333,
+        "stride": 1.05,
+        "stances": 35,
+        "slip": 0.035,
+        "slipMax": 0.223,
+        "touchdowns": 1,
+        "trunkY": 1.4628,
+        "sag": -0.0025,
+        "cyclesPerSecond": 1.20317,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99668,
+        "peakLoadBW": 2.65298
+      },
+      {
+        "speed": 1.89499,
+        "stride": 1.05,
+        "stances": 56,
+        "slip": 0.04,
+        "slipMax": 0.081,
+        "touchdowns": 1,
+        "trunkY": 1.4629,
+        "sag": -0.0026,
+        "cyclesPerSecond": 1.80476,
+        "unsupportedMs": 0,
+        "meanLoadBW": 1.00086,
+        "peakLoadBW": 2.82732
+      },
+      {
+        "speed": 3.10269,
+        "stride": 1.05,
+        "stances": 92,
+        "slip": 0.053,
+        "slipMax": 0.227,
+        "touchdowns": 1,
+        "trunkY": 1.4731,
+        "sag": -0.0093,
+        "cyclesPerSecond": 2.95494,
+        "unsupportedMs": 90.27778,
+        "meanLoadBW": 1.00164,
+        "peakLoadBW": 4.00923
+      }
+    ]
+  },
+  {
+    "backHeightM": 1.8,
+    "massKg": 1147.86412,
+    "shoulderToKnuckleM": 1.51579,
+    "stand": {
+      "trunkY": 1.2523,
+      "sag": -0.0014
+    },
+    "tracks": [
+      {
+        "speed": 1.16962,
+        "stride": 0.9,
+        "stances": 39,
+        "slip": 0.027,
+        "slipMax": 0.051,
+        "touchdowns": 1,
+        "trunkY": 1.2543,
+        "sag": -0.0029,
+        "cyclesPerSecond": 1.29957,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.99854,
+        "peakLoadBW": 1.69848
+      },
+      {
+        "speed": 1.75442,
+        "stride": 0.9,
+        "stances": 60,
+        "slip": 0.04,
+        "slipMax": 0.08,
+        "touchdowns": 1,
+        "trunkY": 1.2539,
+        "sag": -0.0025,
+        "cyclesPerSecond": 1.94936,
+        "unsupportedMs": 0,
+        "meanLoadBW": 0.9993,
+        "peakLoadBW": 2.87992
+      },
+      {
+        "speed": 3.10269,
+        "stride": 0.9,
+        "stances": 108,
+        "slip": 0.061,
+        "slipMax": 0.212,
+        "touchdowns": 1,
+        "trunkY": 1.2683,
+        "sag": -0.0136,
+        "cyclesPerSecond": 3.44743,
+        "unsupportedMs": 16.66667,
+        "meanLoadBW": 0.99886,
+        "peakLoadBW": 4.27051
+      }
+    ]
+  }
+]
