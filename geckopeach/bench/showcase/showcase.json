@@ -1,6 +1,6 @@
 {
- "engine": "dcbfb533",
- "date": "2026-12-15",
+ "engine": "619e6a8c",
+ "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
   "parakeet-tdt",
@@ -13,11 +13,6 @@
    "n": 30,
    "right": 6,
    "sentences": [
-    {
-     "i": 2,
-     "text": "Press the pants and sew a button on the vest.",
-     "src": "bench/showcase/man-02.mp3"
-    },
     {
      "i": 6,
      "text": "Her purse was full of useless trash.",
@@ -34,20 +29,25 @@
      "src": "bench/showcase/man-15.mp3"
     },
     {
-     "i": 23,
-     "text": "The show was a flop from the very start.",
-     "src": "bench/showcase/man-23.mp3"
+     "i": 17,
+     "text": "Hop over the fence and plunge in.",
+     "src": "bench/showcase/man-17.mp3"
     },
     {
      "i": 26,
      "text": "March the soldiers past the next hill.",
      "src": "bench/showcase/man-26.mp3"
+    },
+    {
+     "i": 29,
+     "text": "Both lost their lives in the raging storm.",
+     "src": "bench/showcase/man-29.mp3"
     }
    ]
   },
   "woman": {
    "n": 30,
-   "right": 4,
+   "right": 5,
    "sentences": [
     {
      "i": 6,
@@ -55,9 +55,14 @@
      "src": "bench/showcase/woman-06.mp3"
     },
     {
-     "i": 15,
-     "text": "Lift the square stone over the fence.",
-     "src": "bench/showcase/woman-15.mp3"
+     "i": 9,
+     "text": "Read verse out loud for pleasure.",
+     "src": "bench/showcase/woman-09.mp3"
+    },
+    {
+     "i": 17,
+     "text": "Hop over the fence and plunge in.",
+     "src": "bench/showcase/woman-17.mp3"
     },
     {
      "i": 26,
