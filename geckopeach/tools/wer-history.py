@@ -70,6 +70,8 @@ COMMITS = [
     ('ecb614bb', 'knob search'),
     ('8c2faeed', 'fricatives, glides'),
     ('86eff23a', 'voice source'),
+    ('cffbff89', 'tube losses'),
+    ('4b91b2a5', 'consonants 2'),
 ]
 SAMPLE = 0  # index in SENTS of the sentence every sample clip says
 HISTORY = os.path.join(ROOT, 'geckopeach', 'bench', 'history')

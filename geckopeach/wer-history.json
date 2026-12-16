@@ -207,6 +207,26 @@
     "man": "bench/history/86eff23a-man.mp3",
     "woman": "bench/history/86eff23a-woman.mp3"
    }
+  },
+  {
+   "sha": "cffbff89",
+   "label": "tube losses",
+   "time": "2026-12-16T04:33:39+00:00",
+   "subject": "geckopeach: tube losses - per-section boundary-layer loss (ACOUSTIC.viscous 0.003, flat loss 0.999), vowels retrained; UTMOS22 +0.09 man / +0.13 woman on 30 held-out sentences, four-judge WER within 2 SE",
+   "samples": {
+    "man": "bench/history/cffbff89-man.mp3",
+    "woman": "bench/history/cffbff89-woman.mp3"
+   }
+  },
+  {
+   "sha": "4b91b2a5",
+   "label": "consonants 2",
+   "time": "2026-12-16T05:01:01+00:00",
+   "subject": "geckopeach: WIP consonants - defaults (srcFront 0.3, vBurst 2; man plan: half-voiced onset /b d g/, dark /l/), doc and skill sections",
+   "samples": {
+    "man": "bench/history/4b91b2a5-man.mp3",
+    "woman": "bench/history/4b91b2a5-woman.mp3"
+   }
   }
  ],
  "points": [
@@ -689,6 +709,54 @@
    "voice": "woman",
    "judge": "whisper-small",
    "wer": 22.6
+  },
+  {
+   "commit": "cffbff89",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 9.8
+  },
+  {
+   "commit": "cffbff89",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 15.8
+  },
+  {
+   "commit": "4b91b2a5",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 7.7
+  },
+  {
+   "commit": "4b91b2a5",
+   "voice": "woman",
+   "judge": "parakeet-tdt",
+   "wer": 13.2
+  },
+  {
+   "commit": "cffbff89",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 18.4
+  },
+  {
+   "commit": "cffbff89",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 22.6
+  },
+  {
+   "commit": "4b91b2a5",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 16.2
+  },
+  {
+   "commit": "4b91b2a5",
+   "voice": "woman",
+   "judge": "whisper-small",
+   "wer": 20.9
   }
  ],
  "references": [
@@ -813,51 +881,51 @@
    "sample_text": "The small pup gnawed a hole in the sock."
   },
   {
-   "engine": "formant-86eff23a",
+   "engine": "formant-4b91b2a5",
    "name": "Geckopeach formant backend",
    "kind": "formant",
    "voice": "man",
    "judge": "parakeet-tdt",
+   "wer": 17.5,
+   "sentences": "same",
+   "note": "Klatt formant backend on the same score, engine 4b91b2a5",
+   "sample": "bench/history/formant-4b91b2a5-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "hybrid-4b91b2a5",
+   "name": "Geckopeach hybrid backend",
+   "kind": "hybrid",
+   "voice": "man",
+   "judge": "parakeet-tdt",
+   "wer": 13.2,
+   "sentences": "same",
+   "note": "tube voice + Klatt frication, engine 4b91b2a5",
+   "sample": "bench/history/hybrid-4b91b2a5-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "formant-4b91b2a5",
+   "name": "Geckopeach formant backend",
+   "kind": "formant",
+   "voice": "man",
+   "judge": "whisper-small",
+   "wer": 23.5,
+   "sentences": "same",
+   "note": "Klatt formant backend on the same score, engine 4b91b2a5",
+   "sample": "bench/history/formant-4b91b2a5-man.mp3",
+   "sample_text": "The small pup gnawed a hole in the sock."
+  },
+  {
+   "engine": "hybrid-4b91b2a5",
+   "name": "Geckopeach hybrid backend",
+   "kind": "hybrid",
+   "voice": "man",
+   "judge": "whisper-small",
    "wer": 17.9,
    "sentences": "same",
-   "note": "Klatt formant backend on the same score, engine 86eff23a",
-   "sample": "bench/history/formant-86eff23a-man.mp3",
-   "sample_text": "The small pup gnawed a hole in the sock."
-  },
-  {
-   "engine": "hybrid-86eff23a",
-   "name": "Geckopeach hybrid backend",
-   "kind": "hybrid",
-   "voice": "man",
-   "judge": "parakeet-tdt",
-   "wer": 16.2,
-   "sentences": "same",
-   "note": "tube voice + Klatt frication, engine 86eff23a",
-   "sample": "bench/history/hybrid-86eff23a-man.mp3",
-   "sample_text": "The small pup gnawed a hole in the sock."
-  },
-  {
-   "engine": "formant-86eff23a",
-   "name": "Geckopeach formant backend",
-   "kind": "formant",
-   "voice": "man",
-   "judge": "whisper-small",
-   "wer": 22.2,
-   "sentences": "same",
-   "note": "Klatt formant backend on the same score, engine 86eff23a",
-   "sample": "bench/history/formant-86eff23a-man.mp3",
-   "sample_text": "The small pup gnawed a hole in the sock."
-  },
-  {
-   "engine": "hybrid-86eff23a",
-   "name": "Geckopeach hybrid backend",
-   "kind": "hybrid",
-   "voice": "man",
-   "judge": "whisper-small",
-   "wer": 23.9,
-   "sentences": "same",
-   "note": "tube voice + Klatt frication, engine 86eff23a",
-   "sample": "bench/history/hybrid-86eff23a-man.mp3",
+   "note": "tube voice + Klatt frication, engine 4b91b2a5",
+   "sample": "bench/history/hybrid-4b91b2a5-man.mp3",
    "sample_text": "The small pup gnawed a hole in the sock."
   }
  ],

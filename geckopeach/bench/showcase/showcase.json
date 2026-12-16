@@ -1,5 +1,5 @@
 {
- "engine": "619e6a8c",
+ "engine": "4b91b2a5",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -11,12 +11,22 @@
  "voices": {
   "man": {
    "n": 30,
-   "right": 6,
+   "right": 10,
    "sentences": [
+    {
+     "i": 5,
+     "text": "Two blue fish swam in the tank.",
+     "src": "bench/showcase/man-05.mp3"
+    },
     {
      "i": 6,
      "text": "Her purse was full of useless trash.",
      "src": "bench/showcase/man-06.mp3"
+    },
+    {
+     "i": 8,
+     "text": "It snowed, rained, and hailed the same morning.",
+     "src": "bench/showcase/man-08.mp3"
     },
     {
      "i": 9,
@@ -34,9 +44,19 @@
      "src": "bench/showcase/man-17.mp3"
     },
     {
+     "i": 25,
+     "text": "The wagon moved on well oiled wheels.",
+     "src": "bench/showcase/man-25.mp3"
+    },
+    {
      "i": 26,
      "text": "March the soldiers past the next hill.",
      "src": "bench/showcase/man-26.mp3"
+    },
+    {
+     "i": 27,
+     "text": "A cup of sugar makes sweet fudge.",
+     "src": "bench/showcase/man-27.mp3"
     },
     {
      "i": 29,
@@ -60,9 +80,9 @@
      "src": "bench/showcase/woman-09.mp3"
     },
     {
-     "i": 17,
-     "text": "Hop over the fence and plunge in.",
-     "src": "bench/showcase/woman-17.mp3"
+     "i": 25,
+     "text": "The wagon moved on well oiled wheels.",
+     "src": "bench/showcase/woman-25.mp3"
     },
     {
      "i": 26,
