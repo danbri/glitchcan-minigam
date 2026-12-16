@@ -434,3 +434,77 @@ Boy with wall 1.6 (previously the default): Parakeet −1.3±1.2 / −1.8±1.3, 
 Taken: woman `wall` 2.4, boy `wall` 1.6. The gain is small (about half a point on the four-judge mean); its value is that
 no judge now prefers the old setting by more than noise. Scorer: `scratchpad/stopbis/score4.py` (not committed; the
 same paired SE as `tools/errors/wer.py`, extended to Moonshine and HuBERT).
+
+## Fricatives and glides (2026-12-15/16)
+
+Engine before: master `8ae7cfb2` (stop and stressed-vowel fixes in). Same 50 sentences, judges, conditions and
+scoring as above. Reference: CMU ARCTIC bdl and slt (60 sentences each, https://huggingface.co/datasets/MikhailT/cmu-arctic),
+the engine on the same text rendered at 48 kHz (`tools/errors/vowel-render.mjs`).
+
+`tools/errors/classes.py` lexicon fault (fixed): the CMUdict entry `u's Y UW1 Z` was loaded under "us" (the
+apostrophe was dropped before the real entry `us AH1 S` was read), so every "us" was counted as a /y/ error. Exact
+entries now load first. With the fix the base counts are glides 14 (W 10, Y 4) and fricatives 34, not 20 and 32.
+
+### Errors before (both judges)
+
+| class | both | words (heard as) |
+|---|---|---|
+| Z coda | 11 | breeze came > bridge (Z>JH), maze failed > make/mage, leaves, was, stockings, fires, rosebush (mostly tel) |
+| HH onset | 8 | kept him > kept in, bent hook > bend took, next hill > till |
+| F onset | 5 | fudge > budge, fall > ball, faced > paced (new after the vowel fix `caaaffec`) |
+| S, V, DH | 3, 3, 3 | |
+| W | 10 | wide, wire, wheels, well heard with /l/ (W>L) |
+| Y | 4 | young, view |
+
+### Causes found (measured)
+
+1. Flash at a fricative-to-obstruent boundary. "breeze came": the /k/ closure came 10-20 ms after the /z/ tip
+   release, so the tract opened and a voiced palatal transient (0 dB re the vowel at 2-3.4 kHz) sat between them:
+   heard as /dZ/. "maze failed": the /f/ lip-jet noise was injected at the narrowest area of the whole tract (the
+   tongue tip during the /z/ release) with the gain set for radiation outside, 20 dB over the steady /f/ at
+   1-3.4 kHz: heard as /k/. Metric (scratch `flash.py`): share of fricative > obstruent boundaries with a flash over
+   10 dB in 1-3.4 kHz re the following steady consonant: man 0.37, woman 0.34; bdl 0.13, slt 0.07; with both fixes
+   (`lipJet` 1, `contactAfterC` 1) man 0.08, woman 0.08.
+2. /y/ too open and short: mid-glide F1 man 396 Hz (bdl 287), woman 486 (slt 370), F2 low; glide length 53-57 ms
+   (bdl 70-90). `yBodyDeg` 0.65, `yBodyPlace` 0.76, `glideDur` 1.3, `glideLead` 0.04 give F1/F2 man 294/2182,
+   woman 386/2550.
+3. /w/: bdl's mid-glide F2 is about 900 Hz, the engine's about 1300. Moved to bdl's value (variants C2, D1, with a
+   lower body and rounder lips), /w/ was heard as /l/ everywhere (W errors 10 > 37-39; 22 with a gradual release).
+   The engine's /l/ F2 is about 1370 (bdl 905): the judges separate /w/ from /l/ by F2 in this engine, so /w/ cannot
+   move until /l/ does. Not changed.
+4. Spectra (engine minus real, steady part): man /f/ +5 to +11 dB at 1-5.5 kHz; /v/ +6 to +12 above 2.5 kHz; man
+   /s z/ +5 to +7 at 4.5-6 kHz; woman /s z/ +6 to +13 at 1-5 kHz (also `fricLevel` 1.8 in voices.js, not touched);
+   man /dh/ noise 10 dB weak; /sh ch/ centroid low. Fit k1 (`shLipLen` 0.14, `paPkDb` -13): man /ch/ centroid
+   3952-4145 Hz (bdl 3933-4222), woman 3992-4081 (slt 4071-4412). Fitted spectra (variants C1, D3) were not better
+   for the judges: not taken. /h/ length 53 ms (bdl 70): `hDur` 1.3 (E3) gave no clear gain.
+
+### Knobs added (`src/phonemes.js` CONS_KNOBS, `src/planner.js` GESTURE_KNOBS, `src/tract-core.js`)
+
+`lipJet` (lip jet taken at the lips: two orifices in series, pressure share a1^2/(a1^2+a2^2), radiated outside),
+`contactAfterC` (a stop or nasal after a fricative of another articulator leads by this times its time to contact,
+within `contactShare` of the fricative), `wLipAp wLipLen wBodyPlace wBodyDeg yBodyPlace yBodyDeg glideLead glideDur
+glideRelease glideVowelLead`, `fCornerHz fPk fPkDb fLp` (/f/ only), `sibExp`, `shLipLen`, `hDur`, `fGain vGain sGain
+zGain`, `alvStopPk` (the /t d/ release peak, was shared with /s z/ through `alvPk`). At their old values the renders
+are byte-identical (checked on all 100 clips).
+
+### Variants on `8ae7cfb2` (B - A in WER points, paired bootstrap SE)
+
+| variant | P man clean | P man tel | P woman clean | P woman tel | W man clean | W man tel | W woman clean | W woman tel | fric | glide |
+|---|---|---|---|---|---|---|---|---|---|---|
+| base | 7.1 | 15.8 | 14.0 | 19.6 | 17.8 | 25.4 | 25.2 | 30.5 | 34 | 14 |
+| E1: lipJet, contactAfterC (all places) | +1.0 +- 1.4 | +1.0 +- 1.5 | -1.0 +- 1.3 | -0.5 +- 1.6 | +1.8 +- 1.9 | +1.3 +- 1.8 | -1.5 +- 0.8 | -0.3 +- 1.4 | 29 | 17 |
+| E2: E1 + /y/ and glide length | +0.8 +- 1.4 | -0.8 +- 2.0 | -0.3 +- 1.6 | -1.5 +- 2.3 | +3.3 +- 2.8 | +0.5 +- 1.8 | -3.8 +- 1.4 | -2.0 +- 2.1 | 23 | 9 |
+| E3: E2 + hDur 1.3 | +1.0 +- 1.5 | -0.8 +- 1.9 | -0.3 +- 1.6 | -1.5 +- 2.4 | +4.1 +- 2.8 | +1.8 +- 1.5 | -4.1 +- 1.5 | -1.5 +- 2.1 | 26 | 8 |
+| E4: /y/ and glide length only | +0.8 +- 0.8 | -0.3 +- 1.6 | -0.3 +- 1.4 | -0.3 +- 1.7 | +0.8 +- 1.9 | -0.5 +- 1.5 | -1.5 +- 1.2 | -1.8 +- 1.7 | 28 | 7 |
+| E5: E4 + lipJet | -1.0 +- 1.5 | +1.3 +- 1.8 | +1.0 +- 1.8 | -0.5 +- 2.0 | +2.0 +- 1.9 | +0.5 +- 1.3 | -2.0 +- 1.3 | -5.3 +- 1.8 | 23 | 9 |
+
+Also tried and not taken: C1, D3 (fitted /f v s z sh/ spectra), C2, D1 (/w/ at bdl's F2), D2 (`contactAfterC` on all
+consonants: liquid errors 7 > 19). The man's Whisper loss in E2 came mostly from sentence 42 ("fast leaves us":
+S>T, the /t/ closure made under the /s/ by the same articulator); E6 limits `contactAfterC` to a fricative made by a
+different articulator.
+
+E4 classes (both judges): stop 50, stressed vowels 34, fric 28, unstressed vowels 12, liquid 9, affr 8, glide 7
+(all W), nasal 5; total 153 against base 162.
+
+Master moved to `ecb614bb` during this work (16 man knobs tuned by the harness, among them `closureLead` 0.02 > 0.04,
+which `contactAfterC` competes with). The final choice is judged again on that master (next section).
