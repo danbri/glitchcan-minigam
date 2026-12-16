@@ -515,6 +515,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     frameDt = dt
     bodiesMade = 0
     stats.bodyMs = 0
+    stats.bodiesMade = 0
     if (!hourAt) simClock = (simClock + dt * hoursPerSecond) % 24
     const hour = hourAt ? hourAt(t) : simClock
     let simDt = (hour - lastHour + 24) % 24
@@ -752,7 +753,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     nearList.length = 0
     for (const p of people) if (p.lod === 'near') nearList.push(p)
     const cap = L.bodies ?? 12
-    if (nearList.length > cap) nearList.sort((a, b) => b.px - a.px)
+    // a person who has a body keeps it until someone is 25 % larger on screen, so two walkers of nearly the same
+    // size do not swap bodies every frame (each new body costs a creation and its start-up)
+    if (nearList.length > cap) nearList.sort((a, b) => b.px * (b.nearBody ? 1.25 : 1) - a.px * (a.nearBody ? 1.25 : 1))
     for (let i = 0; i < nearList.length; i++) nearList[i].bodyWanted = i < cap
     stats.bodies = 0
     for (const p of people) if (p.nearBody) stats.bodies++
@@ -1150,13 +1153,14 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.nearBody = null
       return
     }
+    const tb = performance.now()
     if (!p.nearBody) {
       if (bodiesMade >= 2 || !(frameDt > 0)) return
       bodiesMade++
+      stats.bodiesMade++
       p.nearBody = createPersonBody(p.body)
     }
     const s = poseState
-    const tb = performance.now()
     p.headYaw = p.nearBody.update(p.pose, { dt: frameDt, speed: p.speed, lookYaw: s.lookYaw, lookPitch: s.lookPitch })
     const L2 = p.pose, W = p.world
     const hx = sin(p.heading), hz = cos(p.heading)
