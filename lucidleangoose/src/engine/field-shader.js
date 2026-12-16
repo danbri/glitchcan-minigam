@@ -343,9 +343,9 @@ fn m_thickness(p:vec3f,d:vec3f)->f32{
  }
  return min(s,.6);
 }
-// A first primitive with a frame: an ellipsoid, a round cone (taper), a capped cone or a bell (rotations are
+// A first primitive with a frame: an ellipsoid, taper, box, torus, capped cone or bell (rotations are
 // isometries, so the hair bound below does not change).
-fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==6. || f.origin.w==7.;}
+fn framed(f:Shape)->bool{return f.origin.w==0. || f.origin.w==1. || f.origin.w==3. || f.origin.w==4. || f.origin.w==6. || f.origin.w==7.;}
 fn qmul(a:vec4f,b:vec4f)->vec4f{return vec4f(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
 // The pattern's frame at p (docs/sdf-materials-20261215.md section 8; field-rest.js, the WebGL2 twin). Each
 // rigid part carries p back to the rest pose (the document's channels): r = Rr (conj(R) (p - o)) + or, R and o

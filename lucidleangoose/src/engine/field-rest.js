@@ -36,8 +36,8 @@ export function boneQuat(q, x, y, z) {
   return q.setFromRotationMatrix(basis.makeBasis(bx, by, bz))
 }
 
-/** A primitive whose quaternion is a frame of its own (field-shader.js framed: kinds 0, 1, 6, 7). */
-export const framed = (s) => s.type === 'ellipsoid' || s.type === 'taper' || s.type === 'cone' || s.type === 'bell'
+/** A primitive whose quaternion is a frame of its own (field-shader.js framed: kinds 0, 1, 3, 4, 6, 7). */
+export const framed = (s) => s.type === 'ellipsoid' || s.type === 'taper' || s.type === 'box' || s.type === 'torus' || s.type === 'cone' || s.type === 'bell'
 
 const one = new Quaternion(),
   zero = new Vector3()

@@ -76,3 +76,27 @@ test('a one-primitive region keeps its own frame; the first part of any region g
     assert.ok(rest.distanceTo(p) < 1e-5)
   }
 })
+
+test('Paint on a rigid pack or collar follows the fitting as it swings and turns', () => {
+  for (const [type, params, point] of [
+    ['box', { size: [0.16, 0.2, 0.075], round: 0.04 }, [0.05, 0.07, -0.075]],
+    ['torus', { major: 0.12, minor: 0.02 }, [0.12, 0.02, 0]],
+  ]) {
+    const program = compileField({
+      fieldVersion: 1,
+      channels: { center: [0, 1.3, -0.15], turn: [8, 0, 0] },
+      root: { type, params, transform: { translate: 'center', rotate: 'turn' } },
+    })
+    const g = program.groups[0], shape = g.shapes[0]
+    const local = new Vector3(...point)
+    const fixed = local.clone().applyQuaternion(shape.quat).add(shape.center)
+    for (const yaw of [0, 45, 90, 180, -130]) {
+      program.update({ center: [0.2, 1.4, 0.25], turn: [24, yaw, 0] })
+      const q = new Vector3(), rot = new Quaternion(), rest = new Vector3()
+      hairFrameAt(g, local.clone().applyQuaternion(shape.quat).add(shape.center), q, rot, rest)
+      assert.ok(q.distanceTo(local) < 1e-6, type + ' local paint')
+      assert.ok(rest.distanceTo(fixed) < 1e-6, type + ' rest paint')
+      assert.ok(Math.abs(Math.abs(rot.dot(shape.quat)) - 1) < 1e-6)
+    }
+  }
+})
