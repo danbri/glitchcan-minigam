@@ -138,10 +138,19 @@ export const VOWEL_KNOBS = {
   viscOpen: 0, // times VOICE_KNOBS.visc for AA AO AH: their h-V-d 80% shape holds the /d/ transition (F2 +150 to +310 Hz)
   aaBack: 0.3, // stressed AA moves this share towards the AO shape (connected-speech AA: bdl F2 1180, slt 1480; h-V-d 1309)
   aoR: 1, // AO before /r/ ("boards", "four") moves this share towards the OW shape (bdl 477/775 Hz, slt 546/1065)
+  // Vowel-to-vowel coarticulation (Ohman 1966; 2026-12-16 bandwidth work, the geckopeach skill, "Bandwidths"): the
+  // tongue body is slow and heads for the next vowel of the phrase during this vowel, across the consonants between.
+  // At v2vAt of the vowel the mode weights (and lips, share v2vLips) move v2v of the way to the next vowel's target.
+  // 0 = off (the body holds this vowel's target until the next vowel's lead).
+  v2v: 0,
+  v2vAt: 0.6,
+  v2vLips: 0,
+  v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
   durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1],
+  v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
 const VK = VOWEL_KNOBS
 const OPEN_BACK = new Set(['AA', 'AO', 'AH'])
@@ -390,6 +399,26 @@ function planRules(phrases, voice, table, opts = {}) {
         // gesture and undid it (/v/ in "the vase" never narrowed; found by tools/obstruents.py, 2026-12-15).
         const labialAfter = s.next && !s.next.isV && ['labial', 'labiodental'].includes(CONS[s.next.p]?.place)
         if (!labialAfter) add(t0 + V.viscAt * s.dur, 1, { a: pick(end, LIPS) })
+      }
+      if (VK.v2v > 0 && !b) {
+        // Next vowel of the phrase across at most v2vMax consonants.
+        let nv = s.next
+        let nc = 0
+        let velar = false
+        while (nv && !nv.isV && nv.phrase === s.phrase) {
+          // A velar sets the mode weights itself (velarShape): no v2v event may come after it.
+          if (CONS[nv.p]?.place === 'velar') velar = true
+          nv = nv.next
+          nc++
+        }
+        if (!velar && nv && nv.isV && nv.phrase === s.phrase && nc >= 1 && nc <= VK.v2vMax) {
+          const here = traj && table[s.p]?.p80 && V.visc > 0 ? towards(tgt, shape('p80'), V.visc * (OPEN_BACK.has(s.p) ? VK.viscOpen : 1)) : tgt
+          const there = vowelTargets(table, DIPHTHONGS[nv.p]?.[0] || nv.p, redOf(nv), 'p', true)
+          const at = Math.min(t0 + Math.max(VK.v2vAt, V.viscAt + 0.05) * s.dur, t1 - 0.04) // before an /l r/ body event
+          add(at, 1, { a: pick(towards(here, there, VK.v2v), Q) })
+          const labialAfter = s.next && !s.next.isV && ['labial', 'labiodental'].includes(CONS[s.next.p]?.place)
+          if (VK.v2vLips > 0 && !labialAfter) add(at, 1, { a: pick(towards(here, there, VK.v2v * VK.v2vLips), LIPS) })
+        }
       }
       add(t0, 1, { s: { voicing: 1, aspiration: asp, fricGain: 0 } })
       continue

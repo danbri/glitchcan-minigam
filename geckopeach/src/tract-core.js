@@ -49,6 +49,30 @@ export const ACOUSTIC = {
   // (geckopeach skill, "Spectrum and losses"). 0 = off (flat loss only).
   viscous: 0.003,
   viscousMinR: 0.05, // cm: r floor, so a closed section does not divide by zero
+  // Frequency-rising part of the boundary-layer loss (2026-12-16, bandwidth work; the geckopeach skill, "Bandwidths").
+  // Viscous and thermal losses grow as sqrt(f), so B2 and B3 widen more than B1; the flat losses above widen all
+  // formants alike (engine B2/B3 were 105/188 Hz against CMU ARCTIC bdl 150/231, B1 matched). A per-section filter
+  // costs too much CPU, so the rise is lumped once per round trip at the glottal end: the closed-glottis reflection
+  // runs through a first-order high shelf, 1 at DC falling to 1 - hfLoss far above hfLossHz. Minimum phase, so its
+  // delay is small (about hfLoss / (2 pi hfLossHz / step rate) steps); transfer.js and the WGSL include it exactly.
+  // 0 = off.
+  hfLoss: 0,
+  hfLossHz: 2000,
+}
+
+// High-shelf loss at the glottal end (ACOUSTIC.hfLoss): H(w) = k (1 - p/w) / (1 - q/w), w = z^2 (one audio sample,
+// two tract steps, as the lip filter: a filter in z couples the even and odd step lattices and the output left the
+// closed form by 0.3 dB). H(1) = 1, H(-1) = 1 - hfLoss. Returns null when off.
+export function glottalShelf(fs, out = new Float64Array(3)) {
+  const d = ACOUSTIC.hfLoss
+  if (!d) return null
+  const q = Math.exp((-2 * Math.PI * ACOUSTIC.hfLossHz) / fs)
+  const a = ((1 - d) * (1 + q)) / (1 - q)
+  const p = (a - 1) / (a + 1)
+  out[0] = (1 - q) / (1 - p)
+  out[1] = p
+  out[2] = q
+  return out
 }
 
 // Per-step loss of a section of area A (cm^2) at the audio rate fs: ACOUSTIC.loss times exp(-alpha dx).
@@ -509,6 +533,11 @@ export class Tract {
     this.subN = 0
     this.subBuf = null
     this.subPos = 0
+    // Glottal-end high shelf (ACOUSTIC.hfLoss): coefficients and state.
+    this.shelf = glottalShelf(fs)
+    this.shX = new Float64Array(2) // input and output two steps back, by step parity
+    this.shY = new Float64Array(2)
+    this.shPar = 0
   }
   subglottalSetup(len, n) {
     const m = 2 * Math.max(1, Math.round(len * n))
@@ -575,15 +604,24 @@ export class Tract {
     const oL = this.outL
     const k = this.k
     const t = this.t
+    let L0 = L[0]
+    if (this.shelf) {
+      const c = this.shelf
+      const q = (this.shPar ^= 1)
+      const y = c[0] * (L0 - c[1] * this.shX[q]) + c[2] * this.shY[q]
+      this.shX[q] = L0
+      this.shY[q] = y
+      L0 = y
+    }
     if (this.subT > 0 || this.subN) {
       // Glottis as a two-port between tract and trachea: [[r, t], [t, -r]], r^2 + t^2 <= GLOTTAL_REFLECTION^2.
       const st = this.subT
       const i = this.subPos
       const up = this.subBuf[i] * SK.subR * this.subG
-      this.subBuf[i] = st * L[0] - this.glottalReflection * up - glottal * this.sA[0] * this.subSrc
+      this.subBuf[i] = st * L0 - this.glottalReflection * up - glottal * this.sA[0] * this.subSrc
       this.subPos = i + 1 === this.subN ? 0 : i + 1
-      oR[0] = L[0] * this.glottalReflection + st * up + glottal * this.sA[0]
-    } else oR[0] = L[0] * this.glottalReflection + glottal * this.sA[0]
+      oR[0] = L0 * this.glottalReflection + st * up + glottal * this.sA[0]
+    } else oR[0] = L0 * this.glottalReflection + glottal * this.sA[0]
     oL[n] = this.radiation ? this.lipY : R[n - 1] * this.lipReflection
     for (let i = 1; i < n; i++) {
       const a = R[i - 1]

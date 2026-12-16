@@ -12,13 +12,14 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+import { glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
 export const DEFAULTS = { glottalReflection: GLOTTAL_REFLECTION, lipReflection: null, loss: null }
 
 const lipC = new Float64Array(3)
+const shC = new Float64Array(3)
 
 // |H(f)| for areas at frequency f (Hz).
 export function responseAt(areas, f, fs, o = DEFAULTS) {
@@ -101,8 +102,23 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     Ri = pi
   }
   const g0 = gi(0)
-  const Sr = (zr * Rr - zi * Ri) / g0 - o.glottalReflection * Lr
-  const Si = (zr * Ri + zi * Rr) / g0 - o.glottalReflection * Li
+  // Glottal-end high shelf (ACOUSTIC.hfLoss): rg H(w) L[0], H = k (1 - p/w) / (1 - q/w), w = z^2.
+  let gr = o.glottalReflection
+  let gim = 0
+  if (glottalShelf(fs, shC)) {
+    const [k, p, q] = shC
+    const wr = Math.cos(2 * th) // 1/w = cos 2th - j sin 2th (w = z^2, as the lip filter)
+    const wi = Math.sin(2 * th)
+    const nr = 1 - p * wr
+    const ni = p * wi
+    const dr = 1 - q * wr
+    const di = q * wi
+    const dd = dr * dr + di * di
+    gr = (o.glottalReflection * k * (nr * dr + ni * di)) / dd
+    gim = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
+  }
+  const Sr = (zr * Rr - zi * Ri) / g0 - (gr * Lr - gim * Li)
+  const Si = (zr * Ri + zi * Rr) / g0 - (gr * Li + gim * Lr)
   return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
 }
 
