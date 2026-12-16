@@ -235,3 +235,24 @@ test('street bakes drop only triangles the outfit flags collapse, with a full ba
     c.dispose()
   }
 })
+
+test('The far and dot chest reaches inside both the head and the suit helmet with its existing cap', () => {
+  const reference = standSignals(), mid = personProgram('mid')
+  for (const [sides, rings, triangles] of [[6, 4, 60], [3, 2, 18]]) {
+    const part = name => tessellatePerson(mid, { sides, rings, keep: k => k === name })
+    const torso = part('Torso')
+    assert.equal(torso.triangles, triangles)
+    const top = Math.max(...torso.position.filter((v, i) => i % 3 === 1))
+    const cap = []
+    for (let i = 0; i < torso.position.length; i += 3) {
+      if (torso.position[i + 1] === top) cap.push(torso.position.slice(i, i + 3))
+    }
+    assert.equal(cap.length, sides)
+    for (const p of cap) for (let i = 0; i < 3; i++)
+      assert.ok(Math.abs(p[i] - (reference.neck[i] + reference.head[i]) / 2) < 1e-6)
+    for (const name of ['Head', 'Bubble', 'Helmet']) {
+      const bottom = Math.min(...part(name).position.filter((v, i) => i % 3 === 1))
+      assert.ok(top - bottom > 0.03, name + ' overlap in metres ' + (top - bottom))
+    }
+  }
+})

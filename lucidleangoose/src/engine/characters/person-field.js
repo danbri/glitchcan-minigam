@@ -712,6 +712,9 @@ export const slotOfColour = (c) => Math.max(0, Math.min(SLOTS.length - 1, Math.r
 export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => true } = {}) {
   const pos = [], nor = [], wall = [], panel = [], index = []
   const stand = standSignals()
+  // The mid field omits the neck. Its separate chest and head leave a gap
+  // in the coarse bake. Use the chest's existing top fan to meet the head.
+  const throat = stand.neck.map((x, i) => (x + stand.head[i]) * 0.5)
   // the pivot a part swings about: legs (code 1, 2) their hips, arms (3, 4) their shoulders, a skirt or cape (5) the
   // waist, the rest the pelvis
   const pivotOf = (part) => [stand.pelvis, stand.lHip, stand.rHip, stand.lShoulder, stand.rShoulder, stand.waist][PART[part]] ?? stand.pelvis
@@ -738,8 +741,10 @@ export function tessellatePerson(program, { sides = 6, rings = 4, keep = () => t
       if (s.type === 'taper') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides)
       else if (s.type === 'cone') frustum(vert, index, base, s.a, s.b, s.size.x, s.size.z, sides, 0)
       else if (s.type === 'torus') torus(vert, index, base, s.center, s.quat, s.size.x, s.size.y, Math.max(4, sides), 3)
-      else if (s.type === 'ellipsoid') ellipsoid(vert, index, base, s.center, s.quat, s.size, sides, rings)
-      else if (s.type === 'box') box(vert, index, base, s.center, s.quat, s.size)
+      else if (s.type === 'ellipsoid') {
+        const chest = part === 'Torso' && s.center.y > stand.waist[1]
+        ellipsoid(vert, index, base, s.center, s.quat, s.size, sides, rings, chest ? throat : null)
+      } else if (s.type === 'box') box(vert, index, base, s.center, s.quat, s.size)
     }
   }
   // outward winding: a triangle whose face turns against its vertices' normals is flipped
@@ -812,12 +817,16 @@ function rotate(q, x, y, z) {
   const tx = q.y * z - q.z * y + q.w * x, ty = q.z * x - q.x * z + q.w * y, tz = q.x * y - q.y * x + q.w * z
   return [x + 2 * (q.y * tz - q.z * ty), y + 2 * (q.z * tx - q.x * tz), z + 2 * (q.x * ty - q.y * tx)]
 }
-function ellipsoid(vert, index, base, c, q, r, n, m) {
+function ellipsoid(vert, index, base, c, q, r, n, m, top) {
   for (let j = 0; j <= m; j++) {
     const phi = (j / m) * Math.PI, sp = Math.sin(phi), cp = Math.cos(phi)
     for (let i = 0; i < n; i++) {
       const t = (i / n) * 2 * Math.PI
       const ux = sp * Math.cos(t), uy = cp, uz = sp * Math.sin(t)
+      if (top && j === 0) {
+        vert(top[0], top[1], top[2], 0, 1, 0)
+        continue
+      }
       const p = rotate(q, ux * r.x, uy * r.y, uz * r.z)
       const nn = rotate(q, ux / r.x, uy / r.y, uz / r.z)
       vert(c.x + p[0], c.y + p[1], c.z + p[2], nn[0], nn[1], nn[2])
