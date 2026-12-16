@@ -1,5 +1,6 @@
 // The frame budgets (src/engine/budgets.js) and the census check the gate uses (scripts/bench.mjs --gate).
 import test from 'node:test'
+import merged from '../docs/perf-census-20261216/2026-12-16-2d3a384-gate-merged-views.json' with { type: 'json' }
 import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
@@ -108,6 +109,16 @@ test('Canary Wharf street has no exception to the Quest triangle or upload budge
   assert.equal(street(750000, 512).fail.length, 0)
   assert.deepEqual(street(750001, 512).fail.map((o) => o.key), ['triangles'])
   assert.deepEqual(street(750000, 513).fail.map((o) => o.key), ['upload_kb'])
+})
+
+test('Both integrated Wharf views pass the normal Quest gate with no upload allowance', () => {
+  assert.deepEqual(merged.results.map(r => r.scenario), ['cw-street', 'moglob-aerial'])
+  for (const r of merged.results) {
+    assert.deepEqual(checkCensus(r, 'quest').over, [])
+    assert.equal(r.row.upload_kb, censusRow(r).upload_kb)
+    const over = checkCensus({ scenario: r.scenario, row: { upload_kb: 513 } }, 'quest')
+    assert.deepEqual(over.fail.map(o => o.key), ['upload_kb'])
+  }
 })
 
 test('instance trace distinguishes buffers with one label and keeps version and byte offsets on the bound mesh', () => {

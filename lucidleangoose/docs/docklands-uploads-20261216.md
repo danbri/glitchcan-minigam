@@ -291,3 +291,38 @@ A different moving sample can exceed 512 KiB for a frame even when the gate pass
 CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street --tiers quest \
   --settle-cap 500 --verbose --dist app --tag normal-street
 ```
+
+## Combined street and aerial gates
+
+[Both views at 2d3a384c](perf-census-20261216/2026-12-16-2d3a384-gate-merged-views.json)
+used the [combined build](https://github.com/danbri/glitchcan-minigam/commit/1358aae0cb46dde4d12a5736fc8d01f8f4d484d7).
+It includes the other contributor's per-view culling of far and dot people at 542ceb1.
+Normal sun schedule, four frames per view at 480 × 300, Chromium 156 with SwiftShader.
+No page errors. These are independent samples of two moving scenes.
+
+| Quest tier | Street | Aerial |
+| --- | ---: | ---: |
+| Streaming quiet after, seconds | 116 | 79 |
+| Cell vertices | 202,255 | 213,653 |
+| Draws, median / maximum | 82 / 110 | 99 / 141 |
+| Triangles per eye, median | 456,023 | 486,163 |
+| Triangles per eye, peak | 597,766 | 692,427 |
+| Uploads in bytes, median | 418,948 | 427,752 |
+| Uploads in bytes, peak | 499,524 | 516,456 |
+| Queue calls, median / peak | 121 / 167 | 117 / 166 |
+
+Both medians and both sampled peaks were below 512 KiB. The aerial peak was only 7,832 bytes
+under. The previous aerial sample of 1,111 KiB had exceeded even its 1,100 KiB exception.
+The aerial view now passes the normal budget. The later profile still includes all 399 active
+Squibb regions and 87 Bramble regions. They are visible from above. The field parameters
+still cost 142.2 KiB on the frame at the median draw count. That makes this a useful view
+for the next test of distant Squibb, especially when the wings cross a tower.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street,moglob-aerial \
+  --tiers quest --settle-cap 500 --verbose --dist app --tag merged-views
+```
+
+After this run we removed the aerial allowance too. The budget tests replay both saved rows
+and check that a 513 KiB upload fails either view. All 19 bench and budget checks passed.
+The rooftop and fox studies still have upload exceptions. No other scenarios changed here.

@@ -125,8 +125,7 @@ export const GATED = {
  * { '<scenario>/<tier>': { <row key>: { ceiling, why } } }
  */
 export const KNOWN_OVER = {
-  // cw-street is back under the normal gate (docs/docklands-uploads-20261216.md).
-  'moglob-aerial/quest': { upload_kb: { ceiling: 1100, why: 'instance re-upload of culled street batches; 762 KB fully streamed' } },
+  // cw-street and moglob-aerial are back under the normal gate (docs/docklands-uploads-20261216.md).
   'rooftop-stand/quest': { upload_kb: { ceiling: 1500, why: 'instance re-upload of culled street batches; 1014 KB' } },
   // the fox coats: about 8,000 fur Gaussians each rebuilt and uploaded every frame (spar-coat.js, gpu-splats.js); 967 KB
   'fox-fight/quest': { upload_kb: { ceiling: 1400, why: 'animated fur Gaussians re-uploaded every frame' } },
