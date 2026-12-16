@@ -128,12 +128,12 @@ export const CONS_KNOBS = {
   // Voiced stop release and word-initial closure (CMU ARCTIC bdl; skill: "Consonants after the plateau"): transient
   // and release-noise factor of /b d g/, the release noise level and length, and the voicing of a word-initial
   // /b d g/ closure (1: as in the vowel).
-  vBurst: 1,
+  vBurst: 2, // (2026-12-16, was 1; the man's voices.js plan sets 4)
   vRel: 0.6,
   vRelDur: 0.015,
   vOnsetVoicing: 1,
   vExpandEnd: 0, // s before a /b d g/ release at which the cavity expansion stops (0: at the release)
-  srcFront: 0, // cm^2: a burst or release noise goes to the first section in front of the closure this wide (0: next section)
+  srcFront: 0.3, // (2026-12-16, was 0) cm^2: a burst or release noise goes to the first section in front of the closure this wide (0: next section)
   srcFrontMax: 12, // at most this many sections forward
   gBurst: 1, // extra factor on /g/ (transient and release noise; CONS G burst 0.3, release 0.4)
   vStopExpand: 0.8, // (harness run man-judgement16, 2026-12-16; was 0.6) voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
