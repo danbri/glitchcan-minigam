@@ -10,3 +10,19 @@ runs/WB parakeet-tdt
 runs/WB hubert-large
 runs/WB moonshine-base
 runs/WB whisper-small
+runs/M2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/M2.json man
+runs/M2 mos
+runs/W2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/W2.json woman
+runs/W2 mos
+runs/MLV render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/LVm.json man
+runs/MLV mos
+runs/WLV render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/LVw.json woman
+runs/WLV mos
+runs/MVC render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/VC.json man
+runs/MVC mos
+runs/WVC render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/VC.json woman
+runs/WVC mos
+runs/M2 parakeet-tdt
+runs/M2 hubert-large
+runs/M2 moonshine-base
+runs/M2 whisper-small
