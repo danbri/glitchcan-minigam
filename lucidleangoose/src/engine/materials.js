@@ -80,6 +80,19 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (cell :args [p vec2] :type f32
    :body (do (let u (fract (mul p.xyx 0.1031))) (let v (add u (vec3 (dot u (add u.yzx (vec3 33.33))))))
              (return (fract (mul (add v.x v.y) v.z)))))
+  (abrasion :desc "Broken scratches on rigid paint in part metres. Filter the width, then fade as the footprint grows."
+   :args [q vec3 footprint f32] :type f32
+   :body (do
+     (when (ge footprint 0.004) (return 0))
+     (let uv (add (vec2 (dot q (vec3 0.83 -0.56 0.54)) (dot q (vec3 0.56 0.83 -0.32))) (vec2 0.023 0.071)))
+     (let grid (mul uv (vec2 8 26)))
+     (let h (cell (floor grid)))
+     (let xy (sub (fract grid) (vec2 0.5)))
+     (let along (abs xy.x))
+     (let line (abs (add xy.y (mul 0.38 (sub h 0.5)) (mul xy.x (sub (fract (mul h 7.3)) 0.5)))))
+     (let width (max 0.019 (mul footprint 26)))
+     (let stroke (mul (sub 1 (smoothstep 0 width line)) (sub 1 (smoothstep 0.11 0.43 along))))
+     (return (mul stroke (smoothstep 0.42 0.78 h) (div 0.019 width) (sub 1 (smoothstep 0.0015 0.004 footprint))))))
   (pigment :desc "2D value noise in 0..1 (the pattern of most finishes)." :args [p vec2] :type f32
    :body (do (let i (floor p)) (let s (fract p)) (let a (mul s s (sub (vec2 3) (mul 2 s))))
              (return (mix (mix (cell i) (cell (add i (vec2 1 0))) a.x) (mix (cell (add i (vec2 0 1))) (cell (add i (vec2 1 1))) a.x) a.y))))
@@ -420,8 +433,11 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (let tint (div t.albedo (max 0.001 (max t.albedo.r (max t.albedo.g t.albedo.b)))))
      (set rgb (add (mul t.albedo t.fill 0.04) (mul t.sky (add 0.3 (mul 0.6 t.fresnel)) (mix (vec3 1) tint 0.7)) (mul t.glint 1.6) (mul t.key (pow t.nh 200) 0.6)))))
   (shell :id 26 :model hard
-   :desc "Android shells (case 24, part 7): black lacquer, brass, porcelain or chrome; hard and polished (spec 1.3, rough 0.12), the sky in it (0.2 + 0.6 Fresnel)."
-   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.5 t.fresnel))) (mul t.sky (add 0.2 (mul 0.6 t.fresnel)) (mix (vec3 1) t.albedo 0.5)) (mul t.key (pow t.nh 60) 0.4) t.glint)))
+   :desc "Android shells (case 24, part 7): black lacquer, brass, porcelain or chrome; hard and polished (spec 1.3, rough 0.12), the sky in it (0.2 + 0.6 Fresnel). Fine scratches scatter its glints."
+   :surface (do
+     (set s.blend (abrasion c.q c.footprint))
+     (set s.albedo (mix s.albedo (vec3 0.28 0.3 0.32) (mul 0.62 s.blend))))
+   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.5 t.fresnel))) (mul t.sky (add 0.2 (mul 0.6 t.fresnel)) (mix (vec3 1) t.albedo 0.5)) (mul (add (mul t.key (pow t.nh 60) 0.4) t.glint) (sub 1 (mul 0.7 s.blend))))))
   (mask :id 27 :model hard
    :desc "An android's masked face (the shell, part 7) with plates: a brow line over the lit slit, seams down the cheeks, a grille at the mouth and a ridge for the nose, in the head's frame (c.q, +z the face; metres of a 0.115 m head). Lines fade where a pixel is wider than them."
    :surface (do
@@ -452,11 +468,13 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.n (unit (add s.n (mul 0.12 (sub (vec3 (noise3 (mul c.p 7)) 0.5 (noise3 (add (mul c.p 7) (vec3 5.1)))) (vec3 0.5)))))))
    :shade (set rgb (add (mul t.diffuse 0.9) (mul t.albedo t.key (max 0 (neg t.ndl)) 0.45) (mul t.albedo (add t.key t.fill) 0.4 (pow (div (max 0 (sub t.fresnel 0.04)) 0.96) 0.6)))))
   (fitting :id 30 :model hard
-   :desc "Packs, belts, frames and fittings (case 24, parts 4 and 10): painted metal chipped to bare (0.55, 0.56, 0.58) at random (above 0.8 of the noise: Drift's 0.72 on its value noise made blotches here), a stencil-like variation, spec 0.85-0.9."
+   :desc "Packs, belts, frames and fittings (case 24, parts 4 and 10): painted metal chipped to bare (0.55, 0.56, 0.58) in small chips and fine scratches, with the enamel left intact between them."
    :surface (do
-     (let fine (clamp (sub 2 (mul c.footprint 60)) 0 1))
-     (var bare 0)
-     (when (gt fine 0) (set bare (mul (smoothstep 0.78 0.82 (noise3 (mul c.q 30))) fine)))
+     (let fine (sub 1 (smoothstep 0.0015 0.008 c.footprint)))
+     (var bare (abrasion c.q c.footprint))
+     (when (gt fine 0)
+       (let chip (smoothstep 0.87 0.94 (noise3 (mul c.q 114))))
+       (set bare (max bare (mul chip fine))))
      (set s.albedo (mul (mix s.albedo (vec3 0.55 0.56 0.58) bare) (add 0.8 (mul 0.3 (noise3 (add (mul c.q 7) (vec3 2.3)))))))
      (set s.blend bare))
    :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.4 t.fresnel))) (mul t.fresnel t.sky (add 0.5 (mul 0.4 s.blend))) (mul t.key (pow t.nh (add 18 (mul 30 s.blend))) (add 0.15 (mul 0.25 s.blend))) (mul t.glint 0.5))))
