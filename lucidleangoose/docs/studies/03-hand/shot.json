@@ -3,8 +3,8 @@
   "sizePx": [512, 640],
   "frames": [246, 277],
   "cameras": {
-    "paving": { "target": [3.924, 0.26, 17.33], "dist": 3.3, "az": 62, "el": -3, "fov": 26 },
-    "street": { "target": [0.8, 5.7, 14.7], "dist": 21, "az": 32, "el": -11.3, "fov": 43 }
+    "paving": { "target": [3.924, 0.41, 17.33], "dist": 5.9, "az": 62, "el": -3.2, "fov": 29 },
+    "street": { "target": [0.5, 6.7, 14.7], "dist": 24, "az": 32, "el": -12.2, "fov": 45 }
   },
   "sunYaw": 0,
   "night": false
