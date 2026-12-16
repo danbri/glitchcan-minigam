@@ -140,6 +140,7 @@ export const VOWEL_KNOBS = {
   durScale: 2, // times VOWEL_MS: bdl reads fast; 1.4 kept the old total vowel time, 1.8 and 2 were better for both judges
   durFloor: 0.04, // s: shortest table vowel before durScale (PocketSphinx cannot place a phone under 30 ms)
   finalLen: 1.65, // phrase-final vowel lengthening (bdl: 1.5-2.0 by vowel, median 1.7; was 1.45)
+  finalLenC: 1.3, // the same for consonants after the phrase's last vowel
   schwa: 0, // reduction target: 0 = the neutral tube (F1 571 Hz, man), 1 = the mean of the IH and UW shapes (458/1559)
   reduceSchwa: 0, // an unstressed AH (CMUdict's schwa) moves at least this share towards the reduction target
   reduceFuncStressed: 0, // a function word with dictionary stress 1 or 2 is reduced this much (bdl reduces it)
@@ -163,7 +164,7 @@ export const VOWEL_KNOBS = {
   v2vMax: 3, // at most this many consonants between the two vowels
 }
 export const VOWEL_KNOB_RANGES = {
-  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
+  durTable: [0, 1], durScale: [1, 2.5], durFloor: [0.03, 0.06], finalLen: [1.2, 2], finalLenC: [1, 2.5], schwa: [0, 1], reduceSchwa: [0, 1], reduceFuncStressed: [0, 0.8], erReduce: [0, 1],
   glideAY: [0.05, 0.6], glideAW: [0.05, 0.6], glideOY: [0.05, 0.6], glideReduce: [0, 0.4], glideRamp: [0, 1], viscOpen: [0, 1], aaBack: [0, 1], aoR: [0, 1], preL: [0, 1],
   v2v: [0, 0.6], v2vAt: [0.3, 0.9], v2vLips: [0, 1], v2vMax: [1, 4],
 }
@@ -274,7 +275,9 @@ function segmentsOf(phrases, rate, table, pros = null) {
         const prevC = i > 0 && !VOWELS.has(all[i - 1].p)
         const nextC = i + 1 < all.length && !VOWELS.has(all[i + 1].p)
         if (prevC || nextC) d *= 0.82
-        if (i > lastV && lastV >= 0) d *= 1.3
+        // Consonants after the phrase's last vowel lengthen too (Klatt 1979 rule 2: the final syllable's vowel and
+        // the consonants up to the boundary).
+        if (i > lastV && lastV >= 0) d *= VK.finalLenC
         if (CONS[s.p]?.manner === 'fric') d *= K.fricDur
         if (CONS[s.p]?.manner === 'affr') d *= K.affrDur
         if (CONS[s.p]?.glide) d *= GK.glideDur
@@ -329,7 +332,7 @@ function segmentsOf(phrases, rate, table, pros = null) {
 export function plan(phrases, voice, table, opts = {}) {
   const ov = voice && voice.plan
   if (!ov) return planRules(phrases, voice, table, opts)
-  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK }
+  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK, VOICE_KNOBS: V }
   const saved = []
   for (const [t, o] of Object.entries(ov)) for (const [k, v] of Object.entries(o)) { saved.push([tabs[t], k, tabs[t][k]]); tabs[t][k] = v }
   try {
@@ -689,12 +692,26 @@ function planRules(phrases, voice, table, opts = {}) {
   // quieter AND has a steeper spectral tilt, and its consonants are weaker
   // too. Values and the real-speaker measurement: the geckopeach skill,
   // "Prominence". Songs drop these events (planSong skips 'lung').
+  // Declination of effort over the phrase (subglottal pressure falls across a breath group; Lieberman 1967,
+  // Ladefoged 1967): + effortStart dB at the phrase's first syllable onset, falling linearly to effortEnd dB at
+  // its last vowel; the last vowel of a phrase gets effortFinal dB more. Measured, CMU ARCTIC: vowel level falls
+  // 2.3 (bdl) and 2.2 (slt) dB/s in a phrase; first vowel +1.9 / +1.5, last vowel -4.1 / -2.1 dB re the median.
+  const effortSpan = []
+  for (const s of segs) {
+    const e = effortSpan[s.phrase] || (effortSpan[s.phrase] = { t0: s.t0, tv: s.t0, lastV: null })
+    if (s.isV) (e.tv = s.t0), (e.lastV = s)
+  }
   for (const s of segs) {
     if (!s.isV) continue
     let E = s.word.func ? V.promFunc : s.stress === 1 ? 0 : s.stress === 2 ? V.promSecondary : V.promUnstressed
     if (pros && pros.effort && pros.effort[segs.indexOf(s)] != null) E = pros.effort[segs.indexOf(s)]
     let o = s
     while (o.prev && !o.prev.isV && o.prev.word === s.word) o = o.prev
+    if (V.effortStart || V.effortEnd || V.effortFinal) {
+      const sp = effortSpan[s.phrase]
+      const u = sp.tv > sp.t0 ? Math.min(1, Math.max(0, (o.t0 - sp.t0) / (sp.tv - sp.t0))) : 1
+      E += V.effortStart + (V.effortEnd - V.effortStart) * u + (s === sp.lastV ? V.effortFinal : 0)
+    }
     add(o.t0 - 0.02, 0, {
       s: {
         lung: Math.pow(10, (E * V.effortLung) / 10),
@@ -766,7 +783,7 @@ function planRules(phrases, voice, table, opts = {}) {
       const rise = Math.max(onsetOf(v) - 0.03, peak - 0.22)
       // A yes/no question has a low nuclear accent (L* H-H%): no peak, the rise follows.
       const h = v === nuclear && end === '?' ? 0 : A * Math.pow(V.accentStep, k) * (isNuc ? V.nuclear : 1)
-      return { v, peak, rise, h, fall: 0.2 }
+      return { v, peak, rise, h, fall: V.accentFall }
     })
     const cosStep = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * u))
     // The phrase-final movement: from the nuclear peak (or the last vowel) to the end of voicing.
