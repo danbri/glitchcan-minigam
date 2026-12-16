@@ -1,5 +1,5 @@
 {
- "engine": "1a10f377",
+ "engine": "7558f788",
  "date": "2026-12-16",
  "rule": "fully right on both judges: 0 word errors after harness/text.py normalisation",
  "judges": [
@@ -72,13 +72,8 @@
   },
   "woman": {
    "n": 30,
-   "right": 10,
+   "right": 9,
    "sentences": [
-    {
-     "i": 4,
-     "text": "The beauty of the view stunned the young boy.",
-     "src": "bench/showcase/woman-04.mp3"
-    },
     {
      "i": 5,
      "text": "Two blue fish swam in the tank.",
