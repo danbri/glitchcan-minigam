@@ -117,12 +117,19 @@ const sites = [
   [9, 125, 339, 9, 9, 12, 20, 8, 1, 0],
 ]
 
+/** The plumage's span at scale 1 (m): the two hands' tips, 2 x 0.389. A herring gull's span is 1.3 to 1.5 m. */
+export const PLUMAGE_SPAN = 0.778
+
 /**
  * The instanced plumage of n gulls (body, two shoulder panels, two hands): set pose (an Object3D: position, rotation
  * 'YXZ' pitch yaw bank, scale the span), then set(i, beat, effort, phase, sway) for bird i; commit() once a frame.
  * Shared by the district's thermals (wharfFlock) and the rooftop stand's flock (rooftop-stand.js, engine/flock.js).
+ * sight(camera, pixels) once a frame before the set() calls: a bird whose span would cover fewer than `minPixels`
+ * (12) of a screen `pixels` high (CSS pixels: the window's height) is drawn larger, up to `maxBoost` (6) times, so a
+ * flock 150 m away still reads on a phone as specks that turn and scatter (a scale-aware minimum size; the flock's
+ * positions are unchanged). Without sight() the birds keep their size.
  */
-export function gullMeshes(parent, n, label = 'Herring gulls') {
+export function gullMeshes(parent, n, label = 'Herring gulls', { minPixels = 12, maxBoost = 6 } = {}) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.95 })
   function batch(g, name) {
     const m = new T.InstancedMesh(g, mat, n)
@@ -140,10 +147,36 @@ export function gullMeshes(parent, n, label = 'Herring gulls') {
   const pose = new T.Object3D(),
     wing = new T.Matrix4(),
     hand = new T.Matrix4()
+  const eye = new T.Vector3(),
+    at = new T.Vector3()
+  let perRadian = 0,
+    parentScale = 1
+  const stats = { boosted: 0, minPixels: Infinity }
   return {
     pose,
     meshes,
+    stats,
+    sight(camera, pixels = globalThis.innerHeight ?? 0) {
+      perRadian = 0
+      stats.boosted = 0
+      stats.minPixels = Infinity
+      if (!camera?.isPerspectiveCamera || !(pixels > 0)) return
+      camera.updateMatrixWorld()
+      parent.updateMatrixWorld()
+      eye.setFromMatrixPosition(camera.matrixWorld)
+      parentScale = parent.matrixWorld.getMaxScaleOnAxis()
+      perRadian = (pixels * (camera.zoom ?? 1)) / (2 * Math.tan((camera.fov * PI) / 360))
+    },
     set(i, beat, effort, phase, sway = 1) {
+      if (perRadian > 0) {
+        at.copy(pose.position).applyMatrix4(parent.matrixWorld)
+        const px = (PLUMAGE_SPAN * pose.scale.x * parentScale * perRadian) / Math.max(1e-6, at.distanceTo(eye))
+        stats.minPixels = Math.min(stats.minPixels, px)
+        if (px < minPixels) {
+          pose.scale.multiplyScalar(Math.min(maxBoost, minPixels / px))
+          stats.boosted++
+        }
+      }
       pose.updateMatrix()
       bodies.setMatrixAt(i, pose.matrix)
       // Sweep up from the shoulder and let the wingtips follow later on
@@ -202,6 +235,7 @@ export function wharfFlock(parent) {
   const pose = draw.pose
 
   function step(t, dt, threat) {
+    draw.sight(globalThis.player?.camera)
     const h = Math.min(0.5, Math.max(0, dt))
     const recovery = exp(-h * 0.68),
       response = 1 - exp(-h * 6.5)

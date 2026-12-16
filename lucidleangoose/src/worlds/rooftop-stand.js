@@ -10,9 +10,8 @@ import { createRooftopStand, REFUGES } from './rooftop-stand-sim.js'
 import { startCrumble } from './crumble.js'
 import { dragon, squibb as squibbDoc } from './dragon.js'
 import { applyFlightPose } from './flight-pose.js'
-import { createSquibbWings } from './squibb-body.js'
 import { gait } from './gait.js'
-import { gullMeshes } from './wharf-flock.js'
+import { gullMeshes, PLUMAGE_SPAN } from './wharf-flock.js'
 import { attitude } from '../engine/characters/flyer.js'
 import { followRig } from '../engine/cameras.js'
 import { OCS_ROOF } from './ocs-roof.js'
@@ -71,18 +70,11 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
   // ---- Squibb: the dragon's field and mind (eyes, jaw, breath), posed from his flight
   const flight = { weight: 1, air: 1, flap: 0, power: 0.5, crouch: 0, display: 0, bank: 0, pitch: 0, time: 0, fire: 0, label: '' }
   const att = { yaw: 0, pitch: 0, roll: 0 }
-  // the wings beat by muscles (squibb-body.js on wing.js: Hill flight muscles, a CPG with a moving set point) on the
-  // demand of his flyer (power, air speed, bank) when the camera is near him (chase, Crumble, low: about 1.8 ms a
-  // frame in Node); in the wide shot (he is a few pixels) the flight pose's parametric beat at the flyer's phase
-  const wings = createSquibbWings(squibbDoc)
   let rig = null
-  const nearView = () => rig?.view !== 'wide'
-  // the wings follow the scene's own clock (a paused scene stepped by a script moves them too), in 1/60 s steps
-  let wingTime = null
   const driver = {
     ground: false,
     flight,
-    step(actor, signals, pose, lure, t, dt = 0) {
+    step(actor, signals, pose, lure, t) {
       const f = scene.squibb
       attitude(f, att)
       actor.position.set(f.p[0], f.p[1], f.p[2])
@@ -98,17 +90,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
       // a hurt dragon's wings flail (the upset spins him; the display spreads them)
       flight.display = min(1, Math.abs(f.upset[0]) * 0.5)
       signals.fire = max(signals.fire ?? 0, flight.fire)
-      const muscled = nearView() && scene.pilot.state !== 'held' && scene.pilot.state !== 'tumble'
-      if (wingTime === null || !muscled) wingTime = scene.time
-      for (let n = 0; muscled && scene.time - wingTime > 1e-6 && n < 30; n++) {
-        const h = min(1 / 60, scene.time - wingTime)
-        wings.step(h, f, signals)
-        wingTime += h
-      }
-      wingTime = scene.time
-      if (muscled) flight.flap = 2 * PI * wings.sim.wings[0].phase
       applyFlightPose(signals, pose, flight)
-      if (muscled) wings.write(signals)
       if (flight.fire > 0) {
         signals.jaw = max(signals.jaw, 1)
         signals.alert = 1
@@ -131,8 +113,12 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
   sub.add('gulls', gullLayer, 'stage')
   const draw = gullMeshes(gullLayer, count, 'Rooftop gulls')
   const flock = scene.flock
+  // a herring gull spans 1.4 m (the plumage is 0.78 m at scale 1); at the wide shot's 155 m the shared draw keeps
+  // each bird at least 12 pixels across (gullMeshes sight)
+  const gullScale = 1.4 / PLUMAGE_SPAN
   sub.animate(() => {
     const pose = draw.pose
+    draw.sight(globalThis.player?.camera)
     for (let i = 0; i < flock.n; i++) {
       const vx = flock.v[i * 3],
         vy = flock.v[i * 3 + 1],
@@ -140,7 +126,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
       pose.position.set(flock.p[i * 3], flock.p[i * 3 + 1], flock.p[i * 3 + 2])
       const tumble = flock.tumble[i] > 0 ? flock.time * 9 : 0
       pose.rotation.set(-Math.atan2(vy, hypot(vx, vz)) + tumble, Math.atan2(vx, vz), flock.bank[i] + tumble * 0.7, 'YXZ')
-      pose.scale.setScalar(1)
+      pose.scale.setScalar(gullScale)
       const effort = flock.effort[i]
       draw.set(i, sin(flock.phase[i]) * effort, effort, flock.phase[i], 1)
     }
@@ -266,7 +252,7 @@ export function rooftopStand(sub, { host, scale, frameCamera }, { aggression = 0
       get character() {
         return crumbleScope.character
       },
-      rooftop: { scene, rig, control, controls, crumble },
+      rooftop: { scene, rig, control, controls, crumble, gulls: draw },
     },
     share: () => (rig.view !== 'wide' ? [rig.view] : []),
     controls,
