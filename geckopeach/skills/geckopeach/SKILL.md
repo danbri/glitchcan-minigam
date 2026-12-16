@@ -1033,6 +1033,27 @@ Record: docs/geckopeach-errors-20261215.md, "Consonants after the plateau"
 - Faults (do not reintroduce): a source placed at `at + 1` behind a wide closure; a tongue-body gesture led into a
   velar closure.
 
+## Bandwidths and walls (2026-12-16)
+
+Record: docs/geckopeach-bandwidth-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md); data and scratch tools
+`research/bandwidth-20261216/`.
+
+- Adopted: yielding walls, `ACOUSTIC.wall` 0.7 (mass 1.5 g/cm^2, resistance 1000 dyn s/cm^3, a third port every
+  `wallEvery` 3 junctions; `wallJunctions`, `wallPortArea`, `wallFilter` in tract-core.js; transfer.js and the WGSL include
+  it). B1 of closed vowels widens (man IY 82 -> 100 Hz), a lip closure has a 186 Hz resonance (B 140 Hz) instead of none.
+  UTMOS22 woman +0.06 +- 0.02, man +0.00; RESULT_LINE. Vowels retrained. Wall 1 cost the man 0.03, wall 2 0.26.
+- Walls (and any tube loss) lower the vowels against the sources that bypass the tube (bursts, lip noise, voice bar):
+  -1.8 / -1.5 dB at wall 1. Measure the vowel level after a loss change (`tools/lev.mjs`).
+- Every frequency-dependent element in the waveguide (lip filter, wall load, glottal shelf) is a filter in w = z^2 with
+  whole-sample delays: one in z coupled the even and odd step lattices and the output left the closed form (0.3 dB).
+- Flat on UTMOS22 (|d| <= 0.03), knobs kept off: man `openR` 0.4-0.75; `SOURCE_KNOBS.subglottal` (trachea coupled in the
+  open phase; -0.01 to -0.07); `ACOUSTIC.hfLoss` (sqrt(f)-like loss lumped at the glottis as a high shelf; closed-form
+  B2/B3 +4 to +26 Hz, Burg no change); `VOWEL_KNOBS.v2v` (vowel-to-vowel coarticulation: F2 speed and mid-vowel motion
+  move towards bdl, UTMOS22 flat).
+- Burg B2/B3 of bdl/slt stay 35-130 Hz wider than any physical loss gave; do not tune losses to those numbers.
+- check.mjs's ideal-tube test turns the walls off (they raise a uniform tube's F1 from 558 to 580 Hz).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

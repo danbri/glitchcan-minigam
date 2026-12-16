@@ -41,7 +41,7 @@ export const ACOUSTIC = {
   // Level of sound radiated from the tube (lips and nostrils). The losses above
   // took vowels 10.6 dB down; this restores their level against the sources
   // that bypass the tube (lip-jet noise, bursts at the lips, the voice bar).
-  outGain: 3.4,
+  outGain: 3.85, // 3.4 until 2026-12-16; the walls (below) took the vowels 1.1 dB down against the bypass sources
   loss: 0.999, // per step, frequency independent (walls); with viscous below it sets B1 and B2 (was 0.998 alone until 2026-12-16)
   // Boundary-layer (viscous and thermal) loss that depends on the section: attenuation per cm alpha = viscous / r
   // (r = sqrt(A / pi), cm), so narrow sections (larynx tube, constrictions) lose more than wide ones. Physical
