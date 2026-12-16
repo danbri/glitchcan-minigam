@@ -949,3 +949,78 @@ Not caused by function words. Sentence 2 ("...the depth of a well."): "rail" 8 o
 "well" is phrase-final; its /w/ has F2 1063-1160 Hz at its minimum (man; woman 1203-1246), against bdl's /w/ F2 910,
 and F3 2400 Hz (no /r/ F3 dip). The high /w/ F2 (the trained UW tongue body, see "/w/ against /l/") is the likely cue;
 w5 of that section (bdl's /w/ F1-F3) turned "well" into "whale", not "rail". Open.
+
+## Word-final stops and /l/ (2026-12-16)
+
+Open faults: word-final /k/ (and /t p/) bursts about 8 dB too loud against CMU ARCTIC; "glue" and "hogs" misheard;
+"well" heard as "rail". Tools, tables and knob files: `geckopeach/research/coda-20261216/` (README:
+https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/coda-20261216/README.md); lesson: the
+geckopeach skill, "Word-final stops". Source knobs, losses, walls and the front end were not changed.
+
+### Causes measured (150 ARCTIC sentences per speaker, engine renders of the same texts)
+
+| word-final stop | bdl | engine man | slt | engine woman |
+|---|---|---|---|---|
+| /t/ before a pause: released, level re vowel | 0 % | 100 %, -6 dB | 36 %, -26 dB | 100 %, -8 dB |
+| /d/ before a pause | 5 %, -21 dB | 100 %, -1 dB | 65 %, -15 dB | 100 %, -10 dB |
+| /k/ before a pause | 50 %, -30 dB | 100 %, -9 dB | 0 % | 100 %, -16 dB |
+| /t/ all: level, 4-8 kHz band re vowel | -16, -4 | -7, +20 | -14, -3 | -7, +17 |
+| /p/ all: level | -18 | -27 | -16 | -28 |
+
+1. The excess is phrase-final /t d k/ (15-25 dB) and the alveolar 4-8 kHz band; /p/ is already too weak. The release
+   transient and the release jet each carry part of it. A glottalised coda (`CONS_KNOBS.codaGlottal`,
+   `codaGlottalEnd`: the glottis closes with the oral closure, the oral pressure reaches only 1 - value of lung
+   pressure, held `codaHold` 30 ms past the release command) and a final /b d g/ cavity expansion (`codaExpand`) reach
+   ARCTIC's levels (man /t/ before a pause -26 dB, /k/ -28 dB). Not taken (below).
+2. A second fault: the release transient fired when the VELUM opened during an oral closure (/d n/ "closed now", /t
+   n/): the closure test counted the nasal port. 4-8 kHz 20-35 dB over bdl. `CONS_KNOBS.velumBurst` 0: only the oral
+   closure counts (tract-core.js and formant.js).
+3. "glue": after /k g/ the dark /l/ took the tongue body at once; the closure slid to the /l/ place and opened 40-60
+   ms late with no burst (engine G+L 0.5-2 kHz -35 to -38 dB re vowel, bdl -16). `GESTURE_KNOBS.lVelarGap` 0.02 s:
+   release 24 ms after the segment end, G+L -13/-11 dB at 1-3 kHz. The woman's "glue" ("Move", "Blue") is another
+   fault: her /g/ voice bar is at the vowel level at 0-0.5 kHz (slt -13.5 dB). Not changed.
+4. "well": the judges hear EY (rail, whale, WALE). bdl EH before /l/ in the word has F2 1421 Hz mid-vowel (EH
+   elsewhere 1630); the engine had 1751 (bdl's EY before /l/), woman 2022 (slt 1657). `VOWEL_KNOBS.preL` 0.5: IH EH AE
+   before /l/ in the same word move half way to the UH shape, tongue body only. Man EH+L F2 1526, F3 2581 (bdl 2752);
+   woman 1757, 3038 (slt 3124). With UH's lips as well F3 fell to 2497/2886 and "help" became "earths", "well"
+   "whirl". The /w/ before it (F2 1117 Hz against bdl 762) is unchanged.
+
+### Variants (B - A in WER points, 50 Harvard sentences, against master 4521ffca)
+
+| variant | knobs | man mean | woman mean | UTMOS22 man / woman |
+|---|---|---|---|---|
+| g4 | codaGlottal 0.6, codaGlottalEnd 0.9, codaExpand 0.95, velumBurst 0, codaLabial 0, lVelarGap 0.02 | +0.89 (Whisper, Parakeet) | +0.64 | -0.006 ± 0.004 / -0.012 ± 0.005 (drop > 2 SE) |
+| g5 | codaGlottalEnd 0.6, velumBurst 0, codaLabial 0, lVelarGap 0.02, preL 0.5 | +0.25 | -0.03 | -0.002 / +0.000 |
+| g6 | g5 without preL | +0.32 | +0.29 | +0.001 / -0.001 |
+| g7 | velumBurst 0, lVelarGap 0.02 | -0.06 | -0.00 | +0.003 / -0.000 |
+| g8 (taken) | velumBurst 0, lVelarGap 0.02, preL 0.5 | -0.13, pass | -0.32, pass | -0.000 ± 0.003 / +0.001 ± 0.002 |
+| g9 | preL 0.5 only | -0.06 (Whisper, Parakeet) | -0.45 | -0.003 / +0.001 |
+
+UTMOS22 ablation of g4 (woman): without codaExpand -0.005, without codaGlottal -0.006, with velumBurst 1 -0.010. The
+glottalised codas cost the judges: HuBERT hears "tank" as "tang", "start" as "star", "heat" as "deed"; Whisper "week"
+as "league", "parked truck" as "power truck". ARCTIC's weak final stops are real, but the judges (and the context
+cues of a 1D tube) need the burst. The knobs stay in the code at 0.
+
+### Result: g8 against master 4521ffca
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 13.7 > 13.5 (-0.3 ± 0.4) | 17.8 > 17.8 (0.0 ± 0.5) | 19.1 > 18.1 (-1.0 ± 0.8) | 23.2 > 22.1 (-1.0 ± 0.9) |
+| Parakeet-TDT | 5.6 > 4.3 (-1.3 ± 1.1) | 8.1 > 8.9 (+0.8 ± 0.8) | 12.2 > 12.0 (-0.3 ± 0.4) | 15.3 > 14.8 (-0.5 ± 0.9) |
+| Moonshine base | 19.8 > 19.3 (-0.5 ± 0.5) | 25.4 > 25.7 (+0.3 ± 1.2) | 23.4 > 22.9 (-0.5 ± 0.7) | 30.0 > 30.3 (+0.3 ± 0.6) |
+| HuBERT large | 24.2 > 24.4 (+0.3 ± 0.8) | 27.5 > 27.2 (-0.3 ± 0.8) | 23.4 > 24.2 (+0.8 ± 0.7) | 26.2 > 26.0 (-0.3 ± 0.6) |
+| mean, rule | -0.13, pass | | -0.32, pass | |
+| UTMOS22 | 3.575 > 3.575 (-0.000 ± 0.003) | | 3.473 > 3.474 (+0.001 ± 0.002) | |
+
+30 held-out sentences: man -0.32, woman -0.21, pass; UTMOS22 +0.004 ± 0.003, -0.001 ± 0.003. Boy and girl (Whisper,
+Parakeet): boy Whisper 22.9 > 22.9 (0.0 ± 0.6) clean, 30.8 > 29.5 (-1.3 ± 0.7) tel, Parakeet 15.5 > 15.3 (-0.3 ±
+0.4), 24.4 > 24.9 (+0.5 ± 0.7); girl Whisper 25.2 > 23.9 (-1.3 ± 0.7), 29.3 > 30.5 (+1.3 ± 1.0), Parakeet 15.0 > 15.0
+(0.0 ± 0.4), 26.5 > 27.2 (+0.8 ± 1.2). Mean -0.3 (boy), +0.2 (girl); no cell worse by 2 SE.
+
+Words over 4 judges x 2 voices x 2 conditions, before > after: "well" (sentence 2) rail 9 > 2, well 5 > 5, and now
+world/whirl/werl 8 (the vowel is heard as ER: still 2x too long, 160 ms against 60-90 ms in ARCTIC); "glue" 0 > 1
+of 16 (blew/blue 13 > 12, move 3 > 3); "hogs" 6 > 6 (odds, hards: no coda knob changed it). Error classes (both
+judges, man + woman, clean + tel), before > after: word substitutions Whisper 290 > 281, Parakeet 162 > 157; phones
+wrong for both judges: stops 36 > 40 (K 6 > 8, B 3 > 5), liquid 8 > 10, stressed vowels 20 > 20 (EH 1 > 0), fric 14 >
+15, glide 2 > 1, nasal 6 > 6, affr 7 > 7; total 96 > 102 (the phone alignment moves errors between classes; the word
+counts fell).

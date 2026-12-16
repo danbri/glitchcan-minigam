@@ -206,3 +206,12 @@ g8 glue@1 1/16 hogs@7 6/16 well@2 5/16 well@45 10/16 catch@11 8/16 books@36 2/16
   whisper- tel    23.2 ->  22.4   -0.8 ± 0.8
   parakeet clean  12.2 ->  11.7   -0.5 ± 0.4
   parakeet tel    15.3 ->  15.8   +0.5 ± 0.6
+### boy, girl: old > g8 (Whisper, Parakeet; engine before the rebase)
+  whisper- clean  22.9 ->  22.9   +0.0 ± 0.6
+  whisper- tel    30.8 ->  29.5   -1.3 ± 0.7
+  parakeet clean  15.5 ->  15.3   -0.3 ± 0.4
+  parakeet tel    24.4 ->  24.9   +0.5 ± 0.7
+  whisper- clean  25.2 ->  23.9   -1.3 ± 0.7
+  whisper- tel    29.3 ->  30.5   +1.3 ± 1.0
+  parakeet clean  15.0 ->  15.0   +0.0 ± 0.4
+  parakeet tel    26.5 ->  27.2   +0.8 ± 1.2
