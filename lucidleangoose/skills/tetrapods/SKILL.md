@@ -91,6 +91,29 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
   fat must be the same lists every frame (a test checks this).
 - **Rebuild the document after a table change**: `node scripts/fields/build.mjs` writes `physics.anatomy` into
   `public/dragon/squibb.json`; a test fails when the table and the document differ.
+- **Mass from tissues, not a guess** (`src/worlds/squibb-mass.js`, docs section 9). Sample the skin's own SDF
+  regions on a grid (a cell counts once, for its region's layer path), give each part tissue shares, multiply by
+  densities (bone 1900, pneumatised flier bone 800 as a whole bone, muscle 1060, fat 900, lung 300, air sacs ~0).
+  A membrane is too thin to sample: area x thickness x density. Scale every density by ONE fiction factor to the
+  game's mass, so the CoM and the inertia's shape stay the tissues'. Squibb: 75.5 t of tissue, factor 0.0238. The
+  primitives' sum (40 m^3) was wrong; the sampled skin is 75 m^3.
+- **Centre of lift: measure both.** The planform's area-weighted quarter chord (geometry) and the blade elements'
+  beat-averaged centre of pressure (wing.js keeps `liftZ`, `thrustY`). They differ by up to 1 m with power: the
+  stroke's timing moves the pressure centre more than a 0.2 m girdle move does. Change the stroke first, then
+  place the girdle.
+- **Wing placement: one constant.** `SQUIBB_SHOULDER` (squibb-body.js) feeds the skin (wings.mjs), the rig reads
+  it back from the skin, and the flight girdle's bones, muscle origins and fat are given as offsets from it. Moving
+  the girdle 0.4 m overshot (11 % static margin, lift 0.5 m behind the CoM with the new stroke); 0.2 m gave 7 %.
+- **"Two half flaps" is the tip, not the shoulder.** The elevation had one peak a cycle; the skin's tip lag
+  copied the cloth's ripples (3 to 4 flicks a stroke through a 12/s filter) and the sweep and hand rang at 2 to 3
+  times the beat. Low-pass the lag (`membrane.lagRate` 2), damp sweep (30) and fold (8). Count turning points WITH
+  hysteresis (2 degrees, 2 cm); a bare local-maximum count reports noise as flaps.
+- **A longer downstroke needs a stronger upstroke.** Warping the set point to 62 % down left the upstroke 38 %; with
+  a 3 % supracoracoideus the stroke shrank at full power. 6 % (birds: 1/10 to 1/2 of the pectoralis) restored it
+  and raised the lift from 0.61-0.68 to 0.67-0.72 of the weight.
+- **The flyer pitches by the model.** `wingFromModel(doc.physics.mass)` (flyer.js) adds L x arm / Ixx to the pitch;
+  `SQUIBB_WING` has no arm. The patrol and the rooftop stand still use `SQUIBB_WING`.
+
 
 - **Goals, not curves, for reaching and balance.** A tetrapod body with `withAbduction(body)` (whole-body.js, re-exported
   here) can reach, swat, grab and perch: `createWholeBody(sim)` takes holds, reaches and a trunk goal and gives muscle
