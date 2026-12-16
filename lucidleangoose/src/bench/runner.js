@@ -5,6 +5,7 @@
 import catalogue from './scenarios.json'
 import { HARNESS_VERSION, governorSummary, summarize, summaryText } from './stats.js'
 import { peekGovernor } from '../engine/governor.js'
+import { Frustum, Matrix4 } from 'three'
 import { abToggle, listToggles } from '../engine/ab-toggles.js'
 
 /** Frames a scenario needs (?benchframes=), and the most seconds it may measure (?benchcap=). */
@@ -607,11 +608,26 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
       if (v && o.material?.visible) lucidVisible++
     }
   })
+  // Per layer: objects, visible objects, and the triangles of its visible meshes whose bounds are in the camera's
+  // frustum (an upper bound of what the layer draws: merged batches and index ranges draw less).
   const layers = {}
+  const cam = player.camera
+  const frustum = cam && new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
   for (const [name, set] of world?.layers ?? []) {
-    let on = 0
-    for (const o of set) if (o.visible) on++
-    layers[name] = { objects: set.size, visible: on }
+    let on = 0,
+      triangles = 0
+    for (const o of set) {
+      if (!o.visible) continue
+      on++
+      o.traverseVisible?.((m) => {
+        if (!m.isMesh || !m.geometry?.attributes?.position) return
+        if (frustum && m.frustumCulled && !m.isInstancedMesh && !frustum.intersectsObject(m)) return
+        const g = m.geometry
+        const n = Math.min(g.index ? g.index.count : g.attributes.position.count, g.drawRange?.count ?? Infinity)
+        triangles += Math.floor(n / 3) * (m.isInstancedMesh ? m.count : 1)
+      })
+    }
+    layers[name] = { objects: set.size, visible: on, triangles }
   }
   player.afterFrame = previous
   const mem = performance.memory
