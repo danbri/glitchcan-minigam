@@ -525,3 +525,11 @@ Boy and girl, E6 against that master (B - A +- SE): Parakeet boy -0.5 +- 1.6 cle
 
 Whisper's added fricative misses with E6 are /s z/ codas (woman Z 8 > 13, S 6 > 11; man Z 6 > 10) spread over words
 ("was" 5 > 10, "makes", "helps", "pass"), and man onset /f/ 2 > 5 (fudge, faced, failed).
+
+E4 (/y/ and glide length only: `yBodyDeg` 0.65, `yBodyPlace` 0.76, `glideDur` 1.3, `glideLead` 0.04) on the same
+master, B - A against base: Parakeet man +0.0 +- 1.0 clean, -1.8 +- 1.0 tel, woman -1.8 +- 1.5, -2.8 +- 1.6; Whisper
+man +1.5 +- 1.4, -0.3 +- 1.8, woman +1.0 +- 1.7, -1.0 +- 0.9. E6 against E4: Parakeet -1.0, +0.3, -1.3, +2.0 +- 1.3;
+Whisper -1.5, +0.8, +1.0, +1.5 +- 1.3 (woman tel worse on both judges).
+
+Glide and fricative errors (both judges): base W 9, Y 0; fric 21 (Z coda 5, HH onset 5, V coda 3). E4: W 10, Y 0;
+fric 23 (Z coda 7, HH 6). E6: W 8; fric 21 (F onset 4). On this master the harness knobs already took /y/ to 0 errors.
