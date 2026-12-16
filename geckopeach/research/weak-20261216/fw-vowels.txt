@@ -1,0 +1,68 @@
+== base man
+the    n=64 AH0 weak=0 dur   80 lev  -2.0 F1  578 F2  1527
+a      n=15 AH0 weak=0 dur   80 lev  -2.0 F1  579 F2  1547
+in     n=10 IH0 weak=0 dur  100 lev  -3.3 F1  544 F2  1819
+of     n= 9 AH1 weak=0 dur   80 lev  -1.8 F1  596 F2  1190
+and    n= 8 AH0 weak=0 dur   80 lev  -2.5 F1  589 F2  1544
+to     n= 7 UW1 weak=0 dur  100 lev  -4.2 F1  396 F2  1031
+is     n= 6 IH1 weak=0 dur  100 lev  -3.4 F1  445 F2  2012
+was    n= 6 AA1 weak=0 dur   80 lev  -1.5 F1  701 F2  1254
+on     n= 5 AA1 weak=0 dur   80 lev  -1.3 F1  669 F2  1267
+over   n= 4 OW1 weak=0 dur  195 lev  -2.9 F1  524 F2  1255
+us     n= 2 AH1 weak=0 dur   95 lev  -2.2 F1  588 F2  1230
+her    n= 2 ER1 weak=0 dur  150 lev  -2.1 F1  454 F2  1387
+from   n= 2 AH1 weak=0 dur   80 lev  -2.0 F1  597 F2  1244
+at     n= 2 AE1 weak=0 dur   72 lev  -2.5 F1  565 F2  1786
+for    n= 2 AO1 weak=0 dur   80 lev  -1.0 F1  533 F2   963
+these  n= 1 IY1 weak=0 dur  180 lev  -2.7 F1  337 F2  2323
+== w1 man
+the    n=64 AH0 weak=64 dur   80 lev  -2.0 F1  577 F2  1527
+a      n=15 AH0 weak=15 dur   80 lev  -2.0 F1  578 F2  1548
+in     n=10 IH0 weak=0 dur  100 lev  -3.3 F1  543 F2  1819
+of     n= 9 AH0 weak=9 dur   80 lev  -2.3 F1  587 F2  1531
+and    n= 8 AH0 weak=8 dur   80 lev  -2.5 F1  588 F2  1546
+to     n= 7 AH0 weak=7 dur   80 lev  -2.2 F1  591 F2  1558
+is     n= 6 IH1 weak=0 dur  100 lev  -3.4 F1  445 F2  2011
+was    n= 6 AH0 weak=6 dur   80 lev  -3.0 F1  542 F2  1451
+on     n= 5 AA1 weak=0 dur   80 lev  -1.3 F1  669 F2  1267
+over   n= 4 OW1 weak=0 dur  195 lev  -3.0 F1  524 F2  1254
+us     n= 2 AH1 weak=1 dur   95 lev  -2.3 F1  574 F2  1394
+her    n= 2 ER0 weak=2 dur  150 lev  -1.4 F1  551 F2  1657
+from   n= 2 AH0 weak=2 dur   80 lev  -2.3 F1  596 F2  1540
+at     n= 2 AH0 weak=2 dur   72 lev  -2.3 F1  565 F2  1466
+for    n= 2 ER0 weak=2 dur  150 lev  -1.3 F1  520 F2  1575
+these  n= 1 IY1 weak=0 dur  180 lev  -2.7 F1  337 F2  2323
+== base woman
+the    n=64 AH0 weak=0 dur   80 lev  -4.1 F1  673 F2  1815
+a      n=15 AH0 weak=0 dur   80 lev  -4.2 F1  678 F2  1825
+in     n=10 IH0 weak=0 dur  100 lev  -4.2 F1  607 F2  2128
+of     n= 9 AH1 weak=0 dur   80 lev  -3.7 F1  739 F2  1415
+and    n= 8 AH0 weak=0 dur   80 lev  -4.7 F1  696 F2  1815
+to     n= 7 UW1 weak=0 dur  100 lev  -6.1 F1  463 F2  1158
+is     n= 6 IH1 weak=0 dur  100 lev  -5.4 F1  486 F2  2408
+was    n= 6 AA1 weak=0 dur   80 lev  -1.8 F1  827 F2  1444
+on     n= 5 AA1 weak=0 dur   80 lev  -3.1 F1  810 F2  1491
+over   n= 4 OW1 weak=0 dur  195 lev  -4.0 F1  583 F2  1457
+us     n= 2 AH1 weak=0 dur   95 lev  -4.2 F1  718 F2  1468
+her    n= 2 ER1 weak=0 dur  150 lev  -4.1 F1  534 F2  1629
+from   n= 2 AH1 weak=0 dur   80 lev  -3.6 F1  733 F2  1490
+at     n= 2 AE1 weak=0 dur   72 lev  -4.2 F1  631 F2  2157
+for    n= 2 AO1 weak=0 dur   80 lev  -3.0 F1  621 F2  1125
+these  n= 1 IY1 weak=0 dur  180 lev  -3.2 F1  420 F2  2714
+== w1 woman
+the    n=64 AH0 weak=64 dur   80 lev  -4.1 F1  672 F2  1814
+a      n=15 AH0 weak=15 dur   80 lev  -4.0 F1  676 F2  1825
+in     n=10 IH0 weak=0 dur  100 lev  -4.2 F1  607 F2  2129
+of     n= 9 AH0 weak=9 dur   80 lev  -4.4 F1  694 F2  1799
+and    n= 8 AH0 weak=8 dur   80 lev  -4.7 F1  698 F2  1813
+to     n= 7 AH0 weak=7 dur   80 lev  -4.4 F1  711 F2  1820
+is     n= 6 IH1 weak=0 dur  100 lev  -5.4 F1  486 F2  2410
+was    n= 6 AH0 weak=6 dur   80 lev  -3.8 F1  625 F2  1708
+on     n= 5 AA1 weak=0 dur   80 lev  -3.1 F1  810 F2  1491
+over   n= 4 OW1 weak=0 dur  195 lev  -4.0 F1  583 F2  1456
+us     n= 2 AH1 weak=1 dur   95 lev  -4.1 F1  681 F2  1636
+her    n= 2 ER0 weak=2 dur  150 lev  -2.4 F1  620 F2  1918
+from   n= 2 AH0 weak=2 dur   80 lev  -4.3 F1  715 F2  1826
+at     n= 2 AH0 weak=2 dur   72 lev  -4.5 F1  650 F2  1777
+for    n= 2 ER0 weak=2 dur  150 lev  -2.7 F1  587 F2  1849
+these  n= 1 IY1 weak=0 dur  180 lev  -3.2 F1  420 F2  2714
