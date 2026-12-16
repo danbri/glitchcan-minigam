@@ -80,19 +80,43 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (cell :args [p vec2] :type f32
    :body (do (let u (fract (mul p.xyx 0.1031))) (let v (add u (vec3 (dot u (add u.yzx (vec3 33.33))))))
              (return (fract (mul (add v.x v.y) v.z)))))
-  (abrasion :desc "Broken scratches on rigid paint in part metres. Filter the width, then fade as the footprint grows."
-   :args [q vec3 footprint f32] :type f32
+  (scour :desc "One pass of wire wool. The two channels hold scuffed lacquer and deeper cuts. Coordinates in mm."
+   :args [uv vec2 extent vec2 fw f32] :type vec2
    :body (do
-     (when (ge footprint 0.004) (return 0))
-     (let uv (add (vec2 (dot q (vec3 0.83 -0.56 0.54)) (dot q (vec3 0.56 0.83 -0.32))) (vec2 0.023 0.071)))
-     (let grid (mul uv (vec2 7 20)))
+     (let grid (div uv extent))
      (let h (cell (floor grid)))
-     (let xy (sub (fract grid) (vec2 0.5)))
-     (let along (abs xy.x))
-     (let line (abs (add xy.y (mul 0.31 (sub h 0.5)) (mul xy.x 1.4 (sub (fract (mul h 7.3)) 0.5)))))
-     (let width (max 0.012 (mul footprint 20)))
-     (let stroke (mul (sub 1 (smoothstep 0 width line)) (sub 1 (smoothstep 0.11 0.43 along))))
-     (return (mul 0.7 stroke (smoothstep 0.5 0.88 h) (div 0.012 width) (sub 1 (smoothstep 0.0015 0.004 footprint))))))
+     (let d (sub (fract grid) (vec2 0.5)))
+     (let k (sub (fract (mul h 19.7)) 0.5))
+     (let j (sub (fract (mul h 6.13)) 0.5))
+     (let x (add d.x (mul 0.47 j)))
+     (let slope (add (mul k 2.8) (mul x 2.9 (sub (fract (mul h 13.8)) 0.5))))
+     (let y (mul extent.y (add d.y (mul 0.59 (sub h 0.5)) (mul x slope))))
+     (let tail (sub 1 (smoothstep 0.065 (add 0.425 (mul k 0.22)) (abs x))))
+     (let fade (mul tail (sub 1 (smoothstep 0.37 0.5 (max (abs d.y) (abs d.x))))))
+     (let band (sub 1 (smoothstep 0 (add 12 (mul j 12)) (abs y))))
+     (let freq (add 0.39 (mul 0.49 h) (mul x k 0.34)))
+     (let fibre (mul y freq))
+     (let wire (abs (sub (fract fibre) 0.5)))
+     (let scale (mul freq fw))
+     (let width (clamp scale 0.15 0.5))
+     (let rake (fract (add (mul (floor fibre) 0.382) (mul 9 h))))
+     (let strand (mul (sub 1 (smoothstep 0 width wire)) (div 0.19 width) (add 0.045 (mul 0.94 rake))))
+     (let wool (mul band (mix strand 0.1 (smoothstep 0.26 0.75 scale)) (smoothstep 0.07 0.38 (fract (mul h 5.4)))))
+     (let edge (max 0.84 (mul fw 1.13)))
+     (let core (mul (sub 1 (smoothstep 0 edge (abs y))) (div 0.84 edge) (smoothstep 0.46 0.8 (fract (mul h 4.91)))))
+     (let pressure (add 0.64 (mul 0.36 (smoothstep 0.04 0.49 (abs (sub (fract (add (mul x 4) (mul h 8))) 0.5))))))
+     (return (mul (vec2 wool (mul core pressure)) fade))))
+  (abrasion :desc "Crossing strokes on a rigid part. Filter in part metres and skip beyond the detail range."
+   :args [q vec3 footprint f32] :type vec2
+   :body (do
+     (when (ge footprint 0.002) (return (vec2 0)))
+     (let p (mul q 1000))
+     (let fw (mul 4300 footprint))
+     (let a (vec2 (dot p (vec3 0.92 -0.39 0.52)) (dot p (vec3 0.39 0.92 -0.41))))
+     (let b (vec2 (dot p (vec3 -0.77 -0.64 0.73)) (dot p (vec3 0.64 -0.77 0.47))))
+     (let first (scour a (vec2 164 37) fw))
+     (let second (scour b (vec2 69 21) fw))
+     (return (mul (max first second) (sub 1 (smoothstep 0.00045 0.002 footprint))))))
   (pigment :desc "2D value noise in 0..1 (the pattern of most finishes)." :args [p vec2] :type f32
    :body (do (let i (floor p)) (let s (fract p)) (let a (mul s s (sub (vec2 3) (mul 2 s))))
              (return (mix (mix (cell i) (cell (add i (vec2 1 0))) a.x) (mix (cell (add i (vec2 0 1))) (cell (add i (vec2 1 1))) a.x) a.y))))
@@ -435,7 +459,8 @@ export const LIBRARY_SOURCE = /* lisp */ `
   (shell :id 26 :model hard
    :desc "Android shells (case 24, part 7): black lacquer, brass, porcelain or chrome; hard and polished (spec 1.3, rough 0.12), the sky in it (0.2 + 0.6 Fresnel). Fine scratches scatter its glints."
    :surface (do
-     (set s.blend (abrasion c.q c.footprint))
+     (let wear (abrasion c.q c.footprint))
+     (set s.blend (max wear.x wear.y))
      (set s.albedo (mix s.albedo (vec3 0.28 0.3 0.32) (mul 0.62 s.blend))))
    :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.5 t.fresnel))) (mul t.sky (add 0.2 (mul 0.6 t.fresnel)) (mix (vec3 1) t.albedo 0.5)) (mul (add (mul t.key (pow t.nh 60) 0.4) t.glint) (sub 1 (mul 0.7 s.blend))))))
   (mask :id 27 :model hard
@@ -468,16 +493,15 @@ export const LIBRARY_SOURCE = /* lisp */ `
      (set s.n (unit (add s.n (mul 0.12 (sub (vec3 (noise3 (mul c.p 7)) 0.5 (noise3 (add (mul c.p 7) (vec3 5.1)))) (vec3 0.5)))))))
    :shade (set rgb (add (mul t.diffuse 0.9) (mul t.albedo t.key (max 0 (neg t.ndl)) 0.45) (mul t.albedo (add t.key t.fill) 0.4 (pow (div (max 0 (sub t.fresnel 0.04)) 0.96) 0.6)))))
   (fitting :id 30 :model hard
-   :desc "Packs, belts, frames and fittings (case 24, parts 4 and 10): painted metal chipped to bare (0.55, 0.56, 0.58) in small chips and fine scratches, with the enamel left intact between them."
+   :desc "Packs, belts and fittings (case 24, parts 4 and 10). Wire wool dulls the enamel. A cut shows blue-green primer and sometimes bright metal."
    :surface (do
-     (let fine (sub 1 (smoothstep 0.0015 0.008 c.footprint)))
-     (var bare (abrasion c.q c.footprint))
-     (when (gt fine 0)
-       (let chip (smoothstep 0.9 0.975 (noise3 (mul c.q 155))))
-       (set bare (max bare (mul chip fine))))
-     (set s.albedo (mul (mix s.albedo (vec3 0.55 0.56 0.58) bare) (add 0.8 (mul 0.3 (noise3 (add (mul c.q 7) (vec3 2.3)))))))
-     (set s.blend bare))
-   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.4 t.fresnel))) (mul t.fresnel t.sky (add 0.5 (mul 0.4 s.blend))) (mul t.key (pow t.nh (add 18 (mul 30 s.blend))) (add 0.15 (mul 0.25 s.blend))) (mul t.glint 0.5))))
+     (let wear (abrasion c.q c.footprint))
+     (let lacquer (mul s.albedo (add 0.8 (mul 0.3 (noise3 (add (mul c.q 7) (vec3 2.3)))))))
+     (let scourTint (mix lacquer (vec3 0.48 0.34 0.245) (mul 0.78 wear.x)))
+     (let groove (mix (vec3 0.016 0.185 0.19) (vec3 0.55 0.56 0.58) (smoothstep 0.73 0.97 wear.y)))
+     (set s.albedo (mix scourTint groove wear.y))
+     (set s.blend (max wear.x wear.y)))
+   :shade (set rgb (add (mul t.diffuse (sub 1 (mul 0.4 t.fresnel))) (mul t.fresnel t.sky (add 0.5 (mul 0.4 s.blend))) (mul t.key (pow t.nh (sub 18 (mul 7 s.blend))) (sub 0.15 (mul 0.082 s.blend))) (mul t.glint (sub 0.5 (mul 0.42 s.blend))))))
   (cloth :id 31 :model hard
    :desc "Wool and cotton (propPerson case 20: albedo x 0.78 + 0.34 wool noise, a tweed fleck 0.05; spec 0.06): matte with a fabric sheen at grazing angles (the key and fill along the rim)."
    :surface (do

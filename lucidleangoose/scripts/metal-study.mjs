@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--oblique] [--quest-pipeline] [--raw-light | --pan | --fade [--film] [--check]]]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --lamp | --phone | --distance [--oblique] [--quest-pipeline] [--raw-light | --pan | --fade [--film] [--check]]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -11,7 +11,17 @@ const shot = JSON.parse(await readFile(new URL('docs/studies/02-metal/shot.json'
 const out = process.argv[2]
 const distance = process.argv.includes('--distance')
 if (process.argv.includes('--fade') && !distance) throw Error('Use --distance --fade')
-if (distance && process.argv.includes('--turntable')) throw Error('Choose one study')
+if (['--distance', '--turntable', '--lamp', '--phone'].filter(f => process.argv.includes(f)).length > 1) throw Error('Choose one study')
+if (process.argv.includes('--phone')) {
+  shot.sizePx = [432, 540]
+  shot.tier = 'phone'
+}
+if (process.argv.includes('--lamp')) {
+  shot.sizePx = [480, 360]
+  shot.subjects.pack.targetM = [0, 1.16, -0.275]
+  shot.subjects.pack.eyeM = [0.15, 1.29, -0.715]
+  shot.lampSweep = { subject: 'pack', fps: 24, frames: 48, start: [-1.13, -0.3, -1], end: [0.46, -0.3, -1] }
+}
 if (distance) shot.sizePx = [256, 320]
 if (process.argv.includes('--turntable')) {
   shot.sizePx = [576, 720]
@@ -45,7 +55,7 @@ try {
   })
   const questPipeline = process.argv.includes('--quest-pipeline')
   if (questPipeline && !distance) throw Error('Use --distance --quest-pipeline')
-  await page.goto('https://studio.test/?offscreen' + (questPipeline ? '&tier=quest&fields=portable' : ''))
+  await page.goto('https://studio.test/?offscreen' + (questPipeline ? '&tier=quest&fields=portable' : shot.tier ? '&tier=' + shot.tier : ''))
   if (distance) {
     const { comparePack } = await import('./pack-distance.mjs')
     await comparePack(page, record, out)
@@ -101,7 +111,7 @@ async function captureStudy(page, record) {
     }
     window.capture = async ({ name, angle, frame }) => {
       const { scene, actor, model, p, pose, bones, program } = subjects[name]
-      if (frame != null) {
+      if (frame != null && spec.turntable) {
         // Rotate the skeleton and recompute the field transforms. The camera, lights and pose clock stay fixed.
         const { frames, yawDeg } = spec.turntable
         const heading = yawDeg * Math.PI / 180 * (1 - Math.cos(2 * Math.PI * frame / frames)) / 2
@@ -117,7 +127,12 @@ async function captureStudy(page, record) {
       }
       camera.position.fromArray(angle === 'turn' ? model.turnM : model.eyeM)
       camera.lookAt(...model.targetM)
-      const sun = new Vector3().fromArray(angle === 'rake' ? model.rake : model.key).normalize().toArray()
+      const direction = new Vector3().fromArray(angle === 'rake' ? model.rake : model.key)
+      if (spec.lampSweep) {
+        const { start, end, frames } = spec.lampSweep
+        direction.fromArray(start).lerp(new Vector3().fromArray(end), (1 - Math.cos(2 * Math.PI * frame / frames)) / 2)
+      }
+      const sun = direction.normalize().toArray()
       actor.fieldFleet.light = { ...spec.light, sun }
       const ch = stage.timing.channel('page')
       ch.draws.reset()
@@ -132,21 +147,24 @@ async function captureStudy(page, record) {
       if (error) throw error
       return {
         url: canvas.toDataURL(), fieldMode: stage.fieldMode, regions: actor.program.visibleGroups.length,
+        fieldPx: stage.halfFields ? [Math.ceil(width / 2), Math.ceil(height / 2)] : [width, height],
+        ...(spec.lampSweep && { sun }),
         draws: ch.draws.summary().max, triangles: ch.triangles.summary().max, uploadBytes,
       }
     }
   }, shot)
-  const jobs = shot.turntable
-    ? Array.from({ length: shot.turntable.frames + 1 }, (_, frame) => ({ name: shot.turntable.subject, angle: 'key', frame }))
+  const motion = shot.turntable ?? shot.lampSweep
+  const jobs = motion
+    ? Array.from({ length: motion.frames + 1 }, (_, frame) => ({ name: motion.subject, angle: 'key', frame }))
     : Object.keys(shot.subjects).flatMap(name => ['key', 'turn', 'rake'].map(angle => ({ name, angle })))
   for (const { name, angle, frame } of jobs) {
-    const view = frame != null ? 'turn-' + String(frame).padStart(3, '0') : angle === 'key' ? name : name + '-' + angle
+    const view = frame != null ? (shot.lampSweep ? 'lamp-' : 'turn-') + String(frame).padStart(3, '0') : angle === 'key' ? name : name + '-' + angle
     const { url, ...info } = await page.evaluate((args) => window.capture(args), { name, angle, frame })
     const png = Buffer.from(url.split(',')[1], 'base64')
     await writeFile(join(out, view + '.png'), png)
     record.frames.push({ view, ...info, sha256: createHash('sha256').update(png).digest('hex') })
     await writeFile(join(out, 'capture.json'), JSON.stringify(record, null, 2) + '\n')
     console.log(view, info)
-    if (frame === shot.turntable?.frames && frame != null && record.frames[0].sha256 !== record.frames.at(-1).sha256) throw Error('Turn did not close on its original frame')
+    if (frame === motion?.frames && frame != null && record.frames[0].sha256 !== record.frames.at(-1).sha256) throw Error('Loop did not close on its original frame')
   }
 }

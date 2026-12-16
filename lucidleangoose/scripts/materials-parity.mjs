@@ -159,6 +159,9 @@ async function swatchMode({ W, H }) {
   const { materialSource, finishId } = await import('/src/engine/materials.js')
   const env4 = { flame: [0, 0, 0, 0], beacon: [0.5, 0.6, 0.6, 1], accent: [0.86, 0.78, 0.64, 0.62], control: [4, 0.0005, 0, 0], lamp: 0, wear: 0 }
   const env5 = { flame: [0.22, 0.42, 0.72, 0], beacon: [0.52, 0.72, 0.46, 0], accent: [1.25, 1.17, 1.02, 1], control: [5, 0.0005, 0, 0], lamp: 0.4, wear: 0.2 }
+  // The default 5+ mm footprint skips fine abrasions. Sample a 12 cm radius sphere
+  // in part space too, keeping camera rays, normal, view and light unchanged.
+  const close = { ...env5, control: [5, 0.00005, 0, 0], partScale: 0.04 }
   const env0 = { flame: [2, 4, 5, 0.6], beacon: [-3, 3, 4, 0.5], accent: [0.04, 0.77, 1, 0], control: [0, 0.0005, 0, 0], lamp: 0, wear: 0 }
   const env2 = { ...env0, flame: [0, 0, 0, 0], beacon: [0, 0, 0, 0], accent: [0, 0, 0, 0], control: [2, 0.0005, 0.5, 1] }
   const env3 = { ...env2, control: [3, 0.0005, 0.5, 1] }
@@ -174,6 +177,8 @@ async function swatchMode({ W, H }) {
     ['chrome-env5', 'chrome', env5, [0.8, 0.8, 0.82, 0]],
     ['shell-env5', 'shell', env5, [0.8, 0.8, 0.82, 0]],
     ['fitting-env5', 'fitting', env5, [0.62, 0.038, 0.017, 0]],
+    ['shell-close', 'shell', close, [0.8, 0.8, 0.82, 0]],
+    ['fitting-close', 'fitting', close, [0.62, 0.038, 0.017, 0]],
     ['rubber-env5', 'rubber', env5, [0.06, 0.06, 0.06, 0]],
     ['lamp-env5', 'lamp', env5, [1, 0.9, 0.7, 1]],
     ['scale-env0', 'scale', env0, [0.3, 0.5, 0.25, 0]],
@@ -213,7 +218,7 @@ struct U { finish:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,
  let p=ro+t*rd;
  let n=normalize(p-vec3f(0.,3.,0.));
  let env=u.control.x;
- let c=Ctx(p,p-vec3f(0.,3.,0.),p,vec4f(0.,0.,0.,1.),-rd,n,m_unit(u.beacon.xyz),select(0.,u.beacon.w,env==4.),t*u.control.y,u.control.w,u.pose.y,env,0.,p,vec4f(0.,0.,0.,1.));
+ let c=Ctx(p,p-vec3f(0.,3.,0.),p*u.finish.y-vec3f(0.,u.finish.z,0.),vec4f(0.,0.,0.,1.),-rd,n,m_unit(u.beacon.xyz),select(0.,u.beacon.w,env==4.),t*u.control.y,u.control.w,u.pose.y,env,0.,p,vec4f(0.,0.,0.,1.));
  return vec4f(m_surfaceColor(c,u.paint,u.finish.x,Light(u.flame,u.beacon,u.accent,u.control,u.pose.x)).rgb,1.);
 }`
   const glsl = `#version 300 es
@@ -233,7 +238,7 @@ void main(){
  vec3 p=ro+t*rd;
  vec3 n=normalize(p-vec3(0.,3.,0.));
  float env=control.x;
- Ctx c=Ctx(p,p-vec3(0.,3.,0.),p,vec4(0.,0.,0.,1.),-rd,n,m_unit(beacon.xyz),env==4.?beacon.w:0.,t*control.y,control.w,pose.y,env,0.,p,vec4(0.,0.,0.,1.));
+ Ctx c=Ctx(p,p-vec3(0.,3.,0.),p*finish.y-vec3(0.,finish.z,0.),vec4(0.,0.,0.,1.),-rd,n,m_unit(beacon.xyz),env==4.?beacon.w:0.,t*control.y,control.w,pose.y,env,0.,p,vec4(0.,0.,0.,1.));
  color=vec4(m_surfaceColor(c,paint,finish.x,Light(flame,beacon,accent,control,pose.x)).rgb,1.);
 }`
   // WebGPU
@@ -282,7 +287,8 @@ void main(){
   const out = []
   for (const [name, finish, L, paint] of jobs) {
     const id = finishId(finish)
-    const data = new Float32Array([id, 0, 0, 0, ...L.flame, ...L.beacon, ...L.accent, ...L.control, L.lamp, L.wear, 0, 0, ...paint])
+    const finishParams = [id, L.partScale ?? 1, 3 * (L.partScale ?? 0), 0]
+    const data = new Float32Array([...finishParams, ...L.flame, ...L.beacon, ...L.accent, ...L.control, L.lamp, L.wear, 0, 0, ...paint])
     device.queue.writeBuffer(ubuf, 0, data)
     const enc = device.createCommandEncoder()
     const pass = enc.beginRenderPass({ colorAttachments: [{ view: tex.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] })
@@ -300,7 +306,7 @@ void main(){
     gl.viewport(0, 0, W, H)
     gl.useProgram(prog)
     const set = (k, v) => gl.uniform4fv(gl.getUniformLocation(prog, k), v)
-    set('finish', [id, 0, 0, 0])
+    set('finish', finishParams)
     set('flame', L.flame)
     set('beacon', L.beacon)
     set('accent', L.accent)
