@@ -84,6 +84,87 @@
    "n": 150
   },
   {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 27.58,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 26.47,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 26.81,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 25.02,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 25.62,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 31.85,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 33.56,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 30.66,
+   "n": 150
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 31.51,
+   "n": 150
+  },
+  {
    "judge": "moonshine-base",
    "cond": "clean",
    "voice": "man",
@@ -442,6 +523,78 @@
    "label": "consonants",
    "wer": 20.67,
    "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 24.08,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 23.83,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 21.69,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 22.37,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 28.35,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 28.1,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 25.28,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 25.19,
+   "n": 150
   }
  ],
  "diffs": [
@@ -522,6 +675,136 @@
    "z": -1.69,
    "worse_sent": 16,
    "better_sent": 27
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "voice": "woman",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": -0.68,
+   "se": 0.65,
+   "z": -1.05,
+   "worse_sent": 15,
+   "better_sent": 22
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "0c86691e",
+   "change": "net: 8c2faeed -> 0c86691e",
+   "diff": 1.11,
+   "se": 0.85,
+   "z": 1.31,
+   "worse_sent": 34,
+   "better_sent": 29
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": 0.34,
+   "se": 0.69,
+   "z": 0.5,
+   "worse_sent": 18,
+   "better_sent": 16
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -1.79,
+   "se": 0.84,
+   "z": -2.13,
+   "worse_sent": 14,
+   "better_sent": 27
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": 0.6,
+   "se": 0.93,
+   "z": 0.64,
+   "worse_sent": 30,
+   "better_sent": 29
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "0c86691e",
+   "change": "net: 8c2faeed -> 0c86691e",
+   "diff": -0.85,
+   "se": 1.25,
+   "z": -0.68,
+   "worse_sent": 34,
+   "better_sent": 37
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": 1.71,
+   "se": 0.88,
+   "z": 1.94,
+   "worse_sent": 39,
+   "better_sent": 27
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -2.9,
+   "se": 0.81,
+   "z": -3.58,
+   "worse_sent": 15,
+   "better_sent": 40
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": 0.85,
+   "se": 0.78,
+   "z": 1.09,
+   "worse_sent": 29,
+   "better_sent": 15
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "0c86691e",
+   "change": "net: 8c2faeed -> 0c86691e",
+   "diff": -0.34,
+   "se": 1.2,
+   "z": -0.28,
+   "worse_sent": 40,
+   "better_sent": 38
   },
   {
    "judge": "moonshine-base",
@@ -1042,14 +1325,118 @@
    "z": -0.76,
    "worse_sent": 25,
    "better_sent": 33
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": -0.26,
+   "se": 0.95,
+   "z": -0.27,
+   "worse_sent": 16,
+   "better_sent": 23
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -2.13,
+   "se": 1.06,
+   "z": -2.02,
+   "worse_sent": 15,
+   "better_sent": 32
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": 0.68,
+   "se": 1.31,
+   "z": 0.52,
+   "worse_sent": 32,
+   "better_sent": 26
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "0c86691e",
+   "change": "net: 8c2faeed -> 0c86691e",
+   "diff": -1.71,
+   "se": 1.43,
+   "z": -1.19,
+   "worse_sent": 29,
+   "better_sent": 43
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": -0.26,
+   "se": 0.94,
+   "z": -0.27,
+   "worse_sent": 15,
+   "better_sent": 22
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -2.82,
+   "se": 1.07,
+   "z": -2.64,
+   "worse_sent": 10,
+   "better_sent": 26
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": -0.09,
+   "se": 1.07,
+   "z": -0.08,
+   "worse_sent": 19,
+   "better_sent": 14
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "tel",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "0c86691e",
+   "change": "net: 8c2faeed -> 0c86691e",
+   "diff": -3.16,
+   "se": 1.31,
+   "z": -2.42,
+   "worse_sent": 23,
+   "better_sent": 38
   }
  ],
  "summary": [
   {
    "voice": "man",
    "change": "voice source",
-   "cells": 6,
-   "mean_diff": -0.01,
+   "cells": 8,
+   "mean_diff": 0.0,
    "worst_z": 0.92,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -1057,17 +1444,17 @@
   {
    "voice": "man",
    "change": "tube losses",
-   "cells": 6,
-   "mean_diff": -1.04,
+   "cells": 8,
+   "mean_diff": -1.27,
    "worst_z": -0.56,
    "cells_worse_2se": 0,
-   "cells_better_2se": 1
+   "cells_better_2se": 3
   },
   {
    "voice": "man",
    "change": "consonants",
-   "cells": 6,
-   "mean_diff": -0.31,
+   "cells": 8,
+   "mean_diff": -0.08,
    "worst_z": 1.03,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -1075,8 +1462,8 @@
   {
    "voice": "man",
    "change": "net: 8c2faeed -> 0c86691e",
-   "cells": 6,
-   "mean_diff": -1.36,
+   "cells": 8,
+   "mean_diff": -1.34,
    "worst_z": -0.51,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
@@ -1084,8 +1471,8 @@
   {
    "voice": "woman",
    "change": "voice source",
-   "cells": 6,
-   "mean_diff": 0.78,
+   "cells": 8,
+   "mean_diff": 0.77,
    "worst_z": 3.24,
    "cells_worse_2se": 2,
    "cells_better_2se": 0
@@ -1093,29 +1480,29 @@
   {
    "voice": "woman",
    "change": "tube losses",
-   "cells": 6,
-   "mean_diff": -1.08,
+   "cells": 8,
+   "mean_diff": -1.53,
    "worst_z": -0.86,
    "cells_worse_2se": 0,
-   "cells_better_2se": 0
+   "cells_better_2se": 2
   },
   {
    "voice": "woman",
    "change": "consonants",
-   "cells": 5,
-   "mean_diff": 0.04,
-   "worst_z": 0.99,
+   "cells": 8,
+   "mean_diff": 0.03,
+   "worst_z": 1.09,
    "cells_worse_2se": 0,
    "cells_better_2se": 0
   },
   {
    "voice": "woman",
    "change": "net: 8c2faeed -> 0c86691e",
-   "cells": 5,
-   "mean_diff": -0.68,
-   "worst_z": 0.34,
+   "cells": 8,
+   "mean_diff": -0.72,
+   "worst_z": 1.31,
    "cells_worse_2se": 0,
-   "cells_better_2se": 0
+   "cells_better_2se": 1
   }
  ]
 }
