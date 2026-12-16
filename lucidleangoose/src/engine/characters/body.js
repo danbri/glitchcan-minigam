@@ -380,9 +380,11 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const whole = all ? (all.dir > 0 ? Math.max(0.002, all.g) : -Math.max(0.002, all.g)) : 0
     for (const p of system.people) {
       if (p.want !== p.dl) {
-        // a new level: the old one fades out (a fade under way restarts from the level drawn now)
-        p.fl = p.dl
+        // At zero progress only the outgoing level has appeared. Keep
+        // that source if the camera turns back or skips a level.
+        if (!p.fl || p.fa > 0) p.fl = p.dl
         p.dl = p.want
+        if (p.dl === p.fl) p.fl = null
         p.fa = p.fl && p.dl ? 0 : 1
       } else if (p.fa < 1) p.fa = Math.min(1, p.fa + dt / FADE)
       if (p.fa >= 1) p.fl = null
@@ -400,6 +402,9 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
       for (let side = 0; side < 2; side++) {
         const level = side === 0 ? p.dl : p.fl
         if (!level || (all && side === 1)) continue
+        // Zero is the shader code for a fully visible surface. Keep the
+        // new slot reserved, but submit it only once its share is positive.
+        if (!all && side === 0 && a === 0) continue
         const code = all ? whole : p.fl ? (side === 0 ? a : -a) : 0
         if (level === 'near' || level === 'mid') writeSlot(level, p.sdf[level], p, code)
         else {
@@ -487,7 +492,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     // the people's contact shadows: under everyone drawn near, mid or far (dots are too small to need one)
     let ns = shadows.length
     for (const p of system.people) {
-      const lv = p.dl ?? p.lod
+      const lv = p.fl && p.fa === 0 && !all ? p.fl : (p.dl ?? p.lod)
       if (p.indoors || !(lv === 'near' || lv === 'mid' || lv === 'far')) continue
       const r = (p.rKind ?? p.r ?? 0.25) * 2.6 + 0.15 * (p.w?.carry ?? 0)
       const lag = lv === 'far' ? p.acc ?? 0 : 0

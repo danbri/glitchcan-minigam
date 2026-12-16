@@ -256,3 +256,36 @@ test('The far and dot chest reaches inside both the head and the suit helmet wit
     }
   }
 })
+
+test('the first frame of a crowd fade draws only the previous level, including an immediate return', () => {
+  const sys = line(1)
+  for (let f = 0; f < 10; f++) sys.update(1 / 60, { eye: [0, 1.7, -3] })
+  const p = sys.people[0], bodies = createBodies(sys)
+  p.indoors = false
+  p.lastPose = 0
+  const show = (lod, dt = 1 / 72) => {
+    p.lod = lod
+    return bodies.update({ dt })
+  }
+  for (const [from, to] of [['near', 'mid'], ['mid', 'far'], ['far', 'dot'], ['dot', 'far'], ['far', 'mid'], ['mid', 'near']]) {
+    show('hidden')
+    assert.equal(show(from)[from], 1)
+    const c = show(to)
+    assert.equal(c.fading, 1)
+    assert.equal(c[from], 1)
+    assert.equal(c[to], 0, from + ' to ' + to)
+    assert.equal(show(to, 0)[to], 0, 'a paused fade keeps the same image')
+    assert.equal(show(from).fading, 0, 'return before an incoming pixel appeared')
+    assert.equal(c[from], 1)
+    assert.equal(c[to], 0)
+    show(to)
+    show(to, FADE / 2)
+    assert.equal(c[from], 1)
+    assert.equal(c[to], 1)
+    show(to, FADE / 2)
+    assert.equal(c[from], 0)
+    assert.equal(c[to], 1)
+    assert.equal(c.fading, 0)
+  }
+  bodies.dispose()
+})
