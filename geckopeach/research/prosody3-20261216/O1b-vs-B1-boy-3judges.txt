@@ -1,0 +1,7 @@
+== boy  mean +0.14 ± 0.27 (6 cells)  cells FAIL  UTMOS22 3.234 -> 3.259 (+0.025 ± 0.001)
+  parakeet clean  15.0 ->  14.8   -0.3 ± 0.5
+  parakeet tel    22.6 ->  24.3   +1.7 ± 0.8  WORSE>2SE
+  moonshin clean  30.8 ->  30.6   -0.3 ± 0.6
+  moonshin tel    42.2 ->  42.0   -0.2 ± 1.0
+  hubert-l clean  27.5 ->  27.4   -0.1 ± 0.4
+  hubert-l tel    32.2 ->  32.1   -0.1 ± 0.6
