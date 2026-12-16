@@ -116,6 +116,15 @@ export const CONS_KNOBS = {
   alvStopPkDb: 12,
   alvStopLp: 20000,
   velFrontPk: 2800, velFrontPkDb: 3, velFrontLp: 4500,
+  // Fricatives and glides (CMU ARCTIC bdl/slt; the skill, "Fricatives and glides").
+  lipJet: 0, // 1: a lip jet's pressure drop and noise are taken at the lips (two orifices in series), radiated outside
+  // /f/ alone (/v/ keeps fHz and ld*): source corner, peak (Hz, dB) and second corner.
+  fCornerHz: 9000, fPk: 6000, fPkDb: 0, fLp: 6000,
+  hDur: 1, // duration factor of /h/
+  shLipLen: 0.1, // lip protrusion (lipLen) of /sh zh ch jh/
+  sibExp: 1, // /s z/ source peak (alvPk) scales as fricScale^sibExp (voices.js fricScale: woman 1.15)
+  fGain: 1, vGain: 1, sGain: 1, zGain: 1, // gain factors of /f v s z/ (times CONS gain)
+  alvStopPk: 3800, // peak of the /t d/ release noise (was alvPk, shared with /s z/)
   vStopExpand: 0.8, // (harness run man-judgement16, 2026-12-16; was 0.6) voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
 }
 export const CONS_KNOB_RANGES = {
@@ -179,6 +188,8 @@ export const CONS_KNOB_RANGES = {
   affrDur: [0.8, 1.6],
   affrTail: [0, 0.04],
   vStopExpand: [0, 0.9],
+  lipJet: [0, 1],
+  fCornerHz: [1000, 14000], fPk: [2000, 9000], fPkDb: [-12, 18], fLp: [2000, 20000], sibExp: [0.5, 3], shLipLen: [0.04, 0.16], hDur: [0.7, 2], fGain: [0.2, 3], vGain: [0.2, 3], sGain: [0.2, 3], zGain: [0.2, 3], alvStopPk: [2500, 9000],
   wallHz: [100, 600],
   wallPoles: [1, 6],
   pGain: [0.1, 2],
