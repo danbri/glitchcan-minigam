@@ -164,3 +164,36 @@ ranges overlap. All nine motion hashes for each actor set agree in Chromium.
 The three new Node hashes also match those recorded in
 [the segment test](anatomy-segments-20261216.json). Compare hashes within
 one runtime. Chromium and Node produced different hashes.
+
+### The same street at different loads
+
+Three six-cell Canary Wharf censuses used Chromium 156.0.8078.79 and
+the Quest settings at 480 × 300. From the folder for each revision, run
+
+```sh
+export CHROMIUM=/usr/bin/chromium MOGLOB_DIR=/workspace/moglob LONDAT_DIR=/workspace/londat
+node scripts/bench.mjs --census --only cw-street --tiers quest --settle-cap 600 \
+  --verbose --frames 8 --samples --trace-anatomy
+```
+
+The first run at 994a206 predates the counter. Omit `--trace-anatomy`
+there. There are **three different windows** per run. After the eight
+draw counts come four CPU frames, then four heap profile frames. Use
+`alloc.anatomy_frames` for the last window. A new solver may already have
+taken many preparation steps. Count only positive changes for solvers
+seen in consecutive frames. `unseen` counts the rest.
+
+| Run | Active walkers in each heap frame | Walker steps confirmed | Sample in anatomy, KiB/frame | All sampled KiB/frame | Maximum triangles in draw window |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [994a206](perf-census-20261216/alloc-994a206-cw-street.json) | unknown | unknown | 1,708.67 | 4,727.9 | 598,532 |
+| [804d776](perf-census-20261216/alloc-804d776-cw-street.json) | 1 + one new, 2, 2, 2 | 420 | 2,992.75 | 8,212.0 | 456,685 |
+| [95b2a58](perf-census-20261216/alloc-95b2a58-cw-street.json) | 1, 1, 0, 0 | 120 | 1,748.75 | 4,668.9 | 598,604 |
+
+All three had no page errors or count violations. Crumble advanced by 144
+steps on each traced frame. The last heap window alone moved from two
+active walkers to none across these runs. The wing code also varied from
+2,157 to 532 KiB/frame. These are 16 KiB samples mapped to the production
+sources. The counts explain why the fall in total bytes cannot be credited
+to the segment change. Use the matched Chromium workloads above for the
+decision. To claim savings in the street, first replay the same walking,
+flight and contact states for the same number of solver steps.
