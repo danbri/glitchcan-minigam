@@ -98,6 +98,8 @@ export async function comparePack(page, record, out) {
     }
     return shot
   }, { spec: record.shot, ipd, meshScale, oblique })
+  if (process.argv.includes('--quest-pipeline') && (setup.fieldMode !== 'portable' || !setup.halfFields))
+    throw Error('Expected the portable half-resolution field pipeline')
   record.setup = { ...setup, threshold }
   if (process.argv.includes('--pan')) {
     const { measureMotion } = await import('./pack-motion.mjs')

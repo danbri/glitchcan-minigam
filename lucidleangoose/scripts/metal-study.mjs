@@ -1,5 +1,5 @@
 // Capture two near SDF characters using the field stage and the crowd's own programs.
-// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--oblique] [--raw-light | --pan | --fade [--film] [--check]]]
+// CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs <output directory> [--turntable | --distance [--oblique] [--quest-pipeline] [--raw-light | --pan | --fade [--film] [--check]]]
 import { chromium } from 'playwright'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -43,7 +43,9 @@ try {
     const file = new URL((p.startsWith('/lucid/core/') ? '..' : '.') + p, root)
     return r.fulfill({ contentType: 'application/javascript', body: await readFile(file) })
   })
-  await page.goto('https://studio.test/?offscreen')
+  const questPipeline = process.argv.includes('--quest-pipeline')
+  if (questPipeline && !distance) throw Error('Use --distance --quest-pipeline')
+  await page.goto('https://studio.test/?offscreen' + (questPipeline ? '&tier=quest&fields=portable' : ''))
   if (distance) {
     const { comparePack } = await import('./pack-distance.mjs')
     await comparePack(page, record, out)
