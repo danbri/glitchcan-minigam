@@ -30,3 +30,6 @@ runs/S6 mos
 runs/M1 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S5.json man
 runs/M1 whisper-small
 runs/M1 hubert-large
+runs/M2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S6.json man
+runs/M2 whisper-small
+runs/M2 hubert-large

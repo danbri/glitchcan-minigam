@@ -36,3 +36,7 @@ runs/W3 mos
 runs/M1 parakeet-tdt
 runs/M1 moonshine-base
 runs/M1 mos
+runs/M2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S6.json man
+runs/M2 parakeet-tdt
+runs/M2 moonshine-base
+runs/M2 mos
