@@ -109,7 +109,7 @@ export const RED_FOX = Object.freeze({
 // The stance contact (anatomy.js body.contact.solve: a planted paw holds in the world, the stance legs carry the
 // weight through their joints and muscles, the swing follows a planned path); false: the older penalty springs.
 // Values measured with scripts/fox-slip.mjs --sim (docs/ground-contact-20261216.md; skill whole-body, "Stance contact")
-export const FOX_SOLVE = Object.freeze({ soft: { k: 20, c: 4 }, trunkDamping: 10, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
+export const FOX_SOLVE = Object.freeze({ iterations: 3, soft: { k: 20, c: 4 }, trunkDamping: 10, reflex: 0.5, null: 0.3, swing: true, profile: 1, press: 0 })
 
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
 // limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
