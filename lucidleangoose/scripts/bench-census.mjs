@@ -696,6 +696,42 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
   return result
 }
 
+// Per address, a first write has no previous CPU value. Keep it out of
+// both the changed and the unchanged columns, even on the first frame.
+export function fieldWriteTotals(frames) {
+  const byBuffer = new Map()
+  for (const frame of frames) for (const [id, r] of Object.entries(frame)) {
+    if (!byBuffer.has(id)) byBuffer.set(id, {
+      id, stride: r.stride, capacity: r.capacity, writes: 0, rows: 0,
+      first: 0, changed: 0, same: 0, bytes: 0, vectors: Array(r.vectors.length).fill(0),
+    })
+    const b = byBuffer.get(id)
+    b.bytes += 4 * r.stride * r.rows
+    b.same += r.rows - r.changed - r.first
+    for (const key of ['writes', 'rows', 'first', 'changed']) b[key] += r[key]
+    r.vectors.forEach((n, j) => { b.vectors[j] += n })
+  }
+  return [...byBuffer.values()].sort((a, b) => b.bytes - a.bytes)
+}
+
+function fieldTable(r) {
+  const frames = r.gpu?.field_records
+  if (!frames?.length) return []
+  return [
+    '## Field writes · ' + r.scenario + ' · ' + r.tier + ' · ' + frames.length + ' frames',
+    '',
+    'Changes compare CPU writes to the same address. A later GPU skinning pass can modify that address.',
+    '',
+    '| Buffer | Record | Capacity | Calls | Bytes | First | Changed | Same | Changed vectors in storage order |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |',
+    ...fieldWriteTotals(frames).map(b => [
+      '', b.id, b.stride === 8 ? 'Rest' : 'Pose', b.capacity, b.writes, b.bytes,
+      b.first, b.changed, b.same, b.vectors.join(' / '), '',
+    ].join(' | ').trim()),
+    '',
+  ]
+}
+
 /** Markdown of a census file: one row per scenario and tier, then the over-budget lines. */
 export function censusMarkdown(file) {
   const head =
@@ -719,6 +755,7 @@ export function censusMarkdown(file) {
     '',
     ...(over.length ? over : ['- none']),
     '',
+    ...file.results.flatMap(fieldTable),
   ].join('\n')
 }
 

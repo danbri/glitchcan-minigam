@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
+import { fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -168,6 +168,13 @@ test('field trace compares row contents per buffer with byte offsets and float s
   assert.deepEqual(b[1].vectors, [1, 1, 0, 0, 0, 1])
   assert.equal(b[2].first, 3)
   assert.equal(b[3].stride, 8)
+  const summary = fieldWriteTotals([a, {}, b])
+  assert.deepEqual(summary[0], {
+    id: '1', stride: 24, capacity: 5, writes: 2, rows: 6, first: 3, changed: 2, same: 1,
+    bytes: 576, vectors: [1, 1, 0, 0, 0, 1],
+  })
+  assert.equal(summary[1].first, 3)
+  assert.equal(summary[2].bytes, 32)
   assert.equal(calls, 5)
   C.stopFieldTrace()
   assert.equal(GPUQueue.prototype.writeBuffer, write)
