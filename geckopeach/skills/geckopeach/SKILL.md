@@ -512,6 +512,24 @@ guard/objective config: `harness/README.md`, "Naturalness judges (MOS)". Table: 
   not reachable here, huggingface.co is).
 - Level: predictors see -26 dBFS active level. UTMOS22 ONNX takes one clip per call (no padding mask).
 
+### Harness run 2: man, 16 judgement-set knobs (2026-12-16) - ADOPTED as defaults
+
+Record: docs/geckopeach-20261215.md, "Harness run: man voice, 16 judgement-set knobs"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md).
+Config `harness/examples/man-judgement16.yaml`; check `python3 -m geckopeach.harness.fourjudge RUN [--voices ..]
+[--judges ..] [--augments ..] [--mos utmos22|none]` (start knobs against the final ES mean on HELDOUT + HELDOUT2,
+paired-bootstrap SE per judge x condition, the four-judge rule and a UTMOS guard; writes RUN-fourjudge/fourjudge.json).
+- Loop: ES, 18 generations x 7 candidates, 3 TRAIN sentences, judges Parakeet + Whisper small.en + Moonshine,
+  conditions clean / tel / reverb:0.6 / pink:15 / stretch:1.05, crest gate on (none rejected). 1 h 45 min on 4 shared cores.
+- Held-out was never used for selection (the gate set in the config is 6 TRAIN sentences; the final mean is taken).
+- Man held-out, 4 judges x 5 conditions: mean -0.040 WER, worst cell +0.005 (+0.2 SE); HuBERT (not in the loop)
+  -0.05 to -0.10. UTMOS22 +0.042 +- 0.018. Woman/boy/girl (Parakeet, Whisper; clean, tel): mean -0.021, worst +1.3 SE.
+- Moves: burstGain 0.5>0.59, stopRelease 1>0.87, vot 0.065>0.047, codaNoise 0.05>0.025, closureLead 0.02>0.04,
+  nasalGain 0.5>0.9, velumLead 0.05>0.03, initLead 0.06>0.068, vStopExpand 0.6>0.8, breathiness 1>0.3, viscAt
+  0.45>0.33, vowelSpeed 1>1.38, accent 0.8>1.37, accentStep 0.88>1, declination 2.5>2.1, microprosody 0.6>0.73.
+  Seven ended at a bound of the run's range; the owner has not listened yet.
+- Not in this run (kept fixed): measured knobs, fricative and glide knobs, vowel durations (rate is a reward hack).
+
 ## Acoustics (2026-12-15)
 
 `ACOUSTIC` in `src/tract-core.js` and `LARYNX` in `src/articulators.js`; transfer.js and the WGSL in gpu-fit.js read the

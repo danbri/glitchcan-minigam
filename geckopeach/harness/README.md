@@ -315,6 +315,6 @@ the start, and the final mean failed the safety gate. Two generations are a plum
 
 `config.py` experiment files, knob resolution · `sentences.py` Harvard sets (also used by `tools/tune.py`) ·
 `render.py` render workers and cache · `evaluate.py` jobs, judge pool, aggregation · `safety.py` check.mjs gate ·
-`search.py` optimisers · `runner.py` plan, work, merge, state · `report.py` · `__main__.py` command line ·
+`search.py` optimisers · `runner.py` plan, work, merge, state · `report.py` · `fourjudge.py` (held-out four-judge rule + UTMOS guard for a finished run) · `__main__.py` command line ·
 `judges.py` judges · `mos.py` naturalness judges (MOS) · `augment.py` degradations · `text.py` normalising and WER · `audio.py` 16 kHz I/O · `data.py` reference clips (LibriSpeech dummy, eSpeak NG) · `selftest.py` calibration table · `backends.py`, `_stub_*.py` · `Dockerfile` · `ci/geckopeach-tune.yml.template`. Engine side (in `tools/`):
 `knobs.mjs` (knob tables, used by render-batch.mjs and check.mjs), `check.mjs --knobs/--only/--json`.

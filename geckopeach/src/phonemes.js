@@ -35,11 +35,11 @@ export const MIN_DUR = { vowel: 0.55, cons: 0.7 }
 // has its own copy of the module, so set knobs there through the engine.
 export const CONS_KNOBS = {
   fricGain: 0.7, // supraglottal turbulence (frication) source scale
-  burstGain: 0.5, // release transient scale
+  burstGain: 0.59, // release transient scale (harness run man-judgement16, 2026-12-16; was 0.5)
   aspGain: 0.5, // turbulence at an abducted glottis (aspiration, /h/)
   outsideGain: 0.9, // noise of a jet out of the lips (/f v/, /p b/ release), radiated directly
   nonSibGain: 1, // multiplies the CONS gain of /f v th dh/
-  stopRelease: 1, // multiplies the release frication of stops (CONS .release)
+  stopRelease: 0.87, // (harness run man-judgement16, 2026-12-16; was 1) multiplies the release frication of stops (CONS .release)
   glottisSpan: 0.26, // cm^2 of glottal opening added at full abduction
   fillTau: 0.009, // s * sqrt(cm^2): oral pressure build-up behind a closure, / sqrt(Ag)
   sHz: 8000, // turbulence source corner, alveolar (/s z t d/)
@@ -47,15 +47,15 @@ export const CONS_KNOBS = {
   fHz: 9000, // labiodental and dental (/f v th dh/)
   kHz: 4000, // velar (/k g/); palatal is the mean of kHz and shHz
   pHz: 1500, // labial (/p b/)
-  vot: 0.065, // s, voice onset time of an aspirated stop
-  codaNoise: 0.05, // s of release noise and aspiration after a final obstruent
+  vot: 0.047, // s, voice onset time of an aspirated stop (harness run man-judgement16, 2026-12-16; was 0.065)
+  codaNoise: 0.025, // (harness run man-judgement16, 2026-12-16; was 0.05) s of release noise and aspiration after a final obstruent
   codaAbduct: 0.6, // glottal opening at a final voiceless release (0..1)
   fricLead: 0.03, // s: a fricative's constriction forms this long before its noise
   teethArea: 0.6, // cm^2, gap at the incisors in front of a sibilant or /t d/
   sLips: 0.9, // cm, least lip opening during /s z/
   preVoiceless: 0.9, // vowel duration factor before a voiceless obstruent in the same word (CMU ARCTIC bdl, not phrase-final: 0.92; was 0.7, Klatt's citation value)
-  closureLead: 0.02, // s: stop and nasal closing gestures start this early (x1.5 velar)
-  nasalGain: 0.5, // sound radiated from the nostrils
+  closureLead: 0.04, // (harness run man-judgement16, 2026-12-16; was 0.02) s: stop and nasal closing gestures start this early (x1.5 velar)
+  nasalGain: 0.9, // sound radiated from the nostrils (harness run man-judgement16, 2026-12-16; was 0.5)
   // Voice bar: the glottal source radiated through the walls in a closure, low-passed by the tissue (wallPoles
   // one-pole sections at wallHz). CMU ARCTIC bdl /b d g/ closures: 0-400 Hz -14 to -25 dB re the vowel, 700-1500 Hz
   // -52 to -64 dB; one pole at 250 Hz gave -23 to -28 and -46 to -51 (heard as /t/; louder, as a nasal). Skill: "Stops".
@@ -84,11 +84,11 @@ export const CONS_KNOBS = {
   hLead: 0.04,
   openGlottisR: 0.9, // reflection at the glottal end at full abduction (0.9 = as adducted)
   relFric: 0.7, // share of the VOT of an aspirated stop with release frication at the place (then glottal only)
-  velumLead: 0.05, // s: the velum starts to close this long before a nasal ends when an obstruent follows
+  velumLead: 0.03, // (harness run man-judgement16, 2026-12-16; was 0.05) s: the velum starts to close this long before a nasal ends when an obstruent follows
   aspHz: 2500, // Hz, centre of the glottal turbulence source band (/h/, stop aspiration)
   aspBw: 3000, // Hz, its bandwidth
   aspLp: 20000, // Hz, second-order low-pass on it (20000: off)
-  initLead: 0.06, // s: lead of a phrase-initial stop, nasal or fricative gesture (made in the silence before)
+  initLead: 0.068, // (harness run man-judgement16, 2026-12-16; was 0.06) s: lead of a phrase-initial stop, nasal or fricative gesture (made in the silence before)
   velFront: 1, // share of the way from velar to palatal for /k g ng/ next to a front vowel
   // Turbulence source shaping per place, after the corner (src/tract-core.js VoiceCore): a peaking filter
   // (centre Hz, gain dB, shared Q) and a second low-pass corner (Hz). Fitted by inverse filtering: the real
@@ -116,7 +116,7 @@ export const CONS_KNOBS = {
   alvStopPkDb: 12,
   alvStopLp: 20000,
   velFrontPk: 2800, velFrontPkDb: 3, velFrontLp: 4500,
-  vStopExpand: 0.6, // voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
+  vStopExpand: 0.8, // (harness run man-judgement16, 2026-12-16; was 0.6) voiced stop closure: oral pressure capped at (1 - this) of lung pressure (cavity expansion)
 }
 export const CONS_KNOB_RANGES = {
   fricGain: [0.25, 4],

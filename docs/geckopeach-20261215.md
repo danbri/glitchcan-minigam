@@ -1273,3 +1273,115 @@ Harness: `naturalness` in the experiment file uses a MOS predictor as a guard (`
 falls more than `max_drop` under the mean's ranks worst; the heldout gate will not adopt a MOS drop) or as a second
 objective (`mode: objective`: score = WER + weight x (5 - MOS) / 4). Guide: geckopeach/harness/README.md,
 "Naturalness judges (MOS)" (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/harness/README.md).
+
+## Harness run: man voice, 16 judgement-set knobs (2026-12-16)
+
+Owner direction: knob twiddling with no AI in the loop, many judges, many distortions, so that no one recogniser is
+fitted. Config: `geckopeach/harness/examples/man-judgement16.yaml`
+(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/harness/examples/man-judgement16.yaml).
+Held-out check: `python3 -m geckopeach.harness.fourjudge RUN` (`geckopeach/harness/fourjudge.py`).
+
+- Knobs (16): defaults set by judgement, not by a measurement against real speech. Left out: every measured knob
+  (place shaping `*Pk*`, `*Lp`, voice bar `wall*`, `pGain`, affricates, prominence `prom*`/`effort*`/`dur*`/`reduce*`,
+  `VOWEL_KNOBS`, `GESTURE_KNOBS`), all fricative and glide knobs (another session edits them), and vowel durations
+  (the judges prefer slow speech: a rate change is not a voice fix). Ranges: the `knobs.ranges` in the config.
+- Judges in the loop: Parakeet-TDT, Whisper small.en, Moonshine base (weight 1 each). Distortions: `clean`, `tel`
+  (8 kHz mu-law band), `reverb:0.6` (synthetic room, RT60 0.6 s), `pink:15` (15 dB SNR), `stretch:1.05` (WSOLA).
+- Search: group-relative ES (`es`), 18 generations, 6 candidates (3 antithetic pairs) + the mean, 3 TRAIN sentences
+  per generation (common random numbers), sigma 0.15 decaying 0.97, lr 0.3, seed 7. Safety gate on (`reject`,
+  check.mjs stability, crest limit 20 - 1 dB): no candidate was rejected (max crest 14.8 dB).
+- Selection: none on held-out. The config's gate set is 6 TRAIN sentences; the result is the final ES mean.
+  HELDOUT + HELDOUT2 (30 sentences) were scored only once, at the end, with four judges (HuBERT-large added, never
+  in the loop) and UTMOS22 (naturalness guard, coordinator request).
+- Cost: 4 shared cores (load average 8-10, other sessions), nice 10. 270-470 s per generation (about 100 s of
+  check.mjs, the rest judging 315 jobs at 0.8-0.9 s each); 18 generations 1 h 45 min; held-out evaluation
+  about 40 min (man) and 25 min (other voices).
+
+Generation log (minibatch scores; each generation has other sentences, so rows are not comparable):
+
+    gen   0  mean 0.325  group 0.298  best 0.275  rejected 0  crest max 14.7 dB
+    gen   1  mean 0.222  group 0.263  best 0.220  rejected 0  crest max 14.4 dB
+    gen   2  mean 0.307  group 0.277  best 0.265  rejected 0  crest max 14.4 dB
+    gen   3  mean 0.202  group 0.188  best 0.169  rejected 0  crest max 14.6 dB
+    gen   4  mean 0.163  group 0.150  best 0.139  rejected 0  crest max 14.8 dB
+    gen   5  mean 0.161  group 0.150  best 0.125  rejected 0  crest max 14.6 dB
+    gen   6  mean 0.166  group 0.179  best 0.145  rejected 0  crest max 14.5 dB
+    gen   7  mean 0.198  group 0.194  best 0.167  rejected 0  crest max 14.5 dB
+    gen   8  mean 0.132  group 0.155  best 0.127  rejected 0  crest max 14.6 dB
+    gen   9  mean 0.231  group 0.218  best 0.199  rejected 0  crest max 14.8 dB
+    gen  10  mean 0.112  group 0.119  best 0.100  rejected 0  crest max 14.7 dB
+    gen  11  mean 0.258  group 0.267  best 0.244  rejected 0  crest max 14.7 dB
+    gen  12  mean 0.187  group 0.182  best 0.132  rejected 0  crest max 14.6 dB
+    gen  13  mean 0.130  group 0.131  best 0.118  rejected 0  crest max 14.6 dB
+    gen  14  mean 0.083  group 0.103  best 0.092  rejected 0  crest max 14.7 dB
+    gen  15  mean 0.133  group 0.164  best 0.156  rejected 0  crest max 14.6 dB
+    gen  16  mean 0.142  group 0.149  best 0.118  rejected 0  crest max 14.4 dB
+    gen  17  mean 0.160  group 0.159  best 0.145  rejected 0  crest max 14.4 dB
+
+Moves (start -> final mean; committed rounded as shown):
+
+| knob | start | new | | knob | start | new |
+|---|---|---|---|---|---|---|
+| CONS burstGain | 0.5 | 0.59 | | VOICE breathiness | 1 | 0.3 (range bound) |
+| CONS stopRelease | 1 | 0.87 | | VOICE viscAt | 0.45 | 0.33 |
+| CONS vot | 0.065 | 0.047 | | VOICE vowelSpeed | 1 | 1.38 (bound 1.4) |
+| CONS codaNoise | 0.05 | 0.025 (bound) | | VOICE accent | 0.8 | 1.37 |
+| CONS closureLead | 0.02 | 0.04 (bound) | | VOICE accentStep | 0.88 | 1 (bound: no downstep) |
+| CONS nasalGain | 0.5 | 0.9 (bound) | | VOICE declination | 2.5 | 2.1 |
+| CONS velumLead | 0.05 | 0.03 | | VOICE microprosody | 0.6 | 0.73 |
+| CONS initLead | 0.06 | 0.068 | | CONS vStopExpand | 0.6 | 0.8 (bound) |
+
+Seven knobs ended at a bound of the run's range: a wider range could move them further (next run).
+
+### Held-out result, man (HELDOUT + HELDOUT2, 30 sentences, mean capped WER)
+
+| voice | judge | condition | start WER | new WER | change | paired-bootstrap SE | change / SE |
+|---|---|---|---|---|---|---|---|
+| man | parakeet-tdt | clean | 0.094 | 0.094 | -0.000 | 0.024 | -0.0 |
+| man | parakeet-tdt | tel | 0.186 | 0.166 | -0.019 | 0.026 | -0.7 |
+| man | parakeet-tdt | reverb:0.6 | 0.263 | 0.222 | -0.041 | 0.042 | -1.0 |
+| man | parakeet-tdt | pink:15 | 0.204 | 0.196 | -0.008 | 0.024 | -0.4 |
+| man | parakeet-tdt | stretch:1.05 | 0.096 | 0.097 | +0.002 | 0.021 | +0.1 |
+| man | whisper-small.en | clean | 0.197 | 0.202 | +0.005 | 0.028 | +0.2 |
+| man | whisper-small.en | tel | 0.283 | 0.262 | -0.021 | 0.029 | -0.7 |
+| man | whisper-small.en | reverb:0.6 | 0.332 | 0.267 | -0.065 | 0.041 | -1.6 |
+| man | whisper-small.en | pink:15 | 0.319 | 0.305 | -0.014 | 0.033 | -0.4 |
+| man | whisper-small.en | stretch:1.05 | 0.218 | 0.193 | -0.025 | 0.031 | -0.8 |
+| man | moonshine-base | clean | 0.252 | 0.235 | -0.017 | 0.033 | -0.5 |
+| man | moonshine-base | tel | 0.393 | 0.309 | -0.084 | 0.035 | -2.4 |
+| man | moonshine-base | reverb:0.6 | 0.434 | 0.323 | -0.111 | 0.042 | -2.7 |
+| man | moonshine-base | pink:15 | 0.379 | 0.338 | -0.042 | 0.029 | -1.4 |
+| man | moonshine-base | stretch:1.05 | 0.317 | 0.267 | -0.050 | 0.033 | -1.5 |
+| man | hubert-large | clean | 0.314 | 0.262 | -0.052 | 0.024 | -2.2 |
+| man | hubert-large | tel | 0.352 | 0.282 | -0.071 | 0.024 | -2.9 |
+| man | hubert-large | reverb:0.6 | 0.428 | 0.328 | -0.100 | 0.031 | -3.3 |
+| man | hubert-large | pink:15 | 0.467 | 0.420 | -0.046 | 0.032 | -1.5 |
+| man | hubert-large | stretch:1.05 | 0.316 | 0.268 | -0.048 | 0.024 | -2.0 |
+
+Mean change over the 20 cells -0.0404; worst cell whisper-small.en clean +0.005 (+0.2 SE).
+Four-judge rule: PASS. HuBERT (never in the loop, CTC with no language model) gains most (-0.046 to -0.100,
+1.5-3.3 SE): the change is in the acoustics, not only in context repair.
+UTMOS22, man, clean: 3.379 -> 3.421 (+0.042 +- 0.018): no fall. ACCEPTED.
+
+### Other voices (the knob tables are shared): Parakeet and Whisper small.en, clean and tel, same 30 sentences
+
+| voice | judge | condition | start WER | new WER | change | paired-bootstrap SE | change / SE |
+|---|---|---|---|---|---|---|---|
+| woman | parakeet-tdt | clean | 0.171 | 0.161 | -0.009 | 0.025 | -0.4 |
+| woman | parakeet-tdt | tel | 0.227 | 0.182 | -0.046 | 0.036 | -1.3 |
+| woman | whisper-small.en | clean | 0.266 | 0.187 | -0.078 | 0.035 | -2.2 |
+| woman | whisper-small.en | tel | 0.301 | 0.245 | -0.057 | 0.031 | -1.8 |
+| boy | parakeet-tdt | clean | 0.197 | 0.169 | -0.028 | 0.021 | -1.3 |
+| boy | parakeet-tdt | tel | 0.292 | 0.338 | +0.046 | 0.036 | +1.3 |
+| boy | whisper-small.en | clean | 0.297 | 0.277 | -0.020 | 0.030 | -0.7 |
+| boy | whisper-small.en | tel | 0.394 | 0.418 | +0.024 | 0.039 | +0.6 |
+| girl | parakeet-tdt | clean | 0.247 | 0.184 | -0.064 | 0.024 | -2.6 |
+| girl | parakeet-tdt | tel | 0.347 | 0.350 | +0.003 | 0.035 | +0.1 |
+| girl | whisper-small.en | clean | 0.290 | 0.296 | +0.006 | 0.047 | +0.1 |
+| girl | whisper-small.en | tel | 0.458 | 0.433 | -0.025 | 0.045 | -0.6 |
+
+Mean change -0.0206; worst cell boy Parakeet tel +0.046 (+1.3 SE, inside noise). UTMOS22: woman
++0.017 +- 0.035, boy +0.038 +- 0.038, girl +0.012 +- 0.035.
+New defaults: `CONS_KNOBS` (src/phonemes.js) and `VOICE_KNOBS` (src/voices.js); check.mjs passes (crest 12.6-14.2 dB).
+Not yet done: listening by the owner (accent 1.37 gives about 4.2 st accents for the man; bdl's pitch range was
+larger than v3's, so this moves towards real speech, but it was not measured).

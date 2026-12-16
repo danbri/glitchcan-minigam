@@ -1,0 +1,44 @@
+# Man voice, 16 knobs whose defaults were set by judgement (not by a measurement against real speech).
+# Fricative and glide knobs are left out (another session works on them). 2026-12-15.
+# Heldout sets (HELDOUT, HELDOUT2) are NOT used for selection: the gate set below is 6 TRAIN sentences,
+# so the run takes the final ES mean; HELDOUT + HELDOUT2 are scored only at the end (4 judges).
+# python3 -m geckopeach.harness run geckopeach/harness/examples/man-judgement16.yaml
+name: man-judgement16
+voices: [man]
+knobs:
+  include: [VOICE_KNOBS.accent, VOICE_KNOBS.accentStep, VOICE_KNOBS.declination, VOICE_KNOBS.microprosody,
+            VOICE_KNOBS.breathiness, VOICE_KNOBS.vowelSpeed, VOICE_KNOBS.viscAt,
+            CONS_KNOBS.burstGain, CONS_KNOBS.stopRelease, CONS_KNOBS.closureLead, CONS_KNOBS.nasalGain,
+            CONS_KNOBS.velumLead, CONS_KNOBS.initLead, CONS_KNOBS.vot, CONS_KNOBS.codaNoise, CONS_KNOBS.vStopExpand]
+  ranges:
+    VOICE_KNOBS.accent: [0.5, 1.6]
+    VOICE_KNOBS.accentStep: [0.7, 1.0]
+    VOICE_KNOBS.declination: [1.0, 4.0]
+    VOICE_KNOBS.microprosody: [0.0, 1.2]
+    VOICE_KNOBS.breathiness: [0.3, 2.0]
+    VOICE_KNOBS.vowelSpeed: [0.7, 1.4]
+    VOICE_KNOBS.viscAt: [0.3, 0.6]
+    CONS_KNOBS.burstGain: [0.25, 1.0]
+    CONS_KNOBS.stopRelease: [0.5, 1.5]
+    CONS_KNOBS.closureLead: [0.005, 0.04]
+    CONS_KNOBS.nasalGain: [0.3, 0.9]
+    CONS_KNOBS.velumLead: [0.02, 0.05]
+    CONS_KNOBS.initLead: [0.03, 0.09]
+    CONS_KNOBS.vot: [0.045, 0.085]
+    CONS_KNOBS.codaNoise: [0.025, 0.09]
+    CONS_KNOBS.vStopExpand: [0.4, 0.8]
+sentences:
+  train: train
+  heldout: ["The birch canoe slid on the smooth planks.", "Rice is often served in round bowls.",
+            "The box was thrown beside the parked truck.", "A rod is used to catch pink salmon.",
+            "Help the woman get back to her feet.", "The girl at the booth sold fifty bonds."]
+  final: heldout2
+  batch: 3
+judges: {parakeet-tdt: 1.0, whisper-small.en: 1.0, moonshine-base: 1.0}
+augments: {clean: 1.0, tel: 1.0, "reverb:0.6": 1.0, "pink:15": 1.0, "stretch:1.05": 1.0}
+score: {wer_cap: 1.0}
+search: {method: es, generations: 18, group: 6, sigma: 0.15, lr: 0.3, sigma_decay: 0.97, sigma_min: 0.05}
+heldout: {every: 0, min_gain: 0.0}
+safety: {mode: reject, checks: [stability], crest_limit: 20, margin: 1.0}
+workers: {render: 2, judge: 2, threads: 1}
+seed: 7
