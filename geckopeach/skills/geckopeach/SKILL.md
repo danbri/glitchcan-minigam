@@ -1089,6 +1089,28 @@ Record: docs/geckopeach-bandwidth-20261216.md
 - Burg B2/B3 of bdl/slt stay 35-130 Hz wider than any physical loss gave; do not tune losses to those numbers.
 - check.mjs's ideal-tube test turns the walls off (they raise a uniform tube's F1 from 558 to 580 Hz).
 
+## Nasal losses; the B2/B3 gap (2026-12-16)
+
+Record: docs/geckopeach-bandwidth-20261216.md, "Bandwidths, part 2"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md); tools and scores
+`research/bw2-20261216/` (`budget.mjs`: closed-form B per vowel, each loss's share, Fant 1972 and Hawks-Miller 1995 at
+the same formants; `mkvar.sh`, `render16.sh`, `mos16.py`, `judges.sh`, `cmp4.py`, `cmpmos.py`: the screen and the four judges on
+16 kHz FLAC).
+
+- Adopted: `ACOUSTIC.noseViscous` 1: each nasal section loses as an oral section of its area (it had the flat `loss`
+  only). UTMOS22 +0.009 +- 0.002 man, +0.014 +- 0.004 woman; four judges, 50 sentences: means -0.19 / -0.57, no cell worse
+  by 2 SE. Velum closed in the closed form: no retraining, no transfer.js or WGSL change.
+- Lesson: before adding loss, compare the closed form with the published closed-tract bandwidths at the same formants.
+  The engine's B2/B3 (man 103/132 Hz) are already above Fant 1972 (56/103) and Hawks-Miller 1995 (42/87). The gap to
+  Burg on bdl/slt is not a missing steady tube loss. Every loss that widened B2/B3 (a sqrt(f)-like shelf distributed over
+  the sections, section loss in the piriform branch) lowered UTMOS22 in proportion; less loss (viscous 0.002) raised the
+  man and lowered the woman. Wider upper formants with an unchanged source are also weaker (2-8 kHz -0.5 to -0.9 dB).
+- Lesson: a side branch with less loss than the tract around it NARROWS the formants near its resonance (the piriform
+  branch takes 9-13 Hz from B2). Give every branch the same loss law, or say why not.
+- Retraining an unchanged engine no longer reproduces data/vowels.json (woman shapes differ; UTMOS22 -0.03). Compare
+  retrained variants with a retrained control.
+- The distributed shelf (`hfVisc`) and `sideViscous` are not in the engine: `research/bw2-20261216/hfvisc-side-nose.patch`.
+
 ## Weak forms (2026-12-16)
 
 Record: docs/geckopeach-errors-20261215.md, "Weak forms of function words"
