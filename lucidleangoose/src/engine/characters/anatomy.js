@@ -476,6 +476,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       limbForward(l)
       l.neutral = [...l.points[l.segments.length]]
     }
+    // numbers only in these fields (NaN for none: a field that holds null and numbers boxes every number it stores)
+    for (const j of joints) Object.assign(j, { stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0 })
+    for (const l of limbs) Object.assign(l, { pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false })
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
@@ -678,6 +681,9 @@ export function createAnatomy(body, { soft = null } = {}) {
     trunk.vr += (w[0] * d[0] + w[1] * d[1] + w[2] * d[2]) / body.trunk.inertia[1]
   }
   const solveStats = { contacts: 0, sliding: 0 }
+  function addOuter(K, a, w) {
+    for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) K[p * 3 + q] += a[p] * a[q] * w
+  }
   function contactSolve(h, speed, free) {
     const o = solveOpts, c = body.contact
     const Ip = body.trunk.inertia[0], Ir = body.trunk.inertia[1]
@@ -691,12 +697,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       lam[0] = lam[1] = lam[2] = 0
       // K = J M^-1 J^T over the chain's joints and the trunk
       Kt.fill(0)
-      const add = (a, s) => {
-        for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) Kt[p * 3 + q] += a[p] * a[q] * s
-      }
-      for (let k = 0; k < l.cj.length; k++) add(l.cols[k], 1 / l.cj[k].inertia)
-      add(l.uP, 1 / Ip)
-      add(l.uR, 1 / Ir)
+      for (let k = 0; k < l.cj.length; k++) addOuter(Kt, l.cols[k], 1 / l.cj[k].inertia)
+      addOuter(Kt, l.uP, 1 / Ip)
+      addOuter(Kt, l.uR, 1 / Ir)
       Kt[4] += 1 / M
       if (free) {
         Kt[0] += 1 / M
@@ -834,7 +837,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       for (const j of joints) (j.ffCap = 0), (j.ffCapN = 0)
       for (const m of muscles) {
         const j = m.j
-        if (j.stance == null) continue
+        if (!(j.stance === j.stance)) continue
         if (m.sign * j.ff > 0) j.ffCap += m.r * m.fmax * max(0.05, forceLength(m.lnorm))
       }
     }
@@ -858,7 +861,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       const j = m.j
       let target = j.rest,
         burst = 0
-      if (j.stance != null) {
+      if (solveOpts && j.stance === j.stance) {
         // a holding limb (the stance controller above): its set point and the feed-forward of its share of the weight
         target = j.stance
         if (m.sign * j.ff > 0) burst = abs(j.ff) / (j.ffCap || 1)
@@ -867,7 +870,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (j.limb) {
         const c = commandAngle(j.limb, j.k, j.limb.phase)
         target = c.target
-        if (solveOpts?.blend && !c.stance && j.held != null) {
+        if (solveOpts?.blend && !c.stance && j.held === j.held) {
           // the swing starts from where the stance left the limb, not from the CPG's own end of the sweep
           const s = (j.limb.phase - gait.duty) / (1 - gait.duty) / solveOpts.blend
           if (s < 1) target = j.held + (target - j.held) * s * s * (3 - 2 * s)
@@ -905,7 +908,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       // Threshold length for this target angle (normalised to the optimal length).
       const lambda = (m.L0 - m.sign * m.r * (target - j.rest) - m.slack) / m.optimal
       const stretch = m.lnorm - lambda
-      const st = j.stance != null && solveOpts
+      const st = solveOpts && j.stance === j.stance
       m.u = clamp01(body.tone + burst + body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
     }
   }
@@ -984,6 +987,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     for (let i = 0; i < 100; i++) c += cover[i]
     return max(0.2, c / 100)
   }
+  let supportNow = 1
   function solvedSubstep(h, speed, free, force, lean) {
     let holding = 0
     for (const l of limbs) {
@@ -999,7 +1003,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     let W = max(0, M * G - (force ? force[1] : 0))
     // in a gait with flight phases the holding limbs carry the weight's impulse over the whole cycle: W over the share
     // of the cycle in which any limb holds (from the CPG's offsets and duty)
-    if (level >= 0.1 && solveOpts.flight !== false) W /= supportShare()
+    if (level >= 0.1 && solveOpts.flight !== false) W /= supportNow
     // the legs' damper on the trunk's height (o.legDamping, 1/s): carried by the holding legs through their muscles,
     // not by the air (body.trunk.damping)
     if (solveOpts.legDamping && holding) W = max(0, W - solveOpts.legDamping * M * trunk.vy)
@@ -1017,7 +1021,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (solveOpts.swing && level >= 0.1 && l.phase >= gait.duty) {
         if (!l.sw) l.sw = { x: l.end[0], z: l.end[2] }
         swingTargets(l, speed)
-      } else for (const j of l.cj) j.stance = null
+      } else for (const j of l.cj) j.stance = NaN
       // a free limb's joints: extra viscosity (o.swingDamping times the joint damping), against the reflex loop's
       // ringing in the swing
       const sd = l.contact ? 0 : (solveOpts.swingDamping ?? 0) * body.jointDamping
@@ -1109,6 +1113,7 @@ export function createAnatomy(body, { soft = null } = {}) {
         l.phase = (((l.phase + dphi * h) % 1) + 1) % 1
       }
       if (solveOpts) {
+        if (s === 0) supportNow = supportShare()
         solvedSubstep(h, speed, free, force, lean)
         stats.steps++
         continue

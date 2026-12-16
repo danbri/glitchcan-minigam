@@ -24,7 +24,9 @@ const params = docs.map((d) => Object.fromEntries(Object.entries(d.params).map((
 foxes.forEach((_, i) => sim.setParams?.(i, params[i]))
 const programs = docs.map((d) => compileField(d))
 const coats = foxes.map((_, i) => sparCoat(i % 3 === 1 ? 1 : 0))
-const bodies = legacy || !foxBodyMod.createFoxBody ? null : foxes.map((f, i) => foxBodyMod.createFoxBody(f, { seed: i + 1 }))
+// --spring: the older penalty contacts (docs/ground-contact-20261216.md)
+const spring = process.argv.includes("--spring")
+const bodies = legacy || !foxBodyMod.createFoxBody ? null : foxes.map((f, i) => foxBodyMod.createFoxBody(f, { seed: i + 1, ...(spring ? { solve: false } : {}) }))
 const lite = !duel
 const t = { physics: [], body: [], pose: [], field: [], coat: [], alloc: [], upload: [] }
 const now = () => performance.now()
@@ -69,7 +71,7 @@ for (let f = 0; f < frames + 120; f++) {
 const row = (a) => ({ median: +med(a).toFixed(3), p95: +p95(a).toFixed(3) })
 const out = {
   roster: duel ? 'duel (2 foxes, size 1)' : `encounter (${n} pack foxes, size ${SPECIES.packfox.size}, and Crumble's contact body)`,
-  mode: bodies ? 'anatomy (fox-body.js)' : 'legacy (sparPose)',
+  mode: bodies ? (spring ? "anatomy, spring contacts" : "anatomy, solved stance contacts") : "legacy (sparPose)",
   frames,
   ms_per_frame: { physics_all: row(t.physics), anatomy_all: row(t.body), pose_all: row(t.pose), field_all: row(t.field), coat_all: row(t.coat) },
   ms_per_fox: +((med(t.body) + med(t.pose) + med(t.field) + med(t.coat)) / foxes.length).toFixed(3),
