@@ -20,6 +20,18 @@ const clamp = (x, a, b) => max(a, min(b, x))
  */
 export const SQUIBB_WING = Object.freeze({ mass: 1800, area: 60, clMax: 1.6, cd0: 0.035, k: 0.06, thrust: 0.45 * 1800 * G, flapSpeed: 9, beat: 0.9, roll: 2.4, rho: 1.2, radius: 2.2 })
 
+/**
+ * A flyer's wing from a model's mass section (a field document's physics.mass, written by scripts/fields/build.mjs
+ * from src/worlds/squibb-mass.js): its mass, centre of mass (com, body metres, z forward), inertia (kg m^2 about the
+ * com, body axes) and the lift's arm (the cruise beat's centre of lift less the com's z: negative, behind the com,
+ * a nose-down moment). A wing with an arm pitches (stepFlyer); one without (SQUIBB_WING) does not.
+ */
+export function wingFromModel(mass, base = SQUIBB_WING) {
+  if (!mass?.com || !mass?.inertia) return base
+  const cruise = mass.lift?.beat?.find((b) => b.power === 0.6)?.z ?? mass.lift?.quarterChord
+  return Object.freeze({ ...base, mass: mass.mass, com: mass.com.slice(), inertia: mass.inertia.map((r) => r.slice()), liftArm: cruise == null ? 0 : +(cruise - mass.com[2]).toFixed(3) })
+}
+
 /** A flyer at p (frame metres), moving at v (m/s), wings level. */
 export function createFlyer(wing = SQUIBB_WING, p = [0, 0, 0], v = [0, 0, 20]) {
   return {
@@ -131,6 +143,9 @@ export function stepFlyer(f, dt, control, wind = [0, 0, 0]) {
     f.power += (c.power - f.power) * (1 - exp(-h * 3))
     const brake = c.brake ?? 0
     // the spin of a hit, damped by the air on the wings (roll damping is strong, pitch less)
+    // the lift's moment about the centre of mass (a wing from a model: wingFromModel): a lift centre behind the com
+    // pitches the nose down, ahead of it up; the pilot's trim (the upset's decay below) holds the attitude it settles at
+    if (w.liftArm && w.inertia) f.spin[1] += ((f.lift * w.liftArm) / w.inertia[0][0]) * h
     f.upset[0] += f.spin[0] * h
     f.upset[1] += f.spin[1] * h
     f.spin[0] *= exp(-h * 1.6)

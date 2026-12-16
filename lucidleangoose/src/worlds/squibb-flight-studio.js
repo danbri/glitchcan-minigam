@@ -4,7 +4,7 @@
 // activation and writing the skin's Stroke, WingLag and airfoil channels; the legs, neck and tail keep the
 // flight pose (flight-pose.js). The anatomy panel follows it as 'dragon'. Other uses of the dragon (the patrol,
 // placed scenes, the plain studio) do not load it. Docs: docs/squibb-anatomy-20261215.md.
-import { createFlyer, autopilot, steer, stepFlyer, SQUIBB_WING } from '../engine/characters/flyer.js'
+import { createFlyer, autopilot, steer, stepFlyer, wingFromModel } from '../engine/characters/flyer.js'
 import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import { applyFlightPose } from './flight-pose.js'
 import { createSquibbWings } from './squibb-body.js'
@@ -35,7 +35,8 @@ export function flightCamera(view) {
  */
 export function squibbFlightStudio(world, { doc, actor, getSkin, signals }) {
   const wings = createSquibbWings(doc)
-  const flyer = createFlyer(SQUIBB_WING, [0, 0, 0], [0, 0, 22])
+  // the flyer's mass, centre of mass, inertia and lift arm from the model (physics.mass): the body pitches by them
+  const flyer = createFlyer(wingFromModel(doc.physics?.mass), [0, 0, 0], [0, 0, 22])
   const lift = 8
   let hidden = false,
     time = 0
@@ -66,6 +67,8 @@ export function squibbFlightStudio(world, { doc, actor, getSkin, signals }) {
     applyFlightPose(signals, pose, { air: 1, flap: 2 * PI * w.phase, power: wings.demand.power, bank: 0, time })
     wings.write(signals)
     actor.position.y = lift + wings.sim.heave
+    // the pitch the lift's arm about the centre of mass gives (nose up +; three.js turns +x nose down)
+    actor.rotation.x = -flyer.upset[1]
     // a new graph (an edit) makes a new skin: keep it hidden while the panel asks for that
     const skin = getSkin()
     if (hidden && skin) skin.visible = false
