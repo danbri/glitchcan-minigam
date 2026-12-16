@@ -278,7 +278,16 @@ Test: `tests/person-body.test.js`.
   now and no limb touches the ground in the simulation. Fix those three before trying again.
 - **At most `lod.bodies` anatomies**: the near people largest on screen (4 Quest and phone, 12 desktop; `createBodies`
   caps it at the live near slots). Made at most two a frame (0.3 to 1.6 ms each), dropped when the person leaves the
-  near level. The cross-fade hides the first frames.
+  near level. The cross-fade hides the first frames. A person who has a body keeps it until someone is 25 % larger
+  on screen (without that, two walkers of nearly the same size swapped bodies; measured churn now 0.2 to 0.5 bodies a
+  second). The body cost is not in the near band budget (`bandMs`): it has its own cap, and in it the band shrank
+  from 12 to 6 near people at Quest.
+- **Cost (Node, titan market at market_1, 72 Hz, `people-body-cpu.mjs`):** 0.15 to 0.16 ms a body, 0.63 ms for 4
+  bodies at Quest; the whole crowd update 4.7 ms median at Quest against 4.2 ms with `BODIES=0` in the same build.
+- **Captures of a lone walker** (`scripts/people-body-browser.mjs`, before/after builds in one strip): in the
+  software renderer the page runs 20 to 60 times slower than Node, so the near band budget drops the walker to the
+  middle level and the strip shows the middle program, not the body. The script sets `lod.budgetMs` to 1000 and
+  looks the walker up again each frame (a stale person object put the camera inside the head).
 - **The head turn is a joint now**: the neck's yaw joint has the biped's limit (55 degrees standing, 30 walking) and
   the field draws `p.headYaw` (the joint's angle) for people with a body.
 
