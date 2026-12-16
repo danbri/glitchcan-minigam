@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import {
   AlphaFormat,
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  Mesh,
   DataTexture,
   RedFormat,
   Frustum,
@@ -15,6 +19,7 @@ import {
   Scene,
   WebGPUCoordinateSystem,
 } from 'three'
+import { createMeshBatcher } from '../src/engine/mesh-batch.js'
 import { createWorldGPU } from '../src/engine/gpu-world.js'
 
 // Record encoded WebGPU work without requiring an adapter in the test process.
@@ -28,7 +33,7 @@ function recording(t) {
   }
   const calls = []
   const writes = []
-  const textures = [], mapFlags = []
+  const textures = [], mapFlags = [], meshWrites = []
   const instances = []
   const tableWrites = []
   const noop = () => {}
@@ -70,6 +75,7 @@ function recording(t) {
       },
       writeBuffer(buffer, offset, data, from = 0, count = data.length) {
         writes.push({ size: buffer.size, offset, from, count })
+        if (buffer.label?.endsWith(' · blocks')) meshWrites.push({ buffer, offset, bytes: count * 4 })
         if (buffer.label === 'Mesh uniforms') mapFlags.push(data[57])
         if (buffer.label?.startsWith('Mesh rows')) tableWrites.push(buffer)
         if (data instanceof Uint32Array) new Uint32Array(buffer.data.buffer).set(data.subarray(from, from + count), offset / 4)
@@ -113,7 +119,7 @@ function recording(t) {
   }
   function render(economy) {
     calls.length = writes.length = instances.length = tableWrites.length = 0
-    textures.length = mapFlags.length = 0
+    textures.length = mapFlags.length = meshWrites.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -122,7 +128,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags }
+  return { render, water, camera, scene, view, writes, instances, tableWrites, textures, mapFlags, meshWrites }
 }
 test('Alpha masks use one byte per texel and keep flip Y independent of ordinary red textures', (t) => {
   const { render, water, scene, textures, mapFlags } = recording(t)
@@ -570,4 +576,80 @@ test('Compact slabs retain GPU instances across tile streaming, camera motion, a
   mesh.frustumCulled = true
   check()
   turn()
+})
+
+test('Streamed buildings reserve spare space but send only the used span on growth and compaction', (t) => {
+  const { render, water, scene, meshWrites } = recording(t)
+  water.visible = false
+  const source = new Group(), material = new MeshBasicMaterial()
+  material.name = 'blocks'
+  const batch = createMeshBatcher({ source, name: 'Moglob cells', grid: 32000, budgetMs: Infinity })
+  t.after(() => batch.dispose())
+  scene.add(source, batch.root)
+
+  function tile(vertices, indices) {
+    const item = new Group(), g = new BufferGeometry()
+    item.userData.batchChunk = 1
+    const xyz = new Float32Array(vertices * 3)
+    for (let i = 0; i < vertices; i++) {
+      xyz[3 * i] = Math.cos(i * 0.33)
+      xyz[3 * i + 1] = Math.sin(i * 0.33)
+      xyz[3 * i + 2] = -5 - source.children.length
+    }
+    g.setAttribute('position', new BufferAttribute(xyz, 3))
+    g.setIndex(new BufferAttribute(Uint32Array.from({ length: indices }, (_, i) => i % vertices), 1))
+    g.computeBoundingSphere()
+    item.add(new Mesh(g, material))
+    source.add(item)
+    return item
+  }
+
+  let vertex, index
+  function frame(label, vertexBytes, indexBytes) {
+    batch.update()
+    render(true)
+    let vb = 0, ib = 0
+    for (const w of meshWrites) {
+      if (w.buffer.label.startsWith('Mesh vertex')) {
+        vertex = w.buffer
+        vb += w.bytes
+      } else {
+        index = w.buffer
+        ib += w.bytes
+      }
+    }
+    assert.deepEqual([vb, ib], [vertexBytes, indexBytes], label)
+    let checked = 0
+    batch.root.traverse(m => {
+      const g = m.geometry
+      if (!g?.userData.partial) return
+      assert.equal(vertex.size, g.attributes.position.count * 112)
+      assert.equal(index.size, g.index.array.byteLength)
+      const ids = new Uint32Array(index.data.buffer, 0, g.drawRange.count)
+      assert.deepEqual(ids, g.index.array.subarray(0, ids.length))
+      // Every referenced vertex must still be present, including older rows after a hole.
+      for (const id of ids) {
+        for (let j = 0; j < 3; j++) assert.equal(vertex.data[28 * id + j], g.attributes.position.array[3 * id + j])
+      }
+      checked++
+    })
+    assert.equal(checked, 1, label)
+  }
+
+  const start = tile(18501, 42810)
+  frame('cold', 2072112, 171240)
+  frame('still', 0, 0)
+  const added = tile(1800, 4890)
+  frame('grow', 2273712, 190800)
+  tile(2010, 4500)
+  frame('append', 225120, 208800)
+  added.visible = false
+  frame('hole', 0, 189240)
+  tile(900, 2130)
+  frame('reuse', 100800, 197760)
+  start.visible = false
+  frame('compact', 325920, 26520)
+  frame('still after compaction', 0, 0)
+  start.visible = true
+  frame('return', 2398032, 197760)
 })

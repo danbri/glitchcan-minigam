@@ -390,6 +390,7 @@ function slabFinish(slab) {
   }
   g.userData.ranges = ranges
   g.index.version++
+  slab.partial.vertexCount = slab.top
   slab.partial.indexCount = total
   g.setDrawRange(0, total)
   g.boundingSphere = sphere

@@ -886,8 +886,8 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return record
   }
-  function buffer(rec, usage, data, label, count = data.length) {
-    const result = device.createBuffer({ label, size: data.byteLength, usage: usage | GPUBufferUsage.COPY_DST })
+  function buffer(rec, usage, data, label, count = data.length, size = data.byteLength) {
+    const result = device.createBuffer({ label, size, usage: usage | GPUBufferUsage.COPY_DST })
     rec.objects.add(result)
     if (count) device.queue.writeBuffer(result, 0, data, 0, count)
     return result
@@ -990,16 +990,16 @@ export function createMeshGPU(device, format, depthFormat) {
     return rec.view
   }
 
-  function upload(rec, key, usage, data, mesh, pass = '', count = data.length) {
+  function upload(rec, key, usage, data, mesh, pass = '', count = data.length, size = data.byteLength) {
     let gpu = rec[key]
-    if (gpu && gpu.size === data.byteLength) device.queue.writeBuffer(gpu, 0, data, 0, count)
+    if (gpu && gpu.size === size) device.queue.writeBuffer(gpu, 0, data, 0, count)
     else {
       if (gpu) {
         rec.objects.delete(gpu)
         gpu.destroy()
       }
       const name = mesh.name || mesh.parent?.name || mesh.geometry?.name || mesh.geometry?.type || mesh.type
-      rec[key] = buffer(rec, usage, data, 'Mesh ' + key + pass + ' · ' + name, count)
+      rec[key] = buffer(rec, usage, data, 'Mesh ' + key + pass + ' · ' + name, count, size)
     }
     return rec[key]
   }
@@ -1082,7 +1082,8 @@ export function createMeshGPU(device, format, depthFormat) {
         rec.partialVersion = partial.version
       }
     } else if (!rec.vertex || partial || !holds(rec, fields)) {
-      upload(rec, 'vertex', GPUBufferUsage.VERTEX, interleave(fields, a, 0, a.position.count), mesh)
+      const vertices = interleave(fields, a, 0, partial?.vertexCount ?? a.position.count)
+      upload(rec, 'vertex', GPUBufferUsage.VERTEX, vertices, mesh, '', vertices.length, a.position.count * buffers[0].arrayStride)
       rec.fields = fields.slice()
       rec.version = fields.map(versionOf)
       rec.partialBase = partial?.base
@@ -1092,6 +1093,8 @@ export function createMeshGPU(device, format, depthFormat) {
       // A batch's index has spare capacity past its draw range: send the drawn part.
       if (partial && g.index === rec.indices && rec.index?.size === g.index.array.byteLength) {
         if (partial.indexCount) device.queue.writeBuffer(rec.index, 0, g.index.array, 0, partial.indexCount)
+      } else if (partial && g.index.array instanceof Uint32Array) {
+        upload(rec, 'index', GPUBufferUsage.INDEX, g.index.array, mesh, '', partial.indexCount)
       } else upload(rec, 'index', GPUBufferUsage.INDEX, new Uint32Array(g.index.array), mesh)
       rec.indices = g.index
       rec.indexVersion = g.index.version
