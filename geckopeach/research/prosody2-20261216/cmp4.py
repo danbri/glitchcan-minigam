@@ -1,3 +1,4 @@
+# (copy of research/w-20261216/cmp4.py; NSENT=150 for the large set)
 # Four-judge rule: B - A per judge x voice x cond, paired bootstrap SE over sentences; UTMOS22.
 #   python3 -I cmp4.py A B [SET=all|heldout] [VOICES=man,woman]
 import sys, os, json, numpy as np
@@ -6,7 +7,7 @@ sys.path.insert(0, os.path.join(R, 'geckopeach'))
 from harness.text import normalise, edits
 J = ['whisper-small', 'parakeet-tdt', 'moonshine-base', 'hubert-large']
 A, B = sys.argv[1], sys.argv[2]
-sel = list(range(20, 50)) if os.environ.get('SET') == 'heldout' else list(range(50))
+sel = list(range(20, 50)) if os.environ.get('SET') == 'heldout' else list(range(int(os.environ.get('NSENT', 50))))
 voices = os.environ.get('VOICES', 'man,woman').split(',')
 def ev(d, j, v, c):
     p = os.path.join(d, f'hyp-{j}.json')

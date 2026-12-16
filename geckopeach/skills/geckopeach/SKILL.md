@@ -1145,6 +1145,29 @@ Record: docs/geckopeach-errors-20261215.md, "Word-final stops and /l/"
   burst; "hogs" ("odds", "hards") did not change with any coda knob.
 - velumBurst is read in tract-core.js and formant.js at render time: no per-voice `plan` override.
 
+## Prosody 2: declination against CMU ARCTIC (2026-12-16)
+
+Record: docs/geckopeach-prosody2-20261216.md
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-prosody2-20261216.md); scripts and data
+`research/prosody2-20261216/` (`meas.py measure|compare`: F0, level and duration measures, the same code on ARCTIC and
+on engine renders; `scripts/fit.py`: render ARCTIC texts with knobs and print engine against bdl/slt).
+- Gap found: no intensity declination (real vowels fall 2.2-2.3 dB/s in a phrase, last vowel 2-4 dB under the median;
+  engine flat), F0 declination half of bdl's, accents late (peak at 0.6 of the vowel; bdl/slt 0.15-0.19) and tall, rate
+  22-27% slow (vowels twice bdl's, consonants equal).
+- Rules: effort declination (`effortStart/End/Final`, on the vocal-fold gain only: `declLung` 0, `declRd` 0), fitted to
+  bdl (man, in `VOICES.man.plan.VOICE_KNOBS`) and slt (the defaults); man also F0 declination (+3 > -5 st, 5.5 st) and
+  `accentAlign` 0.45. A voice can now set planner-read VOICE_KNOBS in `voice.plan`.
+- Lesson: do not fit every F0 measure of a real speaker at once. Matching bdl/slt's small accents, slt's high start and
+  small final fall cost UTMOS22 0.07-0.23; UTMOS22 rewards big accents. Fit the measures, then screen each part
+  (one knob group per variant) with UTMOS22 before the slow judges: 17 variants took about 4 minutes each.
+- Lesson: how a level change is made matters more than its size. The same effort declination through lung pressure
+  and Rd (as prominence) gave woman +0.04 UTMOS22; through the fold gain only +0.08, man +0.14 with the F0 part.
+- Lesson: the woman's HuBERT telephone cell rose 2-7 points with every F0 change and with the effort declination; use
+  the 150-sentence set before calling it. Duration rules (final consonants as long as bdl's, 15% faster vowels) lowered
+  UTMOS22.
+- The Praat tracker reads synthetic vowel onsets up to 12 Hz off the planned F0 after a consonant: micro-prosody
+  measured on renders is not trustworthy; compare the planned contour.
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was
