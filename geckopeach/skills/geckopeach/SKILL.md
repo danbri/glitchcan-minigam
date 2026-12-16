@@ -1214,6 +1214,9 @@ Record: docs/geckopeach-coda-d-20261216.md
 - Lesson: a faithful shut (ARCTIC closure levels) lowers WER but costs UTMOS22 2-4 SE in both voices. The engine's /d/
   release is 13-27 dB stronger than ARCTIC's; the open port masked it; shut, it is a loud click. Start the shut 10 ms
   after the nasal's end and weaken that release (`nasStopRel` 0.3): man WER -0.45 with UTMOS22 unchanged (M1).
+  ADOPTED for the man (voices.js man `plan.CONS_KNOBS`, 2026-12-16); on 150 sentences the gain is only -0.07 (no cell
+  worse, UTMOS22 +0.000): the 50-sentence set holds more of the failing /nb nd/ words. Man both-judge stop errors
+  (50 sentences) 17 -> 11; B/D/G 1/5/1 -> 0/3/1.
 - Lesson: shutting the port for ALL obstruents after a nasal (V) made "and" a full /nd/ and "plunge" odd: +0.7/+1.7.
 - Lesson: a short open lip target (labRelAp 2 for 25 ms) opened rounded vowels: "books" > "box", "booth" > "both".
   1.5 for 15 ms is neutral. Release speed alone does not fix the /nb/ words; the port does.
