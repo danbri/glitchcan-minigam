@@ -16,11 +16,12 @@
 // orbit. The duration is lengthened until measured maxima of speed, acceleration and jerk (relative to h, at 60 Hz)
 // are inside the limits.
 //
-// The gaze. A tracker in yaw and pitch about the local up (so no roll) with a limit on angular speed and angular
-// acceleration follows a desired direction: the goal track a little ahead of the eye (it leads the path), with
+// The gaze. A world-space direction follower (an angular velocity vector with a limit on angular speed and angular
+// acceleration; the camera's up stays the local up, so no roll) follows a desired direction, built in yaw and pitch
+// under the view centre: the goal track a little ahead of the eye (it leads the path), with
 // glances at notable things near the route (scenic: Drift's camera assist picker, src/expedition/assist.js), named
 // sights, an agent's gaze target, or the person's own drag (free look). In the last part of the flight the gaze
-// goes back to the goal; the final pose is exact.
+// goes back to the goal (a 1 s blend); the final pose is exact.
 
 export const FLIGHT = Object.freeze({
   // the path, in heights per second (|v| / h, h the eye's height above the ground, at least H_FLOOR)
@@ -703,6 +704,11 @@ export function createGaze(plan, opts = {}) {
     const g = goalDir(t, eye)
     let d = g
     const late = t > T() - tEnd - 1.2
+    if (late && glance) {
+      // the end: back on the goal, the glance is over
+      if (glance.at) glance.at.done = true
+      glance = null
+    }
     if (agent && t < agent.until && !late) d = agent.dir(eye)
     else if (mode === 'look' && look && !late) d = unit(sub(look, eye))
     else if (!late && (mode === 'scenic' || sights.length)) {

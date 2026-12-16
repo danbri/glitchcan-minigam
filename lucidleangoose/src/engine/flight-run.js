@@ -22,12 +22,21 @@ export function flightFrameOf(world, { unitsPerMetre = 1, top = null } = {}) {
     const C = G.centre
     const R = G.radius
     const pointOf = (u) => [C[0] + u[0] * R, C[1] + u[1] * R, C[2] + u[2] * R]
-    const ground = world.groundHeightAt
-      ? (u) => {
-          const g = G.geodetic(pointOf(u))
-          return world.groundHeightAt(g.lon, g.lat)
-        }
-      : null
+    // as webmcp-world.js groundUnder: near the frame's origin the world's own ground (the Docklands model's),
+    // farther away the height data and the geoid
+    const s = G.scale
+    const ground =
+      world.groundHeightAt || world.groundAt
+        ? (u) => {
+            const g = G.geodetic(pointOf(u))
+            const p = G.point(g.lon, g.lat, 0)
+            if (world.groundAt && Math.hypot(p[0], p[2]) <= 50000) {
+              const y = world.groundAt(p[0] * s, p[2] * s) / s
+              if (Number.isFinite(y)) return y - p[1]
+            }
+            return world.groundHeightAt?.(g.lon, g.lat) ?? null
+          }
+        : null
     const topG = top
       ? (u) => {
           const g = G.geodetic(pointOf(u))
@@ -35,7 +44,7 @@ export function flightFrameOf(world, { unitsPerMetre = 1, top = null } = {}) {
           return Math.hypot(p[0], p[2]) < 30000 ? top(p[0], p[2]) : null
         }
       : null
-    return { frame: globeFlightFrame(G, { ground, top: topG }), s: G.scale }
+    return { frame: globeFlightFrame(G, { ground, top: topG }), s }
   }
   const s = unitsPerMetre
   const ground = world?.groundAt ? (x, z) => world.groundAt(x * s, z * s) / s : null
@@ -95,9 +104,9 @@ export function flyCamera(entry, to, o) {
   const saved = c ? [c.minDistance, c.maxDistance] : null
   if (c) (c.minDistance = 0), (c.maxDistance = Infinity)
   const need = Math.hypot(...to.eye.map((v, i) => v - to.target[i]))
-  const t0 = o.now()
   let t = 0,
-    last = 0,
+    clock = o.now(),
+    paused = false,
     lastEvent = -1,
     ended = null
   const run = {
@@ -110,6 +119,7 @@ export function flyCamera(entry, to, o) {
       const eye = plan.eyeAt(t)
       return {
         status: ended ?? motion.status,
+        ...(paused && !ended ? { paused: true } : {}),
         t_s: round(t, 2),
         duration_s: round(plan.T, 2),
         progress: round(Math.min(1, t / plan.T), 3),
@@ -133,6 +143,13 @@ export function flyCamera(entry, to, o) {
     /** An agent's gaze target mid-flight: { point (world units) } or { dir }, for hold_s; null goes back. */
     setGaze(target, hold_s = 5, name = 'agent') {
       gaze.setTarget(target ? (target.point ? { point: m(target.point) } : target) : null, hold_s, name, t)
+    },
+    /** Hold the flight where it is (true) or go on (false): the pose holds, the time does not run. */
+    pause(on = true) {
+      paused = !!on
+    },
+    get paused() {
+      return paused
     },
     setMode(mode, look = null) {
       gaze.setMode(mode, look ? m(look) : null)
@@ -172,10 +189,11 @@ export function flyCamera(entry, to, o) {
       motion.status = 'interrupted'
       return finish('interrupted')
     }
-    const now = (o.now() - t0) / 1000
-    const dt = Math.max(0, now - last)
-    last = now
-    t = now
+    const n = o.now()
+    const dt = paused ? 0 : Math.max(0, (n - clock) / 1000)
+    clock = n
+    if (paused) return o.raf(step)
+    t += dt
     apply(dt)
     if (t - lastEvent >= 0.5) {
       lastEvent = t

@@ -2538,7 +2538,7 @@ export function worldTools(host) {
           { minimum: -360, maximum: 360 },
         ),
         pitch_deg: P('number', 'Look-down angle, degrees (5 to 89)', { minimum: 5, maximum: 89 }),
-        duration_s: P('number', 'Length of the glide, seconds (0 to 60, default 3)', {
+        duration_s: P('number', 'Length of the flight, seconds (0 to 60, default 3; 0 is a jump). A minimum: lengthened when shorter would break the comfort limits; the result gives the real duration_s', {
           minimum: 0,
           maximum: 60,
         }),
@@ -2583,7 +2583,8 @@ export function worldTools(host) {
       inputSchema: obj({ camera: CAMERA }),
       run: () => {
         const e = camOf()
-        const f = e.motion.flight ?? (lastFlight?.camera === e.id ? lastFlight.run : null)
+        // the person's flight may be one a world drives itself (Drift City's trips: player.flight)
+        const f = e.motion.flight ?? (e.id === 'person' ? player()?.flight : null) ?? (lastFlight?.camera === e.id ? lastFlight.run : null)
         return f ? { camera: e.id, ...f.state() } : { camera: e.id, status: e.motion.status === 'moving' ? 'moving' : 'idle' }
       },
     },
@@ -2604,7 +2605,7 @@ export function worldTools(host) {
       }),
       run: async (args) => {
         const e = camOf()
-        const f = e.motion.flight
+        const f = e.motion.flight ?? (e.id === 'person' ? player()?.flight : null)
         if (!f) refuse('Camera ' + e.id + ' is not flying (fly_to or go_to first; get_flight reads its state).')
         if (args.release) f.setGaze(null)
         else if (args.mode) f.setMode(args.mode)
