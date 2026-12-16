@@ -1,7 +1,7 @@
 // The engine's tuning knobs: the exported *_KNOBS tables of the src modules, their *_KNOB_RANGES, and a
 // function that sets them. Used by render-batch.mjs (the tuner's render workers) and check.mjs --knobs.
 // Knob names are 'TABLE.key', for example 'CONS_KNOBS.fricGain'. Method: the geckopeach skill, "Tuning".
-const MODULES = ['../src/phonemes.js', '../src/tract-core.js', '../src/voices.js', '../src/planner.js', '../src/articulators.js']
+const MODULES = ['../src/phonemes.js', '../src/tract-core.js', '../src/voices.js', '../src/planner.js', '../src/articulators.js', '../src/g2p.js']
 const mods = await Promise.all(MODULES.map((m) => import(new URL(m, import.meta.url))))
 
 export const tables = {}
