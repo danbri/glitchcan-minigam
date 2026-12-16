@@ -354,8 +354,7 @@ trial file starts at 28.5 seconds. All earlier rows match the released walk.
    still moved half a step when speed reached zero.
 3. **slow**. Keep the separate phase and shorten both the reach and the
    end velocities in proportion to speed until the last step finishes.
-   Keep the same muscles and contact solver. This is the trial in the
-   checkout. No change to the route, the cue or the order of the hands.
+   Keep the same muscles and contact solver. See the [trial source](https://github.com/danbri/glitchcan-minigam/commit/e1247394e44724c0474cbf6fec86461b3a868ddf). No change to the route, the cue or the order of the hands.
 
 | Second stop | Ticks on one foot | Rear slide mm | Hand slide mm | Peak hand MN | Hand load interruptions |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -367,6 +366,35 @@ At these rates the two feet never lost load together in this window.
 The 6 Hz run matches the 60 Hz hand and foot totals. At 60 Hz, the
 following walk had 270 mm of rear slide, up from 157 mm. Hand slide fell
 from 48 to 18 mm. The first stop still has 5.30 m of rear slide and the
-third still has 2.48 m. Check early cues and the brief hand load gaps
-before release. These are software simulations. The sliding path at the
+third still has 2.48 m. The early cues below exposed a regression. Keep this trial out. These are software simulations. The sliding path at the
 solver tangent does not measure displacement of the skin on the map.
+
+## A challenge at any point in a stride
+
+The scheduled patrol gives three samples of a stop. A user can ask for one
+at any time. At 60 Hz send `actor.cue()` after 0, 15, 30, …, 105 frames.
+Observe six seconds from each cue. Repeat for eight seconds with a second
+cue at 1.95 s. In a third set, keep the actor at five pixels for the first
+97 frames of the six seconds, then return to 500 pixels. The skeleton
+waits below eight pixels. The elapsed time of the challenge continues.
+
+[Released solver](studies/03-hand/rolling/cues-before.json) and
+[separate hind swing](studies/03-hand/rolling/cues-brake.json). Run
+`node scripts/crumble-cues.mjs`. For the comparison, pass the path to
+`lucidleangoose` at e124739 as the first argument. Each of the 24 cases
+starts a fresh actor. Count one contact only when the pad has a positive
+normal force. The peak and sliding distance include the restart.
+
+At frame 105 the left foot starts at phase 0.227. The change reduces
+time with only one loaded foot from 1,245 ticks to 54. The first loaded
+left hand that triggers a heavy throw moves from frame 135 to 122 after
+the cue. The peak hand force rises from 4.01 to 8.75 MN. Hand slide rises
+from 544 to 1,123 mm and rear slide from 35 to 923 mm. Discarded.
+
+The eight hidden starts gave identical results with either solver. None
+threw heavy dust after the missed cue. Every pair of accepted cues gave
+only one heavy throw. The second cue can arrive while a hand is still on
+its way down. At frame 90 the released solver reached 28.64 MN on a foot
+in that repeat test. Investigate how to finish the first landing and
+transfer load before a second lift. Keep the slow frame rate and both
+stops in the check. Do not infer a second impact from a second request.

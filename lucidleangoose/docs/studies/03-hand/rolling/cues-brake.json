@@ -1,0 +1,446 @@
+{
+  "hz": 60,
+  "solverHz": 720,
+  "rows": [
+    {
+      "cueFrame": 0,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.37,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 54,
+      "bothFeet": 1570,
+      "handPeakN": 9311593,
+      "footPeakN": 4256652,
+      "handMm": 216,
+      "footMm": 3998,
+      "strikes": [
+        {
+          "frame": 156,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 0,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.37,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 49,
+      "bothFeet": 2571,
+      "handPeakN": 10034882,
+      "footPeakN": 3789107,
+      "handMm": 819,
+      "footMm": 4655,
+      "strikes": [
+        {
+          "frame": 239,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 0,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.37,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 37,
+      "bothFeet": 0,
+      "handPeakN": 5429165,
+      "footPeakN": 5009062,
+      "handMm": 410,
+      "footMm": 39,
+      "strikes": []
+    },
+    {
+      "cueFrame": 15,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.492,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 140,
+      "bothFeet": 1426,
+      "handPeakN": 8170880,
+      "footPeakN": 3843761,
+      "handMm": 545,
+      "footMm": 7746,
+      "strikes": [
+        {
+          "frame": 152,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 15,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.492,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 522,
+      "bothFeet": 2231,
+      "handPeakN": 8476932,
+      "footPeakN": 4850538,
+      "handMm": 522,
+      "footMm": 10704,
+      "strikes": [
+        {
+          "frame": 262,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 15,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.492,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 39,
+      "bothFeet": 0,
+      "handPeakN": 4558611,
+      "footPeakN": 3559131,
+      "handMm": 77,
+      "footMm": 270,
+      "strikes": []
+    },
+    {
+      "cueFrame": 30,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.615,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 503,
+      "bothFeet": 916,
+      "handPeakN": 7570138,
+      "footPeakN": 4413902,
+      "handMm": 741,
+      "footMm": 4160,
+      "strikes": [
+        {
+          "frame": 120,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 30,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.615,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 126,
+      "bothFeet": 2144,
+      "handPeakN": 8853716,
+      "footPeakN": 3719371,
+      "handMm": 1455,
+      "footMm": 2848,
+      "strikes": [
+        {
+          "frame": 254,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 30,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.615,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 7,
+      "bothFeet": 0,
+      "handPeakN": 3697920,
+      "footPeakN": 3155133,
+      "handMm": 123,
+      "footMm": 207,
+      "strikes": []
+    },
+    {
+      "cueFrame": 45,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.737,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 74,
+      "bothFeet": 1008,
+      "handPeakN": 6942518,
+      "footPeakN": 3629569,
+      "handMm": 1063,
+      "footMm": 287,
+      "strikes": [
+        {
+          "frame": 122,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 45,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.737,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 12,
+      "bothFeet": 2320,
+      "handPeakN": 4679150,
+      "footPeakN": 3629569,
+      "handMm": 1011,
+      "footMm": 1446,
+      "strikes": [
+        {
+          "frame": 257,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 45,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.737,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 76,
+      "bothFeet": 0,
+      "handPeakN": 9285786,
+      "footPeakN": 3139821,
+      "handMm": 625,
+      "footMm": 56,
+      "strikes": []
+    },
+    {
+      "cueFrame": 60,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.86,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 90,
+      "bothFeet": 1364,
+      "handPeakN": 9476987,
+      "footPeakN": 3930210,
+      "handMm": 158,
+      "footMm": 1422,
+      "strikes": [
+        {
+          "frame": 137,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 60,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.86,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 60,
+      "bothFeet": 2473,
+      "handPeakN": 8303670,
+      "footPeakN": 4783434,
+      "handMm": 744,
+      "footMm": 1746,
+      "strikes": [
+        {
+          "frame": 236,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 60,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.86,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 48,
+      "bothFeet": 0,
+      "handPeakN": 4457337,
+      "footPeakN": 3823609,
+      "handMm": 274,
+      "footMm": 45,
+      "strikes": []
+    },
+    {
+      "cueFrame": 75,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.982,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 122,
+      "bothFeet": 1137,
+      "handPeakN": 5591805,
+      "footPeakN": 3280283,
+      "handMm": 239,
+      "footMm": 2958,
+      "strikes": [
+        {
+          "frame": 128,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 75,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.982,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 350,
+      "bothFeet": 1968,
+      "handPeakN": 4587994,
+      "footPeakN": 4690057,
+      "handMm": 199,
+      "footMm": 5805,
+      "strikes": [
+        {
+          "frame": 241,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 75,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.982,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 80,
+      "bothFeet": 0,
+      "handPeakN": 8874504,
+      "footPeakN": 4587953,
+      "handMm": 545,
+      "footMm": 115,
+      "strikes": []
+    },
+    {
+      "cueFrame": 90,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.105,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 423,
+      "bothFeet": 888,
+      "handPeakN": 7584181,
+      "footPeakN": 4918121,
+      "handMm": 708,
+      "footMm": 4136,
+      "strikes": [
+        {
+          "frame": 121,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 90,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.105,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 333,
+      "bothFeet": 2148,
+      "handPeakN": 8421195,
+      "footPeakN": 4918121,
+      "handMm": 899,
+      "footMm": 3186,
+      "strikes": [
+        {
+          "frame": 256,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 90,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.105,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 2,
+      "bothFeet": 0,
+      "handPeakN": 4065076,
+      "footPeakN": 4531455,
+      "handMm": 95,
+      "footMm": 69,
+      "strikes": []
+    },
+    {
+      "cueFrame": 105,
+      "hiddenFrames": 0,
+      "repeat": false,
+      "leftPhase": 0.227,
+      "ticks": 4320,
+      "noSupport": 0,
+      "oneFoot": 54,
+      "bothFeet": 1028,
+      "handPeakN": 8745793,
+      "footPeakN": 3911674,
+      "handMm": 1123,
+      "footMm": 923,
+      "strikes": [
+        {
+          "frame": 122,
+          "hand": "foreL"
+        }
+      ]
+    },
+    {
+      "cueFrame": 105,
+      "hiddenFrames": 0,
+      "repeat": true,
+      "leftPhase": 0.227,
+      "ticks": 5760,
+      "noSupport": 0,
+      "oneFoot": 1,
+      "bothFeet": 2358,
+      "handPeakN": 4775653,
+      "footPeakN": 3556165,
+      "handMm": 774,
+      "footMm": 1613,
+      "strikes": [
+        {
+          "frame": 258,
+          "hand": "foreR"
+        }
+      ]
+    },
+    {
+      "cueFrame": 105,
+      "hiddenFrames": 97,
+      "repeat": false,
+      "leftPhase": 0.227,
+      "ticks": 3156,
+      "noSupport": 0,
+      "oneFoot": 31,
+      "bothFeet": 0,
+      "handPeakN": 3951803,
+      "footPeakN": 4052831,
+      "handMm": 73,
+      "footMm": 28,
+      "strikes": []
+    }
+  ]
+}

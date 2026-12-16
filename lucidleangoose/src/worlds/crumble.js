@@ -286,7 +286,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
   // (src/engine/characters/anatomy.js); the field's channels come from it.
   // The body comes from the scene's physics section (physics.anatomy and physics.soft).
-  const gaitInput = { speed: 0, brakeSpeed: 0, alert: 0, look: 0 }
+  const gaitInput = { speed: 0, alert: 0, look: 0 }
   const sim = control?.sim ?? createCrumbleC({ settle: 0, body: doc.physics.anatomy, soft: doc.physics.soft })
   if (!control?.sim) {
     // Keep the two seconds of preparation. A patrol enters already walking.
@@ -454,7 +454,6 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   let leftPlant = leftHand.touchdowns, rightPlant = rightHand.touchdowns
   const strike = new Vector3(), direction = new Vector3()
   function advanceBody(dt, alert, reaction, look, time, intermediate = false) {
-    gaitInput.brakeSpeed = !drive && elapsed < 1.5 ? crumbleWalk : 0
     gaitInput.speed = actor.speed
     gaitInput.alert = max(alert, 0.45 * reaction)
     gaitInput.look = max(-0.6, min(0.6, look))
