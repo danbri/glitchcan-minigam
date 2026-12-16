@@ -49,6 +49,21 @@ Owner instructions, October 2026; the owner's exact words and dates are in the `
 obscure branches, we will never see them again. USE /main ffs:) it is an experiment-friendly repo." (The default
 branch here is `master`.) Pull with `git pull --rebase` first; other sessions push too.
 
+**Save all work continuously; a container restart must lose nothing.** Owner, 2026-12-16, verbatim: "Update Claude.md
+to ensure all agents save all work continuously eg to branches". Why: on 2026-12-16 at about 00:20 UTC the cloud
+container restarted, every running agent stopped, and one agent's uncommitted work survived only by luck in its worktree.
+Rules for every session and every subagent:
+- Commit work in progress at least every 20 to 30 minutes and at every result (a measurement, a passing check, a
+  finished file), and push it at once. Uncommitted files and the scratchpad (`/tmp/...`) are not saved.
+- Finished work goes to `master`, as above. Work in progress that is not ready for `master` goes to a branch named
+  `wip/<topic>` (for example `wip/geckopeach-fricatives`), pushed with `git push origin HEAD:wip/<topic>`. Never leave
+  it only in a local worktree branch.
+- A `wip/` branch is temporary, not a place to keep work: when the work lands on `master`, delete the branch
+  (`git push origin --delete wip/<topic>`). In each report, name any `wip/` branch that still exists.
+- Results that cost CPU time (judge transcripts, scores, tables) go into the repository with the work (small JSON or
+  Markdown under the project's `docs/` or `research/` folder), not only into the scratchpad.
+- A coordinator that starts subagents puts these rules in every subagent prompt.
+
 **Write substantive work to `.md` files in the repo** (for example `docs/`), not only into the chat. Owner,
 2026-11-03, verbatim: "make sure all the substantive work you do is serialized out in .md files for us e.g. in docs/
 rather than left in chatlogs."
