@@ -38,6 +38,8 @@
   ul.links { padding-left: 1.2rem; }
   ul.links li { margin: 0.35rem 0; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #prosody table { border-collapse: collapse; font-size: 0.85rem; display: block; overflow-x: auto; }
+  #prosody th, #prosody td { border-bottom: 1px solid #8884; padding: 0.25em 0.5em; text-align: left; }
 </style>
 <link rel="stylesheet" href="wer-chart.css">
 </head>
@@ -113,7 +115,19 @@
         </ul>
       </div>
     </div>
-    <p class="muted">@@RESULT@@</p>
+    <p>Result (30 held-out Harvard sentences, engine of 2026-12-16; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; UTMOS22 naturalness, 1 to 5; difference to the rules with a paired bootstrap SE):</p>
+    <table>
+      <thead><tr><th>Prosody</th><th>Man WER clean / tel</th><th>Man UTMOS</th><th>Woman WER clean / tel</th><th>Woman UTMOS</th></tr></thead>
+      <tbody>
+        <tr><td>Rules</td><td>20.6% / 26.7%</td><td>3.42</td><td>23.6% / 30.7%</td><td>3.00</td></tr>
+        <tr><td>Kokoro durations</td><td>+14.6 &plusmn; 3.5 / +17.5 &plusmn; 4.0</td><td>&minus;0.27 &plusmn; 0.03</td><td>+20.2 &plusmn; 4.2 / +24.1 &plusmn; 3.6</td><td>&minus;0.36 &plusmn; 0.04</td></tr>
+        <tr><td>Kokoro pitch</td><td>+3.7 &plusmn; 1.7 / +0.7 &plusmn; 1.5</td><td>&minus;0.01 &plusmn; 0.03</td><td>+3.5 &plusmn; 1.4 / +2.4 &plusmn; 2.6</td><td>&minus;0.24 &plusmn; 0.03</td></tr>
+        <tr><td>Kokoro loudness</td><td>&minus;1.0 &plusmn; 0.9 / &minus;3.1 &plusmn; 1.0</td><td>+0.05 &plusmn; 0.01</td><td>+0.1 &plusmn; 0.8 / +0.4 &plusmn; 1.2</td><td>+0.02 &plusmn; 0.02</td></tr>
+        <tr><td>All three</td><td>+20.2 &plusmn; 3.6 / +23.5 &plusmn; 4.4</td><td>&minus;0.27 &plusmn; 0.05</td><td>+28.5 &plusmn; 3.5 / +32.5 &plusmn; 3.9</td><td>&minus;0.53 &plusmn; 0.04</td></tr>
+        <tr><td>Kokoro itself</td><td>1-6% (Parakeet, Moonshine)</td><td>4.20</td><td>1-5%</td><td>4.13</td></tr>
+      </tbody>
+    </table>
+    <p>The teacher's prosody does not make Geckopeach sound less mechanical. Its durations do the most damage (a quarter of Kokoro's consonants last one 25 ms frame; the engine's gestures are timed for the rule durations). Its pitch contour is neutral for the man and worse for the woman. Its loudness is the only part that helps, a little. The gap to Kokoro (UTMOS +0.8 to +1.1) is in the sound source and spectrum, not in the prosody. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md">design note, section 9</a>.</p>
   </section>
 
   <section id="progress" aria-labelledby="progress-h">

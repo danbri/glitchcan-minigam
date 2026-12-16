@@ -904,6 +904,26 @@ Record: docs/geckopeach-errors-20261215.md, "Stops (second pass)"
 - Open: P>T in /sp/ ("spot"), K>P before front vowels, /p/ VOT 42 ms against bdl 29; the boy voice bar; the woman's
   Whisper cells with both fixes.
 
+## Prosody from a teacher (2026-12-16)
+
+`plan(phrases, voice, table, { prosody })` takes optional teacher prosody per flattened segment: `dur` (s), `pause`
+(s after a phrase end), `breaks` (extra phrase breaks), `f0` ({tt, t, hz, range}: the teacher contour mapped through
+the segment edges, moved to the rule contour's median), `effort` (dB per vowel). Without `prosody` the plan is the
+rules byte for byte (checked by SHA-256 of renders against origin/master); keep it so.
+Pipeline: `python3 -I geckopeach/tools/kokoro-prosody.py <out>` (Kokoro-82M int8 ONNX, Apache-2.0; speaks OUR phones),
+`node geckopeach/tools/prosody-transfer.mjs render <out>/prosody.json <work>/<cond> <cond>` (A, D, F, E, V, N, H and
+combinations), `nice -n 10 python3 -I geckopeach/tools/prosody-score.py score|table <work>`.
+Result on 30 held-out sentences (design note `docs/geckopeach-text-to-control-20261215.md`, 9.1; data
+`geckopeach/research/prosody-20261216/`):
+- Kokoro durations hurt: WER +15 to +20 points, UTMOS22 -0.27 (man), -0.36 (woman). A quarter of its consonants are one
+  25 ms frame; the gestures are tuned for rule durations. Even vowel durations alone cost 0.11 to 0.13 UTMOS.
+- Kokoro F0 (shape, our register): man UTMOS -0.01 ± 0.03 (it was +0.08 before the ecb614bb man knobs), woman -0.24.
+- Kokoro effort: man UTMOS +0.05 ± 0.01, tel WER -3.1 ± 1.0; woman about 0.
+- Kokoro itself: UTMOS 4.20 / 4.13 against 3.42 / 3.00. So the "computery" gap is source and spectrum, not prosody.
+  Do not train a duration/F0 student on Kokoro before that is addressed.
+- Judging cost: Whisper small.en is the slow judge (about 10 clips a minute at nice 10 with two processes); `score`
+  names its file after judges and conditions, so a rerun with other `--conds` starts a new file (rename to resume).
+
 ## Limits
 
 The owner listened on 2026-12-15 (bench page): eSpeak NG easiest; for the man voice only "odd pitch" was

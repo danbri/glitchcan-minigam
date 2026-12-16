@@ -414,6 +414,56 @@ in the harness.
 Free extra: score the old ceiling conditions A, Bt, B (recorded bdl prosody) with UTMOS22 too: it says whether real
 prosody helps naturalness when Kokoro's does not.
 
+### 9.1 Results (2026-12-16)
+
+Run on master 7937b9e1 (after ecb614bb, the 16 adopted man knobs), the 30 held-out sentences, man and woman. Tools:
+`geckopeach/tools/kokoro-prosody.py` (Kokoro int8 ONNX, our CMUdict phones as misaki symbols; durations, F0 and N
+read from three intermediate tensors), `geckopeach/tools/prosody-transfer.mjs` (renders a condition through `plan()`'s
+new optional `opts.prosody`; without it the plan is the rules, byte for byte: same SHA-256 of four renders as
+origin/master, and `tools/check.mjs` passes), `geckopeach/tools/prosody-score.py` (judges and table). The time warp
+of 3.3 (Kt) was not used: the teacher durations go straight into the planner's segments, so every gesture is re-planned
+on them. Conditions: A rules; D teacher durations, pauses and phrase breaks; F teacher F0 contour (shape kept, voiced
+median moved to the rule contour's median); E teacher effort per vowel (scaled per voice so its mean equals the rule
+mean); DF, DFE combinations; V teacher durations for vowels only; H F at half excursion; VF.
+Scores, transcripts and the table: `geckopeach/research/prosody-20261216/` (`table.txt`, `table.json`, `scores-*.json`).
+
+Judge-mean WER (Parakeet, Whisper small.en, Moonshine base, HuBERT large; clean and tel, seed = sentence index) and
+UTMOS22 (clean); difference to A with a paired bootstrap SE over sentences (2000 draws):
+
+| cond | man WER clean | man WER tel | man UTMOS | woman WER clean | woman WER tel | woman UTMOS |
+|---|---|---|---|---|---|---|
+| A rules | 20.6% | 26.7% | 3.42 | 23.6% | 30.7% | 3.00 |
+| D durations | +14.6 ± 3.5 | +17.5 ± 4.0 | -0.27 ± 0.03 | +20.2 ± 4.2 | +24.1 ± 3.6 | -0.36 ± 0.04 |
+| F pitch | +3.7 ± 1.7 | +0.7 ± 1.5 | -0.01 ± 0.03 | +3.5 ± 1.4 | +2.4 ± 2.6 | -0.24 ± 0.03 |
+| E effort | -1.0 ± 0.9 | -3.1 ± 1.0 | +0.05 ± 0.01 | +0.1 ± 0.8 | +0.4 ± 1.2 | +0.02 ± 0.02 |
+| DFE all | +20.2 ± 3.6 | +23.5 ± 4.4 | -0.27 ± 0.05 | +28.5 ± 3.5 | +32.5 ± 3.9 | -0.53 ± 0.04 |
+| DF | - | - | -0.33 ± 0.04 | - | - | -0.59 ± 0.04 |
+| V vowel durations | - | - | -0.11 ± 0.03 | - | - | -0.13 ± 0.04 |
+| VF | - | - | -0.14 ± 0.03 | - | - | -0.40 ± 0.04 |
+| H pitch, half range | - | - | -0.05 ± 0.02 | - | - | -0.26 ± 0.03 |
+| Kokoro itself | Parakeet 1/3, Moonshine 4/6 | | 4.20 | Parakeet 1/3, Moonshine 4/5 | | 4.13 |
+
+("-": not scored by all four judges; Parakeet and Moonshine per condition are in `table.txt`.)
+
+Decision (rule 6 of section 9): no condition raises UTMOS22 by 0.15; the best (E, man) is +0.05 ± 0.01, with a small WER
+gain on tel (-3.1 ± 1.0). So prosody, as Kokoro gives it, is not the main cause of "computery"; Kokoro itself is
++0.8 (man) and +1.1 (woman) above the rules with the same words. Next: the source and the spectrum (voice quality,
+spectral balance) and the articulation fit (3.3) against Kokoro audio, not a learned variance adaptor yet.
+
+What failed and why:
+- Durations: a quarter of Kokoro's consonant durations are one 25 ms frame; their correlation with the rule durations is
+  0.1. The engine's consonant gestures (closures, VOT, frication) are tuned for the rule durations; Kokoro's vowel
+  durations alone (V) still cost 0.11 to 0.13 UTMOS. A duration teacher needs finer frames or consonant floors.
+- Pitch: the man gained +0.08 ± 0.02 UTMOS from F on the engine before ecb614bb (the pre-rebase run, not kept); on
+  the current engine -0.01 ± 0.03, so that gain is gone with the new man knobs. The woman loses 0.24 in both runs: the
+  af_bella contour moved to her register gives larger excursions than her rule contour; half range (H) does not fix it.
+- Effort: the teacher's syllable efforts, scaled to the rule mean, change little (scale 0.15 man, 0.11 woman: the
+  teacher's vowel-energy range is wide).
+
+Listening: four A/B sets on the hub, "Prosody from a neural teacher"
+(https://danbri.github.io/glitchcan-minigam/geckopeach/#prosody), clips in `geckopeach/bench/prosody/` (rules,
+Kokoro prosody, Kokoro itself; 24 kHz mono 48 kb/s mp3).
+
 ## 10. Evaluation plan (every stage)
 
 - Intelligibility: corpus WER over the four harness judges (two LM-heavy, two CTC/non-LM), augments clean, phone,
