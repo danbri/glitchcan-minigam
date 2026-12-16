@@ -193,3 +193,10 @@ Record: `docs/sdf-materials-20261215.md` section 8. Code: `src/engine/field-rest
 - Captures of the app: build `dist/` (`npx vite build`), serve it, open `/?offscreen#loris?view=front&clear=1`
   at 390 x 844, wait about 15 s. The long press needs touch events (CDP `Input.dispatchTouchEvent`, as
   `scripts/pick-characters-browser.mjs`), then `window.lucidGoose.navigation.card`.
+
+## The biped (people, 2026-12-16)
+
+A person is the same table shape (`fore` = arms, `hind` = legs, three segments each) built by `person-body.js`
+`bipedSpec(b)` from `biped.js` BIPED and a crowd person's body; `limbMuscles` and `neckMuscles` (exported for it)
+give the muscles. `anatomy.js` `step` takes `lean` (the pitch the postural reflex holds; 0 for every tetrapod).
+Lessons: the goose-crowds skill, "The near people on the body engine".

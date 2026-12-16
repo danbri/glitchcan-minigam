@@ -1,7 +1,8 @@
 // A person of the crowd for the anatomy panel and get_anatomy (docs/anatomy-panel-20261215.md, "More
 // characters"): the skeleton of the shared gait (gait.js JOINTS, BONES) and its joints with human limits. Only for
 // the near level (full pose; system.js), one person at a time: the provider follows the near person largest on
-// screen. People have no simulated muscles: the panel shows bones and joints. Pure: no DOM.
+// screen. The near people's limbs move on the shared anatomy (person-body.js: bones, these limits, Hill muscles); the
+// panel shows bones and joints. Pure: no DOM.
 import { BONES, J, JOINTS } from './gait.js'
 import { panelLimits } from './biped.js'
 import { boneOf, cross, hingeOf, jointRates, rigState, sub } from './anatomy-rig.js'
@@ -62,7 +63,7 @@ export function personAnatomy(p, { memo, time = 0, id = 'crowd', name = 'Nearest
     joints,
     layers: ['bones', 'joints'],
     frame: 'the person: metres, +Y up from the ground under them, +Z forward, +X their left',
-    note: 'People have no simulated muscles (the shared gait, gait.js): the panel shows their skeleton and joints, for the near level only.',
+    note: 'The near people move on the shared anatomy (person-body.js: Hill muscles track the gait planner\'s goals within these limits); the panel shows the skeleton and joints, for the near level only.',
     extra: { person: p.id ?? null, label: p.label ?? null, activity: p.activity ?? null, level: p.lod ?? null },
   })
 }
