@@ -346,6 +346,30 @@ command buffer for both eyes would draw both with the second eye's uniforms. Not
 **Owner rules met here:** no old/new switches (`?xrgpu`, `?xrorigin` deleted; the comfort option is a stored
 setting); the A/B switch `halffield` is bench-only.
 
+## 8. VR in every view, and comfort in stereo (2026-12-15) [untested on a headset]
+
+Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all views have webxr vr switch to try."
+
+- **One control.** The toolbar's `#world-xr` (`src/xr-ui.js`); its states in `src/engine/xr-control.js` `vrButton`
+  (tests `tests/xr-control.test.js`). Hidden only with no `navigator.xr` (the "i" panel says why); shown and
+  disabled, with the reason as title, when `isSessionSupported('immersive-vr')` is false. Pages that cover the
+  toolbar (the multiverse map, the Lucid gallery, the node studio) carry a copy (`addVRButton`, `[data-vr]`), kept in
+  step by `refresh()`; a tap closes the page (`overlay.leave()` in main.js) and shows the scene behind it.
+- **VR with no scene** (the `#multiverse` link opened directly): `enterWorldXR` requests the session inside the tap,
+  then `ui.openWorld()` loads `#dragon`, with the headset's scene list open. The path comes from `wantsXRAdapter()`
+  when there is no stage yet. Never put an `await` before `requestSession` in that path: the tap's activation ends.
+- **Comfort in stereo** (`world-xr.js`, numbers `COMFORT` in xr-control.js): right stick = snap turns and zoom steps
+  with a blink in both origin settings; left stick = smooth move with a vignette (both presentation paths:
+  `setVignette`) in "Follow", steps in "Fixed place"; scene camera motion (flights, tour stops, follow cameras) is
+  never shown as motion in stereo: `comfortFade` fades to the camera's new place when it has settled 250 ms, or every
+  2 s while it keeps moving (re-centred with its scale, `align`). `xr.blink()` (the shared flight system's cut) does
+  the fade at once. Auto-rotation pauses in stereo. The stationary screen is unchanged.
+- **Route check:** `SITE_ROOT=<dist> [STEREO=1] node scripts/xr-everywhere-browser.mjs` (emulated WebXR, every route,
+  enter, a few XR frames, sticks, exit; then no-WebXR and no-immersive-vr pages). It defaults to the WebGPU layer
+  path: in the container's Chromium 1243 the copy path's WebGL context and WebGPU device are lost together at the
+  first XR frame (so `xr-tour-browser.mjs` fails too); `COPY=1` runs it anyway. Load averages of 20-40 here made
+  one route take 1-4 minutes.
+
 ## 6. What is not verified (2026-12-14)
 
 - Nothing in this skill ran on a Quest after the owner's 14 December report. Not

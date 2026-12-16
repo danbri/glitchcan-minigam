@@ -105,6 +105,8 @@ export async function enterWorldXR(player, ui, screenMode) {
     // dark blink, as a stop of the tour; with the fixed origin the user goes with it.
     blink() {
       if (fixedOrigin && !screenMode && display) return snapOrigin()
+      // follow mode in stereo: the origin goes to the cut at once, re-centred with its scale (sceneMotion's fade)
+      if (!screenMode && display) return fadeToScene()
       blinkUntil = clock + 150
       screenStill = false
     },
@@ -444,7 +446,10 @@ export async function enterWorldXR(player, ui, screenMode) {
     followed.last.copy(camera.position)
     const driftM = Math.max(camera.position.distanceTo(followed.position), target.distanceTo(followed.target)) / units
     if (!comfortFade({ driftM, stillMs: clock - sceneMovedAt, sinceSnapMs: clock - snappedAt })) return
-    // align: the next XR frame re-centres on the camera with its scale (rig.centerScene), as on a scene change
+    fadeToScene()
+  }
+  // align: the next XR frame re-centres on the camera with its scale (rig.centerScene), as on a scene change
+  function fadeToScene() {
     align = true
     display.reset(false)
     blinkUntil = clock + 150

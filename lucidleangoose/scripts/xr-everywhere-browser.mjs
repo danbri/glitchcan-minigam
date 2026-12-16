@@ -209,8 +209,9 @@ function headset({ xrgpu, mode }) {
       return render.apply(this, args)
     }
   }
-  function frame({ rstick = 0, stick = 0, yaw = 0 } = {}) {
+  function frame({ rstick = 0, stick = 0, yaw = 0, x = false } = {}) {
     count()
+    Object.assign(left.gamepad.buttons[4], { pressed: x, value: Number(x) })
     left.gamepad.axes[2] = stick
     right.gamepad.axes[2] = rstick
     const { depthNear: n = 0.04, depthFar: f = 1300 } = session.renderState
@@ -243,6 +244,7 @@ function headset({ xrgpu, mode }) {
       screenMode: xr?.screenMode ?? null,
       originFixed: xr?.originFixed ?? null,
       path: xr?.path?.path ?? null,
+      menuOpen: !!xr?.menu?.open,
       width: xr?.stats?.width ?? 0,
       display: window.player.xrDisplay ?? '',
     }
@@ -364,15 +366,22 @@ async function runRoute([id, hash, what]) {
     }
     // a real tap where a person would tap (Playwright checks it is visible and receives the pointer)
     await page.tap(row.button.selector.startsWith('#') ? row.button.selector : '[data-vr].' + row.button.selector.slice(1))
-    await page.waitForFunction(() => xrTest.ready() || !document.querySelector('#error').hidden, null, { timeout: 120000 })
+    // from the map with no scene, the scene loads inside the session: as long as a first load
+    await page.waitForFunction(() => xrTest.ready() || !document.querySelector('#error').hidden, null, { timeout: 300000 })
     if (!(await page.evaluate(() => xrTest.ready()))) {
       row.entered = false
       row.why = 'no session: ' + (await page.textContent('#error')).slice(0, 160)
       return row
     }
     row.entered = true
-    let state,
+    let state = await page.evaluate(() => xrTest.frame({})),
       first = null
+    // the headset's scene list open at the start (from the map): X closes it, as a person would
+    row.menuAtStart = state.menuOpen
+    if (state.menuOpen) {
+      await page.evaluate(() => xrTest.frame({ x: true }))
+      state = await page.evaluate(() => xrTest.frame({}))
+    }
     for (let i = 0; i < 80; i++) {
       await page.waitForFunction(() => !window.player.stage.busy, null, { timeout: 60000 }).catch(() => {})
       state = await page.evaluate(() => xrTest.frame({}))

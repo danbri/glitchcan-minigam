@@ -474,12 +474,15 @@ const rookUI = rookPanel(
     ),
   report,
 )
+// The map and the gallery are made further down: the VR control reads them through this once they exist.
+let pagesOver = null
 const xrUI = worldXR(player, {
   // The page over the scene (the multiverse map, the Lucid gallery, the node studio): VR closes it, back to the scene
   // behind if any.
   overlay: {
-    open: () => mapUI.isOpen() || gallery.isOpen() || !!$('#node-editor')?.open,
+    open: () => !!pagesOver && (pagesOver.map.isOpen() || pagesOver.gallery.isOpen() || !!$('#node-editor')?.open),
     leave() {
+      if (!pagesOver) return
       // the node studio: its edits stay applied; VR shows the scene behind it
       if ($('#node-editor')?.open) $('#node-editor').close()
       if (mapUI.isOpen()) {
@@ -997,6 +1000,7 @@ const mapUI = multiverseMap({
   thumb: (p) => (p.kind === 'artwork' ? asset('./lucid/previews/' + p.route.slice(6).replace('/', '-') + '.webp') : worlds.some((w) => w.id === p.route) ? asset('./views/' + p.route + '.webp') : null),
 })
 // The map and the gallery cover the toolbar: each has a copy of the VR button (xr-ui.js addVRButton).
+pagesOver = { map: mapUI, gallery }
 addVRButton(document.querySelector('#multiverse .mv-back'), 'mv-vr')
 addVRButton(document.querySelector('#lucid-gallery .lucid-top > :last-child'), 'lucid-vr')
 xrUI.refresh()

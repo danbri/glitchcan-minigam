@@ -33,8 +33,9 @@ export function addVRButton(before, className = '') {
 /**
  * The one VR control of the app: the toolbar's VR button (#world-xr), for every world and view. WebXR is detected
  * once. Shown wherever navigator.xr exists; disabled with the reason as its title when the browser reports no
- * immersive-vr or the view is still loading. Over the multiverse map or the Lucid gallery it closes the page and
- * opens the headset's scene list; with no scene loaded yet it opens FIRST inside the session.
+ * immersive-vr or the view is still loading. Over the multiverse map, the Lucid gallery or the node studio it closes
+ * the page and shows the scene behind it; with no scene loaded yet it opens FIRST inside the session, with the
+ * headset's scene list open.
  * overlay: { open(), leave() } for the page over the scene. docs/xr-everywhere-20261215.md
  */
 export function worldXR(player, { rook, report, visit, route, update, mute, move, overlay }) {
@@ -156,8 +157,10 @@ export function worldXR(player, { rook, report, visit, route, update, mute, move
     refresh()
     try {
       // The map or the gallery: close it (back to the scene behind, if any); the headset's list takes its place.
-      startMenu = !!overlay?.open()
-      if (startMenu) overlay.leave()
+      // the map with nothing behind it: the headset's scene list opens at the start (the map in VR)
+      const over = !!overlay?.open()
+      startMenu = over && !player.world
+      if (over) overlay.leave()
       ui.openWorld = player.world ? null : () => visit(FIRST)
       if (player.world?.rooks?.duel) rook.prepareVR()
       await enterWorldXR(player, ui, flat)
