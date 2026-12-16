@@ -50,7 +50,7 @@ child 5 to 1 mm, android 7 to 2 mm. The elder rose from 5 to 6 mm. Median stance
 ## Reproduce
 
 Run in `lucidleangoose/` using the measurement script from this record. Compare person-body.js before
-and after 9de08cf on the same anatomy.js (de69045). The first 42 baseline rows agree with the previous
+and after 47ca9ac on the same anatomy.js (48cb2da). The first 42 baseline rows agree with the previous
 CSV on slip, touchdowns, falls and catch share. These are Node simulations.
 
 ```

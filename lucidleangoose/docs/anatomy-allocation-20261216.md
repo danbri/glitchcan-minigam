@@ -6,7 +6,7 @@ the same actors before making any change to contact, strength or rate.
 
 ## Change
 
-At de69045 the limb hinges, abduction joints and two head joints use one object layout. Each joint starts
+At 48cb2da the limb hinges, abduction joints and two head joints use one object layout. Each joint starts
 with numeric fields for the drive, motor, external loads and contact solver. An absent angle stays NaN.
 The limbs also start with slots for the scratch vectors and contact data. The large arrays still allocate
 on first use. The time step, muscle equations, force limits, contact order and iterations stay the same.
@@ -20,7 +20,7 @@ discarded.
 
 ## Reproduce
 
-Use two separate checkouts. The baseline is e6c6cd8. Copy the benchmark from de69045 to the same path
+Use two separate checkouts. The baseline is e6c6cd8. Copy the benchmark from 48cb2da to the same path
 in the baseline. For this comparison both runs used the same source tree at e6c6cd8, with only
 `src/engine/characters/anatomy.js` switched between the two revisions. From `lucidleangoose/` run
 each command in its own process. Repeat the first loop three times.

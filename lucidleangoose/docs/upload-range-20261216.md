@@ -1,7 +1,7 @@
 # Mesh upload ranges · 16 December 2026
 
 Follow-up to the [six-cell Docklands profile](docklands-uploads-20261216.md#integrated-release-with-six-cells).
-Compare e6c6cd8 with 4c53c9f. These are per-buffer checks on a recording device in Node.
+Compare e6c6cd8 with 8142e32. These are per-buffer checks on a recording device in Node.
 Measure the full street again with the [census](street-budget-20261216.md#integrated-release-check).
 The Quest upload target is 512 KiB **for the whole frame**.
 
@@ -29,7 +29,7 @@ node --test --test-isolation=none tests/{gpu-economy,mesh-batch,night-windows,ve
 All 39 tests passed. The recorder copies the submitted data and checks the bound matrices in source order
 at 16 camera angles. The small fixture checks colours too. Its 256 slots include 128 initially visible.
 
-| Operation | e6c6cd8 bytes | 4c53c9f bytes |
+| Operation | e6c6cd8 bytes | 8142e32 bytes |
 | --- | ---: | ---: |
 | Initial upload | 20,480 | 10,240 |
 | Add one visible slot at the front | 10,320 | 10,320 |
@@ -48,7 +48,7 @@ The old code fails the byte ceiling after printing the measured result.
 
 ## Rejected
 
-At 9b4b557 a movable binding offset let a leading insertion reuse the unchanged suffix. The changing
+At 78f6753 a movable binding offset let a leading insertion reuse the unchanged suffix. The changing
 offset needed another search over visible IDs. A variant that separated the visibility scan and skipped
 the search on an unchanged view saved more bytes on a turn (47,095 per frame). But in a grid with all
 matrix versions invalidated each frame it raised median Node user CPU time from 0.93 to 1.95 ms per frame.
