@@ -245,7 +245,7 @@ test('Failed tiles do not stall refinement', async () => {
   }
 })
 
-const local = '/home/user/moglob/moglob-1.1/data'
+const local = (process.env.MOGLOB_DIR || '/home/user/moglob') + '/moglob-1.1/data'
 test('Real Moglob data near Canary Wharf: a loop on the roads and a tile in the frame', { skip: !existsSync(local) }, async () => {
   const roads = roadKeys(-0.0195, 51.5049, 900).flatMap((k) =>
     existsSync(`${local}/roads/${k}.json`) ? decodeRoads(JSON.parse(readFileSync(`${local}/roads/${k}.json`))) : [],

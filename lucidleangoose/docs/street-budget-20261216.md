@@ -43,9 +43,30 @@ the londat checkout. The street view requests cells 8-255-200, 8-256-200 and 8-2
 road tiles and the world-base height data.
 
 ```
-node --test --test-isolation=none tests/district-detail.test.js tests/moglob-gap.test.js tests/governor.test.js tests/night-windows.test.js
+node --test --test-isolation=none tests/{district-detail,moglob-gap,governor,night-windows,crowds,london,reactive-trees,rook-towers,budgets,gpu-economy,moglob,mesh-batch}.test.js
 npm run perf:gate -- --only cw-street --settle-cap 500
 ```
 
-The 39 tests passed, including the check against londat area.js, the bounds after a ground
+All 75 tests passed, including the real street loop and the check against londat area.js, the bounds after a ground
 change and restoration of the crowd threshold after pressure ends.
+
+## Matched street runs
+
+The [changed run](perf-census-20261216/2026-12-16-6ffa4d7-census-after.json) used the same local
+tiles and the same two missing peripheral indexes. The JSON commit field records HEAD at build
+time, 6ffa4d7. The build included the working street changes committed as a1324ff. It also
+included character work in progress. The camera follows a moving character, so counts can vary.
+
+| Four settled frames, Quest tier | Before | After |
+|---|---:|---:|
+| All passes, median triangles | 783,157 | 571,366 |
+| All passes, highest triangles | 787,157 | 573,144 |
+| Main pass, median triangles | 738,291 | 526,682 |
+| Draws | 74 | 80 |
+| Controller scale | 6.00 | 2.14 |
+| Upload KiB | 864 | 881 |
+| Sampled JS allocation KiB per frame | 8,236 | 7,497 |
+
+The median fell by 27%. The gate now rejects 750,001 triangles. The upload exception remains.
+The per-layer table counts full visible meshes before the GPU pass selects instances and index
+ranges. Its building totals remain unchanged. The pass counters measure submitted geometry.
