@@ -39,9 +39,9 @@ export const TIERS = {
   mac: { label: 'Mac (Safari)', total: 520, vertices: 1_200_000, sse: 1, fetch: 6 },
   'desktop-low': { label: 'computer with 4 GB or less', total: 380, vertices: 800_000, sse: 1.5, fetch: 4 },
   'ios-tablet': { label: 'iPad', total: 420, vertices: 800_000, sse: 1.5, fetch: 4 },
-  'ios-phone': { label: 'iPhone', total: 300, vertices: 400_000, sse: 2, fetch: 4 },
-  phone: { label: 'phone', total: 300, vertices: 400_000, sse: 2, fetch: 4 },
-  'phone-low': { label: 'phone with 2 GB or less', total: 180, vertices: 250_000, sse: 2, fetch: 3 },
+  'ios-phone': { label: 'iPhone', total: 300, vertices: 400_000, sse: 2, fetch: 4, triangles: BUDGETS.phone.governorTriangles },
+  phone: { label: 'phone', total: 300, vertices: 400_000, sse: 2, fetch: 4, triangles: BUDGETS.phone.governorTriangles },
+  'phone-low': { label: 'phone with 2 GB or less', total: 180, vertices: 250_000, sse: 2, fetch: 3, triangles: BUDGETS.phone.governorTriangles },
   // triangles: Meta's guide is under 750K per eye (quest-webxr skill, section 2); 600K leaves room for p95.
   // The frame budgets of the tier are in budgets.js (the bench's census and gate read the same file).
   quest: { label: 'Quest 3 browser', total: BUDGETS.quest.governorMB, vertices: 400_000, sse: 2, fetch: 4, triangles: BUDGETS.quest.governorTriangles },

@@ -13,6 +13,7 @@ test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(TIERS.quest.triangles, BUDGETS.quest.governorTriangles)
   assert.equal(TIERS.quest.total, BUDGETS.quest.governorMB)
   assert.ok(BUDGETS.quest.governorTriangles < BUDGETS.quest.triangles)
+  for (const t of ['phone', 'ios-phone', 'phone-low']) assert.equal(TIERS[t].triangles, BUDGETS.phone.governorTriangles)
   for (const tier of ['quest', 'phone', 'desktop']) for (const k of Object.values(GATED)) assert.ok(Number.isFinite(BUDGETS[tier][k]), tier + ' ' + k)
 })
 

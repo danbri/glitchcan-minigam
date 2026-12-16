@@ -45,7 +45,9 @@ export const BUDGETS = {
     view: [1170, 2532],
     draws: 200, // [estimate] mobile GPUs: a few hundred draws
     triangles: 750_000, // [estimate] as the Quest per view
-    governorTriangles: null,
+    // [measured] census 2026-12-16, cw-street at the phone tier without the mirror: 794K drawn (main pass 713-750K) with
+    // no drawn budget; the governor now holds the phone tiers to 600K as the Quest (governor.js TIERS)
+    governorTriangles: 600_000,
     passes: 8,
     pixelPasses: 5,
     screenPx: 6,
