@@ -270,6 +270,7 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
   }
   const profile = { frames: 0, regions: null }
   const planes = new Frustum()
+  const inView = g => planes.intersectsBox(g.bounds)
   let count = 0,
     instances = 1
   return {
@@ -279,16 +280,21 @@ export function regionBatch(gpu, program, flipped, capacity = 0) {
     // many: { instances, light } of field-fleet.js, for an instanced batch.
     // pixels: the field target's pixels a radian (level of detail by screen size: program.minPixels, the scene
     // document's lod.minPixels; a region whose bounds' diameter projects under it is not drawn)
-    encode(encoder, state, clip, many = null, pixels = 0) {
+    encode(encoder, state, clip, many = null, pixels = 0, perRegion = true) {
       // Frustum planes in actor coordinates. Bounds include the outward
       // smooth-union margin, so a joint just inside the frame survives.
       if (clip) planes.setFromProjectionMatrix(clip, WebGPUCoordinateSystem)
       count = 0
+      const groups = program.visibleGroups ?? program.groups
+      // Keep the full-quality draw intact at the edge of the view. Reject
+      // only an entirely absent actor, using this eye and this pose. A GPU
+      // solver must still run, and a fleet has no single actor-space clip.
+      if (clip && !perRegion && !program.gpuSkin && !groups.some(inView)) return
       let first = Infinity,
         end = 0
       const minPixels = pixels > 0 ? (program.minPixels ?? 0) : 0
-      for (const g of program.visibleGroups ?? program.groups) {
-        if (clip && !planes.intersectsBox(g.bounds)) continue
+      for (const g of groups) {
+        if (clip && perRegion && !inView(g)) continue
         if (minPixels && tooSmall(g.bounds, state, pixels, minPixels)) continue
         // Keep the draw list dense and in author order. A different frustum
         // or a hidden part can move a region, but not its primitive block.
@@ -613,6 +619,7 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         batches[i]?.dispose()
         batches[i] = regionBatch(gpu, program, flipped, capacity)
       }
+      batches[i].name = program.name ?? list[i].object?.name ?? null
       if (fleet) {
         // One draw for every instance: poses in each instance's frame, light in env 5 (field-fleet.js).
         fleet.view(vp, eye)
@@ -628,8 +635,9 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
         vp.toArray(state)
         eye.toArray(state, 16)
       }
-      const clip = economy || gpu.fieldMode === 'portable' ? (matrix ? localVP : vp) : null
-      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }), clip, null, 0.5 * fieldHeight * projection.elements[5])
+      const perRegion = economy || gpu.fieldMode === 'portable'
+      batches[i].encode(encoder, actorFieldState(actorView, state, list[i], { world, eye, camera, height: fieldHeight }),
+        matrix ? localVP : vp, null, 0.5 * fieldHeight * projection.elements[5], perRegion)
     }
     const outputTexture = surface?.texture ?? (readback ? target : context.getCurrentTexture())
     // The compositor's choices for this camera (src/compositor-view.js, docs/compositor-20261215.md): the finish
@@ -856,9 +864,11 @@ export async function fieldStage(canvas, report = console.error, { onLost } = {}
     fieldProfile() {
       return batches.map((b, i) => ({
         batch: i,
-        name: b.program.name ?? null,
+        name: b.name,
+        primitives: b.program.count,
+        active: b.count,
         instances: b.instances,
-        regions: b.profile.regions,
+        regions: b.count ? b.profile.regions : [],
         frames: b.profile.frames,
       }))
     },
