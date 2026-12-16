@@ -1,0 +1,36 @@
+{
+ "roster": "duel (2 foxes, size 1)",
+ "mode": "anatomy (fox-body.js)",
+ "frames": 600,
+ "ms_per_frame": {
+  "physics_all": {
+   "median": 0.058,
+   "p95": 0.092
+  },
+  "anatomy_all": {
+   "median": 0.459,
+   "p95": 0.591
+  },
+  "pose_all": {
+   "median": 0.169,
+   "p95": 0.237
+  },
+  "field_all": {
+   "median": 0.312,
+   "p95": 0.407
+  },
+  "coat_all": {
+   "median": 1.702,
+   "p95": 1.89
+  }
+ },
+ "ms_per_fox": 1.321,
+ "alloc_KB_per_frame": {
+  "median": 547.25,
+  "p95": 650.563
+ },
+ "upload_KB_per_frame": {
+  "median": 705.5,
+  "p95": 705.5
+ }
+}
