@@ -306,6 +306,8 @@ export const minJerk = (s) => {
 
 /**
  * A whole-body controller on a simulation (anatomy.js createAnatomy of a body with abduction: withAbduction).
+ * totalMass (kg) includes the head and limbs. Use it when body.trunk.mass already
+ * describes the full mass supported by anatomy. By default the masses are additive.
  * Each frame: set goals, then step(dt). Goals (actor frame, metres):
  *   holds:  { limbName: [x, y, z] } where a limb holds (y: the top of the hold); a limb with no hold and no reach
  *           folds to its rest pose
@@ -317,9 +319,12 @@ export const minJerk = (s) => {
  *   surface: (x, z) -> the height a free hand or foot meets there (actor frame; a roof under a swat), or null
  * step(dt, { force }) returns the state: { com, margin, capture, support, shares, shifted }.
  */
-export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25, margin: minMargin = 0.35, shiftPeriod = 1.6 } = {}) {
+export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25, margin: minMargin = 0.35, shiftPeriod = 1.6, totalMass = null } = {}) {
   const body = sim.body
-  const M = body.trunk.mass + body.limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.mass, 0), 0) + body.head.mass
+  const limbMass = body.limbs.reduce((s, l) => s + l.segments.reduce((a, g) => a + g.mass, 0), 0)
+  const M = totalMass ?? (body.trunk.mass + limbMass + body.head.mass)
+  const trunkMass = totalMass == null ? body.trunk.mass : M - limbMass - body.head.mass
+  if (totalMass != null && !(Number.isFinite(M) && trunkMass > 0)) throw new RangeError('totalMass must leave positive mass for the trunk')
   const W = M * G
   // the trunk's natural height over its holds: the rest pose's (anatomy settle); crouch lowers it
   const height = stand ?? body.trunk.height
@@ -335,9 +340,9 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
 
   function centreOfMass() {
     const t = sim.trunk
-    let mx = body.trunk.mass * t.x,
-      my = body.trunk.mass * t.y,
-      mz = body.trunk.mass * t.z
+    let mx = trunkMass * t.x,
+      my = trunkMass * t.y,
+      mz = trunkMass * t.z
     for (const l of limbs)
       l.segments.forEach((g, k) => {
         const a = sim.trunkPoint(l.points[k]), b = sim.trunkPoint(l.points[k + 1])

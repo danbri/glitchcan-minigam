@@ -1,0 +1,6650 @@
+[
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32314,
+    "maxGap": 0.00166,
+    "lateMargin": 0.10647,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32314,
+    "maxGap": 0.0003,
+    "lateMargin": 0.10642,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32314,
+    "maxGap": 0.00251,
+    "lateMargin": 0.10598,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32987,
+    "maxGap": 0.00161,
+    "lateMargin": 0.0998,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32987,
+    "maxGap": 0.00028,
+    "lateMargin": 0.09973,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32987,
+    "maxGap": 0.00246,
+    "lateMargin": 0.0993,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33024,
+    "maxGap": 0.00175,
+    "lateMargin": 0.11657,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33024,
+    "maxGap": 0.00028,
+    "lateMargin": 0.11647,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33024,
+    "maxGap": 0.01581,
+    "lateMargin": 0.11538,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.34444,
+    "maxGap": 0.00164,
+    "lateMargin": 0.11386,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.34444,
+    "maxGap": 0.00025,
+    "lateMargin": 0.11375,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.34444,
+    "maxGap": 0.01722,
+    "lateMargin": 0.11256,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32215,
+    "maxGap": 0.00166,
+    "lateMargin": 0.11481,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32215,
+    "maxGap": 0.00023,
+    "lateMargin": 0.11474,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 111.11111,
+    "longestMs": 111.11111,
+    "lateLostMs": 0,
+    "peakBW": 1.32215,
+    "maxGap": 0.00372,
+    "lateMargin": 0.11397,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 116.66667,
+    "longestMs": 116.66667,
+    "lateLostMs": 0,
+    "peakBW": 1.33307,
+    "maxGap": 0.00156,
+    "lateMargin": 0.11053,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 115.27778,
+    "longestMs": 115.27778,
+    "lateLostMs": 0,
+    "peakBW": 1.33307,
+    "maxGap": 0.00048,
+    "lateMargin": 0.1105,
+    "bad": 0
+  },
+  {
+    "series": "original",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "inclusive": false,
+    "lean": 0,
+    "mass": 517.42,
+    "lostMs": 116.66667,
+    "longestMs": 116.66667,
+    "lateLostMs": 0,
+    "peakBW": 1.33307,
+    "maxGap": 0.00406,
+    "lateMargin": 0.11082,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00169,
+    "lateMargin": 0.11552,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00038,
+    "lateMargin": 0.11573,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00242,
+    "lateMargin": 0.11427,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00172,
+    "lateMargin": 0.10946,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 8.33333,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00053,
+    "lateMargin": 0.1093,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 138.88889,
+    "longestMs": 131.94444,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00255,
+    "lateMargin": 0.10828,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00178,
+    "lateMargin": 0.11654,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00061,
+    "lateMargin": 0.11674,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 173.61111,
+    "longestMs": 173.61111,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00272,
+    "lateMargin": 0.1137,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00209,
+    "lateMargin": 0.11233,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00093,
+    "lateMargin": 0.11215,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 151.38889,
+    "longestMs": 145.83333,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00313,
+    "lateMargin": 0.11035,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      -0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00155,
+    "lateMargin": 0.10228,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      -0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00027,
+    "lateMargin": 0.10211,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00224,
+    "lateMargin": 0.10205,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      0.36,
+      0.6,
+      0.8
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00138,
+    "lateMargin": 0.09877,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      0.44,
+      0.35,
+      0.69
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00023,
+    "lateMargin": 0.09861,
+    "bad": 0
+  },
+  {
+    "series": "mass",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00203,
+    "lateMargin": 0.0991,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.0025,
+    "lateMargin": 0.11428,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 141.66667,
+    "longestMs": 133.33333,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00264,
+    "lateMargin": 0.10828,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 173.61111,
+    "longestMs": 173.61111,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.0028,
+    "lateMargin": 0.11371,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 151.38889,
+    "longestMs": 145.83333,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00321,
+    "lateMargin": 0.11035,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00232,
+    "lateMargin": 0.10204,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.52,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.0021,
+    "lateMargin": 0.0991,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00255,
+    "lateMargin": 0.11429,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 140.27778,
+    "longestMs": 133.33333,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00269,
+    "lateMargin": 0.10827,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 173.61111,
+    "longestMs": 173.61111,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00286,
+    "lateMargin": 0.11371,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 151.38889,
+    "longestMs": 145.83333,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00326,
+    "lateMargin": 0.11034,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00237,
+    "lateMargin": 0.10204,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.6,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00214,
+    "lateMargin": 0.09909,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.0026,
+    "lateMargin": 0.11429,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 141.66667,
+    "longestMs": 134.72222,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00274,
+    "lateMargin": 0.10827,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 173.61111,
+    "longestMs": 173.61111,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00291,
+    "lateMargin": 0.11372,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 152.77778,
+    "longestMs": 147.22222,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.0033,
+    "lateMargin": 0.11034,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00241,
+    "lateMargin": 0.10203,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.7,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00218,
+    "lateMargin": 0.09909,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00263,
+    "lateMargin": 0.1143,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 141.66667,
+    "longestMs": 134.72222,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00278,
+    "lateMargin": 0.10827,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 175,
+    "longestMs": 175,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00294,
+    "lateMargin": 0.11373,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 152.77778,
+    "longestMs": 147.22222,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00334,
+    "lateMargin": 0.11033,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00244,
+    "lateMargin": 0.10202,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.82,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00222,
+    "lateMargin": 0.09908,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00266,
+    "lateMargin": 0.1143,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 141.66667,
+    "longestMs": 134.72222,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00281,
+    "lateMargin": 0.10827,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 175,
+    "longestMs": 175,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00297,
+    "lateMargin": 0.11373,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 152.77778,
+    "longestMs": 147.22222,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00336,
+    "lateMargin": 0.11033,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00247,
+    "lateMargin": 0.10202,
+    "bad": 0
+  },
+  {
+    "series": "pace",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0,
+    "pace": 0.95,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00224,
+    "lateMargin": 0.09908,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.29164,
+    "maxGap": 0.0026,
+    "lateMargin": 0.11592,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.30974,
+    "maxGap": 0.00251,
+    "lateMargin": 0.10787,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 2.77778,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.31131,
+    "maxGap": 0.00275,
+    "lateMargin": 0.11617,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32505,
+    "maxGap": 0.00276,
+    "lateMargin": 0.10863,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3036,
+    "maxGap": 0.00238,
+    "lateMargin": 0.10229,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.01,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31313,
+    "maxGap": 0.00231,
+    "lateMargin": 0.09868,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00289,
+    "lateMargin": 0.11956,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00282,
+    "lateMargin": 0.11376,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00301,
+    "lateMargin": 0.1202,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.0029,
+    "lateMargin": 0.11272,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00259,
+    "lateMargin": 0.10747,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00262,
+    "lateMargin": 0.10636,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.25257,
+    "maxGap": 0.00324,
+    "lateMargin": 0.11942,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.2701,
+    "maxGap": 0.00321,
+    "lateMargin": 0.11781,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26832,
+    "maxGap": 0.00342,
+    "lateMargin": 0.12052,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28212,
+    "maxGap": 0.00335,
+    "lateMargin": 0.11775,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.27121,
+    "maxGap": 0.00289,
+    "lateMargin": 0.11524,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.04,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.2807,
+    "maxGap": 0.00289,
+    "lateMargin": 0.11402,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.24785,
+    "maxGap": 0.00438,
+    "lateMargin": 0.11543,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.25577,
+    "maxGap": 0.01248,
+    "lateMargin": 0.11685,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.2588,
+    "maxGap": 0.01054,
+    "lateMargin": 0.11702,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26792,
+    "maxGap": 0.01373,
+    "lateMargin": 0.11682,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.29845,
+    "maxGap": 0.00317,
+    "lateMargin": 0.11061,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.055,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.279,
+    "maxGap": 0.00316,
+    "lateMargin": 0.11071,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.25107,
+    "maxGap": 0.00569,
+    "lateMargin": 0.10861,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28869,
+    "maxGap": 0.00467,
+    "lateMargin": 0.1107,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28007,
+    "maxGap": 0.00664,
+    "lateMargin": 0.10741,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.302,
+    "maxGap": 0.00627,
+    "lateMargin": 0.10652,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.25517,
+    "maxGap": 0.00557,
+    "lateMargin": 0.1015,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.07,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28621,
+    "maxGap": 0.00554,
+    "lateMargin": 0.1016,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 266.66667,
+    "longestMs": 266.66667,
+    "lateLostMs": 0,
+    "peakBW": 1.31577,
+    "maxGap": 0.00306,
+    "lateMargin": 0.11086,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 258.33333,
+    "longestMs": 258.33333,
+    "lateLostMs": 0,
+    "peakBW": 1.33449,
+    "maxGap": 0.00336,
+    "lateMargin": 0.108,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 251.38889,
+    "longestMs": 251.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.33524,
+    "maxGap": 0.00334,
+    "lateMargin": 0.11141,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 240.27778,
+    "longestMs": 240.27778,
+    "lateLostMs": 0,
+    "peakBW": 1.34857,
+    "maxGap": 0.00374,
+    "lateMargin": 0.11004,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 225,
+    "longestMs": 175,
+    "lateLostMs": 0,
+    "peakBW": 1.32207,
+    "maxGap": 0.00261,
+    "lateMargin": 0.10254,
+    "bad": 0
+  },
+  {
+    "series": "lean",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": -0.015,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33244,
+    "maxGap": 0.00186,
+    "lateMargin": 0.10184,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00091,
+    "lateMargin": 0.1155,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00204,
+    "lateMargin": 0.11518,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.01173,
+    "lateMargin": 0.11442,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.001,
+    "lateMargin": 0.11617,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00385,
+    "lateMargin": 0.11514,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.0016,
+    "lateMargin": 0.11542,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00109,
+    "lateMargin": 0.11439,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 1.38889,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.30672,
+    "maxGap": 0.00174,
+    "lateMargin": 0.11557,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.001,
+    "lateMargin": 0.10971,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00204,
+    "lateMargin": 0.10882,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.0119,
+    "lateMargin": 0.10959,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 8.33333,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00109,
+    "lateMargin": 0.10865,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.0038,
+    "lateMargin": 0.10874,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.01236,
+    "lateMargin": 0.10878,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 6.94444,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00116,
+    "lateMargin": 0.10995,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 8.33333,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.32487,
+    "maxGap": 0.00177,
+    "lateMargin": 0.10816,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00105,
+    "lateMargin": 0.11656,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 155.55556,
+    "longestMs": 155.55556,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00245,
+    "lateMargin": 0.11395,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.01366,
+    "lateMargin": 0.11538,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00117,
+    "lateMargin": 0.11705,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 154.16667,
+    "longestMs": 154.16667,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.0404,
+    "lateMargin": 0.11425,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00156,
+    "lateMargin": 0.11634,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00123,
+    "lateMargin": 0.11536,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 166.66667,
+    "longestMs": 166.66667,
+    "lateLostMs": 0,
+    "peakBW": 1.32534,
+    "maxGap": 0.00232,
+    "lateMargin": 0.11433,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00137,
+    "lateMargin": 0.11259,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00242,
+    "lateMargin": 0.11164,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.01468,
+    "lateMargin": 0.11247,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 5.55556,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.0015,
+    "lateMargin": 0.11133,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00838,
+    "lateMargin": 0.11157,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00699,
+    "lateMargin": 0.11161,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00147,
+    "lateMargin": 0.11284,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 5.55556,
+    "longestMs": 1.38889,
+    "lateLostMs": 0,
+    "peakBW": 1.33946,
+    "maxGap": 0.00216,
+    "lateMargin": 0.11085,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00082,
+    "lateMargin": 0.10246,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00187,
+    "lateMargin": 0.1018,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00943,
+    "lateMargin": 0.10286,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00087,
+    "lateMargin": 0.1016,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00355,
+    "lateMargin": 0.10174,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00113,
+    "lateMargin": 0.10177,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00104,
+    "lateMargin": 0.10331,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.31699,
+    "maxGap": 0.00158,
+    "lateMargin": 0.10126,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00072,
+    "lateMargin": 0.09899,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00168,
+    "lateMargin": 0.09821,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00927,
+    "lateMargin": 0.1,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00076,
+    "lateMargin": 0.098,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00327,
+    "lateMargin": 0.09903,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.02165,
+    "lateMargin": 0.09805,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00092,
+    "lateMargin": 0.09933,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.32603,
+    "maxGap": 0.00141,
+    "lateMargin": 0.09761,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00101,
+    "lateMargin": 0.12,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00241,
+    "lateMargin": 0.11989,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.03597,
+    "lateMargin": 0.11958,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.0011,
+    "lateMargin": 0.12013,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.04348,
+    "lateMargin": 0.1199,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00077,
+    "lateMargin": 0.1199,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00126,
+    "lateMargin": 0.11956,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00205,
+    "lateMargin": 0.12,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00097,
+    "lateMargin": 0.1175,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00236,
+    "lateMargin": 0.11711,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.03933,
+    "lateMargin": 0.11779,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00105,
+    "lateMargin": 0.11668,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.04644,
+    "lateMargin": 0.11699,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00069,
+    "lateMargin": 0.11698,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.0012,
+    "lateMargin": 0.11791,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00201,
+    "lateMargin": 0.11656,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00098,
+    "lateMargin": 0.12084,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00247,
+    "lateMargin": 0.12069,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.04082,
+    "lateMargin": 0.12027,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00112,
+    "lateMargin": 0.12037,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.04988,
+    "lateMargin": 0.12067,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00073,
+    "lateMargin": 0.12064,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00125,
+    "lateMargin": 0.1202,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00211,
+    "lateMargin": 0.12023,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00102,
+    "lateMargin": 0.11336,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00242,
+    "lateMargin": 0.1128,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.03574,
+    "lateMargin": 0.11368,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00121,
+    "lateMargin": 0.11232,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.04129,
+    "lateMargin": 0.11269,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00146,
+    "lateMargin": 0.11267,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00125,
+    "lateMargin": 0.11392,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00208,
+    "lateMargin": 0.11212,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00093,
+    "lateMargin": 0.11129,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00212,
+    "lateMargin": 0.1078,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01696,
+    "lateMargin": 0.10853,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.001,
+    "lateMargin": 0.11049,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01786,
+    "lateMargin": 0.10767,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00101,
+    "lateMargin": 0.11066,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00118,
+    "lateMargin": 0.11159,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00179,
+    "lateMargin": 0.10718,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00089,
+    "lateMargin": 0.107,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00214,
+    "lateMargin": 0.10648,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.02056,
+    "lateMargin": 0.10715,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00096,
+    "lateMargin": 0.10612,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.02235,
+    "lateMargin": 0.10629,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00311,
+    "lateMargin": 0.10635,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00114,
+    "lateMargin": 0.10744,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00181,
+    "lateMargin": 0.10589,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.03597,
+    "lateMargin": 0.11958,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.04348,
+    "lateMargin": 0.1199,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00289,
+    "lateMargin": 0.11956,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.03933,
+    "lateMargin": 0.11779,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.04644,
+    "lateMargin": 0.11699,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00282,
+    "lateMargin": 0.11376,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.04082,
+    "lateMargin": 0.12027,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.04988,
+    "lateMargin": 0.12067,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00301,
+    "lateMargin": 0.1202,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.03574,
+    "lateMargin": 0.11368,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.04129,
+    "lateMargin": 0.11269,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.0029,
+    "lateMargin": 0.11272,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01696,
+    "lateMargin": 0.10853,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01786,
+    "lateMargin": 0.10767,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00259,
+    "lateMargin": 0.10747,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.02056,
+    "lateMargin": 0.10715,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.02235,
+    "lateMargin": 0.10629,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00262,
+    "lateMargin": 0.10636,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.03396,
+    "lateMargin": 0.11937,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.03677,
+    "lateMargin": 0.11952,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00289,
+    "lateMargin": 0.11956,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.03803,
+    "lateMargin": 0.11754,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.04089,
+    "lateMargin": 0.11677,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00282,
+    "lateMargin": 0.11376,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.03963,
+    "lateMargin": 0.12002,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.04523,
+    "lateMargin": 0.12028,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00301,
+    "lateMargin": 0.1202,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.03365,
+    "lateMargin": 0.1134,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.03363,
+    "lateMargin": 0.11243,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.0029,
+    "lateMargin": 0.11272,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01187,
+    "lateMargin": 0.10849,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.01142,
+    "lateMargin": 0.10773,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00259,
+    "lateMargin": 0.10747,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.01454,
+    "lateMargin": 0.10717,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.01644,
+    "lateMargin": 0.10582,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": false,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00262,
+    "lateMargin": 0.10636,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.01456,
+    "lateMargin": 0.11394,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.01183,
+    "lateMargin": 0.11438,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00219,
+    "lateMargin": 0.11416,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01613,
+    "lateMargin": 0.11235,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01563,
+    "lateMargin": 0.11155,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00236,
+    "lateMargin": 0.10769,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01747,
+    "lateMargin": 0.11463,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01907,
+    "lateMargin": 0.11504,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00216,
+    "lateMargin": 0.11456,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.01477,
+    "lateMargin": 0.10749,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00928,
+    "lateMargin": 0.10647,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00226,
+    "lateMargin": 0.10643,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00773,
+    "lateMargin": 0.10288,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0031,
+    "lateMargin": 0.10207,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00192,
+    "lateMargin": 0.10187,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00901,
+    "lateMargin": 0.10168,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00316,
+    "lateMargin": 0.1009,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.1,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00194,
+    "lateMargin": 0.10085,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00859,
+    "lateMargin": 0.11391,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00841,
+    "lateMargin": 0.11441,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00219,
+    "lateMargin": 0.11416,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01177,
+    "lateMargin": 0.1123,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01055,
+    "lateMargin": 0.1116,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00236,
+    "lateMargin": 0.10769,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01224,
+    "lateMargin": 0.11459,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01224,
+    "lateMargin": 0.11511,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00216,
+    "lateMargin": 0.11456,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00837,
+    "lateMargin": 0.10747,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00678,
+    "lateMargin": 0.10654,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00226,
+    "lateMargin": 0.10643,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0032,
+    "lateMargin": 0.10287,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0031,
+    "lateMargin": 0.10207,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00192,
+    "lateMargin": 0.10187,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00325,
+    "lateMargin": 0.10169,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00316,
+    "lateMargin": 0.1009,
+    "bad": 0
+  },
+  {
+    "series": "close",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.82,
+      0.94
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "limit": 0.15,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00194,
+    "lateMargin": 0.10085,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00105,
+    "lateMargin": 0.11431,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00206,
+    "lateMargin": 0.11436,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.01456,
+    "lateMargin": 0.11394,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00111,
+    "lateMargin": 0.11455,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.01183,
+    "lateMargin": 0.11438,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00058,
+    "lateMargin": 0.11431,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00127,
+    "lateMargin": 0.11385,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00169,
+    "lateMargin": 0.11456,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00094,
+    "lateMargin": 0.11193,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.0019,
+    "lateMargin": 0.1116,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01613,
+    "lateMargin": 0.11235,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00088,
+    "lateMargin": 0.1111,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01563,
+    "lateMargin": 0.11155,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00053,
+    "lateMargin": 0.11143,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00112,
+    "lateMargin": 0.11242,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 60,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00154,
+    "lateMargin": 0.11103,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00081,
+    "lateMargin": 0.11529,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00185,
+    "lateMargin": 0.1151,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01747,
+    "lateMargin": 0.11463,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00085,
+    "lateMargin": 0.11479,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.01907,
+    "lateMargin": 0.11504,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00066,
+    "lateMargin": 0.1151,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00102,
+    "lateMargin": 0.11457,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00153,
+    "lateMargin": 0.1146,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00089,
+    "lateMargin": 0.10718,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00193,
+    "lateMargin": 0.10653,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.01477,
+    "lateMargin": 0.10749,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00098,
+    "lateMargin": 0.10604,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00928,
+    "lateMargin": 0.10647,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.0008,
+    "lateMargin": 0.10644,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.0011,
+    "lateMargin": 0.10779,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 72,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00165,
+    "lateMargin": 0.10577,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0008,
+    "lateMargin": 0.10597,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00165,
+    "lateMargin": 0.10212,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00773,
+    "lateMargin": 0.10288,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00081,
+    "lateMargin": 0.10519,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0031,
+    "lateMargin": 0.10207,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.0015,
+    "lateMargin": 0.1054,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00098,
+    "lateMargin": 0.10633,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      -0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00137,
+    "lateMargin": 0.10147,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.38,
+      0.46,
+      0.73
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00082,
+    "lateMargin": 0.10148,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.34,
+      0.71,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00167,
+    "lateMargin": 0.10092,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.27,
+      0.78,
+      0.84
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00901,
+    "lateMargin": 0.10168,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.45,
+      0.55,
+      0.82
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00083,
+    "lateMargin": 0.10047,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.31,
+      0.85,
+      0.88
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00316,
+    "lateMargin": 0.1009,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.42,
+      0.42,
+      0.78
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00035,
+    "lateMargin": 0.10081,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.29,
+      0.49,
+      0.76
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00099,
+    "lateMargin": 0.10196,
+    "bad": 0
+  },
+  {
+    "series": "other",
+    "hz": 90,
+    "point": [
+      0.39,
+      0.73,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00139,
+    "lateMargin": 0.10026,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.0009,
+    "lateMargin": 0.11409,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.01984,
+    "lateMargin": 0.11405,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00197,
+    "lateMargin": 0.11443,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00308,
+    "lateMargin": 0.11416,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00259,
+    "lateMargin": 0.1144,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      -0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.26892,
+    "maxGap": 0.00316,
+    "lateMargin": 0.11392,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00078,
+    "lateMargin": 0.11223,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.01975,
+    "lateMargin": 0.11134,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00176,
+    "lateMargin": 0.11146,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.00295,
+    "lateMargin": 0.11197,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.0025,
+    "lateMargin": 0.11149,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 60,
+    "point": [
+      0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28698,
+    "maxGap": 0.0033,
+    "lateMargin": 0.10821,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00069,
+    "lateMargin": 0.11491,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.02382,
+    "lateMargin": 0.115,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00169,
+    "lateMargin": 0.1151,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00287,
+    "lateMargin": 0.11488,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00247,
+    "lateMargin": 0.11496,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      -0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28699,
+    "maxGap": 0.00307,
+    "lateMargin": 0.11437,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00078,
+    "lateMargin": 0.10753,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.02163,
+    "lateMargin": 0.10637,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00177,
+    "lateMargin": 0.10642,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00292,
+    "lateMargin": 0.10701,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00252,
+    "lateMargin": 0.10631,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 72,
+    "point": [
+      0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.3006,
+    "maxGap": 0.00315,
+    "lateMargin": 0.10706,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00072,
+    "lateMargin": 0.10617,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00168,
+    "lateMargin": 0.10562,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00152,
+    "lateMargin": 0.10543,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00255,
+    "lateMargin": 0.1025,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00215,
+    "lateMargin": 0.10188,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      -0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28072,
+    "maxGap": 0.00271,
+    "lateMargin": 0.10242,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.34,
+      0.4,
+      0.71
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00073,
+    "lateMargin": 0.10175,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.4,
+      0.54,
+      0.79
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00177,
+    "lateMargin": 0.10104,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.37,
+      0.68,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00154,
+    "lateMargin": 0.10082,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.3,
+      0.76,
+      0.86
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00258,
+    "lateMargin": 0.10133,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.32,
+      0.81,
+      0.91
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00218,
+    "lateMargin": 0.10074,
+    "bad": 0
+  },
+  {
+    "series": "last",
+    "hz": 90,
+    "point": [
+      0.26,
+      0.83,
+      0.9
+    ],
+    "lean": 0.025,
+    "releaseLean": true,
+    "mass": 355,
+    "lostMs": 0,
+    "longestMs": 0,
+    "lateLostMs": 0,
+    "peakBW": 1.28973,
+    "maxGap": 0.00275,
+    "lateMargin": 0.10137,
+    "bad": 0
+  }
+]

@@ -1210,6 +1210,8 @@ export function createAnatomy(body, { soft = null } = {}) {
     muscleForces(h)
     for (const j of joints) jointRate(j, h)
     contactSolve(h, speed, free)
+    // Optional bench observer. Read the reactions and pose before integration.
+    solveOpts.onContactStep?.(h)
     if (solveOpts.release && level >= 0.1)
       for (const l of limbs) {
         // load-dependent stance termination (Ekeberg and Pearson 2005): a limb late in its stance that the ground no
