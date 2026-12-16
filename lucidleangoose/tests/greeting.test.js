@@ -48,6 +48,76 @@ test('the right hand greets and the rest figure shifts onto the left foot', () =
   }
 })
 
+test('both shoulder blades lie inside the surface, including their hidden sides', () => {
+  const skeleton = compileField(greeting('skeleton'))
+  const skin = compileField(greeting('surface'))
+  for (const adult of adults) {
+    const { limbs, neck } = landmarks(adult)
+    if (adult.raised) {
+      const [right, left] = limbs
+      assert.ok(neck[0] - right.scapula.lower[0] > left.scapula.lower[0] - neck[0])
+    }
+    for (const { scapula, s } of limbs) {
+      const id = '/' + adult.name + '_Scapula' + (s > 0 ? 'L' : 'R')
+      const blade = { visibleGroups: skeleton.visibleGroups.filter(g => g.shapes[0].layerId === id) }
+      assert.equal(blade.visibleGroups.length, 1)
+      // Sample at most 1 mm apart along each rib. Use the larger end
+      // radius throughout each taper. Include the entire scapula in
+      // the distance query, particularly the thicker lateral border.
+      const prefix = '/' + adult.name + '_Ribs' + (s > 0 ? 'L' : 'R')
+      const ribs = skeleton.visibleGroups.filter(g => g.shapes[0].layerId.startsWith(prefix))
+      assert.equal(ribs.length, 3)
+      const p = new Vector3()
+      for (const group of ribs) for (const rib of group.shapes) {
+        const steps = Math.ceil(rib.a.distanceTo(rib.b) * 1000)
+        const radius = Math.max(rib.size.x, rib.size.z)
+        for (let i = 0; i <= steps; i++) {
+          p.lerpVectors(rib.a, rib.b, i / steps)
+          assert.ok(sampleField(blade, p) > radius + 0.002, id + ' too close to rib at ' + p.toArray())
+        }
+      }
+      const centre = worldPoint(adult, scapula.ridge).lerp(worldPoint(adult, scapula.socket), 0.5)
+      // A rib or the humeral head can hide a corner of the blade. Cast
+      // against just that blade on a 6 mm grid from all six directions.
+      for (const [u, v, w] of ['xyz', 'yzx', 'zxy']) for (const sign of [-1, 1]) {
+        const ray = new Ray()
+        ray.direction.set(0, 0, 0)
+        ray.direction[w] = sign
+        let hits = 0
+        for (let j = -24; j <= 24; j++) for (let i = -24; i <= 24; i++) {
+          ray.origin.copy(centre)
+          ray.origin[w] -= sign * 0.25
+          ray.origin[u] += i * 0.006
+          ray.origin[v] += j * 0.006
+          const hit = intersectField(blade, ray)
+          if (!hit) continue
+          hits++
+          assert.ok(sampleField(skin, hit.point) < -0.001, id + ' exposed at ' + hit.point.toArray())
+        }
+        assert.ok(hits > 40, id + ' along ' + w)
+      }
+    }
+  }
+})
+
+test('the outer field covers the shoulder girdle and upper ribs from front and back', () => {
+  const skeleton = compileField(greeting('skeleton'))
+  const skin = compileField(greeting('surface'))
+  for (const adult of adults) for (const side of [-1, 1]) {
+    const [x, y] = landmarks(adult).neck
+    const ray = new Ray(new Vector3(), new Vector3(0, 0, -side))
+    let hits = 0
+    for (let j = -5; j <= 160; j += 5) for (let i = -115; i <= 115; i += 5) {
+      ray.origin.set(adult.x + adult.height * (x + i / 1000), adult.height * (y - j / 1000), side * 0.4)
+      const hit = intersectField(skeleton, ray)
+      if (!hit) continue
+      hits++
+      assert.ok(sampleField(skin, hit.point) < -0.001, adult.name + ' exposed at ' + hit.point.toArray())
+    }
+    assert.ok(hits > 800)
+  }
+})
+
 test('both extensor attachments meet each patella without a step along its front', () => {
   const muscle = compileField(greeting('muscle'))
   const skeleton = compileField(greeting('skeleton'))

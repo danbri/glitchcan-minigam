@@ -28,6 +28,32 @@ async function open(query) {
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes('·'))
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
+async function plates(width) {
+  await page.setViewportSize({ width, height: 900 })
+  // A hash change alone preserves the other viewport's slider state.
+  await page.goto('about:blank')
+  await page.goto('https://lucid.test/index.html#shoulders')
+  for (const name of ['skeleton', 'muscle']) {
+    await page.click('[data-back="' + name + '"]')
+    assert.equal(await page.getAttribute('#backStudio', 'href'), 'studio.html?view=' + name + '&focus=back')
+    await page.locator('#backOverlay').evaluate(img => img.decode())
+    assert.equal(await page.getAttribute('#backOverlay', 'src'), 'back-' + name + '.png')
+    if (name === 'skeleton' && process.argv.includes('--capture-plates')) {
+      await page.locator('#shoulders').screenshot({ path: '/tmp/lucid-shoulders-' + width + '.png' })
+    }
+    await page.locator('#backRange').press('End')
+    assert.equal(await page.textContent('#backNumber'), '100%')
+    await page.locator('#backRange').press('Home')
+    assert.equal(await page.textContent('#backNumber'), '0%')
+    assert.equal(await page.inputValue('#range'), '0')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await page.click('[data-layer="fat"]')
+  await page.locator('#range').press('End')
+  assert.equal(await page.textContent('output[for="range"]'), '100%')
+  assert.equal(await page.textContent('#backNumber'), '0%')
+  console.log('Shoulder and full plate controls', width)
+}
 try {
   if (compare) {
     await open('task=hold&posture=high')
@@ -53,6 +79,8 @@ try {
     writeFileSync('docs/studies/05-figures/hold.jpg', Buffer.from(data.split(',')[1], 'base64'))
     console.log('Captured hold.jpg', await page.textContent('#status'))
   } else {
+    await plates(1160)
+    await plates(390)
     await open('view=muscle&focus=knee')
     assert.equal(await page.inputValue('#target'), '3')
     await page.waitForSelector('#display:not([aria-busy])')
@@ -80,9 +108,14 @@ try {
       console.log(name, await page.textContent('#status'))
     }
     assert.equal(pictures.size, 4)
-    for (const [id, angle] of [['1', '33'], ['2', '73'], ['0', '0']]) {
+    for (const [id, angle] of [['4', '164'], ['1', '33'], ['2', '73'], ['0', '0']]) {
       await page.selectOption('#target', id)
       assert.equal(await page.inputValue('#orbit'), angle)
+      if (id === '4') {
+        await page.waitForSelector('#display:not([aria-busy])')
+        assert.match(page.url(), /focus=back/)
+        assert.equal(await page.inputValue('#tilt'), '5')
+      }
     }
 
     await page.setViewportSize({ width: 1100, height: 1000 })

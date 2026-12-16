@@ -24,19 +24,22 @@ button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f
 button:hover{border-color:var(--accent)}
 :focus-visible{outline:3px solid #995024;outline-offset:3px}
 figure{margin:0}
-#page{position:relative;width:100%;overflow:hidden;aspect-ratio:1598/1080;background:#e4cdab;box-shadow:0 2px 4px #4522001c}
+#page,#backPage{position:relative;width:100%;overflow:hidden;aspect-ratio:1598/1080;background:#e4cdab;box-shadow:0 2px 4px #4522001c}
 img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 #overlay{clip-path:inset(0 100% 0 0)}
-#rule{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--accent);box-shadow:0 0 0 1px #fff6}
-#range{width:100%;min-height:28px;accent-color:var(--accent);margin:0}
+#rule,#backRule{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--accent);box-shadow:0 0 0 1px #fff6}
+#range,#backRange{width:100%;min-height:28px;accent-color:var(--accent);margin:0}
 .row{justify-content:flex-start;gap:.75rem;margin:.65rem 0;white-space:nowrap}
 figcaption{display:grid;grid-template-columns:2fr 1fr;gap:1.4rem;border-top:1px solid var(--line);padding:.9rem 0}
 p{margin:0}
 #detail{font-size:1.18rem;max-width:60ch}
 .aside{font:.9rem/1.5 system-ui,sans-serif;color:#624e40}
-#heels{margin:1.75rem 0 2.2rem;border-top:1px solid var(--line);scroll-margin-top:1rem}
-#heels h2{font:normal clamp(1.9rem,3.6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.2rem 0 .6rem}
-#heels p{max-width:66ch;margin-bottom:1rem}
+#shoulders,#heels{margin:1.75rem 0 2.2rem;border-top:1px solid var(--line);scroll-margin-top:1rem}
+#shoulders h2,#heels h2{font:normal clamp(1.9rem,3.6vw,3.1rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:1.2rem 0 .6rem}
+#backPage{aspect-ratio:959/648}
+#backOverlay{clip-path:inset(0 52% 0 0)}
+#backRule{left:48%}
+#shoulders p,#heels p{max-width:66ch;margin-bottom:1rem}
 .sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:1.2rem;margin-bottom:1rem}
 .sections img{position:static;height:auto;background:#efd7af;aspect-ratio:3/2}
 .sections h3{display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;font:normal 1.15rem/1.4 Georgia,serif;margin:.45rem 0}
@@ -71,9 +74,29 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <output for="range">0%</output></div>
 <figcaption>
 <p id="detail" aria-live="polite">Trace the tilt of each shoulder against the pelvis. At right, the free knee comes forward and the opposite leg carries the pose.</p>
-<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Or <a href="#heels">compare the heels in section</a>.</p>
+<p class="aside">Inspect the <a id="palm" href="studio.html?view=surface&amp;focus=palm">raised palm</a>, <a id="knee" href="studio.html?view=surface&amp;focus=knee">bent knee</a> or <a id="foot" href="studio.html?view=surface&amp;focus=foot">planted foot</a> in 3D. Or compare the <a href="#shoulders">shoulder blades</a> and <a href="#heels">heels</a>.</p>
 </figcaption>
 </figure>
+<section id="shoulders">
+<h2>The raised shoulder</h2>
+<p>Look at the man from behind. His right arm is raised. Trace the ridge of each shoulder blade out to the collarbone. The lower tip on the right lies farther from the spine.</p>
+<div class="controls">
+<div class="layers" role="group" aria-label="Layer beneath the skin of the back">
+<button data-back="skeleton" aria-pressed="true">Bones</button>
+<button data-back="muscle" aria-pressed="false">Muscle &amp; tendon</button>
+</div>
+<a id="backStudio" href="studio.html?view=skeleton&amp;focus=back">Turn in 3D</a>
+</div>
+<div id="backPage">
+<img src="back-surface.png" loading="lazy" alt="Back of the man with the right arm raised. The shoulder on the right is higher.">
+<img id="backOverlay" src="back-skeleton.png" loading="lazy" alt="" aria-hidden="true">
+<span id="backRule"></span>
+</div>
+<div class="row"><label for="backRange" id="backLabel">Reveal bones</label>
+<input type="range" min="0" max="100" value="48" id="backRange" aria-describedby="backDetail">
+<output id="backNumber" for="backRange">48%</output></div>
+<p id="backDetail" class="aside">Move the line across the raised shoulder, then switch to muscle. The deltoid wraps over the top of the arm. The trapezius runs down from the neck and out towards the ridge of the blade. These drawings show one pose.</p>
+</section>
 <section id="heels">
 <h2>What carries the heel?</h2>
 <p>The woman rests on her left heel and lifts her right. Follow the ivory heel bone down to the ochre pad. The short vertical line beside each heel measures the pad from bone to sole. Both drawings use the same scale.</p>
@@ -107,16 +130,28 @@ const caption = {
 const names = { surface: 'surface', fat: 'fat pads', muscle: 'muscle', skeleton: 'bones' }
 const buttons = [...document.querySelectorAll('[data-layer]')]
 const range = el('range')
-function split() {
-  const amount = Number(range.value)
-  el('overlay').style.clipPath = 'inset(0 ' + (100 - amount) + '% 0 0)'
-  el('rule').hidden = !amount || amount === 100
-  el('rule').style.left = amount + '%'
-  document.querySelector('output').textContent = amount + '%'
+function reveal(slider, image, rule) {
+  const amount = Number(slider.value)
+  image.style.clipPath = 'inset(0 ' + (100 - amount) + '% 0 0)'
+  rule.hidden = !amount || amount === 100
+  rule.style.left = amount + '%'
+  slider.nextElementSibling.textContent = amount + '%'
 }
+const split = () => reveal(range, el('overlay'), el('rule'))
+const backSplit = () => reveal(el('backRange'), el('backOverlay'), el('backRule'))
+el('backRange').addEventListener('input', backSplit)
+backSplit()
+const backs = [...document.querySelectorAll('[data-back]')]
+for (const b of backs) b.addEventListener('click', () => {
+  const id = b.dataset.back
+  for (const other of backs) other.setAttribute('aria-pressed', String(other === b))
+  el('backOverlay').src = 'back-' + id + '.png'
+  el('backLabel').textContent = 'Reveal ' + names[id]
+  el('backStudio').href = 'studio.html?view=' + id + '&focus=back'
+})
 function select() {
   const key = location.hash.slice(1)
-  if (key === 'heels') return
+  if (key === 'heels' || key === 'shoulders') return
   const layer = Object.hasOwn(names, key) ? key : 'surface'
   const under = { surface: 'skeleton', fat: 'muscle', muscle: 'skeleton', skeleton: 'surface' }[layer]
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.layer === layer))
