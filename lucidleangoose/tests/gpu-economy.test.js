@@ -286,3 +286,36 @@ test('Packed street bounds agree with Three across camera turns, freed slots and
     }
   }
 })
+
+test('A turn across a street grid skips clean spans in a single ordered draw', (t) => {
+  const { render, camera, scene, water, writes } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 19000)
+  mesh.userData.cullInstances = true
+  const m = new Matrix4()
+  for (let i = 0; i < mesh.count; i++) {
+    const k = (i * 3337) % mesh.count
+    mesh.setMatrixAt(i, m.makeTranslation(k % 190 - 95, 0, Math.floor(k / 190) - 50))
+  }
+  scene.add(mesh)
+  function turn() {
+    let bytes = 0, visible = 0, calls = 0
+    for (let i = 0; i < 190; i++) {
+      camera.position.x = (i % 120) * 0.01
+      camera.rotation.y = i * 0.001
+      const draws = render(false).filter(([, vertices]) => vertices === 36)
+      assert.equal(draws.length, 1)
+      visible += draws[0][2]
+      const dirty = writes.filter(w => w.size === mesh.count * 80)
+      assert.ok(dirty.length <= 2)
+      for (const w of dirty) bytes += w.count * 4
+      calls += dirty.length
+    }
+    return { bytes: Math.round(bytes / 190), visible, calls }
+  }
+  turn() // first allocation and warm-up
+  const result = turn()
+  t.diagnostic(JSON.stringify(result))
+  assert.equal(result.visible, 303948)
+  assert.ok(result.bytes < 70000) // single write across the whole changed span was 75273
+})
