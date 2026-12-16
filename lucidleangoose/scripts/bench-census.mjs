@@ -158,7 +158,15 @@ export const INSTRUMENT = () => {
       const r = rec.get(this)
       if (r) {
         r.draws++
-        r.triangles += tri(r.topology, v, n ?? 1)
+        const triangles = tri(r.topology, v, n ?? 1)
+        r.triangles += triangles
+        if (C.caster && r.label === 'Sun shadow map') {
+          const casters = (r.casters ??= Object.create(null))
+          const item = (casters[C.caster] ??= { draws: 0, triangles: 0 })
+          item.draws++
+          item.triangles += triangles
+          C.caster = null
+        }
         // a full-screen triangle: every pixel of the pass runs the fragment shader once
         if (name === 'draw' && v === 3 && (n ?? 1) === 1 && r.bufferless) {
           r.screen++
@@ -328,11 +336,19 @@ const top = (m, k = 12, scale = 1) =>
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Count `n` frames (window.__census), at most `cap` seconds.
-async function countFrames(page, n, cap) {
-  await page.evaluate((n) => {
+async function countFrames(page, n, cap, refresh = false) {
+  await page.evaluate(({ n, refresh }) => {
+    if (refresh) {
+      const world = window.player.world
+      if (!world.shadowRedraw) throw new Error('No sun shadow map to refresh')
+      world.drawLog ??= (mesh, mirrored, shadow) => {
+        if (shadow) window.__census.caster = mesh.name || mesh.material?.name || mesh.parent?.name || 'unnamed mesh'
+      }
+      world.shadowRedraw()
+    }
     window.__census.frames = []
     window.__census.keep = n
-  }, n)
+  }, { n, refresh })
   const end = Date.now() + cap * 1000
   while (Date.now() < end) {
     const got = await page.evaluate(() => window.__census.frames.length)
@@ -437,6 +453,10 @@ export function frameSummary(frames, width, height) {
   // actual pass list so we never combine maxima from different frames.
   const peak = per.find((p) => p.triangles === out.triangles.max)
   out.peak_triangle_pass_list = peak?.list ?? []
+  if (peak) {
+    const casters = frames[per.indexOf(peak)].passes.find((p) => p.casters)?.casters
+    if (casters) out.peak_shadow_casters = casters
+  }
   // the largest uploads of that frame, KB
   out.uploads_kb = Object.fromEntries(
     Object.entries(pick?.uploads ?? {})
@@ -503,7 +523,10 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     const quiet = await waitQuiet(page, Number(o['settle-cap']) || cap)
     result.quiet_s = quiet
     log(quiet == null ? 'settled (still streaming at the cap)' : 'settled, quiet after ' + quiet + ' s')
-    const frames = await countFrames(page, Number(o.frames) || 4, cap)
+    if (o['refresh-shadow']) result.refresh_shadow = true
+    const frames = await countFrames(page, Number(o.frames) || 4, cap, !!result.refresh_shadow)
+    if (result.refresh_shadow && !frames[0]?.passes.some((p) => p.label === 'Sun shadow map'))
+      throw Error('No sun shadow pass on the requested frame. Check the sun and shadow layer.')
     const canvas = await page.evaluate(() => [window.player.outputCanvas.width, window.player.outputCanvas.height])
     result.canvas = canvas
     result.gpu = frameSummary(frames, canvas[0], canvas[1])

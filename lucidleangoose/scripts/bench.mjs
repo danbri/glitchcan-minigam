@@ -25,6 +25,7 @@
 // (the "census" list of src/bench/scenarios.json), and CPU and allocation profiles per system.
 //   node scripts/bench.mjs --census [--tiers quest,phone,desktop] [--only cw-street,loris]
 //        [--frames 4] [--no-profile] [--scale 0.5] [--viewport 960x600] [--settle-cap <s>] [--verbose]
+//   --refresh-shadow on a sunlit globe requests one explicit shadow refresh in the first counted frame.
 //   node scripts/bench.mjs --gate        (npm run perf:gate) the gate scenarios at the quest tier, no
 //        profiles; exit 1 if a count is over its budget (and over a KNOWN_OVER ceiling)
 import { chromium } from 'playwright'
@@ -46,7 +47,7 @@ function args(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (!a.startsWith('--')) out._.push(a)
-    else if (['--samples', '--no-build', '--compare', '--table', '--census', '--gate', '--no-profile', '--verbose'].includes(a)) out[a.slice(2)] = true
+    else if (['--samples', '--no-build', '--compare', '--table', '--census', '--gate', '--no-profile', '--verbose', '--refresh-shadow'].includes(a)) out[a.slice(2)] = true
     else out[a.slice(2)] = argv[++i]
   }
   return out
