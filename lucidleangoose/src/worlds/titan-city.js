@@ -1252,7 +1252,8 @@ export async function titanCity(world, sun) {
     stand(m, cx, cz, 0)
     m.userData.vertices = m.count * vertsOf(S.boxOpen)
     // a batch chunk of 8 x 8 blocks (1.7 km): a block going in or out of detail rebuilds its chunk, not the skyline
-    m.userData.batchChunk = 'f' + Math.floor(blk.bx / 8) + ',' + Math.floor(blk.bz / 8)
+    // Centre one column on x = 0 to group the thin strips at the city edges.
+    m.userData.batchChunk = 'f' + Math.floor((blk.bx + 4) / 8) + ',' + Math.floor(blk.bz / 8)
     // what the haze test needs: the tallest box (m) and the ground under the block (m above the sphere)
     m.userData.top = list.reduce((t, f) => Math.max(t, f.h), 0)
     m.userData.ground = heightAt(cx, cz)
