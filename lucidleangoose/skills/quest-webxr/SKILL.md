@@ -407,6 +407,26 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   `sseScale` only; Titan does not answer the triangle budget (599K today).
 - **Allocations in hot loops show up as GC.** The anatomy's per-substep arrays were 2 MB of 2.4 MB a frame in
   `#loris`; scratch objects removed them with bit-identical trajectories (hash 600 steps before and after).
+- **Per-frame allocation in the mesh pass (2026-12-16, docs/performance-audit-20261215.md section 10).** Measure
+  per function with a CDP sampling heap profile at a 2 KB interval over 12 settled frames, twice (the first run reads
+  high); a 16 KB interval over 4 frames only ranks files. What it found and the fixes, each with the same pixels:
+  - A loop over tens of thousands of instances that writes a three.js `Sphere` or `Vector3` per item allocated
+    2-3 MB a frame (gpu-mesh.js `instances`): copy the frustum's planes once into a `Float64Array` and test with
+    numbers (the same arithmetic as `Frustum.intersectsSphere`, so the same answers). Likely cause: the fields hold
+    boxed doubles, a new heap number per write; not proven (the in-page micro-test cannot tell an interpreter's own
+    boxing from the field's). Treat any per-item write to a three.js object in a hot loop as an allocation.
+  - Closures made inside a per-object callback (`enqueue` inside `traverseVisible`), a queue object per draw, a
+    `subarray` per draw, an array per call in a helper (`rebaseMatrix`'s `[x, y, z]`), a string key per draw
+    (`pipeline`): hoist the functions, pool the entries, copy numbers. Each is small; together they were the rest.
+  - A world helper read each frame that builds arrays (`waterAreas` for the underwater test): give the per-frame
+    reader its own test without arrays; keep the array form for the rare caller.
+- **Culled instance sets: keep them across small eye moves.** Pack with the frustum widened by 25 % in clip x and y,
+  and pack again only when an instance in the exact frustum is not in the set. The extra instances are outside the
+  view (no pixel changes) but are drawn: +1-2 % triangles in Docklands. Two cameras that share one renderer (two XR
+  eyes) also share the packed set; the margin keeps one set for both eyes. The shadow pass packs exactly (margin 0).
+- **Tiny characters need not be simulated.** Crumble's anatomy and soft layers are not stepped below 8 view pixels
+  (crumble.js `STILL_BELOW`; he still moves along his route). The size is in view pixels, so a headset's tall eye
+  keeps him animated at distances where the census's 300-pixel view does not.
 - **This VM:** load averages of 30-80 from other sessions' browsers make one census scenario take 5-25 minutes and
   page loads pass 30 s (the census waits 300 s). Commit each result table when it lands.
 

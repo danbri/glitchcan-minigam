@@ -32,9 +32,24 @@ export const heightOf = (c) => (c <= 200 ? c / 4 : 50 + (c - 200) * 5)
  * tile's own ground: groundAt(E, N) -> metres of the tile frame's up.
  */
 export function decodeCompact(meta, boxBytes, gridBytes) {
-  const view = (b) => new DataView(b.buffer ?? b, b.byteOffset ?? 0, b.byteLength)
-  const d = view(boxBytes),
-    gd = view(gridBytes)
+  const { groundAt, grid } = compactGround(meta, gridBytes)
+  const boxes = []
+  forEachBox(meta, boxBytes, groundAt, (E, N, ground, h, long, short, angle) => boxes.push({ E, N, ground, h, long, short, angle }))
+  return {
+    boxes,
+    groundAt,
+    grid,
+    drop: meta.drop_m ?? 0,
+    kind: meta.kind,
+    colour: meta.colour,
+  }
+}
+
+const dataView = (b) => new DataView(b.buffer ?? b, b.byteOffset ?? 0, b.byteLength)
+
+/** The tile's ground grid: groundAt(E, N) -> metres of the tile frame's up, and the grid. */
+function compactGround(meta, gridBytes) {
+  const gd = dataView(gridBytes)
   const G = meta.grid,
     gn = G.n
   const g = new Float32Array(gn * gn)
@@ -49,7 +64,12 @@ export function decodeCompact(meta, boxBytes, gridBytes) {
       o = j * gn + i
     return (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + gn] * (1 - u) + g[o + gn + 1] * u) * v
   }
-  const boxes = []
+  return { groundAt, grid: { ...G, g } }
+}
+
+/** Each box of the block: fn(E, N, ground, h, long, short, angle), no object per box. */
+function forEachBox(meta, boxBytes, groundAt, fn) {
+  const d = dataView(boxBytes)
   for (let i = 0; i < meta.count; i++) {
     const E = d.getInt16(8 * i, true) * meta.q,
       N = d.getInt16(8 * i + 2, true) * meta.q
@@ -58,53 +78,47 @@ export function decodeCompact(meta, boxBytes, gridBytes) {
     const angle = (d.getUint8(8 * i + 6) / 256) * Math.PI,
       flags = d.getUint8(8 * i + 7)
     const aspect = 2 ** ((flags & 15) / 3)
-    boxes.push({
-      E,
-      N,
-      ground: groundAt(E, N),
-      h,
-      long: Math.max(0.5, Math.sqrt(area * aspect)),
-      short: Math.max(0.5, Math.sqrt(area / aspect)),
-      angle,
-    })
-  }
-  return {
-    boxes,
-    groundAt,
-    grid: { ...G, g },
-    drop: meta.drop_m ?? 0,
-    kind: meta.kind,
-    colour: meta.colour,
+    fn(E, N, groundAt(E, N), h, Math.max(0.5, Math.sqrt(area * aspect)), Math.max(0.5, Math.sqrt(area / aspect)), angle)
   }
 }
 
-/** One InstancedMesh of unit boxes for decoded compact boxes, in the tile's glTF frame. */
-export function compactMesh(decoded, material) {
+function unitBoxes(count, material, colour) {
   const geometry = new BufferGeometry()
   geometry.userData.unorderedInstances = true
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(UNIT_BOX.pos), 3))
   geometry.setIndex(UNIT_BOX.idx)
-  const mat =
-    material ??
-    new MeshStandardMaterial({ color: new Color(decoded.colour || '#d6cbb6'), roughness: 0.85 })
-  const mesh = new InstancedMesh(geometry, mat, decoded.boxes.length)
-  const o = new Object3D()
-  decoded.boxes.forEach((b, i) => {
-    o.position.set(b.E, b.ground - decoded.drop, -b.N)
-    o.rotation.set(0, b.angle, 0)
-    o.scale.set(b.long, b.h + decoded.drop, b.short)
-    o.updateMatrix()
-    mesh.setMatrixAt(i, o.matrix)
-  })
+  const mat = material ?? new MeshStandardMaterial({ color: new Color(colour || '#d6cbb6'), roughness: 0.85 })
+  return new InstancedMesh(geometry, mat, count)
+}
+
+const placer = new Object3D()
+// Box i's instance matrix (the same compose as before: position, rotation about y, scale).
+function placeBox(mesh, i, drop, E, N, ground, h, long, short, angle) {
+  const o = placer
+  o.position.set(E, ground - drop, -N)
+  o.rotation.set(0, angle, 0)
+  o.scale.set(long, h + drop, short)
+  o.updateMatrix()
+  mesh.setMatrixAt(i, o.matrix)
+}
+
+function finishBoxes(mesh, kind) {
   mesh.instanceMatrix.needsUpdate = true
   mesh.computeBoundingSphere()
-  mesh.name = 'Moglob compact boxes (' + (decoded.kind ?? 'buildings') + ')'
+  mesh.name = 'Moglob compact boxes (' + (kind ?? 'buildings') + ')'
   return mesh
+}
+
+/** One InstancedMesh of unit boxes for decoded compact boxes, in the tile's glTF frame. */
+export function compactMesh(decoded, material) {
+  const mesh = unitBoxes(decoded.boxes.length, material, decoded.colour)
+  decoded.boxes.forEach((b, i) => placeBox(mesh, i, decoded.drop, b.E, b.N, b.ground, b.h, b.long, b.short, b.angle))
+  return finishBoxes(mesh, decoded.kind)
 }
 
 /**
  * GLTFLoader result -> its scene with the compact boxes added (when the tile
- * has them). The decoded block is kept on scene.userData.compact.
+ * has them). The block's ground (no boxes) is kept on scene.userData.compact.
  */
 export async function withCompact(gltf, material) {
   const meta = gltf.parser?.json?.extras?.blocks?.compact
@@ -113,8 +127,14 @@ export async function withCompact(gltf, material) {
     gltf.parser.getDependency('bufferView', meta.bufferView),
     gltf.parser.getDependency('bufferView', meta.grid.bufferView),
   ])
-  const decoded = decodeCompact(meta, boxBytes, gridBytes)
-  gltf.scene.add(compactMesh(decoded, material))
-  gltf.scene.userData.compact = decoded
+  // Straight into the instance matrices: no object per box while tiles stream.
+  const { groundAt, grid } = compactGround(meta, gridBytes)
+  const drop = meta.drop_m ?? 0
+  const mesh = unitBoxes(meta.count, material, meta.colour)
+  let i = 0
+  forEachBox(meta, boxBytes, groundAt, (E, N, ground, h, long, short, angle) => placeBox(mesh, i++, drop, E, N, ground, h, long, short, angle))
+  gltf.scene.add(finishBoxes(mesh, meta.kind))
+  // The tile's block without its boxes (decodeCompact gives them).
+  gltf.scene.userData.compact = { groundAt, grid, drop, kind: meta.kind, colour: meta.colour, count: meta.count }
   return gltf.scene
 }
