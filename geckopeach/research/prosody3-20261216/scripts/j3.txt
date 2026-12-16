@@ -1,0 +1,9 @@
+B1 parakeet-tdt
+A1 parakeet-tdt
+B1 moonshine-base
+A1 moonshine-base
+B1 hubert-large
+A1 hubert-large
+O1w parakeet-tdt
+O1w moonshine-base
+O1w hubert-large
