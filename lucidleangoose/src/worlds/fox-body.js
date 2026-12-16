@@ -96,7 +96,7 @@ const FOX_SPEC = {
   // the legs' abduction joint (withAbduction; + away from the midline, rad): a canid's limbs swing near the sagittal
   // plane (de Souza Junior et al. 2018: the Pampas fox's fore limb muscles favour sagittal motion over abduction), so
   // a small range; strength in body weights per abductor or adductor (moment arm 0.1 of the leg)
-  abduct: { fore: { rest: 0, lo: -0.3, hi: 0.5 }, hind: { rest: 0, lo: -0.3, hi: 0.5 }, strength: 6 },
+  abduct: { fore: { rest: 0, lo: -0.3, hi: 0.5 }, hind: { rest: 0, lo: -0.3, hi: 0.5 }, strength: 2 },
   fat: [{ name: 'belly', at: { frame: 'trunk', p: [0, -0.045, 0.0] }, radii: [0.045, 0.035, 0.09] }],
   // the trot (diagonal pairs); speed() below moves the offsets, duty and stride to the walk and the gallop
   gait: { stride: 0.612, duty: 0.55, walk: 0.3, offsets: { hindL: 0, foreR: 0, hindR: 0.5, foreL: 0.5 } },
@@ -202,11 +202,13 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   // spec.muscle.reflexAt (per joint, body weights): the strength the reflexes were tuned at; a muscle made stronger
   // than it keeps that reflex stiffness (anatomy.js m.gain), so the sourced strength adds capacity, not ringing
   const at = spec.muscle.reflexAt
+  // (every muscle gets a gain, so that all the muscle records have one shape: a field on some of them only made the
+  // anatomy's hot loop polymorphic, +0.9 MB allocated a frame for seven foxes, measured)
   if (at)
     for (const m of body.muscles) {
       const k = +m.joint.slice(-1),
         per = m.joint.startsWith('fore') ? spec.muscle.fore : m.joint.startsWith('hind') ? spec.muscle.hind : null
-      if (per && k >= 0 && k < 3 && per[k] > at[k]) m.gain = at[k] / per[k]
+      m.gain = per && k >= 0 && k < 3 && per[k] > at[k] ? at[k] / per[k] : 1
     }
   if (contactSolve) body.contact.solve = contactSolve === true ? { ...FOX_SOLVE } : { ...contactSolve, soft: contactSolve.soft && { ...contactSolve.soft } }
   const sim = createAnatomy(body)
@@ -376,7 +378,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   const SETTLE = 0.08,
     STEP = 0.2,
     FAR = 0.07
-  const plant = limbs.map(() => ({ on: false, step: -1, x: 0, z: 0, sx: 0, sz: 0, w: 0, posed: false, angle: [0, 0, 0], end: [0, 0, 0], ab: 0 }))
+  const plant = limbs.map(() => ({ on: false, step: -1, x: 0, z: 0, sx: 0, sz: 0, w: 0, posed: false, angle: [0, 0, 0], end: [0, 0, 0] }))
   const T = [0, 0, 0],
     W = [0, 0]
   function unpose() {
@@ -385,7 +387,6 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
       if (!st.posed) continue
       const l = limbs[i]
       for (let k = 0; k < 3; k++) (l.joints[k].angle = st.angle[k]), (l.end[k] = st.end[k])
-      if (l.ab) l.ab.angle = st.ab
       forward(l)
       st.posed = false
     }
@@ -482,7 +483,6 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         az = l.end[2] + (az - l.end[2]) * st.w
       }
       for (let k = 0; k < 3; k++) (st.angle[k] = l.joints[k].angle), (st.end[k] = l.end[k])
-      if (l.ab) st.ab = l.ab.angle
       const planted = st.on && st.step < 0
       // a planted paw of a fox that is not walking steps when it is far from under its girdle or out of reach (in the
       // gait it slides instead, so that the gait's rhythm stays)
@@ -509,7 +509,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
         if (planted) toWorld(ax, az, W), (st.x = W[0]), (st.z = W[1])
       }
       st.posed = true
-      forward(l)
+      forward(l, l.ab ? lean[i] : 0)
       // across: a limb with no abduction joint leans out or in so that the paw is at the point's x too (the sagittal
       // joints cannot); the lean grows along the limb from the girdle. An abducted limb's plane already goes through it.
       if (!l.ab) for (let k = 1; k <= 3; k++) l.points[k][0] = l.attach[0] + ((T[0] - l.attach[0]) * k) / 3
@@ -546,14 +546,14 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
   }
   // the limb's points from its joint angles (anatomy.js limbForward: no splay; with abduction the chain is laid out in
   // its plane, l.plane, and turned about the root by the abduction angle into l.points)
-  function forward(l) {
+  function forward(l, across = 0) {
     let phi = 0
     const pts = l.plane ?? l.points
     for (let k = 0; k < 3; k++) {
       phi += l.joints[k].angle
       const p = pts[k],
         q = pts[k + 1]
-      q[0] = p[0]
+      q[0] = p[0] + across / 3
       q[1] = p[1] - cos(phi) * l.segments[k].length
       q[2] = p[2] + sin(phi) * l.segments[k].length
       l.joints[k].phi = phi
@@ -596,30 +596,31 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     return true
   }
   // (x, y, z) of the actor frame; the limb's lean across is at most LEAN at the paw. test: only try, change nothing.
-  // An abducted limb turns its plane through the point (inside the abduction's limits) and solves in that plane.
+  // An abducted limb keeps its simulated abduction: the point is taken into that turned plane, and the lean is across
+  // the plane (lean[i]); turning the plane through the point instead asked for more length than the stance has.
   const LEAN = 0.06
+  const lean = limbs.map(() => 0)
   function reachPaw(l, x, y, z, test = false) {
     toTrunk(x, y, z, T)
     const r = l.attach
     let py = T[1],
-      th = 0
+      px = T[0] - r[0]
     if (l.ab) {
-      const dx = T[0] - r[0],
+      const th = l.side * l.ab.angle,
+        c = cos(th),
+        s = sin(th),
         dy = T[1] - r[1]
-      // the plane's angle (side-signed: + away from the midline) that holds the point, then the point in that plane
-      th = l.side * clamp(l.side * atan2(dx, -dy), l.ab.lo, l.ab.hi)
-      const c = cos(th),
-        s = sin(th)
-      if (Math.abs(dx * c + dy * s) > 1e-3) return false
-      py = r[1] - dx * s + dy * c
-    } else if (Math.abs(T[0] - r[0]) > LEAN) return false
+      py = r[1] - px * s + dy * c
+      px = px * c + dy * s
+    }
+    if (Math.abs(px) > LEAN) return false
     const J = l.joints
     const phi2 = J[0].angle + J[1].angle + J[2].angle
     let ok = false
     for (let n = 0; n <= 30 && !ok; n++) ok = solve(l, py, T[2], phi2 + (n & 1 ? 1 : -1) * Math.ceil(n / 2) * 0.1)
     if (ok && !test) {
       for (let k = 0; k < 3; k++) J[k].angle = IK[k]
-      if (l.ab) l.ab.angle = l.side * th
+      lean[limbs.indexOf(l)] = px
     }
     return ok
   }

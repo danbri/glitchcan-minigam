@@ -1,0 +1,61 @@
+[
+ {
+  "subject": "fox",
+  "contacts": "solved",
+  "standing": true,
+  "trunkY": 0.337,
+  "sag": 0
+ },
+ {
+  "subject": "fox",
+  "contacts": "solved",
+  "speed": 0.5,
+  "stride": 0.547,
+  "stances": 26,
+  "slip": 0.032,
+  "slipMax": 0.077,
+  "touchdowns": 1,
+  "trunkY": 0.3398,
+  "sag": -0.0067,
+  "msPerFrame": 1.302
+ },
+ {
+  "subject": "fox",
+  "contacts": "solved",
+  "speed": 1.2,
+  "stride": 0.614,
+  "stances": 60,
+  "slip": 0.06,
+  "slipMax": 0.115,
+  "touchdowns": 1.12,
+  "trunkY": 0.3395,
+  "sag": -0.006,
+  "msPerFrame": 1.304
+ },
+ {
+  "subject": "fox",
+  "contacts": "solved",
+  "speed": 3,
+  "stride": 0.819,
+  "stances": 114,
+  "slip": 0.054,
+  "slipMax": 0.131,
+  "touchdowns": 1.57,
+  "trunkY": 0.3316,
+  "sag": 0.0132,
+  "msPerFrame": 1.211
+ },
+ {
+  "subject": "fox",
+  "contacts": "solved",
+  "speed": 4.5,
+  "stride": 1.048,
+  "stances": 133,
+  "slip": 0.088,
+  "slipMax": 0.382,
+  "touchdowns": 1.14,
+  "trunkY": 0.3281,
+  "sag": 0.0218,
+  "msPerFrame": 1.199
+ }
+]
