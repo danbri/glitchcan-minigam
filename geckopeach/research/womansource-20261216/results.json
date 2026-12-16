@@ -19,6 +19,22 @@
   },
   "E": {
    "openR": 0.4
+  },
+  "M86": {
+   "@": "86eff23a"
+  },
+  "P86": {
+   "@": "86eff23a",
+   "Rd": 0.95,
+   "openR": 0.9
+  },
+  "A86": {
+   "@": "86eff23a",
+   "openR": 0.9
+  },
+  "B86": {
+   "@": "86eff23a",
+   "Rd": 0.95
   }
  },
  "cells": [
@@ -63,6 +79,48 @@
    "cond": "clean",
    "variant": "E",
    "wer": 24.25
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "M",
+   "wer": 29.29
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "P",
+   "wer": 28.61
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "A",
+   "wer": 28.35
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "B",
+   "wer": 28.95
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "C",
+   "wer": 27.58
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "D",
+   "wer": 29.38
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "E",
+   "wer": 29.04
   }
  ],
  "diffs_vs_M": [
@@ -113,6 +171,54 @@
    "diff": -0.26,
    "se": 0.26,
    "z": -1.0
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "P",
+   "diff": -0.68,
+   "se": 1.08,
+   "z": -0.63
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "A",
+   "diff": -0.94,
+   "se": 0.83,
+   "z": -1.14
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "B",
+   "diff": -0.34,
+   "se": 1.13,
+   "z": -0.3
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "C",
+   "diff": -1.71,
+   "se": 0.82,
+   "z": -2.07
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "D",
+   "diff": 0.09,
+   "se": 1.21,
+   "z": 0.07
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "E",
+   "diff": -0.26,
+   "se": 0.81,
+   "z": -0.32
   }
  ]
 }

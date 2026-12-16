@@ -29,6 +29,12 @@ VARIANTS = {
     'C': {'Rd': 1.6},                  # moderate Rd, openR 0.2
     'D': {'Rd': 1.3},                  # moderate Rd, openR 0.2
     'E': {'openR': 0.4},               # Rd 2.3, weaker interaction
+    # The same split on the engine where the cost was found (86eff23a, the source change itself; '@' = commit).
+    # Each '<X>86' is compared with 'M86' in the report.
+    'M86': {'@': '86eff23a'},
+    'P86': {'@': '86eff23a', 'Rd': 0.95, 'openR': 0.9},
+    'A86': {'@': '86eff23a', 'openR': 0.9},
+    'B86': {'@': '86eff23a', 'Rd': 0.95},
 }
 VOICE = 'woman'
 
@@ -71,10 +77,18 @@ def render(work, names):
         os.makedirs(out, exist_ok=True)
         jobs = [{'text': s, 'out': os.path.join(out, '%s-%03d.wav' % (VOICE, i))} for i, s in enumerate(S)]
         jp = os.path.join(out, 'jobs.json')
-        json.dump({'fields': VARIANTS[n], 'voice': VOICE, 'jobs': jobs}, open(jp, 'w'))
-        subprocess.run(['node', rp, ROOT, jp], check=True)
+        fields = {k: v for k, v in VARIANTS[n].items() if k != '@'}
+        json.dump({'fields': fields, 'voice': VOICE, 'jobs': jobs}, open(jp, 'w'))
+        src = ROOT
+        if '@' in VARIANTS[n]:
+            src = os.path.join(work, 'wt-' + VARIANTS[n]['@'])
+            if not os.path.exists(src):  # only the engine's folders (a full worktree is 1.4 GB)
+                os.makedirs(src)
+                subprocess.run('git -C %s archive %s geckopeach/src geckopeach/tools geckopeach/data | tar -x -C %s'
+                               % (ROOT, VARIANTS[n]['@'], src), shell=True, check=True)
+        subprocess.run(['node', rp, src, jp], check=True)
         pack(out)
-        open(os.path.join(out, 'done'), 'w').write(head)
+        open(os.path.join(out, 'done'), 'w').write(VARIANTS[n].get('@', head))
         print('rendered', n, VARIANTS[n], 'at', head, flush=True)
 
 
@@ -111,14 +125,15 @@ def report():
                 if ps[n] is None: continue
                 e, w = ps[n]
                 rows.append({'judge': jn, 'cond': c, 'variant': n, 'wer': round(float(100 * e.sum() / w.sum()), 2)})
-                if n == 'M' or ps['M'] is None: continue
-                (ea, w), eb = ps['M'], e
+                base = 'M' + n[1:]
+                if n == base or ps.get(base) is None: continue
+                (ea, w), eb = ps[base], e
                 d = 100 * (eb.sum() - ea.sum()) / w.sum()
                 se = float((100 * (eb[B].sum(1) - ea[B].sum(1)) / w[B].sum(1)).std(ddof=1))
                 diffs.append({'judge': jn, 'cond': c, 'variant': n, 'diff': round(float(d), 2), 'se': round(se, 2),
                               'z': round(float(d / se), 2) if se else 0.0})
     json.dump({'variants': VARIANTS, 'cells': rows, 'diffs_vs_M': diffs}, open(os.path.join(HERE, 'results.json'), 'w'), indent=1)
-    L = ['# Woman source variants, 150 large-set sentences', '', 'Corpus WER %; diff to M (master) +- paired-bootstrap SE.', '',
+    L = ['# Woman source variants, 150 large-set sentences', '', 'Corpus WER %; diff to M (master settings on this checkout; M86 for the 86eff23a rows) +- paired-bootstrap SE.', '',
          '| judge | cond | ' + ' | '.join('%s %s' % (n, json.dumps(VARIANTS[n])) for n in VARIANTS) + ' |', '|---|---|' + '---|' * len(VARIANTS)]
     for jn, c in sorted({(r['judge'], r['cond']) for r in rows}, key=lambda k: (k[1] != 'clean', k[0])):
         cell = []
