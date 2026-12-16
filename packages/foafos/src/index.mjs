@@ -39,6 +39,10 @@ export { AppTree } from './apptree.mjs';
 // The user's LWS storages ("pods"), over HTTPS or XMPP (XEP-0332), held by the shell and
 // brokered to apps by grant. See pods.mjs and docs/foafos-pods-20261103.md.
 export { FoafPods, POD_OWNER, POD_VERBS, checkPod, BUILTIN_BASE, BUILTIN_PRINCIPAL, BUILTIN_ACL } from './pods.mjs';
+// Kept state: a story's achievements between visits, written by the shell to the pod or this
+// browser. See keep.mjs, kept-state.mjs and docs/pod-achievements-20261216.md.
+export { FoafKeep, KEEP_WHERE, KEEP_REASONS } from './keep.mjs';
+export { writeKeptState, readKeptState, KEPT_STATE_VOCAB, KEPT_STATE_VERSION, KEPT_STATE_PATH } from './kept-state.mjs';
 export { XmppWs, XmppError } from './xmpp-ws.mjs';
 export { deviceFetch } from './device-fetch.mjs';
 export { describeLocation } from './locations.mjs';
