@@ -1086,3 +1086,7 @@ Parakeet-TDT, Moonshine, HuBERT), take the setting with the best mean change, an
 judge-condition worse by more than 2 paired-bootstrap SE. Whisper liked a loud woman voice bar and Parakeet heard it as
 a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table in docs/geckopeach-errors-20261215.md,
 "Woman voice bar: four-judge tie-break").
+- 30 sentences cannot decide a 1-3 point change: on 150 unused Harvard sentences (lists 4, 7-20;
+  `tools/largeset-eval.py`, record `research/largeset-20261216/README.md`) the 30-sentence rises of 86eff23a (man
+  Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
+  judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.

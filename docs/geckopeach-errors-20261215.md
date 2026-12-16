@@ -685,3 +685,30 @@ Classes (both judges, man + woman), `cffbff89` > combined: stop 44 > 37, stresse
 /w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"
 G>D stay; the velar burst does not rise above the voice bar. /k/ codas are now 8 dB over bdl. The stronger /b d g/
 release costs the woman UTMOS22 (so it is the man's only). Boy Whisper clean +3.6 ± 1.4 with B5. Next largest classes: stops 33, stressed vowels 25.
+
+## Large-set check of the night's engine commits (2026-12-16)
+
+Record, tables and transcripts: `geckopeach/research/largeset-20261216/README.md`
+(https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/largeset-20261216/README.md); tool
+`geckopeach/tools/largeset-eval.py`. 150 Harvard sentences never used for tuning (list 4, lists 7-20), engines
+8c2faeed > 86eff23a (voice source) > cffbff89 (tube losses) > 0c86691e (consonants), voices man and woman, judges
+Parakeet-TDT, Whisper small.en, Moonshine base, HuBERT large, clean and telephone; corpus WER, paired bootstrap over
+sentences (2000 draws).
+
+| voice | change | mean diff, 8 cells (WER points) | worst cell | cells worse > 2 SE | cells better > 2 SE |
+|---|---|---|---|---|---|
+| man | voice source | +0.00 | Whisper clean +0.77 +- 0.84 | 0 | 0 |
+| man | tube losses | -1.27 | Parakeet tel -0.43 +- 0.76 | 0 | 3 |
+| man | consonants | -0.08 | Moonshine clean +1.45 +- 1.41 | 0 | 0 |
+| woman | voice source | +0.77 | HuBERT clean +2.82 +- 0.87 | 2 | 0 |
+| woman | tube losses | -1.53 | Parakeet clean -0.60 +- 0.69 | 0 | 2 |
+| woman | consonants | +0.03 | HuBERT tel +0.85 +- 0.78 | 0 | 0 |
+
+- Voice source: no cost for the man (the 30-sentence Parakeet 9.4 > 11.1% is 9.7 > 9.7% here). For the woman a cost
+  on clean speech that only the judges with no or a weak language model hear: HuBERT +2.82 +- 0.87, Moonshine
+  +3.50 +- 1.28 points (Parakeet +0.68, Whisper +0.09). It fails the four-judge rule. Open: which part of the woman
+  change (Rd 2.3, openR 0.2) costs the segments.
+- Tube losses: no cost; better by more than 2 SE in 5 cells. It gives back most of the woman's cost (net 8c2faeed >
+  master: woman mean -0.72, worst HuBERT clean +1.11 +- 0.85).
+- Consonants (1481c400): no cell beyond 1.1 SE on either voice.
+- `harness/sentences.py` says HELDOUT2 is lists 4-5; its sentences are list 5 and nine of list 6. List 4 was unused.
