@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   BoxGeometry,
   InstancedMesh,
+  InstancedBufferAttribute,
   MeshBasicMaterial,
   Matrix4,
   PerspectiveCamera,
@@ -21,6 +22,7 @@ function recording(t) {
     })
   }
   const calls = []
+  const writes = []
   const noop = () => {}
   const pass = {
     setPipeline(p) {
@@ -51,7 +53,13 @@ function recording(t) {
   const pipeline = ({ label }) => ({ label, getBindGroupLayout: noop })
   const device = {
     limits: { maxStorageBufferBindingSize: 1 << 26 },
-    queue: { submit: noop, writeBuffer: noop, writeTexture: noop },
+    queue: {
+      submit: noop,
+      writeTexture: noop,
+      writeBuffer(buffer, offset, data, from = 0, count = data.length) {
+        writes.push({ size: buffer.size, offset, from, count })
+      },
+    },
     createCommandEncoder: () => encoder,
     createRenderPipeline: pipeline,
     createComputePipeline: pipeline,
@@ -87,7 +95,7 @@ function recording(t) {
     preset: { surface: 0, sun: [1, 1, 1], river: true },
   }
   function render(economy) {
-    calls.length = 0
+    calls.length = writes.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -96,7 +104,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view }
+  return { render, water, camera, scene, view, writes }
 }
 test('Economy retains sky and water, drops the mirror and restores it on a quality change', (t) => {
   const { render, water, view } = recording(t)
@@ -130,4 +138,61 @@ test('Economy culls individual instances in local space and restores the whole b
   assert.equal(visible(false), 256)
   mesh.frustumCulled = false
   assert.equal(visible(true), 256)
+})
+
+test('A street batch reuses only matching instance slots as the eye moves and tiles change', (t) => {
+  const { render, water, camera, scene, writes } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
+  mesh.userData.cullInstances = true
+  const partial = { base: 1, version: 0, floor: 0, log: [] }
+  mesh.userData.partial = partial
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(256 * 4), 4)
+  scene.add(mesh)
+  const place = (i, z) => mesh.setMatrixAt(i, new Matrix4().makeTranslation(0, 0, z))
+  for (let i = 0; i < mesh.count; i++) place(i, i < 128 ? -40 : 40)
+  function batch() {
+    const drawn = render(false).find(([, vertices]) => vertices === 36)
+    assert.equal(drawn[2], 128)
+    return writes.filter((w) => w.size === 256 * 80)
+  }
+  assert.equal(batch().length, 1)
+  camera.position.x = 0.01
+  assert.deepEqual(batch(), [])
+  camera.rotation.y = Math.PI
+  assert.deepEqual(batch(), [{ size: 256 * 80, offset: 0, from: 0, count: 128 * 20 }])
+  place(135, 41)
+  mesh.instanceMatrix.needsUpdate = true
+  mesh.instanceColor.setW(135, 0.5)
+  mesh.instanceColor.needsUpdate = true
+  partial.log.push({ v: ++partial.version, start: 135, count: 1 })
+  assert.deepEqual(batch(), [{ size: 256 * 80, offset: 7 * 80, from: 7 * 20, count: 20 }])
+  mesh.instanceColor.setW(135, 0.25)
+  mesh.instanceColor.needsUpdate = true
+  assert.equal(batch()[0].count, 128 * 20)
+  camera.rotation.y = 0
+  assert.equal(batch()[0].count, 128 * 20)
+  place(5, -43)
+  mesh.instanceMatrix.needsUpdate = true
+  partial.log = []
+  partial.floor = ++partial.version
+  assert.equal(batch()[0].count, 128 * 20)
+})
+
+test('A changed street detail distance takes effect with a fixed camera and a scaled batch', (t) => {
+  const { render, water, scene } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 64)
+  mesh.scale.setScalar(0.1)
+  let distance = Infinity
+  mesh.userData.maxDistance = () => distance
+  scene.add(mesh)
+  for (let i = 0; i < mesh.count; i++)
+    mesh.setMatrixAt(i, new Matrix4().makeTranslation(0, 0, i < 30 ? -40 : -80))
+  const visible = () => render(false).find(([, vertices]) => vertices === 36)?.[2]
+  assert.equal(visible(), 64)
+  distance = 6
+  assert.equal(visible(), 30)
+  distance = 10
+  assert.equal(visible(), 64)
 })

@@ -387,6 +387,10 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   governor's drawn scale at its limit (the characters, buildings, wharf detail and gap layers do not scale). Count
   after streaming is quiet: mid-stream the same view counted 690K. Also over: uploads (street batches re-pack their visible instances on
   every eye move, 1.3-2.0 MB a frame; the fox fur 1 MB) and JS allocation (7-9 MB a frame in Docklands).
+- **Street instances** (2026-12-16, docs/docklands-uploads-20261216.md). Test the exact frustum of each eye.
+  Reuse packed data only for an unchanged source at the same offset. A turn can keep the count and replace every
+  instance. Check each changed tile against the batch log and invalidate the whole cache after log rollover.
+  A finite `mesh.userData.maxDistance()` also culls small batches. Its result can change with the eye still.
 - **A second camera is a second scene.** The phone tiers drew the planar water mirror: +44 draws and +574K
   triangles, 1.18M a frame in a street view. Now `planarMirror` is false on the quest and phone tiers. Before adding
   any pass that draws the meshes again (mirror, shadow cascade, probe), count it with the census.

@@ -1070,22 +1070,27 @@ export function createMeshGPU(device, format, depthFormat) {
       c = mesh.instanceColor
     // Merged batches (mesh-batch.js) span a large area: cull their instances always.
     // The shadow pass culls instances to the light's box always (trees cull and pick levels for the eye only).
-    const cull = view.shadowCaster
-      ? mesh.count >= 16
-      : (view.economy === true || mesh.userData.cullInstances === true) && mesh.frustumCulled && mesh.count >= 128
+    const maxDistance = view.shadowCaster ? Infinity : (mesh.userData.maxDistance?.() ?? Infinity)
+    const largeBatch = (view.economy === true || mesh.userData.cullInstances === true) && mesh.count >= 128
+    const cull = view.shadowCaster ? mesh.count >= 16 : mesh.frustumCulled && (maxDistance < Infinity || largeBatch)
     if (cull) localVP.multiplyMatrices(view.cullVP ?? view.vp, mesh.matrixWorld)
+    const sameMatrix = rec.matrix === m && rec.matrixVersion === m.version
+    const sameColor = rec.color === c && rec.colorVersion === c?.version
     if (
       rec.instance &&
-      rec.matrixVersion === m.version &&
-      rec.colorVersion === c?.version &&
-      rec.cull === cull &&
-      (!cull || (rec.sourceCount === mesh.count && rec.vp.equals(localVP)))
+      sameMatrix && sameColor &&
+      rec.cull === cull && rec.sourceCount === mesh.count &&
+      (!cull || (rec.vp.equals(localVP) && rec.maxDistance === maxDistance &&
+        (maxDistance === Infinity || rec.eye.equals(view.eye))))
     )
       return rec.instance
     if (cull) {
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
       localFrustum.setFromProjectionMatrix(localVP, WebGPUCoordinateSystem)
       ;(rec.vp ??= new Matrix4()).copy(localVP)
+      if (maxDistance < Infinity) (rec.eye ??= new Vector3()).copy(view.eye)
+      rec.maxDistance = maxDistance
+      if (rec.slot?.length !== m.count) rec.slot = new Uint32Array(m.count)
     }
     if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
     const data = rec.data
@@ -1093,7 +1098,7 @@ export function createMeshGPU(device, format, depthFormat) {
     // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
     const count = Math.min(mesh.count, m.count)
     // Avoid unpacking thousands of static transforms on each camera move.
-    let rebuild = cull && (!rec.cull || rec.matrixVersion !== m.version || rec.sourceCount !== count)
+    let rebuild = cull && (!rec.cull || !sameMatrix || rec.sourceCount !== count)
     // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.
     const boundAt = (i) => {
       const k = i * 4,
@@ -1103,6 +1108,7 @@ export function createMeshGPU(device, format, depthFormat) {
         cx = s0.center.x,
         cy = s0.center.y,
         cz = s0.center.z
+      rec.slot[i] = 0
       rec.bounds[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
       rec.bounds[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
       rec.bounds[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
@@ -1117,6 +1123,7 @@ export function createMeshGPU(device, format, depthFormat) {
       rebuild &&
       partial &&
       rec.cull &&
+      rec.matrix === m && rec.color === c &&
       rec.boundsBase === partial.base &&
       rec.boundsVersion >= partial.floor &&
       rec.bounds?.length === m.count * 4
@@ -1130,6 +1137,10 @@ export function createMeshGPU(device, format, depthFormat) {
       rec.boundsVersion = partial?.version
     }
     if (rebuild && rec.bounds?.length !== m.count * 4) rec.bounds = new Float32Array(m.count * 4)
+    // slot[i] stores the previous packed offset + 1. Zero means hidden or changed.
+    // Merged batches log colour changes with their matrices. Other colour edits invalidate the whole batch.
+    if (cull && !sameColor && (!partial || sameMatrix)) rec.slot.fill(0)
+    let first = data.length, end = 0
     for (let i = 0; i < count; i++) {
       if (cull) {
         const k = i * 4
@@ -1137,8 +1148,23 @@ export function createMeshGPU(device, format, depthFormat) {
         bound.center.fromArray(rec.bounds, k)
         bound.radius = rec.bounds[k + 3]
         // A zero matrix (a freed slot of a merged batch) has no area.
-        if (!(bound.radius > 0) || !localFrustum.intersectsSphere(bound)) continue
+        let visible = bound.radius > 0 && localFrustum.intersectsSphere(bound)
+        if (visible && maxDistance < Infinity) {
+          bound.applyMatrix4(mesh.matrixWorld)
+          visible = bound.center.distanceTo(view.eye) <= maxDistance + bound.radius
+        }
+        if (!visible) {
+          rec.slot[i] = 0
+          continue
+        }
+        if (rec.slot[i] === offset + 1) {
+          offset += 20
+          continue
+        }
+        rec.slot[i] = offset + 1
       }
+      if (offset < first) first = offset
+      end = offset + 20
       for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
       data[offset++] = c ? c.getX(i) : 1
       data[offset++] = c ? c.getY(i) : 1
@@ -1148,12 +1174,14 @@ export function createMeshGPU(device, format, depthFormat) {
     rec.cull = cull
     rec.sourceCount = mesh.count
     rec.visibleCount = offset / 20
+    rec.matrix = m
+    rec.color = c
     rec.matrixVersion = m.version
     rec.colorVersion = c?.version
     // Avoid reallocating the vertex buffer when the camera moves.
     if (!rec.instance || rec.instance.size !== data.byteLength)
       return upload(rec, 'instance', GPUBufferUsage.VERTEX, data)
-    if (offset) device.queue.writeBuffer(rec.instance, 0, data, 0, offset)
+    if (end > first) device.queue.writeBuffer(rec.instance, first * 4, data, first, end - first)
     return rec.instance
   }
 
