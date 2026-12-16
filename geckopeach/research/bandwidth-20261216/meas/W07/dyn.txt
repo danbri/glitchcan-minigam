@@ -1,0 +1,2 @@
+w/meas/W07/m B1-3 [ 76. 116. 206.]  logBW sd [0.17 0.14 0.18]  F2 speed 3.08 Hz/ms  dMel(lo,mid,hi) [2.2  3.06 2.93] n=679
+w/meas/W07/w B1-3 [ 89. 140. 174.]  logBW sd [0.26 0.16 0.16]  F2 speed 3.17 Hz/ms  dMel(lo,mid,hi) [2.14 2.83 2.89] n=679
