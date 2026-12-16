@@ -1,0 +1,58 @@
+// Check both studies with the local Pages files. No network or WebGPU.
+import { chromium } from 'playwright'
+import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await page.route('**/*', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (!/^\/[a-z-]+\.(html|png|json)$/.test(path)) return route.abort()
+    return route.fulfill({ path: fileURLToPath(new URL('../docs/studies/05-figures' + path, import.meta.url)) })
+  })
+  for (const width of [390, 1160]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('https://lucid.test/ape-bones.html')
+    await page.click('#reference')
+    assert.equal(await page.textContent('#rise'), '24.5 cm')
+    assert.equal(await page.textContent('#index-value'), '116.00')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.screenshot({ path: '/tmp/ape-bones-' + width + '.png', fullPage: true })
+    await page.click('#current')
+    assert.equal(await page.textContent('#rise'), '0.0 cm')
+    await page.locator('#index').press('Home')
+    assert.equal(await page.textContent('#rise'), '28.7 cm')
+    await page.goto('https://lucid.test/shadows.html')
+    await page.waitForFunction(() => document.querySelector('main').style.getPropertyValue('--cast'))
+    await page.screenshot({ path: '/tmp/shadows-' + width + '.png', fullPage: true })
+    await page.click('#trace')
+    for (const light of ['front', 'side', 'turn']) {
+      await page.click('[data-light="' + light + '"]')
+      for (const layer of ['skeleton', 'muscle', 'fat', 'surface']) {
+        await page.click('[data-layer="' + layer + '"]')
+        await page.waitForFunction(
+          (file) =>
+            document.querySelector('main').classList.contains('lit') === !file.includes('skeleton') &&
+            document.querySelector('#sheet').href.endsWith(file),
+          'shadow-' + layer + '-' + light + '.png',
+        )
+        assert.equal(await page.isDisabled('#trace'), layer === 'skeleton')
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    }
+    await page.screenshot({ path: '/tmp/shadows-trace-' + width + '.png', fullPage: true })
+    await page.reload()
+    await page.waitForSelector('main.lit')
+    assert.equal(await page.getAttribute('#sheet', 'href'), 'shadow-surface-turn.png')
+    console.log(width, 'Crumb index, 12 sheets, trace, reload')
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

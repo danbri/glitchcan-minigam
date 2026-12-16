@@ -1,16 +1,16 @@
 import { pathToFileURL } from 'node:url'
 import { Ray, Vector3 } from 'three'
 import { adults, greeting, landmarks } from './fields/greeting.mjs'
+import { sitters } from './fields/sitters.mjs'
 import { createArmLift } from '../src/engine/characters/arm-lift.js'
 import { compileField } from '../src/engine/field-program.js'
 import { intersectField, sampleField } from '../src/engine/field-sample.js'
 
-const adult = adults.find(({ name }) => name === 'Salute')
-const origin = new Vector3(adult.x, 0, 0)
-const layer = name => '/Salute_' + name
+const original = adults.find(({ name }) => name === 'Salute')
 const degrees = radians => radians * 180 / Math.PI
 
-export function ribClearanceProbe(skeleton) {
+export function ribClearanceProbe(skeleton, actor = original.name) {
+  const layer = name => '/' + actor + '_' + name
   const blade = { visibleGroups: skeleton.groups.filter(g => g.shapes[0].layerId === layer('ScapulaR')) }
   const ribs = skeleton.groups
     .filter(g => g.shapes[0].layerId.startsWith(layer('RibsR')))
@@ -32,8 +32,8 @@ export function ribClearanceProbe(skeleton) {
   }
 }
 
-function bladeSamples(skeleton) {
-  const blade = { visibleGroups: skeleton.groups.filter(g => g.shapes[0].layerId === layer('ScapulaR')) }
+function bladeSamples(skeleton, adult, origin) {
+  const blade = { visibleGroups: skeleton.groups.filter(g => g.shapes[0].layerId === '/' + adult.name + '_ScapulaR') }
   const { ridge, socket } = landmarks(adult).limbs.find(limb => limb.up).scapula
   const centre = new Vector3(...ridge).lerp(new Vector3(...socket), 0.5).multiplyScalar(adult.height).add(origin)
   const samples = []
@@ -54,8 +54,8 @@ function bladeSamples(skeleton) {
   return samples
 }
 
-function armSamples(skeleton) {
-  const bone = skeleton.groups.find(g => g.shapes[0].layerId === layer('ArmR'))
+function armSamples(skeleton, adult, origin) {
+  const bone = skeleton.groups.find(g => g.shapes[0].layerId === '/' + adult.name + '_ArmR')
   return bone.shapes.map(({ a, b, size, quat }) => {
     const first = size.x, last = size.z
     const slope = (first - last) / a.distanceTo(b)
@@ -81,13 +81,16 @@ function armSamples(skeleton) {
   })
 }
 
-function benchmark() {
-  const skeletonDoc = greeting('skeleton'), skinDoc = greeting('surface')
+function benchmark(profile = original) {
+  const adult = { ...profile, raised: true }
+  const origin = new Vector3(adult.x, 0, 0)
+  const actors = [adult]
+  const skeletonDoc = greeting('skeleton', actors), skinDoc = greeting('surface', actors)
   const skeleton = compileField(skeletonDoc), skin = compileField(skinDoc)
   const rig = createArmLift(skeletonDoc.armLift), skinRig = createArmLift(skinDoc.armLift)
-  const clearance = ribClearanceProbe(skeleton)
-  const blade = bladeSamples(skeleton)
-  const [upperArm, ...forearm] = armSamples(skeleton)
+  const clearance = ribClearanceProbe(skeleton, adult.name)
+  const blade = bladeSamples(skeleton, adult, origin)
+  const [upperArm, ...forearm] = armSamples(skeleton, adult, origin)
   if (!blade.length || !forearm.length) throw new Error('Missing bone surface samples')
 
   const world = new Vector3(), upper = new Vector3(), lower = new Vector3()
@@ -143,5 +146,6 @@ function benchmark() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(JSON.stringify(benchmark(), null, 2))
+  const report = process.argv.includes('--all') ? [...adults, ...sitters].map(a => benchmark(a)) : benchmark()
+  console.log(JSON.stringify(report, null, 2))
 }

@@ -453,6 +453,84 @@ perpendicular unit axes at the wrist. The [shape tests](../../../tests/figure-sh
 check these controls, arm and leg lengths, and the ends of the radius
 and ulna under the skin of the four wrists in the original pair.
 
+### Shadow theatre
+
+[Cast eight shadows](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html)
+· [Trace bones at 41°](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html?light=turn&trace=1)
+· [Compare profiles](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html?light=side)
+
+Can you still distinguish the cast without the costumes, dialogue or
+skin colour? Dan wanted room for the breadth of human form and for the
+exaggeration of popular art. We tried two experiments in the same
+[fields](../../../scripts/fields/greeting.mjs) that draw the greeting.
+
+1. Hold the skeleton and stance fixed. Four adults have exactly the same
+   bony landmarks, head, height and gesture. Change the muscles and
+   tissue over them. Compare I with II in profile, then III with IV.
+2. Give four more adults a different frame and gesture each. Push V and
+   VIII beyond natural proportions. Heroic shoulders can go with wide
+   hips or a compact stance. Use the same controls for all eight.
+
+The [profiles](../../../scripts/fields/cast.mjs) specify shoulder and hip
+spacing, the direction of each arm, the distance between the feet, knee
+bend and head turn. Regional controls include the deltoids, upper arms,
+trapezius, back, thighs, seat and calves. A lower abdominal pad alone
+looked like a ball in profile. Add tissue across the flanks and lower
+back. Its projection can vary separately from the abdominal wall.
+These controls describe appearance. Hunger is an internal state. A
+character of any build can be hungry, capable, tired or recovering.
+The shadows contain no diagnosis, strength assignment or casting rule.
+
+The [projector](../../../scripts/figure-shadows.mjs) casts parallel rays
+from a vertical screen through the signed distance fields. The spacing
+between faint rules is 0.5 m. Each cell covers 2.08 m vertically with
+600 pixels. The edge uses four subpixel samples. Twelve sheets cover
+three light directions and four layers. The viewer can trace the bones
+over another layer. Anatomy and shadow use the same three-dimensional
+shapes. The light changes in steps. These are baked projections.
+
+| Projected area in square metres | I | II | III | IV |
+| --- | ---: | ---: | ---: | ---: |
+| Front | 0.511 | 0.661 | 0.633 | 0.685 |
+| Side | 0.298 | 0.414 | 0.328 | 0.387 |
+
+The rows use the occupied pixel centres before edge smoothing. II and
+III differ by about 5% from the front and 26% from the side, relative
+to III. A single view hid most of the difference.
+
+**What failed.** In the first front projection, at least 1,647 pixels of bone
+showed outside the skin across the eight adults. On the leanest build
+the iliac crest reached a field value of +29 mm. The shins, sides of
+the knee and base of the neck needed cover too. We added soft tissue
+at those landmarks in the underlying model and drew the greeting and
+motion study again. The dark ink used to indicate cavities in the skull
+is excluded from the bone shadow.
+
+The [tests](../../../tests/cast.test.js) compare the actual sheets.
+The four skeleton shadows in the first row match pixel for pixel in all
+three directions. A pixel counts as a miss if the bone covers at least
+three quarters of it while the surface covers at most one quarter.
+There are now zero misses across all eight adults at each angle.
+Three projections cannot prove complete containment in three dimensions.
+The wrist joins, the lean figures' hip contours and the shoulder caps
+still look abrupt. Test bending, seated poses and a loaded reach before
+turning these studies into a moving cast.
+
+Rebuild the shadow and Crumb comparisons from lucidleangoose.
+
+```sh
+node scripts/ape-bones.mjs
+for layer in skeleton muscle fat surface
+do
+  for light in front turn side
+  do
+    node scripts/figure-shadows.mjs "$layer" "$light"
+  done
+done
+node --test --test-isolation=none tests/ape-bones.test.js tests/cast.test.js
+CHROMIUM=/usr/bin/chromium node scripts/cast-smoke.mjs
+```
+
 ### Follow a joint through the layers
 
 Open the [bent knee](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?view=muscle&focus=knee),
@@ -570,6 +648,15 @@ in magnitude are 10.43 mm and 2.96 mm respectively. Advancing the
 collarbone by 12° as we lowered the arm gave −5.80 mm of rib clearance
 at the bottom. We rejected that motion.
 
+We also [tested all six chalk figures](lift-builds.json) one at a time.
+Set each right arm to the greeting, preserve that person's frame and
+stance, then move through the same 49 settings. The smallest rib gap
+was 3.06 mm on B. The smallest sampled arm cover was 0.97 mm on the
+woman from the pair. Check the thin cover before using this motion
+in a close view. At 12° the blade crossed the ribs in three figures.
+The other three still had positive clearance. One pose on one person
+would have been a poor guide to the limit.
+
 The [film](lift.mp4) samples the same path with a smooth start and stop,
 then reverses it. It uses 49 fresh field renders and holds at each end.
 It runs for 4.67 s at 24 frames per second. Only the man's right arm
@@ -627,6 +714,7 @@ Rebuild from lucidleangoose with Node 24 and the project dependencies.
 node scripts/figure-studies.mjs
 node scripts/heel-sections.mjs
 node scripts/arm-lift.mjs > docs/studies/05-figures/arm-lift.json
+node scripts/arm-lift.mjs --all > docs/studies/05-figures/lift-builds.json
 node --test --test-isolation=none tests/greeting.test.js tests/figure-shape.test.js tests/arm-lift.test.js
 node scripts/figure-chalk.mjs proportions docs/studies/05-figures/proportions.png 1000
 for view in skeleton muscle fat

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow theatre · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#2d1921;--rust:#923923;--rule:#c7b69f;--paper:#faf5eb}
+body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.5 Georgia,serif}
+main{width:min(94%,1080px);margin:auto;padding:1.2rem 0 2.5rem}
+a{color:var(--rust);text-underline-offset:.2em}
+nav,footer,.tools,.switches,.foot{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+nav,footer,.tools,.foot,.key{font:500 .82rem/1.45 system-ui,sans-serif}
+nav,footer,.tools,.foot{justify-content:space-between}
+nav{border-bottom:1px solid var(--rule);padding-bottom:.9rem;text-transform:uppercase;letter-spacing:.11em}
+nav a{color:inherit;text-decoration:none}
+header{display:grid;grid-template-columns:1fr 23rem;gap:1rem;align-items:end;padding:1.5rem 0 1.2rem}
+h1,h2,p,figure{margin:0}
+h1,h2{font-weight:400;letter-spacing:-.05em;line-height:1}
+h1{font-size:clamp(2.7rem,6.2vw,5.2rem)}
+header p{font-style:italic;font-size:1.1rem}
+.tools{position:sticky;top:0;z-index:3;padding:.65rem 0;border-block:1px solid var(--rule);background:var(--paper)}
+.switches{gap:3px}
+button{font:inherit;cursor:pointer;border:1px solid var(--rule);padding:.47rem .68rem;border-radius:2px;color:inherit;background:transparent;min-height:39px}
+button:hover{border-color:var(--rust)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+section{margin:1.7rem 0 2rem;scroll-margin-top:9rem}
+h2{font-size:clamp(1.8rem,3.4vw,2.8rem);letter-spacing:-.034em;margin-bottom:.5rem}
+section p{max-width:72ch;margin:0 0 1rem}
+.screen,.key{display:grid;grid-template-columns:repeat(4,1fr)}
+.screen{isolation:isolate;overflow:hidden;border-bottom:2px solid var(--ink);
+background:repeating-linear-gradient(to top,#67381d23 0 1px,transparent 1px 24.03846%),
+radial-gradient(ellipse at 44% 55%,#fff4cc 3%,#f6d593 55%,#d88750 121%)}
+#players .screen{background:repeating-linear-gradient(to top,#67381d23 0 1px,transparent 1px 24.03846%),
+radial-gradient(ellipse at 54% 40%,#ffedc4 3%,#f4b187 61%,#bc5f55 119%)}
+.sil{aspect-ratio:384/600;position:relative;mix-blend-mode:multiply;isolation:isolate;--row:0%}
+#players .sil{--row:100%}
+.sil:nth-child(1){--x:0%}.sil:nth-child(2){--x:33.333333%}.sil:nth-child(3){--x:66.666667%}.sil:nth-child(4){--x:100%}
+.sil,.sil::before{background-image:var(--cast,url('shadow-surface-front.png'));background-size:400% 200%;background-position:var(--x) var(--row);background-repeat:no-repeat}
+.sil::after,.sil::before{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
+.sil::after{content:'';background:linear-gradient(166deg,#42262d,#191222 80%)}
+.lit .sil::before{content:'';background-image:var(--bones,url('shadow-skeleton-front.png'));filter:invert(1);opacity:.9}
+.key{padding:.62rem 0 .3rem;text-align:center;font-variant-numeric:tabular-nums}
+.key span+span{border-left:1px solid var(--rule)}
+.key b{display:block;color:var(--rust);font:italic 1.24rem Georgia,serif;margin-bottom:.15rem}
+.foot{color:#604a41;gap:1rem;border-top:1px solid var(--rule);padding-top:1rem}
+footer{border-top:1px solid var(--rule);margin-top:1.3rem;padding-top:1rem}
+@media(max-width:820px){header{display:block}header p{margin-top:.8rem;max-width:48ch}.tools{justify-content:flex-start}}
+@media(max-width:640px){main{padding-top:.9rem}nav,.tools,.key{font-size:.74rem}button{padding:.44rem .5rem;min-height:36px}
+header{padding:1.1rem 0 .9rem}header p{font-size:1rem}.key b{font-size:1rem}section{margin:1.2rem 0 1.45rem}
+section p{font-size:.96rem}.tools{gap:5px}.switches[aria-label="Anatomy"]{order:1;width:100%}.foot{font-size:.78rem}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./">The greeting</a><span>Lucid Goose &nbsp; / &nbsp; Study 05</span></nav>
+<header><h1>Shadow theatre</h1><p>Eight adults under one light. Turn it sideways to see what a front view hides.</p></header>
+<div class="tools">
+<div class="switches" role="group" aria-label="Light direction">
+<button data-light="front" aria-pressed="true">Front</button>
+<button data-light="turn" aria-pressed="false">41°</button>
+<button data-light="side" aria-pressed="false">Side</button>
+</div>
+<div class="switches" role="group" aria-label="Anatomy">
+<button data-layer="skeleton" aria-pressed="false">Bones</button>
+<button data-layer="muscle" aria-pressed="false">Muscle</button>
+<button data-layer="fat" aria-pressed="false">Fat pads</button>
+<button data-layer="surface" aria-pressed="true">Whole figure</button>
+</div>
+<button id="trace" aria-pressed="false">Trace bones</button>
+</div>
+<section id="frame">
+<h2>One skeleton, four builds</h2>
+<p>All four stand 1.77 m tall in the same pose. Try <b>Bones</b> first. Add muscle, then fat. Compare the line from armpit to waist in II and III. Turn the light to the side and follow the abdomen and the lower back.</p>
+<figure>
+<div class="screen" role="img" aria-label="Four adults on an identical skeleton. The first is very lean, the second carries most volume at the waist, the third has large shoulders and thighs, and the fourth combines muscle with fuller hips.">
+<div class="sil"></div><div class="sil"></div><div class="sil"></div><div class="sil"></div>
+</div>
+<figcaption class="key"><span><b>I</b>Lean</span><span><b>II</b>Full waist</span><span><b>III</b>Muscular</span><span><b>IV</b>Mixed build</span></figcaption>
+</figure>
+</section>
+<section id="players">
+<h2>Who gets to be the hero?</h2>
+<p>Now the skeletons and stances change too. A tall woman takes a wide stance. A slight man leans into a gesture. A shorter woman steps forward. The shortest man has the broadest shoulders relative to his height. Cast any of them in the lead.</p>
+<figure>
+<div class="screen" role="img" aria-label="Four stylised adult silhouettes with exaggerated shoulders, contrasting height, volume and gesture.">
+<div class="sil"></div><div class="sil"></div><div class="sil"></div><div class="sil"></div>
+</div>
+<figcaption class="key"><span><b>V</b>1.93 m</span><span><b>VI</b>1.86 m</span><span><b>VII</b>1.57 m</span><span><b>VIII</b>1.61 m</span></figcaption>
+</figure>
+</section>
+<div class="foot">
+<p id="status" aria-live="polite">Front light · Whole figure</p>
+<a href="shadow-surface-front.png" id="sheet">Open full-size shadow sheet</a>
+</div>
+<footer>
+<a href="./#proportions">Four adults in chalk</a>
+<a href="ape-bones.html">Crumb’s bones</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md#shadow-theatre">Fields and method</a>
+</footer>
+</main>
+<script>
+const main = document.querySelector('main')
+const byId = id => document.getElementById(id)
+const trace = byId('trace')
+const controls = [...document.querySelectorAll('button')]
+let generation = 0
+function update() {
+  const current = ++generation
+  const query = new URLSearchParams(location.search)
+  const active = name => {
+    const choices = controls.filter(b => b.dataset[name])
+    const selected = choices.find(b => b.dataset[name] === query.get(name)) || choices.find(b => ['surface','front'].includes(b.dataset[name]))
+    for (const b of choices) b.setAttribute('aria-pressed', String(b === selected))
+    return selected
+  }
+  const light = active('light'), layer = active('layer')
+  trace.disabled = layer.dataset.layer === 'skeleton'
+  const tracing = !trace.disabled && query.get('trace') === '1'
+  trace.setAttribute('aria-pressed', String(tracing))
+  const file = id => 'shadow-' + id + '-' + light.dataset.light + '.png'
+  const sheet = file(layer.dataset.layer), bones = file('skeleton')
+  const load = src => { const img = new Image(); img.src = src; return img.decode() }
+  Promise.all([load(sheet), ...(tracing ? [load(bones)] : [])]).then(() => {
+    if (current !== generation) return
+    main.style.setProperty('--cast', 'url(' + sheet + ')')
+    main.style.setProperty('--bones', 'url(' + bones + ')')
+    main.classList.toggle('lit', tracing)
+    byId('sheet').href = sheet
+    byId('status').textContent = light.textContent + ' light · ' + layer.textContent + (tracing ? ' · Bones traced' : '')
+  }).catch(() => {
+    if (current === generation) byId('status').textContent = 'The selected shadow sheet could not load.'
+  })
+}
+for (const button of controls) button.addEventListener('click', () => {
+  const url = new URL(location.href)
+  if (button === trace) url.searchParams.set('trace', trace.getAttribute('aria-pressed') === 'true' ? '0' : '1')
+  else for (const key of Object.keys(button.dataset)) url.searchParams.set(key, button.dataset[key])
+  history.replaceState(null, '', url)
+  update()
+})
+update()
+</script>
+</body>
+</html>
