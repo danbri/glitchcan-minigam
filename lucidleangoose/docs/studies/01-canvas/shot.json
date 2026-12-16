@@ -1,0 +1,15 @@
+{
+  "study": "01-canvas",
+  "scene": "London market, isolated WebGL studio",
+  "seed": 7,
+  "stall": "stall:0n:0",
+  "sizePx": 900,
+  "verticalFovDeg": 37,
+  "targetM": [0, 1.43, 0.14],
+  "camerasM": {
+    "high": [3.4, 4.9, 5.1],
+    "eye": [-2.5, 1.65, 5.25]
+  },
+  "key": { "positionM": [-4, 5, 3], "color": "#ffdfaf", "intensity": 3.4 },
+  "fill": { "sky": "#d9ecff", "ground": "#d6b99b", "intensity": 1.55 }
+}

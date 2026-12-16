@@ -7,6 +7,13 @@ Keep the source, the proposal and the result together. The viewer must be able t
 · [London](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#london?chars=150&view=market)
 · [Titan](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_1&tier=phone)
 
+The [goose-visual-studies skill](../skills/goose-visual-studies/SKILL.md) is the short checklist for a new contributor.
+The [shot file](studies/01-canvas/shot.json) is an example input. The camera positions and target are in metres
+from the stall centre at ground level, with +Y up and +Z towards the lane. The studio script uses these values
+directly. Each run also writes `capture.json` beside the two PNGs with the commit, relevant local changes,
+browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
+A different browser or GPU can produce different pixels.
+
 ## One study per change
 
 1. **Frame a question.** Pick a real place and an action. Agree on one visible test before generating anything.
@@ -84,8 +91,9 @@ The user-supplied stills inform the questions above. The generated proposal here
   7,128 for all 54 stalls. Titan keeps 12 triangles per stripe, 144 per roof. No new texture, pass or per-frame
   vertex work on the CPU. The shape is an instanced mesh. Dynamic cloth, micro-weave and transmitted colour remain open.
 - Reproduce in lucidleangoose with `CHROMIUM=/usr/bin/chromium node scripts/awning-study.mjs /workspace/study`
-  and `node --test tests/awning.test.js tests/titan-market.test.js`. For a base comparison copy the script to a
-  worktree at the source revision and export `marketMeshes` from lantern-market.js. Keep both captures.
+  and `node --test tests/awning.test.js tests/titan-market.test.js`. For a base comparison copy the script and
+  `docs/studies/01-canvas/shot.json` to the same paths in a worktree at the source revision and export
+  `marketMeshes` from lantern-market.js. Keep both captures.
 - Next, record a three-second gust. Mark the tied corners, windward edge and free hem. Test a delayed response on
   the free edge with fixed anchors on both rows, under both gravity settings. Measure maximum anchor drift in mm,
   clearance to the lamps and uploads per frame. Reject motion that only works from the original camera.

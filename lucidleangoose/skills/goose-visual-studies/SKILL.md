@@ -11,7 +11,9 @@ Give the experiment a specific question that can be answered from a second angle
 
 1. Capture a production object or scene with a repeatable camera, clock and seed. Save the original and
    a challenging angle before editing. For a clip, log the inputs and contact times. Use the same replay
-   to inspect motion across the full interval. See `scripts/awning-study.mjs` for an isolated studio capture.
+   to inspect motion across the full interval. See `scripts/awning-study.mjs` and
+   `docs/studies/01-canvas/shot.json` for a studio capture. Keep the shot file fixed for comparisons.
+   Check `capture.json` for the commit, changes, settings, image hashes and measured costs.
 2. Give the original to the artist or generator. Preserve the camera, scale, action and anchors. Ask for
    one change. Record the prompt, image source and any invented details. Label the proposal clearly.
    Keep private inputs out of public commits unless the owner has cleared them.
