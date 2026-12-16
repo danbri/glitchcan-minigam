@@ -1,0 +1,56 @@
+ 2 It's easy to tell the depth of a well.
+   base   It's easy to tell the depth of a well. | It's easy to tell the depth of a well.
+   w1     It's easy to tell the depth of a well. | It's easy to tell the depth of the well.
+   w5     It's easy to tell the depth of a well. | It's easy to tell the depth of a well.
+ 6 The box was thrown beside the parked truck.
+   base   The box was thrown beside the park truck. | The box was thrown beside the park plot.
+   w1     The box was thrown beside the park truck. | The box was thrown beside the park plot.
+   w5     The box was thrown beside the park truck. | The box was thrown beside the park plot.
+ 8 Four hours of steady work faced us.
+   base   Four hours of steady work faced us. | Four hours of steady work faced us.
+   w1     Four hours of steady work faced us. | Four hours of steady work faced us.
+   w5     Four hours of steady work faced us. | Four hours of steady work faced us.
+10 The boy was there when the sun rose.
+   base   The boy was there when the sun rose. | The boy was there when the sun rose.
+   w1     The boy was there when the sun rose. | The boy was there when the sun rose.
+   w5     The boy was there when the sun rose. | The boy was there when the sun rose.
+23 The swan dive was far short of perfect.
+   base   The small knife was far short of perfect. | The swan eyes was far short of perfect.
+   w1     The swan life was far short of perfect. | The swan eyes was far short of perfect.
+   w5     The swan knife was far short of perfect. | The swan eyes was far short of perfect.
+25 Two blue fish swam in the tank.
+   base   Two blue fish swam in the tank. | Two blue fish swam in the tank.
+   w1     Two blue fish swam in the tank. | Two blue fish swam in a tank.
+   w5     Two blue fish swam in the tank. | Two blue fish swam in the tank.
+31 The ship was torn apart on the sharp reef.
+   base   The ship was torn apart and the sharp reef. | The ship was torn apart and the sharp reef.
+   w1     The ship was torn apart and the sharp reef. | The sheet was torn apart and the sharp leash.
+   w5     The ship was torn apart and the sharp. | The sheet was torn apart and the sharp leaf.
+32 Sickness kept him home the third week.
+   base   Sickness kept him home the third week. | Cygnus kept him home the third league.
+   w1     Sickness kept him home the third week. | Cygnus kept him home the third week.
+   w5     Sickness kept him home the third week. | Cygnus kept him home the third week.
+33 The wide road shimmered in the hot sun.
+   base   The wide road shimmered in the hot sun. | The wide road shimmered in the hot sun.
+   w1     The wide road shimmered in the hot sun. | The wide road shimmered in the hot sun.
+   w5     The wide road shimmered in the hot sun. | The wide road shimmered in the hot sun.
+35 Lift the square stone over the fence.
+   base   Lift the square stone over the fence. | Lift the square stool over the fence.
+   w1     Lift the square stone over the fence. | Lift the square stone over the fence.
+   w5     Lift the square stone over the fence. | Lift the square stool over the fence.
+36 The rope will bind the seven books at once.
+   base   The rope will bind the seven books at once. | The rope will bind the seven books at once.
+   w1     The rope will bind the seven books at once. | The rope will bind the seven books at once.
+   w5     The rope will bind the seven books at once. | The rope will bind the seven hooks at once.
+39 Mesh wire keeps chicks inside.
+   base   Mesh Liar keeps chicks inside. | Mesh Liar Pete's chips inside.
+   w1     Mesh Lier keeps chicks inside. | Mesh wire keeps chips inside.
+   w5     Mesh wire keeps chicks inside. | Mesh wire keeps chips inside.
+43 The show was a flop from the very start.
+   base   The show must a flop from the very start. | The show was a flop from the very start.
+   w1     The show was a flop from the very start. | The show was a flop from the very start.
+   w5     The show was a flop from the very start. | The show was a flop from the very start.
+45 The wagon moved on well oiled wheels.
+   base   The wagon moved on well-oiled wheels. | The wagon moved on well oiled wheels.
+   w1     The wagon moved on well oiled wheels. | The wagon moved on well oiled wheels.
+   w5     The wagon moved on well-oiled wheels. | The wagon moved on well oiled wheels.

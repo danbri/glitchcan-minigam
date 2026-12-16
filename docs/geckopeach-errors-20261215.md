@@ -685,3 +685,97 @@ Classes (both judges, man + woman), `cffbff89` > combined: stop 44 > 37, stresse
 /w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"
 G>D stay; the velar burst does not rise above the voice bar. /k/ codas are now 8 dB over bdl. The stronger /b d g/
 release costs the woman UTMOS22 (so it is the man's only). Boy Whisper clean +3.6 ± 1.4 with B5. Next largest classes: stops 33, stressed vowels 25.
+
+## /w/ against /l/: the release, not the formants (2026-12-16)
+
+Engine before: master `d75fae66` (consonants after the plateau, yielding walls). Same method as the section above: the 50
+Harvard sentences at 48 kHz, four judges (Whisper small.en, Parakeet-TDT, Moonshine base, HuBERT large) x clean and
+telephone, UTMOS22, paired bootstrap SE over sentences, the four-judge rule. Scripts, knob files, tables and word lists:
+`geckopeach/research/w-20261216/` (`wl.py`: the /w l/ trajectory measure; `harv-ann.mjs`: planner phone times for the
+Harvard renders; `wwords.py`: each judge's text of the /w/ sentences; `cmp4.py`: the four-judge rule; `scripts/`).
+
+### What the judges heard
+
+On `d75fae66` the /w/ errors were not mostly /l/. Both judges (man + woman, clean + tel): W 7 of 96, with Whisper
+alone 21 and Parakeet alone 11. The words: "was" > "must" (sentences 10, 23, 31, 43: W > M), "swan dive" > "small
+knife", "wire" > "liar" / "layer" / "mire", "well" > "rail", "week" > "league", "wide" > "light".
+
+### Measured: /w/ and /l/ before a vowel, CMU ARCTIC against the engine
+
+`wl.py` on 150 ARCTIC sentences, the same texts rendered by the engine (bdl: man, slt: woman). Time axis u = 0 at the
+middle of the glide, u = 1 at the middle of the next vowel, so the alignment conventions (PocketSphinx on the recordings,
+planner times on renders) cancel. Levels in dB re the middle of the vowel; median over tokens common to both sides.
+
+| /w/ before a vowel, after a consonant (n = 75) | u = 0 | 0.2 | 0.4 | 0.6 | 0.8 |
+|---|---|---|---|---|---|
+| bdl level (dB) | -6.4 | -2.6 | -1.0 | -0.5 | 0.0 |
+| engine level, before | -3.5 | -4.0 | -3.3 | -1.6 | -0.3 |
+| engine level, ramp | -3.5 | -3.2 | -2.0 | -0.9 | -0.1 |
+| bdl 1-3 kHz band | -16.8 | -11.3 | -4.7 | -1.6 | 0.0 |
+| engine 1-3 kHz, before | -13.2 | -13.9 | -10.8 | -5.2 | -1.1 |
+| engine 1-3 kHz, ramp | -13.1 | -11.8 | -6.8 | -3.2 | -0.8 |
+| bdl F1 (Hz) | 357 | 378 | 401 | 426 | 432 |
+| engine F1, before | 337 | 318 | 318 | 446 | 523 |
+| engine F1, ramp | 338 | 357 | 456 | 493 | 526 |
+
+1. The cause: the old /w/ HELD its constriction to the end of the glide and then released it in one step (lips and body
+   at `t1`; the vowel's lip event at the same time). Level, the 1-3 kHz band and F1 stayed at their minimum to u = 0.4
+   and then jumped: in "was" F1 308 Hz at u = 0.4, 647 at u = 0.8; 1-3 kHz -20.6 dB to -1.8. A held, closed-sounding
+   labial and a fast release is the cue of a nasal (/m/: "was" > "must") or of a lateral release (/l/: "wire" > "liar").
+   bdl's /w/ is at its minimum at the glide middle and rises from there (F1 357 > 378 > 401; level -6.4 > -2.6 dB). slt
+   the same (level -8.6 > -3.8; F1 394 > 402 > 452); the woman's old /w/ held -4.3 / -3.5 dB and F1 374 / 369 Hz to
+   u = 0.4.
+2. Formants were not the cue. bdl's /w/ and /l/ have the same F2 at the glide middle (909 and 923 Hz after a consonant);
+   F3 (2644 against 2860) and F1 (357 against 403) separate them. The engine had that contrast already (F3 2504 against
+   2820, F1 337 against 457). The engine's /w/ F2 is high (1118 Hz; 1145 in "was", bdl 910) because the tongue body is the
+   trained UW shape (static F2 992 Hz), so F2 hardly rises into AA/AY ("wire": 1169 to 1248 Hz).
+3. Level: the engine's /w/ dip at the glide middle is shallower than the speakers' (man -3.5 dB against -6.4; woman -4.2
+   against -8.6). Narrower, longer lips (`wLipAp` 0.25, `wLipLen` 0.16) deepen it to -5.7 dB (1-3 kHz -18.4, bdl -16.8),
+   but the judges did not like it (w2 below).
+4. Timing in ms: the engine's glide-middle-to-vowel-middle span is 87 ms (bdl 55, slt 45), because its vowels are
+   longer (durScale). The speakers' transitions are fast in ms but continuous; the engine's was slow overall and abrupt
+   inside.
+
+### Change (physical: the lip and tongue-body release gesture)
+
+`GESTURE_KNOBS.wRamp` 0.07 and `wRelease` 0.5 (`src/planner.js`, `wRampOf`): before a vowel, /w/'s lips and body open in
+10 ms steps over 70 ms, starting at the middle of the glide; the following vowel's lip event waits for the end of the
+ramp. The articulators (critically damped, OMEGA) smooth the steps. Static /w/ targets unchanged. wRamp 0 gives the old
+renders byte for byte. Renders with the new defaults are byte-identical to the judged w1 renders.
+
+### Variants (B - A in WER points against `d75fae66`, 50 sentences)
+
+| variant | knobs | man mean (4 judges x 2) | woman | UTMOS22 man / woman |
+|---|---|---|---|---|
+| w1 (taken) | wRamp 0.07, wRelease 0.5 | -0.92, pass | -1.40, pass | +0.002 ± 0.004 / +0.005 ± 0.006 |
+| w2 | w1 + wLipAp 0.25, wLipLen 0.16 (deeper dip) | +0.38 (Whisper, Parakeet only) | - | +0.004 ± 0.004 |
+| w5 | w1 + bdl's F1-F3 (wLipAp 0.35, wLipLen 0.10, wBodyPlace 0.53, wBodyDeg 0.7; static 336/865/2626 Hz) | -0.38 (Whisper, Parakeet); against w1 +0.06 | - | +0.006 ± 0.004 |
+
+With the ramp, /w/ at bdl's formants (w5) is no longer heard as /l/ ("wire" right for Whisper and Parakeet, clean and tel; "well" > "whale", not "rail"), the opposite of
+the static-formant test in the section above (W errors 10 > 37 there). It is not better than w1 (Whisper tel +0.5 ±
+1.1), so the static targets stay. The tongue-body constriction of the earlier try (place 0.45) raised F3 to 3150 Hz in
+context, which is an /l/ cue; place 0.53 keeps F3 at 2680.
+
+### Result: w1 against `d75fae66`
+
+Corpus WER %, 50 sentences, base > taken (± paired SE of the difference):
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 14.5 > 13.7 (-0.8 ± 0.4) | 18.3 > 17.8 (-0.5 ± 0.8) | 19.1 > 18.8 (-0.3 ± 1.0) | 24.2 > 22.9 (-1.3 ± 0.8) |
+| Parakeet-TDT | 6.1 > 5.6 (-0.5 ± 0.5) | 8.1 > 8.1 (0.0 ± 0.9) | 12.5 > 10.9 (-1.5 ± 0.9) | 15.8 > 15.3 (-0.5 ± 0.7) |
+| Moonshine base | 21.9 > 19.8 (-2.0 ± 1.4) | 26.7 > 25.4 (-1.3 ± 0.8) | 26.2 > 22.4 (-3.8 ± 1.3) | 31.6 > 30.3 (-1.3 ± 1.5) |
+| HuBERT large | 26.0 > 24.2 (-1.8 ± 0.9) | 28.0 > 27.5 (-0.5 ± 1.2) | 26.5 > 23.9 (-2.5 ± 1.3) | 27.0 > 27.0 (0.0 ± 0.9) |
+| mean, rule | -0.92, pass | | -1.40, pass | |
+| UTMOS22 | 3.573 > 3.575 (+0.002 ± 0.004) | | 3.441 > 3.446 (+0.005 ± 0.006) | |
+
+No cell is worse. HuBERT (no language model), which went against every /l/ and /b d g/ change of the section above,
+gains here. 30 held-out sentences (the WER-history set): man mean -1.60 (Parakeet clean 8.5 > 7.3, Whisper clean 15.8 >
+14.5; HuBERT tel +0.4 ± 1.8 the only cell above 0), woman mean -2.19 (no cell above 0); UTMOS22 -0.001 ± 0.006 and
++0.010 ± 0.007.
+
+Error classes (both judges, man + woman, clean + tel), base > taken: glide 7 > 0 (W 7 > 0; Whisper alone W 21 > 5,
+Parakeet 11 > 3), stops 39 > 37, stressed vowels 23 > 20, fric 12 > 11, nasal 11 > 7, liquid 9 > 9, affr 7 > 7,
+unstressed vowels 3 > 2; total 111 > 93. Words over all four judges x 2 voices x 2 conditions: "must" for "was" 17 of
+64 > 0; "wire" heard as "wire" 1 of 16 > 10 (before: liar 4, mire 3, lier 2, layer 1); "swan dive" is now "this one
+knife" (the /s w/ is heard; "dive" > "knife" stays). Still: "well" > "rail" 8 of 16 before and after (W > R).
