@@ -23,3 +23,16 @@ runs/S3 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a7
 runs/S3 mos
 runs/S4 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S4.json
 runs/S4 mos
+runs/S7 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S7.json
+runs/S7 mos
+runs/S8 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S8.json
+runs/S8 mos
+runs/W1 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/W1.json woman
+runs/W1 mos
+runs/W2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/W2.json woman
+runs/W2 mos
+runs/W3 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/W3.json woman
+runs/W3 mos
+runs/M1 parakeet-tdt
+runs/M1 moonshine-base
+runs/M1 mos

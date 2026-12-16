@@ -30,6 +30,13 @@ function nextUses(s) {
   return keys
 }
 const FRIC_GAIN = { F: 'fGain', V: 'vGain', S: 'sGain', Z: 'zGain' }
+// The velum target of a nasal before obstruent n (CONS_KNOBS velumShut, velumShutOn, velumShutFunc): < 0 = overshoot.
+function velumShutFor(n) {
+  const nc = n && !n.isV && CONS[n.p]
+  if (!nc || K.velumShut >= 0 || !['stop', 'fric', 'affr'].includes(nc.manner)) return 0
+  const on = K.velumShutOn === 0 || (nc.manner === 'stop' && (K.velumShutOn === 1 || nc.voiced))
+  return on && (K.velumShutFunc > 0 || !n.word.func) ? K.velumShut : 0
+}
 // Release command time of a /k g/ stop just before segment s (null if s.prev is not one): the tip of a following /l s z/
 // waits for it (GESTURE_KNOBS.velarTipL, velarTipF).
 function velarRelease(s) {
@@ -507,7 +514,10 @@ function planRules(phrases, voice, table, opts = {}) {
     // /p/: release noise and transient x pGain (CMU ARCTIC bdl /p/ bursts: 1-7 kHz 4-12 dB under the engine's; heard
     // as /t/; skill: "Stops").
     const pG = c.manner === 'stop' && c.place === 'labial' && !c.voiced ? K.pGain : 1
-    const relG = c.release * K.stopRelease * lipN * pG
+    // A voiced stop after a nasal whose velum shut early (velumShut): release noise and transient x nasStopRel (CMU ARCTIC
+    // /d/ after a nasal: 1-8 kHz release rise 28-32 dB bdl, 16-22 slt; the engine's 47-58).
+    const nasRel = c.manner === 'stop' && c.voiced && s.prev && CONS[s.prev.p]?.manner === 'nasal' && velumShutFor(s) < 0 ? K.nasStopRel : 1
+    const relG = c.release * K.stopRelease * lipN * pG * nasRel
     // Phrase-initial: the closure is made before the sound starts, or the
     // first 30 ms of /b/ or /m/ are an open-lipped vowel.
     // Elsewhere the articulator leads by closureLead (half again for the
@@ -555,7 +565,7 @@ function planRules(phrases, voice, table, opts = {}) {
           ...(gcl > 0 ? { gclose: gcl } : {}),
           fricGain: c.flap ? 0 : relG,
           ...spec,
-          burstGain: c.flap ? 0 : c.burst * lipN * pG * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
+          burstGain: c.flap ? 0 : c.burst * lipN * pG * nasRel * (c.voiced && c.manner === 'stop' ? K.vBurst * (s.p === 'G' ? K.gBurst : 1) : 1),
           // Voiced stop: the cavity expands, so voicing goes on through the closure (the voice bar) and the release
           // is weaker (skill: "Stops").
           expand: c.manner === 'stop' && c.voiced && !c.flap ? (codaC ? Math.max(K.vStopExpand, K.codaExpand) : K.vStopExpand) : 0,
@@ -646,8 +656,7 @@ function planRules(phrases, voice, table, opts = {}) {
       // Before an obstruent the velum must be shut by the nasal's end, or the oral pressure of the stop or
       // fricative leaks through the nose (/nsh/ in "ten shook" had half the pressure and loud aspiration).
       const obsNext = s.next && ['stop', 'fric', 'affr'].includes(CONS[s.next.p]?.manner)
-      const nc = obsNext && CONS[s.next.p]
-      const shut = nc && K.velumShut < 0 && (K.velumShutOn === 0 || (nc.manner === 'stop' && (K.velumShutOn === 1 || nc.voiced))) && (K.velumShutFunc > 0 || !s.next.word.func) ? K.velumShut : 0
+      const shut = obsNext ? velumShutFor(s.next) : 0
       if (!(s.next && CONS[s.next.p]?.manner === 'nasal')) add(obsNext ? t1 - (shut < 0 ? K.velumShutLead : K.velumLead) : t1 + 0.03, 2, { a: { velum: shut } })
       // A negative target overshoots (the state stops at 0); back to 0 in the obstruent, or the next nasal opens late.
       if (shut < 0) add(t1 + 0.03, 2, { a: { velum: 0 } })

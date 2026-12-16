@@ -156,10 +156,11 @@ export const CONS_KNOBS = {
   velumShut: 0,
   velumShutOn: 0, // which obstruents get velumShut: 0 all, 1 stops, 2 voiced stops /b d g/
   velumShutFunc: 1, // 0: not when the stop ends a function word ("and": /d/ is elided before a consonant, Roach 2009 ch. 14)
-  velumShutLead: 0.03, // s before the nasal's end at which that shut starts (velumLead for the others)
+  velumShutLead: 0.03,
+  nasStopRel: 1, // release noise and transient factor of a voiced stop after such a nasal // s before the nasal's end at which that shut starts (velumLead for the others)
 }
 export const CONS_KNOB_RANGES = {
-  velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1],
+  velumShut: [-3, 0], velumShutOn: [0, 2], velumShutLead: [-0.02, 0.06], velumShutFunc: [0, 1], nasStopRel: [0.1, 1],
   fricGain: [0.25, 4],
   burstGain: [0.1, 4],
   aspGain: [0.1, 2],
