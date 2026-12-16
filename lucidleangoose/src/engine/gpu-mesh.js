@@ -1064,6 +1064,17 @@ export function createMeshGPU(device, format, depthFormat) {
   const localVP = new Matrix4(),
     localFrustum = new Frustum(),
     bound = new Sphere()
+  // Frustum.intersectsSphere on the packed bounds, with no writes to a Sphere per instance.
+  function inView(bounds, k) {
+    const x = bounds[k], y = bounds[k + 1], z = bounds[k + 2], radius = bounds[k + 3]
+    if (!(radius > 0)) return false
+    const planes = localFrustum.planes
+    for (let i = 0; i < 6; i++) {
+      const plane = planes[i], n = plane.normal
+      if (n.x * x + n.y * y + n.z * z + plane.constant < -radius) return false
+    }
+    return true
+  }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
@@ -1145,11 +1156,10 @@ export function createMeshGPU(device, format, depthFormat) {
       if (cull) {
         const k = i * 4
         if (rebuild) boundAt(i)
-        bound.center.fromArray(rec.bounds, k)
-        bound.radius = rec.bounds[k + 3]
-        // A zero matrix (a freed slot of a merged batch) has no area.
-        let visible = bound.radius > 0 && localFrustum.intersectsSphere(bound)
+        let visible = inView(rec.bounds, k)
         if (visible && maxDistance < Infinity) {
+          bound.center.fromArray(rec.bounds, k)
+          bound.radius = rec.bounds[k + 3]
           bound.applyMatrix4(mesh.matrixWorld)
           visible = bound.center.distanceTo(view.eye) <= maxDistance + bound.radius
         }

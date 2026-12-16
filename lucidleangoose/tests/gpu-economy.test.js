@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BoxGeometry,
+  Frustum,
+  Sphere,
   InstancedMesh,
   InstancedBufferAttribute,
   MeshBasicMaterial,
@@ -195,4 +197,31 @@ test('A changed street detail distance takes effect with a fixed camera and a sc
   assert.equal(visible(), 30)
   distance = 10
   assert.equal(visible(), 64)
+})
+
+test('Packed street bounds agree with Three across camera turns, freed slots and scaled transforms', (t) => {
+  const { render, water, camera, scene, view } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
+  mesh.userData.cullInstances = true
+  scene.add(mesh)
+  mesh.geometry.computeBoundingSphere()
+  const spheres = []
+  for (let i = 0; i < mesh.count; i++) {
+    const matrix = new Matrix4()
+    if (i % 7 === 0) matrix.elements.fill(0)
+    else matrix.makeScale(1, i % 4 + 1, 0.5).setPosition(i % 16 * 5 - 40, 0, Math.floor(i / 16) * 5 - 40)
+    mesh.setMatrixAt(i, matrix)
+    const sphere = new Sphere().copy(mesh.geometry.boundingSphere).applyMatrix4(matrix)
+    sphere.radius = Math.fround(sphere.radius)
+    spheres.push(sphere)
+  }
+  mesh.boundingSphere = new Sphere(undefined, 100)
+  for (let i = 0; i < 16; i++) {
+    camera.rotation.y = i * Math.PI / 8
+    const n = render(false).find(([, vertices]) => vertices === 36)?.[2]
+    const frustum = new Frustum().setFromProjectionMatrix(view.vp, WebGPUCoordinateSystem)
+    const expected = spheres.filter((s) => s.radius > 0 && frustum.intersectsSphere(s)).length
+    assert.equal(n, expected)
+  }
 })

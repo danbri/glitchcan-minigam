@@ -27,3 +27,19 @@ For a 256-instance batch with 128 visible, 80 bytes each, after the initial uplo
 | One visible matrix and colour change in the tile log | 10,240 B | 80 B |
 
 These are controlled tests of one buffer. They do not measure frame time or total traffic on a headset.
+
+## JavaScript in the instance loop
+
+The [street baseline](perf-census-20261216/2026-12-16-6865662-census-before.json) at 6865662 sampled
+8,236 KiB per frame, of which 2,041 KiB were in `gpu-mesh.js` at line 1067 (`instances`).
+This is the allocation figure for the whole function. The sampler cannot tell which expression allocated it.
+
+The frustum check now compares the four packed numbers directly with the six plane equations. Only a visible
+candidate with a finite distance cutoff needs a world-space sphere. The results matched Three's
+`Frustum.intersectsSphere` for 256 instances at each of 16 camera angles, including nonuniform scales and freed
+slots. All 23 tests passed in `gpu-economy.test.js`, `mesh-batch.test.js` and `night-windows.test.js`.
+
+A separate Node exercise with two 19,000-instance batches and a moving eye took 2.76 ms per frame before this
+frustum change and 1.09 ms after (300 frames after 150 warmup frames, recording device, shared host).
+The host load changed during these runs. Treat the times as a local check only. The scene allocation
+saving from the plane test has not been measured.
