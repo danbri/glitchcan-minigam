@@ -588,3 +588,36 @@ For the next motion study, keep three frames around the change in contact.
 Show the moment before, the first positive force and the release. Record the
 surface under each effect and test whether the camera and the body can move
 independently of a mark left on the ground.
+
+## Study 04 · The early footfall
+
+[Play or step through the landing](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/04-ankle/).
+The people in the street and market references have to carry their weight
+between stills. Here is a test for an artist checking the interpolation.
+Use the same instants in the original and the revised walk. Do not line
+up the impacts. The time difference is the result.
+
+The diagram uses the actual leg and the three rigid sole points. It shows
+the left side of walker 5, aged 9, at 1.4× preferred speed on flat ground.
+The camera looks along the lateral axis. Both views use the same fixed
+origin on the ground, in millimetres. The dot shows the selected sole
+point before the solve. The arrow and rate show the outcome of that
+substep. The toes that bend for drawing are outside this measurement.
+
+[Recorded substeps](studies/04-ankle/steps.json) · [Loads and regressions](people-ankle-20261216.md)
+
+* At frame 135, step 2 the original ball of the foot carries 3.3984 BW
+  for a single substep. The next display frame misses it.
+* At 137, step 7 the original contact is only a candidate. It carries
+  no weight. A candidate and an impact need separate marks.
+* The revised first load at 144, step 3 comes 64 substeps later than
+  the original first load. This is 102 ms at 630 Hz. The revised foot
+  stays loaded through the end of this sample.
+
+To remake this study, use two clean lucidleangoose directories at
+7c4c2fe and 4666edf with their dependencies. From the study checkout
+run `node scripts/ankle-study.mjs BASE CURRENT`. The script checks each
+projected contact point against the solver and replays the contact
+benchmark for all 154 samples per side. Substep numbers start at one.
+This diagram is a motion diagnostic. It adds no scene geometry.
+Next inspect the ground force and the flexible toe together on a turn.

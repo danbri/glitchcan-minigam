@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The early footfall · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#10191f;--paper:#fff4df;--sub:#b5c4c8;--rule:#35454e;--old:#ff9773;--new:#7dd9cf}
+body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.5 system-ui,sans-serif}
+main{width:min(92%,1024px);margin:0 auto;padding:24px 0 50px}
+a{color:var(--new);text-underline-offset:.2em}
+nav,header,.tools,.caption,.data{display:flex;justify-content:space-between;align-items:center;gap:12px}
+nav,small,output,.data,.caption,button{font:500 .82rem/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+nav{padding-bottom:16px;border-bottom:1px solid var(--rule);text-transform:uppercase;letter-spacing:.1em;color:var(--sub)}
+nav a{color:inherit;text-decoration:none}
+header{align-items:end;margin:22px 0 20px}
+h1{margin:0;font:normal clamp(2rem,5vw,3.7rem)/1.07 Georgia,serif;letter-spacing:-.04em}
+p{margin:.65em 0;color:var(--sub);max-width:65ch}
+header p{max-width:38ch;margin:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+article{min-width:0;color:var(--old);border-top:2px solid currentColor}
+article+article{color:var(--new)}
+h2{font-size:1rem;margin:0;font-weight:600}
+.caption{padding:10px 0 8px}
+.caption span{font-size:.8rem;color:var(--sub)}
+canvas{width:100%;display:block;background:#16232b}
+.data{padding:8px 0 12px}
+.track{position:relative;margin:6px 0 10px}
+.track canvas{height:84px}
+input{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;cursor:ew-resize;touch-action:pan-y}
+input::-webkit-slider-thumb{appearance:none;width:1px;height:84px;background:transparent}
+input::-moz-range-thumb{width:1px;height:84px;border:0;background:transparent}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.guide{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools{flex-wrap:wrap;gap:10px}
+button{background:#1c2a32;color:inherit;cursor:pointer;border:1px solid #465a63;border-radius:6px;padding:0 15px;min-height:44px;min-width:44px}
+button:hover{background:#30414b}
+button:disabled{opacity:.5}
+#play{min-width:128px;background:var(--paper);color:var(--bg)}
+#play:hover{background:white}
+small{color:var(--sub)}
+.moments{margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.moments button{align-self:start;background:none;border:0;border-radius:0;border-top:1px solid var(--rule);text-align:left;padding:11px 0 10px;color:var(--sub)}
+.moments button:is(:hover,[aria-current=true]){border-color:var(--paper);color:var(--paper)}
+.moments strong{display:block;font:normal 1.22rem Georgia,serif;color:var(--paper);margin:3px 0 6px}
+footer{border-top:1px solid var(--rule);margin-top:12px;padding:10px 0;font-size:.9rem}
+footer p{max-width:90ch}
+@media(max-width:750px){
+ main{width:94%;padding:14px 0 28px}
+ header{display:block;margin:18px 0 12px}
+ header p{margin:.55rem 0;max-width:none;font-size:.9rem}
+ nav,output,small,.caption span,.data,.moments button{font-size:.72rem}
+ nav{letter-spacing:.03em;gap:4px}
+ .pair,.moments{gap:8px}
+ .data,.caption{display:block}
+ .data span{display:block}
+ h2{font-size:.88rem}
+ .moments strong{font-size:1rem;line-height:1.15}
+ .tools{gap:8px}
+ button{padding:0 10px}
+ #play{min-width:114px}
+ .guide{gap:6px}
+}
+</style>
+<main>
+<nav><a href="../../../worklog.html">← Lucid Goose</a><span>04 &nbsp; / &nbsp; Motion study</span></nav>
+<header>
+<h1>The early footfall</h1>
+<p>One fast step, seen from the side. The old ankle turns so quickly that the foot hits the ground and lifts again between two frames.</p>
+</header>
+<section class="pair" aria-label="Side view of the left foot">
+<article>
+<div class="caption"><h2>Original</h2><span id="state0"></span></div>
+<canvas width="680" height="480" aria-label="Original leg, ankle, sole and ball trajectory"></canvas>
+<div class="data"><span id="load0"></span><span id="rate0"></span></div>
+</article>
+<article>
+<div class="caption"><h2>Revised</h2><span id="state1"></span></div>
+<canvas width="680" height="480" aria-label="Revised leg at the same instant and scale"></canvas>
+<div class="data"><span id="load1"></span><span id="rate1"></span></div>
+</article>
+</section>
+<div class="tools"><small>Left foot load × body weight</small><small>244 ms · 90 Hz</small></div>
+<div class="track">
+<canvas id="chart" aria-label="Force over time in both recordings"></canvas>
+<input aria-label="Scrub the recorded step" type="range" id="scrub" min="0" value="22" max="153">
+</div>
+<div class="tools">
+<div class="guide">
+<button id="play">Play at 1/30×</button>
+<button id="prev" aria-label="Previous substep">−</button>
+<button id="next" aria-label="Next substep">+</button>
+</div>
+<output id="time" for="scrub">Loading…</output>
+</div>
+<div class="moments">
+<button data-index="22">135 · 2/7<strong>First impact</strong>One short spike in the original.</button>
+<button data-index="41">137 · 7/7<strong>False alarm</strong>The solver checks for contact. No force.</button>
+<button data-index="86">144 · 3/7<strong>Taking weight</strong>The revised foot begins to push.</button>
+</div>
+<footer>
+<p>The line follows the ball of the foot. The dot marks the sole point closest to support, with a small preference for the middle. An upward arrow shows the ground force. A dotted circle marks a possible contact with zero load.</p>
+<p>Each display frame contains seven physics updates. The leg shows the geometry used to solve each update. The figures give the resulting load and ankle speed. The side view shows the rigid supports and omits the flexible toes. Grid spacing is 5 cm.</p>
+<p>Walker 5 · age 9 · 1.4× preferred pace · level ground. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-ankle-20261216.md">Compare all 120 walks</a> · <a href="steps.json">Recorded points</a></p>
+</footer>
+</main>
+<script type="module" src="viewer.js"></script>
+</html>

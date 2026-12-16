@@ -116,3 +116,19 @@ Median sliding time rose from 117 to 154 ms. Check seed 76 at both turn
 signs and seed 94 at +0.6 rad/s. Inspect the impulse over the whole
 transfer of weight. A force spike over one substep and a sustained push
 have different effects on the rest of the body.
+
+### Check the first impulse
+
+Keep the other settings and repeat the 84 tracks with a copy of
+`PERSON_SOLVE` as the `solve` option to `measureContact`. These checks
+used the same ankle and recovery. Every row had zero rapid reversals.
+
+| Change relative to 4666edf | Median peak BW | Highest BW | Worst median slip | Worst toe p95 |
+| --- | ---: | ---: | ---: | ---: |
+| None | 4.16 | 7.02 | 6.6 mm | 14.8 mm |
+| Set soft.approach to false | 6.75 | 11.60 | 21.7 mm | 28.2 mm |
+| Set soft.c to 1 | 3.17 | 6.59 | 36.7 mm | 42.2 mm |
+| Set iterations to 5 | 4.62 | 9.94 | 14.3 mm | 20.2 mm |
+
+Softer damping cut the force peaks, but let the foot slide. Keep three
+iterations and the compliant approach until there is a better transfer.

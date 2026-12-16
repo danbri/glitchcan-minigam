@@ -93,3 +93,8 @@ Use `--distance --pan`, then add `--oblique`. Repeat both with `--quest-pipeline
 The field tier alone sets the crowd caps. The last option also verifies
 that the stage uses portable fields at half resolution. Report the actual
 pipeline. A software camera sweep cannot establish headset comfort.
+
+For [short contacts between frames](../../docs/visual-studies.md#study-04--the-early-footfall),
+replay both versions at the same instant. Mark the selected point, contact
+candidate and actual load separately. Use the bone transforms from the start
+of each solve with the impulse it produced. Compare to the ordinary bench.
