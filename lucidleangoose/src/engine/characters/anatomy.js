@@ -1189,6 +1189,18 @@ export function createAnatomy(body, { soft = null } = {}) {
       Fy += force[1]
       Fz += force[2]
     }
+    // Segment loads see the current pose after chainLoads has reset external
+    // joint torques. Apply the same force once to translation and rotation.
+    const loads = solveOpts.loads
+    if (loads) for (let i = 0; i < loads.length; i++) {
+      const load = loads[i]
+      load.step(h, free)
+      Fx += load.force[0]
+      Fy += load.force[1]
+      Fz += load.force[2]
+      Tp += load.pitchTorque
+      Tr += load.rollTorque
+    }
     const xd = solveOpts.trunkDamping ?? 1
     Fy -= xd * body.trunk.damping * M * trunk.vy
     Tp -= xd * body.trunk.angularDamping * body.trunk.inertia[0] * trunk.vp

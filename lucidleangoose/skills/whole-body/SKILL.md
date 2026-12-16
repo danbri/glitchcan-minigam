@@ -37,6 +37,21 @@ mass intact. Older rigs default to adding the masses. The optional bench observe
 `sim.solve.onContactStep(h)` runs after the reaction solve and before integration.
 See `scripts/ape-support.mjs` and `docs/studies/05-figures/README.md`.
 
+## A force at the hand
+
+For a stance solve, bind `createSegmentLoad(sim, { limb, segment, t, offset }, evaluate)`
+from `src/engine/characters/segment-load.js` to a point in the segment frame.
+Assign the active list to `sim.solve.loads`. The solver supplies position and
+velocity before contact at each substep. Write the force **on the limb** in
+actor coordinates to `load.force` in the callback, in newtons. Clear the force
+when released. Each object owns its equal and opposite reaction. Do not also
+pass it as a force at the trunk. A positive external load uses JᵀF. A motor
+trying to oppose that load would request the opposite torque.
+
+Verify with `tests/segment-load.test.js`. The finite difference in work at the
+actual offset must agree with the change in joint rate, on both sides and
+for abduction, pitch and roll. The foot solver's friction point is different.
+
 ## How a goal becomes motion (no keyed curves)
 
 1. Goals (actor frame): `holds {limb: [x, y, z]}`, `reach {limb: {point, time, wait}}`, `crouch`, `rear`, `lean`,
