@@ -1,0 +1,99 @@
+{
+  "study": "05-figures",
+  "sizePx": [
+    760,
+    890
+  ],
+  "shots": [
+    {
+      "name": "surface",
+      "doc": "docs/studies/05-figures/surface.json",
+      "target": [
+        -0.1,
+        0.91,
+        0
+      ],
+      "dist": 4.12,
+      "az": 0,
+      "el": 1,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    },
+    {
+      "name": "turn",
+      "doc": "docs/studies/05-figures/surface.json",
+      "target": [
+        -0.02,
+        0.94,
+        0
+      ],
+      "dist": 4.12,
+      "az": -33,
+      "el": -3,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    },
+    {
+      "name": "palm",
+      "doc": "docs/studies/05-figures/surface.json",
+      "target": [
+        -0.815,
+        1.642,
+        0.145
+      ],
+      "dist": 0.86,
+      "az": 18,
+      "el": 6,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    },
+    {
+      "name": "fat",
+      "doc": "docs/studies/05-figures/fat.json",
+      "target": [
+        -0.1,
+        0.91,
+        0
+      ],
+      "dist": 4.12,
+      "az": 0,
+      "el": 1,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    },
+    {
+      "name": "muscle",
+      "doc": "docs/studies/05-figures/muscle.json",
+      "target": [
+        -0.1,
+        0.91,
+        0
+      ],
+      "dist": 4.12,
+      "az": 0,
+      "el": 1,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    },
+    {
+      "name": "skeleton",
+      "doc": "docs/studies/05-figures/skeleton.json",
+      "target": [
+        -0.1,
+        0.91,
+        0
+      ],
+      "dist": 4.12,
+      "az": 0,
+      "el": 1,
+      "fov": 28,
+      "height": 1.82,
+      "ground": false
+    }
+  ]
+}

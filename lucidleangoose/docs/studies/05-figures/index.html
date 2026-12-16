@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The greeting · Lucid Goose</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#35261e;--line:#cbbca8;--accent:#8b391e}
+body{margin:0;background:#faf5eb;color:var(--ink);font:1rem/1.5 Georgia,serif}
+main{width:min(94%,1140px);margin:auto;padding:1.3rem 0 2.8rem}
+a{color:var(--accent);text-underline-offset:.2em}
+nav,header,footer,.controls,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav,footer,.controls,.row{font:500 .81rem/1.4 system-ui,sans-serif}
+nav{padding-bottom:1rem;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.11em}
+nav a{color:inherit;text-decoration:none}
+header{padding:1.35rem 0 1rem;align-items:baseline;flex-wrap:wrap}
+h1{font:normal clamp(2.25rem,5.5vw,4.6rem)/1 Georgia,serif;letter-spacing:-.05em;margin:0}
+header p{font-style:italic;margin:0;font-size:1.1rem}
+.controls{flex-wrap:wrap;padding:.5rem 0 .8rem}
+.layers{display:flex;gap:.25rem;flex-wrap:wrap}
+button{min-height:42px;padding:.5rem .85rem;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;font:inherit;border-radius:2px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff6e6}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #995024;outline-offset:3px}
+figure{margin:0}
+#page{position:relative;width:100%;overflow:hidden;aspect-ratio:1598/1080;background:#e4cdab;box-shadow:0 2px 4px #4522001c}
+img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#overlay{clip-path:inset(0 100% 0 0)}
+#rule{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--accent);box-shadow:0 0 0 1px #fff6}
+#range{width:100%;min-height:28px;accent-color:var(--accent);margin:0}
+.row{justify-content:flex-start;gap:.75rem;margin:.65rem 0;white-space:nowrap}
+figcaption{display:grid;grid-template-columns:2fr 1fr;gap:1.4rem;border-top:1px solid var(--line);padding:.9rem 0}
+p{margin:0}
+#detail{font-size:1.18rem;max-width:60ch}
+.aside{font:.9rem/1.5 system-ui,sans-serif;color:#624e40}
+footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
+@media(max-width:680px){figcaption{grid-template-columns:1fr;gap:.6rem}nav{font-size:.7rem}button{padding:.35rem .46rem}.controls{font-size:.76rem}header p{font-size:.98rem}.layers{width:100%}.row{font-size:.74rem}#detail{font-size:1.05rem}main{padding-top:.85rem}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../../worklog.html">Lucid Goose</a><span>Figure studies &nbsp; / &nbsp; 05</span></nav>
+<header><h1>The greeting</h1><p>Two figures, one ground line. &nbsp; 1.82 m &amp; 1.68 m</p></header>
+<div class="controls">
+<div class="layers" role="group" aria-label="Anatomical layer">
+<button data-layer="skeleton" aria-pressed="false">Bones</button>
+<button data-layer="muscle" aria-pressed="false">Muscle &amp; tendon</button>
+<button data-layer="fat" aria-pressed="false">Fat pads</button>
+<button data-layer="surface" aria-pressed="true">Surface</button>
+</div>
+<a id="full" href="surface.png">Full-size drawing ↗</a>
+</div>
+<figure>
+<div id="page">
+<img id="plate" src="surface.png" alt="Chalk study of two standing adult figures. The man raises his right hand. The woman lifts her right heel. Enlarged views show palm, bent knee and supporting foot.">
+<img id="overlay" src="skeleton.png" alt="" aria-hidden="true">
+<span id="rule" hidden></span>
+</div>
+<div class="row"><label for="range" id="under">Reveal bones</label>
+<input type="range" min="0" max="100" value="0" id="range" aria-describedby="detail">
+<output for="range">0%</output></div>
+<figcaption>
+<p id="detail" aria-live="polite">Trace the tilt of each shoulder against the pelvis. At right, the free knee comes forward and the opposite leg carries the pose.</p>
+<p class="aside">The margins show the raised palm, bent knee and planted foot from new angles. Each is a second view into the same three-dimensional field.</p>
+</figcaption>
+</figure>
+<footer>
+<a href="surface.json" id="field" download>Download surface field</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/studies/05-figures/README.md">Models and method</a>
+<a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/physical-characters-20261216.md">Physical character research</a>
+</footer>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const caption = {
+  surface: el('detail').textContent,
+  fat: 'Ochre marks selected pads over the muscle study. Follow the change at the outer thigh, the inner knee, the heel and the little-finger edge of the palm.',
+  muscle: 'Compare the narrow wrist tendons with the forearm above. At the knee, the quadriceps narrows towards the patella. The heel cord runs behind the ankle.',
+  skeleton: 'Look for the two bones of the forearm and the angle of the femur. The joint centres stay in place across all four drawings. The ribs and skull are simplified.',
+}
+const names = { surface: 'surface', fat: 'fat pads', muscle: 'muscle', skeleton: 'bones' }
+const buttons = [...document.querySelectorAll('[data-layer]')]
+const range = el('range')
+function split() {
+  const amount = Number(range.value)
+  el('overlay').style.clipPath = 'inset(0 ' + (100 - amount) + '% 0 0)'
+  el('rule').hidden = !amount || amount === 100
+  el('rule').style.left = amount + '%'
+  document.querySelector('output').textContent = amount + '%'
+}
+function select() {
+  const key = location.hash.slice(1)
+  const layer = Object.hasOwn(names, key) ? key : 'surface'
+  const under = { surface: 'skeleton', fat: 'muscle', muscle: 'skeleton', skeleton: 'surface' }[layer]
+  for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.layer === layer))
+  el('plate').src = el('full').href = layer + '.png'
+  el('overlay').src = under + '.png'
+  el('detail').textContent = caption[layer]
+  el('field').href = layer + '.json'
+  el('field').textContent = 'Download ' + names[layer] + ' field'
+  el('under').textContent = 'Reveal ' + names[under]
+  range.value = 0
+  split()
+}
+range.addEventListener('input', split)
+for (const b of buttons) b.addEventListener('click', () => {
+  if (location.hash === '#' + b.dataset.layer) select()
+  else location.hash = b.dataset.layer
+})
+addEventListener('hashchange', select)
+select()
+</script>
+</body>
+</html>
