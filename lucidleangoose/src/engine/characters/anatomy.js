@@ -108,7 +108,7 @@ export function createAnatomy(body, { soft = null } = {}) {
   const muscles = body.muscles.map((m) => {
     const j = jointByName[m.joint]
     const L0 = m.fibre + m.slack
-    return { ...m, j, L0, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius }
+    return { ...m, j, L0, a: 0.05, u: 0, lnorm: m.fibre / m.optimal, lv: 0, force: 0, belly: -1, o: [0, 0, 0], i: [0, 0, 0], guide: [0, 0, 0], radius: m.radius, gain: m.gain ?? 1 }
   })
   // CPG: one phase oscillator per limb, coupled to keep the walk's offsets.
   const gait = body.gait
@@ -994,7 +994,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       const st = solveOpts && j.stance === j.stance
       // m.gain (optional, default 1): this muscle's tone and reflexes in activation, so that a stronger muscle can keep
       // the stiffness its reflex loop was tuned with (its feed-forward still uses all of its strength)
-      const g = m.gain ?? 1
+      const g = m.gain
       m.u = clamp01(g * body.tone + burst + g * body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + g * body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
     }
   }

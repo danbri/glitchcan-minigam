@@ -1,0 +1,8 @@
+size 1 0.5 m/s (trot): slip 0.033 of the stride (max 0.077), 18 stances, 1 touchdowns each, paws down 0.61 of the time, stride 0.547 m, drawn paw from the simulated one 0 m (p95 0)
+size 1 1.2 m/s (trot): slip 0.067 of the stride (max 0.141), 44 stances, 1.18 touchdowns each, paws down 0.57 of the time, stride 0.614 m, drawn paw from the simulated one 0 m (p95 0)
+size 1 3 m/s (gallop): slip 0.056 of the stride (max 0.141), 85 stances, 1.56 touchdowns each, paws down 0.41 of the time, stride 0.819 m, drawn paw from the simulated one 0 m (p95 0)
+size 1 4.5 m/s (gallop): slip 0.1 of the stride (max 0.359), 98 stances, 1.19 touchdowns each, paws down 0.41 of the time, stride 1.048 m, drawn paw from the simulated one 0 m (p95 0)
+size 4 1 m/s (trot): slip 0.038 of the stride (max 0.056), 8 stances, 1 touchdowns each, paws down 0.62 of the time, stride 2.186 m, drawn paw from the simulated one 0 m (p95 0)
+size 4 2.4 m/s (trot): slip 0.081 of the stride (max 0.13), 20 stances, 1.25 touchdowns each, paws down 0.57 of the time, stride 2.454 m, drawn paw from the simulated one 0 m (p95 0)
+size 4 6 m/s (gallop): slip 0.072 of the stride (max 0.113), 42 stances, 1.6 touchdowns each, paws down 0.41 of the time, stride 3.274 m, drawn paw from the simulated one 0 m (p95 0)
+size 4 9 m/s (gallop): slip 0.112 of the stride (max 0.386), 49 stances, 1.22 touchdowns each, paws down 0.42 of the time, stride 4.19 m, drawn paw from the simulated one 0 m (p95 0)
