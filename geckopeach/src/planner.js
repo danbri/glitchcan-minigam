@@ -293,7 +293,22 @@ function segmentsOf(phrases, rate, table, pros = null) {
 //           voice's), excursions in semitones times range
 //   effort: [dB]  per vowel segment: the syllable's vocal effort re an accented syllable (replaces the rule's E)
 // Record: docs/geckopeach-text-to-control-20261215.md, section 9; the geckopeach skill, "Prosody from a teacher".
+// Per-voice articulation knobs (voices.js `plan`: {GESTURE_KNOBS: {...}, CONS_KNOBS: {...}}): set for the duration of
+// one plan and restored, so a voice can keep a gesture another voice changed (skill: "Consonants after the plateau").
+// Only knobs the planner reads take effect this way (not those tract-core.js reads at render time).
 export function plan(phrases, voice, table, opts = {}) {
+  const ov = voice && voice.plan
+  if (!ov) return planRules(phrases, voice, table, opts)
+  const tabs = { GESTURE_KNOBS: GK, CONS_KNOBS: K, VOWEL_KNOBS: VK }
+  const saved = []
+  for (const [t, o] of Object.entries(ov)) for (const [k, v] of Object.entries(o)) { saved.push([tabs[t], k, tabs[t][k]]); tabs[t][k] = v }
+  try {
+    return planRules(phrases, voice, table, opts)
+  } finally {
+    for (const [t, k, v] of saved.reverse()) t[k] = v
+  }
+}
+function planRules(phrases, voice, table, opts = {}) {
   const rate = opts.rate || 1
   const pros = opts.prosody || null
   if (pros && pros.breaks && pros.breaks.length) phrases = splitPhrases(phrases, pros.breaks)
