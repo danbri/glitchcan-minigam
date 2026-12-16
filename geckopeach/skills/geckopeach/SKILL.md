@@ -1053,7 +1053,8 @@ Record: docs/geckopeach-errors-20261215.md, "/w/ against /l/: the release, not t
 - Use a time axis from the glide middle (u = 0) to the vowel middle (u = 1) to compare recordings and renders: it cancels
   the different phone-boundary conventions of PocketSphinx and the planner.
 - A tongue-body constriction to lower /w/ F2 at place 0.45 raises F3 (3150 Hz in context, an /l/ cue); 0.53 does not.
-- Not taken: narrower, longer /w/ lips (deeper level dip, as bdl; Whisper and Parakeet +0.38).
+- Not taken: narrower, longer /w/ lips (deeper level dip, as bdl; Whisper and Parakeet +0.38); a slower ramp (0.1 s from
+  0.6 of the glide: +0.64 against 0.07 s from 0.5).
 
 ## Bandwidths and walls (2026-12-16)
 
