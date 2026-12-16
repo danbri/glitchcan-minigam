@@ -12,7 +12,7 @@
 // (volume velocity at the lips, as tract-core.js radiates).
 // The WGSL kernel in gpu-fit.js is a line-for-line copy of formantsCPU().
 
-import { wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
+import { hfSections, hfShelf, sideLoss, wallJunctions, wallPortArea, wallFilter, glottalShelf, sectionLoss, STEPS_PER_SAMPLE, GLOTTAL_REFLECTION, lipReflectionFor, ACOUSTIC, lipFilter, sideJunction, sideSections } from './tract-core.js'
 
 // lipReflection null: from the lip area, as tract-core.js does (the radiation
 // filter when ACOUSTIC.radiation is 1). loss null: ACOUSTIC.loss.
@@ -30,7 +30,41 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   const g = o.loss ?? ACOUSTIC.loss
   // Per-section loss (ACOUSTIC.viscous): gi(i) for section i, as Tract runs it.
   const per = o.loss == null && ACOUSTIC.viscous > 0
-  const gi = per ? (i) => sectionLoss(areas[i], fs) : () => g
+  const gi0 = per ? (i) => sectionLoss(areas[i], fs) : () => g
+  // Distributed high-frequency loss (ACOUSTIC.hfVisc): section i's loss is gi0(i) H_i(w), complex. gim(i) its imaginary part.
+  const hfs = o.loss == null ? hfSections(n) : []
+  let gi = gi0
+  let gim = () => 0
+  if (hfs.length) {
+    const re = new Float64Array(n)
+    const im = new Float64Array(n)
+    const wr = Math.cos(2 * th)
+    const wi = Math.sin(2 * th)
+    for (let i = 0; i < n; i++) re[i] = gi0(i)
+    for (const i of hfs) {
+      const [k, p, q] = hfShelf(areas[i], fs, shC)
+      // k (1 - p/w) / (1 - q/w), 1/w = wr - j wi
+      const nr = 1 - p * wr
+      const ni = p * wi
+      const dr = 1 - q * wr
+      const di = q * wi
+      const dd = dr * dr + di * di
+      const hr = (k * (nr * dr + ni * di)) / dd
+      const hi = (k * (ni * dr - nr * di)) / dd
+      im[i] = re[i] * hi
+      re[i] *= hr
+    }
+    gi = (i) => re[i]
+    gim = (i) => im[i]
+  }
+  // complex helpers: c (x / g), g (x) for section i
+  const divG = (i, xr, xi) => {
+    const a = gi(i)
+    const b = gim(i)
+    const d = a * a + b * b
+    return [(xr * a + xi * b) / d, (xi * a - xr * b) / d]
+  }
+  const mulG = (i, xr, xi) => [gi(i) * xr - gim(i) * xi, gi(i) * xi + gim(i) * xr]
   // Lip reflection rl (complex): constant, or the radiation filter at z.
   let rlr = o.lipReflection ?? lipReflectionFor(areas[n - 1])
   let rli = 0
@@ -54,7 +88,7 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   let Gi0 = 0
   if (sa0 > 0) {
     const m2 = 2 * sideSections(n)
-    const mag = g ** m2
+    const mag = (o.loss == null ? sideLoss(fs) : g) ** m2
     Gr0 = mag * Math.cos(m2 * th)
     Gi0 = -mag * Math.sin(m2 * th)
   }
@@ -81,15 +115,12 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
   let Rr = 1
   let Ri = 0
   // L[n-1] = g/z * rl
-  let Lr = gi(n - 1) * (zr * rlr + zi * rli)
-  let Li = gi(n - 1) * (zr * rli - zi * rlr)
+  let [Lr, Li] = mulG(n - 1, zr * rlr + zi * rli, zr * rli - zi * rlr)
   for (let i = n - 1; i >= 1; i--) {
     const a = areas[i - 1]
     const b = areas[i]
     // zR/g: the junction's output into section i
-    const gc = gi(i)
-    const zRr = (zr * Rr - zi * Ri) / gc
-    const zRi = (zr * Ri + zi * Rr) / gc
+    const [zRr, zRi] = divG(i, zr * Rr - zi * Ri, zr * Ri + zi * Rr)
     let pr, pi, tr, ti
     const isWall = wset && wset.has(i)
     if (i === sp || isWall) {
@@ -120,16 +151,13 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
       tr = k * pr + (1 - k) * Lr
       ti = k * pi + (1 - k) * Li
     }
-    const gp = gi(i - 1)
-    Lr = gp * (zr * tr + zi * ti)
-    Li = gp * (zr * ti - zi * tr)
+    ;[Lr, Li] = mulG(i - 1, zr * tr + zi * ti, zr * ti - zi * tr)
     Rr = pr
     Ri = pi
   }
-  const g0 = gi(0)
   // Glottal-end high shelf (ACOUSTIC.hfLoss): rg H(w) L[0], H = k (1 - p/w) / (1 - q/w), w = z^2.
   let gr = o.glottalReflection
-  let gim = 0
+  let gmi = 0
   if (glottalShelf(fs, shC)) {
     const [k, p, q] = shC
     const wr = Math.cos(2 * th) // 1/w = cos 2th - j sin 2th (w = z^2, as the lip filter)
@@ -140,10 +168,11 @@ export function responseAt(areas, f, fs, o = DEFAULTS) {
     const di = q * wi
     const dd = dr * dr + di * di
     gr = (o.glottalReflection * k * (nr * dr + ni * di)) / dd
-    gim = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
+    gmi = (o.glottalReflection * k * (ni * dr - nr * di)) / dd
   }
-  const Sr = (zr * Rr - zi * Ri) / g0 - (gr * Lr - gim * Li)
-  const Si = (zr * Ri + zi * Rr) / g0 - (gr * Li + gim * Lr)
+  const [z0r, z0i] = divG(0, zr * Rr - zi * Ri, zr * Ri + zi * Rr)
+  const Sr = z0r - (gr * Lr - gmi * Li)
+  const Si = z0i - (gr * Li + gmi * Lr)
   return (Math.hypot(1 - rlr, rli) * areas[n - 1]) / Math.hypot(Sr, Si)
 }
 
