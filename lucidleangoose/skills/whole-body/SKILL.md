@@ -19,6 +19,19 @@ Record, numbers, captures and what failed: `docs/rooftop-stand-20261215.md`. The
 - `src/worlds/rooftop-stand-sim.js` (the scene, no drawing), `rooftop-stand.js` (the drawing, cameras, controls),
   `ocs-roof.js` (the pyramid from map.json). Tests: `tests/rooftop-stand.test.js`.
 
+## Switching from walking to a reach
+
+Assign the supporting joint targets to one controller. For the small ape the walking
+stance overrides the weight shift and the hand goes on timeout. Use `stance: false`
+for the whole-body reach. This leaves the ground contact solver running. Measure the
+actual hand landmark. It can miss by several centimetres even when the distal bone
+reaches its commanded point. See `src/worlds/crumb-ape-reach.js` and `scripts/ape-reach.mjs`.
+
+Check the margin using limbs that actually bear weight and compare it with the
+planner's holds. Check during lift as well as at the end. At low control rates look
+at the ground impulses between samples. Before adding a payload, reconcile the mass
+the ground supports with `wb.mass`. See `docs/studies/05-figures/README.md`.
+
 ## How a goal becomes motion (no keyed curves)
 
 1. Goals (actor frame): `holds {limb: [x, y, z]}`, `reach {limb: {point, time, wait}}`, `crouch`, `rear`, `lean`,

@@ -58,7 +58,7 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 </figure>
 <div>
 <h1 id="title">Crumb</h1>
-<p id="intro">A street-scale ape on a level treadmill. Watch the shoulders roll over the knuckles. The pace control changes the stride and the time each limb bears weight.</p>
+<p id="intro">Change the pace of a knuckle walk or ask Crumb to reach for a marker. Look for the shift in the shoulders before the hand leaves the floor.</p>
 <button type="button" id="start">Start 3D</button>
 <p id="status" role="status">WebGPU required for live motion</p>
 <fieldset id="controls" disabled>
@@ -67,8 +67,17 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <label for="orbit">Turn</label><input id="orbit" type="range" min="-180" max="180" value="31">
 <label for="tilt">Elevation</label><input id="tilt" type="range" min="-40" max="65" value="3">
 <div id="movement">
+<div class="row"><label for="task">Motion</label>
+<select id="task"><option value="walk">Treadmill</option><option value="low">Low reach</option><option value="middle">Middle reach</option><option value="high">High reach</option></select></div>
+<div id="aim" hidden>
+<div class="row"><label for="side">Hand</label><select id="side"><option value="1">Left</option><option value="-1">Right</option></select>
+<label><input type="checkbox" id="correct" checked> Correct aim</label></div>
+<p class="caption">A three-second trial from rest. The dot marks a target 25 mm in radius. Watch the distance from the knuckles to its centre. Switch off correction and play again.</p>
+</div>
+<div id="pace">
 <div class="row"><label for="speed">Pace</label><output id="request" for="speed">1.5 m/s</output></div>
 <input id="speed" type="range" min="0" max="3.1" step="0.1" value="1.5">
+</div>
 <div class="row"><button id="play">Play</button><button id="step">Step</button><button id="reset">Reset</button>
 <label><input type="checkbox" id="slow"> ¼ speed</label></div>
 </div>
