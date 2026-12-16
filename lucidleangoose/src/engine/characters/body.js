@@ -274,6 +274,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     p.dl = null // the level drawn
     p.fl = null // the level fading out
     p.fa = 1 // the fade's progress
+    p.reverseFade = false // keep the same surface samples when turning back
     p.sdf = { near: -1, mid: -1 }
   }
   const frustum = new Frustum(),
@@ -328,6 +329,19 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     p.sdf[level] = -1
   }
 
+  // Before assigning a full set of slots, release an interrupted
+  // transition that skipped straight to a third level. The waiting
+  // person can occur before or after the former owner in system.people.
+  function releaseSkipped(level) {
+    for (const p of owner[level]) {
+      if (!p || p.fl !== level || p.fa !== 0 || p.want === p.dl || p.want === level) continue
+      freeSlot('near', p)
+      freeSlot('mid', p)
+      p.dl = p.fl = null
+      p.fa = 1
+    }
+  }
+
   /** view: { dt } (seconds since the last call; from the system's clock when not given). */
   function update(view = {}) {
     const t = system.time
@@ -370,6 +384,8 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     cand.mid.sort(held('mid'))
     let keepMid = 0
     for (const p of cand.mid) if (keepMid < caps.mid) (p.want = 'mid'), keepMid++
+    if (keepNear === caps.near) releaseSkipped('near')
+    if (keepMid === caps.mid) releaseSkipped('mid')
     // 2. fades, slots
     counts.near = counts.mid = counts.far = counts.dot = counts.fading = counts.people = 0
     const nb = { farpeople: 0, farrobot: 0, dotpeople: 0, dotrobot: 0 }
@@ -379,9 +395,22 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     // the share of a set fading in or out (the dither codes below)
     const whole = all ? (all.dir > 0 ? Math.max(0.002, all.g) : -Math.max(0.002, all.g)) : 0
     for (const p of system.people) {
-      if (p.want !== p.dl) {
-        // a new level: the old one fades out (a fade under way restarts from the level drawn now)
+      if (all) {
+        // The district draws only its target. There is no hidden local
+        // fade to resume when the whole district becomes visible.
+        p.dl = p.want
+        p.fl = null
+        p.fa = 1
+      } else if (p.fl && p.want === p.fl) {
         p.fl = p.dl
+        p.dl = p.want
+        p.fa = 1 - p.fa
+        p.reverseFade = !p.reverseFade
+      } else if (p.want !== p.dl) {
+        p.reverseFade = false
+        // At zero progress only the outgoing level has appeared. Keep
+        // that source if the camera turns back or skips a level.
+        if (!p.fl || p.fa > 0) p.fl = p.dl
         p.dl = p.want
         p.fa = p.fl && p.dl ? 0 : 1
       } else if (p.fa < 1) p.fa = Math.min(1, p.fa + dt / FADE)
@@ -397,10 +426,15 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
       counts.people++
       if (p.fl) counts.fading++
       const a = p.fl ? p.fa : 1
+      // On return the incoming level owns the high end of the hash.
+      const share = p.reverseFade ? a - 1 : a
       for (let side = 0; side < 2; side++) {
         const level = side === 0 ? p.dl : p.fl
-        if (!level || (all && side === 1)) continue
-        const code = all ? whole : p.fl ? (side === 0 ? a : -a) : 0
+        if (!level) continue
+        // Zero is the shader code for a fully visible surface. Keep the
+        // new slot reserved, but submit it only once its share is positive.
+        if (side === 0 && a === 0) continue
+        const code = all ? whole : p.fl ? (side === 0 ? share : -share) : 0
         if (level === 'near' || level === 'mid') writeSlot(level, p.sdf[level], p, code)
         else {
           const m = level + (p.bake ??= bakeGroupOf(p.dress.outfit))
@@ -487,7 +521,7 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     // the people's contact shadows: under everyone drawn near, mid or far (dots are too small to need one)
     let ns = shadows.length
     for (const p of system.people) {
-      const lv = p.dl ?? p.lod
+      const lv = p.fl && p.fa === 0 ? p.fl : (p.dl ?? p.lod)
       if (p.indoors || !(lv === 'near' || lv === 'mid' || lv === 'far')) continue
       const r = (p.rKind ?? p.r ?? 0.25) * 2.6 + 0.15 * (p.w?.carry ?? 0)
       const lag = lv === 'far' ? p.acc ?? 0 : 0

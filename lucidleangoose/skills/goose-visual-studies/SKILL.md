@@ -79,3 +79,11 @@ For an apparent break in a figure, capture the same view without the actor.
 Check for complete background rows between the first and last occupied rows.
 Then measure the separation of the actual mesh parts in metres. Check both
 eyes again after the change. See [the helmet test](../../docs/visual-studies.md#a-row-of-sky-below-the-helmet).
+
+For a level change, hold the camera, pose and light still first. Compare the
+settled frame, the request itself and the next step before testing movement.
+Use `node scripts/metal-study.mjs /tmp/goose-fade --distance --fade --check`.
+Add `--film` to export the two views of the collar appearing. Verify a reversal,
+a pause, a district change and a full set of live slots. A still on either
+side of the [first frame](../../docs/visual-studies.md#one-frame-too-soon)
+missed the fault. Keep missing coverage during the blend as a separate count.
