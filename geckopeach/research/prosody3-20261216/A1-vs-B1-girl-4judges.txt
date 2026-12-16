@@ -1,0 +1,9 @@
+== girl  mean -0.33 ± 0.27 (8 cells)  cells pass  UTMOS22 3.183 -> 3.227 (+0.044 ± 0.003)
+  whisper- clean  22.8 ->  22.6   -0.2 ± 0.5
+  whisper- tel    37.3 ->  35.8   -1.5 ± 0.9
+  parakeet clean  15.9 ->  15.5   -0.3 ± 0.5
+  parakeet tel    28.0 ->  27.3   -0.7 ± 0.8
+  moonshin clean  32.5 ->  31.3   -1.1 ± 1.0
+  moonshin tel    44.4 ->  44.6   +0.2 ± 0.9
+  hubert-l clean  28.7 ->  28.7   +0.0 ± 0.4
+  hubert-l tel    37.8 ->  38.9   +1.0 ± 0.8
