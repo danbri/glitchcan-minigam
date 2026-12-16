@@ -1,6 +1,6 @@
 // Draw a chalk plate directly from the SDF. No photographic input or browser.
 // node scripts/figure-chalk.mjs surface out.png 1100
-import { crc32, deflateSync } from 'node:zlib'
+import { rgbPNG } from './figure-png.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Ray, Vector3 } from 'three'
 import { compileField } from '../src/engine/field-program.js'
@@ -127,17 +127,4 @@ for (let j = 0; j < H; j++) {
     }
   }
 }
-function chunk(id, bytes) {
-  const buf = Buffer.alloc(12 + bytes.length)
-  buf.writeUInt32BE(bytes.length)
-  buf.write(id, 4)
-  bytes.copy(buf, 8)
-  buf.writeUInt32BE(crc32(buf.subarray(4, -4)), buf.length - 4)
-  return buf
-}
-const header = Buffer.alloc(13)
-header.writeUInt32BE(W)
-header.writeUInt32BE(H, 4)
-header.set([8, 2], 8)
-writeFileSync(file, Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
-  chunk('IDAT', deflateSync(rgb)), chunk('IEND', Buffer.alloc(0))]))
+writeFileSync(file, rgbPNG(rgb, W, H))

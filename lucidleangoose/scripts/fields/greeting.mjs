@@ -171,7 +171,10 @@ function figure(spec, view, defs) {
     // Rotate the rear of the foot with the lifted heel. The tendon insertion
     // and the calcaneus must follow the same slope and toe-out as the sole.
     const f = (x, y, z) => [ankle[0] + s * (x + z * 0.13), y + (free ? Math.max(0, (0.071 - z) * 0.19) : 0), ankle[2] + z]
-    const heel = f(0, 0.016, -0.013), ball = f(0, 0.011, 0.064)
+    // Allow 10 mm under the calcaneus in stance. When the heel lifts the
+    // pad rebounds to 18.7 mm. Only the pad changes shape between poses.
+    const heelY = 0.016 + 0.010 / height
+    const heel = f(0, heelY, -0.013), ball = f(0, 0.015, 0.064)
     const arm = (t, x, z) => limb(shoulder, elbow, t, x, z)
     const fore = (t, x, z) => limb(elbow, wrist, t, x, z)
     const armParts = [], legParts = [], adipose = []
@@ -250,7 +253,7 @@ function figure(spec, view, defs) {
       // then widens again against the back of the heel bone.
       const achilles = shin(0.89, 0, -0.021)
       legParts.push(bone(shin(0.47, 0, -0.027), achilles, 0.011, 0.004, tendon))
-      legParts.push(bone(achilles, f(0, 0.021, -0.029), 0.004, 0.006, tendon))
+      legParts.push(bone(achilles, f(0, heelY + 0.004, -0.029), 0.004, 0.006, tendon))
     }
     legParts.push(egg(patella, [0.012, 0.015, 0.006], bonePaint))
     for (const r of [-1, 1]) legParts.push(egg(shin(r === 1 ? 1.02 : 0.98, r * 0.013), [0.006, 0.009, 0.009], bonePaint))
@@ -301,13 +304,20 @@ function figure(spec, view, defs) {
     }
     for (let i = 0; i < 5; i++) {
       const x = -0.021 + i * 0.0103, r = i === 0 ? 0.007 : 0.005
-      const pad = f(x, r, 0.075 - i * 0.002)
-      foot.push(bone(f(x / 3, 0.021, 0.007), pad, 0.004, r, bonePaint))
-      foot.push(bone(pad, f(x, r, 0.096 - i * i * 0.0013), r, r * 0.93, bonePaint))
+      const baseZ = 0.075 - i * 0.002, tipZ = 0.096 - i * i * 0.0013
+      const joint = f(x, r + 0.002, baseZ)
+      const tip = f(x, r + 0.0015, tipZ)
+      foot.push(bone(f(x / 3, 0.021, 0.007), joint, 0.004, r * 0.68, bonePaint))
+      foot.push(bone(joint, tip, r * 0.68, r * 0.6, bonePaint))
+      if (pads) foot.push(bone(f(x, r, baseZ), f(x, r, tipZ), r, r * 0.93, fat))
     }
     if (pads) {
-      foot.push(egg(f(0, 0.008, -0.014), [0.016, 0.008, 0.021], fat))
-      foot.push(egg(f(0, 0.006, 0.063), [0.025, 0.006, 0.018], fat))
+      const rebound = free ? 0.0087 / height : 0
+      const padY = 0.010 + rebound / 2
+      // Keep the top fixed. In stance the pad spreads sideways and lengthwise.
+      const spread = Math.sqrt(padY / 0.010)
+      foot.push(egg(f(0, padY - rebound, -0.013), [0.018 / spread, padY, 0.023 / spread], fat))
+      foot.push(egg(f(0, 0.008, 0.063), [0.025, 0.008, 0.018], fat))
     }
     region('Foot' + side, 0.002, foot)
   }
