@@ -2,7 +2,7 @@
 // rigs, and specify each frame, tissue distribution and stance separately.
 import { adults } from './greeting.mjs'
 
-function sitter(base, name, height, frame, tissue, profile, pose) {
+export function sitter(base, name, height, frame, tissue, profile, pose) {
   return {
     ...base,
     name,

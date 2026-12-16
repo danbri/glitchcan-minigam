@@ -30,6 +30,14 @@ older sizing and material notes.
   and [four more adults](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/#proportions).
   Keep appearance, strength, mobility and physiological state independent.
   Age, expression, movement under load and a wider range of builds remain open.
+* **Shadows and exaggeration.** Support very lean, fat, muscular and
+  combined builds in the underlying models. Let popular art push the
+  proportions much further. Try superhero conventions and reverse them.
+  [Shadow theatre](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/shadows.html)
+  tests eight adult examples. Keep roles and hunger independent of build.
+* **Gorilla plausibility.** Dan asked whether Crumb's bones are plausible.
+  The [comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/ape-bones.html)
+  exposes an unusually long arm. Fit both limb pairs and the trunk together.
 * **Research.** Review physical models for games, effects, XR and
   telepresence, including bones, joints, muscle, fat, skin and internal
   sensations. Choose abstractions that work across characters. See the

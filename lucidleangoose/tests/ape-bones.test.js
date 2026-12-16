@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { limbIndex, measureBones } from '../scripts/ape-bones.mjs'
 import { crumbleBody } from '../src/worlds/crumble-c-body.js'
 
-const read = name => JSON.parse(readFileSync(new URL('../docs/studies/05-figures/' + name + '.json', import.meta.url)))
+const read = (name) =>
+  JSON.parse(readFileSync(new URL('../docs/studies/05-figures/' + name + '.json', import.meta.url)))
 
 test('the Crumb diagram comes from the street rig and excludes hands and feet', () => {
   const doc = read('ape')

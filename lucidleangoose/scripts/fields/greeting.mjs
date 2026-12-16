@@ -54,16 +54,21 @@ export const adults = [
 
 export function landmarks({ build, raised, frame, pose }) {
   const L = bipedLengths(1, build), shift = pose.shift
-  const root = [shift ? 0.018 : -0.002, shift ? 0.517 : 0.524, 0]
+  const root = [shift ? 0.018 : -0.002, (shift ? 0.517 : 0.524) - (pose.sink ?? 0), 0]
   const neck = [shift ? -0.002 : 0, root[1] + L.torso, 0.005]
   const limbs = [-1, 1].map(s => {
     const up = raised && s < 0, free = shift && s < 0
     const hip = plus(root, [s * frame.hips / 2, s * (shift ? 0.008 : -0.001), 0])
     const ankle = [shift ? free ? -0.061 : 0.035 : s * 0.074, L.ankle + (free ? 0.014 : 0), free ? 0.061 : -0.011]
+    ankle[0] += s * (pose.spread ?? 0)
+    ankle[2] += s * (pose.stride ?? 0)
     const knee = bend(hip, ankle, [s * 0.12, 0, 1], L.thigh, L.shin)
     const shoulder = plus(neck, [s * frame.shoulders / 2, -0.006 - s * (raised ? 0.011 : 0.007), 0])
-    const elbow = along(shoulder, up ? [-0.85, -0.47, 0.17] : [s * (pose.reach ?? (shift ? 0.20 : 0.13)), -1, free ? -0.19 : -0.095], L.upperArm)
-    const wrist = along(elbow, up ? [-0.05, 1, 0.34] : free ? [-0.18, -1, 0.60] : [s * (shift ? 0.14 : 0.065), -1, 0.31], L.foreArm)
+    const gesture = pose.arms?.[s < 0 ? 0 : 1]
+    const upper = up ? [-0.85, -0.47, 0.17] : [s * (pose.reach ?? (shift ? 0.20 : 0.13)), -1, free ? -0.19 : -0.095]
+    const lower = up ? [-0.05, 1, 0.34] : free ? [-0.18, -1, 0.60] : [s * (shift ? 0.14 : 0.065), -1, 0.31]
+    const elbow = along(shoulder, gesture?.[0] ?? upper, L.upperArm)
+    const wrist = along(elbow, gesture?.[1] ?? lower, L.foreArm)
     // Relative to the glenohumeral joint, the inferior angle swings out
     // as the arm rises. The medial border sits behind the upper ribs.
     const blade = (x, y, z) => [neck[0] + s * x, shoulder[1] + y, z]
@@ -138,6 +143,12 @@ function figure(spec, view, defs, motion) {
   const clay = profile.clay
   const body = bare ? clay : red, bonePaint = bare ? clay : ivory, tendon = bare ? clay : cord
   const vol = tissue.muscle
+  // Widths of specific bellies vary independently of the joint centres.
+  // Keep the ends of the bones covered when the muscle bellies are thin.
+  const delt = tissue.deltoid ?? vol, upperArm = tissue.upperArm ?? vol
+  const quad = tissue.quad ?? 1, backWidth = tissue.lat ?? 1
+  const glute = tissue.glute ?? 1, traps = tissue.traps ?? 1
+  const skin = tissue.cover ?? 0
   const names = []
   function add(label, part) {
     const id = name + '_' + label
@@ -150,9 +161,26 @@ function figure(spec, view, defs, motion) {
     add(label, space ? xf(part, space + 'Shift', space + 'Turn') : part)
   }
   const fat = bare ? clay : padPaint
-  const face = portrait({ profile, turn: pose.turn, pivot: [cx, 0.934, 0.012],
+  const face = portrait({ profile, turn: pose.turn, pivot: [cx, 0.934 - (pose.sink ?? 0), 0.012],
     body, bonePaint, fat, bare, pads, skeleton, add })
   const torso = [], back = [], abdominal = [], pelvis = []
+  // Skin over the iliac crest has a minimum thickness even on the
+  // leanest build. Use the same landmark and tilt as the axial study.
+  const ilium = (hip, s, padding, paint) => egg(plus(hip, [0, 0.024, -0.02]),
+    [0.033 + padding, 0.046 + padding, 0.018 + padding], paint, [-17, 0, -s * 25])
+  // A continuous subcutaneous envelope across the lower back, waist and
+  // upper abdomen. A low pad alone reads as a ball stuck to a narrow chest.
+  const wrap = []
+  if (pads && tissue.wrap) {
+    const { width, depth, front } = tissue.wrap
+    wrap.push(
+      egg([px, py + 0.086, 0.007], [width, 0.154, depth], fat),
+      egg([cx, cy - 0.105, 0.001], [width * 0.92, 0.114, depth * 0.94], fat, [-8, 0, 0]),
+      egg([px, py + 0.106, front * 0.45], [width * 0.89, 0.112, front * 0.56], fat, [-18, 0, 0]),
+      egg([px, py + 0.01, -0.023], [width * 0.92, 0.089, depth * 0.89], fat),
+    )
+    region('Flanks', 0.029, wrap)
+  }
   const rib = [cx, cy - 0.063, -0.004]
   if (!bare) {
     const bones = [
@@ -178,7 +206,7 @@ function figure(spec, view, defs, motion) {
       ], up && motion && 'blade')
       const clavicle = bone([cx, cy - 0.014, 0.044], acromion, 0.005, 0.005, ivory)
       bones.push(up && motion ? xf(clavicle, 'collarShift', 'collarTurn') : clavicle)
-      bones.push(egg(plus(hip, [0, 0.024, -0.02]), [0.033, 0.046, 0.018], ivory, [-17, 0, -s * 25]))
+      bones.push(ilium(hip, s, 0, ivory))
       bones.push(bone(hip, [px, py - 0.014, 0.023], 0.014, 0.01, ivory))
       // Round the posterior corner in front of the scapula. Seven pairs
       // reach the sternum. Three join the costal margin. The last two
@@ -218,6 +246,10 @@ function figure(spec, view, defs, motion) {
     const neckSkin = bone(plus(neck, [0, -0.013, -0.013]), face(0, -0.022, -0.01), 0.034 * vol, 0.03 * vol, body)
     back.push(neckSkin)
     torso.push(neckSkin)
+    if (bare) region('Nape', 0.004, [
+      bone([cx, cy - 0.04, -0.043], [cx, py + 0.33, -0.034], 0.02, 0.018, clay),
+      bone([cx, py + 0.33, -0.034], face(0, -0.024, -0.02), 0.018, 0.012, clay),
+    ])
   }
   for (const { s, shoulder, hip, elbow, wrist, ankle, knee, up, free, scapula } of limbs) {
     const side = s > 0 ? 'L' : 'R'
@@ -242,6 +274,17 @@ function figure(spec, view, defs, motion) {
     const arm = (t, x, z) => limb(shoulder, elbow, t, x, z)
     const fore = (t, x, z) => limb(elbow, wrist, t, x, z)
     const armParts = [], legParts = [], adipose = []
+    if (bare) {
+      pelvis.push(ilium(hip, s, 0.003, clay))
+      // Cover the tibial shaft, fibula and femoral condyles. Keep the
+      // same leg axes even when the calf or quadriceps are very small.
+      const shank = []
+      for (const r of [-1, 1]) {
+        shank.push(bone(shin(0, r * 0.01), shin(1, r * 0.012), r < 0 ? 0.016 : 0.01, r < 0 ? 0.012 : 0.008, clay))
+        shank.push(egg(thigh(1, r * 0.011), [0.016, 0.017, 0.021], clay))
+      }
+      region('Shank' + side, 0.007, shank)
+    }
     if (!bare) {
       armParts.push(on('arm', bone(shoulder, elbow, 0.013, 0.01, ivory)))
       legParts.push(bone(hip, thigh(0.065, 0.018), 0.015, 0.013, ivory), bone(thigh(0.065, 0.018), knee, 0.013, 0.014, ivory))
@@ -266,14 +309,14 @@ function figure(spec, view, defs, motion) {
         on('blade', web(upper, ridge, edge, 0.008, body)),
         span('cuff', 'blade', 'arm', lerp(ridge, lower, 0.46), insertion, 0.021, 0.014, body),
         bone(pin('bladeEdge', 'blade', edge), pin('insertion', 'arm', insertion), 0.01, 0.005, tendon),
-        span('upperTrap', null, 'blade', plus(neck, [s * 0.009, 0.047, -0.02]), shoulder, 0.019, 0.028, body),
+        span('upperTrap', null, 'blade', plus(neck, [s * 0.009, 0.047, -0.02]), shoulder, 0.019 * traps, 0.028 * traps, body),
         web(spine, pin('ridge', 'blade', ridge), pin('bladeEdge', 'blade', edge), 0.009, body),
         on('blade', bone(edge, acromion, 0.014, 0.009, body)),
         spindle(plus(neck, [s * 0.014, 0.051, -0.035]), [px + s * 0.015, py - 0.013, -0.041], 0.017, 0.019, body),
-        span('lat', null, 'arm', plus(spine, [0, -0.075, 0.011]), arm(0.14, 0, -0.016), 0.029, 0.017, body),
+        span('lat', null, 'arm', plus(spine, [0, -0.075, 0.011]), arm(0.14, 0, -0.016), 0.029 * backWidth, 0.017 * backWidth, body),
         spindle([cx + s * 0.03, cy - 0.016, -0.034], [px + s * 0.034, py + 0.03, -0.029], 0.039 * vol, 0.026, body),
       )
-      pelvis.push(egg(plus(hip, [-s * 0.012, -0.009, -0.034]), [0.05, 0.063, 0.04], body, [7, 0, s * 12]))
+      pelvis.push(egg(plus(hip, [-s * 0.012, -0.009, -0.034]), [0.05 * glute, 0.063, 0.04 * glute], body, [7, 0, s * 12]))
       torso.push(spindle([cx + s * (frame.ribs - 0.021), cy - 0.069, -0.011], [px + s * (tissue.waist - 0.019), py + 0.021, 0], 0.016, 0.035, body))
       torso.push(span('cap', 'blade', 'arm', plus(shoulder, [-s * 0.049, 0.005, 0]), arm(0.098), 0.023, 0.029, body))
       for (let i = 0; i < 4; i++) {
@@ -282,9 +325,15 @@ function figure(spec, view, defs, motion) {
         if (!bare) abdominal.push(pad)
       }
       if (pads) {
-        adipose.push(on('arm', spindle(arm(0.19, 0, -0.025 * vol), arm(0.85, 0, -0.019 * vol), 0.017, 0.008, fat)))
-        adipose.push(egg(plus(hip, [-s * 0.012, -0.011, -0.043]), [tissue.seat, 0.064, 0.029], fat, [7, 0, s * 12]))
-        adipose.push(egg([px + s * 0.038, py + 0.065, 0.027], [0.029, 0.059, 0.022], fat))
+        adipose.push(on('arm', spindle(arm(0.19, 0, -0.025 * vol), arm(0.85, 0, -0.019 * vol), 0.017 + skin, 0.008 + skin, fat)))
+        adipose.push(egg(plus(hip, [-s * 0.012, -0.011, -0.043]), [tissue.seat, 0.064, tissue.seatDepth ?? 0.029], fat, [7, 0, s * 12]))
+        // A paired lower abdominal pad. Width, projection, depth and drop
+        // belong to the adipose layer. They leave the abdominal wall alone.
+        const belly = tissue.belly
+        adipose.push(belly
+          ? egg([px + s * belly.width * 0.28, py + 0.065 - belly.drop, belly.forward],
+            [belly.width * 0.72, belly.height, belly.depth], fat, [9, -s * 8, 0])
+          : egg([px + s * 0.038, py + 0.065, 0.027], [0.029, 0.059, 0.022], fat))
         adipose.push(spindle(thigh(-0.22, 0.01), thigh(0.77, 0.006), tissue.thigh, tissue.thigh + 0.003, fat))
         adipose.push(spindle(thigh(-0.075, -0.031), thigh(0.66, -0.018), 0.018, 0.034, fat))
         adipose.push(egg(shin(0.032, -0.013, 0.015), [0.011, 0.013, 0.01], fat))
@@ -298,7 +347,7 @@ function figure(spec, view, defs, motion) {
       }
       if (pads) {
         const flank = spindle([px + s * (tissue.waist - 0.031), py + 0.095, 0.003],
-          thigh(0.44, 0.012, -0.018), frame.pelvis * 0.48, 0.052, fat)
+          thigh(0.44, 0.012, -0.018), frame.pelvis * (tissue.flank ?? 0.48), 0.052 + skin, fat)
         pelvis.push(flank)
         if (bare) {
           legParts.push(flank)
@@ -316,11 +365,11 @@ function figure(spec, view, defs, motion) {
         }
       }
       // Deltoid, elbow flexors and extensors. The origin moves on the clavicle.
-      armParts.push(span('deltoid', 'collar', 'arm', arm(up ? -0.16 : -0.106, -0.002), arm(0.36, 0.003), 0.030 * vol, 0.034 * vol, body))
+      armParts.push(span('deltoid', 'collar', 'arm', arm(up ? -0.16 : -0.106, -0.002), arm(0.36, 0.003), 0.030 * delt, 0.034 * delt, body))
       if (bare) torso.push(armParts.at(-1))
       armParts.push(span('rearDelt', 'blade', 'arm', lerp(edge, acromion, 0.2), arm(0.38, 0, -0.004), 0.016 * vol, 0.018 * vol, body))
-      armParts.push(on('arm', spindle(arm(0.06, 0, 0.008), arm(0.94, 0, 0.013), 0.022 * vol, 0.019 * vol, body)))
-      armParts.push(on('arm', spindle(arm(0.06, 0, -0.012), arm(1.04, 0, -0.007), 0.025 * vol, 0.019 * vol, bare ? clay : deep)))
+      armParts.push(on('arm', spindle(arm(0.06, 0, 0.008), arm(0.94, 0, 0.013), 0.022 * upperArm, 0.019 * upperArm, body)))
+      armParts.push(on('arm', spindle(arm(0.06, 0, -0.012), arm(1.04, 0, -0.007), 0.025 * upperArm, 0.019 * upperArm, bare ? clay : deep)))
       armParts.push(bone(pin('flexor', 'arm', arm(0.76, 0, 0.014)), pin('radius', 'fore', fore(0.11, -0.002, 0.008)), 0.008, 0.005, tendon))
       armParts.push(bone(pin('distal', 'arm', arm(0.81)), pin('proximal', 'fore', fore(0.18)), 0.017 * vol, 0.018 * vol, body))
       armParts.push(on('fore', spindle(fore(-0.08), fore(0.78, 0.003), 0.023 * vol, 0.024 * vol, body)))
@@ -332,11 +381,11 @@ function figure(spec, view, defs, motion) {
         armParts.push(on('fore', bone(fore(0.47, r * 0.007, 0.011), fore(1, r * 0.006, 0.01), 0.004, 0.0023, tendon)))
       }
       // The rectus femoris crosses the hip. Vastus medialis ends lower.
-      legParts.push(spindle(thigh(-0.26), thigh(0.96, 0, 0.004), 0.04, 0.045, body))
-      legParts.push(spindle(thigh(-0.055, 0, 0.017), thigh(0.942, 0, 0.021), 0.021, 0.025, body))
-      legParts.push(spindle(thigh(-0.19, 0.019), thigh(0.89, 0.012, 0.01), 0.024, 0.03, body))
-      legParts.push(spindle(thigh(0.46, -0.015, 0.01), thigh(0.988, -0.013, 0.015), 0.019, 0.023, body))
-      legParts.push(spindle(thigh(-0.18, -0.003, -0.026), thigh(0.92, 0, -0.012), 0.032, 0.026, bare ? clay : deep))
+      legParts.push(spindle(thigh(-0.26), thigh(0.96, 0, 0.004), 0.04 * quad, 0.045 * quad, body))
+      legParts.push(spindle(thigh(-0.055, 0, 0.017), thigh(0.942, 0, 0.021), 0.021 * quad, 0.025 * quad, body))
+      legParts.push(spindle(thigh(-0.19, 0.019), thigh(0.89, 0.012, 0.01), 0.024 * quad, 0.03 * quad, body))
+      legParts.push(spindle(thigh(0.46, -0.015, 0.01), thigh(0.988, -0.013, 0.015), 0.019 * quad, 0.023 * quad, body))
+      legParts.push(spindle(thigh(-0.18, -0.003, -0.026), thigh(0.92, 0, -0.012), 0.032 * quad, 0.026 * quad, bare ? clay : deep))
       legParts.push(bone(thigh(0.84, 0, 0.024), upperPole, 0.012, 0.007, tendon))
       legParts.push(bone(lowerPole, shin(0.12, 0, 0.021), 0.0065, 0.006, tendon))
       legParts.push(bone(thigh(0.85), shin(0.13), 0.022, 0.022, body))
@@ -421,7 +470,8 @@ function figure(spec, view, defs, motion) {
   // and hip pads together in their own region.
   if (bare) torso.push(pelvis.shift())
   if (bare) {
-    const surface = frontOf(smooth(0.019, ...torso), motion ? createArmLift(motion).channels : {})
+    const chest = smooth(0.019, ...torso)
+    const surface = frontOf(wrap.length ? union(chest, smooth(0.029, ...wrap)) : chest, motion ? createArmLift(motion).channels : {})
     const details = []
     for (const s of [-1, 1]) {
       const depth = tissue.breast
