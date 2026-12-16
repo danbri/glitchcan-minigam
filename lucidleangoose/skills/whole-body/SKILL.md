@@ -130,6 +130,11 @@ second pass. The loris now uses `LORIS_SOLVE` with equal weight shares (see `doc
 - **No null in number fields.** `j.stance = null` then numbers boxed every store (allocation 560 to 800 KB a frame);
   NaN is the "none" value, tested with `x === x`. And `undefined === undefined` is true: guard the stance branch with
   `solveOpts` too, or the spring path reads a stance target that does not exist.
+- **Measure several species together.** Run `node scripts/anatomy-chromium.mjs mixed` and the
+  `person` and `fox` controls in separate processes. Check motion hashes in the same runtime.
+  A different object layout for each species can cost more in combination. Read mass, length and
+  splay once per outer step, after drive inputs, so edits between steps reach both contact solvers.
+  See [the fixed actor test](../../docs/anatomy-allocation-20261216.md#chromium-with-the-same-actors).
 - **Name clash**: in `createFoxBody` an inner `function solve` was hoisted over a `solve` option, so the option did
   nothing. The option is `contactSolve` inside.
 - Kept off (each measured no better or worse): `release` (end the stance when the load goes; it helped the simulated

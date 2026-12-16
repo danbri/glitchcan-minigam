@@ -126,3 +126,41 @@ coordinates in the centre calculation (`pivot`), or starting the abduction
 side vector as a double array (`ab`) did little. Combining the first two
 probes gave 30,443. Making the two cross-product scratch arrays `Float64Array`
 (`scratch`) raised the sample to 91,913. Keep those changes out.
+
+### Chromium with the same actors
+
+Use the same [walk, fox and binary motion trace](../scripts/anatomy-workload.mjs)
+in both runtimes. Keep the engine checkouts separate. Install dependencies
+in each checkout. From a checkout with the benchmark, run the following
+for each engine revision in a fresh browser. Give the directory containing
+the engine's `src` as the last argument.
+
+```sh
+export CHROMIUM=/usr/bin/chromium
+for actor in mixed person fox
+do
+  node scripts/anatomy-chromium.mjs "$actor" /path/to/checkout/lucidleangoose
+done
+```
+
+[All 27 Chromium runs](anatomy-chromium-20261216.json) used version
+156.0.8078.79. The page imports the source modules directly. There is no
+renderer. CDP sampled with a 4,096-byte interval and included collected
+objects. The table uses median self bytes per measured frame across three
+processes. The page also records the motion during sampling. The trace
+buffers and the calling code are outside `anatomy.js`. No total heap or
+timing claim follows from this sample.
+
+| Actor | Anatomy at 804d776 | Anatomy at 591c084 | Anatomy at cd521d9 | chainLoads at 804d776 | chainLoads at cd521d9 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Walker | 36,735 | 35,543 | 36,673 | 7,966 | 8,015 |
+| Fox | 66,832 | 66,463 | 66,869 | 15,702 | 15,112 |
+| Both | 162,436 | 150,470 | 149,263 | 36,352 | 22,545 |
+
+The first trial (591c084) read the segments before the solver timer.
+The revision at cd521d9 reads them after the drive inputs, inside the timer.
+The fixed mixed sample fell 8.1% from 804d776 to cd521d9. The single-actor
+ranges overlap. All nine motion hashes for each actor set agree in Chromium.
+The three new Node hashes also match those recorded in
+[the segment test](anatomy-segments-20261216.json). Compare hashes within
+one runtime. Chromium and Node produced different hashes.
