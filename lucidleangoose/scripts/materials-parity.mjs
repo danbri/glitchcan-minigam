@@ -34,7 +34,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'],
 })
 const types = { js: 'application/javascript', mjs: 'application/javascript', json: 'application/json' }
-const results = { mode: MODE, size: [W, H], adapter: 'Chromium 1243 headless shell; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader', shots: {} }
+const results = { mode: MODE, size: [W, H], adapter: `Chromium ${browser.version()}; WebGPU: Dawn SwiftShader; WebGL2: ANGLE SwiftShader`, shots: {} }
 try {
   const page = await browser.newPage()
   const errors = []
@@ -172,6 +172,8 @@ async function swatchMode({ W, H }) {
     ['rust-env5', 'rust', env5, [0.16, 0.36, 0.35, 0]],
     ['glass-env5', 'glass', env5, [0.1, 0.13, 0.15, 0]],
     ['chrome-env5', 'chrome', env5, [0.8, 0.8, 0.82, 0]],
+    ['shell-env5', 'shell', env5, [0.8, 0.8, 0.82, 0]],
+    ['fitting-env5', 'fitting', env5, [0.62, 0.038, 0.017, 0]],
     ['rubber-env5', 'rubber', env5, [0.06, 0.06, 0.06, 0]],
     ['lamp-env5', 'lamp', env5, [1, 0.9, 0.7, 1]],
     ['scale-env0', 'scale', env0, [0.3, 0.5, 0.25, 0]],
