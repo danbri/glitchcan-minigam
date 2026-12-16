@@ -230,6 +230,13 @@ Base: https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/doc
 | Side, x-ray, the left pectoralis chosen (activation 0.66, mid downstroke) ![pect](img/squibb-flight-xray-pect-20261215.jpg) | Front, x-ray (`view=flight-front`) ![front x-ray](img/squibb-flight-front-xray-20261215.jpg) |
 | Front, skin, against the sky (the caldera hidden in this view) ![front](img/squibb-flight-front-skin-20261215.jpg) | |
 
+**Full quality, the field pass alone** (`scripts/crumble-studio.mjs`, 390 × 844, mid downstroke, side): the skin,
+and the anatomy field the panel draws (bones; the wing's digits; membrane fibres in yellow; muscles by activation;
+fat pads in red; the second girdle and keel at the wing root):
+
+| ![skin near](img/squibb-studio-skin-near-20261215.jpg) | ![anatomy near](img/squibb-studio-anatomy-near-20261215.jpg) |
+|---|---|
+
 **Wing-beat strip** (side, skin; the panel's clock paused and stepped by 1/60 s to eight phases of one beat; the
 labels are the left wing's state from the simulation):
 
