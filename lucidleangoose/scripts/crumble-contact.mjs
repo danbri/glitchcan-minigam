@@ -62,7 +62,7 @@ function range(values) {
 // This probe runs on a straight treadmill with a horizontally fixed trunk.
 // Ground velocity is (0, -speed). The solver point is the tangent on the
 // new pad, the centre on the legacy hand. Neither measures rendered hair.
-function surfaceSpeed(limb, trunk, speed) {
+export function surfaceSpeed(limb, trunk, speed) {
   let x = limb.uP[0] * trunk.vp + limb.uR[0] * trunk.vr
   let z = limb.uP[2] * trunk.vp + limb.uR[2] * trunk.vr + speed
   for (let k = 0; k < limb.cj.length; k++) {

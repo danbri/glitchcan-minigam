@@ -25,7 +25,7 @@ import { registerAnatomy } from '../engine/characters/anatomy-xray.js'
 import crumble from '../../public/wildlife/crumble.json' with { type: 'json' }
 import crumbleFar from '../../public/wildlife/crumble-far.json' with { type: 'json' }
 
-// Two stomps per stride of the muscle-driven walk (crumble-c-body.js).
+// Full cycle of the muscle-driven walk (crumble-c-body.js).
 export const crumbleStride = crumbleBody.gait.stride
 
 const scale = 0.1
@@ -265,7 +265,18 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
   // The body: bones, Hill-type muscles, tendons and fat, stepped every frame
   // (src/engine/characters/anatomy.js); the field's channels come from it.
   // The body comes from the scene's physics section (physics.anatomy and physics.soft).
-  const sim = control?.sim ?? createCrumbleC({ settle: 2, body: doc.physics.anatomy, soft: doc.physics.soft })
+  const gaitInput = { speed: 0, alert: 0, look: 0 }
+  const sim = control?.sim ?? createCrumbleC({ settle: 0, body: doc.physics.anatomy, soft: doc.physics.soft })
+  if (!control?.sim) {
+    // Keep the two seconds of preparation. A patrol enters already walking.
+    // The ring driver still starts at rest.
+    const steps = drive || control ? 0 : min(120, Math.round(60 * 0.75 * crumbleStride / crumbleWalk))
+    sim.settle((120 - steps) / 60)
+    for (let i = 0; i < steps; i++) {
+      gaitInput.speed = crumbleWalk * smooth(i + 0.5, 0, steps)
+      sim.step(1 / 60, gaitInput)
+    }
+  }
   const channels = {},
     signals = {},
     authored = {}
@@ -400,13 +411,33 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     actor.light = [glow[0], glow[1], glow[2], 0.35 * channels.glow]
     void look
   }
+  const raiseArms = () => smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
+  const leftHand = sim.limb('foreL'), rightHand = sim.limb('foreR')
+  let leftPlant = leftHand.touchdowns, rightPlant = rightHand.touchdowns
+  function advanceBody(dt, alert, reaction, look) {
+    gaitInput.speed = actor.speed
+    gaitInput.alert = max(alert, 0.45 * reaction)
+    gaitInput.look = max(-0.6, min(0.6, look))
+    sim.step(dt, gaitInput)
+    if (drive) return 0
+    // Speculative contact can precede load. Fire once, even if a held pad unloads briefly.
+    const left = leftHand.touchdowns !== leftPlant && leftHand.force[1] > 0
+    const right = rightHand.touchdowns !== rightPlant && rightHand.force[1] > 0
+    if (left) leftPlant = leftHand.touchdowns
+    if (right) rightPlant = rightHand.touchdowns
+    if (!(left || right) || actor.speed <= 0.3 * crumbleWalk || elapsed < 2.45) return 0
+    heavy = false
+    age = 0
+    return left ? 1 : -1
+  }
   function move(t, dt) {
-    let hit = 0
+    const still = actor.pixels < STILL_BELOW
+    let hit = 0, lastStep = dt
     // Keep distance and phase tied to the same speed integral. Substeps
     // preserve impacts even if the browser can only present a few frames.
     for (let left = dt; left > 1e-10;) {
       const h = min(left, 1 / 60)
-      if (t - left >= next) challenge(t - left)
+      if (t - left >= next - 1e-10) challenge(t - left)
       const old = elapsed
       elapsed += h
       left -= h
@@ -417,23 +448,20 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       const arrive = togo === Infinity ? 1 : smooth(Math.abs(togo), crumbleM(0.3), crumbleM(12))
       if (togo !== Infinity) along = togo < 0 ? -1 : 1
       actor.speed = crumbleWalk * (1 - stop) * arrive
-      const previous = Math.floor((actor.distance * 2) / crumbleStride)
       actor.distance += actor.speed * h * along
-      const step = Math.floor((actor.distance * 2) / crumbleStride)
-      if (old < 1.5 && elapsed >= 1.5) {
+      if (!control && !drive && !still) {
+        // Use every route interval, including the changing speed during a stomp.
+        // The final interval gets the new steering direction below.
+        lastStep = h
+        if (left > 1e-10) hit = advanceBody(h, raiseArms(), flinch * exp(-2.5 * (dt - left)), gaitInput.look) || hit
+      }
+      if (!control && !drive && old < 1.5 && elapsed >= 1.5) {
         heavy = true
         age = 0
         hit = 1
-      } else if (step !== previous && actor.speed > 0.3 * crumbleWalk) {
-        heavy = false
-        age = 0
-        hit = step % 2 ? -1 : 1
       }
     }
-    actor.age = age
-    actor.heavy = heavy
-    actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
-    actor.alert = smooth(elapsed, 0.26, 0.91) * (1 - smooth(elapsed, 1.32, 1.5))
+    actor.alert = raiseArms()
     actor.label =
       elapsed < 0.91 ? 'Winding up' : elapsed < 1.5 ? 'Arms up' : elapsed < 2.45 ? 'Stomp' : goal == null ? 'Patrol' : actor.speed < 0.05 * crumbleWalk ? 'Standing guard' : goalLabel
     let look
@@ -460,9 +488,6 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
         heavy = !!d.heavy
         age = 0
       }
-      actor.age = age
-      actor.heavy = heavy
-      actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
       look = d.look ?? 0
     } else {
       const u = phase(actor.distance)
@@ -497,8 +522,10 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     look += flinch * flinchLook
     parent.position.copy(actor.position).multiplyScalar(unit)
     parent.rotation.y = actor.yaw
-    const still = actor.pixels < STILL_BELOW
-    if (dt > 0 && !control && !still) sim.step(dt, { speed: actor.speed, alert: Math.max(actor.alert, 0.45 * flinch), look: max(-0.6, min(0.6, look)) })
+    if (dt > 0 && !control && !still) hit = advanceBody(lastStep, actor.alert, flinch, look) || hit
+    actor.age = age
+    actor.heavy = heavy
+    actor.impact = (heavy ? 1 : 0.24) * exp(-age * 5.1)
     if (!still) soft.advance(dt)
     pose(look)
     if (body) {

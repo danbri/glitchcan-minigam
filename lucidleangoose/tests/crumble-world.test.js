@@ -7,6 +7,54 @@ import { patrolRoute } from '../src/worlds/patrol-route.js'
 import map from '../public/london/map.json' with { type: 'json' }
 
 import { crumbleWalk, CRUMBLE_SIZE } from '../src/worlds/crumble-c-body.js'
+import { patrol } from '../scripts/crumble-patrol-contact.mjs'
+
+test('Patrol begins in stride and low presentation rates keep the body on the route clock', async () => {
+  const normal = await patrol(60), sparse = await patrol(6)
+  for (const row of [...normal, ...sparse]) assert.equal(row.bodySeconds, row.to - row.from)
+  assert.deepEqual(sparse.map(({ hz, ...r }) => r), normal.map(({ hz, ...r }) => r))
+  const walk = normal[0]
+  assert.equal(walk.touchdowns, 9)
+  assert.ok(walk.firstMaxMm < 4 && walk.earlyMaxMm < 5)
+  assert.ok(walk.slideMm < 70 && walk.peakN < 5e6)
+  assert.ok(walk.impulseNs > 14e6 && walk.impulseNs < 15e6, 'keep the load on the hands')
+})
+
+test('Each patrol impact throws dust from the newly loaded hand, once per plant', () => {
+  const world = new World()
+  try {
+    startCrumble(world, undefined, undefined, { companion: false })
+    const a = world.crumble, sim = a.sim
+    const dust = world.objects.get('crumble').getObjectByName('Crumble · dust')
+    const hands = [sim.limb('foreL'), sim.limb('foreR')]
+    const counts = hands.map(h => h.touchdowns)
+    const sides = new Set()
+    let expectedSide = 0
+    for (let i = 0; i < 240; i++) {
+      world.step(1 / 60)
+      if (expectedSide) {
+        assert.ok(dust.count > 0)
+        assert.equal(Math.sign(dust.instanceMatrix.array[12]), expectedSide)
+        expectedSide = 0
+      }
+      const landed = hands.findIndex((h, k) => h.touchdowns !== counts[k] && h.force[1] > 0)
+      assert.equal(a.age === 0, landed >= 0)
+      if (landed < 0) continue
+      counts[landed] = hands[landed].touchdowns
+      expectedSide = Math.sign(hands[landed].end[0])
+      sides.add(expectedSide)
+      assert.equal(a.heavy, false)
+      const before = sim.time
+      world.step(0)
+      assert.equal(sim.time, before)
+      assert.equal(a.age, 0)
+    }
+    assert.equal(sides.size, 2)
+  } finally {
+    world.dispose()
+  }
+})
+
 test('Crumble walks in metres, stops for a stomp and reuses the edited SDF', () => {
   const world = new World()
   try {
