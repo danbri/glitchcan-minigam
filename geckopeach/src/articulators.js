@@ -42,6 +42,13 @@ export const OMEGA = {
   velum: 26,
 }
 
+// Lip contact and release (CMU ARCTIC bdl/slt, research/release-20261216; skill: "Stop releases"). lipContact 1: a lip
+// closure is an inelastic contact, so the closing velocity stops there. With 0 (the old rule) the state stopped at 0 but
+// kept the velocity of a closure target under 0 (about -10 cm^2/s), which cancelled most of the first 10 ms of the
+// release. A planner event may also give the lips an opening speed (lipApV, cm^2/s): the held air pressure and the
+// tissue push the lips apart at release, whatever the next sound's target is.
+export const ART_KNOBS = { lipContact: 0 }
+
 export const NEUTRAL = { q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, tipPlace: PLACE.alveolar, tipDeg: 0, bodyPlace: PLACE.velar, bodyDeg: 0, velum: 0 }
 
 // Larynx tube (epilarynx) of the neutral tract: diameter d0 at the glottis to
@@ -139,6 +146,7 @@ export class Articulators {
   }
   set(targets) {
     for (const k in targets) if (k in IDX) this.target[IDX[k]] = targets[k]
+    if (targets.lipApV > 0) this.v[IDX.lipAp] = Math.max(this.v[IDX.lipAp], targets.lipApV)
   }
   step(dt) {
     // Semi-implicit Euler, sub-stepped for stability at high stiffness.
@@ -157,7 +165,10 @@ export class Articulators {
     const bd = IDX.bodyDeg
     if (this.x[td] < 0) this.x[td] = 0
     if (this.x[bd] < 0) this.x[bd] = 0
-    if (this.x[IDX.lipAp] < 0) this.x[IDX.lipAp] = 0
+    if (this.x[IDX.lipAp] < 0) {
+      this.x[IDX.lipAp] = 0
+      if (ART_KNOBS.lipContact && this.v[IDX.lipAp] < 0) this.v[IDX.lipAp] = 0
+    }
     if (this.x[IDX.velum] < 0) this.x[IDX.velum] = 0
   }
 }
