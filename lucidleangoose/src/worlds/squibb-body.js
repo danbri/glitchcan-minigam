@@ -4,7 +4,7 @@
 // into the existing skin (Stroke, WingLag, airfoil), and the anatomy panel's state (bones, joints, muscles,
 // tendons, membrane fibres, fat). No DOM, no three.js. Docs: docs/squibb-anatomy-20261215.md.
 import { createWings, eulerYXZ, mulM, demandOf } from '../engine/characters/wing.js'
-import { similar } from '../engine/characters/tetrapod.js'
+import { similar, limbIK } from '../engine/characters/tetrapod.js'
 import { boneOf, hingeOf, rigState, sub, unit, lerp3, len, cross, add, scale } from '../engine/characters/anatomy-rig.js'
 import { heat } from '../engine/characters/anatomy-view.js'
 
@@ -368,6 +368,67 @@ export function squibbSpec({ mass = SQUIBB_MASS } = {}) {
   }
 }
 
+// The skin mirrors the whole right chain. Its offsets and the targets below are both in the left frame.
+// Use the same landmarks for the pose writer and the anatomy panel.
+const FORE = [[1.19, 3.017, 0.814], [1.934, 1.862, 0.324], [1.907, 0.542, 1.952], [1.91, 0.12, 2.07]]
+const HIND = [[1.251, 2.617, -2.235], [1.861, 1.514, -1.282], [1.961, 0.958, -3.273], [1.643, 0.12, -2.389]]
+
+/** Paw goals relative to the moving shoulder and hip (m), with an end attitude in the limb plane (rad).
+ * The driver supplies the trunk. In the air there is no support polygon or stance force. Solve the two
+ * load cases once and interpolate angles to keep the lengths and limits through changes of air speed. */
+function flightLegs(spec) {
+  function pair(table, rest, names, slow, fast) {
+    // The field records rotations about +X. Anatomy flexes toward +Z from -Y, about -X.
+    const segments = table.map(g => ({ length: g.length, lo: -g.hi, hi: -g.lo, rest: 0 }))
+    const limb = { name: 'leg', side: 1, attach: [0, 0, 0], abduct: { lo: 0, hi: 0.8 }, segments }
+    const solve = ([goal, end]) => {
+      const q = limbIK(limb, goal, end, { wide: false }).angles
+      return [q.leg0, q.leg1, q.leg2, q.lega]
+    }
+    const a = solve(slow), b = solve(fast)
+    const sides = ['left', 'right'].map(side => ({
+      keys: names.map(name => side + name), offsets: segments.map(() => [0, 0, 0]), source: [],
+    }))
+    return { rest, segments, a, b, sides }
+  }
+  const pairs = [
+    pair(spec.legs.fore, FORE, ['Shoulder', 'Elbow', 'Wrist', 'ForePaw'],
+      [[0.95, -1.95, 0.85], -0.04], [[0.9, -1.74, 0.72], 0]),
+    pair(spec.legs.hind, HIND, ['Hip', 'Knee', 'Hock', 'HindPaw'],
+      [[0.6, -1.45, -1.97], -0.8], [[0.52, -1, -2.18], -0.96]),
+  ]
+  return (s, air, speed) => {
+    if (!(air > 0)) return
+    const w = air * air * (3 - 2 * air)
+    // Tuck progressively with dynamic pressure from slow flight to a dive.
+    const t = clamp((speed * speed - 12 ** 2) / (27 ** 2 - 12 ** 2), 0, 1)
+    for (const { rest, segments, a, b, sides } of pairs) {
+      const ab = a[3] + (b[3] - a[3]) * t
+      const sa = sin(ab), ca = cos(ab)
+      let angle = 0, down = 0, forward = 0
+      for (let i = 0; i < 3; i++) {
+        angle += a[i] + (b[i] - a[i]) * t
+        down += segments[i].length * cos(angle)
+        forward += segments[i].length * sin(angle)
+        const base = rest[i + 1]
+        for (const { keys, offsets, source } of sides) {
+          const root = s[keys[0]], p = s[keys[i + 1]]
+          if (!root || !p) continue
+          const x = rest[0][0] + root[0] + down * sa - base[0]
+          const y = rest[0][1] + root[1] - down * ca - base[1]
+          const z = rest[0][2] + root[2] + forward - base[2]
+          const out = offsets[i]
+          if (out !== p) source[i] = p
+          out[0] = x * w + source[i][0] * (1 - w)
+          out[1] = y * w + source[i][1] * (1 - w)
+          out[2] = z * w + source[i][2] * (1 - w)
+          s[keys[i + 1]] = out
+        }
+      }
+    }
+  }
+}
+
 /** The joint names of the panel and their plain names. */
 const JOINT_NAMES = { elev: 'shoulder, elevation', sweep: 'shoulder, sweep', pron: 'shoulder, pronation', fold: 'elbow and wrist (fold)' }
 
@@ -386,6 +447,7 @@ export function createSquibbWings(doc, { mass = SQUIBB_MASS } = {}) {
     frame: (side, q, signals, sideSign = 1) => rig.frame(sideSign, q, signals),
   }
   const sim = createWings(spec.wing, geometry, { fat: spec.fat })
+  const poseLegs = flightLegs(spec)
   let demand = demandOf(null)
   return {
     sim,
@@ -396,11 +458,11 @@ export function createSquibbWings(doc, { mass = SQUIBB_MASS } = {}) {
     },
     /** One frame. flight: the rooftop flyer, a route sample, or a demand { power, speed, bank, airborne }. */
     step(dt, flight, signals = {}) {
-      demand = flight && flight.speed != null && flight.airborne != null ? flight : demandOf(flight)
+      if (dt > 0) demand = flight && flight.speed != null && flight.airborne != null ? flight : demandOf(flight)
       shared.fold = (sim.wings[0].q.fold + sim.wings[1].q.fold) / 2
       sim.step(dt, demand, signals)
     },
-    /** Write the wings into the skin's channels: Stroke, WingLag per side, airfoil (one for both wings). */
+    /** Write the wings and apply the airborne leg goals over the driver's pose. */
     write(signals) {
       shared.fold = (sim.wings[0].q.fold + sim.wings[1].q.fold) / 2
       for (const w of sim.wings) {
@@ -411,6 +473,7 @@ export function createSquibbWings(doc, { mass = SQUIBB_MASS } = {}) {
         signals[s + 'WingLag'] = w.lag.map((x) => +x.toFixed(4))
         signals.airfoil = p.airfoil
       }
+      poseLegs(signals, demand.airborne, demand.speed)
       signals.foldWings = 0
       return signals
     },
@@ -638,7 +701,7 @@ export function squibbState(sim, rig, spec, signals = {}, { time = sim.time } = 
       wing_area_m2: +(sim.area(0) + sim.area(1)).toFixed(1),
       fiction_stress: spec.wing.fiction?.stress ?? 1,
     },
-    note: 'Wings: muscle-driven (wing.js). Legs, spine, neck and tail: the skin\'s pose (not simulated yet).',
+    note: 'The wings use muscles. Airborne legs follow paw goals with joint limits. The spine and tail follow the skin pose.',
   })
 }
 
@@ -649,26 +712,25 @@ function legs(s, bones, joints, up) {
     const S = side > 0 ? 'L' : 'R'
     const word = side > 0 ? 'Left' : 'Right'
     const P = (base, key) => up(mirror(add(base, v(n + key)), side))
-    const sh = P([1.19, 3.017, 0.814], 'Shoulder'),
-      el = P([1.934, 1.862, 0.324], 'Elbow'),
-      wr = P([1.907, 0.542, 1.952], 'Wrist'),
-      fp = P([1.91, 0.12, 2.07], 'ForePaw')
-    const hip = P([1.251, 2.617, -2.235], 'Hip'),
-      kn = P([1.861, 1.514, -1.282], 'Knee'),
-      ho = P([1.961, 0.958, -3.273], 'Hock'),
-      hp = P([1.643, 0.12, -2.389], 'HindPaw')
+    const sh = P(FORE[0], 'Shoulder'), el = P(FORE[1], 'Elbow')
+    const wr = P(FORE[2], 'Wrist'), fp = P(FORE[3], 'ForePaw')
+    const hip = P(HIND[0], 'Hip'), kn = P(HIND[1], 'Knee')
+    const ho = P(HIND[2], 'Hock'), hp = P(HIND[3], 'HindPaw')
     const chain = (id, label, pts, names, radii, limits) => {
+      const axis = [pts[0][1] - pts[3][1], pts[3][0] - pts[0][0], 0]
       pts.slice(1).forEach((b, i) => bones.push(boneOf(id + i + S, word + ' ' + names[i], pts[i], b, radii[i][0], radii[i][1])))
       for (let i = 1; i < pts.length - 1; i++) {
         const [lo, hi] = limits[i - 1]
-        joints.push(hingeOf({ id: id + 'j' + i + S, name: word + ' ' + label[i - 1], at: pts[i], parent: sub(pts[i], pts[i - 1]), child: sub(pts[i + 1], pts[i]), axis: [1, 0, 0], lo, hi, reach: 0.6, socket: 'hinge' }))
+        joints.push(hingeOf({ id: id + 'j' + i + S, name: word + ' ' + label[i - 1], at: pts[i], parent: sub(pts[i], pts[i - 1]), child: sub(pts[i + 1], pts[i]), axis, lo, hi, reach: 0.6, socket: 'hinge' }))
       }
     }
     chain('fore', ['elbow', 'wrist'], [sh, el, wr, fp], ['fore humerus', 'fore radius and ulna', 'fore manus'], [[0.2, 0.16], [0.16, 0.12], [0.12, 0.1]], [[-150, 10], [-60, 80]])
     chain('hind', ['knee', 'ankle'], [hip, kn, ho, hp], ['femur', 'tibia and fibula', 'pes'], [[0.24, 0.18], [0.18, 0.12], [0.12, 0.1]], [[-10, 150], [-80, 40]])
   }
-  bones.push(boneOf('pelvis', 'Pelvis', up([1.25, 2.62, -2.24]), up([-1.25, 2.62, -2.24]), 0.16, 0.16))
-  bones.push(boneOf('pectoral', 'Shoulder girdle (fore legs)', up([1.19, 3.0, 0.81]), up([-1.19, 3.0, 0.81]), 0.12, 0.12))
+  const girdle = (id, name, rest, key, radius) => bones.push(boneOf(id, name,
+    up(add(rest[0], v('left' + key))), up(mirror(add(rest[0], v('right' + key)), -1)), radius, radius))
+  girdle('pelvis', 'Pelvis', HIND, 'Hip', 0.16)
+  girdle('pectoral', 'Shoulder girdle (fore legs)', FORE, 'Shoulder', 0.12)
 }
 
 function axial(s, bones, joints, up, chest) {
