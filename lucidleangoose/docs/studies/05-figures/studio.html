@@ -58,7 +58,7 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 </figure>
 <div>
 <h1 id="title">Crumb</h1>
-<p id="intro">Change the pace of a knuckle walk or ask Crumb to reach for a marker. Look for the shift in the shoulders before the hand leaves the floor.</p>
+<p id="intro">Try a knuckle walk, a reach or a weighted hold. Look for the shift in the shoulders before the hand leaves the floor.</p>
 <button type="button" id="start">Start 3D</button>
 <p id="status" role="status">WebGPU required for live motion</p>
 <fieldset id="controls" disabled>
@@ -69,11 +69,18 @@ footer{padding-top:1rem;border-top:1px solid var(--line)}
 <label for="tilt">Elevation</label><input id="tilt" type="range" min="-40" max="65" value="3">
 <div id="movement">
 <div class="row"><label for="task">Motion</label>
-<select id="task"><option value="walk">Treadmill</option><option value="low">Low reach</option><option value="middle">Middle reach</option><option value="high">High reach</option></select></div>
+<select id="task"><option value="walk">Treadmill</option><option value="low">Low reach</option><option value="middle">Middle reach</option><option value="high">High reach</option><option value="hold">Hold and release</option></select></div>
 <div id="aim" hidden>
 <div class="row"><label for="side">Hand</label><select id="side"><option value="1">Left</option><option value="-1">Right</option></select>
-<label><input type="checkbox" id="correct" checked> Correct aim</label></div>
-<p class="caption">A three-second trial from rest. The dot marks a target 25 mm in radius. Watch the distance from the knuckles to its centre. Switch off correction and play again.</p>
+<label id="correctAim"><input type="checkbox" id="correct" checked> Correct aim</label></div>
+<p id="reachNote" class="caption">A three-second trial from rest. The dot marks a target 25 mm in radius. Watch the distance from the knuckles to its centre. Switch off correction and play again.</p>
+<div id="load" hidden>
+<div class="row"><label for="mass">Load</label><select id="mass"><option value="3.55">3.55 kg</option><option value="17.75">17.75 kg</option><option value="35.5" selected>35.5 kg</option></select>
+<select id="distance" aria-label="Target position"><option value="0.74">Near</option><option value="0.91" selected>Far</option><option value="high">High</option></select></div>
+<div class="row"><label><input type="checkbox" id="expect" checked> Anticipate weight</label>
+<button id="loaded">Skip to hold</button></div>
+<p class="caption">The weight passes to Crumb at 3 s. He releases it at 6 s. The grip acts at one point on his folded hand. Try High to see how far the hand falls short under load.</p>
+</div>
 </div>
 <div id="pace">
 <div class="row"><label for="speed">Pace</label><output id="request" for="speed">1.5 m/s</output></div>
@@ -104,6 +111,12 @@ const requested = params.get('view')
 let name = Object.hasOwn(names, requested) ? requested : 'ape'
 const ape = name === 'ape'
 const start = byId('start')
+if (ape && params.get('task') === 'hold') {
+  byId('intro').textContent = 'Try Skip to hold, then Play. Turn off Anticipate weight to remove the extra muscle effort that opposes gravity. The arm keeps the same damping.'
+  byId('caption').textContent = 'Studio capture · 35.5 kg in the left hand'
+  byId('still').src = 'hold.jpg'
+  byId('still').alt = 'Crumb holds an orange test weight with three limbs on the ground'
+}
 const layer = byId('layer'), camera = byId('target')
 const focus = ['pair', 'palm', 'foot', 'knee']
 function describe(id) {

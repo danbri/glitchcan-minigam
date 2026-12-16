@@ -317,7 +317,9 @@ export const minJerk = (s) => {
  *   crouch: 0..1 (lower the trunk), rear: radians (pitch the front up), lean: [x, z] metres (shift the trunk)
  *   look:   head yaw target (radians), neck: neck pitch target (radians, absolute) or null
  *   surface: (x, z) -> the height a free hand or foot meets there (actor frame; a roof under a swat), or null
- * step(dt, { force }) returns the state: { com, margin, capture, support, shares, shifted }.
+ * reach.damping scales the velocity gain of the reach servo (default 1).
+ * step(dt, { force, effort }) accepts a trunk-centre force (N) and optional
+ * extra muscle torque requests by joint name (N m). Returns controller state.
  */
 export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25, margin: minMargin = 0.35, shiftPeriod = 1.6, totalMass = null } = {}) {
   const body = sim.body
@@ -360,7 +362,7 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
   /** Is the limb holding now (its end on its hold)? */
   const holding = (l) => !!l.contact
 
-  function step(dt, { force = null } = {}) {
+  function step(dt, { force = null, effort = null } = {}) {
     if (!(dt > 0)) return state
     // 1. balance: support polygon of the limbs that hold and will keep holding
     const com = centreOfMass()
@@ -471,7 +473,7 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
           for (const j of [...l.joints, ...(l.ab ? [l.ab] : [])]) {
             const k = j.k < 0 ? 0 : j.k
             const w = (2 * PI) / (2 * pace * (1 + whip * (0.35 * k - 0.3)))
-            drive.pd[j.name] = [w * w, 1.6 * w]
+            drive.pd[j.name] = [w * w, 1.6 * w * (reach?.damping ?? 1)]
           }
         }
       } else {
@@ -484,6 +486,9 @@ export function createWholeBody(sim, { stand = null, shift = 1.6, settle = 0.25,
       const on = supportNow.includes(l) ? 1 / supportNow.length : 0
       feedForward(l, [Fh[0] * on, share * 0.85, Fh[1] * on], ff)
     }
+    // Extra requested muscle torques (N m), subject to the same activation
+    // delay and force limits as the weight carried by the supporting limbs.
+    if (effort) for (const joint in effort) ff[joint] = (ff[joint] ?? 0) + effort[joint]
     drive.angle.yaw = goals.look
     if (goals.neck != null) drive.angle.neck = goals.neck
     else delete drive.angle.neck

@@ -26,8 +26,8 @@ export function createApeReach({ hz, mode = 'feedback', side, point, base = stre
   const loaded = l => !!l.contact && l.force[1] > 0.01 * weight
   const error = () => Math.hypot(pad[0] - point[0], pad[1] - point[1], pad[2] - point[2])
   let reachTime = 0
-  function tick() {
-    const state = wb.step(1 / hz)
+  function tick(options) {
+    const state = wb.step(1 / hz, options)
     // Centre between the two middle folded fingers. This point differs from
     // the distal segment endpoint in the controller's inverse kinematics.
     sim.segmentPoint(name, 2, 1, offset, pad)
