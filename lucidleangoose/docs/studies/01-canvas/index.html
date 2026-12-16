@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Under canvas · Lucid Goose study 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e7;color:#292521;font:17px/1.5 system-ui,sans-serif}
+main{width:min(1120px,92%);margin:auto;padding:1.5rem 0 4rem}
+header,nav,figcaption,footer{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header,small,figcaption,footer,button{font:600 .78rem/1.45 ui-monospace,monospace;letter-spacing:.045em;text-transform:uppercase}
+header,footer{border-block:1px solid;padding:.9rem 0}
+h1,h2{font:normal clamp(3.2rem,8vw,7rem)/1 Georgia,serif;letter-spacing:-.055em;margin:.5em 0 .22em}
+h2{font-size:clamp(2rem,5vw,3.5rem)}
+a{color:#832951;text-underline-offset:.22em}
+.hero,.pair,.notes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,3vw,3rem);align-items:center;margin:2rem 0 3rem}
+.hero{grid-template-columns:4fr 5fr}
+.hero p{max-width:25em}
+figure{margin:0}
+img{width:100%;height:auto;display:block}
+figcaption{padding:.65rem 0;color:#65364a}
+label{display:block;position:relative;cursor:ew-resize;--cut:42%}
+label img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+label:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#fff;pointer-events:none}
+input{margin:0;position:absolute;inset:0;width:100%;height:100%;appearance:none;background:transparent;cursor:inherit;z-index:1}
+input::-webkit-slider-thumb{appearance:none;width:32px;height:32px;border:8px solid white;background:#922552;border-radius:50%;box-shadow:0 2px 8px #0004}
+input::-moz-range-thumb{background:#922552;border:6px solid white;border-radius:50%}
+input:focus-visible{outline:4px solid #922552}
+.notes{align-items:start;border-top:1px solid;padding-top:1.25rem}
+p{margin:.6em 0 1em}
+strong,small{color:#832951}
+@media(max-width:720px){.hero,.pair,.notes{grid-template-columns:1fr;gap:1.1rem}header,figcaption,footer{font-size:.68rem}.hero{margin-top:.5rem}}
+</style>
+<main>
+<header><a href="../../../worklog.html">Lucid Goose</a><span>Field study 01 &nbsp; / &nbsp; 16 Dec 2026</span></header>
+<section class="hero">
+<div><small>Jubilee Park &nbsp; × &nbsp; Drift City</small>
+<h1>Under<br>canvas</h1>
+<p>What makes a pink rectangle look like stretched cloth?</p>
+<p>The generated still gave us a clue. Follow the light along a seam to the edge. Where the seam ends, the hem lifts. Between seams, gravity takes over.</p>
+<a href="#compare">Inspect the model ↓</a></div>
+<figure><img src="concept.jpg" alt="Concept for a mulberry canvas stall in evening light, three trays of fruit under a stitched roof" width="1254" height="1254"><figcaption>01 / Generated study <span>From the high view</span></figcaption></figure>
+</section>
+<section id="compare">
+<h2>Same stall, same light</h2>
+<p>Drag either divider, or focus it and use the arrow keys. Left shows the original box. Right shows the new canvas.</p>
+<div class="pair">
+<figure><label><img src="before.png" alt="Original stall from above, flat roof"><img src="after.png" alt="Revised stall from above, six sagging panels and a folded lip"><input aria-label="High view, original share" type="range" value="42"></label><figcaption>02 / High view <span>Check the posts</span></figcaption></figure>
+<figure><label><img src="before-eye.png" alt="Straight edge seen across the counter"><img src="after-eye.png" alt="Scalloped silhouette and darker hem from eye height"><input aria-label="Eye view, original share" type="range" value="42"></label><figcaption>03 / Eye height <span>Check the silhouette</span></figcaption></figure>
+</div>
+</section>
+<section class="notes">
+<div><small>What went into the engine</small>
+<p>Six cloth panels share a shallow curve and a darker folded edge. The four posts follow the pitch of the roof. On Titan each coloured stripe uses the same shape.</p>
+<p><a href="../../../app/#london?chars=150&amp;view=market">Walk through London</a> &nbsp; <a href="../../../app/#titancity?place=market_1&amp;tier=phone">Visit Titan</a></p></div>
+<div><small>Cost and limits</small>
+<p>These are WebGL studio renders of game geometry. Both take five draws, including the floor. The London roof adds 132 triangles per stall. Each Titan stripe still takes 12.</p>
+<p>The concept also suggests warm light through cloth, wood grain and creases at the corners. Those remain open. Can the hem move in wind while its seams stay pinned?</p></div>
+</section>
+<footer><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md">Method and open studies ↗</a><span>Stall 0n:0 &nbsp; / &nbsp; Seed 7</span></footer>
+</main>
+<script>
+for (const slider of document.querySelectorAll('input')) {
+  const show = () => slider.parentElement.style.setProperty('--cut', slider.value + '%')
+  slider.addEventListener('input', show)
+  show()
+}
+</script>
+</html>

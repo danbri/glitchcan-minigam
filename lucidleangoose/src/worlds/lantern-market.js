@@ -7,10 +7,11 @@
 // Options (hash query): chars=<n> (0..600; 0 is the stalls alone), charbrain=rules|agent,
 // charhour=<0..24> (start hour, default 19), charrate=<game hours a real minute, default 1>.
 // Docs: docs/characters-20261215.md, section 6.
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
 import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { hash01 } from '../engine/characters/gait.js'
+import { awningCanvas } from '../engine/awning.js'
 import { zoneOffsetMs } from '../engine/time-systems.js'
 
 /** Ground of the park in the London model (QUAY + 0.09 m, london.js). */
@@ -67,7 +68,7 @@ export function marketPlaces({ x0, z0, x1, z1 } = MARKET, ground = PARK_Y, seed 
           back: [x, rz - fz * (depth * 0.5 + 0.55)],
           box: [x - width / 2, rz - depth / 2, x + width / 2, rz + depth / 2],
           counter: [x - width / 2, ground, rz - depth / 2, x + width / 2, top, rz + depth / 2],
-          lanterns: [-0.8, 0.8].map((o) => [x + o, ground + 2.45, rz + fz * (depth * 0.5 + 0.15), 0.3 + 0.1 * hash01(seed, n, 52)]),
+          lanterns: [-0.8, 0.8].map((o) => [x + o, ground + 2.4, rz + fz * (depth * 0.5 - 0.05), 0.3 + 0.1 * hash01(seed, n, 52)]),
           props: [0, 1, 2].map((k) => [x - 0.7 + 0.7 * k + 0.2 * (hash01(seed, n, 53 + k) - 0.5), top + 0.07, rz + 0.15 * (hash01(seed, n, 56 + k) - 0.5), 0.06 + 0.03 * hash01(seed, n, 59 + k)]),
           hue: hash01(seed, n, 60),
         })
@@ -120,7 +121,7 @@ export function stallGoods(st, ground = PARK_Y, seed = 7) {
 }
 
 /** Stalls, lines, benches, the paved lanes and the goods as four instanced draws (metres; the caller scales). */
-function marketMeshes(places, ground) {
+export function marketMeshes(places, ground) {
   const group = new Group()
   group.name = 'Lantern market'
   const box = new BoxGeometry(1, 1, 1)
@@ -134,7 +135,7 @@ function marketMeshes(places, ground) {
   const fruitCount = goods.reduce((n, g) => n + g.reduce((m, c) => m + c.fruit.length, 0), 0)
   const fruit = new InstancedMesh(new SphereGeometry(1, 8, 5), new MeshStandardMaterial({ roughness: 0.55 }), Math.max(1, fruitCount))
   fruit.name = 'Lantern market · goods'
-  const cloth = new InstancedMesh(box, new MeshStandardMaterial({ roughness: 0.9, side: 2 }), stalls.length)
+  const cloth = new InstancedMesh(awningCanvas(6, 4), new MeshStandardMaterial({ roughness: 0.9, side: 2, vertexColors: true }), stalls.length)
   const lines = new InstancedMesh(box, new MeshBasicMaterial({ color: '#2b2118' }), stalls.length)
   parts.name = 'Lantern market · stalls'
   cloth.name = 'Lantern market · awnings'
@@ -144,6 +145,7 @@ function marketMeshes(places, ground) {
     s = new Vector3(),
     p = new Vector3(),
     c = new Color()
+  const tiltFrame = new Euler()
   let i = 0
   const put = (mesh, k, x, y, z, sx, sy, sz, colour, tilt = 0) => {
     q.setFromAxisAngle(new Vector3(1, 0, 0), tilt)
@@ -158,12 +160,19 @@ function marketMeshes(places, ground) {
     put(parts, i++, st.x, ground + 0.45, st.z, bx1 - bx0, 0.9, bz1 - bz0, dark)
     // the counter top: its upper face at the counter's height (the goods and the lanterns' light lie on it)
     put(parts, i++, st.x, top - 0.03, st.z, bx1 - bx0 + 0.08, 0.06, bz1 - bz0 + 0.08, c.setHSL(0.08, 0.3, 0.42).clone())
-    for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(parts, i++, st.x + ox * ((bx1 - bx0) / 2 - 0.05), ground + 1.25, st.z + oz * ((bz1 - bz0) / 2 - 0.05), 0.07, 2.5, 0.07, dark)
-    // the awning tips down toward the lane
-    put(cloth, k, st.x, ground + 2.55, st.z + fz * 0.2, bx1 - bx0 + 0.3, 0.04, bz1 - bz0 + 0.9, c.setHSL(st.hue, 0.55, 0.42), 0.18 * fz)
+    const tilt = 0.18
+    for (const ox of [-1, 1]) for (const oz of [-1, 1]) {
+      const dz = oz * ((bz1 - bz0) / 2 - 0.05)
+      const height = 2.55 - (fz * dz - 0.2) * Math.tan(tilt) - 0.026
+      put(parts, i++, st.x + ox * ((bx1 - bx0) / 2 - 0.05), ground + height / 2, st.z + dz, 0.07, height, 0.07, dark)
+    }
+    // Turn the hanging hem toward the lane on both sides.
+    q.setFromEuler(tiltFrame.set(tilt, st.face, 0, 'YXZ'))
+    cloth.setMatrixAt(k, m.compose(p.set(st.x, ground + 2.55, st.z + fz * 0.2), q, s.set(bx1 - bx0 + 0.3, 0.075, bz1 - bz0 + 0.9)))
+    cloth.setColorAt(k, c.setHSL(st.hue, 0.67, 0.28))
     // the line the lanterns hang from
     const lz = st.lanterns[0][2]
-    put(lines, k, st.x, ground + 2.45, lz, bx1 - bx0, 0.015, 0.015)
+    put(lines, k, st.x, st.lanterns[0][1], lz, bx1 - bx0 - 0.1, 0.015, 0.015)
   })
   // crates and their heaps
   let f = 0

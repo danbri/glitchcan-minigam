@@ -69,6 +69,7 @@ import { bakeForm, formGeometry, FORMS } from './nature-forms.js'
 import { createTitanTerrain, fromSphere, onSphere, TITAN_R, tiltAt, titanGlobe, titanGround } from './titan-terrain.js'
 import { residents } from './titan-people.js'
 import { mountTitanCrowd } from './titan-crowd.js'
+import { awningCanvas } from '../engine/awning.js'
 import { AWNING_TRANSLUCENCY, drawPaving, drawPool, MARKET_LAMPS, marketPieces } from './titan-market.js'
 import { whiteLinear } from '../engine/emissive.js'
 import { registerToggle } from '../engine/ab-toggles.js'
@@ -456,7 +457,7 @@ function unitShapes() {
   const paving = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const uv = paving.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * (16 / 6))
-  return { box, cap, drum, round, dome, gable, wheel, halo, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, ball, jar, pool, paving }
+  return { box, cap, drum, round, dome, gable, wheel, halo, tube, tubeMid, pod, boxOpen, junction, junctionMid, column, columnMid, cube, awning: awningCanvas(), ball, jar, pool, paving }
 }
 /** A BoxGeometry without one of its faces (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z): its 6 indices and 4 vertices go. */
 function withoutFace(box, face) {
@@ -993,7 +994,7 @@ export async function titanCity(world, sun) {
   // the stalls and goods: Drift's matt wood and canvas (spec 0.04)
   const marketMatt = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
   // the awnings' cloth: as the stalls, and lit from behind by the lamps under it (gpu-mesh.js lampGrid)
-  const awningCloth = new MeshStandardMaterial({ roughness: 0.9, metalness: 0 })
+  const awningCloth = new MeshStandardMaterial({ roughness: 0.9, metalness: 0, vertexColors: true, side: DoubleSide })
   awningCloth.userData.translucent = AWNING_TRANSLUCENCY
   // the market's own materials, marked for the bench switch ?benchab=market (their clones in the batches keep it)
   for (const m of [stallLamp, counterGlow, poolLight, paving, marketMatt, awningCloth]) m.userData.market = true
@@ -1199,7 +1200,7 @@ export async function titanCity(world, sun) {
     add(S.ball, beaconLight, beacons, piece, 'Drift beacons')
     add(S.ball, stallLamp, mk.lamps, piece, 'Drift stall lamps')
     add(S.cube, marketMatt, mk.boxes, piece, 'Drift market stalls')
-    add(S.cube, awningCloth, mk.awnings, piece, 'Drift market awnings')
+    add(S.awning, awningCloth, mk.awnings, piece, 'Drift market awnings')
     add(S.cube, counterGlow, mk.strips, piece, 'Drift counter strips')
     add(S.jar, marketMatt, mk.cylinders, piece, 'Drift market goods')
     add(S.paving, paving, mk.floors, piece, 'Drift market paving')

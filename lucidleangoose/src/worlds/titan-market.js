@@ -3,8 +3,8 @@
 // its tea stall (propSDF case 1, baked in titan-forms.js), goods on the counters by kind, warm light pooled on the
 // paving, and the paving itself (Drift's 3 m pavers of open lots). Everything is data for the mesh pass: boxes and
 // spheres as instances with a colour each, the lamps and strips as emitters (emissive.js: their nits through the
-// exposure of the world's light). The boxes are the shapes of Drift's SDF exactly (a union of boxes needs no bake);
-// only the tea stall is a bake (sdf-mesh.js), as before.
+// exposure of the world's light). The counter follows Drift’s SDF. A folded canvas strip replaces each box of the awning.
+// Only the tea stall is a bake (sdf-mesh.js), as before.
 // Values from drift-city/src/scene.wgsl: marketSDF (sizes), materials 21 (counter), 22 (awning), 23 (lamps), the
 // open-lot ground (pavers 0.26, 0.245, 0.23 on a 3 m grid), the road lamp pools (zoneLamp, exp(-0.35 d²)) and
 // neonColor. Docs: docs/compositor-20261215.md, section 14.
@@ -63,12 +63,16 @@ export function marketPieces(plan, cx = 0, cz = 0) {
     const [cw, ch, cd] = STALL.counter
     out.boxes.push(P(0, ch / 2, 0, cw, ch, cd, WOOD))
     out.strips.push(P(0, STALL.top.y + STALL.top.h / 2, 0, cw + 0.03, STALL.top.h, cd + 0.03, rainbow(h * 2 + 0.17 * st.colour)))
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.boxes.push(P(sx * STALL.post.x, STALL.post.h / 2, sz * STALL.post.z, STALL.post.w, STALL.post.h, STALL.post.w, POST))
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const z = sz * STALL.post.z
+      const height = STALL.awning.y - z * STALL.awning.slope - 0.03
+      out.boxes.push(P(sx * STALL.post.x, height / 2, z, STALL.post.w, height, STALL.post.w, POST))
+    }
     // the awning: stripes along x, sloping down toward the front (y = 2.3 - 0.22 z)
     const A = STALL.awning
     const neon = NEON_LINEAR[st.colour % 6].map((v) => v * 0.7)
     const sw = A.w / A.stripes
-    for (let k = 0; k < A.stripes; k++) out.awnings.push(P(-A.w / 2 + (k + 0.5) * sw, A.y, 0, sw * 1.002, A.t, A.d * 1.02, k % 2 ? [WHITE, WHITE, WHITE] : neon, { rx: Math.atan(A.slope) }))
+    for (let k = 0; k < A.stripes; k++) out.awnings.push(P(-A.w / 2 + (k + 0.5) * sw, A.y, 0, sw, A.t, A.d * 1.02, k % 2 ? [WHITE, WHITE, WHITE] : neon, { rx: Math.atan(A.slope) }))
     for (const sx of [-1, 1]) out.lamps.push(P(sx * STALL.lamp.x, STALL.lamp.y, STALL.lamp.z, 2 * STALL.lamp.r, 2 * STALL.lamp.r, 2 * STALL.lamp.r, LAMP))
     // goods on the counter by kind
     const top = ch
