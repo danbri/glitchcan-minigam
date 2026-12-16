@@ -49,6 +49,7 @@ footer{border-top:1px solid var(--line);padding:1rem 0;flex-wrap:wrap}
 <button data-layer="fat" aria-pressed="false">Fat pads</button>
 <button data-layer="surface" aria-pressed="true">Surface</button>
 </div>
+<a id="studio" href="studio.html?view=surface">Inspect in 3D ↗</a>
 <a id="full" href="surface.png">Full-size drawing ↗</a>
 </div>
 <figure>
@@ -97,6 +98,7 @@ function select() {
   el('plate').src = el('full').href = layer + '.png'
   el('overlay').src = under + '.png'
   el('detail').textContent = caption[layer]
+  el('studio').href = 'studio.html?view=' + layer
   el('field').href = layer + '.json'
   el('field').textContent = 'Download ' + names[layer] + ' field'
   el('under').textContent = 'Reveal ' + names[under]

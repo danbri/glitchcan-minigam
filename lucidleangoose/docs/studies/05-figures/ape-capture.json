@@ -1,0 +1,109 @@
+{
+  "study": "05-figures",
+  "revision": "eccee75ebdd803707bbba268240bfc626cc01230",
+  "changes": "?? lucidleangoose/src/worlds/crumb-ape-body.js",
+  "browser": "156.0.8078.79",
+  "sizePx": [
+    720,
+    700
+  ],
+  "frames": [
+    {
+      "name": "ape",
+      "fieldMode": "standard",
+      "regions": 12,
+      "draws": 3,
+      "triangles": 146,
+      "uploadBytes": 15552,
+      "eyeM": [
+        2.062472254844558,
+        0.9378671845342048,
+        3.503530256655007
+      ],
+      "targetM": [
+        0,
+        0.728,
+        0.071
+      ],
+      "positionM": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "91d40de6a54b480521cb6856aba82aeba7956c6cf65040ca61a43e73507202e1"
+    },
+    {
+      "name": "profile",
+      "fieldMode": "standard",
+      "regions": 12,
+      "draws": 3,
+      "triangles": 146,
+      "uploadBytes": 384,
+      "eyeM": [
+        3.925213358760555,
+        0.8651550220408288,
+        0.20807147090720662
+      ],
+      "targetM": [
+        0,
+        0.728,
+        0.071
+      ],
+      "positionM": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "3751133277818bc81ed1a9492dc989646a30713c87ccbc6aeb25afc2051086cb"
+    },
+    {
+      "name": "face",
+      "fieldMode": "standard",
+      "regions": 12,
+      "draws": 3,
+      "triangles": 146,
+      "uploadBytes": 384,
+      "eyeM": [
+        -0.41866388432653434,
+        1.1194681898631849,
+        1.8245149444016195
+      ],
+      "targetM": [
+        0,
+        1.238,
+        0.536
+      ],
+      "positionM": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "bb3c96fe5907efa815be6d8f611452be8dd072cffe234340d8dcc9293b7cf3b9"
+    },
+    {
+      "name": "stride",
+      "fieldMode": "standard",
+      "regions": 12,
+      "draws": 3,
+      "triangles": 146,
+      "uploadBytes": 11904,
+      "eyeM": [
+        3.745996663303918,
+        0.9483343757827936,
+        1.9796806336745594
+      ],
+      "targetM": [
+        0,
+        0.728,
+        0.071
+      ],
+      "positionM": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "133f12c19acdad9f4fc04ae63f94e51afa7c287b73a134cdb8603279ca195e29"
+    }
+  ],
+  "errors": []
+}
