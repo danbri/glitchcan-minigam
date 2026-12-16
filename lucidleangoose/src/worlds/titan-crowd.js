@@ -114,9 +114,9 @@ export const ROOM_FLOORS = Object.freeze({ cold_tap: [-1.8, 9.3, 3.5], low_orbit
 
 /** People, CPU budget (ms a frame) and level-of-detail sizes for a device tier (governor.js TIERS). */
 export function crowdTier(tier = 'desktop', lite = false) {
-  if (tier === 'quest') return { count: 800, radius: 2, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 4 } }
+  if (tier === 'quest') return { count: 800, radius: 2, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 2 } }
   if (/phone/.test(tier) || lite) return { count: 500, radius: 1, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50, bodies: 4 } }
-  return { count: 2000, radius: 2, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 12 } }
+  return { count: 2000, radius: 2, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 6 } }
 }
 
 /** The pavement line nearest v (a street line k C, the pavement PAVEMENT off it on v's side). */

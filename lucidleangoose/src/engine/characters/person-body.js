@@ -45,6 +45,13 @@ const SINK = 0.012
 const KT = 0.05
 /** Joint viscosity (1/s, times the joint's inertia). */
 const JOINT_DAMPING = 3
+
+/** The share of the servo's damping fed forward at the set point's rate (see update). */
+const RATE_FF = 0.5
+/** The catch: below the planner's height by this share of the leg an outside spring (CATCH_W rad/s) takes weight. */
+const REACH = 0.03
+const CATCH = 0.04
+const CATCH_W = 10
 /**
  * The stance contact (anatomy.js body.contact.solve; docs/ground-contact-20261216.md, section 8): the feet are
  * unilateral contacts with a friction cone, the trunk is carried by the stance legs in height, pitch and roll, and a
@@ -270,6 +277,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     pivot = [0, 0]
   const input = { speed: 0, look: 0, drive, lean: 0, force: null, turn: 0, drift, pivot }
   let started = false
+  let falls = 0
+  let assist = 0,
+    walked = 0 // the catch's weight share times seconds, and the seconds on the feet
+  const catchF = [0, 0, 0]
   let last = null // the root's last world place and heading, and the sway offset
   let lastY = 0,
     lastVy = 0 // the planner's pelvis height and its rate, last frame
@@ -342,13 +353,21 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     const sh = gaitShape(b, max(abs(s.speed ?? 0), 0.3))
     body.gait.stride = sh.Lc
     body.gait.duty = sh.beta
-    if (abs(s.speed ?? 0) < 0.1 || (s.walk ?? 1) < 0.5) {
+    const walking = !(abs(s.speed ?? 0) < 0.1 || (s.walk ?? 1) < 0.5)
+    if (!walking) {
       // standing (or stopping: the planner sets both feet down): both legs in the middle of their stance, so each foot
       // on the ground carries its share (a leg left in its swing by a stopped clock carried nothing: the body fell 18 cm)
       for (const l of limbs) l.phase = 0.5 * sh.beta
     } else if (s.phase != null) {
       const p0 = s.phase - Math.floor(s.phase)
       for (const l of limbs) l.phase = (p0 + l.offset) % 1
+    }
+    // a fall (the trunk more than a tenth of the leg under the planner's height): the body is caught and set back on
+    // the planner's pose (counted in falls). The stance contact is not yet sure for every body and gait
+    if (standing && !fresh && py - tr.y > 0.1 * b.leg) {
+      falls++
+      started = false
+      return update(pose, s)
     }
     if (standing && !fresh) {
       // the trunk is the simulation's: carried by the stance legs (height, pitch, roll); the planner's height and
@@ -361,7 +380,15 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       so.heightV = (so.velFF ?? 1) * vy
       lastVy = vy
       for (let i = 0; i < legs.length; i++) legs[i].support = i === 0 ? s.groundL ?? 0 : s.groundR ?? 0
-      input.force = null
+      // the catch: past CATCH (a share of the leg) under the planner's height an outside spring takes part of the
+      // weight (as the posture's torques hold pitch and roll), so a buckling stance leg is held up before it falls;
+      // its share of the weight is counted (assist). Without it 13 of 28 walkers fell in 8 s
+      const sag = py - tr.y - CATCH * b.leg
+      const M = body.trunk.mass
+      catchF[1] = sag > 0 ? min(M * G, M * CATCH_W * CATCH_W * sag - (tr.vy < 0 ? 2 * CATCH_W * M * tr.vy : 0)) : 0
+      assist += (catchF[1] / (M * G)) * s.dt
+      walked += s.dt
+      input.force = catchF
     } else {
       // the trunk follows the planner (the root is kinematic): seated, before the first step, or with no contact
       tr.vy = fresh ? 0 : (py - tr.y) / s.dt
@@ -381,7 +408,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     for (let i = 0; i < 4; i++) {
       const l = limbs[i]
       const [, , iEnd, iTip] = OUT[l.name]
-      const e = toTrunk(tr, at(iEnd, 0) - ox, at(iEnd, 1), at(iEnd, 2) - oz, tmpP)
+      // a standing leg with no contact reaches REACH (of the leg) down: a foot left 7 mm over the ground by a rolled
+      // pelvis never touched and carried nothing (in the walk the swing sets the foot down; reaching there made it slide)
+      const down = standing && !walking && !l.fore && !l.contact && l.phase < sh.beta ? REACH * b.leg : 0
+      const e = toTrunk(tr, at(iEnd, 0) - ox, at(iEnd, 1) - down, at(iEnd, 2) - oz, tmpP)
       let end = null
       if (iTip >= 0) {
         // the foot's line (ankle to toe) as an angle in the limb's plane, less the toe's offset: the sole's segment
@@ -423,9 +453,10 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
       prev[j.name] = a
       prevRate[j.name] = rate
       // (and the inertia at the set point's acceleration, at most 60 rad/s^2: a swing starts and stops on time)
-      // (and the servo's damping at the set point's rate: the servo damps the error's rate, not the joint's, so a
-      // swinging foot does not lag its path by 2 zeta / omega, 3 to 6 cm, and touch down early and behind)
-      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * ((D + SERVO[1]) * rate + clamp(acc, -60, 60))
+      // (and half the servo's damping at the set point's rate: the servo damps the joint's rate, so a swinging foot
+      // lagged its path by 2 zeta / omega, 3 to 6 cm, and touched down early and behind. All of it: 13 of 14 walkers
+      // held; half: the same with the elders' knees 26 degrees at mid-stance, not 28 (RATE_FF))
+      torque[j.name] = fresh ? 0 : -(j.external ?? 0) + j.inertia * ((D + RATE_FF * SERVO[1]) * rate + clamp(acc, -60, 60))
     }
     input.look = yaw
     input.lean = lean
@@ -463,5 +494,18 @@ export function createPersonBody(b, { solve = PERSON_SOLVE } = {}) {
     }
     return sim.yaw.angle
   }
-  return { sim, body, update, drive }
+  return {
+    sim,
+    body,
+    update,
+    drive,
+    /** The share of the body's weight the catch carried, over the time on the feet (0: the legs carried all). */
+    get assist() {
+      return walked > 0 ? assist / walked : 0
+    },
+    /** How often the body fell and was set back on the planner's pose. */
+    get falls() {
+      return falls
+    },
+  }
 }

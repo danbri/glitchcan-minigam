@@ -23,9 +23,9 @@ export function streetCrowdOptions(hash = globalThis.location?.hash ?? '', tier 
 
 /** People, CPU budget and rings for a device tier (governor.js TIERS). */
 export function streetTier(tier = 'desktop') {
-  if (tier === 'quest') return { count: 500, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 4 } }
+  if (tier === 'quest') return { count: 500, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 2 } }
   if (/phone/.test(tier)) return { count: 300, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50, bodies: 4 } }
-  return { count: 1000, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 12 } }
+  return { count: 1000, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 6 } }
 }
 
 /** A closed polyline [[x, z], ...] (metres): cumulative lengths and projection of a point on it. */
