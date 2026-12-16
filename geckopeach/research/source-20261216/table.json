@@ -1,0 +1,644 @@
+[
+ {
+  "cond": "A",
+  "voice": "man",
+  "wer_clean": 20.8,
+  "d_clean": 0.0,
+  "se_clean": 0.0,
+  "wer_tel": 24.5,
+  "d_tel": 0.0,
+  "se_tel": 0.0,
+  "mos": 3.43,
+  "d_mos": 0.0,
+  "se_mos": 0.0,
+  "parakeet-tdt": [
+   9.1,
+   13.4
+  ],
+  "whisper-small": [
+   21.2,
+   24.4
+  ],
+  "moonshine-base": [
+   26.9,
+   33.4
+  ],
+  "hubert-large": [
+   26.1,
+   26.6
+  ]
+ },
+ {
+  "cond": "F1",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "F2",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "F3",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F4",
+  "voice": "man",
+  "mos": 3.49,
+  "d_mos": 0.06,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F5",
+  "voice": "man",
+  "mos": 3.49,
+  "d_mos": 0.06,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F6",
+  "voice": "man",
+  "mos": 3.48,
+  "d_mos": 0.05,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "G1",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "G2",
+  "voice": "man",
+  "wer_clean": 21.5,
+  "d_clean": 0.7,
+  "se_clean": 0.7,
+  "wer_tel": 24.4,
+  "d_tel": -0.1,
+  "se_tel": 1.1,
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01,
+  "parakeet-tdt": [
+   10.0,
+   16.1
+  ],
+  "whisper-small": [
+   21.0,
+   23.3
+  ],
+  "moonshine-base": [
+   27.1,
+   28.2
+  ],
+  "hubert-large": [
+   28.0,
+   29.9
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    0.8,
+    1.1
+   ],
+   "parakeet-tdt|tel": [
+    2.7,
+    1.3
+   ],
+   "whisper-small|clean": [
+    -0.1,
+    1.6
+   ],
+   "whisper-small|tel": [
+    -1.1,
+    1.5
+   ],
+   "moonshine-base|clean": [
+    0.2,
+    2.2
+   ],
+   "moonshine-base|tel": [
+    -5.2,
+    2.7
+   ],
+   "hubert-large|clean": [
+    1.9,
+    2.3
+   ],
+   "hubert-large|tel": [
+    3.2,
+    2.5
+   ]
+  }
+ },
+ {
+  "cond": "G3",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "G4",
+  "voice": "man",
+  "wer_clean": 21.5,
+  "d_clean": 0.7,
+  "se_clean": 0.7,
+  "wer_tel": 24.4,
+  "d_tel": -0.1,
+  "se_tel": 1.1,
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01,
+  "parakeet-tdt": [
+   10.0,
+   16.1
+  ],
+  "whisper-small": [
+   21.0,
+   23.3
+  ],
+  "moonshine-base": [
+   27.1,
+   28.2
+  ],
+  "hubert-large": [
+   28.0,
+   29.9
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    0.8,
+    1.1
+   ],
+   "parakeet-tdt|tel": [
+    2.7,
+    1.3
+   ],
+   "whisper-small|clean": [
+    -0.1,
+    1.6
+   ],
+   "whisper-small|tel": [
+    -1.1,
+    1.5
+   ],
+   "moonshine-base|clean": [
+    0.2,
+    2.2
+   ],
+   "moonshine-base|tel": [
+    -5.2,
+    2.7
+   ],
+   "hubert-large|clean": [
+    1.9,
+    2.3
+   ],
+   "hubert-large|tel": [
+    3.2,
+    2.5
+   ]
+  }
+ },
+ {
+  "cond": "H1",
+  "voice": "man",
+  "mos": 3.46,
+  "d_mos": 0.03,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "H2",
+  "voice": "man",
+  "mos": 3.35,
+  "d_mos": -0.07,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "H3",
+  "voice": "man",
+  "mos": 3.12,
+  "d_mos": -0.31,
+  "se_mos": 0.03
+ },
+ {
+  "cond": "H4",
+  "voice": "man",
+  "mos": 2.76,
+  "d_mos": -0.67,
+  "se_mos": 0.03
+ },
+ {
+  "cond": "K1",
+  "voice": "man",
+  "wer_clean": 21.1,
+  "d_clean": 0.3,
+  "se_clean": 0.7,
+  "wer_tel": 25.0,
+  "d_tel": 0.5,
+  "se_tel": 1.0,
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01,
+  "parakeet-tdt": [
+   11.0,
+   13.6
+  ],
+  "whisper-small": [
+   21.8,
+   25.5
+  ],
+  "moonshine-base": [
+   24.8,
+   29.4
+  ],
+  "hubert-large": [
+   26.7,
+   31.5
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    1.9,
+    1.4
+   ],
+   "parakeet-tdt|tel": [
+    0.1,
+    1.8
+   ],
+   "whisper-small|clean": [
+    0.6,
+    1.9
+   ],
+   "whisper-small|tel": [
+    1.1,
+    1.3
+   ],
+   "moonshine-base|clean": [
+    -2.1,
+    2.6
+   ],
+   "moonshine-base|tel": [
+    -4.0,
+    2.0
+   ],
+   "hubert-large|clean": [
+    0.6,
+    2.0
+   ],
+   "hubert-large|tel": [
+    4.9,
+    2.7
+   ]
+  }
+ },
+ {
+  "cond": "K2",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01,
+  "parakeet-tdt": [
+   11.5,
+   11.8
+  ],
+  "moonshine-base": [
+   25.3,
+   28.9
+  ],
+  "hubert-large": [
+   27.5,
+   28.1
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    2.4,
+    1.2
+   ],
+   "parakeet-tdt|tel": [
+    -1.7,
+    1.9
+   ],
+   "moonshine-base|clean": [
+    -1.6,
+    2.6
+   ],
+   "moonshine-base|tel": [
+    -4.5,
+    2.4
+   ],
+   "hubert-large|clean": [
+    1.5,
+    1.9
+   ],
+   "hubert-large|tel": [
+    1.5,
+    2.2
+   ]
+  }
+ },
+ {
+  "cond": "K3",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "L2",
+  "voice": "man",
+  "mos": 3.5,
+  "d_mos": 0.07,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "W3",
+  "voice": "man",
+  "mos": 3.42,
+  "d_mos": -0.01,
+  "se_mos": 0.0
+ },
+ {
+  "cond": "A",
+  "voice": "woman",
+  "wer_clean": 23.2,
+  "d_clean": 0.0,
+  "se_clean": 0.0,
+  "wer_tel": 26.6,
+  "d_tel": 0.0,
+  "se_tel": 0.0,
+  "mos": 3.02,
+  "d_mos": 0.0,
+  "se_mos": 0.0,
+  "parakeet-tdt": [
+   15.0,
+   17.1
+  ],
+  "whisper-small": [
+   19.0,
+   22.6
+  ],
+  "moonshine-base": [
+   28.4,
+   36.0
+  ],
+  "hubert-large": [
+   30.3,
+   30.6
+  ]
+ },
+ {
+  "cond": "F1",
+  "voice": "woman",
+  "mos": 3.12,
+  "d_mos": 0.1,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F2",
+  "voice": "woman",
+  "mos": 3.18,
+  "d_mos": 0.17,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F3",
+  "voice": "woman",
+  "mos": 3.1,
+  "d_mos": 0.08,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F4",
+  "voice": "woman",
+  "mos": 3.12,
+  "d_mos": 0.1,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F5",
+  "voice": "woman",
+  "mos": 3.12,
+  "d_mos": 0.1,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "F6",
+  "voice": "woman",
+  "mos": 3.15,
+  "d_mos": 0.13,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "G1",
+  "voice": "woman",
+  "mos": 3.17,
+  "d_mos": 0.16,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "G2",
+  "voice": "woman",
+  "wer_clean": 22.5,
+  "d_clean": -0.7,
+  "se_clean": 1.3,
+  "wer_tel": 27.1,
+  "d_tel": 0.5,
+  "se_tel": 1.2,
+  "mos": 3.2,
+  "d_mos": 0.18,
+  "se_mos": 0.02,
+  "parakeet-tdt": [
+   12.4,
+   15.9
+  ],
+  "whisper-small": [
+   22.5,
+   23.7
+  ],
+  "moonshine-base": [
+   24.1,
+   35.6
+  ],
+  "hubert-large": [
+   31.2,
+   33.1
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    -2.6,
+    2.0
+   ],
+   "parakeet-tdt|tel": [
+    -1.2,
+    1.9
+   ],
+   "whisper-small|clean": [
+    3.5,
+    2.6
+   ],
+   "whisper-small|tel": [
+    1.1,
+    2.1
+   ],
+   "moonshine-base|clean": [
+    -4.3,
+    3.6
+   ],
+   "moonshine-base|tel": [
+    -0.4,
+    2.4
+   ],
+   "hubert-large|clean": [
+    0.9,
+    1.8
+   ],
+   "hubert-large|tel": [
+    2.5,
+    2.4
+   ]
+  }
+ },
+ {
+  "cond": "G3",
+  "voice": "woman",
+  "mos": 3.19,
+  "d_mos": 0.17,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "G4",
+  "voice": "woman",
+  "wer_clean": 23.2,
+  "d_clean": -0.0,
+  "se_clean": 1.2,
+  "wer_tel": 27.1,
+  "d_tel": 0.6,
+  "se_tel": 1.5,
+  "mos": 3.23,
+  "d_mos": 0.21,
+  "se_mos": 0.02,
+  "parakeet-tdt": [
+   12.8,
+   17.2
+  ],
+  "whisper-small": [
+   22.5,
+   23.7
+  ],
+  "moonshine-base": [
+   24.8,
+   35.6
+  ],
+  "hubert-large": [
+   32.6,
+   32.1
+  ],
+  "cells": {
+   "parakeet-tdt|clean": [
+    -2.2,
+    2.0
+   ],
+   "parakeet-tdt|tel": [
+    0.1,
+    1.9
+   ],
+   "whisper-small|clean": [
+    3.5,
+    2.6
+   ],
+   "whisper-small|tel": [
+    1.2,
+    2.8
+   ],
+   "moonshine-base|clean": [
+    -3.6,
+    3.4
+   ],
+   "moonshine-base|tel": [
+    -0.4,
+    2.6
+   ],
+   "hubert-large|clean": [
+    2.3,
+    1.8
+   ],
+   "hubert-large|tel": [
+    1.5,
+    3.0
+   ]
+  }
+ },
+ {
+  "cond": "H1",
+  "voice": "woman",
+  "mos": 3.02,
+  "d_mos": 0.0,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "H2",
+  "voice": "woman",
+  "mos": 2.92,
+  "d_mos": -0.1,
+  "se_mos": 0.02
+ },
+ {
+  "cond": "H3",
+  "voice": "woman",
+  "mos": 2.53,
+  "d_mos": -0.49,
+  "se_mos": 0.03
+ },
+ {
+  "cond": "H4",
+  "voice": "woman",
+  "mos": 1.92,
+  "d_mos": -1.1,
+  "se_mos": 0.04
+ },
+ {
+  "cond": "K1",
+  "voice": "woman",
+  "mos": 3.02,
+  "d_mos": 0.0,
+  "se_mos": 0.0
+ },
+ {
+  "cond": "K2",
+  "voice": "woman",
+  "mos": 3.02,
+  "d_mos": 0.0,
+  "se_mos": 0.0
+ },
+ {
+  "cond": "K3",
+  "voice": "woman",
+  "mos": 3.02,
+  "d_mos": 0.0,
+  "se_mos": 0.0
+ },
+ {
+  "cond": "L2",
+  "voice": "woman",
+  "mos": 3.07,
+  "d_mos": 0.05,
+  "se_mos": 0.01
+ },
+ {
+  "cond": "W3",
+  "voice": "woman",
+  "mos": 3.17,
+  "d_mos": 0.16,
+  "se_mos": 0.02
+ }
+]
