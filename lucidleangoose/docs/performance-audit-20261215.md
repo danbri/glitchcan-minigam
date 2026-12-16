@@ -96,7 +96,9 @@ The fox fight adds the sun's 1024 x 1024 shadow map (13 draws, 74K triangles).
 
 Phone tier (`?tier=phone`, before the mirror fix, commit 7937b9e1 build): cw-street 7 passes, 108 draws, **1.18M
 triangles**, **4232 KB** uploads; moglob-aerial 124 draws, **1.05M triangles**, 510 KB; loris 9 draws, 317
-triangles, fields 0.53 frag/px, 4.66 steps/px, 35 evals/px. PHONE_AFTER
+triangles, fields 0.53 frag/px, 4.66 steps/px, 35 evals/px. After the mirror fix (build of 378995fc): cw-street
+6 passes, 73 draws, 794K triangles (main 713K), uploads 5.4 MB while tiles still streamed; moglob-aerial 84 draws,
+626K triangles. After the phone drawn budget (3cae7957): cw-street 75 draws, 740K triangles (main 696K).
 
 ## 4. Findings
 
@@ -107,6 +109,7 @@ triangles, fields 0.53 frag/px, 4.66 steps/px, 35 evals/px. PHONE_AFTER
 | planar water mirror (gpu-world.js) | phone | +44 draws, +574K triangles (cw-street 1.18M, aerial 1.05M a frame) | 750K | **fixed** (section 5) |
 | merged street batches: visible instances re-packed and re-uploaded on every eye move (gpu-mesh.js `instances`, `cullInstances`) | quest, phone | 432 KB + 2 x 141 KB a frame of the cw-street uploads (1.26-1.98 MB); rooftop stand 1.0 MB | 512 KB | known, ceiling in `KNOWN_OVER` |
 | fox coats: about 8,000 fur Gaussians rebuilt in JS and uploaded every frame (spar-coat.js, gpu-splats.js) | quest | 967 KB uploads, 2.5 MB JS allocated a frame in spar-coat.js | 512 KB, 256 KB | known, ceiling |
+| drawn triangles in Docklands street views, no drawn budget | phone | 794K after the mirror fix | 750K | **fixed** (section 5): 740K |
 | drawn triangles in Docklands street views | quest | 686-690K drawn, governor scale 1.46 (rooftop 1.61) | 750K (governor 600K p90) | under the hard budget; the governor holds it |
 | JS allocation (all Docklands views) | all | 6.8-9.0 MB a frame | 256 KB (reported, not gated) | over; GC 0.1-1.5 s per 4 software frames |
 
@@ -158,7 +161,8 @@ and 4.66 in `#loris` at the phone tier, against a budget of 12.
 | commit | change | before | after |
 | --- | --- | --- | --- |
 | 7937b9e1 | anatomy step allocates no arrays per substep (anatomy.js; minimal, owned by the tetrapod and whole-body work) | `#loris` 293 KB a step in Node; 2.06 MB of the 2.4 MB a frame in the page | 184 KB a step; in the page (quest) 2403 -> 1517 KB a frame, characters 2096 -> 1289 KB; trajectories bit-identical (SHA-256 of 600 steps unchanged) |
-| 29125097 | no planar water mirror on the phone tiers (`budgets.js` `planarMirror`, as the Quest already had) | phone cw-street 7 passes, 108 draws, 1.18M triangles | PHONE_MIRROR |
+| 29125097 | no planar water mirror on the phone tiers (`budgets.js` `planarMirror`, as the Quest already had) | phone cw-street 7 passes, 108 draws, 1.18M triangles; aerial 124 draws, 1.05M | 6 passes, 73 draws, 794K; aerial 84 draws, 626K |
+| 3cae7957 | phone tiers keep the governor's drawn-triangle budget (600K, as the Quest; governor.js TIERS from budgets.js) | phone cw-street 794K triangles, no drawn budget | 740K (main 696K), controller at scale 2.23 and still stepping |
 | 3407b7bc, 2129deeb, 03359626, later | the census and the gate, `budgets.js` read by the governor and the bench | no budgets file, no gate | section 1 and 2 |
 
 Desktop looks did not change: the mirror rule keeps `planarMirror: true` on desktop, and the anatomy change is
