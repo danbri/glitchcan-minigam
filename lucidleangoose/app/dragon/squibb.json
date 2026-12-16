@@ -20218,5 +20218,692 @@
         "id": "Wings"
       }
     ]
+  },
+  "physics": {
+    "anatomy": {
+      "id": "squibb",
+      "name": "Squibb",
+      "plan": "hexapod",
+      "mass": 1800,
+      "height": 4.6,
+      "wing": {
+        "bodyMass": 1800,
+        "joints": {
+          "elev": {
+            "rest": 0.05,
+            "lo": -1.0122909661567112,
+            "hi": 1.0821041362364843
+          },
+          "sweep": {
+            "rest": 0,
+            "lo": -0.4886921905584123,
+            "hi": 0.4188790204786391
+          },
+          "pron": {
+            "rest": 0.25,
+            "lo": -0.3141592653589793,
+            "hi": 0.8377580409572782
+          },
+          "fold": {
+            "rest": 0.05,
+            "lo": 0,
+            "hi": 1.6
+          }
+        },
+        "limits": {
+          "k": 400,
+          "c": 30
+        },
+        "damping": {
+          "default": 1.2,
+          "fold": 3,
+          "sweep": 6
+        },
+        "reflex": {
+          "elev": 12,
+          "sweep": 80,
+          "pron": 30,
+          "fold": 6
+        },
+        "reflexRate": {
+          "elev": 0.3,
+          "sweep": 5,
+          "pron": 1.5,
+          "fold": 1
+        },
+        "posture": {
+          "elev": 0,
+          "sweep": 0.02,
+          "pron": 0.1,
+          "incidence": 0.12,
+          "speed": 22,
+          "fold": 0.05
+        },
+        "stroke": {
+          "elev": [
+            0.35,
+            0.7
+          ],
+          "pron": [
+            0.25,
+            0.35
+          ],
+          "lead": 0.1,
+          "sweep": 0,
+          "fold": 0.25
+        },
+        "muscles": [
+          {
+            "name": "pect",
+            "label": "Pectoralis",
+            "arms": {
+              "elev": -0.42,
+              "pron": 0.02
+            },
+            "share": 0.085,
+            "fmax": 22790,
+            "optimal": 1.9,
+            "slack": 0.34199999999999997,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "trunk",
+              "p": [
+                0.22,
+                1.35,
+                0.75
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.3,
+              "off": [
+                0.05,
+                -0.2,
+                0.12
+              ]
+            },
+            "radius": 0.36,
+            "pattern": {
+              "on": 0.9,
+              "off": 0.36,
+              "gain": 0.3,
+              "tone": 0.04
+            },
+            "outward": {
+              "frame": "trunk",
+              "v": [
+                0.3,
+                -0.5,
+                0.2
+              ]
+            }
+          },
+          {
+            "name": "supra",
+            "label": "Supracoracoideus",
+            "arms": {
+              "elev": 0.3,
+              "pron": -0.05
+            },
+            "share": 0.03,
+            "fmax": 12736,
+            "optimal": 1.2,
+            "slack": 0.216,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "trunk",
+              "p": [
+                0.16,
+                1.3,
+                1.1
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.07,
+              "off": [
+                0,
+                0.18,
+                0.05
+              ]
+            },
+            "radius": 0.2,
+            "pattern": {
+              "on": 0.42,
+              "off": 0.82,
+              "gain": 0.4,
+              "tone": 0.03
+            },
+            "via": {
+              "frame": "trunk",
+              "p": [
+                0.72,
+                3.3,
+                0.6
+              ]
+            }
+          },
+          {
+            "name": "delt",
+            "label": "Deltoid",
+            "arms": {
+              "sweep": 0.3,
+              "elev": 0.1
+            },
+            "share": 0.03,
+            "fmax": 16981,
+            "optimal": 0.9,
+            "slack": 0.162,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "trunk",
+              "p": [
+                0.55,
+                3.7,
+                0.1
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.22,
+              "off": [
+                0,
+                0.12,
+                0.12
+              ]
+            },
+            "radius": 0.16,
+            "pattern": {
+              "on": 0,
+              "off": 0.4,
+              "gain": 0,
+              "tone": 0.06
+            }
+          },
+          {
+            "name": "lat",
+            "label": "Latissimus dorsi",
+            "arms": {
+              "sweep": -0.3,
+              "elev": 0.05
+            },
+            "share": 0.03,
+            "fmax": 15283,
+            "optimal": 1,
+            "slack": 0.18,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "trunk",
+              "p": [
+                0.45,
+                3.55,
+                -1.25
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.26,
+              "off": [
+                0,
+                0.1,
+                -0.12
+              ]
+            },
+            "radius": 0.16,
+            "pattern": {
+              "on": 0.5,
+              "off": 0.92,
+              "gain": 0,
+              "tone": 0.06
+            }
+          },
+          {
+            "name": "pron",
+            "label": "Pronator",
+            "arms": {
+              "pron": 0.2
+            },
+            "share": 0.008,
+            "fmax": 7410,
+            "optimal": 0.55,
+            "slack": 0.099,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "shoulder",
+              "t": 0.12,
+              "off": [
+                0,
+                -0.08,
+                0.05
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "wrist",
+              "t": 0.22,
+              "off": [
+                0,
+                -0.06,
+                0.04
+              ]
+            },
+            "radius": 0.09,
+            "pattern": {
+              "on": 0.92,
+              "off": 0.4,
+              "gain": 0,
+              "tone": 0.05
+            }
+          },
+          {
+            "name": "supin",
+            "label": "Supinator",
+            "arms": {
+              "pron": -0.24
+            },
+            "share": 0.012,
+            "fmax": 11115,
+            "optimal": 0.55,
+            "slack": 0.099,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "shoulder",
+              "t": 0.12,
+              "off": [
+                0,
+                0.08,
+                -0.05
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "wrist",
+              "t": 0.22,
+              "off": [
+                0,
+                0.06,
+                -0.04
+              ]
+            },
+            "radius": 0.09,
+            "pattern": {
+              "on": 0.42,
+              "off": 0.86,
+              "gain": 0,
+              "tone": 0.05
+            }
+          },
+          {
+            "name": "bic",
+            "label": "Biceps",
+            "arms": {
+              "fold": 0.16
+            },
+            "share": 0.004,
+            "fmax": 2547,
+            "optimal": 0.8,
+            "slack": 0.144,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.12,
+              "off": [
+                0,
+                -0.1,
+                0.1
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "wrist",
+              "t": 0.1,
+              "off": [
+                0,
+                -0.06,
+                0.08
+              ]
+            },
+            "radius": 0.11,
+            "pattern": {
+              "on": 0.55,
+              "off": 0.82,
+              "gain": 0.5,
+              "tone": 0.05
+            }
+          },
+          {
+            "name": "tri",
+            "label": "Triceps",
+            "arms": {
+              "fold": -0.18
+            },
+            "share": 0.006,
+            "fmax": 3396,
+            "optimal": 0.9,
+            "slack": 0.162,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "shoulder",
+              "toward": "elbow",
+              "t": 0.1,
+              "off": [
+                0,
+                0.1,
+                -0.1
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "wrist",
+              "t": 0.02,
+              "off": [
+                0,
+                0.05,
+                -0.08
+              ]
+            },
+            "radius": 0.13,
+            "pattern": {
+              "on": 0.84,
+              "off": 0.5,
+              "gain": 0.55,
+              "tone": 0.06,
+              "hold": 0.1
+            }
+          },
+          {
+            "name": "ecr",
+            "label": "Extensor carpi radialis",
+            "arms": {
+              "fold": -0.11
+            },
+            "share": 0.002,
+            "fmax": 1456,
+            "optimal": 0.7,
+            "slack": 0.126,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "shoulder",
+              "t": 0.08,
+              "off": [
+                0,
+                0.07,
+                0.07
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "wrist",
+              "toward": "elbow",
+              "t": 0.04,
+              "off": [
+                0,
+                0.03,
+                0.05
+              ]
+            },
+            "radius": 0.07,
+            "pattern": {
+              "on": 0.86,
+              "off": 0.45,
+              "gain": 0.5,
+              "tone": 0.06
+            }
+          },
+          {
+            "name": "fcu",
+            "label": "Flexor carpi ulnaris",
+            "arms": {
+              "fold": 0.09
+            },
+            "share": 0.002,
+            "fmax": 1456,
+            "optimal": 0.7,
+            "slack": 0.126,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "shoulder",
+              "t": 0.08,
+              "off": [
+                0,
+                -0.07,
+                -0.07
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "wrist",
+              "toward": "elbow",
+              "t": 0.04,
+              "off": [
+                0,
+                -0.03,
+                -0.05
+              ]
+            },
+            "radius": 0.07,
+            "pattern": {
+              "on": 0.55,
+              "off": 0.8,
+              "gain": 0.45,
+              "tone": 0.04
+            }
+          },
+          {
+            "name": "plagio",
+            "label": "Plagiopatagiales",
+            "arms": {},
+            "share": 0.0006,
+            "fmax": 509,
+            "optimal": 0.6,
+            "slack": 0.108,
+            "vmax": 5.3526179605069775,
+            "origin": {
+              "frame": "wing",
+              "station": "elbow",
+              "toward": "wrist",
+              "t": 0.6,
+              "off": [
+                0,
+                0,
+                -0.9
+              ]
+            },
+            "insertion": {
+              "frame": "wing",
+              "station": "wrist",
+              "toward": "elbow",
+              "t": 0.15,
+              "off": [
+                0,
+                -0.2,
+                -1.5
+              ]
+            },
+            "radius": 0.05,
+            "pattern": {
+              "on": 0.95,
+              "off": 0.4,
+              "gain": 0.9,
+              "tone": 0.1
+            },
+            "tensor": true
+          }
+        ],
+        "masses": {
+          "arm": 81,
+          "forearm": 36,
+          "digits": 21.6
+        },
+        "membrane": {
+          "areal": 0.9,
+          "pretension": 0.985,
+          "tensor": 0.03,
+          "lagGain": 0.9,
+          "lagMax": 0.7,
+          "tissue": {
+            "density": 1100,
+            "compliance": 0.00012,
+            "damping": 6
+          }
+        },
+        "aero": {
+          "rho": 1.2,
+          "cd0": 0.03,
+          "k": 0.045,
+          "slope": 6.283185307179586,
+          "camber": 0.08,
+          "clMax": 1.6,
+          "stall": 0.3,
+          "stallDrag": 1.2,
+          "cmax": 1.8
+        },
+        "cpg": {
+          "beat": 0.9,
+          "coupling": 6,
+          "feedback": 0.6
+        },
+        "activation": [
+          0.06725680828637028,
+          0.15693255266819733
+        ],
+        "substeps": 120,
+        "softSubsteps": 4,
+        "tissueRate": 1.784,
+        "fiction": {
+          "stress": 30
+        }
+      },
+      "fat": [
+        {
+          "name": "furcula",
+          "at": [
+            0.35,
+            1.55,
+            1.85
+          ],
+          "radii": [
+            0.32,
+            0.26,
+            0.3
+          ]
+        },
+        {
+          "name": "flank",
+          "at": [
+            1.05,
+            2.15,
+            -0.9
+          ],
+          "radii": [
+            0.3,
+            0.42,
+            0.6
+          ]
+        },
+        {
+          "name": "tailfat",
+          "at": [
+            0.32,
+            2,
+            -2.95
+          ],
+          "radii": [
+            0.3,
+            0.3,
+            0.5
+          ]
+        }
+      ],
+      "legs": {
+        "fore": [
+          {
+            "name": "humerus",
+            "length": 1.46,
+            "radius": [
+              0.32,
+              0.26
+            ],
+            "lo": -1.4,
+            "hi": 1.2
+          },
+          {
+            "name": "radius and ulna",
+            "length": 2.1,
+            "radius": [
+              0.26,
+              0.2
+            ],
+            "lo": -2.4,
+            "hi": 0.2
+          },
+          {
+            "name": "manus",
+            "length": 0.56,
+            "radius": [
+              0.2,
+              0.18
+            ],
+            "lo": -0.6,
+            "hi": 1.4
+          }
+        ],
+        "hind": [
+          {
+            "name": "femur",
+            "length": 1.58,
+            "radius": [
+              0.42,
+              0.3
+            ],
+            "lo": -1.2,
+            "hi": 1.4
+          },
+          {
+            "name": "tibia and fibula",
+            "length": 1.96,
+            "radius": [
+              0.3,
+              0.2
+            ],
+            "lo": -0.2,
+            "hi": 2.4
+          },
+          {
+            "name": "pes",
+            "length": 1.01,
+            "radius": [
+              0.2,
+              0.18
+            ],
+            "lo": -1.4,
+            "hi": 0.6
+          }
+        ]
+      }
+    }
   }
 }
