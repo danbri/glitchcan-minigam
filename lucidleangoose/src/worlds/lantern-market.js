@@ -7,7 +7,7 @@
 // Options (hash query): chars=<n> (0..600; 0 is the stalls alone), charbrain=rules|agent,
 // charhour=<0..24> (start hour, default 19), charrate=<game hours a real minute, default 1>.
 // Docs: docs/characters-20261215.md, section 6.
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { createCharacters, placeIndex } from '../engine/characters/system.js'
 import { createBodies, pxPerMetre } from '../engine/characters/body.js'
 import { hash01 } from '../engine/characters/gait.js'
@@ -97,7 +97,29 @@ export function marketPlaces({ x0, z0, x1, z1 } = MARKET, ground = PARK_Y, seed 
   return placeIndex(list, { x0, z0, x1, z1 })
 }
 
-/** Stalls, lines and benches as three instanced draws (metres; the caller scales). */
+/** The goods on a stall's counter: crates along its back half, a heap of fruit or veg in each (pure data, metres).
+ * [{ box: [x, y, z, sx, sy, sz], fruit: [[x, y, z, r], ...], hue }] for a stall place. */
+export function stallGoods(st, ground = PARK_Y, seed = 7) {
+  const fz = Math.cos(st.face)
+  const top = ground + 0.95
+  const out = []
+  // three crates 0.62 m apart, toward the back of the counter (the loose things lie at the front)
+  for (let k = -1; k <= 1; k++) {
+    const x = st.x + k * 0.72, z = st.z - fz * 0.22
+    const h = hash01(seed, Math.round(st.x * 10) + k, 71)
+    // apples, oranges, greens, plums, lemons, onions: the heap's colour
+    const hue = [0.0, 0.07, 0.28, 0.8, 0.14, 0.09][Math.floor(h * 6)]
+    const fruit = []
+    for (let i = 0; i < 7; i++) {
+      const a = hash01(seed, Math.round(st.x * 10) + k, 80 + i), b = hash01(seed, Math.round(st.x * 10) + k, 90 + i)
+      fruit.push([x + (a - 0.5) * 0.4, top + 0.13 + 0.04 * (i % 3), z + (b - 0.5) * 0.24, 0.045 + 0.015 * a])
+    }
+    out.push({ box: [x, top + 0.07, z, 0.56, 0.14, 0.36], fruit, hue })
+  }
+  return out
+}
+
+/** Stalls, lines, benches, the paved lanes and the goods as four instanced draws (metres; the caller scales). */
 function marketMeshes(places, ground) {
   const group = new Group()
   group.name = 'Lantern market'
@@ -105,7 +127,13 @@ function marketMeshes(places, ground) {
   const wood = new MeshStandardMaterial({ roughness: 0.85 })
   const stalls = places.byKind('stall'),
     benches = places.byKind('bench')
-  const parts = new InstancedMesh(box, wood, stalls.length * 6 + benches.length * 3)
+  // the lanes are paved, with a kerb on each side (two lanes: a slab and two kerbs each)
+  const lanes = [...new Set(stalls.map((st) => Number(st.id.split(':')[1][0])))]
+  const parts = new InstancedMesh(box, wood, stalls.length * 9 + benches.length * 3 + lanes.length * 3)
+  const goods = stalls.map((st) => stallGoods(st, ground))
+  const fruitCount = goods.reduce((n, g) => n + g.reduce((m, c) => m + c.fruit.length, 0), 0)
+  const fruit = new InstancedMesh(new SphereGeometry(1, 8, 5), new MeshStandardMaterial({ roughness: 0.55 }), Math.max(1, fruitCount))
+  fruit.name = 'Lantern market · goods'
   const cloth = new InstancedMesh(box, new MeshStandardMaterial({ roughness: 0.9, side: 2 }), stalls.length)
   const lines = new InstancedMesh(box, new MeshBasicMaterial({ color: '#2b2118' }), stalls.length)
   parts.name = 'Lantern market · stalls'
@@ -128,7 +156,8 @@ function marketMeshes(places, ground) {
     const top = ground + 0.95
     const dark = c.setHSL(0.07, 0.35, 0.22).clone()
     put(parts, i++, st.x, ground + 0.45, st.z, bx1 - bx0, 0.9, bz1 - bz0, dark)
-    put(parts, i++, st.x, top + 0.03, st.z, bx1 - bx0 + 0.08, 0.06, bz1 - bz0 + 0.08, c.setHSL(0.08, 0.3, 0.42).clone())
+    // the counter top: its upper face at the counter's height (the goods and the lanterns' light lie on it)
+    put(parts, i++, st.x, top - 0.03, st.z, bx1 - bx0 + 0.08, 0.06, bz1 - bz0 + 0.08, c.setHSL(0.08, 0.3, 0.42).clone())
     for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(parts, i++, st.x + ox * ((bx1 - bx0) / 2 - 0.05), ground + 1.25, st.z + oz * ((bz1 - bz0) / 2 - 0.05), 0.07, 2.5, 0.07, dark)
     // the awning tips down toward the lane
     put(cloth, k, st.x, ground + 2.55, st.z + fz * 0.2, bx1 - bx0 + 0.3, 0.04, bz1 - bz0 + 0.9, c.setHSL(st.hue, 0.55, 0.42), 0.18 * fz)
@@ -136,6 +165,29 @@ function marketMeshes(places, ground) {
     const lz = st.lanterns[0][2]
     put(lines, k, st.x, ground + 2.45, lz, bx1 - bx0, 0.015, 0.015)
   })
+  // crates and their heaps
+  let f = 0
+  goods.forEach((g) =>
+    g.forEach((cr) => {
+      put(parts, i++, cr.box[0], cr.box[1], cr.box[2], cr.box[3], cr.box[4], cr.box[5], c.setHSL(0.09, 0.35, 0.32).clone())
+      for (const [x, y, z, r] of cr.fruit) {
+        put(fruit, f, x, y, z, r, r, r, c.setHSL(cr.hue, 0.7, cr.hue > 0.2 && cr.hue < 0.4 ? 0.3 : 0.42).clone())
+        f++
+      }
+    }),
+  )
+  fruit.count = f
+  // the paved lanes: stone slabs a little over the grass (their top 5 mm up), kerbs along their edges
+  for (const li of lanes) {
+    const row = stalls.filter((st) => st.id.startsWith('stall:' + li))
+    const zs = row.map((st) => st.z)
+    const x0 = Math.min(...row.map((st) => st.box[0])) - 1.5, x1 = Math.max(...row.map((st) => st.box[2])) + 1.5
+    const z0 = Math.min(...zs) - 1.4, z1 = Math.max(...zs) + 1.4
+    const stone = c.setHSL(0.09, 0.08, 0.46).clone(), kerb = c.setHSL(0.09, 0.06, 0.58).clone()
+    put(parts, i++, (x0 + x1) / 2, ground - 0.005, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0, stone)
+    put(parts, i++, (x0 + x1) / 2, ground + 0.02, z0, x1 - x0, 0.07, 0.14, kerb)
+    put(parts, i++, (x0 + x1) / 2, ground + 0.02, z1, x1 - x0, 0.07, 0.14, kerb)
+  }
   benches.forEach((b) => {
     const brown = c.setHSL(0.08, 0.4, 0.3).clone()
     put(parts, i++, b.x, ground + 0.44, b.z, 1.8, 0.06, 0.45, brown)
@@ -143,7 +195,7 @@ function marketMeshes(places, ground) {
     put(parts, i++, b.x + 0.8, ground + 0.21, b.z, 0.08, 0.42, 0.4, brown)
   })
   parts.count = i
-  for (const mesh of [parts, cloth, lines]) {
+  for (const mesh of [parts, cloth, lines, fruit]) {
     mesh.frustumCulled = false
     group.add(mesh)
   }
@@ -170,7 +222,12 @@ export function mountLanternMarket(world, options, { scale = 0.1, ground = PARK_
   root.name = 'Characters (lantern market)'
   root.scale.setScalar(scale)
   root.add(marketMeshes(places, ground))
-  const bodies = createBodies(system, { world })
+  // soft contact shadows under the stalls and the benches, with the people's (body.js: one draw)
+  const shadows = [
+    ...places.byKind('stall').map((st) => [st.x, st.z, st.width / 2 + 0.3, 0.85, 0, ground]),
+    ...places.byKind('bench').map((b) => [b.x, b.z, 1.05, 0.35, 0, ground]),
+  ]
+  const bodies = createBodies(system, { world, shadows })
   root.add(bodies.root)
   world.add('characters', root)
   let clockSeen = null

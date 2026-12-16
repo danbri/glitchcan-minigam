@@ -13,8 +13,15 @@
 // kind 29), so both eyes of a headset cut the same points.
 // Docs: docs/characters-20261215.md, section 11.
 import {
+  AdditiveBlending,
   BufferGeometry,
   Color,
+  CylinderGeometry,
+  DataTexture,
+  LinearFilter,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
   Float32BufferAttribute,
   Frustum,
   Group,
@@ -107,10 +114,48 @@ export function* dressPeople(system, setting = 'earth') {
  * night (scene.wgsl case 24, part 8: 0.6 + 1.4 windows), as a share of night. */
 export const lampLevel = (sunUp) => (sunUp < -0.02 ? 1 : sunUp < 0.15 ? 0.6 : 0.3)
 
-/** createBodies(system, { world, tier, setting, sunUp, light }) -> { root, update(view), counts, dispose() }.
+/** A soft round blob (a 32 x 32 texture): alpha and colour fall from 1 in the middle to 0 at the edge, smoothly. The
+ * contact shadows and the lanterns' light pools use it. */
+function blobTexture() {
+  const n = 32, d = new Uint8Array(n * n * 4)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) / n * 2 - 1, y = (j + 0.5) / n * 2 - 1
+      const u = Math.max(0, 1 - x * x - y * y)
+      const v = Math.round(255 * u * u)
+      d.set([v, v, v, v], (j * n + i) * 4)
+    }
+  const t = new DataTexture(d, n, n)
+  t.magFilter = t.minFilter = LinearFilter
+  t.needsUpdate = true
+  return t
+}
+/** A paper lantern: a ribbed sphere a little taller than wide, bright at its middle and darker toward the caps (the
+ * bulb inside), with dark caps; unit size (the instance scales it). Vertex colours. */
+function lanternGeometry() {
+  const g = new SphereGeometry(1, 12, 8)
+  const pos = g.attributes.position
+  const col = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i)
+    const r = Math.hypot(pos.getX(i), pos.getZ(i))
+    // ribs: the paper pinched every 30 degrees
+    const a = Math.atan2(pos.getZ(i), pos.getX(i))
+    const rib = 1 - 0.06 * Math.abs(Math.cos(6 * a))
+    pos.setXYZ(i, pos.getX(i) * rib, y, pos.getZ(i) * rib)
+    const k = Math.abs(y) > 0.86 ? 0.12 : 0.35 + 0.65 * r * r
+    col.set([k, k, k], i * 3)
+  }
+  g.setAttribute('color', new Float32BufferAttribute(col, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+/** createBodies(system, { world, tier, setting, sunUp, light, shadows }) -> { root, update(view), counts, dispose() }.
  * setting: outfits.js ('earth', 'titan' out of doors, 'titan-indoor'); light: a fleet light
- * of its own (a room's lamps) in place of the sky's. */
-export function createBodies(system, { world = null, tier = 'desktop', setting = 'earth', sunUp = null, light = null } = {}) {
+ * of its own (a room's lamps) in place of the sky's. shadows: soft contact shadows of the world's still things,
+ * [[x, z, half length, half width, yaw]] in the people's frame (stalls, benches), drawn with the people's. */
+export function createBodies(system, { world = null, tier = 'desktop', setting = 'earth', sunUp = null, light = null, shadows = [] } = {}) {
   const root = new Group()
   root.name = 'Characters'
   // the long-press card names a person at every level (navigation.js labelOf); a near one also offers Anatomy
@@ -161,15 +206,49 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     }
   // lanterns (glowing) and props of the places, if the system has any
   const glowGeo = new SphereGeometry(1, 10, 6)
-  const lanternMat = new MeshBasicMaterial({ color: '#ffb35c' })
-  const lanternMesh = new InstancedMesh(glowGeo, lanternMat, Math.max(1, system.lanterns.length))
+  const lanternGeo = lanternGeometry()
+  const lanternMat = new MeshBasicMaterial({ color: '#ffb35c', vertexColors: true })
+  const lanternMesh = new InstancedMesh(lanternGeo, lanternMat, Math.max(1, system.lanterns.length))
   lanternMesh.name = 'Characters · lanterns'
   const propMesh = new InstancedMesh(glowGeo, new MeshStandardMaterial({ roughness: 0.5 }), Math.max(1, system.props.length))
   propMesh.name = 'Characters · loose things'
-  for (const m of [lanternMesh, propMesh]) {
+  // each lantern's cord from its line to its top (a thin dark cylinder a metre long, stretched by the instance)
+  const cordGeo = new CylinderGeometry(0.006, 0.006, 1, 4, 1, true).translate(0, 0.5, 0)
+  const cordMat = new MeshBasicMaterial({ color: '#1c1510' })
+  const cordMesh = new InstancedMesh(cordGeo, cordMat, Math.max(1, system.lanterns.length))
+  cordMesh.name = 'Characters · lantern cords'
+  // the lanterns' warm light on the counters and the ground under them, at dusk and night (added light, a blob)
+  const blob = blobTexture()
+  const poolMat = new MeshBasicMaterial({ color: '#ff9a40', map: blob, transparent: true, blending: AdditiveBlending, depthWrite: false })
+  const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  const poolMesh = new InstancedMesh(flat, poolMat, Math.max(1, system.lanterns.length))
+  poolMesh.name = 'Characters · lantern light'
+  poolMesh.renderOrder = -1
+  // contact shadows: a soft dark blob under every person drawn and under the world's still things (one draw)
+  const shadowMat = new MeshBasicMaterial({ color: '#000000', map: blob, transparent: true, opacity: 0.55, depthWrite: false })
+  const shadowCap = system.people.length + shadows.length
+  const shadowMesh = new InstancedMesh(flat, shadowMat, Math.max(1, shadowCap))
+  shadowMesh.name = 'Characters · contact shadows'
+  shadowMesh.renderOrder = -2
+  shadowMesh.raycast = poolMesh.raycast = cordMesh.raycast = () => {}
+  for (const m of [lanternMesh, propMesh, cordMesh, poolMesh, shadowMesh]) {
     m.frustumCulled = false
     root.add(m)
   }
+  // the still things' shadows, written once (the people's follow them each frame)
+  {
+    const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0)
+    shadows.forEach(([x, z, a, b, yaw = 0, y = 0], i) => shadowMesh.setMatrixAt(i, m.compose(new Vector3(x, y + 0.008, z), q.setFromAxisAngle(up, yaw), new Vector3(2 * a, 1, 2 * b))))
+  }
+  function poolAt(l) {
+    const x = system.physics.p[l.anchor * 3], y = system.physics.p[l.anchor * 3 + 1], z = system.physics.p[l.anchor * 3 + 2]
+    const c = system.places?.get?.(l.place)?.counter
+    if (!c) return [x, y - 2.4, z, 1.6, 1.6]
+    // within the counter top: as wide as 1.6 m allows, as deep as the counter
+    const w = Math.min(1.6, c[3] - c[0])
+    return [Math.min(c[3] - w / 2, Math.max(c[0] + w / 2, x)), c[4], (c[2] + c[5]) / 2, w, c[5] - c[2]]
+  }
+  const lineUp = new Vector3(0, 1, 0), dir = new Vector3(), quat = new Quaternion(), sc = new Vector3(), at3 = new Vector3()
   const c = new Color()
   if (system.lanterns.some((l) => l.color)) {
     lanternMat.color.set('#ffffff')
@@ -375,6 +454,38 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     })
     lanternMesh.count = system.lanterns.length
     lanternMesh.instanceMatrix.needsUpdate = true
+    // the cords, from each lantern's top to its anchor on the line; the light pools 1 m under each, by the lamps' level
+    const up = sunUp ? sunUp() : (world?.sky?.sunUp ?? (world?.preset?.night ? -1 : 1))
+    const glow = up < -0.02 ? 1 : up < 0.15 ? 0.5 : 0
+    system.lanterns.forEach((l, i) => {
+      const bx = ph.p[l.bob * 3], by = ph.p[l.bob * 3 + 1] + 0.17, bz = ph.p[l.bob * 3 + 2]
+      dir.set(ph.p[l.anchor * 3] - bx, ph.p[l.anchor * 3 + 1] - by, ph.p[l.anchor * 3 + 2] - bz)
+      const len = dir.length() || 1e-3
+      quat.setFromUnitVectors(lineUp, dir.multiplyScalar(1 / len))
+      cordMesh.setMatrixAt(i, m4.compose(at3.set(bx, by, bz), quat, sc.set(1, len, 1)))
+      // a pool up to 1.6 m across on the stall's counter top under the lantern (its place's counter box; the stall's
+      // box is axis-aligned), else 2.4 m under its line
+      const pool = l.pool ?? (l.pool = poolAt(l))
+      poolMesh.setMatrixAt(i, m4.makeScale(pool[3], 1, pool[4]).setPosition(pool[0], pool[1] + 0.012, pool[2]))
+    })
+    cordMesh.count = system.lanterns.length
+    cordMesh.instanceMatrix.needsUpdate = true
+    poolMesh.count = glow > 0 ? system.lanterns.length : 0
+    poolMesh.visible = glow > 0
+    poolMat.color.set('#ff9a40').multiplyScalar(0.55 * glow)
+    poolMesh.instanceMatrix.needsUpdate = true
+    // the people's contact shadows: under everyone drawn near, mid or far (dots are too small to need one)
+    let ns = shadows.length
+    for (const p of system.people) {
+      const lv = p.dl ?? p.lod
+      if (p.indoors || !(lv === 'near' || lv === 'mid' || lv === 'far')) continue
+      const r = (p.rKind ?? p.r ?? 0.25) * 2.6 + 0.15 * (p.w?.carry ?? 0)
+      const lag = lv === 'far' ? p.acc ?? 0 : 0
+      m4.makeRotationY(p.heading).scale(sc.set(r, 1, r * 1.25)).setPosition(p.x + p.vx * lag, p.y + 0.01, p.z + p.vz * lag)
+      shadowMesh.setMatrixAt(ns++, m4)
+    }
+    shadowMesh.count = ns
+    shadowMesh.instanceMatrix.needsUpdate = true
     system.props.forEach((q, i) => {
       m4.makeScale(q.r, q.r, q.r).setPosition(ph.p[q.i * 3], ph.p[q.i * 3 + 1], ph.p[q.i * 3 + 2])
       propMesh.setMatrixAt(i, m4)
@@ -396,10 +507,11 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
     const sig = c.program.signals
     // the slot's channel names, made once
     const keys = (s.keys ??= {})
-    // the secondary points (coat hem, bag) when near and simulated
+    // the secondary points (bag) when near and simulated
     const sl = p.slot >= 0 ? system.slots[p.slot] : null
     const ph = system.physics
-    const hem = sl && sl.hem >= 0 ? [ph.p[sl.hem * 3], ph.p[sl.hem * 3 + 1], ph.p[sl.hem * 3 + 2]] : null
+    // the coat hem's swing (system.js hemStep, near and mid)
+    const hem = p.hem ?? null
     const bag = sl && sl.bag >= 0 ? [ph.p[sl.bag * 3], ph.p[sl.bag * 3 + 1], ph.p[sl.bag * 3 + 2]] : null
     // the slot's own arrays (the program snapshots values; it compares them each update)
     const out = (s.signals ??= {})
@@ -488,7 +600,9 @@ export function createBodies(system, { world = null, tier = 'desktop', setting =
       glowGeo.dispose()
       material.dispose()
       lanternMat.dispose()
+      lanternGeo.dispose()
       propMesh.material.dispose()
+      for (const x of [cordGeo, cordMat, poolMat, flat, shadowMat, blob]) x.dispose()
     },
   }
 }
