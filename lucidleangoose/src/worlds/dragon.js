@@ -123,6 +123,8 @@ export function dragon(world, source = squibb, view = null) {
     }
   }
   const studio = !patrol && FLIGHT_VIEWS.includes(view) ? squibbFlightStudio(world, { doc: initial, actor, getSkin: () => anatomy, signals }) : null
+  // head on, the caldera's spires stand between the camera and the dragon: the front view is against the sky
+  if (studio && view === 'flight-front' && landscape) landscape.visible = false
   if (studio) {
     // the panel's clock (pause, step, rate) runs the whole dragon in the flight studio
     const plain = move
