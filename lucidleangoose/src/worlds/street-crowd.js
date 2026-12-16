@@ -23,9 +23,9 @@ export function streetCrowdOptions(hash = globalThis.location?.hash ?? '', tier 
 
 /** People, CPU budget and rings for a device tier (governor.js TIERS). */
 export function streetTier(tier = 'desktop') {
-  if (tier === 'quest') return { count: 500, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80 } }
-  if (/phone/.test(tier)) return { count: 300, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50 } }
-  return { count: 1000, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300 } }
+  if (tier === 'quest') return { count: 500, lod: { nearPx: 130, midPx: 44, farPx: 14, dotPx: 1, budgetMs: 1.5, secondary: 16, maxBand: 80, bodies: 4 } }
+  if (/phone/.test(tier)) return { count: 300, lod: { nearPx: 120, midPx: 40, farPx: 12, dotPx: 1, budgetMs: 1.2, secondary: 12, maxBand: 50, bodies: 4 } }
+  return { count: 1000, lod: { nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 32, maxBand: 300, bodies: 12 } }
 }
 
 /** A closed polyline [[x, z], ...] (metres): cumulative lengths and projection of a point on it. */
@@ -260,7 +260,7 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
     bodies,
     stats: () => {
       const s = system.stats
-      return { people: system.people.length, cpu_ms: Math.round(cpu * 100) / 100, system_ms: Math.round(s.ms * 100) / 100, budget_ms: system.lod.budgetMs, near: s.near, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, bumps: s.bumps, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), system.lod.farPx, system.lod.dotPx], rings_m: system.rings(), drawn: { ...bodies.counts } }
+      return { people: system.people.length, cpu_ms: Math.round(cpu * 100) / 100, system_ms: Math.round(s.ms * 100) / 100, budget_ms: system.lod.budgetMs, near: s.near, bodies: s.bodies, mid: s.mid, far: s.far, dot: s.dot, hidden: s.hidden, indoors: s.indoors, bumps: s.bumps, levels_px: [Math.round(s.nearPx), Math.round(s.midPx), system.lod.farPx, system.lod.dotPx], rings_m: system.rings(), drawn: { ...bodies.counts } }
     },
   }
   return out

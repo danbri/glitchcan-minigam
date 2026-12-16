@@ -6,6 +6,7 @@
 // Metres and seconds in the world's local frame (x, z on the ground, y up).
 // Docs: docs/characters-20261215.md.
 import { bodyParams, cycleLength, gaitShape, hash01, J, JOINT_COUNT, poseInto } from './gait.js'
+import { createPersonBody } from './person-body.js'
 import { Crowd } from './crowd.js'
 import { Xpbd } from './xpbd.js'
 import { BROWSE_GAP, browseSlots, identity, Mind, dutyAt } from './mind.js'
@@ -21,7 +22,7 @@ const ease = (cur, target, rate, dt) => cur + (target - cur) * (1 - exp(-rate * 
 // primitives) from midPx, far (motion every 4th frame, no avoidance; the baked mesh posed by phase) from farPx,
 // dot (motion every 16th frame) from dotPx, hidden below. A level changes 10% past its threshold (hysteresis).
 // Minds think for everyone, a few each frame. pxPerM: the viewport's height over 2 tan(fov / 2) (600 px, 45 deg).
-export const LOD_DEFAULTS = Object.freeze({ nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 48, maxBand: 400 })
+export const LOD_DEFAULTS = Object.freeze({ nearPx: 110, midPx: 36, farPx: 12, dotPx: 0.8, budgetMs: 2.5, secondary: 48, maxBand: 400, bodies: 12 })
 export const PX_PER_M = 600 / (2 * Math.tan((22.5 * Math.PI) / 180))
 const RANK = { near: 0, mid: 1, far: 2, dot: 3, hidden: 4 }
 const LEVEL = ['near', 'mid', 'far', 'dot', 'hidden']
@@ -511,6 +512,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
     const t0 = performance.now()
     dt = min(max(dt, 0), 0.1)
     t += dt
+    frameDt = dt
+    bodiesMade = 0
     if (!hourAt) simClock = (simClock + dt * hoursPerSecond) % 24
     const hour = hourAt ? hourAt(t) : simClock
     let simDt = (hour - lastHour + 24) % 24
@@ -720,6 +723,8 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       if (!skip) {
         const tb = performance.now()
         pose(p, p.lod === 'near')
+        if (p.lod === 'near') nearBody(p)
+        else p.nearBody = null
         bandMs += performance.now() - tb
       } else if (p.lastPose >= 0) {
         // a frame without a new pose: the last pose carried with the body (a pose left where it was made shakes the
@@ -734,10 +739,20 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         p.poseY = p.y
         p.poseZ = p.z
       }
+      if (p.lod !== 'near') p.nearBody = null
       if (p.lod === 'near' && p.slot < 0) claim(p)
       if (p.lod !== 'near' && p.slot >= 0) release(p)
     }
     stats.poseMs = performance.now() - tp
+    // the near people with a body next frame: the L.bodies largest on screen (the near people drawn live; body.js
+    // sdfSlots), so a crowded near band costs at most that many anatomies
+    nearList.length = 0
+    for (const p of people) if (p.lod === 'near') nearList.push(p)
+    const cap = L.bodies ?? 12
+    if (nearList.length > cap) nearList.sort((a, b) => b.px - a.px)
+    for (let i = 0; i < nearList.length; i++) nearList[i].bodyWanted = i < cap
+    stats.bodies = 0
+    for (const p of people) if (p.nearBody) stats.bodies++
 
     // ---- secondary motion and props ----
     const tf = performance.now()
@@ -1119,6 +1134,35 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
   }
   const poseState = {}
   const stumbleLocal = [0, 0]
+  let frameDt = 1 / 60,
+    bodiesMade = 0
+  const nearList = []
+
+  // The near level on the shared body engine (person-body.js): the planner's pose (gait.js, just written) is the
+  // goal; the person's anatomy moves the limbs to it (bones, joint limits, muscles) and the pose becomes what the
+  // bones did. A body is made when a person comes near (at most two a frame: 0.3 to 1.6 ms each) and dropped when
+  // they leave; until it is made the planner's pose stands. Record: docs/people-body-20261216.md.
+  function nearBody(p) {
+    if (!p.bodyWanted) {
+      p.nearBody = null
+      return
+    }
+    if (!p.nearBody) {
+      if (bodiesMade >= 2 || !(frameDt > 0)) return
+      bodiesMade++
+      p.nearBody = createPersonBody(p.body)
+    }
+    const s = poseState
+    p.headYaw = p.nearBody.update(p.pose, { dt: frameDt, speed: p.speed, lookYaw: s.lookYaw, lookPitch: s.lookPitch })
+    const L2 = p.pose, W = p.world
+    const hx = sin(p.heading), hz = cos(p.heading)
+    for (let j = 0; j < JOINT_COUNT; j++) {
+      const lx = L2[j * 3], ly = L2[j * 3 + 1], lz = L2[j * 3 + 2]
+      W[j * 3] = p.x + lx * hz + lz * hx
+      W[j * 3 + 1] = p.y + ly
+      W[j * 3 + 2] = p.z - lx * hx + lz * hz
+    }
+  }
 
   // ---- the tools ----
   function find(q) {
