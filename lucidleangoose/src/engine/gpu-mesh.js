@@ -47,6 +47,8 @@ struct Shadow { vp:mat4x4f, params:vec4f, more:vec4f }
 struct Vertex {
   @location(0) pos:vec3f, @location(1) normal:vec3f, @location(2) color:vec4f, @location(3) uv:vec2f,
   @location(4) wall:vec4f, @location(5) panel:vec4f, @location(6) joints:vec4f, @location(7) weights:vec4f,
+}
+struct Instance {
   @location(8) a:vec4f, @location(9) b:vec4f, @location(10) c:vec4f, @location(11) d:vec4f,
   @location(12) instanceColor:vec4f
 }
@@ -58,22 +60,33 @@ struct Vary {
 // People (kind 29): a colour in the low 16 bits of an exact f32 (5-6-5), a byte above them.
 fn crowd565(x:f32)->vec3f{let v=u32(x)&65535u; return vec3f(f32(v>>11u)/31.,f32((v>>5u)&63u)/63.,f32(v&31u)/31.);}
 fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
-@vertex fn vs(i:Vertex)->Vary {
-  var m=draw.model*mat4x4f(i.a,i.b,i.c,i.d);
+// Static batches and skeletons use different entry points. Share one storage
+// binding so the common path needs neither a dummy table nor an extra read.
+@group(0) @binding(1) var<storage,read> rows:array<Instance>;
+@vertex fn vs(i:Vertex, row:Instance)->Vary {
+  var m=draw.model*mat4x4f(row.a,row.b,row.c,row.d);
+  if(draw.params.z>0.){
+    let j=vec4u(i.joints); let w=i.weights;
+    m=m*(bones[j.x]*w.x+bones[j.y]*w.y+bones[j.z]*w.z+bones[j.w]*w.w);
+  }
+  return surface(i,row,m);
+}
+@vertex fn vsRows(i:Vertex, @location(8) id:u32)->Vary {
+  let row=rows[id];
+  return surface(i,row,draw.model*mat4x4f(row.a,row.b,row.c,row.d));
+}
+fn surface(i:Vertex, row:Instance, model:mat4x4f)->Vary {
+  var m=model;
   var pos=i.pos;
   if(u32(draw.emissionKind.w)==28u && draw.glow.x>0.){
     // Wind in a tree (moglob-trees.js): the crown sways about the trunk's foot
     // (form metres), each tree on its own phase, the leaves flutter on top.
     let t=draw.eyeTime.w;
-    let ph=dot(i.d.xz,vec2f(.0131,.0173))*6.283;
+    let ph=dot(row.d.xz,vec2f(.0131,.0173))*6.283;
     let h=max(0.,pos.y-1.6);
     let sway=draw.glow.x*h*h*(sin(t*1.1+ph)+.35*sin(t*2.7+ph*1.7));
     let flutter=draw.glow.x*h*.9*sin(t*5.3+dot(pos,vec3f(3.1,2.3,2.7)));
     pos+=vec3f(.8*sway+flutter,0.,.45*sway-.7*flutter);
-  }
-  if(draw.params.z>0.){
-    let j=vec4u(i.joints); let w=i.weights;
-    m=m*(bones[j.x]*w.x+bones[j.y]*w.y+bones[j.z]*w.z+bones[j.w]*w.w);
   }
   var nrm=i.normal;
   var crowdTint=vec4f(0.);
@@ -82,14 +95,14 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     // People drawn far (characters/body.js): a mesh baked from the person's SDF (person-field.js), posed here
     // from the gait phase. The instance's bottom row and colour carry the palette (5-6-5 bits) and a byte each:
     // phase, walk, feature flags, fade, lope. wall: the part's pivot and part; panel: colour slot, feature.
-    m=draw.model*mat4x4f(vec4f(i.a.xyz,0.),vec4f(i.b.xyz,0.),vec4f(i.c.xyz,0.),vec4f(i.d.xyz,1.));
-    let ic=i.instanceColor;
+    m=draw.model*mat4x4f(vec4f(row.a.xyz,0.),vec4f(row.b.xyz,0.),vec4f(row.c.xyz,0.),vec4f(row.d.xyz,1.));
+    let ic=row.instanceColor;
     let phase=crowdByte(ic.x)/255.;
     let walk=crowdByte(ic.y)/255.;
     // feature flags: the low byte with the lower colour, the next two with the coat and hat colours
-    let flags=u32(crowdByte(ic.z))|(u32(crowdByte(i.b.w))<<8u)|(u32(crowdByte(i.c.w))<<16u);
+    let flags=u32(crowdByte(ic.z))|(u32(crowdByte(row.b.w))<<8u)|(u32(crowdByte(row.c.w))<<16u);
     crowdFade=crowdByte(ic.w);
-    let lope=crowdByte(i.a.w)/255.;
+    let lope=crowdByte(row.a.w)/255.;
     let part=u32(i.wall.w+.5);
     let pv=i.wall.xyz;
     let feature=u32(i.panel.y+.5);
@@ -119,8 +132,8 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     let slot=u32(i.panel.x+.5);
     var rgb=vec3f(.55,.4,.24);
     if(slot==0u){rgb=crowd565(ic.x);}else if(slot==1u){rgb=crowd565(ic.y);}else if(slot==2u){rgb=crowd565(ic.z);}
-    else if(slot==3u){rgb=crowd565(ic.w);}else if(slot==4u){rgb=crowd565(i.a.w);}else if(slot==5u){rgb=crowd565(i.b.w);}
-    else if(slot==6u || slot==9u){rgb=crowd565(i.c.w);}else if(slot==7u){rgb=vec3f(.05,.08,.1);}
+    else if(slot==3u){rgb=crowd565(ic.w);}else if(slot==4u){rgb=crowd565(row.a.w);}else if(slot==5u){rgb=crowd565(row.b.w);}
+    else if(slot==6u || slot==9u){rgb=crowd565(row.c.w);}else if(slot==7u){rgb=vec3f(.05,.08,.1);}
     else if(slot==10u){rgb=vec3f(.6,.62,.58);}
     crowdTint=vec4f(rgb,1.);
   }
@@ -131,7 +144,7 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   o.wp=(m*vec4f(pos,1.)).xyz;
   o.pos=draw.vp*vec4f(o.wp,1.);
   o.local=i.pos;
-  o.tint=draw.tint*i.instanceColor*select(vec4f(1.),i.color,draw.mask.x>0.);
+  o.tint=draw.tint*row.instanceColor*select(vec4f(1.),i.color,draw.mask.x>0.);
   o.uv=vec2f(i.uv.x,select(i.uv.y,1.-i.uv.y,draw.mask.y>0.));
   o.wall=i.wall;
   o.panel=i.panel;
@@ -144,7 +157,7 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
   if(u32(draw.emissionKind.w)==7u){
     // Drift's organic tower (gpu-facade.js ldnDriftOrganic): the life code, its centre, metres a local unit
     let ctr=m[3].xyz+draw.origin.xyz;
-    o.wall=vec4f(i.instanceColor.w,ctr.x,ctr.z,length(b)*10.);
+    o.wall=vec4f(row.instanceColor.w,ctr.x,ctr.z,length(b)*10.);
     o.tint.w=draw.tint.w;
   }
   if(u32(draw.emissionKind.w)==5u){
@@ -153,25 +166,25 @@ fn crowdByte(x:f32)->f32{return f32((u32(x)>>16u)&255u);}
     // rounded rectangle's perimeter over 32 columns, scene.wgsl cellHL)
     let wx=length(a)*5.; let wz=length(c)*5.;
     let ctr=m[3].xyz+draw.origin.xyz;
-    o.wall=vec4f(i.instanceColor.w,ctr.x,ctr.z,max(.8,(4.*(wx+wz)-1.717*.85*min(wx,wz))/32.));
+    o.wall=vec4f(row.instanceColor.w,ctr.x,ctr.z,max(.8,(4.*(wx+wz)-1.717*.85*min(wx,wz))/32.));
     o.tint.w=draw.tint.w;
   }
   // Night windows from data (kind 0 with a gain; fragment buildingNight): wall gets
   // metres about the building's foot, panel the building's record (night-windows.js
   // nightRecord: floors, floor height cm, (base + 100 m) dm, use code + 32 seed).
   if(u32(draw.emissionKind.w)==0u && draw.haze.w>0.){
-    let hgt=length(i.b.xyz);
+    let hgt=length(row.b.xyz);
     if(i.panel.x>0.){
       o.wall=vec4f(i.pos.x,i.pos.y-(.1*i.panel.z-100.),i.pos.z,1.);
-    }else if(abs(hgt-1.)>1e-4 || dot(i.d.xyz,i.d.xyz)>0.){
+    }else if(abs(hgt-1.)>1e-4 || dot(row.d.xyz,row.d.xyz)>0.){
       // Moglob compact boxes (moglob-compact.js): a unit box per building from its
       // foot (ground - drop_m 3) up; height and place from the instance. Floors of
       // the cells' storey_m (3 m): the cells' heights from building:levels or
       // Overture num_floors are floors x 3 m, so these give their floor count.
       let H=max(hgt-3.,1.);
       let fl=max(1.,round(H/3.));
-      o.panel=vec4f(fl,100.*H/fl,1000.,32.*floor(1024.*ldnHash(floor(i.d.xz*.5)+vec2f(.37,.71))));
-      o.wall=vec4f(i.pos.x*length(i.a.xyz),i.pos.y*hgt-3.,i.pos.z*length(i.c.xyz),1.);
+      o.panel=vec4f(fl,100.*H/fl,1000.,32.*floor(1024.*ldnHash(floor(row.d.xz*.5)+vec2f(.37,.71))));
+      o.wall=vec4f(i.pos.x*length(row.a.xyz),i.pos.y*hgt-3.,i.pos.z*length(row.c.xyz),1.);
     }else{
       o.wall=vec4f(i.pos,0.);
     }
@@ -752,6 +765,10 @@ function layout(sizes, location, stepMode = 'vertex') {
 }
 const sizes = [3, 3, 4, 2, 4, 4, 4, 4]
 const buffers = [layout(sizes, 0), layout([4, 4, 4, 4, 4], 8, 'instance')]
+const idBuffer = {
+  arrayStride: 4, stepMode: 'instance', attributes: [{ shaderLocation: 8, format: 'uint32', offset: 0 }],
+}
+const rowBuffers = [buffers[0], idBuffer]
 const identity = new Matrix4()
 const white = new Color(1, 1, 1)
 
@@ -791,11 +808,12 @@ export function createMeshGPU(device, format, depthFormat) {
   const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [bindings, shadowLayout] })
   // Shadow casters: the vertex stage only, into a depth map in the engine's convention (depth.js).
   const casterPipelines = []
-  function caster(cut) {
-    return (casterPipelines[cut ? 1 : 0] ??= device.createRenderPipeline({
+  const vertex = indexed => indexed ? { module, entryPoint: 'vsRows', buffers: rowBuffers } : { module, entryPoint: 'vs', buffers }
+  function caster(cut, indexed) {
+    return (casterPipelines[(cut ? 1 : 0) + (indexed ? 2 : 0)] ??= device.createRenderPipeline({
       label: 'Meridian • sun shadow casters' + (cut ? ', cut out' : ''),
       layout: device.createPipelineLayout({ bindGroupLayouts: [bindings] }),
-      vertex: { module, entryPoint: 'vs', buffers },
+      vertex: vertex(indexed),
       ...(cut && { fragment: { module, entryPoint: 'casterCut', targets: [] } }),
       primitive: { topology: 'triangle-list', cullMode: 'none' },
       depthStencil: {
@@ -808,9 +826,9 @@ export function createMeshGPU(device, format, depthFormat) {
       },
     }))
   }
-  function pipeline(m) {
+  function pipeline(m, indexed) {
     const mode = m.blending === AdditiveBlending ? 'add' : m.transparent ? 'alpha' : 'solid'
-    const key = mode + m.depthWrite + m.depthTest
+    const key = mode + m.depthWrite + m.depthTest + (indexed ? ' rows' : '')
     if (!pipelines.has(key)) {
       const blend =
         mode === 'solid'
@@ -827,7 +845,7 @@ export function createMeshGPU(device, format, depthFormat) {
         device.createRenderPipeline({
           label: 'Meridian • ' + key,
           layout: pipelineLayout,
-          vertex: { module, entryPoint: 'vs', buffers },
+          vertex: vertex(indexed),
           fragment: { module, entryPoint: 'fs', targets: [{ format, blend }] },
           primitive: { topology: 'triangle-list' },
           depthStencil: {
@@ -1135,6 +1153,31 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return rec.instance
   }
+  function packInstance(data, offset, m, c, i) {
+    for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
+    data[offset++] = c ? c.getX(i) : 1
+    data[offset++] = c ? c.getY(i) : 1
+    data[offset++] = c ? c.getZ(i) : 1
+    data[offset++] = c && c.itemSize > 3 ? c.getW(i) : 1
+    return offset
+  }
+  // Large static batches keep one source table across eye, mirror and sun.
+  // Each view streams only the ordered indices. Even coplanar tinted faces
+  // then see the same depth ties as the original 80-byte vertex records.
+  function instanceRows(mesh, owner) {
+    const m = mesh.instanceMatrix, c = mesh.instanceColor
+    if (owner.rowMatrix !== m || owner.matrixVersion !== m.version ||
+        owner.rowColor !== c || owner.colorVersion !== c?.version) {
+      const data = new Float32Array(m.count * 20)
+      for (let i = 0; i < m.count; i++) packInstance(data, i * 20, m, c, i)
+      upload(owner, 'rows', GPUBufferUsage.STORAGE, data, mesh)
+      owner.rowMatrix = m
+      owner.rowColor = c
+      owner.matrixVersion = m.version
+      owner.colorVersion = c?.version
+    }
+    return owner.rows
+  }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
@@ -1145,14 +1188,16 @@ export function createMeshGPU(device, format, depthFormat) {
     const largeBatch = (view.economy === true || mesh.userData.cullInstances === true) && mesh.count >= 128
     const cull = view.shadowCaster ? mesh.count >= 16 : mesh.frustumCulled && (maxDistance < Infinity || largeBatch)
     if (cull) localVP.multiplyMatrices(view.cullVP ?? view.vp, mesh.matrixWorld)
-    const unordered = cull && !c && maxDistance === Infinity && mesh.geometry.userData.unorderedInstances === true &&
+    const indexed = cull && mesh.userData.staticInstances === true && !mesh.isSkinnedMesh &&
+      !mesh.userData.partial && m.count * 80 <= device.limits.maxStorageBufferBindingSize
+    const unordered = !indexed && cull && !c && maxDistance === Infinity && mesh.geometry.userData.unorderedInstances === true &&
       !mesh.material.transparent && mesh.material.depthTest && mesh.material.depthWrite
     const sameMatrix = rec.matrix === m && rec.matrixVersion === m.version
     const sameColor = rec.color === c && rec.colorVersion === c?.version
     if (
       rec.instance &&
       sameMatrix && sameColor &&
-      rec.cull === cull && rec.sourceCount === mesh.count && rec.unordered === unordered &&
+      rec.cull === cull && rec.sourceCount === mesh.count && rec.unordered === unordered && rec.indexed === indexed &&
       (!cull || (rec.vp.equals(localVP) && rec.maxDistance === maxDistance &&
         (maxDistance === Infinity || rec.eye.equals(view.eye))))
     )
@@ -1165,7 +1210,12 @@ export function createMeshGPU(device, format, depthFormat) {
       rec.maxDistance = maxDistance
       if (rec.slot?.length !== m.count) rec.slot = new Uint32Array(m.count)
     }
-    if (rec.data?.length !== m.count * 20) rec.data = new Float32Array(m.count * 20)
+    const stride = indexed ? 1 : 20
+    if (rec.indexed !== indexed || rec.data?.length !== m.count * stride) {
+      rec.indexed = indexed
+      rec.data = indexed ? new Uint32Array(m.count) : new Float32Array(m.count * stride)
+      rec.slot?.fill(0)
+    }
     const data = rec.data
     let offset = 0
     // mesh.count: a merged batch keeps spare capacity past it (mesh-batch.js).
@@ -1235,7 +1285,7 @@ export function createMeshGPU(device, format, depthFormat) {
           continue
         }
         if (rec.slot[i] === offset + 1) {
-          offset += 20
+          offset += stride
           continue
         }
         rec.slot[i] = offset + 1
@@ -1245,16 +1295,13 @@ export function createMeshGPU(device, format, depthFormat) {
         gapStart = end
         gapEnd = offset
       }
-      end = offset + 20
-      for (let j = 0; j < 16; j++) data[offset++] = m.array[16 * i + j]
-      data[offset++] = c ? c.getX(i) : 1
-      data[offset++] = c ? c.getY(i) : 1
-      data[offset++] = c ? c.getZ(i) : 1
-      data[offset++] = c && c.itemSize > 3 ? c.getW(i) : 1
+      end = offset + stride
+      if (indexed) data[offset++] = i
+      else offset = packInstance(data, offset, m, c, i)
     }
     rec.cull = cull
     rec.sourceCount = mesh.count
-    rec.visibleCount = offset / 20
+    rec.visibleCount = offset / stride
     rec.matrix = m
     rec.color = c
     rec.matrixVersion = m.version
@@ -1513,7 +1560,7 @@ export function createMeshGPU(device, format, depthFormat) {
       const instancesGPU = instances(mesh, obj, view)
       const n = mesh.isInstancedMesh ? (obj.cull ? obj.visibleCount : mesh.count) : 1
       if (!n) continue
-      const bones = boneBuffer(mesh, obj)
+      const bones = obj.indexed ? instanceRows(mesh, owner) : boneBuffer(mesh, obj)
       const kind = kindOf(mesh, m),
         u = m.uniforms
       const customMap = facadeMap(mesh, m) ?? u?.pores?.value ?? u?.grain?.value
@@ -1611,7 +1658,7 @@ export function createMeshGPU(device, format, depthFormat) {
         state = { sampled, bones, group, uniform, skyView, ground }
         obj.groups.set(stateKey, state)
       } else device.queue.writeBuffer(state.uniform, 0, values)
-      const p = shadowing ? caster(m.alphaTest > 0) : pipeline(m)
+      const p = shadowing ? caster(m.alphaTest > 0, obj.indexed) : pipeline(m, obj.indexed)
       if (last !== p) pass.setPipeline(p)
       last = p
       // Draw attribution for scripts/draw-breakdown.mjs (unset in normal use).

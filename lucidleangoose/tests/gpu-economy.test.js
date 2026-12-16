@@ -26,6 +26,7 @@ function recording(t) {
   const calls = []
   const writes = []
   const instances = []
+  const tableWrites = []
   const noop = () => {}
   const pass = {
     setPipeline(p) {
@@ -63,6 +64,8 @@ function recording(t) {
       writeTexture: noop,
       writeBuffer(buffer, offset, data, from = 0, count = data.length) {
         writes.push({ size: buffer.size, offset, from, count })
+        if (buffer.label?.startsWith('Mesh rows')) tableWrites.push(buffer)
+        if (data instanceof Uint32Array) new Uint32Array(buffer.data.buffer).set(data.subarray(from, from + count), offset / 4)
         if (data instanceof Float32Array) buffer.data.set(data.subarray(from, from + count), offset / 4)
       },
     },
@@ -101,7 +104,7 @@ function recording(t) {
     preset: { surface: 0, sun: [1, 1, 1], river: true },
   }
   function render(economy) {
-    calls.length = writes.length = instances.length = 0
+    calls.length = writes.length = instances.length = tableWrites.length = 0
     camera.updateMatrixWorld()
     view.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     view.economy = economy
@@ -110,7 +113,7 @@ function recording(t) {
     renderer.finish(pass, view)
     return calls
   }
-  return { render, water, camera, scene, view, writes, instances }
+  return { render, water, camera, scene, view, writes, instances, tableWrites }
 }
 test('Economy retains sky and water, drops the mirror and restores it on a quality change', (t) => {
   const { render, water, view } = recording(t)
@@ -233,6 +236,53 @@ test('A new batch uploads only its visible prefix, shifted slots stay in order a
   mesh.frustumCulled = true
   check(1, 128, [128 * 80])
   check(1, 128, [])
+})
+
+test('Static rows keep overlapping faces in author order and stream one word per visible instance', (t) => {
+  const { render, water, camera, scene, writes, instances, tableWrites } = recording(t)
+  water.visible = false
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 256)
+  mesh.userData.staticInstances = true
+  mesh.name = 'Rails'
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(256 * 4), 4)
+  scene.add(mesh)
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.setMatrixAt(i, new Matrix4().makeRotationY(0.7).setPosition(0, 0, i % 2 ? -40 : 40))
+    mesh.instanceColor.setXYZW(i, i, i / 256, 0.1, 1)
+  }
+  let table
+  function check(ids, rowWrites, idWords) {
+    const draws = render(true).filter(([, vertices]) => vertices === 36)
+    assert.equal(draws.length, 1)
+    assert.equal(draws[0][2], ids.length)
+    assert.equal(tableWrites.length, rowWrites)
+    if (tableWrites.length) table = tableWrites[0]
+    const { buffer } = instances[0]
+    assert.equal(buffer.size, 256 * 4)
+    assert.equal(writes.filter(w => w.size === buffer.size).reduce((s, w) => s + w.count, 0), idWords)
+    assert.deepEqual([...new Uint32Array(buffer.data.buffer, 0, ids.length)], ids)
+    for (const i of ids) {
+      assert.deepEqual(table.data.subarray(20 * i, 20 * i + 16), mesh.instanceMatrix.array.subarray(16 * i, 16 * i + 16))
+      assert.deepEqual(table.data.subarray(20 * i + 16, 20 * i + 20), mesh.instanceColor.array.subarray(4 * i, 4 * i + 4))
+    }
+  }
+  const even = Array.from({ length: 128 }, (_, i) => i * 2)
+  const odd = even.map(i => i + 1)
+  check(odd, 1, 128)
+  check(odd, 0, 0)
+  camera.rotation.y = Math.PI
+  check(even, 0, 128)
+  mesh.instanceColor.setW(0, 0.25)
+  mesh.instanceColor.needsUpdate = true
+  check(even, 1, 128)
+  mesh.setMatrixAt(1, new Matrix4().makeTranslation(0, 0, 40))
+  mesh.instanceMatrix.needsUpdate = true
+  check([0, 1, ...even.slice(1)], 1, 129)
+  mesh.userData.staticInstances = false
+  render(true)
+  assert.equal(instances[0].buffer.size, 256 * 80)
+  mesh.userData.staticInstances = true
+  check([0, 1, ...even.slice(1)], 0, 129)
 })
 
 test('A changed street detail distance takes effect with a fixed camera and a scaled batch', (t) => {

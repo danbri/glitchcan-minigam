@@ -199,6 +199,7 @@ function batches(root, data, rooftops, maxDistance) {
       if (!rows.length) continue
       const mesh = new T.InstancedMesh(geometry, material, rows.length)
       mesh.name = name
+      if (rows === boxes) mesh.userData.staticInstances = true
       if (maxDistance) mesh.userData.maxDistance = maxDistance
       // Flat on the ground or a roof: from the water mirror's camera, below, the
       // surface under it hides it, so the reflection pass skips it (gpu-mesh.js).
