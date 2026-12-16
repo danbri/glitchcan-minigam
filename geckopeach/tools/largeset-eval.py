@@ -26,7 +26,8 @@ sys.path.insert(0, os.path.join(ROOT, 'geckopeach'))
 from harness import text  # noqa: E402
 
 OUT = os.path.join(ROOT, 'geckopeach', 'research', 'largeset-20261216')
-ENGINES = [('8c2faeed', 'fricatives, glides'), ('86eff23a', 'voice source'), ('cffbff89', 'tube losses')]
+ENGINES = [('8c2faeed', 'fricatives, glides'), ('86eff23a', 'voice source'), ('cffbff89', 'tube losses'),
+           ('0c86691e', 'consonants')]
 VOICES = ('man', 'woman')
 
 

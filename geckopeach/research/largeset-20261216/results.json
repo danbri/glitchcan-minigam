@@ -1,0 +1,192 @@
+{
+ "sentences": "sentences.json (Harvard lists 4, 7-20; 150 sentences)",
+ "engines": [
+  [
+   "8c2faeed",
+   "fricatives, glides"
+  ],
+  [
+   "86eff23a",
+   "voice source"
+  ],
+  [
+   "cffbff89",
+   "tube losses"
+  ],
+  [
+   "0c86691e",
+   "consonants"
+  ]
+ ],
+ "bootstrap": "2000 sentence resamples, seed 0, corpus-WER difference",
+ "cells": [
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 9.65,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 9.74,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 9.05,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 8.2,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 12.72,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "86eff23a",
+   "label": "voice source",
+   "wer": 13.41,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "cffbff89",
+   "label": "tube losses",
+   "wer": 12.81,
+   "n": 150
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "engine": "0c86691e",
+   "label": "consonants",
+   "wer": 13.07,
+   "n": 150
+  },
+  {
+   "judge": "whisper-small",
+   "cond": "clean",
+   "voice": "man",
+   "engine": "8c2faeed",
+   "label": "fricatives, glides",
+   "wer": 18.62,
+   "n": 150
+  }
+ ],
+ "diffs": [
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": 0.09,
+   "se": 0.66,
+   "z": 0.13,
+   "worse_sent": 16,
+   "better_sent": 14
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -0.68,
+   "se": 0.55,
+   "z": -1.24,
+   "worse_sent": 10,
+   "better_sent": 17
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "man",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": -0.85,
+   "se": 0.74,
+   "z": -1.16,
+   "worse_sent": 17,
+   "better_sent": 25
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "from": "8c2faeed",
+   "to": "86eff23a",
+   "change": "voice source",
+   "diff": 0.68,
+   "se": 0.81,
+   "z": 0.85,
+   "worse_sent": 16,
+   "better_sent": 13
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "from": "86eff23a",
+   "to": "cffbff89",
+   "change": "tube losses",
+   "diff": -0.6,
+   "se": 0.69,
+   "z": -0.86,
+   "worse_sent": 13,
+   "better_sent": 22
+  },
+  {
+   "judge": "parakeet-tdt",
+   "cond": "clean",
+   "voice": "woman",
+   "from": "cffbff89",
+   "to": "0c86691e",
+   "change": "consonants",
+   "diff": 0.26,
+   "se": 0.67,
+   "z": 0.39,
+   "worse_sent": 16,
+   "better_sent": 13
+  }
+ ],
+ "summary": [
+  {
+   "voice": "man",
+   "change": "voice source",
+   "cells": 1,
+   "mean_diff": 0.09,
+   "worst_z": 0.13,
+   "cells_worse_2se": 
