@@ -498,7 +498,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     }
     // numbers only in these fields (NaN for none: a field that holds null and numbers boxes every number it stores)
     for (const j of joints) Object.assign(j, { stance: NaN, held: NaN, ff: 0, cpg: 0, ffCap: 0, ffCapN: 0 })
-    for (const l of limbs) Object.assign(l, { pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false })
+    for (const l of limbs) Object.assign(l, { pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false, last: 0, wait: 0 })
     solveOpts.retract ??= 0
   }
   const colTmp = [0, 0, 0], colAx = [0, 0, 0], rTmp = [0, 0, 0]
@@ -995,7 +995,9 @@ export function createAnatomy(body, { soft = null } = {}) {
       // m.gain (optional, default 1): this muscle's tone and reflexes in activation, so that a stronger muscle can keep
       // the stiffness its reflex loop was tuned with (its feed-forward still uses all of its strength)
       const g = m.gain
-      m.u = clamp01(g * body.tone + burst + g * body.reflex * (st ? solveOpts.reflex ?? 1 : 1) * stretch + g * body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
+      // (o.reflex scales a holding limb's reflexes; a swinging limb on the planner's set points takes o.swingReflex)
+      const rs = !st ? 1 : j.limb?.stanceOn || solveOpts.swingReflex == null ? solveOpts.reflex ?? 1 : solveOpts.swingReflex
+      m.u = clamp01(g * body.tone + burst + g * body.reflex * rs * stretch + g * body.reflexRate * (st ? solveOpts.reflexRate ?? 1 : 1) * m.lv)
     }
   }
   function muscleForces(h) {
@@ -1037,15 +1039,18 @@ export function createAnatomy(body, { soft = null } = {}) {
     let z
     if (u < c) z = z0 + v0 * u
     else {
+      // (o.liftMatch scales the ground's velocity at lift-off: a fast gait's foot is at the end of its reach there
+      // and cannot follow the ground further back)
       const w = (u - c) / (1 - c), w2 = w * w, w3 = w2 * w, m = v0 * (1 - c), p0 = z0 + v0 * c
-      z = (2 * w3 - 3 * w2 + 1) * p0 + (w3 - 2 * w2 + w) * m + (-2 * w3 + 3 * w2) * z1 + (w3 - w2) * m
+      z = (2 * w3 - 3 * w2 + 1) * p0 + (w3 - 2 * w2 + w) * m * (o.liftMatch ?? 1) + (-2 * w3 + 3 * w2) * z1 + (w3 - w2) * m
     }
     const u2 = u * u
     const x = sw.x + (trunk.x + limb.neutral[0] - sw.x) * (u2 * (3 - 2 * u))
     const H = max(o.liftMin * stanceSpan, min(o.liftMax * stanceSpan, o.lift * S))
     // the lift: up to H by `peak` of the swing (sin), down again by its end (cos): early, so the end clears first
     const a = o.peak
-    const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a))))
+    // (an end whose clock waits for the ground reaches down: o.touch.down of the span per second of waiting)
+    const y = (limb.radius ?? 0.6) + limb.support + H * (u < a ? sin((PI / 2) * (u / a)) : cos((PI / 2) * ((u - a) / (1 - a)))) - (o.touch ? o.touch.down * stanceSpan * limb.wait : 0)
     // actor frame to the trunk's (trunkToActor inverted)
     let ax = x - trunk.x, ay = y - trunk.y, az = z - trunk.z
     const cr = cos(-trunk.roll), sr = sin(-trunk.roll)
@@ -1076,8 +1081,19 @@ export function createAnatomy(body, { soft = null } = {}) {
   let supportNow = 1
   function solvedSubstep(h, speed, free, force, lean) {
     let holding = 0
+    const tr = solveOpts.touch
     for (const l of limbs) {
       limbStepSolved(l, h, speed)
+      if (tr && level >= 0.1) {
+        // the gait clock follows the ground (Ekeberg and Pearson 2005): a swinging end that lands after `at` of its
+        // swing starts its stance now; an end that should be down but is not holds its clock at the swing's end
+        // (at most `wait` s) and keeps reaching for the ground, so it is not handed to the stance command in the air
+        const D = gait.duty
+        if (l.phase >= D && l.contact && (l.phase - D) / (1 - D) > tr.at) (l.phase = 0), (l.wait = 0)
+        else if (l.phase < D && !l.contact && l.last >= D && l.wait < tr.wait) (l.phase = l.last), (l.wait += h)
+        else if (l.contact || l.phase < D) l.wait = 0
+        l.last = l.phase
+      }
       // a touchdown late in the swing is taken: the limb holds from then on (it does not lift again before its stance)
       const late = l.phase >= gait.duty && (l.phase - gait.duty) / (1 - gait.duty) > (solveOpts.accept ?? 2)
       l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1 || late)
@@ -1109,6 +1125,13 @@ export function createAnatomy(body, { soft = null } = {}) {
       } else if (solveOpts.swing && level >= 0.1 && l.phase >= gait.duty) {
         if (!l.sw) l.sw = { x: l.end[0], z: l.end[2] }
         swingTargets(l, speed)
+        // (o.swingServo, Hz: the swing's feed-forward, the chain's gravity load and a joint servo toward the planned
+        // set point, given to the muscles that can turn the joint that way; without it the reflexes alone lag the plan)
+        const fs = solveOpts.swingServo
+        if (fs) {
+          const w = 2 * PI * fs
+          for (const j of l.cj) j.ff = -j.external + j.inertia * (w * w * (j.stance - j.angle) - 2 * w * j.rate)
+        }
       } else for (const j of l.cj) j.stance = NaN
       // a free limb's joints: extra viscosity (o.swingDamping times the joint damping), against the reflex loop's
       // ringing in the swing
