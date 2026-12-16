@@ -23,7 +23,7 @@ SDF people, the market, the lope, the cross-fade and the spread rebuild). This f
   Compare with a build of an earlier commit, never with a runtime flag. A count (`?crowd=<n>`) is fine.
 - Levels by height on screen in CSS pixels (`nearPx`, `midPx`, `farPx`, `dotPx`; 10 % hysteresis): near (full
   pose, feet on ground, XPBD hem and bag, avoidance; live SDF, 28 primitives), mid (full pose; live SDF, 18), far
-  (468-triangle bake, moves every 4th frame), dot (102-triangle bake, every 16th), hidden. The live slots are
+  (456-triangle street bake, moves every 4th frame), dot (114-triangle street bake, every 16th), hidden. The live slots are
   capped per tier (`sdfSlots`: 12 + 32 desktop, 4 + 12 Quest and phone); the rest drop a level. Four people draws
   whatever the count. A level change cross-fades for `FADE` (0.35 s) with a dither on object-space position.
 - The budget (`lod.budgetMs`) and the cap (`lod.maxBand`) act on the near band only: `stats.bandMs` = poses +
@@ -156,7 +156,7 @@ so people walk round the giant's hands and feet and under his belly). Record and
   the colour's z byte (bits 0-7), the coat slot's spare byte (8-15) and the hat slot's (16-23). A new part bit must
   fit there or the far levels draw it on everyone.
 - **One bake for every kind was 1,848 triangles far.** Two bake groups (`BAKE_GROUPS`: people, robot) with cheaper
-  torus rings bring it to 744 and 876; only groups with people get a mesh, so Earth draws one group a level.
+  torus rings brought it to 744 and 876 at that stage. See the current counts below.
 - **Room crowds are their own small character systems** (`roomCrowd` in titan-crowd.js): clock fixed at evening,
   updated and drawn only with the eye within about 45 m. The rooms' floors are wider than `TITAN_ROOMS.hw` (booth
   benches): use `ROOM_FLOORS`.
@@ -343,3 +343,14 @@ Test: `tests/person-body.test.js`.
 - Check both the catch and slip. In 42 fast walks, mean catch share fell from 2.88% to 0.31% but at
   1.4 times pace the median of the slip medians went from 34 to 42 mm. See
   `docs/people-fast-walk-20261216.md`. Pass the same phase and sit weight to the body and the planner.
+
+## Street outfits and shadows · 16 December 2026
+
+A feature absent from a person's clothes still costs submitted geometry if its triangles collapse at
+the pivot in the vertex shader. Count those triangles in each pass, including shadow. The ordinary
+street bake uses 456 triangles far and 114 at dot. A group with any additional feature uses the full
+people bake at 804 and 150. Robots use 984 and 216. Each bake comes from the mid field program.
+Keep a fixed set of shared variants. Check the full group when adding a new kind or feature. Run
+`node --test --test-isolation=none tests/{crowd-sdf,drift-crowd,crowds}.test.js` and repeat the
+[street census](../../docs/street-budget-20261216.md#count-the-peak-casters). For foot control, compare
+[sole contact, heel and toe](../../docs/people-roll-20261216.md) separately at three frame rates.
