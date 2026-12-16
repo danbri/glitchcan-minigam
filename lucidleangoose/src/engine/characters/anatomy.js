@@ -1238,7 +1238,6 @@ export function createAnatomy(body, { soft = null } = {}) {
    */
   function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
     if (!(dt > 0)) return
-    readSegments()
     if (dr)
       for (const j of joints) {
         const a = dr.angle?.[j.name], g = dr.pd?.[j.name]
@@ -1253,6 +1252,7 @@ export function createAnatomy(body, { soft = null } = {}) {
     gPx = pivot ? pivot[0] : 0
     gPz = pivot ? pivot[1] : 0
     const t0 = performance.now()
+    readSegments()
     dt = min(dt, 0.1)
     const H = body.substeps
     const n = max(1, Math.ceil(dt / H))
