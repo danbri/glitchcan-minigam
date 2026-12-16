@@ -22,3 +22,8 @@ every voice. No envelope-only edit raises the engine.
 Section-dependent boundary-layer loss (ACOUSTIC.viscous, alpha = viscous / r; off by default; time domain equals the
 closed form, tools/eq.mjs spread 0.0000 dB): UTMOS22 man / woman: 0.0011 +0.05/+0.08; 0.003 +0.00/+0.10;
 0.003 with flat loss 0.9985 +0.06/+0.12; 0.006 -0.22/-0.01.
+More screens (UTMOS22 man / woman): viscous 0.002 + loss 0.9985 +0.08/+0.11; 0.0015 + 0.999 +0.06/+0.06;
+0.003 + 0.999 (V30h) +0.09/+0.13; 0.0025 + 0.999 +0.10/+0.11; 0.003 + 0.9995 +0.10/+0.12; 0.004 + 0.999 +0.06/+0.13;
+0.004 + 0.9985 +0.01/+0.11. Candidate V30h: check.mjs passes (crest 13.1/14.1 dB, 8.9% of a core). Burg B1-3 man
+70/115/191 (base 62/105/188, bdl 71/150/231), woman 89/139/164 (base 82/133/163, slt 116/196/292).
+WGSL copy (gpu-fit.js gsec) added; not yet run on Dawn.

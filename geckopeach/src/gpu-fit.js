@@ -44,7 +44,16 @@ const RAD_L: f32 = ${(ACOUSTIC.radScale * 8) / (3 * Math.PI ** 1.5 * SOUND_SPEED
 const SIDE_A: f32 = ${ACOUSTIC.sideArea};
 const SIDE_AT: u32 = ${sideJunction(n)}u;
 const SIDE_M2: f32 = ${2 * sideSections(n)};
+const VISC: f32 = ${ACOUSTIC.viscous || 0};
+const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
 ${warpWgsl(geom)}
+
+// Per-section loss (tract-core.js sectionLoss): flat loss times exp(-VISC dx / r).
+fn gsec(a: f32, g: f32) -> f32 {
+  if (VISC <= 0.0) { return g; }
+  let r = max(VISC_MIN_R, sqrt(max(0.0, a) / PI));
+  return g * exp(-VISC * (${SOUND_SPEED}.0 / (P.fs * 2.0)) / r);
+}
 
 fn neutralDiameter(x: f32) -> f32 {
   if (x < LX_LEN) { return LX_D0 + (x / LX_LEN) * (LX_D1 - LX_D0); }
@@ -109,11 +118,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let gm = pow(g, SIDE_M2);
     let Gr = gm * cos(SIDE_M2 * th); let Gi = -gm * sin(SIDE_M2 * th);
     var Rr = 1.0; var Ri = 0.0;
-    var Lr = g * (zr * rlr + zi * rli); var Li = g * (zr * rli - zi * rlr);
+    let gl = gsec(A[n - 1u], g);
+    var Lr = gl * (zr * rlr + zi * rli); var Li = gl * (zr * rli - zi * rlr);
     for (var i = n - 1u; i >= 1u; i--) {
       let a = A[i - 1u]; let bb = A[i];
-      let zRr = (zr * Rr - zi * Ri) / g;
-      let zRi = (zr * Ri + zi * Rr) / g;
+      let gc = gsec(bb, g);
+      let zRr = (zr * Rr - zi * Ri) / gc;
+      let zRi = (zr * Ri + zi * Rr) / gc;
       var pr: f32; var pi: f32; var tr: f32; var ti: f32;
       if (SIDE_A > 0.0 && i == SIDE_AT) {
         let jr = zRr + Lr; let ji = zRi + Li;
@@ -132,12 +143,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         tr = k * pr + (1.0 - k) * Lr;
         ti = k * pi + (1.0 - k) * Li;
       }
-      Lr = g * (zr * tr + zi * ti);
-      Li = g * (zr * ti - zi * tr);
+      let gp = gsec(a, g);
+      Lr = gp * (zr * tr + zi * ti);
+      Li = gp * (zr * ti - zi * tr);
       Rr = pr; Ri = pi;
     }
-    let Sr = (zr * Rr - zi * Ri) / g - P.rg * Lr;
-    let Si = (zr * Ri + zi * Rr) / g - P.rg * Li;
+    let g0 = gsec(A[0], g);
+    let Sr = (zr * Rr - zi * Ri) / g0 - P.rg * Lr;
+    let Si = (zr * Ri + zi * Rr) / g0 - P.rg * Li;
     let mag = (sqrt((1.0 - rlr) * (1.0 - rlr) + rli * rli) * A[n - 1u]) / sqrt(Sr * Sr + Si * Si);
     let m = 20.0 * log(mag + 1e-12) / log(10.0);
     if (m1 > m2 && m1 >= m && f - 2.0 * P.df >= P.fMin) {
