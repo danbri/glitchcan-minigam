@@ -385,6 +385,54 @@ export function traceFieldWrites() {
   }
 }
 
+// Optional street probe. The number of visible fields and the number of
+// world physics bodies do not tell us how many anatomy solvers are running.
+// Follow identities between consecutive presented frames. A fresh solver
+// can have hundreds of preparation steps before we first see it.
+export function traceAnatomy() {
+  const C = window.__census, next = C.next
+  const last = new WeakMap()
+  let frame = 0
+  C.next = () => {
+    frame++
+    const w = window.player.world
+    const s = w?.characterSystem?.system
+    const people = s?.people
+    let assigned = 0, active = 0, steps = 0, unseen = 0
+    if (people) for (let i = 0; i < people.length; i++) {
+      const sim = people[i].nearBody?.sim
+      if (!sim) continue
+      assigned++
+      const n = sim.stats.steps
+      let old = last.get(sim)
+      if (old && old.frame === frame - 1 && n >= old.steps) {
+        if (n > old.steps) active++
+        steps += n - old.steps
+      } else {
+        unseen++
+        if (!old) last.set(sim, old = {})
+      }
+      old.frame = frame
+      old.steps = n
+    }
+    const c = w?.crumble?.sim
+    let crumble = null
+    if (c) {
+      const n = c.stats.steps
+      let old = last.get(c)
+      if (old && old.frame === frame - 1 && n >= old.steps) crumble = n - old.steps
+      if (!old) last.set(c, old = {})
+      old.steps = n
+      old.frame = frame
+    }
+    if (C.keep > 0) C.frame.anatomy = {
+      people: people?.length ?? null, near: s?.stats?.near ?? null, assigned, active, steps, unseen,
+      crumble_present: !!c, crumble_steps: crumble,
+    }
+    next()
+  }
+}
+
 // Match uploaded vertex and index buffers to the slab that actually draws.
 // Track the previous bind across warmup, culling, and individual frame counts.
 export function traceGeometry(match) {
@@ -641,6 +689,7 @@ export function frameSummary(frames, width, height, samples = false) {
     const casters = frames[per.indexOf(peak)].passes.find((p) => p.casters)?.casters
     if (casters) out.peak_shadow_casters = casters
   }
+  if (frames.some(f => f.anatomy)) out.anatomy_frames = frames.map(f => f.anatomy ?? null)
   if (frames.some(f => f.geometry)) out.geometry_frames = frames.map(f => f.geometry ?? [])
   if (frames.some(f => f.instances)) out.instance_frames = frames.map(f => f.instances ?? {})
   // The largest uploads of the median draw frame, KiB.
@@ -696,6 +745,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
       }
     }, String(o.scale ?? '0.5'))
     if (o['trace-fields']) await page.evaluate(traceFieldWrites)
+    if (o['trace-anatomy']) await page.evaluate(traceAnatomy)
     if (o['trace-geometry']) await page.evaluate(traceGeometry, o['trace-geometry'])
     log('loaded')
     for (const step of scenario.steps ?? []) {
@@ -743,7 +793,8 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
       await cdp.send('Profiler.setSamplingInterval', { interval: 250 })
       await cdp.send('Profiler.start')
       const t = Date.now()
-      const got = (await countFrames(page, n, cap)).length
+      const cpuFrames = await countFrames(page, n, cap)
+      const got = cpuFrames.length
       const { profile } = await cdp.send('Profiler.stop')
       const cpu = cpuBySystem(profile, map)
       log('cpu profile')
@@ -756,10 +807,12 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
         files: top(new Map([...cpu.files].map(([f, v]) => [short(f), v])), 15, perFrame),
         functions: top(cpu.functions, 15, perFrame),
       }
+      if (o['trace-anatomy']) result.cpu.anatomy_frames = cpuFrames.map(f => f.anatomy)
       await cdp.send('HeapProfiler.enable')
       await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
       const heap0 = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0)
-      const got2 = (await countFrames(page, n, cap)).length
+      const heapFrames = await countFrames(page, n, cap)
+      const got2 = heapFrames.length
       const { profile: hp } = await cdp.send('HeapProfiler.stopSampling')
       const alloc = allocBySystem(hp.head, map)
       const total = [...alloc.systems.values()].reduce((a, b) => a + b, 0)
@@ -773,6 +826,7 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
         functions: top(alloc.functions, 15, kb),
         heap_delta_mb: Math.round((((await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0)) - heap0) / 1048576) * 10) / 10,
       }
+      if (o['trace-anatomy']) result.alloc.anatomy_frames = heapFrames.map(f => f.anatomy)
       await cdp.detach()
     }
   } catch (e) {

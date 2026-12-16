@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { censusMarkdown, fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceGeometry, traceInstances } from '../scripts/bench-census.mjs'
+import { censusMarkdown, fieldWriteTotals, frameSummary, systemOf, traceAnatomy, traceFieldWrites, traceGeometry, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -267,4 +267,34 @@ test('slab trace associates writes with bound buffers and retains the previous b
   assert.equal(C.next, next)
   assert.equal(GPUQueue.prototype.writeBuffer, write)
   assert.equal(GPURenderPassEncoder.prototype.setVertexBuffer, vertex)
+})
+
+test('Anatomy samples separate active walkers, new solvers, paused bodies and re-entry', () => {
+  const sim = steps => ({ stats: { steps } })
+  const a = { sim: sim(500) }, b = { sim: sim(600) }
+  const world = { characterSystem: { system: { people: [{ nearBody: a }, {}, { nearBody: b }], stats: { near: 3 } } }, crumble: { sim: sim(1440) } }
+  const C = { frame: {}, keep: 0, next() {} }
+  runInNewContext('(' + traceAnatomy + ')()', { window: { player: { world }, __census: C } })
+  C.next()
+  assert.equal(C.frame.anatomy, undefined)
+  C.keep = 1
+  const read = () => {
+    C.next()
+    return { ...C.frame.anatomy }
+  }
+  a.sim.stats.steps += 12
+  world.crumble.sim.stats.steps += 36
+  assert.deepEqual(read(), { people: 3, near: 3, assigned: 2, active: 1, steps: 12, unseen: 0, crumble_present: true, crumble_steps: 36 })
+  const people = world.characterSystem.system.people
+  people[0].nearBody = { sim: sim(2000) }
+  b.sim.stats.steps = 0
+  assert.deepEqual(read(), { people: 3, near: 3, assigned: 2, active: 0, steps: 0, unseen: 2, crumble_present: true, crumble_steps: 0 })
+  const old = world.crumble
+  world.crumble = null
+  world.characterSystem = null
+  assert.deepEqual(read(), { people: null, near: null, assigned: 0, active: 0, steps: 0, unseen: 0, crumble_present: false, crumble_steps: null })
+  world.crumble = old
+  world.characterSystem = { system: { people: [{ nearBody: a }], stats: { near: 1 } } }
+  a.sim.stats.steps += 192
+  assert.deepEqual(read(), { people: 1, near: 1, assigned: 1, active: 0, steps: 0, unseen: 1, crumble_present: true, crumble_steps: null })
 })
