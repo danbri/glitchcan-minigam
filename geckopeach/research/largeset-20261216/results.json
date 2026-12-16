@@ -189,4 +189,53 @@
    "cells": 1,
    "mean_diff": 0.09,
    "worst_z": 0.13,
-   "cells_worse_2se": 
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  },
+  {
+   "voice": "man",
+   "change": "tube losses",
+   "cells": 1,
+   "mean_diff": -0.68,
+   "worst_z": -1.24,
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  },
+  {
+   "voice": "man",
+   "change": "consonants",
+   "cells": 1,
+   "mean_diff": -0.85,
+   "worst_z": -1.16,
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  },
+  {
+   "voice": "woman",
+   "change": "voice source",
+   "cells": 1,
+   "mean_diff": 0.68,
+   "worst_z": 0.85,
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  },
+  {
+   "voice": "woman",
+   "change": "tube losses",
+   "cells": 1,
+   "mean_diff": -0.6,
+   "worst_z": -0.86,
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  },
+  {
+   "voice": "woman",
+   "change": "consonants",
+   "cells": 1,
+   "mean_diff": 0.26,
+   "worst_z": 0.39,
+   "cells_worse_2se": 0,
+   "cells_better_2se": 0
+  }
+ ]
+}
