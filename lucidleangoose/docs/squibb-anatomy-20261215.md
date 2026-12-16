@@ -210,8 +210,19 @@ What this says:
 | **final: cached fan, 120 substeps, 4 soft substeps** | 120 | **1.8 ms** | **8 to 11 ms** (0.8 to 1.1 ms each) |
 | the panel's read (only while the panel is open) | | 2 to 3 ms | |
 
-**SDF pass at near (WebGPU on SwiftShader).** The first run was lost in the container restart of 2026-12-16; a
-rerun is in progress (`scripts/crumble-studio.mjs`, skin against the anatomy field, interleaved A/B).
+**SDF pass at near** (`scripts/crumble-studio.mjs`, 390 × 844, side view, Squibb about 600 px long; Dawn on
+SwiftShader, so only the ratio has meaning; interleaved A/B, 6 frames each):
+
+| field | shapes | wall per frame (median, software) |
+|---|---|---|
+| the skin (squibb.json, flight pose) | 1285 | 69.6 s |
+| the anatomy field the panel adds (bones, muscles, sinew, fat, joints) | 236 | 4.3 s (0.06 of the skin) |
+
+The muscle model adds no SDF cost to the skin: it only changes channel values (Stroke, WingLag, airfoil). The
+x-ray look adds the anatomy field, about 6 % of the skin's pass, only while the panel shows it.
+
+Rerun on 2026-12-16 with the machine loaded by other sessions (load 21 on 4 cores): physics 2.2 to 2.8 ms for one
+dragon, 17.7 to 20.2 ms for ten. All numbers: `docs/bench/2026-12-16-squibb-anatomy.json`.
 
 **Phone and Quest.** A phone CPU is about 3 to 5 times slower than this container per thread; a Quest 3 about the
 same. One muscle-driven dragon is 3 to 9 ms there: affordable for one hero dragon on a phone at 30 Hz and on a

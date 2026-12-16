@@ -1,0 +1,78 @@
+{
+ "date": "2026-12-16",
+ "what": "Squibb muscle-driven wings: physics CPU (Node 22, 4 cores) and the field pass at near (crumble-studio.mjs, 390x844, Dawn SwiftShader)",
+ "physics_ms_per_frame": {
+  "settings": {
+   "substeps_per_s": 120,
+   "soft_substeps": 4
+  },
+  "quiet_machine_2026_12_15": {
+   "dragons_1": 1.8,
+   "dragons_10": [
+    8.1,
+    11.0
+   ],
+   "panel_read": [
+    1.9,
+    2.7
+   ]
+  },
+  "loaded_machine_2026_12_16_load_21_on_4_cores": {
+   "dragons_1": [
+    2.2,
+    2.8
+   ],
+   "dragons_10": [
+    17.7,
+    20.2
+   ],
+   "panel_read": [
+    1.5,
+    2.8
+   ]
+  },
+  "before_optimisation": {
+   "interpreted_expressions_240_substeps_dragons_1": 17.5,
+   "compiled_240_substeps_dragons_1": [
+    3.8,
+    4.6
+   ],
+   "compiled_240_substeps_dragons_10": [
+    20,
+    35
+   ]
+  }
+ },
+ "sdf_near": {
+  "size": [
+   390,
+   844
+  ],
+  "adapter": "Dawn SwiftShader (CPU), Chromium 1243 headless shell",
+  "cost": {
+   "skin-near": {
+    "a": {
+     "shapes": 1285,
+     "wall": {
+      "median": 69638,
+      "p95": 75650,
+      "n": 6
+     },
+     "cpu": null
+    },
+    "b": {
+     "shapes": 236,
+     "wall": {
+      "median": 4348.5,
+      "p95": 5280,
+      "n": 6
+     },
+     "cpu": null
+    },
+    "ratio": 0.06
+   }
+  },
+  "errors": []
+ },
+ "note": "a = the skin (squibb.json in a flight pose, 1285 shapes); b = the anatomy field the panel adds (236 shapes). Software rendering: ratios, not device speed."
+}
