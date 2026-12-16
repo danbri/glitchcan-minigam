@@ -385,3 +385,81 @@ test('A turn across static opaque boxes keeps the exact visible set after holes,
   check(render(false).find(([, vertices]) => vertices === 36)[2], true)
   assert.ok(result.bytes < 20000)
 })
+
+test('Compact slabs retain GPU instances across tile streaming, camera motion, and mode changes', async (t) => {
+  const { createMeshBatcher } = await import('../src/engine/mesh-batch.js')
+  const { compactMesh } = await import('../src/worlds/moglob-compact.js')
+  const { Group } = await import('three')
+  const { render, water, camera, scene, view, instances } = recording(t)
+  water.visible = false
+  const source = new Group()
+  function tile(seed, count) {
+    const tile = new Group()
+    const boxes = Array.from({ length: count }, (_, i) => ({
+      E: (((i * 71 + seed) % 181) - 90) / 2,
+      N: 20 + (i * 37 + seed) % 50,
+      ground: seed / 100, angle: i / 100, long: 1, h: 2, short: 1,
+    }))
+    tile.add(compactMesh({ drop: 0, boxes }))
+    return tile
+  }
+  const a = tile(1, 60), b = tile(2, 60), c = tile(3, 60)
+  source.add(a, b, c)
+  const batch = createMeshBatcher({ source, name: 'Cells', budgetMs: Infinity })
+  t.after(() => batch.dispose())
+  scene.add(batch.root)
+  batch.update()
+  const mesh = batch.root.children[0]
+  const mat = new Matrix4(), sphere = new Sphere(), frustum = new Frustum()
+  const vp = new Matrix4()
+  function check(ordered = false) {
+    const draw = render(false).find(([, vertices]) => vertices === mesh.geometry.index.count)
+    const e = mesh.instanceMatrix.array, expected = [], got = []
+    frustum.setFromProjectionMatrix(vp.multiplyMatrices(view.vp, mesh.matrixWorld), WebGPUCoordinateSystem)
+    for (let i = 0; i < mesh.count; i++) {
+      mat.fromArray(e, i * 16)
+      sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mat)
+      sphere.radius = Math.fround(sphere.radius)
+      if (!mesh.frustumCulled || (sphere.radius > 0 && frustum.intersectsSphere(sphere))) {
+        expected.push(Array.from(e.slice(i * 16, i * 16 + 16)).join(','))
+      }
+    }
+    const count = draw?.[2] ?? 0
+    assert.equal(count, expected.length)
+    if (count) {
+      const { buffer, offset } = instances[0]
+      for (let i = 0; i < count; i++) {
+        const start = offset / 4 + i * 20
+        got.push(Array.from(buffer.data.slice(start, start + 16)).join(','))
+      }
+    }
+    if (!ordered) {
+      expected.sort()
+      got.sort()
+    }
+    assert.deepEqual(got, expected)
+  }
+  function turn() {
+    for (const yaw of [0, 0.2, 0.4, 0.6, 0.9, 0.5, 0.4, 0.1, -0.4, -0.9, 0]) {
+      camera.rotation.y = yaw
+      check()
+    }
+  }
+  turn()
+  const attr = mesh.instanceMatrix, partialVersion = mesh.userData.partial.version
+  source.remove(b)
+  batch.update()
+  assert.equal(mesh.instanceMatrix, attr)
+  assert.ok(mesh.userData.partial.version > partialVersion)
+  check()
+  source.add(tile(4, 60))
+  batch.update()
+  assert.equal(mesh.instanceMatrix, attr)
+  check()
+  turn()
+  mesh.frustumCulled = false
+  check(true)
+  mesh.frustumCulled = true
+  check()
+  turn()
+})
