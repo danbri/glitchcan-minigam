@@ -17,7 +17,7 @@
   "touchdowns": 1.15,
   "trunkY": 0.3405,
   "sag": -0.0084,
-  "msPerFrame": 0.369
+  "msPerFrame": 0.675
  },
  {
   "subject": "fox",
@@ -30,7 +30,7 @@
   "touchdowns": 1,
   "trunkY": 0.3399,
   "sag": -0.0069,
-  "msPerFrame": 0.363
+  "msPerFrame": 0.454
  },
  {
   "subject": "fox",
@@ -43,7 +43,7 @@
   "touchdowns": 1.57,
   "trunkY": 0.331,
   "sag": 0.0148,
-  "msPerFrame": 0.359
+  "msPerFrame": 0.365
  },
  {
   "subject": "fox",
@@ -56,6 +56,6 @@
   "touchdowns": 1.36,
   "trunkY": 0.2793,
   "sag": 0.1404,
-  "msPerFrame": 0.35
+  "msPerFrame": 0.366
  }
 ]

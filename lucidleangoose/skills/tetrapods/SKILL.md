@@ -193,6 +193,14 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   a two-link solution toward `actor.contactPoint`, given as a pose; the bite turns the head with `look`; rearing is
   `alert`; a limp fox has low `body.tone` and `body.reflex`; in the air (leap, held, thrown) the trunk gets an upward
   force M x g and `limb.support` -1, and a held fox paddles (speed 1.2).
+- **Turning and gallop on the stance contact (2026-12-16, `docs/ground-contact-20261216.md` sections 7 and 9).**
+  `fox-body.js` passes its yaw rate as `turn` (pivot at the trunk's middle). The fox's legs have no abduction, so the
+  anatomy gives them only the along-body part of the ground's turn; the sideways part still slides (slow turning
+  trot 0.23 of the stride; about 0.08 m a stance at 0.8 rad/s). To fix it the fox needs `withAbduction` and a
+  `forward`/`reachPaw` that know the abduction. The gallop's sag (14 % at 4.5 m/s) is muscle strength: at a stance
+  share of 0.28 the stance joints ask more than their muscles give in 23 % of the samples; muscles times 2 with
+  trunk damping 20 and 5 iterations gives slip 0.043, 1.13 touchdowns, sag 2.4 % (not made default: it changes every
+  other fox motion; take the strength from a source first).
 - **Froude time for size**: the pack fox (size 4) steps its body with dt / sqrt(size) and speed / sqrt(size): the
   body is simulated at size 1 and drawn at size 4. One body costs 0.14 to 0.21 ms a frame in Node (encounter, duel).
 - **Feet that stay on the ground: plant the DRAWN paws, not the simulated ones** (record section 7). The engine's
