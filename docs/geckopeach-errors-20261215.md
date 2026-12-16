@@ -684,7 +684,8 @@ Classes (both judges, man + woman), `cffbff89` > combined: stop 44 > 37, stresse
 
 /w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"
 G>D stay; the velar burst does not rise above the voice bar. /k/ codas are now 8 dB over bdl. The stronger /b d g/
-release costs the woman UTMOS22 (so it is the man's only). Boy Whisper clean +3.6 ± 1.4 with B5. Next largest classes: stops 33, stressed vowels 25.
+release costs the woman UTMOS22 (so it is the man's only). Boy Whisper clean +3.6 ± 1.4 with B5 (not on the committed
+engine: see "/w/ against /l/" below). Next largest classes: stops 33, stressed vowels 25.
 
 ## /w/ against /l/: the release, not the formants (2026-12-16)
 
@@ -780,3 +781,26 @@ Parakeet 11 > 3), stops 39 > 37, stressed vowels 23 > 20, fric 12 > 11, nasal 11
 unstressed vowels 3 > 2; total 111 > 93. Words over all four judges x 2 voices x 2 conditions: "must" for "was" 17 of
 64 > 0; "wire" heard as "wire" 1 of 16 > 10 (before: liar 4, mire 3, lier 2, layer 1); "swan dive" is now "this one
 knife" (the /s w/ is heard; "dive" > "knife" stays). Still: "well" > "rail" 8 of 16 before and after (W > R).
+
+Boy and girl (Parakeet and Whisper only; no recordings), `d75fae66` > w1: boy Whisper 24.2 > 22.9 (-1.3 ± 0.7) clean,
+31.6 > 30.8 (-0.8 ± 0.8) tel, Parakeet 14.2 > 15.5 (+1.3 ± 1.0), 26.0 > 24.4 (-1.5 ± 1.2); girl Whisper 26.5 > 25.2
+(-1.3 ± 1.0), 31.6 > 29.3 (-2.3 ± 1.3), Parakeet 15.3 > 15.0 (-0.3 ± 0.4), 25.7 > 26.5 (+0.8 ± 0.7). Mean -0.6 (boy),
+-0.8 (girl); no cell worse by 2 SE.
+
+### The boy's Whisper loss of the consonant change (1481c400)
+
+Above: boy Whisper clean 21.6 > 25.2 (+3.6 ± 1.4) with B5 (`srcFront` 0.3, `vBurst` 2), measured on the `9f9cc3cf`
+engine. Rendered again with each knob undone (`research/w-20261216/boy-*.txt`; old = srcFront 0, vBurst 1):
+
+| engine | change | Whisper clean | Whisper tel | Parakeet clean | Parakeet tel |
+|---|---|---|---|---|---|
+| `1481c400` (before the walls) | old > both | 24.2 > 24.4 (+0.3 ± 1.0) | 33.3 > 32.8 (-0.5 ± 0.9) | 15.5 > 13.5 (-2.0 ± 1.5) | 24.2 > 22.9 (-1.3 ± 1.8) |
+| `d75fae66` (master) | old > both | 24.4 > 24.2 (-0.3 ± 0.9) | 32.1 > 31.6 (-0.5 ± 1.3) | 15.3 > 14.2 (-1.0 ± 0.9) | 24.2 > 26.0 (+1.8 ± 1.2) |
+| `d75fae66` | old > vBurst 2 only | 24.4 > 24.2 (-0.3 ± 0.9) | 32.1 > 31.8 (-0.3 ± 1.2) | 15.3 > 14.2 (-1.0 ± 0.8) | 24.2 > 26.2 (+2.0 ± 1.4) |
+| `d75fae66` | old > srcFront 0.3 only | 24.4 > 24.7 (+0.3 ± 0.8) | 32.1 > 31.0 (-1.0 ± 0.6) | 15.3 > 15.0 (-0.3 ± 0.8) | 24.2 > 26.5 (+2.3 ± 1.0, over 2 SE) |
+
+The Whisper clean loss does not occur on the engine that was committed (`1481c400`, with the source and spectrum work)
+nor on master: it belonged to the `9f9cc3cf` engine, or it was one cell of about 40 at 2.6 SE by chance. No knob caused
+it on the shipped engine, so no boy override was made. On master the boy's Parakeet tel cell is +1.8 ± 1.2 with the
+shipped pair (1.5 SE; each knob alone +2.0 and +2.3, so the two are not additive), and the man and woman were not
+changed. `srcFront` is read in tract-core.js at render time, so a voices.js `plan` entry cannot undo it for one voice.
