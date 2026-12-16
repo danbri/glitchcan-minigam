@@ -22,6 +22,9 @@ export const BUDGETS = {
     governorTriangles: 600_000, // the drawn budget the governor keeps (p90), a margin under 750K [measured, draw-calls doc s9]
     passes: 8, // [estimate] render passes per view: each one is a tile load and store on Adreno
     pixelPasses: 5, // [estimate] the sum of pass areas over the view area (bandwidth)
+    // [estimate] full-screen triangles (no vertex buffer, draw(3)) times their pass area over the view area: every
+    // pixel runs that fragment shader. gpu-lucid.js draws each Lucid field mesh this way (a box test, then discard).
+    screenPx: 6,
     fieldFragmentsPx: 1.5, // [measured] SDF proxy fragments per view pixel (overdraw of the field boxes)
     fieldStepsPx: 12, // [measured] march steps per view pixel
     shapeEvalsPx: 150, // [measured] steps x shapes of the region, per view pixel (the ALU proxy)
@@ -44,6 +47,7 @@ export const BUDGETS = {
     governorTriangles: null,
     passes: 8,
     pixelPasses: 5,
+    screenPx: 6,
     fieldFragmentsPx: 1.5,
     fieldStepsPx: 12,
     shapeEvalsPx: 150,
@@ -68,6 +72,7 @@ export const BUDGETS = {
     governorTriangles: null,
     passes: 14,
     pixelPasses: 12,
+    screenPx: 16,
     fieldFragmentsPx: 4,
     fieldStepsPx: 60,
     shapeEvalsPx: 800,
@@ -96,6 +101,7 @@ export const GATED = {
   triangles: 'triangles',
   passes: 'passes',
   pixel_passes: 'pixelPasses',
+  screen_px: 'screenPx',
   field_fragments_px: 'fieldFragmentsPx',
   field_steps_px: 'fieldStepsPx',
   shape_evals_px: 'shapeEvalsPx',
@@ -132,10 +138,13 @@ export function censusRow(result) {
     triangles: m('triangles'),
     main_triangles: m('main_triangles'),
     fullscreen_passes: m('fullscreen_passes'),
+    screen_draws: m('screen_draws'),
+    screen_px: r2(m('screen_px')),
     depth_only_passes: m('depth_only_passes'),
     compute_passes: m('compute_passes'),
     field_batches: f?.batches ?? 0,
     field_instances: f?.instances ?? 0,
+    lucid_fields: p.lucid_fields?.visible ?? 0,
     field_fragments_px: f ? r2(f.invoked / px) : 0,
     field_steps_px: f ? r2(f.steps / px) : 0,
     shape_evals_px: f ? r2(f.shape_evals / px) : 0,

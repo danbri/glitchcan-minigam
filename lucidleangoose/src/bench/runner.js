@@ -570,7 +570,9 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
   // Layers: objects hidden but still in the scene, and the visible mesh count.
   let meshes = 0,
     visibleMeshes = 0,
-    instanced = 0
+    instanced = 0,
+    lucidFields = 0,
+    lucidVisible = 0
   world?.scene?.traverse((o) => {
     if (!o.isMesh && !o.isPoints && !o.isLine) return
     meshes++
@@ -578,6 +580,11 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
     for (let p = o; p; p = p.parent) if (!p.visible) v = false
     if (v) visibleMeshes++
     if (o.isInstancedMesh) instanced += o.count ?? 0
+    // A Lucid field mesh: gpu-lucid.js draws each visible one as a full-screen triangle (no frustum cull)
+    if (o.isMesh && !o.program && (o.lucidDocument || (o.distanceLocal && o.toGraph))) {
+      lucidFields++
+      if (v && o.material?.visible) lucidVisible++
+    }
   })
   const layers = {}
   for (const [name, set] of world?.layers ?? []) {
@@ -595,6 +602,7 @@ export async function census(player, { profile = true, frames = 4 } = {}) {
     field_mode: stage?.fieldMode ?? null,
     field,
     field_characters: world?.fieldCharacters?.length ?? 0,
+    lucid_fields: { meshes: lucidFields, visible: lucidVisible },
     systems: world?.systems?.length ?? 0,
     physics_bodies: world?.physics?.bodies?.length ?? world?.physics?.world?.bodies?.length ?? null,
     meshes,

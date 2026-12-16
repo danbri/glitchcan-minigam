@@ -283,6 +283,7 @@
     {"id": "titan-market-day", "route": "#titancity?place=market_1_stalls", "about": "Drift City (Titan) market stalls, day", "steps": [{"set_time": {"time": "day"}}], "settle_frames": 12, "gate": true},
     {"id": "titan-market-night", "route": "#titancity?place=market_1_stalls", "about": "Drift City (Titan) market stalls, night", "steps": [{"set_time": {"time": "night"}}], "settle_frames": 12, "gate": true},
     {"id": "titan-room", "route": "#titancity?place=cold_tap", "about": "A Titan room: the Cold Tap", "steps": [], "settle_frames": 12, "gate": true},
-    {"id": "loris", "route": "#loris", "about": "Slow lorises at night (#loris)", "steps": [], "settle_frames": 12, "gate": true}
+    {"id": "loris", "route": "#loris", "about": "Slow lorises at night (#loris)", "steps": [], "settle_frames": 12, "gate": true},
+    {"id": "rooftop-stand", "route": "#moglob?view=aerial&point=1.38,238.8,-3.28&range=95&heading=225&pitch=8&vars=rooftop_stand:true", "about": "Crumble's rooftop stand on One Canada Square, Squibb's attack runs (the patrol doc's link)", "steps": [], "settle_frames": 16, "gate": true}
   ]
 }

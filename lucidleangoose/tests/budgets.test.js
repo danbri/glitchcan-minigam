@@ -19,8 +19,8 @@ test('the quest budgets are Meta numbers and the governor reads them', () => {
 const frame = (draws, triangles) => ({
   passes: [
     { label: 'shadow', w: 1024, h: 1024, colors: 0, depth: true, draws: 10, triangles: 1000, indirect: 0 },
-    { label: '', w: 100, h: 100, colors: 1, depth: true, draws, triangles, indirect: 0 },
-    { label: 'finish', w: 100, h: 100, colors: 1, depth: false, draws: 1, triangles: 1, indirect: 0 },
+    { label: '', w: 100, h: 100, colors: 1, depth: true, draws, triangles, indirect: 0, screen: 2 },
+    { label: 'finish', w: 100, h: 100, colors: 1, depth: false, draws: 1, triangles: 1, indirect: 0, screen: 1 },
   ],
   computePasses: 0,
   workgroups: 0,
@@ -42,6 +42,9 @@ test('frameSummary counts passes, draws, triangles and pixel passes per frame', 
   assert.equal(s.fullscreen_passes.median, 1)
   assert.equal(s.pixel_passes.median, 106.86)
   assert.equal(s.pass_list.length, 3)
+  // two field meshes drawn as full-screen triangles in the main pass, and the finish
+  assert.equal(s.screen_draws.median, 3)
+  assert.equal(s.screen_px.median, 3)
 })
 
 test('checkCensus: over budget fails, a known ceiling holds, half fields are required on quest', () => {
