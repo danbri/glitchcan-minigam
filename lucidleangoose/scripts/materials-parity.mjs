@@ -183,11 +183,13 @@ async function swatchMode({ W, H }) {
     ['toasted-env0', 'toasted', env0, [0.95, 0.85, 0.6, 0]],
   ]
   // A sphere of radius 3 at (0, 3, 0) seen from 13 m: p in metres as on a character (hair grime by height,
-  // rust from the ground up). loc: p about the centre; q = p, turn identity; the occlusion extern returns 1.
+  // rust from the ground up). loc: p about the centre; q = p, turn identity; the occlusion extern returns 1,
+  // the thickness extern 0.08 m (the WebGL2 bake's constant).
   const common = (lang) => {
     const v = lang === 'wgsl' ? (n) => `vec${n}f` : (n) => `vec${n}`
     return `
 ${lang === 'wgsl' ? 'fn m_occlusion(p:vec3f,n:vec3f)->f32{return 1.;}' : 'float m_occlusion(vec3 p, vec3 n){return 1.;}'}
+${lang === 'wgsl' ? 'fn m_thickness(p:vec3f,d:vec3f)->f32{return .08;}' : 'float m_thickness(vec3 p, vec3 d){return 0.08;}'}
 `
   }
   const wgsl = `${materialSource('wgsl')}${common('wgsl')}
@@ -210,7 +212,7 @@ struct U { finish:vec4f, flame:vec4f, beacon:vec4f, accent:vec4f, control:vec4f,
  let n=normalize(p-vec3f(0.,3.,0.));
  let env=u.control.x;
  let c=Ctx(p,p-vec3f(0.,3.,0.),p,vec4f(0.,0.,0.,1.),-rd,n,m_unit(u.beacon.xyz),select(0.,u.beacon.w,env==4.),t*u.control.y,u.control.w,u.pose.y,env,0.,p,vec4f(0.,0.,0.,1.));
- return vec4f(m_surfaceColor(c,u.paint,u.finish.x,Light(u.flame,u.beacon,u.accent,u.control,u.pose.x)),1.);
+ return vec4f(m_surfaceColor(c,u.paint,u.finish.x,Light(u.flame,u.beacon,u.accent,u.control,u.pose.x)).rgb,1.);
 }`
   const glsl = `#version 300 es
 precision highp float;
@@ -230,7 +232,7 @@ void main(){
  vec3 n=normalize(p-vec3(0.,3.,0.));
  float env=control.x;
  Ctx c=Ctx(p,p-vec3(0.,3.,0.),p,vec4(0.,0.,0.,1.),-rd,n,m_unit(beacon.xyz),env==4.?beacon.w:0.,t*control.y,control.w,pose.y,env,0.,p,vec4(0.,0.,0.,1.));
- color=vec4(m_surfaceColor(c,paint,finish.x,Light(flame,beacon,accent,control,pose.x)),1.);
+ color=vec4(m_surfaceColor(c,paint,finish.x,Light(flame,beacon,accent,control,pose.x)).rgb,1.);
 }`
   // WebGPU
   const adapter = await navigator.gpu.requestAdapter()
