@@ -1,5 +1,5 @@
 // Find frames where a loaded hand and its near field disagree on the paving.
-// Run with node scripts/crumble-plant.mjs [--json | --studio] [--fine]. Metres, newtons and 60 Hz.
+// Run with node scripts/crumble-plant.mjs [--json | --studio | --substeps] [--fine]. Metres, newtons and 60 Hz.
 // The CPU smooth union includes the knuckles but excludes shader hair relief.
 import { Vector3 } from 'three'
 import doc from '../public/wildlife/crumble.json' with { type: 'json' }
@@ -49,8 +49,31 @@ const channels = {}
 const samples = []
 const studio = process.argv.includes('--studio')
 const shots = []
-for (let frame = 1; frame <= 330; frame++) {
+const trace = process.argv.includes('--substeps')
+const transitions = []
+let frame, tick
+if (trace) {
+  // anatomy.js increments this public counter just after each solve. Observe
+  // it here so supportShare and soft tissue still update once per full frame.
+  let steps = sim.stats.steps
+  Object.defineProperty(sim.stats, 'steps', {
+    get() { return steps },
+    set(value) {
+      steps = value
+      tick++
+      if (frame < 180) return
+      const last = transitions.at(-1)
+      const held = !!hand.contact, loaded = hand.force[1] > 0
+      if (last && held === last.held && loaded === last.loaded && hand.touchdowns === last.touchdowns) return
+      transitions.push({ frame, tick, held, loaded, touchdowns: hand.touchdowns,
+        forceN: Math.round(hand.force[1]), spherePenetrationMm: Math.round(1000 * hand.pen) })
+    },
+  })
+}
+for (frame = 1; frame <= 330; frame++) {
+  tick = 0
   sim.step(1 / 60, { speed: crumbleWalk })
+  if (trace && tick !== Math.ceil((1 / 60) / doc.physics.anatomy.substeps)) throw Error('Missing substep observation')
   // Hold the camera and the slab fixed in world space. Translate the root
   // by the treadmill distance, including on a future run with no force.
   if (studio) {
@@ -77,6 +100,8 @@ for (let frame = 1; frame <= 330; frame++) {
 if (studio) {
   if (shots.length !== shot.frames.length * Object.keys(shot.cameras).length) throw Error('Missing study frame')
   console.log(JSON.stringify({ study: shot.study, sizePx: shot.sizePx, shots }))
+} else if (trace) {
+  console.log(JSON.stringify({ hz: 60, ticksPerFrame: tick, transitions, samples }, null, 2))
 } else if (!samples.length) throw Error('No loaded foreL samples')
 else if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ hz: 60, speedMps: crumbleWalk, settleSeconds: 2, grid, samples }, null, 2))

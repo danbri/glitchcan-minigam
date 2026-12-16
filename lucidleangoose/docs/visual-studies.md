@@ -208,8 +208,16 @@ The [starting trace](studies/03-hand/before.json) uses the near Crumble document
 record. The sim settles for two seconds, then walks straight at `crumbleWalk` on flat ground
 at 60 Hz. The first walk step is frame 1. Use the same clock for the studio, including when
 an offline render is slow. The left hand carries a positive vertical force on 55 sampled
-frames between frames 180 and 330. Frame 252 interrupts the load for one sample. Check
-the substeps before calling it a second landing.
+frames between frames 180 and 330. Frame 252 interrupts the load for one sample.
+
+Run `node scripts/crumble-plant.mjs --substeps` to see the changes of contact and force
+at 720 Hz. The probe observes the step counter after the solver runs, keeping the original
+60 Hz control and soft tissue updates. All 55 frame samples matched the normal trace.
+The solver keeps the same contact from step 5 of frame 239 until step 4 of frame 298.
+Its touchdown count stays at three. The vertical force falls to zero at step 4 of frame 252
+and returns at step 9 of frame 253, a gap of 17 steps (23.6 ms) within one plant.
+The first loaded step at frame 239 reaches 44.5 MN. Check the impulse over the landing as
+well as the last step of each frame when changing the hand.
 
 | Walk frame | Force on hand, N | Bottom of contact sphere, mm | Sampled field surface, mm |
 | ---: | ---: | ---: | ---: |
