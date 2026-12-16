@@ -5,12 +5,12 @@
 // the shell's side: the row's arguments, `story.launch drift tale=`, the node and its powers, the Task Manager,
 // pause, the master volume, the snapshot, the window manager's layouts, variables both ways, a refused re-entry,
 // the menu and the readout as the shell's, closing and reopening the world, the kept world restored, and the host's
-// sticks (on-screen and a gamepad) moving the view (navigation.js, engine/nav-drive.js).
+// swipes moving the view, with no on-screen sticks (navigation.js).
 //
 //   node inklet/finkapp/test/e2e-titancity-shell.mjs [--dist <built Lucid Goose app>]
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob)
 //
-// One phone page (390 x 844, touch), so the on-screen sticks show. With no --dist it builds lucidleangoose into a
+// One phone page (390 x 844, touch). With no --dist it builds lucidleangoose into a
 // temporary folder (vite). Chromium headless shell with WebGPU on SwiftShader. Slow: several minutes (the city
 // loads twice). Docs: lucidleangoose/docs/titan-world-20261214.md section 11.15.
 
@@ -201,59 +201,23 @@ try {
   const status = await until(() => page.evaluate(() => { const it = FoafOS.bus.retained('app.drift.status')[0]?.data?.items || []; return it.some((i) => i.id === 'at') && it; }), 30000);
   check(`the city's readout is the shell's status (${(status || []).map((i) => i.value).join(' · ')})`, status && status.some((i) => i.id === 'at' && /°[NS] .*°[EW]$/.test(i.value)) && status.some((i) => i.id === 'time'), status);
 
-  // 13. the host's sticks: the shell shows two sticks over the city; the right stick turns the view, the left moves it
-  const pad = await page.evaluate(() => {
-    const p = document.getElementById('foaf-pad');
-    return { hidden: p.hidden, sticks: p.classList.contains('sticks'), dir: getComputedStyle(p.querySelector('.foaf-pad-dir')).display,
-      contract: !!FinkMinigames.windowInstance?.contracts?.has('sticks') && !!FinkMinigames.windowInstance?.contracts?.has('controls'),
-      retracted: !!FinkMinigames.windowInstance?.inputRetracted, mode: window.FinkWM?.mode };
-  });
-  check('the foafos pad shows two sticks over the city (the drift row\'s controls: sticks), and the city takes them (the sticks contract)', !pad.hidden && pad.sticks && pad.dir === 'none' && pad.contract, pad);
-  const view = () => city.evaluate(() => ({ eye: window.player.camera.position.toArray(), target: window.player.controls.target.toArray(), drive: window.lucidGoose.navigation.drive, story: window.lucidGoose.finkWorld.sticks ?? null }));
-  const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  // a story's glide wins over the sticks (titan-city.js trip): wait for the first place
+  // 13. no on-screen sticks: the drift row's controls are none (owner, 2026-12-16: "i hate on screen sticks. Swiping
+  // makes more sense than looking at thimbs"). The shell shows no pad over the city, and a one-finger swipe on the
+  // city turns the view (the shared navigation, navigation.js). A gamepad and keys are read by the page itself.
+  const pad = await page.evaluate(() => { const p = document.getElementById('foaf-pad'); return { hidden: !p || p.hidden || getComputedStyle(p).display === 'none' }; });
+  check('the shell shows no on-screen sticks over the city (the drift row\'s controls: none)', pad.hidden, pad);
+  const view = () => city.evaluate(() => ({ eye: window.player.camera.position.toArray(), target: window.player.controls.target.toArray() }));
+  // a story's glide wins over a swipe (titan-city.js trip): wait for the first place
   await until(() => city.evaluate(() => !window.player.world.driftEye()?.moving), 600000, 1000);
-  const box = (side) => page.evaluate((s) => { const r = document.querySelector('#foaf-pad .foaf-stick-' + s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }, side);
-  async function thumb(side, dx, dy, ms) {
-    const b = await box(side);
-    await page.mouse.move(b.x, b.y);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.h * dx, b.y + b.h * dy, { steps: 4 });
-    const at = await until(async () => { const v = await view(); return v.drive.host && (Math.abs(v.drive.host.l[1]) > 0.5 || Math.abs(v.drive.host.r[0]) > 0.5) && v; }, 10000, 100);
-    await wait(ms);
-    const held = await view();
-    await page.mouse.up();
-    const zero = await until(async () => { const v = await view(); return v.drive.host && !v.drive.host.l[0] && !v.drive.host.l[1] && !v.drive.host.r[0] && !v.drive.host.r[1] && !v.drive.moving && v; }, 20000, 100);
-    return { at, held, zero };
-  }
-  const v0 = await view();
-  const turn = await thumb('r', 0.45, 0, 3000);
-  const v1 = await view();
+  const frame = await page.evaluate(() => { const f = [...document.querySelectorAll('.foafos-window iframe')].find((i) => /lucidleangoose/.test(i.src)); const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; });
   const yaw = (v) => Math.atan2(v.eye[0] - v.target[0], v.eye[2] - v.target[2]);
-  check('a thumb right on the right stick reaches the city as a value and turns the view; lifting it sends zeros and the view stops',
-    turn.at && turn.at.drive.host.r[0] > 0.5 && Math.abs(yaw(v1) - yaw(v0)) > 0.01 && turn.zero, { host: turn.at?.drive?.host, turned: yaw(v1) - yaw(v0), zero: !!turn.zero });
-  const fwd = await thumb('l', 0, -0.45, 3000);
-  const v2 = await view();
-  const v2b = await (async () => { await wait(500); return view(); })();
-  check('a thumb up on the left stick moves the view forward over the ground, speeding up gently (rate-limited), and it stops when lifted',
-    fwd.at && fwd.at.drive.host.l[1] > 0.5 && gap(v1.eye, v2.eye) > 0 && fwd.held.drive.v.fwd > 0 && fwd.zero && gap(v2.eye, v2b.eye) < 1e-9 && fwd.at.story?.l?.[1] > 0.5,
-    { host: fwd.at?.drive?.host, moved: gap(v1.eye, v2.eye), speed: fwd.held?.drive?.v, after: gap(v2.eye, v2b.eye), story: fwd.at?.story });
-
-  // 14. a gamepad on the shell: both sticks reach the city as values (its up is +), and the on-screen pad retires;
-  // unplugged, zeros, and the pad comes back
-  await page.evaluate(() => {
-    const gp = { index: 0, id: 'Test Pad (Standard)', connected: true, mapping: 'standard', buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0.6, 0, 0, -0.9] };
-    navigator.getGamepads = () => [gp];
-    const ev = new Event('gamepadconnected');
-    ev.gamepad = gp;
-    window.dispatchEvent(ev);
-  });
-  const gp = await until(async () => { const v = await view(); return v.drive.host && v.drive.host.l[0] > 0.4 && v.drive.host.r[1] > 0.8 && v; }, 15000, 100);
-  const retired = await page.evaluate(() => document.getElementById('foaf-pad').hidden);
-  await page.evaluate(() => { navigator.getGamepads = () => []; window.dispatchEvent(new Event('gamepaddisconnected')); });
-  const gz = await until(async () => { const v = await view(); return v.drive.host && !v.drive.host.l[0] && !v.drive.host.r[1] && !v.drive.moving && v; }, 20000, 100);
-  const padBack = await until(() => page.evaluate(() => !document.getElementById('foaf-pad').hidden), 5000, 100);
-  check('a gamepad\'s two sticks reach the city (lx 0.6, ry 0.9: up is +), and the on-screen pad retires; unplugged, zeros, and the pad comes back', gp && retired && gz && padBack, { host: gp?.drive?.host, retired, zero: !!gz, padBack });
+  const v0 = await view();
+  await page.mouse.move(frame.x - frame.w * 0.25, frame.y);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.w * 0.25, frame.y, { steps: 12 });
+  await page.mouse.up();
+  const v1 = await until(async () => { const v = await view(); return Math.abs(yaw(v) - yaw(v0)) > 0.01 && v; }, 15000, 100);
+  check('a one-finger swipe across the city turns the view', !!v1, { turned: v1 ? yaw(v1) - yaw(v0) : 0 });
 
   // 15. closing the city tells the story, which goes on as text; the reader can have it back
   await page.evaluate((id) => FoafOS.apps.close(id), dn.id);

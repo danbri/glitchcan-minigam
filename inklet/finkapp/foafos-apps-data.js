@@ -216,7 +216,7 @@ export const APPS = [
     "url": "../../lucidleangoose/app/index.html?drift=1",
     "desc": "The city on Titan and its stories",
     "tools": true,
-    "controls": "sticks",
+    "controls": "none",
     "args": [
       "tale"
     ],

@@ -52,7 +52,7 @@ const HELP = [
   ['Mouse', 'Left drag turns, right or Shift drag moves, wheel zooms to the cursor'],
   ['Trackpad', 'Pinch zooms, two finger scroll moves'],
   ['Keys (click the view or Tab to it)', 'Arrows or W A S D move, Q and E turn, + and - zoom, Escape leaves; hold to keep moving'],
-  ['Sticks or a gamepad', 'Left stick: forward, back and sideways; right stick: turn, and in or out'],
+  ['A gamepad', 'Left stick: forward, back and sideways; right stick: turn, and in or out'],
 ]
 
 /**
