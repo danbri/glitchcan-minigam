@@ -17,6 +17,23 @@ export const AB_SETTLE = 2
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const now = () => performance.now()
 
+/** Wait until the camera's flight has ended (get_flight: not moving), at most max_s. A go_to's duration_s is a
+ *  minimum (the flight system lengthens a flight that would break its comfort limits: docs/flight-20261215.md),
+ *  so a step that holds only for duration_s could start while the camera still moves. -> seconds waited. */
+export async function flightEnd(tools, max_s = 120) {
+  const t0 = now()
+  for (;;) {
+    let f = null
+    try {
+      f = await tools.call('get_flight', {})
+    } catch {
+      return 0
+    }
+    if (f?.status !== 'moving' || now() - t0 > max_s * 1000) return (now() - t0) / 1000
+    await sleep(100)
+  }
+}
+
 export function listScenarios() {
   return catalogue.scenarios.map(({ id, route, about, warmup_s, steps }) => ({
     id,
@@ -150,6 +167,7 @@ async function orbit(tools, o, seconds, notes) {
         duration_s: each,
         crs: 'local',
       })
+      await flightEnd(tools)
     } catch (e) {
       notes.push('orbit step ' + i + ': ' + (e?.message ?? e))
     }
@@ -410,8 +428,11 @@ export async function run(
       const need = total ? Math.ceil((minFrames * hold) / total) : 0
       const before = kept()
       try {
-        if (step.go_to) await tools.call('go_to', step.go_to)
-        else if (step.set_time) await tools.call('set_time', step.set_time)
+        // a step's hold starts with its go_to and lasts until the flight has arrived, at least
+        if (step.go_to) {
+          await tools.call('go_to', step.go_to)
+          await flightEnd(tools)
+        } else if (step.set_time) await tools.call('set_time', step.set_time)
         else if (step.orbit) await orbit(tools, step.orbit, hold, notes)
       } catch (e) {
         notes.push('step ' + (i + 1) + ': ' + (e?.message ?? e))

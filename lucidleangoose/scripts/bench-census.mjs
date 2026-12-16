@@ -443,7 +443,14 @@ export async function censusOne(browser, dist, serve, scenario, tier, o = {}) {
     log('loaded')
     for (const step of scenario.steps ?? []) {
       try {
-        if (step.go_to) await page.evaluate((a) => window.lucidGoose.tools.call('go_to', a), step.go_to)
+        // each go_to waits for its flight to arrive (get_flight): a duration_s is a minimum, and the next go_to
+        // would replace a flight still under way (docs/flight-20261215.md)
+        if (step.go_to)
+          await page.evaluate(async (a) => {
+            const t = window.lucidGoose.tools
+            await t.call('go_to', a)
+            for (let k = 0; k < 1200 && (await t.call('get_flight', {})).status === 'moving'; k++) await new Promise((r) => setTimeout(r, 100))
+          }, step.go_to)
         else if (step.set_time) await page.evaluate((a) => window.lucidGoose.tools.call('set_time', a), step.set_time)
       } catch (e) {
         errors.push('step: ' + String(e.message || e).split('\n')[0])
