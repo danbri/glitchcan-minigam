@@ -422,3 +422,11 @@ Live pages (after app/ is rebuilt by the owner's build, not by this work):
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#dragon (the path is chosen by detection),
 72 Hz: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?xrhz=72#dragon, and the one-tap headset test:
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?bench=headset#dragon (section 7).
+
+## Peak geometry check · 16 December 2026
+
+For a sunlit Moglob street use the [eight-frame census](../../docs/street-budget-20261216.md#count-the-peak-casters)
+with `--refresh-shadow`. Read `gpu.peak_triangle_pass_list` and `gpu.peak_shadow_casters` together.
+The median-draw frame can have no sun pass. A sector count from the scene cannot replace submitted ranges.
+Check the peak as well as the median and keep a run with the ordinary refresh schedule. The upload labels
+can aggregate several buffers. Check queue calls as well as bytes on a moving camera.

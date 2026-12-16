@@ -33,3 +33,8 @@ Give the experiment a specific question that can be answered from a second angle
 Example · [Under canvas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/01-canvas/).
 London and Titan share one instanced shape. The darker seams and folded edge use the original lighting.
 A future wind test must hold each tied corner still in both markets.
+
+For a material, add the finish to the swatches in `scripts/materials-parity.mjs`. A passing swatch
+cannot tell you whether a scratch floats over a moving part. Rotate the actual shape in a test and
+compare the part coordinates. Move the camera and then the light separately. See the
+[metal study](../../docs/visual-studies.md#study-02--hard-wear) and `scripts/metal-study.mjs`.

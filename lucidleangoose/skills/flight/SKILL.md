@@ -103,3 +103,10 @@ Code: [`src/engine/flight.js`](../../src/engine/flight.js) (plan, gaze, measure,
 
 Moglob's cell tiles as a clearance source; water as named features from the knowledge graph (the water sights are
 six fixed points round Canary Wharf); a share button that makes a flying link of the view.
+
+## Squibb's leg chains · 16 December 2026
+
+For a flight pose check segment lengths after the pose has reached the field. A paw target and a wrist
+target set independently shortened both distal segments. See [the leg goals](../../docs/squibb-legs-20261216.md).
+The field and limb solver measure angles in opposite directions. Rebuild each chain from its moving root.
+Keep a separate check for the transition to loaded contact on the roof.

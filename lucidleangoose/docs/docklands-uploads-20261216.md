@@ -79,3 +79,20 @@ collected objects. They identify functions, with no attribution to individual ex
 fixtures and actor states preclude a direct saving estimate from the earlier run. Start with a fixed actor and
 compare allocations, pose, force and contact traces before and after changing the inner loops. Check the same
 scenario again with all six cells present.
+
+## Labelled buffers and anatomy follow-up
+
+The [next eight-frame sample](perf-census-20261216/2026-12-16-66938d0-census-refresh-after.json)
+includes the [joint layout change](anatomy-allocation-20261216.md) and the
+[instance range change](upload-range-20261216.md). It also changes tower ranges and foot control.
+The [forced sun run](street-budget-20261216.md#count-the-peak-casters) gave 922,928 bytes at the
+median and 1,259,080 bytes at peak. The median is **901 KiB against 512 KiB**. On the frame at
+the median draw count, the new labels show 341.2 KiB for Moglob compact boxes, 196.3 KiB for
+field parameters and 71.6 KiB for street and rooftop fittings. A label can cover several buffers.
+Find out which visible slots move when the camera turns and which source versions change on a fixed view.
+
+The separate four-frame sample found 5,406.8 KiB of JS allocation per frame. The anatomy code accounted
+for 2,621.1 KiB (48%), with 1,396.5 KiB in `chainLoads`. The earlier integrated sample was 6,941.5 KiB
+with 4,173.7 KiB in anatomy. The samples vary with actors, camera and garbage collection. Use the linked
+fixed-body runs to compare code changes. The 19,000-instance replay saved 11% of written bytes with more
+queue calls. The current street still exceeds the upload budget.

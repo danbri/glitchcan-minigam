@@ -108,3 +108,32 @@ passed with 81 draws and the existing upload exception. Its result cannot guaran
 Check which distant casters contribute to the sun map. Reducing map resolution alone cannot remove triangles.
 Compare the same low sun, stationary camera and a turning camera before changing shadow coverage. Check the
 periphery and contact shadows in both eyes. See [allocation and upload costs](docklands-uploads-20261216.md).
+
+## Count the peak casters
+
+Use `--refresh-shadow` with the eight-frame command to request one sun map on the first measured
+frame. The report stores the pass list and caster totals on the **same** peak frame. The ordinary gate
+still measures natural refreshes. Use all six cells. The benchmark instrumentation is in f2e0c3a.
+
+| Quest street, eight frames | [Earlier app](perf-census-20261216/2026-12-16-e6c6cd8-census-refresh-before.json) | [Tower ranges and other Wednesday changes](perf-census-20261216/2026-12-16-66938d0-census-refresh-after.json) |
+| --- | ---: | ---: |
+| Median triangles per eye | 569,860 | 587,227 |
+| Median draws | 81 | 85 |
+| Peak triangles per eye | 772,344 | 765,903 |
+| Sun map on peak frame | 195,582 | 178,306 |
+| Central façades and roofs in sun map | 27,548 | 4,160 |
+| People, far and dot in sun map | 135,288 | 142,428 |
+| Median upload, KiB | 943 | 901 |
+
+The earlier app was built from a22d36c, run with local instrumentation at e6c6cd8 and `--no-profile`.
+Its two unnamed casters are the central buildings. The second capture used local 66938d0, published as
+28d01a1 after rebase. Both use the same six-cell map, browser, dimensions and request for a sun refresh.
+The stream was quiet after 283 and 184 seconds. Neither page reported an error. The crowd and governor
+continue to change. Only the second run includes profiles, taken after the counted frames.
+
+At dac1ba0 the central London building batches keep whole buildings in 125 m cells. Each of the two
+index lists has a limit of three runs. The test in `tests/district-detail.test.js` checks bounds, triangles
+and window attributes. In this sample, four extra shadow draws cut 23,388 tower triangles. The rest
+of the scene grew. The peak was still **15,903 triangles over budget**. The far and dot people account
+for 80% of the revised sun pass. Removing their shadows would change the scene. Check the triangles the
+outfit flags already collapse in the vertex shader, for both the eye and the sun.
