@@ -1,0 +1,6 @@
+{"b": {},
+ "l3": {"GESTURE_KNOBS.lVelarGap": 0.03},
+ "l4": {"GESTURE_KNOBS.lVelarGap": 0.04},
+ "l5": {"GESTURE_KNOBS.lVelarGap": 0.05},
+ "l4g5": {"GESTURE_KNOBS.lVelarGap": 0.04, "CONS_KNOBS.gBurst": 0.5}
+}

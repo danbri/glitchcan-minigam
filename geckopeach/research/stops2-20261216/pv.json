@@ -1,0 +1,12 @@
+{"b": {},
+ "tl0": {"GESTURE_KNOBS.velarTipL": 0, "GESTURE_KNOBS.velarTipF": 0},
+ "tlm": {"GESTURE_KNOBS.velarTipL": -0.015, "GESTURE_KNOBS.velarTipF": -0.015},
+ "lg0": {"GESTURE_KNOBS.lVelarGap": 0},
+ "lg4": {"GESTURE_KNOBS.lVelarGap": 0.04},
+ "gb5": {"CONS_KNOBS.gBurst": 0.5},
+ "gb2": {"CONS_KNOBS.gBurst": 2},
+ "vb7": {"GESTURE_KNOBS.velarBack": 0.7},
+ "vb63": {"GESTURE_KNOBS.velarBack": 0.63},
+ "vee": {"CONS_KNOBS.vExpandEnd": 0.02},
+ "vel3": {"CONS_KNOBS.velLp": 3000, "CONS_KNOBS.velPk": 1800}
+}
