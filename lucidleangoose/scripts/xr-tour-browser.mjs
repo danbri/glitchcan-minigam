@@ -1,6 +1,7 @@
 // Run after npm run build. Set SITE_ROOT to check the packaged Site, BUFFER=1
 // for mapped transfers, or ALL_WORLDS=1 for a longer tour. Simulate the headset
 // and Touch input only. Both the renderer and two-eye compositor run in Chromium.
+// TITANCITY=1 visits #titancity: A and B (the Grand tour's next and last stop), the left stick's move.
 // XRORIGIN=fixed sets "Stereo motion: Fixed place" and checks the right-stick step and blink.
 // The frame-timing report (Copy performance report) is printed at the end.
 // HEADSET=1 runs the one-tap headset test (?bench=headset) on the stand-in session and prints its report.
@@ -211,8 +212,10 @@ function headset(xrgpu) {
     x = false,
     y = false,
     a = false,
+    b = false,
     stick = 0,
     rstick = 0,
+    ly = 0,
     lean = 0,
     yaw = 0,
     stall = false,
@@ -222,9 +225,11 @@ function headset(xrgpu) {
       [left.gamepad.buttons[4], x],
       [left.gamepad.buttons[5], y],
       [right.gamepad.buttons[4], a],
+      [right.gamepad.buttons[5], b],
     ])
       Object.assign(button, { pressed, value: Number(pressed) })
     left.gamepad.axes[2] = stick
+    left.gamepad.axes[3] = ly
     right.gamepad.axes[2] = rstick
     const { depthNear: n = 0.04, depthFar: f = 1300 } = session.renderState
     // A WebGPU-compatible session gives clip depth [0, 1]: z01 = (z_gl + w) / 2.
@@ -329,6 +334,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
   args: [
     '--enable-unsafe-webgpu',
+    // newer Chromium (1243) gives no WebGPU adapter headless without naming SwiftShader's
+    '--use-webgpu-adapter=swiftshader',
     '--enable-unsafe-swiftshader',
     '--use-angle=swiftshader',
     '--use-vulkan=swiftshader',
@@ -387,7 +394,8 @@ try {
     process.exit(0)
   }
   async function idle() {
-    await page.waitForFunction(() => !player.stage.busy)
+    // a stage that is being replaced (player.stageLost: a lost device) is null for a while: wait for the new one
+    await page.waitForFunction(() => player.stage && !player.stage.busy)
     assert.deepEqual(errors, [])
     assert.ok(await page.isHidden('#error'), await page.textContent('#error'))
   }
@@ -429,7 +437,9 @@ try {
     }
     console.log(label, screen ? 'screen' : 'stereo', state.width + '×' + state.height, 'reprojected')
   }
+  // distance: menu steps from the current item; left out, it is read from the menu (the world list changes)
   async function select(id, distance) {
+    distance ??= await page.evaluate((id) => player.xr.menu.items.findIndex((i) => i.id === id) - player.xr.menu.current, id)
     const start = await held({ x: true })
     assert.ok(start.open)
     assert.equal(start.selected, start.current)
@@ -493,15 +503,54 @@ try {
   await checkView(true, 'donkey')
   if (process.env.ALL_WORLDS === '1') {
     for (const id of ['frontier', 'splats', 'drift', 'rookstorm']) await select(id, 1)
-  } else await select('rookstorm', 4)
+  } else {
+    // the distance in the menu, read from it: the world list changes (#arctic and #sparring retired, new worlds)
+    await select('rookstorm')
+  }
   assert.equal(await page.evaluate(() => player.world.rooks.duel.castSerial), 0, 'Menu cast a spell')
-  if (process.env.TITAN === '1') {
+  if (process.env.TITANCITY === '1') {
+    // #titancity in the headset (docs/titan-world-20261214.md section 11.15): what #expedition's XR branches did.
+    // the city's first frames take minutes in software WebGPU (its shaders compile on the first frame)
+    page.setDefaultTimeout(900000)
+    await select('titancity')
+    const where = () => page.evaluate(() => ({ eye: player.camera.position.toArray(), target: player.controls.target.toArray(), up: player.camera.up.toArray() }))
+    const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+    // stereo: A is the next stop of the Grand tour, as a cut; B the last one
+    assert.equal((await held({ y: true })).screenMode, false)
+    await held()
+    const s0 = await where()
+    await held({ a: true })
+    await held()
+    const s1 = await where()
+    assert.ok(gap(s0.target, s1.target) > 1, 'A did not go to the next stop')
+    await held({ a: true })
+    await held()
+    const s2 = await where()
+    await held({ b: true })
+    await held()
+    const s3 = await where()
+    assert.ok(gap(s3.target, s1.target) < 1e-6 * Math.max(1, Math.hypot(...s1.target)), 'B did not go back to the last stop')
+    // the left stick moves over the ground: continuous (rate-limited) when following, one step and a blink when fixed
+    const m0 = await where()
+    if (fixed) {
+      const flick = await held({ ly: -1 })
+      for (const eye of flick.eyes) assert.ok(eye.colors <= 2, 'No blink after a left-stick step')
+      await held()
+    } else for (let i = 0; i < 24; i++) await frame({ ly: -1 })
+    await held()
+    const m1 = await where()
+    assert.ok(gap(m0.target, m1.target) > 0, 'the left stick did not move the view')
+    console.log('titancity: A', gap(s0.target, s1.target).toFixed(0), 'B back', gap(s3.target, s1.target).toExponential(1), 'left stick', gap(m0.target, m1.target).toFixed(3), 'up', m1.up.map((v) => v.toFixed(3)).join(','), s2 ? '' : '')
+    assert.equal((await held({ y: true })).screenMode, true)
+    await select('dragon')
+    page.setDefaultTimeout(120000)
+  } else if (process.env.TITAN === '1') {
     await select('expedition', 1)
     const current = await page.evaluate(() => lucidGoose.titan.call('get_view').place)
     await held({ a: true })
     await held()
     assert.notEqual(await page.evaluate(() => lucidGoose.titan.call('get_view').place), current)
-    await select('dragon', -6)
+    await select('dragon')
   } else if (process.env.ALL_WORLDS === '1') {
     if (process.env.EXTRAS === '1') {
       for (const id of [
@@ -519,7 +568,7 @@ try {
       await select('titan', -19)
     } else await select('titan', -10)
     for (const id of ['london', 'rig', 'dragon']) await select(id, 1)
-  } else await select('dragon', -5)
+  } else await select('dragon')
   await held({ x: true })
   await held()
   assert.equal((await held({ x: true })).open, false)
