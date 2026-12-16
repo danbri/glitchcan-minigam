@@ -251,6 +251,7 @@ function chooseHomograph(word, ctx) {
 export const FRONT_KNOBS = {
   weakForms: 0, // 1: use WEAK_FORMS in running speech (textToPhrases opts.weakForms overrides)
   lang: 'en',
+  weakOff: '', // words (space separated) that keep the strong form everywhere (A/B of single table entries)
 }
 const VOWEL_START = (ph) => !!ph && VOWEL_P.test(ph.p)
 export const WEAK_FORMS = {
@@ -300,10 +301,10 @@ function applyWeakForms(words, lang) {
   const T = WEAK_FORMS[lang]
   if (!T) return
   const lw = words.map((w) => w.text.toLowerCase())
-  const nounAfter = wordSet(T.nounAfter || ''), coord = wordSet(T.coord || '')
+  const nounAfter = wordSet(T.nounAfter || ''), coord = wordSet(T.coord || ''), off = wordSet(FRONT_KNOBS.weakOff || '')
   words.forEach((w, i) => {
     const weak = T.forms[lw[i]]
-    if (!weak || i === words.length - 1) return // last word of the phrase: strong
+    if (!weak || off.has(lw[i]) || i === words.length - 1) return // last word of the phrase: strong
     if (w.text.length > 1 && w.text === w.text.toUpperCase()) return // written in capitals: contrastive, strong
     if (nounAfter.has(lw[i - 1]) || coord.has(lw[i + 1])) return
     const cond = T.when && T.when[lw[i]]
