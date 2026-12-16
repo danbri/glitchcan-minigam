@@ -1191,6 +1191,24 @@ export function createMeshGPU(device, format, depthFormat) {
     }
     return owner.rows
   }
+  // The template sphere s0 through instance i's matrix (as Sphere.applyMatrix4), inline, into rec.bounds. Not a
+  // closure made per call: that cost about 100 KB a frame in cw-street (docs/performance-audit-20261215.md, 10).
+  function boundAt(rec, e, s0, i) {
+    const k = i * 4,
+      o = 16 * i,
+      cx = s0.center.x,
+      cy = s0.center.y,
+      cz = s0.center.z,
+      b = rec.bounds
+    rec.slot[i] = 0
+    b[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
+    b[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
+    b[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
+    const sx = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2],
+      sy = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6],
+      sz = e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]
+    b[k + 3] = s0.radius * Math.sqrt(Math.max(sx, sy, sz))
+  }
   function instances(mesh, rec, view) {
     if (!mesh.isInstancedMesh) return noInstances
     const m = mesh.instanceMatrix,
@@ -1244,24 +1262,8 @@ export function createMeshGPU(device, format, depthFormat) {
     rec.denseReady = false
     // Avoid unpacking thousands of static transforms on each camera move.
     let rebuild = cull && (!rec.cull || !sameMatrix || rec.sourceCount !== count)
-    // The template sphere through the instance matrix (as Sphere.applyMatrix4), inline.
-    const boundAt = (i) => {
-      const k = i * 4,
-        e = m.array,
-        o = 16 * i,
-        s0 = mesh.geometry.boundingSphere,
-        cx = s0.center.x,
-        cy = s0.center.y,
-        cz = s0.center.z
-      rec.slot[i] = 0
-      rec.bounds[k] = e[o] * cx + e[o + 4] * cy + e[o + 8] * cz + e[o + 12]
-      rec.bounds[k + 1] = e[o + 1] * cx + e[o + 5] * cy + e[o + 9] * cz + e[o + 13]
-      rec.bounds[k + 2] = e[o + 2] * cx + e[o + 6] * cy + e[o + 10] * cz + e[o + 14]
-      const sx = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2],
-        sy = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6],
-        sz = e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]
-      rec.bounds[k + 3] = s0.radius * Math.sqrt(Math.max(sx, sy, sz))
-    }
+    const e = m.array,
+      s0 = mesh.geometry.boundingSphere
     // Merged batches (mesh-batch.js) log the instance ranges they wrote: new bounds for those only.
     const partial = mesh.userData.partial
     if (
@@ -1273,8 +1275,8 @@ export function createMeshGPU(device, format, depthFormat) {
       rec.boundsVersion >= partial.floor &&
       rec.bounds?.length === m.count * 4
     ) {
-      for (const e of partial.log)
-        if (e.v > rec.boundsVersion) for (let i = e.start; i < e.start + e.count; i++) boundAt(i)
+      for (const p of partial.log)
+        if (p.v > rec.boundsVersion) for (let i = p.start; i < p.start + p.count; i++) boundAt(rec, e, s0, i)
       rebuild = false
     }
     if (cull) {
@@ -1295,7 +1297,7 @@ export function createMeshGPU(device, format, depthFormat) {
     for (let i = 0; i < count; i++) {
       if (cull) {
         const k = i * 4
-        if (rebuild) boundAt(i)
+        if (rebuild) boundAt(rec, e, s0, i)
         let visible = inView(rec.bounds, k)
         if (visible && maxDistance < Infinity) {
           // Sphere.applyMatrix4 and Vector3.distanceTo in numbers: a Sphere written per instance allocates.
