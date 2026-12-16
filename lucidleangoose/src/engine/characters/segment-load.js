@@ -25,7 +25,24 @@ export function createSegmentLoad(sim, { limb, segment, t = 1, offset = [0, 0, 0
   const position = [0, 0, 0], velocity = [0, 0, 0], force = [0, 0, 0]
   const torque = new Float64Array(joints.length)
   const trunk = sim.trunk
-  const load = { position, velocity, force, torque, joints, pitchTorque: 0, rollTorque: 0, sample, step }
+  const load = { position, velocity, force, torque, joints, pitchTorque: 0, rollTorque: 0,
+    sample, step, inverseMassBound, counterWeight }
+
+  // Ask the muscles to oppose an expected weight at this pose.
+  function counterWeight(newtons, effort) {
+    sample()
+    for (let i = 0; i < joints.length; i++) effort[joints[i].name] = cols[i][1] * newtons
+  }
+
+  // Upper bound on the pad acceleration per unit force in any direction
+  // for the solver's diagonal inertia. Sum the norms of the rank-one
+  // rotational terms. Translation contributes no more than 1/M.
+  function inverseMassBound() {
+    const body = sim.body.trunk
+    let w = 1 / body.mass + dot(pitch, pitch) / body.inertia[0] + dot(roll, roll) / body.inertia[1]
+    for (let i = 0; i < joints.length; i++) w += dot(cols[i], cols[i]) / joints[i].inertia
+    return w
+  }
 
   function sample(free = true) {
     sim.segmentPoint(limb, segment, t, offset, position)

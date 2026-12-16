@@ -171,9 +171,96 @@ a fall. This measures a particular task of bearing weight on three limbs.
   include rejected settings and repeat runs of some targets.
 
 The three-second trial starts from rest on level ground. The shift is
-specific to this stance and these forward targets. Reaching sideways,
-turning and taking weight need separate tests. The hand still needs
-independent thumb motion, a contact patch and a load path into the arm.
+specific to this stance and these forward targets. Reaching sideways
+and turning need separate tests.
+
+### Taking weight through the hand
+
+[Try the hold](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/05-figures/studio.html?task=hold)
+· [132 trials](ape-hold.json) · [Bench](../../../scripts/ape-hold.mjs)
+· [Controller](../../../src/worlds/crumb-ape-hold.js)
+
+![Crumb holding the 35.5 kg test weight at 5.5 seconds](hold.jpg)
+
+Choose **Start 3D**, then **Skip to hold** and **Play**. The test weight
+starts suspended. Its support releases it at 3 s. At that instant a point
+between the two middle knuckles must be within 25 mm of the handle to
+take the weight. At 6 s the hand releases it. Try both hands and watch
+the other arm take the load. The **Knuckles** camera follows the target.
+The readout measures hand error from the requested point, independent
+of how far the handle has stretched away from the hand.
+
+The [segment load](../../../src/engine/characters/segment-load.js)
+computes point velocity and applies the same force through the arm
+joints and trunk. The [virtual work test](../../../tests/segment-load.test.js)
+perturbs each coordinate by ±0.000001, measures the actual point and
+checks the change in velocity in one free substep. Include abduction,
+trunk pitch and roll, both arms and a leg without abduction. An oblique
+load on the second leg segment must leave its distal joint alone.
+
+The [grip](../../../src/engine/characters/point-grip.js) uses a spring
+of 18,000 N/m with damping, a 500 N limit and separation at 75 mm.
+Every contact step exchanges opposite impulses. Opening only removes
+the force. The weight keeps its own velocity and falls to the first
+inelastic floor contact. Its handle is 160 mm above its centre. This
+is a translating mass. Finger closure, pressure distribution, spin,
+collision with the body and a pickup from the floor remain open. The
+strength, stiffness and 355 kg body mass are working values.
+
+#### What failed
+
+* Treating the hand as fixed when computing damping produced force
+  oscillations. For 35.5 kg at the far point, left hand at 72 Hz,
+  vertical force jumped by as much as 602 N between successive solves
+  in the final half second. The grip hit its limit on 1,485 of the
+  2,160 loaded steps. Using the reduced mass alone led to a drop.
+* Bound the damper by 0.9 divided by the substep time times the combined
+  inverse mass. Use the sum of the rotational contributions as an upper
+  bound for any direction. This controls reversal from damping alone.
+  The arm still lost the far weight until it anticipated the load.
+* Request a muscle torque opposing the expected weight at the measured
+  hand. Increasing the position and velocity gains together sometimes
+  caused another force spike. Keep the reach period at 0.44 s. Increase
+  only the velocity gain by a factor of 1 + 100 times the parcel to body
+  mass ratio during the hold. At 35.5 kg this is 11. This is a fit for
+  this rig. The muscles retain their activation delays and force limits.
+* **Anticipate weight** changes just the opposing torque. With it off,
+  the 12 heavy trials still held, but peak hand error rose to 59–66 mm.
+  Damping still uses the known mass in both cases. Inferring an unknown
+  weight from touch will need a separate experiment.
+
+#### Results
+
+Each row includes both hands at x = ±0.36 m, y = 0.60 m, z = 0.74 or
+0.91 m, repeated at 60, 72 and 90 Hz. Check every ground solve at
+720 Hz. Require positive balance margin with exactly three other limbs
+loaded, hand error within 25 mm, no grip loss and no force limiting.
+Compute the margin for the combined body and weight. All 48 trials
+passed, including 12 empty controls.
+
+| Load | Worst hand error over 3 s | Peak grip | Least margin | Mean upward ground force over final 0.5 s |
+| ---: | ---: | ---: | ---: | ---: |
+| Empty | 0.73 mm | 0 N | 100.6 mm | 3482.5–3482.6 N |
+| 3.55 kg | 2.16 mm | 40.0 N | 107.2 mm | 3517.3–3517.4 N |
+| 17.75 kg | 8.32 mm | 216.5 N | 90.3 mm | 3656.6–3656.9 N |
+| 35.5 kg | 17.07 mm | 446.6 N | 41.6 mm | 3830.8–3832.4 N |
+
+At 72 Hz, left hand, 35.5 kg, increasing z by 170 mm increased mean
+shoulder torque magnitude from 147.5 to 207.8 N·m and wrist torque
+from 23.2 to 24.8 N·m. At the far target the right hand went from
+622 N immediately before transfer to 1173 N averaged over the final
+half second. The trunk shifted up to 23.7 mm horizontally. The largest
+vertical momentum residual was below 0.000001 N·s in the standard trials.
+That checks the solver's translational model, including trunk damping
+and gravity. It cannot validate anatomical inertia. The separate
+[release test](../../../tests/ape-hold.test.js) gives the weight lateral
+velocity and checks that opening preserves it.
+
+At three fresh positions with the heaviest parcel, 12 of 18 passed.
+All six **High** trials at [±0.27, 0.80, 0.88] m held the weight but
+missed the target by 59–91 mm in the final half second. The elbow
+flexor reached full activation. Check a change of posture or two-hand
+support before raising muscle strength. Keep the heavy case visible.
 
 ### Repeat
 
@@ -184,9 +271,13 @@ node scripts/fields/crumb-ape.mjs
 node scripts/ape-bench.mjs > docs/studies/05-figures/ape-gait.json
 node scripts/ape-reach.mjs > docs/studies/05-figures/ape-reach.json
 node scripts/ape-support.mjs > docs/studies/05-figures/ape-support.json
+node scripts/ape-hold.mjs > docs/studies/05-figures/ape-hold.json
+node --test --test-isolation=none tests/segment-load.test.js tests/ape-hold.test.js
 node --test --test-isolation=none tests/ape-reach.test.js tests/crumb-ape.test.js tests/effort.test.js tests/greeting.test.js
 CHROMIUM=/usr/bin/chromium node scripts/crumble-studio.mjs docs/studies/05-figures/ape-shots.json --out /tmp/ape
 node_modules/.bin/esbuild scripts/figure-room.mjs --bundle --minify --supported:template-literal=false --format=esm --outfile=docs/studies/05-figures/room.js
+CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs --capture-hold
+CHROMIUM=/usr/bin/chromium node scripts/figure-room-smoke.mjs
 ```
 
 The [room source](../../../scripts/figure-room.mjs) imports the app's

@@ -3,7 +3,9 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { writeFileSync } from 'node:fs'
 
+const capture = process.argv.includes('--capture-hold')
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'],
@@ -19,57 +21,93 @@ await page.route('**/*', route => {
 })
 async function open(query) {
   await page.goto('https://lucid.test/studio.html?' + query + '&offscreen')
-  await page.evaluate(() => { const canvas = document.querySelector('canvas'); canvas.width = canvas.height = 144 })
+  await page.evaluate(size => { const canvas = document.querySelector('canvas'); canvas.width = canvas.height = size }, capture ? 800 : 144)
   await page.click('#start')
   await page.waitForSelector('#display:visible', { timeout: 45000 })
   await page.waitForFunction(() => document.querySelector('#status').textContent.includes('·'))
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
 try {
-  await open('view=muscle&focus=knee')
-  assert.equal(await page.inputValue('#target'), '3')
-  await page.waitForSelector('#display:not([aria-busy])')
-  await page.locator('#orbit').press('ArrowRight')
-  const angle = await page.inputValue('#orbit')
-  const pictures = new Set()
-  for (const name of ['muscle', 'skeleton', 'fat', 'surface']) {
-    await page.selectOption('#layer', name)
-    await page.waitForFunction(name => {
-      const layer = document.querySelector('#layer')
-      return !layer.disabled && document.querySelector('#download').href.endsWith('/' + name + '.json') &&
-        document.querySelector('#status').textContent.includes('shapes')
-    }, name)
-    assert.equal(await page.inputValue('#orbit'), angle)
+  if (capture) {
+    await open('view=ape')
+    await page.selectOption('#task', 'hold')
+    await page.click('#loaded')
+    await page.waitForSelector('#display:not([aria-busy])', { timeout: 90000 })
+    assert.match(await page.textContent('#status'), /5\.50 s.*held/)
+    const data = await page.locator('#display').evaluate(c => c.toDataURL('image/jpeg', 0.95))
+    writeFileSync('docs/studies/05-figures/hold.jpg', Buffer.from(data.split(',')[1], 'base64'))
+    console.log('Captured hold.jpg', await page.textContent('#status'))
+  } else {
+    await open('view=muscle&focus=knee')
     assert.equal(await page.inputValue('#target'), '3')
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    // A submitted frame can still have the preceding layer on screen.
-    await page.waitForFunction(() => {
-      if (document.querySelector('canvas').hasAttribute('aria-busy')) return false
-      const ctx = document.querySelector('canvas').getContext('2d')
-      return ctx && ctx.getImageData(72, 72, 1, 1).data[3] === 255
-    })
-    const shot = await page.locator('#display').screenshot()
-    pictures.add(shot.toString('base64'))
-    console.log(name, await page.textContent('#status'))
-  }
-  assert.equal(pictures.size, 4)
-  for (const [id, angle] of [['1', '33'], ['2', '73'], ['0', '0']]) {
-    await page.selectOption('#target', id)
-    assert.equal(await page.inputValue('#orbit'), angle)
-  }
+    await page.waitForSelector('#display:not([aria-busy])')
+    await page.locator('#orbit').press('ArrowRight')
+    const angle = await page.inputValue('#orbit')
+    const pictures = new Set()
+    for (const name of ['muscle', 'skeleton', 'fat', 'surface']) {
+      await page.selectOption('#layer', name)
+      await page.waitForFunction(name => {
+        const layer = document.querySelector('#layer')
+        return !layer.disabled && document.querySelector('#download').href.endsWith('/' + name + '.json') &&
+          document.querySelector('#status').textContent.includes('shapes')
+      }, name)
+      assert.equal(await page.inputValue('#orbit'), angle)
+      assert.equal(await page.inputValue('#target'), '3')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      // A submitted frame can still have the preceding layer on screen.
+      await page.waitForFunction(() => {
+        if (document.querySelector('canvas').hasAttribute('aria-busy')) return false
+        const ctx = document.querySelector('canvas').getContext('2d')
+        return ctx && ctx.getImageData(72, 72, 1, 1).data[3] === 255
+      })
+      const shot = await page.locator('#display').screenshot()
+      pictures.add(shot.toString('base64'))
+      console.log(name, await page.textContent('#status'))
+    }
+    assert.equal(pictures.size, 4)
+    for (const [id, angle] of [['1', '33'], ['2', '73'], ['0', '0']]) {
+      await page.selectOption('#target', id)
+      assert.equal(await page.inputValue('#orbit'), angle)
+    }
 
-  await page.setViewportSize({ width: 1100, height: 1000 })
-  await open('task=reach')
-  assert.equal(await page.inputValue('#task'), 'middle')
-  await page.click('#play')
-  await page.waitForFunction(() => document.querySelector('#play').textContent === 'Replay', null, { timeout: 120000 })
-  const status = await page.textContent('#status')
-  assert.match(status, /3\.00 s.*3 loaded limbs/)
-  assert.ok(parseInt(status.split('·')[1]) <= 25)
-  console.log(status)
-  await page.selectOption('#task', 'walk')
-  await page.click('#step')
-  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('0.01 s'))
+    await page.setViewportSize({ width: 1100, height: 1000 })
+    await open('task=reach')
+    assert.equal(await page.inputValue('#task'), 'middle')
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelector('#play').textContent === 'Replay', null, { timeout: 120000 })
+    const status = await page.textContent('#status')
+    assert.match(status, /3\.00 s.*3 loaded limbs/)
+    assert.ok(parseInt(status.split('·')[1]) <= 25)
+    console.log(status)
+    await page.selectOption('#task', 'walk')
+    await page.click('#step')
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('0.01 s'))
+    await page.setViewportSize({ width: 370, height: 800 })
+    await open('task=hold')
+    assert.equal(await page.inputValue('#task'), 'hold')
+    await page.click('#loaded')
+    await page.waitForSelector('#display:not([aria-busy])')
+    const hold = await page.textContent('#status')
+    console.log(hold)
+    assert.match(hold, /5\.50 s.*held.*34\d N grip.*3 supports/)
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelector('#play').textContent === 'Replay', null, { timeout: 90000 })
+    assert.match(await page.textContent('#status'), /7\.00 s.*landed.*0 N grip/)
+    await page.selectOption('#distance', 'high')
+    await page.click('#loaded')
+    await page.waitForSelector('#display:not([aria-busy])')
+    const high = await page.textContent('#status')
+    assert.match(high, /held/)
+    assert.ok(Number(high.match(/(\d+) mm to target/)[1]) > 25)
+    console.log(high)
+    await page.selectOption('#distance', '0.74')
+    await page.selectOption('#side', '-1')
+    await page.selectOption('#mass', '17.75')
+    await page.click('#loaded')
+    await page.waitForSelector('#display:not([aria-busy])')
+    assert.match(await page.textContent('#status'), /5\.50 s.*held.*17\d N grip/)
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

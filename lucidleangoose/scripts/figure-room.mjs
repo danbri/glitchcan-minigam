@@ -6,11 +6,30 @@ import { fieldStage } from '../src/engine/field-gpu.js'
 import { implicit } from '../src/engine/implicit.js'
 import { createCrumbleC, crumbleChannels } from '../src/worlds/crumble-c-body.js'
 import { createApeReach } from '../src/worlds/crumb-ape-reach.js'
+import { createApeHold } from '../src/worlds/crumb-ape-hold.js'
 import { apePace } from '../src/worlds/crumb-ape-body.js'
 
 const el = id => document.getElementById(id)
 const canvas = el('display')
 const state = el('status')
+
+// The measured grip is at the centre of the handle, 160 mm above the
+// centre of this 160 mm tall calibration weight. Dimensions in metres.
+function testWeight() {
+  const enamel = { color: [0.98, 0.29, 0.028] }, boot = { color: [0.029, 0.043, 0.06] }
+  const metal = { color: [0.56, 0.62, 0.67] }
+  const box = (x, y, a, b, c, round, material) => ({
+    type: 'box', params: { size: [a, b, c], round }, transform: { translate: [x, y, 0] }, material,
+  })
+  const parts = [box(0, 0, 0.114, 0.076, 0.073, 0.016, enamel),
+    box(0, -0.067, 0.115, 0.013, 0.074, 0.009, boot), box(0, 0.16, 0.086, 0.012, 0.013, 0.009, metal),
+    box(0, 0.16, 0.056, 0.016, 0.016, 0.009, boot)]
+  for (const side of [-1, 1]) {
+    parts.push(box(side * 0.075, 0.117, 0.011, 0.055, 0.011, 0.007, metal),
+      box(side * 0.075, 0.012, 0.016, 0.069, 0.076, 0.006, boot))
+  }
+  return implicit({ title: 'Test weight', version: '2.0', fieldVersion: 1, root: { type: 'union', children: parts } })
+}
 let failed = false
 function fault(error) {
   failed = true
@@ -42,16 +61,23 @@ export async function start(name) {
     [[-0.11, 0.92, 0, 4.68], [-0.81, 1.64, 0.15, 0.92], [0.4, 0.13, 0.04, 1.14], [0.245, 0.493, 0.191, 0.66]]
   const orbit = el('orbit'), tilt = el('tilt'), speed = el('speed'), play = el('play')
   const channels = {}
-  let reach, marker
+  let reach, marker, weight, duration
   const task = el('task')
   function reset() {
     pause(true)
+    canvas.setAttribute('aria-busy', 'true')
     velocity = steps = available = 0
     statusTick = -1
     const isReach = task.value !== 'walk'
+    const holding = task.value === 'hold'
+    duration = holding ? 7 * 72 : 3 * 72
+    el('load').hidden = !holding
+    el('reachNote').hidden = holding
+    el('correctAim').hidden = holding
     el('pace').hidden = isReach
     el('aim').hidden = !isReach
-    if (marker) marker.visible = isReach
+    if (marker) marker.visible = isReach && !holding
+    if (weight) weight.visible = holding
     if (!isReach) {
       reach = null
       sim = anatomy()
@@ -59,6 +85,19 @@ export async function start(name) {
       return
     }
     const side = Number(el('side').value)
+    if (holding) {
+      const distance = el('distance').value
+      const point = distance === 'high' ? [0.27 * side, 0.8, 0.88] : [0.36 * side, 0.6, Number(distance)]
+      reach = createApeHold({ hz: 72, point, side, mass: Number(el('mass').value),
+        base: structuredClone(doc.physics.anatomy), gain: el('expect').checked ? 1 : 0 })
+      sim = reach.sim
+      if (!weight) {
+        weight = testWeight()
+        scene.add(weight)
+      }
+      targets[2] = [point[0], point[1] * 0.62, point[2], 1.1 + point[1]]
+      return
+    }
     const point = { low: [0.44, 0.35, 0.69], middle: [0.36, 0.6, 0.8], high: [0.29, 0.82, 0.94] }[task.value]
     point[0] *= side
     if (!marker) {
@@ -82,12 +121,12 @@ export async function start(name) {
   }
   function tick() {
     if (reach) {
-      if (steps < 216) {
+      if (steps < duration) {
         reach.tick()
         steps++
         dirty = true
       }
-      if (steps === 216) pause(true)
+      if (steps === duration) pause(true)
       return
     }
     const delta = 2 / 72
@@ -104,9 +143,10 @@ export async function start(name) {
     camera.lookAt(x, y, z)
     if (sim) {
       actor.setChannels(crumbleChannels(sim, channels, doc.physics.channels.shapes))
+      if (reach?.parcel) weight.position.fromArray(reach.parcel.position)
       world.time = steps / 72
     }
-    if (!ape) canvas.setAttribute('aria-busy', 'true')
+    if (!canvas.hasAttribute('aria-busy')) canvas.setAttribute('aria-busy', 'true')
     stage.render(world, camera)
     if (!playing || steps - statusTick >= 6) {
       statusTick = steps
@@ -114,7 +154,12 @@ export async function start(name) {
         const measured = reach ? Math.round(reach.error() * 1000) + ' mm to target' : velocity.toFixed(2) + ' m/s'
         const loaded = sim.limbs.filter(l => l.contact && l.force[1] > 0.01 * sim.body.trunk.mass * 9.81).length
         state.textContent = (steps / 72).toFixed(2) + ' s   ·   ' + measured + '   ·   ' + loaded + ' loaded limbs'
-        if (reach && steps === 216) play.textContent = 'Replay'
+        if (reach?.parcel) {
+          const p = reach.parcel
+          state.textContent = (steps / 72).toFixed(2) + ' s   ·   ' + p.state + '   ·   ' +
+            Math.round(p.forceN) + ' N grip   ·   ' + loaded + ' supports   ·   ' + measured
+        }
+        if (reach && steps === duration) play.textContent = 'Replay'
       } else state.textContent = 'Static pose   ·   ' + actor.program.count + ' shapes'
     }
     dirty = false
@@ -129,21 +174,31 @@ export async function start(name) {
         }
         last = now
         if (dirty) draw()
-        else if (!ape && canvas.hasAttribute('aria-busy')) canvas.removeAttribute('aria-busy')
+        else if (!playing && canvas.hasAttribute('aria-busy')) canvas.removeAttribute('aria-busy')
       }
       requestAnimationFrame(frame)
     } catch (error) { fault(error) }
   }
   for (const input of [orbit, tilt]) input.oninput = () => { dirty = true }
-  el('target').onchange = e => { target = Number(e.target.value); dirty = true }
+  el('target').onchange = e => {
+    target = Number(e.target.value)
+    canvas.setAttribute('aria-busy', 'true')
+    dirty = true
+  }
   if (ape) {
-    const replay = () => { if (reach && steps === 216) reset() }
+    const replay = () => { if (reach && steps === duration) reset() }
     play.onclick = () => { replay(); pause(playing) }
     el('step').onclick = () => { replay(); pause(true); tick() }
     el('reset').onclick = reset
     task.onchange = el('side').onchange = el('correct').onchange = reset
-    if (new URLSearchParams(location.search).get('task') === 'reach') {
-      task.value = 'middle'
+    el('mass').onchange = el('distance').onchange = el('expect').onchange = reset
+    el('loaded').onclick = () => {
+      reset()
+      while (steps < 5.5 * 72) tick()
+    }
+    const requestedTask = new URLSearchParams(location.search).get('task')
+    if (requestedTask === 'reach' || requestedTask === 'hold') {
+      task.value = requestedTask === 'hold' ? 'hold' : 'middle'
       reset()
     }
     speed.oninput = () => { el('request').textContent = Number(speed.value).toFixed(1) + ' m/s' }
