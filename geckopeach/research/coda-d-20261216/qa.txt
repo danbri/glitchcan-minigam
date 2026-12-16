@@ -19,3 +19,7 @@ runs/V3 whisper-small
 runs/V3 moonshine-base
 runs/V3 hubert-large
 runs/V3 mos
+runs/S1 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S1.json
+runs/S1 mos
+runs/S2 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S2.json
+runs/S2 mos

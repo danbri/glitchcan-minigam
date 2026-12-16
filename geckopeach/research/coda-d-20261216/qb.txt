@@ -15,3 +15,11 @@ runs/VL3 whisper-small
 runs/VL3 moonshine-base
 runs/VL3 hubert-large
 runs/VL3 mos
+runs/VL4 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/vl4.json
+runs/VL4 mos
+runs/VL5 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/vl5.json
+runs/VL5 mos
+runs/S3 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S3.json
+runs/S3 mos
+runs/S4 render:/home/user/glitchcan-minigam/.claude/worktrees/agent-aeeb2c4893a77867d/geckopeach/research/coda-d-20261216/knobs/S4.json
+runs/S4 mos
