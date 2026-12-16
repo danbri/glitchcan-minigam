@@ -382,8 +382,10 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   sampling mapped through source maps to systems. **Counts are exact and the same on a Quest; times are software
   and relative only.** `npm run perf:gate` runs the gate scenarios at the quest tier and exits 1 on a regression.
   Record: docs/performance-audit-20261215.md; raw results docs/perf-census-20261216/.
-- **Read the counts, not the frame rate.** On 2026-12-16 every quest view was under 120 draws, 750K triangles, 8
-  passes and 12 field steps per pixel. What was over: uploads (street batches re-pack their visible instances on
+- **Read the counts, not the frame rate.** On 2026-12-16 every quest view was under 120 draws, 8 passes and 12 field
+  steps per pixel, and all but one under 750K triangles: the fully streamed Docklands street view drew 786K with the
+  governor's drawn scale at its limit (the characters, buildings, wharf detail and gap layers do not scale). Count
+  after streaming is quiet: mid-stream the same view counted 690K. Also over: uploads (street batches re-pack their visible instances on
   every eye move, 1.3-2.0 MB a frame; the fox fur 1 MB) and JS allocation (7-9 MB a frame in Docklands).
 - **A second camera is a second scene.** The phone tiers drew the planar water mirror: +44 draws and +574K
   triangles, 1.18M a frame in a street view. Now `planarMirror` is false on the quest and phone tiers. Before adding

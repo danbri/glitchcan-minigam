@@ -88,6 +88,12 @@ allocation columns are software samples over 4 frames (relative only).
 | rooftop-stand (patrol doc link) | 6 | 3.56 | 71 (57) | 613K (569K) | 3, 0.01, 0.04, 0.38 | **1014** | 70.9 / 60 | 159 | - | - |
 | loris (`#loris`, 4 lorises) | 6 | 3.56 | 9 (4) | 317 (312) | 4, 0.53, 4.66, 35.3 | 9 | 14.3 / 0.8 | 18 | 32 | 1517 |
 
+**Streaming changes the counts.** The first runs counted while tiles still streamed (settle capped by time): Docklands
+governor pools 17 MB and cw-street 690K triangles. The census now waits until the live GPU buffers and the drawn
+triangles are still (three samples within 2%, `quiet_s` in the JSON). Fully streamed (37 MB of pools, 61-84 s after
+the settle frames): cw-street 75 draws, **786K triangles**, 861 KB uploads; moglob-aerial 88 draws, 600K, 762 KB;
+rooftop stand 608K, 798 KB. The table above keeps the earlier rows; the gate uses the quiet counts.
+
 Every view: 1 compute-only frame of 3-11 compute passes (fleets, field residency), 1 readback (`?offscreen` only;
 a device has none), half-resolution fields on, 5 full-screen draws (sky, depth-to-half, compositor) for 3.31 view
 areas, no Lucid field mesh visible. The pass list is the same everywhere: scene pass at full size; depth to half
@@ -110,11 +116,11 @@ triangles, fields 0.53 frag/px, 4.66 steps/px, 35 evals/px. After the mirror fix
 | merged street batches: visible instances re-packed and re-uploaded on every eye move (gpu-mesh.js `instances`, `cullInstances`) | quest, phone | 432 KB + 2 x 141 KB a frame of the cw-street uploads (1.26-1.98 MB); rooftop stand 1.0 MB | 512 KB | known, ceiling in `KNOWN_OVER` |
 | fox coats: about 8,000 fur Gaussians rebuilt in JS and uploaded every frame (spar-coat.js, gpu-splats.js) | quest | 967 KB uploads, 2.5 MB JS allocated a frame in spar-coat.js | 512 KB, 256 KB | known, ceiling |
 | drawn triangles in Docklands street views, no drawn budget | phone | 794K after the mirror fix | 750K | **fixed** (section 5): 740K |
-| drawn triangles in Docklands street views | quest | 686-690K drawn, governor scale 1.46 (rooftop 1.61) | 750K (governor 600K p90) | under the hard budget; the governor holds it |
+| drawn triangles in the Docklands street view, fully streamed | quest | **786K** (main 741K) with the governor's drawn scale at its limit (6); layers it does not scale, in view: characters up to 234K, buildings 164K, wharfDetail 144K, gap 119K | 750K | **over**; known, ceiling 850K |
 | JS allocation (all Docklands views) | all | 6.8-9.0 MB a frame | 256 KB (reported, not gated) | over; GC 0.1-1.5 s per 4 software frames |
 
-At the quest tier no scenario is over the draw (120), triangle (750K), pass (8), pixel-pass (5), field-step (12/px)
-or memory budgets. The SDF fields are cheap everywhere in this set: at most 1.67 steps per view pixel (titan-room)
+At the quest tier no scenario is over the draw (120), pass (8), pixel-pass (5), field-step (12/px) or memory
+budgets; only the fully streamed street view passes 750K triangles. The SDF fields are cheap everywhere in this set: at most 1.67 steps per view pixel (titan-room)
 and 4.66 in `#loris` at the phone tier, against a budget of 12.
 
 ### 4.2 Foundations
@@ -139,7 +145,7 @@ and 4.66 in `#loris` at the phone tier, against a budget of 12.
   (the drift route had none in view in 10 minutes either), so no count shows the cost yet. The census now counts
   full-screen draws and their area (`screen_px`, budget 6 view areas at quest), so one more visible shuttle costs
   +1 and the gate shows it. A cull and scissor to the box's screen rectangle was written and backed out: with no
-  view that draws one, no count could show the gain (section 7, item 4). Also: `gpu-lucid.js` writes its uniform
+  view that draws one, no count could show the gain (section 7, item 5). Also: `gpu-lucid.js` writes its uniform
   with `queue.writeBuffer` during encoding, so the same mesh drawn twice in one submit (two eyes in one command
   buffer, a mirror) gets the last values in both draws.
 - **Hidden work.** Layers have no hidden objects in the census views (every `world.layers` entry visible). At 700 m
@@ -181,19 +187,23 @@ bit-identical.
 
 ## 7. Ranked plan
 
-1. **Docklands CPU** (highest risk at 5 ms): cut per-draw closures and queue objects in gpu-mesh.js `draw`, call
+1. **Docklands street triangles** (the one hard budget over at quest): bring the layers outside the drawn
+   controller under it: the characters' mesh tiers (up to 234K in view), the hand-built wharf detail and buildings
+   (144K + 164K) and the gap layer (119K); check that `wharfDetail`/`buildings` and the streamed cells do not draw the
+   same Canary Wharf blocks twice.
+2. **Docklands CPU** (highest risk at 5 ms): cut per-draw closures and queue objects in gpu-mesh.js `draw`, call
    `updateMatrixWorld` once per frame, gate the character systems by distance (Crumble's anatomy at 700 m).
-2. **Street batch uploads**: keep the culled instance set across small eye moves (a frustum with a margin, re-pack
+3. **Street batch uploads**: keep the culled instance set across small eye moves (a frustum with a margin, re-pack
    only when an instance leaves it), or cull on the GPU (indirect draws). Target under 512 KB in cw-street.
-3. **Titan triangle budget**: multiply `titan-city-stream.js`'s screen-space error by the governor's `drawScale` (as
+4. **Titan triangle budget**: multiply `titan-city-stream.js`'s screen-space error by the governor's `drawScale` (as
    terrain.js and moglob-cells.js do); it changes nothing until a view passes 600K.
-4. **Lucid field meshes**: before a view with shuttles goes to the headset, cull them by box and scissor them to
+5. **Lucid field meshes**: before a view with shuttles goes to the headset, cull them by box and scissor them to
    their screen rectangle (or move them into the region-field batches at half resolution); show the counts with a
    census scenario that has one in view.
-5. **Fox fur**: upload only the changed fur, or animate it on the GPU (the 967 KB and 2.5 MB a frame).
-6. **The governor's texture accounting**: register the scene targets, finish chain and shadow maps, so the 256 MB
+6. **Fox fur**: upload only the changed fur, or animate it on the GPU (the 967 KB and 2.5 MB a frame).
+7. **The governor's texture accounting**: register the scene targets, finish chain and shadow maps, so the 256 MB
    texture budget is enforced, not only measured.
-7. **Desktop mirror interval**: do not let crowd and traffic revisions defeat the mirror's reuse (desktop only; a
+8. **Desktop mirror interval**: do not let crowd and traffic revisions defeat the mirror's reuse (desktop only; a
    looks change to agree with the owner).
 
 ## 8. Running it
