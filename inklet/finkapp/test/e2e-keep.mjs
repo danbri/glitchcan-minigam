@@ -71,6 +71,7 @@ const STUB = `<!doctype html><meta charset="utf-8"><title>goose stub</title>
   const sdk = new MinigameSDK();
   sdk.onInit((config, vars) => { window.__seen.init = vars || {}; });
   sdk.onVariableChanged((n, v) => window.__seen.changed.push([n, v]));
+  sdk.onStoryBeat(() => {});   // declares the 'world' contract, so the shell sends the story's variables
 </script><p>goose world stub</p>`;
 
 const podDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-e2e-lws-'));
