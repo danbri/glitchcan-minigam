@@ -106,6 +106,10 @@ export const RED_FOX = Object.freeze({
   height: 0.4,
 })
 
+// The stance contact (anatomy.js body.contact.solve: a planted paw holds in the world, the legs carry the weight);
+// false: the older penalty springs (docs/ground-contact-20261216.md)
+export const FOX_SOLVE = false
+
 // Gaits by speed (the sparring fox's m/s): the lateral walk, the trot, the rotary gallop. Offsets in the anatomy's
 // limb order (hindL, foreL, hindR, foreR), duty factor and stride (m): foxPose's trot (0.612 m). The gallop keeps
 // its stride frequency near 3.3 to 3.6 Hz (Heglund and Taylor 1988, J Exp Biol 138: about 3.5 Hz for a 6 kg
@@ -135,9 +139,10 @@ const POSES = {
  * channels(params): the drawn field's channels from the bones (and the face, ears, jaw, brush and coat from
  * sparPose), anatomy({ id, name }): the panel's state from the simulation (readAnatomy), goals: the last inputs }.
  */
-export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } = {}) {
+export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, solve: contactSolve = FOX_SOLVE, plant: planted = true } = {}) {
   const ind = individual(seed)
   const body = tetrapodBody(spec, { individual: ind })
+  if (contactSolve) body.contact.solve = contactSolve === true ? true : { ...contactSolve }
   const sim = createAnatomy(body)
   if (settle) sim.settle(settle)
   const limbs = sim.limbs
@@ -532,7 +537,7 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX } 
       unpose()
       goalsFrom(actor, k)
       sim.step(min(0.05, dt) / k, input)
-      plantPaws(min(0.05, dt) / k)
+      if (planted) plantPaws(min(0.05, dt) / k)
     },
     /** The drawn field's channels: sparPose for the face, ears, jaw, brush and coat; the limbs and spine from the bones. */
     channels(params) {
