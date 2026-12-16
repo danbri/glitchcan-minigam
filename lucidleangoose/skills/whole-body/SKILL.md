@@ -177,3 +177,21 @@ second pass. The loris now uses `LORIS_SOLVE` with equal weight shares (see `doc
 - Predict the mid-stance foot on the turning arc with `foothold` in both simulation and drawing. Limit stance
   duration to the reach across the turn. Mirror the entire rest-plus-offset before world placement. A misplaced
   mirror can look correct on a straight track. Test both turn signs.
+
+### The swing's ringing and the measure (fox, docs/fox-body-20261216.md §10)
+
+- **Count the swing's ringing, not only the slip.** Count reversals of the swing end's height (3 mm hysteresis)
+  per limb cycle. The slip measure does not see them: §9 had 3.5 a cycle at 0.5 m/s with good slip.
+  `docs/fox-body/stance/evalone.mjs` prints slip, touchdowns and ringing over six seeds.
+- **Swing damping belongs to the gait.** `swingDamping` 2 ends the ringing in the walk and trot, but it slows the
+  gallop's short swing (4/9 gallop slip 0.11 to 0.26). The fox's GAITS table carries it (2, 2, 0, 0) and `setGait`
+  writes it into `sim.solve`. Any solver option that helps one gait and hurts another goes in the gait table.
+- **The contact system is chaotic: compare six seeds or more.** A third-digit change moved a three-seed score from
+  0.074 to 0.099. Random search scores are selection bias until re-run on more seeds. A single drawn fight run
+  (`fox-slip --fight`) moves 10 % between equal options.
+- **Sample faster than the event.** At 60 Hz the slip measure missed short lift-off scuffs that 120 Hz saw.
+- **A plan the leg cannot reach is a scuff.** A swing path that asks the paw past `swingReach` drags it.
+- Do not switch branches in a checkout while a background run loads files from it: a search ran on the old
+  `anatomy.js` for minutes after a `git checkout`.
+- Tried and not merged (branch `wip/fox-stance`, 38f7c6d, deleted): a touchdown phase reset, a swing joint servo
+  and a reflex scale for each phase. Worse slip than §9 in 9 of 10 cases.

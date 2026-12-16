@@ -167,10 +167,10 @@ export const FOX_SOLVE = Object.freeze({
 // galloper) and lengthens its stride with speed: 0.8 m at 2.6 m/s, 1.1 m at 4 m/s. foxPose's 1.34 m at 3 m/s
 // (2.2 Hz) asked a stance of 0.47 m, past the reach of a rigid-backed fox's legs (docs/fox-body-20261216.md, 7).
 const GAITS = [
-  { at: 0, offsets: [0, 0.25, 0.5, 0.75], duty: 0.65, stride: 0.42 },
-  { at: 0.7, offsets: [0, 0.5, 0.5, 0], duty: 0.5, stride: 0.612 },
-  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.32, stride: 0.8 },
-  { at: 4, offsets: [0, 0.55, 0.1, 0.65], duty: 0.28, stride: 1.1 },
+  { at: 0, offsets: [0, 0.25, 0.5, 0.75], duty: 0.65, stride: 0.42, swingDamping: 2 },
+  { at: 0.7, offsets: [0, 0.5, 0.5, 0], duty: 0.5, stride: 0.612, swingDamping: 2 },
+  { at: 2.6, offsets: [0, 0.55, 0.1, 0.65], duty: 0.32, stride: 0.8, swingDamping: 0 },
+  { at: 4, offsets: [0, 0.55, 0.1, 0.65], duty: 0.28, stride: 1.1, swingDamping: 0 },
 ]
 // Held poses (joint name: angle, rad), mixed in by weight: the crouch before a lunge, the stretch of a pounce in the
 // air, the curl of a flung body. Fore and hind of both sides.
@@ -255,6 +255,9 @@ export function createFoxBody(actor, { seed = 1, settle = 0.6, spec = RED_FOX, s
     const g = body.gait
     g.duty = a.duty + (b.duty - a.duty) * u
     straightStride = (a.stride + (b.stride - a.stride) * u) * ind.stride
+    // swing viscosity against the reflex loop's ringing of a free paw: on in the walk and trot, off in the gallop
+    // (it slows the gallop's fast swing; docs/fox-body-20261216.md section 10)
+    if (sim.solve) sim.solve.swingDamping = a.swingDamping + (b.swingDamping - a.swingDamping) * u
     limbs.forEach((l, i) => {
       // the offset's change takes the short way round the cycle
       let d = b.offsets[i] - a.offsets[i]
