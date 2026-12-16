@@ -50,6 +50,7 @@ console.log('after', JSON.stringify(await q()))
 const a = await page.screenshot({ path: path.join(out, 'a.png') })
 await page.waitForTimeout(Number(process.env.GAP ?? 2000))
 const s2 = await state()
+if (process.env.PAUSE === 'stand') s2.stand = await page.evaluate(() => { const pl = window.player.world.moglob.placed; return pl.controls('rooftop-stand')?.now })
 const b = await page.screenshot({ path: path.join(out, 'b.png') })
 const diff = await page.evaluate(async ([a, b]) => {
   const load = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = u })

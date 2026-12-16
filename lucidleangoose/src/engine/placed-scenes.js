@@ -434,6 +434,8 @@ export function placedStates(entries = PLACED) {
               r.state = 'away'
               r.frees++
               r.requested.length = 0
+              // a freed scene is built anew next time: its events are armed again
+              r.armed = {}
               out.push({ type: 'free', id: p.id })
             } else if (d > p.radius_m.enter) {
               r.state = 'kept'
@@ -445,6 +447,8 @@ export function placedStates(entries = PLACED) {
               r.state = 'away'
               r.frees++
               r.requested.length = 0
+              // a freed scene is built anew next time: its events are armed again
+              r.armed = {}
               out.push({ type: 'free', id: p.id })
             } else if (near) {
               r.state = 'active'
@@ -459,10 +463,17 @@ export function placedStates(entries = PLACED) {
         if (r.state === 'active') {
           for (const ev of p.events ?? []) {
             const armed = r.armed[ev.id] ?? true
-            if (armed && eventDue(ev, { distance: d, hour: typeof hour === 'function' ? hour(p) : hour, vars })) {
+            const due = eventDue(ev, { distance: d, hour: typeof hour === 'function' ? hour(p) : hour, vars })
+            if (armed && due) {
               r.armed[ev.id] = false
               out.push({ type: 'event', id: p.id, event: ev.id })
-            } else if (!armed && d > (ev.rearm_m ?? ev.near_m ?? 0)) r.armed[ev.id] = true
+            } else if (!armed) {
+              // a distance event re-arms past its rearm (or near) distance; any other (a story variable, the hours)
+              // when it is no longer due: a variable that stays true fires once, not every other frame (it undid
+              // the rooftop stand's pause by starting the attacks again)
+              const away = ev.rearm_m ?? ev.near_m
+              if (away != null ? d > away : !due) r.armed[ev.id] = true
+            }
           }
           // Asked-for events after the triggered ones: a link's matchup wins over the bout that its arrival starts.
           for (const event of r.requested.splice(0)) out.push({ type: 'event', id: p.id, event })

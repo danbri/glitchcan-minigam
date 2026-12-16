@@ -118,3 +118,20 @@ test('Crumble and the loris: the panel pause freezes the skin (time too, not onl
     w.dispose()
   }
 })
+
+test('a story-variable event fires once while the variable stays true (it re-fired every other frame and unpaused the stand)', async () => {
+  const { PLACED, placedStates } = await import('../src/engine/placed-scenes.js')
+  const s = placedStates(PLACED.filter((p) => p.id === 'rooftop-stand'))
+  const at = new Map([['rooftop-stand', 100]])
+  const fired = []
+  s.update(at, { vars: { rooftop_stand: true } })
+  s.loaded('rooftop-stand')
+  for (let i = 0; i < 12; i++) for (const a of s.update(at, { vars: { rooftop_stand: true } })) if (a.type === 'event') fired.push(a.event)
+  assert.deepEqual(fired, ['stand'])
+  // the variable false, then true again: it fires again
+  s.update(at, { vars: { rooftop_stand: false } })
+  s.update(at, { vars: { rooftop_stand: true } })
+  s.loaded('rooftop-stand')
+  for (let i = 0; i < 4; i++) for (const a of s.update(at, { vars: { rooftop_stand: true } })) if (a.type === 'event') fired.push(a.event)
+  assert.deepEqual(fired, ['stand', 'stand'])
+})
