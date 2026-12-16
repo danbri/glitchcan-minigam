@@ -42,6 +42,9 @@ button[aria-pressed=true]{background:var(--ink);color:#091c23;border-color:var(-
 .art+p,#reading{color:var(--muted);font-size:.97rem;margin:1.15rem 0}
 .notes{margin:2.5rem 0;padding-top:1.6rem;border-top:1px solid var(--rule)}
 .notes p{color:var(--muted)}
+.motion{align-items:center}
+.motion video{width:100%;height:auto;display:block;background:#122e36}
+.motion a{display:inline-block;padding:.5rem 0}
 footer{gap:1.1rem}
 @media(max-width:760px){
  .intro,.notes,.plates{grid-template-columns:1fr}
@@ -91,8 +94,21 @@ footer{gap:1.1rem}
 <div><small>01 / What moved</small><h2>The scratch stays put.</h2>
 <p>Turn the camera. A scratch should follow the pack. The highlight should move across it. We fixed the pattern to the part’s own axes and faded the marks as they became too small to draw. The <a href="draft.webp">first pass</a> left too many bright lines.</p></div>
 <div><small>02 / What it costs</small><h2>Three draws per view.</h2>
-<p>The two characters share one rule for scratches. Both still need three draws and 752 bytes of buffer writes per warm studio frame. The extra shading needs a timing check on a headset.</p>
+<p>The two characters share one rule for scratches. Both use three draws and 752 bytes of buffer writes when only the camera or light moves. The extra shading needs a timing check on a headset.</p>
 <p><a href="shot.json">Camera and lights</a> · <a href="before.json">Before</a> · <a href="after.json">After</a></p></div>
+</section>
+<section class="notes motion">
+<div>
+<small>Motion check &nbsp; / &nbsp; 03 seconds</small>
+<h2>Follow one scratch.</h2>
+<p>Play the turn and follow a diagonal line on the red case. Watch the bright spot cross the collar. The light and camera stay still as the figure turns 64 degrees and returns.</p>
+<p>The engine draws each frame from the 3D body. A moving pose writes 4,640 bytes to buffers here. That cost was hidden in the still comparison.</p>
+<p><a href="turn.mp4">Open the clip</a> · <a href="turn.json">Frame record</a></p>
+</div>
+<video controls playsinline loop preload="none" poster="after-pack.webp" width="576" height="720" aria-label="Silent turntable of the Titan worker and red enamel pack under a fixed light">
+<source src="turn.mp4" type="video/mp4">
+<a href="turn.mp4">Play the three-second material test</a>
+</video>
 </section>
 <footer><a href="../01-canvas/">← Study 01 / Under canvas</a><a href="https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/visual-studies.md#study-02--hard-wear">Method and tests</a><a href="../../../app/#titancity?place=market_1&amp;tier=phone">Titan market ↗</a></footer>
 </main>

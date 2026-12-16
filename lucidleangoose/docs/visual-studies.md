@@ -54,10 +54,10 @@ live field and its bake. A small screen-space detail needs a filtered or cheaper
 
 | Reference | Preserve | Next useful experiment | Failure to watch |
 | --- | --- | --- | --- |
-| London walker and machine | Shoulder silhouette, purple bag, white perforated casings over dark joints | Compare a bag attached to the torso with a strap constrained at two points. Separately try a brushed, scuffed coating on the robot and a Titan pack. | Strap floats or crosses the coat. Scratches stick to the screen. |
+| London walker and machine | Shoulder silhouette, purple bag, white perforated casings over dark joints | Compare a bag attached to the torso with a strap constrained at two points. See study 02 for the scuffed shell and pack. | Strap floats or crosses the coat. Scratches stick to the screen. |
 | Crumble among commuters | Low eye, blue glass, warm office lights, hand near the paving | Replay one hand plant at dusk. Map comb direction to limb rest space and vary grazing sheen. Keep the crowd as a scale reference. | White rim, black coat, wood-grain streaks, crowd walking through a hand. |
 | Purple roof in Jubilee Park | A taut plane, seams and a readable edge | Study 01 below. Follow with one gust and a sheltered stall. | Poles pierce fabric or the cloth slides off its ties. |
-| Suited walkers at striped stalls | Small scuffs on hard packs, dark reflective helmets, warm fabric | Reuse the panel on Titan. Next rotate a visor and a red pack under the same moving stall light. | Highlights painted into the object, bloom erasing the helmet rim. |
+| Suited walkers at striped stalls | Small scuffs on hard packs, dark reflective helmets, warm fabric | Study 02 tests the pack under two lights. Next rotate a reflective visor under a stall light. | Highlights painted into the object, bloom erasing the helmet rim. |
 | Titan square | Depth layers, hanging gardens, blocky towers and a luminous pink vehicle | Fly from the same wide frame to street height. Keep emitter radiance fixed while exposure changes. Test local haze against distant contrast. | A bloom sprite floats through geometry or grows with eye separation. |
 
 Snow is another useful test. Accumulate on upward, exposed surfaces in world space. Let a moving foot compress
@@ -156,8 +156,8 @@ The camera and light buttons change the engine images. The concept stays fixed.
 - Capture records preserve the original local commit identifiers. After rebase the original is 63813c2
   (two unrelated world files were in progress), first pass 28d01a1 and result 66048c7. The wrist fix is
   c40758e. Hashes in the records cover source PNG files. The page serves lossless WebP copies.
-- Next, record a turn on a moving body at a fixed time step. Track one scratch across the collar and one on
-  the case. Check for shimmer at the distance where the close field becomes a mesh, then compare both eyes.
+- Next, take a walking worker past a lamp. Check for shimmer at the distance where the close field becomes
+  a mesh, then compare both eyes. The controlled turn below stays at close range.
 
 Run in the appropriate checkout of lucidleangoose. Use a separate output directory per revision.
 
@@ -165,6 +165,24 @@ Run in the appropriate checkout of lucidleangoose. Use a separate output directo
 CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs /tmp/goose-metal
 CHROMIUM=/usr/bin/chromium node scripts/materials-parity.mjs --out /tmp/goose-finishes
 node --test --test-isolation=none tests/{android-wrist,hair-frame,materials}.test.js
+```
+
+### Motion check
+
+[Play the turn](studies/02-metal/turn.mp4) · [Frame hashes and upload counts](studies/02-metal/turn.json)
+
+The rig at 85cb951 rotates the skeleton through 64 degrees and back about the vertical axis. Each step
+recomputes the field signals including the pack and collar orientation. The clock, pose, camera, sun
+and sky stay fixed. This isolates material motion. It does not test a walk or the transition to a mesh.
+Every return pose had the same PNG hash as its outward pose, including the endpoints. The movie omits the
+duplicate end frame. The 73 captures had 37 distinct hashes. The moving figure held at three draws, 15
+regions and 182 triangles. It used 4,640 bytes of buffer writes each step after the 7,552-byte first frame.
+The 752-byte figure above is for a fixed body when only the camera or light changes.
+At 24 frames per second the 72 frames take three seconds. This is offline playback speed.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/metal-study.mjs /tmp/goose-turn --turntable
+ffmpeg -framerate 24 -i /tmp/goose-turn/turn-%03d.png -frames:v 72 -an -c:v libx264 -crf 12 -preset medium -pix_fmt yuv420p -movflags +faststart /tmp/goose-turn/turn.mp4
 ```
 
 ## Copy this into the next study
