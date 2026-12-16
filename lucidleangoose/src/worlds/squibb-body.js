@@ -116,6 +116,8 @@ export function squibbWingRig(doc) {
   const fan = find(doc.defs.WingForearm, (n) => n.type === 'ref' && n.id === 'WingFan')
   const rays = [0, 1, 2, 3, 4].map((r) => [1, 2, 3, 4, 5, 6, 7].map((j) => fan.params['ray' + r + '_' + j]))
   const param = (k) => doc.params[k]?.value
+  // the wing's shoulder (the second girdle) as the skin places it (scripts/fields/wings.mjs, SQUIBB_SHOULDER)
+  const SH = evalExpr(wings.translate, { breath: 0, sideX: 1, leftShoulder: [0, 0, 0], rightShoulder: [0, 0, 0] })
   const ELBOW = [1.34, 1.1, -1.73],
     WRIST = [2.45, 4.07, -0.3],
     THUMB = [2.45 + 0.05, 4.07 + 0.55, -0.3 + 0.12]
@@ -191,7 +193,7 @@ export function squibbWingRig(doc) {
     // the rotation the skin applies: mix(rest, Stroke, airfoil); Stroke is chosen so the mix is the target
     const restRot = evalExpr(wings.rotate.args[0], v)
     const stroke = target.map((t, i) => (airfoil > 1e-3 ? (t - (1 - airfoil) * restRot[i]) / airfoil : t))
-    const shoulder = [1.07, 3.1 + 0.061 * v.breath, 0.35].map((x, i) => x + (v[s + 'Shoulder']?.[i] ?? 0))
+    const shoulder = [SH[0], SH[1] + 0.061 * v.breath, SH[2]].map((x, i) => x + (v[s + 'Shoulder']?.[i] ?? 0))
     const k = v.wingSpan
     const R = eulerYXZ(target[0] * D, target[1] * D, target[2] * D)
     const turn = evalExpr(elbowNode.transform.rotate, v)
@@ -214,10 +216,11 @@ export function squibbWingRig(doc) {
     const s = side > 0 ? 'left' : 'right'
     const target = [NEUTRAL[0] + q.pron / D, NEUTRAL[1] - q.sweep / D, NEUTRAL[2] + q.elev / D]
     const breath = signals.breath ?? 0
-    const S = [1.07, 3.1 + 0.061 * breath, 0.35].map((x, i) => x + (signals[s + 'Shoulder']?.[i] ?? 0))
+    const S = [SH[0], SH[1] + 0.061 * breath, SH[2]].map((x, i) => x + (signals[s + 'Shoulder']?.[i] ?? 0))
     return { S, R: eulerYXZ(target[0] * D, target[1] * D, target[2] * D), euler: { rx: target[0] * D, ry: target[1] * D, rz: target[2] * D } }
   }
   return {
+    shoulder: SH,
     place,
     frame,
     channels,

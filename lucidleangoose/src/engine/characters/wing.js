@@ -259,7 +259,9 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     const omega = add3(add3(scl3(w.axes.elev, w.w.elev), scl3(w.axes.sweep, w.w.sweep)), scl3(w.axes.pron, w.w.pron))
     const M = [0, 0, 0]
     let lift = 0,
-      thrust = 0
+      thrust = 0,
+      liftZ = 0,
+      thrustY = 0
     if (wantForces) w.forces.fill(0)
     // a free node rides between its two digits, displaced by the membrane's billow of the last frame (kept in the
     // wing's own frame), so the panels turn with the bones inside a frame
@@ -296,6 +298,10 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
       M[2] += m[2]
       lift += F[1]
       thrust += F[2]
+      // the first moments for the pitch: the lift's centre is liftZ / lift; the pitching moment about a centre of
+      // mass c (nose up +) is liftZ - c.z lift + c.y thrust - thrustY (docs/squibb-anatomy-20261215.md section 9)
+      liftZ += F[1] * ctr[2]
+      thrustY += F[2] * ctr[1]
       if (wantForces)
         for (const i of t) {
           w.forces[i * 3] += F[0] / 3
@@ -307,6 +313,8 @@ export function createWings(spec, geometry, { fat = [] } = {}) {
     w.aero.fold = 0.15 * dot3(M, w.axes.fold)
     w.lift = lift
     w.thrust = thrust
+    w.liftZ = liftZ
+    w.thrustY = thrustY
   }
   function nodePos(w, i) {
     const [b, j] = nodeName.get(i)
