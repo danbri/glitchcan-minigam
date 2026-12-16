@@ -246,7 +246,20 @@ and both minds are the same at every tier, so a phone pays about 1.2 to 3 ms of 
 fields. The GPU cost of the fields (Crumble's skin, Squibb's skin, the fire) was not measured here: on SwiftShader
 the field passes are not comparable to a phone GPU. The Quest tier has no capture; its gull count is 20.
 
-Desktop tier (1280 x 800): the run was still going when this was written; see the next commit.
+Desktop tier (1280 x 800, 30 gulls). A container restart stopped the run after the dive strip, 7 of the 8 swat
+frames and the day wide shot; the desktop gull strip and golden-hour shots were not taken.
+
+- Dive (chase camera): Squibb comes in over the docks and the river, banks, and goes over Crumble:
+  ![dive desktop](img/rooftop-stand-desktop-dive-fire-20261215.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-desktop-dive-fire-20261215.jpg
+- Swat (camera on Crumble): the left arm goes out to Squibb's path as he passes over; then Squibb climbs away:
+  ![swat desktop](img/rooftop-stand-desktop-swat-20261215.jpg)
+  https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-desktop-swat-20261215.jpg
+- Wide by day: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/img/rooftop-stand-desktop-wide-day-20261215.jpg
+
+Page costs at the desktop size (same saturated machine): one frame in about 27 s; scene step 34 ms Crumble, 14 ms
+Squibb, 5.7 ms flock, 7.6 ms contact, 9 ms minds. These numbers vary 10 times from frame to frame (other jobs, GC)
+and are not a desktop's numbers; use the Node numbers of section 9.
 
 ## 11. What failed (and what was done)
 
