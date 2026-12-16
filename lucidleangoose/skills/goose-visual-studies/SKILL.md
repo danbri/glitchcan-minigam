@@ -1,0 +1,31 @@
+---
+name: goose-visual-studies
+description: Turn a Lucid Goose realtime scene into a still or motion study, then test one idea in a reusable model, SDF, material, light or physical interaction. Use for concept art from previz, visual comparisons, scene captures, material experiments or handover of visual work across contributors. Includes the London and Titan canopy example.
+---
+
+# From a game frame back to the engine
+
+Work in `lucidleangoose/`. Read [the method, reference list and record template](../../docs/visual-studies.md)
+and the current sprint record linked from the handoff. Check for an existing study before starting one.
+Give the experiment a specific question that can be answered from a second angle or a moving light.
+
+1. Capture a production object or scene with a repeatable camera, clock and seed. Save the original and
+   a challenging angle before editing. For a clip, log the inputs and contact times. Use the same replay
+   to inspect motion across the full interval. See `scripts/awning-study.mjs` for an isolated studio capture.
+2. Give the original to the artist or generator. Preserve the camera, scale, action and anchors. Ask for
+   one change. Record the prompt, image source and any invented details. Label the proposal clearly.
+   Keep private inputs out of public commits unless the owner has cleared them.
+3. Find the smallest reusable change that can explain the effect. Move the eye to test a silhouette,
+   move the light to test a finish and move the actor to test a constraint. Check the field and its
+   bake for an SDF change. Keep surface detail fixed to the object and filter it at distance.
+4. Use the same views, light and replay to compare. Try the change on a second subject. Include a close
+   view where attachments cross the surface. The first London canopy hid protruding posts from above.
+   Check both eyes on a device when available. Report any missing tests.
+5. Count draws, triangles and uploads. For costs in a populated scene use `skills/quest-webxr/SKILL.md`.
+   Keep the studio and game results distinct. Save the evidence, including failures, in
+   `docs/studies/<number>-<subject>/`. Update the study record, sprint and worklog. State the decision
+   and give the next contributor one command and a testable prediction.
+
+Example · [Under canvas](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/01-canvas/).
+London and Titan share one instanced shape. The darker seams and folded edge use the original lighting.
+A future wind test must hold each tied corner still in both markets.
