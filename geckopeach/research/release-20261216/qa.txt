@@ -1,0 +1,17 @@
+runs/MA render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/MA.json man
+runs/MA mos
+runs/MB render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/MB.json man
+runs/MB mos
+runs/MVA render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/VA.json man
+runs/MVA mos
+runs/MD render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/MD.json man
+runs/MD mos
+runs/WA render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/WA.json woman
+runs/WA mos
+runs/WB render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/WB.json woman
+runs/WB mos
+runs/WC render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/WC.json woman
+runs/WC mos
+runs/WVA render:/home/user/glitchcan-minigam/.claude/worktrees/agent-abff851e447d5c5b6/geckopeach/research/release-20261216/knobs/VA.json woman
+runs/WVA mos
+STOP

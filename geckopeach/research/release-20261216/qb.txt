@@ -1,0 +1,12 @@
+runs/MA parakeet-tdt
+runs/MA hubert-large
+runs/MA moonshine-base
+runs/MA whisper-small
+runs/WA parakeet-tdt
+runs/WA hubert-large
+runs/WA moonshine-base
+runs/WA whisper-small
+runs/WB parakeet-tdt
+runs/WB hubert-large
+runs/WB moonshine-base
+runs/WB whisper-small

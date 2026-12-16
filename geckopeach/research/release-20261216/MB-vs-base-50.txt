@@ -1,0 +1,9 @@
+== man  mean -0.13  pass  UTMOS22 3.603 -> 3.608 (+0.005 ± 0.009)
+  whisper- clean  13.2 ->  14.8   +1.5 ± 1.1
+  whisper- tel    16.8 ->  18.6   +1.8 ± 1.6
+  parakeet clean   6.1 ->   4.3   -1.8 ± 1.1
+  parakeet tel     7.4 ->   8.1   +0.8 ± 0.9
+  moonshin clean  19.1 ->  18.3   -0.8 ± 1.5
+  moonshin tel    26.0 ->  27.7   +1.8 ± 1.8
+  hubert-l clean  23.7 ->  22.6   -1.0 ± 1.1
+  hubert-l tel    27.0 ->  23.7   -3.3 ± 1.6
