@@ -222,7 +222,7 @@ The muscle model adds no SDF cost to the skin: it only changes channel values (S
 x-ray look adds the anatomy field, about 6 % of the skin's pass, only while the panel shows it.
 
 Rerun on 2026-12-16 with the machine loaded by other sessions (load 21 on 4 cores): physics 2.2 to 2.8 ms for one
-dragon, 17.7 to 20.2 ms for ten. All numbers: `docs/bench/2026-12-16-squibb-anatomy.json`.
+dragon, 17.7 to 20.2 ms for ten. All numbers: `docs/bench/2026-12-16-squibb-anatomy.json`; rerun with `node scripts/squibb-wings-bench.mjs`.
 
 **Phone and Quest.** A phone CPU is about 3 to 5 times slower than this container per thread; a Quest 3 about the
 same. One muscle-driven dragon is 3 to 9 ms there: affordable for one hero dragon on a phone at 30 Hz and on a
