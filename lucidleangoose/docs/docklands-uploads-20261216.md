@@ -228,3 +228,52 @@ paint would need a check of all consumers, including skinning, before changing t
 The optional compute probe used to read all zeroes because its inspection kernel omitted binding 8
 after rest frames were added to the surface shader. It now binds the real rest records and reports
 GPU validation errors. Both WGSL paths passed their distance, gradient and pigment checks.
+
+## Skip whole actors outside the eye
+
+The [third run](perf-census-20261216/2026-12-16-d46ac8e-census-fields-clip.json) used the
+app at d46ac8e5, the same command and the same 202,255 cell vertices. Streaming settled after
+127 seconds. No page errors. The full suite was running at low priority during this replay.
+Compare counts only.
+
+| Eight frames including a sun refresh | Before | Ordered fittings and sparse poses | Also check each eye |
+| --- | ---: | ---: | ---: |
+| Median upload, KiB | 669 | 522 | **380** |
+| Maximum upload, bytes | 862,984 | 696,940 | 535,332 |
+| Median queue calls | 120 | 129 | 123 |
+| Median draws / maximum | 84 / 113 | 84 / 113 | 82 / 111 |
+| Median triangles per eye | 546,332 | 546,830 | 553,053 |
+| Maximum triangles per eye | 677,185 | 676,601 | 695,048 |
+
+In the second run, Squibb sent 1,285 shapes and Bramble 207 on each frame. Both had zero
+marching steps in the later profile. Zero steps could mean an object was hidden by scenery.
+That alone cannot justify skipping it.
+
+The full quality renderer now tests the current eye against each actor's current inflated
+region bounds in local coordinates. It stops at the first intersection and retains the whole
+actor if any part meets the view. An absent actor keeps its slots and continues its simulation.
+The first eye that sees it again receives any edits or movement. This leaves the existing
+per-region clipping for economy and portable rendering alone. A fleet has multiple transforms
+and the GPU skin solver needs its dispatch. Neither uses the new rejection test.
+
+The new profile lists the actor, primitive count and active region count. Squibb and Bramble both
+had zero active regions. Neither buffer received a pose write during the trace. That accounts for
+**143,232 bytes per frame** of the 146,036-byte difference in medians in these two moving runs.
+The input data and visible crowd can still vary. Test a camera following Squibb before claiming
+the same saving in flight.
+
+The 512 KiB upload check uses the median. The **peak was 523 KiB**, 11,044 bytes above the
+target. We removed the 2,600 KiB exception for `cw-street/quest`. Rechecking the saved rows
+against the new gate rejects the first two for uploads and passes the third without any exception.
+A 513 KiB median or 750,001 triangles now fails the street test. The aerial, rooftop and fox
+scenarios retain their own limits. Repeat a fast turn on Quest 3 to check the cost of the extra
+queue calls and first visible frame. These are software counts, with no measurement of headset Hz.
+
+```sh
+CHROMIUM=/usr/bin/chromium MERIDIAN_WEBGPU=1 node --test --test-isolation=none \
+  tests/{field-residency,field-shader,bench,budgets}.test.js
+```
+
+32 tests passed, including exact cached and fresh pixels after a turn away, an edit and the
+first view back. The full-quality test also checks a partly visible, mirrored actor. The
+separate 18 budget and bench checks passed again after removing the exception.

@@ -103,10 +103,11 @@ test('budget tiers: phones and the Quest have no planar mirror, computers keep i
   assert.equal(budgetsOf('desktop').planarMirror, true)
 })
 
-test('Canary Wharf street has no exception to the Quest triangle budget', () => {
-  const street = (triangles) => checkCensus({ scenario: 'cw-street', row: { triangles } }, 'quest')
-  assert.equal(street(750000).fail.length, 0)
-  assert.deepEqual(street(750001).fail.map((o) => o.key), ['triangles'])
+test('Canary Wharf street has no exception to the Quest triangle or upload budgets', () => {
+  const street = (triangles, upload_kb) => checkCensus({ scenario: 'cw-street', row: { triangles, upload_kb } }, 'quest')
+  assert.equal(street(750000, 512).fail.length, 0)
+  assert.deepEqual(street(750001, 512).fail.map((o) => o.key), ['triangles'])
+  assert.deepEqual(street(750000, 513).fail.map((o) => o.key), ['upload_kb'])
 })
 
 test('instance trace distinguishes buffers with one label and keeps version and byte offsets on the bound mesh', () => {
