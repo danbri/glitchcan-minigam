@@ -857,11 +857,43 @@ wizards, and Squibb's patrol is the current character testbed in #moglob.
 
 ### Captures (Chromium headless shell, WebGPU on SwiftShader, 390 x 844)
 
-CAPTURES
+Build of the 0h work, Chromium headless shell, 2026-12-16. A script opened the app with no hash, tapped Parkie with
+a real touch event, pressed the card's buttons and waited for drawn frames (the software GPU drew one frame in 7 to
+100 s, so a picture on a clock repeats an old frame). The state on each line is from the page.
+
+| The entry (no hash): Parkie 17 behind the cabs | A tap on Parkie: its card | Earth -1, glitch on (50 s after the crossing) | Earth -1, 77 s after: clean, "Mirrored" shown |
+| --- | --- | --- | --- |
+| ![](img/gate-entry.jpg) | ![](img/gate-card-earth.jpg) | ![](img/gate-earth1-glitch.jpg) | ![](img/gate-earth1-after-60s.jpg) |
+
+The crossing, six drawn frames after "Cross to Earth -1" (veil 0, 0.93 on Earth, 0.93 on Earth -1 with Parkie's line
+"Through the cabs. Do not touch the glass.", then 0 at 23 s, 31 s and 40 s after the crossing, glitch 1):
+
+![](img/gate-crossing-strip.jpg)
+
+| The plate card on Earth -1 (the digits drawn as a mirror image) | After "Read the plate": righted, no indicator, Earth's colours |
+| --- | --- |
+| ![](img/gate-plate-card.jpg) | ![](img/gate-righted.jpg) |
+
+The globe, contrast stretched (the headless haze makes the land pale): Earth -1 over Britain (Ireland east of
+Britain), Earth -1 righted, Earth, and Earth -1 over the Mediterranean (Italy reversed, Sardinia and Corsica to the
+east of it):
+
+![](img/earth1-flip-globe.jpg)
+
+Tests: `node --test --experimental-test-isolation=none tests/*.test.js`, 1084 pass, 0 fail (2026-12-16).
+tests/gateway.test.js covers the glitch timer, reduced motion, the gate, the card, the plate, the entry route and the
+keyed dip.
 
 ### Not done, not verified
 
-NOTDONE
+- The crossing strip is drawn frames, not real time: on a phone the dip is 0.9 s.
+- A tap on Parkie also moves the camera: the navigation's tap sets the pivot as well (the plate card frame has a
+  wider view than the frame before it). The card should take the tap and leave the pivot alone. Not fixed.
+- The indicator sits under the top toolbar's right end and over the "Waiting for a frame" notice at 390 px.
+- The beep was not heard (no audio headless). The reduced-motion path was checked in Node only.
+- The cross_gateway tool and the story tag were checked in Node only (tests), not in the browser run.
+- Achievements are not kept across sessions (the story-vars store has no storage).
+- Not tried in a headset.
 
 ## 1. Deep links into any scene
 
