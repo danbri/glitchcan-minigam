@@ -277,3 +277,17 @@ CHROMIUM=/usr/bin/chromium MERIDIAN_WEBGPU=1 node --test --test-isolation=none \
 32 tests passed, including exact cached and fresh pixels after a turn away, an edit and the
 first view back. The full-quality test also checks a partly visible, mirrored actor. The
 separate 18 budget and bench checks passed again after removing the exception.
+
+### Standard gate after removing the allowance
+
+[Normal street gate](perf-census-20261216/2026-12-16-fd46fd5-gate-normal-street.json) on the
+app at fd46fd5, built from d46ac8e5. This run used the default four frames with the normal
+sun schedule, no tracing and the 512 KiB limit. Streaming was quiet after 130 seconds. The
+cell pool had 202,255 vertices. No page errors. Median uploads were **453,988 bytes (443 KiB)**,
+maximum 536,004 bytes. Median and peak triangles were 554,843 and 697,084. The test passed.
+A different moving sample can exceed 512 KiB for a frame even when the gate passes.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --gate --only cw-street --tiers quest \
+  --settle-cap 500 --verbose --dist app --tag normal-street
+```

@@ -1,0 +1,388 @@
+{
+ "kind": "gate",
+ "date": "2026-12-16T15:52:49.303Z",
+ "commit": "fd46fd5",
+ "browser": "156.0.8078.79",
+ "options": {
+  "viewport": "960x600",
+  "scale": "0.5",
+  "frames": 4,
+  "tiers": [
+   "quest"
+  ]
+ },
+ "results": [
+  {
+   "scenario": "cw-street",
+   "tier": "quest",
+   "route": "#moglob",
+   "quiet_s": 130,
+   "canvas": [
+    480,
+    300
+   ],
+   "gpu": {
+    "passes": {
+     "median": 6,
+     "max": 7
+    },
+    "compute_passes": {
+     "median": 7,
+     "max": 7
+    },
+    "workgroups": {
+     "median": 35,
+     "max": 35
+    },
+    "draws": {
+     "median": 83,
+     "max": 111
+    },
+    "triangles": {
+     "median": 554843,
+     "max": 697084
+    },
+    "indirect": {
+     "median": 0,
+     "max": 0
+    },
+    "pixel_passes": {
+     "median": 3.56,
+     "max": 3.56
+    },
+    "fullscreen_passes": {
+     "median": 3,
+     "max": 3
+    },
+    "screen_draws": {
+     "median": 5,
+     "max": 5
+    },
+    "shadow_mtexels": {
+     "median": 0,
+     "max": 1
+    },
+    "screen_px": {
+     "median": 3.31,
+     "max": 3.31
+    },
+    "depth_only_passes": {
+     "median": 1,
+     "max": 2
+    },
+    "main_draws": {
+     "median": 66,
+     "max": 66
+    },
+    "main_triangles": {
+     "median": 513199,
+     "max": 516029
+    },
+    "upload_bytes": {
+     "median": 453988,
+     "max": 536004
+    },
+    "writes": {
+     "median": 124,
+     "max": 171
+    },
+    "submits": {
+     "median": 1,
+     "max": 1
+    },
+    "readbacks": {
+     "median": 2,
+     "max": 2
+    },
+    "pass_list": [
+     "- 480x300 d66 t515647 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t32336",
+     "- 480x300 d10 t6857 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "peak_triangle_pass_list": [
+     "Sun shadow map 1024x1024 depth d28 t141863",
+     "- 480x300 d66 t516029 s1",
+     "Lucid fields: depth to half resolution 240x150 depth d1 t1 s1",
+     "Lucid fields, half resolution 240x150 d4 t32336",
+     "- 480x300 d10 t6853 s1",
+     "Compositor finish · quarter 120x75 d1 t1 s1",
+     "Compositor finish 480x300 d1 t1 s1"
+    ],
+    "uploads_kb": {
+     "Mesh instance · Moglob cells · Moglob compact boxes (blocks)": 112.2,
+     "Mesh uniforms": 36.5,
+     "Mesh instance · Traffic · dots": 31.7,
+     "Lucid field parameters": 30.3,
+     "Mesh instance · Characters · dot": 21.4,
+     "Mesh instance · Characters · contact shadows": 18.7,
+     "Mesh instance · Characters · far": 18,
+     "Mesh instance · Crosswalks and road paint": 16.9
+    },
+    "n": 4
+   },
+   "page": {
+    "tier": "quest",
+    "canvas": [
+     480,
+     300
+    ],
+    "economy": false,
+    "half_fields": true,
+    "field_mode": "standard",
+    "field": {
+     "batches": 5,
+     "instances": 5,
+     "programs": [
+      {
+       "name": "Crumble (far)",
+       "primitives": 25,
+       "instances": 1,
+       "active": 6,
+       "regions": 6,
+       "steps": 103593
+      },
+      {
+       "name": "Bramble",
+       "primitives": 207,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      },
+      {
+       "name": "People · near",
+       "primitives": 364,
+       "instances": 1,
+       "active": 19,
+       "regions": 19,
+       "steps": 24885
+      },
+      {
+       "name": "People · mid",
+       "primitives": 720,
+       "instances": 1,
+       "active": 85,
+       "regions": 94,
+       "steps": 28130
+      },
+      {
+       "name": "Squibb",
+       "primitives": 1285,
+       "instances": 1,
+       "active": 0,
+       "regions": 0,
+       "steps": 0
+      }
+     ],
+     "regions": 119,
+     "invoked": 30496,
+     "hidden": 1233,
+     "missed": 19477,
+     "hit": 9786,
+     "steps": 156608,
+     "shape_evals": 605735
+    },
+    "field_characters": 0,
+    "lucid_fields": {
+     "meshes": 0,
+     "visible": 0
+    },
+    "systems": 12,
+    "physics_bodies": 0,
+    "meshes": 548,
+    "visible_meshes": 158,
+    "instances": 191750,
+    "layers": {
+     "land": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 17912
+     },
+     "buildings": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 163887
+     },
+     "wharfDetail": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 143746
+     },
+     "traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1266
+     },
+     "terrain": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 98203
+     },
+     "moglobCells": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 818098
+     },
+     "moglobTrees": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 14602
+     },
+     "moglobRoads": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 5018
+     },
+     "crumble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 2
+     },
+     "bramble": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "characters": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 136488
+     },
+     "Traffic": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 30324
+     },
+     "placed": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 1692
+     },
+     "place:riverside-south": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 4474
+     },
+     "water": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 0
+     },
+     "moglobGap": {
+      "objects": 1,
+      "visible": 1,
+      "triangles": 118583
+     }
+    },
+    "governor": {
+     "tier": "quest",
+     "used_mb": 39.8,
+     "budget_mb": 320,
+     "peak_mb": 39.8,
+     "vertices": 376121,
+     "vertex_cap": 400000,
+     "pressure": "high",
+     "quality": 0,
+     "evicted_items": 0,
+     "evicted_mb": 0,
+     "pools": {
+      "dem": {
+       "kind": "height",
+       "mb": 0.1,
+       "vertices": 0
+      },
+      "terrain": {
+       "kind": "geometry",
+       "mb": 4.4,
+       "vertices": 75702
+      },
+      "batches": {
+       "kind": "geometry",
+       "mb": 23.5,
+       "vertices": 0
+      },
+      "cells": {
+       "kind": "geometry",
+       "mb": 7.6,
+       "vertices": 202255
+      },
+      "cell-index": {
+       "kind": "cache",
+       "mb": 1.1,
+       "vertices": 0
+      },
+      "trees": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 7514
+      },
+      "placed": {
+       "kind": "geometry",
+       "mb": 0,
+       "vertices": 0
+      },
+      "gap": {
+       "kind": "geometry",
+       "mb": 3.1,
+       "vertices": 90650
+      }
+     }
+    },
+    "drawn": {
+     "scale": 1.1,
+     "budget": 600000,
+     "last": 554575,
+     "peak": 607946,
+     "steps": 1,
+     "up": 1,
+     "down": 0
+    },
+    "heap_mb": 187.5
+   },
+   "gpu_memory": {
+    "texture_mb": 70.9,
+    "buffer_mb": 72.3,
+    "textures": 29,
+    "buffers": 404
+   },
+   "page_errors": [],
+   "wall_s": 285.2,
+   "row": {
+    "passes": 6,
+    "pixel_passes": 3.56,
+    "draws": 83,
+    "main_draws": 66,
+    "triangles": 554843,
+    "main_triangles": 513199,
+    "fullscreen_passes": 3,
+    "screen_draws": 5,
+    "screen_px": 3.31,
+    "shadow_mtexels": 0,
+    "depth_only_passes": 1,
+    "compute_passes": 7,
+    "field_batches": 5,
+    "field_instances": 5,
+    "lucid_fields": 0,
+    "field_fragments_px": 0.21,
+    "field_steps_px": 1.09,
+    "shape_evals_px": 4.21,
+    "upload_kb": 443,
+    "readbacks": 1,
+    "governor_mb": 39.8,
+    "heap_mb": 187.5,
+    "texture_mb": 70.9,
+    "buffer_mb": 72.3,
+    "half_fields": true,
+    "cpu_ms": null,
+    "alloc_kb": null
+   },
+   "check": {
+    "over": [],
+    "fail": []
+   }
+  }
+ ]
+}
