@@ -1,0 +1,4 @@
+O1m parakeet-tdt
+O1m moonshine-base
+O1m hubert-large
+O1m whisper-small
