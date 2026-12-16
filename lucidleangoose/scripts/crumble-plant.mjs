@@ -1,11 +1,12 @@
 // Find frames where a loaded hand and its near field disagree on the paving.
-// Run with node scripts/crumble-plant.mjs [--json] [--fine]. Metres, newtons and 60 Hz.
+// Run with node scripts/crumble-plant.mjs [--json | --studio] [--fine]. Metres, newtons and 60 Hz.
 // The CPU smooth union includes the knuckles but excludes shader hair relief.
 import { Vector3 } from 'three'
 import doc from '../public/wildlife/crumble.json' with { type: 'json' }
 import { compileField } from '../src/engine/field-program.js'
 import { regionDistance } from '../src/engine/field-sample.js'
-import { createCrumbleC, crumbleChannels, crumbleWalk } from '../src/worlds/crumble-c-body.js'
+import shot from '../docs/studies/03-hand/shot.json' with { type: 'json' }
+import { createCrumbleC, crumbleChannels, crumbleWalk, crumbleCHeight } from '../src/worlds/crumble-c-body.js'
 
 const grid = process.argv.includes('--fine')
   ? [[0.06, 20], [0.015, 4], [0.00375, 4]]
@@ -46,8 +47,23 @@ const hand = sim.limb('foreL')
 if (!group || !hand) throw Error('Expected a left knuckle group and foreL limb')
 const channels = {}
 const samples = []
+const studio = process.argv.includes('--studio')
+const shots = []
 for (let frame = 1; frame <= 330; frame++) {
   sim.step(1 / 60, { speed: crumbleWalk })
+  // Hold the camera and the slab fixed in world space. Translate the root
+  // by the treadmill distance, including on a future run with no force.
+  if (studio) {
+    if (shot.frames.includes(frame)) {
+      const pose = crumbleChannels(sim, {}, doc.physics.channels.shapes)
+      for (const [name, camera] of Object.entries(shot.cameras)) shots.push({
+        ...camera, name: name + '-' + frame, doc: 'public/wildlife/crumble.json',
+        position: [0, 0, frame * crumbleWalk / 60], height: crumbleCHeight, channels: structuredClone(pose),
+        night: shot.night, sunYaw: shot.sunYaw, time: frame / 60,
+      })
+    }
+    continue
+  }
   if (frame < 180 || !(hand.force[1] > 0)) continue
   field.update(crumbleChannels(sim, channels, doc.physics.channels.shapes))
   const { x, z, gap } = surface(group, hand)
@@ -58,8 +74,11 @@ for (let frame = 1; frame <= 330; frame++) {
     xMm: Math.round(1000 * x), zMm: Math.round(1000 * (z + crumbleWalk * frame / 60)),
   })
 }
-if (!samples.length) throw Error('No loaded foreL samples')
-if (process.argv.includes('--json')) {
+if (studio) {
+  if (shots.length !== shot.frames.length * Object.keys(shot.cameras).length) throw Error('Missing study frame')
+  console.log(JSON.stringify({ study: shot.study, sizePx: shot.sizePx, shots }))
+} else if (!samples.length) throw Error('No loaded foreL samples')
+else if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ hz: 60, speedMps: crumbleWalk, settleSeconds: 2, grid, samples }, null, 2))
 } else {
   console.log(samples.length, 'loaded frames. Positive heights are above the paving.')

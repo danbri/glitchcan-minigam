@@ -8,6 +8,8 @@
 //   "target": [x,y,z], "dist", "az", "el", "fov", "time", "night": bool, "far": bool } ],
 //   "cost": [ { "name", "doc", "sim", "target", "dist", "az", "el", "frames" } ],
 //   "ab": [ { "name", "a": <spec>, "b": <spec>, "frames": 30, "block": 6, "drop": 2 } ] }
+// "study": an optional name. Adds capture.json with frame hashes and queue counts.
+// "position" in a shot translates the actor in metres, leaving the camera and slab fixed.
 // "old": true in a spec draws without the character light, as the old Crumble was.
 // A spec with "sim": { "time", "speed", "alert", "look" } runs the muscle-driven
 // anatomy (src/worlds/crumble-c-body.js) from rest to that time at 60 Hz and sets
@@ -21,6 +23,8 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 
 const arg = (k, d) => {
   const i = process.argv.indexOf('--' + k)
@@ -28,7 +32,7 @@ const arg = (k, d) => {
 }
 const JOBS = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const OUT = resolve(arg('out', 'docs/crumble/makeover/run'))
-const [W, H] = arg('size', '512x640').split('x').map(Number)
+const [W, H] = arg('size', JOBS.sizePx?.join('x') ?? '512x640').split('x').map(Number)
 const ROOT = arg('root') ? new URL('file://' + resolve(arg('root')) + '/') : new URL('..', import.meta.url)
 mkdirSync(OUT, { recursive: true })
 
@@ -152,6 +156,8 @@ try {
         camera.lookAt(...target)
       }
       async function setup(spec) {
+        // Optional root position in metres for walking past a stationary camera.
+        root.position.fromArray(spec.position ?? [0, 0, 0])
         if (spec.jelly) {
           // jelly.doc: another scene file of the jellyfish (a path from the root), for a before/after A/B
           const j = spec.jelly.doc ? createJellyfish(await (await fetch('/' + spec.jelly.doc)).json()) : createJellyfish()
@@ -184,11 +190,34 @@ try {
         aim(spec)
         return a
       }
-      window.capture = async (spec) => {
-        await setup(spec)
+      window.capture = async ({ spec, measure }) => {
+        const subject = await setup(spec)
         ground.visible = spec.ground !== false
-        await frame()
-        return canvas.toDataURL('image/jpeg', 0.88)
+        const jpeg = () => canvas.toDataURL('image/jpeg', 0.88)
+        if (!measure) {
+          await frame()
+          return { url: jpeg() }
+        }
+        const ch = stage.timing.channel('page')
+        ch.draws.reset()
+        ch.triangles.reset()
+        let uploadBytes = 0
+        const write = GPUQueue.prototype.writeBuffer
+        GPUQueue.prototype.writeBuffer = function (buffer, offset, data, start = 0, size) {
+          const bytes = data.BYTES_PER_ELEMENT ?? 1
+          uploadBytes += size == null ? data.byteLength - start * bytes : size * bytes
+          return write.apply(this, arguments)
+        }
+        try {
+          await frame()
+          return {
+            url: jpeg(), fieldMode: stage.fieldMode, regions: subject.program.visibleGroups.length,
+            draws: ch.draws.summary().max, triangles: ch.triangles.summary().max, uploadBytes,
+            eyeM: camera.position.toArray(), targetM: spec.target, positionM: root.position.toArray(),
+          }
+        } finally {
+          GPUQueue.prototype.writeBuffer = write
+        }
       }
       // Interleaved A/B: blocks of `block` frames per arm, the first `drop` after
       // each switch left out, until each arm has `frames` kept frames (the method
@@ -252,9 +281,21 @@ try {
     },
     { W, H },
   )
+  const frames = []
   for (const shot of JOBS.shots ?? []) {
-    const url = await page.evaluate((s) => window.capture(s), shot)
-    writeFileSync(join(OUT, shot.name + '.jpg'), Buffer.from(url.split(',')[1], 'base64'))
+    const { url, ...info } = await page.evaluate((s) => window.capture(s), { spec: shot, measure: !!JOBS.study })
+    const jpeg = Buffer.from(url.split(',')[1], 'base64')
+    writeFileSync(join(OUT, shot.name + '.jpg'), jpeg)
+    if (JOBS.study) frames.push({ name: shot.name, ...info, sha256: createHash('sha256').update(jpeg).digest('hex') })
+  }
+  if (JOBS.study) {
+    const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
+    const record = {
+      study: JOBS.study, revision: git('rev-parse', 'HEAD'),
+      changes: git('status', '--porcelain', '--', 'src', 'scripts/crumble-*.mjs', 'public/wildlife'),
+      browser: browser.version(), sizePx: [W, H], frames, errors,
+    }
+    writeFileSync(join(OUT, 'capture.json'), JSON.stringify(record, null, 2) + '\n')
   }
   const cost = {}
   for (const c of JOBS.cost ?? []) cost[c.name] = await page.evaluate((s) => window.cost(s), c)
