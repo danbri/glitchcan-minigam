@@ -976,6 +976,14 @@ and per-voice source fields `rdLoud`, `openR`, `creak` in voices.js (engine.js p
   WORLD aperiodicity is already within 1-3 dB of bdl/slt. WORLD resynthesis of bdl: a fully periodic source costs
   0.25, smoothed F0 micro-variation 0.04. So the remaining gap to Kokoro (about 0.9) is not in the glottal source;
   look at spectral dynamics (formant transitions, bandwidths over time, the man's 3-4 kHz, 11 dB under bdl).
+- Woman source revised (2026-12-16, later): **Rd 1.3, openR 0.5** (was 2.3, 0.2). On 150 sentences Rd 2.3 cost Moonshine
+  and openR 0.2 cost HuBERT, and together more (+2.5 / +3.3 clean on 86eff23a): both damp F2/F3 (steep source tilt; a
+  low glottal reflection over a long open phase widens the bandwidths). Rd 1.3 / openR 0.5: four-judge mean -0.39,
+  worst +1.7 SE, UTMOS22 +0.03 over 2.3 / 0.2. A source change that damps the tract adds to later tract losses: the
+  yielding walls (8ef5cd56) took most of the woman's UTMOS gain (+0.21 -> +0.06). Re-test source settings after a
+  loss change. Record: `research/womansource-20261216/README.md`; `ws-eval.py` there renders per-voice variants for the
+  150-sentence set (16 kHz FLAC; full git worktrees do not fit on the shared disk, it uses `git archive` of
+  geckopeach/{src,tools,data} for an old commit).
 - Keep UTMOS screens and the slow judges apart: at most two judge processes on the shared 4 cores; whisper-small is
   the slow one (10 to 20 min per condition of 60 clips).
 - Fault in the method (do not repeat): another session's engine change landed in the shared checkout mid-run, and

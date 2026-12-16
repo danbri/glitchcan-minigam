@@ -7,7 +7,8 @@
 // (glottal reflection in the open phase, on/off), openR (glottal reflection at the flow peak, smooth: source-tract
 // interaction), rdLoud (Rd x voicing^-rdLoud), creak; engine.js and planner.js read them. The source fields of man
 // (rdLoud) and woman (Rd 2.3, was 0.95; openR 0.2) won UTMOS22 on 30 held-out sentences with no four-judge WER cell
-// worse by 2 SE (2026-12-16; the geckopeach skill, "Voice source"; docs/geckopeach-source-20261216.md).
+// worse by 2 SE (2026-12-16; the geckopeach skill, "Voice source"; docs/geckopeach-source-20261216.md). Woman Rd 1.3,
+// openR 0.5 since 2026-12-16 (on 150 sentences Rd 2.3 with openR 0.2 cost HuBERT/Moonshine clean; skill "Voice source").
 export const VOICES = {
   man: { group: 'man', tractCm: 15.8, f0: 108, Rd: 0.65, rdLoud: 0.4, aspiration: 0.02, jitter: 0.005, shimmer: 0.03, fricScale: 1.0, lipNoise: 1.2, accent: 0.2,
     // Articulation of this voice only (planner.js plan(); skill "Consonants after the plateau"): word-initial /b d g/
@@ -22,7 +23,7 @@ export const VOICES = {
   // fricLevel 1.8 (with lipNoise 1.1, so /f p v/ keep their level) matches CMU ARCTIC slt; wall 2.4 (boy 1.6) won the
   // four-judge tie-break between slt's 1.6 and the old 4 (skill "Stops", "Woman voice bar").
   // (/s sh z t/ levels, voiced closures; wall was 4 with the one-pole voice bar, skill "Stops"). Why: the geckopeach skill, "Woman voice" and "Vowel geometry".
-  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 2.3, openR: 0.2, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 2.4, accent: 0.22 },
+  woman: { group: 'woman', tractCm: 13.6, f0: 196, Rd: 1.3, openR: 0.5, aspiration: 0.07, jitter: 0.005, shimmer: 0.03, fricScale: 1.15, fricLevel: 1.8, lipNoise: 1.1, wall: 2.4, accent: 0.22 },
   // boy, girl: pharynx 0.906 of the oral-cavity scale (non-uniform tract, articulators.js tractWarp); must equal
   // PHARYNX in tools/train-vowels.mjs.
   boy: { group: 'boy', tractCm: 12.4, pharynx: 0.906, f0: 232, Rd: 0.85, aspiration: 0.05, jitter: 0.006, shimmer: 0.04, fricScale: 1.25, wall: 1.6, accent: 0.2 },

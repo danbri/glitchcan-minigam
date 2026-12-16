@@ -105,3 +105,23 @@ Screen with UTMOS22, then run the four judges only on candidates. Knobs: `SOURCE
 hfHz, hfFloor; all off by default) and the per-voice source fields `rdLoud`, `openR`, `creak` in `src/voices.js`.
 
 Clips (before / after): https://danbri.github.io/glitchcan-minigam/geckopeach/#source
+
+## Woman source revisited on 150 sentences: Rd 1.3, openR 0.5 (2026-12-16, later)
+
+The large-set check (`geckopeach/research/largeset-20261216/`) found that the woman change above (Rd 2.3, openR 0.2)
+cost HuBERT +2.8 and Moonshine +3.5 WER points on clean speech. Record, tables and transcripts:
+https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/womansource-20261216
+
+- Which part (split on 86eff23a, woman clean, 150 sentences): Rd 2.3 alone HuBERT +0.2, Moonshine +1.7; openR 0.2
+  alone +1.4 / -0.9; both +2.5 / +3.3. Both parts cost, each judge objects to a different one, and together they cost
+  more. Both weaken F2/F3: a high Rd tilts the source down, and a low glottal reflection over a long open phase widens
+  the bandwidths.
+- On the current engine (after the tube losses and yielding walls) the old settings and master are level on HuBERT and
+  within 1 SE on Moonshine, and master keeps only +0.06 UTMOS22 over the old source (was +0.21). The part that still
+  costs is openR 0.2 with Rd 2.3: without the interaction HuBERT is 1.20 +- 0.53 better, but UTMOS22 is 0.024 +- 0.007
+  lower.
+- Grid (Rd, openR): (2.3, 0.9), (0.95, 0.2), (1.6, 0.2), (1.3, 0.2), (2.3, 0.4), (1.3, 0.5). Adopted **Rd 1.3,
+  openR 0.5**: four judges x clean/tel mean -0.39 points, worst cell HuBERT tel +1.20 +- 0.72 (1.7 SE), Moonshine
+  clean -2.65 +- 1.21, Parakeet clean -1.11 +- 0.66; UTMOS22 +0.030 +- 0.016 over master (+0.035 +- 0.018 on master
+  1e5748bc, after the /w/ change), so +0.09 over the old source.
+- (1.3, 0.2) had the best UTMOS22 (+0.041 +- 0.015) but no WER gain (HuBERT +0.09, Moonshine +0.09); not taken.

@@ -20,9 +20,9 @@ from harness import text  # noqa: E402
 spec = importlib.util.spec_from_file_location('lse', os.path.join(ROOT, 'geckopeach', 'tools', 'largeset-eval.py'))
 lse = importlib.util.module_from_spec(spec); spec.loader.exec_module(lse)
 
-# name -> VOICES.woman fields (master: Rd 2.3, openR 0.2)
+# name -> VOICES.woman fields. M = the master settings when this was run (Rd 2.3, openR 0.2); F was adopted.
 VARIANTS = {
-    'M': {},
+    'M': {'Rd': 2.3, 'openR': 0.2},
     'P': {'Rd': 0.95, 'openR': 0.9},   # before 86eff23a's source change
     'A': {'openR': 0.9},               # Rd 2.3 alone
     'B': {'Rd': 0.95},                 # openR 0.2 alone
