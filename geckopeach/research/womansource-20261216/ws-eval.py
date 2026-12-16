@@ -29,6 +29,7 @@ VARIANTS = {
     'C': {'Rd': 1.6},                  # moderate Rd, openR 0.2
     'D': {'Rd': 1.3},                  # moderate Rd, openR 0.2
     'E': {'openR': 0.4},               # Rd 2.3, weaker interaction
+    'F': {'Rd': 1.3, 'openR': 0.5},    # moderate Rd, weaker interaction
     # The same split on the engine where the cost was found (86eff23a, the source change itself; '@' = commit).
     # Each '<X>86' is compared with 'M86' in the report.
     'M86': {'@': '86eff23a'},

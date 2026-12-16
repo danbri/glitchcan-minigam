@@ -20,6 +20,10 @@
   "E": {
    "openR": 0.4
   },
+  "F": {
+   "Rd": 1.3,
+   "openR": 0.5
+  },
   "M86": {
    "@": "86eff23a"
   },
@@ -81,6 +85,36 @@
    "wer": 24.25
   },
   {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "F",
+   "wer": 24.85
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "M86",
+   "wer": 29.21
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "P86",
+   "wer": 26.73
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "A86",
+   "wer": 26.9
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "B86",
+   "wer": 28.1
+  },
+  {
    "judge": "moonshine-base",
    "cond": "clean",
    "variant": "M",
@@ -121,6 +155,36 @@
    "cond": "clean",
    "variant": "E",
    "wer": 29.04
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "F",
+   "wer": 26.64
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "M86",
+   "wer": 32.19
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "P86",
+   "wer": 28.95
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "A86",
+   "wer": 30.57
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "B86",
+   "wer": 28.01
   }
  ],
  "diffs_vs_M": [
@@ -173,6 +237,38 @@
    "z": -1.0
   },
   {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "F",
+   "diff": 0.34,
+   "se": 0.67,
+   "z": 0.51
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "P86",
+   "diff": -2.48,
+   "se": 0.85,
+   "z": -2.92
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "A86",
+   "diff": -2.31,
+   "se": 0.67,
+   "z": -3.43
+  },
+  {
+   "judge": "hubert-large",
+   "cond": "clean",
+   "variant": "B86",
+   "diff": -1.11,
+   "se": 0.85,
+   "z": -1.31
+  },
+  {
    "judge": "moonshine-base",
    "cond": "clean",
    "variant": "P",
@@ -219,6 +315,38 @@
    "diff": -0.26,
    "se": 0.81,
    "z": -0.32
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "F",
+   "diff": -2.65,
+   "se": 1.21,
+   "z": -2.2
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "P86",
+   "diff": -3.25,
+   "se": 1.24,
+   "z": -2.62
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "A86",
+   "diff": -1.62,
+   "se": 0.95,
+   "z": -1.71
+  },
+  {
+   "judge": "moonshine-base",
+   "cond": "clean",
+   "variant": "B86",
+   "diff": -4.18,
+   "se": 1.2,
+   "z": -3.5
   }
  ]
 }
