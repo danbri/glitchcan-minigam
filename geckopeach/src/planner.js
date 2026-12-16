@@ -113,11 +113,12 @@ export const GESTURE_KNOBS = {
   // 15 ms, before a rounded vowel 9 ms): heard as /w/ ("books" > "whoops", "broke" > "rode"). 0: off. Skill: "Coda /d/".
   labRelAp: 0,
   labRelDur: 0.015,
+  labRelOn: 0, // 0: /p b/; 1: /b/ only (a /p/ opens during its aspiration, before the vowel's voicing)
 }
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
-  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelAp: [0, 3], labRelDur: [0, 0.04],
+  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8], labRelAp: [0, 3], labRelDur: [0, 0.04], labRelOn: [0, 1],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lVelarGap: [0, 0.05], velarTipL: [-1, 0.03], velarTipF: [-1, 0.03], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
@@ -571,7 +572,7 @@ function planRules(phrases, voice, table, opts = {}) {
       }
       add(tr, 2, { a: off(g) })
       // Labial release towards a small (rounded) target: a short open target first (GESTURE_KNOBS.labRelAp).
-      if (c.place === 'labial' && GK.labRelAp > 0 && s.next && s.next.phrase === s.phrase) {
+      if (c.place === 'labial' && GK.labRelAp > 0 && (c.voiced || GK.labRelOn === 0) && s.next && s.next.phrase === s.phrase) {
         const n = s.next
         const to = n.isV || n.p === 'L' ? relLips.lipAp : n.p === 'R' ? GK.rLipAp : null
         if (to !== null && to < GK.labRelAp) {
@@ -674,7 +675,8 @@ function planRules(phrases, voice, table, opts = {}) {
         // no constriction F3 fell only 239 Hz at a vowel onset (rule 553; the ER shape alone gives 1.94 kHz).
         // After /p b/ (labRelAp > 0) the lips stay closed to the stop's release, which sets them (see the stop branch):
         // the /r/ lip target, made before the release, opened /br/ 20 ms early and slowly.
-        const labPrev = GK.labRelAp > 0 && s.prev && !s.prev.isV && CONS[s.prev.p]?.manner === 'stop' && CONS[s.prev.p]?.place === 'labial'
+        const pcl = s.prev && !s.prev.isV && CONS[s.prev.p]
+        const labPrev = GK.labRelAp > 0 && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
         const rT = { ...vowelTargets(table, 'ER'), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
         if (labPrev) delete rT.lipAp
         add(t0 - aLead(0.03), 2, { a: rT })
