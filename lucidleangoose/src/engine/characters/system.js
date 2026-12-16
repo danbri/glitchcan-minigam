@@ -724,9 +724,11 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       if (!skip) {
         const tb = performance.now()
         pose(p, p.lod === 'near')
+        bandMs += performance.now() - tb
+        // (the bodies' cost is outside the band: it is bounded by L.bodies, and shrinking the rings for it only moved
+        // people from near to mid, 12 to 6 near at the Quest tier in Node, without saving it)
         if (p.lod === 'near') nearBody(p)
         else p.nearBody = null
-        bandMs += performance.now() - tb
       } else if (p.lastPose >= 0) {
         // a frame without a new pose: the last pose carried with the body (a pose left where it was made shakes the
         // figure back and forth by a step's length at half the frame rate)
