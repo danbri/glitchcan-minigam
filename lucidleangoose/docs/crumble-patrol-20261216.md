@@ -332,3 +332,41 @@ Test a controlled end to the swing before the hands rise. Start with the second
 stop. Check the position of the trunk over the grounded foot and the moment when
 the other foot can carry load. Then check the first and third stops for sliding.
 Retain the entire walk after each stop in the comparison.
+
+## A last step for the right foot
+
+[Trial results](studies/03-hand/rolling/brake-trials.json) at 60 Hz and
+[all four rates](studies/03-hand/rolling/brake.json) for the third trial.
+Use `node scripts/crumble-patrol-contact.mjs --stops`. Each run starts with
+the same two seconds of preparation, then a full minute of patrol. The
+trial file starts at 28.5 seconds. All earlier rows match the released walk.
+
+1. **coast**. Through the first 1.32 s of a challenge, while either hind
+   leg is in swing, let the whole gait run at least at walk speed divided
+   by stride. Keep the same route speed. Both later stomps changed hands.
+   After the third stop the hands reached 12.13 MN and broke load 59 times.
+   Discarded.
+2. **finish**. Leave the gait clock alone. During the first 1.5 s, advance
+   a separate swing phase on the hind leg at walking cadence. When the
+   phase reaches one, let a real contact hold until the gait clock wraps.
+   A hand can still rise. At 60 Hz the second stop had four ticks on one
+   foot, 573 mm of hind slide and 589 mm at the hands. The foot goal
+   still moved half a step when speed reached zero.
+3. **slow**. Keep the separate phase and shorten both the reach and the
+   end velocities in proportion to speed until the last step finishes.
+   Keep the same muscles and contact solver. This is the trial in the
+   checkout. No change to the route, the cue or the order of the hands.
+
+| Second stop | Ticks on one foot | Rear slide mm | Hand slide mm | Peak hand MN | Hand load interruptions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 60 Hz | 1,213 → 0 | 3 → 163 | 550 → 422 | 4.17 → 4.29 | 4 → 7 |
+| 72 Hz | 1,211 → 0 | 3 → 167 | 528 → 435 | 4.21 → 4.40 | 5 → 7 |
+| 90 Hz | 1,206 → 0 | 3 → 173 | 527 → 372 | 4.23 → 4.26 | 5 → 8 |
+
+At these rates the two feet never lost load together in this window.
+The 6 Hz run matches the 60 Hz hand and foot totals. At 60 Hz, the
+following walk had 270 mm of rear slide, up from 157 mm. Hand slide fell
+from 48 to 18 mm. The first stop still has 5.30 m of rear slide and the
+third still has 2.48 m. Check early cues and the brief hand load gaps
+before release. These are software simulations. The sliding path at the
+solver tangent does not measure displacement of the skin on the map.

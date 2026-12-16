@@ -105,7 +105,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       points: [], support: 0, ab: null, plane: null, abc: 0, abs: 0, neutral: null,
       pen: 0, gamma: 0, share: 0, stanceOn: false, sliding: false, springY: 0, touchdowns: 0,
       cp: null, soleIdx: undefined, cj: null, cols: null, tcols: null, lever: null, uP: null, uR: null,
-      sw: null, lam: null, target: null, Kfull: null,
+      sw: null, stopPhase: 0, stopSpeed: 0, lam: null, target: null, Kfull: null,
     }
     spec.segments.forEach((seg, k) => {
       const j = joint(spec.name + k, seg.rest, seg, limb, k)
@@ -1063,12 +1063,15 @@ export function createAnatomy(body, { soft = null } = {}) {
   function swingTargets(limb, speed) {
     const o = solveOpts, D = gait.duty
     const sw = (limb.sw ??= { x: 0, z: 0, on: false })
-    const u0 = clamp01((limb.phase - D) / (1 - D))
+    const u0 = clamp01((max(limb.phase, limb.stopPhase) - D) / (1 - D))
     const u = clamp01(u0 + o.lead * min(1, u0 / max(1e-6, o.lead)))
     const S = gait.stride * D
     const T = (1 - D) * gait.stride // ground travel over the swing (m), the end velocity in units of u
-    const v0 = -T * Math.sign(speed || 0)
-    const travel = (S / 2) * Math.sign(speed || 0)
+    // Shorten the final reach as the ground slows, including the two end
+    // velocities. A sign change alone would move the goal half a step at rest.
+    const amount = limb.stopPhase ? min(1, abs(speed) / limb.stopSpeed) : 1
+    const v0 = -T * Math.sign(speed || 0) * amount
+    const travel = (S / 2) * Math.sign(speed || 0) * amount
     const angle = limb.ab && speed ? gTurn * travel / speed : 0
     foothold(trunk.x + limb.neutral[0], trunk.z + limb.neutral[2], travel, angle, gPx, gPz, swTarget)
     const z0 = sw.z, z1 = swTarget[1]
@@ -1119,12 +1122,20 @@ export function createAnatomy(body, { soft = null } = {}) {
     return max(0.2, c / 100)
   }
   let supportNow = 1
-  function solvedSubstep(h, speed, free, force, lean) {
+  function solvedSubstep(h, speed, free, force, lean, brakeSpeed) {
     let holding = 0
     for (const l of limbs) {
       limbStepSolved(l, h, speed)
       // a touchdown late in the swing is taken: the limb holds from then on (it does not lift again before its stance)
-      const late = l.phase >= gait.duty && (l.phase - gait.duty) / (1 - gait.duty) > (solveOpts.accept ?? 2)
+      // Finish the last hind step at walking cadence. The other limbs keep
+      // their phase. Wait for real contact, then hold through the rest of
+      // this swing even if the actor starts walking before the clock wraps.
+      if (l.phase < gait.duty) l.stopPhase = 0
+      else if (brakeSpeed > 0 && !l.fore) {
+        l.stopSpeed = brakeSpeed
+        l.stopPhase = min(1, max(l.phase, (l.stopPhase || l.phase) + h * brakeSpeed / gait.stride))
+      }
+      const late = l.stopPhase === 1 || (l.phase >= gait.duty && (l.phase - gait.duty) / (1 - gait.duty) > (solveOpts.accept ?? 2))
       l.stanceOn = solveOpts.stance && !!l.contact && (l.phase < gait.duty || level < 0.1 || late)
       // the limb's share of the weight: equal when standing; in the gait it rises after touchdown and falls before
       // lift-off (o.profile), so a limb about to lift is not asked to push
@@ -1214,6 +1225,7 @@ export function createAnatomy(body, { soft = null } = {}) {
   let stats = { steps: 0, ms: 0 }
   const phases = new Float64Array(limbs.length)
   /**
+   * brakeSpeed (m/s) is the approach speed for a final hind step while braking.
    * One frame. speed (m/s along +Z: the ground moves under the feet), alert 0..1 (rear and raise the fore limbs),
    * look (head yaw target, rad), pose ({ joint name: target angle }, e.g. 'foreL0', 'neck', 'yaw') held with
    * poseWeight 0..1 (a freeze holds the angles it had; grooming lifts one hand to the face). lean (rad): the
@@ -1221,7 +1233,7 @@ export function createAnatomy(body, { soft = null } = {}) {
    * about +Y), drift ([vx, vz] m/s) and pivot ([x, z], the turn's axis): how the actor frame moves over the ground
    * besides `speed`, so a held foot stays on its world point while the frame turns or sways under it.
    */
-  function step(dt, { speed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
+  function step(dt, { speed = 0, brakeSpeed = 0, alert: al = 0, look: lk = 0, pose: ps = null, poseWeight: pw = 0, drive: dr = null, free = false, force = null, lean = 0, turn = 0, drift = null, pivot = null } = {}) {
     if (!(dt > 0)) return
     if (dr)
       for (const j of joints) {
@@ -1266,7 +1278,7 @@ export function createAnatomy(body, { soft = null } = {}) {
       }
       if (solveOpts) {
         if (s === 0) supportNow = supportShare()
-        solvedSubstep(h, speed, free, force, lean)
+        solvedSubstep(h, speed, free, force, lean, brakeSpeed)
         stats.steps++
         continue
       }
