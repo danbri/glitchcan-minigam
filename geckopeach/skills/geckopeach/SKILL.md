@@ -1027,11 +1027,33 @@ Record: docs/geckopeach-errors-20261215.md, "Consonants after the plateau"
   tract-core.js are not covered. A knob file does not override a voice's `plan` entry.
 - Screen UTMOS22 first (render 7 s, MOS 1 min, `mscreen.sh`): it rejected half of the candidates before 20 min of judges.
 - HuBERT (no LM) went against the man on every /l/ and /b d g/ variant (within 2 SE); watch it on the next change.
-- Not taken: /w/ at bdl's formants, even with /l/ at bdl's F2, is heard as /l/ (M2 worse than M1 by 1.0); `gBurst`,
+- Not taken: /w/ at bdl's formants, even with /l/ at bdl's F2, is heard as /l/ (M2 worse than M1 by 1.0; cause found
+  later: the release, see "/w/ release"); `gBurst`,
   `vExpandEnd` (no change to the /g/ burst; the voice bar covers it). Constriction gestures of the tongue body before
   or after a velar must wait for the velar release (`glideBodyWait`; the /l/ body waits always), or the closure opens early.
 - Faults (do not reintroduce): a source placed at `at + 1` behind a wide closure; a tongue-body gesture led into a
   velar closure.
+
+## /w/ release (2026-12-16)
+
+Record: docs/geckopeach-errors-20261215.md, "/w/ against /l/: the release, not the formants"
+(https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-errors-20261215.md); scripts and tables
+`research/w-20261216/`.
+
+    python3 -I geckopeach/research/w-20261216/wl.py measure <dir>...      # <dir>/ann.json (vowel-render.mjs or harv-ann.mjs)
+    python3 -I geckopeach/research/w-20261216/wl.py compare <bdl-dir> <eng-dir>...   # /w l/ level, bands, F1-F3, u = 0..1
+
+- Taken: `GESTURE_KNOBS.wRamp` 0.07, `wRelease` 0.5: /w/'s lips and body open in 10 ms steps from the glide middle into
+  the vowel (`wRampOf` in planner.js; the vowel's lip event waits for the ramp). Four judges, 50 sentences: man -0.92,
+  woman -1.40, no cell worse, UTMOS22 level; W errors (both judges) 7 > 0, "was" > "must" 17 of 64 > 0.
+- Lesson: measure the TIME COURSE of a consonant, not only its target. The old /w/ held its constriction to the end of
+  the glide and released in one step, so level, 1-3 kHz and F1 stayed low and then jumped: the cue of /m/ ("was" >
+  "must") and of an /l/ release ("wire" > "liar"). bdl and slt rise from the glide middle. Static formants were not the
+  cause: with the ramp, /w/ at bdl's F1-F3 is no longer heard as /l/ (but is not better than the old targets).
+- Use a time axis from the glide middle (u = 0) to the vowel middle (u = 1) to compare recordings and renders: it cancels
+  the different phone-boundary conventions of PocketSphinx and the planner.
+- A tongue-body constriction to lower /w/ F2 at place 0.45 raises F3 (3150 Hz in context, an /l/ cue); 0.53 does not.
+- Not taken: narrower, longer /w/ lips (deeper level dip, as bdl; Whisper and Parakeet +0.38).
 
 ## Bandwidths and walls (2026-12-16)
 
