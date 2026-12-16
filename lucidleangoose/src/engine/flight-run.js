@@ -107,6 +107,7 @@ export function flyCamera(entry, to, o) {
   let t = 0,
     clock = o.now(),
     paused = false,
+    rate = 1,
     lastEvent = -1,
     ended = null
   const run = {
@@ -151,6 +152,14 @@ export function flyCamera(entry, to, o) {
     get paused() {
       return paused
     },
+    /** Run the flight's clock at this rate of the page's (1: real time). The flight is the same, slower or faster
+     *  on the wall clock: for captures on a slow renderer (scripts/flight-browser.mjs). */
+    set rate(r) {
+      rate = Math.max(0.01, Number(r) || 1)
+    },
+    get rate() {
+      return rate
+    },
     setMode(mode, look = null) {
       gaze.setMode(mode, look ? m(look) : null)
     },
@@ -190,7 +199,7 @@ export function flyCamera(entry, to, o) {
       return finish('interrupted')
     }
     const n = o.now()
-    const dt = paused ? 0 : Math.max(0, (n - clock) / 1000)
+    const dt = paused ? 0 : (Math.max(0, (n - clock) / 1000) * rate)
     clock = n
     if (paused) return o.raf(step)
     t += dt

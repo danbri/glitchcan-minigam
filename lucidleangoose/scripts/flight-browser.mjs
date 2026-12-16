@@ -2,7 +2,8 @@
 // frames each at 390 x 844, and a flight during which a finger drags to look round (the path goes on). Also the
 // state get_flight reports and any page errors. WebGPU on SwiftShader: slow (a few frames a second), so the frames
 // are taken when get_flight's progress passes k/7, not at fixed times.
-//   node scripts/flight-browser.mjs [--dist <built app>] [--out <dir>] [--only street|stromboli|titan|drag]
+//   node scripts/flight-browser.mjs [--dist <built app>] [--out <dir>] [--stamp 20261216] [--only street|stromboli|titan|drag|link]
+// --only link: the deep links that fly (fly=1, docs/flight-20261215.md section 10) start a flight on load.
 // Env: CHROMIUM, MOGLOB_DIR (default /home/user/moglob), LONDAT_DIR (default /home/user/londat).
 // Lessons: skills/flight/SKILL.md.
 import { chromium } from 'playwright'
@@ -32,6 +33,7 @@ if (!dist) {
 }
 const out = arg('out') ?? path.join(ROOT, 'docs/img')
 const only = arg('only')
+const stamp = arg('stamp') ?? '20261216'
 const moglob = process.env.MOGLOB_DIR || '/home/user/moglob'
 const londat = process.env.LONDAT_DIR || '/home/user/londat'
 const W = 390,
@@ -60,8 +62,10 @@ const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, tou
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function open(hash) {
+  // a new world: a hash change keeps the page, and the world before is still there until the new one is built
+  await page.evaluate(() => (window.__flightBefore = window.player?.world ?? null)).catch(() => {})
   await page.goto('http://goose.test/' + hash)
-  await page.waitForFunction(() => window.lucidGoose?.tools && window.player?.world && window.player.stage, null, { timeout: 180000 })
+  await page.waitForFunction(() => window.lucidGoose?.tools && window.player?.world && window.player.world !== window.__flightBefore && window.player.stage, null, { timeout: 180000 })
   // let the first tiles and cells come in
   await sleep(8000)
 }
@@ -95,12 +99,17 @@ async function flyStrip(name, args, label) {
   // the flight holds at once: the first frame is its start
   const r = await page.evaluate(async (a) => {
     const r = await window.lucidGoose.tools.call('fly_to', a)
-    window.player.flight?.pause?.(true)
+    const f = window.player.flight
+    f?.pause?.(true)
+    // the renderer draws a frame every second or more here: the flight's clock runs at a tenth, so that one frame
+    // does not jump a fifth of the flight (it went from 50 % to 100 % in one frame)
+    if (f) f.rate = 0.1
     return r
   }, args)
   console.log(name, 'fly_to', JSON.stringify(args), '->', JSON.stringify({ duration_s: r.duration_s, flight: r.flight }))
   const frames = []
   for (let k = 0; k < 8; k++) {
+    if (k === 7) await page.evaluate(() => window.player.flight && (window.player.flight.rate = 1))
     const f = k === 7 ? await waitArrive() : await holdAt(k / 7)
     frames.push({ png: await shot(), note: `${Math.round((f.progress ?? 1) * 100)}% ${f.looking_at ? '· ' + f.looking_at : ''} ${f.height_m != null ? '· ' + fmtH(f.height_m) : ''}` })
   }
@@ -136,12 +145,12 @@ async function waitArrive(timeout = 240000) {
   }
 }
 
-const todo = only ? [only] : ['street', 'stromboli', 'drag', 'titan']
+const todo = only ? only.split(',') : ['street', 'stromboli', 'drag', 'titan', 'link']
 const report = {}
 if (todo.includes('street') || todo.includes('stromboli') || todo.includes('drag')) {
   await open('#moglob?view=aerial&lon=-0.022050&lat=51.508562&range=70&heading=78.6&pitch=10&time=day')
   if (todo.includes('street')) {
-    report.street = await flyStrip('flight-street-20261215.jpg', { lon: -0.01485, lat: 51.508562, range_m: 70, heading_deg: 258, pitch_deg: 10 }, 'street to street, 500 m east')
+    report.street = await flyStrip('flight-street-' + stamp + '.jpg', { lon: -0.01485, lat: 51.508562, range_m: 70, heading_deg: 258, pitch_deg: 10 }, 'street to street, 500 m east')
   }
   if (todo.includes('drag')) {
     await call('go_to', { lon: -0.02205, lat: 51.508562, range_m: 70, heading_deg: 78.6, pitch_deg: 10, animate: false })
@@ -167,7 +176,7 @@ if (todo.includes('street') || todo.includes('stromboli') || todo.includes('drag
     f = await waitArrive()
     frames.push({ png: await page.screenshot({ type: 'jpeg', quality: 80 }), note: `${f.status}` })
     report.drag = { started: r.flight, end: f }
-    await strip('flight-drag-20261215.jpg', frames, 'a drag to look round mid-flight')
+    await strip('flight-drag-' + stamp + '.jpg', frames, 'a drag to look round mid-flight')
     // a tap stops a flight
     await call('fly_to', { lon: -0.02205, lat: 51.508562, range_m: 70, heading_deg: 78.6, pitch_deg: 10 })
     await waitProgress(0.2)
@@ -180,13 +189,27 @@ if (todo.includes('street') || todo.includes('stromboli') || todo.includes('drag
   if (todo.includes('stromboli')) {
     await call('go_to', { lon: -0.02205, lat: 51.508562, range_m: 600, heading_deg: 78.6, pitch_deg: 30, animate: false })
     await sleep(5000)
-    report.stromboli = await flyStrip('flight-stromboli-20261215.jpg', { lon: 15.213, lat: 38.789, range_m: 6000, heading_deg: 0, pitch_deg: 30 }, 'Canary Wharf to Stromboli')
+    report.stromboli = await flyStrip('flight-stromboli-' + stamp + '.jpg', { lon: 15.213, lat: 38.789, range_m: 6000, heading_deg: 0, pitch_deg: 30 }, 'Canary Wharf to Stromboli')
   }
 }
 if (todo.includes('titan')) {
   await open('#titancity?place=market_1')
   await sleep(4000)
-  report.titan = await flyStrip('flight-titan-saturn-20261215.jpg', { place: 'saturn' }, 'Titan market to the Saturn system')
+  report.titan = await flyStrip('flight-titan-saturn-' + stamp + '.jpg', { place: 'saturn' }, 'Titan market to the Saturn system')
+}
+if (todo.includes('link')) {
+  // a deep link with fly=1: the world opens on its default start and flies to the link's place
+  report.link = {}
+  for (const hash of ['#moglob?view=aerial&lon=15.213&lat=38.789&range=6000&heading=0&pitch=30&time=day&fly=1', '#titancity?place=saturn&fly=1']) {
+    await open(hash)
+    // the link is applied when the world reports loaded (tiles in), which can be well after the world exists
+    let first = await flight()
+    for (let t0 = Date.now(); first.status === 'idle' && Date.now() - t0 < 180000; first = await flight()) await sleep(500)
+    const end = await waitArrive(400000)
+    const view = await call('get_view', {})
+    report.link[hash] = { first, end, eye: view.eye ?? view.at ?? null }
+    console.log('link', hash, '->', JSON.stringify({ first, end }))
+  }
 }
 console.log(JSON.stringify({ errors: errors.slice(0, 10) }, null, 1))
 await browser.close()
