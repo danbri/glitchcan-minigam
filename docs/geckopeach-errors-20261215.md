@@ -658,6 +658,28 @@ Boy and girl (they take the global part, B5), Parakeet and Whisper only, old def
 Whisper boy 21.6 > 25.2 (+3.6 ± 1.4) clean, 33.6 > 33.6 tel, girl 27.2 > 23.4 (-3.8 ± 2.4), 39.2 > 39.9 (+0.8 ± 2.0).
 The boy's Whisper clean cell is worse by 2.6 SE (not traced; Moonshine and HuBERT not run for the children).
 
+### Combined with the voice source and spectrum work (master `cffbff89`)
+
+The source (`120232ef`) and the spectrum (tract losses, vowels retrained, `b1880c0f`) work landed on master while this was
+judged against `9f9cc3cf`. This change was rebased on `cffbff89` and the combined engine judged against it (same 50
+sentences, 4 judges, UTMOS22; `research/consonants-20261216/combined-vs-cffbff89*.txt`):
+
+| judge | man clean | man tel | woman clean | woman tel |
+|---|---|---|---|---|
+| Whisper small.en | 16.0 > 15.0 (-1.0 ± 1.7) | 22.9 > 19.8 (-3.1 ± 2.4) | 20.1 > 18.1 (-2.0 ± 1.0) | 23.2 > 23.2 (0.0 ± 1.3) |
+| Parakeet-TDT | 7.9 > 6.4 (-1.5 ± 0.9) | 10.4 > 10.9 (+0.5 ± 1.4) | 13.7 > 11.5 (-2.3 ± 1.6) | 15.5 > 15.8 (+0.3 ± 1.5) |
+| Moonshine base | 23.9 > 22.4 (-1.5 ± 2.3) | 28.0 > 29.8 (+1.8 ± 1.6) | 25.2 > 26.0 (+0.8 ± 1.1) | 33.3 > 33.6 (+0.3 ± 1.7) |
+| HuBERT large | 25.7 > 27.2 (+1.5 ± 1.6) | 26.5 > 28.8 (+2.3 ± 1.4) | 30.5 > 28.8 (-1.8 ± 1.1) | 30.0 > 28.8 (-1.3 ± 1.3) |
+| mean, rule | -0.13, pass | | -0.76, pass | |
+| UTMOS22 | 3.580 > 3.565 (-0.015 ± 0.014) | | 3.351 > 3.354 (+0.003 ± 0.007) | |
+
+30 held-out sentences: man Parakeet 9.8 > 7.7 clean, 11.1 > 10.7 tel; Whisper 18.4 > 16.2, 26.1 > 20.9; four-judge mean
+-0.64; HuBERT tel +3.8 ± 2.0. Woman mean -0.27, Moonshine clean +2.1 ± 1.1 (over 2 SE on this subset only).
+On the combined master the man's gain is smaller than on `9f9cc3cf` (-0.13 against -0.67 on 50 sentences); the man's
+history numbers on the held-out set (Parakeet / Whisper clean) go 9.8 / 18.4 > 7.7 / 16.2.
+Classes (both judges, man + woman), `cffbff89` > combined: stop 44 > 37, stressed vowels 28 > 26, fric 22 > 21, liquid 11
+> 7, nasal 9 > 8, glide 9 > 8, unstressed vowels 8 > 4, affr 6 > 9; total 137 > 120.
+
 ### Still open
 
 /w/ heard as /l/ once /w/ has bdl's formants (cause not found; not F2 alone, not F3 alone). /g/: "glue" G>B and "hogs"

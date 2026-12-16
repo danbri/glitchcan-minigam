@@ -1020,6 +1020,8 @@ Record: docs/geckopeach-errors-20261215.md, "Consonants after the plateau"
   (`vOnsetVoicing` 0.5, `vBurst` 4: bdl onset /b/ is 31% unvoiced with a 28 dB rise; the engine's was a murmur heard
   as /r w/) and a dark /l/ (`lBodyDeg` 0.8 at 0.5, `lDur` 1.4, `lLead` 0.04: mid F2 970 Hz, bdl 930).
   Man held-out: Parakeet 9.4 > 8.5, Whisper 21.4 > 16.7; four-judge mean -0.67 (man), -0.57 (woman).
+  On master with the source and spectrum work (cffbff89 > combined): four-judge mean -0.13 (man), -0.76 (woman);
+  man held-out Parakeet 9.8 > 7.7, Whisper 18.4 > 16.2. HuBERT tel +2.3 (man).
 - `voices.js` `plan: {GESTURE_KNOBS, CONS_KNOBS}` overrides planner knobs for one voice during `plan()`. Use it when a
   change passes for one voice and costs another (here UTMOS22 of the woman). Knobs read at render time in
   tract-core.js are not covered. A knob file does not override a voice's `plan` entry.

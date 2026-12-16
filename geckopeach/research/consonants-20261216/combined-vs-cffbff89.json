@@ -1,0 +1,110 @@
+{
+ "man|whisper-small|clean": [
+  16.03,
+  15.01,
+  -1.02,
+  1.66
+ ],
+ "man|whisper-small|tel": [
+  22.9,
+  19.85,
+  -3.05,
+  2.42
+ ],
+ "man|parakeet-tdt|clean": [
+  7.89,
+  6.36,
+  -1.53,
+  0.9
+ ],
+ "man|parakeet-tdt|tel": [
+  10.43,
+  10.94,
+  0.51,
+  1.37
+ ],
+ "man|moonshine-base|clean": [
+  23.92,
+  22.39,
+  -1.53,
+  2.28
+ ],
+ "man|moonshine-base|tel": [
+  27.99,
+  29.77,
+  1.78,
+  1.64
+ ],
+ "man|hubert-large|clean": [
+  25.7,
+  27.23,
+  1.53,
+  1.57
+ ],
+ "man|hubert-large|tel": [
+  26.46,
+  28.75,
+  2.29,
+  1.41
+ ],
+ "man|utmos22": [
+  3.58,
+  3.565,
+  -0.015,
+  0.014
+ ],
+ "woman|whisper-small|clean": [
+  20.1,
+  18.07,
+  -2.04,
+  1.03
+ ],
+ "woman|whisper-small|tel": [
+  23.16,
+  23.16,
+  0.0,
+  1.26
+ ],
+ "woman|parakeet-tdt|clean": [
+  13.74,
+  11.45,
+  -2.29,
+  1.64
+ ],
+ "woman|parakeet-tdt|tel": [
+  15.52,
+  15.78,
+  0.25,
+  1.46
+ ],
+ "woman|moonshine-base|clean": [
+  25.19,
+  25.95,
+  0.76,
+  1.15
+ ],
+ "woman|moonshine-base|tel": [
+  33.33,
+  33.59,
+  0.25,
+  1.73
+ ],
+ "woman|hubert-large|clean": [
+  30.53,
+  28.75,
+  -1.78,
+  1.13
+ ],
+ "woman|hubert-large|tel": [
+  30.03,
+  28.75,
+  -1.27,
+  1.29
+ ],
+ "woman|utmos22": [
+  3.351,
+  3.354,
+  0.003,
+  0.007
+ ]
+}
