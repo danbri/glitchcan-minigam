@@ -1,0 +1,49 @@
+{
+ "boy|parakeet-tdt|clean": [
+  15.03,
+  14.77,
+  -0.26,
+  0.5
+ ],
+ "boy|parakeet-tdt|tel": [
+  22.63,
+  24.34,
+  1.71,
+  0.79
+ ],
+ "boy|moonshine-base|clean": [
+  30.83,
+  30.57,
+  -0.26,
+  0.59
+ ],
+ "boy|moonshine-base|tel": [
+  42.19,
+  42.02,
+  -0.17,
+  1.03
+ ],
+ "boy|hubert-large|clean": [
+  27.5,
+  27.41,
+  -0.09,
+  0.4
+ ],
+ "boy|hubert-large|tel": [
+  32.19,
+  32.11,
+  -0.09,
+  0.63
+ ],
+ "boy|utmos22": [
+  3.234,
+  3.259,
+  0.025,
+  0.001
+ ],
+ "boy|mean": [
+  0.14,
+  0.27,
+  6
+ ]
+}
