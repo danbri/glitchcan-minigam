@@ -6,7 +6,7 @@
 // cycle (middle of one swing to the middle of the next) the slip is the horizontal extent of its touching places.
 // Also: how far the drawn paw is from the simulated one (mean and p95, world metres).
 // --fight: also the duel and the encounter (fightSlip).
-// Usage: node scripts/fox-slip.mjs [--seconds 6] [--turn 0.5] [--fight] [--out f.json]. Skill: skills/tetrapods/SKILL.md.
+// Usage: node scripts/fox-slip.mjs [--seconds 6] [--turn 0.5] [--fight] [--sim] [--spring] [--out f.json]. Skill: skills/tetrapods/SKILL.md.
 import { Vector3 } from 'three'
 import { createFoxBody, FOX_REST } from '../src/worlds/fox-body.js'
 import { sparDocument } from '../src/worlds/spar-body.js'
@@ -164,9 +164,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const seconds = +arg('--seconds', 6),
     turn = +arg('--turn', 0)
+  // --sim: the simulated paws (no drawn planting, fox-body.js plantPaws off); --spring: the older penalty contacts
+  const opts = { ...(process.argv.includes('--sim') ? { plant: false } : {}), ...(process.argv.includes('--spring') ? { solve: false } : {}) }
   const rows = []
   for (const c of CASES) {
-    const r = stanceSlip({ ...c, seconds, turn })
+    const r = stanceSlip({ ...c, seconds, turn, opts })
     rows.push(r)
     console.log(
       `size ${r.size} ${r.speed} m/s (${r.gait}${turn ? `, turning ${turn} rad/s` : ''}): slip ${r.slip} of the stride (max ${r.slipMax}), ${r.stances} stances, ${r.touchdowns} touchdowns each, paws down ${r.duty} of the time, stride ${r.stride} m, drawn paw from the simulated one ${r.gap} m (p95 ${r.gap95})`,

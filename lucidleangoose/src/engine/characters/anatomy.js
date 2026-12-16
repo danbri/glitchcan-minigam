@@ -971,6 +971,19 @@ export function createAnatomy(body, { soft = null } = {}) {
     if (m > cap) for (let q = 0; q < 3; q++) stDx[q] *= cap / m
     chainTargets(limb, 0)
   }
+  // the share of the gait cycle in which at least one limb is in its stance (union of [offset, offset + duty) mod 1)
+  const cover = new Uint8Array(100)
+  function supportShare() {
+    cover.fill(0)
+    const D = gait.duty
+    for (const l of limbs) {
+      const a = Math.round((((l.offset ?? 0) % 1) + 1) % 1 * 100), n = Math.round(D * 100)
+      for (let i = 0; i < n; i++) cover[(a + i) % 100] = 1
+    }
+    let c = 0
+    for (let i = 0; i < 100; i++) c += cover[i]
+    return max(0.2, c / 100)
+  }
   function solvedSubstep(h, speed, free, force, lean) {
     let holding = 0
     for (const l of limbs) {
@@ -984,6 +997,12 @@ export function createAnatomy(body, { soft = null } = {}) {
       holding += l.share
     }
     let W = max(0, M * G - (force ? force[1] : 0))
+    // in a gait with flight phases the holding limbs carry the weight's impulse over the whole cycle: W over the share
+    // of the cycle in which any limb holds (from the CPG's offsets and duty)
+    if (level >= 0.1 && solveOpts.flight !== false) W /= supportShare()
+    // the legs' damper on the trunk's height (o.legDamping, 1/s): carried by the holding legs through their muscles,
+    // not by the air (body.trunk.damping)
+    if (solveOpts.legDamping && holding) W = max(0, W - solveOpts.legDamping * M * trunk.vy)
     if (solveOpts.vmc && holding) {
       // the virtual spring and damper on the trunk's height, carried by the holding legs (a push, never a pull)
       const w = solveOpts.omega ?? 2.5 * sqrt(G / stanceSpan)
@@ -1035,6 +1054,12 @@ export function createAnatomy(body, { soft = null } = {}) {
     muscleForces(h)
     for (const j of joints) jointRate(j, h)
     contactSolve(h, speed, free)
+    if (solveOpts.release && level >= 0.1)
+      for (const l of limbs) {
+        // load-dependent stance termination (Ekeberg and Pearson 2005): a limb late in its stance that the ground no
+        // longer loads starts its swing now, instead of trailing as a free end dragged by the body
+        if (l.stanceOn && l.phase < gait.duty && l.phase > solveOpts.release * gait.duty && !(l.lam[1] > 0)) l.phase = gait.duty
+      }
     if (free) {
       trunk.x += trunk.vx * h
       trunk.z += trunk.vz * h
