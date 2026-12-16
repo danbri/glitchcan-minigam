@@ -706,7 +706,10 @@ function planRules(phrases, voice, table, opts = {}) {
         const labPrev = (GK.labRelAp > 0 || GK.labRelV > 0) && pcl && pcl.manner === 'stop' && pcl.place === 'labial' && (pcl.voiced || GK.labRelOn === 0)
         const rT = { ...vowelTargets(table, 'ER'), tipPlace: GK.rTip, tipDeg: GK.rDeg, lipAp: GK.rLipAp, lipLen: GK.rLipLen }
         if (labPrev) delete rT.lipAp
-        add(t0 - aLead(0.03), 2, { a: rT })
+        // After a /t/ with a VOT (votCR) the /r/ tip gesture is that stop's release: it starts at the release, or the
+        // /t/ closure held through the VOT and /tr/ kept no aspiration.
+        const vr = pcl && pcl.manner === 'stop' && s.prev.vot && s.prev.phrase === s.phrase ? t0 - s.prev.vot : null
+        add(vr !== null ? Math.min(t0 - aLead(0.03), vr) : t0 - aLead(0.03), 2, { a: rT })
         add(t1, 2, { a: rel({ ...relLips, tipDeg: 0 }) })
       } else {
         const tgt = vowelTargets(table, c.glide)
