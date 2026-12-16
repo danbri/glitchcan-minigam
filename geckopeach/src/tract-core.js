@@ -743,7 +743,9 @@ export class VoiceCore {
     // Release transient: the pressure held behind a closure is let go.
     if (!closed && this.wasClosed && Po > 0.05) {
       this.burst = Math.min(1.5, Po * 1.4) * (c.burstGain ?? 1)
-      this.burstAt = Math.min(this.n - 1, at + 1)
+      let bf = Math.min(this.n - 1, at + 1)
+      if (K.srcFront > 0) while (bf < this.n - 1 && c.areas[bf] < K.srcFront && bf - at < K.srcFrontMax) bf++
+      this.burstAt = bf
       this.burstOutside = !!c.lips
     }
     this.minArea = m
@@ -788,7 +790,12 @@ export class VoiceCore {
     // Sibilants: the jet strikes the lower incisors, about 0.8 cm behind the
     // lip opening, and most noise is made there (obstacle source, Shadle 1985).
     const teethAt = this.n - 1 - Math.round(0.8 / sectionLength(this.fs))
-    this.fric.at = c.teeth && at < teethAt ? teethAt : Math.min(this.n - 1, at + 1)
+    // srcFront > 0: a source in front of a wide closure (the tongue body) goes where the front cavity is at least
+    // srcFront cm^2; at at + 1 it sat inside the narrow part of the constriction and a velar burst was 10-20 dB
+    // under a real one (skill: "Consonants after the plateau"). 0: at + 1 (the old behaviour).
+    let front = Math.min(this.n - 1, at + 1)
+    if (K.srcFront > 0) while (front < this.n - 1 && c.areas[front] < K.srcFront && front - at < K.srcFrontMax) front++
+    this.fric.at = c.teeth && at < teethAt ? teethAt : front
     // A jet out of the lips (/f/, /v/, /p/ release) makes its noise outside the
     // tract and radiates directly; injected into the tiny lip section it came
     // out 30 dB too weak (scaled twice by the lip area).
