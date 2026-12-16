@@ -437,3 +437,19 @@ The [Docklands run](../../docs/docklands-uploads-20261216.md#reuse-slots-in-the-
 example. Reordering can help opaque, interchangeable instances, at the cost of more queue calls.
 Keep blend order, distinct material groups and a test for tile removal and replacement. Use
 `MOGLOB_DIR` and `LONDAT_DIR` for real road and terrain tests. Check for skips in the result.
+
+## Crowd instances culled per view · 16 December 2026
+
+- The far and dot people (`src/engine/characters/body.js`) had `frustumCulled = false` and no instance cull, so
+  every far person was drawn, also behind the eye (804 triangles each; about 236K of 741K in the cw-street main
+  pass). They now set `userData.cullInstances = 'always'`, and `src/engine/gpu-mesh.js` culls the instances to each
+  view (main, mirror, each XR eye). The shadow pass keeps its light-box cull.
+- cw-street, quest tier, all passes (main pass): 571,366 (526,682) at drawn scale 2.14 before; 501,497 (456,083) at
+  scale 1.1 after. The governor spends the room on finer terrain and cells. moglob-aerial: no change (512K, few people).
+- `src/worlds/titan-city-stream.js` divides its detail and near radii by `sseScale × drawScale`. titan-market-day
+  runs at scale 1 today, so this has no effect yet.
+- The census's per-layer triangle column is an upper bound. Hiding one layer and comparing live frames does not
+  measure that layer: live frames differ by up to 200K. Compare paused frames.
+- The gate fails on master 7ba4c43 without this change: moglob-aerial uploads 1,111 KB over the 1,100 KB
+  `KNOWN_OVER` ceiling (street batch buffers, 2 MB and 480 KB writes). Records: `docs/perf-census-20261216/`
+  (`2026-12-16-7ba4c436-gate.md`, `2026-12-16-b45c4324-aerial-gate.md`, `2026-12-16-48ad14d8-gate.md`).
