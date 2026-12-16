@@ -491,7 +491,6 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     return [x, anchorY(p, x, z), z]
   }
   for (const p of entries) anchors.set(p.id, anchorAt(p))
-  const byId = new Map(entries.map((p) => [p.id, p]))
   const sizes = new Map()
   const pool = governor?.pool('placed', {
     kind: 'geometry',
