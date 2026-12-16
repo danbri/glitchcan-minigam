@@ -1,0 +1,15 @@
+# Spectrum work, 2026-12-16 (WIP notes)
+
+Vowel-frame LTAS (middle 60% of each vowel, dB re 0-8 kHz), 80 CMU ARCTIC sentences, engine renders of the same texts
+(spec-*.txt; tools/spec.py). Man, base: 3.0-3.5 kHz -33.4 dB against bdl -15.3; 3.5-4 kHz -30.2 against -17.2.
+Woman: 4-6 kHz 7-9 dB stronger than slt.
+
+Cause, from the closed-form transfer (tools/pk.mjs): every man vowel has a strong resonance at 4.5-4.9 kHz (the
+larynx tube, 2.05 cm, quarter wave) and a fixed piriform zero at 4.0 kHz (6 sections, 2.2 cm); the valley between F3
+(2.5 kHz) and F4 (3.7-3.9) is 15-20 dB deep. bdl has a broad hump at 3.1-3.5 kHz.
+
+Burg bandwidths, stressed vowels (tools/dyn.py): bdl B1-3 71/150/231, engine man 62/105/188; slt 116/196/292, woman
+82/133/163. Log-bandwidth SD over a vowel: real 0.29-0.35 (B2, B3), engine 0.16-0.18.
+
+UTMOS22 screens (30 held-out, d vs base; table.txt): larynx 0.15/0.17 man -0.01, woman +0.02/+0.01; piriform
+sideLen 0.115 -0.02/-0.09; both -0.04/-0.04; flat loss 0.997 +0.00/+0.04, 0.996 -0.09/+0.00.

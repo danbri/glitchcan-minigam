@@ -1,0 +1,15 @@
+#!/bin/bash
+# mkvar.sh NAME 'sed-expr-for-src/tract-core.js' 'sed-expr-for-src/articulators.js'  -> scratch variant repo, retrained, renders
+set -e
+W=/home/user/glitchcan-minigam/.claude/worktrees/agent-a9b1a425fd0e5eacf
+SP=/tmp/claude-0/s/771556418488/scratchpad/sp
+V=$SP/var/$1; rm -rf $V; mkdir -p $V/geckopeach/research/source-20261216
+cp -r $W/geckopeach/src $W/geckopeach/data $W/geckopeach/tools $V/geckopeach/
+cp $W/geckopeach/research/source-20261216/texts.json $V/geckopeach/research/source-20261216/
+cp $W/geckopeach/package.json $V/geckopeach/
+[ -n "$2" ] && sed -i "$2" $V/geckopeach/src/tract-core.js
+[ -n "$3" ] && sed -i "$3" $V/geckopeach/src/articulators.js
+[ -n "$4" ] && sed -i "$4" $V/geckopeach/src/voices.js
+cd $V
+[ -z "$NOTRAIN" ] && nice node geckopeach/tools/train-vowels.mjs > $V/train.log 2>&1
+echo trained $1
