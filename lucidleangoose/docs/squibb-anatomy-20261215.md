@@ -608,3 +608,125 @@ The new test, `tests/squibb-beat.test.js` "no hitch in either half-stroke", fail
 
 Open: the trim pitch is larger than before (8.4 against 5.8 degrees). The next step is to give the search a target
 for the lift centre, or to move the girdle again (section 9).
+
+## 11. One engine for the flying Squibb: pause, pitch and the muscle wing everywhere (2026-12-16)
+
+Owner, 2026-12-16: "Shared body engine:yes!!!", "Pitch: yes", and "i pauses squibb and note the skin still changes
+inclusing big shape change".
+
+Tests: [tests/pause-freeze.test.js](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/tests/pause-freeze.test.js),
+[tests/squibb-driven.test.js](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/tests/squibb-driven.test.js).
+Browser check: [scripts/pause-check.mjs](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/scripts/pause-check.mjs)
+(pause, two screenshots 2 s apart, count the changed pixels; Chromium headless, WebGPU on SwiftShader, 390 x 844,
+deviceScaleFactor 1).
+
+### 11.1 Pause
+
+What was checked, and what was found:
+
+| pause | view | before | after |
+|---|---|---|---|
+| the toolbar's pause (world.step is not called) | `#dragon`, `#dragon?view=flight`, `#moglob?view=squibb`, the rooftop link | 0 pixels changed in 2 s; 0 channels changed (node) | same |
+| the anatomy panel's pause (the studio's clock) | `#dragon?view=flight` (and with the panel open) | 0 pixels, 0 channels | same |
+| the rooftop stand's own pause (`control_scene paused`, the event `pause`) | the rooftop link | **43 of Squibb's 87 skin channels kept moving** (strokes, wing lag, legs, tail, breath, jaw); in the page the pause **did not hold at all** | 0 pixels changed on Squibb in 2 s, 0 channels |
+
+Two faults, both fixed:
+
+1. **A scene's pause stopped the simulation but not the drawing.** The rooftop stand's `scene.paused` stopped
+   rooftop-stand-sim.js, but dragon.js still stepped Squibb's mind (breath, jaw, blink, the tail's Verlet chain) by
+   the world's dt, and the flight pose took the world's time for its sines. Fix in the shared engine
+   (`characterClock`, anatomy-xray.js): a character's clock now has `held()` (a scene's pause, beside the person's
+   `paused`), `time` and `tick(dt)`. The dragon runs on one clock (the panel's in the flight studio, else his own)
+   and passes the clock's time, not the world's, to the mind, the flight driver and the lure. Crumble does the same
+   (crumble.js). The rooftop stand holds both clocks with `held: () => scene.paused`. Parkie, the loris, the jellyfish
+   and the crowd were already on their clocks' dt; Parkie already kept its own time.
+2. **A story-variable event fired every other frame.** placed-scenes.js re-armed an event as soon as the distance was
+   over its `rearm_m ?? near_m ?? 0`, so an event with no distance (the stand's `stand`, on `rooftop_stand` true)
+   re-armed at once and fired again: `control({ start: true })` every other frame undid any pause and restarted the
+   attacks. Now an event that is not a distance event re-arms when it is no longer due (the variable false, outside
+   its hours), and a freed scene's events are armed again.
+
+Not reproduced: a change of the skin while the toolbar's pause holds, in `#dragon`, the flight studio or the patrol.
+The one change at the toolbar's pause is by design: the frame is drawn again at full resolution ("Keep a sharp paused
+view", resolution.js), 206 x 446 to 390 x 844 in the container; the skin's shape did not change in that frame (also
+checked with economy on before the pause). If the owner still sees a change, the next thing to check is the field
+pass's pixel footprint on a real device (`baseFieldState` slot 33: 0.255 / height in economy, 0.115 / height at the
+paused full resolution), which thickens thin parts to the pixel.
+
+The rooftop stand now lives on Earth -1 (placed-scenes.js, another session's change of 2026-12-16), so its link needs
+`body=earth-1`:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob?view=aerial&lon=0.019477&lat=51.504931&height=238.8&body=earth-1&range=95&heading=135&pitch=8&vars=rooftop_stand:true&shot=chase
+
+### 11.2 Pitch from the mass model in the patrol and the rooftop stand
+
+`src/worlds/squibb-wing.js`: `SQUIBB_FLYER = wingFromModel(squibb.json physics.mass)` (1800 kg, the CoM at z -0.533,
+Ixx 16170 kg m², lift arm -0.448 m) and `SQUIBB_TRIM` (the level-flight trim, -8.5 degrees). The rooftop stand and
+the patrol's sorties fly on it; the patrol's keyed circuit (sky-route.js) adds the trim in the air.
+
+First try: the arm's moment fed into the flyer's pitch spin (as the studio had it). In the rooftop stand's 10
+measured runs this gave **6 grazes in 3 runs** (before: 0), minimum clearance 1.9 m (before: 4.5 m): in a dive's
+pull-out the lift is 2 to 3 g, the moment pitched the body 12 to 18 degrees nose down, and that upset cut the lift
+(`cos(upset)`) just when the dragon needed it; he flew into the street at 6 to 9 m.
+
+Kept: the lift arm's pitch is a **flown attitude**, not an upset. `stepFlyer` follows `trimPitch(wing, lift)` (the
+steady pitch of L x arm / Ixx against the air's damping and the pilot's trim) with a 3/s lag into `f.trim`, and
+`attitude()` adds it. The path does not change: the 10 rooftop runs are **identical** to before (0 grazes, 26 swats,
+5 hits, clearance 4.5 to 8.5 m; [docs/rooftop/measure-pitch-20261216.json](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/rooftop/measure-pitch-20261216.json)).
+The body pitches by the lift: at cruise the attitude is +4.5 degrees (the angle of attack 12.9 less the trim 7.8);
+without the arm it was +12.9. In a 3 g pull-out the trim is three times that. While stunned no pilot trims, and the
+trim eases to 0.
+
+### 11.3 The muscle wing on every flying Squibb
+
+`squibbDrivenWings` (squibb-body.js) in dragon.js: every dragon a driver flies (the patrol, the rooftop stand) has the
+muscle wing (wing.js). Each frame, after the driver's flight pose (flight-pose.js), it steps the wing model by the
+flight's demand (power, bank, air speed, `airborne` = the flight's `air`) and writes `Stroke`, `WingLag`, `airfoil` and
+`foldWings`, blended by `air` (0 on the ground: the folded skin; 1 in the air: the model's; take-off and landing in
+between). On the ground the model is not stepped. The trunk heaves with the lift's ripple (`sim.heave` on the actor).
+The flight studio keeps its own copy of the same steps.
+
+Measured over one whole patrol loop (69 s, steps of 1/30 s; `tests/squibb-driven.test.js`):
+
+| | value |
+|---|---|
+| frames in the air | 1425 of 2071 |
+| elevation (left wing, in full flight) | -46 to +32 degrees (78) |
+| joints past their limits | pronation by 7.2 degrees at most (full power, breathing fire), fold 2.6; the soft limits hold |
+| non-finite channels | 0 |
+| first try: air speed 22 x air in take-off | pronation 9.7 degrees past its limit at air 0.5 (the posture's incidence grows as the air slows); kept: 22 m/s unless the driver gives one |
+
+**CPU cost** (Node 22 in this container, loaded by other sessions, load average 11 to 13 on 4 cores):
+
+| | per frame |
+|---|---|
+| one dragon, step 1/60 s (scripts/squibb-wings-bench.mjs) | **1.82 ms** |
+| ten dragons, step 1/60 s | 17.3 ms |
+| the patrol, step 1/30 s (two batches of substeps), median / 90th percentile | 3.2 ms / 5.1 to 7.0 ms |
+| on the ground | 0 (not stepped) |
+
+One flying Squibb is affordable (3 to 9 ms on a phone by the factor of section 5). A crowd of flying dragons is not.
+Plan for that, not built: at middle distance halve `spec.substeps` (120 to 60) and the soft substeps (4 to 2); far, the
+set point only (`setPoint` in wing.js: the CPG's stroke written into Stroke without dynamics).
+
+The beat: the model is unchanged, so `tests/squibb-beat.test.js` "no hitch in either half-stroke" passes as before.
+
+### 11.4 What is still parametric, and who uses it
+
+- `flight-pose.js` `applyFlightPose`: still used by the patrol, the rooftop stand and the studio for the legs, chest,
+  neck and tail, and as the folded-wing source that the model blends from at take-off. Its wing stroke (`Stroke`,
+  `WingLag`, `airfoil`, `foldWings` in the air) is now overwritten in every flight: that part has no users left.
+- `dragonMind.js`: the head, jaw, breath, blink, lure and the tail's chain in every view; the caldera's ground beat
+  (`beat`, `spread`, `wind`: an idle flex of the folded wings).
+- No file is deleted; no file has no users.
+
+### 11.5 Not done
+
+- **The whole-body control for Squibb's legs** (section 7, step 4): the legs, neck and tail are still kinematic
+  (flight-pose.js, gait.js). Needed: Squibb's legs in the tetrapod table on `withAbduction`/`createWholeBody`, so that
+  take-off and landing are one movement.
+- **A fold posture in the wing model** (section 7.1, step 2): on the ground the model is not stepped and the skin's
+  keyed fold is shown; at take-off the model starts from its last posture.
+- **The wing's phase and the flyer's**: the flyer's thrust ripple and the chest's heave in flight-pose.js still use
+  the flyer's `flap`; the wing beats on its own CPG phase (both about 0.9 Hz at full power).
+- **The anatomy panel in the patrol and the rooftop stand** (section 7.1, step 6): not registered there yet.
+- **Level of detail by distance** (11.3): not built; there is one flying Squibb in each view.

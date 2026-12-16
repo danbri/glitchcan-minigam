@@ -113,8 +113,16 @@ Record: `docs/squibb-anatomy-20261215.md`. Studio: `#dragon?view=flight` (side),
 - **A longer downstroke needs a stronger upstroke.** Warping the set point to 62 % down left the upstroke 38 %; with
   a 3 % supracoracoideus the stroke shrank at full power. 6 % (birds: 1/10 to 1/2 of the pectoralis) restored it
   and raised the lift from 0.61-0.68 to 0.67-0.72 of the weight.
-- **The flyer pitches by the model.** `wingFromModel(doc.physics.mass)` (flyer.js) adds L x arm / Ixx to the pitch;
-  `SQUIBB_WING` has no arm. The patrol and the rooftop stand still use `SQUIBB_WING`.
+- **The flyer pitches by the model, as an attitude.** `wingFromModel(doc.physics.mass)` (flyer.js) gives the lift
+  arm; `stepFlyer` follows `trimPitch(wing, lift)` into `f.trim` and `attitude()` adds it. Do NOT feed the moment
+  into the spin as an upset: the upset cuts the lift (`cos(upset)`), and in a 3 g pull-out that sent Squibb into the
+  street (6 grazes in 10 rooftop runs, before 0). Everyone flies on `SQUIBB_FLYER` (src/worlds/squibb-wing.js);
+  `SQUIBB_WING` has no arm. Record: docs section 11.2.
+- **Every flying Squibb runs the muscle wing** (`squibbDrivenWings`, squibb-body.js, used by dragon.js for any
+  driver): after the driver's flight pose, step the model by the demand and write Stroke, WingLag, airfoil and
+  foldWings blended by `air`; not stepped on the ground. Give the model the cruise air speed during take-off, not
+  22 x air: the posture's incidence grows as the air slows and the pronation went 9.7 degrees past its limit. Cost:
+  1.8 ms a frame a dragon (Node, this container). Record: docs section 11.3.
 
 
 - **Goals, not curves, for reaching and balance.** A tetrapod body with `withAbduction(body)` (whole-body.js, re-exported
@@ -206,6 +214,20 @@ limb points, the trunk points, the head turn and the anatomy panel's state. Rule
   through a module `Float64Array` scratch allocate nothing.
 - **An object field that once held a non-number is "Tagged"**: every double written to it allocates. This is the
   rest of the fox's allocation (anatomy.js, about 400 KB a frame for seven foxes); not fixed.
+
+## Paused means frozen (2026-12-16)
+
+- **A character's clock owns its time, not only its step.** `characterClock` (anatomy-xray.js) has `paused` (the
+  person's, from the panel), `held()` (a scene that drives the character and is paused: the rooftop stand), `time`
+  and `tick(dt)`. Run the mind, the soft layer, the wing model and every sine of time on `tick(dt)` and `clock.time`.
+  A world time `t` passed beside a scaled dt keeps sines, sways and keyed waves moving while the dt is 0.
+- **A scene's pause must hold the drawings too.** The rooftop stand paused its simulation, but dragon.js stepped
+  Squibb's mind by the world's dt: 43 of his 87 skin channels kept moving. Give the driver `held`.
+- **An event on a story variable must fire once.** placed-scenes.js re-armed every event with no distance at once,
+  so `stand` (on `rooftop_stand` true) fired every other frame and restarted the attacks: no pause could hold.
+- **Check pause in data and in pixels.** `tests/pause-freeze.test.js` compares the skin's channels after 2 s paused;
+  `scripts/pause-check.mjs` compares two screenshots 2 s apart. The toolbar's pause re-draws once at full
+  resolution by design; a pixel check must start after that frame.
 
 ## Faults found
 

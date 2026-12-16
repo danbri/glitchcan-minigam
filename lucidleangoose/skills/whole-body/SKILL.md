@@ -83,6 +83,12 @@ Record, numbers, captures and what failed: `docs/rooftop-stand-20261215.md`. The
   is free and limbs hold places; use the anatomy's inputs when the body is on the treadmill under another layer that
   decides where it is (the fight's point masses). See the tetrapods skill, "The fox".
 
+- Squibb's legs are not on whole-body.js yet (they are keyed by flight-pose.js and gait.js); his wings are the
+  muscle model on every flight (docs/squibb-anatomy-20261215.md 11.3, 11.5). A paused driver must hold the
+  character's clock too (`held`, tetrapods skill "Paused means frozen").
+- A change to a flyer's attitude must not change the rooftop measures: with Squibb's pitch kept as an attitude
+  (flyer.js `f.trim`) the 10 runs were identical to before (docs/rooftop/measure-pitch-20261216.json).
+
 ## Measuring
 
 `node --test --experimental-test-isolation=none tests/rooftop-stand.test.js` (about a minute: two 120 s scenes).
