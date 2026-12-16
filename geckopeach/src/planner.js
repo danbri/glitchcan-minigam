@@ -81,11 +81,16 @@ export const GESTURE_KNOBS = {
   contactAfterC: 0, // a stop or nasal after a fricative leads by this times its time-to-contact (0: closureLead only)
   glideRelease: 0, // the glide's lips and body are released this share of the glide before its end
   glideVowelLead: 0.4, // the next vowel's tongue body starts this share of the glide before its end (as /l r/)
+  // /w/ release before a vowel (CMU ARCTIC bdl/slt; docs/geckopeach-errors-20261215.md, "/w/ against /l/"): 0 = one
+  // step at the glide end (the old /w/: level and F1 held, then a jump, the cue of an /l/ release). > 0: the lips and
+  // body open in 10 ms steps over wRamp s, starting wRelease of the glide before its end.
+  wRamp: 0,
+  wRelease: 0,
 }
 export const GESTURE_KNOB_RANGES = {
   contact: [0, 1.5], contactLips: [0.5, 1.5], contactTip: [0.5, 1.5], contactBody: [0.5, 1.5], contactShare: [0.3, 1], contactShareWeak: [0.3, 1], fricReach: [0.5, 0.95], velarBack: [0.6, 0.72], velarRelax: [0, 1],
   lDeg: [0.7, 0.95], lReduce: [0, 0.5], rTip: [0.68, 0.8], rDeg: [0, 0.9], rLipAp: [0.4, 1], rLipLen: [0.06, 0.16],
-  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5],
+  wLipAp: [0.1, 0.6], wLipLen: [0.06, 0.2], wBodyPlace: [0.4, 0.75], wBodyDeg: [0, 0.8], yBodyPlace: [0.65, 0.8], yBodyDeg: [0, 0.8], glideLead: [0, 0.08], glideDur: [0.7, 2], glideVowelLead: [0, 0.6], glideRelease: [0, 0.6], contactAfterC: [0, 1.5], wRamp: [0, 0.15], wRelease: [0, 0.8],
   lBodyDeg: [0, 0.9], lBodyPlace: [0.4, 0.6], lLead: [0, 0.08], lDur: [0.7, 2],
 }
 const GK = GESTURE_KNOBS
@@ -204,6 +209,12 @@ const Q = ['q0', 'q1', 'q2', 'q3']
 const LIPS = ['lipAp', 'lipLen']
 
 // Shape between the steady state and the 80% shape: share x of the way.
+// The /w/ release ramp before a vowel (GESTURE_KNOBS wRamp, wRelease): start time and length, or null.
+function wRampOf(s) {
+  if (!(GK.wRamp > 0) || s.p !== 'W' || !s.next || !s.next.isV) return null
+  return { t: s.t1 - GK.wRelease * s.dur, dur: GK.wRamp }
+}
+
 function towards(a, b, x) {
   const o = {}
   for (const k in a) o[k] = a[k] + (b[k] - a[k]) * x
@@ -383,7 +394,8 @@ function planRules(phrases, voice, table, opts = {}) {
       add(t0 - lead, 1, { a: pick(tgt, Q) })
       // Lips: not before a labial consonant releases them.
       const labialBefore = s.prev && !s.prev.isV && ['labial', 'labiodental'].includes(CONS[s.prev.p]?.place)
-      add(labialBefore ? t0 : t0 - LEAD_LIPS, 1, { a: pick(tgt, LIPS) })
+      const wr = s.prev && wRampOf(s.prev)
+      add(wr ? Math.max(t0, wr.t + wr.dur) : labialBefore ? t0 : t0 - LEAD_LIPS, 1, { a: pick(tgt, LIPS) })
       if (b) {
         const end = vowelTargets(table, b, Math.max(red, VK.glideReduce), 'p', true)
         // glideRamp > 0: the target moves in 10 even steps from the glide start to glideRamp of the vowel, so the
@@ -603,7 +615,16 @@ function planRules(phrases, voice, table, opts = {}) {
           add(t0 - aLead(GK.glideLead), 2, { a: pick({ ...tgt, ...extra }, LIPS) })
           add(t0, 2, { a: pick({ ...tgt, ...extra }, [...Q, ...BODY]) })
         } else add(t0 - aLead(GK.glideLead), 2, { a: { ...tgt, ...extra } })
-        add(t1 - GK.glideRelease * s.dur, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
+        const ramp = wRampOf(s)
+        if (ramp) {
+          // /w/ opens gradually into the vowel: lips and body in 10 ms steps (a step gave an /l/-like jump).
+          const from = { ...tgt, ...extra }, to = rel({ ...relLips, bodyDeg: 0 }), n = Math.max(1, Math.round(ramp.dur / 0.01))
+          for (let j = 1; j <= n; j++) {
+            const o = {}
+            for (const k in to) o[k] = k in from ? from[k] + (to[k] - from[k]) * (j / n) : to[k]
+            add(ramp.t + ((j - 1) * ramp.dur) / n, 2, { a: o })
+          }
+        } else add(t1 - GK.glideRelease * s.dur, 2, { a: rel({ ...relLips, bodyDeg: 0 }) })
       }
       continue
     }

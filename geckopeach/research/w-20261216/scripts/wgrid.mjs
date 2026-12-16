@@ -1,0 +1,16 @@
+const R = '/home/user/glitchcan-minigam/.claude/worktrees/agent-a0c5de9e54e8012ba/geckopeach'
+const { formantsCPU } = await import(R + '/src/transfer.js')
+const { sectionsFor } = await import(R + '/src/tract-core.js')
+const { shapeDiameters, diametersToAreas, NEUTRAL } = await import(R + '/src/articulators.js')
+const { vowelTargets } = await import(R + '/src/planner.js')
+const { VOICES, vowelsFor } = await import(R + '/src/voices.js')
+const fs = await import('fs')
+const VT = JSON.parse(fs.readFileSync(R + '/data/vowels.json'))
+const V = VOICES[process.argv[2] || 'man'], table = vowelsFor(VT, V), FS = 48000, n = sectionsFor(V.tractCm, FS)
+const geom = V.pharynx ? { pharynx: V.pharynx } : null
+const F = (st) => formantsCPU(diametersToAreas(shapeDiameters({ ...NEUTRAL, ...st }, n, undefined, geom)), FS, 3).map(Math.round)
+console.log('UW', F(vowelTargets(table, 'UW')), JSON.stringify(vowelTargets(table,'UW')))
+console.log('cur', F({ ...vowelTargets(table, 'UW'), lipAp: 0.35, lipLen: 0.13, bodyPlace: 0.63, bodyDeg: 0.35 }))
+console.log('L', F({ ...vowelTargets(table, 'AO', 0.15), tipPlace: 0.87, tipDeg: 0.85, bodyPlace: 0.5, bodyDeg: 0.8 }))
+for (const la of [0.25, 0.35, 0.5]) for (const ll of [0.13, 0.18]) for (const bp of [0.55, 0.63, 0.7, 0.75]) for (const bd of [0, 0.35, 0.6])
+  console.log('w', la, ll, bp, bd, F({ ...vowelTargets(table, 'UW'), lipAp: la, lipLen: ll, bodyPlace: bp, bodyDeg: bd }).join(' '))
