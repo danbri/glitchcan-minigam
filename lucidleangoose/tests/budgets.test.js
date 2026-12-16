@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { BUDGETS, GATED, censusRow, checkCensus } from '../src/engine/budgets.js'
 import { TIERS } from '../src/engine/governor.js'
 import { QUEST } from '../src/engine/quest-xr.js'
-import { fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
+import { censusMarkdown, fieldWriteTotals, frameSummary, systemOf, traceFieldWrites, traceInstances } from '../scripts/bench-census.mjs'
 
 test('the quest budgets are Meta numbers and the governor reads them', () => {
   assert.equal(BUDGETS.quest.draws, QUEST.draws)
@@ -175,6 +175,11 @@ test('field trace compares row contents per buffer with byte offsets and float s
   })
   assert.equal(summary[1].first, 3)
   assert.equal(summary[2].bytes, 32)
+  const md = censusMarkdown({ results: [{
+    scenario: 'street', tier: 'quest', row: {}, canvas: [100, 100], gpu: { field_records: [a, {}, b] },
+  }] })
+  assert.match(md, /Field writes · street · quest · 3 frames/)
+  assert.ok(md.includes('| 1 | Pose | 5 | 2 | 576 | 3 | 2 | 1 | 1 / 1 / 0 / 0 / 0 / 1 |'))
   assert.equal(calls, 5)
   C.stopFieldTrace()
   assert.equal(GPUQueue.prototype.writeBuffer, write)

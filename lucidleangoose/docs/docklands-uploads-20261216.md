@@ -153,3 +153,78 @@ parameter rows actually changed. Keep the 4,640-byte moving person in the [studi
 as a control. Trace the fittings separately before allowing any change in their order. Keep the upload
 exception in the gate until the median passes without it. Test a fast turn on hardware to price the
 additional queue calls.
+
+## Ordered fittings and sparse poses
+
+The [starting run](perf-census-20261216/2026-12-16-30ffd8c-census-fields-before.json)
+used the app from a9ae87c0 and the recorder at 30ffd8c. The
+[second run](perf-census-20261216/2026-12-16-c0ad741-census-fields-after.json) used
+c0ad7417. Both followed Crumble on the Quest tier in Chromium 156 with SwiftShader, 480 × 300,
+eight frames including a forced sun refresh. The cells pool held 202,255 vertices in each.
+Streaming settled after 118 and 102 seconds respectively. Neither run had page errors.
+
+| Measure | Original | Ordered indices and sparse poses |
+| --- | ---: | ---: |
+| Fittings bytes per frame, mean | 90,840 | 4,542 |
+| Fittings writes over eight frames | 10 | 10 |
+| Pose records sent | 17,508 | 14,415 |
+| Of those, first / changed / identical | 0 / 14,140 / 3,368 | 21 / 13,992 / 402 |
+| Pose writes | 88 | 149 |
+| Rest records sent | 2,524 | 14 |
+| Rest writes | 4 | 5 |
+| All uploads, median bytes per frame | 684,608 | 534,884 |
+| All uploads, peak bytes per frame | 862,984 | 696,940 |
+| All writes per frame, median | 120 | 129 |
+| Triangles per eye, median | 546,332 | 546,830 |
+| Triangles per eye, peak | 677,185 | 676,601 |
+| Draws, median / peak | 84 / 113 | 84 / 113 |
+
+**Keep the order of the railings.** The last experiment allowed a change of order among
+interchangeable opaque boxes. A bridge deck and its rail can share a face plane but have different
+colours. At equal depth, the last surface drawn wins. Keep all 6,048 transforms and tints in a single
+483,840-byte storage buffer per mesh. Each view gets a 24,192-byte index buffer in source order.
+The two buffers in the trace received the same instance ranges in both runs, in four bytes per
+instance instead of 80. That saves 95% of the fittings traffic after the first upload. The first
+view pays for a complete table. An edit of the source matrix or colour attribute rebuilds it.
+Use `mesh.userData.staticInstances` only for stable, culled sets. Streamed batches with partial
+updates and skinned meshes stay on their own paths. Measure the extra vertex fetch on hardware.
+
+`CHROMIUM=/usr/bin/chromium node scripts/check-instance-rows.mjs` renders 160 boxes in coincident
+pairs, with nonuniform scales and different tints. At two angles 96 and 126 boxes survived culling.
+Colour and sun depth were byte-identical between paths at both angles. Exchanging the tints within
+each pair changed the image. The test also requires a single shared table.
+
+**Keep the character's original slots.** Changing the order of a Boolean operation changes its
+shape. The soft-body solver also uses the original primitive addresses. Leave both in place.
+For tables of at least 256 primitives, keep up to twelve changed ranges instead of four.
+Small gaps of up to 512 bytes still travel in the same write. The 720-row table sent 4,140
+records before and 1,478 after. It used 96 calls instead of 32. Send only changed spans of the
+rest pose, which fixes surface patterns to the moving body. The stroke of a wing should move the
+paint without resending every feather's starting pose.
+
+Whole-street median uploads fell from **669 to 522 KiB**. The second run was still 10,596 bytes
+above the 512 KiB target. Actor visibility and pose vary between runs. The queue counts are useful
+for finding the remaining cost. They cannot predict a frame rate.
+
+### Repeat the field trace
+
+Run from `lucidleangoose/` with the data directories set. Put the tested build at `app/` or point
+`--dist` at the staged copy. Regenerating the table from a saved JSON file needs no browser.
+
+```sh
+CHROMIUM=/usr/bin/chromium node scripts/bench.mjs --census --only cw-street --tiers quest \
+  --settle-cap 500 --frames 8 --refresh-shadow --no-profile --trace-fields \
+  --trace-instances 'Street and rooftop fittings' --dist app --tag fields
+node scripts/bench.mjs --table docs/perf-census-20261216/2026-12-16-c0ad741-census-fields-after.json
+```
+
+The recorder starts before settling. `gpu.field_records` counts first writes and compares later
+ones bit for bit against the preceding CPU write to the same GPU buffer and address. A GPU solve
+can change the value in between. One pose has six vectors in storage order (origin, rotation,
+dimensions, paint, profile, tip), one rest record has two. A vector counts once if any word changed.
+Only 159 paint vectors changed among the 17,508 uploaded poses in the starting run. Splitting off
+paint would need a check of all consumers, including skinning, before changing the record layout.
+
+The optional compute probe used to read all zeroes because its inspection kernel omitted binding 8
+after rest frames were added to the surface shader. It now binds the real rest records and reports
+GPU validation errors. Both WGSL paths passed their distance, gradient and pigment checks.
