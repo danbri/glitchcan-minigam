@@ -1,0 +1,60 @@
+{
+  "revision": "c1f86e5e385bf31a27c536da342ca798d51cf65e",
+  "changes": "",
+  "browser": "156.0.8078.79",
+  "shot": {
+    "study": "01-canvas",
+    "scene": "London market, isolated WebGL studio",
+    "seed": 7,
+    "stall": "stall:0n:0",
+    "sizePx": 900,
+    "verticalFovDeg": 37,
+    "targetM": [
+      0,
+      1.43,
+      0.14
+    ],
+    "camerasM": {
+      "high": [
+        3.4,
+        4.9,
+        5.1
+      ],
+      "eye": [
+        -2.5,
+        1.65,
+        5.25
+      ]
+    },
+    "key": {
+      "positionM": [
+        -4,
+        5,
+        3
+      ],
+      "color": "#ffdfaf",
+      "intensity": 3.4
+    },
+    "fill": {
+      "sky": "#d9ecff",
+      "ground": "#d6b99b",
+      "intensity": 1.55
+    }
+  },
+  "frames": [
+    {
+      "view": "high",
+      "calls": 5,
+      "triangles": 1646,
+      "three": "180",
+      "sha256": "f087ac475d6765426398121f65c451d44b2bab8021c254f68d970459933e4b05"
+    },
+    {
+      "view": "eye",
+      "calls": 5,
+      "triangles": 1646,
+      "three": "180",
+      "sha256": "020685a76b1402a1c8253c324c9e9c95c4f8e883cdd8869c50dd187e356019c8"
+    }
+  ]
+}

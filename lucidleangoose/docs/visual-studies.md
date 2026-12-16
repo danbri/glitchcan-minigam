@@ -10,7 +10,7 @@ Keep the source, the proposal and the result together. The viewer must be able t
 The [goose-visual-studies skill](../skills/goose-visual-studies/SKILL.md) is the short checklist for a new contributor.
 The [shot file](studies/01-canvas/shot.json) is an example input. The camera positions and target are in metres
 from the stall centre at ground level, with +Y up and +Z towards the lane. The studio script uses these values
-directly. Each run also writes `capture.json` beside the two PNGs with the commit, relevant local changes,
+directly. Each run also writes a [capture record](studies/01-canvas/capture.json) beside the two PNGs with the commit, relevant local changes,
 browser, Three.js revision, settings, counts and image hashes. Compare hashes for exact repeats on the same setup.
 A different browser or GPU can produce different pixels.
 
