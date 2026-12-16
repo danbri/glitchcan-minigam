@@ -46,6 +46,8 @@ const SIDE_AT: u32 = ${sideJunction(n)}u;
 const SIDE_M2: f32 = ${2 * sideSections(n)};
 const VISC: f32 = ${ACOUSTIC.viscous || 0};
 const VISC_MIN_R: f32 = ${ACOUSTIC.viscousMinR ?? 0.05};
+const HF_D: f32 = ${ACOUSTIC.hfLoss || 0};
+const HF_HZ: f32 = ${ACOUSTIC.hfLossHz || 2000};
 ${warpWgsl(geom)}
 
 // Per-section loss (tract-core.js sectionLoss): flat loss times exp(-VISC dx / r).
@@ -149,8 +151,22 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       Rr = pr; Ri = pi;
     }
     let g0 = gsec(A[0], g);
-    let Sr = (zr * Rr - zi * Ri) / g0 - P.rg * Lr;
-    let Si = (zr * Ri + zi * Rr) / g0 - P.rg * Li;
+    // Glottal-end high shelf (tract-core.js glottalShelf): rg H(w), H = k (1 - p/w) / (1 - q/w), w = z^2.
+    var gr = P.rg; var gim = 0.0;
+    if (HF_D > 0.0) {
+      let q = exp(-2.0 * PI * HF_HZ / P.fs);
+      let aa = (1.0 - HF_D) * (1.0 + q) / (1.0 - q);
+      let p = (aa - 1.0) / (aa + 1.0);
+      let k = (1.0 - q) / (1.0 - p);
+      let w2r = cos(2.0 * th); let w2i = sin(2.0 * th);
+      let nr = 1.0 - p * w2r; let ni = p * w2i;
+      let dr = 1.0 - q * w2r; let di = q * w2i;
+      let dd = dr * dr + di * di;
+      gr = P.rg * k * (nr * dr + ni * di) / dd;
+      gim = P.rg * k * (ni * dr - nr * di) / dd;
+    }
+    let Sr = (zr * Rr - zi * Ri) / g0 - (gr * Lr - gim * Li);
+    let Si = (zr * Ri + zi * Rr) / g0 - (gr * Li + gim * Lr);
     let mag = (sqrt((1.0 - rlr) * (1.0 - rlr) + rli * rli) * A[n - 1u]) / sqrt(Sr * Sr + Si * Si);
     let m = 20.0 * log(mag + 1e-12) / log(10.0);
     if (m1 > m2 && m1 >= m && f - 2.0 * P.df >= P.fMin) {
