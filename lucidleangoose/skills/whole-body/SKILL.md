@@ -199,5 +199,5 @@ second pass. The loris now uses `LORIS_SOLVE` with equal weight shares (see `doc
 Check the surface under a planted limb as well as its simulated end. A fixed contact sphere
 can be carrying weight while a rotating hand shows daylight under its knuckles. Use
 `node scripts/crumble-plant.mjs` to compare force, support and the near SDF zero crossing
-on a flat base. See the [hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving--measurement-before-capture).
+on a flat base. See the [hand study](../../docs/visual-studies.md#study-03--a-hand-on-the-paving).
 Track a fixed material point separately for slip. A moving pressure point can be a roll.
