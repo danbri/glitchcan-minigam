@@ -242,7 +242,10 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#moglob
 ## 10. Per-frame JS allocation in Docklands (2026-12-16, plan items 2 and 3)
 
 Task: Docklands views allocated 6.8-9.0 MB of JS a frame (budget 256 KB, reported, not gated). This section records
-what was cut, by file, with uploads and triangles before and after. Commits on master: COMMITS.
+what was cut, by file, with uploads and triangles before and after. Commits on master: a8ac4088 (the change), b3e4a94b
+(`scripts/alloc-probe.mjs`), 9f835eef (`boundAt`), 4814ad2d to 4b1377c7 (this record, the skill and the raw data).
+The builds measured below carry their ids from before the last rebase: `64678c39` = 9f835eef and `284407a2` = the
+commit before it, on master 1a10f377; the rebase brought no change to the files measured here.
 
 ### 10.1 Method
 
@@ -338,6 +341,12 @@ passed, 9 scenarios, 0 failures, exit 0, about 70 minutes at load average 10-40.
 [docs/perf-census-20261216/2026-12-16-284407a2-gate.md](perf-census-20261216/2026-12-16-284407a2-gate.md). Over, all
 known: uploads in cw-street (573 KB), moglob-aerial (646 KB) and fox-fight (898 KB). cw-street drew 462,559 triangles
 (417,635 main). The unit tests: 1155 pass; the 2 crowd tests that failed under load pass alone (crowds.test.js, 6 of 6).
+
+The final gate, on `37f1be9c` (= 9f835eef before the last rebase; master d2a26228 below it, with cw-street and
+moglob-aerial back under the normal 512 KB upload budget): passed, 9 scenarios, 0 failures, exit 0, about 25 minutes at
+load average 4. cw-street 81 draws, 454,929 triangles, 288 KB uploads; moglob-aerial 99, 486,151, 408 KB;
+rooftop-stand 93 KB. Over: fox-fight uploads 882 KB (known). Raw:
+[docs/perf-census-20261216/2026-12-16-37f1be9c-gate.md](perf-census-20261216/2026-12-16-37f1be9c-gate.md).
 
 Plan status (section 7): item 2 is done for the mesh pass, `updateMatrixWorld` and Crumble; Squibb is not gated yet.
 Item 3 was done by the other session (section 10.2).
