@@ -418,11 +418,16 @@ Record and route table: docs/xr-everywhere-20261215.md. Owner: "Make sure all vi
   - Closures made inside a per-object callback (`enqueue` inside `traverseVisible`), a queue object per draw, a
     `subarray` per draw, an array per call in a helper (`rebaseMatrix`'s `[x, y, z]`), a string key per draw
     (`pipeline`): hoist the functions, pool the entries, copy numbers. Each is small; together they were the rest.
+  - The same for a per-instance distance test: `Sphere.applyMatrix4` + `distanceTo` per instance cost 100-160 KB a
+    frame in cw-street; inline the matrix product and the square root (the same answers).
+  - Tile decoding that makes an object per box (`decodeCompact`'s `{E, N, ground, ...}`) cost 48 MB for 250 tiles
+    (243,645 boxes) while streaming; writing straight into the instance matrices cost 0.24 MB, bit-identical.
   - A world helper read each frame that builds arrays (`waterAreas` for the underwater test): give the per-frame
     reader its own test without arrays; keep the array form for the rare caller.
 - **Culled instance sets: keep them across small eye moves.** Pack with the frustum widened by 25 % in clip x and y,
   and pack again only when an instance in the exact frustum is not in the set. The extra instances are outside the
-  view (no pixel changes) but are drawn: +1-2 % triangles in Docklands. Two cameras that share one renderer (two XR
+  view (no pixel changes) but are drawn: +2-3 % triangles in Docklands before the governor scales the street
+  layers; with that scaling the drawn count stayed within 1 % in cw-street (550K). Two cameras that share one renderer (two XR
   eyes) also share the packed set; the margin keeps one set for both eyes. The shadow pass packs exactly (margin 0).
 - **Tiny characters need not be simulated.** Crumble's anatomy and soft layers are not stepped below 8 view pixels
   (crumble.js `STILL_BELOW`; he still moves along his route). The size is in view pixels, so a headset's tall eye
