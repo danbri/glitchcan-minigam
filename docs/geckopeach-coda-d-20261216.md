@@ -103,11 +103,26 @@ that release to 0.3: UTMOS22 is kept and the words are heard.
 
 ## 5. 150-sentence confirmation (man, M1)
 
-(pending)
+`M1-vs-base-150.txt`. Base: research/stops2-20261216/runs150/L-mbase (master; same man code).
+
+| judge | clean | telephone |
+|---|---|---|
+| Whisper small.en | 15.4 -> 14.9 (-0.4 ± 0.3) | 19.6 -> 20.2 (+0.5 ± 0.5) |
+| Parakeet-TDT | 7.9 -> 7.8 (-0.1 ± 0.3) | 10.9 -> 11.0 (+0.1 ± 0.2) |
+| Moonshine base | 23.7 -> 23.1 (-0.7 ± 0.4) | 30.5 -> 30.7 (+0.3 ± 0.4) |
+| HuBERT large | 22.9 -> 22.7 (-0.2 ± 0.3) | 26.4 -> 26.3 (-0.1 ± 0.1) |
+
+Mean -0.07, no cell worse by 2 SE, UTMOS22 3.613 -> 3.613 (+0.000 ± 0.002): pass. The gain is small on 150
+sentences (the 50-sentence set has more /nb nd/ words that failed); the change is kept for its measured physical
+reason and because no measure got worse.
 
 ## 6. Decision
 
-(pending)
+- Man: M1 ADOPTED in `voices.js` man `plan.CONS_KNOBS` (`velumShut -1.5, velumShutOn 2, velumShutFunc 0,
+  velumShutLead -0.01, nasStopRel 0.3`). Global defaults stay off. A render with the new voices.js is byte-identical
+  to the M1 render.
+- `labRelAp` (the /b/ release before /r/ and rounded vowels): not adopted (L worse, L15 neutral).
+- Woman: no candidate so far; W1 (velumShutLead -0.02) is on the 150-sentence set now (section 6.1 follows).
 
 ## 7. Voiced-stop errors (both judges: Whisper and Parakeet agree the stop is wrong), 50 sentences, man
 
